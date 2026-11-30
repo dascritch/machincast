@@ -29,6 +29,7 @@ from conftest import PLUGIN
 from machincast import plugins
 from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
+from machincast.interface import next_broadcast
 from machincast.interface.card import Refusal
 from machincast.interface.event_card import EventCard
 from machincast.shared import grid
@@ -135,6 +136,27 @@ def other_property(empty_database: Connection, key: str, meta: str, value: str) 
 @when("la grille est lue")
 def read(empty_database: Connection, context: Context) -> None:
 	context.read = grid.read_grid(empty_database)
+
+
+@when(parsers.parse("la prochaine diffusion des événements est lue, le « {moment} »"), target_fixture="broadcasts")
+def next_read(empty_database: Connection, moment: str) -> dict[int, next_broadcast.Broadcast]:
+	"""https://github.com/dascritch/machincast/issues/670"""
+	with empty_database.transaction():
+		return next_broadcast.next_broadcasts(empty_database, datetime.fromisoformat(moment))
+
+
+@then("la prochaine diffusion est :")
+def next_shown(
+	empty_database: Connection, broadcasts: dict[int, next_broadcast.Broadcast], datatable: list[list[str]]
+) -> None:
+	found = []
+	for name, _expected in datatable[1:]:
+		shown = "aucune"
+		broadcast = broadcasts.get(_identifier(empty_database, name))
+		if broadcast is not None:
+			shown = f"{broadcast.start:%Y-%m-%d %H:%M}"
+		found.append([name, shown])
+	assert found == datatable[1:]
 
 
 MONTHS = {

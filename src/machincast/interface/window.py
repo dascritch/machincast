@@ -53,7 +53,7 @@ from pathlib import Path
 
 import psycopg
 from psycopg.rows import TupleRow
-from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtCore import QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QCloseEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import QApplication, QLabel, QMainWindow, QMenu, QWidget
 
@@ -91,6 +91,7 @@ from machincast.interface import (
 	installation_notes,
 	interruption,
 	key_hints,
+	lists,
 	plugins_page,
 	preferences,
 	service_access,
@@ -112,7 +113,7 @@ from machincast.interface.broadcast_control import (
 	INSTALLED_SERVICE,
 	BroadcastControl,
 )
-from machincast.interface.calendar import ONE_HOUR, Calendar, long_date
+from machincast.interface.calendar import ONE_HOUR, Calendar, long_date, move_session
 from machincast.interface.card import Card, Refreshed
 from machincast.interface.check import Checker, FullCheck
 from machincast.interface.default_screen import DefaultScreen
@@ -121,7 +122,8 @@ from machincast.interface.feed_card import FeedCard
 from machincast.interface.incidents import IncidentScreen
 from machincast.interface.indexer import FINISHED, LAUNCHED, TITLES
 from machincast.interface.intranet_switch import IntranetSwitch
-from machincast.interface.lists import BANKS, EVENTS, FEEDS, SEQUENCES, SOUNDS, List, Source
+from machincast.interface.lists import BANKS, EVENTS, FEEDS, NEXT_BROADCAST_POSITION, SEQUENCES, SOUNDS, List, Source
+from machincast.interface.next_broadcast import Broadcast, movable, next_broadcasts
 from machincast.interface.preview import PreviewWindow
 from machincast.interface.queries import cards as cards_queries
 from machincast.interface.remote_connections import RemoteConnections
@@ -173,6 +175,12 @@ DELETABLE = frozenset({"sounds", "banks", "sequences", "events"})
 """Les tables dont un élément peut être supprimé sans être effacé de la base (deleted_at)."""
 """L'onglet de l'écran par défaut, l'onglet Antenne, qui suit l'antenne (https://github.com/dascritch/machincast/issues/322)."""
 STOPPED_BROADCAST = _("🔇 Broadcast stopped")
+RESCHEDULE = _("Reschedule the next broadcast…")
+NO_NEXT_BROADCAST = _("No broadcast within eight weeks")
+PERMANENT = _("A permanent background programming has no session to move")
+ALREADY_ON_AIR = _("Already on air")
+REDUCED_CALENDAR = QSize(720, 360)
+"""La taille, au moins, du calendrier réduit de la reprogrammation (https://github.com/dascritch/machincast/issues/670)."""
 WITHOUT_SERVICE = _("Non-final installation: broadcast without a service")
 """Ce que montre la barre d'état tant que le service n'est pas installé (https://github.com/dascritch/machincast/issues/25)."""
 INSTALL_SERVICE = _(
@@ -253,6 +261,7 @@ class MainWindow(QMainWindow):
 		crash.provide(SHOWN_TAB, self._shown_tab)
 		preferences.define((crossfades) or (Crossfades()))
 		preferences.define_retention(retention)
+		lists.define_clock(clock)
 		preferences.define_blank_cards((blank_cards) or (BlankCards()))
 		self.daily = daily
 		"""L'heure de la tâche quotidienne, que règlent les paramètres du service
@@ -379,6 +388,10 @@ class MainWindow(QMainWindow):
 			if source.category == "feed":
 				# https://github.com/dascritch/machincast/issues/323
 				list_.item_menu = self.broadcast.feed_menu
+			if source.category == "event":
+				# https://github.com/dascritch/machincast/issues/670
+				list_.item_menu = self._next_broadcast_menu
+				list_.item_menu_column = NEXT_BROADCAST_POSITION
 			list_.requested_action.connect(lambda key, items, list_=list_: self._act(list_, key, items))
 			list_.requested_addition.connect(lambda list_=list_: self._add_files(list_, dialogs.choose_files(self)))
 			list_.dropped_files.connect(lambda paths, list_=list_: self._add_files(list_, paths))
@@ -916,6 +929,43 @@ class MainWindow(QMainWindow):
 			self._public_text = state.ongoing.public_text
 		if self.preview is not None:
 			self.preview.follow_on_air(self._public_text)
+
+	def _next_broadcast_menu(self, menu: QMenu, identifier: int, _name: str) -> None:
+		"""Au clic droit sur la prochaine diffusion d'un événement, « Reprogrammer la prochaine diffusion… », inactive
+		sans session à décaler, ou pour un événement déjà à l'antenne (https://github.com/dascritch/machincast/issues/670)."""
+		now = self.clock.now()
+		with self.connection.transaction():
+			broadcast = next_broadcasts(self.connection, now).get(identifier)
+		entry = menu.addAction(RESCHEDULE)
+		menu.setToolTipsVisible(True)
+		reason = ""
+		if broadcast is None:
+			reason = NO_NEXT_BROADCAST
+		if (broadcast is not None) and (not movable(broadcast)):
+			reason = PERMANENT
+		if (broadcast is not None) and (movable(broadcast)) and (broadcast.on_air(now)):
+			reason = ALREADY_ON_AIR
+		entry.setEnabled(reason == "")
+		entry.setToolTip(reason)
+		if broadcast is not None:
+			entry.triggered.connect(lambda _ticked=False: self._reschedule(broadcast))
+
+	def _reschedule(self, broadcast: Broadcast) -> None:
+		"""Décale la prochaine diffusion, choisie à côté d'un calendrier réduit à sa semaine, comme « Décaler cette
+		session… » du calendrier."""
+		reduced = Calendar(self.connection, self.clock)
+		reduced.setObjectName("reduced_calendar")
+		reduced.setMinimumSize(REDUCED_CALENDAR)
+		reduced.show_week_of(broadcast.session.start.date())
+		moved = move_session(self, self.connection, broadcast.session, self.clock.now(), beside=reduced)
+		if moved is None:
+			return
+		text, changed = moved
+		if changed:
+			self.calendar.refresh()
+			self._opened_tab(self.ui.tabs.currentIndex())
+			self.broadcast.modified_grid()
+		self.ui.state_bar.showMessage(text)
 
 	def _open_calendar(self) -> None:
 		"""Le calendrier, onglet fixe, revient au premier plan (https://github.com/dascritch/machincast/issues/307)."""

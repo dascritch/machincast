@@ -124,11 +124,11 @@ Fonctionnalité: Listes filtrables des sonores, des banques, des séquences et d
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre l'onglet « Événements »
 		Alors la liste montre :
-			| ⚠️ | Nom       | Nom public      | Priorité    | Début            | Fin              | Récurrence                | Anomalie       |
-			| ⚠️ | Élections | Soirée élection | spécial     | 2026-10-18 20:00 |                  |                           | événement vide |
-			| ⚠️ | Magazine  | Le magazine     | émission    | 20:00            | 21:00            | lundi, mercredi, vendredi | événement vide |
-			| ⚠️ | Continue  |                 | fil musical |                  |                  |                           | événement vide |
-			| ⚠️ | Secours   |                 | secours     |                  |                  |                           | événement vide |
+			| ⚠️ | Nom       | Nom public      | Priorité    | Début            | Fin              | Récurrence                | Prochaine diffusion | Anomalie       |
+			| ⚠️ | Élections | Soirée élection | spécial     | 2026-10-18 20:00 |                  |                           | 2026-10-18 20:00 | événement vide |
+			| ⚠️ | Magazine  | Le magazine     | émission    | 20:00            | 21:00            | lundi, mercredi, vendredi | à l'antenne | événement vide |
+			| ⚠️ | Continue  |                 | fil musical |                  |                  |                           | 2026-10-16 21:00 | événement vide |
+			| ⚠️ | Secours   |                 | secours     |                  |                  |                           |  | événement vide |
 		Et le compte de la liste est « 4 événements, dont 4 en anomalie »
 
 	Scénario: Un événement vide est signalé en anomalie dans la liste, avec ce que fait la diffusion selon sa priorité

@@ -38,11 +38,13 @@ from PySide6.QtGui import QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import QAbstractItemView, QLabel, QLineEdit, QMenu, QTableView, QWidget
 
 from machincast import plugins
-from machincast.i18n import _, counted
+from machincast.clock import Clock, SystemClock
+from machincast.i18n import _, counted, pgettext
 from machincast.interface import display, groups, preferences
 from machincast.interface.columns import Columns
 from machincast.interface.drop import FileDrop
 from machincast.interface.intents import ADD, label
+from machincast.interface.next_broadcast import Broadcast, next_broadcasts
 from machincast.interface.queries import lists as queries
 from machincast.interface.queries.lists import SOUND_LOCATION, SOUND_ORDER
 from machincast.interface.ui.list_view import Ui_List
@@ -293,11 +295,40 @@ def read_feeds(connection: Connection) -> list[Line]:
 	return feeds
 
 
-EVENT_COLUMNS = (_("Name"), _("Public name"), _("Priority"), _("Start"), _("End"), _("Recurrence"), _("Anomaly"))
+EVENT_COLUMNS = (
+	_("Name"),
+	_("Public name"),
+	_("Priority"),
+	_("Start"),
+	_("End"),
+	_("Recurrence"),
+	_("Next broadcast"),
+	_("Anomaly"),
+)
 PRIORITY_POSITION = EVENT_COLUMNS.index(_("Priority"))
 START_POSITION = EVENT_COLUMNS.index(_("Start"))
 END_POSITION = EVENT_COLUMNS.index(_("End"))
 RECURRENCE_POSITION = EVENT_COLUMNS.index(_("Recurrence"))
+NEXT_BROADCAST_POSITION = EVENT_COLUMNS.index(_("Next broadcast"))
+ON_AIR = pgettext("next broadcast", "on air")
+"""La prochaine diffusion d'un événement déjà à l'antenne (https://github.com/dascritch/machincast/issues/670)."""
+CLOCK: Clock = SystemClock()
+"""L'horloge de la prochaine diffusion des événements : celle de la fenêtre (define_clock)."""
+
+
+def define_clock(clock: Clock) -> None:
+	# L'horloge de la session, comme les préférences (machincast.interface.preferences).
+	global CLOCK
+	CLOCK = clock
+
+
+def _next_broadcast(broadcast: Broadcast | None, now: datetime) -> tuple[str, float]:
+	"""Le texte et la clé de tri de la prochaine diffusion : « à l'antenne », la date et l'heure, ou rien."""
+	if broadcast is None:
+		return "", AFTER_ALL
+	if broadcast.on_air(now):
+		return ON_AIR, 0.0
+	return f"{broadcast.start:%Y-%m-%d %H:%M}", broadcast.start.timestamp()
 
 
 def _instant(value: object) -> float:
@@ -344,9 +375,12 @@ def _days(value: object) -> str:
 
 
 def read_events(connection: Connection) -> list[Line]:
-	"""Du plus prioritaire au moins prioritaire, puis par nom."""
+	"""Du plus prioritaire au moins prioritaire, puis par nom ; avec la prochaine diffusion de chacun
+	(https://github.com/dascritch/machincast/issues/670)."""
+	now = CLOCK.now()
 	with connection.transaction():
 		rows = queries.events(connection)
+		broadcasts = next_broadcasts(connection, now)
 	lines = []
 	for identifier, name, public_name, priority, start, end, days, empty, not_local in rows:
 		recurrence = ""
@@ -363,7 +397,8 @@ def read_events(connection: Connection) -> list[Line]:
 			_moment(start, recurring=recurring),
 			_moment(end, recurring=recurring),
 		]
-		cells += [recurrence, ""]
+		next_text, next_key = _next_broadcast(broadcasts.get(int(str(identifier))), now)
+		cells += [recurrence, next_text, ""]
 		anomaly = ""
 		if empty:
 			cells[-1] = _("empty event")
@@ -376,6 +411,7 @@ def read_events(connection: Connection) -> list[Line]:
 			START_POSITION: _moment_key(start, recurring=recurring),
 			END_POSITION: _moment_key(end, recurring=recurring),
 			RECURRENCE_POSITION: _days(days),
+			NEXT_BROADCAST_POSITION: next_key,
 		}
 		lines.append(Line(int(str(identifier)), str(name), cells, anomaly, sorts))
 	return lines
@@ -825,6 +861,8 @@ class List(QWidget):
 		self.previewable = (actions) and (source.category == "sound")
 		"""La liste des sonores, hors d'un choix : le clic droit sur une ligne en propose la pré-écoute."""
 		self.item_menu: Callable[[QMenu, int, str], None] | None = None
+		self.item_menu_column: int | None = None
+		"""La seule colonne de la liste, sans celle des anomalies, où item_menu complète le menu ; None : toutes."""
 		"""Des entrées que la fenêtre ajoute au clic droit sur une ligne : le menu, l'élément et son nom. Celles
 		d'un feed, sa pré-écoute et la coupure de l'antenne par lui (https://github.com/dascritch/machincast/issues/323)."""
 		self.columns.line_menu = lambda position: self.line_menu(self.table.indexAt(position))
@@ -953,7 +991,7 @@ class List(QWidget):
 			entry.triggered.connect(lambda _ticked=False, key=action.key: self.requested_action.emit(key, items))
 		if self.previewable:
 			display.offer_preview(menu, clicked, self.requested_preview.emit)
-		if self.item_menu is not None:
+		if (self.item_menu is not None) and (self._in_item_menu_column(index)):
 			first = self.model.index(self.proxy.mapToSource(index).row(), 0)
 			self.item_menu(menu, clicked, str(first.data(IDENTIFIER + 1)))
 		if self._plugin_entries():
@@ -966,6 +1004,14 @@ class List(QWidget):
 			}
 			plugins.active().points.collect(CONTEXT_MENU_POINT, data)
 		return menu
+
+	def _in_item_menu_column(self, index: QModelIndex) -> bool:
+		if self.item_menu_column is None:
+			return True
+		column = self.proxy.mapToSource(index).column()
+		if self.source.anomalies:
+			column -= 1
+		return column == self.item_menu_column
 
 	def _plugin_entries(self) -> bool:
 		"""Des plugins ajoutent leurs entrées au clic droit d'une ligne, hors d'un choix d'éléments

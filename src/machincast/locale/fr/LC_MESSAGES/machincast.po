@@ -2504,6 +2504,10 @@ msgid "partly plays"
 msgstr "joue en partie"
 
 #: machincast/interface/calendar.py
+msgid "Move a session"
+msgstr "Décaler une session"
+
+#: machincast/interface/calendar.py
 #, python-brace-format
 msgid "{weekday} {day}"
 msgstr "{weekday} {day}"
@@ -2563,16 +2567,18 @@ msgid "Skip sessions"
 msgstr "Sauter des sessions"
 
 #: machincast/interface/calendar.py
-msgid "Move a session"
-msgstr "Décaler une session"
-
-#: machincast/interface/calendar.py
 msgid "Previous day"
 msgstr "Jour précédent"
 
 #: machincast/interface/calendar.py
 msgid "Next day"
 msgstr "Jour suivant"
+
+#: machincast/interface/calendar.py
+#, python-brace-format
+msgid "Move the session of “{name}” of {day_and_month} at {start:%H:%M} to:"
+msgstr ""
+"Décaler la session de « {name} » du {day_and_month} à {start:%H:%M} au :"
 
 #: machincast/interface/calendar.py
 #, python-brace-format
@@ -2603,12 +2609,6 @@ msgid "Session of “{name}” of {day_and_month} at {first:%H:%M} skipped."
 msgstr "Session de « {name} » du {day_and_month} à {first:%H:%M} sautée."
 
 #: machincast/interface/calendar.py
-#, python-brace-format
-msgid "Move the session of “{name}” of {day_and_month} at {start:%H:%M} to:"
-msgstr ""
-"Décaler la session de « {name} » du {day_and_month} à {start:%H:%M} au :"
-
-#: machincast/interface/calendar.py
 #: machincast/webserver/templates/calendar.html.jinja
 msgid "Previous week"
 msgstr "Semaine précédente"
@@ -2617,6 +2617,15 @@ msgstr "Semaine précédente"
 #: machincast/webserver/templates/calendar.html.jinja
 msgid "Next week"
 msgstr "Semaine suivante"
+
+#: machincast/interface/calendar.py
+#, python-brace-format
+msgid ""
+"Session of “{name}” of {day_and_month} moved to {day_and_month2} at "
+"{start:%H:%M}."
+msgstr ""
+"Session de « {name} » du {day_and_month} décalée au {day_and_month2} à "
+"{start:%H:%M}."
 
 #: machincast/interface/calendar.py
 #, python-brace-format
@@ -2664,11 +2673,11 @@ msgstr "Session de « {name} » du {day_and_month} à {start:%H:%M} rétablie."
 #: machincast/interface/calendar.py
 #, python-brace-format
 msgid ""
-"Session of “{name}” of {day_and_month} moved to {day_and_month2} at "
-"{start:%H:%M}."
+"Session of “{name}” of {day_and_month} not moved: it would overlap "
+"“{name2}” on {day_and_month2} at {instant:%H:%M}."
 msgstr ""
-"Session de « {name} » du {day_and_month} décalée au {day_and_month2} à "
-"{start:%H:%M}."
+"Session de « {name} » du {day_and_month} non décalée : elle chevaucherait « "
+"{name2} » le {day_and_month2} à {instant:%H:%M}."
 
 #: machincast/interface/calendar.py
 #, python-brace-format
@@ -2713,15 +2722,6 @@ msgid ""
 msgstr ""
 "Session de « {name} » du {day_and_month} non rétablie : elle chevaucherait "
 "« {name2} » à {instant:%H:%M}."
-
-#: machincast/interface/calendar.py
-#, python-brace-format
-msgid ""
-"Session of “{name}” of {day_and_month} not moved: it would overlap "
-"“{name2}” on {day_and_month2} at {instant:%H:%M}."
-msgstr ""
-"Session de « {name} » du {day_and_month} non décalée : elle chevaucherait « "
-"{name2} » le {day_and_month2} à {instant:%H:%M}."
 
 #: machincast/interface/calendar.py
 #, python-brace-format
@@ -5180,6 +5180,11 @@ msgid "Anomaly: the line has a problem, which its tooltip tells"
 msgstr "Anomalie : la ligne a un problème, que dit son infobulle"
 
 #: machincast/interface/lists.py
+msgctxt "next broadcast"
+msgid "on air"
+msgstr "à l'antenne"
+
+#: machincast/interface/lists.py
 #: machincast/player/broadcast_types.py
 #: machincast/webserver/calendar.py
 msgid "breaking"
@@ -5287,6 +5292,10 @@ msgstr "Priorité"
 #: machincast/interface/lists.py
 msgid "Recurrence"
 msgstr "Récurrence"
+
+#: machincast/interface/lists.py
+msgid "Next broadcast"
+msgstr "Prochaine diffusion"
 
 #: machincast/interface/lists.py
 msgid "Anomaly"
@@ -6905,6 +6914,22 @@ msgstr "Niveau de chaque canal, en décibels"
 #: machincast/interface/window.py
 msgid "🔇 Broadcast stopped"
 msgstr "🔇 Diffusion arrêtée"
+
+#: machincast/interface/window.py
+msgid "Reschedule the next broadcast…"
+msgstr "Reprogrammer la prochaine diffusion…"
+
+#: machincast/interface/window.py
+msgid "No broadcast within eight weeks"
+msgstr "Aucune diffusion dans les huit semaines"
+
+#: machincast/interface/window.py
+msgid "A permanent background programming has no session to move"
+msgstr "Un fil musical permanent n'a pas de session à décaler"
+
+#: machincast/interface/window.py
+msgid "Already on air"
+msgstr "Déjà à l'antenne"
 
 #: machincast/interface/window.py
 msgid "Non-final installation: broadcast without a service"
