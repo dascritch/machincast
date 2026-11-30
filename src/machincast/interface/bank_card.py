@@ -74,6 +74,7 @@ from PySide6.QtWidgets import (
 	QWidget,
 )
 
+from machincast import blank_cards
 from machincast.clock import Clock
 from machincast.conformation import conform
 from machincast.conversion import text_or_none
@@ -301,21 +302,23 @@ class BankCard(Card):
 		return _("Bank: {name}").format(name=self._name)
 
 	def _read(self) -> None:
-		"""Lit la banque en base, ou celle qu'elle copie, sans ses sonores ; une nouvelle banque est vide, séquentielle,
-		au masquage hérité du sonore, sans détection de silence (https://github.com/dascritch/machincast/issues/146)."""
+		"""Lit la banque en base, ou celle qu'elle copie, sans ses sonores ; une nouvelle banque est vide, et prend le
+		mode, le masquage, la détection de silence (https://github.com/dascritch/machincast/issues/146) et les durées des
+		fiches vierges (https://github.com/dascritch/machincast/issues/667)."""
+		blank = preferences.blank_cards()
 		bank: tuple[object, ...] = (
 			"",
 			None,
-			MODES[0][0],
-			None,
+			blank.bank_mode,
+			blank_cards.hiding(blank.bank_hiding),
 			False,
 			"sound",
 			timedelta(0),
 			"sound",
 			timedelta(0),
-			None,
-			None,
-			False,
+			blank_cards.bound(blank.bank_minimum_duration),
+			blank_cards.bound(blank.bank_maximum_duration),
+			blank.bank_silence_detection,
 		)
 		directories: list[str] = []
 		sounds: list[tuple[object, ...]] = []

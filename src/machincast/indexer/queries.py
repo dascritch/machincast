@@ -15,6 +15,8 @@ import psycopg
 from psycopg.rows import TupleRow
 from psycopg.types.json import Jsonb
 
+from machincast import blank_cards
+from machincast.blank_cards import BlankCards
 from machincast.conversion import list_or_none
 
 Connection = psycopg.Connection[TupleRow]
@@ -88,14 +90,23 @@ def known_file(connection: Connection, location: str, bank: int) -> TupleRow | N
 	).fetchone()
 
 
-def insert_file(connection: Connection, location: str, state: str, bank: int) -> TupleRow | None:
-	"""Un nouveau sonore pour ce fichier ; son identifiant, et s'il attend sa vérification : la banque a des durées."""
+def insert_file(connection: Connection, location: str, state: str, bank: int, *, blank: BlankCards) -> TupleRow | None:
+	"""Un nouveau sonore pour ce fichier, aux réglages des fiches vierges (« Jouer sans les silences détectés » et
+	crossfades, https://github.com/dascritch/machincast/issues/667) ; son identifiant, et s'il attend sa vérification :
+	la banque a des durées."""
 	return connection.execute(
-		"INSERT INTO sounds (type, location, state, indexed_at)"
-		" VALUES ('file', %s, %s, clock_timestamp())"
+		"INSERT INTO sounds (type, location, state, indexed_at, silence_detection, crossfade_start, crossfade_end)"
+		" VALUES ('file', %s, %s, clock_timestamp(), %s, %s, %s)"
 		" RETURNING id, EXISTS (SELECT 1 FROM banks WHERE id = %s"
 		" AND (min_duration IS NOT NULL OR max_duration IS NOT NULL))",
-		(location, state, bank),
+		(
+			location,
+			state,
+			blank.sound_silence_detection,
+			blank_cards.crossfade(blank.sound_start_crossfade),
+			blank_cards.crossfade(blank.sound_end_crossfade),
+			bank,
+		),
 	).fetchone()
 
 

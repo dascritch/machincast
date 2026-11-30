@@ -13,7 +13,8 @@ from datetime import time, timedelta
 from pathlib import Path
 from typing import Any, Literal, cast
 
-from machincast import service
+from machincast import blank_cards, service
+from machincast.blank_cards import BlankCards
 from machincast.database import SHORT_TEXT_LENGTH
 from machincast.i18n import _
 from machincast.protection import is_sound_file
@@ -368,6 +369,8 @@ class Configuration:
 	backup: Backup = field(default_factory=Backup)
 	intranet: Intranet = field(default_factory=Intranet)
 	plugins: Plugins = field(default_factory=Plugins)
+	blank_cards: BlankCards = field(default_factory=BlankCards)
+	"""Les fiches vierges, section [blank_cards] (https://github.com/dascritch/machincast/issues/667)."""
 
 
 # Clés connues, par section, en anglais (https://github.com/dascritch/machincast/issues/357). Toute autre clé est
@@ -388,6 +391,7 @@ KEYS: dict[str, frozenset[str]] = {
 		{"enabled", "address", "port", "validation", "session", "certificate", "key", "first_login", "second_factor"}
 	),
 	"plugins": frozenset({"enabled", "directory"}),
+	"blank_cards": blank_cards.KEYS,
 }
 """Dans [plugins], une section [plugins.<nom>] est aussi permise : les réglages d'un plugin."""
 
@@ -578,6 +582,31 @@ class _Player:
 				)
 			)
 		return float(value)
+
+	def blank_cards(self) -> BlankCards:
+		"""La section [blank_cards], facultative, comme toutes ses clés (https://github.com/dascritch/machincast/issues/667)."""
+		values: dict[str, Any] = {}
+		for key, possible in blank_cards.CHOICES.items():
+			chosen = self.optional_text("blank_cards", key)
+			if (chosen is not None) and (chosen not in possible):
+				raise self.error(
+					_("key blank_cards.{key}: unknown “{chosen}”, possible values: {list}").format(
+						key=key, chosen=chosen, list=", ".join(possible)
+					)
+				)
+			if chosen is not None:
+				values[key] = chosen
+		for key in blank_cards.BOOLEANS:
+			values[key] = self.optional_boolean("blank_cards", key, default=getattr(BlankCards(), key))
+		for key in (*blank_cards.DURATIONS, *blank_cards.CROSSFADES):
+			seconds = self.optional_count("blank_cards", key)
+			if (seconds is not None) and (seconds < 0):
+				raise self.error(
+					_("key blank_cards.{key}: a positive or zero number of seconds is expected").format(key=key)
+				)
+			if seconds is not None:
+				values[key] = seconds
+		return BlankCards(**values)
 
 	def crossfades(self) -> Crossfades:
 		"""La section [crossfades], facultative, comme toutes ses clés."""
@@ -914,4 +943,5 @@ def load(path: Path | None = None) -> Configuration:
 		backup=Backup(directory=(reader.optional_path("backup", "directory")) or (Path.home())),
 		intranet=reader.intranet(),
 		plugins=reader.plugins(),
+		blank_cards=reader.blank_cards(),
 	)

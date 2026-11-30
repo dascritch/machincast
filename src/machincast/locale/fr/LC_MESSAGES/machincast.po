@@ -515,6 +515,19 @@ msgstr "clé {section}.{key} manquante"
 
 #: machincast/configuration.py
 #, python-brace-format
+msgid "key blank_cards.{key}: unknown “{chosen}”, possible values: {list}"
+msgstr ""
+"clé blank_cards.{key} : « {chosen} » inconnu, valeurs possibles : {list}"
+
+#: machincast/configuration.py
+#, python-brace-format
+msgid ""
+"key blank_cards.{key}: a positive or zero number of seconds is expected"
+msgstr ""
+"clé blank_cards.{key} : un nombre de secondes positif ou nul est attendu"
+
+#: machincast/configuration.py
+#, python-brace-format
 msgid ""
 "key crossfades.{key}: a positive or zero number of seconds is expected"
 msgstr ""
@@ -2023,23 +2036,28 @@ msgid " A folder is dropped on the indexed directories."
 msgstr " Un dossier se dépose sur les répertoires indexés."
 
 #: machincast/interface/bank_card.py
+#: machincast/interface/blank_cards_page.py
 msgid "Descending order of the sounds table"
 msgstr "Ordre descendant du tableau des sonores"
 
 #: machincast/interface/bank_card.py
+#: machincast/interface/blank_cards_page.py
 msgid "Ascending order of the sounds table"
 msgstr "Ordre ascendant du tableau des sonores"
 
 #: machincast/interface/bank_card.py
+#: machincast/interface/blank_cards_page.py
 msgid "Random"
 msgstr "Aléatoire"
 
 #: machincast/interface/bank_card.py
+#: machincast/interface/blank_cards_page.py
 #: machincast/interface/lists.py
 msgid "A→Z of the file name"
 msgstr "A→Z du nom de fichier"
 
 #: machincast/interface/bank_card.py
+#: machincast/interface/blank_cards_page.py
 #: machincast/interface/lists.py
 msgid "Z→A of the file name"
 msgstr "Z→A du nom de fichier"
@@ -2057,14 +2075,17 @@ msgid "Impose on all sounds"
 msgstr "Imposer à tous les sonores"
 
 #: machincast/interface/bank_card.py
+#: machincast/interface/blank_cards_page.py
 msgid "Inherited from the sound"
 msgstr "Hérité du sonore"
 
 #: machincast/interface/bank_card.py
+#: machincast/interface/blank_cards_page.py
 msgid "Hidden by the bank's public name"
 msgstr "Masqué par le nom public de la banque"
 
 #: machincast/interface/bank_card.py
+#: machincast/interface/blank_cards_page.py
 #: machincast/interface/event_card.py
 #: machincast/interface/sequence_card.py
 #: machincast/interface/sound_card.py
@@ -2179,6 +2200,155 @@ msgid ""
 msgstr ""
 "PipeWire n'a pas de port de monitoring pour {on_air}, ou pas d'entrée pour "
 "{preview}."
+
+#: machincast/interface/blank_cards_page.py
+msgid "no limit"
+msgstr "sans limite"
+
+#: machincast/interface/blank_cards_page.py
+#: machincast/interface/event_card.py
+msgid "According to the sequence, the bank or the sound"
+msgstr "Selon la séquence, la banque ou le sonore"
+
+#: machincast/interface/blank_cards_page.py
+#: machincast/interface/event_card.py
+msgid "Hidden by the public name of the event"
+msgstr "Masqué par le nom public de l'événement"
+
+#: machincast/interface/blank_cards_page.py
+#: machincast/interface/sequence_card.py
+msgid "According to the bank or the sound"
+msgstr "Selon la banque ou le sonore"
+
+#: machincast/interface/blank_cards_page.py
+#: machincast/interface/sequence_card.py
+msgid "Hidden by the public name of the sequence"
+msgstr "Masqué par le nom public de la séquence"
+
+#: machincast/interface/blank_cards_page.py
+#: machincast/interface/event_card.py
+msgid "Replay the list"
+msgstr "Rejouer la liste de lecture"
+
+#: machincast/interface/blank_cards_page.py
+#: machincast/interface/event_card.py
+msgid "Switch to the background programming"
+msgstr "Basculer vers le fil musical"
+
+#: machincast/interface/blank_cards_page.py
+#: machincast/interface/event_card.py
+msgid "Switch to a fallback"
+msgstr "Basculer vers un secours"
+
+#: machincast/interface/blank_cards_page.py
+#: machincast/interface/event_card.py
+msgid "Lend its name to the background programming"
+msgstr "Prêter son nom au fil musical"
+
+#: machincast/interface/blank_cards_page.py
+#: machincast/interface/ui/bank_card.ui
+#: machincast/interface/ui/sound_card.ui
+msgid "Start crossfade"
+msgstr "Crossfade de début"
+
+#: machincast/interface/blank_cards_page.py
+msgid ""
+"What a new card starts from. A card already saved, or a copy, keeps its own "
+"values; a new file that Machin indexer finds takes those of the sounds."
+msgstr ""
+"Ce dont part une nouvelle fiche. Une fiche déjà enregistrée, ou une copie, "
+"garde ses valeurs ; un nouveau fichier que trouve Machin indexer prend "
+"celles des sonores."
+
+#: machincast/interface/blank_cards_page.py
+#: machincast/interface/ui/bank_card.ui
+msgid ""
+"&Silence detection: the sounds are played without their detected silences"
+msgstr ""
+"Détection de &silence : les sonores sont joués sans leurs silences détectés"
+
+#: machincast/interface/blank_cards_page.py
+#: machincast/interface/ui/sound_card.ui
+msgid "Play without the detected silences"
+msgstr "Jouer sans les silences détectés"
+
+#: machincast/interface/blank_cards_page.py
+#: machincast/interface/default_screen.py
+#: machincast/interface/export_airplay.py
+#: machincast/interface/incidents.py
+#: machincast/interface/search.py
+#: machincast/interface/simulation.py
+#: machincast/player/simulation.py
+#: machincast/interface/ui/default_screen.ui
+#: machincast/interface/ui/sound_card.ui
+msgid "Event"
+msgstr "Événement"
+
+#: machincast/interface/blank_cards_page.py
+#: machincast/interface/ui/bank_card.ui
+#: machincast/interface/ui/event_card.ui
+#: machincast/interface/ui/sequence_card.ui
+msgid "&Artist and title"
+msgstr "&Artiste et titre"
+
+#: machincast/interface/blank_cards_page.py
+#: machincast/interface/ui/event_card.ui
+msgid "End of the &list"
+msgstr "Fin de la &liste"
+
+#: machincast/interface/blank_cards_page.py
+#: machincast/interface/default_screen.py
+#: machincast/interface/export_airplay.py
+#: machincast/interface/search.py
+#: machincast/interface/simulation.py
+#: machincast/player/simulation.py
+#: machincast/interface/ui/default_screen.ui
+#: machincast/interface/ui/sound_card.ui
+msgid "Sequence"
+msgstr "Séquence"
+
+#: machincast/interface/blank_cards_page.py
+#: machincast/interface/default_screen.py
+#: machincast/interface/disk_space.py
+#: machincast/interface/export_airplay.py
+#: machincast/interface/incidents.py
+#: machincast/interface/search.py
+#: machincast/interface/simulation.py
+#: machincast/player/simulation.py
+#: machincast/interface/ui/default_screen.ui
+#: machincast/interface/ui/sound_card.ui
+msgid "Bank"
+msgstr "Banque"
+
+#: machincast/interface/blank_cards_page.py
+#: machincast/interface/ui/bank_card.ui
+msgid "&Mode"
+msgstr "&Mode"
+
+#: machincast/interface/blank_cards_page.py
+#: machincast/interface/ui/bank_card.ui
+msgid "Minimum duration of the sounds"
+msgstr "Durée minimale des sonores"
+
+#: machincast/interface/blank_cards_page.py
+#: machincast/interface/ui/bank_card.ui
+msgid "Maximum duration of the sounds"
+msgstr "Durée maximale des sonores"
+
+#: machincast/interface/blank_cards_page.py
+#: machincast/interface/incidents.py
+#: machincast/interface/search.py
+#: machincast/interface/ui/bank_card.ui
+#: machincast/interface/ui/sound_card.ui
+#: machincast/webserver/templates/live.html.jinja
+msgid "Sound"
+msgstr "Sonore"
+
+#: machincast/interface/blank_cards_page.py
+#: machincast/interface/ui/bank_card.ui
+#: machincast/interface/ui/sound_card.ui
+msgid "End crossfade"
+msgstr "Crossfade de fin"
 
 #: machincast/interface/broadcast_control.py
 msgid "Without a service: Machin player in a terminal window"
@@ -3088,39 +3258,6 @@ msgstr "Titre"
 
 #: machincast/interface/default_screen.py
 #: machincast/interface/export_airplay.py
-#: machincast/interface/incidents.py
-#: machincast/interface/search.py
-#: machincast/interface/simulation.py
-#: machincast/player/simulation.py
-#: machincast/interface/ui/default_screen.ui
-#: machincast/interface/ui/sound_card.ui
-msgid "Event"
-msgstr "Événement"
-
-#: machincast/interface/default_screen.py
-#: machincast/interface/export_airplay.py
-#: machincast/interface/search.py
-#: machincast/interface/simulation.py
-#: machincast/player/simulation.py
-#: machincast/interface/ui/default_screen.ui
-#: machincast/interface/ui/sound_card.ui
-msgid "Sequence"
-msgstr "Séquence"
-
-#: machincast/interface/default_screen.py
-#: machincast/interface/disk_space.py
-#: machincast/interface/export_airplay.py
-#: machincast/interface/incidents.py
-#: machincast/interface/search.py
-#: machincast/interface/simulation.py
-#: machincast/player/simulation.py
-#: machincast/interface/ui/default_screen.ui
-#: machincast/interface/ui/sound_card.ui
-msgid "Bank"
-msgstr "Banque"
-
-#: machincast/interface/default_screen.py
-#: machincast/interface/export_airplay.py
 msgid "Incident"
 msgstr "Incident"
 
@@ -3984,30 +4121,6 @@ msgid "Fallback"
 msgstr "Secours"
 
 #: machincast/interface/event_card.py
-msgid "According to the sequence, the bank or the sound"
-msgstr "Selon la séquence, la banque ou le sonore"
-
-#: machincast/interface/event_card.py
-msgid "Hidden by the public name of the event"
-msgstr "Masqué par le nom public de l'événement"
-
-#: machincast/interface/event_card.py
-msgid "Replay the list"
-msgstr "Rejouer la liste de lecture"
-
-#: machincast/interface/event_card.py
-msgid "Switch to the background programming"
-msgstr "Basculer vers le fil musical"
-
-#: machincast/interface/event_card.py
-msgid "Switch to a fallback"
-msgstr "Basculer vers un secours"
-
-#: machincast/interface/event_card.py
-msgid "Lend its name to the background programming"
-msgstr "Prêter son nom au fil musical"
-
-#: machincast/interface/event_card.py
 msgid "will not play"
 msgstr "ne jouera pas"
 
@@ -4414,14 +4527,6 @@ msgstr "Nature"
 #: machincast/interface/incidents.py
 msgid "Message"
 msgstr "Message"
-
-#: machincast/interface/incidents.py
-#: machincast/interface/search.py
-#: machincast/interface/ui/bank_card.ui
-#: machincast/interface/ui/sound_card.ui
-#: machincast/webserver/templates/live.html.jinja
-msgid "Sound"
-msgstr "Sonore"
 
 #: machincast/interface/incidents.py
 #, python-brace-format
@@ -5618,6 +5723,10 @@ msgid "Crossfades and silences"
 msgstr "Crossfades et silences"
 
 #: machincast/interface/preferences.py
+msgid "Blank cards"
+msgstr "Fiches vierges"
+
+#: machincast/interface/preferences.py
 #: install.sh
 msgid "Plugins"
 msgstr "Plugins"
@@ -5893,14 +6002,6 @@ msgstr "Recherche impossible : {error}"
 msgid "A sound or a bank may come back several times in a sequence."
 msgstr ""
 "Un sonore ou une banque peut revenir plusieurs fois dans une séquence."
-
-#: machincast/interface/sequence_card.py
-msgid "According to the bank or the sound"
-msgstr "Selon la banque ou le sonore"
-
-#: machincast/interface/sequence_card.py
-msgid "Hidden by the public name of the sequence"
-msgstr "Masqué par le nom public de la séquence"
 
 #: machincast/interface/sequence_card.py
 #, python-brace-format
@@ -9474,24 +9575,8 @@ msgid "Shown instead of the hidden artist and title; optional"
 msgstr "Affiché à la place de l'artiste et du titre masqués ; facultatif"
 
 #: machincast/interface/ui/bank_card.ui
-msgid "&Mode"
-msgstr "&Mode"
-
-#: machincast/interface/ui/bank_card.ui
-#: machincast/interface/ui/event_card.ui
-#: machincast/interface/ui/sequence_card.ui
-msgid "&Artist and title"
-msgstr "&Artiste et titre"
-
-#: machincast/interface/ui/bank_card.ui
 msgid "Do not &repeat: the bank never plays twice in a row"
 msgstr "Ne pas &répéter : la banque ne passe jamais deux fois de suite"
-
-#: machincast/interface/ui/bank_card.ui
-msgid ""
-"&Silence detection: the sounds are played without their detected silences"
-msgstr ""
-"Détection de &silence : les sonores sont joués sans leurs silences détectés"
 
 #: machincast/interface/ui/bank_card.ui
 msgid ""
@@ -9502,22 +9587,12 @@ msgstr ""
 "sa fin détectée, mesurés par l'audit complet."
 
 #: machincast/interface/ui/bank_card.ui
-#: machincast/interface/ui/sound_card.ui
-msgid "Start crossfade"
-msgstr "Crossfade de début"
-
-#: machincast/interface/ui/bank_card.ui
 msgid ""
 "The start crossfade of the sounds played through this bank: their own, the "
 "bank's for those that have none, or the bank's for all"
 msgstr ""
 "Le crossfade de début des sonores joués via cette banque : le leur, celui "
 "de la banque pour ceux qui n'en ont pas, ou celui de la banque pour tous"
-
-#: machincast/interface/ui/bank_card.ui
-#: machincast/interface/ui/sound_card.ui
-msgid "End crossfade"
-msgstr "Crossfade de fin"
 
 #: machincast/interface/ui/bank_card.ui
 msgid ""
@@ -9528,19 +9603,11 @@ msgstr ""
 "la banque pour ceux qui n'en ont pas, ou celui de la banque pour tous"
 
 #: machincast/interface/ui/bank_card.ui
-msgid "Minimum duration of the sounds"
-msgstr "Durée minimale des sonores"
-
-#: machincast/interface/ui/bank_card.ui
 msgid ""
 "Optional: a sound of the bank outside it is flagged, without being refused"
 msgstr ""
 "Facultative : un sonore de la banque qui en sort est signalé, sans être "
 "refusé"
-
-#: machincast/interface/ui/bank_card.ui
-msgid "Maximum duration of the sounds"
-msgstr "Durée maximale des sonores"
 
 #: machincast/interface/ui/bank_card.ui
 msgid "Indexed directories"
@@ -9731,10 +9798,6 @@ msgstr "Obligatoire, et propre à cet événement"
 #: machincast/interface/ui/event_card.ui
 msgid "P&riority"
 msgstr "P&riorité"
-
-#: machincast/interface/ui/event_card.ui
-msgid "End of the &list"
-msgstr "Fin de la &liste"
 
 #: machincast/interface/ui/event_card.ui
 msgid "Fallback of a &dropped stream"
@@ -10503,10 +10566,6 @@ msgstr "illimité"
 #: machincast/interface/ui/sound_card.ui
 msgid "Transition"
 msgstr "Enchainement"
-
-#: machincast/interface/ui/sound_card.ui
-msgid "Play without the detected silences"
-msgstr "Jouer sans les silences détectés"
 
 #: machincast/interface/ui/sound_card.ui
 msgid ""

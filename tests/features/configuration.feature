@@ -599,3 +599,63 @@ Fonctionnalité: Fichier de configuration
 			| "musique/jingle.mp3"  |
 			| "logo"                |
 			| true                  |
+
+	# ─── Fiches vierges (https://github.com/dascritch/machincast/issues/667) ───────
+
+	Scénario: Sans section [blank_cards], une nouvelle fiche hérite, et une nouvelle banque a 2 secondes de durée minimale
+		Étant donné une configuration valide sans section "blank_cards"
+		Quand je charge la configuration
+		Alors les fiches vierges valent :
+			| clé                     | valeur     |
+			| event_hiding            | inherited  |
+			| event_end_of_list       | replay     |
+			| sequence_hiding         | inherited  |
+			| bank_mode               | sequential |
+			| bank_hiding             | inherited  |
+			| bank_silence_detection  | False      |
+			| bank_minimum_duration   | 2.0        |
+			| bank_maximum_duration   | 0.0        |
+			| sound_silence_detection | False      |
+			| sound_start_crossfade   | None       |
+			| sound_end_crossfade     | None       |
+
+	Scénario: La section [blank_cards] donne les valeurs d'une nouvelle fiche
+		Étant donné une configuration valide où la clé "blank_cards.event_hiding" vaut "hidden"
+		Et la clé "blank_cards.event_end_of_list" vaut "lend_name"
+		Et la clé "blank_cards.sequence_hiding" vaut "shown"
+		Et la clé "blank_cards.bank_mode" vaut "random"
+		Et la clé "blank_cards.bank_hiding" vaut "hidden"
+		Et la clé "blank_cards.bank_silence_detection" vaut true
+		Et la clé "blank_cards.bank_minimum_duration" vaut 5
+		Et la clé "blank_cards.bank_maximum_duration" vaut 600
+		Et la clé "blank_cards.sound_silence_detection" vaut true
+		Et la clé "blank_cards.sound_start_crossfade" vaut 1.5
+		Et la clé "blank_cards.sound_end_crossfade" vaut 0
+		Quand je charge la configuration
+		Alors les fiches vierges valent :
+			| clé                     | valeur    |
+			| event_hiding            | hidden    |
+			| event_end_of_list       | lend_name |
+			| sequence_hiding         | shown     |
+			| bank_mode               | random    |
+			| bank_hiding             | hidden    |
+			| bank_silence_detection  | True      |
+			| bank_minimum_duration   | 5.0       |
+			| bank_maximum_duration   | 600.0     |
+			| sound_silence_detection | True      |
+			| sound_start_crossfade   | 1.5       |
+			| sound_end_crossfade     | 0.0       |
+
+	Plan du scénario: Une valeur invalide des fiches vierges est refusée
+		Étant donné une configuration valide où la clé "blank_cards.<clé>" vaut <valeur>
+		Quand je charge la configuration
+		Alors le chargement échoue avec un message qui mentionne "blank_cards.<clé>"
+
+		Exemples:
+			| clé                    | valeur      |
+			| event_hiding           | "masqué"    |
+			| event_end_of_list      | "stop"      |
+			| bank_mode              | "shuffle"   |
+			| bank_silence_detection | "oui"       |
+			| bank_minimum_duration  | -1          |
+			| sound_end_crossfade    | "1,5"       |

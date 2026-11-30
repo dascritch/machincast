@@ -94,6 +94,7 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 			full_audit=options.full_audit,
 			silence_threshold=configuration.silences.threshold,
 			force=options.force,
+			blank=configuration.blank_cards,
 		)
 	start = audit.CLOCK.now()
 	try:
@@ -103,6 +104,7 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 				full_audit=options.full_audit,
 				silence_threshold=configuration.silences.threshold,
 				force=options.force,
+				blank=configuration.blank_cards,
 			)
 	except psycopg.OperationalError as error:
 		log.error(

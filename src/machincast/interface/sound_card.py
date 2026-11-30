@@ -63,6 +63,7 @@ from PySide6.QtWidgets import (
 	QWidget,
 )
 
+from machincast import blank_cards
 from machincast.clock import Clock
 from machincast.conformation import conform
 from machincast.conversion import duration_or_none, text_or_none
@@ -137,33 +138,40 @@ HIDINGS: tuple[tuple[bool | None, str], ...] = (
 	(False, _("Shown")),
 )
 """Valeurs de sounds.hide_metadata, dans l'ordre du choix de la fiche."""
-NEW_STREAM: tuple[object, ...] = (
-	"stream",
-	None,
-	None,
-	None,
-	None,
-	None,
-	None,
-	None,
-	{},
-	timedelta(0),
-	timedelta(0),
-	None,
-	"active",
-	None,
-	None,
-	None,
-	None,
-	[],
-	None,
-	None,
-	False,
-	None,
-	None,
-	False,
-)
-"""Ce que montre la fiche d'un nouveau stream, dans l'ordre des colonnes lues."""
+
+
+def new_stream() -> tuple[object, ...]:
+	"""Ce que montre la fiche d'un nouveau stream, dans l'ordre des colonnes lues : actif, sans adresse, avec les
+	crossfades des fiches vierges (https://github.com/dascritch/machincast/issues/667)."""
+	blank = preferences.blank_cards()
+	return (
+		"stream",
+		None,
+		None,
+		None,
+		None,
+		None,
+		None,
+		None,
+		{},
+		blank_cards.crossfade(blank.sound_start_crossfade),
+		blank_cards.crossfade(blank.sound_end_crossfade),
+		None,
+		"active",
+		None,
+		None,
+		None,
+		None,
+		[],
+		None,
+		None,
+		blank.sound_silence_detection,
+		None,
+		None,
+		False,
+	)
+
+
 RELATION = Qt.ItemDataRole.UserRole
 SILENCE_MAXIMAL = 86400.0
 """Secondes d'un silence détecté au plus, sans durée connue : celles du champ de la fiche."""
@@ -557,7 +565,7 @@ class SoundCard(Card):
 		"""Lit le sonore en base ; un nouveau stream est actif, sans adresse ni réglage."""
 		# Un nouveau stream n'est pas encore en base : rien à pré-écouter avant son enregistrement.
 		self.follow_preview()
-		line: tuple[object, ...] | None = NEW_STREAM
+		line: tuple[object, ...] | None = new_stream()
 		plays: list[tuple[object, ...]] = []
 		relations: list[tuple[object, ...]] = []
 		with self.connection.transaction():

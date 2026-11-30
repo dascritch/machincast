@@ -98,6 +98,7 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 			dead_air=configuration.dead_air,
 			daily=configuration.schedule.daily,
 			station=configuration.metadata.public_text,
+			blank_cards=configuration.blank_cards,
 		)
 		window.show()
 		window.offer_to_launching()

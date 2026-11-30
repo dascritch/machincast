@@ -17,6 +17,18 @@ Fonctionnalité: Indexation récursive des répertoires de banques
 		Et le sonore de « jingles/intro.flac » est à l'état « active »
 		Et le bilan indique « indexation rapide : 1 nouveau sonore, 0 rattachement, 0 retrait ; 1 sonore vérifié ; 0 erroné, 0 non supporté, 0 supprimé, 0 rétabli, 1 sorti d'aperçu »
 
+	Scénario: Un nouveau fichier prend les réglages des fiches vierges d'un sonore ; un sonore déjà indexé les garde
+		https://github.com/dascritch/machincast/issues/667 : « Jouer sans les silences détectés », « Crossfade de
+		début » et « Crossfade de fin », section [blank_cards] de la configuration.
+
+		Étant donné une banque « Jingles » alimentée par le répertoire « jingles »
+		Et le fichier « jingles/intro.flac », sain
+		Et l'indexeur a fait une indexation rapide
+		Et le fichier « jingles/outro.flac », sain
+		Quand l'indexeur fait une indexation rapide, les fiches vierges jouant un sonore sans ses silences, avec 1,5 s de crossfade de début
+		Alors le sonore de « jingles/outro.flac » est joué sans ses silences, avec 1,5 s de crossfade de début, sans crossfade de fin
+		Et le sonore de « jingles/intro.flac » est joué avec ses silences, sans crossfade de début, sans crossfade de fin
+
 	Scénario: Les sous-répertoires sont parcourus, les fichiers ajoutés dans l'ordre de leur chemin
 		Étant donné une banque « Fond » alimentée par le répertoire « fond »
 		Et le fichier « fond/b/nappe.ogg », sain
