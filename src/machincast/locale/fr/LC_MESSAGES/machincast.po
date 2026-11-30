@@ -3128,13 +3128,13 @@ msgstr "{level} s sur {target} s"
 
 #: machincast/interface/default_screen.py
 #, python-brace-format
-msgid "{start} – {hour} (cut by “{cut_by}”, {duration})"
-msgstr "{start} – {hour} (coupé par « {cut_by} », {duration})"
+msgid "{start} → {hour} (cut by “{cut_by}”, {duration})"
+msgstr "{start} → {hour} (coupé par « {cut_by} », {duration})"
 
 #: machincast/interface/default_screen.py
 #, python-brace-format
-msgid "{start} – {hour} (end of the event)"
-msgstr "{start} – {hour} (fin de l'événement)"
+msgid "{start} → {hour} (end of the event)"
+msgstr "{start} → {hour} (fin de l'événement)"
 
 #: machincast/interface/default_screen.py
 #, python-brace-format
