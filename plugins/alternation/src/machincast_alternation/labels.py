@@ -82,3 +82,49 @@ def rule(alternation: rotation.Alternation, show: int, day: int | None) -> str:
 	if show in alternation.choices.values():
 		return t("Chosen by hand")
 	return t("Outside the rotation")
+
+
+# ─── Le rythme de la récurrence d'un événement (https://github.com/dascritch/machincast/issues/661) ───
+
+WEEKLY = "weekly"
+"""Chaque semaine : sans le plugin."""
+SLOT = "slot"
+"""Le créneau en alternance : l'événement méta."""
+RECURRENCES = (WEEKLY, SLOT, *rotation.FREQUENCIES)
+"""Les choix du rythme de la récurrence, dans l'ordre de la fiche."""
+RECURRENCE_LABELS = {
+	WEEKLY: "Weekly",
+	SLOT: "Alternating slot",
+	rotation.FORTNIGHTLY: "Fortnightly",
+	rotation.THREE_WEEKLY: "Every 3 weeks",
+	rotation.FOUR_WEEKLY: "Every 4 weeks",
+	rotation.MONTHLY: "Monthly",
+}
+
+
+def week_choices(mode: str, day: int | None) -> list[tuple[str, int]]:
+	"""Les semaines d'un rythme, dans l'ordre de la fiche : paire puis impaire, semaine 1, 2…, ou le 1er jeudi du
+	mois…"""
+	if mode == rotation.FORTNIGHTLY:
+		return [(t("Even week"), 2), (t("Odd week"), 1)]
+	if mode == rotation.MONTHLY:
+		found = []
+		for rank in rotation.WEEKS:
+			found.append((rank_label(rank, day), rank))
+		return found
+	choices = []
+	for rank in rotation.RANKS[mode]:
+		choices.append((t("Week {rank}").format(rank=rank), rank))
+	return choices
+
+
+def frequency_label(frequency: rotation.Frequency, day: int | None) -> str:
+	"""« semaine paire », « semaine 2 sur 3 », « 1er mercredi du mois »."""
+	if frequency.mode == rotation.FORTNIGHTLY:
+		if frequency.week == 2:
+			return t("even week")
+		return t("odd week")
+	period = rotation.PERIODS.get(frequency.mode)
+	if period is not None:
+		return t("week {rank} of {count}").format(rank=frequency.week, count=period)
+	return rank_label(frequency.week, day)

@@ -17,6 +17,18 @@ la clé du plugin :
 - choices : pour une date, celui qui joue, à la place de la rotation.
 
 Un identifiant qui n'est pas parmi les candidats est ignoré.
+
+Un événement qui revient peut aussi s'espacer lui-même (https://github.com/dascritch/machincast/issues/661), sans
+autre émission : il ne joue que certaines semaines, et son créneau revient les autres à ce qui est en dessous, le plus
+souvent le fil musical. Sous la même clé :
+
+	{"alternation": {"frequency": "fortnightly", "week": 2}}
+
+- frequency : « fortnightly », une semaine sur deux, « three_weekly », sur trois, « four_weekly », sur quatre, selon
+  le numéro ISO de la semaine (iso_rank) : en quinzaine, week 1 pour les semaines impaires, 2 pour les paires ; ou
+  « monthly », la week-ième occurrence de son jour dans le mois (week). Après une année de 53 semaines, comme 2026,
+  la semaine 53 et la semaine 1 sont deux semaines impaires de suite ;
+- week : la semaine où il joue.
 """
 
 from collections.abc import Mapping
@@ -39,6 +51,50 @@ PERIODS = {FORTNIGHTLY: 2, THREE_WEEKLY: 3, FOUR_WEEKLY: 4}
 (https://github.com/dascritch/machincast/issues/609)."""
 RANKS = {MONTHLY: WEEKS, FORTNIGHTLY: (1, 2), THREE_WEEKLY: (1, 2, 3), FOUR_WEEKLY: (1, 2, 3, 4)}
 """Les rangs de la rotation, selon le rythme."""
+
+
+FREQUENCIES = (FORTNIGHTLY, THREE_WEEKLY, FOUR_WEEKLY, MONTHLY)
+"""Les rythmes d'un événement qui s'espace lui-même (https://github.com/dascritch/machincast/issues/661)."""
+
+
+@dataclass(frozen=True)
+class Frequency:
+	"""Un événement qui ne joue que certaines semaines."""
+
+	mode: str
+	week: int
+
+	def occurs(self, day: date) -> bool:
+		"""Joue-t-il ce jour ?"""
+		return rank_of(self.mode, day) == self.week
+
+	def stored(self) -> dict[str, object]:
+		return {"frequency": self.mode, "week": self.week}
+
+
+def rank_of(mode: str, day: date) -> int:
+	"""Le rang de ce jour selon le rythme : sa semaine du mois, ou celle de son numéro ISO, une sur deux, trois ou
+	quatre."""
+	if mode in PERIODS:
+		return iso_rank(day, PERIODS[mode])
+	return week(day)
+
+
+def iso_rank(day: date, period: int) -> int:
+	"""1 à period selon le numéro ISO de la semaine : en quinzaine, 1 pour une semaine impaire, 2 pour une paire."""
+	return ((day.isocalendar().week - 1) % period) + 1
+
+
+def read_frequency(properties: Mapping[str, object]) -> Frequency | None:
+	"""Le rythme d'un événement qui s'espace lui-même ; None sans lui."""
+	found = properties.get(KEY)
+	if (not isinstance(found, Mapping)) or (found.get("frequency") not in FREQUENCIES):
+		return None
+	mode = str(found.get("frequency"))
+	chosen = _identifier(found.get("week"))
+	if chosen not in RANKS[mode]:
+		chosen = 1
+	return Frequency(mode, int(str(chosen)))
 
 
 @dataclass(frozen=True)
@@ -105,9 +161,10 @@ def _identifier(value: object) -> int | None:
 
 
 def read(properties: Mapping[str, object]) -> Alternation | None:
-	"""L'alternance rangée dans ces propriétés ; None sans elle. Ce qui ne se lit pas est laissé."""
+	"""L'alternance rangée dans ces propriétés ; None sans elle, ou pour un événement qui s'espace lui-même. Ce qui ne
+	se lit pas est laissé."""
 	found = properties.get(KEY)
-	if not isinstance(found, Mapping):
+	if (not isinstance(found, Mapping)) or ("frequency" in found):
 		return None
 	candidates = []
 	given = found.get("candidates")
@@ -156,7 +213,14 @@ def _playing(event: Event, day: date) -> int | None:
 	return found.playing(day, first_day(event))
 
 
+def _occurs(event: Event, day: date) -> bool | None:
+	found = read_frequency(event.properties)
+	if found is None:
+		return None
+	return found.occurs(day)
+
+
 def substitution() -> Substitution:
-	"""Ce que le plugin répond au point « grid.substitutions » : ses candidats hors grille, et celui qui joue chaque
-	occurrence."""
-	return Substitution(_hidden, _playing)
+	"""Ce que le plugin répond au point « grid.substitutions » : ses candidats hors grille, celui qui joue chaque
+	occurrence, et les jours où joue un événement qui s'espace lui-même."""
+	return Substitution(_hidden, _playing, _occurs)

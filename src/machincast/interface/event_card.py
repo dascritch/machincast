@@ -135,6 +135,8 @@ class EventCard(Card):
 		self, connection: Connection, identifier: int | None, clock: Clock, parent: QWidget | None = None
 	) -> None:
 		super().__init__(connection, identifier, clock, parent)
+		self.items_replaced = False
+		"""Une section remplace la liste (https://github.com/dascritch/machincast/issues/661)."""
 		self.ui = Ui_EventCard()
 		self.ui.setupUi(self)
 		ui = self.ui
@@ -209,6 +211,8 @@ class EventCard(Card):
 			day.toggled.connect(self._tell_days)
 			# Un clic seulement : le chargement d'un événement coche ses jours sans déplacer ses dates.
 			day.clicked.connect(self._align_first_occurrence)
+		ui.start.dateTimeChanged.connect(self._tell_days)
+		ui.has_start.toggled.connect(self._tell_days)
 		self.load()
 
 	def place_section(self, section: CardSection) -> None:
@@ -216,6 +220,7 @@ class EventCard(Card):
 		self.ui.lists.insertWidget(0, section)
 		self._under_days(section.grid_widget())
 		section.replaces_items.connect(self._replace_items)
+		section.modified_grid.connect(self.restored_session.emit)
 		replacement = section.grid_replacement()
 		if replacement is not None:
 			self._replacing_grid(replacement)
@@ -235,13 +240,18 @@ class EventCard(Card):
 		self.ui.grid_group.setVisible(not replaced)
 
 	def _tell_days(self) -> None:
-		"""Les jours de la récurrence cochés, dits à chaque section."""
+		"""Les jours de la récurrence cochés, et le jour du début, dits à chaque section
+		(https://github.com/dascritch/machincast/issues/661)."""
 		ticked = set()
 		for index, day in enumerate(self.days):
 			if day.isChecked():
 				ticked.add(index)
+		start = None
+		if self.ui.has_start.isChecked():
+			start = cast(date, self.ui.start.date().toPython())
 		for section in self.sections:
 			section.days_changed(frozenset(ticked))
+			section.start_changed(start)
 
 	def _under_days(self, widget: QWidget | None) -> None:
 		"""Le widget d'une section, sous les jours de la récurrence : l'explication des dates descend d'une ligne."""
@@ -258,7 +268,11 @@ class EventCard(Card):
 		layout.addWidget(explanation, row + 1, 0, 1, 2)
 
 	def _replace_items(self, replaced: bool) -> None:  # noqa: FBT001  # signal de Qt : le booléen arrive par sa position
+		"""Une section remplace la liste : la fiche n'avertit plus qu'elle est vide
+		(https://github.com/dascritch/machincast/issues/661)."""
+		self.items_replaced = replaced
 		self.ui.item_group.setVisible(not replaced)
+		self._warn()
 
 	def title(self) -> str:
 		if self.is_copy():
@@ -602,7 +616,11 @@ class EventCard(Card):
 		loop = (self._priority() not in ENDLESS_DOES_NOT_LOOP) or (self.ui.has_end.isChecked())
 		self.ui.warning.setText("\n".join(self.items.warnings(loop=loop)))
 		empty = ""
-		if (self.items.lines() == []) and (self.ui.end_of_list.currentData() != "lend_name"):
+		if (
+			(self.items.lines() == [])
+			and (self.ui.end_of_list.currentData() != "lend_name")
+			and (not self.items_replaced)
+		):
 			empty = EMPTY_EVENT[self._priority()]
 		if (self._priority() == "fallback") and (self._calls_stream()):
 			empty = FALLBACK_NOT_LOCAL

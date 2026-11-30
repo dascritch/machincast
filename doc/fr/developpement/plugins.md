@@ -259,7 +259,8 @@ def register(plugin):
 ```
 
 - `hidden(event)` : les identifiants des événements que cet événement fait jouer ; hors grille, ils ne jouent plus que par lui ;
-- `playing(event, day)` : l'identifiant de l'événement qui joue son occurrence qui commence ce jour, ou `None` pour qu'il la joue lui-même.
+- `playing(event, day)` : l'identifiant de l'événement qui joue son occurrence qui commence ce jour, ou `None` pour qu'il la joue lui-même ;
+- `occurs(event, day)`, facultatif : pour un événement qui revient, `False` s'il ne joue pas ce jour, l'un de ses jours de la semaine, `True` s'il y joue, `None` si le plugin ne l'espace pas ([#661](https://github.com/dascritch/machincast/issues/661)) ; un jour qu'il ne joue pas n'a pas de session, et son créneau revient à ce qui est en dessous.
 
 L'un et l'autre lisent l'événement, ses `properties` comprises : c'est là qu'un plugin range ses choix.
 Appelés à chaque lecture de la grille, ils ne lisent pas la base.
@@ -293,7 +294,7 @@ Le plugin y répond une `machincast.interface.card.CardSection`, un `QWidget`, m
 - `read(identifier)` lit l'élément, ou celui que la fiche copie, dans une transaction ; `None` pour un nouvel élément ;
 - `write(identifier)` s'écrit dans la transaction de l'enregistrement de l'élément, et lève `machincast.interface.card.Refusal(message, *champs)` pour le refuser : la fiche le signale, et rien n'est écrit ;
 - son signal `changed` rend la fiche modifiée ;
-- dans la fiche d'un événement seulement, `replaces_items(True)` cache la liste de lecture, qu'elle remplace, `replaces_items(False)` la rend, `grid_widget()` rend ce qu'elle place sous les jours de la récurrence, au-dessus de l'explication des dates, par exemple la case qui la montre ; `None` par défaut ; `grid_replacement()` rend ce qui peut prendre la place de l'encadré de la grille, que `replaces_grid(True)` cache, et `replaces_grid(False)` rend ; `days_changed(jours)` reçoit les jours de la récurrence cochés, de 0 (lundi) à 6, à chaque changement ([#609](https://github.com/dascritch/machincast/issues/609)).
+- dans la fiche d'un événement seulement, `replaces_items(True)` cache la liste de lecture, qu'elle remplace, `replaces_items(False)` la rend, `grid_widget()` rend ce qu'elle place sous les jours de la récurrence, au-dessus de l'explication des dates, par exemple la case qui la montre ; `None` par défaut ; `grid_replacement()` rend ce qui peut prendre la place de l'encadré de la grille, que `replaces_grid(True)` cache, et `replaces_grid(False)` rend ; `days_changed(jours)` reçoit les jours de la récurrence cochés, de 0 (lundi) à 6, à chaque changement ([#609](https://github.com/dascritch/machincast/issues/609)) ; `start_changed(jour)` le jour du début, ou `None` sans début ; `modified_grid(texte)` dit que la section a changé la grille aussitôt, sans attendre l'enregistrement, par exemple une session annulée : la barre d'état l'annonce, et Machin player relit la grille ; une section qui remplace la liste de lecture la dispense de l'avertissement d'une liste vide ([#661](https://github.com/dascritch/machincast/issues/661)).
 - dans toutes les fiches, son signal `opens(genre, identifiant, nom)` ouvre la fiche d'un élément.
 
 Une section qui n'a rien à montrer à côté de la liste de lecture d'un événement se cache (`hide()`), pour ne pas la décaler par rapport au formulaire et aux autres fiches : celle des émissions en alternance ne se montre que cochée, quand elle remplace la liste ; celles de « Genre » et de « Station ID régulier » placent leur champ dans le formulaire de la fiche, sous « Secours d'un stream tombé », et restent cachées.
@@ -324,6 +325,7 @@ Les points notifiés sont appelés dans le fil des plugins : ils ne touchent pas
 ([#591](https://github.com/dascritch/machincast/issues/591))
 
 - « interface.menu » est demandé à l'ouverture de la fenêtre, avec `window`, `connection` et `parent` : le plugin répond un `QMenu`, une `QAction`, ou une liste d'entre eux, placés dans la barre de menus avant « Aide ».
+- « interface.events_list » est demandé à chaque lecture de l'onglet Événements, avec `connection` : le plugin répond, par identifiant d'événement, une `machincast.interface.lists.EventNote`, la récurrence à montrer à la place des jours (`recurrence`), et s'il joue le créneau à la place de la liste de lecture, qui, vide, n'est alors pas une anomalie (`replaces_items`) ([#661](https://github.com/dascritch/machincast/issues/661)).
 - « interface.context_menu » est demandé au clic droit sur une ligne d'une liste, hors d'un choix d'éléments, avec `menu`, `category`, `identifiers` (la sélection, ou la ligne cliquée), `clicked` et `parent` : le plugin ajoute ses entrées au menu.
 - Le menu « Plugins » ouvre sa fenêtre et ses réglages (ci-dessous).
 

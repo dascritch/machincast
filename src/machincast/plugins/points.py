@@ -52,6 +52,11 @@ CORE: dict[str, str] = {
 		"answers a QMenu or a QAction, or a list of them, put in the menu bar before the menu “Help” "
 		"(https://github.com/dascritch/machincast/issues/591)"
 	),
+	"interface.events_list": (
+		"asked by Machin interface each time it reads the list of the Events tab, with “connection”: the plugin "
+		"answers a mapping from event identifiers to machincast.interface.lists.EventNote, the recurrence it shows, "
+		"and whether it replaces the play list (https://github.com/dascritch/machincast/issues/661)"
+	),
 	"interface.context_menu": (
 		"asked by Machin interface when the context menu of a line of a list opens, with “menu”, “category”, "
 		"“identifiers” (the selection, or the clicked line), “clicked” and “parent”: the plugin adds its entries "

@@ -75,6 +75,21 @@ def overlapped(connection: Connection, session: Session, now: datetime) -> tuple
 	return overlap(only, others, since=wall_hour(now))
 
 
+def skip(connection: Connection, session: Session) -> None:
+	"""La session ne joue pas : sautée. À appeler dans une transaction."""
+	queries.skip_session(connection, session.event.id, session.start.date())
+
+
+def schedule(connection: Connection, session: Session, name: str) -> int:
+	"""Fait jouer la session, une semaine où son événement ne joue pas : une copie ponctuelle de son événement, de ce
+	début et de cette fin (https://github.com/dascritch/machincast/issues/661) ; l'identifiant de la copie. À appeler
+	dans une transaction, après moved_overlap."""
+	end = None
+	if session.end is not None:
+		end = session.end.astimezone()
+	return queries.copy_event(connection, session.event.id, name, session.start.astimezone(), end)
+
+
 def reinstate(connection: Connection, session: Session) -> None:
 	"""La session joue de nouveau. À appeler dans une transaction."""
 	queries.reinstate_session(connection, session.event.id, session.start.date())

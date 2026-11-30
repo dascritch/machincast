@@ -5,6 +5,7 @@ Les événements sont en base de test ; le plugin s'abonne au point « grid.subs
 ouverte seule, au rôle machincast_interface, à une heure fixe.
 """
 
+import html
 import json
 import re
 from collections.abc import Iterator
@@ -32,6 +33,7 @@ from machincast.database import Role, open_connection
 from machincast.interface import next_broadcast
 from machincast.interface.card import Refusal
 from machincast.interface.event_card import EventCard
+from machincast.interface.lists import Line, read_events
 from machincast.shared import grid
 
 scenarios(str(PLUGIN / "tests" / "features" / "alternation.feature"))
@@ -48,6 +50,9 @@ class Context:
 	changes: list[None] = field(default_factory=list)
 	replaced: list[bool] = field(default_factory=list)
 	grid_replaced: list[bool] = field(default_factory=list)
+	announced: list[str] = field(default_factory=list)
+	"""Ce que la section a annoncé de la grille changée (https://github.com/dascritch/machincast/issues/661)."""
+	lines: list[Line] = field(default_factory=list)
 
 
 @pytest.fixture
@@ -170,7 +175,7 @@ def month(context: Context, month: str, shown: str) -> None:
 	found = []
 	first, last = MONTHS[month]
 	for planned in grid.plan(context.read, first, last):
-		if (planned.start.weekday() == 2) and (planned.start.hour == 20):
+		if (planned.start.weekday() == 2) and (planned.start.hour == 20) and (not planned.skipped):
 			found.append((planned.occurrence.event.name, planned.start.day))
 	expected = []
 	for name, day in re.findall(r"« ([^»]+) » le (\d+)", shown):
@@ -208,6 +213,7 @@ def _open(context: Context, qtbot: QtBot, identifier: int | None, moment: str) -
 	section.changed.connect(lambda: context.changes.append(None))
 	section.replaces_items.connect(context.replaced.append)
 	section.replaces_grid.connect(context.grid_replaced.append)
+	section.modified_grid.connect(context.announced.append)
 	with context.connection.transaction():
 		section.read(identifier)
 	section.show()
@@ -230,16 +236,16 @@ def _section(context: Context) -> AlternationSection:
 	return context.section
 
 
-@then("la section est cochée, et remplace la liste de lecture")
+@then("la récurrence est « Créneau en alternance », et la section remplace la liste de lecture")
 def ticked(context: Context) -> None:
-	assert _section(context).enabled.isChecked()
+	assert _section(context).recurrence.currentText() == "Créneau en alternance"
 	assert context.replaced[-1] is True
 	assert not _section(context).content.isHidden()
 
 
-@then("la section n'est pas cochée")
-def unticked(context: Context) -> None:
-	assert not _section(context).enabled.isChecked()
+@then(parsers.re(r"la récurrence est « (?P<text>[^»]+) »$"))
+def recurrence_is(context: Context, text: str) -> None:
+	assert _section(context).recurrence.currentText() == text
 	assert _section(context).content.isHidden()
 
 
@@ -379,11 +385,22 @@ def untick_show(context: Context, name: str) -> None:
 	item.setCheckState(Qt.CheckState.Unchecked)
 
 
-@when(parsers.re(r"je (?P<gesture>coche|décoche) « Émissions en alternance »"))
-def tick_section(context: Context, gesture: str) -> None:
-	box = _section(context).enabled
-	assert box.text() == "Émissions en alternance"
-	box.setChecked(gesture == "coche")
+def _choose(box: QComboBox, text: str) -> None:
+	index = box.findText(text)
+	assert index >= 0, (text, _texts(box))
+	box.setCurrentIndex(index)
+
+
+def _texts(box: QComboBox) -> list[str]:
+	found = []
+	for index in range(box.count()):
+		found.append(box.itemText(index))
+	return found
+
+
+@when(parsers.parse("je choisis la récurrence « {text} »"))
+def choose_recurrence(context: Context, text: str) -> None:
+	_choose(_section(context).recurrence, text)
 
 
 @when("la section s'enregistre")
@@ -604,16 +621,16 @@ def also_candidates(empty_database: Connection, names: str, meta: str) -> None:
 	_update(empty_database, meta, ["alternation", "candidates"], sorted(candidates))
 
 
-@then(parsers.parse("la case « Émissions en alternance » ne se coche pas, et dit « {tip} »"))
+@then(parsers.parse("la récurrence ne se choisit pas, et dit « {tip} »"))
 def not_tickable(context: Context, tip: str) -> None:
-	box = _section(context).enabled
+	box = _section(context).recurrence
 	assert not box.isEnabled()
 	assert box.toolTip() == tip
 
 
-@then("la case « Émissions en alternance » se coche")
+@then("la récurrence se choisit")
 def tickable(context: Context) -> None:
-	assert _section(context).enabled.isEnabled()
+	assert _section(context).recurrence.isEnabled()
 
 
 @when("la fiche coche le jour « mercredi » de la récurrence")
@@ -634,9 +651,9 @@ def _card_section(interface: InterfaceContext, context: Context) -> AlternationS
 	return found
 
 
-@then(parsers.re(r"la case « Émissions en alternance » de la fiche (?P<state>ne se coche pas|se coche)"))
+@then(parsers.re(r"la récurrence de la fiche (?P<state>ne se choisit pas|se choisit)"))
 def card_tickable(interface: InterfaceContext, context: Context, state: str) -> None:
-	assert _card_section(interface, context).enabled.isEnabled() == (state == "se coche")
+	assert _card_section(interface, context).recurrence.isEnabled() == (state == "se choisit")
 
 
 @when("je coche le jour « mercredi » de la récurrence de la fiche")
@@ -658,7 +675,7 @@ def card_grid_replaced(interface: InterfaceContext, context: Context, title: str
 	assert card.ui.grid_group.isHidden()
 	assert not section.shared_box.isHidden()
 	assert section.shared_box.title() == title
-	assert section.shared_text.text() == text
+	assert plain(section.shared_text.text()) == text
 	top = card.ui.top
 	assert top.indexOf(section.shared_box) == top.indexOf(card.ui.grid_group) + 1
 
@@ -675,9 +692,9 @@ def section_hidden(interface: InterfaceContext, context: Context) -> None:
 	assert group == caption, (group, caption)
 
 
-@when("je coche « Émissions en alternance » dans la fiche")
+@when("je choisis la récurrence « Créneau en alternance » dans la fiche")
 def card_ticks(interface: InterfaceContext, context: Context) -> None:
-	_card_section(interface, context).enabled.setChecked(True)
+	_choose(_card_section(interface, context).recurrence, "Créneau en alternance")
 
 
 @then("la section des émissions en alternance remplace la liste de lecture")
@@ -699,7 +716,7 @@ def card_grid_shown(interface: InterfaceContext, context: Context) -> None:
 @then(parsers.re(r"la section remplace l'encadré de la grille par « (?P<text>.+) »$"))
 def section_grid(context: Context, text: str) -> None:
 	assert context.grid_replaced[-1] is True
-	assert _section(context).shared_text.text() == text
+	assert plain(_section(context).shared_text.text()) == text
 
 
 @then("la section laisse l'encadré de la grille")
@@ -761,3 +778,166 @@ def bold_row(context: Context, name: str) -> None:
 		if cell.font().bold():
 			bold.append(cell.text())
 	assert bold == [name]
+
+
+def plain(text: str) -> str:
+	"""Le texte d'un libellé en HTML, sans ses balises (https://github.com/dascritch/machincast/issues/661)."""
+	return html.unescape(re.sub(r"<[^>]+>", "", text))
+
+
+# ─── Le rythme d'un événement qui revient (https://github.com/dascritch/machincast/issues/661) ───
+
+
+@given(parsers.parse("« {name} » au rythme « {mode} », semaine {week:d}"))
+def spaced(empty_database: Connection, name: str, mode: str, week: int) -> None:
+	_update(empty_database, name, ["alternation"], {"frequency": mode, "week": week})
+
+
+@given(parsers.parse("« {name} » revient le mardi, au rythme « {mode} », semaine {week:d}"))
+def spaced_tuesday(empty_database: Connection, name: str, mode: str, week: int) -> None:
+	empty_database.execute(
+		"UPDATE events SET recurrence_days = '{tuesday}'::weekday[] WHERE internal_name = %s", (name,)
+	)
+	spaced(empty_database, name, mode, week)
+
+
+@given(parsers.parse("la session du « {day} » de « {name} » sautée"))
+def skipped(empty_database: Connection, day: str, name: str) -> None:
+	empty_database.execute(
+		"INSERT INTO event_skips (event_id, day) VALUES (%s, %s)",
+		(_identifier(empty_database, name), date.fromisoformat(day)),
+	)
+
+
+@when(parsers.parse("le jour du début de la fiche est le « {day} »"))
+def start_day(context: Context, day: str) -> None:
+	_section(context).start_changed(date.fromisoformat(day))
+
+
+@then(parsers.re(r"la récurrence est « (?P<text>[^»]+) », parmi (?P<texts>«.+»)"))
+def recurrences(context: Context, text: str, texts: str) -> None:
+	box = _section(context).recurrence
+	assert (box.currentText(), _texts(box)) == (text, _names(texts))
+
+
+@then("la semaine ne se choisit pas")
+def week_disabled(context: Context) -> None:
+	assert not _section(context).week.isEnabled()
+
+
+@then(parsers.re(r"la semaine est « (?P<text>[^»]+) », parmi (?P<texts>«.+»)"))
+def weeks(context: Context, text: str, texts: str) -> None:
+	box = _section(context).week
+	assert box.isEnabled()
+	assert (box.currentText(), _texts(box)) == (text, _names(texts))
+
+
+@when(parsers.parse("je choisis la semaine « {text} »"))
+def choose_week(context: Context, text: str) -> None:
+	_choose(_section(context).week, text)
+
+
+def _week_row(context: Context, when: str) -> int:
+	table = _section(context).weeks
+	rows = []
+	for row in range(table.rowCount()):
+		cell = table.item(row, 0)
+		if (cell is not None) and (cell.text() == when):
+			rows.append(row)
+	(row,) = rows
+	return row
+
+
+def _entries(context: Context, row: int) -> list[str]:
+	menu = _section(context).week_menu(row)
+	found = []
+	if menu is not None:
+		for action in menu.actions():
+			found.append(action.text())
+	return found
+
+
+@then("ses semaines à venir commencent par :")
+def coming_weeks(context: Context, datatable: list[list[str]]) -> None:
+	table = _section(context).weeks
+	found = []
+	for row in range(len(datatable) - 1):
+		cells = []
+		for column in (0, 1):
+			cell = table.item(row, column)
+			assert cell is not None
+			cells.append(cell.text())
+		found.append([*cells, ", ".join(_entries(context, row))])
+	assert found == datatable[1:]
+
+
+@when(parsers.parse("je choisis « {entry} » pour la semaine du « {when} »"))
+def week_entry(context: Context, entry: str, when: str) -> None:
+	menu = _section(context).week_menu(_week_row(context, when))
+	assert menu is not None
+	chosen = []
+	for action in menu.actions():
+		if action.text() == entry:
+			chosen.append(action)
+	(action,) = chosen
+	action.trigger()
+
+
+@then(parsers.parse("la section annonce « {text} »"))
+def announced(context: Context, text: str) -> None:
+	assert context.announced[-1] == text
+
+
+@then(parsers.parse("la semaine du « {when} » est « {state} »"))
+def week_state(context: Context, when: str, state: str) -> None:
+	cell = _section(context).weeks.item(_week_row(context, when), 1)
+	assert cell is not None
+	assert cell.text() == state
+
+
+@then(parsers.parse("l'événement « {name} » joue une fois, de « {start} » à « {end} »"))
+def once(empty_database: Connection, name: str, start: str, end: str) -> None:
+	found = empty_database.execute(
+		"SELECT starts_at, ends_at, cardinality(recurrence_days) FROM events WHERE internal_name = %s", (name,)
+	).fetchone()
+	assert found == (date_or_none(start), date_or_none(end), 0)
+
+
+@given("les notes du plugin, dans l'onglet Événements")
+def events_notes() -> None:
+	from machincast_alternation import notes
+
+	plugins.active().points.subscribe(
+		"alternation", "interface.events_list", lambda data: notes.notes(data["connection"])
+	)
+
+
+@when("l'onglet Événements est lu")
+def events_tab(empty_database: Connection, context: Context) -> None:
+	context.lines = read_events(empty_database)
+
+
+@then("il montre :")
+def events_shown(context: Context, datatable: list[list[str]]) -> None:
+	shown = {}
+	for line in context.lines:
+		shown[line.name] = [line.name, line.cells[5], line.cells[-1]]
+	found = []
+	for name, _recurrence, _anomaly in datatable[1:]:
+		found.append(shown[name])
+	assert found == datatable[1:]
+
+
+@when(parsers.parse("je clique sur le lien « {name} » de l'encadré « Créneau partagé »"))
+def slot_link(interface: InterfaceContext, context: Context, name: str) -> None:
+	section = _card_section(interface, context)
+	links = re.findall(r'<a href="([^"]+)">' + re.escape(html.escape(name)) + "</a>", section.shared_text.text())
+	(link,) = links
+	section.shared_text.linkActivated.emit(link)
+
+
+@then("la fiche ne dit pas que sa liste est vide")
+def not_empty_warning(interface: InterfaceContext) -> None:
+	card = opened_card(interface)
+	assert isinstance(card, EventCard)
+	assert card.warning.isHidden(), card.warning.text()
