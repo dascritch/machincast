@@ -400,7 +400,7 @@ Fonctionnalité: Fiche d'un événement
 			| je décoche « Début » dans la fiche de l'événement                  | Une émission ou un spécial a un début.                                      | « Priorité », « Début »                      |
 			| je saisis la fin « 19/10/2026 07:00 » dans la fiche de l'événement | La fin doit suivre le début.                                                | « Début », « Fin »                           |
 			| je saisis la fin « 19/10/2026 09:15 » dans la fiche de l'événement | Chevauche l'événement « Journal », de même priorité, le 21/10/2026 à 09:00. | « Priorité », « Début », « Fin »             |
-			| je saisis la fin « 21/10/2026 08:00 » dans la fiche de l'événement | Chevauche l'événement « Journal », de même priorité, le 21/10/2026 à 09:00. | « Priorité », « Début », « Fin »             |
+			| je saisis la fin « 19/10/2026 06:00 » dans la fiche de l'événement | Chevauche l'événement « Journal », de même priorité, le 21/10/2026 à 09:00. | « Priorité », « Début », « Fin »             |
 
 	Scénario: Un fil musical daté s'enregistre à côté du fil musical permanent, qui sert de fond
 		Quand la fenêtre de l'interface s'ouvre
@@ -779,6 +779,33 @@ Fonctionnalité: Fiche d'un événement
 			| 22/10/2026 09:00 | 22/10/2026 09:30 | mercredi | wednesday | 2026-10-21 09:00:00+02:00 | 2026-10-21 09:30:00+02:00 |
 			| 21/10/2026 09:00 | 21/10/2026 09:30 | lundi    | monday    | 2026-10-26 09:00:00+01:00 | 2026-10-26 09:30:00+01:00 |
 			| 21/10/2026 20:00 | 21/10/2026 21:00 | lundi    | monday    | 2026-10-19 20:00:00+02:00 | 2026-10-19 21:00:00+02:00 |
+
+	Scénario: Un événement qui revient finit à « 00:00 le lendemain », et même plus tard, jusqu'à 24 heures après son début
+		https://github.com/dascritch/machincast/issues/671 : « Fin » ne montre que l'heure ; une heure de fin qui ne suit
+		pas celle du début est celle du lendemain, et la fiche le dit à côté.
+
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Journal »
+		Et je saisis dans la fiche de l'événement :
+			| champ | valeur           |
+			| Début | 21/10/2026 22:00 |
+			| Fin   | 21/10/2026 23:00 |
+		Et je coche « mercredi » dans la fiche de l'événement
+		Alors la fin de la fiche de l'événement n'est pas le lendemain
+		Quand je règle l'heure de fin de la fiche de l'événement à « 00:00 »
+		Alors « Début » et « Fin » de la fiche de l'événement montrent « 22:00 » et « 00:00 »
+		Et la fin de la fiche de l'événement est « le lendemain »
+		Quand j'enregistre la fiche
+		Alors l'événement « Journal » a en base :
+			| champ     | valeur                    |
+			| starts_at | 2026-10-21 22:00:00+02:00 |
+			| ends_at   | 2026-10-22 00:00:00+02:00 |
+		Quand j'ouvre la fiche de l'événement « Journal »
+		Alors la fin de la fiche de l'événement est « le lendemain »
+		Quand je règle l'heure de fin de la fiche de l'événement à « 21:30 »
+		Alors la fin de la fiche de l'événement est « le lendemain »
+		Quand je règle l'heure de fin de la fiche de l'événement à « 23:30 »
+		Alors la fin de la fiche de l'événement n'est pas le lendemain
 
 	Scénario: Un jour de récurrence déjà celui de la première occurrence la laisse en place
 		Quand la fenêtre de l'interface s'ouvre

@@ -26,6 +26,7 @@ La fiche d'un événement s'ouvre dans un onglet nommé « Événement : » suiv
 **Grille** : le **Début** et la **Fin** de la première occurrence, chacun à cocher, puis les **jours** où elle revient chaque semaine, à la même heure. Aucun jour coché : une seule occurrence. Dès qu'un jour est coché, **Début** et **Fin** ne montrent plus que l'heure de chaque occurrence ([#535](https://github.com/dascritch/machincast/issues/535)) ; la date de la première occurrence est gardée.
 
 - Un début coché part de l'heure du moment, à la minute ; une fin cochée, d'une heure après le début.
+- Une émission qui revient peut passer minuit : une heure de fin avant celle du début est celle du lendemain, et la fiche affiche « le lendemain » à côté. De 22:00 à « 00:00 le lendemain », ou de 22:00 à 02:00 ([#671](https://github.com/dascritch/machincast/issues/671)).
 - Un fil musical sans début est permanent, et sert de fond. Décocher le début décoche aussi la fin et les jours.
 - Un événement de secours n'a ni début, ni fin, ni jours : choisir `Secours` les décoche.
 - Une émission ou un spécial a un début ; sans fin, il dure jusqu'au bout de sa liste.
