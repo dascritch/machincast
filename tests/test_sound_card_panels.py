@@ -240,7 +240,9 @@ def title_and_content(interface: Context, name: str, text: str, gesture: str) ->
 
 
 def labels(group: QGroupBox) -> list[str]:
-	"""Les libellés des lignes du formulaire de l'encart, dans l'ordre : l'étiquette, la case, ou la case seule."""
+	"""Les libellés des lignes du formulaire de l'encart, dans l'ordre : l'étiquette, la case, ou la case seule. Une
+	ligne d'information masquée, sur toute la largeur, n'est pas un champ (applied_silences,
+	https://github.com/dascritch/machincast/issues/672)."""
 	form = group.findChild(QFormLayout)
 	assert form is not None
 	found_list: list[str] = []
@@ -251,6 +253,9 @@ def labels(group: QGroupBox) -> list[str]:
 			if item is None:
 				return
 			widget = item.widget()
+			information = (role == QFormLayout.ItemRole.SpanningRole) and (isinstance(widget, QLabel))
+			if (information) and (widget.isHidden()):
+				return
 			if isinstance(widget, (QLabel, QCheckBox)):
 				found_list.append(widget.text())
 
