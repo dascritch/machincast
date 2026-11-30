@@ -19,7 +19,7 @@ sélection (signal requested_action, machincast.interface.groups, https://github
 
 import logging
 import unicodedata
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
@@ -322,6 +322,33 @@ def define_clock(clock: Clock) -> None:
 	CLOCK = clock
 
 
+EVENTS_LIST_POINT = "interface.events_list"
+"""Le point d'extension des lignes de l'onglet Événements (machincast.plugins.points.CORE)."""
+
+
+@dataclass(frozen=True)
+class EventNote:
+	"""Ce qu'un plugin dit d'un événement de l'onglet Événements (https://github.com/dascritch/machincast/issues/661)."""
+
+	recurrence: str | None = None
+	"""Sa récurrence, à la place des jours de la semaine ; None, ses jours."""
+	replaces_items: bool = False
+	"""Le plugin joue son créneau à la place de sa liste : vide, elle n'est pas une anomalie."""
+
+
+def _event_notes(connection: Connection) -> dict[int, EventNote]:
+	"""Ce que les plugins disent des événements ; une réponse d'un autre type est consignée, et laissée."""
+	found: dict[int, EventNote] = {}
+	for plugin, answer in plugins.active().points.collect(EVENTS_LIST_POINT, {"connection": connection}):
+		if not isinstance(answer, Mapping):
+			log.warning(_("plugin “{plugin}”: notes on the events are expected").format(plugin=plugin))
+			answer = {}
+		for identifier, note in answer.items():
+			if (isinstance(identifier, int)) and (isinstance(note, EventNote)):
+				found[identifier] = note
+	return found
+
+
 def _next_broadcast(broadcast: Broadcast | None, now: datetime) -> tuple[str, float]:
 	"""Le texte et la clé de tri de la prochaine diffusion : « à l'antenne », la date et l'heure, ou rien."""
 	if broadcast is None:
@@ -374,6 +401,14 @@ def _days(value: object) -> str:
 	return "".join(sorted(day_list))
 
 
+def _recurrence_key(days: object, note: EventNote) -> str:
+	"""Clé de tri de la récurrence : ses jours ; celle que dit un plugin, sans jour, après les jours, dans l'ordre de son
+	texte."""
+	if (note.recurrence is not None) and (_days(days) == WITHOUT_DAY):
+		return f"{WITHOUT_DAY}{note.recurrence}"
+	return _days(days)
+
+
 def read_events(connection: Connection) -> list[Line]:
 	"""Du plus prioritaire au moins prioritaire, puis par nom ; avec la prochaine diffusion de chacun
 	(https://github.com/dascritch/machincast/issues/670)."""
@@ -381,6 +416,7 @@ def read_events(connection: Connection) -> list[Line]:
 	with connection.transaction():
 		rows = queries.events(connection)
 		broadcasts = next_broadcasts(connection, now)
+		notes = _event_notes(connection)
 	lines = []
 	for identifier, name, public_name, priority, start, end, days, empty, not_local in rows:
 		recurrence = ""
@@ -397,10 +433,13 @@ def read_events(connection: Connection) -> list[Line]:
 			_moment(start, recurring=recurring),
 			_moment(end, recurring=recurring),
 		]
+		note = notes.get(int(str(identifier)), EventNote())
+		if note.recurrence is not None:
+			recurrence = note.recurrence
 		next_text, next_key = _next_broadcast(broadcasts.get(int(str(identifier))), now)
 		cells += [recurrence, next_text, ""]
 		anomaly = ""
-		if empty:
+		if (empty) and (not note.replaces_items):
 			cells[-1] = _("empty event")
 			anomaly = EMPTY_EVENT[str(priority)]
 		if not_local:
@@ -410,7 +449,7 @@ def read_events(connection: Connection) -> list[Line]:
 			PRIORITY_POSITION: IMPORTANCE.get(str(priority), len(IMPORTANCE)),
 			START_POSITION: _moment_key(start, recurring=recurring),
 			END_POSITION: _moment_key(end, recurring=recurring),
-			RECURRENCE_POSITION: _days(days),
+			RECURRENCE_POSITION: _recurrence_key(days, note),
 			NEXT_BROADCAST_POSITION: next_key,
 		}
 		lines.append(Line(int(str(identifier)), str(name), cells, anomaly, sorts))

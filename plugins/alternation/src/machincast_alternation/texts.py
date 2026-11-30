@@ -6,10 +6,6 @@ from machincast import i18n
 
 TRANSLATIONS: dict[str, dict[str, str]] = {
 	"fr": {
-		"Shows in alternation": "Émissions en alternance",
-		"This event plays, each week, one of the shows below, instead of a play list": (
-			"Cet événement joue, chaque semaine, l'une des émissions ci-dessous, à la place d'une liste de lecture"
-		),
 		"Shows that share the slot": "Émissions qui se partagent le créneau",
 		"Create a show on this shared slot": "Créer une émission sur ce créneau partagé",
 		"A new show, created with the event, on its slot: fill in its play list in its own card afterwards": (
@@ -32,12 +28,6 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Double-click to open the card of “{name}”": "Double-cliquez pour ouvrir la fiche de « {name} »",
 		"Chosen by hand": "Choisie à la main",
 		"Outside the rotation": "Hors de la rotation",
-		"Tick a day of the week first: the shows alternate on the days of the recurrence": (
-			"Cochez d'abord un jour de la semaine : les émissions alternent les jours de la récurrence"
-		),
-		"Tick a day of the week: the shows alternate on the days of the recurrence.": (
-			"Cochez un jour de la semaine : les émissions alternent les jours de la récurrence."
-		),
 		"Every third week": "Une semaine sur trois",
 		"Every fourth week": "Une semaine sur quatre",
 		"{rank} week of {count}": "{rank} semaine sur {count}",
@@ -63,6 +53,49 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"No show or special to share the slot: create them first.": (
 			"Aucune émission ni spécial pour partager le créneau : créez-les d'abord."
 		),
+		# https://github.com/dascritch/machincast/issues/661
+		"Recurrence": "Récurrence",
+		"Weekly": "Hebdomadaire",
+		"Alternating slot": "Créneau en alternance",
+		"Fortnightly": "Quinzomadaire",
+		"Every 3 weeks": "Toutes les 3 semaines",
+		"Every 4 weeks": "Toutes les 4 semaines",
+		"Monthly": "Mensuel",
+		"Even week": "Semaine paire",
+		"Odd week": "Semaine impaire",
+		"Week {rank}": "Semaine {rank}",
+		"even week": "semaine paire",
+		"odd week": "semaine impaire",
+		"week {rank} of {count}": "semaine {rank} sur {count}",
+		"{days}, {week}": "{days}, {week}",
+		"“{slot}”: {rule}": "« {slot} » : {rule}",
+		"How often the event plays, on the days of the recurrence": (
+			"À quel rythme l'événement joue, les jours de la récurrence"
+		),
+		"Tick a day of the week first: the event recurs on the days of the recurrence": (
+			"Cochez d'abord un jour de la semaine : l'événement revient les jours de la récurrence"
+		),
+		"Tick a day of the week: the event recurs on the days of the recurrence.": (
+			"Cochez un jour de la semaine : l'événement revient les jours de la récurrence."
+		),
+		"Coming weeks": "Semaines à venir",
+		"Week": "Semaine",
+		"Broadcast": "Diffusion",
+		"week of {day}": "semaine du {day}",
+		"No session": "Pas de session",
+		"Does not play": "Ne joue pas",
+		"Cancelled": "Annulée",
+		"Plays": "Joue",
+		"Schedule a session": "Programmer une session",
+		"Reinstate this session": "Rétablir cette session",
+		"Cancel this session": "Annuler cette session",
+		"Session of “{name}” of {day} cancelled.": "Session de « {name} » du {day} annulée.",
+		"Session of “{name}” of {day} reinstated.": "Session de « {name} » du {day} rétablie.",
+		"{name} (session scheduled on {day})": "{name} (session programmée le {day})",
+		"Session not scheduled: it would overlap “{other}” on {day}.": (
+			"Session non programmée : elle chevaucherait « {other} » le {day}."
+		),
+		"Session of “{name}” scheduled on {day}.": "Session de « {name} » programmée le {day}.",
 	},
 }
 

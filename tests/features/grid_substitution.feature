@@ -40,6 +40,16 @@ Fonctionnalité: Un plugin choisit l'événement qui joue une occurrence de la g
 		Alors à « 2026-12-02 20:30 », l'événement actif est « Mercredi soir », de « 2026-12-02 20:00 » à « 2026-12-02 21:00 », de priorité « show »
 		Et à « 2026-12-07 10:30 », l'événement actif est « Sonia », de « 2026-12-07 10:00 » à « 2026-12-07 11:00 », de priorité « show »
 
+	Scénario: Un plugin espace un événement qui revient : il ne joue que les jours que le plugin lui laisse
+		https://github.com/dascritch/machincast/issues/661 : Substitution.occurs, ici une semaine sur deux, celles dont
+		le numéro est pair. Les autres semaines, son créneau revient à ce qui est en dessous.
+
+		Étant donné le plugin « quinzaine » qui ne fait jouer « Mercredi soir » que les semaines paires
+		Quand la grille est lue
+		Alors à « 2026-12-02 20:30 », aucun événement n'est actif
+		Et à « 2026-12-09 20:30 », l'événement actif est « Les ahuris », de « 2026-12-09 20:00 » à « 2026-12-09 21:00 », de priorité « show »
+		Et les sessions de « Mercredi soir » du « 2026-11-30 » au « 2026-12-28 » commencent les « 2026-12-09 20:00 », « 2026-12-23 20:00 »
+
 	Scénario: Un plugin qui ne répond pas une Substitution est ignoré, et consigné
 		Étant donné le plugin « bavard » qui répond « bonjour » au point « grid.substitutions »
 		Quand la grille est lue

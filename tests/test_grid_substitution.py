@@ -74,6 +74,20 @@ def alternation(context: Context, meta: str, first: str, other: str) -> None:
 	plugins.active().points.subscribe("alternance", POINT, lambda _data: Substitution(hidden, playing))
 
 
+@given(parsers.parse("le plugin « quinzaine » qui ne fait jouer « {name} » que les semaines paires"))
+def fortnight(context: Context, name: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/661 : Substitution.occurs."""
+
+	def occurs(event: Event, day: date) -> bool | None:
+		if event.id != context.names[name]:
+			return None
+		return day.isocalendar().week % 2 == 0
+
+	plugins.active().points.subscribe(
+		"quinzaine", POINT, lambda _data: Substitution(lambda _event: frozenset(), lambda _event, _day: None, occurs)
+	)
+
+
 @given("le plugin « alternance » qui ne choisit rien")
 def nothing_chosen(context: Context) -> None:
 	"""Ni choix, ni événement hors grille : il ne fait jouer personne."""
@@ -142,3 +156,20 @@ def calendar(context: Context, first: str, last: str, shown: str) -> None:
 def core_point(point: str) -> None:
 	assert point in CORE
 	assert "machincast.shared.grid.Substitution" in CORE[point]
+
+
+@then(
+	parsers.re(
+		r"les sessions de « (?P<name>[^»]+) » du « (?P<first>[^»]+) » au « (?P<last>[^»]+) » commencent les (?P<starts>«.+»)"
+	)
+)
+def spaced_sessions(context: Context, name: str, first: str, last: str, starts: str) -> None:
+	events = []
+	for each in context.read:
+		if each.name == name:
+			events.append(each)
+	(event,) = events
+	found = []
+	for start, _end in grid.sessions(event, date.fromisoformat(first), date.fromisoformat(last)):
+		found.append(f"{start:%Y-%m-%d %H:%M}")
+	assert found == re.findall(r"« ([^»]+) »", starts)

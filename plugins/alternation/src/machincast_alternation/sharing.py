@@ -6,6 +6,7 @@ passage.
 « Cette émission partage le créneau « Mercredi soir », le mercredi de 20h à 21h. »
 """
 
+import html
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
@@ -46,6 +47,9 @@ class Slot:
 	text: str
 	members: list[Member] = field(default_factory=list)
 	"""Les émissions de l'alternance, celle de la fiche affichée comprise, par prochain passage."""
+	linked: str = ""
+	"""Le texte, en HTML, le nom du créneau un lien vers sa fiche, « event:12 »
+	(https://github.com/dascritch/machincast/issues/661)."""
 
 
 def hour(instant: datetime) -> str:
@@ -119,6 +123,10 @@ def _slot(
 ) -> Slot:
 	day = _day(event)
 	text = t("This show shares the slot “{name}”, {when}.").format(name=name, when=when(event))
+	link = f'<a href="event:{event.id}">{html.escape(name)}</a>'
+	linked = html.escape(t("This show shares the slot “{name}”, {when}.")).format(
+		name=link, when=html.escape(when(event))
+	)
 	known = queries.names(connection, shared)
 	members = []
 	for candidate in shared:
@@ -133,7 +141,7 @@ def _slot(
 				)
 			)
 	members.sort(key=_order)
-	return Slot(name, text, members)
+	return Slot(name, text, members, linked)
 
 
 def _order(member: Member) -> tuple[bool, datetime, str]:

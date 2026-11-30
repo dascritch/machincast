@@ -50,7 +50,7 @@ interface.save_<genre>.
 import logging
 import os
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import date, datetime
 from enum import Enum
 from pathlib import Path
 
@@ -233,6 +233,10 @@ class CardSection(QWidget):
 	revient (https://github.com/dascritch/machincast/issues/609). Seule la fiche d'un événement l'écoute."""
 	opens = Signal(str, int, str)
 	"""Ouvre la fiche d'un élément : son genre, son identifiant et son nom, comme requested_opening de la fiche."""
+	modified_grid = Signal(str)
+	"""La section a changé la grille aussitôt, sans attendre l'enregistrement, par exemple une session annulée : ce que
+	la barre d'état en annonce ; Machin player relit la grille (https://github.com/dascritch/machincast/issues/661).
+	Seule la fiche d'un événement l'écoute."""
 
 	def grid_widget(self) -> QWidget | None:
 		"""Ce que la section place sous les jours de la récurrence de la fiche d'un événement, au-dessus de
@@ -246,6 +250,10 @@ class CardSection(QWidget):
 
 	def days_changed(self, days: frozenset[int]) -> None:
 		"""Les jours de la récurrence cochés dans la fiche d'un événement, de 0 (lundi) à 6, à chaque changement."""
+
+	def start_changed(self, start: date | None) -> None:
+		"""Le jour du début de la fiche d'un événement, à chaque changement ; None sans début
+		(https://github.com/dascritch/machincast/issues/661)."""
 
 	def read(self, identifier: int | None) -> None:
 		"""Lit l'élément, ou celui que la fiche copie, dans une transaction ; None pour un nouvel élément."""

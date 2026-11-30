@@ -5431,6 +5431,11 @@ msgstr "{text}, dont {anomalies} en anomalie"
 
 #: machincast/interface/lists.py
 #, python-brace-format
+msgid "plugin “{plugin}”: notes on the events are expected"
+msgstr "plugin « {plugin} » : des notes sur les événements sont attendues"
+
+#: machincast/interface/lists.py
+#, python-brace-format
 msgid "unreadable list of {plural}: {error}"
 msgstr "liste des {plural} illisible : {error}"
 

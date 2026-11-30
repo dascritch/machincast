@@ -19,10 +19,12 @@ def properties(connection: Connection, event: int) -> dict[str, Any]:
 
 
 def candidates(connection: Connection, event: int | None) -> list[tuple[int, str]]:
-	"""Les émissions et spéciaux, non supprimés, qui peuvent jouer le créneau : tous, sauf l'événement lui-même."""
+	"""Les émissions et spéciaux, non supprimés, qui peuvent jouer le créneau : tous, sauf l'événement lui-même et les
+	créneaux en alternance, qui en font déjà jouer d'autres (https://github.com/dascritch/machincast/issues/661)."""
 	lines = connection.execute(
 		"SELECT id, internal_name FROM events WHERE priority IN ('show', 'special') AND deleted_at IS NULL"
-		" AND id IS DISTINCT FROM %s ORDER BY internal_name, id",
+		" AND id IS DISTINCT FROM %s AND NOT COALESCE(properties -> 'alternation' ? 'candidates', false)"
+		" ORDER BY internal_name, id",
 		(event,),
 	).fetchall()
 	found = []
@@ -98,4 +100,24 @@ def names(connection: Connection, events: list[int]) -> dict[int, str]:
 	found = {}
 	for identifier, name in lines:
 		found[int(str(identifier))] = str(name)
+	return found
+
+
+def alternations(connection: Connection) -> list[tuple[int, str, list[str], dict[str, Any]]]:
+	"""Les événements non supprimés qui ont la clé du plugin : leur identifiant, leur nom, leurs jours et leurs
+	propriétés (https://github.com/dascritch/machincast/issues/661)."""
+	lines = connection.execute(
+		"SELECT id, internal_name, recurrence_days::text[], properties FROM events WHERE deleted_at IS NULL AND properties ? 'alternation'"
+		" ORDER BY id"
+	).fetchall()
+	found = []
+	for identifier, name, days, properties in lines:
+		day_list = []
+		if isinstance(days, list):
+			for day in days:
+				day_list.append(str(day))
+		known: dict[str, Any] = {}
+		if isinstance(properties, dict):
+			known = properties
+		found.append((int(str(identifier)), str(name), day_list, known))
 	return found

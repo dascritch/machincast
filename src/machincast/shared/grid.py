@@ -107,6 +107,10 @@ class Event:
 	played_by: Callable[[date], "Event | None"] | None = field(default=None, compare=False, hash=False, repr=False)
 	"""L'événement qui joue son occurrence qui commence ce jour, choisi par un plugin ; None, ou sans lui, elle se joue
 	elle-même (https://github.com/dascritch/machincast/issues/608)."""
+	occurs: Callable[[date], bool] | None = field(default=None, compare=False, hash=False, repr=False)
+	"""Pour un événement qui revient : joue-t-il ce jour, l'un de ses jours de la semaine ? Un plugin l'espace, une
+	semaine sur deux, sur trois, sur quatre ou une fois par mois (https://github.com/dascritch/machincast/issues/661) ;
+	None, ou sans lui, il joue chacun de ses jours."""
 
 
 @dataclass(frozen=True)
@@ -117,6 +121,9 @@ class Substitution:
 	"""Les événements que cet événement fait jouer : hors grille, ils ne jouent que par lui."""
 	playing: Callable[[Event, date], int | None]
 	"""L'événement qui joue l'occurrence de cet événement qui commence ce jour ; None, il la joue lui-même."""
+	occurs: Callable[[Event, date], bool | None] | None = None
+	"""Un événement qui revient joue-t-il ce jour, l'un de ses jours de la semaine
+	(https://github.com/dascritch/machincast/issues/661) ? None : le plugin ne l'espace pas."""
 
 
 SUBSTITUTIONS = "grid.substitutions"
@@ -219,9 +226,17 @@ def occurrence(event: Event, instant: datetime) -> Occurrence | None:
 def _starts_on(event: Event, day: date, first_day: date) -> bool:
 	"""Une occurrence de l'événement peut commencer ce jour : le premier, ou un jour de sa semaine après lui, s'il n'est
 	pas sauté."""
-	if (day < first_day) or ((day != first_day) and (day.weekday() not in event.days)):
+	if not on_day(event, day, first_day):
 		return False
 	return day not in event.skipped_list
+
+
+def on_day(event: Event, day: date, first_day: date) -> bool:
+	"""Une occurrence de l'événement commence ce jour, sautée ou non : le premier, ou un jour de sa semaine après lui,
+	que le plugin qui l'espace lui laisse (Event.occurs, https://github.com/dascritch/machincast/issues/661)."""
+	if (day < first_day) or ((day != first_day) and (day.weekday() not in event.days)):
+		return False
+	return (not event.days) or (event.occurs is None) or (event.occurs(day))
 
 
 def active_event(
@@ -287,7 +302,7 @@ def _occurrences(
 
 	def add_day_occurrence(gap: int) -> None:
 		day = de + timedelta(days=gap)
-		if (day < start.date()) or ((day != start.date()) and (day.weekday() not in event.days)):
+		if not on_day(event, day, start.date()):
 			return
 		if (day in event.skipped_list) and (not with_skipped):
 			return
@@ -404,7 +419,7 @@ def _day_bounds(
 	"""Début et fin de l'occurrence d'un événement répété qui commence ce jour-là ; aucun si le jour n'est pas le sien
 	ou si sa session est sautée."""
 	bounds: list[datetime] = []
-	if (day < start.date()) or ((day != start.date()) and (day.weekday() not in event.days)):
+	if not on_day(event, day, start.date()):
 		return bounds
 	if day in event.skipped_list:
 		return bounds
@@ -827,7 +842,33 @@ def _events(lines: list[TupleRow]) -> list[Event]:
 				properties=_mapping(properties),
 			)
 		)
-	return events
+	return _spaced(events, _substitutions())
+
+
+def _spaced(events: list[Event], substitutions: Sequence[Substitution]) -> list[Event]:
+	"""Chaque événement qui revient, avec les jours où le joue un plugin qui l'espace (Event.occurs)."""
+	spaced = []
+	for event in events:
+		deciding = []
+		for substitution in substitutions:
+			if substitution.occurs is not None:
+				deciding.append(substitution.occurs)
+		spaced.append(_with_occurs(event, deciding))
+	return spaced
+
+
+def _with_occurs(event: Event, deciding: list[Callable[[Event, date], bool | None]]) -> Event:
+	"""L'événement, qui joue un jour qu'aucun plugin ne lui refuse (False) ; None, le plugin ne l'espace pas."""
+	if (not event.days) or (not deciding):
+		return event
+
+	def occurs(day: date) -> bool:
+		for decide in deciding:
+			if decide(event, day) is False:
+				return False
+		return True
+
+	return replace(event, occurs=occurs)
 
 
 def _mapping(value: object) -> Mapping[str, object]:

@@ -6,7 +6,9 @@ https://github.com/dascritch/machincast/issues/606).
   chaque occurrence (machincast_alternation.rotation) : l'antenne, le calendrier, l'intranet et l'affichage public la
   jouent et la montrent.
 - Dans Machin interface, la fiche de l'événement méta choisit ses émissions, leur rotation, et les passages des
-  semaines à venir (machincast_alternation.section).
+  semaines à venir (machincast_alternation.section) ; celle d'un événement qui revient peut l'espacer, une semaine
+  sur deux, trois, quatre, ou une fois par mois (https://github.com/dascritch/machincast/issues/661) ; l'onglet
+  Événements montre leur récurrence (machincast_alternation.notes).
 """
 
 from typing import Any
@@ -19,9 +21,10 @@ def register(plugin: Plugin) -> None:
 	"""S'abonne aux points du binaire qui le charge ; seul Machin interface importe Qt."""
 	plugin.on("grid.substitutions", lambda data: rotation.substitution())
 	if plugin.context.executable == "Machin_interface":
-		from machincast_alternation import section
+		from machincast_alternation import notes, section
 
 		def card_section(data: Any) -> object:
 			return section.AlternationSection(data["connection"], data["card"].clock, data["parent"])
 
 		plugin.on("interface.event_card", card_section)
+		plugin.on("interface.events_list", lambda data: notes.notes(data["connection"]))
