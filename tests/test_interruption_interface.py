@@ -16,8 +16,9 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast.interface import interruption
+from machincast.interface.search import SearchScreen
 from machincast.interface.state import read_message
-from machincast.player.state import ADVANCE, CUT_BY_FALLBACK, CUT_BY_FEED, Request
+from machincast.player.state import ADVANCE, CUT_BY_FALLBACK, CUT_BY_FEED, INSERT, Request
 from tests.interface_steps import Connection, Context, identifier, list_, window
 from tests.menu_entries import SUBMENU, find_entry
 from tests.player_socket_steps import Player, publish
@@ -488,3 +489,73 @@ def destruction_logged(caplog: pytest.LogCaptureFixture) -> None:
 	assert len(warnings) == 1, warnings
 	assert "destroyed_entries" in warnings[0], warnings[0]
 	assert ("recreated" in warnings[0]) or ("recréées" in warnings[0]), warnings[0]
+
+
+# ─── Insérer depuis la recherche (https://github.com/dascritch/machincast/issues/675) ───
+
+KINDS = {"la séquence": ("sequences", "internal_name"), "la banque": ("banks", "internal_name")}
+
+
+@when(parsers.parse("je cherche « {text} »"))
+def search_for(interface: Context, text: str) -> None:
+	window(interface)._open_search(text)
+
+
+def _result_menu(interface: Context, name: str) -> QMenu:
+	opened = window(interface).ui.tabs.currentWidget()
+	assert isinstance(opened, SearchScreen), opened
+	rows = []
+	for row, result in enumerate(opened.results):
+		if result.name == name:
+			rows.append(row)
+	(row,) = rows
+	opened.table.selectRow(row)
+	return opened.line_menu(opened.table.visualRect(opened.model.index(row, 0)).center())
+
+
+def _insertion_entry(interface: Context, name: str) -> QAction | None:
+	found = None
+	for action in _result_menu(interface, name).actions():
+		if action.text() == "Insérer après le sonore en cours":
+			found = action
+	return found
+
+
+@when(parsers.parse("je choisis « Insérer après le sonore en cours » au clic droit sur le résultat « {name} »"))
+def insert_result(interface: Context, name: str) -> None:
+	action = _insertion_entry(interface, name)
+	assert action is not None
+	action.trigger()
+
+
+@then(
+	parsers.re(
+		r"Machin player a reçu la demande d'insérer (?P<kind>la séquence|la banque|le sonore) « (?P<name>[^»]+) »"
+	)
+)
+def insertion_received(empty_database: Connection, player: Player, qtbot: QtBot, kind: str, name: str) -> None:
+	table, column = KINDS.get(kind, ("sounds", "title"))
+	number = identifier(empty_database, table, column, name)
+	expected = Request(command=INSERT, sound=number)
+	if kind == "la séquence":
+		expected = Request(command=INSERT, sequence=number)
+	if kind == "la banque":
+		expected = Request(command=INSERT, bank=number)
+	assert _receive(player, qtbot) == [expected]
+
+
+@then(
+	parsers.parse(
+		"le clic droit sur le résultat « {name} » propose « Insérer après le sonore en cours », inactive, avec "
+		"l'infobulle « {tooltip} »"
+	)
+)
+def inactive_insertion(interface: Context, name: str, tooltip: str) -> None:
+	action = _insertion_entry(interface, name)
+	assert action is not None
+	assert (action.isEnabled(), action.toolTip()) == (False, tooltip)
+
+
+@then(parsers.parse("le clic droit sur le résultat « {name} » ne propose pas d'insérer"))
+def no_insertion(interface: Context, name: str) -> None:
+	assert _insertion_entry(interface, name) is None

@@ -140,6 +140,14 @@ def no_repeat_bank(connection: Connection, bank: int) -> TupleRow | None:
 	return connection.execute("SELECT internal_name FROM banks WHERE id = %s AND no_repeat", (bank,)).fetchone()
 
 
+def present_sound_name(connection: Connection, sound: int) -> TupleRow | None:
+	"""Le titre d'un sonore qui n'est pas supprimé, sinon son emplacement
+	(https://github.com/dascritch/machincast/issues/675)."""
+	return connection.execute(
+		"SELECT COALESCE(title, location, stream_url) FROM sounds WHERE id = %s AND deleted_at IS NULL", (sound,)
+	).fetchone()
+
+
 def bank_name(connection: Connection, bank: int | None) -> TupleRow | None:
 	"""Le nom d'une banque qui n'est pas supprimée."""
 	return connection.execute(

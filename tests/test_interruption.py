@@ -376,6 +376,16 @@ def intranet_sends_sequence(
 	_keep(bench, intranet_client, line.replace("SEQUENCE", str(found[0])))
 
 
+@when(parsers.parse("le serveur intranet envoie, pour le sonore « {title} », « {line} »"))
+def intranet_sends_sound(
+	bench: Bench, empty_database: Connection, intranet_client: dict[str, Any], title: str, line: str
+) -> None:
+	"""https://github.com/dascritch/machincast/issues/675"""
+	found = empty_database.execute("SELECT id FROM sounds WHERE title = %s", (title,)).fetchone()
+	assert found is not None
+	_keep(bench, intranet_client, line.replace("SOUND", str(found[0])))
+
+
 def _published(bench: Bench) -> dict[str, Any]:
 	return broadcast(bench)._state(clock(bench).now(), stop=False)
 

@@ -125,14 +125,21 @@ class BroadcastControl(QObject):
 
 	def insert(self, category: str, identifier: int, name: str) -> None:
 		"""Demande à Machin player de jouer, après le sonore en cours, cette séquence ou un sonore de cette banque, sans
-		question (https://github.com/dascritch/machincast/issues/530)."""
+		question (https://github.com/dascritch/machincast/issues/530), ou ce sonore, depuis la recherche
+		(https://github.com/dascritch/machincast/issues/675)."""
 		request = insertion_request(bank=identifier)
 		if category == "sequence":
 			request = insertion_request(sequence=identifier)
+		if category == "sound":
+			request = insertion_request(sound=identifier)
 		announces = interruption.INSERTION_WITHOUT_PLAYBACK
 		if self.window.home.client.send(request):
 			announces = interruption.insertion_announcement(category, name)
 		self.window.ui.state_bar.showMessage(announces)
+
+	def on_air(self) -> bool:
+		"""Un sonore est à l'antenne, selon le dernier état de Machin player."""
+		return self._on_air.ongoing is not None
 
 	def advance(self, event: int, name: str) -> None:
 		"""Demande à Machin player d'avancer l'événement suivant qu'il a annoncé, sans question

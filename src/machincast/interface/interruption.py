@@ -510,6 +510,8 @@ def insertion_announcement(category: str, name: str) -> str:
 	"""Ce que la barre d'état annonce d'une insertion demandée."""
 	if category == "sequence":
 		return _("Insertion of the sequence “{name}” after this sound requested.").format(name=name)
+	if category == "sound":
+		return _("Insertion of the sound “{name}” after this sound requested.").format(name=name)
 	return _("Insertion of a sound from the bank “{name}” after this sound requested.").format(name=name)
 
 

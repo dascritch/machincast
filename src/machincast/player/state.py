@@ -118,6 +118,9 @@ class Request:
 	sequence: int | None = None
 	bank: int | None = None
 	"""Pour une insertion : la séquence, ou la banque, à jouer après le sonore en cours."""
+	sound: int | None = None
+	"""Pour une insertion : le sonore à jouer après le sonore en cours
+	(https://github.com/dascritch/machincast/issues/675)."""
 	blank: str | None = None
 	"""Pour une insertion : où elle demande un blanc, parmi BLANKS ; None, sans blanc."""
 	origin: str = INTERFACE
@@ -167,13 +170,17 @@ def cutoff_request_by_feed(feed: int) -> str:
 	return json.dumps({"command": CUT_BY_FEED, "feed": feed}) + "\n"
 
 
-def insertion_request(*, sequence: int | None = None, bank: int | None = None, blank: str | None = None) -> str:
-	"""La ligne qu'un client envoie pour jouer, après le sonore en cours, cette séquence ou un sonore de cette banque
-	(https://github.com/dascritch/machincast/issues/530), avec un blanc, s'il le demande
-	(https://github.com/dascritch/machincast/issues/594)."""
+def insertion_request(
+	*, sequence: int | None = None, bank: int | None = None, blank: str | None = None, sound: int | None = None
+) -> str:
+	"""La ligne qu'un client envoie pour jouer, après le sonore en cours, cette séquence, un sonore de cette banque
+	(https://github.com/dascritch/machincast/issues/530) ou ce sonore (https://github.com/dascritch/machincast/issues/675),
+	avec un blanc, s'il le demande (https://github.com/dascritch/machincast/issues/594)."""
 	message: dict[str, Any] = {"command": INSERT, "bank": bank}
 	if sequence is not None:
 		message = {"command": INSERT, "sequence": sequence}
+	if sound is not None:
+		message = {"command": INSERT, "sound": sound}
 	if blank is not None:
 		message["blank"] = blank
 	return json.dumps(message) + "\n"
@@ -267,6 +274,8 @@ def _insertion(message: dict[str, Any]) -> Request:
 		raise ValueError(_("the blank of an insertion is “before”, “after” or “both”"))
 	if "sequence" in message:
 		return Request(command=INSERT, sequence=_identifier(message, "sequence"), blank=blank)
+	if "sound" in message:
+		return Request(command=INSERT, sound=_identifier(message, "sound"), blank=blank)
 	return Request(command=INSERT, bank=_identifier(message, "bank"), blank=blank)
 
 

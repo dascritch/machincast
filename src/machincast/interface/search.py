@@ -14,11 +14,17 @@ https://github.com/dascritch/machincast/issues/129) : une banque, un événement
 contenir. La recherche se relance à l'ouverture de l'onglet et au
 rafraîchissement des onglets : jamais en boucle.
 
+Le clic droit sur une séquence, une banque ou un sonore propose aussi « Insérer après le sonore en cours »
+(https://github.com/dascritch/machincast/issues/675) : comme le sous-menu « Insérer après ce sonore » du menu
+« Diffusion », la demande part à Machin player (signal insertion), et la barre d'état l'annonce ; l'entrée est inactive
+sans sonore à l'antenne (on_air), son infobulle le dit.
+
 Les accents sont retirés des deux côtés : en base par translate(), pour les lettres de ACCENTUEES ; dans le texte tapé
 par lists.without_accents. Les caractères % et _ de LIKE sont cherchés tels quels.
 """
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import psycopg
@@ -38,6 +44,7 @@ from PySide6.QtWidgets import (
 from machincast.i18n import _, counted
 from machincast.interface import clipboard, icons
 from machincast.interface.columns import Columns
+from machincast.interface.interruption import ON_AIR_NOTHING
 from machincast.interface.lists import STATES, without_accents
 from machincast.interface.queries import search as queries
 
@@ -52,6 +59,9 @@ COLUMNS = (_("Type"), _("Internal name"), _("Public name"), _("Status"))
 TYPES = {"event": _("Event"), "sequence": _("Sequence"), "bank": _("Bank"), "sound": _("Sound")}
 TOO_SHORT = _("Type at least {minimum} characters.").format(minimum=MINIMUM)
 TITLE = _("Search")
+INSERT_AFTER = _("Insert after the current sound")
+INSERTABLE = ("sequence", "bank", "sound")
+"""Ce qui s'insère après le sonore en cours (https://github.com/dascritch/machincast/issues/675)."""
 TITLED = _("Search: {text}")
 """Le titre d'un onglet de recherche, suivi du texte cherché : plusieurs se distinguent
 (https://github.com/dascritch/machincast/issues/502)."""
@@ -107,11 +117,15 @@ def find(connection: Connection, text: str, limit: int) -> tuple[list[Result], i
 class SearchScreen(QWidget):
 	opened = Signal(str, int, str)
 	"""Ligne ouverte : genre, identifiant et nom de l'élément."""
+	insertion = Signal(str, int, str)
+	"""« Insérer après le sonore en cours » : genre, identifiant et nom de l'élément."""
 
 	def __init__(self, connection: Connection, parent: QWidget | None = None) -> None:
 		super().__init__(parent)
 		self.connection = connection
 		self.results: list[Result] = []
+		self.on_air: Callable[[], bool] = _nothing_on_air
+		"""Un sonore est-il à l'antenne ? La fenêtre le tient de l'état de Machin player."""
 		arrangement = QVBoxLayout(self)
 		self.field = QLineEdit(self)
 		self.field.setPlaceholderText(_("Search an event, a sequence, a bank or a sound…"))
@@ -219,8 +233,26 @@ class SearchScreen(QWidget):
 		if entries != []:
 			clipboard.put(entries, text_list)
 
-	def line_menu(self, _position: QPoint) -> QMenu:
-		"""« Copier » les résultats choisis, sur une ligne ou hors des lignes."""
+	def line_menu(self, position: QPoint) -> QMenu:
+		"""« Copier » les résultats choisis, sur une ligne ou hors des lignes ; sur une séquence, une banque ou un
+		sonore, « Insérer après le sonore en cours »."""
 		menu = QMenu(self.table)
+		menu.setToolTipsVisible(True)
 		clipboard.offer(menu, chosen=self.chosen() != [], copy=self.copy)
+		row = self.table.indexAt(position).row()
+		if (0 <= row < len(self.results)) and (self.results[row].category in INSERTABLE):
+			result = self.results[row]
+			menu.addSeparator()
+			entry = menu.addAction(icons.icon("insert"), INSERT_AFTER)
+			on_air = self.on_air()
+			entry.setEnabled(on_air)
+			if not on_air:
+				entry.setToolTip(ON_AIR_NOTHING)
+			entry.triggered.connect(
+				lambda _ticked=False: self.insertion.emit(result.category, result.identifier, result.name)
+			)
 		return menu
+
+
+def _nothing_on_air() -> bool:
+	return False
