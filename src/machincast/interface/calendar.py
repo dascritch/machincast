@@ -69,6 +69,7 @@ from PySide6.QtWidgets import (
 from machincast.clock import Clock
 from machincast.conversion import text_or_none
 from machincast.i18n import N_, _, ngettext, pgettext
+from machincast.interface import columns as views_settings
 from machincast.interface import dialogs, preferences
 from machincast.interface.display import MONTH
 from machincast.interface.queries import calendar as queries
@@ -136,6 +137,11 @@ MAGNIFIER = "🔍"
 ZOOM_TOOLTIP = _("Hours shown in the height of the grid; also Shift + wheel in the grid")
 VIEWS = ((_("Day"), False), (_("Week"), True))
 """La liste déroulante des vues : son texte, et s'il s'agit de la vue semaine."""
+TITLES = ((_("Private view"), False), (_("Displayed titles"), True))
+"""Le nom des blocs : celui de l'événement, ou son titre affiché, son nom public
+(https://github.com/dascritch/machincast/issues/666)."""
+TITLES_KEY = "calendrier/titres-affiches"
+"""Le choix des noms des blocs, retenu pour le compte avec les réglages des vues."""
 BEFORE = _("◀ Before")
 AFTER = _("After ▶")
 FIRST_HOUR = 7
@@ -491,6 +497,12 @@ class Calendar(QWidget):
 		for text, week in VIEWS:
 			self.view.addItem(text, week)
 		self.view.setToolTip(_("View of a day or a week"))
+		self.titles = QComboBox()
+		for text, public in TITLES:
+			self.titles.addItem(text, public)
+		self.titles.setToolTip(_("Name of the blocks: private name, or displayed title, the public name"))
+		self.titles.setCurrentIndex(int(_retained_titles()))
+		self.titles.activated.connect(self._change_titles)
 		self.magnifier = QLabel(MAGNIFIER)
 		self.zoom = QComboBox()
 		for hours in ZOOMS:
@@ -519,6 +531,7 @@ class Calendar(QWidget):
 			ticked.toggled.connect(self._apply_filter)
 			self.boxes[priority] = ticked
 			bar.addWidget(ticked)
+		bar.addWidget(self.titles)
 		bar.addWidget(self.view)
 		bar.addWidget(self.magnifier)
 		bar.addWidget(self.zoom)
@@ -545,6 +558,22 @@ class Calendar(QWidget):
 		self.scrolling.verticalScrollBar().valueChanged.connect(self._follow_scrolling)
 		self.refresh()
 		self._adjust_height()
+
+	def public_titles(self) -> bool:
+		"""Les blocs se nomment par leur titre affiché (https://github.com/dascritch/machincast/issues/666)."""
+		return bool(self.titles.currentData())
+
+	def block_name(self, block: Block) -> str:
+		"""Le nom d'un bloc : son nom public en « Titres affichés », s'il en a un ; le nom de l'événement sinon."""
+		if (self.public_titles()) and (block.public_name):
+			return block.public_name
+		return block.event.name
+
+	def _change_titles(self) -> None:
+		views = views_settings.settings()
+		views.setValue(TITLES_KEY, self.public_titles())
+		self.header.update()
+		self.grid.update()
 
 	def hour_height(self) -> float:
 		"""Les pixels d'une heure : la hauteur visible de la grille, moins le trait de minuit en bas, partagée entre
@@ -941,7 +970,7 @@ class Header(QWidget):
 			font_face.setBold(False)
 			painter.setFont(font_face)
 			for block in self.calendar.whole_day():
-				_paint_block(painter, self.rectangle(block), block, _day_share)
+				_paint_block(painter, self.rectangle(block), block, _day_share, self.calendar.block_name(block))
 
 
 def _day_share(frame: QRectF, block: Block, start: datetime, end: datetime) -> QRectF:
@@ -1071,7 +1100,7 @@ class Grid(QWidget):
 			for edge in x:
 				painter.drawLine(QPointF(edge, 0), QPointF(edge, 24 * hour_height))
 			for block in self.calendar.blocks():
-				_paint_block(painter, self.rectangle(block), block, self._hour_share)
+				_paint_block(painter, self.rectangle(block), block, self._hour_share, self.calendar.block_name(block))
 			now = self.calendar.now()
 			for day in self.calendar.outdated_days():
 				index = days.index(day)
@@ -1131,9 +1160,9 @@ def name_colour(colour: QColor, *, on_air: bool) -> QColor:
 	return QColor(readable_text(under))
 
 
-def _paint_block(painter: QPainter, frame: QRectF, block: Block, share: Part) -> None:
-	"""Estompé là où il ne joue pas, plein là où il joue, avec son nom, en noir ou en blanc selon sa couleur ; hachuré
-	pour une session sautée."""
+def _paint_block(painter: QPainter, frame: QRectF, block: Block, share: Part, name: str) -> None:
+	"""Estompé là où il ne joue pas, plein là où il joue, avec son nom (Calendar.block_name), en noir ou en blanc selon
+	sa couleur ; hachuré pour une session sautée."""
 	colour = block_colour(block.event)
 	faded = QColor(colour)
 	faded.setAlpha(FADE)
@@ -1151,9 +1180,13 @@ def _paint_block(painter: QPainter, frame: QRectF, block: Block, share: Part) ->
 	painter.setBrush(QBrush())
 	painter.drawRect(frame)
 	painter.setPen(name_colour(colour, on_air=on_air))
-	painter.drawText(
-		frame.adjusted(3, 1, -2, -1), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop, block.event.name
-	)
+	painter.drawText(frame.adjusted(3, 1, -2, -1), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop, name)
+
+
+def _retained_titles() -> bool:
+	"""Le choix des noms retenu pour le compte ; « Vue privée » par défaut."""
+	value = views_settings.settings().value(TITLES_KEY, False)
+	return str(value).lower() in ("true", "1")
 
 
 def _tooltip(widget: QWidget, event: QHelpEvent, item: Block | Strip | None, now: datetime) -> None:

@@ -93,6 +93,21 @@ Fonctionnalité: Calendrier de la grille
 			| samedi 24   | Continue  | joue en partie |
 			| dimanche 25 | Continue  | joue en partie |
 
+	Scénario: Le calendrier nomme ses blocs par leur nom privé, ou par le titre affiché, au choix retenu
+		https://github.com/dascritch/machincast/issues/666 : « Vue privée », par défaut, donne le nom de l'événement ;
+		« Titres affichés », son nom public, ou son nom privé sans nom public. Le choix se retient pour le compte.
+
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
+		Alors le choix des noms du calendrier est « Vue privée »
+		Et le calendrier nomme le bloc « Matinale » du mardi 20 « Matinale », et le bloc « Midi » du mercredi 21 « Midi »
+		Quand je choisis les noms « Titres affichés » du calendrier
+		Alors le calendrier nomme le bloc « Matinale » du mardi 20 « Le réveil », et le bloc « Midi » du mercredi 21 « Midi »
+		Quand je ferme la fenêtre de l'interface
+		Et la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
+		Alors le choix des noms du calendrier est « Titres affichés »
+
 	Scénario: Des blocs qui se chevauchent sont côte à côte, chacun à la première place libre
 		Quand la fenêtre de l'interface s'ouvre
 		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
