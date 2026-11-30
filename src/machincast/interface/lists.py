@@ -307,6 +307,31 @@ def _instant(value: object) -> float:
 	return value.timestamp()
 
 
+def _moment(value: object, *, recurring: bool) -> str:
+	"""Le début ou la fin d'un événement : l'heure seule pour un événement récurrent, dont la date ne dit rien
+	(https://github.com/dascritch/machincast/issues/668) ; la date et l'heure sinon."""
+	if (recurring) and (isinstance(value, datetime)):
+		return f"{value.astimezone():%H:%M}"
+	return _date(value)
+
+
+def _moment_key(value: object, *, recurring: bool) -> float:
+	"""Clé de tri d'un début ou d'une fin : un événement récurrent par l'heure, sa date ne départageant que les heures
+	égales, avant les événements ponctuels, par leur instant ; sans date, après les autres."""
+	if not isinstance(value, datetime):
+		return AFTER_ALL
+	if recurring:
+		local = value.astimezone()
+		seconds = (local.hour * 3600) + (local.minute * 60) + local.second
+		return seconds + (value.timestamp() / DAY_KEY)
+	return DAY_KEY + value.timestamp()
+
+
+DAY_KEY = 86400 * 1e6
+"""Au-delà des heures des événements récurrents : la clé d'un événement ponctuel, et le diviseur de la date qui
+départage deux heures égales."""
+
+
 def _days(value: object) -> str:
 	"""Clé de tri d'une récurrence : le rang de ses jours, du lundi au dimanche, « 01 » pour lundi et mardi ; sans
 	jour, après les autres."""
@@ -330,7 +355,14 @@ def read_events(connection: Connection) -> list[Line]:
 			for day in days:
 				day_list.append(DAY_NAMES[DAYS.index(str(day))])
 			recurrence = ", ".join(day_list)
-		cells = [str(name), _text(public_name), PRIORITIES.get(str(priority), str(priority)), _date(start), _date(end)]
+		recurring = (isinstance(days, list)) and (days != [])
+		cells = [
+			str(name),
+			_text(public_name),
+			PRIORITIES.get(str(priority), str(priority)),
+			_moment(start, recurring=recurring),
+			_moment(end, recurring=recurring),
+		]
 		cells += [recurrence, ""]
 		anomaly = ""
 		if empty:
@@ -341,8 +373,8 @@ def read_events(connection: Connection) -> list[Line]:
 			anomaly = FALLBACK_NOT_LOCAL
 		sorts: dict[int, int | float | str] = {
 			PRIORITY_POSITION: IMPORTANCE.get(str(priority), len(IMPORTANCE)),
-			START_POSITION: _instant(start),
-			END_POSITION: _instant(end),
+			START_POSITION: _moment_key(start, recurring=recurring),
+			END_POSITION: _moment_key(end, recurring=recurring),
 			RECURRENCE_POSITION: _days(days),
 		}
 		lines.append(Line(int(str(identifier)), str(name), cells, anomaly, sorts))
