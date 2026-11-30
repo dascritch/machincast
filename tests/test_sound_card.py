@@ -920,3 +920,15 @@ def timeline_sliders(interface: Context, sliders: str) -> None:
 	for slider_name, position in card(interface).timeline.sliders.items():
 		fetched_list[slider_name] = round(position, 2)
 	assert fetched_list == expected_list, fetched_list
+
+
+@then(parsers.parse("l'encart « Détection de silence » dit « {text} »"))
+def silences_applied(interface: Context, text: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/672"""
+	label = card(interface).applied_silences
+	assert (label.isHidden(), label.text()) == (False, text)
+
+
+@then("l'encart « Détection de silence » ne nomme aucune banque")
+def no_silence_applied(interface: Context) -> None:
+	assert card(interface).applied_silences.isHidden()

@@ -56,6 +56,7 @@ from PySide6.QtWidgets import (
 	QCheckBox,
 	QDateTimeEdit,
 	QDoubleSpinBox,
+	QLabel,
 	QLineEdit,
 	QMenu,
 	QTableWidgetItem,
@@ -67,7 +68,7 @@ from machincast import blank_cards
 from machincast.clock import Clock
 from machincast.conformation import conform
 from machincast.conversion import duration_or_none, text_or_none
-from machincast.i18n import _, logged, pgettext
+from machincast.i18n import _, logged, ngettext, pgettext
 from machincast.interface import dialogs, display, expandable, icons, preferences
 from machincast.interface.bank_card import removal_warning
 from machincast.interface.card import Card, Connection, Refusal, rank_of
@@ -283,6 +284,12 @@ class SoundCard(Card):
 		self._file = False
 		"""Le sonore lu est un fichier : seul un fichier se vérifie."""
 		self._in_check = False
+		# Les banques qui jouent le sonore sans ses silences (https://github.com/dascritch/machincast/issues/672).
+		self.applied_silences = QLabel(self.ui.silence_group)
+		self.applied_silences.setObjectName("applied_silences")
+		self.applied_silences.setWordWrap(True)
+		self.applied_silences.hide()
+		self.ui.silence_form.addRow(self.applied_silences)
 		# Les encarts dépliés sont retenus pour le compte (https://github.com/dascritch/machincast/issues/223).
 		expanded_list = expandable.retained(EXPANDED_PANELS)
 		for group in (
@@ -880,7 +887,10 @@ class SoundCard(Card):
 	def _show_relations(self, relations: list[tuple[object, ...]]) -> None:
 		table = self.ui.relations
 		table.setRowCount(0)
-		for category, identifier, name, minimum, maximum, duration in relations:
+		silent: list[str] = []
+		for category, identifier, name, minimum, maximum, duration, silence_detection in relations:
+			if silence_detection is True:
+				silent.append(str(name))
 			row = table.rowCount()
 			table.insertRow(row)
 			# L'icône du genre (https://github.com/dascritch/machincast/issues/215).
@@ -900,6 +910,23 @@ class SoundCard(Card):
 				cell.setToolTip(gap)
 			table.setItem(row, 1, cell)
 		self.ui.no_relation.setVisible(relations == [])
+		self._show_applied_silences(silent)
+
+	def _show_applied_silences(self, banks: list[str]) -> None:
+		"""Les banques qui jouent le sonore sans ses silences détectés, même sa case décochée
+		(https://github.com/dascritch/machincast/issues/672) : seules les banques ont ce réglage."""
+		named = []
+		for name in banks:
+			named.append(_("“{name}”").format(name=name))
+		text = ""
+		if banks != []:
+			text = ngettext(
+				"Played without its detected silences by the bank {names}.",
+				"Played without its detected silences by the banks {names}.",
+				len(banks),
+			).format(names=", ".join(named))
+		self.applied_silences.setText(text)
+		self.applied_silences.setVisible(banks != [])
 
 	def relation_menu(self, row: int) -> QMenu | None:
 		"""Le menu du clic droit sur cette ligne des relations : « ➖ Retirer de la banque « Jingles » » ; aucun hors
