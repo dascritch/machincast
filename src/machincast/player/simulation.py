@@ -325,6 +325,9 @@ class SimulatedHistory:
 			log.warning(text)
 		self.log.append((level, kind, message))
 
+	def close_unfinished(self, connection: Connection, instant: datetime) -> None:
+		"""La simulation ne ferme rien : elle n'écrit pas l'airplay."""
+
 	def expire(self, connection: Connection, instant: datetime, sound: int | None = None) -> list[Expiry]:
 		"""Les sonores que la simulation fait expirer à cet instant, sans écrire leur état ; ceux déjà expirés ne le sont pas deux fois."""
 		lines = queries.expiry_candidates(connection, instant, sound)

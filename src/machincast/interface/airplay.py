@@ -90,3 +90,13 @@ def read_airplay(
 	for line in lines:
 		read_line(line)
 	return plays
+
+
+def last_launch(connection: psycopg.Connection[TupleRow]) -> datetime | None:
+	"""Le dernier lancement de Machin player, noté au log ; None s'il n'en a pas noté
+	(https://github.com/dascritch/machincast/issues/674)."""
+	with connection.transaction():
+		line = queries.last_player_start(connection)
+	if (line is None) or (not isinstance(line[0], datetime)):
+		return None
+	return line[0]

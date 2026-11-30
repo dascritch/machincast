@@ -3,8 +3,8 @@
 Chaque fonction prend la connexion, au rôle machincast_player (machincast.database.open_connection), et ses
 paramètres, exécute une requête, et rend ses lignes telles quelles ; l'appelant ouvre la transaction et en tire ses
 objets. Ce que la lecture lit et écrit en base se relit ici d'un coup, à comparer à la matrice des droits
-(tests/features/roles.feature) : elle écrit dans `airplay` et `log` par des insertions seulement, et dans `sounds` le
-seul état `expired`.
+(tests/features/roles.feature) : elle écrit dans `log` par des insertions seulement, dans `airplay` des insertions et
+la fin d'un passage (https://github.com/dascritch/machincast/issues/674), et dans `sounds` le seul état `expired`.
 """
 
 import uuid
@@ -40,8 +40,8 @@ def health(connection: Connection, sound: int) -> TupleRow | None:
 	"""Le type, l'état et l'emplacement d'un sonore, et si son dernier passage s'est terminé sans incident."""
 	return connection.execute(
 		"SELECT s.type::text, s.state::text, s.location,"
-		" (SELECT f.without_incident FROM airplay f WHERE f.sound_id = s.id AND f.line_type = 'end'"
-		" ORDER BY f.logged_at DESC, f.id DESC LIMIT 1)"
+		" (SELECT f.without_incident FROM airplay f WHERE f.sound_id = s.id AND f.ended_at IS NOT NULL"
+		" ORDER BY f.ended_at DESC, f.id DESC LIMIT 1)"
 		" FROM sounds s WHERE s.id = %s",
 		(sound,),
 	).fetchone()
@@ -84,7 +84,7 @@ def expire_sounds(connection: Connection, instant: datetime, sound: int | None) 
 	return connection.execute(
 		"WITH candidats AS ("
 		" SELECT s.id, s.max_plays, s.broadcast_end,"
-		" (SELECT count(*) FROM airplay a WHERE a.sound_id = s.id AND a.line_type = 'start') AS lectures"
+		" (SELECT count(*) FROM airplay a WHERE a.sound_id = s.id) AS lectures"
 		" FROM sounds s WHERE s.state = 'active' AND s.deleted_at IS NULL"
 		" AND (%s::bigint IS NULL OR s.id = %s::bigint)"
 		" AND (s.broadcast_end <= %s OR s.max_plays IS NOT NULL))"
@@ -263,7 +263,7 @@ def grid_fingerprint(connection: Connection) -> TupleRow | None:
 def play_counts(connection: Connection, sounds: Collection[int]) -> list[TupleRow]:
 	"""Le nombre de passages de chacun de ces sonores qui en a."""
 	return connection.execute(
-		"SELECT sound_id, count(*) FROM airplay WHERE line_type = 'start' AND sound_id = ANY(%s) GROUP BY sound_id",
+		"SELECT sound_id, count(*) FROM airplay WHERE sound_id = ANY(%s) GROUP BY sound_id",
 		(list(sounds),),
 	).fetchall()
 
@@ -271,8 +271,7 @@ def play_counts(connection: Connection, sounds: Collection[int]) -> list[TupleRo
 def played_via_bank(connection: Connection, bank: int) -> list[TupleRow]:
 	"""Les sonores joués par une banque, du plus récent au plus ancien."""
 	return connection.execute(
-		"SELECT sound_id FROM airplay WHERE bank_id = %s AND line_type = 'start' AND sound_id IS NOT NULL"
-		" ORDER BY logged_at DESC, id DESC",
+		"SELECT sound_id FROM airplay WHERE bank_id = %s AND sound_id IS NOT NULL ORDER BY started_at DESC, id DESC",
 		(bank,),
 	).fetchall()
 
@@ -280,10 +279,9 @@ def played_via_bank(connection: Connection, bank: int) -> list[TupleRow]:
 def last_item(connection: Connection, event: int, since: datetime | None) -> TupleRow | None:
 	"""Le dernier élément joué d'un événement, depuis cet instant s'il est donné."""
 	return connection.execute(
-		"SELECT event_item_id FROM airplay WHERE event_id = %s AND line_type = 'start'"
-		" AND event_item_id IS NOT NULL"
-		" AND (%s::timestamptz IS NULL OR logged_at >= %s::timestamptz)"
-		" ORDER BY logged_at DESC, id DESC LIMIT 1",
+		"SELECT event_item_id FROM airplay WHERE event_id = %s AND event_item_id IS NOT NULL"
+		" AND (%s::timestamptz IS NULL OR started_at >= %s::timestamptz)"
+		" ORDER BY started_at DESC, id DESC LIMIT 1",
 		(event, since, since),
 	).fetchone()
 
@@ -309,16 +307,14 @@ def sound_properties(connection: Connection, sound: int) -> TupleRow | None:
 def last_play_of_banks(connection: Connection, banks: list[int]) -> TupleRow | None:
 	"""Le début du dernier passage fourni par l'une de ces banques
 	(https://github.com/dascritch/machincast/issues/640)."""
-	return connection.execute(
-		"SELECT max(logged_at) FROM airplay WHERE line_type = 'start' AND bank_id = ANY(%s)", (banks,)
-	).fetchone()
+	return connection.execute("SELECT max(started_at) FROM airplay WHERE bank_id = ANY(%s)", (banks,)).fetchone()
 
 
 def last_play(connection: Connection) -> TupleRow | None:
 	"""Le passage le plus récent, tous événements confondus."""
 	return connection.execute(
-		"SELECT play_id, bank_id, logged_at, event_id, event_item_id, sequence_item_id FROM airplay"
-		" WHERE line_type = 'start' ORDER BY logged_at DESC, id DESC LIMIT 1"
+		"SELECT play_id, bank_id, started_at, event_id, event_item_id, sequence_item_id FROM airplay"
+		" ORDER BY started_at DESC, id DESC LIMIT 1"
 	).fetchone()
 
 
@@ -335,20 +331,19 @@ def plays(
 	à cet instant, et lequel."""
 	override, event = lender
 	return connection.execute(
-		"SELECT d.logged_at, f.logged_at, f.played_duration, f.without_incident, d.artist, d.title, d.location,"
+		"SELECT d.started_at, d.ended_at, d.played_duration, d.without_incident, d.artist, d.title, d.location,"
 		" e.internal_name, e.public_name, q.public_name, b.public_name, q.internal_name, b.internal_name,"
 		" e.hide_metadata, q.hide_metadata, b.hide_metadata, s.hide_metadata"
 		" FROM airplay d"
-		" LEFT JOIN airplay f ON f.play_id = d.play_id AND f.line_type = 'end'"
-		" LEFT JOIN events e ON e.id = CASE WHEN %s AND f.play_id IS NULL THEN COALESCE(%s::bigint, d.event_id)"
+		" LEFT JOIN events e ON e.id = CASE WHEN %s AND d.ended_at IS NULL THEN COALESCE(%s::bigint, d.event_id)"
 		" ELSE COALESCE(d.lender_event_id, d.event_id) END"
 		" LEFT JOIN sequences q ON q.id = d.sequence_id"
 		" LEFT JOIN banks b ON b.id = d.bank_id"
 		" LEFT JOIN sounds s ON s.id = d.sound_id"
-		" WHERE d.line_type = 'start' AND (%s::uuid IS NULL OR d.play_id = %s::uuid)"
-		" AND (%s::timestamptz IS NULL OR d.logged_at >= %s::timestamptz)"
-		" AND (%s::timestamptz IS NULL OR d.logged_at <= %s::timestamptz)"
-		" ORDER BY d.logged_at DESC, d.id DESC LIMIT %s",
+		" WHERE (%s::uuid IS NULL OR d.play_id = %s::uuid)"
+		" AND (%s::timestamptz IS NULL OR d.started_at >= %s::timestamptz)"
+		" AND (%s::timestamptz IS NULL OR d.started_at <= %s::timestamptz)"
+		" ORDER BY d.started_at DESC, d.id DESC LIMIT %s",
 		(override, event, play, play, since, since, until, until, count),
 	).fetchall()
 
@@ -378,13 +373,13 @@ def insert_play_start(
 	where: tuple[int | None, int | None, int | None, int | None, int | None, int | None],
 	sound: int,
 ) -> None:
-	"""La ligne de début d'un passage : où il joue (banque, événement, élément, séquence, élément de séquence,
+	"""Le passage commence, sans fin : où il joue (banque, événement, élément, séquence, élément de séquence,
 	événement prêteur), et l'emplacement, l'artiste et le titre du sonore à cet instant."""
 	bank, event, item, sequence, item_sequence, lender = where
 	connection.execute(
-		"INSERT INTO airplay (play_id, line_type, logged_at, sound_id, bank_id, event_id, event_item_id,"
+		"INSERT INTO airplay (play_id, started_at, sound_id, bank_id, event_id, event_item_id,"
 		" sequence_id, sequence_item_id, lender_event_id, location, artist, title)"
-		" SELECT %s, 'start', %s, s.id, %s, %s, %s, %s, %s, %s, COALESCE(s.location, s.stream_url, m.url),"
+		" SELECT %s, %s, s.id, %s, %s, %s, %s, %s, %s, COALESCE(s.location, s.stream_url, m.url),"
 		" s.artist, s.title FROM sounds s LEFT JOIN feeds m ON m.id = s.feed_id WHERE s.id = %s",
 		(play, start, bank, event, item, sequence, item_sequence, lender, sound),
 	)
@@ -393,16 +388,29 @@ def insert_play_start(
 def insert_play_end(
 	connection: Connection, play: uuid.UUID, instant: datetime, duration: timedelta, *, without_incident: bool
 ) -> None:
-	"""La ligne de fin d'un passage, qui recopie sa ligne de début : l'artiste et le titre restent ceux du moment du
-	passage."""
+	"""La fin d'un passage, sur sa ligne (https://github.com/dascritch/machincast/issues/674) : l'artiste et le titre
+	restent ceux de son début. Un passage déjà fini ne change pas."""
 	connection.execute(
-		"INSERT INTO airplay (play_id, line_type, logged_at, sound_id, bank_id, event_id, event_item_id,"
-		" sequence_id, sequence_item_id, lender_event_id, location, artist, title, played_duration, without_incident)"
-		" SELECT play_id, 'end', %s, sound_id, bank_id, event_id, event_item_id, sequence_id,"
-		" sequence_item_id, lender_event_id, location, artist, title, %s, %s FROM airplay"
-		" WHERE play_id = %s AND line_type = 'start'",
+		"UPDATE airplay SET ended_at = GREATEST(%s, started_at), played_duration = %s, without_incident = %s"
+		" WHERE play_id = %s AND ended_at IS NULL",
 		(instant, duration, without_incident, play),
 	)
+
+
+def close_unfinished(connection: Connection) -> list[TupleRow]:
+	"""Ferme les passages restés sans fin, Machin player arrêté brutalement : chacun finit au plus tard à la fin de
+	son sonore, s'il a une durée, sinon à son début, sans durée jouée, en incident ; rend leur identifiant, leur
+	sonore, leur banque, leur événement, leur titre et leur début (https://github.com/dascritch/machincast/issues/674)."""
+	return connection.execute(
+		"UPDATE airplay a SET ended_at = GREATEST(a.started_at, LEAST(clock_timestamp(),"
+		"  a.started_at + COALESCE((SELECT s.duration FROM sounds s WHERE s.id = a.sound_id), interval '0'))),"
+		" played_duration = GREATEST(interval '0', LEAST(clock_timestamp(),"
+		"  a.started_at + COALESCE((SELECT s.duration FROM sounds s WHERE s.id = a.sound_id), interval '0'))"
+		"  - a.started_at),"
+		" without_incident = false"
+		" WHERE a.ended_at IS NULL"
+		" RETURNING a.play_id, a.sound_id, a.bank_id, a.event_id, COALESCE(a.title, a.location), a.started_at"
+	).fetchall()
 
 
 def read_only_transaction(connection: Connection) -> None:

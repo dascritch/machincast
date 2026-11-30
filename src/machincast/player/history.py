@@ -103,6 +103,11 @@ class History(Protocol):
 
 	def expire(self, connection: Connection, instant: datetime, sound: int | None = None) -> list[Expiry]: ...
 
+	def close_unfinished(self, connection: Connection, instant: datetime) -> None:
+		"""Ferme les passages restés sans fin, au démarrage de Machin player
+		(https://github.com/dascritch/machincast/issues/674)."""
+		...
+
 
 @dataclass(frozen=True)
 class HistoryInPlayback:
@@ -162,6 +167,9 @@ class HistoryInPlayback:
 
 	def expire(self, connection: Connection, instant: datetime, sound: int | None = None) -> list[Expiry]:
 		return []
+
+	def close_unfinished(self, connection: Connection, instant: datetime) -> None:
+		"""Une anticipation ne ferme rien."""
 
 
 @dataclass(frozen=True)
@@ -320,6 +328,9 @@ class HistoryInDatabase:
 
 	def expire(self, connection: Connection, instant: datetime, sound: int | None = None) -> list[Expiry]:
 		return expire(connection, instant, sound)
+
+	def close_unfinished(self, connection: Connection, instant: datetime) -> None:
+		saving.close_unfinished(connection, instant)
 
 
 IN_DATABASE: History = HistoryInDatabase()

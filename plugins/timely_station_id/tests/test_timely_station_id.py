@@ -232,8 +232,8 @@ def unroll(context: Context, empty_database: Connection, minutes: int) -> None:
 			if item in (OUTSIDE_LIST, INSERTED):
 				item = None
 			empty_database.execute(
-				"INSERT INTO airplay (play_id, line_type, logged_at, sound_id, bank_id, event_id, event_item_id)"
-				" VALUES (%s, 'start', %s, %s, %s, %s, %s)",
+				"INSERT INTO airplay (play_id, started_at, sound_id, bank_id, event_id, event_item_id)"
+				" VALUES (%s, %s, %s, %s, %s, %s)",
 				(uuid.uuid4(), instant, choice.sound, choice.bank, choice.occurrence.event.id, item),
 			)
 			line = empty_database.execute(

@@ -111,6 +111,20 @@ Fonctionnalité: Rôles PostgreSQL et droits par binaire
 			| title   | ne peut pas |
 			| duration   | ne peut pas |
 
+	Plan du scénario: Le binaire lecture ne modifie de l'airplay que la fin d'un passage
+		https://github.com/dascritch/machincast/issues/674 : une ligne par passage, que la lecture finit.
+
+		Alors le rôle "<rôle>" <verdict> modifier la colonne "<colonne>" de l'airplay
+
+		Exemples:
+			| rôle                 | colonne          | verdict     |
+			| machincast_player    | ended_at         | peut        |
+			| machincast_player    | played_duration  | peut        |
+			| machincast_player    | without_incident | peut        |
+			| machincast_player    | started_at       | ne peut pas |
+			| machincast_player    | title            | ne peut pas |
+			| machincast_interface | ended_at         | ne peut pas |
+
 	Plan du scénario: L'indexation et la lecture, parmi les rôles, retrouvent le démarrage précédent d'un binaire
 		https://github.com/dascritch/machincast/issues/341 : la fonction machincast_previous_start ne rend que l'heure, le
 		pid et la fin du dernier démarrage noté ; elle lit le log avec les droits du propriétaire de la base.
@@ -126,7 +140,7 @@ Fonctionnalité: Rôles PostgreSQL et droits par binaire
 
 	Scénario: Le binaire lecture enregistre un passage complet
 		Quand le rôle "machincast_player" enregistre le début et la fin d'un passage, puis une entrée de log
-		Alors les deux lignes d'airplay et l'entrée de log sont en base
+		Alors le passage, fini, et l'entrée de log sont en base
 
 	Scénario: Supprimer un sonore depuis l'interface conserve l'airplay
 		Étant donné un passage du sonore de référence dans l'airplay

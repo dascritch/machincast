@@ -272,16 +272,19 @@ Ses lignes restent, même quand le sonore, la banque ou l'événement est suppri
 
 | Champ | Description |
 | --- | --- |
-| `id`, `play_id` | Une ligne au début et une ligne à la fin de chaque passage, reliées par `play_id`. |
-| `line_type` | `starts_at` ou `ends_at`. |
-| `logged_at` | Heure de début ou de fin. |
+| `id`, `play_id` | Une ligne par passage ([#674](https://github.com/dascritch/machincast/issues/674)), `play_id` unique. |
+| `started_at` | Heure de début. |
+| `ended_at` | Heure de fin ; vide tant que le passage joue. Au plus tôt son début. |
 | `sound_id`, `bank_id`, `event_id` | Références facultatives. `bank_id` est indispensable au cycle aléatoire propre à chaque banque. |
 | `event_item_id` | Élément de la liste de l'événement qui a fait jouer le passage ([#14](https://github.com/dascritch/machincast/issues/14)) : un même élément peut figurer plusieurs fois dans une liste, seul lui dit où la reprendre. Vide si l'élément est supprimé. |
 | `lender_event_id` | L'événement qui prête son nom au passage ([#399](https://github.com/dascritch/machincast/issues/399)) : `event_id` reste l'événement dont la liste l'a fait jouer, qui la reprend où il l'a laissée. Vide sans prêt. Les sorties et l'interface montrent l'événement qui prête son nom à la place du sien. |
 | `sequence_id`, `sequence_item_id` | Pour un sonore joué par une séquence : la séquence et son élément, qui dit où la reprendre ([#99](https://github.com/dascritch/machincast/issues/99)). Vides si la séquence ou l'élément est supprimé. |
 | `location`, `artist`, `title` | Recopiés au moment du passage, pour garder l'historique après suppression. |
-| `played_duration` | Sur la ligne de fin : durée effectivement diffusée. |
-| `without_incident` | Sur la ligne de fin : la lecture s'est-elle déroulée sans incident. |
+| `played_duration` | À la fin du passage : durée effectivement diffusée ; vide tant qu'il joue. |
+| `without_incident` | À la fin du passage : la lecture s'est-elle déroulée sans incident ; vide tant qu'il joue. |
+
+Une ligne et une fin entière, ou pas encore de fin : `ended_at`, `played_duration` et `without_incident` se remplissent ensemble (contrainte `airplay_end_fields`).
+Avant la migration `0013.airplay-started-ended`, deux lignes par passage, de début et de fin, distinguées par `line_type` : la migration joint chaque fin à son début, et fait d'une fin sans début, son début purgé, un passage commencé à sa fin moins sa durée jouée ; son annulation rend à chaque passage fini sa ligne de fin.
 
 #### `log`
 
@@ -354,7 +357,7 @@ Les migrations `0002` à `0007` l'ont rejointe, MachinCast étant encore en alph
 	Dates : `timestamptz`.
 - Textes saisis à la main (noms internes et publics, artiste, titre, nature d'une entrée du log) : `varchar(255)`, la même limite que l'interface.
 	Chemins, URL et messages détaillés : `text`, sans limite fixée à l'avance.
-- Valeurs énumérées : types `ENUM` PostgreSQL (`sound_type`, `bank_mode`, `event_priority`, `weekday`, `airplay_line_type`, `log_level`, `sound_state`, `crossfade_rule`).
+- Valeurs énumérées : types `ENUM` PostgreSQL (`sound_type`, `bank_mode`, `event_priority`, `weekday`, `log_level`, `sound_state`, `crossfade_rule`).
 	Ajouter une valeur se fait par `ALTER TYPE … ADD VALUE` dans une nouvelle migration ; en retirer une demande de recréer le type.
 	Leur ordre de déclaration permet les comparaisons : `fallback < background_programming < show < special < breaking`, `monday < … < sunday`.
 - `recurrence_days` : tableau de `weekday`.
@@ -399,7 +402,7 @@ Ils sont créés par la migration `0001.initial-schema` ([#4](https://github.com
 | `event_skips` | lire | — | lire, insérer, supprimer | lire |
 | `sequences` | lire | — | lire, insérer, modifier, supprimer | lire |
 | `sequence_items` | lire | — | lire, insérer, modifier, supprimer | lire |
-| `airplay` | lire, insérer | — | lire | lire |
+| `airplay` | lire, insérer ; modifier les seules colonnes de la fin, `ended_at`, `played_duration` et `without_incident` ([#674](https://github.com/dascritch/machincast/issues/674)) | — | lire | lire |
 | `log` | insérer (sans `RETURNING`) ; retrouver son démarrage précédent par `machincast_previous_start`, sans lire ([#342](https://github.com/dascritch/machincast/issues/342)) | insérer (sans `RETURNING`, [#341](https://github.com/dascritch/machincast/issues/341)) | lire | lire |
 | `api_users` | — | — | lire, insérer, modifier, supprimer | lire |
 | `api_sessions` | — | — | lire, insérer, modifier | lire, insérer, modifier |
@@ -510,7 +513,7 @@ Un sonore est jouable s'il est à l'état `active` (jamais en `preview`, tant qu
 
 Passages automatiques à l'état `expired` par le binaire lecture, chacun consigné dans le log (`sonore expiré`, info, avec la cause) ([#18](https://github.com/dascritch/machincast/issues/18), `machincast.player.expiry`) :
 
-- maximum de lectures atteint (compté sur la totalité de l'historique `airplay`, lignes de début) : vérifié à chaque passage qui commence ;
+- maximum de lectures atteint (compté sur la totalité de l'historique `airplay`, un passage par ligne) : vérifié à chaque passage qui commence ;
 - date de fin de diffusion atteinte (la période s'entend fin exclue) : tous les sonores sont vérifiés au démarrage du binaire, puis chaque minute.
 
 Seul un sonore `active` expire, et seule sa colonne `state` change.
@@ -722,8 +725,9 @@ Base injoignable, perdue, ou sortie audio impossible à créer : code de sortie 
 
 ### 5.2 Écritures
 
-- `airplay` : une ligne au début et une ligne à la fin de chaque passage (insertions seules), par `machincast.player.saving` ([#17](https://github.com/dascritch/machincast/issues/17)).
-	La ligne de fin recopie la ligne de début : l'artiste et le titre restent ceux du moment du passage, même modifiés entre-temps.
+- `airplay` : une ligne par passage, insérée à son début, puis sa fin remplie (`ended_at`, `played_duration`, `without_incident`), par `machincast.player.saving` ([#17](https://github.com/dascritch/machincast/issues/17), [#674](https://github.com/dascritch/machincast/issues/674)).
+	L'artiste et le titre restent ceux du moment du passage, même modifiés entre-temps.
+	Au démarrage, avant toute action (`Broadcast.start`, `saving.close_unfinished`), Machin player ferme les passages qu'un arrêt brutal a laissés sans fin : chacun finit au plus tard à la fin de son sonore, s'il a une durée, sinon à son début, jamais après ce démarrage, sans incident faux (`without_incident` à faux), avec un incident `player interrompu` au log : « « Café à minuit », commencé le 2026-10-15 20:00:00, était sans fin : clos au démarrage de Machin player ».
 	Une coupure nette n'est pas un incident (`without_incident` vrai) ; une lecture interrompue par une erreur, si.
 - `log` : toutes les opérations, normales comme incidents, avec l'heure de l'horloge du binaire.
 	Natures déjà consignées : `démarrage` (info), `arrêt` (info), `début d'événement`, `fin d'événement`, `début de séquence` et `fin de séquence` (info, [#153](https://github.com/dascritch/machincast/issues/153)), `coupure nette` (info), `interruption manuelle` (info, [§ 4.9](#49-interruption-manuelle)), `événement avancé` (info, [#257](https://github.com/dascritch/machincast/issues/257)), `sonore expiré` (info), `élément sauté` (info), `reconnexion abandonnée` (info), `blanc` (alerte ; `silence` avant [#291](https://github.com/dascritch/machincast/issues/291)), `événement terminé plus tôt` (alerte), `sortie inaccessible` (alerte), `socket d'état indisponible` (alerte), `fichier modifié` (alerte), `fichier introuvable` (incident), `lecture interrompue` (incident), `lecture bloquée` (incident, [#281](https://github.com/dascritch/machincast/issues/281)), `blanc dans un sonore` (incident, [#122](https://github.com/dascritch/machincast/issues/122)), `flux tombé` (incident), `reprise du flux` (incident), `analyse du prochain sonore` (info) et `analyse impossible` (alerte), [#181](https://github.com/dascritch/machincast/issues/181).
@@ -1167,8 +1171,10 @@ Mise en œuvre ([#23](https://github.com/dascritch/machincast/issues/23), `machi
 	Le fichier est celui de l'`emplacement` de la socket : un fichier introuvable depuis le poste de l'interface le dit sur la frise.
 - **Tableau des sonores** ([#228](https://github.com/dascritch/machincast/issues/228), [#617](https://github.com/dascritch/machincast/issues/617), `DefaultScreen._fill_sounds`) : un seul tableau, dans l'encart « Sonores : les 5 prochains, à l'antenne, et les 10 derniers », dans l'ordre du temps, le plus vieux en bas :
 	- les 5 prochains sonores (`UPCOMING`), le plus lointain en haut : le prochain sonore annoncé, puis ceux que publie la socket après lui (champ `upcoming`) ; ils suivent chaque état publié, et disparaissent pendant un blanc et à l'arrêt ;
-	- le ou les sonores à l'antenne, les passages de l'airplay sans fin, entourés ensemble d'un liseré rouge de 2 px (`OnAirOutline`, `ON_AIR_OUTLINE`), en haut de la première ligne, en bas de la dernière, à gauche de la première colonne montrée et à droite de la dernière, quel que soit l'ordre des colonnes ;
+	- le ou les sonores à l'antenne, les passages de l'airplay sans fin, entourés ensemble d'un liseré rouge de 2 px (`OnAirOutline`, `ON_AIR_OUTLINE`), en haut de la première ligne, en bas de la dernière, à gauche de la première colonne montrée et à droite de la dernière, quel que soit l'ordre des colonnes ; chacun porte, sur le liseré de gauche, dans sa première colonne montrée, un onglet « LIVE », incliné à 270°, en blanc sur fond rouge ([#674](https://github.com/dascritch/machincast/issues/674), `live_tab`, `LIVE_WIDTH`) ;
 	- les 10 derniers passages finis de l'airplay, du plus récent au plus ancien.
+	Le tableau ne remonte jamais avant le dernier lancement de Machin player, sa ligne `start` du log (`airplay.last_launch`, [#674](https://github.com/dascritch/machincast/issues/674)) : le service arrêté ou tout juste lancé, rien d'avant n'y paraît.
+	Il se relit à chaque changement d'état de Machin player (arrêt, démarrage, blanc) et de sonore en cours, au début et à la fin de la lecture d'un sonore, jamais en boucle.
 	Chaque ligne porte sa sorte (rôle `KIND` : `coming`, `on_air`, `played`).
 	Le tableau ne se trie pas : l'ordre du temps est le seul.
 	Ses colonnes sont celles de l'airplay : début et fin, estimés pour un sonore à venir (`en cours` pour un sonore à l'antenne), durée, artiste, titre, événement, séquence, banque, et « Incident », `oui` pour un passage qui en a eu un, `pas sain` pour un sonore à venir dont le fichier a posé problème ([§ 4.6](#46-sonore--sain-)) ; elles se règlent et se retiennent comme celles de tout tableau (`Colonnes`, vue `accueil-sonores`).
@@ -2086,7 +2092,7 @@ Aucun point en attente.
 
 ### Points tranchés
 
-- **Durée diffusée** : deux lignes d'airplay par passage, une au début et une à la fin, reliées par `play_id` ; la ligne de fin porte la durée effectivement diffusée ([#48](https://github.com/dascritch/machincast/issues/48), voir [§ 3.1](#airplay)).
+- **Durée diffusée** : une ligne d'airplay par passage, `started_at` et `ended_at`, qui porte à sa fin la durée effectivement diffusée ([#48](https://github.com/dascritch/machincast/issues/48), [#674](https://github.com/dascritch/machincast/issues/674), voir [§ 3.1](#airplay)).
 - **Affichage public masqué** : nom public de l'événement, sinon texte public par défaut de la configuration ([#49](https://github.com/dascritch/machincast/issues/49), voir [§ 4.8](#48-métadonnées-publiques-et-masquage)).
 - **Droits sur les feeds** : modifiables par l'interface seule ; le binaire lecture les lit, l'indexeur n'y accède pas ([#50](https://github.com/dascritch/machincast/issues/50), voir [§ 3.2](#32-rôles-et-droits)).
 - **Banque « ne pas répéter »** : un élément qui rappellerait une banque marquée « ne pas répéter » juste après elle est sauté, même d'un événement à l'autre ; s'il ne reste rien d'autre de jouable, l'événement se termine et l'événement inférieur prend le relais ([#63](https://github.com/dascritch/machincast/issues/63), voir [§ 4.4](#44-choix-dun-sonore-dans-une-banque)).

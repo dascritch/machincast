@@ -62,23 +62,49 @@ Fonctionnalité: Schéma de la base de données
 		(https://github.com/dascritch/machincast/issues/392).
 		Quand j'annule toutes les migrations
 		Et j'applique les migrations
-		Alors 12 migrations ont été appliquées
-		Et les migrations appliquées à la base de test sont « 0001.initial-schema, 0002.bank-directories-scanned-at, 0003.bank-filename-modes, 0004.bank-table-ascending, 0005.api-users, 0006.api-sessions, 0007.intranet-reading, 0008.api-sessions-acceptance, 0009.log-request-origin, 0010.api-sessions-without-code, 0011.api-second-factor, 0012.properties »
+		Alors 13 migrations ont été appliquées
+		Et les migrations appliquées à la base de test sont « 0001.initial-schema, 0002.bank-directories-scanned-at, 0003.bank-filename-modes, 0004.bank-table-ascending, 0005.api-users, 0006.api-sessions, 0007.intranet-reading, 0008.api-sessions-acceptance, 0009.log-request-origin, 0010.api-sessions-without-code, 0011.api-second-factor, 0012.properties, 0013.airplay-started-ended »
 
 	Scénario: Annuler les modes dans l'ordre du nom de fichier ramène ces banques au mode séquentiel
 		https://github.com/dascritch/machincast/issues/454
 		Quand j'enregistre dans "banks" : internal_name = 'Chroniques', mode = 'filename_ascending'
 		Et j'enregistre dans "banks" : internal_name = 'Rappels', mode = 'filename_descending'
 		Et j'enregistre dans "banks" : internal_name = 'Tubes', mode = 'random'
-		Et j'annule les 10 dernières migrations
+		Et j'annule les 11 dernières migrations
 		Alors les banques « Chroniques », « Rappels », « Tubes » sont en modes « sequential », « sequential », « random »
 
 	Scénario: Annuler l'ordre ascendant du tableau ramène ces banques à l'ordre descendant, le mode séquentiel
 		https://github.com/dascritch/machincast/issues/535
 		Quand j'enregistre dans "banks" : internal_name = 'Jingles', mode = 'sequential_ascending'
 		Et j'enregistre dans "banks" : internal_name = 'Chroniques', mode = 'filename_ascending'
-		Et j'annule les 9 dernières migrations
+		Et j'annule les 10 dernières migrations
 		Alors les banques « Jingles », « Chroniques » sont en modes « sequential », « filename_ascending »
+
+	Scénario: Un passage de l'airplay, début et fin, devient une ligne, started_at et ended_at
+		https://github.com/dascritch/machincast/issues/674 : la fin rejoint son début ; un début sans fin reste un
+		passage sans fin ; une fin sans début, son début purgé, devient le passage, commencé à sa fin moins sa durée.
+
+		Quand j'annule la dernière migration
+		Et j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000001', line_type = 'start', logged_at = '2026-10-15 20:00', title = 'Fini'
+		Et j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000001', line_type = 'end', logged_at = '2026-10-15 20:03', title = 'Fini', played_duration = '3 min', without_incident = true
+		Et j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000002', line_type = 'start', logged_at = '2026-10-15 20:03', title = 'En cours'
+		Et j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000003', line_type = 'end', logged_at = '2026-10-15 19:59', title = 'Orphelin', played_duration = '2 min', without_incident = false
+		Et j'applique les migrations
+		Alors l'airplay a les passages :
+			| title    | started_at       | ended_at         | played_duration | without_incident |
+			| Fini     | 2026-10-15 20:00 | 2026-10-15 20:03 | 0:03:00         | True             |
+			| En cours | 2026-10-15 20:03 |                  |                 |                  |
+			| Orphelin | 2026-10-15 19:57 | 2026-10-15 19:59 | 0:02:00         | False            |
+
+	Scénario: Annuler un passage par ligne rend à chaque passage fini sa ligne de fin
+		Quand j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000001', started_at = '2026-10-15 20:00', ended_at = '2026-10-15 20:03', title = 'Fini', played_duration = '3 min', without_incident = true
+		Et j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000002', started_at = '2026-10-15 20:03', title = 'En cours'
+		Et j'annule la dernière migration
+		Alors l'airplay d'avant a les lignes :
+			| title    | line_type | logged_at        | played_duration |
+			| Fini     | start     | 2026-10-15 20:00 |                 |
+			| En cours | start     | 2026-10-15 20:03 |                 |
+			| Fini     | end       | 2026-10-15 20:03 | 0:03:00         |
 
 	# ─── Connexions (https://github.com/dascritch/machincast/issues/78) ───
 	# Le ramasse-miettes est suspendu : une connexion qui n'est pas fermée explicitement reste ouverte.
@@ -197,7 +223,7 @@ Fonctionnalité: Schéma de la base de données
 		Étant donné les éléments de référence en base
 		Quand j'enregistre dans "api_users" : name = 'regie', password_hash = 'scrypt$1'
 		Et j'enregistre dans "api_sessions" : user_id = 1, token_hash = repeat('b', 64), validate_before = now()
-		Et j'annule les 3 dernières migrations
+		Et j'annule les 4 dernières migrations
 		Alors la session de l'intranet sans code est invalide
 
 	Plan du scénario: La clé de l'application d'authentification d'un compte est en base32, de 32 caractères
@@ -458,7 +484,7 @@ Fonctionnalité: Schéma de la base de données
 		Étant donné les éléments de référence en base
 		Et un événement de secours en base
 		Et une émission dont le secours de fin de liste est cet événement
-		Quand j'annule la dernière migration
+		Quand j'annule les 2 dernières migrations
 		Alors l'émission a, en colonne end_fallback_event_id, l'événement de secours
 
 	Plan du scénario: La mémoire tampon d'un feed va de 2 à 10 secondes, 2 par défaut
@@ -574,23 +600,26 @@ Fonctionnalité: Schéma de la base de données
 
 	# ─── Airplay et log ────────────────────────────────────
 
-	Plan du scénario: Les lignes d'airplay respectent leur type
+	Plan du scénario: Un passage d'airplay a sa fin entière, ou n'en a pas encore
+		https://github.com/dascritch/machincast/issues/674 : une ligne par passage ; sa fin, sa durée jouée et son
+		indicateur sans incident se remplissent ensemble, jamais avant son début.
+
 		Étant donné les éléments de référence en base
 		Quand j'enregistre dans "airplay" : play_id = '7f0c1c2e-5d39-4a87-9a52-0c3c8c1f9a01', <valeurs>
 		Alors la base <verdict> l'enregistrement
 
 		Exemples:
-			| valeurs                                                               | verdict |
-			| line_type = 'start', sound_id = {sonore}, bank_id = {banque}          | accepte |
-			| line_type = 'end', played_duration = '3 min', without_incident = true | accepte |
-			| line_type = 'start', played_duration = '3 min'                        | refuse  |
-			| line_type = 'end', without_incident = true                            | refuse  |
-			| line_type = 'milieu'                                                  | refuse  |
+			| valeurs                                                                                                                             | verdict |
+			| sound_id = {sonore}, bank_id = {banque}                                                                                             | accepte |
+			| started_at = '2026-10-15 20:00', ended_at = '2026-10-15 20:03', played_duration = '3 min', without_incident = true                  | accepte |
+			| played_duration = '3 min'                                                                                                           | refuse  |
+			| ended_at = '2026-10-15 20:03', without_incident = true                                                                              | refuse  |
+			| started_at = '2026-10-15 20:03', ended_at = '2026-10-15 20:00', played_duration = '3 min', without_incident = true                  | refuse  |
 
-	Scénario: Un passage n'a qu'une ligne de début
+	Scénario: Un passage n'a qu'une ligne
 		Étant donné les éléments de référence en base
-		Quand j'enregistre dans "airplay" : play_id = '7f0c1c2e-5d39-4a87-9a52-0c3c8c1f9a01', line_type = 'start'
-		Et j'enregistre dans "airplay" : play_id = '7f0c1c2e-5d39-4a87-9a52-0c3c8c1f9a01', line_type = 'start'
+		Quand j'enregistre dans "airplay" : play_id = '7f0c1c2e-5d39-4a87-9a52-0c3c8c1f9a01', sound_id = {sonore}
+		Et j'enregistre dans "airplay" : play_id = '7f0c1c2e-5d39-4a87-9a52-0c3c8c1f9a01', sound_id = {sonore}
 		Alors la base refuse l'enregistrement
 
 	Scénario: L'airplay survit à la suppression du sonore
@@ -640,8 +669,8 @@ Fonctionnalité: Schéma de la base de données
 			| events | priority = 'background_programming'                      | internal_name | 255      | accepte |
 			| events | priority = 'background_programming'                      | internal_name | 256      | refuse  |
 			| events | priority = 'background_programming', internal_name = 'X' | public_name  | 256      | refuse  |
-			| airplay    | play_id = gen_random_uuid(), line_type = 'start'         | artist     | 256      | refuse  |
-			| airplay    | play_id = gen_random_uuid(), line_type = 'start'         | title       | 256      | refuse  |
+			| airplay    | play_id = gen_random_uuid()                              | artist     | 256      | refuse  |
+			| airplay    | play_id = gen_random_uuid()                              | title       | 256      | refuse  |
 			| log        | level = 'info'                                           | kind      | 255      | accepte |
 			| log        | level = 'info'                                           | kind      | 256      | refuse  |
 

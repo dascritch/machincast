@@ -64,7 +64,7 @@ def _play(database: Connection, interface: Context, sound: int | None, title: st
 	day = interface.clock.now().date()
 	start = datetime.fromisoformat(f"{day.isoformat()}T{hour}:00").astimezone()
 	database.execute(
-		"INSERT INTO airplay (play_id, line_type, logged_at, sound_id, title) VALUES (%s, 'start', %s, %s, %s)",
+		"INSERT INTO airplay (play_id, started_at, sound_id, title) VALUES (%s, %s, %s, %s)",
 		(uuid.uuid4(), start, sound, title),
 	)
 

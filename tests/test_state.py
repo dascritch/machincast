@@ -78,16 +78,11 @@ def temporary_socket(bench: Bench, tmp_path: Path) -> None:
 
 @given(parsers.parse("la dernière lecture du sonore « {name} » a fini en incident"))
 def last_playback_in_incident(empty_database: Connection, name: str) -> None:
-	identifier = uuid.uuid4()
-	for line_type, end in (("start", ""), ("end", ", played_duration, without_incident")):
-		values = ""
-		if end:
-			values = ", '1 s', false"
-		empty_database.execute(
-			f"INSERT INTO airplay (play_id, line_type, logged_at, sound_id{end})"
-			f" VALUES (%s, %s, '2026-10-13 12:00', %s{values})",
-			(identifier, line_type, sound(empty_database, name)),
-		)
+	empty_database.execute(
+		"INSERT INTO airplay (play_id, started_at, ended_at, sound_id, played_duration, without_incident)"
+		" VALUES (%s, '2026-10-13 12:00', '2026-10-13 12:00:01', %s, '1 s', false)",
+		(uuid.uuid4(), sound(empty_database, name)),
+	)
 
 
 # ─── Quand ─────────────────────────────────────────────────

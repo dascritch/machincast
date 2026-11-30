@@ -12,12 +12,11 @@ def airplay(connection: Connection, since: datetime, until: datetime) -> list[Tu
 	"""Les passages commencés dans la période : début, fin, événement à l'antenne (celui qui prête son nom), son nom et
 	sa priorité (https://github.com/dascritch/machincast/issues/399)."""
 	return connection.execute(
-		"SELECT d.logged_at, f.logged_at, e.id, e.internal_name, e.priority::text"
+		"SELECT d.started_at, d.ended_at, e.id, e.internal_name, e.priority::text"
 		" FROM airplay d"
-		" LEFT JOIN airplay f ON (f.play_id = d.play_id) AND (f.line_type = 'end')"
 		" LEFT JOIN events e ON e.id = COALESCE(d.lender_event_id, d.event_id)"
-		" WHERE (d.line_type = 'start') AND (d.logged_at >= %s) AND (d.logged_at < %s)"
-		" ORDER BY d.logged_at, d.id",
+		" WHERE (d.started_at >= %s) AND (d.started_at < %s)"
+		" ORDER BY d.started_at, d.id",
 		(since, until),
 	).fetchall()
 

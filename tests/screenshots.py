@@ -475,13 +475,14 @@ def _history(
 			SOUNDS[sound].artist,
 			SOUNDS[sound].title,
 		)
-		lines.append((*common, "start", start, None, None))
 		if end <= NOW:
-			lines.append((*common, "end", end, end - start, True))
+			lines.append((*common, start, end, end - start, True))
+		else:
+			lines.append((*common, start, None, None, None))
 	with connection.cursor() as slider:
 		slider.executemany(
 			"INSERT INTO airplay (play_id, sound_id, bank_id, event_id, location, artist, title,"
-			" line_type, logged_at, played_duration, without_incident)"
+			" started_at, ended_at, played_duration, without_incident)"
 			" VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
 			lines,
 		)

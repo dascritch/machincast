@@ -138,16 +138,15 @@ def plays(empty_database: Connection, datatable: list[list[str]]) -> None:
 		play = uuid.uuid4()
 		departure = datetime.fromisoformat(start).astimezone()
 		empty_database.execute(
-			"INSERT INTO airplay (play_id, line_type, logged_at, event_id) VALUES (%s, 'start', %s, %s)",
+			"INSERT INTO airplay (play_id, started_at, event_id) VALUES (%s, %s, %s)",
 			(play, departure, event),
 		)
 		if end == "":
 			return
 		arrival = datetime.fromisoformat(end).astimezone()
 		empty_database.execute(
-			"INSERT INTO airplay (play_id, line_type, logged_at, event_id, played_duration, without_incident)"
-			" VALUES (%s, 'end', %s, %s, %s, true)",
-			(play, arrival, event, arrival - departure),
+			"UPDATE airplay SET ended_at = %s, played_duration = %s, without_incident = true WHERE play_id = %s",
+			(arrival, arrival - departure, play),
 		)
 
 	for name, start, end in table(datatable):

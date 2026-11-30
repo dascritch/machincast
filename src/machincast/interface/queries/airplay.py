@@ -14,15 +14,22 @@ def plays(
 	"""Les passages commencés depuis cet instant, et jusqu'à until s'il est donné, ou les derniers, du plus récent au plus ancien, count au plus, avec
 	leur événement, celui qui leur prête son nom s'il y en a un, leur séquence et leur banque."""
 	return connection.execute(
-		"SELECT d.logged_at, f.logged_at, f.played_duration, f.without_incident, d.artist, d.title,"
+		"SELECT d.started_at, d.ended_at, d.played_duration, d.without_incident, d.artist, d.title,"
 		" e.internal_name, q.internal_name, b.internal_name, d.sound_id, e.id, q.id, b.id, d.location"
 		" FROM airplay d"
-		" LEFT JOIN airplay f ON f.play_id = d.play_id AND f.line_type = 'end'"
 		" LEFT JOIN events e ON e.id = COALESCE(d.lender_event_id, d.event_id)"
 		" LEFT JOIN sequences q ON q.id = d.sequence_id"
 		" LEFT JOIN banks b ON b.id = d.bank_id"
-		" WHERE d.line_type = 'start' AND (%s::timestamptz IS NULL OR d.logged_at >= %s::timestamptz)"
-		" AND (%s::timestamptz IS NULL OR d.logged_at <= %s::timestamptz)"
-		" ORDER BY d.logged_at DESC, d.id DESC LIMIT %s",
+		" WHERE (%s::timestamptz IS NULL OR d.started_at >= %s::timestamptz)"
+		" AND (%s::timestamptz IS NULL OR d.started_at <= %s::timestamptz)"
+		" ORDER BY d.started_at DESC, d.id DESC LIMIT %s",
 		(since, since, until, until, count),
 	).fetchall()
+
+
+def last_player_start(connection: Connection) -> TupleRow | None:
+	"""Le dernier lancement de Machin player, sa ligne « start » du log
+	(https://github.com/dascritch/machincast/issues/674)."""
+	return connection.execute(
+		"SELECT max(logged_at) FROM log WHERE kind = 'start' AND starts_with(message, 'Machin_player ')"
+	).fetchone()

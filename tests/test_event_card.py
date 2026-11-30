@@ -119,8 +119,8 @@ def play(empty_database: Connection, name: str, event: str) -> None:
 	"""Le début d'un passage dans l'historique de diffusion, joué par la ligne de la banque ou du sonore dans la liste
 	de l'événement."""
 	empty_database.execute(
-		"INSERT INTO airplay (play_id, line_type, event_id, event_item_id, bank_id)"
-		" SELECT gen_random_uuid(), 'start', ev.id, e.id, e.bank_id FROM event_items e"
+		"INSERT INTO airplay (play_id, event_id, event_item_id, bank_id)"
+		" SELECT gen_random_uuid(), ev.id, e.id, e.bank_id FROM event_items e"
 		" JOIN events ev ON ev.id = e.event_id LEFT JOIN banks b ON b.id = e.bank_id"
 		" LEFT JOIN sounds s ON s.id = e.sound_id WHERE ev.internal_name = %s AND %s IN (b.internal_name, s.title)",
 		(event, name),

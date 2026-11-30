@@ -17,12 +17,11 @@ Connection = psycopg.Connection[tuple[object, ...]]
 
 PLAYS = """
 	WITH erased AS (
-		DELETE FROM airplay WHERE play_id IN (
-			SELECT play_id FROM airplay GROUP BY play_id HAVING max(logged_at) < %s
-		) RETURNING play_id
-	) SELECT count(DISTINCT play_id) FROM erased
+		DELETE FROM airplay WHERE COALESCE(ended_at, started_at) < %s RETURNING play_id
+	) SELECT count(*) FROM erased
 """
-"""Efface les passages entiers, début et fin, finis avant la limite ; leur nombre."""
+"""Efface les passages finis avant la limite, ou commencés avant elle sans fin ; leur nombre
+(https://github.com/dascritch/machincast/issues/674)."""
 
 
 def erase_plays(connection: Connection, limit: datetime) -> int:

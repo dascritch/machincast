@@ -193,16 +193,15 @@ def play(
 ) -> None:
 	event, sequence, bank = references
 	number = uuid.uuid4()
-	columns = "play_id, line_type, logged_at, sound_id, event_id, sequence_id, bank_id"
+	columns = "play_id, started_at, sound_id, event_id, sequence_id, bank_id"
 	database.execute(
-		f"INSERT INTO airplay ({columns}) VALUES (%s, 'start', %s, %s, %s, %s, %s)",
+		f"INSERT INTO airplay ({columns}) VALUES (%s, %s, %s, %s, %s, %s)",
 		(number, start, sound, event, sequence, bank),
 	)
 	if end is not None:
 		database.execute(
-			f"INSERT INTO airplay ({columns}, played_duration, without_incident)"
-			" VALUES (%s, 'end', %s, %s, %s, %s, %s, %s, %s)",
-			(number, end, sound, event, sequence, bank, end - start, without_incident),
+			"UPDATE airplay SET ended_at = %s, played_duration = %s, without_incident = %s WHERE play_id = %s",
+			(end, end - start, without_incident, number),
 		)
 
 
