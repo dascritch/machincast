@@ -1194,7 +1194,7 @@ class Broadcast:
 			self.interruptions.cut_by_feed(asks.feed)
 			return
 		if asks.command == INSERT:
-			self.interruptions.insert(asks.sequence, asks.bank, asks.blank)
+			self.interruptions.insert(asks.sequence, asks.bank, asks.blank, sound=asks.sound)
 			return
 		self.interruptions.interrupt(asks.item)
 

@@ -314,3 +314,39 @@ Fonctionnalité: Interrompre l'antenne depuis l'interface
 		Et l'interface a reçu l'état de Machin player
 		Alors les entrées du menu « Diffusion » sont recréées, dans leurs sous-menus
 		Et le journal de l'interface a consigné leur destruction, avec la pile des appels
+
+	# ─── Insérer depuis la recherche (https://github.com/dascritch/machincast/issues/675) ───
+
+	Plan du scénario: Un résultat de la recherche s'insère après le sonore en cours, comme depuis le menu « Diffusion »
+		Étant donné les sonores :
+			| artist | title  | type | state  | duration | location            |
+			|        | Jingle | file | active | 5        | /srv/jingles/a.flac |
+		Et la banque « Jingles », séquentielle, sans nom public, avec « Jingle »
+		Et la séquence « Jingle pub », sans nom public, avec 1 fois le sonore « Jingle »
+		Et Machin player diffuse « Café à minuit », dans « Matinale »
+		Quand la fenêtre de l'interface s'ouvre
+		Et l'interface a reçu l'état de Machin player
+		Et je cherche « jingle »
+		Et je choisis « Insérer après le sonore en cours » au clic droit sur le résultat « <résultat> »
+		Alors Machin player a reçu la demande d'insérer <demande>
+		Et la barre d'état a annoncé « <annonce> »
+
+		Exemples:
+			| résultat   | demande                  | annonce                                                                       |
+			| Jingle pub | la séquence « Jingle pub » | Insertion de la séquence « Jingle pub » après ce sonore demandée.            |
+			| Jingles    | la banque « Jingles »    | Insertion d'un sonore de la banque « Jingles » après ce sonore demandée.      |
+			| Jingle     | le sonore « Jingle »     | Insertion du sonore « Jingle » après ce sonore demandée.                      |
+
+	Scénario: Sans sonore à l'antenne, insérer depuis la recherche est inactif ; un événement ne s'insère pas
+		Étant donné les sonores :
+			| artist | title  | type | state  | duration | location            |
+			|        | Jingle | file | active | 5        | /srv/jingles/a.flac |
+		Et les événements :
+			| name           | public_name | priority | starts_at | ends_at | days |
+			| Jingle du soir |             | fallback |           |         |      |
+		Et Machin player s'est arrêté
+		Quand la fenêtre de l'interface s'ouvre
+		Et l'interface a reçu l'état de Machin player
+		Et je cherche « jingle »
+		Alors le clic droit sur le résultat « Jingle » propose « Insérer après le sonore en cours », inactive, avec l'infobulle « Rien à l'antenne »
+		Et le clic droit sur le résultat « Jingle du soir » ne propose pas d'insérer

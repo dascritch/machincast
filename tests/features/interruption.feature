@@ -650,6 +650,35 @@ Fonctionnalité: Interruption manuelle de l'antenne
 		Et la diffusion s'arrête
 		Alors l'airplay montre les passages « f1 », « j1 », « f2 »
 
+	Scénario: Un sonore inséré passe après le sonore en cours, puis la liste reprend
+		https://github.com/dascritch/machincast/issues/675 : un sonore, trouvé par l'onglet Recherche, s'insère comme
+		une séquence ou une banque.
+
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et la banque séquentielle « Jingles », hors de la grille, des sonores « j1 », « j2 »
+		Et chaque sonore dure 60 secondes
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 10 secondes
+		Et j'insère après ce sonore le sonore « j2 »
+		Et la diffusion avance de 130 secondes
+		Et la diffusion s'arrête
+		Alors l'airplay montre les passages « f1 », « j2 », « f2 »
+		Et le log note l'insertion manuelle « du sonore « j2 » après le sonore « f1 » »
+
+	Scénario: Un sonore inséré demandé depuis l'intranet
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et la banque séquentielle « Jingles », hors de la grille, des sonores « j1 », « j2 »
+		Et chaque sonore dure 60 secondes
+		Et la socket d'état et celle de l'intranet dans un répertoire temporaire
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 10 secondes
+		Et le serveur intranet envoie, pour le sonore « j1 », « {"command": "insert", "sound": SOUND, "user": "regie", "id": "s1"} »
+		Et la diffusion avance de 2 secondes
+		Alors le serveur intranet reçoit la réponse « s1 », faite
+		Quand la diffusion avance de 128 secondes
+		Et la diffusion s'arrête
+		Alors l'airplay montre les passages « f1 », « j1 », « f2 »
+
 	# ─── Un blanc avant ou après une insertion (https://github.com/dascritch/machincast/issues/594) ───
 	# Le blanc dure 5 secondes : le sonore qui le précède joue jusqu'au bout, sans fondu, et celui qui le suit démarre
 	# à plein volume. L'airplay ne l'enregistre pas ; le log le note avec l'insertion.

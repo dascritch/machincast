@@ -932,6 +932,8 @@ class MainWindow(QMainWindow):
 			return
 		search = SearchScreen(self.connection)
 		search.opened.connect(self._open)
+		search.insertion.connect(self.broadcast.insert)
+		search.on_air = self.broadcast.on_air
 		search.field.textChanged.connect(lambda _text: self._title_search(search))
 		self.tab_manager.add_tab(search, search.title())
 		if text is not None:

@@ -218,6 +218,8 @@ class Insertion:
 	blank_after: bool = False
 	"""Un blanc avant ce qui est inséré, ou après (https://github.com/dascritch/machincast/issues/594) : la diffusion
 	le tient (machincast.player.broadcast)."""
+	sound: int | None = None
+	"""Un sonore, inséré seul (https://github.com/dascritch/machincast/issues/675)."""
 
 
 @dataclass(frozen=True)
@@ -1085,11 +1087,17 @@ class Scheduler:
 					skipped_list,
 				)
 			sound = _provide(
-				self.connection, None, insertion.bank, instant, self.randomness, excluded_list, self.history
+				self.connection,
+				insertion.sound,
+				insertion.bank,
+				instant,
+				self.randomness,
+				excluded_list,
+				self.history,
 			)
 			if sound is None:
 				return None
-			return Choice(sound, Item(INSERTED, 0, None, insertion.bank), insertion.bank, active)
+			return Choice(sound, Item(INSERTED, 0, insertion.sound, insertion.bank), insertion.bank, active)
 		# Un passage inséré d'une séquence n'a pas d'élément d'événement, mais un élément de séquence.
 		if (
 			(last.item is not None)

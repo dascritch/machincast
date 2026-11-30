@@ -4936,6 +4936,11 @@ msgstr "Insertion de la séquence « {name} » après ce sonore demandée."
 
 #: machincast/interface/interruption.py
 #, python-brace-format
+msgid "Insertion of the sound “{name}” after this sound requested."
+msgstr "Insertion du sonore « {name} » après ce sonore demandée."
+
+#: machincast/interface/interruption.py
+#, python-brace-format
 msgid ""
 "“{name}” plays until the planned end of the cut event; under the background "
 "programming, until the next event"
@@ -5942,6 +5947,10 @@ msgstr "connexions à distance illisibles : {error}"
 #: machincast/interface/search.py
 msgid "Search"
 msgstr "Recherche"
+
+#: machincast/interface/search.py
+msgid "Insert after the current sound"
+msgstr "Insérer après le sonore en cours"
 
 #: machincast/interface/search.py
 #, python-brace-format
@@ -7936,6 +7945,38 @@ msgstr ""
 
 #: machincast/player/interruptions.py
 #, python-brace-format
+msgid "of the sound “{name}” after the sound “{sound_name}”"
+msgstr "du sonore « {name} » après le sonore « {sound_name} »"
+
+#: machincast/player/interruptions.py
+#, python-brace-format
+msgid ""
+"of the sound “{name}” after the sound “{sound_name}”, with a blank of 5 "
+"seconds before"
+msgstr ""
+"du sonore « {name} » après le sonore « {sound_name} », avec un blanc de 5 "
+"secondes avant"
+
+#: machincast/player/interruptions.py
+#, python-brace-format
+msgid ""
+"of the sound “{name}” after the sound “{sound_name}”, with a blank of 5 "
+"seconds after"
+msgstr ""
+"du sonore « {name} » après le sonore « {sound_name} », avec un blanc de 5 "
+"secondes après"
+
+#: machincast/player/interruptions.py
+#, python-brace-format
+msgid ""
+"of the sound “{name}” after the sound “{sound_name}”, with a blank of 5 "
+"seconds before and after"
+msgstr ""
+"du sonore « {name} » après le sonore « {sound_name} », avec un blanc de 5 "
+"secondes avant et après"
+
+#: machincast/player/interruptions.py
+#, python-brace-format
 msgid "{manual_interruption} ignored"
 msgstr "{manual_interruption} ignorée"
 
@@ -8029,6 +8070,11 @@ msgstr "retour au début de l'événement « {name} »"
 #, python-brace-format
 msgid "back to the start of the sequence {on_air_sequence}"
 msgstr "retour au début de la séquence {on_air_sequence}"
+
+#: machincast/player/interruptions.py
+#, python-brace-format
+msgid "sound {sound} unknown"
+msgstr "sonore {sound} inconnu"
 
 #: machincast/player/interruptions.py
 #, python-brace-format

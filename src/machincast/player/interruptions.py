@@ -62,6 +62,12 @@ INSERTION_MESSAGES = {
 	("bank", "both"): N_(
 		"of a sound from the bank “{name}” after the sound “{sound_name}”, with a blank of 5 seconds before and after"
 	),
+	("sound", None): N_("of the sound “{name}” after the sound “{sound_name}”"),
+	("sound", "before"): N_("of the sound “{name}” after the sound “{sound_name}”, with a blank of 5 seconds before"),
+	("sound", "after"): N_("of the sound “{name}” after the sound “{sound_name}”, with a blank of 5 seconds after"),
+	("sound", "both"): N_(
+		"of the sound “{name}” after the sound “{sound_name}”, with a blank of 5 seconds before and after"
+	),
 }
 """Le message du log d'une insertion, selon ce qui est inséré et le blanc qu'elle demande
 (https://github.com/dascritch/machincast/issues/594)."""
@@ -274,17 +280,22 @@ class Interruptions:
 				)
 		return N_("of the sound “{sound_name}”").format(sound_name=self._sound_name(choice.sound))
 
-	def insert(self, sequence: int | None, bank: int | None, blank: str | None = None) -> bool:
-		"""Après le sonore en cours, la séquence, jusqu'au bout, ou un sonore de la banque, passent avant la suite de la
-		liste (https://github.com/dascritch/machincast/issues/530), avec un blanc avant, après, ou les deux, si blank le
+	def insert(
+		self, sequence: int | None, bank: int | None, blank: str | None = None, *, sound: int | None = None
+	) -> bool:
+		"""Après le sonore en cours, la séquence, jusqu'au bout, un sonore de la banque, ou le sonore, passent avant la
+		suite de la liste (https://github.com/dascritch/machincast/issues/530,
+		https://github.com/dascritch/machincast/issues/675), avec un blanc avant, après, ou les deux, si blank le
 		demande (https://github.com/dascritch/machincast/issues/594). Le sonore en cours n'est pas interrompu ; le
 		prochain sonore et ceux à venir sont choisis de nouveau. False si la demande est ignorée : rien à l'antenne, ou
-		une séquence ou une banque qui n'est pas en base."""
+		une séquence, une banque ou un sonore qui n'est pas en base."""
 		instant = self.broadcast.clock.now()
 		current = self.broadcast.current
 		if current is None:
 			return self._refuse(IGNORED_INSERTION, NOTHING_ON_AIR)
-		name = self._inserted_name(sequence, bank)
+		name = self._inserted_name(sequence, bank, sound)
+		if (name is None) and (sound is not None):
+			return self._refuse(IGNORED_INSERTION, N_("sound {sound} unknown").format(sound=sound))
 		if name is None:
 			return self._refuse(
 				IGNORED_INSERTION, N_("sequence {sequence} or bank {bank} unknown").format(sequence=sequence, bank=bank)
@@ -296,11 +307,14 @@ class Interruptions:
 				bank,
 				blank_before=blank in ("before", "both"),
 				blank_after=blank in ("after", "both"),
+				sound=sound,
 			)
 		)
 		kind = "bank"
 		if sequence is not None:
 			kind = "sequence"
+		if sound is not None:
+			kind = "sound"
 		message = INSERTION_MESSAGES[(kind, blank)].format(name=name, sound_name=self._sound_name(current.choice.sound))
 		self.broadcast.history.record(
 			self.broadcast.connection,
@@ -322,12 +336,14 @@ class Interruptions:
 		self.broadcast._publish(instant)
 		return True
 
-	def _inserted_name(self, sequence: int | None, bank: int | None) -> str | None:
-		"""Le nom de la séquence ou de la banque à insérer ; None si elle n'est pas en base, ou supprimée."""
+	def _inserted_name(self, sequence: int | None, bank: int | None, sound: int | None = None) -> str | None:
+		"""Le nom de la séquence, de la banque ou du sonore à insérer ; None s'il n'est pas en base, ou supprimé."""
 		with self.broadcast.connection.transaction():
-			if sequence is not None:
+			if sound is not None:
+				line = queries.present_sound_name(self.broadcast.connection, sound)
+			if (sound is None) and (sequence is not None):
 				line = queries.present_sequence_name(self.broadcast.connection, sequence)
-			else:
+			if (sound is None) and (sequence is None):
 				line = queries.bank_name(self.broadcast.connection, bank)
 		if line is None:
 			return None
