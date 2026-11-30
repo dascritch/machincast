@@ -8200,6 +8200,19 @@ msgstr ""
 "« {name} » : plus rien de jouable une fois la banque « {name2} » sautée"
 
 #: machincast/player/saving.py
+msgid "player interrupted"
+msgstr "player interrompu"
+
+#: machincast/player/saving.py
+#, python-brace-format
+msgid ""
+"“{title}”, started on {start}, had no end: closed at the start of Machin "
+"player"
+msgstr ""
+"« {title} », commencé le {start}, était sans fin : clos au démarrage de "
+"Machin player"
+
+#: machincast/player/saving.py
 msgid "info"
 msgstr "info"
 

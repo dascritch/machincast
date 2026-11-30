@@ -93,7 +93,7 @@ def airing(database: Connection, sound_name: str, bank_name: str | None) -> None
 	if bank_name is not None:
 		provided_by = bank(database, bank_name)
 	database.execute(
-		"INSERT INTO airplay (play_id, line_type, sound_id, bank_id) VALUES (%s, 'start', %s, %s)",
+		"INSERT INTO airplay (play_id, sound_id, bank_id) VALUES (%s, %s, %s)",
 		(uuid.uuid4(), sound(database, sound_name), provided_by),
 	)
 

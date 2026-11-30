@@ -220,7 +220,6 @@ def play(context: Context) -> None:
 		"airplay",
 		{
 			"play_id": "gen_random_uuid()",
-			"line_type": "'start'",
 			"sound_id": str(context.references["sonore"]),
 			"location": "'/jingles/reference.flac'",
 			"title": "'Titre de référence'",
@@ -362,7 +361,6 @@ def played_item(context: Context) -> None:
 		"airplay",
 		{
 			"play_id": "gen_random_uuid()",
-			"line_type": "'start'",
 			"sound_id": str(r["sonore"]),
 			"event_id": str(r["evenement"]),
 			"event_item_id": str(r["element"]),
@@ -383,7 +381,6 @@ def played_sequence_item(context: Context) -> None:
 		"airplay",
 		{
 			"play_id": "gen_random_uuid()",
-			"line_type": "'start'",
 			"sound_id": str(r["sonore"]),
 			"sequence_id": str(r["sequence"]),
 			"sequence_item_id": str(r["element_de_sequence"]),
@@ -669,3 +666,38 @@ def identifier(context: Context) -> None:
 		"INSERT INTO sounds (type, location) VALUES ('file', '/premier.flac') RETURNING id"
 	).fetchone()
 	assert line == (1,)
+
+
+# ─── Un passage par ligne (https://github.com/dascritch/machincast/issues/674) ───
+
+
+def _minute(value: object) -> str:
+	if not isinstance(value, datetime):
+		return ""
+	return f"{value:%Y-%m-%d %H:%M}"
+
+
+def _shown(value: object) -> str:
+	if value is None:
+		return ""
+	return str(value)
+
+
+@then("l'airplay a les passages :")
+def converted_plays(context: Context, datatable: list[list[str]]) -> None:
+	found = [datatable[0]]
+	for title, start, end, duration, without_incident in context.connection.execute(
+		"SELECT title, started_at, ended_at, played_duration, without_incident FROM airplay ORDER BY id"
+	).fetchall():
+		found.append([str(title), _minute(start), _minute(end), _shown(duration), _shown(without_incident)])
+	assert found == datatable
+
+
+@then("l'airplay d'avant a les lignes :")
+def former_lines(context: Context, datatable: list[list[str]]) -> None:
+	found = [datatable[0]]
+	for title, line_type, logged_at, duration in context.connection.execute(
+		"SELECT title, line_type::text, logged_at, played_duration FROM airplay ORDER BY id"
+	).fetchall():
+		found.append([str(title), str(line_type), _minute(logged_at), _shown(duration)])
+	assert found == datatable

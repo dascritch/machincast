@@ -56,8 +56,8 @@ LISTS = {
 def play(empty_database: Connection, title: str, event: str) -> None:
 	"""Le début d'un passage dans l'historique de diffusion, qui recopie l'emplacement, l'artiste et le titre."""
 	empty_database.execute(
-		"INSERT INTO airplay (play_id, line_type, sound_id, event_id, location, artist, title)"
-		" SELECT gen_random_uuid(), 'start', s.id, %s, s.location, s.artist, s.title FROM sounds s"
+		"INSERT INTO airplay (play_id, sound_id, event_id, location, artist, title)"
+		" SELECT gen_random_uuid(), s.id, %s, s.location, s.artist, s.title FROM sounds s"
 		" WHERE s.title = %s",
 		(identifier(empty_database, "events", "internal_name", event), title),
 	)

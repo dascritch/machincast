@@ -22,7 +22,7 @@ from typing import cast
 import psycopg
 from psycopg.rows import TupleRow
 from PySide6.QtCore import QModelIndex, QPersistentModelIndex, QPoint, QRect, Qt, QTimer, Signal
-from PySide6.QtGui import QCloseEvent, QColor, QPainter, QStandardItem, QStandardItemModel
+from PySide6.QtGui import QCloseEvent, QColor, QFont, QPainter, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
 	QFormLayout,
 	QLabel,
@@ -42,7 +42,7 @@ from machincast.clock import Clock
 from machincast.configuration import Audio
 from machincast.i18n import _, decimal, pgettext
 from machincast.interface import dialogs, display, expandable, icons, interruption, preferences
-from machincast.interface.airplay import LAST_LIST, DisplayedPlay, read_airplay
+from machincast.interface.airplay import LAST_LIST, DisplayedPlay, last_launch, read_airplay
 from machincast.interface.audio_inputs import InputLevel
 from machincast.interface.calendar import long_date
 from machincast.interface.columns import Columns
@@ -73,6 +73,10 @@ PLAYED = "played"
 ON_AIR_OUTLINE = "#d32f2f"
 ON_AIR_WIDTH = 2
 """Le liseré rouge, en pixels, des sonores à l'antenne (https://github.com/dascritch/machincast/issues/617)."""
+LIVE = "LIVE"
+"""L'onglet des sonores à l'antenne, sur le liseré de gauche (https://github.com/dascritch/machincast/issues/674)."""
+LIVE_WIDTH = 14
+"""La largeur, en pixels, de l'onglet « LIVE »."""
 COLLAPSED_PANELS = "accueil/encarts-replies"
 """Dans les réglages des vues du compte : les encarts de l'onglet Antenne repliés, dépliés sinon."""
 UPCOMING_LINES_AT_LEAST = 2
@@ -208,6 +212,10 @@ class DefaultScreen(QWidget):
 		ui.open_next_bank.clicked.connect(lambda: self._open_bank(self._next))
 		self._known_play: datetime | None = None
 		"""Début du sonore en cours que l'airplay affiché connaît : il n'est relu que si un autre est annoncé."""
+		self._known_state: str | None = None
+		"""L'état de Machin player que l'airplay affiché connaît : il est relu à l'arrêt et au démarrage du service
+		(https://github.com/dascritch/machincast/issues/674) ; None avant le premier état reçu, que la lecture de
+		l'ouverture précède."""
 		# Les frises des deux sonores (https://github.com/dascritch/machincast/issues/230) : elles se regardent, sans
 		# déplacer de lecture.
 		self.ongoing_timeline = _set_timeline(ui.ongoing_timeline_place)
@@ -402,7 +410,12 @@ class DefaultScreen(QWidget):
 		start = None
 		if state.ongoing is not None:
 			start = state.ongoing.start
-		if (reread) and (start != self._known_play):
+		# Relu au début et à la fin de la lecture d'un sonore, à l'arrêt et au démarrage du service
+		# (https://github.com/dascritch/machincast/issues/674), jamais en boucle.
+		changed_state = (self._known_state is not None) and (state.state != self._known_state)
+		if reread:
+			self._known_state = state.state
+		if (reread) and ((start != self._known_play) or (changed_state)):
 			self._known_play = start
 			self.refresh_airplay()
 
@@ -707,10 +720,12 @@ class DefaultScreen(QWidget):
 
 	def refresh_airplay(self) -> list[DisplayedPlay]:
 		"""Relit les derniers passages de l'airplay, ceux en cours et les LAST_LIST précédents
-		(https://github.com/dascritch/machincast/issues/244) ; une base injoignable laisse le tableau tel qu'il était.
+		(https://github.com/dascritch/machincast/issues/244), jamais d'avant le dernier lancement de Machin player
+		(https://github.com/dascritch/machincast/issues/674) ; une base injoignable laisse le tableau tel qu'il était.
 		reread_airplay le dit, pour l'onglet Airplay."""
 		try:
-			plays = read_airplay(self.connection, count=LAST_LIST + ON_AIR_AT_MOST)
+			since = last_launch(self.connection)
+			plays = read_airplay(self.connection, since=since, count=LAST_LIST + ON_AIR_AT_MOST)
 		except psycopg.Error as error:
 			log.error(_("unreadable airplay: {error}").format(error=error))
 			return []
@@ -802,9 +817,18 @@ class OnAirOutline(EventStripe):
 	def paint(
 		self, painter: QPainter, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
 	) -> None:
-		"""La cellule, son trait d'événement coloré, puis, pour un sonore à l'antenne, son morceau du liseré rouge."""
-		super().paint(painter, option, index)
-		if index.data(KIND) != ON_AIR:
+		"""La cellule, son trait d'événement coloré, puis, pour un sonore à l'antenne, son morceau du liseré rouge, et,
+		dans sa première colonne montrée, l'onglet « LIVE » (https://github.com/dascritch/machincast/issues/674)."""
+		first, last = _shown_columns(self.view)
+		on_air = index.data(KIND) == ON_AIR
+		if (on_air) and (index.column() == first):
+			shifted = QStyleOptionViewItem(option)
+			shifted.rect = QRect(option.rect).adjusted(LIVE_WIDTH + 2, 0, 0, 0)
+			super().paint(painter, shifted, index)
+			_paint_live(painter, QRect(option.rect))
+		else:
+			super().paint(painter, option, index)
+		if not on_air:
 			return
 		model = index.model()
 		rect = QRect(option.rect)
@@ -816,12 +840,33 @@ class OnAirOutline(EventStripe):
 			painter.fillRect(QRect(rect.left(), rect.top(), rect.width(), width), color)
 		if (row == model.rowCount() - 1) or (model.index(row + 1, 0).data(KIND) != ON_AIR):
 			painter.fillRect(QRect(rect.left(), rect.bottom() - width + 1, rect.width(), width), color)
-		first, last = _shown_columns(self.view)
 		if index.column() == first:
 			painter.fillRect(QRect(rect.left(), rect.top(), width, rect.height()), color)
 		if index.column() == last:
 			painter.fillRect(QRect(rect.right() - width + 1, rect.top(), width, rect.height()), color)
 		painter.restore()
+
+
+def live_tab(rect: QRect) -> QRect:
+	"""L'onglet « LIVE », sur le bord gauche de la cellule, de toute sa hauteur."""
+	return QRect(rect.left(), rect.top(), LIVE_WIDTH, rect.height())
+
+
+def _paint_live(painter: QPainter, rect: QRect) -> None:
+	"""« LIVE », incliné à 270°, en blanc sur fond rouge : il se lit de bas en haut."""
+	tab = live_tab(rect)
+	painter.save()
+	painter.fillRect(tab, QColor(ON_AIR_OUTLINE))
+	font = QFont(painter.font())
+	font.setBold(True)
+	font.setPixelSize(max(6, LIVE_WIDTH - 5))
+	painter.setFont(font)
+	painter.setPen(QColor("white"))
+	painter.translate(tab.center().x() + 1, tab.center().y())
+	painter.rotate(270)
+	turned = QRect(-tab.height() // 2, -tab.width() // 2, tab.height(), tab.width())
+	painter.drawText(turned, Qt.AlignmentFlag.AlignCenter, LIVE)
+	painter.restore()
 
 
 def _shown_columns(view: QTableView) -> tuple[int, int]:

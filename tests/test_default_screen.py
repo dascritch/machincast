@@ -1793,3 +1793,80 @@ def _which(text: str) -> str:
 	if text == "sonore en cours":
 		return "ongoing"
 	return "next"
+
+
+# ─── Onglet « LIVE », relecture (https://github.com/dascritch/machincast/issues/674) ───
+
+
+@given(parsers.parse("Machin player lancé à {hour}"))
+def launched(empty_database: Connection, hour: str) -> None:
+	"""Sa ligne « start » du log, comme machincast.runs la note."""
+	empty_database.execute(
+		"INSERT INTO log (logged_at, level, kind, message) VALUES (%s, 'info', 'start', 'Machin_player 0.9.1, pid 42')",
+		(datetime.fromisoformat(f"2026-10-16T{hour}").astimezone(),),
+	)
+
+
+@when(parsers.parse("le passage « {title} » finit à {hour}"))
+def play_ends(empty_database: Connection, title: str, hour: str) -> None:
+	end = datetime.fromisoformat(f"2026-10-16T{hour}").astimezone()
+	empty_database.execute(
+		"UPDATE airplay SET ended_at = %s, played_duration = %s - started_at, without_incident = true"
+		" WHERE title = %s AND ended_at IS NULL",
+		(end, end, title),
+	)
+
+
+def _live(context: Context, qtbot: QtBot, title: str) -> bool:
+	"""La ligne du titre porte-t-elle l'onglet « LIVE » : rouge, avec du blanc, à gauche de sa première colonne ?"""
+	opened = screen(context)
+	opened.resize(1400, 900)
+	opened.show()
+	settle(qtbot)
+	table_view = opened.ui.sounds_table
+	model = opened.sounds_model
+	rows = []
+	for row in range(model.rowCount()):
+		if model.index(row, 4).data() == title:
+			rows.append(row)
+	(row,) = rows
+	image = table_view.viewport().grab().toImage()
+	ratio = image.devicePixelRatio()
+	tab = screen_module.live_tab(table_view.visualRect(model.index(row, 0)))
+	red = 0
+	white = 0
+	for x in range(round((tab.left() + 3) * ratio), round(tab.right() * ratio)):
+		for y in range(round((tab.top() + 3) * ratio), round((tab.bottom() - 2) * ratio)):
+			color = image.pixelColor(x, y)
+			if _red(image, x, y):
+				red += 1
+			if min(color.red(), color.green(), color.blue()) > 200:
+				white += 1
+	return (red > 0) and (white > 0)
+
+
+@then(
+	parsers.re(r"les lignes (?P<titles>«.+») du tableau des sonores portent l'onglet « LIVE », en blanc sur fond rouge")
+)
+def lives(context: Context, qtbot: QtBot, titles: str) -> None:
+	for title in re.findall(r"« ([^»]+) »", titles):
+		assert _live(context, qtbot, title), title
+
+
+@then(parsers.parse("la ligne « {title} » du tableau des sonores ne porte pas l'onglet « LIVE »"))
+def not_live(context: Context, qtbot: QtBot, title: str) -> None:
+	assert not _live(context, qtbot, title)
+
+
+@then(parsers.parse("la ligne « {title} » du tableau des sonores ne porte bientôt plus l'onglet « LIVE »"))
+def no_longer_live(context: Context, qtbot: QtBot, title: str) -> None:
+	wait(qtbot, lambda: not _live(context, qtbot, title))
+
+
+@then(parsers.re(r"les titres du tableau des sonores sont (?P<titles>«.+»)"))
+def sound_titles(context: Context, titles: str) -> None:
+	model = screen(context).sounds_model
+	found = []
+	for row in range(model.rowCount()):
+		found.append(model.index(row, 4).data())
+	assert found == re.findall(r"« ([^»]+) »", titles)

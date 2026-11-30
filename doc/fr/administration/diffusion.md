@@ -106,10 +106,12 @@ Les mesures, et l'état des signalements chez GStreamer et ailleurs, sont dans [
 
 Chaque passage à l'antenne est noté dans l'historique de diffusion, l'**airplay** ([#17](https://github.com/dascritch/machincast/issues/17)) :
 
-- deux lignes par passage, une au début et une à la fin, reliées entre elles ;
+- une ligne par passage, son début, puis sa fin, vide tant qu'il joue ([#674](https://github.com/dascritch/machincast/issues/674)) ;
 - l'emplacement, l'artiste et le titre du sonore, **tels qu'ils étaient au moment du passage**, même s'ils sont modifiés ensuite ou si le sonore est supprimé ;
 - la banque qui a fourni le sonore, l'événement et l'élément de sa liste ;
-- sur la ligne de fin, la durée effectivement diffusée, et si la lecture s'est déroulée sans incident. Un sonore coupé net par le début d'un événement n'est pas un incident.
+- à la fin du passage, la durée effectivement diffusée, et si la lecture s'est déroulée sans incident. Un sonore coupé net par le début d'un événement n'est pas un incident.
+
+Un passage resté sans fin, Machin player arrêté brutalement (coupure de courant, processus tué), est fermé au démarrage suivant, avant toute autre action : il finit au plus tard à la fin de son sonore, et le log note l'incident **player interrompu**.
 
 Le **log** note les opérations du binaire lecture, avec leur heure, leur niveau et ce qu'elles concernent (sonore, banque, événement) :
 

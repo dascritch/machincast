@@ -562,6 +562,46 @@ Fonctionnalité: Écran par défaut de l'interface
 		Quand l'écran par défaut s'ouvre
 		Alors les lignes « Entrant » et « Sortant » du tableau des sonores sont entourées d'un même liseré rouge de 2 px
 
+	Scénario: Les sonores à l'antenne portent l'onglet « LIVE », sur le liseré de gauche
+		https://github.com/dascritch/machincast/issues/674 : incliné à 270°, en blanc sur fond rouge.
+
+		Étant donné les passages dans l'airplay :
+			| starts_at           | ends_at             | artist | title    | event       | sequence | bank | without_incident |
+			| 2026-10-16 19:56:00 | 2026-10-16 19:59:00 | Radio  | Avant    | Fil de jour |          |      | oui              |
+			| 2026-10-16 19:59:00 |                     | Radio  | Sortant  | Fil de jour |          |      |                  |
+			| 2026-10-16 20:00:00 |                     | Radio  | Entrant  | Fil de jour |          |      |                  |
+		Quand l'écran par défaut s'ouvre
+		Alors les lignes « Entrant », « Sortant » du tableau des sonores portent l'onglet « LIVE », en blanc sur fond rouge
+		Et la ligne « Avant » du tableau des sonores ne porte pas l'onglet « LIVE »
+
+	Scénario: Le tableau ne remonte pas avant le dernier lancement de Machin player
+		https://github.com/dascritch/machincast/issues/674 : le service arrêté ou tout juste lancé, ce qui est passé avant
+		son lancement n'est plus à l'antenne.
+
+		Étant donné les passages dans l'airplay :
+			| starts_at           | ends_at             | artist | title    | event       | sequence | bank | without_incident |
+			| 2026-10-16 19:50:00 | 2026-10-16 19:53:00 | Radio  | Hier     | Fil de jour |          |      | oui              |
+			| 2026-10-16 19:56:00 | 2026-10-16 19:59:00 | Radio  | Depuis   | Fil de jour |          |      | oui              |
+		Et Machin player lancé à 19:55:00
+		Quand l'écran par défaut s'ouvre
+		Alors les titres du tableau des sonores sont « Depuis »
+
+	Scénario: Le tableau se relit à l'arrêt du service : le sonore qui jouait n'est plus à l'antenne
+		https://github.com/dascritch/machincast/issues/674 : le tableau se relit au début et à la fin de la lecture d'un
+		sonore, à l'arrêt et au démarrage du service.
+
+		Étant donné la socket d'état du binaire lecture ouverte
+		Et le binaire lecture diffuse « Café à minuit » de « Les Gaufres » dans « Fil de jour », commencé à 20:00:00, de 214,5 secondes, joué depuis 30 secondes
+		Et les passages dans l'airplay :
+			| starts_at           | ends_at | artist      | title         | event       | sequence | bank | without_incident |
+			| 2026-10-16 20:00:00 |         | Les Gaufres | Café à minuit | Fil de jour |          |      |                  |
+		Quand l'écran par défaut s'ouvre
+		Et le sonore en cours est bientôt « Les Gaufres – Café à minuit »
+		Alors les lignes « Café à minuit » du tableau des sonores portent l'onglet « LIVE », en blanc sur fond rouge
+		Quand le passage « Café à minuit » finit à 20:00:40
+		Et le binaire lecture s'arrête
+		Alors la ligne « Café à minuit » du tableau des sonores ne porte bientôt plus l'onglet « LIVE »
+
 	Scénario: Les sonores à venir suivent les états publiés, et disparaissent à l'arrêt
 		Étant donné la socket d'état du binaire lecture ouverte
 		Et le binaire lecture diffuse « Café à minuit » de « Les Gaufres » dans « Fil de jour », commencé à 20:00:00, de 214,5 secondes, joué depuis 30 secondes

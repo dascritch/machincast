@@ -88,14 +88,9 @@ def _play(
 ) -> None:
 	play = uuid.uuid4()
 	connection.execute(
-		"INSERT INTO airplay (play_id, line_type, logged_at, sound_id, location, title)"
-		" VALUES (%s, 'start', %s, %s, %s, %s)",
-		(play, start, id_sound, location, title),
-	)
-	connection.execute(
-		"INSERT INTO airplay (play_id, line_type, logged_at, sound_id, location, title, played_duration,"
-		" without_incident) VALUES (%s, 'end', %s, %s, %s, %s, %s, true)",
-		(play, end, id_sound, location, title, end - start),
+		"INSERT INTO airplay (play_id, started_at, ended_at, sound_id, location, title, played_duration,"
+		" without_incident) VALUES (%s, %s, %s, %s, %s, %s, %s, true)",
+		(play, start, end, id_sound, location, title, end - start),
 	)
 
 
@@ -247,9 +242,9 @@ def kept_airplay(empty_database: Connection, titles: str) -> None:
 @then(parsers.parse("l'airplay garde le début et la fin du passage « {title} »"))
 def integer_airplay(empty_database: Connection, title: str) -> None:
 	lines = empty_database.execute(
-		"SELECT line_type::text AS genre FROM airplay WHERE title = %s ORDER BY line_type", (title,)
+		"SELECT started_at IS NOT NULL, ended_at IS NOT NULL FROM airplay WHERE title = %s", (title,)
 	).fetchall()
-	assert lines == [("start",), ("end",)]
+	assert lines == [(True, True)]
 
 
 @then(parsers.parse("l'airplay garde le passage « {title} », à l'emplacement « {location} », sans sonore en base"))

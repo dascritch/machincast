@@ -39,8 +39,7 @@ def note_play(interface: Context, empty_database: Connection, title: str, hour: 
 	assert interface.clock is not None
 	start = datetime.combine(interface.clock.now().date(), time.fromisoformat(hour))
 	empty_database.execute(
-		"INSERT INTO airplay (play_id, line_type, logged_at, sound_id, event_id, title)"
-		" VALUES (%s, 'start', %s, %s, %s, %s)",
+		"INSERT INTO airplay (play_id, started_at, sound_id, event_id, title) VALUES (%s, %s, %s, %s, %s)",
 		(
 			uuid.uuid4(),
 			start.astimezone(),

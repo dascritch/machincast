@@ -134,8 +134,8 @@ def plays_in_feed(empty_database: Connection, name: str, feed: str, instant: str
 	).fetchone()
 	assert line is not None
 	empty_database.execute(
-		"INSERT INTO airplay (play_id, line_type, logged_at, sound_id, event_id, event_item_id, title)"
-		" VALUES (%s, 'start', %s, %s, %s, %s, %s)",
+		"INSERT INTO airplay (play_id, started_at, sound_id, event_id, event_item_id, title)"
+		" VALUES (%s, %s, %s, %s, %s, %s)",
 		(uuid.uuid4(), hour(instant), sound(empty_database, name), line[0], line[1], name),
 	)
 
@@ -224,8 +224,7 @@ def plays_via_bank(empty_database: Connection, name: str, bank: str, instant: st
 	line = empty_database.execute("SELECT id FROM banks WHERE internal_name = %s", (bank,)).fetchone()
 	assert line is not None
 	empty_database.execute(
-		"INSERT INTO airplay (play_id, line_type, logged_at, sound_id, bank_id, title)"
-		" VALUES (%s, 'start', %s, %s, %s, %s)",
+		"INSERT INTO airplay (play_id, started_at, sound_id, bank_id, title) VALUES (%s, %s, %s, %s, %s)",
 		(uuid.uuid4(), hour(instant), sound(empty_database, name), line[0], name),
 	)
 

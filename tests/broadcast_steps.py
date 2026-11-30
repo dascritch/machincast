@@ -701,7 +701,7 @@ def dummy_stream_on_feed(empty_database: Connection, name: str, feed: str) -> No
 def play_outside_list(empty_database: Connection, name: str, event: str) -> None:
 	line = empty_database.execute(
 		"SELECT e.internal_name, a.event_item_id FROM airplay a JOIN events e ON e.id = a.event_id"
-		" WHERE a.line_type = 'start' AND a.title = %s ORDER BY a.id LIMIT 1",
+		" WHERE a.title = %s ORDER BY a.id LIMIT 1",
 		(name,),
 	).fetchone()
 	assert line == (event, None), line
@@ -772,9 +772,7 @@ def halt(bench: Bench) -> None:
 
 def plays(database: Connection) -> list[tuple[str, datetime, datetime | None, bool | None]]:
 	lines = database.execute(
-		"SELECT d.title, d.logged_at, f.logged_at, f.without_incident FROM airplay d"
-		" LEFT JOIN airplay f ON f.play_id = d.play_id AND f.line_type = 'end'"
-		" WHERE d.line_type = 'start' ORDER BY d.logged_at, d.id"
+		"SELECT d.title, d.started_at, d.ended_at, d.without_incident FROM airplay d ORDER BY d.started_at, d.id"
 	).fetchall()
 	plays = []
 	for t, d, f, s in lines:
@@ -1108,8 +1106,8 @@ def lent_play(empty_database: Connection, name: str, event: str, lender: str | N
 	"""https://github.com/dascritch/machincast/issues/399 : l'événement du passage, et celui qui lui prête son nom."""
 	lines = empty_database.execute(
 		"SELECT e.internal_name, l.internal_name FROM airplay a JOIN events e ON e.id = a.event_id"
-		" LEFT JOIN events l ON l.id = a.lender_event_id WHERE a.line_type = 'start' AND a.sound_id = %s"
-		" ORDER BY a.logged_at DESC, a.id DESC LIMIT 1",
+		" LEFT JOIN events l ON l.id = a.lender_event_id WHERE a.sound_id = %s"
+		" ORDER BY a.started_at DESC, a.id DESC LIMIT 1",
 		(sound(empty_database, name),),
 	).fetchall()
 	assert lines == [(event, lender)], lines

@@ -287,8 +287,10 @@ class Broadcast:
 
 	def start(self) -> None:
 		"""Ouvre la socket d'état ; lève BusyStateSocket si un autre Machin player diffuse déjà. Le démarrage du binaire
-		se note au log par machincast.runs (https://github.com/dascritch/machincast/issues/342)."""
+		se note au log par machincast.runs (https://github.com/dascritch/machincast/issues/342). Avant tout, les passages
+		qu'un arrêt brutal a laissés sans fin se ferment (https://github.com/dascritch/machincast/issues/674)."""
 		instant = self.clock.now()
+		self.history.close_unfinished(self.connection, instant)
 		if self.state is not None:
 			try:
 				self.state.open_()

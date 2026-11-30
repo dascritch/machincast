@@ -16,7 +16,7 @@ SELECT b.id, b.label, b.colour, b.action, COALESCE(b.sequence_id, b.bank_id, b.e
 	COALESCE(s.internal_name, k.internal_name, e.internal_name, f.name),
 	COALESCE(s.deleted_at, k.deleted_at, e.deleted_at) IS NOT NULL,
 	COALESCE(k.no_repeat AND k.id = (
-		SELECT a.bank_id FROM airplay a WHERE a.line_type = 'start' ORDER BY a.id DESC LIMIT 1
+		SELECT a.bank_id FROM airplay a ORDER BY a.id DESC LIMIT 1
 	), false)
 FROM cartwall__buttons b
 JOIN api_users u ON u.id = b.api_user_id

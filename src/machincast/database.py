@@ -47,7 +47,6 @@ TYPES: tuple[str, ...] = (
 	"bank_mode",
 	"event_priority",
 	"weekday",
-	"airplay_line_type",
 	"log_level",
 	"sound_state",
 	"crossfade_rule",
@@ -57,7 +56,8 @@ TYPES: tuple[str, ...] = (
 	"api_session_origin",
 	"request_origin",
 )
-"""Types énumérés créés par la migration ; end_of_list depuis https://github.com/dascritch/machincast/issues/350."""
+"""Types énumérés créés par la migration ; end_of_list depuis https://github.com/dascritch/machincast/issues/350 ;
+airplay_line_type n'existe plus depuis https://github.com/dascritch/machincast/issues/674."""
 
 
 class Role(StrEnum):

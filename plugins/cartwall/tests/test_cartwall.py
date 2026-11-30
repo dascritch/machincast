@@ -193,7 +193,7 @@ def removed(base: Connection, user: str) -> None:
 @given(parsers.parse("le sonore à l'antenne vient de la banque « {name} »"))
 def on_air_from(base: Connection, name: str) -> None:
 	base.execute(
-		"INSERT INTO airplay (play_id, line_type, bank_id, title) VALUES (gen_random_uuid(), 'start', %s, 'Jingle')",
+		"INSERT INTO airplay (play_id, bank_id, title) VALUES (gen_random_uuid(), %s, 'Jingle')",
 		(identifier(base, "banks", "internal_name", name),),
 	)
 

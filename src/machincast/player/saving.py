@@ -1,14 +1,17 @@
 """Enregistrement de l'airplay et du log (https://github.com/dascritch/machincast/issues/17, spec § 3.1 et § 5.2).
 
-Le binaire lecture n'écrit que par ce module, et seulement des insertions : ses droits PostgreSQL ne lui
-permettent ni de modifier ni de supprimer une ligne d'airplay ou de log, ni de lire le log (pas de RETURNING).
+Le binaire lecture n'écrit que par ce module : des insertions, et la fin d'un passage. Ses droits PostgreSQL ne lui
+permettent ni de modifier autre chose ni de supprimer une ligne d'airplay ou de log, ni de lire le log (pas de
+RETURNING sur le log).
 
-- Airplay : deux lignes par passage, reliées par play_id. Chacune recopie l'emplacement (pour un stream, son
-  adresse directe ou celle de son feed), l'artiste et le titre du sonore au moment du passage, et référence
-  le sonore, la banque qui l'a fourni (aucune pour un sonore placé directement dans l'événement), l'événement et
-  l'élément de sa liste, et, pour un sonore joué par une séquence, la séquence et son élément
-  (https://github.com/dascritch/machincast/issues/99). La ligne de fin donne la durée effectivement diffusée et
-  l'indicateur without_incident.
+- Airplay : une ligne par passage (https://github.com/dascritch/machincast/issues/674). Elle recopie l'emplacement
+  (pour un stream, son adresse directe ou celle de son feed), l'artiste et le titre du sonore au moment du passage,
+  et référence le sonore, la banque qui l'a fourni (aucune pour un sonore placé directement dans l'événement),
+  l'événement et l'élément de sa liste, et, pour un sonore joué par une séquence, la séquence et son élément
+  (https://github.com/dascritch/machincast/issues/99). Sa fin, ended_at, reste vide tant qu'il joue ; elle donne
+  alors la durée effectivement diffusée et l'indicateur without_incident. Au démarrage, Machin player ferme les
+  passages qu'un arrêt brutal a laissés sans fin (close_unfinished), chacun avec un incident « player
+  interrupted ».
 - Log : chaque opération, normale (info) ou non (alerte, incident), avec sa nature, un message et ses références.
   Une coupure nette est une opération normale ; une lecture interrompue par une erreur est un incident, que
   l'appelant peut nommer plus précisément (flux tombé d'un stream).
@@ -29,6 +32,7 @@ from typing import Literal
 import psycopg
 from psycopg.rows import TupleRow
 
+from machincast.conversion import integer_or_none
 from machincast.i18n import N_, _, logged
 from machincast.player import queries
 from machincast.plugins import incidents
@@ -130,6 +134,33 @@ def _start(connection: psycopg.Connection[TupleRow], play: Play) -> None:
 
 def _end(connection: psycopg.Connection[TupleRow], play: Play, instant: datetime, *, without_incident: bool) -> None:
 	queries.insert_play_end(connection, play.id, instant, instant - play.start, without_incident=without_incident)
+
+
+PLAYER_INTERRUPTED = N_("player interrupted")
+"""L'incident d'un passage resté sans fin, fermé au démarrage de Machin player
+(https://github.com/dascritch/machincast/issues/674)."""
+UNFINISHED = N_("“{title}”, started on {start}, had no end: closed at the start of Machin player")
+
+
+def close_unfinished(connection: psycopg.Connection[TupleRow], instant: datetime) -> None:
+	"""Ferme les passages restés sans fin, avant toute autre action de Machin player : chacun finit au plus tard à la
+	fin de son sonore, en incident « player interrupted »."""
+	with connection.transaction():
+		closed = queries.close_unfinished(connection)
+	for _play, sound, bank, event, title, start in closed:
+		started = start
+		if isinstance(start, datetime):
+			started = start.astimezone().strftime("%Y-%m-%d %H:%M:%S")
+		record(
+			connection,
+			"incident",
+			PLAYER_INTERRUPTED,
+			UNFINISHED.format(title=title, start=started),
+			instant,
+			integer_or_none(sound),
+			integer_or_none(bank),
+			integer_or_none(event),
+		)
 
 
 def begin_play(connection: psycopg.Connection[TupleRow], start: PlayStart) -> Play:

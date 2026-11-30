@@ -255,9 +255,9 @@ def unroll(context: Context, database: Connection, playback: Connection, start: 
 			else:
 				event_id = choice.lender.event.id
 			database.execute(
-				"INSERT INTO airplay (play_id, line_type, logged_at, sound_id, bank_id, event_id,"
+				"INSERT INTO airplay (play_id, started_at, sound_id, bank_id, event_id,"
 				" event_item_id, sequence_id, sequence_item_id, lender_event_id)"
-				" VALUES (%s, 'start', %s, %s, %s, %s, %s, %s, %s, %s)",
+				" VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
 				(
 					uuid.uuid4(),
 					instant,
