@@ -4471,6 +4471,7 @@ msgstr "hérités du sonore"
 
 #: machincast/interface/groups.py
 #: machincast/interface/interruption.py
+#: machincast/interface/sound_card.py
 #: machincast/player/broadcast.py
 #, python-brace-format
 msgid "“{name}”"
@@ -6348,6 +6349,13 @@ msgstr "Ce sonore n'est plus en base."
 #, python-brace-format
 msgid "Entered by hand, no longer changed by the indexer: {list}."
 msgstr "Saisis à la main, que l'indexeur ne modifie plus : {list}."
+
+#: machincast/interface/sound_card.py
+#, python-brace-format
+msgid "Played without its detected silences by the bank {names}."
+msgid_plural "Played without its detected silences by the banks {names}."
+msgstr[0] "Joué sans ses silences détectés par la banque {names}."
+msgstr[1] "Joué sans ses silences détectés par les banques {names}."
 
 #: machincast/interface/sound_card.py
 #, python-brace-format

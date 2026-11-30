@@ -1392,6 +1392,8 @@ Mise en œuvre ([#28](https://github.com/dascritch/machincast/issues/28), `machi
 	L'état.
 	Les autres clés des métadonnées sont montrées, jamais modifiées.
 	Les textes sont enregistrés sans les espaces qui les entourent ; un champ vide est NULL, ou une clé absente.
+	Sous la case, l'encart nomme les banques qui jouent le sonore sans ses silences détectés, leur détection de silence cochée, même sa case décochée : « Joué sans ses silences détectés par les banques « Jingles », « Nuit ». » ([#672](https://github.com/dascritch/machincast/issues/672), `queries.sounds.relations`) ; seules les banques ont ce réglage, une séquence ou un événement joue le sonore tel que sa fiche le règle.
+	Avec le plugin loudness_normalization, l'encart « Niveau » donne de même le gain de chaque banque qui a ses propres cible ou plafond, l'ajustement manuel compris.
 - **Écriture** : seuls les champs qui diffèrent de ce que la fiche a lu sont écrits, sous verrou de la ligne ; les autres gardent ce que l'indexation ou la diffusion y a mis entre-temps.
 	Chacun est ajouté à `edited_fields`, sauf l'état.
 	La fin de la période doit suivre son début ; un stream doit avoir une adresse ou un feed ; un sonore effacé de la base entre-temps n'est pas enregistré.
