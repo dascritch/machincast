@@ -27,7 +27,7 @@ Fonctionnalité: Un fil musical existe toujours
 		Quand j'ouvre l'onglet « Événements »
 		Alors la liste montre :
 			| ⚠️ | Nom         | Nom public | Priorité    | Début            | Fin              | Récurrence | Anomalie       |
-			| ⚠️ | Matinale    |            | émission    | 2026-10-19 07:00 | 2026-10-19 09:00 | lundi      | événement vide |
+			| ⚠️ | Matinale    |            | émission    | 07:00            | 09:00            | lundi      | événement vide |
 			| ⚠️ | Fil musical |            | fil musical |                  |                  |            | événement vide |
 			| ⚠️ | Panne       |            | secours     |                  |                  |            | événement vide |
 
