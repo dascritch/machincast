@@ -106,8 +106,8 @@ Fonctionnalité: Fiche d'un événement
 		Alors la liste montre :
 			| ⚠️ | Nom      | Nom public | Priorité    | Début            | Fin              | Récurrence                              | Anomalie       |
 			| ⚠️ | Journal  |            | émission    | 2026-10-21 09:00 | 2026-10-21 09:30 |                                         | événement vide |
-			|    | Matinale | Le réveil  | émission    | 2026-10-19 07:00 | 2026-10-19 09:00 | lundi, mardi, mercredi, jeudi, vendredi |                |
-			|    | Midi     |            | émission    | 2026-10-19 15:30 | 2026-10-19 16:30 | lundi, jeudi                            |                |
+			|    | Matinale | Le réveil  | émission    | 07:00            | 09:00            | lundi, mardi, mercredi, jeudi, vendredi |                |
+			|    | Midi     |            | émission    | 15:30            | 16:30            | lundi, jeudi                            |                |
 			|    | Continue |            | fil musical |                  |                  |                                         |                |
 			| ⚠️ | Panne    |            | secours     |                  |                  |                                         | événement vide |
 
@@ -474,8 +474,8 @@ Fonctionnalité: Fiche d'un événement
 			| end_fallback | None                   |
 
 	Scénario: Une émission qui a une fin peut prêter son nom au fil musical, même sans liste
-		https://github.com/dascritch/machincast/issues/399 : sa liste vide n'est plus une anomalie, la fiche dit ce que
-		fait la diffusion.
+		https://github.com/dascritch/machincast/issues/399 : sa liste vide n'est plus une anomalie. La fiche n'en avertit
+		pas (https://github.com/dascritch/machincast/issues/669) : l'infobulle du choix dit ce que fait la diffusion.
 
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche de l'événement « Matinale »
@@ -483,7 +483,8 @@ Fonctionnalité: Fiche d'un événement
 		Et je saisis dans la fiche de l'événement :
 			| champ           | valeur                        |
 			| Fin de la liste | prêter son nom au fil musical |
-		Alors la fiche avertit en haut « Liste vide : l'événement en dessous, le plus souvent le fil musical, joue sous son nom pendant sa plage. »
+		Alors la fiche n'avertit pas en haut
+		Et le choix « prêter son nom au fil musical » de la fin de liste a pour infobulle « Liste vide : l'événement en dessous, le plus souvent le fil musical, joue sous son nom pendant sa plage. »
 		Quand j'enregistre la fiche, puis je la rouvre
 		Alors la fiche ne signale rien
 		Et l'événement « Matinale » a en base :
