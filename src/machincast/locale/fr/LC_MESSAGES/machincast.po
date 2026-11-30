@@ -2317,6 +2317,14 @@ msgid "Week"
 msgstr "Semaine"
 
 #: machincast/interface/calendar.py
+msgid "Private view"
+msgstr "Vue privée"
+
+#: machincast/interface/calendar.py
+msgid "Displayed titles"
+msgstr "Titres affichés"
+
+#: machincast/interface/calendar.py
 msgctxt "first day of the month"
 msgid "1"
 msgstr "1er"
@@ -2374,6 +2382,11 @@ msgstr "Aujourd'hui"
 #: machincast/interface/calendar.py
 msgid "View of a day or a week"
 msgstr "Vue d'un jour ou d'une semaine"
+
+#: machincast/interface/calendar.py
+msgid ""
+"Name of the blocks: private name, or displayed title, the public name"
+msgstr "Nom des blocs : nom privé, ou titre affiché, le nom public"
 
 #: machincast/interface/calendar.py
 msgid "Skip sessions"

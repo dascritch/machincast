@@ -690,3 +690,41 @@ def moved_copy(empty_database: Connection, name: str, start: str, end: str, orig
 			kept.append(rest)
 	assert kept
 	assert copied == kept
+
+
+# ─── Noms des blocs (https://github.com/dascritch/machincast/issues/666) ───
+
+
+@when(parsers.parse("je choisis les noms « {text} » du calendrier"))
+def choose_titles(interface: Context, text: str) -> None:
+	view = calendar(interface)
+	rank = _texts_of(view.titles).index(text)
+	view.titles.setCurrentIndex(rank)
+	view.titles.activated.emit(rank)
+
+
+@then(parsers.parse("le choix des noms du calendrier est « {text} »"))
+def chosen_titles(interface: Context, text: str) -> None:
+	assert calendar(interface).titles.currentText() == text
+
+
+@then(
+	parsers.parse(
+		"le calendrier nomme le bloc « {first} » du {first_day} « {first_name} », et le bloc « {second} » du"
+		" {second_day} « {second_name} »"
+	)
+)
+def block_names(
+	interface: Context,
+	first: str,
+	first_day: str,
+	first_name: str,
+	second: str,
+	second_day: str,
+	second_name: str,
+) -> None:
+	view = calendar(interface)
+	found = {}
+	for block in view.blocks():
+		found[(block.event.name, day_label(block.day))] = view.block_name(block)
+	assert (found[(first, first_day)], found[(second, second_day)]) == (first_name, second_name)
