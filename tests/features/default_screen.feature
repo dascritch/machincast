@@ -562,8 +562,9 @@ Fonctionnalité: Écran par défaut de l'interface
 		Quand l'écran par défaut s'ouvre
 		Alors les lignes « Entrant » et « Sortant » du tableau des sonores sont entourées d'un même liseré rouge de 2 px
 
-	Scénario: Les sonores à l'antenne portent l'onglet « LIVE », sur le liseré de gauche
-		https://github.com/dascritch/machincast/issues/674 : incliné à 270°, en blanc sur fond rouge.
+	Scénario: Les sonores à l'antenne ne portent pas d'étiquette « LIVE », seulement le liseré rouge
+		https://github.com/dascritch/machincast/issues/674 avait ajouté un onglet « LIVE » sur le liseré de gauche ;
+		https://github.com/dascritch/machincast/pull/678 le retire : le liseré suffit.
 
 		Étant donné les passages dans l'airplay :
 			| starts_at           | ends_at             | artist | title    | event       | sequence | bank | without_incident |
@@ -571,8 +572,8 @@ Fonctionnalité: Écran par défaut de l'interface
 			| 2026-10-16 19:59:00 |                     | Radio  | Sortant  | Fil de jour |          |      |                  |
 			| 2026-10-16 20:00:00 |                     | Radio  | Entrant  | Fil de jour |          |      |                  |
 		Quand l'écran par défaut s'ouvre
-		Alors les lignes « Entrant », « Sortant » du tableau des sonores portent l'onglet « LIVE », en blanc sur fond rouge
-		Et la ligne « Avant » du tableau des sonores ne porte pas l'onglet « LIVE »
+		Alors les lignes « Entrant » et « Sortant » du tableau des sonores sont entourées d'un même liseré rouge de 2 px
+		Et aucune ligne du tableau des sonores ne porte d'étiquette « LIVE »
 
 	Scénario: Le tableau ne remonte pas avant le dernier lancement de Machin player
 		https://github.com/dascritch/machincast/issues/674 : le service arrêté ou tout juste lancé, ce qui est passé avant
@@ -597,10 +598,10 @@ Fonctionnalité: Écran par défaut de l'interface
 			| 2026-10-16 20:00:00 |         | Les Gaufres | Café à minuit | Fil de jour |          |      |                  |
 		Quand l'écran par défaut s'ouvre
 		Et le sonore en cours est bientôt « Les Gaufres – Café à minuit »
-		Alors les lignes « Café à minuit » du tableau des sonores portent l'onglet « LIVE », en blanc sur fond rouge
+		Alors seule la ligne « Café à minuit » du tableau des sonores est entourée d'un liseré rouge de 2 px
 		Quand le passage « Café à minuit » finit à 20:00:40
 		Et le binaire lecture s'arrête
-		Alors la ligne « Café à minuit » du tableau des sonores ne porte bientôt plus l'onglet « LIVE »
+		Alors la ligne « Café à minuit » du tableau des sonores n'est bientôt plus entourée du liseré rouge
 
 	Scénario: Les sonores à venir suivent les états publiés, et disparaissent à l'arrêt
 		Étant donné la socket d'état du binaire lecture ouverte
