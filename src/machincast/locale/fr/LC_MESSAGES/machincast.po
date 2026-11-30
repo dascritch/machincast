@@ -3927,6 +3927,10 @@ msgstr ""
 "événement."
 
 #: machincast/interface/event_card.py
+msgid "the next day"
+msgstr "le lendemain"
+
+#: machincast/interface/event_card.py
 msgid ""
 "Empty list: the event below, most often the background programming, plays "
 "in its name during its slot."

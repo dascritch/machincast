@@ -88,6 +88,9 @@ REPETITION = _("A sound, a bank or a sequence may come back several times in an 
 """Remarque des choix d'éléments."""
 DATE_AND_HOUR = "dd/MM/yyyy HH:mm"
 HOUR_ONLY = "HH:mm"
+NEXT_DAY = _("the next day")
+"""À côté de l'heure de fin d'un événement qui revient, quand elle est celle du lendemain de son début
+(https://github.com/dascritch/machincast/issues/671)."""
 """Le format de « Début » et « Fin » d'un événement qui revient (https://github.com/dascritch/machincast/issues/535)."""
 END_OF_LIST: tuple[tuple[str, str], ...] = (
 	("replay", _("Replay the list")),
@@ -144,6 +147,12 @@ class EventCard(Card):
 		for day in DAYS:
 			day_list.append(getattr(ui, day))
 		self.days = day_list
+		self.next_day = QLabel(NEXT_DAY, ui.grid_group)
+		"""À côté de « Fin » d'un événement qui revient : sa fin est le lendemain de son début
+		(https://github.com/dascritch/machincast/issues/671)."""
+		self.next_day.setObjectName("next_day")
+		self.next_day.hide()
+		ui.grid_layout.addWidget(self.next_day, 1, 2)
 		self._name = ""
 		buttons = Buttons(
 			{
@@ -169,6 +178,7 @@ class EventCard(Card):
 		ui.has_start.toggled.connect(self._grid)
 		ui.has_start.toggled.connect(self._modify)
 		ui.has_end.toggled.connect(self._tick_end)
+		ui.has_end.toggled.connect(self._follow_start)
 		ui.has_end.toggled.connect(self._grid)
 		ui.has_end.toggled.connect(self._modify)
 		ui.has_end.toggled.connect(self._warn)
@@ -187,10 +197,12 @@ class EventCard(Card):
 		self.items.changed.connect(self._end_of_list)
 		self.items.loaded.connect(self._end_of_list)
 		for field in (ui.start, ui.end):
+			field.dateTimeChanged.connect(self._follow_start)
 			field.dateTimeChanged.connect(self._modify)
 		for day in self.days:
 			day.toggled.connect(self._modify)
 			day.toggled.connect(self._hour_only)
+			day.toggled.connect(self._follow_start)
 			day.toggled.connect(self._tell_days)
 			# Un clic seulement : le chargement d'un événement coche ses jours sans déplacer ses dates.
 			day.clicked.connect(self._align_first_occurrence)
@@ -485,6 +497,32 @@ class EventCard(Card):
 		for field in (self.ui.start, self.ui.end):
 			field.setDisplayFormat(shown)
 
+	def _follow_start(self) -> None:
+		"""Un événement qui revient ne montre que l'heure de sa fin : avant celle du début, elle est celle du lendemain,
+		« 00:00 le lendemain » comprise, moins de 24 heures après le début, et la fiche le dit à côté
+		(https://github.com/dascritch/machincast/issues/671). Les dates ne changent qu'à l'enregistrement (_next_day)."""
+		ui = self.ui
+		shown = (self._recurring()) and (ui.has_end.isChecked()) and (ui.end.time() < ui.start.time())
+		self.next_day.setVisible(shown)
+
+	def _recurring(self) -> bool:
+		recurring = False
+		for day in self.days:
+			if day.isChecked():
+				recurring = True
+		return recurring
+
+	def _next_day(self, start: datetime | None, end: datetime | None) -> datetime | None:
+		"""La fin d'un événement qui revient, à l'heure saisie, le jour de son début, ou le lendemain si elle ne suit pas
+		son heure ; celle d'une occurrence unique, telle quelle."""
+		if (not self._recurring()) or (start is None) or (end is None):
+			return end
+		# À l'heure murale du poste, comme ticked_date : un changement d'heure ne décale pas la fin.
+		moved = datetime.combine(start.astimezone().date(), end.astimezone().time())
+		if end.astimezone().time() < start.astimezone().time():
+			moved += timedelta(days=1)
+		return moved.astimezone()
+
 	# ─── Fin de liste et secours (https://github.com/dascritch/machincast/issues/350) ───
 
 	def _fill_fallbacks(
@@ -585,6 +623,7 @@ class EventCard(Card):
 		priority = self._priority()
 		self._align_first_occurrence()
 		start, end = display.ticked_date(ui.has_start, ui.start), display.ticked_date(ui.has_end, ui.end)
+		end = self._next_day(start, end)
 		if (priority in ENDLESS_DOES_NOT_LOOP) and (start is None):
 			raise Refusal(_("A show or a special has a start."), ui.priority, ui.has_start)
 		if (start is not None) and (end is not None) and (end <= start):

@@ -9,7 +9,7 @@ from collections.abc import Callable, Iterable
 from datetime import datetime
 
 import pytest
-from PySide6.QtCore import QDateTime, Qt
+from PySide6.QtCore import QDateTime, Qt, QTime
 from PySide6.QtWidgets import QAbstractButton, QComboBox, QTreeWidgetItem
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
@@ -468,3 +468,22 @@ def end_of_list_tooltip(interface: Context, choice: str, tooltip: str) -> None:
 	index = combo.findText(choice, Qt.MatchFlag.MatchFixedString)
 	assert index >= 0, choice
 	assert combo.itemData(index, Qt.ItemDataRole.ToolTipRole) == tooltip
+
+
+# ─── Fin le lendemain (https://github.com/dascritch/machincast/issues/671) ───
+
+
+@when(parsers.parse("je règle l'heure de fin de la fiche de l'événement à « {hour} »"))
+def end_hour(interface: Context, hour: str) -> None:
+	card(interface).ui.end.setTime(QTime.fromString(hour, "HH:mm"))
+
+
+@then(parsers.parse("la fin de la fiche de l'événement est « {text} »"))
+def next_day(interface: Context, text: str) -> None:
+	label = card(interface).next_day
+	assert (label.isVisibleTo(card(interface)), label.text()) == (True, text)
+
+
+@then("la fin de la fiche de l'événement n'est pas le lendemain")
+def same_day(interface: Context) -> None:
+	assert not card(interface).next_day.isVisibleTo(card(interface))
