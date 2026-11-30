@@ -150,7 +150,7 @@ def close_unfinished(connection: psycopg.Connection[TupleRow], instant: datetime
 	for _play, sound, bank, event, title, start in closed:
 		started = start
 		if isinstance(start, datetime):
-			started = start.astimezone().strftime("%Y-%m-%d %H:%M:%S")
+			started = f"{start.astimezone():%Y-%m-%d %H:%M:%S}"
 		record(
 			connection,
 			"incident",

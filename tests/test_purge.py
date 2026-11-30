@@ -250,7 +250,7 @@ def integer_airplay(empty_database: Connection, title: str) -> None:
 @then(parsers.parse("l'airplay garde le passage « {title} », à l'emplacement « {location} », sans sonore en base"))
 def airplay_without_sound(empty_database: Connection, title: str, location: str) -> None:
 	lines = empty_database.execute("SELECT title, location, sound_id FROM airplay").fetchall()
-	assert lines == [(title, location, None), (title, location, None)]
+	assert lines == [(title, location, None)]
 	assert empty_database.execute("SELECT count(*) FROM sounds").fetchone() == (0,)
 
 
