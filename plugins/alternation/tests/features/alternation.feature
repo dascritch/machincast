@@ -74,6 +74,20 @@ Fonctionnalité: Les émissions en alternance : un événement méta joue, selon
 		Quand la grille est lue
 		Alors le calendrier de décembre 2026 montre « Sonia » le 2, « Les ahuris » le 9, « Zôtre » le 16, « Les ahuris » le 23, « Mercredi soir » le 30
 
+	Scénario: La prochaine diffusion de chaque émission, dans l'onglet Événements, suit la rotation
+		https://github.com/dascritch/machincast/issues/670 : la colonne « Prochaine diffusion » de l'onglet Événements
+		donne à chaque émission l'occurrence de l'événement méta qui la fait jouer.
+
+		Étant donné l'alternance de « Mercredi soir » : « Sonia », « Les ahuris », « Zôtre », « Les ahuris », —
+		Quand la prochaine diffusion des événements est lue, le « 2026-12-03 10:00 »
+		Alors la prochaine diffusion est :
+			| événement     | prochaine diffusion |
+			| Sonia         | 2027-01-06 20:00    |
+			| Les ahuris    | 2026-12-09 20:00    |
+			| Zôtre         | 2026-12-16 20:00    |
+			| Mercredi soir | 2026-12-30 20:00    |
+			| Matinale      | aucune              |
+
 	Scénario: Les émissions de l'alternance sont hors grille : leurs propres dates ne jouent pas
 		Étant donné l'alternance de « Mercredi soir » : « Sonia », « Les ahuris », « Zôtre », « Les ahuris », « Sonia »
 		Quand la grille est lue

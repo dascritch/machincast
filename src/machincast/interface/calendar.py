@@ -709,6 +709,14 @@ class Calendar(QWidget):
 		self.header.reread()
 		self.grid.update()
 
+	def show_week_of(self, day: date) -> None:
+		"""La semaine du jour, en vue semaine : celle de la session à reprogrammer
+		(https://github.com/dascritch/machincast/issues/670)."""
+		self._week = True
+		self.view.setCurrentIndex(max(self.view.findData(True), 0))
+		self._start = self._monday(day)
+		self.refresh()
+
 	def _advance(self, direction: int) -> None:
 		self._start += direction * timedelta(days=len(self.days()))
 		self.refresh()
@@ -806,43 +814,14 @@ class Calendar(QWidget):
 		occurrence = block.planned.occurrence
 		assert occurrence.start is not None
 		session = Session(occurrence.event, occurrence.start, occurrence.end)
-		name, day = session.event.name, session.start.date()
-		text = _("Move the session of “{name}” of {day_and_month} at {start:%H:%M} to:").format(
-			name=name, day_and_month=day_and_month(day), start=session.start
-		)
-		start = dialogs.choose_moment(self, _("Move a session"), text, session.start, self.now())
-		if (start is None) or (start == session.start):
+		moved = move_session(self, self.connection, session, self.now())
+		if moved is None:
 			return
-		with self.connection.transaction():
-			found = moved_overlap(self.connection, session, start, self.now())
-			if found is None:
-				copy_name = moved_name(
-					self.connection,
-					_("{name} (session moved from {day_and_month})").format(
-						name=name, day_and_month=day_and_month(day)
-					),
-				)
-				move(self.connection, session, start, copy_name)
-		if found is not None:
-			other, instant = found
-			self.announces.emit(
-				_(
-					"Session of “{name}” of {day_and_month} not moved: it would overlap “{name2}” on {day_and_month2} at "
-					"{instant:%H:%M}."
-				).format(
-					name=name,
-					day_and_month=day_and_month(day),
-					name2=other.name,
-					day_and_month2=day_and_month(instant.date()),
-					instant=instant,
-				)
-			)
+		text, changed = moved
+		if not changed:
+			self.announces.emit(text)
 			return
-		self._changed_grid(
-			_("Session of “{name}” of {day_and_month} moved to {day_and_month2} at {start:%H:%M}.").format(
-				name=name, day_and_month=day_and_month(day), day_and_month2=day_and_month(start.date()), start=start
-			)
-		)
+		self._changed_grid(text)
 
 	def _changed_grid(self, text: str) -> None:
 		self.refresh()
@@ -885,6 +864,51 @@ def _day_x(widget: QWidget, count: int) -> list[float]:
 	for index in range(count + 1):
 		day_x.append(MARGIN + index * width)
 	return day_x
+
+
+def move_session(
+	parent: QWidget, connection: Connection, session: Session, now: datetime, *, beside: QWidget | None = None
+) -> tuple[str, bool] | None:
+	"""Décale la session à un moment choisi : elle est sautée, et une copie ponctuelle de son événement y joue, de même
+	durée, sauf si elle chevaucherait un événement de même priorité (https://github.com/dascritch/machincast/issues/631).
+	Ce que la barre d'état en dit, et si la grille a changé ; None pour un choix abandonné. beside : ce que la fenêtre
+	du choix montre à côté, le calendrier réduit de la reprogrammation (https://github.com/dascritch/machincast/issues/670)."""
+	name, day = session.event.name, session.start.date()
+	text = _("Move the session of “{name}” of {day_and_month} at {start:%H:%M} to:").format(
+		name=name, day_and_month=day_and_month(day), start=session.start
+	)
+	start = dialogs.choose_moment(parent, _("Move a session"), text, session.start, now, beside=beside)
+	if (start is None) or (start == session.start):
+		return None
+	with connection.transaction():
+		found = moved_overlap(connection, session, start, now)
+		if found is None:
+			copy_name = moved_name(
+				connection,
+				_("{name} (session moved from {day_and_month})").format(name=name, day_and_month=day_and_month(day)),
+			)
+			move(connection, session, start, copy_name)
+	if found is not None:
+		other, instant = found
+		return (
+			_(
+				"Session of “{name}” of {day_and_month} not moved: it would overlap “{name2}” on {day_and_month2} at "
+				"{instant:%H:%M}."
+			).format(
+				name=name,
+				day_and_month=day_and_month(day),
+				name2=other.name,
+				day_and_month2=day_and_month(instant.date()),
+				instant=instant,
+			),
+			False,
+		)
+	return (
+		_("Session of “{name}” of {day_and_month} moved to {day_and_month2} at {start:%H:%M}.").format(
+			name=name, day_and_month=day_and_month(day), day_and_month2=day_and_month(start.date()), start=start
+		),
+		True,
+	)
 
 
 class Header(QWidget):

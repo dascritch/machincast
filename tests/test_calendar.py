@@ -185,7 +185,9 @@ class Moments:
 def moments(monkeypatch: pytest.MonkeyPatch) -> Moments:
 	found = Moments()
 
-	def moment(_parent: QWidget, _title: str, text: str, proposed: datetime, minimum: datetime) -> datetime | None:
+	def moment(
+		_parent: QWidget, _title: str, text: str, proposed: datetime, minimum: datetime, **_keywords: object
+	) -> datetime | None:
 		found.shown.append((text, proposed, minimum))
 		return found.chosen.pop(0)
 

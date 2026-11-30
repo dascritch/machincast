@@ -170,12 +170,17 @@ MOMENT = "dd/MM/yyyy HH:mm"
 """L'affichage d'un moment choisi (https://github.com/dascritch/machincast/issues/631)."""
 
 
-def choose_moment(parent: QWidget, title: str, text: str, proposed: datetime, minimum: datetime) -> datetime | None:
+def choose_moment(
+	parent: QWidget, title: str, text: str, proposed: datetime, minimum: datetime, *, beside: QWidget | None = None
+) -> datetime | None:
 	"""Un moment, date et heure, proposé d'abord, à partir du minimum (https://github.com/dascritch/machincast/issues/631) :
-	Entrée valide, Échap abandonne ; None pour un choix abandonné. En heure murale du poste, sans fuseau."""
+	Entrée valide, Échap abandonne ; None pour un choix abandonné. En heure murale du poste, sans fuseau. beside, en
+	tête de la fenêtre : le calendrier réduit de la reprogrammation (https://github.com/dascritch/machincast/issues/670)."""
 	window = QDialog(parent)
 	window.setWindowTitle(title)
 	arrangement = QVBoxLayout(window)
+	if beside is not None:
+		arrangement.addWidget(beside)
 	arrangement.addWidget(QLabel(text))
 	field = QDateTimeEdit()
 	field.setObjectName("moment")

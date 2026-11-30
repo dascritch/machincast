@@ -109,6 +109,12 @@ Le **Calendrier**, deuxième onglet, toujours ouvert juste après l'onglet Anten
 - **Double-cliquer** sur un bloc ou une bande ouvre la fiche de l'événement.
 - **Cliquer sur une heure libre**, pas encore passée, propose de créer un événement sur l'heure entière : « Créer un événement le dimanche 25 octobre 2026 de 13:00 à 14:00 ? ». **Créer** ouvre la fiche d'un nouvel événement réglé sur cette heure ; rien n'est en base avant **Enregistrer**.
 
+### Prochaine diffusion
+
+Dans l'onglet **Événements**, la colonne **Prochaine diffusion** ([#670](https://github.com/dascritch/machincast/issues/670)) donne le prochain passage à l'antenne de chaque événement, sur huit semaines, comme le calendrier le montre : une session sautée ou recouverte par un événement plus prioritaire ne compte pas, et une émission en alternance prend les passages que lui donne son événement méta.
+Un événement déjà à l'antenne y est marqué **à l'antenne**.
+Au clic droit sur cette cellule, **Reprogrammer la prochaine diffusion…** décale cette seule session, comme **Décaler cette session…** du calendrier : la fenêtre du choix montre la semaine de la session, pour voir les émissions qui l'entourent.
+
 ### Sauter une session
 
 Pour des vacances, un jour férié ou une émission exceptionnelle, une session d'un événement récurrent se saute, sans toucher à l'événement ([#273](https://github.com/dascritch/machincast/issues/273)). **Clic droit** sur le bloc d'une session à venir :

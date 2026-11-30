@@ -110,7 +110,7 @@ Fonctionnalité: Colonnes des tableaux, ajustées, réordonnables, masquables et
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre l'onglet « Banques »
 		Et je décoche « Nom public » dans le menu des colonnes de l'onglet « Banques »
-		Alors les colonnes de l'onglet « Événements » sont « ⚠️ », « Nom », « Nom public », « Priorité », « Début », « Fin », « Récurrence », « Anomalie »
+		Alors les colonnes de l'onglet « Événements » sont « ⚠️ », « Nom », « Nom public », « Priorité », « Début », « Fin », « Récurrence », « Prochaine diffusion », « Anomalie »
 		Et les réglages du compte gardent la vue « liste-banques »
 		Et le fichier de configuration n'a pas changé
 
