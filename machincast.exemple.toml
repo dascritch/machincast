@@ -135,6 +135,33 @@ fallback = false
 # Help → Team link… opens; none by default. Also set in the preferences, « Interface » page.
 # team_link = "https://cloud.radio.example/antenne"
 
+[blank_cards]
+# What a new card starts from (https://github.com/dascritch/machincast/issues/667), set in Machin interface,
+# Fichier → Préférences de l'interface…, « Fiches vierges » page. Optional section, like its keys. A card already
+# saved, or a copy, keeps its own values. A new event, sequence, bank or stream takes them; a new file that Machin
+# indexer finds takes those of the sounds.
+# « Artiste et titre » of a new event, sequence or bank: inherited (default), hidden by its public name, or shown.
+# event_hiding = "inherited"
+# sequence_hiding = "inherited"
+# bank_hiding = "inherited"
+# « Fin de la liste » of a new event: replay (default), background_programming, fallback or lend_name.
+# event_end_of_list = "replay"
+# « Mode » of a new bank: sequential (default), sequential_ascending, random, filename_ascending or
+# filename_descending.
+# bank_mode = "sequential"
+# « Détection de silence » of a new bank, false by default.
+# bank_silence_detection = false
+# « Durée minimale des sonores » and « Durée maximale des sonores » of a new bank, in seconds; 0: no limit. 2 seconds
+# minimum by default: a shorter sound is a failed file.
+# bank_minimum_duration = 2.0
+# bank_maximum_duration = 0.0
+# « Jouer sans les silences détectés » of a new sound, false by default.
+# sound_silence_detection = false
+# « Crossfade de début » and « Crossfade de fin » of a new sound, in seconds; without the key, none: the crossfade
+# comes from the bank, or from [crossfades].
+# sound_start_crossfade = 1.5
+# sound_end_crossfade = 1.5
+
 [schedule]
 # The tasks that install.sh --service installs (https://github.com/dascritch/machincast/issues/455). Optional section,
 # like its key. A systemd timer launches the quick indexing every hour; another one checks every quarter of an hour

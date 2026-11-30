@@ -43,9 +43,11 @@ from PySide6.QtCore import QLocale, QTime
 from PySide6.QtGui import QIcon, QStandardItemModel
 from PySide6.QtWidgets import QCheckBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QLabel, QVBoxLayout, QWidget
 
+from machincast import blank_cards as blank_cards_module
 from machincast import created_files
 from machincast import notes as notes_module
 from machincast import service as service_module
+from machincast.blank_cards import BlankCards
 from machincast.clock import Clock, SystemClock
 from machincast.configuration import (
 	DAILY,
@@ -68,6 +70,7 @@ from machincast.i18n import _, pgettext
 from machincast.interface import intranet_switch
 from machincast.interface.application import ICON, readable
 from machincast.interface.audio_inputs import AudioInputs
+from machincast.interface.blank_cards_page import BlankCardsPage
 from machincast.interface.plugins_page import Offered, PluginsPage
 from machincast.interface.power_save_switch import PowerSaveSwitch
 from machincast.interface.sound_cards import SoundCards
@@ -169,6 +172,8 @@ class Settings:
 	"""plugins.enabled : les plugins activés, dans l'ordre (https://github.com/dascritch/machincast/issues/587)."""
 	inputs: tuple[AudioInput, ...] = ()
 	"""audio.inputs : les entrées audio, dans l'ordre (https://github.com/dascritch/machincast/issues/622)."""
+	blank_cards: BlankCards = BlankCards()
+	"""La section [blank_cards] : les valeurs d'une nouvelle fiche (https://github.com/dascritch/machincast/issues/667)."""
 	"""backup.directory : où l'export et la maintenance écrivent leur sauvegarde
 	(https://github.com/dascritch/machincast/issues/347)."""
 
@@ -202,6 +207,7 @@ CLOCK: Clock = SystemClock()
 _current_list = Crossfades()
 _retention = RETENTION
 _table_rows = TABLE_ROWS
+_blank_cards = BlankCards()
 
 
 DEMONSTRATION = (30.0, 3.0, 4.0)
@@ -237,6 +243,34 @@ def table_rows() -> int:
 def define_table_rows(rows: int) -> None:
 	global _table_rows
 	_table_rows = rows
+
+
+def blank_cards() -> BlankCards:
+	"""Les valeurs d'une nouvelle fiche, dans la session (https://github.com/dascritch/machincast/issues/667)."""
+	return _blank_cards
+
+
+def define_blank_cards(blank: BlankCards) -> None:
+	global _blank_cards
+	_blank_cards = blank
+
+
+def _write_blank_cards(document: tomlkit.TOMLDocument, blank: BlankCards) -> None:
+	"""La section [blank_cards] ; celle par défaut ne s'écrit pas dans un fichier qui ne l'a pas. Ses clés changent en
+	place, ses commentaires gardés ; un crossfade absent en retire la clé."""
+	section = document.get("blank_cards")
+	if (section is None) and (blank == BlankCards()):
+		return
+	if section is None:
+		document.add("blank_cards", tomlkit.table())
+		section = document["blank_cards"]
+	assert isinstance(section, tomlkit.items.Table)
+	written = blank_cards_module.section(blank)
+	for key, value in written.items():
+		section[key] = value
+	for key in blank_cards_module.CROSSFADES:
+		if (key not in written) and (key in section):
+			del section[key]
 
 
 def set_(field: QDoubleSpinBox, granularity: Granularity, maximum: timedelta) -> None:
@@ -487,6 +521,7 @@ def write(path: Path, settings: Settings) -> None:
 	dead_air["threshold"] = _count(settings.dead_air.threshold)
 	dead_air["fallback"] = settings.dead_air.fallback
 	_write_interface(document, settings)
+	_write_blank_cards(document, settings.blank_cards)
 	created_files.write_text(path, tomlkit.dumps(document))
 
 
@@ -623,6 +658,12 @@ class PreferencesWindow(QDialog):
 		ui.intranet_enabled.toggled.connect(self._show_intranet)
 		ui.intranet_port.valueChanged.connect(self._show_intranet)
 		self._show_intranet()
+		# Les fiches vierges, dans les préférences de l'interface (https://github.com/dascritch/machincast/issues/667).
+		self.given_blank_cards = all_.blank_cards
+		self.blank_cards_page: BlankCardsPage | None = None
+		if kind == INTERFACE:
+			self.blank_cards_page = BlankCardsPage(all_.blank_cards)
+			ui.pages.addTab(self.blank_cards_page, _("Blank cards"))
 		# Les plugins, dans les paramètres du service seulement (https://github.com/dascritch/machincast/issues/587).
 		self.enabled_plugins = all_.plugins
 		self.plugins_page: PluginsPage | None = None
@@ -949,7 +990,13 @@ class PreferencesWindow(QDialog):
 			),
 			self._plugins(),
 			self._inputs(),
+			self._blank_cards(),
 		)
+
+	def _blank_cards(self) -> BlankCards:
+		if self.blank_cards_page is None:
+			return self.given_blank_cards
+		return self.blank_cards_page.chosen()
 
 	def _inputs(self) -> tuple[AudioInput, ...]:
 		if self.inputs is None:

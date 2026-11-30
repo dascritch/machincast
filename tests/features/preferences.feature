@@ -624,7 +624,7 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 
 		Exemples:
 			| fenêtre                    | titre                       | pages                                       | montrés                                                        | cachés                                                                 |
-			| préférences de l'interface | Préférences de l'interface  | Crossfades et silences, Interface, Audio, Base | la granularité, le seuil de silence, la pré-écoute              | le maximum, les durées par défaut, les positions, le blanc, l'antenne, le type de sortie |
+			| préférences de l'interface | Préférences de l'interface  | Crossfades et silences, Interface, Audio, Base, Fiches vierges | la granularité, le seuil de silence, la pré-écoute              | le maximum, les durées par défaut, les positions, le blanc, l'antenne, le type de sortie |
 			| paramètres du service      | Paramètres du service       | Crossfades, Audio, Tâches, Sauvegarde, Intranet, Plugins | le maximum, les durées par défaut, les positions, le blanc, l'antenne, le type de sortie | la granularité, le seuil de silence, la pré-écoute              |
 
 	Scénario: Les paramètres du service rendent tels quels les réglages de l'interface qu'ils ne montrent pas

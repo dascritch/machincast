@@ -522,3 +522,13 @@ def inputs(context: Context, inputs: str) -> None:
 	for name, device in re.findall(r"« ([^»]+) » sur « ([^»]+) »", inputs):
 		expected.append(AudioInput(device=device, name=name))
 	assert context.configuration.audio.inputs == tuple(expected)
+
+
+@then("les fiches vierges valent :")
+def blank_cards(context: Context, datatable: list[list[str]]) -> None:
+	"""https://github.com/dascritch/machincast/issues/667"""
+	assert context.configuration is not None, context.error
+	found = []
+	for key, _value in datatable[1:]:
+		found.append([key, str(getattr(context.configuration.blank_cards, key))])
+	assert found == datatable[1:]

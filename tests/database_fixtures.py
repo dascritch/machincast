@@ -14,6 +14,7 @@ from psycopg import sql
 from psycopg.rows import TupleRow
 from yoyo import read_migrations
 
+from machincast.blank_cards import BlankCards
 from machincast.configuration import Configuration, load
 from machincast.database import (
 	MIGRATION_DIRECTORY,
@@ -34,6 +35,14 @@ def sample_configuration_path() -> Path:
 def configuration_test() -> Configuration:
 	"""Configuration des tests ; son chargement refuse une base de test identique à la base de production."""
 	return load(sample_configuration_path())
+
+
+def blank_cards_of(path: Path | None) -> BlankCards | None:
+	"""Les fiches vierges d'un fichier de configuration (https://github.com/dascritch/machincast/issues/667) ; None sans
+	fichier."""
+	if path is None:
+		return None
+	return load(path).blank_cards
 
 
 def sample_database_parameters() -> tuple[Path, str]:

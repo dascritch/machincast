@@ -58,6 +58,7 @@ from PySide6.QtGui import QAction, QCloseEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import QApplication, QLabel, QMainWindow, QMenu, QWidget
 
 from machincast import access, crash, plugins, shortcut
+from machincast.blank_cards import BlankCards
 from machincast.clock import Clock
 from machincast.configuration import (
 	DAILY,
@@ -225,6 +226,7 @@ class MainWindow(QMainWindow):
 		dead_air: DeadAirSettings | None = None,
 		daily: time = DAILY,
 		station: str = "",
+		blank_cards: BlankCards | None = None,
 	) -> None:
 		"""indexing_command : Machin indexer, avec la configuration de l'interface
 		(indexer.indexing_command). configuration : le fichier où « Préférences… » enregistre les réglages,
@@ -232,7 +234,8 @@ class MainWindow(QMainWindow):
 		préférences ne s'enregistrent pas. silences : la détection de silence qu'il donne
 		(https://github.com/dascritch/machincast/issues/146). interface : ses réglages de l'interface, le voyant
 		« Saturation » de l'onglet Antenne (https://github.com/dascritch/machincast/issues/191). dead_air : le
-		blanc dans un sonore qu'il donne, pour Machin player (https://github.com/dascritch/machincast/issues/122)."""
+		blanc dans un sonore qu'il donne, pour Machin player (https://github.com/dascritch/machincast/issues/122).
+		blank_cards : les valeurs d'une nouvelle fiche (https://github.com/dascritch/machincast/issues/667)."""
 		super().__init__(parent)
 		self.configuration = configuration
 		self.station = station
@@ -250,6 +253,7 @@ class MainWindow(QMainWindow):
 		crash.provide(SHOWN_TAB, self._shown_tab)
 		preferences.define((crossfades) or (Crossfades()))
 		preferences.define_retention(retention)
+		preferences.define_blank_cards((blank_cards) or (BlankCards()))
 		self.daily = daily
 		"""L'heure de la tâche quotidienne, que règlent les paramètres du service
 		(https://github.com/dascritch/machincast/issues/455)."""
@@ -1299,6 +1303,7 @@ class MainWindow(QMainWindow):
 			intranet=preferences.intranet(self.configuration),
 			plugins=preferences.plugins_enabled(self.configuration),
 			inputs=audio.inputs,
+			blank_cards=preferences.blank_cards(),
 		)
 		# Les plugins proposés, dans les paramètres du service (https://github.com/dascritch/machincast/issues/587).
 		offered: list[plugins_page.Offered] = []
@@ -1409,6 +1414,7 @@ class MainWindow(QMainWindow):
 		preferences.define_retention(settings.retention)
 		self._show_team_link()
 		preferences.define_table_rows(settings.table_rows)
+		preferences.define_blank_cards(settings.blank_cards)
 		self.daily = settings.daily
 		new_threshold = settings.silence_threshold != self.silence_threshold
 		self.silence_threshold = settings.silence_threshold

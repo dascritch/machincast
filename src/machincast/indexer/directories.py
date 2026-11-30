@@ -47,6 +47,7 @@ import psycopg
 from psycopg.rows import TupleRow
 
 from machincast import crash
+from machincast.blank_cards import BlankCards
 from machincast.i18n import _
 from machincast.indexer import plugin_points, queries
 from machincast.indexer.check import ANALYSED, Report, SoundState
@@ -104,6 +105,8 @@ class Scan:
 	waits: list[Waiting] = field(default_factory=list)
 	unannounced: dict[int, str] = field(default_factory=dict)
 	"""Les nouveaux sonores qu'aucune banque n'a encore gardés, avec leur emplacement."""
+	blank: BlankCards = field(default_factory=BlankCards)
+	"""Les réglages d'un nouveau sonore (https://github.com/dascritch/machincast/issues/667)."""
 
 
 def _attach(connection: psycopg.Connection[TupleRow], bank: int, sound: int) -> bool:
@@ -139,7 +142,7 @@ def _save(
 		line = queries.known_file(connection, location, bank)
 		if line is None:
 			new = True
-			line = queries.insert_file(connection, location, SoundState.PREVIEW.value, bank)
+			line = queries.insert_file(connection, location, SoundState.PREVIEW.value, bank, blank=scan.blank)
 			assert line is not None
 			report.new_list += 1
 			scan.unannounced[int(str(line[0]))] = location
@@ -172,16 +175,20 @@ def attach_in_waiting(connection: psycopg.Connection[TupleRow], report: Report, 
 
 
 def index_directories(
-	connection: psycopg.Connection[TupleRow], report: Report, stop: threading.Event | None = None
+	connection: psycopg.Connection[TupleRow],
+	report: Report,
+	stop: threading.Event | None = None,
+	blank: BlankCards | None = None,
 ) -> Scan:
 	"""Enregistre et rattache à leurs banques les fichiers sonores de leurs répertoires ; complète le bilan. Renvoie les
 	rattachements qui attendent la vérification, pour attach_in_waiting.
 
 	arret : une fois posé, le parcours s'arrête avant le fichier suivant.
+	blank : les réglages d'un nouveau sonore, ceux des fiches vierges de la configuration.
 
 	La connexion doit avoir endossé le rôle de l'indexation (machincast.database.open_connection).
 	"""
-	scan = Scan()
+	scan = Scan(blank=(blank) or (BlankCards()))
 	with connection.transaction():
 		directories = queries.bank_directories(connection)
 	# Les fichiers déjà rattachés à chaque banque, lus une fois : leur fichier ne demande rien à la base. Seuls les

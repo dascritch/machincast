@@ -43,10 +43,11 @@ from typing import cast
 from PySide6.QtCore import QDateTime, Qt, Signal
 from PySide6.QtWidgets import QBoxLayout, QDateTimeEdit, QFrame, QHBoxLayout, QLabel, QPushButton, QWidget
 
+from machincast import blank_cards
 from machincast.clock import Clock
 from machincast.conformation import conform
 from machincast.i18n import _, date_and_hour
-from machincast.interface import display
+from machincast.interface import display, preferences
 from machincast.interface.calendar import day_and_month, long_date
 from machincast.interface.card import ORANGE, Card, CardSection, Connection, Refusal, card_point, rank_of
 from machincast.interface.items import CATEGORY, FEED, ITEM, Buttons, ItemList
@@ -147,6 +148,8 @@ class EventCard(Card):
 		for day in DAYS:
 			day_list.append(getattr(ui, day))
 		self.days = day_list
+		self.read_end_of_list = "replay"
+		"""La fin de liste lue, ou celle des fiches vierges : celle que reprend le choix dégrisé."""
 		self.next_day = QLabel(NEXT_DAY, ui.grid_group)
 		"""À côté de « Fin » d'un événement qui revient : sa fin est le lendemain de son début
 		(https://github.com/dascritch/machincast/issues/671)."""
@@ -282,8 +285,12 @@ class EventCard(Card):
 
 	def _read(self) -> None:
 		"""Lit l'événement en base, ou celui qu'il copie, sans ses dates ni ses jours ; un nouvel événement est une
-		émission, sans dates, au masquage hérité."""
-		event: tuple[object, ...] = ("", None, NEW, None, None, [], None, "replay", None, None)
+		émission, sans dates."""
+		# Une nouvelle fiche prend le masquage et la fin de liste des fiches vierges
+		# (https://github.com/dascritch/machincast/issues/667).
+		blank = preferences.blank_cards()
+		masked = blank_cards.hiding(blank.event_hiding)
+		event: tuple[object, ...] = ("", None, NEW, None, None, [], masked, blank.event_end_of_list, None, None)
 		lu = self.lu()
 		with self.connection.transaction():
 			if lu is not None:
@@ -537,18 +544,22 @@ class EventCard(Card):
 			for identifier, fallback_name in fallbacks:
 				combo.addItem(str(fallback_name), int(str(identifier)))
 			combo.blockSignals(False)
-		ui.end_of_list.setCurrentIndex(max(ui.end_of_list.findData(str(end_of_list)), 0))
+		self.read_end_of_list = str(end_of_list)
+		ui.end_of_list.setCurrentIndex(max(ui.end_of_list.findData(self.read_end_of_list), 0))
 		ui.end_fallback.setCurrentIndex(max(ui.end_fallback.findData(end_fallback), 0))
 		ui.stream_fallback.setCurrentIndex(max(ui.stream_fallback.findData(stream_fallback), 0))
 
 	def _end_of_list(self) -> None:
 		"""La fin de liste ne se choisit que pour une émission ou un spécial qui a une fin, grisée sinon sur
 		« Rejouer la liste » ; son secours, que pour « Basculer vers un secours ». Le secours d'un stream tombé, que
-		pour une liste qui a un stream."""
+		pour une liste qui a un stream. Dégrisée, elle reprend celle lue, ou celle des fiches vierges
+		(https://github.com/dascritch/machincast/issues/667)."""
 		ui = self.ui
 		with_end = (self._priority() in ENDLESS_DOES_NOT_LOOP) and (ui.has_end.isChecked())
 		if not with_end:
 			ui.end_of_list.setCurrentIndex(0)
+		if (with_end) and (not ui.end_of_list.isEnabled()):
+			ui.end_of_list.setCurrentIndex(max(ui.end_of_list.findData(self.read_end_of_list), 0))
 		ui.end_of_list.setEnabled(with_end)
 		tooltip = WITHOUT_END
 		if with_end:
