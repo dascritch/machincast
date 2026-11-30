@@ -114,6 +114,7 @@ Fonctionnalité: Listes filtrables des sonores, des banques, des séquences et d
 		Alors le compte de la liste est « 1 séquence sur 3, dont 1 en anomalie »
 
 	Scénario: La liste des événements, du plus prioritaire au moins prioritaire
+		Un événement récurrent n'a que l'heure de son début et de sa fin (https://github.com/dascritch/machincast/issues/668).
 		Étant donné les événements :
 			| name      | public_name     | priority               | starts_at        | ends_at          | days                      |
 			| Continue  |                 | background_programming |                  |                  |                           |
@@ -125,7 +126,7 @@ Fonctionnalité: Listes filtrables des sonores, des banques, des séquences et d
 		Alors la liste montre :
 			| ⚠️ | Nom       | Nom public      | Priorité    | Début            | Fin              | Récurrence                | Anomalie       |
 			| ⚠️ | Élections | Soirée élection | spécial     | 2026-10-18 20:00 |                  |                           | événement vide |
-			| ⚠️ | Magazine  | Le magazine     | émission    | 2026-10-12 20:00 | 2026-10-12 21:00 | lundi, mercredi, vendredi | événement vide |
+			| ⚠️ | Magazine  | Le magazine     | émission    | 20:00            | 21:00            | lundi, mercredi, vendredi | événement vide |
 			| ⚠️ | Continue  |                 | fil musical |                  |                  |                           | événement vide |
 			| ⚠️ | Secours   |                 | secours     |                  |                  |                           | événement vide |
 		Et le compte de la liste est « 4 événements, dont 4 en anomalie »
@@ -421,7 +422,8 @@ Fonctionnalité: Listes filtrables des sonores, des banques, des séquences et d
 		Alors la colonne « Titre » de la liste montre « Direct », « Inconnu », « Heure », « Dix », « Trois », « Deux »
 
 	Plan du scénario: Les dates et les jours des événements se trient dans l'ordre du temps, ceux qui n'en ont pas à la fin
-		https://github.com/dascritch/machincast/issues/302
+		https://github.com/dascritch/machincast/issues/302 ; un événement récurrent, qui n'affiche que ses heures, se trie
+		par l'heure, avant les événements ponctuels (https://github.com/dascritch/machincast/issues/668).
 
 		Étant donné les événements :
 			| name     | public_name | priority               | starts_at        | ends_at          | days            |
@@ -437,8 +439,8 @@ Fonctionnalité: Listes filtrables des sonores, des banques, des séquences et d
 
 		Exemples:
 			| colonne    | noms                                                          |
-			| Début      | « Matinale », « Soirée », « Midi », « Hebdo », « Continue »   |
-			| Fin        | « Matinale », « Soirée », « Midi », « Hebdo », « Continue »   |
+			| Début      | « Matinale », « Hebdo », « Midi », « Soirée », « Continue »   |
+			| Fin        | « Matinale », « Hebdo », « Midi », « Soirée », « Continue »   |
 			| Récurrence | « Matinale », « Hebdo », « Midi », « Soirée », « Continue »   |
 
 	Scénario: Le filtre se garde quand la liste se relit
