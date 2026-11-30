@@ -22,7 +22,7 @@ from typing import cast
 import psycopg
 from psycopg.rows import TupleRow
 from PySide6.QtCore import QModelIndex, QPersistentModelIndex, QPoint, QRect, Qt, QTimer, Signal
-from PySide6.QtGui import QCloseEvent, QColor, QFont, QPainter, QStandardItem, QStandardItemModel
+from PySide6.QtGui import QCloseEvent, QColor, QPainter, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
 	QFormLayout,
 	QLabel,
@@ -73,10 +73,6 @@ PLAYED = "played"
 ON_AIR_OUTLINE = "#d32f2f"
 ON_AIR_WIDTH = 2
 """Le liseré rouge, en pixels, des sonores à l'antenne (https://github.com/dascritch/machincast/issues/617)."""
-LIVE = "LIVE"
-"""L'onglet des sonores à l'antenne, sur le liseré de gauche (https://github.com/dascritch/machincast/issues/674)."""
-LIVE_WIDTH = 14
-"""La largeur, en pixels, de l'onglet « LIVE »."""
 COLLAPSED_PANELS = "accueil/encarts-replies"
 """Dans les réglages des vues du compte : les encarts de l'onglet Antenne repliés, dépliés sinon."""
 UPCOMING_LINES_AT_LEAST = 2
@@ -817,19 +813,12 @@ class OnAirOutline(EventStripe):
 	def paint(
 		self, painter: QPainter, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
 	) -> None:
-		"""La cellule, son trait d'événement coloré, puis, pour un sonore à l'antenne, son morceau du liseré rouge, et,
-		dans sa première colonne montrée, l'onglet « LIVE » (https://github.com/dascritch/machincast/issues/674)."""
-		first, last = _shown_columns(self.view)
-		on_air = index.data(KIND) == ON_AIR
-		if (on_air) and (index.column() == first):
-			shifted = QStyleOptionViewItem(option)
-			shifted.rect = QRect(option.rect).adjusted(LIVE_WIDTH + 2, 0, 0, 0)
-			super().paint(painter, shifted, index)
-			_paint_live(painter, QRect(option.rect))
-		else:
-			super().paint(painter, option, index)
-		if not on_air:
+		"""La cellule, son trait d'événement coloré, puis, pour un sonore à l'antenne, son morceau du liseré rouge,
+		sans étiquette « LIVE » (https://github.com/dascritch/machincast/pull/678)."""
+		super().paint(painter, option, index)
+		if index.data(KIND) != ON_AIR:
 			return
+		first, last = _shown_columns(self.view)
 		model = index.model()
 		rect = QRect(option.rect)
 		color = QColor(ON_AIR_OUTLINE)
@@ -845,28 +834,6 @@ class OnAirOutline(EventStripe):
 		if index.column() == last:
 			painter.fillRect(QRect(rect.right() - width + 1, rect.top(), width, rect.height()), color)
 		painter.restore()
-
-
-def live_tab(rect: QRect) -> QRect:
-	"""L'onglet « LIVE », sur le bord gauche de la cellule, de toute sa hauteur."""
-	return QRect(rect.left(), rect.top(), LIVE_WIDTH, rect.height())
-
-
-def _paint_live(painter: QPainter, rect: QRect) -> None:
-	"""« LIVE », incliné à 270°, en blanc sur fond rouge : il se lit de bas en haut."""
-	tab = live_tab(rect)
-	painter.save()
-	painter.fillRect(tab, QColor(ON_AIR_OUTLINE))
-	font = QFont(painter.font())
-	font.setBold(True)
-	font.setPixelSize(max(6, LIVE_WIDTH - 5))
-	painter.setFont(font)
-	painter.setPen(QColor("white"))
-	painter.translate(tab.center().x() + 1, tab.center().y())
-	painter.rotate(270)
-	turned = QRect(-tab.height() // 2, -tab.width() // 2, tab.height(), tab.width())
-	painter.drawText(turned, Qt.AlignmentFlag.AlignCenter, LIVE)
-	painter.restore()
 
 
 def _shown_columns(view: QTableView) -> tuple[int, int]:

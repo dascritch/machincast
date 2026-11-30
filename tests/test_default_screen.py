@@ -1795,7 +1795,7 @@ def _which(text: str) -> str:
 	return "next"
 
 
-# ─── Onglet « LIVE », relecture (https://github.com/dascritch/machincast/issues/674) ───
+# ─── Liseré, relecture (https://github.com/dascritch/machincast/issues/674) ───
 
 
 @given(parsers.parse("Machin player lancé à {hour}"))
@@ -1817,26 +1817,23 @@ def play_ends(empty_database: Connection, title: str, hour: str) -> None:
 	)
 
 
-def _live(context: Context, qtbot: QtBot, title: str) -> bool:
-	"""La ligne du titre porte-t-elle l'onglet « LIVE » : rouge, avec du blanc, à gauche de sa première colonne ?"""
+def _shown_screen(context: Context, qtbot: QtBot) -> None:
 	opened = screen(context)
 	opened.resize(1400, 900)
 	opened.show()
 	settle(qtbot)
-	table_view = opened.ui.sounds_table
-	model = opened.sounds_model
-	rows = []
-	for row in range(model.rowCount()):
-		if model.index(row, 4).data() == title:
-			rows.append(row)
-	(row,) = rows
+
+
+def _white_on_left(context: Context, qtbot: QtBot, row: int) -> bool:
+	"""Du blanc sur fond rouge, dans les 14 px de gauche de la première colonne : l'ancien onglet « LIVE »."""
+	table_view = screen(context).ui.sounds_table
 	image = table_view.viewport().grab().toImage()
 	ratio = image.devicePixelRatio()
-	tab = screen_module.live_tab(table_view.visualRect(model.index(row, 0)))
+	cell = table_view.visualRect(screen(context).sounds_model.index(row, 0))
 	red = 0
 	white = 0
-	for x in range(round((tab.left() + 3) * ratio), round(tab.right() * ratio)):
-		for y in range(round((tab.top() + 3) * ratio), round((tab.bottom() - 2) * ratio)):
+	for x in range(round((cell.left() + 3) * ratio), round((cell.left() + 14) * ratio)):
+		for y in range(round((cell.top() + 3) * ratio), round((cell.bottom() - 2) * ratio)):
 			color = image.pixelColor(x, y)
 			if _red(image, x, y):
 				red += 1
@@ -1845,22 +1842,34 @@ def _live(context: Context, qtbot: QtBot, title: str) -> bool:
 	return (red > 0) and (white > 0)
 
 
-@then(
-	parsers.re(r"les lignes (?P<titles>«.+») du tableau des sonores portent l'onglet « LIVE », en blanc sur fond rouge")
-)
-def lives(context: Context, qtbot: QtBot, titles: str) -> None:
-	for title in re.findall(r"« ([^»]+) »", titles):
-		assert _live(context, qtbot, title), title
+@then("aucune ligne du tableau des sonores ne porte d'étiquette « LIVE »")
+def no_live_label(context: Context, qtbot: QtBot) -> None:
+	_shown_screen(context, qtbot)
+	found = []
+	for row in range(screen(context).sounds_model.rowCount()):
+		found.append(_white_on_left(context, qtbot, row))
+	assert not any(found), found
 
 
-@then(parsers.parse("la ligne « {title} » du tableau des sonores ne porte pas l'onglet « LIVE »"))
-def not_live(context: Context, qtbot: QtBot, title: str) -> None:
-	assert not _live(context, qtbot, title)
+def _ringed(context: Context, qtbot: QtBot, title: str) -> bool:
+	"""Le bord gauche de la ligne du titre, à mi-hauteur, est-il rouge ?"""
+	_shown_screen(context, qtbot)
+	table_view = screen(context).ui.sounds_table
+	model = screen(context).sounds_model
+	rows = []
+	for row in range(model.rowCount()):
+		if model.index(row, 4).data() == title:
+			rows.append(row)
+	(row,) = rows
+	image = table_view.viewport().grab().toImage()
+	ratio = image.devicePixelRatio()
+	first = table_view.visualRect(model.index(row, 0))
+	return _red(image, round(first.left() * ratio), round(first.center().y() * ratio))
 
 
-@then(parsers.parse("la ligne « {title} » du tableau des sonores ne porte bientôt plus l'onglet « LIVE »"))
-def no_longer_live(context: Context, qtbot: QtBot, title: str) -> None:
-	wait(qtbot, lambda: not _live(context, qtbot, title))
+@then(parsers.parse("la ligne « {title} » du tableau des sonores n'est bientôt plus entourée du liseré rouge"))
+def no_longer_ringed(context: Context, qtbot: QtBot, title: str) -> None:
+	wait(qtbot, lambda: not _ringed(context, qtbot, title))
 
 
 @then(parsers.re(r"les titres du tableau des sonores sont (?P<titles>«.+»)"))
