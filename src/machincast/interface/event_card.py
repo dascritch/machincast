@@ -40,7 +40,7 @@ import logging
 from datetime import date, datetime, timedelta
 from typing import cast
 
-from PySide6.QtCore import QDateTime, Signal
+from PySide6.QtCore import QDateTime, Qt, Signal
 from PySide6.QtWidgets import QBoxLayout, QDateTimeEdit, QFrame, QHBoxLayout, QLabel, QPushButton, QWidget
 
 from machincast.clock import Clock
@@ -101,7 +101,8 @@ musical et un secours rejouent toujours la leur. Prêter son nom (https://github
 l'événement en dessous, le plus souvent le fil musical, joue sous son nom jusqu'à sa fin, dès son début si sa liste
 est vide."""
 LENDS_NAME = _("Empty list: the event below, most often the background programming, plays in its name during its slot.")
-"""Ce que dit la fiche d'une liste vide qui prête son nom : ce n'est pas une anomalie."""
+"""L'infobulle du choix « Prêter son nom au fil musical » : une liste vide qui prête son nom n'est pas une anomalie, et
+la fiche n'en avertit pas (https://github.com/dascritch/machincast/issues/669)."""
 CHOOSE_FALLBACK = _("Choose a fallback…")
 EACH_STREAM = _("The fallback of each stream")
 """Sans secours d'un stream tombé dans l'événement : celui de chaque stream, comme avant."""
@@ -173,6 +174,9 @@ class EventCard(Card):
 		ui.has_end.toggled.connect(self._warn)
 		for value, text in END_OF_LIST:
 			ui.end_of_list.addItem(text, value)
+		# Prêter son nom n'est pas une anomalie, même sans liste : le choix le dit, sans avertir
+		# (https://github.com/dascritch/machincast/issues/669).
+		ui.end_of_list.setItemData(ui.end_of_list.findData("lend_name"), LENDS_NAME, Qt.ItemDataRole.ToolTipRole)
 		ui.end_of_list.currentIndexChanged.connect(self._end_of_list)
 		ui.end_of_list.currentIndexChanged.connect(self._modify)
 		ui.end_of_list.currentIndexChanged.connect(self._warn)
@@ -549,10 +553,8 @@ class EventCard(Card):
 		loop = (self._priority() not in ENDLESS_DOES_NOT_LOOP) or (self.ui.has_end.isChecked())
 		self.ui.warning.setText("\n".join(self.items.warnings(loop=loop)))
 		empty = ""
-		if self.items.lines() == []:
+		if (self.items.lines() == []) and (self.ui.end_of_list.currentData() != "lend_name"):
 			empty = EMPTY_EVENT[self._priority()]
-			if self.ui.end_of_list.currentData() == "lend_name":
-				empty = LENDS_NAME
 		if (self._priority() == "fallback") and (self._calls_stream()):
 			empty = FALLBACK_NOT_LOCAL
 		self.warn(empty)

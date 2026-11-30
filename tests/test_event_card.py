@@ -459,3 +459,12 @@ EVENT_CHANGES = {
 @when(parsers.parse("la colonne {column} de l'événement « {name} » change"))
 def changed_column(empty_database: Connection, column: str, name: str) -> None:
 	empty_database.execute(EVENT_CHANGES[column], (name,))
+
+
+@then(parsers.parse("le choix « {choice} » de la fin de liste a pour infobulle « {tooltip} »"))
+def end_of_list_tooltip(interface: Context, choice: str, tooltip: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/669 : ce que fait la diffusion, sans avertir."""
+	combo = card(interface).ui.end_of_list
+	index = combo.findText(choice, Qt.MatchFlag.MatchFixedString)
+	assert index >= 0, choice
+	assert combo.itemData(index, Qt.ItemDataRole.ToolTipRole) == tooltip
