@@ -53,7 +53,7 @@ Fonctionnalité: Écran par défaut de l'interface
 		Quand l'écran par défaut s'ouvre
 		Alors l'état du binaire lecture est bientôt « En diffusion »
 		Et le sonore en cours est « Les Gaufres – Café à minuit »
-		Et le sonore en cours a pour événement « Fil de jour » et pour horaire « 20:00:00 – 20:03:34 (3:34) »
+		Et le sonore en cours a pour événement « Fil de jour » et pour horaire « 20:00:00 → 20:03:34 (3:34) »
 		Et le sonore en cours n'a pas de ligne « Emplacement »
 		Et l'avancement du sonore en cours est à « reste 3:05 », à 14 %
 		Et le sonore en cours n'a pas d'intitulé « Progression »
@@ -86,9 +86,9 @@ Fonctionnalité: Écran par défaut de l'interface
 		Et le prochain sonore est « Flash info » dans « Journal », estimé de 20:02:00 à 20:02:30, de 30 secondes, sain : oui
 		Quand l'écran par défaut s'ouvre
 		Alors le prochain sonore est bientôt « Flash info »
-		Et le sonore en cours a pour événement « Fil de jour » et pour horaire « 20:00:00 – 20:02:00 (coupé par « Journal », sur 3:34) »
+		Et le sonore en cours a pour événement « Fil de jour » et pour horaire « 20:00:00 → 20:02:00 (coupé par « Journal », sur 3:34) »
 		Et l'avancement du sonore en cours est à « reste 1:30 avant « Journal » », à 25 %
-		Et le prochain sonore a pour événement « Journal » et pour horaire « 20:02:00 – 20:02:30 (0:30) »
+		Et le prochain sonore a pour événement « Journal » et pour horaire « 20:02:00 → 20:02:30 (0:30) »
 
 	Scénario: Un stream qu'un événement coupera a une fin, et un temps qui reste
 		Étant donné la socket d'état du binaire lecture ouverte
@@ -96,7 +96,7 @@ Fonctionnalité: Écran par défaut de l'interface
 		Et le sonore en cours sera coupé à 20:05:00 par l'événement « Flash »
 		Quand l'écran par défaut s'ouvre
 		Alors le sonore en cours est bientôt « Direct studio »
-		Et le sonore en cours a pour événement « Direct » et pour horaire « 20:00:00 – 20:05:00 (coupé par « Flash », durée inconnue) »
+		Et le sonore en cours a pour événement « Direct » et pour horaire « 20:00:00 → 20:05:00 (coupé par « Flash », durée inconnue) »
 		Et l'avancement du sonore en cours est à « reste 4:30 avant « Flash » », à 10 %
 
 	# ─── Frises (https://github.com/dascritch/machincast/issues/230) ───
@@ -192,7 +192,7 @@ Fonctionnalité: Écran par défaut de l'interface
 		Et le prochain sonore est « Jingle » dans « Fil de jour », estimé de 20:03:30 à 20:03:38, de 8 secondes, sain : <sain>
 		Quand l'écran par défaut s'ouvre
 		Alors le prochain sonore est bientôt « Jingle »
-		Et le prochain sonore a pour événement « Fil de jour » et pour horaire « 20:03:30 – 20:03:38 (0:08) »
+		Et le prochain sonore a pour événement « Fil de jour » et pour horaire « 20:03:30 → 20:03:38 (0:08) »
 		Et le prochain sonore n'a pas de ligne « Emplacement »
 		Et le prochain sonore est sain : « <affiche> »
 
@@ -208,7 +208,7 @@ Fonctionnalité: Écran par défaut de l'interface
 		Et le binaire lecture diffuse le stream « Direct studio » dans « Direct », commencé à 19:00:00, joué depuis 1800 secondes, jusqu'à la fin de son événement à 20:00:00
 		Quand l'écran par défaut s'ouvre
 		Alors le sonore en cours est bientôt « Direct studio »
-		Et le sonore en cours a pour événement « Direct » et pour horaire « 19:00:00 – 20:00:00 (fin de l'événement) »
+		Et le sonore en cours a pour événement « Direct » et pour horaire « 19:00:00 → 20:00:00 (fin de l'événement) »
 		Et l'avancement du sonore en cours est à « reste 30:00 », à 50 %
 
 	Scénario: Pour un stream sans fin d'événement, la durée et la fin sont inconnues
@@ -343,7 +343,7 @@ Fonctionnalité: Écran par défaut de l'interface
 			| lender_id   | 9        |
 		Quand l'écran par défaut s'ouvre
 		Alors l'événement à l'antenne est bientôt « Fil de jour, au nom de « Matinale », permanent »
-		Et le sonore en cours a pour événement « Fil de jour, au nom de « Matinale » » et pour horaire « 20:00:00 – 20:03:34 (3:34) »
+		Et le sonore en cours a pour événement « Fil de jour, au nom de « Matinale » » et pour horaire « 20:00:00 → 20:03:34 (3:34) »
 
 	Plan du scénario: L'événement à l'antenne dit s'il est permanent, ou sans fin prévue
 		Étant donné la socket d'état du binaire lecture ouverte
@@ -451,9 +451,9 @@ Fonctionnalité: Écran par défaut de l'interface
 		Et le prochain sonore est « Jingle » dans « Fil de jour », estimé de 20:03:30 à 20:03:38, de 8 secondes, sain : oui
 		Quand l'écran par défaut s'ouvre
 		Alors le prochain sonore est bientôt « Jingle »
-		Et le sonore en cours a pour événement « — » et pour horaire « 20:00:00 – 20:03:34 (3:34) »
+		Et le sonore en cours a pour événement « — » et pour horaire « 20:00:00 → 20:03:34 (3:34) »
 		Et l'événement à l'antenne est « — »
-		Et le prochain sonore a pour événement « Fil de jour » et pour horaire « 20:03:30 – 20:03:38 (0:08) »
+		Et le prochain sonore a pour événement « Fil de jour » et pour horaire « 20:03:30 → 20:03:38 (0:08) »
 		Et les boutons de fiche de l'onglet Antenne sont, dans l'ordre sonore en cours, son événement, prochain sonore, son événement : actif, inactif, actif, inactif
 
 	Scénario: Sans sonore, les boutons de fiche de l'onglet Antenne sont inactifs

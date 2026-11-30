@@ -983,23 +983,23 @@ def _upcoming_items(sound: DisplayedSound) -> dict[int, tuple[str, int, str]]:
 
 
 def _schedule(sound: DisplayedSound) -> str:
-	"""« 20:00:00 – 20:03:34 (3:34) » : début, fin et durée sur une ligne ; « 20:00:00, durée inconnue » sans durée.
-	Un sonore qu'un événement coupera finit à la coupure : « 20:00:00 – 20:02:00 (coupé par « Journal », sur 3:34) »
+	"""« 20:00:00 → 20:03:34 (3:34) » : début, fin et durée sur une ligne ; « 20:00:00, durée inconnue » sans durée.
+	Un sonore qu'un événement coupera finit à la coupure : « 20:00:00 → 20:02:00 (coupé par « Journal », sur 3:34) »
 	(https://github.com/dascritch/machincast/issues/169)."""
 	start = display.hour(sound.start, pgettext("masculine", "unknown"))
 	if sound.cut_by is not None:
 		duration = _("unknown duration")
 		if sound.duration is not None:
 			duration = _("out of {duration}").format(duration=display.duration(sound.duration))
-		return _("{start} – {hour} (cut by “{cut_by}”, {duration})").format(
+		return _("{start} → {hour} (cut by “{cut_by}”, {duration})").format(
 			start=start, hour=display.hour(sound.estimated_end), cut_by=sound.cut_by, duration=duration
 		)
 	if (sound.duration is None) and (sound.estimated_end is not None):
 		# Un stream finit avec son événement (https://github.com/dascritch/machincast/issues/242).
-		return _("{start} – {hour} (end of the event)").format(start=start, hour=display.hour(sound.estimated_end))
+		return _("{start} → {hour} (end of the event)").format(start=start, hour=display.hour(sound.estimated_end))
 	if sound.duration is None:
 		return _("{start}, unknown duration").format(start=start)
-	return f"{start} – {display.hour(sound.estimated_end)} ({display.duration(sound.duration)})"
+	return f"{start} → {display.hour(sound.estimated_end)} ({display.duration(sound.duration)})"
 
 
 def _set_timeline(place: QWidget) -> Timeline:
