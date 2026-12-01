@@ -1222,6 +1222,7 @@ def _parameters(configuration: Configuration) -> int:
 		return FAILURE_CODE
 	if imported.created_key:
 		log.info(_("key of the secrets created in {path}").format(path=configuration.path))
+	parameters_file.warn_kept_secrets(configuration.path, imported)
 	log.info(
 		_("{count} parameters imported, {removed} secrets removed from {path}").format(
 			count=imported.count, removed=imported.removed_secrets, path=configuration.path

@@ -178,10 +178,11 @@ Les réglages des plugins qui parlent à d'autres services, comme les canaux du 
 - **La clé est dans `machincast.toml`**, `parameters.key`, jamais en base : une sauvegarde de la base (`Machin backup-db`, `pg_dump`) ne donne pas les secrets sans elle. `./install.sh` en écrit une au hasard, de 64 caractères, quand elle manque.
 	La garder avec la configuration, à part de la sauvegarde de la base, et ne jamais la partager : sans elle, les secrets en base ne se lisent plus, et sont à saisir de nouveau.
 - **La clé passe à PostgreSQL** avec chaque lecture ou écriture d'un secret, par la socket Unix du poste. Ne pas activer la journalisation des requêtes et de leurs paramètres (`log_statement = 'all'`, `log_parameter_max_length`) sur le serveur PostgreSQL : la clé y apparaîtrait.
-- **Seuls Machin player et Machin interface lisent la table** (rôles `machincast_player` et `machincast_interface`) ; seule l'interface l'écrit. Le serveur intranet et l'indexation n'y ont pas accès.
+- **Seuls Machin player et Machin interface lisent la table** (rôles `machincast_player` et `machincast_interface`) ; l'interface l'écrit, et Machin player n'y écrit, à son démarrage, que les paramètres de `machincast.toml`, sans en supprimer. Le serveur intranet et l'indexation n'y ont pas accès.
 - **L'interface ne réaffiche jamais un secret** : un champ laissé vide garde le secret enregistré.
 - **Déploiement par Ansible** : le rôle Ansible écrit `machincast.toml` avec les secrets, dans les sous-sections `[parameters.<portée>.<nom>.secret]`, puis lance `./install.sh`. L'étape « Paramètres » les chiffre en base, puis les retire du fichier, chacun remplacé par un commentaire daté (`# password : enregistré chiffré en base le 2026-12-01, retiré de ce fichier`).
-	Un nouvel import reprend les réglages en clair du fichier et garde les secrets déjà en base ; pour changer un secret, le rôle Ansible le réécrit dans le fichier, et relance `./install.sh`.
+	Un nouvel import, à l'installation ou au démarrage de Machin player et de Machin interface, reprend un paramètre du fichier modifié après sa ligne en base, et garde les secrets déjà en base ; pour changer un secret, le rôle Ansible le réécrit dans le fichier, et relance `./install.sh`, ou redémarre le service.
+	Le service de diffusion, sous le compte `machincast`, ne peut pas toujours réécrire le fichier : il chiffre alors les secrets en base sans les en retirer, et son journal dit de lancer `./install.sh`.
 	Ansible qui compare le fichier à son modèle le verra changer après chaque installation : lui faire ignorer ces sous-sections, ou ne pas rejouer la tâche une fois les secrets importés.
 
 ## Les fichiers sonores

@@ -146,7 +146,7 @@ Un plugin prévenu d'un changement le lit un instant plus tard : Machin player p
 ([#123](https://github.com/dascritch/machincast/issues/123), `machincast.shared.parameters`)
 
 Un plugin qui parle à d'autres services range ses réglages dans la table `parameters` du cœur, sous sa portée, son nom, une ligne par chose qu'il règle : les réglages en clair, un objet JSON, et les secrets, chiffrés avec la clé `parameters.key` de `machincast.toml`, que le plugin lit dans `plugin.context.configuration.parameters.key`.
-Machin player les lit ; Machin interface les écrit ; l'installation les importe de `machincast.toml`.
+Machin player les lit ; Machin interface les écrit ; l'installation, Machin player et Machin interface, à leur démarrage, importent ceux de `machincast.toml` plus récents que la base.
 
 ```python
 from machincast.shared import parameters

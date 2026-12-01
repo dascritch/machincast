@@ -137,3 +137,92 @@ Fonctionnalité: Paramètres en base, secrets chiffrés
 		Et la diffusion lit le paramètre « push »/« rds_fm » avec la clé du fichier :
 			| partie | clé   | valeur |
 			| secret | token | jeton  |
+
+	# ─── Relecture au démarrage ─────────────────────────────
+
+	Plan du scénario: Au démarrage, Machin player et Machin interface relisent un paramètre du fichier plus récent que sa ligne en base
+		Étant donné une base de test vide
+		Et le jour du « 2026-12-01 »
+		Et un fichier de configuration valide, complété de :
+			"""
+			[parameters]
+			key = "une-cle-de-chiffrement-de-32-caracteres"
+
+			[parameters.push.rds_fm]
+			url = "https://rds.example/v2"
+
+			[parameters.push.rds_fm.secret]
+			token = "nouveau-jeton"
+			"""
+		Et le paramètre « push »/« rds_fm » enregistré avec la clé « une-cle-de-chiffrement-de-32-caracteres », et le secret « password » = « motdepasse »
+		Et la ligne de « push »/« rds_fm » date d'avant le fichier
+		Quand <programme> démarre avec ce fichier
+		Alors la diffusion lit le paramètre « push »/« rds_fm » avec la clé « une-cle-de-chiffrement-de-32-caracteres » :
+			| partie | clé      | valeur                 |
+			| public | url      | https://rds.example/v2 |
+			| secret | password | motdepasse             |
+			| secret | token    | nouveau-jeton          |
+		Et le fichier ne contient plus « nouveau-jeton »
+		Quand <programme> démarre avec ce fichier
+		Alors la ligne de « push »/« rds_fm » n'a pas été réécrite
+
+		Exemples:
+			| programme        |
+			| Machin player    |
+			| Machin interface |
+
+	Scénario: Un paramètre enregistré en base après le fichier n'est pas remplacé par le fichier
+		https://github.com/dascritch/machincast/issues/123 : un canal réglé dans l'interface garde ses réglages, tant que
+		le fichier ne change pas après lui.
+
+		Étant donné une base de test vide
+		Et un fichier de configuration valide, complété de :
+			"""
+			[parameters]
+			key = "une-cle-de-chiffrement-de-32-caracteres"
+
+			[parameters.push.rds_fm]
+			url = "https://rds.example/fichier"
+			"""
+		Et le fichier date d'hier
+		Et l'interface enregistre le paramètre « push »/« rds_fm » avec la clé « une-cle-de-chiffrement-de-32-caracteres » :
+			| partie | clé | valeur                      |
+			| public | url | https://rds.example/fenetre |
+		Quand Machin player démarre avec ce fichier
+		Et l'installation importe les paramètres du fichier dans la base de test
+		Alors la diffusion lit le paramètre « push »/« rds_fm » avec la clé « une-cle-de-chiffrement-de-32-caracteres » :
+			| partie | clé | valeur                      |
+			| public | url | https://rds.example/fenetre |
+
+	Scénario: Au démarrage, un fichier que le programme ne peut pas écrire garde ses secrets, et le journal dit de lancer ./install.sh
+		Étant donné une base de test vide
+		Et un fichier de configuration valide, complété de :
+			"""
+			[parameters]
+			key = "une-cle-de-chiffrement-de-32-caracteres"
+
+			[parameters.push.rds_fm.secret]
+			token = "jeton"
+			"""
+		Et le fichier ne peut pas être écrit par le programme
+		Quand Machin player démarre avec ce fichier
+		Alors la diffusion lit le paramètre « push »/« rds_fm » avec la clé « une-cle-de-chiffrement-de-32-caracteres » :
+			| partie | clé   | valeur |
+			| secret | token | jeton  |
+		Et le fichier contient « token = "jeton" »
+		Et le journal avertit : « encore dans » et « ./install.sh »
+
+	Scénario: Au démarrage, sans clé des secrets, seuls les réglages en clair sont relus, et le journal le dit
+		Étant donné une base de test vide
+		Et un fichier de configuration valide, complété de :
+			"""
+			[parameters.push.rds_fm]
+			url = "https://rds.example/push"
+
+			[parameters.push.rds_fm.secret]
+			token = "jeton"
+			"""
+		Quand Machin player démarre avec ce fichier
+		Alors la diffusion lit, sans clé, le paramètre « push »/« rds_fm » avec l'adresse « https://rds.example/push », sans secret
+		Et le fichier contient « token = "jeton" »
+		Et le journal avertit : « parameters.key » et « ./install.sh »
