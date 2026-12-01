@@ -21,6 +21,9 @@ SCOPE = "push"
 NONE, BASIC, BEARER, HEADERS = "none", "basic", "bearer", "headers"
 AUTHENTICATIONS = (NONE, BASIC, BEARER, HEADERS)
 METHODS = ("POST", "PUT")
+HTTP, IMPLANT = "http", "implant"
+TRANSPORTS = (HTTP, IMPLANT)
+"""Les modes d'envoi : HTTP, ou l'implant PHP du plugin (https://github.com/dascritch/machincast/issues/665)."""
 ENCODINGS = ("utf-8", "iso-8859-15", "iso-8859-1", "windows-1252", "ascii")
 DEFAULT_ATTEMPTS = 3
 DEFAULT_DELAY = 10.0
@@ -30,6 +33,8 @@ LONGEST_DELAY = 300.0
 PASSWORD, TOKEN = "password", "token"
 """Les secrets d'un canal, avec headers, la valeur de chaque en-tête libre."""
 SECRET_HEADERS = "headers"
+PRIVATE_KEY, IMPLANT_TOKEN = "private_key", "implant_token"
+"""Les secrets de l'implant PHP : sa clé privée Ed25519 et son jeton."""
 
 
 @dataclass(frozen=True)
@@ -38,6 +43,7 @@ class Channel:
 
 	name: str
 	enabled: bool = True
+	transport: str = HTTP
 	url: str = ""
 	method: str = "POST"
 	content_type: str = "application/json"
@@ -49,6 +55,12 @@ class Channel:
 	attempts: int = DEFAULT_ATTEMPTS
 	delay: float = DEFAULT_DELAY
 	template: str = ""
+	filename: str = ""
+	"""Le fichier que l'implant PHP dépose, à côté de lui."""
+	implant: str = ""
+	"""Le nom du script de l'implant PHP généré pour le canal."""
+	public_key: str = ""
+	"""Sa clé publique Ed25519, en base64, que le script embarque."""
 	secrets: Mapping[str, Any] = field(default_factory=dict)
 	has_secret: bool = False
 
@@ -93,6 +105,7 @@ def from_parameter(parameter: parameters.Parameter) -> Channel:
 	return Channel(
 		name=parameter.name,
 		enabled=(enabled is not False),
+		transport=_choice(public.get("transport"), TRANSPORTS, HTTP),
 		url=_text(public.get("url"), ""),
 		method=_choice(public.get("method"), METHODS, "POST"),
 		content_type=_text(public.get("content_type"), "application/json"),
@@ -103,6 +116,9 @@ def from_parameter(parameter: parameters.Parameter) -> Channel:
 		attempts=_count(public.get("attempts")),
 		delay=_seconds(public.get("delay")),
 		template=_text(public.get("template"), ""),
+		filename=_text(public.get("filename"), ""),
+		implant=_text(public.get("implant"), ""),
+		public_key=_text(public.get("public_key"), ""),
 		secrets=dict(parameter.secret),
 		has_secret=parameter.has_secret,
 	)
@@ -112,6 +128,7 @@ def public_part(channel: Channel) -> dict[str, Any]:
 	"""Les réglages en clair du canal, tels qu'ils s'enregistrent."""
 	return {
 		"enabled": channel.enabled,
+		"transport": channel.transport,
 		"url": channel.url,
 		"method": channel.method,
 		"content_type": channel.content_type,
@@ -122,6 +139,9 @@ def public_part(channel: Channel) -> dict[str, Any]:
 		"attempts": channel.attempts,
 		"delay": channel.delay,
 		"template": channel.template,
+		"filename": channel.filename,
+		"implant": channel.implant,
+		"public_key": channel.public_key,
 	}
 
 

@@ -37,3 +37,7 @@ token = "…"
 ```
 
 Avec `authentication = "headers"`, `headers = ["X-Api-Key"]` nomme les en-têtes, et `[parameters.push.rds_fm.secret.headers]` donne leurs valeurs.
+
+## Implant PHP
+
+Un canal `transport = "implant"` dépose son document, sous le nom `filename`, à côté d'un script PHP que la fenêtre du plugin génère, `implant_machincast_XXXX.php`, avec sa paire de clés Ed25519 et son jeton ([#665](https://github.com/dascritch/machincast/issues/665)) : sa clé privée et son jeton sont des secrets du canal, `private_key` et `implant_token`, sa clé publique et le nom du script, `public_key` et `implant`, ses réglages en clair. Les signatures demandent la bibliothèque Python `cryptography`, dépendance de MachinCast.

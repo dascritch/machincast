@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (
 	QCheckBox,
 	QComboBox,
 	QDoubleSpinBox,
+	QFileDialog,
 	QFormLayout,
 	QHBoxLayout,
 	QInputDialog,
@@ -43,10 +44,11 @@ from PySide6.QtWidgets import (
 	QWidget,
 )
 
+from machincast import created_files
 from machincast.clock import Clock, SystemClock
 from machincast.configuration import PLUGIN_NAME, Configuration
 from machincast.shared import parameters
-from machincast_push import antenna, channels, rendering, sending
+from machincast_push import antenna, channels, implant, rendering, sending
 from machincast_push.channels import Channel
 from machincast_push.pushing import Connection
 from machincast_push.texts import t
@@ -60,6 +62,10 @@ DEFAULT_TEMPLATE = """<?xml version="1.0" encoding="UTF-8"?>
 </onair>
 """
 DEFAULT_CONTENT_TYPE = "application/xml"
+TRANSPORT_LABELS = (
+	(channels.HTTP, "HTTP"),
+	(channels.IMPLANT, "PHP implant"),
+)
 AUTHENTICATION_LABELS = (
 	(channels.NONE, "None"),
 	(channels.BASIC, "Username and password"),
@@ -133,6 +139,7 @@ class PushWindow(QWidget):
 		self.watcher = QFileSystemWatcher(self)
 		self.watcher.fileChanged.connect(self._reread_template)
 		self.edited: Path | None = None
+		self.pending_implant: implant.Implant | None = None
 		self._build()
 		self.reload()
 
@@ -202,7 +209,20 @@ class PushWindow(QWidget):
 	def _build_fields(self) -> None:
 		self.enabled = QCheckBox(t("Enabled: Machin player sends at each change"), self)
 		self.enabled.setObjectName("enabled")
+		self.transport = QComboBox(self)
+		self.transport.setObjectName("transport")
+		for value, text in TRANSPORT_LABELS:
+			self.transport.addItem(t(text), value)
+		self.transport.currentIndexChanged.connect(self._allow)
 		self.url = self._line("url")
+		self.filename = self._line("filename")
+		self.filename.setPlaceholderText("onair.xml")
+		self.implant_button = QPushButton(t("Generate the PHP implant…"), self)
+		self.implant_button.setObjectName("generate_implant")
+		self.implant_button.clicked.connect(self._ask_directory)
+		self.implant_note = QLabel(self)
+		self.implant_note.setObjectName("implant_note")
+		self.implant_note.setWordWrap(True)
 		self.method = QComboBox(self)
 		self.method.setObjectName("method")
 		self.method.addItems(list(channels.METHODS))
@@ -237,7 +257,9 @@ class PushWindow(QWidget):
 		self.external.clicked.connect(self.edit_outside)
 		self.form.addRow(self.enabled)
 		for label, field in (
+			("Sending mode", self.transport),
 			("Address", self.url),
+			("Deposited file", self.filename),
 			("Method", self.method),
 			("Content type", self.content_type),
 			("Encoding", self.encoding),
@@ -252,6 +274,8 @@ class PushWindow(QWidget):
 		):
 			self.form.addRow(t(label), field)
 		self.form.addRow(self.external)
+		self.form.addRow(self.implant_button)
+		self.form.addRow(self.implant_note)
 
 	# ─── Canaux ─────────────────────────────────────────────
 
@@ -306,8 +330,18 @@ class PushWindow(QWidget):
 
 	def _show(self, name: str) -> None:
 		channel = self.stored.get(name, Channel(name=""))
+		self.pending_implant = None
 		self.enabled.setChecked(channel.enabled)
+		self.transport.setCurrentIndex(max(self.transport.findData(channel.transport), 0))
 		self.url.setText(channel.url)
+		self.filename.setText(channel.filename)
+		self.implant_note.setText("")
+		if channel.implant != "":
+			self.implant_note.setText(
+				t("Implant generated: {name}. Its address is that of this script on the web server.").format(
+					name=channel.implant
+				)
+			)
 		self.method.setCurrentText(channel.method)
 		self.content_type.setText(channel.content_type)
 		self.encoding.setCurrentText(channel.encoding)
@@ -330,10 +364,15 @@ class PushWindow(QWidget):
 
 	def _allow(self) -> None:
 		chosen = self.authentication.currentData()
-		self.username.setEnabled(chosen == channels.BASIC)
-		self.password.setEnabled(chosen == channels.BASIC)
-		self.token.setEnabled(chosen == channels.BEARER)
-		self.headers.setEnabled(chosen == channels.HEADERS)
+		over_http = self.transport.currentData() == channels.HTTP
+		for field in (self.method, self.content_type, self.authentication):
+			field.setEnabled(over_http)
+		self.username.setEnabled((over_http) and (chosen == channels.BASIC))
+		self.password.setEnabled((over_http) and (chosen == channels.BASIC))
+		self.token.setEnabled((over_http) and (chosen == channels.BEARER))
+		self.headers.setEnabled((over_http) and (chosen == channels.HEADERS))
+		self.filename.setEnabled(not over_http)
+		self.implant_button.setEnabled(not over_http)
 
 	def _secret_changes(self) -> dict[str, Any]:
 		"""Les secrets tapés ; un champ vide garde le secret enregistré."""
@@ -345,6 +384,9 @@ class PushWindow(QWidget):
 		for header, value in _header_lines(self.headers.toPlainText()):
 			if value != "":
 				typed[header] = value
+		if self.pending_implant is not None:
+			changes[channels.PRIVATE_KEY] = self.pending_implant.private_key
+			changes[channels.IMPLANT_TOKEN] = self.pending_implant.token
 		if typed != {}:
 			stored = self.stored.get(self.current_name(), Channel(name=""))
 			values = dict(channels.header_values(stored))
@@ -361,10 +403,17 @@ class PushWindow(QWidget):
 			header_names.append(header)
 		secrets = dict(stored.secrets)
 		secrets.update(self._secret_changes())
+		implant_name, public_key = stored.implant, stored.public_key
+		if self.pending_implant is not None:
+			implant_name, public_key = self.pending_implant.name, self.pending_implant.public_key
 		return Channel(
 			name=name,
 			enabled=self.enabled.isChecked(),
+			transport=str(self.transport.currentData()),
 			url=self.url.text().strip(),
+			filename=self.filename.text().strip(),
+			implant=implant_name,
+			public_key=public_key,
 			method=self.method.currentText(),
 			content_type=self.content_type.text().strip(),
 			encoding=self.encoding.currentText(),
@@ -377,11 +426,20 @@ class PushWindow(QWidget):
 			secrets=secrets,
 		)
 
-	def save(self) -> None:
-		"""Écrit le canal dans la table parameters ; un secret tapé sans clé des secrets est refusé."""
+	def save(self) -> bool:
+		"""Écrit le canal dans la table parameters ; un secret tapé sans clé des secrets est refusé, comme un fichier
+		déposé par l'implant au nom invalide. Vrai s'il est enregistré."""
 		channel = self.shown_channel()
 		if channel.name == "":
-			return
+			return False
+		if (channel.transport == channels.IMPLANT) and (not implant.FILE_NAME.match(channel.filename)):
+			self._tell(
+				t(
+					"The deposited file is 4 to 16 letters, digits or _, and the extension xml, json, html, svg, csv,"
+					" jpg or ics: {name}"
+				).format(name=channel.filename)
+			)
+			return False
 		try:
 			with self.open_base() as connection, connection.transaction():
 				parameters.write(
@@ -393,9 +451,44 @@ class PushWindow(QWidget):
 				)
 		except (psycopg.Error, parameters.MissingSecretKey, parameters.WrongSecretKey) as error:
 			self._tell(t("The channel cannot be saved: {error}").format(error=error))
-			return
+			return False
 		self.reload(channel.name)
 		self._tell(t("Saved. Machin player takes it at its next sending."))
+		return True
+
+	# ─── Implant PHP (https://github.com/dascritch/machincast/issues/665) ───
+
+	def _ask_directory(self) -> None:
+		directory = QFileDialog.getExistingDirectory(self, t("Where to write the PHP implant"))
+		if directory != "":
+			self.generate_implant(Path(directory))
+
+	def generate_implant(self, directory: Path) -> Path | None:
+		"""Génère l'implant PHP du canal : une nouvelle paire de clés et un nouveau jeton, enregistrés chiffrés avec le
+		canal, puis son script, écrit dans ce répertoire. Un implant déjà posé ne reconnaît plus le canal."""
+		if self.key is None:
+			self._tell(t("The channel cannot be saved: {error}").format(error=parameters.MissingSecretKey()))
+			return None
+		self.transport.setCurrentIndex(max(self.transport.findData(channels.IMPLANT), 0))
+		if self.filename.text().strip() == "":
+			self.filename.setText("onair.xml")
+		generated = implant.new_implant()
+		self.pending_implant = generated
+		if not self.save():
+			return None
+		path = directory / generated.name
+		try:
+			created_files.write_text(path, implant.script(generated))
+		except OSError as error:
+			self._tell(t("The PHP implant cannot be written: {error}").format(error=error))
+			return None
+		self._tell(
+			t(
+				"PHP implant written: {path}. Place it on the web server, in the directory where the files go, then give"
+				" its address here, and save."
+			).format(path=path)
+		)
+		return path
 
 	def delete_current(self) -> None:
 		name = self.current_name()

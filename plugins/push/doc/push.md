@@ -20,6 +20,19 @@ Menu **Plugins**, **Push**. Un canal est une destination : son adresse, et la fo
 Le mot de passe, le jeton et la valeur des en-têtes sont enregistrés chiffrés, et ne sont jamais réaffichés : un champ laissé vide garde ce qui est enregistré.
 Sans la clé des secrets, que `./install.sh` écrit dans `machincast.toml`, la fenêtre refuse de les enregistrer, et le dit.
 
+## Déposer sur un site, par l'implant PHP
+
+Sans adresse d'envoi chez le partenaire, le plugin dépose lui-même les fichiers sur un site web, par un petit script PHP à y placer, l'implant ([#665](https://github.com/dascritch/machincast/issues/665)) : le partenaire, ou un appareil, n'a plus qu'à lire le fichier, par exemple `https://radio.example/direct/onair.xml`.
+
+1. Créer le canal, puis choisir **Mode d'envoi** : **Implant PHP**.
+2. **Fichier déposé** : le nom du fichier sur le site, 4 à 16 lettres, chiffres ou `_`, avec l'extension `xml`, `json`, `html`, `svg`, `csv`, `jpg` ou `ics`, par exemple `onair.xml`.
+3. **Générer l'implant PHP…**, puis choisir où l'écrire sur le poste : le script `implant_machincast_XXXX.php` y est écrit, et le canal enregistré avec sa clé.
+4. Copier ce script sur le serveur web, dans le répertoire où le fichier doit aller : il n'écrit que là, et seulement des fichiers aux noms permis. Il demande PHP 7.2 au moins, avec sodium, présent par défaut.
+5. **Adresse** : celle du script sur le serveur, `https://radio.example/direct/implant_machincast_XXXX.php`, puis **Enregistrer**, et **Tester l'envoi**.
+
+Le script ne reconnaît que ce canal : MachinCast signe chaque envoi d'une clé que lui seul garde, chiffrée en base, et y joint un jeton de 8 caractères ; le script refuse tout le reste, une autre méthode que POST, un autre jeton, une signature fausse ou de plus de 5 minutes, un nom de fichier non permis.
+Générer de nouveau l'implant change la clé et le jeton : l'ancien script n'accepte plus rien, et le nouveau le remplace sur le serveur.
+
 ## Écrire le template
 
 Le template est un document Jinja2, dans la fenêtre, ou dans l'éditeur de texte du poste par **Éditer dans un éditeur externe** : chaque enregistrement du fichier revient dans la fenêtre.
