@@ -1,0 +1,153 @@
+"""Le planning à exporter (https://github.com/dascritch/machincast/issues/662) : les sessions des émissions et des
+spéciaux de la grille, du premier jour au dernier, comme le calendrier de l'interface les montre.
+
+- Une session qu'un plugin fait jouer par un autre événement, un créneau en alternance
+  (https://github.com/dascritch/machincast/issues/609), a les noms de l'émission qui la joue.
+- Une rediffusion (https://github.com/dascritch/machincast/issues/664) a ceux de l'émission rediffusée, et le début de
+  la session qu'elle rejoue (Event.replaying).
+- Une session annulée n'est gardée qu'à la demande, marquée comme telle.
+- Sa couleur est celle qu'un plugin donne à l'événement, comme celui des couleurs des émissions
+  (https://github.com/dascritch/machincast/issues/628, point « grid.event_colour »), avec le texte noir ou blanc le plus
+  lisible dessus ; aucune sans plugin qui la donne.
+
+Les dates possibles vont du lendemain du jour le plus ancien que la base garde, la purge effaçant ce qui a plus de
+database.retention jours, au jour qui en est autant après aujourd'hui (bounds).
+"""
+
+from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta
+
+import psycopg
+from psycopg.rows import TupleRow
+
+from machincast.shared.colours import event_colour, readable_text
+from machincast.shared.grid import Priority, plan, read_grid, wall_hour
+
+Connection = psycopg.Connection[TupleRow]
+
+PRINTED = (Priority.SHOW, Priority.SPECIAL)
+"""Les émissions et les spéciaux : ni le fil musical, ni le secours."""
+WEEK, DAY = "week", "day"
+LAYOUTS = (WEEK, DAY)
+INTERNAL, PUBLIC = "internal", "public"
+NAMES = (INTERNAL, PUBLIC)
+PDF, HTML, CSV = "pdf", "html", "csv"
+FORMATS = (PDF, HTML, CSV)
+DEFAULT_WEEKS = 4
+"""Le planning proposé : les quatre semaines à venir."""
+
+
+@dataclass(frozen=True)
+class Options:
+	"""Ce que la fenêtre demande : la présentation, les noms, les sessions annulées, les rediffusions et les couleurs à
+	montrer, les dates et le format."""
+
+	first: date
+	last: date
+	layout: str = WEEK
+	names: str = PUBLIC
+	cancelled: bool = False
+	reruns: bool = True
+	colours: bool = True
+	format: str = PDF
+
+
+@dataclass(frozen=True)
+class Session:
+	"""Une session du planning."""
+
+	start: datetime
+	end: datetime
+	"""Sa fin, ou, sans fin, celle que dessine le calendrier : le début suivant, au plus tard minuit."""
+	internal_name: str
+	public_name: str | None
+	priority: str
+	cancelled: bool = False
+	rerun: datetime | None = None
+	"""Pour une rediffusion, le début de la session qu'elle rejoue."""
+	colour: str | None = None
+	text_colour: str | None = None
+
+	def name(self, names: str) -> str:
+		"""Le nom public, sinon le nom interne ; ou le nom interne."""
+		if names == PUBLIC:
+			return (self.public_name) or (self.internal_name)
+		return self.internal_name
+
+
+def bounds(today: date, retention: int) -> tuple[date, date]:
+	"""Les dates possibles : du lendemain du jour que la purge efface, à autant de jours après aujourd'hui."""
+	return today - timedelta(days=retention - 1), today + timedelta(days=retention)
+
+
+def default_dates(today: date) -> tuple[date, date]:
+	"""Le planning proposé : du lundi de cette semaine au dimanche, DEFAULT_WEEKS semaines plus tard."""
+	monday = today - timedelta(days=today.weekday())
+	return monday, monday + timedelta(weeks=DEFAULT_WEEKS) - timedelta(days=1)
+
+
+def _names(connection: Connection, identifiers: list[int]) -> dict[int, tuple[str, str | None]]:
+	found: dict[int, tuple[str, str | None]] = {}
+	for identifier, internal, public in connection.execute(
+		"SELECT id, internal_name, public_name FROM events WHERE id = ANY(%s)", (identifiers,)
+	).fetchall():
+		public_name = None
+		if public is not None:
+			public_name = str(public)
+		found[int(str(identifier))] = (str(internal), public_name)
+	return found
+
+
+def sessions(connection: Connection, first: date, last: date, *, cancelled: bool = False) -> list[Session]:
+	"""Les sessions des émissions et des spéciaux qui commencent du premier jour au dernier, compris, par début ; les
+	sessions annulées, avec cancelled. Celles d'un événement supprimé depuis, d'avant sa suppression, comprises."""
+	with connection.transaction():
+		planned = plan(
+			read_grid(connection, deleted_list=True),
+			datetime.combine(first, time()),
+			datetime.combine(last + timedelta(days=1), time()),
+		)
+	kept = []
+	for session in planned:
+		start = session.occurrence.start
+		event = session.occurrence.event
+		if (event.priority in PRINTED) and (start is not None) and ((cancelled) or (not session.skipped)):
+			kept.append(session)
+	identifiers = []
+	for session in kept:
+		identifiers.append(session.occurrence.event.id)
+	with connection.transaction():
+		names = _names(connection, identifiers)
+	found = []
+	for session in kept:
+		event = session.occurrence.event
+		start = session.occurrence.start
+		assert start is not None
+		if first <= wall_hour(start).date() <= last:
+			internal, public = names.get(event.id, (event.name, None))
+			colour = event_colour(event.id, str(event.priority))
+			text_colour = None
+			if colour is not None:
+				text_colour = readable_text(colour)
+			rerun = None
+			if (event.replaying is not None) and (event.replaying.start is not None):
+				rerun = event.replaying.start
+			found.append(
+				Session(
+					start=wall_hour(start),
+					end=wall_hour(session.end),
+					internal_name=internal,
+					public_name=public,
+					priority=str(event.priority),
+					cancelled=session.skipped,
+					rerun=rerun,
+					colour=colour,
+					text_colour=text_colour,
+				)
+			)
+	found.sort(key=_order)
+	return found
+
+
+def _order(session: Session) -> tuple[datetime, str]:
+	return session.start, session.internal_name

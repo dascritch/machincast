@@ -8,6 +8,7 @@ Pour en écrire un : [doc/fr/developpement/plugins.md](../doc/fr/developpement/p
 
 - [alternation](alternation/README.md) : les émissions en alternance, qui se partagent le même créneau, une par semaine du mois ([#609](https://github.com/dascritch/machincast/issues/609)).
 - [bank_as_an_emoji](bank_as_an_emoji/README.md) : un emoji au début du nom interne d'une banque, choisi dans sa fiche ([#505](https://github.com/dascritch/machincast/issues/505)).
+- [calendar](calendar/README.md) : le planning des semaines à venir, exporté pour l'imprimer, par semaine ou par jour, en PDF, HTML ou CSV ([#662](https://github.com/dascritch/machincast/issues/662)).
 - [cartwall](cartwall/README.md) : le cartouchier, des boutons tactiles dans Machin webserver qui agissent sur l'antenne ([#512](https://github.com/dascritch/machincast/issues/512)).
 - [color_the_shows](color_the_shows/README.md) : les couleurs des émissions par genre, ou par priorité, dans les calendriers et les tableaux d'airplay ([#628](https://github.com/dascritch/machincast/issues/628)).
 - [loudness_normalization](loudness_normalization/README.md) : la normalisation logicielle du niveau des sonores, EBU R128, sous un plafond de crête ([#43](https://github.com/dascritch/machincast/issues/43)).
