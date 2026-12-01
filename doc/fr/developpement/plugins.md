@@ -152,8 +152,8 @@ Machin player les lit ; Machin interface les écrit ; l'installation, Machin pla
 from machincast.shared import parameters
 
 with connection.transaction():
-	canal = parameters.read(connection, "push", "rds_fm", cle)
-	parameters.write(connection, ("push", "rds_fm"), {"url": "https://…"}, {"token": "…"}, cle)
+	destination = parameters.read(connection, "push_destination", "rds", cle)
+	parameters.write(connection, ("push_destination", "rds"), {"url": "https://…"}, {"token": "…"}, cle)
 ```
 
 `write` remplace les réglages en clair et ne change que les secrets donnés, `None` en retirant un ; sans clé, il refuse un secret (`MissingSecretKey`) ; une clé qui ne déchiffre pas les secrets en base lève `WrongSecretKey`.

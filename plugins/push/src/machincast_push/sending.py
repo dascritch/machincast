@@ -1,26 +1,39 @@
-"""L'envoi d'un document par un canal, en HTTP (https://github.com/dascritch/machincast/issues/123).
+"""L'envoi des documents d'une publication à une destination (https://github.com/dascritch/machincast/issues/123).
 
-Une tentative (attempt) envoie le document, encodé dans l'encodage du canal, par sa méthode, à son adresse, avec son type
-de contenu et son authentification : Basic (identifiant et mot de passe), Bearer (jeton), ou des en-têtes libres. Une
-réponse 2xx est un succès ; toute autre, comme une erreur de réseau, un échec. Chaque tentative attend au plus TIMEOUT.
+Une tentative (attempt) envoie tous les documents à la destination :
 
-deliver fait les tentatives du canal, séparées de son attente, jusqu'au premier succès. Les autres modes d'envoi (sftp,
-S3, e-mail…) viendront avec leurs tickets. Un canal « implant » envoie à l'implant PHP du plugin (machincast_push.implant,
-https://github.com/dascritch/machincast/issues/665).
+- en HTTP, une demande par document, par la méthode de la destination, à son adresse, où « {filename} » devient le nom
+  du fichier du document, avec son type de contenu et l'authentification de la destination : Basic (identifiant et mot
+  de passe), Bearer (jeton), ou des en-têtes libres ; la première réponse qui n'est pas 2xx arrête la tentative ;
+- vers l'implant PHP (machincast_push.implant, https://github.com/dascritch/machincast/issues/665), une seule demande,
+  qui dépose tous les documents ensemble, signée de la clé privée de la destination.
+
+Chaque demande attend au plus TIMEOUT. deliver fait les tentatives de la destination, séparées de son attente, jusqu'au
+premier succès. Les autres modes d'envoi (sftp, S3, e-mail…) viendront avec leurs tickets.
 """
 
 import base64
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from machincast_push import implant
-from machincast_push.channels import IMPLANT, IMPLANT_TOKEN, PASSWORD, PRIVATE_KEY, TOKEN, Channel, header_values
+from machincast_push.model import (
+	FILE_NAME_PLACEHOLDER,
+	IMPLANT,
+	IMPLANT_TOKEN,
+	PASSWORD,
+	PRIVATE_KEY,
+	TOKEN,
+	Destination,
+	header_values,
+)
+from machincast_push.rendering import Rendered
 
 TIMEOUT = 10.0
-"""Le délai d'une tentative, en secondes."""
+"""Le délai d'une demande, en secondes."""
 SCHEMES = ("http://", "https://")
 
 
@@ -34,24 +47,24 @@ class Outcome:
 	attempts: int = 1
 
 
-def _secret(channel: Channel, name: str) -> str:
-	value = channel.secrets.get(name)
+def _secret(destination: Destination, name: str) -> str:
+	value = destination.secrets.get(name)
 	if isinstance(value, str):
 		return value
 	return ""
 
 
-def request_headers(channel: Channel) -> dict[str, str]:
-	"""Les en-têtes de la demande : le type de contenu, puis l'authentification du canal (channels.AUTHENTICATIONS)."""
-	headers = {"Content-Type": channel.content_type, "User-Agent": "MachinCast push"}
-	match channel.authentication:
+def authentication_headers(destination: Destination) -> dict[str, str]:
+	"""Les en-têtes de l'authentification de la destination (model.AUTHENTICATIONS)."""
+	headers: dict[str, str] = {}
+	match destination.authentication:
 		case "basic":
-			pair = f"{channel.username}:{_secret(channel, PASSWORD)}".encode()
+			pair = f"{destination.username}:{_secret(destination, PASSWORD)}".encode()
 			headers["Authorization"] = f"Basic {base64.b64encode(pair).decode('ascii')}"
 		case "bearer":
-			headers["Authorization"] = f"Bearer {_secret(channel, TOKEN)}"
+			headers["Authorization"] = f"Bearer {_secret(destination, TOKEN)}"
 		case "headers":
-			headers.update(header_values(channel))
+			headers.update(header_values(destination))
 	return headers
 
 
@@ -59,7 +72,9 @@ def post(url: str, body: bytes, headers: dict[str, str], method: str = "POST") -
 	"""Une demande HTTP ; une réponse 2xx est un succès."""
 	if not url.startswith(SCHEMES):
 		return Outcome(success=False, reason=f"not an HTTP address: {url}")
-	request = urllib.request.Request(url, data=body, headers=headers, method=method)
+	request = urllib.request.Request(
+		url, data=body, headers={"User-Agent": "MachinCast push", **headers}, method=method
+	)
 	try:
 		with urllib.request.urlopen(request, timeout=TIMEOUT) as answer:
 			status = int(answer.status)
@@ -72,42 +87,56 @@ def post(url: str, body: bytes, headers: dict[str, str], method: str = "POST") -
 	return Outcome(success=False, status=status, reason=f"HTTP {status}")
 
 
-def implant_attempt(channel: Channel, document: str, instant: int) -> Outcome:
-	"""Une tentative vers l'implant PHP du canal : le document, déposé sous son nom de fichier, signé de sa clé privée,
-	à l'adresse du script, son jeton en argument (https://github.com/dascritch/machincast/issues/665)."""
-	private_key = _secret(channel, PRIVATE_KEY)
-	token = _secret(channel, IMPLANT_TOKEN)
+def implant_attempt(destination: Destination, documents: Sequence[Rendered], instant: int) -> Outcome:
+	"""Une tentative vers l'implant PHP : tous les documents dans une seule demande, signée de la clé privée de la
+	destination, à l'adresse du script, son jeton en argument (https://github.com/dascritch/machincast/issues/665)."""
+	private_key = _secret(destination, PRIVATE_KEY)
+	token = _secret(destination, IMPLANT_TOKEN)
 	if (private_key == "") or (not implant.TOKEN.match(token)):
-		return Outcome(success=False, reason="no implant generated for this channel")
-	if not implant.FILE_NAME.match(channel.filename):
-		return Outcome(success=False, reason=f"invalid file name: {channel.filename}")
-	body = implant.payload({channel.filename: document.encode(channel.encoding, errors="replace")})
-	return post(f"{channel.url}?{token}", body, implant.signed_headers(private_key, instant, body))
+		return Outcome(success=False, reason="no implant generated for this destination")
+	files = {}
+	for document in documents:
+		if not implant.FILE_NAME.match(document.filename):
+			return Outcome(success=False, reason=f"invalid file name: {document.filename}")
+		files[document.filename] = document.content
+	body = implant.payload(files)
+	return post(f"{destination.url}?{token}", body, implant.signed_headers(private_key, instant, body))
 
 
-def attempt(channel: Channel, document: str) -> Outcome:
-	"""Une tentative d'envoi, en HTTP ou vers l'implant PHP du canal."""
-	if channel.transport == IMPLANT:
-		return implant_attempt(channel, document, int(time.time()))
-	body = document.encode(channel.encoding, errors="replace")
-	return post(channel.url, body, request_headers(channel), channel.method)
+def http_attempt(destination: Destination, documents: Sequence[Rendered]) -> Outcome:
+	"""Une tentative en HTTP : une demande par document, jusqu'au premier échec."""
+	outcome = Outcome(success=False, reason="no document")
+	for document in documents:
+		headers = {"Content-Type": document.content_type, **authentication_headers(destination)}
+		url = destination.url.replace(FILE_NAME_PLACEHOLDER, document.filename)
+		outcome = post(url, document.content, headers, destination.method)
+		if not outcome.success:
+			return Outcome(False, outcome.status, f"{document.filename}: {outcome.reason}")
+	return outcome
+
+
+def attempt(destination: Destination, documents: Sequence[Rendered]) -> Outcome:
+	"""Une tentative d'envoi de tous les documents, en HTTP ou vers l'implant PHP."""
+	if destination.transport == IMPLANT:
+		return implant_attempt(destination, documents, int(time.time()))
+	return http_attempt(destination, documents)
 
 
 def deliver(
-	channel: Channel,
-	document: str,
+	destination: Destination,
+	documents: Sequence[Rendered],
 	wait: Callable[[float], bool],
-	trying: Callable[[Channel, str], Outcome] = attempt,
+	trying: Callable[[Destination, Sequence[Rendered]], Outcome] = attempt,
 ) -> Outcome:
-	"""Les tentatives du canal, séparées de son attente (wait rend vrai pour arrêter d'attendre et d'essayer), jusqu'au
-	premier succès ; le résultat de la dernière."""
+	"""Les tentatives de la destination, séparées de son attente (wait rend vrai pour arrêter d'attendre et d'essayer),
+	jusqu'au premier succès ; le résultat de la dernière."""
 	outcome = Outcome(success=False, reason="no attempt")
 	count = 0
-	while count < channel.attempts:
-		if (count > 0) and (wait(channel.delay)):
+	while count < destination.attempts:
+		if (count > 0) and (wait(destination.delay)):
 			return outcome
 		count += 1
-		found = trying(channel, document)
+		found = trying(destination, documents)
 		outcome = Outcome(found.success, found.status, found.reason, count)
 		if outcome.success:
 			return outcome

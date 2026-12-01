@@ -1,37 +1,60 @@
 # Pousser les informations de l'antenne
 
 Nos partenaires affichent ce que diffuse la radio : le prestataire du RDS sur les postes FM et DAB+, un site, une application.
-Le plugin « Push » leur envoie, à chaque changement d'événement ou de titre, un petit document, XML, JSON ou texte, que l'on écrit soi-même ([#123](https://github.com/dascritch/machincast/issues/123)).
+Le plugin « Push » leur envoie, à chaque changement d'événement ou de titre, les documents que l'on écrit soi-même, XML, JSON, HTML ou texte, et des fichiers du poste, comme l'image de l'émission en cours ([#123](https://github.com/dascritch/machincast/issues/123)).
 
-## Créer un canal
+Menu **Plugins**, **Push**. Deux onglets, deux notions :
 
-Menu **Plugins**, **Push**. Un canal est une destination : son adresse, et la forme de son document.
+- une **destination** dit où et comment envoyer : une adresse chez un partenaire, ou un implant PHP posé sur notre site ;
+- une **publication** dit quoi envoyer, et quand : ses documents, son déclencheur, et les destinations qui les reçoivent.
 
-1. **Nouveau canal…**, puis son nom : lettres, chiffres, `_` et `-`, par exemple `rds_fm`.
+Une même destination sert à plusieurs publications : un seul implant reçoit le document de l'antenne, et demain le calendrier de la semaine ([#303](https://github.com/dascritch/machincast/issues/303)).
+
+## Créer une destination
+
+Onglet **Destinations**.
+
+1. **Nouvelle destination…**, puis son nom : lettres, chiffres, `_` et `-`, par exemple `rds`.
 2. Régler :
-	- **Actif** : Machin player envoie à chaque changement ; décoché, le canal ne part plus, mais s'essaie encore ;
-	- **Adresse** : celle que donne le partenaire, `https://…` ;
-	- **Méthode**, `POST` ou `PUT`, **Type de contenu**, par exemple `application/xml`, et **Encodage**, `utf-8` ou `iso-8859-15` pour un équipement ancien ;
+	- **Mode d'envoi** : **HTTP**, vers l'adresse d'un partenaire, ou **Implant PHP** (ci-dessous) ;
+	- **Adresse** : celle que donne le partenaire, `https://…` ; `{filename}` y devient le nom du fichier de chaque document, `https://rds.example/push/{filename}`, car chaque document part dans sa propre demande ;
+	- **Méthode**, `POST` ou `PUT` ;
 	- **Authentification** : aucune, **Identifiant et mot de passe**, **Jeton**, ou **En-têtes libres**, un par ligne, `X-Api-Key: …` ;
-	- **Tentatives** et **Attente entre les tentatives** : 3 tentatives, à 10 secondes l'une de l'autre, par défaut ;
-	- **Template** : le document à envoyer (ci-dessous).
-3. **Enregistrer**. Machin player prend le canal à son prochain envoi.
+	- **Tentatives** et **Attente entre les tentatives** : 3 tentatives, à 10 secondes l'une de l'autre, par défaut.
+3. **Enregistrer**.
 
 Le mot de passe, le jeton et la valeur des en-têtes sont enregistrés chiffrés, et ne sont jamais réaffichés : un champ laissé vide garde ce qui est enregistré.
 Sans la clé des secrets, que `./install.sh` écrit dans `machincast.toml`, la fenêtre refuse de les enregistrer, et le dit.
 
 ## Déposer sur un site, par l'implant PHP
 
-Sans adresse d'envoi chez le partenaire, le plugin dépose lui-même les fichiers sur un site web, par un petit script PHP à y placer, l'implant ([#665](https://github.com/dascritch/machincast/issues/665)) : le partenaire, ou un appareil, n'a plus qu'à lire le fichier, par exemple `https://radio.example/direct/onair.xml`.
+Sans adresse d'envoi chez le partenaire, le plugin dépose lui-même les fichiers sur un site web, par un petit script PHP à y placer, l'implant ([#665](https://github.com/dascritch/machincast/issues/665)) : le partenaire, ou un appareil, n'a plus qu'à lire les fichiers, par exemple `https://radio.example/direct/onair.xml`.
 
-1. Créer le canal, puis choisir **Mode d'envoi** : **Implant PHP**.
-2. **Fichier déposé** : le nom du fichier sur le site, 4 à 16 lettres, chiffres ou `_`, avec l'extension `xml`, `json`, `html`, `svg`, `csv`, `jpg` ou `ics`, par exemple `onair.xml`.
-3. **Générer l'implant PHP…**, puis choisir où l'écrire sur le poste : le script `implant_machincast_XXXX.php` y est écrit, et le canal enregistré avec sa clé.
-4. Copier ce script sur le serveur web, dans le répertoire où le fichier doit aller : il n'écrit que là, et seulement des fichiers aux noms permis. Il demande PHP 7.2 au moins, avec sodium, présent par défaut.
-5. **Adresse** : celle du script sur le serveur, `https://radio.example/direct/implant_machincast_XXXX.php`, puis **Enregistrer**, et **Tester l'envoi**.
+1. Créer la destination, puis choisir **Mode d'envoi** : **Implant PHP**.
+2. **Générer l'implant PHP…**, puis choisir où l'écrire sur le poste : le script `implant_machincast_XXXX.php` y est écrit, et la destination enregistrée avec sa clé.
+3. Copier ce script sur le serveur web, dans le répertoire où les fichiers doivent aller : il n'écrit que là, et seulement des fichiers de 4 à 16 lettres, chiffres ou `_`, avec l'extension `xml`, `json`, `html`, `svg`, `csv`, `jpg` ou `ics`. Il demande PHP 7.2 au moins, avec sodium, présent par défaut.
+4. **Adresse** : celle du script sur le serveur, `https://radio.example/direct/implant_machincast_XXXX.php`, puis **Enregistrer**.
 
-Le script ne reconnaît que ce canal : MachinCast signe chaque envoi d'une clé que lui seul garde, chiffrée en base, et y joint un jeton de 8 caractères ; le script refuse tout le reste, une autre méthode que POST, un autre jeton, une signature fausse ou de plus de 5 minutes, un nom de fichier non permis.
+Tous les documents d'une publication partent dans un seul envoi à l'implant.
+Le script ne reconnaît que sa destination : MachinCast signe chaque envoi d'une clé que lui seul garde, chiffrée en base, et y joint un jeton de 8 caractères ; le script refuse tout le reste, une autre méthode que POST, un autre jeton, une signature fausse ou de plus de 5 minutes, un nom de fichier non permis.
 Générer de nouveau l'implant change la clé et le jeton : l'ancien script n'accepte plus rien, et le nouveau le remplace sur le serveur.
+
+## Créer une publication
+
+Onglet **Publications**.
+
+1. **Nouvelle publication…**, puis son nom, par exemple `emission`. Elle commence avec un document d'exemple, `onair.xml`.
+2. **Déclencheur** : **À chaque changement d'événement ou de titre** ; d'autres viendront, comme chaque semaine pour le calendrier.
+3. **Destinations** : cocher celles qui la reçoivent.
+4. **Documents** : **Ajouter un document…**, son nom de fichier, puis, le document choisi dans la liste :
+	- **Le template donne** : **Le document**, rendu tel quel, ou **Le chemin d'un fichier du poste, envoyé tel quel**, par exemple l'image de l'émission en cours, `/srv/images/{{ event(0).internal_name }}.jpg` ;
+	- **Type de contenu**, par exemple `application/xml`, `application/json`, `text/html; charset=utf-8` ou `image/jpeg` ;
+	- **Encodage**, `utf-8`, ou `iso-8859-15` pour un équipement ancien ;
+	- **Template** (ci-dessous).
+5. **Enregistrer**. Machin player prend la publication à son prochain envoi.
+
+Pour une même publication, on peut ainsi pousser, à chaque émission, un XML, un JSON, un HTML et l'image de l'émission.
+Un nom de fichier que l'implant d'une destination cochée refuserait est refusé à l'enregistrement.
 
 ## Écrire le template
 
@@ -57,7 +80,7 @@ Le template est un document Jinja2, dans la fenêtre, ou dans l'éditeur de text
 | `title(1).name`, `title(2).name`… | Les titres passés. |
 | `title(0).artist`, `title(0).title` | L'artiste et le titre seuls, vides quand ils sont masqués. |
 | `title(0).start`, `title(0).end`, `title(0).duration` | Le début, la fin prévue, la durée en secondes. |
-| `now`, `channel` | L'heure de l'envoi, le nom du canal. |
+| `now`, `channel` | L'heure de l'envoi, le nom de la publication. |
 
 Un rang inconnu, ou un champ vide, s'écrit vide.
 
@@ -72,14 +95,15 @@ Les filtres de Jinja2 servent aussi : `default("…")`, `upper`, `truncate(64)`�
 
 ## Essayer
 
-- **Tester le fichier** montre le document, rendu sur une antenne d'exemple, dans l'aperçu ; une faute dans le template y est dite, avec sa ligne.
-- **Tester l'envoi** envoie ce document d'exemple au partenaire, et dit sa réponse, « Envoyé : HTTP 200 ».
-- **Refaire l'envoi** envoie le document de l'antenne du moment.
+- **Tester les documents** rend les documents sur une antenne d'exemple, et montre dans l'aperçu celui qui est choisi ; une faute dans un template y est dite, avec le document et sa ligne.
+- **Tester l'envoi** envoie ces documents d'exemple à chaque destination cochée, et dit chaque réponse, « “rds” : Envoyé : HTTP 200 ».
+- **Refaire l'envoi** envoie les documents de l'antenne du moment.
 
-Ces essais ne font qu'une tentative, et marchent aussi avec un canal décoché, et sans le service de diffusion.
+Ces essais ne font qu'une tentative, et marchent aussi avec une publication désactivée, et sans le service de diffusion.
 
 ## À l'antenne
 
-À chaque changement d'événement ou de titre, Machin player rend le template de chaque canal actif, et l'envoie : un document identique au dernier envoyé ne repart pas, par exemple le nom d'une émission qui ne change pas d'un titre à l'autre.
-Chaque canal envoie de son côté : un partenaire lent ou injoignable ne retarde ni l'antenne, ni les autres.
-Un envoi qui échoue après toutes ses tentatives est un incident, `push failed`, dans l'onglet des incidents, une fois par heure au plus pour un même canal, tant qu'il échoue.
+À chaque changement d'événement ou de titre, Machin player rend les documents de chaque publication active, et envoie à chacune de ses destinations ceux qui ont changé depuis leur dernier envoi réussi : le document d'une émission qui ne change pas d'un titre à l'autre ne repart pas.
+Chaque destination envoie de son côté : un partenaire lent ou injoignable ne retarde ni l'antenne, ni les autres.
+Un envoi qui échoue après toutes ses tentatives est un incident, `push failed`, dans l'onglet des incidents, une fois par heure au plus pour une même destination, tant qu'elle échoue ; ses documents repartent au changement suivant.
+Un document qui ne se rend pas, un template fautif ou un fichier du poste introuvable, est un incident de sa publication ; les autres documents partent quand même.

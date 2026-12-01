@@ -1,10 +1,10 @@
 """L'implant PHP du plugin « push » : un petit script, posé sur un site, qui y dépose les documents de MachinCast
 (https://github.com/dascritch/machincast/issues/665).
 
-La fenêtre du plugin génère, pour un canal, un script PHP d'un seul fichier, implant_machincast_XXXX.php (XXXX : 4
+La fenêtre du plugin génère, pour une destination, un script PHP d'un seul fichier, implant_machincast_XXXX.php (XXXX : 4
 caractères \\w au hasard), à placer par le technicien dans le répertoire de son choix sur le serveur web. Le script
-embarque la clé publique Ed25519 de ce canal et son jeton de 8 caractères \\w ; la clé privée et le jeton restent
-chiffrés en base, secrets du canal.
+embarque la clé publique Ed25519 de cette destination et son jeton de 8 caractères \\w ; la clé privée et le jeton restent
+chiffrés en base, secrets de la destination.
 
 Le script n'accepte que POST, avec pour seul argument de requête le jeton, ?XXXXXXXX. Le corps est un objet JSON,
 {"files": {"onair.xml": "<contenu en base64>"}} ; l'en-tête X-MachinCast-Time donne l'heure de l'envoi, en secondes
@@ -91,7 +91,7 @@ def signed_headers(private_key: str, instant: int, body: bytes) -> dict[str, str
 
 PHP = r"""<?php
 // Implant MachinCast : dépose dans ce répertoire les documents que le plugin « push » de MachinCast lui envoie
-// (https://github.com/dascritch/machincast/issues/665). Généré pour un seul canal ; ne pas le modifier : sa clé publique
+// (https://github.com/dascritch/machincast/issues/665). Généré pour une seule destination ; ne pas le modifier : sa clé publique
 // et son jeton n'ont de sens qu'avec ceux que MachinCast garde. Seuls POST, le jeton en argument et une signature
 // Ed25519 valide, de moins de 5 minutes, sont acceptés ; seuls les fichiers aux noms \w{4,16}.(xml|json|html|svg|csv|jpg|ics)
 // sont écrits, ici, jamais ailleurs.

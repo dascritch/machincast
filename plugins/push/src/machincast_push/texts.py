@@ -6,64 +6,95 @@ from machincast import i18n
 
 TRANSLATIONS: dict[str, dict[str, str]] = {
 	"fr": {
+		# Rendu et envois
 		"line {line}: {reason}": "ligne {line} : {reason}",
-		"push: the channel “{name}” failed": "push : le canal « {name} » a échoué",
+		"not an absolute path: {path}": "pas un chemin absolu : {path}",
+		"file larger than 10 MiB: {path}": "fichier de plus de 10 Mio : {path}",
+		"file not readable: {error}": "fichier illisible : {error}",
+		"push: the destination “{name}” failed": "push : la destination « {name} » a échoué",
 		"push: the antenna could not be read": "push : l'antenne n'a pu être lue",
-		"At each change of event or title, Machin player renders the template of each enabled channel and sends"
-		" the document, unless it is the same as the last one. The secrets are encrypted in the database.": (
-			"À chaque changement d'événement ou de titre, Machin player rend le template de chaque canal actif et"
-			" envoie le document, sauf s'il est le même que le dernier. Les secrets sont chiffrés en base."
+		# Fenêtre
+		"A publication is the documents to push, and when; a destination, where and how to send them. At each"
+		" change of event or title, Machin player renders the documents of each enabled publication, and sends"
+		" to each of its destinations those that changed. The secrets are encrypted in the database.": (
+			"Une publication, ce sont les documents à pousser, et quand ; une destination, où et comment les envoyer. À"
+			" chaque changement d'événement ou de titre, Machin player rend les documents de chaque publication active,"
+			" et envoie à chacune de ses destinations ceux qui ont changé. Les secrets sont chiffrés en base."
 		),
-		"New channel…": "Nouveau canal…",
-		"New channel": "Nouveau canal",
-		"Name of the channel (letters, digits, _ and -):": "Nom du canal (lettres, chiffres, _ et -) :",
-		"“{name}” is not a free channel name": "« {name} » n'est pas un nom de canal libre",
+		"Publications": "Publications",
+		"Destinations": "Destinations",
 		"Delete": "Supprimer",
-		"Test the file": "Tester le fichier",
-		"Test the sending": "Tester l'envoi",
-		"Send again": "Refaire l'envoi",
 		"Save": "Enregistrer",
 		"Preview": "Aperçu",
-		"Enabled: Machin player sends at each change": "Actif : Machin player envoie à chaque changement",
+		"“{name}” is not a free name": "« {name} » n'est pas un nom libre",
+		"Saved. Machin player takes it at its next sending.": (
+			"Enregistré. Machin player le prend à son prochain envoi."
+		),
+		"Sending…": "Envoi…",
+		"Not sent: {reason}": "Non envoyé : {reason}",
+		"Sent: {reason}": "Envoyé : {reason}",
+		"The antenna cannot be read: {error}": "L'antenne ne peut être lue : {error}",
+		# Publications
+		"New publication…": "Nouvelle publication…",
+		"New publication": "Nouvelle publication",
+		"Name of the publication (letters, digits, _ and -):": "Nom de la publication (lettres, chiffres, _ et -) :",
+		"Enabled: Machin player sends at each trigger": "Active : Machin player envoie à chaque déclenchement",
+		"Trigger": "Déclencheur",
+		"At each change of event or title": "À chaque changement d'événement ou de titre",
+		"Documents": "Documents",
+		"Add a document…": "Ajouter un document…",
+		"Remove the document": "Retirer le document",
+		"New document": "Nouveau document",
+		"File name of the document:": "Nom de fichier du document :",
+		"File name": "Nom du fichier",
+		"The template gives": "Le template donne",
+		"The document": "Le document",
+		"The path of a file of the computer, sent as it is": "Le chemin d'un fichier du poste, envoyé tel quel",
+		"Content type": "Type de contenu",
+		"Encoding": "Encodage",
+		"Template": "Template",
+		"Edit in an external editor": "Éditer dans un éditeur externe",
+		"Test the documents": "Tester les documents",
+		"Test the sending": "Tester l'envoi",
+		"Send again": "Refaire l'envoi",
+		"{count} bytes read from the file": "{count} octets lus du fichier",
+		"No destination ticked.": "Aucune destination cochée.",
+		"Each document needs its own file name.": "Chaque document demande son propre nom de fichier.",
+		"The PHP implant of “{destination}” takes file names of 4 to 16 letters, digits or _, and the extension xml,"
+		" json, html, svg, csv, jpg or ics: {name}": (
+			"L'implant PHP de « {destination} » prend des noms de fichier de 4 à 16 lettres, chiffres ou _, et"
+			" l'extension xml, json, html, svg, csv, jpg ou ics : {name}"
+		),
+		"The publications cannot be read: {error}": "Les publications ne peuvent être lues : {error}",
+		"The publication cannot be saved: {error}": "La publication ne peut être enregistrée : {error}",
+		"The publication cannot be deleted: {error}": "La publication ne peut être supprimée : {error}",
+		# Destinations
+		"New destination…": "Nouvelle destination…",
+		"New destination": "Nouvelle destination",
+		"Name of the destination (letters, digits, _ and -):": "Nom de la destination (lettres, chiffres, _ et -) :",
+		"Sending mode": "Mode d'envoi",
+		"PHP implant": "Implant PHP",
+		"Address": "Adresse",
+		"Method": "Méthode",
+		"Authentication": "Authentification",
 		"None": "Aucune",
 		"Username and password": "Identifiant et mot de passe",
 		"Token": "Jeton",
 		"Free headers": "En-têtes libres",
-		"One header per line: Name: value": "Un en-tête par ligne : Nom: valeur",
-		"Edit in an external editor": "Éditer dans un éditeur externe",
-		"Address": "Adresse",
-		"Method": "Méthode",
-		"Content type": "Type de contenu",
-		"Encoding": "Encodage",
-		"Authentication": "Authentification",
 		"Username": "Identifiant",
 		"Password": "Mot de passe",
 		"Headers": "En-têtes",
+		"One header per line: Name: value": "Un en-tête par ligne : Nom: valeur",
 		"Attempts": "Tentatives",
 		"Wait between attempts": "Attente entre les tentatives",
-		"Template": "Template",
 		"saved, leave empty to keep it": "enregistré, laisser vide pour le garder",
-		"The channels cannot be read: {error}": "Les canaux ne peuvent être lus : {error}",
-		"The channel cannot be saved: {error}": "Le canal ne peut être enregistré : {error}",
-		"Saved. Machin player takes it at its next sending.": (
-			"Enregistré. Machin player le prend à son prochain envoi."
-		),
-		"The channel cannot be deleted: {error}": "Le canal ne peut être supprimé : {error}",
-		"The antenna cannot be read: {error}": "L'antenne ne peut être lue : {error}",
-		"Sending…": "Envoi…",
-		"Not sent: {reason}": "Non envoyé : {reason}",
-		"Sending mode": "Mode d'envoi",
-		"PHP implant": "Implant PHP",
-		"Deposited file": "Fichier déposé",
+		"The destinations cannot be read: {error}": "Les destinations ne peuvent être lues : {error}",
+		"The destination cannot be saved: {error}": "La destination ne peut être enregistrée : {error}",
+		"The destination cannot be deleted: {error}": "La destination ne peut être supprimée : {error}",
 		"Generate the PHP implant…": "Générer l'implant PHP…",
 		"Where to write the PHP implant": "Où écrire l'implant PHP",
 		"Implant generated: {name}. Its address is that of this script on the web server.": (
 			"Implant généré : {name}. Son adresse est celle de ce script sur le serveur web."
-		),
-		"The deposited file is 4 to 16 letters, digits or _, and the extension xml, json, html, svg, csv,"
-		" jpg or ics: {name}": (
-			"Le fichier déposé a 4 à 16 lettres, chiffres ou _, et l'extension xml, json, html, svg, csv, jpg ou ics :"
-			" {name}"
 		),
 		"The PHP implant cannot be written: {error}": "L'implant PHP ne peut être écrit : {error}",
 		"PHP implant written: {path}. Place it on the web server, in the directory where the files go, then give"
@@ -71,7 +102,6 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 			"Implant PHP écrit : {path}. Le placer sur le serveur web, dans le répertoire où vont les fichiers, puis"
 			" donner son adresse ici, et enregistrer."
 		),
-		"Sent: {reason}": "Envoyé : {reason}",
 	},
 }
 
