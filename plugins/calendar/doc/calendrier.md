@@ -13,7 +13,9 @@ Menu **Plugins**, **Calendrier**.
 6. **Du** et **Au** : les quatre semaines à venir, depuis le lundi de cette semaine, sont proposées.
 	Les dates vont du jour le plus ancien que garde la base, le lendemain de ce que la purge efface (`database.retention`), à autant de jours après aujourd'hui.
 7. **Format** : **PDF, pour l'imprimer**, en A4, **HTML, pour une page web**, ou **CSV, pour un tableur**, une session par ligne, séparée par des points-virgules, sans présentation à choisir.
-8. **Exporter…**, puis choisir où écrire le fichier : la fenêtre dit combien de sessions y sont.
+8. **Garder ces réglages pour les prochains exports**, cochée par défaut : à chaque export, les réglages sont gardés en base, pour tous les postes de la station, et la fenêtre les reprend à son ouverture ; la période garde sa durée, et repart du lundi de la semaine en cours.
+	Décochée, la fenêtre propose de nouveau les réglages par défaut, cette case décochée.
+9. **Exporter…**, puis choisir où écrire le fichier : la fenêtre dit combien de sessions y sont.
 
 Le planning compte les émissions et les spéciaux, ni le fil musical, ni les secours.
 Un créneau en alternance (plugin « Émissions en alternance ») y montre l'émission que la rotation fait jouer ce jour-là.

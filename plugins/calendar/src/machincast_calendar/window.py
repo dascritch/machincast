@@ -3,12 +3,13 @@
 
 Elle demande la présentation, par semaine ou par jour, les noms, publics ou internes, s'il faut inclure les sessions
 annulées, indiquer les rediffusions, montrer les couleurs des émissions, les dates, et le format, PDF, HTML ou CSV ;
-« Exporter… » demande où écrire le fichier, qui s'inscrit à la liste des fichiers de MachinCast : un fichier qui
+« Garder ces réglages pour les prochains exports », cochée, les garde en base à chaque export (machincast_calendar.settings), et
+la fenêtre les reprend à son ouverture. « Exporter… » demande où écrire le fichier, qui s'inscrit à la liste des fichiers de MachinCast : un fichier qui
 existe hors de la liste n'est pas remplacé.
 """
 
 from collections.abc import Callable
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import psycopg
@@ -28,7 +29,7 @@ from PySide6.QtWidgets import (
 from machincast import created_files
 from machincast.clock import Clock, SystemClock
 from machincast.configuration import Configuration
-from machincast_calendar import planning, rendering
+from machincast_calendar import planning, rendering, settings
 from machincast_calendar.planning import CSV, DAY, FORMATS, INTERNAL, PUBLIC, WEEK, Connection, Options
 from machincast_calendar.texts import t
 
@@ -61,7 +62,9 @@ class CalendarWindow(QWidget):
 		self.clock = (clock) or (SystemClock())
 		today = self.clock.now().date()
 		lowest, highest = planning.bounds(today, configuration.database.retention)
-		first, last = planning.default_dates(today)
+		kept = self._read_kept()
+		first, _last = planning.default_dates(today)
+		last = first + timedelta(days=kept.days - 1)
 		self.layout_choice = QComboBox(self)
 		self.layout_choice.setObjectName("layout")
 		for value, text in LAYOUT_LABELS:
@@ -92,6 +95,13 @@ class CalendarWindow(QWidget):
 		for value in FORMATS:
 			self.format.addItem(t(FORMAT_LABELS[value]), value)
 		self.format.currentIndexChanged.connect(self._allow)
+		self.keep = QCheckBox(t("Keep these settings for the next exports"), self)
+		self.keep.setObjectName("keep")
+		self.keep.setToolTip(
+			t(
+				"Kept in the database, for every computer of the station: the period starts again on the Monday of its week"
+			)
+		)
 		self.export_button = QPushButton(t("Export…"), self)
 		self.export_button.setObjectName("export")
 		self.export_button.clicked.connect(self._ask_path)
@@ -115,11 +125,43 @@ class CalendarWindow(QWidget):
 		form.addRow(t("To"), self.last)
 		form.addRow(bounds_note)
 		form.addRow(t("Format"), self.format)
+		form.addRow(self.keep)
 		arrangement = QVBoxLayout(self)
 		arrangement.addLayout(form)
 		arrangement.addWidget(self.export_button)
 		arrangement.addWidget(self.result)
+		self._show_kept(kept)
 		self._allow()
+
+	def _read_kept(self) -> settings.Kept:
+		"""Les réglages gardés ; ceux par défaut si la base ne les donne pas."""
+		try:
+			with self.open_base() as connection:
+				return settings.read(connection)
+		except psycopg.Error:
+			return settings.Kept()
+
+	def _show_kept(self, kept: settings.Kept) -> None:
+		for box, value in ((self.layout_choice, kept.layout), (self.names, kept.names), (self.format, kept.format)):
+			box.setCurrentIndex(max(box.findData(value), 0))
+		self.cancelled.setChecked(kept.cancelled)
+		self.reruns.setChecked(kept.reruns)
+		self.colours.setChecked(kept.colours)
+		self.keep.setChecked(kept.keep)
+
+	def kept(self) -> settings.Kept:
+		"""Les réglages à garder, tels que la fenêtre les montre."""
+		options = self.options()
+		return settings.Kept(
+			layout=options.layout,
+			names=options.names,
+			cancelled=options.cancelled,
+			reruns=options.reruns,
+			colours=options.colours,
+			format=options.format,
+			days=(options.last - options.first).days + 1,
+			keep=self.keep.isChecked(),
+		)
 
 	def _follow_first(self) -> None:
 		"""La fin ne précède pas le début."""
@@ -169,4 +211,13 @@ class CalendarWindow(QWidget):
 			self.result.setText(t("The schedule cannot be exported: {error}").format(error=error))
 			return False
 		self.result.setText(t("{count} sessions exported to {path}.").format(count=len(found), path=path))
+		self._keep_settings()
 		return True
+
+	def _keep_settings(self) -> None:
+		"""Les réglages de l'export réussi, gardés ; une base qui les refuse ne change rien à l'export."""
+		try:
+			with self.open_base() as connection:
+				settings.write(connection, self.kept())
+		except psycopg.Error as error:
+			self.result.setText(self.result.text() + " " + t("The settings are not kept: {error}").format(error=error))

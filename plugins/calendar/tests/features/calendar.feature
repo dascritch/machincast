@@ -94,6 +94,29 @@ Fonctionnalité: Le calendrier : le planning des semaines à venir, exporté pou
 		Alors le fichier « planning.csv » n'a pas changé
 		Et la fenêtre dit « Le planning ne peut être exporté »
 
+	Scénario: Les réglages d'un export sont gardés pour le suivant, la période repartant du lundi de la semaine
+		Quand je choisis le format « CSV, pour un tableur », du « 07/12/2026 » au « 20/12/2026 »
+		Et je choisis « Noms internes »
+		Et je choisis « Par jour »
+		Et je coche « Inclure les sessions annulées, marquées « (annulée) » »
+		Et je décoche « Indiquer les rediffusions : « (rediffusion du 02/12/2026) » »
+		Et je décoche « Couleurs des émissions, quand un plugin les donne »
+		Et j'exporte le planning dans « planning.csv »
+		Et la fenêtre du calendrier se rouvre, le « 2026-12-03 10:00 »
+		Alors elle propose « CSV, pour un tableur », « Noms internes », « Par jour », les sessions annulées, sans les rediffusions ni les couleurs
+		Et les dates proposées vont du « 30/11/2026 » au « 13/12/2026 »
+		Et « Garder ces réglages pour les prochains exports » est cochée
+
+	Scénario: Sans les garder, la fenêtre propose de nouveau les réglages par défaut
+		Quand je choisis le format « CSV, pour un tableur », du « 07/12/2026 » au « 20/12/2026 »
+		Et je choisis « Noms internes »
+		Et je décoche « Garder ces réglages pour les prochains exports »
+		Et j'exporte le planning dans « planning.csv »
+		Et la fenêtre du calendrier se rouvre, le « 2026-12-03 10:00 »
+		Alors elle propose « PDF, pour l'imprimer », « Noms publics », « Par semaine », sans les sessions annulées, avec les rediffusions et les couleurs
+		Et les dates proposées vont du « 30/11/2026 » au « 27/12/2026 »
+		Et « Garder ces réglages pour les prochains exports » n'est pas cochée
+
 	Scénario: Un CSV n'a pas de présentation à choisir
 		Quand je choisis le format « CSV, pour un tableur », du « 30/11/2026 » au « 06/12/2026 »
 		Alors la présentation ne se choisit pas

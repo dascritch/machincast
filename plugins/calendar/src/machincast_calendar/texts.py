@@ -17,6 +17,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"HTML, for a web page": "HTML, pour une page web",
 		"CSV, for a spreadsheet": "CSV, pour un tableur",
 		"Export…": "Exporter…",
+		"Keep these settings for the next exports": "Garder ces réglages pour les prochains exports",
+		"The settings are not kept: {error}": "Les réglages ne sont pas gardés : {error}",
+		"Kept in the database, for every computer of the station: the period starts again on the Monday of its week": (
+			"Gardés en base, pour tous les postes de la station : la période repart du lundi de sa semaine"
+		),
 		"From {lowest}, the oldest day the database keeps, to {highest}.": (
 			"Du {lowest}, le jour le plus ancien que garde la base, au {highest}."
 		),
