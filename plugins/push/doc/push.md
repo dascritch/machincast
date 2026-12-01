@@ -2,13 +2,14 @@
 
 Nos partenaires affichent ce que diffuse la radio : le prestataire du RDS sur les postes FM et DAB+, un site, une application.
 Le plugin « Push » leur envoie, à chaque changement d'événement ou de titre, les documents que l'on écrit soi-même, XML, JSON, HTML ou texte, et des fichiers du poste, comme l'image de l'émission en cours ([#123](https://github.com/dascritch/machincast/issues/123)).
+Il publie aussi la grille des émissions, en calendrier ou en tableau HTML, à chaque changement de la grille ([#303](https://github.com/dascritch/machincast/issues/303)).
 
 Menu **Plugins**, **Push**. Deux onglets, deux notions, à régler dans cet ordre ; dans chacun, le formulaire n'apparaît qu'une fois une destination ou une publication créée, ou choisie dans la liste :
 
 - une **destination** dit où et comment envoyer : une adresse chez un partenaire, ou un implant PHP posé sur notre site ;
 - une **publication** dit quoi envoyer, et quand : ses documents, son déclencheur, et les destinations qui les reçoivent.
 
-Une même destination sert à plusieurs publications : un seul implant reçoit le document de l'antenne, et demain le calendrier de la semaine ([#303](https://github.com/dascritch/machincast/issues/303)).
+Une même destination sert à plusieurs publications : un seul implant reçoit le document de l'antenne, et le calendrier de la grille ([#303](https://github.com/dascritch/machincast/issues/303)).
 
 ## Créer une destination
 
@@ -47,9 +48,9 @@ Générer de nouveau l'implant change la clé et le jeton : l'ancien script n'ac
 Onglet **Publications**.
 
 1. **Nouvelle publication…**, puis son nom, par exemple `emission`. Elle commence avec un document d'exemple, `onair.xml`.
-2. **Déclencheur** : **À chaque changement d'événement ou de titre** ; d'autres viendront, comme chaque semaine pour le calendrier.
+2. **Déclencheur** : **À chaque changement d'événement ou de titre**, pour l'antenne, ou **À chaque changement de la grille, et chaque heure**, pour la grille (ci-dessous).
 3. **Destinations** : cocher celles qui la reçoivent.
-4. **Documents** : **Ajouter un document…**, son nom de fichier, puis, le document choisi dans la liste :
+4. **Documents** : **Ajouter un document…**, un **Document vide** ou un modèle à adapter (**Antenne, en XML**, **Grille, en iCalendar**, **Grille, en HTML**), son nom de fichier, puis, le document choisi dans la liste :
 	- **Le template donne** : **Le document**, rendu tel quel, ou **Le chemin d'un fichier du poste, envoyé tel quel**, par exemple l'image de l'émission en cours, `/srv/images/{{ event(0).internal_name }}.jpg` ;
 	- **Type de contenu**, par exemple `application/xml`, `application/json`, `text/html; charset=utf-8` ou `image/jpeg` ;
 	- **Encodage**, `utf-8`, ou `iso-8859-15` pour un équipement ancien ;
@@ -96,11 +97,48 @@ Un rang inconnu, ou un champ vide, s'écrit vide.
 
 Les filtres de Jinja2 servent aussi : `default("…")`, `upper`, `truncate(64)`…
 
+## Publier la grille dans un agenda
+
+La grille des émissions et des spéciaux se publie en calendrier, pour que les animateurs l'aient dans l'agenda de leur ordiphone, et en tableau, pour le site ([#303](https://github.com/dascritch/machincast/issues/303)).
+
+1. Une destination qui dépose les fichiers là où un agenda peut les lire : l'implant PHP de notre site, par exemple.
+2. **Nouvelle publication…**, `grille`, au déclencheur **À chaque changement de la grille, et chaque heure**, cochée vers cette destination.
+3. **Ajouter un document…**, **Grille, en iCalendar** : le document `grille.ics`, de type `text/calendar`.
+	**Grille, en HTML** ajoute de même `grille.html`, un tableau à intégrer dans une page du site.
+4. **Enregistrer**, puis **Refaire l'envoi** pour la première publication.
+
+Le calendrier est alors à l'adresse du fichier, par exemple `https://radio.example/grille.ics`, à laquelle on s'abonne :
+
+- sur un ordiphone, en ouvrant l'adresse, ou en l'ajoutant comme calendrier par abonnement (iPhone : **Réglages**, **Calendrier**, **Comptes**, **Ajouter un calendrier avec abonnement**) ;
+- dans Nextcloud, **Agenda**, **Nouvel agenda**, **Nouvel abonnement à partir d'un lien** ;
+- dans Google Agenda, **Autres agendas**, **+**, **À partir de l'URL**.
+
+L'agenda relit l'adresse à son rythme, de quelques minutes à quelques heures selon l'application.
+Chaque session garde son identifiant d'une publication à l'autre : une session décalée se déplace dans l'agenda, une session annulée en disparaît.
+
+Machin player publie la grille à son démarrage, à chaque changement fait dans l'interface (un événement créé ou modifié, une session annulée ou décalée), et chaque heure, pour suivre les jours qui passent ; elle ne repart que si elle a changé.
+Elle couvre 14 jours à partir du jour même, les émissions et les spéciaux seuls, sans le fil musical.
+
+| Balise | Ce qu'elle donne |
+| --- | --- |
+| `grid()` | Les émissions et les spéciaux à venir, à parcourir : `{% for show in grid() %}…{% endfor %}`. |
+| `show.name` | Le nom public de l'émission, sinon son nom interne ; `show.public_name`, `show.internal_name`. |
+| `show.priority` | `show` pour une émission, `special` pour un spécial. |
+| `show.start`, `show.end` | Le début et la fin de la session. |
+| `show.uid` | L'identifiant de la session, pour un agenda. |
+
+| Filtre | Ce qu'il fait |
+| --- | --- |
+| `ics` | Échappe le texte pour iCalendar : `Paris, Dakar` devient `Paris\, Dakar`. |
+| `ics_date` | Une heure iCalendar, en UTC : `20261201T060000Z`. |
+
+Un document de type `text/calendar` a ses lignes finies et pliées comme l'attendent les agendas.
+
 ## Essayer
 
 - **Tester les documents** rend les documents sur une antenne d'exemple, et montre dans l'aperçu celui qui est choisi ; une faute dans un template y est dite, avec le document et sa ligne.
 - **Tester l'envoi** envoie ces documents d'exemple à chaque destination cochée, et dit chaque réponse, « “rds” : Envoyé : HTTP 200 ».
-- **Refaire l'envoi** envoie les documents de l'antenne du moment.
+- **Refaire l'envoi** envoie les documents de l'antenne du moment, ou de la grille du moment pour une publication de la grille.
 
 Ces essais ne font qu'une tentative, et marchent aussi avec une publication désactivée, et sans le service de diffusion.
 

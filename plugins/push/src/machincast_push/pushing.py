@@ -1,5 +1,9 @@
 """Les envois de Machin player (https://github.com/dascritch/machincast/issues/123).
 
+Les publications de la grille (model.GRID, https://github.com/dascritch/machincast/issues/303) se rendent au démarrage de
+la diffusion, à chaque demande de relire la grille (point « player.grid_reread », après un événement ou une session
+changés dans l'interface), et chaque heure ; ce qui n'a pas changé ne repart pas.
+
 À chaque changement d'événement ou de titre (points « player.event_start » et « player.sound_start »), le Pusher attend
 SETTLE secondes, le temps que Machin player publie son nouvel état, puis lit les destinations, les publications et
 l'antenne, et rend les documents de chaque publication active déclenchée par l'antenne (model.ON_AIR). Vers chacune de
@@ -26,7 +30,7 @@ from psycopg.rows import TupleRow
 from machincast.clock import Clock
 from machincast.shared.parameters import WrongSecretKey
 from machincast_push import model, rendering, sending
-from machincast_push.antenna import Antenna
+from machincast_push.antenna import Antenna, Show
 from machincast_push.model import Destination, Publication
 from machincast_push.rendering import Rendered
 from machincast_push.texts import t
@@ -39,6 +43,8 @@ SETTLE = 2.0
 """L'attente après un changement, en secondes, avant de lire l'antenne : Machin player publie son état au pas suivant."""
 INCIDENT_GAP = timedelta(hours=1)
 """Une ligne d'incident par heure au plus, par destination, ou par publication qui ne se rend pas."""
+GRID_REFRESH = 3600.0
+"""La grille se relit chaque heure, en secondes : les jours passent, et la grille change aussi sans l'interface."""
 FAILED = "push failed"
 """Le type de l'incident au log, en anglais, comme ceux du cœur."""
 
@@ -114,35 +120,58 @@ class Pusher:
 	key: str | None
 	clock: Clock
 	incidents: Incidents
+	grid: Callable[[Connection], tuple[Show, ...]] | None = None
+	"""La grille à venir, pour les publications de la grille (https://github.com/dascritch/machincast/issues/303)."""
 	settle: float = SETTLE
 	sent: dict[tuple[str, str, str], bytes] = field(default_factory=dict)
 	"""Le dernier contenu envoyé, ou en cours d'envoi, par publication, destination et nom de fichier."""
 	workers: dict[str, Worker] = field(default_factory=dict)
 	stop: threading.Event = field(default_factory=threading.Event)
 	lock: threading.Lock = field(default_factory=threading.Lock)
-	timer: threading.Timer | None = None
+	timers: dict[str, threading.Timer] = field(default_factory=dict)
+	"""L'envoi qui attend, par déclencheur."""
 
 	def announce(self, _data: Any = None) -> None:
 		"""Un changement d'événement ou de titre : l'envoi part après SETTLE secondes ; un changement qui arrive avant
 		n'en fait pas un autre."""
-		with self.lock:
-			if (self.timer is not None) or (self.stop.is_set()):
-				return
-			self.timer = threading.Timer(self.settle, self._timed)
-			self.timer.daemon = True
-			self.timer.start()
+		self._schedule(model.ON_AIR)
 
-	def _timed(self) -> None:
+	def announce_grid(self, _data: Any = None) -> None:
+		"""La grille a pu changer (point « player.grid_reread ») : les publications de la grille se rendent de nouveau,
+		et partent si elles ont changé."""
+		self._schedule(model.GRID)
+
+	def start_grid_clock(self, _data: Any = None) -> None:
+		"""Le démarrage de la diffusion : la grille se publie, puis se relit chaque GRID_REFRESH, pour suivre les jours
+		qui passent et les changements faits sans l'interface ; ce qui n'a pas changé ne repart pas."""
+		self.announce_grid()
+
+		def tick() -> None:
+			while not self.stop.wait(GRID_REFRESH):
+				self.announce_grid()
+
+		threading.Thread(target=tick, name="push grid clock", daemon=True).start()
+
+	def _schedule(self, trigger: str) -> None:
 		with self.lock:
-			self.timer = None
+			if (trigger in self.timers) or (self.stop.is_set()):
+				return
+			timer = threading.Timer(self.settle, self._timed, (trigger,))
+			timer.daemon = True
+			self.timers[trigger] = timer
+			timer.start()
+
+	def _timed(self, trigger: str) -> None:
+		with self.lock:
+			self.timers.pop(trigger, None)
 		try:
-			self.push()
+			self.push(trigger)
 		except Exception:
 			log.exception(t("push: the antenna could not be read"))
 
-	def push(self) -> None:
-		"""Rend les documents de chaque publication active déclenchée par l'antenne, et confie à chacune de ses
-		destinations ceux qui ont changé."""
+	def push(self, trigger: str = model.ON_AIR) -> None:
+		"""Rend les documents de chaque publication active de ce déclencheur, et confie à chacune de ses destinations
+		ceux qui ont changé."""
 		with self.connect() as connection:
 			try:
 				with connection.transaction():
@@ -151,10 +180,27 @@ class Pusher:
 			except WrongSecretKey as error:
 				log.error(str(error))
 				return
-			antenna = self.antenna(connection)
+			antenna = self._read(connection, trigger, publications)
+		if antenna is None:
+			return
 		for publication in publications.values():
-			if (publication.enabled) and (publication.trigger == model.ON_AIR):
+			if (publication.enabled) and (publication.trigger == trigger):
 				self._publish(publication, destinations, antenna)
+
+	def _read(self, connection: Connection, trigger: str, publications: dict[str, Publication]) -> Antenna | None:
+		"""L'antenne, ou la grille, selon le déclencheur ; None sans publication à rendre."""
+		wanted = False
+		for publication in publications.values():
+			if (publication.enabled) and (publication.trigger == trigger):
+				wanted = True
+		if not wanted:
+			return None
+		if trigger == model.GRID:
+			shows: tuple[Show, ...] = ()
+			if self.grid is not None:
+				shows = self.grid(connection)
+			return Antenna(now=self.clock.now(), shows=shows)
+		return self.antenna(connection)
 
 	def _render(self, publication: Publication, antenna: Antenna) -> list[Rendered]:
 		found = []
@@ -201,8 +247,8 @@ class Pusher:
 		"""L'arrêt de la diffusion : les fils finissent leur envoi en cours, sans nouvelle tentative."""
 		self.stop.set()
 		with self.lock:
-			if self.timer is not None:
-				self.timer.cancel()
-				self.timer = None
+			for timer in self.timers.values():
+				timer.cancel()
+			self.timers.clear()
 		for worker in self.workers.values():
 			worker.close()

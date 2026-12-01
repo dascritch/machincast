@@ -12,7 +12,7 @@ de l'airplay. sample est l'antenne d'exemple de « Tester le fichier » et de «
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import psycopg
@@ -21,12 +21,32 @@ from psycopg.rows import TupleRow
 from machincast.configuration import Metadata
 from machincast.conversion import text_or_none
 from machincast.player.outputs import first_public_name, hides, public_text, read_plays
+from machincast.shared.grid import Priority, plan, read_grid
 from machincast_push import queries
 
 Connection = psycopg.Connection[TupleRow]
 
 PREVIOUS = 5
 """Le nombre de titres et d'événements passés que l'antenne connaît."""
+GRID_DAYS = 14
+"""La grille publiée : du début du jour, pendant deux semaines."""
+PUBLISHED = (Priority.SHOW, Priority.SPECIAL)
+"""Seuls les émissions et les spéciaux sont publiés : ni fil musical, ni imprévu."""
+
+
+@dataclass(frozen=True)
+class Show:
+	"""Une session de la grille : son nom public, sinon son nom interne, sa priorité (show ou special), son début et sa
+	fin, et un identifiant stable, pour un agenda (UID iCalendar)."""
+
+	name: str
+	public_name: str | None
+	internal_name: str
+	priority: str
+	start: datetime
+	end: datetime
+	event: int
+	uid: str
 
 
 @dataclass(frozen=True)
@@ -52,6 +72,12 @@ class Antenna:
 	now: datetime
 	events: Mapping[int, Item] = field(default_factory=dict)
 	titles: Mapping[int, Item] = field(default_factory=dict)
+	shows: tuple["Show", ...] = ()
+	"""La grille à venir, pour les publications de la grille (https://github.com/dascritch/machincast/issues/303)."""
+
+	def grid(self) -> list["Show"]:
+		"""Les émissions et les spéciaux de la grille, du début du jour pendant GRID_DAYS jours, dans l'ordre."""
+		return list(self.shows)
 
 	def event(self, rank: int = 0) -> Item:
 		return self.events.get(rank, EMPTY)
@@ -64,11 +90,27 @@ def _hour(day: datetime, hours: int, minutes: int = 0) -> datetime:
 	return day.replace(hour=hours, minute=minutes, second=0, microsecond=0)
 
 
+def _sample_show(name: str, priority: Priority, start: datetime, end: datetime, event: int) -> Show:
+	return Show(
+		name, name, name, str(priority), start, end, event, f"{event}-{start.astimezone(UTC):%Y%m%dT%H%M%SZ}@sample"
+	)
+
+
 def sample(now: datetime) -> Antenna:
 	"""Une antenne d'exemple, autour de l'heure donnée, pour essayer un template sans attendre l'antenne."""
 	start = _hour(now, now.hour)
+	day = _hour(now, 0)
 	return Antenna(
 		now=now,
+		shows=(
+			_sample_show("La matinale", Priority.SHOW, day + timedelta(hours=7), day + timedelta(hours=9), 1),
+			_sample_show(
+				"Le journal", Priority.SHOW, day + timedelta(hours=12), day + timedelta(hours=12, minutes=15), 2
+			),
+			_sample_show(
+				"Concert", Priority.SPECIAL, day + timedelta(days=1, hours=20), day + timedelta(days=1, hours=22), 3
+			),
+		),
 		events={
 			1: Item("Fil de nuit", "Fil de nuit", "Fil de nuit", start=start - timedelta(hours=1), end=start),
 			0: Item("La matinale", "La matinale", "Matinale", start=start, end=start + timedelta(hours=1)),
@@ -269,3 +311,49 @@ def build(connection: Connection, state: Mapping[str, Any] | None, metadata: Met
 				titles[rank] = reader.coming_title(sound)
 				rank -= 1
 	return Antenna(now=now, events=events, titles=titles)
+
+
+def grid_shows(connection: Connection, now: datetime, days: int = GRID_DAYS) -> tuple[Show, ...]:
+	"""Les émissions et les spéciaux de la grille, du début du jour pendant tant de jours, sans les sessions annulées,
+	telles que le calendrier de l'interface les montre (https://github.com/dascritch/machincast/issues/303)."""
+	start = now.astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
+	end = start + timedelta(days=days)
+	with connection.transaction():
+		planned = plan(read_grid(connection), start, end)
+	names: dict[int, tuple[str | None, str | None]] = {}
+	found = []
+	for session in planned:
+		event = session.occurrence.event
+		begins_at = session.occurrence.start
+		if (
+			(event.priority in PUBLISHED)
+			and (not session.skipped)
+			and (begins_at is not None)
+			and (begins_at.astimezone() < end)
+		):
+			if event.id not in names:
+				with connection.transaction():
+					row = queries.event_names(connection, event.id)
+				names[event.id] = (None, None)
+				if row is not None:
+					names[event.id] = (text_or_none(row[0]), text_or_none(row[1]))
+			internal, public = names[event.id]
+			begins = begins_at.astimezone()
+			found.append(
+				Show(
+					name=(public) or (internal) or (event.name),
+					public_name=public,
+					internal_name=(internal) or (event.name),
+					priority=str(event.priority),
+					start=begins,
+					end=session.end.astimezone(),
+					event=event.id,
+					uid=f"{event.id}-{begins.astimezone(UTC):%Y%m%dT%H%M%SZ}@machincast",
+				)
+			)
+	found.sort(key=_show_order)
+	return tuple(found)
+
+
+def _show_order(show: Show) -> tuple[datetime, str]:
+	return show.start, show.name

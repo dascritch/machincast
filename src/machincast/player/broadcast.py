@@ -1190,6 +1190,9 @@ class Broadcast:
 		"""Une demande d'un client de la socket d'état, ou de celle de l'intranet."""
 		if asks.command == REREAD_GRID:
 			self.reread_grid()
+			# Un nom, un nom public ou une session ont pu changer, hors de l'empreinte de la grille : les plugins qui
+			# la publient la relisent (https://github.com/dascritch/machincast/issues/303).
+			self._tell(plugin_points.GRID_REREAD, {"instant": iso(self.clock.now())})
 			return
 		if asks.command == ADVANCE:
 			self.interruptions.advance(asks.event)

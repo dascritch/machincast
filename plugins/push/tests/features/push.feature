@@ -235,6 +235,83 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			| title | 0    | La matinale |
 			| title | -1   | Rita – Tango |
 
+	# ─── Grille antenne (https://github.com/dascritch/machincast/issues/303) ───
+
+	Scénario: Un template donne la grille des émissions et des spéciaux à venir
+		Étant donné la grille :
+			| nom         | priorité | début            | fin              |
+			| La matinale | show     | 2026-12-01 07:00 | 2026-12-01 09:00 |
+			| Concert     | special  | 2026-12-02 20:00 | 2026-12-02 22:00 |
+		Quand le template est rendu :
+			"""
+			{% for show in grid() %}{% if not loop.first %}
+			{% endif %}{{ show.name }} ({{ show.priority }}) {{ show.start | date }} {{ show.start | hour }}-{{ show.end | hour }}{% endfor %}
+			"""
+		Alors le document est :
+			"""
+			La matinale (show) 2026-12-01 07:00-09:00
+			Concert (special) 2026-12-02 20:00-22:00
+			"""
+
+	Scénario: Un document iCalendar est échappé, daté en UTC, plié à 75 octets, ses lignes finies par CRLF
+		Étant donné la grille :
+			| nom                                                                  | priorité | début            | fin              |
+			| Musiques du monde, de Paris à Dakar ; une émission longue à nommer   | show     | 2026-12-01 07:00 | 2026-12-01 09:00 |
+		Quand le document « grille.ics » de type « text/calendar » est rendu :
+			"""
+			BEGIN:VCALENDAR
+			{% for show in grid() %}BEGIN:VEVENT
+			UID:{{ show.uid }}
+			DTSTART:{{ show.start | ics_date }}
+			SUMMARY:{{ show.name | ics }}
+			END:VEVENT
+			{% endfor %}END:VCALENDAR
+			"""
+		Alors le document rendu a ses lignes finies par CRLF, et aucune de plus de 75 octets
+		Et le document rendu, déplié, contient « DTSTART:20261201T060000Z »
+		Et le document rendu, déplié, contient « SUMMARY:Musiques du monde\, de Paris à Dakar \; une émission longue à nommer »
+		Et le document rendu, déplié, contient « UID: »
+
+	Scénario: La grille de Machin player ne publie que les émissions et les spéciaux, sans les sessions annulées
+		Étant donné le répertoire des tests locaux dans le répertoire du scénario
+		Et la destination « agenda », en test local
+		Et la publication « grille », déclenchée par la grille, vers « agenda », avec le document « grille.txt » : « {% for show in grid() %}{{ show.name }} {{ show.start | date }}{{ "\n" }}{% endfor %} »
+		Et dans la base, l'émission « Matinale », au nom public « La matinale », chaque jour de 07:00 à 09:00, depuis le 2026-12-01
+		Et dans la base, l'émission « Matinale » a sa session du 2026-12-02 annulée
+		Et dans la base, le spécial « Concert », le 2026-12-03 de 20:00 à 22:00
+		Et dans la base, le fil musical « Nuit », chaque jour de 00:00 à 06:00
+		Quand Machin player relit la grille, le 2026-12-01 à 08:00
+		Alors le répertoire local de « agenda » contient bientôt « grille.txt » :
+			"""
+			La matinale 2026-12-01
+			La matinale 2026-12-03
+			Concert 2026-12-03
+			La matinale 2026-12-04
+			La matinale 2026-12-05
+			La matinale 2026-12-06
+			La matinale 2026-12-07
+			La matinale 2026-12-08
+			La matinale 2026-12-09
+			La matinale 2026-12-10
+			La matinale 2026-12-11
+			La matinale 2026-12-12
+			La matinale 2026-12-13
+			La matinale 2026-12-14
+			"""
+
+	Scénario: Une publication de la grille ne part pas aux changements de titre, ni une publication de l'antenne quand la grille se relit
+		Étant donné la destination « site », en HTTP, à l'adresse « /site/{filename} »
+		Et la publication « antenne », vers « site », avec le document « titre.txt » : « {{ title(0).name }} »
+		Et la publication « grille », déclenchée par la grille, vers « site », avec le document « grille.txt » : « {{ grid() | length }} »
+		Et l'antenne :
+			| quoi  | rang | nom  | début | fin |
+			| title | 0    | Café |       |     |
+		Quand Machin player annonce un nouveau titre
+		Alors le serveur a reçu « /site/titre.txt » : « Café »
+		Quand Machin player relit la grille, le 2026-12-01 à 08:00
+		Alors le serveur a reçu « /site/grille.txt » : « 0 »
+		Et le serveur a reçu 2 demandes
+
 	# ─── Fenêtre du plugin ──────────────────────────────────
 
 	Scénario: La fenêtre crée une destination, ses secrets enregistrés chiffrés, jamais réaffichés
@@ -314,6 +391,27 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 		Et j'ajoute le document « emission.json », au template « {"e": {{ event(0).name | json }}} »
 		Et j'enregistre la publication
 		Alors la publication « emission » est en base, vers « site », avec les documents « onair.xml », « emission.json »
+
+	Plan du scénario: Un document s'ajoute d'un modèle : l'antenne en XML, la grille en iCalendar ou en HTML
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la publication « grille »
+		Et j'ajoute un document du modèle « <modèle> »
+		Et je clique sur « Tester les documents »
+		Alors le document ajouté est « <fichier> », de type « <type> »
+		Et l'aperçu dit « <extrait> »
+
+		Exemples:
+			| modèle                 | fichier     | type                      | extrait                  |
+			| Antenne, en XML        | onair.xml   | application/xml           | <event>La matinale</event> |
+			| Grille, en iCalendar   | grille.ics  | text/calendar             | SUMMARY:La matinale      |
+			| Grille, en HTML        | grille.html | text/html; charset=utf-8  | <td>La matinale</td>     |
+
+	Scénario: Une publication se déclenche par l'antenne, ou par la grille
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la publication « grille »
+		Et je règle le déclencheur « À chaque changement de la grille, et chaque heure »
+		Et j'enregistre la publication
+		Alors la publication « grille » est en base, déclenchée par « grid »
 
 	Scénario: « Tester les documents » montre le document choisi, rendu d'une antenne d'exemple, ou l'erreur de son template
 		Quand la fenêtre du plugin s'ouvre

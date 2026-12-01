@@ -53,6 +53,18 @@ Fonctionnalité: Les points d'extension de Machin player
 		Et « player.sound_start » de « m1 » dit le texte public « La matinale »
 		Et l'état de l'antenne qu'ont les plugins dit le sonore en cours « m1 », dans l'événement « Matinale »
 
+	Scénario: Une demande de relire la grille prévient les plugins
+		https://github.com/dascritch/machincast/issues/303 : l'interface demande à Machin player de relire la grille après
+		chaque événement créé, modifié ou supprimé, et chaque session annulée, rétablie ou reprogrammée ; le plugin
+		« push » republie alors le calendrier.
+
+		Étant donné un plugin abonné à chaque point de Machin player
+		Et la socket d'état dans un répertoire temporaire
+		Quand la diffusion démarre sur un moteur simulé
+		Et l'interface demande à Machin player de relire la grille
+		Et la diffusion avance de 1 secondes
+		Alors le plugin « témoin » a été prévenu de « player.grid_reread » 1 fois
+
 	Scénario: Un plugin lent ou en erreur ne retarde ni n'arrête l'antenne, et son erreur est consignée
 		Étant donné un plugin « lent », bloqué à chaque point de Machin player jusqu'à la fin du scénario
 		Et un plugin « fautif », qui échoue à chaque point de Machin player
