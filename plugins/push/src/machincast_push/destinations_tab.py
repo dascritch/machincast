@@ -4,7 +4,8 @@
 (https://github.com/dascritch/machincast/issues/665), son adresse, où « {filename} » devient le nom du fichier envoyé en
 HTTP, sa méthode, son authentification et ses tentatives. Un mot de passe, un jeton ou la valeur d'un en-tête ne sont
 jamais réaffichés : laissés vides, ils gardent la valeur enregistrée. « Générer l'implant PHP… » crée une nouvelle paire
-de clés et un nouveau jeton, enregistrés avec la destination, et écrit le script là où on le demande.
+de clés et un nouveau jeton, enregistrés avec la destination, et écrit le script là où on le demande. Seuls les champs
+utiles au mode d'envoi et à l'authentification choisis sont montrés.
 """
 
 from pathlib import Path
@@ -236,15 +237,21 @@ class DestinationsTab(QWidget):
 		self._allow()
 
 	def _allow(self) -> None:
+		"""Ne montre que les champs utiles au mode d'envoi et à l'authentification choisis : un implant PHP n'a ni méthode,
+		ni authentification, ni mot de passe, ni jeton, ni en-têtes ; seul HTTP les montre, chacun selon l'authentification."""
 		chosen = self.authentication.currentData()
 		over_http = self.transport.currentData() == model.HTTP
-		self.method.setEnabled(over_http)
-		self.authentication.setEnabled(over_http)
-		self.username.setEnabled((over_http) and (chosen == model.BASIC))
-		self.password.setEnabled((over_http) and (chosen == model.BASIC))
-		self.token.setEnabled((over_http) and (chosen == model.BEARER))
-		self.headers.setEnabled((over_http) and (chosen == model.HEADERS))
-		self.implant_button.setEnabled(not over_http)
+		for field, shown in (
+			(self.method, over_http),
+			(self.authentication, over_http),
+			(self.username, (over_http) and (chosen == model.BASIC)),
+			(self.password, (over_http) and (chosen == model.BASIC)),
+			(self.token, (over_http) and (chosen == model.BEARER)),
+			(self.headers, (over_http) and (chosen == model.HEADERS)),
+			(self.implant_button, not over_http),
+			(self.implant_note, (not over_http) and (self.implant_note.text() != "")),
+		):
+			self.form.setRowVisible(field, shown)
 
 	# ─── Enregistrement ─────────────────────────────────────
 

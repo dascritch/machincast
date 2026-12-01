@@ -154,6 +154,7 @@ class PublicationsTab(QWidget):
 		self.source.setObjectName("source")
 		for value, text in SOURCE_LABELS:
 			self.source.addItem(t(text), value)
+		self.source.currentIndexChanged.connect(self._allow)
 		self.content_type = QComboBox(self)
 		self.content_type.setObjectName("content_type")
 		self.content_type.setEditable(True)
@@ -314,12 +315,17 @@ class PublicationsTab(QWidget):
 		if 0 <= row < len(self.drafts):
 			self._show_document(self.drafts[row])
 
+	def _allow(self) -> None:
+		"""L'encodage ne vaut que pour un template rendu en document : un fichier du poste part tel quel."""
+		self.form.setRowVisible(self.encoding, self.source.currentData() == model.TEMPLATE)
+
 	def _show_document(self, document: Document) -> None:
 		self.filename.setText(document.filename)
 		self.source.setCurrentIndex(max(self.source.findData(document.source), 0))
 		self.content_type.setCurrentText(document.content_type)
 		self.encoding.setCurrentText(document.encoding)
 		self.template.setPlainText(document.template)
+		self._allow()
 
 	def choose_document(self, filename: str) -> None:
 		self._store_document()
