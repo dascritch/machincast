@@ -966,3 +966,22 @@ def install_writes_key(context: Context, key: str) -> None:
 	text = context.configuration_file.read_text(encoding="utf-8")
 	context.configuration_file.write_text(f'{text}\n[parameters]\nkey = "{key}"\n', encoding="utf-8")
 	context.key = key
+
+
+def _tab(context: Context, title: str) -> Any:
+	if title == "Destinations":
+		return window(context).destinations
+	return window(context).publications
+
+
+@then(parsers.re(r"l'onglet « (?P<title>[^»]+) » cache son formulaire, et dit « (?P<text>.+) »$"))
+def form_hidden(context: Context, title: str, text: str) -> None:
+	tab = _tab(context, title)
+	assert (tab.editor.isHidden(), tab.empty_hint.isHidden(), tab.empty_hint.text()) == (True, False, text)
+	assert not tab.delete_button.isEnabled()
+
+
+@then(parsers.parse("l'onglet « {title} » montre son formulaire"))
+def form_shown(context: Context, title: str) -> None:
+	tab = _tab(context, title)
+	assert (tab.editor.isHidden(), tab.empty_hint.isHidden(), tab.delete_button.isEnabled()) == (False, True, True)

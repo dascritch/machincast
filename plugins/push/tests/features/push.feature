@@ -203,6 +203,17 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 		Quand la fenêtre du plugin s'ouvre
 		Alors les onglets de la fenêtre sont « Destinations », « Publications »
 
+	Plan du scénario: Rien ne se règle avant d'avoir créé ou choisi une destination, ou une publication
+		Quand la fenêtre du plugin s'ouvre
+		Alors l'onglet « <onglet> » cache son formulaire, et dit « <phrase> »
+		Quand je crée la <genre> « site »
+		Alors l'onglet « <onglet> » montre son formulaire
+
+		Exemples:
+			| onglet       | genre       | phrase                                                                                |
+			| Destinations | destination | Créez une destination par « Nouvelle destination… », ou choisissez-en une, pour la régler. |
+			| Publications | publication | Créez une publication par « Nouvelle publication… », ou choisissez-en une, pour la régler. |
+
 	Scénario: Une destination a le nom que l'équipe lui donne, sa clé en base en est tirée
 		Quand la fenêtre du plugin s'ouvre
 		Et je crée la destination « Site web »
