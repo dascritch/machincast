@@ -15,7 +15,9 @@ calendrier de la semaine (https://github.com/dascritch/machincast/issues/303). U
 valeur par défaut.
 """
 
-from collections.abc import Mapping
+import re
+import unicodedata
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -51,15 +53,17 @@ PASSWORD, TOKEN = "password", "token"
 SECRET_HEADERS = "headers"
 PRIVATE_KEY, IMPLANT_TOKEN = "private_key", "implant_token"
 """Les secrets de l'implant PHP : sa clé privée Ed25519 et son jeton."""
+SLUG_FORBIDDEN = re.compile(r"[^a-z0-9_-]+")
 FILE_NAME_PLACEHOLDER = "{filename}"
 """Dans l'adresse d'une destination HTTP, le nom du fichier du document envoyé."""
 
 
 @dataclass(frozen=True)
 class Destination:
-	"""Où et comment envoyer."""
+	"""Où et comment envoyer : name est sa clé en base, label le nom que l'équipe lui donne, « site web »."""
 
 	name: str
+	label: str = ""
 	transport: str = HTTP
 	url: str = ""
 	method: str = "POST"
@@ -75,6 +79,24 @@ class Destination:
 	"""Sa clé publique Ed25519, en base64, que le script embarque."""
 	secrets: Mapping[str, Any] = field(default_factory=dict)
 	has_secret: bool = False
+
+	def display(self) -> str:
+		"""Le nom que l'équipe lui a donné, sinon sa clé."""
+		return (self.label) or (self.name)
+
+
+def slug(label: str, taken: Iterable[str]) -> str:
+	"""La clé d'un nom donné par l'équipe : « Site web » devient site_web, sans accent ni espace, d'une autre clé que
+	celles déjà prises (site_web_2…)."""
+	plain = unicodedata.normalize("NFKD", label).encode("ascii", errors="ignore").decode("ascii").lower()
+	base = (SLUG_FORBIDDEN.sub("_", plain).strip("_-")) or ("destination")
+	found = base
+	number = 1
+	used = set(taken)
+	while found in used:
+		number += 1
+		found = f"{base}_{number}"
+	return found
 
 
 @dataclass(frozen=True)
@@ -138,6 +160,7 @@ def destination_from(parameter: parameters.Parameter) -> Destination:
 	public = parameter.public
 	return Destination(
 		name=parameter.name,
+		label=_text(public.get("label"), "").strip(),
 		transport=_choice(public.get("transport"), TRANSPORTS, HTTP),
 		url=_text(public.get("url"), ""),
 		method=_choice(public.get("method"), METHODS, "POST"),
@@ -156,6 +179,7 @@ def destination_from(parameter: parameters.Parameter) -> Destination:
 def destination_public(destination: Destination) -> dict[str, Any]:
 	"""Les réglages en clair de la destination, tels qu'ils s'enregistrent."""
 	return {
+		"label": destination.label,
 		"transport": destination.transport,
 		"url": destination.url,
 		"method": destination.method,

@@ -3,7 +3,7 @@
 Nos partenaires affichent ce que diffuse la radio : le prestataire du RDS sur les postes FM et DAB+, un site, une application.
 Le plugin « Push » leur envoie, à chaque changement d'événement ou de titre, les documents que l'on écrit soi-même, XML, JSON, HTML ou texte, et des fichiers du poste, comme l'image de l'émission en cours ([#123](https://github.com/dascritch/machincast/issues/123)).
 
-Menu **Plugins**, **Push**. Deux onglets, deux notions :
+Menu **Plugins**, **Push**. Deux onglets, deux notions, à régler dans cet ordre :
 
 - une **destination** dit où et comment envoyer : une adresse chez un partenaire, ou un implant PHP posé sur notre site ;
 - une **publication** dit quoi envoyer, et quand : ses documents, son déclencheur, et les destinations qui les reçoivent.
@@ -14,7 +14,7 @@ Une même destination sert à plusieurs publications : un seul implant reçoit l
 
 Onglet **Destinations**.
 
-1. **Nouvelle destination…**, puis son nom : lettres, chiffres, `_` et `-`, par exemple `rds`.
+1. **Nouvelle destination…**, puis le nom qu'on lui donne pour s'y retrouver, par exemple « site web » ou « RDS FM » ; il se change ensuite dans le champ **Nom**.
 2. Régler :
 	- **Mode d'envoi** : **HTTP**, vers l'adresse d'un partenaire, ou **Implant PHP** (ci-dessous) ;
 	- **Adresse** : celle que donne le partenaire, `https://…` ; `{filename}` y devient le nom du fichier de chaque document, `https://rds.example/push/{filename}`, car chaque document part dans sa propre demande ;
@@ -32,7 +32,7 @@ Sans la clé des secrets, que `./install.sh` écrit dans `machincast.toml`, la f
 Sans adresse d'envoi chez le partenaire, le plugin dépose lui-même les fichiers sur un site web, par un petit script PHP à y placer, l'implant ([#665](https://github.com/dascritch/machincast/issues/665)) : le partenaire, ou un appareil, n'a plus qu'à lire les fichiers, par exemple `https://radio.example/direct/onair.xml`.
 
 1. Créer la destination, puis choisir **Mode d'envoi** : **Implant PHP**.
-2. **Générer l'implant PHP…**, puis choisir où l'écrire sur le poste : le script `implant_machincast_XXXX.php` y est écrit, et la destination enregistrée avec sa clé.
+2. **Générer l'implant PHP…**, puis choisir où l'écrire sur le poste : le script `implant_machincast_XXXX.php` y est écrit, et la destination enregistrée avec sa clé ; une fenêtre dit où il est écrit, ou pourquoi il ne l'est pas (aucune destination choisie, pas de clé des secrets, répertoire où l'on ne peut pas écrire).
 3. Copier ce script sur le serveur web, dans le répertoire où les fichiers doivent aller : il n'écrit que là, et seulement des fichiers de 4 à 16 lettres, chiffres ou `_`, avec l'extension `xml`, `json`, `html`, `svg`, `csv`, `jpg` ou `ics`. Il demande PHP 7.2 au moins, avec sodium, présent par défaut.
 4. **Adresse** : celle du script sur le serveur, `https://radio.example/direct/implant_machincast_XXXX.php`, puis **Enregistrer**.
 

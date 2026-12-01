@@ -7,6 +7,23 @@ from machincast import i18n
 TRANSLATIONS: dict[str, dict[str, str]] = {
 	"fr": {
 		# Rendu et envois
+		"Push": "Push",
+		"site web": "site web",
+		"Name": "Nom",
+		"Name of the destination, to find it again, for instance “site web”:": (
+			"Nom de la destination, pour s'y retrouver, par exemple « site web » :"
+		),
+		"Create or choose a destination first.": "Créez d'abord une destination, ou choisissez-en une.",
+		"The PHP implant cannot be generated: {error}": "L'implant PHP ne peut être généré : {error}",
+		"A destination is where and how to send; a publication, the documents to push, when, and to which"
+		" destinations. At each change of event or title, Machin player renders the documents of each enabled"
+		" publication, and sends to each of its destinations those that changed. The secrets are encrypted in"
+		" the database.": (
+			"Une destination, c'est où et comment envoyer ; une publication, les documents à pousser, quand, et à"
+			" quelles destinations. À chaque changement d'événement ou de titre, Machin player rend les documents de"
+			" chaque publication active, et envoie à chacune de ses destinations ceux qui ont changé. Les secrets sont"
+			" chiffrés en base."
+		),
 		"line {line}: {reason}": "ligne {line} : {reason}",
 		"not an absolute path: {path}": "pas un chemin absolu : {path}",
 		"file larger than 10 MiB: {path}": "fichier de plus de 10 Mio : {path}",
@@ -14,13 +31,6 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"push: the destination “{name}” failed": "push : la destination « {name} » a échoué",
 		"push: the antenna could not be read": "push : l'antenne n'a pu être lue",
 		# Fenêtre
-		"A publication is the documents to push, and when; a destination, where and how to send them. At each"
-		" change of event or title, Machin player renders the documents of each enabled publication, and sends"
-		" to each of its destinations those that changed. The secrets are encrypted in the database.": (
-			"Une publication, ce sont les documents à pousser, et quand ; une destination, où et comment les envoyer. À"
-			" chaque changement d'événement ou de titre, Machin player rend les documents de chaque publication active,"
-			" et envoie à chacune de ses destinations ceux qui ont changé. Les secrets sont chiffrés en base."
-		),
 		"Publications": "Publications",
 		"Destinations": "Destinations",
 		"Delete": "Supprimer",
@@ -71,7 +81,6 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		# Destinations
 		"New destination…": "Nouvelle destination…",
 		"New destination": "Nouvelle destination",
-		"Name of the destination (letters, digits, _ and -):": "Nom de la destination (lettres, chiffres, _ et -) :",
 		"Sending mode": "Mode d'envoi",
 		"PHP implant": "Implant PHP",
 		"Address": "Adresse",

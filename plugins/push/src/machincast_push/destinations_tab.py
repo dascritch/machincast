@@ -1,6 +1,7 @@
 """L'onglet « Destinations » de la fenêtre du plugin « push » (https://github.com/dascritch/machincast/issues/123).
 
-À gauche, les destinations ; à droite, celle choisie : son mode d'envoi, HTTP ou l'implant PHP
+À gauche, les destinations, sous le nom que l'équipe leur donne, « site web », d'où se tire leur clé en base, site_web ;
+à droite, celle choisie : son nom, son mode d'envoi, HTTP ou l'implant PHP
 (https://github.com/dascritch/machincast/issues/665), son adresse, où « {filename} » devient le nom du fichier envoyé en
 HTTP, sa méthode, son authentification et ses tentatives. Un mot de passe, un jeton ou la valeur d'un en-tête ne sont
 jamais réaffichés : laissés vides, ils gardent la valeur enregistrée. « Générer l'implant PHP… » crée une nouvelle paire
@@ -23,6 +24,7 @@ from PySide6.QtWidgets import (
 	QLabel,
 	QLineEdit,
 	QListWidget,
+	QListWidgetItem,
 	QPlainTextEdit,
 	QPushButton,
 	QSpinBox,
@@ -31,7 +33,6 @@ from PySide6.QtWidgets import (
 )
 
 from machincast import created_files
-from machincast.configuration import PLUGIN_NAME
 from machincast.shared import parameters
 from machincast_push import implant, model
 from machincast_push.model import Destination
@@ -74,7 +75,7 @@ class DestinationsTab(QWidget):
 		self.pending_implant: implant.Implant | None = None
 		self.destination_list = QListWidget(self)
 		self.destination_list.setObjectName("destination_list")
-		self.destination_list.currentTextChanged.connect(self._show)
+		self.destination_list.currentItemChanged.connect(self._item_chosen)
 		new = QPushButton(t("New destination…"), self)
 		new.setObjectName("new_destination")
 		new.clicked.connect(self._ask_name)
@@ -107,6 +108,8 @@ class DestinationsTab(QWidget):
 		return field
 
 	def _build_fields(self) -> None:
+		self.label = self._line("label")
+		self.label.setPlaceholderText(t("site web"))
 		self.transport = QComboBox(self)
 		self.transport.setObjectName("transport")
 		for value, text in TRANSPORT_LABELS:
@@ -143,6 +146,7 @@ class DestinationsTab(QWidget):
 		self.implant_note.setObjectName("implant_note")
 		self.implant_note.setWordWrap(True)
 		for label, field in (
+			("Name", self.label),
 			("Sending mode", self.transport),
 			("Address", self.url),
 			("Method", self.method),
@@ -161,18 +165,21 @@ class DestinationsTab(QWidget):
 	# ─── Liste ──────────────────────────────────────────────
 
 	def reload(self, chosen: str | None = None) -> None:
-		"""Relit les destinations de la base, et choisit celle-ci, ou la première."""
+		"""Relit les destinations de la base, et choisit celle-ci (par sa clé), ou la première, par leur nom."""
 		self.stored = {}
 		try:
 			with self.shared.open_base() as connection, connection.transaction():
-				self.stored = model.read_destinations(connection, self.shared.key)
+				self.stored = model.read_destinations(connection, self.shared.current_key())
 		except (psycopg.Error, parameters.WrongSecretKey) as error:
 			self.shared.tell(t("The destinations cannot be read: {error}").format(error=error))
 		self.destination_list.blockSignals(True)
 		self.destination_list.clear()
-		self.destination_list.addItems(sorted(self.stored))
+		for destination in self._sorted():
+			self._add_item(destination)
 		self.destination_list.blockSignals(False)
-		names = sorted(self.stored)
+		names = []
+		for destination in self._sorted():
+			names.append(destination.name)
 		if (chosen is None) and (names != []):
 			chosen = names[0]
 		if chosen is not None:
@@ -180,37 +187,56 @@ class DestinationsTab(QWidget):
 		else:
 			self._show("")
 
+	def _sorted(self) -> list[Destination]:
+		found = list(self.stored.values())
+		found.sort(key=Destination.display)
+		return found
+
+	def _add_item(self, destination: Destination) -> None:
+		item = QListWidgetItem(destination.display(), self.destination_list)
+		item.setData(Qt.ItemDataRole.UserRole, destination.name)
+		item.setToolTip(destination.name)
+
 	def choose(self, name: str) -> None:
-		found = self.destination_list.findItems(name, Qt.MatchFlag.MatchExactly)
-		if found != []:
-			self.destination_list.setCurrentItem(found[0])
+		"""Choisit la destination de cette clé."""
+		for row in range(self.destination_list.count()):
+			item = self.destination_list.item(row)
+			if item.data(Qt.ItemDataRole.UserRole) == name:
+				self.destination_list.setCurrentItem(item)
 		self._show(name)
 
+	def _item_chosen(self, item: QListWidgetItem | None, _previous: QListWidgetItem | None) -> None:
+		if item is not None:
+			self._show(str(item.data(Qt.ItemDataRole.UserRole)))
+
 	def current_name(self) -> str:
+		"""La clé de la destination choisie, ou "" sans destination."""
 		item = self.destination_list.currentItem()
 		if item is None:
 			return ""
-		return item.text()
+		return str(item.data(Qt.ItemDataRole.UserRole))
 
 	def _ask_name(self) -> None:
-		name, accepted = QInputDialog.getText(
-			self, t("New destination"), t("Name of the destination (letters, digits, _ and -):")
+		label, accepted = QInputDialog.getText(
+			self, t("New destination"), t("Name of the destination, to find it again, for instance “site web”:")
 		)
 		if accepted:
-			self.create_destination(name.strip())
+			self.create_destination(label.strip())
 
-	def create_destination(self, name: str) -> None:
-		"""Une nouvelle destination, à enregistrer : son nom, de lettres, de chiffres, de « _ » et de « - »."""
-		if (not PLUGIN_NAME.match(name)) or (name in self.stored):
-			self.shared.tell(t("“{name}” is not a free name").format(name=name))
+	def create_destination(self, label: str) -> None:
+		"""Une nouvelle destination, à enregistrer : le nom que l'équipe lui donne, « site web » ; sa clé en base en est
+		tirée, site_web."""
+		if label == "":
 			return
-		self.stored[name] = Destination(name=name)
-		self.destination_list.addItem(name)
+		name = model.slug(label, self.stored)
+		self.stored[name] = Destination(name=name, label=label)
+		self._add_item(self.stored[name])
 		self.choose(name)
 
 	def _show(self, name: str) -> None:
 		destination = self.stored.get(name, Destination(name=""))
 		self.pending_implant = None
+		self.label.setText(destination.label)
 		self.transport.setCurrentIndex(max(self.transport.findData(destination.transport), 0))
 		self.url.setText(destination.url)
 		self.method.setCurrentText(destination.method)
@@ -241,6 +267,7 @@ class DestinationsTab(QWidget):
 		ni authentification, ni mot de passe, ni jeton, ni en-têtes ; seul HTTP les montre, chacun selon l'authentification."""
 		chosen = self.authentication.currentData()
 		over_http = self.transport.currentData() == model.HTTP
+		self.implant_button.setEnabled(self.current_name() != "")
 		for field, shown in (
 			(self.method, over_http),
 			(self.authentication, over_http),
@@ -289,6 +316,7 @@ class DestinationsTab(QWidget):
 			implant_name, public_key = self.pending_implant.name, self.pending_implant.public_key
 		return Destination(
 			name=name,
+			label=self.label.text().strip(),
 			transport=str(self.transport.currentData()),
 			url=self.url.text().strip(),
 			method=self.method.currentText(),
@@ -315,10 +343,10 @@ class DestinationsTab(QWidget):
 					(model.DESTINATIONS, destination.name),
 					model.destination_public(destination),
 					self._secret_changes(),
-					self.shared.key,
+					self.shared.current_key(),
 				)
 		except (psycopg.Error, parameters.MissingSecretKey, parameters.WrongSecretKey) as error:
-			self.shared.tell(t("The destination cannot be saved: {error}").format(error=error))
+			self.shared.notify(t("The destination cannot be saved: {error}").format(error=error), failure=True)
 			return False
 		self.reload(destination.name)
 		self.saved.emit()
@@ -348,8 +376,14 @@ class DestinationsTab(QWidget):
 	def generate_implant(self, directory: Path) -> Path | None:
 		"""Génère l'implant PHP de la destination : une nouvelle paire de clés et un nouveau jeton, enregistrés chiffrés
 		avec elle, puis son script, écrit dans ce répertoire. Un implant déjà posé ne la reconnaît plus."""
-		if self.shared.key is None:
-			self.shared.tell(t("The destination cannot be saved: {error}").format(error=parameters.MissingSecretKey()))
+		if self.current_name() == "":
+			self.shared.notify(t("Create or choose a destination first."), failure=True)
+			return None
+		if self.shared.current_key() is None:
+			self.shared.notify(
+				t("The PHP implant cannot be generated: {error}").format(error=parameters.MissingSecretKey()),
+				failure=True,
+			)
 			return None
 		self.transport.setCurrentIndex(max(self.transport.findData(model.IMPLANT), 0))
 		generated = implant.new_implant()
@@ -360,12 +394,13 @@ class DestinationsTab(QWidget):
 		try:
 			created_files.write_text(path, implant.script(generated))
 		except OSError as error:
-			self.shared.tell(t("The PHP implant cannot be written: {error}").format(error=error))
+			self.shared.notify(t("The PHP implant cannot be written: {error}").format(error=error), failure=True)
 			return None
-		self.shared.tell(
+		self.shared.notify(
 			t(
 				"PHP implant written: {path}. Place it on the web server, in the directory where the files go, then give"
 				" its address here, and save."
-			).format(path=path)
+			).format(path=path),
+			failure=False,
 		)
 		return path
