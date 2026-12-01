@@ -22,6 +22,7 @@ enabled = ["push"]
 
 # Une destination : où et comment envoyer.
 [parameters.push_destination.rds]
+label = "RDS FM"                   # le nom que montre la fenêtre du plugin
 transport = "http"                 # http, ou implant (l'implant PHP, généré par la fenêtre du plugin)
 url = "https://rds.example/push/{filename}"
 method = "POST"

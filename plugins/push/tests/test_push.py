@@ -27,7 +27,7 @@ from machincast_push.model import Destination, Document, Publication
 from machincast_push.pushing import FAILED, Incidents, Pusher, incident_message
 from machincast_push.rendering import Rendered
 from machincast_push.window import PushWindow
-from PySide6.QtWidgets import QComboBox, QFormLayout, QLabel, QLineEdit, QPushButton, QWidget
+from PySide6.QtWidgets import QComboBox, QFormLayout, QLabel, QLineEdit, QListWidget, QPushButton, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from receiver import Receiver
@@ -62,6 +62,7 @@ class Context:
 	content_type: str = "application/xml"
 	encoding: str = "utf-8"
 	images: Path | None = None
+	configuration_file: Path | None = None
 	clock: FixedClock = field(default_factory=lambda: FixedClock(NOW))
 	pusher: Pusher | None = None
 	window: PushWindow | None = None
@@ -510,8 +511,12 @@ def parent(qtbot: QtBot) -> Iterator[QWidget]:
 
 def _configuration(context: Context, tmp_path: Path) -> Configuration:
 	sample = configuration_test()
+	path = sample.path
+	if context.configuration_file is not None:
+		path = context.configuration_file
 	return dataclasses.replace(
 		sample,
+		path=path,
 		parameters=Parameters(key=context.key),
 		player=Player(state_socket=tmp_path / "absente.sock", intranet_socket=tmp_path / "absente-intranet.sock"),
 		metadata=METADATA,
@@ -525,7 +530,7 @@ def window(context: Context) -> PushWindow:
 
 @when("la fenêtre du plugin s'ouvre")
 def opens(context: Context, parent: QWidget, tmp_path: Path) -> None:
-	context.window = PushWindow(_configuration(context, tmp_path), _interface, parent, FixedClock(NOW))
+	context.window = PushWindow(_configuration(context, tmp_path), _interface, parent, FixedClock(NOW), popups=False)
 
 
 @when(parsers.re(r"je crée la destination « (?P<name>[^»]+) »$"))
@@ -894,3 +899,70 @@ def only_script(context: Context) -> None:
 	for path in context.directory.iterdir():
 		names.append(path.name)
 	assert names == [context.implanted.name]
+
+
+# ─── Onglets, noms des destinations, génération de l'implant ───
+
+
+@then(parsers.re(r"les onglets de la fenêtre sont (?P<names>.+)$"))
+def tab_names(context: Context, names: str) -> None:
+	tabs = window(context).tabs
+	found = []
+	for index in range(tabs.count()):
+		found.append(tabs.tabText(index))
+	assert found == re.findall(r"« ([^»]+) »", names)
+
+
+@then(parsers.parse("la destination « {name} » est en base, sous le nom « {label} »"))
+def destination_label(context: Context, name: str, label: str) -> None:
+	assert _stored(context, model.DESTINATIONS, name).public["label"] == label
+
+
+def _texts(widget: QListWidget) -> list[str]:
+	found = []
+	for row in range(widget.count()):
+		found.append(widget.item(row).text())
+	return found
+
+
+@then(parsers.parse("la liste des destinations montre « {label} »"))
+def destination_listed(context: Context, label: str) -> None:
+	assert _texts(window(context).destinations.destination_list) == [label]
+
+
+@then(parsers.parse("la publication propose de cocher « {label} »"))
+def destination_offered(context: Context, label: str) -> None:
+	assert _texts(window(context).publications.destination_checks) == [label]
+
+
+@then("le bouton « Générer l'implant PHP… » est inactif")
+def generate_disabled(context: Context) -> None:
+	assert not window(context).destinations.implant_button.isEnabled()
+
+
+@then("le répertoire de l'implant est vide")
+def empty_directory(context: Context) -> None:
+	assert context.directory is not None
+	assert list(context.directory.iterdir()) == []
+
+
+@when("je génère l'implant PHP sans destination dans un répertoire")
+def generates_without_destination(context: Context, tmp_path: Path) -> None:
+	context.directory = tmp_path / "site"
+	context.directory.mkdir()
+	assert window(context).destinations.generate_implant(context.directory) is None
+
+
+@given("un machincast.toml sans clé des secrets, que la fenêtre lit à son ouverture")
+def file_without_key(context: Context, tmp_path: Path) -> None:
+	context.key = None
+	context.configuration_file = tmp_path / "machincast.toml"
+	context.configuration_file.write_text(configuration_test().path.read_text(encoding="utf-8"), encoding="utf-8")
+
+
+@when(parsers.parse("./install.sh écrit dans ce machincast.toml la clé des secrets « {key} »"))
+def install_writes_key(context: Context, key: str) -> None:
+	assert context.configuration_file is not None
+	text = context.configuration_file.read_text(encoding="utf-8")
+	context.configuration_file.write_text(f'{text}\n[parameters]\nkey = "{key}"\n', encoding="utf-8")
+	context.key = key

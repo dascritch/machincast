@@ -199,6 +199,19 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 		Et je choisis la destination « rds_fm »
 		Alors le champ « Mot de passe » est vide, et dit « enregistré, laisser vide pour le garder »
 
+	Scénario: Les destinations viennent d'abord, les publications ensuite
+		Quand la fenêtre du plugin s'ouvre
+		Alors les onglets de la fenêtre sont « Destinations », « Publications »
+
+	Scénario: Une destination a le nom que l'équipe lui donne, sa clé en base en est tirée
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la destination « Site web »
+		Et j'enregistre la destination
+		Alors la destination « site_web » est en base, sous le nom « Site web »
+		Et la liste des destinations montre « Site web »
+		Quand je crée la publication « emission »
+		Alors la publication propose de cocher « Site web »
+
 	Plan du scénario: Une destination ne montre que les champs utiles à son mode d'envoi et à son authentification
 		Quand la fenêtre du plugin s'ouvre
 		Et je crée la destination « site »
@@ -294,6 +307,22 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 		Et la destination « site » est en base, envoyée par l'implant PHP, avec sa clé publique et le nom du script
 		Et la destination « site » a, chiffrés, une clé privée et un jeton de 8 caractères \w, que le script ne contient pas
 		Et le script embarque la clé publique de la destination et son jeton
+
+	Scénario: Sans destination, l'implant ne se génère pas, et la fenêtre dit pourquoi
+		Quand la fenêtre du plugin s'ouvre
+		Alors le bouton « Générer l'implant PHP… » est inactif
+		Quand je génère l'implant PHP sans destination dans un répertoire
+		Alors le résultat dit « Créez d'abord une destination »
+		Et le répertoire de l'implant est vide
+
+	Scénario: La clé des secrets que ./install.sh écrit après l'ouverture de la fenêtre sert aussitôt à générer l'implant
+		Étant donné un machincast.toml sans clé des secrets, que la fenêtre lit à son ouverture
+		Quand la fenêtre du plugin s'ouvre
+		Et ./install.sh écrit dans ce machincast.toml la clé des secrets « une-cle-de-chiffrement-de-32-caracteres »
+		Et je crée la destination « site »
+		Et je génère l'implant PHP de la destination dans un répertoire
+		Alors le répertoire a un script « implant_machincast_XXXX.php », XXXX de 4 caractères \w
+		Et le résultat dit « Implant PHP écrit »
 
 	Scénario: Un implant reçoit tous les documents d'une publication d'un coup, et ceux d'une autre publication
 		Étant donné la destination « site » envoyée par un implant PHP, servi par PHP

@@ -191,7 +191,7 @@ class PublicationsTab(QWidget):
 		try:
 			with self.shared.open_base() as connection, connection.transaction():
 				self.stored = model.read_publications(connection)
-				self.destinations = model.read_destinations(connection, self.shared.key)
+				self.destinations = model.read_destinations(connection, self.shared.current_key())
 		except (psycopg.Error, parameters.WrongSecretKey) as error:
 			self.shared.tell(t("The publications cannot be read: {error}").format(error=error))
 		self.publication_list.blockSignals(True)
@@ -211,7 +211,7 @@ class PublicationsTab(QWidget):
 		shown = self.shown_publication()
 		try:
 			with self.shared.open_base() as connection, connection.transaction():
-				self.destinations = model.read_destinations(connection, self.shared.key)
+				self.destinations = model.read_destinations(connection, self.shared.current_key())
 		except (psycopg.Error, parameters.WrongSecretKey) as error:
 			self.shared.tell(t("The publications cannot be read: {error}").format(error=error))
 		self._fill_destinations(shown.destinations)
@@ -246,16 +246,21 @@ class PublicationsTab(QWidget):
 
 	def _fill_destinations(self, ticked: tuple[str, ...]) -> None:
 		self.destination_checks.clear()
-		for name in sorted(self.destinations):
-			item = QListWidgetItem(name, self.destination_checks)
+		shown = list(self.destinations.values())
+		shown.sort(key=Destination.display)
+		for destination in shown:
+			name = destination.name
+			item = QListWidgetItem(destination.display(), self.destination_checks)
+			item.setData(Qt.ItemDataRole.UserRole, name)
 			item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
 			state = Qt.CheckState.Unchecked
 			if name in ticked:
 				state = Qt.CheckState.Checked
 			item.setCheckState(state)
 
-	def tick_destination(self, name: str, *, ticked: bool = True) -> None:
-		found = self.destination_checks.findItems(name, Qt.MatchFlag.MatchExactly)
+	def tick_destination(self, shown: str, *, ticked: bool = True) -> None:
+		"""Coche la destination de ce nom."""
+		found = self.destination_checks.findItems(shown, Qt.MatchFlag.MatchExactly)
 		state = Qt.CheckState.Unchecked
 		if ticked:
 			state = Qt.CheckState.Checked
@@ -267,7 +272,7 @@ class PublicationsTab(QWidget):
 		for row in range(self.destination_checks.count()):
 			item = self.destination_checks.item(row)
 			if item.checkState() == Qt.CheckState.Checked:
-				found.append(item.text())
+				found.append(str(item.data(Qt.ItemDataRole.UserRole)))
 		return tuple(found)
 
 	def _show(self, name: str) -> None:
@@ -383,7 +388,7 @@ class PublicationsTab(QWidget):
 					return t(
 						"The PHP implant of “{destination}” takes file names of 4 to 16 letters, digits or _, and the"
 						" extension xml, json, html, svg, csv, jpg or ics: {name}"
-					).format(destination=name, name=document.filename)
+					).format(destination=destination.display(), name=document.filename)
 		return None
 
 	def save(self) -> bool:
@@ -495,7 +500,7 @@ class PublicationsTab(QWidget):
 				text = t("Not sent: {reason}").format(reason=outcome.reason)
 				if outcome.success:
 					text = t("Sent: {reason}").format(reason=outcome.reason)
-				lines.append(f"“{destination.name}”: {text}")
+				lines.append(f"“{destination.display()}”: {text}")
 			answers.sent.emit("\n".join(lines))
 
 		thread = threading.Thread(target=run, name="push trial", daemon=True)
