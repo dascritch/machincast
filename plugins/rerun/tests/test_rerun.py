@@ -1,0 +1,543 @@
+"""Scénarios des rediffusions (https://github.com/dascritch/machincast/issues/664).
+
+Les événements sont en base de test ; le plugin s'abonne au point « grid.substitutions » des plugins du binaire
+(machincast.plugins.active), que tests/conftest.py remet à vide après chaque scénario, comme le plugin
+« alternation » quand un scénario le charge. La section de la fiche est ouverte seule, au rôle
+machincast_interface, à une heure fixe.
+"""
+
+import json
+import re
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
+from typing import Any
+
+import machincast_rerun
+import psycopg
+import pytest
+from machincast_alternation import rotation
+from machincast_alternation.section import AlternationSection
+from machincast_rerun import notes, replay
+from machincast_rerun.section import RerunLine, RerunSection
+from PySide6.QtCore import QTime
+from PySide6.QtWidgets import QComboBox, QFormLayout, QLabel
+from pytest_bdd import given, parsers, scenarios, then, when
+from pytestqt.qtbot import QtBot
+from tests.database_fixtures import sample_database_parameters
+from tests.interface_steps import Context as InterfaceContext
+from tests.interface_steps import date_or_none, opened_card
+
+from conftest import PLUGIN
+from machincast import plugins
+from machincast.clock import FixedClock
+from machincast.database import Role, open_connection
+from machincast.interface import lists
+from machincast.interface.card import Refusal
+from machincast.interface.event_card import EventCard
+from machincast.interface.lists import Line, read_events
+from machincast.shared import grid
+
+scenarios(str(PLUGIN / "tests" / "features" / "rerun.feature"))
+
+Connection = psycopg.Connection[tuple[object, ...]]
+DAYS = {"lundi": "monday", "mardi": "tuesday", "mercredi": "wednesday", "jeudi": "thursday"}
+
+
+@dataclass
+class Context:
+	read: list[grid.Event] = field(default_factory=list)
+	section: RerunSection | None = None
+	connection: Connection | None = None
+	settings: list[bool] = field(default_factory=list)
+	opened: list[tuple[str, int, str]] = field(default_factory=list)
+	lines: list[Line] = field(default_factory=list)
+
+
+@pytest.fixture
+def context(qtbot: QtBot) -> Iterator[Context]:
+	found = Context()
+	yield found
+	if found.connection is not None:
+		found.connection.close()
+
+
+def _identifier(connection: Connection, name: str) -> int:
+	found = connection.execute("SELECT id FROM events WHERE internal_name = %s", (name,)).fetchone()
+	assert found is not None, name
+	return int(str(found[0]))
+
+
+def _names(text: str) -> list[str]:
+	return re.findall(r"« ([^»]+) »", text)
+
+
+def _texts(box: QComboBox) -> list[str]:
+	found = []
+	for index in range(box.count()):
+		found.append(box.itemText(index))
+	return found
+
+
+def _choose(box: QComboBox, text: str) -> None:
+	index = box.findText(text)
+	assert index >= 0, (text, _texts(box))
+	box.setCurrentIndex(index)
+
+
+# ─── Étant donné ───────────────────────────────────────────
+
+
+@given("les événements :")
+def events(empty_database: Connection, datatable: list[list[str]]) -> None:
+	for name, priority, start, end, days in datatable[1:]:
+		day_list = []
+		if days.strip():
+			day_list.append(days.strip())
+		empty_database.execute(
+			"INSERT INTO events (internal_name, priority, starts_at, ends_at, recurrence_days)"
+			" VALUES (%s, %s, %s, %s, %s::weekday[])",
+			(name.strip(), priority.strip(), date_or_none(start.strip()), date_or_none(end.strip()), day_list),
+		)
+
+
+@given("le plugin des rediffusions, chargé")
+def loaded() -> None:
+	plugins.active().points.subscribe("rerun", "grid.substitutions", lambda _data: replay.substitution())
+
+
+@given("le plugin des émissions en alternance, chargé")
+def alternation_loaded() -> None:
+	plugins.active().points.subscribe("alternation", "grid.substitutions", lambda _data: rotation.substitution())
+
+
+@given("le plugin des rediffusions, chargé dans l'interface")
+def loaded_in_interface() -> None:
+	plugins.active().points.subscribe("rerun", "interface.events_list", lambda data: notes.notes(data["connection"]))
+
+
+def _properties(connection: Connection, name: str, value: dict[str, Any]) -> None:
+	connection.execute(
+		"UPDATE events SET properties = properties || %s::jsonb WHERE internal_name = %s", (json.dumps(value), name)
+	)
+
+
+@given(
+	parsers.re(
+		r"la rediffusion « (?P<name>[^»]+) » de « (?P<source>[^»]+) », J\+(?P<offset>\d+), le (?P<day>\w+) de"
+		r" (?P<start>\d\d:\d\d) à (?P<end>\d\d:\d\d), (?P<mode>ses mêmes sonores|sa liste)$"
+	)
+)
+def rerun_event(
+	empty_database: Connection, name: str, source: str, offset: str, day: str, start: str, end: str, mode: str
+) -> None:
+	"""Le premier jour de la semaine nommée, à partir du lundi 30 novembre 2026."""
+	weekday = list(DAYS.values()).index(DAYS[day])
+	first = date(2026, 11, 30) + timedelta(days=weekday)
+	stored = {
+		"source": _identifier(empty_database, source),
+		"offset": int(offset),
+		"sounds": mode == "ses mêmes sonores",
+	}
+	empty_database.execute(
+		"INSERT INTO events (internal_name, priority, starts_at, ends_at, recurrence_days, properties)"
+		" VALUES (%s, 'show', %s, %s, %s::weekday[], %s::jsonb)",
+		(
+			name,
+			date_or_none(f"{first} {start}"),
+			date_or_none(f"{first} {end}"),
+			[DAYS[day]],
+			json.dumps({"rerun": stored}),
+		),
+	)
+
+
+@given(parsers.parse("la session du « {day} » de « {name} » est annulée"))
+def cancelled(empty_database: Connection, day: str, name: str) -> None:
+	empty_database.execute(
+		"INSERT INTO event_skips (event_id, day) VALUES (%s, %s)", (_identifier(empty_database, name), day)
+	)
+
+
+@given(parsers.re(r"l'alternance de « (?P<meta>[^»]+) » : (?P<ranks>«.+»)$"))
+def alternation(empty_database: Connection, meta: str, ranks: str) -> None:
+	candidates = []
+	rotation_ranks = {}
+	for rank, name in enumerate(_names(ranks), start=1):
+		identifier = _identifier(empty_database, name)
+		if identifier not in candidates:
+			candidates.append(identifier)
+		rotation_ranks[str(rank)] = identifier
+	_properties(
+		empty_database,
+		meta,
+		{"alternation": {"mode": "monthly", "candidates": candidates, "rotation": rotation_ranks}},
+	)
+
+
+@given(parsers.parse("« {name} » ne joue qu'une semaine sur deux, la semaine paire"))
+def fortnightly(empty_database: Connection, name: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/661 : la semaine ISO paire."""
+	_properties(empty_database, name, {"alternation": {"frequency": "fortnightly", "week": 2}})
+
+
+# ─── La grille ─────────────────────────────────────────────
+
+
+@when("la grille est lue")
+def read(empty_database: Connection, context: Context) -> None:
+	context.read = grid.read_grid(empty_database)
+
+
+def _moment(text: str) -> datetime:
+	return datetime.fromisoformat(text)
+
+
+def _active(context: Context, instant: str) -> grid.Occurrence | None:
+	return grid.active_event(context.read, _moment(instant).astimezone())
+
+
+@then(
+	parsers.re(
+		r"à « (?P<instant>[^»]+) », l'événement actif est « (?P<name>[^»]+) », de « (?P<start>[^»]+) » à"
+		r" « (?P<end>[^»]+) »$"
+	)
+)
+def active(context: Context, instant: str, name: str, start: str, end: str) -> None:
+	found = _active(context, instant)
+	assert found is not None
+	assert (found.event.name, found.start, found.end) == (name, _moment(start), _moment(end))
+
+
+@then(parsers.parse("à « {instant} », le fil musical « {name} » joue"))
+def background(context: Context, instant: str, name: str) -> None:
+	found = _active(context, instant)
+	assert (found is not None) and (found.event.name == name), found
+
+
+@then(
+	parsers.re(
+		r"à « (?P<instant>[^»]+) », il rejoue (?P<mode>les mêmes sonores|la liste) de la session de « (?P<name>[^»]+) »"
+		r" du « (?P<day>[^»]+) »$"
+	)
+)
+def replays(empty_database: Connection, context: Context, instant: str, mode: str, name: str, day: str) -> None:
+	found = _active(context, instant)
+	assert found is not None
+	replay_found = found.event.replaying
+	assert replay_found is not None
+	assert (replay_found.event, replay_found.day, replay_found.sounds) == (
+		_identifier(empty_database, name),
+		date.fromisoformat(day),
+		mode == "les mêmes sonores",
+	)
+
+
+# ─── La section ────────────────────────────────────────────
+
+
+def _open(context: Context, qtbot: QtBot, identifier: int, moment: str) -> None:
+	if context.connection is not None:
+		context.connection.close()
+	socket, database = sample_database_parameters()
+	context.connection = open_connection(socket, database, Role.INTERFACE)
+	clock = FixedClock(datetime.fromisoformat(moment).astimezone())
+	section = RerunSection(context.connection, clock)
+	qtbot.addWidget(section)
+	section.replaces_settings.connect(context.settings.append)
+	section.opens.connect(lambda category, number, name: context.opened.append((category, number, name)))
+	with context.connection.transaction():
+		section.read(identifier)
+	section.show()
+	context.section = section
+
+
+def _section(context: Context) -> RerunSection:
+	assert context.section is not None
+	return context.section
+
+
+@when(parsers.parse("j'ouvre la section des rediffusions de « {name} », le « {moment} »"))
+def open_section(empty_database: Connection, context: Context, qtbot: QtBot, name: str, moment: str) -> None:
+	_open(context, qtbot, _identifier(empty_database, name), moment)
+
+
+@when("j'ajoute une rediffusion")
+def add(context: Context) -> None:
+	_section(context).add_line()
+
+
+def _set(line: RerunLine, offset: str, hour: str, mode: str, when_text: str) -> None:
+	_choose(line.offset, offset)
+	hours, minutes = hour.split(":")
+	line.hour.setTime(QTime(int(hours), int(minutes)))
+	_choose(line.mode, mode)
+	_choose(line.when, when_text)
+
+
+@when(
+	parsers.re(
+		r"j'ajoute une rediffusion, « (?P<offset>[^»]+) » à (?P<hour>\d\d:\d\d), « (?P<mode>[^»]+) »,"
+		r" « (?P<when_text>[^»]+) »$"
+	)
+)
+def add_set(context: Context, offset: str, hour: str, mode: str, when_text: str) -> None:
+	_set(_section(context).add_line(), offset, hour, mode, when_text)
+
+
+@then(parsers.re(r"ses jours sont (?P<labels>«.+»)$"))
+def offsets(context: Context, labels: str) -> None:
+	assert _texts(_section(context).lines[-1].offset) == _names(labels)
+
+
+@then(
+	parsers.re(
+		r"elle propose « (?P<each>[^»]+) », puis une seule fois après les sessions du « (?P<first>[^»]+) »,"
+		r" du « (?P<second>[^»]+) »…$"
+	)
+)
+def sessions_offered(context: Context, each: str, first: str, second: str) -> None:
+	shown = _texts(_section(context).lines[-1].when)
+	assert shown[:3] == [
+		each,
+		f"Une seule fois, après la session du {first}",
+		f"Une seule fois, après la session du {second}",
+	], shown
+	assert len(shown) == 9, shown
+
+
+@when("la section s'enregistre")
+def save(empty_database: Connection, context: Context) -> None:
+	assert context.connection is not None
+	section = _section(context)
+	assert section.identifier is not None
+	with context.connection.transaction():
+		section.write(section.identifier)
+
+
+@then(parsers.parse("la section refuse l'enregistrement : « {message} »"))
+def refused(context: Context, message: str) -> None:
+	assert context.connection is not None
+	section = _section(context)
+	assert section.identifier is not None
+	with pytest.raises(Refusal) as refusal, context.connection.transaction():
+		section.write(section.identifier)
+	assert str(refusal.value) == message
+
+
+@then(
+	parsers.re(
+		r"l'événement « (?P<name>[^»]+) » est une émission, du « (?P<start>[^»]+) » au « (?P<end>[^»]+) »,"
+		r" (?:le « (?P<day>[^»]+) »|sans jour)$"
+	)
+)
+def created(empty_database: Connection, name: str, start: str, end: str, day: str | None) -> None:
+	found = empty_database.execute(
+		"SELECT priority::text, starts_at, ends_at, recurrence_days::text[], public_name FROM events"
+		" WHERE internal_name = %s AND deleted_at IS NULL",
+		(name,),
+	).fetchone()
+	assert found is not None, name
+	days = []
+	if day is not None:
+		days.append(day)
+	assert found == ("show", date_or_none(start), date_or_none(end), days, None)
+
+
+@then(
+	parsers.re(
+		r"ses propriétés sont la rediffusion de « (?P<source>[^»]+) », J\+(?P<offset>\d+),"
+		r" (?P<mode>ses mêmes sonores|sa liste)$"
+	)
+)
+def stored(empty_database: Connection, source: str, offset: str, mode: str) -> None:
+	found = empty_database.execute(
+		"SELECT properties FROM events WHERE properties ? 'rerun' AND deleted_at IS NULL ORDER BY id DESC LIMIT 1"
+	).fetchone()
+	assert found is not None
+	assert found[0] == {
+		"rerun": {
+			"source": _identifier(empty_database, source),
+			"offset": int(offset),
+			"sounds": mode == "ses mêmes sonores",
+		}
+	}
+
+
+@then(
+	parsers.re(
+		r"elle montre « (?P<offset>[^»]+) » à (?P<hour>\d\d:\d\d), « (?P<mode>[^»]+) », « (?P<when_text>[^»]+) »$"
+	)
+)
+def shown_line(context: Context, offset: str, hour: str, mode: str, when_text: str) -> None:
+	shown = []
+	for line in _section(context).lines:
+		shown.append(
+			(
+				line.offset.currentText(),
+				line.hour.time().toString("HH:mm"),
+				line.mode.currentText(),
+				line.when.currentText(),
+			)
+		)
+	assert (offset, hour, mode, when_text) in shown, shown
+
+
+@when(parsers.parse("je règle la première rediffusion à {hour}"))
+def first_hour(context: Context, hour: str) -> None:
+	hours, minutes = hour.split(":")
+	_section(context).lines[0].hour.setTime(QTime(int(hours), int(minutes)))
+
+
+@when("je retire la seconde rediffusion")
+def remove_second(context: Context) -> None:
+	second = _section(context).lines[1]
+	second.removed.emit(second)
+
+
+@then(parsers.parse("l'événement « {name} » est supprimé"))
+def deleted(empty_database: Connection, name: str) -> None:
+	found = empty_database.execute("SELECT deleted_at FROM events WHERE internal_name = %s", (name,)).fetchone()
+	assert (found is not None) and (found[0] is not None)
+
+
+@then(parsers.parse("« {name} » a {count:d} rediffusion"))
+def rerun_count(empty_database: Connection, name: str, count: int) -> None:
+	found = empty_database.execute(
+		"SELECT count(*) FROM events WHERE deleted_at IS NULL AND properties -> 'rerun' ->> 'source' = %s::text",
+		(_identifier(empty_database, name),),
+	).fetchone()
+	assert found == (count,)
+
+
+@then("la section fixe les réglages de l'événement")
+def settings_fixed(context: Context) -> None:
+	assert context.settings == [True]
+	assert _section(context).box.isHidden()
+
+
+@then(parsers.parse("elle dit « {text} »"))
+def says(context: Context, text: str) -> None:
+	shown = re.sub(r"<[^>]+>", "", _section(context).info.text())
+	assert shown == text
+
+
+@when("je clique sur le nom de la source")
+def click_source(context: Context) -> None:
+	link = re.search(r'href="([^"]+)"', _section(context).info.text())
+	assert link is not None
+	_section(context).info.linkActivated.emit(link.group(1))
+
+
+@then(parsers.parse("la section ouvre la fiche de l'événement « {name} »"))
+def opens_card(empty_database: Connection, context: Context, name: str) -> None:
+	assert context.opened == [("event", _identifier(empty_database, name), name)]
+
+
+@given("les sections des rediffusions et des émissions en alternance, dans la fiche d'un événement")
+def card_sections() -> None:
+	def rerun_section(data: Any) -> RerunSection:
+		return RerunSection(data["connection"], data["card"].clock, data["parent"])
+
+	def alternation_section(data: Any) -> AlternationSection:
+		return AlternationSection(data["connection"], data["card"].clock, data["parent"])
+
+	plugins.active().points.subscribe("rerun", "interface.event_card", rerun_section)
+	plugins.active().points.subscribe("alternation", "interface.event_card", alternation_section)
+
+
+def _event_card(interface: InterfaceContext) -> EventCard:
+	card = opened_card(interface)
+	assert isinstance(card, EventCard)
+	return card
+
+
+def _form_labels(card: EventCard) -> list[str]:
+	form = card.ui.form
+	found = []
+	for row in range(form.rowCount()):
+		label = form.itemAt(row, QFormLayout.ItemRole.LabelRole)
+		if (form.isRowVisible(row)) and (label is not None) and (isinstance(label.widget(), QLabel)):
+			text = label.widget()
+			assert isinstance(text, QLabel)
+			found.append(text.text().replace("&", ""))
+	return found
+
+
+@then("la fiche ne montre que son nom interne, sa grille et la section des rediffusions")
+def rerun_card(interface: InterfaceContext) -> None:
+	card = _event_card(interface)
+	alternation_box = card.findChild(AlternationSection, "alternation")
+	rerun_box = card.findChild(RerunSection, "rerun")
+	assert (alternation_box is not None) and (rerun_box is not None)
+	assert _form_labels(card) == ["Nom interne"]
+	assert (card.ui.item_group.isHidden(), card.ui.grid_group.isHidden()) == (True, False)
+	assert (alternation_box.isHidden(), alternation_box.recurrence_box.isHidden()) == (True, True)
+	assert (rerun_box.isHidden(), rerun_box.info.isHidden(), rerun_box.box.isHidden()) == (False, False, True)
+
+
+@then("la fiche montre sa liste, la section des rediffusions et le rythme de l'alternance")
+def source_card(interface: InterfaceContext) -> None:
+	card = _event_card(interface)
+	alternation_box = card.findChild(AlternationSection, "alternation")
+	rerun_box = card.findChild(RerunSection, "rerun")
+	assert (alternation_box is not None) and (rerun_box is not None)
+	assert "Nom public" in _form_labels(card)
+	assert (card.ui.item_group.isHidden(), alternation_box.recurrence_box.isHidden()) == (False, False)
+	assert (rerun_box.box.isHidden(), rerun_box.info.isHidden()) == (False, True)
+
+
+# ─── L'onglet Événements ───────────────────────────────────
+
+
+@when("l'onglet Événements est lu")
+def events_tab(empty_database: Connection, context: Context, monkeypatch: pytest.MonkeyPatch) -> None:
+	monkeypatch.setattr(lists, "CLOCK", FixedClock(datetime(2026, 12, 1, 10).astimezone()))
+	context.lines = read_events(empty_database)
+
+
+@then(parsers.parse("« {name} » a pour récurrence « {recurrence} », sans anomalie"))
+def note_shown(context: Context, name: str, recurrence: str) -> None:
+	for line in context.lines:
+		if line.name == name:
+			assert (line.cells[5], line.anomaly) == (recurrence, "")
+			return
+	raise AssertionError(name)
+
+
+# ─── Le plugin ─────────────────────────────────────────────
+
+
+@dataclass
+class Registered:
+	points: list[str] = field(default_factory=list)
+
+
+@dataclass
+class _Context:
+	executable: str
+	configuration: Any = None
+
+
+@dataclass
+class _Plugin:
+	context: _Context
+	registered: Registered
+
+	def on(self, point: str, function: Any) -> None:
+		self.registered.points.append(point)
+
+
+@pytest.fixture
+def registered() -> Registered:
+	return Registered()
+
+
+@when(parsers.parse("le plugin des rediffusions s'enregistre dans « {executable} »"))
+def register(registered: Registered, executable: str) -> None:
+	machincast_rerun.register(_Plugin(_Context(executable), registered))  # type: ignore[arg-type]
+
+
+@then(parsers.re(r"il s'abonne seulement à (?P<points>.+)"))
+def subscribed(registered: Registered, points: str) -> None:
+	assert registered.points == _names(points)
