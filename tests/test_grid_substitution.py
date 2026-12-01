@@ -121,7 +121,9 @@ def lost_rerun(context: Context, rerun: str) -> None:
 def replays(context: Context, instant: str, name: str, day: str) -> None:
 	found = grid.active_event(context.read, _moment(instant).astimezone())
 	assert found is not None
-	assert found.event.replaying == Replay(context.names[name], date.fromisoformat(day))
+	replay = found.event.replaying
+	assert replay is not None
+	assert (replay.event, replay.day) == (context.names[name], date.fromisoformat(day))
 
 
 @then(parsers.parse("à « {instant} », l'occurrence ne rejoue aucune session"))
@@ -221,3 +223,18 @@ def spaced_sessions(context: Context, name: str, first: str, last: str, starts: 
 	for start, _end in grid.sessions(event, date.fromisoformat(first), date.fromisoformat(last)):
 		found.append(f"{start:%Y-%m-%d %H:%M}")
 	assert found == re.findall(r"« ([^»]+) »", starts)
+
+
+@then(
+	parsers.re(
+		r"à « (?P<instant>[^»]+) », la session rejouée va du « (?P<start>[^»]+) » au « (?P<end>[^»]+) »,"
+		r" le créneau de « [^»]+ »$"
+	)
+)
+def replayed_session(context: Context, instant: str, start: str, end: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/692 : où lire les sonores de la session rejouée."""
+	found = grid.active_event(context.read, _moment(instant).astimezone())
+	assert found is not None
+	replay = found.event.replaying
+	assert replay is not None
+	assert (replay.start, replay.end) == (_moment(start), _moment(end))

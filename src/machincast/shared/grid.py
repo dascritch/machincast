@@ -120,10 +120,15 @@ class Event:
 @dataclass(frozen=True)
 class Replay:
 	"""La session passée qu'une occurrence rejoue (https://github.com/dascritch/machincast/issues/691) : l'événement, et
-	le jour où commence sa session."""
+	le jour où commence sa session ; sounds, elle en rejoue les mêmes sonores, dans le même ordre, plutôt que la liste
+	(https://github.com/dascritch/machincast/issues/692). La grille y ajoute le début et la fin de la session, en heure
+	murale, None sans début connu."""
 
 	event: int
 	day: date
+	sounds: bool = False
+	start: datetime | None = None
+	end: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -844,7 +849,10 @@ class _Resolver:
 		if (source is None) or (depth <= 0):
 			return None
 		played = (self.played(source, replay.day, depth - 1)) or (source)
-		session = (played.replaying) or (Replay(played.id, replay.day))
+		start, end = _session(source, replay.day)
+		session = Replay(played.id, replay.day, replay.sounds, start, end)
+		if played.replaying is not None:
+			session = replace(played.replaying, sounds=replay.sounds)
 		return replace(played, played_by=None, replaying=session)
 
 
@@ -856,6 +864,17 @@ def _holds_session(event: Event, day: date) -> bool:
 	if not _starts_on(event, day, start.date()):
 		return False
 	return (event.deleted_at is None) or (datetime.combine(day, start.time()) < wall_hour(event.deleted_at))
+
+
+def _session(event: Event, day: date) -> tuple[datetime | None, datetime | None]:
+	"""Le début et la fin, en heure murale, de la session de l'événement qui commence ce jour ; sa fin, None sans fin."""
+	if event.start is None:
+		return None, None
+	first = wall_hour(event.start)
+	start = datetime.combine(day, first.time())
+	if event.end is None:
+		return start, None
+	return start, start + (wall_hour(event.end) - first)
 
 
 def read_event(connection: psycopg.Connection[TupleRow], identifier: int) -> Event | None:

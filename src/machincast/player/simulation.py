@@ -234,6 +234,14 @@ class SimulatedHistory:
 				return play.item
 		return IN_DATABASE.last_item(connection, event, since)
 
+	def played_files(self, connection: Connection, event: int, since: datetime, until: datetime | None) -> list[int]:
+		found = IN_DATABASE.played_files(connection, event, since, until)
+		for simulated in self.simulated_plays:
+			play = simulated.play
+			if (play.event == event) and (play.start >= since) and ((until is None) or (play.start < until)):
+				found.append(play.sound)
+		return found
+
 	def last_play(self, connection: Connection) -> LastPlay | None:
 		if self.simulated_plays:
 			play = self.simulated_plays[-1].play

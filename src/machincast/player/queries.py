@@ -286,6 +286,18 @@ def last_item(connection: Connection, event: int, since: datetime | None) -> Tup
 	).fetchone()
 
 
+def played_files(connection: Connection, event: int, since: datetime, until: datetime | None) -> list[TupleRow]:
+	"""Les fichiers joués par l'événement depuis cet instant, et avant l'autre s'il est donné, du plus ancien au plus
+	récent ; sans les streams, qui ne se rejouent pas (https://github.com/dascritch/machincast/issues/692)."""
+	return connection.execute(
+		"SELECT a.sound_id FROM airplay a JOIN sounds s ON s.id = a.sound_id"
+		" WHERE a.event_id = %s AND s.type = 'file' AND a.started_at >= %s"
+		" AND (%s::timestamptz IS NULL OR a.started_at < %s::timestamptz)"
+		" ORDER BY a.started_at, a.id",
+		(event, since, until, until),
+	).fetchall()
+
+
 def listed_files(connection: Connection, events: list[int]) -> list[TupleRow]:
 	"""Les fichiers placés dans la liste de ces événements, ou dans leurs séquences, avec leur emplacement, par
 	événement et dans l'ordre de leur liste (https://github.com/dascritch/machincast/issues/646)."""

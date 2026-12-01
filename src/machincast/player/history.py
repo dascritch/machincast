@@ -65,6 +65,11 @@ class History(Protocol):
 		"""Passage le plus récent, tous événements confondus ; None si l'historique est vide."""
 		...
 
+	def played_files(self, connection: Connection, event: int, since: datetime, until: datetime | None) -> list[int]:
+		"""Les fichiers joués par l'événement depuis cet instant, et avant l'autre s'il est donné, du plus ancien au plus
+		récent, sans les streams (https://github.com/dascritch/machincast/issues/692)."""
+		...
+
 	def last_play_of_banks(self, connection: Connection, banks: Collection[int]) -> datetime | None:
 		"""Début du dernier passage fourni par l'une de ces banques ; None si aucune n'a joué
 		(https://github.com/dascritch/machincast/issues/640)."""
@@ -127,6 +132,9 @@ class HistoryInPlayback:
 
 	def last_play(self, connection: Connection) -> LastPlay | None:
 		return self.source.last_play(connection)
+
+	def played_files(self, connection: Connection, event: int, since: datetime, until: datetime | None) -> list[int]:
+		return self.source.played_files(connection, event, since, until)
 
 	def last_play_of_banks(self, connection: Connection, banks: Collection[int]) -> datetime | None:
 		return self.source.last_play_of_banks(connection, banks)
@@ -228,6 +236,14 @@ class PlannedHistory(HistoryInPlayback):
 				return play.item
 		return self.source.last_item(connection, event, since)
 
+	def played_files(self, connection: Connection, event: int, since: datetime, until: datetime | None) -> list[int]:
+		"""Les fichiers joués, puis ceux prévus : seuls les fichiers se prévoient dans une occurrence qui rejoue."""
+		found = self.source.played_files(connection, event, since, until)
+		for play in self.planned_list:
+			if (play.event == event) and (play.start >= since) and ((until is None) or (play.start < until)):
+				found.append(play.sound)
+		return found
+
 	def last_play(self, connection: Connection) -> LastPlay | None:
 		if not self.planned_list:
 			return self.source.last_play(connection)
@@ -266,6 +282,12 @@ class HistoryInDatabase:
 		if (line is None) or (line[0] is None):
 			return None
 		return int(str(line[0]))
+
+	def played_files(self, connection: Connection, event: int, since: datetime, until: datetime | None) -> list[int]:
+		found = []
+		for line in queries.played_files(connection, event, since, until):
+			found.append(int(str(line[0])))
+		return found
 
 	def last_play(self, connection: Connection) -> LastPlay | None:
 		"""Le passage le plus récent, tous événements confondus ; None si l'historique est vide."""
