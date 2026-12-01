@@ -170,6 +170,7 @@ def colouring(empty_database: Connection, name: str, colour: str) -> None:
 
 
 @given(parsers.parse("la fenêtre du calendrier, ouverte le « {moment} »"))
+@when(parsers.parse("la fenêtre du calendrier se rouvre, le « {moment} »"))
 def opened(context: Context, qtbot: QtBot, moment: str) -> None:
 	configuration = configuration_test()
 	configuration = dataclasses.replace(
@@ -322,3 +323,34 @@ def no_layout(context: Context) -> None:
 @then(parsers.re(r"il s'abonne seulement à (?P<points>.+)"))
 def subscribed(context: Context, points: str) -> None:
 	assert context.points == _names(points)
+
+
+@then(
+	parsers.re(
+		r"elle propose « (?P<format_label>[^»]+) », « (?P<names>[^»]+) », « (?P<layout>[^»]+) »,"
+		r" (?P<cancelled>les sessions annulées|sans les sessions annulées),"
+		r" (?P<extras>sans les rediffusions ni les couleurs|avec les rediffusions et les couleurs)$"
+	)
+)
+def proposes(context: Context, format_label: str, names: str, layout: str, cancelled: str, extras: str) -> None:
+	window = _window(context)
+	assert (window.format.currentText(), window.names.currentText(), window.layout_choice.currentText()) == (
+		format_label,
+		names,
+		layout,
+	)
+	shown = extras == "avec les rediffusions et les couleurs"
+	assert (window.cancelled.isChecked(), window.reruns.isChecked(), window.colours.isChecked()) == (
+		cancelled == "les sessions annulées",
+		shown,
+		shown,
+	)
+
+
+@then(parsers.re(r"« (?P<label>[^»]+) » (?P<state>est cochée|n'est pas cochée)$"))
+def ticked(context: Context, label: str, state: str) -> None:
+	for box in _window(context).findChildren(QCheckBox):
+		if box.text() == label:
+			assert box.isChecked() == (state == "est cochée")
+			return
+	raise AssertionError(label)
