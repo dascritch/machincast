@@ -1,0 +1,108 @@
+# language: fr
+Fonctionnalité: Le calendrier : le planning des semaines à venir, exporté pour l'imprimer
+	En tant que coordinateur d'antenne,
+	je veux pouvoir exporter le planning des programmes des prochaines semaines depuis l'interface graphique,
+	afin de l'imprimer.
+
+	https://github.com/dascritch/machincast/issues/662. La fenêtre du plugin demande la présentation, par semaine ou
+	par jour, les noms, publics ou internes, s'il faut inclure les sessions annulées, indiquer les rediffusions et
+	montrer les couleurs des émissions, les dates et le format : PDF, HTML ou CSV. Le planning est celui de la grille,
+	émissions et spéciaux, avec les plugins « alternation » et « rerun ». Nous sommes le mardi 1er décembre 2026 ; la
+	base garde 30 jours.
+
+	Contexte:
+		Étant donné les événements :
+			| nom           | nom public     | priorité               | début            | fin              | jours     |
+			| Matinale      | La matinale    | show                   | 2026-11-30 07:00 | 2026-11-30 09:00 | monday    |
+			| Mercredi soir |                | show                   | 2026-12-02 20:00 | 2026-12-02 21:00 | wednesday |
+			| Sonia         | Sonia, la voix | show                   | 2026-11-30 10:00 | 2026-11-30 11:00 |           |
+			| Les ahuris    |                | show                   | 2026-12-01 10:00 | 2026-12-01 11:00 |           |
+			| Concert       |                | special                | 2026-12-05 21:00 | 2026-12-05 22:00 |           |
+			| Nuit          |                | background_programming |                  |                  |           |
+		Et l'alternance de « Mercredi soir » : « Sonia », « Les ahuris », « Sonia », « Les ahuris », « Sonia »
+		Et la rediffusion « Matinale bis » de « Matinale », J+1, le mardi de 20:00 à 22:00
+		Et la session du « 2026-12-07 » de « Matinale » est annulée
+		Et les plugins des émissions en alternance et des rediffusions, chargés
+		Et la fenêtre du calendrier, ouverte le « 2026-12-01 10:00 »
+
+	Scénario: La fenêtre propose les quatre semaines à venir, depuis lundi, entre le jour le plus ancien que garde la base et autant de jours après aujourd'hui
+		Alors les dates proposées vont du « 30/11/2026 » au « 27/12/2026 »
+		Et les dates possibles vont du « 02/11/2026 » au « 31/12/2026 »
+
+	Scénario: En CSV, une session par ligne, émissions et spéciaux, sous leurs noms publics, l'alternance et la rediffusion comprises
+		Quand je choisis le format « CSV, pour un tableur », du « 30/11/2026 » au « 06/12/2026 »
+		Et j'exporte le planning dans « planning.csv »
+		Alors le fichier « planning.csv » est :
+			"""
+			Jour;Début;Fin;Émission;Priorité;Rediffusion du;Annulée;Couleur
+			2026-11-30;07:00;09:00;La matinale;Émission;;;
+			2026-12-01;20:00;22:00;La matinale;Émission;2026-11-30;;
+			2026-12-02;20:00;21:00;Sonia, la voix;Émission;;;
+			2026-12-05;21:00;22:00;Concert;Spécial;;;
+			"""
+		Et la fenêtre dit « 4 sessions exportées dans »
+
+	Scénario: Les noms internes, les sessions annulées incluses, sans indiquer les rediffusions
+		Quand je choisis le format « CSV, pour un tableur », du « 07/12/2026 » au « 09/12/2026 »
+		Et je choisis « Noms internes »
+		Et je coche « Inclure les sessions annulées, marquées « (annulée) » »
+		Et je décoche « Indiquer les rediffusions : « (rediffusion du 02/12/2026) » »
+		Et j'exporte le planning dans « planning.csv »
+		Alors le fichier « planning.csv » est :
+			"""
+			Jour;Début;Fin;Émission;Priorité;Rediffusion du;Annulée;Couleur
+			2026-12-07;07:00;09:00;Matinale;Émission;;oui;
+			2026-12-09;20:00;21:00;Les ahuris;Émission;;;
+			"""
+
+	Scénario: En HTML, par jour, chaque session a la couleur de son émission et indique sa rediffusion
+		Étant donné un plugin qui colore « Matinale » en « #3d3d3d »
+		Quand je choisis le format « HTML, pour une page web », du « 30/11/2026 » au « 01/12/2026 »
+		Et je choisis « Par jour »
+		Et j'exporte le planning dans « planning.html »
+		Alors le fichier « planning.html » contient « <h2>Lundi 30/11/2026</h2> »
+		Et le fichier « planning.html » contient « bgcolor="#3d3d3d" style="background-color: #3d3d3d; color: #ffffff">La matinale</td> »
+		Et le fichier « planning.html » contient « La matinale (rediffusion du 30/11/2026) »
+
+	Scénario: Sans les couleurs, aucune session n'est colorée
+		Étant donné un plugin qui colore « Matinale » en « #3d3d3d »
+		Quand je choisis le format « HTML, pour une page web », du « 30/11/2026 » au « 01/12/2026 »
+		Et je décoche « Couleurs des émissions, quand un plugin les donne »
+		Et j'exporte le planning dans « planning.html »
+		Alors le fichier « planning.html » ne contient pas « bgcolor »
+
+	Scénario: En HTML, par semaine, une colonne par jour, du lundi au dimanche, chaque semaine sur sa page
+		Quand je choisis le format « HTML, pour une page web », du « 30/11/2026 » au « 13/12/2026 »
+		Et j'exporte le planning dans « planning.html »
+		Alors le fichier « planning.html » contient « <h2>Semaine du 30/11/2026</h2> »
+		Et le fichier « planning.html » contient « <h2 style="page-break-before: always">Semaine du 07/12/2026</h2> »
+		Et le fichier « planning.html » contient « <th>Dimanche 13/12/2026</th> »
+		Et le fichier « planning.html » contient « 07:00 – 09:00<br><b>La matinale</b> »
+
+	Scénario: En PDF, le planning s'imprime, et le fichier s'inscrit à la liste des fichiers de MachinCast
+		Étant donné la liste des fichiers de MachinCast du scénario
+		Quand je choisis le format « PDF, pour l'imprimer », du « 30/11/2026 » au « 06/12/2026 »
+		Et j'exporte le planning dans « planning »
+		Alors le fichier « planning.pdf » est un PDF
+		Et « planning.pdf » est dans la liste des fichiers de MachinCast
+
+	Scénario: Un fichier qui n'est pas de MachinCast n'est pas remplacé
+		Étant donné la liste des fichiers de MachinCast du scénario
+		Et le fichier « planning.csv », qui n'est pas de MachinCast
+		Quand je choisis le format « CSV, pour un tableur », du « 30/11/2026 » au « 06/12/2026 »
+		Et j'exporte le planning dans « planning.csv »
+		Alors le fichier « planning.csv » n'a pas changé
+		Et la fenêtre dit « Le planning ne peut être exporté »
+
+	Scénario: Un CSV n'a pas de présentation à choisir
+		Quand je choisis le format « CSV, pour un tableur », du « 30/11/2026 » au « 06/12/2026 »
+		Alors la présentation ne se choisit pas
+
+	Plan du scénario: Le plugin s'abonne aux points du binaire qui le charge
+		Quand le plugin du calendrier s'enregistre dans « <binaire> »
+		Alors il s'abonne seulement à <points>
+
+		Exemples:
+			| binaire          | points                         |
+			| Machin_interface | « interface.plugin_window »    |
+			| Machin_player    | aucun point                    |
