@@ -52,6 +52,25 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"The antenna cannot be read: {error}": "L'antenne ne peut être lue : {error}",
 		"Sending…": "Envoi…",
 		"Not sent: {reason}": "Non envoyé : {reason}",
+		"Sending mode": "Mode d'envoi",
+		"PHP implant": "Implant PHP",
+		"Deposited file": "Fichier déposé",
+		"Generate the PHP implant…": "Générer l'implant PHP…",
+		"Where to write the PHP implant": "Où écrire l'implant PHP",
+		"Implant generated: {name}. Its address is that of this script on the web server.": (
+			"Implant généré : {name}. Son adresse est celle de ce script sur le serveur web."
+		),
+		"The deposited file is 4 to 16 letters, digits or _, and the extension xml, json, html, svg, csv,"
+		" jpg or ics: {name}": (
+			"Le fichier déposé a 4 à 16 lettres, chiffres ou _, et l'extension xml, json, html, svg, csv, jpg ou ics :"
+			" {name}"
+		),
+		"The PHP implant cannot be written: {error}": "L'implant PHP ne peut être écrit : {error}",
+		"PHP implant written: {path}. Place it on the web server, in the directory where the files go, then give"
+		" its address here, and save.": (
+			"Implant PHP écrit : {path}. Le placer sur le serveur web, dans le répertoire où vont les fichiers, puis"
+			" donner son adresse ici, et enregistrer."
+		),
 		"Sent: {reason}": "Envoyé : {reason}",
 	},
 }

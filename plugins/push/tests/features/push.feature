@@ -208,3 +208,53 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 		Et j'enregistre le canal
 		Alors le résultat dit « parameters.key »
 		Et la portée « push » n'a aucun canal
+
+	# ─── Implant PHP ────────────────────────────────────────
+
+	Scénario: La fenêtre génère l'implant PHP, et garde sa clé privée et son jeton chiffrés
+		https://github.com/dascritch/machincast/issues/665 : un script PHP d'un seul fichier, au nom
+		implant_machincast_XXXX.php, qui embarque la clé publique du canal et son jeton.
+
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée le canal « site »
+		Et je génère l'implant PHP du canal dans un répertoire
+		Alors le répertoire a un script « implant_machincast_XXXX.php », XXXX de 4 caractères \w
+		Et le canal « site » est en base, envoyé par l'implant PHP, au fichier « onair.xml », avec sa clé publique et le nom du script
+		Et le canal « site » a, chiffrés, une clé privée et un jeton de 8 caractères \w, que le script ne contient pas
+		Et le script embarque la clé publique du canal et son jeton
+
+	Scénario: L'implant reçoit le document signé, et le dépose à côté de lui
+		Étant donné le canal « site » envoyé par un implant PHP, servi par PHP, au fichier « onair.xml »
+		Quand le canal « site » envoie « <onair>Café</onair> »
+		Alors l'implant a répondu « HTTP 200 »
+		Et le répertoire de l'implant contient « onair.xml » : « <onair>Café</onair> »
+
+	Plan du scénario: L'implant refuse ce qui ne vient pas de son canal, et n'écrit rien
+		Étant donné le canal « site » envoyé par un implant PHP, servi par PHP, au fichier « onair.xml »
+		Quand l'implant reçoit un envoi <écart>
+		Alors l'implant répond <code>
+		Et le répertoire de l'implant ne contient que son script
+
+		Exemples:
+			| écart                                  | code |
+			| en GET                                 | 405  |
+			| sans jeton                             | 403  |
+			| avec un autre jeton                    | 403  |
+			| avec un second argument                | 403  |
+			| signé d'une autre clé                  | 403  |
+			| signé il y a 10 minutes                | 403  |
+			| au fichier « ../dehors.xml »           | 400  |
+			| au fichier « implant.php »             | 400  |
+			| au fichier « abc.xml »                 | 400  |
+			| sans fichier                           | 400  |
+
+	Scénario: La fenêtre refuse un fichier déposé au nom que l'implant refuserait
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée le canal « site »
+		Et je règle le canal :
+			| champ          | valeur      |
+			| Mode d'envoi   | Implant PHP |
+			| Fichier déposé | a.php       |
+		Et j'enregistre le canal
+		Alors le résultat dit « a.php »
+		Et la portée « push » n'a aucun canal

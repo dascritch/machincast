@@ -5,16 +5,19 @@ de contenu et son authentification : Basic (identifiant et mot de passe), Bearer
 réponse 2xx est un succès ; toute autre, comme une erreur de réseau, un échec. Chaque tentative attend au plus TIMEOUT.
 
 deliver fait les tentatives du canal, séparées de son attente, jusqu'au premier succès. Les autres modes d'envoi (sftp,
-S3, e-mail…) viendront avec leurs tickets.
+S3, e-mail…) viendront avec leurs tickets. Un canal « implant » envoie à l'implant PHP du plugin (machincast_push.implant,
+https://github.com/dascritch/machincast/issues/665).
 """
 
 import base64
+import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from machincast_push.channels import PASSWORD, TOKEN, Channel, header_values
+from machincast_push import implant
+from machincast_push.channels import IMPLANT, IMPLANT_TOKEN, PASSWORD, PRIVATE_KEY, TOKEN, Channel, header_values
 
 TIMEOUT = 10.0
 """Le délai d'une tentative, en secondes."""
@@ -52,12 +55,11 @@ def request_headers(channel: Channel) -> dict[str, str]:
 	return headers
 
 
-def attempt(channel: Channel, document: str) -> Outcome:
-	"""Une tentative d'envoi."""
-	if not channel.url.startswith(SCHEMES):
-		return Outcome(success=False, reason=f"not an HTTP address: {channel.url}")
-	body = document.encode(channel.encoding, errors="replace")
-	request = urllib.request.Request(channel.url, data=body, headers=request_headers(channel), method=channel.method)
+def post(url: str, body: bytes, headers: dict[str, str], method: str = "POST") -> Outcome:
+	"""Une demande HTTP ; une réponse 2xx est un succès."""
+	if not url.startswith(SCHEMES):
+		return Outcome(success=False, reason=f"not an HTTP address: {url}")
+	request = urllib.request.Request(url, data=body, headers=headers, method=method)
 	try:
 		with urllib.request.urlopen(request, timeout=TIMEOUT) as answer:
 			status = int(answer.status)
@@ -68,6 +70,27 @@ def attempt(channel: Channel, document: str) -> Outcome:
 	if 200 <= status < 300:
 		return Outcome(success=True, status=status, reason=f"HTTP {status}")
 	return Outcome(success=False, status=status, reason=f"HTTP {status}")
+
+
+def implant_attempt(channel: Channel, document: str, instant: int) -> Outcome:
+	"""Une tentative vers l'implant PHP du canal : le document, déposé sous son nom de fichier, signé de sa clé privée,
+	à l'adresse du script, son jeton en argument (https://github.com/dascritch/machincast/issues/665)."""
+	private_key = _secret(channel, PRIVATE_KEY)
+	token = _secret(channel, IMPLANT_TOKEN)
+	if (private_key == "") or (not implant.TOKEN.match(token)):
+		return Outcome(success=False, reason="no implant generated for this channel")
+	if not implant.FILE_NAME.match(channel.filename):
+		return Outcome(success=False, reason=f"invalid file name: {channel.filename}")
+	body = implant.payload({channel.filename: document.encode(channel.encoding, errors="replace")})
+	return post(f"{channel.url}?{token}", body, implant.signed_headers(private_key, instant, body))
+
+
+def attempt(channel: Channel, document: str) -> Outcome:
+	"""Une tentative d'envoi, en HTTP ou vers l'implant PHP du canal."""
+	if channel.transport == IMPLANT:
+		return implant_attempt(channel, document, int(time.time()))
+	body = document.encode(channel.encoding, errors="replace")
+	return post(channel.url, body, request_headers(channel), channel.method)
 
 
 def deliver(

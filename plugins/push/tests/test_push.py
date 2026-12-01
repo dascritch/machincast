@@ -7,6 +7,10 @@ horloge fixe ; ses incidents s'écrivent au log, au rôle de la lecture. La fen�
 
 import base64
 import dataclasses
+import re
+import shutil
+import socket
+import subprocess
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
@@ -17,7 +21,7 @@ from zoneinfo import ZoneInfo
 
 import psycopg
 import pytest
-from machincast_push import antenna, channels, rendering
+from machincast_push import antenna, channels, implant, rendering, sending
 from machincast_push.antenna import Antenna, Item
 from machincast_push.channels import Channel
 from machincast_push.pushing import FAILED, Incidents, Pusher, incident_message
@@ -59,6 +63,9 @@ class Context:
 	sounds: dict[str, int] = field(default_factory=dict)
 	state: dict[str, Any] | None = None
 	read: Antenna | None = None
+	outcome: sending.Outcome | None = None
+	directory: Path | None = None
+	implanted: implant.Implant | None = None
 
 
 @pytest.fixture
@@ -234,7 +241,7 @@ def sends(context: Context, receiver: Receiver, name: str, document: str, hour: 
 		context.clock = FixedClock(_hour(hour))
 		if context.pusher is not None:
 			context.pusher.clock = context.clock
-	pusher(context).deliver(_channel(context, receiver, name), document)
+	context.outcome = pusher(context).deliver(_channel(context, receiver, name), document)
 
 
 @then(
@@ -564,3 +571,191 @@ def received_document(receiver: Receiver, document: str) -> None:
 def no_channel(scope: str) -> None:
 	with _player() as connection, connection.transaction():
 		assert parameters.read_scope(connection, scope, None) == []
+
+
+# ─── Implant PHP (https://github.com/dascritch/machincast/issues/665) ───
+
+WORDS = re.compile(r"^implant_machincast_\w{4}\.php$", re.ASCII)
+TOKEN = re.compile(r"^\w{8}$", re.ASCII)
+
+
+def _free_port() -> int:
+	with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+		probe.bind(("127.0.0.1", 0))
+		return int(probe.getsockname()[1])
+
+
+@pytest.fixture
+def php_servers() -> Iterator[list[subprocess.Popen[bytes]]]:
+	"""Les serveurs PHP intégrés des scénarios, arrêtés à leur fin."""
+	if shutil.which("php") is None:
+		pytest.skip("php manquant : apt install php-cli")
+	servers: list[subprocess.Popen[bytes]] = []
+	yield servers
+	for server in servers:
+		server.terminate()
+		server.wait(timeout=10)
+
+
+def _serve(php_servers: list[subprocess.Popen[bytes]], directory: Path) -> str:
+	port = _free_port()
+	server = subprocess.Popen(
+		["php", "-S", f"127.0.0.1:{port}", "-t", str(directory)],
+		stdout=subprocess.DEVNULL,
+		stderr=subprocess.DEVNULL,
+	)
+	php_servers.append(server)
+
+	def listening() -> bool:
+		with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+			return probe.connect_ex(("127.0.0.1", port)) == 0
+
+	eventually(listening, "le serveur PHP n'écoute pas")
+	return f"http://127.0.0.1:{port}"
+
+
+@when("je génère l'implant PHP du canal dans un répertoire")
+def generates(context: Context, tmp_path: Path) -> None:
+	context.directory = tmp_path / "site"
+	context.directory.mkdir()
+	assert window(context).generate_implant(context.directory) is not None, window(context).result.text()
+
+
+def _script(context: Context) -> Path:
+	assert context.directory is not None
+	(found,) = list(context.directory.iterdir())
+	return found
+
+
+@then("le répertoire a un script « implant_machincast_XXXX.php », XXXX de 4 caractères \\w")
+def script_named(context: Context) -> None:
+	assert WORDS.match(_script(context).name), _script(context).name
+
+
+def _stored(context: Context, name: str) -> parameters.Parameter:
+	with _player() as connection, connection.transaction():
+		found = parameters.read(connection, channels.SCOPE, name, context.key)
+	assert found is not None
+	return found
+
+
+@then(
+	parsers.parse(
+		"le canal « {name} » est en base, envoyé par l'implant PHP, au fichier « {filename} », avec sa clé publique et"
+		" le nom du script"
+	)
+)
+def implant_saved(context: Context, name: str, filename: str) -> None:
+	public = _stored(context, name).public
+	assert (public["transport"], public["filename"], public["implant"]) == (
+		channels.IMPLANT,
+		filename,
+		_script(context).name,
+	)
+	assert len(base64.b64decode(public["public_key"])) == 32
+
+
+@then(
+	parsers.parse(
+		"le canal « {name} » a, chiffrés, une clé privée et un jeton de 8 caractères \\w, que le script ne contient pas"
+	)
+)
+def implant_secrets(context: Context, name: str) -> None:
+	secret = _stored(context, name).secret
+	text = _script(context).read_text(encoding="utf-8")
+	assert len(base64.b64decode(secret[channels.PRIVATE_KEY])) == 32
+	assert TOKEN.match(secret[channels.IMPLANT_TOKEN])
+	assert secret[channels.PRIVATE_KEY] not in text
+
+
+@then("le script embarque la clé publique du canal et son jeton")
+def script_keys(context: Context) -> None:
+	stored = _stored(context, "site")
+	text = _script(context).read_text(encoding="utf-8")
+	assert f"'{stored.public['public_key']}'" in text
+	assert f"'{stored.secret[channels.IMPLANT_TOKEN]}'" in text
+
+
+@given(parsers.parse("le canal « {name} » envoyé par un implant PHP, servi par PHP, au fichier « {filename} »"))
+def served_implant(
+	context: Context, php_servers: list[subprocess.Popen[bytes]], tmp_path: Path, name: str, filename: str
+) -> None:
+	context.implanted = implant.new_implant()
+	context.directory = tmp_path / "site"
+	context.directory.mkdir()
+	(context.directory / context.implanted.name).write_text(implant.script(context.implanted), encoding="utf-8")
+	address = _serve(php_servers, context.directory)
+	context.channel = Channel(
+		name=name,
+		transport=channels.IMPLANT,
+		url=f"{address}/{context.implanted.name}",
+		filename=filename,
+		attempts=1,
+		delay=0.0,
+		secrets={channels.PRIVATE_KEY: context.implanted.private_key, channels.IMPLANT_TOKEN: context.implanted.token},
+	)
+
+
+@then(parsers.parse("l'implant a répondu « {reason} »"))
+def implant_answered(context: Context, reason: str) -> None:
+	assert context.outcome is not None
+	assert context.outcome.reason == reason, context.outcome
+
+
+@then(parsers.parse("le répertoire de l'implant contient « {filename} » : « {content} »"))
+def deposited(context: Context, filename: str, content: str) -> None:
+	assert context.directory is not None
+	assert (context.directory / filename).read_text(encoding="utf-8") == content
+
+
+def _crafted(context: Context, deviation: str) -> sending.Outcome:
+	"""Un envoi à l'implant, écarté de ce qu'enverrait son canal comme le dit le scénario."""
+	assert (context.channel is not None) and (context.implanted is not None)
+	token = context.implanted.token
+	private_key = context.implanted.private_key
+	instant = int(time.time())
+	files = {"onair.xml": b"<onair/>"}
+	query = f"?{token}"
+	found = re.match(r"au fichier « (.+) »$", deviation)
+	if found is not None:
+		files = {found.group(1): b"<onair/>"}
+	match deviation:
+		case "sans jeton":
+			query = ""
+		case "avec un autre jeton":
+			query = "?AAAAAAAA"
+		case "avec un second argument":
+			query = f"?{token}&a=1"
+		case "signé d'une autre clé":
+			private_key = implant.new_implant().private_key
+		case "signé il y a 10 minutes":
+			instant -= 600
+		case "sans fichier":
+			files = {}
+	body = implant.payload(files)
+	headers = implant.signed_headers(private_key, instant, body)
+	method = "POST"
+	if deviation == "en GET":
+		method = "GET"
+		body = b""
+	return sending.post(f"{context.channel.url}{query}", body, headers, method)
+
+
+@when(parsers.parse("l'implant reçoit un envoi {deviation}"))
+def implant_receives(context: Context, deviation: str) -> None:
+	context.outcome = _crafted(context, deviation)
+
+
+@then(parsers.parse("l'implant répond {code:d}"))
+def implant_code(context: Context, code: int) -> None:
+	assert context.outcome is not None
+	assert context.outcome.status == code, context.outcome
+
+
+@then("le répertoire de l'implant ne contient que son script")
+def only_script(context: Context) -> None:
+	assert (context.directory is not None) and (context.implanted is not None)
+	names = []
+	for path in context.directory.iterdir():
+		names.append(path.name)
+	assert names == [context.implanted.name]
