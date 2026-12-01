@@ -9,6 +9,7 @@ from typing import Any
 
 import psycopg
 import pytest
+from gi.repository import GLib
 from PySide6.QtGui import QPalette
 
 from machincast import crash, plugins
@@ -46,6 +47,29 @@ def translated_screens(qapp: Any) -> None:
 	(https://github.com/dascritch/machincast/issues/360) : l'application de pytest-qt reçoit la traduction des écrans,
 	sans celle de Qt, qu'un scénario charge à part."""
 	translate_screens(qapp)
+
+
+GSTREAMER_NOISE = ("range start is not smaller than end", "gst_value_collect_int_range: assertion")
+"""Les assertions de GStreamer que déclenchent, dans le moniteur de périphériques du processus, les sorties audio du
+poste qui annoncent une plage de valeurs réduite à une seule, et qu'aucun scénario ne vérifie : elles brouillaient la
+lecture des résultats."""
+
+
+def _gstreamer_log(domain: str, level: Any, message: str, *_data: Any) -> None:
+	for noise in GSTREAMER_NOISE:
+		if noise in message:
+			return
+	GLib.log_default_handler(domain, level, message)
+
+
+@pytest.fixture(autouse=True, scope="session")
+def quiet_gstreamer() -> Iterator[None]:
+	"""Le moniteur de périphériques, jamais arrêté (machincast.audio.appliances), suit les sorties audio du poste dans
+	son propre fil : les assertions de GStreamer qu'il déclenche s'écrivaient au milieu des résultats, à n'importe quel
+	scénario. Seules elles sont tues ; les autres messages de GStreamer s'écrivent toujours."""
+	handler = GLib.log_set_handler("GStreamer", GLib.LogLevelFlags.LEVEL_CRITICAL, _gstreamer_log)
+	yield
+	GLib.log_remove_handler("GStreamer", handler)
 
 
 _recreated_schema = False

@@ -482,6 +482,9 @@ def recreated(interface: Context) -> None:
 
 @then("le journal de l'interface a consigné leur destruction, avec la pile des appels")
 def destruction_logged(caplog: pytest.LogCaptureFixture) -> None:
+	# Les anciens sous-menus, que la reconstruction a fait supprimer, le sont ici : leurs entrées ne sont pas des
+	# destructions inattendues.
+	QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 	warnings = []
 	for record in caplog.records:
 		if record.name == "machincast.interface.interruption":

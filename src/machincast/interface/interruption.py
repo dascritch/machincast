@@ -446,6 +446,11 @@ class OnAirMenu:
 		"""Les sous-menus, recréés à leur place ; ceux qui restent sont retirés du menu, puis détruits."""
 		watched = self.watched
 		self.watched = False
+		# Les anciens sous-menus ne sont supprimés qu'au retour dans la boucle d'événements, leurs entrées avec eux,
+		# après la reconstruction : leur destruction est demandée, rien d'inattendu.
+		for action in [*self.actions.values(), self.fallback]:
+			if isValid(action):
+				action.destroyed.disconnect(self._lost)
 		for under in self.menus.values():
 			if isValid(under):
 				if isValid(self.menu):
