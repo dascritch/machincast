@@ -73,6 +73,19 @@ Fonctionnalité: Un plugin choisit l'événement qui joue une occurrence de la g
 		Et à « 2026-12-10 22:30 », l'événement actif est « Les ahuris », de « 2026-12-10 22:00 » à « 2026-12-10 23:00 », de priorité « show »
 		Et le calendrier du « 2026-12-07 » au « 2026-12-11 » montre « Les ahuris » le « 2026-12-09 20:00 », « Les ahuris » le « 2026-12-10 22:00 »
 
+	Scénario: Une occurrence qui revient ne joue que si la session qu'elle rejoue a eu lieu, ni sautée, ni espacée
+		Étant donné les événements de la grille :
+			| nom         | priorité | début            | fin              | jours    |
+			| Rediffusion | show     | 2026-12-03 22:00 | 2026-12-03 23:00 | thursday |
+		Et le plugin « quinzaine » qui ne fait jouer « Mercredi soir » que les semaines paires
+		Et le plugin « rediffusion » qui fait rejouer à « Rediffusion » la session de « Mercredi soir » de la veille
+		Et la session du « 2026-12-23 » de « Mercredi soir » est sautée
+		Quand la grille est lue
+		Alors à « 2026-12-03 22:30 », aucun événement n'est actif
+		Et à « 2026-12-10 22:30 », l'événement actif est « Les ahuris », de « 2026-12-10 22:00 » à « 2026-12-10 23:00 », de priorité « show »
+		Et les sessions de « Rediffusion » du « 2026-11-30 » au « 2027-01-04 » commencent les « 2026-12-10 22:00 »
+		Et à « 2026-12-24 22:30 », aucun événement n'est actif
+
 	Scénario: La rediffusion d'une rediffusion rejoue la session d'origine
 		Étant donné les événements de la grille :
 			| nom          | priorité | début            | fin              | jours     |
@@ -84,14 +97,17 @@ Fonctionnalité: Un plugin choisit l'événement qui joue une occurrence de la g
 		Alors à « 2026-12-10 08:30 », l'événement actif est « Sonia », de « 2026-12-10 08:00 » à « 2026-12-10 09:00 », de priorité « show »
 		Et à « 2026-12-10 08:30 », l'occurrence rejoue la session de « Sonia » du « 2026-12-07 »
 
-	Scénario: Une session rejouée d'un événement qui n'est plus en base laisse l'occurrence se jouer elle-même
+	Scénario: Une session rejouée d'un événement qui n'est plus en base : l'occurrence qui revient ne joue pas, celle qui ne revient pas se joue elle-même
 		Étant donné les événements de la grille :
 			| nom         | priorité | début            | fin              | jours   |
 			| Rediffusion | show     | 2026-12-01 22:00 | 2026-12-01 23:00 | tuesday |
+			| Ponctuelle  | show     | 2026-12-09 08:00 | 2026-12-09 09:00 |         |
 		Et le plugin « rediffusion » qui fait rejouer à « Rediffusion » la session d'un événement inconnu
+		Et le plugin « rediffusion » qui fait rejouer à « Ponctuelle » la session d'un événement inconnu
 		Quand la grille est lue
-		Alors à « 2026-12-08 22:30 », l'événement actif est « Rediffusion », de « 2026-12-08 22:00 » à « 2026-12-08 23:00 », de priorité « show »
-		Et à « 2026-12-08 22:30 », l'occurrence ne rejoue aucune session
+		Alors à « 2026-12-08 22:30 », aucun événement n'est actif
+		Et à « 2026-12-09 08:30 », l'événement actif est « Ponctuelle », de « 2026-12-09 08:00 » à « 2026-12-09 09:00 », de priorité « show »
+		Et à « 2026-12-09 08:30 », l'occurrence ne rejoue aucune session
 
 	Scénario: Un plugin qui ne répond pas une Substitution est ignoré, et consigné
 		Étant donné le plugin « bavard » qui répond « bonjour » au point « grid.substitutions »

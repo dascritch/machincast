@@ -791,13 +791,40 @@ class _Resolver:
 	players: Mapping[int, list[Substitution]]
 
 	def with_players(self, event: Event) -> Event:
-		if not self.players.get(event.id):
+		substitutions = self.players.get(event.id, [])
+		if not substitutions:
 			return event
 
 		def played_by(day: date) -> Event | None:
 			return self.played(event, day, REPLAYS_DEPTH)
 
-		return replace(event, played_by=played_by)
+		found = replace(event, played_by=played_by)
+		replaying = False
+		for substitution in substitutions:
+			if substitution.replaying is not None:
+				replaying = True
+		if (not event.days) or (not replaying):
+			return found
+		spaced = event.occurs
+
+		def occurs(day: date) -> bool:
+			if (spaced is not None) and (not spaced(day)):
+				return False
+			return self.held(event, day)
+
+		return replace(found, occurs=occurs)
+
+	def held(self, event: Event, day: date) -> bool:
+		"""L'occurrence d'un événement qui revient, qui commence ce jour, a-t-elle une session à rejouer : la session
+		que rejoue une rediffusion a-t-elle eu lieu ? Une session sautée, ou un jour que sa source ne joue pas, n'en
+		laisse pas : le créneau revient à ce qui est en dessous."""
+		for substitution in self.players.get(event.id, []):
+			if substitution.replaying is not None:
+				replay = substitution.replaying(event, day)
+				if replay is not None:
+					source = self.by_id.get(replay.event)
+					return (source is not None) and (_holds_session(source, replay.day))
+		return True
 
 	def played(self, event: Event, day: date, depth: int) -> Event | None:
 		"""L'événement qui joue l'occurrence de cet événement qui commence ce jour ; None, il la joue lui-même."""
@@ -819,6 +846,16 @@ class _Resolver:
 		played = (self.played(source, replay.day, depth - 1)) or (source)
 		session = (played.replaying) or (Replay(played.id, replay.day))
 		return replace(played, played_by=None, replaying=session)
+
+
+def _holds_session(event: Event, day: date) -> bool:
+	"""Une session de l'événement a commencé ce jour, ni sautée, ni d'après sa suppression."""
+	if event.start is None:
+		return False
+	start = wall_hour(event.start)
+	if not _starts_on(event, day, start.date()):
+		return False
+	return (event.deleted_at is None) or (datetime.combine(day, start.time()) < wall_hour(event.deleted_at))
 
 
 def read_event(connection: psycopg.Connection[TupleRow], identifier: int) -> Event | None:

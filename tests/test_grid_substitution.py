@@ -131,6 +131,11 @@ def replays_nothing(context: Context, instant: str) -> None:
 	assert found.event.replaying is None
 
 
+@given(parsers.parse("la session du « {day} » de « {name} » est sautée"))
+def skipped(empty_database: Connection, context: Context, day: str, name: str) -> None:
+	empty_database.execute("INSERT INTO event_skips (event_id, day) VALUES (%s, %s)", (context.names[name], day))
+
+
 @given("le plugin « alternance » qui ne choisit rien")
 def nothing_chosen(context: Context) -> None:
 	"""Ni choix, ni événement hors grille : il ne fait jouer personne."""
