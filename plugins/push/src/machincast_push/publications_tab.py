@@ -120,9 +120,18 @@ class PublicationsTab(QWidget):
 		right.addLayout(buttons)
 		right.addWidget(QLabel(t("Preview"), self))
 		right.addWidget(self.preview)
+		# Rien ne se règle avant d'avoir créé ou choisi une publication : le formulaire est caché, une phrase dit quoi faire.
+		self.editor = QWidget(self)
+		self.editor.setObjectName("publication_editor")
+		self.editor.setLayout(right)
+		self.empty_hint = QLabel(t("Create a publication with “New publication…”, or choose one, to set it."), self)
+		self.empty_hint.setObjectName("publication_hint")
+		self.empty_hint.setWordWrap(True)
+		self.delete_button = delete
 		columns = QHBoxLayout(self)
 		columns.addLayout(left, 1)
-		columns.addLayout(right, 3)
+		columns.addWidget(self.editor, 3)
+		columns.addWidget(self.empty_hint, 3)
 		self.reload()
 
 	def _build_fields(self) -> None:
@@ -276,6 +285,9 @@ class PublicationsTab(QWidget):
 		return tuple(found)
 
 	def _show(self, name: str) -> None:
+		self.editor.setHidden(name == "")
+		self.empty_hint.setHidden(name != "")
+		self.delete_button.setEnabled(name != "")
 		publication = self.stored.get(name, Publication(name=""))
 		self.enabled.setChecked(publication.enabled)
 		self.trigger.setCurrentIndex(max(self.trigger.findData(publication.trigger), 0))

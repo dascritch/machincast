@@ -95,9 +95,18 @@ class DestinationsTab(QWidget):
 		right.addLayout(self.form)
 		right.addWidget(save)
 		right.addStretch()
+		# Rien ne se règle avant d'avoir créé ou choisi une destination : le formulaire est caché, une phrase dit quoi faire.
+		self.editor = QWidget(self)
+		self.editor.setObjectName("destination_editor")
+		self.editor.setLayout(right)
+		self.empty_hint = QLabel(t("Create a destination with “New destination…”, or choose one, to set it."), self)
+		self.empty_hint.setObjectName("destination_hint")
+		self.empty_hint.setWordWrap(True)
+		self.delete_button = delete
 		columns = QHBoxLayout(self)
 		columns.addLayout(left, 1)
-		columns.addLayout(right, 3)
+		columns.addWidget(self.editor, 3)
+		columns.addWidget(self.empty_hint, 3)
 		self.reload()
 
 	def _line(self, name: str, *, secret: bool = False) -> QLineEdit:
@@ -234,6 +243,9 @@ class DestinationsTab(QWidget):
 		self.choose(name)
 
 	def _show(self, name: str) -> None:
+		self.editor.setHidden(name == "")
+		self.empty_hint.setHidden(name != "")
+		self.delete_button.setEnabled(name != "")
 		destination = self.stored.get(name, Destination(name=""))
 		self.pending_implant = None
 		self.label.setText(destination.label)

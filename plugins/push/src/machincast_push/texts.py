@@ -8,6 +8,12 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 	"fr": {
 		# Rendu et envois
 		"Push": "Push",
+		"Create a destination with “New destination…”, or choose one, to set it.": (
+			"Créez une destination par « Nouvelle destination… », ou choisissez-en une, pour la régler."
+		),
+		"Create a publication with “New publication…”, or choose one, to set it.": (
+			"Créez une publication par « Nouvelle publication… », ou choisissez-en une, pour la régler."
+		),
 		"site web": "site web",
 		"Name": "Nom",
 		"Name of the destination, to find it again, for instance “site web”:": (
