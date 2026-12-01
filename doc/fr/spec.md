@@ -2319,6 +2319,8 @@ Guide du développeur : [Écrire un plugin](developpement/plugins.md).
 
 - **Fiche d'un événement** ([#611](https://github.com/dascritch/machincast/issues/611), `machincast.interface.card.CardSection`) : à l'ouverture de la fiche, le point « interface.event_card » rend la section de chaque plugin, montrée à côté de la liste de lecture.
 	Elle lit l'événement avec la fiche, la rend modifiée à chaque changement, s'écrit dans la même transaction que l'événement, et peut refuser l'enregistrement ; elle peut cacher la liste, qu'elle remplace, placer un widget, sa case par exemple, sous les jours de la récurrence (`grid_widget`), mettre son propre encadré à la place de celui de la grille (`grid_replacement`, `replaces_grid`), suivre les jours de la récurrence cochés (`days_changed`) et ouvrir la fiche d'un autre élément (`opens`, [#609](https://github.com/dascritch/machincast/issues/609)).
+	Elle peut aussi fixer les réglages de l'événement (`replaces_settings`, [#693](https://github.com/dascritch/machincast/issues/693)) : la fiche cache alors les lignes de son formulaire, sauf le nom interne (nom public, priorité, artiste et titre, fin de liste et secours, et celles des plugins), sa liste, et les sections des autres plugins, avec ce qu'elles placent sous les jours ou à la place de l'encadré de la grille ; ces sections ne s'écrivent plus, ni ne refusent l'enregistrement, et les réglages cachés gardent leur valeur.
+	Rendus, ils reviennent tels qu'ils étaient.
 	Une réponse d'un autre type est consignée, et laissée.
 
 ### 14.2 Le schéma d'un plugin et son installation

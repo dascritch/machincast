@@ -9,7 +9,7 @@ import json
 import re
 from typing import Any
 
-from PySide6.QtWidgets import QCheckBox, QLabel, QLineEdit, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QCheckBox, QFormLayout, QLabel, QLineEdit, QVBoxLayout, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast import plugins
@@ -73,6 +73,27 @@ class Note(CardSection):
 		)
 
 
+class Fixed(CardSection):
+	"""La section du plugin « fixée » : elle fixe les réglages de l'événement
+	(https://github.com/dascritch/machincast/issues/693)."""
+
+	def __init__(self, connection: Connection, parent: QWidget | None) -> None:
+		super().__init__(parent)
+		self.connection = connection
+		self.setObjectName("fixed")
+		self.fixed = QCheckBox("Réglages fixés", self)
+		arrangement = QVBoxLayout(self)
+		arrangement.addWidget(self.fixed)
+		self.fixed.toggled.connect(self.replaces_settings)
+		self.fixed.toggled.connect(self.changed)
+
+	def write(self, identifier: int) -> None:
+		self.connection.execute(
+			"UPDATE events SET properties = properties || jsonb_build_object('fixée', %s::boolean) WHERE id = %s",
+			(self.fixed.isChecked(), identifier),
+		)
+
+
 def _card(interface: Context) -> EventCard:
 	opened = window(interface).ui.tabs.currentWidget()
 	assert isinstance(opened, EventCard), opened
@@ -96,6 +117,34 @@ def note_plugin() -> None:
 		return Note(data["connection"], data["parent"])
 
 	plugins.active().points.subscribe("note", POINT, section)
+
+
+@given("le plugin « fixée », qui fixe les réglages de l'événement")
+def fixed_plugin() -> None:
+	def section(data: Any) -> CardSection:
+		return Fixed(data["connection"], data["parent"])
+
+	plugins.active().points.subscribe("fixée", POINT, section)
+
+
+@then(parsers.re(r"le formulaire de la fiche (?:ne )?montre (?:que )?(?P<labels>«.+»)$"))
+def form_shows(interface: Context, labels: str) -> None:
+	form = _card(interface).ui.form
+	shown = []
+	for row in range(form.rowCount()):
+		label = form.itemAt(row, QFormLayout.ItemRole.LabelRole)
+		if (form.isRowVisible(row)) and (label is not None) and (isinstance(label.widget(), QLabel)):
+			text = label.widget()
+			assert isinstance(text, QLabel)
+			shown.append(text.text().replace("&", ""))
+	assert shown == re.findall(r"« ([^»]+) »", labels)
+
+
+@then(parsers.parse("la fiche de l'événement ne montre ni la section du plugin « note », ni sa case « {label} »"))
+def note_hidden(interface: Context, label: str) -> None:
+	section = _section(interface)
+	assert section.without_list.text() == label
+	assert (section.isHidden(), section.without_list.isHidden()) == (True, True)
 
 
 @then(parsers.parse("la fiche de l'événement a la section du plugin « note », qui montre « {text} »"))
@@ -148,11 +197,15 @@ def enter(interface: Context, text: str) -> None:
 	_section(interface).text.setText(text)
 
 
-@when(parsers.re(r"je (?P<gesture>coche|décoche) « (?P<label>[^»]+) » dans la section du plugin « note »"))
+@when(parsers.re(r"je (?P<gesture>coche|décoche) « (?P<label>[^»]+) » dans la section du plugin « (?:note|fixée) »"))
 def tick(interface: Context, gesture: str, label: str) -> None:
 	box = _section(interface).without_list
 	if label == "Créneau partagé":
 		box = _section(interface).shared
+	if label == "Réglages fixés":
+		fixed = _card(interface).findChild(Fixed, "fixed")
+		assert isinstance(fixed, Fixed)
+		box = fixed.fixed
 	assert box.text() == label
 	box.setChecked(gesture == "coche")
 

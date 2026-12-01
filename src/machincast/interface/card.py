@@ -231,6 +231,11 @@ class CardSection(QWidget):
 	replaces_grid = Signal(bool)
 	"""Vrai : son grid_replacement prend la place de l'encadré de la grille de l'événement, caché ; faux, l'encadré
 	revient (https://github.com/dascritch/machincast/issues/609). Seule la fiche d'un événement l'écoute."""
+	replaces_settings = Signal(bool)
+	"""Vrai : la section fixe les réglages de l'événement, que sa fiche cache, sauf son nom interne et sa grille : nom
+	public, priorité, artiste et titre, fin de liste et secours, sa liste, et les sections des autres plugins, qui ne
+	s'écrivent plus ; faux, tout revient (https://github.com/dascritch/machincast/issues/693). Seule la fiche d'un
+	événement l'écoute."""
 	opens = Signal(str, int, str)
 	"""Ouvre la fiche d'un élément : son genre, son identifiant et son nom, comme requested_opening de la fiche."""
 	modified_grid = Signal(str)
@@ -435,6 +440,10 @@ class Card(QWidget):
 		self.button_delete.setText(RESTORE)
 		self.message.setText(deletion.marks(self.category, self.deleted_at, preferences.retention()))
 
+	def writing_sections(self) -> list[CardSection]:
+		"""Les sections qui s'écrivent avec l'élément : toutes, sauf celles qu'une autre cache."""
+		return list(self.sections)
+
 	def _save_and_close(self) -> None:
 		"""« Enregistrer » : la fiche qui se ferme après un enregistrement réussi le demande."""
 		if (self.save()) and (self.CLOSES_AFTER_SAVE):
@@ -455,7 +464,7 @@ class Card(QWidget):
 		try:
 			with self.connection.transaction():
 				identifier = self._write()
-				for section in self.sections:
+				for section in self.writing_sections():
 					section.write(identifier)
 				row = self._presave(identifier)
 		except Refusal as refusal:
