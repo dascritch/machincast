@@ -13,15 +13,18 @@ from pytestqt.qtbot import QtBot
 
 from machincast.interface import search
 from machincast.interface.choice import Choice
+from machincast.interface.deleted_elements import DeletedElementsWindow
 from machincast.interface.lists import SOUNDS
 from tests.interface_steps import (
 	NAME,
 	Connection,
 	Context,
+	date_or_none,
 	deletion_questions,
 	identifier,
 	lines,
 	opened_card,
+	window,
 )
 
 scenarios("deletion.feature")
@@ -189,3 +192,65 @@ def choice_without(interface: Context, qtbot: QtBot, title: str) -> None:
 		titles.append(model.index(row, column).data())
 	assert titles != []
 	assert title not in titles, titles
+
+
+# ─── Éléments supprimés (https://github.com/dascritch/machincast/issues/700) ───
+
+
+def _deleted_window(interface: Context) -> DeletedElementsWindow:
+	found = window(interface).deleted_window
+	assert found is not None
+	return found
+
+
+@then("la fenêtre « Éléments supprimés » montre :")
+def deleted_shown(interface: Context, datatable: list[list[str]]) -> None:
+	table = _deleted_window(interface).table
+	shown = [table.headerItem().text(0), table.headerItem().text(1), table.headerItem().text(2)]
+	shown.append(table.headerItem().text(3))
+	rows = [shown]
+	for index in range(table.topLevelItemCount()):
+		item = table.topLevelItem(index)
+		rows.append([item.text(0), item.text(1), item.text(2), item.text(3)])
+	expected = []
+	for row in datatable:
+		cells = []
+		for cell in row:
+			cells.append(cell.strip())
+		expected.append(cells)
+	assert rows == expected
+
+
+@when(parsers.parse("je double-clique sur « {name} » dans la fenêtre « Éléments supprimés »"))
+def open_deleted(interface: Context, name: str) -> None:
+	table = _deleted_window(interface).table
+	for index in range(table.topLevelItemCount()):
+		item = table.topLevelItem(index)
+		if item.text(1) == name:
+			table.itemDoubleClicked.emit(item, 1)
+			return
+	raise AssertionError(name)
+
+
+@when("la fenêtre « Éléments supprimés » se relit")
+def reread_deleted(interface: Context) -> None:
+	"""Ce qu'elle fait en revenant au premier plan."""
+	_deleted_window(interface).reread()
+
+
+@then(parsers.parse("l'événement « {old} » s'appelle désormais « {new} »"))
+def renamed(empty_database: Connection, old: str, new: str) -> None:
+	assert empty_database.execute("SELECT 1 FROM events WHERE internal_name = %s", (old,)).fetchone() is None
+	found = empty_database.execute(
+		"SELECT count(*) FROM events WHERE internal_name = %s AND deleted_at IS NULL", (new,)
+	).fetchone()
+	assert found == (1,)
+
+
+@when(parsers.parse("un autre événement « {name} » est créé en base, le lundi de {start} à {end}, depuis le {day}"))
+def other_event(empty_database: Connection, name: str, start: str, end: str, day: str) -> None:
+	empty_database.execute(
+		"INSERT INTO events (internal_name, priority, starts_at, ends_at, recurrence_days)"
+		" VALUES (%s, 'show', %s, %s, '{monday}')",
+		(name, date_or_none(f"{day} {start}"), date_or_none(f"{day} {end}")),
+	)

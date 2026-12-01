@@ -540,7 +540,7 @@ class Card(QWidget):
 			return
 		try:
 			with self.connection.transaction():
-				deletion.restore(self.connection, self.category, self.identifier)
+				deletion.restore(self.connection, self.category, self.identifier, self.clock.now())
 		except deletion.Prevented as prevented:
 			self.flag_error(str(prevented))
 			return

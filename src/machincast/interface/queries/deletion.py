@@ -101,5 +101,18 @@ def taken_by_another(connection: Connection, table: str, column: str, identifier
 	).fetchone()
 
 
+def deleted_elements(connection: Connection) -> list[TupleRow]:
+	"""Les événements, séquences, banques et sonores supprimés, pas encore effacés : genre, identifiant, nom et date de
+	suppression, du plus récent au plus ancien (https://github.com/dascritch/machincast/issues/700)."""
+	return connection.execute(
+		"SELECT 'event', id, internal_name, deleted_at FROM events WHERE deleted_at IS NOT NULL"
+		" UNION ALL SELECT 'sequence', id, internal_name, deleted_at FROM sequences WHERE deleted_at IS NOT NULL"
+		" UNION ALL SELECT 'bank', id, internal_name, deleted_at FROM banks WHERE deleted_at IS NOT NULL"
+		" UNION ALL SELECT 'sound', id, COALESCE(NULLIF(title, ''), location, stream_url, ''), deleted_at FROM sounds"
+		" WHERE deleted_at IS NOT NULL"
+		" ORDER BY 4 DESC, 1, 2"
+	).fetchall()
+
+
 def restore(connection: Connection, table: str, identifier: int) -> None:
 	connection.execute(f"UPDATE {table} SET deleted_at = NULL WHERE id = %s", (identifier,))

@@ -80,6 +80,7 @@ from machincast.interface import (
 	broadcast_status,
 	columns,
 	control,
+	deleted_elements,
 	dialogs,
 	disk_space,
 	display,
@@ -569,6 +570,10 @@ class MainWindow(QMainWindow):
 		self.broadcast.reread_grant_read()
 		# Où déposer des sonores, et ce qu'occupe chaque banque (https://github.com/dascritch/machincast/issues/533).
 		maintenance.addAction(disk_space.TITLE + "…").triggered.connect(self.show_disk_space)
+		# Les éléments supprimés, à restaurer (https://github.com/dascritch/machincast/issues/700).
+		self.deleted_entry = maintenance.addAction(deleted_elements.TITLE + "…")
+		self.deleted_entry.triggered.connect(self.show_deleted_elements)
+		self.deleted_window: deleted_elements.DeletedElementsWindow | None = None
 		help_ = self.menuBar().addMenu(_("&Help"))
 		# L'aide de l'onglet affiché, en page et en infobulles (https://github.com/dascritch/machincast/issues/534).
 		self.tab_help = help_.addAction(tab_help.label(None))
@@ -667,6 +672,14 @@ class MainWindow(QMainWindow):
 			self.disk_space.close()
 		self.disk_space = disk_space.DiskSpaceWindow(self.connection, self, access.service_account())
 		self.disk_space.show()
+
+	def show_deleted_elements(self) -> None:
+		"""La fenêtre « Éléments supprimés », une à la fois, relue à chaque ouverture ; un double-clic ouvre une fiche."""
+		if self.deleted_window is not None:
+			self.deleted_window.close()
+		self.deleted_window = deleted_elements.DeletedElementsWindow(self.connection, self)
+		self.deleted_window.opened.connect(self._open_card)
+		self.deleted_window.show()
 
 	def refresh(self) -> None:
 		"""Relit l'onglet ouvert, l'airplay de l'onglet Antenne et les fiches ; une liste se relit déjà à son
