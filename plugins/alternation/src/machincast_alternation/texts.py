@@ -7,6 +7,12 @@ from machincast import i18n
 TRANSLATIONS: dict[str, dict[str, str]] = {
 	"fr": {
 		"Shows that share the slot": "Émissions qui se partagent le créneau",
+		"Choice of {day} in the alternation of “{slot}”, which no longer has a session that day": (
+			"Choix du {day} dans l'alternance de « {slot} », qui n'a plus de session ce jour-là"
+		),
+		"Choice of {day} in the alternation of “{slot}”, for a show that is no longer in it": (
+			"Choix du {day} dans l'alternance de « {slot} », pour une émission qui n'y est plus"
+		),
 		"Create a show on this shared slot": "Créer une émission sur ce créneau partagé",
 		"A new show, created with the event, on its slot: fill in its play list in its own card afterwards": (
 			"Une nouvelle émission, créée avec l'événement, sur son créneau : remplissez ensuite sa liste de lecture"

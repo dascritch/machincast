@@ -33,6 +33,9 @@ Leurs dates ne comptent plus dès qu'elles sont choisies pour une alternance : e
 Un événement qui revient plusieurs jours par semaine parle de « 1re semaine du mois » plutôt que de « 1er mercredi ».
 Revenir à **Hebdomadaire**, puis enregistrer, retire l'alternance : l'événement retrouve sa liste, et les émissions leurs propres dates.
 
+Un passage choisi à la main pour un jour qui n'est plus une session du créneau, ou pour une émission qui n'est plus dans l'alternance, ne joue plus.
+**Vérifier la grille…**, du menu **Maintenance**, les signale, et les retire après confirmation ([#703](https://github.com/dascritch/machincast/issues/703)).
+
 ## La fiche d'une émission de l'alternance
 
 Dans la fiche d'une émission qu'une alternance fait jouer, l'encadré « Grille : première occurrence, et jours où elle revient » laisse la place à l'encadré **Créneau partagé**, puisque ses propres dates ne comptent plus.

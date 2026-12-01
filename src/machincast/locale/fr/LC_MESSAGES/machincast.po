@@ -4417,6 +4417,58 @@ msgstr "{seconds} s"
 msgid "Another feed is already called “{name}”."
 msgstr "Un autre feed s'appelle déjà « {name} »."
 
+#: machincast/interface/grid_check.py
+msgid "Check the grid"
+msgstr "Vérifier la grille"
+
+#: machincast/interface/grid_check.py
+msgid "Out-of-date remnants"
+msgstr "Restes périmés"
+
+#: machincast/interface/grid_check.py
+msgid "Overlaps"
+msgstr "Chevauchements"
+
+#: machincast/interface/grid_check.py
+msgid "No out-of-date remnant."
+msgstr "Aucun reste périmé."
+
+#: machincast/interface/grid_check.py
+msgid "No overlap to come."
+msgstr "Aucun chevauchement à venir."
+
+#: machincast/interface/grid_check.py
+msgid "Remove the out-of-date remnants"
+msgstr "Retirer les restes périmés"
+
+#: machincast/interface/grid_check.py
+msgid ""
+"They are corrected in the cards: double-click one to open the card of its "
+"first event."
+msgstr "Ils se corrigent dans les fiches : un double-clic ouvre la fiche du premier événement."
+
+#: machincast/interface/grid_check.py
+#, python-brace-format
+msgid "Remove these {count} out-of-date remnants? The grid does not change."
+msgstr "Retirer ces {count} restes périmés ? La grille ne change pas."
+
+#: machincast/interface/grid_check.py
+#, python-brace-format
+msgid "plugin “{plugin}”: a list of remnants of the grid is expected"
+msgstr "plugin « {plugin} » : une liste de restes de la grille est attendue"
+
+#: machincast/interface/grid_check.py
+#, python-brace-format
+msgid ""
+"Cancelled session of {day} of “{name}”, which no longer has a session that "
+"day"
+msgstr "Session annulée du {day} de « {name} », qui n'a plus de session ce jour-là"
+
+#: machincast/interface/grid_check.py
+#, python-brace-format
+msgid "“{first}” overlaps “{second}”, of the same priority, on {date}"
+msgstr "« {first} » chevauche « {second} », de même priorité, le {date}"
+
 #: machincast/interface/groups.py
 msgid "The next indexing, even quick, will check them again in full."
 msgstr "La prochaine indexation, même rapide, les revérifiera en entier."

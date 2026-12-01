@@ -747,11 +747,17 @@ def read_grid(connection: psycopg.Connection[TupleRow], *, deleted_list: bool = 
 	return substitute(_events(queries.grid_events(connection, deleted_list=deleted_list)), _substitutions())
 
 
+def own_events(connection: psycopg.Connection[TupleRow]) -> list[Event]:
+	"""Les événements non supprimés, sans les événements de secours, tels qu'enregistrés : sans les substitutions, ceux
+	qu'un autre fait jouer compris (https://github.com/dascritch/machincast/issues/703)."""
+	return _events(queries.grid_events(connection, deleted_list=False))
+
+
 def played_elsewhere(connection: psycopg.Connection[TupleRow]) -> frozenset[int]:
 	"""Les événements qu'un autre fait jouer, absents de la grille : les émissions d'un créneau en alternance
 	(https://github.com/dascritch/machincast/issues/609). Ils ne jouent jamais leur propre créneau
 	(https://github.com/dascritch/machincast/issues/702)."""
-	events = _events(queries.grid_events(connection, deleted_list=False))
+	events = own_events(connection)
 	hidden: set[int] = set()
 	for substitution in _substitutions():
 		for event in events:

@@ -358,6 +358,27 @@ Fonctionnalité: Les émissions en alternance : un événement méta joue, selon
 		Et j'enregistre la fiche
 		Alors l'événement « Sonia » a pour nom public « Sonia, la voix »
 
+	Scénario: « Vérifier la grille » signale les choix à venir qui ne jouent plus, et les retire sans toucher aux autres
+		https://github.com/dascritch/machincast/issues/703 : un choix pour un jour qui n'est plus une session du créneau,
+		ou pour une émission qui n'est plus dans son alternance, ne joue plus. Un choix passé reste, comme l'historique.
+
+		Étant donné l'alternance de « Mercredi soir » : « Sonia », « Les ahuris », « Zôtre », « Les ahuris », « Sonia »
+		Et le passage du « 2026-11-25 » de « Mercredi soir » choisi : « Zôtre »
+		Et le passage du « 2026-12-10 » de « Mercredi soir » choisi : « Zôtre »
+		Et le passage du « 2026-12-16 » de « Mercredi soir » choisi : « Matinale »
+		Et le passage du « 2026-12-23 » de « Mercredi soir » choisi : « Sonia »
+		Et le plugin, qui répond à « Vérifier la grille »
+		Quand la grille est vérifiée, le « 2026-12-01 10:00 »
+		Alors les restes périmés signalés sont :
+			| reste                                                                                       |
+			| Choix du 10/12/2026 dans l'alternance de « Mercredi soir », qui n'a plus de session ce jour-là |
+			| Choix du 16/12/2026 dans l'alternance de « Mercredi soir », pour une émission qui n'y est plus |
+		Quand les restes périmés signalés sont retirés
+		Alors « Mercredi soir » a pour propriétés :
+			"""
+			{"alternation": {"mode": "monthly", "candidates": [2, 3, 4], "rotation": {"1": 2, "2": 3, "3": 4, "4": 3, "5": 2}, "choices": {"2026-11-25": 4, "2026-12-23": 2}}}
+			"""
+
 	Scénario: Par quinzaine, avec une seule autre émission
 		Étant donné l'alternance par quinzaine de « Mercredi soir » : « Sonia », « Zôtre »
 		Quand j'ouvre la section des émissions en alternance de « Sonia », le « 2026-11-23 10:00 »
@@ -525,4 +546,4 @@ Fonctionnalité: Les émissions en alternance : un événement méta joue, selon
 			| binaire          | points                                                  |
 			| Machin_player    | « grid.substitutions »                                  |
 			| Machin_webserver  | « grid.substitutions »                                  |
-			| Machin_interface | « grid.substitutions », « interface.event_card », « interface.events_list » |
+			| Machin_interface | « grid.substitutions », « interface.event_card », « interface.events_list », « interface.grid_check » |
