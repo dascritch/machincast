@@ -84,6 +84,7 @@ from machincast.interface import (
 	dialogs,
 	disk_space,
 	display,
+	grid_check,
 	groups,
 	icons,
 	indexer,
@@ -574,6 +575,9 @@ class MainWindow(QMainWindow):
 		self.deleted_entry = maintenance.addAction(deleted_elements.TITLE + "…")
 		self.deleted_entry.triggered.connect(self.show_deleted_elements)
 		self.deleted_window: deleted_elements.DeletedElementsWindow | None = None
+		self.grid_check_entry = maintenance.addAction(grid_check.TITLE + "…")
+		self.grid_check_entry.triggered.connect(self.show_grid_check)
+		self.grid_check_window: grid_check.GridCheckWindow | None = None
 		help_ = self.menuBar().addMenu(_("&Help"))
 		# L'aide de l'onglet affiché, en page et en infobulles (https://github.com/dascritch/machincast/issues/534).
 		self.tab_help = help_.addAction(tab_help.label(None))
@@ -680,6 +684,14 @@ class MainWindow(QMainWindow):
 		self.deleted_window = deleted_elements.DeletedElementsWindow(self.connection, self)
 		self.deleted_window.opened.connect(self._open_card)
 		self.deleted_window.show()
+
+	def show_grid_check(self) -> None:
+		"""La fenêtre « Vérifier la grille », une à la fois ; un double-clic sur un chevauchement ouvre une fiche."""
+		if self.grid_check_window is not None:
+			self.grid_check_window.close()
+		self.grid_check_window = grid_check.GridCheckWindow(self.connection, self.clock, self)
+		self.grid_check_window.opened.connect(self._open_card)
+		self.grid_check_window.show()
 
 	def refresh(self) -> None:
 		"""Relit l'onglet ouvert, l'airplay de l'onglet Antenne et les fiches ; une liste se relit déjà à son

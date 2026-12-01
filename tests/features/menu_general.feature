@@ -41,6 +41,7 @@ Fonctionnalité: Menu général de l'interface
 			| Donner les droits de lecture des fichiers sonores au service de diffusion… | inactive | | Sans service de diffusion, Machin player lit les fichiers sonores avec votre compte. |
 			| Espace disque… | active | | |
 			| Éléments supprimés… | active | | |
+			| Vérifier la grille… | active | | |
 		Et le menu « Aide » a les entrées :
 			| entrée                | état     | raccourci | infobulle                                                                    |
 			| Aide sur l'onglet Antenne | active   |           |                                                                              |

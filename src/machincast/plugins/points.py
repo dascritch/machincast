@@ -58,6 +58,12 @@ CORE: dict[str, str] = {
 		"answers a mapping from event identifiers to machincast.interface.lists.EventNote, the recurrence it shows, "
 		"and whether it replaces the play list (https://github.com/dascritch/machincast/issues/661)"
 	),
+	"interface.grid_check": (
+		"asked by Machin interface when the “Check the grid” window of the Maintenance menu reads, with “connection” "
+		"and “now”: the plugin answers a list of machincast.interface.grid_check.Remnant, the out-of-date remnants it "
+		"keeps for the grid to come, which the window removes after confirmation "
+		"(https://github.com/dascritch/machincast/issues/703)"
+	),
 	"interface.context_menu": (
 		"asked by Machin interface when the context menu of a line of a list opens, with “menu”, “category”, "
 		"“identifiers” (the selection, or the clicked line), “clicked” and “parent”: the plugin adds its entries "

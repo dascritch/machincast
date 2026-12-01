@@ -16,7 +16,7 @@ from typing import Any
 import machincast_alternation
 import psycopg
 import pytest
-from machincast_alternation import rotation
+from machincast_alternation import cleanup, rotation
 from machincast_alternation.section import AlternationSection
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtWidgets import QComboBox, QLabel
@@ -30,7 +30,7 @@ from conftest import PLUGIN
 from machincast import plugins
 from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
-from machincast.interface import next_broadcast
+from machincast.interface import grid_check, next_broadcast
 from machincast.interface.card import Refusal
 from machincast.interface.event_card import EventCard
 from machincast.interface.lists import Line, read_events
@@ -950,3 +950,35 @@ def not_empty_warning(interface: InterfaceContext) -> None:
 	card = opened_card(interface)
 	assert isinstance(card, EventCard)
 	assert card.warning.isHidden(), card.warning.text()
+
+
+# ─── Vérifier la grille (https://github.com/dascritch/machincast/issues/703) ───
+
+
+@given("le plugin, qui répond à « Vérifier la grille »")
+def answers_check() -> None:
+	plugins.active().points.subscribe(
+		"alternation", grid_check.POINT, lambda data: cleanup.remnants(data["connection"], data["now"])
+	)
+
+
+@when(parsers.parse("la grille est vérifiée, le « {moment} »"), target_fixture="remnants")
+def checked(empty_database: Connection, moment: str) -> list[grid_check.Remnant]:
+	return grid_check.plugin_remnants(empty_database, datetime.fromisoformat(moment))
+
+
+@then("les restes périmés signalés sont :")
+def remnants_are(remnants: list[grid_check.Remnant], datatable: list[list[str]]) -> None:
+	expected = []
+	for row in datatable[1:]:
+		expected.append(row[0].strip())
+	labels = []
+	for remnant in remnants:
+		labels.append(remnant.label)
+	assert labels == expected
+
+
+@when("les restes périmés signalés sont retirés")
+def removed(empty_database: Connection, remnants: list[grid_check.Remnant]) -> None:
+	for remnant in remnants:
+		remnant.remove(empty_database)

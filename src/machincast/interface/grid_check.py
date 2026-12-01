@@ -1,0 +1,218 @@
+"""« Vérifier la grille… », du menu « Maintenance » (https://github.com/dascritch/machincast/issues/703).
+
+Les sessions ne sont pas stockées : la grille les recalcule à chaque lecture. Après d'importants changements dans les
+événements, il peut rester :
+
+- des restes périmés (Remnant), que la fenêtre retire après confirmation : les sessions annulées, à venir, d'un jour
+  qui n'est plus une session de leur événement (stale_skips), et ce que les plugins signalent au point POINT, comme
+  les choix faits à la main dans les prochains passages d'une alternance, pour un jour qui n'est plus une session du
+  créneau ;
+- des chevauchements, à venir, entre événements de même priorité (overlaps), qui se corrigent dans les fiches : un
+  double-clic ouvre celle du premier événement.
+"""
+
+import logging
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+
+import psycopg
+from psycopg.rows import TupleRow
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import (
+	QDialog,
+	QDialogButtonBox,
+	QLabel,
+	QMessageBox,
+	QPushButton,
+	QTreeWidget,
+	QTreeWidgetItem,
+	QVBoxLayout,
+	QWidget,
+)
+
+from machincast import plugins
+from machincast.clock import Clock
+from machincast.i18n import _, date_and_hour, short_date
+from machincast.interface.queries import calendar as queries
+from machincast.shared import grid
+
+log = logging.getLogger(__name__)
+
+Connection = psycopg.Connection[TupleRow]
+
+POINT = "interface.grid_check"
+TITLE = _("Check the grid")
+REMNANTS = _("Out-of-date remnants")
+OVERLAPS = _("Overlaps")
+NO_REMNANT = _("No out-of-date remnant.")
+NO_OVERLAP = _("No overlap to come.")
+REMOVE = _("Remove the out-of-date remnants")
+HORIZON = timedelta(weeks=26)
+"""Jusqu'où les chevauchements à venir sont cherchés."""
+
+
+@dataclass(frozen=True)
+class Remnant:
+	"""Un reste périmé : ce que la fenêtre en dit, et comment le retirer, dans la transaction de la fenêtre."""
+
+	label: str
+	remove: Callable[[Connection], None]
+
+
+@dataclass(frozen=True)
+class Overlap:
+	"""Deux événements de même priorité qui se chevauchent, et le premier instant commun."""
+
+	first: grid.Event
+	second: grid.Event
+	instant: datetime
+
+
+def _held(event: grid.Event, day: date) -> bool:
+	"""Une session de l'événement commence-t-elle ce jour, sautée ou non ?"""
+	return grid.sessions(event, day, day + timedelta(days=1)) != []
+
+
+def stale_skips(connection: Connection, now: datetime) -> list[Remnant]:
+	"""Les sessions annulées, à venir, d'un jour qui n'est plus une session de leur événement non supprimé."""
+	today = grid.wall_hour(now).date()
+	by_id: dict[int, grid.Event] = {}
+	for event in grid.own_events(connection):
+		by_id[event.id] = event
+	found = []
+	for identifier, day in queries.skips_since(connection, today):
+		known = by_id.get(int(str(identifier)))
+		if (known is not None) and (isinstance(day, date)) and (not _held(known, day)):
+			found.append(
+				Remnant(
+					_("Cancelled session of {day} of “{name}”, which no longer has a session that day").format(
+						day=short_date(day), name=known.name
+					),
+					_skip_remover(known.id, day),
+				)
+			)
+	return found
+
+
+def _skip_remover(event: int, day: date) -> Callable[[Connection], None]:
+	def remove(connection: Connection) -> None:
+		queries.reinstate_session(connection, event, day)
+
+	return remove
+
+
+def plugin_remnants(connection: Connection, now: datetime) -> list[Remnant]:
+	"""Les restes que signalent les plugins ; une réponse d'un autre type est consignée, et laissée."""
+	found: list[Remnant] = []
+	for plugin, answer in plugins.active().points.collect(POINT, {"connection": connection, "now": now}):
+		if isinstance(answer, list):
+			for remnant in answer:
+				if isinstance(remnant, Remnant):
+					found.append(remnant)
+		else:
+			log.warning(_("plugin “{plugin}”: a list of remnants of the grid is expected").format(plugin=plugin))
+	return found
+
+
+def remnants(connection: Connection, now: datetime) -> list[Remnant]:
+	with connection.transaction():
+		return stale_skips(connection, now) + plugin_remnants(connection, now)
+
+
+def overlaps(connection: Connection, now: datetime) -> list[Overlap]:
+	"""Les chevauchements à venir entre événements de même priorité de la grille, chacun une fois."""
+	with connection.transaction():
+		events = grid.read_grid(connection)
+	found = []
+	for index, event in enumerate(events):
+		overlapped = grid.overlap(event, events[index + 1 :], since=now)
+		if (overlapped is not None) and (overlapped[1] < grid.wall_hour(now + HORIZON)):
+			found.append(Overlap(event, overlapped[0], overlapped[1]))
+	return found
+
+
+class GridCheckWindow(QDialog):
+	"""Les restes périmés, à retirer, puis les chevauchements, à corriger dans les fiches."""
+
+	opened = Signal(str, int)
+	"""Le genre et l'identifiant de l'élément dont ouvrir la fiche."""
+
+	def __init__(self, connection: Connection, clock: Clock, parent: QWidget | None = None) -> None:
+		super().__init__(parent)
+		self.setWindowTitle(TITLE)
+		self.resize(720, 520)
+		self.connection = connection
+		self.clock = clock
+		self.found: list[Remnant] = []
+		arrangement = QVBoxLayout(self)
+		arrangement.addWidget(QLabel(f"<b>{REMNANTS}</b>", self))
+		self.remnant_list = QTreeWidget(self)
+		self.remnant_list.setObjectName("restes-perimes")
+		self.remnant_list.setRootIsDecorated(False)
+		self.remnant_list.setHeaderHidden(True)
+		arrangement.addWidget(self.remnant_list, 1)
+		self.no_remnant = QLabel(NO_REMNANT, self)
+		arrangement.addWidget(self.no_remnant)
+		self.remove_button = QPushButton(REMOVE, self)
+		self.remove_button.setObjectName("retirer-les-restes")
+		self.remove_button.clicked.connect(self._confirm_removal)
+		arrangement.addWidget(self.remove_button)
+		arrangement.addWidget(QLabel(f"<b>{OVERLAPS}</b>", self))
+		hint = QLabel(_("They are corrected in the cards: double-click one to open the card of its first event."), self)
+		hint.setWordWrap(True)
+		arrangement.addWidget(hint)
+		self.overlap_list = QTreeWidget(self)
+		self.overlap_list.setObjectName("chevauchements")
+		self.overlap_list.setRootIsDecorated(False)
+		self.overlap_list.setHeaderHidden(True)
+		self.overlap_list.itemDoubleClicked.connect(self._open)
+		arrangement.addWidget(self.overlap_list, 1)
+		self.no_overlap = QLabel(NO_OVERLAP, self)
+		arrangement.addWidget(self.no_overlap)
+		buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
+		buttons.rejected.connect(self.reject)
+		arrangement.addWidget(buttons)
+		self.reread()
+
+	def reread(self) -> None:
+		"""Relit les restes périmés, dont ceux des plugins, et les chevauchements à venir, à l'heure de l'interface."""
+		now = self.clock.now()
+		self.found = remnants(self.connection, now)
+		self.remnant_list.clear()
+		for remnant in self.found:
+			QTreeWidgetItem(self.remnant_list, [remnant.label])
+		self.no_remnant.setVisible(self.found == [])
+		self.remove_button.setEnabled(self.found != [])
+		self.overlap_list.clear()
+		found_overlaps = overlaps(self.connection, now)
+		for overlap in found_overlaps:
+			item = QTreeWidgetItem(
+				self.overlap_list,
+				[
+					_("“{first}” overlaps “{second}”, of the same priority, on {date}").format(
+						first=overlap.first.name, second=overlap.second.name, date=date_and_hour(overlap.instant)
+					)
+				],
+			)
+			item.setData(0, Qt.ItemDataRole.UserRole, overlap.first.id)
+		self.no_overlap.setVisible(found_overlaps == [])
+
+	def _confirm_removal(self) -> None:
+		answer = QMessageBox.question(
+			self,
+			REMOVE,
+			_("Remove these {count} out-of-date remnants? The grid does not change.").format(count=len(self.found)),
+		)
+		if answer == QMessageBox.StandardButton.Yes:
+			self.remove_remnants()
+
+	def remove_remnants(self) -> None:
+		"""Retire les restes périmés, tous ensemble, puis relit."""
+		with self.connection.transaction():
+			for remnant in self.found:
+				remnant.remove(self.connection)
+		self.reread()
+
+	def _open(self, item: QTreeWidgetItem) -> None:
+		self.opened.emit("event", int(item.data(0, Qt.ItemDataRole.UserRole)))

@@ -1700,6 +1700,11 @@ Mise en œuvre ([#33](https://github.com/dascritch/machincast/issues/33), `machi
 	Pour un événement, il l'est aussi si un événement de même priorité a pris son créneau, à partir de l'heure de l'interface ([#700](https://github.com/dascritch/machincast/issues/700)) : « Restauration impossible : il chevauche l'événement « Réveil », de même priorité, le 26/10/2026 à 08:00. ».
 - **Éléments supprimés** ([#700](https://github.com/dascritch/machincast/issues/700), `machincast.interface.deleted_elements`) : « Éléments supprimés… », du menu « Maintenance », ouvre une fenêtre qui liste les événements, séquences, banques et sonores supprimés, du plus récent au plus ancien : leur nature, leur nom (le titre d'un sonore, sinon son fichier), le jour de leur suppression et celui après lequel `Machin purge` les efface.
 	Un double-clic ouvre la fiche de l'élément, qui le restaure ; la fenêtre se relit en revenant au premier plan.
+- **Vérifier la grille** ([#703](https://github.com/dascritch/machincast/issues/703), `machincast.interface.grid_check`) : les sessions ne sont pas stockées, la grille les recalcule à chaque lecture ; il n'y a rien à purger ni à reconstruire.
+	« Vérifier la grille… », du menu « Maintenance », ouvre une fenêtre qui liste ce que d'importants changements dans les événements laissent dans la grille à venir.
+	D'abord les restes périmés : les sessions annulées, à venir, d'un jour qui n'est plus une session de leur événement, « Session annulée du 27/10/2026 de « Matinale », qui n'a plus de session ce jour-là », et ce que les plugins signalent au point « interface.grid_check ».
+	« Retirer les restes périmés » les retire tous, après confirmation, sans changer la grille.
+	Ensuite les chevauchements à venir, sur six mois, entre événements de même priorité, « « Matinale » chevauche « Réveil », de même priorité, le 26/10/2026 à 08:00 » : ils se corrigent dans les fiches, et un double-clic ouvre celle du premier événement.
 - **Lecture et indexation** : la grille ignore les événements supprimés ; l'indexation ignore les sonores supprimés, et les répertoires des banques supprimées ; elle date la disparition d'un fichier (`missing_at`).
 
 ### 8.10 Fil musical garanti

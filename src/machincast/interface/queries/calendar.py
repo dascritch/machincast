@@ -31,6 +31,13 @@ def skip_session(connection: Connection, event: int, day: date) -> None:
 	connection.execute("INSERT INTO event_skips (event_id, day) VALUES (%s, %s) ON CONFLICT DO NOTHING", (event, day))
 
 
+def skips_since(connection: Connection, day: date) -> list[TupleRow]:
+	"""L'événement et le jour des sessions sautées à partir de ce jour (https://github.com/dascritch/machincast/issues/703)."""
+	return connection.execute(
+		"SELECT event_id, day FROM event_skips WHERE day >= %s ORDER BY day, event_id", (day,)
+	).fetchall()
+
+
 def reinstate_session(connection: Connection, event: int, day: date) -> None:
 	"""La session de ce jour de l'événement joue de nouveau (machincast.interface.sessions)."""
 	connection.execute("DELETE FROM event_skips WHERE event_id = %s AND day = %s", (event, day))
