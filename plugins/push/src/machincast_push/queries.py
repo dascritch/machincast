@@ -1,5 +1,5 @@
 """Les requêtes du plugin « push », toutes ici (https://github.com/dascritch/machincast/issues/123) : ce que lit
-l'antenne, au rôle de la lecture dans Machin player, de l'interface dans Machin interface. Les canaux, eux, sont des
+l'antenne, au rôle de la lecture dans Machin player, de l'interface dans Machin interface. Les destinations et les publications, elles, sont des
 paramètres du cœur (machincast.shared.parameters). L'appelant ouvre la transaction.
 """
 

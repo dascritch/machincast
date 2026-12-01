@@ -116,7 +116,7 @@ Ni l'un ni l'autre ne touche aux tables de MachinCast ni aux fichiers sonores.
 
 ## Paramètres des plugins, et leurs secrets
 
-Certains plugins, comme « push », gardent leurs réglages en base, dans la table `parameters`, leurs secrets (mot de passe, jeton, clé d'API) chiffrés ([#123](https://github.com/dascritch/machincast/issues/123)).
+Certains plugins, comme « push » et ses destinations, gardent leurs réglages en base, dans la table `parameters`, leurs secrets (mot de passe, jeton, clé d'API) chiffrés ([#123](https://github.com/dascritch/machincast/issues/123)).
 La clé qui les chiffre est `parameters.key`, 32 caractères au moins, dans `machincast.toml`, jamais en base : `./install.sh` en écrit une, au hasard, quand elle manque ; sans elle, l'interface refuse d'enregistrer un secret, en le disant.
 Une clé trop courte refuse la configuration (code 2).
 
@@ -126,11 +126,11 @@ Pour déployer un poste sans saisir les secrets à la main, par Ansible par exem
 [parameters]
 key = "…"
 
-[parameters.push.rds_fm]
-url = "https://rds.example/push"
+[parameters.push_destination.rds]
+url = "https://rds.example/push/{filename}"
 authentication = "bearer"
 
-[parameters.push.rds_fm.secret]
+[parameters.push_destination.rds.secret]
 token = "…"
 ```
 

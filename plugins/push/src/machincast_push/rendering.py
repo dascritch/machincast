@@ -1,27 +1,34 @@
-"""Le rendu du template d'un canal (https://github.com/dascritch/machincast/issues/123).
+"""Le rendu des templates des documents d'une publication (https://github.com/dascritch/machincast/issues/123).
 
 Un template Jinja2, rendu dans un bac à sable (jinja2.sandbox) : il ne lit que l'antenne, sans accès aux attributs
 internes de Python. Une variable inconnue est une erreur ; un champ vide, ou d'un rang inconnu, se rend vide.
 
 Balises : event(rang) et title(rang), 0 pour celui en cours, -1 pour le suivant, 1 pour le précédent
 (machincast_push.antenna), chacun avec name, public_name, internal_name, artist, title, start, end et duration ;
-now, l'heure du rendu ; channel, le nom du canal.
+now, l'heure du rendu ; channel, le nom de la publication.
 
 Filtres, en plus de ceux de Jinja2 : xml, le texte échappé pour XML et HTML ; json, le texte en chaîne JSON, guillemets
 compris ; charset("iso-8859-15"), le texte réduit à ce jeu de caractères, chaque caractère absent remplacé par « ? » ;
 hour, l'heure « 07:00 » ; iso, l'heure en ISO 8601 ; date, le jour « 2026-12-01 ».
+
+render_document rend un document d'une publication : le texte du template, encodé dans l'encodage du document, ou, pour
+un document « file », le fichier du poste dont le template donne le chemin absolu, lu tel quel, LONGEST_FILE au plus,
+par exemple l'image de l'émission en cours : /srv/images/{{ event(0).internal_name }}.jpg.
 """
 
 import codecs
 import html
 import json
 import traceback
+from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 
 from jinja2 import StrictUndefined, TemplateError, TemplateSyntaxError
 from jinja2.sandbox import SandboxedEnvironment
 
 from machincast_push.antenna import Antenna
+from machincast_push.model import FILE, Document
 from machincast_push.texts import t
 
 TEMPLATE_NAME = "<template>"
@@ -107,3 +114,37 @@ def render(template: str, antenna: Antenna, channel: str = "") -> str:
 		raise RenderingError(error.lineno, str(error.message)) from None
 	except (TemplateError, LookupError, TypeError, ValueError, AttributeError) as error:
 		raise RenderingError(_line(error), str(error)) from None
+
+
+LONGEST_FILE = 10 * 1024 * 1024
+"""Le plus gros fichier du poste qu'un document envoie, en octets."""
+
+
+@dataclass(frozen=True)
+class Rendered:
+	"""Un document rendu, prêt à partir : son nom de fichier, son type de contenu, son contenu."""
+
+	filename: str
+	content_type: str
+	content: bytes
+
+
+def _file(path_text: str) -> bytes:
+	"""Le fichier du poste que donne le template, lu tel quel ; jamais écrit."""
+	path = Path(path_text.strip())
+	if not path.is_absolute():
+		raise RenderingError(None, t("not an absolute path: {path}").format(path=path))
+	try:
+		if path.stat().st_size > LONGEST_FILE:
+			raise RenderingError(None, t("file larger than 10 MiB: {path}").format(path=path))
+		return path.read_bytes()
+	except OSError as error:
+		raise RenderingError(None, t("file not readable: {error}").format(error=error)) from None
+
+
+def render_document(document: Document, antenna: Antenna, publication: str = "") -> Rendered:
+	"""Le document rendu : son template, encodé dans son encodage, ou le fichier du poste dont il donne le chemin."""
+	text = render(document.template, antenna, publication)
+	if document.source == FILE:
+		return Rendered(document.filename, document.content_type, _file(text))
+	return Rendered(document.filename, document.content_type, text.encode(document.encoding, errors="replace"))

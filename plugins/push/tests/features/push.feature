@@ -4,12 +4,14 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 	je veux avoir les informations identifiant nos programmes sur le RDS en FM et en DAB+,
 	afin que nos auditeurs sachent ce qu'ils viennent d'écouter.
 
-	https://github.com/dascritch/machincast/issues/123. Chaque canal est un paramètre de la portée « push », dans la
-	table parameters : son adresse, sa méthode, son type de contenu, son encodage, son authentification, ses tentatives
-	et son template Jinja2 en clair ; son mot de passe, son jeton et la valeur de ses en-têtes, chiffrés. À chaque
-	changement d'événement ou de titre, Machin player rend le template de chaque canal actif, et l'envoie, sauf s'il
-	donne le même texte que son dernier envoi. Les envois ne bloquent jamais l'antenne : chacun part dans le fil de
-	son canal, avec ses tentatives ; un canal qui échoue le note au log, une fois par heure au plus.
+	https://github.com/dascritch/machincast/issues/123. Une destination (portée « push_destination » de la table
+	parameters) dit où et comment envoyer : son mode d'envoi, HTTP ou l'implant PHP, son adresse, son authentification,
+	ses tentatives ; ses secrets, chiffrés. Une publication (portée « push_publication ») dit quoi et quand : son
+	déclencheur, ses destinations, et ses documents, chacun un fichier rendu d'un template Jinja2, ou lu du poste. À
+	chaque changement d'événement ou de titre, Machin player rend les documents de chaque publication active, et envoie
+	à chacune de ses destinations ceux qui ont changé. Les envois ne bloquent jamais l'antenne : chaque destination
+	envoie dans son propre fil, avec ses tentatives ; une destination qui échoue le note au log, une fois par heure au
+	plus.
 
 	Contexte:
 		Étant donné une base de test vide
@@ -73,20 +75,19 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 	# ─── Envoi ─────────────────────────────────────────────
 
 	Plan du scénario: Un envoi HTTP donne le document, son type, son encodage et son authentification
-		Étant donné le canal « rds_fm » :
+		Étant donné la destination « rds_fm » :
 			| réglage          | valeur              |
 			| method           | <méthode>           |
-			| content_type     | application/xml     |
-			| encoding         | <encodage>          |
 			| authentication   | <authentification>  |
 			| username         | radio               |
 			| headers          | X-Api-Key           |
-		Et les secrets du canal « rds_fm » :
+		Et le document de type « application/xml », en <encodage>
+		Et les secrets de la destination « rds_fm » :
 			| secret           | valeur    |
 			| password         | secret    |
 			| token            | jeton     |
 			| X-Api-Key        | clef      |
-		Quand le canal « rds_fm » envoie « <titre>Café</titre> »
+		Quand la destination « rds_fm » reçoit « <titre>Café</titre> »
 		Alors le serveur a reçu un <méthode>, de type « application/xml », en <encodage>, avec l'en-tête « <en-tête> » valant « <valeur> »
 
 		Exemples:
@@ -95,45 +96,76 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			| PUT     | iso-8859-15 | bearer           | Authorization | Bearer jeton              |
 			| POST    | utf-8       | headers          | X-Api-Key     | clef                      |
 
-	Scénario: Un envoi qui échoue est retenté, puis abandonné et noté au log, une seule fois par heure et par canal
-		Étant donné le canal « rds_fm », 3 tentatives, à 0 seconde l'une de l'autre
+	Scénario: Un envoi qui échoue est retenté, puis abandonné et noté au log, une seule fois par heure et par destination
+		Étant donné la destination « rds_fm », 3 tentatives, à 0 seconde l'une de l'autre
 		Et le serveur répond 503 à toutes les demandes
-		Quand le canal « rds_fm » envoie « premier » à 08:00
+		Quand la destination « rds_fm » reçoit « premier » à 08:00
 		Alors le serveur a reçu 3 demandes
-		Et le log a 1 incident « push failed » : « “rds_fm”: HTTP 503 »
-		Quand le canal « rds_fm » envoie « deuxième » à 08:30
-		Alors le log a 1 incident « push failed » : « “rds_fm”: HTTP 503 »
-		Quand le canal « rds_fm » envoie « troisième » à 09:01
-		Alors le log a 2 incidents « push failed » : « “rds_fm”: HTTP 503 »
+		Et le log a 1 incident « push failed » : « “rds_fm”: onair: onair.xml: HTTP 503 »
+		Quand la destination « rds_fm » reçoit « deuxième » à 08:30
+		Alors le log a 1 incident « push failed » : « “rds_fm”: onair: onair.xml: HTTP 503 »
+		Quand la destination « rds_fm » reçoit « troisième » à 09:01
+		Alors le log a 2 incidents « push failed » : « “rds_fm”: onair: onair.xml: HTTP 503 »
 
 	Scénario: Un envoi réussit à sa deuxième tentative, sans incident
-		Étant donné le canal « rds_fm », 3 tentatives, à 0 seconde l'une de l'autre
+		Étant donné la destination « rds_fm », 3 tentatives, à 0 seconde l'une de l'autre
 		Et le serveur répond 503 à la première demande
-		Quand le canal « rds_fm » envoie « premier » à 08:00
+		Quand la destination « rds_fm » reçoit « premier » à 08:00
 		Alors le serveur a reçu 2 demandes
 		Et le log n'a aucun incident
 
 	# ─── Machin player ──────────────────────────────────────
 
-	Scénario: Un changement de titre envoie le template de chaque canal actif, sauf le même texte une deuxième fois
-		Étant donné le canal « rds_fm », au template « {{ title(0).name }} »
-		Et le canal « dab », au template « {{ event(0).name }} : {{ title(0).name }} »
-		Et le canal « hors_service », désactivé, au template « {{ title(0).name }} »
+	Scénario: Un changement de titre envoie les documents de chaque publication active à ses destinations, sauf ceux qui n'ont pas changé
+		Étant donné la destination « rds_fm », en HTTP, à l'adresse « /rds/{filename} »
+		Et la destination « dab », en HTTP, à l'adresse « /dab/{filename} »
+		Et la publication « titre », vers « rds_fm », « dab », avec le document « titre.txt » : « {{ title(0).name }} »
+		Et la publication « emission », vers « dab », avec les documents :
+			| fichier       | template                            |
+			| emission.xml  | <e>{{ event(0).name }}</e>          |
+			| emission.json | {"e": {{ event(0).name \| json }}}  |
+		Et la publication « hors_service », désactivée, vers « rds_fm », avec le document « hors.txt » : « x »
 		Et l'antenne :
 			| quoi  | rang | nom         | début | fin |
 			| event | 0    | La matinale |       |     |
 			| title | 0    | Café        |       |     |
 		Quand Machin player annonce un nouveau titre
-		Alors le serveur a reçu, du canal « rds_fm », « Café »
-		Et le serveur a reçu, du canal « dab », « La matinale : Café »
-		Et le serveur n'a rien reçu du canal « hors_service »
+		Alors le serveur a reçu « /rds/titre.txt » : « Café »
+		Et le serveur a reçu « /dab/titre.txt » : « Café »
+		Et le serveur a reçu « /dab/emission.xml » : « <e>La matinale</e> »
+		Et le serveur a reçu « /dab/emission.json » : « {"e": "La matinale"} »
+		Et le serveur a reçu 4 demandes
 		Étant donné l'antenne :
 			| quoi  | rang | nom         | début | fin |
 			| event | 0    | Le journal  |       |     |
 			| title | 0    | Café        |       |     |
 		Quand Machin player annonce un nouvel événement
-		Alors le serveur a reçu, du canal « dab », « Le journal : Café »
-		Et le serveur a reçu 3 demandes
+		Alors le serveur a reçu « /dab/emission.xml » : « <e>Le journal</e> »
+		Et le serveur a reçu « /dab/emission.json » : « {"e": "Le journal"} »
+		Et le serveur a reçu 6 demandes
+
+	Scénario: Un document peut être un fichier du poste, comme l'image de l'émission en cours
+		Étant donné l'image « La matinale.jpg » du poste
+		Et la destination « site », en HTTP, à l'adresse « /site/{filename} »
+		Et la publication « emission », vers « site », avec le document « emission.jpg », de type « image/jpeg », lu du fichier « {{ images }}/{{ event(0).name }}.jpg »
+		Et l'antenne :
+			| quoi  | rang | nom         | début | fin |
+			| event | 0    | La matinale |       |     |
+		Quand Machin player annonce un nouvel événement
+		Alors le serveur a reçu « /site/emission.jpg », de type « image/jpeg », l'image « La matinale.jpg »
+
+	Scénario: Un document qui ne se rend pas est un incident de sa publication ; les autres partent
+		Étant donné la destination « site », en HTTP, à l'adresse « /site/{filename} »
+		Et la publication « emission », vers « site », avec les documents :
+			| fichier      | template                   |
+			| bon.txt      | {{ event(0).name }}        |
+			| mauvais.txt  | {{ inconnu }}              |
+		Et l'antenne :
+			| quoi  | rang | nom         | début | fin |
+			| event | 0    | La matinale |       |     |
+		Quand Machin player annonce un nouvel événement
+		Alors le serveur a reçu « /site/bon.txt » : « La matinale »
+		Et le log a 1 incident « push failed » : « “emission”: mauvais.txt: ligne 1 : 'inconnu' is undefined »
 
 	Scénario: Machin player prend l'antenne de la base et de l'état qu'il publie, masquage appliqué
 		Étant donné l'émission « Matinale », au nom public « La matinale », qui masque ses sonores, de 07:00 à 09:00
@@ -152,85 +184,106 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 
 	# ─── Fenêtre du plugin ──────────────────────────────────
 
-	Scénario: La fenêtre crée un canal, ses secrets enregistrés chiffrés, jamais réaffichés
+	Scénario: La fenêtre crée une destination, ses secrets enregistrés chiffrés, jamais réaffichés
 		Quand la fenêtre du plugin s'ouvre
-		Et je crée le canal « rds_fm »
-		Et je règle le canal :
-			| champ            | valeur                     |
-			| Adresse          | https://rds.example/push   |
+		Et je crée la destination « rds_fm »
+		Et je règle la destination :
+			| champ            | valeur                      |
+			| Adresse          | https://rds.example/push    |
 			| Authentification | Identifiant et mot de passe |
-			| Identifiant      | radio                      |
-			| Mot de passe     | secret                     |
-		Et j'enregistre le canal
-		Alors le canal « rds_fm » est en base, à l'adresse « https://rds.example/push », avec le secret « password » = « secret »
+			| Identifiant      | radio                       |
+			| Mot de passe     | secret                      |
+		Et j'enregistre la destination
+		Alors la destination « rds_fm » est en base, à l'adresse « https://rds.example/push », avec le secret « password » = « secret »
 		Quand la fenêtre du plugin s'ouvre
-		Et je choisis le canal « rds_fm »
+		Et je choisis la destination « rds_fm »
 		Alors le champ « Mot de passe » est vide, et dit « enregistré, laisser vide pour le garder »
 
-	Scénario: « Tester le fichier » montre le document rendu d'une antenne d'exemple, ou l'erreur du template
+	Scénario: La fenêtre crée une publication de plusieurs documents, vers une destination cochée
 		Quand la fenêtre du plugin s'ouvre
-		Et je crée le canal « rds_fm »
-		Et je règle le template du canal : « <now>{{ event(0).name | xml }}</now> »
-		Et je clique sur « Tester le fichier »
+		Et je crée la destination « site »
+		Et j'enregistre la destination
+		Et je crée la publication « emission »
+		Et je coche la destination « site »
+		Et j'ajoute le document « emission.json », au template « {"e": {{ event(0).name | json }}} »
+		Et j'enregistre la publication
+		Alors la publication « emission » est en base, vers « site », avec les documents « onair.xml », « emission.json »
+
+	Scénario: « Tester les documents » montre le document choisi, rendu d'une antenne d'exemple, ou l'erreur de son template
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la publication « emission »
+		Et je règle le template du document : « <now>{{ event(0).name | xml }}</now> »
+		Et je clique sur « Tester les documents »
 		Alors l'aperçu montre « <now>La matinale</now> »
-		Quand je règle le template du canal : « {{ event(0).name »
-		Et je clique sur « Tester le fichier »
-		Alors l'aperçu dit « ligne 1 »
+		Quand je règle le template du document : « {{ event(0).name »
+		Et je clique sur « Tester les documents »
+		Alors l'aperçu dit « onair.xml: ligne 1 »
 
-	Scénario: « Tester l'envoi » envoie le document d'exemple, et dit la réponse
+	Scénario: « Tester l'envoi » envoie les documents d'exemple à chaque destination cochée, et dit chaque réponse
 		Quand la fenêtre du plugin s'ouvre
-		Et je crée le canal « rds_fm »
-		Et je règle l'adresse du canal sur le serveur HTTP
-		Et je règle le template du canal : « {{ event(0).name }} »
+		Et je crée la destination « site », à l'adresse du serveur HTTP « /site/{filename} »
+		Et je crée la publication « emission »
+		Et je coche la destination « site »
+		Et je règle le template du document : « {{ event(0).name }} »
 		Et je clique sur « Tester l'envoi »
-		Alors le résultat dit bientôt « Envoyé : HTTP 200 »
-		Et le serveur a reçu « La matinale »
+		Alors le résultat dit bientôt « “site”: Envoyé : HTTP 200 »
+		Et le serveur a reçu « /site/onair.xml » : « La matinale »
 
-	Scénario: « Refaire l'envoi » envoie le document de l'antenne du moment
+	Scénario: « Refaire l'envoi » envoie les documents de l'antenne du moment
 		Étant donné l'émission « Matinale », au nom public « La matinale », qui masque ses sonores, de 07:00 à 09:00
 		Et le passage en cours de « Les Gaufres – Café à minuit » dans « Matinale »
 		Quand la fenêtre du plugin s'ouvre
-		Et je crée le canal « rds_fm »
-		Et je règle l'adresse du canal sur le serveur HTTP
-		Et je règle le template du canal : « {{ event(0).name }} – {{ title(0).name }} »
+		Et je crée la destination « site », à l'adresse du serveur HTTP « /site/{filename} »
+		Et je crée la publication « emission »
+		Et je coche la destination « site »
+		Et je règle le template du document : « {{ event(0).name }} – {{ title(0).name }} »
 		Et je clique sur « Refaire l'envoi »
-		Alors le résultat dit bientôt « Envoyé : HTTP 200 »
-		Et le serveur a reçu « La matinale – La matinale »
+		Alors le résultat dit bientôt « “site”: Envoyé : HTTP 200 »
+		Et le serveur a reçu « /site/onair.xml » : « La matinale – La matinale »
 
 	Scénario: Sans clé des secrets, la fenêtre refuse un mot de passe, et dit comment créer la clé
 		Étant donné aucune clé des secrets
 		Quand la fenêtre du plugin s'ouvre
-		Et je crée le canal « rds_fm »
-		Et je règle le canal :
-			| champ            | valeur                      |
-			| Authentification | Jeton                       |
-			| Jeton            | jeton                       |
-		Et j'enregistre le canal
+		Et je crée la destination « rds_fm »
+		Et je règle la destination :
+			| champ            | valeur |
+			| Authentification | Jeton  |
+			| Jeton            | jeton  |
+		Et j'enregistre la destination
 		Alors le résultat dit « parameters.key »
-		Et la portée « push » n'a aucun canal
+		Et la portée « push_destination » n'a aucun paramètre
 
 	# ─── Implant PHP ────────────────────────────────────────
 
-	Scénario: La fenêtre génère l'implant PHP, et garde sa clé privée et son jeton chiffrés
+	Scénario: La fenêtre génère l'implant PHP d'une destination, et garde sa clé privée et son jeton chiffrés
 		https://github.com/dascritch/machincast/issues/665 : un script PHP d'un seul fichier, au nom
-		implant_machincast_XXXX.php, qui embarque la clé publique du canal et son jeton.
+		implant_machincast_XXXX.php, qui embarque la clé publique de la destination et son jeton.
 
 		Quand la fenêtre du plugin s'ouvre
-		Et je crée le canal « site »
-		Et je génère l'implant PHP du canal dans un répertoire
+		Et je crée la destination « site »
+		Et je génère l'implant PHP de la destination dans un répertoire
 		Alors le répertoire a un script « implant_machincast_XXXX.php », XXXX de 4 caractères \w
-		Et le canal « site » est en base, envoyé par l'implant PHP, au fichier « onair.xml », avec sa clé publique et le nom du script
-		Et le canal « site » a, chiffrés, une clé privée et un jeton de 8 caractères \w, que le script ne contient pas
-		Et le script embarque la clé publique du canal et son jeton
+		Et la destination « site » est en base, envoyée par l'implant PHP, avec sa clé publique et le nom du script
+		Et la destination « site » a, chiffrés, une clé privée et un jeton de 8 caractères \w, que le script ne contient pas
+		Et le script embarque la clé publique de la destination et son jeton
 
-	Scénario: L'implant reçoit le document signé, et le dépose à côté de lui
-		Étant donné le canal « site » envoyé par un implant PHP, servi par PHP, au fichier « onair.xml »
-		Quand le canal « site » envoie « <onair>Café</onair> »
-		Alors l'implant a répondu « HTTP 200 »
-		Et le répertoire de l'implant contient « onair.xml » : « <onair>Café</onair> »
+	Scénario: Un implant reçoit tous les documents d'une publication d'un coup, et ceux d'une autre publication
+		Étant donné la destination « site » envoyée par un implant PHP, servi par PHP
+		Et la publication « emission », vers « site », avec les documents :
+			| fichier       | template                     |
+			| emission.xml  | <e>{{ event(0).name }}</e>   |
+			| emission.html | <p>{{ event(0).name }}</p>   |
+		Et la publication « grille », vers « site », avec le document « grille.ics » : « BEGIN:VCALENDAR »
+		Et l'antenne :
+			| quoi  | rang | nom         | début | fin |
+			| event | 0    | La matinale |       |     |
+		Quand Machin player annonce un nouvel événement
+		Alors le répertoire de l'implant contient bientôt « emission.xml » : « <e>La matinale</e> »
+		Et le répertoire de l'implant contient bientôt « emission.html » : « <p>La matinale</p> »
+		Et le répertoire de l'implant contient bientôt « grille.ics » : « BEGIN:VCALENDAR »
 
-	Plan du scénario: L'implant refuse ce qui ne vient pas de son canal, et n'écrit rien
-		Étant donné le canal « site » envoyé par un implant PHP, servi par PHP, au fichier « onair.xml »
+	Plan du scénario: L'implant refuse ce qui ne vient pas de sa destination, et n'écrit rien
+		Étant donné la destination « site » envoyée par un implant PHP, servi par PHP
 		Quand l'implant reçoit un envoi <écart>
 		Alors l'implant répond <code>
 		Et le répertoire de l'implant ne contient que son script
@@ -248,13 +301,16 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			| au fichier « abc.xml »                 | 400  |
 			| sans fichier                           | 400  |
 
-	Scénario: La fenêtre refuse un fichier déposé au nom que l'implant refuserait
+	Scénario: La fenêtre refuse un document au nom que l'implant d'une destination cochée refuserait
 		Quand la fenêtre du plugin s'ouvre
-		Et je crée le canal « site »
-		Et je règle le canal :
-			| champ          | valeur      |
-			| Mode d'envoi   | Implant PHP |
-			| Fichier déposé | a.php       |
-		Et j'enregistre le canal
+		Et je crée la destination « site »
+		Et je règle la destination :
+			| champ        | valeur      |
+			| Mode d'envoi | Implant PHP |
+		Et j'enregistre la destination
+		Et je crée la publication « emission »
+		Et je coche la destination « site »
+		Et j'ajoute le document « a.php », au template « x »
+		Et j'enregistre la publication
 		Alors le résultat dit « a.php »
-		Et la portée « push » n'a aucun canal
+		Et la portée « push_publication » n'a aucun paramètre

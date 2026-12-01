@@ -1,13 +1,15 @@
 """Le plugin « push » : les informations de l'antenne, poussées vers les partenaires de la station, à chaque changement
-d'événement ou de titre (https://github.com/dascritch/machincast/issues/123).
+d'événement ou de titre (https://github.com/dascritch/machincast/issues/123), en HTTP ou par un implant PHP
+(https://github.com/dascritch/machincast/issues/665).
 
-- Dans Machin player, les points « player.event_start » et « player.sound_start » font rendre le template de chaque canal
-  actif, puis l'envoyer, dans son propre fil (machincast_push.pushing) ; « player.service_stop » arrête les fils.
-- Dans Machin interface, la fenêtre du plugin, menu « Plugins » (machincast_push.window) : les canaux, leurs réglages,
-  leurs secrets et leur template, et les boutons « Tester le fichier », « Tester l'envoi » et « Refaire l'envoi ».
+- Dans Machin player, les points « player.event_start » et « player.sound_start » font rendre les documents de chaque
+  publication active, puis les envoyer à chacune de ses destinations, dans son propre fil (machincast_push.pushing) ;
+  « player.service_stop » arrête les fils.
+- Dans Machin interface, la fenêtre du plugin, menu « Plugins » (machincast_push.window) : les publications et les
+  destinations, leurs réglages, les secrets des destinations, les templates des documents, et les essais.
 
-Les canaux sont des paramètres de la portée « push », dans la table parameters du cœur, leurs secrets chiffrés par la
-clé parameters.key de machincast.toml (machincast.shared.parameters).
+Destinations et publications sont des paramètres de la table parameters du cœur (machincast_push.model), les secrets des
+destinations chiffrés par la clé parameters.key de machincast.toml (machincast.shared.parameters).
 """
 
 from typing import Any

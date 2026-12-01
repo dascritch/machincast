@@ -1,6 +1,6 @@
 """Scénarios du plugin « push » (https://github.com/dascritch/machincast/issues/123).
 
-Les canaux sont des paramètres de la base de test, écrits au rôle de l'interface ; les envois partent vers un serveur
+Les destinations et les publications sont des paramètres de la base de test, écrits au rôle de l'interface ; les envois partent vers un serveur
 HTTP local (tests/receiver.py). Le Pusher de Machin player est appelé directement, sans attendre son délai, avec une
 horloge fixe ; ses incidents s'écrivent au log, au rôle de la lecture. La fenêtre du plugin s'ouvre seule.
 """
@@ -21,12 +21,13 @@ from zoneinfo import ZoneInfo
 
 import psycopg
 import pytest
-from machincast_push import antenna, channels, implant, rendering, sending
+from machincast_push import antenna, implant, model, rendering, sending
 from machincast_push.antenna import Antenna, Item
-from machincast_push.channels import Channel
+from machincast_push.model import Destination, Document, Publication
 from machincast_push.pushing import FAILED, Incidents, Pusher, incident_message
+from machincast_push.rendering import Rendered
 from machincast_push.window import PushWindow
-from PySide6.QtWidgets import QComboBox, QLabel, QLineEdit, QPushButton, QWidget
+from PySide6.QtWidgets import QComboBox, QFormLayout, QLabel, QLineEdit, QPushButton, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from receiver import Receiver
@@ -45,6 +46,8 @@ Owner = psycopg.Connection[tuple[object, ...]]
 PARIS = ZoneInfo("Europe/Paris")
 NOW = datetime(2026, 12, 1, 8, tzinfo=PARIS)
 METADATA = Metadata(hide=False, public_text="Radio de test")
+JPEG = bytes.fromhex("ffd8ffe000104a46494600010100000100010000ffd9")
+"""Une image JPEG minimale, pour un document lu d'un fichier du poste."""
 PATIENCE = 10.0
 """L'attente la plus longue d'un envoi, en secondes."""
 
@@ -55,7 +58,10 @@ class Context:
 	antenna: Antenna = field(default_factory=lambda: Antenna(now=NOW))
 	document: str | None = None
 	error: rendering.RenderingError | None = None
-	channel: Channel | None = None
+	destination: Destination | None = None
+	content_type: str = "application/xml"
+	encoding: str = "utf-8"
+	images: Path | None = None
 	clock: FixedClock = field(default_factory=lambda: FixedClock(NOW))
 	pusher: Pusher | None = None
 	window: PushWindow | None = None
@@ -94,9 +100,9 @@ def _interface() -> psycopg.Connection[Any]:
 	return open_connection(*sample_database_parameters(), Role.INTERFACE)
 
 
-def _write_incident(channel: str, reason: str, instant: datetime) -> None:
+def _write_incident(subject: str, reason: str, instant: datetime) -> None:
 	with _player() as connection:
-		record(connection, "incident", FAILED, incident_message(channel, reason), instant)
+		record(connection, "incident", FAILED, incident_message(subject, reason), instant)
 
 
 def pusher(context: Context) -> Pusher:
@@ -194,35 +200,41 @@ def rendering_fails(context: Context, line: int, reason: str) -> None:
 # ─── Envoi ─────────────────────────────────────────────────
 
 
-def _channel(context: Context, receiver: Receiver, name: str) -> Channel:
-	if (context.channel is None) or (context.channel.name != name):
-		context.channel = Channel(name=name, url=receiver.address(name), delay=0.0)
-	return context.channel
+def _destination(context: Context, receiver: Receiver, name: str) -> Destination:
+	if (context.destination is None) or (context.destination.name != name):
+		context.destination = Destination(name=name, url=receiver.address(name), delay=0.0)
+	return context.destination
 
 
-@given(parsers.parse("le canal « {name} » :"))
-def channel_settings(context: Context, receiver: Receiver, name: str, datatable: list[list[str]]) -> None:
+@given(parsers.parse("la destination « {name} » :"))
+def destination_settings(context: Context, receiver: Receiver, name: str, datatable: list[list[str]]) -> None:
 	settings: dict[str, Any] = {}
 	for key, value in datatable[1:]:
 		settings[key] = value
 	settings["headers"] = tuple(settings.get("headers", "").split(","))
-	context.channel = dataclasses.replace(_channel(context, receiver, name), **settings)
+	context.destination = dataclasses.replace(_destination(context, receiver, name), **settings)
 
 
-@given(parsers.parse("les secrets du canal « {name} » :"))
-def channel_secrets(context: Context, receiver: Receiver, name: str, datatable: list[list[str]]) -> None:
-	secrets: dict[str, Any] = {channels.SECRET_HEADERS: {}}
+@given(parsers.parse("le document de type « {content_type} », en {encoding}"))
+def document_settings(context: Context, content_type: str, encoding: str) -> None:
+	context.content_type = content_type
+	context.encoding = encoding
+
+
+@given(parsers.parse("les secrets de la destination « {name} » :"))
+def destination_secrets(context: Context, receiver: Receiver, name: str, datatable: list[list[str]]) -> None:
+	secrets: dict[str, Any] = {model.SECRET_HEADERS: {}}
 	for key, value in datatable[1:]:
-		if key in (channels.PASSWORD, channels.TOKEN):
+		if key in (model.PASSWORD, model.TOKEN):
 			secrets[key] = value
 		else:
-			secrets[channels.SECRET_HEADERS][key] = value
-	context.channel = dataclasses.replace(_channel(context, receiver, name), secrets=secrets)
+			secrets[model.SECRET_HEADERS][key] = value
+	context.destination = dataclasses.replace(_destination(context, receiver, name), secrets=secrets)
 
 
-@given(parsers.parse("le canal « {name} », {count:d} tentatives, à {delay:d} seconde l'une de l'autre"))
-def channel_attempts(context: Context, receiver: Receiver, name: str, count: int, delay: int) -> None:
-	context.channel = dataclasses.replace(_channel(context, receiver, name), attempts=count, delay=float(delay))
+@given(parsers.parse("la destination « {name} », {count:d} tentatives, à {delay:d} seconde l'une de l'autre"))
+def destination_attempts(context: Context, receiver: Receiver, name: str, count: int, delay: int) -> None:
+	context.destination = dataclasses.replace(_destination(context, receiver, name), attempts=count, delay=float(delay))
 
 
 @given("le serveur répond 503 à toutes les demandes")
@@ -235,13 +247,15 @@ def first_failing(receiver: Receiver) -> None:
 	receiver.failures = 1
 
 
-@when(parsers.re(r"le canal « (?P<name>[^»]+) » envoie « (?P<document>[^»]+) »(?: à (?P<hour>\d\d:\d\d))?$"))
-def sends(context: Context, receiver: Receiver, name: str, document: str, hour: str | None) -> None:
+@when(parsers.re(r"la destination « (?P<name>[^»]+) » reçoit « (?P<document>[^»]+) »(?: à (?P<hour>\d\d:\d\d))?$"))
+def receives(context: Context, receiver: Receiver, name: str, document: str, hour: str | None) -> None:
+	"""Le document « onair.xml » de la publication « onair », envoyé à la destination."""
 	if hour is not None:
 		context.clock = FixedClock(_hour(hour))
 		if context.pusher is not None:
 			context.pusher.clock = context.clock
-	context.outcome = pusher(context).deliver(_channel(context, receiver, name), document)
+	rendered = Rendered("onair.xml", context.content_type, document.encode(context.encoding))
+	context.outcome = pusher(context).deliver(_destination(context, receiver, name), "onair", (rendered,))
 
 
 @then(
@@ -272,11 +286,12 @@ def _incidents(empty_database: Owner) -> list[tuple[object, ...]]:
 	return empty_database.execute("SELECT kind, message FROM log WHERE level = 'incident' ORDER BY id").fetchall()
 
 
-@then(parsers.re(r"le log a (?P<count>\d+) incidents? « (?P<kind>[^»]+) » : « (?P<message>[^»]+) »"))
+@then(parsers.re(r"le log a (?P<count>\d+) incidents? « (?P<kind>[^»]+) » : « (?P<message>.+) »$"))
 def logged(empty_database: Owner, count: str, kind: str, message: str) -> None:
 	expected = []
 	for _index in range(int(count)):
 		expected.append((kind, message))
+	eventually(lambda: len(_incidents(empty_database)) >= int(count), f"incidents : {_incidents(empty_database)}")
 	assert _incidents(empty_database) == expected
 
 
@@ -288,20 +303,69 @@ def nothing_logged(empty_database: Owner) -> None:
 # ─── Machin player ─────────────────────────────────────────
 
 
-def _save_channel(context: Context, receiver: Receiver, name: str, template: str, *, enabled: bool) -> None:
-	channel = Channel(name=name, url=receiver.address(name), template=template, enabled=enabled, delay=0.0)
+def _save(context: Context, scope: str, name: str, public: dict[str, Any], secret: dict[str, Any]) -> None:
 	with _interface() as connection, connection.transaction():
-		parameters.write(connection, (channels.SCOPE, name), channels.public_part(channel), {}, context.key)
+		parameters.write(connection, (scope, name), public, secret, context.key)
 
 
-@given(parsers.re(r"le canal « (?P<name>[^»]+) », au template « (?P<template>.+) »$"))
-def channel_template(context: Context, receiver: Receiver, name: str, template: str) -> None:
-	_save_channel(context, receiver, name, template, enabled=True)
+@given(parsers.parse("la destination « {name} », en HTTP, à l'adresse « {path} »"))
+def http_destination(context: Context, receiver: Receiver, name: str, path: str) -> None:
+	url = receiver.address(path.removeprefix("/"))
+	_save(context, model.DESTINATIONS, name, model.destination_public(Destination(name, url=url, delay=0.0)), {})
 
 
-@given(parsers.re(r"le canal « (?P<name>[^»]+) », désactivé, au template « (?P<template>.+) »$"))
-def disabled_channel(context: Context, receiver: Receiver, name: str, template: str) -> None:
-	_save_channel(context, receiver, name, template, enabled=False)
+def _publication(
+	context: Context, name: str, destinations: str, documents: tuple[Document, ...], *, enabled: bool
+) -> None:
+	names = tuple(re.findall(r"« ([^»]+) »", destinations))
+	publication = Publication(name=name, enabled=enabled, destinations=names, documents=documents)
+	_save(context, model.PUBLICATIONS, name, model.publication_public(publication), {})
+
+
+@given(
+	parsers.re(
+		r"la publication « (?P<name>[^»]+) »(?P<disabled>, désactivée)?, vers (?P<destinations>(?:« [^»]+ »(?:, )?)+),"
+		r" avec le document « (?P<filename>[^»]+) » : « (?P<template>.+) »$"
+	)
+)
+def one_document(
+	context: Context, name: str, disabled: str | None, destinations: str, filename: str, template: str
+) -> None:
+	_publication(context, name, destinations, (Document(filename, template),), enabled=disabled is None)
+
+
+@given(
+	parsers.re(
+		r"la publication « (?P<name>[^»]+) », vers (?P<destinations>(?:« [^»]+ »(?:, )?)+), avec les documents :$"
+	)
+)
+def documents(context: Context, name: str, destinations: str, datatable: list[list[str]]) -> None:
+	found = []
+	for filename, template in datatable[1:]:
+		found.append(Document(filename, template))
+	_publication(context, name, destinations, tuple(found), enabled=True)
+
+
+@given(parsers.parse("l'image « {name} » du poste"))
+def image(context: Context, tmp_path: Path, name: str) -> None:
+	context.images = tmp_path / "images"
+	context.images.mkdir()
+	(context.images / name).write_bytes(JPEG)
+
+
+@given(
+	parsers.re(
+		r"la publication « (?P<name>[^»]+) », vers (?P<destinations>(?:« [^»]+ »(?:, )?)+), avec le document"
+		r" « (?P<filename>[^»]+) », de type « (?P<content_type>[^»]+) », lu du fichier « (?P<template>.+) »$"
+	)
+)
+def file_document(
+	context: Context, name: str, destinations: str, filename: str, content_type: str, template: str
+) -> None:
+	assert context.images is not None
+	path_template = template.replace("{{ images }}", str(context.images))
+	document = Document(filename, path_template, source=model.FILE, content_type=content_type)
+	_publication(context, name, destinations, (document,), enabled=True)
 
 
 @when("Machin player annonce un nouveau titre")
@@ -310,22 +374,25 @@ def announced(context: Context) -> None:
 	pusher(context).push()
 
 
-def _from(receiver: Receiver, name: str) -> list[str]:
+def _bodies(receiver: Receiver, path: str) -> list[bytes]:
 	found = []
 	for request in receiver.all():
-		if request.path == f"/{name}":
-			found.append(request.body.decode())
+		if request.path == path:
+			found.append(request.body)
 	return found
 
 
-@then(parsers.parse("le serveur a reçu, du canal « {name} », « {document} »"))
-def received_from(receiver: Receiver, name: str, document: str) -> None:
-	eventually(lambda: document in _from(receiver, name), f"{name} : {_from(receiver, name)}")
+@then(parsers.parse("le serveur a reçu « {path} » : « {content} »"))
+def received_at(receiver: Receiver, path: str, content: str) -> None:
+	eventually(lambda: content.encode() in _bodies(receiver, path), f"{path} : {_bodies(receiver, path)}")
 
 
-@then(parsers.parse("le serveur n'a rien reçu du canal « {name} »"))
-def nothing_from(receiver: Receiver, name: str) -> None:
-	assert _from(receiver, name) == []
+@then(parsers.parse("le serveur a reçu « {path} », de type « {content_type} », l'image « {name} »"))
+def received_image(receiver: Receiver, path: str, content_type: str, name: str) -> None:
+	eventually(lambda: JPEG in _bodies(receiver, path), f"{path} : {_bodies(receiver, path)}")
+	for request in receiver.all():
+		if request.path == path:
+			assert request.headers["Content-Type"] == content_type
 
 
 @given(
@@ -461,34 +528,41 @@ def opens(context: Context, parent: QWidget, tmp_path: Path) -> None:
 	context.window = PushWindow(_configuration(context, tmp_path), _interface, parent, FixedClock(NOW))
 
 
-@when(parsers.parse("je crée le canal « {name} »"))
-def creates(context: Context, name: str) -> None:
-	window(context).create_channel(name)
+@when(parsers.re(r"je crée la destination « (?P<name>[^»]+) »$"))
+def creates_destination(context: Context, name: str) -> None:
+	window(context).destinations.create_destination(name)
 
 
-@when(parsers.parse("je choisis le canal « {name} »"))
-def chooses(context: Context, name: str) -> None:
-	window(context).choose(name)
+@when(parsers.parse("je crée la destination « {name} », à l'adresse du serveur HTTP « {path} »"))
+def creates_http_destination(context: Context, receiver: Receiver, name: str, path: str) -> None:
+	tab = window(context).destinations
+	tab.create_destination(name)
+	tab.url.setText(receiver.address(path.removeprefix("/")))
+	assert tab.save(), window(context).result.text()
 
 
-def _field(context: Context, label: str) -> QWidget:
-	form = window(context).form
+@when(parsers.parse("je choisis la destination « {name} »"))
+def chooses_destination(context: Context, name: str) -> None:
+	window(context).destinations.choose(name)
+
+
+def _field(form: QFormLayout, label: str) -> QWidget:
 	for row in range(form.rowCount()):
-		item = form.itemAt(row, form.ItemRole.LabelRole)
+		item = form.itemAt(row, QFormLayout.ItemRole.LabelRole)
 		if (item is not None) and (isinstance(item.widget(), QLabel)):
 			shown = item.widget()
 			assert isinstance(shown, QLabel)
 			if shown.text() == label:
-				field_item = form.itemAt(row, form.ItemRole.FieldRole)
+				field_item = form.itemAt(row, QFormLayout.ItemRole.FieldRole)
 				assert field_item is not None
 				return field_item.widget()
 	raise AssertionError(label)
 
 
-@when("je règle le canal :")
-def sets(context: Context, datatable: list[list[str]]) -> None:
+@when("je règle la destination :")
+def sets_destination(context: Context, datatable: list[list[str]]) -> None:
 	for label, value in datatable[1:]:
-		found = _field(context, label)
+		found = _field(window(context).destinations.form, label)
 		if isinstance(found, QComboBox):
 			index = found.findText(value)
 			assert index >= 0, value
@@ -498,36 +572,74 @@ def sets(context: Context, datatable: list[list[str]]) -> None:
 			found.setText(value)
 
 
-@when("j'enregistre le canal")
-def saves(context: Context) -> None:
-	window(context).save()
+@when("j'enregistre la destination")
+def saves_destination(context: Context) -> None:
+	window(context).destinations.save()
 
 
 @then(
-	parsers.parse("le canal « {name} » est en base, à l'adresse « {url} », avec le secret « {secret} » = « {value} »")
+	parsers.parse(
+		"la destination « {name} » est en base, à l'adresse « {url} », avec le secret « {secret} » = « {value} »"
+	)
 )
-def saved(context: Context, name: str, url: str, secret: str, value: str) -> None:
-	with _player() as connection, connection.transaction():
-		found = parameters.read(connection, channels.SCOPE, name, context.key)
-	assert found is not None
+def destination_saved(context: Context, name: str, url: str, secret: str, value: str) -> None:
+	found = _stored(context, model.DESTINATIONS, name)
 	assert (found.public["url"], found.secret) == (url, {secret: value})
 
 
 @then(parsers.parse("le champ « {label} » est vide, et dit « {text} »"))
 def empty_field(context: Context, label: str, text: str) -> None:
-	found = _field(context, label)
+	found = _field(window(context).destinations.form, label)
 	assert isinstance(found, QLineEdit)
 	assert (found.text(), found.placeholderText()) == ("", text)
 
 
-@when(parsers.parse("je règle le template du canal : « {template} »"))
+def _stored(context: Context, scope: str, name: str) -> parameters.Parameter:
+	with _player() as connection, connection.transaction():
+		found = parameters.read(connection, scope, name, context.key)
+	assert found is not None
+	return found
+
+
+@when(parsers.parse("je crée la publication « {name} »"))
+def creates_publication(context: Context, name: str) -> None:
+	window(context).publications.create_publication(name)
+
+
+@when(parsers.parse("je coche la destination « {name} »"))
+def ticks(context: Context, name: str) -> None:
+	window(context).publications.tick_destination(name)
+
+
+@when(parsers.parse("j'ajoute le document « {filename} », au template « {template} »"))
+def adds_document(context: Context, filename: str, template: str) -> None:
+	tab = window(context).publications
+	tab.add_document(filename)
+	tab.template.setPlainText(template)
+
+
+@when("j'enregistre la publication")
+def saves_publication(context: Context) -> None:
+	window(context).publications.save()
+
+
+@then(
+	parsers.re(
+		r"la publication « (?P<name>[^»]+) » est en base, vers « (?P<destination>[^»]+) », avec les documents"
+		r" (?P<files>.+)$"
+	)
+)
+def publication_saved(context: Context, name: str, destination: str, files: str) -> None:
+	public = _stored(context, model.PUBLICATIONS, name).public
+	filenames = []
+	for document in public["documents"]:
+		filenames.append(document["filename"])
+	assert (public["destinations"], filenames) == ([destination], re.findall(r"« ([^»]+) »", files))
+
+
+@when(parsers.parse("je règle le template du document : « {template} »"))
 def sets_template(context: Context, template: str) -> None:
-	window(context).template.setPlainText(template)
-
-
-@when(parsers.parse("je règle l'adresse du canal sur le serveur HTTP"))
-def sets_address(context: Context, receiver: Receiver) -> None:
-	window(context).url.setText(receiver.address("rds_fm"))
+	window(context).publications.template.setPlainText(template)
 
 
 @when(parsers.parse("je clique sur « {text} »"))
@@ -541,12 +653,12 @@ def clicks(context: Context, text: str) -> None:
 
 @then(parsers.parse("l'aperçu montre « {text} »"))
 def preview_shows(context: Context, text: str) -> None:
-	assert window(context).preview.toPlainText() == text
+	assert window(context).publications.preview.toPlainText() == text
 
 
 @then(parsers.parse("l'aperçu dit « {text} »"))
 def preview_says(context: Context, text: str) -> None:
-	assert text in window(context).preview.toPlainText()
+	assert text in window(context).publications.preview.toPlainText()
 
 
 @then(parsers.parse("le résultat dit bientôt « {text} »"))
@@ -559,16 +671,8 @@ def result_says(context: Context, text: str) -> None:
 	assert text in window(context).result.text()
 
 
-@then(parsers.parse("le serveur a reçu « {document} »"))
-def received_document(receiver: Receiver, document: str) -> None:
-	bodies = []
-	for request in receiver.all():
-		bodies.append(request.body.decode())
-	assert document in bodies, bodies
-
-
-@then(parsers.parse("la portée « {scope} » n'a aucun canal"))
-def no_channel(scope: str) -> None:
+@then(parsers.parse("la portée « {scope} » n'a aucun paramètre"))
+def no_parameter(scope: str) -> None:
 	with _player() as connection, connection.transaction():
 		assert parameters.read_scope(connection, scope, None) == []
 
@@ -614,11 +718,12 @@ def _serve(php_servers: list[subprocess.Popen[bytes]], directory: Path) -> str:
 	return f"http://127.0.0.1:{port}"
 
 
-@when("je génère l'implant PHP du canal dans un répertoire")
+@when("je génère l'implant PHP de la destination dans un répertoire")
 def generates(context: Context, tmp_path: Path) -> None:
 	context.directory = tmp_path / "site"
 	context.directory.mkdir()
-	assert window(context).generate_implant(context.directory) is not None, window(context).result.text()
+	found = window(context).destinations.generate_implant(context.directory)
+	assert found is not None, window(context).result.text()
 
 
 def _script(context: Context) -> Path:
@@ -632,85 +737,74 @@ def script_named(context: Context) -> None:
 	assert WORDS.match(_script(context).name), _script(context).name
 
 
-def _stored(context: Context, name: str) -> parameters.Parameter:
-	with _player() as connection, connection.transaction():
-		found = parameters.read(connection, channels.SCOPE, name, context.key)
-	assert found is not None
-	return found
-
-
 @then(
 	parsers.parse(
-		"le canal « {name} » est en base, envoyé par l'implant PHP, au fichier « {filename} », avec sa clé publique et"
-		" le nom du script"
+		"la destination « {name} » est en base, envoyée par l'implant PHP, avec sa clé publique et le nom du script"
 	)
 )
-def implant_saved(context: Context, name: str, filename: str) -> None:
-	public = _stored(context, name).public
-	assert (public["transport"], public["filename"], public["implant"]) == (
-		channels.IMPLANT,
-		filename,
-		_script(context).name,
-	)
+def implant_saved(context: Context, name: str) -> None:
+	public = _stored(context, model.DESTINATIONS, name).public
+	assert (public["transport"], public["implant"]) == (model.IMPLANT, _script(context).name)
 	assert len(base64.b64decode(public["public_key"])) == 32
 
 
 @then(
 	parsers.parse(
-		"le canal « {name} » a, chiffrés, une clé privée et un jeton de 8 caractères \\w, que le script ne contient pas"
+		"la destination « {name} » a, chiffrés, une clé privée et un jeton de 8 caractères \\w, que le script ne"
+		" contient pas"
 	)
 )
 def implant_secrets(context: Context, name: str) -> None:
-	secret = _stored(context, name).secret
+	secret = _stored(context, model.DESTINATIONS, name).secret
 	text = _script(context).read_text(encoding="utf-8")
-	assert len(base64.b64decode(secret[channels.PRIVATE_KEY])) == 32
-	assert TOKEN.match(secret[channels.IMPLANT_TOKEN])
-	assert secret[channels.PRIVATE_KEY] not in text
+	assert len(base64.b64decode(secret[model.PRIVATE_KEY])) == 32
+	assert TOKEN.match(secret[model.IMPLANT_TOKEN])
+	assert secret[model.PRIVATE_KEY] not in text
 
 
-@then("le script embarque la clé publique du canal et son jeton")
+@then("le script embarque la clé publique de la destination et son jeton")
 def script_keys(context: Context) -> None:
-	stored = _stored(context, "site")
+	stored = _stored(context, model.DESTINATIONS, "site")
 	text = _script(context).read_text(encoding="utf-8")
 	assert f"'{stored.public['public_key']}'" in text
-	assert f"'{stored.secret[channels.IMPLANT_TOKEN]}'" in text
+	assert f"'{stored.secret[model.IMPLANT_TOKEN]}'" in text
 
 
-@given(parsers.parse("le canal « {name} » envoyé par un implant PHP, servi par PHP, au fichier « {filename} »"))
-def served_implant(
-	context: Context, php_servers: list[subprocess.Popen[bytes]], tmp_path: Path, name: str, filename: str
-) -> None:
+@given(parsers.parse("la destination « {name} » envoyée par un implant PHP, servi par PHP"))
+def served_implant(context: Context, php_servers: list[subprocess.Popen[bytes]], tmp_path: Path, name: str) -> None:
 	context.implanted = implant.new_implant()
 	context.directory = tmp_path / "site"
 	context.directory.mkdir()
 	(context.directory / context.implanted.name).write_text(implant.script(context.implanted), encoding="utf-8")
 	address = _serve(php_servers, context.directory)
-	context.channel = Channel(
+	secrets = {model.PRIVATE_KEY: context.implanted.private_key, model.IMPLANT_TOKEN: context.implanted.token}
+	context.destination = Destination(
 		name=name,
-		transport=channels.IMPLANT,
+		transport=model.IMPLANT,
 		url=f"{address}/{context.implanted.name}",
-		filename=filename,
 		attempts=1,
 		delay=0.0,
-		secrets={channels.PRIVATE_KEY: context.implanted.private_key, channels.IMPLANT_TOKEN: context.implanted.token},
+		implant=context.implanted.name,
+		public_key=context.implanted.public_key,
+		secrets=secrets,
 	)
+	_save(context, model.DESTINATIONS, name, model.destination_public(context.destination), secrets)
 
 
-@then(parsers.parse("l'implant a répondu « {reason} »"))
-def implant_answered(context: Context, reason: str) -> None:
-	assert context.outcome is not None
-	assert context.outcome.reason == reason, context.outcome
-
-
-@then(parsers.parse("le répertoire de l'implant contient « {filename} » : « {content} »"))
+@then(parsers.parse("le répertoire de l'implant contient bientôt « {filename} » : « {content} »"))
 def deposited(context: Context, filename: str, content: str) -> None:
 	assert context.directory is not None
-	assert (context.directory / filename).read_text(encoding="utf-8") == content
+	path = context.directory / filename
+
+	def written() -> bool:
+		return (path.is_file()) and (path.read_text(encoding="utf-8") == content)
+
+	eventually(written, f"{filename} dans {list(context.directory.iterdir())}")
 
 
 def _crafted(context: Context, deviation: str) -> sending.Outcome:
-	"""Un envoi à l'implant, écarté de ce qu'enverrait son canal comme le dit le scénario."""
-	assert (context.channel is not None) and (context.implanted is not None)
+	"""Un envoi à l'implant, écarté de ce qu'enverrait sa destination comme le dit le scénario."""
+	assert (context.destination is not None) and (context.implanted is not None)
 	token = context.implanted.token
 	private_key = context.implanted.private_key
 	instant = int(time.time())
@@ -738,7 +832,7 @@ def _crafted(context: Context, deviation: str) -> sending.Outcome:
 	if deviation == "en GET":
 		method = "GET"
 		body = b""
-	return sending.post(f"{context.channel.url}{query}", body, headers, method)
+	return sending.post(f"{context.destination.url}{query}", body, headers, method)
 
 
 @when(parsers.parse("l'implant reçoit un envoi {deviation}"))
