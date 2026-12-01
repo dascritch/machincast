@@ -40,6 +40,7 @@ from PySide6.QtWidgets import (
 	QListWidgetItem,
 	QPlainTextEdit,
 	QPushButton,
+	QSpinBox,
 	QVBoxLayout,
 	QWidget,
 )
@@ -143,6 +144,12 @@ class PublicationsTab(QWidget):
 		self.trigger.setObjectName("trigger")
 		for value, text in TRIGGER_LABELS:
 			self.trigger.addItem(t(text), value)
+		self.trigger.currentIndexChanged.connect(self._show_days)
+		self.days = QSpinBox(self)
+		self.days.setObjectName("days")
+		self.days.setRange(1, model.MOST_GRID_DAYS)
+		self.days.setValue(model.GRID_DAYS)
+		self.days.setSuffix(t(" days, from the start of the day"))
 		self.destination_checks = QListWidget(self)
 		self.destination_checks.setObjectName("publication_destinations")
 		self.destination_checks.setMaximumHeight(80)
@@ -181,6 +188,7 @@ class PublicationsTab(QWidget):
 		external.clicked.connect(self.edit_outside)
 		self.form.addRow(self.enabled)
 		self.form.addRow(t("Trigger"), self.trigger)
+		self.form.addRow(t("Grid published"), self.days)
 		self.form.addRow(t("Destinations"), self.destination_checks)
 		self.form.addRow(t("Documents"), self.document_list)
 		self.form.addRow(document_buttons)
@@ -293,11 +301,17 @@ class PublicationsTab(QWidget):
 		publication = self.stored.get(name, Publication(name=""))
 		self.enabled.setChecked(publication.enabled)
 		self.trigger.setCurrentIndex(max(self.trigger.findData(publication.trigger), 0))
+		self.days.setValue(publication.days)
+		self._show_days()
 		self._fill_destinations(publication.destinations)
 		self.drafts = list(publication.documents)
 		self.document_row = -1
 		self._fill_documents(0)
 		self.preview.clear()
+
+	def _show_days(self) -> None:
+		"""Les jours publiés ne se montrent que pour une publication de la grille."""
+		self.form.setRowVisible(self.days, self.trigger.currentData() == model.GRID)
 
 	# ─── Documents ──────────────────────────────────────────
 
@@ -409,6 +423,7 @@ class PublicationsTab(QWidget):
 			name=self.current_name(),
 			enabled=self.enabled.isChecked(),
 			trigger=str(self.trigger.currentData()),
+			days=self.days.value(),
 			destinations=self.ticked_destinations(),
 			documents=tuple(self.drafts),
 		)
@@ -519,7 +534,7 @@ class PublicationsTab(QWidget):
 			with self.shared.open_base() as connection:
 				found = antenna.build(connection, state, configuration.metadata, now)
 				if self.trigger.currentData() == model.GRID:
-					found = replace(found, shows=antenna.grid_shows(connection, now))
+					found = replace(found, shows=antenna.grid_shows(connection, now, self.days.value()))
 		except psycopg.Error as error:
 			self.shared.tell(t("The antenna cannot be read: {error}").format(error=error))
 			return

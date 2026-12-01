@@ -299,6 +299,37 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			La matinale 2026-12-14
 			"""
 
+	Scénario: Une publication de la grille ne publie que les jours qu'elle règle
+		Étant donné le répertoire des tests locaux dans le répertoire du scénario
+		Et la destination « agenda », en test local
+		Et la publication « semaine », déclenchée par la grille sur 3 jours, vers « agenda », avec le document « semaine.txt » : « {% for show in grid() %}{{ show.name }} {{ show.start | date }}{{ "\n" }}{% endfor %} »
+		Et la publication « mois », déclenchée par la grille sur 28 jours, vers « agenda », avec le document « mois.txt » : « {{ grid() | length }} »
+		Et dans la base, l'émission « Matinale », au nom public « La matinale », chaque jour de 07:00 à 09:00, depuis le 2026-12-01
+		Quand Machin player relit la grille, le 2026-12-01 à 08:00
+		Alors le répertoire local de « agenda » contient bientôt « semaine.txt » :
+			"""
+			La matinale 2026-12-01
+			La matinale 2026-12-02
+			La matinale 2026-12-03
+			"""
+		Et le répertoire local de « agenda » contient bientôt « mois.txt » : « 28 »
+
+	Scénario: Une session de la grille a la couleur que lui donne un plugin, et le texte le plus lisible dessus
+		Étant donné le répertoire des tests locaux dans le répertoire du scénario
+		Et la destination « agenda », en test local
+		Et la publication « grille », déclenchée par la grille, vers « agenda », avec le document « grille.txt » : « {% for show in grid() %}{{ show.name }}:{{ show.colour }}:{{ show.text_colour }}{{ "\n" }}{% endfor %} »
+		Et dans la base, le spécial « Concert », le 2026-12-03 de 20:00 à 22:00
+		Et dans la base, le spécial « Bal », le 2026-12-04 de 20:00 à 22:00
+		Et dans la base, le spécial « Fanfare », le 2026-12-05 de 20:00 à 22:00
+		Et un plugin qui colore « Concert » en « #3d3d3d », « Bal » en « #f2c14e », et rien d'autre
+		Quand Machin player relit la grille, le 2026-12-01 à 08:00
+		Alors le répertoire local de « agenda » contient bientôt « grille.txt » :
+			"""
+			Concert:#3d3d3d:#ffffff
+			Bal:#f2c14e:#000000
+			Fanfare::
+			"""
+
 	Scénario: Une publication de la grille ne part pas aux changements de titre, ni une publication de l'antenne quand la grille se relit
 		Étant donné la destination « site », en HTTP, à l'adresse « /site/{filename} »
 		Et la publication « antenne », vers « site », avec le document « titre.txt » : « {{ title(0).name }} »
@@ -406,12 +437,23 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			| Grille, en iCalendar   | grille.ics  | text/calendar             | SUMMARY:La matinale      |
 			| Grille, en HTML        | grille.html | text/html; charset=utf-8  | <td>La matinale</td>     |
 
-	Scénario: Une publication se déclenche par l'antenne, ou par la grille
+	Scénario: Une publication se déclenche par l'antenne, ou par la grille, dont elle règle les jours publiés
 		Quand la fenêtre du plugin s'ouvre
 		Et je crée la publication « grille »
-		Et je règle le déclencheur « À chaque changement de la grille, et chaque heure »
+		Alors le champ « Grille publiée » est masqué
+		Quand je règle le déclencheur « À chaque changement de la grille, et chaque heure »
+		Alors le champ « Grille publiée » montre « 14 jours, du début du jour »
+		Quand je règle la grille publiée sur 28 jours
 		Et j'enregistre la publication
-		Alors la publication « grille » est en base, déclenchée par « grid »
+		Alors la publication « grille » est en base, déclenchée par « grid », sur 28 jours
+
+	Scénario: La grille en HTML a chaque ligne à la couleur de son émission
+		Étant donné un plugin qui colore les émissions en « #8fd19e » et les spéciaux en « #f08c8c »
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la publication « grille »
+		Et j'ajoute un document du modèle « Grille, en HTML »
+		Et je clique sur « Tester les documents »
+		Alors l'aperçu dit « <tr style="background-color: #8fd19e; color: #000000"><td> »
 
 	Scénario: « Tester les documents » montre le document choisi, rendu d'une antenne d'exemple, ou l'erreur de son template
 		Quand la fenêtre du plugin s'ouvre

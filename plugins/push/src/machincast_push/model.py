@@ -50,6 +50,9 @@ DEFAULT_ATTEMPTS = 3
 DEFAULT_DELAY = 10.0
 """L'attente entre deux tentatives, en secondes : 3 tentatives séparées de 10 secondes par défaut."""
 MOST_ATTEMPTS = 10
+GRID_DAYS, MOST_GRID_DAYS = 14, 92
+"""Les jours de la grille que publie une publication déclenchée par la grille : 14 par défaut, de 1 à 92
+(https://github.com/dascritch/machincast/issues/303)."""
 LONGEST_DELAY = 300.0
 PASSWORD, TOKEN = "password", "token"
 SECRET_HEADERS = "headers"
@@ -122,6 +125,8 @@ class Publication:
 	trigger: str = ON_AIR
 	destinations: tuple[str, ...] = ()
 	documents: tuple[Document, ...] = ()
+	days: int = GRID_DAYS
+	"""Pour une publication de la grille, les jours publiés, du début du jour."""
 
 
 def _text(value: object, default: str) -> str:
@@ -146,6 +151,12 @@ def _seconds(value: object) -> float:
 	if (isinstance(value, (int, float))) and (not isinstance(value, bool)) and (0 <= value <= LONGEST_DELAY):
 		return float(value)
 	return DEFAULT_DELAY
+
+
+def _days(value: object) -> int:
+	if (isinstance(value, int)) and (not isinstance(value, bool)) and (1 <= value <= MOST_GRID_DAYS):
+		return value
+	return GRID_DAYS
 
 
 def _names(value: object) -> tuple[str, ...]:
@@ -226,6 +237,7 @@ def publication_from(parameter: parameters.Parameter) -> Publication:
 		trigger=_choice(public.get("trigger"), TRIGGERS, ON_AIR),
 		destinations=_names(public.get("destinations")),
 		documents=tuple(documents),
+		days=_days(public.get("days")),
 	)
 
 
@@ -247,6 +259,7 @@ def publication_public(publication: Publication) -> dict[str, Any]:
 		"trigger": publication.trigger,
 		"destinations": list(publication.destinations),
 		"documents": documents,
+		"days": publication.days,
 	}
 
 

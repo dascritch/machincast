@@ -46,8 +46,8 @@ def player_pusher(plugin: Plugin) -> Pusher:
 	def read_antenna(connection: Connection) -> antenna.Antenna:
 		return antenna.build(connection, plugin.context.playing, configuration.metadata, clock.now())
 
-	def read_grid(connection: Connection) -> tuple[antenna.Show, ...]:
-		return antenna.grid_shows(connection, clock.now())
+	def read_grid(connection: Connection, days: int) -> tuple[antenna.Show, ...]:
+		return antenna.grid_shows(connection, clock.now(), days)
 
 	return Pusher(
 		connect=connect,
