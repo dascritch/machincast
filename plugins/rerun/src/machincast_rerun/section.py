@@ -4,7 +4,7 @@
 
 - Dans la fiche d'une émission ou d'un spécial, ses rediffusions, une par ligne : le jour, « Le même jour », « J+1
   (mardi) »… jusqu'à J+15, l'heure, ce qu'elle rejoue, les mêmes sonores ou la liste, et à chaque session, ou une seule
-  fois, pour l'une des prochaines sessions. Chacune est un événement, que la section crée, met à jour ou supprime à
+  fois, pour l'une des prochaines sessions. Chacune est un événement, nommé « Matinale ® J+1 », que la section crée, met à jour ou supprime à
   l'enregistrement de sa source, dans sa transaction : sa priorité, celle de la source, ses jours, ceux de la source
   décalés, sa durée, celle d'une session de la source.
 - L'enregistrement est refusé si une rediffusion chevauche, sur les douze semaines à venir, un événement de même
@@ -41,6 +41,8 @@ from machincast_rerun.replay import MOST_OFFSET, Rerun
 from machincast_rerun.texts import t
 
 RERUN_PRIORITIES = ("show", "special")
+RERUN_MARK = "®"
+"""La marque du nom interne d'une rediffusion (https://github.com/dascritch/machincast/issues/701)."""
 COMING_SESSIONS = 8
 """Les prochaines sessions de la source qu'une rediffusion « une seule fois » propose."""
 LOOKAHEAD = timedelta(weeks=26)
@@ -55,6 +57,12 @@ def offset_label(offset: int, weekday: int | None) -> str:
 		return t("D+{offset}").format(offset=offset)
 	day = grid.DAY_NAMES[(weekday + offset) % 7].lower()
 	return t("D+{offset} ({day})").format(offset=offset, day=day)
+
+
+def internal_name(name: str, offset: int) -> str:
+	"""Le nom interne d'une rediffusion, toujours marqué « ® » : « Matinale ® J+1 »
+	(https://github.com/dascritch/machincast/issues/701)."""
+	return f"{name} {RERUN_MARK} " + t("D+{offset}").format(offset=offset)
 
 
 def mode_label(*, sounds: bool) -> str:
@@ -372,13 +380,7 @@ class RerunSection(CardSection):
 			for weekday in grid.DAYS:
 				if weekday in days:
 					shifted.append(grid.DAYS[(grid.DAYS.index(weekday) + line.chosen_offset()) % 7])
-		label = t("{name} (rerun {offset}, {hour})").format(
-			name=name, offset=offset_label(line.chosen_offset(), None), hour=f"{line.chosen_hour():%H:%M}"
-		)
-		if once is not None:
-			label = t("{name} (rerun of {day}, {hour})").format(
-				name=name, day=short_date(once), hour=f"{line.chosen_hour():%H:%M}"
-			)
+		label = internal_name(name, line.chosen_offset())
 		found = label
 		number = 1
 		while (found in taken) or (queries.name_taken(self.connection, found, line.rerun_event)):

@@ -33,8 +33,6 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"The rerun of {day} at {hour} overlaps “{name}”, of the same priority or higher.": (
 			"La rediffusion du {day} à {hour} chevauche « {name} », de même priorité ou plus haute."
 		),
-		"{name} (rerun {offset}, {hour})": "{name} (rediffusion {offset}, {hour})",
-		"{name} (rerun of {day}, {hour})": "{name} (rediffusion du {day}, {hour})",
 		"Rerun of “{name}”, {offset}": "Rediffusion de « {name} », {offset}",
 	},
 }
