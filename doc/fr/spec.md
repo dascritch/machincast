@@ -445,6 +445,7 @@ Quand l'interface supprime un élément, les références dans `airplay` et `log
 	La réponse dit les événements qu'un événement fait jouer, hors grille, dont les propres dates ne jouent plus, et, pour chaque jour, celui qui joue son occurrence : sur son créneau, avec sa priorité, ses sessions sautées et sa suppression, mais sous son propre nom, avec sa liste, sa fin de liste et ses secours, et sa propre clé.
 	Sans choix, l'événement joue lui-même.
 	La réponse peut aussi dire, pour chaque jour, la session passée d'un autre événement que rejoue son occurrence, une rediffusion ([#691](https://github.com/dascritch/machincast/issues/691), `Substitution.replaying`, `Replay`) : l'événement, et le jour où cette session a commencé.
+	Elle en rejoue la liste, ou, avec `sounds`, les mêmes sonores ([§ 4.3](#43-liste-de-lecture-dun-événement), [#692](https://github.com/dascritch/machincast/issues/692)) ; la grille y ajoute le début et la fin de la session, d'après le créneau de l'événement rejoué.
 	Elle est jouée par ce qui l'a jouée : l'émission qu'un créneau en alternance y a fait jouer, ou, pour la session d'une autre rediffusion, celle que cette dernière rejouait, jusqu'à 8 de proche en proche (`REPLAYS_DEPTH`) ; sur le créneau de l'occurrence, comme un choix, et l'occurrence sait quelle session elle rejoue (`Event.replaying`).
 	Une occurrence qui revient ne joue que si la session qu'elle rejoue a eu lieu : une session sautée, un jour que l'événement rejoué ne joue pas (espacé, [#661](https://github.com/dascritch/machincast/issues/661)), ou d'après sa suppression, ou un événement qui n'est plus en base, laisse son créneau à ce qui est en dessous (`Event.occurs`, `_holds_session`).
 	Une occurrence qui ne revient pas, dont l'événement rejoué n'est plus en base, ou trop loin, se joue elle-même.
@@ -501,6 +502,10 @@ Quand l'interface supprime un élément, les références dans `airplay` et `log
 - Un élément qui ne donne rien (banque sans sonore jouable, sonore non jouable) est sauté.
 	Une émission ou un spécial dont plus rien n'est jouable se termine pour cette occurrence ; pour un fil musical, un blanc et une alerte.
 - Une émission ou un spécial reprend sa liste au début à chaque occurrence : seuls comptent les passages de l'occurrence en cours.
+- Une occurrence qui rejoue les mêmes sonores d'une session passée ([#692](https://github.com/dascritch/machincast/issues/692), `Replay.sounds`, `rundown.REPLAYED`) n'a pas de liste : elle joue, dans l'ordre, les fichiers que l'airplay a notés pour l'événement qui a joué cette session, entre son début et sa fin, sans les streams, un direct ne se rejouant pas.
+	Elle reprend après le dernier de ces sonores déjà passé dans l'occurrence, passages prévus et simulés compris (`replayed_position`) : un sonore qui n'est plus jouable est sauté, un sonore qui revient compte à sa place, et un redémarrage la retrouve.
+	Ses passages n'ont pas d'élément de liste, ni de banque ; le point « player.before_choice » n'est pas demandé, la session ayant déjà ses sonores insérés.
+	Tous passés, ou sans rien à rejouer, comme une émission faite en direct hors MachinCast, elle se termine comme une liste épuisée.
 
 ### 4.4 Choix d'un sonore dans une banque
 

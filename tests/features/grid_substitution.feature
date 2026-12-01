@@ -70,6 +70,7 @@ Fonctionnalité: Un plugin choisit l'événement qui joue une occurrence de la g
 		Quand la grille est lue
 		Alors à « 2026-12-03 22:30 », l'événement actif est « Sonia », de « 2026-12-03 22:00 » à « 2026-12-03 23:00 », de priorité « show »
 		Et à « 2026-12-03 22:30 », l'occurrence rejoue la session de « Sonia » du « 2026-12-02 »
+		Et à « 2026-12-03 22:30 », la session rejouée va du « 2026-12-02 20:00 » au « 2026-12-02 21:00 », le créneau de « Mercredi soir »
 		Et à « 2026-12-10 22:30 », l'événement actif est « Les ahuris », de « 2026-12-10 22:00 » à « 2026-12-10 23:00 », de priorité « show »
 		Et le calendrier du « 2026-12-07 » au « 2026-12-11 » montre « Les ahuris » le « 2026-12-09 20:00 », « Les ahuris » le « 2026-12-10 22:00 »
 

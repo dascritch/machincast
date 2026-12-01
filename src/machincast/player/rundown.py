@@ -121,6 +121,9 @@ BEFORE_CHOICE = "player.before_choice"
 INSERTED = -1
 """Identifiant de l'élément d'un passage inséré à la main après un sonore : une séquence, ou un sonore d'une banque
 (https://github.com/dascritch/machincast/issues/530). Son passage n'a pas d'élément d'événement dans l'airplay."""
+REPLAYED = -2
+"""Identifiant de l'élément d'un passage d'une occurrence qui rejoue les mêmes sonores qu'une session passée
+(https://github.com/dascritch/machincast/issues/692). Son passage n'a pas d'élément d'événement dans l'airplay."""
 END_REPLAY = "replay"
 END_TO_FALLBACK = "fallback"
 END_LEND_NAME = "lend_name"
@@ -303,20 +306,65 @@ def read_item(connection: psycopg.Connection[TupleRow], item: int) -> Item | Non
 	return None
 
 
-def last_item(
-	connection: psycopg.Connection[TupleRow], occurrence: Occurrence, history: History = IN_DATABASE
-) -> int | None:
-	"""Dernier élément joué de l'événement : dans l'occurrence en cours, ou depuis toujours pour un fil musical."""
-	event = occurrence.event
+def _since(occurrence: Occurrence) -> datetime | None:
+	"""Depuis quand compte la liste de l'occurrence : son début, ou toujours pour un fil musical."""
 	since = None
 	# Une occurrence avancée a commencé avant son début prévu (https://github.com/dascritch/machincast/issues/257).
 	started = (occurrence.started) or (occurrence.start)
-	if (event.priority not in (Priority.BACKGROUND_PROGRAMMING, Priority.FALLBACK)) and (started is not None):
+	if (occurrence.event.priority not in (Priority.BACKGROUND_PROGRAMMING, Priority.FALLBACK)) and (
+		started is not None
+	):
 		since = started.astimezone()
 	# Une occurrence recommencée à la main (https://github.com/dascritch/machincast/issues/366).
 	if (occurrence.restarted is not None) and ((since is None) or (occurrence.restarted > since)):
 		since = occurrence.restarted
-	return history.last_item(connection, event.id, since)
+	return since
+
+
+def last_item(
+	connection: psycopg.Connection[TupleRow], occurrence: Occurrence, history: History = IN_DATABASE
+) -> int | None:
+	"""Dernier élément joué de l'événement : dans l'occurrence en cours, ou depuis toujours pour un fil musical."""
+	return history.last_item(connection, occurrence.event.id, _since(occurrence))
+
+
+def replayed_position(session: list[int], done: list[int]) -> int:
+	"""Où reprend une occurrence qui rejoue les sonores d'une session : après le dernier de ses sonores déjà passé,
+	dans l'ordre ; un sonore sauté, non jouable, ne la fait pas revenir en arrière, un sonore qui revient compte à sa
+	place (https://github.com/dascritch/machincast/issues/692)."""
+	position = 0
+	for sound in done:
+		found = position
+		while (found < len(session)) and (session[found] != sound):
+			found += 1
+		if found < len(session):
+			position = found + 1
+	return position
+
+
+def _replayed(
+	connection: psycopg.Connection[TupleRow],
+	occurrence: Occurrence,
+	instant: datetime,
+	randomness: Randomness,
+	excluded_list: frozenset[int],
+	history: History,
+) -> Choice | None:
+	"""Le prochain sonore d'une occurrence qui rejoue les mêmes sonores qu'une session passée, dans le même ordre ;
+	None quand tous sont passés, ou que plus rien n'est jouable : elle se termine comme une liste épuisée."""
+	replay = occurrence.event.replaying
+	since = _since(occurrence)
+	if (replay is None) or (replay.start is None) or (since is None):
+		return None
+	until = None
+	if replay.end is not None:
+		until = replay.end.astimezone()
+	session = history.played_files(connection, replay.event, replay.start.astimezone(), until)
+	done = history.played_files(connection, occurrence.event.id, since, None)
+	for sound in session[replayed_position(session, done) :]:
+		if _provide(connection, sound, None, instant, randomness, excluded_list, history) is not None:
+			return Choice(sound, Item(REPLAYED, 0, sound, None), None, occurrence)
+	return None
 
 
 def loop(occurrence: Occurrence) -> bool:
@@ -346,6 +394,9 @@ def next_(
 	les éléments qui la rappellent sont sautés, et ajoutés à sautes. Une séquence se joue depuis son premier élément
 	jouable ; sans élément jouable, elle est sautée.
 	"""
+	replay = occurrence.event.replaying
+	if (replay is not None) and (replay.sounds):
+		return _replayed(connection, occurrence, instant, randomness, excluded_list, history)
 	items = read_items(connection, occurrence.event.id)
 	last = last_item(connection, occurrence, history)
 	for item in items_to_try(items, last, loop=loop(occurrence)):
@@ -971,7 +1022,8 @@ class Scheduler:
 		"""Le sonore d'une banque qu'un plugin fait passer avant le candidat, sinon le candidat
 		(https://github.com/dascritch/machincast/issues/640)."""
 		points = plugins.active().points
-		if points.subscribers(BEFORE_CHOICE) == []:
+		# Une session rejouée a déjà ses sonores insérés (https://github.com/dascritch/machincast/issues/692).
+		if (points.subscribers(BEFORE_CHOICE) == []) or (choice.item.id == REPLAYED):
 			return choice
 		occurrence = choice.occurrence
 		bank = choice.bank

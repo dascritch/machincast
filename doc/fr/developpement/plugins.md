@@ -284,7 +284,7 @@ def register(plugin):
 - `playing(event, day)` : l'identifiant de l'événement qui joue son occurrence qui commence ce jour, ou `None` pour qu'il la joue lui-même ;
 - `occurs(event, day)`, facultatif : pour un événement qui revient, `False` s'il ne joue pas ce jour, l'un de ses jours de la semaine, `True` s'il y joue, `None` si le plugin ne l'espace pas ([#661](https://github.com/dascritch/machincast/issues/661)) ; un jour qu'il ne joue pas n'a pas de session, et son créneau revient à ce qui est en dessous.
 
-- `replaying(event, day)`, facultatif : la session passée d'un autre événement que rejoue son occurrence qui commence ce jour, une rediffusion, `Replay(événement, jour où cette session a commencé)`, ou `None` ([#691](https://github.com/dascritch/machincast/issues/691)) ; elle est jouée par ce qui l'a jouée, l'émission qu'un créneau en alternance y a fait jouer, sur le créneau de l'occurrence, et l'événement joué en garde la session, `Event.replaying`.
+- `replaying(event, day)`, facultatif : la session passée d'un autre événement que rejoue son occurrence qui commence ce jour, une rediffusion, `Replay(événement, jour où cette session a commencé)`, ou `None` ([#691](https://github.com/dascritch/machincast/issues/691)), avec `sounds=True` pour en rejouer les mêmes sonores, dans le même ordre, plutôt que la liste ([#692](https://github.com/dascritch/machincast/issues/692)) ; elle est jouée par ce qui l'a jouée, l'émission qu'un créneau en alternance y a fait jouer, sur le créneau de l'occurrence, et l'événement joué en garde la session, `Event.replaying`.
 
 Ils lisent l'événement, ses `properties` comprises : c'est là qu'un plugin range ses choix.
 Appelés à chaque lecture de la grille, ils ne lisent pas la base.

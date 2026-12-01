@@ -17,9 +17,10 @@ from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast import plugins
 from machincast.database import Role, open_connection
-from machincast.player.rundown import BEFORE_CHOICE, INSERTED, OUTSIDE_LIST, Ongoing, Scheduler
+from machincast.player.rundown import BEFORE_CHOICE, INSERTED, OUTSIDE_LIST, REPLAYED, Ongoing, Scheduler
 from machincast.player.saving import LEVELS
 from machincast.randomness import create_randomness
+from machincast.shared.grid import SUBSTITUTIONS, Event, Replay, Substitution
 from machincast.shared.no_repeat import ignored_calls
 from tests.categories import inverted
 from tests.database_fixtures import sample_database_parameters
@@ -90,6 +91,9 @@ def sound(database: Connection, name: str) -> int:
 
 
 def name_of(database: Connection, table: str, column: str, identifier: int) -> str:
+	if column == "location":
+		# L'adresse d'un stream tient lieu d'emplacement (https://github.com/dascritch/machincast/issues/692).
+		column = "COALESCE(location, stream_url)"
 	line = database.execute(f"SELECT {column} FROM {table} WHERE id = %s", (identifier,)).fetchone()
 	assert line is not None
 	return str(line[0]).removeprefix("/sons/").removesuffix(".flac")
@@ -162,6 +166,7 @@ def no_repeat(empty_database: Connection, name: str) -> None:
 
 
 @given(parsers.parse("le sonore « {name} » est à l'état « {state} »"))
+@when(parsers.parse("le sonore « {name} » est à l'état « {state} »"))
 def state(empty_database: Connection, name: str, state: str) -> None:
 	empty_database.execute("UPDATE sounds SET state = %s WHERE id = %s", (state, sound(empty_database, name)))
 
@@ -217,12 +222,46 @@ def before_choice(context: Context, empty_database: Connection, name: str, minut
 	plugins.active().points.subscribe("scenario", BEFORE_CHOICE, answer)
 
 
+@given(
+	parsers.re(
+		r"un plugin qui fait rejouer à « (?P<rerun>[^»]+) » la session du jour de « (?P<source>[^»]+) »,"
+		r" (?P<mode>ses mêmes sonores|sa liste)$"
+	)
+)
+def replaying(empty_database: Connection, rerun: str, source: str, mode: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/692 : une rediffusion du jour même."""
+	rerun_id = _event(empty_database, rerun)
+	source_id = _event(empty_database, source)
+
+	def replays(event: Event, day: date) -> Replay | None:
+		if event.id != rerun_id:
+			return None
+		return Replay(source_id, day, sounds=mode == "ses mêmes sonores")
+
+	found = Substitution(lambda _event: frozenset(), lambda _event, _day: None, replaying=replays)
+	plugins.active().points.subscribe("rediffusion", SUBSTITUTIONS, lambda _data: found)
+
+
+def _event(database: Connection, name: str) -> int:
+	line = database.execute("SELECT id FROM events WHERE internal_name = %s", (name,)).fetchone()
+	assert line is not None, name
+	return int(str(line[0]))
+
+
+@given(parsers.parse("le sonore « {name} » est un stream"))
+def stream(empty_database: Connection, name: str) -> None:
+	empty_database.execute(
+		"UPDATE sounds SET type = 'stream', stream_url = location, location = NULL WHERE id = %s",
+		(sound(empty_database, name),),
+	)
+
+
 # ─── Quand ─────────────────────────────────────────────────
 
 
 def _item(identifier: int) -> int | None:
 	"""Un passage inséré, ou le stream d'un feed, n'a pas d'élément de liste."""
-	if identifier in (OUTSIDE_LIST, INSERTED):
+	if identifier in (OUTSIDE_LIST, INSERTED, REPLAYED):
 		return None
 	return identifier
 

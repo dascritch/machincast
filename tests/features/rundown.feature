@@ -730,3 +730,68 @@ Fonctionnalité: Déroulé de la liste de lecture et transitions entre événeme
 			| heure | sonore | événement | issue  |
 			| 20:00 | a      | Continue  | entier |
 			| 20:10 | b      | Continue  | entier |
+
+	# ─── Session rejouée (https://github.com/dascritch/machincast/issues/692) ───
+
+	Scénario: Une occurrence qui rejoue les mêmes sonores les joue dans le même ordre, sous le nom de la session rejouée
+		Étant donné une banque séquentielle « Titres » contenant « t1 », « t2 », « t3 »
+		Et les événements :
+			| nom         | priorité | début | fin   | liste                                                                      |
+			| Magazine    | show     | 20:00 | 20:40 | sonore « jingle », banque « Titres », sonore « jingle », banque « Titres » |
+			| Rediffusion | show     | 22:00 | 22:40 |                                                                            |
+		Et un plugin qui fait rejouer à « Rediffusion » la session du jour de « Magazine », ses mêmes sonores
+		Quand la diffusion se déroule de 20:00 à 20:40
+		Et la diffusion se déroule de 22:00 à 22:40
+		Alors la diffusion a été :
+			| heure | sonore | événement | issue  |
+			| 20:00 | jingle | Magazine  | entier |
+			| 20:10 | t1     | Magazine  | entier |
+			| 20:20 | jingle | Magazine  | entier |
+			| 20:30 | t2     | Magazine  | entier |
+			| 22:00 | jingle | Magazine  | entier |
+			| 22:10 | t1     | Magazine  | entier |
+			| 22:20 | jingle | Magazine  | entier |
+			| 22:30 | t2     | Magazine  | entier |
+
+	Scénario: Une occurrence qui rejoue la liste de la session la tire de nouveau
+		Étant donné une banque séquentielle « Titres » contenant « t1 », « t2 », « t3 »
+		Et les événements :
+			| nom         | priorité | début | fin   | liste                                                                      |
+			| Magazine    | show     | 20:00 | 20:40 | sonore « jingle », banque « Titres », sonore « jingle », banque « Titres » |
+			| Rediffusion | show     | 22:00 | 22:40 |                                                                            |
+		Et un plugin qui fait rejouer à « Rediffusion » la session du jour de « Magazine », sa liste
+		Quand la diffusion se déroule de 20:00 à 20:40
+		Et la diffusion se déroule de 22:00 à 22:40
+		Alors la diffusion a été :
+			| heure | sonore | événement | issue  |
+			| 20:00 | jingle | Magazine  | entier |
+			| 20:10 | t1     | Magazine  | entier |
+			| 20:20 | jingle | Magazine  | entier |
+			| 20:30 | t2     | Magazine  | entier |
+			| 22:00 | jingle | Magazine  | entier |
+			| 22:10 | t3     | Magazine  | entier |
+			| 22:20 | jingle | Magazine  | entier |
+			| 22:30 | t1     | Magazine  | entier |
+
+	Scénario: Les mêmes sonores sautent un stream et un sonore devenu injouable, reprennent après un redémarrage, puis se terminent
+		Étant donné les événements :
+			| nom         | priorité               | début | fin   | liste                                                    |
+			| Continue    | background_programming |       |       | sonore « f »                                             |
+			| Magazine    | show                   | 20:00 | 20:40 | sonore « a », sonore « direct », sonore « b », sonore « c » |
+			| Rediffusion | show                   | 22:00 | 23:00 |                                                          |
+		Et le sonore « direct » est un stream
+		Et un plugin qui fait rejouer à « Rediffusion » la session du jour de « Magazine », ses mêmes sonores
+		Quand la diffusion se déroule de 20:00 à 20:40
+		Et le sonore « b » est à l'état « disabled »
+		Et la diffusion se déroule de 22:00 à 22:10
+		Et le binaire redémarre
+		Et la diffusion se déroule de 22:10 à 22:30
+		Alors la diffusion a été :
+			| heure | sonore | événement | issue  |
+			| 20:00 | a      | Magazine  | entier |
+			| 20:10 | direct | Magazine  | entier |
+			| 20:20 | b      | Magazine  | entier |
+			| 20:30 | c      | Magazine  | entier |
+			| 22:00 | a      | Magazine  | entier |
+			| 22:10 | c      | Magazine  | entier |
+			| 22:20 | f      | Continue  | entier |
