@@ -38,9 +38,11 @@ TABLES: tuple[str, ...] = (
 	"api_users",
 	"api_browsers",
 	"api_sessions",
+	"parameters",
 )
 """Tables créées par les migrations, dans l'ordre de doc/fr/spec.md § 3.1 ; api_users depuis
-https://github.com/dascritch/machincast/issues/537, api_browsers depuis https://github.com/dascritch/machincast/issues/601."""
+https://github.com/dascritch/machincast/issues/537, api_browsers depuis https://github.com/dascritch/machincast/issues/601,
+parameters depuis https://github.com/dascritch/machincast/issues/123."""
 
 TYPES: tuple[str, ...] = (
 	"sound_type",

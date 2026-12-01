@@ -6,6 +6,7 @@
 - [Les fichiers sonores ne sont jamais modifiés](#les-fichiers-sonores-ne-sont-jamais-modifiés)
 - [Sorties de la diffusion](#sorties-de-la-diffusion)
 - [Réglages de l'interface, par compte](#réglages-de-linterface-par-compte)
+- [Paramètres des plugins, et leurs secrets](#paramètres-des-plugins-et-leurs-secrets)
 - [Durée de péremption](#durée-de-péremption)
 - [Droits de chaque programme dans la base](#droits-de-chaque-programme-dans-la-base)
 
@@ -113,6 +114,31 @@ Tant que ses tables ne sont pas créées, chaque programme l'écarte, et son jou
 Ni l'un ni l'autre ne touche aux tables de MachinCast ni aux fichiers sonores.
 `Machin maintenance-db` ne touche pas aux tables des plugins.
 
+## Paramètres des plugins, et leurs secrets
+
+Certains plugins, comme « push », gardent leurs réglages en base, dans la table `parameters`, leurs secrets (mot de passe, jeton, clé d'API) chiffrés ([#123](https://github.com/dascritch/machincast/issues/123)).
+La clé qui les chiffre est `parameters.key`, 32 caractères au moins, dans `machincast.toml`, jamais en base : `./install.sh` en écrit une, au hasard, quand elle manque ; sans elle, l'interface refuse d'enregistrer un secret, en le disant.
+Une clé trop courte refuse la configuration (code 2).
+
+Pour déployer un poste sans saisir les secrets à la main, par Ansible par exemple, `machincast.toml` peut donner les paramètres, chacun dans sa section `[parameters.<portée>.<nom>]`, ses secrets dans sa sous-section `secret` :
+
+```toml
+[parameters]
+key = "…"
+
+[parameters.push.rds_fm]
+url = "https://rds.example/push"
+authentication = "bearer"
+
+[parameters.push.rds_fm.secret]
+token = "…"
+```
+
+L'étape « Paramètres » de `./install.sh` (`.venv/bin/python -m machincast.installation parameters --config machincast.toml`) les écrit en base de production, puis retire chaque secret du fichier, remplacé par un commentaire, `# token : enregistré chiffré en base le 2026-12-01, retiré de ce fichier` ; les autres lignes et les commentaires restent.
+À chaque installation, les réglages en clair du fichier remplacent ceux de la base, et les secrets déjà importés restent en base.
+Un échec, base injoignable ou clé qui ne déchiffre pas les secrets déjà en base, arrête l'installation (code 1), sans toucher le fichier.
+Voir aussi [Sécurité, secrets des plugins](securite.md#secrets-des-plugins).
+
 ## Durée de péremption
 
 `database.retention` ([#268](https://github.com/dascritch/machincast/issues/268)) est la durée, en jours entiers, 1 au moins, après laquelle [`Machin purge`](commandes.md#purge-de-la-base--machin-purge) efface de la base les passages de l'airplay, les lignes du log, et les éléments supprimés ou dont le fichier a disparu. 60 jours par défaut ; un nombre décimal, un texte ou 0 sont refusés (code 2). L'interface la règle aussi, **Fichier → Préférences de l'interface…**, page **Base**, qui l'écrit dans la section `[database]`, et la fiche d'un élément supprimé donne le jour où il sera effacé.
@@ -128,9 +154,9 @@ Chaque programme agit dans la base avec ses propres droits : le compte qui le la
 
 | Programme | Rôle PostgreSQL | Ce qu'il peut faire |
 | --- | --- | --- |
-| `Machin player` | `machincast_player` | Lire la programmation, séquences comprises ; passer un sonore à `expiré` ; ajouter des lignes à l'airplay et au log, sans jamais les modifier ni les supprimer. |
+| `Machin player` | `machincast_player` | Lire la programmation, séquences comprises, et les paramètres des plugins ; passer un sonore à `expiré` ; ajouter des lignes à l'airplay et au log, sans jamais les modifier ni les supprimer. |
 | `Machin indexer` | `machincast_indexer` | Lire les banques et leurs répertoires ; ajouter et mettre à jour des sonores, les ranger dans les banques, et en retirer ceux qui sortent de leurs durées ; noter la fin du parcours de chaque répertoire. Il ne supprime aucun sonore, et n'ajoute au log que ses démarrages et ses fins ([Démarrages et fins dans le log](commandes.md#démarrages-et-fins-dans-le-log)). |
-| `Machin interface` | `machincast_interface` | Tout modifier dans les sonores, les banques, les séquences et les événements ; lire l'airplay et le log, sans les modifier ; gérer les comptes de l'intranet ([#537](https://github.com/dascritch/machincast/issues/537)), leur application d'authentification, et oublier leurs navigateurs connus ([#601](https://github.com/dascritch/machincast/issues/601)). |
+| `Machin interface` | `machincast_interface` | Tout modifier dans les sonores, les banques, les séquences et les événements ; lire l'airplay et le log, sans les modifier ; gérer les comptes de l'intranet ([#537](https://github.com/dascritch/machincast/issues/537)), leur application d'authentification, et oublier leurs navigateurs connus ([#601](https://github.com/dascritch/machincast/issues/601)) ; régler les paramètres des plugins ([#123](https://github.com/dascritch/machincast/issues/123)). |
 | Serveur intranet | `machincast_webserver` | Lire les comptes de l'intranet, sans les modifier ([#537](https://github.com/dascritch/machincast/issues/537)) ; ouvrir, valider et fermer leurs sessions ([#539](https://github.com/dascritch/machincast/issues/539)) ; retenir leurs navigateurs connus, sans les oublier ([#601](https://github.com/dascritch/machincast/issues/601)) ; lire la programmation, l'airplay et le log pour l'API, sans rien en écrire ([#540](https://github.com/dascritch/machincast/issues/540)). |
 
 `Machin maintenance-db`, `Machin backup-db`, `Machin restore-db` et `Machin purge` n'endossent aucun rôle : ils agissent en propriétaire de la base, ce qu'est le compte de MachinCast. Seule la purge efface des lignes de l'airplay et du log.

@@ -1,0 +1,70 @@
+"""Le plugin « push » : les informations de l'antenne, poussées vers les partenaires de la station, à chaque changement
+d'événement ou de titre (https://github.com/dascritch/machincast/issues/123).
+
+- Dans Machin player, les points « player.event_start » et « player.sound_start » font rendre le template de chaque canal
+  actif, puis l'envoyer, dans son propre fil (machincast_push.pushing) ; « player.service_stop » arrête les fils.
+- Dans Machin interface, la fenêtre du plugin, menu « Plugins » (machincast_push.window) : les canaux, leurs réglages,
+  leurs secrets et leur template, et les boutons « Tester le fichier », « Tester l'envoi » et « Refaire l'envoi ».
+
+Les canaux sont des paramètres de la portée « push », dans la table parameters du cœur, leurs secrets chiffrés par la
+clé parameters.key de machincast.toml (machincast.shared.parameters).
+"""
+
+from typing import Any
+
+from machincast.clock import SystemClock
+from machincast.configuration import Configuration
+from machincast.database import Role, open_connection
+from machincast.player.saving import record
+from machincast.plugins import Plugin
+from machincast_push import antenna
+from machincast_push.pushing import FAILED, Connection, Incidents, Pusher, incident_message
+
+
+def _connector(configuration: Configuration, role: Role) -> Any:
+	def connect() -> Connection:
+		database = configuration.database
+		return open_connection(database.socket, database.production, role)
+
+	return connect
+
+
+def player_pusher(plugin: Plugin) -> Pusher:
+	"""Le Pusher de Machin player, sur la base de production, au rôle de la lecture."""
+	configuration = plugin.context.configuration
+	connect = _connector(configuration, Role.PLAYBACK)
+	clock = SystemClock()
+
+	def write_incident(channel: str, reason: str, instant: Any) -> None:
+		with connect() as connection:
+			record(connection, "incident", FAILED, incident_message(channel, reason), instant)
+
+	def read_antenna(connection: Connection) -> antenna.Antenna:
+		return antenna.build(connection, plugin.context.playing, configuration.metadata, clock.now())
+
+	return Pusher(
+		connect=connect,
+		antenna=read_antenna,
+		key=configuration.parameters.key,
+		clock=clock,
+		incidents=Incidents(write_incident),
+	)
+
+
+def register(plugin: Plugin) -> None:
+	"""S'abonne aux points du binaire qui le charge ; seul Machin interface importe Qt."""
+	if plugin.context.executable == "Machin_player":
+		pusher = player_pusher(plugin)
+		plugin.on("player.event_start", pusher.announce)
+		plugin.on("player.sound_start", pusher.announce)
+		plugin.on("player.service_stop", pusher.close)
+		return
+	if plugin.context.executable == "Machin_interface":
+		from machincast_push import window
+
+		configuration = plugin.context.configuration
+
+		def open_window(data: Any) -> object:
+			return window.PushWindow(configuration, _connector(configuration, Role.INTERFACE), data.get("parent"))
+
+		plugin.on("interface.plugin_window", open_window)

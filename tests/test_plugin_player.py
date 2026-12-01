@@ -76,6 +76,11 @@ def subscribed(bench: Bench, recorder: Recorder) -> None:
 	recorder.subscribe(_points(bench), "témoin", POINTS)
 
 
+@given("l'état de l'antenne donné aux plugins")
+def live_state(bench: Bench) -> None:
+	bench.live = plugins.Live()
+
+
 @given(parsers.parse("un plugin « {name} », bloqué à chaque point de Machin player jusqu'à la fin du scénario"))
 def slow(bench: Bench, recorder: Recorder, released: threading.Event, name: str) -> None:
 	def blocked(point: str) -> Any:
@@ -210,3 +215,21 @@ def received_count(recorder: Recorder, name: str, point: str, count: int) -> Non
 @then("le plugin chargé n'a été prévenu de rien")
 def nothing(recorder: Recorder) -> None:
 	assert recorder.received == []
+
+
+@then(parsers.parse("« player.sound_start » de « {name} » dit le texte public « {text} »"))
+def sound_public_text(recorder: Recorder, name: str, text: str) -> None:
+	assert _found(recorder, "player.sound_start", name)["public_text"] == text
+
+
+@then(
+	parsers.parse(
+		"l'état de l'antenne qu'ont les plugins dit le sonore en cours « {title} », dans l'événement « {event} »"
+	)
+)
+def live_said(bench: Bench, title: str, event: str) -> None:
+	assert bench.live is not None
+	state = bench.live.get()
+	assert state is not None
+	current = state["current"]
+	assert (current["title"], current["event"]) == (title, event)

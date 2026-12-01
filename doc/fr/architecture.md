@@ -368,11 +368,12 @@ Un fichier sonore n'est jamais supprimé, renommé, déplacé, remplacé ni écr
 
 ### 8.2 Sécurité et moindre privilège
 
-- **Aucune surface réseau** : pas d'API, pas de port ; PostgreSQL par socket Unix seulement.
+- **Aucune surface réseau** : pas d'API, pas de port ; PostgreSQL par socket Unix seulement. Un plugin peut envoyer vers l'extérieur, comme « push » vers les partenaires de la station ([#123](https://github.com/dascritch/machincast/issues/123)), sans rien écouter.
 - **Un rôle par binaire**, endossé à la connexion, sans héritage : un binaire compromis ou fautif ne peut écrire que ce que son métier demande.
 - **Un compte système pour le service**, distinct de celui de l'utilisateur, qui ne lit jamais un répertoire personnel.
 - **Jamais de `sudo` au quotidien** : polkit autorise trois verbes sur une seule unité.
 - **Droits du poste intouchés** : ni l'installation ni `Machin grant-read` ne changent les droits d'un répertoire personnel ou d'une arborescence du système (`machincast.access.sensitive_tree`).
+- **Secrets des plugins chiffrés en base** ([#123](https://github.com/dascritch/machincast/issues/123)) : la table `parameters` garde les réglages des plugins en clair, et leurs secrets chiffrés par pgcrypto, avec la clé `parameters.key` de `machincast.toml`, que la base ne garde jamais. Un déploiement par Ansible pose ses secrets dans `machincast.toml` ; `./install.sh` les chiffre en base, puis les retire du fichier ([Sécurité, secrets des plugins](administration/securite.md#secrets-des-plugins)).
 
 ### 8.3 Persistance
 
@@ -443,6 +444,7 @@ Les alternatives écartées et leurs raisons sont celles que le code et les tick
 | Service sous son propre compte, avec son PipeWire ([#381](https://github.com/dascritch/machincast/issues/381)) | L'antenne démarre sans session ouverte ; la carte de l'antenne est à l'abri des autres applications. | Un service de la session de l'utilisateur. | Le poste est dédié ; les sonores vivent hors des répertoires personnels. |
 | Environnement Python isolé, jamais les paquets du système ([#51](https://github.com/dascritch/machincast/issues/51)) | Suivre les bibliothèques sans dépendre de la distribution, pouvoir monter ou figer leur version. | Les paquets apt de Python. | L'installation demande le réseau ; versions à figer à la release ([§ 11.4](#114-mise-à-jour-des-bibliothèques-externes)). |
 | Pas de conformation des sonores | Immuabilité ; pas de copie de la discothèque. Économie d'espace disque utilisé. | Convertir chaque fichier à l'ingestion. | Les fichiers mal formés se découvrent à l'indexation ([§ 11.5](#115-immuabilité-des-sonores-non-réplication-des-fichiers-sources)). |
+| Secrets des plugins chiffrés par pgcrypto, la clé dans `machincast.toml` ([#123](https://github.com/dascritch/machincast/issues/123)) | Ni secret en clair en base, ni dans le fichier après l'installation ; une sauvegarde de la base seule ne les donne pas ; un déploiement par Ansible les pose dans le fichier, que l'installation vide. | Un coffre à secrets externe (Vault), ou les secrets en clair dans `machincast.toml`. | La clé se garde avec la configuration ; perdue, les secrets se saisissent de nouveau. |
 | Une seule migration, tant que le projet est en alpha | Repartir d'un schéma lisible. | Garder l'historique des migrations. | Pas de retour arrière vers l'ancien découpage. |
 | Code et messages en anglais, traduits ; scénarios et documentation en français ([#368](https://github.com/dascritch/machincast/issues/368), [#360](https://github.com/dascritch/machincast/issues/360)) | Code transmissible ; métier décrit dans la langue de l'équipe. | Tout en français. | Un catalogue de traduction à tenir. |
 | Style sans `elif`, expression conditionnelle ni compréhension ([#340](https://github.com/dascritch/machincast/issues/340)) ; tabulations | Lisibilité pour un relecteur occasionnel ; accessibilité. | Le style idiomatique de Python. | Des boucles plus longues, vérifiées par les tests et réutilisables. |

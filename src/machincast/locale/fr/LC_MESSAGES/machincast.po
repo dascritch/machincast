@@ -470,6 +470,11 @@ msgstr ""
 
 #: machincast/configuration.py
 #, python-brace-format
+msgid "section [parameters.{scope}]: “{scope}” is not a valid name"
+msgstr "section [parameters.{scope}] : « {scope} » n'est pas un nom valide"
+
+#: machincast/configuration.py
+#, python-brace-format
 msgid "{path}: configuration file not found"
 msgstr "{path} : fichier de configuration introuvable"
 
@@ -580,6 +585,31 @@ msgstr "clé plugins.enabled : « {name} » n'est pas un nom de plugin"
 #, python-brace-format
 msgid "key plugins.enabled: “{name}” is given twice"
 msgstr "clé plugins.enabled : « {name} » est donné deux fois"
+
+#: machincast/configuration.py
+#, python-brace-format
+msgid "key parameters.key: {length} characters at least, {count} found"
+msgstr "clé parameters.key : {length} caractères au moins, {count} trouvés"
+
+#: machincast/configuration.py
+#, python-brace-format
+msgid ""
+"key parameters.{scope}.{name}: a section [parameters.{scope}.<name>] is "
+"expected"
+msgstr ""
+"clé parameters.{scope}.{name} : une section [parameters.{scope}.<nom>] est "
+"attendue"
+
+#: machincast/configuration.py
+#, python-brace-format
+msgid "section [parameters.{scope}.{name}]: “{name}” is not a valid name"
+msgstr ""
+"section [parameters.{scope}.{name}] : « {name} » n'est pas un nom valide"
+
+#: machincast/configuration.py
+#, python-brace-format
+msgid "key parameters.{scope}.{name}.secret: a section is expected"
+msgstr "clé parameters.{scope}.{name}.secret : une section est attendue"
 
 #: machincast/configuration.py
 #, python-brace-format
@@ -1473,6 +1503,11 @@ msgstr "{count} chemins retirés de la base, aucun fichier touché"
 
 #: machincast/installation.py
 #, python-brace-format
+msgid "{count} parameters imported, {removed} secrets removed from {path}"
+msgstr "{count} paramètres importés, {removed} secrets retirés de {path}"
+
+#: machincast/installation.py
+#, python-brace-format
 msgid "schema up to date in database {name}"
 msgstr "schéma à jour dans la base {name}"
 
@@ -1501,6 +1536,11 @@ msgstr ""
 
 #: machincast/installation.py
 #, python-brace-format
+msgid "key of the secrets created in {path}"
+msgstr "clé des secrets créée dans {path}"
+
+#: machincast/installation.py
+#, python-brace-format
 msgid "database unreachable ({name} through {socket}): {error}"
 msgstr "base de données injoignable ({name} par {socket}) : {error}"
 
@@ -1509,6 +1549,16 @@ msgstr "base de données injoignable ({name} par {socket}) : {error}"
 msgid "{path}: not moved, it belongs to another account, or is missing"
 msgstr ""
 "{path} : non déplacé, il appartient à un autre compte, ou il est absent"
+
+#: machincast/installation.py
+#, python-brace-format
+msgid "parameters not imported in database {name}: {error}"
+msgstr "paramètres non importés dans la base {name} : {error}"
+
+#: machincast/installation.py
+#, python-brace-format
+msgid "parameters imported, but secrets not removed from {path}: {error}"
+msgstr "paramètres importés, mais secrets non retirés de {path} : {error}"
 
 #: machincast/installation.py
 #, python-brace-format
@@ -7450,6 +7500,18 @@ msgstr "document de l'installation créé depuis son modèle : {path}"
 msgid "installation document not created: {path}: {error}"
 msgstr "document de l'installation non créé : {path} : {error}"
 
+#: machincast/parameters_file.py
+msgid ""
+"The key that encrypts the secrets in the database: keep it, never share it."
+msgstr ""
+"La clé qui chiffre les secrets en base : la garder, ne jamais la partager."
+
+#: machincast/parameters_file.py
+#, python-brace-format
+msgid ""
+"{key} : stored encrypted in the database on {day}, removed from this file"
+msgstr "{key} : enregistré chiffré en base le {day}, retiré de ce fichier"
+
 #: machincast/personal.py
 #, python-brace-format
 msgid "{source} moved to {target}"
@@ -8995,6 +9057,23 @@ msgstr "dimanche"
 #, python-brace-format
 msgid "plugin “{plugin}”: a substitution of the grid is expected"
 msgstr "plugin « {plugin} » : une substitution de la grille est attendue"
+
+#: machincast/shared/parameters.py
+msgid ""
+"no key to encrypt the secrets: the key parameters.key is missing from "
+"machincast.toml, ./install.sh writes one"
+msgstr ""
+"aucune clé pour chiffrer les secrets : la clé parameters.key manque dans "
+"machincast.toml, ./install.sh en écrit une"
+
+#: machincast/shared/parameters.py
+#, python-brace-format
+msgid ""
+"the key parameters.key of machincast.toml does not decrypt the secrets of "
+"“{scope}”: it is not the key that encrypted them"
+msgstr ""
+"la clé parameters.key de machincast.toml ne déchiffre pas les secrets de « "
+"{scope} » : ce n'est pas la clé qui les a chiffrés"
 
 #: machincast/shortcut.py
 msgid "Automated radio broadcasting"
@@ -11898,6 +11977,14 @@ msgstr "%s → %s"
 #: install.sh
 msgid "Links"
 msgstr "Liens"
+
+#: install.sh
+msgid "Parameters"
+msgstr "Paramètres"
+
+#: install.sh
+msgid "parameters not imported from %s"
+msgstr "paramètres non importés de %s"
 
 #: install.sh
 msgid ""

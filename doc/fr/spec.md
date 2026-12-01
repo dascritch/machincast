@@ -347,6 +347,21 @@ Les sessions de l'intranet et de l'API ([#539](https://github.com/dascritch/mach
 
 Une session à valider a sa limite de validation, une session valide sa limite et plus de code (`CHECK`).
 
+#### `parameters`
+
+Les paramètres des plugins ([#123](https://github.com/dascritch/machincast/issues/123), migration `0014.parameters`, `machincast.shared.parameters`) : une ligne par portée, le plugin, et par nom, ce qu'il règle, comme le canal « rds_fm » du plugin « push ».
+
+| Champ | Description |
+| --- | --- |
+| `scope`, `name` | La portée et le nom, la clé de la table, de lettres, de chiffres, de `_` et de `-` (`CHECK`). |
+| `public` | Les réglages en clair, un objet JSON (`CHECK`). |
+| `secret` | Les secrets, un objet JSON chiffré par pgcrypto (`pgp_sym_encrypt`, AES-256), dont la clé est `parameters.key` de `machincast.toml`, jamais en base ; vide sans secret. |
+| `updated_at` | Le dernier enregistrement. |
+
+La migration crée l'extension `pgcrypto`, de confiance : le propriétaire de la base la crée sans droit particulier sur le serveur ; son annulation la laisse.
+Un enregistrement remplace les réglages en clair, et ne change que les secrets qu'il donne, un secret vide étant retiré.
+Sans clé, les réglages en clair se lisent et s'écrivent, et un secret à écrire est refusé (`MissingSecretKey`) ; une clé qui ne déchiffre pas les secrets en base est refusée (`WrongSecretKey`), sans rien lire ni écrire.
+
 #### Choix de modélisation
 
 Le schéma, les rôles et les droits sont créés par une seule migration, `src/machincast/migrations/0001.initial-schema.sql`, fusion de toutes les migrations écrites avant que le projet serve réellement ([PR #70](https://github.com/dascritch/machincast/pull/70), [PR #90](https://github.com/dascritch/machincast/pull/90), [PR #100](https://github.com/dascritch/machincast/pull/100), puis [#314](https://github.com/dascritch/machincast/issues/314) pour les quatorze suivantes), réécrite avec des noms anglais ([#358](https://github.com/dascritch/machincast/issues/358)).
@@ -407,6 +422,7 @@ Ils sont créés par la migration `0001.initial-schema` ([#4](https://github.com
 | `api_users` | — | — | lire, insérer, modifier, supprimer | lire |
 | `api_sessions` | — | — | lire, insérer, modifier | lire, insérer, modifier |
 | `api_browsers` | — | — | lire, supprimer | lire, insérer, modifier `used_at` |
+| `parameters` | lire | — | lire, insérer, modifier, supprimer | — |
 
 L'indexation ne supprime aucun sonore : un fichier disparu fait passer son sonore à l'état `missing`.
 Elle ne supprime que des lignes de `bank_sounds`, pour retirer d'une banque les sonores hors de ses durées ([#195](https://github.com/dascritch/machincast/issues/195), [§ 6.2](#62-indexation-des-répertoires-de-banques)).
@@ -1977,6 +1993,8 @@ L'onglet porte la clé, `icons/api.svg`, se ferme, et se rouvre au lancement sui
 | `blank_cards.bank_silence_detection`, `blank_cards.sound_silence_detection` | booléen | non | « Détection de silence » d'une nouvelle banque, « Jouer sans les silences détectés » d'un nouveau sonore ; `false` par défaut. |
 | `blank_cards.bank_minimum_duration`, `blank_cards.bank_maximum_duration` | nombre de secondes, positif ou nul | non | Durées minimale et maximale des sonores d'une nouvelle banque ; 0 : sans limite. 2 et 0 par défaut. |
 | `blank_cards.sound_start_crossfade`, `blank_cards.sound_end_crossfade` | nombre de secondes, positif ou nul | non | Crossfades d'un nouveau sonore, stream créé dans l'interface ou fichier trouvé par Machin indexer ; sans la clé, aucun : il vient de la banque ou de `[crossfades]`. |
+| `parameters.key` | texte, 32 caractères au moins | non | La clé qui chiffre les secrets de la table `parameters` ([#123](https://github.com/dascritch/machincast/issues/123), [§ 3.1](#parameters)) ; `./install.sh` en écrit une, au hasard, de 64 caractères, quand elle manque. Sans elle, aucun secret ne s'écrit ni ne se lit. |
+| `[parameters.<portée>.<nom>]` | section, et sa sous-section `secret` | non | Un paramètre à importer en base à l'installation (`machincast.installation parameters`, `machincast.parameters_file`) : ses réglages en clair remplacent ceux de la base, ses secrets s'y ajoutent, chiffrés, puis sont retirés du fichier, chacun remplacé par un commentaire daté. La portée et le nom sont de lettres, de chiffres, de `_` et de `-`. |
 | `player.state_socket` | chemin | non | Socket d'état du binaire lecture, lue par l'interface ([§ 5.4](#54-socket-détat)). Par défaut `/run/machincast/lecture.sock` avec le service de diffusion, sinon `$XDG_RUNTIME_DIR/machincast/lecture.sock`. |
 | `schedule.daily` | heure, `"HH:MM"` | non | Heure de la tâche quotidienne, que lance le minuteur d'`install.sh --service` : `Machin purge`, puis l'audit complet ; `"10:00"` par défaut, quand quelqu'un est probablement au studio ([#455](https://github.com/dascritch/machincast/issues/455), [§ 10](#10-installation-et-déploiement)). Réglable dans les paramètres du service, page « Tâches », sans droit d'administrateur. |
 | `backup.directory` | chemin | non | Répertoire des sauvegardes de `Machin backup-db` et `Machin maintenance-db` ; relatif au fichier de configuration ; le répertoire personnel du compte par défaut ([#347](https://github.com/dascritch/machincast/issues/347)). Réglable dans les paramètres du service, page « Sauvegarde ». |
@@ -2015,6 +2033,7 @@ L'onglet porte la clé, `icons/api.svg`, se ferme, et se rouvre au lancement sui
 		`--restore FICHIER` la réimporte sans rien demander, et une sauvegarde refusée arrête install.sh avant le schéma ; `--no-restore` ne propose rien.
 		Une base qui existait déjà n'est jamais concernée ;
 	- autorise le compte courant à endosser les quatre rôles de MachinCast, en tant qu'utilisateur `postgres` ; un autre compte s'ajoute plus tard de la même façon (voir `INSTALL.md`, [#71](https://github.com/dascritch/machincast/issues/71)) ;
+	- importe dans la base de production les paramètres de `machincast.toml`, sections `[parameters.<portée>.<nom>]`, au rôle de l'interface, puis retire du fichier chacun de leurs secrets, chiffré en base, remplacé par un commentaire daté ; sans clé `parameters.key`, il en écrit d'abord une, au hasard (`machincast.installation parameters`, `importer_parametres`, [#123](https://github.com/dascritch/machincast/issues/123)) : c'est ainsi qu'un déploiement par Ansible pose ses secrets ;
 	- ajoute le compte courant au groupe `systemd-journal`, pour suivre les logs du service avec `Machin logs` ;
 	- installe en place : `/opt/machincast` est un lien vers le répertoire de MachinCast, `Machin` est relié depuis `/usr/local/bin`, l'autocomplétion depuis `/usr/share/bash-completion/completions` ;
 	- vérifie que GStreamer sait décoder chacun des formats de la spec et créer la sortie audio configurée, sans jouer de son, et nomme sinon le paquet manquant (`python -m machincast.installation check`) ; il avertit, sans échouer, si GStreamer ou un de ses greffons est plus ancien que la version vérifiée, 1.28, celle d'Ubuntu 26.04 (`installation.CHECKED_VERSION`, [#284](https://github.com/dascritch/machincast/issues/284)), en nommant le paquet à mettre à jour ;
@@ -2368,8 +2387,10 @@ Guide du développeur : [Écrire un plugin](developpement/plugins.md).
 - `player.event_start` et `player.event_stop` : l'événement à l'antenne qui change, celui qui prête son nom compris (`playing` dit alors celui qu'il fait jouer), avec ses noms interne et public, sa priorité, et les heures de début et de fin de l'occurrence.
 - `player.sequence_start` et `player.sequence_stop` : la séquence qui commence ou finit, avec ses noms et son événement.
 - `player.sound_start` et `player.sound_stop` : le passage d'un sonore, avec son artiste, son titre, son chemin, sa durée, son événement, sa séquence et sa banque ; sa fin dit le temps joué, s'il est coupé, son erreur, et ses positions de départ et de fin réelles dans le fichier, en secondes (aucune pour un stream).
+- `player.sound_start` donne aussi `public_text`, ce que la page publique affiche du passage, masquage appliqué ([#123](https://github.com/dascritch/machincast/issues/123)).
 - Les heures sont en ISO 8601, avec leur décalage ; les durées et positions en secondes.
 - Une fin redonne les données de son début, à l'instant de la fin.
+- Dans Machin player, `Context.playing` est le dernier état publié, tel que la socket d'état le donne ([§ 5.4](#54-socket-détat), [#123](https://github.com/dascritch/machincast/issues/123), `Broadcast.live`), même sans socket : un plugin y lit le prochain sonore, les sonores à venir et l'événement suivant ; rien en simulation.
 - Les données d'un point ne sont lues que si un plugin y est abonné.
 - En simulation, aucun de ces points notifiés n'est appelé.
 - `player.sound_gain` ([#643](https://github.com/dascritch/machincast/issues/643), `plugin_points.sound_gain`) est **demandé** avant de jouer un fichier, jamais un stream ni en simulation, avec la connexion, le sonore, sa banque, son événement et ses `properties`, sa mesure `loudness` comprise : le premier nombre répondu est le gain du sonore, en dB, borné à +20, appliqué à sa voie par un élément `volume` (« gain ») entre la mesure des blancs et l'enveloppe de volume ; sans réponse, il joue tel quel.
@@ -2464,3 +2485,24 @@ Guide du développeur : [Écrire un plugin](developpement/plugins.md).
 - Au point « interface.bank_card », l'encart « Niveau » de la fiche d'une banque, déplié par défaut, qui se replie d'un clic sur son titre et reste replié pour le compte, dans les réglages des vues (`fiche-banque/encarts-replies`) : « Sonie visée propre à la banque » et « Plafond de crête propre à la banque », chacun avec sa case et son curseur, grisé sur le réglage du plugin quand la case est décochée ; ils s'enregistrent avec la banque, la clé du plugin retirée sans l'un ni l'autre.
 - Au point « interface.plugin_window », sa fenêtre : la sonie visée et le plafond de crête, chacun par un curseur au demi-décibel, écrits dans `[plugins.loudness_normalization]` ; la fiche les prend aussitôt, Machin player et Machin indexer à leur prochain démarrage.
 - Ses textes ont leur propre traduction (`machincast_loudness_normalization.texts`) ; ses scénarios, dans `plugins/loudness_normalization/tests/`, reprennent les fixtures du cœur.
+
+### 14.14 Le push des informations de l'antenne
+
+([#123](https://github.com/dascritch/machincast/issues/123), `plugins/push`, guide : [plugins/push/doc/push.md](../../plugins/push/doc/push.md))
+
+- Il s'accroche à `Machin_player` et à `Machin_interface`, sans table ni colonne à lui : chaque canal est un paramètre de la portée `push` de la table `parameters` ([§ 3.1](#parameters)).
+	Ses réglages en clair : `enabled`, `url`, `method` (`POST` ou `PUT`), `content_type`, `encoding` (`utf-8`, `iso-8859-15`, `iso-8859-1`, `windows-1252` ou `ascii`), `authentication` (`none`, `basic`, `bearer` ou `headers`), `username`, `headers` (les noms des en-têtes libres), `attempts` (de 1 à 10, 3 par défaut), `delay` (l'attente entre deux tentatives, de 0 à 300 secondes, 10 par défaut) et `template` ; ses secrets, chiffrés : `password`, `token`, et `headers`, la valeur de chaque en-tête libre.
+	Un réglage absent ou invalide prend sa valeur par défaut.
+- Aux points « player.event_start » et « player.sound_start », Machin player attend 2 secondes, le temps de publier son nouvel état, puis lit les canaux, et l'antenne (`machincast_push.antenna`) : le titre en cours et les titres passés de l'airplay, avec le texte de la page publique, masquage appliqué ; le prochain sonore, les sonores à venir et l'événement suivant, de `Context.playing`, masqués comme la page publique les masquerait ; les événements passés, de l'airplay.
+	Les changements rapprochés ne font qu'un envoi.
+- Il rend le template Jinja2 de chaque canal actif, dans un bac à sable (`jinja2.sandbox`), une variable inconnue étant une erreur : un document identique au dernier que ce canal a rendu ne repart pas.
+	Balises : `event(rang)` et `title(rang)`, 0 pour celui en cours, -1 pour le suivant, 1 pour le précédent, chacun avec `name`, `public_name`, `internal_name`, `artist`, `title`, `start`, `end` et `duration`, vide pour un rang inconnu ; `now` ; `channel`.
+	Filtres, en plus de ceux de Jinja2 : `xml`, `json`, `charset("iso-8859-15")`, `hour`, `iso` et `date`.
+- Chaque canal envoie dans son propre fil, l'un après l'autre : rien n'attend l'antenne ni les autres canaux.
+	Une tentative envoie le document, encodé dans son encodage, par sa méthode, avec son type de contenu et son authentification, 10 secondes au plus ; une réponse 2xx la réussit.
+	Après ses tentatives, un envoi abandonné, comme un template qui ne se rend pas, est un incident au log, `push failed`, « “rds_fm”: HTTP 503 », une fois par heure au plus et par canal tant qu'il échoue ; un envoi réussi le remet à zéro.
+	« player.service_stop » arrête les fils, sans nouvelle tentative.
+- Au point « interface.plugin_window », sa fenêtre (`machincast_push.window`) : les canaux, « Nouveau canal… » et « Supprimer » ; les réglages du canal choisi, son template, éditable dans la fenêtre ou dans l'éditeur de texte du poste, par un fichier temporaire que la fenêtre relit ; un secret enregistré n'est jamais réaffiché, son champ vide le garde.
+	« Tester le fichier » rend le template sur une antenne d'exemple, et montre le document, ou l'erreur et sa ligne ; « Tester l'envoi » envoie ce document d'exemple, et « Refaire l'envoi » celui de l'antenne du moment (la base, et la première ligne de la socket d'état si Machin player diffuse), une seule tentative chacun, dans un fil, même pour un canal désactivé ; « Enregistrer » écrit le canal, au rôle de l'interface, refusé pour un secret sans clé.
+- Les autres modes d'envoi ont leurs tickets : sftp ([#679](https://github.com/dascritch/machincast/issues/679)), Samba ([#680](https://github.com/dascritch/machincast/issues/680)), NFS ([#681](https://github.com/dascritch/machincast/issues/681)), AWS S3 ([#682](https://github.com/dascritch/machincast/issues/682)), e-mail ([#683](https://github.com/dascritch/machincast/issues/683)), BlueSky ([#684](https://github.com/dascritch/machincast/issues/684)), Mastodon ([#685](https://github.com/dascritch/machincast/issues/685)), Signal ([#686](https://github.com/dascritch/machincast/issues/686)) et l'implant web ([#665](https://github.com/dascritch/machincast/issues/665)) ; les incidents par e-mail ([#687](https://github.com/dascritch/machincast/issues/687), [#688](https://github.com/dascritch/machincast/issues/688)) ; le calendrier ([#303](https://github.com/dascritch/machincast/issues/303)).
+- Ses textes ont leur propre traduction (`machincast_push.texts`) ; ses scénarios, dans `plugins/push/tests/`, reprennent les fixtures du cœur, et envoient à un serveur HTTP local.

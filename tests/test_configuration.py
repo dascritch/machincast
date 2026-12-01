@@ -109,6 +109,14 @@ def key_is_worth(context: Context, key: str, value: str) -> None:
 	write(context)
 
 
+@given("un fichier de configuration valide, complété de :")
+def completed_file(context: Context, docstring: str) -> None:
+	"""Les « \\n » d'un exemple de scénario sont des retours à la ligne."""
+	path = write(context)
+	text = path.read_text(encoding="utf-8")
+	path.write_text(f"{text}\n{docstring.replace(chr(92) + 'n', chr(10))}\n", encoding="utf-8")
+
+
 @given(parsers.parse('une configuration valide sans section "{section}"'))
 def without_section(context: Context, section: str) -> None:
 	context.keys.pop(section, None)
@@ -532,3 +540,24 @@ def blank_cards(context: Context, datatable: list[list[str]]) -> None:
 	for key, _value in datatable[1:]:
 		found.append([key, str(getattr(context.configuration.blank_cards, key))])
 	assert found == datatable[1:]
+
+
+# ─── Paramètres en base (https://github.com/dascritch/machincast/issues/123) ───
+
+
+@then(parsers.parse("la clé des secrets est « {key} »"))
+def secret_key(context: Context, key: str) -> None:
+	assert configuration(context).parameters.key == key
+
+
+@then("il n'y a pas de clé des secrets")
+def no_secret_key(context: Context) -> None:
+	assert configuration(context).parameters.key is None
+
+
+@then("les paramètres à importer sont :")
+def parameters_to_import(context: Context, datatable: list[list[str]]) -> None:
+	found = [datatable[0]]
+	for imported in configuration(context).parameters.imported:
+		found.append([imported.scope, imported.name, ", ".join(imported.public), ", ".join(imported.secret)])
+	assert found == datatable

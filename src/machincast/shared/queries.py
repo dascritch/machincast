@@ -36,3 +36,47 @@ def previous_start(connection: Connection, program: str) -> TupleRow | None:
 	"""Le démarrage précédent de ce binaire : son instant, son PID, et s'il a une fin
 	(machincast_previous_start, SECURITY DEFINER, https://github.com/dascritch/machincast/issues/341)."""
 	return connection.execute("SELECT started_at, pid, ended FROM machincast_previous_start(%s)", (program,)).fetchone()
+
+
+# ─── Paramètres (https://github.com/dascritch/machincast/issues/123) ───
+
+CIPHER = "cipher-algo=aes256"
+"""L'algorithme de pgp_sym_encrypt pour les secrets des paramètres."""
+
+
+def parameters(connection: Connection, scope: str, name: str | None, key: str | None) -> list[TupleRow]:
+	"""Les paramètres d'une portée, ou l'un d'eux : son nom, ses réglages en clair, s'il a des secrets, et ses secrets
+	déchiffrés, ou None sans clé. Une clé qui ne les déchiffre pas lève ExternalRoutineInvocationException."""
+	return connection.execute(
+		"SELECT name, public, secret IS NOT NULL,"
+		" CASE WHEN %s::text IS NULL OR secret IS NULL THEN NULL ELSE pgp_sym_decrypt(secret, %s)::jsonb END"
+		" FROM parameters WHERE scope = %s AND (%s::text IS NULL OR name = %s) ORDER BY name",
+		(key, key, scope, name, name),
+	).fetchall()
+
+
+def save_parameter(
+	connection: Connection, identity: tuple[str, str], public: str, secret: tuple[str | None, str] | None
+) -> None:
+	"""Écrit un paramètre, ses réglages en clair en JSON ; secret : ses secrets en JSON (None pour n'en avoir aucun),
+	chiffrés par la clé, ou None pour garder ceux qui sont en base."""
+	scope, name = identity
+	if secret is None:
+		connection.execute(
+			"INSERT INTO parameters (scope, name, public) VALUES (%s, %s, %s::jsonb)"
+			" ON CONFLICT (scope, name) DO UPDATE SET public = EXCLUDED.public, updated_at = clock_timestamp()",
+			(scope, name, public),
+		)
+		return
+	text, key = secret
+	connection.execute(
+		"INSERT INTO parameters (scope, name, public, secret) VALUES (%s, %s, %s::jsonb,"
+		" CASE WHEN %s::text IS NULL THEN NULL ELSE pgp_sym_encrypt(%s::text, %s, %s) END)"
+		" ON CONFLICT (scope, name) DO UPDATE SET public = EXCLUDED.public, secret = EXCLUDED.secret,"
+		" updated_at = clock_timestamp()",
+		(scope, name, public, text, text, key, CIPHER),
+	)
+
+
+def delete_parameter(connection: Connection, scope: str, name: str) -> None:
+	connection.execute("DELETE FROM parameters WHERE scope = %s AND name = %s", (scope, name))

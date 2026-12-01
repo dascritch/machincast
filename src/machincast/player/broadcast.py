@@ -154,6 +154,7 @@ from machincast.player.state import (
 	is_healthy,
 )
 from machincast.player.state import instant as iso
+from machincast.plugins import Live
 from machincast.plugins.points import Points
 from machincast.randomness import Randomness
 from machincast.shared.fades import NO_CROSSFADE
@@ -228,6 +229,9 @@ class Broadcast:
 	points: Points | None = None
 	"""Les points d'extension des plugins, prévenus de ce qui se joue (machincast.player.plugin_points,
 	https://github.com/dascritch/machincast/issues/589) ; aucun en simulation."""
+	live: Live | None = None
+	"""Le dernier état de l'antenne, tel que la socket d'état le publie, que les plugins lisent (Context.playing,
+	https://github.com/dascritch/machincast/issues/123) ; aucun en simulation."""
 	scheduler: Scheduler = field(init=False)
 	interruptions: Interruptions = field(init=False)
 	"""Les demandes d'interruption de l'antenne (machincast.player.interruptions)."""
@@ -1159,6 +1163,7 @@ class Broadcast:
 			self.outputs.started_play(self.connection, play)
 		if self._listened(plugin_points.SOUND_START, plugin_points.SOUND_STOP):
 			told = plugin_points.sound_data(play, parameters, instant)
+			told["public_text"] = self._public_text(play, choice)
 			self._told_sounds[play.id] = told
 			self._tell(plugin_points.SOUND_START, told)
 		return play
@@ -1204,14 +1209,18 @@ class Broadcast:
 
 	def _publish(self, instant: datetime, *, stop: bool = False) -> None:
 		"""Publie l'état s'il a changé, ou si le dernier date de minimal_publication, pour la progression."""
-		if self.state is None:
+		if (self.state is None) and (self.live is None):
 			return
 		message = self._state(instant, stop=stop)
 		stable = json.dumps({**message, "current": _without_progress(message["current"])}, default=str)
 		previous, published_to = self._publication
 		old = (published_to is None) or (instant - published_to >= timedelta(seconds=self.minimal_publication))
 		if (stop) or (stable != previous) or (old):
-			self.state.publish({"timestamp": iso(instant), **message})
+			published = {"timestamp": iso(instant), **message}
+			if self.state is not None:
+				self.state.publish(published)
+			if self.live is not None:
+				self.live.set(published)
 			self._publication = (stable, instant)
 
 	def _announcements(self, current: Playback | None) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
@@ -1424,6 +1433,13 @@ class Broadcast:
 			if lines != []:
 				details["public_text"] = public_text(lines[0], self._metadata())
 		return details
+
+	def _public_text(self, play: Play, choice: Choice) -> str | None:
+		"""Ce que la page publique affiche du passage, masquage appliqué (https://github.com/dascritch/machincast/issues/123)."""
+		lines = read_plays(self.connection, 1, play.id, ongoing_lender=(_lender_id(choice),))
+		if lines == []:
+			return None
+		return public_text(lines[0], self._metadata())
 
 	def _metadata(self) -> Metadata:
 		if self.metadata is not None:

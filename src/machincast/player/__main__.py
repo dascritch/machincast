@@ -220,6 +220,7 @@ def run_broadcast(configuration: Configuration) -> int:
 					analyser=Analyser(analysis_command(configuration.path)),
 					dead_air=configuration.dead_air,
 					points=plugins.active().points,
+					live=plugins.active().live,
 				)
 				air(broadcast, stop)
 			finally:
