@@ -135,7 +135,10 @@ token = "…"
 ```
 
 L'étape « Paramètres » de `./install.sh` (`.venv/bin/python -m machincast.installation parameters --config machincast.toml`) les écrit en base de production, puis retire chaque secret du fichier, remplacé par un commentaire, `# token : enregistré chiffré en base le 2026-12-01, retiré de ce fichier` ; les autres lignes et les commentaires restent.
-À chaque installation, les réglages en clair du fichier remplacent ceux de la base, et les secrets déjà importés restent en base.
+À chaque installation, et à chaque démarrage de Machin player et de Machin interface, un paramètre du fichier se relit s'il est absent de la base, ou si le fichier a été modifié après sa dernière modification en base : ses réglages en clair remplacent ceux de la base, ses secrets s'y ajoutent, et les secrets déjà importés restent en base.
+Un canal réglé dans l'interface après la dernière modification du fichier garde donc ses réglages.
+Le service de diffusion, sous son propre compte, ne peut pas toujours réécrire le fichier : il importe alors les secrets sans les retirer, et son journal dit de lancer `./install.sh`, qui les retire.
+Sans clé, au démarrage, seuls les réglages en clair se relisent, et le journal le dit.
 Un échec, base injoignable ou clé qui ne déchiffre pas les secrets déjà en base, arrête l'installation (code 1), sans toucher le fichier.
 Voir aussi [Sécurité, secrets des plugins](securite.md#secrets-des-plugins).
 
@@ -154,7 +157,7 @@ Chaque programme agit dans la base avec ses propres droits : le compte qui le la
 
 | Programme | Rôle PostgreSQL | Ce qu'il peut faire |
 | --- | --- | --- |
-| `Machin player` | `machincast_player` | Lire la programmation, séquences comprises, et les paramètres des plugins ; passer un sonore à `expiré` ; ajouter des lignes à l'airplay et au log, sans jamais les modifier ni les supprimer. |
+| `Machin player` | `machincast_player` | Lire la programmation, séquences comprises, et les paramètres des plugins, et y relire, à son démarrage, ceux de `machincast.toml` ; passer un sonore à `expiré` ; ajouter des lignes à l'airplay et au log, sans jamais les modifier ni les supprimer. |
 | `Machin indexer` | `machincast_indexer` | Lire les banques et leurs répertoires ; ajouter et mettre à jour des sonores, les ranger dans les banques, et en retirer ceux qui sortent de leurs durées ; noter la fin du parcours de chaque répertoire. Il ne supprime aucun sonore, et n'ajoute au log que ses démarrages et ses fins ([Démarrages et fins dans le log](commandes.md#démarrages-et-fins-dans-le-log)). |
 | `Machin interface` | `machincast_interface` | Tout modifier dans les sonores, les banques, les séquences et les événements ; lire l'airplay et le log, sans les modifier ; gérer les comptes de l'intranet ([#537](https://github.com/dascritch/machincast/issues/537)), leur application d'authentification, et oublier leurs navigateurs connus ([#601](https://github.com/dascritch/machincast/issues/601)) ; régler les paramètres des plugins ([#123](https://github.com/dascritch/machincast/issues/123)). |
 | Serveur intranet | `machincast_webserver` | Lire les comptes de l'intranet, sans les modifier ([#537](https://github.com/dascritch/machincast/issues/537)) ; ouvrir, valider et fermer leurs sessions ([#539](https://github.com/dascritch/machincast/issues/539)) ; retenir leurs navigateurs connus, sans les oublier ([#601](https://github.com/dascritch/machincast/issues/601)) ; lire la programmation, l'airplay et le log pour l'API, sans rien en écrire ([#540](https://github.com/dascritch/machincast/issues/540)). |

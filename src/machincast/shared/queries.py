@@ -80,3 +80,15 @@ def save_parameter(
 
 def delete_parameter(connection: Connection, scope: str, name: str) -> None:
 	connection.execute("DELETE FROM parameters WHERE scope = %s AND name = %s", (scope, name))
+
+
+def parameter_dates(connection: Connection) -> list[TupleRow]:
+	"""La portée, le nom et le dernier enregistrement de chaque paramètre."""
+	return connection.execute("SELECT scope, name, updated_at FROM parameters").fetchall()
+
+
+def touch_parameter(connection: Connection, scope: str, name: str) -> None:
+	"""Le paramètre est à jour à cet instant : le fichier qui vient de s'écrire n'est pas plus récent que lui."""
+	connection.execute(
+		"UPDATE parameters SET updated_at = clock_timestamp() WHERE scope = %s AND name = %s", (scope, name)
+	)

@@ -7509,6 +7509,34 @@ msgstr ""
 #: machincast/parameters_file.py
 #, python-brace-format
 msgid ""
+"secrets of the parameters imported, but still in {path}, which this program "
+"cannot write: run ./install.sh to remove them"
+msgstr ""
+"secrets des paramètres importés, mais encore dans {path}, que ce programme "
+"ne peut pas écrire : lancer ./install.sh pour les retirer"
+
+#: machincast/parameters_file.py
+#, python-brace-format
+msgid "{count} parameters reread from {path}"
+msgstr "{count} paramètres relus de {path}"
+
+#: machincast/parameters_file.py
+#, python-brace-format
+msgid ""
+"no key parameters.key in {path}: the secrets of the file are not imported; "
+"run ./install.sh, which writes one"
+msgstr ""
+"aucune clé parameters.key dans {path} : les secrets du fichier ne sont pas "
+"importés ; lancer ./install.sh, qui en écrit une"
+
+#: machincast/parameters_file.py
+#, python-brace-format
+msgid "parameters of {path} not reread: {error}"
+msgstr "paramètres de {path} non relus : {error}"
+
+#: machincast/parameters_file.py
+#, python-brace-format
+msgid ""
 "{key} : stored encrypted in the database on {day}, removed from this file"
 msgstr "{key} : enregistré chiffré en base le {day}, retiré de ce fichier"
 

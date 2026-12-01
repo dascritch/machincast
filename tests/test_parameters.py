@@ -6,10 +6,12 @@ la vérification du chiffrement lit la colonne secret, avec le compte propriéta
 """
 
 import json
+import logging
+import os
 import re
 import tomllib
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -17,7 +19,7 @@ import psycopg
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from machincast import created_files
+from machincast import created_files, parameters_file
 from machincast.configuration import load
 from machincast.database import Role, open_connection
 from machincast.parameters_file import import_parameters
@@ -278,3 +280,71 @@ def generated_key(context: Context) -> None:
 	with context.path.open("rb") as file:
 		document = tomllib.load(file)
 	assert len(document["parameters"]["key"]) == 64
+
+
+# ─── Relecture au démarrage ────────────────────────────────
+
+ROLES = {"Machin player": Role.PLAYBACK, "Machin interface": Role.INTERFACE}
+
+
+def _updated_at(context: Context, scope: str, name: str) -> object:
+	assert context.owner is not None
+	line = context.owner.execute(
+		"SELECT updated_at FROM parameters WHERE scope = %s AND name = %s", (scope, name)
+	).fetchone()
+	assert line is not None
+	return line[0]
+
+
+@given(parsers.parse("la ligne de « {scope} »/« {name} » date d'avant le fichier"))
+def row_older(context: Context, scope: str, name: str) -> None:
+	assert (context.owner is not None) and (context.path is not None)
+	modified = datetime.fromtimestamp(context.path.stat().st_mtime).astimezone()
+	context.owner.execute(
+		"UPDATE parameters SET updated_at = %s WHERE scope = %s AND name = %s",
+		(modified - timedelta(hours=1), scope, name),
+	)
+
+
+@given("le fichier date d'hier")
+def file_yesterday(context: Context) -> None:
+	assert context.path is not None
+	yesterday = (datetime.now() - timedelta(days=1)).timestamp()
+	os.utime(context.path, (yesterday, yesterday))
+
+
+@given("le fichier ne peut pas être écrit par le programme")
+def unwritable(monkeypatch: pytest.MonkeyPatch) -> None:
+	monkeypatch.setattr(parameters_file, "writable", lambda _path: False)
+
+
+@given(parsers.parse("l'interface enregistre le paramètre « {scope} »/« {name} » avec la clé « {key} » :"))
+def interface_wrote(scope: str, name: str, key: str, datatable: list[list[str]]) -> None:
+	interface_writes(scope, name, key, datatable)
+
+
+@when(parsers.re(r"(?P<program>Machin player|Machin interface) démarre avec ce fichier"))
+def starts(context: Context, caplog: pytest.LogCaptureFixture, program: str) -> None:
+	assert context.path is not None
+	if context.owner is not None:
+		found = context.owner.execute("SELECT updated_at FROM parameters ORDER BY scope, name").fetchall()
+		context.secret_values["dates"] = str(found)
+	caplog.set_level(logging.INFO)
+	with open_connection(*sample_database_parameters(), ROLES[program]) as connection:
+		parameters_file.reread(connection, load(context.path), context.day)
+
+
+@then(parsers.parse("la ligne de « {scope} »/« {name} » n'a pas été réécrite"))
+def not_rewritten(context: Context, scope: str, name: str) -> None:
+	assert context.owner is not None
+	found = context.owner.execute("SELECT updated_at FROM parameters ORDER BY scope, name").fetchall()
+	assert str(found) == context.secret_values["dates"]
+
+
+@then(parsers.parse("le journal avertit : « {first} » et « {second} »"))
+def warned(caplog: pytest.LogCaptureFixture, first: str, second: str) -> None:
+	found = []
+	for record in caplog.records:
+		if (record.levelno == logging.WARNING) and (first in record.getMessage()) and (second in record.getMessage()):
+			found.append(record.getMessage())
+	assert found != [], caplog.text

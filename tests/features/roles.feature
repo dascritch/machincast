@@ -25,7 +25,7 @@ Fonctionnalité: Rôles PostgreSQL et droits par binaire
 			| api_users        | non  | non     | non      | non       |
 			| api_sessions     | non  | non     | non      | non       |
 			| api_browsers     | non  | non     | non      | non       |
-			| parameters       | oui  | non     | non      | non       |
+			| parameters       | oui  | oui     | oui      | non       |
 
 	Scénario: Droits du binaire indexation
 		https://github.com/dascritch/machincast/issues/195 : l'indexation retire d'une banque les sonores hors de ses durées.

@@ -15,7 +15,7 @@ from pathlib import Path
 
 import psycopg
 
-from machincast import audio, crash, created_files, plugins
+from machincast import audio, crash, created_files, parameters_file, plugins
 from machincast.audio import UnavailableAudioOutput
 from machincast.cli import INVALID_CONFIGURATION_CODE, launch
 from machincast.clock import SystemClock
@@ -186,6 +186,8 @@ def run_broadcast(configuration: Configuration) -> int:
 			).format(path=configuration.path)
 		)
 		return INVALID_CONFIGURATION_CODE
+	# Les paramètres de machincast.toml plus récents que la base (https://github.com/dascritch/machincast/issues/123).
+	parameters_file.reread_at_start(configuration, Role.PLAYBACK, SystemClock().now().date())
 	stop = install_stop()
 	try:
 		with (

@@ -232,7 +232,8 @@ fallback = false
 #
 # A parameter to import into the database at installation, for a deployment by Ansible: ./install.sh writes its
 # settings in the database, and its secret subsection encrypted, then removes each secret from this file, replaced by
-# a comment. Its plain settings are imported again at each installation; its secrets already imported are kept.
+# a comment. Machin player and Machin interface also reread it at their start; a parameter is imported again when
+# this file was modified after its line in the database, and its secrets already imported are kept.
 # [parameters.push.rds_fm]
 # url = "https://rds.example/push"
 # [parameters.push.rds_fm.secret]

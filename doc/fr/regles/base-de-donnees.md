@@ -89,6 +89,7 @@ Points sensibles :
 
 - `Machin_player` n'écrit dans `sounds` que le champ `state`, pour le passer à `expired`.
 	Dans `airplay` et `log`, il ne fait que des insertions.
+	Dans `parameters`, il n'écrit qu'à son démarrage, les paramètres de `machincast.toml` plus récents que la base, sans en supprimer ([#123](https://github.com/dascritch/machincast/issues/123)).
 - `Machin_indexer` n'écrit que dans `sounds` et `bank_sounds`, la seule colonne `scanned_at` de `bank_directories` ([#392](https://github.com/dascritch/machincast/issues/392)), et dans `log` ses seuls démarrages, fins et plantages probables, sans le lire : `machincast_previous_start`, `SECURITY DEFINER`, lui rend le démarrage précédent ([#341](https://github.com/dascritch/machincast/issues/341)) ; `Machin_player` aussi, pour les siens ([#342](https://github.com/dascritch/machincast/issues/342)).
 	Une fonction `SECURITY DEFINER` fixe son `search_path`, ne rend que ce dont le rôle a besoin, et n'est exécutable que par les rôles qui s'en servent (`REVOKE ALL … FROM PUBLIC`).
 	Il ne supprime que des lignes de `bank_sounds`, pour retirer d'une banque les sonores hors de ses durées ([#195](https://github.com/dascritch/machincast/issues/195)).
