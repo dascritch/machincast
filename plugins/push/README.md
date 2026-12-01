@@ -52,11 +52,12 @@ content_type = "image/jpeg"
 source = "file"                    # le template donne le chemin d'un fichier du poste, envoyé tel quel
 template = "/srv/images/{{ event(0).internal_name }}.jpg"
 
-# La grille, en calendrier, à chaque changement de la grille, et chaque heure (#303).
+# La grille, en calendrier, à chaque changement de la grille, et chaque heure
+# (https://github.com/dascritch/machincast/issues/303).
 [parameters.push_publication.grille]
 trigger = "grid"
 days = 14                          # les jours publiés, du début du jour, de 1 à 92
-reruns = false                     # show.rerun : signaler les rediffusions (#664)
+reruns = false                     # show.rerun : signaler les rediffusions (https://github.com/dascritch/machincast/issues/664)
 destinations = ["rds"]
 
 [[parameters.push_publication.grille.documents]]
