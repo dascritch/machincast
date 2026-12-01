@@ -143,6 +143,26 @@ def read(empty_database: Connection, context: Context) -> None:
 	context.read = grid.read_grid(empty_database)
 
 
+@when("la grille du calendrier est lue, événements supprimés compris")
+def read_with_deleted(empty_database: Connection, context: Context) -> None:
+	"""https://github.com/dascritch/machincast/issues/705"""
+	context.read = grid.read_grid(empty_database, deleted_list=True)
+
+
+@given(parsers.parse("l'événement « {name} », le jeudi de {start} à {end}, depuis le {day}"))
+def thursday(empty_database: Connection, name: str, start: str, end: str, day: str) -> None:
+	empty_database.execute(
+		"INSERT INTO events (internal_name, priority, starts_at, ends_at, recurrence_days)"
+		" VALUES (%s, 'show', %s, %s, '{thursday}')",
+		(name, date_or_none(f"{day} {start}"), date_or_none(f"{day} {end}")),
+	)
+
+
+@given(parsers.parse("« {name} » supprimé le « {moment} »"))
+def deleted(empty_database: Connection, name: str, moment: str) -> None:
+	empty_database.execute("UPDATE events SET deleted_at = %s WHERE internal_name = %s", (date_or_none(moment), name))
+
+
 @when(parsers.parse("la prochaine diffusion des événements est lue, le « {moment} »"), target_fixture="broadcasts")
 def next_read(empty_database: Connection, moment: str) -> dict[int, next_broadcast.Broadcast]:
 	"""https://github.com/dascritch/machincast/issues/670"""

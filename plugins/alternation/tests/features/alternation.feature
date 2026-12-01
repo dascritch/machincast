@@ -379,6 +379,30 @@ Fonctionnalité: Les émissions en alternance : un événement méta joue, selon
 			{"alternation": {"mode": "monthly", "candidates": [2, 3, 4], "rotation": {"1": 2, "2": 3, "3": 4, "4": 3, "5": 2}, "choices": {"2026-11-25": 4, "2026-12-23": 2}}}
 			"""
 
+	Scénario: Les émissions d'un créneau supprimé reprennent leurs propres dates, dans le calendrier, sans doublon avant
+		https://github.com/dascritch/machincast/issues/705 : le calendrier relit les événements supprimés, pour leurs
+		occurrences d'avant leur suppression ; le créneau ne fait plus jouer ses émissions après la sienne. Sonia joue
+		les semaines impaires, Zôtre les paires : le 2 et le 9, c'est le créneau qui les a fait jouer.
+
+		Étant donné l'alternance par quinzaine de « Mercredi soir » : « Sonia », « Zôtre »
+		Et « Sonia » réglée à l'heure du créneau, le mercredi de 20:00 à 21:00, depuis le 2026-12-02
+		Et « Zôtre » réglée à l'heure du créneau, le mercredi de 20:00 à 21:00, depuis le 2026-12-02
+		Et « Sonia » au rythme « fortnightly », semaine 1
+		Et « Zôtre » au rythme « fortnightly », semaine 2
+		Et « Mercredi soir » supprimé le « 2026-12-10 12:00 »
+		Quand la grille du calendrier est lue, événements supprimés compris
+		Alors le calendrier de décembre 2026 montre « Sonia » le 2, « Zôtre » le 9, « Sonia » le 16, « Zôtre » le 23, « Sonia » le 30
+
+	Scénario: Une émission d'un créneau supprimé, encore dans une alternance en service, reste hors grille
+		Étant donné l'alternance par quinzaine de « Mercredi soir » : « Sonia », « Zôtre »
+		Et l'événement « Jeudi soir », le jeudi de 20:00 à 21:00, depuis le 2026-12-03
+		Et l'alternance par quinzaine de « Jeudi soir » : « Sonia », « Les ahuris »
+		Et « Sonia » réglée à l'heure du créneau, le mercredi de 20:00 à 21:00, depuis le 2026-12-02
+		Et « Sonia » au rythme « fortnightly », semaine 1
+		Et « Mercredi soir » supprimé le « 2026-12-10 12:00 »
+		Quand la grille du calendrier est lue, événements supprimés compris
+		Alors le calendrier de décembre 2026 montre « Sonia » le 2, « Zôtre » le 9
+
 	Scénario: Par quinzaine, avec une seule autre émission
 		Étant donné l'alternance par quinzaine de « Mercredi soir » : « Sonia », « Zôtre »
 		Quand j'ouvre la section des émissions en alternance de « Sonia », le « 2026-11-23 10:00 »

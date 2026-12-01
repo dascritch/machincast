@@ -111,6 +111,10 @@ class Event:
 	"""Pour un événement qui revient : joue-t-il ce jour, l'un de ses jours de la semaine ? Un plugin l'espace, une
 	semaine sur deux, sur trois, sur quatre ou une fois par mois (https://github.com/dascritch/machincast/issues/661) ;
 	None, ou sans lui, il joue chacun de ses jours."""
+	released: datetime | None = None
+	"""Pour l'émission d'un créneau en alternance supprimé : la suppression du créneau, en heure murale. Elle ne joue que
+	ses occurrences qui commencent après : avant, le créneau la faisait jouer
+	(https://github.com/dascritch/machincast/issues/705)."""
 	replaying: "Replay | None" = field(default=None, compare=False, hash=False)
 	"""Pour l'événement qui joue l'occurrence d'un autre en rejouant l'une de ses sessions
 	(https://github.com/dascritch/machincast/issues/691) : cette session, celle de l'événement qui l'a effectivement
@@ -249,7 +253,15 @@ def _starts_on(event: Event, day: date, first_day: date) -> bool:
 	pas sauté."""
 	if not on_day(event, day, first_day):
 		return False
+	if (event.start is not None) and (not _released_on(event, datetime.combine(day, wall_hour(event.start).time()))):
+		return False
 	return day not in event.skipped_list
+
+
+def _released_on(event: Event, start: datetime) -> bool:
+	"""L'occurrence qui commence à cet instant, en heure murale, joue-t-elle encore, celle d'une émission d'un créneau
+	en alternance supprimé (Event.released) ?"""
+	return (event.released is None) or (start >= event.released)
 
 
 def on_day(event: Event, day: date, first_day: date) -> bool:
@@ -326,6 +338,8 @@ def _occurrences(
 		if not on_day(event, day, start.date()):
 			return
 		if (day in event.skipped_list) and (not with_skipped):
+			return
+		if not _released_on(event, datetime.combine(day, start.time())):
 			return
 		arrival = None
 		if (end is not None) and (duration_in_days is not None):
@@ -784,20 +798,37 @@ def substitute(events: Sequence[Event], substitutions: Sequence[Substitution]) -
 	for each in events:
 		by_id[each.id] = each
 	hidden: set[int] = set()
+	released: dict[int, datetime] = {}
 	players: dict[int, list[Substitution]] = {}
 	for event in events:
 		for substitution in substitutions:
 			chosen = substitution.hidden(event)
 			if (chosen) or (substitution.replaying is not None):
 				players.setdefault(event.id, []).append(substitution)
-			if chosen:
-				hidden |= set(chosen)
+			_hide(event, chosen, hidden, released)
 	resolver = _Resolver(by_id, players)
 	kept = []
 	for event in events:
-		if event.id not in hidden:
+		if event.id in released:
+			kept.append(resolver.with_players(replace(event, released=released[event.id])))
+		if (event.id not in hidden) and (event.id not in released):
 			kept.append(resolver.with_players(event))
 	return kept
+
+
+def _hide(event: Event, chosen: Set[int], hidden: set[int], released: dict[int, datetime]) -> None:
+	"""Note les événements que cet événement fait jouer : hors grille, ou, s'il est supprimé, libérés à sa suppression,
+	le plus tard si plusieurs créneaux supprimés les faisaient jouer (https://github.com/dascritch/machincast/issues/705).
+	Un créneau en service l'emporte."""
+	if event.deleted_at is None:
+		hidden |= set(chosen)
+		for identifier in chosen:
+			released.pop(identifier, None)
+		return
+	deletion = wall_hour(event.deleted_at)
+	for identifier in chosen:
+		if identifier not in hidden:
+			released[identifier] = max(released.get(identifier, deletion), deletion)
 
 
 REPLAYS_DEPTH = 8
