@@ -1676,7 +1676,8 @@ Mise en œuvre ([#30](https://github.com/dascritch/machincast/issues/30), `machi
 	Si le fichier est toujours dans le répertoire d'une banque, la prochaine indexation l'enregistre de nouveau comme un nouveau sonore.
 - Même règle pour la suppression d'une banque, d'une séquence ou d'un événement.
 - **Suppression différée** ([#267](https://github.com/dascritch/machincast/issues/267), partie de [#251](https://github.com/dascritch/machincast/issues/251)) : un sonore, une banque, une séquence ou un événement supprimé reste en base, marqué « supprimé » (`deleted_at`), jusqu'à sa péremption ; il n'est plus joué, ni proposé dans les listes, la recherche, les choix, les suggestions et la grille.
-	Sa fiche se rouvre depuis l'historique, et se restaure.
+	Sa fiche se rouvre depuis l'historique, ou depuis « Éléments supprimés… », et se restaure.
+	Un nouvel élément peut reprendre son nom, ou son créneau : seuls les éléments non supprimés comptent.
 	Un feed quitte la base.
 - Les lignes `airplay` sont conservées jusqu'à leur péremption ([#268](https://github.com/dascritch/machincast/issues/268)).
 - **Péremption** ([#268](https://github.com/dascritch/machincast/issues/268)) : passé la durée de péremption (`database.retention`, 60 jours par défaut, [§ 9](#9-configuration)), `Machin purge` efface de la base l'élément supprimé, qui ne se restaure plus, et le sonore dont le fichier a disparu (`missing_at`).
@@ -1696,6 +1697,9 @@ Mise en œuvre ([#33](https://github.com/dascritch/machincast/issues/33), `machi
 - **Fiche d'un élément supprimé** (`Card._show_deletion`) : rouverte depuis l'airplay, les incidents ou toute cellule qui le cite, elle dit « Supprimé le 19/10/2026 à 15:30, effacé de la base après le 18/12/2026 : « Restaurer » le remet en service. » (`deletion.marks`), la date d'effacement suivant la durée de péremption de l'interface ; ses champs, ses listes et ses boutons ne se modifient pas, et « Restaurer » remplace « ❌ Supprimer… ».
 - **Restaurer** (`deletion.restore`) : `deleted_at` redevient vide ; l'élément ne revient pas dans les listes d'où il avait été retiré, ni comme secours des streams.
 	Il est refusé si un autre élément a pris son nom, ou, pour un sonore, son fichier : « Restauration impossible : une autre banque s'appelle déjà « Publicité ». ».
+	Pour un événement, il l'est aussi si un événement de même priorité a pris son créneau, à partir de l'heure de l'interface ([#700](https://github.com/dascritch/machincast/issues/700)) : « Restauration impossible : il chevauche l'événement « Réveil », de même priorité, le 26/10/2026 à 08:00. ».
+- **Éléments supprimés** ([#700](https://github.com/dascritch/machincast/issues/700), `machincast.interface.deleted_elements`) : « Éléments supprimés… », du menu « Maintenance », ouvre une fenêtre qui liste les événements, séquences, banques et sonores supprimés, du plus récent au plus ancien : leur nature, leur nom (le titre d'un sonore, sinon son fichier), le jour de leur suppression et celui après lequel `Machin purge` les efface.
+	Un double-clic ouvre la fiche de l'élément, qui le restaure ; la fenêtre se relit en revenant au premier plan.
 - **Lecture et indexation** : la grille ignore les événements supprimés ; l'indexation ignore les sonores supprimés, et les répertoires des banques supprimées ; elle date la disparition d'un fichier (`missing_at`).
 
 ### 8.10 Fil musical garanti

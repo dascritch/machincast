@@ -21,7 +21,7 @@ Fonctionnalité: Espace disque
 
 	Scénario: « Espace disque… » est dans le menu « Maintenance »
 		Quand la fenêtre de l'interface s'ouvre
-		Alors le menu « Maintenance » propose « Indexation rapide », « Audit complet », « Statut des indexations… », « Maintenance de la base de données… », « Exporter la base… », « Espace disque… »
+		Alors le menu « Maintenance » propose « Indexation rapide », « Audit complet », « Statut des indexations… », « Maintenance de la base de données… », « Exporter la base… », « Espace disque… », « Éléments supprimés… »
 
 	Scénario: Les répertoires des banques disent ce qu'ils occupent, et l'espace libre de leur point de montage
 		Quand la fenêtre de l'interface s'ouvre

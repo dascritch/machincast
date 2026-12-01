@@ -2018,6 +2018,7 @@ msgid "exit code {code}"
 msgstr "code de sortie {code}"
 
 #: machincast/interface/audio_inputs.py
+#: machincast/interface/deleted_elements.py
 #: machincast/interface/lists.py
 #: machincast/interface/ui/sound_card.ui
 #: machincast/webserver/templates/live.html.jinja
@@ -3378,6 +3379,51 @@ msgstr "« {text} »"
 msgid "unreadable plan of sound {sound}: {error}"
 msgstr "plan du sonore {sound} illisible : {error}"
 
+#: machincast/interface/deleted_elements.py
+msgid "Deleted elements"
+msgstr "Éléments supprimés"
+
+#: machincast/interface/deleted_elements.py
+msgid "No deleted element: the database keeps them until they expire."
+msgstr "Aucun élément supprimé : la base les garde jusqu'à leur péremption."
+
+#: machincast/interface/deleted_elements.py
+msgid "Double-click an element to open its card, which restores it."
+msgstr "Double-cliquer sur un élément ouvre sa fiche, qui le restaure."
+
+#: machincast/interface/deleted_elements.py
+msgctxt "deleted element"
+msgid "Event"
+msgstr "Événement"
+
+#: machincast/interface/deleted_elements.py
+msgctxt "deleted element"
+msgid "Sequence"
+msgstr "Séquence"
+
+#: machincast/interface/deleted_elements.py
+msgctxt "deleted element"
+msgid "Bank"
+msgstr "Banque"
+
+#: machincast/interface/deleted_elements.py
+msgctxt "deleted element"
+msgid "Sound"
+msgstr "Sonore"
+
+#: machincast/interface/deleted_elements.py
+#: machincast/interface/incidents.py
+msgid "Kind"
+msgstr "Nature"
+
+#: machincast/interface/deleted_elements.py
+msgid "Deleted on"
+msgstr "Supprimé le"
+
+#: machincast/interface/deleted_elements.py
+msgid "Erased after"
+msgstr "Effacé après le"
+
 #: machincast/interface/deletion.py
 msgid "The broadcast history keeps its plays."
 msgstr "L'historique de diffusion garde ses passages."
@@ -3666,6 +3712,15 @@ msgstr "un autre sonore a déjà ce fichier, {taken}"
 #, python-brace-format
 msgid "Restoring impossible: {who}."
 msgstr "Restauration impossible : {who}."
+
+#: machincast/interface/deletion.py
+#, python-brace-format
+msgid ""
+"Restoring impossible: it overlaps the event “{name}”, of the same priority, "
+"on {date}."
+msgstr ""
+"Restauration impossible : il chevauche l'événement « {name} », de même "
+"priorité, le {date}."
 
 #: machincast/interface/deletion.py
 #, python-brace-format
@@ -4570,10 +4625,6 @@ msgstr "Laisser au sonore le masquage de l'artiste et du titre de {banks} ?"
 #: machincast/interface/ui/default_screen.ui
 msgid "Time"
 msgstr "Horaire"
-
-#: machincast/interface/incidents.py
-msgid "Kind"
-msgstr "Nature"
 
 #: machincast/interface/incidents.py
 msgid "Message"

@@ -21,6 +21,7 @@ from psycopg.rows import TupleRow
 from machincast.i18n import _, date_and_hour, pgettext, short_date
 from machincast.interface import display
 from machincast.interface.queries import deletion as queries
+from machincast.shared import grid
 
 Connection = psycopg.Connection[TupleRow]
 
@@ -341,9 +342,10 @@ def marks(category: str, instant: datetime, retention: int) -> str:
 	return describes.marks.format(deleted=date_and_hour(instant.astimezone()), erased=short_date(erased))
 
 
-def restore(connection: Connection, category: str, identifier: int) -> None:
+def restore(connection: Connection, category: str, identifier: int, now: datetime | None = None) -> None:
 	"""Dans la transaction en cours : l'élément n'est plus supprimé, sans revenir dans les listes d'où il avait été
-	retiré. Lève Empechee si un autre élément a repris son nom, ou son emplacement."""
+	retiré. Lève Empechee si un autre élément a repris son nom, ou son emplacement, ou, pour un événement, si un autre
+	de même priorité a pris son créneau à partir de maintenant (https://github.com/dascritch/machincast/issues/700)."""
 	describes = CATEGORIES[category]
 	column = "location"
 	if category != "sound":
@@ -355,3 +357,30 @@ def restore(connection: Connection, category: str, identifier: int) -> None:
 			who = _("another sound already has this file, {taken}").format(taken=taken[0])
 		raise Prevented(_("Restoring impossible: {who}.").format(who=who))
 	queries.restore(connection, describes.table, identifier)
+	if (category == "event") and (now is not None):
+		_refuse_overlap(connection, identifier, now)
+
+
+def _refuse_overlap(connection: Connection, identifier: int, now: datetime) -> None:
+	"""Un événement rétabli, déjà remis en service dans la transaction, ne chevauche pas un événement de même
+	priorité qui a pris son créneau ; un événement qu'un autre fait jouer ne chevauche rien."""
+	if identifier in grid.played_elsewhere(connection):
+		return
+	events = grid.read_grid(connection)
+	others = []
+	restored = None
+	for event in events:
+		if event.id == identifier:
+			restored = event
+		else:
+			others.append(event)
+	if restored is None:
+		return
+	found = grid.overlap(restored, others, since=now)
+	if found is not None:
+		other, instant = found
+		raise Prevented(
+			_("Restoring impossible: it overlaps the event “{name}”, of the same priority, on {date}.").format(
+				name=other.name, date=date_and_hour(instant)
+			)
+		)
