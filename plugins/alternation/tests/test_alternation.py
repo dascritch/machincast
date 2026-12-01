@@ -567,6 +567,15 @@ def nothing_inherited(empty_database: Connection, name: str) -> None:
 	assert found == (None, "replay")
 
 
+@given(parsers.parse("« {name} » réglée à l'heure du créneau, le mercredi de {start} à {end}, depuis le {day}"))
+def at_slot_hour(empty_database: Connection, name: str, start: str, end: str, day: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/702."""
+	empty_database.execute(
+		"UPDATE events SET starts_at = %s, ends_at = %s, recurrence_days = '{wednesday}' WHERE internal_name = %s",
+		(date_or_none(f"{day} {start}"), date_or_none(f"{day} {end}"), name),
+	)
+
+
 @then(parsers.parse("l'événement « {name} » a pour nom public « {public_name} »"))
 def public_name(empty_database: Connection, name: str, public_name: str) -> None:
 	found = empty_database.execute("SELECT public_name FROM events WHERE internal_name = %s", (name,)).fetchone()

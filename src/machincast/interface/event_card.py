@@ -12,7 +12,8 @@ pour un nouvel événement. Enregistrement, annulation et fermeture : machincast
   jours : il ne joue qu'à la place d'un stream tombé. Une émission ou un spécial a un début ; une fin suit le début.
   Une date cochée part de l'heure de l'horloge, à la minute ; une fin, d'une heure après le début.
 - Un événement ne chevauche pas un autre événement de même priorité (machincast.shared.grid.overlap) ; une
-  session sautée ne chevauche rien (https://github.com/dascritch/machincast/issues/273).
+  session sautée ne chevauche rien (https://github.com/dascritch/machincast/issues/273), ni un événement qu'un autre
+  fait jouer (https://github.com/dascritch/machincast/issues/702).
 - Un événement de secours qu'un stream désigne reste de priorité secours : la base le refuserait aussi.
 - La liste de lecture : sonores, banques et séquences (machincast.interface.items). Un événement vide
   s'enregistre, pour être complété plus tard, avec un avertissement qui dit ce qu'en fait la diffusion selon sa
@@ -66,7 +67,7 @@ from machincast.interface.lists import EMPTY_EVENT, FALLBACK_NOT_LOCAL, calls_st
 from machincast.interface.queries import events as queries
 from machincast.interface.sessions import Session, next_skipped, overlapped, reinstate, started
 from machincast.interface.ui.event_card import Ui_EventCard
-from machincast.shared.grid import DAYS, NEVER, Event, Priority, overlap, read_grid
+from machincast.shared.grid import DAYS, NEVER, Event, Priority, overlap, played_elsewhere, read_grid
 
 log = logging.getLogger(__name__)
 
@@ -769,6 +770,10 @@ class EventCard(Card):
 	def _refuse_overlap(
 		self, name: str, priority: str, start: datetime | None, end: datetime | None, days: list[str]
 	) -> None:
+		"""Un événement qu'un autre fait jouer, une émission d'un créneau en alternance, ne joue jamais son propre
+		créneau : il ne chevauche rien (https://github.com/dascritch/machincast/issues/702)."""
+		if (self.identifier is not None) and (self.identifier in played_elsewhere(self.connection)):
+			return
 		day_list = []
 		for day in days:
 			day_list.append(DAYS.index(day))
