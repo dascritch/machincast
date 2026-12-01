@@ -33,7 +33,9 @@ pour un nouvel événement. Enregistrement, annulation et fermeture : machincast
   aux plugins abonnés au point « interface.event_card » leur CardSection, montrée à côté de la liste de lecture. Elle
   lit l'événement avec la fiche, la rend modifiée à chaque changement (changed), s'écrit dans la même transaction que
   lui, et peut le refuser (Refusal) ; replaces_items cache la liste, qu'elle remplace ; grid_widget, sa case par
-  exemple, se place sous les jours de la récurrence.
+  exemple, se place sous les jours de la récurrence ; replaces_settings cache les réglages de l'événement que la
+  section fixe, sa liste et les sections des autres plugins, qui ne s'écrivent plus
+  (https://github.com/dascritch/machincast/issues/693).
 """
 
 import logging
@@ -41,7 +43,16 @@ from datetime import date, datetime, timedelta
 from typing import cast
 
 from PySide6.QtCore import QDateTime, Qt, Signal
-from PySide6.QtWidgets import QBoxLayout, QDateTimeEdit, QFrame, QHBoxLayout, QLabel, QPushButton, QWidget
+from PySide6.QtWidgets import (
+	QBoxLayout,
+	QDateTimeEdit,
+	QFormLayout,
+	QFrame,
+	QHBoxLayout,
+	QLabel,
+	QPushButton,
+	QWidget,
+)
 
 from machincast import blank_cards
 from machincast.clock import Clock
@@ -137,6 +148,16 @@ class EventCard(Card):
 		super().__init__(connection, identifier, clock, parent)
 		self.items_replaced = False
 		"""Une section remplace la liste (https://github.com/dascritch/machincast/issues/661)."""
+		self.list_replaced = False
+		"""La section qui remplace la liste le demande."""
+		self.settings_replaced: CardSection | None = None
+		"""La section qui fixe les réglages de l'événement (https://github.com/dascritch/machincast/issues/693)."""
+		self.section_widgets: dict[int, list[QWidget]] = {}
+		"""Ce que chaque section place hors d'elle-même dans la fiche, par son id() : sa case sous les jours, ce qui
+		remplace l'encadré de la grille."""
+		self.hidden_by_settings: list[QWidget] = []
+		self.hidden_rows: list[int] = []
+		"""Ce que la section qui fixe les réglages a caché, et qui était visible : ce qui revient quand elle le rend."""
 		self.ui = Ui_EventCard()
 		self.ui.setupUi(self)
 		ui = self.ui
@@ -218,12 +239,19 @@ class EventCard(Card):
 	def place_section(self, section: CardSection) -> None:
 		"""À côté de la liste ; son grid_widget sous les jours de la récurrence ; elle peut cacher la liste."""
 		self.ui.lists.insertWidget(0, section)
-		self._under_days(section.grid_widget())
+		placed: list[QWidget] = []
+		under_days = section.grid_widget()
+		self._under_days(under_days)
+		if under_days is not None:
+			placed.append(under_days)
+		self.section_widgets[id(section)] = placed
 		section.replaces_items.connect(self._replace_items)
 		section.modified_grid.connect(self.restored_session.emit)
+		section.replaces_settings.connect(lambda replaced: self._replace_settings(section, replaced))
 		replacement = section.grid_replacement()
 		if replacement is not None:
 			self._replacing_grid(replacement)
+			placed.append(replacement)
 			section.replaces_grid.connect(lambda replaced: self._replace_grid(replacement, replaced))
 
 	def _replacing_grid(self, widget: QWidget) -> None:
@@ -270,9 +298,52 @@ class EventCard(Card):
 	def _replace_items(self, replaced: bool) -> None:  # noqa: FBT001  # signal de Qt : le booléen arrive par sa position
 		"""Une section remplace la liste : la fiche n'avertit plus qu'elle est vide
 		(https://github.com/dascritch/machincast/issues/661)."""
-		self.items_replaced = replaced
-		self.ui.item_group.setVisible(not replaced)
+		self.list_replaced = replaced
+		self._show_items()
+
+	def _show_items(self) -> None:
+		"""La liste, cachée quand une section la remplace, ou qu'une section fixe les réglages."""
+		self.items_replaced = (self.list_replaced) or (self.settings_replaced is not None)
+		self.ui.item_group.setVisible(not self.items_replaced)
 		self._warn()
+
+	def _replace_settings(self, section: CardSection, replaced: bool) -> None:  # noqa: FBT001  # le booléen du signal
+		"""Une section fixe les réglages de l'événement : la fiche cache les lignes de son formulaire, sauf le nom
+		interne, sa liste et les sections des autres plugins, qui ne s'écrivent plus ; rendus, ils reviennent tels
+		qu'ils étaient (https://github.com/dascritch/machincast/issues/693)."""
+		if (replaced) and (self.settings_replaced is None):
+			self.settings_replaced = section
+			self._hide_settings(section)
+		if (not replaced) and (self.settings_replaced is section):
+			self.settings_replaced = None
+			for widget in self.hidden_by_settings:
+				widget.show()
+			for row in self.hidden_rows:
+				self.ui.form.setRowVisible(row, True)
+			self.hidden_by_settings = []
+			self.hidden_rows = []
+		self._show_items()
+
+	def _hide_settings(self, kept: CardSection) -> None:
+		form = self.ui.form
+		for row in range(form.rowCount()):
+			field = form.itemAt(row, QFormLayout.ItemRole.FieldRole)
+			own_name = (field is not None) and (field.widget() is self.ui.internal_name)
+			if (not own_name) and (form.isRowVisible(row)):
+				form.setRowVisible(row, False)
+				self.hidden_rows.append(row)
+		for other in self.sections:
+			if other is not kept:
+				for widget in (other, *self.section_widgets.get(id(other), [])):
+					if not widget.isHidden():
+						widget.hide()
+						self.hidden_by_settings.append(widget)
+
+	def writing_sections(self) -> list[CardSection]:
+		"""Les sections qui s'écrivent : celle qui fixe les réglages, seule, quand il y en a une."""
+		if self.settings_replaced is not None:
+			return [self.settings_replaced]
+		return list(self.sections)
 
 	def title(self) -> str:
 		if self.is_copy():

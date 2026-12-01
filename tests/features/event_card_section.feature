@@ -78,3 +78,28 @@ Fonctionnalité: Un plugin ajoute sa section à la fiche d'un événement
 
 	Scénario: Le point « interface.event_card » est un point du cœur, décrit
 		Alors le point « interface.event_card » est un point du cœur, qui mène à la CardSection
+
+	# ─── Réglages fixés (https://github.com/dascritch/machincast/issues/693) ───
+
+	Scénario: Une section qui fixe les réglages les cache, avec la liste et les autres sections, puis les rend
+		Étant donné le plugin « fixée », qui fixe les réglages de l'événement
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Journal »
+		Et je coche « Réglages fixés » dans la section du plugin « fixée »
+		Alors le formulaire de la fiche ne montre que « Nom interne »
+		Et la fiche de l'événement ne montre plus sa liste
+		Et la fiche de l'événement ne montre ni la section du plugin « note », ni sa case « Sans liste »
+		Et la fiche de l'événement montre l'encadré de la grille
+		Quand je décoche « Réglages fixés » dans la section du plugin « fixée »
+		Alors le formulaire de la fiche montre « Nom interne », « Nom public », « Priorité », « Artiste et titre », « Fin de la liste », « Secours d'un stream tombé »
+		Et la fiche de l'événement montre sa liste
+		Et la fiche de l'événement a la section du plugin « note », qui montre « à relire »
+
+	Scénario: Les sections cachées par une section qui fixe les réglages ne s'écrivent pas, ni ne refusent l'enregistrement
+		Étant donné le plugin « fixée », qui fixe les réglages de l'événement
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Journal »
+		Et je saisis « » dans la section du plugin « note »
+		Et je coche « Réglages fixés » dans la section du plugin « fixée »
+		Et j'enregistre la fiche
+		Alors l'événement « Journal » a pour propriétés « {"note": {"text": "à relire"}, "fixée": true} »
