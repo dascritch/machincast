@@ -83,14 +83,24 @@ Fonctionnalité: Les rediffusions : un événement rejoue la session précédent
 		Quand j'ouvre la section des rediffusions de « Matinale », le « 2026-12-01 10:00 »
 		Et j'ajoute une rediffusion, « J+1 (mardi) » à 20:00, « Ses mêmes sonores », « Après chaque session »
 		Et la section s'enregistre
-		Alors l'événement « Matinale (rediffusion J+1, 20:00) » est une émission, du « 2026-12-01 20:00 » au « 2026-12-01 22:00 », le « tuesday »
+		Alors l'événement « Matinale ® J+1 » est une émission, du « 2026-12-01 20:00 » au « 2026-12-01 22:00 », le « tuesday »
 		Et ses propriétés sont la rediffusion de « Matinale », J+1, ses mêmes sonores
+
+	Scénario: Le nom interne d'une rediffusion est toujours marqué « ® », numéroté pour un même décalage
+		https://github.com/dascritch/machincast/issues/701
+
+		Quand j'ouvre la section des rediffusions de « Matinale », le « 2026-12-01 10:00 »
+		Et j'ajoute une rediffusion, « J+1 (mardi) » à 18:00, « Ses mêmes sonores », « Après chaque session »
+		Et j'ajoute une rediffusion, « J+1 (mardi) » à 13:00, « Sa liste, tirée de nouveau », « Après chaque session »
+		Et la section s'enregistre
+		Alors l'événement « Matinale ® J+1 » est une émission, du « 2026-12-01 18:00 » au « 2026-12-01 20:00 », le « tuesday »
+		Et l'événement « Matinale ® J+1 2 » est une émission, du « 2026-12-01 13:00 » au « 2026-12-01 15:00 », le « tuesday »
 
 	Scénario: Une rediffusion d'une seule session est un événement ponctuel
 		Quand j'ouvre la section des rediffusions de « Matinale », le « 2026-12-01 10:00 »
 		Et j'ajoute une rediffusion, « J+2 (mercredi) » à 06:00, « Sa liste, tirée de nouveau », « Une seule fois, après la session du 07/12/2026 »
 		Et la section s'enregistre
-		Alors l'événement « Matinale (rediffusion du 07/12/2026, 06:00) » est une émission, du « 2026-12-09 06:00 » au « 2026-12-09 08:00 », sans jour
+		Alors l'événement « Matinale ® J+2 » est une émission, du « 2026-12-09 06:00 » au « 2026-12-09 08:00 », sans jour
 		Et ses propriétés sont la rediffusion de « Matinale », J+2, sa liste
 
 	Scénario: Rouverte, la fiche montre ses rediffusions, qui suivent ses changements, ou se suppriment
@@ -104,8 +114,8 @@ Fonctionnalité: Les rediffusions : un événement rejoue la session précédent
 		Quand je règle la première rediffusion à 19:00
 		Et je retire la seconde rediffusion
 		Et la section s'enregistre
-		Alors l'événement « Matinale (rediffusion J+1, 19:00) » est une émission, du « 2026-12-01 19:00 » au « 2026-12-01 21:00 », le « tuesday »
-		Et l'événement « Matinale (rediffusion du 07/12/2026, 06:00) » est supprimé
+		Alors l'événement « Matinale ® J+1 » est une émission, du « 2026-12-01 19:00 » au « 2026-12-01 21:00 », le « tuesday »
+		Et l'événement « Matinale ® J+2 » est supprimé
 		Et « Matinale » a 1 rediffusion
 
 	Scénario: Une rediffusion qui chevauche un événement de même priorité ou plus haute est refusée

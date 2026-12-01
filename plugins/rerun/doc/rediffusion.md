@@ -13,7 +13,7 @@ Le plugin « Rediffusions » rejoue la session précédente d'une émission ou d
 	- l'heure du début ; la rediffusion dure autant qu'une session de l'émission ;
 	- ce qu'elle rejoue : **Ses mêmes sonores**, ceux qui sont passés à la session, dans le même ordre, ou **Sa liste, tirée de nouveau** ;
 	- quand : **Après chaque session**, ou **Une seule fois, après la session du …**, l'une des huit prochaines sessions.
-4. Enregistrer la fiche de l'émission : chaque ligne devient un événement, « Matinale (rediffusion J+1, 20:00) », de la priorité de l'émission.
+4. Enregistrer la fiche de l'émission : chaque ligne devient un événement, « Matinale ® J+1 », toujours marqué « ® » ([#701](https://github.com/dascritch/machincast/issues/701)), de la priorité de l'émission.
 
 Une émission a autant de rediffusions que de lignes.
 Retirer une ligne, puis enregistrer, supprime sa rediffusion ; changer les dates ou les jours de l'émission déplace ses rediffusions à l'enregistrement.
