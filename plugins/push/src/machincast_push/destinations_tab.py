@@ -15,6 +15,7 @@ from typing import Any
 
 import psycopg
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
 	QComboBox,
 	QDoubleSpinBox,
@@ -63,6 +64,16 @@ def header_lines(text: str) -> list[tuple[str, str]]:
 		if name.strip() != "":
 			found.append((name.strip(), value.strip()))
 	return found
+
+
+def _implant_hint(destination: Destination, outcome: sending.Outcome) -> str:
+	"""Le conseil d'un implant qui répond 404 : son adresse ne finit sans doute pas par le nom du script, celle du seul
+	répertoire étant l'erreur courante."""
+	if (destination.transport != model.IMPLANT) or (outcome.status != 404) or (destination.implant == ""):
+		return ""
+	if destination.url.endswith(destination.implant):
+		return ""
+	return " " + t("The address must end with the name of the script: {name}").format(name=destination.implant)
 
 
 class DestinationsTab(QWidget):
@@ -163,6 +174,12 @@ class DestinationsTab(QWidget):
 		self.implant_note = QLabel(self)
 		self.implant_note.setObjectName("implant_note")
 		self.implant_note.setWordWrap(True)
+		# Le nom du script se sélectionne, et se copie d'un clic, pour le coller à la fin de l'adresse.
+		self.implant_note.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+		self.copy_implant = QPushButton(t("Copy the name of the script"), self)
+		self.copy_implant.setObjectName("copy_implant")
+		self.copy_implant.clicked.connect(self._copy_implant_name)
+		self.implant_name = ""
 		self.local_note = QLabel(self)
 		self.local_note.setObjectName("local_note")
 		self.local_note.setWordWrap(True)
@@ -183,6 +200,7 @@ class DestinationsTab(QWidget):
 			self.form.addRow(t(label), field)
 		self.form.addRow(self.implant_button)
 		self.form.addRow(self.implant_note)
+		self.form.addRow(self.copy_implant)
 		self.form.addRow(self.local_note)
 
 	# ─── Liste ──────────────────────────────────────────────
@@ -280,11 +298,13 @@ class DestinationsTab(QWidget):
 		self.attempts.setValue(destination.attempts)
 		self.delay.setValue(destination.delay)
 		self.implant_note.setText("")
+		self.implant_name = destination.implant
 		if destination.implant != "":
 			self.implant_note.setText(
-				t("Implant generated: {name}. Its address is that of this script on the web server.").format(
-					name=destination.implant
-				)
+				t(
+					"Implant generated: {name}. The address ends with this name, that of the script on the web server:"
+					" https://…/{name}"
+				).format(name=destination.implant)
 			)
 		self._allow()
 
@@ -309,7 +329,8 @@ class DestinationsTab(QWidget):
 			(self.headers, (over_http) and (chosen == model.HEADERS)),
 			(self.url, not local),
 			(self.implant_button, self.transport.currentData() == model.IMPLANT),
-			(self.implant_note, (self.transport.currentData() == model.IMPLANT) and (self.implant_note.text() != "")),
+			(self.implant_note, (self.transport.currentData() == model.IMPLANT) and (self.implant_name != "")),
+			(self.copy_implant, (self.transport.currentData() == model.IMPLANT) and (self.implant_name != "")),
 			(self.local_note, local),
 		):
 			self.form.setRowVisible(field, shown)
@@ -415,13 +436,18 @@ class DestinationsTab(QWidget):
 			text = t("Not sent: {reason}").format(reason=outcome.reason)
 			if outcome.success:
 				text = t("Sent: {reason}").format(reason=outcome.reason)
-			answers.notified.emit(f"“{destination.display()}”: {text}", not outcome.success)
+			text = f"“{destination.display()}”: {text}{_implant_hint(destination, outcome)}"
+			answers.notified.emit(text, not outcome.success)
 
 		thread = threading.Thread(target=run, name="push destination trial", daemon=True)
 		self.sending_threads.append(thread)
 		thread.start()
 
 	# ─── Implant PHP (https://github.com/dascritch/machincast/issues/665) ───
+
+	def _copy_implant_name(self) -> None:
+		QGuiApplication.clipboard().setText(self.implant_name)
+		self.shared.tell(t("“{name}” copied: paste it at the end of the address.").format(name=self.implant_name))
 
 	def _ask_directory(self) -> None:
 		directory = QFileDialog.getExistingDirectory(self, t("Where to write the PHP implant"))

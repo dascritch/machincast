@@ -35,7 +35,8 @@ Sans adresse d'envoi chez le partenaire, le plugin dépose lui-même les fichier
 1. Créer la destination, puis choisir **Mode d'envoi** : **Implant PHP**.
 2. **Générer l'implant PHP…**, puis choisir où l'écrire sur le poste : le script `implant_machincast_XXXX.php` y est écrit, et la destination enregistrée avec sa clé ; une fenêtre dit où il est écrit, ou pourquoi il ne l'est pas (aucune destination choisie, pas de clé des secrets, répertoire où l'on ne peut pas écrire).
 3. Copier ce script sur le serveur web, dans le répertoire où les fichiers doivent aller : il n'écrit que là, et seulement des fichiers de 4 à 16 lettres, chiffres ou `_`, avec l'extension `xml`, `json`, `html`, `svg`, `csv`, `jpg` ou `ics`. Il demande PHP 7.2 au moins, avec sodium, présent par défaut.
-4. **Adresse** : celle du script sur le serveur, `https://radio.example/direct/implant_machincast_XXXX.php`, puis **Enregistrer**.
+4. **Adresse** : celle du script sur le serveur, nom du script compris, `https://radio.example/direct/implant_machincast_XXXX.php` ; **Copier le nom du script** le met dans le presse-papiers, à coller à la fin de l'adresse. Puis **Enregistrer**, et **Tester la destination**.
+	Une réponse « HTTP 404 » vient le plus souvent d'une adresse qui s'arrête au répertoire, `https://radio.example/direct/` : la fenêtre le dit, avec le nom du script à y ajouter.
 
 Tous les documents d'une publication partent dans un seul envoi à l'implant.
 Le script ne reconnaît que sa destination : MachinCast signe chaque envoi d'une clé que lui seul garde, chiffrée en base, et y joint un jeton de 8 caractères ; le script refuse tout le reste, une autre méthode que POST, un autre jeton, une signature fausse ou de plus de 5 minutes, un nom de fichier non permis.
