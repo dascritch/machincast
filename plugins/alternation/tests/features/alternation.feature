@@ -343,6 +343,21 @@ Fonctionnalité: Les émissions en alternance : un événement méta joue, selon
 		Quand j'ouvre la fiche de l'événement « Matinale »
 		Alors la fiche montre l'encadré de la grille
 
+	Scénario: Une émission de l'alternance, réglée à l'heure du créneau, s'enregistre sans le chevaucher
+		https://github.com/dascritch/machincast/issues/702 : elle ne joue jamais son propre créneau ; c'est le créneau en
+		alternance qui la fait jouer.
+
+		Étant donné l'alternance de « Mercredi soir » : « Sonia », « Les ahuris », « Zôtre », « Les ahuris », « Sonia »
+		Et « Sonia » réglée à l'heure du créneau, le mercredi de 20:00 à 21:00, depuis le 2026-12-02
+		Et le poste à l'heure de Paris
+		Et l'horloge de l'interface au « 2026-11-23 10:00:00 »
+		Et la section des émissions en alternance, dans la fiche d'un événement
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Sonia »
+		Et je saisis le nom public « Sonia, la voix »
+		Et j'enregistre la fiche
+		Alors l'événement « Sonia » a pour nom public « Sonia, la voix »
+
 	Scénario: Par quinzaine, avec une seule autre émission
 		Étant donné l'alternance par quinzaine de « Mercredi soir » : « Sonia », « Zôtre »
 		Quand j'ouvre la section des émissions en alternance de « Sonia », le « 2026-11-23 10:00 »
