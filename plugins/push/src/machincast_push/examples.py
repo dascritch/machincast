@@ -30,14 +30,14 @@ UID:{{ show.uid }}
 DTSTAMP:{{ now | ics_date }}
 DTSTART:{{ show.start | ics_date }}
 DTEND:{{ show.end | ics_date }}
-SUMMARY:{{ show.name | ics }}
+SUMMARY:{{ show.name | ics }}{% if show.rerun %} (rediffusion du {{ show.rerun | short_date }}){% endif %}
 END:VEVENT
 {% endfor %}END:VCALENDAR
 """
 GRID_HTML = """<table class="grille">
 	<thead><tr><th>Jour</th><th>Début</th><th>Fin</th><th>Émission</th></tr></thead>
 	<tbody>
-{% for show in grid() %}		<tr{% if show.colour %} style="background-color: {{ show.colour }}; color: {{ show.text_colour }}"{% endif %}><td>{{ show.start | date }}</td><td>{{ show.start | hour }}</td><td>{{ show.end | hour }}</td><td>{{ show.name | xml }}</td></tr>
+{% for show in grid() %}		<tr{% if show.colour %} style="background-color: {{ show.colour }}; color: {{ show.text_colour }}"{% endif %}><td>{{ show.start | date }}</td><td>{{ show.start | hour }}</td><td>{{ show.end | hour }}</td><td>{{ show.name | xml }}{% if show.rerun %} (rediffusion du {{ show.rerun | short_date }}){% endif %}</td></tr>
 {% endfor %}	</tbody>
 </table>
 """

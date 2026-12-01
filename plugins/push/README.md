@@ -56,6 +56,7 @@ template = "/srv/images/{{ event(0).internal_name }}.jpg"
 [parameters.push_publication.grille]
 trigger = "grid"
 days = 14                          # les jours publiés, du début du jour, de 1 à 92
+reruns = false                     # show.rerun : signaler les rediffusions (#664)
 destinations = ["rds"]
 
 [[parameters.push_publication.grille.documents]]
@@ -69,7 +70,7 @@ UID:{{ show.uid }}
 DTSTAMP:{{ now | ics_date }}
 DTSTART:{{ show.start | ics_date }}
 DTEND:{{ show.end | ics_date }}
-SUMMARY:{{ show.name | ics }}
+SUMMARY:{{ show.name | ics }}{% if show.rerun %} (rediffusion du {{ show.rerun | short_date }}){% endif %}
 END:VEVENT
 {% endfor %}END:VCALENDAR
 """

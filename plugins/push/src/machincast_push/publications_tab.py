@@ -150,6 +150,13 @@ class PublicationsTab(QWidget):
 		self.days.setRange(1, model.MOST_GRID_DAYS)
 		self.days.setValue(model.GRID_DAYS)
 		self.days.setSuffix(t(" days, from the start of the day"))
+		self.reruns = QCheckBox(t("Mark the reruns: “(rediffusion du 02/12/2026)” in the models"), self)
+		self.reruns.setObjectName("reruns")
+		self.reruns.setToolTip(
+			t(
+				"show.rerun, the start of the replayed session, for the templates; without it, a rerun is a session like another"
+			)
+		)
 		self.destination_checks = QListWidget(self)
 		self.destination_checks.setObjectName("publication_destinations")
 		self.destination_checks.setMaximumHeight(80)
@@ -189,6 +196,7 @@ class PublicationsTab(QWidget):
 		self.form.addRow(self.enabled)
 		self.form.addRow(t("Trigger"), self.trigger)
 		self.form.addRow(t("Grid published"), self.days)
+		self.form.addRow(self.reruns)
 		self.form.addRow(t("Destinations"), self.destination_checks)
 		self.form.addRow(t("Documents"), self.document_list)
 		self.form.addRow(document_buttons)
@@ -302,6 +310,7 @@ class PublicationsTab(QWidget):
 		self.enabled.setChecked(publication.enabled)
 		self.trigger.setCurrentIndex(max(self.trigger.findData(publication.trigger), 0))
 		self.days.setValue(publication.days)
+		self.reruns.setChecked(publication.reruns)
 		self._show_days()
 		self._fill_destinations(publication.destinations)
 		self.drafts = list(publication.documents)
@@ -312,6 +321,7 @@ class PublicationsTab(QWidget):
 	def _show_days(self) -> None:
 		"""Les jours publiés ne se montrent que pour une publication de la grille."""
 		self.form.setRowVisible(self.days, self.trigger.currentData() == model.GRID)
+		self.form.setRowVisible(self.reruns, self.trigger.currentData() == model.GRID)
 
 	# ─── Documents ──────────────────────────────────────────
 
@@ -424,6 +434,7 @@ class PublicationsTab(QWidget):
 			enabled=self.enabled.isChecked(),
 			trigger=str(self.trigger.currentData()),
 			days=self.days.value(),
+			reruns=self.reruns.isChecked(),
 			destinations=self.ticked_destinations(),
 			documents=tuple(self.drafts),
 		)
@@ -494,6 +505,10 @@ class PublicationsTab(QWidget):
 		"""Les documents rendus, et celui qui est choisi dans l'aperçu ; None, et l'erreur dans l'aperçu, si l'un d'eux
 		ne se rend pas."""
 		publication = self.shown_publication()
+		if publication.trigger == model.GRID:
+			found = replace(
+				found, shows=antenna.within(found.shows, found.now, publication.days, reruns=publication.reruns)
+			)
 		rendered = []
 		for document in publication.documents:
 			try:

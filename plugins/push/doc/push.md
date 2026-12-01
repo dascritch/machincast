@@ -104,6 +104,7 @@ La grille des émissions et des spéciaux se publie en calendrier, pour que les 
 1. Une destination qui dépose les fichiers là où un agenda peut les lire : l'implant PHP de notre site, par exemple.
 2. **Nouvelle publication…**, `grille`, au déclencheur **À chaque changement de la grille, et chaque heure**, cochée vers cette destination.
 	**Grille publiée** règle les jours qu'elle couvre, du début du jour : 14 par défaut, de 1 à 92.
+	**Signaler les rediffusions**, décochée par défaut, fait écrire aux modèles « (rediffusion du 02/12/2026) » après le nom d'une rediffusion (plugin « Rediffusions », [#664](https://github.com/dascritch/machincast/issues/664)) ; décochée, une rediffusion est une session comme une autre, sous le nom de l'émission rediffusée.
 3. **Ajouter un document…**, **Grille, en iCalendar** : le document `grille.ics`, de type `text/calendar`.
 	**Grille, en HTML** ajoute de même `grille.html`, un tableau à intégrer dans une page du site, chaque ligne à la couleur de son émission quand le plugin « Couleurs des émissions » est activé.
 4. **Enregistrer**, puis **Refaire l'envoi** pour la première publication.
@@ -127,12 +128,14 @@ Elle couvre les jours réglés à partir du jour même, les émissions et les sp
 | `show.priority` | `show` pour une émission, `special` pour un spécial. |
 | `show.start`, `show.end` | Le début et la fin de la session. |
 | `show.uid` | L'identifiant de la session, pour un agenda. |
+| `show.rerun` | Pour une rediffusion, quand la publication signale les rediffusions, le début de la session rejouée : `{% if show.rerun %} (rediffusion du {{ show.rerun \| short_date }}){% endif %}` ; vide sinon. |
 | `show.colour`, `show.text_colour` | La couleur de l'émission, `#5b8def`, que donne le plugin « Couleurs des émissions » ([#628](https://github.com/dascritch/machincast/issues/628)), et le texte, noir ou blanc, le plus lisible dessus ; vides sans ce plugin. |
 
 | Filtre | Ce qu'il fait |
 | --- | --- |
 | `ics` | Échappe le texte pour iCalendar : `Paris, Dakar` devient `Paris\, Dakar`. |
 | `ics_date` | Une heure iCalendar, en UTC : `20261201T060000Z`. |
+| `short_date` | Le jour dans la langue de MachinCast : `02/12/2026` en français. |
 
 Un document de type `text/calendar` a ses lignes finies et pliées comme l'attendent les agendas.
 

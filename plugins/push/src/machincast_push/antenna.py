@@ -11,7 +11,7 @@ de l'airplay. sample est l'antenne d'exemple de « Tester le fichier » et de «
 """
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -53,6 +53,10 @@ class Show:
 	uid: str
 	colour: str | None = None
 	text_colour: str | None = None
+	rerun: datetime | None = None
+	"""Pour une rediffusion, le début de la session qu'elle rejoue (Event.replaying,
+	https://github.com/dascritch/machincast/issues/664) ; None pour une session qui n'en est pas une, ou quand la
+	publication ne signale pas les rediffusions (model.Publication.reruns)."""
 
 
 @dataclass(frozen=True)
@@ -96,8 +100,11 @@ def _hour(day: datetime, hours: int, minutes: int = 0) -> datetime:
 	return day.replace(hour=hours, minute=minutes, second=0, microsecond=0)
 
 
-def _sample_show(name: str, priority: Priority, start: datetime, end: datetime, event: int) -> Show:
-	"""Une session d'exemple, à la couleur de sa priorité, quand un plugin en donne une."""
+def _sample_show(
+	name: str, priority: Priority, start: datetime, end: datetime, event: int, rerun: datetime | None = None
+) -> Show:
+	"""Une session d'exemple, à la couleur de sa priorité, quand un plugin en donne une ; rerun, celle d'une
+	rediffusion."""
 	colour = event_colour(None, str(priority))
 	return Show(
 		name,
@@ -110,6 +117,7 @@ def _sample_show(name: str, priority: Priority, start: datetime, end: datetime, 
 		f"{event}-{start.astimezone(UTC):%Y%m%dT%H%M%SZ}@sample",
 		colour,
 		_text_colour(colour),
+		rerun,
 	)
 
 
@@ -132,6 +140,14 @@ def sample(now: datetime) -> Antenna:
 			),
 			_sample_show(
 				"Concert", Priority.SPECIAL, day + timedelta(days=1, hours=20), day + timedelta(days=1, hours=22), 3
+			),
+			_sample_show(
+				"La matinale",
+				Priority.SHOW,
+				day + timedelta(days=1, hours=23),
+				day + timedelta(days=2, hours=1),
+				1,
+				day + timedelta(hours=7),
 			),
 		),
 		events={
@@ -363,6 +379,10 @@ def grid_shows(connection: Connection, now: datetime, days: int = GRID_DAYS) -> 
 			internal, public = names[event.id]
 			begins = begins_at.astimezone()
 			colour = event_colour(event.id, str(event.priority))
+			rerun = None
+			replayed = event.replaying
+			if (replayed is not None) and (replayed.start is not None):
+				rerun = replayed.start.astimezone()
 			found.append(
 				Show(
 					name=(public) or (internal) or (event.name),
@@ -375,6 +395,7 @@ def grid_shows(connection: Connection, now: datetime, days: int = GRID_DAYS) -> 
 					uid=f"{event.id}-{begins.astimezone(UTC):%Y%m%dT%H%M%SZ}@machincast",
 					colour=colour,
 					text_colour=_text_colour(colour),
+					rerun=rerun,
 				)
 			)
 	found.sort(key=_show_order)
@@ -386,13 +407,17 @@ def grid_end(now: datetime, days: int) -> datetime:
 	return now.astimezone().replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=days)
 
 
-def within(shows: tuple[Show, ...], now: datetime, days: int) -> tuple[Show, ...]:
-	"""Les sessions de la grille qui commencent dans ces jours, du début du jour."""
+def within(shows: tuple[Show, ...], now: datetime, days: int, *, reruns: bool = True) -> tuple[Show, ...]:
+	"""Les sessions de la grille qui commencent dans ces jours, du début du jour ; sans reruns, aucune n'est signalée
+	comme une rediffusion (https://github.com/dascritch/machincast/issues/664)."""
 	end = grid_end(now, days)
 	found = []
 	for show in shows:
 		if show.start < end:
-			found.append(show)
+			kept = show
+			if not reruns:
+				kept = replace(show, rerun=None)
+			found.append(kept)
 	return tuple(found)
 
 

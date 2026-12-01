@@ -59,6 +59,18 @@ Fonctionnalité: Les rediffusions : un événement rejoue la session précédent
 		Et à « 2026-12-08 20:30 », l'événement actif est « Matinale », de « 2026-12-08 20:00 » à « 2026-12-08 22:00 »
 		Et à « 2026-12-15 20:30 », le fil musical « Nuit » joue
 
+	Scénario: Le calendrier exporté montre la rediffusion d'un créneau en alternance sous le nom public de l'émission, signalée
+		https://github.com/dascritch/machincast/issues/303 : le plugin « push » publie la grille, show.rerun si la
+		publication signale les rediffusions.
+
+		Étant donné le plugin des émissions en alternance, chargé
+		Et l'alternance de « Mercredi soir » : « Sonia », « Les ahuris », « Sonia », « Les ahuris », « Sonia »
+		Et le nom public de « Sonia » est « Sonia, la voix »
+		Et la rediffusion « Jeudi soir » de « Mercredi soir », J+1, le jeudi de 22:00 à 23:00, ses mêmes sonores
+		Quand le calendrier exporté est lu, le « 2026-12-01 10:00 »
+		Alors il montre « Sonia, la voix », rediffusion du « 02/12/2026 », le « 2026-12-03 22:00 »
+		Et il montre « Sonia, la voix », sans rediffusion, le « 2026-12-02 20:00 »
+
 	# ─── La fiche de la source ─────────────────────────────
 
 	Scénario: La fiche d'une émission propose les jours de rediffusion, du même jour à J+15, nommés d'après le sien

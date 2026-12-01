@@ -18,6 +18,7 @@ import psycopg
 import pytest
 from machincast_alternation import rotation
 from machincast_alternation.section import AlternationSection
+from machincast_push.antenna import Show, grid_shows
 from machincast_rerun import notes, replay
 from machincast_rerun.section import RerunLine, RerunSection
 from PySide6.QtCore import QTime
@@ -32,6 +33,7 @@ from conftest import PLUGIN
 from machincast import plugins
 from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
+from machincast.i18n import short_date
 from machincast.interface import lists
 from machincast.interface.card import Refusal
 from machincast.interface.event_card import EventCard
@@ -231,6 +233,33 @@ def replays(empty_database: Connection, context: Context, instant: str, mode: st
 		date.fromisoformat(day),
 		mode == "les mêmes sonores",
 	)
+
+
+@given(parsers.parse("le nom public de « {name} » est « {public} »"))
+def public_name(empty_database: Connection, name: str, public: str) -> None:
+	empty_database.execute("UPDATE events SET public_name = %s WHERE internal_name = %s", (public, name))
+
+
+@when(parsers.parse("le calendrier exporté est lu, le « {moment} »"), target_fixture="exported")
+def exported(empty_database: Connection, moment: str) -> tuple[Show, ...]:
+	"""La grille que publie le plugin « push » (https://github.com/dascritch/machincast/issues/303)."""
+	return grid_shows(empty_database, datetime.fromisoformat(moment).astimezone())
+
+
+@then(
+	parsers.re(
+		r"il montre « (?P<name>[^»]+) », (?:rediffusion du « (?P<rerun>[^»]+) »|sans rediffusion),"
+		r" le « (?P<start>[^»]+) »$"
+	)
+)
+def exported_show(exported: tuple[Show, ...], name: str, rerun: str | None, start: str) -> None:
+	shown = []
+	for show in exported:
+		day = None
+		if show.rerun is not None:
+			day = short_date(show.rerun.date())
+		shown.append((show.name, day, show.start))
+	assert (name, rerun, date_or_none(start)) in shown, shown
 
 
 # ─── La section ────────────────────────────────────────────
