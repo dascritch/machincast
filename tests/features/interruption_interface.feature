@@ -315,6 +315,19 @@ Fonctionnalité: Interrompre l'antenne depuis l'interface
 		Alors les entrées du menu « Diffusion » sont recréées, dans leurs sous-menus
 		Et le journal de l'interface a consigné leur destruction, avec la pile des appels
 
+	Scénario: Des menus de la fenêtre détruits hors de l'interface sont laissés de côté, sans erreur, et le journal dit d'où
+		https://github.com/dascritch/machincast/issues/658 : sur un poste, Qt détruisait aussi des menus entiers, ou une
+		entrée de « Maintenance », et chaque état de Machin player, chaque ouverture de menu, levait une RuntimeError.
+
+		Étant donné Machin player diffuse « Café à minuit », de la séquence « Pub », dans « Matinale »
+		Quand la fenêtre de l'interface s'ouvre
+		Et l'interface a reçu l'état de Machin player
+		Et les menus « Diffusion » et « Plugins », et l'entrée de « Maintenance » qui donne la lecture des sonores, sont détruits, hors de l'interface
+		Et Machin player s'arrête
+		Et l'interface a reçu deux fois l'état de Machin player, sans menu « Diffusion »
+		Et les menus « Plugins » et « Maintenance » s'ouvrent deux fois
+		Alors le journal de l'interface a consigné, une fois chacun, la destruction de « Broadcast », « Plugins » et « Maintenance > Donner les droits de lecture des fichiers sonores au service de diffusion… »
+
 	# ─── Insérer depuis la recherche (https://github.com/dascritch/machincast/issues/675) ───
 
 	Plan du scénario: Un résultat de la recherche s'insère après le sonore en cours, comme depuis le menu « Diffusion »

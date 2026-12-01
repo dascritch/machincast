@@ -5,6 +5,7 @@ lecture imaginaire et reçoit les demandes de l'interface. Les étapes de la fen
 """
 
 import logging
+import re
 
 import pytest
 import shiboken6
@@ -492,6 +493,50 @@ def destruction_logged(caplog: pytest.LogCaptureFixture) -> None:
 	assert len(warnings) == 1, warnings
 	assert "destroyed_entries" in warnings[0], warnings[0]
 	assert ("recreated" in warnings[0]) or ("recréées" in warnings[0]), warnings[0]
+
+
+@when(
+	"les menus « Diffusion » et « Plugins », et l'entrée de « Maintenance » qui donne la lecture des sonores, sont"
+	" détruits, hors de l'interface"
+)
+def destroyed_menus(interface: Context, caplog: pytest.LogCaptureFixture) -> None:
+	"""Comme sur le poste du ticket : Qt les détruit, l'interface garde leurs enveloppes Python."""
+	caplog.set_level(logging.WARNING, logger="machincast.interface.lost")
+	shown = window(interface)
+	for element in (shown.broadcast_menu, shown.plugins_menu, shown.grant_read):
+		element.deleteLater()
+	QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+@when("l'interface a reçu deux fois l'état de Machin player, sans menu « Diffusion »")
+def received_without_menu(interface: Context, player: Player, qtbot: QtBot) -> None:
+	"""Le contrôle de la diffusion a reçu l'état publié, puis le suivant : chacun a demandé le menu détruit."""
+	control = window(interface).broadcast
+	expected = read_message(player.published)
+	qtbot.waitUntil(lambda: control._on_air == expected)
+	control.offer_interruptions(expected)
+
+
+@when("les menus « Plugins » et « Maintenance » s'ouvrent deux fois")
+def menus_opened(interface: Context) -> None:
+	"""Ce que leur ouverture relit (aboutToShow)."""
+	shown = window(interface)
+	for _time in range(2):
+		shown._fill_plugins_menu()
+		shown.broadcast.reread_grant_read()
+
+
+@then(parsers.re(r"le journal de l'interface a consigné, une fois chacun, la destruction de (?P<names>«.+»)$"))
+def menus_logged(caplog: pytest.LogCaptureFixture, names: str) -> None:
+	found = []
+	for record in caplog.records:
+		if record.name == "machincast.interface.lost":
+			found.append(record.getMessage())
+	expected = re.findall(r"« ([^»]+) »", names)
+	assert len(found) == len(expected), found
+	for message, name in zip(found, expected, strict=True):
+		assert (f"« {name} »" in message) or (f"“{name}”" in message), message
+		assert "File " in message, message
 
 
 # ─── Insérer depuis la recherche (https://github.com/dascritch/machincast/issues/675) ───

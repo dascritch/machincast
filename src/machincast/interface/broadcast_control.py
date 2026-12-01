@@ -16,7 +16,7 @@ from PySide6.QtWidgets import QMenu
 
 from machincast import access, created_files, service
 from machincast.i18n import _
-from machincast.interface import control, dialogs, interruption, preferences
+from machincast.interface import control, dialogs, interruption, lost, preferences
 from machincast.interface.state import STOP, PlaybackState
 from machincast.interface.tab_manager import ON_AIR
 from machincast.player.state import (
@@ -222,6 +222,8 @@ class BroadcastControl(QObject):
 
 	def reread_grant_read(self) -> None:
 		"""Sans compte du service, Machin player lit avec le compte qui le lance : rien à donner."""
+		if not lost.alive(self.window.grant_read, "Maintenance > " + control.GRANT_READ):
+			return
 		installed = access.service_account() is not None
 		self.window.grant_read.setEnabled(installed)
 		self.window.grant_read.setToolTip("")

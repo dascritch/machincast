@@ -5489,6 +5489,15 @@ msgstr "plugin « {plugin} » : des notes sur les événements sont attendues"
 msgid "unreadable list of {plural}: {error}"
 msgstr "liste des {plural} illisible : {error}"
 
+#: machincast/interface/lost.py
+#, python-brace-format
+msgid ""
+"“{name}” of the window destroyed outside the interface, left aside:\n"
+"{stack}"
+msgstr ""
+"« {name} » de la fenêtre détruit hors de l'interface, laissé de côté :\n"
+"{stack}"
+
 #: machincast/interface/monitor.py
 msgid "Unavailable: the previous monitoring port has not closed yet."
 msgstr ""
