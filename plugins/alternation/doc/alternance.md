@@ -8,6 +8,7 @@ Le plugin « Émissions en alternance » fait jouer chaque semaine la bonne émi
 
 Chaque émission a sa fiche d'événement, une émission ou un spécial, avec sa liste de lecture, son nom public, sa fin de liste et ses secours, comme toute émission.
 Leurs dates ne comptent plus dès qu'elles sont choisies pour une alternance : elles ne jouent alors que sur le créneau de l'événement méta.
+Supprimer l'événement méta leur rend leurs propres dates, à partir de sa suppression, à l'antenne comme dans le calendrier ([#705](https://github.com/dascritch/machincast/issues/705)).
 
 ## L'événement méta
 
