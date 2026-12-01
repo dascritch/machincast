@@ -9,6 +9,7 @@ de clés et un nouveau jeton, enregistrés avec la destination, et écrit le scr
 utiles au mode d'envoi et à l'authentification choisis sont montrés.
 """
 
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -34,7 +35,7 @@ from PySide6.QtWidgets import (
 
 from machincast import created_files
 from machincast.shared import parameters
-from machincast_push import implant, model
+from machincast_push import implant, model, sending
 from machincast_push.model import Destination
 from machincast_push.texts import t
 from machincast_push.window import Shared
@@ -42,6 +43,7 @@ from machincast_push.window import Shared
 TRANSPORT_LABELS = (
 	(model.HTTP, "HTTP"),
 	(model.IMPLANT, "PHP implant"),
+	(model.LOCAL, "Local test"),
 )
 AUTHENTICATION_LABELS = (
 	(model.NONE, "None"),
@@ -91,9 +93,16 @@ class DestinationsTab(QWidget):
 		save = QPushButton(t("Save"), self)
 		save.setObjectName("save_destination")
 		save.clicked.connect(self.save)
+		trial = QPushButton(t("Test the destination"), self)
+		trial.setObjectName("test_destination")
+		trial.setToolTip(t("Sends a small trial document, machincast_test.json, to check that it gets through"))
+		trial.clicked.connect(self.test_destination)
+		actions = QHBoxLayout()
+		actions.addWidget(trial)
+		actions.addWidget(save)
 		right = QVBoxLayout()
 		right.addLayout(self.form)
-		right.addWidget(save)
+		right.addLayout(actions)
 		right.addStretch()
 		# Rien ne se règle avant d'avoir créé ou choisi une destination : le formulaire est caché, une phrase dit quoi faire.
 		self.editor = QWidget(self)
@@ -154,6 +163,10 @@ class DestinationsTab(QWidget):
 		self.implant_note = QLabel(self)
 		self.implant_note.setObjectName("implant_note")
 		self.implant_note.setWordWrap(True)
+		self.local_note = QLabel(self)
+		self.local_note.setObjectName("local_note")
+		self.local_note.setWordWrap(True)
+		self.sending_threads: list[threading.Thread] = []
 		for label, field in (
 			("Name", self.label),
 			("Sending mode", self.transport),
@@ -170,6 +183,7 @@ class DestinationsTab(QWidget):
 			self.form.addRow(t(label), field)
 		self.form.addRow(self.implant_button)
 		self.form.addRow(self.implant_note)
+		self.form.addRow(self.local_note)
 
 	# ─── Liste ──────────────────────────────────────────────
 
@@ -279,6 +293,12 @@ class DestinationsTab(QWidget):
 		ni authentification, ni mot de passe, ni jeton, ni en-têtes ; seul HTTP les montre, chacun selon l'authentification."""
 		chosen = self.authentication.currentData()
 		over_http = self.transport.currentData() == model.HTTP
+		local = self.transport.currentData() == model.LOCAL
+		self.local_note.setText(
+			t("Nothing is sent: the documents are written in {directory}, to look at them.").format(
+				directory=sending.local_directory(Destination(name=(self.current_name()) or ("…")))
+			)
+		)
 		self.implant_button.setEnabled(self.current_name() != "")
 		for field, shown in (
 			(self.method, over_http),
@@ -287,8 +307,10 @@ class DestinationsTab(QWidget):
 			(self.password, (over_http) and (chosen == model.BASIC)),
 			(self.token, (over_http) and (chosen == model.BEARER)),
 			(self.headers, (over_http) and (chosen == model.HEADERS)),
-			(self.implant_button, not over_http),
-			(self.implant_note, (not over_http) and (self.implant_note.text() != "")),
+			(self.url, not local),
+			(self.implant_button, self.transport.currentData() == model.IMPLANT),
+			(self.implant_note, (self.transport.currentData() == model.IMPLANT) and (self.implant_note.text() != "")),
+			(self.local_note, local),
 		):
 			self.form.setRowVisible(field, shown)
 
@@ -377,6 +399,27 @@ class DestinationsTab(QWidget):
 			return
 		self.reload()
 		self.saved.emit()
+
+	def test_destination(self) -> None:
+		"""Envoie le document d'essai à la destination telle que l'onglet la montre, une seule tentative, dans un fil ;
+		une fenêtre dit si la communication passe."""
+		destination = self.shown_destination()
+		if destination.name == "":
+			return
+		self.shared.tell(t("Sending…"))
+		document = sending.trial_document(self.shared.clock.now().isoformat())
+		answers = self.shared.answers
+
+		def run() -> None:
+			outcome = sending.attempt(destination, (document,))
+			text = t("Not sent: {reason}").format(reason=outcome.reason)
+			if outcome.success:
+				text = t("Sent: {reason}").format(reason=outcome.reason)
+			answers.notified.emit(f"“{destination.display()}”: {text}", not outcome.success)
+
+		thread = threading.Thread(target=run, name="push destination trial", daemon=True)
+		self.sending_threads.append(thread)
+		thread.start()
 
 	# ─── Implant PHP (https://github.com/dascritch/machincast/issues/665) ───
 

@@ -34,9 +34,10 @@ PUBLICATIONS = "push_publication"
 NONE, BASIC, BEARER, HEADERS = "none", "basic", "bearer", "headers"
 AUTHENTICATIONS = (NONE, BASIC, BEARER, HEADERS)
 METHODS = ("POST", "PUT")
-HTTP, IMPLANT = "http", "implant"
-TRANSPORTS = (HTTP, IMPLANT)
-"""Les modes d'envoi : HTTP, ou l'implant PHP du plugin (https://github.com/dascritch/machincast/issues/665)."""
+HTTP, IMPLANT, LOCAL = "http", "implant", "local"
+TRANSPORTS = (HTTP, IMPLANT, LOCAL)
+"""Les modes d'envoi : HTTP, l'implant PHP du plugin (https://github.com/dascritch/machincast/issues/665), ou le test
+local, qui écrit les documents dans un répertoire de /tmp, sans rien envoyer (sending.local_directory)."""
 ON_AIR = "on_air"
 TRIGGERS = (ON_AIR,)
 """Les déclencheurs : le changement d'événement ou de titre ; les autres viendront avec leurs tickets."""

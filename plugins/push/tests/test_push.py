@@ -7,6 +7,7 @@ horloge fixe ; ses incidents s'écrivent au log, au rôle de la lecture. La fen�
 
 import base64
 import dataclasses
+import json
 import re
 import shutil
 import socket
@@ -63,6 +64,7 @@ class Context:
 	encoding: str = "utf-8"
 	images: Path | None = None
 	configuration_file: Path | None = None
+	local_root: Path | None = None
 	clock: FixedClock = field(default_factory=lambda: FixedClock(NOW))
 	pusher: Pusher | None = None
 	window: PushWindow | None = None
@@ -239,6 +241,7 @@ def destination_attempts(context: Context, receiver: Receiver, name: str, count:
 
 
 @given("le serveur répond 503 à toutes les demandes")
+@when("le serveur répond 503 à toutes les demandes")
 def always_failing(receiver: Receiver) -> None:
 	receiver.failures = -1
 
@@ -709,7 +712,8 @@ def preview_says(context: Context, text: str) -> None:
 
 @then(parsers.parse("le résultat dit bientôt « {text} »"))
 def result_soon(context: Context, qtbot: QtBot, text: str) -> None:
-	qtbot.waitUntil(lambda: window(context).result.text() == text, timeout=int(PATIENCE * 1000))
+	"""Le résultat commence par ce texte : un test local y ajoute son répertoire."""
+	qtbot.waitUntil(lambda: window(context).result.text().startswith(text), timeout=int(PATIENCE * 1000))
 
 
 @then(parsers.parse("le résultat dit « {text} »"))
@@ -985,3 +989,78 @@ def form_hidden(context: Context, title: str, text: str) -> None:
 def form_shown(context: Context, title: str) -> None:
 	tab = _tab(context, title)
 	assert (tab.editor.isHidden(), tab.empty_hint.isHidden(), tab.delete_button.isEnabled()) == (False, True, True)
+
+
+# ─── Test local et « Tester la destination » ───
+
+
+@given("le répertoire des tests locaux dans le répertoire du scénario")
+def local_root(context: Context, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+	context.local_root = tmp_path / "tmp"
+	monkeypatch.setattr(sending, "LOCAL_ROOT", context.local_root)
+
+
+@given(parsers.parse("la destination « {name} », en test local"))
+def local_destination(context: Context, name: str) -> None:
+	context.destination = Destination(name, transport=model.LOCAL, attempts=1, delay=0.0)
+	_save(context, model.DESTINATIONS, name, model.destination_public(context.destination), {})
+
+
+@when(parsers.parse("la destination « {name} » reçoit le document « {filename} »"))
+def receives_document(context: Context, name: str, filename: str) -> None:
+	assert (context.destination is not None) and (context.destination.name == name)
+	context.outcome = sending.attempt(context.destination, (Rendered(filename, "application/xml", b"<x/>"),))
+
+
+@then(parsers.parse("l'envoi échoue, en disant « {reason} »"))
+def sending_fails(context: Context, reason: str) -> None:
+	assert context.outcome is not None
+	assert (context.outcome.success, reason in context.outcome.reason) == (False, True), context.outcome
+
+
+@then(parsers.parse("le répertoire des tests locaux n'a pas de « {filename} »"))
+def nowhere(context: Context, filename: str) -> None:
+	assert context.local_root is not None
+	assert list(context.local_root.parent.rglob(filename)) == []
+
+
+def _local(name: str) -> Path:
+	return sending.local_directory(Destination(name))
+
+
+@then(parsers.parse("le répertoire local de « {name} » contient bientôt « {filename} » : « {content} »"))
+def locally_written(name: str, filename: str, content: str) -> None:
+	path = _local(name) / filename
+
+	def written() -> bool:
+		return (path.is_file()) and (path.read_text(encoding="utf-8") == content)
+
+	eventually(written, f"{path}")
+
+
+def _trial(path: Path) -> bool:
+	"""Le document d'essai de « Tester la destination » est là."""
+	return (path.is_file()) and (json.loads(path.read_text(encoding="utf-8"))["machincast"] == "test")
+
+
+@then(parsers.parse("le répertoire local de « {name} » contient bientôt le document d'essai « {filename} »"))
+def local_trial(name: str, filename: str) -> None:
+	eventually(lambda: _trial(_local(name) / filename), f"{_local(name) / filename}")
+
+
+@then(parsers.parse("le répertoire de l'implant contient bientôt le document d'essai « {filename} »"))
+def implant_trial(context: Context, filename: str) -> None:
+	assert context.directory is not None
+	directory = context.directory
+	eventually(lambda: _trial(directory / filename), f"{directory / filename}")
+
+
+@then(parsers.parse("le serveur a reçu « {path} », le document d'essai"))
+def received_trial(receiver: Receiver, path: str) -> None:
+	def arrived() -> bool:
+		for body in _bodies(receiver, path):
+			if json.loads(body)["machincast"] == "test":
+				return True
+		return False
+
+	eventually(arrived, f"{path} : {_bodies(receiver, path)}")

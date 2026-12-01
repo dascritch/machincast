@@ -53,6 +53,8 @@ class Answers(QObject):
 	"""Le résultat d'un envoi, rendu à la fenêtre depuis le fil qui l'a fait."""
 
 	sent = Signal(str)
+	notified = Signal(str, bool)
+	"""Un résultat à ne pas manquer, et s'il est un échec."""
 
 
 class Shared:
@@ -77,9 +79,13 @@ class Shared:
 		"""Les fenêtres qui disent un résultat important ; aucune dans les scénarios, qui lisent la ligne de résultat."""
 		self.answers = Answers(result)
 		self.answers.sent.connect(self.tell)
+		self.answers.notified.connect(self._notified)
 
 	def tell(self, text: str) -> None:
 		self.result.setText(text)
+
+	def _notified(self, text: str, failure: bool) -> None:  # noqa: FBT001  # signal de Qt, qui passe ses valeurs par position
+		self.notify(text, failure=failure)
 
 	def notify(self, text: str, *, failure: bool) -> None:
 		"""Un résultat à ne pas manquer, comme l'implant PHP écrit ou pas : dans la ligne de résultat, et une fenêtre."""

@@ -8,6 +8,14 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 	"fr": {
 		# Rendu et envois
 		"Push": "Push",
+		"Local test": "Test local",
+		"Test the destination": "Tester la destination",
+		"Sends a small trial document, machincast_test.json, to check that it gets through": (
+			"Envoie un petit document d'essai, machincast_test.json, pour vérifier que la communication passe"
+		),
+		"Nothing is sent: the documents are written in {directory}, to look at them.": (
+			"Rien n'est envoyé : les documents sont écrits dans {directory}, pour les regarder."
+		),
 		"Create a destination with “New destination…”, or choose one, to set it.": (
 			"Créez une destination par « Nouvelle destination… », ou choisissez-en une, pour la régler."
 		),
@@ -75,7 +83,9 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Send again": "Refaire l'envoi",
 		"{count} bytes read from the file": "{count} octets lus du fichier",
 		"No destination ticked.": "Aucune destination cochée.",
-		"Each document needs its own file name.": "Chaque document demande son propre nom de fichier.",
+		"Each document needs its own file name, without a directory.": (
+			"Chaque document demande son propre nom de fichier, sans répertoire."
+		),
 		"The PHP implant of “{destination}” takes file names of 4 to 16 letters, digits or _, and the extension xml,"
 		" json, html, svg, csv, jpg or ics: {name}": (
 			"L'implant PHP de « {destination} » prend des noms de fichier de 4 à 16 lettres, chiffres ou _, et"

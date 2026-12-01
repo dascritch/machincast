@@ -16,12 +16,13 @@ Onglet **Destinations**.
 
 1. **Nouvelle destination…**, puis le nom qu'on lui donne pour s'y retrouver, par exemple « site web » ou « RDS FM » ; il se change ensuite dans le champ **Nom**.
 2. Régler :
-	- **Mode d'envoi** : **HTTP**, vers l'adresse d'un partenaire, ou **Implant PHP** (ci-dessous) ;
+	- **Mode d'envoi** : **HTTP**, vers l'adresse d'un partenaire, **Implant PHP** (ci-dessous), ou **Test local**, pour essayer sans rien envoyer : les documents sont écrits dans `/tmp/machincast-push-<compte>/<destination>`, un répertoire par compte, celui du service de diffusion (`machincast`) ou le sien pour les essais depuis la fenêtre ;
 	- **Adresse** : celle que donne le partenaire, `https://…` ; `{filename}` y devient le nom du fichier de chaque document, `https://rds.example/push/{filename}`, car chaque document part dans sa propre demande ;
 	- **Méthode**, `POST` ou `PUT` ;
 	- **Authentification** : aucune, **Identifiant et mot de passe**, **Jeton**, ou **En-têtes libres**, un par ligne, `X-Api-Key: …` ;
 	- **Tentatives** et **Attente entre les tentatives** : 3 tentatives, à 10 secondes l'une de l'autre, par défaut.
-3. **Enregistrer**.
+3. **Tester la destination** envoie un petit document d'essai, `machincast_test.json`, et dit dans une fenêtre si la communication passe, avant même de créer une publication.
+4. **Enregistrer**.
 
 L'onglet ne montre que les champs utiles : l'identifiant et le mot de passe pour **Identifiant et mot de passe**, le jeton pour **Jeton**, les en-têtes pour **En-têtes libres** ; en **Implant PHP**, ni méthode ni authentification, seulement l'adresse, les tentatives et **Générer l'implant PHP…**.
 Le mot de passe, le jeton et la valeur des en-têtes sont enregistrés chiffrés, et ne sont jamais réaffichés : un champ laissé vide garde ce qui est enregistré.

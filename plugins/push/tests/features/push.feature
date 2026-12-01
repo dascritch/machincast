@@ -114,6 +114,59 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 		Alors le serveur a reçu 2 demandes
 		Et le log n'a aucun incident
 
+	# ─── Test local ─────────────────────────────────────────
+
+	Scénario: Une destination « test local » écrit les documents dans un répertoire de /tmp, sans rien envoyer
+		Pour les essais du technicien d'antenne, et ceux des scénarios : rien ne part chez le partenaire.
+
+		Étant donné le répertoire des tests locaux dans le répertoire du scénario
+		Et la destination « essai », en test local
+		Et la publication « emission », vers « essai », avec les documents :
+			| fichier       | template                   |
+			| emission.xml  | <e>{{ event(0).name }}</e> |
+			| emission.json | {"e": "{{ event(0).name }}"} |
+		Et l'antenne :
+			| quoi  | rang | nom         | début | fin |
+			| event | 0    | La matinale |       |     |
+		Quand Machin player annonce un nouvel événement
+		Alors le répertoire local de « essai » contient bientôt « emission.xml » : « <e>La matinale</e> »
+		Et le répertoire local de « essai » contient bientôt « emission.json » : « {"e": "La matinale"} »
+		Et le serveur a reçu 0 demandes
+
+	Scénario: Une destination « test local » refuse un nom de fichier qui sortirait de son répertoire
+		Étant donné le répertoire des tests locaux dans le répertoire du scénario
+		Et la destination « essai », en test local
+		Quand la destination « essai » reçoit le document « ../dehors.xml »
+		Alors l'envoi échoue, en disant « invalid file name »
+		Et le répertoire des tests locaux n'a pas de « dehors.xml »
+
+	# ─── Tester la destination ──────────────────────────────
+
+	Scénario: « Tester la destination » écrit le document d'essai d'une destination « test local »
+		Étant donné le répertoire des tests locaux dans le répertoire du scénario
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la destination « essai »
+		Et je règle la destination :
+			| champ        | valeur     |
+			| Mode d'envoi | Test local |
+		Et je clique sur « Tester la destination »
+		Alors le résultat dit bientôt « “essai”: Envoyé : »
+		Et le répertoire local de « essai » contient bientôt le document d'essai « machincast_test.json »
+
+	Scénario: « Tester la destination » envoie le document d'essai en HTTP, et dit la réponse
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la destination « site », à l'adresse du serveur HTTP « /site/{filename} »
+		Et je clique sur « Tester la destination »
+		Alors le résultat dit bientôt « “site”: Envoyé : HTTP 200 »
+		Et le serveur a reçu « /site/machincast_test.json », le document d'essai
+
+	Scénario: « Tester la destination » dit l'échec d'une destination injoignable
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la destination « site », à l'adresse du serveur HTTP « /site/{filename} »
+		Et le serveur répond 503 à toutes les demandes
+		Et je clique sur « Tester la destination »
+		Alors le résultat dit bientôt « “site”: Non envoyé : machincast_test.json: HTTP 503 »
+
 	# ─── Machin player ──────────────────────────────────────
 
 	Scénario: Un changement de titre envoie les documents de chaque publication active à ses destinations, sauf ceux qui n'ont pas changé
@@ -239,6 +292,7 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			| HTTP        | Jeton                       | Mode d'envoi, Adresse, Méthode, Authentification, Jeton, Tentatives, Attente entre les tentatives                             |
 			| HTTP        | En-têtes libres             | Mode d'envoi, Adresse, Méthode, Authentification, En-têtes, Tentatives, Attente entre les tentatives                          |
 			| Implant PHP | Jeton                       | Mode d'envoi, Adresse, Tentatives, Attente entre les tentatives, Générer l'implant PHP…                                       |
+			| Test local  | Jeton                       | Mode d'envoi, Tentatives, Attente entre les tentatives                                                                       |
 
 	Plan du scénario: Un document ne montre l'encodage que pour un template rendu en document
 		Quand la fenêtre du plugin s'ouvre
@@ -349,6 +403,14 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 		Alors le répertoire de l'implant contient bientôt « emission.xml » : « <e>La matinale</e> »
 		Et le répertoire de l'implant contient bientôt « emission.html » : « <p>La matinale</p> »
 		Et le répertoire de l'implant contient bientôt « grille.ics » : « BEGIN:VCALENDAR »
+
+	Scénario: « Tester la destination » fait déposer le document d'essai par l'implant
+		Étant donné la destination « site » envoyée par un implant PHP, servi par PHP
+		Quand la fenêtre du plugin s'ouvre
+		Et je choisis la destination « site »
+		Et je clique sur « Tester la destination »
+		Alors le résultat dit bientôt « “site”: Envoyé : HTTP 200 »
+		Et le répertoire de l'implant contient bientôt le document d'essai « machincast_test.json »
 
 	Plan du scénario: L'implant refuse ce qui ne vient pas de sa destination, et n'écrit rien
 		Étant donné la destination « site » envoyée par un implant PHP, servi par PHP
