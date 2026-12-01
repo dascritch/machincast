@@ -23,6 +23,7 @@ Onglet **Destinations**.
 	- **Tentatives** et **Attente entre les tentatives** : 3 tentatives, à 10 secondes l'une de l'autre, par défaut.
 3. **Enregistrer**.
 
+L'onglet ne montre que les champs utiles : l'identifiant et le mot de passe pour **Identifiant et mot de passe**, le jeton pour **Jeton**, les en-têtes pour **En-têtes libres** ; en **Implant PHP**, ni méthode ni authentification, seulement l'adresse, les tentatives et **Générer l'implant PHP…**.
 Le mot de passe, le jeton et la valeur des en-têtes sont enregistrés chiffrés, et ne sont jamais réaffichés : un champ laissé vide garde ce qui est enregistré.
 Sans la clé des secrets, que `./install.sh` écrit dans `machincast.toml`, la fenêtre refuse de les enregistrer, et le dit.
 

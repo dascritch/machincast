@@ -199,6 +199,34 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 		Et je choisis la destination « rds_fm »
 		Alors le champ « Mot de passe » est vide, et dit « enregistré, laisser vide pour le garder »
 
+	Plan du scénario: Une destination ne montre que les champs utiles à son mode d'envoi et à son authentification
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la destination « site »
+		Et je règle la destination :
+			| champ            | valeur             |
+			| Mode d'envoi     | <mode>             |
+			| Authentification | <authentification> |
+		Alors la destination montre les champs « <champs> »
+
+		Exemples:
+			| mode        | authentification            | champs                                                                                                                       |
+			| HTTP        | Aucune                      | Mode d'envoi, Adresse, Méthode, Authentification, Tentatives, Attente entre les tentatives                                   |
+			| HTTP        | Identifiant et mot de passe | Mode d'envoi, Adresse, Méthode, Authentification, Identifiant, Mot de passe, Tentatives, Attente entre les tentatives        |
+			| HTTP        | Jeton                       | Mode d'envoi, Adresse, Méthode, Authentification, Jeton, Tentatives, Attente entre les tentatives                             |
+			| HTTP        | En-têtes libres             | Mode d'envoi, Adresse, Méthode, Authentification, En-têtes, Tentatives, Attente entre les tentatives                          |
+			| Implant PHP | Jeton                       | Mode d'envoi, Adresse, Tentatives, Attente entre les tentatives, Générer l'implant PHP…                                       |
+
+	Plan du scénario: Un document ne montre l'encodage que pour un template rendu en document
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la publication « emission »
+		Et je règle le document : « Le template donne » vaut « <source> »
+		Alors le document montre les champs « <champs> »
+
+		Exemples:
+			| source                                             | champs                                                       |
+			| Le document                                        | Nom du fichier, Le template donne, Type de contenu, Encodage, Template |
+			| Le chemin d'un fichier du poste, envoyé tel quel   | Nom du fichier, Le template donne, Type de contenu, Template           |
+
 	Scénario: La fenêtre crée une publication de plusieurs documents, vers une destination cochée
 		Quand la fenêtre du plugin s'ouvre
 		Et je crée la destination « site »

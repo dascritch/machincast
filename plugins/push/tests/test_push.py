@@ -577,6 +577,47 @@ def saves_destination(context: Context) -> None:
 	window(context).destinations.save()
 
 
+def _shown_fields(form: QFormLayout, start: str, end: str) -> str:
+	"""Les champs montrés du formulaire, de celui-là à celui-ci : leurs étiquettes, ou le texte d'un bouton seul."""
+	found = []
+	inside = False
+	for row in range(form.rowCount()):
+		label = form.itemAt(row, QFormLayout.ItemRole.LabelRole)
+		field = form.itemAt(row, QFormLayout.ItemRole.FieldRole)
+		spanning = form.itemAt(row, QFormLayout.ItemRole.SpanningRole)
+		text = ""
+		if (label is not None) and (isinstance(label.widget(), QLabel)):
+			text = label.widget().text()
+		elif (spanning is not None) and (isinstance(spanning.widget(), QPushButton)):
+			text = spanning.widget().text()
+		if text == start:
+			inside = True
+		if (inside) and (text != "") and (form.isRowVisible(row)) and ((field is not None) or (spanning is not None)):
+			found.append(text)
+		if text == end:
+			inside = False
+	return ", ".join(found)
+
+
+@then(parsers.parse("la destination montre les champs « {fields} »"))
+def destination_fields(context: Context, fields: str) -> None:
+	assert _shown_fields(window(context).destinations.form, "Mode d'envoi", "Générer l'implant PHP…") == fields
+
+
+@when(parsers.parse("je règle le document : « {label} » vaut « {value} »"))
+def sets_document(context: Context, label: str, value: str) -> None:
+	found = _field(window(context).publications.form, label)
+	assert isinstance(found, QComboBox)
+	index = found.findText(value)
+	assert index >= 0, value
+	found.setCurrentIndex(index)
+
+
+@then(parsers.parse("le document montre les champs « {fields} »"))
+def document_fields(context: Context, fields: str) -> None:
+	assert _shown_fields(window(context).publications.form, "Nom du fichier", "Template") == fields
+
+
 @then(
 	parsers.parse(
 		"la destination « {name} » est en base, à l'adresse « {url} », avec le secret « {secret} » = « {value} »"
