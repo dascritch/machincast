@@ -444,6 +444,9 @@ Quand l'interface supprime un élément, les références dans `airplay` et `log
 	- Un plugin peut faire jouer l'occurrence d'un événement par un autre ([#608](https://github.com/dascritch/machincast/issues/608), `machincast.shared.grid.Substitution`) : chaque lecture de la grille (`read_grid`) demande le point « grid.substitutions ».
 	La réponse dit les événements qu'un événement fait jouer, hors grille, dont les propres dates ne jouent plus, et, pour chaque jour, celui qui joue son occurrence : sur son créneau, avec sa priorité, ses sessions sautées et sa suppression, mais sous son propre nom, avec sa liste, sa fin de liste et ses secours, et sa propre clé.
 	Sans choix, l'événement joue lui-même.
+	La réponse peut aussi dire, pour chaque jour, la session passée d'un autre événement que rejoue son occurrence, une rediffusion ([#691](https://github.com/dascritch/machincast/issues/691), `Substitution.replaying`, `Replay`) : l'événement, et le jour où cette session a commencé.
+	Elle est jouée par ce qui l'a jouée : l'émission qu'un créneau en alternance y a fait jouer, ou, pour la session d'une autre rediffusion, celle que cette dernière rejouait, jusqu'à 8 de proche en proche (`REPLAYS_DEPTH`) ; sur le créneau de l'occurrence, comme un choix, et l'occurrence sait quelle session elle rejoue (`Event.replaying`).
+	Une session d'un événement qui n'est plus en base, ou trop loin, laisse l'occurrence se jouer elle-même.
 	La lecture, le calendrier, l'intranet, l'affichage public et l'état de la diffusion lisent la grille ainsi ; une réponse d'un autre type est consignée, et laissée.
 4. Le changement d'heure ne fait l'objet d'aucune règle particulière : la diffusion est toujours en fil musical à cette heure de la nuit.
 	Un événement garde son heure murale ([#566](https://github.com/dascritch/machincast/issues/566)).

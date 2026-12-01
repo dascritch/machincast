@@ -33,7 +33,8 @@ CORE: dict[str, str] = {
 	"grid.substitutions": (
 		"asked each time a binary reads the grid, without data: the plugin answers a "
 		"machincast.shared.grid.Substitution, the events that an event plays, off the grid, and the one that plays "
-		"each of its occurrences (https://github.com/dascritch/machincast/issues/608)"
+		"each of its occurrences (https://github.com/dascritch/machincast/issues/608), or the past session of another "
+		"event that it replays (https://github.com/dascritch/machincast/issues/691)"
 	),
 	"grid.event_colour": (
 		"asked when a binary colours an event, in the calendar of Machin interface and of Machin webserver and in the "

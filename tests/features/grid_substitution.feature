@@ -50,6 +50,49 @@ Fonctionnalité: Un plugin choisit l'événement qui joue une occurrence de la g
 		Et à « 2026-12-09 20:30 », l'événement actif est « Les ahuris », de « 2026-12-09 20:00 » à « 2026-12-09 21:00 », de priorité « show »
 		Et les sessions de « Mercredi soir » du « 2026-11-30 » au « 2026-12-28 » commencent les « 2026-12-09 20:00 », « 2026-12-23 20:00 »
 
+	# ─── Une session rejouée (https://github.com/dascritch/machincast/issues/691) ───
+
+	Scénario: Une occurrence rejoue la session d'un autre événement, sur son créneau, avec sa priorité
+		Étant donné les événements de la grille :
+			| nom         | priorité | début            | fin              | jours   |
+			| Rediffusion | special  | 2026-12-01 22:00 | 2026-12-01 23:00 | tuesday |
+		Et le plugin « rediffusion » qui fait rejouer à « Rediffusion » la session de « Sonia » de la veille
+		Quand la grille est lue
+		Alors à « 2026-12-08 22:30 », l'événement actif est « Sonia », de « 2026-12-08 22:00 » à « 2026-12-08 23:00 », de priorité « special »
+		Et à « 2026-12-08 22:30 », l'occurrence rejoue la session de « Sonia » du « 2026-12-07 »
+		Et à « 2026-12-02 20:30 », l'occurrence ne rejoue aucune session
+
+	Scénario: Rejouer la session d'un créneau en alternance rejoue l'émission que la rotation y a fait jouer
+		Étant donné les événements de la grille :
+			| nom         | priorité | début            | fin              | jours    |
+			| Rediffusion | show     | 2026-12-03 22:00 | 2026-12-03 23:00 | thursday |
+		Et le plugin « rediffusion » qui fait rejouer à « Rediffusion » la session de « Mercredi soir » de la veille
+		Quand la grille est lue
+		Alors à « 2026-12-03 22:30 », l'événement actif est « Sonia », de « 2026-12-03 22:00 » à « 2026-12-03 23:00 », de priorité « show »
+		Et à « 2026-12-03 22:30 », l'occurrence rejoue la session de « Sonia » du « 2026-12-02 »
+		Et à « 2026-12-10 22:30 », l'événement actif est « Les ahuris », de « 2026-12-10 22:00 » à « 2026-12-10 23:00 », de priorité « show »
+		Et le calendrier du « 2026-12-07 » au « 2026-12-11 » montre « Les ahuris » le « 2026-12-09 20:00 », « Les ahuris » le « 2026-12-10 22:00 »
+
+	Scénario: La rediffusion d'une rediffusion rejoue la session d'origine
+		Étant donné les événements de la grille :
+			| nom          | priorité | début            | fin              | jours     |
+			| Rediffusion  | show     | 2026-12-01 22:00 | 2026-12-01 23:00 | tuesday   |
+			| Rediffusion2 | show     | 2026-12-03 08:00 | 2026-12-03 09:00 | thursday  |
+		Et le plugin « rediffusion » qui fait rejouer à « Rediffusion » la session de « Sonia » de la veille
+		Et le plugin « rediffusion » qui fait rejouer à « Rediffusion2 » la session de « Rediffusion » de 2 jours avant
+		Quand la grille est lue
+		Alors à « 2026-12-10 08:30 », l'événement actif est « Sonia », de « 2026-12-10 08:00 » à « 2026-12-10 09:00 », de priorité « show »
+		Et à « 2026-12-10 08:30 », l'occurrence rejoue la session de « Sonia » du « 2026-12-07 »
+
+	Scénario: Une session rejouée d'un événement qui n'est plus en base laisse l'occurrence se jouer elle-même
+		Étant donné les événements de la grille :
+			| nom         | priorité | début            | fin              | jours   |
+			| Rediffusion | show     | 2026-12-01 22:00 | 2026-12-01 23:00 | tuesday |
+		Et le plugin « rediffusion » qui fait rejouer à « Rediffusion » la session d'un événement inconnu
+		Quand la grille est lue
+		Alors à « 2026-12-08 22:30 », l'événement actif est « Rediffusion », de « 2026-12-08 22:00 » à « 2026-12-08 23:00 », de priorité « show »
+		Et à « 2026-12-08 22:30 », l'occurrence ne rejoue aucune session
+
 	Scénario: Un plugin qui ne répond pas une Substitution est ignoré, et consigné
 		Étant donné le plugin « bavard » qui répond « bonjour » au point « grid.substitutions »
 		Quand la grille est lue
