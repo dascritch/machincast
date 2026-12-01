@@ -8,7 +8,7 @@ du binaire (machincast.plugins.active), que tests/conftest.py remet à vide apr�
 import logging
 import re
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
@@ -16,7 +16,7 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from machincast import plugins
 from machincast.plugins.points import CORE
 from machincast.shared import grid
-from machincast.shared.grid import Event, Substitution
+from machincast.shared.grid import Event, Replay, Substitution
 from tests.interface_steps import Connection, date_or_none
 from tests.test_plugins import journal_says
 
@@ -86,6 +86,49 @@ def fortnight(context: Context, name: str) -> None:
 	plugins.active().points.subscribe(
 		"quinzaine", POINT, lambda _data: Substitution(lambda _event: frozenset(), lambda _event, _day: None, occurs)
 	)
+
+
+def _replaying(rerun: int, source: int, days: int) -> Substitution:
+	"""Une rediffusion : rerun rejoue la session de source qui a commencé tant de jours avant
+	(https://github.com/dascritch/machincast/issues/691)."""
+
+	def replaying(event: Event, day: date) -> Replay | None:
+		if event.id != rerun:
+			return None
+		return Replay(source, day - timedelta(days=days))
+
+	return Substitution(lambda _event: frozenset(), lambda _event, _day: None, replaying=replaying)
+
+
+@given(
+	parsers.re(
+		r"le plugin « rediffusion » qui fait rejouer à « (?P<rerun>[^»]+) » la session de « (?P<source>[^»]+) »"
+		r" (?:de la veille|de (?P<days>\d+) jours avant)$"
+	)
+)
+def rerun(context: Context, rerun: str, source: str, days: str | None) -> None:
+	found = _replaying(context.names[rerun], context.names[source], int((days) or ("1")))
+	plugins.active().points.subscribe("rediffusion", POINT, lambda _data: found)
+
+
+@given(parsers.parse("le plugin « rediffusion » qui fait rejouer à « {rerun} » la session d'un événement inconnu"))
+def lost_rerun(context: Context, rerun: str) -> None:
+	found = _replaying(context.names[rerun], -1, 1)
+	plugins.active().points.subscribe("rediffusion", POINT, lambda _data: found)
+
+
+@then(parsers.parse("à « {instant} », l'occurrence rejoue la session de « {name} » du « {day} »"))
+def replays(context: Context, instant: str, name: str, day: str) -> None:
+	found = grid.active_event(context.read, _moment(instant).astimezone())
+	assert found is not None
+	assert found.event.replaying == Replay(context.names[name], date.fromisoformat(day))
+
+
+@then(parsers.parse("à « {instant} », l'occurrence ne rejoue aucune session"))
+def replays_nothing(context: Context, instant: str) -> None:
+	found = grid.active_event(context.read, _moment(instant).astimezone())
+	assert found is not None
+	assert found.event.replaying is None
 
 
 @given("le plugin « alternance » qui ne choisit rien")

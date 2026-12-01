@@ -111,6 +111,19 @@ class Event:
 	"""Pour un événement qui revient : joue-t-il ce jour, l'un de ses jours de la semaine ? Un plugin l'espace, une
 	semaine sur deux, sur trois, sur quatre ou une fois par mois (https://github.com/dascritch/machincast/issues/661) ;
 	None, ou sans lui, il joue chacun de ses jours."""
+	replaying: "Replay | None" = field(default=None, compare=False, hash=False)
+	"""Pour l'événement qui joue l'occurrence d'un autre en rejouant l'une de ses sessions
+	(https://github.com/dascritch/machincast/issues/691) : cette session, celle de l'événement qui l'a effectivement
+	jouée."""
+
+
+@dataclass(frozen=True)
+class Replay:
+	"""La session passée qu'une occurrence rejoue (https://github.com/dascritch/machincast/issues/691) : l'événement, et
+	le jour où commence sa session."""
+
+	event: int
+	day: date
 
 
 @dataclass(frozen=True)
@@ -124,6 +137,9 @@ class Substitution:
 	occurs: Callable[[Event, date], bool | None] | None = None
 	"""Un événement qui revient joue-t-il ce jour, l'un de ses jours de la semaine
 	(https://github.com/dascritch/machincast/issues/661) ? None : le plugin ne l'espace pas."""
+	replaying: Callable[[Event, date], Replay | None] | None = None
+	"""La session passée d'un autre événement que rejoue l'occurrence de cet événement qui commence ce jour
+	(https://github.com/dascritch/machincast/issues/691) ; None, elle n'en rejoue pas."""
 
 
 SUBSTITUTIONS = "grid.substitutions"
@@ -739,7 +755,8 @@ def _substitutions() -> list[Substitution]:
 
 def substitute(events: Sequence[Event], substitutions: Sequence[Substitution]) -> list[Event]:
 	"""Les événements de la grille, sans ceux qu'un autre fait jouer ; celui qui en fait jouer sait, pour chaque jour,
-	lequel joue son occurrence (Event.played_by, https://github.com/dascritch/machincast/issues/608)."""
+	lequel joue son occurrence (Event.played_by, https://github.com/dascritch/machincast/issues/608), ou quelle session
+	passée elle rejoue (https://github.com/dascritch/machincast/issues/691)."""
 	by_id: dict[int, Event] = {}
 	for each in events:
 		by_id[each.id] = each
@@ -748,28 +765,60 @@ def substitute(events: Sequence[Event], substitutions: Sequence[Substitution]) -
 	for event in events:
 		for substitution in substitutions:
 			chosen = substitution.hidden(event)
+			if (chosen) or (substitution.replaying is not None):
+				players.setdefault(event.id, []).append(substitution)
 			if chosen:
 				hidden |= set(chosen)
-				players.setdefault(event.id, []).append(substitution)
+	resolver = _Resolver(by_id, players)
 	kept = []
 	for event in events:
 		if event.id not in hidden:
-			kept.append(_with_players(event, players.get(event.id, []), by_id))
+			kept.append(resolver.with_players(event))
 	return kept
 
 
-def _with_players(event: Event, substitutions: list[Substitution], by_id: Mapping[int, Event]) -> Event:
-	if not substitutions:
-		return event
+REPLAYS_DEPTH = 8
+"""Une rediffusion d'une rediffusion se suit, jusqu'à tant de sessions en arrière : au-delà, ou en boucle, l'occurrence se
+joue elle-même."""
 
-	def played_by(day: date) -> Event | None:
-		for substitution in substitutions:
+
+@dataclass(frozen=True)
+class _Resolver:
+	"""L'événement qui joue une occurrence, de proche en proche : une session rejouée est jouée par ce qui l'a jouée,
+	l'émission qu'un créneau en alternance a fait jouer ce jour-là, ou la session que rejouait une autre rediffusion."""
+
+	by_id: Mapping[int, Event]
+	players: Mapping[int, list[Substitution]]
+
+	def with_players(self, event: Event) -> Event:
+		if not self.players.get(event.id):
+			return event
+
+		def played_by(day: date) -> Event | None:
+			return self.played(event, day, REPLAYS_DEPTH)
+
+		return replace(event, played_by=played_by)
+
+	def played(self, event: Event, day: date, depth: int) -> Event | None:
+		"""L'événement qui joue l'occurrence de cet événement qui commence ce jour ; None, il la joue lui-même."""
+		for substitution in self.players.get(event.id, []):
+			if substitution.replaying is not None:
+				replay = substitution.replaying(event, day)
+				if replay is not None:
+					return self.replayed(replay, depth)
 			chosen = substitution.playing(event, day)
-			if (chosen is not None) and (chosen in by_id):
-				return by_id[chosen]
+			if (chosen is not None) and (chosen in self.by_id):
+				return self.by_id[chosen]
 		return None
 
-	return replace(event, played_by=played_by)
+	def replayed(self, replay: Replay, depth: int) -> Event | None:
+		"""L'événement qui a joué la session rejouée, et cette session ; None s'il n'est plus en base, ou trop loin."""
+		source = self.by_id.get(replay.event)
+		if (source is None) or (depth <= 0):
+			return None
+		played = (self.played(source, replay.day, depth - 1)) or (source)
+		session = (played.replaying) or (Replay(played.id, replay.day))
+		return replace(played, played_by=None, replaying=session)
 
 
 def read_event(connection: psycopg.Connection[TupleRow], identifier: int) -> Event | None:
