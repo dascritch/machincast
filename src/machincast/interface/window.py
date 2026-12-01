@@ -92,6 +92,7 @@ from machincast.interface import (
 	interruption,
 	key_hints,
 	lists,
+	lost,
 	plugins_page,
 	preferences,
 	service_access,
@@ -446,6 +447,7 @@ class MainWindow(QMainWindow):
 	def _fill_menus(self) -> None:
 		"""Fichier, Affichage, Onglets, Diffusion, Maintenance, Aide ; une fonction à venir a son entrée, inactive, avec
 		son ticket."""
+		lost.forget()
 		file = self.menuBar().addMenu(_("&File"))
 		# La page « Interface » : https://github.com/dascritch/machincast/issues/145 ; l'icône viendra avec
 		# https://github.com/dascritch/machincast/issues/111.
@@ -1447,6 +1449,8 @@ class MainWindow(QMainWindow):
 		return plugins_page.offered(configuration)
 
 	def _fill_plugins_menu(self) -> None:
+		if not lost.alive(self.plugins_menu, "Plugins"):
+			return
 		configuration = self._plugins_configuration()
 		if configuration is None:
 			self.plugins_menu.clear()

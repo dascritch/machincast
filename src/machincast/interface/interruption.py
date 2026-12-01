@@ -37,7 +37,7 @@ from PySide6.QtWidgets import QMenu, QWidget
 from shiboken6 import isValid
 
 from machincast.i18n import _
-from machincast.interface import display, icons
+from machincast.interface import display, icons, lost
 from machincast.interface.calendar import day_and_month
 from machincast.interface.queries import banks as banks_queries
 from machincast.interface.queries import events as events_queries
@@ -477,7 +477,10 @@ class OnAirMenu:
 
 	def offer(self, state: PlaybackState, fallback: list[Fallback]) -> None:
 		"""Les entrées suivent ce qui est à l'antenne ; une entrée inactive dit pourquoi dans son infobulle. Insérer
-		demande un sonore à l'antenne. Détruites hors de l'interface, elles se recréent d'abord."""
+		demande un sonore à l'antenne. Détruites hors de l'interface, elles se recréent d'abord ; le menu lui-même
+		détruit, rien ne se recrée (machincast.interface.lost)."""
+		if not lost.alive(self.menu, "Broadcast"):
+			return
 		if not self.alive():
 			self._rebuild()
 		for item, proposal in offer(state).items():
