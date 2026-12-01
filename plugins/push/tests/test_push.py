@@ -23,7 +23,7 @@ from zoneinfo import ZoneInfo
 import psycopg
 import pytest
 from machincast_push import antenna, implant, model, rendering, sending
-from machincast_push.antenna import Antenna, Item
+from machincast_push.antenna import Antenna, Item, Show
 from machincast_push.model import Destination, Document, Publication
 from machincast_push.pushing import FAILED, Incidents, Pusher, incident_message
 from machincast_push.rendering import Rendered
@@ -77,6 +77,7 @@ class Context:
 	outcome: sending.Outcome | None = None
 	directory: Path | None = None
 	implanted: implant.Implant | None = None
+	rendered: Rendered | None = None
 
 
 @pytest.fixture
@@ -118,6 +119,7 @@ def pusher(context: Context) -> Pusher:
 			key=context.key,
 			clock=context.clock,
 			incidents=Incidents(_write_incident),
+			grid=lambda connection: antenna.grid_shows(connection, context.clock.now()),
 			settle=0.0,
 		)
 	return context.pusher
@@ -321,10 +323,16 @@ def http_destination(context: Context, receiver: Receiver, name: str, path: str)
 
 
 def _publication(
-	context: Context, name: str, destinations: str, documents: tuple[Document, ...], *, enabled: bool
+	context: Context,
+	name: str,
+	destinations: str,
+	documents: tuple[Document, ...],
+	*,
+	enabled: bool,
+	trigger: str = model.ON_AIR,
 ) -> None:
 	names = tuple(re.findall(r"« ([^»]+) »", destinations))
-	publication = Publication(name=name, enabled=enabled, destinations=names, documents=documents)
+	publication = Publication(name=name, enabled=enabled, trigger=trigger, destinations=names, documents=documents)
 	_save(context, model.PUBLICATIONS, name, model.publication_public(publication), {})
 
 
@@ -338,6 +346,16 @@ def one_document(
 	context: Context, name: str, disabled: str | None, destinations: str, filename: str, template: str
 ) -> None:
 	_publication(context, name, destinations, (Document(filename, template),), enabled=disabled is None)
+
+
+@given(
+	parsers.re(
+		r"la publication « (?P<name>[^»]+) », déclenchée par la grille, vers (?P<destinations>(?:« [^»]+ »(?:, )?)+),"
+		r" avec le document « (?P<filename>[^»]+) » : « (?P<template>.+) »$"
+	)
+)
+def grid_document(context: Context, name: str, destinations: str, filename: str, template: str) -> None:
+	_publication(context, name, destinations, (Document(filename, template),), enabled=True, trigger=model.GRID)
 
 
 @given(
@@ -598,7 +616,7 @@ def _shown_fields(form: QFormLayout, start: str, end: str) -> str:
 		text = ""
 		if (label is not None) and (isinstance(label.widget(), QLabel)):
 			text = label.widget().text()
-		elif (spanning is not None) and (isinstance(spanning.widget(), QPushButton)):
+		if (text == "") and (spanning is not None) and (isinstance(spanning.widget(), QPushButton)):
 			text = spanning.widget().text()
 		if text == start:
 			inside = True
@@ -1098,3 +1116,136 @@ def clipboard(context: Context) -> None:
 def result_names_script(context: Context) -> None:
 	assert context.implanted is not None
 	assert context.implanted.name in window(context).result.text()
+
+
+# ─── Grille antenne (https://github.com/dascritch/machincast/issues/303) ───
+
+WEEK = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+
+
+def _at(day: str, hour: str) -> datetime:
+	return datetime.fromisoformat(f"{day}T{hour}").replace(tzinfo=PARIS)
+
+
+@given("la grille :")
+def grid(context: Context, datatable: list[list[str]]) -> None:
+	shows = []
+	for number, (name, priority, start, end) in enumerate(datatable[1:]):
+		begins = datetime.fromisoformat(start.strip()).replace(tzinfo=PARIS)
+		shows.append(
+			Show(
+				name=name.strip(),
+				public_name=name.strip(),
+				internal_name=name.strip(),
+				priority=priority.strip(),
+				start=begins,
+				end=datetime.fromisoformat(end.strip()).replace(tzinfo=PARIS),
+				event=number + 1,
+				uid=f"{number + 1}-{begins:%Y%m%d%H%M}@machincast",
+			)
+		)
+	context.antenna = dataclasses.replace(context.antenna, shows=tuple(shows))
+
+
+@when(parsers.parse("le document « {filename} » de type « {content_type} » est rendu :"))
+def document_rendered(context: Context, filename: str, content_type: str, docstring: str) -> None:
+	document = Document(filename, docstring, content_type=content_type)
+	context.rendered = rendering.render_document(document, context.antenna)
+
+
+@then("le document rendu a ses lignes finies par CRLF, et aucune de plus de 75 octets")
+def folded(context: Context) -> None:
+	assert context.rendered is not None
+	content = context.rendered.content
+	assert content.endswith(b"\r\n"), content
+	lines = content.split(b"\r\n")[:-1]
+	for line in lines:
+		assert (b"\n" not in line) and (len(line) <= rendering.FOLD), line
+
+
+@then(parsers.parse("le document rendu, déplié, contient « {text} »"))
+def unfolded_contains(context: Context, text: str) -> None:
+	assert context.rendered is not None
+	unfolded = context.rendered.content.decode("utf-8").replace("\r\n ", "")
+	assert text in unfolded, unfolded
+
+
+def _event(
+	empty_database: Owner, name: str, public: str | None, priority: str, start: datetime, end: datetime, days: list[str]
+) -> int:
+	row = empty_database.execute(
+		"INSERT INTO events (internal_name, public_name, priority, starts_at, ends_at, recurrence_days)"
+		" VALUES (%s, %s, %s, %s, %s, %s::weekday[]) RETURNING id",
+		(name, public, priority, start, end, days),
+	).fetchone()
+	assert row is not None
+	return int(str(row[0]))
+
+
+@given(
+	parsers.parse(
+		"dans la base, l'émission « {name} », au nom public « {public} », chaque jour de {start} à {end}, depuis le {day}"
+	)
+)
+def daily_show(context: Context, empty_database: Owner, name: str, public: str, start: str, end: str, day: str) -> None:
+	context.events[name] = _event(empty_database, name, public, "show", _at(day, start), _at(day, end), WEEK)
+
+
+@given(parsers.parse("dans la base, l'émission « {name} » a sa session du {day} annulée"))
+def skipped(context: Context, empty_database: Owner, name: str, day: str) -> None:
+	empty_database.execute("INSERT INTO event_skips (event_id, day) VALUES (%s, %s)", (context.events[name], day))
+
+
+@given(parsers.parse("dans la base, le spécial « {name} », le {day} de {start} à {end}"))
+def special(context: Context, empty_database: Owner, name: str, day: str, start: str, end: str) -> None:
+	context.events[name] = _event(empty_database, name, None, "special", _at(day, start), _at(day, end), [])
+
+
+@given(parsers.parse("dans la base, le fil musical « {name} », chaque jour de {start} à {end}"))
+def feed(context: Context, empty_database: Owner, name: str, start: str, end: str) -> None:
+	day = NOW.date().isoformat()
+	context.events[name] = _event(
+		empty_database, name, None, "background_programming", _at(day, start), _at(day, end), WEEK
+	)
+
+
+@when(parsers.parse("Machin player relit la grille, le {day} à {hour}"))
+def grid_reread(context: Context, day: str, hour: str) -> None:
+	context.clock = FixedClock(_at(day, hour))
+	if context.pusher is not None:
+		context.pusher.clock = context.clock
+	pusher(context).push(model.GRID)
+
+
+@then(parsers.parse("le répertoire local de « {name} » contient bientôt « {filename} » :"))
+def locally_written_lines(name: str, filename: str, docstring: str) -> None:
+	path = _local(name) / filename
+
+	def written() -> bool:
+		return (path.is_file()) and (path.read_text(encoding="utf-8").removesuffix("\n") == docstring)
+
+	eventually(written, f"{path}")
+
+
+@when(parsers.parse("j'ajoute un document du modèle « {label} »"))
+def adds_example(context: Context, label: str) -> None:
+	window(context).publications.add_document_from(label)
+
+
+@then(parsers.parse("le document ajouté est « {filename} », de type « {content_type} »"))
+def example_added(context: Context, filename: str, content_type: str) -> None:
+	tab = window(context).publications
+	assert (tab.filename.text(), tab.content_type.currentText()) == (filename, content_type)
+
+
+@when(parsers.parse("je règle le déclencheur « {label} »"))
+def sets_trigger(context: Context, label: str) -> None:
+	combo = window(context).publications.trigger
+	index = combo.findText(label)
+	assert index >= 0, label
+	combo.setCurrentIndex(index)
+
+
+@then(parsers.parse("la publication « {name} » est en base, déclenchée par « {trigger} »"))
+def trigger_saved(context: Context, name: str, trigger: str) -> None:
+	assert _stored(context, model.PUBLICATIONS, name).public["trigger"] == trigger

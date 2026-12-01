@@ -40,6 +40,7 @@ from machincast.shared.grid import Occurrence
 
 SERVICE_START = "player.service_start"
 SERVICE_STOP = "player.service_stop"
+GRID_REREAD = "player.grid_reread"
 EVENT_START = "player.event_start"
 EVENT_STOP = "player.event_stop"
 SEQUENCE_START = "player.sequence_start"

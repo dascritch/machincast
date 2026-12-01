@@ -4,7 +4,9 @@ d'événement ou de titre (https://github.com/dascritch/machincast/issues/123), 
 
 - Dans Machin player, les points « player.event_start » et « player.sound_start » font rendre les documents de chaque
   publication active, puis les envoyer à chacune de ses destinations, dans son propre fil (machincast_push.pushing) ;
-  « player.service_stop » arrête les fils.
+  « player.service_stop » arrête les fils. Les publications de la grille se rendent au démarrage (« player.service_start »),
+  à chaque demande de relire la grille (« player.grid_reread ») et chaque heure
+  (https://github.com/dascritch/machincast/issues/303).
 - Dans Machin interface, la fenêtre du plugin, menu « Plugins » (machincast_push.window) : les publications et les
   destinations, leurs réglages, les secrets des destinations, les templates des documents, et les essais.
 
@@ -44,12 +46,16 @@ def player_pusher(plugin: Plugin) -> Pusher:
 	def read_antenna(connection: Connection) -> antenna.Antenna:
 		return antenna.build(connection, plugin.context.playing, configuration.metadata, clock.now())
 
+	def read_grid(connection: Connection) -> tuple[antenna.Show, ...]:
+		return antenna.grid_shows(connection, clock.now())
+
 	return Pusher(
 		connect=connect,
 		antenna=read_antenna,
 		key=configuration.parameters.key,
 		clock=clock,
 		incidents=Incidents(write_incident),
+		grid=read_grid,
 	)
 
 
@@ -60,6 +66,8 @@ def register(plugin: Plugin) -> None:
 		plugin.on("player.event_start", pusher.announce)
 		plugin.on("player.sound_start", pusher.announce)
 		plugin.on("player.service_stop", pusher.close)
+		plugin.on("player.service_start", pusher.start_grid_clock)
+		plugin.on("player.grid_reread", pusher.announce_grid)
 		return
 	if plugin.context.executable == "Machin_interface":
 		from machincast_push import window

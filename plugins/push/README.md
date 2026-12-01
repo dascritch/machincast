@@ -51,6 +51,27 @@ filename = "emission.jpg"
 content_type = "image/jpeg"
 source = "file"                    # le template donne le chemin d'un fichier du poste, envoyé tel quel
 template = "/srv/images/{{ event(0).internal_name }}.jpg"
+
+# La grille, en calendrier, à chaque changement de la grille, et chaque heure (#303).
+[parameters.push_publication.grille]
+trigger = "grid"
+destinations = ["rds"]
+
+[[parameters.push_publication.grille.documents]]
+filename = "grille.ics"
+content_type = "text/calendar"
+template = """BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//MachinCast//push//FR
+{% for show in grid() %}BEGIN:VEVENT
+UID:{{ show.uid }}
+DTSTAMP:{{ now | ics_date }}
+DTSTART:{{ show.start | ics_date }}
+DTEND:{{ show.end | ics_date }}
+SUMMARY:{{ show.name | ics }}
+END:VEVENT
+{% endfor %}END:VCALENDAR
+"""
 ```
 
 En HTTP, `{filename}` dans l'adresse devient le nom de fichier de chaque document : une demande par document.

@@ -10,8 +10,8 @@ Deux notions, chacune une portée de la table parameters (machincast.shared.para
   fichier du poste dont le template donne le chemin (une image JPEG) ; tous partent ensemble, à chaque déclenchement,
   vers chacune de ses destinations.
 
-Une destination sert donc à plusieurs publications : un seul implant PHP reçoit le document de l'antenne et, demain, le
-calendrier de la semaine (https://github.com/dascritch/machincast/issues/303). Un réglage absent ou invalide prend sa
+Une destination sert donc à plusieurs publications : un seul implant PHP reçoit le document de l'antenne et le
+calendrier de la grille (https://github.com/dascritch/machincast/issues/303). Un réglage absent ou invalide prend sa
 valeur par défaut.
 """
 
@@ -38,9 +38,10 @@ HTTP, IMPLANT, LOCAL = "http", "implant", "local"
 TRANSPORTS = (HTTP, IMPLANT, LOCAL)
 """Les modes d'envoi : HTTP, l'implant PHP du plugin (https://github.com/dascritch/machincast/issues/665), ou le test
 local, qui écrit les documents dans un répertoire de /tmp, sans rien envoyer (sending.local_directory)."""
-ON_AIR = "on_air"
-TRIGGERS = (ON_AIR,)
-"""Les déclencheurs : le changement d'événement ou de titre ; les autres viendront avec leurs tickets."""
+ON_AIR, GRID = "on_air", "grid"
+TRIGGERS = (ON_AIR, GRID)
+"""Les déclencheurs : le changement d'événement ou de titre, ou celui de la grille, relue aussi chaque heure
+(https://github.com/dascritch/machincast/issues/303) ; les autres viendront avec leurs tickets."""
 TEMPLATE, FILE = "template", "file"
 SOURCES = (TEMPLATE, FILE)
 """Ce que rend le template d'un document : le document lui-même, ou le chemin d'un fichier du poste à envoyer tel quel."""

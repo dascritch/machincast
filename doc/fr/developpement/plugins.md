@@ -128,6 +128,7 @@ def register(plugin):
 | --- | --- | --- |
 | `player.service_start` | la diffusion démarre | `instant` |
 | `player.service_stop` | la diffusion s'arrête | `instant`, `error` (`None` pour un arrêt demandé) |
+| `player.grid_reread` | l'interface demande de relire la grille, après un événement ou une session changés ([#303](https://github.com/dascritch/machincast/issues/303)) | `instant` |
 | `player.event_start` | un événement prend l'antenne | `instant`, `event`, `name`, `public_name`, `priority`, `start` et `end` de l'occurrence, `playing` (l'événement qu'il fait jouer quand il prête son nom) |
 | `player.event_stop` | il la quitte | celles de son début, à l'`instant` de sa fin |
 | `player.sequence_start` | une séquence commence | `instant`, `sequence`, `name`, `public_name`, `event`, `event_name` |

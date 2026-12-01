@@ -89,6 +89,10 @@ CORE: dict[str, str] = {
 		"notified by Machin player when its broadcast stops, with “instant” and “error”, None for a stop asked for "
 		"(https://github.com/dascritch/machincast/issues/589)"
 	),
+	"player.grid_reread": (
+		"notified by Machin player when it is asked to reread the grid, after an event or a session changed, with "
+		"“instant” (https://github.com/dascritch/machincast/issues/303)"
+	),
 	"player.event_start": (
 		"notified by Machin player when an event goes on air, with “instant”, “event”, “name”, “public_name”, "
 		"“priority”, “start” and “end” of the occurrence, and “playing”, the event it plays when it lends its name "

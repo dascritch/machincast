@@ -21,7 +21,7 @@ import html
 import json
 import traceback
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 from jinja2 import StrictUndefined, TemplateError, TemplateSyntaxError
@@ -85,6 +85,42 @@ def day(value: object) -> str:
 	return ""
 
 
+def ics(value: object) -> str:
+	"""Le texte échappé pour une valeur iCalendar (RFC 5545) : « \\ », « ; », « , » et les retours à la ligne."""
+	text = str(_finalize(value))
+	for character, escaped in (("\\", "\\\\"), (";", "\\;"), (",", "\\,"), ("\r\n", "\\n"), ("\n", "\\n")):
+		text = text.replace(character, escaped)
+	return text
+
+
+def ics_date(value: object) -> str:
+	"""Une heure iCalendar, en UTC : 20261201T060000Z."""
+	if isinstance(value, datetime):
+		return f"{value.astimezone(UTC):%Y%m%dT%H%M%SZ}"
+	return ""
+
+
+CALENDAR = "text/calendar"
+FOLD = 75
+"""La plus longue ligne d'un document iCalendar, en octets, avant de la plier (RFC 5545, 3.1)."""
+
+
+def fold(text: str) -> str:
+	"""Un document iCalendar tel que le veut la RFC 5545 : chaque ligne finie par CRLF, et pliée à FOLD octets, sa suite
+	commençant par une espace, sans couper un caractère."""
+	lines = []
+	for line in text.replace("\r\n", "\n").split("\n"):
+		if line != "":
+			current = ""
+			for character in line:
+				if len((current + character).encode("utf-8")) > FOLD:
+					lines.append(current)
+					current = " "
+				current += character
+			lines.append(current)
+	return "\r\n".join(lines) + "\r\n"
+
+
 def environment() -> SandboxedEnvironment:
 	found = SandboxedEnvironment(undefined=StrictUndefined, finalize=_finalize, autoescape=False)
 	found.filters["xml"] = xml
@@ -93,6 +129,8 @@ def environment() -> SandboxedEnvironment:
 	found.filters["hour"] = hour
 	found.filters["iso"] = iso
 	found.filters["date"] = day
+	found.filters["ics"] = ics
+	found.filters["ics_date"] = ics_date
 	return found
 
 
@@ -109,7 +147,9 @@ def render(template: str, antenna: Antenna, channel: str = "") -> str:
 	"""Le document que rend le template ; lève RenderingError, avec sa ligne, pour un template fautif."""
 	try:
 		compiled = environment().from_string(template)
-		return compiled.render(event=antenna.event, title=antenna.title, now=antenna.now, channel=channel)
+		return compiled.render(
+			event=antenna.event, title=antenna.title, grid=antenna.grid, now=antenna.now, channel=channel
+		)
 	except TemplateSyntaxError as error:
 		raise RenderingError(error.lineno, str(error.message)) from None
 	except (TemplateError, LookupError, TypeError, ValueError, AttributeError) as error:
@@ -145,6 +185,8 @@ def _file(path_text: str) -> bytes:
 def render_document(document: Document, antenna: Antenna, publication: str = "") -> Rendered:
 	"""Le document rendu : son template, encodé dans son encodage, ou le fichier du poste dont il donne le chemin."""
 	text = render(document.template, antenna, publication)
+	if document.content_type.startswith(CALENDAR):
+		text = fold(text)
 	if document.source == FILE:
 		return Rendered(document.filename, document.content_type, _file(text))
 	return Rendered(document.filename, document.content_type, text.encode(document.encoding, errors="replace"))

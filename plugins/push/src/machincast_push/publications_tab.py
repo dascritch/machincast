@@ -11,7 +11,10 @@ fichier).
 - « Tester l'envoi » envoie ces documents d'exemple à chaque destination cochée, une seule tentative, et dit chaque
   réponse.
 - « Refaire l'envoi » envoie les documents de l'antenne du moment : la base, et l'état que publie Machin player sur sa
-  socket d'état, s'il diffuse.
+  socket d'état, s'il diffuse ; pour une publication de la grille, les émissions et les spéciaux à venir.
+
+« Ajouter un document… » part d'un document vide ou d'un modèle (machincast_push.examples) : l'antenne en XML, la grille
+en iCalendar ou en HTML (https://github.com/dascritch/machincast/issues/303).
 
 « Enregistrer » écrit la publication dans la table parameters, au rôle de l'interface ; Machin player la prend à son
 prochain envoi. Un nom de fichier que l'implant PHP d'une destination cochée refuserait est refusé.
@@ -19,6 +22,7 @@ prochain envoi. Un nom de fichier que l'implant PHP d'une destination cochée re
 
 import tempfile
 import threading
+from dataclasses import replace
 from pathlib import Path
 
 import psycopg
@@ -42,21 +46,19 @@ from PySide6.QtWidgets import (
 
 from machincast.configuration import PLUGIN_NAME
 from machincast.shared import parameters
-from machincast_push import antenna, implant, model, rendering, sending
+from machincast_push import antenna, examples, implant, model, rendering, sending
 from machincast_push.model import Destination, Document, Publication
 from machincast_push.rendering import Rendered
 from machincast_push.texts import t
 from machincast_push.window import Shared, read_state
 
-DEFAULT_TEMPLATE = """<?xml version="1.0" encoding="UTF-8"?>
-<onair>
-	<event>{{ event(0).name | xml }}</event>
-	<title>{{ title(0).name | xml }}</title>
-	<next>{{ title(-1).name | xml }}</next>
-</onair>
-"""
-DEFAULT_DOCUMENT = Document(filename="onair.xml", template=DEFAULT_TEMPLATE)
-TRIGGER_LABELS = ((model.ON_AIR, "At each change of event or title"),)
+DEFAULT_DOCUMENT = examples.EXAMPLES[0].document
+TRIGGER_LABELS = (
+	(model.ON_AIR, "At each change of event or title"),
+	(model.GRID, "At each change of the grid, and every hour"),
+)
+EMPTY = "Empty document"
+"""Le choix d'un document vide, avant les modèles (machincast_push.examples)."""
 SOURCE_LABELS = (
 	(model.TEMPLATE, "The document"),
 	(model.FILE, "The path of a file of the computer, sent as it is"),
@@ -351,9 +353,38 @@ class PublicationsTab(QWidget):
 				self.document_list.setCurrentRow(row)
 
 	def _ask_document(self) -> None:
-		name, accepted = QInputDialog.getText(self, t("New document"), t("File name of the document:"))
-		if accepted:
+		"""Demande un modèle, ou un document vide, puis son nom de fichier, que le modèle propose."""
+		labels = [t(EMPTY)]
+		for found in examples.EXAMPLES:
+			labels.append(t(found.label))
+		label, accepted = QInputDialog.getItem(self, t("New document"), t("Start from:"), labels, 0, False)
+		if not accepted:
+			return
+		chosen = examples.example(label)
+		proposed = ""
+		if chosen is not None:
+			proposed = chosen.document.filename
+		name, accepted = QInputDialog.getText(
+			self, t("New document"), t("File name of the document:"), QLineEdit.EchoMode.Normal, proposed
+		)
+		if not accepted:
+			return
+		if chosen is None:
 			self.add_document(name.strip())
+			return
+		self.add_document_from(chosen.label, name.strip())
+
+	def add_document_from(self, label: str, filename: str = "") -> None:
+		"""Un nouveau document du modèle de ce nom, en anglais ou traduit, sous ce nom de fichier, sinon le sien."""
+		chosen = examples.example(label)
+		if chosen is None:
+			return
+		self._store_document()
+		document = chosen.document
+		if filename != "":
+			document = replace(document, filename=filename)
+		self.drafts.append(document)
+		self._fill_documents(len(self.drafts) - 1)
 
 	def add_document(self, filename: str) -> None:
 		"""Un nouveau document, vide, sous ce nom de fichier."""
@@ -483,9 +514,12 @@ class PublicationsTab(QWidget):
 		"""Envoie les documents de l'antenne du moment à chaque destination cochée, une seule tentative."""
 		configuration = self.shared.configuration
 		state = read_state(configuration.player.state_socket)
+		now = self.shared.clock.now()
 		try:
 			with self.shared.open_base() as connection:
-				found = antenna.build(connection, state, configuration.metadata, self.shared.clock.now())
+				found = antenna.build(connection, state, configuration.metadata, now)
+				if self.trigger.currentData() == model.GRID:
+					found = replace(found, shows=antenna.grid_shows(connection, now))
 		except psycopg.Error as error:
 			self.shared.tell(t("The antenna cannot be read: {error}").format(error=error))
 			return
