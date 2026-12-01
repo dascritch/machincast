@@ -25,3 +25,4 @@ Un nom vide ou déjà pris, même avec d'autres majuscules, est refusé : le mes
 Un genre retiré quitte les événements qui l'avaient : ils reprennent la couleur de leur priorité.
 
 Machin webserver relit les couleurs au plus toutes les 30 secondes.
+Machin player aussi, pour la grille que publie le plugin « Push », en calendrier ou en tableau HTML ([#303](https://github.com/dascritch/machincast/issues/303)) : chaque ligne du tableau prend la couleur de son émission.

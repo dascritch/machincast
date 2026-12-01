@@ -55,6 +55,7 @@ template = "/srv/images/{{ event(0).internal_name }}.jpg"
 # La grille, en calendrier, à chaque changement de la grille, et chaque heure (#303).
 [parameters.push_publication.grille]
 trigger = "grid"
+days = 14                          # les jours publiés, du début du jour, de 1 à 92
 destinations = ["rds"]
 
 [[parameters.push_publication.grille.documents]]

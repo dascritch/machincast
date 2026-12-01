@@ -2,8 +2,9 @@
 sa priorité, dans le calendrier de Machin interface, celui de Machin webserver et les tableaux d'airplay
 (https://github.com/dascritch/machincast/issues/628).
 
-- Dans Machin interface et Machin webserver, la réponse au point « grid.event_colour »
-  (machincast_color_the_shows.palette, https://github.com/dascritch/machincast/issues/635).
+- Dans Machin interface, Machin webserver et Machin player, la réponse au point « grid.event_colour »
+  (machincast_color_the_shows.palette, https://github.com/dascritch/machincast/issues/635) ; dans Machin player, pour
+  la grille que publie le plugin « push » (https://github.com/dascritch/machincast/issues/303), en lecture seule.
 - Dans Machin interface, la section « Genre » de la fiche d'un événement (machincast_color_the_shows.section), et la
   fenêtre du plugin, menu « Plugins », qui règle les genres et les couleurs (machincast_color_the_shows.settings).
 """
@@ -15,7 +16,7 @@ from machincast.plugins import Plugin
 from machincast_color_the_shows import queries
 from machincast_color_the_shows.palette import Palette
 
-ROLES = {"Machin_interface": Role.INTERFACE, "Machin_webserver": Role.INTRANET}
+ROLES = {"Machin_interface": Role.INTERFACE, "Machin_webserver": Role.INTRANET, "Machin_player": Role.PLAYBACK}
 
 
 def register(plugin: Plugin) -> None:

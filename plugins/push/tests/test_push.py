@@ -30,18 +30,20 @@ from machincast_push.rendering import Rendered
 from machincast_push.window import PushWindow
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtWidgets import QComboBox, QFormLayout, QLabel, QLineEdit, QListWidget, QPushButton, QWidget
+from PySide6.QtWidgets import QComboBox, QFormLayout, QLabel, QLineEdit, QListWidget, QPushButton, QSpinBox, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from receiver import Receiver
 from tests.database_fixtures import configuration_test, sample_database_parameters
 
 from conftest import PLUGIN
+from machincast import plugins
 from machincast.clock import FixedClock
 from machincast.configuration import Configuration, Metadata, Parameters, Player
 from machincast.database import Role, open_connection
 from machincast.player.saving import record
 from machincast.shared import parameters
+from machincast.shared.colours import EVENT_COLOUR
 
 scenarios(str(PLUGIN / "tests" / "features" / "push.feature"))
 
@@ -119,7 +121,7 @@ def pusher(context: Context) -> Pusher:
 			key=context.key,
 			clock=context.clock,
 			incidents=Incidents(_write_incident),
-			grid=lambda connection: antenna.grid_shows(connection, context.clock.now()),
+			grid=lambda connection, days: antenna.grid_shows(connection, context.clock.now(), days),
 			settle=0.0,
 		)
 	return context.pusher
@@ -330,9 +332,12 @@ def _publication(
 	*,
 	enabled: bool,
 	trigger: str = model.ON_AIR,
+	days: int = model.GRID_DAYS,
 ) -> None:
 	names = tuple(re.findall(r"« ([^»]+) »", destinations))
-	publication = Publication(name=name, enabled=enabled, trigger=trigger, destinations=names, documents=documents)
+	publication = Publication(
+		name=name, enabled=enabled, trigger=trigger, destinations=names, documents=documents, days=days
+	)
 	_save(context, model.PUBLICATIONS, name, model.publication_public(publication), {})
 
 
@@ -350,12 +355,22 @@ def one_document(
 
 @given(
 	parsers.re(
-		r"la publication « (?P<name>[^»]+) », déclenchée par la grille, vers (?P<destinations>(?:« [^»]+ »(?:, )?)+),"
-		r" avec le document « (?P<filename>[^»]+) » : « (?P<template>.+) »$"
+		r"la publication « (?P<name>[^»]+) », déclenchée par la grille(?: sur (?P<days>\d+) jours)?,"
+		r" vers (?P<destinations>(?:« [^»]+ »(?:, )?)+), avec le document « (?P<filename>[^»]+) » : « (?P<template>.+) »$"
 	)
 )
-def grid_document(context: Context, name: str, destinations: str, filename: str, template: str) -> None:
-	_publication(context, name, destinations, (Document(filename, template),), enabled=True, trigger=model.GRID)
+def grid_document(
+	context: Context, name: str, days: str | None, destinations: str, filename: str, template: str
+) -> None:
+	_publication(
+		context,
+		name,
+		destinations,
+		(Document(filename, template),),
+		enabled=True,
+		trigger=model.GRID,
+		days=int((days) or (model.GRID_DAYS)),
+	)
 
 
 @given(
@@ -1246,6 +1261,54 @@ def sets_trigger(context: Context, label: str) -> None:
 	combo.setCurrentIndex(index)
 
 
-@then(parsers.parse("la publication « {name} » est en base, déclenchée par « {trigger} »"))
-def trigger_saved(context: Context, name: str, trigger: str) -> None:
-	assert _stored(context, model.PUBLICATIONS, name).public["trigger"] == trigger
+@then(parsers.parse("la publication « {name} » est en base, déclenchée par « {trigger} », sur {days:d} jours"))
+def trigger_saved(context: Context, name: str, trigger: str, days: int) -> None:
+	public = _stored(context, model.PUBLICATIONS, name).public
+	assert (public["trigger"], public["days"]) == (trigger, days)
+
+
+@when(parsers.parse("je règle la grille publiée sur {days:d} jours"))
+def sets_days(context: Context, days: int) -> None:
+	window(context).publications.days.setValue(days)
+
+
+@then(parsers.parse("le champ « {label} » est masqué"))
+def hidden_field(context: Context, label: str) -> None:
+	tab = window(context).publications
+	assert not tab.form.isRowVisible(_field(tab.form, label))
+
+
+@then(parsers.parse("le champ « {label} » montre « {text} »"))
+def field_shows(context: Context, label: str, text: str) -> None:
+	tab = window(context).publications
+	found = _field(tab.form, label)
+	assert tab.form.isRowVisible(found)
+	assert isinstance(found, QSpinBox)
+	assert found.text() == text
+
+
+def _colouring(colours: dict[str, str], by_priority: dict[str, str]) -> Callable[[Any], str | None]:
+	"""La réponse d'un plugin au point « grid.event_colour » : la couleur d'un événement, par son nom interne, sinon
+	celle de sa priorité."""
+
+	def answer(data: Any) -> str | None:
+		event = data.get("event")
+		if event is not None:
+			with _player() as connection:
+				row = connection.execute("SELECT internal_name FROM events WHERE id = %s", (event,)).fetchone()
+			if (row is not None) and (str(row[0]) in colours):
+				return colours[str(row[0])]
+		return by_priority.get(str(data.get("priority")))
+
+	return answer
+
+
+@given(parsers.re(r"un plugin qui colore (?P<pairs>(?:« [^»]+ » en « [^»]+ »(?:, )?)+), et rien d'autre$"))
+def colouring_events(pairs: str) -> None:
+	colours = dict(re.findall(r"« ([^»]+) » en « ([^»]+) »", pairs))
+	plugins.active().points.subscribe("couleurs", EVENT_COLOUR, _colouring(colours, {}))
+
+
+@given(parsers.parse("un plugin qui colore les émissions en « {show} » et les spéciaux en « {special} »"))
+def colouring_priorities(show: str, special: str) -> None:
+	plugins.active().points.subscribe("couleurs", EVENT_COLOUR, _colouring({}, {"show": show, "special": special}))

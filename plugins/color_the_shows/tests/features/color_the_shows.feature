@@ -47,6 +47,12 @@ Fonctionnalité: Les couleurs des émissions, par genre, dans les calendriers et
 		Et « Imprévu » et « Panne » gardent la couleur du cœur
 		Et le bloc de « Jazz à FIP » du calendrier est « #5b8def », son nom en noir à l'antenne
 
+	Scénario: Machin player lit les couleurs, pour la grille que publie le plugin « push »
+		Étant donné le genre « jazz » de « Jazz à FIP »
+		Et le plugin des couleurs des émissions, chargé dans « Machin_player »
+		Alors la couleur de « Jazz à FIP » est « #5b8def »
+		Et la couleur de « Le débat » est « #8fd19e »
+
 	Scénario: Dans un tableau d'airplay, seul un événement qui a un genre a un trait
 		Étant donné le genre « reggae » de « Jazz à FIP »
 		Et le plugin des couleurs des émissions, chargé dans « Machin_interface »
@@ -76,7 +82,7 @@ Fonctionnalité: Les couleurs des émissions, par genre, dans les calendriers et
 			| binaire          | points                                                                         |
 			| Machin_interface | « grid.event_colour », « interface.event_card », « interface.plugin_window » |
 			| Machin_webserver  | « grid.event_colour »                                                          |
-			| Machin_player    | aucun point                                                                    |
+			| Machin_player    | « grid.event_colour »                                                          |
 
 	# ─── La section de la fiche ────────────────────────────
 

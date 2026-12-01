@@ -2,7 +2,9 @@
 
 Chacun un document prêt à adapter : son nom de fichier, son type de contenu et son template. Les deux modèles de la grille
 rendent les émissions et les spéciaux à venir, grid(), pour une publication déclenchée par la grille : un calendrier
-iCalendar, auquel un agenda d'ordiphone, Nextcloud ou Google Agenda s'abonnent par son adresse, et un tableau HTML.
+iCalendar, auquel un agenda d'ordiphone, Nextcloud ou Google Agenda s'abonnent par son adresse, et un tableau HTML, chaque
+ligne à la couleur de l'émission quand un plugin la donne, comme celui des couleurs des émissions
+(https://github.com/dascritch/machincast/issues/628).
 """
 
 from dataclasses import dataclass
@@ -35,7 +37,7 @@ END:VEVENT
 GRID_HTML = """<table class="grille">
 	<thead><tr><th>Jour</th><th>Début</th><th>Fin</th><th>Émission</th></tr></thead>
 	<tbody>
-{% for show in grid() %}		<tr><td>{{ show.start | date }}</td><td>{{ show.start | hour }}</td><td>{{ show.end | hour }}</td><td>{{ show.name | xml }}</td></tr>
+{% for show in grid() %}		<tr{% if show.colour %} style="background-color: {{ show.colour }}; color: {{ show.text_colour }}"{% endif %}><td>{{ show.start | date }}</td><td>{{ show.start | hour }}</td><td>{{ show.end | hour }}</td><td>{{ show.name | xml }}</td></tr>
 {% endfor %}	</tbody>
 </table>
 """

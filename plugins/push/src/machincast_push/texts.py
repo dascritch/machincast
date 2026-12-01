@@ -66,6 +66,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Trigger": "Déclencheur",
 		"At each change of event or title": "À chaque changement d'événement ou de titre",
 		"At each change of the grid, and every hour": "À chaque changement de la grille, et chaque heure",
+		"Grid published": "Grille publiée",
+		" days, from the start of the day": " jours, du début du jour",
 		"Empty document": "Document vide",
 		"Start from:": "Partir de :",
 		"On air, in XML": "Antenne, en XML",

@@ -103,8 +103,9 @@ La grille des émissions et des spéciaux se publie en calendrier, pour que les 
 
 1. Une destination qui dépose les fichiers là où un agenda peut les lire : l'implant PHP de notre site, par exemple.
 2. **Nouvelle publication…**, `grille`, au déclencheur **À chaque changement de la grille, et chaque heure**, cochée vers cette destination.
+	**Grille publiée** règle les jours qu'elle couvre, du début du jour : 14 par défaut, de 1 à 92.
 3. **Ajouter un document…**, **Grille, en iCalendar** : le document `grille.ics`, de type `text/calendar`.
-	**Grille, en HTML** ajoute de même `grille.html`, un tableau à intégrer dans une page du site.
+	**Grille, en HTML** ajoute de même `grille.html`, un tableau à intégrer dans une page du site, chaque ligne à la couleur de son émission quand le plugin « Couleurs des émissions » est activé.
 4. **Enregistrer**, puis **Refaire l'envoi** pour la première publication.
 
 Le calendrier est alors à l'adresse du fichier, par exemple `https://radio.example/grille.ics`, à laquelle on s'abonne :
@@ -117,7 +118,7 @@ L'agenda relit l'adresse à son rythme, de quelques minutes à quelques heures s
 Chaque session garde son identifiant d'une publication à l'autre : une session décalée se déplace dans l'agenda, une session annulée en disparaît.
 
 Machin player publie la grille à son démarrage, à chaque changement fait dans l'interface (un événement créé ou modifié, une session annulée ou décalée), et chaque heure, pour suivre les jours qui passent ; elle ne repart que si elle a changé.
-Elle couvre 14 jours à partir du jour même, les émissions et les spéciaux seuls, sans le fil musical.
+Elle couvre les jours réglés à partir du jour même, les émissions et les spéciaux seuls, sans le fil musical.
 
 | Balise | Ce qu'elle donne |
 | --- | --- |
@@ -126,6 +127,7 @@ Elle couvre 14 jours à partir du jour même, les émissions et les spéciaux se
 | `show.priority` | `show` pour une émission, `special` pour un spécial. |
 | `show.start`, `show.end` | Le début et la fin de la session. |
 | `show.uid` | L'identifiant de la session, pour un agenda. |
+| `show.colour`, `show.text_colour` | La couleur de l'émission, `#5b8def`, que donne le plugin « Couleurs des émissions » ([#628](https://github.com/dascritch/machincast/issues/628)), et le texte, noir ou blanc, le plus lisible dessus ; vides sans ce plugin. |
 
 | Filtre | Ce qu'il fait |
 | --- | --- |

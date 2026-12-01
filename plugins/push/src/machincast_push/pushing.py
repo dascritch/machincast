@@ -20,7 +20,7 @@ import logging
 import queue
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -30,7 +30,7 @@ from psycopg.rows import TupleRow
 from machincast.clock import Clock
 from machincast.shared.parameters import WrongSecretKey
 from machincast_push import model, rendering, sending
-from machincast_push.antenna import Antenna, Show
+from machincast_push.antenna import Antenna, Show, within
 from machincast_push.model import Destination, Publication
 from machincast_push.rendering import Rendered
 from machincast_push.texts import t
@@ -120,8 +120,9 @@ class Pusher:
 	key: str | None
 	clock: Clock
 	incidents: Incidents
-	grid: Callable[[Connection], tuple[Show, ...]] | None = None
-	"""La grille à venir, pour les publications de la grille (https://github.com/dascritch/machincast/issues/303)."""
+	grid: Callable[[Connection, int], tuple[Show, ...]] | None = None
+	"""La grille à venir, tant de jours du début du jour, pour les publications de la grille
+	(https://github.com/dascritch/machincast/issues/303)."""
 	settle: float = SETTLE
 	sent: dict[tuple[str, str, str], bytes] = field(default_factory=dict)
 	"""Le dernier contenu envoyé, ou en cours d'envoi, par publication, destination et nom de fichier."""
@@ -190,15 +191,17 @@ class Pusher:
 	def _read(self, connection: Connection, trigger: str, publications: dict[str, Publication]) -> Antenna | None:
 		"""L'antenne, ou la grille, selon le déclencheur ; None sans publication à rendre."""
 		wanted = False
+		days = 1
 		for publication in publications.values():
 			if (publication.enabled) and (publication.trigger == trigger):
 				wanted = True
+				days = max(days, publication.days)
 		if not wanted:
 			return None
 		if trigger == model.GRID:
 			shows: tuple[Show, ...] = ()
 			if self.grid is not None:
-				shows = self.grid(connection)
+				shows = self.grid(connection, days)
 			return Antenna(now=self.clock.now(), shows=shows)
 		return self.antenna(connection)
 
@@ -216,6 +219,8 @@ class Pusher:
 		return found
 
 	def _publish(self, publication: Publication, destinations: dict[str, Destination], antenna: Antenna) -> None:
+		if publication.trigger == model.GRID:
+			antenna = replace(antenna, shows=within(antenna.shows, antenna.now, publication.days))
 		rendered = self._render(publication, antenna)
 		for name in publication.destinations:
 			destination = destinations.get(name)
