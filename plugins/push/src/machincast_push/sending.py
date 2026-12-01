@@ -13,17 +13,23 @@ premier succès. Les autres modes d'envoi (sftp, S3, e-mail…) viendront avec l
 """
 
 import base64
+import getpass
+import json
+import os
+import tempfile
 import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 from machincast_push import implant
 from machincast_push.model import (
 	FILE_NAME_PLACEHOLDER,
 	IMPLANT,
 	IMPLANT_TOKEN,
+	LOCAL,
 	PASSWORD,
 	PRIVATE_KEY,
 	TOKEN,
@@ -32,6 +38,10 @@ from machincast_push.model import (
 )
 from machincast_push.rendering import Rendered
 
+LOCAL_ROOT = Path(tempfile.gettempdir())
+"""Où le test local écrit : un répertoire par compte, machincast-push-<compte>, puis un par destination."""
+TEST_FILE = "machincast_test.json"
+"""Le document d'essai de « Tester la destination », d'un nom que l'implant PHP accepte."""
 TIMEOUT = 10.0
 """Le délai d'une demande, en secondes."""
 SCHEMES = ("http://", "https://")
@@ -115,10 +125,47 @@ def http_attempt(destination: Destination, documents: Sequence[Rendered]) -> Out
 	return outcome
 
 
+def local_directory(destination: Destination) -> Path:
+	"""Le répertoire du test local de la destination : /tmp/machincast-push-<compte>/<destination>. Un répertoire par
+	compte : le service de diffusion et l'interface, sous deux comptes, n'écrivent pas l'un chez l'autre."""
+	return LOCAL_ROOT / f"machincast-push-{getpass.getuser()}" / destination.name
+
+
+def plain_name(filename: str) -> bool:
+	"""Un nom de fichier seul, qui reste dans son répertoire : ni chemin, ni fichier caché."""
+	return (filename != "") and (Path(filename).name == filename) and (not filename.startswith("."))
+
+
+def local_attempt(destination: Destination, documents: Sequence[Rendered]) -> Outcome:
+	"""Le test local : chaque document écrit dans le répertoire de la destination, d'un coup, par un renommage ; rien
+	n'est envoyé. Ce sont des fichiers temporaires, hors de la liste des fichiers de MachinCast."""
+	directory = local_directory(destination)
+	for document in documents:
+		if not plain_name(document.filename):
+			return Outcome(success=False, reason=f"invalid file name: {document.filename}")
+	try:
+		directory.mkdir(parents=True, exist_ok=True)
+		for document in documents:
+			temporary = directory / f".{document.filename}.tmp"
+			temporary.write_bytes(document.content)
+			os.replace(temporary, directory / document.filename)  # fichier de MachinCast : test local, dans /tmp
+	except OSError as error:
+		return Outcome(success=False, reason=str(error))
+	return Outcome(success=True, reason=f"written in {directory}")
+
+
+def trial_document(instant: str) -> Rendered:
+	"""Le document d'essai de « Tester la destination »."""
+	body = json.dumps({"machincast": "test", "time": instant}) + "\n"
+	return Rendered(TEST_FILE, "application/json", body.encode("utf-8"))
+
+
 def attempt(destination: Destination, documents: Sequence[Rendered]) -> Outcome:
-	"""Une tentative d'envoi de tous les documents, en HTTP ou vers l'implant PHP."""
+	"""Une tentative d'envoi de tous les documents, en HTTP, vers l'implant PHP, ou en test local."""
 	if destination.transport == IMPLANT:
 		return implant_attempt(destination, documents, int(time.time()))
+	if destination.transport == LOCAL:
+		return local_attempt(destination, documents)
 	return http_attempt(destination, documents)
 
 

@@ -387,8 +387,8 @@ class PublicationsTab(QWidget):
 		cochée, par l'implant PHP, refuserait ; None si elle s'enregistre."""
 		names: list[str] = []
 		for document in publication.documents:
-			if (document.filename == "") or (document.filename in names):
-				return t("Each document needs its own file name.")
+			if (not sending.plain_name(document.filename)) or (document.filename in names):
+				return t("Each document needs its own file name, without a directory.")
 			names.append(document.filename)
 			for name in publication.destinations:
 				destination = self.destinations.get(name)
