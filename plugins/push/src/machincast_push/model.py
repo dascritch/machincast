@@ -127,6 +127,9 @@ class Publication:
 	documents: tuple[Document, ...] = ()
 	days: int = GRID_DAYS
 	"""Pour une publication de la grille, les jours publiés, du début du jour."""
+	reruns: bool = False
+	"""Pour une publication de la grille, signaler les rediffusions : show.rerun, le début de la session rejouée
+	(https://github.com/dascritch/machincast/issues/664) ; sans lui, une rediffusion est une session comme une autre."""
 
 
 def _text(value: object, default: str) -> str:
@@ -238,6 +241,7 @@ def publication_from(parameter: parameters.Parameter) -> Publication:
 		destinations=_names(public.get("destinations")),
 		documents=tuple(documents),
 		days=_days(public.get("days")),
+		reruns=public.get("reruns") is True,
 	)
 
 
@@ -260,6 +264,7 @@ def publication_public(publication: Publication) -> dict[str, Any]:
 		"destinations": list(publication.destinations),
 		"documents": documents,
 		"days": publication.days,
+		"reruns": publication.reruns,
 	}
 
 

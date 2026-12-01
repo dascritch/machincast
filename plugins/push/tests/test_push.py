@@ -15,7 +15,7 @@ import subprocess
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -30,7 +30,17 @@ from machincast_push.rendering import Rendered
 from machincast_push.window import PushWindow
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtWidgets import QComboBox, QFormLayout, QLabel, QLineEdit, QListWidget, QPushButton, QSpinBox, QWidget
+from PySide6.QtWidgets import (
+	QCheckBox,
+	QComboBox,
+	QFormLayout,
+	QLabel,
+	QLineEdit,
+	QListWidget,
+	QPushButton,
+	QSpinBox,
+	QWidget,
+)
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from receiver import Receiver
@@ -44,6 +54,7 @@ from machincast.database import Role, open_connection
 from machincast.player.saving import record
 from machincast.shared import parameters
 from machincast.shared.colours import EVENT_COLOUR
+from machincast.shared.grid import SUBSTITUTIONS, Event, Replay, Substitution
 
 scenarios(str(PLUGIN / "tests" / "features" / "push.feature"))
 
@@ -333,10 +344,11 @@ def _publication(
 	enabled: bool,
 	trigger: str = model.ON_AIR,
 	days: int = model.GRID_DAYS,
+	reruns: bool = False,
 ) -> None:
 	names = tuple(re.findall(r"« ([^»]+) »", destinations))
 	publication = Publication(
-		name=name, enabled=enabled, trigger=trigger, destinations=names, documents=documents, days=days
+		name=name, enabled=enabled, trigger=trigger, destinations=names, documents=documents, days=days, reruns=reruns
 	)
 	_save(context, model.PUBLICATIONS, name, model.publication_public(publication), {})
 
@@ -355,12 +367,19 @@ def one_document(
 
 @given(
 	parsers.re(
-		r"la publication « (?P<name>[^»]+) », déclenchée par la grille(?: sur (?P<days>\d+) jours)?,"
+		r"la publication « (?P<name>[^»]+) », déclenchée par la grille(?: sur (?P<days>\d+) jours)?"
+		r"(?P<reruns>, qui signale les rediffusions)?,"
 		r" vers (?P<destinations>(?:« [^»]+ »(?:, )?)+), avec le document « (?P<filename>[^»]+) » : « (?P<template>.+) »$"
 	)
 )
 def grid_document(
-	context: Context, name: str, days: str | None, destinations: str, filename: str, template: str
+	context: Context,
+	name: str,
+	days: str | None,
+	reruns: str | None,
+	destinations: str,
+	filename: str,
+	template: str,
 ) -> None:
 	_publication(
 		context,
@@ -370,6 +389,7 @@ def grid_document(
 		enabled=True,
 		trigger=model.GRID,
 		days=int((days) or (model.GRID_DAYS)),
+		reruns=reruns is not None,
 	)
 
 
@@ -1312,3 +1332,63 @@ def colouring_events(pairs: str) -> None:
 @given(parsers.parse("un plugin qui colore les émissions en « {show} » et les spéciaux en « {special} »"))
 def colouring_priorities(show: str, special: str) -> None:
 	plugins.active().points.subscribe("couleurs", EVENT_COLOUR, _colouring({}, {"show": show, "special": special}))
+
+
+# ─── Rediffusions (https://github.com/dascritch/machincast/issues/664) ───
+
+
+@given(parsers.parse("un plugin qui fait rejouer à « {rerun} » la session de « {source} » de la veille"))
+def replaying(context: Context, rerun: str, source: str) -> None:
+	"""Le plugin des rediffusions, imité : l'occurrence rejoue la session de la veille de sa source."""
+	rerun_id = context.events[rerun]
+	source_id = context.events[source]
+
+	def replays(event: Event, day: date) -> Replay | None:
+		if event.id != rerun_id:
+			return None
+		return Replay(source_id, day - timedelta(days=1), sounds=True)
+
+	found = Substitution(lambda _event: frozenset(), lambda _event, _day: None, replaying=replays)
+	plugins.active().points.subscribe("rediffusion", SUBSTITUTIONS, lambda _data: found)
+
+
+@then(parsers.parse("le fichier local « {filename} » de « {name} » contient la ligne « {line} »"))
+def local_line(name: str, filename: str, line: str) -> None:
+	path = _local(name) / filename
+
+	def written() -> bool:
+		return (path.is_file()) and (line in path.read_text(encoding="utf-8").splitlines())
+
+	eventually(written, f"{path}")
+
+
+def _box(context: Context, label: str) -> QCheckBox:
+	tab = window(context).publications
+	for box in tab.findChildren(QCheckBox):
+		if box.text() == label:
+			return box
+	raise AssertionError(label)
+
+
+@then(parsers.parse("la case « {label} » est masquée"))
+def box_hidden(context: Context, label: str) -> None:
+	tab = window(context).publications
+	assert not tab.form.isRowVisible(_box(context, label))
+
+
+@when(parsers.re(r"je (?P<gesture>coche|décoche) « (?P<label>.+) »$"))
+def tick_box(context: Context, gesture: str, label: str) -> None:
+	box = _box(context, label)
+	assert window(context).publications.form.isRowVisible(box)
+	box.setChecked(gesture == "coche")
+
+
+@then(parsers.parse("la publication « {name} » est en base, et signale les rediffusions"))
+def reruns_saved(context: Context, name: str) -> None:
+	assert _stored(context, model.PUBLICATIONS, name).public["reruns"] is True
+
+
+@then(parsers.parse("l'aperçu ne dit pas « {text} »"))
+def preview_silent(context: Context, text: str) -> None:
+	preview = window(context).publications.preview.toPlainText()
+	assert (preview != "") and (text not in preview), preview

@@ -42,3 +42,8 @@ La fiche d'une rediffusion ne montre que son nom interne et sa grille : son nom 
 Elle dit ce qu'elle rediffuse, « Rediffusion de « Matinale », J+1 (mardi) : ses mêmes sonores. » ; un clic sur le nom de l'émission ouvre sa fiche, où se règlent ses rediffusions.
 
 Dans l'onglet Événements, sa récurrence est « Rediffusion de « Matinale », J+1 », et sa liste vide n'est pas une anomalie.
+
+## Le calendrier publié
+
+Le calendrier que publie le plugin « Push » ([#303](https://github.com/dascritch/machincast/issues/303)) montre une rediffusion sous le nom public de l'émission rediffusée, celle qu'un créneau en alternance a fait jouer.
+Cochée dans la publication, **Signaler les rediffusions** y ajoute « (rediffusion du 02/12/2026) » ; décochée, par défaut, rien ne la distingue d'une autre session.

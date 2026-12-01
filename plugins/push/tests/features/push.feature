@@ -330,6 +330,26 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			Fanfare::
 			"""
 
+	Scénario: Une publication de la grille peut signaler les rediffusions, que les modèles écrivent
+		https://github.com/dascritch/machincast/issues/664 : show.rerun, le début de la session rejouée.
+
+		Étant donné le répertoire des tests locaux dans le répertoire du scénario
+		Et la destination « agenda », en test local
+		Et la publication « signalee », déclenchée par la grille, qui signale les rediffusions, vers « agenda », avec le document « signalee.txt » : « {% for show in grid() %}{{ show.name }} {{ show.start | date }}{% if show.rerun %} (rediffusion du {{ show.rerun | short_date }}){% endif %}{{ "\n" }}{% endfor %} »
+		Et la publication « muette », déclenchée par la grille sur 3 jours, vers « agenda », avec le document « muette.txt » : « {% for show in grid() %}{{ show.name }} {{ show.start | date }}{% if show.rerun %} (rediffusion du {{ show.rerun | short_date }}){% endif %}{{ "\n" }}{% endfor %} »
+		Et dans la base, l'émission « Matinale », au nom public « La matinale », chaque jour de 07:00 à 09:00, depuis le 2026-12-01
+		Et dans la base, le spécial « Rediffusion », le 2026-12-02 de 20:00 à 22:00
+		Et un plugin qui fait rejouer à « Rediffusion » la session de « Matinale » de la veille
+		Quand Machin player relit la grille, le 2026-12-01 à 08:00
+		Alors le répertoire local de « agenda » contient bientôt « muette.txt » :
+			"""
+			La matinale 2026-12-01
+			La matinale 2026-12-02
+			La matinale 2026-12-02
+			La matinale 2026-12-03
+			"""
+		Et le fichier local « signalee.txt » de « agenda » contient la ligne « La matinale 2026-12-02 (rediffusion du 01/12/2026) »
+
 	Scénario: Une publication de la grille ne part pas aux changements de titre, ni une publication de l'antenne quand la grille se relit
 		Étant donné la destination « site », en HTTP, à l'adresse « /site/{filename} »
 		Et la publication « antenne », vers « site », avec le document « titre.txt » : « {{ title(0).name }} »
@@ -436,6 +456,29 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			| Antenne, en XML        | onair.xml   | application/xml           | <event>La matinale</event> |
 			| Grille, en iCalendar   | grille.ics  | text/calendar             | SUMMARY:La matinale      |
 			| Grille, en HTML        | grille.html | text/html; charset=utf-8  | <td>La matinale</td>     |
+
+	Scénario: Signaler les rediffusions ne se règle que pour une publication de la grille, et s'enregistre
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la publication « grille »
+		Alors la case « Signaler les rediffusions : « (rediffusion du 02/12/2026) » dans les modèles » est masquée
+		Quand je règle le déclencheur « À chaque changement de la grille, et chaque heure »
+		Et je coche « Signaler les rediffusions : « (rediffusion du 02/12/2026) » dans les modèles »
+		Et j'enregistre la publication
+		Alors la publication « grille » est en base, et signale les rediffusions
+
+	Plan du scénario: L'aperçu d'un modèle de la grille signale la rediffusion d'exemple, si la publication le demande
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la publication « grille »
+		Et je règle le déclencheur « À chaque changement de la grille, et chaque heure »
+		Et j'ajoute un document du modèle « Grille, en iCalendar »
+		Et <case> « Signaler les rediffusions : « (rediffusion du 02/12/2026) » dans les modèles »
+		Et je clique sur « Tester les documents »
+		Alors l'aperçu <dit> « (rediffusion du »
+
+		Exemples:
+			| case       | dit       |
+			| je coche   | dit       |
+			| je décoche | ne dit pas |
 
 	Scénario: Une publication se déclenche par l'antenne, ou par la grille, dont elle règle les jours publiés
 		Quand la fenêtre du plugin s'ouvre

@@ -9,7 +9,8 @@ now, l'heure du rendu ; channel, le nom de la publication.
 
 Filtres, en plus de ceux de Jinja2 : xml, le texte échappé pour XML et HTML ; json, le texte en chaîne JSON, guillemets
 compris ; charset("iso-8859-15"), le texte réduit à ce jeu de caractères, chaque caractère absent remplacé par « ? » ;
-hour, l'heure « 07:00 » ; iso, l'heure en ISO 8601 ; date, le jour « 2026-12-01 ».
+hour, l'heure « 07:00 » ; iso, l'heure en ISO 8601 ; date, le jour « 2026-12-01 » ; short_date, le jour dans la langue de
+MachinCast, « 01/12/2026 » en français.
 
 render_document rend un document d'une publication : le texte du template, encodé dans l'encodage du document, ou, pour
 un document « file », le fichier du poste dont le template donne le chemin absolu, lu tel quel, LONGEST_FILE au plus,
@@ -27,6 +28,7 @@ from pathlib import Path
 from jinja2 import StrictUndefined, TemplateError, TemplateSyntaxError
 from jinja2.sandbox import SandboxedEnvironment
 
+from machincast.i18n import short_date
 from machincast_push.antenna import Antenna
 from machincast_push.model import FILE, Document
 from machincast_push.texts import t
@@ -85,6 +87,13 @@ def day(value: object) -> str:
 	return ""
 
 
+def short(value: object) -> str:
+	"""Le jour dans la langue de MachinCast : « 02/12/2026 » en français, « 2026-12-02 » en anglais."""
+	if isinstance(value, datetime):
+		return short_date(value.astimezone().date())
+	return ""
+
+
 def ics(value: object) -> str:
 	"""Le texte échappé pour une valeur iCalendar (RFC 5545) : « \\ », « ; », « , » et les retours à la ligne."""
 	text = str(_finalize(value))
@@ -129,6 +138,7 @@ def environment() -> SandboxedEnvironment:
 	found.filters["hour"] = hour
 	found.filters["iso"] = iso
 	found.filters["date"] = day
+	found.filters["short_date"] = short
 	found.filters["ics"] = ics
 	found.filters["ics_date"] = ics_date
 	return found
