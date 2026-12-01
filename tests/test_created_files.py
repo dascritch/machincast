@@ -16,7 +16,7 @@ import pytest
 import tomlkit
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from machincast import cli, created_files, installation, power_save
+from machincast import cli, created_files, installation, notes, power_save
 from machincast.configuration import load
 from machincast.created_files import NotCreatedByMachinCast
 from machincast.indexer import audit as audit_module
@@ -392,7 +392,9 @@ def account_certificates(context: Context, monkeypatch: pytest.MonkeyPatch) -> N
 		" compte"
 	)
 )
-def designated(context: Context, name: str, same: str) -> None:
+def designated(context: Context, monkeypatch: pytest.MonkeyPatch, name: str, same: str) -> None:
+	# Le Bureau du scénario, vide : celui du compte peut avoir le document de l'installation.
+	monkeypatch.setattr(notes, "desktop", lambda: context.directory / "Bureau")
 	generated = certificate.default(process.state_directory())
 	assert installation.designated(load(context.directory / name)) == [
 		context.directory / same,
