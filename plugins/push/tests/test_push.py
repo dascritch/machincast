@@ -28,6 +28,8 @@ from machincast_push.model import Destination, Document, Publication
 from machincast_push.pushing import FAILED, Incidents, Pusher, incident_message
 from machincast_push.rendering import Rendered
 from machincast_push.window import PushWindow
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QComboBox, QFormLayout, QLabel, QLineEdit, QListWidget, QPushButton, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
@@ -820,8 +822,15 @@ def script_keys(context: Context) -> None:
 	assert f"'{stored.secret[model.IMPLANT_TOKEN]}'" in text
 
 
-@given(parsers.parse("la destination « {name} » envoyée par un implant PHP, servi par PHP"))
-def served_implant(context: Context, php_servers: list[subprocess.Popen[bytes]], tmp_path: Path, name: str) -> None:
+@given(
+	parsers.re(
+		r"la destination « (?P<name>[^»]+) » envoyée par un implant PHP, servi par PHP"
+		r"(?P<directory>, à l'adresse de son répertoire)?$"
+	)
+)
+def served_implant(
+	context: Context, php_servers: list[subprocess.Popen[bytes]], tmp_path: Path, name: str, directory: str | None
+) -> None:
 	context.implanted = implant.new_implant()
 	context.directory = tmp_path / "site"
 	context.directory.mkdir()
@@ -831,7 +840,7 @@ def served_implant(context: Context, php_servers: list[subprocess.Popen[bytes]],
 	context.destination = Destination(
 		name=name,
 		transport=model.IMPLANT,
-		url=f"{address}/{context.implanted.name}",
+		url=_implant_url(address, context.implanted.name, directory=directory is not None),
 		attempts=1,
 		delay=0.0,
 		implant=context.implanted.name,
@@ -1064,3 +1073,28 @@ def received_trial(receiver: Receiver, path: str) -> None:
 		return False
 
 	eventually(arrived, f"{path} : {_bodies(receiver, path)}")
+
+
+def _implant_url(address: str, name: str, *, directory: bool) -> str:
+	"""L'adresse du script, ou celle de son répertoire seul, l'erreur courante."""
+	if directory:
+		return f"{address}/"
+	return f"{address}/{name}"
+
+
+@then("le nom du script se sélectionne dans la fenêtre")
+def selectable_name(context: Context) -> None:
+	note = window(context).destinations.implant_note
+	assert _script(context).name in note.text()
+	assert note.textInteractionFlags() & Qt.TextInteractionFlag.TextSelectableByMouse
+
+
+@then("le presse-papiers contient le nom du script")
+def clipboard(context: Context) -> None:
+	assert QGuiApplication.clipboard().text() == _script(context).name
+
+
+@then("le résultat dit le nom du script")
+def result_names_script(context: Context) -> None:
+	assert context.implanted is not None
+	assert context.implanted.name in window(context).result.text()

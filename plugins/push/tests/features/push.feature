@@ -412,6 +412,23 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 		Alors le résultat dit bientôt « “site”: Envoyé : HTTP 200 »
 		Et le répertoire de l'implant contient bientôt le document d'essai « machincast_test.json »
 
+	Scénario: Le nom du script de l'implant se copie, pour le coller dans l'adresse
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la destination « site »
+		Et je génère l'implant PHP de la destination dans un répertoire
+		Alors le nom du script se sélectionne dans la fenêtre
+		Quand je clique sur « Copier le nom du script »
+		Alors le presse-papiers contient le nom du script
+
+	Scénario: Une adresse d'implant sans le nom du script répond 404, et la fenêtre dit de l'y ajouter
+		Étant donné la destination « site » envoyée par un implant PHP, servi par PHP, à l'adresse de son répertoire
+		Quand la fenêtre du plugin s'ouvre
+		Et je choisis la destination « site »
+		Et je clique sur « Tester la destination »
+		Alors le résultat dit bientôt « “site”: Non envoyé : HTTP 404 »
+		Et le résultat dit « L'adresse doit finir par le nom du script »
+		Et le résultat dit le nom du script
+
 	Plan du scénario: L'implant refuse ce qui ne vient pas de sa destination, et n'écrit rien
 		Étant donné la destination « site » envoyée par un implant PHP, servi par PHP
 		Quand l'implant reçoit un envoi <écart>

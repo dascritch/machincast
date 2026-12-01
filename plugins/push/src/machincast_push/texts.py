@@ -118,8 +118,14 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"The destination cannot be deleted: {error}": "La destination ne peut être supprimée : {error}",
 		"Generate the PHP implant…": "Générer l'implant PHP…",
 		"Where to write the PHP implant": "Où écrire l'implant PHP",
-		"Implant generated: {name}. Its address is that of this script on the web server.": (
-			"Implant généré : {name}. Son adresse est celle de ce script sur le serveur web."
+		"Implant generated: {name}. The address ends with this name, that of the script on the web server:"
+		" https://…/{name}": (
+			"Implant généré : {name}. L'adresse finit par ce nom, celui du script sur le serveur web : https://…/{name}"
+		),
+		"Copy the name of the script": "Copier le nom du script",
+		"“{name}” copied: paste it at the end of the address.": "« {name} » copié : le coller à la fin de l'adresse.",
+		"The address must end with the name of the script: {name}": (
+			"L'adresse doit finir par le nom du script : {name}"
 		),
 		"The PHP implant cannot be written: {error}": "L'implant PHP ne peut être écrit : {error}",
 		"PHP implant written: {path}. Place it on the web server, in the directory where the files go, then give"
