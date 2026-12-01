@@ -49,19 +49,21 @@ from psycopg.rows import TupleRow
 gi.require_version("Gst", "1.0")
 from gi.repository import Gst  # noqa: E402
 
-from machincast import access, crash, created_files, notes, personal, power_save, service  # noqa: E402
+from machincast import access, crash, created_files, notes, parameters_file, personal, power_save, service  # noqa: E402
 from machincast import audio as audio_outputs  # noqa: E402
 from machincast import log as log_directory  # noqa: E402
 from machincast import plugins as plugin_registry  # noqa: E402
 from machincast import shortcut as write_shortcut  # noqa: E402
 from machincast.audio import PLUGINS, TRIAL, Plugin, UnavailableAudioOutput, create_output  # noqa: E402
 from machincast.cli import launch  # noqa: E402
+from machincast.clock import SystemClock  # noqa: E402
 from machincast.configuration import PROJECT_DIRECTORY, Audio, AudioOutput, Configuration  # noqa: E402
-from machincast.database import apply_migrations, url_yoyo  # noqa: E402
+from machincast.database import Role, apply_migrations, open_connection, url_yoyo  # noqa: E402
 from machincast.i18n import _  # noqa: E402
 from machincast.indexer.indexer import ONGOING_CODE  # noqa: E402
 from machincast.interface import columns  # noqa: E402
 from machincast.service import INDEXING_UNIT, TASKS_UNIT, UNIT  # noqa: E402
+from machincast.shared.parameters import WrongSecretKey  # noqa: E402
 from machincast.webserver import certificate, process  # noqa: E402
 
 EXECUTABLE = "machincast.installation"
@@ -1199,6 +1201,35 @@ def _forget_personal_sounds(configuration: Configuration) -> int:
 	return 0
 
 
+def _parameters(configuration: Configuration) -> int:
+	"""Importe les paramètres de machincast.toml dans la base de production, au rôle de l'interface, puis retire leurs
+	secrets du fichier (https://github.com/dascritch/machincast/issues/123, machincast.parameters_file)."""
+	database = configuration.database
+	try:
+		with open_connection(database.socket, database.production, Role.INTERFACE) as connection:
+			imported = parameters_file.import_parameters(connection, configuration, SystemClock().now().date())
+	except (psycopg.Error, WrongSecretKey) as error:
+		log.error(
+			_("parameters not imported in database {name}: {error}").format(name=database.production, error=error)
+		)
+		return FAILURE_CODE
+	except (OSError, created_files.NotCreatedByMachinCast) as error:
+		log.error(
+			_("parameters imported, but secrets not removed from {path}: {error}").format(
+				path=configuration.path, error=error
+			)
+		)
+		return FAILURE_CODE
+	if imported.created_key:
+		log.info(_("key of the secrets created in {path}").format(path=configuration.path))
+	log.info(
+		_("{count} parameters imported, {removed} secrets removed from {path}").format(
+			count=imported.count, removed=imported.removed_secrets, path=configuration.path
+		)
+	)
+	return 0
+
+
 ACTIONS = {
 	"check": _check,
 	"created-files": _created_files,
@@ -1217,6 +1248,7 @@ ACTIONS = {
 	"forget-personal-sounds": _forget_personal_sounds,
 	"personal-sounds": _personal_sounds,
 	"on-air": _on_air,
+	"parameters": _parameters,
 	"pipewire-unit": _pipewire_unit,
 	"power-save": _power_save,
 	"profile": _profile,

@@ -132,11 +132,32 @@ def register(plugin):
 | `player.event_stop` | il la quitte | celles de son début, à l'`instant` de sa fin |
 | `player.sequence_start` | une séquence commence | `instant`, `sequence`, `name`, `public_name`, `event`, `event_name` |
 | `player.sequence_stop` | elle finit | celles de son début, à l'`instant` de sa fin |
-| `player.sound_start` | un sonore commence | `instant`, `play`, `sound`, `artist`, `title`, `location`, `stream`, `duration`, `start_position`, `event`, `lender`, `sequence`, `bank` |
+| `player.sound_start` | un sonore commence | `instant`, `play`, `sound`, `artist`, `title`, `location`, `stream`, `duration`, `start_position`, `event`, `lender`, `sequence`, `bank`, `public_text` (ce que la page publique affiche, masquage appliqué, [#123](https://github.com/dascritch/machincast/issues/123)) |
 | `player.sound_stop` | il finit | celles de son début, `instant`, `start`, `played`, `end_position`, `cut`, `error` |
 
 Les heures sont en ISO 8601, avec leur décalage ; les durées et les positions dans le fichier en secondes, `None` pour un stream.
 En simulation, aucun de ces points n'est appelé.
+
+Dans Machin player, `plugin.context.playing` est le dernier état publié, tel que la socket d'état le donne ([spécification, § 5.4](../spec.md#54-socket-détat)) : le sonore en cours, le prochain, les sonores à venir et l'événement suivant ([#123](https://github.com/dascritch/machincast/issues/123)).
+Un plugin prévenu d'un changement le lit un instant plus tard : Machin player publie son nouvel état au pas suivant.
+
+## Ses paramètres et ses secrets en base
+
+([#123](https://github.com/dascritch/machincast/issues/123), `machincast.shared.parameters`)
+
+Un plugin qui parle à d'autres services range ses réglages dans la table `parameters` du cœur, sous sa portée, son nom, une ligne par chose qu'il règle : les réglages en clair, un objet JSON, et les secrets, chiffrés avec la clé `parameters.key` de `machincast.toml`, que le plugin lit dans `plugin.context.configuration.parameters.key`.
+Machin player les lit ; Machin interface les écrit ; l'installation les importe de `machincast.toml`.
+
+```python
+from machincast.shared import parameters
+
+with connection.transaction():
+	canal = parameters.read(connection, "push", "rds_fm", cle)
+	parameters.write(connection, ("push", "rds_fm"), {"url": "https://…"}, {"token": "…"}, cle)
+```
+
+`write` remplace les réglages en clair et ne change que les secrets donnés, `None` en retirant un ; sans clé, il refuse un secret (`MissingSecretKey`) ; une clé qui ne déchiffre pas les secrets en base lève `WrongSecretKey`.
+Le plugin déclare `"tables": ["parameters"]` dans son manifest.
 
 ## Régler le gain d'un sonore
 

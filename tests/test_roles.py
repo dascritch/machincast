@@ -38,6 +38,7 @@ INSERTIONS: dict[str, str] = {
 		" VALUES ({compte}, repeat('a', 64), '123456', clock_timestamp())"
 	),
 	"api_browsers": "INSERT INTO api_browsers (user_id, token_hash) VALUES ({compte}, repeat('b', 64))",
+	"parameters": "INSERT INTO parameters (scope, name) VALUES ('push', 'rds_fm')",
 }
 CHANGES: dict[str, str] = {
 	"sounds": "title = NULL",
@@ -55,6 +56,7 @@ CHANGES: dict[str, str] = {
 	"api_users": "role = 'actions'",
 	"api_sessions": "attempts = 1",
 	"api_browsers": "used_at = clock_timestamp()",
+	"parameters": "updated_at = clock_timestamp()",
 }
 
 

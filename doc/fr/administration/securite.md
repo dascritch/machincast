@@ -12,6 +12,7 @@
 - [HTTPS seulement, même par une simple adresse IP](#https-seulement-même-par-une-simple-adresse-ip)
 - [Le serveur intranet, exposé au réseau](#le-serveur-intranet-exposé-au-réseau)
 - [Ce qui demande un administrateur](#ce-qui-demande-un-administrateur)
+- [Secrets des plugins](#secrets-des-plugins)
 - [Les fichiers sonores](#les-fichiers-sonores)
 - [Mode test, sans le service](#mode-test-sans-le-service)
 - [Limites connues](#limites-connues)
@@ -167,6 +168,21 @@ Après `install.sh --remove-service`, les journaux restent ; le droit de travers
 	Un compte administrateur (groupe `sudo`) donne son propre mot de passe, gardé quelques minutes ; un autre compte, celui d'un administrateur ([#558](https://github.com/dascritch/machincast/issues/558)).
 	Sans fenêtre de mot de passe sur le bureau, par exemple dans une session `ssh -X`, il se demande dans une fenêtre de terminal qu'ouvre l'interface ; sans terminal, l'interface donne la commande `sudo systemctl …` à lancer.
 - **Éteindre, redémarrer ou mettre en veille le poste** demande le mot de passe d'un administrateur, à tout compte ; les touches d'alimentation, le capot et Ctrl+Alt+Suppr en console sont ignorés ([#448](https://github.com/dascritch/machincast/issues/448)).
+
+## Secrets des plugins
+
+([#123](https://github.com/dascritch/machincast/issues/123))
+
+Les réglages des plugins qui parlent à d'autres services, comme les canaux du plugin « push », sont dans la table `parameters` de la base : leurs réglages en clair, et leurs secrets (mot de passe, jeton, clé d'API) chiffrés par pgcrypto, en AES-256 (`pgp_sym_encrypt`).
+
+- **La clé est dans `machincast.toml`**, `parameters.key`, jamais en base : une sauvegarde de la base (`Machin backup-db`, `pg_dump`) ne donne pas les secrets sans elle. `./install.sh` en écrit une au hasard, de 64 caractères, quand elle manque.
+	La garder avec la configuration, à part de la sauvegarde de la base, et ne jamais la partager : sans elle, les secrets en base ne se lisent plus, et sont à saisir de nouveau.
+- **La clé passe à PostgreSQL** avec chaque lecture ou écriture d'un secret, par la socket Unix du poste. Ne pas activer la journalisation des requêtes et de leurs paramètres (`log_statement = 'all'`, `log_parameter_max_length`) sur le serveur PostgreSQL : la clé y apparaîtrait.
+- **Seuls Machin player et Machin interface lisent la table** (rôles `machincast_player` et `machincast_interface`) ; seule l'interface l'écrit. Le serveur intranet et l'indexation n'y ont pas accès.
+- **L'interface ne réaffiche jamais un secret** : un champ laissé vide garde le secret enregistré.
+- **Déploiement par Ansible** : le rôle Ansible écrit `machincast.toml` avec les secrets, dans les sous-sections `[parameters.<portée>.<nom>.secret]`, puis lance `./install.sh`. L'étape « Paramètres » les chiffre en base, puis les retire du fichier, chacun remplacé par un commentaire daté (`# password : enregistré chiffré en base le 2026-12-01, retiré de ce fichier`).
+	Un nouvel import reprend les réglages en clair du fichier et garde les secrets déjà en base ; pour changer un secret, le rôle Ansible le réécrit dans le fichier, et relance `./install.sh`.
+	Ansible qui compare le fichier à son modèle le verra changer après chaque installation : lui faire ignorer ces sous-sections, ou ne pas rejouer la tâche une fois les secrets importés.
 
 ## Les fichiers sonores
 

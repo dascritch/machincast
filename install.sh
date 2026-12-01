@@ -739,6 +739,16 @@ installer_liens() {
 	relier "${LIEN_INSTALLATION}/bash-completion/Machin" "${LIEN_COMPLETION}"
 }
 
+# Les paramètres de machincast.toml, sections [parameters.<portée>.<nom>], importés en base après ses rôles, au rôle de
+# l'interface ; leurs secrets, chiffrés par la clé parameters.key, créée si elle manque, sont ensuite retirés du fichier
+# (https://github.com/dascritch/machincast/issues/123, machincast.parameters_file) : un déploiement par Ansible y pose
+# ses secrets, que l'installation range en base.
+importer_parametres() {
+	etape 'Parameters'
+	executer "${VENV}/bin/python" -m machincast.installation parameters --config "${CONFIGURATION}" ||
+		echec 'parameters not imported from %s' "${CONFIGURATION}"
+}
+
 # L'install.sh de chaque plugin activé, après la base et ses rôles : il crée ses tables, après une sauvegarde de la base,
 # et refait ce qu'il faut à sa mise à jour (https://github.com/dascritch/machincast/issues/587). Le Python du venv lui
 # est donné ; en simulation, il dit seulement ce qu'il ferait.
@@ -1689,6 +1699,7 @@ principal() {
 	preparer_configuration
 	renommer_machin_intranet
 	preparer_postgresql
+	importer_parametres
 	installer_plugins
 	autoriser_journal
 	installer_liens

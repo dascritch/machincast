@@ -221,3 +221,19 @@ fallback = false
 #
 # The settings of a plugin, read by the plugin itself, in its own section:
 # [plugins.cartwall]
+
+
+[parameters]
+# The settings of the plugins kept in the database, table parameters, their secrets encrypted by pgcrypto
+# (https://github.com/dascritch/machincast/issues/123). Optional section, like its keys.
+# The key that encrypts the secrets, 32 characters at least: ./install.sh writes one at random when it is missing.
+# Keep it, never share it: without it, the secrets in the database cannot be read any more.
+# key = "…"
+#
+# A parameter to import into the database at installation, for a deployment by Ansible: ./install.sh writes its
+# settings in the database, and its secret subsection encrypted, then removes each secret from this file, replaced by
+# a comment. Its plain settings are imported again at each installation; its secrets already imported are kept.
+# [parameters.push.rds_fm]
+# url = "https://rds.example/push"
+# [parameters.push.rds_fm.secret]
+# token = "…"

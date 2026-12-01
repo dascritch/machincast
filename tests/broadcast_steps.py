@@ -28,6 +28,7 @@ from machincast.player.outputs import Outputs
 from machincast.player.saving import LEVELS
 from machincast.player.simulation import SimulatedEngine
 from machincast.player.state import StateSocket, request_reread_grid
+from machincast.plugins import Live
 from machincast.plugins.points import Points
 from machincast.randomness import create_randomness
 from tests.categories import inverted
@@ -117,6 +118,9 @@ class Bench:
 	dead_air: DeadAirSettings = field(default_factory=DeadAirSettings)
 	"""Blanc dans un sonore (https://github.com/dascritch/machincast/issues/122) : celui de la configuration par
 	défaut, sauf si le scénario en règle un."""
+	live: Live | None = None
+	"""L'état de l'antenne que lisent les plugins (https://github.com/dascritch/machincast/issues/123) : aucun par
+	défaut."""
 
 
 @pytest.fixture
@@ -644,6 +648,7 @@ def start_on_simulated_engine(bench: Bench, empty_database: Connection) -> None:
 		dead_air=bench.dead_air,
 		outputs=bench.outputs,
 		points=bench.points,
+		live=bench.live,
 	)
 	bench.broadcast.start()
 

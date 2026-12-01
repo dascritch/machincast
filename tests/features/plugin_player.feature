@@ -41,6 +41,18 @@ Fonctionnalité: Les points d'extension de Machin player
 		Et « player.sound_stop » de « m1 » dit : terminé, 5 secondes jouées, de la position 0 à la position 5, sans erreur
 		Et « player.service_stop » dit : sans erreur
 
+	Scénario: Un plugin sait le texte public d'un sonore, et le dernier état de l'antenne, comme la socket d'état le publie
+		https://github.com/dascritch/machincast/issues/123 : le plugin « push » envoie ce que dit la page publique, masquage
+		appliqué, et le prochain sonore et le prochain événement, que la socket d'état annonce (Context.playing).
+
+		Étant donné un plugin abonné à chaque point de Machin player
+		Et l'état de l'antenne donné aux plugins
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 15 secondes
+		Alors « player.sound_start » de « i1 » dit le texte public « i1 »
+		Et « player.sound_start » de « m1 » dit le texte public « La matinale »
+		Et l'état de l'antenne qu'ont les plugins dit le sonore en cours « m1 », dans l'événement « Matinale »
+
 	Scénario: Un plugin lent ou en erreur ne retarde ni n'arrête l'antenne, et son erreur est consignée
 		Étant donné un plugin « lent », bloqué à chaque point de Machin player jusqu'à la fin du scénario
 		Et un plugin « fautif », qui échoue à chaque point de Machin player

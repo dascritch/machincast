@@ -444,6 +444,59 @@ Fonctionnalité: Fichier de configuration
 			| fallback  | 1      | booléen                          |
 			| volume    | 1      | dead_air.volume                  |
 
+	Plan du scénario: La clé parameters.key, celle des secrets en base, a au moins 32 caractères
+		https://github.com/dascritch/machincast/issues/123 : elle chiffre les secrets de la table parameters.
+		Étant donné une configuration valide où la clé "parameters.key" vaut <valeur>
+		Quand je charge la configuration
+		Alors le chargement échoue avec un message qui mentionne "parameters.key"
+		Et le message mentionne "<attendu>"
+
+		Exemples:
+			| valeur  | attendu            |
+			| "court" | 32 caractères      |
+			| 12      | texte attendu      |
+
+	Scénario: La section [parameters] donne la clé des secrets, et les paramètres à importer en base
+		Étant donné un fichier de configuration valide, complété de :
+			"""
+			[parameters]
+			key = "une-cle-de-chiffrement-de-32-caracteres"
+
+			[parameters.push.rds_fm]
+			url = "https://rds.example/push"
+			attempts = 3
+
+			[parameters.push.rds_fm.secret]
+			password = "motdepasse"
+			"""
+		Quand je charge la configuration
+		Alors la clé des secrets est « une-cle-de-chiffrement-de-32-caracteres »
+		Et les paramètres à importer sont :
+			| portée | nom    | réglages      | secrets  |
+			| push   | rds_fm | url, attempts | password |
+
+	Scénario: Sans section [parameters], ni clé des secrets ni paramètre à importer
+		Étant donné une configuration valide sans section "parameters"
+		Quand je charge la configuration
+		Alors il n'y a pas de clé des secrets
+		Et les paramètres à importer sont :
+			| portée | nom | réglages | secrets |
+
+	Plan du scénario: Une section [parameters.<portée>.<nom>] mal formée est refusée
+		Étant donné un fichier de configuration valide, complété de :
+			"""
+			<section>
+			"""
+		Quand je charge la configuration
+		Alors le chargement échoue avec un message qui mentionne "<clé>"
+
+		Exemples:
+			| section                                         | clé                      |
+			| [parameters]\nnom = 1                           | parameters.nom           |
+			| [parameters.push]\nurl = "x"                    | parameters.push.url      |
+			| [parameters.push.rds_fm]\nsecret = "x"          | parameters.push.rds_fm   |
+			| [parameters.push."rds fm"]\nurl = "x"           | parameters.push.rds fm   |
+
 	Plan du scénario: Une ancienne section française est refusée, en nommant son nom anglais
 		https://github.com/dascritch/machincast/issues/357 : sections et clés sont en anglais, sans compatibilité ; les
 		installations se refont de zéro. [blancs] était l'ancien nom de [silences] (https://github.com/dascritch/machincast/issues/291).

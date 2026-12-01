@@ -129,6 +129,7 @@ Depuis le répertoire de MachinCast, avec son propre compte :
 | Machin webserver, autrefois Machin intranet | Sur un poste installé avant le renommage ([#654](https://github.com/dascritch/machincast/issues/654)) : arrête et retire `machincast-intranet.service`, renomme le compte système, son groupe et les rôles PostgreSQL de Machin intranet, qui gardent leurs droits, et déplace son répertoire d'état et son certificat ([Mettre à jour](#mettre-à-jour)). Rien sur un poste neuf. | Compte et groupe système, rôles PostgreSQL, `/var/lib/machincast-webserver`. |
 | PostgreSQL | En tant qu'utilisateur `postgres` : crée le rôle PostgreSQL du compte, **sans aucun droit particulier** sur le serveur ; crée les bases de production et de test nommées dans `machincast.toml`, dont le compte devient propriétaire ; crée les quatre rôles de groupe de MachinCast. Une base de production qu'il vient de créer peut reprendre une sauvegarde d'une installation précédente ([Réimporter une sauvegarde](#réimporter-une-sauvegarde)). Puis, avec le compte : applique le schéma aux deux bases. | Serveur PostgreSQL. |
 | Rôles | En tant qu'utilisateur `postgres` : autorise le compte à endosser les quatre rôles de MachinCast, sans en hériter les droits. | Serveur PostgreSQL. |
+| Paramètres | Importe dans la base de production, table `parameters`, au rôle `machincast_interface`, les paramètres des sections `[parameters.<portée>.<nom>]` de `machincast.toml`, puis retire du fichier chaque secret de leurs sous-sections `secret`, chiffré en base, remplacé par un commentaire ([#123](https://github.com/dascritch/machincast/issues/123), [Secrets des plugins](doc/fr/administration/securite.md#secrets-des-plugins)). Sans clé `parameters.key`, en écrit d'abord une, au hasard, dans `machincast.toml`. | `machincast.toml`, base de production. |
 | Journal système | Ajoute le compte au groupe `systemd-journal`, pour lire le journal du service. Effectif après le redémarrage du poste. | Groupes du compte. |
 | Liens | `/opt/machincast` vers le répertoire de MachinCast ; `/usr/local/bin/Machin` vers le wrapper ; l'autocomplétion bash dans `/usr/share/bash-completion/completions/Machin`. | Trois liens symboliques. |
 | Version et greffons GStreamer, sortie audio | Avertit si GStreamer ou ses greffons sont plus anciens que la version 1.28, avec laquelle MachinCast est vérifié, en nommant le paquet à mettre à jour ([#284](https://github.com/dascritch/machincast/issues/284)). Vérifie que GStreamer sait décoder MP3, M4A, AAC, Ogg, FLAC et WAV, lire les streams HTTP et HTTPS, et créer la sortie audio de `machincast.toml`, sans jouer aucun son. | Rien. |
@@ -437,6 +438,12 @@ Les quatre rôles de groupe appartiennent au serveur, pas à une base : ils serv
 
 ```bash
 sudo -u postgres psql -c "GRANT machincast_player, machincast_indexer, machincast_interface, machincast_webserver TO \"$(id -un)\" WITH INHERIT FALSE, SET TRUE"
+```
+
+**Paramètres.** Importer les paramètres de `machincast.toml` en base, chiffrer leurs secrets, et les retirer du fichier ([#123](https://github.com/dascritch/machincast/issues/123)) :
+
+```bash
+.venv/bin/python -m machincast.installation parameters --config machincast.toml
 ```
 
 **6. Journal système.**

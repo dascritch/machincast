@@ -345,6 +345,31 @@ class Plugins:
 	settings: dict[str, dict[str, Any]] = field(default_factory=dict)
 
 
+@dataclass(frozen=True)
+class ImportedParameter:
+	"""Une section [parameters.<portée>.<nom>] de machincast.toml : les réglages en clair, et ceux de sa sous-section
+	secret, que l'installation importe en base, chiffrés, avant de les retirer du fichier
+	(https://github.com/dascritch/machincast/issues/123, machincast.parameters)."""
+
+	scope: str
+	name: str
+	public: dict[str, Any]
+	secret: dict[str, Any]
+
+
+SECRET_KEY_LENGTH = 32
+"""La longueur minimale de parameters.key, la clé des secrets en base."""
+
+
+@dataclass(frozen=True)
+class Parameters:
+	"""La section [parameters] (https://github.com/dascritch/machincast/issues/123) : la clé qui chiffre les secrets de
+	la table parameters, et les paramètres à y importer."""
+
+	key: str | None = None
+	imported: tuple[ImportedParameter, ...] = ()
+
+
 PLUGIN_NAME = re.compile(r"^[_\-a-zA-Z0-9]+$")
 """Le nom d'un plugin, celui de son répertoire (machincast.plugins.manifest.NAME)."""
 
@@ -371,6 +396,8 @@ class Configuration:
 	plugins: Plugins = field(default_factory=Plugins)
 	blank_cards: BlankCards = field(default_factory=BlankCards)
 	"""Les fiches vierges, section [blank_cards] (https://github.com/dascritch/machincast/issues/667)."""
+	parameters: Parameters = field(default_factory=Parameters)
+	"""La clé des secrets en base, et les paramètres à importer (https://github.com/dascritch/machincast/issues/123)."""
 
 
 # Clés connues, par section, en anglais (https://github.com/dascritch/machincast/issues/357). Toute autre clé est
@@ -392,8 +419,10 @@ KEYS: dict[str, frozenset[str]] = {
 	),
 	"plugins": frozenset({"enabled", "directory"}),
 	"blank_cards": blank_cards.KEYS,
+	"parameters": frozenset({"key"}),
 }
-"""Dans [plugins], une section [plugins.<nom>] est aussi permise : les réglages d'un plugin."""
+"""Dans [plugins], une section [plugins.<nom>] est aussi permise : les réglages d'un plugin ; dans [parameters], une
+section [parameters.<portée>.<nom>], un paramètre à importer en base."""
 
 
 INPUT_KEYS = ("device", "name")
@@ -437,7 +466,7 @@ class _Player:
 			if not isinstance(content, dict):
 				raise self.error(_("[{section}] must be a section").format(section=section))
 			for key in content:
-				plugin = (section == "plugins") and (isinstance(content[key], dict))
+				plugin = (section in ("plugins", "parameters")) and (isinstance(content[key], dict))
 				if (key not in KEYS[section]) and (not plugin):
 					raise self.error(_("unknown key {section}.{key}").format(section=section, key=key))
 
@@ -791,6 +820,54 @@ class _Player:
 			directory = self.file_path("plugins", "directory")
 		return Plugins(enabled=tuple(names), directory=directory, settings=settings)
 
+	def parameters(self) -> Parameters:
+		"""La section [parameters], facultative (https://github.com/dascritch/machincast/issues/123) : la clé des
+		secrets, de SECRET_KEY_LENGTH caractères au moins, et les sections [parameters.<portée>.<nom>], chacune avec sa
+		sous-section secret, facultative."""
+		content = self.document.get("parameters", {})
+		key = None
+		if "key" in content:
+			key = self.text("parameters", "key")
+			if len(key) < SECRET_KEY_LENGTH:
+				raise self.error(
+					_("key parameters.key: {length} characters at least, {count} found").format(
+						length=SECRET_KEY_LENGTH, count=len(key)
+					)
+				)
+		imported: list[ImportedParameter] = []
+		for scope, entries in content.items():
+			if isinstance(entries, dict):
+				imported += self._scope_parameters(scope, entries)
+		return Parameters(key=key, imported=tuple(imported))
+
+	def _scope_parameters(self, scope: str, entries: dict[str, Any]) -> list[ImportedParameter]:
+		"""Les paramètres d'une portée, [parameters.<portée>] : chacun une section, au nom de lettres, de chiffres, de
+		« _ » et de « - »."""
+		if not PLUGIN_NAME.match(scope):
+			raise self.error(_("section [parameters.{scope}]: “{scope}” is not a valid name").format(scope=scope))
+		found = []
+		for name, entry in entries.items():
+			if not isinstance(entry, dict):
+				raise self.error(
+					_("key parameters.{scope}.{name}: a section [parameters.{scope}.<name>] is expected").format(
+						scope=scope, name=name
+					)
+				)
+			if not PLUGIN_NAME.match(name):
+				raise self.error(
+					_("section [parameters.{scope}.{name}]: “{name}” is not a valid name").format(
+						scope=scope, name=name
+					)
+				)
+			public = dict(entry)
+			secret = public.pop("secret", {})
+			if not isinstance(secret, dict):
+				raise self.error(
+					_("key parameters.{scope}.{name}.secret: a section is expected").format(scope=scope, name=name)
+				)
+			found.append(ImportedParameter(scope=scope, name=name, public=public, secret=dict(secret)))
+		return found
+
 	def inputs(self, on_air: str | None, preview: str) -> tuple[AudioInput, ...]:
 		"""La clé audio.inputs, facultative : une liste d'entrées, chacune un périphérique et un nom, sans les espaces
 		qui les entourent, l'un et l'autre une fois chacun, ni l'antenne ni la pré-écoute
@@ -944,4 +1021,5 @@ def load(path: Path | None = None) -> Configuration:
 		intranet=reader.intranet(),
 		plugins=reader.plugins(),
 		blank_cards=reader.blank_cards(),
+		parameters=reader.parameters(),
 	)

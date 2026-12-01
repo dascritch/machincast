@@ -83,6 +83,7 @@ def reset_database(connection: psycopg.Connection[tuple[object, ...]]) -> None:
 
 
 PURGE_ORDER: tuple[str, ...] = (
+	"parameters",
 	"api_browsers",
 	"api_sessions",
 	"api_users",
