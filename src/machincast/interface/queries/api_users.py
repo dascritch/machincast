@@ -216,9 +216,11 @@ def invalidate(connection: Connection, session: int) -> None:
 
 
 def create_session(connection: Connection, user: int, token_hash: str, hours: int) -> None:
-	"""Une session générée au pupitre, pour l'API : valide aussitôt, pour hours heures."""
+	"""Une session générée au pupitre, pour l'API : valide aussitôt, pour hours heures. Un seul instant pour la
+	validation et la fin : elle dure exactement hours (https://github.com/dascritch/machincast/issues/720)."""
 	connection.execute(
 		"INSERT INTO api_sessions (user_id, token_hash, origin, state, validated_at, expires_at)"
-		" VALUES (%s, %s, 'interface', 'valid', clock_timestamp(), clock_timestamp() + make_interval(hours => %s))",
+		" SELECT %s, %s, 'interface', 'valid', moment.now, moment.now + make_interval(hours => %s)"
+		" FROM (SELECT clock_timestamp() AS now) moment",
 		(user, token_hash, hours),
 	)
