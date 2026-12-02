@@ -124,6 +124,10 @@ class DefaultScreen(QWidget):
 	requested_insertion = Signal(str, int, str)
 	"""« Insérer après ce sonore », au clic droit : le genre (« sequence » ou « bank »), l'identifiant et le nom
 	(https://github.com/dascritch/machincast/issues/530)."""
+	modified_grid = Signal()
+	"""Une entrée d'un plugin du sous-menu « Couper » a changé la grille (https://github.com/dascritch/machincast/issues/473)."""
+	announced = Signal(str)
+	"""Ce qu'une entrée d'un plugin du sous-menu « Couper » écrit dans la barre d'état."""
 	AIRPLAY_COLUMNS = (
 		("start", _("Start")),
 		("end", _("End")),
@@ -638,7 +642,12 @@ class DefaultScreen(QWidget):
 			menu,
 			self.connection,
 			interruption.Requests(
-				self.requested_interruption.emit, self.requested_fallback.emit, self.requested_insertion.emit
+				self.requested_interruption.emit,
+				self.requested_fallback.emit,
+				self.requested_insertion.emit,
+				self.modified_grid.emit,
+				self.announced.emit,
+				self.requested_preview.emit,
 			),
 			menu,
 		)
