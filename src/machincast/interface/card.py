@@ -238,10 +238,17 @@ class CardSection(QWidget):
 	événement l'écoute."""
 	opens = Signal(str, int, str)
 	"""Ouvre la fiche d'un élément : son genre, son identifiant et son nom, comme requested_opening de la fiche."""
+	warned = Signal()
+	"""L'avertissement de la section a changé : la fiche relit warning (https://github.com/dascritch/machincast/issues/433)."""
 	modified_grid = Signal(str)
 	"""La section a changé la grille aussitôt, sans attendre l'enregistrement, par exemple une session annulée : ce que
 	la barre d'état en annonce ; Machin player relit la grille (https://github.com/dascritch/machincast/issues/661).
 	Seule la fiche d'un événement l'écoute."""
+
+	def warning(self) -> str:
+		"""L'avertissement de la section, en haut de la fiche, sous celui de la fiche ; il ne refuse rien. Lu après
+		chaque lecture de l'élément, et à chaque warned ; vide, aucun (https://github.com/dascritch/machincast/issues/433)."""
+		return ""
 
 	def grid_widget(self) -> QWidget | None:
 		"""Ce que la section place sous les jours de la récurrence de la fiche d'un événement, au-dessus de
@@ -339,6 +346,8 @@ class Card(QWidget):
 		self.sections: list[CardSection] = []
 		"""Les sections des plugins, demandées à la première lecture, quand l'écran de la fiche est construit."""
 		self._sections_asked = False
+		self._card_warning = ""
+		"""L'avertissement de la fiche elle-même, au-dessus de ceux des sections."""
 
 	def plug(
 		self,
@@ -411,6 +420,7 @@ class Card(QWidget):
 		with self.connection.transaction():
 			for section in self.sections:
 				section.read(self.lu())
+		self._show_warnings()
 		plugins.active().points.notify(
 			load_point(self.category), {"category": self.category, "identifier": self.lu(), "copy": self.is_copy()}
 		)
@@ -499,6 +509,7 @@ class Card(QWidget):
 				self.place_section(answer)
 				answer.changed.connect(self._modify)
 				answer.opens.connect(self.requested_opening)
+				answer.warned.connect(self._show_warnings)
 				found.append(answer)
 		return found
 
@@ -610,11 +621,25 @@ class Card(QWidget):
 
 	def warn(self, text: str) -> None:
 		"""L'avertissement en haut de la fiche, sous l'erreur, sur un liseré orange : il ne refuse rien, et la fiche
-		s'enregistre (https://github.com/dascritch/machincast/issues/328). Un texte vide le cache."""
-		self.warning.setText("")
-		if text != "":
-			self.warning.setText(f"{WARNED}{text}")
-		self.warning.setVisible(text != "")
+		s'enregistre (https://github.com/dascritch/machincast/issues/328). Un texte vide le retire ; ceux des sections
+		des plugins le suivent, chacun sur sa ligne (https://github.com/dascritch/machincast/issues/433)."""
+		self._card_warning = text
+		self._show_warnings()
+
+	def _show_warnings(self) -> None:
+		"""L'avertissement de la fiche, puis celui de chaque section ; sans aucun, le liseré se cache."""
+		lines = []
+		for text in [self._card_warning, *self._section_warnings()]:
+			if text != "":
+				lines.append(f"{WARNED}{text}")
+		self.warning.setText("\n".join(lines))
+		self.warning.setVisible(lines != [])
+
+	def _section_warnings(self) -> list[str]:
+		found = []
+		for section in self.sections:
+			found.append(section.warning())
+		return found
 
 	def erase_error(self) -> None:
 		"""Plus d'erreur : le liseré se cache, et les champs signalés retrouvent leur libellé."""
