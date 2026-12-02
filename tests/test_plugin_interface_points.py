@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QBoxLayout, QLineEdit, QMenu, QVBoxLayout, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast import plugins
+from machincast.interface.bank_card import SOUND
 from machincast.interface.card import Card, CardSection
 from machincast.interface.lists import IDENTIFIER, List, ListColumn
 from tests.interface_steps import Connection, Context, open_tab, opened_card, window
@@ -33,6 +34,13 @@ class Remark(CardSection):
 		self.text = QLineEdit(self)
 		QVBoxLayout(self).addWidget(self.text)
 		self.text.textChanged.connect(self.changed)
+		self.text.textChanged.connect(self.warned)
+
+	def warning(self) -> str:
+		"""Une banque à trier le dit en haut de la fiche (https://github.com/dascritch/machincast/issues/433)."""
+		if self.text.text() == "à trier":
+			return "La banque est à trier."
+		return ""
 
 	def read(self, identifier: int | None) -> None:
 		found = self.connection.execute("SELECT properties ->> 'remarque' FROM banks WHERE id = %s", (identifier,))
@@ -198,6 +206,27 @@ def saved(empty_database: Connection, recorder: Recorder, name: str) -> None:
 	(data,) = recorder.of("interface.save_bank")
 	assert (data["category"], data["identifier"]) == ("bank", _bank(empty_database, name))
 	assert (data["row"]["internal_name"], data["row"]["id"]) == (name, data["identifier"])
+
+
+@when(parsers.parse("je retire le sonore « {title} » de la fiche"))
+def remove_sound(interface: Context, empty_database: Connection, title: str) -> None:
+	line = empty_database.execute("SELECT id FROM sounds WHERE title = %s", (title,)).fetchone()
+	assert line is not None
+	opened = opened_card(interface)
+	sounds = opened.ui.sounds  # type: ignore[attr-defined]
+	for row in range(sounds.topLevelItemCount()):
+		if sounds.topLevelItem(row).data(0, SOUND) == line[0]:
+			sounds.setCurrentItem(sounds.topLevelItem(row))
+	opened.ui.remove_sound.click()  # type: ignore[attr-defined]
+
+
+@then(parsers.parse("la fiche avertit en haut « {first} », puis « {second} »"))
+def warns_twice(interface: Context, first: str, second: str) -> None:
+	"""L'avertissement de la fiche, puis celui de la section du plugin, chacun sur sa ligne."""
+	opened = opened_card(interface)
+	assert isinstance(opened, Card)
+	assert opened.warning.isVisibleTo(opened)
+	assert opened.warning.text() == f"⚠️ {first}\n⚠️ {second}"
 
 
 @then(parsers.parse("la fiche signale « {text} »"))

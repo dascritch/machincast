@@ -168,7 +168,8 @@ for _category, _shown in CARD_CATEGORIES.items():
 	CORE[f"interface.{_category}_card"] = (
 		f"asked by Machin interface when the card of {_shown} opens, with “card”, “connection” and “parent”: the "
 		"plugin answers a machincast.interface.card.CardSection, its section of the card, above its buttons, saved "
-		"with it (https://github.com/dascritch/machincast/issues/591)"
+		"with it (https://github.com/dascritch/machincast/issues/591); its warning() shows at the top of the card "
+		"(https://github.com/dascritch/machincast/issues/433)"
 	)
 for _category, _shown in {"event": "an event", **CARD_CATEGORIES}.items():
 	CORE[f"interface.load_{_category}"] = (

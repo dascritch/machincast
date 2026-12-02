@@ -25,6 +25,22 @@ Fonctionnalité: Les points d'extension des fiches et des menus de l'interface
 		Quand j'enregistre la fiche
 		Alors la banque « Habillage » a pour propriétés « {"remarque": "triée"} »
 
+	Scénario: Un plugin avertit en haut de la fiche, sous l'avertissement de la fiche, sans rien refuser
+		https://github.com/dascritch/machincast/issues/433 : la section d'un plugin donne son avertissement, warning() ;
+		elle le change en émettant warned. La fiche montre le sien, puis celui de chaque section.
+
+		Étant donné le plugin « remarque », qui ajoute sa section à la fiche d'une banque
+		Et la banque « Habillage » a pour propriétés « {"remarque": "à trier"} »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Habillage »
+		Alors la fiche avertit en haut « La banque est à trier. »
+		Quand je retire le sonore « Jingle » de la fiche
+		Alors la fiche avertit en haut « Banque sans sonore actif : elle ne fournit rien, et l'élément qui l'appelle passe à son élément suivant. », puis « La banque est à trier. »
+		Quand je saisis « triée » dans la section du plugin « remarque »
+		Alors la fiche avertit en haut « Banque sans sonore actif : elle ne fournit rien, et l'élément qui l'appelle passe à son élément suivant. »
+		Quand j'enregistre la fiche
+		Alors la banque « Habillage » a pour propriétés « {"remarque": "triée"} »
+
 	Scénario: Un plugin est prévenu de la lecture et de l'enregistrement d'une fiche, sans être attendu
 		Étant donné un plugin abonné à « interface.load_bank » et à « interface.save_bank »
 		Quand la fenêtre de l'interface s'ouvre
