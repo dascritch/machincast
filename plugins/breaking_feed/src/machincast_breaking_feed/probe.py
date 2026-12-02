@@ -4,7 +4,9 @@
 Un pipeline playbin3 lit le stream du feed, avec la mémoire tampon du feed
 (https://github.com/dascritch/machincast/issues/351), et le décode jusqu'à un fakesink, au rythme du temps réel : rien
 ne sort sur une carte son. Un élément level mesure le niveau de chaque canal, toutes les LEVEL_INTERVAL, pour le
-VU-mètre ; les messages BUFFERING de GStreamer disent le remplissage de la mémoire tampon. Une erreur, flux injoignable
+VU-mètre ; les messages BUFFERING de GStreamer disent le remplissage de la mémoire tampon. Un feed d'entrée audio
+(https://github.com/dascritch/machincast/issues/725) s'écoute par l'entrée elle-même, comme son VU-mètre dans les
+Paramètres du service (machincast.antenna_port.input_source), sans mémoire tampon. Une erreur, flux injoignable
 ou qui ne répond pas, est dite telle quelle. Les changements d'état passent par un pilote, hors du fil de l'interface
 (machincast.interface.states), et le bus est relevé par un minuteur de Qt.
 """
@@ -15,7 +17,9 @@ gi.require_version("Gst", "1.0")
 from gi.repository import Gst  # noqa: E402
 from PySide6.QtCore import QObject, QTimer, Signal  # noqa: E402
 
-from machincast.audio import PLAYER  # noqa: E402
+from machincast import antenna_port  # noqa: E402
+from machincast.audio import PLAYER, input_device  # noqa: E402
+from machincast.configuration import Audio  # noqa: E402
 from machincast.interface import states  # noqa: E402
 
 ONLY_AUDIO = 0x00000002
@@ -63,6 +67,8 @@ class Probe(QObject):
 		self.buffer = 0.0
 		"""La mémoire tampon, en secondes."""
 		self.error: str | None = None
+		self.input = False
+		"""Le feed est une entrée audio : sans mémoire tampon."""
 		self._reading = QTimer(self)
 		self._reading.setInterval(READING)
 		self._reading.timeout.connect(self._read_off)
@@ -70,10 +76,15 @@ class Probe(QObject):
 	def listening(self) -> bool:
 		return self._pipeline is not None
 
-	def listen(self, address: str, buffer: float) -> None:
-		"""Écoute ce stream, à la place du précédent."""
+	def listen(self, address: str, buffer: float, audio: Audio) -> None:
+		"""Écoute ce stream, ou cette entrée audio, à la place du précédent."""
 		self.halt()
 		self.buffer = buffer
+		device = input_device(address)
+		self.input = device is not None
+		if device is not None:
+			self._listen_input(audio, device)
+			return
 		player = Gst.ElementFactory.make(PLAYER, None)
 		level = Gst.ElementFactory.make("level", None)
 		output = Gst.ElementFactory.make("fakesink", None)
@@ -95,6 +106,30 @@ class Probe(QObject):
 		self._pilot.to(Gst.State.PLAYING)
 		self._reading.start()
 
+	def _listen_input(self, audio: Audio, device: str) -> None:
+		"""L'entrée audio, captée comme dans les Paramètres du service, mesurée, sans rien jouer."""
+		try:
+			source = antenna_port.input_source(audio, device)
+		except antenna_port.Unavailable as error:
+			self.error = str(error)
+			self.changed.emit()
+			return
+		level = Gst.ElementFactory.make("level", None)
+		output = Gst.ElementFactory.make("fakesink", None)
+		assert (level is not None) and (output is not None)
+		level.set_property("interval", LEVEL_INTERVAL)
+		level.set_property("post-messages", True)
+		output.set_property("sync", True)
+		pipeline = Gst.Pipeline.new(None)
+		for item in (source, level, output):
+			pipeline.add(item)
+		source.link(level)
+		level.link(output)
+		self._pipeline = pipeline
+		self._pilot = states.Pilot(pipeline)
+		self._pilot.to(Gst.State.PLAYING)
+		self._reading.start()
+
 	def halt(self) -> None:
 		"""N'écoute plus rien ; les niveaux, le remplissage et l'erreur s'effacent."""
 		self._reading.stop()
@@ -106,6 +141,7 @@ class Probe(QObject):
 		self.peaks = []
 		self.filling = None
 		self.error = None
+		self.input = False
 		self.changed.emit()
 
 	def _read_off(self) -> None:

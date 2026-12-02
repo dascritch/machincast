@@ -5,11 +5,13 @@ Fonctionnalité: Couper l'antenne vers un feed, en imprévu
 	afin de démarrer au plus vite une émission imprévue.
 
 	https://github.com/dascritch/machincast/issues/473. Dans le sous-menu « Couper » de l'antenne, du menu « Diffusion »
-	comme du clic droit sur un sonore de l'onglet Antenne, « vers un feed… » ouvre une fenêtre qui fait choisir le nom
-	de l'événement, son titre public, le feed, parmi ceux qu'un stream actif suit, et la durée : jusqu'à la prochaine
-	émission, pendant quelques heures, ou jusqu'à la coupure du feed. Pour vérifier le feed avant de couper, la fenêtre
-	l'écoute sans le jouer : son VU-mètre, et le remplissage de sa mémoire tampon, celle du feed ; « Pré-écoute » l'ouvre
-	dans la pré-écoute. Valider crée un imprévu (priorité breaking,
+	comme du clic droit sur un sonore de l'onglet Antenne, « vers un feed… » ouvre une fenêtre qui fait choisir le
+	titre public de l'émission, le feed, parmi tous ceux en base, et la durée : jusqu'à la prochaine émission, pendant
+	quelques heures, ou jusqu'à la coupure du feed. Le nom interne n'est pas demandé : « Breaking feed » suivi de la date
+	et de l'heure ISO de son début (https://github.com/dascritch/machincast/issues/725). Un feed qu'aucun stream actif ne
+	suit en reçoit un, titré de son nom, à la coupure ou à la pré-écoute, comme à son ajout dans une liste. Pour vérifier le feed avant de couper, la fenêtre
+	l'écoute sans le jouer : son VU-mètre, et le remplissage de sa mémoire tampon, celle du feed ; un feed d'entrée audio
+	s'écoute par l'entrée elle-même, sans mémoire tampon. « Pré-écoute » l'ouvre dans la pré-écoute. Valider crée un imprévu (priorité breaking,
 	https://github.com/dascritch/machincast/issues/402), qui passe avant tout autre événement : il commence aussitôt, sa
 	liste est le stream du feed, et Machin player relit la grille. Sans fin, sa liste ne boucle pas : quand le stream
 	s'arrête, l'antenne revient à ce qui est en dessous. Le 2 décembre 2026 est un mercredi.
@@ -22,7 +24,8 @@ Fonctionnalité: Couper l'antenne vers un feed, en imprévu
 			| Journal  | show                   | 2026-12-02 13:00 | 2026-12-02 13:30 |
 			| Fil      | background_programming |                  |                  |
 		Et le feed « Studio mobile », suivi par le stream actif « Relais »
-		Et le feed « Satellite », suivi par le stream désactivé « Parabole »
+		Et le feed « Satellite », qu'aucun stream ne suit
+		Et le feed d'entrée audio « Micro studio »
 
 	Plan du scénario: Le plugin s'abonne aux points du binaire qui le charge
 		Quand le plugin de l'imprévu vers un feed s'enregistre dans « <binaire> »
@@ -39,71 +42,92 @@ Fonctionnalité: Couper l'antenne vers un feed, en imprévu
 
 	# ─── La fenêtre ────────────────────────────────────────
 
-	Scénario: La fenêtre propose les feeds qu'un stream actif suit, et la prochaine émission
+	Scénario: La fenêtre propose tous les feeds, et la prochaine émission, sans demander de nom interne
 		Quand la fenêtre de l'imprévu vers un feed s'ouvre
-		Alors elle propose les feeds « Studio mobile »
+		Alors elle propose les feeds « Micro studio », « Satellite », « Studio mobile »
 		Et elle propose de tenir l'antenne « Jusqu'à la prochaine émission, « Journal », à 13:00 »
-		Et son nom est « Imprévu Studio mobile »
+		Et elle ne demande pas de nom interne
 
 	Scénario: Jusqu'à la prochaine émission, l'imprévu prend aussitôt l'antenne, jusqu'à son début, sous son titre public
 		Quand la fenêtre de l'imprévu vers un feed s'ouvre
-		Et je nomme l'imprévu « Flash spécial »
+		Et je choisis le feed « Studio mobile »
 		Et je lui donne le titre public « Édition spéciale »
 		Et je choisis de tenir l'antenne jusqu'à la prochaine émission
 		Et je valide l'imprévu
-		Alors l'événement « Flash spécial » est un imprévu, du « 2026-12-02 11:00 » au « 2026-12-02 13:00 », de liste « Relais »
+		Alors l'événement « Breaking feed 2026-12-02T11:00:00 » est un imprévu, du « 2026-12-02 11:00 » au « 2026-12-02 13:00 », de liste « Relais »
 		Et son titre public est « Édition spéciale »
-		Et à « 2026-12-02 11:00:01 », l'événement à l'antenne est « Flash spécial »
+		Et à « 2026-12-02 11:00:01 », l'événement à l'antenne est « Breaking feed 2026-12-02T11:00:00 »
 		Et à « 2026-12-02 13:00:00 », l'événement à l'antenne est « Journal »
 		Et Machin player a été prié de relire la grille
-		Et la barre d'état annonce « L'imprévu « Flash spécial » prend l'antenne, sur le feed « Studio mobile ». »
+		Et la barre d'état annonce « L'imprévu « Édition spéciale » prend l'antenne, sur le feed « Studio mobile ». »
 
-	Scénario: Pendant quelques heures
+	Scénario: Pendant quelques heures, sans titre public
 		Quand la fenêtre de l'imprévu vers un feed s'ouvre
+		Et je choisis le feed « Studio mobile »
 		Et je choisis de tenir l'antenne pendant 1,5 heure
 		Et je valide l'imprévu
-		Alors l'événement « Imprévu Studio mobile » est un imprévu, du « 2026-12-02 11:00 » au « 2026-12-02 12:30 », de liste « Relais »
+		Alors l'événement « Breaking feed 2026-12-02T11:00:00 » est un imprévu, du « 2026-12-02 11:00 » au « 2026-12-02 12:30 », de liste « Relais »
 		Et il n'a pas de titre public
+		Et la barre d'état annonce « L'imprévu « Breaking feed 2026-12-02T11:00:00 » prend l'antenne, sur le feed « Studio mobile ». »
 
 	Scénario: Jusqu'à la coupure du feed, l'imprévu n'a pas de fin, et sa liste ne boucle pas
 		Quand la fenêtre de l'imprévu vers un feed s'ouvre
+		Et je choisis le feed « Studio mobile »
 		Et je choisis de tenir l'antenne jusqu'à la coupure du feed
 		Et je valide l'imprévu
-		Alors l'événement « Imprévu Studio mobile » est un imprévu, du « 2026-12-02 11:00 », sans fin, de liste « Relais »
-		Et à « 2026-12-02 15:00:00 », l'événement à l'antenne est « Imprévu Studio mobile »
+		Alors l'événement « Breaking feed 2026-12-02T11:00:00 » est un imprévu, du « 2026-12-02 11:00 », sans fin, de liste « Relais »
+		Et à « 2026-12-02 15:00:00 », l'événement à l'antenne est « Breaking feed 2026-12-02T11:00:00 »
+
+	Scénario: Un feed qu'aucun stream ne suit en reçoit un, titré de son nom, en coupant
+		Quand la fenêtre de l'imprévu vers un feed s'ouvre
+		Et je choisis le feed « Satellite »
+		Et je valide l'imprévu
+		Alors l'événement « Breaking feed 2026-12-02T11:00:00 » est un imprévu, du « 2026-12-02 11:00 » au « 2026-12-02 13:00 », de liste « Satellite »
+		Et le stream « Satellite » suit le feed « Satellite », actif
+
+	Scénario: Deux imprévus dans la même seconde ont chacun leur nom
+		Quand la fenêtre de l'imprévu vers un feed s'ouvre
+		Et je choisis le feed « Studio mobile »
+		Et je valide l'imprévu
+		Et la fenêtre de l'imprévu vers un feed s'ouvre
+		Et je choisis le feed « Studio mobile »
+		Et je valide l'imprévu
+		Alors les imprévus en base sont « Breaking feed 2026-12-02T11:00:00 », « Breaking feed 2026-12-02T11:00:00 2 »
 
 	# ─── Vérifier le feed ──────────────────────────────────
 
 	Scénario: La fenêtre écoute le feed, sans le jouer : son VU-mètre, et sa mémoire tampon qui se remplit
 		Étant donné le feed « Studio mobile » diffuse un son de test, sur un serveur local, avec une mémoire tampon de 2 secondes
 		Quand la fenêtre de l'imprévu vers un feed s'ouvre
+		Et je choisis le feed « Studio mobile »
 		Alors son VU-mètre montre bientôt le son du feed
 		Et sa mémoire tampon dit bientôt « Mémoire tampon : 100 % de 2 s »
 		Quand je ferme la fenêtre de l'imprévu
 		Alors elle n'écoute plus le feed
 
-	Scénario: « Pré-écoute » ouvre le stream du feed dans la pré-écoute
+	Scénario: Un feed d'entrée audio s'écoute par l'entrée elle-même, sans mémoire tampon
 		Quand la fenêtre de l'imprévu vers un feed s'ouvre
+		Et je choisis le feed « Micro studio »
+		Alors son VU-mètre montre bientôt le son du feed
+		Et sa mémoire tampon dit bientôt « Entrée audio, sans mémoire tampon »
+
+	Scénario: « Pré-écoute » ouvre le stream du feed dans la pré-écoute, créé au besoin
+		Quand la fenêtre de l'imprévu vers un feed s'ouvre
+		Et je choisis le feed « Studio mobile »
 		Et je clique sur « Pré-écoute » dans la fenêtre de l'imprévu
 		Alors la pré-écoute du stream « Relais » est demandée
+		Quand je choisis le feed « Satellite »
+		Et je clique sur « Pré-écoute » dans la fenêtre de l'imprévu
+		Et je clique sur « Pré-écoute » dans la fenêtre de l'imprévu
+		Alors la pré-écoute du stream « Satellite » est demandée deux fois
+		Et le stream « Satellite » suit le feed « Satellite », actif
 
 	# ─── Les refus ─────────────────────────────────────────
 
-	Scénario: Un nom vide, ou déjà pris, est refusé, et rien n'est créé
+	Scénario: Sans feed en base, la fenêtre le dit, et ne crée rien
+		Étant donné aucun feed en base
 		Quand la fenêtre de l'imprévu vers un feed s'ouvre
-		Et je nomme l'imprévu « Matinale »
-		Et je valide l'imprévu
-		Alors la fenêtre refuse : « Le nom « Matinale » est déjà pris. »
-		Quand je nomme l'imprévu « »
-		Et je valide l'imprévu
-		Alors la fenêtre refuse : « Donnez un nom à l'imprévu. »
-		Et aucun imprévu n'est en base
-		Et Machin player n'a pas été prié de relire la grille
-
-	Scénario: Sans feed qu'un stream actif suit, la fenêtre le dit, et ne crée rien
-		Étant donné le stream « Relais » désactivé
-		Quand la fenêtre de l'imprévu vers un feed s'ouvre
-		Alors la fenêtre refuse : « Aucun feed n'a de stream actif. »
+		Alors la fenêtre refuse : « Aucun feed en base. »
 		Et son bouton « Couper vers le feed » est inactif
 
 	Scénario: Sans émission dans les sept jours, « jusqu'à la prochaine émission » est inactif

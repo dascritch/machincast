@@ -16,8 +16,8 @@ Il n'a ni table, ni colonne, ni réglage à lui : ses imprévus sont des événe
 | --- | --- |
 | `manifest.json` | S'accroche à `Machin_interface`. |
 | `src/machincast_breaking_feed/__init__.py` | Son entrée « vers un feed… » dans le sous-menu « Couper », par le point « interface.cut_menu ». |
-| `src/machincast_breaking_feed/window.py` | Sa fenêtre : le nom, le titre public, le feed, la durée, et la création de l'imprévu. |
-| `src/machincast_breaking_feed/probe.py` | L'écoute du feed, sans le jouer : son niveau et sa mémoire tampon. |
-| `src/machincast_breaking_feed/queries.py` | Ses requêtes : les feeds qu'un stream actif suit, et l'imprévu créé. |
+| `src/machincast_breaking_feed/window.py` | Sa fenêtre : le titre public, le feed, la durée, et la création de l'imprévu, nommé de son début. |
+| `src/machincast_breaking_feed/probe.py` | L'écoute du feed, sans le jouer : son niveau et sa mémoire tampon, ou l'entrée audio d'un feed d'entrée. |
+| `src/machincast_breaking_feed/queries.py` | Ses requêtes : les feeds, le stream qui suit l'un d'eux, créé au besoin, et l'imprévu créé. |
 | `src/machincast_breaking_feed/texts.py` | Ses textes, et leur traduction. |
 | `tests/` | Ses scénarios, lancés par `bin/Machin dev-test`, après ceux du cœur. |

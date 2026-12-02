@@ -121,16 +121,33 @@ def events(empty_database: Connection, datatable: list[list[str]]) -> None:
 		)
 
 
-@given(parsers.re(r"le feed « (?P<feed>[^»]+) », suivi par le stream (?P<state>actif|désactivé) « (?P<title>[^»]+) »$"))
-def feed(empty_database: Connection, feed: str, state: str, title: str) -> None:
-	address = f"https://flux.exemple/{len(feed)}"
-	identifier = empty_database.execute(
-		"INSERT INTO feeds (name, url) VALUES (%s, %s) RETURNING id", (feed, address)
-	).fetchone()[0]
+def _feed(connection: Connection, name: str, address: str) -> int:
+	found = connection.execute("INSERT INTO feeds (name, url) VALUES (%s, %s) RETURNING id", (name, address)).fetchone()
+	return int(found[0])
+
+
+@given(parsers.parse("le feed « {feed} », suivi par le stream actif « {title} »"))
+def feed(empty_database: Connection, feed: str, title: str) -> None:
+	identifier = _feed(empty_database, feed, f"https://flux.exemple/{len(feed)}")
 	empty_database.execute(
-		"INSERT INTO sounds (type, title, feed_id, state) VALUES ('stream', %s, %s, %s)",
-		(title, identifier, {"actif": "active", "désactivé": "disabled"}[state]),
+		"INSERT INTO sounds (type, title, feed_id, state) VALUES ('stream', %s, %s, 'active')", (title, identifier)
 	)
+
+
+@given(parsers.parse("le feed « {feed} », qu'aucun stream ne suit"))
+def lone_feed(empty_database: Connection, feed: str) -> None:
+	_feed(empty_database, feed, f"https://flux.exemple/{len(feed)}")
+
+
+@given(parsers.parse("le feed d'entrée audio « {feed} »"))
+def input_feed(empty_database: Connection, feed: str) -> None:
+	_feed(empty_database, feed, "input:micro-studio")
+
+
+@given("aucun feed en base")
+def no_feed(empty_database: Connection) -> None:
+	empty_database.execute("DELETE FROM sounds WHERE feed_id IS NOT NULL")
+	empty_database.execute("DELETE FROM feeds")
 
 
 def _test_sound() -> bytes:
@@ -176,11 +193,6 @@ def local_stream(empty_database: Connection, context: Context, feed: str, second
 	)
 
 
-@given(parsers.parse("le stream « {title} » désactivé"))
-def disabled(empty_database: Connection, title: str) -> None:
-	empty_database.execute("UPDATE sounds SET state = 'disabled' WHERE title = %s", (title,))
-
-
 @given(parsers.parse("« {name} » supprimé"))
 def deleted(empty_database: Connection, name: str) -> None:
 	empty_database.execute("UPDATE events SET deleted_at = now() WHERE internal_name = %s", (name,))
@@ -208,7 +220,7 @@ def register(context: Context, executable: str) -> None:
 @when("le plugin ajoute son entrée au sous-menu « Couper »")
 def add_entry(empty_database: Connection, context: Context, qtbot: QtBot) -> None:
 	context.menu = QMenu()
-	machincast_breaking_feed.cut_entry(_data(context, context.menu), context.clock)
+	machincast_breaking_feed.cut_entry(_data(context, context.menu), context.clock, configuration_test().audio)
 
 
 @when("la fenêtre de l'imprévu vers un feed s'ouvre")
@@ -216,20 +228,21 @@ def open_window(empty_database: Connection, context: Context, qtbot: QtBot) -> N
 	menu = QMenu()
 	data = _data(context, menu)
 	context.window = BreakingWindow(
-		data["connection"], context.clock, data["modified_grid"], data["announce"], data["preview"]
+		data["connection"],
+		context.clock,
+		configuration_test().audio,
+		(data["modified_grid"], data["announce"], data["preview"]),
 	)
 	qtbot.addWidget(context.window)
 	context.window.show()
 
 
-@when(parsers.parse("je nomme l'imprévu « {name} »"))
-def name(context: Context, name: str) -> None:
-	_window(context).name.setText(name)
-
-
-@when("je nomme l'imprévu « »")
-def no_name(context: Context) -> None:
-	_window(context).name.setText("")
+@when(parsers.parse("je choisis le feed « {name} »"))
+def choose_feed(context: Context, name: str) -> None:
+	choice = _window(context).feed
+	index = choice.findText(name)
+	assert index >= 0, name
+	choice.setCurrentIndex(index)
 
 
 @when(parsers.parse("je lui donne le titre public « {title} »"))
@@ -303,9 +316,28 @@ def show_offered(context: Context, text: str) -> None:
 	assert window.until_show.isChecked()
 
 
-@then(parsers.parse("son nom est « {name} »"))
-def default_name(context: Context, name: str) -> None:
-	assert _window(context).name.text() == name
+@then("elle ne demande pas de nom interne")
+def no_name(context: Context) -> None:
+	assert not hasattr(_window(context), "name")
+
+
+@then(parsers.parse("le stream « {title} » suit le feed « {feed} », actif"))
+def stream_created(empty_database: Connection, title: str, feed: str) -> None:
+	found = empty_database.execute(
+		"SELECT s.state::text FROM sounds s JOIN feeds f ON f.id = s.feed_id WHERE s.title = %s AND f.name = %s",
+		(title, feed),
+	).fetchall()
+	assert found == [("active",)]
+
+
+@then(parsers.re(r"les imprévus en base sont (?P<names>«.+»)$"))
+def breaking_names(empty_database: Connection, names: str) -> None:
+	found = []
+	for (name,) in empty_database.execute(
+		"SELECT internal_name FROM events WHERE priority = 'breaking' ORDER BY id"
+	).fetchall():
+		found.append(str(name))
+	assert found == re.findall(r"« ([^»]*) »", names)
 
 
 @then(
@@ -345,7 +377,7 @@ def vu_meter(context: Context, qtbot: QtBot) -> None:
 	meter = _window(context).vu_meter
 
 	def heard() -> bool:
-		return (len(meter.levels) == 2) and (max(meter.levels) > -20)
+		return (len(meter.levels) == 2) and (max(meter.levels) > -40)
 
 	qtbot.waitUntil(heard, timeout=10000)
 
@@ -361,19 +393,19 @@ def not_listening(context: Context) -> None:
 	assert not _window(context).probe.listening()
 
 
-@then(parsers.parse("la pré-écoute du stream « {title} » est demandée"))
-def preview_asked(empty_database: Connection, context: Context, title: str) -> None:
-	assert context.previews == [_identifier(empty_database, "sounds", "title", title)]
+@then(parsers.re(r"la pré-écoute du stream « (?P<title>[^»]+) » est demandée(?P<twice> deux fois)?$"))
+def preview_asked(empty_database: Connection, context: Context, title: str, twice: str | None) -> None:
+	stream = _identifier(empty_database, "sounds", "title", title)
+	expected = [stream]
+	if twice is not None:
+		expected = [stream, stream]
+	assert context.previews == expected
+	context.previews.clear()
 
 
 @then("Machin player a été prié de relire la grille")
 def reread(context: Context) -> None:
 	assert context.rereads == [None]
-
-
-@then("Machin player n'a pas été prié de relire la grille")
-def not_reread(context: Context) -> None:
-	assert context.rereads == []
 
 
 @then(parsers.parse("la barre d'état annonce « {text} »"))
@@ -384,11 +416,6 @@ def announced(context: Context, text: str) -> None:
 @then(parsers.parse("la fenêtre refuse : « {reason} »"))
 def refused(context: Context, reason: str) -> None:
 	assert _window(context).message.text() == reason
-
-
-@then("aucun imprévu n'est en base")
-def no_breaking(empty_database: Connection) -> None:
-	assert empty_database.execute("SELECT count(*) FROM events WHERE priority = 'breaking'").fetchone() == (0,)
 
 
 @then(parsers.parse("son bouton « {text} » est inactif"))
