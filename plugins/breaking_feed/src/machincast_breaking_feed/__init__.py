@@ -5,6 +5,9 @@ Dans Machin interface, le plugin ajoute « vers un feed… » au sous-menu « Co
 « interface.cut_menu »), du menu « Diffusion » comme du clic droit sur un sonore de l'onglet Antenne. L'entrée ouvre sa
 fenêtre (machincast_breaking_feed.window), qui crée un imprévu, un événement de priorité breaking dont la liste est le
 stream du feed, puis fait relire la grille à Machin player.
+
+Dans Machin player, l'imprévu du plugin terminé devient effaçable (machincast_breaking_feed.cleanup,
+https://github.com/dascritch/machincast/issues/729).
 """
 
 from typing import Any
@@ -38,7 +41,22 @@ def cut_entry(data: Any, clock: Clock, audio: Audio) -> None:
 
 
 def register(plugin: Plugin) -> None:
-	"""S'abonne au point de Machin interface, seul binaire qui le charge."""
+	"""S'abonne aux points du binaire qui le charge : la fin des imprévus dans Machin player, le sous-menu « Couper »
+	dans Machin interface."""
+	if plugin.context.executable == "Machin_player":
+		from machincast.database import Role, open_connection
+		from machincast_breaking_feed.cleanup import Cleanup
+
+		database = plugin.context.configuration.database
+
+		def connect() -> Any:
+			return open_connection(database.socket, database.production, Role.PLAYBACK)
+
+		cleanup = Cleanup(connect)
+		plugin.on("player.event_stop", cleanup.event_stop)
+		plugin.on("player.event_start", cleanup.event_start)
+		plugin.on("player.service_stop", cleanup.service_stop)
+		return
 	if plugin.context.executable != "Machin_interface":
 		return
 	clock = SystemClock()

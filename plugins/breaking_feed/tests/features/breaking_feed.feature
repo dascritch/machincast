@@ -14,7 +14,9 @@ Fonctionnalité: Couper l'antenne vers un feed, en imprévu
 	s'écoute par l'entrée elle-même, sans mémoire tampon. « Pré-écoute » l'ouvre dans la pré-écoute. Valider crée un imprévu (priorité breaking,
 	https://github.com/dascritch/machincast/issues/402), qui passe avant tout autre événement : il commence aussitôt, sa
 	liste est le stream du feed, et Machin player relit la grille. Sans fin, sa liste ne boucle pas : quand le stream
-	s'arrête, l'antenne revient à ce qui est en dessous. Le 2 décembre 2026 est un mercredi.
+	s'arrête, l'antenne revient à ce qui est en dessous. Terminé, l'imprévu du plugin devient effaçable : quand il quitte
+	l'antenne pour un autre événement, Machin player le marque supprimé, et Machin purge l'effacera
+	(https://github.com/dascritch/machincast/issues/729). Le 2 décembre 2026 est un mercredi.
 
 	Contexte:
 		Étant donné l'horloge de l'imprévu au « 2026-12-02 11:00:00 »
@@ -34,7 +36,7 @@ Fonctionnalité: Couper l'antenne vers un feed, en imprévu
 		Exemples:
 			| binaire          | points                   |
 			| Machin_interface | « interface.cut_menu »   |
-			| Machin_player    |                          |
+			| Machin_player    | « player.event_stop », « player.event_start », « player.service_stop » |
 
 	Scénario: Le sous-menu « Couper » propose de couper vers un feed
 		Quand le plugin ajoute son entrée au sous-menu « Couper »
@@ -56,6 +58,7 @@ Fonctionnalité: Couper l'antenne vers un feed, en imprévu
 		Et je valide l'imprévu
 		Alors l'événement « Breaking feed 2026-12-02T11:00:00 » est un imprévu, du « 2026-12-02 11:00 » au « 2026-12-02 13:00 », de liste « Relais »
 		Et son titre public est « Édition spéciale »
+		Et il est marqué comme un imprévu du plugin, sur le feed « Studio mobile »
 		Et à « 2026-12-02 11:00:01 », l'événement à l'antenne est « Breaking feed 2026-12-02T11:00:00 »
 		Et à « 2026-12-02 13:00:00 », l'événement à l'antenne est « Journal »
 		Et Machin player a été prié de relire la grille
@@ -93,6 +96,25 @@ Fonctionnalité: Couper l'antenne vers un feed, en imprévu
 		Et je choisis le feed « Studio mobile »
 		Et je valide l'imprévu
 		Alors les imprévus en base sont « Breaking feed 2026-12-02T11:00:00 », « Breaking feed 2026-12-02T11:00:00 2 »
+
+	# ─── L'imprévu terminé ─────────────────────────────────
+
+	Scénario: L'imprévu du plugin qui quitte l'antenne pour un autre événement devient effaçable
+		Étant donné l'imprévu du plugin « Breaking feed 2026-12-02T11:00:00 », sur le feed « Studio mobile »
+		Quand Machin player dit la fin de « Breaking feed 2026-12-02T11:00:00 », puis le début de « Fil »
+		Alors « Breaking feed 2026-12-02T11:00:00 » est supprimé
+		Et « Fil » n'est pas supprimé
+
+	Scénario: Un arrêt de la diffusion ne le rend pas effaçable : à la reprise, il reprend l'antenne
+		Étant donné l'imprévu du plugin « Breaking feed 2026-12-02T11:00:00 », sur le feed « Studio mobile »
+		Quand Machin player dit la fin de « Breaking feed 2026-12-02T11:00:00 », puis l'arrêt de la diffusion
+		Et Machin player dit le début de « Breaking feed 2026-12-02T11:00:00 »
+		Alors « Breaking feed 2026-12-02T11:00:00 » n'est pas supprimé
+
+	Scénario: Un imprévu créé par une fiche ne devient jamais effaçable
+		Étant donné l'imprévu « Alerte », créé par une fiche
+		Quand Machin player dit la fin de « Alerte », puis le début de « Fil »
+		Alors « Alerte » n'est pas supprimé
 
 	# ─── Vérifier le feed ──────────────────────────────────
 
