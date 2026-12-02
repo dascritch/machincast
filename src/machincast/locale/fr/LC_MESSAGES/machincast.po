@@ -9342,7 +9342,6 @@ msgstr "aucun certificat TLS pour l'intranet : {error}"
 
 #: machincast/webserver/api.py
 #: machincast/webserver/extensions.py
-#: machincast/webserver/portal.py
 msgid "A valid session is required."
 msgstr "Une session valide est nécessaire."
 
