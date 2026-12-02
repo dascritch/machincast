@@ -1,13 +1,16 @@
 """La fenêtre de l'imprévu vers un feed, dans Machin interface (https://github.com/dascritch/machincast/issues/473).
 
-Elle fait choisir le nom interne de l'imprévu, son titre public, le feed, parmi ceux qu'un stream actif suit, et la
-durée : jusqu'à la prochaine émission ou le prochain spécial, sur sept jours, pendant quelques heures, ou jusqu'à la
-coupure du feed. Pour vérifier le feed avant de couper, elle l'écoute sans le jouer (machincast_breaking_feed.probe) :
-son VU-mètre, et le remplissage de sa mémoire tampon ; « Pré-écoute » l'ouvre dans la pré-écoute de l'interface.
+Elle fait choisir le titre public de l'émission, le feed, parmi tous ceux en base, et la durée : jusqu'à la prochaine
+émission ou le prochain spécial, sur sept jours, pendant quelques heures, ou jusqu'à la coupure du feed. Pour vérifier
+le feed avant de couper, elle l'écoute sans le jouer (machincast_breaking_feed.probe) : son VU-mètre, et le remplissage
+de sa mémoire tampon ; « Pré-écoute » l'ouvre dans la pré-écoute de l'interface.
 
 « Couper vers le feed » crée l'imprévu (machincast_breaking_feed.queries.create), dans une transaction, au rôle
-machincast_interface : il commence à l'instant, à la seconde, et sa liste est le stream du feed. Machin player relit
-aussitôt la grille, et la barre d'état l'annonce. Un nom vide, ou déjà pris, est refusé, et rien n'est créé.
+machincast_interface : il commence à l'instant, à la seconde, et sa liste est le stream actif du feed, créé au besoin,
+titré du nom du feed ; la pré-écoute aussi le crée au besoin. Son nom interne n'est pas demandé : « Breaking feed »
+suivi de la date et de l'heure ISO de son début, numéroté s'il est déjà pris
+(https://github.com/dascritch/machincast/issues/725). Machin player relit aussitôt la grille, et la barre d'état
+l'annonce, sous le titre public, sinon le nom interne.
 """
 
 from collections.abc import Callable
@@ -31,6 +34,7 @@ from PySide6.QtWidgets import (
 )
 
 from machincast.clock import Clock
+from machincast.configuration import Audio
 from machincast.i18n import date_and_hour, decimal
 from machincast.interface.vu_meter import VuMeter
 from machincast.shared import grid
@@ -42,6 +46,11 @@ from machincast_breaking_feed.texts import t
 SHOWS = (Priority.SHOW, Priority.SPECIAL)
 """Ce qu'est la prochaine émission : une émission ou un spécial."""
 DEFAULT_HOURS = 1.0
+NAME = "Breaking feed {start}"
+"""Le nom interne d'un imprévu : la date et l'heure ISO de son début, à la seconde."""
+
+Requests = tuple[Callable[[], None], Callable[[str], None], Callable[[int], None]]
+"""Ce que la fenêtre demande à l'interface : relire la grille, annoncer dans la barre d'état, pré-écouter un sonore."""
 
 
 def _seconds(value: float) -> str:
@@ -55,9 +64,8 @@ class BreakingWindow(QDialog):
 		self,
 		connection: queries.Connection,
 		clock: Clock,
-		modified_grid: Callable[[], None],
-		announce: Callable[[str], None],
-		preview: Callable[[int], None],
+		audio: Audio,
+		requests: Requests,
 		parent: QWidget | None = None,
 	) -> None:
 		super().__init__(parent)
@@ -65,14 +73,9 @@ class BreakingWindow(QDialog):
 		self.setWindowTitle(t("Breaking event towards a feed"))
 		self.connection = connection
 		self.clock = clock
-		self.modified_grid = modified_grid
-		self.announce = announce
-		self.ask_preview = preview
+		self.audio = audio
+		self.modified_grid, self.announce, self.ask_preview = requests
 		self.next_show: datetime | None = None
-		self._named = False
-		"""Le nom a été écrit : il ne suit plus le feed choisi."""
-		self.name = QLineEdit(self)
-		self.name.setObjectName("name")
 		self.public_name = QLineEdit(self)
 		self.public_name.setObjectName("public_name")
 		self.feed = QComboBox(self)
@@ -109,7 +112,6 @@ class BreakingWindow(QDialog):
 		self.cancel = QPushButton(t("Cancel"), self)
 		self.probe = Probe(self)
 		self._layout()
-		self.name.textEdited.connect(self._name_written)
 		self.feed.currentIndexChanged.connect(self._follow_feed)
 		self.preview_button.clicked.connect(self._preview)
 		self.hours.valueChanged.connect(lambda: self.during.setChecked(True))
@@ -120,7 +122,6 @@ class BreakingWindow(QDialog):
 
 	def _layout(self) -> None:
 		form = QFormLayout()
-		form.addRow(t("Name"), self.name)
 		form.addRow(t("Public title"), self.public_name)
 		line = QHBoxLayout()
 		line.addWidget(self.feed, 1)
@@ -149,7 +150,7 @@ class BreakingWindow(QDialog):
 	# ─── Lecture ───────────────────────────────────────────
 
 	def _read(self) -> None:
-		"""Les feeds qu'un stream actif suit, et la prochaine émission."""
+		"""Les feeds, et la prochaine émission."""
 		try:
 			with self.connection.transaction():
 				found = queries.feeds(self.connection)
@@ -157,11 +158,11 @@ class BreakingWindow(QDialog):
 		except psycopg.Error as error:
 			self._refuse(t("Without database: {error}").format(error=error))
 			return
-		for identifier, name, stream, address, buffer in found:
-			self.feed.addItem(str(name), (int(identifier), int(stream), str(address), float(buffer)))
+		for identifier, name, address, buffer in found:
+			self.feed.addItem(str(name), (int(identifier), str(address), float(buffer)))
 		self._offer_show(events)
 		if found == []:
-			self._refuse(t("No feed has an active stream."))
+			self._refuse(t("No feed in the database."))
 			return
 		self._follow_feed()
 
@@ -191,25 +192,20 @@ class BreakingWindow(QDialog):
 		self.until_show.setText(text)
 		self.until_show.setChecked(True)
 
-	def _name_written(self) -> None:
-		self._named = True
-
-	def chosen(self) -> tuple[int, int, str, float] | None:
-		"""Le feed choisi : son identifiant, son stream, l'adresse du stream et sa mémoire tampon."""
+	def chosen(self) -> tuple[int, str, float] | None:
+		"""Le feed choisi : son identifiant, son adresse et sa mémoire tampon."""
 		data = self.feed.currentData()
 		if not isinstance(data, tuple):
 			return None
 		return data
 
 	def _follow_feed(self) -> None:
-		"""Le feed choisi s'écoute ; le nom suit son nom, tant qu'il n'a pas été écrit."""
+		"""Le feed choisi s'écoute."""
 		chosen = self.chosen()
 		if chosen is None:
 			return
-		if not self._named:
-			self.name.setText(t("Breaking {feed}").format(feed=self.feed.currentText()))
-		_identifier, _stream, address, buffer = chosen
-		self.probe.listen(address, buffer)
+		_identifier, address, buffer = chosen
+		self.probe.listen(address, buffer, self.audio)
 
 	def _show_probe(self) -> None:
 		self.vu_meter.display(self.probe.levels, self.probe.peaks)
@@ -218,16 +214,30 @@ class BreakingWindow(QDialog):
 		if probe.error is not None:
 			text = t("The stream does not answer: {error}").format(error=probe.error)
 		else:
+			if probe.input:
+				text = t("Audio input, without buffer")
 			if probe.filling is not None:
 				text = t("Buffer: {filling} % of {seconds} s").format(
 					filling=probe.filling, seconds=_seconds(probe.buffer)
 				)
 		self.buffer.setText(text)
 
-	def _preview(self) -> None:
+	def _stream(self) -> int | None:
+		"""Le stream actif du feed choisi, créé au besoin, dans sa propre transaction ; None sans base."""
 		chosen = self.chosen()
-		if chosen is not None:
-			self.ask_preview(chosen[1])
+		if chosen is None:
+			return None
+		try:
+			with self.connection.transaction():
+				return queries.stream_of(self.connection, chosen[0], self.feed.currentText())
+		except psycopg.Error as error:
+			self._refuse(t("Without database: {error}").format(error=error))
+			return None
+
+	def _preview(self) -> None:
+		stream = self._stream()
+		if stream is not None:
+			self.ask_preview(stream)
 
 	def _refuse(self, text: str) -> None:
 		self.message.setText(text)
@@ -247,32 +257,37 @@ class BreakingWindow(QDialog):
 	def cut(self) -> bool:
 		"""Crée l'imprévu, fait relire la grille à Machin player, et l'annonce ; refusé, la fenêtre dit pourquoi."""
 		chosen = self.chosen()
-		name = self.name.text().strip()
 		if chosen is None:
-			self._refuse(t("No feed has an active stream."))
-			return False
-		if name == "":
-			self._refuse(t("Give the breaking event a name."))
+			self._refuse(t("No feed in the database."))
 			return False
 		public_name = (self.public_name.text().strip()) or (None)
 		start = self.clock.now().replace(microsecond=0)
 		try:
 			with self.connection.transaction():
-				if queries.name_taken(self.connection, name):
-					self._refuse(t("The name “{name}” is already taken.").format(name=name))
-					return False
-				queries.create(self.connection, (name, public_name), start, self._end(start), chosen[1])
+				name = self._free_name(start)
+				stream = queries.stream_of(self.connection, chosen[0], self.feed.currentText())
+				queries.create(self.connection, (name, public_name), start, self._end(start), stream)
 		except psycopg.Error as error:
 			self._refuse(t("Without database: {error}").format(error=error))
 			return False
 		self.modified_grid()
 		self.announce(
 			t("The breaking event “{name}” takes the antenna, on the feed “{feed}”.").format(
-				name=name, feed=self.feed.currentText()
+				name=(public_name) or (name), feed=self.feed.currentText()
 			)
 		)
 		self.accept()
 		return True
+
+	def _free_name(self, start: datetime) -> str:
+		"""« Breaking feed 2026-12-02T11:00:00 », en heure du poste ; numéroté, « … 2 », s'il est déjà pris."""
+		base = NAME.format(start=grid.wall_hour(start).isoformat())
+		name = base
+		number = 1
+		while queries.name_taken(self.connection, name):
+			number += 1
+			name = f"{base} {number}"
+		return name
 
 	def done(self, result: int) -> None:
 		"""Fermée, la fenêtre n'écoute plus le feed."""

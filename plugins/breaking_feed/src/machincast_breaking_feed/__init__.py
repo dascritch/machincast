@@ -12,10 +12,11 @@ from typing import Any
 from PySide6.QtWidgets import QMenu
 
 from machincast.clock import Clock, SystemClock
+from machincast.configuration import Audio
 from machincast.plugins import Plugin
 
 
-def cut_entry(data: Any, clock: Clock) -> None:
+def cut_entry(data: Any, clock: Clock, audio: Audio) -> None:
 	"""« vers un feed… », dans le sous-menu « Couper » ; choisie, elle ouvre la fenêtre de l'imprévu."""
 	from machincast_breaking_feed.texts import t
 	from machincast_breaking_feed.window import BreakingWindow
@@ -28,9 +29,8 @@ def cut_entry(data: Any, clock: Clock) -> None:
 		parent = data["parent"]
 		while isinstance(parent, QMenu):
 			parent = parent.parentWidget()
-		window = BreakingWindow(
-			data["connection"], clock, data["modified_grid"], data["announce"], data["preview"], parent
-		)
+		requests = (data["modified_grid"], data["announce"], data["preview"])
+		window = BreakingWindow(data["connection"], clock, audio, requests, parent)
 		window.exec()
 		window.deleteLater()
 
@@ -42,4 +42,5 @@ def register(plugin: Plugin) -> None:
 	if plugin.context.executable != "Machin_interface":
 		return
 	clock = SystemClock()
-	plugin.on("interface.cut_menu", lambda data: cut_entry(data, clock))
+	audio = plugin.context.configuration.audio
+	plugin.on("interface.cut_menu", lambda data: cut_entry(data, clock, audio))

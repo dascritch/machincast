@@ -1,5 +1,6 @@
 """Les requêtes de l'imprévu vers un feed (https://github.com/dascritch/machincast/issues/473), au rôle
-machincast_interface : les feeds qu'un stream actif suit, et l'imprévu créé, un événement du cœur."""
+machincast_interface : les feeds, le stream qui suit l'un d'eux, créé au besoin, et l'imprévu créé, un événement du
+cœur."""
 
 from datetime import datetime
 from typing import Any
@@ -9,14 +10,30 @@ import psycopg
 Connection = psycopg.Connection[Any]
 
 
-def feeds(connection: Connection) -> list[tuple[int, str, int, str, float]]:
-	"""Les feeds qu'un stream actif suit, par nom : identifiant, nom, son stream actif le plus ancien, l'adresse de ce
-	stream, et la mémoire tampon du feed, en secondes."""
+def feeds(connection: Connection) -> list[tuple[int, str, str, float]]:
+	"""Tous les feeds, par nom (https://github.com/dascritch/machincast/issues/725) : identifiant, nom, adresse, et
+	mémoire tampon, en secondes."""
 	return connection.execute(
-		"SELECT f.id, f.name, s.id, COALESCE(s.stream_url, f.url), extract(epoch FROM f.buffer_duration)::float"
-		" FROM feeds f JOIN LATERAL (SELECT id, stream_url FROM sounds WHERE feed_id = f.id AND type = 'stream'"
-		" AND state = 'active' AND deleted_at IS NULL ORDER BY id LIMIT 1) s ON true ORDER BY f.name, f.id"
+		"SELECT id, name, url, extract(epoch FROM buffer_duration)::float FROM feeds ORDER BY name, id"
 	).fetchall()
+
+
+def stream_of(connection: Connection, feed: int, name: str) -> int:
+	"""Le stream actif qui suit le feed, le plus ancien ; sans lui, un nouveau, actif, titré du nom du feed, comme à
+	l'ajout d'un feed à une liste (machincast.interface.queries.items.create_feed_stream). À appeler dans une
+	transaction."""
+	found = connection.execute(
+		"SELECT id FROM sounds WHERE feed_id = %s AND type = 'stream' AND state = 'active' AND deleted_at IS NULL"
+		" ORDER BY id LIMIT 1",
+		(feed,),
+	).fetchone()
+	if found is None:
+		found = connection.execute(
+			"INSERT INTO sounds (type, feed_id, title, state) VALUES ('stream', %s, %s, 'active') RETURNING id",
+			(feed, name),
+		).fetchone()
+	assert found is not None
+	return int(found[0])
 
 
 def name_taken(connection: Connection, name: str) -> bool:

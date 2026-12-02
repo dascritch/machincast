@@ -6,13 +6,14 @@ Une émission imprévue arrive par un feed, un studio mobile, un relais : le plu
 
 1. Menu **Diffusion**, **Couper**, **vers un feed…** ; ou clic droit sur le sonore en cours, ou le prochain, de l'onglet Antenne, **Couper**, **vers un feed…**.
 2. Dans la fenêtre :
-	- le **Nom** de l'événement, « Imprévu » suivi du nom du feed, tant qu'il n'est pas écrit ;
-	- son **Titre public**, ce que montrent la page publique et les métadonnées de l'antenne ;
-	- le **Feed**, parmi ceux qu'un stream actif suit ;
+	- le **Titre public** de l'émission, ce que montrent la page publique et les métadonnées de l'antenne ;
+	- le **Feed**, parmi tous ceux en base ;
 	- **À l'antenne** : **Jusqu'à la prochaine émission**, qui la nomme avec son heure, une émission ou un spécial des sept prochains jours ; **Pendant** quelques heures ; ou **Jusqu'à la coupure du feed**.
 3. **Couper vers le feed**.
 
-L'imprévu prend l'antenne aussitôt, avant tout autre événement : la barre d'état dit « L'imprévu « Flash spécial » prend l'antenne, sur le feed « Studio mobile ». ».
+L'imprévu prend l'antenne aussitôt, avant tout autre événement : la barre d'état dit « L'imprévu « Édition spéciale » prend l'antenne, sur le feed « Studio mobile ». ».
+Son nom interne n'est pas demandé : « Breaking feed » suivi de la date et de l'heure ISO de son début, « Breaking feed 2026-12-02T11:00:00 » ([#725](https://github.com/dascritch/machincast/issues/725)).
+Un feed qu'aucun stream actif ne suit en reçoit un, titré de son nom, comme quand on ajoute un feed à une liste.
 Jusqu'à la coupure du feed, il n'a pas de fin : quand le stream s'arrête, l'antenne revient à ce qui est en dessous, l'émission en cours ou le fil musical.
 
 L'imprévu est un événement, de priorité « imprévu » : il reste dans l'onglet Événements, et dans l'historique de l'antenne.
@@ -21,10 +22,9 @@ L'imprévu est un événement, de priorité « imprévu » : il reste dans l'ong
 
 La fenêtre écoute le feed choisi, sans le jouer : son **VU-mètre** montre le son qui arrive, et la **mémoire tampon** se remplit, jusqu'à 100 % de celle du feed, réglée dans sa fiche.
 Un flux qui ne répond pas le dit, à la place de la mémoire tampon.
+Un feed d'entrée audio s'écoute par l'entrée elle-même, sans mémoire tampon.
 **Pré-écoute** ouvre le stream du feed dans la fenêtre de pré-écoute, sur le casque.
 
-## Ce qui est refusé
+## Sans feed
 
-- Un nom vide : « Donnez un nom à l'imprévu. »
-- Un nom déjà pris par un autre événement : « Le nom « Matinale » est déjà pris. »
-- Sans feed qu'un stream actif suit, la fenêtre le dit, et ne coupe rien.
+Sans feed en base, la fenêtre dit « Aucun feed en base. », et ne coupe rien : créer d'abord le feed, dans l'onglet Feeds.
