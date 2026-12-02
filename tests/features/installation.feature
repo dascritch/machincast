@@ -844,7 +844,7 @@ Fonctionnalité: Vérifications de l'installation
 	Scénario: Le script de session de chaque nouveau shell lance la bannière, dans un shell interactif seulement
 		Quand je lance « python -m machincast.installation profile » avec la configuration de test
 		Alors la commande se termine sans erreur
-		Et sa sortie a, hors commentaires, les lignes :
+		Et sa sortie contient, hors commentaires, dans l'ordre, les lignes :
 			| ligne                                                           |
 			| case "$-" in                                                    |
 			| *i*)                                                            |
@@ -861,6 +861,35 @@ Fonctionnalité: Vérifications de l'installation
 	Scénario: Le script de session montre la bannière dans un shell interactif sur un terminal
 		Quand un shell interactif sur un terminal lit le script de session
 		Alors le script de session a lancé « Machin banner »
+
+	# https://github.com/dascritch/machincast/issues/707 : en mode service, l'invite de bash commence par l'état de
+	# Machin player, en blanc brillant gras sur fond rouge, crochets compris : « [ON AIR] » s'il joue, « [stopped] » sinon.
+	# Il se relit à chaque invite, sans masquer l'invite du compte, que son ~/.bashrc règle après le script de session.
+
+	Scénario: L'invite d'un shell du service dit que Machin player joue, en blanc brillant gras sur fond rouge
+		Étant donné un service de diffusion installé, qui joue
+		Quand un shell interactif affiche son invite après le script de session
+		Alors l'invite commence par « [ON AIR] » en blanc brillant gras sur fond rouge, puis reprend « mon-invite$ »
+
+	Scénario: L'invite d'un shell du service dit que Machin player est arrêté
+		Étant donné un service de diffusion installé, arrêté
+		Quand un shell interactif affiche son invite après le script de session
+		Alors l'invite commence par « [stopped] » en blanc brillant gras sur fond rouge, puis reprend « mon-invite$ »
+
+	Scénario: L'invite suit le service d'une invite à l'autre, sans empiler l'indicateur
+		Étant donné un service de diffusion installé, qui joue
+		Quand un shell interactif affiche son invite, le service s'arrête, puis il l'affiche de nouveau
+		Alors l'invite commence par « [stopped] » en blanc brillant gras sur fond rouge, puis reprend « mon-invite$ »
+
+	Scénario: Sans service installé, l'invite reste celle du compte
+		Étant donné un poste sans service de diffusion
+		Quand un shell interactif affiche son invite après le script de session
+		Alors l'invite est « mon-invite$ »
+
+	Scénario: Avec NO_COLOR, l'indicateur de l'invite n'a aucune couleur
+		Étant donné un service de diffusion installé, qui joue
+		Quand un shell interactif affiche son invite après le script de session, avec NO_COLOR
+		Alors l'invite est « [ON AIR] mon-invite$ »
 
 	Plan du scénario: install.sh cache ses lignes techniques sans --verbose ni --simulation
 		Étant donné install.sh avec VERBEUX=<verbeux> et SIMULATION=<simulation>

@@ -1103,6 +1103,8 @@ Machin -h | --help | --binaries
 	À sa droite, sur la première ligne, le numéro de version ; puis, avec les réponses de `Machin status summary` ([#518](https://github.com/dascritch/machincast/issues/518)) : la radio et le serveur (« Radio FMR · service »), « Machin player : en marche » ou « arrêté » et, quand il diffuse, « En cours : … » et « Suivant : … », l'événement actuel et le suivant.
 	Sans le binaire `Machin_status`, seul le numéro de version est à droite, et l'état du service, lu à son unité, est écrit sous le logo.
 	Les couleurs ne viennent que sur un terminal, jamais avec `NO_COLOR` ; `install.sh --service` installe `/etc/profile.d/machincast.sh` (`machincast.installation profile`), qui le lance à chaque nouveau shell interactif sur un terminal, et `--remove-service` le retire.
+	Le même script met, dans bash, l'état de Machin player en tête de l'invite ([#707](https://github.com/dascritch/machincast/issues/707)) : « [ON AIR] » s'il joue, « [stopped] » sinon, entre crochets compris en blanc brillant gras sur fond rouge, sans couleur avec `NO_COLOR`.
+	Il se relit avant chaque invite (`PROMPT_COMMAND`, un seul appel à `systemctl show`) et ne change pas le reste de l'invite, que le `~/.bashrc` du compte règle après lui ; sans l'unité installée, l'invite reste celle du compte.
 - `Machin status` ([#518](https://github.com/dascritch/machincast/issues/518), `machincast.status`) répond par une ligne sur la sortie standard, pour un script, une barre d'état ou une supervision.
 	`Machin status`, seul, ou `Machin status player`, dit l'état de Machin player : « running » quand une diffusion tourne, sous un compte quelconque, « stopped » sinon ; une simulation n'est pas une diffusion.
 	Le code de sortie est 0 s'il tourne, 1 sinon.

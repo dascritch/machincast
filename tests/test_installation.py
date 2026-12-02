@@ -629,6 +629,21 @@ def lines_then_created_files(
 	lines_without_comments(command, [*datatable, *listing])
 
 
+@then("sa sortie contient, hors commentaires, dans l'ordre, les lignes :")
+def lines_contained_without_comments(command: subprocess.CompletedProcess[str], datatable: list[list[str]]) -> None:
+	"""Les lignes, dans l'ordre, parmi d'autres : le script de session a aussi l'invite
+	(https://github.com/dascritch/machincast/issues/707)."""
+	_headers, *rows = datatable
+	found = []
+	for line in command.stdout.splitlines():
+		if (line.strip()) and (not line.lstrip().startswith("#")):
+			found.append(line.strip())
+	position = 0
+	for (row,) in rows:
+		assert row.strip() in found[position:], row
+		position = found.index(row.strip(), position) + 1
+
+
 @then("sa sortie a, hors commentaires, les lignes :")
 def lines_without_comments(command: subprocess.CompletedProcess[str], datatable: list[list[str]]) -> None:
 	_headers, *rows = datatable
@@ -1406,6 +1421,100 @@ def interactive_session(session: SimpleNamespace) -> None:
 		session.shown = os.read(master, 4096).decode()
 	finally:
 		os.close(master)
+
+
+_PLAYING_STATES = {True: "playing", False: "stopped"}
+_LOAD_STATES = {True: "loaded", False: "not-found"}
+
+
+def _fake_systemctl(session: SimpleNamespace, *, installed: bool, playing: bool) -> None:
+	"""Un systemctl qui dit si l'unité du service est installée et si elle joue (show), d'après un fichier d'état que
+	les scénarios changent."""
+	state = session.script.parent / "state"
+	state.write_text(_PLAYING_STATES[playing], encoding="utf-8")
+	fake = session.script.parent / "bin" / "systemctl"
+	loaded = _LOAD_STATES[installed]
+	fake.write_text(
+		"#!/bin/bash\n"
+		'case "$1" in\n'
+		f'	show) echo LoadState={loaded}; [ "$(cat {state})" = playing ] && echo ActiveState=active || echo ActiveState=inactive ;;\n'
+		"esac\n",
+		encoding="utf-8",
+	)
+	fake.chmod(0o755)
+	session.state = state
+
+
+@given("un service de diffusion installé, qui joue")
+def service_playing(session: SimpleNamespace) -> None:
+	_fake_systemctl(session, installed=True, playing=True)
+
+
+@given("un service de diffusion installé, arrêté")
+def service_stopped(session: SimpleNamespace) -> None:
+	_fake_systemctl(session, installed=True, playing=False)
+
+
+@given("un poste sans service de diffusion")
+def no_service(session: SimpleNamespace) -> None:
+	_fake_systemctl(session, installed=False, playing=False)
+
+
+def _prompt_after_session(session: SimpleNamespace, *, stop_between: bool = False, color: bool = True) -> None:
+	"""Le shell lit le script de session, puis son invite d'un compte (réglée après, comme son ~/.bashrc) ; l'invite
+	affichée est celle que bash développe après chaque PROMPT_COMMAND."""
+	commands = [f'. "{session.script}"', "PS1='mon-invite$'", 'eval "${PROMPT_COMMAND}"', 'printf "<%s>" "${PS1}"']
+	if stop_between:
+		commands.extend([f'echo stopped > "{session.state}"', 'eval "${PROMPT_COMMAND}"', 'printf "<%s>" "${PS1}"'])
+	environment = dict(session.environment)
+	if not color:
+		environment["NO_COLOR"] = "1"
+	master, slave = pty.openpty()
+	try:
+		subprocess.run(
+			["bash", "--norc", "--noprofile", "-i", "-c", "\n".join(commands)],
+			stdin=subprocess.DEVNULL,
+			stdout=slave,
+			stderr=subprocess.DEVNULL,
+			timeout=10,
+			env=environment,
+			check=False,
+		)
+		os.close(slave)
+		session.shown = os.read(master, 4096).decode()
+	finally:
+		os.close(master)
+	session.prompt = re.findall(r"<([^<>]*)>", session.shown)[-1]
+
+
+@when("un shell interactif affiche son invite après le script de session")
+def prompt_after_session(session: SimpleNamespace) -> None:
+	_prompt_after_session(session)
+
+
+@when("un shell interactif affiche son invite après le script de session, avec NO_COLOR")
+def prompt_after_session_without_color(session: SimpleNamespace) -> None:
+	_prompt_after_session(session, color=False)
+
+
+@when("un shell interactif affiche son invite, le service s'arrête, puis il l'affiche de nouveau")
+def prompt_twice(session: SimpleNamespace) -> None:
+	_prompt_after_session(session, stop_between=True)
+
+
+@then(
+	parsers.parse(
+		"l'invite commence par « {mark} » en blanc brillant gras sur fond rouge, puis reprend « {account_prompt} »"
+	)
+)
+def prompt_with_mark(session: SimpleNamespace, mark: str, account_prompt: str) -> None:
+	"""Les séquences d'échappement (\\e) sont entre \\[ et \\] : bash les développe, sans les compter dans la largeur."""
+	assert session.prompt == f"\\[\\e[1;97;41m\\]{mark}\\[\\e[0m\\] {account_prompt}", session.prompt
+
+
+@then(parsers.parse("l'invite est « {expected} »"))
+def prompt_is(session: SimpleNamespace, expected: str) -> None:
+	assert session.prompt == expected, session.prompt
 
 
 @then("le script de session n'a rien montré")

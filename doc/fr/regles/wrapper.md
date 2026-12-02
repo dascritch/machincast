@@ -26,6 +26,7 @@ Détails : [spec.md § 7](../spec.md#7-wrapper-machin) et [§ 10](../spec.md#10-
 - `Machin banner` ([#517](https://github.com/dascritch/machincast/issues/517)) est écrit en bash dans le wrapper : il est lancé à chaque nouveau shell du service et doit rester rapide.
 	Un seul appel à `Machin_status summary` lui donne la colonne de droite ; les événements ne se cherchent en base que si Machin player diffuse, et sans ce binaire, ou sans réponse, la bannière n'a que sa version.
 	Le script de session `/etc/profile.d/machincast.sh` est statique (`machincast.installation.profile`) : le numéro de version vient de `pyproject.toml` à l'exécution, pour que `install.sh` n'ait pas à le réécrire à chaque version.
+	Il met aussi l'état de Machin player en tête de l'invite de bash ([#707](https://github.com/dascritch/machincast/issues/707)), par `PROMPT_COMMAND` et non dans `PS1`, que le `~/.bashrc` du compte règle après lui : un seul appel à `systemctl show`, rapide, car il tourne avant chaque invite.
 - Le binaire est cherché d'abord dans le venv du projet (`<projet>/.venv/bin`, le projet étant le parent du `bin/` du wrapper, liens symboliques résolus), puis dans le `PATH`.
 	Le venv n'a pas besoin d'être activé.
 - Le wrapper n'est pas installé dans le venv : en développement, `bin/Machin` ; en production, `install.sh` le rend accessible à tout le système.

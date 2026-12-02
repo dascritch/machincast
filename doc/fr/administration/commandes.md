@@ -227,6 +227,8 @@ Machin status && echo "à l'antenne : $(Machin status event)"
 
 `./install.sh` commence par elle. **Avec le service de diffusion** (`./install.sh --service`), `/etc/profile.d/machincast.sh` la lance à chaque nouveau shell interactif, sur un terminal, pour tous les comptes du poste ; `./install.sh --remove-service` le retire ([Service de diffusion](../../../INSTALL.fr.md#service-de-diffusion)). Les couleurs ne viennent que sur un terminal, jamais avec la variable `NO_COLOR`.
 
+Ce même script commence aussi l'invite de bash par l'état de `Machin player` ([#707](https://github.com/dascritch/machincast/issues/707)) : `[ON AIR] ` quand il joue, `[stopped] ` quand il est arrêté, en blanc brillant gras sur fond rouge, crochets compris, pour ne pas se tromper de poste ou de commande. Il se relit à chaque invite, sans changer le reste de l'invite ; sans le service installé, rien n'est ajouté. Avec `NO_COLOR`, l'indicateur n'a pas de couleur.
+
 ## Suivre le journal : Machin logs
 
 Chaque programme écrit aussi ses messages dans son fichier de `/var/log/machincast/`, `Machin_player.log`, `Machin_indexer.log`, `Machin_interface.log`…, chaque ligne précédée de son heure et de son niveau, `INFO`, `WARNING` ou `ERROR` ([#381](https://github.com/dascritch/machincast/issues/381)). Une erreur imprévue, comme une page de l'intranet qui répond 500, garde son traceback sous sa ligne, sur la sortie d'erreur comme dans ce fichier, et donc dans `journalctl` pour un service ([#574](https://github.com/dascritch/machincast/issues/574)). `install.sh` crée ce répertoire, au groupe `machincast`, que partagent le compte du service de diffusion et le vôtre : chacun lit ce que l'autre y écrit. `logrotate` fait tourner ces fichiers chaque semaine.
