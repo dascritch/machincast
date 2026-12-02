@@ -6,6 +6,10 @@ from machincast import i18n
 
 TRANSLATIONS: dict[str, dict[str, str]] = {
 	"fr": {
+		"Grid, in hour grid (HTML)": "Grille, en grille horaire (HTML)",
+		"Programme schedule": "Grille des programmes",
+		"Week of {day}": "Semaine du {day}",
+		" (rerun of {day})": " (rediffusion du {day})",
 		# Rendu et envois
 		"Push": "Push",
 		"Local test": "Test local",

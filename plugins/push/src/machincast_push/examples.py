@@ -43,6 +43,12 @@ GRID_HTML = """<table class="grille">
 """
 
 
+GRID_HOURS = """{{ hour_grid() }}
+"""
+"""La grille horaire de l'agenda de l'intranet, aux couleurs des émissions (https://github.com/dascritch/machincast/issues/715) :
+hour_grid("podcast") écrit sous chaque nom la valeur de ce champ de métadonnées."""
+
+
 @dataclass(frozen=True)
 class Example:
 	"""Un modèle : son nom, en anglais, traduit à l'affichage, et le document qu'il ajoute."""
@@ -57,6 +63,10 @@ EXAMPLES = (
 	Example(
 		"Grid, in HTML",
 		Document(filename="grille.html", template=GRID_HTML, content_type="text/html; charset=utf-8"),
+	),
+	Example(
+		"Grid, in hour grid (HTML)",
+		Document(filename="grille_horaire.html", template=GRID_HOURS, content_type="text/html; charset=utf-8"),
 	),
 )
 

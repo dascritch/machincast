@@ -63,6 +63,8 @@ class Options:
 class Session:
 	"""Une session du planning."""
 
+	event: int
+	"""L'événement qui la joue."""
 	start: datetime
 	end: datetime
 	"""Sa fin, ou, sans fin, celle que dessine le calendrier : le début suivant, au plus tard minuit."""
@@ -143,6 +145,7 @@ def sessions(connection: Connection, first: date, last: date, *, cancelled: bool
 				rerun = event.replaying.start
 			found.append(
 				Session(
+					event=event.id,
 					start=wall_hour(start),
 					end=wall_hour(session.end),
 					internal_name=internal,

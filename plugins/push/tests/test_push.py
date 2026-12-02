@@ -1263,6 +1263,21 @@ def locally_written_lines(name: str, filename: str, docstring: str) -> None:
 	eventually(written, f"{path}")
 
 
+@then(parsers.parse("le répertoire local de « {name} » a bientôt « {filename} », qui contient :"))
+def locally_written_parts(name: str, filename: str, datatable: list[list[str]]) -> None:
+	"""https://github.com/dascritch/machincast/issues/715"""
+	path = _local(name) / filename
+	eventually(path.is_file, f"{path}")
+	text = path.read_text(encoding="utf-8")
+	for (part,) in datatable[1:]:
+		assert part.strip() in text, part
+
+
+@then(parsers.parse("« {filename} » de « {name} » n'a pas de script"))
+def without_script(filename: str, name: str) -> None:
+	assert "<script" not in (_local(name) / filename).read_text(encoding="utf-8")
+
+
 @when(parsers.parse("j'ajoute un document du modèle « {label} »"))
 def adds_example(context: Context, label: str) -> None:
 	window(context).publications.add_document_from(label)

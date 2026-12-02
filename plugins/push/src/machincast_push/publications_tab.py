@@ -507,7 +507,9 @@ class PublicationsTab(QWidget):
 		publication = self.shown_publication()
 		if publication.trigger == model.GRID:
 			found = replace(
-				found, shows=antenna.within(found.shows, found.now, publication.days, reruns=publication.reruns)
+				found,
+				shows=antenna.within(found.shows, found.now, publication.days, reruns=publication.reruns),
+				days=publication.days,
 			)
 		rendered = []
 		for document in publication.documents:
@@ -549,7 +551,9 @@ class PublicationsTab(QWidget):
 			with self.shared.open_base() as connection:
 				found = antenna.build(connection, state, configuration.metadata, now)
 				if self.trigger.currentData() == model.GRID:
-					found = replace(found, shows=antenna.grid_shows(connection, now, self.days.value()))
+					found = replace(
+						found, shows=antenna.grid_shows(connection, now, self.days.value()), days=self.days.value()
+					)
 		except psycopg.Error as error:
 			self.shared.tell(t("The antenna cannot be read: {error}").format(error=error))
 			return

@@ -61,3 +61,12 @@ Fonctionnalité: La couleur d'un événement, qu'un plugin donne au calendrier e
 		Alors le calendrier de l'intranet du 23/11/2026 donne à « Débat » la couleur « #202060 », et à « Comptine » aucune
 		Et la grille de l'intranet du 23/11/2026 dessine « Débat » en « #202060 », sur un fond « #bcbccf », cadré de « #161643 »
 		Et la grille de l'intranet du 23/11/2026 dessine « Comptine » aux couleurs de sa priorité, par la feuille de style
+		Et le nom du bloc « Débat » de la grille de l'intranet du 23/11/2026 s'écrit en clair, sur sa couleur à l'antenne
+
+	Scénario: Dans la grille de l'intranet, le nom d'un bloc clair s'écrit en sombre
+		https://github.com/dascritch/machincast/issues/715 : le nom s'écrit sur la couleur à l'antenne, en haut du bloc.
+
+		Étant donné le plugin « palette » qui colore :
+			| quoi  | couleur |
+			| Débat | #f2c14e |
+		Alors le nom du bloc « Débat » de la grille de l'intranet du 23/11/2026 s'écrit en sombre

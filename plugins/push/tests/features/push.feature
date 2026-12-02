@@ -346,6 +346,27 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			Bal::
 			"""
 
+	Scénario: La grille se pousse en grille horaire, comme l'agenda de l'intranet, aux couleurs et avec les métadonnées
+		https://github.com/dascritch/machincast/issues/715 : hour_grid("podcast"), un document HTML autonome, une semaine
+		après l'autre, la feuille de style de l'intranet incluse, sans script.
+
+		Étant donné le répertoire des tests locaux dans le répertoire du scénario
+		Et la destination « agenda », en test local
+		Et la publication « grille », déclenchée par la grille, vers « agenda », avec le document « grille.html » : « {{ hour_grid("podcast") }} »
+		Et dans la base, le spécial « Concert », le 2026-12-03 de 20:00 à 22:00
+		Et un plugin qui colore « Concert » en « #3d3d3d », et rien d'autre
+		Et un plugin qui donne à « Concert » le podcast « https://radio.example/concert », et rien d'autre
+		Quand Machin player relit la grille, le 2026-12-01 à 08:00
+		Alors le répertoire local de « agenda » a bientôt « grille.html », qui contient :
+			| extrait                                                                                          |
+			| <section class="semaine"><h2>Semaine du 30/11/2026</h2>                                          |
+			| <section class="semaine"><h2>Semaine du 14/12/2026</h2>                                          |
+			| <span class="summary p-name">Concert</span>                                                      |
+			| fill="#3d3d3d"                                                                                   |
+			| <div class="details"><a href="https://radio.example/concert">https://radio.example/concert</a></div> |
+			| .calendrier .defilement { max-height: none; overflow: visible; }                                 |
+		Et « grille.html » de « agenda » n'a pas de script
+
 	Scénario: L'antenne d'exemple donne aux événements les valeurs de la radio des métadonnées
 		https://github.com/dascritch/machincast/issues/649 : pour essayer un modèle avant l'antenne.
 
@@ -486,6 +507,7 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			| Antenne, en XML        | onair.xml   | application/xml           | <event>La matinale</event> |
 			| Grille, en iCalendar   | grille.ics  | text/calendar             | SUMMARY:La matinale      |
 			| Grille, en HTML        | grille.html | text/html; charset=utf-8  | <td>La matinale</td>     |
+			| Grille, en grille horaire (HTML) | grille_horaire.html | text/html; charset=utf-8 | <span class="summary p-name">La matinale</span> |
 
 	Scénario: Signaler les rediffusions ne se règle que pour une publication de la grille, et s'enregistre
 		Quand la fenêtre du plugin s'ouvre

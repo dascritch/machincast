@@ -47,6 +47,18 @@ Fonctionnalité: Les couleurs des émissions, par genre, dans les calendriers et
 		Et « Imprévu » et « Panne » gardent la couleur du cœur
 		Et le bloc de « Jazz à FIP » du calendrier est « #5b8def », son nom en noir à l'antenne
 
+	Scénario: La grille horaire de l'intranet a la couleur du genre, au rôle de Machin webserver
+		https://github.com/dascritch/machincast/issues/715 : la vue que reprennent le planning exporté et la grille poussée.
+
+		L'imprévu, aux mêmes heures, couvre les autres : ils sont estompés, leur nom sur leur fond clair.
+
+		Étant donné le genre « metal » de « Nuit blanche »
+		Et le genre « jazz » de « Jazz à FIP »
+		Et le plugin des couleurs des émissions, chargé dans « Machin_webserver »
+		Alors la grille horaire de l'intranet du 23/11/2026 dessine « Nuit blanche » estompé de « #3d3d3d », son nom en sombre
+		Et la grille horaire de l'intranet du 23/11/2026 dessine « Jazz à FIP » estompé de « #5b8def », son nom en sombre
+		Et la grille horaire de l'intranet du 23/11/2026 dessine « Le débat » estompé de « #8fd19e », son nom en sombre
+
 	Scénario: Machin player lit les couleurs, pour la grille que publie le plugin « push »
 		Étant donné le genre « jazz » de « Jazz à FIP »
 		Et le plugin des couleurs des émissions, chargé dans « Machin_player »

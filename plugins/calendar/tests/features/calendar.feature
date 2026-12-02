@@ -102,13 +102,43 @@ Fonctionnalité: Le calendrier : le planning des semaines à venir, exporté pou
 		Et j'exporte le planning dans « planning.html »
 		Alors le fichier « planning.html » contient « La matinale<br><a href="https://radio.example/matinale">https://radio.example/matinale</a><br><a href="mailto:matinale@radio.example">matinale@radio.example</a><br><img src="file:///srv/images/logo.png" height="32"><br>Boulangerie &amp; fils</td> »
 
-	Scénario: En HTML, par semaine, une colonne par jour, du lundi au dimanche, chaque semaine sur sa page
+	Scénario: En HTML, par semaine, la grille horaire de l'agenda de l'intranet, une semaine après l'autre, autonome
+		https://github.com/dascritch/machincast/issues/715 : la vue de /calendar (machincast.webserver.hour_grid), la
+		feuille de style de l'intranet incluse, sans script ; une semaine par page à l'impression.
+
 		Quand je choisis le format « HTML, pour une page web », du « 30/11/2026 » au « 13/12/2026 »
 		Et j'exporte le planning dans « planning.html »
-		Alors le fichier « planning.html » contient « <h2>Semaine du 30/11/2026</h2> »
-		Et le fichier « planning.html » contient « <h2 style="page-break-before: always">Semaine du 07/12/2026</h2> »
-		Et le fichier « planning.html » contient « <th>Dimanche 13/12/2026</th> »
-		Et le fichier « planning.html » contient « 07:00 – 09:00<br><b>La matinale</b> »
+		Alors le fichier « planning.html » contient « <section class="semaine"><h2>Semaine du 30/11/2026</h2> »
+		Et le fichier « planning.html » contient « <section class="semaine"><h2>Semaine du 07/12/2026</h2> »
+		Et le fichier « planning.html » contient « <div class="calendrier"> »
+		Et le fichier « planning.html » contient « aria-label="dimanche 13/12" »
+		Et le fichier « planning.html » contient « <span class="summary p-name">La matinale</span> »
+		Et le fichier « planning.html » contient « .calendrier .defilement { max-height: none; overflow: visible; } »
+		Et le fichier « planning.html » contient « .semaine { break-after: page; break-inside: avoid; margin: 0; } »
+		Et le fichier « planning.html » ne contient pas « <script »
+		Et le fichier « planning.html » ne contient pas « class="maintenant" »
+
+	Scénario: Par semaine, chaque émission a sa couleur, une session annulée est hachurée, et les métadonnées sous le nom
+		https://github.com/dascritch/machincast/issues/715 : les options de l'export valent pour la grille horaire.
+
+		Étant donné un plugin qui colore « Matinale » en « #3d3d3d »
+		Et un plugin qui donne les métadonnées « podcast », avec « podcast » à « https://radio.example/matinale » pour « Matinale »
+		Quand la fenêtre du calendrier se rouvre, le « 2026-12-01 10:00 »
+		Et je choisis le format « HTML, pour une page web », du « 30/11/2026 » au « 13/12/2026 »
+		Et je coche « Inclure les sessions annulées, marquées « (annulée) » »
+		Et je coche « podcast »
+		Et j'exporte le planning dans « planning.html »
+		Alors le fichier « planning.html » contient « <rect class="antenne" y="0.0000%" height="100.0000%" width="100%" fill="#3d3d3d"/> »
+		Et le fichier « planning.html » contient « <span class="summary p-name">La matinale (annulée)</span> »
+		Et le fichier « planning.html » contient « <rect class="hachures" width="100%" height="100%" fill="url(#hachures)"/> »
+		Et le fichier « planning.html » contient « <div class="details"><a href="https://radio.example/matinale">https://radio.example/matinale</a></div> »
+
+	Scénario: Par semaine, sans les couleurs, aucun bloc n'a la couleur d'un plugin
+		Étant donné un plugin qui colore « Matinale » en « #3d3d3d »
+		Quand je choisis le format « HTML, pour une page web », du « 30/11/2026 » au « 06/12/2026 »
+		Et je décoche « Couleurs des émissions, quand un plugin les donne »
+		Et j'exporte le planning dans « planning.html »
+		Alors le fichier « planning.html » ne contient pas « #3d3d3d »
 
 	Scénario: En PDF, le planning s'imprime, et le fichier s'inscrit à la liste des fichiers de MachinCast
 		Étant donné la liste des fichiers de MachinCast du scénario

@@ -5,7 +5,7 @@ Le plugin des scénarios, « palette », s'abonne au point « grid.event_colour 
 """
 
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -125,7 +125,7 @@ def _intranet(day: str) -> tuple[list[dict[str, Any]], date]:
 	day_text, month, year = day.split("/")
 	first = date(int(year), int(month), int(day_text))
 	with open_connection(*sample_database_parameters(), Role.INTRANET) as connection:
-		found = intranet_calendar.entries(connection, first, first)
+		found = intranet_calendar.entries(connection, first, first + timedelta(days=1))
 	return found, first
 
 
@@ -164,6 +164,18 @@ def intranet_grid(day: str, name: str, colour: str, background: str, frame: str)
 	assert f'<rect class="cadre" width="100%" height="100%" stroke="{frame}"/>' in block, block
 	for played in re.findall(r'<rect class="antenne"[^>]*/>', block):
 		assert f'fill="{colour}"' in played, played
+
+
+@then(
+	parsers.re(
+		r"le nom du bloc « (?P<name>[^»]+) » de la grille de l'intranet du (?P<day>\S+) s'écrit en"
+		r" (?P<shade>clair|sombre)(?:, sur sa couleur à l.antenne)?$"
+	)
+)
+def intranet_text(day: str, name: str, shade: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/715 : texte-clair, sur un bloc à l'antenne trop sombre."""
+	block = _svg(day, name)
+	assert ("texte-clair" in block.split(">", 1)[0]) == (shade == "clair"), block.split(">", 1)[0]
 
 
 @then(

@@ -13,15 +13,24 @@
 - Les blocs estompés gardent une teinte claire, opaque, et le texte des blocs reste sombre, en thème sombre aussi. Sur
   un écran étroit, les jours prennent leur nom court (short_title).
 
+Un plugin la reprend, hors de l'intranet, dans un document autonome (document, https://github.com/dascritch/machincast/issues/715) :
+le planning exporté du plugin « calendrier », en HTML et en PDF, et la grille que pousse le plugin « push ». La feuille
+de style de l'intranet y est incluse, avec ses règles d'impression : la journée entière, sans défilement, une semaine
+par page, A4 à l'italienne. Une occurrence peut y avoir des détails, en HTML, sous son nom (« details ») : ses
+métadonnées.
+
 En SVG, sans script ni attribut style, que la politique de sécurité du contenu (default-src 'self') refuse : chaque
 bloc est un <svg> imbriqué, placé en pourcentages, qui coupe ce qui le dépasse ; son texte est en HTML hCalendar, dans
 un <foreignObject> : un `vevent` (`h-event`), son nom en `summary`, ses heures de ce jour en `dtstart` et `dtend`, sa
 priorité en `category`.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from html import escape
+from importlib import resources
+from pathlib import Path
 from typing import Any
 
 from machincast.i18n import _
@@ -169,8 +178,24 @@ def _vevent(block: Block) -> str:
 		f'<span class="summary p-name">{escape(entry["name"])}</span> '
 		f'<time class="dtstart dt-start" datetime="{block.start.isoformat()}">{hour(block.start)}</time>–'
 		f'<time class="dtend dt-end" datetime="{block.end.isoformat()}">{end_hour(block.start, block.end)}</time> '
-		f'<span class="category p-category">{escape(label)}</span>{remark(entry)}</div>'
+		f'<span class="category p-category">{escape(label)}</span>{remark(entry)}{_details(entry)}</div>'
 	)
+
+
+def _details(entry: dict[str, Any]) -> str:
+	"""Les détails d'une occurrence, du HTML déjà échappé, qu'un document autonome ajoute sous son nom."""
+	details = entry.get("details")
+	if (not isinstance(details, str)) or (details == ""):
+		return ""
+	return f'<div class="details">{details}</div>'
+
+
+def _under_the_name(block: Block, colour: str, background: str) -> str:
+	"""Ce qu'il y a sous le nom, en haut du bloc : sa couleur quand il y est à l'antenne, sinon son fond estompé
+	(https://github.com/dascritch/machincast/issues/715)."""
+	if (block.plays != ()) and (block.plays[0][0] == block.start):
+		return colour
+	return background
 
 
 def _block(block: Block, place: tuple[str, str, str, str], pattern: str) -> str:
@@ -185,7 +210,7 @@ def _block(block: Block, place: tuple[str, str, str, str], pattern: str) -> str:
 	if colour is not None:
 		background = mixed(colour, FOND_SHARE)
 		classes.append("colore")
-		if readable_text(background) == WHITE:
+		if readable_text(_under_the_name(block, colour, background)) == WHITE:
 			classes.append("texte-clair")
 		fond = f' fill="{background}"'
 		fill = f' fill="{colour}"'
@@ -345,4 +370,118 @@ def week(found: list[dict[str, Any]], first: date, now: datetime) -> str:
 			"</div>",
 			"</div>",
 		)
+	)
+
+
+EXPORTED = """
+/* Un document autonome (https://github.com/dascritch/machincast/issues/715) : la journée entière, sans défilement. */
+body { margin: 1rem; }
+.calendrier .defilement { max-height: none; overflow: visible; }
+.semaine { margin: 0 0 1.5rem; }
+.bloc .vevent .details { font-size: 0.72rem; overflow-wrap: anywhere; }
+.bloc .vevent .details img { max-height: 32px; }
+.bloc .vevent .details a { color: inherit; }
+@page { size: A4 landscape; margin: 10mm; }
+@media print {
+	:root { --fond: #ffffff; --texte: #1f1f1f; --discret: #5f5f5f; --cadre: #d0d0d0; }
+	body { margin: 0; }
+	h1 { margin: 0 0 3mm; font-size: 14pt; }
+	.semaine { break-after: page; break-inside: avoid; margin: 0; }
+	.semaine:last-child { break-after: auto; }
+	.semaine h2 { margin: 0 0 4mm; }
+	.calendrier svg.heures, .calendrier svg.jours { height: 135mm; }
+	.calendrier text.nom-du-jour { display: inline; }
+	.calendrier text.nom-court { display: none; }
+}
+"""
+"""Ce qu'un document autonome ajoute à la feuille de style de l'intranet."""
+OUTSIDE = datetime(1970, 1, 1, tzinfo=UTC)
+"""L'heure d'un document autonome : hors de toute semaine, sans jour en gras ni trait de l'heure actuelle."""
+
+
+@dataclass(frozen=True)
+class Exported:
+	"""Une session d'un document autonome : son événement, son nom tel qu'écrit (avec ses mentions), sa priorité, son
+	début et sa fin, avec leur fuseau ; sa couleur, ou None ; annulée, hachurée ; ses détails, du HTML déjà échappé."""
+
+	event: int
+	name: str
+	priority: str
+	start: datetime
+	end: datetime
+	colour: str | None = None
+	skipped: bool = False
+	details: str = ""
+
+	def entry(self) -> dict[str, Any]:
+		"""L'occurrence telle que week la dessine : à l'antenne toute sa durée, sauf annulée."""
+		on_air = []
+		if not self.skipped:
+			on_air.append({"start": self.start, "end": self.end})
+		return {
+			"id": self.event,
+			"name": self.name,
+			"priority": self.priority,
+			"colour": self.colour,
+			"start": self.start,
+			"end": self.end,
+			"on_air": on_air,
+			"covered": False,
+			"skipped": self.skipped,
+			"deleted": False,
+			"defined": True,
+			"details": self.details,
+		}
+
+
+def weeks(sessions: list[Exported], first: date, last: date, heading: Callable[[date], str]) -> list[tuple[str, str]]:
+	"""Les semaines qui touchent les jours du premier au dernier, du lundi au dimanche, chacune son titre
+	(heading(lundi)) et sa grille, avec les sessions de ces jours seulement."""
+	entries = []
+	for session in sessions:
+		if first <= session.start.date() <= last:
+			entries.append(session.entry())
+	found = []
+	start = first - timedelta(days=first.weekday())
+	while start <= last:
+		found.append((heading(start), week(entries, start, OUTSIDE)))
+		start += timedelta(days=WEEK)
+	return found
+
+
+IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg")
+IMAGE_HEIGHT = 32
+"""La hauteur, en pixels, d'une image de métadonnées sous un nom."""
+
+
+def metadata_html(value: str) -> str:
+	"""Une valeur de métadonnées en HTML (https://github.com/dascritch/machincast/issues/649) : un lien, une adresse
+	e-mail, une image du poste, sinon un texte."""
+	escaped = escape(value)
+	if (value.startswith("http://")) or (value.startswith("https://")):
+		return f'<a href="{escaped}">{escaped}</a>'
+	if ("@" in value) and (" " not in value) and (not value.startswith("/")):
+		return f'<a href="mailto:{escaped}">{escaped}</a>'
+	if (value.startswith("/")) and (Path(value).suffix.lower() in IMAGE_SUFFIXES):
+		return f'<img src="{escape(Path(value).as_uri())}" height="{IMAGE_HEIGHT}">'
+	return escaped
+
+
+def stylesheet() -> str:
+	"""La feuille de style de l'intranet, et ce qu'y ajoute un document autonome."""
+	css = resources.files("machincast.webserver").joinpath("static", "intranet.css").read_text(encoding="utf-8")
+	return css + EXPORTED
+
+
+def document(title: str, weeks: list[tuple[str, str]], language: str) -> str:
+	"""Un document HTML autonome, sans script : le titre, puis chaque semaine, son titre et sa grille horaire
+	(week, rendue à OUTSIDE)."""
+	sections = []
+	for heading, grid in weeks:
+		sections.append(f'<section class="semaine"><h2>{escape(heading)}</h2>\n{grid}\n</section>')
+	body = "\n".join(sections)
+	return (
+		f'<!DOCTYPE html>\n<html lang="{escape(language)}"><head><meta charset="utf-8">'
+		f"<title>{escape(title)}</title><style>{stylesheet()}</style></head>\n"
+		f"<body><h1>{escape(title)}</h1>\n{body}\n</body></html>\n"
 	)

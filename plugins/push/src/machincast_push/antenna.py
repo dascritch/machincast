@@ -12,7 +12,7 @@ de l'airplay. sample est l'antenne d'exemple de « Tester le fichier » et de «
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import psycopg
@@ -20,12 +20,15 @@ from psycopg.rows import TupleRow
 
 from machincast.configuration import Metadata
 from machincast.conversion import text_or_none
+from machincast.i18n import current, short_date
 from machincast.player.outputs import first_public_name, hides, public_text, read_plays
 from machincast.shared.colours import event_colour, readable_text
 from machincast.shared.grid import Priority, plan, read_grid
 from machincast.shared.metadata import Values, event_metadata
 from machincast.shared.metadata import fields as metadata_fields
+from machincast.webserver import hour_grid
 from machincast_push import queries
+from machincast_push.texts import t
 
 Connection = psycopg.Connection[TupleRow]
 
@@ -93,6 +96,8 @@ class Antenna:
 	titles: Mapping[int, Item] = field(default_factory=dict)
 	shows: tuple["Show", ...] = ()
 	"""La grille à venir, pour les publications de la grille (https://github.com/dascritch/machincast/issues/303)."""
+	days: int = GRID_DAYS
+	"""Les jours de la grille publiée, du début du jour (model.Publication.days) : la grille horaire les couvre."""
 
 	def grid(self) -> list["Show"]:
 		"""Les émissions et les spéciaux de la grille, du début du jour pendant GRID_DAYS jours, dans l'ordre."""
@@ -101,8 +106,38 @@ class Antenna:
 	def event(self, rank: int = 0) -> Item:
 		return self.events.get(rank, EMPTY)
 
+	def hour_grid(self, *fields: str) -> str:
+		"""La grille, en grille horaire, comme l'agenda de l'intranet (machincast.webserver.hour_grid,
+		https://github.com/dascritch/machincast/issues/715) : un document HTML autonome, une semaine après l'autre, du
+		lundi de la semaine en cours à celle du dernier jour publié (days) ; sous le nom, la valeur des champs de métadonnées
+		donnés, hour_grid("podcast")."""
+		exported = []
+		first = self.now.astimezone().date()
+		last = first + timedelta(days=self.days - 1)
+		for show in self.shows:
+			name = show.name
+			if show.rerun is not None:
+				name += t(" (rerun of {day})").format(day=short_date(show.rerun.date()))
+			details = []
+			for chosen in fields:
+				value = show.metadata.get(chosen, "")
+				if value != "":
+					details.append(hour_grid.metadata_html(value))
+			exported.append(
+				hour_grid.Exported(
+					show.event, name, show.priority, show.start, show.end, show.colour, details="<br>".join(details)
+				)
+			)
+		return hour_grid.document(
+			t("Programme schedule"), hour_grid.weeks(exported, first, last, _week_title), current()
+		)
+
 	def title(self, rank: int = 0) -> Item:
 		return self.titles.get(rank, EMPTY)
+
+
+def _week_title(monday: date) -> str:
+	return t("Week of {day}").format(day=short_date(monday))
 
 
 def _hour(day: datetime, hours: int, minutes: int = 0) -> datetime:
