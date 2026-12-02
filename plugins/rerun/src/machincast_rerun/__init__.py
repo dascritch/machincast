@@ -22,7 +22,7 @@ def register(plugin: Plugin) -> None:
 		from machincast_rerun import notes, section
 
 		def card_section(data: Any) -> object:
-			return section.RerunSection(data["connection"], data["card"].clock, data["parent"])
+			return section.RerunSection(data["connection"], data["card"].clock, data["parent"], data["card"])
 
 		plugin.on("interface.event_card", card_section)
 		plugin.on("interface.events_list", lambda data: notes.notes(data["connection"]))

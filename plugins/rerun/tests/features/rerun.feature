@@ -134,6 +134,41 @@ Fonctionnalité: Les rediffusions : un événement rejoue la session précédent
 		Et j'ajoute une rediffusion
 		Alors la section refuse l'enregistrement : « Seule une émission ou un spécial se rediffuse. »
 
+	Scénario: La section des rediffusions ne se montre que pour une émission ou un spécial d'une durée fixée
+		https://github.com/dascritch/machincast/issues/721 : elle suit la case « Fin » et la priorité de la fiche.
+
+		Étant donné le poste à l'heure de Paris
+		Et l'horloge de l'interface au « 2026-12-01 10:00:00 »
+		Et les sections des rediffusions et des émissions en alternance, dans la fiche d'un événement
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Matinale »
+		Alors la fiche montre la section des rediffusions
+		Quand je décoche la fin de la fiche
+		Alors la fiche ne montre pas la section des rediffusions
+		Quand je coche la fin de la fiche
+		Alors la fiche montre la section des rediffusions
+		Quand je choisis la priorité « Fil musical »
+		Alors la fiche ne montre pas la section des rediffusions
+		Quand je choisis la priorité « Émission »
+		Alors la fiche montre la section des rediffusions
+		Quand j'ouvre la fiche de l'événement « Nuit »
+		Alors la fiche ne montre pas la section des rediffusions
+
+	Scénario: Un événement qui a des rediffusions garde la section sans fin, mais son enregistrement est refusé
+		https://github.com/dascritch/machincast/issues/721 : ses rediffusions restent visibles, pour être retirées.
+
+		Étant donné le poste à l'heure de Paris
+		Et l'horloge de l'interface au « 2026-12-01 10:00:00 »
+		Et la rediffusion « Matinale bis » de « Matinale », J+1, le mardi de 20:00 à 22:00, ses mêmes sonores
+		Et les sections des rediffusions et des émissions en alternance, dans la fiche d'un événement
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Matinale »
+		Et je décoche la fin de la fiche
+		Alors la fiche montre la section des rediffusions
+		Quand j'enregistre la fiche
+		Alors la fiche signale « Donnez une fin à l'événement, pour rediffuser ses sessions. »
+		Et « Matinale » a 1 rediffusion
+
 	# ─── La fiche d'une rediffusion ────────────────────────
 
 	Scénario: La fiche d'une rediffusion fixe ses réglages, dit ce qu'elle rediffuse, et mène à la fiche de sa source

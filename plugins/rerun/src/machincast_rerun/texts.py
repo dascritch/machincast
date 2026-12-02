@@ -30,6 +30,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		),
 		"Only a show or a special is rerun.": "Seule une émission ou un spécial se rediffuse.",
 		"Give the event a start, to rerun its sessions.": "Donnez un début à l'événement, pour rediffuser ses sessions.",
+		"Give the event an end, to rerun its sessions.": "Donnez une fin à l'événement, pour rediffuser ses sessions.",
 		"The rerun of {day} at {hour} overlaps “{name}”, of the same priority or higher.": (
 			"La rediffusion du {day} à {hour} chevauche « {name} », de même priorité ou plus haute."
 		),
