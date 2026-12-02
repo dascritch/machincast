@@ -55,6 +55,7 @@ from machincast.player.saving import record
 from machincast.shared import parameters
 from machincast.shared.colours import EVENT_COLOUR
 from machincast.shared.grid import SUBSTITUTIONS, Event, Replay, Substitution
+from machincast.shared.metadata import EVENT_METADATA
 
 scenarios(str(PLUGIN / "tests" / "features" / "push.feature"))
 
@@ -1332,6 +1333,39 @@ def colouring_events(pairs: str) -> None:
 @given(parsers.parse("un plugin qui colore les émissions en « {show} » et les spéciaux en « {special} »"))
 def colouring_priorities(show: str, special: str) -> None:
 	plugins.active().points.subscribe("couleurs", EVENT_COLOUR, _colouring({}, {"show": show, "special": special}))
+
+
+# ─── Métadonnées (https://github.com/dascritch/machincast/issues/649) ───
+
+
+@given(parsers.parse("un plugin qui donne à « {name} » le podcast « {value} », et rien d'autre"))
+def giving_metadata(name: str, value: str) -> None:
+	def answer(data: Any) -> dict[str, str]:
+		event = data.get("event")
+		if event is None:
+			return {"podcast": "", "sponsor": ""}
+		with _player() as connection:
+			row = connection.execute("SELECT internal_name FROM events WHERE id = %s", (event,)).fetchone()
+		if (row is not None) and (str(row[0]) == name):
+			return {"podcast": value}
+		return {}
+
+	plugins.active().points.subscribe("metadata", EVENT_METADATA, answer)
+
+
+@given(parsers.parse("un plugin qui donne à la radio le podcast « {value} »"))
+def station_metadata(value: str) -> None:
+	def answer(data: Any) -> dict[str, str]:
+		if data.get("event") is None:
+			return {"podcast": value}
+		return {}
+
+	plugins.active().points.subscribe("metadata", EVENT_METADATA, answer)
+
+
+@given("l'antenne d'exemple")
+def sample_antenna(context: Context) -> None:
+	context.antenna = antenna.sample(NOW)
 
 
 # ─── Rediffusions (https://github.com/dascritch/machincast/issues/664) ───

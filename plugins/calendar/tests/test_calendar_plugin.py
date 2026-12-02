@@ -33,6 +33,7 @@ from machincast import created_files, plugins
 from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
 from machincast.shared.colours import EVENT_COLOUR
+from machincast.shared.metadata import EVENT_METADATA
 
 scenarios(str(PLUGIN / "tests" / "features" / "calendar.feature"))
 
@@ -167,6 +168,29 @@ def colouring(empty_database: Connection, name: str, colour: str) -> None:
 		return None
 
 	plugins.active().points.subscribe("couleurs", EVENT_COLOUR, answer)
+
+
+@given(
+	parsers.re(
+		r"un plugin qui donne les métadonnées (?P<names>(?:« [^»]+ »(?:, )?)+), avec (?P<values>.+) pour « (?P<name>[^»]+) »$"
+	)
+)
+def giving_metadata(empty_database: Connection, names: str, values: str, name: str) -> None:
+	"""Le plugin des métadonnées, imité (https://github.com/dascritch/machincast/issues/649)."""
+	given_to = _identifier(empty_database, name)
+	fields = {}
+	for field_name in re.findall(r"« ([^»]+) »", names):
+		fields[field_name] = ""
+	by_name = dict(re.findall(r"« ([^»]+) » à « ([^»]+) »", values))
+
+	def answer(data: Any) -> dict[str, str]:
+		if data.get("event") is None:
+			return fields
+		if data.get("event") == given_to:
+			return by_name
+		return {}
+
+	plugins.active().points.subscribe("metadata", EVENT_METADATA, answer)
 
 
 @given(parsers.parse("la fenêtre du calendrier, ouverte le « {moment} »"))

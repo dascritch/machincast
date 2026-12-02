@@ -2,7 +2,8 @@
 paramètre de la table parameters du cœur (machincast.shared.parameters), portée SCOPE, sans secret, partagé par les
 postes de la station.
 
-La présentation, les noms, les sessions annulées, les rediffusions, les couleurs, le format, et la durée du planning,
+La présentation, les noms, les sessions annulées, les rediffusions, les couleurs, les champs de métadonnées, le format,
+et la durée du planning,
 en jours : le prochain export la reprend depuis le lundi de sa semaine. Sans « keep », seul ce refus est gardé, et la
 fenêtre propose les réglages par défaut. Un réglage absent ou invalide prend sa valeur par défaut.
 """
@@ -31,6 +32,8 @@ class Kept:
 	format: str = PDF
 	days: int = DEFAULT_WEEKS * 7
 	keep: bool = True
+	metadata: tuple[str, ...] = ()
+	"""Les champs de métadonnées montrés (https://github.com/dascritch/machincast/issues/649)."""
 
 	def stored(self) -> dict[str, Any]:
 		if not self.keep:
@@ -44,6 +47,7 @@ class Kept:
 			"format": self.format,
 			"days": self.days,
 			"keep": True,
+			"metadata": list(self.metadata),
 		}
 
 
@@ -76,7 +80,18 @@ def from_stored(public: Mapping[str, Any]) -> Kept:
 		colours=_flag(public.get("colours"), default=True),
 		format=_choice(public.get("format"), FORMATS, PDF),
 		days=_days(public.get("days")),
+		metadata=_names(public.get("metadata")),
 	)
+
+
+def _names(value: object) -> tuple[str, ...]:
+	"""Des noms de champs, en texte ; le reste est ignoré."""
+	found: list[str] = []
+	if isinstance(value, list):
+		for name in value:
+			if isinstance(name, str):
+				found.append(name)
+	return tuple(found)
 
 
 def read(connection: Connection) -> Kept:

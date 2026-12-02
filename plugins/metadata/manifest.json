@@ -1,0 +1,16 @@
+{
+	"name": "metadata",
+	"version": "0.1.0",
+	"description": "Metadata of the shows and of the station, links, texts, e-mail addresses and images, published by push and in the exported calendars",
+	"machincast": ">=0.9",
+	"binaries": ["Machin_interface", "Machin_player"],
+	"requires": {
+		"tables": ["parameters"]
+	},
+	"l10n": {
+		"fr": {
+			"name": "Métadonnées",
+			"description": "Les métadonnées des émissions et de la radio, liens, textes, adresses e-mail et images, publiées par le push et dans les calendriers exportés"
+		}
+	}
+}

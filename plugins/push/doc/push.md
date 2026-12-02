@@ -130,6 +130,7 @@ Elle couvre les jours réglés à partir du jour même, les émissions et les sp
 | `show.uid` | L'identifiant de la session, pour un agenda. |
 | `show.rerun` | Pour une rediffusion, quand la publication signale les rediffusions, le début de la session rejouée : `{% if show.rerun %} (rediffusion du {{ show.rerun \| short_date }}){% endif %}` ; vide sinon. |
 | `show.colour`, `show.text_colour` | La couleur de l'émission, `#5b8def`, que donne le plugin « Couleurs des émissions » ([#628](https://github.com/dascritch/machincast/issues/628)), et le texte, noir ou blanc, le plus lisible dessus ; vides sans ce plugin. |
+| `show.metadata.podcast` | Une métadonnée de l'émission, que donne le plugin « Métadonnées » ([#649](https://github.com/dascritch/machincast/issues/649)), par le nom interne du champ ; vide sans valeur ni plugin. De même `event(0).metadata.podcast` pour un événement de l'antenne. Une image donne le chemin de sa copie. L'antenne d'exemple de « Tester les documents » a les valeurs de la radio. |
 
 | Filtre | Ce qu'il fait |
 | --- | --- |

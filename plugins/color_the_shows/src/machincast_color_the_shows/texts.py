@@ -8,6 +8,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 	"fr": {
 		"Show colours": "Couleurs des émissions",
 		"Genre": "Genre",
+		"color_the_shows: colours unreadable: {error}": "color_the_shows : couleurs illisibles : {error}",
 		"&Genre": "&Genre",
 		"no genre": "aucun genre",
 		"The colour of the event in the calendars and the tables of airplay; without genre, the colour of its priority.": (

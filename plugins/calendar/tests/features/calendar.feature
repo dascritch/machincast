@@ -71,6 +71,37 @@ Fonctionnalité: Le calendrier : le planning des semaines à venir, exporté pou
 		Et j'exporte le planning dans « planning.html »
 		Alors le fichier « planning.html » ne contient pas « bgcolor »
 
+	Scénario: En CSV, une colonne par champ de métadonnées choisi
+		https://github.com/dascritch/machincast/issues/649 : un plugin, comme celui des métadonnées, les donne au point
+		« grid.event_metadata » ; la fenêtre propose chaque champ, à cocher.
+
+		Étant donné un plugin qui donne les métadonnées « podcast », « sponsor », avec « podcast » à « https://radio.example/matinale » pour « Matinale »
+		Quand la fenêtre du calendrier se rouvre, le « 2026-12-01 10:00 »
+		Et je choisis le format « CSV, pour un tableur », du « 30/11/2026 » au « 01/12/2026 »
+		Et je coche « podcast »
+		Et j'exporte le planning dans « planning.csv »
+		Alors le fichier « planning.csv » est :
+			"""
+			Jour;Début;Fin;Émission;Priorité;Rediffusion du;Annulée;Couleur;podcast
+			2026-11-30;07:00;09:00;La matinale;Émission;;;;https://radio.example/matinale
+			2026-12-01;20:00;22:00;La matinale;Émission;2026-11-30;;;https://radio.example/matinale
+			"""
+		Quand la fenêtre du calendrier se rouvre, le « 2026-12-01 10:00 »
+		Alors « podcast » est cochée
+		Et « sponsor » n'est pas cochée
+
+	Scénario: En HTML, sous le nom, un lien cliquable, une adresse e-mail, une image du poste, ou un texte
+		Étant donné un plugin qui donne les métadonnées « podcast », « contact », « logo », « sponsor », avec « podcast » à « https://radio.example/matinale », « contact » à « matinale@radio.example », « logo » à « /srv/images/logo.png », « sponsor » à « Boulangerie & fils » pour « Matinale »
+		Quand la fenêtre du calendrier se rouvre, le « 2026-12-01 10:00 »
+		Et je choisis le format « HTML, pour une page web », du « 30/11/2026 » au « 30/11/2026 »
+		Et je choisis « Par jour »
+		Et je coche « podcast »
+		Et je coche « contact »
+		Et je coche « logo »
+		Et je coche « sponsor »
+		Et j'exporte le planning dans « planning.html »
+		Alors le fichier « planning.html » contient « La matinale<br><a href="https://radio.example/matinale">https://radio.example/matinale</a><br><a href="mailto:matinale@radio.example">matinale@radio.example</a><br><img src="file:///srv/images/logo.png" height="32"><br>Boulangerie &amp; fils</td> »
+
 	Scénario: En HTML, par semaine, une colonne par jour, du lundi au dimanche, chaque semaine sur sa page
 		Quand je choisis le format « HTML, pour une page web », du « 30/11/2026 » au « 13/12/2026 »
 		Et j'exporte le planning dans « planning.html »

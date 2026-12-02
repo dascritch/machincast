@@ -330,6 +330,36 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			Fanfare::
 			"""
 
+	Scénario: Une session de la grille a les métadonnées que lui donne un plugin ; un champ sans valeur est vide
+		https://github.com/dascritch/machincast/issues/649 : show.metadata.podcast, par le point « grid.event_metadata ».
+
+		Étant donné le répertoire des tests locaux dans le répertoire du scénario
+		Et la destination « agenda », en test local
+		Et la publication « grille », déclenchée par la grille, vers « agenda », avec le document « grille.txt » : « {% for show in grid() %}{{ show.name }}:{{ show.metadata.podcast }}:{{ show.metadata.sponsor }}{{ "\n" }}{% endfor %} »
+		Et dans la base, le spécial « Concert », le 2026-12-03 de 20:00 à 22:00
+		Et dans la base, le spécial « Bal », le 2026-12-04 de 20:00 à 22:00
+		Et un plugin qui donne à « Concert » le podcast « https://radio.example/concert », et rien d'autre
+		Quand Machin player relit la grille, le 2026-12-01 à 08:00
+		Alors le répertoire local de « agenda » contient bientôt « grille.txt » :
+			"""
+			Concert:https://radio.example/concert:
+			Bal::
+			"""
+
+	Scénario: L'antenne d'exemple donne aux événements les valeurs de la radio des métadonnées
+		https://github.com/dascritch/machincast/issues/649 : pour essayer un modèle avant l'antenne.
+
+		Étant donné un plugin qui donne à la radio le podcast « https://radio.example/podcasts »
+		Et l'antenne d'exemple
+		Quand le template est rendu :
+			"""
+			{{ event(0).metadata.podcast }} {{ grid()[0].metadata.podcast }}
+			"""
+		Alors le document est :
+			"""
+			https://radio.example/podcasts https://radio.example/podcasts
+			"""
+
 	Scénario: Une publication de la grille peut signaler les rediffusions, que les modèles écrivent
 		https://github.com/dascritch/machincast/issues/664 : show.rerun, le début de la session rejouée.
 

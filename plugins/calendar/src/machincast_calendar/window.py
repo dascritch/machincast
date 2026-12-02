@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 	QDateEdit,
 	QFileDialog,
 	QFormLayout,
+	QGroupBox,
 	QLabel,
 	QPushButton,
 	QVBoxLayout,
@@ -29,6 +30,7 @@ from PySide6.QtWidgets import (
 from machincast import created_files
 from machincast.clock import Clock, SystemClock
 from machincast.configuration import Configuration
+from machincast.shared.metadata import fields as metadata_fields
 from machincast_calendar import planning, rendering, settings
 from machincast_calendar.planning import CSV, DAY, FORMATS, INTERNAL, PUBLIC, WEEK, Connection, Options
 from machincast_calendar.texts import t
@@ -81,6 +83,12 @@ class CalendarWindow(QWidget):
 		self.colours = QCheckBox(t("Colours of the shows, when a plugin gives them"), self)
 		self.colours.setObjectName("colours")
 		self.colours.setChecked(True)
+		self.metadata: dict[str, QCheckBox] = {}
+		"""Une case par champ de métadonnées qu'un plugin donne (https://github.com/dascritch/machincast/issues/649)."""
+		for name in metadata_fields():
+			box = QCheckBox(name, self)
+			box.setObjectName(f"metadata_{name}")
+			self.metadata[name] = box
 		self.first = QDateEdit(_qdate(max(first, lowest)), self)
 		self.first.setObjectName("first")
 		self.last = QDateEdit(_qdate(min(last, highest)), self)
@@ -121,6 +129,13 @@ class CalendarWindow(QWidget):
 		form.addRow(self.cancelled)
 		form.addRow(self.reruns)
 		form.addRow(self.colours)
+		if self.metadata != {}:
+			fields = QGroupBox(t("Metadata to show"), self)
+			fields.setObjectName("metadata")
+			inner = QVBoxLayout(fields)
+			for box in self.metadata.values():
+				inner.addWidget(box)
+			form.addRow(fields)
 		form.addRow(t("From"), self.first)
 		form.addRow(t("To"), self.last)
 		form.addRow(bounds_note)
@@ -147,6 +162,8 @@ class CalendarWindow(QWidget):
 		self.cancelled.setChecked(kept.cancelled)
 		self.reruns.setChecked(kept.reruns)
 		self.colours.setChecked(kept.colours)
+		for name, field_box in self.metadata.items():
+			field_box.setChecked(name in kept.metadata)
 		self.keep.setChecked(kept.keep)
 
 	def kept(self) -> settings.Kept:
@@ -161,6 +178,7 @@ class CalendarWindow(QWidget):
 			format=options.format,
 			days=(options.last - options.first).days + 1,
 			keep=self.keep.isChecked(),
+			metadata=options.metadata,
 		)
 
 	def _follow_first(self) -> None:
@@ -183,7 +201,15 @@ class CalendarWindow(QWidget):
 			reruns=self.reruns.isChecked(),
 			colours=self.colours.isChecked(),
 			format=str(self.format.currentData()),
+			metadata=self._chosen_metadata(),
 		)
+
+	def _chosen_metadata(self) -> tuple[str, ...]:
+		chosen = []
+		for name, field_box in self.metadata.items():
+			if field_box.isChecked():
+				chosen.append(name)
+		return tuple(chosen)
 
 	def _ask_path(self) -> None:
 		options = self.options()

@@ -23,6 +23,8 @@ from machincast.conversion import text_or_none
 from machincast.player.outputs import first_public_name, hides, public_text, read_plays
 from machincast.shared.colours import event_colour, readable_text
 from machincast.shared.grid import Priority, plan, read_grid
+from machincast.shared.metadata import Values, event_metadata
+from machincast.shared.metadata import fields as metadata_fields
 from machincast_push import queries
 
 Connection = psycopg.Connection[TupleRow]
@@ -57,6 +59,9 @@ class Show:
 	"""Pour une rediffusion, le début de la session qu'elle rejoue (Event.replaying,
 	https://github.com/dascritch/machincast/issues/664) ; None pour une session qui n'en est pas une, ou quand la
 	publication ne signale pas les rediffusions (model.Publication.reruns)."""
+	metadata: Mapping[str, str] = field(default_factory=Values)
+	"""Ses métadonnées, que donne un plugin, comme celui des métadonnées (point « grid.event_metadata »,
+	https://github.com/dascritch/machincast/issues/649) : show.metadata.podcast ; vide pour un champ sans valeur."""
 
 
 @dataclass(frozen=True)
@@ -72,6 +77,10 @@ class Item:
 	start: datetime | None = None
 	end: datetime | None = None
 	duration: float | None = None
+	metadata: Mapping[str, str] = field(default_factory=Values)
+	"""Pour un événement, ses métadonnées, que donne un plugin (point « grid.event_metadata »,
+	https://github.com/dascritch/machincast/issues/649) : event(0).metadata.podcast ; vide pour un champ sans valeur, et
+	pour un titre."""
 
 
 EMPTY = Item()
@@ -118,6 +127,7 @@ def _sample_show(
 		colour,
 		_text_colour(colour),
 		rerun,
+		metadata_fields(),
 	)
 
 
@@ -152,7 +162,14 @@ def sample(now: datetime) -> Antenna:
 		),
 		events={
 			1: Item("Fil de nuit", "Fil de nuit", "Fil de nuit", start=start - timedelta(hours=1), end=start),
-			0: Item("La matinale", "La matinale", "Matinale", start=start, end=start + timedelta(hours=1)),
+			0: Item(
+				"La matinale",
+				"La matinale",
+				"Matinale",
+				start=start,
+				end=start + timedelta(hours=1),
+				metadata=metadata_fields(),
+			),
 			-1: Item(
 				"Le journal",
 				"Le journal",
@@ -225,7 +242,7 @@ class _Reader:
 			if row is not None:
 				self.names[identifier] = (text_or_none(row[0]), text_or_none(row[1]))
 		internal, public = self.names[identifier]
-		return Item((public) or (internal), public, internal, start=start, end=end)
+		return Item((public) or (internal), public, internal, start=start, end=end, metadata=event_metadata(identifier))
 
 	def coming_title(self, sound: Mapping[str, Any]) -> Item:
 		"""Un sonore annoncé par la socket d'état, masqué comme la page publique le masquerait."""
@@ -396,6 +413,7 @@ def grid_shows(connection: Connection, now: datetime, days: int = GRID_DAYS) -> 
 					colour=colour,
 					text_colour=_text_colour(colour),
 					rerun=rerun,
+					metadata=event_metadata(event.id),
 				)
 			)
 	found.sort(key=_show_order)

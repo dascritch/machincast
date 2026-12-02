@@ -36,6 +36,12 @@ CORE: dict[str, str] = {
 		"each of its occurrences (https://github.com/dascritch/machincast/issues/608), or the past session of another "
 		"event that it replays (https://github.com/dascritch/machincast/issues/691)"
 	),
+	"grid.event_metadata": (
+		"asked when a binary publishes an event, by push or in an exported calendar, with “event”, its identifier, or "
+		"None for the fields themselves: the plugin answers an object, the text value of each field by name; for "
+		"None, each field with the value of the station, empty without it "
+		"(https://github.com/dascritch/machincast/issues/649)"
+	),
 	"grid.event_colour": (
 		"asked when a binary colours an event, in the calendar of Machin interface and of Machin webserver and in the "
 		"airplay tables, with “event”, its identifier, or None for the colour of a priority, and “priority”, or None "
