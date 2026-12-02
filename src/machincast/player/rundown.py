@@ -39,7 +39,9 @@ Transitions (§ 4.2) :
 Streams (§ 4.7, https://github.com/dascritch/machincast/issues/16) :
 
 - un stream s'arrête au début d'un événement de priorité égale ou supérieure (coupure nette, comme un fichier), ou à
-  la fin de son événement : il s'éteint alors pendant son crossfade de fin (eteindre) ;
+  la fin de son événement : il s'éteint alors pendant son crossfade de fin (eteindre). Dernier élément de la liste
+  d'une émission, d'un spécial ou d'un imprévu sans fin, il joue jusqu'à ce qu'il s'arrête, comme le dernier fichier :
+  la liste épuisée ne l'éteint pas (_plays_on, https://github.com/dascritch/machincast/issues/725) ;
 - un flux tombé suspend son occurrence (suspendre) : tant qu'elle reste active, la liste de l'événement de secours
   du stream la remplace, ou, sans secours, l'événement de priorité inférieure ; la diffusion retente la connexion
   et reprend le stream dès qu'il revient (reprendre). Une autre occurrence active met fin à la suspension.
@@ -929,6 +931,24 @@ class Scheduler:
 		for skip in skipped_list:
 			note_skip(skip)
 
+	def _plays_on(self, ongoing: Ongoing, instant: datetime) -> bool:
+		"""Le sonore en cours continue après la fin de son événement, sans successeur : un fichier va jusqu'au bout ; un
+		stream qui a épuisé la liste de son occurrence, encore à l'antenne, joue jusqu'à ce qu'il s'arrête
+		(https://github.com/dascritch/machincast/issues/725). Sinon, le stream s'éteint."""
+		if not ongoing.stream:
+			return True
+		return self._last_of_list(ongoing, instant)
+
+	def _last_of_list(self, ongoing: Ongoing, instant: datetime) -> bool:
+		"""L'occurrence du sonore en cours est terminée parce que sa liste est épuisée, sans être coupée à la main, et
+		elle couvre encore l'instant : une émission, un spécial ou un imprévu sans fin dont le stream est le dernier
+		élément (https://github.com/dascritch/machincast/issues/725)."""
+		occurrence = ongoing.occurrence
+		key = occurrence.key
+		if (key not in self.finished_list) or (key in self.cut_list):
+			return False
+		return (occurrence.end is None) or (wall_hour(instant) < occurrence.end)
+
 	def _decide(self, instant: datetime, ongoing: Ongoing | None, events: list[Event]) -> Decision:
 		cut = switch_off = False
 		while True:
@@ -940,12 +960,10 @@ class Scheduler:
 					# Un événement a commencé pendant le sonore en cours : il le coupe net.
 					cut = True
 				else:
-					if ongoing.stream:
-						# Fin de l'événement du stream : il s'éteint, l'événement actif reprend.
-						switch_off = True
-					else:
-						# Fin d'événement sans successeur : le sonore va jusqu'au bout.
+					if self._plays_on(ongoing, instant):
 						return Decision()
+					# Fin de l'événement du stream : il s'éteint, l'événement actif reprend.
+					switch_off = True
 			# Lu seulement quand il faut choisir : pas à chaque pas d'un sonore qui continue.
 			last = self.history.last_play(self.connection)
 			repetition = self._repetition(last)
