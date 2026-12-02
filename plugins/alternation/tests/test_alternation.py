@@ -734,6 +734,14 @@ def section_shown(interface: InterfaceContext, context: Context) -> None:
 	assert card.ui.item_group.isHidden()
 
 
+@when(parsers.parse("je choisis, dans la fiche, la récurrence « {recurrence} » et la semaine « {week} »"))
+def choose_rhythm_in_card(interface: InterfaceContext, context: Context, recurrence: str, week: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/712"""
+	section = _card_section(interface, context)
+	_choose(section.recurrence, recurrence)
+	_choose(section.week, week)
+
+
 @then("la fiche montre l'encadré de la grille")
 def card_grid_shown(interface: InterfaceContext, context: Context) -> None:
 	card = opened_card(interface)

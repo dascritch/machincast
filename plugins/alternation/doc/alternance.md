@@ -60,6 +60,8 @@ Une émission seule sur son créneau, mais qui ne revient qu'une semaine sur deu
 3. Enregistrer.
 
 Les autres semaines, l'émission ne joue pas : son créneau revient au fil musical, ou à ce qui est programmé en dessous.
+Deux émissions peuvent ainsi se partager un créneau sans événement méta, même de durées différentes : l'une en **Semaine paire**, l'autre en **Semaine impaire** ; elles ne se chevauchent pas ([#712](https://github.com/dascritch/machincast/issues/712)).
+Une émission de chaque semaine sur le même créneau, elle, chevauche celle qui s'espace, et sa fiche le refuse.
 Certaines années, comme 2026, ont 53 semaines : la semaine 53 et la semaine 1 qui la suit sont alors toutes deux impaires, et l'émission joue, ou ne joue pas, deux semaines de suite.
 
 Sous les listes, le tableau des **Semaines à venir** montre les 12 prochaines semaines : « Joue », « Ne joue pas », « Annulée », ou « Pas de session » hors des dates de l'événement.

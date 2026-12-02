@@ -466,6 +466,7 @@ class Card(QWidget):
 				identifier = self._write()
 				for section in self.writing_sections():
 					section.write(identifier)
+				self._check_written(identifier)
 				row = self._presave(identifier)
 		except Refusal as refusal:
 			self.flag_error(str(refusal), refusal.fields)
@@ -704,6 +705,10 @@ class Card(QWidget):
 
 	def _read(self) -> None:
 		raise NotImplementedError
+
+	def _check_written(self, identifier: int) -> None:
+		"""Vérifie l'élément tel qu'écrit, sections des plugins comprises, dans la transaction de l'enregistrement ;
+		lève Refusal pour le refuser (https://github.com/dascritch/machincast/issues/712). Rien par défaut."""
 
 	def _write(self) -> int:
 		"""Écrit l'élément dans la transaction en cours ; son identifiant. Refus pour une fiche invalide."""
