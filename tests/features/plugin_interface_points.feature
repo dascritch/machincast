@@ -56,3 +56,17 @@ Fonctionnalité: Les points d'extension des fiches et des menus de l'interface
 		Quand la fenêtre de l'interface s'ouvre
 		Et je choisis « Exporter » au clic droit sur la ligne « Habillage » de l'onglet « Banques »
 		Alors le plugin a exporté la banque « Habillage »
+
+	Scénario: Un plugin ajoute sa colonne à une liste, à la fin, ses valeurs relues à chaque lecture
+		https://github.com/dascritch/machincast/issues/711 : le point « interface.list_columns », demandé à la construction
+		d'une liste, avec son genre ; une liste d'un autre genre n'a pas la colonne.
+
+		Étant donné un plugin qui ajoute la colonne « Couleur » à la liste des banques, « rouge » pour « Habillage »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Banques »
+		Alors la colonne « Couleur » de la liste montre « rouge »
+		Quand le plugin donne « bleu » à « Habillage »
+		Et j'appuie sur « F5 »
+		Alors la colonne « Couleur » de la liste montre « bleu »
+		Quand j'ouvre l'onglet « Séquences »
+		Alors la liste n'a pas de colonne « Couleur »

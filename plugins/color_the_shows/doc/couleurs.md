@@ -11,6 +11,7 @@ Le nom d'un bloc passe du noir au blanc quand sa couleur est sombre, pour rester
 3. Enregistrer : le calendrier prend la couleur aussitôt.
 
 Un événement a un genre au plus.
+Dans l'onglet **Événements**, la dernière colonne, **Genre**, le donne pour chaque émission, vide sans genre ([#711](https://github.com/dascritch/machincast/issues/711)) : un clic sur son titre range les émissions par genre, et le filtre les trouve par leur genre.
 
 ## Régler les genres et les couleurs
 

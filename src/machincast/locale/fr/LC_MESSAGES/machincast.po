@@ -5587,6 +5587,16 @@ msgstr "{text}, dont {anomalies} en anomalie"
 
 #: machincast/interface/lists.py
 #, python-brace-format
+msgid "plugin “{plugin}”: columns of a list are expected"
+msgstr "plugin « {plugin} » : des colonnes de liste sont attendues"
+
+#: machincast/interface/lists.py
+#, python-brace-format
+msgid "plugin column “{title}”: unreadable values"
+msgstr "colonne « {title} » d'un plugin : valeurs illisibles"
+
+#: machincast/interface/lists.py
+#, python-brace-format
 msgid "plugin “{plugin}”: notes on the events are expected"
 msgstr "plugin « {plugin} » : des notes sur les événements sont attendues"
 
