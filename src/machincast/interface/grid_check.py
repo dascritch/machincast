@@ -23,7 +23,6 @@ from PySide6.QtWidgets import (
 	QDialog,
 	QDialogButtonBox,
 	QLabel,
-	QMessageBox,
 	QPushButton,
 	QTreeWidget,
 	QTreeWidgetItem,
@@ -34,6 +33,9 @@ from PySide6.QtWidgets import (
 from machincast import plugins
 from machincast.clock import Clock
 from machincast.i18n import _, date_and_hour, short_date
+from machincast.interface import dialogs, intents
+from machincast.interface.columns import Columns
+from machincast.interface.intents import label
 from machincast.interface.queries import calendar as queries
 from machincast.shared import grid
 
@@ -48,6 +50,9 @@ OVERLAPS = _("Overlaps")
 NO_REMNANT = _("No out-of-date remnant.")
 NO_OVERLAP = _("No overlap to come.")
 REMOVE = _("Remove the out-of-date remnants")
+REMNANT_VIEW = "verifier-la-grille-restes"
+OVERLAP_VIEW = "verifier-la-grille-chevauchements"
+"""Les noms sous lesquels les colonnes de ses tableaux sont gardées (machincast.interface.columns)."""
 HORIZON = timedelta(weeks=26)
 """Jusqu'où les chevauchements à venir sont cherchés."""
 
@@ -132,11 +137,26 @@ def overlaps(connection: Connection, now: datetime) -> list[Overlap]:
 	return found
 
 
+def _table(window: QDialog, name: str, title: str, view: str) -> QTreeWidget:
+	"""Un tableau d'une colonne, aux colonnes retenues et aux lignes alternées, comme tout tableau de l'interface
+	(https://github.com/dascritch/machincast/issues/710)."""
+	table = QTreeWidget(window)
+	table.setObjectName(name)
+	table.setRootIsDecorated(False)
+	table.setHeaderLabels([title])
+	table.setAlternatingRowColors(True)
+	Columns(table, view)
+	return table
+
+
 class GridCheckWindow(QDialog):
 	"""Les restes périmés, à retirer, puis les chevauchements, à corriger dans les fiches."""
 
 	opened = Signal(str, int)
 	"""Le genre et l'identifiant de l'élément dont ouvrir la fiche."""
+	modified_grid = Signal()
+	"""Les restes retirés ont changé la grille : Machin player la relit
+	(https://github.com/dascritch/machincast/issues/710)."""
 
 	def __init__(self, connection: Connection, clock: Clock, parent: QWidget | None = None) -> None:
 		super().__init__(parent)
@@ -146,26 +166,18 @@ class GridCheckWindow(QDialog):
 		self.clock = clock
 		self.found: list[Remnant] = []
 		arrangement = QVBoxLayout(self)
-		arrangement.addWidget(QLabel(f"<b>{REMNANTS}</b>", self))
-		self.remnant_list = QTreeWidget(self)
-		self.remnant_list.setObjectName("restes-perimes")
-		self.remnant_list.setRootIsDecorated(False)
-		self.remnant_list.setHeaderHidden(True)
+		self.remnant_list = _table(self, "restes-perimes", REMNANTS, REMNANT_VIEW)
 		arrangement.addWidget(self.remnant_list, 1)
 		self.no_remnant = QLabel(NO_REMNANT, self)
 		arrangement.addWidget(self.no_remnant)
-		self.remove_button = QPushButton(REMOVE, self)
+		self.remove_button = QPushButton(label(intents.REMOVE, REMOVE), self)
 		self.remove_button.setObjectName("retirer-les-restes")
 		self.remove_button.clicked.connect(self._confirm_removal)
 		arrangement.addWidget(self.remove_button)
-		arrangement.addWidget(QLabel(f"<b>{OVERLAPS}</b>", self))
 		hint = QLabel(_("They are corrected in the cards: double-click one to open the card of its first event."), self)
 		hint.setWordWrap(True)
 		arrangement.addWidget(hint)
-		self.overlap_list = QTreeWidget(self)
-		self.overlap_list.setObjectName("chevauchements")
-		self.overlap_list.setRootIsDecorated(False)
-		self.overlap_list.setHeaderHidden(True)
+		self.overlap_list = _table(self, "chevauchements", OVERLAPS, OVERLAP_VIEW)
 		self.overlap_list.itemDoubleClicked.connect(self._open)
 		arrangement.addWidget(self.overlap_list, 1)
 		self.no_overlap = QLabel(NO_OVERLAP, self)
@@ -199,20 +211,21 @@ class GridCheckWindow(QDialog):
 		self.no_overlap.setVisible(found_overlaps == [])
 
 	def _confirm_removal(self) -> None:
-		answer = QMessageBox.question(
+		"""Après confirmation, retire les restes périmés, tous ensemble, relit, et fait relire la grille à Machin
+		player."""
+		confirmed = dialogs.confirm_action(
 			self,
 			REMOVE,
 			_("Remove these {count} out-of-date remnants? The grid does not change.").format(count=len(self.found)),
+			label(intents.REMOVE, REMOVE),
 		)
-		if answer == QMessageBox.StandardButton.Yes:
-			self.remove_remnants()
-
-	def remove_remnants(self) -> None:
-		"""Retire les restes périmés, tous ensemble, puis relit."""
+		if not confirmed:
+			return
 		with self.connection.transaction():
 			for remnant in self.found:
 				remnant.remove(self.connection)
 		self.reread()
+		self.modified_grid.emit()
 
 	def _open(self, item: QTreeWidgetItem) -> None:
 		self.opened.emit("event", int(item.data(0, Qt.ItemDataRole.UserRole)))

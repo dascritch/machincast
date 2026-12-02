@@ -72,10 +72,15 @@ def overlaps_shown(interface: Context, datatable: list[list[str]]) -> None:
 	assert shown.no_overlap.isHidden()
 
 
+@then(parsers.parse("le bouton de la fenêtre « Vérifier la grille » s'intitule « {text} »"))
+def button_text(interface: Context, text: str) -> None:
+	assert _check_window(interface).remove_button.text() == text
+
+
 @when("je retire les restes périmés de la fenêtre « Vérifier la grille »")
 def remove(interface: Context) -> None:
-	"""Ce que fait le bouton, une fois la question confirmée."""
-	_check_window(interface).remove_remnants()
+	"""Le bouton, la question confirmée par le fixture interface."""
+	_check_window(interface).remove_button.click()
 
 
 @when("je double-clique sur le premier chevauchement de la fenêtre « Vérifier la grille »")

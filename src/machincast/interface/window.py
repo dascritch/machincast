@@ -691,6 +691,7 @@ class MainWindow(QMainWindow):
 			self.grid_check_window.close()
 		self.grid_check_window = grid_check.GridCheckWindow(self.connection, self.clock, self)
 		self.grid_check_window.opened.connect(self._open_card)
+		self.grid_check_window.modified_grid.connect(self.broadcast.modified_grid)
 		self.grid_check_window.show()
 
 	def refresh(self) -> None:

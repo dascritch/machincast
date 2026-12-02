@@ -4445,7 +4445,9 @@ msgstr "Retirer les restes périmés"
 msgid ""
 "They are corrected in the cards: double-click one to open the card of its "
 "first event."
-msgstr "Ils se corrigent dans les fiches : un double-clic ouvre la fiche du premier événement."
+msgstr ""
+"Ils se corrigent dans les fiches : un double-clic ouvre la fiche du premier "
+"événement."
 
 #: machincast/interface/grid_check.py
 #, python-brace-format
@@ -4462,7 +4464,8 @@ msgstr "plugin « {plugin} » : une liste de restes de la grille est attendue"
 msgid ""
 "Cancelled session of {day} of “{name}”, which no longer has a session that "
 "day"
-msgstr "Session annulée du {day} de « {name} », qui n'a plus de session ce jour-là"
+msgstr ""
+"Session annulée du {day} de « {name} », qui n'a plus de session ce jour-là"
 
 #: machincast/interface/grid_check.py
 #, python-brace-format

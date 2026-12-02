@@ -55,6 +55,9 @@ VIEWS = {
 	"espace-disque-repertoires",
 	"api-utilisateurs",
 	"api-sessions",
+	"elements-supprimes",
+	"verifier-la-grille-restes",
+	"verifier-la-grille-chevauchements",
 }
 """Les vues de l'interface, une par tableau."""
 

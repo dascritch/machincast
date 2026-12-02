@@ -1706,7 +1706,8 @@ Mise en œuvre ([#33](https://github.com/dascritch/machincast/issues/33), `machi
 - **Vérifier la grille** ([#703](https://github.com/dascritch/machincast/issues/703), `machincast.interface.grid_check`) : les sessions ne sont pas stockées, la grille les recalcule à chaque lecture ; il n'y a rien à purger ni à reconstruire.
 	« Vérifier la grille… », du menu « Maintenance », ouvre une fenêtre qui liste ce que d'importants changements dans les événements laissent dans la grille à venir.
 	D'abord les restes périmés : les sessions annulées, à venir, d'un jour qui n'est plus une session de leur événement, « Session annulée du 27/10/2026 de « Matinale », qui n'a plus de session ce jour-là », et ce que les plugins signalent au point « interface.grid_check ».
-	« Retirer les restes périmés » les retire tous, après confirmation, sans changer la grille.
+	« ➖ Retirer les restes périmés » les retire tous, après confirmation, sans changer les sessions de la grille ; Machin player la relit quand même ([#710](https://github.com/dascritch/machincast/issues/710), `modified_grid`).
+	Ses deux tableaux, comme celui des éléments supprimés, ont leurs colonnes retenues (`verifier-la-grille-restes`, `verifier-la-grille-chevauchements`, `elements-supprimes`) et leurs lignes alternées.
 	Ensuite les chevauchements à venir, sur six mois, entre événements de même priorité, « « Matinale » chevauche « Réveil », de même priorité, le 26/10/2026 à 08:00 » : ils se corrigent dans les fiches, et un double-clic ouvre celle du premier événement.
 - **Lecture et indexation** : la grille ignore les événements supprimés ; l'indexation ignore les sonores supprimés, et les répertoires des banques supprimées ; elle date la disparition d'un fichier (`missing_at`).
 
