@@ -332,6 +332,9 @@ class MainWindow(QMainWindow):
 		self.home.requested_interruption.connect(self.broadcast.interrupt)
 		self.home.requested_fallback.connect(self.broadcast.cut_by_fallback)
 		self.home.requested_insertion.connect(self.broadcast.insert)
+		# Les entrées des plugins du sous-menu « Couper » (https://github.com/dascritch/machincast/issues/473).
+		self.home.modified_grid.connect(self.broadcast.modified_grid)
+		self.home.announced.connect(self.ui.state_bar.showMessage)
 		# Le bouton « Moniteur de l'antenne », sous le voyant, comme l'entrée du menu « Diffusion »
 		# (https://github.com/dascritch/machincast/issues/531).
 		self.home.ui.monitor.setIcon(icons.icon("preview"))
@@ -525,7 +528,14 @@ class MainWindow(QMainWindow):
 		self.on_air_menu = interruption.OnAirMenu(
 			self.broadcast_menu,
 			self.connection,
-			interruption.Requests(self.broadcast.interrupt, self.broadcast.cut_by_fallback, self.broadcast.insert),
+			interruption.Requests(
+				self.broadcast.interrupt,
+				self.broadcast.cut_by_fallback,
+				self.broadcast.insert,
+				self.broadcast.modified_grid,
+				self.ui.state_bar.showMessage,
+				self._preview,
+			),
 			self,
 			watched=True,
 		)

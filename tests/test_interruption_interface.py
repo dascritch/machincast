@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QMenu
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
+from machincast import plugins
 from machincast.interface import interruption
 from machincast.interface.search import SearchScreen
 from machincast.interface.state import read_message
@@ -607,3 +608,46 @@ def inactive_insertion(interface: Context, name: str, tooltip: str) -> None:
 @then(parsers.parse("le clic droit sur le résultat « {name} » ne propose pas d'insérer"))
 def no_insertion(interface: Context, name: str) -> None:
 	assert _insertion_entry(interface, name) is None
+
+
+# ─── Le sous-menu « Couper » des plugins (https://github.com/dascritch/machincast/issues/473) ───
+
+
+@given(
+	parsers.parse(
+		"un plugin qui ajoute « {entry} » au sous-menu « Couper », qui fait relire la grille et annonce « {text} »"
+	)
+)
+def cut_plugin(entry: str, text: str) -> None:
+	def add(data: dict[str, object]) -> None:
+		menu = data["menu"]
+		assert isinstance(menu, QMenu)
+		grid = data["modified_grid"]
+		announce = data["announce"]
+		assert (callable(grid)) and (callable(announce))
+		previews.append(data["preview"])
+
+		def chosen(_ticked: bool = False) -> None:  # signal de Qt
+			grid()
+			announce(text)
+
+		menu.addAction(entry).triggered.connect(chosen)
+
+	plugins.active().points.subscribe("imprevu", interruption.CUT_MENU_POINT, add)
+
+
+previews: list[object] = []
+"""La pré-écoute que le sous-menu « Couper » donne au plugin, à chaque construction."""
+
+
+@then("le plugin peut ouvrir la pré-écoute d'un sonore")
+def preview_given() -> None:
+	assert previews != []
+	assert callable(previews[-1])
+	previews.clear()
+
+
+@when("la barre d'état est effacée")
+def cleared(interface: Context) -> None:
+	window(interface).statusBar().clearMessage()
+	interface.announcements.clear()

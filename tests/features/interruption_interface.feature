@@ -301,6 +301,24 @@ Fonctionnalité: Interrompre l'antenne depuis l'interface
 		Alors Machin player a reçu la demande de couper l'antenne par le feed « Studio mobile »
 		Et la barre d'état a annoncé « Coupure par le feed « Studio mobile » demandée. »
 
+	Scénario: Un plugin ajoute son entrée au sous-menu « Couper », qui fait relire la grille et l'annonce
+		https://github.com/dascritch/machincast/issues/473 : le point « interface.cut_menu », demandé à chaque construction
+		du sous-menu « Couper », du menu « Diffusion » comme du clic droit sur un sonore de l'onglet Antenne, avec
+		modified_grid, qui fait relire la grille à Machin player, announce, qui l'écrit dans la barre d'état, et preview,
+		qui ouvre la pré-écoute d'un sonore.
+
+		Étant donné un plugin qui ajoute « vers un feed… » au sous-menu « Couper », qui fait relire la grille et annonce « Imprévu à l'antenne. »
+		Et Machin player diffuse « Café à minuit », dans « Matinale », avant « Spot »
+		Quand la fenêtre de l'interface s'ouvre
+		Et l'interface a reçu l'état de Machin player
+		Et je choisis « Couper › vers un feed… » dans le menu « Diffusion »
+		Alors Machin player a reçu la demande de relire la grille
+		Et la barre d'état a annoncé « Imprévu à l'antenne. »
+		Et le plugin peut ouvrir la pré-écoute d'un sonore
+		Quand la barre d'état est effacée
+		Et je choisis « Couper › vers un feed… » au clic droit sur le prochain sonore
+		Alors la barre d'état a annoncé « Imprévu à l'antenne. »
+
 	Scénario: Des entrées du menu « Diffusion » détruites hors de l'interface se recréent à l'état suivant, et le journal dit d'où
 		https://github.com/dascritch/machincast/issues/658 : sur un poste, Qt détruisait ces entrées sans que l'interface
 		le demande, et chaque état de Machin player levait une erreur. Elles se recréent, sans erreur, et le journal

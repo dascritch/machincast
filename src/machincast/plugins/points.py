@@ -160,6 +160,12 @@ CORE: dict[str, str] = {
 		"machincast.interface.sound_cards.OnAirOutput, each an output of the antenna it makes, such as a stream, shown "
 		"read-only under the on-air sound card (https://github.com/dascritch/machincast/issues/386)"
 	),
+	"interface.cut_menu": (
+		"asked by Machin interface each time it builds the submenu “Cut” of the on-air sound, in the menu “Broadcast” "
+		"and at the right click on a sound of the On-air tab, with “menu”, “connection”, “parent”, “modified_grid”, "
+		"which makes Machin player reread the grid, “announce”, which writes in the status bar, and “preview”, which "
+		"opens the pre-listen of a sound: the plugin adds its entries to the menu (https://github.com/dascritch/machincast/issues/473)"
+	),
 	"interface.plugin_window": (
 		"asked by Machin interface, of one plugin, when its window opens from the menu “Plugins”, with “parent”, the "
 		"window: the plugin answers a QWidget, its settings, shown under its name, version and description "

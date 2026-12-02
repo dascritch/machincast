@@ -45,6 +45,19 @@ Fonctionnalité: Un événement modifié vaut aussitôt à l'antenne
 		Alors l'airplay montre les passages « f1 », « m1 »
 		Et le passage « f1 » a été coupé net au « 2026-10-14 20:00:40 »
 
+	Scénario: Un imprévu créé à l'instant coupe aussitôt le sonore en cours
+		https://github.com/dascritch/machincast/issues/473 : le plugin « breaking_feed » crée un imprévu qui commence à
+		l'instant, à la seconde, puis demande à Machin player de relire la grille.
+
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 », « f3 »
+		Et chaque sonore dure 60 secondes
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 10 secondes
+		Et l'imprévu « Direct » commence à 20:00:10, sans fin, avec le sonore « d1 »
+		Et l'interface demande à Machin player de relire la grille
+		Et la diffusion avance de 1 seconde
+		Alors l'airplay montre les passages « f1 », « d1 »
+
 	Scénario: Une émission retirée de la grille rend aussitôt la suite au fil musical
 		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 », « f3 », « f4 », « f5 », « f6 »
 		Et l'émission « Flash » de 20:02:30 à 20:30:00, avec les sonores « m1 », « m2 »

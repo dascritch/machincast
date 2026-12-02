@@ -23,6 +23,11 @@ sonore en cours ou le prochain sonore de l'onglet Antenne, ces actions vont dans
 icône au lieu d'un emoji (OnAirMenu) : « Recommencer » ce sonore, cette séquence ou cet événement ; « Sauter » au sonore
 suivant ou après cette séquence ; « Insérer après ce sonore » une séquence ou un sonore d'une banque, choisis dans les
 sous-menus des séquences et des banques ; « Couper » cet événement par un fil musical, ou par un secours.
+
+Les plugins ajoutent leurs entrées au sous-menu « Couper » (https://github.com/dascritch/machincast/issues/473) : le
+point CUT_MENU_POINT, demandé à chaque construction du sous-menu, avec « menu », « connection », « parent »,
+« modified_grid », qui fait relire la grille à Machin player, « announce », qui écrit dans la barre d'état, et
+« preview », qui ouvre la pré-écoute d'un sonore.
 """
 
 import logging
@@ -36,6 +41,7 @@ from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QMenu, QWidget
 from shiboken6 import isValid
 
+from machincast import plugins
 from machincast.i18n import _
 from machincast.interface import display, icons, lost
 from machincast.interface.calendar import day_and_month
@@ -47,6 +53,8 @@ from machincast.interface.state import FollowingEvent, PlaybackState
 
 log = logging.getLogger(__name__)
 
+CUT_MENU_POINT = "interface.cut_menu"
+"""Le point des entrées des plugins dans le sous-menu « Couper » (https://github.com/dascritch/machincast/issues/473)."""
 RESTART_MENU = _("Restart")
 RESTARTS = {
 	"restart_sound": _("this sound"),
@@ -352,6 +360,12 @@ class Requests:
 	insert: Callable[[str, int, str], None]
 	"""L'insertion d'une séquence (« sequence ») ou d'un sonore d'une banque (« bank ») : son genre, son
 	identifiant, son nom."""
+	modified_grid: Callable[[], None]
+	"""Machin player relit la grille : un plugin a changé un événement (https://github.com/dascritch/machincast/issues/473)."""
+	announce: Callable[[str], None]
+	"""Un texte dans la barre d'état."""
+	preview: Callable[[int], None]
+	"""La pré-écoute d'un sonore, par son identifiant."""
 
 
 def _named_list(connection: psycopg.Connection[TupleRow], category: str) -> list[tuple[int, str]]:
@@ -422,6 +436,15 @@ class OnAirMenu:
 		fallback.triggered.connect(lambda _ticked=False: ask_fallback(fallback, self.requests.fallback))
 		for action in [*self.actions.values(), fallback]:
 			action.destroyed.connect(self._lost)
+		data = {
+			"menu": cut,
+			"connection": self.connection,
+			"parent": parent,
+			"modified_grid": self.requests.modified_grid,
+			"announce": self.requests.announce,
+			"preview": self.requests.preview,
+		}
+		plugins.active().points.collect(CUT_MENU_POINT, data)
 
 	def _lost(self) -> None:
 		"""Une entrée détruite sans que l'interface le demande : la pile des appels dit qui l'a détruite."""
