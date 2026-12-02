@@ -501,6 +501,7 @@ Quand l'interface supprime un élément, les références dans `airplay` et `log
 	Une occurrence terminée à la main (couper par le fil musical, par le secours ou par un feed, [§ 4.9](#49-interruption-manuelle)) ne passe pas à son secours de fin de liste (`Scheduler.cut_list`).
 	Un fil musical et un secours rejouent toujours leur liste.
 - Un événement `show` ou `special` sans date de fin ne boucle pas : il se termine à la fin de sa liste.
+	Un stream qui en est le dernier élément joue jusqu'à ce qu'il s'arrête, comme le dernier fichier jusqu'à sa fin, au lieu de s'éteindre dès que la liste est épuisée ([#725](https://github.com/dascritch/machincast/issues/725)) ; un événement qui commence le coupe toujours, et une coupure à la main l'éteint.
 - Un élément qui ne donne rien (banque sans sonore jouable, sonore non jouable) est sauté.
 	Une émission ou un spécial dont plus rien n'est jouable se termine pour cette occurrence ; pour un fil musical, un blanc et une alerte.
 - Une émission ou un spécial reprend sa liste au début à chaque occurrence : seuls comptent les passages de l'occurrence en cours.
