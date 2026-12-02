@@ -76,7 +76,6 @@ class LevelSection(CardSection):
 		form.addRow(self.measure)
 		form.addRow(self.has_adjustment, self.adjustment)
 		form.addRow(self.applied)
-		self.in_card = card is not None
 		if card is None:
 			layout = QVBoxLayout(self)
 			layout.setContentsMargins(0, 0, 0, 0)

@@ -37,7 +37,7 @@ from machincast.clock import Clock, SystemClock
 from machincast.configuration import Intranet as Settings
 from machincast.i18n import _
 from machincast.webserver import rendering, sessions
-from machincast.webserver.app import HTML, TITLE, Request, Response, Route, redirect, text
+from machincast.webserver.app import HTML, TITLE, Request, Response, Route, redirect
 from machincast.webserver.sessions import COOKIE, Session
 
 Connection = psycopg.Connection[TupleRow]
@@ -460,8 +460,3 @@ class Portal:
 		if value is not None:
 			await self._database(lambda connection: sessions.end(connection, value))
 		return redirect("/login", [cookie("", 0)])
-
-
-async def unauthorised(_request: Request) -> Response:
-	"""Pour l'API : 401, sans session valide."""
-	return text(401, _("A valid session is required."))

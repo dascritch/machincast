@@ -362,7 +362,7 @@ def _plugin_values(connection: Connection, column: ListColumn) -> Mapping[int, s
 	try:
 		with connection.transaction():
 			return column.values(connection)
-	except Exception:
+	except Exception:  # la colonne d'un plugin n'empêche pas la liste de se lire
 		log.exception(_("plugin column “{title}”: unreadable values").format(title=column.title))
 		return {}
 
