@@ -308,6 +308,23 @@ def register(plugin):
 
 Le point est demandé à chaque dessin : le plugin répond de mémoire, sans lire la base à chaque fois.
 
+## Donner les métadonnées d'un événement
+
+([#649](https://github.com/dascritch/machincast/issues/649), `machincast.shared.metadata`)
+
+Le point du cœur « grid.event_metadata » est demandé quand un binaire publie un événement : les publications du plugin « push », à l'antenne comme pour la grille, et les plannings exportés du plugin « calendrier ».
+Ses données : `event`, l'identifiant de l'événement, ou `None` pour les champs eux-mêmes.
+Le plugin répond un objet : la valeur de chaque champ par son nom, en texte, sans les champs sans valeur ; pour `None`, chaque champ, avec la valeur de la radio, vide sans elle.
+Le premier plugin qui donne un champ l'emporte ; une réponse qui n'est pas un objet, ou une valeur qui n'est pas un texte, est ignorée.
+`event_metadata(événement)` et `fields()` les rassemblent, dans un objet où un champ absent est vide (`Values`), pour qu'un modèle du push l'écrive sans erreur.
+
+```python
+def register(plugin):
+	plugin.on("grid.event_metadata", lambda data: {"podcast": "https://radio.example/podcasts"})
+```
+
+Le point est demandé à chaque publication : le plugin répond de mémoire, sans lire la base à chaque fois.
+
 ## Sa section dans une fiche
 
 ([#611](https://github.com/dascritch/machincast/issues/611), [#591](https://github.com/dascritch/machincast/issues/591))

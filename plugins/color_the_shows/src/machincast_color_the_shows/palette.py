@@ -22,6 +22,7 @@ from typing import Any
 import psycopg
 
 from machincast_color_the_shows import queries
+from machincast_color_the_shows.texts import t
 
 log = logging.getLogger(__name__)
 
@@ -58,7 +59,7 @@ class Palette:
 						events=queries.event_genres(connection),
 					)
 			except psycopg.Error as error:
-				log.error("color_the_shows: colours unreadable: %s", error)
+				log.error(t("color_the_shows: colours unreadable: {error}").format(error=error))
 				self._read_at = None
 				return
 			self.colours = found

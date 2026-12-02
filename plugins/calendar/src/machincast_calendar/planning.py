@@ -6,6 +6,9 @@ spéciaux de la grille, du premier jour au dernier, comme le calendrier de l'int
 - Une rediffusion (https://github.com/dascritch/machincast/issues/664) a ceux de l'émission rediffusée, et le début de
   la session qu'elle rejoue (Event.replaying).
 - Une session annulée n'est gardée qu'à la demande, marquée comme telle.
+- Ses métadonnées sont celles qu'un plugin donne à l'événement, comme celui des métadonnées
+  (https://github.com/dascritch/machincast/issues/649, point « grid.event_metadata ») : l'export montre les champs
+  choisis.
 - Sa couleur est celle qu'un plugin donne à l'événement, comme celui des couleurs des émissions
   (https://github.com/dascritch/machincast/issues/628, point « grid.event_colour »), avec le texte noir ou blanc le plus
   lisible dessus ; aucune sans plugin qui la donne.
@@ -14,7 +17,8 @@ Les dates possibles vont du lendemain du jour le plus ancien que la base garde, 
 database.retention jours, au jour qui en est autant après aujourd'hui (bounds).
 """
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 
 import psycopg
@@ -22,6 +26,7 @@ from psycopg.rows import TupleRow
 
 from machincast.shared.colours import event_colour, readable_text
 from machincast.shared.grid import Priority, plan, read_grid, wall_hour
+from machincast.shared.metadata import Values, event_metadata
 
 Connection = psycopg.Connection[TupleRow]
 
@@ -50,6 +55,8 @@ class Options:
 	reruns: bool = True
 	colours: bool = True
 	format: str = PDF
+	metadata: tuple[str, ...] = ()
+	"""Les champs de métadonnées à montrer, par leur nom (https://github.com/dascritch/machincast/issues/649)."""
 
 
 @dataclass(frozen=True)
@@ -67,6 +74,8 @@ class Session:
 	"""Pour une rediffusion, le début de la session qu'elle rejoue."""
 	colour: str | None = None
 	text_colour: str | None = None
+	metadata: Mapping[str, str] = field(default_factory=Values)
+	"""Ses métadonnées, par nom de champ ; vide pour un champ sans valeur."""
 
 	def name(self, names: str) -> str:
 		"""Le nom public, sinon le nom interne ; ou le nom interne."""
@@ -143,6 +152,7 @@ def sessions(connection: Connection, first: date, last: date, *, cancelled: bool
 					rerun=rerun,
 					colour=colour,
 					text_colour=text_colour,
+					metadata=event_metadata(event.id),
 				)
 			)
 	found.sort(key=_order)

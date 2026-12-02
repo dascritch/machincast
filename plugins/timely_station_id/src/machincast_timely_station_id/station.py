@@ -38,7 +38,7 @@ class Station:
 					return None
 				identifiers = queries.banks(connection, settings.banks())
 		except psycopg.Error as error:
-			log.error("timely_station_id: %s", error)
+			log.error(f"timely_station_id: {error}")
 			return None
 		self._note_missing(settings.banks(), identifiers)
 		station = identifiers.get(settings.bank)
