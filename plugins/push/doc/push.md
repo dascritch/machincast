@@ -125,7 +125,7 @@ Elle couvre les jours réglés à partir du jour même, les émissions et les sp
 | Balise | Ce qu'elle donne |
 | --- | --- |
 | `grid()` | Les émissions et les spéciaux à venir, à parcourir : `{% for show in grid() %}…{% endfor %}`. |
-| `hour_grid()` | La grille en grille horaire, comme l'agenda de l'intranet ([#715](https://github.com/dascritch/machincast/issues/715)) : une page HTML autonome, aux couleurs des émissions, une semaine après l'autre ; `hour_grid("podcast")` écrit sous chaque nom la valeur de ce champ de métadonnées. Le modèle **Grille, en grille horaire (HTML)** l'écrit dans `grille_horaire.html`. |
+| `hour_grid()` | La grille en grille horaire, comme l'agenda de l'intranet ([#715](https://github.com/dascritch/machincast/issues/715)) : une page HTML autonome, aux couleurs des émissions, une semaine après l'autre ; `hour_grid("podcast")` écrit sous chaque nom la valeur de ce champ de métadonnées, et `hour_grid(details=True)` les heures et la priorité de chaque bloc, que l'infobulle donne toujours ([#717](https://github.com/dascritch/machincast/issues/717)). Le modèle **Grille, en grille horaire (HTML)** l'écrit dans `grille_horaire.html`. |
 | `show.name` | Le nom public de l'émission, sinon son nom interne ; `show.public_name`, `show.internal_name`. |
 | `show.priority` | `show` pour une émission, `special` pour un spécial. |
 | `show.start`, `show.end` | Le début et la fin de la session. |

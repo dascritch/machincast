@@ -66,6 +66,8 @@ class Block:
 	whole_day: bool
 	"""Dans la bande de la journée entière."""
 	entry: dict[str, Any] = field(compare=False, hash=False)
+	details: bool = field(default=False, compare=False, hash=False)
+	"""Son texte dit aussi ses heures et sa priorité (https://github.com/dascritch/machincast/issues/717)."""
 
 	@property
 	def skipped(self) -> bool:
@@ -92,8 +94,9 @@ def _plays(entry: dict[str, Any], start: datetime, end: datetime) -> tuple[tuple
 	return tuple(found)
 
 
-def blocks(found: list[dict[str, Any]], first: date) -> list[Block]:
-	"""Les blocs de la semaine de first : une occurrence qui passe minuit en donne un par jour qu'elle touche."""
+def blocks(found: list[dict[str, Any]], first: date, *, details: bool = False) -> list[Block]:
+	"""Les blocs de la semaine de first : une occurrence qui passe minuit en donne un par jour qu'elle touche ; avec
+	details, leur texte dit aussi leurs heures et leur priorité."""
 	found_blocks = []
 	for ordinal, entry in enumerate(found):
 		whole_day = entry["end"] - entry["start"] >= ONE_DAY
@@ -101,7 +104,9 @@ def blocks(found: list[dict[str, Any]], first: date) -> list[Block]:
 			day = first + timedelta(days=offset)
 			start, end = max(entry["start"], midnight(day)), min(entry["end"], midnight(day + ONE_DAY))
 			if start < end:
-				found_blocks.append(Block(ordinal, day, start, end, _plays(entry, start, end), whole_day, entry))
+				found_blocks.append(
+					Block(ordinal, day, start, end, _plays(entry, start, end), whole_day, entry, details)
+				)
 	return sorted(
 		found_blocks, key=lambda b: (b.day, b.start, RANKS[Priority(b.entry["priority"])], b.entry["id"], b.ordinal)
 	)
@@ -171,14 +176,25 @@ def _vevent(block: Block) -> str:
 		classes.append("couvert")
 	if block.skipped:
 		classes.append("saute")
-	label = PRIORITIES.get(Priority(entry["priority"]), entry["priority"])
 	title = escape(tooltip(block)).replace("\n", "&#10;")
 	return (
 		f'<div class="{" ".join(classes)}" title="{title}">'
-		f'<span class="summary p-name">{escape(entry["name"])}</span> '
-		f'<time class="dtstart dt-start" datetime="{block.start.isoformat()}">{hour(block.start)}</time>–'
+		f'<span class="summary p-name">{escape(entry["name"])}</span>'
+		f"{_hours_and_priority(block)}{remark(entry)}{_details(entry)}</div>"
+	)
+
+
+def _hours_and_priority(block: Block) -> str:
+	"""Les heures et la priorité d'un bloc, seulement à la demande (Block.details) : l'infobulle les donne toujours
+	(https://github.com/dascritch/machincast/issues/717)."""
+	if not block.details:
+		return ""
+	entry = block.entry
+	label = PRIORITIES.get(Priority(entry["priority"]), entry["priority"])
+	return (
+		f' <time class="dtstart dt-start" datetime="{block.start.isoformat()}">{hour(block.start)}</time>–'
 		f'<time class="dtend dt-end" datetime="{block.end.isoformat()}">{end_hour(block.start, block.end)}</time> '
-		f'<span class="category p-category">{escape(label)}</span>{remark(entry)}{_details(entry)}</div>'
+		f'<span class="category p-category">{escape(label)}</span>'
 	)
 
 
@@ -301,11 +317,16 @@ def _header(days: list[date], found: list[Block], now: datetime) -> str:
 
 
 def _hours() -> str:
+	"""La frise des heures : le milieu de chaque heure sur sa ligne ; « 00:00 », au bord du haut, pend sous la sienne
+	(https://github.com/dascritch/machincast/issues/717)."""
 	parts = [f'<svg class="heures" width="100%" height="{24 * HOUR_HEIGHT}">']
 	for value in range(24):
+		baseline = "central"
+		if value == 0:
+			baseline = "hanging"
 		parts.append(
-			f'<text class="heure" x="100%" dx="-6" y="{_percent(value / 24)}" dy="14" text-anchor="end">'
-			f"{value:02d}:00</text>"
+			f'<text class="heure" x="100%" dx="-6" y="{_percent(value / 24)}" dominant-baseline="{baseline}"'
+			f' text-anchor="end">{value:02d}:00</text>'
 		)
 	parts.append("</svg>")
 	return "\n".join(parts)
@@ -353,13 +374,14 @@ def _grid(days: list[date], found: list[Block], now: datetime) -> str:
 	return "\n".join(parts)
 
 
-def week(found: list[dict[str, Any]], first: date, now: datetime) -> str:
-	"""La semaine de first en grille horaire, telle qu'elle est à now, à l'heure du poste."""
+def week(found: list[dict[str, Any]], first: date, now: datetime, *, details: bool = False) -> str:
+	"""La semaine de first en grille horaire, telle qu'elle est à now, à l'heure du poste ; avec details, chaque bloc
+	dit aussi ses heures et sa priorité."""
 	days = []
 	for offset in range(WEEK):
 		days.append(first + timedelta(days=offset))
 	now = now.astimezone()
-	found_blocks = blocks(found, first)
+	found_blocks = blocks(found, first, details=details)
 	return "\n".join(
 		(
 			'<div class="calendrier">',
@@ -434,7 +456,14 @@ class Exported:
 		}
 
 
-def weeks(sessions: list[Exported], first: date, last: date, heading: Callable[[date], str]) -> list[tuple[str, str]]:
+def weeks(
+	sessions: list[Exported],
+	first: date,
+	last: date,
+	heading: Callable[[date], str],
+	*,
+	details: bool = False,
+) -> list[tuple[str, str]]:
 	"""Les semaines qui touchent les jours du premier au dernier, du lundi au dimanche, chacune son titre
 	(heading(lundi)) et sa grille, avec les sessions de ces jours seulement."""
 	entries = []
@@ -444,7 +473,7 @@ def weeks(sessions: list[Exported], first: date, last: date, heading: Callable[[
 	found = []
 	start = first - timedelta(days=first.weekday())
 	while start <= last:
-		found.append((heading(start), week(entries, start, OUTSIDE)))
+		found.append((heading(start), week(entries, start, OUTSIDE, details=details)))
 		start += timedelta(days=WEEK)
 	return found
 

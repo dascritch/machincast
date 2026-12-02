@@ -83,6 +83,8 @@ class CalendarWindow(QWidget):
 		self.colours = QCheckBox(t("Colours of the shows, when a plugin gives them"), self)
 		self.colours.setObjectName("colours")
 		self.colours.setChecked(True)
+		self.details = QCheckBox(t("Hours and priority in the blocks, by week"), self)
+		self.details.setObjectName("details")
 		self.metadata: dict[str, QCheckBox] = {}
 		"""Une case par champ de métadonnées qu'un plugin donne (https://github.com/dascritch/machincast/issues/649)."""
 		for name in metadata_fields():
@@ -103,6 +105,7 @@ class CalendarWindow(QWidget):
 		for value in FORMATS:
 			self.format.addItem(t(FORMAT_LABELS[value]), value)
 		self.format.currentIndexChanged.connect(self._allow)
+		self.layout_choice.currentIndexChanged.connect(self._allow)
 		self.keep = QCheckBox(t("Keep these settings for the next exports"), self)
 		self.keep.setObjectName("keep")
 		self.keep.setToolTip(
@@ -129,6 +132,7 @@ class CalendarWindow(QWidget):
 		form.addRow(self.cancelled)
 		form.addRow(self.reruns)
 		form.addRow(self.colours)
+		form.addRow(self.details)
 		if self.metadata != {}:
 			fields = QGroupBox(t("Metadata to show"), self)
 			fields.setObjectName("metadata")
@@ -162,6 +166,7 @@ class CalendarWindow(QWidget):
 		self.cancelled.setChecked(kept.cancelled)
 		self.reruns.setChecked(kept.reruns)
 		self.colours.setChecked(kept.colours)
+		self.details.setChecked(kept.details)
 		for name, field_box in self.metadata.items():
 			field_box.setChecked(name in kept.metadata)
 		self.keep.setChecked(kept.keep)
@@ -179,6 +184,7 @@ class CalendarWindow(QWidget):
 			days=(options.last - options.first).days + 1,
 			keep=self.keep.isChecked(),
 			metadata=options.metadata,
+			details=options.details,
 		)
 
 	def _follow_first(self) -> None:
@@ -189,6 +195,7 @@ class CalendarWindow(QWidget):
 	def _allow(self) -> None:
 		"""Un CSV n'a ni présentation ni couleurs à part : une session par ligne, sa couleur dans sa colonne."""
 		self.layout_choice.setEnabled(self.format.currentData() != CSV)
+		self.details.setEnabled((self.format.currentData() != CSV) and (self.layout_choice.currentData() == WEEK))
 
 	def options(self) -> Options:
 		"""Les options telles que la fenêtre les montre."""
@@ -202,6 +209,7 @@ class CalendarWindow(QWidget):
 			colours=self.colours.isChecked(),
 			format=str(self.format.currentData()),
 			metadata=self._chosen_metadata(),
+			details=self.details.isChecked(),
 		)
 
 	def _chosen_metadata(self) -> tuple[str, ...]:

@@ -6,6 +6,7 @@ Menu **Plugins**, **Calendrier**.
 ## Exporter le planning
 
 1. **Présentation** : **Par semaine**, la grille horaire de l'agenda de l'intranet ([#715](https://github.com/dascritch/machincast/issues/715)), une colonne par jour, du lundi au dimanche, les heures à gauche, chaque émission à ses heures et à sa couleur, chaque semaine sur sa page en PDF ; ou **Par jour**, un tableau par jour, avec l'heure de début, l'heure de fin et l'émission.
+	Par semaine, chaque bloc ne dit que le nom de l'émission ; **Heures et priorité dans les blocs, par semaine**, décochée par défaut, y ajoute ses heures et sa priorité ([#717](https://github.com/dascritch/machincast/issues/717)).
 	Par semaine, le fichier HTML est autonome : il s'ouvre dans un navigateur, ou se pose sur un site, sans rien d'autre ; une session annulée y est hachurée.
 2. **Noms** : **Noms publics**, ceux que l'antenne annonce, sinon le nom interne ; ou **Noms internes**, ceux de l'équipe.
 3. **Inclure les sessions annulées, marquées « (annulée) »** : décochée par défaut, une session annulée n'apparaît pas.

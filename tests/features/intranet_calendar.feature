@@ -63,6 +63,26 @@ Fonctionnalité: Calendrier de l'intranet, en API, en hCalendar et en page, et l
 		Et le « vendredi 20/11 » est aujourd'hui, l'heure actuelle à 10:00
 		Et la page n'a aucun attribut style
 
+	# ─── La lisibilité de la grille (https://github.com/dascritch/machincast/issues/717) ───
+
+	Scénario: Le milieu du texte de chaque heure est sur la ligne de cette heure ; « 00:00 », en haut, sous la sienne
+		Quand je demande à l'API « GET /calendar?week=2026-11-18 »
+		Alors l'heure « 07:00 » de la grille est centrée sur sa ligne, à « 29.1667% »
+		Et l'heure « 23:00 » de la grille est centrée sur sa ligne, à « 95.8333% »
+		Et l'heure « 00:00 » de la grille pend sous sa ligne, à « 0.0000% »
+
+	Scénario: Par défaut, un bloc ne dit que son nom ; ?details=1 y ajoute ses heures et sa priorité
+		Étant donné les événements :
+			| name    | public_name | priority | starts_at        | ends_at          | days |
+			| Journal |             | show     | 2026-11-23 07:00 | 2026-11-23 09:00 |      |
+		Quand je demande à l'API « GET /calendar?week=2026-11-23 »
+		Alors le bloc « Journal » du « lundi 23/11 » ne dit ni ses heures ni sa priorité
+		Et la page mène aux heures et priorités par « /calendar?week=2026-11-23&details=1 », « Montrer les heures et les priorités »
+		Quand je demande à l'API « GET /calendar?week=2026-11-23&details=1 »
+		Alors le bloc « Journal » du « lundi 23/11 » dit ses heures « 07:00–09:00 » et sa priorité « émission »
+		Et la page mène aux heures et priorités par « /calendar?week=2026-11-23 », « Cacher les heures et les priorités »
+		Et la page mène à la semaine précédente « /calendar?week=2026-11-16&details=1 » et à la suivante « /calendar?week=2026-11-30&details=1 »
+
 	# ─── L'agenda : une seule couche d'événements à venir (https://github.com/dascritch/machincast/issues/599) ───
 
 	Scénario: L'agenda ne montre que ce qui passera à l'antenne, une seule couche, en morceaux

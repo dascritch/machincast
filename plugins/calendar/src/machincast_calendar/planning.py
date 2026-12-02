@@ -57,6 +57,8 @@ class Options:
 	format: str = PDF
 	metadata: tuple[str, ...] = ()
 	"""Les champs de métadonnées à montrer, par leur nom (https://github.com/dascritch/machincast/issues/649)."""
+	details: bool = False
+	"""Par semaine, chaque bloc dit aussi ses heures et sa priorité (https://github.com/dascritch/machincast/issues/717)."""
 
 
 @dataclass(frozen=True)

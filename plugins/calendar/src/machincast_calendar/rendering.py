@@ -126,7 +126,9 @@ def grid_document(sessions: list[Session], options: Options, station: str = "") 
 	for session in sessions:
 		exported_list.append(_exported(session, options))
 	return hour_grid.document(
-		heading(options, station), hour_grid.weeks(exported_list, options.first, options.last, week_title), current()
+		heading(options, station),
+		hour_grid.weeks(exported_list, options.first, options.last, week_title, details=options.details),
+		current(),
 	)
 
 

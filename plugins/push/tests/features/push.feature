@@ -367,6 +367,19 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			| .calendrier .defilement { max-height: none; overflow: visible; }                                 |
 		Et « grille.html » de « agenda » n'a pas de script
 
+	Scénario: Dans la grille horaire, un bloc ne dit que son nom, sauf avec hour_grid(details=True)
+		https://github.com/dascritch/machincast/issues/717
+
+		Étant donné l'antenne d'exemple
+		Quand le template est rendu :
+			"""
+			{{ "p-category" in hour_grid() }} {{ "p-category" in hour_grid(details=True) }}
+			"""
+		Alors le document est :
+			"""
+			False True
+			"""
+
 	Scénario: L'antenne d'exemple donne aux événements les valeurs de la radio des métadonnées
 		https://github.com/dascritch/machincast/issues/649 : pour essayer un modèle avant l'antenne.
 
