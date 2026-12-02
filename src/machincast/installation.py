@@ -537,20 +537,63 @@ PROFILE = Path("/etc/profile.d/machincast.sh")
 (https://github.com/dascritch/machincast/issues/517) : le même chemin dans install.sh (FICHIER_PROFIL)."""
 
 
+PROMPT_MARK = r"\[\e[1;97;41m\]"
+"""Le début de l'indicateur de l'invite : blanc brillant, gras, sur fond rouge ; ses \\[ et \\] disent à bash que ce
+n'est pas affiché, pour qu'il compte bien la largeur de l'invite."""
+
+
 def profile() -> str:
 	"""Le script de session : dans un shell interactif, sur un terminal, la bannière de Machin banner, qui dit aussi si
-	Machin player tourne. Statique : le numéro de version, lui, vient de Machin banner, pas du fichier, que install.sh
-	ne réécrit donc pas à chaque version."""
-	return f"""# Banner of MachinCast at each new shell (https://github.com/dascritch/machincast/issues/517).
-{HEADER}
+	Machin player tourne ; dans bash, avant chaque invite, l'indicateur « [ON AIR] » ou « [stopped] » de l'état de
+	Machin player, en blanc brillant gras sur fond rouge (https://github.com/dascritch/machincast/issues/707).
+	Statique : le numéro de version, lui, vient de Machin banner, pas du fichier, que install.sh ne réécrit donc pas à
+	chaque version.
+
+	L'indicateur se règle avant chaque invite, par PROMPT_COMMAND, et non une fois dans PS1 : le ~/.bashrc du compte
+	règle PS1 après ce script, et l'état du service change entre deux invites. Il retire d'abord le sien, puis ajoute
+	celui de l'état, sans changer le reste de l'invite. Un seul appel à systemctl, sans couleur avec NO_COLOR."""
+	return (
+		r"""# Banner and prompt of MachinCast at each new shell (https://github.com/dascritch/machincast/issues/517).
+@HEADER@
 case "$-" in
 	*i*)
 		if [ -t 1 ] && command -v Machin >/dev/null 2>&1; then
 			Machin banner
 		fi
+		if [ -n "${BASH_VERSION:-}" ]; then
+			__machincast_prompt() {
+				local state label start end
+				PS1="${PS1#"${__machincast_mark-}"}"
+				__machincast_mark=
+				state="$(systemctl show @UNIT@ --property=LoadState,ActiveState 2>/dev/null)"
+				case "${state}" in
+					*LoadState=loaded*)
+						case "${state}" in
+							*ActiveState=active*) label="ON AIR" ;;
+							*) label="stopped" ;;
+						esac
+						start=
+						end=
+						if [ -z "${NO_COLOR:-}" ]; then
+							start='@MARK@'
+							end='\[\e[0m\]'
+						fi
+						__machincast_mark="${start}[${label}]${end} "
+						PS1="${__machincast_mark}${PS1}"
+						;;
+				esac
+			}
+			case "${PROMPT_COMMAND-}" in
+				*__machincast_prompt*) ;;
+				*) PROMPT_COMMAND="__machincast_prompt${PROMPT_COMMAND:+;${PROMPT_COMMAND}}" ;;
+			esac
+		fi
 		;;
 esac
-"""
+""".replace("@HEADER@", HEADER)
+		.replace("@UNIT@", UNIT)
+		.replace("@MARK@", PROMPT_MARK)
+	)
 
 
 def logrotate() -> str:
