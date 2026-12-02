@@ -41,10 +41,11 @@ from PySide6.QtWidgets import (  # noqa: E402
 from shiboken6 import isValid  # noqa: E402
 
 from machincast import audio  # noqa: E402
+from machincast.antenna_port import Unavailable, input_source  # noqa: E402
 from machincast.configuration import DUMMY, Audio, AudioInput, AudioOutput  # noqa: E402
 from machincast.i18n import _  # noqa: E402
 from machincast.interface import intents, states  # noqa: E402
-from machincast.interface.monitor import InputMonitor, Unavailable, input_source  # noqa: E402
+from machincast.interface.monitor import InputMonitor  # noqa: E402
 from machincast.interface.vu_meter import VuMeter  # noqa: E402
 
 TITLE = _("Audio inputs")

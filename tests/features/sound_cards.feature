@@ -138,3 +138,16 @@ Fonctionnalité: Choix des cartes son de l'antenne et de la pré-écoute
 			| antenne        | infobulle                            |
 			| non renseignée | Choisir d'abord une carte son.       |
 			| « dummy »    | La sortie factice ne joue aucun son. |
+
+	# ─── Lignes des plugins (https://github.com/dascritch/machincast/issues/386) ─────────
+
+	Scénario: Un plugin ajoute ses lignes sous l'antenne, cachées avec elle
+		Le point « interface.on_air_outputs » : un plugin y répond des sorties de l'antenne, chacune un intitulé et un
+		texte, en lecture seule, sous la ligne de l'antenne et son niveau, au-dessus de la pré-écoute.
+
+		Étant donné un plugin qui ajoute la ligne « Stream » : « relais.example (MP3, 128 kb/s) » sous l'antenne
+		Quand le bloc des cartes son s'ouvre sur la sortie « pipewire », l'antenne « carte-1 » et la pré-écoute « casque-usb », sans service de diffusion
+		Alors ses lignes sont « Type de sortie », « Antenne », « Stream », « Pré-écoute »
+		Et la ligne « Stream » montre « relais.example (MP3, 128 kb/s) »
+		Quand il ne garde que la pré-écoute
+		Alors ses lignes sont « Pré-écoute »

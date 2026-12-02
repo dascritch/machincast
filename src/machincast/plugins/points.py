@@ -154,6 +154,12 @@ CORE: dict[str, str] = {
 		"“bank”, “event”) and “origin”; a plugin failing to warn creates no incident in turn "
 		"(https://github.com/dascritch/machincast/issues/592)"
 	),
+	"interface.on_air_outputs": (
+		"asked by Machin interface when its block of the sound cards opens, in the Service settings and the window "
+		"“Getting started”, with “parent”: the plugin answers a list of "
+		"machincast.interface.sound_cards.OnAirOutput, each an output of the antenna it makes, such as a stream, shown "
+		"read-only under the on-air sound card (https://github.com/dascritch/machincast/issues/386)"
+	),
 	"interface.plugin_window": (
 		"asked by Machin interface, of one plugin, when its window opens from the menu “Plugins”, with “parent”, the "
 		"window: the plugin answers a QWidget, its settings, shown under its name, version and description "
