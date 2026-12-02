@@ -133,6 +133,18 @@ Fonctionnalité: Le calendrier : le planning des semaines à venir, exporté pou
 		Et le fichier « planning.html » contient « <rect class="hachures" width="100%" height="100%" fill="url(#hachures)"/> »
 		Et le fichier « planning.html » contient « <div class="details"><a href="https://radio.example/matinale">https://radio.example/matinale</a></div> »
 
+	Scénario: Par semaine, un bloc ne dit que son nom, sauf avec « Heures et priorité dans les blocs »
+		https://github.com/dascritch/machincast/issues/717 : l'infobulle les donne toujours.
+
+		Quand je choisis le format « HTML, pour une page web », du « 30/11/2026 » au « 06/12/2026 »
+		Et j'exporte le planning dans « sans.html »
+		Alors le fichier « sans.html » ne contient pas « p-category »
+		Quand je coche « Heures et priorité dans les blocs, par semaine »
+		Et j'exporte le planning dans « avec.html »
+		Alors le fichier « avec.html » contient « <span class="category p-category">émission</span> »
+		Quand la fenêtre du calendrier se rouvre, le « 2026-12-01 10:00 »
+		Alors « Heures et priorité dans les blocs, par semaine » est cochée
+
 	Scénario: Par semaine, sans les couleurs, aucun bloc n'a la couleur d'un plugin
 		Étant donné un plugin qui colore « Matinale » en « #3d3d3d »
 		Quand je choisis le format « HTML, pour une page web », du « 30/11/2026 » au « 06/12/2026 »

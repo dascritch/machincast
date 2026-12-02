@@ -34,6 +34,8 @@ class Kept:
 	keep: bool = True
 	metadata: tuple[str, ...] = ()
 	"""Les champs de métadonnées montrés (https://github.com/dascritch/machincast/issues/649)."""
+	details: bool = False
+	"""Les heures et la priorité dans les blocs (https://github.com/dascritch/machincast/issues/717)."""
 
 	def stored(self) -> dict[str, Any]:
 		if not self.keep:
@@ -48,6 +50,7 @@ class Kept:
 			"days": self.days,
 			"keep": True,
 			"metadata": list(self.metadata),
+			"details": self.details,
 		}
 
 
@@ -81,6 +84,7 @@ def from_stored(public: Mapping[str, Any]) -> Kept:
 		format=_choice(public.get("format"), FORMATS, PDF),
 		days=_days(public.get("days")),
 		metadata=_names(public.get("metadata")),
+		details=_flag(public.get("details"), default=False),
 	)
 
 

@@ -6,6 +6,7 @@ from machincast import i18n
 
 TRANSLATIONS: dict[str, dict[str, str]] = {
 	"fr": {
+		"Hours and priority in the blocks, by week": "Heures et priorité dans les blocs, par semaine",
 		"Metadata to show": "Métadonnées à montrer",
 		"By week": "Par semaine",
 		"By day": "Par jour",

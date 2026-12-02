@@ -83,6 +83,12 @@ def week(query: str, today: date) -> date:
 	return monday(found)
 
 
+def details(query: str) -> bool:
+	"""?details=1 : les blocs de la page /calendar disent aussi leurs heures et leur priorité
+	(https://github.com/dascritch/machincast/issues/717)."""
+	return parse_qs(query).get("details") == ["1"]
+
+
 def entries(connection: Connection, first: date, last: date) -> list[dict[str, Any]]:
 	"""Les occurrences qui touchent les jours [first, last[, dans l'ordre de leur début."""
 	with connection.transaction():

@@ -44,6 +44,9 @@ def week(connection: Connection, first: date, now: datetime) -> list[dict[str, A
 	return items(calendar.entries(connection, first, first + timedelta(days=calendar.WEEK)), now)
 
 
-def render(layer: list[dict[str, Any]], first: date, now: datetime) -> str:
-	"""L'agenda de la semaine de first, en grille horaire (agenda.html.jinja)."""
-	return rendering.render("agenda.html.jinja", grid=rendering.html(hour_grid.week(layer, first, now)))
+def render(layer: list[dict[str, Any]], first: date, now: datetime, *, details: bool = False) -> str:
+	"""L'agenda de la semaine de first, en grille horaire (agenda.html.jinja) ; avec details, chaque bloc dit aussi ses
+	heures et sa priorité (https://github.com/dascritch/machincast/issues/717)."""
+	return rendering.render(
+		"agenda.html.jinja", grid=rendering.html(hour_grid.week(layer, first, now, details=details))
+	)

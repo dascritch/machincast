@@ -106,11 +106,12 @@ class Antenna:
 	def event(self, rank: int = 0) -> Item:
 		return self.events.get(rank, EMPTY)
 
-	def hour_grid(self, *fields: str) -> str:
+	def hour_grid(self, *fields: str, details: bool = False) -> str:
 		"""La grille, en grille horaire, comme l'agenda de l'intranet (machincast.webserver.hour_grid,
 		https://github.com/dascritch/machincast/issues/715) : un document HTML autonome, une semaine après l'autre, du
 		lundi de la semaine en cours à celle du dernier jour publié (days) ; sous le nom, la valeur des champs de métadonnées
-		donnés, hour_grid("podcast")."""
+		donnés, hour_grid("podcast") ; avec details, chaque bloc dit aussi ses heures et sa priorité,
+		hour_grid(details=True) (https://github.com/dascritch/machincast/issues/717)."""
 		exported = []
 		first = self.now.astimezone().date()
 		last = first + timedelta(days=self.days - 1)
@@ -118,18 +119,18 @@ class Antenna:
 			name = show.name
 			if show.rerun is not None:
 				name += t(" (rerun of {day})").format(day=short_date(show.rerun.date()))
-			details = []
+			values = []
 			for chosen in fields:
 				value = show.metadata.get(chosen, "")
 				if value != "":
-					details.append(hour_grid.metadata_html(value))
+					values.append(hour_grid.metadata_html(value))
 			exported.append(
 				hour_grid.Exported(
-					show.event, name, show.priority, show.start, show.end, show.colour, details="<br>".join(details)
+					show.event, name, show.priority, show.start, show.end, show.colour, details="<br>".join(values)
 				)
 			)
 		return hour_grid.document(
-			t("Programme schedule"), hour_grid.weeks(exported, first, last, _week_title), current()
+			t("Programme schedule"), hour_grid.weeks(exported, first, last, _week_title, details=details), current()
 		)
 
 	def title(self, rank: int = 0) -> Item:

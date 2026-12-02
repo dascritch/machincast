@@ -47,18 +47,29 @@ def specification(address: str) -> str:
 	return address.replace(version.DOCUMENTATION, SPECIFICATION)
 
 
-def week_context(found: list[dict[str, Any]], first: date, now: datetime) -> dict[str, Any]:
+def week_context(found: list[dict[str, Any]], first: date, now: datetime, *, details: bool = False) -> dict[str, Any]:
 	"""Ce que calendar.html.jinja montre : l'agenda de la semaine de first, une seule couche d'événements à venir, en
 	grille horaire, tel qu'il est à now (machincast.webserver.agenda, https://github.com/dascritch/machincast/issues/599),
-	et les liens vers la semaine précédente, celle d'aujourd'hui et la suivante."""
+	et les liens vers la semaine précédente, celle d'aujourd'hui et la suivante, qui gardent details, et celui qui
+	montre ou cache les heures et les priorités des blocs (https://github.com/dascritch/machincast/issues/717)."""
 	last = first + timedelta(days=calendar.WEEK - 1)
+	kept = ""
+	toggled = "&details=1"
+	toggle_text = _("Show the hours and the priorities")
+	if details:
+		kept = "&details=1"
+		toggled = ""
+		toggle_text = _("Hide the hours and the priorities")
 	return {
 		"week_title": _("Week from {first} to {last}").format(
 			first=f"{first.day:02d}/{first.month:02d}", last=f"{last.day:02d}/{last.month:02d}/{last.year}"
 		),
-		"before": (first - timedelta(days=calendar.WEEK)).isoformat(),
-		"after": (first + timedelta(days=calendar.WEEK)).isoformat(),
-		"agenda": rendering.html(agenda.render(agenda.items(found, now), first, now)),
+		"before": (first - timedelta(days=calendar.WEEK)).isoformat() + kept,
+		"after": (first + timedelta(days=calendar.WEEK)).isoformat() + kept,
+		"today": kept,
+		"toggle": first.isoformat() + toggled,
+		"toggle_text": toggle_text,
+		"agenda": rendering.html(agenda.render(agenda.items(found, now), first, now, details=details)),
 	}
 
 
@@ -186,8 +197,13 @@ class Pages:
 		first = calendar.week(request.query, now.date())
 		last = first + timedelta(days=calendar.WEEK)
 		entries = await self._database(lambda connection: calendar.entries(connection, first, last))
+		details = calendar.details(request.query)
 		return await self._framed(
-			found, "calendar.html.jinja", _("Calendar"), "/calendar", **week_context(entries, first, now)
+			found,
+			"calendar.html.jinja",
+			_("Calendar"),
+			"/calendar",
+			**week_context(entries, first, now, details=details),
 		)
 
 	async def documentation(self, request: Request) -> Response:

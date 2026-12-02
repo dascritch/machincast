@@ -9530,6 +9530,14 @@ msgid "html, for HTML hCalendar."
 msgstr "html, pour du HTML hCalendar."
 
 #: machincast/webserver/pages.py
+msgid "Show the hours and the priorities"
+msgstr "Montrer les heures et les priorités"
+
+#: machincast/webserver/pages.py
+msgid "Hide the hours and the priorities"
+msgstr "Cacher les heures et les priorités"
+
+#: machincast/webserver/pages.py
 #: machincast/webserver/template.py
 #: machincast/interface/ui/preferences.ui
 msgid "Home"

@@ -544,8 +544,8 @@ def titled(api: Api, title: str) -> None:
 @then(parsers.parse("la page mène à la semaine précédente « {before} » et à la suivante « {after} »"))
 def weeks(api: Api, before: str, after: str) -> None:
 	text = _page(api)
-	assert f'rel="prev" href="{before}"' in text
-	assert f'rel="next" href="{after}"' in text
+	assert f'rel="prev" href="{html.escape(before)}"' in text
+	assert f'rel="next" href="{html.escape(after)}"' in text
 
 
 DAY_NAME = re.compile(r'<text class="nom-du-jour(?P<today>[^"]*)"[^>]*>(?P<name>[^<]*)</text>')
@@ -670,6 +670,43 @@ def _fading(inside: str) -> str:
 	if re.search(r'<div class="vevent[^"]* couvert', inside):
 		return "oui"
 	return "non"
+
+
+@then(
+	parsers.re(
+		r"l'heure « (?P<label>\d\d:\d\d) » de la grille (?P<how>est centrée sur|pend sous) sa ligne, à « (?P<place>[^»]+) »"
+	)
+)
+def hour_label(api: Api, label: str, how: str, place: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/717"""
+	baseline = "central"
+	if how == "pend sous":
+		baseline = "hanging"
+	found = re.search(rf'<text class="heure"[^>]*>{label}</text>', _page(api))
+	assert found is not None, label
+	assert f'y="{place}"' in found.group(0), found.group(0)
+	assert f'dominant-baseline="{baseline}"' in found.group(0), found.group(0)
+	assert " dy=" not in found.group(0), found.group(0)
+
+
+@then(parsers.parse("le bloc « {name} » du « {day} » ne dit ni ses heures ni sa priorité"))
+def block_without_details(api: Api, name: str, day: str) -> None:
+	inside = _named(_blocks(_group(api, "jour", day)), name)["inside"]
+	assert "dt-start" not in inside, inside
+	assert "p-category" not in inside, inside
+
+
+@then(parsers.parse("le bloc « {name} » du « {day} » dit ses heures « {hours} » et sa priorité « {category} »"))
+def block_with_details(api: Api, name: str, day: str, hours: str, category: str) -> None:
+	inside = _named(_blocks(_group(api, "jour", day)), name)["inside"]
+	shown = re.sub(r"<[^>]+>", "", inside)
+	assert hours in shown, shown
+	assert f'<span class="category p-category">{category}</span>' in inside, inside
+
+
+@then(parsers.parse("la page mène aux heures et priorités par « {address} », « {text} »"))
+def details_link(api: Api, address: str, text: str) -> None:
+	assert f'<a id="details" href="{html.escape(address)}">{text}</a>' in _page(api), _page(api)
 
 
 @then(parsers.parse("les heures du « {day} » ont pour blocs :"))
