@@ -27,7 +27,10 @@ Fonctionnalité: Vérifier la grille, depuis le menu « Maintenance »
 		Et la fenêtre « Vérifier la grille » ne montre aucun chevauchement
 
 	Scénario: Les sessions annulées d'un jour sans session se retirent, après confirmation ; les autres restent
-		Étant donné la session du 2026-10-26 de l'événement « Matinale » est sautée
+		https://github.com/dascritch/machincast/issues/710 : retirer les restes change la grille, Machin player la relit.
+
+		Étant donné la socket d'état de Machin player ouverte pour l'interface
+		Et la session du 2026-10-26 de l'événement « Matinale » est sautée
 		Et la session du 2026-10-27 de l'événement « Matinale » est sautée
 		Et la session du 2026-10-12 de l'événement « Midi » est sautée
 		Quand la fenêtre de l'interface s'ouvre
@@ -38,6 +41,15 @@ Fonctionnalité: Vérifier la grille, depuis le menu « Maintenance »
 		Quand je retire les restes périmés de la fenêtre « Vérifier la grille »
 		Alors la fenêtre « Vérifier la grille » ne montre aucun reste périmé
 		Et les sessions sautées en base sont « Matinale » le 2026-10-26, « Midi » le 2026-10-12
+		Et Machin player a reçu la demande de relire la grille
+
+	Scénario: Le bouton qui retire les restes périmés annonce qu'il retire des lignes
+		https://github.com/dascritch/machincast/issues/710, https://github.com/dascritch/machincast/issues/294.
+
+		Étant donné la session du 2026-10-27 de l'événement « Matinale » est sautée
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Vérifier la grille… » dans le menu « Maintenance »
+		Alors le bouton de la fenêtre « Vérifier la grille » s'intitule « ➖ Retirer les restes périmés »
 
 	Scénario: Un chevauchement à venir est signalé ; un double-clic ouvre la fiche, où le corriger
 		Étant donné un autre événement « Réveil » en base, le lundi de 08:00 à 10:00, depuis le 2026-10-26

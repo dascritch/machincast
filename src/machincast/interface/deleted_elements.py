@@ -14,7 +14,6 @@ from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtWidgets import (
 	QDialog,
 	QDialogButtonBox,
-	QHeaderView,
 	QLabel,
 	QTreeWidget,
 	QTreeWidgetItem,
@@ -24,6 +23,7 @@ from PySide6.QtWidgets import (
 
 from machincast.i18n import _, date_and_hour, pgettext, short_date
 from machincast.interface import preferences
+from machincast.interface.columns import Columns
 from machincast.interface.queries import deletion as queries
 
 TITLE = _("Deleted elements")
@@ -36,6 +36,8 @@ CATEGORY_LABELS = {
 COLUMNS = [_("Kind"), _("Name"), _("Deleted on"), _("Erased after")]
 NONE_DELETED = _("No deleted element: the database keeps them until they expire.")
 HINT = _("Double-click an element to open its card, which restores it.")
+VIEW = "elements-supprimes"
+"""Le nom sous lequel ses colonnes sont gardées (machincast.interface.columns)."""
 
 
 class DeletedElementsWindow(QDialog):
@@ -57,7 +59,9 @@ class DeletedElementsWindow(QDialog):
 		self.table.setObjectName("elements-supprimes")
 		self.table.setRootIsDecorated(False)
 		self.table.setHeaderLabels(COLUMNS)
-		self.table.header().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+		# Colonnes retenues et lignes alternées, comme tout tableau (https://github.com/dascritch/machincast/issues/710).
+		self.table.setAlternatingRowColors(True)
+		self.columns = Columns(self.table, VIEW)
 		self.table.itemDoubleClicked.connect(self._open)
 		arrangement.addWidget(self.table, 1)
 		self.empty = QLabel(NONE_DELETED, self)
@@ -84,7 +88,6 @@ class DeletedElementsWindow(QDialog):
 				],
 			)
 			item.setData(0, Qt.ItemDataRole.UserRole, (str(category), int(str(identifier))))
-		self.table.resizeColumnToContents(0)
 		self.empty.setVisible(lines == [])
 
 	def _open(self, item: QTreeWidgetItem) -> None:
