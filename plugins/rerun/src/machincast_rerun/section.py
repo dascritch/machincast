@@ -7,6 +7,9 @@
   fois, pour l'une des prochaines sessions. Chacune est un événement, nommé « Matinale ® J+1 », que la section crée, met à jour ou supprime à
   l'enregistrement de sa source, dans sa transaction : sa priorité, celle de la source, ses jours, ceux de la source
   décalés, sa durée, celle d'une session de la source.
+- La section ne se montre que pour une émission ou un spécial d'une durée fixée : elle suit la priorité et la case
+  « Fin » de la fiche ; un événement qui a déjà des rediffusions la garde, pour les retirer, et son enregistrement
+  sans fin est refusé (https://github.com/dascritch/machincast/issues/721).
 - L'enregistrement est refusé si une rediffusion chevauche, sur les douze semaines à venir, un événement de même
   priorité ou plus haute (machincast_rerun.checking).
 - Dans la fiche d'une rediffusion, la section fixe ses réglages (replaces_settings,
@@ -34,6 +37,7 @@ from PySide6.QtWidgets import (
 from machincast.clock import Clock
 from machincast.i18n import short_date
 from machincast.interface.card import CardSection, Refusal
+from machincast.interface.event_card import BREAKING, PRIORITIES, EventCard
 from machincast.shared import grid
 from machincast_rerun import checking, queries, replay
 from machincast_rerun.queries import Connection
@@ -169,10 +173,17 @@ class Planned:
 
 
 class RerunSection(CardSection):
-	def __init__(self, connection: Connection, clock: Clock, parent: QWidget | None = None) -> None:
+	def __init__(
+		self, connection: Connection, clock: Clock, parent: QWidget | None = None, card: EventCard | None = None
+	) -> None:
+		"""card, la fiche de l'événement, dont la section suit la priorité et la case « Fin » ; sans elle, ce qui est
+		en base."""
 		super().__init__(parent)
 		self.setObjectName("rerun")
 		self.connection = connection
+		self.card = card
+		self.eligible = True
+		"""Sans fiche, l'événement en base est une émission ou un spécial d'une durée fixée."""
 		self.clock = clock
 		self.identifier: int | None = None
 		self.rerun: Rerun | None = None
@@ -208,6 +219,9 @@ class RerunSection(CardSection):
 		arrangement.setContentsMargins(0, 0, 0, 0)
 		arrangement.addWidget(self.info)
 		arrangement.addWidget(self.box)
+		if card is not None:
+			card.ui.priority.currentIndexChanged.connect(self._follow)
+			card.ui.has_end.toggled.connect(self._follow)
 
 	# ─── Lecture ───────────────────────────────────────────
 
@@ -219,8 +233,7 @@ class RerunSection(CardSection):
 		if identifier is not None:
 			self.rerun = replay.read(queries.properties(self.connection, identifier))
 			event = grid.read_event(self.connection, identifier)
-		self.box.setVisible(self.rerun is None)
-		self.info.setVisible(self.rerun is not None)
+		self.eligible = self._eligible_in_database(identifier)
 		self.weekday = _weekday(event)
 		self.coming = self._coming(event)
 		if self.rerun is not None:
@@ -228,7 +241,35 @@ class RerunSection(CardSection):
 		if (self.rerun is None) and (identifier is not None):
 			for row in queries.reruns(self.connection, identifier):
 				self._show_line(row)
+		self._follow()
 		self.replaces_settings.emit(self.rerun is not None)
+
+	def _eligible_in_database(self, identifier: int | None) -> bool:
+		"""Un nouvel événement est une émission sans fin."""
+		if identifier is None:
+			return False
+		source = queries.source(self.connection, identifier)
+		if source is None:
+			return False
+		_name, priority, _start, end, _days = source
+		return (str(priority) in RERUN_PRIORITIES) and (isinstance(end, datetime))
+
+	def eligible_now(self) -> bool:
+		"""L'événement, tel que la fiche le montre, ou en base sans fiche, est une émission ou un spécial d'une durée
+		fixée."""
+		if self.card is None:
+			return self.eligible
+		ui = self.card.ui
+		priority = (*PRIORITIES, BREAKING)[ui.priority.currentIndex()][0]
+		return (priority in RERUN_PRIORITIES) and (ui.has_end.isChecked())
+
+	def _follow(self) -> None:
+		"""Les rediffusions se montrent pour une émission ou un spécial d'une durée fixée, ou tant qu'il en a ; la
+		fiche d'une rediffusion dit ce qu'elle rediffuse."""
+		boxed = (self.rerun is None) and ((self.eligible_now()) or (self.lines != []))
+		self.box.setVisible(boxed)
+		self.info.setVisible(self.rerun is not None)
+		self.setVisible((boxed) or (self.rerun is not None))
 
 	def _coming(self, event: grid.Event | None) -> list[date]:
 		"""Les prochaines sessions de la source, non sautées, pour une rediffusion « une seule fois »."""
@@ -282,6 +323,7 @@ class RerunSection(CardSection):
 		line.removed.connect(self._remove)
 		self.rows.addWidget(line)
 		self.lines.append(line)
+		self._follow()
 		self.changed.emit()
 		return line
 
@@ -290,6 +332,7 @@ class RerunSection(CardSection):
 			self.lines.remove(line)
 			self.rows.removeWidget(line)
 			line.deleteLater()
+			self._follow()
 			self.changed.emit()
 
 	def _clear(self) -> None:
@@ -317,6 +360,8 @@ class RerunSection(CardSection):
 			raise Refusal(t("Only a show or a special is rerun."), self.add_button)
 		if (self.lines) and (not isinstance(start, datetime)):
 			raise Refusal(t("Give the event a start, to rerun its sessions."), self.add_button)
+		if (self.lines) and (not isinstance(end, datetime)):
+			raise Refusal(t("Give the event an end, to rerun its sessions."), self.add_button)
 		written: list[int] = []
 		taken: list[str] = []
 		for line in self.lines:

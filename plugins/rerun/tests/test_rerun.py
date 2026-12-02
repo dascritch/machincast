@@ -466,7 +466,7 @@ def opens_card(empty_database: Connection, context: Context, name: str) -> None:
 @given("les sections des rediffusions et des émissions en alternance, dans la fiche d'un événement")
 def card_sections() -> None:
 	def rerun_section(data: Any) -> RerunSection:
-		return RerunSection(data["connection"], data["card"].clock, data["parent"])
+		return RerunSection(data["connection"], data["card"].clock, data["parent"], data["card"])
 
 	def alternation_section(data: Any) -> AlternationSection:
 		return AlternationSection(data["connection"], data["card"].clock, data["parent"])
@@ -503,6 +503,20 @@ def rerun_card(interface: InterfaceContext) -> None:
 	assert (card.ui.item_group.isHidden(), card.ui.grid_group.isHidden()) == (True, False)
 	assert (alternation_box.isHidden(), alternation_box.recurrence_box.isHidden()) == (True, True)
 	assert (rerun_box.isHidden(), rerun_box.info.isHidden(), rerun_box.box.isHidden()) == (False, False, True)
+
+
+@when(parsers.re(r"je (?P<gesture>coche|décoche) la fin de la fiche"))
+def tick_end(interface: InterfaceContext, gesture: str) -> None:
+	_event_card(interface).ui.has_end.setChecked(gesture == "coche")
+
+
+@then(parsers.re(r"la fiche (?P<shown>montre|ne montre pas) la section des rediffusions"))
+def section_shown(interface: InterfaceContext, shown: str) -> None:
+	card = _event_card(interface)
+	rerun_box = card.findChild(RerunSection, "rerun")
+	assert rerun_box is not None
+	visible = shown == "montre"
+	assert (rerun_box.isVisibleTo(card), rerun_box.box.isVisibleTo(card)) == (visible, visible)
 
 
 @then("la fiche montre sa liste, la section des rediffusions et le rythme de l'alternance")
