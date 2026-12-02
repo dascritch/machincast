@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QPushButton
 from pytest_bdd import given, parsers, then, when
 from pytestqt.qtbot import QtBot
 
+from machincast import antenna_port
 from machincast.interface import monitor
 from machincast.interface.default_screen import DefaultScreen
 from machincast.interface.preview import PreviewWindow
@@ -72,7 +73,7 @@ def sound(interface: Context, empty_database: Connection, title: str, file: str)
 
 @given(parsers.parse("le signal de test « {signal} » sur l'antenne factice"))
 def sample_signal(monkeypatch: pytest.MonkeyPatch, signal: str) -> None:
-	monkeypatch.setattr(monitor, "DUMMY_SIGNAL", SIGNALS[signal])
+	monkeypatch.setattr(antenna_port, "DUMMY_SIGNAL", SIGNALS[signal])
 
 
 @given("un nouvel essai du port de monitoring après une demi-seconde")

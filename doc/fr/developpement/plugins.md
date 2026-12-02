@@ -160,6 +160,14 @@ with connection.transaction():
 `write` remplace les réglages en clair et ne change que les secrets donnés, `None` en retirant un ; sans clé, il refuse un secret (`MissingSecretKey`) ; une clé qui ne déchiffre pas les secrets en base lève `WrongSecretKey`.
 Le plugin déclare `"tables": ["parameters"]` dans son manifest.
 
+## Écouter l'antenne
+
+([#386](https://github.com/dascritch/machincast/issues/386))
+
+`machincast.antenna_port.monitor_source(audio, presentation)` rend l'élément GStreamer qui capte le port de monitoring de la carte de l'antenne, en stéréo, comme le VU-mètre de Machin interface, sans Qt : sous PipeWire, par le PipeWire du service quand il tourne ; sous PulseAudio, sur son « .monitor » ; le signal de test sur la sortie factice.
+Il lève `machincast.antenna_port.Unavailable` sans port de monitoring : en ALSA, ou sans carte d'antenne.
+`presentation` est ce que le serveur audio montre du flux, `machincast.audio.STREAMING` pour le plugin « streaming », qui envoie l'antenne à des relais Icecast.
+
 ## Régler le gain d'un sonore
 
 ([#643](https://github.com/dascritch/machincast/issues/643), `machincast.player.plugin_points.sound_gain`)
@@ -371,6 +379,7 @@ Les points notifiés sont appelés dans le fil des plugins : ils ne touchent pas
 - « interface.list_columns » est demandé à la construction d'une liste, avec `category`, son genre : le plugin répond une `machincast.interface.lists.ListColumn`, ou une liste d'entre elles, les colonnes qu'il ajoute après celles de la liste, chacune avec son titre (`title`) et ses valeurs (`values`, appelé avec la connexion, dans une transaction, à chaque lecture de la liste, qui rend le texte de chaque élément par identifiant) ; pas dans la liste des sonores, lue par pages ([#711](https://github.com/dascritch/machincast/issues/711)).
 - « interface.grid_check » est demandé à chaque lecture de la fenêtre « Vérifier la grille », du menu « Maintenance », avec `connection` et `now` : le plugin répond une liste de `machincast.interface.grid_check.Remnant`, les restes périmés qu'il garde pour la grille à venir, chacun avec son texte (`label`) et ce qui le retire (`remove`, appelé avec la connexion, dans la transaction de la fenêtre), après confirmation ([#703](https://github.com/dascritch/machincast/issues/703)).
 - « interface.context_menu » est demandé au clic droit sur une ligne d'une liste, hors d'un choix d'éléments, avec `menu`, `category`, `identifiers` (la sélection, ou la ligne cliquée), `clicked` et `parent` : le plugin ajoute ses entrées au menu.
+- « interface.on_air_outputs » est demandé à la construction du bloc des cartes son, dans la page « Audio » des Paramètres du service et la fenêtre « Pour bien démarrer », avec `parent` : le plugin répond une liste de `machincast.interface.sound_cards.OnAirOutput`, les sorties de l'antenne qu'il fait, comme un stream, chacune une ligne en lecture seule sous la carte de l'antenne et son niveau, avec son intitulé (`caption`), son texte (`text`) et son infobulle (`tooltip`), cachées avec la ligne de l'antenne ([#386](https://github.com/dascritch/machincast/issues/386)).
 - Le menu « Plugins » ouvre sa fenêtre et ses réglages (ci-dessous).
 
 ## Les points d'entrée d'un nouveau plugin

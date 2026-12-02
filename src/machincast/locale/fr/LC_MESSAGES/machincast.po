@@ -97,6 +97,39 @@ msgstr ""
 msgid "{path}: not found"
 msgstr "{path} : introuvable"
 
+#: machincast/antenna_port.py
+msgid "Unavailable with the ALSA output, which has no monitoring port."
+msgstr "Indisponible avec la sortie ALSA, qui n'a pas de port de monitoring."
+
+#: machincast/antenna_port.py
+msgid "Unavailable: on-air device to fill in."
+msgstr "Indisponible : périphérique de l'antenne à renseigner."
+
+#: machincast/antenna_port.py
+#, python-brace-format
+msgid ""
+"Unavailable: the PipeWire of the broadcast service does not answer "
+"({error}); the account must belong to the machincast group, from a session "
+"opened after ./install.sh --service."
+msgstr ""
+"Indisponible : le PipeWire du service de diffusion ne répond pas ({error}) "
+"; le compte doit être du groupe machincast, dans une session ouverte après "
+"./install.sh --service."
+
+#: machincast/antenna_port.py
+msgid "Not found: this computer does not see this audio input."
+msgstr "Introuvable : le poste ne voit pas cette entrée audio."
+
+#: machincast/antenna_port.py
+#, python-brace-format
+msgid "Unavailable: GStreamer element {factory} not found."
+msgstr "Indisponible : élément GStreamer {factory} introuvable."
+
+#: machincast/antenna_port.py
+#, python-brace-format
+msgid "Unavailable: {message}"
+msgstr "Indisponible : {message}"
+
 #: machincast/audio.py
 #: machincast/interface/preview.py
 #: machincast/interface/tab_manager.py
@@ -128,6 +161,11 @@ msgstr "Entrée audio"
 #: machincast/audio.py
 msgid "Audio input monitoring"
 msgstr "Écoute d'une entrée audio"
+
+#: machincast/audio.py
+#: machincast/interface/ui/sound_card.ui
+msgid "Stream"
+msgstr "Stream"
 
 #: machincast/audio.py
 msgid ""
@@ -5624,29 +5662,6 @@ msgid "Paused: session locked or screen saver active."
 msgstr "En pause : session verrouillée ou économiseur d'écran actif."
 
 #: machincast/interface/monitor.py
-msgid "Unavailable with the ALSA output, which has no monitoring port."
-msgstr "Indisponible avec la sortie ALSA, qui n'a pas de port de monitoring."
-
-#: machincast/interface/monitor.py
-msgid "Unavailable: on-air device to fill in."
-msgstr "Indisponible : périphérique de l'antenne à renseigner."
-
-#: machincast/interface/monitor.py
-#, python-brace-format
-msgid ""
-"Unavailable: the PipeWire of the broadcast service does not answer "
-"({error}); the account must belong to the machincast group, from a session "
-"opened after ./install.sh --service."
-msgstr ""
-"Indisponible : le PipeWire du service de diffusion ne répond pas ({error}) "
-"; le compte doit être du groupe machincast, dans une session ouverte après "
-"./install.sh --service."
-
-#: machincast/interface/monitor.py
-msgid "Not found: this computer does not see this audio input."
-msgstr "Introuvable : le poste ne voit pas cette entrée audio."
-
-#: machincast/interface/monitor.py
 #, python-brace-format
 msgid ""
 "Unavailable: the monitoring port has given nothing for {freeze_delay:g} "
@@ -5698,16 +5713,6 @@ msgstr "Indisponible : le port de monitoring ne s'ouvre pas."
 #: machincast/interface/monitor.py
 msgid "the monitoring port has closed."
 msgstr "le port de monitoring s'est fermé."
-
-#: machincast/interface/monitor.py
-#, python-brace-format
-msgid "Unavailable: GStreamer element {factory} not found."
-msgstr "Indisponible : élément GStreamer {factory} introuvable."
-
-#: machincast/interface/monitor.py
-#, python-brace-format
-msgid "Unavailable: {message}"
-msgstr "Indisponible : {message}"
 
 #: machincast/interface/monitor.py
 #, python-brace-format
@@ -6667,6 +6672,12 @@ msgstr "Son de test joué sur « {card} »."
 #, python-brace-format
 msgid "Test sound impossible on “{card}”: {message}"
 msgstr "Son de test impossible sur « {card} » : {message}"
+
+#: machincast/interface/sound_cards.py
+#, python-brace-format
+msgid "plugin “{plugin}”: an output of the on-air sound card is expected"
+msgstr ""
+"plugin « {plugin} » : une sortie de la carte de l'antenne est attendue"
 
 #: machincast/interface/state.py
 msgid "a next event has a start"
@@ -10814,10 +10825,6 @@ msgstr "Dossier…"
 #: machincast/interface/ui/sound_card.ui
 msgid "S&tate"
 msgstr "É&tat"
-
-#: machincast/interface/ui/sound_card.ui
-msgid "Stream"
-msgstr "Stream"
 
 #: machincast/interface/ui/sound_card.ui
 msgid "&Direct address"

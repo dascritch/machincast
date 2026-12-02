@@ -21,6 +21,7 @@ from PySide6.QtWidgets import QLabel
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
+from machincast import antenna_port
 from machincast.configuration import Audio
 from machincast.interface import binding, icons, monitor, preview, screen_saver, states
 from machincast.interface.monitor import Monitor, monitor_source
@@ -88,7 +89,7 @@ def fictitious_vu_meter(qtbot: QtBot) -> tuple[Pendulum, VuMeter]:
 
 @when(parsers.parse("le signal de test « {signal} » remplace celui de l'antenne factice"))
 def reinstate(monkeypatch: pytest.MonkeyPatch, signal: str) -> None:
-	monkeypatch.setattr(monitor, "DUMMY_SIGNAL", SIGNALS[signal])
+	monkeypatch.setattr(antenna_port, "DUMMY_SIGNAL", SIGNALS[signal])
 
 
 @when("je clique sur le VU-mètre de l'antenne")
