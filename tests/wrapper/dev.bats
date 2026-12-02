@@ -150,6 +150,19 @@ ecrire_modules() {
 	grep -qF "[tests/test_guide.py] [tests/test_streams.py] dans" "${APPELS}"
 }
 
+@test "Machin dev-test --scenarios trouve le module qui charge plusieurs fonctionnalités" {
+	# https://github.com/dascritch/machincast/issues/715 : tests/test_intranet_api.py charge aussi
+	# intranet_calendar.feature et intranet_home.feature ; un nom qui n'en est qu'une partie ne le trouve pas.
+	ecrire_modules
+	printf 'scenarios("intranet_api.feature", "intranet_home.feature", "intranet_calendar.feature")\n' \
+		>"${PROJET}/tests/test_intranet_api.py"
+	run "${MACHIN}" dev-test --scenarios intranet_calendar
+	[ "${status}" -eq 0 ]
+	grep -qF "[tests/test_guide.py] [tests/test_intranet_api.py] dans" "${APPELS}"
+	run --separate-stderr "${MACHIN}" dev-test --scenarios calendar
+	[ "${status}" -eq 2 ]
+}
+
 @test "Machin dev-test --scenarios refuse une fonctionnalité inconnue, sans rien lancer" {
 	ecrire_modules
 	run --separate-stderr "${MACHIN}" dev-test --scenarios inconnue
