@@ -80,7 +80,7 @@ Fonctionnalité: Les couleurs des émissions, par genre, dans les calendriers et
 
 		Exemples:
 			| binaire          | points                                                                         |
-			| Machin_interface | « grid.event_colour », « interface.event_card », « interface.plugin_window » |
+			| Machin_interface | « grid.event_colour », « interface.event_card », « interface.list_columns », « interface.plugin_window » |
 			| Machin_webserver  | « grid.event_colour »                                                          |
 			| Machin_player    | « grid.event_colour »                                                          |
 
@@ -125,6 +125,27 @@ Fonctionnalité: Les couleurs des émissions, par genre, dans les calendriers et
 		Alors la fiche de l'événement est modifiée
 		Quand j'enregistre la fiche de l'événement
 		Alors la couleur de « Jazz à FIP » est « #5b8def »
+
+	# ─── L'onglet Événements ───────────────────────────────
+
+	Scénario: L'onglet Événements a une colonne « Genre », le nom du genre de chaque événement, vide sans genre
+		https://github.com/dascritch/machincast/issues/711 : par le point du cœur « interface.list_columns », pour la
+		seule liste des événements ; elle se relit avec la liste.
+
+		Étant donné le plugin des couleurs des émissions, chargé dans « Machin_interface »
+		Et le genre « jazz » de « Jazz à FIP »
+		Quand la liste des événements s'ouvre
+		Alors la liste des événements montre, dans sa dernière colonne « Genre » :
+			| événement   | genre |
+			| Jazz à FIP  | jazz  |
+			| Le débat    |       |
+		Quand le genre « talk » est donné à « Le débat », directement en base
+		Et la liste des événements se relit
+		Alors la liste des événements montre, dans sa dernière colonne « Genre » :
+			| événement   | genre |
+			| Jazz à FIP  | jazz  |
+			| Le débat    | talk  |
+		Et les autres listes n'ont pas de colonne « Genre »
 
 	# ─── La fenêtre du plugin ──────────────────────────────
 

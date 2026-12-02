@@ -327,6 +327,47 @@ EVENTS_LIST_POINT = "interface.events_list"
 
 
 @dataclass(frozen=True)
+class ListColumn:
+	"""Une colonne qu'un plugin ajoute à une liste, au point LIST_COLUMNS_POINT
+	(https://github.com/dascritch/machincast/issues/711) : son titre, et ses valeurs par identifiant d'élément, lues à
+	chaque lecture de la liste, dans sa transaction ; vide pour un élément absent."""
+
+	title: str
+	values: Callable[[Connection], Mapping[int, str]]
+
+
+LIST_COLUMNS_POINT = "interface.list_columns"
+"""Le point des colonnes des plugins, demandé à la construction d'une liste (machincast.plugins.points.CORE)."""
+
+
+def plugin_columns(category: str) -> list[ListColumn]:
+	"""Les colonnes que les plugins ajoutent à la liste de ce genre ; une réponse d'un autre type est consignée, et
+	laissée."""
+	found: list[ListColumn] = []
+	for plugin, answer in plugins.active().points.collect(LIST_COLUMNS_POINT, {"category": category}):
+		answer_list = answer
+		if isinstance(answer, ListColumn):
+			answer_list = [answer]
+		if not isinstance(answer_list, list):
+			log.warning(_("plugin “{plugin}”: columns of a list are expected").format(plugin=plugin))
+			answer_list = []
+		for column in answer_list:
+			if isinstance(column, ListColumn):
+				found.append(column)
+	return found
+
+
+def _plugin_values(connection: Connection, column: ListColumn) -> Mapping[int, str]:
+	"""Les valeurs d'une colonne d'un plugin ; son erreur est consignée, et la colonne reste vide."""
+	try:
+		with connection.transaction():
+			return column.values(connection)
+	except Exception:
+		log.exception(_("plugin column “{title}”: unreadable values").format(title=column.title))
+		return {}
+
+
+@dataclass(frozen=True)
 class EventNote:
 	"""Ce qu'un plugin dit d'un événement de l'onglet Événements (https://github.com/dascritch/machincast/issues/661)."""
 
@@ -848,6 +889,12 @@ class List(QWidget):
 		self.ui = Ui_List()
 		self.ui.setupUi(self)
 		titles = list(source.columns)
+		self.plugin_columns: list[ListColumn] = []
+		"""Les colonnes des plugins, après celles de la liste ; pas dans une liste lue par pages."""
+		if not source.paged:
+			self.plugin_columns = plugin_columns(source.category)
+		for column in self.plugin_columns:
+			titles.append(column.title)
 		if source.anomalies:
 			titles.insert(0, ANOMALY_COLUMN)
 		self.model: QStandardItemModel | PagedSounds
@@ -930,12 +977,17 @@ class List(QWidget):
 		except psycopg.Error as error:
 			log.error(_("unreadable list of {plural}: {error}").format(plural=self.source.plural, error=error))
 			return
+		value_list = []
+		for plugin_column in self.plugin_columns:
+			value_list.append(_plugin_values(self.connection, plugin_column))
 		assert isinstance(self.model, QStandardItemModel)
 		self.model.setRowCount(0)
 		for line in lines:
 			cells = []
 			for text in line.cells:
 				cells.append(QStandardItem(text))
+			for values in value_list:
+				cells.append(QStandardItem(str(values.get(line.identifier, ""))))
 			for column, cell in enumerate(cells):
 				cell.setData(line.sorts.get(column, cell.text()), SORT)
 			if self.source.anomalies:

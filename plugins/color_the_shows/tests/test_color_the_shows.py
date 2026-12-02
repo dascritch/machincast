@@ -34,6 +34,7 @@ from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
 from machincast.interface import calendar
 from machincast.interface.event_card import EventCard
+from machincast.interface.lists import BANKS, EVENTS, FEEDS, IDENTIFIER, SEQUENCES, List, Source
 from machincast.shared.colours import event_colour
 from machincast.shared.grid import Priority
 
@@ -74,6 +75,7 @@ class Context:
 	window: ColoursSettings | None = None
 	card: EventCard | None = None
 	points: list[str] = field(default_factory=list)
+	event_list: List | None = None
 
 
 @pytest.fixture
@@ -84,6 +86,8 @@ def context(qtbot: QtBot) -> Iterator[Context]:
 		found.window.close()
 	if found.card is not None:
 		found.card.close()
+	if found.event_list is not None:
+		found.event_list.close()
 	if found.connection is not None:
 		found.connection.close()
 
@@ -604,3 +608,53 @@ def message(context: Context, partly: str | None, text: str) -> None:
 		assert shown == text
 	else:
 		assert text in shown, shown
+
+
+# ─── L'onglet Événements (https://github.com/dascritch/machincast/issues/711) ───
+
+
+def _list(context: Context, qtbot: QtBot, source: Source) -> List:
+	if context.connection is None:
+		context.connection = _connect()
+	opened = List(source, context.connection)
+	qtbot.addWidget(opened)
+	opened.refresh()
+	return opened
+
+
+@when("la liste des événements s'ouvre")
+def open_event_list(base: Connection, context: Context, qtbot: QtBot) -> None:
+	context.event_list = _list(context, qtbot, EVENTS)
+
+
+@when("la liste des événements se relit")
+def reread_event_list(context: Context) -> None:
+	assert context.event_list is not None
+	context.event_list.refresh()
+
+
+def _titles(shown: List) -> list[str]:
+	titles = []
+	for column in range(shown.model.columnCount()):
+		titles.append(str(shown.model.headerData(column, Qt.Orientation.Horizontal)))
+	return titles
+
+
+@then(parsers.parse("la liste des événements montre, dans sa dernière colonne « {title} » :"))
+def genre_column(base: Connection, context: Context, title: str, datatable: list[list[str]]) -> None:
+	shown = context.event_list
+	assert shown is not None
+	assert _titles(shown)[-1] == title, _titles(shown)
+	last = shown.model.columnCount() - 1
+	by_identifier = {}
+	for row in range(shown.model.rowCount()):
+		identifier = shown.model.index(row, 0).data(IDENTIFIER)
+		by_identifier[identifier] = str(shown.model.index(row, last).data())
+	for name, genre in datatable[1:]:
+		assert by_identifier[_event(base, name.strip())[0]] == genre.strip(), name
+
+
+@then(parsers.parse("les autres listes n'ont pas de colonne « {title} »"))
+def other_lists(context: Context, qtbot: QtBot, title: str) -> None:
+	for source in (BANKS, SEQUENCES, FEEDS):
+		assert title not in _titles(_list(context, qtbot, source)), source.category

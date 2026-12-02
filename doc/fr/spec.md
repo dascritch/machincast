@@ -2460,6 +2460,8 @@ Guide du développeur : [Écrire un plugin](developpement/plugins.md).
 - **Menu général** : `interface.menu` est demandé à l'ouverture de la fenêtre ; chaque `QMenu` ou `QAction` qu'un plugin rend se place dans la barre de menus, avant « Aide ».
 - **Menu contextuel** : `interface.context_menu` est demandé au clic droit sur une ligne d'une liste de la fenêtre, avec le menu, le genre, la sélection et la ligne cliquée ; le plugin y ajoute ses entrées.
 	Une liste sans autre action propose ce menu dès qu'un plugin y est abonné.
+- **Colonnes d'une liste** ([#711](https://github.com/dascritch/machincast/issues/711)) : `interface.list_columns` est demandé à la construction d'une liste, avec son genre ; chaque `ListColumn` qu'un plugin rend, son titre et ses valeurs par identifiant d'élément, s'ajoute après les colonnes de la liste, sauf dans la liste des sonores, lue par pages.
+	Ses valeurs se lisent à chaque lecture de la liste, dans une transaction ; leur erreur est consignée, et la colonne reste vide.
 - Une réponse d'un autre type est consignée, et laissée.
 - À la création de chaque plugin, la liste des points d'entrée qu'il propose est revue ([Les points d'entrée d'un nouveau plugin](developpement/plugins.md#les-points-dentrée-dun-nouveau-plugin)).
 
@@ -2473,6 +2475,7 @@ Guide du développeur : [Écrire un plugin](developpement/plugins.md).
 	Dans Machin player, il répond pour la grille que publie le plugin « push » ([§ 14.14](#1414-le-push-des-informations-de-lantenne), [#303](https://github.com/dascritch/machincast/issues/303)) : sa deuxième migration donne au rôle de la lecture le droit de lire ses deux tables, sans les modifier.
 	Il répond de mémoire (`machincast_color_the_shows.palette`), et relit la base au plus toutes les 30 secondes, ou aussitôt après l'écriture du genre d'un événement par sa section, ou de ses réglages ; une base injoignable lui laisse sa palette.
 - Au point « interface.event_card », sa section « Genre » de la fiche d'un événement, une ligne du formulaire sous « Secours d'un stream tombé », la section elle-même cachée, pour ne pas décaler la liste de lecture : « aucun genre », puis les genres par nom, chacun avec un carré de sa couleur ; elle s'enregistre avec l'événement.
+- Au point « interface.list_columns » ([#711](https://github.com/dascritch/machincast/issues/711)), l'onglet Événements a, en dernière colonne, « Genre » : le nom du genre de chaque événement, vide sans genre, relu avec la liste (`machincast_color_the_shows.column`).
 - La fenêtre du plugin, menu « Plugins », règle les genres, leur nom, qui s'écrit, et leur couleur, choisie dans le sélecteur de couleur qu'ouvre un clic sur sa cellule, ou Entrée ou Espace, et les couleurs des événements sans genre ; « Enregistrer » refuse un nom vide ou en double, sans tenir compte de la casse, et une couleur qui n'est pas `#rrggbb`, puis écrit tout dans une transaction : un genre retiré quitte les événements qui l'avaient.
 - Ses textes ont leur propre traduction (`machincast_color_the_shows.texts`) ; ses scénarios, dans `plugins/color_the_shows/tests/`, reprennent les fixtures du cœur, et appliquent ses migrations sur la base de test à chaque scénario qui les demande, pour repartir de ses valeurs par défaut.
 

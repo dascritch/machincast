@@ -16,7 +16,7 @@ from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast import plugins
 from machincast.interface.card import Card, CardSection
-from machincast.interface.lists import IDENTIFIER, List
+from machincast.interface.lists import IDENTIFIER, List, ListColumn
 from tests.interface_steps import Connection, Context, open_tab, opened_card, window
 from tests.plugin_steps import Recorder
 
@@ -107,6 +107,32 @@ def context_plugin(recorder: Recorder, entry: str) -> None:
 		action.triggered.connect(lambda: recorder.received.append(("export", exported)))
 
 	plugins.active().points.subscribe("export", "interface.context_menu", add)
+
+
+@given(
+	parsers.parse("un plugin qui ajoute la colonne « {title} » à la liste des banques, « {value} » pour « {name} »"),
+	target_fixture="column_values",
+)
+def column_plugin(empty_database: Connection, title: str, value: str, name: str) -> dict[int, str]:
+	"""https://github.com/dascritch/machincast/issues/711 : les valeurs se lisent à chaque lecture de la liste."""
+	identifier = _bank(empty_database, name)
+	assert identifier is not None
+	values = {identifier: value}
+
+	def columns(data: dict[str, object]) -> list[ListColumn]:
+		if data["category"] != "bank":
+			return []
+		return [ListColumn(title, lambda _connection: dict(values))]
+
+	plugins.active().points.subscribe("couleur", "interface.list_columns", columns)
+	return values
+
+
+@when(parsers.parse("le plugin donne « {value} » à « {name} »"))
+def column_value(empty_database: Connection, column_values: dict[int, str], value: str, name: str) -> None:
+	identifier = _bank(empty_database, name)
+	assert identifier is not None
+	column_values[identifier] = value
 
 
 @when(parsers.parse("je saisis « {text} » dans la section du plugin « remarque »"))
