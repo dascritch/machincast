@@ -27,7 +27,7 @@ Ce qui tourne dépend du moment ([#408](https://github.com/dascritch/machincast/
 **Pour chaque ticket**, `bin/Machin dev-test --scenarios <fonctionnalités…>` :
 
 - toujours, `ruff check`, `ruff format --check`, `mypy --strict` et `shellcheck`, sur tout le dépôt, puis les scénarios du style (`base.feature`), des catalogues de traduction (`language.feature`) et de la documentation (`documentation.feature`, `guide.feature`), qu'un ticket peut casser sans y toucher ;
-- les fonctionnalités du ticket, et celles qui utilisent les modules qu'il modifie : chaque nom désigne un fichier de `tests/features` (`streams`, `streams.feature` ou `tests/features/streams.feature`), donc son module `tests/test_*.py` ;
+- les fonctionnalités du ticket, et celles qui utilisent les modules qu'il modifie : chaque nom désigne un fichier de `tests/features` (`streams`, `streams.feature` ou `tests/features/streams.feature`), donc son module `tests/test_*.py`, celui dont `scenarios(…)` le charge, seul ou avec d'autres ([#715](https://github.com/dascritch/machincast/issues/715)) ;
 - `wrapper` en plus, pour lancer `bats tests/wrapper`, si le wrapper, `bin/i18n.bash`, l'autocomplétion, `install.sh` ou la configuration change ; sans lui, bats n'est pas lancé et le bilan le dit.
 
 La PR dit quelles fonctionnalités ont tourné, et pourquoi celles-là.

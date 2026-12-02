@@ -341,7 +341,9 @@ module_de() {
 	local nom="${1##*/}" module
 	nom="${nom%.feature}"
 	for module in tests/test_*.py; do
-		if grep -qF "scenarios(\"${nom}.feature\")" "${module}"; then
+		# Un module peut charger plusieurs fonctionnalités : scenarios("a.feature", "b.feature")
+		# (https://github.com/dascritch/machincast/issues/715) ; le nom entier, entre ses guillemets.
+		if grep -E '^scenarios\(' "${module}" | grep -qF "\"${nom}.feature\""; then
 			printf '%s\n' "${module}"
 			return 0
 		fi
