@@ -4,6 +4,7 @@
 	"description": "Cuts the antenna towards a feed at once, as a breaking event, until the next show, for some hours, or until the feed stops",
 	"machincast": ">=0.9",
 	"binaries": [
+		"Machin_player",
 		"Machin_interface"
 	],
 	"requires": {

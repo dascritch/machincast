@@ -16,7 +16,11 @@ Son nom interne n'est pas demandé : « Breaking feed » suivi de la date et de 
 Un feed qu'aucun stream actif ne suit en reçoit un, titré de son nom, comme quand on ajoute un feed à une liste.
 Jusqu'à la coupure du feed, il n'a pas de fin : quand le stream s'arrête, l'antenne revient à ce qui est en dessous, l'émission en cours ou le fil musical.
 
-L'imprévu est un événement, de priorité « imprévu » : il reste dans l'onglet Événements, et dans l'historique de l'antenne.
+L'imprévu est un événement, de priorité « imprévu ».
+Terminé, il devient effaçable : quand il quitte l'antenne pour un autre événement, fin atteinte, prochaine émission, coupure du feed ou coupure à la main, Machin player le marque supprimé ([#729](https://github.com/dascritch/machincast/issues/729)).
+Il passe alors de l'onglet Événements à « Éléments supprimés », où sa fiche le restaure, jusqu'à ce que Machin purge l'efface, après le délai de conservation.
+Un arrêt de la diffusion ne le marque pas : à la reprise, il reprend l'antenne s'il n'est pas fini.
+Un imprévu créé par une fiche, dans l'onglet Événements, n'est jamais marqué.
 
 ## Vérifier le feed avant de couper
 

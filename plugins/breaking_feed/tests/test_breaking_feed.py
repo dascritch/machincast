@@ -6,6 +6,7 @@ grille, et la barre d'état par ce qu'il y écrit.
 """
 
 import io
+import json
 import math
 import re
 import struct
@@ -21,6 +22,7 @@ from zoneinfo import ZoneInfo
 
 import machincast_breaking_feed
 import pytest
+from machincast_breaking_feed.cleanup import Cleanup
 from machincast_breaking_feed.window import BreakingWindow
 from PySide6.QtWidgets import QMenu
 from pytest_bdd import given, parsers, scenarios, then, when
@@ -53,6 +55,7 @@ class Context:
 	rereads: list[None] = field(default_factory=list)
 	announcements: list[str] = field(default_factory=list)
 	previews: list[int] = field(default_factory=list)
+	cleanup: Cleanup | None = None
 	server: ThreadingHTTPServer | None = None
 
 
@@ -193,6 +196,24 @@ def local_stream(empty_database: Connection, context: Context, feed: str, second
 	)
 
 
+def _breaking(connection: Connection, name: str, properties: str) -> None:
+	connection.execute(
+		"INSERT INTO events (internal_name, priority, starts_at, properties) VALUES (%s, 'breaking', %s, %s::jsonb)",
+		(name, datetime(2026, 12, 2, 11, tzinfo=PARIS), properties),
+	)
+
+
+@given(parsers.parse("l'imprévu du plugin « {name} », sur le feed « {feed} »"))
+def plugin_breaking(player_rights: Connection, name: str, feed: str) -> None:
+	identifier = _identifier(player_rights, "feeds", "name", feed)
+	_breaking(player_rights, name, json.dumps({"breaking_feed": {"feed": identifier}}))
+
+
+@given(parsers.parse("l'imprévu « {name} », créé par une fiche"))
+def card_breaking(player_rights: Connection, name: str) -> None:
+	_breaking(player_rights, name, "{}")
+
+
 @given(parsers.parse("« {name} » supprimé"))
 def deleted(empty_database: Connection, name: str) -> None:
 	empty_database.execute("UPDATE events SET deleted_at = now() WHERE internal_name = %s", (name,))
@@ -258,6 +279,35 @@ def close_window(context: Context) -> None:
 @when("je clique sur « Pré-écoute » dans la fenêtre de l'imprévu")
 def click_preview(context: Context) -> None:
 	_window(context).preview_button.click()
+
+
+def _player_connect() -> Connection:
+	socket, database = sample_database_parameters()
+	return open_connection(socket, database, Role.PLAYBACK)
+
+
+def _told(connection: Connection, name: str) -> dict[str, Any]:
+	"""Ce que Machin player dit d'un événement, au début et à la fin de son passage à l'antenne."""
+	found = connection.execute("SELECT id, priority::text FROM events WHERE internal_name = %s", (name,)).fetchone()
+	assert found is not None, name
+	return {"event": int(found[0]), "name": name, "priority": found[1], "instant": "2026-12-02T12:00:00+01:00"}
+
+
+@when(
+	parsers.re(
+		r"Machin player dit (?:la fin de « (?P<ended>[^»]+) », puis )?"
+		r"(?:le début de « (?P<started>[^»]+) »|l'arrêt de la diffusion)$"
+	)
+)
+def player_tells(player_rights: Connection, context: Context, ended: str | None, started: str | None) -> None:
+	if context.cleanup is None:
+		context.cleanup = Cleanup(_player_connect)
+	if ended is not None:
+		context.cleanup.event_stop(_told(player_rights, ended))
+	if started is None:
+		context.cleanup.service_stop({"instant": "2026-12-02T12:00:00+01:00", "error": None})
+	else:
+		context.cleanup.event_start(_told(player_rights, started))
 
 
 @when("je choisis de tenir l'antenne jusqu'à la prochaine émission")
@@ -401,6 +451,19 @@ def preview_asked(empty_database: Connection, context: Context, title: str, twic
 		expected = [stream, stream]
 	assert context.previews == expected
 	context.previews.clear()
+
+
+@then(parsers.re(r"« (?P<name>[^»]+) » (?P<state>est|n'est pas) supprimé$"))
+def deleted_state(empty_database: Connection, name: str, state: str) -> None:
+	found = empty_database.execute("SELECT deleted_at FROM events WHERE internal_name = %s", (name,)).fetchone()
+	assert found is not None
+	assert (found[0] is not None) == (state == "est")
+
+
+@then(parsers.parse("il est marqué comme un imprévu du plugin, sur le feed « {feed} »"))
+def marked(empty_database: Connection, feed: str) -> None:
+	found = empty_database.execute("SELECT properties FROM events WHERE priority = 'breaking'").fetchall()
+	assert found == [({"breaking_feed": {"feed": _identifier(empty_database, "feeds", "name", feed)}},)]
 
 
 @then("Machin player a été prié de relire la grille")

@@ -10,6 +10,9 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Cut towards the feed": "Couper vers le feed",
 		"Breaking event towards a feed": "Imprévu vers un feed",
 		"Public title": "Titre public",
+		"breaking feed: the ended breaking event stays: {error}": (
+			"imprévu vers un feed : l'imprévu terminé reste : {error}"
+		),
 		"Pre-listen": "Pré-écoute",
 		"Cancel": "Annuler",
 		"Until the next show, “{name}”, on {moment}": "Jusqu'à la prochaine émission, « {name} », le {moment}",
