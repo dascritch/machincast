@@ -10,7 +10,7 @@ import json
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -35,8 +35,10 @@ from machincast.database import Role, open_connection
 from machincast.interface import calendar
 from machincast.interface.event_card import EventCard
 from machincast.interface.lists import BANKS, EVENTS, FEEDS, IDENTIFIER, SEQUENCES, List, Source
-from machincast.shared.colours import event_colour
+from machincast.shared.colours import event_colour, mixed
 from machincast.shared.grid import Priority
+from machincast.webserver import calendar as intranet_calendar
+from machincast.webserver import hour_grid
 
 scenarios(str(PLUGIN / "tests" / "features" / "color_the_shows.feature"))
 
@@ -658,3 +660,31 @@ def genre_column(base: Connection, context: Context, title: str, datatable: list
 def other_lists(context: Context, qtbot: QtBot, title: str) -> None:
 	for source in (BANKS, SEQUENCES, FEEDS):
 		assert title not in _titles(_list(context, qtbot, source)), source.category
+
+
+# ─── La grille horaire de l'intranet (https://github.com/dascritch/machincast/issues/715) ───
+
+
+@then(
+	parsers.re(
+		r"la grille horaire de l'intranet du (?P<day>\S+) dessine « (?P<name>[^»]+) » (?P<how>en|estompé de)"
+		r" « (?P<colour>[^»]+) », son nom en (?P<shade>clair|sombre)$"
+	)
+)
+def intranet_grid(base: Connection, day: str, name: str, how: str, colour: str, shade: str) -> None:
+	"""À l'antenne, la couleur du genre ; couvert, son fond estompé (hour_grid.FOND_SHARE)."""
+	first = datetime.strptime(day, "%d/%m/%Y").date()
+	with _connect_as(Role.INTRANET) as connection:
+		found = intranet_calendar.entries(connection, first, first + timedelta(days=1))
+	page = hour_grid.week(found, first, hour_grid.OUTSIDE)
+	blocks = re.findall(r"<svg class=\"bloc [^\"]*\"[^>]*>.*?</svg>", page, re.DOTALL)
+	chosen = []
+	for block in blocks:
+		if f'<span class="summary p-name">{name}</span>' in block:
+			chosen.append(block)
+	(block,) = chosen
+	shown = colour
+	if how == "estompé de":
+		shown = mixed(colour, hour_grid.FOND_SHARE)
+	assert f'fill="{shown}"' in block, block
+	assert ("texte-clair" in block.split(">", 1)[0]) == (shade == "clair"), block.split(">", 1)[0]

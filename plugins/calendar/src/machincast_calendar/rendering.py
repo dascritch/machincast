@@ -1,9 +1,12 @@
 """Le planning exporté (https://github.com/dascritch/machincast/issues/662), en HTML, en PDF ou en CSV.
 
-- Par semaine : du lundi au dimanche, chaque semaine sur sa page en PDF, une colonne par jour, chaque session sur sa ligne,
-  « 07:00 – 09:00 La matinale ».
-- Par jour : un tableau par jour, l'heure de début, celle de fin, et le nom.
-- Le PDF est le HTML, imprimé par Qt (QTextDocument), en A4, à l'italienne par semaine, à la française par jour.
+- Par semaine : la grille horaire de l'agenda de l'intranet (machincast.webserver.hour_grid,
+  https://github.com/dascritch/machincast/issues/715), une colonne par jour, du lundi au dimanche, les heures à
+  gauche, chaque session à ses heures et à sa couleur, une session annulée hachurée ; un document autonome, la feuille
+  de style de l'intranet incluse. Son PDF est cette page, imprimée par le moteur web de Qt (machincast_calendar.printing),
+  une semaine par page, A4 à l'italienne.
+- Par jour : un tableau par jour, l'heure de début, celle de fin, et le nom ; son PDF est le HTML, imprimé par Qt
+  (QTextDocument), en A4, à la française.
 - Le CSV, une session par ligne, séparé par des points-virgules, que les tableurs français ouvrent tels quels :
   le jour, le début, la fin, le nom, la priorité, le jour de la session rediffusée, l'annulation et la couleur, puis
   une colonne par champ de métadonnées choisi.
@@ -21,14 +24,16 @@ import html
 import io
 from collections.abc import Iterable
 from datetime import date, timedelta
-from pathlib import Path
 
 from PySide6.QtCore import QBuffer, QByteArray, QIODevice, QMarginsF
 from PySide6.QtGui import QPageLayout, QPageSize, QPdfWriter, QTextDocument
 
-from machincast.i18n import short_date
+from machincast.i18n import current, short_date
 from machincast.shared.grid import DAY_NAMES
-from machincast_calendar.planning import CSV, DAY, HTML, WEEK, Options, Session
+from machincast.webserver import hour_grid
+from machincast.webserver.hour_grid import Exported
+from machincast_calendar import printing
+from machincast_calendar.planning import CSV, HTML, WEEK, Options, Session
 from machincast_calendar.texts import t
 
 PRIORITY_LABELS = {"show": "Show", "special": "Special"}
@@ -46,30 +51,13 @@ def label(session: Session, options: Options) -> str:
 	return text
 
 
-IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg")
-IMAGE_HEIGHT = 32
-"""La hauteur, en pixels, d'une image de métadonnées dans le planning."""
-
-
-def metadata_html(value: str) -> str:
-	"""Une valeur de métadonnées en HTML : un lien, une adresse e-mail, une image du poste, sinon un texte."""
-	escaped = html.escape(value)
-	if (value.startswith("http://")) or (value.startswith("https://")):
-		return f'<a href="{escaped}">{escaped}</a>'
-	if ("@" in value) and (" " not in value) and (not value.startswith("/")):
-		return f'<a href="mailto:{escaped}">{escaped}</a>'
-	if (value.startswith("/")) and (Path(value).suffix.lower() in IMAGE_SUFFIXES):
-		return f'<img src="{html.escape(Path(value).as_uri())}" height="{IMAGE_HEIGHT}">'
-	return escaped
-
-
 def _metadata(session: Session, options: Options) -> str:
 	"""Les valeurs des champs choisis, chacune sur sa ligne, sous le nom."""
 	parts = []
 	for name in options.metadata:
 		value = session.metadata.get(name, "")
 		if value != "":
-			parts.append(f"<br>{metadata_html(value)}")
+			parts.append(f"<br>{hour_grid.metadata_html(value)}")
 	return "".join(parts)
 
 
@@ -109,36 +97,44 @@ def _cell_style(session: Session, options: Options) -> str:
 	return f' bgcolor="{session.colour}" style="background-color: {session.colour}; color: {session.text_colour}"'
 
 
-def _entry(session: Session, options: Options) -> str:
-	return (
-		f"<tr><td{_cell_style(session, options)}>{html.escape(hours(session))}<br>"
-		f"<b>{html.escape(label(session, options))}</b>{_metadata(session, options)}</td></tr>"
+def _exported(session: Session, options: Options) -> Exported:
+	"""La session dans la grille horaire de l'intranet : son nom avec ses mentions, sa couleur, annulée hachurée, et ses
+	métadonnées sous son nom."""
+	colour = None
+	if options.colours:
+		colour = session.colour
+	return Exported(
+		event=session.event,
+		name=label(session, options),
+		priority=session.priority,
+		start=session.start.astimezone(),
+		end=session.end.astimezone(),
+		colour=colour,
+		skipped=session.cancelled,
+		details=_metadata(session, options).removeprefix("<br>"),
 	)
 
 
-def _week_html(monday: date, days: dict[date, list[Session]], options: Options, *, new_page: bool) -> str:
-	heads = []
-	cells = []
-	for offset in range(7):
-		day = monday + timedelta(days=offset)
-		heads.append(f"<th>{html.escape(day_title(day))}</th>")
-		entries = []
-		if options.first <= day <= options.last:
-			for session in days.get(day, []):
-				entries.append(_entry(session, options))
-		inner = ""
-		if entries:
-			inner = '<table class="sessions" width="100%" cellspacing="2">' + "".join(entries) + "</table>"
-		cells.append(f'<td valign="top" width="14%">{inner}</td>')
-	week = t("Week of {day}").format(day=short_date(monday))
-	heading = "<h2>"
-	if new_page:
-		heading = '<h2 style="page-break-before: always">'
-	return (
-		f"{heading}{html.escape(week)}</h2>"
-		f'<table class="week" width="100%" border="1" cellspacing="0" cellpadding="3"><tr>{"".join(heads)}</tr>'
-		f"<tr>{''.join(cells)}</tr></table>"
+def week_title(monday: date) -> str:
+	return t("Week of {day}").format(day=short_date(monday))
+
+
+def grid_document(sessions: list[Session], options: Options, station: str = "") -> str:
+	"""Le planning par semaine, en grille horaire, comme l'agenda de l'intranet
+	(machincast.webserver.hour_grid, https://github.com/dascritch/machincast/issues/715)."""
+	exported_list = []
+	for session in sessions:
+		exported_list.append(_exported(session, options))
+	return hour_grid.document(
+		heading(options, station), hour_grid.weeks(exported_list, options.first, options.last, week_title), current()
 	)
+
+
+def heading(options: Options, station: str) -> str:
+	found = title(options)
+	if station != "":
+		found = f"{station} — {found}"
+	return found
 
 
 def _day_html(day: date, sessions: list[Session], options: Options) -> str:
@@ -163,25 +159,19 @@ def _day_html(day: date, sessions: list[Session], options: Options) -> str:
 
 def html_text(sessions: list[Session], options: Options, station: str = "") -> str:
 	"""Le planning en HTML, par semaine ou par jour."""
+	if options.layout == WEEK:
+		return grid_document(sessions, options, station)
 	days = _by_day(sessions)
 	parts: list[str] = []
-	if options.layout == WEEK:
-		monday = options.first - timedelta(days=options.first.weekday())
-		while monday <= options.last:
-			parts.append(_week_html(monday, days, options, new_page=parts != []))
-			monday += timedelta(weeks=1)
-	if options.layout == DAY:
-		for day in _days(options):
-			parts.append(_day_html(day, days.get(day, []), options))
-	heading = title(options)
-	if station != "":
-		heading = f"{station} — {heading}"
+	for day in _days(options):
+		parts.append(_day_html(day, days.get(day, []), options))
+	full_heading = heading(options, station)
 	return (
 		'<!DOCTYPE html>\n<html lang="fr"><head><meta charset="utf-8">'
-		f"<title>{html.escape(heading)}</title>"
+		f"<title>{html.escape(full_heading)}</title>"
 		"<style>body { font-family: sans-serif; } table { border-collapse: collapse; } th { text-align: left; }"
 		"</style></head>"
-		f"<body><h1>{html.escape(heading)}</h1>{''.join(parts)}</body></html>\n"
+		f"<body><h1>{html.escape(full_heading)}</h1>{''.join(parts)}</body></html>\n"
 	)
 
 
@@ -236,17 +226,18 @@ def _metadata_cells(session: Session, options: Options) -> list[str]:
 
 
 def pdf_bytes(document: str, options: Options) -> bytes:
-	"""Le HTML imprimé en PDF, A4, à l'italienne pour une présentation par semaine."""
+	"""Le HTML imprimé en PDF, A4, à la française : la présentation par jour."""
 	data = QByteArray()
 	buffer = QBuffer(data)
 	buffer.open(QIODevice.OpenModeFlag.WriteOnly)
 	writer = QPdfWriter(buffer)
 	writer.setTitle(title(options))
-	orientation = QPageLayout.Orientation.Portrait
-	if options.layout == WEEK:
-		orientation = QPageLayout.Orientation.Landscape
 	writer.setPageLayout(
-		QPageLayout(QPageSize(QPageSize.PageSizeId.A4), orientation, QMarginsF(MARGIN, MARGIN, MARGIN, MARGIN))
+		QPageLayout(
+			QPageSize(QPageSize.PageSizeId.A4),
+			QPageLayout.Orientation.Portrait,
+			QMarginsF(MARGIN, MARGIN, MARGIN, MARGIN),
+		)
 	)
 	text = QTextDocument()
 	text.setHtml(document)
@@ -263,4 +254,6 @@ def exported(sessions: list[Session], options: Options, station: str = "") -> by
 	document = html_text(sessions, options, station)
 	if options.format == HTML:
 		return document.encode("utf-8")
+	if options.layout == WEEK:
+		return printing.pdf_of_page(document)
 	return pdf_bytes(document, options)

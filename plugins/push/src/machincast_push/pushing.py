@@ -221,7 +221,9 @@ class Pusher:
 	def _publish(self, publication: Publication, destinations: dict[str, Destination], antenna: Antenna) -> None:
 		if publication.trigger == model.GRID:
 			antenna = replace(
-				antenna, shows=within(antenna.shows, antenna.now, publication.days, reruns=publication.reruns)
+				antenna,
+				shows=within(antenna.shows, antenna.now, publication.days, reruns=publication.reruns),
+				days=publication.days,
 			)
 		rendered = self._render(publication, antenna)
 		for name in publication.destinations:

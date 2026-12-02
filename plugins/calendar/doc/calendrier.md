@@ -5,7 +5,8 @@ Menu **Plugins**, **Calendrier**.
 
 ## Exporter le planning
 
-1. **Présentation** : **Par semaine**, une colonne par jour, du lundi au dimanche, chaque semaine sur sa page en PDF ; ou **Par jour**, un tableau par jour, avec l'heure de début, l'heure de fin et l'émission.
+1. **Présentation** : **Par semaine**, la grille horaire de l'agenda de l'intranet ([#715](https://github.com/dascritch/machincast/issues/715)), une colonne par jour, du lundi au dimanche, les heures à gauche, chaque émission à ses heures et à sa couleur, chaque semaine sur sa page en PDF ; ou **Par jour**, un tableau par jour, avec l'heure de début, l'heure de fin et l'émission.
+	Par semaine, le fichier HTML est autonome : il s'ouvre dans un navigateur, ou se pose sur un site, sans rien d'autre ; une session annulée y est hachurée.
 2. **Noms** : **Noms publics**, ceux que l'antenne annonce, sinon le nom interne ; ou **Noms internes**, ceux de l'équipe.
 3. **Inclure les sessions annulées, marquées « (annulée) »** : décochée par défaut, une session annulée n'apparaît pas.
 4. **Indiquer les rediffusions** : cochée par défaut, une rediffusion (plugin « Rediffusions », [#664](https://github.com/dascritch/machincast/issues/664)) dit « (rediffusion du 02/12/2026) » après le nom de l'émission rediffusée ; décochée, elle apparaît comme une autre session.

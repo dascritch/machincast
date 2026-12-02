@@ -158,7 +158,12 @@ def render(template: str, antenna: Antenna, channel: str = "") -> str:
 	try:
 		compiled = environment().from_string(template)
 		return compiled.render(
-			event=antenna.event, title=antenna.title, grid=antenna.grid, now=antenna.now, channel=channel
+			event=antenna.event,
+			title=antenna.title,
+			grid=antenna.grid,
+			hour_grid=antenna.hour_grid,
+			now=antenna.now,
+			channel=channel,
 		)
 	except TemplateSyntaxError as error:
 		raise RenderingError(error.lineno, str(error.message)) from None

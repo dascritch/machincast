@@ -107,6 +107,7 @@ La grille des émissions et des spéciaux se publie en calendrier, pour que les 
 	**Signaler les rediffusions**, décochée par défaut, fait écrire aux modèles « (rediffusion du 02/12/2026) » après le nom d'une rediffusion (plugin « Rediffusions », [#664](https://github.com/dascritch/machincast/issues/664)) ; décochée, une rediffusion est une session comme une autre, sous le nom de l'émission rediffusée.
 3. **Ajouter un document…**, **Grille, en iCalendar** : le document `grille.ics`, de type `text/calendar`.
 	**Grille, en HTML** ajoute de même `grille.html`, un tableau à intégrer dans une page du site, chaque ligne à la couleur de son émission quand le plugin « Couleurs des émissions » est activé.
+	**Grille, en grille horaire (HTML)** ajoute `grille_horaire.html`, la grille horaire de l'agenda de l'intranet, une page autonome, aux mêmes couleurs ([#715](https://github.com/dascritch/machincast/issues/715)).
 4. **Enregistrer**, puis **Refaire l'envoi** pour la première publication.
 
 Le calendrier est alors à l'adresse du fichier, par exemple `https://radio.example/grille.ics`, à laquelle on s'abonne :
@@ -124,6 +125,7 @@ Elle couvre les jours réglés à partir du jour même, les émissions et les sp
 | Balise | Ce qu'elle donne |
 | --- | --- |
 | `grid()` | Les émissions et les spéciaux à venir, à parcourir : `{% for show in grid() %}…{% endfor %}`. |
+| `hour_grid()` | La grille en grille horaire, comme l'agenda de l'intranet ([#715](https://github.com/dascritch/machincast/issues/715)) : une page HTML autonome, aux couleurs des émissions, une semaine après l'autre ; `hour_grid("podcast")` écrit sous chaque nom la valeur de ce champ de métadonnées. Le modèle **Grille, en grille horaire (HTML)** l'écrit dans `grille_horaire.html`. |
 | `show.name` | Le nom public de l'émission, sinon son nom interne ; `show.public_name`, `show.internal_name`. |
 | `show.priority` | `show` pour une émission, `special` pour un spécial. |
 | `show.start`, `show.end` | Le début et la fin de la session. |
