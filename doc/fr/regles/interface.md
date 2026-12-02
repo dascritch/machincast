@@ -106,6 +106,7 @@
 - Tout champ d'un sonore saisi à la main est ajouté à `sounds.edited_fields` : son nom de colonne, ou `music_metadata.<clé>` pour une clé des métadonnées musicales.
 	L'état n'y est jamais ajouté : l'indexeur doit pouvoir passer un sonore à `corrupt` et l'en sortir ([#28](https://github.com/dascritch/machincast/issues/28)).
 - Refuser à la saisie le chevauchement de deux événements de même priorité : `machincast.shared.grid.overlap`, qui suit les règles de la grille ([#32](https://github.com/dascritch/machincast/issues/32)), avec l'heure de l'horloge en `depuis` : un chevauchement passé ne bloque rien ([#271](https://github.com/dascritch/machincast/issues/271)).
+	La fiche le vérifie après l'écriture des sections des plugins (`Card._check_written`), sur la grille relue dans la transaction de l'enregistrement : ce qu'un plugin règle, comme le rythme d'un événement espacé, y compte ([#712](https://github.com/dascritch/machincast/issues/712)).
 	Une règle d'occurrence s'écrit dans `machincast.shared.grid`, jamais dans l'interface.
 - À l'édition d'un événement, prévenir quand une banque « ne pas répéter » est appelée juste après elle-même, y compris la dernière ligne avant la première d'un événement qui boucle, et aux bords d'une séquence : `machincast.shared.no_repeat.ignored_calls_to_edges` donne les lignes qui seront sautées.
 	L'avertissement n'empêche pas d'enregistrer ([#63](https://github.com/dascritch/machincast/issues/63), [#32](https://github.com/dascritch/machincast/issues/32)).

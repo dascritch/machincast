@@ -397,7 +397,9 @@ def overlap(event: Event, others: Iterable[Event], since: datetime | None = None
 
 	Un événement sans début ne chevauche rien : un fil musical permanent sert de fond, un événement de secours est
 	hors grille. Une occurrence sans fin ne compte que par son début. Les occurrences se répètent chaque semaine : il
-	suffit de les comparer de part et d'autre du début le plus tardif des deux, sur une semaine et leurs durées.
+	suffit de les comparer de part et d'autre du début le plus tardif des deux, sur une semaine et leurs durées ; sur
+	un an quand un plugin peut espacer l'un des deux (Event.occurs), une semaine sur deux, sur trois, sur quatre ou une
+	fois par mois (https://github.com/dascritch/machincast/issues/712).
 
 	Avec un instant, seul compte ce qui chevauche à partir de lui : la grille déjà diffusée ne bloque rien, un
 	chevauchement en cours compte à partir de l'instant (https://github.com/dascritch/machincast/issues/271).
@@ -413,14 +415,15 @@ def overlap(event: Event, others: Iterable[Event], since: datetime | None = None
 			return
 		duration = _covered_days(event) + _covered_days(other)
 		pivot = max(wall_hour(event_start), wall_hour(other.start), (wall) or (datetime.min)).date()
-		de, a = pivot - timedelta(days=duration + 1), pivot + timedelta(days=duration + 8)
-		common_list = []
-		for first in _to_leave_of(_occurrences(event, de, a), wall):
-			for second in _to_leave_of(_occurrences(other, de, a), wall):
-				if (instant := _common_instant(first, second)) is not None:
-					common_list.append(instant)
-		if common_list:
-			found_list.append((min(common_list), other.id, other))
+		span = 8
+		if (event.occurs is not None) or (other.occurs is not None):
+			span = SPACED_OVERLAP_DAYS
+		de, a = pivot - timedelta(days=duration + 1), pivot + timedelta(days=duration + span)
+		first_list = _to_leave_of(_occurrences(event, de, a), wall)
+		second_list = _to_leave_of(_occurrences(other, de, a), wall)
+		instant = _first_common_instant(first_list, second_list)
+		if instant is not None:
+			found_list.append((instant, other.id, other))
 
 	for other in others:
 		find_overlap(other, event.start)
@@ -428,6 +431,40 @@ def overlap(event: Event, others: Iterable[Event], since: datetime | None = None
 		return None
 	instant, _identifier, other = min(found_list, key=lambda found: (found[0], found[1]))
 	return other, instant
+
+
+SPACED_OVERLAP_DAYS = 372
+"""Sur combien de jours se comparent les occurrences d'événements qu'un plugin peut espacer : un an, et une semaine
+(https://github.com/dascritch/machincast/issues/712)."""
+
+
+def _first_common_instant(
+	first_list: list[tuple[datetime, datetime | None]], second_list: list[tuple[datetime, datetime | None]]
+) -> datetime | None:
+	"""Le premier instant commun à deux listes d'occurrences, chacune par début croissant : elles s'avancent ensemble,
+	celle dont l'occurrence finit la première d'abord, plutôt que de comparer chaque paire."""
+	first_index = 0
+	second_index = 0
+	found: datetime | None = None
+	while (first_index < len(first_list)) and (second_index < len(second_list)):
+		first = first_list[first_index]
+		second = second_list[second_index]
+		instant = _common_instant(first, second)
+		if (instant is not None) and ((found is None) or (instant < found)):
+			found = instant
+		if _finish(first) <= _finish(second):
+			first_index += 1
+		else:
+			second_index += 1
+	return found
+
+
+def _finish(occurrence: tuple[datetime, datetime | None]) -> datetime:
+	"""La fin d'une occurrence ; son début, sans fin."""
+	start, end = occurrence
+	if end is None:
+		return start
+	return end
 
 
 def _covered_days(event: Event) -> int:

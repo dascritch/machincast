@@ -69,11 +69,6 @@ def update(connection: Connection, identifier: int, values: tuple[object, ...]) 
 	)
 
 
-def skips(connection: Connection, event: int) -> list[TupleRow]:
-	"""Les jours des sessions sautées de l'événement."""
-	return connection.execute("SELECT day FROM event_skips WHERE event_id = %s", (event,)).fetchall()
-
-
 def streams_with_fallback(connection: Connection, event: int) -> list[TupleRow]:
 	"""Les streams qui désignent cet événement pour secours, par nom."""
 	return connection.execute(

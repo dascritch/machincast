@@ -67,7 +67,7 @@ from machincast.interface.lists import EMPTY_EVENT, FALLBACK_NOT_LOCAL, calls_st
 from machincast.interface.queries import events as queries
 from machincast.interface.sessions import Session, next_skipped, overlapped, reinstate, started
 from machincast.interface.ui.event_card import Ui_EventCard
-from machincast.shared.grid import DAYS, NEVER, Event, Priority, overlap, played_elsewhere, read_grid
+from machincast.shared.grid import DAYS, overlap, read_grid
 
 log = logging.getLogger(__name__)
 
@@ -735,7 +735,6 @@ class EventCard(Card):
 				days.append(day_name)
 		if (priority == BREAKING[0]) and (days):
 			raise Refusal(_("A breaking event does not repeat: no day is ticked."), *self.days)
-		self._refuse_overlap(name, priority, start, end, days)
 		self._refuse_designated_fallback(priority)
 		end_of_list = str(ui.end_of_list.currentData())
 		end_fallback = None
@@ -767,30 +766,22 @@ class EventCard(Card):
 		self.items.write(identifier)
 		return identifier
 
-	def _refuse_overlap(
-		self, name: str, priority: str, start: datetime | None, end: datetime | None, days: list[str]
-	) -> None:
-		"""Un événement qu'un autre fait jouer, une émission d'un créneau en alternance, ne joue jamais son propre
-		créneau : il ne chevauche rien (https://github.com/dascritch/machincast/issues/702)."""
-		if (self.identifier is not None) and (self.identifier in played_elsewhere(self.connection)):
-			return
-		day_list = []
-		for day in days:
-			day_list.append(DAYS.index(day))
-		place = Event(
-			id=-1,
-			name=name,
-			priority=Priority(priority),
-			start=start,
-			end=end,
-			days=frozenset(day_list),
-			modified_at=NEVER,
-			skipped_list=self._skipped_list(),
-		)
+	def _check_written(self, identifier: int) -> None:
+		"""Refuse un chevauchement avec un événement de même priorité (https://github.com/dascritch/machincast/issues/32),
+		sur la grille relue dans la transaction de l'enregistrement : l'événement tel qu'écrit, avec ses sessions
+		sautées et le rythme que lui donne un plugin, que sa section vient d'écrire
+		(https://github.com/dascritch/machincast/issues/712). Un événement qu'un autre fait jouer, une émission d'un
+		créneau en alternance, n'est pas dans la grille : il ne joue jamais son propre créneau, et ne chevauche rien
+		(https://github.com/dascritch/machincast/issues/702)."""
+		place = None
 		others = []
-		for other_event in read_grid(self.connection):
-			if other_event.id != self.identifier:
-				others.append(other_event)
+		for planned in read_grid(self.connection):
+			if planned.id == identifier:
+				place = planned
+			else:
+				others.append(planned)
+		if place is None:
+			return
 		found = overlap(place, others, since=self.clock.now())
 		if found is not None:
 			other, instant = found
@@ -802,17 +793,6 @@ class EventCard(Card):
 				self.ui.has_start,
 				self.ui.has_end,
 			)
-
-	def _skipped_list(self) -> frozenset[date]:
-		"""Les jours de ses sessions sautées, qui ne chevauchent rien (https://github.com/dascritch/machincast/issues/273)."""
-		if self.identifier is None:
-			return frozenset()
-		lines = queries.skips(self.connection, self.identifier)
-		day_list = []
-		for (day,) in lines:
-			if isinstance(day, date):
-				day_list.append(day)
-		return frozenset(day_list)
 
 	def _refuse_designated_fallback(self, priority: str) -> None:
 		"""Un événement de secours qu'un stream désigne garde sa priorité."""

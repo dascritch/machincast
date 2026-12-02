@@ -358,6 +358,39 @@ Fonctionnalité: Les émissions en alternance : un événement méta joue, selon
 		Et j'enregistre la fiche
 		Alors l'événement « Sonia » a pour nom public « Sonia, la voix »
 
+	Scénario: Deux émissions d'un même créneau, l'une les semaines paires, l'autre les impaires, s'enregistrent
+		https://github.com/dascritch/machincast/issues/712 : le chevauchement se vérifie avec le rythme que la section
+		écrit ; « Sonia » dure deux heures, « Mercredi soir » une, sans événement méta.
+
+		Étant donné « Mercredi soir » au rythme « fortnightly », semaine 2
+		Et « Sonia » réglée à l'heure du créneau, le mercredi de 20:00 à 22:00, depuis le 2026-12-02
+		Et le poste à l'heure de Paris
+		Et l'horloge de l'interface au « 2026-11-23 10:00:00 »
+		Et la section des émissions en alternance, dans la fiche d'un événement
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Sonia »
+		Et je choisis, dans la fiche, la récurrence « Quinzomadaire » et la semaine « Semaine impaire »
+		Et j'enregistre la fiche
+		Alors « Sonia » a pour propriétés :
+			"""
+			{"alternation": {"frequency": "fortnightly", "week": 1}}
+			"""
+
+	Scénario: Une émission de chaque semaine chevauche, sur le même créneau, une émission par quinzaine
+		https://github.com/dascritch/machincast/issues/712 : la semaine paire de « Mercredi soir », la première après
+		l'horloge, est le 9 décembre.
+
+		Étant donné « Mercredi soir » au rythme « fortnightly », semaine 2
+		Et « Sonia » réglée à l'heure du créneau, le mercredi de 20:00 à 22:00, depuis le 2026-12-02
+		Et le poste à l'heure de Paris
+		Et l'horloge de l'interface au « 2026-11-23 10:00:00 »
+		Et la section des émissions en alternance, dans la fiche d'un événement
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Sonia »
+		Et je saisis le nom public « Sonia, la voix »
+		Et j'enregistre la fiche
+		Alors la fiche signale « Chevauche l'événement « Mercredi soir », de même priorité, le 09/12/2026 à 20:00. »
+
 	Scénario: « Vérifier la grille » signale les choix à venir qui ne jouent plus, et les retire sans toucher aux autres
 		https://github.com/dascritch/machincast/issues/703 : un choix pour un jour qui n'est plus une session du créneau,
 		ou pour une émission qui n'est plus dans son alternance, ne joue plus. Un choix passé reste, comme l'historique.
