@@ -237,7 +237,8 @@ def _load_libraries() -> None:
 		with contextlib.suppress(Exception):
 			__import__(module)
 	with contextlib.suppress(Exception):
-		from machincast import audio  # noqa: F401 : charge GStreamer
+		# Charge GStreamer, pour sa version au rapport.
+		from machincast import audio  # noqa: F401
 	with contextlib.suppress(Exception):
 		from gi.repository import Gst
 
