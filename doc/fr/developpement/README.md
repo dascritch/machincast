@@ -3,6 +3,7 @@
 Ce guide s'adresse aux développeurs de MachinCast. L'usage de l'interface est décrit dans le [guide de l'antenne](../utilisateur/README.md), l'installation et l'exploitation du poste dans le [guide d'administration](../administration/README.md).
 
 - [Poste de développement](poste.md) : installer les outils, lancer les tests, refaire les captures d'écran du guide de l'antenne.
+- [Métriques de code](metriques.md) : le commentaire de chaque PR, ce que chaque chiffre mesure et comment lancer le harnais ([#738](https://github.com/dascritch/machincast/issues/738)).
 - [Publier une version](release.md) : préparer, vérifier et publier une release, ses nouveautés et son archive.
 - [Écrire un plugin](plugins.md) : son répertoire, son manifest, sa vérification, son activation et ses points d'extension ([#348](https://github.com/dascritch/machincast/issues/348)).
 - [Document d'architecture](../architecture.md) : la vue d'ensemble au gabarit arc42, avec ses schémas C4 : contexte, briques, exécution, déploiement, décisions et risques ([#446](https://github.com/dascritch/machincast/issues/446)).

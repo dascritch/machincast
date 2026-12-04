@@ -42,6 +42,11 @@ dev = [
 	# La règle polkit s'exécute avec Duktape, le moteur de polkitd (https://github.com/dascritch/machincast/issues/470) ;
 	# dukpy 0.6 est passé à QuickJS.
 	"dukpy>=0.5.1,<0.6",
+	# Métriques de code publiées en commentaire de chaque PR (https://github.com/dascritch/machincast/issues/738) : les
+	# tokens comptés comme un modèle de langage les découpe, les deux complexités par leurs outils de référence.
+	"tiktoken>=0.14",
+	"radon>=6.0.1",
+	"cognitive-complexity>=1.3",
 ]
 
 [project.urls]
@@ -109,7 +114,7 @@ max-complexity = 15
 [tool.mypy]
 strict = true
 python_version = "3.12"
-files = ["src"]
+files = ["src", "harness"]
 # setupUi n'est pas annoté : l'appeler depuis un code typé reste permis.
 untyped_calls_exclude = ["machincast.interface.ui"]
 
@@ -124,6 +129,12 @@ disable_error_code = ["union-attr"]
 [[tool.mypy.overrides]]
 # yoyo-migrations ne publie pas d'annotations de type.
 module = ["yoyo", "yoyo.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# radon et cognitive-complexity ne publient ni stubs ni marqueur py.typed : le harnais les isole dans
+# harness/metrics/complexity.py, derrière des fonctions typées (https://github.com/dascritch/machincast/issues/738).
+module = ["radon", "radon.*", "cognitive_complexity", "cognitive_complexity.*"]
 ignore_missing_imports = true
 
 [tool.coverage.run]

@@ -229,3 +229,6 @@ fichiers-machincast.txt
 
 # Rapports de crash des binaires (https://github.com/dascritch/machincast/issues/342)
 /crash-dump/
+
+# Commentaire de métriques écrit par la CI (https://github.com/dascritch/machincast/issues/738)
+/metriques.md
