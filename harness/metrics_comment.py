@@ -1,8 +1,8 @@
 """Le commentaire de métriques d'une PR, comparé à sa branche de base.
 
-`python -m harness.metrics_comment --base-ref origin/preprod --output metrics.md`
+`python -m harness.metrics_comment --base-ref origin/preprod --output metriques.md`
 
-La CI le publie en commentaire de PR. Les métriques guident la relecture : elles ne bloquent rien et ne notent pas.
+La CI le publie en commentaire de PR, ou dans le résumé du job pour une PR venue d'un fork. Les métriques guident la relecture : elles ne bloquent rien et ne notent pas.
 """
 
 import argparse

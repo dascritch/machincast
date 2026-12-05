@@ -1,6 +1,6 @@
 # Métriques de code
 
-Chaque PR reçoit un commentaire de métriques, calculé par le harnais `harness/` et comparé à sa branche de base ([#738](https://github.com/dascritch/machincast/issues/738)).
+La CI calcule les métriques de chaque PR, comparées à sa branche de base, et les publie en commentaire ou dans le résumé du job ([#738](https://github.com/dascritch/machincast/issues/738)).
 Ce sont des **repères**, pas un barème : le code de MachinCast part de chiffres élevés, et le but est de les faire baisser au fil des refactorings.
 
 ## Ce qui est mesuré
@@ -65,18 +65,22 @@ Le harnais ne fait partie ni de `src/` ni des scénarios : il lit le code, il ne
 
 `.github/workflows/metriques.yml` a trois jobs :
 
-- **Harnais** : `ruff`, `mypy --strict` et les tests du harnais. Il bloque, pour qu'un harnais cassé ne publie pas de faux chiffres.
+- **Harnais** : `ruff`, `mypy --strict` et les tests du harnais. Il échoue en cas de problème, pour qu'un harnais cassé ne publie pas de faux chiffres.
 - **Métriques de code** : calcule le commentaire, l'ajoute au résumé du job et le publie en commentaire de PR, en mettant à jour le commentaire existant.
   Il est informatif (`continue-on-error`) : les chiffres ne refusent jamais une PR.
-- **Qualité du code** : `ruff check`, `ruff format --check` et `mypy --strict` sur `src/machincast/`, hors `interface/ui/`, publiés dans un second commentaire.
-  Il **bloque** : un défaut de lint ou de type doit se corriger avant la fusion.
+  Une PR ouverte depuis un fork ne peut pas écrire de commentaire, le jeton y est en lecture seule : ses mesures restent dans le résumé du job.
+- **Qualité du code** : `ruff check` et `ruff format --check` sur tout le dépôt, `mypy --strict` sur `src/`, publiés dans un second commentaire.
+  Un défaut fait échouer le job ; pour qu'il refuse la fusion, il faut le déclarer comme check requis dans le ruleset du dépôt.
   Le commentaire est publié même en échec, pour expliquer pourquoi.
+
+La CI ne lance ni `pytest` ni `bats` : la suite des scénarios, qui demande PostgreSQL, Qt et GStreamer, reste dans `bin/Machin dev-test`.
 
 Le commentaire de qualité se lance à la main par `python -m harness.quality --output qualite.md` ; la commande sort en erreur dès qu'un contrôle trouve un problème.
 
 ## Limites assumées
 
 - Le couplage lit les noms, il ne résout pas les types : une annotation écrite en chaîne n'est pas lue.
+- `mypy` suit les imports : les écrans compilés par `pyside6-uic` sont typés malgré leur exclusion du lint.
 - La bibliothèque standard et les bibliothèques tierces du projet (`PySide6`, `gi`, `psycopg`, `yoyo`, `magic`, `tomlkit`) ne comptent pas dans le couplage : elles forment le socle.
 - Les tokens ne sont pas le découpage exact de tous les modèles, mais les variations d'une PR à l'autre sont fidèles.
 - Les chiffres de référence sont ceux de la CI, en Python 3.12 : `ast.unparse` peut changer quelques tokens d'une version de Python à l'autre.

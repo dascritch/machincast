@@ -1,8 +1,8 @@
-"""Le commentaire de qualité d'une PR : ruff et mypy sur le code, hors écrans générés.
+"""Le commentaire de qualité d'une PR : ruff sur tout le dépôt, mypy sur `src/`.
 
 `python -m harness.quality --output qualite.md`
 
-Bloquant : un problème trouvé fait sortir le module en erreur, la CI refuse alors la PR.
+Un problème trouvé fait sortir le module en erreur, et le job de qualité échoue.
 """
 
 import argparse
@@ -63,8 +63,8 @@ def render(reports: list[Report]) -> str:
 		MARKER,
 		"## 🔍 Qualité du code",
 		"",
-		"Ruff et mypy sur `src/machincast/`, hors `interface/ui/` (écrans compilés par `pyside6-uic`).",
-		"Bloquant : un problème dans l'un de ces contrôles refuse la PR.",
+		"Ruff sur tout le dépôt, mypy sur `src/`.",
+		"Un problème dans l'un de ces contrôles fait échouer le job de qualité.",
 		"",
 		"| Contrôle | Problèmes |",
 		"|---|---:|",
@@ -100,9 +100,9 @@ def _truncated(output: str) -> str:
 
 
 REPORTS = (
-	("Ruff", ("ruff", "check", "src", "--output-format=concise"), "ruff-check"),
-	("Ruff format", ("ruff", "format", "--check", "src"), "ruff-format"),
-	("Mypy", ("mypy", "--strict", "--exclude", "machincast/interface/ui/", "src/"), "mypy"),
+	("Ruff", ("ruff", "check", ".", "--output-format=concise"), "ruff-check"),
+	("Ruff format", ("ruff", "format", "--check", "."), "ruff-format"),
+	("Mypy", ("mypy", "--strict", "src/"), "mypy"),
 )
 
 
