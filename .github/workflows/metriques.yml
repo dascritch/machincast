@@ -20,8 +20,8 @@ jobs:
     name: Harnais (lint, types, tests)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Installer le harnais
@@ -38,11 +38,11 @@ jobs:
     # Informatif : les chiffres guident les refactorings, ils ne refusent jamais une PR.
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # La branche de base doit être dans l'arbre pour comparer avant / après.
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Installer le harnais
