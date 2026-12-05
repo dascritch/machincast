@@ -62,4 +62,3 @@ def sounds(connection: Connection, identifiers: list[int], instant: datetime) ->
 		f"SELECT s.id, extract(epoch FROM s.duration)::float FROM sounds s WHERE s.id = ANY(%(sounds)s) AND {PLAYABLE}",
 		{"sounds": identifiers, "instant": instant},
 	).fetchall()
-
