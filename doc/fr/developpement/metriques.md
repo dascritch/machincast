@@ -1,0 +1,87 @@
+# Métriques de code
+
+La CI calcule les métriques de chaque PR, comparées à sa branche de base, et les publie en commentaire ou dans le résumé du job ([#738](https://github.com/dascritch/machincast/issues/738)).
+Ce sont des **repères**, pas un barème : le code de MachinCast part de chiffres élevés, et le but est de les faire baisser au fil des refactorings.
+
+## Ce qui est mesuré
+
+Le périmètre est `src/machincast/`, hors `interface/ui/` (écrans compilés par `pyside6-uic`) et hors tests.
+
+| Mesure | Ce qu'elle dit | Valeur attendue | Sens souhaité |
+| --- | --- | --- | --- |
+| Volume de code lu (tokens, `o200k_base`) | Le coût de lecture du code, sans commentaires, docstrings ni mise en forme | Aucune | Moins |
+| Chemins à tester, pire fonction (complexité cyclomatique) | Le nombre de cas de test pour couvrir la fonction la plus ramifiée | ≤ 10 par fonction (McCabe) | Moins |
+| Poids des méthodes, pire classe (WMC) | La somme des complexités des méthodes d'une classe | ≤ 50 par classe | Moins |
+| Difficulté de lecture (complexité cognitive) | La difficulté de compréhension, qui punit l'imbrication | Aucune, elle suit la cyclomatique | Moins |
+| Cohésion, pire classe (TCC) | La part des paires de méthodes qui partagent un attribut | ≥ 0.5 (Bieman et Kang) | Plus |
+| Manque de cohésion, pire classe (LCOM*) | La même chose à l'envers : 1 signifie plusieurs classes collées | ≤ 0.5 (Henderson-Sellers) | Moins |
+| Dépendances sortantes, pire classe (fan-out) | Le nombre de types dont une classe dépend | ≤ 7 | Moins |
+| Couplage total, pire classe (CBO) | Les types dont la classe dépend, plus ceux qui dépendent d'elle | ≤ 14 (Chidamber et Kemerer) | Moins |
+| Éloignement de l'architecture idéale (D de Martin) | Le D moyen des couches, pondéré par leur nombre de modules | ≤ 0.3 (Robert Martin) | Moins |
+| Liens vers une couche plus instable | Les liens vers une couche plus instable que soi | 0 | Moins |
+| État modifiable après construction | Les attributs réassignables après la construction | Aucune, un thermomètre | À regarder |
+| Affectations, boucles, lambdas | Des signaux de style, sans jugement | Aucune, des thermomètres | À regarder |
+
+Une valeur hors de sa valeur attendue s'affiche en **gras** dans le commentaire, comme une analyse sanguine.
+Ces seuils viennent de la littérature et restent des repères : aucun ne bloque une PR.
+
+Le commentaire affiche aussi les **pires classes** (les plus couplées, puis les plus complexes) et les **couches** : Ca, Ce, I, A, D, et les couches dont chacune dépend.
+
+## Les couches
+
+Une couche est un sous-paquet de `machincast/` : `player`, `indexer`, `interface`, `shared`, `plugins`, `webserver`.
+Les modules posés directement dans `machincast/` n'ont pas de couche : ce sont des outils partagés.
+
+- **Ca** : les modules d'autres couches qui importent celle-ci.
+- **Ce** : les modules de la couche qui importent une autre couche.
+- **I** (instabilité) = Ce / (Ca + Ce), de 0 (stable) à 1 (instable).
+- **A** (abstraction) : la part de classes abstraites (`Protocol`, `ABC`, `@abstractmethod`).
+- **D** (distance) = |A + I − 1|, de 0 (sur la séquence principale) à 1.
+
+Le commentaire met en **gras** une couche dont D dépasse 0.3 : elle est stable et concrète, ou instable et abstraite.
+
+## Le lancer à la main
+
+```bash
+# Dépendances du harnais, avec les versions du dépôt
+pip install -c constraints.txt tiktoken radon cognitive-complexity pytest ruff mypy
+
+# Les mesures du périmètre, et le détail par classe en JSON
+python -m harness.metrics
+python -m harness.metrics --json rapport.json
+
+# Le commentaire de PR, comparé à la branche de base
+python -m harness.metrics_comment --base-ref origin/preprod --base-label preprod --output metriques.md
+
+# Les tests, le lint et les types du harnais
+python -m pytest --noconftest harness/tests
+ruff check harness && ruff format --check harness && mypy --strict harness
+```
+
+`--noconftest` évite les fixtures des scénarios, qui demandent PostgreSQL, Qt et GStreamer.
+Le harnais ne fait partie ni de `src/` ni des scénarios : il lit le code, il ne le sert pas.
+
+## La CI
+
+`.github/workflows/metriques.yml` a trois jobs :
+
+- **Harnais** : `ruff`, `mypy --strict` et les tests du harnais. Il échoue en cas de problème, pour qu'un harnais cassé ne publie pas de faux chiffres.
+- **Métriques de code** : calcule le commentaire, l'ajoute au résumé du job et le publie en commentaire de PR, en mettant à jour le commentaire existant.
+  Il est informatif (`continue-on-error`) : les chiffres ne refusent jamais une PR.
+  Une PR ouverte depuis un fork ne peut pas écrire de commentaire, le jeton y est en lecture seule : ses mesures restent dans le résumé du job.
+- **Qualité du code** : `ruff check` et `ruff format --check` sur tout le dépôt, `mypy --strict` sur `src/`, publiés dans un second commentaire.
+  Un défaut fait échouer le job ; pour qu'il refuse la fusion, il faut le déclarer comme check requis dans le ruleset du dépôt.
+  Le commentaire est publié même en échec, pour expliquer pourquoi.
+
+La CI ne lance ni `pytest` ni `bats` : la suite des scénarios, qui demande PostgreSQL, Qt et GStreamer, reste dans `bin/Machin dev-test`.
+
+Le commentaire de qualité se lance à la main par `python -m harness.quality --output qualite.md` ; la commande sort en erreur dès qu'un contrôle trouve un problème.
+
+## Limites assumées
+
+- Le couplage lit les noms, il ne résout pas les types : une annotation écrite en chaîne n'est pas lue.
+- `mypy` suit les imports : les écrans compilés par `pyside6-uic` sont typés malgré leur exclusion du lint.
+- La bibliothèque standard et les bibliothèques tierces du projet (`PySide6`, `gi`, `psycopg`, `yoyo`, `magic`, `tomlkit`) ne comptent pas dans le couplage : elles forment le socle.
+- Les tokens ne sont pas le découpage exact de tous les modèles, mais les variations d'une PR à l'autre sont fidèles.
+- Les chiffres de référence sont ceux de la CI, en Python 3.12 : `ast.unparse` peut changer quelques tokens d'une version de Python à l'autre.
+- Une métrique est un thermomètre : écrire du code pour faire baisser un chiffre produit du code étrange.
