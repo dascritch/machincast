@@ -2,7 +2,7 @@
 
 `python -m harness.quality --output qualite.md`
 
-Informatif : il montre l'état du code, il ne refuse pas la PR.
+Bloquant : un problème trouvé fait sortir le module en erreur, la CI refuse alors la PR.
 """
 
 import argparse
@@ -51,13 +51,20 @@ def _problems(kind: str, output: str, returncode: int) -> int:
 	return 1
 
 
+def has_problems(reports: list[Report]) -> bool:
+	for report in reports:
+		if report.problems:
+			return True
+	return False
+
+
 def render(reports: list[Report]) -> str:
 	lines = [
 		MARKER,
 		"## 🔍 Qualité du code",
 		"",
 		"Ruff et mypy sur `src/machincast/`, hors `interface/ui/` (écrans compilés par `pyside6-uic`).",
-		"Informatif : ces contrôles montrent l'état du code, ils ne refusent pas la PR.",
+		"Bloquant : un problème dans l'un de ces contrôles refuse la PR.",
 		"",
 		"| Contrôle | Problèmes |",
 		"|---|---:|",
@@ -111,6 +118,8 @@ def main() -> None:
 		Path(args.output).write_text(card, encoding="utf-8")
 	else:
 		print(card)
+	if has_problems(reports):
+		raise SystemExit(1)
 
 
 if __name__ == "__main__":

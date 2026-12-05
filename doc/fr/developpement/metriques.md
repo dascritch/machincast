@@ -69,9 +69,10 @@ Le harnais ne fait partie ni de `src/` ni des scénarios : il lit le code, il ne
 - **Métriques de code** : calcule le commentaire, l'ajoute au résumé du job et le publie en commentaire de PR, en mettant à jour le commentaire existant.
   Il est informatif (`continue-on-error`) : les chiffres ne refusent jamais une PR.
 - **Qualité du code** : `ruff check`, `ruff format --check` et `mypy --strict` sur `src/machincast/`, hors `interface/ui/`, publiés dans un second commentaire.
-  Il est informatif lui aussi : il montre l'effort de refactoring restant, il ne refuse pas la PR.
+  Il **bloque** : un défaut de lint ou de type doit se corriger avant la fusion.
+  Le commentaire est publié même en échec, pour expliquer pourquoi.
 
-Le commentaire de qualité se lance à la main par `python -m harness.quality --output qualite.md`.
+Le commentaire de qualité se lance à la main par `python -m harness.quality --output qualite.md` ; la commande sort en erreur dès qu'un contrôle trouve un problème.
 
 ## Limites assumées
 

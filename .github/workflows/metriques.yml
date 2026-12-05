@@ -2,7 +2,8 @@ name: Métriques
 
 # Des mesures repères, publiées en commentaire de chaque PR (https://github.com/dascritch/machincast/issues/738).
 # Les chiffres ne bloquent rien : le job « Métriques de code » est informatif, une PR reste verte quels qu'ils soient.
-# Le harnais, lui, est vérifié : un harnais cassé rendrait les chiffres faux.
+# Le harnais et la qualité du code, eux, bloquent : un harnais cassé rendrait les chiffres faux, et un défaut de lint
+# ou de type doit se corriger avant la fusion.
 on:
   pull_request:
   workflow_dispatch:
@@ -74,8 +75,7 @@ jobs:
   qualite:
     name: Qualité du code (ruff, mypy)
     runs-on: ubuntu-latest
-    # Informatif : montre l'état du code, il ne refuse jamais une PR.
-    continue-on-error: true
+    # Bloquant : un défaut de lint ou de type doit se corriger avant la fusion.
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -90,16 +90,26 @@ jobs:
           pip install -c constraints.txt PySide6 psycopg python-magic tomlkit numpy jinja2 cryptography packaging hypercorn yoyo-migrations dukpy mypy ruff
           pip install -c constraints.txt --no-deps PyGObject-stubs
       - name: Calculer le commentaire de qualité
+        # Sort en erreur dès qu'un contrôle trouve un problème : c'est ce qui bloque la PR.
         run: python -m harness.quality --output qualite.md
       - name: Publier le résumé
-        run: cat qualite.md >> "$GITHUB_STEP_SUMMARY"
+        # Même quand le contrôle échoue, le commentaire explique pourquoi.
+        if: always()
+        run: |
+          if [ -f qualite.md ]; then
+            cat qualite.md >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Publier le commentaire de PR
         # Un commentaire existant est mis à jour pour ne pas polluer la PR à chaque push.
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
+          if [ ! -f qualite.md ]; then
+            echo "::warning::qualite.md absent : le contrôle n'a pas produit de commentaire"
+            exit 0
+          fi
           existing=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
             --jq '.[] | select(.body | startswith("<!-- machincast-qualite -->")) | .id' | sed -n '1p')
           if [ -n "$existing" ]; then

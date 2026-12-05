@@ -28,6 +28,13 @@ def test_an_unexpected_failure_counts_as_one_problem() -> None:
 	assert quality._problems("mypy", "mypy: command not found", 127) == 1
 
 
+def test_problems_make_the_quality_check_fail() -> None:
+	clean = quality.Report("Ruff", ("ruff",), "All checks passed!", 0, 0)
+	broken = quality.Report("Mypy", ("mypy",), "Found 2 errors", 2, 1)
+	assert quality.has_problems([clean]) is False
+	assert quality.has_problems([clean, broken]) is True
+
+
 def test_the_quality_comment_lists_each_tool() -> None:
 	reports = [
 		quality.Report("Ruff", ("ruff", "check", "src"), "All checks passed!", 0, 0),
