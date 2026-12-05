@@ -84,8 +84,11 @@ jobs:
           cache: pip
           cache-dependency-path: constraints.txt
       - name: Installer les dépendances de typage
-        # Tout ce que mypy demande, sauf PyGObject : ses stubs suffisent, sans les bibliothèques système.
-        run: pip install -c constraints.txt PySide6 PyGObject-stubs psycopg python-magic tomlkit numpy jinja2 cryptography packaging hypercorn yoyo-migrations dukpy mypy ruff
+        # Tout ce que mypy demande, sans PyGObject : ses stubs suffisent, et le paquet réel exigerait cairo et les
+        # bibliothèques système. Les stubs s'installent donc seuls, sans leurs dépendances.
+        run: |
+          pip install -c constraints.txt PySide6 psycopg python-magic tomlkit numpy jinja2 cryptography packaging hypercorn yoyo-migrations dukpy mypy ruff
+          pip install -c constraints.txt --no-deps PyGObject-stubs
       - name: Calculer le commentaire de qualité
         run: python -m harness.quality --output qualite.md
       - name: Publier le résumé
