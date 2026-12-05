@@ -144,4 +144,15 @@ def test_the_comment_compares_the_base_and_the_pull_request() -> None:
 	comment = render(head, base, "preprod")
 	assert comment.startswith("<!-- machincast-metrics -->")
 	assert "| preprod |" in comment
+	assert "| Attendu |" in comment
+	assert "Comprendre chaque mesure" in comment
 	assert "⚠️" in comment
+
+
+def test_a_value_above_its_expected_range_is_shown_in_bold() -> None:
+	body = "\tdef start(self) -> None:\n"
+	for index in range(11):
+		body += f"\t\tif self.flag{index}:\n\t\t\tpass\n"
+	source = _source("machincast.player.engine", f"class Engine:\n{body}")
+	comment = render(measure([source]), None, "")
+	assert "**12**" in comment

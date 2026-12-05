@@ -7,20 +7,23 @@ Ce sont des **repères**, pas un barème : le code de MachinCast part de chiffre
 
 Le périmètre est `src/machincast/`, hors `interface/ui/` (écrans compilés par `pyside6-uic`) et hors tests.
 
-| Mesure | Ce qu'elle dit | Sens souhaité |
-| --- | --- | --- |
-| Tokens (code efficace, `o200k_base`) | Le coût de lecture du code, sans commentaires, docstrings ni mise en forme | Moins |
-| Complexité cyclomatique | Le nombre de chemins d'une fonction, donc de cas de test | Moins |
-| Complexité cognitive | La difficulté de lecture, qui punit l'imbrication | Moins |
-| WMC | La somme des complexités des méthodes d'une classe, pire classe | Moins |
-| TCC | La part des paires de méthodes qui partagent un attribut, pire classe | Plus |
-| LCOM* | Le manque de cohésion d'une classe, pire classe | Moins |
-| Fan-out | Le nombre de types dont une classe dépend, pire classe | Moins |
-| CBO | Le fan-out plus le fan-in d'une classe, pire classe | Moins |
-| Métrique Uncle Bob | Le D moyen des couches, pondéré par leur nombre de modules | Moins |
-| Violations du sens des dépendances | Les liens vers une couche plus instable que soi | Moins |
-| Attributs mutables, affectations, boucles | Des signaux de style, sans jugement | À regarder |
-| Lambdas | Un thermomètre, sans jugement | À regarder |
+| Mesure | Ce qu'elle dit | Valeur attendue | Sens souhaité |
+| --- | --- | --- | --- |
+| Volume de code lu (tokens, `o200k_base`) | Le coût de lecture du code, sans commentaires, docstrings ni mise en forme | Aucune | Moins |
+| Chemins à tester, pire fonction (complexité cyclomatique) | Le nombre de cas de test pour couvrir la fonction la plus ramifiée | ≤ 10 par fonction (McCabe) | Moins |
+| Poids des méthodes, pire classe (WMC) | La somme des complexités des méthodes d'une classe | ≤ 50 par classe | Moins |
+| Difficulté de lecture (complexité cognitive) | La difficulté de compréhension, qui punit l'imbrication | Aucune, elle suit la cyclomatique | Moins |
+| Cohésion, pire classe (TCC) | La part des paires de méthodes qui partagent un attribut | ≥ 0.5 (Bieman et Kang) | Plus |
+| Manque de cohésion, pire classe (LCOM*) | La même chose à l'envers : 1 signifie plusieurs classes collées | ≤ 0.5 (Henderson-Sellers) | Moins |
+| Dépendances sortantes, pire classe (fan-out) | Le nombre de types dont une classe dépend | ≤ 7 | Moins |
+| Couplage total, pire classe (CBO) | Les types dont la classe dépend, plus ceux qui dépendent d'elle | ≤ 14 (Chidamber et Kemerer) | Moins |
+| Éloignement de l'architecture idéale (D de Martin) | Le D moyen des couches, pondéré par leur nombre de modules | ≤ 0.3 (Robert Martin) | Moins |
+| Liens vers une couche plus instable | Les liens vers une couche plus instable que soi | 0 | Moins |
+| État modifiable après construction | Les attributs réassignables après la construction | Aucune, un thermomètre | À regarder |
+| Affectations, boucles, lambdas | Des signaux de style, sans jugement | Aucune, des thermomètres | À regarder |
+
+Une valeur hors de sa valeur attendue s'affiche en **gras** dans le commentaire, comme une analyse sanguine.
+Ces seuils viennent de la littérature et restent des repères : aucun ne bloque une PR.
 
 Le commentaire affiche aussi les **pires classes** (les plus couplées, puis les plus complexes) et les **couches** : Ca, Ce, I, A, D, et les couches dont chacune dépend.
 
@@ -34,6 +37,8 @@ Les modules posés directement dans `machincast/` n'ont pas de couche : ce sont 
 - **I** (instabilité) = Ce / (Ca + Ce), de 0 (stable) à 1 (instable).
 - **A** (abstraction) : la part de classes abstraites (`Protocol`, `ABC`, `@abstractmethod`).
 - **D** (distance) = |A + I − 1|, de 0 (sur la séquence principale) à 1.
+
+Le commentaire met en **gras** une couche dont D dépasse 0.3 : elle est stable et concrète, ou instable et abstraite.
 
 ## Le lancer à la main
 
