@@ -63,11 +63,15 @@ Le harnais ne fait partie ni de `src/` ni des scénarios : il lit le code, il ne
 
 ## La CI
 
-`.github/workflows/metriques.yml` a deux jobs :
+`.github/workflows/metriques.yml` a trois jobs :
 
 - **Harnais** : `ruff`, `mypy --strict` et les tests du harnais. Il bloque, pour qu'un harnais cassé ne publie pas de faux chiffres.
 - **Métriques de code** : calcule le commentaire, l'ajoute au résumé du job et le publie en commentaire de PR, en mettant à jour le commentaire existant.
   Il est informatif (`continue-on-error`) : les chiffres ne refusent jamais une PR.
+- **Qualité du code** : `ruff check`, `ruff format --check` et `mypy --strict` sur `src/machincast/`, hors `interface/ui/`, publiés dans un second commentaire.
+  Il est informatif lui aussi : il montre l'effort de refactoring restant, il ne refuse pas la PR.
+
+Le commentaire de qualité se lance à la main par `python -m harness.quality --output qualite.md`.
 
 ## Limites assumées
 

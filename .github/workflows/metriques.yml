@@ -70,3 +70,37 @@ jobs:
           else
             gh pr comment "$PR_NUMBER" --body-file metriques.md
           fi
+
+  qualite:
+    name: Qualité du code (ruff, mypy)
+    runs-on: ubuntu-latest
+    # Informatif : montre l'état du code, il ne refuse jamais une PR.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: constraints.txt
+      - name: Installer les dépendances de typage
+        # Tout ce que mypy demande, sauf PyGObject : ses stubs suffisent, sans les bibliothèques système.
+        run: pip install -c constraints.txt PySide6 PyGObject-stubs psycopg python-magic tomlkit numpy jinja2 cryptography packaging hypercorn yoyo-migrations dukpy mypy ruff
+      - name: Calculer le commentaire de qualité
+        run: python -m harness.quality --output qualite.md
+      - name: Publier le résumé
+        run: cat qualite.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Publier le commentaire de PR
+        # Un commentaire existant est mis à jour pour ne pas polluer la PR à chaque push.
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          existing=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
+            --jq '.[] | select(.body | startswith("<!-- machincast-qualite -->")) | .id' | sed -n '1p')
+          if [ -n "$existing" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" -F body=@qualite.md
+          else
+            gh pr comment "$PR_NUMBER" --body-file qualite.md
+          fi
