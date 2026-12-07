@@ -1,0 +1,12 @@
+{#- Les tableaux des documents autonomes (https://github.com/dascritch/machincast/issues/736) : un en-tête, puis une
+ligne par élément de rows, chacune sur sa ligne, de la classe row_class si elle en a une. -#}
+{% macro table(headers, rows, row_class="") %}
+	<table>
+		<thead><tr>{% for header in headers %}<th>{{ header }}</th>{% endfor %}</tr></thead>
+		<tbody>
+{% for row in rows %}
+			<tr{% if row_class %} class="{{ row_class }}"{% endif %}>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+{% endfor %}
+		</tbody>
+	</table>
+{% endmacro %}

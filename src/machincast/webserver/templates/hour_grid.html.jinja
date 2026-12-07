@@ -1,0 +1,74 @@
+{#- La semaine en grille horaire (machincast.webserver.hour_grid, https://github.com/dascritch/machincast/issues/580,
+https://github.com/dascritch/machincast/issues/736) : le nom des jours et la bande de la journée entière, puis les
+heures et les blocs de chaque jour. hour_grid.py calcule les places, en pourcentages, et les classes ; ce gabarit
+écrit le SVG, sans attribut style, et le texte de chaque bloc en HTML hCalendar. -#}
+{% from "hcalendar.html.jinja" import remark %}
+{% from "metadata.html.jinja" import metadata %}
+{% macro hatching(identifier) -%}
+<defs><pattern id="{{ identifier }}" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0,8 L8,0" stroke="#000000" stroke-opacity="0.35" stroke-width="1.5"/></pattern></defs>
+{%- endmacro %}
+{% macro separations(places) -%}
+{% for x in places %}
+<line class="separation" x1="{{ x }}" x2="{{ x }}" y1="0" y2="100%"/>
+{% endfor %}
+{%- endmacro %}
+{% macro vevent(block) -%}
+<div class="{{ block.text_classes }}" title="{{ block.tooltip|join("&#10;"|safe) }}"><span class="summary p-name">{{ block.entry.name }}</span>
+{%- if block.hours %} <time class="dtstart dt-start" datetime="{{ block.hours.start_iso }}">{{ block.hours.start }}</time>–<time class="dtend dt-end" datetime="{{ block.hours.end_iso }}">{{ block.hours.end }}</time> <span class="category p-category">{{ block.label }}</span>{% endif %}
+{{- remark(block.entry) }}
+{%- if block.metadata %}<div class="details">{% for value in block.metadata %}{% if not loop.first %}<br>{% endif %}{{ metadata(value) }}{% endfor %}</div>{% endif -%}
+</div>
+{%- endmacro %}
+{% macro block(block) -%}
+<svg class="{{ block.classes }}" x="{{ block.x }}" y="{{ block.y }}" width="{{ block.width }}" height="{{ block.height }}">
+{%- if block.colour %}<rect class="fond" width="100%" height="100%" fill="{{ block.background }}"/>{% else %}<rect class="fond" width="100%" height="100%"/>{% endif %}
+{%- for start, length in block.on_air %}
+{%- if block.whole_day %}<rect class="antenne" x="{{ start }}" width="{{ length }}" height="100%"{% if block.colour %} fill="{{ block.colour }}"{% endif %}/>
+{%- else %}<rect class="antenne" y="{{ start }}" height="{{ length }}" width="100%"{% if block.colour %} fill="{{ block.colour }}"{% endif %}/>{% endif %}
+{%- endfor %}
+{%- if block.skipped %}<rect class="hachures" width="100%" height="100%" fill="url(#{{ block.pattern }})"/>{% endif %}
+{%- if block.colour %}<rect class="cadre" width="100%" height="100%" stroke="{{ block.frame }}"/>{% else %}<rect class="cadre" width="100%" height="100%"/>{% endif -%}
+<foreignObject width="100%" height="100%">{{ vevent(block) }}</foreignObject></svg>
+{%- endmacro %}
+<div class="calendrier">
+<div class="entete">
+<div class="coin"></div>
+<svg class="noms" width="100%" height="{{ header_height }}">
+{{ hatching("hachures-bande") }}
+{{ separations(separation_places) }}
+{% for day in days %}
+<text class="nom-du-jour{{ day.today }}" x="{{ day.middle }}" y="17" text-anchor="middle">{{ day.title }}</text>
+<text class="nom-court{{ day.today }}" x="{{ day.middle }}" y="17" text-anchor="middle">{{ day.short }}</text>
+<g class="bande" aria-label="{{ day.title }}">
+{% for band in day.band %}
+{{ block(band) }}
+{% endfor %}
+</g>
+{% endfor %}
+</svg>
+</div>
+<div class="defilement" id="grille" data-premiere-heure="{{ first_hour }}">
+<svg class="heures" width="100%" height="{{ grid_height }}">
+{% for hour in hours %}
+<text class="heure" x="100%" dx="-6" y="{{ hour.y }}" dominant-baseline="{{ hour.baseline }}" text-anchor="end">{{ hour.label }}</text>
+{% endfor %}
+</svg>
+<svg class="jours" width="100%" height="{{ grid_height }}">
+{{ hatching("hachures") }}
+{% for y in lines %}
+<line class="trait" x1="0" x2="100%" y1="{{ y }}" y2="{{ y }}"/>
+{% endfor %}
+{{ separations(separation_places) }}
+{% for day in days %}
+<g class="jour{{ day.today }}" aria-label="{{ day.title }}">
+{% for hour_block in day.blocks %}
+{{ block(hour_block) }}
+{% endfor %}
+</g>
+{% endfor %}
+{% if now %}
+<line class="maintenant" x1="{{ now.x1 }}" x2="{{ now.x2 }}" y1="{{ now.y }}" y2="{{ now.y }}"/>
+{% endif %}
+</svg>
+</div>
+</div>

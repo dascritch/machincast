@@ -123,10 +123,10 @@ class Antenna:
 			for chosen in fields:
 				value = show.metadata.get(chosen, "")
 				if value != "":
-					values.append(hour_grid.metadata_html(value))
+					values.append(value)
 			exported.append(
 				hour_grid.Exported(
-					show.event, name, show.priority, show.start, show.end, show.colour, details="<br>".join(values)
+					show.event, name, show.priority, show.start, show.end, show.colour, metadata=tuple(values)
 				)
 			)
 		return hour_grid.document(

@@ -28,16 +28,28 @@ priorité en `category`.
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
-from html import escape
 from importlib import resources
 from pathlib import Path
 from typing import Any
+
+from markupsafe import Markup
 
 from machincast.i18n import _
 from machincast.shared.colours import BLACK, WHITE, mixed, readable_text
 from machincast.shared.grid import DAY_NAMES, RANKS, Priority
 from machincast.shared.side_by_side import columns
-from machincast.webserver.calendar import ONE_DAY, PRIORITIES, WEEK, day_title, end_hour, hour, midnight, remark
+from machincast.webserver import rendering
+from machincast.webserver.calendar import (
+	ONE_DAY,
+	PRIORITIES,
+	WEEK,
+	day_title,
+	end_hour,
+	hour,
+	label,
+	midnight,
+	timing,
+)
 
 HOUR_HEIGHT = 48
 """Pixels d'une heure de la grille."""
@@ -168,42 +180,21 @@ def tooltip(block: Block) -> str:
 	return "\n".join(lines)
 
 
-def _vevent(block: Block) -> str:
-	"""Le texte d'un bloc, en hCalendar."""
-	entry = block.entry
-	classes = ["vevent", "h-event", entry["priority"]]
+def _hours(block: Block) -> dict[str, str] | None:
+	"""Les heures d'un bloc, seulement à la demande (Block.details) : l'infobulle les donne toujours
+	(https://github.com/dascritch/machincast/issues/717)."""
+	if not block.details:
+		return None
+	return timing(block.start, block.end)
+
+
+def _text_classes(block: Block) -> str:
+	classes = ["vevent", "h-event", block.entry["priority"]]
 	if block.faded:
 		classes.append("couvert")
 	if block.skipped:
 		classes.append("saute")
-	title = escape(tooltip(block)).replace("\n", "&#10;")
-	return (
-		f'<div class="{" ".join(classes)}" title="{title}">'
-		f'<span class="summary p-name">{escape(entry["name"])}</span>'
-		f"{_hours_and_priority(block)}{remark(entry)}{_details(entry)}</div>"
-	)
-
-
-def _hours_and_priority(block: Block) -> str:
-	"""Les heures et la priorité d'un bloc, seulement à la demande (Block.details) : l'infobulle les donne toujours
-	(https://github.com/dascritch/machincast/issues/717)."""
-	if not block.details:
-		return ""
-	entry = block.entry
-	label = PRIORITIES.get(Priority(entry["priority"]), entry["priority"])
-	return (
-		f' <time class="dtstart dt-start" datetime="{block.start.isoformat()}">{hour(block.start)}</time>–'
-		f'<time class="dtend dt-end" datetime="{block.end.isoformat()}">{end_hour(block.start, block.end)}</time> '
-		f'<span class="category p-category">{escape(label)}</span>'
-	)
-
-
-def _details(entry: dict[str, Any]) -> str:
-	"""Les détails d'une occurrence, du HTML déjà échappé, qu'un document autonome ajoute sous son nom."""
-	details = entry.get("details")
-	if (not isinstance(details, str)) or (details == ""):
-		return ""
-	return f'<div class="details">{details}</div>'
+	return " ".join(classes)
 
 
 def _under_the_name(block: Block, colour: str, background: str) -> str:
@@ -214,63 +205,65 @@ def _under_the_name(block: Block, colour: str, background: str) -> str:
 	return background
 
 
-def _block(block: Block, place: tuple[str, str, str, str], pattern: str) -> str:
-	"""Un bloc à sa place (x, y, largeur, hauteur) : estompé, plein à ses moments à l'antenne, de haut en bas dans les
-	heures, de gauche à droite dans la bande, hachuré s'il est sauté, puis son cadre et son texte."""
+def _on_air(block: Block) -> list[tuple[str, str]]:
+	"""Ses moments à l'antenne, chacun son début et sa longueur dans le bloc : de gauche à droite dans la bande, de
+	haut en bas dans les heures."""
+	found = []
+	for start, end in block.plays:
+		if block.whole_day:
+			left, right = _minutes(block.day, start) / MINUTES, _minutes(block.day, end) / MINUTES
+			found.append((_percent(left), _percent(right - left)))
+		else:
+			length = (block.end - block.start).total_seconds()
+			top = (start - block.start).total_seconds() / length
+			bottom = (end - block.start).total_seconds() / length
+			found.append((_percent(top), _percent(bottom - top)))
+	return found
+
+
+def _drawn(block: Block, place: tuple[str, str, str, str], pattern: str) -> dict[str, Any]:
+	"""Un bloc à sa place (x, y, largeur, hauteur), pour la macro block de hour_grid.html.jinja : estompé, plein à ses
+	moments à l'antenne, hachuré s'il est sauté, puis son cadre et son texte."""
 	x, y, width, height = place
 	# La couleur d'un plugin passe par les attributs du SVG, que la feuille de style ne remplace pas : l'intranet
 	# n'écrit aucun style dans la page (https://github.com/dascritch/machincast/issues/635).
 	colour = block.entry.get("colour")
 	classes = ["bloc", block.entry["priority"]]
-	fond = fill = stroke = ""
+	background = frame = ""
 	if colour is not None:
 		background = mixed(colour, FOND_SHARE)
+		frame = mixed(colour, FRAME_SHARE, BLACK)
 		classes.append("colore")
 		if readable_text(_under_the_name(block, colour, background)) == WHITE:
 			classes.append("texte-clair")
-		fond = f' fill="{background}"'
-		fill = f' fill="{colour}"'
-		stroke = f' stroke="{mixed(colour, FRAME_SHARE, BLACK)}"'
-	parts = [
-		f'<svg class="{" ".join(classes)}" x="{x}" y="{y}" width="{width}" height="{height}">',
-		f'<rect class="fond" width="100%" height="100%"{fond}/>',
-	]
-	for start, end in block.plays:
-		if block.whole_day:
-			left, right = _minutes(block.day, start) / MINUTES, _minutes(block.day, end) / MINUTES
-			parts.append(
-				f'<rect class="antenne" x="{_percent(left)}" width="{_percent(right - left)}" height="100%"{fill}/>'
-			)
-		else:
-			length = (block.end - block.start).total_seconds()
-			top = (start - block.start).total_seconds() / length
-			bottom = (end - block.start).total_seconds() / length
-			parts.append(
-				f'<rect class="antenne" y="{_percent(top)}" height="{_percent(bottom - top)}" width="100%"{fill}/>'
-			)
-	if block.skipped:
-		parts.append(f'<rect class="hachures" width="100%" height="100%" fill="url(#{pattern})"/>')
-	parts += [
-		f'<rect class="cadre" width="100%" height="100%"{stroke}/>',
-		f'<foreignObject width="100%" height="100%">{_vevent(block)}</foreignObject>',
-		"</svg>",
-	]
-	return "".join(parts)
+	return {
+		"classes": " ".join(classes),
+		"x": x,
+		"y": y,
+		"width": width,
+		"height": height,
+		"colour": colour,
+		"background": background,
+		"frame": frame,
+		"whole_day": block.whole_day,
+		"on_air": _on_air(block),
+		"skipped": block.skipped,
+		"pattern": pattern,
+		"text_classes": _text_classes(block),
+		"tooltip": tooltip(block).split("\n"),
+		"entry": block.entry,
+		"hours": _hours(block),
+		"label": label(block.entry),
+		"metadata": _metadata(block.entry),
+	}
 
 
-def _hatching(identifier: str) -> str:
-	return (
-		f'<defs><pattern id="{identifier}" width="8" height="8" patternUnits="userSpaceOnUse">'
-		'<path d="M0,8 L8,0" stroke="#000000" stroke-opacity="0.35" stroke-width="1.5"/></pattern></defs>'
-	)
-
-
-def _separations(height: str) -> list[str]:
-	lines = []
-	for index in range(WEEK + 1):
-		x = _percent(index / WEEK)
-		lines.append(f'<line class="separation" x1="{x}" x2="{x}" y1="0" y2="{height}"/>')
-	return lines
+def _metadata(entry: dict[str, Any]) -> list[dict[str, str]]:
+	"""Les valeurs de métadonnées d'une occurrence, qu'un document autonome écrit sous son nom."""
+	found = []
+	for value in entry.get("metadata", ()):
+		found.append(metadata_value(value))
+	return found
 
 
 def _today_class(day: date, now: datetime) -> str:
@@ -279,67 +272,41 @@ def _today_class(day: date, now: datetime) -> str:
 	return ""
 
 
-def _header(days: list[date], found: list[Block], now: datetime) -> str:
-	"""Le nom des jours, et la bande de la journée entière."""
-	by_day: dict[date, list[Block]] = {}
+def _header_height(found: list[Block]) -> int:
+	"""La hauteur du nom des jours et de la bande de la journée entière, à son jour le plus chargé."""
+	by_day: dict[date, int] = {}
 	for block in found:
 		if block.whole_day:
-			by_day.setdefault(block.day, []).append(block)
-	rows = 1
-	for day_blocks in by_day.values():
-		rows = max(rows, len(day_blocks))
-	height = NAME_HEIGHT + rows * LINE_HEIGHT + GAP
-	parts = [
-		'<div class="entete">',
-		'<div class="coin"></div>',
-		f'<svg class="noms" width="100%" height="{height}">',
-		_hatching("hachures-bande"),
-		*_separations("100%"),
-	]
-	for index, day in enumerate(days):
-		for kind, label in (("nom-du-jour", day_title(day)), ("nom-court", short_title(day))):
-			parts.append(
-				f'<text class="{kind}{_today_class(day, now)}" x="{_percent((index + 0.5) / WEEK)}" y="17" '
-				f'text-anchor="middle">{escape(label)}</text>'
-			)
-		parts.append(f'<g class="bande" aria-label="{escape(day_title(day))}">')
-		for rank, block in enumerate(by_day.get(day, [])):
+			by_day[block.day] = by_day.get(block.day, 0) + 1
+	rows = max([1, *by_day.values()])
+	return NAME_HEIGHT + rows * LINE_HEIGHT + GAP
+
+
+def _band(index: int, day: date, found: list[Block]) -> list[dict[str, Any]]:
+	"""Les blocs de la journée entière d'un jour, l'un sous l'autre."""
+	drawn = []
+	rank = 0
+	for block in found:
+		if (block.whole_day) and (block.day == day):
 			place = (
 				_percent(index / WEEK),
 				str(NAME_HEIGHT + rank * LINE_HEIGHT + 1),
 				_percent(1 / WEEK),
 				str(LINE_HEIGHT - 2),
 			)
-			parts.append(_block(block, place, "hachures-bande"))
-		parts.append("</g>")
-	parts += ["</svg>", "</div>"]
-	return "\n".join(parts)
+			drawn.append(_drawn(block, place, "hachures-bande"))
+			rank += 1
+	return drawn
 
 
-def _hours() -> str:
-	"""La frise des heures : le milieu de chaque heure sur sa ligne ; « 00:00 », au bord du haut, pend sous la sienne
-	(https://github.com/dascritch/machincast/issues/717)."""
-	parts = [f'<svg class="heures" width="100%" height="{24 * HOUR_HEIGHT}">']
-	for value in range(24):
-		baseline = "central"
-		if value == 0:
-			baseline = "hanging"
-		parts.append(
-			f'<text class="heure" x="100%" dx="-6" y="{_percent(value / 24)}" dominant-baseline="{baseline}"'
-			f' text-anchor="end">{value:02d}:00</text>'
-		)
-	parts.append("</svg>")
-	return "\n".join(parts)
-
-
-def _day(index: int, day: date, found: list[Block], now: datetime) -> str:
+def _day_blocks(index: int, day: date, found: list[Block]) -> list[dict[str, Any]]:
 	"""Les blocs des heures d'un jour, côte à côte quand ils se chevauchent."""
 	day_blocks = []
 	for block in found:
 		if (block.day == day) and (not block.whole_day):
 			day_blocks.append(block)
 	places = columns(day_blocks)
-	parts = [f'<g class="jour{_today_class(day, now)}" aria-label="{escape(day_title(day))}">']
+	drawn = []
 	for block in day_blocks:
 		column, count = places[block]
 		top, bottom = _minutes(day, block.start) / MINUTES, _minutes(day, block.end) / MINUTES
@@ -349,50 +316,72 @@ def _day(index: int, day: date, found: list[Block], now: datetime) -> str:
 			_percent(1 / (WEEK * count)),
 			_percent(bottom - top),
 		)
-		parts.append(_block(block, place, "hachures"))
-	parts.append("</g>")
-	return "\n".join(parts)
+		drawn.append(_drawn(block, place, "hachures"))
+	return drawn
 
 
-def _grid(days: list[date], found: list[Block], now: datetime) -> str:
-	"""Les heures de chaque jour, et le trait de l'heure actuelle."""
-	parts = [f'<svg class="jours" width="100%" height="{24 * HOUR_HEIGHT}">', _hatching("hachures")]
-	for value in range(25):
-		y = _percent(value / 24)
-		parts.append(f'<line class="trait" x1="0" x2="100%" y1="{y}" y2="{y}"/>')
-	parts += _separations("100%")
-	for index, day in enumerate(days):
-		parts.append(_day(index, day, found, now))
-	if now.date() in days:
-		index = days.index(now.date())
-		y = _percent(_minutes(now.date(), now) / MINUTES)
-		parts.append(
-			f'<line class="maintenant" x1="{_percent(index / WEEK)}" x2="{_percent((index + 1) / WEEK)}" '
-			f'y1="{y}" y2="{y}"/>'
-		)
-	parts.append("</svg>")
-	return "\n".join(parts)
+def _hour_labels() -> list[dict[str, str]]:
+	"""La frise des heures : le milieu de chaque heure sur sa ligne ; « 00:00 », au bord du haut, pend sous la sienne
+	(https://github.com/dascritch/machincast/issues/717)."""
+	found = []
+	for value in range(24):
+		baseline = "central"
+		if value == 0:
+			baseline = "hanging"
+		found.append({"y": _percent(value / 24), "baseline": baseline, "label": f"{value:02d}:00"})
+	return found
+
+
+def _now_line(days: list[date], now: datetime) -> dict[str, str] | None:
+	"""Le trait de l'heure actuelle, quand elle est dans la semaine."""
+	if now.date() not in days:
+		return None
+	index = days.index(now.date())
+	return {
+		"x1": _percent(index / WEEK),
+		"x2": _percent((index + 1) / WEEK),
+		"y": _percent(_minutes(now.date(), now) / MINUTES),
+	}
 
 
 def week(found: list[dict[str, Any]], first: date, now: datetime, *, details: bool = False) -> str:
 	"""La semaine de first en grille horaire, telle qu'elle est à now, à l'heure du poste ; avec details, chaque bloc
-	dit aussi ses heures et sa priorité."""
+	dit aussi ses heures et sa priorité. Du gabarit hour_grid.html.jinja
+	(https://github.com/dascritch/machincast/issues/736)."""
 	days = []
 	for offset in range(WEEK):
 		days.append(first + timedelta(days=offset))
 	now = now.astimezone()
 	found_blocks = blocks(found, first, details=details)
-	return "\n".join(
-		(
-			'<div class="calendrier">',
-			_header(days, found_blocks, now),
-			f'<div class="defilement" id="grille" data-premiere-heure="{FIRST_HOUR}">',
-			_hours(),
-			_grid(days, found_blocks, now),
-			"</div>",
-			"</div>",
+	day_list = []
+	for index, day in enumerate(days):
+		day_list.append(
+			{
+				"title": day_title(day),
+				"short": short_title(day),
+				"today": _today_class(day, now),
+				"middle": _percent((index + 0.5) / WEEK),
+				"band": _band(index, day, found_blocks),
+				"blocks": _day_blocks(index, day, found_blocks),
+			}
 		)
-	)
+	separation_places = []
+	for index in range(WEEK + 1):
+		separation_places.append(_percent(index / WEEK))
+	lines = []
+	for value in range(25):
+		lines.append(_percent(value / 24))
+	return rendering.render(
+		"hour_grid.html.jinja",
+		header_height=_header_height(found_blocks),
+		grid_height=24 * HOUR_HEIGHT,
+		first_hour=FIRST_HOUR,
+		days=day_list,
+		separation_places=separation_places,
+		hours=_hour_labels(),
+		lines=lines,
+		now=_now_line(days, now),
+	).rstrip("\n")
 
 
 EXPORTED = """
@@ -424,7 +413,9 @@ OUTSIDE = datetime(1970, 1, 1, tzinfo=UTC)
 @dataclass(frozen=True)
 class Exported:
 	"""Une session d'un document autonome : son événement, son nom tel qu'écrit (avec ses mentions), sa priorité, son
-	début et sa fin, avec leur fuseau ; sa couleur, ou None ; annulée, hachurée ; ses détails, du HTML déjà échappé."""
+	début et sa fin, avec leur fuseau ; sa couleur, ou None ; annulée, hachurée ; les valeurs de métadonnées à écrire
+	sous son nom (https://github.com/dascritch/machincast/issues/649), chacune un lien, une adresse e-mail, une image du
+	poste ou un texte (metadata_value)."""
 
 	event: int
 	name: str
@@ -433,7 +424,7 @@ class Exported:
 	end: datetime
 	colour: str | None = None
 	skipped: bool = False
-	details: str = ""
+	metadata: tuple[str, ...] = ()
 
 	def entry(self) -> dict[str, Any]:
 		"""L'occurrence telle que week la dessine : à l'antenne toute sa durée, sauf annulée."""
@@ -452,7 +443,7 @@ class Exported:
 			"skipped": self.skipped,
 			"deleted": False,
 			"defined": True,
-			"details": self.details,
+			"metadata": self.metadata,
 		}
 
 
@@ -483,17 +474,28 @@ IMAGE_HEIGHT = 32
 """La hauteur, en pixels, d'une image de métadonnées sous un nom."""
 
 
-def metadata_html(value: str) -> str:
-	"""Une valeur de métadonnées en HTML (https://github.com/dascritch/machincast/issues/649) : un lien, une adresse
-	e-mail, une image du poste, sinon un texte."""
-	escaped = escape(value)
+def metadata_value(value: str) -> dict[str, str]:
+	"""Une valeur de métadonnées, pour la macro metadata de metadata.html.jinja : un lien, une adresse e-mail, une image
+	du poste, sinon un texte."""
+	found = {"kind": "text", "text": value, "uri": "", "height": str(IMAGE_HEIGHT)}
 	if (value.startswith("http://")) or (value.startswith("https://")):
-		return f'<a href="{escaped}">{escaped}</a>'
+		found["kind"] = "link"
+		return found
 	if ("@" in value) and (" " not in value) and (not value.startswith("/")):
-		return f'<a href="mailto:{escaped}">{escaped}</a>'
+		found["kind"] = "mail"
+		return found
 	if (value.startswith("/")) and (Path(value).suffix.lower() in IMAGE_SUFFIXES):
-		return f'<img src="{escape(Path(value).as_uri())}" height="{IMAGE_HEIGHT}">'
-	return escaped
+		found["kind"] = "image"
+		found["uri"] = Path(value).as_uri()
+	return found
+
+
+def metadata_html(value: str) -> Markup:
+	"""Une valeur de métadonnées en HTML, de la macro metadata de metadata.html.jinja
+	(https://github.com/dascritch/machincast/issues/649) : un lien, une adresse e-mail, une image du poste, sinon un
+	texte."""
+	macro = rendering.environment().get_template("metadata.html.jinja").module.metadata  # type: ignore[attr-defined]
+	return Markup(macro(metadata_value(value)))
 
 
 def stylesheet() -> str:
@@ -504,13 +506,15 @@ def stylesheet() -> str:
 
 def document(title: str, weeks: list[tuple[str, str]], language: str) -> str:
 	"""Un document HTML autonome, sans script : le titre, puis chaque semaine, son titre et sa grille horaire
-	(week, rendue à OUTSIDE)."""
+	(week, rendue à OUTSIDE) ; du gabarit hour_grid_document.html.jinja
+	(https://github.com/dascritch/machincast/issues/736)."""
 	sections = []
 	for heading, grid in weeks:
-		sections.append(f'<section class="semaine"><h2>{escape(heading)}</h2>\n{grid}\n</section>')
-	body = "\n".join(sections)
-	return (
-		f'<!DOCTYPE html>\n<html lang="{escape(language)}"><head><meta charset="utf-8">'
-		f"<title>{escape(title)}</title><style>{stylesheet()}</style></head>\n"
-		f"<body><h1>{escape(title)}</h1>\n{body}\n</body></html>\n"
+		sections.append((heading, rendering.html(grid)))
+	return rendering.render(
+		"hour_grid_document.html.jinja",
+		title=title,
+		weeks=sections,
+		document_language=language,
+		stylesheet=rendering.html(stylesheet()),
 	)

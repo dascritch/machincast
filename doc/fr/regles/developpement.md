@@ -174,6 +174,11 @@ https://github.com/dascritch/machincast/issues/31
 	Une boucle qui s'arrête sur une erreur referme d'abord ce qu'elle a ouvert, comme la socket d'état de `Machin player`.
 - Commandes système (`subprocess.run`) : toujours avec un `timeout`, et une réponse inattendue (sortie vide, valeur illisible) rattrapée comme une absence, jamais par un plantage de l'écran qui l'a demandée.
 	Un processus lancé sans l'attendre (`Popen`) est relevé ensuite, pour ne pas laisser de zombie.
+- HTML ([#736](https://github.com/dascritch/machincast/issues/736)) : le code Python n'écrit pas de HTML ; il prépare les valeurs, et un gabarit Jinja2 écrit la page, échappée automatiquement.
+	Les documents autonomes (page publique de la diffusion, simulation, audit de l'indexation, export de l'onglet Airplay) viennent de `src/machincast/templates/`, étendent `document.html.jinja` et prennent leurs tableaux à la macro de `tables.html.jinja` ; les pages de l'intranet, la grille horaire et les feuilles de style et scripts des plugins (`assets.html.jinja`) compris, viennent de `src/machincast/webserver/templates/` ; un plugin rend les siens, ceux du répertoire `templates/` de son paquet, par `machincast.templating.Templates("<son paquet>", gettext=t)`, comme le planning par jour de « calendar » et la section de « cartwall » ; un modèle de document que l'utilisateur adapte, comme ceux de « push », est un fichier du plugin, pas une chaîne du code.
+	Tous ces environnements sont réglés par `machincast.templating.environment` : échappement automatique, variable absente refusée, textes par `_()` et `ngettext()`, que le catalogue relève dans les gabarits.
+	Seul le texte enrichi des écrans de Qt reste du HTML dans le code.
+	Un scénario de [`document_templates.feature`](../../../tests/features/document_templates.feature) vérifie les modules des documents.
 - Vocabulaire : « sonore », « banque », « événement ».
 	« Playlist » désigne uniquement la liste exportée en .pls, .csv ou .html, jamais un objet en base ou à l'écran.
 - Le nom du projet s'écrit toujours « MachinCast ».

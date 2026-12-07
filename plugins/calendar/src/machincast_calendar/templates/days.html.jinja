@@ -1,0 +1,13 @@
+{#- Le planning par jour (machincast_calendar.rendering, https://github.com/dascritch/machincast/issues/662,
+https://github.com/dascritch/machincast/issues/736) : un tableau par jour, l'heure de début, celle de fin, et le nom,
+sur la couleur de l'émission quand l'option la demande, puis la valeur de chaque champ de métadonnées choisi. Qt
+l'imprime en PDF (QTextDocument), qui ne lit que le HTML 4 : bgcolor, width, border. -#}
+<!DOCTYPE html>
+<html lang="{{ language() }}"><head><meta charset="utf-8"><title>{{ heading }}</title><style>body { font-family: sans-serif; } table { border-collapse: collapse; } th { text-align: left; }</style></head><body><h1>{{ heading }}</h1>
+{%- for day in days %}<h2>{{ day.title }}</h2><table class="day" width="100%" border="1" cellspacing="0" cellpadding="3"><tr><th width="12%">{{ _("Start") }}</th><th width="12%">{{ _("End") }}</th><th>{{ _("Show") }}</th></tr>
+{%- for session in day.sessions %}<tr><td>{{ session.start }}</td><td>{{ session.end }}</td><td
+{%- if session.colour %} bgcolor="{{ session.colour }}" style="background-color: {{ session.colour }}; color: {{ session.text_colour }}"{% endif %}>{{ session.label }}
+{%- for value in session.metadata %}<br>{{ value }}{% endfor %}</td></tr>
+{%- else %}<tr><td colspan="3"><i>{{ _("No show") }}</i></td></tr>
+{%- endfor %}</table>
+{%- endfor %}</body></html>

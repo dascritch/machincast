@@ -1,0 +1,13 @@
+{#- Un document HTML autonome, sans script, en grille horaire (machincast.webserver.hour_grid.document,
+https://github.com/dascritch/machincast/issues/715) : le titre, puis chaque semaine, son titre et sa grille ; la
+feuille de style de l'intranet incluse, avec ses règles d'impression. Le planning exporté du plugin « calendar » et la
+grille que pousse le plugin « push » le reprennent. -#}
+<!DOCTYPE html>
+<html lang="{{ document_language }}"><head><meta charset="utf-8"><title>{{ title }}</title><style>{{ stylesheet }}</style></head>
+<body><h1>{{ title }}</h1>
+{% for heading, grid in weeks %}
+<section class="semaine"><h2>{{ heading }}</h2>
+{{ grid }}
+</section>
+{% endfor %}
+</body></html>

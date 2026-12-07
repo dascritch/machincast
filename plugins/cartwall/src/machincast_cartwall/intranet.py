@@ -12,10 +12,10 @@
 """
 
 import json
-from html import escape
 from pathlib import Path
 from typing import Any
 
+from machincast import templating
 from machincast.webserver.app import Request
 from machincast.webserver.extensions import ACTIONS, Endpoint, Extension, HomeSection, Tools
 from machincast_cartwall import queries
@@ -25,35 +25,14 @@ from machincast_cartwall.texts import t
 STATIC = Path(__file__).resolve().parents[2] / "static"
 
 
-def _button(button: Button, *, active: bool) -> str:
-	"""Un bouton : sa couleur, que le script pose (la politique de contenu refuse un style dans la page), et, s'il ne
-	peut pas servir, grisé, avec sa raison en infobulle."""
-	disabled = ""
-	title = ""
-	if (button.unusable is not None) or (not active):
-		disabled = " disabled"
-	if button.unusable is not None:
-		title = f' title="{escape(button.unusable)}"'
-	return (
-		f'<button type="button" class="carte" data-bouton="{button.id}" data-couleur="{escape(button.colour)}"'
-		f"{title}{disabled}>{escape(button.label)}</button>"
-	)
+TEMPLATES = templating.Templates("machincast_cartwall", gettext=t)
+"""Les gabarits du plugin, dans machincast_cartwall/templates/, traduits par t
+(https://github.com/dascritch/machincast/issues/736)."""
 
 
 def _buttons(buttons: list[Button], *, active: bool) -> str:
-	lines = []
-	for button in buttons:
-		lines.append(_button(button, active=active))
-	notice = ""
-	if not active:
-		notice = t("This account only consults: its buttons are for the accounts that can act on the antenna.")
-	paragraph = ""
-	if notice != "":
-		paragraph = f'<p class="discret">{escape(notice)}</p>\n'
-	return (
-		f'<section id="cartouchier" data-actif="{int(active)}">\n<h2>{escape(t("Cartwall"))}</h2>\n{paragraph}'
-		f'<div class="cartes">{"".join(lines)}</div>\n<p id="cartouchier-etat" role="status"></p>\n</section>'
-	)
+	"""La section des boutons du compte, du gabarit section.html.jinja ; active : le compte peut agir sur l'antenne."""
+	return TEMPLATES.render("section.html.jinja", buttons=buttons, active=active).rstrip("\n")
 
 
 async def section(tools: Tools, request_: Request) -> str:

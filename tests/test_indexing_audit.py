@@ -4,12 +4,12 @@ Les étapes des fichiers, des sonores et du lancement de Machin indexer sont dan
 répertoire et l'heure des documents sont fixés par tests/conftest.py (audit_directory).
 """
 
-import html
 import logging
 import re
 from pathlib import Path
 
 import pytest
+from markupsafe import escape
 from pytest_bdd import given, parsers, scenarios, then
 
 from machincast.indexer import audit
@@ -47,15 +47,15 @@ def csv_content(audit_directory: Path, tmp_path: Path, name: str, datatable: lis
 @then(parsers.parse("la page d'audit « {name} » s'intitule « {title} »"))
 def html_title(audit_directory: Path, name: str, title: str) -> None:
 	page = (audit_directory / name).read_text(encoding="utf-8")
-	assert f"<title>{html.escape(title)}</title>" in page
-	assert f"<h1>{html.escape(title)}</h1>" in page
+	assert f"<title>{escape(title)}</title>" in page
+	assert f"<h1>{escape(title)}</h1>" in page
 
 
 @then(parsers.re(r"la page d'audit « (?P<name>[^»]+) » montre (?P<texts>«.+)"))
 def html_texts(audit_directory: Path, tmp_path: Path, name: str, texts: str) -> None:
 	page = (audit_directory / name).read_text(encoding="utf-8")
 	for text in re.findall(NAME, texts):
-		assert html.escape(in_scenario(text, tmp_path)) in page, text
+		assert escape(in_scenario(text, tmp_path)) in page, text
 
 
 @then("l'annonce du document d'audit suit le bilan")
