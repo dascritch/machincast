@@ -1,6 +1,6 @@
 # Help on the On air tab
 
-![The On air tab, its elements numbered as below](../../../fr/captures/aide/antenne.png)
+![The On air tab, its elements numbered as below](../../captures/aide/antenne.png)
 
 The On air tab shows what is playing and what will play, live.
 The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>, gives each of these helps as a tooltip, on the element itself.

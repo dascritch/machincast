@@ -15,7 +15,7 @@ MachinCast speaks English and French, following the language of the session: its
 - **Developer**: the [development guide](doc/en/developpement/README.md), with the [functional specification](doc/en/spec.md), [its architecture](doc/en/architecture.md), and the [project rules](doc/en/regles/developpement.md); [CONTRIBUTING.md](CONTRIBUTING.md) for the screens and the translations
 - **When something fails**: [TROUBLESHOOTING.md](TROUBLESHOOTING.md), the known failures, their causes and what to check
 
-![Screenshot of the MachinCast control interface](https://github.com/dascritch/machincast/raw/main/doc/fr/captures/accueil.png)
+![Screenshot of the MachinCast control interface](https://github.com/dascritch/machincast/raw/main/doc/en/captures/accueil.png)
 
 ## Use cases
 

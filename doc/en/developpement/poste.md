@@ -49,16 +49,17 @@ Without `install.sh`, prepare the test database by hand with steps 2, 4 and 5 of
 
 ## Screenshots of the on-air guide
 
-The [on-air guide](../utilisateur/README.md) shows the screens of the interface ([#128](https://github.com/dascritch/machincast/issues/128)). Its screenshots, in `doc/fr/captures`, are redone with one command, only when preparing a release, unless the project lead expressly asks for it ([#208](https://github.com/dascritch/machincast/issues/208), [Publishing a version](release.md)):
+The [on-air guide](../utilisateur/README.md) shows the screens of the interface ([#128](https://github.com/dascritch/machincast/issues/128)). Its screenshots, in `doc/fr/captures` for the French guide and `doc/en/captures` for the English guide ([#766](https://github.com/dascritch/machincast/issues/766)), are redone with one command, only when preparing a release, unless the project lead expressly asks for it ([#208](https://github.com/dascritch/machincast/issues/208), [Publishing a version](release.md)):
 
 ```bash
-Machin dev-screenshots                   # into doc/fr/captures
-Machin dev-screenshots /tmp/essai        # elsewhere, to compare
+Machin dev-screenshots                   # into doc/fr/captures and doc/en/captures
+Machin dev-screenshots /tmp/essai        # into /tmp/essai/fr and /tmp/essai/en, to compare
 ```
 
 - **Demonstration database**: the command empties the **test database** of the test configuration, fills it with a demonstration radio, « Radio Exemple », then opens the interface off screen, with no visible window, on Wednesday 21 October 2026 at 09:41:30. It never opens the production database, and its sound files are copies of a test file, in the temporary directory `machincast-demonstration`.
+- **Two languages**: the command takes the screenshots in French, then in English, each language in its own process, since the language of MachinCast is set when it loads: it runs `tests/screenshots.py` again with `MACHINCAST_SCREENSHOTS_LANGUAGE`, which `tests/__init__.py` gives to `LANGUAGE` instead of the French of the scenarios. The demonstration has its English version, « Example Radio »: each text of the demonstration goes through `local()`, which takes its translation from `ENGLISH`. Its incidents are logged in English, as Machin player logs them, and the interface translates them when showing them.
 - **Reproducible**: same data, same time, same Qt style (Fusion), same window size (1280 × 800): only a change of the screens changes the images.
-- **List**: the screenshots are named in `CAPTURES`, in `tests/screenshots.py`. An added screenshot must be cited by the on-air guide, and an image of `doc/fr/captures` must be a screenshot of the command: the scenarios of `screenshots.feature` check it.
+- **List**: the screenshots are named in `CAPTURES`, in `tests/screenshots.py`. An added screenshot must be cited by the on-air guide in each language, and an image of `doc/fr/captures` or of `doc/en/captures` must be a screenshot of the command; a text added to the demonstration has its translation in `ENGLISH`: the scenarios of `screenshots.feature` check it.
 - **Fonts**: the symbols of the players (⏵, ⏸, ⏹) and the emoji (🟩, ❌, ➕) need the Noto fonts of an Ubuntu desktop, `fonts-noto-core` and `fonts-noto-color-emoji`; without them, they show as empty squares on the screenshots.
 - **Review** the images before delivering them: a screenshot is a screen as the user will see it, defects included.
 

@@ -80,7 +80,7 @@ The failures it finds become tickets, or fixes in its own when they are small.
 - The tests that need the real binaries are skipped if the venv of the repository (`.venv`) does not exist.
 - `tests/wrapper/dev.bats` checks `Machin dev` and `Machin dev-test` with stubs of the tools, which note their calls; `Machin dev` receives its commands there on the standard input, with a temporary `HOME` ([#77](https://github.com/dascritch/machincast/issues/77)).
 - `tests/screenshots.py` ([#128](https://github.com/dascritch/machincast/issues/128)) is the tool of `Machin dev-screenshots`, not a test: it fills the test database with a demonstration and captures the interface off screen.
-	`screenshots.feature` checks that it produces one image per screenshot, and that `doc/fr/captures` and the on-air guide have them all, and only them.
+	`screenshots.feature` checks that it produces one image per screenshot, in each language, and that `doc/fr/captures`, `doc/en/captures` and the on-air guide of their language have them all, and only them.
 - Coverage: `Machin dev-test --coverage`, subprocesses included ([#438](https://github.com/dascritch/machincast/issues/438), [development computer](../developpement/poste.md)).
 - All the checks at once: `Machin dev-test`, which runs ruff without cache (a cache can hide a badly sorted import when a module is created afterwards); those of a ticket: `Machin dev-test --scenarios …` ([Which tests to run](#which-tests-to-run)).
 

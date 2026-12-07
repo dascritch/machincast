@@ -1,6 +1,6 @@
 # Help on the search
 
-![A search, its elements numbered as below](../../../fr/captures/aide/recherche.png)
+![A search, its elements numbered as below](../../captures/aide/recherche.png)
 
 The search finds the events, sequences, banks and sounds whose name, artist or title contains the typed text.
 The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>, gives each of these helps as a tooltip, on the element itself.

@@ -1,6 +1,6 @@
 # Help on the simulation
 
-![The simulation, its elements numbered as below](../../../fr/captures/aide/simulation.png)
+![The simulation, its elements numbered as below](../../captures/aide/simulation.png)
 
 The simulation shows what the broadcast would play over a period, without playing anything and without writing to the database.
 The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>, gives each of these helps as a tooltip, on the element itself.

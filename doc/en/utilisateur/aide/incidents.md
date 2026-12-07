@@ -1,6 +1,6 @@
 # Help on the Incidents tab
 
-![The Incidents tab, its elements numbered as below](../../../fr/captures/aide/incidents.png)
+![The Incidents tab, its elements numbered as below](../../captures/aide/incidents.png)
 
 The Incidents tab shows the warnings and incidents noted by the broadcast, the indexing and the maintenance, from the most recent to the oldest.
 The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>, gives each of these helps as a tooltip, on the element itself.

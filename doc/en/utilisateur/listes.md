@@ -13,7 +13,7 @@
 
 The **Events**, **Sequences**, **Banks**, **Sounds** and **Feeds** tabs each give the list of all the elements of that type.
 
-![The list of events: the special, the shows, the background programmings and the fallback event, from the highest priority to the lowest](../../fr/captures/liste-evenements.png)
+![The list of events: the special, the shows, the background programmings and the fallback event, from the highest priority to the lowest](../captures/liste-evenements.png)
 
 | Tab | Columns | Order |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ The **Events**, **Sequences**, **Banks**, **Sounds** and **Feeds** tabs each giv
 | Sounds | ⚠️, artist, title, type, state, duration, location | by artist, then by title |
 | Feeds | name, address, number of streams that follow it | by name |
 
-- **Filter**: the « Filter… » field keeps the rows where a column contains the typed text, regardless of case and accents: `cafe` finds « Café à minuit », `stream` all the streams. The count says how many rows remain, « 2 sounds out of 340 ».
+- **Filter**: the « Filter… » field keeps the rows where a column contains the typed text, regardless of case and accents: `coffee` finds « Midnight Coffee », `stream` all the streams. The count says how many rows remain, « 2 sounds out of 340 ».
 - **Large list of sounds** ([#383](https://github.com/dascritch/machincast/issues/383)): the **Sounds** list first shows only its first 1,000 rows; the rest loads while scrolling down. The filter, the sorting and the count cover all the sounds, not only those already loaded, and **Export this table…** exports them all. This number is set in the [preferences](prise-en-main.md#preferences), **Interface** page.
 - **Anomalies** ([#327](https://github.com/dascritch/machincast/issues/327)): in the lists of events, sequences, banks and sounds, the first column, **⚠️**, marks with a ⚠️ each row that has a problem, and the row's tooltip says which. A click on its title groups the rows with an anomaly. Are anomalies: an empty sequence or event, which plays nothing; a bank without an active sound, which provides nothing, or which contains a corrupt or unsupported sound; a corrupt sound (unreadable or damaged file) or an unsupported one (file that is not readable sound), which the broadcast does not play. A disabled, expired or preview sound is not: it is intended, or waiting for the indexing. Typing `vide` (empty) in the filter keeps only the empty sequences and events. A sound outside the durations of a bank is only pointed out in the [card of this bank](sonores.md#card-of-a-bank) and in the relations of the [card of the sound](sonores.md#card-of-a-sound).
 - **Sorting**: a click on a column title sorts the list; a second one reverses the order. The **Priority** column of the events sorts by importance, not alphabetically: breaking ([#402](https://github.com/dascritch/machincast/issues/402)), special, show, background programming, fallback ([#272](https://github.com/dascritch/machincast/issues/272)). The time columns follow time ([#302](https://github.com/dascritch/machincast/issues/302)): the **Duration** of the sounds, from the shortest to the longest, then the files not measured yet, then the streams; the **Start** and the **End** of the events, from the earliest to the latest: first the recurring events, by hour, then the one-off events, by date, then those without a date; the **Recurrence**, from Monday to Sunday, then the events that do not come back.
@@ -36,7 +36,7 @@ The **Events**, **Sequences**, **Banks**, **Sounds** and **Feeds** tabs each giv
 
 All the tables of the interface are set the same way: the lists, the search, the incidents, the airplay of the On air tab and its tab, the simulation, and the tables of the cards.
 
-![The right-click on the titles of the list of sounds: one box per column, and « Reset the columns »](../../fr/captures/menu-colonnes.png)
+![The right-click on the titles of the list of sounds: one box per column, and « Reset the columns »](../captures/menu-colonnes.png)
 
 - **Width**: the columns fit their content at each reading of the table. To widen or narrow one, drag the right border of its title; from then on, the table keeps the chosen widths, and no longer fits by itself.
 - **Order**: dragging the title of a column moves it.
@@ -55,7 +55,7 @@ All the cards, of an event, a sequence, a bank, a sound or a feed, behave the sa
 - **Refusal**: an empty internal name, or one already taken by an element of the same type, is not saved; the card says why, and keeps its changes. Likewise if the database does not answer: « Saving impossible: … ».
 - **Errors in plain sight** ([#270](https://github.com/dascritch/machincast/issues/270)): the error is shown **at the top of the card**, framed by a red border, and each field at fault is preceded by ⚠️: the internal name for an empty or already taken name, the start and the end for an end that does not follow the start, the priority, the start and the end for an overlap. It stays until the next **Save**, **Cancel**, or the card is read again. An impossible deletion or restoration is shown the same way. The bottom of the card only keeps what informs: files ignored from a drop, element deleted.
 
-![The card of the show « Matinale » refused: « The internal name is mandatory. » at the top, on a red border, and ⚠️ before « Internal name »](../../fr/captures/fiche-erreur.png)
+![The card of the show « Morning Show » refused: « The internal name is mandatory. » at the top, on a red border, and ⚠️ before « Internal name »](../captures/fiche-erreur.png)
 
 - **Closing a modified card**, by its tab or by closing the window, asks what to do: **Save** (<kbd>Enter</kbd>), **Abandon**, or **Cancel** (<kbd>Escape</kbd>), which keeps it open.
 - **During the modification**, what an indexing or the broadcast changes in the database (a sound attached to a bank, a sound that expires) is kept on saving.
@@ -77,7 +77,7 @@ In the **Sounds** and **Banks** lists, several rows can be selected at once, wit
 
 To create a variant of an event, a sequence or a bank, **Duplicate** makes a copy of it: the button at the foot of its card, or the right-click on its row. The button is only active for a saved element, without changes under way.
 
-The copy opens in a new tab, for instance « New sequence, copy of Passage pub ». **Nothing is saved until Save is clicked.** Its internal name is that of the original followed by « (copy) », then « (copy 2) »…; change it before saving.
+The copy opens in a new tab, for instance « New sequence, copy of Ad break ». **Nothing is saved until Save is clicked.** Its internal name is that of the original followed by « (copy) », then « (copy 2) »…; change it before saving.
 
 | Copy of a | It keeps | It does not have |
 | --- | --- | --- |

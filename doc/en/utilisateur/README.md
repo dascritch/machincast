@@ -8,14 +8,14 @@ Installing the machine, the commands and the configuration are in the [administr
 
 The screenshots show the interface in French, the language of the demonstration station; in an English session, the interface shows the English names used in this guide.
 
-![The On air tab of MachinCast: the time, the current sound, the next one, the on-air VU meter and the history of the last hours](../../fr/captures/accueil.png)
+![The On air tab of MachinCast: the time, the current sound, the next one, the on-air VU meter and the history of the last hours](../captures/accueil.png)
 
 ## The air in a few words
 
 MachinCast runs the station on its own, outside live shows, from four kinds of elements:
 
 - a **sound** is an audio file (a song, a jingle, an advert) or a **stream**, an audio feed received over the Internet, such as an outside broadcast;
-- a **bank** is a pool of sounds, for instance « Musique rotation lourde » (heavy rotation): each time it is called, it provides **a single one**, in order or at random;
+- a **bank** is a pool of sounds, for instance « Music heavy rotation »: each time it is called, it provides **a single one**, in order or at random;
 - a **sequence** is a series of sounds and banks played in one block, like an advertising break;
 - an **event** is a slot of the schedule, with its list: a **background programming**, which holds the air when nothing else is planned, a **show** or a **special**, which take over at their time.
 

@@ -1,6 +1,6 @@
 # Help on the card of an event
 
-![The card of an event, its elements numbered as below](../../../fr/captures/aide/fiche-evenement.png)
+![The card of an event, its elements numbered as below](../../captures/aide/fiche-evenement.png)
 
 An event places a playlist in the schedule: a special, a show, a background programming, or a fallback.
 The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>, gives each of these helps as a tooltip, on the element itself.

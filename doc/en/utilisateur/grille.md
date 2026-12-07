@@ -14,7 +14,7 @@ Cards open in their tab, from the lists ([Lists and actions](listes.md)), the On
 
 The card of an event opens in a tab named « Event: » followed by its name; **New event**, in the list of events, opens an empty card, with the `Show` priority.
 
-![The card of the show « Matinale »: its names, its priority, its schedule from Monday to Friday from 07:00 to 09:00, and its list](../../fr/captures/fiche-evenement.png)
+![The card of the show « Morning Show »: its names, its priority, its schedule from Monday to Friday from 07:00 to 09:00, and its list](../captures/fiche-evenement.png)
 
 | Field | Role |
 | --- | --- |
@@ -46,7 +46,7 @@ The choice is greyed out, on **Replay the list**, without a checked end, and for
 
 - an empty internal name, or that of another event;
 - a show or a special without a start, or an end that does not follow the start;
-- an **overlap** with another event of the same priority, recurring occurrences included: « Overlaps the event “Journal”, of the same priority, on 21/10/2026 at 09:00. ». Only what overlaps from now on counts: what the schedule has already broadcast blocks nothing, and a current overlap is dated at the present moment;
+- an **overlap** with another event of the same priority, recurring occurrences included: « Overlaps the event “News”, of the same priority, on 21/10/2026 at 09:00. ». Only what overlaps from now on counts: what the schedule has already broadcast blocks nothing, and a current overlap is dated at the present moment;
 - a priority changed for a fallback event that a stream or an event designates;
 - **Switch to a fallback** without a fallback chosen.
 
@@ -80,7 +80,7 @@ The choice is greyed out, on **Replay the list**, without a checked end, and for
 
 The card of a [sequence](antenne.md#sequences) opens in a tab named « Sequence: » followed by its name; **New sequence** opens an empty card.
 
-![The card of the sequence « Passage pub »: a jingle, two calls to the « Publicité » bank, the station ID](../../fr/captures/fiche-sequence.png)
+![The card of the sequence « Ad break »: a jingle, two calls to the « Advertising » bank, the station ID](../captures/fiche-sequence.png)
 
 | Field | Role |
 | --- | --- |
@@ -98,7 +98,7 @@ The card of a [sequence](antenne.md#sequences) opens in a tab named « Sequence:
 
 The **Calendar**, second tab, always open right after the On air tab, without a cross to close it ([#307](https://github.com/dascritch/machincast/issues/307)), shows what is planned, and what has been broadcast; **View → Open the Time grid tab**, or <kbd>Shift</kbd>+<kbd>F2</kbd>, brings it to the front. It opens on the week of the day, from Monday to Sunday; a red line marks the current time.
 
-![The calendar of the week: the Matinale and the Journal from Monday to Friday, Friday's Matinale skipped and hatched, a special on Saturday, and to the right of each past day what was really broadcast](../../fr/captures/calendrier.png)
+![The calendar of the week: the Morning Show and the News from Monday to Friday, Friday's Morning Show skipped and hatched, a special on Saturday, and to the right of each past day what was really broadcast](../captures/calendrier.png)
 
 - **Navigating** ([#326](https://github.com/dascritch/machincast/issues/326)): at the start of the line, « Today » comes back to the week, or the day, of today; « ◀ Before » and « After ▶ » move to the week, or the day, before or after, up to 28 days after today. Towards the past, the calendar stops at the expiry duration, 60 days by default, set in the [preferences](prise-en-main.md#preferences), **Database** page: the database has nothing older ([#269](https://github.com/dascritch/machincast/issues/269)). In the week of this limit, the earlier days are greyed out and empty. The drop-down list at the end of the line chooses the view: « Day » shows a single day; « Week » goes back to the week.
 - **Naming the blocks** ([#666](https://github.com/dascritch/machincast/issues/666)): the « Private view » / « Displayed titles » list names each block by the name of the event, the team's, or by its displayed title, its public name, the listeners'; an event without a public name keeps its name. The choice stays from one opening to the next.
@@ -132,7 +132,7 @@ A skipped session stays in the calendar, **hatched**: in its place, the air play
 
 **View → Open the Simulation tab** checks a schedule before it goes on air: it shows what would be broadcast over a period, without playing or changing anything.
 
-![The simulation of the end of the morning: the planned plays, no warning or incident](../../fr/captures/simulation.png)
+![The simulation of the end of the morning: the planned plays, no warning or incident](../captures/simulation.png)
 
 - **Period**: from the start to the end, to the minute. When opened, from the current time to the same time the next day.
 - **Simulate**: the broadcast replays the period according to its rules, from the real history: position in each list, cycle of each bank, number of plays of each sound. Nothing is written to the database, no sound is played, and the interface stays usable meanwhile. Each simulation draws at random.
