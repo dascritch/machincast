@@ -71,7 +71,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"At each change of event or title": "À chaque changement d'événement ou de titre",
 		"At each change of the grid, and every hour": "À chaque changement de la grille, et chaque heure",
 		"Grid published": "Grille publiée",
-		"Mark the reruns: “(rediffusion du 02/12/2026)” in the models": (
+		"Mark the reruns: “(rerun of 02/12/2026)” in the models": (
 			"Signaler les rediffusions : « (rediffusion du 02/12/2026) » dans les modèles"
 		),
 		"show.rerun, the start of the replayed session, for the templates; without it, a rerun is a session like"

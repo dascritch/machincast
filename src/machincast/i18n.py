@@ -247,6 +247,18 @@ def decimal(number: str) -> str:
 	return number
 
 
+DOCUMENTED = ("en", "fr")
+"""Les langues de la documentation de MachinCast, chacune dans doc/<langue>."""
+
+
+def documented() -> str:
+	"""La langue de la documentation que MachinCast ouvre : celle de la session, ou l'anglais pour une langue que la
+	documentation n'a pas (https://github.com/dascritch/machincast/issues/769)."""
+	if _language in DOCUMENTED:
+		return _language
+	return "en"
+
+
 def whole(number: int) -> str:
 	"""Un nombre entier écrit avec le séparateur des milliers de la langue : « 44 100 » en français, « 44,100 » en
 	anglais (https://github.com/dascritch/machincast/issues/768)."""

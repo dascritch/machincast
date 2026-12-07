@@ -68,6 +68,20 @@ Fonctionnalité: Langue des messages
 			| LANG=en_US.UTF-8 | « file », « stream »    | fallback | starts   | 10.0  | 0:40.00 | 44,100 Hz |
 			| LANG=fr_FR.UTF-8 | « fichier », « stream » | secours  | commence | 10,0  | 0:40,00 | 44 100 Hz |
 
+	Plan du scénario: L'aide et la documentation que MachinCast ouvre sont dans la langue de la session
+		https://github.com/dascritch/machincast/issues/769 : l'interface ouvrait toujours la documentation française.
+		Quand je demande l'aide et la documentation que MachinCast ouvre dans une session « <variables> »
+		Alors le guide de l'antenne est « <guide> »
+		Et la page d'aide de la liste des banques est « <aide> »
+		Et l'aide contextuelle de l'heure dit « <infobulle> »
+		Et la spécification de l'intranet est « <spécification> »
+		Et la case des rediffusions du plugin push se nomme « <case> »
+
+		Exemples:
+			| variables        | guide                        | aide                                     | infobulle                                                           | spécification                       | case                                                                  |
+			| LANG=en_US.UTF-8 | doc/en/utilisateur/README.md | doc/en/utilisateur/aide/liste-banques.md | the time of the workstation, to the second; its tooltip gives the date. | doc/en/spec.md#13-intranet-and-api  | Mark the reruns: “(rerun of 02/12/2026)” in the models               |
+			| LANG=fr_FR.UTF-8 | doc/fr/utilisateur/README.md | doc/fr/utilisateur/aide/liste-banques.md | l'heure du poste, à la seconde ; son infobulle donne la date.       | doc/fr/spec.md#13-intranet-et-api   | Signaler les rediffusions : « (rediffusion du 02/12/2026) » dans les modèles |
+
 	Scénario: Un message du log, gardé en anglais, se traduit à l'affichage
 		Alors le message « dropped stream » du log s'affiche « flux tombé »
 		Et le message « No stream follows it. » du log s'affiche « Aucun stream ne le suit. »

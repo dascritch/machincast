@@ -18,16 +18,16 @@ Its section, as the window writes it, or by hand:
 enabled = ["timely_station_id"]
 
 [plugins.timely_station_id]
-# Le nom interne de la banque des station ID à jouer ; obligatoire.
+# The internal name of the bank of station IDs to play; required.
 bank = "Station ID"
-# Les autres identifiants de la station, des banques (un jingle saisonnier qui dit le nom de la radio) : un de leurs
-# passages compte comme un station ID ; facultatif.
-watched = ["Jingles saisonniers"]
-# L'écart voulu entre deux station ID, en minutes ; 12 et 18 par défaut.
+# The other identifiers of the station, banks (a seasonal jingle that says the name of the radio): each of their
+# plays counts as a station ID; optional.
+watched = ["Seasonal jingles"]
+# The wanted gap between two station IDs, in minutes; 12 and 18 by default.
 minimum = 12
 maximum = 18
-# « before » : le station ID passe avant le morceau qui ferait dépasser le maximum, au plus tôt après le minimum ;
-# « after » : il passe au premier choix après le maximum, sans avancer aucun morceau. « before » par défaut.
+# "before": the station ID plays before the track that would go beyond the maximum, at the earliest after the minimum;
+# "after": it plays at the first choice after the maximum, without bringing any track forward. "before" by default.
 placement = "before"
 ```
 

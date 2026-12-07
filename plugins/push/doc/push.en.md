@@ -104,7 +104,7 @@ The grid of the shows and the specials is published as a calendar, for the hosts
 1. A destination that drops the files where a calendar can read them: the PHP implant of our website, for example.
 2. **New publication…**, `grille`, with the **At each change of the grid, and every hour** trigger, ticked towards this destination.
 	**Grid published** sets the days it covers, from the start of the day: 14 by default, from 1 to 92.
-	**Mark the reruns**, unticked by default, has the models write « (rediffusion du 02/12/2026) » after the name of a rerun (« Reruns » plugin, [#664](https://github.com/dascritch/machincast/issues/664)); unticked, a rerun is a session like any other, under the name of the rerun show.
+	**Mark the reruns**, unticked by default, has the models write « (rerun of 02/12/2026) » (« (rediffusion du 02/12/2026) » in French) after the name of a rerun (« Reruns » plugin, [#664](https://github.com/dascritch/machincast/issues/664)); unticked, a rerun is a session like any other, under the name of the rerun show.
 3. **Add a document…**, **Grid, in iCalendar**: the `grille.ics` document, of type `text/calendar`.
 	**Grid, in HTML** likewise adds `grille.html`, a table to embed in a page of the website, each row in the colour of its show when the « Show colours » plugin is enabled.
 	**Grid, in hour grid (HTML)** adds `grille_horaire.html`, the hour grid of the agenda of the intranet, a self-contained page, in the same colours ([#715](https://github.com/dascritch/machincast/issues/715)).

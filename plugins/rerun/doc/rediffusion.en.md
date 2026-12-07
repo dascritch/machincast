@@ -48,4 +48,4 @@ In the Events tab, its recurrence is « Rerun of “Matinale”, D+1 », and its
 ## The published calendar
 
 The calendar that the « Push » plugin publishes ([#303](https://github.com/dascritch/machincast/issues/303)) shows a rerun under the public name of the rerun show, the one that an alternating slot played.
-Ticked in the publication, **Mark the reruns** adds « (rediffusion du 02/12/2026) » to it; unticked, by default, nothing tells it apart from another session.
+Ticked in the publication, **Mark the reruns** adds « (rerun of 02/12/2026) » (« (rediffusion du 02/12/2026) » in French) to it; unticked, by default, nothing tells it apart from another session.

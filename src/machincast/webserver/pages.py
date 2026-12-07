@@ -20,7 +20,7 @@ from typing import Any
 
 from machincast import __version__
 from machincast.clock import Clock, SystemClock
-from machincast.i18n import _
+from machincast.i18n import _, documented
 
 # Sans Qt : machincast.interface.version ne lit que git, pour situer l'installation.
 from machincast.interface import version
@@ -33,8 +33,10 @@ from machincast.webserver.sessions import Session
 
 log = logging.getLogger(__name__)
 
-SPECIFICATION = "doc/fr/spec.md#13-intranet-et-api"
-"""L'intranet et son API, dans la spécification."""
+SPECIFICATIONS = {"fr": "doc/fr/spec.md#13-intranet-et-api"}
+SPECIFICATION = SPECIFICATIONS.get(documented(), "doc/en/spec.md#13-intranet-and-api")
+"""L'intranet et son API, dans la spécification de la langue de la session
+(https://github.com/dascritch/machincast/issues/769)."""
 
 
 def guide() -> str:

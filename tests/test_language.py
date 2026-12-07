@@ -5,10 +5,13 @@ import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast import catalog, i18n
+
+ROOT = Path(__file__).resolve().parents[1]
 
 scenarios("language.feature")
 
@@ -175,6 +178,55 @@ def timeline_text(context: Context, text: str) -> None:
 @then(parsers.parse("44100 Hz s'écrivent « {text} » dans la pré-écoute"))
 def frequency_text(context: Context, text: str) -> None:
 	assert _line(context, 5) == text
+
+
+@when(
+	parsers.parse("je demande l'aide et la documentation que MachinCast ouvre dans une session « {variables} »"),
+	target_fixture="context",
+)
+def opened_documentation(variables: str) -> Context:
+	"""https://github.com/dascritch/machincast/issues/769 : chaque valeur sur sa ligne, dans l'ordre des étapes ; le
+	plugin push par son répertoire source."""
+	program = (
+		"from machincast.interface import tab_help, version\n"
+		"from machincast.webserver import pages\n"
+		"from machincast_push.texts import t\n"
+		"print(version.DOCUMENTATION)\n"
+		"print(tab_help.address('list:bank', 'https://exemple/blob/main/' + version.DOCUMENTATION).split('/main/')[1])\n"
+		"print(tab_help.read('on_air')[0].text)\n"
+		"print(pages.SPECIFICATION)\n"
+		"print(t('Mark the reruns: “(rerun of 02/12/2026)” in the models'))\n"
+	)
+	environment = _session(variables) | {"PYTHONPATH": str(ROOT / "plugins" / "push" / "src")}
+	process = subprocess.run(
+		[sys.executable, "-c", program], capture_output=True, text=True, timeout=60, env=environment, cwd=ROOT
+	)
+	return Context(process=process)
+
+
+@then(parsers.parse("le guide de l'antenne est « {path} »"))
+def guide_path(context: Context, path: str) -> None:
+	assert _line(context, 0) == path
+
+
+@then(parsers.parse("la page d'aide de la liste des banques est « {path} »"))
+def help_path(context: Context, path: str) -> None:
+	assert _line(context, 1) == path
+
+
+@then(parsers.parse("l'aide contextuelle de l'heure dit « {text} »"))
+def help_entry(context: Context, text: str) -> None:
+	assert _line(context, 2) == text
+
+
+@then(parsers.parse("la spécification de l'intranet est « {path} »"))
+def specification_path(context: Context, path: str) -> None:
+	assert _line(context, 3) == path
+
+
+@then(parsers.parse("la case des rediffusions du plugin push se nomme « {label} »"))
+def reruns_label(context: Context, label: str) -> None:
+	assert _line(context, 4) == label
 
 
 @then(parsers.re("l'indexeur et la liste des sonores les nomment (?P<names>.+)"))

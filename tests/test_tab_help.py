@@ -119,3 +119,24 @@ def not_opened(interface: Context, title: str) -> None:
 @then(parsers.parse("l'onglet « {title} » est ouvert"))
 def opened_tab(interface: Context, title: str) -> None:
 	assert title in _titles(interface)
+
+
+@then("chaque page d'aide de doc/fr/utilisateur/aide a sa page anglaise, aux mêmes éléments et aux mêmes numéros")
+def english_pages() -> None:
+	"""Un élément par son numéro et son widget ; son nom et son texte se traduisent."""
+	french = tab_help.PAGES.parents[2] / "fr" / "utilisateur" / "aide"
+	different = []
+	for page in sorted(french.glob("*.md")):
+		english = french.parents[2] / "en" / "utilisateur" / "aide" / page.name
+		found = []
+		for entries in (
+			tab_help.entries(page.read_text(encoding="utf-8")),
+			tab_help.entries(english.read_text(encoding="utf-8")),
+		):
+			described = []
+			for entry in entries:
+				described.append((entry.number, entry.widget))
+			found.append(described)
+		if (not found[0]) or (found[0] != found[1]):
+			different.append(page.name)
+	assert not different, different

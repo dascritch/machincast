@@ -136,7 +136,7 @@ authentication = "bearer"
 token = "…"
 ```
 
-The « Parameters » step of `./install.sh` (`.venv/bin/python -m machincast.installation parameters --config machincast.toml`) writes them into the production database, then removes each secret from the file, replaced by a comment, `# token : enregistré chiffré en base le 2026-12-01, retiré de ce fichier`; the other lines and the comments stay.
+The « Parameters » step of `./install.sh` (`.venv/bin/python -m machincast.installation parameters --config machincast.toml`) writes them into the production database, then removes each secret from the file, replaced by a comment, `# token : stored encrypted in the database on 2026-12-01, removed from this file`; the other lines and the comments stay.
 At each installation, and at each start of Machin player and Machin interface, a parameter of the file is read again if it is missing from the database, or if the file has been modified after its last modification in the database: its plain settings replace those of the database, its secrets are added to it, and the secrets already imported stay in the database.
 A channel set in the interface after the last modification of the file therefore keeps its settings.
 The playout service, under its own account, cannot always rewrite the file: it then imports the secrets without removing them, and its journal says to run `./install.sh`, which removes them.

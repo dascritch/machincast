@@ -150,7 +150,7 @@ class PublicationsTab(QWidget):
 		self.days.setRange(1, model.MOST_GRID_DAYS)
 		self.days.setValue(model.GRID_DAYS)
 		self.days.setSuffix(t(" days, from the start of the day"))
-		self.reruns = QCheckBox(t("Mark the reruns: “(rediffusion du 02/12/2026)” in the models"), self)
+		self.reruns = QCheckBox(t("Mark the reruns: “(rerun of 02/12/2026)” in the models"), self)
 		self.reruns.setObjectName("reruns")
 		self.reruns.setToolTip(
 			t(

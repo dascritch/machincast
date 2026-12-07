@@ -19,9 +19,9 @@ Its section, as the window writes it, or by hand:
 enabled = ["loudness_normalization"]
 
 [plugins.loudness_normalization]
-# La sonie visée, en LUFS, de -40 à -5 ; -23 par défaut (EBU R128).
+# The target loudness, in LUFS, from -40 to -5; -23 by default (EBU R128).
 target = -23.0
-# Le plafond de crête, en dBFS, de -12 à 0 ; -1 par défaut : la crête d'un sonore, gain compris, ne le dépasse jamais.
+# The peak ceiling, in dBFS, from -12 to 0; -1 by default: the peak of a sound, gain included, never goes beyond it.
 ceiling = -1.0
 ```
 
