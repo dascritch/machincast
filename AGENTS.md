@@ -48,6 +48,11 @@ sudo -u postgres psql -c "GRANT machincast_player, machincast_indexer, machincas
 ruff check . && ruff format --check . && mypy --strict src/
 shellcheck -x install.sh bin/Machin bin/i18n.bash bash-completion/Machin tests/wrapper/*.bash tests/wrapper/*.bats
 
+# Métriques et qualité du code (harnais, https://github.com/dascritch/machincast/issues/738)
+python -m harness.metrics
+python -m harness.quality
+pytest --noconftest harness/tests
+
 # Tests : configuration tests/configuration-test.toml, ou celle désignée par MACHINCAST_CONFIG_TEST
 # (les scénarios de base de données sont ignorés si PostgreSQL est injoignable)
 pytest
@@ -84,6 +89,7 @@ Lire le bloc correspondant **avant** de modifier le code concerné :
 | `Machin_interface` | [doc/fr/regles/interface.md](doc/fr/regles/interface.md) |
 | Wrapper `Machin`, configuration, `install.sh` | [doc/fr/regles/wrapper.md](doc/fr/regles/wrapper.md) |
 | Plugins | [doc/fr/developpement/plugins.md](doc/fr/developpement/plugins.md) |
+| Métriques de code et harnais | [doc/fr/developpement/metriques.md](doc/fr/developpement/metriques.md) |
 
 ## Impératifs
 
@@ -97,3 +103,4 @@ Lire le bloc correspondant **avant** de modifier le code concerné :
 - **MachinCast ne modifie, ne remplace ni n'efface que les fichiers de sa liste**, `fichiers-machincast.txt`, à côté de la configuration, où il inscrit ceux qu'il crée ; jamais un autre fichier ([#652](https://github.com/dascritch/machincast/issues/652), `machincast.created_files`, voir [doc/fr/regles/developpement.md](doc/fr/regles/developpement.md#fichiers-sonores)).
 - **Les droits d'un répertoire personnel (`~`) ou d'une arborescence du système (`/etc`, `/usr`, `/media`, `/mnt`…) ne changent jamais** ([#381](https://github.com/dascritch/machincast/issues/381), `machincast.access.sensitive_tree`).
 - Un ticket n'est terminé que si ses fonctions et actions externes sont documentées pour les humains : voir la [definition of done](doc/fr/regles/developpement.md#definition-of-done).
+- **Toute page ajoutée ou modifiée dans un dossier de documentation (`doc/fr/<guide>/`) doit figurer dans son sommaire `doc/fr/<guide>/README.md`** ([#74](https://github.com/dascritch/machincast/issues/74), [tests.md](doc/fr/regles/tests.md)).
