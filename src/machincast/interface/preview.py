@@ -57,7 +57,7 @@ from machincast import created_files, service  # noqa: E402
 from machincast.antenna_port import Unavailable, monitor_source  # noqa: E402
 from machincast.audio import PLAYER, PREVIEW, create_output  # noqa: E402
 from machincast.configuration import Audio, AudioOutput, Crossfades  # noqa: E402
-from machincast.i18n import _, decimal  # noqa: E402
+from machincast.i18n import _, decimal, whole  # noqa: E402
 from machincast.interface import binding, display, preferences, states  # noqa: E402
 from machincast.interface.live_wave import LiveWave  # noqa: E402
 from machincast.interface.monitor import port_name  # noqa: E402
@@ -817,7 +817,7 @@ class PreviewWindow(QWidget):
 		ui.bitrate.setText((player.bitrate_in_kbits()) or (display.EMPTY))
 		ui.sampling.setText(display.EMPTY)
 		if player.frequency is not None:
-			ui.sampling.setText(f"{player.frequency:,} Hz".replace(",", " "))
+			ui.sampling.setText(f"{whole(player.frequency)} Hz")
 		ui.channels.setText(display.EMPTY)
 		if player.channels is not None:
 			ui.channels.setText(

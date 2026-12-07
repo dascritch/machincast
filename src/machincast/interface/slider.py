@@ -83,4 +83,4 @@ class DurationSlider(QWidget):
 		self.value_label.setText(self._write(self.value()))
 
 	def _write(self, seconds: float) -> str:
-		return f"{preferences.FRENCH.toString(seconds, 'f', self._decimals)} s"
+		return f"{preferences.NUMBERS.toString(seconds, 'f', self._decimals)} s"

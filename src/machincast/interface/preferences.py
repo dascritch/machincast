@@ -44,7 +44,7 @@ from PySide6.QtGui import QIcon, QStandardItemModel
 from PySide6.QtWidgets import QCheckBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QLabel, QVBoxLayout, QWidget
 
 from machincast import blank_cards as blank_cards_module
-from machincast import created_files
+from machincast import created_files, i18n
 from machincast import notes as notes_module
 from machincast import service as service_module
 from machincast.blank_cards import BlankCards
@@ -81,8 +81,9 @@ from machincast.service import ABSENT, ServiceState
 from machincast.shared.fades import LABELS, POSITIONS, Position
 from machincast.webserver import network
 
-FRENCH = QLocale(QLocale.Language.French, QLocale.Country.France)
-"""Les durées s'écrivent avec une virgule."""
+NUMBERS = QLocale(i18n.current())
+"""Les nombres des champs s'écrivent à la façon de la langue de l'interface, pas à celle du poste : « 10,0 » en
+français, « 10.0 » en anglais (https://github.com/dascritch/machincast/issues/768)."""
 GRANULARITIES: tuple[tuple[Granularity, str], ...] = (
 	("tenth", _("To the tenth of a second")),
 	("second", _("To the second")),
@@ -276,7 +277,7 @@ def _write_blank_cards(document: tomlkit.TOMLDocument, blank: BlankCards) -> Non
 def set_(field: QDoubleSpinBox, granularity: Granularity, maximum: timedelta) -> None:
 	"""Le pas, les décimales et la durée maximale d'un champ de crossfade."""
 	decimals, step = STEPS[granularity]
-	field.setLocale(FRENCH)
+	field.setLocale(NUMBERS)
 	field.setDecimals(decimals)
 	field.setSingleStep(step)
 	field.setMaximum(maximum.total_seconds())
@@ -603,12 +604,12 @@ class PreferencesWindow(QDialog):
 			box.setChecked(duration is not None)
 			if duration is not None:
 				field.setValue(duration.total_seconds())
-		ui.silence_threshold.setLocale(FRENCH)
+		ui.silence_threshold.setLocale(NUMBERS)
 		ui.silence_threshold.setValue(all_.silence_threshold)
 		ui.dead_air_fallback.setChecked(all_.dead_air.fallback)
-		ui.dead_air_duration.setLocale(FRENCH)
+		ui.dead_air_duration.setLocale(NUMBERS)
 		ui.dead_air_duration.setValue(all_.dead_air.duration.total_seconds())
-		ui.dead_air_threshold.setLocale(FRENCH)
+		ui.dead_air_threshold.setLocale(NUMBERS)
 		ui.dead_air_threshold.setValue(all_.dead_air.threshold)
 		ui.retention.setValue(all_.retention)
 		self._show_daily(all_.daily, timers=timers)
@@ -898,7 +899,7 @@ class PreferencesWindow(QDialog):
 		"""Les champs suivent la granularité choisie ; la durée maximale fait au moins un pas."""
 		ui = self.ui
 		decimals, step = STEPS[self._chosen()]
-		ui.maximum.setLocale(FRENCH)
+		ui.maximum.setLocale(NUMBERS)
 		ui.maximum.setDecimals(decimals)
 		ui.maximum.setSingleStep(step)
 		ui.maximum.setMinimum(step)

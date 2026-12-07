@@ -52,6 +52,22 @@ Fonctionnalité: Langue des messages
 			| LANG=en_US.UTF-8 | « preview », « active », « disabled », « expired », « corrupt », « unsupported », « missing » |
 			| LANG=fr_FR.UTF-8 | « aperçu », « actif », « désactivé », « expiré », « erroné », « non supporté », « introuvable » |
 
+	Plan du scénario: Les libellés et les nombres de l'interface suivent la langue de la session
+		https://github.com/dascritch/machincast/issues/768 : « fichier », « secours », « commence » et les nombres à la
+		française restaient tels quels dans l'interface en anglais.
+		Quand je demande les libellés et les nombres de l'interface dans une session « <variables> »
+		Alors les types d'un sonore se nomment <types>
+		Et la priorité de secours se nomme « <secours> »
+		Et le fondu qui commence au silence détecté se dit « <commence> »
+		Et 10 secondes s'écrivent « <champ> » dans un champ de durée
+		Et 40 secondes s'écrivent « <frise> » sur une frise
+		Et 44100 Hz s'écrivent « <fréquence> » dans la pré-écoute
+
+		Exemples:
+			| variables        | types                  | secours  | commence | champ | frise   | fréquence |
+			| LANG=en_US.UTF-8 | « file », « stream »    | fallback | starts   | 10.0  | 0:40.00 | 44,100 Hz |
+			| LANG=fr_FR.UTF-8 | « fichier », « stream » | secours  | commence | 10,0  | 0:40,00 | 44 100 Hz |
+
 	Scénario: Un message du log, gardé en anglais, se traduit à l'affichage
 		Alors le message « dropped stream » du log s'affiche « flux tombé »
 		Et le message « No stream follows it. » du log s'affiche « Aucun stream ne le suit. »

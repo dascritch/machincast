@@ -5353,6 +5353,14 @@ msgid "on air"
 msgstr "à l'antenne"
 
 #: machincast/interface/lists.py
+msgid "file"
+msgstr "fichier"
+
+#: machincast/interface/lists.py
+msgid "stream"
+msgstr "stream"
+
+#: machincast/interface/lists.py
 #: machincast/player/broadcast_types.py
 #: machincast/webserver/calendar.py
 msgid "breaking"
@@ -5375,6 +5383,12 @@ msgstr "émission"
 #: machincast/webserver/calendar.py
 msgid "background programming"
 msgstr "fil musical"
+
+#: machincast/interface/lists.py
+#: machincast/player/broadcast_types.py
+#: machincast/webserver/calendar.py
+msgid "fallback"
+msgstr "secours"
 
 #: machincast/interface/lists.py
 msgid "descending order of the sounds table"
@@ -7978,11 +7992,6 @@ msgstr "niveau moyen {level:.1f} dB"
 msgid "Next {rank}"
 msgstr "Suivant {rank}"
 
-#: machincast/player/broadcast_types.py
-#: machincast/webserver/calendar.py
-msgid "fallback"
-msgstr "secours"
-
 #: machincast/player/engine.py
 msgid ""
 "audioconvert or audioresample not found, install gstreamer1.0-plugins-base"
@@ -9118,6 +9127,10 @@ msgstr "{program} ne répond pas"
 #, python-brace-format
 msgid "{program} failed"
 msgstr "{program} a échoué"
+
+#: machincast/shared/fades.py
+msgid "starts"
+msgstr "commence"
 
 #: machincast/shared/fades.py
 msgid "is ongoing"
