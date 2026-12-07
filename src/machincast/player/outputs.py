@@ -28,7 +28,6 @@ la diffusion ; elle est de nouveau signalée si elle redevient inaccessible apr�
 
 import csv
 import functools
-import html
 import io
 import logging
 import os
@@ -42,11 +41,11 @@ from pathlib import Path
 import psycopg
 from psycopg.rows import TupleRow
 
-from machincast import created_files
+from machincast import created_files, templating
 from machincast.configuration import Configuration, Metadata
 from machincast.configuration import Outputs as Paths
 from machincast.conversion import boolean_or_none, text_or_none
-from machincast.i18n import N_, _, current, logged
+from machincast.i18n import N_, _, logged
 from machincast.player import queries
 from machincast.player.saving import Play, record
 from machincast.protection import check_writing
@@ -230,8 +229,22 @@ def read_plays(
 	return plays
 
 
+@dataclass(frozen=True)
+class Shown:
+	"""Un passage tel que la page publique le montre : son heure, et son texte public."""
+
+	iso: str
+	hour: str
+	text: str
+
+
+def _shown(line: Line, metadata: Metadata) -> Shown:
+	return Shown(line.start.isoformat(), f"{line.start.astimezone():%H:%M}", public_text(line, metadata))
+
+
 def public_page(lines: list[Line], metadata: Metadata, instant: datetime) -> str:
-	"""Page HTML publique : le sonore à l'antenne, puis les précédents, masquage appliqué."""
+	"""Page HTML publique : le sonore à l'antenne, puis les précédents, masquage appliqué ; du gabarit
+	public_page.html.jinja (https://github.com/dascritch/machincast/issues/736)."""
 	if (lines) and (lines[0].end is None):
 		ongoing = lines[0]
 	else:
@@ -240,52 +253,20 @@ def public_page(lines: list[Line], metadata: Metadata, instant: datetime) -> str
 		previous_list = lines[1:]
 	else:
 		previous_list = lines
-	name = html.escape(metadata.public_text)
-
-	def play(line: Line) -> str:
-		text = html.escape(public_text(line, metadata))
-		return f'<time datetime="{line.start.isoformat()}">{line.start.astimezone():%H:%M}</time> {text}'
-
-	on_air = name
+	on_air = None
 	if ongoing is not None:
-		on_air = play(ongoing)
-	line_list = []
+		on_air = _shown(ongoing, metadata)
+	shown_list = []
 	for previous in previous_list[:PREVIOUS_LIST]:
-		line_list.append(f"\t\t\t<li>{play(previous)}</li>")
-	items = "\n".join(line_list)
-	updated = _("Updated at {time}").format(
-		time=f'<time datetime="{instant.isoformat()}">{instant.astimezone():%H:%M:%S}</time>'
+		shown_list.append(_shown(previous, metadata))
+	return templating.DOCUMENTS.render(
+		"public_page.html.jinja",
+		name=metadata.public_text,
+		refresh=REFRESH,
+		on_air=on_air,
+		previous_list=shown_list,
+		updated=Shown(instant.isoformat(), f"{instant.astimezone():%H:%M:%S}", ""),
 	)
-	return f"""<!DOCTYPE html>
-<html lang="{current()}">
-<head>
-	<meta charset="utf-8">
-	<meta http-equiv="refresh" content="{REFRESH}">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>{_("{name}: on air").format(name=name)}</title>
-	<style>
-		body {{ font-family: system-ui, sans-serif; margin: 1rem auto; max-width: 40rem; padding: 0 1rem; }}
-		.en-cours p {{ font-size: 1.4rem; }}
-		ol {{ list-style: none; padding: 0; }}
-		time {{ font-variant-numeric: tabular-nums; margin-right: 0.5rem; opacity: 0.7; }}
-	</style>
-</head>
-<body>
-	<h1>{name}</h1>
-	<section class="en-cours">
-		<h2>{_("On air")}</h2>
-		<p>{on_air}</p>
-	</section>
-	<section>
-		<h2>{_("Previously")}</h2>
-		<ol class="precedents">
-{items}
-		</ol>
-	</section>
-	<footer><p>{updated}</p></footer>
-</body>
-</html>
-"""
 
 
 def playlist(lines: list[Line]) -> str:

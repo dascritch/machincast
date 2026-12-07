@@ -20,7 +20,6 @@ dit « (rediffusion du 02/12/2026) », une session annulée « (annulée) ». Av
 """
 
 import csv
-import html
 import io
 from collections.abc import Iterable
 from datetime import date, timedelta
@@ -28,6 +27,7 @@ from datetime import date, timedelta
 from PySide6.QtCore import QBuffer, QByteArray, QIODevice, QMarginsF
 from PySide6.QtGui import QPageLayout, QPageSize, QPdfWriter, QTextDocument
 
+from machincast import templating
 from machincast.i18n import current, short_date
 from machincast.shared.grid import DAY_NAMES
 from machincast.webserver import hour_grid
@@ -36,6 +36,8 @@ from machincast_calendar import printing
 from machincast_calendar.planning import CSV, HTML, WEEK, Options, Session
 from machincast_calendar.texts import t
 
+TEMPLATES = templating.Templates("machincast_calendar", gettext=t)
+"""Les gabarits du plugin, dans machincast_calendar/templates/, traduits par t."""
 PRIORITY_LABELS = {"show": "Show", "special": "Special"}
 MARGIN = 12.0
 """Les marges d'une page du PDF, en millimètres."""
@@ -51,14 +53,14 @@ def label(session: Session, options: Options) -> str:
 	return text
 
 
-def _metadata(session: Session, options: Options) -> str:
-	"""Les valeurs des champs choisis, chacune sur sa ligne, sous le nom."""
-	parts = []
+def _metadata(session: Session, options: Options) -> list[str]:
+	"""Les valeurs des champs choisis, dans l'ordre des options, sans les vides."""
+	values = []
 	for name in options.metadata:
 		value = session.metadata.get(name, "")
 		if value != "":
-			parts.append(f"<br>{hour_grid.metadata_html(value)}")
-	return "".join(parts)
+			values.append(value)
+	return values
 
 
 def hours(session: Session) -> str:
@@ -91,12 +93,6 @@ def day_title(day: date) -> str:
 	return f"{name[:1].upper()}{name[1:]} {short_date(day)}"
 
 
-def _cell_style(session: Session, options: Options) -> str:
-	if (not options.colours) or (session.colour is None):
-		return ""
-	return f' bgcolor="{session.colour}" style="background-color: {session.colour}; color: {session.text_colour}"'
-
-
 def _exported(session: Session, options: Options) -> Exported:
 	"""La session dans la grille horaire de l'intranet : son nom avec ses mentions, sa couleur, annulée hachurée, et ses
 	métadonnées sous son nom."""
@@ -111,7 +107,7 @@ def _exported(session: Session, options: Options) -> Exported:
 		end=session.end.astimezone(),
 		colour=colour,
 		skipped=session.cancelled,
-		details=_metadata(session, options).removeprefix("<br>"),
+		metadata=tuple(_metadata(session, options)),
 	)
 
 
@@ -139,42 +135,38 @@ def heading(options: Options, station: str) -> str:
 	return found
 
 
-def _day_html(day: date, sessions: list[Session], options: Options) -> str:
-	rows = []
-	for session in sessions:
-		style = _cell_style(session, options)
-		rows.append(
-			f"<tr><td>{session.start:%H:%M}</td><td>{session.end:%H:%M}</td>"
-			f"<td{style}>{html.escape(label(session, options))}{_metadata(session, options)}</td></tr>"
-		)
-	if not rows:
-		rows.append(f'<tr><td colspan="3"><i>{html.escape(t("No show"))}</i></td></tr>')
-	head = (
-		f'<tr><th width="12%">{html.escape(t("Start"))}</th><th width="12%">{html.escape(t("End"))}</th>'
-		f"<th>{html.escape(t('Show'))}</th></tr>"
-	)
-	return (
-		f"<h2>{html.escape(day_title(day))}</h2>"
-		f'<table class="day" width="100%" border="1" cellspacing="0" cellpadding="3">{head}{"".join(rows)}</table>'
-	)
+def _day_session(session: Session, options: Options) -> dict[str, object]:
+	"""Une session du planning par jour : ses heures, son nom avec ses mentions, sa couleur si l'option la demande, et
+	ses métadonnées, chacune un lien, une adresse e-mail, une image ou un texte (hour_grid.metadata_html)."""
+	colour = None
+	if options.colours:
+		colour = session.colour
+	values = []
+	for value in _metadata(session, options):
+		values.append(hour_grid.metadata_html(value))
+	return {
+		"start": f"{session.start:%H:%M}",
+		"end": f"{session.end:%H:%M}",
+		"label": label(session, options),
+		"colour": colour,
+		"text_colour": session.text_colour,
+		"metadata": values,
+	}
 
 
 def html_text(sessions: list[Session], options: Options, station: str = "") -> str:
-	"""Le planning en HTML, par semaine ou par jour."""
+	"""Le planning en HTML, par semaine, ou par jour, du gabarit days.html.jinja
+	(https://github.com/dascritch/machincast/issues/736)."""
 	if options.layout == WEEK:
 		return grid_document(sessions, options, station)
-	days = _by_day(sessions)
-	parts: list[str] = []
+	by_day = _by_day(sessions)
+	days = []
 	for day in _days(options):
-		parts.append(_day_html(day, days.get(day, []), options))
-	full_heading = heading(options, station)
-	return (
-		'<!DOCTYPE html>\n<html lang="fr"><head><meta charset="utf-8">'
-		f"<title>{html.escape(full_heading)}</title>"
-		"<style>body { font-family: sans-serif; } table { border-collapse: collapse; } th { text-align: left; }"
-		"</style></head>"
-		f"<body><h1>{html.escape(full_heading)}</h1>{''.join(parts)}</body></html>\n"
-	)
+		day_sessions = []
+		for session in by_day.get(day, []):
+			day_sessions.append(_day_session(session, options))
+		days.append({"title": day_title(day), "sessions": day_sessions})
+	return TEMPLATES.render("days.html.jinja", heading=heading(options, station), days=days)
 
 
 def csv_text(sessions: list[Session], options: Options) -> str:

@@ -2268,6 +2268,8 @@ Les décomptes des sonores, le temps restant du sonore en cours et l'attente du 
 - L'échappement HTML est automatique ; une variable absente est une erreur (`StrictUndefined`).
 - Les textes passent par `_()`, celui de MachinCast : `machincast.catalog` relève les `_("…")` des gabarits, comme ceux du code.
 - La page et ses routes d'un plugin rendent ses gabarits, ou ceux de l'intranet, par `Tools.render`.
+- La grille horaire du calendrier et sa liste hCalendar en viennent aussi ([#736](https://github.com/dascritch/machincast/issues/736)) : `hour_grid.html.jinja`, `hour_grid_document.html.jinja`, `hcalendar.html.jinja`, `vcalendar.html.jinja` et `metadata.html.jinja`.
+- Les documents autonomes de MachinCast, hors de l'intranet, viennent de `machincast/templates/`, réglés de même (`machincast.templating`) : la page publique de la diffusion, la simulation, l'audit de l'indexation et l'export de l'onglet Airplay, qui étendent tous `document.html.jinja`.
 
 L'accueil, `GET /`, titré « MachinCast - » et le nom de la radio, et non « Accueil » ([#598](https://github.com/dascritch/machincast/issues/598)), montre l'antenne en direct, dans cet ordre :
 

@@ -19,13 +19,12 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from jinja2 import ChoiceLoader, Environment, FileSystemLoader, PackageLoader, PrefixLoader, StrictUndefined
+from jinja2 import ChoiceLoader, Environment, FileSystemLoader, PackageLoader, PrefixLoader
 from jinja2.loaders import BaseLoader
-from markupsafe import Markup
 
-from machincast.i18n import _, ngettext
+from machincast import templating
 
-DIRECTORY = "templates"
+DIRECTORY = templating.DIRECTORY
 """Le répertoire des gabarits, dans machincast/webserver/ comme dans chaque plugin."""
 ORIGINAL = "machincast"
 """Le préfixe sous lequel un gabarit de MachinCast reste joignable, pour un plugin qui le surcharge en l'étendant."""
@@ -64,20 +63,11 @@ def _loader() -> BaseLoader:
 
 
 def environment() -> Environment:
-	"""L'environnement Jinja2 de l'intranet, construit au premier usage, de nouveau après configure."""
+	"""L'environnement Jinja2 de l'intranet, construit au premier usage, de nouveau après configure ; réglé comme
+	tous ceux de MachinCast (machincast.templating)."""
 	global _environment
 	if _environment is None:
-		built = Environment(
-			loader=_loader(),
-			autoescape=True,
-			undefined=StrictUndefined,
-			trim_blocks=True,
-			lstrip_blocks=True,
-			keep_trailing_newline=True,
-			extensions=["jinja2.ext.i18n"],
-		)
-		built.install_gettext_callables(gettext=_, ngettext=ngettext, newstyle=True)  # type: ignore[attr-defined]
-		_environment = built
+		_environment = templating.environment(_loader())
 	return _environment
 
 
@@ -86,6 +76,5 @@ def render(template: str, /, **context: Any) -> str:
 	return environment().get_template(template).render(**context)
 
 
-def html(text: str) -> Markup:
-	"""Un fragment déjà écrit en HTML, et échappé là où il le faut : Jinja2 le garde tel quel."""
-	return Markup(text)
+html = templating.html
+"""Un fragment déjà écrit en HTML, et échappé là où il le faut : Jinja2 le garde tel quel."""

@@ -17,7 +17,6 @@ La simulation rejoue la diffusion entre deux instants, avec la même logique que
   est joué.
 """
 
-import html
 import logging
 from collections.abc import Collection, Iterator
 from contextlib import contextmanager
@@ -28,11 +27,11 @@ from pathlib import Path
 import psycopg
 from psycopg.rows import TupleRow
 
-from machincast import created_files
+from machincast import created_files, templating
 from machincast.clock import FixedClock
 from machincast.configuration import Crossfades, Metadata
 from machincast.conversion import boolean_or_none, integer_or_none, text_or_none
-from machincast.i18n import N_, _, current, logged, ngettext
+from machincast.i18n import N_, _, logged
 from machincast.player import queries
 from machincast.player.broadcast import Broadcast
 from machincast.player.engine import DeadAir, PlaybackTrack, TrackOptions, TrackState
@@ -527,90 +526,39 @@ def _end_hour(end: datetime | None) -> str:
 
 
 def simulation_page(lines: list[Line], log: list[tuple[str, str, str]], start: datetime, end: datetime) -> str:
-	"""La page HTML de la simulation : la période, le tableau des passages simulés et le journal."""
+	"""La page HTML de la simulation : la période, le tableau des passages simulés et le journal ; du gabarit
+	simulation.html.jinja (https://github.com/dascritch/machincast/issues/736)."""
 	period = _("from {start:%Y-%m-%d %H:%M} to {end:%Y-%m-%d %H:%M}").format(
 		start=start.astimezone(), end=end.astimezone()
 	)
-
-	def cell(text: str | None) -> str:
-		return f"<td>{html.escape((text) or (''))}</td>"
-
-	line_list = []
+	rows = []
 	for line in lines:
-		line_list.append(
-			"\t\t\t<tr>"
-			+ cell(f"{line.start.astimezone():%Y-%m-%d %H:%M:%S}")
-			+ cell(_end_hour(line.end))
-			+ cell(line.artist)
-			+ cell(line.title)
-			+ cell(line.location)
-			+ cell(line.event)
-			+ cell(line.sequence)
-			+ cell(line.bank)
-			+ "</tr>"
+		rows.append(
+			(
+				f"{line.start.astimezone():%Y-%m-%d %H:%M:%S}",
+				_end_hour(line.end),
+				(line.artist) or (""),
+				(line.title) or (""),
+				(line.location) or (""),
+				(line.event) or (""),
+				(line.sequence) or (""),
+				(line.bank) or (""),
+			)
 		)
-	rows = "\n".join(line_list)
-	kind_list = []
+	anomalies = []
 	for level, kind, message in log:
 		if level != "info":
-			kind_list.append(
-				f'\t\t<li class="{html.escape(level)}">'
-				+ html.escape(
+			anomalies.append(
+				(
+					level,
 					_("{level}: {kind}: {message}").format(
 						level=LEVELS.get(level, level), kind=logged(kind), message=logged(message)
-					)
+					),
 				)
-				+ "</li>"
 			)
-	anomalies = "\n".join(kind_list)
-	plays = ngettext(
-		"{count} play. Nothing was written to the database.",
-		"{count} plays. Nothing was written to the database.",
-		len(lines),
-	).format(count=len(lines))
-	header_list = []
-	for header in (
-		_("Start"),
-		_("End"),
-		_("Artist"),
-		_("Title"),
-		_("Location"),
-		_("Event"),
-		_("Sequence"),
-		_("Bank"),
-	):
-		header_list.append(f"<th>{html.escape(header)}</th>")
-	headers = "".join(header_list)
-	return f"""<!DOCTYPE html>
-<html lang="{current()}">
-<head>
-	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Simulation {html.escape(period)}</title>
-	<style>
-		body {{ font-family: system-ui, sans-serif; margin: 1rem; }}
-		table {{ border-collapse: collapse; }}
-		th, td {{ border-bottom: 1px solid #ccc; padding: 0.2rem 0.6rem; text-align: left; }}
-		.incident {{ color: #a00; }}
-	</style>
-</head>
-<body>
-	<h1>Simulation {html.escape(period)}</h1>
-	<p>{plays}</p>
-	<h2>{_("Alerts and incidents")}</h2>
-	<ul>
-{anomalies}
-	</ul>
-	<h2>{_("Plays")}</h2>
-	<table>
-		<thead><tr>{headers}</tr></thead>
-		<tbody>
-{rows}
-		</tbody>
-	</table>
-</body>
-</html>
-"""
+	return templating.DOCUMENTS.render(
+		"simulation.html.jinja", period=period, count=len(lines), anomalies=anomalies, rows=rows
+	)
 
 
 def export(

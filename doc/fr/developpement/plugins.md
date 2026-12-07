@@ -417,6 +417,19 @@ Pour ajouter à l'original plutôt que le remplacer, le gabarit l'étend sous le
 
 L'échappement est automatique ; une variable absente est une erreur. Une page du plugin rend ses propres gabarits par `tools.render("horloge.html.jinja", nom=…)`.
 
+La grille horaire du calendrier vient aussi de ces gabarits ([#736](https://github.com/dascritch/machincast/issues/736)) : `hour_grid.html.jinja`, la semaine, `hour_grid_document.html.jinja`, le document autonome que reprennent les plugins « calendar » et « push », `hcalendar.html.jinja` et `vcalendar.html.jinja`, l'hCalendar, et `metadata.html.jinja`, une valeur de métadonnées ; un plugin les surcharge de même.
+Hors de l'intranet, dans l'interface ou Machin player, un plugin rend ses propres gabarits, ceux de son paquet, par `machincast.templating.Templates` :
+
+```python
+from machincast import templating
+from machincast_horloge.texts import t
+
+TEMPLATES = templating.Templates("machincast_horloge", gettext=t)
+TEMPLATES.render("cadran.html.jinja", nom="Matinale")  # machincast_horloge/templates/cadran.html.jinja
+```
+
+Ses textes s'y écrivent `_("…")`, que `t` traduit.
+
 ## Ses pages dans l'intranet
 
 Un plugin qui s'accroche à `Machin_webserver` y ajoute ses pages, ses routes d'API et ses fichiers statiques ([#588](https://github.com/dascritch/machincast/issues/588)), en répondant au point demandé `intranet.extensions` une `machincast.webserver.extensions.Extension` :

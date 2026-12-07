@@ -133,8 +133,8 @@ msgstr "Indisponible : {message}"
 #: machincast/audio.py
 #: machincast/interface/preview.py
 #: machincast/interface/tab_manager.py
-#: machincast/player/outputs.py
 #: machincast/interface/ui/default_screen.ui
+#: machincast/templates/public_page.html.jinja
 msgid "On air"
 msgstr "Antenne"
 
@@ -1005,27 +1005,6 @@ msgstr "problème"
 #: machincast/indexer/audit.py
 msgid "consequence"
 msgstr "conséquence"
-
-#: machincast/indexer/audit.py
-msgid "\t<p>No anomaly.</p>"
-msgstr "\t<p>Aucune anomalie.</p>"
-
-#: machincast/indexer/audit.py
-#, python-brace-format
-msgid ""
-"\t<table>\n"
-"\t\t<thead><tr><th>Path</th><th>Verdict</th><th>Problem</th><th>Consequence</th></tr></thead>\n"
-"\t\t<tbody>\n"
-"{rows}\n"
-"\t\t</tbody>\n"
-"\t</table>"
-msgstr ""
-"\t<table>\n"
-"\t\t<thead><tr><th>Chemin</th><th>Verdict</th><th>Problème</th><th>Conséquence</th></tr></thead>\n"
-"\t\t<tbody>\n"
-"{rows}\n"
-"\t\t</tbody>\n"
-"\t</table>"
 
 #: machincast/indexer/audit.py
 #, python-brace-format
@@ -2367,9 +2346,9 @@ msgstr "Jouer sans les silences détectés"
 #: machincast/interface/incidents.py
 #: machincast/interface/search.py
 #: machincast/interface/simulation.py
-#: machincast/player/simulation.py
 #: machincast/interface/ui/default_screen.ui
 #: machincast/interface/ui/sound_card.ui
+#: machincast/templates/simulation.html.jinja
 msgid "Event"
 msgstr "Événement"
 
@@ -2390,9 +2369,9 @@ msgstr "Fin de la &liste"
 #: machincast/interface/export_airplay.py
 #: machincast/interface/search.py
 #: machincast/interface/simulation.py
-#: machincast/player/simulation.py
 #: machincast/interface/ui/default_screen.ui
 #: machincast/interface/ui/sound_card.ui
+#: machincast/templates/simulation.html.jinja
 msgid "Sequence"
 msgstr "Séquence"
 
@@ -2403,9 +2382,9 @@ msgstr "Séquence"
 #: machincast/interface/incidents.py
 #: machincast/interface/search.py
 #: machincast/interface/simulation.py
-#: machincast/player/simulation.py
 #: machincast/interface/ui/default_screen.ui
 #: machincast/interface/ui/sound_card.ui
+#: machincast/templates/simulation.html.jinja
 msgid "Bank"
 msgstr "Banque"
 
@@ -2617,7 +2596,7 @@ msgid "Week from Monday {start} to Sunday {day} {month} {year}"
 msgstr "Semaine du lundi {start} au dimanche {day} {month} {year}"
 
 #: machincast/interface/calendar.py
-#: machincast/webserver/calendar.py
+#: machincast/webserver/templates/hcalendar.html.jinja
 msgid "skipped"
 msgstr "sauté"
 
@@ -3302,8 +3281,8 @@ msgstr "durée inconnue"
 #: machincast/interface/simulation.py
 #: machincast/interface/sound_card.py
 #: machincast/interface/timeline.py
-#: machincast/player/simulation.py
 #: machincast/interface/ui/sound_card.ui
+#: machincast/templates/simulation.html.jinja
 #: machincast/webserver/templates/live.html.jinja
 msgid "Start"
 msgstr "Début"
@@ -3314,8 +3293,8 @@ msgstr "Début"
 #: machincast/interface/simulation.py
 #: machincast/interface/sound_card.py
 #: machincast/interface/timeline.py
-#: machincast/player/simulation.py
 #: machincast/interface/ui/sound_card.ui
+#: machincast/templates/simulation.html.jinja
 #: machincast/webserver/templates/live.html.jinja
 msgid "End"
 msgstr "Fin"
@@ -3333,7 +3312,7 @@ msgstr "Durée"
 #: machincast/interface/export_airplay.py
 #: machincast/interface/lists.py
 #: machincast/interface/simulation.py
-#: machincast/player/simulation.py
+#: machincast/templates/simulation.html.jinja
 msgid "Artist"
 msgstr "Artiste"
 
@@ -3341,7 +3320,7 @@ msgstr "Artiste"
 #: machincast/interface/export_airplay.py
 #: machincast/interface/lists.py
 #: machincast/interface/simulation.py
-#: machincast/player/simulation.py
+#: machincast/templates/simulation.html.jinja
 msgid "Title"
 msgstr "Titre"
 
@@ -4385,17 +4364,12 @@ msgstr "Texte public"
 #: machincast/interface/export_airplay.py
 #: machincast/interface/lists.py
 #: machincast/interface/simulation.py
-#: machincast/player/simulation.py
 #: machincast/interface/ui/bank_card.ui
 #: machincast/interface/ui/default_screen.ui
 #: machincast/interface/ui/sound_card.ui
+#: machincast/templates/simulation.html.jinja
 msgid "Location"
 msgstr "Emplacement"
-
-#: machincast/interface/export_airplay.py
-#, python-brace-format
-msgid "Exported on {time}"
-msgstr "Exporté le {time}"
 
 #: machincast/interface/export_airplay.py
 #, python-brace-format
@@ -8357,20 +8331,6 @@ msgid "inaccessible output"
 msgstr "sortie inaccessible"
 
 #: machincast/player/outputs.py
-#, python-brace-format
-msgid "Updated at {time}"
-msgstr "Mis à jour à {time}"
-
-#: machincast/player/outputs.py
-msgid "Previously"
-msgstr "Précédemment"
-
-#: machincast/player/outputs.py
-#, python-brace-format
-msgid "{name}: on air"
-msgstr "{name} : à l'antenne"
-
-#: machincast/player/outputs.py
 #: machincast/runs.py
 #, python-brace-format
 msgid "{kind}: {message}"
@@ -8475,21 +8435,6 @@ msgstr "la fin doit suivre le début"
 #, python-brace-format
 msgid "from {start:%Y-%m-%d %H:%M} to {end:%Y-%m-%d %H:%M}"
 msgstr "du {start:%Y-%m-%d %H:%M} au {end:%Y-%m-%d %H:%M}"
-
-#: machincast/player/simulation.py
-#, python-brace-format
-msgid "{count} play. Nothing was written to the database."
-msgid_plural "{count} plays. Nothing was written to the database."
-msgstr[0] "{count} passage. Rien n'a été écrit en base."
-msgstr[1] "{count} passages. Rien n'a été écrit en base."
-
-#: machincast/player/simulation.py
-msgid "Alerts and incidents"
-msgstr "Alertes et incidents"
-
-#: machincast/player/simulation.py
-msgid "Plays"
-msgstr "Passages"
 
 #: machincast/player/simulation.py
 #, python-brace-format
@@ -9401,14 +9346,6 @@ msgstr "Erreur interne."
 #, python-brace-format
 msgid "intranet: request {path} failed"
 msgstr "intranet : la requête {path} a échoué"
-
-#: machincast/webserver/calendar.py
-msgid "covered"
-msgstr "couvert"
-
-#: machincast/webserver/calendar.py
-msgid "deleted"
-msgstr "supprimé"
 
 #: machincast/webserver/certificate.py
 #, python-brace-format
@@ -11071,6 +11008,60 @@ msgstr ""
 msgid "&Do not offer at launch again"
 msgstr "&Ne plus proposer au lancement"
 
+#: machincast/templates/airplay.html.jinja
+#, python-brace-format
+msgid "Exported on {time}"
+msgstr "Exporté le {time}"
+
+#: machincast/templates/audit.html.jinja
+msgid "Path"
+msgstr "Chemin"
+
+#: machincast/templates/audit.html.jinja
+msgid "Verdict"
+msgstr "Verdict"
+
+#: machincast/templates/audit.html.jinja
+msgid "Problem"
+msgstr "Problème"
+
+#: machincast/templates/audit.html.jinja
+msgid "Consequence"
+msgstr "Conséquence"
+
+#: machincast/templates/audit.html.jinja
+msgid "No anomaly."
+msgstr "Aucune anomalie."
+
+#: machincast/templates/public_page.html.jinja
+#, python-brace-format
+msgid "{name}: on air"
+msgstr "{name} : à l'antenne"
+
+#: machincast/templates/public_page.html.jinja
+msgid "Previously"
+msgstr "Précédemment"
+
+#: machincast/templates/public_page.html.jinja
+#, python-brace-format
+msgid "Updated at {time}"
+msgstr "Mis à jour à {time}"
+
+#: machincast/templates/simulation.html.jinja
+msgid "Alerts and incidents"
+msgstr "Alertes et incidents"
+
+#: machincast/templates/simulation.html.jinja
+msgid "Plays"
+msgstr "Passages"
+
+#: machincast/templates/simulation.html.jinja
+#, python-brace-format
+msgid "{count} play. Nothing was written to the database."
+msgid_plural "{count} plays. Nothing was written to the database."
+msgstr[0] "{count} passage. Rien n'a été écrit en base."
+msgstr[1] "{count} passages. Rien n'a été écrit en base."
+
 #: machincast/webserver/templates/banner.html.jinja
 #: machincast/webserver/templates/validation.html.jinja
 msgid "Disconnect"
@@ -11095,6 +11086,14 @@ msgstr "Schéma OpenAPI de l'API, plugins compris"
 #: machincast/webserver/templates/forbidden.html.jinja
 msgid "This page is for the accounts that can act on the antenna."
 msgstr "Cette page est réservée aux comptes qui peuvent agir sur l'antenne."
+
+#: machincast/webserver/templates/hcalendar.html.jinja
+msgid "covered"
+msgstr "couvert"
+
+#: machincast/webserver/templates/hcalendar.html.jinja
+msgid "deleted"
+msgstr "supprimé"
 
 #: machincast/webserver/templates/live.html.jinja
 msgid "Current event"
