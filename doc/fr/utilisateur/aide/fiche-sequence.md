@@ -11,6 +11,7 @@ Les numéros renvoient à l'image ; **Aide → Aide contextuelle**, ou <kbd>F1</
 4. **Éléments** (`items`) : les sonores et banques joués, dans l'ordre ; glisser-déposer, couper, copier et coller les réordonnent.
 5. **➕ Ajouter des sonores…** (`add_sounds`) : ajoute des sonores à la fin de la liste.
 6. **➕ Ajouter des banques…** (`add_banks`) : ajoute des banques, dont chacune fournira un sonore.
+   Un bouton d'ajout qui n'aurait rien à proposer est caché.
 7. **➖ Retirer l'élément** (`remove_item`) : retire les éléments choisis.
 8. **↥ Monter** (`raise_`) : monte les éléments choisis d'un rang ; **↧ Descendre** les descend.
 9. **Événements** (`events`) : les événements qui appellent la séquence ; un double-clic ouvre leur fiche.

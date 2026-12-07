@@ -487,3 +487,25 @@ def next_day(interface: Context, text: str) -> None:
 @then("la fin de la fiche de l'événement n'est pas le lendemain")
 def same_day(interface: Context) -> None:
 	assert not card(interface).next_day.isVisibleTo(card(interface))
+
+
+@when(parsers.parse("un autre poste ajoute le feed « {name} » « {url} »"))
+def add_feed(empty_database: Connection, name: str, url: str) -> None:
+	empty_database.execute("INSERT INTO feeds (name, url) VALUES (%s, %s)", (name, url))
+
+
+@when(parsers.parse("un autre poste supprime la séquence « {name} »"))
+def delete_sequence(empty_database: Connection, name: str) -> None:
+	"""Supprimée, comme par la liste d'un autre poste : marquée, gardée en base jusqu'à sa péremption."""
+	empty_database.execute("UPDATE sequences SET deleted_at = now() WHERE internal_name = %s", (name,))
+
+
+@then(parsers.re(r"les boutons d'ajout de la fiche de l'événement sont (?P<buttons>«.+)"))
+def add_buttons(interface: Context, buttons: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/737 : seuls les boutons qui ont de quoi ajouter se montrent."""
+	opened = card(interface)
+	shown = []
+	for button in opened.items.buttons.add.values():
+		if button.isVisibleTo(opened):
+			shown.append(button.text())
+	assert shown == NAME.findall(buttons)

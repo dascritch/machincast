@@ -873,6 +873,28 @@ Fonctionnalité: Fiche d'un événement
 		Alors la fiche ne signale rien
 		Et les éléments de l'événement « Continue » sont, dans l'ordre, la banque « Habillage »
 
+	# ─── Boutons d'ajout (https://github.com/dascritch/machincast/issues/737) ───
+
+	Scénario: Un bouton d'ajout ne se montre que s'il y a de quoi ajouter
+		Sans feed en base, « Ajouter des feeds… » n'aurait rien à proposer : il est caché.
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Matinale »
+		Alors les boutons d'ajout de la fiche de l'événement sont « ➕ Ajouter des sonores… », « ➕ Ajouter des banques… », « ➕ Ajouter des séquences… »
+
+	Scénario: Un bouton d'ajout caché revient dès qu'il y a de quoi ajouter
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Matinale »
+		Et un autre poste ajoute le feed « Studio mobile » « https://flux.exemple/direct »
+		Et j'appuie sur « F5 »
+		Alors les boutons d'ajout de la fiche de l'événement sont « ➕ Ajouter des sonores… », « ➕ Ajouter des banques… », « ➕ Ajouter des séquences… », « ➕ Ajouter des feeds… »
+
+	Scénario: Un bouton d'ajout se cache quand il n'y a plus rien à ajouter
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Continue »
+		Et un autre poste supprime la séquence « Passage pub »
+		Et j'appuie sur « F5 »
+		Alors les boutons d'ajout de la fiche de l'événement sont « ➕ Ajouter des sonores… », « ➕ Ajouter des banques… »
+
 	# ─── Banque « ne pas répéter » ─────────────────────────────
 
 	Plan du scénario: Une banque « ne pas répéter » appelée juste après elle-même est signalée, en tenant compte de la boucle et des séquences
