@@ -16,8 +16,6 @@ def test_every_guide_page_is_linked_in_its_readme() -> None:
 		assert readme.exists(), f"{readme} introuvable"
 		linked = set(LINK.findall(readme.read_text(encoding="utf-8")))
 		missing = [
-			page.name
-			for page in sorted(directory.glob("*.md"))
-			if page.name != "README.md" and page.name not in linked
+			page.name for page in sorted(directory.glob("*.md")) if page.name != "README.md" and page.name not in linked
 		]
 		assert not missing, f"Dans doc/fr/{folder}, pages manquantes dans README.md : {missing}"
