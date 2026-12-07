@@ -2,7 +2,7 @@
 
 *[Version française](INSTALL.fr.md)*
 
-This document describes how to install MachinCast on a playout machine, check it, update it and add other accounts. It is meant for the machine's administrator: it does not require knowing the code. How to use the programs once installed is described in the [administration guide](doc/en/administration/README.md), and how to use the graphical interface in the [on-air guide](doc/en/utilisateur/README.md). The development machine is described in the [development guide](doc/fr/developpement/poste.md) (French).
+This document describes how to install MachinCast on a playout machine, check it, update it and add other accounts. It is meant for the machine's administrator: it does not require knowing the code. How to use the programs once installed is described in the [administration guide](doc/en/administration/README.md), and how to use the graphical interface in the [on-air guide](doc/en/utilisateur/README.md). The development machine is described in the [development guide](doc/en/developpement/poste.md).
 
 The `install.sh` script does all the work. The [Installing by hand](#installing-by-hand) section details each of its steps, for those who want to do them themselves or understand what it does.
 
@@ -110,7 +110,7 @@ From the MachinCast directory, with your own account:
 ./install.sh --help         # help
 ```
 
-`--dev` can be combined with `--simulation`. See the [development machine](doc/fr/developpement/poste.md) (French).
+`--dev` can be combined with `--simulation`. See the [development machine](doc/en/developpement/poste.md).
 
 **Can be run again**: each step already done is left as it is. On failure, fix what the message says, then run the script again. When run again, PostgreSQL reports with `NOTICE:  role … has already been granted membership …` lines that the account was already authorised: this is not an error.
 
@@ -139,11 +139,11 @@ From the MachinCast directory, with your own account:
 
 At the end, it shows `Installation finished`. The playout service is only installed on request: see [Playout service](#playout-service).
 
-**PostgreSQL roles.** Each MachinCast program acts with its own rights: `machincast_player` for the broadcast, `machincast_indexer` for the indexing, `machincast_interface` for the graphical interface, `machincast_webserver` for the intranet server ([#537](https://github.com/dascritch/machincast/issues/537)). An account of the station connects with its own PostgreSQL role, which gives access to nothing by itself: each program assumes its role from the connection. The details are in the [specification, § 3.2](doc/fr/spec.md#32-rôles-et-droits) (French).
+**PostgreSQL roles.** Each MachinCast program acts with its own rights: `machincast_player` for the broadcast, `machincast_indexer` for the indexing, `machincast_interface` for the graphical interface, `machincast_webserver` for the intranet server ([#537](https://github.com/dascritch/machincast/issues/537)). An account of the station connects with its own PostgreSQL role, which gives access to nothing by itself: each program assumes its role from the connection. The details are in the [specification, § 3.2](doc/en/spec.md#32-roles-and-privileges).
 
 ## Adapting the configuration
 
-The configuration is the `machincast.toml` file, in the MachinCast directory. It is never versioned by git. The `machincast.exemple.toml` template comments each key, and the [table of keys of the specification](doc/fr/spec.md#9-configuration) (French) gives their type and role.
+The configuration is the `machincast.toml` file, in the MachinCast directory. It is never versioned by git. The `machincast.exemple.toml` template comments each key, and the [table of keys of the specification](doc/en/spec.md#9-configuration) gives their type and role.
 
 To adapt at least:
 
@@ -305,7 +305,7 @@ sudo systemctl mask ctrl-alt-del.target
 
 **Updating a service installed before [#381](https://github.com/dascritch/machincast/issues/381)**: it ran under the installing account, whose session stayed active at the start. `./install.sh --service` moves it under the `machincast` account; `sudo loginctl disable-linger "$(id -un)"` then gives the session back its usual behaviour.
 
-`--remove-service` stops and disables the service, its PipeWire, its WirePlumber and the timers of the tasks, removes their units, the rule and the configuration files, gives the on-air card back to the sessions of the machine, removes the logind and systemd fragments, unmasks `ctrl-alt-del.target` and reloads logind and systemd: the machine turns off, restarts and suspends again as Ubuntu wants ([#448](https://github.com/dascritch/machincast/issues/448)), removes the settings of the sound cards, whose power saving comes back at the next restart ([#499](https://github.com/dascritch/machincast/issues/499)), removes the PostgreSQL role `machincast`, then the `machincast` account and group. The logs stay in `/var/log/machincast`, the sounds in `/home/machincast`, and MachinCast in `/opt/machincast`. **No directory that contains a sound file is ever removed**, nor `/home/machincast`, even empty ([#430](https://github.com/dascritch/machincast/issues/430)): install.sh only removes the directories it created, once checked that they contain no sound file (any extension of the [indexed formats](doc/fr/spec.md#62-indexation-des-répertoires-de-banques), whatever its case), and says those it keeps. The purge is then launched by hand, with `Machin purge`.
+`--remove-service` stops and disables the service, its PipeWire, its WirePlumber and the timers of the tasks, removes their units, the rule and the configuration files, gives the on-air card back to the sessions of the machine, removes the logind and systemd fragments, unmasks `ctrl-alt-del.target` and reloads logind and systemd: the machine turns off, restarts and suspends again as Ubuntu wants ([#448](https://github.com/dascritch/machincast/issues/448)), removes the settings of the sound cards, whose power saving comes back at the next restart ([#499](https://github.com/dascritch/machincast/issues/499)), removes the PostgreSQL role `machincast`, then the `machincast` account and group. The logs stay in `/var/log/machincast`, the sounds in `/home/machincast`, and MachinCast in `/opt/machincast`. **No directory that contains a sound file is ever removed**, nor `/home/machincast`, even empty ([#430](https://github.com/dascritch/machincast/issues/430)): install.sh only removes the directories it created, once checked that they contain no sound file (any extension of the [indexed formats](doc/en/spec.md#62-indexing-of-the-directories-of-banks), whatever its case), and says those it keeps. The purge is then launched by hand, with `Machin purge`.
 
 ## Adding another account
 

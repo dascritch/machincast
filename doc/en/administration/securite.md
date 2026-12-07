@@ -2,7 +2,7 @@
 
 [Administration guide](README.md) › Security
 
-*[Version française](../../fr/administration/securite.md)*
+*[Version française](securite.md)*
 
 - [Principle: one account per use](#principle-one-account-per-use)
 - [The accounts of the computer](#the-accounts-of-the-computer)

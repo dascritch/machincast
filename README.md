@@ -12,7 +12,7 @@ MachinCast speaks English and French, following the language of the session: its
 
 - **On-air team**: the [on-air guide](doc/en/utilisateur/README.md), to schedule and follow the station from the graphical interface
 - **Station administrator**: [INSTALL.md](INSTALL.md) for the installation, then the [administration guide](doc/en/administration/README.md)
-- **Developer**: the [development guide](doc/fr/developpement/README.md) (French), with the [functional specification](doc/fr/spec.md), [its architecture](doc/fr/architecture.md), and the [project rules](doc/fr/regles/developpement.md); [CONTRIBUTING.md](CONTRIBUTING.md) for the screens and the translations
+- **Developer**: the [development guide](doc/en/developpement/README.md), with the [functional specification](doc/en/spec.md), [its architecture](doc/en/architecture.md), and the [project rules](doc/en/regles/developpement.md); [CONTRIBUTING.md](CONTRIBUTING.md) for the screens and the translations
 - **When something fails**: [TROUBLESHOOTING.md](TROUBLESHOOTING.md), the known failures, their causes and what to check
 
 ![Screenshot of the MachinCast control interface](https://github.com/dascritch/machincast/raw/main/doc/fr/captures/accueil.png)
@@ -25,7 +25,7 @@ MachinCast speaks English and French, following the language of the session: its
 - Inserting local programmes and advertising slots on a syndicated network
 - Sound for a space open to the public
 
-[What MachinCast does not do: see this chapter on its design](doc/fr/architecture.md#91-ce-que-nest-pas-machincast) (French)
+[What MachinCast does not do: see this chapter on its design](doc/en/architecture.md#91-what-machincast-is-not)
 
 ## Features
 

@@ -392,11 +392,6 @@ def documentation_links(language: str) -> None:
 	assert not broken_list, broken_list
 
 
-TRANSLATED_GUIDES = ("utilisateur", "administration")
-"""Les guides humains traduits dans doc/en, leurs pages Markdown : leurs images restent celles de doc/fr. La spécification, l'architecture, les règles et le guide du développement
-restent en français (doc/fr/regles/developpement.md, Langues)."""
-
-
 def _guide_files(language: str) -> list[str]:
 	files = []
 	for path in sorted((ROOT / "doc" / language).rglob("*.md")):
@@ -405,18 +400,36 @@ def _guide_files(language: str) -> list[str]:
 	return files
 
 
-@then(
-	parsers.parse(
-		"doc/en a les mêmes pages que doc/fr pour les guides « utilisateur » et « administration », et rien d'autre"
-	)
-)
-def english_guides() -> None:
-	expected = []
-	for path in _guide_files("fr"):
-		if path.split("/")[0] in TRANSLATED_GUIDES:
-			expected.append(path)
-	assert expected
-	assert _guide_files("en") == expected
+@then("doc/en a les mêmes pages que doc/fr, et rien d'autre")
+def english_pages() -> None:
+	"""https://github.com/dascritch/machincast/issues/764 : toutes les pages, sous les mêmes noms ; leurs captures et
+	leurs images restent celles de doc/fr."""
+	assert _guide_files("fr")
+	assert _guide_files("en") == _guide_files("fr")
+
+
+def _plugin_french_pages() -> list[Path]:
+	"""Les pages françaises des plugins : leur README.md, et les guides de leur répertoire doc/."""
+	found = []
+	for readme in sorted((ROOT / "plugins").glob("*/README.md")):
+		found.append(readme)
+	for guide in sorted((ROOT / "plugins").glob("*/doc/*.md")):
+		if not guide.name.endswith(".en.md"):
+			found.append(guide)
+	return found
+
+
+def _english(page: Path) -> Path:
+	return page.with_name(page.name.removesuffix(".md") + ".en.md")
+
+
+@then("chaque guide et chaque README d'un plugin a sa version anglaise, « .en.md », à côté de lui")
+def english_plugin_pages() -> None:
+	missing = []
+	for page in _plugin_french_pages():
+		if not _english(page).is_file():
+			missing.append(str(_english(page).relative_to(ROOT)))
+	assert not missing, missing
 
 
 @then("les ancres citées par les pages de doc/en mènent toutes à un titre du fichier visé")
@@ -428,14 +441,36 @@ def english_anchors() -> None:
 	assert not broken_list, broken_list
 
 
-@then("chaque document de premier niveau en anglais mène aux guides de doc/en, jamais à ceux de doc/fr")
-def english_links() -> None:
-	misdirected = []
+def _english_documents() -> list[Path]:
+	"""Les documents en anglais : ceux de premier niveau, les pages de doc/en, les pages anglaises des plugins."""
+	found = []
 	for name in FIRST_LEVEL:
-		for guide in TRANSLATED_GUIDES:
-			# Les images des guides, comme les captures, restent dans doc/fr : seules leurs pages sont traduites.
-			for page in re.findall(rf"doc/fr/{guide}/[^)#\s]*\.md", text(ROOT / f"{name}.md")):
-				misdirected.append(f"{name}.md → {page}")
+		found.append(ROOT / f"{name}.md")
+	found += sorted((ROOT / "doc" / "en").rglob("*.md"))
+	for page in _plugin_french_pages():
+		found.append(_english(page))
+	return found
+
+
+PAGE_LINK = re.compile(r"\]\(([^)#\s]+\.md)[)#]")
+"""La cible d'un lien Markdown vers une page."""
+
+
+def _french(target: str) -> bool:
+	"""Une page française : de doc/fr, ou d'un plugin sans « .en.md »."""
+	if "doc/fr/" in target:
+		return True
+	return ("plugins/" in target) and (not target.endswith(".en.md"))
+
+
+@then("chaque document en anglais mène aux pages anglaises, jamais aux pages françaises de doc/fr ni des plugins")
+def english_links() -> None:
+	"""Les images des guides, comme les captures, restent dans doc/fr : seules leurs pages sont traduites."""
+	misdirected = []
+	for document in _english_documents():
+		for target in PAGE_LINK.findall(text(document)):
+			if _french(target):
+				misdirected.append(f"{document.relative_to(ROOT)} → {target}")
 	assert not misdirected, misdirected
 	assert "doc/en/utilisateur/README.md" in text(ROOT / "README.md")
 	assert "doc/en/administration/README.md" in text(ROOT / "README.md")
