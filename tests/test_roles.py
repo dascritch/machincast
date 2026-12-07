@@ -281,3 +281,11 @@ def current_count(context: Context) -> None:
 	for role in Role:
 		role_set.add(str(role))
 	assert item_set == role_set, lines
+
+
+@then(parsers.parse("le rôle « {role} » peut lire les migrations appliquées, sans pouvoir les modifier"))
+def migrations_read(context: Context, role: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/759."""
+	assert allowed(context, role, "SELECT migration_id FROM _yoyo_migration LIMIT 1")
+	assert not allowed(context, role, "DELETE FROM _yoyo_migration WHERE false")
+	assert not allowed(context, role, "UPDATE _yoyo_migration SET migration_id = migration_id WHERE false")

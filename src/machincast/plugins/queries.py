@@ -17,3 +17,15 @@ def missing_tables(connection: Connection, tables: list[str]) -> list[str]:
 	for (name,) in rows:
 		missing.append(str(name))
 	return missing
+
+
+def applied_migrations(connection: Connection, identifiers: list[str]) -> set[str]:
+	"""Les migrations de la liste déjà appliquées, d'après la table de yoyo, que chaque rôle lit
+	(https://github.com/dascritch/machincast/issues/759)."""
+	rows = connection.execute(
+		"SELECT migration_id FROM _yoyo_migration WHERE migration_id = ANY(%s)", (identifiers,)
+	).fetchall()
+	found = set()
+	for (identifier,) in rows:
+		found.add(str(identifier))
+	return found
