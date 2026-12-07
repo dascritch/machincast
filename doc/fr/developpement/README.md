@@ -8,6 +8,10 @@ Ce guide s'adresse aux développeurs de MachinCast. L'usage de l'interface est d
 - [Écrire un plugin](plugins.md) : son répertoire, son manifest, sa vérification, son activation et ses points d'extension ([#348](https://github.com/dascritch/machincast/issues/348)).
 - [Document d'architecture](../architecture.md) : la vue d'ensemble au gabarit arc42, avec ses schémas C4 : contexte, briques, exécution, déploiement, décisions et risques ([#446](https://github.com/dascritch/machincast/issues/446)).
 - [Spécification fonctionnelle](../spec.md) : le comportement visé, et sa mise en œuvre, ticket par ticket.
+- Mémos d'architecture, des pistes de refactorisation, pas encore des décisions :
+  - [Architecture événementielle, découplage et stratégie de tests](refactoring-evenements-et-tests.md) ;
+  - [Découplage global, ports et adaptateurs](memo-decouplage-ports-adaptateurs.md) ;
+  - [Comparatif des bibliothèques de gestion des résultats](comparatif-bibliotheques-result.md).
 - **Règles du projet**, à lire avant de modifier le code concerné :
   - [Développement](../regles/developpement.md) : tickets, commits, style, definition of done, et où va la documentation ;
   - [Tests](../regles/tests.md) ;

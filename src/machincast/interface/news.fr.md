@@ -7,6 +7,16 @@ d'abord, titrée « ## <version> — <AAAA-MM-JJ> », la même que dans RELEASE.
 section n'est pas montré. Procédure : doc/fr/developpement/release.md.
 -->
 
+## 0.9.3 — 2026-12-07
+
+- **L'onglet Antenne** rassemble en un seul tableau ce qui vient de passer, ce qui passe et ce qui va passer ; le statut de diffusion se colore, et le moniteur de l'antenne montre la forme d'onde du direct.
+- **Les menus du direct** sont regroupés, avec des icônes ; la recherche insère un sonore juste après celui en cours, et chaque onglet a son aide.
+- **Les entrées audio du studio** se jouent à l'antenne comme un feed, avec leur VU-mètre et leur pré-écoute.
+- **Les plugins** ajoutent des fonctions, activées une par une : émissions en alternance, rediffusions, imprévu vers un feed, stream vers un relais, calendrier à imprimer, couleurs des émissions, cartouchier, normalisation du niveau, station ID…
+- **L'intranet** montre l'antenne en direct et le calendrier, depuis un navigateur du réseau de la radio, après une connexion validée au pupitre.
+- **L'onglet Événements** donne la prochaine diffusion de chaque émission, et le calendrier décale une session ; l'airplay s'exporte entre deux moments du passé.
+- **Maintenance** montre l'espace disque, les éléments supprimés à rétablir, et vérifie la grille.
+
 ## 0.9.1 — 2026-11-17
 
 - **MachinCast parle votre langue** : français ou anglais, selon la session.

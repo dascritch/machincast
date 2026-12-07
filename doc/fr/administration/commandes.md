@@ -55,7 +55,7 @@ Machin --help                         # aide complète
 | Option | Effet |
 | --- | --- |
 | `-h`, `--help` | Aide du programme, par exemple `Machin indexer --help`. |
-| `--version` | Version de MachinCast, par exemple `Machin_indexer (MachinCast) 0.9.1`. |
+| `--version` | Version de MachinCast, par exemple `Machin_indexer (MachinCast) 0.9.3`. |
 | `--config FICHIER` | Fichier de configuration à lire. |
 
 **Autocomplétion.** Dans un terminal bash, la touche Tab complète les noms des programmes et `logs`, les options de `Machin`, les fichiers après `--config`, les options de chaque programme (lues dans son aide) et les options courantes de `journalctl` après `logs`. Elle demande le paquet `bash-completion`, qu'installe `install.sh`. Sans installation, `source bash-completion/Machin` la charge dans le terminal courant.
@@ -260,7 +260,7 @@ Les messages d'erreur courants et leur solution sont dans le tableau [En cas de 
 `Machin player`, `Machin indexer`, `Machin maintenance-db` et `Machin purge` notent chacun de leurs lancements dans leur journal et dans le log de la base, que l'interface montre ([#341](https://github.com/dascritch/machincast/issues/341), [#342](https://github.com/dascritch/machincast/issues/342) pour `Machin player`, hors simulation). Une fausse manœuvre ou un plantage s'y retrouve, avec l'heure :
 
 ```text
-2026-11-04T03:00:02+01:00 démarrage : Machin_indexer 0.9.1, pid 4812 : --full-audit
+2026-11-04T03:00:02+01:00 démarrage : Machin_indexer 0.9.3, pid 4812 : --full-audit
 2026-11-04T03:12:47+01:00 fin : Machin_indexer, pid 4812 : code de sortie 0
 ```
 
