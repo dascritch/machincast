@@ -48,7 +48,7 @@ The broadcast reads its position in its history: after a restart, it resumes whe
 
 ## Sequences
 
-A **sequence** is a series of sounds and banks, played in order, placed as a single element in the list of one or several events. For instance, « Passage pub » plays the sound « Début de publicité » (start of adverts), the bank « Publicité » twice, then the bank « Identifiant station ».
+A **sequence** is a series of sounds and banks, played in order, placed as a single element in the list of one or several events. For instance, « Ad break » plays the sound « Ad Break Opener », the bank « Advertising » twice, then the bank « Station identifier ».
 
 - **Order**: the elements play in the order of the sequence; each bank plays a single sound. A sequence never contains another sequence.
 - **Skipped elements**: an element that is not playable is ignored. A sequence where nothing is playable is skipped, like an empty bank.
@@ -149,7 +149,7 @@ The On air tab shows the public text of the current sound, as the public page sh
 
 The **Broadcast** menu starts and stops the broadcast, without a terminal. To restart it, stop it then start it ([#223](https://github.com/dascritch/machincast/issues/223)). Only the **Broadcast service settings…** restart it on their own, when validated ([Preferences](prise-en-main.md#preferences), [#389](https://github.com/dascritch/machincast/issues/389)). It only shows the entry that matters, **Start the broadcast** or **Stop the broadcast**, according to the state of the broadcast, read again at each opening of the menu ([#530](https://github.com/dascritch/machincast/issues/530)). In this menu as in the right-clicks of the On air tab, each entry that controls or modifies the air bears its icon: a triangle to start, a square to stop, and an icon to restart, skip, insert or cut ([#322](https://github.com/dascritch/machincast/issues/322), [#530](https://github.com/dascritch/machincast/issues/530)). As long as the broadcast is not running, the last line of the window shows **🔇 Broadcast stopped**.
 
-![The Broadcast menu: start, stop, then the interruptions](../../fr/captures/menu-diffusion.png)
+![The Broadcast menu: start, stop, then the interruptions](../captures/menu-diffusion.png)
 
 **On a machine installed for the air**, the broadcast runs as a service of the machine:
 
@@ -192,8 +192,8 @@ The **Broadcast** menu also offers, after a line, to correct what is playing, wi
 - The request leaves **at once, without a question**: the air does not wait. The status bar announces it, for instance `Skip to the next sound requested.` An insertion is noted in the log: `manual insertion`, `of the sequence “Annonce” after the sound “…”`.
 - The cut sound fades out during the default end crossfade of the [preferences](prise-en-main.md#preferences), and the next one rises during the default start crossfade; without a default crossfade, the cut is clean, whatever the crossfades of the sound. Its play ends without an incident, and the log notes `manual interruption`.
 - An event cut by the background programming, by the fallback or by a feed does not come back before its next broadcast, unless the broadcast restarts in the meantime.
-- **Cutting by a feed**: in the **Feeds** tab, right-clicking a feed offers **Pre-listen…** of its stream, and **Cut the event by this feed**, or, in the background programming, **Cut the background programming by this feed** ([#323](https://github.com/dascritch/machincast/issues/323)). The stream that follows the feed plays at once, until the planned end of the cut event, or until the start of the next event; if it drops, the background programming takes over, without trying the feed again. The entry is inactive without an active stream that follows the feed. The status bar announces it: `Cut by the feed “Studio mobile” requested.`
-- Each cut is noted in the log, like the other interruptions: `manual interruption`, `of the event “Matinale” by the fallback “Attente”`.
+- **Cutting by a feed**: in the **Feeds** tab, right-clicking a feed offers **Pre-listen…** of its stream, and **Cut the event by this feed**, or, in the background programming, **Cut the background programming by this feed** ([#323](https://github.com/dascritch/machincast/issues/323)). The stream that follows the feed plays at once, until the planned end of the cut event, or until the start of the next event; if it drops, the background programming takes over, without trying the feed again. The entry is inactive without an active stream that follows the feed. The status bar announces it: `Cut by the feed “Mobile studio” requested.`
+- Each cut is noted in the log, like the other interruptions: `manual interruption`, `of the event “Morning Show” by the fallback “Waiting”`.
 - If the announced sound is no longer playable, the broadcast chooses another, and recomputes the upcoming sounds.
 
 ### From the next sound
@@ -205,11 +205,11 @@ On the On air tab, **right-clicking the frame of the next sound** offers ([#257]
 | Pre-listen… | Opens the next sound in the [pre-listen](sonores.md#pre-listen), on headphones. |
 | Skip to this sound | Like « Skip › to the next sound »: the current sound stops, and the next sound plays at once. |
 | Restart, Skip, Insert after this sound, Cut | The same submenus as in the **Broadcast** menu, active according to what is on air ([#323](https://github.com/dascritch/machincast/issues/323), [#530](https://github.com/dascritch/machincast/issues/530)) |
-| Advance “Journal”, planned on Wednesday 21 October at 12:00 | The next event of the schedule starts at once, before its time, and plays until its planned end, as if it had started earlier: the current sound stops, and its list starts. At its planned time, nothing changes. |
+| Advance “News”, planned on Wednesday 21 October at 12:00 | The next event of the schedule starts at once, before its time, and plays until its planned end, as if it had started earlier: the current sound stops, and its list starts. At its planned time, nothing changes. |
 
 - The next event is the next one that will take the air according to the schedule, within seven days: a show, a special, or a dated background programming. It goes above everything, even a current special. A show that has an end starts its list again from the beginning when it has played it all, until its end.
 - Without a next event within seven days, the entry is inactive. During dead air, the next event is advanced all the same; there is then nothing to skip.
-- As for the other interruptions, the request leaves at once, without a question, and the status bar announces it: `Advance of the event “Journal” requested.` If the schedule has changed in the meantime and another event has become the next one, the broadcast ignores the request: nothing changes on air.
+- As for the other interruptions, the request leaves at once, without a question, and the status bar announces it: `Advance of the event “News” requested.` If the schedule has changed in the meantime and another event has become the next one, the broadcast ignores the request: nothing changes on air.
 - An advance is only remembered by the running broadcast: if it restarts, the schedule resumes as planned.
 
 ## History and incidents
@@ -218,7 +218,7 @@ Each play on air is noted in the **history**, the airplay: its start, its end, t
 
 The broadcast also keeps a **log** of what it does. The **Incidents** tab shows its warnings and incidents, from the most recent to the oldest: time, level, nature, message, and the sound, bank and event concerned. The indexing, the maintenance and the purge of the database also note there an end in error, and a `probable crash` when their previous launch did not go to its end ([#341](https://github.com/dascritch/machincast/issues/341)): this is to be reported to the machine's administrator.
 
-![The Incidents tab: a file not found, a modified file, dead air](../../fr/captures/incidents.png)
+![The Incidents tab: a file not found, an event ended earlier, dead air](../captures/incidents.png)
 
 - **Also show the information entries** adds the normal operations: starts, starts and ends of events, manual interruptions…
 - **Filter**: as in the lists, regardless of case and accents.
@@ -228,11 +228,11 @@ The broadcast also keeps a **log** of what it does. The **Incidents** tab shows 
 | Nature | Level | When |
 | --- | --- | --- |
 | `start`, `stop` | info | The broadcast starts, or stops. |
-| `event start`, `event end` | info | An event takes the air, or leaves it: « “Journal”, show, from 20:00 to 20:30 ». |
-| `sequence start`, `sequence end` | info | Likewise for a sequence: « “Pub”, in “Continue” ». |
+| `event start`, `event end` | info | An event takes the air, or leaves it: « “News”, show, from 20:00 to 20:30 ». |
+| `sequence start`, `sequence end` | info | Likewise for a sequence: « “Ads”, in “Continue” ». |
 | `clean cut` | info | An event starts and cuts the current sound. |
 | `manual interruption` | info | The sound, the sequence or the event was interrupted from the interface. |
-| `advanced event` | info | The next event was advanced from the interface: « of the event “Journal”, planned on 21/10/2026 at 12:00 ». |
+| `advanced event` | info | The next event was advanced from the interface: « of the event “News”, planned on 21/10/2026 at 12:00 ». |
 | `skipped element` | info | An element calls again the « do not repeat » bank that has just played. |
 | `expired sound` | info | A sound has reached its maximum of plays or the end of its period. |
 | `analysis of the next sound` | info | The next sound has never been checked in full: it is, in the background, before it plays. |

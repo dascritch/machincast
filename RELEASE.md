@@ -2,7 +2,7 @@
 
 *[Version française](RELEASE.fr.md)*
 
-Published versions, most recent first. Procedure: [doc/fr/developpement/release.md](doc/fr/developpement/release.md) (French).
+Published versions, most recent first. Procedure: [doc/fr/developpement/release.md](doc/en/developpement/release.md).
 
 ## 0.9.3 — 2026-12-07
 

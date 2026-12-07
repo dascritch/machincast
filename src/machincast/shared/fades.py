@@ -28,7 +28,7 @@ Position = Literal["starts", "ongoing", "ends"]
 POSITIONS: tuple[Position, ...] = ("starts", "ongoing", "ends")
 """Les positions d'un fondu, telles qu'elles s'écrivent dans la configuration (crossfades.fade_in_position et
 position_sortie)."""
-LABELS: dict[Position, str] = {"starts": "commence", "ongoing": _("is ongoing"), "ends": _("ends")}
+LABELS: dict[Position, str] = {"starts": _("starts"), "ongoing": _("is ongoing"), "ends": _("ends")}
 """Ce que dit chaque position, dans « le fade-in se termine au début détecté »."""
 DEFAULT_ENTRY: Position = "ends"
 DEFAULT_OUTPUT: Position = "starts"

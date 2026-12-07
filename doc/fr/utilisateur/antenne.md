@@ -218,7 +218,7 @@ Chaque passage à l'antenne est noté dans l'**historique**, l'airplay : son dé
 
 La diffusion tient aussi un **journal** de ce qu'elle fait. L'onglet **Incidents** en montre les alertes et les incidents, du plus récent au plus ancien : horaire, niveau, nature, message, et le sonore, la banque et l'événement concernés. L'indexation, la maintenance et la purge de la base y notent aussi une fin en erreur, et un `plantage probable` quand leur lancement précédent n'est pas allé au bout ([#341](https://github.com/dascritch/machincast/issues/341)) : c'est à signaler à l'administrateur du poste.
 
-![L'onglet Incidents : un fichier introuvable, un fichier modifié, un blanc](../captures/incidents.png)
+![L'onglet Incidents : un fichier introuvable, un événement terminé plus tôt, un blanc](../captures/incidents.png)
 
 - **Montrer aussi les informations** ajoute les opérations normales : démarrages, débuts et fins d'événements, interruptions manuelles…
 - **Filtre** : comme dans les listes, sans tenir compte des majuscules ni des accents.

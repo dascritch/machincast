@@ -1,6 +1,6 @@
 # Help on the list of events
 
-![The Events tab, its elements numbered as below](../../../fr/captures/aide/liste-evenements.png)
+![The Events tab, its elements numbered as below](../../captures/aide/liste-evenements.png)
 
 The Events tab gives all the events, from the highest priority to the lowest, then by name.
 The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>, gives each of these helps as a tooltip, on the element itself.

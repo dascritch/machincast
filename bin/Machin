@@ -111,9 +111,10 @@ Development (computer installed by ./install.sh --dev):
                With --coverage (before --scenarios), pytest runs under coverage, the code
                started in subprocesses included, and the summary adds the coverage report:
                the percentage of each module, with the lines never run.
-  dev-screenshots redoes the screenshots of the on-air guide, in doc/fr/captures
-               or in DIRECTORY: the interface off screen, on a demonstration
-               written in the test database, never in the production one.
+  dev-screenshots redoes the screenshots of the on-air guide, in each of its
+               languages: doc/fr/captures and doc/en/captures, or the fr and en
+               subdirectories of DIRECTORY; the interface off screen, on a
+               demonstration written in the test database, never in the production one.
 
 Wrapper options:
   --config FILE, --config=FILE

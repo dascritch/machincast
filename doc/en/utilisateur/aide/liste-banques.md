@@ -1,6 +1,6 @@
 # Help on the list of banks
 
-![The Banks tab, its elements numbered as below](../../../fr/captures/aide/liste-banques.png)
+![The Banks tab, its elements numbered as below](../../captures/aide/liste-banques.png)
 
 The Banks tab gives all the banks, by name.
 The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>, gives each of these helps as a tooltip, on the element itself.

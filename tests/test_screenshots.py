@@ -1,21 +1,22 @@
-"""Étapes des captures d'écran du guide utilisateur (https://github.com/dascritch/machincast/issues/128)."""
+"""Étapes des captures d'écran du guide utilisateur (https://github.com/dascritch/machincast/issues/128), dans chaque
+langue du guide (https://github.com/dascritch/machincast/issues/766)."""
 
+import os
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import psycopg
 import pytest
 from PySide6.QtGui import QImage
 from pytest_bdd import parsers, scenarios, then, when
-from pytestqt.qtbot import QtBot
 
 from tests import screenshots
 
 scenarios("screenshots.feature")
 
 ROOT = Path(__file__).resolve().parents[1]
-SCREENSHOTS = ROOT / "doc" / "fr" / "captures"
-GUIDE = ROOT / "doc" / "fr" / "utilisateur"
 IMAGE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)")
 MINIMAL_COLOURS = 20
 """Couleurs distinctes, au moins, d'une capture qui montre un écran, sur un échantillon de ses pixels."""
@@ -30,10 +31,10 @@ def produced_list() -> set[str]:
 	return produced_list
 
 
-def cited_list() -> dict[Path, Path]:
-	"""Chaque image citée par le guide utilisateur, et la page qui la cite."""
+def cited_list(language: str) -> dict[Path, Path]:
+	"""Chaque image citée par le guide utilisateur de cette langue, et la page qui la cite."""
 	cited_list = {}
-	for page in sorted(GUIDE.rglob("*.md")):
+	for page in sorted((ROOT / "doc" / language / "utilisateur").rglob("*.md")):
 		for path in IMAGE.findall(page.read_text(encoding="utf-8")):
 			cited_list[(page.parent / path).resolve()] = page
 	return cited_list
@@ -57,56 +58,108 @@ def products() -> dict[str, Path]:
 
 
 @when("je produis les captures dans un répertoire temporaire")
-def produce(empty_database: Connection, qtbot: QtBot, tmp_path: Path, products: dict[str, Path]) -> None:
-	"""Sur la base de test, que empty_database a migrée ; la démonstration la remplit à sa place."""
-	products.update(screenshots.produce(tmp_path / "captures"))
+def produce(empty_database: Connection, tmp_path: Path, products: dict[str, Path]) -> None:
+	"""Comme Machin dev-screenshots : un processus par langue, sur la base de test, que empty_database a migrée ; la
+	démonstration la remplit à sa place."""
+	environment = dict(os.environ)
+	environment.pop(screenshots.LANGUAGE_VARIABLE, None)
+	completed = subprocess.run(
+		[sys.executable, "-m", "tests.screenshots", str(tmp_path / "captures")],
+		cwd=ROOT,
+		env=environment,
+		capture_output=True,
+		text=True,
+		check=False,
+	)
+	assert completed.returncode == 0, completed.stderr[-3000:]
+	for language in screenshots.GUIDE_LANGUAGES:
+		for name in screenshots.SCREENSHOTS:
+			products[f"{language}/{name}"] = tmp_path / "captures" / language / f"{name}.png"
 
 
 # ─── Alors ─────────────────────────────────────────────────
 
 
-@then("chaque capture de Machin dev-screenshots est une image de doc/fr/captures")
-def presented_screenshot() -> None:
-	missing_list = sorted(produced_list() - images(SCREENSHOTS))
+@then(parsers.parse("chaque capture de Machin dev-screenshots est une image de doc/{language}/captures"))
+def presented_screenshot(language: str) -> None:
+	missing_list = sorted(produced_list() - images(screenshots.guide_screenshots(language)))
 	assert not missing_list, f"lancer bin/Machin dev-screenshots : {missing_list}"
 
 
-@then("chaque image de doc/fr/captures est une capture de Machin dev-screenshots")
-def produced_image() -> None:
-	orphaned = sorted(images(SCREENSHOTS) - produced_list())
+@then(parsers.parse("chaque image de doc/{language}/captures est une capture de Machin dev-screenshots"))
+def produced_image(language: str) -> None:
+	orphaned = sorted(images(screenshots.guide_screenshots(language)) - produced_list())
 	assert not orphaned, orphaned
 
 
-@then("chaque capture de Machin dev-screenshots est citée par le guide utilisateur")
-def cited_screenshot() -> None:
+@then(parsers.parse("chaque capture de Machin dev-screenshots est citée par le guide utilisateur de doc/{language}"))
+def cited_screenshot(language: str) -> None:
+	cited = cited_list(language)
 	name_list = []
 	for name in produced_list():
-		if (SCREENSHOTS / name).resolve() not in cited_list():
+		if (screenshots.guide_screenshots(language) / name).resolve() not in cited:
 			name_list.append(name)
 	absent_list = sorted(name_list)
 	assert not absent_list, absent_list
 
 
-@then("chaque image citée par le guide utilisateur est dans doc/fr/captures")
-def cited_in_screenshots() -> None:
+@then(parsers.parse("chaque image citée par le guide utilisateur de doc/{language} est dans doc/{language2}/captures"))
+def cited_in_screenshots(language: str, language2: str) -> None:
+	assert language == language2
 	image_list = []
-	for image, page in cited_list().items():
-		if not image.is_relative_to(SCREENSHOTS):
+	for image, page in cited_list(language).items():
+		if not image.is_relative_to(screenshots.guide_screenshots(language)):
 			image_list.append(f"{page.name} : {image}")
 	elsewhere = sorted(image_list)
 	assert not elsewhere, elsewhere
 
 
-@then("le répertoire contient une image PNG par capture, et rien d'autre")
-def a_by_screenshot(tmp_path: Path, products: dict[str, Path]) -> None:
-	assert images(tmp_path / "captures") == produced_list()
-	assert sorted(products) == sorted(screenshots.SCREENSHOTS)
+@then("chaque sous-répertoire de langue contient une image PNG par capture, et rien d'autre")
+def a_by_screenshot(tmp_path: Path) -> None:
+	expected = set()
+	for language in screenshots.GUIDE_LANGUAGES:
+		for name in produced_list():
+			expected.add(f"{language}/{name}")
+	assert images(tmp_path / "captures") == expected
 
 
-@then(parsers.parse("la capture « {name} » fait {width:d} × {height:d} pixels"))
+@then(parsers.parse("la capture « {name} » fait {width:d} × {height:d} pixels dans chaque langue"))
 def size(products: dict[str, Path], name: str, width: int, height: int) -> None:
-	image = QImage(str(products[name]))
-	assert (image.width(), image.height()) == (width, height)
+	for language in screenshots.GUIDE_LANGUAGES:
+		image = QImage(str(products[f"{language}/{name}"]))
+		assert (image.width(), image.height()) == (width, height), language
+
+
+@then(parsers.parse("la capture « {name} » en anglais n'est pas celle en français"))
+def translated(products: dict[str, Path], name: str) -> None:
+	assert products[f"en/{name}"].read_bytes() != products[f"fr/{name}"].read_bytes()
+
+
+@then("chaque texte de la démonstration a sa traduction anglaise")
+def every_text() -> None:
+	assert sorted(screenshots.LOCALISED - set(screenshots.ENGLISH)) == []
+	assert sorted(set(screenshots.ENGLISH) - screenshots.LOCALISED) == []
+
+
+@then(
+	parsers.parse(
+		"la démonstration en anglais n'a aucun nom de sonore, de banque ni d'événement de la démonstration en "
+		"français, sauf « {kept} »"
+	)
+)
+def english_names(kept: str) -> None:
+	french = set(screenshots.EVENTS.values())
+	for sound in screenshots.SOUNDS.values():
+		french.add(sound.title)
+		if sound.artist is not None:
+			french.add(sound.artist)
+	for bank in screenshots.BANKS.values():
+		french.add(bank[0])
+	shared = set()
+	for name in french:
+		if screenshots.local(name, "en") in french:
+			shared.add(name)
+	assert shared == {kept}
 
 
 @then("aucune capture n'est d'une couleur unie")

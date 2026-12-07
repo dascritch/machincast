@@ -1,6 +1,6 @@
 # Help on the card of a feed
 
-![The card of a feed, its elements numbered as below](../../../fr/captures/aide/fiche-feed.png)
+![The card of a feed, its elements numbered as below](../../captures/aide/fiche-feed.png)
 
 A feed is a reusable stream address, that several streams can follow.
 The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>, gives each of these helps as a tooltip, on the element itself.

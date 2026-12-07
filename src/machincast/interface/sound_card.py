@@ -328,7 +328,7 @@ class SoundCard(Card):
 			(self.ui.has_detected_start, self.ui.detected_start),
 			(self.ui.has_detected_end, self.ui.detected_end),
 		):
-			count.setLocale(preferences.FRENCH)
+			count.setLocale(preferences.NUMBERS)
 			count.valueChanged.connect(self._modify)
 			count.valueChanged.connect(self._bound_silences)
 			count.valueChanged.connect(self._refresh_timeline)

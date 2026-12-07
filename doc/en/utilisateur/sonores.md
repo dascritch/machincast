@@ -19,14 +19,14 @@
 
 The list of **Sounds** (**View → Open the Sounds tab**) adds files and streams.
 
-![The list of sounds: artist, title, type, state, duration and location of each](../../fr/captures/liste-sonores.png)
+![The list of sounds: artist, title, type, state, duration and location of each](../captures/liste-sonores.png)
 
 **Files**: **➕ Add files…** opens the machine's file selector, where several files can be chosen at once; files can also be **dropped** on the list, dragged from the file manager.
 
 **On the on-air computer**, the playout service reads the sounds under its own account ([#381](https://github.com/dascritch/machincast/issues/381)). It never reads your home directory: your documents stay private there. Put the sounds in **/home/machincast**; a file or a directory of your home directory is refused, and the interface says so, unless it is already open to the service, such as a shared directory `/home/musiques` that the administrator opened to it. Elsewhere, when it cannot read what you add, the interface says so, and offers **Let it read them**: it receives the reading, without anything else changing on your files. Without this, these sounds would not go on air. **Maintenance → Let the broadcast service read the sound files…** does it for all the banks at once ([Commands](../administration/commandes.md#reading-by-the-playout-service-machin-grant-read)).
 
 - A file is **referenced where it is, without a copy**, and is never modified. It can thus be synchronised from another computer, and change content under the same name: a pre-recorded show, the rerun of a live show. Even with <kbd>Shift</kbd> held down, a drop is never a move.
-- It enters in the `preview` state, then it is **checked at once**, in the background: the interface stays usable. The status bar announces the addition, « 2 files added, being checked. », then the result, « Check finished: Les Gaufres – Café à minuit, active; faux.mp3, corrupt. ». The sound then takes its duration, its artist and its title, read from its tags.
+- It enters in the `preview` state, then it is **checked at once**, in the background: the interface stays usable. The status bar announces the addition, « 2 files added, being checked. », then the result, « Check finished: The Waffles – Midnight Coffee, active; fake.mp3, corrupt. ». The sound then takes its duration, its artist and its title, read from its tags.
 - A file already in the database is not added a second time. Folders and files that are not sounds are ignored; the status bar says so. The recognised formats: `.mp3`, `.m4a`, `.aac`, `.ogg`, `.flac`, `.wav`. AIFF (`.aiff`, `.aif`) is not supported, because of a GStreamer defect that sometimes blocks its playback ([#284](https://github.com/dascritch/machincast/issues/284)): convert it to FLAC or WAV.
 
 Only the files added from the list of sounds are checked at once: a file dropped on a bank, a sequence or an event waits for the next [indexing](#indexing-from-the-interface).
@@ -85,7 +85,7 @@ The fields follow the tags of the file: a tag removed empties the field at the n
 
 The card of a sound opens in a tab named « Sound: » followed by its title, the name of its file, or the address of a stream.
 
-![The card of the sound « Café à minuit »: its state, its metadata expanded, and its last plays on air](../../fr/captures/fiche-sonore.png)
+![The card of the sound « Midnight Coffee »: its state, its metadata expanded, and its last plays on air](../captures/fiche-sonore.png)
 
 **Timeline** ([#223](https://github.com/dascritch/machincast/issues/223)): at the top of the card of a file, across its whole width, the [timeline](#file-timeline) shows the file as the air will play it. It follows at once what is changed in the card, even before saving: crossfades, detected silences and **Play without the detected silences**.
 
@@ -121,7 +121,7 @@ The **pre-listen window** plays a sound, or the air, on the control room headpho
 
 If the pre-listen sound card is **Dummy output**, in the [preferences](prise-en-main.md#preferences), **Audio** page, the pre-listen is disabled: its buttons and its menu entries are greyed out, and their tooltip reminds of it ([#339](https://github.com/dascritch/machincast/issues/339)).
 
-![The pre-listen window, stopped, loaded on the air, with its output: the control room headphones](../../fr/captures/preecoute.png)
+![The pre-listen window, stopped, loaded on the air, with its output: the control room headphones](../captures/preecoute.png)
 
 - **Player**: **⏵** starts the playback, **⏸** pauses it, **⏹** stops it.
 - **VU meter**: like that of the On air tab, lying down.
@@ -138,7 +138,7 @@ There is only one pre-listen window: pre-listening to another sound puts it in p
 
 A file has a **timeline** ([#224](https://github.com/dascritch/machincast/issues/224)), which spans its whole duration. A stream, or the air, has none.
 
-![The pre-listen of a file, paused: its waveform, its silences hatched at both ends, its fade-in and fade-out, and the part played on air](../../fr/captures/preecoute-fichier.png)
+![The pre-listen of a file, paused: its waveform, its silences hatched at both ends, its fade-in and fade-out, and the part played on air](../captures/preecoute-fichier.png)
 
 - **Waveform**: it is drawn from the opening, as the file is decoded, without making the window wait. In light, the **peaks** of the signal; on top, darker, its **average level** ([#223](https://github.com/dascritch/machincast/issues/223)): a loud but sparse passage has high peaks and a low average level.
 - **Silences** at the start and the end, as the last full check measured them ([Silences at the start and the end](antenne.md#silences-at-the-start-and-the-end)): **dense hatching** if they are removed on air, **pale hatching** if they are played there. A file never checked says so, under the timeline: « silences never measured ».
@@ -157,7 +157,7 @@ The timeline shows what is saved: save the card before pre-listening to a settin
 
 The card of a bank opens in a tab named « Bank: » followed by its name; **New bank** opens an empty card.
 
-![The card of the bank « Musique rotation lourde »: its random mode, its crossfades, its indexed directory and its sounds](../../fr/captures/fiche-banque.png)
+![The card of the bank « Music heavy rotation »: its random mode, its crossfades, its indexed directory and its sounds](../captures/fiche-banque.png)
 
 | Field | Role |
 | --- | --- |

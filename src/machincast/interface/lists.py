@@ -71,14 +71,15 @@ STATES = {
 	# Le fichier a disparu ; le sonore, lui, reste (https://github.com/dascritch/machincast/issues/563).
 	"missing": _("missing"),
 }
-TYPES = {"file": "fichier", "stream": "stream"}
-"""Le type d'un sonore à l'écran, par sa valeur en base (https://github.com/dascritch/machincast/issues/358)."""
+TYPES = {"file": _("file"), "stream": _("stream")}
+"""Le type d'un sonore à l'écran, par sa valeur en base (https://github.com/dascritch/machincast/issues/358), dans la
+langue de l'interface (https://github.com/dascritch/machincast/issues/768)."""
 PRIORITIES = {
 	"breaking": _("breaking"),
 	"special": _("special"),
 	"show": _("show"),
 	"background_programming": _("background programming"),
-	"fallback": "secours",
+	"fallback": _("fallback"),
 }
 IMPORTANCE = ranks(PRIORITIES)
 AFTER_ALL = float("inf")

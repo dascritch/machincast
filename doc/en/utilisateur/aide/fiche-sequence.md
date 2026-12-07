@@ -1,6 +1,6 @@
 # Help on the card of a sequence
 
-![The card of a sequence, its elements numbered as below](../../../fr/captures/aide/fiche-sequence.png)
+![The card of a sequence, its elements numbered as below](../../captures/aide/fiche-sequence.png)
 
 A sequence is a run of elements played in one block, such as an advertising break, that an event calls.
 The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>, gives each of these helps as a tooltip, on the element itself.

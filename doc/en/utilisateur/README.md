@@ -8,14 +8,14 @@ Installing the machine, the commands and the configuration are in the [administr
 
 The screenshots show the interface in French, the language of the demonstration station; in an English session, the interface shows the English names used in this guide.
 
-![The On air tab of MachinCast: the time, the current sound, the next one, the on-air VU meter and the history of the last hours](../../fr/captures/accueil.png)
+![The On air tab of MachinCast: the time, the current sound, the next one, the on-air VU meter and the history of the last hours](../captures/accueil.png)
 
 ## The air in a few words
 
 MachinCast runs the station on its own, outside live shows, from four kinds of elements:
 
 - a **sound** is an audio file (a song, a jingle, an advert) or a **stream**, an audio feed received over the Internet, such as an outside broadcast;
-- a **bank** is a pool of sounds, for instance « Musique rotation lourde » (heavy rotation): each time it is called, it provides **a single one**, in order or at random;
+- a **bank** is a pool of sounds, for instance « Music heavy rotation »: each time it is called, it provides **a single one**, in order or at random;
 - a **sequence** is a series of sounds and banks played in one block, like an advertising break;
 - an **event** is a slot of the schedule, with its list: a **background programming**, which holds the air when nothing else is planned, a **show** or a **special**, which take over at their time.
 
@@ -35,23 +35,23 @@ At any moment, a single event is on air; it plays its list, element after elemen
 
 A plugin adds a function to MachinCast; the administrator of the machine enables it in the **Broadcast service settings…**, « Plugins » tab ([Plugin parameters](../administration/configuration.md#plugin-parameters-and-their-secrets)).
 Once enabled, it often has its window, in the **Plugins** menu, and adds its settings to the cards or its entries to the menus.
-Each has its guide, in French:
+Each has its guide:
 
 | Plugin | What it does |
 | --- | --- |
-| [Alternating shows](../../../plugins/alternation/doc/alternance.md) | Shows that share the same slot, one per week of the month. |
-| [Reruns](../../../plugins/rerun/doc/rediffusion.md) | Play again the previous session of a show or a special, its same sounds or its list. |
-| [Breaking event towards a feed](../../../plugins/breaking_feed/doc/imprevu.md) | Cut the air at once towards a feed, from the « Cut » submenu. |
-| [Streaming](../../../plugins/streaming/doc/stream.md) | Send the air to Icecast relays. |
-| [Calendar](../../../plugins/calendar/doc/calendrier.md) | The planning of the coming weeks, to print. |
-| [Colours of the shows](../../../plugins/color_the_shows/doc/couleurs.md) | The colours of the shows, by genre or by priority. |
-| [Metadata](../../../plugins/metadata/doc/metadonnees.md) | Links, texts, e-mail addresses and images of the shows and of the radio. |
-| [Push](../../../plugins/push/doc/push.md) | The information of the air, pushed towards the partners of the radio. |
-| [Cartwall](../../../plugins/cartwall/doc/cartouchier.md) | Touch buttons, in the intranet, that act on the air. |
-| [Loudness normalisation](../../../plugins/loudness_normalization/doc/normalisation.md) | The level of the sounds brought to the same loudness. |
-| [Station ID](../../../plugins/timely_station_id/doc/station-id.md) | A station ID about every quarter of an hour. |
-| [Rotation audit](../../../plugins/rotation_audit/doc/rotations.md) | The time between two plays of the same title of each bank, compared to the aimed rotation. |
-| [An emoji for a bank](../../../plugins/bank_as_an_emoji/doc/banque-emoji.md) | An emoji at the start of the name of a bank. |
+| [Alternating shows](../../../plugins/alternation/doc/alternance.en.md) | Shows that share the same slot, one per week of the month. |
+| [Reruns](../../../plugins/rerun/doc/rediffusion.en.md) | Play again the previous session of a show or a special, its same sounds or its list. |
+| [Breaking event towards a feed](../../../plugins/breaking_feed/doc/imprevu.en.md) | Cut the air at once towards a feed, from the « Cut » submenu. |
+| [Streaming](../../../plugins/streaming/doc/stream.en.md) | Send the air to Icecast relays. |
+| [Calendar](../../../plugins/calendar/doc/calendrier.en.md) | The planning of the coming weeks, to print. |
+| [Show colours](../../../plugins/color_the_shows/doc/couleurs.en.md) | The colours of the shows, by genre or by priority. |
+| [Metadata](../../../plugins/metadata/doc/metadonnees.en.md) | Links, texts, e-mail addresses and images of the shows and of the radio. |
+| [Push](../../../plugins/push/doc/push.en.md) | The information of the air, pushed towards the partners of the radio. |
+| [Cartwall](../../../plugins/cartwall/doc/cartouchier.en.md) | Touch buttons, in the intranet, that act on the air. |
+| [Loudness normalisation](../../../plugins/loudness_normalization/doc/normalisation.en.md) | The level of the sounds brought to the same loudness. |
+| [Regular station ID](../../../plugins/timely_station_id/doc/station-id.en.md) | A station ID about every quarter of an hour. |
+| [Rotation audit](../../../plugins/rotation_audit/doc/rotations.en.md) | The time between two plays of the same title of each bank, compared to the aimed rotation. |
+| [Bank as an emoji](../../../plugins/bank_as_an_emoji/doc/banque-emoji.en.md) | An emoji at the start of the name of a bank. |
 
 ## One rule to remember: files are never touched
 

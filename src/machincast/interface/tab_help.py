@@ -1,6 +1,7 @@
 """L'aide propre à l'onglet affiché (https://github.com/dascritch/machincast/issues/534).
 
-Chaque genre d'onglet a sa page d'aide, en Markdown, dans doc/fr/utilisateur/aide : l'Antenne, chaque liste, chaque
+Chaque genre d'onglet a sa page d'aide, en Markdown, dans doc/<langue>/utilisateur/aide, celle de la session
+(https://github.com/dascritch/machincast/issues/769) : l'Antenne, chaque liste, chaque
 fiche, la grille horaire, la simulation, l'airplay, la recherche et les incidents. Elle s'ouvre par « Aide sur … »
 du menu « Aide », sur GitHub, à la version du code installé (machincast.interface.version.documentation), avec son
 image annotée.
@@ -19,11 +20,11 @@ from PySide6.QtCore import QEvent, QObject
 from PySide6.QtGui import QHelpEvent, QMouseEvent
 from PySide6.QtWidgets import QApplication, QToolTip, QWhatsThis, QWidget
 
-from machincast.i18n import _
+from machincast.i18n import _, documented
 
-PAGES = Path(__file__).resolve().parents[3] / "doc" / "fr" / "utilisateur" / "aide"
-"""Les pages d'aide, dans le dépôt de MachinCast installé."""
-FOLDER = "doc/fr/utilisateur/aide"
+PAGES = Path(__file__).resolve().parents[3] / "doc" / documented() / "utilisateur" / "aide"
+"""Les pages d'aide, dans le dépôt de MachinCast installé, dans la langue de la session."""
+FOLDER = f"doc/{documented()}/utilisateur/aide"
 """Les pages d'aide, dans le dépôt de MachinCast sur GitHub."""
 SHORTCUT = "F1"
 CONTEXTUAL = _("Contextual help")

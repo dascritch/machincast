@@ -88,14 +88,15 @@ def seconds(value: float) -> str:
 
 
 def instant(value: float) -> str:
-	"""« 0:01,50 », ou « 1:02:03,25 » au-delà d'une heure : au centième de seconde."""
+	"""« 0:01,50 », ou « 1:02:03,25 » au-delà d'une heure : au centième de seconde, à la décimale de la langue
+	(https://github.com/dascritch/machincast/issues/768)."""
 	hundredths = round(max(0.0, value) * 100)
 	whole_list, rest = divmod(hundredths, 100)
 	hours, whole_list = divmod(whole_list, 3600)
 	minutes, units = divmod(whole_list, 60)
 	if hours > 0:
-		return f"{hours}:{minutes:02d}:{units:02d},{rest:02d}"
-	return f"{minutes}:{units:02d},{rest:02d}"
+		return decimal(f"{hours}:{minutes:02d}:{units:02d}.{rest:02d}")
+	return decimal(f"{minutes}:{units:02d}.{rest:02d}")
 
 
 @dataclass(frozen=True)
