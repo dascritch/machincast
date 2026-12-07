@@ -17,7 +17,7 @@ precedes the first section is not shown. Procedure: doc/fr/developpement/release
 - **The Events tab** gives the next broadcast of each show, and the calendar moves a session; the airplay can be exported between two moments of the past.
 - **Maintenance** shows the disk space, the deleted elements to restore, and checks the schedule.
 
-## 0.9.1 — 2026-11-17
+## 0.9.1 — 2026-11-23
 
 - **MachinCast speaks your language**: French or English, according to the session.
 - **The On air tab** shows whether the broadcast is running, and the Broadcast menu lets you go back to the start of the sound, restart the event, or cut the air by the fallback or a feed.

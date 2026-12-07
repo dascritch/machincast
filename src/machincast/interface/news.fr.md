@@ -17,7 +17,7 @@ section n'est pas montré. Procédure : doc/fr/developpement/release.md.
 - **L'onglet Événements** donne la prochaine diffusion de chaque émission, et le calendrier décale une session ; l'airplay s'exporte entre deux moments du passé.
 - **Maintenance** montre l'espace disque, les éléments supprimés à rétablir, et vérifie la grille.
 
-## 0.9.1 — 2026-11-17
+## 0.9.1 — 2026-11-23
 
 - **MachinCast parle votre langue** : français ou anglais, selon la session.
 - **L'onglet Antenne** montre si la diffusion tourne, et le menu Diffusion permet de revenir au début du sonore, de recommencer l'événement, ou de couper l'antenne par le secours ou un feed.
