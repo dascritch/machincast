@@ -52,6 +52,14 @@ def files(plugin: Path) -> list[Path]:
 	return found
 
 
+def identifiers(plugin: Path) -> list[str]:
+	"""Les identifiants des migrations du plugin, ceux que yoyo note quand il les applique : leur nom, sans .sql."""
+	found = []
+	for path in files(plugin):
+		found.append(path.name.removesuffix(".sql"))
+	return found
+
+
 def _roles(manifest: Manifest) -> set[str]:
 	roles = set()
 	for binary in manifest.binaries:

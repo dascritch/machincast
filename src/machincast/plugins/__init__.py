@@ -263,18 +263,28 @@ def install_script(found: Found) -> Path:
 	return found.directory / "install.sh"
 
 
-def pending_migrations(configuration: Configuration, found: Found) -> list[str]:
+def pending_migrations(configuration: Configuration, found: Found, executable: str = "Machin_interface") -> list[str]:
 	"""Les migrations du plugin pas encore appliquées à la base de production : ses tables, que MachinCast crée à son
-	installation (https://github.com/dascritch/machincast/issues/586). Lève psycopg.Error."""
+	installation (https://github.com/dascritch/machincast/issues/586). Lues sous le rôle du binaire, le seul droit du
+	compte du service de diffusion ou du serveur intranet (https://github.com/dascritch/machincast/issues/759), jamais
+	par yoyo, qui demanderait ceux du propriétaire de la base. Lève psycopg.Error."""
 	from machincast.plugins import schema
 
-	if schema.files(found.directory) == []:
+	wanted = schema.identifiers(found.directory)
+	if wanted == []:
 		return []
 	settings = configuration.database
-	return schema.pending(database.url_yoyo(settings.socket, settings.production), found.directory)
+	role = ROLES.get(executable, database.Role.INTERFACE)
+	with database.open_connection(settings.socket, settings.production, role) as connection:
+		applied = queries.applied_migrations(connection, wanted)
+	pending = []
+	for identifier in wanted:
+		if identifier not in applied:
+			pending.append(identifier)
+	return pending
 
 
-def _uninstalled(configuration: Configuration, found: Found, *, installing: bool) -> list[str]:
+def _uninstalled(configuration: Configuration, found: Found, executable: str, *, installing: bool) -> list[str]:
 	"""Ses migrations fautives (schema.problems) ; ses tables pas encore créées, sauf pour l'onglet « Plugins », qui
 	l'installe à sa validation (installing)."""
 	from machincast.plugins import schema
@@ -284,7 +294,7 @@ def _uninstalled(configuration: Configuration, found: Found, *, installing: bool
 	if faults != []:
 		return faults
 	try:
-		pending = pending_migrations(configuration, found)
+		pending = pending_migrations(configuration, found, executable)
 	except psycopg.Error as error:
 		return [_("its tables cannot be checked: {error}").format(error=error)]
 	if (pending == []) or (installing):
@@ -311,7 +321,7 @@ def availability(
 	if found.manifest is None:
 		return [str(found.problem)]
 	reasons = _requirements(found.manifest, manifests, frozenset(configuration.plugins.enabled))
-	reasons += _uninstalled(configuration, found, installing=installing)
+	reasons += _uninstalled(configuration, found, executable, installing=installing)
 	reasons += _missing_tables(configuration, executable, found, found.manifest.requires.tables)
 	if reasons != []:
 		return reasons

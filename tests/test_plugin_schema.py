@@ -313,3 +313,17 @@ def available(reasons: list[str]) -> None:
 @then(parsers.parse("les tables du plugin « {name} » commencent par « {start} »"))
 def prefixed(name: str, start: str) -> None:
 	assert schema.prefix(name) == start
+
+
+@when(parsers.parse("le rôle « {role} » ne peut plus lire les migrations appliquées"))
+def unreadable_migrations(empty_database: Connection, request: pytest.FixtureRequest, role: str) -> None:
+	"""Comme un compte qui n'a que son rôle, sans la lecture que la migration 0016 lui donne
+	(https://github.com/dascritch/machincast/issues/759) ; rendue à la fin du scénario."""
+	empty_database.execute(f"REVOKE SELECT ON _yoyo_migration FROM {role}")
+	request.addfinalizer(lambda: empty_database.execute(f"GRANT SELECT ON _yoyo_migration TO {role}"))
+
+
+@then("il ne peut pas l'être, ses tables ne pouvant pas être vérifiées")
+def uncheckable(reasons: list[str]) -> None:
+	assert len(reasons) == 1, reasons
+	assert reasons[0].startswith("ses tables ne peuvent pas être vérifiées : "), reasons

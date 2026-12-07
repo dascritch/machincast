@@ -142,6 +142,17 @@ Fonctionnalité: Rôles PostgreSQL et droits par binaire
 			| machincast_interface | ne peut pas |
 			| machincast_webserver  | ne peut pas |
 
+	Plan du scénario: Chaque binaire lit les migrations appliquées, sans pouvoir les modifier
+		https://github.com/dascritch/machincast/issues/759 : pour vérifier qu'un plugin est installé, sous son seul rôle.
+		Alors le rôle « <role> » peut lire les migrations appliquées, sans pouvoir les modifier
+
+		Exemples:
+			| role                 |
+			| machincast_player    |
+			| machincast_indexer   |
+			| machincast_interface |
+			| machincast_webserver |
+
 	Scénario: Le binaire lecture enregistre un passage complet
 		Quand le rôle "machincast_player" enregistre le début et la fin d'un passage, puis une entrée de log
 		Alors le passage, fini, et l'entrée de log sont en base

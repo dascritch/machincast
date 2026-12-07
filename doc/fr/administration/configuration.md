@@ -111,6 +111,8 @@ Les tables d'un plugin ne sont créées que par son `install.sh`, après une sau
 `./install.sh`, celui de MachinCast, relance aussi l'`install.sh` de chaque plugin activé, après la base et ses rôles, pour ses mises à jour ; `./install.sh --simulation` lui transmet `--simulation`.
 À la main, `plugins/cartwall/install.sh` crée ses tables, après une sauvegarde de la base, `--simulation` dit ce qu'il ferait, `--remove` les retire, toujours après une sauvegarde ; désactiver un plugin ne retire pas ses tables.
 Tant que ses tables ne sont pas créées, chaque programme l'écarte, et son journal dit comment l'installer.
+Chaque programme le vérifie sous son seul rôle, en lisant les migrations appliquées ([#759](https://github.com/dascritch/machincast/issues/759)) : sous le service de diffusion, Machin player charge ainsi un plugin qui a des tables, comme « color_the_shows » pour la grille que pousse « push ».
+Une base d'avant MachinCast 0.9.4 reçoit ce droit de lecture à `./install.sh` ou à `Machin maintenance-db` ; jusque-là, le journal du service dit `plugin « color_the_shows » pas chargé : ses tables ne peuvent pas être vérifiées : …`.
 Ni l'un ni l'autre ne touche aux tables de MachinCast ni aux fichiers sonores.
 `Machin maintenance-db` ne touche pas aux tables des plugins.
 
@@ -157,7 +159,7 @@ Chaque programme agit dans la base avec ses propres droits : le compte qui le la
 
 | Programme | Rôle PostgreSQL | Ce qu'il peut faire |
 | --- | --- | --- |
-| `Machin player` | `machincast_player` | Lire la programmation, séquences comprises, et les paramètres des plugins, et y relire, à son démarrage, ceux de `machincast.toml` ; passer un sonore à `expiré` ; ajouter des lignes à l'airplay et au log, sans jamais les modifier ni les supprimer. |
+| `Machin player` | `machincast_player` | Lire la programmation, séquences comprises, les migrations appliquées, et les paramètres des plugins, et y relire, à son démarrage, ceux de `machincast.toml` ; passer un sonore à `expiré` ; ajouter des lignes à l'airplay et au log, sans jamais les modifier ni les supprimer. |
 | `Machin indexer` | `machincast_indexer` | Lire les banques et leurs répertoires ; ajouter et mettre à jour des sonores, les ranger dans les banques, et en retirer ceux qui sortent de leurs durées ; noter la fin du parcours de chaque répertoire. Il ne supprime aucun sonore, et n'ajoute au log que ses démarrages et ses fins ([Démarrages et fins dans le log](commandes.md#démarrages-et-fins-dans-le-log)). |
 | `Machin interface` | `machincast_interface` | Tout modifier dans les sonores, les banques, les séquences et les événements ; lire l'airplay et le log, sans les modifier ; gérer les comptes de l'intranet ([#537](https://github.com/dascritch/machincast/issues/537)), leur application d'authentification, et oublier leurs navigateurs connus ([#601](https://github.com/dascritch/machincast/issues/601)) ; régler les paramètres des plugins ([#123](https://github.com/dascritch/machincast/issues/123)). |
 | Serveur intranet | `machincast_webserver` | Lire les comptes de l'intranet, sans les modifier ([#537](https://github.com/dascritch/machincast/issues/537)) ; ouvrir, valider et fermer leurs sessions ([#539](https://github.com/dascritch/machincast/issues/539)) ; retenir leurs navigateurs connus, sans les oublier ([#601](https://github.com/dascritch/machincast/issues/601)) ; lire la programmation, l'airplay et le log pour l'API, sans rien en écrire ([#540](https://github.com/dascritch/machincast/issues/540)). |
