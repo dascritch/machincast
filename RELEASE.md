@@ -69,7 +69,7 @@ An opening release: MachinCast welcomes plugins, and ships about fifteen of them
 
 To Xavier Mouton-Dubosc ([dascritch](https://github.com/dascritch)), *broadcasting manager* of [Radio &lt;FMR&gt; 89.1 Toulouse](https://radio-fmr.net), who asked for each of these improvements, reported each problem and reviewed each change.
 
-## 0.9.1 — 2026-11-17
+## 0.9.1 — 2026-11-23
 
 A consolidation release: MachinCast speaks French and English, the playout service runs under its own account, the interface gains in comfort, and the database is backed up and taken back on a new machine.
 

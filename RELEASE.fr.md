@@ -69,7 +69,7 @@ Une version d'ouverture : MachinCast accueille des plugins, et en livre une quin
 
 À Xavier Mouton-Dubosc ([dascritch](https://github.com/dascritch)), *broadcasting manager* de [Radio &lt;FMR&gt; 89.1 Toulouse](https://radio-fmr.net), qui a demandé chacune de ces améliorations, signalé chaque problème et relu chaque changement.
 
-## 0.9.1 — 2026-11-17
+## 0.9.1 — 2026-11-23
 
 Une version de consolidation : MachinCast parle français et anglais, le service de diffusion tourne sous son propre compte, l'interface gagne en confort, et la base se sauvegarde et se reprend sur un poste neuf.
 
