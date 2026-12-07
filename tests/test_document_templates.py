@@ -16,8 +16,13 @@ from machincast.webserver import rendering
 scenarios("document_templates.feature")
 
 ROOT = Path(__file__).resolve().parent.parent
-TAG = re.compile(r"<[a-zA-Z!/][^<>]*>")
-"""Une balise HTML, ouvrante, fermante ou de déclaration."""
+ELEMENTS = (
+	"!DOCTYPE|a|b|body|br|button|defs|div|footer|foreignObject|g|h[1-6]|head|html|i|img|li|line|link|meta|ol|p|path"
+	"|pattern|rect|script|section|span|style|svg|table|tbody|td|text|th|thead|time|title|tr|ul"
+)
+TAG = re.compile(rf"</?(?:{ELEMENTS})(?:[\s/>]|$)")
+"""Une balise HTML, ouvrante, fermante ou de déclaration, d'un élément que MachinCast écrit ; pas un champ d'un message,
+« {"button": <identifier>} »."""
 
 
 def _names(text: str) -> list[str]:

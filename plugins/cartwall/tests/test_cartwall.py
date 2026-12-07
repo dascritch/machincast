@@ -264,7 +264,8 @@ def greyed(api: Api, listed: str) -> None:
 
 @then(parsers.parse("la page dit « {text} »"))
 def says(api: Api, text: str) -> None:
-	assert f'<p class="discret">{text.replace("'", "&#x27;")}</p>' in _page(api), _page(api)
+	# Une traduction du gabarit est sûre : Jinja2 la garde telle quelle, apostrophe comprise.
+	assert f'<p class="discret">{text}</p>' in _page(api), _page(api)
 
 
 # ─── L'API ─────────────────────────────────────────────────

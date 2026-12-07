@@ -9,7 +9,9 @@ Fonctionnalité: Les documents HTML de MachinCast viennent de gabarits Jinja2
 	document.html.jinja ; leurs tableaux viennent de la macro de tables.html.jinja. La grille horaire et la liste
 	hCalendar du calendrier viennent des gabarits de l'intranet, machincast/webserver/templates/, surchargeables par un
 	plugin (https://github.com/dascritch/machincast/issues/597), et le planning par jour du plugin « calendar » de son
-	propre répertoire templates/. Le code Python prépare les valeurs ; les gabarits écrivent le HTML, échappé
+	propre répertoire templates/, comme la section du plugin « cartwall » ; les feuilles de style et les scripts des
+	pages des plugins viennent de assets.html.jinja, et les modèles de documents du plugin « push » de ses fichiers
+	document_models/. Le code Python prépare les valeurs ; les gabarits écrivent le HTML, échappé
 	automatiquement.
 
 	Scénario: Les documents autonomes ont leurs gabarits
@@ -28,6 +30,9 @@ Fonctionnalité: Les documents HTML de MachinCast viennent de gabarits Jinja2
 			| src/machincast/webserver/hour_grid.py               |
 			| src/machincast/webserver/calendar.py                |
 			| plugins/calendar/src/machincast_calendar/rendering.py |
+			| src/machincast/webserver/extensions.py              |
+			| plugins/cartwall/src/machincast_cartwall/intranet.py |
+			| plugins/push/src/machincast_push/examples.py        |
 
 	Scénario: Un document autonome échappe ce qu'il montre
 		Quand le gabarit de document « public_page.html.jinja » est rendu avec un sonore « <b>Groupe</b> & Cie »

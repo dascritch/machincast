@@ -429,6 +429,8 @@ TEMPLATES.render("cadran.html.jinja", nom="Matinale")  # machincast_horloge/temp
 ```
 
 Ses textes s'y écrivent `_("…")`, que `t` traduit.
+Une traduction y est sûre : Jinja2 l'écrit telle quelle, sans échapper son apostrophe ; les valeurs qu'elle reçoit par `.format(…)` sont échappées.
+Les plugins « calendar » (`days.html.jinja`) et « cartwall » (`section.html.jinja`, sa section de l'accueil de l'intranet) le font ainsi.
 
 ## Ses pages dans l'intranet
 

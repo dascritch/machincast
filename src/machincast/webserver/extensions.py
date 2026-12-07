@@ -25,7 +25,6 @@ import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import date
-from html import escape
 from pathlib import Path
 from typing import Any
 
@@ -326,12 +325,6 @@ def address(name: str, path: str) -> str:
 
 
 def _assets(name: str, files: tuple[str, ...]) -> str:
-	"""Les feuilles de style et les scripts d'une page d'un plugin, de ses fichiers statiques."""
-	lines = []
-	for file in files:
-		source = escape(f"/plugins/{name}/static/{file}")
-		if file.endswith(".css"):
-			lines.append(f'<link rel="stylesheet" href="{source}">\n')
-		if file.endswith(".js"):
-			lines.append(f'<script src="{source}" defer></script>\n')
-	return "".join(lines)
+	"""Les feuilles de style et les scripts d'une page d'un plugin, de ses fichiers statiques, du gabarit
+	assets.html.jinja (https://github.com/dascritch/machincast/issues/736)."""
+	return rendering.render("assets.html.jinja", name=name, files=files)
