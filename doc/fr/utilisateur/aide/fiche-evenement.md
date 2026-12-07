@@ -15,7 +15,7 @@ Les numéros renvoient à l'image ; **Aide → Aide contextuelle**, ou <kbd>F1</
 8. **Début** (`has_start`) : à cocher, le moment où l'événement commence ; de même pour **Fin**.
 9. **Jours** (`monday`) : les jours de la semaine où l'événement revient, du lundi au dimanche. Cocher un jour place la première occurrence au premier jour coché de sa semaine, s'il n'est pas passé, sinon au suivant ([#606](https://github.com/dascritch/machincast/issues/606)).
 10. **Éléments** (`items`) : les sonores, banques, séquences et feeds joués, dans l'ordre ; glisser-déposer, couper, copier et coller les réordonnent.
-11. **➕ Ajouter des sonores…** (`add_sounds`) : ajoute des sonores ; les boutons voisins ajoutent des banques, des séquences et des feeds.
+11. **➕ Ajouter des sonores…** (`add_sounds`) : ajoute des sonores ; les boutons voisins ajoutent des banques, des séquences et des feeds ; un bouton qui n'aurait rien à proposer est caché.
 12. **➖ Retirer l'élément** (`remove_item`) : retire les éléments choisis.
 13. **↥ Monter** (`raise_`) : monte les éléments choisis d'un rang ; **↧ Descendre** les descend.
 14. **❌ Supprimer…** (`delete`) : supprime l'élément, après confirmation ; il reste restaurable jusqu'à son effacement de la base.
