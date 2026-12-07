@@ -31,6 +31,8 @@ MachinCast ; la fenêtre principale la donne aussitôt à ses fenêtres et aux r
 """
 
 import dataclasses
+import html
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import time, timedelta
 from pathlib import Path
@@ -38,11 +40,14 @@ from typing import Literal
 
 import tomlkit
 from PySide6.QtCore import QLocale, QTime
-from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QDialog, QDialogButtonBox, QDoubleSpinBox, QVBoxLayout, QWidget
+from PySide6.QtGui import QIcon, QStandardItemModel
+from PySide6.QtWidgets import QCheckBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QLabel, QVBoxLayout, QWidget
 
+from machincast import blank_cards as blank_cards_module
+from machincast import created_files
 from machincast import notes as notes_module
 from machincast import service as service_module
+from machincast.blank_cards import BlankCards
 from machincast.clock import Clock, SystemClock
 from machincast.configuration import (
 	DAILY,
@@ -50,19 +55,31 @@ from machincast.configuration import (
 	RETENTION,
 	SILENCE_THRESHOLD,
 	TABLE_ROWS,
+	AudioInput,
 	AudioOutput,
 	Crossfades,
 	DeadAirSettings,
+	FirstLogin,
 	Granularity,
+	Intranet,
+	InvalidConfiguration,
+	SecondFactor,
+	load,
 )
-from machincast.i18n import _
+from machincast.i18n import _, pgettext
+from machincast.interface import intranet_switch
 from machincast.interface.application import ICON, readable
+from machincast.interface.audio_inputs import AudioInputs
+from machincast.interface.blank_cards_page import BlankCardsPage
+from machincast.interface.plugins_page import Offered, PluginsPage
+from machincast.interface.power_save_switch import PowerSaveSwitch
 from machincast.interface.sound_cards import SoundCards
 from machincast.interface.timeline import Plan, Timeline, demonstration_shape
 from machincast.interface.ui.preferences import Ui_PreferencesWindow
 from machincast.protection import check_writing
 from machincast.service import ABSENT, ServiceState
 from machincast.shared.fades import LABELS, POSITIONS, Position
+from machincast.webserver import network
 
 FRENCH = QLocale(QLocale.Language.French, QLocale.Country.France)
 """Les durées s'écrivent avec une virgule."""
@@ -148,6 +165,15 @@ class Settings:
 	(https://github.com/dascritch/machincast/issues/451)."""
 	team_link: str | None = None
 	"""interface.team_link : l'adresse web de l'équipe ; None : aucune."""
+	intranet: Intranet = Intranet()
+	"""La section [intranet] : le serveur intranet, éteint par défaut
+	(https://github.com/dascritch/machincast/issues/538)."""
+	plugins: tuple[str, ...] = ()
+	"""plugins.enabled : les plugins activés, dans l'ordre (https://github.com/dascritch/machincast/issues/587)."""
+	inputs: tuple[AudioInput, ...] = ()
+	"""audio.inputs : les entrées audio, dans l'ordre (https://github.com/dascritch/machincast/issues/622)."""
+	blank_cards: BlankCards = BlankCards()
+	"""La section [blank_cards] : les valeurs d'une nouvelle fiche (https://github.com/dascritch/machincast/issues/667)."""
 	"""backup.directory : où l'export et la maintenance écrivent leur sauvegarde
 	(https://github.com/dascritch/machincast/issues/347)."""
 
@@ -155,7 +181,8 @@ class Settings:
 def service_changed(before: Settings, after: Settings) -> bool:
 	"""Vrai si un réglage que Machin player ne prend qu'à son redémarrage a changé : les durées et les positions des
 	crossfades, le type de sortie, la carte de l'antenne, le blanc dans un sonore
-	(https://github.com/dascritch/machincast/issues/389)."""
+	(https://github.com/dascritch/machincast/issues/389), les plugins activés
+	(https://github.com/dascritch/machincast/issues/587)."""
 	first, second = before.crossfades, after.crossfades
 	crossfades = (first.start, first.end, first.maximum, first.entry, first.output) != (
 		second.start,
@@ -165,7 +192,13 @@ def service_changed(before: Settings, after: Settings) -> bool:
 		second.output,
 	)
 	output = (after.output is not None) and (after.output != before.output)
-	return (crossfades) or (output) or (after.on_air != before.on_air) or (after.dead_air != before.dead_air)
+	return (
+		(crossfades)
+		or (output)
+		or (after.on_air != before.on_air)
+		or (after.dead_air != before.dead_air)
+		or (after.plugins != before.plugins)
+	)
 
 
 CLOCK: Clock = SystemClock()
@@ -174,6 +207,7 @@ CLOCK: Clock = SystemClock()
 _current_list = Crossfades()
 _retention = RETENTION
 _table_rows = TABLE_ROWS
+_blank_cards = BlankCards()
 
 
 DEMONSTRATION = (30.0, 3.0, 4.0)
@@ -209,6 +243,34 @@ def table_rows() -> int:
 def define_table_rows(rows: int) -> None:
 	global _table_rows
 	_table_rows = rows
+
+
+def blank_cards() -> BlankCards:
+	"""Les valeurs d'une nouvelle fiche, dans la session (https://github.com/dascritch/machincast/issues/667)."""
+	return _blank_cards
+
+
+def define_blank_cards(blank: BlankCards) -> None:
+	global _blank_cards
+	_blank_cards = blank
+
+
+def _write_blank_cards(document: tomlkit.TOMLDocument, blank: BlankCards) -> None:
+	"""La section [blank_cards] ; celle par défaut ne s'écrit pas dans un fichier qui ne l'a pas. Ses clés changent en
+	place, ses commentaires gardés ; un crossfade absent en retire la clé."""
+	section = document.get("blank_cards")
+	if (section is None) and (blank == BlankCards()):
+		return
+	if section is None:
+		document.add("blank_cards", tomlkit.table())
+		section = document["blank_cards"]
+	assert isinstance(section, tomlkit.items.Table)
+	written = blank_cards_module.section(blank)
+	for key, value in written.items():
+		section[key] = value
+	for key in blank_cards_module.CROSSFADES:
+		if (key not in written) and (key in section):
+			del section[key]
 
 
 def set_(field: QDoubleSpinBox, granularity: Granularity, maximum: timedelta) -> None:
@@ -254,6 +316,90 @@ def _write_daily(document: tomlkit.TOMLDocument, daily: time) -> None:
 		section = document["schedule"]
 	assert isinstance(section, tomlkit.items.Table)
 	section["daily"] = daily.isoformat(timespec="minutes")
+
+
+def address_list(addresses: Sequence[str]) -> str:
+	"""Les adresses de l'intranet et de son API à donner aux autres postes, en liste à puces, chacune en lien
+	(https://github.com/dascritch/machincast/issues/604)."""
+	items = []
+	for address in addresses:
+		written = html.escape(address)
+		items.append(f'<li><a href="{written}">{written}</a></li>')
+	introduction = html.escape(
+		_("Addresses to give to the other computers, for the intranet and its API:"), quote=False
+	)
+	return f"<p>{introduction}</p><ul>{''.join(items)}</ul>"
+
+
+FIRST_LOGINS: dict[FirstLogin, str] = {
+	"none": _("No validation"),
+	"desk": _("Validation at the desk"),
+	"desk_code": _("Validation at the desk, with a code"),
+}
+"""La sécurité de la première connexion à l'intranet, dans l'ordre de la page « Intranet »
+(https://github.com/dascritch/machincast/issues/600)."""
+SECOND_FACTORS: dict[SecondFactor, str] = {
+	"none": pgettext("second factor", "None"),
+	"totp": _("Authentication app"),
+	"desk": _("Validation at the desk"),
+}
+"""Le second facteur de chaque connexion à l'intranet, dans l'ordre de la page « Intranet »
+(https://github.com/dascritch/machincast/issues/601)."""
+READ_ONLY = _("Consultation only: an administrator did not allow to set the service.")
+"""Le bandeau de la fenêtre en consultation (https://github.com/dascritch/machincast/issues/603)."""
+IN_PRODUCTION = _("Impossible in production: the intranet server is installed as a service.")
+
+
+def _write_intranet(document: tomlkit.TOMLDocument, intranet: Intranet) -> None:
+	"""intranet.enabled, port, validation (https://github.com/dascritch/machincast/issues/538) et first_login
+	(https://github.com/dascritch/machincast/issues/600) : les valeurs par
+	défaut ne s'écrivent pas dans un fichier qui n'a pas la section ; l'adresse d'écoute et le certificat restent
+	ceux du fichier."""
+	section = document.get("intranet")
+	default = Intranet()
+	if (section is None) and (
+		(intranet.enabled, intranet.port, intranet.validation, intranet.first_login, intranet.second_factor)
+		== (
+			default.enabled,
+			default.port,
+			default.validation,
+			default.first_login,
+			default.second_factor,
+		)
+	):
+		return
+	if section is None:
+		document.add("intranet", tomlkit.table())
+		section = document["intranet"]
+	assert isinstance(section, tomlkit.items.Table)
+	section["enabled"] = intranet.enabled
+	section["port"] = intranet.port
+	section["validation"] = intranet.validation
+	if (intranet.first_login != default.first_login) or ("first_login" in section):
+		section["first_login"] = intranet.first_login
+	if (intranet.second_factor != default.second_factor) or ("second_factor" in section):
+		section["second_factor"] = intranet.second_factor
+
+
+def intranet(path: Path) -> Intranet:
+	"""La section [intranet] du fichier ; celle par défaut, s'il ne se lit pas."""
+	try:
+		return load(path).intranet
+	except InvalidConfiguration:
+		return Intranet()
+
+
+def intranet_changed(before: Settings, after: Settings) -> bool:
+	"""Le serveur intranet est à rallumer ou à éteindre : allumé, éteint, port, durée de validation, sécurité de la
+	première connexion ou second facteur changés."""
+	first, second = before.intranet, after.intranet
+	return (first.enabled, first.port, first.validation, first.first_login, first.second_factor) != (
+		second.enabled,
+		second.port,
+		second.validation,
+		second.first_login,
+		second.second_factor,
+	)
 
 
 def _write_backup(document: tomlkit.TOMLDocument, directory: Path) -> None:
@@ -305,6 +451,28 @@ def _write_interface(document: tomlkit.TOMLDocument, settings: Settings) -> None
 			del section_interface[key]
 
 
+def _write_plugins(document: tomlkit.TOMLDocument, enabled: tuple[str, ...]) -> None:
+	"""plugins.enabled (https://github.com/dascritch/machincast/issues/587) ; les réglages de chaque plugin,
+	[plugins.<nom>], restent tels quels. Sans plugin activé, une section absente ne se crée pas."""
+	if ("plugins" not in document) and (enabled == ()):
+		return
+	if "plugins" not in document:
+		document.add("plugins", tomlkit.table())
+	section = document["plugins"]
+	assert isinstance(section, tomlkit.items.Table)
+	names = tomlkit.array()
+	names.extend(enabled)
+	section["enabled"] = names
+
+
+def plugins_enabled(path: Path) -> tuple[str, ...]:
+	"""[plugins] enabled du fichier ; aucun s'il ne se lit pas."""
+	try:
+		return load(path).plugins.enabled
+	except InvalidConfiguration:
+		return ()
+
+
 def write(path: Path, settings: Settings) -> None:
 	"""Écrit les réglages dans les sections [crossfades], [audio], [silences], [dead_air], [interface] et [database] du
 	fichier de configuration, sous leurs noms anglais (https://github.com/dascritch/machincast/issues/357) ; le reste du
@@ -317,6 +485,8 @@ def write(path: Path, settings: Settings) -> None:
 		database["retention"] = settings.retention
 	_write_daily(document, settings.daily)
 	_write_backup(document, settings.backup_directory)
+	_write_intranet(document, settings.intranet)
+	_write_plugins(document, settings.plugins)
 	if "crossfades" not in document:
 		document.add("crossfades", tomlkit.table())
 	section = document["crossfades"]
@@ -327,6 +497,7 @@ def write(path: Path, settings: Settings) -> None:
 	section["fade_in_position"] = crossfades.entry
 	section["fade_out_position"] = crossfades.output
 	write_audio(document, settings.output, settings.on_air, settings.preview)
+	write_inputs(document, settings.inputs)
 
 	def write_duration(duration: timedelta | None, key: str) -> None:
 		if duration is None:
@@ -350,7 +521,8 @@ def write(path: Path, settings: Settings) -> None:
 	dead_air["threshold"] = _count(settings.dead_air.threshold)
 	dead_air["fallback"] = settings.dead_air.fallback
 	_write_interface(document, settings)
-	path.write_text(tomlkit.dumps(document), encoding="utf-8")
+	_write_blank_cards(document, settings.blank_cards)
+	created_files.write_text(path, tomlkit.dumps(document))
 
 
 def write_audio(
@@ -368,6 +540,29 @@ def write_audio(
 		audio["preview"] = preview
 
 
+def write_inputs(document: tomlkit.TOMLDocument, inputs: Sequence[AudioInput]) -> None:
+	"""audio.inputs, une table en ligne par entrée ; aucune entrée, la clé disparaît
+	(https://github.com/dascritch/machincast/issues/622)."""
+	audio = document["audio"]
+	assert isinstance(audio, tomlkit.items.Table)
+	if not inputs:
+		if "inputs" in audio:
+			del audio["inputs"]
+		return
+	entries = tomlkit.array()
+	for audio_input in inputs:
+		entry = tomlkit.inline_table()
+		entry.update({"device": audio_input.device, "name": audio_input.name})
+		entries.append(entry)
+	audio["inputs"] = entries
+
+
+def inputs_changed(before: Settings, after: Settings) -> bool:
+	"""Les entrées audio ont changé : le service installé, elles se réservent aussitôt
+	(https://github.com/dascritch/machincast/issues/622)."""
+	return before.inputs != after.inputs
+
+
 class PreferencesWindow(QDialog):
 	"""La fenêtre des préférences de l'interface, ou celle des paramètres du service, selon kind : les mêmes pages,
 	chacune réduite à ce que règle sa fenêtre."""
@@ -382,6 +577,8 @@ class PreferencesWindow(QDialog):
 		*,
 		timers: bool | None = None,
 		configuration: Path | None = None,
+		offered: Sequence[Offered] = (),
+		read_only: bool = False,
 	) -> None:
 		super().__init__(parent)
 		self.ui = Ui_PreferencesWindow()
@@ -389,6 +586,8 @@ class PreferencesWindow(QDialog):
 		self.kind = kind
 		ui = self.ui
 		settings = all_.crossfades
+		self.inputs: AudioInputs | None = None
+		self.given_inputs = all_.inputs
 		self.cards = SoundCards(output, all_.on_air, all_.preview, service, ui.device_group)
 		ui.device_layout.addWidget(self.cards)
 		self.cards.changed.connect(self._exclude)
@@ -448,7 +647,123 @@ class PreferencesWindow(QDialog):
 		self._demonstrate()
 		ui.buttons.accepted.connect(self.accept)
 		ui.buttons.rejected.connect(self.reject)
+		self.intranet = all_.intranet
+		ui.intranet_enabled.setChecked(all_.intranet.enabled)
+		ui.intranet_port.setValue(all_.intranet.port)
+		ui.intranet_validation.setValue(all_.intranet.validation)
+		self._offer_first_logins(all_.intranet.first_login)
+		for factor, text in SECOND_FACTORS.items():
+			ui.intranet_second_factor.addItem(text, factor)
+		ui.intranet_second_factor.setCurrentIndex(ui.intranet_second_factor.findData(all_.intranet.second_factor))
+		ui.intranet_enabled.toggled.connect(self._show_intranet)
+		ui.intranet_port.valueChanged.connect(self._show_intranet)
+		self._show_intranet()
+		# Les fiches vierges, dans les préférences de l'interface (https://github.com/dascritch/machincast/issues/667).
+		self.given_blank_cards = all_.blank_cards
+		self.blank_cards_page: BlankCardsPage | None = None
+		if kind == INTERFACE:
+			self.blank_cards_page = BlankCardsPage(all_.blank_cards)
+			ui.pages.addTab(self.blank_cards_page, _("Blank cards"))
+		# Les plugins, dans les paramètres du service seulement (https://github.com/dascritch/machincast/issues/587).
+		self.enabled_plugins = all_.plugins
+		self.plugins_page: PluginsPage | None = None
+		if kind == SERVICE:
+			self.plugins_page = PluginsPage(offered, all_.plugins)
+			ui.pages.addTab(self.plugins_page, _("Plugins"))
+		self.power_save: PowerSaveSwitch | None = None
+		if kind == SERVICE:
+			self._offer_power_save()
+		# Les entrées audio, dans les paramètres du service seulement (https://github.com/dascritch/machincast/issues/622).
+		if kind == SERVICE:
+			self.inputs = AudioInputs(
+				output, all_.inputs, (all_.on_air, all_.preview), ui.page_audio, preview=all_.preview
+			)
+			ui.audio_layout.insertWidget(ui.audio_layout.indexOf(ui.device_group) + 1, self.inputs)
+			self.inputs.changed.connect(self._exclude)
 		self._keep_only(kind)
+		self.read_only_banner: QLabel | None = None
+		if read_only:
+			self._read_only()
+
+	def _read_only(self) -> None:
+		"""En consultation, sans administrateur (https://github.com/dascritch/machincast/issues/603) : chaque page se
+		lit sans se régler, ses onglets toujours au choix, et seul « Fermer » reste."""
+		ui = self.ui
+		self.setWindowTitle(_("{title} (consultation)").format(title=self.windowTitle()))
+		banner = QLabel(READ_ONLY, self)
+		banner.setWordWrap(True)
+		ui.arrangement.insertWidget(0, banner)
+		self.read_only_banner = banner
+		for index in range(ui.pages.count()):
+			page = ui.pages.widget(index)
+			if page is not None:
+				page.setEnabled(False)
+		ui.buttons.setStandardButtons(QDialogButtonBox.StandardButton.Close)
+
+	def _offer_first_logins(self, chosen: FirstLogin) -> None:
+		"""La sécurité de la première connexion ; « Aucune validation » grisée en production, le serveur intranet
+		installé en service (https://github.com/dascritch/machincast/issues/600)."""
+		box = self.ui.intranet_first_login
+		for value, text in FIRST_LOGINS.items():
+			box.addItem(text, value)
+		model = box.model()
+		assert isinstance(model, QStandardItemModel)
+		item = model.item(0)
+		assert item is not None
+		if intranet_switch.service_installed():
+			item.setEnabled(False)
+			item.setToolTip(IN_PRODUCTION)
+		box.setCurrentIndex(box.findData(chosen))
+
+	def _second_factor(self) -> SecondFactor:
+		chosen = self.ui.intranet_second_factor.currentData()
+		for value in SECOND_FACTORS:
+			if value == chosen:
+				return value
+		return self.intranet.second_factor
+
+	def _first_login(self) -> FirstLogin:
+		chosen = self.ui.intranet_first_login.currentData()
+		for value in FIRST_LOGINS:
+			if value == chosen:
+				return value
+		return self.intranet.first_login
+
+	def _show_intranet(self) -> None:
+		"""Port et durée de validation ne servent qu'au serveur allumé ; allumé, les adresses à donner aux postes
+		distants (https://github.com/dascritch/machincast/issues/538)."""
+		ui = self.ui
+		enabled = ui.intranet_enabled.isChecked()
+		for widget in (ui.intranet_port, ui.intranet_validation, ui.intranet_first_login, ui.intranet_second_factor):
+			widget.setEnabled(enabled)
+		ui.intranet_addresses.setVisible(enabled)
+		# Sans le service, sous le compte qui le lance, sans cloisonnement (https://github.com/dascritch/machincast/issues/549).
+		ui.intranet_test_mode.setText(intranet_switch.TEST_MODE)
+		ui.intranet_test_mode.setVisible(not intranet_switch.service_installed())
+		# Ce qui tourne vraiment, quel que soit le réglage (https://github.com/dascritch/machincast/issues/558).
+		said = intranet_switch.STOPPED
+		if intranet_switch.running():
+			said = intranet_switch.RUNNING
+		ui.intranet_running.setText(said)
+		if enabled:
+			ui.intranet_addresses.setText(
+				address_list(network.to_give(self.intranet.address, ui.intranet_port.value()))
+			)
+
+	def _offer_power_save(self) -> None:
+		"""« Cartes son toujours éveillées », page « Audio », sous les cartes son : elle agit aussitôt, sans attendre
+		« OK », et dit sous elle ce qu'il en est (https://github.com/dascritch/machincast/issues/532)."""
+		box = QCheckBox(self.ui.device_group)
+		box.setObjectName("power_save")
+		self.ui.device_layout.addWidget(box)
+		said = QLabel(self.ui.device_group)
+		said.setObjectName("power_save_result")
+		said.setWordWrap(True)
+		said.setVisible(False)
+		self.ui.device_layout.addWidget(said)
+		self.power_save = PowerSaveSwitch(box, self)
+		self.power_save.announced.connect(said.setText)
+		self.power_save.announced.connect(lambda _text: said.setVisible(True))
 
 	def _show_daily(self, daily: time, *, timers: bool | None) -> None:
 		"""L'heure de la tâche quotidienne, réglable si install.sh --service a installé les minuteurs des tâches ; sinon
@@ -527,7 +842,7 @@ class PreferencesWindow(QDialog):
 			ui.explanation.setText(SERVICE_EXPLANATION)
 			self.cards.keep_rows(on_air=True, preview=False)
 			return
-		for page in (ui.tasks_page, ui.backup_page):
+		for page in (ui.tasks_page, ui.backup_page, ui.intranet_page):
 			ui.pages.removeTab(ui.pages.indexOf(page))
 		for row in (1, 2, 3):
 			ui.crossfades_form.setRowVisible(row, False)
@@ -626,7 +941,8 @@ class PreferencesWindow(QDialog):
 		link = self.ui.team_link.text().strip()
 		link_valid = (link == "") or (link.startswith(("http://", "https://")))
 		ok = self.ui.buttons.button(QDialogButtonBox.StandardButton.Ok)
-		ok.setEnabled((self.cards.valid()) and (link_valid))
+		inputs_valid = (self.inputs is None) or (self.inputs.valid())
+		ok.setEnabled((self.cards.valid()) and (link_valid) and (inputs_valid))
 		self.ui.team_link.setToolTip("")
 		if not link_valid:
 			self.ui.team_link.setToolTip(_("A web address, starting with http:// or https://"))
@@ -664,7 +980,33 @@ class PreferencesWindow(QDialog):
 			Path(ui.backup_directory.text().strip()).expanduser(),
 			self._notes(),
 			self._team_link(),
+			dataclasses.replace(
+				self.intranet,
+				enabled=ui.intranet_enabled.isChecked(),
+				port=ui.intranet_port.value(),
+				validation=ui.intranet_validation.value(),
+				first_login=self._first_login(),
+				second_factor=self._second_factor(),
+			),
+			self._plugins(),
+			self._inputs(),
+			self._blank_cards(),
 		)
+
+	def _blank_cards(self) -> BlankCards:
+		if self.blank_cards_page is None:
+			return self.given_blank_cards
+		return self.blank_cards_page.chosen()
+
+	def _inputs(self) -> tuple[AudioInput, ...]:
+		if self.inputs is None:
+			return self.given_inputs
+		return self.inputs.chosen()
+
+	def _plugins(self) -> tuple[str, ...]:
+		if self.plugins_page is None:
+			return self.enabled_plugins
+		return self.plugins_page.enabled()
 
 	def _notes(self) -> Path | None:
 		text = self.ui.notes.text().strip()

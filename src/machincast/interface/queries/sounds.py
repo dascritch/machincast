@@ -98,17 +98,19 @@ def remove_relation(connection: Connection, category: str, item: int, sound: int
 
 
 def relations(connection: Connection, sound: int) -> list[TupleRow]:
-	"""Les séquences, banques et événements dont la liste cite le sonore."""
+	"""Les séquences, banques et événements dont la liste cite le sonore ; pour une banque, si elle le joue sans ses
+	silences détectés (https://github.com/dascritch/machincast/issues/672)."""
 	return connection.execute(
-		"SELECT category, id, name, minimum, maximum, (SELECT duration FROM sounds WHERE id = %s) FROM ("
+		"SELECT category, id, name, minimum, maximum, (SELECT duration FROM sounds WHERE id = %s), silence_detection"
+		" FROM ("
 		" SELECT 1 AS rank, 'sequence' AS category, q.id, q.internal_name AS name, NULL::interval AS minimum,"
-		"  NULL::interval AS maximum FROM sequences q"
+		"  NULL::interval AS maximum, NULL::boolean AS silence_detection FROM sequences q"
 		"  WHERE q.deleted_at IS NULL"
 		"  AND EXISTS (SELECT 1 FROM sequence_items x WHERE x.sequence_id = q.id AND x.sound_id = %s)"
-		" UNION ALL SELECT 2, 'bank', b.id, b.internal_name, b.min_duration, b.max_duration FROM banks b"
-		"  WHERE b.deleted_at IS NULL"
+		" UNION ALL SELECT 2, 'bank', b.id, b.internal_name, b.min_duration, b.max_duration, b.silence_detection"
+		"  FROM banks b WHERE b.deleted_at IS NULL"
 		"  AND EXISTS (SELECT 1 FROM bank_sounds x WHERE x.bank_id = b.id AND x.sound_id = %s)"
-		" UNION ALL SELECT 3, 'event', e.id, e.internal_name, NULL, NULL FROM events e"
+		" UNION ALL SELECT 3, 'event', e.id, e.internal_name, NULL, NULL, NULL FROM events e"
 		"  WHERE e.deleted_at IS NULL"
 		"  AND EXISTS (SELECT 1 FROM event_items x WHERE x.event_id = e.id AND x.sound_id = %s)"
 		") r ORDER BY rank, name, id",
@@ -126,10 +128,9 @@ def bank_directories(connection: Connection, bank: int) -> list[TupleRow]:
 def plays(connection: Connection, sound: int, limit: int) -> list[TupleRow]:
 	"""Les derniers passages, avec les alertes et incidents du log pendant chacun."""
 	return connection.execute(
-		"SELECT d.logged_at, f.logged_at, f.played_duration, e.internal_name, q.internal_name,"
+		"SELECT d.started_at, d.ended_at, d.played_duration, e.internal_name, q.internal_name,"
 		" b.internal_name, i.horodatages, i.natures, i.messages"
 		" FROM airplay d"
-		" LEFT JOIN airplay f ON f.play_id = d.play_id AND f.line_type = 'end'"
 		" LEFT JOIN events e ON e.id = COALESCE(d.lender_event_id, d.event_id)"
 		" LEFT JOIN sequences q ON q.id = d.sequence_id"
 		" LEFT JOIN banks b ON b.id = d.bank_id"
@@ -137,11 +138,11 @@ def plays(connection: Connection, sound: int, limit: int) -> list[TupleRow]:
 		"  SELECT array_agg(l.logged_at ORDER BY l.logged_at, l.id) AS horodatages,"
 		"   array_agg(l.kind::text ORDER BY l.logged_at, l.id) AS natures,"
 		"   array_agg(l.message ORDER BY l.logged_at, l.id) AS messages"
-		"  FROM log l WHERE l.sound_id = d.sound_id AND l.level <> 'info' AND l.logged_at >= d.logged_at"
-		"   AND (f.logged_at IS NULL OR l.logged_at <= f.logged_at)"
+		"  FROM log l WHERE l.sound_id = d.sound_id AND l.level <> 'info' AND l.logged_at >= d.started_at"
+		"   AND (d.ended_at IS NULL OR l.logged_at <= d.ended_at)"
 		" ) i ON true"
-		" WHERE d.line_type = 'start' AND d.sound_id = %s"
-		" ORDER BY d.logged_at DESC, d.id DESC LIMIT %s",
+		" WHERE d.sound_id = %s"
+		" ORDER BY d.started_at DESC, d.id DESC LIMIT %s",
 		(sound, limit),
 	).fetchall()
 
@@ -175,3 +176,19 @@ def preview_row(connection: Connection, sound: int) -> TupleRow | None:
 		" FROM sounds s LEFT JOIN feeds m ON m.id = s.feed_id WHERE s.id = %s",
 		(sound,),
 	).fetchone()
+
+
+def present_file(connection: Connection, location: str) -> TupleRow | None:
+	"""Le sonore non supprimé de ce fichier (machincast.interface.adding)."""
+	return connection.execute(
+		"SELECT id FROM sounds WHERE location = %s AND deleted_at IS NULL", (location,)
+	).fetchone()
+
+
+def insert_preview(connection: Connection, location: str) -> int:
+	"""Un nouveau sonore pour ce fichier, en aperçu ; son identifiant (machincast.interface.adding)."""
+	created = connection.execute(
+		"INSERT INTO sounds (type, location, state) VALUES ('file', %s, 'preview') RETURNING id", (location,)
+	).fetchone()
+	assert created is not None
+	return int(str(created[0]))

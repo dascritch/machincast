@@ -1,0 +1,13 @@
+{
+	"name": "rerun",
+	"version": "0.1.0",
+	"description": "Reruns: an event that replays the previous session of a show or a special, its same sounds or its list, a few days later",
+	"machincast": ">=0.9",
+	"binaries": ["Machin_player", "Machin_interface", "Machin_webserver"],
+	"l10n": {
+		"fr": {
+			"name": "Rediffusions",
+			"description": "Des rediffusions : un événement qui rejoue la session précédente d'une émission ou d'un spécial, ses mêmes sonores ou sa liste, quelques jours plus tard"
+		}
+	}
+}

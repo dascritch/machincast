@@ -32,11 +32,11 @@ Fonctionnalité: Onglets ouverts à la demande
 			| Ouvrir l'onglet Grille horaire | active   |              |           |
 			| Ouvrir l'onglet Simulation     | active   |              |           |
 			| Ouvrir l'onglet Airplay        | active   |              |           |
+			| Ouvrir l'onglet API            | active   |              |           |
 			| Pré-écoute…                    | active   |              |           |
 			| —                              |          |              |           |
 			| Rouvrir l'onglet fermé         | inactive | Ctrl+Shift+T |           |
 			| Onglets fermés récemment       | inactive |              |           |
-			| Rafraîchir les onglets         | active   | F5           |           |
 
 	Scénario: Les onglets demandés s'ouvrent à droite de l'onglet ouvert, et se ferment
 		https://github.com/dascritch/machincast/issues/405

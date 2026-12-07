@@ -3,9 +3,15 @@
 Ce guide s'adresse aux développeurs de MachinCast. L'usage de l'interface est décrit dans le [guide de l'antenne](../utilisateur/README.md), l'installation et l'exploitation du poste dans le [guide d'administration](../administration/README.md).
 
 - [Poste de développement](poste.md) : installer les outils, lancer les tests, refaire les captures d'écran du guide de l'antenne.
+- [Métriques de code](metriques.md) : le commentaire de chaque PR, ce que chaque chiffre mesure et comment lancer le harnais ([#738](https://github.com/dascritch/machincast/issues/738)).
 - [Publier une version](release.md) : préparer, vérifier et publier une release, ses nouveautés et son archive.
+- [Écrire un plugin](plugins.md) : son répertoire, son manifest, sa vérification, son activation et ses points d'extension ([#348](https://github.com/dascritch/machincast/issues/348)).
 - [Document d'architecture](../architecture.md) : la vue d'ensemble au gabarit arc42, avec ses schémas C4 : contexte, briques, exécution, déploiement, décisions et risques ([#446](https://github.com/dascritch/machincast/issues/446)).
 - [Spécification fonctionnelle](../spec.md) : le comportement visé, et sa mise en œuvre, ticket par ticket.
+- Mémos d'architecture, des pistes de refactorisation, pas encore des décisions :
+  - [Architecture événementielle, découplage et stratégie de tests](refactoring-evenements-et-tests.md) ;
+  - [Découplage global, ports et adaptateurs](memo-decouplage-ports-adaptateurs.md) ;
+  - [Comparatif des bibliothèques de gestion des résultats](comparatif-bibliotheques-result.md).
 - **Règles du projet**, à lire avant de modifier le code concerné :
   - [Développement](../regles/developpement.md) : tickets, commits, style, definition of done, et où va la documentation ;
   - [Tests](../regles/tests.md) ;
@@ -14,7 +20,7 @@ Ce guide s'adresse aux développeurs de MachinCast. L'usage de l'interface est d
   - [Machin indexer](../regles/indexation.md) ;
   - [Machin interface](../regles/interface.md) ;
   - [Wrapper Machin, configuration, install.sh](../regles/wrapper.md).
-- [CLAUDE.md](../../../CLAUDE.md) : les commandes du dépôt, en résumé.
+- [AGENTS.md](../../../AGENTS.md) : les commandes du dépôt, en résumé.
 - Les tickets : [GitHub Issues](https://github.com/dascritch/machincast/issues).
 
 ## Où va la documentation

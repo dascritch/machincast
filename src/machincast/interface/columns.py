@@ -22,12 +22,17 @@ Chaque tableau, QTableView ou QTreeView, est une vue, nommée par sa clé : « l
   tableau tel qu'il est affiché, en CSV (in_csv) : les colonnes montrées, dans leur ordre, et les lignes que garde le
   filtre, dans l'ordre du tri. La barre d'état de la fenêtre dit où il est enregistré, ou pourquoi il ne l'est pas. Un
   export ne remplace jamais un fichier sonore (https://github.com/dascritch/machincast/issues/96).
+
+Chaque tableau est retenu (of_widget), avec le dernier qui a eu le focus : le menu « Tableau » de la fenêtre agit sur
+celui de l'onglet affiché (https://github.com/dascritch/machincast/issues/528).
 """
 
 import csv
 import io
 import logging
 import os
+import tempfile
+import weakref
 from collections.abc import Callable
 from pathlib import Path
 
@@ -44,6 +49,7 @@ from PySide6.QtWidgets import (
 	QWidget,
 )
 
+from machincast import created_files
 from machincast.i18n import _
 from machincast.protection import check_writing
 
@@ -59,6 +65,9 @@ EXPORT = _("Export this table…")
 CSV_FILTER = _("CSV spreadsheet (*.csv)")
 SEPARATOR = ";"
 """Séparateur du CSV, comme ceux de la diffusion et de l'airplay."""
+_REGISTERED: "weakref.WeakSet[Columns]" = weakref.WeakSet()
+_FOCUSED: "dict[str, weakref.ref[Columns]]" = {}
+"""Le dernier tableau qui a eu le focus, sous la clé « last »."""
 ANNOUNCEMENT_DURATION = 10000
 """Millisecondes pendant lesquelles la barre d'état dit ce que l'export a donné."""
 
@@ -69,6 +78,10 @@ def choose_file(parent: QWidget, offers: str) -> Path | None:
 	if path == "":
 		return None
 	return Path(path)
+
+
+FALLBACK = Path(tempfile.gettempdir()) / f"machincast-{os.getuid()}" / FILE_NAME
+"""Les réglages des vues d'une session dont le fichier n'est pas de MachinCast : un fichier d'exécution."""
 
 
 def file() -> Path:
@@ -82,8 +95,25 @@ def file() -> Path:
 	return root / FILE_NAME
 
 
+_KEPT: set[Path] = set()
+"""Les fichiers des vues déjà vérifiés et inscrits dans la liste des fichiers créés, par ce processus."""
+
+
 def settings() -> QSettings:
-	return QSettings(str(file()), QSettings.Format.IniFormat)
+	"""Les réglages des vues, inscrits dans la liste des fichiers créés (https://github.com/dascritch/machincast/issues/652).
+	Un fichier qui existe hors de la liste n'est jamais touché : les vues se règlent alors, le temps de la session,
+	dans un fichier d'exécution du répertoire temporaire, et le log le dit une fois."""
+	path = file()
+	if path not in _KEPT:
+		try:
+			created_files.check(path)
+		except created_files.NotCreatedByMachinCast as error:
+			log.warning(_("view settings kept for this session only: {error}").format(error=error))
+			FALLBACK.parent.mkdir(parents=True, exist_ok=True)
+			return QSettings(str(FALLBACK), QSettings.Format.IniFormat)
+		created_files.record([path])
+		_KEPT.add(path)
+	return QSettings(str(path), QSettings.Format.IniFormat)
 
 
 def header(view: QAbstractItemView) -> QHeaderView:
@@ -135,6 +165,9 @@ class Columns(QObject):
 		self._titles = self.header.viewport()
 		self._titles.installEventFilter(self)
 		self._adjust_soon.start()
+		_REGISTERED.add(self)
+		# Le tableau détruit, sa vue n'est plus à proposer au menu « Tableau ».
+		view.destroyed.connect(lambda *_: _REGISTERED.discard(self))
 
 	def eventFilter(self, object_: QObject, event: QEvent) -> bool:
 		"""Un tableau qui se montre, ou change de taille, a de nouvelles lignes visibles à mesurer."""
@@ -147,6 +180,8 @@ class Columns(QObject):
 			return False
 		if event.type() in (QEvent.Type.Show, QEvent.Type.Resize):
 			self._adjust_soon.start()
+		if event.type() == QEvent.Type.FocusIn:
+			_note_focus(self)
 		return False
 
 	def titles(self) -> list[str]:
@@ -282,7 +317,7 @@ class Columns(QObject):
 			path = path.with_name(f"{path.name}.csv")
 		try:
 			check_writing(path)
-			path.write_text(self.in_csv(), encoding="utf-8-sig", newline="")
+			created_files.write_text(path, self.in_csv(), encoding="utf-8-sig", newline="")
 		except OSError as error:
 			log.error(_("export of table {name} impossible: {error}").format(name=self.name, error=error))
 			self._announce(_("Export impossible: {error}").format(error=error))
@@ -340,3 +375,30 @@ def _list(value: object) -> list[str]:
 	if value is None:
 		return []
 	return [str(value)]
+
+
+def _note_focus(columns: Columns) -> None:
+	_FOCUSED["last"] = weakref.ref(columns)
+
+
+def of_widget(container: QWidget | None) -> Columns | None:
+	"""Le tableau de cet écran sur lequel agit le menu « Tableau » : celui qui a le focus, sinon le dernier qui l'a
+	eu, sinon le premier montré ; None pour un écran sans tableau
+	(https://github.com/dascritch/machincast/issues/528)."""
+	if container is None:
+		return None
+	inside_list = []
+	for columns in list(_REGISTERED):
+		if (container.isAncestorOf(columns.view)) and (columns.view.isVisible()):
+			inside_list.append(columns)
+	if inside_list == []:
+		return None
+	for columns in inside_list:
+		if columns.view.hasFocus():
+			return columns
+	last = None
+	if "last" in _FOCUSED:
+		last = _FOCUSED["last"]()
+	if last in inside_list:
+		return last
+	return inside_list[0]

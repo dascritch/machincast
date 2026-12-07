@@ -7,7 +7,7 @@ Fonctionnalité: Un événement modifié vaut aussitôt à l'antenne
 	https://github.com/dascritch/machincast/issues/266. Après l'enregistrement, la suppression ou la restauration d'une
 	fiche, l'interface demande à Machin player, sur la socket d'état, de relire la grille, comme après une session
 	sautée (https://github.com/dascritch/machincast/issues/273). Si ce qui règle l'antenne a changé (dates, jours,
-	priorité, suppression, listes des événements et des séquences, sessions sautées : GRID_FINGERPRINT), la durée
+	priorité, suppression, listes des événements et des séquences, sessions sautées : queries.GRID_FINGERPRINT), la durée
 	de lecture du sonore en cours, le prochain sonore et les sonores à venir sont recalculés aussitôt. Sinon, rien ne
 	change : les sonores à venir, déjà tirés, restent ceux qui passeront. Les sonores durent une minute, sur un moteur
 	simulé qui suit l'horloge du binaire.
@@ -44,6 +44,38 @@ Fonctionnalité: Un événement modifié vaut aussitôt à l'antenne
 		Quand la diffusion avance de 40 secondes
 		Alors l'airplay montre les passages « f1 », « m1 »
 		Et le passage « f1 » a été coupé net au « 2026-10-14 20:00:40 »
+
+	Scénario: Un imprévu créé à l'instant coupe aussitôt le sonore en cours
+		https://github.com/dascritch/machincast/issues/473 : le plugin « breaking_feed » crée un imprévu qui commence à
+		l'instant, à la seconde, puis demande à Machin player de relire la grille.
+
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 », « f3 »
+		Et chaque sonore dure 60 secondes
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 10 secondes
+		Et l'imprévu « Direct » commence à 20:00:10, sans fin, avec le sonore « d1 »
+		Et l'interface demande à Machin player de relire la grille
+		Et la diffusion avance de 1 seconde
+		Alors l'airplay montre les passages « f1 », « d1 »
+
+	Scénario: Un imprévu sans fin dont la liste est un stream reste à l'antenne tant que le stream joue
+		https://github.com/dascritch/machincast/issues/725 : « jusqu'à la coupure du feed », le plugin « breaking_feed »
+		crée un imprévu sans fin, de liste le stream du feed ; il ne se termine qu'à la fin du stream.
+
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 », « f3 »
+		Et chaque sonore dure 60 secondes
+		Et le stream « Relais » à une adresse factice
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 10 secondes
+		Et l'imprévu « Direct » commence à 20:00:10, sans fin, avec le sonore « Relais »
+		Et l'interface demande à Machin player de relire la grille
+		Et la diffusion avance de 120 secondes
+		Alors l'airplay montre les passages « f1 », « Relais »
+		Et le log note pour les événements et les séquences :
+			| horodatage          | nature            | message                              | événement |
+			| 2026-10-14 20:00:00 | début d'événement | « Continue », fil musical, permanent | Continue  |
+			| 2026-10-14 20:00:10 | fin d'événement   | « Continue »                         | Continue  |
+			| 2026-10-14 20:00:10 | début d'événement | « Direct », imprévu, depuis 20:00:10 | Direct |
 
 	Scénario: Une émission retirée de la grille rend aussitôt la suite au fil musical
 		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 », « f3 », « f4 », « f5 », « f6 »

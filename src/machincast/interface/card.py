@@ -39,18 +39,24 @@ Pendant l'enregistrement, toute la fiche est grisée, pour montrer que l'applica
 fin, réussie ou refusée (https://github.com/dascritch/machincast/issues/382). Réussi par « Enregistrer », l'enregistrement
 d'une banque, d'un événement, d'une séquence, d'un sonore ou d'un feed ferme son onglet (CLOSES_AFTER_SAVE, finished) ;
 refusé, la fiche reste ouverte, et dit pourquoi.
+
+Les plugins (https://github.com/dascritch/machincast/issues/591) : à sa première lecture, la fiche demande leurs
+sections (CardSection, point « interface.<genre>_card »), lues après elle, écrites dans la transaction de son
+enregistrement ; elle notifie interface.load_<genre> après chaque lecture ; avant de valider l'enregistrement, elle
+demande interface.presave_<genre>, avec la ligne écrite, qu'une raison refuse ; enregistrée, elle notifie
+interface.save_<genre>.
 """
 
 import logging
 import os
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import date, datetime
 from enum import Enum
 from pathlib import Path
 
 import psycopg
 from psycopg.rows import TupleRow
-from PySide6.QtCore import Signal
+from PySide6.QtCore import QEvent, QObject, Signal
 from PySide6.QtWidgets import (
 	QAbstractButton,
 	QAbstractItemView,
@@ -59,7 +65,9 @@ from PySide6.QtWidgets import (
 	QBoxLayout,
 	QComboBox,
 	QFormLayout,
+	QFrame,
 	QGroupBox,
+	QHBoxLayout,
 	QLabel,
 	QLineEdit,
 	QPlainTextEdit,
@@ -68,9 +76,10 @@ from PySide6.QtWidgets import (
 	QWidget,
 )
 
+from machincast import plugins
 from machincast.clock import Clock
 from machincast.i18n import _
-from machincast.interface import deletion, dialogs, intents, preferences
+from machincast.interface import deletion, dialogs, intents, key_hints, preferences
 from machincast.interface.dialogs import Closing
 from machincast.interface.queries import cards as queries
 from machincast.protection import is_sound_file
@@ -98,6 +107,12 @@ OUTLINE = f"QLabel#erreur_de_la_fiche {{ border: 4px solid {RED}; padding: 6px; 
 ORANGE = "#ef6c00"
 """Orange d'un avertissement, qui ne refuse rien : lisible sur un fond clair comme sur un fond sombre."""
 WARNING_OUTLINE = f"QLabel#avertissement_de_la_fiche {{ border: 4px solid {ORANGE}; padding: 6px; }}"
+GREEN = "#2e7d32"
+"""Vert du liseré d'« Enregistrer » actif : lisible sur un fond clair comme sur un fond sombre."""
+OUTLINE_WIDTH = 2
+SAVE_OUTLINE = "QFrame#save_outline {{ border: {width}px solid {colour}; border-radius: 4px; }}"
+"""Le liseré d'« Enregistrer », quand il y a quelque chose à enregistrer (https://github.com/dascritch/machincast/issues/527) :
+autour du bouton, qui garde son dessin et sa taille, et transparent quand il est inactif, pour que rien ne bouge."""
 WARNED = "⚠️ "
 """Ce qui précède l'avertissement en haut de la fiche (https://github.com/dascritch/machincast/issues/328)."""
 
@@ -145,6 +160,44 @@ def copy_name(connection: Connection, table: str, name: str) -> str:
 		number += 1
 
 
+class SaveOutline(QFrame):
+	"""Le cadre du bouton « Enregistrer », qui porte son liseré vert tant qu'il est actif. Le bouton y garde le dessin
+	du thème et sa taille : une feuille de style sur le bouton lui-même le redessinerait sans recalculer sa largeur,
+	et son texte serait mangé."""
+
+	def __init__(self, save: QPushButton) -> None:
+		super().__init__(save.parentWidget())
+		self.setObjectName("save_outline")
+		self.save = save
+		self._place(save)
+		save.installEventFilter(self)
+		self.follow()
+
+	def _place(self, save: QPushButton) -> None:
+		"""Le cadre prend la place du bouton dans son layout, et le bouton se met dedans."""
+		owner = save.parentWidget()
+		if owner is not None:
+			replaced = owner.layout()
+			if replaced is not None:
+				replaced.replaceWidget(save, self)
+		layout = QHBoxLayout(self)
+		layout.setContentsMargins(OUTLINE_WIDTH, OUTLINE_WIDTH, OUTLINE_WIDTH, OUTLINE_WIDTH)
+		layout.addWidget(save)
+
+	def follow(self) -> None:
+		"""Vert, le bouton actif ; transparent, inactif."""
+		colour = "transparent"
+		if self.save.isEnabled():
+			colour = GREEN
+		self.setStyleSheet(SAVE_OUTLINE.format(width=OUTLINE_WIDTH, colour=colour))
+
+	def eventFilter(self, object_: QObject, event: QEvent) -> bool:
+		"""Le bouton qui devient actif ou inactif change la couleur du liseré."""
+		if event.type() == QEvent.Type.EnabledChange:
+			self.follow()
+		return False
+
+
 class Refreshed(Enum):
 	"""Ce qu'est devenue une fiche rafraîchie."""
 
@@ -162,6 +215,83 @@ class Refusal(Exception):
 	def __init__(self, message: str, *fields: QWidget) -> None:
 		super().__init__(message)
 		self.fields = fields
+
+
+class CardSection(QWidget):
+	"""La section qu'un plugin ajoute à une fiche (https://github.com/dascritch/machincast/issues/611,
+	https://github.com/dascritch/machincast/issues/591), par le point « interface.<genre>_card ». Elle lit l'élément
+	avec la fiche, la rend modifiée à chaque changement (changed), s'écrit dans la même transaction que lui, et peut le
+	refuser (Refusal)."""
+
+	changed = Signal()
+	"""Un changement de la section : la fiche est modifiée."""
+	replaces_items = Signal(bool)
+	"""Vrai : la section remplace la liste de l'événement, cachée ; faux, elle la rend. Seule la fiche d'un événement
+	l'écoute."""
+	replaces_grid = Signal(bool)
+	"""Vrai : son grid_replacement prend la place de l'encadré de la grille de l'événement, caché ; faux, l'encadré
+	revient (https://github.com/dascritch/machincast/issues/609). Seule la fiche d'un événement l'écoute."""
+	replaces_settings = Signal(bool)
+	"""Vrai : la section fixe les réglages de l'événement, que sa fiche cache, sauf son nom interne et sa grille : nom
+	public, priorité, artiste et titre, fin de liste et secours, sa liste, et les sections des autres plugins, qui ne
+	s'écrivent plus ; faux, tout revient (https://github.com/dascritch/machincast/issues/693). Seule la fiche d'un
+	événement l'écoute."""
+	opens = Signal(str, int, str)
+	"""Ouvre la fiche d'un élément : son genre, son identifiant et son nom, comme requested_opening de la fiche."""
+	warned = Signal()
+	"""L'avertissement de la section a changé : la fiche relit warning (https://github.com/dascritch/machincast/issues/433)."""
+	modified_grid = Signal(str)
+	"""La section a changé la grille aussitôt, sans attendre l'enregistrement, par exemple une session annulée : ce que
+	la barre d'état en annonce ; Machin player relit la grille (https://github.com/dascritch/machincast/issues/661).
+	Seule la fiche d'un événement l'écoute."""
+
+	def warning(self) -> str:
+		"""L'avertissement de la section, en haut de la fiche, sous celui de la fiche ; il ne refuse rien. Lu après
+		chaque lecture de l'élément, et à chaque warned ; vide, aucun (https://github.com/dascritch/machincast/issues/433)."""
+		return ""
+
+	def grid_widget(self) -> QWidget | None:
+		"""Ce que la section place sous les jours de la récurrence de la fiche d'un événement, au-dessus de
+		l'explication des dates, par exemple la case qui la montre ; None, rien."""
+		return None
+
+	def grid_replacement(self) -> QWidget | None:
+		"""Ce qui peut prendre la place de l'encadré de la grille de la fiche d'un événement (replaces_grid) ; None,
+		rien."""
+		return None
+
+	def days_changed(self, days: frozenset[int]) -> None:
+		"""Les jours de la récurrence cochés dans la fiche d'un événement, de 0 (lundi) à 6, à chaque changement."""
+
+	def start_changed(self, start: date | None) -> None:
+		"""Le jour du début de la fiche d'un événement, à chaque changement ; None sans début
+		(https://github.com/dascritch/machincast/issues/661)."""
+
+	def read(self, identifier: int | None) -> None:
+		"""Lit l'élément, ou celui que la fiche copie, dans une transaction ; None pour un nouvel élément."""
+
+	def write(self, identifier: int) -> None:
+		"""Écrit la section, dans la transaction de l'enregistrement de l'élément ; Refusal pour le refuser."""
+
+
+def card_point(category: str) -> str:
+	"""Le point des sections des plugins d'une fiche : « interface.event_card », « interface.bank_card »…"""
+	return f"interface.{category}_card"
+
+
+def load_point(category: str) -> str:
+	"""Notifié quand la fiche a lu l'élément (https://github.com/dascritch/machincast/issues/591)."""
+	return f"interface.load_{category}"
+
+
+def presave_point(category: str) -> str:
+	"""Demandé avant que l'enregistrement de l'élément ne soit validé : une raison le refuse."""
+	return f"interface.presave_{category}"
+
+
+def save_point(category: str) -> str:
+	"""Notifié quand l'élément est enregistré."""
+	return f"interface.save_{category}"
 
 
 class Card(QWidget):
@@ -213,6 +343,11 @@ class Card(QWidget):
 		"""Ce que la fiche d'un élément supprimé a figé."""
 		self._reported_list: list[tuple[QLabel | QAbstractButton | QGroupBox, str]] = []
 		"""Les libellés précédés de ⚠️, avec leur texte d'origine."""
+		self.sections: list[CardSection] = []
+		"""Les sections des plugins, demandées à la première lecture, quand l'écran de la fiche est construit."""
+		self._sections_asked = False
+		self._card_warning = ""
+		"""L'avertissement de la fiche elle-même, au-dessus de ceux des sections."""
 
 	def plug(
 		self,
@@ -224,6 +359,10 @@ class Card(QWidget):
 	) -> None:
 		"""Les boutons et le message de la fiche ; à appeler une fois son écran construit, avant charger()."""
 		self.button_save = save
+		self.save_outline = SaveOutline(save)
+		# Montrés en surimpression, Ctrl tenue (https://github.com/dascritch/machincast/issues/529).
+		key_hints.attach(save, key_hints.SAVE, key_hints.SAVE_AND_CLOSE)
+		key_hints.attach(cancel, key_hints.CANCEL_AND_CLOSE)
 		self.button_cancel = cancel
 		self.button_delete = delete
 		self.message = message
@@ -274,7 +413,17 @@ class Card(QWidget):
 		if (self.is_copy()) and (not self._in_database(self.model)):
 			self.message.setText(_("The original is no longer in the database: the copy stays as it is."))
 			return
+		if not self._sections_asked:
+			self._sections_asked = True
+			self.sections = self._plugin_sections()
 		self._read()
+		with self.connection.transaction():
+			for section in self.sections:
+				section.read(self.lu())
+		self._show_warnings()
+		plugins.active().points.notify(
+			load_point(self.category), {"category": self.category, "identifier": self.lu(), "copy": self.is_copy()}
+		)
 		self._mark(modified=self.is_copy())
 		self.button_delete.setEnabled(self.identifier is not None)
 		self.message.clear()
@@ -301,6 +450,10 @@ class Card(QWidget):
 		self.button_delete.setText(RESTORE)
 		self.message.setText(deletion.marks(self.category, self.deleted_at, preferences.retention()))
 
+	def writing_sections(self) -> list[CardSection]:
+		"""Les sections qui s'écrivent avec l'élément : toutes, sauf celles qu'une autre cache."""
+		return list(self.sections)
+
 	def _save_and_close(self) -> None:
 		"""« Enregistrer » : la fiche qui se ferme après un enregistrement réussi le demande."""
 		if (self.save()) and (self.CLOSES_AFTER_SAVE):
@@ -321,6 +474,10 @@ class Card(QWidget):
 		try:
 			with self.connection.transaction():
 				identifier = self._write()
+				for section in self.writing_sections():
+					section.write(identifier)
+				self._check_written(identifier)
+				row = self._presave(identifier)
 		except Refusal as refusal:
 			self.flag_error(str(refusal), refusal.fields)
 			return False
@@ -330,9 +487,58 @@ class Card(QWidget):
 			return False
 		self.identifier = identifier
 		self.model = None
+		if row is not None:
+			plugins.active().points.notify(
+				save_point(self.category), {"category": self.category, "identifier": identifier, "row": row}
+			)
 		self.load()
 		self.saved.emit(identifier)
 		return True
+
+	# ─── Les plugins (https://github.com/dascritch/machincast/issues/591) ───
+
+	def _plugin_sections(self) -> list[CardSection]:
+		"""Les sections des plugins abonnés au point de la fiche ; une réponse d'un autre type est consignée, et
+		laissée."""
+		found = []
+		data = {"card": self, "connection": self.connection, "parent": self}
+		for plugin, answer in plugins.active().points.collect(card_point(self.category), data):
+			if not isinstance(answer, CardSection):
+				log.warning(_("plugin “{plugin}”: a section of the card is expected").format(plugin=plugin))
+			else:
+				self.place_section(answer)
+				answer.changed.connect(self._modify)
+				answer.opens.connect(self.requested_opening)
+				answer.warned.connect(self._show_warnings)
+				found.append(answer)
+		return found
+
+	def place_section(self, section: CardSection) -> None:
+		"""Sous le reste de la fiche, au-dessus de ses boutons."""
+		arrangement = self.layout()
+		assert isinstance(arrangement, QBoxLayout)
+		arrangement.insertWidget(arrangement.count() - 1, section)
+
+	def _presave(self, identifier: int) -> dict[str, object] | None:
+		"""La ligne de l'élément écrit, dans la transaction de l'enregistrement, demandée aux plugins avant qu'elle ne
+		soit validée : la première raison qu'un plugin donne la refuse. None : aucun plugin ne s'y intéresse."""
+		points = plugins.active().points
+		presave = presave_point(self.category)
+		if (points.subscribers(presave) == []) and (points.subscribers(save_point(self.category)) == []):
+			return None
+		row = queries.row(self.connection, deletion.CATEGORIES[self.category].table, identifier)
+		data = {
+			"category": self.category,
+			"identifier": identifier,
+			"row": row,
+			"card": self,
+			"connection": self.connection,
+		}
+		for plugin, answer in points.collect(presave, data):
+			if (isinstance(answer, str)) and (answer != ""):
+				log.info(_("plugin “{plugin}” refused the saving: {reason}").format(plugin=plugin, reason=answer))
+				raise Refusal(answer)
+		return row
 
 	def _delete_or_restore(self) -> None:
 		if self.deleted_at is None:
@@ -346,7 +552,7 @@ class Card(QWidget):
 			return
 		try:
 			with self.connection.transaction():
-				deletion.restore(self.connection, self.category, self.identifier)
+				deletion.restore(self.connection, self.category, self.identifier, self.clock.now())
 		except deletion.Prevented as prevented:
 			self.flag_error(str(prevented))
 			return
@@ -415,11 +621,25 @@ class Card(QWidget):
 
 	def warn(self, text: str) -> None:
 		"""L'avertissement en haut de la fiche, sous l'erreur, sur un liseré orange : il ne refuse rien, et la fiche
-		s'enregistre (https://github.com/dascritch/machincast/issues/328). Un texte vide le cache."""
-		self.warning.setText("")
-		if text != "":
-			self.warning.setText(f"{WARNED}{text}")
-		self.warning.setVisible(text != "")
+		s'enregistre (https://github.com/dascritch/machincast/issues/328). Un texte vide le retire ; ceux des sections
+		des plugins le suivent, chacun sur sa ligne (https://github.com/dascritch/machincast/issues/433)."""
+		self._card_warning = text
+		self._show_warnings()
+
+	def _show_warnings(self) -> None:
+		"""L'avertissement de la fiche, puis celui de chaque section ; sans aucun, le liseré se cache."""
+		lines = []
+		for text in [self._card_warning, *self._section_warnings()]:
+			if text != "":
+				lines.append(f"{WARNED}{text}")
+		self.warning.setText("\n".join(lines))
+		self.warning.setVisible(lines != [])
+
+	def _section_warnings(self) -> list[str]:
+		found = []
+		for section in self.sections:
+			found.append(section.warning())
+		return found
 
 	def erase_error(self) -> None:
 		"""Plus d'erreur : le liseré se cache, et les champs signalés retrouvent leur libellé."""
@@ -510,6 +730,10 @@ class Card(QWidget):
 
 	def _read(self) -> None:
 		raise NotImplementedError
+
+	def _check_written(self, identifier: int) -> None:
+		"""Vérifie l'élément tel qu'écrit, sections des plugins comprises, dans la transaction de l'enregistrement ;
+		lève Refusal pour le refuser (https://github.com/dascritch/machincast/issues/712). Rien par défaut."""
 
 	def _write(self) -> int:
 		"""Écrit l'élément dans la transaction en cours ; son identifiant. Refus pour une fiche invalide."""

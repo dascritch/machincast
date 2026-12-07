@@ -14,7 +14,9 @@ import pytest
 from psycopg.rows import TupleRow
 from pytest_bdd import given, parsers, scenarios, then, when
 
+from machincast.blank_cards import BlankCards
 from machincast.database import Role, open_connection
+from machincast.i18n import _
 from machincast.indexer import check
 from machincast.indexer.check import Report
 from machincast.indexer.decoding import Check, check_file
@@ -443,3 +445,54 @@ def contains_stream(empty_database: Connection, name: str, title: str) -> None:
 		(bank(empty_database, name), title),
 	).fetchone()
 	assert line == (1,), line
+
+
+@then(parsers.parse("la sortie d'erreur signale que les sonores du répertoire « {directory} » ne sont pas vérifiés"))
+def unchecked_directory(execution: Execution, root: Path, directory: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/563"""
+	expected = _("{directory}: bank directory not found, its sounds are not checked").format(directory=root / directory)
+	assert expected in execution.errors.splitlines(), execution.errors
+
+
+# ─── Fiches vierges (https://github.com/dascritch/machincast/issues/667) ───
+
+
+@when(
+	parsers.re(
+		r"l'indexeur fait une indexation rapide, les fiches vierges jouant un sonore sans ses silences, avec "
+		r"(?P<seconds>[\d,]+) s de crossfade de début"
+	)
+)
+def blank_indexing(empty_database: Connection, seconds: str) -> None:
+	blank = BlankCards(sound_silence_detection=True, sound_start_crossfade=float(seconds.replace(",", ".")))
+	with open_connection(*sample_database_parameters(), Role.INDEXING) as connection:
+		index_full(connection, full_audit=False, blank=blank)
+
+
+@then(
+	parsers.re(
+		r"le sonore de « (?P<relative>[^»]+) » est joué (?P<detection>sans|avec) ses silences, "
+		r"(?P<start>avec (?P<start_seconds>[\d,]+) s de|sans) crossfade de début, "
+		r"(?P<end>avec (?P<end_seconds>[\d,]+) s de|sans) crossfade de fin"
+	)
+)
+def blank_sound(
+	empty_database: Connection,
+	root: Path,
+	relative: str,
+	detection: str,
+	start_seconds: str | None,
+	end_seconds: str | None,
+) -> None:
+	line = empty_database.execute(
+		"SELECT silence_detection, crossfade_start, crossfade_end FROM sounds WHERE location = %s",
+		(str(root / relative),),
+	).fetchone()
+	assert line is not None, f"aucun sonore pour {relative}"
+	expected: list[object] = [detection == "sans"]
+	for seconds in (start_seconds, end_seconds):
+		duration = None
+		if seconds is not None:
+			duration = timedelta(seconds=float(seconds.replace(",", ".")))
+		expected.append(duration)
+	assert list(line) == expected

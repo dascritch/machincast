@@ -69,16 +69,15 @@ def play(
 	)
 	identifier = uuid.uuid4()
 	start = START + timedelta(minutes=number)
-	columns = "play_id, line_type, logged_at, sound_id, bank_id, event_id, sequence_id, location, artist, title"
+	columns = "play_id, started_at, sound_id, bank_id, event_id, sequence_id, location, artist, title"
 	database.execute(
-		f"INSERT INTO airplay ({columns}) VALUES (%s, 'start', %s, %s, %s, %s, %s, %s, %s, %s)",
+		f"INSERT INTO airplay ({columns}) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
 		(identifier, start, sound, bank, event, sequence, location, artist, title),
 	)
 	if finished:
 		database.execute(
-			f"INSERT INTO airplay ({columns}, played_duration, without_incident)"
-			" VALUES (%s, 'end', %s, %s, %s, %s, %s, %s, %s, %s, '1 min', true)",
-			(identifier, start + timedelta(minutes=1), sound, bank, event, sequence) + (location, artist, title),
+			"UPDATE airplay SET ended_at = %s, played_duration = '1 min', without_incident = true WHERE play_id = %s",
+			(start + timedelta(minutes=1), identifier),
 		)
 
 

@@ -42,10 +42,12 @@ from pathlib import Path
 import psycopg
 from psycopg.rows import TupleRow
 
+from machincast import created_files
 from machincast.configuration import Configuration, Metadata
 from machincast.configuration import Outputs as Paths
 from machincast.conversion import boolean_or_none, text_or_none
 from machincast.i18n import N_, _, current, logged
+from machincast.player import queries
 from machincast.player.saving import Play, record
 from machincast.protection import check_writing
 
@@ -159,6 +161,7 @@ def read_plays(
 	play: uuid.UUID | None = None,
 	since: datetime | None = None,
 	ongoing_lender: tuple[int | None] | None = None,
+	until: datetime | None = None,
 ) -> list[Line]:
 	"""Les derniers passages, du plus récent au plus ancien, ou un seul ; nombre None : tous, depuis cet instant s'il
 	est donné. La connexion a le rôle de la lecture, ou celui de l'interface pour l'export de son onglet Airplay
@@ -166,29 +169,15 @@ def read_plays(
 
 	L'événement d'un passage est celui qui lui prête son nom, sinon le sien. ongoing_lender : pour un passage encore
 	en cours, l'événement qui prête son nom à cet instant, ou (None,) sans prêt, à la place de celui qu'il avait à son
-	début (https://github.com/dascritch/machincast/issues/399)."""
+	début (https://github.com/dascritch/machincast/issues/399). until : jusqu'à cet instant, pour l'export des archives
+	(https://github.com/dascritch/machincast/issues/629)."""
 	override = ongoing_lender is not None
 	if ongoing_lender is None:
 		lender = None
 	else:
 		lender = ongoing_lender[0]
 	with connection.transaction():
-		lines = connection.execute(
-			"SELECT d.logged_at, f.logged_at, f.played_duration, f.without_incident, d.artist, d.title, d.location,"
-			" e.internal_name, e.public_name, q.public_name, b.public_name, q.internal_name, b.internal_name,"
-			" e.hide_metadata, q.hide_metadata, b.hide_metadata, s.hide_metadata"
-			" FROM airplay d"
-			" LEFT JOIN airplay f ON f.play_id = d.play_id AND f.line_type = 'end'"
-			" LEFT JOIN events e ON e.id = CASE WHEN %s AND f.play_id IS NULL THEN COALESCE(%s::bigint, d.event_id)"
-			" ELSE COALESCE(d.lender_event_id, d.event_id) END"
-			" LEFT JOIN sequences q ON q.id = d.sequence_id"
-			" LEFT JOIN banks b ON b.id = d.bank_id"
-			" LEFT JOIN sounds s ON s.id = d.sound_id"
-			" WHERE d.line_type = 'start' AND (%s::uuid IS NULL OR d.play_id = %s::uuid)"
-			" AND (%s::timestamptz IS NULL OR d.logged_at >= %s::timestamptz)"
-			" ORDER BY d.logged_at DESC, d.id DESC LIMIT %s",
-			(override, lender, play, play, since, since, count),
-		).fetchall()
+		lines = queries.plays(connection, count, play, since, (override, lender), until)
 	plays = []
 	for (
 		start,
@@ -343,6 +332,8 @@ def csv_line(line: Line) -> str:
 def _write(path: Path, content: str) -> None:
 	"""Remplace le fichier d'un coup : un lecteur ne voit jamais de page à moitié écrite."""
 	check_writing(path)
+	# Jamais un fichier qu'il n'a pas créé (https://github.com/dascritch/machincast/issues/652).
+	created_files.check(path)
 	path.parent.mkdir(parents=True, exist_ok=True)
 	descriptor, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
 	try:
@@ -350,6 +341,7 @@ def _write(path: Path, content: str) -> None:
 			file.write(content)
 		os.chmod(temporary, 0o644)
 		os.replace(temporary, path)  # fichier de MachinCast : sortie, jamais un fichier sonore (check_writing)
+		created_files.record([path])
 	except BaseException:
 		Path(temporary).unlink(missing_ok=True)  # fichier de MachinCast : fichier temporaire de la sortie
 		raise
@@ -414,6 +406,7 @@ class Outputs:
 	@staticmethod
 	def _add(path: Path, line: Line) -> None:
 		check_writing(path)
+		created_files.check(path)
 		path.parent.mkdir(parents=True, exist_ok=True)
 		new = not path.exists()
 		file_encoding = "utf-8"
@@ -423,6 +416,8 @@ class Outputs:
 			if new:
 				file.write(";".join(CSV_COLUMNS) + "\r\n")
 			file.write(csv_line(line))
+		if new:
+			created_files.record([path])
 
 	def _output(
 		self, connection: psycopg.Connection[TupleRow], path: Path, instant: datetime, write: Callable[[], None]

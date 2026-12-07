@@ -1,0 +1,13 @@
+{
+	"name": "calendar",
+	"version": "0.1.0",
+	"description": "Exports the schedule of the coming weeks, by week or by day, in PDF, HTML or CSV, to print it",
+	"machincast": ">=0.9",
+	"binaries": ["Machin_interface"],
+	"l10n": {
+		"fr": {
+			"name": "Calendrier",
+			"description": "Exporte le planning des semaines à venir, par semaine ou par jour, en PDF, HTML ou CSV, pour l'imprimer"
+		}
+	}
+}

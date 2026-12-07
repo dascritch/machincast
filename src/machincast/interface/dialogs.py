@@ -5,16 +5,19 @@ la remplacent par la réponse attendue, et aucune fenêtre modale n'attend un cl
 """
 
 import dataclasses
-from datetime import date
+from collections.abc import Sequence
+from datetime import date, datetime
 from enum import StrEnum
 from pathlib import Path
+from typing import cast
 
 import psycopg
 from psycopg.rows import TupleRow
-from PySide6.QtCore import QDate, Qt, QUrl
+from PySide6.QtCore import QDate, QDateTime, Qt, QTime, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
 	QCalendarWidget,
+	QDateTimeEdit,
 	QDialog,
 	QDialogButtonBox,
 	QFileDialog,
@@ -30,6 +33,7 @@ from machincast.interface import intents
 from machincast.interface.choice import Choice
 from machincast.interface.intents import label
 from machincast.interface.lists import BANKS, FEEDS, SEQUENCES, SOUNDS, Line
+from machincast.interface.plugins_page import Offered
 from machincast.interface.preferences import SERVICE, Kind, PreferencesWindow, Settings
 from machincast.interface.suggestions import Response, Shortfalls, SuggestionsWindow
 from machincast.interface.version import News
@@ -162,6 +166,44 @@ def choose_day(parent: QWidget, title: str, text: str, minimum: date) -> date | 
 	return date(chosen.year(), chosen.month(), chosen.day())
 
 
+MOMENT = "dd/MM/yyyy HH:mm"
+"""L'affichage d'un moment choisi (https://github.com/dascritch/machincast/issues/631)."""
+
+
+def choose_moment(
+	parent: QWidget, title: str, text: str, proposed: datetime, minimum: datetime, *, beside: QWidget | None = None
+) -> datetime | None:
+	"""Un moment, date et heure, proposé d'abord, à partir du minimum (https://github.com/dascritch/machincast/issues/631) :
+	Entrée valide, Échap abandonne ; None pour un choix abandonné. En heure murale du poste, sans fuseau. beside, en
+	tête de la fenêtre : le calendrier réduit de la reprogrammation (https://github.com/dascritch/machincast/issues/670)."""
+	window = QDialog(parent)
+	window.setWindowTitle(title)
+	arrangement = QVBoxLayout(window)
+	if beside is not None:
+		arrangement.addWidget(beside)
+	arrangement.addWidget(QLabel(text))
+	field = QDateTimeEdit()
+	field.setObjectName("moment")
+	field.setDisplayFormat(MOMENT)
+	field.setCalendarPopup(True)
+	field.setMinimumDateTime(_qt_moment(minimum))
+	field.setDateTime(_qt_moment(proposed))
+	arrangement.addWidget(field)
+	buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+	buttons.accepted.connect(window.accept)
+	buttons.rejected.connect(window.reject)
+	arrangement.addWidget(buttons)
+	field.setFocus()
+	if window.exec() != QDialog.DialogCode.Accepted:
+		return None
+	chosen = cast(datetime, field.dateTime().toPython())
+	return chosen.replace(second=0, microsecond=0)
+
+
+def _qt_moment(moment: datetime) -> QDateTime:
+	return QDateTime(QDate(moment.year, moment.month, moment.day), QTime(moment.hour, moment.minute))
+
+
 def confirm_deletion(parent: QWidget, title: str, text: str) -> bool:
 	"""Demande la confirmation d'une suppression : Entrée et Échap gardent l'élément."""
 	question = QMessageBox(parent)
@@ -200,6 +242,16 @@ def warn_not_started(parent: QWidget, text: str, journal: list[str]) -> None:
 	if journal:
 		alert.setInformativeText(_("Last lines of the journal of the service:"))
 		alert.setDetailedText("\n".join(journal))
+	alert.exec()
+
+
+def warn_intranet(parent: QWidget, text: str) -> None:
+	"""Le serveur intranet ne tourne pas comme le dit son réglage (https://github.com/dascritch/machincast/issues/558) :
+	une alerte, que la barre d'état seule laisserait passer."""
+	alert = QMessageBox(parent)
+	alert.setIcon(QMessageBox.Icon.Warning)
+	alert.setWindowTitle(_("Intranet server"))
+	alert.setText(text)
 	alert.exec()
 
 
@@ -345,14 +397,20 @@ def set_preferences(
 	kind: Kind = SERVICE,
 	*,
 	configuration: Path | None = None,
+	offered: Sequence[Offered] = (),
+	read_only: bool = False,
 ) -> Settings | None:
 	"""Les préférences réglées dans leur fenêtre ; None si elle est abandonnée
 	(https://github.com/dascritch/machincast/issues/145). Le service de diffusion en marche verrouille la carte de
 	l'antenne (https://github.com/dascritch/machincast/issues/339). kind : les préférences de l'interface, ou les
 	paramètres du service (https://github.com/dascritch/machincast/issues/389). configuration : le fichier que la
-	page « Sauvegarde » copie (https://github.com/dascritch/machincast/issues/347)."""
-	window = PreferencesWindow(settings, output, parent, service, kind, configuration=configuration)
-	if window.exec() != QDialog.DialogCode.Accepted:
+	page « Sauvegarde » copie (https://github.com/dascritch/machincast/issues/347). offered : les plugins de l'onglet
+	« Plugins » (https://github.com/dascritch/machincast/issues/587). read_only : en consultation, sans administrateur,
+	elle se ferme sans rien régler (https://github.com/dascritch/machincast/issues/603)."""
+	window = PreferencesWindow(
+		settings, output, parent, service, kind, configuration=configuration, offered=offered, read_only=read_only
+	)
+	if (window.exec() != QDialog.DialogCode.Accepted) or (read_only):
 		return None
 	return window.settings()
 

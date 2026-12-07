@@ -36,6 +36,11 @@ output = "pipewire"
 # Preview device of the interface. Required, and different from the on-air device. "dummy", the dummy output entry,
 # disables the preview.
 preview = "alsa_output.usb-casque.analog-stereo"
+# Audio inputs that MachinCast can put on air, like a stream (https://github.com/dascritch/machincast/issues/513): a
+# production studio on a sound card input. Each has its device, a source of the output (PipeWire node, PulseAudio
+# source or ALSA device), and its name, that of its feed. They are chosen in Machin interface, Fichier → Paramètres
+# du service…, Audio page, which writes them here; with the service, they are reserved for its PipeWire.
+# inputs = [{ device = "alsa_input.usb-studio.analog-stereo", name = "Studio A" }]
 
 [outputs]
 # Airplay as CSV (private output: every sound), one file per day: the day's date in ISO 8601 format is added to the
@@ -59,6 +64,11 @@ public_text = "Radio FMR"
 # the broadcast service, shared with its group; otherwise $XDG_RUNTIME_DIR/machincast/lecture.sock, private to the
 # account. Both are deleted when the machine restarts.
 # state_socket = "/run/user/1000/machincast/lecture.sock"
+# Socket that Machin player keeps for the intranet server, with the same protocol, where each request names the API
+# account that makes it (https://github.com/dascritch/machincast/issues/549). Optional: by default next to
+# state_socket when it is given, otherwise /run/machincast-webserver/intranet.sock with the broadcast service, shared
+# with the group of the intranet server; otherwise next to the default state socket, private to the account.
+# intranet_socket = "/run/user/1000/machincast/webserver.sock"
 
 [crossfades]
 # Crossfade settings (https://github.com/dascritch/machincast/issues/145), which can be changed in the interface's
@@ -125,6 +135,33 @@ fallback = false
 # Help → Team link… opens; none by default. Also set in the preferences, « Interface » page.
 # team_link = "https://cloud.radio.example/antenne"
 
+[blank_cards]
+# What a new card starts from (https://github.com/dascritch/machincast/issues/667), set in Machin interface,
+# Fichier → Préférences de l'interface…, « Fiches vierges » page. Optional section, like its keys. A card already
+# saved, or a copy, keeps its own values. A new event, sequence, bank or stream takes them; a new file that Machin
+# indexer finds takes those of the sounds.
+# « Artiste et titre » of a new event, sequence or bank: inherited (default), hidden by its public name, or shown.
+# event_hiding = "inherited"
+# sequence_hiding = "inherited"
+# bank_hiding = "inherited"
+# « Fin de la liste » of a new event: replay (default), background_programming, fallback or lend_name.
+# event_end_of_list = "replay"
+# « Mode » of a new bank: sequential (default), sequential_ascending, random, filename_ascending or
+# filename_descending.
+# bank_mode = "sequential"
+# « Détection de silence » of a new bank, false by default.
+# bank_silence_detection = false
+# « Durée minimale des sonores » and « Durée maximale des sonores » of a new bank, in seconds; 0: no limit. 2 seconds
+# minimum by default: a shorter sound is a failed file.
+# bank_minimum_duration = 2.0
+# bank_maximum_duration = 0.0
+# « Jouer sans les silences détectés » of a new sound, false by default.
+# sound_silence_detection = false
+# « Crossfade de début » and « Crossfade de fin » of a new sound, in seconds; without the key, none: the crossfade
+# comes from the bank, or from [crossfades].
+# sound_start_crossfade = 1.5
+# sound_end_crossfade = 1.5
+
 [schedule]
 # The tasks that install.sh --service installs (https://github.com/dascritch/machincast/issues/455). Optional section,
 # like its key. A systemd timer launches the quick indexing every hour; another one checks every quarter of an hour
@@ -142,3 +179,62 @@ fallback = false
 # interface, Fichier → Paramètres du service…, « Sauvegarde » page.
 # directory = "~/sauvegardes"
 
+
+[intranet]
+# The intranet server and its API (https://github.com/dascritch/machincast/issues/538). Optional section, like its keys.
+# Off by default: Machin webserver refuses to start until enabled is true. Also set in Machin interface, Fichier →
+# Paramètres du service…, « Intranet » page, which restarts or stops machincast-webserver.service. HTTPS only, even on
+# a simple IP address of the local network: without a certificate given here, Machin webserver generates a
+# self-signed one, for the name and each IP address of the computer, and makes it again when an address changes.
+# enabled = false
+# Listening address: 0.0.0.0, all the IPv4 addresses of the computer, by default.
+# address = "0.0.0.0"
+# port = 8443
+# Minutes left to validate a connection at the studio desk, with its 6-digit code, from 1 to 1440; 30 by default.
+# validation = 30
+# Hours a validated session lasts, from 1 to 720; 12 by default (https://github.com/dascritch/machincast/issues/539).
+# session = 12
+# How the first connection of a browser, by name and password, becomes a valid session
+# (https://github.com/dascritch/machincast/issues/600):
+# "desk_code", by default, accepted at the studio desk, then by the 6-digit code it gives; "desk", accepted at the desk,
+# the browser comes in by itself; "none", without validation, refused in production, when the intranet server is
+# installed as a service: it then falls back to "desk_code".
+# first_login = "desk_code"
+# The second factor of each connection, even from a browser that already went through its first connection
+# (https://github.com/dascritch/machincast/issues/601): "none", by default; "totp", the code of the authentication
+# app of the account, set in the API tab; "desk", accepted at the studio desk, without a code.
+# second_factor = "none"
+# A certificate of the internal certification authority, and its private key, in PEM; a relative path starts from
+# this file. Both, or none.
+# certificate = "tls/intranet.pem"
+# key = "tls/intranet-key.pem"
+
+
+[plugins]
+# Plugins of plugins/, at the root of MachinCast (https://github.com/dascritch/machincast/issues/348). Optional
+# section, like its keys. Each binary loads, when it starts, the enabled plugins it is listed in by their manifest,
+# if they can be enabled; a plugin set aside is so in the journal of the binary, with its reasons
+# (doc/fr/developpement/plugins.md).
+# enabled = ["cartwall"]
+# Another directory of plugins; a relative path starts from this file.
+# directory = "plugins"
+#
+# The settings of a plugin, read by the plugin itself, in its own section:
+# [plugins.cartwall]
+
+
+[parameters]
+# The settings of the plugins kept in the database, table parameters, their secrets encrypted by pgcrypto
+# (https://github.com/dascritch/machincast/issues/123). Optional section, like its keys.
+# The key that encrypts the secrets, 32 characters at least: ./install.sh writes one at random when it is missing.
+# Keep it, never share it: without it, the secrets in the database cannot be read any more.
+# key = "…"
+#
+# A parameter to import into the database at installation, for a deployment by Ansible: ./install.sh writes its
+# settings in the database, and its secret subsection encrypted, then removes each secret from this file, replaced by
+# a comment. Machin player and Machin interface also reread it at their start; a parameter is imported again when
+# this file was modified after its line in the database, and its secrets already imported are kept.
+# [parameters.push_destination.rds]
+# url = "https://rds.example/push/{filename}"
+# [parameters.push_destination.rds.secret]
+# token = "…"

@@ -49,6 +49,27 @@ PLUGINS: dict[AudioOutput, Plugin] = {
 }
 
 
+CAPTURES: dict[AudioOutput, Plugin] = {
+	"alsa": Plugin("alsasrc", "device", "gstreamer1.0-alsa"),
+	"pulseaudio": Plugin("pulsesrc", "device", "gstreamer1.0-pulseaudio"),
+	"pipewire": Plugin("pipewiresrc", "target-object", "gstreamer1.0-pipewire"),
+	"dummy": Plugin("audiotestsrc", None, "gstreamer1.0-plugins-base"),
+}
+"""La source qui capte une entrée audio, selon la sortie (https://github.com/dascritch/machincast/issues/623) ; la
+sortie factice capte un son de test, sans carte son."""
+INPUT_ADDRESS = "input:"
+"""Le début de l'adresse d'un feed d'entrée audio, feeds.url, suivi de son périphérique
+(https://github.com/dascritch/machincast/issues/623) : ses streams se jouent en captant l'entrée. Seuls les Paramètres
+du service donnent une telle adresse ; la fiche d'un feed la refuse."""
+
+
+def input_device(address: object) -> str | None:
+	"""Le périphérique d'une adresse d'entrée audio ; None pour une autre adresse, ou un fichier."""
+	if (not isinstance(address, str)) or (not address.startswith(INPUT_ADDRESS)):
+		return None
+	return address.removeprefix(INPUT_ADDRESS)
+
+
 APPLIANCE_TYPES: dict[AudioOutput, tuple[str, ...]] = {
 	"pipewire": ("GstPipeWireDevice",),
 	"pulseaudio": ("GstPulseDevice",),
@@ -56,6 +77,10 @@ APPLIANCE_TYPES: dict[AudioOutput, tuple[str, ...]] = {
 }
 """Le type GStreamer des périphériques de chaque sortie ; la sortie factice n'en a pas."""
 OUTPUT_CLASS = "Audio/Sink"
+INPUT_CLASS = "Audio/Source"
+"""Les entrées de carte son (https://github.com/dascritch/machincast/issues/622)."""
+MONITOR_SUFFIX = ".monitor"
+"""Le nom d'une source PulseAudio qui écoute une sortie : pas une entrée de carte son."""
 MONITOR_STARTUP = 5.0
 """Secondes laissées au moniteur de périphériques pour démarrer ses fournisseurs
 (https://github.com/dascritch/machincast/issues/289)."""
@@ -97,6 +122,7 @@ def appliances() -> list[Gst.Device]:
 	if _monitor is None:
 		monitor = Gst.DeviceMonitor.new()
 		monitor.add_filter(OUTPUT_CLASS, None)
+		monitor.add_filter(INPUT_CLASS, None)
 		if not monitor.start():
 			return []
 		if not _wait_startup(monitor):
@@ -144,14 +170,39 @@ def devices(output: AudioOutput) -> list[Device]:
 	return _devices(output, appliances())
 
 
-def _devices(output: AudioOutput, appliance_list: list[Gst.Device]) -> list[Device]:
+def _devices(output: AudioOutput, appliance_list: list[Gst.Device], kind: str = OUTPUT_CLASS) -> list[Device]:
 	types = APPLIANCE_TYPES.get(output, ())
 	found_list = []
 	for appliance in appliance_list:
 		name = identifier(appliance)
-		if (appliance_type(appliance) in types) and (name is not None):
+		if (
+			(appliance_type(appliance) in types)
+			and (name is not None)
+			and (appliance.has_classes(kind))
+			and (not name.endswith(MONITOR_SUFFIX))
+		):
 			found_list.append(Device(name, appliance.get_display_name()))
 	return found_list
+
+
+def input_devices(output: AudioOutput) -> list[Device]:
+	"""Les entrées de carte son du poste pour cette sortie (https://github.com/dascritch/machincast/issues/622) : sur la
+	sortie PipeWire, celles du PipeWire du service quand il tourne, puis celles de la session qu'il n'a pas (une entrée
+	réservée au service est cachée aux sessions du poste) ; aucune pour la sortie factice."""
+	found = _devices(output, appliances(), INPUT_CLASS)
+	if output != "pipewire":
+		return found
+	served = service_appliances(INPUT_CLASS)
+	if served is None:
+		return found
+	merged = _devices(output, served, INPUT_CLASS)
+	known = set()
+	for device in merged:
+		known.add(device.identifier)
+	for device in found:
+		if device.identifier not in known:
+			merged.append(device)
+	return merged
 
 
 PIPEWIRE_PROVIDER = "pipewiredeviceprovider"
@@ -160,7 +211,7 @@ _service_provider: tuple[Gst.DeviceProvider, socket.socket] | None = None
 arrêté, comme le moniteur du processus (https://github.com/dascritch/machincast/issues/305)."""
 
 
-def service_appliances() -> list[Gst.Device] | None:
+def service_appliances(kind: str = OUTPUT_CLASS) -> list[Gst.Device] | None:
 	"""Les périphériques de sortie du PipeWire du service de diffusion (https://github.com/dascritch/machincast/issues/381),
 	où joue l'antenne : un fournisseur PipeWire à lui, joint par sa socket, distinct de celui du moniteur du processus,
 	qui suit le PipeWire de la session. None sans PipeWire du service joignable."""
@@ -190,7 +241,7 @@ def service_appliances() -> list[Gst.Device] | None:
 		_service_provider = (provider, connection)
 	found_list = []
 	for appliance in _service_provider[0].get_devices():
-		if appliance.has_classes(OUTPUT_CLASS):
+		if appliance.has_classes(kind):
 			found_list.append(appliance)
 	return found_list
 
@@ -229,15 +280,29 @@ ON_AIR = Presentation("MachinCast lecteur", _("On air"))
 PREVIEW = Presentation("MachinCast interface", _("Pre-listen"))
 TRIAL = Presentation("MachinCast installation", _("Test sound"))
 MONITORING = Presentation("MachinCast interface", _("On-air monitoring"))
+CAPTURE = Presentation("MachinCast lecteur", _("Audio input"))
+INPUT_MONITORING = Presentation("MachinCast interface", _("Audio input monitoring"))
+"""Le VU-mètre et la pré-écoute d'une entrée audio (https://github.com/dascritch/machincast/issues/624)."""
+"""Une entrée audio captée pour l'antenne (https://github.com/dascritch/machincast/issues/623)."""
 """L'écoute de l'antenne, pour le vumètre de l'interface (https://github.com/dascritch/machincast/issues/343)."""
+STREAMING = Presentation("MachinCast lecteur", _("Stream"))
+"""L'écoute de l'antenne que Machin player envoie en stream (https://github.com/dascritch/machincast/issues/386)."""
 
 
 def identify(presentation: Presentation, binary: str) -> None:
 	"""Nomme le processus auprès de GLib : le nom de l'application, et le binaire comme nom du programme
 	(https://github.com/dascritch/machincast/issues/343). Un client du serveur audio que MachinCast ne présente pas
-	lui-même, comme celui qui liste les périphériques, prend ce nom plutôt que celui de l'interpréteur, « python3.14 »."""
+	lui-même, comme celui qui liste les périphériques, prend ce nom plutôt que celui de l'interpréteur, « python3.14 ».
+	GLib n'accepte qu'un nom d'application par processus, et avertit à chaque nouvel essai : le premier reste, sans
+	avertissement (https://github.com/dascritch/machincast/issues/619)."""
 	GLib.set_prgname(binary)
-	GLib.set_application_name(presentation.program)
+	if not _named:
+		GLib.set_application_name(presentation.program)
+		_named.append(presentation.program)
+
+
+_named: list[str] = []
+"""Le nom d'application que ce processus a donné à GLib, une fois."""
 
 
 def _has_property(item: Gst.Element, name: str) -> bool:
@@ -321,6 +386,29 @@ def create_output(
 		item.set_property(plugin.property_, device)
 	if presentation is not None:
 		present(item, presentation)
+	lock(item)
+	return item
+
+
+def create_capture(output: AudioOutput, device: str, plugins: dict[AudioOutput, Plugin] = CAPTURES) -> Gst.Element:
+	"""Crée la source qui capte l'entrée audio (https://github.com/dascritch/machincast/issues/623), présentée au
+	serveur audio, et, pour PipeWire, verrouillée sur son périphérique : une entrée qui manque n'est jamais remplacée
+	par le micro par défaut du poste."""
+	Gst.init(None)
+	plugin = plugins[output]
+	item = Gst.ElementFactory.make(plugin.factory, None)
+	if item is None:
+		raise UnavailableAudioOutput(
+			_(
+				"audio input unavailable on the “{output}” output: GStreamer element {factory} not found, install the "
+				"{package} package"
+			).format(output=output, factory=plugin.factory, package=plugin.package)
+		)
+	if plugin.property_ is not None:
+		item.set_property(plugin.property_, device)
+	if _has_property(item, "is-live"):
+		item.set_property("is-live", True)
+	present(item, CAPTURE)
 	lock(item)
 	return item
 

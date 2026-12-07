@@ -82,7 +82,7 @@ Une même fonction peut paraître dans deux guides, chacun pour son public : l'o
 Les scénarios de [`guide.feature`](../../../tests/features/guide.feature) échouent quand une option d'un programme manque au guide d'administration, ou un état d'un sonore, un verdict de vérification ou une clé de métadonnées au guide de l'antenne ([#74](https://github.com/dascritch/machincast/issues/74)) ; ceux de [`screenshots.feature`](../../../tests/features/screenshots.feature), quand une capture manque, ou n'est pas citée.
 
 Le modèle de description de PR ([`.github/pull_request_template.md`](../../../.github/pull_request_template.md)) reprend ces points en cases à cocher, dont « documentation humaine à jour », cochées avant la demande de relecture.
-Un scénario de [`documentation.feature`](../../../tests/features/documentation.feature) vérifie que cette section, le renvoi de `CLAUDE.md` et la case du modèle de PR existent.
+Un scénario de [`documentation.feature`](../../../tests/features/documentation.feature) vérifie que cette section, le renvoi de `AGENTS.md` et la case du modèle de PR existent.
 
 ## Références aux tickets et aux PR
 
@@ -130,6 +130,7 @@ https://github.com/dascritch/machincast/issues/31
 - Python pour tout le projet, typé strictement : `mypy --strict` doit passer.
 - Linter et formateur : ruff.
 - Jamais de `print` : les messages passent par `logging`, avec un journal par module (`logging.getLogger(__name__)`).
+	Une erreur imprévue rattrapée se journalise par `log.exception`, qui garde son traceback : les formateurs de `machincast.log` l'écrivent sous la ligne ([#574](https://github.com/dascritch/machincast/issues/574)).
 	`machincast.log.configured` envoie les informations sur la sortie standard, les anomalies (`warning`) et les erreurs (`error`) sur la sortie d'erreur ; chaque ligne commence par l'heure de son message, en ISO 8601 à la seconde, avec le décalage horaire du poste ([#253](https://github.com/dascritch/machincast/issues/253)), au lieu du nom de l'exécutable.
 	Un scénario de [`base.feature`](../../../tests/features/base.feature) refuse tout `print` dans `src/` (revue de [PR #65](https://github.com/dascritch/machincast/pull/65)).
 - Chaînes Python : f-strings (ou t-strings), jamais la notation `str % valeur`, même indirectement : un message de journal est une f-string (`log.error(f"base {nom} injoignable : {erreur}")`), un format de `logging` s'écrit avec `style="{"` ([#73](https://github.com/dascritch/machincast/issues/73)).
@@ -217,6 +218,11 @@ Rien d'autre ne déplace jamais un sonore.
 	Chacune de ces lignes porte, sur la ligne ou celle du dessus, le commentaire `fichier de MachinCast :` suivi du fichier concerné.
 - Un scénario de [`protection.feature`](../../../tests/features/protection.feature) refuse, dans `src/`, `bin/Machin` et `install.sh`, toute suppression, tout renommage ou tout remplacement sans cette justification (`machincast.protection.unjustified`) : en Python, `.unlink(`, `.rmdir(`, `.rename(`, `os.remove`, `os.unlink`, `os.rmdir`, `os.removedirs`, `os.rename`, `os.renames`, `os.replace`, `shutil.rmtree` et `shutil.move` ; en bash, `rm`, `rmdir`, `mv`, `unlink` et `shred`.
 	`Path.replace` ne se distingue pas de `str.replace` : il est interdit, on écrit `os.replace` avec la justification.
+- **Fichiers créés** ([#652](https://github.com/dascritch/machincast/issues/652)) : MachinCast ne modifie, ne remplace ni n'efface que les fichiers de sa liste, `fichiers-machincast.txt`, à côté de la configuration (`machincast.created_files`).
+	Un fichier de configuration, de réglages ou de données à sauvegarder s'écrit par `created_files.write_text`, ou par `created_files.check` avant et `created_files.record` après ; il s'efface par `created_files.delete`.
+	Les logs et les fichiers d'exécution (sockets, PID, rapports de plantage, fichiers temporaires) n'y vont pas.
+	`install.sh` passe par `verifier_le_fichier`, `inscrire` et `desinscrire`.
+	Les tests posent leur liste dans leur répertoire (fixture `created_files_list`, variable `MACHINCAST_CREATED_FILES` pour les binaires qu'ils lancent), jamais à côté d'une configuration du dépôt.
 - Tout fichier écrit par MachinCast passe d'abord par `machincast.protection.check_writing`, qui lève `ProtectedSoundFile` pour un chemin à l'extension d'un fichier sonore (`SOUND_EXTENSIONS`, celles que l'indexeur enregistre).
 	La configuration refuse aussi ces chemins pour `outputs.*` et `player.state_socket`.
 - Les scénarios de protection vérifient, octet par octet, taille et date de modification comprises, que les fichiers d'une banque restent intacts après chaque changement de leur entrée, l'indexation rapide, l'audit complet, la diffusion et la simulation.

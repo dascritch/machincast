@@ -29,7 +29,7 @@ At any moment, the air follows **a single event**, chosen this way:
 - **Past midnight**: an event can end the next day, for instance from 23:00 to 01:00; for a recurring event, the day of the start counts.
 - **Show or special without an end**: it stays on air until the end of its list, which does not loop; the event below then resumes. An event of the same priority that starts after it takes the air; it then resumes where it was, if its list is not exhausted.
 - **Overlap**: two events of the same priority do not overlap: the [card of an event](grille.md#card-of-an-event) refuses it.
-- **Change of time**: an event keeps its hour. A show at 21:00 stays at 21:00 after the change to summer or winter time; the hour skipped or repeated, the night of the change, falls into the night background programming.
+- **Change of time**: an event keeps its hour. A show at 21:00 stays at 21:00 after the change to summer or winter time; the hour skipped or repeated, the night of the change, falls into the night background programming. A show scheduled during that hour ([#566](https://github.com/dascritch/machincast/issues/566)): at the change to summer time, a show at 02:30 starts at 03:00, when the clock jumps; at the change to winter time, a show from 02:30 to 03:30 plays from 02:30 to 03:00, gives way to the background programming during the first half of the repeated hour, then resumes from 02:30 to 03:30.
 
 The [calendar](grille.md#calendar) shows the resulting schedule, week by week.
 
@@ -61,7 +61,8 @@ Sequences are created in their [card](grille.md#card-of-a-sequence).
 
 A bank called by a list plays **a single one** of its sounds, according to its mode:
 
-- **Sequential**: the sound that follows, in the order of the bank, the last one it played; after the last, it starts again from the beginning.
+- **Descending order of the sounds table**: the sound that follows, going down the table of the sounds of the bank, the last one it played; after the last, it starts again from the beginning.
+- **Ascending order of the sounds table** ([#535](https://github.com/dascritch/machincast/issues/535)): likewise, going up the table, from the last sound to the first; after the first, it starts again from the last. A new file, added at the end of the table, therefore plays first.
 - **A→Z of the file name**, **Z→A of the file name** ([#454](https://github.com/dascritch/machincast/issues/454)): like a sequential bank, but in the alphabetical order of the file names, or in reverse order, whatever their folder. The rotation is prepared by naming the files: a number of the same length first, such as `01-winter.mp3`, `02-spring.mp3`, `03-summer.mp3`, and not `1-…` and `10-…`, which would come before `2-…`. A file added or renamed takes its place from the next sound.
 - **Random**: a sound drawn at random among those it has not yet played in its cycle. As long as they have not all played, none comes back, and a new cycle never starts with the last one played. A sound added enters the current cycle.
 - **Bank by bank**: only the plays provided by the bank itself count. A sound present in two banks follows the cycle of each separately.
@@ -130,6 +131,7 @@ A **stream** relays an audio feed over the Internet, an outside broadcast for in
 - **Reconnection**: as long as its event is on air, the broadcast tries the connection again every 5 seconds, without anything heard. As soon as the stream comes back, it takes back the air, and the `stream resumption` incident gives the duration of the failure.
 - **End of the event during the failure**: the reconnection is abandoned, and the broadcast goes on normally.
 - **Metadata**: the history notes the artist and the title of the stream in the database, never those the stream announces.
+- **Audio input** ([#623](https://github.com/dascritch/machincast/issues/623), [#625](https://github.com/dascritch/machincast/issues/625)): the stream of an audio input plays what arrives on the input, a studio for instance, until the end of its event; an unplugged input is a dropped stream. The On air tab shows its VU meter, on air or next.
 
 A **fallback event** is an event of `fallback` priority: it has no start, no end and no days, and only goes on air instead of a dropped stream, or at the end of the list of a show that switches to it ([Card of an event](grille.md#card-of-an-event), [#350](https://github.com/dascritch/machincast/issues/350)). Each stream designates its own in [its card](sonores.md#card-of-a-sound); the event that plays the stream can choose another, **Fallback of a dropped stream**, which prevails.
 
@@ -145,49 +147,52 @@ The On air tab shows the public text of the current sound, as the public page sh
 
 ## Controlling the broadcast
 
-The **Broadcast** menu starts and stops the broadcast, without a terminal. To restart it, stop it then start it ([#223](https://github.com/dascritch/machincast/issues/223)). Only the **Broadcast service settings…** restart it on their own, when validated ([Preferences](prise-en-main.md#preferences), [#389](https://github.com/dascritch/machincast/issues/389)). Its entries follow the state of the broadcast, read again at each opening of the menu. In this menu as in the right-clicks of the On air tab, ⏵ marks what starts the broadcast, ⏹ what stops it, and ⏭ what skips the current sound or event ([#322](https://github.com/dascritch/machincast/issues/322)). As long as the broadcast is not running, the last line of the window shows **🔇 Broadcast stopped**.
+The **Broadcast** menu starts and stops the broadcast, without a terminal. To restart it, stop it then start it ([#223](https://github.com/dascritch/machincast/issues/223)). Only the **Broadcast service settings…** restart it on their own, when validated ([Preferences](prise-en-main.md#preferences), [#389](https://github.com/dascritch/machincast/issues/389)). It only shows the entry that matters, **Start the broadcast** or **Stop the broadcast**, according to the state of the broadcast, read again at each opening of the menu ([#530](https://github.com/dascritch/machincast/issues/530)). In this menu as in the right-clicks of the On air tab, each entry that controls or modifies the air bears its icon: a triangle to start, a square to stop, and an icon to restart, skip, insert or cut ([#322](https://github.com/dascritch/machincast/issues/322), [#530](https://github.com/dascritch/machincast/issues/530)). As long as the broadcast is not running, the last line of the window shows **🔇 Broadcast stopped**.
 
 ![The Broadcast menu: start, stop, then the interruptions](../../fr/captures/menu-diffusion.png)
 
 **On a machine installed for the air**, the broadcast runs as a service of the machine:
 
-| State of the broadcast | Active entries |
+| State of the broadcast | Menu entry |
 | --- | --- |
-| Stopped | ⏵ Start the broadcast |
-| Running | ⏹ Stop the broadcast |
-| Failed (it crashed too often) | ⏵ Start the broadcast |
+| Stopped | Start the broadcast |
+| Running | Stop the broadcast |
+| Failed (it crashed too often) | Start the broadcast |
 
 Each entry asks for the password of an administrator of the machine. The status bar then says how it went: `Broadcast started.`, `Broadcast stopped.`, or the failure and its reason, for instance when the password is refused.
 
 **The on-air machine does not get turned off by mistake** ([#448](https://github.com/dascritch/machincast/issues/448)): turning it off, restarting it or putting it to sleep, from the desktop menu as from the login screen, also asks for an administrator's password. From the login screen, which cannot ask for it, it is not possible: open a session first. A short press on the power button, a sleep key, closing the lid or Ctrl+Alt+Delete no longer cut the air; only a long press on the power button turns the computer off, by force, in case it hangs.
 
-After **⏵ Start the broadcast**, the status bar says `Broadcast starting…` for a few seconds, the time to see whether the broadcast holds ([#376](https://github.com/dascritch/machincast/issues/376)). If it stops at once, a **Broadcast not started** alert says so, with its code and what it means, and, in the details, the last lines of the broadcast's log. Code 2, an invalid configuration or call, is mostly seen after an update of MachinCast: the machine's administrator runs `./install.sh` again, which updates the service. Code 1: database unreachable, audio output unavailable, or another broadcast already running. In all cases, `Machin logs`, in a terminal, says more.
+After **Start the broadcast**, the status bar says `Broadcast starting…` for a few seconds, the time to see whether the broadcast holds ([#376](https://github.com/dascritch/machincast/issues/376)). If it stops at once, a **Broadcast not started** alert says so, with its code and what it means, and, in the details, the last lines of the broadcast's log. Code 2, an invalid configuration or call, is mostly seen after an update of MachinCast: the machine's administrator runs `./install.sh` again, which updates the service. Code 1: database unreachable, audio output unavailable, or another broadcast already running. In all cases, `Machin logs`, in a terminal, says more.
 
 **On a test machine**, without this service, the status bar permanently shows `Non-final installation: broadcast without a service`, the tab is called **🟩 On air** instead of **🟥 On air**, and the menu controls a **trial broadcast**, which does play on air:
 
 | Entry | What it does |
 | --- | --- |
-| ⏵ Start the trial broadcast | Opens the broadcast in a terminal window, which shows its log. Closing the interface does not stop it. |
-| ⏹ Stop the trial broadcast | Stops it cleanly: the current play ends. The status bar announces `Trial broadcast stopped.` |
+| Start the trial broadcast | Opens the broadcast in a terminal window, which shows its log. Closing the interface does not stop it. |
+| Stop the trial broadcast | Stops it cleanly: the current play ends. The status bar announces `Trial broadcast stopped.` |
 
 ## Interrupting the air
 
-The **Broadcast** menu also offers, after a line, to correct what is playing, without waiting ([#228](https://github.com/dascritch/machincast/issues/228)): first going back to the start ([#366](https://github.com/dascritch/machincast/issues/366)), then, after another line, skipping or cutting. **Right-clicking the current sound**, on the On air tab, also offers to go back to the start:
+The **Broadcast** menu also offers, after a line, to correct what is playing, without waiting ([#228](https://github.com/dascritch/machincast/issues/228)), in four submenus ([#530](https://github.com/dascritch/machincast/issues/530)): **Restart**, **Skip**, **Insert after this sound** and **Cut**. **Right-clicking the current sound** and the **next sound**, on the On air tab, offer the same:
 
 | Entry | Effect |
 | --- | --- |
-| ⏮ Back to the start of this sound | For a failed start ([#366](https://github.com/dascritch/machincast/issues/366)): the current sound starts again from its beginning, in a new play; the sequence and the upcoming sounds go on after it. Inactive on a stream, which has no start. |
-| ⏮ Restart this event | The event on air starts again from the first element of its list, even the background programming; a show that lends its name to the background programming takes it back, plays its list again, then lends it again. A current sequence is abandoned. |
-| ⏭ Skip to the next sound | The current sound is cut, and the next sound announced on the On air tab plays at once; the upcoming sounds move one step. |
-| ⏭ Skip after the sequence | The current sound is cut, and the rest of its sequence is not played: the sound planned after the sequence plays at once, and the upcoming sounds that follow it are kept. |
-| ⏭ Cut the event by the background programming | The current sound is cut, and the background programming takes the air at once, until the planned end of the cut event: a special and the show it covers both give way. Inactive in the background programming, except when it plays in the name of a show ([#399](https://github.com/dascritch/machincast/issues/399)): it then cuts this show, and the background programming resumes under its own name. |
-| ⏭ Cut by the fallback | Like the cut by the background programming, but a **fallback event** plays its list, until the planned end of the cut event; in the background programming, until the start of the next event ([#323](https://github.com/dascritch/machincast/issues/323)). Inactive without a fallback event. With several fallbacks, a submenu names them. If the fallback has nothing left to play, the background programming resumes. |
+| Restart › this sound | For a failed start ([#366](https://github.com/dascritch/machincast/issues/366)): the current sound starts again from its beginning, in a new play; the sequence and the upcoming sounds go on after it. Inactive on a stream, which has no start. |
+| Restart › this sequence | The sequence on air starts again from its first playable sound, then goes on to the end ([#530](https://github.com/dascritch/machincast/issues/530)). Inactive outside a sequence. |
+| Restart › this event | The event on air starts again from the first element of its list, even the background programming; a show that lends its name to the background programming takes it back, plays its list again, then lends it again. A current sequence is abandoned. |
+| Skip › to the next sound | The current sound is cut, and the next sound announced on the On air tab plays at once; the upcoming sounds move one step. |
+| Skip › after this sequence | The current sound is cut, and the rest of its sequence is not played: the sound planned after the sequence plays at once, and the upcoming sounds that follow it are kept. |
+| Insert after this sound › a sequence | Chosen in the list of the sequences, it plays in full after the current sound, which is not cut; then the list of the event resumes ([#530](https://github.com/dascritch/machincast/issues/530)). A sequence of the current event does not resume after the insertion: the list starts again from the element that follows it. |
+| Insert after this sound › a sound from a bank | Chosen in the list of the banks, it provides a sound, according to its mode, which plays after the current sound; then the list of the event resumes ([#530](https://github.com/dascritch/machincast/issues/530)). |
+| Cut › this event by the background programming | The current sound is cut, and the background programming takes the air at once, until the planned end of the cut event: a special and the show it covers both give way. Inactive in the background programming, except when it plays in the name of a show ([#399](https://github.com/dascritch/machincast/issues/399)): it then cuts this show, and the background programming resumes under its own name. |
+| Cut › by a fallback | Like the cut by the background programming, but a **fallback event** plays its list, until the planned end of the cut event; in the background programming, until the start of the next event ([#323](https://github.com/dascritch/machincast/issues/323)). Inactive without a fallback event. With several fallbacks, a submenu names them. If the fallback has nothing left to play, the background programming resumes. |
 
 - Each entry is only active if its element is on air; its tooltip names it, or says why it is inactive (« Nothing on air », « No sequence on air », « The background programming is already on air »).
-- The request leaves **at once, without a question**: the air does not wait. The status bar announces it, for instance `Skip to the next sound requested.`
+- The request leaves **at once, without a question**: the air does not wait. The status bar announces it, for instance `Skip to the next sound requested.` An insertion is noted in the log: `manual insertion`, `of the sequence “Annonce” after the sound “…”`.
 - The cut sound fades out during the default end crossfade of the [preferences](prise-en-main.md#preferences), and the next one rises during the default start crossfade; without a default crossfade, the cut is clean, whatever the crossfades of the sound. Its play ends without an incident, and the log notes `manual interruption`.
 - An event cut by the background programming, by the fallback or by a feed does not come back before its next broadcast, unless the broadcast restarts in the meantime.
-- **Cutting by a feed**: in the **Feeds** tab, right-clicking a feed offers **Pre-listen…** of its stream, and **⏭ Cut the event by this feed**, or, in the background programming, **⏭ Cut the background programming by this feed** ([#323](https://github.com/dascritch/machincast/issues/323)). The stream that follows the feed plays at once, until the planned end of the cut event, or until the start of the next event; if it drops, the background programming takes over, without trying the feed again. The entry is inactive without an active stream that follows the feed. The status bar announces it: `Cut by the feed “Studio mobile” requested.`
+- **Cutting by a feed**: in the **Feeds** tab, right-clicking a feed offers **Pre-listen…** of its stream, and **Cut the event by this feed**, or, in the background programming, **Cut the background programming by this feed** ([#323](https://github.com/dascritch/machincast/issues/323)). The stream that follows the feed plays at once, until the planned end of the cut event, or until the start of the next event; if it drops, the background programming takes over, without trying the feed again. The entry is inactive without an active stream that follows the feed. The status bar announces it: `Cut by the feed “Studio mobile” requested.`
 - Each cut is noted in the log, like the other interruptions: `manual interruption`, `of the event “Matinale” by the fallback “Attente”`.
 - If the announced sound is no longer playable, the broadcast chooses another, and recomputes the upcoming sounds.
 
@@ -198,9 +203,9 @@ On the On air tab, **right-clicking the frame of the next sound** offers ([#257]
 | Entry | Effect |
 | --- | --- |
 | Pre-listen… | Opens the next sound in the [pre-listen](sonores.md#pre-listen), on headphones. |
-| ⏭ Skip to this sound | Like « ⏭ Skip to the next sound »: the current sound stops, and the next sound plays at once. |
-| ⏭ Skip after the sequence, ⏭ Cut the event by the background programming, ⏭ Cut by the fallback | The same cuts as in the **Broadcast** menu, active according to what is on air ([#323](https://github.com/dascritch/machincast/issues/323)). |
-| ⏭ Advance “Journal”, planned on Wednesday 21 October at 12:00 | The next event of the schedule starts at once, before its time, and plays until its planned end, as if it had started earlier: the current sound stops, and its list starts. At its planned time, nothing changes. |
+| Skip to this sound | Like « Skip › to the next sound »: the current sound stops, and the next sound plays at once. |
+| Restart, Skip, Insert after this sound, Cut | The same submenus as in the **Broadcast** menu, active according to what is on air ([#323](https://github.com/dascritch/machincast/issues/323), [#530](https://github.com/dascritch/machincast/issues/530)) |
+| Advance “Journal”, planned on Wednesday 21 October at 12:00 | The next event of the schedule starts at once, before its time, and plays until its planned end, as if it had started earlier: the current sound stops, and its list starts. At its planned time, nothing changes. |
 
 - The next event is the next one that will take the air according to the schedule, within seven days: a show, a special, or a dated background programming. It goes above everything, even a current special. A show that has an end starts its list again from the beginning when it has played it all, until its end.
 - Without a next event within seven days, the entry is inactive. During dead air, the next event is advanced all the same; there is then nothing to skip.
@@ -209,7 +214,7 @@ On the On air tab, **right-clicking the frame of the next sound** offers ([#257]
 
 ## History and incidents
 
-Each play on air is noted in the **history**, the airplay: its start, its end, the duration broadcast, the artist and the title **as they were at the time of the play**, the event, the sequence and the bank, and whether it went without an incident. A sound cut short by an event, or interrupted by hand, is not an incident. The On air tab shows its last 10 plays, the [Airplay tab](prise-en-main.md#airplay-tab) the last hours, adjustable and exportable, and the card of a sound its last 50 plays.
+Each play on air is noted in the **history**, the airplay: its start, its end, the duration broadcast, the artist and the title **as they were at the time of the play**, the event, the sequence and the bank, and whether it went without an incident. A sound cut short by an event, or interrupted by hand, is not an incident. The On air tab shows its last 10 plays, under the coming sounds and the one on air, the [Airplay tab](prise-en-main.md#airplay-tab) the last hours, adjustable and exportable, and the card of a sound its last 50 plays.
 
 The broadcast also keeps a **log** of what it does. The **Incidents** tab shows its warnings and incidents, from the most recent to the oldest: time, level, nature, message, and the sound, bank and event concerned. The indexing, the maintenance and the purge of the database also note there an end in error, and a `probable crash` when their previous launch did not go to its end ([#341](https://github.com/dascritch/machincast/issues/341)): this is to be reported to the machine's administrator.
 
@@ -231,7 +236,7 @@ The broadcast also keeps a **log** of what it does. The **Incidents** tab shows 
 | `skipped element` | info | An element calls again the « do not repeat » bank that has just played. |
 | `expired sound` | info | A sound has reached its maximum of plays or the end of its period. |
 | `analysis of the next sound` | info | The next sound has never been checked in full: it is, in the background, before it plays. |
-| `reconnection abandoned` | info | The event of a dropped stream is no longer on air. |
+| `reconnection abandoned` | info | The event of a dropped stream is no longer on air, or another stream, such as its fallback, dropped in turn ([#565](https://github.com/dascritch/machincast/issues/565)). |
 | `dead air` | warning | Nothing to broadcast: dead air; older warnings, noted `silence`, are renamed ([#291](https://github.com/dascritch/machincast/issues/291)). |
 | `event ended earlier` | warning | A show has nothing playable left once the « do not repeat » bank is skipped. |
 | `modified file` | warning | The file has changed since its last check; it is played all the same, and will be checked again. |

@@ -29,6 +29,7 @@ from machincast.indexer import audit
 from machincast.indexer.check import report_detail, report_text
 from machincast.indexer.decoding import Check, UnavailableDecoder, check_file
 from machincast.indexer.indexer import OngoingIndexing, index
+from machincast.interface import preferences
 
 INDEXER_LOG = "machincast.indexer"
 """Le journal où l'indexeur écrit ses lignes : une par sonore indexé, ses anomalies, son bilan."""
@@ -142,6 +143,7 @@ class Indexing(QObject):
 					stop=self._stop,
 					silence_threshold=self.silence_threshold,
 					force=self.force,
+					blank=preferences.blank_cards(),
 				)
 			# Le bilan, puis le document d'audit, comme Machin indexer les écrit à la fin.
 			indexer.info(report_text(report))

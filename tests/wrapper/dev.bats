@@ -150,6 +150,19 @@ ecrire_modules() {
 	grep -qF "[tests/test_guide.py] [tests/test_streams.py] dans" "${APPELS}"
 }
 
+@test "Machin dev-test --scenarios trouve le module qui charge plusieurs fonctionnalités" {
+	# https://github.com/dascritch/machincast/issues/715 : tests/test_intranet_api.py charge aussi
+	# intranet_calendar.feature et intranet_home.feature ; un nom qui n'en est qu'une partie ne le trouve pas.
+	ecrire_modules
+	printf 'scenarios("intranet_api.feature", "intranet_home.feature", "intranet_calendar.feature")\n' \
+		>"${PROJET}/tests/test_intranet_api.py"
+	run "${MACHIN}" dev-test --scenarios intranet_calendar
+	[ "${status}" -eq 0 ]
+	grep -qF "[tests/test_guide.py] [tests/test_intranet_api.py] dans" "${APPELS}"
+	run --separate-stderr "${MACHIN}" dev-test --scenarios calendar
+	[ "${status}" -eq 2 ]
+}
+
 @test "Machin dev-test --scenarios refuse une fonctionnalité inconnue, sans rien lancer" {
 	ecrire_modules
 	run --separate-stderr "${MACHIN}" dev-test --scenarios inconnue
@@ -287,4 +300,36 @@ machin_dev() {
 	run --separate-stderr "${MACHIN}" dev-screenshots un deux
 	[ "${status}" -eq 2 ]
 	[[ "${stderr}" == *"dev-screenshots prend au plus un répertoire"* ]]
+}
+
+# ─── Les plugins (https://github.com/dascritch/machincast/issues/585) ───
+
+# Un plugin factice, avec son src/ et ses tests/.
+ecrire_plugin() {
+	mkdir -p "${PROJET}/plugins/$1/src" "${PROJET}/plugins/$1/tests"
+}
+
+@test "Machin dev-test vérifie chaque plugin qui a des tests, à part, après MachinCast" {
+	ecrire_plugin horloge
+	mkdir -p "${PROJET}/plugins/sans-tests/src"
+	run "${MACHIN}" dev-test
+	[ "${status}" -eq 0 ]
+	run cut -d ' ' -f 1,2,3 "${APPELS}"
+	[ "${output}" = "$(printf '%s\n' "ruff [check] [--no-cache]" "ruff [format] [--no-cache]" "mypy [--strict] [src/]" "shellcheck [-x] [install.sh]" "pytest dans ${PROJET}," "mypy [--strict] [plugins/horloge/src]" "pytest [plugins/horloge/tests] dans" "bats [tests/wrapper] dans")" ]
+	run "${MACHIN}" dev-test
+	[[ "${output}" == *"mypy horloge"*"réussi"* ]]
+	[[ "${output}" == *"pytest horloge"*"réussi"* ]]
+}
+
+@test "Machin dev-test --scenarios ne vérifie les plugins que pour le nom plugins" {
+	ecrire_modules
+	ecrire_plugin horloge
+	printf 'scenarios("plugins.feature")\n' >"${PROJET}/tests/test_plugins.py"
+	touch "${PROJET}/tests/features/plugins.feature"
+	run "${MACHIN}" dev-test --scenarios streams
+	run grep -c "plugins/horloge" "${APPELS}"
+	[ "${output}" -eq 0 ]
+	run "${MACHIN}" dev-test --scenarios plugins
+	grep -qF "pytest [tests/test_base.py] [tests/test_language.py] [tests/test_documentation.py] [tests/test_guide.py] [tests/test_plugins.py] " "${APPELS}"
+	grep -qF "pytest [plugins/horloge/tests] " "${APPELS}"
 }

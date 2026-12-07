@@ -44,6 +44,7 @@ Machin player --simulation "2026-10-20 06:00" "2026-10-21 06:00" --seed 42 --nam
 | `--seed N` | Seed of the randomness: the same seed gives the same simulation, random draws included. Without a seed, each simulation draws differently. |
 | `--name NAME` | Name of the files produced, without extension or `/`. By default, `simulation-` followed by the start and end dates, for instance `simulation-2026-10-20T0600-2026-10-20T2200`. |
 | `--directory DIRECTORY` | Directory where to write the files produced ([#37](https://github.com/dascritch/machincast/issues/37)). By default, that of `outputs.csv` of the configuration. The simulation screen of the interface uses it for its temporary directory. |
+| `--temporary` | Temporary files produced: they do not go into the [list of the files created by MachinCast](configuration.md#files-created-by-machincast) ([#652](https://github.com/dascritch/machincast/issues/652)). The simulation screen of the interface uses it, with `--directory`. Without it, the three files are written into it, and a file of the same name that is not in it is never replaced: the simulation stops with code 1. |
 
 - **Nothing is written to the database**, in the strict sense: the simulation reads the production database in a read-only transaction, where PostgreSQL refuses any writing. It starts from the real state, that is the position in each list, the cycle of each random bank and the number of plays of each sound, then keeps its own plays in memory. A sound that would reach its maximum of plays during the simulation is noted as expired in the simulation only.
 - **No sound is played**, and the audio output is not opened: a simulation can run during the broadcast, on the same machine. It only lasts a few seconds for a day.
@@ -56,7 +57,7 @@ Machin player --simulation "2026-10-20 06:00" "2026-10-21 06:00" --seed 42 --nam
 
   The artist and the title are hidden there as on the public page (see [Outputs of the broadcast](configuration.md#outputs-of-the-broadcast)), and the location of each file, given everywhere, lets one check what will be played. A file of the same name is replaced.
 - **Messages**: the simulated warnings and incidents are also shown as they come on the error output, dated and prefixed with `simulation:`. The summary, with the number of plays, warnings and incidents and the paths of the files, is shown at the end.
-- **Exit codes**: 0 once the simulation is finished, even with warnings; 1 if the database is unreachable or if the files cannot be written; 2 for an invalid period or name, or for `--seed`, `--name` or `--directory` without `--simulation`.
+- **Exit codes**: 0 once the simulation is finished, even with warnings; 1 if the database is unreachable or if the files cannot be written; 2 for an invalid period or name, or for `--seed`, `--name`, `--directory` or `--temporary` without `--simulation`.
 
 ## State of the broadcast for the interface
 
@@ -88,6 +89,7 @@ The on-air audio output is set in the configuration (`audio.output`: `pipewire`,
 - **In the machine's sound settings** ([#296](https://github.com/dascritch/machincast/issues/296)): under PipeWire or PulseAudio, the air appears as **MachinCast lecteur**, « Antenne » stream, the pre-listen as **MachinCast interface**, « Pré-écoute » stream, the listening to the air for the VU meter of the interface as **MachinCast interface**, « Écoute de l'antenne » stream ([#343](https://github.com/dascritch/machincast/issues/343)), and the output test of `install.sh` as **MachinCast installation**, « Son de test » stream, with the MachinCast icon, which `install.sh` installs in the account's icon theme. Without it, the Plasma sound settings only show a generic icon there. The PipeWire tools, such as `pw-top` or `pw-cli ls Node`, name the MachinCast streams the same way, rather than « python3.14 ». For any other client of the sound server, such as the one that lists the devices, `Machin_player` and `Machin_interface` also name themselves to GLib, from their launch.
 - **The air stays on its device** ([#345](https://github.com/dascritch/machincast/issues/345)): under PipeWire, with an on-air device set (`audio.device`), the air never plays elsewhere. If this device disappears, the air is not sent to the machine's default output, often the pre-listen: it waits, and the current sound pauses. As soon as the device comes back, the sound resumes where it was. The machine's sound settings cannot move the air to another output either: to change it, modify `audio.device`. The VU meter likewise always listens to this device.
 - **With the playout service** ([#381](https://github.com/dascritch/machincast/issues/381)): the on-air card belongs to the PipeWire of the service, hidden from the sessions of the machine. The sound settings of the session no longer show it: its level and its mute are set in the interface, **File → Broadcast service settings…**, **Audio** page. The `pulseaudio` output does not exist for the service: `install.sh --service` refuses it.
+- **The audio inputs** ([#622](https://github.com/dascritch/machincast/issues/622)): the sound card inputs that MachinCast can put on air, `audio.inputs`, are chosen and named in **File → Broadcast service settings…**, **Audio** page. With the service, they belong to its PipeWire, like the on-air card: once saved, they are reserved for it at once, without running `install.sh --service` again. `pkexec` runs `python -m machincast.input_reservation --config <configuration>`, which rewrites `/etc/wireplumber/wireplumber.conf.d/50-machincast.conf` and restarts `machincast-wireplumber.service`, then the interface restarts the WirePlumber of the session.
 - **Overlap**: during a crossfade, two sounds play at the same time. PipeWire and PulseAudio always mix them. With `alsa`, a device that mixes is needed, such as `default`; a direct hardware device (`hw:…`) only plays one sound at a time.
 
 ## AIFF files: not supported
@@ -104,10 +106,12 @@ The measurements, and the state of the reports to GStreamer and elsewhere, are i
 
 Each play on air is noted in the broadcast history, the **airplay** ([#17](https://github.com/dascritch/machincast/issues/17)):
 
-- two rows per play, one at the start and one at the end, linked together;
+- one row per play, its start, then its end, empty while it plays ([#674](https://github.com/dascritch/machincast/issues/674));
 - the location, the artist and the title of the sound, **as they were at the time of the play**, even if they are modified afterwards or if the sound is deleted;
 - the bank that provided the sound, the event and the element of its list;
-- on the end row, the duration actually broadcast, and whether the playback went without an incident. A sound cut short by the start of an event is not an incident.
+- at the end of the play, the duration actually broadcast, and whether the playback went without an incident. A sound cut short by the start of an event is not an incident.
+
+A play left without an end, Machin player stopped abruptly (power cut, killed process), is closed at the next start, before any other action: it ends at the latest at the end of its sound, and the log notes the **player interrupted** incident.
 
 The **log** notes the operations of the playout program, with their time, their level and what they concern (sound, bank, event):
 

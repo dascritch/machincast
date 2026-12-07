@@ -9,13 +9,13 @@ from collections.abc import Callable, Iterable
 from datetime import datetime
 
 import pytest
-from PySide6.QtCore import QDateTime, Qt
+from PySide6.QtCore import QDateTime, Qt, QTime
 from PySide6.QtWidgets import QAbstractButton, QComboBox, QTreeWidgetItem
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast.interface.event_card import EventCard
-from machincast.player.broadcast import GRID_FINGERPRINT
+from machincast.player.queries import GRID_FINGERPRINT
 from tests.interface_steps import NAME, Connection, Context, identifier, open_in, slide, window
 
 scenarios("event_card.feature")
@@ -119,8 +119,8 @@ def play(empty_database: Connection, name: str, event: str) -> None:
 	"""Le début d'un passage dans l'historique de diffusion, joué par la ligne de la banque ou du sonore dans la liste
 	de l'événement."""
 	empty_database.execute(
-		"INSERT INTO airplay (play_id, line_type, event_id, event_item_id, bank_id)"
-		" SELECT gen_random_uuid(), 'start', ev.id, e.id, e.bank_id FROM event_items e"
+		"INSERT INTO airplay (play_id, event_id, event_item_id, bank_id)"
+		" SELECT gen_random_uuid(), ev.id, e.id, e.bank_id FROM event_items e"
 		" JOIN events ev ON ev.id = e.event_id LEFT JOIN banks b ON b.id = e.bank_id"
 		" LEFT JOIN sounds s ON s.id = e.sound_id WHERE ev.internal_name = %s AND %s IN (b.internal_name, s.title)",
 		(event, name),
@@ -213,6 +213,16 @@ def add_in_erasing(interface: Context, qtbot: QtBot, empty_database: Connection,
 @when(parsers.parse("je choisis l'élément n° {number:d} de l'événement"))
 def choose_number(interface: Context, number: int) -> None:
 	card(interface).ui.items.setCurrentItem(lines(interface)[number - 1])
+
+
+@when(parsers.parse("je choisis les éléments n° {first:d} à {last:d} de l'événement"))
+def choose_numbers(interface: Context, first: int, last: int) -> None:
+	view = card(interface).ui.items
+	view.clearSelection()
+	found = lines(interface)
+	view.setCurrentItem(found[last - 1])
+	for line in found[first - 1 : last]:
+		line.setSelected(True)
 
 
 @when(parsers.re(r"je retire les éléments (?P<names>.+)"))
@@ -348,8 +358,8 @@ def event_in_database(empty_database: Connection, name: str, datatable: list[lis
 			"priorite": "priority::text",
 			"recurrence_days": "recurrence_days::text[]",
 			"end_of_list": "end_of_list::text",
-			"end_fallback": "(SELECT f.internal_name FROM events f WHERE f.id = events.end_fallback_event_id)",
-			"stream_fallback": "(SELECT f.internal_name FROM events f WHERE f.id = events.stream_fallback_event_id)",
+			"end_fallback": "(SELECT f.internal_name FROM events f WHERE f.id = (events.properties ->> 'end_fallback_event')::bigint)",
+			"stream_fallback": "(SELECT f.internal_name FROM events f WHERE f.id = (events.properties ->> 'stream_fallback_event')::bigint)",
 		}.get(field, field)
 		line = empty_database.execute(
 			f"SELECT {column} FROM events WHERE internal_name = %s",
@@ -422,3 +432,58 @@ def note_fingerprint(empty_database: Connection, fingerprints: list[str]) -> Non
 @then(parsers.re(r"l'empreinte de la grille (?P<verdict>n'a pas changé|a changé)"))
 def compared_fingerprint(empty_database: Connection, fingerprints: list[str], verdict: str) -> None:
 	assert (fingerprint(empty_database) == fingerprints[0]) == (verdict == "n'a pas changé")
+
+
+@then(parsers.parse("« Début » et « Fin » de la fiche de l'événement montrent « {start} » et « {end} »"))
+def shown_bounds(interface: Context, start: str, end: str) -> None:
+	ui = card(interface).ui
+	assert (ui.start.text(), ui.end.text()) == (start, end)
+
+
+EVENT_CHANGES = {
+	"end_of_list": "UPDATE events SET end_of_list = 'background_programming' WHERE internal_name = %s",
+	"end_fallback_event_id": (
+		"UPDATE events SET end_of_list = 'fallback', properties = jsonb_build_object('end_fallback_event',"
+		" (SELECT id FROM events WHERE internal_name = 'Panne')) WHERE internal_name = %s"
+	),
+	"stream_fallback_event_id": (
+		"UPDATE events SET properties = jsonb_build_object('stream_fallback_event',"
+		" (SELECT id FROM events WHERE internal_name = 'Panne'))"
+		" WHERE internal_name = %s"
+	),
+}
+"""Un changement de chaque colonne de l'événement qui décide de ce qui passera
+(https://github.com/dascritch/machincast/issues/564)."""
+
+
+@when(parsers.parse("la colonne {column} de l'événement « {name} » change"))
+def changed_column(empty_database: Connection, column: str, name: str) -> None:
+	empty_database.execute(EVENT_CHANGES[column], (name,))
+
+
+@then(parsers.parse("le choix « {choice} » de la fin de liste a pour infobulle « {tooltip} »"))
+def end_of_list_tooltip(interface: Context, choice: str, tooltip: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/669 : ce que fait la diffusion, sans avertir."""
+	combo = card(interface).ui.end_of_list
+	index = combo.findText(choice, Qt.MatchFlag.MatchFixedString)
+	assert index >= 0, choice
+	assert combo.itemData(index, Qt.ItemDataRole.ToolTipRole) == tooltip
+
+
+# ─── Fin le lendemain (https://github.com/dascritch/machincast/issues/671) ───
+
+
+@when(parsers.parse("je règle l'heure de fin de la fiche de l'événement à « {hour} »"))
+def end_hour(interface: Context, hour: str) -> None:
+	card(interface).ui.end.setTime(QTime.fromString(hour, "HH:mm"))
+
+
+@then(parsers.parse("la fin de la fiche de l'événement est « {text} »"))
+def next_day(interface: Context, text: str) -> None:
+	label = card(interface).next_day
+	assert (label.isVisibleTo(card(interface)), label.text()) == (True, text)
+
+
+@then("la fin de la fiche de l'événement n'est pas le lendemain")
+def same_day(interface: Context) -> None:
+	assert not card(interface).next_day.isVisibleTo(card(interface))

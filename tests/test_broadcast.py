@@ -41,14 +41,14 @@ def process() -> Process:
 )
 def sequence_plays(empty_database: Connection, first: str, second: str, name: str) -> None:
 	lines = empty_database.execute(
-		"SELECT a.title, a.line_type::text, q.internal_name, e.position FROM airplay a"
+		"SELECT a.title, a.ended_at IS NOT NULL, q.internal_name, e.position FROM airplay a"
 		" LEFT JOIN sequences q ON q.id = a.sequence_id"
 		" LEFT JOIN sequence_items e ON e.id = a.sequence_item_id AND e.sequence_id = a.sequence_id"
 		" WHERE a.title IN (%s, %s) ORDER BY a.id",
 		(first, second),
 	).fetchall()
 	positions = {first: 1, second: 2}
-	assert len(lines) == 6, lines
+	assert len(lines) == 3, lines
 	every_one = True
 	for title, _, sequence, position in lines:
 		if not ((sequence == name) and (position == positions[str(title)])):
@@ -56,9 +56,9 @@ def sequence_plays(empty_database: Connection, first: str, second: str, name: st
 			break
 	assert every_one, lines
 	item_set = set()
-	for _, line_type, _, _ in lines:
-		item_set.add(line_type)
-	assert item_set == {"start", "end"}, lines
+	for _, ended, _, _ in lines:
+		item_set.add(ended)
+	assert item_set == {True}, lines
 
 
 @given("l'arrêt de la diffusion branché sur les signaux")

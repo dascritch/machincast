@@ -3,6 +3,7 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from datetime import timedelta
 
 import psycopg
 import pytest
@@ -29,8 +30,15 @@ INSERTIONS: dict[str, str] = {
 	"event_skips": "INSERT INTO event_skips (event_id, day) VALUES ({evenement}, '2026-10-21')",
 	"sequences": "INSERT INTO sequences (internal_name) VALUES ('Essai')",
 	"sequence_items": ("INSERT INTO sequence_items (sequence_id, position, sound_id) VALUES ({sequence}, 1, {sonore})"),
-	"airplay": "INSERT INTO airplay (play_id, line_type) VALUES (gen_random_uuid(), 'start')",
+	"airplay": "INSERT INTO airplay (play_id) VALUES (gen_random_uuid())",
 	"log": "INSERT INTO log (level, kind) VALUES ('info', 'essai')",
+	"api_users": "INSERT INTO api_users (name, password_hash) VALUES ('essai', 'scrypt$essai')",
+	"api_sessions": (
+		"INSERT INTO api_sessions (user_id, token_hash, code, validate_before)"
+		" VALUES ({compte}, repeat('a', 64), '123456', clock_timestamp())"
+	),
+	"api_browsers": "INSERT INTO api_browsers (user_id, token_hash) VALUES ({compte}, repeat('b', 64))",
+	"parameters": "INSERT INTO parameters (scope, name) VALUES ('push', 'rds_fm')",
 }
 CHANGES: dict[str, str] = {
 	"sounds": "title = NULL",
@@ -45,6 +53,10 @@ CHANGES: dict[str, str] = {
 	"sequence_items": "position = 2",
 	"airplay": "title = NULL",
 	"log": "message = ''",
+	"api_users": "role = 'actions'",
+	"api_sessions": "attempts = 1",
+	"api_browsers": "used_at = clock_timestamp()",
+	"parameters": "updated_at = clock_timestamp()",
 }
 
 
@@ -98,13 +110,13 @@ def database(context: Context) -> None:
 		context, "INSERT INTO events (internal_name, priority) VALUES ('Fil', 'background_programming')"
 	)
 	r["sequence"] = insert(context, "INSERT INTO sequences (internal_name) VALUES ('Passage publicitaire')")
+	r["compte"] = insert(context, "INSERT INTO api_users (name, password_hash) VALUES ('regie', 'scrypt$regie')")
 
 
 @given("un passage du sonore de référence dans l'airplay")
 def play(context: Context) -> None:
 	context.connection.execute(
-		"INSERT INTO airplay (play_id, line_type, sound_id, title) "
-		"VALUES (gen_random_uuid(), 'start', %s, 'Référence')",
+		"INSERT INTO airplay (play_id, sound_id, title) VALUES (gen_random_uuid(), %s, 'Référence')",
 		(context.references["sonore"],),
 	)
 
@@ -117,14 +129,13 @@ def full_play(context: Context, role: str) -> None:
 	with in_as_long_as_that(context.connection, role, validate=True):
 		c = context.connection
 		c.execute(
-			"INSERT INTO airplay (play_id, line_type, sound_id, title) "
-			"VALUES ('7f0c1c2e-5d39-4a87-9a52-0c3c8c1f9a01', 'start', %s, 'Référence')",
+			"INSERT INTO airplay (play_id, sound_id, title) "
+			"VALUES ('7f0c1c2e-5d39-4a87-9a52-0c3c8c1f9a01', %s, 'Référence')",
 			(context.references["sonore"],),
 		)
 		c.execute(
-			"INSERT INTO airplay (play_id, line_type, sound_id, played_duration, without_incident) "
-			"VALUES ('7f0c1c2e-5d39-4a87-9a52-0c3c8c1f9a01', 'end', %s, '3 min', true)",
-			(context.references["sonore"],),
+			"UPDATE airplay SET ended_at = clock_timestamp(), played_duration = '3 min', without_incident = true"
+			" WHERE play_id = '7f0c1c2e-5d39-4a87-9a52-0c3c8c1f9a01'"
 		)
 		c.execute("INSERT INTO log (level, kind, message) VALUES ('info', 'passage', 'Référence')")
 
@@ -180,19 +191,29 @@ def column(context: Context, role: str, verdict: str, column: str) -> None:
 	assert allowed(context, role, query) is (verdict == "peut")
 
 
+@then(parsers.parse('le rôle "{role}" {verdict} modifier la colonne "{column}" de l\'airplay'))
+def airplay_column(context: Context, role: str, verdict: str, column: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/674 : la lecture ne remplit que la fin d'un passage."""
+	query = f"UPDATE airplay SET {column} = {column} WHERE false"
+	assert allowed(context, role, query) is (verdict == "peut")
+
+
+@then(parsers.parse('le rôle "{role}" {verdict} modifier la colonne "{column}" des sessions'))
+def session_column(context: Context, role: str, verdict: str, column: str) -> None:
+	query = f"UPDATE api_sessions SET {column} = {column} WHERE false"
+	assert allowed(context, role, query) is (verdict == "peut")
+
+
 @then(parsers.parse('le rôle "{role}" {verdict} retrouver le démarrage précédent d\'un binaire'))
 def previous_start(context: Context, role: str, verdict: str) -> None:
 	query = "SELECT * FROM machincast_previous_start('Machin_purge')"
 	assert allowed(context, role, query) is (verdict == "peut")
 
 
-@then("les deux lignes d'airplay et l'entrée de log sont en base")
+@then("le passage, fini, et l'entrée de log sont en base")
 def saved_play(context: Context) -> None:
-	lines = context.connection.execute("SELECT line_type::text FROM airplay ORDER BY id").fetchall()
-	line_list = []
-	for line in lines:
-		line_list.append(line[0])
-	assert line_list == ["start", "end"]
+	lines = context.connection.execute("SELECT ended_at IS NOT NULL, played_duration FROM airplay").fetchall()
+	assert lines == [(True, timedelta(minutes=3))]
 	log = context.connection.execute("SELECT kind FROM log").fetchall()
 	assert log == [("passage",)]
 
@@ -208,16 +229,16 @@ def acts_in_as_long_as_that(current_role: str, role: str) -> None:
 	assert current_role == role
 
 
-@then("les trois rôles existent toujours")
+@then("les rôles existent toujours")
 def roles_exist(context: Context) -> None:
 	role_names = []
 	for role in Role:
 		role_names.append(str(role))
 	lines = context.connection.execute("SELECT rolname FROM pg_roles WHERE rolname = ANY(%s)", (role_names,)).fetchall()
-	assert len(lines) == 3
+	assert len(lines) == len(Role)
 
 
-@then("le compte courant peut endosser chacun des trois rôles, sans en hériter les droits")
+@then("le compte courant peut endosser chacun des rôles, sans en hériter les droits")
 def current_count(context: Context) -> None:
 	role_list = []
 	for role in Role:

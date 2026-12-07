@@ -94,6 +94,15 @@ Fonctionnalité: Vérifications de l'installation
 		Alors la commande se termine sans erreur
 		Et elle affiche la socket, la base de production puis la base de test de cette configuration
 
+	Scénario: Les install.sh des plugins activés sont lus dans la configuration, un par ligne
+		Étant donné les plugins « horloge » avec un install.sh, « muet » sans install.sh, activés avec « absent »
+		Quand je lance « python -m machincast.installation plugins » avec la configuration de ces plugins
+		Alors la commande se termine sans erreur
+		Et elle affiche seulement l'install.sh de « horloge »
+
+	Scénario: install.sh lance l'install.sh de chaque plugin activé, après la base et ses rôles
+		Alors install.sh lance l'install.sh de chaque plugin activé, après la base et ses rôles, avec la configuration et le Python du venv, ou --simulation
+
 	Scénario: La vérification en ligne de commande réussit quand rien ne manque
 		Quand je lance « python -m machincast.installation check » avec la configuration de test
 		Alors la commande se termine sans erreur
@@ -127,6 +136,25 @@ Fonctionnalité: Vérifications de l'installation
 			| pipewire   | « dummy »      | 1    | d'erreur mentionne | antenne sur la sortie factice : le service de diffusion ne jouerait aucun son ; choisir une autre carte son dans Machin interface, Fichier → Paramètres du service…, page Audio, puis relancer ./install.sh --service |
 			| dummy      | « carte-1 »    | 1    | d'erreur mentionne | antenne sur la sortie factice : le service de diffusion ne jouerait aucun son ; choisir une autre carte son dans Machin interface, Fichier → Paramètres du service…, page Audio, puis relancer ./install.sh --service |
 			| pulseaudio | « carte-1 »    | 1    | d'erreur mentionne | antenne sur la sortie PulseAudio : le service de diffusion joue par son propre PipeWire ; choisir la sortie PipeWire dans Machin interface, Fichier → Paramètres du service…, page Audio, puis relancer ./install.sh --service |
+
+	Plan du scénario: Sans --service, un service déjà installé se met à jour comme avec --service, ses minuteurs comme ils étaient
+		https://github.com/dascritch/machincast/issues/557 : une mise à jour du poste par ./install.sh, sans
+		--service, mettait à jour le reste, mais laissait le service tel quel s'il semblait à jour, ou demandait de le
+		faire. Le poste est déjà dédié à l'antenne : la question n'est pas reposée. Le choix de --no-timers tient.
+		Étant donné l'unité du service <unité>, et le minuteur des tâches <minuteur>
+		Quand install.sh décide du service, avec les options « <options> »
+		Alors install.sh <décision>
+
+		Exemples:
+			| options          | unité     | minuteur | décision                                                                   |
+			|                  | installée | installé | met le service à jour, avec ses minuteurs, sans redemander le poste dédié |
+			|                  | installée | absent   | met le service à jour, sans minuteurs, sans redemander le poste dédié     |
+			|                  | absente   | absent   | n'installe pas le service                                                  |
+			| --service        | absente   | absent   | installe le service, avec ses minuteurs, en demandant le poste dédié      |
+			| --remove-service | installée | installé | retire le service                                                          |
+
+	Scénario: install.sh reprend le service installé avant de demander le poste dédié, et dès le début
+		Alors install.sh reprend le service installé avant de demander le poste dédié, seulement s'il n'est pas déjà installé
 
 	Scénario: install.sh vérifie l'antenne avant d'installer le service
 		Alors install.sh vérifie l'antenne par « installation on-air » avant la première étape du service, et s'arrête si elle échoue
@@ -237,14 +265,81 @@ Fonctionnalité: Vérifications de l'installation
 		Et j'enregistre sa sortie en « machincast-wireplumber.service »
 		Alors « systemd-analyze verify » accepte ensemble « machincast.service », « machincast-pipewire.service » et « machincast-wireplumber.service »
 
+	Scénario: Le serveur intranet démarre avec le poste, et s'arrête aussitôt tant qu'il est éteint
+		https://github.com/dascritch/machincast/issues/538 : Machin webserver éteint s'arrête, code 4, sans que systemd le
+		relance.
+
+		Quand je lance « python -m machincast.installation intranet-unit » avec la configuration de test
+		Alors la commande se termine sans erreur
+		Et l'unité de la commande a, dans la section « Service », entre autres :
+			| clé                      | valeur              |
+			| Type                     | exec                |
+			| StateDirectory           | machincast-webserver |
+			| StateDirectoryMode       | 0700                |
+			| SuccessExitStatus        | 4                   |
+			| RestartPreventExitStatus | 4                   |
+			| Restart                  | on-failure          |
+			| NoNewPrivileges          | yes                 |
+		Et l'unité a, dans la section « Install » :
+			| clé      | valeur            |
+			| WantedBy | multi-user.target |
+		Et install.sh installe l'unité du serveur intranet, l'active, et la retire avec le service
+
+	Scénario: Le serveur intranet tourne sous son propre compte, et ne peut écrire que dans son répertoire d'état et son journal
+		https://github.com/dascritch/machincast/issues/549 : exposé au réseau, il n'est ni le compte de MachinCast,
+		propriétaire de la base et du dépôt, ni dans le groupe du service de diffusion, qui donne son PipeWire, ses logs
+		et les sonores de /home/machincast. Son rôle PostgreSQL n'endosse que machincast_webserver. Son journal,
+		Machin_webserver.log, préparé par tmpfiles (https://github.com/dascritch/machincast/issues/578) ; sans lui,
+		l'unité démarre quand même.
+
+		Quand je lance « python -m machincast.installation intranet-unit » avec la configuration de test
+		Alors la commande se termine sans erreur
+		Et l'unité de la commande a, dans la section « Service », entre autres :
+			| clé                     | valeur                                   |
+			| User                    | machincast-webserver                      |
+			| ReadWritePaths          | -/var/log/machincast/Machin_webserver.log |
+			| Group                   | machincast-webserver                      |
+			| ProtectSystem           | strict                                   |
+			| ProtectHome             | yes                                      |
+			| PrivateTmp              | yes                                      |
+			| PrivateDevices          | yes                                      |
+			| ProtectProc             | invisible                                |
+			| ProcSubset              | pid                                      |
+			| CapabilityBoundingSet   |                                          |
+			| RestrictAddressFamilies | AF_UNIX AF_INET AF_INET6 AF_NETLINK      |
+			| MemoryDenyWriteExecute  | yes                                      |
+			| UMask                   | 0077                                     |
+		Et install.sh crée le compte « machincast-webserver », hors du groupe du service, et son rôle qui n'endosse que « machincast_webserver », et les retire avec le service
+
+	Scénario: Le filtre des appels système du serveur intranet laisse ip lâcher ses capacités
+		https://github.com/dascritch/machincast/issues/556 : « ~@privileged » interdit capset, que ip appelle au
+		démarrage pour lâcher ses capacités (drop_cap), même sans en avoir ; tué par SIGSYS, ip laissait un core dump à
+		chaque lecture des adresses du poste, devinées à la place. capset ne peut que retirer des capacités : l'unité
+		n'en donne aucune (CapabilityBoundingSet vide).
+		Quand je lance « python -m machincast.installation intranet-unit » avec la configuration de test
+		Alors la commande se termine sans erreur
+		Et les filtres des appels système de l'unité sont, dans l'ordre, « @system-service », « ~@privileged @resources », « capset »
+
+	Scénario: systemd accepte l'unité du serveur intranet
+		Étant donné l'outil « systemd-analyze » du poste
+		Quand je lance « python -m machincast.installation intranet-unit » avec la configuration de test
+		Et j'enregistre sa sortie en « machincast-webserver.service »
+		Alors « systemd-analyze verify » accepte « machincast-webserver.service »
+
 	Scénario: Les répertoires du service sont recréés à chaque démarrage du poste, au groupe du service
+		https://github.com/dascritch/machincast/issues/578 : le journal du serveur intranet y est préparé, à son compte
+		et au groupe du service, qui le lit et que logrotate fait tourner ; son compte, hors du groupe, ne fait que
+		traverser /var/log/machincast, sans pouvoir le lister ni lire les autres journaux.
 		Quand je lance « python -m machincast.installation tmpfiles » avec la configuration de test
 		Alors la commande se termine sans erreur
-		Et sa sortie a, hors commentaires, les lignes :
+		Et sa sortie a, hors commentaires, les lignes, puis la liste des fichiers créés, au compte de MachinCast et au groupe du service, en 0660, lisible du serveur intranet :
 			| ligne                                                      |
 			| d /run/machincast 2770 machincast machincast -             |
 			| d /var/log/machincast 2770 machincast machincast -         |
 			| d /var/log/machincast/crash-dump 2770 machincast machincast - |
+			| d /run/machincast-webserver 2750 machincast machincast-webserver - |
+			| f /var/log/machincast/Machin_webserver.log 0660 machincast-webserver machincast - |
+			| a+ /var/log/machincast - - - - u:machincast-webserver:--x   |
 
 	Scénario: Les logs tournent chaque semaine, sans couper les programmes qui y écrivent
 		Quand je lance « python -m machincast.installation logrotate » avec la configuration de test
@@ -277,6 +372,20 @@ Fonctionnalité: Vérifications de l'installation
 			| pipewire | non renseignée                           | aucun nœud                                           |
 			| alsa     | « hw:1,0 »                               | aucun nœud                                           |
 
+	Plan du scénario: Les entrées audio sont cachées aux sessions du poste, avec la carte de l'antenne
+		https://github.com/dascritch/machincast/issues/622 : chaque entrée choisie est au PipeWire du service, comme
+		l'antenne.
+
+		Quand je lance « python -m machincast.installation wireplumber-desktop » avec une configuration sur la sortie « <sortie> », l'antenne <antenne>, et les entrées « alsa_input.usb-studio » « alsa_input.pci.analog-stereo »
+		Alors la commande se termine sans erreur
+		Et le fragment WirePlumber désactive <nœuds>
+
+		Exemples:
+			| sortie   | antenne                        | nœuds                                                                                                 |
+			| pipewire | « alsa_output.usb-antenne »    | les nœuds « alsa_output.usb-antenne » « alsa_input.usb-studio » « alsa_input.pci.analog-stereo »    |
+			| pipewire | « dummy »                      | les nœuds « alsa_input.usb-studio » « alsa_input.pci.analog-stereo »                                 |
+			| alsa     | « hw:1,0 »                     | aucun nœud                                                                                            |
+
 	Scénario: Le WirePlumber du service ne cherche que les cartes son
 		Quand je lance « python -m machincast.installation wireplumber-service » avec la configuration de test
 		Alors la commande se termine sans erreur
@@ -284,7 +393,9 @@ Fonctionnalité: Vérifications de l'installation
 		Et sa sortie annonce « monitor.v4l2 = disabled »
 		Et sa sortie annonce « monitor.libcamera = disabled »
 
-	Plan du scénario: La règle polkit n'autorise que démarrer, arrêter et redémarrer le service, par un administrateur, au compte de MachinCast
+	Plan du scénario: La règle polkit n'autorise que démarrer, arrêter et redémarrer le service et le serveur intranet, par un administrateur, au compte de MachinCast
+		https://github.com/dascritch/machincast/issues/558 : un compte administrateur donne son propre mot de passe, sans
+		choisir parmi les administrateurs du poste ; un autre, celui d'un administrateur.
 		Quand je lance « python -m machincast.installation rule » avec la configuration de test
 		Alors la règle polkit répond <reponse> à l'action « <action> » sur « <unite> », verbe « <verbe> », pour <qui>
 
@@ -297,8 +408,17 @@ Fonctionnalité: Vérifications de l'installation
 			| org.freedesktop.systemd1.manage-units  | ssh.service        | stop    | le compte            | rien            |
 			| org.freedesktop.systemd1.manage-units  | machincast.service | stop    | un autre compte      | rien            |
 			| org.freedesktop.systemd1.manage-unit-files | machincast.service | stop | le compte          | rien            |
+			| org.freedesktop.systemd1.manage-units  | machincast-webserver.service | start   | le compte | « auth_admin » |
+			| org.freedesktop.systemd1.manage-units  | machincast-webserver.service | stop    | le compte | « auth_admin » |
+			| org.freedesktop.systemd1.manage-units  | machincast-webserver.service | restart | le compte | « auth_admin » |
+			| org.freedesktop.systemd1.manage-units  | machincast-webserver.service | enable  | le compte | rien           |
+			| org.freedesktop.systemd1.manage-units  | machincast.service | restart | le compte, administrateur | « auth_self_keep » |
+			| org.freedesktop.systemd1.manage-units  | machincast-webserver.service | restart | le compte, administrateur | « auth_self_keep » |
+			| org.freedesktop.systemd1.manage-units  | machincast-webserver.service | enable  | le compte, administrateur | rien |
+			| org.freedesktop.systemd1.manage-units  | machincast.service | stop    | un autre compte, administrateur | rien |
 
 	Plan du scénario: La règle polkit demande le mot de passe d'un administrateur pour éteindre, redémarrer ou mettre en veille le poste, à tout compte, écran de connexion compris
+		Un administrateur donne le sien (https://github.com/dascritch/machincast/issues/558).
 		https://github.com/dascritch/machincast/issues/448 : sur un poste d'antenne, une extinction, un redémarrage ou une
 		mise en veille par mégarde coupe l'antenne. Ubuntu les permet sans mot de passe à toute session active, écran de
 		connexion compris (allow_active de org.freedesktop.login1.policy) ; la règle du service les soumet à
@@ -310,6 +430,8 @@ Fonctionnalité: Vérifications de l'installation
 		Exemples:
 			| action                                            | qui             | reponse        |
 			| org.freedesktop.login1.power-off                  | le compte       | « auth_admin » |
+			| org.freedesktop.login1.power-off                  | le compte, administrateur | « auth_self_keep » |
+			| org.freedesktop.login1.reboot                     | un autre compte, administrateur | « auth_self_keep » |
 			| org.freedesktop.login1.power-off                  | un autre compte | « auth_admin » |
 			| org.freedesktop.login1.power-off-multiple-sessions | un autre compte | « auth_admin » |
 			| org.freedesktop.login1.power-off-ignore-inhibit   | un autre compte | « auth_admin » |
@@ -328,6 +450,16 @@ Fonctionnalité: Vérifications de l'installation
 			| org.freedesktop.login1.hibernate-ignore-inhibit   | un autre compte | « auth_admin » |
 			| org.freedesktop.login1.inhibit-block-sleep        | le compte       | rien           |
 			| org.freedesktop.login1.set-reboot-to-firmware-setup | le compte     | rien           |
+			| org.machincast.service-settings                   | le compte       | « auth_admin » |
+			| org.machincast.service-settings                   | le compte, administrateur | « auth_self_keep » |
+			| org.machincast.service-settings                   | un autre compte | rien           |
+
+	Scénario: L'action polkit des paramètres du service demande un administrateur, et le garde quelques minutes
+		https://github.com/dascritch/machincast/issues/603 : Machin interface la vérifie par pkcheck avant d'ouvrir
+		« Paramètres du service… » ; la règle du service la donne au compte de MachinCast par byAdministrator, les autres
+		comptes s'en tiennent à ses valeurs par défaut.
+		Quand je lance « python -m machincast.installation policy » avec la configuration de test
+		Alors la politique polkit déclare l'action « org.machincast.service-settings », « auth_admin_keep » pour toute session
 
 	Scénario: Le service neutralise les touches d'alimentation, de redémarrage et de veille, et le capot
 		https://github.com/dascritch/machincast/issues/448 : logind éteint, redémarre ou met en veille sans passer par
@@ -370,13 +502,17 @@ Fonctionnalité: Vérifications de l'installation
 			| wireplumber-desktop | FICHIER_WIREPLUMBER_BUREAU  |
 			| tmpfiles            | FICHIER_TMPFILES            |
 			| logrotate           | FICHIER_LOGROTATE           |
+			| profile             | FICHIER_PROFIL              |
 			| tasks-unit          | FICHIER_UNITE_TACHES        |
 			| tasks-timer         | FICHIER_MINUTEUR_TACHES     |
 			| indexing-unit       | FICHIER_UNITE_INDEXATION    |
 			| indexing-timer      | FICHIER_MINUTEUR_INDEXATION |
 			| rule                | FICHIER_REGLE               |
+			| policy              | FICHIER_POLITIQUE           |
 			| logind              | FICHIER_LOGIND              |
 			| system-conf         | FICHIER_SYSTEME             |
+			| power-save          | FICHIER_MODPROBE            |
+			| usb-power           | FICHIER_USB                 |
 
 	Scénario: install.sh --service demande d'abord de dédier le poste à l'antenne, puis de sortir MachinCast d'un répertoire personnel
 		Alors install.sh, avec --service, demande de dédier le poste puis déplace MachinCast, avant toute autre étape
@@ -603,6 +739,39 @@ Fonctionnalité: Vérifications de l'installation
 		Alors install.sh ne lance « rm --recursive » que dans retirer_repertoires
 		Et les extensions des sonores d'install.sh sont celles de machincast.protection
 
+	# ─── Machin intranet, devenu Machin webserver (https://github.com/dascritch/machincast/issues/654) ───
+	# Les scénarios lancent sa fonction en simulation : getent et les répertoires d'état sont imités.
+
+	Scénario: Sur un poste installé avant le renommage, install.sh reprend Machin intranet sous le nom de Machin webserver
+		Étant donné un poste où Machin intranet est installé, avec son unité, son compte et ses répertoires d'état
+		Quand install.sh reprend Machin intranet, en simulation
+		Alors install.sh a montré, dans l'ordre :
+			| ligne                                                                                    |
+			| [simulation] sudo systemctl disable --now machincast-intranet.service                    |
+			| [simulation] sudo rm --force <unité>                                                     |
+			| [simulation] sudo systemctl daemon-reload                                                |
+			| [simulation] sudo usermod --login machincast-webserver --comment MachinCast web server machincast-intranet |
+			| [simulation] sudo groupmod --new-name machincast-webserver machincast-intranet           |
+			| [simulation] sudo mv <état> <nouvel état>                                                |
+			| [simulation] mv <état du compte> <nouvel état du compte>                                 |
+			| [simulation] sudo -u postgres psql : ALTER ROLE machincast_intranet RENAME TO machincast_webserver, ALTER ROLE "machincast-intranet" RENAME TO "machincast-webserver", s'ils existent |
+
+	Scénario: install.sh retire l'ancienne unité de la liste des fichiers créés, et y inscrit les certificats sous leur nouveau chemin
+		https://github.com/dascritch/machincast/issues/652 : adoptée comme les autres fichiers installés, l'ancienne unité
+		quitte la liste avec son fichier.
+		Étant donné un poste où Machin intranet est installé, avec son unité, son compte et ses répertoires d'état
+		Quand install.sh reprend Machin intranet, en simulation
+		Alors install.sh a retiré de la liste l'ancienne unité et les anciens certificats, et y a inscrit les nouveaux
+		Et install.sh adopte l'ancienne unité de Machin intranet, avant de la retirer
+
+	Scénario: Sur un poste neuf ou déjà repris, install.sh ne renomme rien, sauf les rôles qui porteraient encore l'ancien nom
+		Étant donné un poste sans Machin intranet
+		Quand install.sh reprend Machin intranet, en simulation
+		Alors install.sh n'a rien montré d'autre que les rôles PostgreSQL à renommer s'ils existent
+
+	Scénario: install.sh reprend Machin intranet avant de créer les rôles PostgreSQL
+		Alors install.sh reprend Machin intranet après la configuration, avant PostgreSQL
+
 	# ─── Réimportation d'une sauvegarde à la création de la base (https://github.com/dascritch/machincast/issues/347) ───
 	# Quand install.sh vient de créer la base de production, il propose de réimporter une sauvegarde d'une installation
 	# précédente, sur ce poste ou sur un autre, faite par Machin backup-db ou Machin maintenance-db : par kdialog sur un
@@ -665,3 +834,112 @@ Fonctionnalité: Vérifications de l'installation
 		Et Machin restore-db qui refuse la sauvegarde
 		Quand install.sh propose de réimporter une sauvegarde
 		Alors install.sh s'arrête avec le message « sauvegarde /srv/base.dump non réimportée : corriger, puis Machin restore-db FICHIER avant de relancer ./install.sh »
+
+	# https://github.com/dascritch/machincast/issues/517 : un installateur plus simple et moins rebutant pour un technicien
+	# radio qui travaille dans un environnement graphique. La bannière est celle de « Machin banner » (wrapper.bats), lancée
+	# au début d'install.sh, et à chaque nouveau shell interactif quand le service est installé. Sans --verbose ni
+	# --simulation, les lignes d'information techniques sont cachées ; les avertissements sont en jaune, les échecs en jaune
+	# vif sur fond rouge sombre, les questions en blanc et en gras, ou dans une fenêtre kdialog sur un poste graphique local.
+
+	Scénario: Le script de session de chaque nouveau shell lance la bannière, dans un shell interactif seulement
+		Quand je lance « python -m machincast.installation profile » avec la configuration de test
+		Alors la commande se termine sans erreur
+		Et sa sortie contient, hors commentaires, dans l'ordre, les lignes :
+			| ligne                                                           |
+			| case "$-" in                                                    |
+			| *i*)                                                            |
+			| if [ -t 1 ] && command -v Machin >/dev/null 2>&1; then         |
+			| Machin banner                                                   |
+			| fi                                                              |
+			| ;;                                                              |
+			| esac                                                            |
+
+	Scénario: Le script de session ne montre rien hors d'un shell interactif, ni quand la sortie n'est pas un terminal
+		Quand un shell non interactif lit le script de session
+		Alors le script de session n'a rien montré
+
+	Scénario: Le script de session montre la bannière dans un shell interactif sur un terminal
+		Quand un shell interactif sur un terminal lit le script de session
+		Alors le script de session a lancé « Machin banner »
+
+	# https://github.com/dascritch/machincast/issues/707 : en mode service, l'invite de bash commence par l'état de
+	# Machin player, en blanc brillant gras sur fond rouge, crochets compris : « [ON AIR] » s'il joue, « [stopped] » sinon.
+	# Il se relit à chaque invite, sans masquer l'invite du compte, que son ~/.bashrc règle après le script de session.
+
+	Scénario: L'invite d'un shell du service dit que Machin player joue, en blanc brillant gras sur fond rouge
+		Étant donné un service de diffusion installé, qui joue
+		Quand un shell interactif affiche son invite après le script de session
+		Alors l'invite commence par « [ON AIR] » en blanc brillant gras sur fond rouge, puis reprend « mon-invite$ »
+
+	Scénario: L'invite d'un shell du service dit que Machin player est arrêté
+		Étant donné un service de diffusion installé, arrêté
+		Quand un shell interactif affiche son invite après le script de session
+		Alors l'invite commence par « [stopped] » en blanc brillant gras sur fond rouge, puis reprend « mon-invite$ »
+
+	Scénario: L'invite suit le service d'une invite à l'autre, sans empiler l'indicateur
+		Étant donné un service de diffusion installé, qui joue
+		Quand un shell interactif affiche son invite, le service s'arrête, puis il l'affiche de nouveau
+		Alors l'invite commence par « [stopped] » en blanc brillant gras sur fond rouge, puis reprend « mon-invite$ »
+
+	Scénario: Sans service installé, l'invite reste celle du compte
+		Étant donné un poste sans service de diffusion
+		Quand un shell interactif affiche son invite après le script de session
+		Alors l'invite est « mon-invite$ »
+
+	Scénario: Avec NO_COLOR, l'indicateur de l'invite n'a aucune couleur
+		Étant donné un service de diffusion installé, qui joue
+		Quand un shell interactif affiche son invite après le script de session, avec NO_COLOR
+		Alors l'invite est « [ON AIR] mon-invite$ »
+
+	Plan du scénario: install.sh cache ses lignes techniques sans --verbose ni --simulation
+		Étant donné install.sh avec VERBEUX=<verbeux> et SIMULATION=<simulation>
+		Quand install.sh écrit une information technique, une annonce et un avertissement
+		Alors install.sh montre <montré>
+
+		Exemples:
+			| verbeux | simulation | montré                                              |
+			| false   | false      | l'annonce et l'avertissement, sans l'information    |
+			| true    | false      | l'information, l'annonce et l'avertissement         |
+			| false   | true       | l'information, l'annonce et l'avertissement         |
+
+	Scénario: Un avertissement a son texte en jaune, sur un terminal
+		Étant donné install.sh avec les couleurs forcées
+		Quand install.sh écrit une information technique, une annonce et un avertissement
+		Alors la ligne d'avertissement d'install.sh est entourée du code de couleur « 33 »
+		Et la ligne d'annonce d'install.sh n'a aucune couleur
+
+	Scénario: Un échec est en jaune vif sur un fond rouge sombre, sur la sortie d'erreur
+		Étant donné install.sh avec les couleurs forcées
+		Quand install.sh échoue avec « disque plein »
+		Alors la ligne d'échec d'install.sh est entourée du code de couleur « 1;93;48;5;88 »
+
+	Plan du scénario: Sans terminal, ou avec NO_COLOR, install.sh n'ajoute aucune couleur
+		Étant donné install.sh <situation>
+		Quand install.sh écrit une information technique, une annonce et un avertissement
+		Et install.sh échoue avec « disque plein »
+		Alors install.sh n'a écrit aucune couleur
+
+		Exemples:
+			| situation                                    |
+			| sans terminal                                |
+			| avec NO_COLOR et les couleurs forcées        |
+
+	Scénario: Dans le terminal, la question est en blanc et en gras
+		Étant donné un poste sans affichage graphique, dans un terminal
+		Et install.sh avec les couleurs forcées
+		Quand install.sh pose la question « Arrêter ? [y/N] », et que je réponds « o »
+		Alors la question d'install.sh est en blanc et en gras, et sa réponse est oui
+
+	Scénario: Sur un poste graphique local, toute question d'install.sh s'ouvre dans une fenêtre kdialog
+		Étant donné un poste graphique avec kdialog
+		Quand install.sh pose la question « Arrêter ? [y/N] »
+		Alors kdialog a demandé « Arrêter ? » sans ses crochets
+
+	Scénario: Par ssh, même avec un affichage, la question se pose dans le terminal
+		Étant donné un poste graphique avec kdialog
+		Et une connexion ssh
+		Quand install.sh pose la question « Arrêter ? [y/N] », et que je réponds « o »
+		Alors kdialog n'a rien demandé
+
+	Scénario: install.sh montre la bannière avant toute étape, et a une option --verbose
+		Alors install.sh lance « Machin banner » avant toute étape, et reconnaît --verbose

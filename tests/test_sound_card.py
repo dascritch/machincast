@@ -193,16 +193,15 @@ def play(
 ) -> None:
 	event, sequence, bank = references
 	number = uuid.uuid4()
-	columns = "play_id, line_type, logged_at, sound_id, event_id, sequence_id, bank_id"
+	columns = "play_id, started_at, sound_id, event_id, sequence_id, bank_id"
 	database.execute(
-		f"INSERT INTO airplay ({columns}) VALUES (%s, 'start', %s, %s, %s, %s, %s)",
+		f"INSERT INTO airplay ({columns}) VALUES (%s, %s, %s, %s, %s, %s)",
 		(number, start, sound, event, sequence, bank),
 	)
 	if end is not None:
 		database.execute(
-			f"INSERT INTO airplay ({columns}, played_duration, without_incident)"
-			" VALUES (%s, 'end', %s, %s, %s, %s, %s, %s, %s)",
-			(number, end, sound, event, sequence, bank, end - start, without_incident),
+			"UPDATE airplay SET ended_at = %s, played_duration = %s, without_incident = %s WHERE play_id = %s",
+			(end, end - start, without_incident, number),
 		)
 
 
@@ -920,3 +919,15 @@ def timeline_sliders(interface: Context, sliders: str) -> None:
 	for slider_name, position in card(interface).timeline.sliders.items():
 		fetched_list[slider_name] = round(position, 2)
 	assert fetched_list == expected_list, fetched_list
+
+
+@then(parsers.parse("l'encart « Détection de silence » dit « {text} »"))
+def silences_applied(interface: Context, text: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/672"""
+	label = card(interface).applied_silences
+	assert (label.isHidden(), label.text()) == (False, text)
+
+
+@then("l'encart « Détection de silence » ne nomme aucune banque")
+def no_silence_applied(interface: Context) -> None:
+	assert card(interface).applied_silences.isHidden()

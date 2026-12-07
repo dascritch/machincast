@@ -71,7 +71,7 @@ Fonctionnalité: Listes filtrables des sonores, des banques, des séquences et d
 		Et j'ouvre l'onglet « Banques »
 		Alors la liste montre :
 			| ⚠️ | Nom     | Nom public  | Mode         | Ne pas répéter | Répertoire           |
-			|    | Jingles | Radio Thune | séquentielle | oui            | /srv/jingles/automne |
+			|    | Jingles | Radio Thune | ordre descendant du tableau des sonores | oui            | /srv/jingles/automne |
 			|    | Tubes   |             | aléatoire    | non            |                      |
 		Et le compte de la liste est « 2 banques »
 
@@ -114,6 +114,7 @@ Fonctionnalité: Listes filtrables des sonores, des banques, des séquences et d
 		Alors le compte de la liste est « 1 séquence sur 3, dont 1 en anomalie »
 
 	Scénario: La liste des événements, du plus prioritaire au moins prioritaire
+		Un événement récurrent n'a que l'heure de son début et de sa fin (https://github.com/dascritch/machincast/issues/668).
 		Étant donné les événements :
 			| name      | public_name     | priority               | starts_at        | ends_at          | days                      |
 			| Continue  |                 | background_programming |                  |                  |                           |
@@ -123,11 +124,11 @@ Fonctionnalité: Listes filtrables des sonores, des banques, des séquences et d
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre l'onglet « Événements »
 		Alors la liste montre :
-			| ⚠️ | Nom       | Nom public      | Priorité    | Début            | Fin              | Récurrence                | Anomalie       |
-			| ⚠️ | Élections | Soirée élection | spécial     | 2026-10-18 20:00 |                  |                           | événement vide |
-			| ⚠️ | Magazine  | Le magazine     | émission    | 2026-10-12 20:00 | 2026-10-12 21:00 | lundi, mercredi, vendredi | événement vide |
-			| ⚠️ | Continue  |                 | fil musical |                  |                  |                           | événement vide |
-			| ⚠️ | Secours   |                 | secours     |                  |                  |                           | événement vide |
+			| ⚠️ | Nom       | Nom public      | Priorité    | Début            | Fin              | Récurrence                | Prochaine diffusion | Anomalie       |
+			| ⚠️ | Élections | Soirée élection | spécial     | 2026-10-18 20:00 |                  |                           | 2026-10-18 20:00 | événement vide |
+			| ⚠️ | Magazine  | Le magazine     | émission    | 20:00            | 21:00            | lundi, mercredi, vendredi | à l'antenne | événement vide |
+			| ⚠️ | Continue  |                 | fil musical |                  |                  |                           | 2026-10-16 21:00 | événement vide |
+			| ⚠️ | Secours   |                 | secours     |                  |                  |                           |  | événement vide |
 		Et le compte de la liste est « 4 événements, dont 4 en anomalie »
 
 	Scénario: Un événement vide est signalé en anomalie dans la liste, avec ce que fait la diffusion selon sa priorité
@@ -341,6 +342,20 @@ Fonctionnalité: Listes filtrables des sonores, des banques, des séquences et d
 		Quand je descends au bas de la table de la liste
 		Alors la table de la liste a 250 lignes
 
+	Scénario: Un sonore retiré par l'indexeur pendant la lecture ne fait sauter aucune ligne à la page suivante
+		https://github.com/dascritch/machincast/issues/567 : la page suivante se lit après le dernier sonore montré,
+		pas au rang qu'il avait ; par OFFSET, un sonore retiré avant lui faisait sauter le premier de la page suivante.
+		Étant donné 250 sonores sans artiste ni titre, de /srv/grande/1.flac à /srv/grande/250.flac
+		Et les fiches chargent leurs tableaux par 100 lignes
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je tape « grande » dans le filtre de la liste
+		Et je clique sur le titre de la colonne « État »
+		Et le sonore « /srv/grande/50.flac » est supprimé hors de l'interface
+		Et je descends au bas de la table de la liste
+		Alors la table de la liste a 200 lignes
+		Et la table de la liste montre les sonores dans l'ordre, sans doublon ni trou
+
 	Scénario: Le tri d'une colonne porte sur tous les sonores, pas seulement ceux déjà lus
 		Étant donné 250 sonores sans artiste ni titre, de /srv/grande/1.flac à /srv/grande/250.flac
 		Et les sonores :
@@ -407,7 +422,8 @@ Fonctionnalité: Listes filtrables des sonores, des banques, des séquences et d
 		Alors la colonne « Titre » de la liste montre « Direct », « Inconnu », « Heure », « Dix », « Trois », « Deux »
 
 	Plan du scénario: Les dates et les jours des événements se trient dans l'ordre du temps, ceux qui n'en ont pas à la fin
-		https://github.com/dascritch/machincast/issues/302
+		https://github.com/dascritch/machincast/issues/302 ; un événement récurrent, qui n'affiche que ses heures, se trie
+		par l'heure, avant les événements ponctuels (https://github.com/dascritch/machincast/issues/668).
 
 		Étant donné les événements :
 			| name     | public_name | priority               | starts_at        | ends_at          | days            |
@@ -423,8 +439,8 @@ Fonctionnalité: Listes filtrables des sonores, des banques, des séquences et d
 
 		Exemples:
 			| colonne    | noms                                                          |
-			| Début      | « Matinale », « Soirée », « Midi », « Hebdo », « Continue »   |
-			| Fin        | « Matinale », « Soirée », « Midi », « Hebdo », « Continue »   |
+			| Début      | « Matinale », « Hebdo », « Midi », « Soirée », « Continue »   |
+			| Fin        | « Matinale », « Hebdo », « Midi », « Soirée », « Continue »   |
 			| Récurrence | « Matinale », « Hebdo », « Midi », « Soirée », « Continue »   |
 
 	Scénario: Le filtre se garde quand la liste se relit

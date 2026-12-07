@@ -11,6 +11,7 @@ la fenêtre sait seule, ouvrir un écran d'après sa clé, fermer ou retirer une
 """
 
 import logging
+import traceback
 from collections.abc import Callable
 
 import psycopg
@@ -19,8 +20,9 @@ from PySide6.QtGui import QAction, QKeyEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import QApplication, QMainWindow, QMenu, QTabBar, QTabWidget, QWidget
 
 from machincast.i18n import _
-from machincast.interface import columns, icons
+from machincast.interface import columns, icons, key_hints
 from machincast.interface.airplay_tab import AirplayScreen
+from machincast.interface.api_tab import ApiScreen
 from machincast.interface.calendar import Calendar
 from machincast.interface.card import Card
 from machincast.interface.lists import List
@@ -39,7 +41,8 @@ ON_DEMAND = frozenset({"sound", "feed"})
 OLD_TAB_KEYS = {
 	"antenne": "on_air",
 	"calendrier": "calendar",
-	"recherche": "search",
+	"recherche": "search:",
+	"search": "search:",
 	"liste:Événements": "list:event",
 	"liste:Séquences": "list:sequence",
 	"liste:Banques": "list:bank",
@@ -47,7 +50,8 @@ OLD_TAB_KEYS = {
 	"liste:Feeds": "list:feed",
 }
 """Les clés des onglets retenus avant https://github.com/dascritch/machincast/issues/368, en français, et leur clé
-anglaise : les onglets retenus par une version d'avant se rouvrent."""
+anglaise : les onglets retenus par une version d'avant se rouvrent. Une recherche, « search » avant
+https://github.com/dascritch/machincast/issues/502, est « search: » suivi de son texte."""
 
 
 OLD_CATEGORIES = {"sonore": "sound", "banque": "bank", "séquence": "sequence", "événement": "event"}
@@ -104,6 +108,8 @@ def screen_category(screen: QWidget) -> str:
 		return "simulation"
 	if isinstance(screen, AirplayScreen):
 		return "airplay"
+	if isinstance(screen, ApiScreen):
+		return "api"
 	return ""
 
 
@@ -123,8 +129,8 @@ def _shortcut_texts(shortcuts: tuple[str, ...]) -> frozenset[str]:
 TAB_KEYS = _shortcut_texts((LEFT_TAB, RIGHT_TAB, FIRST_TAB, LAST_TAB))
 
 
-CLOSE_TAB, SAVE_TAB, REOPEN_TAB = "Ctrl+W", "Ctrl+S", "Ctrl+Shift+T"
-SAVE_AND_CLOSE_TAB = ("Ctrl+Return", "Ctrl+Enter")
+CLOSE_TAB, SAVE_TAB, REOPEN_TAB = "Ctrl+W", key_hints.SAVE, "Ctrl+Shift+T"
+SAVE_AND_CLOSE_TAB = (key_hints.SAVE_AND_CLOSE, "Ctrl+Enter")
 """Les raccourcis qui ferment l'onglet ouvert, l'enregistrent, l'enregistrent puis le ferment (les deux touches
 Entrée, du clavier principal et du pavé numérique), et rouvrent le dernier fermé
 (https://github.com/dascritch/machincast/issues/428)."""
@@ -176,6 +182,10 @@ class TabManager:
 		self.reopen_screen = reopen_screen
 		self.close_screen = close_screen
 		self.remove_card = remove_card
+		self.watched = True
+		"""Vrai tant que la destruction d'une entrée du menu « Onglets » est inattendue : faux pendant sa reconstruction,
+		et à la fermeture de la fenêtre (https://github.com/dascritch/machincast/issues/658)."""
+		self._reported = False
 		self.appending = True
 		"""Vrai pendant la construction de la fenêtre et la réouverture des onglets retenus : un onglet s'ajoute à la fin,
 		au lieu de s'ouvrir à droite de l'onglet ouvert."""
@@ -196,6 +206,18 @@ class TabManager:
 		RECENTLY_CLOSED, et jamais un onglet ouvert."""
 		self.reopen_action: QAction | None = None
 		self.closed_menu: QMenu | None = None
+		self.visited: list[QWidget] = []
+		"""Les onglets ouverts, du plus ancien au plus récent montré : fermer l'onglet ouvert ramène au plus récent qui
+		reste (https://github.com/dascritch/machincast/issues/632)."""
+		tabs.currentChanged.connect(self._visit)
+
+	def _visit(self, index: int) -> None:
+		screen = self.tabs.widget(index)
+		if screen is None:
+			return
+		if screen in self.visited:
+			self.visited.remove(screen)
+		self.visited.append(screen)
 
 	def tab_key(self, screen: QWidget | None) -> str | None:
 		"""Ce qui désigne un onglet d'un lancement à l'autre : « antenne », « liste:Feeds », « fiche:banque:12 »… ;
@@ -210,10 +232,12 @@ class TabManager:
 			return f"list:{self.keys[screen]}"
 		if screen in self.fixed:
 			return self.fixed[screen]
+		if isinstance(screen, SearchScreen):
+			return screen.key()
 		for category, key in (
-			(SearchScreen, "search"),
 			(SimulationScreen, "simulation"),
 			(AirplayScreen, "airplay"),
+			(ApiScreen, "api"),
 		):
 			if isinstance(screen, category):
 				return key
@@ -268,17 +292,20 @@ class TabManager:
 		for index in range(tabs.count()):
 			if (screen := tabs.widget(index)) is not None:
 				screens.append(screen)
-		by_key = {}
+		# Plusieurs onglets peuvent avoir la même clé, deux recherches du même texte
+		# (https://github.com/dascritch/machincast/issues/502) : chacun prend la place suivante de sa clé.
+		by_key: dict[str | None, list[QWidget]] = {}
 		for keyed in screens:
-			by_key[self.tab_key(keyed)] = keyed
+			by_key.setdefault(self.tab_key(keyed), []).append(keyed)
 		key_list = []
-		for key in dict.fromkeys(order):
-			if key in by_key:
-				key_list.append(by_key[key])
+		for key in order:
+			if by_key.get(key):
+				key_list.append(by_key[key].pop(0))
+		placed = set(key_list)
 		retained = iter(key_list)
 		wanted: list[QWidget] = []
 		for screen in screens:
-			if self.tab_key(screen) in order:
+			if screen in placed:
 				screen = next(retained)
 			wanted.append(screen)
 		for index, screen in enumerate(wanted):
@@ -359,7 +386,10 @@ class TabManager:
 		l'onglet ouvert est coché (https://github.com/dascritch/machincast/issues/398). Le raccourci s'affiche après
 		une tabulation, sans être celui de l'entrée : Maj+F1 à Maj+F12 restent ceux de la fenêtre."""
 		tabs = self.tabs
+		watched = self.watched
+		self.watched = False
 		menu.clear()
+		self.watched = watched
 		for index in range(tabs.count()):
 			text = self.full_title(index).replace("&", "&&")
 			if index < TAB_SHORTCUTS:
@@ -369,11 +399,24 @@ class TabManager:
 			action.setChecked(index == tabs.currentIndex())
 			widget = tabs.widget(index)
 			action.triggered.connect(lambda _ticked=False, widget=widget: tabs.setCurrentWidget(widget))
+			action.destroyed.connect(self._lost)
 		# Tout à la fin (https://github.com/dascritch/machincast/issues/405).
 		menu.addSeparator()
 		close_all = menu.addAction(CLOSE_ALL)
 		close_all.setEnabled(self._closable() != [])
 		close_all.triggered.connect(self.close_closable)
+
+	def _lost(self) -> None:
+		"""Une entrée du menu « Onglets » détruite sans que l'interface le demande, qui laisse le menu vide : la pile des
+		appels, une fois, dit qui l'a détruite (https://github.com/dascritch/machincast/issues/658)."""
+		if (not self.watched) or (self._reported):
+			return
+		self._reported = True
+		log.warning(
+			_("entries of the Tabs menu destroyed, recreated at its next opening:\n{stack}").format(
+				stack="".join(traceback.format_stack())
+			)
+		)
 
 	def _closable(self) -> list[QWidget]:
 		"""Les onglets qui se ferment, dans leur ordre : fiches, listes à la demande, recherche, simulation et airplay ;
@@ -382,7 +425,7 @@ class TabManager:
 		found: list[QWidget] = []
 		for index in range(tabs.count()):
 			screen = tabs.widget(index)
-			closing = isinstance(screen, (Card, SearchScreen, SimulationScreen, AirplayScreen))
+			closing = isinstance(screen, (Card, SearchScreen, SimulationScreen, AirplayScreen, ApiScreen))
 			on_demand = (isinstance(screen, List)) and (self.keys[screen] in ON_DEMAND)
 			if (screen is not None) and ((closing) or (on_demand)):
 				found.append(screen)
@@ -416,7 +459,18 @@ class TabManager:
 			if screen not in (origin, last):
 				last_dict[origin] = last
 		self.last_opened = last_dict
+		# L'onglet ouvert qui se ferme ramène à celui qu'on a montré juste avant lui, plutôt qu'à son voisin de droite,
+		# que choisirait Qt (https://github.com/dascritch/machincast/issues/632).
+		returning: QWidget | None = None
+		if screen is self.tabs.currentWidget():
+			for visited in self.visited:
+				if (visited is not screen) and (self.tabs.indexOf(visited) >= 0):
+					returning = visited
+		if screen in self.visited:
+			self.visited.remove(screen)
 		self.tabs.removeTab(index)
+		if returning is not None:
+			self.tabs.setCurrentWidget(returning)
 		self._number_tabs()
 
 	def create_shortcuts(self) -> None:
@@ -441,6 +495,10 @@ class TabManager:
 		QShortcut(QKeySequence(SAVE_TAB), self.window).activated.connect(self.save_current)
 		for keys in SAVE_AND_CLOSE_TAB:
 			QShortcut(QKeySequence(keys), self.window).activated.connect(self.save_and_close_current)
+		# https://github.com/dascritch/machincast/issues/529
+		QShortcut(QKeySequence(key_hints.CANCEL_AND_CLOSE), self.window).activated.connect(
+			self.cancel_and_close_current
+		)
 		application = QApplication.instance()
 		if application is not None:
 			application.installEventFilter(TabKey(self.window))
@@ -465,6 +523,13 @@ class TabManager:
 		if not isinstance(screen, Card):
 			return
 		if (not screen.button_save.isEnabled()) or (screen.save()):
+			self.remove_card(screen)
+
+	def cancel_and_close_current(self) -> None:
+		"""Ctrl+Échap : ferme la fiche ouverte sans rien enregistrer ni rien demander, ses modifications perdues
+		(https://github.com/dascritch/machincast/issues/529). Sur un autre onglet, rien."""
+		screen = self.tabs.currentWidget()
+		if isinstance(screen, Card):
 			self.remove_card(screen)
 
 	def add_reopening(self, menu: QMenu) -> None:

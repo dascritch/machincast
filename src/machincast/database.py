@@ -35,21 +35,31 @@ TABLES: tuple[str, ...] = (
 	"sequence_items",
 	"airplay",
 	"log",
+	"api_users",
+	"api_browsers",
+	"api_sessions",
+	"parameters",
 )
-"""Tables créées par les migrations, dans l'ordre de doc/fr/spec.md § 3.1."""
+"""Tables créées par les migrations, dans l'ordre de doc/fr/spec.md § 3.1 ; api_users depuis
+https://github.com/dascritch/machincast/issues/537, api_browsers depuis https://github.com/dascritch/machincast/issues/601,
+parameters depuis https://github.com/dascritch/machincast/issues/123."""
 
 TYPES: tuple[str, ...] = (
 	"sound_type",
 	"bank_mode",
 	"event_priority",
 	"weekday",
-	"airplay_line_type",
 	"log_level",
 	"sound_state",
 	"crossfade_rule",
 	"end_of_list",
+	"api_role",
+	"api_session_state",
+	"api_session_origin",
+	"request_origin",
 )
-"""Types énumérés créés par la migration ; end_of_list depuis https://github.com/dascritch/machincast/issues/350."""
+"""Types énumérés créés par la migration ; end_of_list depuis https://github.com/dascritch/machincast/issues/350 ;
+airplay_line_type n'existe plus depuis https://github.com/dascritch/machincast/issues/674."""
 
 
 class Role(StrEnum):
@@ -58,6 +68,8 @@ class Role(StrEnum):
 	PLAYBACK = "machincast_player"
 	INDEXING = "machincast_indexer"
 	INTERFACE = "machincast_interface"
+	INTRANET = "machincast_webserver"
+	"""Le serveur intranet et son API (https://github.com/dascritch/machincast/issues/537)."""
 
 
 def url_yoyo(socket: Path, database: str) -> str:

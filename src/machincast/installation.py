@@ -11,9 +11,12 @@
 	python -m machincast.installation logind, system-conf                      touches d'alimentation, Ctrl+Alt+Suppr
 	python -m machincast.installation tasks-unit, tasks-timer                 tâches régulières : Machin tasks
 	python -m machincast.installation indexing-unit, indexing-timer           indexation rapide, toutes les heures
+	python -m machincast.installation intranet-unit                           serveur intranet, éteint par défaut
 	python -m machincast.installation shortcut    --config machincast.toml   raccourci de l'interface (.desktop)
 	python -m machincast.installation devices     --config machincast.toml   périphériques de sortie du poste
 	python -m machincast.installation on-air      --config machincast.toml   antenne utilisable par le service
+	python -m machincast.installation plugins     --config machincast.toml   install.sh des plugins activés
+	python -m machincast.installation created-files --config machincast.toml fichiers qu'elle désigne, à adopter
 
 devices n'est pas appelé par install.sh : il aide à trouver les identifiants à recopier dans audio.device
 et audio.preview (https://github.com/dascritch/machincast/issues/116). on-air l'est par install.sh --service, avant
@@ -46,17 +49,22 @@ from psycopg.rows import TupleRow
 gi.require_version("Gst", "1.0")
 from gi.repository import Gst  # noqa: E402
 
-from machincast import access, crash, personal, service  # noqa: E402
+from machincast import access, crash, created_files, notes, parameters_file, personal, power_save, service  # noqa: E402
 from machincast import audio as audio_outputs  # noqa: E402
 from machincast import log as log_directory  # noqa: E402
+from machincast import plugins as plugin_registry  # noqa: E402
 from machincast import shortcut as write_shortcut  # noqa: E402
 from machincast.audio import PLUGINS, TRIAL, Plugin, UnavailableAudioOutput, create_output  # noqa: E402
 from machincast.cli import launch  # noqa: E402
+from machincast.clock import SystemClock  # noqa: E402
 from machincast.configuration import PROJECT_DIRECTORY, Audio, AudioOutput, Configuration  # noqa: E402
-from machincast.database import apply_migrations, url_yoyo  # noqa: E402
+from machincast.database import Role, apply_migrations, open_connection, url_yoyo  # noqa: E402
 from machincast.i18n import _  # noqa: E402
 from machincast.indexer.indexer import ONGOING_CODE  # noqa: E402
+from machincast.interface import columns  # noqa: E402
 from machincast.service import INDEXING_UNIT, TASKS_UNIT, UNIT  # noqa: E402
+from machincast.shared.parameters import WrongSecretKey  # noqa: E402
+from machincast.webserver import certificate, process  # noqa: E402
 
 EXECUTABLE = "machincast.installation"
 DESCRIPTION = _("MachinCast installation steps, called by install.sh.")
@@ -86,7 +94,7 @@ class Requirement:
 class SoundFormat:
 	requirements: tuple[Requirement, ...]
 	package: str
-	"""Paquet Ubuntu qui fournit les éléments, parmi les prérequis de CLAUDE.md."""
+	"""Paquet Ubuntu qui fournit les éléments, parmi les prérequis de AGENTS.md."""
 
 
 _DECODER = Gst.ELEMENT_FACTORY_TYPE_DECODER
@@ -250,6 +258,27 @@ def _databases(configuration: Configuration) -> int:
 	return 0
 
 
+def plugin_installers(configuration: Configuration) -> list[Path]:
+	"""L'install.sh de chaque plugin activé qui en a un, dans l'ordre de [plugins] enabled : install.sh les lance,
+	après la base et ses rôles (https://github.com/dascritch/machincast/issues/587), pour créer leurs tables."""
+	found_list = {}
+	for found in plugin_registry.discover(plugin_registry.directory(configuration)):
+		found_list[found.name] = found
+	scripts = []
+	for name in configuration.plugins.enabled:
+		enabled = found_list.get(name)
+		if (enabled is not None) and (plugin_registry.install_script(enabled).is_file()):
+			scripts.append(plugin_registry.install_script(enabled))
+	return scripts
+
+
+def _plugins(configuration: Configuration) -> int:
+	# Données lues par install.sh, un install.sh par ligne : ce n'est pas un message, d'où l'écriture directe.
+	for script in plugin_installers(configuration):
+		sys.stdout.write(f"{script}\n")
+	return 0
+
+
 def _migrate(configuration: Configuration) -> int:
 	database = configuration.database
 	for name in (database.production, database.test):
@@ -364,6 +393,12 @@ SERVICE_ACCOUNT = service.ACCOUNT
 SERVICE_RUNTIME = service.RUNTIME
 """Le répertoire d'exécution du service : la socket de son PipeWire, pipewire-0, et sa socket d'état. Partagé avec le
 groupe (2770), recréé à chaque démarrage du poste par tmpfiles.d."""
+INTRANET_ACCOUNT = service.INTRANET_ACCOUNT
+"""Le compte système du serveur intranet, et son groupe (https://github.com/dascritch/machincast/issues/549) : les
+mêmes noms dans install.sh."""
+INTRANET_RUNTIME = service.INTRANET_RUNTIME
+"""Le répertoire de la socket que Machin player réserve au serveur intranet : au compte du service, qui y crée la
+socket, et au groupe du serveur intranet, qui la joint (2750)."""
 SERVICE_STATE = Path("/var/lib/machincast")
 """Le répertoire personnel du compte du service : l'état de son WirePlumber."""
 SERVICE_WIREPLUMBER = Path("/etc/machincast/wireplumber")
@@ -470,16 +505,95 @@ WantedBy={PIPEWIRE_UNIT}
 """
 
 
-def tmpfiles() -> str:
+def tmpfiles(account: Account | None = None, listing: Path | None = None) -> str:
 	"""Les répertoires du service, recréés à chaque démarrage du poste : d'exécution, des logs et des rapports de
-	crash, au compte du service et à son groupe."""
+	crash, au compte du service et à son groupe ; la socket et le journal du serveur intranet ; la liste des fichiers
+	créés, au compte de MachinCast et au groupe du service, qui l'écrivent tous deux."""
 	lines = [
 		"# Directories of the MachinCast broadcast service (https://github.com/dascritch/machincast/issues/381).",
 		HEADER,
 	]
 	for directory in (SERVICE_RUNTIME, log_directory.DIRECTORY, crash.DIRECTORY):
 		lines.append(f"d {directory} {SERVICE_GROUP_MODE} {SERVICE_ACCOUNT} {SERVICE_ACCOUNT} -")
+	# La socket que Machin player réserve au serveur intranet, que seul son groupe joint
+	# (https://github.com/dascritch/machincast/issues/549).
+	lines.append(f"d {INTRANET_RUNTIME} 2750 {SERVICE_ACCOUNT} {INTRANET_ACCOUNT} -")
+	# Le journal du serveur intranet, à son compte et au groupe du service, qui le lit et le fait tourner (logrotate,
+	# copytruncate) ; son compte, hors du groupe, ne fait que traverser le répertoire des logs, sans le lister ni lire
+	# les autres journaux (https://github.com/dascritch/machincast/issues/578).
+	lines.append(f"f {INTRANET_LOG} 0660 {INTRANET_ACCOUNT} {SERVICE_ACCOUNT} -")
+	lines.append(f"a+ {log_directory.DIRECTORY} - - - - u:{INTRANET_ACCOUNT}:--x")
+	if (account is not None) and (listing is not None):
+		# Les fichiers créés par MachinCast, que le service inscrit aussi : ses sorties
+		# (https://github.com/dascritch/machincast/issues/652).
+		lines.append(f"f {listing} 0660 {account.name} {SERVICE_ACCOUNT} -")
+		# Le serveur intranet, hors du groupe, la lit : il renouvelle son certificat, qu'install.sh y inscrit d'avance.
+		lines.append(f"a+ {listing} - - - - u:{INTRANET_ACCOUNT}:r--")
 	return "\n".join(lines) + "\n"
+
+
+PROFILE = Path("/etc/profile.d/machincast.sh")
+"""Le script que lit chaque nouveau shell de connexion, quand le service est installé
+(https://github.com/dascritch/machincast/issues/517) : le même chemin dans install.sh (FICHIER_PROFIL)."""
+
+
+PROMPT_MARK = r"\[\e[1;97;41m\]"
+"""Le début de l'indicateur de l'invite : blanc brillant, gras, sur fond rouge ; ses \\[ et \\] disent à bash que ce
+n'est pas affiché, pour qu'il compte bien la largeur de l'invite."""
+
+
+def profile() -> str:
+	"""Le script de session : dans un shell interactif, sur un terminal, la bannière de Machin banner, qui dit aussi si
+	Machin player tourne ; dans bash, avant chaque invite, l'indicateur « [ON AIR] » ou « [stopped] » de l'état de
+	Machin player, en blanc brillant gras sur fond rouge (https://github.com/dascritch/machincast/issues/707).
+	Statique : le numéro de version, lui, vient de Machin banner, pas du fichier, que install.sh ne réécrit donc pas à
+	chaque version.
+
+	L'indicateur se règle avant chaque invite, par PROMPT_COMMAND, et non une fois dans PS1 : le ~/.bashrc du compte
+	règle PS1 après ce script, et l'état du service change entre deux invites. Il retire d'abord le sien, puis ajoute
+	celui de l'état, sans changer le reste de l'invite. Un seul appel à systemctl, sans couleur avec NO_COLOR."""
+	return (
+		r"""# Banner and prompt of MachinCast at each new shell (https://github.com/dascritch/machincast/issues/517).
+@HEADER@
+case "$-" in
+	*i*)
+		if [ -t 1 ] && command -v Machin >/dev/null 2>&1; then
+			Machin banner
+		fi
+		if [ -n "${BASH_VERSION:-}" ]; then
+			__machincast_prompt() {
+				local state label start end
+				PS1="${PS1#"${__machincast_mark-}"}"
+				__machincast_mark=
+				state="$(systemctl show @UNIT@ --property=LoadState,ActiveState 2>/dev/null)"
+				case "${state}" in
+					*LoadState=loaded*)
+						case "${state}" in
+							*ActiveState=active*) label="ON AIR" ;;
+							*) label="stopped" ;;
+						esac
+						start=
+						end=
+						if [ -z "${NO_COLOR:-}" ]; then
+							start='@MARK@'
+							end='\[\e[0m\]'
+						fi
+						__machincast_mark="${start}[${label}]${end} "
+						PS1="${__machincast_mark}${PS1}"
+						;;
+				esac
+			}
+			case "${PROMPT_COMMAND-}" in
+				*__machincast_prompt*) ;;
+				*) PROMPT_COMMAND="__machincast_prompt${PROMPT_COMMAND:+;${PROMPT_COMMAND}}" ;;
+			esac
+		fi
+		;;
+esac
+""".replace("@HEADER@", HEADER)
+		.replace("@UNIT@", UNIT)
+		.replace("@MARK@", PROMPT_MARK)
+	)
 
 
 def logrotate() -> str:
@@ -520,21 +634,40 @@ wireplumber.profiles = {{
 """
 
 
-def wireplumber_desktop(audio: Audio) -> str:
-	"""Le fragment du WirePlumber des sessions du poste : la carte de l'antenne y est cachée, elle est au service ; deux
-	PipeWire n'ouvrent pas la même carte en même temps. Sans antenne sur une carte PipeWire, il ne cache rien."""
+def hidden_nodes(audio: Audio) -> list[str]:
+	"""Les nœuds que les sessions du poste ne voient pas, sur la sortie PipeWire : la carte de l'antenne, puis les entrées
+	audio (https://github.com/dascritch/machincast/issues/622) ; aucun sur une autre sortie."""
+	if audio.output != "pipewire":
+		return []
+	found = []
 	output, device = audio.on_air()
-	head = f"""# MachinCast: the on-air card belongs to the broadcast service (https://github.com/dascritch/machincast/issues/381).
+	if (output == "pipewire") and (device is not None):
+		found.append(device)
+	for audio_input in audio.inputs:
+		found.append(audio_input.device)
+	return found
+
+
+def wireplumber_desktop(audio: Audio) -> str:
+	"""Le fragment du WirePlumber des sessions du poste : la carte de l'antenne et les entrées audio y sont cachées,
+	elles sont au service ; deux PipeWire n'ouvrent pas la même carte en même temps. Sans antenne sur une carte
+	PipeWire ni entrée, il ne cache rien. Il est réécrit, avec les entrées, par machincast.input_reservation."""
+	head = f"""# MachinCast: the on-air card and the audio inputs belong to the broadcast service
+# (https://github.com/dascritch/machincast/issues/381, https://github.com/dascritch/machincast/issues/622).
 {HEADER}
 """
-	if (output != "pipewire") or (device is None) or (audio.dummy_on_air()):
-		return head + "# No on-air card to hide.\n"
-	name = device.replace("\\", "\\\\").replace('"', '\\"')
+	nodes = hidden_nodes(audio)
+	if not nodes:
+		return head + "# No on-air card nor audio input to hide.\n"
+	matches = []
+	for device in nodes:
+		name = device.replace("\\", "\\\\").replace('"', '\\"')
+		matches.append(f'{{ node.name = "{name}" }}')
 	return (
 		head
 		+ f"""monitor.alsa.rules = [
 	{{
-		matches = [ {{ node.name = "{name}" }} ]
+		matches = [ {" ".join(matches)} ]
 		actions = {{ update-props = {{ node.disabled = true }} }}
 	}}
 ]
@@ -607,6 +740,95 @@ SyslogIdentifier=machincast-indexing
 """
 
 
+INTRANET_STATE = "machincast-webserver"
+"""Le répertoire d'état du serveur intranet, /var/lib/machincast-webserver : son certificat généré."""
+INTRANET_LOG = log_directory.DIRECTORY / "Machin_webserver.log"
+"""Le journal du serveur intranet (machincast.webserver.__main__.EXECUTABLE), préparé par tmpfiles à son compte : il ne
+peut ni lister ni écrire /var/log/machincast (https://github.com/dascritch/machincast/issues/578)."""
+INTRANET_DISABLED = 4
+"""Le code de Machin webserver éteint (machincast.webserver.__main__.DISABLED_CODE)."""
+
+
+INTRANET_HARDENING = (
+	"NoNewPrivileges=yes",
+	"PrivateTmp=yes",
+	"PrivateDevices=yes",
+	"ProtectSystem=strict",
+	"ProtectHome=yes",
+	"ProtectKernelTunables=yes",
+	"ProtectKernelModules=yes",
+	"ProtectKernelLogs=yes",
+	"ProtectControlGroups=yes",
+	"ProtectClock=yes",
+	"ProtectHostname=yes",
+	"ProtectProc=invisible",
+	# Dans /proc, seuls les processus : ni /proc/stat, ni /proc/sys, ni les autres réglages du noyau, que le serveur ne
+	# lit pas ; ip lit les adresses par netlink (https://github.com/dascritch/machincast/issues/556).
+	"ProcSubset=pid",
+	"CapabilityBoundingSet=",
+	"AmbientCapabilities=",
+	"RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK",
+	"RestrictNamespaces=yes",
+	"RestrictRealtime=yes",
+	"RestrictSUIDSGID=yes",
+	"LockPersonality=yes",
+	"MemoryDenyWriteExecute=yes",
+	"SystemCallArchitectures=native",
+	"SystemCallFilter=@system-service",
+	"SystemCallFilter=~@privileged @resources",
+	# ip, qui lit les adresses du poste, lâche ses capacités au démarrage par capset (drop_cap), même sans en avoir :
+	# interdit par @privileged, il était tué par SIGSYS (https://github.com/dascritch/machincast/issues/556). capset ne
+	# peut que retirer des capacités, et l'unité n'en donne aucune.
+	"SystemCallFilter=capset",
+	"UMask=0077",
+)
+"""Ce que le serveur intranet, exposé au réseau, ne peut pas faire (https://github.com/dascritch/machincast/issues/549) :
+tout le système en lecture seule, sauf son répertoire d'état ; aucun répertoire personnel ; aucune capacité ; pas
+d'autres familles de sockets que Unix, IP et netlink (ip address, pour les adresses du poste) ; mesuré par
+systemd-analyze security machincast-webserver."""
+
+
+def intranet_unit(directory: Path = PROJECT_DIRECTORY) -> str:
+	"""L'unité du serveur intranet (https://github.com/dascritch/machincast/issues/538), sous son propre compte,
+	machincast-webserver, hors du groupe du service de diffusion, dont le rôle PostgreSQL n'endosse que
+	machincast_webserver (https://github.com/dascritch/machincast/issues/549). Elle démarre avec le poste ; Machin webserver
+	s'arrête aussitôt, code 4, tant que intranet.enabled n'est pas vrai, sans que systemd le relance. La page
+	« Intranet » des paramètres du service la redémarre ou l'arrête, ce que permet la règle polkit. Son répertoire
+	d'état garde le certificat généré ; elle ne peut écrire nulle part ailleurs (INTRANET_HARDENING), sauf son journal
+	(INTRANET_LOG)."""
+	hardening = "\n".join(INTRANET_HARDENING)
+	return f"""# MachinCast intranet server (https://github.com/dascritch/machincast/issues/538).
+# Installed by install.sh --service; do not edit here, run install.sh --service again. It is switched on by
+# intranet.enabled in machincast.toml, or in the interface: this unit does not change.
+
+[Unit]
+Description=MachinCast: intranet server, HTTPS only (Machin webserver)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=exec
+User={INTRANET_ACCOUNT}
+Group={INTRANET_ACCOUNT}
+WorkingDirectory={directory}
+StateDirectory={INTRANET_STATE}
+StateDirectoryMode=0700
+# Son journal, que prépare tmpfiles ; sans lui, l'unité démarre quand même
+# (https://github.com/dascritch/machincast/issues/578).
+ReadWritePaths=-{INTRANET_LOG}
+ExecStart={directory}/bin/Machin webserver
+SuccessExitStatus={INTRANET_DISABLED}
+RestartPreventExitStatus={INTRANET_DISABLED}
+Restart=on-failure
+RestartSec=10
+{hardening}
+SyslogIdentifier=machincast-webserver
+
+[Install]
+WantedBy=multi-user.target
+"""
+
+
 def indexing_timer() -> str:
 	"""Le minuteur de l'indexation rapide : toutes les heures ; une heure manquée, poste éteint, passe à son démarrage."""
 	return f"""# MachinCast quick indexing, every hour (https://github.com/dascritch/machincast/issues/455).
@@ -647,21 +869,48 @@ sans mot de passe sur Ubuntu, écran de connexion compris (allow_active de org.f
 d'antenne, elles demandent l'authentification d'un administrateur (https://github.com/dascritch/machincast/issues/448)."""
 
 
+ADMINISTRATOR_GROUPS = ("sudo", "admin")
+"""Les groupes des administrateurs d'Ubuntu : admin, d'avant 12.04, que polkit reconnaît encore."""
+
+
+def _administrators() -> str:
+	"""La condition, en ES5, d'un compte administrateur."""
+	tests = []
+	for group in ADMINISTRATOR_GROUPS:
+		tests.append(f'subject.isInGroup("{group}")')
+	return " || ".join(tests)
+
+
 def polkit_rule(account: Account) -> str:
-	"""La règle polkit du service de lecture : son compte le démarre, l'arrête ou le redémarre, avec
-	l'authentification d'un administrateur ; rien d'autre, ni sur une autre unité. Elle protège aussi le poste :
+	"""La règle polkit du service de lecture : son compte le démarre, l'arrête ou le redémarre, avec son propre mot de
+	passe s'il est administrateur, sinon celui d'un administrateur (https://github.com/dascritch/machincast/issues/558),
+	et de même le serveur intranet
+	(https://github.com/dascritch/machincast/issues/538) ; rien d'autre, ni sur une autre unité. Elle protège aussi le poste :
 	l'éteindre, le redémarrer ou le mettre en veille demande l'authentification d'un administrateur, à tout compte
-	(https://github.com/dascritch/machincast/issues/448). Elle est en ES5, comme Duktape, le moteur de polkitd."""
+	(https://github.com/dascritch/machincast/issues/448). Elle donne au compte les paramètres du service, dans Machin
+	interface, de la même façon (https://github.com/dascritch/machincast/issues/603). Elle est en ES5, comme Duktape, le
+	moteur de polkitd."""
 	quoted = []
 	for action in POWER_ACTIONS:
 		quoted.append(f'"{action}"')
 	actions = ",\n\t\t".join(quoted)
 	return f"""// Control of the MachinCast broadcast service (https://github.com/dascritch/machincast/issues/22).
 // Installed by install.sh --service; do not edit here, run install.sh --service again.
+
+// An administrator gives their own password, without choosing among the administrators of the computer; another
+// account, the password of an administrator (https://github.com/dascritch/machincast/issues/558).
+function byAdministrator(subject) {{
+	if ({_administrators()}) {{
+		return polkit.Result.AUTH_SELF_KEEP;
+	}}
+	return polkit.Result.AUTH_ADMIN;
+}}
+
 polkit.addRule(function (action, subject) {{
-	if ((action.id == "org.freedesktop.systemd1.manage-units") && (action.lookup("unit") == "{UNIT}")
+	if ((action.id == "org.freedesktop.systemd1.manage-units")
+		&& (["{UNIT}", "{service.INTRANET_UNIT}"].indexOf(action.lookup("unit")) >= 0)
 		&& (["start", "stop", "restart"].indexOf(action.lookup("verb")) >= 0) && (subject.user == "{account.name}")) {{
-		return polkit.Result.AUTH_ADMIN;
+		return byAdministrator(subject);
 	}}
 	return polkit.Result.NOT_HANDLED;
 }});
@@ -672,10 +921,49 @@ polkit.addRule(function (action, subject) {{
 	if ([
 		{actions}
 	].indexOf(action.id) >= 0) {{
-		return polkit.Result.AUTH_ADMIN;
+		return byAdministrator(subject);
 	}}
 	return polkit.Result.NOT_HANDLED;
 }});
+
+// The settings of the broadcast service, in Machin interface: an administrator's password, their own for an
+// administrator (https://github.com/dascritch/machincast/issues/603).
+polkit.addRule(function (action, subject) {{
+	if ((action.id == "{service.SERVICE_SETTINGS_ACTION}") && (subject.user == "{account.name}")) {{
+		return byAdministrator(subject);
+	}}
+	return polkit.Result.NOT_HANDLED;
+}});
+"""
+
+
+POLICY_FILE = Path("/usr/share/polkit-1/actions") / f"{service.SERVICE_SETTINGS_ACTION}.policy"
+"""La politique polkit de l'action des paramètres du service (https://github.com/dascritch/machincast/issues/603) : polkit
+ne lit les actions que dans ce répertoire ; install.sh --service y installe ce seul fichier, sans toucher aux droits de
+l'arborescence."""
+
+
+def polkit_policy() -> str:
+	"""La politique polkit de l'action des paramètres du service : le mot de passe d'un administrateur, gardé quelques
+	minutes, pour toute session ; la règle du service le rend propre à un administrateur
+	(https://github.com/dascritch/machincast/issues/603)."""
+	return f"""<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Installed by install.sh, with its service option (https://github.com/dascritch/machincast/issues/603); do not edit here. -->
+<policyconfig>
+  <vendor>MachinCast</vendor>
+  <vendor_url>https://github.com/dascritch/machincast</vendor_url>
+  <action id="{service.SERVICE_SETTINGS_ACTION}">
+    <description>Set the MachinCast broadcast service</description>
+    <message>Authentication is required to set the MachinCast broadcast service</message>
+    <defaults>
+      <allow_any>auth_admin_keep</allow_any>
+      <allow_inactive>auth_admin_keep</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+</policyconfig>
 """
 
 
@@ -747,8 +1035,45 @@ def _wireplumber_unit(_configuration: Configuration) -> int:
 	return 0
 
 
-def _tmpfiles(_configuration: Configuration) -> int:
-	sys.stdout.write(tmpfiles())
+def _tmpfiles(configuration: Configuration) -> int:
+	sys.stdout.write(tmpfiles(Account.current(), (created_files.LIST) or (created_files.beside(configuration.path))))
+	return 0
+
+
+def designated(configuration: Configuration) -> list[Path]:
+	"""Les fichiers que la configuration désigne, créés par une version de MachinCast d'avant la liste des fichiers
+	créés, qu'install.sh adopte (https://github.com/dascritch/machincast/issues/652) : la configuration, les sorties de
+	Machin player, dont les CSV de chaque jour, les sauvegardes de la base, le document de l'installation, les
+	réglages des vues, et les certificats de l'intranet, donnés ou générés. Seuls ceux qui existent."""
+	outputs = configuration.outputs
+	found = [configuration.path, outputs.pls, outputs.html, outputs.csv]
+	for daily in sorted(outputs.csv.parent.glob(f"{outputs.csv.stem}-*{outputs.csv.suffix}")):
+		found.append(daily)
+	for dump in sorted(configuration.backup.directory.glob(f"{configuration.database.production}-*.dump")):
+		found.append(dump)
+	found.append(notes.document(configuration.interface.notes))
+	found.append(columns.file())
+	# Les certificats de l'intranet, donnés par la configuration ou générés pour le compte, sans le service.
+	intranet = configuration.intranet
+	if (intranet.certificate is not None) and (intranet.key is not None):
+		found.extend([intranet.certificate, intranet.key])
+	generated = certificate.default(process.state_directory())
+	found.extend([generated.certificate, generated.key])
+	existing = []
+	for path in found:
+		if path.is_file():
+			existing.append(path)
+	return existing
+
+
+def _created_files(configuration: Configuration) -> int:
+	for path in designated(configuration):
+		sys.stdout.write(f"{path}\n")
+	return 0
+
+
+def _profile(_configuration: Configuration) -> int:
+	sys.stdout.write(profile())
 	return 0
 
 
@@ -782,6 +1107,11 @@ def _indexing_unit(_configuration: Configuration) -> int:
 	return 0
 
 
+def _intranet_unit(_configuration: Configuration) -> int:
+	sys.stdout.write(intranet_unit())
+	return 0
+
+
 def _indexing_timer(_configuration: Configuration) -> int:
 	sys.stdout.write(indexing_timer())
 	return 0
@@ -792,6 +1122,11 @@ def _rule(_configuration: Configuration) -> int:
 	return 0
 
 
+def _policy(_configuration: Configuration) -> int:
+	sys.stdout.write(polkit_policy())
+	return 0
+
+
 def _logind(_configuration: Configuration) -> int:
 	sys.stdout.write(logind())
 	return 0
@@ -799,6 +1134,16 @@ def _logind(_configuration: Configuration) -> int:
 
 def _system_conf(_configuration: Configuration) -> int:
 	sys.stdout.write(system_conf())
+	return 0
+
+
+def _power_save(_configuration: Configuration) -> int:
+	sys.stdout.write(power_save.modprobe())
+	return 0
+
+
+def _usb_power(_configuration: Configuration) -> int:
+	sys.stdout.write(power_save.usb_rule())
 	return 0
 
 
@@ -899,27 +1244,65 @@ def _forget_personal_sounds(configuration: Configuration) -> int:
 	return 0
 
 
+def _parameters(configuration: Configuration) -> int:
+	"""Importe les paramètres de machincast.toml dans la base de production, au rôle de l'interface, puis retire leurs
+	secrets du fichier (https://github.com/dascritch/machincast/issues/123, machincast.parameters_file)."""
+	database = configuration.database
+	try:
+		with open_connection(database.socket, database.production, Role.INTERFACE) as connection:
+			imported = parameters_file.import_parameters(connection, configuration, SystemClock().now().date())
+	except (psycopg.Error, WrongSecretKey) as error:
+		log.error(
+			_("parameters not imported in database {name}: {error}").format(name=database.production, error=error)
+		)
+		return FAILURE_CODE
+	except (OSError, created_files.NotCreatedByMachinCast) as error:
+		log.error(
+			_("parameters imported, but secrets not removed from {path}: {error}").format(
+				path=configuration.path, error=error
+			)
+		)
+		return FAILURE_CODE
+	if imported.created_key:
+		log.info(_("key of the secrets created in {path}").format(path=configuration.path))
+	parameters_file.warn_kept_secrets(configuration.path, imported)
+	log.info(
+		_("{count} parameters imported, {removed} secrets removed from {path}").format(
+			count=imported.count, removed=imported.removed_secrets, path=configuration.path
+		)
+	)
+	return 0
+
+
 ACTIONS = {
 	"check": _check,
+	"created-files": _created_files,
 	"tasks-timer": _tasks_timer,
 	"tasks-unit": _tasks_unit,
 	"databases": _databases,
 	"devices": _devices,
 	"indexing-timer": _indexing_timer,
 	"indexing-unit": _indexing_unit,
+	"intranet-unit": _intranet_unit,
 	"logind": _logind,
 	"logrotate": _logrotate,
 	"migrate": _migrate,
+	"plugins": _plugins,
 	"move-personal-sounds": _move_personal_sounds,
 	"forget-personal-sounds": _forget_personal_sounds,
 	"personal-sounds": _personal_sounds,
 	"on-air": _on_air,
+	"parameters": _parameters,
 	"pipewire-unit": _pipewire_unit,
+	"power-save": _power_save,
+	"profile": _profile,
+	"policy": _policy,
 	"rule": _rule,
 	"shortcut": _shortcut,
 	"system-conf": _system_conf,
 	"tmpfiles": _tmpfiles,
 	"unit": _unit,
+	"usb-power": _usb_power,
 	"wireplumber-desktop": _wireplumber_desktop,
 	"wireplumber-service": _wireplumber_service,
 	"wireplumber-unit": _wireplumber_unit,

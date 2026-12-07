@@ -1,0 +1,21 @@
+# Plugins
+
+Chaque répertoire d'ici est un plugin de MachinCast, activé dans `machincast.toml`, section `[plugins]`
+([#348](https://github.com/dascritch/machincast/issues/348)).
+Pour en écrire un : [doc/fr/developpement/plugins.md](../doc/fr/developpement/plugins.md).
+
+## Plugins
+
+- [alternation](alternation/README.md) : les émissions en alternance, qui se partagent le même créneau, une par semaine du mois ([#609](https://github.com/dascritch/machincast/issues/609)).
+- [bank_as_an_emoji](bank_as_an_emoji/README.md) : un emoji au début du nom interne d'une banque, choisi dans sa fiche ([#505](https://github.com/dascritch/machincast/issues/505)).
+- [breaking_feed](breaking_feed/README.md) : couper aussitôt l'antenne vers un feed, en imprévu, jusqu'à la prochaine émission, pendant quelques heures, ou jusqu'à la coupure du feed ([#473](https://github.com/dascritch/machincast/issues/473)).
+- [calendar](calendar/README.md) : le planning des semaines à venir, exporté pour l'imprimer, par semaine ou par jour, en PDF, HTML ou CSV ([#662](https://github.com/dascritch/machincast/issues/662)).
+- [cartwall](cartwall/README.md) : le cartouchier, des boutons tactiles dans Machin webserver qui agissent sur l'antenne ([#512](https://github.com/dascritch/machincast/issues/512)).
+- [color_the_shows](color_the_shows/README.md) : les couleurs des émissions par genre, ou par priorité, dans les calendriers et les tableaux d'airplay ([#628](https://github.com/dascritch/machincast/issues/628)).
+- [loudness_normalization](loudness_normalization/README.md) : la normalisation logicielle du niveau des sonores, EBU R128, sous un plafond de crête ([#43](https://github.com/dascritch/machincast/issues/43)).
+- [metadata](metadata/README.md) : les métadonnées des émissions et de la radio, liens, textes, adresses e-mail et images, publiées par le push et dans les calendriers exportés ([#649](https://github.com/dascritch/machincast/issues/649)).
+- [push](push/README.md) : les informations de l'antenne, événement et titre, poussées vers les partenaires de la station à chaque changement, d'après un template Jinja2, en HTTP ou par un implant PHP posé sur un site ([#665](https://github.com/dascritch/machincast/issues/665), [#123](https://github.com/dascritch/machincast/issues/123)).
+- [rerun](rerun/README.md) : les rediffusions, qui rejouent la session précédente d'une émission ou d'un spécial, ses mêmes sonores ou sa liste ([#664](https://github.com/dascritch/machincast/issues/664)).
+- [rotation_audit](rotation_audit/README.md) : l'audit des rotations, le temps estimé entre deux passages d'un même titre de chaque banque, comparé à la rotation visée, signalé dans la fiche de la banque ([#433](https://github.com/dascritch/machincast/issues/433)).
+- [streaming](streaming/README.md) : la diffusion de l'antenne en stream vers des relais Icecast, en MP3, Ogg Vorbis ou AAC, avec le texte public de chaque sonore pour titre ([#386](https://github.com/dascritch/machincast/issues/386)).
+- [timely_station_id](timely_station_id/README.md) : un station ID environ tous les quarts d'heure, quelle que soit la durée des morceaux ([#460](https://github.com/dascritch/machincast/issues/460)).

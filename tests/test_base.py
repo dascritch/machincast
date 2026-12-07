@@ -2,6 +2,7 @@
 
 import ast
 import logging
+import os
 import random
 import re
 import stat
@@ -16,6 +17,7 @@ import pytest
 from _pytest.capture import CaptureResult
 from pytest_bdd import given, parsers, scenarios, then, when
 
+from machincast import log
 from machincast.audio import Plugin, UnavailableAudioOutput, create_output, play_test_sound
 from machincast.clock import FixedClock, SystemClock
 from machincast.configuration import AudioOutput, InvalidConfiguration, load
@@ -311,6 +313,41 @@ def created_log_directory(log_directory: Path) -> None:
 	log_directory.mkdir()
 
 
+def _without_writing(monkeypatch: pytest.MonkeyPatch, forbidden: Path) -> None:
+	"""Le répertoire des logs, que l'exécutable ne peut pas écrire : comme le compte du serveur intranet. Les tests
+	tournent parfois en root, que os.access ne refuse jamais."""
+	access = os.access
+
+	def refused(path: Any, mode: int, **options: Any) -> bool:
+		if (Path(path) == forbidden) and (mode & os.W_OK):
+			return False
+		return access(path, mode, **options)
+
+	monkeypatch.setattr(log.os, "access", refused)
+
+
+@given("le répertoire des logs créé, que l'exécutable ne peut pas écrire")
+def read_only_log_directory(log_directory: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+	log_directory.mkdir()
+	_without_writing(monkeypatch, log_directory)
+
+
+@given(
+	parsers.parse(
+		"le répertoire des logs créé, que l'exécutable ne peut pas écrire, avec « {name} », qu'il peut écrire"
+	)
+)
+def prepared_log_file(log_directory: Path, monkeypatch: pytest.MonkeyPatch, name: str) -> None:
+	log_directory.mkdir()
+	(log_directory / name).touch()
+	_without_writing(monkeypatch, log_directory)
+
+
+@then("le répertoire des logs est vide")
+def empty_log_directory(log_directory: Path) -> None:
+	assert list(log_directory.iterdir()) == []
+
+
 @then(parsers.re(r"le fichier « (?P<name>[^»]+) » du répertoire des logs contient (?P<lines>«.+»)$"))
 def log_file_lines(log_directory: Path, name: str, lines: str) -> None:
 	expected = []
@@ -344,6 +381,41 @@ def emit(information: str, anomaly: str) -> None:
 	log = logging.getLogger("machincast.trial")
 	log.info(information)
 	log.warning(anomaly)
+
+
+@when(parsers.parse("le code journalise l'erreur « {text} » d'une division par zéro"))
+def logged_exception(text: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/574"""
+	try:
+		_ = 1 / 0
+	except ZeroDivisionError:
+		logging.getLogger("machincast.trial").exception(text)
+
+
+def _with_traceback(content: str, first: str) -> None:
+	"""La ligne horodatée, puis le traceback de l'exception, jusqu'à sa dernière ligne."""
+	lines = without_timestamp(content.splitlines()[0] + "\n").splitlines() + content.splitlines()[1:]
+	assert lines[0] == first, content
+	assert lines[1] == "Traceback (most recent call last):", content
+	assert "_ = 1 / 0" in content, content
+	assert lines[-1] == "ZeroDivisionError: division by zero", content
+
+
+@then(parsers.parse("la sortie d'erreur commence par « {first} », puis donne le traceback de la division par zéro"))
+def error_with_traceback(capsys: pytest.CaptureFixture[str], first: str) -> None:
+	_with_traceback(capsys.readouterr().err, first)
+
+
+@then(
+	parsers.parse(
+		"le fichier « {name} » du répertoire des logs commence par « {first} », puis donne le traceback de la division"
+		" par zéro"
+	)
+)
+def file_with_traceback(log_directory: Path, name: str, first: str) -> None:
+	for handler in logging.getLogger("machincast").handlers:
+		handler.flush()
+	_with_traceback((log_directory / name).read_text(encoding="utf-8"), first)
 
 
 @then(parsers.parse("la sortie standard contient seulement « {text} »"))
@@ -575,6 +647,56 @@ def interface_without_queries() -> None:
 				executed.append(node.lineno)
 		if (qt) and (executed):
 			faults.append(f"{path.name}:{executed[0]}")
+	assert not faults, faults
+
+
+QUERY_MODULES = (
+	"player/queries.py",
+	"indexer/queries.py",
+	"webserver/queries.py",
+	"interface/queries/",
+	"admin_queries.py",
+	"shared/queries.py",
+	"plugins/queries.py",
+	# open_connection endosse le rôle (SET ROLE), avant toute requête.
+	"database.py",
+)
+"""Où s'écrivent les requêtes SQL, relatives à src/machincast (https://github.com/dascritch/machincast/issues/583)."""
+"""Les modules dont les requêtes restent à déplacer : la liste se vide, binaire après binaire."""
+SQL_TEXT = re.compile(
+	r"^\s*\(?\s*(SELECT|INSERT|UPDATE|DELETE|WITH|CREATE|ALTER|DROP|GRANT|REVOKE|SET|VACUUM|LOCK|NOTIFY|LISTEN"
+	r"|TRUNCATE|ANALYZE)\b"
+)
+"""Le début d'une chaîne SQL : un mot-clé en majuscules, comme le code les écrit. Sans COPY, que machincast.backup
+cherche dans le script de pg_restore, sans l'exécuter."""
+
+
+def _queries_outside(path: Path) -> list[int]:
+	"""Les lignes d'un module qui exécutent une requête ou écrivent une chaîne SQL."""
+	lines = []
+	for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+		executed = (
+			(isinstance(node, ast.Call))
+			and (isinstance(node.func, ast.Attribute))
+			and (node.func.attr in ("execute", "executemany"))
+		)
+		written = (isinstance(node, ast.Constant)) and (isinstance(node.value, str)) and (SQL_TEXT.match(node.value))
+		if (executed) or (written):
+			lines.append(node.lineno)
+	return sorted(lines)
+
+
+@then("aucune requête SQL n'est écrite ni exécutée hors des modules de requêtes")
+def queries_in_their_modules() -> None:
+	"""https://github.com/dascritch/machincast/issues/583 : un module de requêtes par binaire."""
+	package = ROOT / "src" / "machincast"
+	faults = []
+	for path in sorted(package.rglob("*.py")):
+		name = path.relative_to(package).as_posix()
+		if (not name.startswith("migrations/")) and (not name.startswith(QUERY_MODULES)):
+			lines = _queries_outside(path)
+			if lines:
+				faults.append(f"{name}:{lines[0]}")
 	assert not faults, faults
 
 

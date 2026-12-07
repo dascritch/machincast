@@ -1,0 +1,1443 @@
+"""Scénarios du plugin « push » (https://github.com/dascritch/machincast/issues/123).
+
+Les destinations et les publications sont des paramètres de la base de test, écrits au rôle de l'interface ; les envois partent vers un serveur
+HTTP local (tests/receiver.py). Le Pusher de Machin player est appelé directement, sans attendre son délai, avec une
+horloge fixe ; ses incidents s'écrivent au log, au rôle de la lecture. La fenêtre du plugin s'ouvre seule.
+"""
+
+import base64
+import dataclasses
+import json
+import re
+import shutil
+import socket
+import subprocess
+import time
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from typing import Any
+from zoneinfo import ZoneInfo
+
+import psycopg
+import pytest
+from machincast_push import antenna, implant, model, rendering, sending
+from machincast_push.antenna import Antenna, Item, Show
+from machincast_push.model import Destination, Document, Publication
+from machincast_push.pushing import FAILED, Incidents, Pusher, incident_message
+from machincast_push.rendering import Rendered
+from machincast_push.window import PushWindow
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtWidgets import (
+	QCheckBox,
+	QComboBox,
+	QFormLayout,
+	QLabel,
+	QLineEdit,
+	QListWidget,
+	QPushButton,
+	QSpinBox,
+	QWidget,
+)
+from pytest_bdd import given, parsers, scenarios, then, when
+from pytestqt.qtbot import QtBot
+from receiver import Receiver
+from tests.database_fixtures import configuration_test, sample_database_parameters
+
+from conftest import PLUGIN
+from machincast import plugins
+from machincast.clock import FixedClock
+from machincast.configuration import Configuration, Metadata, Parameters, Player
+from machincast.database import Role, open_connection
+from machincast.player.saving import record
+from machincast.shared import parameters
+from machincast.shared.colours import EVENT_COLOUR
+from machincast.shared.grid import SUBSTITUTIONS, Event, Replay, Substitution
+from machincast.shared.metadata import EVENT_METADATA
+
+scenarios(str(PLUGIN / "tests" / "features" / "push.feature"))
+
+Owner = psycopg.Connection[tuple[object, ...]]
+PARIS = ZoneInfo("Europe/Paris")
+NOW = datetime(2026, 12, 1, 8, tzinfo=PARIS)
+METADATA = Metadata(hide=False, public_text="Radio de test")
+JPEG = bytes.fromhex("ffd8ffe000104a46494600010100000100010000ffd9")
+"""Une image JPEG minimale, pour un document lu d'un fichier du poste."""
+PATIENCE = 10.0
+"""L'attente la plus longue d'un envoi, en secondes."""
+
+
+@dataclass
+class Context:
+	key: str | None = None
+	antenna: Antenna = field(default_factory=lambda: Antenna(now=NOW))
+	document: str | None = None
+	error: rendering.RenderingError | None = None
+	destination: Destination | None = None
+	content_type: str = "application/xml"
+	encoding: str = "utf-8"
+	images: Path | None = None
+	configuration_file: Path | None = None
+	local_root: Path | None = None
+	clock: FixedClock = field(default_factory=lambda: FixedClock(NOW))
+	pusher: Pusher | None = None
+	window: PushWindow | None = None
+	events: dict[str, int] = field(default_factory=dict)
+	sounds: dict[str, int] = field(default_factory=dict)
+	state: dict[str, Any] | None = None
+	read: Antenna | None = None
+	outcome: sending.Outcome | None = None
+	directory: Path | None = None
+	implanted: implant.Implant | None = None
+	rendered: Rendered | None = None
+
+
+@pytest.fixture
+def context() -> Iterator[Context]:
+	found = Context()
+	yield found
+	if found.pusher is not None:
+		found.pusher.close()
+
+
+@pytest.fixture
+def receiver(monkeypatch: pytest.MonkeyPatch) -> Iterator[Receiver]:
+	"""Le serveur local, joint sans le mandataire du poste."""
+	monkeypatch.setenv("no_proxy", "127.0.0.1,localhost")
+	monkeypatch.setenv("NO_PROXY", "127.0.0.1,localhost")
+	found = Receiver()
+	yield found
+	found.shut_down()
+
+
+def _player() -> psycopg.Connection[Any]:
+	return open_connection(*sample_database_parameters(), Role.PLAYBACK)
+
+
+def _interface() -> psycopg.Connection[Any]:
+	return open_connection(*sample_database_parameters(), Role.INTERFACE)
+
+
+def _write_incident(subject: str, reason: str, instant: datetime) -> None:
+	with _player() as connection:
+		record(connection, "incident", FAILED, incident_message(subject, reason), instant)
+
+
+def pusher(context: Context) -> Pusher:
+	if context.pusher is None:
+		context.pusher = Pusher(
+			connect=_player,
+			antenna=lambda _connection: context.antenna,
+			key=context.key,
+			clock=context.clock,
+			incidents=Incidents(_write_incident),
+			grid=lambda connection, days: antenna.grid_shows(connection, context.clock.now(), days),
+			settle=0.0,
+		)
+	return context.pusher
+
+
+def eventually(condition: Callable[[], bool], what: str) -> None:
+	"""Attend la condition, en sondant, PATIENCE secondes au plus."""
+	limit = time.monotonic() + PATIENCE
+	while not condition():
+		assert time.monotonic() < limit, what
+		time.sleep(0.02)
+
+
+def _moment(text: str) -> datetime | None:
+	if text == "":
+		return None
+	return datetime.fromisoformat(text).replace(tzinfo=PARIS)
+
+
+def _hour(text: str) -> datetime:
+	hours, minutes = text.split(":")
+	return NOW.replace(hour=int(hours), minute=int(minutes))
+
+
+# ─── Contexte ──────────────────────────────────────────────
+
+
+@given("une base de test vide")
+def database(empty_database: Owner) -> None:
+	return
+
+
+@given(parsers.parse("la clé des secrets « {key} »"))
+def secret_key(context: Context, key: str) -> None:
+	context.key = key
+
+
+@given("aucune clé des secrets")
+def no_secret_key(context: Context) -> None:
+	context.key = None
+
+
+@given("un serveur HTTP qui reçoit les envois")
+def server(receiver: Receiver) -> None:
+	return
+
+
+# ─── Templates ─────────────────────────────────────────────
+
+
+@given("l'antenne :")
+def on_air(context: Context, datatable: list[list[str]]) -> None:
+	events: dict[int, Item] = {}
+	titles: dict[int, Item] = {}
+	for what, rank, name, start, end in datatable[1:]:
+		item = Item(name.strip(), start=_moment(start.strip()), end=_moment(end.strip()))
+		if what.strip() == "event":
+			events[int(rank)] = item
+		else:
+			titles[int(rank)] = item
+	context.antenna = Antenna(now=NOW, events=events, titles=titles)
+
+
+@when("le template est rendu :")
+def rendered(context: Context, docstring: str) -> None:
+	try:
+		context.document = rendering.render(docstring, context.antenna)
+	except rendering.RenderingError as error:
+		context.error = error
+
+
+@then("le document est :")
+def document_is(context: Context, docstring: str) -> None:
+	assert context.error is None, context.error
+	assert context.document == docstring
+
+
+@then(parsers.parse("le rendu échoue à la ligne {line:d}, en disant « {reason} »"))
+def rendering_fails(context: Context, line: int, reason: str) -> None:
+	assert context.error is not None, context.document
+	assert context.error.line == line, context.error
+	assert reason in context.error.reason, context.error
+
+
+# ─── Envoi ─────────────────────────────────────────────────
+
+
+def _destination(context: Context, receiver: Receiver, name: str) -> Destination:
+	if (context.destination is None) or (context.destination.name != name):
+		context.destination = Destination(name=name, url=receiver.address(name), delay=0.0)
+	return context.destination
+
+
+@given(parsers.parse("la destination « {name} » :"))
+def destination_settings(context: Context, receiver: Receiver, name: str, datatable: list[list[str]]) -> None:
+	settings: dict[str, Any] = {}
+	for key, value in datatable[1:]:
+		settings[key] = value
+	settings["headers"] = tuple(settings.get("headers", "").split(","))
+	context.destination = dataclasses.replace(_destination(context, receiver, name), **settings)
+
+
+@given(parsers.parse("le document de type « {content_type} », en {encoding}"))
+def document_settings(context: Context, content_type: str, encoding: str) -> None:
+	context.content_type = content_type
+	context.encoding = encoding
+
+
+@given(parsers.parse("les secrets de la destination « {name} » :"))
+def destination_secrets(context: Context, receiver: Receiver, name: str, datatable: list[list[str]]) -> None:
+	secrets: dict[str, Any] = {model.SECRET_HEADERS: {}}
+	for key, value in datatable[1:]:
+		if key in (model.PASSWORD, model.TOKEN):
+			secrets[key] = value
+		else:
+			secrets[model.SECRET_HEADERS][key] = value
+	context.destination = dataclasses.replace(_destination(context, receiver, name), secrets=secrets)
+
+
+@given(parsers.parse("la destination « {name} », {count:d} tentatives, à {delay:d} seconde l'une de l'autre"))
+def destination_attempts(context: Context, receiver: Receiver, name: str, count: int, delay: int) -> None:
+	context.destination = dataclasses.replace(_destination(context, receiver, name), attempts=count, delay=float(delay))
+
+
+@given("le serveur répond 503 à toutes les demandes")
+@when("le serveur répond 503 à toutes les demandes")
+def always_failing(receiver: Receiver) -> None:
+	receiver.failures = -1
+
+
+@given("le serveur répond 503 à la première demande")
+def first_failing(receiver: Receiver) -> None:
+	receiver.failures = 1
+
+
+@when(parsers.re(r"la destination « (?P<name>[^»]+) » reçoit « (?P<document>[^»]+) »(?: à (?P<hour>\d\d:\d\d))?$"))
+def receives(context: Context, receiver: Receiver, name: str, document: str, hour: str | None) -> None:
+	"""Le document « onair.xml » de la publication « onair », envoyé à la destination."""
+	if hour is not None:
+		context.clock = FixedClock(_hour(hour))
+		if context.pusher is not None:
+			context.pusher.clock = context.clock
+	rendered = Rendered("onair.xml", context.content_type, document.encode(context.encoding))
+	context.outcome = pusher(context).deliver(_destination(context, receiver, name), "onair", (rendered,))
+
+
+@then(
+	parsers.parse(
+		"le serveur a reçu un {method}, de type « {content_type} », en {encoding}, avec l'en-tête « {header} » valant"
+		" « {value} »"
+	)
+)
+def received_one(receiver: Receiver, method: str, content_type: str, encoding: str, header: str, value: str) -> None:
+	(found,) = receiver.all()
+	assert (found.method, found.headers["Content-Type"], found.body, found.headers[header]) == (
+		method,
+		content_type,
+		"<titre>Café</titre>".encode(encoding),
+		value,
+	)
+	if (header == "Authorization") and (value.startswith("Basic ")):
+		assert base64.b64decode(value.removeprefix("Basic ")) == b"radio:secret"
+
+
+@then(parsers.parse("le serveur a reçu {count:d} demandes"))
+def received_count(receiver: Receiver, count: int) -> None:
+	eventually(lambda: len(receiver.all()) >= count, f"{count} demandes : {receiver.all()}")
+	assert len(receiver.all()) == count, receiver.all()
+
+
+def _incidents(empty_database: Owner) -> list[tuple[object, ...]]:
+	return empty_database.execute("SELECT kind, message FROM log WHERE level = 'incident' ORDER BY id").fetchall()
+
+
+@then(parsers.re(r"le log a (?P<count>\d+) incidents? « (?P<kind>[^»]+) » : « (?P<message>.+) »$"))
+def logged(empty_database: Owner, count: str, kind: str, message: str) -> None:
+	expected = []
+	for _index in range(int(count)):
+		expected.append((kind, message))
+	eventually(lambda: len(_incidents(empty_database)) >= int(count), f"incidents : {_incidents(empty_database)}")
+	assert _incidents(empty_database) == expected
+
+
+@then("le log n'a aucun incident")
+def nothing_logged(empty_database: Owner) -> None:
+	assert _incidents(empty_database) == []
+
+
+# ─── Machin player ─────────────────────────────────────────
+
+
+def _save(context: Context, scope: str, name: str, public: dict[str, Any], secret: dict[str, Any]) -> None:
+	with _interface() as connection, connection.transaction():
+		parameters.write(connection, (scope, name), public, secret, context.key)
+
+
+@given(parsers.parse("la destination « {name} », en HTTP, à l'adresse « {path} »"))
+def http_destination(context: Context, receiver: Receiver, name: str, path: str) -> None:
+	url = receiver.address(path.removeprefix("/"))
+	_save(context, model.DESTINATIONS, name, model.destination_public(Destination(name, url=url, delay=0.0)), {})
+
+
+def _publication(
+	context: Context,
+	name: str,
+	destinations: str,
+	documents: tuple[Document, ...],
+	*,
+	enabled: bool,
+	trigger: str = model.ON_AIR,
+	days: int = model.GRID_DAYS,
+	reruns: bool = False,
+) -> None:
+	names = tuple(re.findall(r"« ([^»]+) »", destinations))
+	publication = Publication(
+		name=name, enabled=enabled, trigger=trigger, destinations=names, documents=documents, days=days, reruns=reruns
+	)
+	_save(context, model.PUBLICATIONS, name, model.publication_public(publication), {})
+
+
+@given(
+	parsers.re(
+		r"la publication « (?P<name>[^»]+) »(?P<disabled>, désactivée)?, vers (?P<destinations>(?:« [^»]+ »(?:, )?)+),"
+		r" avec le document « (?P<filename>[^»]+) » : « (?P<template>.+) »$"
+	)
+)
+def one_document(
+	context: Context, name: str, disabled: str | None, destinations: str, filename: str, template: str
+) -> None:
+	_publication(context, name, destinations, (Document(filename, template),), enabled=disabled is None)
+
+
+@given(
+	parsers.re(
+		r"la publication « (?P<name>[^»]+) », déclenchée par la grille(?: sur (?P<days>\d+) jours)?"
+		r"(?P<reruns>, qui signale les rediffusions)?,"
+		r" vers (?P<destinations>(?:« [^»]+ »(?:, )?)+), avec le document « (?P<filename>[^»]+) » : « (?P<template>.+) »$"
+	)
+)
+def grid_document(
+	context: Context,
+	name: str,
+	days: str | None,
+	reruns: str | None,
+	destinations: str,
+	filename: str,
+	template: str,
+) -> None:
+	_publication(
+		context,
+		name,
+		destinations,
+		(Document(filename, template),),
+		enabled=True,
+		trigger=model.GRID,
+		days=int((days) or (model.GRID_DAYS)),
+		reruns=reruns is not None,
+	)
+
+
+@given(
+	parsers.re(
+		r"la publication « (?P<name>[^»]+) », vers (?P<destinations>(?:« [^»]+ »(?:, )?)+), avec les documents :$"
+	)
+)
+def documents(context: Context, name: str, destinations: str, datatable: list[list[str]]) -> None:
+	found = []
+	for filename, template in datatable[1:]:
+		found.append(Document(filename, template))
+	_publication(context, name, destinations, tuple(found), enabled=True)
+
+
+@given(parsers.parse("l'image « {name} » du poste"))
+def image(context: Context, tmp_path: Path, name: str) -> None:
+	context.images = tmp_path / "images"
+	context.images.mkdir()
+	(context.images / name).write_bytes(JPEG)
+
+
+@given(
+	parsers.re(
+		r"la publication « (?P<name>[^»]+) », vers (?P<destinations>(?:« [^»]+ »(?:, )?)+), avec le document"
+		r" « (?P<filename>[^»]+) », de type « (?P<content_type>[^»]+) », lu du fichier « (?P<template>.+) »$"
+	)
+)
+def file_document(
+	context: Context, name: str, destinations: str, filename: str, content_type: str, template: str
+) -> None:
+	assert context.images is not None
+	path_template = template.replace("{{ images }}", str(context.images))
+	document = Document(filename, path_template, source=model.FILE, content_type=content_type)
+	_publication(context, name, destinations, (document,), enabled=True)
+
+
+@when("Machin player annonce un nouveau titre")
+@when("Machin player annonce un nouvel événement")
+def announced(context: Context) -> None:
+	pusher(context).push()
+
+
+def _bodies(receiver: Receiver, path: str) -> list[bytes]:
+	found = []
+	for request in receiver.all():
+		if request.path == path:
+			found.append(request.body)
+	return found
+
+
+@then(parsers.parse("le serveur a reçu « {path} » : « {content} »"))
+def received_at(receiver: Receiver, path: str, content: str) -> None:
+	eventually(lambda: content.encode() in _bodies(receiver, path), f"{path} : {_bodies(receiver, path)}")
+
+
+@then(parsers.parse("le serveur a reçu « {path} », de type « {content_type} », l'image « {name} »"))
+def received_image(receiver: Receiver, path: str, content_type: str, name: str) -> None:
+	eventually(lambda: JPEG in _bodies(receiver, path), f"{path} : {_bodies(receiver, path)}")
+	for request in receiver.all():
+		if request.path == path:
+			assert request.headers["Content-Type"] == content_type
+
+
+@given(
+	parsers.re(
+		r"l'émission « (?P<name>[^»]+) », au nom public « (?P<public>[^»]+) »(?P<hides>, qui masque ses sonores)?,"
+		r" de (?P<start>\d\d:\d\d) à (?P<end>\d\d:\d\d)$"
+	)
+)
+def show(
+	context: Context, empty_database: Owner, name: str, public: str, hides: str | None, start: str, end: str
+) -> None:
+	row = empty_database.execute(
+		"INSERT INTO events (internal_name, public_name, priority, starts_at, ends_at, hide_metadata)"
+		" VALUES (%s, %s, 'show', %s, %s, %s) RETURNING id",
+		(name, public, _hour(start), _hour(end), hides is not None),
+	).fetchone()
+	assert row is not None
+	context.events[name] = int(str(row[0]))
+
+
+def _sound(context: Context, empty_database: Owner, name: str) -> tuple[int, str, str]:
+	artist, title = name.split(" – ")
+	if name not in context.sounds:
+		row = empty_database.execute(
+			"INSERT INTO sounds (type, location, artist, title) VALUES ('file', %s, %s, %s) RETURNING id",
+			(f"/srv/{title}.flac", artist, title),
+		).fetchone()
+		assert row is not None
+		context.sounds[name] = int(str(row[0]))
+	return context.sounds[name], artist, title
+
+
+@given(parsers.re(r"le passage (?P<how>terminé|en cours) de « (?P<name>[^»]+) » dans « (?P<event>[^»]+) »$"))
+def play(context: Context, empty_database: Owner, how: str, name: str, event: str) -> None:
+	sound, artist, title = _sound(context, empty_database, name)
+	count = empty_database.execute("SELECT count(*) FROM airplay").fetchone()
+	assert count is not None
+	start = NOW.replace(minute=int(str(count[0])))
+	empty_database.execute(
+		"INSERT INTO airplay (play_id, started_at, sound_id, event_id, artist, title, location)"
+		" VALUES (gen_random_uuid(), %s, %s, %s, %s, %s, %s)",
+		(start, sound, context.events[event], artist, title, f"/srv/{title}.flac"),
+	)
+	if how == "terminé":
+		empty_database.execute(
+			"UPDATE airplay SET ended_at = started_at + interval '1 minute', played_duration = interval '1 minute',"
+			" without_incident = true WHERE ended_at IS NULL"
+		)
+
+
+@given(
+	parsers.parse(
+		"l'état publié : en cours « {current} » dans « {event} », puis « {following} » dans « {following_event} »,"
+		" événement suivant « {next_event} »"
+	)
+)
+def published(
+	context: Context,
+	empty_database: Owner,
+	current: str,
+	event: str,
+	following: str,
+	following_event: str,
+	next_event: str,
+) -> None:
+	sound, artist, title = _sound(context, empty_database, current)
+	coming, coming_artist, coming_title = _sound(context, empty_database, following)
+	context.state = {
+		"current": {
+			"sound_id": sound,
+			"artist": artist,
+			"title": title,
+			"event_id": context.events[event],
+			"event_start": "2026-12-01T07:00:00",
+			"event_end": "2026-12-01T09:00:00",
+		},
+		"next": {
+			"sound_id": coming,
+			"artist": coming_artist,
+			"title": coming_title,
+			"event_id": context.events[following_event],
+			"duration": 180.0,
+		},
+		"next_event": {"id": context.events[next_event], "start": "2026-12-01T09:00:00", "end": "2026-12-01T09:15:00"},
+		"upcoming": [],
+	}
+
+
+@when("l'antenne est lue par Machin player")
+def read_by_player(context: Context) -> None:
+	with _player() as connection:
+		context.read = antenna.build(connection, context.state, METADATA, NOW)
+
+
+@then("l'antenne est :")
+def antenna_is(context: Context, datatable: list[list[str]]) -> None:
+	assert context.read is not None
+	found = [datatable[0]]
+	for what, items in (("event", context.read.events), ("title", context.read.titles)):
+		for rank in sorted(items, reverse=True):
+			if items[rank].name is not None:
+				found.append([what, str(rank), str(items[rank].name)])
+	assert found == datatable
+
+
+# ─── Fenêtre du plugin ─────────────────────────────────────
+
+
+@pytest.fixture
+def parent(qtbot: QtBot) -> Iterator[QWidget]:
+	widget = QWidget()
+	qtbot.addWidget(widget)
+	yield widget
+
+
+def _configuration(context: Context, tmp_path: Path) -> Configuration:
+	sample = configuration_test()
+	path = sample.path
+	if context.configuration_file is not None:
+		path = context.configuration_file
+	return dataclasses.replace(
+		sample,
+		path=path,
+		parameters=Parameters(key=context.key),
+		player=Player(state_socket=tmp_path / "absente.sock", intranet_socket=tmp_path / "absente-intranet.sock"),
+		metadata=METADATA,
+	)
+
+
+def window(context: Context) -> PushWindow:
+	assert context.window is not None
+	return context.window
+
+
+@when("la fenêtre du plugin s'ouvre")
+def opens(context: Context, parent: QWidget, tmp_path: Path) -> None:
+	context.window = PushWindow(_configuration(context, tmp_path), _interface, parent, FixedClock(NOW), popups=False)
+
+
+@when(parsers.re(r"je crée la destination « (?P<name>[^»]+) »$"))
+def creates_destination(context: Context, name: str) -> None:
+	window(context).destinations.create_destination(name)
+
+
+@when(parsers.parse("je crée la destination « {name} », à l'adresse du serveur HTTP « {path} »"))
+def creates_http_destination(context: Context, receiver: Receiver, name: str, path: str) -> None:
+	tab = window(context).destinations
+	tab.create_destination(name)
+	tab.url.setText(receiver.address(path.removeprefix("/")))
+	assert tab.save(), window(context).result.text()
+
+
+@when(parsers.parse("je choisis la destination « {name} »"))
+def chooses_destination(context: Context, name: str) -> None:
+	window(context).destinations.choose(name)
+
+
+def _field(form: QFormLayout, label: str) -> QWidget:
+	for row in range(form.rowCount()):
+		item = form.itemAt(row, QFormLayout.ItemRole.LabelRole)
+		if (item is not None) and (isinstance(item.widget(), QLabel)):
+			shown = item.widget()
+			assert isinstance(shown, QLabel)
+			if shown.text() == label:
+				field_item = form.itemAt(row, QFormLayout.ItemRole.FieldRole)
+				assert field_item is not None
+				return field_item.widget()
+	raise AssertionError(label)
+
+
+@when("je règle la destination :")
+def sets_destination(context: Context, datatable: list[list[str]]) -> None:
+	for label, value in datatable[1:]:
+		found = _field(window(context).destinations.form, label)
+		if isinstance(found, QComboBox):
+			index = found.findText(value)
+			assert index >= 0, value
+			found.setCurrentIndex(index)
+		else:
+			assert isinstance(found, QLineEdit)
+			found.setText(value)
+
+
+@when("j'enregistre la destination")
+def saves_destination(context: Context) -> None:
+	window(context).destinations.save()
+
+
+def _shown_fields(form: QFormLayout, start: str, end: str) -> str:
+	"""Les champs montrés du formulaire, de celui-là à celui-ci : leurs étiquettes, ou le texte d'un bouton seul."""
+	found = []
+	inside = False
+	for row in range(form.rowCount()):
+		label = form.itemAt(row, QFormLayout.ItemRole.LabelRole)
+		field = form.itemAt(row, QFormLayout.ItemRole.FieldRole)
+		spanning = form.itemAt(row, QFormLayout.ItemRole.SpanningRole)
+		text = ""
+		if (label is not None) and (isinstance(label.widget(), QLabel)):
+			text = label.widget().text()
+		if (text == "") and (spanning is not None) and (isinstance(spanning.widget(), QPushButton)):
+			text = spanning.widget().text()
+		if text == start:
+			inside = True
+		if (inside) and (text != "") and (form.isRowVisible(row)) and ((field is not None) or (spanning is not None)):
+			found.append(text)
+		if text == end:
+			inside = False
+	return ", ".join(found)
+
+
+@then(parsers.parse("la destination montre les champs « {fields} »"))
+def destination_fields(context: Context, fields: str) -> None:
+	assert _shown_fields(window(context).destinations.form, "Mode d'envoi", "Générer l'implant PHP…") == fields
+
+
+@when(parsers.parse("je règle le document : « {label} » vaut « {value} »"))
+def sets_document(context: Context, label: str, value: str) -> None:
+	found = _field(window(context).publications.form, label)
+	assert isinstance(found, QComboBox)
+	index = found.findText(value)
+	assert index >= 0, value
+	found.setCurrentIndex(index)
+
+
+@then(parsers.parse("le document montre les champs « {fields} »"))
+def document_fields(context: Context, fields: str) -> None:
+	assert _shown_fields(window(context).publications.form, "Nom du fichier", "Template") == fields
+
+
+@then(
+	parsers.parse(
+		"la destination « {name} » est en base, à l'adresse « {url} », avec le secret « {secret} » = « {value} »"
+	)
+)
+def destination_saved(context: Context, name: str, url: str, secret: str, value: str) -> None:
+	found = _stored(context, model.DESTINATIONS, name)
+	assert (found.public["url"], found.secret) == (url, {secret: value})
+
+
+@then(parsers.parse("le champ « {label} » est vide, et dit « {text} »"))
+def empty_field(context: Context, label: str, text: str) -> None:
+	found = _field(window(context).destinations.form, label)
+	assert isinstance(found, QLineEdit)
+	assert (found.text(), found.placeholderText()) == ("", text)
+
+
+def _stored(context: Context, scope: str, name: str) -> parameters.Parameter:
+	with _player() as connection, connection.transaction():
+		found = parameters.read(connection, scope, name, context.key)
+	assert found is not None
+	return found
+
+
+@when(parsers.parse("je crée la publication « {name} »"))
+def creates_publication(context: Context, name: str) -> None:
+	window(context).publications.create_publication(name)
+
+
+@when(parsers.parse("je coche la destination « {name} »"))
+def ticks(context: Context, name: str) -> None:
+	window(context).publications.tick_destination(name)
+
+
+@when(parsers.parse("j'ajoute le document « {filename} », au template « {template} »"))
+def adds_document(context: Context, filename: str, template: str) -> None:
+	tab = window(context).publications
+	tab.add_document(filename)
+	tab.template.setPlainText(template)
+
+
+@when("j'enregistre la publication")
+def saves_publication(context: Context) -> None:
+	window(context).publications.save()
+
+
+@then(
+	parsers.re(
+		r"la publication « (?P<name>[^»]+) » est en base, vers « (?P<destination>[^»]+) », avec les documents"
+		r" (?P<files>.+)$"
+	)
+)
+def publication_saved(context: Context, name: str, destination: str, files: str) -> None:
+	public = _stored(context, model.PUBLICATIONS, name).public
+	filenames = []
+	for document in public["documents"]:
+		filenames.append(document["filename"])
+	assert (public["destinations"], filenames) == ([destination], re.findall(r"« ([^»]+) »", files))
+
+
+@when(parsers.parse("je règle le template du document : « {template} »"))
+def sets_template(context: Context, template: str) -> None:
+	window(context).publications.template.setPlainText(template)
+
+
+@when(parsers.parse("je clique sur « {text} »"))
+def clicks(context: Context, text: str) -> None:
+	for button in window(context).findChildren(QPushButton):
+		if button.text() == text:
+			button.click()
+			return
+	raise AssertionError(text)
+
+
+@then(parsers.parse("l'aperçu montre « {text} »"))
+def preview_shows(context: Context, text: str) -> None:
+	assert window(context).publications.preview.toPlainText() == text
+
+
+@then(parsers.parse("l'aperçu dit « {text} »"))
+def preview_says(context: Context, text: str) -> None:
+	assert text in window(context).publications.preview.toPlainText()
+
+
+@then(parsers.parse("le résultat dit bientôt « {text} »"))
+def result_soon(context: Context, qtbot: QtBot, text: str) -> None:
+	"""Le résultat commence par ce texte : un test local y ajoute son répertoire."""
+	qtbot.waitUntil(lambda: window(context).result.text().startswith(text), timeout=int(PATIENCE * 1000))
+
+
+@then(parsers.parse("le résultat dit « {text} »"))
+def result_says(context: Context, text: str) -> None:
+	assert text in window(context).result.text()
+
+
+@then(parsers.parse("la portée « {scope} » n'a aucun paramètre"))
+def no_parameter(scope: str) -> None:
+	with _player() as connection, connection.transaction():
+		assert parameters.read_scope(connection, scope, None) == []
+
+
+# ─── Implant PHP (https://github.com/dascritch/machincast/issues/665) ───
+
+WORDS = re.compile(r"^implant_machincast_\w{4}\.php$", re.ASCII)
+TOKEN = re.compile(r"^\w{8}$", re.ASCII)
+
+
+def _free_port() -> int:
+	with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+		probe.bind(("127.0.0.1", 0))
+		return int(probe.getsockname()[1])
+
+
+@pytest.fixture
+def php_servers() -> Iterator[list[subprocess.Popen[bytes]]]:
+	"""Les serveurs PHP intégrés des scénarios, arrêtés à leur fin."""
+	if shutil.which("php") is None:
+		pytest.skip("php manquant : apt install php-cli")
+	servers: list[subprocess.Popen[bytes]] = []
+	yield servers
+	for server in servers:
+		server.terminate()
+		server.wait(timeout=10)
+
+
+def _serve(php_servers: list[subprocess.Popen[bytes]], directory: Path) -> str:
+	port = _free_port()
+	server = subprocess.Popen(
+		["php", "-S", f"127.0.0.1:{port}", "-t", str(directory)],
+		stdout=subprocess.DEVNULL,
+		stderr=subprocess.DEVNULL,
+	)
+	php_servers.append(server)
+
+	def listening() -> bool:
+		with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+			return probe.connect_ex(("127.0.0.1", port)) == 0
+
+	eventually(listening, "le serveur PHP n'écoute pas")
+	return f"http://127.0.0.1:{port}"
+
+
+@when("je génère l'implant PHP de la destination dans un répertoire")
+def generates(context: Context, tmp_path: Path) -> None:
+	context.directory = tmp_path / "site"
+	context.directory.mkdir()
+	found = window(context).destinations.generate_implant(context.directory)
+	assert found is not None, window(context).result.text()
+
+
+def _script(context: Context) -> Path:
+	assert context.directory is not None
+	(found,) = list(context.directory.iterdir())
+	return found
+
+
+@then("le répertoire a un script « implant_machincast_XXXX.php », XXXX de 4 caractères \\w")
+def script_named(context: Context) -> None:
+	assert WORDS.match(_script(context).name), _script(context).name
+
+
+@then(
+	parsers.parse(
+		"la destination « {name} » est en base, envoyée par l'implant PHP, avec sa clé publique et le nom du script"
+	)
+)
+def implant_saved(context: Context, name: str) -> None:
+	public = _stored(context, model.DESTINATIONS, name).public
+	assert (public["transport"], public["implant"]) == (model.IMPLANT, _script(context).name)
+	assert len(base64.b64decode(public["public_key"])) == 32
+
+
+@then(
+	parsers.parse(
+		"la destination « {name} » a, chiffrés, une clé privée et un jeton de 8 caractères \\w, que le script ne"
+		" contient pas"
+	)
+)
+def implant_secrets(context: Context, name: str) -> None:
+	secret = _stored(context, model.DESTINATIONS, name).secret
+	text = _script(context).read_text(encoding="utf-8")
+	assert len(base64.b64decode(secret[model.PRIVATE_KEY])) == 32
+	assert TOKEN.match(secret[model.IMPLANT_TOKEN])
+	assert secret[model.PRIVATE_KEY] not in text
+
+
+@then("le script embarque la clé publique de la destination et son jeton")
+def script_keys(context: Context) -> None:
+	stored = _stored(context, model.DESTINATIONS, "site")
+	text = _script(context).read_text(encoding="utf-8")
+	assert f"'{stored.public['public_key']}'" in text
+	assert f"'{stored.secret[model.IMPLANT_TOKEN]}'" in text
+
+
+@given(
+	parsers.re(
+		r"la destination « (?P<name>[^»]+) » envoyée par un implant PHP, servi par PHP"
+		r"(?P<directory>, à l'adresse de son répertoire)?$"
+	)
+)
+def served_implant(
+	context: Context, php_servers: list[subprocess.Popen[bytes]], tmp_path: Path, name: str, directory: str | None
+) -> None:
+	context.implanted = implant.new_implant()
+	context.directory = tmp_path / "site"
+	context.directory.mkdir()
+	(context.directory / context.implanted.name).write_text(implant.script(context.implanted), encoding="utf-8")
+	address = _serve(php_servers, context.directory)
+	secrets = {model.PRIVATE_KEY: context.implanted.private_key, model.IMPLANT_TOKEN: context.implanted.token}
+	context.destination = Destination(
+		name=name,
+		transport=model.IMPLANT,
+		url=_implant_url(address, context.implanted.name, directory=directory is not None),
+		attempts=1,
+		delay=0.0,
+		implant=context.implanted.name,
+		public_key=context.implanted.public_key,
+		secrets=secrets,
+	)
+	_save(context, model.DESTINATIONS, name, model.destination_public(context.destination), secrets)
+
+
+@then(parsers.parse("le répertoire de l'implant contient bientôt « {filename} » : « {content} »"))
+def deposited(context: Context, filename: str, content: str) -> None:
+	assert context.directory is not None
+	path = context.directory / filename
+
+	def written() -> bool:
+		return (path.is_file()) and (path.read_text(encoding="utf-8") == content)
+
+	eventually(written, f"{filename} dans {list(context.directory.iterdir())}")
+
+
+def _crafted(context: Context, deviation: str) -> sending.Outcome:
+	"""Un envoi à l'implant, écarté de ce qu'enverrait sa destination comme le dit le scénario."""
+	assert (context.destination is not None) and (context.implanted is not None)
+	token = context.implanted.token
+	private_key = context.implanted.private_key
+	instant = int(time.time())
+	files = {"onair.xml": b"<onair/>"}
+	query = f"?{token}"
+	found = re.match(r"au fichier « (.+) »$", deviation)
+	if found is not None:
+		files = {found.group(1): b"<onair/>"}
+	match deviation:
+		case "sans jeton":
+			query = ""
+		case "avec un autre jeton":
+			query = "?AAAAAAAA"
+		case "avec un second argument":
+			query = f"?{token}&a=1"
+		case "signé d'une autre clé":
+			private_key = implant.new_implant().private_key
+		case "signé il y a 10 minutes":
+			instant -= 600
+		case "sans fichier":
+			files = {}
+	body = implant.payload(files)
+	headers = implant.signed_headers(private_key, instant, body)
+	method = "POST"
+	if deviation == "en GET":
+		method = "GET"
+		body = b""
+	return sending.post(f"{context.destination.url}{query}", body, headers, method)
+
+
+@when(parsers.parse("l'implant reçoit un envoi {deviation}"))
+def implant_receives(context: Context, deviation: str) -> None:
+	context.outcome = _crafted(context, deviation)
+
+
+@then(parsers.parse("l'implant répond {code:d}"))
+def implant_code(context: Context, code: int) -> None:
+	assert context.outcome is not None
+	assert context.outcome.status == code, context.outcome
+
+
+@then("le répertoire de l'implant ne contient que son script")
+def only_script(context: Context) -> None:
+	assert (context.directory is not None) and (context.implanted is not None)
+	names = []
+	for path in context.directory.iterdir():
+		names.append(path.name)
+	assert names == [context.implanted.name]
+
+
+# ─── Onglets, noms des destinations, génération de l'implant ───
+
+
+@then(parsers.re(r"les onglets de la fenêtre sont (?P<names>.+)$"))
+def tab_names(context: Context, names: str) -> None:
+	tabs = window(context).tabs
+	found = []
+	for index in range(tabs.count()):
+		found.append(tabs.tabText(index))
+	assert found == re.findall(r"« ([^»]+) »", names)
+
+
+@then(parsers.parse("la destination « {name} » est en base, sous le nom « {label} »"))
+def destination_label(context: Context, name: str, label: str) -> None:
+	assert _stored(context, model.DESTINATIONS, name).public["label"] == label
+
+
+def _texts(widget: QListWidget) -> list[str]:
+	found = []
+	for row in range(widget.count()):
+		found.append(widget.item(row).text())
+	return found
+
+
+@then(parsers.parse("la liste des destinations montre « {label} »"))
+def destination_listed(context: Context, label: str) -> None:
+	assert _texts(window(context).destinations.destination_list) == [label]
+
+
+@then(parsers.parse("la publication propose de cocher « {label} »"))
+def destination_offered(context: Context, label: str) -> None:
+	assert _texts(window(context).publications.destination_checks) == [label]
+
+
+@then("le bouton « Générer l'implant PHP… » est inactif")
+def generate_disabled(context: Context) -> None:
+	assert not window(context).destinations.implant_button.isEnabled()
+
+
+@then("le répertoire de l'implant est vide")
+def empty_directory(context: Context) -> None:
+	assert context.directory is not None
+	assert list(context.directory.iterdir()) == []
+
+
+@when("je génère l'implant PHP sans destination dans un répertoire")
+def generates_without_destination(context: Context, tmp_path: Path) -> None:
+	context.directory = tmp_path / "site"
+	context.directory.mkdir()
+	assert window(context).destinations.generate_implant(context.directory) is None
+
+
+@given("un machincast.toml sans clé des secrets, que la fenêtre lit à son ouverture")
+def file_without_key(context: Context, tmp_path: Path) -> None:
+	context.key = None
+	context.configuration_file = tmp_path / "machincast.toml"
+	context.configuration_file.write_text(configuration_test().path.read_text(encoding="utf-8"), encoding="utf-8")
+
+
+@when(parsers.parse("./install.sh écrit dans ce machincast.toml la clé des secrets « {key} »"))
+def install_writes_key(context: Context, key: str) -> None:
+	assert context.configuration_file is not None
+	text = context.configuration_file.read_text(encoding="utf-8")
+	context.configuration_file.write_text(f'{text}\n[parameters]\nkey = "{key}"\n', encoding="utf-8")
+	context.key = key
+
+
+def _tab(context: Context, title: str) -> Any:
+	if title == "Destinations":
+		return window(context).destinations
+	return window(context).publications
+
+
+@then(parsers.re(r"l'onglet « (?P<title>[^»]+) » cache son formulaire, et dit « (?P<text>.+) »$"))
+def form_hidden(context: Context, title: str, text: str) -> None:
+	tab = _tab(context, title)
+	assert (tab.editor.isHidden(), tab.empty_hint.isHidden(), tab.empty_hint.text()) == (True, False, text)
+	assert not tab.delete_button.isEnabled()
+
+
+@then(parsers.parse("l'onglet « {title} » montre son formulaire"))
+def form_shown(context: Context, title: str) -> None:
+	tab = _tab(context, title)
+	assert (tab.editor.isHidden(), tab.empty_hint.isHidden(), tab.delete_button.isEnabled()) == (False, True, True)
+
+
+# ─── Test local et « Tester la destination » ───
+
+
+@given("le répertoire des tests locaux dans le répertoire du scénario")
+def local_root(context: Context, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+	context.local_root = tmp_path / "tmp"
+	monkeypatch.setattr(sending, "LOCAL_ROOT", context.local_root)
+
+
+@given(parsers.parse("la destination « {name} », en test local"))
+def local_destination(context: Context, name: str) -> None:
+	context.destination = Destination(name, transport=model.LOCAL, attempts=1, delay=0.0)
+	_save(context, model.DESTINATIONS, name, model.destination_public(context.destination), {})
+
+
+@when(parsers.parse("la destination « {name} » reçoit le document « {filename} »"))
+def receives_document(context: Context, name: str, filename: str) -> None:
+	assert (context.destination is not None) and (context.destination.name == name)
+	context.outcome = sending.attempt(context.destination, (Rendered(filename, "application/xml", b"<x/>"),))
+
+
+@then(parsers.parse("l'envoi échoue, en disant « {reason} »"))
+def sending_fails(context: Context, reason: str) -> None:
+	assert context.outcome is not None
+	assert (context.outcome.success, reason in context.outcome.reason) == (False, True), context.outcome
+
+
+@then(parsers.parse("le répertoire des tests locaux n'a pas de « {filename} »"))
+def nowhere(context: Context, filename: str) -> None:
+	assert context.local_root is not None
+	assert list(context.local_root.parent.rglob(filename)) == []
+
+
+def _local(name: str) -> Path:
+	return sending.local_directory(Destination(name))
+
+
+@then(parsers.parse("le répertoire local de « {name} » contient bientôt « {filename} » : « {content} »"))
+def locally_written(name: str, filename: str, content: str) -> None:
+	path = _local(name) / filename
+
+	def written() -> bool:
+		return (path.is_file()) and (path.read_text(encoding="utf-8") == content)
+
+	eventually(written, f"{path}")
+
+
+def _trial(path: Path) -> bool:
+	"""Le document d'essai de « Tester la destination » est là."""
+	return (path.is_file()) and (json.loads(path.read_text(encoding="utf-8"))["machincast"] == "test")
+
+
+@then(parsers.parse("le répertoire local de « {name} » contient bientôt le document d'essai « {filename} »"))
+def local_trial(name: str, filename: str) -> None:
+	eventually(lambda: _trial(_local(name) / filename), f"{_local(name) / filename}")
+
+
+@then(parsers.parse("le répertoire de l'implant contient bientôt le document d'essai « {filename} »"))
+def implant_trial(context: Context, filename: str) -> None:
+	assert context.directory is not None
+	directory = context.directory
+	eventually(lambda: _trial(directory / filename), f"{directory / filename}")
+
+
+@then(parsers.parse("le serveur a reçu « {path} », le document d'essai"))
+def received_trial(receiver: Receiver, path: str) -> None:
+	def arrived() -> bool:
+		for body in _bodies(receiver, path):
+			if json.loads(body)["machincast"] == "test":
+				return True
+		return False
+
+	eventually(arrived, f"{path} : {_bodies(receiver, path)}")
+
+
+def _implant_url(address: str, name: str, *, directory: bool) -> str:
+	"""L'adresse du script, ou celle de son répertoire seul, l'erreur courante."""
+	if directory:
+		return f"{address}/"
+	return f"{address}/{name}"
+
+
+@then("le nom du script se sélectionne dans la fenêtre")
+def selectable_name(context: Context) -> None:
+	note = window(context).destinations.implant_note
+	assert _script(context).name in note.text()
+	assert note.textInteractionFlags() & Qt.TextInteractionFlag.TextSelectableByMouse
+
+
+@then("le presse-papiers contient le nom du script")
+def clipboard(context: Context) -> None:
+	assert QGuiApplication.clipboard().text() == _script(context).name
+
+
+@then("le résultat dit le nom du script")
+def result_names_script(context: Context) -> None:
+	assert context.implanted is not None
+	assert context.implanted.name in window(context).result.text()
+
+
+# ─── Grille antenne (https://github.com/dascritch/machincast/issues/303) ───
+
+WEEK = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+
+
+def _at(day: str, hour: str) -> datetime:
+	return datetime.fromisoformat(f"{day}T{hour}").replace(tzinfo=PARIS)
+
+
+@given("la grille :")
+def grid(context: Context, datatable: list[list[str]]) -> None:
+	shows = []
+	for number, (name, priority, start, end) in enumerate(datatable[1:]):
+		begins = datetime.fromisoformat(start.strip()).replace(tzinfo=PARIS)
+		shows.append(
+			Show(
+				name=name.strip(),
+				public_name=name.strip(),
+				internal_name=name.strip(),
+				priority=priority.strip(),
+				start=begins,
+				end=datetime.fromisoformat(end.strip()).replace(tzinfo=PARIS),
+				event=number + 1,
+				uid=f"{number + 1}-{begins:%Y%m%d%H%M}@machincast",
+			)
+		)
+	context.antenna = dataclasses.replace(context.antenna, shows=tuple(shows))
+
+
+@when(parsers.parse("le document « {filename} » de type « {content_type} » est rendu :"))
+def document_rendered(context: Context, filename: str, content_type: str, docstring: str) -> None:
+	document = Document(filename, docstring, content_type=content_type)
+	context.rendered = rendering.render_document(document, context.antenna)
+
+
+@then("le document rendu a ses lignes finies par CRLF, et aucune de plus de 75 octets")
+def folded(context: Context) -> None:
+	assert context.rendered is not None
+	content = context.rendered.content
+	assert content.endswith(b"\r\n"), content
+	lines = content.split(b"\r\n")[:-1]
+	for line in lines:
+		assert (b"\n" not in line) and (len(line) <= rendering.FOLD), line
+
+
+@then(parsers.parse("le document rendu, déplié, contient « {text} »"))
+def unfolded_contains(context: Context, text: str) -> None:
+	assert context.rendered is not None
+	unfolded = context.rendered.content.decode("utf-8").replace("\r\n ", "")
+	assert text in unfolded, unfolded
+
+
+def _event(
+	empty_database: Owner, name: str, public: str | None, priority: str, start: datetime, end: datetime, days: list[str]
+) -> int:
+	row = empty_database.execute(
+		"INSERT INTO events (internal_name, public_name, priority, starts_at, ends_at, recurrence_days)"
+		" VALUES (%s, %s, %s, %s, %s, %s::weekday[]) RETURNING id",
+		(name, public, priority, start, end, days),
+	).fetchone()
+	assert row is not None
+	return int(str(row[0]))
+
+
+@given(
+	parsers.parse(
+		"dans la base, l'émission « {name} », au nom public « {public} », chaque jour de {start} à {end}, depuis le {day}"
+	)
+)
+def daily_show(context: Context, empty_database: Owner, name: str, public: str, start: str, end: str, day: str) -> None:
+	context.events[name] = _event(empty_database, name, public, "show", _at(day, start), _at(day, end), WEEK)
+
+
+@given(parsers.parse("dans la base, l'émission « {name} » a sa session du {day} annulée"))
+def skipped(context: Context, empty_database: Owner, name: str, day: str) -> None:
+	empty_database.execute("INSERT INTO event_skips (event_id, day) VALUES (%s, %s)", (context.events[name], day))
+
+
+@given(parsers.parse("dans la base, le spécial « {name} », le {day} de {start} à {end}"))
+def special(context: Context, empty_database: Owner, name: str, day: str, start: str, end: str) -> None:
+	context.events[name] = _event(empty_database, name, None, "special", _at(day, start), _at(day, end), [])
+
+
+@given(parsers.parse("dans la base, le fil musical « {name} », chaque jour de {start} à {end}"))
+def feed(context: Context, empty_database: Owner, name: str, start: str, end: str) -> None:
+	day = NOW.date().isoformat()
+	context.events[name] = _event(
+		empty_database, name, None, "background_programming", _at(day, start), _at(day, end), WEEK
+	)
+
+
+@when(parsers.parse("Machin player relit la grille, le {day} à {hour}"))
+def grid_reread(context: Context, day: str, hour: str) -> None:
+	context.clock = FixedClock(_at(day, hour))
+	if context.pusher is not None:
+		context.pusher.clock = context.clock
+	pusher(context).push(model.GRID)
+
+
+@then(parsers.parse("le répertoire local de « {name} » contient bientôt « {filename} » :"))
+def locally_written_lines(name: str, filename: str, docstring: str) -> None:
+	path = _local(name) / filename
+
+	def written() -> bool:
+		return (path.is_file()) and (path.read_text(encoding="utf-8").removesuffix("\n") == docstring)
+
+	eventually(written, f"{path}")
+
+
+@then(parsers.parse("le répertoire local de « {name} » a bientôt « {filename} », qui contient :"))
+def locally_written_parts(name: str, filename: str, datatable: list[list[str]]) -> None:
+	"""https://github.com/dascritch/machincast/issues/715"""
+	path = _local(name) / filename
+	eventually(path.is_file, f"{path}")
+	text = path.read_text(encoding="utf-8")
+	for (part,) in datatable[1:]:
+		assert part.strip() in text, part
+
+
+@then(parsers.parse("« {filename} » de « {name} » n'a pas de script"))
+def without_script(filename: str, name: str) -> None:
+	assert "<script" not in (_local(name) / filename).read_text(encoding="utf-8")
+
+
+@when(parsers.parse("j'ajoute un document du modèle « {label} »"))
+def adds_example(context: Context, label: str) -> None:
+	window(context).publications.add_document_from(label)
+
+
+@then(parsers.parse("le document ajouté est « {filename} », de type « {content_type} »"))
+def example_added(context: Context, filename: str, content_type: str) -> None:
+	tab = window(context).publications
+	assert (tab.filename.text(), tab.content_type.currentText()) == (filename, content_type)
+
+
+@when(parsers.parse("je règle le déclencheur « {label} »"))
+def sets_trigger(context: Context, label: str) -> None:
+	combo = window(context).publications.trigger
+	index = combo.findText(label)
+	assert index >= 0, label
+	combo.setCurrentIndex(index)
+
+
+@then(parsers.parse("la publication « {name} » est en base, déclenchée par « {trigger} », sur {days:d} jours"))
+def trigger_saved(context: Context, name: str, trigger: str, days: int) -> None:
+	public = _stored(context, model.PUBLICATIONS, name).public
+	assert (public["trigger"], public["days"]) == (trigger, days)
+
+
+@when(parsers.parse("je règle la grille publiée sur {days:d} jours"))
+def sets_days(context: Context, days: int) -> None:
+	window(context).publications.days.setValue(days)
+
+
+@then(parsers.parse("le champ « {label} » est masqué"))
+def hidden_field(context: Context, label: str) -> None:
+	tab = window(context).publications
+	assert not tab.form.isRowVisible(_field(tab.form, label))
+
+
+@then(parsers.parse("le champ « {label} » montre « {text} »"))
+def field_shows(context: Context, label: str, text: str) -> None:
+	tab = window(context).publications
+	found = _field(tab.form, label)
+	assert tab.form.isRowVisible(found)
+	assert isinstance(found, QSpinBox)
+	assert found.text() == text
+
+
+def _colouring(colours: dict[str, str], by_priority: dict[str, str]) -> Callable[[Any], str | None]:
+	"""La réponse d'un plugin au point « grid.event_colour » : la couleur d'un événement, par son nom interne, sinon
+	celle de sa priorité."""
+
+	def answer(data: Any) -> str | None:
+		event = data.get("event")
+		if event is not None:
+			with _player() as connection:
+				row = connection.execute("SELECT internal_name FROM events WHERE id = %s", (event,)).fetchone()
+			if (row is not None) and (str(row[0]) in colours):
+				return colours[str(row[0])]
+		return by_priority.get(str(data.get("priority")))
+
+	return answer
+
+
+@given(parsers.re(r"un plugin qui colore (?P<pairs>(?:« [^»]+ » en « [^»]+ »(?:, )?)+), et rien d'autre$"))
+def colouring_events(pairs: str) -> None:
+	colours = dict(re.findall(r"« ([^»]+) » en « ([^»]+) »", pairs))
+	plugins.active().points.subscribe("couleurs", EVENT_COLOUR, _colouring(colours, {}))
+
+
+@given(parsers.parse("un plugin qui colore les émissions en « {show} » et les spéciaux en « {special} »"))
+def colouring_priorities(show: str, special: str) -> None:
+	plugins.active().points.subscribe("couleurs", EVENT_COLOUR, _colouring({}, {"show": show, "special": special}))
+
+
+# ─── Métadonnées (https://github.com/dascritch/machincast/issues/649) ───
+
+
+@given(parsers.parse("un plugin qui donne à « {name} » le podcast « {value} », et rien d'autre"))
+def giving_metadata(name: str, value: str) -> None:
+	def answer(data: Any) -> dict[str, str]:
+		event = data.get("event")
+		if event is None:
+			return {"podcast": "", "sponsor": ""}
+		with _player() as connection:
+			row = connection.execute("SELECT internal_name FROM events WHERE id = %s", (event,)).fetchone()
+		if (row is not None) and (str(row[0]) == name):
+			return {"podcast": value}
+		return {}
+
+	plugins.active().points.subscribe("metadata", EVENT_METADATA, answer)
+
+
+@given(parsers.parse("un plugin qui donne à la radio le podcast « {value} »"))
+def station_metadata(value: str) -> None:
+	def answer(data: Any) -> dict[str, str]:
+		if data.get("event") is None:
+			return {"podcast": value}
+		return {}
+
+	plugins.active().points.subscribe("metadata", EVENT_METADATA, answer)
+
+
+@given("l'antenne d'exemple")
+def sample_antenna(context: Context) -> None:
+	context.antenna = antenna.sample(NOW)
+
+
+# ─── Rediffusions (https://github.com/dascritch/machincast/issues/664) ───
+
+
+@given(parsers.parse("un plugin qui fait rejouer à « {rerun} » la session de « {source} » de la veille"))
+def replaying(context: Context, rerun: str, source: str) -> None:
+	"""Le plugin des rediffusions, imité : l'occurrence rejoue la session de la veille de sa source."""
+	rerun_id = context.events[rerun]
+	source_id = context.events[source]
+
+	def replays(event: Event, day: date) -> Replay | None:
+		if event.id != rerun_id:
+			return None
+		return Replay(source_id, day - timedelta(days=1), sounds=True)
+
+	found = Substitution(lambda _event: frozenset(), lambda _event, _day: None, replaying=replays)
+	plugins.active().points.subscribe("rediffusion", SUBSTITUTIONS, lambda _data: found)
+
+
+@then(parsers.parse("le fichier local « {filename} » de « {name} » contient la ligne « {line} »"))
+def local_line(name: str, filename: str, line: str) -> None:
+	path = _local(name) / filename
+
+	def written() -> bool:
+		return (path.is_file()) and (line in path.read_text(encoding="utf-8").splitlines())
+
+	eventually(written, f"{path}")
+
+
+def _box(context: Context, label: str) -> QCheckBox:
+	tab = window(context).publications
+	for box in tab.findChildren(QCheckBox):
+		if box.text() == label:
+			return box
+	raise AssertionError(label)
+
+
+@then(parsers.parse("la case « {label} » est masquée"))
+def box_hidden(context: Context, label: str) -> None:
+	tab = window(context).publications
+	assert not tab.form.isRowVisible(_box(context, label))
+
+
+@when(parsers.re(r"je (?P<gesture>coche|décoche) « (?P<label>.+) »$"))
+def tick_box(context: Context, gesture: str, label: str) -> None:
+	box = _box(context, label)
+	assert window(context).publications.form.isRowVisible(box)
+	box.setChecked(gesture == "coche")
+
+
+@then(parsers.parse("la publication « {name} » est en base, et signale les rediffusions"))
+def reruns_saved(context: Context, name: str) -> None:
+	assert _stored(context, model.PUBLICATIONS, name).public["reruns"] is True
+
+
+@then(parsers.parse("l'aperçu ne dit pas « {text} »"))
+def preview_silent(context: Context, text: str) -> None:
+	preview = window(context).publications.preview.toPlainText()
+	assert (preview != "") and (text not in preview), preview

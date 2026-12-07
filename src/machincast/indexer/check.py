@@ -12,10 +12,13 @@ Les streams ne sont jamais vérifiés. Un fichier sain enregistre sa durée, la 
 du fichier. L'état du sonore suit le verdict (https://github.com/dascritch/machincast/issues/66) :
 
 	apercu    + sain         →  actif
-	apercu, actif + défectueux  →  errone, ou supprime si le fichier est introuvable
-	errone    + sain         →  actif : l'indexeur rétablit ce qu'il a lui-même posé
-	errone    + introuvable  →  supprime
-	desactive, expire, supprime : jamais modifiés par l'indexeur, qui signale quand même le fichier défectueux
+	apercu, actif + défectueux  →  errone, ou introuvable si le fichier est introuvable
+	errone, introuvable + sain  →  actif : l'indexeur rétablit ce qu'il a lui-même posé
+	errone    + introuvable  →  introuvable
+	desactive, expire : jamais modifiés par l'indexeur, qui signale quand même le fichier défectueux
+
+Un fichier revenu rend son sonore introuvable actif, et les sonores d'un répertoire de banque absent, comme un disque
+pas encore monté, ne sont pas vérifiés : ils restent dans leur état (https://github.com/dascritch/machincast/issues/563).
 
 Un fichier sain met aussi à jour l'artiste, le titre et les clés de music_metadata tenues par l'indexeur,
 depuis ses tags (https://github.com/dascritch/machincast/issues/8) ; un tag absent vide le champ correspondant.
@@ -43,13 +46,13 @@ from typing import Any
 
 import psycopg
 from psycopg.rows import TupleRow
-from psycopg.types.json import Jsonb
 
 from machincast import crash
 from machincast.configuration import SILENCE_THRESHOLD
-from machincast.conversion import duration_or_none, list_or_none
+from machincast.conversion import duration_or_none
 from machincast.fingerprint import audited_since_modification, file_state, modified
 from machincast.i18n import _, decimal, ngettext
+from machincast.indexer import plugin_points, queries
 from machincast.indexer.audit import Anomaly
 from machincast.indexer.decoding import Check, Checker, FileState, UnavailableDecoder, check_file
 from machincast.indexer.file_type import Kind, kind, type_mime
@@ -85,7 +88,7 @@ class SoundState(StrEnum):
 
 LABELS = {
 	SoundState.PREVIEW: _("preview"),
-	SoundState.ACTIVE: "actif",
+	SoundState.ACTIVE: _("active"),
 	SoundState.DISABLED: _("disabled"),
 	SoundState.EXPIRED: _("expired"),
 	SoundState.CORRUPT: _("corrupt"),
@@ -176,7 +179,13 @@ def report_detail(report: Report) -> str:
 
 def new_state(state: SoundState, verdict: FileState) -> SoundState:
 	"""État du sonore après la vérification de son fichier."""
-	if state not in (SoundState.PREVIEW, SoundState.ACTIVE, SoundState.CORRUPT, SoundState.UNSUPPORTED):
+	if state not in (
+		SoundState.PREVIEW,
+		SoundState.ACTIVE,
+		SoundState.CORRUPT,
+		SoundState.UNSUPPORTED,
+		SoundState.DELETED,
+	):
 		return state
 	if verdict is FileState.HEALTHY:
 		return SoundState.ACTIVE
@@ -236,7 +245,8 @@ def check_sounds(
 	"""
 	if report is None:
 		report = Report(full_audit=full_audit)
-	for line in _sounds(connection, identifiers):
+	absent = absent_directories(connection)
+	for line in _sounds(connection, identifiers, absent):
 		if (stop is not None) and (stop.is_set()):
 			break
 		try:
@@ -259,26 +269,48 @@ def check_sounds(
 	return report
 
 
+def absent_directories(connection: psycopg.Connection[TupleRow]) -> list[Path]:
+	"""Les répertoires des banques qui ne sont pas là, comme un disque pas encore monté : leurs sonores ne sont pas
+	vérifiés, pour ne pas les déclarer introuvables (https://github.com/dascritch/machincast/issues/563). Le journal
+	le dit, une fois par répertoire."""
+	with connection.transaction():
+		rows = queries.directories(connection)
+	absent = []
+	for (directory,) in rows:
+		path = Path(str(directory))
+		if (path.is_absolute()) and (not path.is_dir()):
+			log.warning(_("{directory}: bank directory not found, its sounds are not checked").format(directory=path))
+			absent.append(path)
+	return absent
+
+
+def _under(path: Path, directories: list[Path]) -> bool:
+	for directory in directories:
+		if path.is_relative_to(directory):
+			return True
+	return False
+
+
 BATCH = 500
 """Les sonores que la vérification lit à la fois : la mémoire ne croît pas avec leur nombre
 (https://github.com/dascritch/machincast/issues/390)."""
 
 
-def _sounds(connection: psycopg.Connection[TupleRow], identifiers: Collection[int] | None) -> Iterator[TupleRow]:
+def _sounds(
+	connection: psycopg.Connection[TupleRow], identifiers: Collection[int] | None, absent: list[Path]
+) -> Iterator[TupleRow]:
 	"""Les sonores à vérifier, par identifiant croissant, lus par lots de BATCH, chacun dans sa transaction : la
 	vérification d'un sonore a la sienne. Un sonore ajouté pendant la vérification, d'identifiant plus grand, est
-	vérifié aussi."""
+	vérifié aussi ; pas ceux des répertoires absents."""
 	last = 0
 	while True:
 		with connection.transaction():
-			lines = connection.execute(
-				"SELECT id, location, state::text, edited_fields, artist, title, music_metadata,"
-				" file_modified_at, file_size, detected_start, detected_end, audit_requested, audited_at,"
-				" audit_threshold FROM sounds WHERE type = 'file' AND deleted_at IS NULL"
-				" AND (%s::bigint[] IS NULL OR id = ANY(%s)) AND id > %s ORDER BY id LIMIT %s",
-				(list_or_none(identifiers), list_or_none(identifiers), last, BATCH),
-			).fetchall()
-		yield from lines
+			# Ce que le verdict change dans la ligne se relit à son écriture (_write_check) : seul ce qui décide de
+			# l'examen se lit ici.
+			lines = queries.sounds_to_check(connection, identifiers, last, BATCH)
+		for line in lines:
+			if not _under(Path(str(line[1])), absent):
+				yield line
 		if len(lines) < BATCH:
 			return
 		last = int(str(lines[-1][0]))
@@ -328,59 +360,73 @@ def _merge_result(
 	return _Merged(duration, artist, title, metadata, detected_start, detected_end)
 
 
+@dataclass(frozen=True)
+class _Written:
+	"""Le verdict écrit : l'état du sonore avant et après, et ses champs."""
+
+	before: SoundState
+	after: SoundState
+	merged: _Merged
+
+
 def _write_check(
 	connection: psycopg.Connection[TupleRow],
 	identifier: object,
-	after: SoundState,
-	merged: _Merged,
+	location: object,
+	result: Check,
 	file: tuple[datetime, int] | None,
 	file_type: str | None,
 	*,
 	audited: bool,
 	silence_threshold: float,
-) -> None:
-	"""Écrit le verdict de l'examen dans la ligne du sonore, dans une transaction."""
+) -> _Written | None:
+	"""Écrit le verdict de l'examen dans la ligne du sonore, dans une transaction.
+
+	La ligne se relit, verrouillée, dans cette transaction : l'examen a pu durer, et ce que l'interface y a changé
+	entre-temps compte (https://github.com/dascritch/machincast/issues/561) ; un titre saisi, un état désactivé restent.
+	None, sans rien écrire, si le sonore a été supprimé ou son fichier déplacé pendant l'examen.
+	"""
 	modified_at, size = (None, None)
 	if file is not None:
 		modified_at, size = file
 	with connection.transaction():
-		# Un fichier introuvable garde la date et la taille de son dernier passage.
-		connection.execute(
-			"UPDATE sounds SET state = %s, duration = COALESCE(%s, duration),"
-			" file_modified_at = COALESCE(%s, file_modified_at), file_size = COALESCE(%s, file_size),"
-			" artist = %s, title = %s, music_metadata = %s, mime_type = COALESCE(%s, mime_type),"
-			" checked_at = CASE WHEN %s THEN clock_timestamp() ELSE checked_at END,"
-			" detected_start = %s, detected_end = %s, audit_requested = audit_requested AND NOT %s,"
-			" audited_at = CASE WHEN %s THEN clock_timestamp() ELSE audited_at END,"
-			" audit_threshold = CASE WHEN %s THEN %s ELSE audit_threshold END,"
-			# La disparition du fichier est datée une fois ; un fichier revenu ne l'est plus
-			# (https://github.com/dascritch/machincast/issues/267).
-			" missing_at = CASE WHEN %s THEN COALESCE(missing_at, clock_timestamp()) END"
-			" WHERE id = %s",
-			(
-				after.value,
-				merged.duration,
-				modified_at,
-				size,
-				merged.artist,
-				merged.title,
-				Jsonb(merged.metadata),
-				file_type,
-				# Un fichier trouvé arrive ici vérifié en entier ; un fichier disparu garde la date de sa dernière
-				# vérification.
-				file is not None,
-				duration_or_none(merged.detected_start),
-				duration_or_none(merged.detected_end),
-				# La marque d'un audit demandé tombe avec la vérification du fichier, pas avant.
-				file is not None,
-				# Un audit complet d'un fichier trouvé est retenu, avec son seuil, quel que soit le verdict.
-				(audited) and (file is not None),
-				(audited) and (file is not None),
-				silence_threshold,
-				after is SoundState.DELETED,
-				identifier,
+		row = queries.locked_sound(connection, identifier, str(location))
+		if row is None:
+			return None
+		text_state, edited_fields, artist, title, metadata, detected_start, detected_end = row
+		before = SoundState(str(text_state))
+		after = new_state(before, result.state)
+		merged = _merge_result(result, edited_fields, artist, title, metadata, detected_start, detected_end)
+		found = file is not None
+		queries.write_check(
+			connection,
+			identifier,
+			queries.Verdict(
+				state=after.value,
+				duration=merged.duration,
+				modified_at=modified_at,
+				size=size,
+				artist=merged.artist,
+				title=merged.title,
+				metadata=merged.metadata,
+				file_type=file_type,
+				detected_start=duration_or_none(merged.detected_start),
+				detected_end=duration_or_none(merged.detected_end),
+				found=found,
+				audited=(audited) and (found),
+				silence_threshold=silence_threshold,
+				missing=after is SoundState.DELETED,
+				loudness=_measured(result),
 			),
 		)
+	return _Written(before, after, merged)
+
+
+def _measured(result: Check) -> dict[str, Any] | None:
+	"""La crête et la sonie d'un fichier sain mesurées à l'audit complet (https://github.com/dascritch/machincast/issues/642)."""
+	if (result.state is not FileState.HEALTHY) or (result.loudness is None):
+		return None
+	return result.loudness.properties()
 
 
 def _count_change(report: Report, before: SoundState, after: SoundState) -> None:
@@ -395,7 +441,7 @@ def _count_change(report: Report, before: SoundState, after: SoundState) -> None
 		report.not_supported += 1
 	if after is SoundState.DELETED:
 		report.deleted_list += 1
-	if (after is SoundState.ACTIVE) and (before in (SoundState.CORRUPT, SoundState.UNSUPPORTED)):
+	if (after is SoundState.ACTIVE) and (before in (SoundState.CORRUPT, SoundState.UNSUPPORTED, SoundState.DELETED)):
 		report.restored += 1
 
 
@@ -425,22 +471,7 @@ def _check_sound(
 ) -> None:
 	"""Vérifie un sonore, dans sa propre transaction, et complète le bilan. Lève Expired si l'examen de son fichier
 	dépasse AUDIT_LIMIT, UnavailableDecoder si GStreamer ne sait pas décoder son format."""
-	(
-		identifier,
-		location,
-		text_state,
-		edited_fields,
-		artist,
-		title,
-		metadata,
-		modified_before,
-		size_before,
-		detected_start,
-		detected_end,
-		asks,
-		audited_at,
-		threshold_audit,
-	) = line
+	identifier, location, text_state, modified_before, size_before, asks, audited_at, threshold_audit = line
 	path = Path(str(location))
 	# Pour le rapport de crash d'une exception (https://github.com/dascritch/machincast/issues/342) ; après un signal
 	# fatal, la dernière ligne du journal qui ouvre une analyse nomme le fichier
@@ -455,12 +486,18 @@ def _check_sound(
 	):
 		audited = False
 		report.already_audited.append(int(str(identifier)))
-	decode = (audited) or (before is SoundState.PREVIEW) or (modified(path, modified_before, size_before))
+	# Un fichier revenu garde souvent sa date et sa taille : un sonore introuvable est décodé quand même
+	# (https://github.com/dascritch/machincast/issues/563).
+	decode = (
+		(audited)
+		or (before in (SoundState.PREVIEW, SoundState.DELETED))
+		or (modified(path, modified_before, size_before))
+	)
 	if (not decode) and (path.exists()):
 		if asks is True:
 			# La demande est faite : le dernier audit vaut toujours.
 			with connection.transaction():
-				connection.execute("UPDATE sounds SET audit_requested = false WHERE id = %s", (identifier,))
+				queries.audit_done(connection, identifier)
 		return
 	log.info(_("{location}: analysis…").format(location=location))
 	# Un fichier introuvable est déclaré tel sans décodage : l'indexation rapide repère donc les disparus.
@@ -468,22 +505,42 @@ def _check_sound(
 	file_type, result = watched(
 		lambda: _examine(path, check, audited=audited, silence_threshold=silence_threshold), AUDIT_LIMIT
 	)
-	after = new_state(before, result.state)
-	merged = _merge_result(result, edited_fields, artist, title, metadata, detected_start, detected_end)
-	_write_check(
+	written = _write_check(
 		connection,
 		identifier,
-		after,
-		merged,
+		location,
+		result,
 		file_state(path),
 		file_type,
 		audited=audited,
 		silence_threshold=silence_threshold,
 	)
+	if written is None:
+		log.info(_("  sound deleted or moved during its check; left unchanged"))
+		return
 	if decode:
 		report.checked_list += 1
-	_count_change(report, before, after)
-	_log_check(report, location, result, before, after, merged)
+	merged = written.merged
+	plugin_points.detailed(
+		int(str(identifier)),
+		str(location),
+		{
+			"previous_state": written.before.value,
+			"state": written.after.value,
+			"duration": merged.duration,
+			"artist": merged.artist,
+			"title": merged.title,
+			"metadata": merged.metadata,
+			"file_type": file_type,
+			"detected_start": merged.detected_start,
+			"detected_end": merged.detected_end,
+			"audited": audited,
+			"problem": result.problem,
+			"loudness": _measured(result),
+		},
+	)
+	_count_change(report, written.before, written.after)
+	_log_check(report, location, result, written.before, written.after, written.merged)
 
 
 def _examine(path: Path, check: Checker, *, audited: bool, silence_threshold: float) -> tuple[str | None, Check]:

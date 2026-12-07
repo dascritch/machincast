@@ -5,6 +5,8 @@ from datetime import timedelta
 import psycopg
 from psycopg.rows import TupleRow
 
+from machincast.audio import INPUT_ADDRESS
+
 Connection = psycopg.Connection[TupleRow]
 
 
@@ -51,3 +53,31 @@ def active_stream(connection: Connection, feed: int) -> TupleRow | None:
 		" ORDER BY state = 'active' DESC, id LIMIT 1",
 		(feed,),
 	).fetchone()
+
+
+# ─── Les feeds d'entrée audio (https://github.com/dascritch/machincast/issues/623) ───
+# Leur adresse est « input: » suivi du périphérique de l'entrée (machincast.audio.INPUT_ADDRESS).
+
+
+def input_feeds(connection: Connection) -> list[TupleRow]:
+	"""Les feeds d'entrée audio : identifiant, nom et adresse."""
+	return connection.execute(
+		"SELECT id, name, url FROM feeds WHERE starts_with(url, %s) ORDER BY id", (INPUT_ADDRESS,)
+	).fetchall()
+
+
+def insert_input(connection: Connection, name: str, device: str) -> int:
+	"""Le feed d'une entrée audio, à son adresse, et un stream actif qui le suit, du nom de l'entrée."""
+	created = connection.execute(
+		"INSERT INTO feeds (name, url) VALUES (%s, %s) RETURNING id", (name, INPUT_ADDRESS + device)
+	).fetchone()
+	assert created is not None
+	feed = int(str(created[0]))
+	connection.execute(
+		"INSERT INTO sounds (type, feed_id, title, state) VALUES ('stream', %s, %s, 'active')", (feed, name)
+	)
+	return feed
+
+
+def give_name(connection: Connection, identifier: int, name: str) -> None:
+	connection.execute("UPDATE feeds SET name = %s WHERE id = %s", (name, identifier))

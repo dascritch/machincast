@@ -10,11 +10,11 @@ from dataclasses import dataclass, field
 
 import pytest
 from PySide6.QtGui import QStandardItemModel
-from PySide6.QtWidgets import QComboBox, QWidget
+from PySide6.QtWidgets import QComboBox, QFormLayout, QLabel, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
-from machincast import audio
+from machincast import audio, plugins
 from machincast.audio import UnavailableAudioOutput
 from machincast.configuration import AudioOutput
 from machincast.interface import sound_cards
@@ -274,3 +274,51 @@ def asks(block: Block, output: str, card: str) -> None:
 def button_test_inactive(block: Block, tooltip: str) -> None:
 	button = opened(block).ui.test_on_air
 	assert (button.isEnabled(), button.toolTip()) == (False, tooltip)
+
+
+# ─── Lignes des plugins (https://github.com/dascritch/machincast/issues/386) ───
+
+
+@given(parsers.parse("un plugin qui ajoute la ligne « {caption} » : « {text} » sous l'antenne"))
+def plugin_rows(caption: str, text: str) -> None:
+	def rows(_data: object) -> list[sound_cards.OnAirOutput]:
+		return [sound_cards.OnAirOutput(caption, text)]
+
+	plugins.active().points.subscribe("stream", sound_cards.ON_AIR_OUTPUTS, rows)
+
+
+def _shown_rows(cards: SoundCards) -> list[str]:
+	form = cards.ui.form
+	found = []
+	for row in range(form.rowCount()):
+		label = form.itemAt(row, QFormLayout.ItemRole.LabelRole)
+		if (form.isRowVisible(row)) and (label is not None) and (isinstance(label.widget(), QLabel)):
+			caption = label.widget()
+			assert isinstance(caption, QLabel)
+			found.append(caption.text().replace("&", ""))
+	return found
+
+
+@then(parsers.re(r"ses lignes sont (?P<captions>«.+»)$"))
+def rows_shown(block: Block, captions: str) -> None:
+	assert _shown_rows(opened(block)) == _list(captions)
+
+
+@then(parsers.parse("la ligne « {caption} » montre « {text} »"))
+def row_text(block: Block, caption: str, text: str) -> None:
+	form = opened(block).ui.form
+	for row in range(form.rowCount()):
+		label = form.itemAt(row, QFormLayout.ItemRole.LabelRole)
+		field = form.itemAt(row, QFormLayout.ItemRole.FieldRole)
+		if (label is not None) and (isinstance(label.widget(), QLabel)) and (label.widget().text() == caption):  # type: ignore[attr-defined]
+			assert field is not None
+			shown = field.widget()
+			assert isinstance(shown, QLabel)
+			assert shown.text() == text
+			return
+	raise AssertionError(caption)
+
+
+@when("il ne garde que la pré-écoute")
+def only_preview(block: Block) -> None:
+	opened(block).keep_rows(on_air=False, preview=True)

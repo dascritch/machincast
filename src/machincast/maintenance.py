@@ -6,7 +6,8 @@ Sur la base de production de la configuration, trois étapes, dans l'ordre :
    (--backups, par défaut backup.directory de la configuration, le répertoire personnel du compte sans elle,
    https://github.com/dascritch/machincast/issues/347), lisible par pg_restore et par Machin restore-db. Une
    sauvegarde qui échoue arrête tout : rien n'est modifié sans sauvegarde ;
-2. schéma : les migrations manquantes sont appliquées, puis chaque rôle de MachinCast doit être endossable par le
+2. schéma : les migrations manquantes du cœur sont appliquées ; celles des plugins, leur install.sh les applique
+   (https://github.com/dascritch/machincast/issues/586), puis chaque rôle de MachinCast doit être endossable par le
    compte ; un rôle qui ne l'est pas est signalé avec les commandes, à lancer par un administrateur, qui l'autorisent ;
 3. optimisation : VACUUM (ANALYZE), qui récupère la place des lignes effacées et met à jour les statistiques ;
    la diffusion peut continuer pendant ce temps.
@@ -32,6 +33,7 @@ from pathlib import Path
 
 import psycopg
 
+from machincast import admin_queries, created_files
 from machincast.cli import launch
 from machincast.clock import Clock, SystemClock
 from machincast.configuration import Configuration, Database
@@ -48,6 +50,8 @@ RECORDING = Recording(role=None)
 (https://github.com/dascritch/machincast/issues/341)."""
 BACKUP_DELAY = 3600
 """Secondes laissées à pg_dump : une grosse base, sur un disque lent, prend du temps."""
+BACKUP_UMASK = 0o077
+"""Une sauvegarde naît en 0600 : elle contient tout, empreintes des mots de passe de l'intranet comprises."""
 
 
 def _role_names() -> tuple[str, ...]:
@@ -96,12 +100,12 @@ def server_version(database: Database) -> int | None:
 	"""La version majeure du serveur de la base de production ; None s'il est injoignable."""
 	try:
 		with psycopg.connect(host=str(database.socket), dbname=database.production) as connection:
-			line = connection.execute("SHOW server_version_num").fetchone()
+			number = admin_queries.server_version(connection)
 	except psycopg.Error:
 		return None
-	if line is None:
+	if number is None:
 		return None
-	return int(str(line[0])) // 10000
+	return number // 10000
 
 
 def back_up(configuration: Configuration, directory: Path) -> Path:
@@ -126,30 +130,36 @@ def back_up(configuration: Configuration, directory: Path) -> Path:
 			timeout=BACKUP_DELAY,
 			stdin=subprocess.DEVNULL,
 			check=False,
+			# La sauvegarde garde les empreintes des mots de passe de l'intranet : lisible du seul compte
+			# (https://github.com/dascritch/machincast/issues/553).
+			umask=BACKUP_UMASK,
 		)
 	except (OSError, subprocess.SubprocessError) as error:
 		raise BackupFailure(str(error)) from error
 	if result.returncode != 0:
 		raise BackupFailure(result.stderr.strip())
+	# Une sauvegarde à garder pour une reprise d'activité (https://github.com/dascritch/machincast/issues/652).
+	created_files.record([file])
 	size = file.stat().st_size / 1_000_000
 	log.info(_("backup done: {size} MB").format(size=decimal(f"{size:.1f}")))
 	return file
 
 
 def update_schema(configuration: Configuration) -> None:
-	"""Les migrations manquantes ; aucune si le schéma est à jour."""
+	"""Les migrations manquantes du cœur ; aucune si le schéma est à jour. Celles des plugins, leur install.sh les
+	applique (https://github.com/dascritch/machincast/issues/587)."""
 	database = configuration.database
 	count = apply_migrations(url_yoyo(database.socket, database.production))
 	if count == 0:
 		log.info(_("schema of database {production} up to date").format(production=database.production))
-		return
-	log.info(
-		ngettext(
-			"schema of database {production}: {count} migration applied",
-			"schema of database {production}: {count} migrations applied",
-			count,
-		).format(production=database.production, count=count)
-	)
+	else:
+		log.info(
+			ngettext(
+				"schema of database {production}: {count} migration applied",
+				"schema of database {production}: {count} migrations applied",
+				count,
+			).format(production=database.production, count=count)
+		)
 
 
 def check_roles(connection: psycopg.Connection[tuple[object, ...]]) -> bool:
@@ -158,12 +168,7 @@ def check_roles(connection: psycopg.Connection[tuple[object, ...]]) -> bool:
 
 	def check_role(role: str) -> None:
 		nonlocal in_order
-		line = connection.execute(
-			"SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = %s)"
-			" AND pg_has_role(current_user, (SELECT oid FROM pg_roles WHERE rolname = %s), 'SET')",
-			(role, role),
-		).fetchone()
-		if (line is not None) and (line[0] is True):
+		if admin_queries.role_assumable(connection, role):
 			return
 		in_order = False
 		log.error(
@@ -182,8 +187,8 @@ def check_roles(connection: psycopg.Connection[tuple[object, ...]]) -> bool:
 
 
 def optimise(connection: psycopg.Connection[tuple[object, ...]], name: str) -> None:
-	"""VACUUM ne s'exécute pas dans une transaction : la connexion est en autocommit."""
-	connection.execute("VACUUM (ANALYZE)")
+	"""Optimise la base ; VACUUM ne s'exécute pas dans une transaction : la connexion est en autocommit."""
+	admin_queries.vacuum(connection)
 	log.info(_("database {name} optimised (VACUUM ANALYZE)").format(name=name))
 
 
@@ -212,10 +217,10 @@ def own_options(analyser: argparse.ArgumentParser) -> None:
 	)
 
 
-def stay_open() -> None:
+def stay_open(said: str = END) -> None:
 	"""Jusqu'à la fermeture du terminal : la fin de l'entrée standard, ou Ctrl-C. Fermer la fenêtre envoie SIGHUP,
 	qui arrête aussi le programme."""
-	sys.stdout.write(f"{END}\n")
+	sys.stdout.write(f"{said}\n")
 	sys.stdout.flush()
 	try:
 		sys.stdin.read()

@@ -3,6 +3,7 @@
 #
 #   Machin [--config FICHIER] BINAIRE [OPTIONS…]   appelle Machin_BINAIRE en lui transmettant les options
 #   Machin logs [OPTIONS DE journalctl…]           suit en direct le journal du service de lecture
+#   Machin banner                                   bannière, version, état du service
 #   Machin dev                                      sous-shell de développement, venv activé
 #   Machin dev-test [--coverage] [--scenarios NOM…]  lance les outils de vérification, avec un bilan
 #   Machin dev-screenshots [REPERTOIRE]                refait les captures d'écran du guide de l'antenne
@@ -21,7 +22,7 @@ REPERTOIRE_DU_WRAPPER="${WRAPPER%/*}"
 charger_messages "${REPERTOIRE_DU_WRAPPER}/.."
 
 # Binaires connus, dans l'ordre de l'aide. Un test vérifie qu'ils correspondent à [project.scripts] de pyproject.toml.
-BINAIRES=(player indexer interface maintenance-db backup-db restore-db purge grant-read)
+BINAIRES=(player indexer interface maintenance-db backup-db restore-db purge grant-read status webserver)
 UNITE_LECTURE="machincast.service"
 
 CODE_USAGE=2
@@ -30,7 +31,7 @@ CODE_INTROUVABLE=127
 aide_minimale() {
 	local liste
 	liste="$(printf '%s, ' "${BINAIRES[@]}")"
-	tf 'Usage: Machin [--config FILE] BINARY [OPTIONS…]  or  Machin logs|tasks|dev|dev-test|dev-screenshots
+	tf 'Usage: Machin [--config FILE] BINARY [OPTIONS…]  or  Machin logs|tasks|banner|dev|dev-test|dev-screenshots
 Binaries: %s. Full help: Machin --help
 ' "${liste%, }"
 }
@@ -42,6 +43,7 @@ Usage:
   Machin [--config FILE] BINARY [OPTIONS…]
   Machin logs [journalctl OPTIONS…]
   Machin [--config FILE] tasks
+  Machin banner
   Machin dev | dev-test [--coverage] [--scenarios NAME…] | dev-screenshots [DIRECTORY]
   Machin -h | --help | --binaries
 
@@ -63,6 +65,12 @@ taken from the .venv venv of the project, without it being activated, or else fr
   grant-read   lets the broadcast service, under its own account, read the sound
                files: the bank directories and the added files, or the paths
                given (https://github.com/dascritch/machincast/issues/381)
+  status       tells the state of the station, one line for a script: Machin status
+               alone, or player (running or stopped, exit code 1 if stopped), server
+               (service or test), radio (the name of the radio), event, or event --now
+               (the current event), event --next (“start → end : private name”; for the
+               music feed, when it took the air and when it will be interrupted; no line
+               and exit code 1 without an event) (https://github.com/dascritch/machincast/issues/518)
 
   Help of a binary: Machin BINARY --help
 
@@ -78,6 +86,12 @@ Regular tasks (https://github.com/dascritch/machincast/issues/455):
                the machincast-tasks.timer timer of the service: once a day from
                the set hour (schedule.daily), purge then indexer --full-audit
 
+Banner (https://github.com/dascritch/machincast/issues/517):
+  banner       shows the MachinCast banner, with on its right its version, the radio
+               and the server, whether Machin player is running and, if it is, the
+               current and the next events (those of Machin status summary);
+               install.sh --service has every new shell do the same
+
 Development (computer installed by ./install.sh --dev):
   dev          opens a subshell in the MachinCast directory, venv activated, with
                the prompt “(MachinCast dev)”; exit leaves it
@@ -91,6 +105,9 @@ Development (computer installed by ./install.sh --dev):
                tests/features/streams.feature), with those of the style, the catalogues
                and the documentation; bats runs only for the name wrapper. The full run
                is for the tests and code review ticket.
+               Each plugin of plugins/ with a tests directory gets its own mypy --strict
+               and pytest, after those of MachinCast; with --scenarios, only for the name
+               plugins, which also runs the scenarios of the plugin base.
                With --coverage (before --scenarios), pytest runs under coverage, the code
                started in subprocesses included, and the summary adds the coverage report:
                the percentage of each module, with the lines never run.
@@ -185,6 +202,86 @@ exiger_venv() {
 	printf '%s\n' "${venv}"
 }
 
+# Couleurs : sur un terminal seulement, jamais avec NO_COLOR ; FORCE_COLOR les impose, pour les tests
+# (https://github.com/dascritch/machincast/issues/517).
+couleurs_actives() {
+	[[ -z "${NO_COLOR:-}" ]] && { [[ -t 1 ]] || [[ -n "${FORCE_COLOR:-}" ]]; }
+}
+
+# Le numéro de version de MachinCast : celui de pyproject.toml, à la racine du projet.
+version_du_projet() {
+	local ligne
+	while IFS= read -r ligne; do
+		if [[ "${ligne}" =~ ^version\ =\ \"([^\"]+)\" ]]; then
+			printf '%s\n' "${BASH_REMATCH[1]}"
+			return 0
+		fi
+	done <"$(projet)/pyproject.toml"
+	printf '?\n'
+}
+
+# La bannière (https://github.com/dascritch/machincast/issues/517) : le losange en orange, le numéro de version à
+# droite, puis, si le service de diffusion est installé, son état. Lancée par install.sh et, à chaque nouveau shell
+# interactif, par /etc/profile.d/machincast.sh quand le service est installé.
+afficher_banniere() {
+	local ligne orange="" fin="" numero=0 version statut cle valeur
+	local -A reponses=()
+	local droite=()
+	version="$(version_du_projet)"
+	if couleurs_actives; then
+		orange=$'\e[38;5;208m'
+		fin=$'\e[0m'
+	fi
+	# À droite du logo : le numéro de version, puis ce que dit Machin status summary, quand son binaire est là
+	# (https://github.com/dascritch/machincast/issues/517) ; les événements ne se cherchent que si Machin player diffuse.
+	droite=("v${version}")
+	if statut="$(trouver_binaire status 2>/dev/null)"; then
+		while IFS=$'\t' read -r cle valeur; do
+			reponses["${cle}"]="${valeur}"
+		done < <("${statut}" summary 2>/dev/null || true)
+	fi
+	if [[ -n "${reponses[player]:-}" ]]; then
+		droite+=("${reponses[radio]:-} · ${reponses[server]:-}")
+		if [[ "${reponses[player]}" == running ]]; then
+			droite+=("$(tf 'Machin player: running\n')")
+		else
+			droite+=("$(tf 'Machin player: stopped\n')")
+		fi
+		[[ -z "${reponses[now]:-}" ]] || droite+=("$(tf 'Now: %s' "${reponses[now]}")")
+		[[ -z "${reponses[next]:-}" ]] || droite+=("$(tf 'Next: %s' "${reponses[next]}")")
+	fi
+	while IFS= read -r ligne; do
+		numero=$((numero + 1))
+		if ((numero <= ${#droite[@]})); then
+			ligne="$(printf '%-60s' "${ligne}")"
+		fi
+		if ((numero >= 2 && numero <= 5)); then
+			printf '%s%s%s%s' "${orange}" "${ligne:0:7}" "${fin}" "${ligne:7}"
+		else
+			printf '%s' "${ligne}"
+		fi
+		if ((numero <= ${#droite[@]})); then
+			printf ' %s' "${droite[numero - 1]}"
+		fi
+		printf '\n'
+	done <<-'FIN'
+		        __  __            _     _        ____          _  
+		  /\   |  \/  | __ _  ___| |__ (_)_ __  / ___|__ _ ___| |_ 
+		 /  \  | |\/| |/ _` |/ __| '_ \| | '_ \| |   / _` / __| __|
+		 \  /  | |  | | (_| | (__| | | | | | | | |__| (_| \__ \ |_ 
+		  \/   |_|  |_|\__,_|\___|_| |_|_|_| |_|\____\__,_|___/\__|
+	FIN
+	# Sans Machin status, l'état du service se lit à son unité.
+	if [[ -z "${reponses[player]:-}" ]] && command -v systemctl >/dev/null \
+		&& [[ "$(systemctl show "${UNITE_LECTURE}" --property=LoadState --value 2>/dev/null)" == loaded ]]; then
+		if systemctl is-active --quiet "${UNITE_LECTURE}"; then
+			tf 'Machin player: running\n'
+		else
+			tf 'Machin player: stopped\n'
+		fi
+	fi
+}
+
 # Sous-shell de développement (https://github.com/dascritch/machincast/issues/77). Un programme ne peut pas activer
 # le venv du shell qui l'a lancé : d'où un nouveau shell interactif, qui lit le .bashrc du compte, puis active le
 # venv et signale son invite. Son fichier de démarrage s'efface dès qu'il est lu.
@@ -233,7 +330,7 @@ verifier_avec() {
 }
 
 # Vérifications du poste de développement (https://github.com/dascritch/machincast/issues/77) : les commandes de la
-# section « Qualité » et « Tests » de CLAUDE.md, toutes lancées même après un échec.
+# section « Qualité » et « Tests » de AGENTS.md, toutes lancées même après un échec.
 # Scénarios toujours lancés avec --scenarios : le style, les catalogues de traduction et la documentation, que tout
 # ticket peut casser, en une dizaine de secondes (https://github.com/dascritch/machincast/issues/408).
 TOUJOURS=(tests/test_base.py tests/test_language.py tests/test_documentation.py tests/test_guide.py)
@@ -244,7 +341,9 @@ module_de() {
 	local nom="${1##*/}" module
 	nom="${nom%.feature}"
 	for module in tests/test_*.py; do
-		if grep -qF "scenarios(\"${nom}.feature\")" "${module}"; then
+		# Un module peut charger plusieurs fonctionnalités : scenarios("a.feature", "b.feature")
+		# (https://github.com/dascritch/machincast/issues/715) ; le nom entier, entre ses guillemets.
+		if grep -E '^scenarios\(' "${module}" | grep -qF "\"${nom}.feature\""; then
 			printf '%s\n' "${module}"
 			return 0
 		fi
@@ -262,6 +361,8 @@ choisir_scenarios() {
 			BATS_DEMANDE=true
 			continue
 		fi
+		# plugins : la fonctionnalité du socle, et les vérifications de chaque plugin.
+		[[ "${nom}" != plugins ]] || PLUGINS_DEMANDES=true
 		module="$(module_de "${nom}")" || erreur_usage "$(tf 'unknown feature: %s' "${nom}")"
 		for deja in "${MODULES[@]}"; do
 			[[ "${deja}" == "${module}" ]] && continue 2
@@ -281,10 +382,26 @@ lancer_pytest_couvert() {
 	verifier_avec "coverage report" venv coverage report
 }
 
+# Les vérifications de chaque plugin qui a des tests (https://github.com/dascritch/machincast/issues/585) : son src/
+# sous mypy --strict, puis ses tests, à part de ceux de MachinCast, qui n'ont pas à être rejoués pour lui.
+verifier_plugins() {
+	local plugin nom
+	shopt -s nullglob
+	for plugin in plugins/*/; do
+		plugin="${plugin%/}"
+		nom="${plugin#plugins/}"
+		[[ -d "${plugin}/tests" ]] || continue
+		[[ ! -d "${plugin}/src" ]] || verifier_avec "mypy ${nom}" venv mypy --strict "${plugin}/src"
+		verifier_avec "pytest ${nom}" venv pytest "${plugin}/tests"
+	done
+	shopt -u nullglob
+}
+
 lancer_dev_test() {
 	local venv scripts ligne liste
 	MODULES=()
 	BATS_DEMANDE=true
+	PLUGINS_DEMANDES=true
 	COUVERTURE=false
 	if (($# > 0)) && [[ "$1" == --coverage ]]; then
 		COUVERTURE=true
@@ -297,7 +414,10 @@ lancer_dev_test() {
 	fi
 	venv="$(exiger_venv)"
 	cd "$(projet)"
-	(($# == 0)) || choisir_scenarios "$@"
+	if (($# > 0)); then
+		PLUGINS_DEMANDES=false
+		choisir_scenarios "$@"
+	fi
 	export VIRTUAL_ENV="${venv}"
 	PATH="${venv}/bin:${PATH}"
 	export PATH
@@ -317,6 +437,7 @@ lancer_dev_test() {
 	else
 		verifier_avec "pytest" venv pytest "${MODULES[@]}"
 	fi
+	! "${PLUGINS_DEMANDES}" || verifier_plugins
 	if "${BATS_DEMANDE}"; then
 		verifier_avec "bats" PATH bats tests/wrapper
 	else
@@ -487,6 +608,12 @@ principal() {
 		((${#configuration[@]} == 0)) || erreur_usage "$(tf '--config does not apply to %s' dev-screenshots)"
 		(($# <= 1)) || erreur_usage "$(t 'dev-screenshots takes at most one directory')"
 		lancer_dev_captures "$@"
+	fi
+
+	if [[ "${binaire}" == banner ]]; then
+		(($# == 0)) || erreur_usage "$(tf '%s takes no argument' banner)"
+		afficher_banniere
+		exit 0
 	fi
 
 	if [[ "${binaire}" == tasks ]]; then

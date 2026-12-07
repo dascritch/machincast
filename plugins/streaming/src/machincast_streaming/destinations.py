@@ -1,0 +1,192 @@
+"""Les destinations de la diffusion en stream (https://github.com/dascritch/machincast/issues/386).
+
+Chaque destination est un relais Icecast : son adresse, http(s)://relais:port/point, le compte et le mot de passe de
+la source, le format, MP3, Ogg Vorbis ou AAC, le mode, débit constant (CBR) ou variable borné (VBR, en Ogg Vorbis
+seulement : lamemp3enc et voaacenc ne bornent pas un débit variable), le débit en kb/s, le nom public du flux, et si
+elle est active. Ce sont des paramètres de la table parameters du cœur, de portée SCOPE, un par destination, le mot de
+passe en secret, chiffré par la clé parameters.key de machincast.toml (machincast.shared.parameters) : un déploiement
+par Ansible les écrit dans machincast.toml, [parameters.streaming.principal].
+"""
+
+import re
+from dataclasses import dataclass, replace
+from typing import Any
+
+import psycopg
+
+from machincast.shared import parameters
+from machincast_streaming.texts import t
+
+Connection = psycopg.Connection[Any]
+
+SCOPE = "streaming"
+PASSWORD = "password"
+"""Le secret d'une destination."""
+DEFAULT_PORT = 8000
+"""Le port d'Icecast, sans port dans l'adresse."""
+MP3 = "mp3"
+OGG = "ogg"
+AAC = "aac"
+CBR = "cbr"
+VBR = "vbr"
+NAME = re.compile(r"[-_a-zA-Z0-9]+")
+"""Le nom d'une destination, celui de son paramètre."""
+ADDRESS = re.compile(r"(?P<scheme>https?)://(?P<host>[^/:\s?#]+)(?::(?P<port>\d{1,5}))?(?P<mount>/[^\s?#]+)")
+
+
+@dataclass(frozen=True)
+class Format:
+	label: str
+	content_type: str
+	"""Le type du flux pour le relais."""
+	admin_titles: bool
+	"""Le titre passe par l'administration du relais ; sinon, il est dans le flux (Ogg)."""
+
+
+FORMATS = {
+	MP3: Format("MP3", "audio/mpeg", admin_titles=True),
+	OGG: Format("Ogg Vorbis", "application/ogg", admin_titles=False),
+	AAC: Format("AAC", "audio/aac", admin_titles=True),
+}
+MODES = {CBR: "CBR", VBR: "VBR"}
+
+
+@dataclass(frozen=True)
+class Destination:
+	name: str
+	address: str
+	user: str = "source"
+	password: str = ""
+	format: str = MP3
+	mode: str = CBR
+	bitrate: int = 128
+	"""Le débit, en kb/s : constant, ou le plus haut d'un débit variable."""
+	active: bool = True
+	stream_name: str = ""
+	"""Le nom public du flux, que le relais montre ; vide : le texte public de la configuration."""
+
+	def parsed(self) -> re.Match[str]:
+		found = ADDRESS.fullmatch(self.address)
+		assert found is not None, self.address
+		return found
+
+	def host(self) -> str:
+		return self.parsed()["host"]
+
+	def port(self) -> int:
+		port = self.parsed()["port"]
+		if port is None:
+			return DEFAULT_PORT
+		return int(port)
+
+	def mount(self) -> str:
+		return self.parsed()["mount"]
+
+	def secure(self) -> bool:
+		return self.parsed()["scheme"] == "https"
+
+	def public(self) -> dict[str, Any]:
+		"""Ses réglages en clair, tels que la table parameters les garde."""
+		return {
+			"address": self.address,
+			"user": self.user,
+			"format": self.format,
+			"mode": self.mode,
+			"bitrate": self.bitrate,
+			"active": self.active,
+			"stream_name": self.stream_name,
+		}
+
+
+def refusal(destination: Destination) -> str | None:
+	"""Pourquoi la destination ne convient pas, ou None."""
+	name = destination.name
+	if NAME.fullmatch(name) is None:
+		return t("Destination “{name}”: a name has only letters without accent, digits, - and _.").format(name=name)
+	if ADDRESS.fullmatch(destination.address) is None:
+		return t(
+			"Destination “{name}”: the address starts with http:// or https://, then the relay and the mount."
+		).format(name=name)
+	if destination.format not in FORMATS:
+		return t("Destination “{name}”: unknown format.").format(name=name)
+	if (destination.mode == VBR) and (destination.format != OGG):
+		return t("Destination “{name}”: a bounded variable bitrate is only possible in Ogg Vorbis.").format(name=name)
+	if destination.mode not in MODES:
+		return t("Destination “{name}”: unknown mode.").format(name=name)
+	if (destination.bitrate < 8) or (destination.bitrate > 320):
+		return t("Destination “{name}”: a bitrate goes from 8 to 320 kb/s.").format(name=name)
+	if destination.user == "":
+		return t("Destination “{name}”: the account of the source is missing.").format(name=name)
+	return None
+
+
+def _text(value: object, default: str) -> str:
+	if isinstance(value, str):
+		return value
+	return default
+
+
+def _destination(parameter: parameters.Parameter) -> Destination:
+	public = parameter.public
+	bitrate = public.get("bitrate")
+	if (isinstance(bitrate, bool)) or (not isinstance(bitrate, int)):
+		bitrate = 128
+	return Destination(
+		parameter.name,
+		_text(public.get("address"), ""),
+		_text(public.get("user"), "source"),
+		_text(parameter.secret.get(PASSWORD), ""),
+		_text(public.get("format"), MP3),
+		_text(public.get("mode"), CBR),
+		bitrate,
+		public.get("active") is not False,
+		_text(public.get("stream_name"), ""),
+	)
+
+
+def read_destinations(connection: Connection, key: str | None) -> list[Destination]:
+	"""Les destinations, dans l'ordre de leurs noms ; sans clé, sans leurs mots de passe."""
+	found = []
+	for parameter in parameters.read_scope(connection, SCOPE, key):
+		found.append(_destination(parameter))
+	found.sort(key=_by_name)
+	return found
+
+
+def _by_name(destination: Destination) -> str:
+	return destination.name
+
+
+def usable(destination: Destination) -> bool:
+	"""Une destination active, bien réglée : Machin player l'envoie."""
+	return (destination.active) and (refusal(destination) is None)
+
+
+def write_destinations(connection: Connection, destinations: list[Destination], key: str | None) -> None:
+	"""Les destinations telles qu'elles sont réglées ; un mot de passe vide garde celui en base ; celles qui manquent
+	partent. À appeler dans une transaction ; lève parameters.MissingSecretKey pour un mot de passe à écrire sans
+	clé."""
+	kept = set()
+	for destination in destinations:
+		kept.add(destination.name)
+		secret: dict[str, Any] = {}
+		if destination.password != "":
+			secret = {PASSWORD: destination.password}
+		parameters.write(connection, (SCOPE, destination.name), destination.public(), secret, key)
+	for parameter in parameters.read_scope(connection, SCOPE, None):
+		if parameter.name not in kept:
+			parameters.delete(connection, SCOPE, parameter.name)
+
+
+def without_password(destination: Destination) -> Destination:
+	return replace(destination, password="")
+
+
+def summary(destination: Destination) -> str:
+	"""« relais.example (MP3, CBR 128 kb/s) », pour la ligne de la carte de l'antenne."""
+	return t("{host} ({format}, {mode} {bitrate} kb/s)").format(
+		host=destination.host(),
+		format=FORMATS[destination.format].label,
+		mode=MODES[destination.mode],
+		bitrate=destination.bitrate,
+	)

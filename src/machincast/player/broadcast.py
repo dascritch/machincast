@@ -74,6 +74,7 @@ import json
 import logging
 import signal
 import threading
+import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -87,7 +88,8 @@ from machincast import crash
 from machincast.clock import Clock
 from machincast.configuration import Crossfades, DeadAirSettings, Metadata
 from machincast.i18n import N_, _
-from machincast.player.analysis import Analyser, to_analyse
+from machincast.player import plugin_points, queries
+from machincast.player.analysis import PER_STEP, Analyser, files_ahead, to_analyse
 from machincast.player.broadcast_plan import (
 	_buffer,
 	_continues_sequence,
@@ -117,6 +119,7 @@ from machincast.player.broadcast_text import (
 from machincast.player.broadcast_types import (
 	PRELOAD,
 	WITHOUT_DEFECTS,
+	Parameters,
 	Planned,
 	Playback,
 	Preload,
@@ -136,19 +139,23 @@ from machincast.player.files import check_before_playback
 from machincast.player.history import IN_DATABASE, History
 from machincast.player.interruptions import Interruptions
 from machincast.player.outputs import Outputs, public_text, read_plays
-from machincast.player.rundown import Choice, Cutoff, Decision, Ongoing, Scheduler
+from machincast.player.rundown import INSERTED, Choice, Cutoff, Decision, Ongoing, Scheduler
 from machincast.player.saving import Play, PlayStart
 from machincast.player.state import (
 	ADVANCE,
 	CUT_BY_FALLBACK,
 	CUT_BY_FEED,
+	INSERT,
 	MINIMAL_PUBLICATION,
 	REREAD_GRID,
 	BusyStateSocket,
+	Request,
 	StateSocket,
 	is_healthy,
 )
 from machincast.player.state import instant as iso
+from machincast.plugins import Live
+from machincast.plugins.points import Points
 from machincast.randomness import Randomness
 from machincast.shared.fades import NO_CROSSFADE
 from machincast.shared.grid import Occurrence, wall_hour
@@ -162,21 +169,10 @@ SEQUENCE_START, SEQUENCE_END = N_("sequence start"), N_("sequence end")
 """Les priorités, en anglais, dans les messages du log."""
 UPCOMING = 5
 """Sonores prévus après le prochain : la playlist immédiate (https://github.com/dascritch/machincast/issues/228)."""
-GRID_FINGERPRINT = (
-	"SELECT md5(concat_ws('|',"
-	" (SELECT string_agg(concat_ws(';', e.id, e.priority, e.starts_at, e.ends_at, e.recurrence_days, e.deleted_at), ','"
-	" ORDER BY e.id) FROM events e),"
-	" (SELECT string_agg(x::text, ',' ORDER BY x.id) FROM event_items x),"
-	" (SELECT string_agg(l::text, ',' ORDER BY l.id) FROM sequence_items l),"
-	" (SELECT string_agg(s::text, ',' ORDER BY s.event_id, s.day) FROM event_skips s)))"
-)
-"""Empreinte de ce qui règle l'antenne dans la grille : les dates, les jours, la priorité et la suppression des
-événements, leurs listes, leurs sessions sautées et les listes des séquences. Changée, elle fait recalculer les
-sonores à venir ; un nom, un nom public, un masquage ou la date de modification n'y sont pas : les sonores à venir,
-déjà tirés, restent ceux qui passeront (https://github.com/dascritch/machincast/issues/266)."""
-
 RECONNECTION_DELAY = timedelta(seconds=5)
 """Délai entre deux tentatives de reconnexion d'un stream tombé."""
+BLANK = timedelta(seconds=5)
+"""Le blanc qu'une insertion demande, avant ce qui est inséré ou après (https://github.com/dascritch/machincast/issues/594)."""
 
 EXPIRY_CHECK = timedelta(minutes=1)
 """Intervalle entre deux vérifications de tous les sonores (fin de période de diffusion)."""
@@ -230,6 +226,12 @@ class Broadcast:
 	dead_air: DeadAirSettings = field(default_factory=DeadAirSettings)
 	"""Ce que fait un blanc dans un sonore (https://github.com/dascritch/machincast/issues/122) : le moteur le mesure,
 	la diffusion le note, et passe au secours si BlancAntenne.secours."""
+	points: Points | None = None
+	"""Les points d'extension des plugins, prévenus de ce qui se joue (machincast.player.plugin_points,
+	https://github.com/dascritch/machincast/issues/589) ; aucun en simulation."""
+	live: Live | None = None
+	"""Le dernier état de l'antenne, tel que la socket d'état le publie, que les plugins lisent (Context.playing,
+	https://github.com/dascritch/machincast/issues/123) ; aucun en simulation."""
 	scheduler: Scheduler = field(init=False)
 	interruptions: Interruptions = field(init=False)
 	"""Les demandes d'interruption de l'antenne (machincast.player.interruptions)."""
@@ -238,6 +240,9 @@ class Broadcast:
 	"""Sonores qui finissent leur crossfade de fin sous le sonore courant."""
 	in_waiting: Choice | None = field(default=None, init=False)
 	"""Sonore suivant, qui attend la fin du sonore courant faute de superposition."""
+	blank_until: datetime | None = field(default=None, init=False)
+	"""La fin du blanc demandé par une insertion, que tient la sortie avant le sonore en attente
+	(https://github.com/dascritch/machincast/issues/594)."""
 	probe: Probe | None = field(default=None, init=False)
 	"""Reconnexion du stream tombé, s'il y en a un."""
 	checked_expiries: datetime | None = field(default=None, init=False)
@@ -273,6 +278,12 @@ class Broadcast:
 	_following: tuple[datetime, Occurrence | None] | None = field(default=None, init=False)
 	"""L'événement suivant publié, et l'heure où il a été cherché ; None pour le chercher de nouveau
 	(https://github.com/dascritch/machincast/issues/257)."""
+	_told_sounds: dict[uuid.UUID, dict[str, Any]] = field(default_factory=dict, init=False)
+	"""Ce que les plugins savent du début de chaque passage en cours, pour leur en dire la fin."""
+	_told_event: dict[str, Any] | None = field(default=None, init=False)
+	"""Ce que les plugins savent de l'événement à l'antenne."""
+	_told_sequence: dict[str, Any] | None = field(default=None, init=False)
+	"""Ce que les plugins savent de la séquence à l'antenne."""
 
 	def __post_init__(self) -> None:
 		self.scheduler = Scheduler(self.connection, self.randomness, self.history)
@@ -280,8 +291,10 @@ class Broadcast:
 
 	def start(self) -> None:
 		"""Ouvre la socket d'état ; lève BusyStateSocket si un autre Machin player diffuse déjà. Le démarrage du binaire
-		se note au log par machincast.runs (https://github.com/dascritch/machincast/issues/342)."""
+		se note au log par machincast.runs (https://github.com/dascritch/machincast/issues/342). Avant tout, les passages
+		qu'un arrêt brutal a laissés sans fin se ferment (https://github.com/dascritch/machincast/issues/674)."""
 		instant = self.clock.now()
+		self.history.close_unfinished(self.connection, instant)
 		if self.state is not None:
 			try:
 				self.state.open_()
@@ -297,6 +310,7 @@ class Broadcast:
 				)
 				self.state = None
 		self._check_expiries(instant)
+		self._tell(plugin_points.SERVICE_START, {"instant": iso(instant)})
 		self._publish(instant)
 
 	def step(self) -> None:
@@ -308,21 +322,15 @@ class Broadcast:
 		self._discard_blocked_playback(instant)
 		self._discard_frozen_stream(instant)
 		self._handle_dead_air(instant)
+		self._pump_analyses(instant)
 		if self.state is not None:
 			for asks in self.state.requests():
-				if asks.command == REREAD_GRID:
-					self.reread_grid()
-				else:
-					if asks.command == ADVANCE:
-						self.interruptions.advance(asks.event)
-					else:
-						if asks.command == CUT_BY_FALLBACK:
-							self.interruptions.cut_by_fallback(asks.event)
-						else:
-							if asks.command == CUT_BY_FEED:
-								self.interruptions.cut_by_feed(asks.feed)
-							else:
-								self.interruptions.interrupt(asks.item)
+				self.interruptions.asked = asks
+				self.interruptions.refusal = None
+				self._ask(asks)
+				# La réponse au client de l'intranet qui l'attend (https://github.com/dascritch/machincast/issues/593).
+				asks.respond(self.interruptions.refusal)
+				self.interruptions.asked = None
 		current = self.current
 		if current is not None:
 			decision = self._decide(instant, current.ongoing)
@@ -339,18 +347,49 @@ class Broadcast:
 						self._prepare_following(current, instant)
 		else:
 			if not self.outgoing_list:
-				# Rien sur la sortie ; tant qu'un stream s'éteint sans superposition, le suivant attend.
-				reserve = self.reserve
-				choice, self.in_waiting = self.in_waiting, None
-				choice = (choice) or (self._take_reserve(instant))
-				if choice is not None:
-					self._play(choice, instant)
-				else:
-					self._play_decision(self._decide(instant, None), reserve, instant)
+				self._without_track(instant)
 		self._follow_probe(instant)
 		self._preload(instant)
 		self._follow_lender(instant)
 		self._publish(instant)
+
+	def _without_track(self, instant: datetime) -> None:
+		"""Rien sur la sortie : le sonore en attente, le réservé, ou la décision de l'ordonnanceur ; tant qu'un stream
+		s'éteint sans superposition, le suivant attend. Avant ou après ce qu'une insertion fait jouer, le blanc qu'elle
+		demande (https://github.com/dascritch/machincast/issues/594) : le sonore suivant attend BLANK."""
+		blank_over = False
+		if self.blank_until is not None:
+			if instant < self.blank_until:
+				return
+			self.blank_until, blank_over = None, True
+		reserve = self.reserve
+		choice, self.in_waiting = self.in_waiting, None
+		choice = (choice) or (self._take_reserve(instant))
+		previous = self._on_air
+		if (
+			(choice is not None)
+			and (not blank_over)
+			and (previous is not None)
+			and (self._blank_between(previous, choice))
+		):
+			self.in_waiting, self.blank_until = choice, instant + BLANK
+			self._publish(instant)
+			return
+		if choice is not None:
+			self._play(choice, instant)
+		else:
+			self._play_decision(self._decide(instant, None), reserve, instant)
+
+	def _blank_between(self, previous: Choice, following: Choice) -> bool:
+		"""Un blanc sépare-t-il ces deux sonores, à la demande de l'insertion
+		(https://github.com/dascritch/machincast/issues/594) : avant le premier sonore inséré, ou après le dernier ?"""
+		insertion = self.scheduler.insertion
+		if insertion is None:
+			return False
+		inserted_before, inserted_after = previous.item.id == INSERTED, following.item.id == INSERTED
+		before = (insertion.blank_before) and (inserted_after) and (not inserted_before)
+		after = (insertion.blank_after) and (inserted_before) and (not inserted_after)
+		return (before) or (after)
 
 	def _decide(self, instant: datetime, ongoing: Ongoing | None) -> Decision:
 		"""La décision de l'ordonnanceur, dont l'occurrence qui prête alors son nom est retenue."""
@@ -462,10 +501,12 @@ class Broadcast:
 		for playback in self._plays():
 			self._finish(playback.play, instant)
 		self.current, self.outgoing_list, self.in_waiting, self.probe, self.reserve = None, [], None, None, None
+		self.blank_until = None
 		self.preload = None
 		self.upcoming = []
 		self._note_on_air(None, instant)
 		self.history.record(self.connection, "info", N_("stop"), N_("stop requested"), instant)
+		self._tell(plugin_points.SERVICE_STOP, {"instant": iso(instant), "error": None})
 		self._publish(instant, stop=True)
 		if self.state is not None:
 			self.state.shut_down()
@@ -473,7 +514,7 @@ class Broadcast:
 	def reread_grid(self) -> None:
 		"""La grille a pu changer, et le changement doit valoir aussitôt
 		(https://github.com/dascritch/machincast/issues/273, https://github.com/dascritch/machincast/issues/266) : si
-		ce qui règle l'antenne a changé (GRID_FINGERPRINT), la coupure du sonore en cours, le prochain sonore et
+		ce qui règle l'antenne a changé (queries.GRID_FINGERPRINT), la coupure du sonore en cours, le prochain sonore et
 		les sonores à venir sont recalculés, comme au début d'un sonore ; sinon, rien ne change. Rien à recalculer sans
 		sonore à l'antenne, ni quand le suivant est déjà lancé, au crossfade de fin : la grille se relit alors au pas
 		suivant, comme toujours."""
@@ -653,9 +694,8 @@ class Broadcast:
 		else:
 			self.upcoming = []
 			self.reserve = self._choose_reserve(cutoff, instant)
-		if self.reserve is not None:
-			self._analyse(self.reserve, instant)
 		self._extend(instant)
+		self._plan_analyses(instant)
 		# Les sonores prévus ont pu changer : la voie préchargée d'un stream qui n'y est plus ne sert plus.
 		preload = self.preload
 		if (preload is not None) and (preload.sound not in self._planned_sounds()):
@@ -708,7 +748,7 @@ class Broadcast:
 
 	def _grid_fingerprint(self) -> str:
 		with self.connection.transaction():
-			line = self.connection.execute(GRID_FINGERPRINT).fetchone()
+			line = queries.grid_fingerprint(self.connection)
 		if line is None:
 			return ""
 		return str(line[0])
@@ -788,25 +828,70 @@ class Broadcast:
 			upcoming_cutoffs.append(planned.cutoff)
 		cutoffs = [current.cutoff] + upcoming_cutoffs
 		start: datetime | None = current.play.start
-		parameters, occurrence = current.parameters, current.choice.occurrence
+		parameters, previous = current.parameters, current.choice
 		starts: list[datetime | None] = []
 		for (choice, incoming), cutoff in zip(remainder, cutoffs, strict=True):
 			if start is not None:
-				start = _following_start(start, parameters, occurrence, cutoff, incoming)
+				start = self._start_after(start, (previous, parameters), (choice, incoming), cutoff)
 			starts.append(start)
-			parameters, occurrence = incoming, choice.occurrence
+			parameters, previous = incoming, choice
 		return starts
 
-	def _analyse(self, reserve: Reserve, instant: datetime) -> None:
-		"""Fait analyser le sonore réservé s'il n'a pas été vérifié en entier, sans attendre l'analyse."""
+	def _start_after(
+		self,
+		start: datetime,
+		previous: tuple[Choice, Parameters],
+		following: tuple[Choice, Parameters],
+		cutoff: Cutoff | None,
+	) -> datetime | None:
+		"""Le début estimé du sonore following, après previous, qui commence à start : sans superposition, et 5
+		secondes plus tard, quand une insertion demande un blanc entre eux
+		(https://github.com/dascritch/machincast/issues/594)."""
+		choice, parameters = previous
+		incoming_choice, incoming = following
+		if (cutoff is not None) or (not self._blank_between(choice, incoming_choice)):
+			return _following_start(start, parameters, choice.occurrence, cutoff, incoming)
+		end = _following_start(
+			start, parameters, choice.occurrence, None, dataclasses.replace(incoming, start_crossfade=NO_CROSSFADE)
+		)
+		if end is None:
+			return None
+		return end + BLANK
+
+	def _plan_analyses(self, instant: datetime) -> None:
+		"""Les sonores à faire analyser, dans l'ordre où ils joueront : le prochain, ceux à venir, puis les fichiers des
+		événements des heures suivantes (https://github.com/dascritch/machincast/issues/646)."""
 		analyser = self.analyser
-		sound = reserve.choice.sound
+		if analyser is None:
+			return
+		ordered: list[tuple[int, str | None]] = []
+		if self.reserve is not None:
+			ordered.append((self.reserve.choice.sound, self.reserve.parameters.location))
+		for planned in self.upcoming:
+			ordered.append((planned.choice.sound, planned.parameters.location))
+		with self.connection.transaction():
+			ordered.extend(files_ahead(self.connection, instant))
+		analyser.plan(ordered)
+		self._pump_analyses(instant)
+
+	def _pump_analyses(self, instant: datetime) -> None:
+		"""Lance les analyses suivantes, tant qu'il en tourne moins que le maximum ; à chaque pas de la diffusion."""
+		analyser = self.analyser
+		examined = 0
+		while (analyser is not None) and (analyser.queue != []) and (examined < PER_STEP) and (not analyser.busy()):
+			sound, location = analyser.queue.pop(0)
+			examined += 1
+			self._analyse(sound, location, instant)
+
+	def _analyse(self, sound: int, location: str | None, instant: datetime) -> None:
+		"""Fait analyser un sonore à jouer s'il n'a pas été vérifié en entier, ou pas mesuré, sans attendre l'analyse
+		(https://github.com/dascritch/machincast/issues/181, https://github.com/dascritch/machincast/issues/646)."""
+		analyser = self.analyser
 		if (analyser is None) or (not analyser.to_ask(sound, instant)):
 			return
 		with self.connection.transaction():
 			if not to_analyse(self.connection, sound):
 				return
-		location = reserve.parameters.location
 		try:
 			analyser.launch(sound, instant)
 		except OSError as error:
@@ -834,7 +919,9 @@ class Broadcast:
 			# Rien ensuite : le sonore finit avec son fondu, et le prochain pas sans voie redemande.
 			return
 		parameters = read_parameters(self.connection, choice, self.crossfades)
-		if overlay(current.parameters.end_crossfade, parameters.start_crossfade):
+		# Un blanc demandé par une insertion : le sonore courant joue jusqu'au bout, sans fondu, et le suivant attend.
+		blank = self._blank_between(current.choice, choice)
+		if (overlay(current.parameters.end_crossfade, parameters.start_crossfade)) and (not blank):
 			self._play(choice, instant, current.parameters.end_crossfade)
 		else:
 			current.track.delete_output_fade()
@@ -870,7 +957,24 @@ class Broadcast:
 			self.in_waiting = choice
 
 	def _suspend(self, playback: Playback, instant: datetime) -> None:
-		"""Stream tombé : l'ordonnanceur le remplace, et la sonde le reconnectera."""
+		"""Stream tombé : l'ordonnanceur le remplace, et la sonde le reconnectera. Un stream qui tombe pendant la
+		suspension d'un autre, comme son secours quand le réseau tombe, remplace sa suspension : la sonde du premier se
+		ferme, et le log le dit (https://github.com/dascritch/machincast/issues/565)."""
+		previous = self.probe
+		if previous is not None:
+			if previous.track is not None:
+				previous.track.shut_down()
+			self.history.record(
+				self.connection,
+				"info",
+				N_("reconnection abandoned"),
+				N_("{address}: another stream dropped during its suspension").format(
+					address=previous.parameters.address
+				),
+				instant,
+				sound=previous.choice.sound,
+				event=previous.choice.occurrence.event.id,
+			)
 		self.scheduler.suspend(playback.choice.occurrence, playback.parameters.fallback)
 		self.upcoming = []
 		self.probe = Probe(playback.choice, playback.parameters, instant + self.reconnection_delay, instant)
@@ -927,10 +1031,11 @@ class Broadcast:
 				playback_list.append(ongoing)
 		self.outgoing_list = playback_list
 		self.in_waiting, self.probe = None, None
+		self.blank_until = None
 		self.scheduler.resume()
 		self.lender = self.scheduler.lender(instant)
 		choice = self._lent(probe.choice)
-		play = self._begin(choice, instant)
+		play = self._begin(choice, instant, probe.parameters)
 		self.current = Playback(choice, probe.parameters, track, play)
 		self.history.expire(self.connection, instant, choice.sound)
 		self._reserve(instant)
@@ -957,6 +1062,7 @@ class Broadcast:
 		for playback in self._plays():
 			self._finish(playback.play, instant, cut=True)
 		self.current, self.outgoing_list, self.in_waiting, self.reserve = None, [], None, None
+		self.blank_until = None
 
 	def _play(
 		self,
@@ -982,6 +1088,10 @@ class Broadcast:
 			tried.add(following.sound)
 			self.scheduler.exclude(following.sound, instant)
 			following = self._decide(instant, None).play
+		if (following is not None) and (path is not None) and (not parameters.stream) and (self.analyser is not None):
+			# Un sonore qui démarre sans avoir été réservé, au démarrage ou après une coupure, n'a pas été analysé.
+			self.analyser.first(following.sound, parameters.location)
+			self._pump_analyses(instant)
 		if (following is None) or (path is None):
 			return
 		# Un sonore réservé commence sans nouvelle décision : le prêt de nom se relit à son début.
@@ -998,6 +1108,10 @@ class Broadcast:
 			track.take_air()
 			track.fade(1.0, rise)
 		else:
+			gain = 0.0
+			if not parameters.stream:
+				gain = plugin_points.sound_gain(self.connection, self.points, following)
+			effects = plugin_points.sound_effects(self.connection, self.points, following, stream=parameters.stream)
 			track = self.engine.play(
 				path,
 				parameters.duration,
@@ -1008,16 +1122,18 @@ class Broadcast:
 					departure=parameters.departure_volume,
 					arrival=parameters.arrival_volume,
 					buffer=parameters.buffer,
+					gain=gain,
+					effects=effects,
 				),
 			)
-		play = self._begin(following, instant)
+		play = self._begin(following, instant, parameters)
 		if self.current is not None:
 			self.outgoing_list.append(self.current)
 		self.current = Playback(following, parameters, track, play)
 		self.history.expire(self.connection, instant, following.sound)
 		self._reserve(instant)
 
-	def _begin(self, choice: Choice, instant: datetime) -> Play:
+	def _begin(self, choice: Choice, instant: datetime, parameters: Parameters) -> Play:
 		self._note_on_air(choice, instant)
 		line = choice.line
 		if line is None:
@@ -1045,6 +1161,11 @@ class Broadcast:
 		if self.outputs is not None:
 			self.outputs.lend(self.connection, _lender_id(choice))
 			self.outputs.started_play(self.connection, play)
+		if self._listened(plugin_points.SOUND_START, plugin_points.SOUND_STOP):
+			told = plugin_points.sound_data(play, parameters, instant)
+			told["public_text"] = self._public_text(play, choice)
+			self._told_sounds[play.id] = told
+			self._tell(plugin_points.SOUND_START, told)
 		return play
 
 	def _finish(
@@ -1059,20 +1180,97 @@ class Broadcast:
 		self.history.finish_play(self.connection, play, instant, cut=cut, error=error, kind=kind)
 		if self.outputs is not None:
 			self.outputs.finished_play(self.connection, play, instant)
+		told = self._told_sounds.pop(play.id, None)
+		if told is not None:
+			self._tell(
+				plugin_points.SOUND_STOP, plugin_points.stopped_sound(told, play.start, instant, cut=cut, error=error)
+			)
+
+	def _ask(self, asks: Request) -> None:
+		"""Une demande d'un client de la socket d'état, ou de celle de l'intranet."""
+		if asks.command == REREAD_GRID:
+			self.reread_grid()
+			# Un nom, un nom public ou une session ont pu changer, hors de l'empreinte de la grille : les plugins qui
+			# la publient la relisent (https://github.com/dascritch/machincast/issues/303).
+			self._tell(plugin_points.GRID_REREAD, {"instant": iso(self.clock.now())})
+			return
+		if asks.command == ADVANCE:
+			self.interruptions.advance(asks.event)
+			return
+		if asks.command == CUT_BY_FALLBACK:
+			self.interruptions.cut_by_fallback(asks.event)
+			return
+		if asks.command == CUT_BY_FEED:
+			self.interruptions.cut_by_feed(asks.feed)
+			return
+		if asks.command == INSERT:
+			self.interruptions.insert(asks.sequence, asks.bank, asks.blank, sound=asks.sound)
+			return
+		self.interruptions.interrupt(asks.item)
 
 	# ─── Socket d'état (https://github.com/dascritch/machincast/issues/20) ───
 
 	def _publish(self, instant: datetime, *, stop: bool = False) -> None:
 		"""Publie l'état s'il a changé, ou si le dernier date de minimal_publication, pour la progression."""
-		if self.state is None:
+		if (self.state is None) and (self.live is None):
 			return
 		message = self._state(instant, stop=stop)
 		stable = json.dumps({**message, "current": _without_progress(message["current"])}, default=str)
 		previous, published_to = self._publication
 		old = (published_to is None) or (instant - published_to >= timedelta(seconds=self.minimal_publication))
 		if (stop) or (stable != previous) or (old):
-			self.state.publish({"timestamp": iso(instant), **message})
+			published = {"timestamp": iso(instant), **message}
+			if self.state is not None:
+				self.state.publish(published)
+			if self.live is not None:
+				self.live.set(published)
 			self._publication = (stable, instant)
+
+	def _announcements(self, current: Playback | None) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
+		"""Le prochain sonore et les sonores à venir, tels que la socket d'état les annonce, avec le blanc qu'une
+		insertion demande avant l'un d'eux (https://github.com/dascritch/machincast/issues/594)."""
+		next_ = None
+		upcoming: list[dict[str, Any]] = []
+		reserve = self.reserve
+		if reserve is None:
+			return next_, upcoming
+		if (self._reserved_details is None) or (self._reserved_details[0] is not reserve):
+			self._reserved_details = (reserve, self._details(reserve.choice, None))
+		starts = self._starts()
+		if starts == []:
+			starts = [None]
+		# La fin de chaque sonore : le début de l'événement qui coupera le suivant, sinon sa durée.
+		planned_list = []
+		for planned in self.upcoming:
+			planned_list.append(planned.cutoff)
+		cutoffs = planned_list + [None]
+		remainder = [(reserve.choice, reserve.parameters, reserve.healthy, self._reserved_details[1])]
+		upcoming_list = []
+		for planned in self.upcoming:
+			upcoming_list.append((planned.choice, planned.parameters, planned.healthy, planned.details))
+		remainder += upcoming_list
+		announcements = []
+		previous = None
+		if current is not None:
+			previous = current.choice
+		for (choice, announced_parameters, healthy, announced_details), start, cutoff in zip(
+			remainder, starts, cutoffs, strict=False
+		):
+			announced = _announces(
+				self._lent(choice, start),
+				announced_parameters,
+				healthy=healthy,
+				details=announced_details,
+				start=start,
+				cutoff=cutoff,
+			)
+			# Le blanc qu'une insertion demande avant ce sonore (https://github.com/dascritch/machincast/issues/594).
+			if (previous is not None) and (self._blank_between(previous, choice)):
+				announced["blank_before"] = _seconds(BLANK)
+			announcements.append(announced)
+			previous = choice
+		next_, upcoming = announcements[0], announcements[1:]
+		return next_, upcoming
 
 	def _state(self, instant: datetime, *, stop: bool) -> dict[str, Any]:
 		current = self.current
@@ -1098,53 +1296,24 @@ class Broadcast:
 			if current.cutoff is not None:
 				event = current.cutoff.occurrence.event
 				ongoing |= {"cut_by": event.name, "cut_by_id": event.id}
-		next_ = None
-		upcoming: list[dict[str, Any]] = []
-		reserve = self.reserve
-		if reserve is not None:
-			if (self._reserved_details is None) or (self._reserved_details[0] is not reserve):
-				self._reserved_details = (reserve, self._details(reserve.choice, None))
-			starts = self._starts()
-			if starts == []:
-				starts = [None]
-			# La fin de chaque sonore : le début de l'événement qui coupera le suivant, sinon sa durée.
-			planned_list = []
-			for planned in self.upcoming:
-				planned_list.append(planned.cutoff)
-			cutoffs = planned_list + [None]
-			remainder = [(reserve.choice, reserve.parameters, reserve.healthy, self._reserved_details[1])]
-			upcoming_list = []
-			for planned in self.upcoming:
-				upcoming_list.append((planned.choice, planned.parameters, planned.healthy, planned.details))
-			remainder += upcoming_list
-			announcements = []
-			for (choice, announced_parameters, healthy, announced_details), start, cutoff in zip(
-				remainder, starts, cutoffs, strict=False
-			):
-				announcements.append(
-					_announces(
-						self._lent(choice, start),
-						announced_parameters,
-						healthy=healthy,
-						details=announced_details,
-						start=start,
-						cutoff=cutoff,
-					)
-				)
-			next_, upcoming = announcements[0], announcements[1:]
+		next_, upcoming = self._announcements(current)
 		if stop:
 			running = "stopped"
 		else:
-			if (current is not None) or (self.outgoing_list):
+			if (current is not None) or (self.outgoing_list) or (self.blank_until is not None):
 				running = "playing"
 			else:
 				running = "dead_air"
 		following = None
 		if not stop:
 			following = _event_announcement(self.interruptions.the_following_event(instant))
+		blank = None
+		if (self.blank_until is not None) and (not stop):
+			blank = {"end": iso(self.blank_until)}
 		return {
 			"state": running,
 			"current": ongoing,
+			"blank": blank,
 			"next": next_,
 			"upcoming": upcoming,
 			"next_event": following,
@@ -1162,20 +1331,24 @@ class Broadcast:
 		remainder = (same_occurrence) and (_continues_sequence(previous, choice))
 		if (previous is not None) and (previous.line is not None) and (not remainder):
 			self._note(SEQUENCE_END, self._on_air_sequence, previous.occurrence.event.id, instant)
+			self._tell_end(plugin_points.SEQUENCE_STOP, "_told_sequence", instant)
 		self._note_events(choice, instant)
 		if choice is None:
 			return
 		if (choice.line is not None) and (not remainder):
 			# Dans sa propre transaction : la connexion n'en laisse jamais une ouverte, qui retiendrait l'airplay.
 			with self.connection.transaction():
-				line = self.connection.execute(
-					"SELECT internal_name FROM sequences WHERE id = %s", (choice.line.sequence,)
-				).fetchone()
+				line = queries.sequence_name(self.connection, choice.line.sequence)
 			name = str(choice.line.sequence)
 			if line is not None:
 				name = str(line[0])
 			self._on_air_sequence = N_("“{name}”, in “{name2}”").format(name=name, name2=choice.occurrence.event.name)
 			self._note(SEQUENCE_START, self._on_air_sequence, choice.occurrence.event.id, instant)
+			if self._listened(plugin_points.SEQUENCE_START, plugin_points.SEQUENCE_STOP):
+				self._told_sequence = plugin_points.sequence_data(
+					self.connection, choice.line.sequence, choice.occurrence, instant
+				)
+				self._tell(plugin_points.SEQUENCE_START, self._told_sequence)
 
 	def _note_events(self, choice: Choice | None, instant: datetime) -> None:
 		"""La fin de l'événement à l'antenne, puis le début du nouveau, s'il change : au début d'un passage, ou quand
@@ -1188,6 +1361,7 @@ class Broadcast:
 		same = (previous is not None) and (on_air is not None) and (previous.key == on_air.key)
 		if (previous is not None) and (not same):
 			self._note(EVENT_END, N_("“{name}”").format(name=previous.event.name), previous.event.id, instant)
+			self._tell_end(plugin_points.EVENT_STOP, "_told_event", instant)
 		if (choice is None) or (on_air is None) or (same):
 			return
 		message = _on_air_event(on_air)
@@ -1196,6 +1370,41 @@ class Broadcast:
 				on_air=message, name=choice.occurrence.event.name
 			)
 		self._note(EVENT_START, message, on_air.event.id, instant)
+		if self._listened(plugin_points.EVENT_START, plugin_points.EVENT_STOP):
+			told = plugin_points.event_data(self.connection, on_air, instant)
+			told["playing"] = None
+			if choice.lender is not None:
+				told["playing"] = choice.occurrence.event.id
+			self._told_event = told
+			self._tell(plugin_points.EVENT_START, told)
+
+	# ─── Points d'extension des plugins (https://github.com/dascritch/machincast/issues/589) ───
+
+	def _listened(self, *points: str) -> bool:
+		"""Un plugin est abonné à l'un de ces points : ce qu'ils disent vaut d'être lu."""
+		if self.points is None:
+			return False
+		for point in points:
+			if self.points.subscribers(point) != []:
+				return True
+		return False
+
+	def _tell(self, point: str, data: dict[str, Any]) -> None:
+		"""Prévient les plugins abonnés, sans les attendre ; rien en simulation."""
+		if self.points is not None:
+			self.points.notify(point, data)
+
+	def _tell_end(self, point: str, attribute: str, instant: datetime) -> None:
+		"""La fin de l'événement ou de la séquence dont les plugins ont su le début : ce qu'ils en savent, à l'instant
+		de sa fin."""
+		told = getattr(self, attribute)
+		setattr(self, attribute, None)
+		if told is not None:
+			self._tell(point, {**told, "instant": iso(instant)})
+
+	def tell_failure(self, error: BaseException) -> None:
+		"""La diffusion s'arrête sur une erreur : les plugins le savent, avec elle."""
+		self._tell(plugin_points.SERVICE_STOP, {"instant": iso(self.clock.now()), "error": str(error)})
 
 	def _note(self, kind: str, message: str, event: int, instant: datetime) -> None:
 		self.history.record(self.connection, "info", kind, message, instant, event=event)
@@ -1209,11 +1418,7 @@ class Broadcast:
 		occurrence = choice.occurrence
 		sequence = choice.item.sequence
 		with self.connection.transaction():
-			names = self.connection.execute(
-				"SELECT (SELECT internal_name FROM sequences WHERE id = %s),"
-				" (SELECT internal_name FROM banks WHERE id = %s)",
-				(sequence, choice.bank),
-			).fetchone()
+			names = queries.sequence_and_bank_names(self.connection, sequence, choice.bank)
 		assert names is not None
 		details: dict[str, Any] = {
 			"event_id": occurrence.event.id,
@@ -1231,6 +1436,13 @@ class Broadcast:
 			if lines != []:
 				details["public_text"] = public_text(lines[0], self._metadata())
 		return details
+
+	def _public_text(self, play: Play, choice: Choice) -> str | None:
+		"""Ce que la page publique affiche du passage, masquage appliqué (https://github.com/dascritch/machincast/issues/123)."""
+		lines = read_plays(self.connection, 1, play.id, ongoing_lender=(_lender_id(choice),))
+		if lines == []:
+			return None
+		return public_text(lines[0], self._metadata())
 
 	def _metadata(self) -> Metadata:
 		if self.metadata is not None:
@@ -1271,8 +1483,9 @@ def air(broadcast: Broadcast, stop: threading.Event, pause: float = PAUSE) -> No
 		while not stop.is_set():
 			broadcast.step()
 			stop.wait(pause)
-	except BaseException:
+	except BaseException as error:
 		broadcast.engine.cut()
+		broadcast.tell_failure(error)
 		if broadcast.state is not None:
 			broadcast.state.shut_down()
 		raise

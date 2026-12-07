@@ -2,7 +2,8 @@
 # Installation de MachinCast sur un poste Ubuntu LTS (https://github.com/dascritch/machincast/issues/40).
 #
 #   ./install.sh               installe, ou met à jour une installation existante : le script est relançable
-#   ./install.sh --simulation  affiche les commandes sans rien exécuter
+#   ./install.sh --simulation  affiche les commandes sans rien exécuter, avec toutes les informations
+#   ./install.sh --verbose     affiche aussi les lignes techniques, cachées sinon (https://github.com/dascritch/machincast/issues/517)
 #   ./install.sh --dev         installe aussi les outils du poste de développement
 #                              (https://github.com/dascritch/machincast/issues/77)
 #   ./install.sh --service     installe aussi le service de diffusion : pour un ordinateur dédié à l'antenne
@@ -44,11 +45,18 @@ LIEN_COMPLETION="/usr/share/bash-completion/completions/Machin"
 UNITE="machincast.service"
 FICHIER_UNITE="/etc/systemd/system/${UNITE}"
 FICHIER_REGLE="/etc/polkit-1/rules.d/50-machincast.rules"
+# L'action polkit des paramètres du service, que vérifie Machin interface : polkit ne lit les actions que sous
+# /usr/share/polkit-1/actions, où ce seul fichier s'installe (https://github.com/dascritch/machincast/issues/603).
+FICHIER_POLITIQUE="/usr/share/polkit-1/actions/org.machincast.service-settings.policy"
 # Le poste d'antenne ne s'éteint, ne redémarre ni ne se met en veille par mégarde
 # (https://github.com/dascritch/machincast/issues/448) : la règle polkit le demande à un administrateur, ces fragments
 # neutralisent les touches, le capot et Ctrl+Alt+Suppr en console.
 FICHIER_LOGIND="/etc/systemd/logind.conf.d/50-machincast.conf"
 FICHIER_SYSTEME="/etc/systemd/system.conf.d/50-machincast.conf"
+# Les cartes son du poste d'antenne ne s'endorment jamais (https://github.com/dascritch/machincast/issues/499) : les
+# mêmes chemins dans machincast.power_save.
+FICHIER_MODPROBE="/etc/modprobe.d/machincast.conf"
+FICHIER_USB="/etc/udev/rules.d/50-machincast-usb.rules"
 # Purge quotidienne de la base, installée avec le service (https://github.com/dascritch/machincast/issues/268) : les
 # mêmes noms dans machincast.installation.
 # Les tâches du service (https://github.com/dascritch/machincast/issues/455) : l'indexation rapide toutes les heures, et
@@ -59,6 +67,10 @@ MINUTEUR_TACHES="machincast-tasks.timer"
 UNITE_INDEXATION="machincast-indexing.service"
 MINUTEUR_INDEXATION="machincast-indexing.timer"
 FICHIER_UNITE_TACHES="/etc/systemd/system/${UNITE_TACHES}"
+# Le serveur intranet (https://github.com/dascritch/machincast/issues/538), éteint tant que intranet.enabled n'est pas
+# vrai ; le même nom dans machincast.service.
+UNITE_INTRANET="machincast-webserver.service"
+FICHIER_UNITE_INTRANET="/etc/systemd/system/${UNITE_INTRANET}"
 FICHIER_MINUTEUR_TACHES="/etc/systemd/system/machincast-tasks.timer"
 FICHIER_UNITE_INDEXATION="/etc/systemd/system/${UNITE_INDEXATION}"
 FICHIER_MINUTEUR_INDEXATION="/etc/systemd/system/${MINUTEUR_INDEXATION}"
@@ -73,6 +85,14 @@ FICHIER_ANCIEN_MINUTEUR_PURGE="/etc/systemd/system/${ANCIEN_MINUTEUR_PURGE}"
 COMPTE_SERVICE="machincast"
 DOSSIER_DU_COMPTE_SERVICE="/var/lib/machincast"
 DOSSIER_D_EXECUTION_SERVICE="/run/machincast"
+# Le compte du serveur intranet, hors du groupe du service, et le répertoire de la socket que Machin player lui réserve
+# (https://github.com/dascritch/machincast/issues/549) : les mêmes noms dans machincast.installation.
+COMPTE_INTRANET="machincast-webserver"
+DOSSIER_D_EXECUTION_INTRANET="/run/machincast-webserver"
+# Le certificat et la clé que le serveur intranet génère dans son répertoire d'état, à sauvegarder : inscrits d'avance
+# dans la liste des fichiers créés, qu'il ne fait que lire (https://github.com/dascritch/machincast/issues/652). Les
+# mêmes noms dans machincast.installation (INTRANET_STATE) et machincast.webserver.certificate.
+CERTIFICATS_INTRANET=("/var/lib/machincast-webserver/certificate.pem" "/var/lib/machincast-webserver/key.pem")
 DOSSIER_DES_LOGS="/var/log/machincast"
 UNITE_PIPEWIRE="machincast-pipewire.service"
 UNITE_WIREPLUMBER="machincast-wireplumber.service"
@@ -80,6 +100,9 @@ FICHIER_UNITE_PIPEWIRE="/etc/systemd/system/${UNITE_PIPEWIRE}"
 FICHIER_UNITE_WIREPLUMBER="/etc/systemd/system/${UNITE_WIREPLUMBER}"
 FICHIER_TMPFILES="/etc/tmpfiles.d/machincast.conf"
 FICHIER_LOGROTATE="/etc/logrotate.d/machincast"
+# La bannière de chaque nouveau shell, quand le service est installé (https://github.com/dascritch/machincast/issues/517) :
+# le même chemin dans machincast.installation.
+FICHIER_PROFIL="/etc/profile.d/machincast.sh"
 DOSSIER_WIREPLUMBER_SERVICE="/etc/machincast"
 FICHIER_WIREPLUMBER_SERVICE="${DOSSIER_WIREPLUMBER_SERVICE}/wireplumber/wireplumber.conf.d/50-machincast.conf"
 # Le répertoire d'accueil des sonores (machincast.access.WELCOME) : les répertoires personnels restent fermés au
@@ -100,21 +123,37 @@ DOSSIER_APPLICATIONS="${XDG_DATA_HOME:-${HOME}/.local/share}/applications"
 # PulseAudio (machincast.audio.ICONE, https://github.com/dascritch/machincast/issues/296).
 ICONE_DU_THEME="${XDG_DATA_HOME:-${HOME}/.local/share}/icons/hicolor/512x512/apps/machincast.png"
 CONFIGURATION="${RACINE}/machincast.toml"
+# La liste des fichiers créés par MachinCast, à côté de sa configuration, les seuls qu'il modifie ou efface
+# (https://github.com/dascritch/machincast/issues/652) : le même nom dans machincast.created_files.
+LISTE_FICHIERS="${RACINE}/fichiers-machincast.txt"
 VENV="${RACINE}/.venv"
-ROLES=(player indexer interface)
+ROLES=(player indexer interface webserver)
+# Machin intranet, devenu Machin webserver (https://github.com/dascritch/machincast/issues/654) : ses anciens noms, que
+# renommer_machin_intranet reprend sur un poste installé avant.
+ANCIEN_COMPTE_INTRANET="machincast-intranet"
+ANCIEN_ROLE_INTRANET="machincast_intranet"
+ANCIENNE_UNITE_INTRANET="machincast-intranet.service"
+ANCIEN_FICHIER_UNITE_INTRANET="/etc/systemd/system/${ANCIENNE_UNITE_INTRANET}"
+ANCIEN_ETAT_INTRANET="/var/lib/machincast-intranet"
+ETAT_INTRANET="/var/lib/machincast-webserver"
+ANCIEN_ETAT_DU_COMPTE="${XDG_STATE_HOME:-${HOME}/.local/state}/machincast/intranet"
+ETAT_DU_COMPTE="${XDG_STATE_HOME:-${HOME}/.local/state}/machincast/webserver"
 
 # Prérequis système : ce que pip ne peut pas fournir (https://github.com/dascritch/machincast/issues/51).
-# Même liste que CLAUDE.md, sans les outils de développement.
+# Même liste que AGENTS.md, sans les outils de développement.
 PAQUETS=(
 	python3-venv python3-dev build-essential pkg-config libgirepository-2.0-dev libcairo2-dev
 	gir1.2-gstreamer-1.0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad
 	gstreamer1.0-alsa gstreamer1.0-pulseaudio gstreamer1.0-pipewire pipewire-bin libmagic1t64 postgresql bash-completion
 	acl wireplumber
 )
-# Outils du poste de développement, installés par --dev : ceux de CLAUDE.md.
+# Outils du poste de développement, installés par --dev : ceux de AGENTS.md.
 PAQUETS_DEV=(bats shellcheck desktop-file-utils pipewire wireplumber)
 
 SIMULATION=false
+# Toutes les informations, y compris les lignes techniques (https://github.com/dascritch/machincast/issues/517) : sans
+# --verbose, ni --simulation, les lignes « info » sont cachées.
+VERBEUX=false
 DEV=false
 SERVICE=false
 RETIRER_SERVICE=false
@@ -126,9 +165,9 @@ BUREAU=demander
 # (https://github.com/dascritch/machincast/issues/347) : demander, oui (celle de --restore) ou non.
 REIMPORTER=demander
 SAUVEGARDE=""
-# Service déjà installé mais pas à jour, sans --service (https://github.com/dascritch/machincast/issues/376) : le mettre à
-# jour, demandé à la question.
-METTRE_A_JOUR_LE_SERVICE=false
+# Service déjà installé, sans --service ni --remove-service (https://github.com/dascritch/machincast/issues/557) : cette
+# installation le met à jour, comme avec --service, sans redemander de dédier le poste.
+SERVICE_DEJA_INSTALLE=false
 # Programmes de MachinCast en cours (https://github.com/dascritch/machincast/issues/254) : demander, oui ou non ;
 # ceux qu'install.sh a arrêtés, à relancer à la fin, même après un échec.
 ARRETER=demander
@@ -148,9 +187,23 @@ ADRESSES_DU_RESEAU=(
 DELAI_DU_RESEAU=10
 RESEAU=true
 UTILISATEUR="$(id -un)"
+# Couleurs (https://github.com/dascritch/machincast/issues/517) : sur un terminal seulement, jamais avec NO_COLOR ;
+# FORCE_COLOR les impose, pour les tests. Un avertissement a son texte en jaune, un échec est en jaune vif sur un fond
+# rouge sombre, une question en blanc et en gras.
+choisir_couleurs() {
+	JAUNE=""
+	GRAS=""
+	FIN_DE_COULEUR=""
+	if [[ -z "${NO_COLOR:-}" ]] && { [[ -t 1 ]] || [[ -n "${FORCE_COLOR:-}" ]]; }; then
+		JAUNE=$'\e[33m'
+		GRAS=$'\e[1;97m'
+		FIN_DE_COULEUR=$'\e[0m'
+	fi
+}
+choisir_couleurs
 
 aide() {
-	tf 'Usage: ./install.sh [--simulation] [--dev] [--service [--dedicated] [--no-timers] | --remove-service] [--desktop | --no-desktop]
+	tf 'Usage: ./install.sh [--simulation] [--verbose] [--dev] [--service [--dedicated] [--no-timers] | --remove-service] [--desktop | --no-desktop]
                     [--stop-programs | --leave-programs] [--restore FILE | --no-restore]
 
 Installs MachinCast in place, from this directory (%s), after checking the network access, without
@@ -185,7 +238,8 @@ to move MachinCast out of a personal directory, to /opt/machincast: the service 
 personal directories, whose rights never change. Machin player starts with the computer, under its
 own account %s, with its own PipeWire, and restarts after a crash. %s joins the group %s, which
 reads its logs (%s) and pre-listens to the on-air output; the on-air card is reserved for the
-service. The sound files go in /home/machincast: those of the database in a personal directory
+service. The intranet server, switched off by default, runs under its own account, machincast-webserver,
+outside that group. The sound files go in /home/machincast: those of the database in a personal directory
 are moved there, removed from the database, or left, not played, as chosen. A polkit rule lets it start, stop and
 restart with the password of an administrator, and asks for that password to power off, reboot or suspend the
 computer; its power, reboot and suspend keys, its lid and Ctrl+Alt+Del on the console are ignored. Two
@@ -201,13 +255,16 @@ Can be run again: each step already done is left as is.
 To run with your own account, not with sudo: the script asks for sudo when needed.
 
 Options:
-  --simulation  shows the commands without running anything
+  --simulation  shows the commands without running anything, with all the information
+  --verbose     shows all the information, the technical lines too (links, SQL operations, files already up
+                to date); without it, nor --simulation, only the steps, the warnings and what must be read
   --dev         also installs the tools of the development computer
-  --service     also installs the broadcast service (computer dedicated to the on-air output only)
+  --service     also installs the broadcast service (computer dedicated to the on-air output only);
+                once installed, install.sh updates it even without --service
   --no-timers   with --service, installs neither timer of the tasks, and removes those installed before:
                 the tasks are run by another tool, such as Ansible
   --remove-service
-                removes the broadcast service, its PipeWire, its account, its polkit rule, the
+                removes the broadcast service, its PipeWire, its accounts, its polkit rule, the
                 protection of the computer and the timers of the tasks; the logs and /home/machincast stay
   --dedicated   with --service, dedicates the computer and moves MachinCast to /opt/machincast,
                 without asking
@@ -232,22 +289,39 @@ etape() {
 	printf '\n'
 }
 
+# Une information technique, cachée sans --verbose ni --simulation : ce qui est déjà fait, un lien, une requête.
 info() {
+	if ! "${VERBEUX}" && ! "${SIMULATION}"; then
+		return 0
+	fi
+	annonce "$@"
+}
+
+# Une information que le technicien doit lire, toujours montrée.
+annonce() {
 	printf '    '
 	tf "$@"
 	printf '\n'
 }
 
-# Un avertissement : ce qui va changer, ou ce qui ne marchera pas.
+# Un avertissement : ce qui va changer, ou ce qui ne marchera pas, en jaune.
 avertissement() {
-	printf '  ! '
+	printf '%s  ! ' "${JAUNE}"
 	tf "$@"
-	printf '\n'
+	printf '%s\n' "${FIN_DE_COULEUR}"
 }
 
+# Un échec : toute sa ligne en jaune vif sur un fond rouge sombre, sur la sortie d'erreur.
 echec() {
+	local debut="" fin=""
+	if [[ -z "${NO_COLOR:-}" ]] && { [[ -t 2 ]] || [[ -n "${FORCE_COLOR:-}" ]]; }; then
+		debut=$'\e[1;93;48;5;88m'
+		fin=$'\e[0m'
+	fi
 	{
-		tf 'install.sh: %s\n' "$(tf "$@")"
+		printf '%s' "${debut}"
+		tf 'install.sh: %s' "$(tf "$@")"
+		printf '%s\n' "${fin}"
 	} >&2
 	exit 1
 }
@@ -294,7 +368,7 @@ verifier_reseau() {
 		echec 'no network access: a first installation needs it, for the system packages and the Python dependencies'
 	fi
 	RESEAU=false
-	info 'no network access: the system packages and the Python dependencies will not be updated; the installation goes on'
+	avertissement 'no network access: the system packages and the Python dependencies will not be updated; the installation goes on'
 }
 
 verifier_systeme() {
@@ -309,7 +383,7 @@ verifier_systeme() {
 		"${SIMULATION}" || echec 'Ubuntu LTS required (target: 26.04 LTS), found: %s %s' "${id}" "${version}"
 		info 'unsupported system (%s %s), ignored in simulation' "${id}" "${version}"
 	elif [[ "${version}" != 26.04 ]]; then
-		info 'Ubuntu %s LTS: the target is 26.04 LTS, the installation goes on' "${version}"
+		avertissement 'Ubuntu %s LTS: the target is 26.04 LTS, the installation goes on' "${version}"
 	else
 		info 'Ubuntu %s LTS' "${version}"
 	fi
@@ -322,7 +396,6 @@ programmes() {
 }
 
 vouloir_arreter() {
-	local reponse
 	case "${ARRETER}" in
 		oui) return 0 ;;
 		non) return 1 ;;
@@ -331,13 +404,11 @@ vouloir_arreter() {
 		info '[simulation] question: stop them during the installation?'
 		return 0
 	fi
-	if [[ ! -t 0 ]]; then
-		info 'no question without a terminal: ./install.sh --stop-programs stops them'
+	if ! peut_demander; then
+		annonce 'no question without a terminal: ./install.sh --stop-programs stops them'
 		return 1
 	fi
-	read -r -p "    $(t 'Stop them during the installation, then relaunch them? [y/N] ')" reponse
-	# Oui : « o » en français, « y » en anglais.
-	[[ "${reponse}" =~ ^[oOyY] ]]
+	interroger "$(t 'Stop them during the installation, then relaunch them? [y/N] ')" n
 }
 
 # Attend la fin des processus, puis force celle des retardataires ; ceux d'un autre compte, par sudo.
@@ -355,7 +426,7 @@ attendre_l_arret() {
 		du_compte="${pid#*:}"
 		pid="${pid%:*}"
 		[[ -e "/proc/${pid}" ]] || continue
-		info 'pid %s still there after %s s: forced stop' "${pid}" "${DELAI_D_ARRET}"
+		avertissement 'pid %s still there after %s s: forced stop' "${pid}" "${DELAI_D_ARRET}"
 		if [[ "${du_compte}" == yes ]]; then
 			kill -KILL "${pid}" 2>/dev/null || true
 		else
@@ -369,21 +440,21 @@ arreter_les_programmes() {
 	ETAT_DES_PROGRAMMES="$(mktemp --tmpdir machincast-programmes.XXXXXX.json)"
 	local liste
 	if ! liste="$(programmes list --state "${ETAT_DES_PROGRAMMES}")"; then
-		info 'running programs unreadable: the installation goes on without stopping them'
+		avertissement 'running programs unreadable: the installation goes on without stopping them'
 		return
 	fi
 	if [[ -z "${liste}" ]]; then
-		info 'none'
+		annonce 'none'
 		return
 	fi
 	local pid du_compte service libelle
 	while IFS=$'\t' read -r pid du_compte service libelle; do
-		info '%s, pid %s' "${libelle}" "${pid}"
+		annonce '%s, pid %s' "${libelle}" "${pid}"
 	done <<<"${liste}"
-	info 'an update, and its database migrations, must not happen under them'
-	info 'stopped, the broadcast goes silent until the end of the installation; the interface loses its unsaved cards'
+	annonce 'an update, and its database migrations, must not happen under them'
+	annonce 'stopped, the broadcast goes silent until the end of the installation; the interface loses its unsaved cards'
 	if ! vouloir_arreter; then
-		info 'they go on: the database may change under them, relaunch them after the installation'
+		avertissement 'they go on: the database may change under them, relaunch them after the installation'
 		return
 	fi
 	PROGRAMMES_ARRETES=true
@@ -406,7 +477,7 @@ arreter_les_programmes() {
 	if ! "${SIMULATION}" && ((${#arretes[@]} > 0)); then
 		attendre_l_arret "${arretes[@]}"
 	fi
-	info 'stopped: relaunched at the end of the installation'
+	annonce 'stopped: relaunched at the end of the installation'
 }
 
 # À la fin, ou à la sortie d'install.sh après un échec : une seule fois.
@@ -416,7 +487,7 @@ relancer_les_programmes() {
 	etape 'Relaunch of the MachinCast programs'
 	if "${SERVICE_ARRETE}"; then
 		if "${RETIRER_SERVICE}"; then
-			info 'broadcast service removed: not relaunched'
+			annonce 'broadcast service removed: not relaunched'
 		else
 			executer sudo systemctl start "${UNITE}" || info 'broadcast service not relaunched: Machin logs tells why'
 		fi
@@ -424,7 +495,7 @@ relancer_les_programmes() {
 	local options=() ligne
 	"${SIMULATION}" && options+=(--simulation)
 	while IFS= read -r ligne; do
-		info '%s' "${ligne}"
+		annonce '%s' "${ligne}"
 	done < <(programmes restart --state "${ETAT_DES_PROGRAMMES}" "${options[@]}")
 	rm --force "${ETAT_DES_PROGRAMMES}" # fichier de MachinCast : état des programmes arrêtés, temporaire
 }
@@ -432,7 +503,7 @@ relancer_les_programmes() {
 installer_paquets() {
 	etape 'System packages'
 	if ! "${RESEAU}"; then
-		info 'not updated: no network access'
+		avertissement 'not updated: no network access'
 		return
 	fi
 	executer sudo apt-get update
@@ -450,7 +521,7 @@ installer_venv() {
 		executer python3 -m venv "${VENV}"
 	fi
 	if ! "${RESEAU}"; then
-		info 'Python dependencies not updated: no network access'
+		avertissement 'Python dependencies not updated: no network access'
 		return
 	fi
 	executer "${VENV}/bin/pip" install --upgrade pip
@@ -468,8 +539,72 @@ preparer_configuration() {
 		info '%s already exists: kept' "${CONFIGURATION}"
 	else
 		executer cp "${RACINE}/machincast.exemple.toml" "${CONFIGURATION}"
-		info 'to adapt: audio output, devices, outputs (see doc/fr/spec.md § 9)'
+		inscrire "${CONFIGURATION}"
+		annonce 'to adapt: audio output, devices, outputs (see doc/fr/spec.md § 9)'
 	fi
+	adopter_les_fichiers
+}
+
+# La liste des fichiers créés (machincast.created_files), par le python3 du système, comme machincast.programs.
+fichiers_crees() {
+	PYTHONPATH="${RACINE}/src" python3 -m machincast.created_files --list "${LISTE_FICHIERS}" "$@"
+}
+
+# Inscrit dans la liste des fichiers créés ceux qu'install.sh vient de créer.
+inscrire() {
+	if "${SIMULATION}"; then
+		info '[simulation] %s added to %s' "$*" "${LISTE_FICHIERS}"
+		return 0
+	fi
+	fichiers_crees add "$@" || echec '%s not added to %s' "$*" "${LISTE_FICHIERS}"
+}
+
+# Retire de la liste des fichiers créés ceux qu'install.sh vient d'effacer.
+desinscrire() {
+	if "${SIMULATION}"; then
+		info '[simulation] %s removed from %s' "$*" "${LISTE_FICHIERS}"
+		return 0
+	fi
+	fichiers_crees forget "$@" || echec '%s not removed from %s' "$*" "${LISTE_FICHIERS}"
+}
+
+# Échoue si le fichier existe sans être dans la liste des fichiers créés : install.sh n'y touche pas.
+verifier_le_fichier() {
+	if "${SIMULATION}" && [[ ! -e "${LISTE_FICHIERS}" ]]; then
+		return 0
+	fi
+	fichiers_crees check "$1" || echec '%s is not a file of MachinCast: move it, or add it to %s' "$1" "${LISTE_FICHIERS}"
+}
+
+# Les fichiers qu'une version d'avant la liste a créés entrent dans la liste
+# (https://github.com/dascritch/machincast/issues/652) : ceux que la configuration désigne (machincast.installation
+# created-files), ceux qu'install.sh installe, s'ils existent. Ensuite, tout autre fichier est refusé.
+adopter_les_fichiers() {
+	local designes=() sortie bureau
+	if "${SIMULATION}"; then
+		info '[simulation] files of MachinCast already there added to %s' "${LISTE_FICHIERS}"
+		return 0
+	fi
+	# Un chemin par ligne : un nom de fichier peut avoir des espaces, comme le document de l'installation.
+	sortie="$(installation created-files)" || echec 'machincast.installation created-files failed'
+	if [[ -n "${sortie}" ]]; then
+		mapfile -t designes <<<"${sortie}"
+	fi
+	bureau="$(dossier_du_bureau)"
+	sortie="$(fichiers_crees adopt "${designes[@]}" "${FICHIER_UNITE}" "${FICHIER_REGLE}" \
+		"${FICHIER_POLITIQUE}" "${FICHIER_LOGIND}" "${FICHIER_SYSTEME}" "${FICHIER_MODPROBE}" "${FICHIER_USB}" \
+		"${FICHIER_UNITE_TACHES}" "${FICHIER_UNITE_INTRANET}" "${ANCIEN_FICHIER_UNITE_INTRANET}" "${FICHIER_MINUTEUR_TACHES}" "${FICHIER_UNITE_INDEXATION}" \
+		"${FICHIER_MINUTEUR_INDEXATION}" "${FICHIER_ANCIENNE_UNITE_PURGE}" "${FICHIER_ANCIEN_MINUTEUR_PURGE}" \
+		"${FICHIER_UNITE_PIPEWIRE}" "${FICHIER_UNITE_WIREPLUMBER}" "${FICHIER_TMPFILES}" "${FICHIER_LOGROTATE}" \
+		"${FICHIER_PROFIL}" "${FICHIER_WIREPLUMBER_SERVICE}" "${FICHIER_WIREPLUMBER_BUREAU}" \
+		"${DOSSIER_APPLICATIONS}/${RACCOURCI}" "${ICONE_DU_THEME}" "${bureau:-${HOME}}/${RACCOURCI}")" \
+		|| echec 'files of MachinCast not added to %s' "${LISTE_FICHIERS}"
+	if [[ -z "${sortie}" ]]; then
+		info 'no file of MachinCast to add to %s' "${LISTE_FICHIERS}"
+		return 0
+	fi
+	annonce 'files already created by MachinCast, now in %s:' "${LISTE_FICHIERS}"
+	printf '%s\n' "${sortie}" | sed 's/^/      /'
 }
 
 # Appelle machincast.installation, qui lit la configuration et applique le schéma. En simulation, tant que
@@ -534,7 +669,7 @@ preparer_postgresql() {
 			DECLARE
 				role text;
 			BEGIN
-				FOREACH role IN ARRAY ARRAY['machincast_player', 'machincast_indexer', 'machincast_interface'] LOOP
+				FOREACH role IN ARRAY ARRAY['machincast_player', 'machincast_indexer', 'machincast_interface', 'machincast_webserver'] LOOP
 					IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = role) THEN
 						EXECUTE format('CREATE ROLE %I NOLOGIN', role);
 					END IF;
@@ -542,7 +677,7 @@ preparer_postgresql() {
 			END;
 			$$;
 		SQL
-		info 'roles machincast_player, machincast_indexer and machincast_interface present'
+		info 'roles machincast_player, machincast_indexer, machincast_interface and machincast_webserver present'
 	fi
 	# Une base de production neuve peut reprendre celle d'une installation précédente, avant le schéma, qui lui applique
 	# ensuite les migrations qui lui manquent (https://github.com/dascritch/machincast/issues/347).
@@ -555,10 +690,10 @@ preparer_postgresql() {
 	# l'utilisateur postgres, qui peut attribuer les rôles quel que soit le compte qui les a créés. Sans héritage
 	# des droits : chaque binaire endosse son rôle par SET ROLE (doc/fr/spec.md § 3.2).
 	if "${SIMULATION}"; then
-		info '[simulation] sudo -u postgres psql: GRANT machincast_player, machincast_indexer, machincast_interface TO %s WITH INHERIT FALSE, SET TRUE' "${UTILISATEUR}"
+		info '[simulation] sudo -u postgres psql: GRANT machincast_player, machincast_indexer, machincast_interface, machincast_webserver TO %s WITH INHERIT FALSE, SET TRUE' "${UTILISATEUR}"
 	else
 		sudo -u postgres psql --no-psqlrc --quiet --set=ON_ERROR_STOP=1 --variable=nom="${UTILISATEUR}" <<-'SQL'
-			GRANT machincast_player, machincast_indexer, machincast_interface TO :"nom" WITH INHERIT FALSE, SET TRUE;
+			GRANT machincast_player, machincast_indexer, machincast_interface, machincast_webserver TO :"nom" WITH INHERIT FALSE, SET TRUE;
 		SQL
 		info '%s can assume the roles %s' "${UTILISATEUR}" "${ROLES[*]}"
 	fi
@@ -566,8 +701,8 @@ preparer_postgresql() {
 	# voulue ne donne au compte aucun droit particulier (doc/fr/spec.md § 3.2). install.sh ne retire pas ce droit, qui peut
 	# servir à autre chose sur le poste : il le signale.
 	if existe_en_base "SELECT 1 FROM pg_roles WHERE rolname = :'nom' AND rolsuper" "${UTILISATEUR}"; then
-		info 'warning: %s is a PostgreSQL superuser, which MachinCast does not require; to' "${UTILISATEUR}"
-		info 'remove it: sudo -u postgres psql -c %s' "'ALTER ROLE \"${UTILISATEUR}\" NOSUPERUSER'"
+		avertissement 'warning: %s is a PostgreSQL superuser, which MachinCast does not require; to' "${UTILISATEUR}"
+		avertissement 'remove it: sudo -u postgres psql -c %s' "'ALTER ROLE \"${UTILISATEUR}\" NOSUPERUSER'"
 	fi
 }
 
@@ -578,7 +713,7 @@ autoriser_journal() {
 	else
 		# systemd-journal, jamais adm : la lecture du journal sans droits d'administration.
 		executer sudo usermod --append --groups systemd-journal "${UTILISATEUR}"
-		info 'effective after the computer restarts'
+		annonce 'effective after the computer restarts'
 	fi
 }
 
@@ -602,6 +737,43 @@ installer_liens() {
 	fi
 	relier "${LIEN_INSTALLATION}/bin/Machin" "${LIEN_WRAPPER}"
 	relier "${LIEN_INSTALLATION}/bash-completion/Machin" "${LIEN_COMPLETION}"
+}
+
+# Les paramètres de machincast.toml, sections [parameters.<portée>.<nom>], importés en base après ses rôles, au rôle de
+# l'interface ; leurs secrets, chiffrés par la clé parameters.key, créée si elle manque, sont ensuite retirés du fichier
+# (https://github.com/dascritch/machincast/issues/123, machincast.parameters_file) : un déploiement par Ansible y pose
+# ses secrets, que l'installation range en base.
+importer_parametres() {
+	etape 'Parameters'
+	executer "${VENV}/bin/python" -m machincast.installation parameters --config "${CONFIGURATION}" ||
+		echec 'parameters not imported from %s' "${CONFIGURATION}"
+}
+
+# L'install.sh de chaque plugin activé, après la base et ses rôles : il crée ses tables, après une sauvegarde de la base,
+# et refait ce qu'il faut à sa mise à jour (https://github.com/dascritch/machincast/issues/587). Le Python du venv lui
+# est donné ; en simulation, il dit seulement ce qu'il ferait.
+installer_plugins() {
+	etape 'Plugins'
+	if "${SIMULATION}" && [[ ! -x "${VENV}/bin/python" ]]; then
+		info '[simulation] plugins installed once the virtual environment is created'
+		return
+	fi
+	local scripts script
+	scripts="$(installation plugins)" || echec 'the enabled plugins cannot be read from the configuration'
+	if [[ -z "${scripts}" ]]; then
+		info 'no enabled plugin to install'
+		return
+	fi
+	while IFS= read -r script; do
+		annonce 'plugin %s' "$(basename "$(dirname "${script}")")"
+		if "${SIMULATION}"; then
+			MACHINCAST_PYTHON="${VENV}/bin/python" "${script}" --simulation --config "${CONFIGURATION}" ||
+				avertissement 'plugin %s: its install.sh failed' "${script}"
+		else
+			MACHINCAST_PYTHON="${VENV}/bin/python" "${script}" --config "${CONFIGURATION}" ||
+				echec 'plugin %s: its install.sh failed; fix it, or disable the plugin, then run install.sh again' "${script}"
+		fi
+	done <<<"${scripts}"
 }
 
 verifier_greffons() {
@@ -628,8 +800,10 @@ installer_fichier() {
 		rm --force "${redige}" # fichier de MachinCast : unité ou règle rédigée, temporaire
 		return 1
 	fi
+	verifier_le_fichier "${destination}"
 	executer sudo install -D --mode=644 --owner=root --group=root "${redige}" "${destination}"
 	rm --force "${redige}" # fichier de MachinCast : unité ou règle rédigée, temporaire
+	inscrire "${destination}"
 	return 0
 }
 
@@ -649,8 +823,10 @@ installer_raccourci_en() {
 		rm --force "${redige}" # fichier de MachinCast : raccourci rédigé, temporaire
 		return 1
 	fi
+	verifier_le_fichier "${destination}"
 	executer install -D --mode="${droits}" "${redige}" "${destination}"
 	rm --force "${redige}" # fichier de MachinCast : raccourci rédigé, temporaire
+	inscrire "${destination}"
 	return 0
 }
 
@@ -667,7 +843,7 @@ dossier_du_bureau() {
 
 # Vrai si le raccourci va sur le bureau : déjà là, demandé par --desktop, ou accepté à la question.
 vouloir_le_bureau() {
-	local raccourci="$1" reponse
+	local raccourci="$1"
 	case "${BUREAU}" in
 		oui) return 0 ;;
 		non) return 1 ;;
@@ -677,12 +853,11 @@ vouloir_le_bureau() {
 		info '[simulation] question: also put the shortcut on the desktop?'
 		return 0
 	fi
-	if [[ ! -t 0 ]]; then
-		info 'no question without a terminal: ./install.sh --desktop puts it on the desktop'
+	if ! peut_demander; then
+		annonce 'no question without a terminal: ./install.sh --desktop puts it on the desktop'
 		return 1
 	fi
-	read -r -p "    $(t 'Also put the MachinCast shortcut on the desktop? [Y/n] ')" reponse
-	[[ ! "${reponse}" =~ ^[nN] ]]
+	interroger "$(t 'Also put the MachinCast shortcut on the desktop? [Y/n] ')" o
 }
 
 # Installe pour le compte, sans sudo, l'icône de MachinCast dans son thème d'icônes, si elle diffère de celle en place.
@@ -692,7 +867,9 @@ installer_icone() {
 		info '%s is up to date' "${destination}"
 		return
 	fi
+	verifier_le_fichier "${destination}"
 	executer install -D --mode=644 "${source}" "${destination}"
+	inscrire "${destination}"
 }
 
 installer_raccourci() {
@@ -706,7 +883,7 @@ installer_raccourci() {
 	local bureau
 	bureau="$(dossier_du_bureau)"
 	if [[ -z "${bureau}" ]]; then
-		info 'no desktop folder for %s: shortcut in the applications menu only' "${UTILISATEUR}"
+		annonce 'no desktop folder for %s: shortcut in the applications menu only' "${UTILISATEUR}"
 		return
 	fi
 	if vouloir_le_bureau "${bureau}/${RACCOURCI}"; then
@@ -715,7 +892,7 @@ installer_raccourci() {
 	elif [[ -e "${bureau}/${RACCOURCI}" ]]; then
 		info '%s/%s left as is' "${bureau}" "${RACCOURCI}"
 	else
-		info 'no shortcut on the desktop; ./install.sh --desktop puts it there'
+		annonce 'no shortcut on the desktop; ./install.sh --desktop puts it there'
 	fi
 }
 
@@ -739,11 +916,13 @@ fichier_a_jour() {
 # à jour, l'unité d'avant peut appeler un programme qui n'existe plus (https://github.com/dascritch/machincast/issues/376).
 fichiers_du_service_perimes() {
 	local paire
-	for paire in "unit:${FICHIER_UNITE}" "pipewire-unit:${FICHIER_UNITE_PIPEWIRE}" \
+	for paire in "unit:${FICHIER_UNITE}" "intranet-unit:${FICHIER_UNITE_INTRANET}" "pipewire-unit:${FICHIER_UNITE_PIPEWIRE}" \
 		"wireplumber-unit:${FICHIER_UNITE_WIREPLUMBER}" "wireplumber-service:${FICHIER_WIREPLUMBER_SERVICE}" \
 		"wireplumber-desktop:${FICHIER_WIREPLUMBER_BUREAU}" "tmpfiles:${FICHIER_TMPFILES}" \
-		"logrotate:${FICHIER_LOGROTATE}" \
-		"rule:${FICHIER_REGLE}" "logind:${FICHIER_LOGIND}" "system-conf:${FICHIER_SYSTEME}"; do
+		"logrotate:${FICHIER_LOGROTATE}" "profile:${FICHIER_PROFIL}" \
+		"rule:${FICHIER_REGLE}" "policy:${FICHIER_POLITIQUE}" "logind:${FICHIER_LOGIND}" \
+		"system-conf:${FICHIER_SYSTEME}" \
+		"power-save:${FICHIER_MODPROBE}" "usb-power:${FICHIER_USB}"; do
 		fichier_a_jour "${paire%%:*}" "${paire#*:}" || printf '%s\n' "${paire#*:}"
 	done
 	# Les minuteurs ne se vérifient que s'ils sont installés : le choix de --no-timers tient
@@ -760,27 +939,23 @@ fichiers_du_service_perimes() {
 	fi
 }
 
-vouloir_mettre_a_jour_le_service() {
-	local reponse
-	if "${SIMULATION}"; then
-		info '[simulation] question: update the broadcast service?'
+# Sans --service ni --remove-service, un service déjà installé se met à jour comme avec --service : une mise à jour du
+# poste n'oublie pas le service (https://github.com/dascritch/machincast/issues/557). Le poste est déjà dédié à
+# l'antenne ; le choix de --no-timers tient : sans minuteur installé, aucun n'est ajouté.
+reprendre_le_service_installe() {
+	if "${SERVICE}" || "${RETIRER_SERVICE}" || [[ ! -e "${FICHIER_UNITE}" ]]; then
 		return 0
 	fi
-	if [[ ! -t 0 ]]; then
-		info 'no question without a terminal: ./install.sh --service updates it'
-		return 1
+	annonce 'broadcast service installed: this installation updates it too, as ./install.sh --service'
+	SERVICE=true
+	SERVICE_DEJA_INSTALLE=true
+	if [[ ! -e "${FICHIER_MINUTEUR_TACHES}" ]] && [[ ! -e "${FICHIER_ANCIEN_MINUTEUR_PURGE}" ]]; then
+		MINUTEURS=false
 	fi
-	read -r -p "    $(t 'Update the broadcast service? It restarts if it is running. [Y/n] ')" reponse
-	[[ ! "${reponse}" =~ ^[nN] ]]
 }
 
-# Sans --service, le service déjà installé est vérifié : pas à jour, la question est posée de le mettre à jour.
-verifier_le_service_installe() {
-	if [[ ! -e "${FICHIER_UNITE}" ]]; then
-		info 'not installed: the broadcast is launched by hand, with Machin player'
-		info 'on a computer dedicated to the on-air output: ./install.sh --service'
-		return
-	fi
+# Le service déjà installé : ce qui n'est plus à jour pour cette version de MachinCast, et que l'installation refait.
+dire_le_service_perime() {
 	if "${SIMULATION}" && [[ ! -x "${VENV}/bin/python" ]]; then
 		info '[simulation] installed service compared with machincast.installation once the virtual environment is created'
 		return
@@ -791,12 +966,7 @@ verifier_le_service_installe() {
 		info 'installed and up to date'
 		return
 	fi
-	info 'installed, but not up to date for this version of MachinCast, it may no longer start: %s' "${perimes//$'\n'/, }"
-	if vouloir_mettre_a_jour_le_service; then
-		METTRE_A_JOUR_LE_SERVICE=true
-	else
-		info 'left as is; ./install.sh --service updates it'
-	fi
+	annonce 'installed, not up to date for this version of MachinCast, updated now: %s' "${perimes//$'\n'/, }"
 }
 
 # Le compte du service et son groupe, que rejoint le compte de MachinCast : il lit ses logs et pré-écoute l'antenne.
@@ -811,8 +981,98 @@ creer_le_compte_du_service() {
 		info '%s already belongs to the %s group' "${UTILISATEUR}" "${COMPTE_SERVICE}"
 	else
 		executer sudo usermod --append --groups "${COMPTE_SERVICE}" "${UTILISATEUR}"
-		info 'effective after the computer restarts'
+		annonce 'effective after the computer restarts'
 	fi
+}
+
+# Machin intranet est devenu Machin webserver (https://github.com/dascritch/machincast/issues/654). Sur un poste installé
+# avant, son unité s'arrête et part ; son compte, son groupe et ses rôles PostgreSQL prennent leur nouveau nom, en
+# gardant leurs droits ; son répertoire d'état, et le certificat qu'il y a généré, aussi. Relançable : seul ce qui
+# porte encore l'ancien nom change.
+renommer_machin_intranet() {
+	etape 'Machin webserver, formerly Machin intranet'
+	if [[ -e "${ANCIEN_FICHIER_UNITE_INTRANET}" ]]; then
+		# Adoptée par adopter_les_fichiers, elle est dans la liste des fichiers créés : elle en sort.
+		verifier_le_fichier "${ANCIEN_FICHIER_UNITE_INTRANET}"
+		executer sudo systemctl disable --now "${ANCIENNE_UNITE_INTRANET}"
+		executer sudo rm --force "${ANCIEN_FICHIER_UNITE_INTRANET}" # fichier de MachinCast : l'unité de Machin intranet
+		desinscrire "${ANCIEN_FICHIER_UNITE_INTRANET}"
+		executer sudo systemctl daemon-reload
+		annonce '%s removed: %s replaces it' "${ANCIENNE_UNITE_INTRANET}" "${UNITE_INTRANET}"
+	fi
+	if getent passwd "${ANCIEN_COMPTE_INTRANET}" >/dev/null && ! getent passwd "${COMPTE_INTRANET}" >/dev/null; then
+		executer sudo usermod --login "${COMPTE_INTRANET}" --comment 'MachinCast web server' "${ANCIEN_COMPTE_INTRANET}"
+		annonce 'account %s renamed %s' "${ANCIEN_COMPTE_INTRANET}" "${COMPTE_INTRANET}"
+	fi
+	if getent group "${ANCIEN_COMPTE_INTRANET}" >/dev/null && ! getent group "${COMPTE_INTRANET}" >/dev/null; then
+		executer sudo groupmod --new-name "${COMPTE_INTRANET}" "${ANCIEN_COMPTE_INTRANET}"
+	fi
+	if [[ -d "${ANCIEN_ETAT_INTRANET}" && ! -e "${ETAT_INTRANET}" ]]; then
+		# fichier de MachinCast : le répertoire d'état de Machin intranet, et son certificat généré, sous le nouveau nom
+		executer sudo mv "${ANCIEN_ETAT_INTRANET}" "${ETAT_INTRANET}"
+		# Le certificat et la clé, sous leur nouveau chemin dans la liste des fichiers créés.
+		desinscrire "${ANCIEN_ETAT_INTRANET}/certificate.pem" "${ANCIEN_ETAT_INTRANET}/key.pem"
+		inscrire "${CERTIFICATS_INTRANET[@]}"
+	fi
+	if [[ -d "${ANCIEN_ETAT_DU_COMPTE}" && ! -e "${ETAT_DU_COMPTE}" ]]; then
+		# fichier de MachinCast : le répertoire d'état du compte pour Machin intranet, sous le nouveau nom
+		executer mv "${ANCIEN_ETAT_DU_COMPTE}" "${ETAT_DU_COMPTE}"
+		desinscrire "${ANCIEN_ETAT_DU_COMPTE}/certificate.pem" "${ANCIEN_ETAT_DU_COMPTE}/key.pem"
+		inscrire "${ETAT_DU_COMPTE}/certificate.pem" "${ETAT_DU_COMPTE}/key.pem"
+	fi
+	if "${SIMULATION}"; then
+		info '[simulation] sudo -u postgres psql: ALTER ROLE %s RENAME TO machincast_webserver, ALTER ROLE "%s" RENAME TO "%s", if they exist' \
+			"${ANCIEN_ROLE_INTRANET}" "${ANCIEN_COMPTE_INTRANET}" "${COMPTE_INTRANET}"
+		return 0
+	fi
+	# Renommés, les rôles gardent leurs droits sur les deux bases et leurs appartenances.
+	sudo -u postgres psql --no-psqlrc --quiet --set=ON_ERROR_STOP=1 <<-'SQL' || echec 'roles of Machin intranet not renamed'
+		DO $$
+		BEGIN
+			IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'machincast_intranet')
+				AND NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'machincast_webserver') THEN
+				ALTER ROLE machincast_intranet RENAME TO machincast_webserver;
+			END IF;
+			IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'machincast-intranet')
+				AND NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'machincast-webserver') THEN
+				ALTER ROLE "machincast-intranet" RENAME TO "machincast-webserver";
+			END IF;
+		END;
+		$$;
+	SQL
+	info 'roles of Machin webserver under their new names'
+}
+
+# Le compte du serveur intranet et son groupe : distinct du compte du service, hors de son groupe, il ne lit ni les
+# sonores, ni le PipeWire du service, ni ses logs (https://github.com/dascritch/machincast/issues/549).
+creer_le_compte_de_l_intranet() {
+	if getent passwd "${COMPTE_INTRANET}" >/dev/null; then
+		info 'account %s present' "${COMPTE_INTRANET}"
+		return
+	fi
+	executer sudo useradd --system --user-group --home-dir /nonexistent --no-create-home \
+		--shell /usr/sbin/nologin --comment 'MachinCast web server' "${COMPTE_INTRANET}"
+}
+
+# Le rôle PostgreSQL du compte du serveur intranet : il se connecte par authentification peer, et n'endosse que le
+# rôle machincast_webserver, sans en hériter les droits (doc/fr/spec.md § 3.2).
+autoriser_l_intranet_en_base() {
+	if "${SIMULATION}"; then
+		info '[simulation] sudo -u postgres psql: CREATE ROLE "%s" LOGIN; GRANT machincast_webserver TO "%s" WITH INHERIT FALSE, SET TRUE' \
+			"${COMPTE_INTRANET}" "${COMPTE_INTRANET}"
+		return
+	fi
+	sudo -u postgres psql --no-psqlrc --quiet --set=ON_ERROR_STOP=1 <<-'SQL'
+		DO $$
+		BEGIN
+			IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'machincast-webserver') THEN
+				CREATE ROLE "machincast-webserver" LOGIN;
+			END IF;
+		END;
+		$$;
+		GRANT machincast_webserver TO "machincast-webserver" WITH INHERIT FALSE, SET TRUE;
+	SQL
+	info '%s can assume the role machincast_webserver' "${COMPTE_INTRANET}"
 }
 
 # Le rôle PostgreSQL du compte du service : il se connecte par authentification peer, et n'endosse que le rôle de
@@ -849,10 +1109,47 @@ dans_un_repertoire_personnel() {
 	return 1
 }
 
+# Un poste graphique, local, où kdialog pose les questions dans une fenêtre ; sinon, sans doute par ssh, elles se
+# posent dans le terminal (https://github.com/dascritch/machincast/issues/347, https://github.com/dascritch/machincast/issues/517).
+graphique() {
+	[[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && [[ -z "${SSH_CONNECTION:-}" ]] && command -v kdialog >/dev/null
+}
+
+# Vrai s'il y a un moyen de poser une question : une fenêtre, ou un terminal.
+peut_demander() {
+	graphique || en_terminal
+}
+
+# Pose une question en oui ou non ; vrai pour oui. $1 : la question, déjà traduite ; $2 : o ou n, la réponse d'une
+# réponse vide ; $3 et $4 : les libellés des boutons de la fenêtre, facultatifs. Dans une fenêtre kdialog, ou dans le
+# terminal, la question en blanc et en gras.
+interroger() {
+	local question="$1" defaut="$2" reponse
+	if graphique; then
+		if (($# > 3)); then
+			kdialog --title MachinCast --yesno "${question%%[[:space:]]\[*}" --yes-label "$3" --no-label "$4"
+		else
+			kdialog --title MachinCast --yesno "${question%%[[:space:]]\[*}"
+		fi
+		return
+	fi
+	if [[ "${question}" != *'['* ]]; then
+		question="${question} $(t '[y/N]')"
+	fi
+	printf '    %s%s%s ' "${GRAS}" "${question}" "${FIN_DE_COULEUR}"
+	read -r reponse
+	# Oui : « o » en français, « y » en anglais.
+	if [[ "${defaut}" == o ]]; then
+		[[ ! "${reponse}" =~ ^[nN] ]]
+	else
+		[[ "${reponse}" =~ ^[oOyY] ]]
+	fi
+}
+
 # Une question en oui ou non ; vrai pour oui. En simulation, elle est seulement dite ; sans terminal, la réponse est
 # non, sauf avec --dedicated.
 demander_oui() {
-	local question="$1" reponse
+	local question="$1"
 	if "${DEDIE}"; then
 		return 0
 	fi
@@ -860,18 +1157,11 @@ demander_oui() {
 		info '[simulation] question: %s' "$(t "${question}")"
 		return 0
 	fi
-	if [[ ! -t 0 ]]; then
-		info 'no question without a terminal: ./install.sh --service --dedicated accepts'
+	if ! peut_demander; then
+		annonce 'no question without a terminal: ./install.sh --service --dedicated accepts'
 		return 1
 	fi
-	read -r -p "    $(t "${question}") " reponse
-	[[ "${reponse}" =~ ^[oOyY] ]]
-}
-
-# Un poste graphique, où kdialog pose les questions de la réimportation ; sinon, sans doute par ssh, elles se posent dans
-# le terminal (https://github.com/dascritch/machincast/issues/347).
-graphique() {
-	[[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && command -v kdialog >/dev/null
+	interroger "$(t "${question}")" n
 }
 
 en_terminal() {
@@ -880,15 +1170,8 @@ en_terminal() {
 
 # Faut-il réimporter une sauvegarde ? Vrai pour oui.
 demander_reimportation() {
-	local question reponse
-	question="$(t 'You seem to be making a new installation of MachinCast. Had you already run it on this computer or on another one? Should its database be recovered?')"
-	if graphique; then
-		kdialog --title MachinCast --yesno "${question}" \
-			--yes-label "$(t 'Yes, restore a backup')" --no-label "$(t 'No, start from scratch')"
-		return
-	fi
-	read -r -p "    ${question} $(t '[y/N]') " reponse
-	[[ "${reponse}" =~ ^[oOyY] ]]
+	interroger "$(t 'You seem to be making a new installation of MachinCast. Had you already run it on this computer or on another one? Should its database be recovered?')" n \
+		"$(t 'Yes, restore a backup')" "$(t 'No, start from scratch')"
 }
 
 # Le fichier de la sauvegarde, cherché à partir du répertoire personnel ; rien s'il n'est pas choisi.
@@ -925,18 +1208,18 @@ reimporter_une_sauvegarde() {
 		return 0
 	fi
 	if ! graphique && ! en_terminal; then
-		info 'new database, no backup restored: ./install.sh --restore FILE restores one'
+		annonce 'new database, no backup restored: ./install.sh --restore FILE restores one'
 		return 0
 	fi
 	while demander_reimportation; do
 		fichier="$(choisir_sauvegarde)"
 		if [[ -n "${fichier}" ]] && restaurer "${fichier}"; then
-			info 'backup %s restored' "${fichier}"
+			annonce 'backup %s restored' "${fichier}"
 			return 0
 		fi
 		avertissement 'backup not restored: choose another one, or start from scratch'
 	done
-	info 'new database: starting from scratch'
+	annonce 'new database: starting from scratch'
 }
 
 # Le poste devient celui de l'antenne : l'administrateur le sait, et l'accepte, avant que rien ne change.
@@ -1017,15 +1300,21 @@ traiter_les_sonores_personnels() {
 		info '[simulation] question: move them to %s, remove them from the database, or leave them?' "${ACCUEIL}"
 		return
 	fi
-	if [[ ! -t 0 ]]; then
-		info 'left in place, not played on air: ./install.sh --service, in a terminal, moves them'
+	if ! peut_demander; then
+		avertissement 'left in place, not played on air: ./install.sh --service, in a terminal, moves them'
 		return
 	fi
-	read -r -p "    $(tf 'Move them to %s [m], remove them from the database [r], or leave them, not played [l]? ' "${ACCUEIL}")" reponse
+	if graphique; then
+		reponse="$(kdialog --title MachinCast --menu "$(t 'These bank directories and added files are in a personal directory, which the broadcast service never reads:')" \
+			m "$(tf 'Move them to %s' "${ACCUEIL}")" r "$(t 'Remove them from the database')" l "$(t 'Leave them, not played')")" || reponse=l
+	else
+		printf '    %s%s%s ' "${GRAS}" "$(tf 'Move them to %s [m], remove them from the database [r], or leave them, not played [l]?' "${ACCUEIL}")" "${FIN_DE_COULEUR}"
+		read -r reponse
+	fi
 	case "${reponse}" in
 		[mMdD]*) installation move-personal-sounds || avertissement 'some sound files are not moved: see above' ;;
 		[rR]*) installation forget-personal-sounds ;;
-		*) info 'left in place, not played on air' ;;
+		*) annonce 'left in place, not played on air' ;;
 	esac
 }
 
@@ -1092,8 +1381,12 @@ relancer_le_wireplumber_du_bureau() {
 installer_service() {
 	etape 'Broadcast service'
 	if ! "${SERVICE}"; then
-		verifier_le_service_installe
-		"${METTRE_A_JOUR_LE_SERVICE}" || return 0
+		annonce 'not installed: the broadcast is launched by hand, with Machin player'
+		annonce 'on a computer dedicated to the on-air output: ./install.sh --service'
+		return 0
+	fi
+	if "${SERVICE_DEJA_INSTALLE}"; then
+		dire_le_service_perime
 	fi
 	# L'antenne d'un poste dédié joue toujours sur une carte son (https://github.com/dascritch/machincast/issues/339),
 	# par le PipeWire du service (https://github.com/dascritch/machincast/issues/381).
@@ -1102,20 +1395,24 @@ installer_service() {
 	else
 		installation on-air || echec 'broadcast service not installed: the on-air output does not suit it'
 	fi
-	info 'for a computer dedicated to the on-air output: Machin player starts with the computer, as %s' "${COMPTE_SERVICE}"
+	annonce 'for a computer dedicated to the on-air output: Machin player starts with the computer, as %s' "${COMPTE_SERVICE}"
 	creer_le_compte_du_service
 	autoriser_le_service_en_base
+	creer_le_compte_de_l_intranet
+	autoriser_l_intranet_en_base
+	inscrire "${CERTIFICATS_INTRANET[@]}"
 	creer_l_accueil
 	traiter_les_sonores_personnels
 	# Le service ne dépend plus de la session du compte (https://github.com/dascritch/machincast/issues/381).
 	if [[ "$(loginctl show-user "${UTILISATEUR}" --property=Linger --value 2>/dev/null)" == yes ]]; then
-		info 'the session of %s no longer needs to stay active at startup: sudo loginctl disable-linger %s' \
+		annonce 'the session of %s no longer needs to stay active at startup: sudo loginctl disable-linger %s' \
 			"${UTILISATEUR}" "${UTILISATEUR}"
 	fi
 	# Les répertoires d'exécution, des logs et des rapports de crash, au groupe du service.
 	installer_fichier tmpfiles "${FICHIER_TMPFILES}" || true
 	executer sudo systemd-tmpfiles --create "${FICHIER_TMPFILES}"
 	installer_fichier logrotate "${FICHIER_LOGROTATE}" || true
+	installer_fichier profile "${FICHIER_PROFIL}" || true
 	local unites_changees=false service_change=false
 	if installer_fichier wireplumber-service "${FICHIER_WIREPLUMBER_SERVICE}"; then
 		service_change=true
@@ -1126,7 +1423,7 @@ installer_service() {
 	fi
 	local paire
 	for paire in "pipewire-unit:${FICHIER_UNITE_PIPEWIRE}" "wireplumber-unit:${FICHIER_UNITE_WIREPLUMBER}" \
-		"unit:${FICHIER_UNITE}"; do
+		"unit:${FICHIER_UNITE}" "intranet-unit:${FICHIER_UNITE_INTRANET}"; do
 		if installer_fichier "${paire%%:*}" "${paire#*:}"; then
 			unites_changees=true
 		fi
@@ -1135,24 +1432,26 @@ installer_service() {
 		executer sudo systemctl daemon-reload
 	fi
 	installer_fichier rule "${FICHIER_REGLE}" || true
+	installer_fichier policy "${FICHIER_POLITIQUE}" || true
 	proteger_le_poste
+	garder_les_cartes_eveillees
 	executer sudo systemctl enable --now "${UNITE_PIPEWIRE}" "${UNITE_WIREPLUMBER}" "${UNITE}"
+	# Le serveur intranet démarre avec le poste, et s'arrête aussitôt tant qu'il est éteint dans machincast.toml.
+	executer sudo systemctl enable "${UNITE_INTRANET}"
 	if "${unites_changees}" || "${service_change}"; then
 		# Une unité ou une configuration modifiée ne vaut qu'au redémarrage du service, s'il tournait déjà.
-		executer sudo systemctl try-restart "${UNITE_PIPEWIRE}" "${UNITE_WIREPLUMBER}" "${UNITE}"
+		executer sudo systemctl try-restart "${UNITE_PIPEWIRE}" "${UNITE_WIREPLUMBER}" "${UNITE}" "${UNITE_INTRANET}"
 	fi
 	# Les tâches du service (https://github.com/dascritch/machincast/issues/455) : sans --service, une mise à jour garde
-	# les minuteurs s'ils sont installés, l'ancien de la purge compris, et n'en ajoute pas sinon.
-	if ! "${SERVICE}" && [[ ! -e "${FICHIER_MINUTEUR_TACHES}" ]] && [[ ! -e "${FICHIER_ANCIEN_MINUTEUR_PURGE}" ]]; then
-		MINUTEURS=false
-	fi
+	# les minuteurs s'ils sont installés, l'ancien de la purge compris, et n'en ajoute pas sinon
+	# (reprendre_le_service_installe).
 	retirer_ancienne_purge
 	if "${MINUTEURS}"; then
 		installer_minuteurs
 	else
 		retirer_minuteurs
 	fi
-	info 'follow the broadcast: Machin logs'
+	annonce 'follow the broadcast: Machin logs'
 }
 
 # Les minuteurs des tâches (https://github.com/dascritch/machincast/issues/455), sous le compte de MachinCast :
@@ -1176,7 +1475,7 @@ installer_minuteurs() {
 		executer sudo systemctl daemon-reload
 	fi
 	executer sudo systemctl enable --now "${MINUTEUR_TACHES}" "${MINUTEUR_INDEXATION}"
-	info 'the tasks: journalctl --unit=%s --unit=%s; the hour of the daily task: schedule.daily' \
+	annonce 'the tasks: journalctl --unit=%s --unit=%s; the hour of the daily task: schedule.daily' \
 		"${UNITE_INDEXATION}" "${UNITE_TACHES}"
 }
 
@@ -1230,11 +1529,29 @@ proteger_le_poste() {
 	fi
 }
 
+# Les cartes son du poste d'antenne ne s'endorment jamais (https://github.com/dascritch/machincast/issues/499) :
+# snd_hda_intel sans économie d'énergie, et les périphériques USB toujours éveillés ; machincast.power_save les applique
+# aussitôt, sans attendre le redémarrage.
+garder_les_cartes_eveillees() {
+	local change=false
+	if installer_fichier power-save "${FICHIER_MODPROBE}"; then
+		change=true
+	fi
+	if installer_fichier usb-power "${FICHIER_USB}"; then
+		change=true
+	fi
+	if "${change}"; then
+		executer sudo "${VENV}/bin/python" -m machincast.power_save wake --root /
+	fi
+}
+
 # Retire un fichier installé par --service, s'il existe ; vrai s'il existait.
 retirer_fichier() {
 	local fichier="$1"
 	if [[ -e "${fichier}" ]]; then
+		verifier_le_fichier "${fichier}"
 		executer sudo rm --force "${fichier}" # fichier de MachinCast : installé par --service
+		desinscrire "${fichier}"
 		return 0
 	fi
 	info '%s missing' "${fichier}"
@@ -1246,18 +1563,23 @@ retirer_service() {
 	local unite
 	retirer_minuteurs
 	retirer_ancienne_purge
-	for unite in "${UNITE}" "${UNITE_WIREPLUMBER}" "${UNITE_PIPEWIRE}"; do
+	for unite in "${UNITE_INTRANET}" "${UNITE}" "${UNITE_WIREPLUMBER}" "${UNITE_PIPEWIRE}"; do
 		if [[ -e "/etc/systemd/system/${unite}" ]]; then
 			executer sudo systemctl disable --now "${unite}"
 		fi
 	done
 	local fichier
-	for fichier in "${FICHIER_UNITE}" "${FICHIER_UNITE_WIREPLUMBER}" "${FICHIER_UNITE_PIPEWIRE}" \
-		"${FICHIER_REGLE}" "${FICHIER_TMPFILES}" \
-		"${FICHIER_LOGROTATE}" "${FICHIER_WIREPLUMBER_SERVICE}" "${FICHIER_LOGIND}" "${FICHIER_SYSTEME}"; do
+	for fichier in "${FICHIER_UNITE}" "${FICHIER_UNITE_INTRANET}" "${FICHIER_UNITE_WIREPLUMBER}" "${FICHIER_UNITE_PIPEWIRE}" \
+		"${FICHIER_REGLE}" "${FICHIER_POLITIQUE}" "${FICHIER_TMPFILES}" \
+		"${FICHIER_LOGROTATE}" "${FICHIER_PROFIL}" "${FICHIER_WIREPLUMBER_SERVICE}" "${FICHIER_LOGIND}" "${FICHIER_SYSTEME}" \
+		"${FICHIER_MODPROBE}" "${FICHIER_USB}"; do
 		retirer_fichier "${fichier}" || true
 	done
 	executer sudo systemctl daemon-reload
+	# Les cartes son retrouvent leur économie d'énergie au prochain redémarrage
+	# (https://github.com/dascritch/machincast/issues/499).
+	executer sudo udevadm control --reload
+	annonce 'the sound cards go back to power saving at the next restart'
 	# La politique d'Ubuntu revient (https://github.com/dascritch/machincast/issues/448) : extinction, redémarrage et
 	# veille sans mot de passe, touches, capot et Ctrl+Alt+Suppr actifs.
 	if [[ "$(systemctl is-enabled ctrl-alt-del.target 2>/dev/null || true)" == "masked" ]]; then
@@ -1289,19 +1611,31 @@ retirer_service() {
 	else
 		info 'account %s missing' "${COMPTE_SERVICE}"
 	fi
+	if getent passwd "${COMPTE_INTRANET}" >/dev/null; then
+		if "${SIMULATION}"; then
+			info '[simulation] sudo -u postgres psql: DROP ROLE IF EXISTS "%s"' "${COMPTE_INTRANET}"
+		else
+			sudo -u postgres psql --no-psqlrc --quiet --set=ON_ERROR_STOP=1 \
+				--command='DROP ROLE IF EXISTS "machincast-webserver"'
+		fi
+		executer sudo userdel "${COMPTE_INTRANET}"
+		retirer_repertoires --sudo "${DOSSIER_D_EXECUTION_INTRANET}"
+	else
+		info 'account %s missing' "${COMPTE_INTRANET}"
+	fi
 	# fichier de MachinCast : seulement une commande à lancer, si l'administrateur le veut
-	info 'the logs stay in %s: sudo rm -r %s removes them' "${DOSSIER_DES_LOGS}" "${DOSSIER_DES_LOGS}"
-	info 'the sound files stay in %s' "${ACCUEIL}"
-	info 'the broadcast is launched by hand again, with Machin player; the database purge, with Machin purge'
+	annonce 'the logs stay in %s: sudo rm -r %s removes them' "${DOSSIER_DES_LOGS}" "${DOSSIER_DES_LOGS}"
+	annonce 'the sound files stay in %s' "${ACCUEIL}"
+	annonce 'the broadcast is launched by hand again, with Machin player; the database purge, with Machin purge'
 }
 
 conclure() {
 	etape 'Installation finished'
-	info 'Help: Machin --help'
-	info 'Interface: MachinCast, in the applications menu, or Machin interface'
-	info 'First indexing: Machin indexer, then Machin indexer --full-audit'
+	annonce 'Help: Machin --help'
+	annonce 'Interface: MachinCast, in the applications menu, or Machin interface'
+	annonce 'First indexing: Machin indexer, then Machin indexer --full-audit'
 	if "${DEV}"; then
-		info 'Development computer: Machin dev opens a shell, venv activated; Machin dev-test runs the checks'
+		annonce 'Development computer: Machin dev opens a shell, venv activated; Machin dev-test runs the checks'
 	fi
 }
 
@@ -1324,6 +1658,7 @@ principal() {
 				shift
 				;;
 			--no-restore) REIMPORTER=non ;;
+			--verbose) VERBEUX=true ;;
 			--stop-programs)
 				ARRETER=oui
 				ARRETER_DEMANDE=$((ARRETER_DEMANDE + 1))
@@ -1350,8 +1685,10 @@ principal() {
 		echec '--stop-programs and --leave-programs do not go together'
 	fi
 	cd "${RACINE}"
+	"${RACINE}/bin/Machin" banner
+	reprendre_le_service_installe
 	if "${SERVICE}"; then
-		confirmer_le_poste_dedie
+		"${SERVICE_DEJA_INSTALLE}" || confirmer_le_poste_dedie
 		relocaliser_machincast
 	fi
 	verifier_systeme
@@ -1360,7 +1697,10 @@ principal() {
 	installer_paquets
 	installer_venv
 	preparer_configuration
+	renommer_machin_intranet
 	preparer_postgresql
+	importer_parametres
+	installer_plugins
 	autoriser_journal
 	installer_liens
 	verifier_greffons

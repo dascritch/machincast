@@ -69,10 +69,12 @@ from PySide6.QtWidgets import (
 from machincast.clock import Clock
 from machincast.conversion import text_or_none
 from machincast.i18n import N_, _, ngettext, pgettext
+from machincast.interface import columns as views_settings
 from machincast.interface import dialogs, preferences
 from machincast.interface.display import MONTH
 from machincast.interface.queries import calendar as queries
-from machincast.interface.sessions import Session, overlapped, reinstate
+from machincast.interface.sessions import Session, move, moved_name, moved_overlap, overlapped, reinstate
+from machincast.shared.colours import event_colour, mixed, readable_text
 from machincast.shared.grid import (
 	DAY_NAMES,
 	RANKS,
@@ -84,6 +86,7 @@ from machincast.shared.grid import (
 	sessions,
 	wall_hour,
 )
+from machincast.shared.side_by_side import columns
 
 Connection = psycopg.Connection[TupleRow]
 
@@ -116,7 +119,6 @@ SQUARE_SIZE = 14
 """Côté, en pixels, du carré de couleur devant le nom de la case d'une priorité."""
 DELETED = QColor("#b0b0b0")
 """La couleur de l'airplay d'un événement supprimé."""
-TEXT = QColor(0x20, 0x20, 0x20)
 FADE = 70
 """Opacité, sur 255, de ce qu'un autre événement masque."""
 SCOPE = timedelta(days=28)
@@ -135,6 +137,11 @@ MAGNIFIER = "🔍"
 ZOOM_TOOLTIP = _("Hours shown in the height of the grid; also Shift + wheel in the grid")
 VIEWS = ((_("Day"), False), (_("Week"), True))
 """La liste déroulante des vues : son texte, et s'il s'agit de la vue semaine."""
+TITLES = ((_("Private view"), False), (_("Displayed titles"), True))
+"""Le nom des blocs : celui de l'événement, ou son titre affiché, son nom public
+(https://github.com/dascritch/machincast/issues/666)."""
+TITLES_KEY = "calendrier/titres-affiches"
+"""Le choix des noms des blocs, retenu pour le compte avec les réglages des vues."""
 BEFORE = _("◀ Before")
 AFTER = _("After ▶")
 FIRST_HOUR = 7
@@ -154,6 +161,8 @@ DELETED_REMAINDER = _("the rest is no longer planned")
 SKIP = _("Skip this session")
 SKIP_UNTIL = _("Skip the sessions until…")
 REINSTATE = _("Reinstate this session")
+MOVE = _("Move this session…")
+"""https://github.com/dascritch/machincast/issues/631"""
 SKIPPED = _("Skipped session")
 
 
@@ -443,39 +452,6 @@ def strips(plays: list[Play], days: list[date], now: datetime) -> list[Strip]:
 	return found_list
 
 
-def columns(blocks: list[Block]) -> dict[Block, tuple[int, int]]:
-	"""La colonne de chaque bloc d'un jour, et le nombre de colonnes de son groupe : ceux qui se chevauchent se
-	placent côte à côte, à la première colonne libre."""
-	places: dict[Block, tuple[int, int]] = {}
-	group: list[tuple[Block, int]] = []
-	group_end: datetime | None = None
-	for block in sorted(blocks, key=lambda b: (b.start, b.end)):
-		if (group_end is not None) and (block.start >= group_end):
-			_put(group, places)
-			group, group_end = [], None
-		busy = set()
-		for other, taken in group:
-			if other.end > block.start:
-				busy.add(taken)
-		# La première colonne libre.
-		column = 0
-		while column in busy:
-			column += 1
-		group.append((block, column))
-		group_end = max((group_end) or (block.end), block.end)
-	_put(group, places)
-	return places
-
-
-def _put(group: list[tuple[Block, int]], places: dict[Block, tuple[int, int]]) -> None:
-	block_list = []
-	for _block, column in group:
-		block_list.append(column)
-	count = max(block_list, default=-1) + 1
-	for block, column in group:
-		places[block] = (column, count)
-
-
 def colour_square(colour: QColor) -> QIcon:
 	"""Un carré plein de la couleur, bordé comme un bloc du calendrier."""
 	image = QPixmap(SQUARE_SIZE, SQUARE_SIZE)
@@ -521,6 +497,12 @@ class Calendar(QWidget):
 		for text, week in VIEWS:
 			self.view.addItem(text, week)
 		self.view.setToolTip(_("View of a day or a week"))
+		self.titles = QComboBox()
+		for text, public in TITLES:
+			self.titles.addItem(text, public)
+		self.titles.setToolTip(_("Name of the blocks: private name, or displayed title, the public name"))
+		self.titles.setCurrentIndex(int(_retained_titles()))
+		self.titles.activated.connect(self._change_titles)
 		self.magnifier = QLabel(MAGNIFIER)
 		self.zoom = QComboBox()
 		for hours in ZOOMS:
@@ -537,14 +519,19 @@ class Calendar(QWidget):
 		for priority, name in PRIORITIES:
 			ticked = QCheckBox(name)
 			# La couleur de ses blocs, devant son nom (https://github.com/dascritch/machincast/issues/293).
-			ticked.setIcon(colour_square(COLOURS[priority]))
-			ticked.setToolTip(
-				_("Show or hide the {plurals}, in {tints}").format(plurals=PLURALS[priority], tints=TINTS[priority])
+			ticked.setIcon(colour_square(priority_colour(priority)))
+			tooltip = _("Show or hide the {plurals}, in {tints}").format(
+				plurals=PLURALS[priority], tints=TINTS[priority]
 			)
+			if event_colour(None, str(priority)) is not None:
+				# Une couleur d'un plugin n'a pas de nom : la case la montre (https://github.com/dascritch/machincast/issues/635).
+				tooltip = _("Show or hide the {plurals}").format(plurals=PLURALS[priority])
+			ticked.setToolTip(tooltip)
 			ticked.setChecked(True)
 			ticked.toggled.connect(self._apply_filter)
 			self.boxes[priority] = ticked
 			bar.addWidget(ticked)
+		bar.addWidget(self.titles)
 		bar.addWidget(self.view)
 		bar.addWidget(self.magnifier)
 		bar.addWidget(self.zoom)
@@ -571,6 +558,22 @@ class Calendar(QWidget):
 		self.scrolling.verticalScrollBar().valueChanged.connect(self._follow_scrolling)
 		self.refresh()
 		self._adjust_height()
+
+	def public_titles(self) -> bool:
+		"""Les blocs se nomment par leur titre affiché (https://github.com/dascritch/machincast/issues/666)."""
+		return bool(self.titles.currentData())
+
+	def block_name(self, block: Block) -> str:
+		"""Le nom d'un bloc : son nom public en « Titres affichés », s'il en a un ; le nom de l'événement sinon."""
+		if (self.public_titles()) and (block.public_name):
+			return block.public_name
+		return block.event.name
+
+	def _change_titles(self) -> None:
+		views = views_settings.settings()
+		views.setValue(TITLES_KEY, self.public_titles())
+		self.header.update()
+		self.grid.update()
 
 	def hour_height(self) -> float:
 		"""Les pixels d'une heure : la hauteur visible de la grille, moins le trait de minuit en bas, partagée entre
@@ -706,6 +709,14 @@ class Calendar(QWidget):
 		self.header.reread()
 		self.grid.update()
 
+	def show_week_of(self, day: date) -> None:
+		"""La semaine du jour, en vue semaine : celle de la session à reprogrammer
+		(https://github.com/dascritch/machincast/issues/670)."""
+		self._week = True
+		self.view.setCurrentIndex(max(self.view.findData(True), 0))
+		self._start = self._monday(day)
+		self.refresh()
+
 	def _advance(self, direction: int) -> None:
 		self._start += direction * timedelta(days=len(self.days()))
 		self.refresh()
@@ -796,6 +807,22 @@ class Calendar(QWidget):
 			)
 		)
 
+	def move_session(self, block: Block) -> None:
+		"""Décale la session du bloc à un moment choisi : elle est sautée, et une copie ponctuelle de son événement y
+		joue, de même durée, sauf si elle chevaucherait un événement de même priorité
+		(https://github.com/dascritch/machincast/issues/631)."""
+		occurrence = block.planned.occurrence
+		assert occurrence.start is not None
+		session = Session(occurrence.event, occurrence.start, occurrence.end)
+		moved = move_session(self, self.connection, session, self.now())
+		if moved is None:
+			return
+		text, changed = moved
+		if not changed:
+			self.announces.emit(text)
+			return
+		self._changed_grid(text)
+
 	def _changed_grid(self, text: str) -> None:
 		self.refresh()
 		self.announces.emit(text)
@@ -837,6 +864,51 @@ def _day_x(widget: QWidget, count: int) -> list[float]:
 	for index in range(count + 1):
 		day_x.append(MARGIN + index * width)
 	return day_x
+
+
+def move_session(
+	parent: QWidget, connection: Connection, session: Session, now: datetime, *, beside: QWidget | None = None
+) -> tuple[str, bool] | None:
+	"""Décale la session à un moment choisi : elle est sautée, et une copie ponctuelle de son événement y joue, de même
+	durée, sauf si elle chevaucherait un événement de même priorité (https://github.com/dascritch/machincast/issues/631).
+	Ce que la barre d'état en dit, et si la grille a changé ; None pour un choix abandonné. beside : ce que la fenêtre
+	du choix montre à côté, le calendrier réduit de la reprogrammation (https://github.com/dascritch/machincast/issues/670)."""
+	name, day = session.event.name, session.start.date()
+	text = _("Move the session of “{name}” of {day_and_month} at {start:%H:%M} to:").format(
+		name=name, day_and_month=day_and_month(day), start=session.start
+	)
+	start = dialogs.choose_moment(parent, _("Move a session"), text, session.start, now, beside=beside)
+	if (start is None) or (start == session.start):
+		return None
+	with connection.transaction():
+		found = moved_overlap(connection, session, start, now)
+		if found is None:
+			copy_name = moved_name(
+				connection,
+				_("{name} (session moved from {day_and_month})").format(name=name, day_and_month=day_and_month(day)),
+			)
+			move(connection, session, start, copy_name)
+	if found is not None:
+		other, instant = found
+		return (
+			_(
+				"Session of “{name}” of {day_and_month} not moved: it would overlap “{name2}” on {day_and_month2} at "
+				"{instant:%H:%M}."
+			).format(
+				name=name,
+				day_and_month=day_and_month(day),
+				name2=other.name,
+				day_and_month2=day_and_month(instant.date()),
+				instant=instant,
+			),
+			False,
+		)
+	return (
+		_("Session of “{name}” of {day_and_month} moved to {day_and_month2} at {start:%H:%M}.").format(
+			name=name, day_and_month=day_and_month(day), day_and_month2=day_and_month(start.date()), start=start
+		),
+		True,
+	)
 
 
 class Header(QWidget):
@@ -922,7 +994,7 @@ class Header(QWidget):
 			font_face.setBold(False)
 			painter.setFont(font_face)
 			for block in self.calendar.whole_day():
-				_paint_block(painter, self.rectangle(block), block, _day_share)
+				_paint_block(painter, self.rectangle(block), block, _day_share, self.calendar.block_name(block))
 
 
 def _day_share(frame: QRectF, block: Block, start: datetime, end: datetime) -> QRectF:
@@ -1052,7 +1124,7 @@ class Grid(QWidget):
 			for edge in x:
 				painter.drawLine(QPointF(edge, 0), QPointF(edge, 24 * hour_height))
 			for block in self.calendar.blocks():
-				_paint_block(painter, self.rectangle(block), block, self._hour_share)
+				_paint_block(painter, self.rectangle(block), block, self._hour_share, self.calendar.block_name(block))
 			now = self.calendar.now()
 			for day in self.calendar.outdated_days():
 				index = days.index(day)
@@ -1086,23 +1158,59 @@ Part = Callable[[QRectF, Block, datetime, datetime], QRectF]
 """Le rectangle d'un bloc qui va d'un moment à un autre."""
 
 
-def _paint_block(painter: QPainter, frame: QRectF, block: Block, share: Part) -> None:
-	"""Estompé là où il ne joue pas, plein là où il joue, avec son nom ; hachuré pour une session sautée."""
-	colour = COLOURS[block.event.priority]
+def priority_colour(priority: Priority) -> QColor:
+	"""La couleur d'une priorité : celle d'un plugin (machincast.shared.colours), sinon COLOURS."""
+	found = event_colour(None, str(priority))
+	if found is None:
+		return COLOURS[priority]
+	return QColor(found)
+
+
+def block_colour(event: Event) -> QColor:
+	"""La couleur d'un bloc : celle qu'un plugin donne à son événement, sinon celle de sa priorité
+	(https://github.com/dascritch/machincast/issues/635)."""
+	found = event_colour(event.id, str(event.priority))
+	if found is None:
+		return priority_colour(event.priority)
+	return QColor(found)
+
+
+def name_colour(colour: QColor, *, on_air: bool) -> QColor:
+	"""Le nom d'un bloc, en noir ou en blanc, selon ce qu'il y a sous lui : sa couleur pleine, à l'antenne, sinon
+	l'estompée, sur le fond blanc (https://github.com/dascritch/machincast/issues/635)."""
+	under = mixed(colour.name(), FADE / 255)
+	if on_air:
+		under = colour.name()
+	return QColor(readable_text(under))
+
+
+def _paint_block(painter: QPainter, frame: QRectF, block: Block, share: Part, name: str) -> None:
+	"""Estompé là où il ne joue pas, plein là où il joue, avec son nom (Calendar.block_name), en noir ou en blanc selon
+	sa couleur ; hachuré pour une session sautée."""
+	colour = block_colour(block.event)
 	faded = QColor(colour)
 	faded.setAlpha(FADE)
 	painter.fillRect(frame, faded)
 	if block.skipped:
 		painter.fillRect(frame, QBrush(colour.darker(140), Qt.BrushStyle.BDiagPattern))
+	text_spot = frame.topLeft() + QPointF(3, 1 + painter.fontMetrics().height() / 2)
+	on_air = False
 	for start, end in block.plays:
-		painter.fillRect(share(frame, block, start, end), colour)
+		played = share(frame, block, start, end)
+		painter.fillRect(played, colour)
+		if played.contains(text_spot):
+			on_air = True
 	painter.setPen(QPen(colour.darker(140)))
 	painter.setBrush(QBrush())
 	painter.drawRect(frame)
-	painter.setPen(TEXT)
-	painter.drawText(
-		frame.adjusted(3, 1, -2, -1), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop, block.event.name
-	)
+	painter.setPen(name_colour(colour, on_air=on_air))
+	painter.drawText(frame.adjusted(3, 1, -2, -1), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop, name)
+
+
+def _retained_titles() -> bool:
+	"""Le choix des noms retenu pour le compte ; « Vue privée » par défaut."""
+	value = views_settings.settings().value(TITLES_KEY, False)
+	return str(value).lower() in ("true", "1")
 
 
 def _tooltip(widget: QWidget, event: QHelpEvent, item: Block | Strip | None, now: datetime) -> None:
@@ -1130,7 +1238,8 @@ def _upcoming(block: Block, now: datetime) -> bool:
 
 
 def _menu(calendar: "Calendar", block: Block | None, parent: QWidget) -> QMenu | None:
-	"""Le menu du clic droit sur un bloc : sauter une session à venir, ou la rétablir ; aucun pour un autre bloc."""
+	"""Le menu du clic droit sur un bloc : sauter une session à venir, la décaler, ou la rétablir ; aucun pour un autre
+	bloc."""
 	if (block is None) or (not _upcoming(block, calendar.now())):
 		return None
 	menu = QMenu(parent)
@@ -1139,6 +1248,7 @@ def _menu(calendar: "Calendar", block: Block | None, parent: QWidget) -> QMenu |
 		return menu
 	menu.addAction(SKIP).triggered.connect(lambda: calendar.skip(block))
 	menu.addAction(SKIP_UNTIL).triggered.connect(lambda: calendar.skip_until(block))
+	menu.addAction(MOVE).triggered.connect(lambda: calendar.move_session(block))
 	return menu
 
 

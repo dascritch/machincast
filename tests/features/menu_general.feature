@@ -17,11 +17,11 @@ Fonctionnalité: Menu général de l'interface
 			| Continue |             | background_programming |           |         |      |
 		Et la banque « Jingles », séquentielle, sans nom public, avec aucun
 
-	Scénario: La barre de menus a les menus « Fichier », « Affichage », « Onglets », « Diffusion », « Maintenance » et « Aide »
+	Scénario: La barre de menus a les menus « Fichier », « Affichage », « Onglets », « Tableau », « Diffusion », « Plugins », « Maintenance » et « Aide »
 		Le menu « Onglets » : https://github.com/dascritch/machincast/issues/398 (tab_titles.feature).
 
 		Quand la fenêtre de l'interface s'ouvre
-		Alors la barre de menus a les menus « Fichier », « Affichage », « Onglets », « Diffusion », « Maintenance », « Aide »
+		Alors la barre de menus a les menus « Fichier », « Affichage », « Onglets », « Tableau », « Diffusion », « Plugins », « Maintenance », « Aide »
 		Et le menu « Fichier » a les entrées :
 			| entrée       | état     | raccourci | infobulle                               |
 			| Préférences de l'interface… | active   |           |                                         |
@@ -38,9 +38,15 @@ Fonctionnalité: Menu général de l'interface
 			| —                      |          |           |                                |
 			| Maintenance de la base de données… | active |   |                                |
 			| Exporter la base…      | active   |           |                                |
-			| Faire lire les fichiers sonores au service de diffusion… | inactive | | Sans service de diffusion, Machin player lit les fichiers sonores avec votre compte. |
+			| Donner les droits de lecture des fichiers sonores au service de diffusion… | inactive | | Sans service de diffusion, Machin player lit les fichiers sonores avec votre compte. |
+			| Espace disque… | active | | |
+			| Éléments supprimés… | active | | |
+			| Vérifier la grille… | active | | |
 		Et le menu « Aide » a les entrées :
 			| entrée                | état     | raccourci | infobulle                                                                    |
+			| Aide sur l'onglet Antenne | active   |           |                                                                              |
+			| Aide contextuelle     | active   | F1        |                                                                              |
+			| — | | | |
 			| Documentation         | active   |           |                                                                              |
 			| Votre installation…   | active   |           |                                                                              |
 			| Lien de l'équipe…     | inactive |           | Adresse à donner dans Fichier → Préférences de l'interface…, page Interface. |

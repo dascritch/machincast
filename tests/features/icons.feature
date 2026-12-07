@@ -9,7 +9,8 @@ Fonctionnalité: Icônes des genres, uniformes dans toute l'interface
 	dossier pour une banque, une montre pour un événement, un calendrier pour la grille, une boule de divination pour la
 	simulation. Elle prend la couleur du texte du thème, clair ou sombre. Elle désigne le genre dans les onglets (listes,
 	fiches, grille, simulation), le menu « Affichage », la colonne « Type » de la recherche et les relations de la fiche
-	d'un sonore, et les boutons « Fiche… » de l'onglet Antenne. Les onglets Antenne, Incidents, Recherche et Feeds n'en ont pas.
+	d'un sonore, et les boutons « Fiche… » de l'onglet Antenne. Les onglets Antenne, Incidents et Recherche n'en ont pas ; les feeds ont un poste de radio
+	(https://github.com/dascritch/machincast/issues/530), comme les entrées qui pilotent ou modifient l'antenne.
 
 	Contexte:
 		Étant donné l'horloge de l'interface au « 2026-10-21 09:00:00 »
@@ -27,11 +28,19 @@ Fonctionnalité: Icônes des genres, uniformes dans toute l'interface
 			| simulation | #2a2a2a |
 			| pré-écoute | #2a2a2a |
 			| airplay    | #2a2a2a |
+			| feed       | #2a2a2a |
+			| start      | #2a2a2a |
+			| stop       | #2a2a2a |
+			| restart    | #2a2a2a |
+			| skip       | #2a2a2a |
+			| insert     | #2a2a2a |
+			| cut        | #2a2a2a |
+			| api        | #2a2a2a |
 			| sonore     | #f0f0f0 |
 			| simulation | #f0f0f0 |
 
-	Scénario: Les huit icônes sont différentes les unes des autres
-		Alors les icônes « sonore », « séquence », « banque », « événement », « grille », « simulation », « pré-écoute » et « airplay » sont toutes différentes
+	Scénario: Les seize icônes sont différentes les unes des autres
+		Alors les icônes « sonore », « séquence », « banque », « événement », « grille », « simulation », « pré-écoute », « airplay », « feed », « start », « stop », « restart », « skip », « insert », « cut » et « api » sont toutes différentes
 
 	Scénario: L'icône suit la couleur du texte du thème de l'application
 		Quand le thème de l'application écrit en #f0f0f0
@@ -61,7 +70,7 @@ Fonctionnalité: Icônes des genres, uniformes dans toute l'interface
 			| onglet                   | icône      |
 			| Antenne                  | aucune     |
 			| Sonores                  | sonore     |
-			| Feeds                    | aucune     |
+			| Feeds                    | feed       |
 			| Sonore : Café à minuit   | sonore     |
 			| Calendrier               | grille     |
 			| Simulation               | simulation |
@@ -104,7 +113,7 @@ Fonctionnalité: Icônes des genres, uniformes dans toute l'interface
 		Et le bouton « preview_next » de l'onglet Antenne porte l'icône « pré-écoute »
 		Et les entrées du menu « Diffusion » portent les icônes :
 			| entrée                  | icône      |
-			| Pré-écoute de l'antenne | pré-écoute |
+			| Moniteur de l'antenne | pré-écoute |
 
 	Scénario: Les écrans n'emploient d'icônes du thème du poste que pour ce qui n'est pas un genre
 		Les écrans dessinés avec Qt Widgets Designer ne prennent pas d'icône du thème pour un genre : celle-ci se pose dans
@@ -125,13 +134,13 @@ Fonctionnalité: Icônes des genres, uniformes dans toute l'interface
 		Quand la fenêtre de l'interface s'ouvre
 		Alors les entrées du menu « Affichage » portent les icônes :
 			| entrée                          | icône      |
-			| Rafraîchir les onglets          | aucune     |
 			| Rechercher…                     | aucune     |
 			| Ouvrir l'onglet Sonores         | sonore     |
-			| Ouvrir l'onglet Feeds   | aucune     |
+			| Ouvrir l'onglet Feeds   | feed       |
 			| Ouvrir l'onglet Grille horaire  | grille     |
 			| Ouvrir l'onglet Simulation      | simulation |
 			| Ouvrir l'onglet Airplay         | airplay    |
+			| Ouvrir l'onglet API             | api        |
 			| Pré-écoute…                     | pré-écoute |
 
 	Scénario: La colonne « Type » de la recherche porte l'icône de chaque genre

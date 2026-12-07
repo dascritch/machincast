@@ -14,18 +14,20 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QRectF, Qt
+from PySide6.QtCore import QRectF, Qt, QTimer
 from PySide6.QtDBus import QDBusConnection, QDBusMessage
 from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import QLabel
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
+from machincast import antenna_port
 from machincast.configuration import Audio
-from machincast.interface import binding, monitor, preview, screen_saver, states
+from machincast.interface import binding, icons, monitor, preview, screen_saver, states
 from machincast.interface.monitor import Monitor, monitor_source
 from machincast.interface.vu_meter import VuMeter
 from tests.interface_steps import Context, actions, window
+from tests.menu_steps import same_icon
 from tests.preview_steps import SIGNALS, home
 from tests.waiting import quiet
 
@@ -87,7 +89,7 @@ def fictitious_vu_meter(qtbot: QtBot) -> tuple[Pendulum, VuMeter]:
 
 @when(parsers.parse("le signal de test « {signal} » remplace celui de l'antenne factice"))
 def reinstate(monkeypatch: pytest.MonkeyPatch, signal: str) -> None:
-	monkeypatch.setattr(monitor, "DUMMY_SIGNAL", SIGNALS[signal])
+	monkeypatch.setattr(antenna_port, "DUMMY_SIGNAL", SIGNALS[signal])
 
 
 @when("je clique sur le VU-mètre de l'antenne")
@@ -148,6 +150,53 @@ def cut_port(interface: Context) -> None:
 	tap.set_property("drop", True)
 
 
+class Trickle:
+	"""Le minuteur qui ouvre et ferme la valve du signal « coupable », et le pipeline ralenti."""
+
+	def __init__(self) -> None:
+		self.timer = QTimer()
+		self.pipeline: object = None
+
+
+@pytest.fixture
+def trickle() -> Iterator[Trickle]:
+	found = Trickle()
+	yield found
+	found.timer.stop()
+
+
+@when("le port de monitoring de l'antenne ne donne plus qu'un quart du son")
+def slow_port(interface: Context, trickle: Trickle) -> None:
+	"""La valve du signal « coupable » ne laisse passer qu'un tour sur quatre de 100 ms, comme un flux PipeWire qui
+	décroche (https://github.com/dascritch/machincast/issues/627)."""
+	monitor_ = home(interface).monitor
+	pipeline = monitor_._pipeline
+	assert pipeline is not None
+	tap = pipeline.get_by_name("robinet")
+	assert tap is not None
+	ticks = [0]
+
+	def turn() -> None:
+		ticks[0] += 1
+		tap.set_property("drop", ticks[0] % 4 != 0)
+
+	trickle.timer.setInterval(100)
+	trickle.timer.timeout.connect(turn)
+	trickle.timer.start()
+	trickle.pipeline = pipeline
+
+
+@then("le port de monitoring de l'antenne est bientôt rouvert, sans être dit indisponible")
+def reopened(interface: Context, qtbot: QtBot, trickle: Trickle) -> None:
+	monitor_ = home(interface).monitor
+	slowed = trickle.pipeline
+	limit = time.monotonic() + 8
+	while (monitor_._pipeline is None) or (monitor_._pipeline is slowed):
+		assert time.monotonic() < limit, "port jamais rouvert"
+		assert monitor_.unavailable is None, monitor_.unavailable
+		qtbot.wait(50)
+
+
 @then(parsers.parse("le VU-mètre de l'antenne reste disponible pendant {seconds:d} secondes"))
 def remains_available(interface: Context, qtbot: QtBot, seconds: int) -> None:
 	"""Un port qui donne du son n'est jamais gelé, même passé le délai du gel."""
@@ -179,12 +228,36 @@ def peaks(interface: Context) -> None:
 def available(interface: Context) -> None:
 	screen = home(interface)
 	assert screen.monitor.unavailable is None
-	assert (screen.ui.monitor_state.text(), screen.ui.monitor_state.isVisibleTo(screen)) == ("", False)
+	assert screen.ui.on_air_column.isEnabled()
+	assert screen.vu_meter.toolTip().startswith("Port de monitoring : ")
 
 
-@then(parsers.parse("le VU-mètre de l'antenne ne dit plus « {text} »"))
+@then(parsers.parse("l'infobulle du VU-mètre de l'antenne ne dit plus « {text} »"))
 def says_more(interface: Context, text: str) -> None:
-	assert home(interface).ui.monitor_state.text() != text
+	assert home(interface).vu_meter.toolTip() != text
+
+
+@then(parsers.parse("la barre d'état a annoncé une fois « {text} »"))
+def announced_once(interface: Context, text: str) -> None:
+	"""Annoncée à l'ouverture de la fenêtre, puis plus, même si le VU-mètre se relit."""
+	assert interface.announcements.count(text) == 1, interface.announcements
+
+
+@then("la barre d'état n'a rien annoncé du VU-mètre")
+def nothing_announced(interface: Context) -> None:
+	for announcement in interface.announcements:
+		assert not announcement.startswith(("Indisponible", "En pause")), interface.announcements
+
+
+@then("la colonne de l'antenne n'a aucun texte sous ses voyants")
+def no_text(interface: Context) -> None:
+	"""Les voyants « Saturation » et « Blanc » sont ses seuls textes : rien ne s'ajoute, rien ne bouscule la fenêtre."""
+	ui = home(interface).ui
+	labels = []
+	for label in ui.on_air_column.findChildren(QLabel):
+		if label.isVisibleTo(ui.on_air_column):
+			labels.append(label.objectName())
+	assert sorted(labels) == ["clipping_light", "dead_air_light"], labels
 
 
 @then("le port de monitoring ne sera pas rouvert")
@@ -267,11 +340,11 @@ def is_off(interface: Context, name: str) -> None:
 	assert not light(interface, name).property("allume")  # type: ignore[attr-defined]
 
 
-@then(parsers.parse("le VU-mètre de l'antenne est indisponible : « {text} »"))
+@then(parsers.parse("la zone du VU-mètre de l'antenne est grisée, avec l'infobulle « {text} »"))
 def unavailable(interface: Context, text: str) -> None:
 	screen = home(interface)
-	assert screen.ui.monitor_state.text() == text
-	assert screen.ui.monitor_state.isVisibleTo(screen)
+	assert not screen.ui.on_air_column.isEnabled()
+	assert (screen.vu_meter.toolTip(), screen.ui.on_air_column.toolTip()) == (text, text)
 	assert screen.vu_meter.levels == []
 
 
@@ -690,3 +763,91 @@ def soon_nothing_captured(interface: Context, qtbot: QtBot) -> None:
 	monitor_ = home(interface).monitor
 	qtbot.waitUntil(lambda: not monitor_.active(), timeout=DELAY)
 	assert (monitor_.levels, monitor_.peaks) == ([], [])
+
+
+# ─── Moniteur de l'antenne (https://github.com/dascritch/machincast/issues/531) ───
+
+
+@then("le moniteur de l'antenne cache la lecture, la pause et le temps")
+def hidden_commands(interface: Context) -> None:
+	ui = window(interface).preview.ui
+	assert (ui.playback.isHidden(), ui.stop.isHidden(), ui.time.isHidden()) == (True, True, True)
+
+
+@then("le moniteur de l'antenne cache « Début joué », « Fin joué » et « Écouter comme à l'antenne »")
+def hidden_markers(interface: Context) -> None:
+	ui = window(interface).preview.ui
+	assert (ui.played_start.isHidden(), ui.played_end.isHidden(), ui.as_on_air.isHidden()) == (True, True, True)
+
+
+@then("la pré-écoute montre « Début joué », « Fin joué » et « Écouter comme à l'antenne »")
+def shown_markers(interface: Context) -> None:
+	ui = window(interface).preview.ui
+	assert (ui.played_start.isHidden(), ui.played_end.isHidden(), ui.as_on_air.isHidden()) == (False, False, False)
+
+
+@then("la forme d'onde du direct avance bientôt, à la place de la frise")
+def live_wave_moves(interface: Context, qtbot: QtBot) -> None:
+	opened = window(interface).preview
+	assert opened.timeline.isHidden()
+	assert not opened.live_wave.isHidden()
+
+	def heard() -> bool:
+		filled = False
+		for height in opened.live_wave.columns():
+			if height > 0:
+				filled = True
+		return filled
+
+	qtbot.waitUntil(heard, timeout=5000)
+
+
+@then(
+	parsers.re(
+		r"le bouton du cartouche de la diffusion est (?P<soon>bientôt )?« (?P<text>[^»]+) »(?P<icon>, avec le casque)?"
+	)
+)
+def monitor_button(interface: Context, qtbot: QtBot, soon: str | None, text: str, icon: str | None) -> None:
+	button = home(interface).ui.monitor
+	if soon is not None:
+		qtbot.waitUntil(lambda: button.text() == text, timeout=5000)
+	assert button.text() == text
+	if icon is not None:
+		assert same_icon(button.icon(), icons.icon("preview"))
+
+
+@then(
+	parsers.parse(
+		"le bouton du moniteur est dans le cartouche de l'état de la diffusion, sans texte, avec l'infobulle « {tooltip} »"
+	)
+)
+def monitor_in_frame(interface: Context, tooltip: str) -> None:
+	ui = home(interface).ui
+	assert ui.monitor.parentWidget() is ui.state_frame
+	assert ui.playback_state.parentWidget() is ui.state_frame
+	assert ui.monitor.toolButtonStyle() == Qt.ToolButtonStyle.ToolButtonIconOnly
+	assert ui.monitor.toolTip() == tooltip
+
+
+@when("je clique sur le bouton du cartouche de la diffusion")
+def click_monitor(interface: Context, qtbot: QtBot) -> None:
+	qtbot.mouseClick(home(interface).ui.monitor, Qt.MouseButton.LeftButton)
+
+
+@when(parsers.parse("il reçoit le VU « {levels} » et la crête « {peaks} »"))
+def received(pendulum: tuple[Pendulum, VuMeter], levels: str, peaks: str) -> None:
+	pendulum[1].display(decibels(levels), decibels(peaks))
+
+
+@then(parsers.parse("il montre le VU « {levels} » et la crête « {peaks} »"))
+def shown(pendulum: tuple[Pendulum, VuMeter], levels: str, peaks: str) -> None:
+	vu_meter = pendulum[1]
+	assert (vu_meter.levels, vu_meter.peaks) == (decibels(levels), decibels(peaks))
+
+
+@then("il se dessine sans erreur")
+def drawn(pendulum: tuple[Pendulum, VuMeter]) -> None:
+	"""pytest-qt fait échouer le scénario sur une exception levée dans paintEvent."""
+	vu_meter = pendulum[1]
+	vu_meter.resize(120, 40)
+	assert not vu_meter.grab().isNull()

@@ -1,0 +1,16 @@
+{
+	"name": "rotation_audit",
+	"version": "0.1.0",
+	"description": "Audit of the rotations: the estimated time between two plays of a same title of each bank, compared to the targeted rotation, warned in the card of the bank",
+	"machincast": ">=0.9",
+	"binaries": ["Machin_interface"],
+	"requires": {
+		"tables": ["parameters"]
+	},
+	"l10n": {
+		"fr": {
+			"name": "Audit des rotations",
+			"description": "Le temps estimé entre deux passages d'un même titre de chaque banque, comparé à la rotation visée, signalé dans la fiche de la banque"
+		}
+	}
+}

@@ -6,6 +6,7 @@ tests/broadcast_steps.py. La pré-écoute joue sur la sortie factice des tests, 
 VU-mètre avancent comme sur un vrai périphérique. Les périphériques du poste sont remplacés par ceux du scénario.
 """
 
+import logging
 import re
 import shutil
 import tomllib
@@ -14,6 +15,7 @@ from pathlib import Path
 
 import psycopg
 import pytest
+from gi.repository import Gst
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QStandardItemModel
 from PySide6.QtWidgets import QApplication, QSlider
@@ -21,7 +23,8 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.exceptions import TimeoutError as ExceededDelay
 from pytestqt.qtbot import QtBot
 
-from machincast.interface.preview import PreviewWindow
+from machincast.interface import preview
+from machincast.interface.preview import PreviewWindow, Source
 from tests.interface_steps import NAME, Context, configuration_file, window
 from tests.preview_steps import preview_window
 from tests.sounds import SOUND_FILES
@@ -31,6 +34,8 @@ scenarios("preview.feature")
 Connection = psycopg.Connection[tuple[object, ...]]
 DELAY = 5000
 """Millisecondes laissées à GStreamer pour ce qui arrive « bientôt »."""
+VOLUME_GAP = 0.001
+"""Écart toléré sur le volume de la pré-écoute, de 0 à 1."""
 
 
 @given(
@@ -347,9 +352,11 @@ def remark(interface: Context, qtbot: QtBot, text: str) -> None:
 def volume(interface: Context, qtbot: QtBot, soon: str | None, volume: str) -> None:
 	player = preview_window(interface).player
 	expected = int(volume) / 100
+	# Le même écart, un millième, pour l'attente et pour la vérification : le volume de l'enveloppe se règle à chaque
+	# relève, et n'atteint pas toujours exactement 1 (https://github.com/dascritch/machincast/issues/504).
 	if soon is not None:
-		qtbot.waitUntil(lambda: abs(player.volume - expected) < 0.001, timeout=DELAY)
-	assert player.volume == pytest.approx(expected), player.volume
+		qtbot.waitUntil(lambda: abs(player.volume - expected) < VOLUME_GAP, timeout=DELAY)
+	assert abs(player.volume - expected) < VOLUME_GAP, player.volume
 
 
 @then(parsers.parse("le volume de la pré-écoute est sous {volume:d} %, au début de la montée"))
@@ -380,10 +387,20 @@ def stopped_after(interface: Context, limit: str) -> None:
 	)
 )
 def of_outset(interface: Context, qtbot: QtBot, start: str) -> None:
-	"""Bien avant que la lecture ne l'atteigne d'elle-même : la lecture y a sauté."""
+	"""La lecture y a sauté : sa première position connue y est déjà, sans passer par le début du fichier. Le temps
+	que la lecture met à démarrer n'y fait rien, sous charge ou après la relance d'un lecteur bloqué
+	(https://github.com/dascritch/machincast/issues/504)."""
 	player = preview_window(interface).player
 	expected = _seconds(start)
-	qtbot.waitUntil(lambda: expected - 0.05 <= ((player.position()) or (0.0)) <= expected + 0.3, timeout=250)
+	first: list[float] = []
+
+	def known() -> None:
+		position = player.position()
+		assert (position is not None) and (position > 0.0), position
+		first.append(position)
+
+	qtbot.waitUntil(known, timeout=DELAY)
+	assert expected - 0.05 <= first[0] <= expected + 0.3, first[0]
 
 
 @then("la pré-écoute ne calcule plus de forme d'onde")
@@ -410,3 +427,47 @@ def has_share(interface: Context) -> None:
 @then("la fenêtre de pré-écoute est fermée avec elle")
 def closed_with(interface: Context) -> None:
 	assert not preview_window(interface).isVisible()
+
+
+# ─── Lecteur bloqué (https://github.com/dascritch/machincast/issues/504) ───
+
+BLOCKED_PIPELINE = "audiotestsrc ! valve drop=true ! fakesink"
+"""Un pipeline qui n'atteint jamais l'état PLAYING : sa sortie attend un son que la vanne ne laisse pas passer, comme
+playbin3 quand decodebin3 ne crée pas de décodeur."""
+
+
+@given("un délai de garde de la pré-écoute d'une demi-seconde")
+def short_guard(monkeypatch: pytest.MonkeyPatch) -> None:
+	monkeypatch.setattr(preview, "GUARD_DELAY", 0.5)
+
+
+@given(
+	parsers.re(
+		r"(?P<which>le premier lecteur|tous les lecteurs) de la pré-écoute (?:bloqué à son|bloqués à leur) lancement"
+	)
+)
+def blocked_players(monkeypatch: pytest.MonkeyPatch, which: str) -> None:
+	original = preview.Player._build
+	built: list[Source] = []
+
+	def build(player: preview.Player, source: Source) -> Gst.Element:
+		built.append(source)
+		if (which == "tous les lecteurs") or (len(built) == 1):
+			return Gst.parse_launch(BLOCKED_PIPELINE)
+		return original(player, source)
+
+	monkeypatch.setattr(preview.Player, "_build", build)
+
+
+@then("la pré-écoute ne signale rien")
+def reports_nothing(interface: Context) -> None:
+	assert preview_window(interface).ui.message.text() == ""
+
+
+@then(parsers.parse("le journal de la pré-écoute note « {text} »"))
+def logged(caplog: pytest.LogCaptureFixture, text: str) -> None:
+	messages = []
+	for record in caplog.records:
+		if (record.name == preview.__name__) and (record.levelno == logging.WARNING):
+			messages.append(record.getMessage())
+	assert text in messages, messages

@@ -76,6 +76,64 @@ The known failures of MachinCast, their causes, what to check, and the scenarios
 
 **Scenarios that watch for it**: `tests/features/locked_output.feature`, on a separate PipeWire and WirePlumber, on every test run; skipped if `pipewire` and `wireplumber` are not installed.
 
+## On-air audio clicks, or loses its start, when a sound card wakes up
+
+**Symptom**: after a while without sound on a card, a click (« pop ») goes on air, or the start of the next sound is missing, the time for the card to wake up. A USB sound card can also disappear for a moment, then come back.
+
+**Cause** ([#499](https://github.com/dascritch/machincast/issues/499)): Ubuntu puts the sound cards in **power saving** when they play nothing. The `snd_hda_intel` module, that of the cards built into the motherboard, turns their codec off after a few seconds of silence (`power_save`): the kernel documentation warns that a click may be heard at the change of state, and that waking up takes time ([Notes on Power-Saving Mode](https://docs.kernel.org/sound/designs/powersave.html)). The kernel likewise suspends idle USB devices (« autosuspend »): a suspended USB sound card reconnects when it wakes up. On an on-air machine, dead air, an empty event or a stop of the broadcast are enough to put a card to sleep.
+
+**What MachinCast does**: with the playout service, `install.sh --service` installs two settings, and applies them at once:
+
+- `/etc/modprobe.d/machincast.conf`, `options snd_hda_intel power_save=0`: the built-in cards no longer turn off;
+- `/etc/udev/rules.d/50-machincast-usb.rules`: the USB devices, USB sound cards included, are no longer suspended. The machine being dedicated to the air, the rule applies to all USB.
+
+`./install.sh --remove-service` removes them; power saving comes back at the next restart. On a test machine, without the service, the **Sound cards always awake** box, **Audio** page of **File → Broadcast service settings…**, sets them from the interface, with the password of an administrator.
+
+**What it costs in electricity**: little. According to the published measurements, the codec of a built-in card draws about 0.2 to 0.3 W, which its power saving recovers ([ThinkWiki, audio codec power saving](https://www.thinkwiki.org/wiki/How_to_enable_audio_codec_power_saving)). A suspended USB device draws almost nothing; awake, a device powered by USB 2 draws 0.5 W per unit load (100 mA at 5 V), 2.5 W at most, but much less when it does nothing: the difference depends on what is plugged in, and a USB sound card that the broadcast plays does not fall asleep anyway. For an on-air machine on day and night, count a few watts at most, that is a few tens of kWh per year: 1 W continuously makes 8.8 kWh per year. It is little next to the consumption of the machine itself, of several tens of watts. On a laptop, the battery life drops a little: an on-air machine stays plugged into the mains.
+
+**To check**:
+
+- `cat /sys/module/snd_hda_intel/parameters/power_save` gives `0`; without the file, the module is not loaded, and the machine has no built-in card in use.
+- `cat /sys/bus/usb/devices/*/power/control` gives `on` everywhere; `auto` on a line: the rule is not applied yet, `sudo udevadm trigger --subsystem-match=usb --action=change` does it.
+- `ls /etc/modprobe.d/machincast.conf /etc/udev/rules.d/50-machincast-usb.rules`: both settings are in place.
+- A power-saving tool, such as TLP or powertop (`powertop --auto-tune`), can bring power saving back after MachinCast: do not install it on an on-air machine, or exclude the sound and USB from it.
+
+**Scenarios that watch it**: `tests/features/power_save.feature`, in a separate system root, at each test run.
+
+## The on-air VU meter slows down after listening to the air
+
+**Symptom**: after listening to the air on the pre-listen, under PipeWire, the VU meter of the On air tab refreshes less often, a little less at each listening; the log notes « port de monitoring ralenti, rouvert ».
+
+**Cause** ([#627](https://github.com/dascritch/machincast/issues/627)): listening to the air links, with `pw-link`, the on-air card to the pre-listen card. When these two cards do not share the same sample rate, or the same clock, PipeWire has to match them each time a link is set or removed: the player and the monitoring port of the air drop out (**ERR** column of `pw-top`), and that port then gives only part of the sound. Playout itself can suffer from it.
+
+**What MachinCast does**: the monitor counts its readings; a port giving less than half of them over 2 seconds is reopened, without greying the VU meter, at most 3 times in a row. Relaying the sound through a pipeline, without a link, avoids the dropouts, but delays and sometimes distorts the pre-listen: the link stayed.
+
+**To do**: set **all the sound cards of the machine to the same sample rate**, preferably 48,000 Hz, PipeWire's default. The fragment `/etc/pipewire/pipewire.conf.d/50-frequence.conf` sets it, for the PipeWire of the session as for that of the playout service:
+
+```
+context.properties = {
+	default.clock.rate          = 48000
+	default.clock.allowed-rates = [ 48000 ]
+}
+```
+
+then restart PipeWire: `systemctl --user restart pipewire wireplumber`, and, with the service, `sudo systemctl restart machincast-pipewire.service machincast-wireplumber.service`, off air. A card that does not accept 48,000 Hz is set likewise to the rate it shares with the others.
+
+**To check**:
+
+- `pw-top`: the **RATE** column of the sound cards, which drive the graph, gives the same rate, and the **ERR** column no longer rises when the pre-listen of the air opens or closes.
+- The machine measurement: `.venv/bin/python -m tests.vu_measures` keeps 20 readings per second, before, during and after each listening ([development machine](doc/fr/developpement/poste.md)).
+
+## The « Tabs » menu opens empty, or the « Broadcast » menu loses its entries
+
+**Symptom**: the « Tabs » menu sometimes opens empty; the console of `Machin interface` used to fill with « RuntimeError: Internal C++ object (PySide6.QtGui.QAction) already deleted. » errors, at each state of Machin player.
+
+**Cause**: on one machine, Qt destroys these entries without the interface asking for it; the cause is not known yet ([#658](https://github.com/dascritch/machincast/issues/658)). The entries of the « Broadcast » menu are recreated at the next state of Machin player, and those of the « Tabs » menu at its next opening: the interface stays usable, without a flood of errors.
+
+**To check**:
+
+- The console, or the journal of the interface, records once « entries of the Broadcast menu destroyed, recreated at the next state of Machin player: », or « entries of the Tabs menu destroyed, recreated at its next opening: », followed by the call stack of their destruction. Copy this whole message into the ticket: it says who destroyed the entries.
+
 ## Scenarios to run before a release
 
 Some scenarios run neither with `pytest` nor with `bin/Machin dev-test`: they are slow, or need a separate server. They are marked `@release`, and are run before each release ([#208](https://github.com/dascritch/machincast/issues/208)), and after any update of GStreamer or libsoup:

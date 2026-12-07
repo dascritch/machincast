@@ -44,12 +44,12 @@ Fonctionnalité: Fiche d'un événement
 			| Nom public       | Le réveil                                |
 			| Priorité         | émission                                 |
 			| Artiste et titre | selon la séquence, la banque ou le sonore |
-			| Début            | 19/10/2026 07:00                         |
-			| Fin              | 19/10/2026 09:00                         |
+			| Début            | 07:00                                    |
+			| Fin              | 09:00                                    |
 			| Jours            | lundi, mardi, mercredi, jeudi, vendredi  |
 		Et la fiche de l'événement montre les éléments :
 			| Genre    | Élément            | Détail              |
-			| banque   | Habillage          | séquentielle        |
+			| banque   | Habillage          | ordre descendant du tableau des sonores |
 			| séquence | Passage pub        | 3 éléments          |
 			| sonore   | Les Gaufres – Spot | /srv/pubs/spot.flac |
 		Et la fiche de l'événement n'avertit de rien
@@ -104,12 +104,12 @@ Fonctionnalité: Fiche d'un événement
 		Et l'onglet ouvert est « Événement : Midi »
 		Quand j'ouvre l'onglet « Événements »
 		Alors la liste montre :
-			| ⚠️ | Nom      | Nom public | Priorité    | Début            | Fin              | Récurrence                              | Anomalie       |
-			| ⚠️ | Journal  |            | émission    | 2026-10-21 09:00 | 2026-10-21 09:30 |                                         | événement vide |
-			|    | Matinale | Le réveil  | émission    | 2026-10-19 07:00 | 2026-10-19 09:00 | lundi, mardi, mercredi, jeudi, vendredi |                |
-			|    | Midi     |            | émission    | 2026-10-19 15:30 | 2026-10-19 16:30 | lundi, jeudi                            |                |
-			|    | Continue |            | fil musical |                  |                  |                                         |                |
-			| ⚠️ | Panne    |            | secours     |                  |                  |                                         | événement vide |
+			| ⚠️ | Nom      | Nom public | Priorité    | Début            | Fin              | Récurrence                              | Prochaine diffusion | Anomalie       |
+			| ⚠️ | Journal  |            | émission    | 2026-10-21 09:00 | 2026-10-21 09:30 |                                         | 2026-10-21 09:00 | événement vide |
+			|    | Matinale | Le réveil  | émission    | 07:00            | 09:00            | lundi, mardi, mercredi, jeudi, vendredi | 2026-10-20 07:00 |                |
+			|    | Midi     |            | émission    | 15:30            | 16:30            | lundi, jeudi                            | à l'antenne |                |
+			|    | Continue |            | fil musical |                  |                  |                                         | 2026-10-19 16:30 |                |
+			| ⚠️ | Panne    |            | secours     |                  |                  |                                         |  | événement vide |
 
 	Scénario: Chaque liste propose de créer un élément
 		Quand la fenêtre de l'interface s'ouvre
@@ -400,7 +400,7 @@ Fonctionnalité: Fiche d'un événement
 			| je décoche « Début » dans la fiche de l'événement                  | Une émission ou un spécial a un début.                                      | « Priorité », « Début »                      |
 			| je saisis la fin « 19/10/2026 07:00 » dans la fiche de l'événement | La fin doit suivre le début.                                                | « Début », « Fin »                           |
 			| je saisis la fin « 19/10/2026 09:15 » dans la fiche de l'événement | Chevauche l'événement « Journal », de même priorité, le 21/10/2026 à 09:00. | « Priorité », « Début », « Fin »             |
-			| je saisis la fin « 21/10/2026 08:00 » dans la fiche de l'événement | Chevauche l'événement « Journal », de même priorité, le 21/10/2026 à 09:00. | « Priorité », « Début », « Fin »             |
+			| je saisis la fin « 19/10/2026 06:00 » dans la fiche de l'événement | Chevauche l'événement « Journal », de même priorité, le 21/10/2026 à 09:00. | « Priorité », « Début », « Fin »             |
 
 	Scénario: Un fil musical daté s'enregistre à côté du fil musical permanent, qui sert de fond
 		Quand la fenêtre de l'interface s'ouvre
@@ -474,8 +474,8 @@ Fonctionnalité: Fiche d'un événement
 			| end_fallback | None                   |
 
 	Scénario: Une émission qui a une fin peut prêter son nom au fil musical, même sans liste
-		https://github.com/dascritch/machincast/issues/399 : sa liste vide n'est plus une anomalie, la fiche dit ce que
-		fait la diffusion.
+		https://github.com/dascritch/machincast/issues/399 : sa liste vide n'est plus une anomalie. La fiche n'en avertit
+		pas (https://github.com/dascritch/machincast/issues/669) : l'infobulle du choix dit ce que fait la diffusion.
 
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche de l'événement « Matinale »
@@ -483,7 +483,8 @@ Fonctionnalité: Fiche d'un événement
 		Et je saisis dans la fiche de l'événement :
 			| champ           | valeur                        |
 			| Fin de la liste | prêter son nom au fil musical |
-		Alors la fiche avertit en haut « Liste vide : l'événement en dessous, le plus souvent le fil musical, joue sous son nom pendant sa plage. »
+		Alors la fiche n'avertit pas en haut
+		Et le choix « prêter son nom au fil musical » de la fin de liste a pour infobulle « Liste vide : l'événement en dessous, le plus souvent le fil musical, joue sous son nom pendant sa plage. »
 		Quand j'enregistre la fiche, puis je la rouvre
 		Alors la fiche ne signale rien
 		Et l'événement « Matinale » a en base :
@@ -602,6 +603,19 @@ Fonctionnalité: Fiche d'un événement
 		Et j'enregistre la fiche, puis je la rouvre
 		Alors l'empreinte de la grille a changé
 
+	Plan du scénario: Une fin de liste ou un secours changé change aussi l'empreinte de la grille
+		https://github.com/dascritch/machincast/issues/564 : ils décident de ce qui passera, et Machin player recalcule
+		les sonores à venir quand l'empreinte change.
+		Quand je note l'empreinte de la grille
+		Et la colonne <colonne> de l'événement « Matinale » change
+		Alors l'empreinte de la grille a changé
+
+		Exemples:
+			| colonne                  |
+			| end_of_list              |
+			| end_fallback_event_id    |
+			| stream_fallback_event_id |
+
 	Scénario: Sans Machin player, un événement s'enregistre comme toujours
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche de l'événement « Matinale »
@@ -615,7 +629,7 @@ Fonctionnalité: Fiche d'un événement
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche de l'événement « Matinale »
 		Et je choisis l'élément « Les Gaufres – Spot » de l'événement
-		Et je clique sur « Monter »
+		Et je clique sur « ↥ Monter »
 		Et j'ajoute les séquences « Passage pub »
 		Et j'ajoute les sonores « Jingle fin »
 		Et je choisis l'élément n° 1 de l'événement
@@ -625,6 +639,24 @@ Fonctionnalité: Fiche d'un événement
 		Quand j'enregistre la fiche
 		Alors les éléments de l'événement « Matinale » sont, dans l'ordre, le sonore « Spot », la séquence « Passage pub », la séquence « Passage pub », le sonore « Jingle fin »
 
+	Scénario: Plusieurs éléments choisis montent et descendent ensemble, en gardant leur ordre
+		# https://github.com/dascritch/machincast/issues/527
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Matinale »
+		Et j'ajoute les séquences « Passage pub »
+		Et j'ajoute les sonores « Jingle fin »
+		Et je choisis les éléments n° 2 à 3 de l'événement
+		Et je clique sur « ↥ Monter »
+		Alors la fiche de l'événement montre les éléments « Passage pub », « Les Gaufres – Spot », « Habillage », « Passage pub », « Jingle fin »
+		Et les boutons de ligne actifs de l'événement sont « ➖ Retirer l'élément », « ↧ Descendre »
+		Quand je clique sur « ↧ Descendre »
+		Et je clique sur « ↧ Descendre »
+		Et je clique sur « ↧ Descendre »
+		Alors la fiche de l'événement montre les éléments « Habillage », « Passage pub », « Jingle fin », « Passage pub », « Les Gaufres – Spot »
+		Et les boutons de ligne actifs de l'événement sont « ➖ Retirer l'élément », « ↥ Monter »
+		Quand j'enregistre la fiche
+		Alors les éléments de l'événement « Matinale » sont, dans l'ordre, la banque « Habillage », la séquence « Passage pub », le sonore « Jingle fin », la séquence « Passage pub », le sonore « Spot »
+
 	Scénario: Une ligne restée dans la liste reste celle que désigne l'historique de diffusion, à sa nouvelle place
 		# La diffusion reprend un fil musical après la ligne de son dernier passage (spec § 4.2) ; une ligne retirée
 		# ne désigne plus rien.
@@ -633,8 +665,8 @@ Fonctionnalité: Fiche d'un événement
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche de l'événement « Matinale »
 		Et je choisis l'élément « Les Gaufres – Spot » de l'événement
-		Et je clique sur « Monter »
-		Et je clique sur « Monter »
+		Et je clique sur « ↥ Monter »
+		Et je clique sur « ↥ Monter »
 		Et je choisis l'élément « Habillage » de l'événement
 		Et je clique sur « ➖ Retirer l'élément »
 		Et j'ajoute les banques « Habillage »
@@ -695,10 +727,10 @@ Fonctionnalité: Fiche d'un événement
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche de l'événement « Matinale »
 		Et je choisis l'élément n° 3 de l'événement
-		Alors les boutons de ligne actifs de l'événement sont « ➖ Retirer l'élément », « Monter »
+		Alors les boutons de ligne actifs de l'événement sont « ➖ Retirer l'élément », « ↥ Monter »
 		Quand j'ajoute les feeds « Ancien », « Relais », en effaçant « Ancien » de la base pendant le choix
 		Alors la fiche de l'événement montre les éléments « Habillage », « Passage pub », « Les Gaufres – Spot », « Relais »
-		Et les boutons de ligne actifs de l'événement sont « ➖ Retirer l'élément », « Monter », « Descendre »
+		Et les boutons de ligne actifs de l'événement sont « ➖ Retirer l'élément », « ↥ Monter », « ↧ Descendre »
 
 	Scénario: Renoncer au choix des feeds ne change rien
 		Quand la fenêtre de l'interface s'ouvre
@@ -706,6 +738,95 @@ Fonctionnalité: Fiche d'un événement
 		Et j'ajoute les feeds aucun
 		Alors la fiche de l'événement montre les éléments aucun
 		Et les boutons « Enregistrer » et « Annuler » de la fiche sont inactifs
+
+	Scénario: Un jour de récurrence coché, « Début » et « Fin » ne montrent que l'heure
+		https://github.com/dascritch/machincast/issues/535 : la date ne compte que pour l'occurrence unique ; celle d'un
+		événement qui revient reste en base, telle quelle.
+
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Matinale »
+		Alors « Début » et « Fin » de la fiche de l'événement montrent « 07:00 » et « 09:00 »
+		Quand je saisis dans la fiche de l'événement :
+			| champ | valeur |
+			| Jours |        |
+		Alors « Début » et « Fin » de la fiche de l'événement montrent « 19/10/2026 07:00 » et « 19/10/2026 09:00 »
+		Quand je coche « samedi » dans la fiche de l'événement
+		Alors « Début » et « Fin » de la fiche de l'événement montrent « 07:00 » et « 09:00 »
+
+	Plan du scénario: Un jour de récurrence coché place la première occurrence au premier jour coché de sa semaine, s'il n'est pas passé
+		https://github.com/dascritch/machincast/issues/606 : un événement posé depuis la grille le jeudi 22, coché le
+		mercredi, commence le mercredi 21, avant le créneau cliqué, s'il est encore à venir ; un jour coché déjà passé
+		renvoie à la semaine suivante. La fin suit le début, et toutes les sessions avec lui. Nous sommes le lundi 19 à
+		15:30.
+
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Journal »
+		Et je saisis dans la fiche de l'événement :
+			| champ | valeur      |
+			| Début | <début>     |
+			| Fin   | <fin>       |
+		Et je coche « <jour> » dans la fiche de l'événement
+		Et j'enregistre la fiche
+		Alors l'événement « Journal » a en base :
+			| champ           | valeur        |
+			| starts_at       | <premier>     |
+			| ends_at         | <première fin> |
+			| recurrence_days | ['<day>']     |
+
+		Exemples:
+			| début            | fin              | jour     | day       | premier                   | première fin              |
+			| 21/10/2026 09:00 | 21/10/2026 09:30 | vendredi | friday    | 2026-10-23 09:00:00+02:00 | 2026-10-23 09:30:00+02:00 |
+			| 22/10/2026 09:00 | 22/10/2026 09:30 | mercredi | wednesday | 2026-10-21 09:00:00+02:00 | 2026-10-21 09:30:00+02:00 |
+			| 21/10/2026 09:00 | 21/10/2026 09:30 | lundi    | monday    | 2026-10-26 09:00:00+01:00 | 2026-10-26 09:30:00+01:00 |
+			| 21/10/2026 20:00 | 21/10/2026 21:00 | lundi    | monday    | 2026-10-19 20:00:00+02:00 | 2026-10-19 21:00:00+02:00 |
+
+	Scénario: Un événement qui revient finit à « 00:00 le lendemain », et même plus tard, jusqu'à 24 heures après son début
+		https://github.com/dascritch/machincast/issues/671 : « Fin » ne montre que l'heure ; une heure de fin qui ne suit
+		pas celle du début est celle du lendemain, et la fiche le dit à côté.
+
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Journal »
+		Et je saisis dans la fiche de l'événement :
+			| champ | valeur           |
+			| Début | 21/10/2026 22:00 |
+			| Fin   | 21/10/2026 23:00 |
+		Et je coche « mercredi » dans la fiche de l'événement
+		Alors la fin de la fiche de l'événement n'est pas le lendemain
+		Quand je règle l'heure de fin de la fiche de l'événement à « 00:00 »
+		Alors « Début » et « Fin » de la fiche de l'événement montrent « 22:00 » et « 00:00 »
+		Et la fin de la fiche de l'événement est « le lendemain »
+		Quand j'enregistre la fiche
+		Alors l'événement « Journal » a en base :
+			| champ     | valeur                    |
+			| starts_at | 2026-10-21 22:00:00+02:00 |
+			| ends_at   | 2026-10-22 00:00:00+02:00 |
+		Quand j'ouvre la fiche de l'événement « Journal »
+		Alors la fin de la fiche de l'événement est « le lendemain »
+		Quand je règle l'heure de fin de la fiche de l'événement à « 21:30 »
+		Alors la fin de la fiche de l'événement est « le lendemain »
+		Quand je règle l'heure de fin de la fiche de l'événement à « 23:30 »
+		Alors la fin de la fiche de l'événement n'est pas le lendemain
+
+	Scénario: Un jour de récurrence déjà celui de la première occurrence la laisse en place
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Journal »
+		Et je coche « mercredi » dans la fiche de l'événement
+		Et je coche « vendredi » dans la fiche de l'événement
+		Et j'enregistre la fiche
+		Alors l'événement « Journal » a en base :
+			| champ           | valeur                    |
+			| starts_at       | 2026-10-21 09:00:00+02:00 |
+			| recurrence_days | ['wednesday', 'friday']   |
+
+	Scénario: Un événement qui revient ne bouge pas à son ouverture
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Matinale »
+		Alors les boutons « Enregistrer » et « Annuler » de la fiche sont inactifs
+
+	Scénario: Une occurrence unique montre la date et l'heure de son début et de sa fin
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Journal »
+		Alors « Début » et « Fin » de la fiche de l'événement montrent « 21/10/2026 09:00 » et « 21/10/2026 09:30 »
 
 	Plan du scénario: Toute modification rend « Enregistrer » et « Annuler » actifs
 		Quand la fenêtre de l'interface s'ouvre
@@ -732,7 +853,7 @@ Fonctionnalité: Fiche d'un événement
 		Et j'ajoute les séquences « Générique », « Passage pub »
 		Alors la fiche de l'événement montre les éléments :
 			| Genre    | Élément     | Détail       |
-			| banque   | Habillage   | séquentielle |
+			| banque   | Habillage   | ordre descendant du tableau des sonores |
 			| séquence | Générique   | 1 élément    |
 			| séquence | Passage pub | 3 éléments   |
 

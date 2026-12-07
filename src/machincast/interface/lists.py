@@ -19,7 +19,7 @@ sélection (signal requested_action, machincast.interface.groups, https://github
 
 import logging
 import unicodedata
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
@@ -37,17 +37,23 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import QAbstractItemView, QLabel, QLineEdit, QMenu, QTableView, QWidget
 
-from machincast.i18n import _, counted
+from machincast import plugins
+from machincast.clock import Clock, SystemClock
+from machincast.i18n import _, counted, pgettext
 from machincast.interface import display, groups, preferences
 from machincast.interface.columns import Columns
 from machincast.interface.drop import FileDrop
 from machincast.interface.intents import ADD, label
+from machincast.interface.next_broadcast import Broadcast, next_broadcasts
 from machincast.interface.queries import lists as queries
 from machincast.interface.queries.lists import SOUND_LOCATION, SOUND_ORDER
 from machincast.interface.ui.list_view import Ui_List
 from machincast.shared.grid import DAY_NAMES, DAYS, ranks
 
 log = logging.getLogger(__name__)
+
+CONTEXT_MENU_POINT = "interface.context_menu"
+"""Le point des entrées des plugins au clic droit d'une ligne (machincast.plugins.points.CORE)."""
 
 Connection = psycopg.Connection[TupleRow]
 IDENTIFIER = Qt.ItemDataRole.UserRole
@@ -57,12 +63,13 @@ SORT = IDENTIFIER + 2
 (Ligne.tris)."""
 STATES = {
 	"preview": _("preview"),
-	"active": "actif",
+	"active": _("active"),
 	"disabled": _("disabled"),
 	"expired": _("expired"),
 	"corrupt": _("corrupt"),
 	"unsupported": _("unsupported"),
-	"missing": _("deleted"),
+	# Le fichier a disparu ; le sonore, lui, reste (https://github.com/dascritch/machincast/issues/563).
+	"missing": _("missing"),
 }
 TYPES = {"file": "fichier", "stream": "stream"}
 """Le type d'un sonore à l'écran, par sa valeur en base (https://github.com/dascritch/machincast/issues/358)."""
@@ -83,7 +90,9 @@ WITHOUT_DAY = "~"
 """Le tri de la colonne « Priorité » : du plus important au moins important, jamais par ordre alphabétique
 (https://github.com/dascritch/machincast/issues/272)."""
 MODES = {
-	"sequential": _("sequential"),
+	# https://github.com/dascritch/machincast/issues/535
+	"sequential": _("descending order of the sounds table"),
+	"sequential_ascending": _("ascending order of the sounds table"),
 	"random": _("random"),
 	"filename_ascending": _("A→Z of the file name"),
 	"filename_descending": _("Z→A of the file name"),
@@ -286,11 +295,108 @@ def read_feeds(connection: Connection) -> list[Line]:
 	return feeds
 
 
-EVENT_COLUMNS = (_("Name"), _("Public name"), _("Priority"), _("Start"), _("End"), _("Recurrence"), _("Anomaly"))
+EVENT_COLUMNS = (
+	_("Name"),
+	_("Public name"),
+	_("Priority"),
+	_("Start"),
+	_("End"),
+	_("Recurrence"),
+	_("Next broadcast"),
+	_("Anomaly"),
+)
 PRIORITY_POSITION = EVENT_COLUMNS.index(_("Priority"))
 START_POSITION = EVENT_COLUMNS.index(_("Start"))
 END_POSITION = EVENT_COLUMNS.index(_("End"))
 RECURRENCE_POSITION = EVENT_COLUMNS.index(_("Recurrence"))
+NEXT_BROADCAST_POSITION = EVENT_COLUMNS.index(_("Next broadcast"))
+ON_AIR = pgettext("next broadcast", "on air")
+"""La prochaine diffusion d'un événement déjà à l'antenne (https://github.com/dascritch/machincast/issues/670)."""
+CLOCK: Clock = SystemClock()
+"""L'horloge de la prochaine diffusion des événements : celle de la fenêtre (define_clock)."""
+
+
+def define_clock(clock: Clock) -> None:
+	# L'horloge de la session, comme les préférences (machincast.interface.preferences).
+	global CLOCK
+	CLOCK = clock
+
+
+EVENTS_LIST_POINT = "interface.events_list"
+"""Le point d'extension des lignes de l'onglet Événements (machincast.plugins.points.CORE)."""
+
+
+@dataclass(frozen=True)
+class ListColumn:
+	"""Une colonne qu'un plugin ajoute à une liste, au point LIST_COLUMNS_POINT
+	(https://github.com/dascritch/machincast/issues/711) : son titre, et ses valeurs par identifiant d'élément, lues à
+	chaque lecture de la liste, dans sa transaction ; vide pour un élément absent."""
+
+	title: str
+	values: Callable[[Connection], Mapping[int, str]]
+
+
+LIST_COLUMNS_POINT = "interface.list_columns"
+"""Le point des colonnes des plugins, demandé à la construction d'une liste (machincast.plugins.points.CORE)."""
+
+
+def plugin_columns(category: str) -> list[ListColumn]:
+	"""Les colonnes que les plugins ajoutent à la liste de ce genre ; une réponse d'un autre type est consignée, et
+	laissée."""
+	found: list[ListColumn] = []
+	for plugin, answer in plugins.active().points.collect(LIST_COLUMNS_POINT, {"category": category}):
+		answer_list = answer
+		if isinstance(answer, ListColumn):
+			answer_list = [answer]
+		if not isinstance(answer_list, list):
+			log.warning(_("plugin “{plugin}”: columns of a list are expected").format(plugin=plugin))
+			answer_list = []
+		for column in answer_list:
+			if isinstance(column, ListColumn):
+				found.append(column)
+	return found
+
+
+def _plugin_values(connection: Connection, column: ListColumn) -> Mapping[int, str]:
+	"""Les valeurs d'une colonne d'un plugin ; son erreur est consignée, et la colonne reste vide."""
+	try:
+		with connection.transaction():
+			return column.values(connection)
+	except Exception:  # la colonne d'un plugin n'empêche pas la liste de se lire
+		log.exception(_("plugin column “{title}”: unreadable values").format(title=column.title))
+		return {}
+
+
+@dataclass(frozen=True)
+class EventNote:
+	"""Ce qu'un plugin dit d'un événement de l'onglet Événements (https://github.com/dascritch/machincast/issues/661)."""
+
+	recurrence: str | None = None
+	"""Sa récurrence, à la place des jours de la semaine ; None, ses jours."""
+	replaces_items: bool = False
+	"""Le plugin joue son créneau à la place de sa liste : vide, elle n'est pas une anomalie."""
+
+
+def _event_notes(connection: Connection) -> dict[int, EventNote]:
+	"""Ce que les plugins disent des événements ; une réponse d'un autre type est consignée, et laissée."""
+	found: dict[int, EventNote] = {}
+	for plugin, answer in plugins.active().points.collect(EVENTS_LIST_POINT, {"connection": connection}):
+		if not isinstance(answer, Mapping):
+			log.warning(_("plugin “{plugin}”: notes on the events are expected").format(plugin=plugin))
+			answer = {}
+		for identifier, note in answer.items():
+			if (isinstance(identifier, int)) and (isinstance(note, EventNote)):
+				found[identifier] = note
+	return found
+
+
+def _next_broadcast(broadcast: Broadcast | None, now: datetime) -> tuple[str, float]:
+	"""Le texte et la clé de tri de la prochaine diffusion : « à l'antenne », la date et l'heure, ou rien."""
+	if broadcast is None:
+		return "", AFTER_ALL
+	if broadcast.on_air(now):
+		return ON_AIR, 0.0
+	return f"{broadcast.start:%Y-%m-%d %H:%M}", broadcast.start.timestamp()
 
 
 def _instant(value: object) -> float:
@@ -298,6 +404,31 @@ def _instant(value: object) -> float:
 	if not isinstance(value, datetime):
 		return AFTER_ALL
 	return value.timestamp()
+
+
+def _moment(value: object, *, recurring: bool) -> str:
+	"""Le début ou la fin d'un événement : l'heure seule pour un événement récurrent, dont la date ne dit rien
+	(https://github.com/dascritch/machincast/issues/668) ; la date et l'heure sinon."""
+	if (recurring) and (isinstance(value, datetime)):
+		return f"{value.astimezone():%H:%M}"
+	return _date(value)
+
+
+def _moment_key(value: object, *, recurring: bool) -> float:
+	"""Clé de tri d'un début ou d'une fin : un événement récurrent par l'heure, sa date ne départageant que les heures
+	égales, avant les événements ponctuels, par leur instant ; sans date, après les autres."""
+	if not isinstance(value, datetime):
+		return AFTER_ALL
+	if recurring:
+		local = value.astimezone()
+		seconds = (local.hour * 3600) + (local.minute * 60) + local.second
+		return seconds + (value.timestamp() / DAY_KEY)
+	return DAY_KEY + value.timestamp()
+
+
+DAY_KEY = 86400 * 1e6
+"""Au-delà des heures des événements récurrents : la clé d'un événement ponctuel, et le diviseur de la date qui
+départage deux heures égales."""
 
 
 def _days(value: object) -> str:
@@ -311,10 +442,22 @@ def _days(value: object) -> str:
 	return "".join(sorted(day_list))
 
 
+def _recurrence_key(days: object, note: EventNote) -> str:
+	"""Clé de tri de la récurrence : ses jours ; celle que dit un plugin, sans jour, après les jours, dans l'ordre de son
+	texte."""
+	if (note.recurrence is not None) and (_days(days) == WITHOUT_DAY):
+		return f"{WITHOUT_DAY}{note.recurrence}"
+	return _days(days)
+
+
 def read_events(connection: Connection) -> list[Line]:
-	"""Du plus prioritaire au moins prioritaire, puis par nom."""
+	"""Du plus prioritaire au moins prioritaire, puis par nom ; avec la prochaine diffusion de chacun
+	(https://github.com/dascritch/machincast/issues/670)."""
+	now = CLOCK.now()
 	with connection.transaction():
 		rows = queries.events(connection)
+		broadcasts = next_broadcasts(connection, now)
+		notes = _event_notes(connection)
 	lines = []
 	for identifier, name, public_name, priority, start, end, days, empty, not_local in rows:
 		recurrence = ""
@@ -323,10 +466,21 @@ def read_events(connection: Connection) -> list[Line]:
 			for day in days:
 				day_list.append(DAY_NAMES[DAYS.index(str(day))])
 			recurrence = ", ".join(day_list)
-		cells = [str(name), _text(public_name), PRIORITIES.get(str(priority), str(priority)), _date(start), _date(end)]
-		cells += [recurrence, ""]
+		recurring = (isinstance(days, list)) and (days != [])
+		cells = [
+			str(name),
+			_text(public_name),
+			PRIORITIES.get(str(priority), str(priority)),
+			_moment(start, recurring=recurring),
+			_moment(end, recurring=recurring),
+		]
+		note = notes.get(int(str(identifier)), EventNote())
+		if note.recurrence is not None:
+			recurrence = note.recurrence
+		next_text, next_key = _next_broadcast(broadcasts.get(int(str(identifier))), now)
+		cells += [recurrence, next_text, ""]
 		anomaly = ""
-		if empty:
+		if (empty) and (not note.replaces_items):
 			cells[-1] = _("empty event")
 			anomaly = EMPTY_EVENT[str(priority)]
 		if not_local:
@@ -334,9 +488,10 @@ def read_events(connection: Connection) -> list[Line]:
 			anomaly = FALLBACK_NOT_LOCAL
 		sorts: dict[int, int | float | str] = {
 			PRIORITY_POSITION: IMPORTANCE.get(str(priority), len(IMPORTANCE)),
-			START_POSITION: _instant(start),
-			END_POSITION: _instant(end),
-			RECURRENCE_POSITION: _days(days),
+			START_POSITION: _moment_key(start, recurring=recurring),
+			END_POSITION: _moment_key(end, recurring=recurring),
+			RECURRENCE_POSITION: _recurrence_key(days, note),
+			NEXT_BROADCAST_POSITION: next_key,
 		}
 		lines.append(Line(int(str(identifier)), str(name), cells, anomaly, sorts))
 	return lines
@@ -558,7 +713,11 @@ class PagedSounds(QAbstractTableModel):
 	def fetchMore(self, parent: QModelIndex | QPersistentModelIndex) -> None:
 		if not self.canFetchMore(parent):
 			return
-		lines = self._page(len(self._lines))
+		# Dans une transaction, comme toute requête de l'interface : hors d'un bloc, psycopg en ouvrirait une, qui
+		# resterait ouverte, et ce que l'interface écrit ensuite ne serait validé qu'à sa fermeture
+		# (https://github.com/dascritch/machincast/issues/560).
+		with self.connection.transaction():
+			lines = self._following()
 		if lines == []:
 			self.total = len(self._lines)
 			return
@@ -599,6 +758,31 @@ class PagedSounds(QAbstractTableModel):
 		page = []
 		for row in rows:
 			page.append(sound_line(row))
+		return page
+
+	def _following(self) -> list[Line]:
+		"""La page qui suit le dernier sonore montré, sans ceux déjà montrés : un sonore renommé entre-temps peut s'être
+		placé plus loin (https://github.com/dascritch/machincast/issues/567)."""
+		where, values = self._filter()
+		order, order_values = self._ordering()
+		rows = queries.sound_page_after(
+			self.connection,
+			where,
+			# L'ordre est avant le filtre dans la requête, et ses paramètres aussi.
+			[*order_values, *values],
+			order,
+			preferences.table_rows(),
+			self._lines[-1].identifier,
+			len(self._lines),
+		)
+		shown = set()
+		for line in self._lines:
+			shown.add(line.identifier)
+		page = []
+		for row in rows:
+			line = sound_line(row[:-1])
+			if line.identifier not in shown:
+				page.append(line)
 		return page
 
 	def _filter(self) -> tuple[str, list[object]]:
@@ -700,10 +884,17 @@ class List(QWidget):
 		"""actions : les boutons de création et d'ajout, et le dépôt de fichiers ; pas dans un choix d'éléments."""
 		super().__init__(parent)
 		self.source = source
+		self.with_actions = actions
 		self.connection = connection
 		self.ui = Ui_List()
 		self.ui.setupUi(self)
 		titles = list(source.columns)
+		self.plugin_columns: list[ListColumn] = []
+		"""Les colonnes des plugins, après celles de la liste ; pas dans une liste lue par pages."""
+		if not source.paged:
+			self.plugin_columns = plugin_columns(source.category)
+		for column in self.plugin_columns:
+			titles.append(column.title)
 		if source.anomalies:
 			titles.insert(0, ANOMALY_COLUMN)
 		self.model: QStandardItemModel | PagedSounds
@@ -756,6 +947,8 @@ class List(QWidget):
 		self.previewable = (actions) and (source.category == "sound")
 		"""La liste des sonores, hors d'un choix : le clic droit sur une ligne en propose la pré-écoute."""
 		self.item_menu: Callable[[QMenu, int, str], None] | None = None
+		self.item_menu_column: int | None = None
+		"""La seule colonne de la liste, sans celle des anomalies, où item_menu complète le menu ; None : toutes."""
 		"""Des entrées que la fenêtre ajoute au clic droit sur une ligne : le menu, l'élément et son nom. Celles
 		d'un feed, sa pré-écoute et la coupure de l'antenne par lui (https://github.com/dascritch/machincast/issues/323)."""
 		self.columns.line_menu = lambda position: self.line_menu(self.table.indexAt(position))
@@ -784,12 +977,17 @@ class List(QWidget):
 		except psycopg.Error as error:
 			log.error(_("unreadable list of {plural}: {error}").format(plural=self.source.plural, error=error))
 			return
+		value_list = []
+		for plugin_column in self.plugin_columns:
+			value_list.append(_plugin_values(self.connection, plugin_column))
 		assert isinstance(self.model, QStandardItemModel)
 		self.model.setRowCount(0)
 		for line in lines:
 			cells = []
 			for text in line.cells:
 				cells.append(QStandardItem(text))
+			for values in value_list:
+				cells.append(QStandardItem(str(values.get(line.identifier, ""))))
 			for column, cell in enumerate(cells):
 				cell.setData(line.sorts.get(column, cell.text()), SORT)
 			if self.source.anomalies:
@@ -867,6 +1065,7 @@ class List(QWidget):
 			and (self.grouped_actions == ())
 			and (not self.previewable)
 			and (self.item_menu is None)
+			and (not self._plugin_entries())
 		)
 		if (not index.isValid()) or (without_actions):
 			return None
@@ -883,10 +1082,32 @@ class List(QWidget):
 			entry.triggered.connect(lambda _ticked=False, key=action.key: self.requested_action.emit(key, items))
 		if self.previewable:
 			display.offer_preview(menu, clicked, self.requested_preview.emit)
-		if self.item_menu is not None:
+		if (self.item_menu is not None) and (self._in_item_menu_column(index)):
 			first = self.model.index(self.proxy.mapToSource(index).row(), 0)
 			self.item_menu(menu, clicked, str(first.data(IDENTIFIER + 1)))
+		if self._plugin_entries():
+			data = {
+				"menu": menu,
+				"category": self.source.category,
+				"identifiers": list(items),
+				"clicked": clicked,
+				"parent": self,
+			}
+			plugins.active().points.collect(CONTEXT_MENU_POINT, data)
 		return menu
+
+	def _in_item_menu_column(self, index: QModelIndex) -> bool:
+		if self.item_menu_column is None:
+			return True
+		column = self.proxy.mapToSource(index).column()
+		if self.source.anomalies:
+			column -= 1
+		return column == self.item_menu_column
+
+	def _plugin_entries(self) -> bool:
+		"""Des plugins ajoutent leurs entrées au clic droit d'une ligne, hors d'un choix d'éléments
+		(https://github.com/dascritch/machincast/issues/591)."""
+		return (self.with_actions) and (plugins.active().points.subscribers(CONTEXT_MENU_POINT) != [])
 
 	def _open(self, index: QModelIndex) -> None:
 		first = self.model.index(self.proxy.mapToSource(index).row(), 0)

@@ -1,0 +1,94 @@
+"""Les requêtes SQL communes à plusieurs binaires, toutes ici (https://github.com/dascritch/machincast/issues/583) :
+la grille, que lisent Machin player, l'interface et l'intranet (machincast.shared.grid), et le démarrage précédent d'un
+binaire, que Machin player et Machin indexer vérifient (machincast.runs). Sans Qt ni GStreamer ; l'appelant ouvre la
+transaction.
+"""
+
+import psycopg
+from psycopg.rows import TupleRow
+
+Connection = psycopg.Connection[TupleRow]
+
+EVENT_COLUMNS = (
+	"id, internal_name, priority::text, starts_at, ends_at, recurrence_days::text[], modified_at, deleted_at,"
+	" ARRAY(SELECT s.day FROM event_skips s WHERE s.event_id = events.id), end_of_list::text,"
+	" (properties ->> 'end_fallback_event')::bigint, (properties ->> 'stream_fallback_event')::bigint, properties"
+)
+"""Ce que la grille lit d'un événement (machincast.shared.grid._events), ses sessions sautées comprises."""
+
+
+def grid_events(connection: Connection, *, deleted_list: bool) -> list[TupleRow]:
+	"""Les événements de la grille, sans les événements de secours ; les supprimés aussi, avec deleted_list."""
+	condition = "deleted_at IS NULL"
+	if deleted_list:
+		condition = "TRUE"
+	return connection.execute(
+		f"SELECT {EVENT_COLUMNS} FROM events WHERE priority <> 'fallback' AND {condition} ORDER BY id"
+	).fetchall()
+
+
+def event(connection: Connection, identifier: int) -> list[TupleRow]:
+	"""Un événement, quelle que soit sa priorité."""
+	return connection.execute(f"SELECT {EVENT_COLUMNS} FROM events WHERE id = %s", (identifier,)).fetchall()
+
+
+def previous_start(connection: Connection, program: str) -> TupleRow | None:
+	"""Le démarrage précédent de ce binaire : son instant, son PID, et s'il a une fin
+	(machincast_previous_start, SECURITY DEFINER, https://github.com/dascritch/machincast/issues/341)."""
+	return connection.execute("SELECT started_at, pid, ended FROM machincast_previous_start(%s)", (program,)).fetchone()
+
+
+# ─── Paramètres (https://github.com/dascritch/machincast/issues/123) ───
+
+CIPHER = "cipher-algo=aes256"
+"""L'algorithme de pgp_sym_encrypt pour les secrets des paramètres."""
+
+
+def parameters(connection: Connection, scope: str, name: str | None, key: str | None) -> list[TupleRow]:
+	"""Les paramètres d'une portée, ou l'un d'eux : son nom, ses réglages en clair, s'il a des secrets, et ses secrets
+	déchiffrés, ou None sans clé. Une clé qui ne les déchiffre pas lève ExternalRoutineInvocationException."""
+	return connection.execute(
+		"SELECT name, public, secret IS NOT NULL,"
+		" CASE WHEN %s::text IS NULL OR secret IS NULL THEN NULL ELSE pgp_sym_decrypt(secret, %s)::jsonb END"
+		" FROM parameters WHERE scope = %s AND (%s::text IS NULL OR name = %s) ORDER BY name",
+		(key, key, scope, name, name),
+	).fetchall()
+
+
+def save_parameter(
+	connection: Connection, identity: tuple[str, str], public: str, secret: tuple[str | None, str] | None
+) -> None:
+	"""Écrit un paramètre, ses réglages en clair en JSON ; secret : ses secrets en JSON (None pour n'en avoir aucun),
+	chiffrés par la clé, ou None pour garder ceux qui sont en base."""
+	scope, name = identity
+	if secret is None:
+		connection.execute(
+			"INSERT INTO parameters (scope, name, public) VALUES (%s, %s, %s::jsonb)"
+			" ON CONFLICT (scope, name) DO UPDATE SET public = EXCLUDED.public, updated_at = clock_timestamp()",
+			(scope, name, public),
+		)
+		return
+	text, key = secret
+	connection.execute(
+		"INSERT INTO parameters (scope, name, public, secret) VALUES (%s, %s, %s::jsonb,"
+		" CASE WHEN %s::text IS NULL THEN NULL ELSE pgp_sym_encrypt(%s::text, %s, %s) END)"
+		" ON CONFLICT (scope, name) DO UPDATE SET public = EXCLUDED.public, secret = EXCLUDED.secret,"
+		" updated_at = clock_timestamp()",
+		(scope, name, public, text, text, key, CIPHER),
+	)
+
+
+def delete_parameter(connection: Connection, scope: str, name: str) -> None:
+	connection.execute("DELETE FROM parameters WHERE scope = %s AND name = %s", (scope, name))
+
+
+def parameter_dates(connection: Connection) -> list[TupleRow]:
+	"""La portée, le nom et le dernier enregistrement de chaque paramètre."""
+	return connection.execute("SELECT scope, name, updated_at FROM parameters").fetchall()
+
+
+def touch_parameter(connection: Connection, scope: str, name: str) -> None:
+	"""Le paramètre est à jour à cet instant : le fichier qui vient de s'écrire n'est pas plus récent que lui."""
+	connection.execute(
+		"UPDATE parameters SET updated_at = clock_timestamp() WHERE scope = %s AND name = %s", (scope, name)
+	)

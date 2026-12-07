@@ -189,7 +189,7 @@ def preview_on_air(tmp_path: Path, context: SimpleNamespace, on_air: str, previe
 @then(parsers.parse("le flux de la pré-écoute joue sur « {card} » dans le PipeWire de la session"))
 def preview_plays(context: SimpleNamespace, card: str) -> None:
 	session = context.session
-	assert session._wait(lambda: session.linked_to(audio.PREVIEW.program) == {card}), session.objects()
+	assert session._wait(lambda: session.linked_to(audio.PREVIEW.program) == {card}), session.summary()
 
 
 @when("les cartes de l'antenne sont listées depuis une session sans PipeWire")
@@ -232,7 +232,7 @@ def trial_sound(tmp_path: Path, context: SimpleNamespace, card: str) -> None:
 @then(parsers.parse("le son de test joue sur « {card} » dans le PipeWire du service"))
 def trial_sound_plays(context: SimpleNamespace, card: str) -> None:
 	bench = context.service
-	assert bench._wait(lambda: bench.linked_to(sound_cards.TEST_SOUND.program) == {card}), bench.objects()
+	assert bench._wait(lambda: bench.linked_to(sound_cards.TEST_SOUND.program) == {card}), bench.summary()
 
 
 # ─── Service injoignable ───────────────────────────────────
@@ -352,3 +352,26 @@ def page_hidden(context: SimpleNamespace) -> None:
 	ui = context.page.ui
 	for item in (ui.on_air_level_caption, ui.on_air_level, ui.on_air_mute):
 		assert item.isHidden()
+
+
+IMPORT_THEN_INIT = """
+import machincast.interface.monitor
+import gi
+gi.require_version("Gst", "1.0")
+from gi.repository import Gst
+Gst.init(None)
+print(Gst.ElementFactory.make("bin", None) is not None)
+"""
+"""Dans un processus à part : l'échec de GStreamer arrête le processus, et ne doit pas arrêter les scénarios."""
+
+
+@when("un processus importe le moniteur de l'antenne, puis initialise GStreamer")
+def import_then_init(context: SimpleNamespace) -> None:
+	context.result = subprocess.run(
+		[sys.executable, "-c", IMPORT_THEN_INIT], capture_output=True, text=True, timeout=60, check=False
+	)
+
+
+@then("ce processus se termine sans erreur")
+def ended_well(context: SimpleNamespace) -> None:
+	assert (context.result.returncode, context.result.stdout.strip()) == (0, "True"), context.result.stderr

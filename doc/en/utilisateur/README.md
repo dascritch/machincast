@@ -28,6 +28,30 @@ At any moment, a single event is on air; it plays its list, element after elemen
 3. [Programming the schedule](grille.md): the events, the sequences, the calendar and the simulation.
 4. [Sounds, banks and feeds](sonores.md): adding sounds, their states, their cards, the pre-listen, the banks and their indexing.
 5. [Lists and actions](listes.md): the lists, acting on several elements, duplicating, deleting.
+6. [Plugins](#plugins): what they add, and their guides.
+7. Help of each tab ([#534](https://github.com/dascritch/machincast/issues/534)), given by **Help → Help on …**: [On air](aide/antenne.md), lists of the [sounds](aide/liste-sonores.md), [banks](aide/liste-banques.md), [sequences](aide/liste-sequences.md), [events](aide/liste-evenements.md) and [feeds](aide/liste-feeds.md), cards of a [sound](aide/fiche-sonore.md), a [bank](aide/fiche-banque.md), a [sequence](aide/fiche-sequence.md), an [event](aide/fiche-evenement.md) and a [feed](aide/fiche-feed.md), [hour grid](aide/grille.md), [simulation](aide/simulation.md), [Airplay](aide/airplay.md), [API](aide/api.md), [search](aide/recherche.md) and [Incidents](aide/incidents.md).
+
+## Plugins
+
+A plugin adds a function to MachinCast; the administrator of the machine enables it in the **Broadcast service settings…**, « Plugins » tab ([Plugin parameters](../administration/configuration.md#plugin-parameters-and-their-secrets)).
+Once enabled, it often has its window, in the **Plugins** menu, and adds its settings to the cards or its entries to the menus.
+Each has its guide, in French:
+
+| Plugin | What it does |
+| --- | --- |
+| [Alternating shows](../../../plugins/alternation/doc/alternance.md) | Shows that share the same slot, one per week of the month. |
+| [Reruns](../../../plugins/rerun/doc/rediffusion.md) | Play again the previous session of a show or a special, its same sounds or its list. |
+| [Breaking event towards a feed](../../../plugins/breaking_feed/doc/imprevu.md) | Cut the air at once towards a feed, from the « Cut » submenu. |
+| [Streaming](../../../plugins/streaming/doc/stream.md) | Send the air to Icecast relays. |
+| [Calendar](../../../plugins/calendar/doc/calendrier.md) | The planning of the coming weeks, to print. |
+| [Colours of the shows](../../../plugins/color_the_shows/doc/couleurs.md) | The colours of the shows, by genre or by priority. |
+| [Metadata](../../../plugins/metadata/doc/metadonnees.md) | Links, texts, e-mail addresses and images of the shows and of the radio. |
+| [Push](../../../plugins/push/doc/push.md) | The information of the air, pushed towards the partners of the radio. |
+| [Cartwall](../../../plugins/cartwall/doc/cartouchier.md) | Touch buttons, in the intranet, that act on the air. |
+| [Loudness normalisation](../../../plugins/loudness_normalization/doc/normalisation.md) | The level of the sounds brought to the same loudness. |
+| [Station ID](../../../plugins/timely_station_id/doc/station-id.md) | A station ID about every quarter of an hour. |
+| [Rotation audit](../../../plugins/rotation_audit/doc/rotations.md) | The time between two plays of the same title of each bank, compared to the aimed rotation. |
+| [An emoji for a bank](../../../plugins/bank_as_an_emoji/doc/banque-emoji.md) | An emoji at the start of the name of a bank. |
 
 ## One rule to remember: files are never touched
 
@@ -41,7 +65,7 @@ Deleting or moving a file remains a human decision, taken outside MachinCast, fo
 
 ## What does not exist yet
 
-This guide is that of MachinCast 0.9.1, ahead of 1.0; **Help → Version** gives what is new. What is still missing for the air:
+This guide is that of MachinCast 0.9.3, ahead of 1.0; **Help → Version** gives what is new. What is still missing for the air:
 
 | Missing | Ticket |
 | --- | --- |

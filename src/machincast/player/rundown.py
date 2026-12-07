@@ -39,7 +39,9 @@ Transitions (§ 4.2) :
 Streams (§ 4.7, https://github.com/dascritch/machincast/issues/16) :
 
 - un stream s'arrête au début d'un événement de priorité égale ou supérieure (coupure nette, comme un fichier), ou à
-  la fin de son événement : il s'éteint alors pendant son crossfade de fin (eteindre) ;
+  la fin de son événement : il s'éteint alors pendant son crossfade de fin (eteindre). Dernier élément de la liste
+  d'une émission, d'un spécial ou d'un imprévu sans fin, il joue jusqu'à ce qu'il s'arrête, comme le dernier fichier :
+  la liste épuisée ne l'éteint pas (_plays_on, https://github.com/dascritch/machincast/issues/725) ;
 - un flux tombé suspend son occurrence (suspendre) : tant qu'elle reste active, la liste de l'événement de secours
   du stream la remplace, ou, sans secours, l'événement de priorité inférieure ; la diffusion retente la connexion
   et reprend le stream dès qu'il revient (reprendre). Une autre occurrence active met fin à la suspension.
@@ -70,6 +72,12 @@ prévue : l'événement en dessous, le plus souvent le fil musical, y joue sa li
 Decision.lender). Ce prêt se déduit de la grille et des occurrences terminées (_lender) : il survit à une prévision et
 se retrouve après un redémarrage. Une coupure par le fil musical, par le secours ou par un feed y met fin.
 
+Avant le choix (https://github.com/dascritch/machincast/issues/640, BEFORE_CHOICE) : chaque sonore choisi dans la liste
+de l'événement actif est d'abord proposé aux plugins abonnés au point « player.before_choice », prévision comprise. Le
+premier qui répond une banque fait passer un de ses sonores jouables avant lui, comme un sonore inséré : la liste
+n'avance pas, et le candidat est choisi de nouveau au tour suivant. Ni la suite d'une séquence, ni un sonore inséré à la
+main, ni le stream d'un feed ne le demandent.
+
 Un sonore dont le fichier est introuvable au moment de le jouer est écarté (exclure) pendant
 NOT_FOUND_FILE_RETRY : il est traité comme non jouable, pour ne pas le réessayer à chaque tour de liste
 (https://github.com/dascritch/machincast/issues/88).
@@ -85,12 +93,14 @@ from datetime import datetime, timedelta
 import psycopg
 from psycopg.rows import TupleRow
 
+from machincast import plugins
 from machincast.conversion import integer_or_none
 from machincast.i18n import N_, _
+from machincast.player import queries
 from machincast.player.banks import choose_sound, has_no_repeat, playable_sound
 from machincast.player.history import IN_DATABASE, History, HistoryInPlayback, LastPlay, PlannedHistory
 from machincast.player.saving import Play
-from machincast.player.sequences import SequenceItem, items_after, read_sequence
+from machincast.player.sequences import SequenceItem, items_after, read_sequence, sequence_of_item
 from machincast.randomness import Randomness
 from machincast.shared.grid import (
 	Event,
@@ -108,6 +118,14 @@ NOT_FOUND_FILE_RETRY = timedelta(hours=1)
 """Durée pendant laquelle un sonore au fichier introuvable n'est plus proposé."""
 OUTSIDE_LIST = 0
 """Identifiant de l'élément d'un passage qui ne vient d'aucune liste : le stream d'un feed qui coupe l'antenne."""
+BEFORE_CHOICE = "player.before_choice"
+"""Le point demandé avant chaque sonore choisi dans la liste de l'événement actif (machincast.plugins.points.CORE)."""
+INSERTED = -1
+"""Identifiant de l'élément d'un passage inséré à la main après un sonore : une séquence, ou un sonore d'une banque
+(https://github.com/dascritch/machincast/issues/530). Son passage n'a pas d'élément d'événement dans l'airplay."""
+REPLAYED = -2
+"""Identifiant de l'élément d'un passage d'une occurrence qui rejoue les mêmes sonores qu'une session passée
+(https://github.com/dascritch/machincast/issues/692). Son passage n'a pas d'élément d'événement dans l'airplay."""
 END_REPLAY = "replay"
 END_TO_FALLBACK = "fallback"
 END_LEND_NAME = "lend_name"
@@ -194,6 +212,22 @@ class Repetition:
 
 
 @dataclass(frozen=True)
+class Insertion:
+	"""Ce qui joue après le passage after, à la place de la suite de la liste : une séquence, jusqu'au bout, ou un
+	sonore d'une banque (https://github.com/dascritch/machincast/issues/530)."""
+
+	after: uuid.UUID
+	sequence: int | None = None
+	bank: int | None = None
+	blank_before: bool = False
+	blank_after: bool = False
+	"""Un blanc avant ce qui est inséré, ou après (https://github.com/dascritch/machincast/issues/594) : la diffusion
+	le tient (machincast.player.broadcast)."""
+	sound: int | None = None
+	"""Un sonore, inséré seul (https://github.com/dascritch/machincast/issues/675)."""
+
+
+@dataclass(frozen=True)
 class Skip:
 	"""Élément sauté parce qu'il rappelle la banque « ne pas répéter » qui vient de passer."""
 
@@ -264,40 +298,75 @@ def _items(lines: list[TupleRow]) -> list[Item]:
 
 
 def read_items(connection: psycopg.Connection[TupleRow], event: int) -> list[Item]:
-	return _items(
-		connection.execute(
-			"SELECT id, position, sound_id, bank_id, sequence_id FROM event_items WHERE event_id = %s"
-			" ORDER BY position",
-			(event,),
-		).fetchall()
-	)
+	return _items(queries.event_items(connection, event))
 
 
 def read_item(connection: psycopg.Connection[TupleRow], item: int) -> Item | None:
-	items = _items(
-		connection.execute(
-			"SELECT id, position, sound_id, bank_id, sequence_id FROM event_items WHERE id = %s", (item,)
-		).fetchall()
-	)
+	items = _items(queries.event_item(connection, item))
 	if items:
 		return items[0]
 	return None
+
+
+def _since(occurrence: Occurrence) -> datetime | None:
+	"""Depuis quand compte la liste de l'occurrence : son début, ou toujours pour un fil musical."""
+	since = None
+	# Une occurrence avancée a commencé avant son début prévu (https://github.com/dascritch/machincast/issues/257).
+	started = (occurrence.started) or (occurrence.start)
+	if (occurrence.event.priority not in (Priority.BACKGROUND_PROGRAMMING, Priority.FALLBACK)) and (
+		started is not None
+	):
+		since = started.astimezone()
+	# Une occurrence recommencée à la main (https://github.com/dascritch/machincast/issues/366).
+	if (occurrence.restarted is not None) and ((since is None) or (occurrence.restarted > since)):
+		since = occurrence.restarted
+	return since
 
 
 def last_item(
 	connection: psycopg.Connection[TupleRow], occurrence: Occurrence, history: History = IN_DATABASE
 ) -> int | None:
 	"""Dernier élément joué de l'événement : dans l'occurrence en cours, ou depuis toujours pour un fil musical."""
-	event = occurrence.event
-	since = None
-	# Une occurrence avancée a commencé avant son début prévu (https://github.com/dascritch/machincast/issues/257).
-	started = (occurrence.started) or (occurrence.start)
-	if (event.priority not in (Priority.BACKGROUND_PROGRAMMING, Priority.FALLBACK)) and (started is not None):
-		since = started.astimezone()
-	# Une occurrence recommencée à la main (https://github.com/dascritch/machincast/issues/366).
-	if (occurrence.restarted is not None) and ((since is None) or (occurrence.restarted > since)):
-		since = occurrence.restarted
-	return history.last_item(connection, event.id, since)
+	return history.last_item(connection, occurrence.event.id, _since(occurrence))
+
+
+def replayed_position(session: list[int], done: list[int]) -> int:
+	"""Où reprend une occurrence qui rejoue les sonores d'une session : après le dernier de ses sonores déjà passé,
+	dans l'ordre ; un sonore sauté, non jouable, ne la fait pas revenir en arrière, un sonore qui revient compte à sa
+	place (https://github.com/dascritch/machincast/issues/692)."""
+	position = 0
+	for sound in done:
+		found = position
+		while (found < len(session)) and (session[found] != sound):
+			found += 1
+		if found < len(session):
+			position = found + 1
+	return position
+
+
+def _replayed(
+	connection: psycopg.Connection[TupleRow],
+	occurrence: Occurrence,
+	instant: datetime,
+	randomness: Randomness,
+	excluded_list: frozenset[int],
+	history: History,
+) -> Choice | None:
+	"""Le prochain sonore d'une occurrence qui rejoue les mêmes sonores qu'une session passée, dans le même ordre ;
+	None quand tous sont passés, ou que plus rien n'est jouable : elle se termine comme une liste épuisée."""
+	replay = occurrence.event.replaying
+	since = _since(occurrence)
+	if (replay is None) or (replay.start is None) or (since is None):
+		return None
+	until = None
+	if replay.end is not None:
+		until = replay.end.astimezone()
+	session = history.played_files(connection, replay.event, replay.start.astimezone(), until)
+	done = history.played_files(connection, occurrence.event.id, since, None)
+	for sound in session[replayed_position(session, done) :]:
+		if _provide(connection, sound, None, instant, randomness, excluded_list, history) is not None:
+			return Choice(sound, Item(REPLAYED, 0, sound, None), None, occurrence)
+	return None
 
 
 def loop(occurrence: Occurrence) -> bool:
@@ -327,6 +396,9 @@ def next_(
 	les éléments qui la rappellent sont sautés, et ajoutés à sautes. Une séquence se joue depuis son premier élément
 	jouable ; sans élément jouable, elle est sautée.
 	"""
+	replay = occurrence.event.replaying
+	if (replay is not None) and (replay.sounds):
+		return _replayed(connection, occurrence, instant, randomness, excluded_list, history)
 	items = read_items(connection, occurrence.event.id)
 	last = last_item(connection, occurrence, history)
 	for item in items_to_try(items, last, loop=loop(occurrence)):
@@ -440,6 +512,9 @@ class Scheduler:
 		"""Les occurrences recommencées à la main, et l'instant de leur recommencement
 		(https://github.com/dascritch/machincast/issues/366) : leur liste se compte depuis là. Retenues en mémoire
 		seulement, comme une occurrence terminée plus tôt."""
+		self.insertion: Insertion | None = None
+		"""La séquence ou la banque à jouer après le passage en cours, demandée à la main
+		(https://github.com/dascritch/machincast/issues/530) ; retenue en mémoire seulement."""
 		self.advanced: Occurrence | None = None
 		"""L'occurrence avancée à la demande (https://github.com/dascritch/machincast/issues/257) : active dès la
 		demande, jusqu'à son début prévu, où la grille la retrouve. Retenue en mémoire seulement, comme une occurrence
@@ -661,6 +736,25 @@ class Scheduler:
 		self.finished_list.discard(occurrence.key)
 		self.restarts[occurrence.key] = instant
 
+	def restart_sequence(self, choice: Choice, instant: datetime) -> Choice | None:
+		"""Le premier sonore jouable de la séquence de ce choix, pour la recommencer
+		(https://github.com/dascritch/machincast/issues/530) ; None si elle n'a plus rien de jouable."""
+		with self.connection.transaction():
+			return in_sequence(
+				self.connection,
+				choice.occurrence,
+				choice.item,
+				None,
+				instant,
+				self.randomness,
+				self._excluded_list(instant),
+				self.history,
+			)
+
+	def insert(self, insertion: Insertion) -> None:
+		"""Après le passage nommé, la séquence ou un sonore de la banque passent avant la suite de la liste."""
+		self.insertion = insertion
+
 	def abandon_sequence(self, play: uuid.UUID) -> None:
 		"""La séquence du passage est interrompue : la liste de son événement reprend à l'élément qui la suit."""
 		self.abandoned_sequence = play
@@ -837,6 +931,24 @@ class Scheduler:
 		for skip in skipped_list:
 			note_skip(skip)
 
+	def _plays_on(self, ongoing: Ongoing, instant: datetime) -> bool:
+		"""Le sonore en cours continue après la fin de son événement, sans successeur : un fichier va jusqu'au bout ; un
+		stream qui a épuisé la liste de son occurrence, encore à l'antenne, joue jusqu'à ce qu'il s'arrête
+		(https://github.com/dascritch/machincast/issues/725). Sinon, le stream s'éteint."""
+		if not ongoing.stream:
+			return True
+		return self._last_of_list(ongoing, instant)
+
+	def _last_of_list(self, ongoing: Ongoing, instant: datetime) -> bool:
+		"""L'occurrence du sonore en cours est terminée parce que sa liste est épuisée, sans être coupée à la main, et
+		elle couvre encore l'instant : une émission, un spécial ou un imprévu sans fin dont le stream est le dernier
+		élément (https://github.com/dascritch/machincast/issues/725)."""
+		occurrence = ongoing.occurrence
+		key = occurrence.key
+		if (key not in self.finished_list) or (key in self.cut_list):
+			return False
+		return (occurrence.end is None) or (wall_hour(instant) < occurrence.end)
+
 	def _decide(self, instant: datetime, ongoing: Ongoing | None, events: list[Event]) -> Decision:
 		cut = switch_off = False
 		while True:
@@ -848,12 +960,10 @@ class Scheduler:
 					# Un événement a commencé pendant le sonore en cours : il le coupe net.
 					cut = True
 				else:
-					if ongoing.stream:
-						# Fin de l'événement du stream : il s'éteint, l'événement actif reprend.
-						switch_off = True
-					else:
-						# Fin d'événement sans successeur : le sonore va jusqu'au bout.
+					if self._plays_on(ongoing, instant):
 						return Decision()
+					# Fin de l'événement du stream : il s'éteint, l'événement actif reprend.
+					switch_off = True
 			# Lu seulement quand il faut choisir : pas à chaque pas d'un sonore qui continue.
 			last = self.history.last_play(self.connection)
 			repetition = self._repetition(last)
@@ -865,20 +975,13 @@ class Scheduler:
 			# Le stream d'un feed qui coupe l'antenne (https://github.com/dascritch/machincast/issues/323) ; sinon,
 			# d'abord la suite de la séquence en cours, s'il en reste ; sinon, l'élément suivant de l'événement actif.
 			choice = self._by_feed(instant, active)
+			# Ce qui est inséré à la main passe d'abord (https://github.com/dascritch/machincast/issues/530).
+			if choice is None:
+				choice = self._inserted(instant, active, last, forbidden, skipped_list)
 			if choice is None:
 				choice = self._remainder(instant, active, last, forbidden, skipped_list)
 			if (choice is None) and (active is not None):
-				excluded_list = self._excluded_list(instant)
-				choice = next_(
-					self.connection,
-					active,
-					instant,
-					self.randomness,
-					excluded_list,
-					self.history,
-					forbidden,
-					skipped_list,
-				)
+				choice = self._from_list(instant, active, forbidden, skipped_list)
 			if repetition is not None:
 				self._note_skips(repetition, skipped_list, instant)
 			if choice is not None:
@@ -913,6 +1016,64 @@ class Scheduler:
 					bank=repetition.bank,
 					event=active.event.id,
 				)
+
+	def _from_list(
+		self, instant: datetime, active: Occurrence, forbidden: int | None, skipped_list: list[Skip]
+	) -> Choice | None:
+		"""Le prochain sonore de la liste de l'occurrence active, ou celui qu'un plugin fait passer avant lui."""
+		excluded_list = self._excluded_list(instant)
+		choice = next_(
+			self.connection,
+			active,
+			instant,
+			self.randomness,
+			excluded_list,
+			self.history,
+			forbidden,
+			skipped_list,
+		)
+		if choice is None:
+			return None
+		return self._before_choice(instant, choice, excluded_list)
+
+	def _before_choice(self, instant: datetime, choice: Choice, excluded_list: frozenset[int]) -> Choice:
+		"""Le sonore d'une banque qu'un plugin fait passer avant le candidat, sinon le candidat
+		(https://github.com/dascritch/machincast/issues/640)."""
+		points = plugins.active().points
+		# Une session rejouée a déjà ses sonores insérés (https://github.com/dascritch/machincast/issues/692).
+		if (points.subscribers(BEFORE_CHOICE) == []) or (choice.item.id == REPLAYED):
+			return choice
+		occurrence = choice.occurrence
+		bank = choice.bank
+		sequence = choice.item.sequence
+		duration = None
+		line = queries.playing_parameters(self.connection, bank, choice.sound)
+		if (line is not None) and (isinstance(line[0], timedelta)):
+			duration = line[0]
+		history = self.history
+		connection = self.connection
+
+		def last_play(banks: Collection[int]) -> datetime | None:
+			return history.last_play_of_banks(connection, banks)
+
+		data = {
+			"instant": instant,
+			"connection": connection,
+			"event": occurrence.event.id,
+			"priority": str(occurrence.event.priority),
+			"sound": choice.sound,
+			"bank": bank,
+			"sequence": sequence,
+			"duration": duration,
+			"last_play": last_play,
+			"forecast": isinstance(history, PlannedHistory),
+		}
+		for _plugin, answer in points.collect(BEFORE_CHOICE, data):
+			if (isinstance(answer, int)) and (not isinstance(answer, bool)):
+				sound = _provide(connection, None, answer, instant, self.randomness, excluded_list, history)
+				if sound is not None:
+					return Choice(sound, Item(INSERTED, 0, None, answer), answer, occurrence)
+		return choice
 
 	def _remainder(
 		self,
@@ -960,6 +1121,72 @@ class Scheduler:
 			instant,
 			self.randomness,
 			self._excluded_list(instant),
+			self.history,
+			forbidden,
+			skipped_list,
+		)
+
+	def _inserted(
+		self,
+		instant: datetime,
+		active: Occurrence | None,
+		last: LastPlay | None,
+		forbidden: int | None,
+		skipped_list: list[Skip],
+	) -> Choice | None:
+		"""Ce qui est inséré à la main (https://github.com/dascritch/machincast/issues/530), au nom de l'occurrence
+		active : juste après le passage nommé, le premier sonore de la séquence, ou un sonore de la banque ; puis la
+		suite de la séquence insérée, tant que son occurrence reste active. Une séquence interrompue ne continue pas."""
+		if (active is None) or (last is None) or (self.suspension is not None):
+			return None
+		insertion = self.insertion
+		excluded_list = self._excluded_list(instant)
+		if (insertion is not None) and (last.id == insertion.after):
+			if insertion.sequence is not None:
+				item = Item(INSERTED, 0, None, None, insertion.sequence)
+				return in_sequence(
+					self.connection,
+					active,
+					item,
+					None,
+					instant,
+					self.randomness,
+					excluded_list,
+					self.history,
+					forbidden,
+					skipped_list,
+				)
+			sound = _provide(
+				self.connection,
+				insertion.sound,
+				insertion.bank,
+				instant,
+				self.randomness,
+				excluded_list,
+				self.history,
+			)
+			if sound is None:
+				return None
+			return Choice(sound, Item(INSERTED, 0, insertion.sound, insertion.bank), insertion.bank, active)
+		# Un passage inséré d'une séquence n'a pas d'élément d'événement, mais un élément de séquence.
+		if (
+			(last.item is not None)
+			or (last.item_sequence is None)
+			or (last.event != active.event.id)
+			or (last.id == self.abandoned_sequence)
+		):
+			return None
+		sequence = sequence_of_item(self.connection, last.item_sequence)
+		if sequence is None:
+			return None
+		return in_sequence(
+			self.connection,
+			active,
+			Item(INSERTED, 0, None, None, sequence),
+			last.item_sequence,
+			instant,
+			self.randomness,
+			excluded_list,
 			self.history,
 			forbidden,
 			skipped_list,

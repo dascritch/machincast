@@ -7,6 +7,16 @@ version, most recent first, titled "## <version> — <YYYY-MM-DD>", the same as 
 precedes the first section is not shown. Procedure: doc/fr/developpement/release.md (French).
 -->
 
+## 0.9.3 — 2026-12-07
+
+- **The On air tab** gathers in a single table what has just played, what is playing and what is coming; the broadcast status is coloured, and the on-air monitor shows the waveform of the live output.
+- **The live menus** are grouped, with icons; the search inserts a sound right after the current one, and each tab has its help.
+- **The audio inputs of the studio** play on air like a feed, with their VU-meter and their pre-listen.
+- **Plugins** add features, enabled one by one: alternating shows, reruns, breaking event towards a feed, stream to a relay, calendar to print, colours of the shows, cartwall, loudness normalisation, station ID…
+- **The intranet** shows the live air and the calendar, from a browser on the station's network, after a connection approved at the studio desk.
+- **The Events tab** gives the next broadcast of each show, and the calendar moves a session; the airplay can be exported between two moments of the past.
+- **Maintenance** shows the disk space, the deleted elements to restore, and checks the schedule.
+
 ## 0.9.1 — 2026-11-23
 
 - **MachinCast speaks your language**: French or English, according to the session.

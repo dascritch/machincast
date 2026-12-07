@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>ApiScreen</class>
+ <widget class="QWidget" name="ApiScreen">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>1000</width>
+    <height>600</height>
+   </rect>
+  </property>
+  <layout class="QVBoxLayout" name="arrangement">
+   <item>
+    <widget class="QLabel" name="introduction">
+     <property name="text">
+      <string>The accounts that can connect to the intranet and to the API, once the intranet server is switched on in the service settings. A password is never kept, only its fingerprint.</string>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QTreeWidget" name="users">
+     <property name="editTriggers">
+      <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
+     </property>
+     <property name="alternatingRowColors">
+      <bool>true</bool>
+     </property>
+     <property name="rootIsDecorated">
+      <bool>false</bool>
+     </property>
+     <property name="sortingEnabled">
+      <bool>true</bool>
+     </property>
+     <column>
+      <property name="text">
+       <string>User</string>
+      </property>
+     </column>
+     <column>
+      <property name="text">
+       <string>Role</string>
+      </property>
+     </column>
+     <column>
+      <property name="text">
+       <string>State</string>
+      </property>
+     </column>
+     <column>
+      <property name="text">
+       <string>Created</string>
+      </property>
+     </column>
+     <column>
+      <property name="text">
+       <string>Authentication app</string>
+      </property>
+     </column>
+     <column>
+      <property name="text">
+       <string>Known browsers</string>
+      </property>
+     </column>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="actions">
+     <item>
+      <widget class="QPushButton" name="new_user">
+       <property name="text">
+        <string>➕ New user…</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="role_label">
+       <property name="text">
+        <string>&amp;Role</string>
+       </property>
+       <property name="buddy">
+        <cstring>role</cstring>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QComboBox" name="role"/>
+     </item>
+     <item>
+      <widget class="QPushButton" name="change_password">
+       <property name="text">
+        <string>Change the password…</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="disable">
+       <property name="text">
+        <string>Disable</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <spacer name="space">
+       <property name="orientation">
+        <enum>Qt::Orientation::Horizontal</enum>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QPushButton" name="delete">
+       <property name="text">
+        <string>❌ Delete…</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="second_factor">
+     <item>
+      <widget class="QPushButton" name="authenticator">
+       <property name="toolTip">
+        <string>A new key for the authentication app of the account, the second factor of the intranet</string>
+       </property>
+       <property name="text">
+        <string>Authentication app…</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="remove_authenticator">
+       <property name="text">
+        <string>Remove the authentication app</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="forget_browsers">
+       <property name="toolTip">
+        <string>Its next connection, from any browser, goes through the first connection again</string>
+       </property>
+       <property name="text">
+        <string>Forget its browsers</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <spacer name="second_factor_space">
+       <property name="orientation">
+        <enum>Qt::Orientation::Horizontal</enum>
+       </property>
+      </spacer>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QLabel" name="sessions_label">
+     <property name="text">
+      <string>Sessions of the chosen user: waiting for validation at the desk, valid until their limit, or invalid.</string>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QTreeWidget" name="sessions">
+     <property name="editTriggers">
+      <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
+     </property>
+     <property name="alternatingRowColors">
+      <bool>true</bool>
+     </property>
+     <property name="rootIsDecorated">
+      <bool>false</bool>
+     </property>
+     <column>
+      <property name="text">
+       <string>State</string>
+      </property>
+     </column>
+     <column>
+      <property name="text">
+       <string>Origin</string>
+      </property>
+     </column>
+     <column>
+      <property name="text">
+       <string>Opened</string>
+      </property>
+     </column>
+     <column>
+      <property name="text">
+       <string>Limit</string>
+      </property>
+     </column>
+     <column>
+      <property name="text">
+       <string>Address</string>
+      </property>
+     </column>
+     <column>
+      <property name="text">
+       <string>Browser</string>
+      </property>
+     </column>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="session_actions">
+     <item>
+      <widget class="QPushButton" name="new_session">
+       <property name="text">
+        <string>➕ New API session…</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="invalidate_session">
+       <property name="text">
+        <string>Invalidate the session</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <spacer name="session_space">
+       <property name="orientation">
+        <enum>Qt::Orientation::Horizontal</enum>
+       </property>
+      </spacer>
+     </item>
+    </layout>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

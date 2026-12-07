@@ -35,6 +35,8 @@ cd ~/machincast
 ./install.sh
 ```
 
+`install.sh` opens on the MachinCast banner and its version number ([#517](https://github.com/dascritch/machincast/issues/517)). It only shows the steps, the warnings (in yellow), the failures (in bright yellow on a dark red background) and what must be read; `--verbose` adds all the technical lines (links created, SQL operations, files already up to date), and `--simulation` shows them too. The colours only appear on a terminal, never with the `NO_COLOR` variable. Each question shows in bold white, or in a kdialog window on a graphical machine, when kdialog is installed and the script is not run through ssh.
+
 Then: adapt `machincast.toml` ([see below](#adapting-the-configuration)), then restart the machine to read the service journal.
 
 ## Requirements
@@ -83,8 +85,8 @@ cd ~/machincast
 Each published version also has its archive, `machincast-<version>.tar.gz`, in the [releases of the repository](https://github.com/dascritch/machincast/releases) ([#41](https://github.com/dascritch/machincast/issues/41)). It is used the same way: unpack it in the chosen directory, then run `./install.sh` from that directory. Its notes are in [RELEASE.md](RELEASE.md).
 
 ```bash
-tar -xzf machincast-0.9.1.tar.gz -C ~
-mv ~/machincast-0.9.1 ~/machincast
+tar -xzf machincast-0.9.3.tar.gz -C ~
+mv ~/machincast-0.9.3 ~/machincast
 cd ~/machincast
 ```
 
@@ -96,6 +98,7 @@ From the MachinCast directory, with your own account:
 
 ```bash
 ./install.sh --simulation   # shows the commands without running anything
+./install.sh --verbose      # installs, also showing the technical lines
 ./install.sh                # installs
 ./install.sh --dev          # installs, with the development machine's tools
 ./install.sh --service      # installs, with the playout service: computer dedicated to the air only
@@ -111,7 +114,7 @@ From the MachinCast directory, with your own account:
 
 **Can be run again**: each step already done is left as it is. On failure, fix what the message says, then run the script again. When run again, PostgreSQL reports with `NOTICE:  role … has already been granted membership …` lines that the account was already authorised: this is not an error.
 
-**What it asks for**: the `sudo` password, for apt, for the commands run as the `postgres` user, for adding the account to the `systemd-journal` group, for the links in `/opt`, `/usr/local/bin` and `/usr/share`, and, with `--service`, for the service account, its directories, its systemd units and the polkit rule. At most three questions, without `--service`; those of the service are described with it ([Playout service](#playout-service)). If MachinCast programs are running: « Stop them during the installation, then relaunch them? [y/N] »; Enter answers no. `--stop-programs` and `--leave-programs` answer it in advance; without a terminal, it is not asked, and they keep running. On the first installation: « Also put the MachinCast shortcut on the desktop? [Y/n] »; Enter answers yes. `--desktop` and `--no-desktop` answer it in advance; without a terminal, for instance in a script, it is not asked, and the shortcut does not go on the desktop. Without `--service`, if the playout service is installed but no longer up to date for this version of MachinCast: « Update the broadcast service? It restarts if it is running. [Y/n] »; Enter answers yes ([#376](https://github.com/dascritch/machincast/issues/376)). `--service` updates it without a question; without a terminal, it is not asked, and the service stays as it is. When it has just created the production database: « You seem to be making a new installation of MachinCast. Had you already run it on this computer or on another one? Should its database be recovered? » ([Reimporting a backup](#reimporting-a-backup)).
+**What it asks for**: the `sudo` password, for apt, for the commands run as the `postgres` user, for adding the account to the `systemd-journal` group, for the links in `/opt`, `/usr/local/bin` and `/usr/share`, and, with `--service`, for the service account, its directories, its systemd units and the polkit rule. At most two questions, without `--service`; those of the service are described with it ([Playout service](#playout-service)). If MachinCast programs are running: « Stop them during the installation, then relaunch them? [y/N] »; Enter answers no. `--stop-programs` and `--leave-programs` answer it in advance; without a terminal, it is not asked, and they keep running. On the first installation: « Also put the MachinCast shortcut on the desktop? [Y/n] »; Enter answers yes. `--desktop` and `--no-desktop` answer it in advance; without a terminal, for instance in a script, it is not asked, and the shortcut does not go on the desktop. If the playout service is already installed, without `--service` or `--remove-service`, the installation updates it too, as `--service`, without asking again to dedicate the computer, its timers as they were ([#557](https://github.com/dascritch/machincast/issues/557)): an update of the computer does not forget the service. When it has just created the production database: « You seem to be making a new installation of MachinCast. Had you already run it on this computer or on another one? Should its database be recovered? » ([Reimporting a backup](#reimporting-a-backup)).
 
 **What it does**, in order:
 
@@ -122,9 +125,11 @@ From the MachinCast directory, with your own account:
 | Running MachinCast programs | Lists those running, under all the accounts of the machine: `Machin player` (the playout service, a trial broadcast, a simulation), `Machin indexer`, `Machin interface`. An update, and its database migrations, must not be done under them: according to the answer to the question, it stops them, the service with `systemctl stop`, the others with a signal, with `sudo` for those of another account ([#254](https://github.com/dascritch/machincast/issues/254)). **Stopped, the broadcast goes silent until the end of the installation**; the interface loses the cards that were not saved. | Nothing, or programs stopped. |
 | System packages | Installs the packages of the [requirements table](#requirements). | apt packages. |
 | Python virtual environment | Creates `.venv` in the MachinCast directory, without access to the system's Python packages, and installs MachinCast and its dependencies in it. | `.venv` in the MachinCast directory. |
-| Configuration | Copies `machincast.exemple.toml` to `machincast.toml` if it does not exist. An existing `machincast.toml` is never changed. | `machincast.toml`. |
+| Configuration | Copies `machincast.exemple.toml` to `machincast.toml` if it does not exist. An existing `machincast.toml` is never changed. Adds to the [list of the files created by MachinCast](doc/en/administration/configuration.md#files-created-by-machincast), `fichiers-machincast.txt`, those that a version from before the list had created, if they exist, and lists them ([#652](https://github.com/dascritch/machincast/issues/652)): by hand, `python3 -m machincast.created_files --list fichiers-machincast.txt adopt FILE…`, with `PYTHONPATH=src`. Afterwards, `install.sh` replaces or removes no file outside the list, and writes into it those it installs. | `machincast.toml`, `fichiers-machincast.txt`. |
+| Machin webserver, formerly Machin intranet | On a machine installed before the renaming ([#654](https://github.com/dascritch/machincast/issues/654)): stops and removes `machincast-intranet.service`, renames the system account, its group and the PostgreSQL roles of Machin intranet, which keep their rights, and moves its state directory and its certificate ([Updating](#updating)). Nothing on a new machine. | System account and group, PostgreSQL roles, `/var/lib/machincast-webserver`. |
 | PostgreSQL | As the `postgres` user: creates the account's PostgreSQL role, **without any particular right** on the server; creates the production and test databases named in `machincast.toml`, which the account owns; creates MachinCast's three group roles. A production database it has just created can take back a backup of a previous installation ([Reimporting a backup](#reimporting-a-backup)). Then, with the account: applies the schema to both databases. | PostgreSQL server. |
-| Roles | As the `postgres` user: authorises the account to assume MachinCast's three roles, without inheriting their rights. | PostgreSQL server. |
+| Roles | As the `postgres` user: authorises the account to assume MachinCast's four roles, without inheriting their rights. | PostgreSQL server. |
+| Parameters | Imports into the production database, `parameters` table, as the `machincast_interface` role, the parameters of the `[parameters.<scope>.<name>]` sections of `machincast.toml` more recent than their row in the database (Machin player and Machin interface also do it at their start), then removes from the file each secret of their `secret` subsections, encrypted in the database, replaced by a comment ([#123](https://github.com/dascritch/machincast/issues/123), [Secrets of the plugins](doc/en/administration/securite.md#secrets-of-the-plugins)). Without a `parameters.key` key, first writes one, at random, into `machincast.toml`. | `machincast.toml`, production database. |
 | System journal | Adds the account to the `systemd-journal` group, to read the service journal. Effective after the machine restarts. | Groups of the account. |
 | Links | `/opt/machincast` to the MachinCast directory; `/usr/local/bin/Machin` to the wrapper; the bash completion in `/usr/share/bash-completion/completions/Machin`. | Three symbolic links. |
 | GStreamer version and plugins, audio output | Warns if GStreamer or its plugins are older than version 1.28, with which MachinCast is checked, naming the package to update ([#284](https://github.com/dascritch/machincast/issues/284)). Checks that GStreamer can decode MP3, M4A, AAC, Ogg, FLAC and WAV, read HTTP and HTTPS streams, and create the audio output of `machincast.toml`, without playing any sound. | Nothing. |
@@ -134,7 +139,7 @@ From the MachinCast directory, with your own account:
 
 At the end, it shows `Installation finished`. The playout service is only installed on request: see [Playout service](#playout-service).
 
-**PostgreSQL roles.** Each MachinCast program acts with its own rights: `machincast_player` for the broadcast, `machincast_indexer` for the indexing, `machincast_interface` for the graphical interface. An account of the station connects with its own PostgreSQL role, which gives access to nothing by itself: each program assumes its role from the connection. The details are in the [specification, § 3.2](doc/fr/spec.md#32-rôles-et-droits) (French).
+**PostgreSQL roles.** Each MachinCast program acts with its own rights: `machincast_player` for the broadcast, `machincast_indexer` for the indexing, `machincast_interface` for the graphical interface, `machincast_webserver` for the intranet server ([#537](https://github.com/dascritch/machincast/issues/537)). An account of the station connects with its own PostgreSQL role, which gives access to nothing by itself: each program assumes its role from the connection. The details are in the [specification, § 3.2](doc/fr/spec.md#32-rôles-et-droits) (French).
 
 ## Adapting the configuration
 
@@ -238,16 +243,20 @@ Anomalies (damaged, unreadable or missing file) are shown on the error output wi
 | Sound files directory | Creates `/home/machincast`, owned by the installing account, group `machincast`, mode `2750`: the sounds are put there; the service reads them without any right changing. | A directory. |
 | Sounds in a home directory | Lists the bank directories and added files of the database that are in a home directory, and that the service does not read; those it already reads stay in place. As chosen: **moves** them to `/home/machincast` (a bank directory keeps its name, an added file goes into `fichiers`, a taken name gets `-2`…), and the database follows, in one transaction, the files going back to their place if it fails — the only exception to [#96](https://github.com/dascritch/machincast/issues/96), accepted each time; **removes** them from the database, without touching any file; or **leaves** them, without going on air. Without a terminal, they are left. | Files moved, or rows of the database. |
 | Directories | Installs `/etc/tmpfiles.d/machincast.conf` (`python -m machincast.installation tmpfiles`) and creates, at each start of the machine, `/run/machincast`, `/var/log/machincast` and `/var/log/machincast/crash-dump`, owned by `machincast`, mode `2770`; and `/etc/logrotate.d/machincast` (`logrotate`): the logs rotate every week, 8 weeks kept. | Two configuration files, three directories. |
+| Shell banner | Installs `/etc/profile.d/machincast.sh` (`profile`): at each new interactive shell, on a terminal, it runs `Machin banner`: the MachinCast banner, with on its right its version number, the radio, the server, whether `Machin player` runs or is stopped and, if it runs, the current and the next event ([#517](https://github.com/dascritch/machincast/issues/517)). Before each bash prompt, it also puts there the state of `Machin player`, `[ON AIR] ` if it plays, `[stopped] ` otherwise, in bold bright white on a red background ([#707](https://github.com/dascritch/machincast/issues/707)). | One file. |
 | PipeWire of the service | Installs `/etc/systemd/system/machincast-pipewire.service` and `machincast-wireplumber.service` (`pipewire-unit`, `wireplumber-unit`): a PipeWire and a WirePlumber of its own, under `machincast`, without any session; the PipeWire socket is `/run/machincast/pipewire-0`. WirePlumber only reads `/etc/machincast/wireplumber` (`wireplumber-service`: the sound cards only) and the configuration of the package. | Two systemd units, a WirePlumber fragment. |
 | On-air card | Installs `/etc/wireplumber/wireplumber.conf.d/50-machincast.conf` (`wireplumber-desktop`): the PipeWire sessions of the machine no longer see the on-air card, which belongs to the service — two PipeWire do not open the same card at the same time; the WirePlumber of the current session is restarted. After a change of on-air card, run `./install.sh --service` again. | A WirePlumber fragment. |
 | systemd unit | Installs `/etc/systemd/system/machincast.service`, written by `python -m machincast.installation unit`, then reloads systemd. | A systemd unit. |
 | polkit rule | Installs `/etc/polkit-1/rules.d/50-machincast.rules`, written by `python -m machincast.installation rule`. | A polkit rule. |
 | Protection of the machine | Installs `/etc/systemd/logind.conf.d/50-machincast.conf` (`python -m machincast.installation logind`) and reloads it with `systemctl reload systemd-logind`, without closing the sessions; installs `/etc/systemd/system.conf.d/50-machincast.conf` (`system-conf`) and reloads it with `systemctl daemon-reexec`; masks `ctrl-alt-del.target` ([#448](https://github.com/dascritch/machincast/issues/448)). | Two systemd fragments, a masked target. |
+| Sound cards kept awake | Installs `/etc/modprobe.d/machincast.conf` (`python -m machincast.installation power-save`), which removes the power saving of the built-in sound cards (`options snd_hda_intel power_save=0`), and `/etc/udev/rules.d/50-machincast-usb.rules` (`usb-power`), which keeps the USB devices awake, USB sound cards included; then applies them at once, with `python -m machincast.power_save wake` ([#499](https://github.com/dascritch/machincast/issues/499)). A card that falls asleep cuts the air or makes it click when it wakes up; the extra electricity cost is a few watts at most ([Troubleshooting](TROUBLESHOOTING.md#on-air-audio-clicks-or-loses-its-start-when-a-sound-card-wakes-up)). Without the service, on trial, the **Sound cards always awake** box, **Audio** page of **File → Broadcast service settings…**, sets them from the interface. | A module setting, a udev rule. |
 | Activation | Enables the PipeWire of the service, its WirePlumber and the service at the machine's start, and starts them; a changed unit or configuration restarts them. | Services enabled. |
-| Service already installed, without `--service` | Compares the units, the configurations, the rule and, if they are installed, the timers of the tasks, with those of this version ([#376](https://github.com/dascritch/machincast/issues/376)): up to date, nothing to do; otherwise, it names them, and offers to update the service, like `--service`. | Nothing, or the service updated. |
+| Service already installed, without `--service` | Updates it, as `--service` ([#557](https://github.com/dascritch/machincast/issues/557)), without asking again to dedicate the computer: the timers of the tasks stay installed, or absent, as before. It first names what is no longer up to date for this version ([#376](https://github.com/dascritch/machincast/issues/376)). | The service up to date. |
 | Tasks | Unless `--no-timers`, installs `/etc/systemd/system/machincast-indexing.service` and its timer `machincast-indexing.timer` (`python -m machincast.installation indexing-unit` and `indexing-timer`), and `machincast-tasks.service` and its timer `machincast-tasks.timer` (`tasks-unit` and `tasks-timer`), which runs `bin/Machin tasks` every quarter of an hour, then enables both timers ([#455](https://github.com/dascritch/machincast/issues/455)). The former noon purge timer, `machincast-purge.timer`, is removed with its unit: the purge moves to 10:00 by default, followed by the full audit. | Two systemd units and two timers, a state directory. |
 
 **The service** runs under its own system account, `machincast` ([#381](https://github.com/dascritch/machincast/issues/381)): it needs no open session, and restarts at the machine's start without anyone logging in. It plays through its own PipeWire, its role in the database is `machincast_player` alone, and it only reads MachinCast and the banks. It runs `bin/Machin player`, with the `machincast.toml` of the MachinCast directory, and restarts it 5 seconds after a crash. Stopping it sends `SIGTERM`, which ends the current play cleanly. Its messages go to the system journal, which `Machin logs` follows, and to `/var/log/machincast/Machin_player.log`; its crash reports to `/var/log/machincast/crash-dump`. The installing account reads them, as a member of the `machincast` group.
+
+**The intranet server**, when switched on, runs under another system account, `machincast-webserver` ([#549](https://github.com/dascritch/machincast/issues/549)), outside the `machincast` group: its role in the database is `machincast_webserver` alone, it reads neither the sound files nor the PipeWire of the service nor its logs, and it can write only in its state directory, `/var/lib/machincast-webserver`. It follows the on-air output through a socket that Machin player keeps for it. Its messages go to the system journal: `journalctl -u machincast-webserver`.
 
 **Reading the sound files.** The service never reads a home directory, and MachinCast never changes the rights of a home directory, nor of the system trees (`/etc`, `/usr`, `/media`, `/mnt`…). The sounds go in `/home/machincast`; a library can also be below `/home/machincast`, `/opt`, `/srv` or `/var`, whose root must already be crossable, never changed, and outside the system directories of `/var` (`lib`, `log`…): `Machin grant-read` gives the reading there. On a disk mounted elsewhere, a bank is accepted if the service already reads it; outside these trees, `Machin grant-read` gives it read access, through ACLs, without changing anything else ([Commands](doc/en/administration/commandes.md#reading-by-the-playout-service-machin-grant-read)). What the service already reads is always accepted, even below `/home` (a directory such as `/home/musiques`, opened to `machincast` by the administrator); the interface of the service refuses a sound of a home directory that it does not read, and elsewhere offers to grant the reading. A file it does not read is not played, and the log says so (`unreadable file`).
 
@@ -296,7 +305,7 @@ sudo systemctl mask ctrl-alt-del.target
 
 **Updating a service installed before [#381](https://github.com/dascritch/machincast/issues/381)**: it ran under the installing account, whose session stayed active at the start. `./install.sh --service` moves it under the `machincast` account; `sudo loginctl disable-linger "$(id -un)"` then gives the session back its usual behaviour.
 
-`--remove-service` stops and disables the service, its PipeWire, its WirePlumber and the timers of the tasks, removes their units, the rule and the configuration files, gives the on-air card back to the sessions of the machine, removes the logind and systemd fragments, unmasks `ctrl-alt-del.target` and reloads logind and systemd: the machine turns off, restarts and suspends again as Ubuntu wants ([#448](https://github.com/dascritch/machincast/issues/448)), removes the PostgreSQL role `machincast`, then the `machincast` account and group. The logs stay in `/var/log/machincast`, the sounds in `/home/machincast`, and MachinCast in `/opt/machincast`. **No directory that contains a sound file is ever removed**, nor `/home/machincast`, even empty ([#430](https://github.com/dascritch/machincast/issues/430)): install.sh only removes the directories it created, once checked that they contain no sound file (any extension of the [indexed formats](doc/fr/spec.md#62-indexation-des-répertoires-de-banques), whatever its case), and says those it keeps. The purge is then launched by hand, with `Machin purge`.
+`--remove-service` stops and disables the service, its PipeWire, its WirePlumber and the timers of the tasks, removes their units, the rule and the configuration files, gives the on-air card back to the sessions of the machine, removes the logind and systemd fragments, unmasks `ctrl-alt-del.target` and reloads logind and systemd: the machine turns off, restarts and suspends again as Ubuntu wants ([#448](https://github.com/dascritch/machincast/issues/448)), removes the settings of the sound cards, whose power saving comes back at the next restart ([#499](https://github.com/dascritch/machincast/issues/499)), removes the PostgreSQL role `machincast`, then the `machincast` account and group. The logs stay in `/var/log/machincast`, the sounds in `/home/machincast`, and MachinCast in `/opt/machincast`. **No directory that contains a sound file is ever removed**, nor `/home/machincast`, even empty ([#430](https://github.com/dascritch/machincast/issues/430)): install.sh only removes the directories it created, once checked that they contain no sound file (any extension of the [indexed formats](doc/fr/spec.md#62-indexation-des-répertoires-de-banques), whatever its case), and says those it keeps. The purge is then launched by hand, with `Machin purge`.
 
 ## Adding another account
 
@@ -307,7 +316,7 @@ COMPTE=programmation
 # PostgreSQL role of the account, without any particular right on the server
 sudo -u postgres createuser "${COMPTE}"
 # Authorisation to assume the three MachinCast roles, without inheriting their rights
-sudo -u postgres psql -c "GRANT machincast_player, machincast_indexer, machincast_interface TO \"${COMPTE}\" WITH INHERIT FALSE, SET TRUE"
+sudo -u postgres psql -c "GRANT machincast_player, machincast_indexer, machincast_interface, machincast_webserver TO \"${COMPTE}\" WITH INHERIT FALSE, SET TRUE"
 # Reading the service journal, effective after the machine restarts
 sudo usermod --append --groups systemd-journal "${COMPTE}"
 ```
@@ -320,7 +329,7 @@ To remove the access of an account:
 
 ```bash
 COMPTE=programmation
-sudo -u postgres psql -c "REVOKE machincast_player, machincast_indexer, machincast_interface FROM \"${COMPTE}\""
+sudo -u postgres psql -c "REVOKE machincast_player, machincast_indexer, machincast_interface, machincast_webserver FROM \"${COMPTE}\""
 ```
 
 ## Updating
@@ -332,7 +341,7 @@ git pull
 ./install.sh
 ```
 
-`install.sh` updates the Python dependencies and applies the new schema migrations to both databases. **With the playout service**, it checks that the installed service is that of this version, and offers to update it if it no longer is ([#376](https://github.com/dascritch/machincast/issues/376)): a former service can call a program that no longer exists, such as `Machin lecture`, which became `Machin player`; it then no longer starts, and stops with code 2, which the interface says. If MachinCast programs are running, it first offers to stop them, then relaunches them at the end ([Installing with install.sh](#installing-with-installsh)): so as not to silence the air at the wrong moment, run the update outside a show. `machincast.toml` is not changed: compare it with `machincast.exemple.toml` to add the new keys, which MachinCast otherwise reports as missing.
+`install.sh` updates the Python dependencies and applies the new schema migrations to both databases. **With the playout service**, it updates the installed service too, even without `--service` ([#557](https://github.com/dascritch/machincast/issues/557)), and names what was no longer that of this version ([#376](https://github.com/dascritch/machincast/issues/376)): a former service can call a program that no longer exists, such as `Machin lecture`, which became `Machin player`; it then no longer starts, and stops with code 2, which the interface says. If MachinCast programs are running, it first offers to stop them, then relaunches them at the end ([Installing with install.sh](#installing-with-installsh)): so as not to silence the air at the wrong moment, run the update outside a show. `machincast.toml` is not changed: compare it with `machincast.exemple.toml` to add the new keys, which MachinCast otherwise reports as missing.
 
 By hand, without running `install.sh` again:
 
@@ -353,6 +362,8 @@ git pull
 **Purging the database.** `Machin purge` ([#268](https://github.com/dascritch/machincast/issues/268)) erases from the production database the airplay and the log older than the expiry duration (`database.retention`, 60 days by default), and the elements deleted for longer; never a file. The playout service installs it with a timer, every day at the hour of `schedule.daily`, 10:00 by default, followed by the full audit; the quick indexing runs every hour ([#455](https://github.com/dascritch/machincast/issues/455)): an installation that already has the service gets them by running `./install.sh` again, which offers to update it and replaces the former noon timer. Details: [Database purge](doc/en/administration/commandes.md#database-purge-machin-purge).
 
 **Configuration in English** ([#357](https://github.com/dascritch/machincast/issues/357)). The sections, keys and values of `machincast.toml` are in English: `[database]`, `[outputs]`, `[metadata]`, `[player]`, `[dead_air]`, `audio.output`, `audio.device`, `audio.preview`, `dummy` for the dummy output… An old `machincast.toml` is refused, naming the new section: redo it from `machincast.exemple.toml`.
+
+**Machin webserver** ([#654](https://github.com/dascritch/machincast/issues/654)). `Machin intranet` is now called `Machin webserver`, and the old name is no longer recognised. `./install.sh` takes over a machine installed before: it stops and removes the `machincast-intranet.service` unit, renames the system account, its group and the PostgreSQL roles `machincast-intranet` and `machincast_intranet` to `machincast-webserver` and `machincast_webserver`, which keep their rights, and moves the state directory, with the generated certificate, to `/var/lib/machincast-webserver`; `./install.sh --service` then installs `machincast-webserver.service`. The `Machin_intranet.log` journal stays; the new one is `Machin_webserver.log`. By hand: `sudo -u postgres psql -c 'ALTER ROLE machincast_intranet RENAME TO machincast_webserver'`. A backup from before is reimported as it is.
 
 **English names of the commands** ([#356](https://github.com/dascritch/machincast/issues/356)). `Machin lecture` is now called `Machin player`, `Machin indexation` `Machin indexer`, `Machin dev-captures` `Machin dev-screenshots`, and their options are in English (`--full-audit`, `--sound`, `--window`, `--force`, `--seed`, `--name`, `--directory`, `--backups`, `--keep-open`), like those of `install.sh` (`--desktop`, `--no-desktop`, `--stop-programs`, `--leave-programs`, `--remove-service`) and the steps of `python -m machincast.installation`. The old names are no longer recognised: an existing installation is redone from scratch, `./install.sh --service` included to rewrite the unit of the service, which runs `bin/Machin player`.
 
@@ -417,7 +428,7 @@ sudo -u postgres createuser "$(id -un)"
 sudo -u postgres createdb --owner="$(id -un)" machincast
 sudo -u postgres createdb --owner="$(id -un)" machincast_test
 sudo -u postgres psql -c "CREATE ROLE machincast_player NOLOGIN" -c "CREATE ROLE machincast_indexer NOLOGIN" \
-	-c "CREATE ROLE machincast_interface NOLOGIN"
+	-c "CREATE ROLE machincast_interface NOLOGIN" -c "CREATE ROLE machincast_webserver NOLOGIN"
 .venv/bin/python -m machincast.installation migrate --config machincast.toml
 ```
 
@@ -426,7 +437,13 @@ The three group roles belong to the server, not to a database: they serve both d
 **5. Roles of the account.**
 
 ```bash
-sudo -u postgres psql -c "GRANT machincast_player, machincast_indexer, machincast_interface TO \"$(id -un)\" WITH INHERIT FALSE, SET TRUE"
+sudo -u postgres psql -c "GRANT machincast_player, machincast_indexer, machincast_interface, machincast_webserver TO \"$(id -un)\" WITH INHERIT FALSE, SET TRUE"
+```
+
+**Parameters.** Import the parameters of `machincast.toml` into the database, encrypt their secrets, and remove them from the file ([#123](https://github.com/dascritch/machincast/issues/123)):
+
+```bash
+.venv/bin/python -m machincast.installation parameters --config machincast.toml
 ```
 
 **6. System journal.**

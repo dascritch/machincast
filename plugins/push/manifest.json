@@ -1,0 +1,25 @@
+{
+	"name": "push",
+	"version": "0.2.0",
+	"description": "Pushes the on-air information, event and title, to the partners of the station at each change, from a Jinja2 template, over HTTP or to a PHP implant",
+	"machincast": ">=0.9",
+	"binaries": [
+		"Machin_player",
+		"Machin_interface"
+	],
+	"requires": {
+		"python": [
+			"jinja2",
+			"cryptography"
+		],
+		"tables": [
+			"parameters"
+		]
+	},
+	"l10n": {
+		"fr": {
+			"name": "Push",
+			"description": "Pousse les informations de l'antenne, événement et titre, vers les partenaires de la station à chaque changement, d'après un template Jinja2, en HTTP ou vers un implant PHP"
+		}
+	}
+}

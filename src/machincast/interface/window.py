@@ -47,21 +47,26 @@ barre d'état annonce l'un et l'autre.
 import contextlib
 import dataclasses
 import logging
+from collections.abc import Sequence
 from datetime import datetime, time
 from pathlib import Path
 
 import psycopg
 from psycopg.rows import TupleRow
-from PySide6.QtCore import QTimer, Signal
-from PySide6.QtGui import QAction, QCloseEvent, QKeySequence
-from PySide6.QtWidgets import QApplication, QLabel, QMainWindow, QWidget
+from PySide6.QtCore import QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QAction, QCloseEvent, QKeySequence, QShortcut
+from PySide6.QtWidgets import QApplication, QLabel, QMainWindow, QMenu, QWidget
 
-from machincast import crash, shortcut
+from machincast import access, crash, plugins, shortcut
+from machincast.blank_cards import BlankCards
 from machincast.clock import Clock
 from machincast.configuration import (
 	DAILY,
 	RETENTION,
+	SESSION,
 	Audio,
+	AudioInput,
+	Configuration,
 	Crossfades,
 	DeadAirSettings,
 	Interface,
@@ -72,30 +77,46 @@ from machincast.configuration import (
 )
 from machincast.i18n import _
 from machincast.interface import (
+	broadcast_status,
 	columns,
 	control,
+	deleted_elements,
 	dialogs,
+	disk_space,
 	display,
+	grid_check,
 	groups,
 	icons,
 	indexer,
 	indexing_status,
+	input_feeds,
 	installation_notes,
 	interruption,
+	key_hints,
+	lists,
+	lost,
+	plugins_page,
 	preferences,
 	service_access,
 	suggestions,
+	tab_help,
+	table_menu,
 	version,
 )
 from machincast.interface.adding import add_files
+from machincast.interface.administrator import Administrator
 from machincast.interface.airplay_tab import WITHOUT_METADATA, AirplayScreen
+from machincast.interface.api_tab import ISSUER, ApiScreen
 from machincast.interface.application import identify
+from machincast.interface.audio_inputs import InputReservation
 from machincast.interface.background_programming import guarantee
 from machincast.interface.bank_card import BankCard
 from machincast.interface.broadcast_control import (
+	INCOMPLETE_SERVICE,
+	INSTALLED_SERVICE,
 	BroadcastControl,
 )
-from machincast.interface.calendar import ONE_HOUR, Calendar, long_date
+from machincast.interface.calendar import ONE_HOUR, Calendar, long_date, move_session
 from machincast.interface.card import Card, Refreshed
 from machincast.interface.check import Checker, FullCheck
 from machincast.interface.default_screen import DefaultScreen
@@ -103,9 +124,12 @@ from machincast.interface.event_card import EventCard
 from machincast.interface.feed_card import FeedCard
 from machincast.interface.incidents import IncidentScreen
 from machincast.interface.indexer import FINISHED, LAUNCHED, TITLES
-from machincast.interface.lists import BANKS, EVENTS, FEEDS, SEQUENCES, SOUNDS, List, Source
+from machincast.interface.intranet_switch import IntranetSwitch
+from machincast.interface.lists import BANKS, EVENTS, FEEDS, NEXT_BROADCAST_POSITION, SEQUENCES, SOUNDS, List, Source
+from machincast.interface.next_broadcast import Broadcast, movable, next_broadcasts
 from machincast.interface.preview import PreviewWindow
 from machincast.interface.queries import cards as cards_queries
+from machincast.interface.remote_connections import RemoteConnections
 from machincast.interface.screen_saver import ScreenSaver
 from machincast.interface.search import SearchScreen
 from machincast.interface.sequence_card import SequenceCard
@@ -114,8 +138,12 @@ from machincast.interface.sound_card import SoundCard
 from machincast.interface.state import STOP, PlaybackState
 from machincast.interface.tab_manager import ON_AIR, ON_DEMAND, TabManager
 from machincast.interface.ui.main_window import Ui_MainWindow
+from machincast.webserver import network
 
 log = logging.getLogger(__name__)
+
+MENU_POINT = "interface.menu"
+"""Le point des menus des plugins (machincast.plugins.points.CORE)."""
 
 TABS = (
 	(_("Events"), EVENTS),
@@ -150,6 +178,12 @@ DELETABLE = frozenset({"sounds", "banks", "sequences", "events"})
 """Les tables dont un élément peut être supprimé sans être effacé de la base (deleted_at)."""
 """L'onglet de l'écran par défaut, l'onglet Antenne, qui suit l'antenne (https://github.com/dascritch/machincast/issues/322)."""
 STOPPED_BROADCAST = _("🔇 Broadcast stopped")
+RESCHEDULE = _("Reschedule the next broadcast…")
+NO_NEXT_BROADCAST = _("No broadcast within eight weeks")
+PERMANENT = _("A permanent background programming has no session to move")
+ALREADY_ON_AIR = _("Already on air")
+REDUCED_CALENDAR = QSize(720, 360)
+"""La taille, au moins, du calendrier réduit de la reprogrammation (https://github.com/dascritch/machincast/issues/670)."""
 WITHOUT_SERVICE = _("Non-final installation: broadcast without a service")
 """Ce que montre la barre d'état tant que le service n'est pas installé (https://github.com/dascritch/machincast/issues/25)."""
 INSTALL_SERVICE = _(
@@ -164,11 +198,12 @@ SET_ON_AIR = _(
 )
 RESTARTING_FOR_SETTINGS = _("Broadcast service settings saved: restarting the broadcast, which takes them…")
 LISTENING = {
-	False: (_("On-air pre-listen"), _("Listen to the on-air output on the pre-listen output, at once")),
-	True: (_("Stop the on-air pre-listen"), _("Stop listening to the on-air output on the pre-listen output")),
+	False: (_("On-air monitor"), _("Listen to the on-air output on the pre-listen output, at once")),
+	True: (_("Stop the on-air monitor"), _("Stop listening to the on-air output on the pre-listen output")),
 }
 """L'entrée d'écoute de l'antenne du menu « Diffusion », et son infobulle, selon que l'antenne s'écoute
-(https://github.com/dascritch/machincast/issues/256)."""
+(https://github.com/dascritch/machincast/issues/256). « Moniteur de l'antenne » depuis
+https://github.com/dascritch/machincast/issues/531, aussi le bouton sous le voyant de l'onglet Antenne."""
 
 SOUND_CARDS = _("Sound cards")
 WPCTL_STATUS = "wpctl status"
@@ -201,6 +236,8 @@ class MainWindow(QMainWindow):
 		retention: int = RETENTION,
 		dead_air: DeadAirSettings | None = None,
 		daily: time = DAILY,
+		station: str = "",
+		blank_cards: BlankCards | None = None,
 	) -> None:
 		"""indexing_command : Machin indexer, avec la configuration de l'interface
 		(indexer.indexing_command). configuration : le fichier où « Préférences… » enregistre les réglages,
@@ -208,12 +245,17 @@ class MainWindow(QMainWindow):
 		préférences ne s'enregistrent pas. silences : la détection de silence qu'il donne
 		(https://github.com/dascritch/machincast/issues/146). interface : ses réglages de l'interface, le voyant
 		« Saturation » de l'onglet Antenne (https://github.com/dascritch/machincast/issues/191). dead_air : le
-		blanc dans un sonore qu'il donne, pour Machin player (https://github.com/dascritch/machincast/issues/122)."""
+		blanc dans un sonore qu'il donne, pour Machin player (https://github.com/dascritch/machincast/issues/122).
+		blank_cards : les valeurs d'une nouvelle fiche (https://github.com/dascritch/machincast/issues/667)."""
 		super().__init__(parent)
 		self.configuration = configuration
+		self.station = station
+		"""Le nom de la radio, metadata.public_text, dans le titre de la fenêtre
+		(https://github.com/dascritch/machincast/issues/495)."""
 		self.audio = audio
 		"""Sortie de l'antenne et périphérique de pré-écoute (https://github.com/dascritch/machincast/issues/116)."""
 		self.preview: PreviewWindow | None = None
+		self.disk_space: disk_space.DiskSpaceWindow | None = None
 		"""La fenêtre de pré-écoute, une seule pour toute l'interface, créée à sa première demande."""
 		# Pour un rapport de crash (https://github.com/dascritch/machincast/issues/342).
 		crash.provide(SOUND_CARDS, self._sound_cards)
@@ -222,6 +264,8 @@ class MainWindow(QMainWindow):
 		crash.provide(SHOWN_TAB, self._shown_tab)
 		preferences.define((crossfades) or (Crossfades()))
 		preferences.define_retention(retention)
+		lists.define_clock(clock)
+		preferences.define_blank_cards((blank_cards) or (BlankCards()))
 		self.daily = daily
 		"""L'heure de la tâche quotidienne, que règlent les paramètres du service
 		(https://github.com/dascritch/machincast/issues/455)."""
@@ -246,9 +290,28 @@ class MainWindow(QMainWindow):
 		self.ui.tabs.setMovable(True)
 		self.broadcast = BroadcastControl(self)
 		self.tab_manager = TabManager(self, self.ui.tabs, self._reopen, self._close, self._remove)
+		# Ctrl ou Alt tenue une seconde : les raccourcis en surimpression (https://github.com/dascritch/machincast/issues/529).
+		self.key_hints = key_hints.KeyHints(self)
+		self.intranet_switch = IntranetSwitch(self, configuration=self.configuration)
+		# Les paramètres du service, sous le mot de passe d'un administrateur
+		# (https://github.com/dascritch/machincast/issues/603).
+		self.administrator = Administrator(self)
+		self.administrator.decided.connect(
+			lambda allowed: self._preferences(preferences.SERVICE, read_only=not allowed)
+		)
+		self.intranet_switch.announced.connect(self.ui.state_bar.showMessage)
+		# Les entrées audio réservées au service (https://github.com/dascritch/machincast/issues/622).
+		self.input_reservation = InputReservation(self)
+		self.input_reservation.announced.connect(self.ui.state_bar.showMessage)
+		self.intranet_switch.alerted.connect(lambda text: dialogs.warn_intranet(self, text))
+		# Les connexions à distance à valider au pupitre (https://github.com/dascritch/machincast/issues/539).
+		self.remote_connections = RemoteConnections(connection, self)
+		self.remote_connections.refused.connect(self.ui.state_bar.showMessage)
+		self.ui.arrangement.insertWidget(0, self.remote_connections)
 		self.home = DefaultScreen(connection, state_socket, clock, audio=audio)
 		self.home.show_clipping(poster=self.clipping)
-		self.home.requested_listening.connect(self._listen_on_air)
+		# Le moniteur de l'antenne n'a ni lecture ni pause : il écoute aussitôt (https://github.com/dascritch/machincast/issues/531).
+		self.home.requested_listening.connect(lambda: self._listen_on_air(launch=True))
 		self.tab_manager.add_fixed(self.home, ON_AIR, "on_air")
 		# La grille d'antenne, onglet fixe juste après l'onglet Antenne (https://github.com/dascritch/machincast/issues/307).
 		self.calendar = Calendar(connection, clock)
@@ -268,6 +331,14 @@ class MainWindow(QMainWindow):
 		# Les coupures, depuis le prochain sonore (https://github.com/dascritch/machincast/issues/323).
 		self.home.requested_interruption.connect(self.broadcast.interrupt)
 		self.home.requested_fallback.connect(self.broadcast.cut_by_fallback)
+		self.home.requested_insertion.connect(self.broadcast.insert)
+		# Les entrées des plugins du sous-menu « Couper » (https://github.com/dascritch/machincast/issues/473).
+		self.home.modified_grid.connect(self.broadcast.modified_grid)
+		self.home.announced.connect(self.ui.state_bar.showMessage)
+		# Le bouton « Moniteur de l'antenne », sous le voyant, comme l'entrée du menu « Diffusion »
+		# (https://github.com/dascritch/machincast/issues/531).
+		self.home.ui.monitor.setIcon(icons.icon("preview"))
+		self.home.ui.monitor.clicked.connect(self._switch_listening)
 		self.checker = Checker(connection, self)
 		self.checker.finished.connect(self._finished_check)
 		self.full_check = FullCheck(connection, self)
@@ -302,6 +373,9 @@ class MainWindow(QMainWindow):
 			lambda state: self.stopped_broadcast.setVisible(state.state == "stopped")
 		)
 		self.home.client.received_state.connect(self._follow_public_text)
+		self.home.client.received_state.connect(lambda _state: self.show_status())
+		self.home.unavailable_action.connect(self.ui.state_bar.showMessage)
+		self.home.announce_unavailable()
 		self._public_text: str | None = None
 		"""Le texte public du sonore en cours, titre de l'écoute de l'antenne."""
 		self.home.client.received_state.connect(self.broadcast.offer_interruptions)
@@ -320,6 +394,10 @@ class MainWindow(QMainWindow):
 			if source.category == "feed":
 				# https://github.com/dascritch/machincast/issues/323
 				list_.item_menu = self.broadcast.feed_menu
+			if source.category == "event":
+				# https://github.com/dascritch/machincast/issues/670
+				list_.item_menu = self._next_broadcast_menu
+				list_.item_menu_column = NEXT_BROADCAST_POSITION
 			list_.requested_action.connect(lambda key, items, list_=list_: self._act(list_, key, items))
 			list_.requested_addition.connect(lambda list_=list_: self._add_files(list_, dialogs.choose_files(self)))
 			list_.dropped_files.connect(lambda paths, list_=list_: self._add_files(list_, paths))
@@ -341,11 +419,13 @@ class MainWindow(QMainWindow):
 		self.tab_manager.add_fixed(self.incidents, _("Incidents"), "incidents")
 		self.ui.tabs.setCurrentIndex(0)
 		self.ui.tabs.currentChanged.connect(self._opened_tab)
+		self.ui.tabs.currentChanged.connect(self._follow_help)
 		self.ui.tabs.tabCloseRequested.connect(self._close)
 		self.ui.tabs.tabBar().tabMoved.connect(self.tab_manager.moved_tab)
 		self.tab_manager.create_shortcuts()
 		self.tab_manager.reopen_tabs()
 		self.tab_manager.appending = False
+		self._follow_help()
 		if not identify(self._application(), self.icon):
 			self.statusBar().showMessage(
 				_("Icon {icon} unreadable or not found: MachinCast icon instead.").format(icon=self.icon)
@@ -372,6 +452,7 @@ class MainWindow(QMainWindow):
 	def _fill_menus(self) -> None:
 		"""Fichier, Affichage, Onglets, Diffusion, Maintenance, Aide ; une fonction à venir a son entrée, inactive, avec
 		son ticket."""
+		lost.forget()
 		file = self.menuBar().addMenu(_("&File"))
 		# La page « Interface » : https://github.com/dascritch/machincast/issues/145 ; l'icône viendra avec
 		# https://github.com/dascritch/machincast/issues/111.
@@ -379,7 +460,7 @@ class MainWindow(QMainWindow):
 		# (https://github.com/dascritch/machincast/issues/389).
 		for kind in (preferences.INTERFACE, preferences.SERVICE):
 			settings = file.addAction(preferences.ENTRIES[kind])
-			settings.triggered.connect(lambda _ticked=False, chosen=kind: self._preferences(chosen))
+			settings.triggered.connect(lambda _ticked=False, chosen=kind: self._ask_preferences(chosen))
 			if self.configuration is None:
 				settings.setEnabled(False)
 				settings.setToolTip(_("Without a configuration file, the preferences are not saved"))
@@ -390,7 +471,8 @@ class MainWindow(QMainWindow):
 		display_menu = self.menuBar().addMenu(_("&View"))
 		look_up = display_menu.addAction(_("Search…"))
 		look_up.setShortcut(QKeySequence("Ctrl+F"))
-		look_up.triggered.connect(self._open_search)
+		# Le signal donne son booléen « coché » : il ne doit pas tenir lieu du texte d'une recherche rouverte.
+		look_up.triggered.connect(lambda _ticked=False: self._open_search())
 
 		def add_open_action(source: Source, title: str) -> None:
 			if source.category not in ON_DEMAND:
@@ -408,18 +490,22 @@ class MainWindow(QMainWindow):
 		simulation.triggered.connect(self._open_simulation)
 		airplay = display_menu.addAction(icons.icon("airplay"), _("Open the Airplay tab"))
 		airplay.triggered.connect(self._open_airplay)
+		# Les comptes de l'intranet et de l'API (https://github.com/dascritch/machincast/issues/537).
+		api = display_menu.addAction(icons.icon("api"), _("Open the API tab"))
+		api.triggered.connect(self._open_api)
 		self.preview_action = display_menu.addAction(icons.icon("preview"), _("Pre-listen…"))
 		self.preview_action.triggered.connect(lambda: self._preview(None))
 		display_menu.addSeparator()
 		# Les onglets fermés, à rouvrir (https://github.com/dascritch/machincast/issues/428).
 		self.tab_manager.add_reopening(display_menu)
 		# En bas du menu (https://github.com/dascritch/machincast/issues/322).
-		refresh = display_menu.addAction(_("Refresh the tabs"))
-		refresh.setShortcut(QKeySequence("F5"))
-		refresh.triggered.connect(self.refresh)
+		# F5 relit les onglets, sans entrée de menu (https://github.com/dascritch/machincast/issues/532).
+		QShortcut(QKeySequence("F5"), self).activated.connect(self.refresh)
 		# https://github.com/dascritch/machincast/issues/398 : relu à chaque ouverture.
 		self.tabs_menu = self.menuBar().addMenu(_("&Tabs"))
 		self.tabs_menu.aboutToShow.connect(lambda: self.tab_manager.list_tabs(self.tabs_menu))
+		# https://github.com/dascritch/machincast/issues/528 : le tableau de l'onglet affiché.
+		self.table_menu = table_menu.TableMenu(self.menuBar().addMenu(_("Ta&ble")), self.ui.tabs)
 		self.broadcast_menu = self.menuBar().addMenu(_("&Broadcast"))
 		self.broadcast_menu.aboutToShow.connect(self.broadcast.reread_service)
 		# L'écoute de l'antenne, lancée aussitôt, en tête du menu (https://github.com/dascritch/machincast/issues/245) ;
@@ -429,29 +515,36 @@ class MainWindow(QMainWindow):
 		self.listen.triggered.connect(self._switch_listening)
 		self._show_listening(False)
 		self.broadcast_menu.addSeparator()
+		# Démarrer ou arrêter : seule l'entrée qui sert est montrée (https://github.com/dascritch/machincast/issues/530).
 		self.controlled_list: dict[str, QAction] = {}
 		for verb, (entry, _success, _failure) in control.VERBS.items():
-			action = self.broadcast_menu.addAction(entry)
+			action = self.broadcast_menu.addAction(icons.icon(verb), entry)
 			action.triggered.connect(lambda _ticked=False, verb=verb: self.broadcast.run(verb))
 			self.controlled_list[verb] = action
 		self.broadcast_menu.addSeparator()
-		self.interruptions: dict[str, QAction] = {}
-		# Revenir au début, entre deux traits (https://github.com/dascritch/machincast/issues/366), puis les sauts
-		# (https://github.com/dascritch/machincast/issues/104).
-		for entries in (interruption.RESTARTS, interruption.ENTRIES):
-			for item, entry in entries.items():
-				action = self.broadcast_menu.addAction(entry)
-				action.triggered.connect(lambda _ticked=False, item=item: self.broadcast.interrupt(item))
-				self.interruptions[item] = action
-			if entries is interruption.RESTARTS:
-				self.broadcast_menu.addSeparator()
-		# https://github.com/dascritch/machincast/issues/323 : relu à l'ouverture du menu, et quand la grille change.
-		self.cutoff_by_fallback = self.broadcast_menu.addAction(interruption.CUT_BY_FALLBACK)
-		fallback = self.cutoff_by_fallback
-		fallback.triggered.connect(
-			lambda _ticked=False: interruption.ask_fallback(fallback, self.broadcast.cut_by_fallback)
+		# Recommencer, Sauter, Insérer après ce sonore, Couper (https://github.com/dascritch/machincast/issues/530) ; la
+		# coupure par le secours est relue à l'ouverture du menu, et quand la grille change
+		# (https://github.com/dascritch/machincast/issues/323).
+		self.on_air_menu = interruption.OnAirMenu(
+			self.broadcast_menu,
+			self.connection,
+			interruption.Requests(
+				self.broadcast.interrupt,
+				self.broadcast.cut_by_fallback,
+				self.broadcast.insert,
+				self.broadcast.modified_grid,
+				self.ui.state_bar.showMessage,
+				self._preview,
+			),
+			self,
+			watched=True,
 		)
 		self.broadcast_menu.aboutToShow.connect(self.broadcast.reread_fallback)
+		# Une entrée par plugin activé, relue à chaque ouverture (https://github.com/dascritch/machincast/issues/587) ;
+		# Alt+U l'ouvre, Alt+P restant au moniteur de l'antenne.
+		self.plugins_menu = self.menuBar().addMenu(_("Pl&ugins"))
+		self.plugins_menu.aboutToShow.connect(self._fill_plugins_menu)
+		self._fill_plugins_menu()
 		maintenance = self.menuBar().addMenu(_("&Maintenance"))
 		_upcoming(
 			maintenance.addAction(_("Output monitor…")), "ticket 85"
@@ -477,12 +570,34 @@ class MainWindow(QMainWindow):
 		self.export.triggered.connect(self._export_database)
 		self.exporting = control.Export(self)
 		self.exporting.finished.connect(self._exported_database)
+		# L'installation des plugins activés à la validation des paramètres du service
+		# (https://github.com/dascritch/machincast/issues/587).
+		self.plugin_installer = plugins_page.Installer(self)
+		self.plugin_installer.finished.connect(self.statusBar().showMessage)
 		# La lecture des sonores par le service de diffusion (https://github.com/dascritch/machincast/issues/381).
 		self.grant_read = maintenance.addAction(control.GRANT_READ)
 		self.grant_read.triggered.connect(self.broadcast.grant_read_files)
 		maintenance.aboutToShow.connect(self.broadcast.reread_grant_read)
 		self.broadcast.reread_grant_read()
+		# Où déposer des sonores, et ce qu'occupe chaque banque (https://github.com/dascritch/machincast/issues/533).
+		maintenance.addAction(disk_space.TITLE + "…").triggered.connect(self.show_disk_space)
+		# Les éléments supprimés, à restaurer (https://github.com/dascritch/machincast/issues/700).
+		self.deleted_entry = maintenance.addAction(deleted_elements.TITLE + "…")
+		self.deleted_entry.triggered.connect(self.show_deleted_elements)
+		self.deleted_window: deleted_elements.DeletedElementsWindow | None = None
+		self.grid_check_entry = maintenance.addAction(grid_check.TITLE + "…")
+		self.grid_check_entry.triggered.connect(self.show_grid_check)
+		self.grid_check_window: grid_check.GridCheckWindow | None = None
 		help_ = self.menuBar().addMenu(_("&Help"))
+		# L'aide de l'onglet affiché, en page et en infobulles (https://github.com/dascritch/machincast/issues/534).
+		self.tab_help = help_.addAction(tab_help.label(None))
+		self.tab_help.triggered.connect(self._open_tab_help)
+		self.contextual_help = tab_help.ContextualHelp(self)
+		self.contextual = help_.addAction(tab_help.CONTEXTUAL)
+		self.contextual.setShortcut(QKeySequence(tab_help.SHORTCUT))
+		self.contextual.setShortcutContext(Qt.ShortcutContext.WindowShortcut)
+		self.contextual.triggered.connect(self._toggle_contextual_help)
+		help_.addSeparator()
 		help_.addAction(_("Documentation")).triggered.connect(lambda: dialogs.open_page(version.documentation()))
 		# Le document de l'équipe et son lien (https://github.com/dascritch/machincast/issues/451).
 		help_.addAction(installation_notes.NOTES).triggered.connect(self._open_notes)
@@ -495,6 +610,54 @@ class MainWindow(QMainWindow):
 		)
 		for menu in (file, display_menu, self.tabs_menu, self.broadcast_menu, maintenance, help_):
 			menu.setToolTipsVisible(True)
+		self._plugin_menus(help_)
+
+	def _plugin_menus(self, help_: QMenu) -> None:
+		"""Les menus et les entrées que les plugins ajoutent à la barre de menus, avant « Aide »
+		(https://github.com/dascritch/machincast/issues/591) ; une réponse d'un autre type est consignée, et laissée."""
+		data = {"window": self, "connection": self.connection, "parent": self}
+		for plugin, answer in plugins.active().points.collect(MENU_POINT, data):
+			answers = [answer]
+			if isinstance(answer, list):
+				answers = answer
+			for given in answers:
+				if isinstance(given, QMenu):
+					given.setParent(self.menuBar(), given.windowFlags())
+					self.menuBar().insertMenu(help_.menuAction(), given)
+				else:
+					if isinstance(given, QAction):
+						self.menuBar().insertAction(help_.menuAction(), given)
+					else:
+						log.warning(_("plugin “{plugin}”: a menu or an action is expected").format(plugin=plugin))
+
+	def _help_kind(self) -> str | None:
+		"""Le genre de l'onglet affiché, pour son aide."""
+		screen = self.ui.tabs.currentWidget()
+		category = None
+		if isinstance(screen, Card):
+			category = screen.category
+		return tab_help.kind_of(self.tab_manager.tab_key(screen), category)
+
+	def _follow_help(self) -> None:
+		"""« Aide sur … » nomme le genre de l'onglet affiché, et l'aide contextuelle suit ses éléments."""
+		kind = self._help_kind()
+		self.tab_help.setText(tab_help.label(kind))
+		self.tab_help.setEnabled(kind is not None)
+		self.contextual_help.follow(self.ui.tabs.currentWidget(), kind)
+
+	def _open_tab_help(self) -> None:
+		kind = self._help_kind()
+		if kind is not None:
+			dialogs.open_page(tab_help.address(kind, version.documentation()))
+
+	def _toggle_contextual_help(self) -> None:
+		"""F1 : l'aide contextuelle s'active, et l'entrée propose de la désactiver ; ou l'inverse."""
+		if self.contextual_help.toggle():
+			self.contextual.setText(tab_help.DISABLE_CONTEXTUAL)
+			self.ui.state_bar.showMessage(tab_help.ACTIVE)
+			return
+		self.contextual.setText(tab_help.CONTEXTUAL)
+		self.ui.state_bar.clearMessage()
 
 	def _open_notes(self) -> None:
 		self.statusBar().showMessage(installation_notes.open_notes(self.configuration))
@@ -516,6 +679,30 @@ class MainWindow(QMainWindow):
 			return
 		dialogs.show_news(self, news)
 		settings.setValue(version.NEWS_KEY, news.version)
+
+	def show_disk_space(self) -> None:
+		"""La fenêtre « Espace disque », une à la fois, relue à chaque ouverture."""
+		if self.disk_space is not None:
+			self.disk_space.close()
+		self.disk_space = disk_space.DiskSpaceWindow(self.connection, self, access.service_account())
+		self.disk_space.show()
+
+	def show_deleted_elements(self) -> None:
+		"""La fenêtre « Éléments supprimés », une à la fois, relue à chaque ouverture ; un double-clic ouvre une fiche."""
+		if self.deleted_window is not None:
+			self.deleted_window.close()
+		self.deleted_window = deleted_elements.DeletedElementsWindow(self.connection, self)
+		self.deleted_window.opened.connect(self._open_card)
+		self.deleted_window.show()
+
+	def show_grid_check(self) -> None:
+		"""La fenêtre « Vérifier la grille », une à la fois ; un double-clic sur un chevauchement ouvre une fiche."""
+		if self.grid_check_window is not None:
+			self.grid_check_window.close()
+		self.grid_check_window = grid_check.GridCheckWindow(self.connection, self.clock, self)
+		self.grid_check_window.opened.connect(self._open_card)
+		self.grid_check_window.modified_grid.connect(self.broadcast.modified_grid)
+		self.grid_check_window.show()
 
 	def refresh(self) -> None:
 		"""Relit l'onglet ouvert, l'airplay de l'onglet Antenne et les fiches ; une liste se relit déjà à son
@@ -574,12 +761,25 @@ class MainWindow(QMainWindow):
 			return "—"
 		return f"{source.title} : {source.address}"
 
+	@property
+	def interruptions(self) -> dict[str, QAction]:
+		"""Les entrées du menu « Diffusion », recréées si Qt les a détruites
+		(https://github.com/dascritch/machincast/issues/658)."""
+		return self.on_air_menu.actions
+
+	@property
+	def cutoff_by_fallback(self) -> QAction:
+		return self.on_air_menu.fallback
+
 	def closeEvent(self, event: QCloseEvent) -> None:
 		"""Ferme la fenêtre, sauf si une fiche refuse de se fermer ; les onglets ouverts sont retenus et les écrans arrêtés."""
 		for card in self.cards():
 			if not card.can_close():
 				event.ignore()
 				return
+		# Ses entrées se détruisent avec elle : rien d'inattendu (https://github.com/dascritch/machincast/issues/658).
+		self.on_air_menu.watched = False
+		self.tab_manager.watched = False
 		self.tab_manager.retain_tabs()
 		for card in self.cards():
 			card.shut_down()
@@ -604,14 +804,16 @@ class MainWindow(QMainWindow):
 			case _ if (category == "list") and (rest in ON_DEMAND):
 				self.tab_manager.open_list(rest)
 			case "search":
-				self._open_search()
+				self._open_search(rest)
 			case "simulation":
 				self._open_simulation()
 			case "airplay":
 				self._open_airplay()
+			case "api":
+				self._open_api()
 			case "card":
 				card_type, _separator, identifier = rest.partition(":")
-				if (card_type in CARD_TABLES) and (identifier.isdigit()):
+				if (card_type in CARD_TABLES) and (identifier.isascii()) and (identifier.isdecimal()):
 					if self._in_database(card_type, int(identifier)):
 						self._open_card(card_type, int(identifier))
 					else:
@@ -641,6 +843,13 @@ class MainWindow(QMainWindow):
 		card.finished.connect(lambda: self._remove(card))
 		card.requested_duplication.connect(self._duplicate)
 		card.requested_preview.connect(self._preview)
+		if isinstance(card, FeedCard):
+			# Une entrée retirée des Paramètres du service garde son feed, que la fiche signale
+			# (https://github.com/dascritch/machincast/issues/623).
+			devices = []
+			for audio_input in self.audio.inputs:
+				devices.append(audio_input.device)
+			card.show_inputs(devices)
 		if isinstance(card, SoundCard):
 			card.requested_check.connect(lambda sound, force, card=card: self._check_fully(card, sound, force=force))
 		if category == "event":
@@ -715,6 +924,17 @@ class MainWindow(QMainWindow):
 		text, tooltip = LISTENING[ongoing]
 		self.listen.setText(text)
 		display.set_preview(self.listen, active=True, tooltip=tooltip)
+		self.home.ui.monitor.setText(text)
+		display.set_preview(self.home.ui.monitor, active=True, tooltip=tooltip)
+		self._show_monitor()
+
+	def _show_monitor(self) -> None:
+		"""Le bouton du moniteur, dans le cartouche de la diffusion, seulement quand elle tourne, blanc compris, ou
+		pendant l'écoute de l'antenne, pour l'arrêter : à l'arrêt, il n'y a rien à écouter
+		(https://github.com/dascritch/machincast/issues/604)."""
+		listening = (self.preview is not None) and (self.preview.on_air_listening())
+		on_air = self.home.state.state in broadcast_status.ON_AIR_STATES
+		self.home.ui.monitor.setVisible((on_air) or (listening))
 
 	def _follow_preview(self) -> None:
 		"""Sur l'entrée « Sortie factice » de la pré-écoute, ses boutons et ses entrées de menu sont grisés, partout
@@ -748,28 +968,72 @@ class MainWindow(QMainWindow):
 		if self.preview is not None:
 			self.preview.follow_on_air(self._public_text)
 
+	def _next_broadcast_menu(self, menu: QMenu, identifier: int, _name: str) -> None:
+		"""Au clic droit sur la prochaine diffusion d'un événement, « Reprogrammer la prochaine diffusion… », inactive
+		sans session à décaler, ou pour un événement déjà à l'antenne (https://github.com/dascritch/machincast/issues/670)."""
+		now = self.clock.now()
+		with self.connection.transaction():
+			broadcast = next_broadcasts(self.connection, now).get(identifier)
+		entry = menu.addAction(RESCHEDULE)
+		menu.setToolTipsVisible(True)
+		reason = ""
+		if broadcast is None:
+			reason = NO_NEXT_BROADCAST
+		if (broadcast is not None) and (not movable(broadcast)):
+			reason = PERMANENT
+		if (broadcast is not None) and (movable(broadcast)) and (broadcast.on_air(now)):
+			reason = ALREADY_ON_AIR
+		entry.setEnabled(reason == "")
+		entry.setToolTip(reason)
+		if broadcast is not None:
+			entry.triggered.connect(lambda _ticked=False: self._reschedule(broadcast))
+
+	def _reschedule(self, broadcast: Broadcast) -> None:
+		"""Décale la prochaine diffusion, choisie à côté d'un calendrier réduit à sa semaine, comme « Décaler cette
+		session… » du calendrier."""
+		reduced = Calendar(self.connection, self.clock)
+		reduced.setObjectName("reduced_calendar")
+		reduced.setMinimumSize(REDUCED_CALENDAR)
+		reduced.show_week_of(broadcast.session.start.date())
+		moved = move_session(self, self.connection, broadcast.session, self.clock.now(), beside=reduced)
+		if moved is None:
+			return
+		text, changed = moved
+		if changed:
+			self.calendar.refresh()
+			self._opened_tab(self.ui.tabs.currentIndex())
+			self.broadcast.modified_grid()
+		self.ui.state_bar.showMessage(text)
+
 	def _open_calendar(self) -> None:
 		"""Le calendrier, onglet fixe, revient au premier plan (https://github.com/dascritch/machincast/issues/307)."""
 		self.ui.tabs.setCurrentWidget(self.calendar)
 
-	def _open_search(self) -> None:
-		"""Un seul onglet de recherche (https://github.com/dascritch/machincast/issues/27) : celui qui est ouvert
-		revient au premier plan ; le curseur va dans son champ."""
+	def _open_search(self, text: str | None = None) -> None:
+		"""Ctrl+F : un nouvel onglet de recherche, le curseur dans son champ ; sur une recherche encore vide, le curseur
+		y va seulement (https://github.com/dascritch/machincast/issues/502). Une recherche rouverte, fermée ou retenue
+		au lancement, reprend son texte."""
 		tabs = self.ui.tabs
-		opened_list = []
-		for index in range(tabs.count()):
-			opened_list.append(tabs.widget(index))
-		search = None
-		for screen in opened_list:
-			if isinstance(screen, SearchScreen):
-				search = screen
-				break
-		if search is None:
-			search = SearchScreen(self.connection)
-			search.opened.connect(self._open)
-			self.tab_manager.add_tab(search, _("Search"))
+		current = tabs.currentWidget()
+		if (text is None) and (isinstance(current, SearchScreen)) and (current.field.text().strip() == ""):
+			current.focus()
+			return
+		search = SearchScreen(self.connection)
+		search.opened.connect(self._open)
+		search.insertion.connect(self.broadcast.insert)
+		search.on_air = self.broadcast.on_air
+		search.field.textChanged.connect(lambda _text: self._title_search(search))
+		self.tab_manager.add_tab(search, search.title())
+		if text is not None:
+			search.field.setText(text)
 		tabs.setCurrentWidget(search)
 		search.focus()
+
+	def _title_search(self, search: SearchScreen) -> None:
+		"""L'onglet d'une recherche est titré de son texte, au fil de la frappe."""
+		index = self.ui.tabs.indexOf(search)
+		if index >= 0:
+			self.tab_manager.title_tab(index, search.title())
 
 	def _open_simulation(self) -> None:
 		"""Un seul onglet de simulation (https://github.com/dascritch/machincast/issues/37) : celui qui est ouvert
@@ -809,6 +1073,24 @@ class MainWindow(QMainWindow):
 			self.tab_manager.add_tab(airplay, _("Airplay"))
 		tabs.setCurrentWidget(airplay)
 
+	def _open_api(self) -> None:
+		"""Un seul onglet « API » : celui qui est ouvert revient au premier plan."""
+		tabs = self.ui.tabs
+		api = None
+		for index in range(tabs.count()):
+			screen = tabs.widget(index)
+			if isinstance(screen, ApiScreen):
+				api = screen
+		if api is None:
+			hours = SESSION
+			if self.configuration is not None:
+				hours = preferences.intranet(self.configuration).session
+			api = ApiScreen(self.connection, hours, issuer=f"{ISSUER} {self.station}".strip())
+			self.remote_connections.refused.connect(lambda _said: api.refresh_sessions())
+			api.announces.connect(self.ui.state_bar.showMessage)
+			self.tab_manager.add_tab(api, _("API"))
+		tabs.setCurrentWidget(api)
+
 	def _metadata(self) -> Metadata:
 		"""Le masquage et le texte public de la configuration, pour le texte public des exports de l'airplay."""
 		if self.configuration is None:
@@ -837,7 +1119,7 @@ class MainWindow(QMainWindow):
 		if isinstance(card, Calendar):
 			# Onglet fixe (https://github.com/dascritch/machincast/issues/307) : il ne se ferme pas.
 			return
-		if isinstance(card, (SearchScreen, SimulationScreen, AirplayScreen)):
+		if isinstance(card, (SearchScreen, SimulationScreen, AirplayScreen, ApiScreen)):
 			if isinstance(card, AirplayScreen):
 				self.home.reread_airplay.disconnect(card.refresh)
 			if isinstance(card, SimulationScreen):
@@ -1033,7 +1315,7 @@ class MainWindow(QMainWindow):
 			del self.launched_indexings[full_audit]
 			self.indexings[full_audit].setEnabled(True)
 			self.ui.state_bar.showMessage(
-				_("{title} {finished}; “Refresh the tabs” (F5) shows its changes.").format(
+				_("{title} {finished}; F5 refreshes the tabs and shows its changes.").format(
 					title=TITLES[full_audit], finished=FINISHED[full_audit]
 				)
 			)
@@ -1073,7 +1355,17 @@ class MainWindow(QMainWindow):
 				_("Card closed, its element is no longer in the database: “{title}”.").format(title=title)
 			)
 
-	def _preferences(self, kind: preferences.Kind = preferences.SERVICE) -> None:
+	def _ask_preferences(self, kind: preferences.Kind) -> None:
+		"""Les paramètres du service, le service installé, demandent d'abord le mot de passe d'un administrateur, par
+		polkit : sans lui, la fenêtre s'ouvre en consultation (https://github.com/dascritch/machincast/issues/603). Les
+		préférences de l'interface, ou un poste sans le service, s'ouvrent aussitôt."""
+		self.broadcast.reread_service()
+		if (kind != preferences.SERVICE) or (not self.broadcast.service.installed):
+			self._preferences(kind)
+			return
+		self.administrator.ask()
+
+	def _preferences(self, kind: preferences.Kind = preferences.SERVICE, *, read_only: bool = False) -> None:
 		"""Les préférences réglées s'enregistrent dans le fichier de configuration, puis valent pour les fiches
 		ouvertes ensuite ; un fichier qui ne s'écrit pas les laisse inchangées, et la barre d'état le dit. Un seuil de
 		silence changé relance l'audit complet (https://github.com/dascritch/machincast/issues/401). kind : la fenêtre
@@ -1098,12 +1390,27 @@ class MainWindow(QMainWindow):
 			backup_directory=control.maintenance_backups(self.configuration),
 			notes=installation_notes.settings(self.configuration).notes,
 			team_link=installation_notes.settings(self.configuration).team_link,
+			intranet=preferences.intranet(self.configuration),
+			plugins=preferences.plugins_enabled(self.configuration),
+			inputs=audio.inputs,
+			blank_cards=preferences.blank_cards(),
 		)
+		# Les plugins proposés, dans les paramètres du service (https://github.com/dascritch/machincast/issues/587).
+		offered: list[plugins_page.Offered] = []
+		if kind == preferences.SERVICE:
+			offered = self._offered_plugins()
 		# L'état du service, lu à l'ouverture : en marche, la carte de l'antenne ne se choisit pas
 		# (https://github.com/dascritch/machincast/issues/339).
 		self.broadcast.reread_service()
 		settings = dialogs.set_preferences(
-			self, shown_list, audio.output, self.broadcast.service, kind, configuration=self.configuration
+			self,
+			shown_list,
+			audio.output,
+			self.broadcast.service,
+			kind,
+			configuration=self.configuration,
+			offered=offered,
+			read_only=read_only,
 		)
 		if settings is None:
 			return
@@ -1118,6 +1425,19 @@ class MainWindow(QMainWindow):
 			)
 			return
 		text = self.apply_preferences(settings)
+		installed = plugins_page.newly_enabled(offered, shown_list.plugins, settings.plugins)
+		if installed != []:
+			# Les plugins activés s'installent, leurs tables créées après une sauvegarde : la barre d'état dira la fin.
+			text = self.plugin_installer.start(
+				installed, self.configuration, control.maintenance_backups(self.configuration)
+			)
+		if preferences.inputs_changed(shown_list, settings):
+			text = " ".join([text, *self._input_feeds(settings.inputs)]).strip()
+			self._reserve_inputs()
+		if preferences.intranet_changed(shown_list, settings):
+			# Le serveur intranet prend ses réglages (https://github.com/dascritch/machincast/issues/538).
+			chosen = settings.intranet
+			self.intranet_switch.apply(enabled=chosen.enabled, addresses=network.to_give(chosen.address, chosen.port))
 		if not preferences.service_changed(shown_list, settings):
 			self.statusBar().showMessage(text)
 			return
@@ -1130,6 +1450,54 @@ class MainWindow(QMainWindow):
 			return
 		self.statusBar().showMessage(text)
 
+	def _input_feeds(self, inputs: Sequence[AudioInput]) -> list[str]:
+		"""Chaque entrée nouvelle a son feed et son stream, une entrée renommée renomme son feed
+		(https://github.com/dascritch/machincast/issues/623) ; ce que la barre d'état en dira."""
+		try:
+			said = input_feeds.synchronise(self.connection, inputs)
+		except psycopg.Error as error:
+			return [_("Feeds of the audio inputs not saved: {error}").format(error=error)]
+		self.broadcast.modified_grid()
+		return said
+
+	def _reserve_inputs(self) -> None:
+		"""Le service installé, les entrées audio enregistrées se réservent aussitôt à son PipeWire ; la barre d'état dira
+		ce qu'il en est (https://github.com/dascritch/machincast/issues/622). Sans service, elles restent dans la
+		session."""
+		assert self.configuration is not None
+		self.broadcast.reread_service()
+		if self.broadcast.service.installed:
+			self.input_reservation.start(self.configuration)
+
+	def _plugins_configuration(self) -> Configuration | None:
+		"""La configuration, pour les plugins ; None si elle ne se lit pas."""
+		if self.configuration is None:
+			return None
+		try:
+			return load(self.configuration)
+		except InvalidConfiguration:
+			return None
+
+	def _offered_plugins(self) -> list[plugins_page.Offered]:
+		configuration = self._plugins_configuration()
+		if configuration is None:
+			return []
+		return plugins_page.offered(configuration)
+
+	def _fill_plugins_menu(self) -> None:
+		if not lost.alive(self.plugins_menu, "Plugins"):
+			return
+		configuration = self._plugins_configuration()
+		if configuration is None:
+			self.plugins_menu.clear()
+			self.plugins_menu.addAction(plugins_page.NONE_ENABLED).setEnabled(False)
+			return
+		plugins_page.fill_menu(self.plugins_menu, configuration, self.open_plugin)
+
+	def open_plugin(self, plugin: plugins_page.Offered) -> None:
+		"""La fenêtre du plugin : son nom, sa version, sa description et ses réglages."""
+		plugins_page.PluginWindow(plugin, self, self._plugins_configuration()).exec()
+
 	def apply_preferences(self, settings: preferences.Settings) -> str:
 		"""Les réglages valent dans l'interface ; ce qu'en dit la barre d'état."""
 		assert self.configuration is not None
@@ -1138,6 +1506,7 @@ class MainWindow(QMainWindow):
 		preferences.define_retention(settings.retention)
 		self._show_team_link()
 		preferences.define_table_rows(settings.table_rows)
+		preferences.define_blank_cards(settings.blank_cards)
 		self.daily = settings.daily
 		new_threshold = settings.silence_threshold != self.silence_threshold
 		self.silence_threshold = settings.silence_threshold
@@ -1152,7 +1521,9 @@ class MainWindow(QMainWindow):
 		output = (settings.output) or (audio.output)
 		if (settings.on_air != audio.device) or (output != audio.output):
 			text = _("the default crossfades and the on-air device")
-		self.audio = dataclasses.replace(audio, output=output, device=settings.on_air, preview=settings.preview)
+		self.audio = dataclasses.replace(
+			audio, output=output, device=settings.on_air, preview=settings.preview, inputs=settings.inputs
+		)
 		if self.preview is not None:
 			# La pré-écoute repart des nouveaux périphériques à sa prochaine ouverture.
 			self.preview.close()
@@ -1183,6 +1554,21 @@ class MainWindow(QMainWindow):
 		if self._index(full_audit=True):
 			return _("Silence threshold changed: full audit launched, in its own window.")
 		return _("Silence threshold changed: full audit impossible, Machin indexer could not be launched.")
+
+	def show_status(self) -> None:
+		"""Le statut coloré de la diffusion, sur l'onglet Antenne, et le titre de la fenêtre, selon le service et l'état
+		de la diffusion (https://github.com/dascritch/machincast/issues/495)."""
+		installed = self.broadcast.service.installed
+		broadcasting = self.home.state.state == "playing"
+		self.home.ui.state_frame.setStyleSheet(broadcast_status.style(installed=installed, broadcasting=broadcasting))
+		self._show_monitor()
+		indicator = broadcast_status.NOT_BROADCASTING
+		# Un blanc à l'antenne garde le témoin de couleur : la diffusion tourne, sans rien à jouer.
+		if self.home.state.state in broadcast_status.ON_AIR_STATES:
+			indicator = INCOMPLETE_SERVICE
+			if installed:
+				indicator = INSTALLED_SERVICE
+		self.setWindowTitle(broadcast_status.window_title(indicator, self.station))
 
 	def _flag_on_air(self) -> None:
 		"""Sans périphérique d'antenne, sur une vraie sortie, Machin player refuse de diffuser : la barre d'état le
