@@ -44,6 +44,7 @@ Machin player --simulation "2026-10-20 06:00" "2026-10-21 06:00" --seed 42 --nam
 | `--seed N` | Seed of the randomness: the same seed gives the same simulation, random draws included. Without a seed, each simulation draws differently. |
 | `--name NAME` | Name of the files produced, without extension or `/`. By default, `simulation-` followed by the start and end dates, for instance `simulation-2026-10-20T0600-2026-10-20T2200`. |
 | `--directory DIRECTORY` | Directory where to write the files produced ([#37](https://github.com/dascritch/machincast/issues/37)). By default, that of `outputs.csv` of the configuration. The simulation screen of the interface uses it for its temporary directory. |
+| `--temporary` | Temporary files produced: they do not go into the [list of the files created by MachinCast](configuration.md#files-created-by-machincast) ([#652](https://github.com/dascritch/machincast/issues/652)). The simulation screen of the interface uses it, with `--directory`. Without it, the three files are written into it, and a file of the same name that is not in it is never replaced: the simulation stops with code 1. |
 
 - **Nothing is written to the database**, in the strict sense: the simulation reads the production database in a read-only transaction, where PostgreSQL refuses any writing. It starts from the real state, that is the position in each list, the cycle of each random bank and the number of plays of each sound, then keeps its own plays in memory. A sound that would reach its maximum of plays during the simulation is noted as expired in the simulation only.
 - **No sound is played**, and the audio output is not opened: a simulation can run during the broadcast, on the same machine. It only lasts a few seconds for a day.
@@ -56,7 +57,7 @@ Machin player --simulation "2026-10-20 06:00" "2026-10-21 06:00" --seed 42 --nam
 
   The artist and the title are hidden there as on the public page (see [Outputs of the broadcast](configuration.md#outputs-of-the-broadcast)), and the location of each file, given everywhere, lets one check what will be played. A file of the same name is replaced.
 - **Messages**: the simulated warnings and incidents are also shown as they come on the error output, dated and prefixed with `simulation:`. The summary, with the number of plays, warnings and incidents and the paths of the files, is shown at the end.
-- **Exit codes**: 0 once the simulation is finished, even with warnings; 1 if the database is unreachable or if the files cannot be written; 2 for an invalid period or name, or for `--seed`, `--name` or `--directory` without `--simulation`.
+- **Exit codes**: 0 once the simulation is finished, even with warnings; 1 if the database is unreachable or if the files cannot be written; 2 for an invalid period or name, or for `--seed`, `--name`, `--directory` or `--temporary` without `--simulation`.
 
 ## State of the broadcast for the interface
 
@@ -105,10 +106,12 @@ The measurements, and the state of the reports to GStreamer and elsewhere, are i
 
 Each play on air is noted in the broadcast history, the **airplay** ([#17](https://github.com/dascritch/machincast/issues/17)):
 
-- two rows per play, one at the start and one at the end, linked together;
+- one row per play, its start, then its end, empty while it plays ([#674](https://github.com/dascritch/machincast/issues/674));
 - the location, the artist and the title of the sound, **as they were at the time of the play**, even if they are modified afterwards or if the sound is deleted;
 - the bank that provided the sound, the event and the element of its list;
-- on the end row, the duration actually broadcast, and whether the playback went without an incident. A sound cut short by the start of an event is not an incident.
+- at the end of the play, the duration actually broadcast, and whether the playback went without an incident. A sound cut short by the start of an event is not an incident.
+
+A play left without an end, Machin player stopped abruptly (power cut, killed process), is closed at the next start, before any other action: it ends at the latest at the end of its sound, and the log notes the **player interrupted** incident.
 
 The **log** notes the operations of the playout program, with their time, their level and what they concern (sound, bank, event):
 
