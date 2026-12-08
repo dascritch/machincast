@@ -68,8 +68,10 @@ def launch(
 		return INVALID_CONFIGURATION_CODE
 	# Les fichiers que le binaire crée, et les seuls qu'il touche (https://github.com/dascritch/machincast/issues/652).
 	created_files.use(configuration.path)
-	# Le premier jour de la semaine, pour tout le binaire (https://github.com/dascritch/machincast/issues/762).
+	# Le premier jour de la semaine (https://github.com/dascritch/machincast/issues/762) et le début d'un jour du
+	# calendrier (https://github.com/dascritch/machincast/issues/787), pour tout le binaire.
 	week.configure(configuration.grid.first_day)
+	week.configure_day(configuration.grid.day_start)
 	given = sys.argv[1:]
 	if arguments is not None:
 		given = list(arguments)

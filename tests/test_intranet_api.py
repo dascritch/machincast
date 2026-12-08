@@ -26,6 +26,7 @@ from machincast.configuration import PROJECT_DIRECTORY
 from machincast.configuration import Intranet as Settings
 from machincast.database import Role, open_connection
 from machincast.player.state import StateSocket
+from machincast.shared import week
 from machincast.shortcut import ICON
 from machincast.webserver import agenda, home, sessions
 from machincast.webserver.api import ApiV1
@@ -626,7 +627,9 @@ def grid_hours(api: Api, first: str, last: str, opening: str) -> None:
 	text = _page(api)
 	hours = re.findall(r'<text class="heure"[^>]*>(\d\d:\d\d)</text>', text)
 	assert (hours[0], hours[-1], len(hours)) == (first, last, 24)
-	assert f'id="grille" data-premiere-heure="{int(opening[:2])}"' in text
+	# La grille s'ouvre à cette heure, à sa place depuis le début d'un jour (https://github.com/dascritch/machincast/issues/787).
+	place = (int(opening[:2]) - week.day_start()) % 24
+	assert f'id="grille" data-premiere-heure="{place}"' in text
 
 
 @then(parsers.parse("le « {day} » est aujourd'hui, l'heure actuelle à {moment}"))
@@ -641,7 +644,7 @@ def today(api: Api, day: str, moment: str) -> None:
 	line = re.search(r'<line class="maintenant" x1="(?P<x>[\d.]+)%"[^>]* y1="(?P<y>[\d.]+)%"', text)
 	assert line is not None
 	assert round(float(line["x"]) * 7 / 100) == _days(api).index(day)
-	assert _clock(float(line["y"]) / 100 * MINUTES) == moment
+	assert _clock((float(line["y"]) / 100 * MINUTES + week.day_start() * 60) % MINUTES) == moment
 
 
 @then(parsers.re(r"la bande de la journée entière du « (?P<day>[^»]+) » montre (?P<names>.+)"))
@@ -694,6 +697,24 @@ def block_without_details(api: Api, name: str, day: str) -> None:
 	inside = _named(_blocks(_group(api, "jour", day)), name)["inside"]
 	assert "dt-start" not in inside, inside
 	assert "p-category" not in inside, inside
+
+
+@when(parsers.parse("l'horloge de l'intranet avance de {hours:d} h {minutes:d}"))
+def clock_advances(api: Api, hours: int, minutes: int) -> None:
+	pages = api.extra["pages"]
+	assert isinstance(pages, Pages)
+	clock = pages.clock
+	assert isinstance(clock, FixedClock)
+	clock.advance(timedelta(hours=hours, minutes=minutes))
+
+
+@then(parsers.parse("le bloc « {name} » du « {day} » commence le « {moment} », en hCalendar"))
+def block_start(api: Api, name: str, day: str, moment: str) -> None:
+	"""Le début d'un jour n'est que d'affichage : un bloc garde son jour et son heure
+	(https://github.com/dascritch/machincast/issues/787)."""
+	inside = _named(_blocks(_group(api, "jour", day)), name)["inside"]
+	expected = datetime.fromisoformat(moment).astimezone().isoformat()
+	assert f'class="dtstart dt-start" datetime="{expected}"' in inside, inside
 
 
 @then(parsers.parse("le bloc « {name} » du « {day} » dit ses heures « {hours} » et sa priorité « {category} »"))

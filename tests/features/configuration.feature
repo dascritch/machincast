@@ -246,15 +246,15 @@ Fonctionnalité: Fichier de configuration
 			| "system"  | le premier jour de la semaine est réglé sur « system »                      |
 			| "samedi"  | le chargement échoue avec un message qui mentionne "system, monday, sunday" |
 
-	# ─── Début du jour du calendrier (https://github.com/dascritch/machincast/issues/756) ─────────────────
+	# ─── Début d'un jour du calendrier (https://github.com/dascritch/machincast/issues/787) ─────────────────
 
-	Scénario: Sans clé interface.day_start, un jour du calendrier commence à 0 h
-		Étant donné une configuration valide où la clé "interface.day_start" est absente
+	Scénario: Sans clé grid.day_start, un jour du calendrier commence à 0 h
+		Étant donné une configuration valide où la clé "grid.day_start" est absente
 		Quand je charge la configuration
 		Alors un jour du calendrier commence à 0 h
 
-	Plan du scénario: La clé interface.day_start donne l'heure où commence un jour du calendrier, 0, 2, 4 ou 6
-		Étant donné une configuration valide où la clé "interface.day_start" vaut <valeur>
+	Plan du scénario: La clé grid.day_start donne l'heure où commence un jour du calendrier, 0, 2, 4 ou 6
+		Étant donné une configuration valide où la clé "grid.day_start" vaut <valeur>
 		Quand je charge la configuration
 		Alors <résultat>
 
@@ -267,6 +267,11 @@ Fonctionnalité: Fichier de configuration
 			| 3      | le chargement échoue avec un message qui mentionne "0, 2, 4, 6" |
 			| "4"    | le chargement échoue avec un message qui mentionne "0, 2, 4, 6" |
 			| true   | le chargement échoue avec un message qui mentionne "0, 2, 4, 6" |
+
+	Scénario: Le début d'un jour n'est plus une clé de la section [interface]
+		Étant donné une configuration valide où la clé "interface.day_start" vaut 4
+		Quand je charge la configuration
+		Alors le chargement échoue avec un message qui mentionne "interface.day_start"
 
 	# ─── Détection de silence (https://github.com/dascritch/machincast/issues/146) ─────────────────
 

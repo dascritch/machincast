@@ -271,7 +271,6 @@ class MainWindow(QMainWindow):
 		"""L'heure de la tâche quotidienne, que règlent les paramètres du service
 		(https://github.com/dascritch/machincast/issues/455)."""
 		preferences.define_table_rows(((interface) or (Interface())).table_rows)
-		preferences.define_day_start(((interface) or (Interface())).day_start)
 		self.silence_threshold = ((silences) or (Silences())).threshold
 		self.dead_air = (dead_air) or (DeadAirSettings())
 		"""Blanc dans un sonore, que montrent les préférences (https://github.com/dascritch/machincast/issues/122)."""
@@ -1396,8 +1395,8 @@ class MainWindow(QMainWindow):
 			plugins=preferences.plugins_enabled(self.configuration),
 			inputs=audio.inputs,
 			blank_cards=preferences.blank_cards(),
-			first_day=preferences.first_day(self.configuration),
-			day_start=preferences.day_start(),
+			first_day=preferences.grid(self.configuration).first_day,
+			day_start=preferences.grid(self.configuration).day_start,
 		)
 		# Les plugins proposés, dans les paramètres du service (https://github.com/dascritch/machincast/issues/587).
 		offered: list[plugins_page.Offered] = []
@@ -1511,10 +1510,10 @@ class MainWindow(QMainWindow):
 		self._show_team_link()
 		preferences.define_table_rows(settings.table_rows)
 		preferences.define_blank_cards(settings.blank_cards)
-		# Le premier jour de la semaine (https://github.com/dascritch/machincast/issues/762) et le début du jour
-		# (https://github.com/dascritch/machincast/issues/756) valent aussitôt dans le calendrier.
+		# Le premier jour de la semaine (https://github.com/dascritch/machincast/issues/762) et le début d'un jour
+		# (https://github.com/dascritch/machincast/issues/787) valent aussitôt dans le calendrier.
 		week.configure(settings.first_day)
-		preferences.define_day_start(settings.day_start)
+		week.configure_day(settings.day_start)
 		self.calendar.realign()
 		self.daily = settings.daily
 		new_threshold = settings.silence_threshold != self.silence_threshold

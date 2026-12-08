@@ -165,6 +165,16 @@ The even and odd weeks of the plugin of the alternating shows remain those of th
 first_day = "sunday"
 ```
 
+`grid.day_start` ([#787](https://github.com/dascritch/machincast/issues/787)) says at which hour a day of the displayed calendar starts, in the interface and on the `/calendar` page of the intranet: `0` (midnight, by default), `2`, `4` or `6`; another value is refused (code 2).
+A day then runs from this hour to the same hour the next day: a night of programming reads in one piece, with the evening before it.
+It is a display setting only: a show set on Monday at 2 h, when a day starts at 4 h, does start on Monday at 2 h, and is drawn in Sunday's column. The grid, the playout, the API and the documents of the plugins do not depend on it.
+The interface sets it too, **Grille** page of the broadcast service settings, under the first day of the week: it takes it at once, Machin webserver at its next start.
+
+```toml
+[grid]
+day_start = 4
+```
+
 ## Rights of each program in the database
 
 Each program acts in the database with its own rights: the account that launches it has access to nothing by itself, and the program assumes its PostgreSQL role from the connection. A program therefore cannot do more than what follows, even launched by an account that has the four roles.

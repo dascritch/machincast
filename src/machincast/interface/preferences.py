@@ -51,7 +51,6 @@ from machincast.blank_cards import BlankCards
 from machincast.clock import Clock, SystemClock
 from machincast.configuration import (
 	DAILY,
-	DAY_STARTS,
 	MINIMUM_TABLE_ROWS,
 	RETENTION,
 	SILENCE_THRESHOLD,
@@ -62,6 +61,7 @@ from machincast.configuration import (
 	DeadAirSettings,
 	FirstLogin,
 	Granularity,
+	Grid,
 	Intranet,
 	InvalidConfiguration,
 	SecondFactor,
@@ -181,7 +181,7 @@ class Settings:
 	first_day: str = week.SYSTEM
 	"""grid.first_day : le premier jour de la semaine (https://github.com/dascritch/machincast/issues/762)."""
 	day_start: int = 0
-	"""interface.day_start : l'heure où commence un jour du calendrier (https://github.com/dascritch/machincast/issues/756)."""
+	"""grid.day_start : l'heure où commence un jour du calendrier (https://github.com/dascritch/machincast/issues/787)."""
 	"""backup.directory : où l'export et la maintenance écrivent leur sauvegarde
 	(https://github.com/dascritch/machincast/issues/347)."""
 
@@ -216,7 +216,6 @@ _current_list = Crossfades()
 _retention = RETENTION
 _table_rows = TABLE_ROWS
 _blank_cards = BlankCards()
-_day_start = 0
 
 
 DEMONSTRATION = (30.0, 3.0, 4.0)
@@ -254,24 +253,6 @@ def define_table_rows(rows: int) -> None:
 	_table_rows = rows
 
 
-def day_start() -> int:
-	"""L'heure où commence un jour du calendrier, dans la session : 0, 2, 4 ou 6
-	(https://github.com/dascritch/machincast/issues/756)."""
-	return _day_start
-
-
-def define_day_start(hour: int) -> None:
-	global _day_start
-	_day_start = hour
-
-
-def hour_text(hour: int) -> str:
-	"""« 04:00 », et « 00:00 (minuit) » pour 0 h : un choix du début du jour."""
-	if hour == 0:
-		return _("00:00 (midnight)")
-	return f"{hour:02d}:00"
-
-
 def blank_cards() -> BlankCards:
 	"""Les valeurs d'une nouvelle fiche, dans la session (https://github.com/dascritch/machincast/issues/667)."""
 	return _blank_cards
@@ -282,25 +263,31 @@ def define_blank_cards(blank: BlankCards) -> None:
 	_blank_cards = blank
 
 
-def _write_grid(document: tomlkit.TOMLDocument, first_day: str) -> None:
-	"""grid.first_day : celui du système ne s'écrit pas dans un fichier qui ne donne pas de section [grid]
-	(https://github.com/dascritch/machincast/issues/762)."""
+def _write_grid(document: tomlkit.TOMLDocument, first_day: str, day_start: int) -> None:
+	"""grid.first_day (https://github.com/dascritch/machincast/issues/762) et grid.day_start
+	(https://github.com/dascritch/machincast/issues/787) : une valeur par défaut, celle du système ou minuit, ne s'écrit
+	pas dans une section qui ne donne pas sa clé ; ni la section, si elle manque."""
 	section = document.get("grid")
-	if (section is None) and (first_day == week.SYSTEM):
+	written = []
+	for key, value, default in (("first_day", first_day, week.SYSTEM), ("day_start", day_start, 0)):
+		if ((section is not None) and (key in section)) or (value != default):
+			written.append((key, value))
+	if written == []:
 		return
 	if section is None:
 		document.add("grid", tomlkit.table())
 		section = document["grid"]
 	assert isinstance(section, tomlkit.items.Table)
-	section["first_day"] = first_day
+	for key, value in written:
+		section[key] = value
 
 
-def first_day(path: Path) -> str:
-	"""grid.first_day du fichier ; celui du système s'il ne se lit pas."""
+def grid(path: Path) -> Grid:
+	"""La section [grid] du fichier ; ses valeurs par défaut s'il ne se lit pas."""
 	try:
-		return load(path).grid.first_day
+		return load(path).grid
 	except InvalidConfiguration:
-		return week.SYSTEM
+		return Grid()
 
 
 def _write_blank_cards(document: tomlkit.TOMLDocument, blank: BlankCards) -> None:
@@ -476,8 +463,7 @@ def copy_configuration(configuration: Path, directory: Path) -> Path:
 
 
 def _write_interface(document: tomlkit.TOMLDocument, settings: Settings) -> None:
-	"""La section [interface] : voyant, suggestions, lignes des tableaux, icône, document et lien de l'équipe, début du
-	jour du calendrier."""
+	"""La section [interface] : voyant, suggestions, lignes des tableaux, icône, document et lien de l'équipe."""
 	if "interface" not in document:
 		document.add("interface", tomlkit.table())
 	section_interface = document["interface"]
@@ -487,9 +473,6 @@ def _write_interface(document: tomlkit.TOMLDocument, settings: Settings) -> None
 	# Le nombre par défaut ne s'écrit pas dans une section qui ne le donne pas.
 	if ("table_rows" in section_interface) or (settings.table_rows != TABLE_ROWS):
 		section_interface["table_rows"] = settings.table_rows
-	# Minuit ne s'écrit pas non plus dans une section qui ne donne pas l'heure (https://github.com/dascritch/machincast/issues/756).
-	if ("day_start" in section_interface) or (settings.day_start != 0):
-		section_interface["day_start"] = settings.day_start
 	if settings.icon is not None:
 		section_interface["icon"] = str(settings.icon)
 	else:
@@ -574,7 +557,7 @@ def write(path: Path, settings: Settings) -> None:
 	dead_air["fallback"] = settings.dead_air.fallback
 	_write_interface(document, settings)
 	_write_blank_cards(document, settings.blank_cards)
-	_write_grid(document, settings.first_day)
+	_write_grid(document, settings.first_day, settings.day_start)
 	created_files.write_text(path, tomlkit.dumps(document))
 
 
@@ -676,10 +659,6 @@ class PreferencesWindow(QDialog):
 		ui.suggestions.setChecked(all_.suggestions)
 		ui.table_rows.setMinimum(MINIMUM_TABLE_ROWS)
 		ui.table_rows.setValue(all_.table_rows)
-		# Le début du jour du calendrier (https://github.com/dascritch/machincast/issues/756).
-		for hour in DAY_STARTS:
-			ui.day_start.addItem(hour_text(hour), hour)
-		ui.day_start.setCurrentIndex(max(ui.day_start.findData(all_.day_start), 0))
 		self.icon = all_.icon
 		self._show_icon()
 		self._flag("")
@@ -721,11 +700,13 @@ class PreferencesWindow(QDialog):
 		if kind == INTERFACE:
 			self.blank_cards_page = BlankCardsPage(all_.blank_cards)
 			ui.pages.addTab(self.blank_cards_page, _("Blank cards"))
-		# Le premier jour de la semaine, dans les paramètres du service (https://github.com/dascritch/machincast/issues/762).
+		# Le premier jour de la semaine (https://github.com/dascritch/machincast/issues/762) et le début d'un jour
+		# (https://github.com/dascritch/machincast/issues/787), dans les paramètres du service.
 		self.given_first_day = all_.first_day
+		self.given_day_start = all_.day_start
 		self.week_page: WeekPage | None = None
 		if kind == SERVICE:
-			self.week_page = WeekPage(all_.first_day)
+			self.week_page = WeekPage(all_.first_day, all_.day_start)
 			ui.pages.addTab(self.week_page, _("Grid"))
 		# Les plugins, dans les paramètres du service seulement (https://github.com/dascritch/machincast/issues/587).
 		self.enabled_plugins = all_.plugins
@@ -1055,13 +1036,18 @@ class PreferencesWindow(QDialog):
 			self._inputs(),
 			self._blank_cards(),
 			self._first_day(),
-			int(ui.day_start.currentData()),
+			self._day_start(),
 		)
 
 	def _first_day(self) -> str:
 		if self.week_page is None:
 			return self.given_first_day
 		return self.week_page.chosen()
+
+	def _day_start(self) -> int:
+		if self.week_page is None:
+			return self.given_day_start
+		return self.week_page.chosen_day_start()
 
 	def _blank_cards(self) -> BlankCards:
 		if self.blank_cards_page is None:

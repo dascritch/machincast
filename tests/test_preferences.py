@@ -1195,17 +1195,24 @@ def grid_section(written_configuration: Path, outcome: str) -> None:
 	if outcome == "n'existe pas":
 		assert "grid" not in document
 		return
+	# Le début d'un jour, sans guillemets (https://github.com/dascritch/machincast/issues/787).
+	hour = re.fullmatch(r"donne day_start = (\d)", outcome)
+	if hour is not None:
+		assert document["grid"]["day_start"] == int(hour.group(1))
+		assert "first_day" not in document["grid"]
+		return
 	found = re.fullmatch(r'donne first_day = "(\w+)"', outcome)
 	assert found is not None, outcome
 	assert document["grid"]["first_day"] == found.group(1)
 
 
-# ─── Début du jour du calendrier (https://github.com/dascritch/machincast/issues/756) ───
+# ─── Début d'un jour du calendrier (https://github.com/dascritch/machincast/issues/787) ───
 
 
 @when(
 	parsers.re(
-		r"la fenêtre des (?P<kind>préférences de l'interface|paramètres du service) s'ouvre sur le début du jour à (?P<hour>\d+) h"
+		r"la fenêtre des (?P<kind>préférences de l'interface|paramètres du service) s'ouvre sur le début du jour à"
+		r" (?P<hour>\d+) h"
 	)
 )
 def open_on_day_start(opened: Opened, parent: QWidget, kind: str, hour: str) -> None:
@@ -1218,19 +1225,17 @@ def open_on_day_start(opened: Opened, parent: QWidget, kind: str, hour: str) -> 
 
 @then(parsers.re(r"le début d'un jour se choisit parmi (?P<offered>.+), et montre « (?P<shown>[^»]+) »$"))
 def day_start_choices(opened: Opened, offered: str, shown: str) -> None:
-	field = the_window(opened).ui.day_start
+	field = _week_page(opened).day_start
 	texts = []
 	for index in range(field.count()):
 		texts.append(field.itemText(index))
 	assert texts == re.findall(r"« ([^»]+) »", offered)
 	assert field.currentText() == shown
-	ui = the_window(opened).ui
-	assert (ui.page_interface.isAncestorOf(field)) and (ui.pages.indexOf(ui.page_interface) >= 0)
 
 
 @when(parsers.parse("j'y choisis le début d'un jour « {text} »"))
 def choose_day_start(opened: Opened, text: str) -> None:
-	field = the_window(opened).ui.day_start
+	field = _week_page(opened).day_start
 	index = field.findText(text)
 	assert index >= 0, text
 	field.setCurrentIndex(index)
@@ -1245,17 +1250,6 @@ def given_day_start(opened: Opened, hour: int) -> None:
 @when(parsers.parse("les préférences y sont écrites avec le début du jour à {hour:d} h"))
 def write_day_start(written_configuration: Path, hour: int) -> None:
 	preferences.write(written_configuration, Settings(Crossfades(), None, TEST_PREVIEW, day_start=hour))
-
-
-@then(parsers.re(r"la section \[interface\] du fichier (?P<outcome>.+)$"))
-def interface_section(written_configuration: Path, outcome: str) -> None:
-	section = tomllib.loads(written_configuration.read_text(encoding="utf-8")).get("interface", {})
-	if outcome == "n'a pas de clé day_start":
-		assert "day_start" not in section
-		return
-	found = re.fullmatch(r"donne day_start = (\d)", outcome)
-	assert found is not None, outcome
-	assert section["day_start"] == int(found.group(1))
 
 
 # ─── Sauvegarde (https://github.com/dascritch/machincast/issues/347) ───

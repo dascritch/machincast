@@ -165,6 +165,16 @@ Les semaines paires et impaires du plugin des émissions en alternance restent c
 first_day = "sunday"
 ```
 
+`grid.day_start` ([#787](https://github.com/dascritch/machincast/issues/787)) dit à quelle heure commence un jour du calendrier affiché, dans l'interface et la page `/calendar` de l'intranet : `0` (minuit, par défaut), `2`, `4` ou `6` ; une autre valeur est refusée (code 2).
+Un jour va alors de cette heure à la même heure le lendemain : une nuit de programmation se lit d'un seul tenant, avec la soirée qui la précède.
+Ce n'est qu'un réglage d'affichage : une émission calée le lundi à 2 h, quand un jour commence à 4 h, commence bien le lundi à 2 h, et se dessine dans la colonne du dimanche. La grille, la diffusion, l'API et les documents des plugins n'en dépendent pas.
+L'interface le règle aussi, page **Grille** des paramètres du service, sous le premier jour de la semaine : elle le prend aussitôt, Machin webserver à son prochain démarrage.
+
+```toml
+[grid]
+day_start = 4
+```
+
 ## Droits de chaque programme dans la base
 
 Chaque programme agit dans la base avec ses propres droits : le compte qui le lance n'a accès à rien par lui-même, et le programme endosse son rôle PostgreSQL dès la connexion. Un programme ne peut donc pas faire plus que ce qui suit, même lancé par un compte qui a les quatre rôles.

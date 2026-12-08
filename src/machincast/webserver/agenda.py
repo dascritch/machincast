@@ -39,14 +39,20 @@ def items(found: list[dict[str, Any]], now: datetime) -> list[dict[str, Any]]:
 	return layer
 
 
-def week(connection: Connection, first: date, now: datetime) -> list[dict[str, Any]]:
-	"""Les morceaux de l'agenda de la semaine de first, tels qu'ils sont à now."""
-	return items(calendar.entries(connection, first, first + timedelta(days=calendar.WEEK)), now)
+def week(connection: Connection, first: date, now: datetime, *, day_start: int = 0) -> list[dict[str, Any]]:
+	"""Les morceaux de l'agenda de la semaine de first, tels qu'ils sont à now ; ses jours commencent à day_start
+	(https://github.com/dascritch/machincast/issues/787)."""
+	last = first + timedelta(days=calendar.WEEK)
+	return items(calendar.entries(connection, first, last, day_start=day_start), now)
 
 
-def render(layer: list[dict[str, Any]], first: date, now: datetime, *, details: bool = False) -> str:
+def render(
+	layer: list[dict[str, Any]], first: date, now: datetime, *, details: bool = False, day_start: int = 0
+) -> str:
 	"""L'agenda de la semaine de first, en grille horaire (agenda.html.jinja) ; avec details, chaque bloc dit aussi ses
-	heures et sa priorité (https://github.com/dascritch/machincast/issues/717)."""
+	heures et sa priorité (https://github.com/dascritch/machincast/issues/717) ; ses jours commencent à day_start
+	(https://github.com/dascritch/machincast/issues/787)."""
 	return rendering.render(
-		"agenda.html.jinja", grid=rendering.html(hour_grid.week(layer, first, now, details=details))
+		"agenda.html.jinja",
+		grid=rendering.html(hour_grid.week(layer, first, now, details=details, day_start=day_start)),
 	)

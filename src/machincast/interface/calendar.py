@@ -3,10 +3,12 @@ https://github.com/dascritch/machincast/issues/118, spec § 8.2).
 
 Un onglet de la fenêtre, ouvert depuis le menu « Affichage », qui montre à la fois ce qui est prévu et ce qui a été
 diffusé, en vue semaine (du premier jour de la semaine, https://github.com/dascritch/machincast/issues/762) ou en vue
-jour, jusqu'à 28 jours après aujourd'hui. Un jour va de 0 h à 24 h, ou de l'heure choisie dans les préférences de
-l'interface, 2 h, 4 h ou 6 h, à la même heure le lendemain (preferences.day_start,
-https://github.com/dascritch/machincast/issues/756) : une nuit de programmation se lit d'un seul tenant, avec la
-soirée qui la précède ; le nom du jour, le trait de l'heure actuelle et les clics suivent ce décalage.
+jour, jusqu'à 28 jours après aujourd'hui. Un jour va de 0 h à 24 h, ou de l'heure réglée dans les paramètres du
+service, page « Grille », 2 h, 4 h ou 6 h, à la même heure le lendemain ([grid] day_start, machincast.shared.week,
+https://github.com/dascritch/machincast/issues/756, https://github.com/dascritch/machincast/issues/787) : une nuit de
+programmation se lit d'un seul tenant, avec la soirée qui la précède ; le nom du jour, le trait de l'heure actuelle et
+les clics suivent ce décalage. Il n'est que d'affichage : une émission du lundi à 2 h, dessinée dans la colonne du
+dimanche quand un jour commence à 4 h, commence toujours le lundi à 2 h.
 Il ne remonte pas avant la durée de péremption des préférences (https://github.com/dascritch/machincast/issues/269) :
 Machin purge efface de la base ce qui est plus vieux (https://github.com/dascritch/machincast/issues/268). En vue
 semaine, les jours d'avant sont grisés, vides.
@@ -225,21 +227,11 @@ def midnight(day: date) -> datetime:
 	return datetime.combine(day, time())
 
 
-def opening(day: date) -> datetime:
-	"""Le début d'un jour du calendrier : à minuit, ou à l'heure choisie (https://github.com/dascritch/machincast/issues/756) ;
-	il finit au début du jour suivant."""
-	return datetime.combine(day, time(preferences.day_start()))
-
-
-def grid_day(moment: datetime) -> date:
-	"""Le jour du calendrier où tombe un moment : à 2 h 30, la veille, quand le jour commence à 4 h."""
-	return (moment - timedelta(hours=preferences.day_start())).date()
-
-
-def hour_label(hour: int) -> str:
-	"""Le libellé de la hour-ième heure d'un jour du calendrier, depuis son début : « 04:00 » pour la première, quand
-	le jour commence à 4 h."""
-	return f"{(hour + preferences.day_start()) % 24:02d}:00"
+opening = weeks.opening
+"""Le début d'un jour du calendrier (https://github.com/dascritch/machincast/issues/756)."""
+grid_day = weeks.grid_day
+"""Le jour du calendrier où tombe un moment."""
+hour_label = weeks.hour_label
 
 
 def _cross(
@@ -509,7 +501,7 @@ class Calendar(QWidget):
 		self.connection = connection
 		self.clock = clock
 		self._week = True
-		self._day_start = preferences.day_start()
+		self._day_start = weeks.day_start()
 		"""L'heure où commence un jour, à la dernière lecture : realign garde l'heure du haut quand elle change."""
 		self._start = self._week_start(self._today())
 		self._blocks: list[Block] = []
@@ -737,7 +729,7 @@ class Calendar(QWidget):
 			for identifier, public_name in queries.public_names(self.connection):
 				public_names[int(str(identifier))] = text_or_none(public_name)
 			plays = read_plays(self.connection, de, a, midnight(self.first_day()))
-		self._blocks = split(plan(events, de, a, preferences.day_start()), days, public_names)
+		self._blocks = split(plan(events, de, a, weeks.day_start()), days, public_names)
 		self._strips = strips(plays, days, self.now())
 
 	def _apply_filter(self) -> None:
@@ -750,7 +742,7 @@ class Calendar(QWidget):
 		semaine qu'elle montrait, et la grille garde l'heure de son bord haut."""
 		if self._week:
 			self._start = self._week_start(self._start)
-		hour = preferences.day_start()
+		hour = weeks.day_start()
 		if hour != self._day_start:
 			self.top_hour = (self.top_hour + self._day_start - hour) % 24
 			self._day_start = hour

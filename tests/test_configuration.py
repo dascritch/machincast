@@ -217,8 +217,8 @@ def first_day_setting(context: Context, value: str) -> None:
 
 @then(parsers.parse("un jour du calendrier commence à {hour:d} h"))
 def day_start_setting(context: Context, hour: int) -> None:
-	"""https://github.com/dascritch/machincast/issues/756"""
-	assert configuration(context).interface.day_start == hour
+	"""https://github.com/dascritch/machincast/issues/787"""
+	assert configuration(context).grid.day_start == hour
 
 
 @then(parsers.parse('le fichier de configuration par défaut est "{name}" à la racine du dépôt'))

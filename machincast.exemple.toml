@@ -134,10 +134,6 @@ fallback = false
 # The web address of the team (local cloud, Gitlab, Jira, Drive…), starting with http:// or https://, that
 # Help → Team link… opens; none by default. Also set in the preferences, « Interface » page.
 # team_link = "https://cloud.radio.example/antenne"
-# The hour at which a day of the calendar starts (https://github.com/dascritch/machincast/issues/756): 0 (midnight, by
-# default), 2, 4 or 6. A day then runs until the same hour the next day: a night of programming reads in one piece,
-# with the evening before it. Also set in the preferences, « Interface » page.
-# day_start = 0
 
 [blank_cards]
 # What a new card starts from (https://github.com/dascritch/machincast/issues/667), set in Machin interface,
@@ -172,6 +168,12 @@ fallback = false
 # that of the locale of the computer (LC_TIME), Monday for the C or POSIX locale, which says nothing; "monday" or
 # "sunday" impose it. Also set in Machin interface, Fichier → Paramètres du service…, « Grille » page.
 # first_day = "system"
+# The hour at which a day of the calendar starts, in Machin interface and on the /calendar page of the intranet
+# (https://github.com/dascritch/machincast/issues/787): 0 (midnight, by default), 2, 4 or 6. A day then runs until the
+# same hour the next day: a night of programming reads in one piece, with the evening before it. Display only: a show
+# set on Monday at 2:00 still starts on Monday at 2:00, drawn in Sunday's column when a day starts at 4:00. Also set
+# in Machin interface, Fichier → Paramètres du service…, « Grille » page.
+# day_start = 0
 
 [schedule]
 # The tasks that install.sh --service installs (https://github.com/dascritch/machincast/issues/455). Optional section,

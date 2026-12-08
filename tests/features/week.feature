@@ -36,3 +36,10 @@ Fonctionnalité: Le premier jour de la semaine
 		Étant donné une configuration où la clé « grid.first_day » vaut « sunday »
 		Quand un binaire démarre avec cette configuration
 		Alors la semaine de ce binaire commence le dimanche
+
+	Scénario: Le début d'un jour du calendrier d'un binaire vient de sa configuration
+		https://github.com/dascritch/machincast/issues/787 : l'interface et Machin webserver le prennent à leur
+		démarrage.
+		Étant donné une configuration où la clé « grid.day_start » vaut « 4 »
+		Quand un binaire démarre avec cette configuration
+		Alors un jour du calendrier de ce binaire commence à 4 h

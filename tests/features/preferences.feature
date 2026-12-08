@@ -604,30 +604,30 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 			| monday  | donne first_day = "monday"    |
 			| system  | n'existe pas                  |
 
-	# ─── Début du jour du calendrier (https://github.com/dascritch/machincast/issues/756) ───
+	# ─── Début d'un jour du calendrier (https://github.com/dascritch/machincast/issues/787) ───
 
-	Scénario: La page « Interface » montre le début d'un jour du calendrier, et donne celui qui est choisi
-		Quand la fenêtre des préférences de l'interface s'ouvre sur le début du jour à 4 h
+	Scénario: La page « Grille » des paramètres du service montre le début d'un jour, et donne celui qui est choisi
+		Quand la fenêtre des paramètres du service s'ouvre sur le début du jour à 4 h
 		Alors le début d'un jour se choisit parmi « 00:00 (minuit) », « 02:00 », « 04:00 » et « 06:00 », et montre « 04:00 »
 		Quand j'y choisis le début d'un jour « 06:00 »
 		Et j'y clique sur « OK »
 		Alors elle a donné le début du jour à 6 h
 
-	Scénario: Les paramètres du service gardent le début du jour, sans le montrer
-		Quand la fenêtre des paramètres du service s'ouvre sur le début du jour à 4 h
+	Scénario: Les préférences de l'interface gardent le début d'un jour, sans le montrer
+		Quand la fenêtre des préférences de l'interface s'ouvre sur le début du jour à 4 h
 		Et j'y clique sur « OK »
 		Alors elle a donné le début du jour à 4 h
 
-	Plan du scénario: Le début du jour va dans la section [interface] ; minuit ne s'y écrit pas
+	Plan du scénario: Le début d'un jour va dans la section [grid] ; minuit n'en crée pas
 		Étant donné un fichier de configuration sans section [grid]
 		Quand les préférences y sont écrites avec le début du jour à <heure> h
-		Alors la section [interface] du fichier <clé>
+		Alors la section [grid] du fichier <section>
 
 		Exemples:
-			| heure | clé                       |
-			| 6     | donne day_start = 6       |
-			| 2     | donne day_start = 2       |
-			| 0     | n'a pas de clé day_start  |
+			| heure | section                  |
+			| 6     | donne day_start = 6      |
+			| 2     | donne day_start = 2      |
+			| 0     | n'existe pas             |
 
 	# ─── Sauvegarde (https://github.com/dascritch/machincast/issues/347) ───
 

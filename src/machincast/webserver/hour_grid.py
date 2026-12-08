@@ -2,9 +2,11 @@
 (https://github.com/dascritch/machincast/issues/580, machincast.interface.calendar).
 
 - Une colonne par jour, du premier jour de la semaine au dernier, lundi ou dimanche selon [grid] first_day
-  (https://github.com/dascritch/machincast/issues/762), de 0 h à 24 h, les heures à gauche ; aujourd'hui en gras, et
-  l'heure actuelle d'un trait rouge. La grille montre 12 heures dans sa hauteur, et défile ; le script (static/intranet.js)
-  l'ouvre à 07:00 (FIRST_HOUR).
+  (https://github.com/dascritch/machincast/issues/762), de 0 h à 24 h, ou, pour la page /calendar, de l'heure où
+  commence un jour, [grid] day_start, à la même heure le lendemain (https://github.com/dascritch/machincast/issues/787) ;
+  les heures à gauche ; aujourd'hui en gras, et l'heure actuelle d'un trait rouge, ceux du jour du calendrier. La
+  grille montre 12 heures dans sa hauteur, et défile ; le script (static/intranet.js) l'ouvre à 07:00 (FIRST_HOUR). Le
+  début d'un jour n'est que d'affichage : un bloc garde ses heures, en hCalendar comme dans son infobulle.
 - Chaque occurrence est un bloc à ses heures, de la couleur de sa priorité : pleine où elle est à l'antenne, estompée
   où un autre événement la couvre, hachurée pour une session sautée. Ceux qui se chevauchent se placent côte à côte
   (machincast.shared.side_by_side, comme l'interface). Son infobulle dit son nom, sa priorité, ses heures et ce qui en
@@ -51,6 +53,7 @@ from machincast.webserver.calendar import (
 	hour,
 	label,
 	midnight,
+	opening,
 	timing,
 )
 
@@ -83,6 +86,8 @@ class Block:
 	entry: dict[str, Any] = field(compare=False, hash=False)
 	details: bool = field(default=False, compare=False, hash=False)
 	"""Son texte dit aussi ses heures et sa priorité (https://github.com/dascritch/machincast/issues/717)."""
+	day_start: int = field(default=0, compare=False, hash=False)
+	"""L'heure où commence son jour (https://github.com/dascritch/machincast/issues/787)."""
 
 	@property
 	def skipped(self) -> bool:
@@ -109,31 +114,34 @@ def _plays(entry: dict[str, Any], start: datetime, end: datetime) -> tuple[tuple
 	return tuple(found)
 
 
-def blocks(found: list[dict[str, Any]], first: date, *, details: bool = False) -> list[Block]:
-	"""Les blocs de la semaine de first : une occurrence qui passe minuit en donne un par jour qu'elle touche ; avec
-	details, leur texte dit aussi leurs heures et leur priorité."""
+def blocks(found: list[dict[str, Any]], first: date, *, details: bool = False, day_start: int = 0) -> list[Block]:
+	"""Les blocs de la semaine de first : une occurrence qui passe le début d'un jour, minuit ou day_start, en donne un
+	par jour qu'elle touche ; avec details, leur texte dit aussi leurs heures et leur priorité."""
 	found_blocks = []
 	for ordinal, entry in enumerate(found):
 		whole_day = entry["end"] - entry["start"] >= ONE_DAY
 		for offset in range(WEEK):
 			day = first + timedelta(days=offset)
-			start, end = max(entry["start"], midnight(day)), min(entry["end"], midnight(day + ONE_DAY))
+			start, end = (
+				max(entry["start"], opening(day, day_start)),
+				min(entry["end"], opening(day + ONE_DAY, day_start)),
+			)
 			if start < end:
 				found_blocks.append(
-					Block(ordinal, day, start, end, _plays(entry, start, end), whole_day, entry, details)
+					Block(ordinal, day, start, end, _plays(entry, start, end), whole_day, entry, details, day_start)
 				)
 	return sorted(
 		found_blocks, key=lambda b: (b.day, b.start, RANKS[Priority(b.entry["priority"])], b.entry["id"], b.ordinal)
 	)
 
 
-def _minutes(day: date, moment: datetime) -> float:
-	"""Les minutes de moment depuis le début de day, à l'heure murale du poste : 1440 pour la fin du jour, même un jour
-	de changement d'heure."""
-	if moment >= midnight(day + ONE_DAY):
+def _minutes(day: date, moment: datetime, day_start: int = 0) -> float:
+	"""Les minutes de moment depuis le début de day, à day_start, à l'heure murale du poste : 1440 pour la fin du jour,
+	même un jour de changement d'heure."""
+	if moment >= opening(day + ONE_DAY, day_start):
 		return MINUTES
 	local = moment.astimezone()
-	return local.hour * 60 + local.minute + local.second / 60
+	return (local.hour * 60 + local.minute + local.second / 60 - day_start * 60) % MINUTES
 
 
 def short_title(day: date) -> str:
@@ -214,7 +222,8 @@ def _on_air(block: Block) -> list[tuple[str, str]]:
 	found = []
 	for start, end in block.plays:
 		if block.whole_day:
-			left, right = _minutes(block.day, start) / MINUTES, _minutes(block.day, end) / MINUTES
+			left = _minutes(block.day, start, block.day_start) / MINUTES
+			right = _minutes(block.day, end, block.day_start) / MINUTES
 			found.append((_percent(left), _percent(right - left)))
 		else:
 			length = (block.end - block.start).total_seconds()
@@ -275,8 +284,13 @@ def _metadata(entry: dict[str, Any]) -> list[dict[str, str]]:
 	return found
 
 
-def _today_class(day: date, now: datetime) -> str:
-	if day == now.date():
+def _grid_day(moment: datetime, day_start: int) -> date:
+	"""Le jour du calendrier où tombe un moment : à 2 h 30, la veille, quand un jour commence à 4 h."""
+	return (moment.astimezone() - timedelta(hours=day_start)).date()
+
+
+def _today_class(day: date, now: datetime, day_start: int) -> str:
+	if day == _grid_day(now, day_start):
 		return " aujourdhui"
 	return ""
 
@@ -318,7 +332,8 @@ def _day_blocks(index: int, day: date, found: list[Block]) -> list[dict[str, Any
 	drawn = []
 	for block in day_blocks:
 		column, count = places[block]
-		top, bottom = _minutes(day, block.start) / MINUTES, _minutes(day, block.end) / MINUTES
+		top = _minutes(day, block.start, block.day_start) / MINUTES
+		bottom = _minutes(day, block.end, block.day_start) / MINUTES
 		place = (
 			_percent((index + column / count) / WEEK),
 			_percent(top),
@@ -329,46 +344,49 @@ def _day_blocks(index: int, day: date, found: list[Block]) -> list[dict[str, Any
 	return drawn
 
 
-def _hour_labels() -> list[dict[str, str]]:
-	"""La frise des heures : le milieu de chaque heure sur sa ligne ; « 00:00 », au bord du haut, pend sous la sienne
-	(https://github.com/dascritch/machincast/issues/717)."""
+def _hour_labels(day_start: int = 0) -> list[dict[str, str]]:
+	"""La frise des heures, depuis le début d'un jour, « 04:00 » en haut quand il commence à 4 h
+	(https://github.com/dascritch/machincast/issues/787) : le milieu de chaque heure sur sa ligne ; la première, au bord
+	du haut, pend sous la sienne (https://github.com/dascritch/machincast/issues/717)."""
 	found = []
 	for value in range(24):
 		baseline = "central"
 		if value == 0:
 			baseline = "hanging"
-		found.append({"y": _percent(value / 24), "baseline": baseline, "label": f"{value:02d}:00"})
+		found.append({"y": _percent(value / 24), "baseline": baseline, "label": f"{(value + day_start) % 24:02d}:00"})
 	return found
 
 
-def _now_line(days: list[date], now: datetime) -> dict[str, str] | None:
-	"""Le trait de l'heure actuelle, quand elle est dans la semaine."""
-	if now.date() not in days:
+def _now_line(days: list[date], now: datetime, day_start: int = 0) -> dict[str, str] | None:
+	"""Le trait de l'heure actuelle, quand son jour du calendrier est dans la semaine."""
+	day = _grid_day(now, day_start)
+	if day not in days:
 		return None
-	index = days.index(now.date())
+	index = days.index(day)
 	return {
 		"x1": _percent(index / WEEK),
 		"x2": _percent((index + 1) / WEEK),
-		"y": _percent(_minutes(now.date(), now) / MINUTES),
+		"y": _percent(_minutes(day, now, day_start) / MINUTES),
 	}
 
 
-def week(found: list[dict[str, Any]], first: date, now: datetime, *, details: bool = False) -> str:
+def week(found: list[dict[str, Any]], first: date, now: datetime, *, details: bool = False, day_start: int = 0) -> str:
 	"""La semaine de first en grille horaire, telle qu'elle est à now, à l'heure du poste ; avec details, chaque bloc
-	dit aussi ses heures et sa priorité. Du gabarit hour_grid.html.jinja
+	dit aussi ses heures et sa priorité ; ses jours commencent à day_start, minuit par défaut
+	(https://github.com/dascritch/machincast/issues/787). Du gabarit hour_grid.html.jinja
 	(https://github.com/dascritch/machincast/issues/736)."""
 	days = []
 	for offset in range(WEEK):
 		days.append(first + timedelta(days=offset))
 	now = now.astimezone()
-	found_blocks = blocks(found, first, details=details)
+	found_blocks = blocks(found, first, details=details, day_start=day_start)
 	day_list = []
 	for index, day in enumerate(days):
 		day_list.append(
 			{
 				"title": day_title(day),
 				"short": short_title(day),
-				"today": _today_class(day, now),
+				"today": _today_class(day, now, day_start),
 				"middle": _percent((index + 0.5) / WEEK),
 				"band": _band(index, day, found_blocks),
 				"blocks": _day_blocks(index, day, found_blocks),
@@ -384,12 +402,13 @@ def week(found: list[dict[str, Any]], first: date, now: datetime, *, details: bo
 		"hour_grid.html.jinja",
 		header_height=_header_height(found_blocks),
 		grid_height=24 * HOUR_HEIGHT,
-		first_hour=FIRST_HOUR,
+		# La grille s'ouvre toujours sur 07:00, à sa place depuis le début du jour.
+		first_hour=(FIRST_HOUR - day_start) % 24,
 		days=day_list,
 		separation_places=separation_places,
-		hours=_hour_labels(),
+		hours=_hour_labels(day_start),
 		lines=lines,
-		now=_now_line(days, now),
+		now=_now_line(days, now, day_start),
 	).rstrip("\n")
 
 
