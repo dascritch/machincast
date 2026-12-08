@@ -160,4 +160,5 @@ addopts = "--strict-markers -m 'not release'"
 markers = [
 	"release: scénario lent ou à dépendances réseau, lancé avant une version seulement (pytest -m release)",
 	"pipewire: scénario sur un PipeWire et un WirePlumber à part, ignoré sans eux",
+	"gstreamer: test de décodage GStreamer isolé, sans matériel audio",
 ]
