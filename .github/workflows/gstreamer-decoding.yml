@@ -43,4 +43,4 @@ jobs:
           python3 -c "import gi; gi.require_version('Gst', '1.0'); from gi.repository import Gst; Gst.init(None); print(f'GStreamer {Gst.version_string()}')"
           gst-inspect-1.0 --version
       - name: Lancer les tests de décodage
-        run: python3 -m pytest tests/gstreamer_decoding_test.py -v --durations=10
+        run: python3 -m pytest tests/gstreamer_decoding_test.py -v --durations=10 --noconftest
