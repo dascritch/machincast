@@ -30,7 +30,8 @@ GRID_ICS = _model("grille.ics.jinja")
 GRID_HTML = _model("grille.html.jinja")
 GRID_HOURS = _model("grille_horaire.html.jinja")
 """La grille horaire de l'agenda de l'intranet, aux couleurs des émissions (https://github.com/dascritch/machincast/issues/715) :
-hour_grid("podcast") écrit sous chaque nom la valeur de ce champ de métadonnées."""
+hour_grid("podcast") écrit sous chaque nom la valeur de ce champ de métadonnées, et hour_grid(link="site") fait du bloc
+d'une émission le lien de l'adresse que donne ce champ (https://github.com/dascritch/machincast/issues/761)."""
 
 
 @dataclass(frozen=True)

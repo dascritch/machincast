@@ -20,6 +20,9 @@ heures et les blocs de chaque jour. hour_grid.py calcule les places, en pourcent
 </div>
 {%- endmacro %}
 {% macro block(block) -%}
+{#- Le bloc d'une session qui a une adresse en est le lien entier, au nom de la session
+(https://github.com/dascritch/machincast/issues/761). -#}
+{% if block.link %}<a class="lien" href="{{ block.link }}" aria-label="{{ block.entry.name }}">{% endif -%}
 <svg class="{{ block.classes }}" x="{{ block.x }}" y="{{ block.y }}" width="{{ block.width }}" height="{{ block.height }}">
 {%- if block.colour %}<rect class="fond" width="100%" height="100%" fill="{{ block.background }}"/>{% else %}<rect class="fond" width="100%" height="100%"/>{% endif %}
 {%- for start, length in block.on_air %}
@@ -29,6 +32,7 @@ heures et les blocs de chaque jour. hour_grid.py calcule les places, en pourcent
 {%- if block.skipped %}<rect class="hachures" width="100%" height="100%" fill="url(#{{ block.pattern }})"/>{% endif %}
 {%- if block.colour %}<rect class="cadre" width="100%" height="100%" stroke="{{ block.frame }}"/>{% else %}<rect class="cadre" width="100%" height="100%"/>{% endif -%}
 <foreignObject width="100%" height="100%">{{ vevent(block) }}</foreignObject></svg>
+{%- if block.link %}</a>{% endif %}
 {%- endmacro %}
 <div class="calendrier">
 <div class="entete">

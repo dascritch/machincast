@@ -112,13 +112,15 @@ class Antenna:
 	def event(self, rank: int = 0) -> Item:
 		return self.events.get(rank, EMPTY)
 
-	def hour_grid(self, *fields: str, details: bool = False) -> str:
+	def hour_grid(self, *fields: str, details: bool = False, link: str = "") -> str:
 		"""La grille, en grille horaire, comme l'agenda de l'intranet (machincast.webserver.hour_grid,
 		https://github.com/dascritch/machincast/issues/715) : un document HTML autonome, une semaine après l'autre,
 		entières, du lundi de la semaine en cours au dimanche de celle du dernier jour publié (days), les jours passés de la
 		semaine en cours compris (https://github.com/dascritch/machincast/issues/760) ; sous le nom, la valeur des champs
 		de métadonnées donnés, hour_grid("podcast") ; avec details, chaque bloc dit aussi ses heures et sa priorité,
-		hour_grid(details=True) (https://github.com/dascritch/machincast/issues/717)."""
+		hour_grid(details=True) (https://github.com/dascritch/machincast/issues/717) ; avec link, le nom d'un champ de
+		métadonnées, le bloc d'une session dont ce champ a une adresse http:// ou https:// en est le lien entier,
+		hour_grid(link="site") (https://github.com/dascritch/machincast/issues/761)."""
 		exported = []
 		start, end = weeks_bounds(self.now, self.days)
 		first = start.date()
@@ -137,7 +139,14 @@ class Antenna:
 					values.append(value)
 			exported.append(
 				hour_grid.Exported(
-					show.event, name, show.priority, show.start, show.end, show.colour, metadata=tuple(values)
+					show.event,
+					name,
+					show.priority,
+					show.start,
+					show.end,
+					show.colour,
+					metadata=tuple(values),
+					link=_link(show, link),
 				)
 			)
 		return hour_grid.document(
@@ -146,6 +155,13 @@ class Antenna:
 
 	def title(self, rank: int = 0) -> Item:
 		return self.titles.get(rank, EMPTY)
+
+
+def _link(show: "Show", field: str) -> str:
+	"""La valeur du champ de métadonnées de la session qui donne l'adresse de sa page ; vide sans champ."""
+	if field == "":
+		return ""
+	return show.metadata.get(field, "")
 
 
 def _week_title(monday: date) -> str:

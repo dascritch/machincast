@@ -25,6 +25,7 @@ un <foreignObject> : un `vevent` (`h-event`), son nom en `summary`, ses heures d
 priorité en `category`.
 """
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
@@ -255,14 +256,20 @@ def _drawn(block: Block, place: tuple[str, str, str, str], pattern: str) -> dict
 		"hours": _hours(block),
 		"label": label(block.entry),
 		"metadata": _metadata(block.entry),
+		"link": block.entry.get("link", ""),
 	}
 
 
 def _metadata(entry: dict[str, Any]) -> list[dict[str, str]]:
-	"""Les valeurs de métadonnées d'une occurrence, qu'un document autonome écrit sous son nom."""
+	"""Les valeurs de métadonnées d'une occurrence, qu'un document autonome écrit sous son nom ; dans un bloc qui est un
+	lien, ses liens et ses adresses e-mail s'écrivent en texte : un lien n'en contient pas d'autre
+	(https://github.com/dascritch/machincast/issues/761)."""
 	found = []
 	for value in entry.get("metadata", ()):
-		found.append(metadata_value(value))
+		written = metadata_value(value)
+		if (entry.get("link", "") != "") and (written["kind"] in ("link", "mail")):
+			written["kind"] = "text"
+		found.append(written)
 	return found
 
 
@@ -392,6 +399,11 @@ body { margin: 1rem; }
 .bloc .vevent .details { font-size: 0.72rem; overflow-wrap: anywhere; }
 .bloc .vevent .details img { max-height: 32px; }
 .bloc .vevent .details a { color: inherit; }
+/* Le bloc d'une émission qui a une adresse en est le lien (https://github.com/dascritch/machincast/issues/761) : la
+main au survol, et son cadre épaissi au survol comme au clavier. */
+a.lien { cursor: pointer; }
+a.lien:hover .bloc .cadre, a.lien:focus-visible .bloc .cadre { stroke: var(--texte); stroke-width: 4; }
+a.lien:focus-visible { outline: none; }
 @page { size: A4 landscape; margin: 10mm; }
 @media print {
 	:root { --fond: #ffffff; --texte: #1f1f1f; --discret: #5f5f5f; --cadre: #d0d0d0; }
@@ -415,7 +427,8 @@ class Exported:
 	"""Une session d'un document autonome : son événement, son nom tel qu'écrit (avec ses mentions), sa priorité, son
 	début et sa fin, avec leur fuseau ; sa couleur, ou None ; annulée, hachurée ; les valeurs de métadonnées à écrire
 	sous son nom (https://github.com/dascritch/machincast/issues/649), chacune un lien, une adresse e-mail, une image du
-	poste ou un texte (metadata_value)."""
+	poste ou un texte (metadata_value) ; l'adresse de sa page, dont son bloc entier est le lien
+	(https://github.com/dascritch/machincast/issues/761), vide sans elle, et ignorée si ce n'en est pas une (web_address)."""
 
 	event: int
 	name: str
@@ -425,6 +438,7 @@ class Exported:
 	colour: str | None = None
 	skipped: bool = False
 	metadata: tuple[str, ...] = ()
+	link: str = ""
 
 	def entry(self) -> dict[str, Any]:
 		"""L'occurrence telle que week la dessine : à l'antenne toute sa durée, sauf annulée."""
@@ -444,6 +458,7 @@ class Exported:
 			"deleted": False,
 			"defined": True,
 			"metadata": self.metadata,
+			"link": web_address(self.link),
 		}
 
 
@@ -472,6 +487,18 @@ def weeks(
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg")
 IMAGE_HEIGHT = 32
 """La hauteur, en pixels, d'une image de métadonnées sous un nom."""
+
+
+WEB_ADDRESS = re.compile(r"^https?://[^\s\"'<>]+$")
+"""Une adresse web, http:// ou https://, sans espace ni caractère qui la couperait."""
+
+
+def web_address(value: str) -> str:
+	"""La valeur, si c'est une adresse web http:// ou https:// ; vide sinon, sans erreur
+	(https://github.com/dascritch/machincast/issues/761)."""
+	if WEB_ADDRESS.match(value.strip()) is None:
+		return ""
+	return value.strip()
 
 
 def metadata_value(value: str) -> dict[str, str]:

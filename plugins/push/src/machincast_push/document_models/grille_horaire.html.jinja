@@ -1,1 +1,4 @@
-{{ hour_grid() }}
+{#- link="site" : le bloc d'une émission mène à l'adresse que donne son champ de métadonnées « site », quand c'en est
+une, http:// ou https:// ; remplacer « site » par le champ qui la donne, ou retirer link
+(https://github.com/dascritch/machincast/issues/761). -#}
+{{ hour_grid(link="site") }}

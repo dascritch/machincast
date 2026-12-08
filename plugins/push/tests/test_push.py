@@ -1373,6 +1373,12 @@ def locally_written_parts(name: str, filename: str, datatable: list[list[str]]) 
 		assert part.strip() in text, part
 
 
+@then(parsers.parse("« {filename} » de « {name} » contient {count:d} fois « {text} »"))
+def text_count(filename: str, name: str, count: int, text: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/761"""
+	assert (_local(name) / filename).read_text(encoding="utf-8").count(text) == count
+
+
 @then(parsers.parse("« {filename} » de « {name} » ne contient pas « {text} »"))
 def without_text(filename: str, name: str, text: str) -> None:
 	"""https://github.com/dascritch/machincast/issues/760"""
@@ -1469,6 +1475,27 @@ def giving_metadata(name: str, value: str) -> None:
 			row = connection.execute("SELECT internal_name FROM events WHERE id = %s", (event,)).fetchone()
 		if (row is not None) and (str(row[0]) == name):
 			return {"podcast": value}
+		return {}
+
+	plugins.active().points.subscribe("metadata", EVENT_METADATA, answer)
+
+
+@given(parsers.parse("un plugin qui donne le champ de métadonnées « {field} » :"))
+def giving_field(field: str, datatable: list[list[str]]) -> None:
+	"""Le plugin des métadonnées, imité : la valeur du champ de chaque événement, par son nom interne
+	(https://github.com/dascritch/machincast/issues/761)."""
+	values = {}
+	for name, value in datatable[1:]:
+		values[name] = value
+
+	def answer(data: Any) -> dict[str, str]:
+		event = data.get("event")
+		if event is None:
+			return {field: ""}
+		with _player() as connection:
+			row = connection.execute("SELECT internal_name FROM events WHERE id = %s", (event,)).fetchone()
+		if (row is not None) and (str(row[0]) in values):
+			return {field: values[str(row[0])]}
 		return {}
 
 	plugins.active().points.subscribe("metadata", EVENT_METADATA, answer)
