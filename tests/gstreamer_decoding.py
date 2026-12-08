@@ -99,13 +99,14 @@ def decode_and_observe(
     bus: Any,
     audio_pad: Any,
     timeout: float = DECODING_TIMEOUT,
-) -> tuple[str, int, float]:
+) -> tuple[str, int, float, str | None]:
     """Lancer le décodage et observer les tampons audio.
 
-    Retourne (verdict, buffer_count, duration) :
+    Retourne (verdict, buffer_count, duration, error_message) :
     - verdict : Verdict.SAIN, Verdict.ERREUR ou Verdict.EXPIRE
     - buffer_count : nombre de tampons audio décodés observés
     - duration : durée de l'essai en secondes
+    - error_message : message d'erreur GStreamer si verdict == ERREUR, None sinon
 
     Le pipeline est toujours remis à l'état NULL à la sortie, même en cas
     d'erreur ou d'exception.
@@ -113,6 +114,7 @@ def decode_and_observe(
     buffers = [0]
     start = time.monotonic()
     verdict = Verdict.EXPIRE
+    error_message: str | None = None
 
     def probe(_pad: Any, _info: Any) -> Any:
         buffers[0] += 1
@@ -132,6 +134,8 @@ def decode_and_observe(
                     verdict = Verdict.SAIN
                 else:
                     verdict = Verdict.ERREUR
+                    err, debug = message.parse_error()
+                    error_message = f"{err.message} (debug: {debug})" if debug else err.message
                 break
 
     finally:
@@ -140,7 +144,7 @@ def decode_and_observe(
         player.set_state(Gst.State.NULL)
 
     duration = time.monotonic() - start
-    return verdict, buffers[0], duration
+    return verdict, buffers[0], duration, error_message
 
 
 # ----------------------

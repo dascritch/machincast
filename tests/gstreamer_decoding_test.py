@@ -37,13 +37,13 @@ def test_flac_decoding_observes_audio_buffers() -> None:
 
     player, bus, audio_pad = build_pipeline(DECODEBIN_PIPELINE, FLAC_FILE)
 
-    verdict, buffer_count, duration = decode_and_observe(
+    verdict, buffer_count, duration, error_message = decode_and_observe(
         player, bus, audio_pad
     )
 
     assert verdict == Verdict.SAIN, (
         f"Le décodage n'a pas abouti : verdict={verdict}, "
-        f"buffers={buffer_count}, durée={duration:.2f}s"
+        f"buffers={buffer_count}, durée={duration:.2f}s, erreur={error_message}"
     )
     assert buffer_count > 0, (
         f"Aucun tampon audio décodé : le décodage n'a pas produit de données "
@@ -69,7 +69,7 @@ def test_flac_decoding_reports_duration_and_version() -> None:
 
     player, bus, audio_pad = build_pipeline(DECODEBIN_PIPELINE, FLAC_FILE)
 
-    verdict, buffer_count, duration = decode_and_observe(
+    verdict, buffer_count, duration, error_message = decode_and_observe(
         player, bus, audio_pad
     )
 
@@ -78,3 +78,5 @@ def test_flac_decoding_reports_duration_and_version() -> None:
     assert Gst.version_string() is not None, "La version GStreamer doit être disponible"
     assert verdict in (Verdict.SAIN, Verdict.ERREUR, Verdict.EXPIRE)
     assert buffer_count >= 0
+    if error_message is not None:
+        print(f"Message d'erreur GStreamer : {error_message}")
