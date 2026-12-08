@@ -25,6 +25,14 @@ target = -23.0
 ceiling = -1.0
 ```
 
+Au « maximum de dynamique » ([#677](https://github.com/dascritch/machincast/issues/677)), la crête de chaque sonore est portée au plafond, sans sonie visée :
+
+```toml
+[plugins.loudness_normalization]
+mode = "peak"
+ceiling = -1.0
+```
+
 Des réglages refusés sont consignés dans le journal du programme, et aucun gain n'est appliqué.
 `plugins/loudness_normalization/install.sh --remove` ne retire rien : désactivé, le plugin laisse Machin player jouer les sonores tels quels.
 

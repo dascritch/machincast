@@ -2,8 +2,11 @@
 (https://github.com/dascritch/machincast/issues/43, point « interface.plugin_window »,
 https://github.com/dascritch/machincast/issues/587).
 
-La sonie visée, en LUFS, et le plafond de crête, en dBFS, chacun par un curseur, au demi-décibel. Une banque peut avoir
-les siens, dans sa fiche (machincast_loudness_normalization.bank_section). « Enregistrer » les écrit dans la section
+La sonie visée, en LUFS, et le plafond de crête, en dBFS, chacun par un curseur, au demi-décibel ; la sonie visée a sa
+case : décochée, c'est le « maximum de dynamique », la crête de chaque sonore portée au plafond. Une liste de
+préréglages les remplit (https://github.com/dascritch/machincast/issues/677) : UER/EBU R128, sonie −23 LUFS et
+plafond −1 dBFS, ou « maximum de dynamique », crête au plafond de −1 dBFS ; des réglages qui s'en écartent sont
+« Personnalisé ». Une banque peut avoir les siens, dans sa fiche (machincast_loudness_normalization.bank_section). « Enregistrer » les écrit dans la section
 [plugins.loudness_normalization] du fichier de configuration, qui garde ses commentaires et ses autres sections : la
 fiche d'un sonore les prend aussitôt, Machin player et Machin indexer à leur prochain démarrage.
 """
@@ -12,11 +15,12 @@ from pathlib import Path
 from typing import Any
 
 import tomlkit
-from PySide6.QtWidgets import QFormLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from machincast import created_files
 from machincast.configuration import Configuration
 from machincast_loudness_normalization.rule import (
+	EBU_TARGET,
 	HIGHEST_CEILING,
 	HIGHEST_TARGET,
 	KEY,
@@ -32,6 +36,12 @@ from machincast_loudness_normalization.texts import t
 
 WIDTH = 60
 """La largeur de la fenêtre, en caractères : ses textes s'y lisent sans se tasser."""
+PRESETS = (
+	(t("EBU R128: loudness −23 LUFS, ceiling −1 dBFS"), Settings(EBU_TARGET, -1.0)),
+	(t("Maximum dynamics: peak at the ceiling of −1 dBFS, no target loudness"), Settings(None, -1.0)),
+)
+"""Les préréglages, leur texte et leurs réglages (https://github.com/dascritch/machincast/issues/677)."""
+CUSTOM = t("Custom")
 
 
 def write_section(path: Path, section: dict[str, Any]) -> None:
@@ -64,20 +74,33 @@ class LevelSettings(QWidget):
 		self.message.setObjectName("message")
 		self.message.setWordWrap(True)
 		self.setMinimumWidth(self.fontMetrics().averageCharWidth() * WIDTH)
+		self.preset = QComboBox(self)
+		self.preset.setObjectName("preset")
+		for text, _settings in PRESETS:
+			self.preset.addItem(text)
+		self.preset.addItem(CUSTOM)
+		self.has_target = QCheckBox(t("Target loudness"), self)
+		self.has_target.setObjectName("has_target")
+		self.has_target.setToolTip(
+			t("Unticked: the peak of each sound is brought to the ceiling, the maximum dynamics")
+		)
 		self.target = LevelSlider(LOWEST_TARGET, HIGHEST_TARGET, t(" LUFS"), self)
 		self.target.setObjectName("target")
 		self.ceiling = LevelSlider(LOWEST_CEILING, HIGHEST_CEILING, t(" dBFS"), self)
 		self.ceiling.setObjectName("ceiling")
-		settings = (current.settings) or (Settings())
-		self.target.setValue(settings.target)
-		self.ceiling.setValue(settings.ceiling)
+		self.show_settings((current.settings) or (Settings()))
+		self.preset.activated.connect(self._choose_preset)
+		self.has_target.toggled.connect(self.target.setEnabled)
+		for signal in (self.has_target.toggled, self.target.valueChanged, self.ceiling.valueChanged):
+			signal.connect(self._show_preset)
 		self.save_button = QPushButton(t("Save"), self)
 		self.save_button.setObjectName("save")
 		self.save_button.clicked.connect(self.save)
 		layout = QVBoxLayout(self)
 		layout.addWidget(self.message)
 		form = QFormLayout()
-		form.addRow(t("Target loudness"), self.target)
+		form.addRow(t("Preset"), self.preset)
+		form.addRow(self.has_target, self.target)
 		form.addRow(t("Peak ceiling"), self.ceiling)
 		layout.addLayout(form)
 		end = QHBoxLayout()
@@ -85,8 +108,39 @@ class LevelSettings(QWidget):
 		end.addWidget(self.save_button)
 		layout.addLayout(end)
 
+	def show_settings(self, settings: Settings) -> None:
+		"""Les réglages dans les champs ; sans sonie visée, le curseur grisé garde la sienne, ou celle de l'UER."""
+		self.has_target.setChecked(settings.target is not None)
+		self.target.setEnabled(settings.target is not None)
+		if settings.target is not None:
+			self.target.setValue(settings.target)
+		if (settings.target is None) and (self.target.value() == self.target.minimum()):
+			self.target.setValue(EBU_TARGET)
+		self.ceiling.setValue(settings.ceiling)
+		self._show_preset()
+
+	def shown(self) -> Settings:
+		"""Les réglages tels que les champs les montrent."""
+		target: float | None = None
+		if self.has_target.isChecked():
+			target = self.target.value()
+		return Settings(target, self.ceiling.value())
+
+	def _choose_preset(self, index: int) -> None:
+		if index < len(PRESETS):
+			self.show_settings(PRESETS[index][1])
+
+	def _show_preset(self) -> None:
+		"""Le préréglage que les champs suivent, sinon « Personnalisé »."""
+		shown = self.shown()
+		found = len(PRESETS)
+		for index, (_text, settings) in enumerate(PRESETS):
+			if settings == shown:
+				found = index
+		self.preset.setCurrentIndex(found)
+
 	def save(self) -> bool:
-		found = read_settings({"target": self.target.value(), "ceiling": self.ceiling.value()})
+		found = read_settings(as_section(self.shown()))
 		if isinstance(found, str):
 			self.message.setText(found)
 			return False

@@ -25,6 +25,14 @@ target = -23.0
 ceiling = -1.0
 ```
 
+At « maximum dynamics » ([#677](https://github.com/dascritch/machincast/issues/677)), the peak of each sound is brought to the ceiling, without a target loudness:
+
+```toml
+[plugins.loudness_normalization]
+mode = "peak"
+ceiling = -1.0
+```
+
 The comments are those that the window writes, in French.
 Refused settings are recorded in the journal of the program, and no gain is applied.
 `plugins/loudness_normalization/install.sh --remove` removes nothing: once disabled, the plugin lets Machin player play the sounds as they are.

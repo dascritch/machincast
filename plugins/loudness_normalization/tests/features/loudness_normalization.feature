@@ -27,6 +27,26 @@ Fonctionnalité: La normalisation du niveau : chaque sonore porté à la sonie v
 			| inconnue | inconnue | 5     | 5    |
 			| -23     | -5      | -2,5   | -2,5 |
 
+	Plan du scénario: Au « maximum de dynamique », la crête de chaque sonore est portée au plafond, sans sonie visée
+		https://github.com/dascritch/machincast/issues/677 : chaque sonore joue le plus fort possible sans que sa
+		dynamique soit compressée ; l'ajustement manuel ne peut que le baisser.
+		Étant donné les réglages : maximum de dynamique, plafond -1 dBFS
+		Alors un sonore de sonie <sonie>, de crête <crête>, ajusté de <manuel> dB, reçoit un gain de <gain> dB
+
+		Exemples:
+			| sonie    | crête    | manuel | gain |
+			| -17      | -3       | 0      | 2    |
+			| -30      | -10      | 0      | 9    |
+			| -10      | -0,5     | 0      | -0,5 |
+			| -20      | -10      | 3      | 9    |
+			| -20      | -10      | -2     | 7    |
+			| inconnue | -6       | 0      | 5    |
+			| inconnue | inconnue | 2      | 2    |
+
+	Scénario: Au « maximum de dynamique », une banque qui a sa propre sonie visée la garde pour ses sonores
+		Étant donné les réglages : maximum de dynamique, plafond -1 dBFS
+		Alors dans une banque de sonie visée -16 LUFS, un sonore de sonie -20, de crête -10, reçoit un gain de 4 dB
+
 	Plan du scénario: Des réglages invalides sont refusés
 		Alors les réglages <réglages> sont refusés : « <raison> »
 
@@ -35,6 +55,7 @@ Fonctionnalité: La normalisation du niveau : chaque sonore porté à la sonie v
 			| cible -50      | target est une sonie en LUFS, de -40 à -5  |
 			| cible « fort » | target est une sonie en LUFS, de -40 à -5  |
 			| plafond 2      | ceiling est une crête en dBFS, de -12 à 0  |
+			| mode « fort »  | mode est « loudness » ou « peak »          |
 
 	# ─── Le plugin ─────────────────────────────────────────
 
@@ -214,3 +235,30 @@ Fonctionnalité: La normalisation du niveau : chaque sonore porté à la sonie v
 		Et le fichier de configuration a gardé son commentaire et ses autres sections
 		Et sa section [plugins.loudness_normalization] est target -16.0, ceiling -2.0
 		Et la fiche d'un sonore de sonie -20 montre aussitôt un gain automatique de +4,0 dB
+
+	Scénario: La fenêtre propose les préréglages UER/EBU R128 et « maximum de dynamique », et les écrit dans machincast.toml
+		https://github.com/dascritch/machincast/issues/677 : un préréglage remplit les réglages ; un réglage qui s'en
+		écarte est « Personnalisé ».
+		Étant donné les réglages : cible -23 LUFS, plafond -1 dBFS
+		Et le plugin de la normalisation du niveau, chargé dans Machin interface
+		Quand j'ouvre la fenêtre du plugin
+		Alors le préréglage est « UER/EBU R128 : sonie −23 LUFS, plafond −1 dBFS », parmi « UER/EBU R128 : sonie −23 LUFS, plafond −1 dBFS », « Maximum de dynamique : crête au plafond de −1 dBFS, sans sonie visée », « Personnalisé »
+		Et la sonie visée est cochée, à -23,0 LUFS
+		Quand je choisis le préréglage « Maximum de dynamique : crête au plafond de −1 dBFS, sans sonie visée »
+		Alors la sonie visée est décochée, son curseur grisé
+		Et la sonie visée et le plafond sont des curseurs, à -23,0 LUFS et -1,0 dBFS
+		Quand j'enregistre les réglages du plugin
+		Alors sa section [plugins.loudness_normalization] est mode "peak", ceiling -1.0
+		Et la fiche d'un sonore de sonie -20 montre aussitôt un gain automatique de +29,0 dB
+		Quand je règle la sonie visée à -16 LUFS et le plafond à -2 dBFS
+		Alors le préréglage est « Personnalisé »
+		Quand je choisis le préréglage « UER/EBU R128 : sonie −23 LUFS, plafond −1 dBFS »
+		Alors la sonie visée est cochée, à -23,0 LUFS
+		Et la sonie visée et le plafond sont des curseurs, à -23,0 LUFS et -1,0 dBFS
+
+	Scénario: Des réglages « maximum de dynamique » s'ouvrent sur leur préréglage
+		Étant donné les réglages : maximum de dynamique, plafond -1 dBFS
+		Et le plugin de la normalisation du niveau, chargé dans Machin interface
+		Quand j'ouvre la fenêtre du plugin
+		Alors le préréglage est « Maximum de dynamique : crête au plafond de −1 dBFS, sans sonie visée »
+		Et la sonie visée est décochée, son curseur grisé

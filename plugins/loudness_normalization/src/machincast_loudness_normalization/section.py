@@ -178,6 +178,15 @@ def _below_file(card: SoundCard, group: QGroupBox) -> None:
 
 
 def _gain_line(settings: Settings, measured: Measure, adjustment: float) -> str:
+	if settings.target is None:
+		# Au « maximum de dynamique » (https://github.com/dascritch/machincast/issues/677).
+		return t(
+			"Gain applied: {gain} dB (automatic {automatic} dB, peak brought to the ceiling of {ceiling} dBFS)"
+		).format(
+			gain=signed(applied(settings, measured, adjustment)),
+			automatic=signed(automatic(settings, measured)),
+			ceiling=signed(settings.ceiling),
+		)
 	return t("Gain applied: {gain} dB (automatic {automatic} dB, target {target} LUFS, ceiling {ceiling} dBFS)").format(
 		gain=signed(applied(settings, measured, adjustment)),
 		automatic=signed(automatic(settings, measured)),
