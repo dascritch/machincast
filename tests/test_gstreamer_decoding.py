@@ -47,7 +47,44 @@ def test_flac_decoding_observes_audio_buffers() -> None:
 
 
 @pytest.mark.gstreamer
-def test_flac_decoding_reports_duration_and_version() -> None:
+def test_decoding_error_on_missing_file() -> None:
+	"""Le DSL distingue une erreur de décodage (fichier introuvable).
+
+	Verdict attendu : ERREUR, avec un message d'erreur GStreamer.
+	"""
+	missing = Path("tests/fichiers-sonores/n'existe-pas.flac")
+	player, bus, audio_pad = build_pipeline(DECODEBIN_PIPELINE, missing)
+
+	verdict, buffer_count, duration, error_message = decode_and_observe(player, bus, audio_pad)
+
+	assert verdict == Verdict.ERREUR, (
+		f"Verdict attendu ERREUR, obtenu {verdict} (buffers={buffer_count}, durée={duration:.2f}s)"
+	)
+	assert buffer_count == 0, f"Aucun tampon ne doit être décodé sur un fichier manquant, obtenu {buffer_count}"
+	assert error_message is not None, "Un message d'erreur GStreamer doit être fourni en cas d'erreur"
+
+
+@pytest.mark.gstreamer
+def test_decoding_expire_on_timeout() -> None:
+	"""Le DSL distingue l'expiration (timeout) quand aucun verdict n'arrive.
+
+	Avec un timeout de 0 seconde, aucune lecture n'a le temps de produire
+	un EOS ou une erreur : le verdict doit être EXPIRE.
+	"""
+	assert FLAC_FILE.is_file(), f"Fichier de test FLAC introuvable : {FLAC_FILE}"
+
+	player, bus, audio_pad = build_pipeline(DECODEBIN_PIPELINE, FLAC_FILE)
+
+	verdict, buffer_count, duration, error_message = decode_and_observe(player, bus, audio_pad, timeout=0.0)
+
+	assert verdict == Verdict.EXPIRE, (
+		f"Verdict attendu EXPIRE, obtenu {verdict} (buffers={buffer_count}, durée={duration:.2f}s)"
+	)
+	assert error_message is None, "Aucun message d'erreur ne doit être fourni en cas d'expiration"
+
+
+@pytest.mark.gstreamer
+def test_decoding_reports_duration_and_version() -> None:
 	"""Vérifier que le test rapporte la durée et la version GStreamer.
 
 	Ce test valide que le DSL fournit les informations attendues par le job CI :
