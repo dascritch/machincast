@@ -62,13 +62,13 @@ def build_pipeline(
 ) -> tuple[Any, Any, Any]:
     """Construire un pipeline GStreamer à partir d'une description et d'un fichier FLAC.
 
-    Remplace le placeholder ${FLAC_FILE_URI} par l'URI du fichier FLAC.
+    Remplace le placeholder ${FLAC_FILE_PATH} par le chemin du fichier FLAC.
 
     Returns (player, bus, audio_pad) pour la gestion du state et le probe.
     """
     description = pipeline_description.strip()
-    uri = Gst.filename_to_uri(str(flac_file.resolve()))
-    description = description.replace("${FLAC_FILE_URI}", uri)
+    path = str(flac_file.resolve())
+    description = description.replace("${FLAC_FILE_PATH}", path)
 
     player = Gst.parse_launch(description)
     if player is None:
@@ -153,9 +153,9 @@ def decode_and_observe(
 
 
 DECODEBIN_PIPELINE = """
-    filesrc location=${FLAC_FILE_URI} ! decodebin ! audioconvert ! fakesink name=fakesink
+    filesrc location=${FLAC_FILE_PATH} ! decodebin ! audioconvert ! fakesink name=fakesink
 """
 
 DECODEBIN3_PIPELINE = """
-    filesrc location=${FLAC_FILE_URI} ! decodebin3 ! audioconvert ! fakesink name=fakesink
+    filesrc location=${FLAC_FILE_PATH} ! decodebin3 ! audioconvert ! fakesink name=fakesink
 """
