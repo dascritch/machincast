@@ -230,10 +230,12 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 
 	# ─── Écouter l'antenne ─────────────────────────────────────
 
-	Scénario: Un clic sur le VU-mètre écoute aussitôt l'antenne dans le moniteur, sans lecture, pause ni temps
-		https://github.com/dascritch/machincast/issues/531 : le moniteur de l'antenne écoute dès qu'il s'ouvre ; ses
-		boutons de lecture et son temps, inutiles pour le direct, sont cachés, comme « Début joué », « Fin joué » et « Écouter
-		comme à l'antenne » (https://github.com/dascritch/machincast/issues/604), et sa frise est la forme d'onde du direct.
+	Scénario: Un clic sur le VU-mètre écoute aussitôt l'antenne dans le moniteur, avec « Arrêt », sans pause ni temps
+		https://github.com/dascritch/machincast/issues/531 : le moniteur de l'antenne écoute dès qu'il s'ouvre ; son
+		temps, inutile pour le direct, est caché, comme « Début joué », « Fin joué » et « Écouter comme à l'antenne »
+		(https://github.com/dascritch/machincast/issues/604), et sa frise est la forme d'onde du direct. Comme toute source
+		en direct, il a « Lecture » et « Arrêt », sans pause ni « Recommencer »
+		(https://github.com/dascritch/machincast/issues/732).
 
 		Étant donné le signal de test « sinusoïde à -10 dB » sur l'antenne factice
 		Quand la fenêtre de l'interface s'ouvre
@@ -242,7 +244,7 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 		Et la pré-écoute montre la source « — »
 		Et la pré-écoute est bientôt « En lecture »
 		Et le VU-mètre de la pré-écoute montre bientôt du son
-		Et le moniteur de l'antenne cache la lecture, la pause et le temps
+		Et le moniteur de l'antenne montre « Arrêt », sans « Recommencer », et cache le temps
 		Et le moniteur de l'antenne cache « Début joué », « Fin joué » et « Écouter comme à l'antenne »
 		Et la forme d'onde du direct avance bientôt, à la place de la frise
 

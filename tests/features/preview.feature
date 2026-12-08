@@ -34,7 +34,7 @@ Fonctionnalité: Pré-écoute d'un sonore
 		Et la pré-écoute montre la source « …/sain.flac »
 		Et la pré-écoute est « À l'arrêt », à « 0:00 / 0:01 »
 		Et la sortie de la pré-écoute est « preecoute-factice »
-		Et les commandes de la pré-écoute sont : lecture active, arrêt inactif, position inactive
+		Et les commandes de la pré-écoute sont : lecture active, position inactive
 
 	Scénario: Une seule pré-écoute : la fenêtre passe au sonore demandé, à l'arrêt
 		Quand la fenêtre de l'interface s'ouvre
@@ -51,7 +51,7 @@ Fonctionnalité: Pré-écoute d'un sonore
 		Et je choisis « Pré-écoute… » dans le menu « Affichage »
 		Alors la fenêtre de pré-écoute est ouverte, titrée « Pré-écoute »
 		Et la pré-écoute est « Aucun sonore », à « — »
-		Et les commandes de la pré-écoute sont : lecture inactive, arrêt inactif, position inactive
+		Et les commandes de la pré-écoute sont : lecture inactive, position inactive
 		Et la pré-écoute n'a ni frise ni barre de position
 
 	Scénario: Le menu « Affichage » ramène au premier plan la pré-écoute ouverte, avec son sonore
@@ -93,19 +93,26 @@ Fonctionnalité: Pré-écoute d'un sonore
 			| Échantillonnage | 44 100 Hz        |
 			| Canaux          | mono             |
 		Et le débit de la pré-écoute est bientôt donné en kbit/s
-		Et les commandes de la pré-écoute sont : pause active, arrêt actif, position active
+		Et les commandes de la pré-écoute sont : arrêt actif, position active
 
-	Scénario: La pré-écoute se met en pause, puis reprend
+	Scénario: « Arrêt » met un fichier en pause : « Lecture » reprend, « Recommencer » relance du début
+		https://github.com/dascritch/machincast/issues/732 : « Lecture » est caché pendant la lecture, « Arrêt » à sa
+		place ; en pause, « Recommencer » le suit.
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche du sonore « Café à minuit »
 		Et je clique sur « Pré-écoute… »
 		Et je lance la pré-écoute
 		Et la pré-écoute est bientôt « En lecture »
-		Et je mets la pré-écoute en pause
+		Alors les commandes de la pré-écoute sont : arrêt actif, position active
+		Quand je mets la pré-écoute en pause
 		Alors la pré-écoute est bientôt « En pause »
-		Et les commandes de la pré-écoute sont : lecture active, arrêt actif, position active
+		Et les commandes de la pré-écoute sont : lecture active, recommencer actif, position active
+		Quand je recommence la pré-écoute
+		Alors la pré-écoute est bientôt « En lecture »
+		Et la position de la pré-écoute est bientôt entre 0,0 et 0,5 seconde
+		Et les commandes de la pré-écoute sont : arrêt actif, position active
 
-	Scénario: Arrêter la pré-écoute la ramène au début
+	Scénario: Arrêter la pré-écoute d'un fichier la met en pause, sa position gardée
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche du sonore « Café à minuit »
 		Et je clique sur « Pré-écoute… »
@@ -113,8 +120,7 @@ Fonctionnalité: Pré-écoute d'un sonore
 		Et la pré-écoute est bientôt « En lecture »
 		Et le VU-mètre de la pré-écoute montre bientôt du son
 		Et j'arrête la pré-écoute
-		Alors la pré-écoute est « À l'arrêt », à « 0:00 / 0:01 »
-		Et le VU-mètre de la pré-écoute est au silence
+		Alors la pré-écoute est bientôt « En pause »
 
 	Scénario: Un clic sur la frise déplace la lecture dans le fichier
 		Quand la fenêtre de l'interface s'ouvre
@@ -276,11 +282,11 @@ Fonctionnalité: Pré-écoute d'un sonore
 		Et j'ouvre la fiche du sonore « Radio »
 		Et je clique sur « Pré-écoute… »
 		Alors la pré-écoute est « À l'arrêt », à « — »
-		Et les commandes de la pré-écoute sont : lecture active, arrêt inactif, position inactive
+		Et les commandes de la pré-écoute sont : lecture active, position inactive
 		Et la pré-écoute n'a ni frise ni barre de position
 		Quand je lance la pré-écoute
 		Alors la pré-écoute est bientôt « En lecture »
-		Et les commandes de la pré-écoute sont : pause active, arrêt actif, position inactive
+		Et les commandes de la pré-écoute sont : arrêt actif, position inactive
 		Et la pré-écoute n'a ni frise ni barre de position
 		Et le VU-mètre de la pré-écoute montre bientôt du son
 		Et la pré-écoute donne bientôt des secondes pré-décodées
@@ -288,6 +294,35 @@ Fonctionnalité: Pré-écoute d'un sonore
 		Et la pré-écoute montre bientôt les informations :
 			| information | valeur           |
 			| Format      | contient « MP3 » |
+		Quand j'arrête la pré-écoute
+		Alors la pré-écoute est bientôt « À l'arrêt »
+		Et les commandes de la pré-écoute sont : lecture active, position inactive
+
+	Scénario: Le stream d'une entrée audio se pré-écoute en captant l'entrée, comme un direct, sans pause
+		https://github.com/dascritch/machincast/issues/732 : sur la sortie factice des scénarios, l'entrée donne le
+		signal de test.
+		Étant donné le stream « Studio A » de l'entrée audio « alsa_input.usb-studio »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Studio A »
+		Et je clique sur « Pré-écoute… »
+		Alors la pré-écoute montre « Entrée audio : alsa_input.usb-studio »
+		Et les commandes de la pré-écoute sont : lecture active, position inactive
+		Quand je lance la pré-écoute
+		Alors la pré-écoute est bientôt « En lecture »
+		Et le VU-mètre de la pré-écoute montre bientôt du son
+		Et les commandes de la pré-écoute sont : arrêt actif, position inactive
+		Et la pré-écoute ne donne pas de secondes pré-décodées
+		Quand j'arrête la pré-écoute
+		Alors la pré-écoute est bientôt « À l'arrêt »
+		Et les commandes de la pré-écoute sont : lecture active, position inactive
+
+	Scénario: Le temps de la pré-écoute s'écrit dans la police des horloges, avec un « Lecture » au triangle vert
+		https://github.com/dascritch/machincast/issues/732 : DSEG7 Classic, en italique, livrée avec MachinCast.
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Café à minuit »
+		Et je clique sur « Pré-écoute… »
+		Alors le temps de la pré-écoute est dans la police « DSEG7 Classic », en italique
+		Et « Lecture » porte un triangle vert, et « Arrêt » un carré de la hauteur du triangle
 
 	# ─── Sortie ────────────────────────────────────────────────
 

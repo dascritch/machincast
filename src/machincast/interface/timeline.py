@@ -21,6 +21,7 @@ La frise remplace la barre de position de la pré-écoute d'un fichier. Elle s'�
 """
 
 import math
+import re
 from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
@@ -36,6 +37,8 @@ from PySide6.QtCore import QEvent, QPointF, QRectF, Qt, Signal  # noqa: E402
 from PySide6.QtGui import (  # noqa: E402
 	QBrush,
 	QColor,
+	QFont,
+	QFontMetricsF,
 	QHelpEvent,
 	QKeyEvent,
 	QMouseEvent,
@@ -49,7 +52,7 @@ from PySide6.QtWidgets import QSizePolicy, QToolTip, QWidget  # noqa: E402
 
 from machincast.configuration import Crossfades  # noqa: E402
 from machincast.i18n import _, decimal  # noqa: E402
-from machincast.interface import states  # noqa: E402
+from machincast.interface import display, states  # noqa: E402
 from machincast.interface.queries import sounds as queries  # noqa: E402
 from machincast.shared.fades import (  # noqa: E402
 	DEFAULT_ENTRY,
@@ -74,6 +77,10 @@ HEIGHT = 72
 """Points de la frise en hauteur."""
 UNAVAILABLE = _("Waveform unavailable:")
 LEGEND_MARGIN = 6
+COUNTER_RUN = re.compile(r"\d[\d:.,]*")
+"""Les chiffres d'un décompte, écrits dans la police des décomptes (https://github.com/dascritch/machincast/issues/732)."""
+COUNTER_SCALE = 1.3
+"""La taille de la police des décomptes, par rapport à celle de la frise."""
 """Points autour du texte de la légende, sur son fond."""
 SLIDER_SOCKET_JACK = 6
 """Points de part et d'autre d'un curseur où la souris le prend."""
@@ -527,9 +534,10 @@ class Timeline(QWidget):
 
 	placed = Signal(float)
 	"""Une position demandée, en secondes du fichier."""
-	clicked = Signal()
-	"""Un clic sur une frise qui n'est pas interactive : sur l'onglet Antenne, il demande la pré-écoute du sonore
-	(https://github.com/dascritch/machincast/issues/223)."""
+	double_clicked = Signal()
+	"""Un double-clic sur une frise qui n'est pas interactive : sur l'onglet Antenne, il demande la pré-écoute du sonore
+	suivant (https://github.com/dascritch/machincast/issues/223) ; un simple clic ne l'ouvre plus
+	(https://github.com/dascritch/machincast/issues/732)."""
 	moved_slider = Signal(str, float)
 	"""Un curseur glissé, « debut » ou « fin », et sa position en secondes du fichier, bornée par l'autre curseur."""
 
@@ -626,13 +634,38 @@ class Timeline(QWidget):
 			self.legend = text
 			self.update()
 
+	def legend_runs(self) -> list[tuple[str, QFont]]:
+		"""Les morceaux de la légende, chacun avec sa police : ses chiffres dans celle des décomptes, « reste 1:23 »
+		(https://github.com/dascritch/machincast/issues/732), le reste dans celle de la frise."""
+		base = self.font()
+		counter = display.counter(base, COUNTER_SCALE, bold=True)
+		runs: list[tuple[str, QFont]] = []
+		last = 0
+		for found in COUNTER_RUN.finditer(self.legend):
+			if found.start() > last:
+				runs.append((self.legend[last : found.start()], base))
+			runs.append((found.group(0), counter))
+			last = found.end()
+		if last < len(self.legend):
+			runs.append((self.legend[last:], base))
+		return runs
+
+	def legend_size(self) -> tuple[float, float]:
+		"""La largeur et la hauteur de la légende, ses morceaux mis bout à bout."""
+		width, height = 0.0, 0.0
+		for text, font in self.legend_runs():
+			metrics = QFontMetricsF(font)
+			width += metrics.horizontalAdvance(text)
+			height = max(height, metrics.height())
+		return width, height
+
 	def legend_background(self) -> QRectF | None:
 		"""Le fond de la légende, centré sur la frise : le texte, avec une marge ; None sans légende."""
 		if self.legend == "":
 			return None
-		text = self.fontMetrics().boundingRect(self.legend)
-		width = min(float(self.width() - 2), text.width() + 2.0 * LEGEND_MARGIN)
-		height = min(float(self.height() - 2), text.height() + float(LEGEND_MARGIN))
+		text_width, text_height = self.legend_size()
+		width = min(float(self.width() - 2), text_width + 2.0 * LEGEND_MARGIN)
+		height = min(float(self.height() - 2), text_height + float(LEGEND_MARGIN))
 		centre = QRectF(self.rect()).center()
 		return QRectF(centre.x() - width / 2, centre.y() - height / 2, width, height)
 
@@ -676,15 +709,13 @@ class Timeline(QWidget):
 		return super().event(radio_event)
 
 	def mousePressEvent(self, event: QMouseEvent) -> None:
-		"""Un clic gauche prend un curseur de la frise, ou place la tête de lecture ; hors d'une frise interactive, il émet clicked."""
+		"""Un clic gauche prend un curseur de la frise, ou place la tête de lecture ; hors d'une frise interactive, rien."""
 		if event.button() == Qt.MouseButton.LeftButton:
 			self._taken_slider = self.slider_in(event.position().x())
 			if self._taken_slider is not None:
 				self._slide_slider(event.position().x())
 				return
 		if not self.interactive:
-			if event.button() == Qt.MouseButton.LeftButton:
-				self.clicked.emit()
 			super().mousePressEvent(event)
 			return
 		if event.button() != Qt.MouseButton.LeftButton:
@@ -692,6 +723,13 @@ class Timeline(QWidget):
 			return
 		self._slides = True
 		self._follow(event.position().x())
+
+	def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
+		"""Hors d'une frise interactive, un double-clic gauche émet double_clicked."""
+		if (not self.interactive) and (event.button() == Qt.MouseButton.LeftButton):
+			self.double_clicked.emit()
+			return
+		super().mouseDoubleClickEvent(event)
 
 	def mouseMoveEvent(self, event: QMouseEvent) -> None:
 		if self._taken_slider is not None:
@@ -782,10 +820,21 @@ class Timeline(QWidget):
 				painter.setBrush(veil)
 				painter.drawRoundedRect(background, 4, 4)
 				painter.setPen(palette.color(group, QPalette.ColorRole.Text))
-				painter.drawText(background, Qt.AlignmentFlag.AlignCenter, self.legend)
+				self._draw_legend(painter, background)
 			painter.setPen(QPen(palette.color(group, QPalette.ColorRole.Mid), 1))
 			painter.setBrush(Qt.BrushStyle.NoBrush)
 			painter.drawRect(frame)
+
+	def _draw_legend(self, painter: QPainter, background: QRectF) -> None:
+		"""Les morceaux de la légende, bout à bout, centrés dans son fond."""
+		x = background.center().x() - self.legend_size()[0] / 2
+		for text, font in self.legend_runs():
+			advance = QFontMetricsF(font).horizontalAdvance(text)
+			painter.setFont(font)
+			place = QRectF(x, background.top(), advance, background.height())
+			painter.drawText(place, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, text)
+			x += advance
+		painter.setFont(self.font())
 
 	def columns(self) -> list[float]:
 		"""L'amplitude crête de chaque colonne de points : la plus forte des mesures qui y tombent."""

@@ -12,6 +12,7 @@ from collections.abc import Sequence
 from importlib import resources
 from typing import Any
 
+from machincast import counter_font
 from machincast.i18n import _
 from machincast.webserver import rendering
 from machincast.webserver.app import HTML, TITLE, Request, Response
@@ -20,8 +21,17 @@ STATES = {"playing": _("Broadcasting"), "dead_air": _("Dead air on air"), "stopp
 """L'état de la diffusion, comme l'écrit l'onglet Antenne de l'interface."""
 NAVIGATION = (("/", _("Home")), ("/calendar", _("Calendar")), ("/documentation", _("Documentation")))
 """Les pages de l'intranet, dans l'ordre du bandeau."""
-STATIC = {"intranet.css": "text/css; charset=utf-8", "intranet.js": "text/javascript; charset=utf-8"}
-"""Les seuls fichiers servis sous /static/, et leur type."""
+STATIC = {
+	"intranet.css": "text/css; charset=utf-8",
+	"intranet.js": "text/javascript; charset=utf-8",
+	"compteurs.css": "text/css; charset=utf-8",
+	counter_font.FILE_NAME: "font/woff2",
+	counter_font.BOLD_FILE_NAME: "font/woff2",
+	counter_font.LICENSE_NAME: "text/plain; charset=utf-8",
+}
+"""Les seuls fichiers servis sous /static/, et leur type ; la police des horloges et sa licence viennent de
+machincast/fonts (machincast.counter_font, https://github.com/dascritch/machincast/issues/732)."""
+FONTS = (*counter_font.FILE_NAMES, counter_font.LICENSE_NAME)
 
 
 def framed(
@@ -89,5 +99,7 @@ async def static(request: Request) -> Response:
 	name = request.path.removeprefix("/static/")
 	if name not in STATIC:
 		return Response(404, b"", "text/plain; charset=utf-8")
+	if name in FONTS:
+		return Response(200, counter_font.read(name), STATIC[name])
 	content = resources.files("machincast.webserver").joinpath("static", name).read_bytes()
 	return Response(200, content, STATIC[name])

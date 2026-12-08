@@ -113,13 +113,14 @@ def stops(qtbot: QtBot, server: AudioServer) -> None:
 	qtbot.waitUntil(has_stop, timeout=DELAY)
 
 
-@then("le pipeline de la pré-écoute est passé, dans l'ordre, en pause, en lecture, puis à l'arrêt")
+@then("le pipeline de la pré-écoute est passé, dans l'ordre, en pause, en lecture, en pause, puis à l'arrêt")
 def in_order(server: AudioServer) -> None:
+	"""« Arrêt » met un fichier en pause, la fermeture l'arrête (https://github.com/dascritch/machincast/issues/732)."""
 	states = []
 	for item, state in server.requests:
 		if item is server.pipeline:
 			states.append(state)
-	assert states == [Gst.State.PAUSED, Gst.State.PLAYING, Gst.State.NULL], states
+	assert states == [Gst.State.PAUSED, Gst.State.PLAYING, Gst.State.PAUSED, Gst.State.NULL], states
 
 
 @then("le port de monitoring de l'antenne est bientôt réessayé")

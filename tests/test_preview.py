@@ -17,7 +17,7 @@ import psycopg
 import pytest
 from gi.repository import Gst
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QStandardItemModel
+from PySide6.QtGui import QColor, QFontInfo, QIcon, QStandardItemModel
 from PySide6.QtWidgets import QApplication, QSlider
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.exceptions import TimeoutError as ExceededDelay
@@ -79,6 +79,17 @@ def audited_sound(
 
 def _seconds(text: str) -> float:
 	return float(text.replace(",", "."))
+
+
+@given(parsers.parse("le stream « {name} » de l'entrée audio « {device} »"))
+def input_stream(empty_database: Connection, name: str, device: str) -> None:
+	"""Le stream du feed d'une entrée audio, d'adresse « input: » et son périphérique
+	(https://github.com/dascritch/machincast/issues/732)."""
+	created = empty_database.execute(
+		"INSERT INTO feeds (name, url) VALUES (%s, %s) RETURNING id", (name, f"input:{device}")
+	).fetchone()
+	assert created is not None
+	empty_database.execute("INSERT INTO sounds (type, feed_id, title) VALUES ('stream', %s, %s)", (created[0], name))
 
 
 @given(parsers.parse("le crossfade de début par défaut de {duration} seconde dans la configuration"))
@@ -471,3 +482,53 @@ def logged(caplog: pytest.LogCaptureFixture, text: str) -> None:
 		if (record.name == preview.__name__) and (record.levelno == logging.WARNING):
 			messages.append(record.getMessage())
 	assert text in messages, messages
+
+
+# ─── Lecture, Arrêt, Recommencer ; police des horloges (https://github.com/dascritch/machincast/issues/732) ───
+
+
+@then(parsers.parse("la pré-écoute montre « {text} »"))
+def source_text(interface: Context, text: str) -> None:
+	assert preview_window(interface).ui.source.text() == text
+
+
+@then("la pré-écoute ne donne pas de secondes pré-décodées")
+def without_predecoded(interface: Context) -> None:
+	assert preview_window(interface).ui.predecoded.text() == "—"
+
+
+@then(parsers.parse("le temps de la pré-écoute est dans la police « {family} », en italique"))
+def counter_time(interface: Context, family: str) -> None:
+	font = preview_window(interface).ui.time.font()
+	assert font.families()[0] == family
+	assert font.italic()
+	assert QFontInfo(font).family() == family
+
+
+def _painted(icon: QIcon) -> list[tuple[int, int, QColor]]:
+	image = icon.pixmap(preview.PLAY_ICON_SIZE, preview.PLAY_ICON_SIZE).toImage()
+	found = []
+	for y in range(image.height()):
+		for x in range(image.width()):
+			colour = image.pixelColor(x, y)
+			if colour.alpha() > 128:
+				found.append((x, y, colour))
+	return found
+
+
+@then("« Lecture » porte un triangle vert, et « Arrêt » un carré de la hauteur du triangle")
+def button_icons(interface: Context) -> None:
+	ui = preview_window(interface).ui
+	triangle = _painted(ui.playback.icon())
+	square = _painted(ui.stop.icon())
+	assert (triangle != []) and (square != [])
+	for _x, _y, colour in triangle:
+		assert colour.green() > colour.red() + 50, colour.name()
+	triangle_rows, square_rows, square_columns = set(), set(), set()
+	for _x, y, _colour in triangle:
+		triangle_rows.add(y)
+	for x, y, _colour in square:
+		square_rows.add(y)
+		square_columns.add(x)
+	assert (max(square_rows) - min(square_rows)) == (max(triangle_rows) - min(triangle_rows))
+	assert len(square_rows) == len(square_columns)
