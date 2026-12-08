@@ -8,7 +8,9 @@ https://github.com/dascritch/machincast/issues/348).
   diffusion, l'indexation et l'interface : chaque binaire ne charge ses plugins qu'à son démarrage.
 - Le menu « Plugins » de la fenêtre principale (fill_menu) : une entrée par plugin activé, qui ouvre sa fenêtre
   (PluginWindow), son nom, sa version, sa description et les réglages qu'il apporte, au point d'extension
-  « interface.plugin_window ».
+  « interface.plugin_window ». À chaque ouverture du menu, un plugin y signale ce qui demande d'agir dans sa fenêtre, au
+  point « interface.plugin_notice » : un court texte, après son nom, avec l'icône d'avertissement
+  (https://github.com/dascritch/machincast/issues/781).
 """
 
 import re
@@ -29,6 +31,7 @@ from PySide6.QtWidgets import (
 	QLabel,
 	QMenu,
 	QScrollArea,
+	QStyle,
 	QToolButton,
 	QVBoxLayout,
 	QWidget,
@@ -40,6 +43,8 @@ from machincast.i18n import _
 from machincast.plugins.manifest import Manifest
 
 WINDOW_POINT = "interface.plugin_window"
+NOTICE_POINT = "interface.plugin_notice"
+"""Ce qu'un plugin signale sur son entrée du menu « Plugins » (https://github.com/dascritch/machincast/issues/781)."""
 WINDOW_WIDTH = 70
 """La largeur la plus petite de la fenêtre d'un plugin, en caractères : sa description et ses réglages s'y lisent sans
 se tasser (https://github.com/dascritch/machincast/issues/43)."""
@@ -331,9 +336,19 @@ class PluginWindow(QDialog):
 		layout.addWidget(label)
 
 
+def notice(name: str) -> str:
+	"""Ce que ce plugin signale sur son entrée du menu « Plugins », ses textes joints ; vide s'il n'a rien à signaler
+	(https://github.com/dascritch/machincast/issues/781)."""
+	texts = []
+	for answer in plugins.active().points.collect_from(name, NOTICE_POINT):
+		if (isinstance(answer, str)) and (answer.strip() != ""):
+			texts.append(answer.strip())
+	return " ; ".join(texts)
+
+
 def fill_menu(menu: QMenu, configuration: Configuration, open_window: Callable[[Offered], None]) -> None:
-	"""Le menu « Plugins » : une entrée par plugin activé, dans l'ordre de [plugins] enabled ; sans plugin activé, une
-	entrée grisée le dit."""
+	"""Le menu « Plugins » : une entrée par plugin activé, dans l'ordre de [plugins] enabled, avec ce qu'il signale ;
+	sans plugin activé, une entrée grisée le dit. L'entrée porte le nom du plugin dans ses données."""
 	menu.clear()
 	found: dict[str, Offered] = {}
 	for each in plugins.discover(plugins.directory(configuration)):
@@ -344,6 +359,12 @@ def fill_menu(menu: QMenu, configuration: Configuration, open_window: Callable[[
 		if (plugin is None) or (plugin.manifest is None):
 			plugin = Offered(name, name, "", "", (ABSENT,))
 		action = menu.addAction(plugin.label + "…")
+		action.setData(name)
+		signalled = notice(name)
+		if signalled != "":
+			action.setText(f"{plugin.label}… — {signalled}")
+			action.setIcon(menu.style().standardIcon(QStyle.StandardPixmap.SP_MessageBoxWarning))
+			action.setToolTip(signalled)
 		action.triggered.connect(lambda _ticked=False, chosen=plugin: open_window(chosen))
 		entries += 1
 	if entries == 0:

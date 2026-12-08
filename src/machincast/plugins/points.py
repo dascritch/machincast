@@ -59,6 +59,11 @@ CORE: dict[str, str] = {
 		"answers a QMenu or a QAction, or a list of them, put in the menu bar before the menu “Help” "
 		"(https://github.com/dascritch/machincast/issues/591)"
 	),
+	"interface.plugin_notice": (
+		"asked by Machin interface each time its “Plugins” menu opens, without data: the plugin answers a short text, "
+		"what asks for action in its window, shown on its entry with a warning icon, or None or an empty text for "
+		"nothing (https://github.com/dascritch/machincast/issues/781)"
+	),
 	"interface.events_list": (
 		"asked by Machin interface each time it reads the list of the Events tab, with “connection”: the plugin "
 		"answers a mapping from event identifiers to machincast.interface.lists.EventNote, the recurrence it shows, "

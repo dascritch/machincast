@@ -7,6 +7,7 @@ horloge fixe ; ses incidents s'écrivent au log, au rôle de la lecture. La fen�
 
 import base64
 import dataclasses
+import hashlib
 import json
 import re
 import shutil
@@ -20,6 +21,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
+import machincast_push
 import psycopg
 import pytest
 from machincast_push import antenna, implant, model, rendering, sending
@@ -878,17 +880,25 @@ def script_keys(context: Context) -> None:
 
 @given(
 	parsers.re(
-		r"la destination « (?P<name>[^»]+) » envoyée par un implant PHP, servi par PHP"
+		r"la destination « (?P<name>[^»]+) » envoyée par un implant PHP(?P<old> de la version 1)?, servi par PHP"
 		r"(?P<directory>, à l'adresse de son répertoire)?$"
 	)
 )
 def served_implant(
-	context: Context, php_servers: list[subprocess.Popen[bytes]], tmp_path: Path, name: str, directory: str | None
+	context: Context,
+	php_servers: list[subprocess.Popen[bytes]],
+	tmp_path: Path,
+	name: str,
+	directory: str | None,
+	old: str | None,
 ) -> None:
 	context.implanted = implant.new_implant()
 	context.directory = tmp_path / "site"
 	context.directory.mkdir()
-	(context.directory / context.implanted.name).write_text(implant.script(context.implanted), encoding="utf-8")
+	text = implant.script(context.implanted)
+	if old is not None:
+		text = _first_version(text)
+	(context.directory / context.implanted.name).write_text(text, encoding="utf-8")
 	address = _serve(php_servers, context.directory)
 	secrets = {model.PRIVATE_KEY: context.implanted.private_key, model.IMPLANT_TOKEN: context.implanted.token}
 	context.destination = Destination(
@@ -902,6 +912,95 @@ def served_implant(
 		secrets=secrets,
 	)
 	_save(context, model.DESTINATIONS, name, model.destination_public(context.destination), secrets)
+
+
+def _first_version(text: str) -> str:
+	"""Le script tel que l'écrivait le plugin avant https://github.com/dascritch/machincast/issues/781 : sans version, ni
+	l'en-tête qui la donne."""
+	kept = []
+	for line in text.splitlines(keepends=True):
+		if "MACHINCAST_IMPLANT_VERSION" not in line:
+			kept.append(line)
+	return "".join(kept)
+
+
+@given(
+	parsers.parse(
+		"la destination « {name} » envoyée par un implant PHP, généré avant que l'implant ne donne sa version"
+	)
+)
+def legacy_implant(context: Context, name: str) -> None:
+	"""Enregistrée sans la version de son implant (https://github.com/dascritch/machincast/issues/781)."""
+	generated = implant.new_implant()
+	secrets = {model.PRIVATE_KEY: generated.private_key, model.IMPLANT_TOKEN: generated.token}
+	destination = Destination(
+		name=name,
+		transport=model.IMPLANT,
+		url=f"https://exemple.test/{generated.name}",
+		implant=generated.name,
+		public_key=generated.public_key,
+		secrets=secrets,
+	)
+	public = model.destination_public(destination)
+	del public["implant_version"]
+	_save(context, model.DESTINATIONS, name, public, secrets)
+
+
+@then(parsers.parse("le plugin signale « {text} » dans le menu « Plugins »"))
+def plugin_notice(context: Context, text: str) -> None:
+	assert machincast_push.notice(_interface) == text
+
+
+@then("le plugin ne signale rien dans le menu « Plugins »")
+def no_plugin_notice(context: Context) -> None:
+	assert machincast_push.notice(_interface) == ""
+
+
+@then(parsers.parse("la fenêtre dit « {text} »"))
+def window_says(context: Context, text: str) -> None:
+	assert text in window(context).destinations.implant_note.text()
+
+
+@then(parsers.parse("le bouton « {text} » est proposé"))
+def button_offered(context: Context, text: str) -> None:
+	button = window(context).destinations.implant_button
+	assert (button.text(), button.isEnabled()) == (text, True)
+
+
+@then(parsers.parse("la destination « {name} » est en base, avec un implant de la version {version:d}"))
+def implant_version_saved(context: Context, name: str, version: int) -> None:
+	assert _stored(context, model.DESTINATIONS, name).public["implant_version"] == version
+
+
+@then(parsers.parse("le script embarque sa version, {version:d}"))
+def script_version(context: Context, version: int) -> None:
+	assert f"const MACHINCAST_IMPLANT_VERSION = {version};" in _script(context).read_text(encoding="utf-8")
+
+
+@then("le modèle du script de l'implant a l'empreinte SHA-256 de sa version :")
+def script_digest(datatable: list[list[str]]) -> None:
+	"""Un script changé sans changer de version ne serait pas signalé à remplacer : sa version, ce qui la justifie et
+	l'empreinte de son modèle vont ensemble (https://github.com/dascritch/machincast/issues/781)."""
+	digests = {}
+	for version, digest in datatable[1:]:
+		digests[int(version)] = digest
+	assert max(digests) == implant.VERSION
+	assert implant.VERSION in implant.CHANGES
+	assert hashlib.sha256(implant.PHP.encode("utf-8")).hexdigest() == digests[implant.VERSION], (
+		"le modèle du script a changé : augmenter implant.VERSION, le justifier dans implant.CHANGES, noter l'empreinte"
+	)
+
+
+@then(parsers.parse("l'implant répond {code:d}, et donne sa version, {version:d}"))
+def implant_gives_version(context: Context, code: int, version: int) -> None:
+	assert context.outcome is not None
+	assert (context.outcome.status, context.outcome.implant_version) == (code, version), context.outcome
+
+
+@then(parsers.parse("l'implant répond {code:d}, sans donner sa version"))
+def implant_hides_version(context: Context, code: int) -> None:
+	assert context.outcome is not None
+	assert (context.outcome.status, context.outcome.implant_version) == (code, None), context.outcome
 
 
 @then(parsers.parse("le répertoire de l'implant contient bientôt « {filename} » : « {content} »"))

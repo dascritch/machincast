@@ -43,6 +43,18 @@ Tous les documents d'une publication partent dans un seul envoi à l'implant.
 Le script ne reconnaît que sa destination : MachinCast signe chaque envoi d'une clé que lui seul garde, chiffrée en base, et y joint un jeton de 8 caractères ; le script refuse tout le reste, une autre méthode que POST, un autre jeton, une signature fausse ou de plus de 5 minutes, un nom de fichier non permis.
 Générer de nouveau l'implant change la clé et le jeton : l'ancien script n'accepte plus rien, et le nouveau le remplace sur le serveur.
 
+### Garder l'implant à jour
+
+L'implant porte un numéro de version ([#781](https://github.com/dascritch/machincast/issues/781)), qui change quand son script change : une faille corrigée, une autre façon de signer les envois.
+Après une mise à jour de MachinCast, une destination dont l'implant est plus ancien que celui du plugin le signale :
+
+- le menu **Plugins** le dit à côté de l'entrée du plugin, avec l'icône d'avertissement : « push… — implant PHP à regénérer : site web » ;
+- dans l'onglet **Destinations**, la note de l'implant dit sa version, celle du plugin, et ce qu'apportent les versions venues depuis ; le bouton devient **Regénérer l'implant PHP…**.
+
+Regénérer l'implant, puis remplacer l'ancien script par le nouveau sur le serveur, en corrigeant l'**Adresse** avec le nouveau nom du script ; **Tester la destination** confirme : « Envoyé : HTTP 200, implant PHP version 2 ».
+Si le serveur a gardé l'ancien script, le test le dit : « L'implant PHP posé sur le serveur est de la version 1, et le plugin en est à la version 2 : regénérez-le, puis remplacez-le sur le serveur web. »
+L'implant ne donne sa version qu'à un envoi de MachinCast qu'il a reconnu ; un implant d'avant cette version ne la donne pas, et compte comme la version 1.
+
 ## Créer une publication
 
 Onglet **Publications**.

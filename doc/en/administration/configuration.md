@@ -101,7 +101,7 @@ enabled = ["cartwall"]
 ```
 
 Without editing the file, the “Plugins” tab of the “Broadcast service settings…” (menu “File”) lists each plugin, with its name and its version; unfolded, its description and, if it cannot be enabled, why, for instance its table missing until its `install.sh` has been run; its box enables or disables it, in `[plugins] enabled`, without touching the settings of the plugins ([#587](https://github.com/dascritch/machincast/issues/587)).
-The “Plugins” menu of the main window opens the window of each enabled plugin: its name, its version, its description and the settings it brings.
+The “Plugins” menu of the main window opens the window of each enabled plugin: its name, its version, its description and the settings it brings. A plugin reports there what asks for action in its window, after its name, with the warning icon: « push… — 1 PHP implant to generate again », for instance ([#781](https://github.com/dascritch/machincast/issues/781)).
 Enabling takes effect when each program starts: restart the broadcast, the indexing, the interface and the intranet server.
 Each program only loads the plugins that concern it, and only if they can be enabled: a version of MachinCast that suits them, the plugins they require, their libraries, their programs and their tables.
 A plugin set aside is so in the journal of the program (`Machin logs` for the broadcast), with its reasons, for instance `plugin “cartwall” not loaded: the program “ffmpeg” is missing`; the program starts anyway.

@@ -658,7 +658,59 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 		Et je choisis la destination « site »
 		Et je clique sur « Tester la destination »
 		Alors le résultat dit bientôt « “site”: Envoyé : HTTP 200 »
+		Et le résultat dit « implant PHP version 2 »
 		Et le répertoire de l'implant contient bientôt le document d'essai « machincast_test.json »
+
+	# ─── Version de l'implant (https://github.com/dascritch/machincast/issues/781) ───
+
+	Scénario: L'implant donne sa version à un envoi authentifié réussi, et à lui seul
+		https://github.com/dascritch/machincast/issues/781 : dans l'en-tête X-MachinCast-Implant-Version de sa réponse ;
+		un envoi refusé n'apprend rien de l'implant.
+		Étant donné la destination « site » envoyée par un implant PHP, servi par PHP
+		Quand l'implant reçoit un envoi tel que sa destination l'envoie
+		Alors l'implant répond 200, et donne sa version, 2
+		Quand l'implant reçoit un envoi signé d'une autre clé
+		Alors l'implant répond 403, sans donner sa version
+
+	Scénario: « Tester la destination » dit de remplacer un implant posé d'une version ancienne
+		Un implant d'avant https://github.com/dascritch/machincast/issues/781 ne donne pas sa version : il est de la
+		version 1.
+		Étant donné la destination « site » envoyée par un implant PHP de la version 1, servi par PHP
+		Quand la fenêtre du plugin s'ouvre
+		Et je choisis la destination « site »
+		Et je clique sur « Tester la destination »
+		Alors le résultat dit bientôt « “site”: Envoyé : HTTP 200 »
+		Et le résultat dit « L'implant PHP posé sur le serveur est de la version 1, et le plugin en est à la version 2 : regénérez-le, puis remplacez-le sur le serveur web. »
+
+	Scénario: Une destination à l'implant généré d'une version ancienne le signale, dans sa fenêtre et dans le menu « Plugins », jusqu'à le regénérer
+		Une destination enregistrée avant https://github.com/dascritch/machincast/issues/781 ne garde pas la version de
+		son implant : il est de la version 1.
+		Étant donné la destination « site » envoyée par un implant PHP, généré avant que l'implant ne donne sa version
+		Alors le plugin signale « implant PHP à regénérer : site » dans le menu « Plugins »
+		Quand la fenêtre du plugin s'ouvre
+		Et je choisis la destination « site »
+		Alors la fenêtre dit « Cet implant est de la version 1, et le plugin en est à la version 2 : regénérez-le, puis remplacez-le sur le serveur web. »
+		Et la fenêtre dit « Version 2 : l'implant donne sa version, pour que MachinCast sache quand le remplacer. »
+		Et le bouton « Regénérer l'implant PHP… » est proposé
+		Quand je génère l'implant PHP de la destination dans un répertoire
+		Alors la destination « site » est en base, avec un implant de la version 2
+		Et le bouton « Générer l'implant PHP… » est proposé
+		Et le plugin ne signale rien dans le menu « Plugins »
+
+	Scénario: Le script de l'implant ne change pas sans changer de version
+		https://github.com/dascritch/machincast/issues/781 : changer le modèle du script, implant.PHP, c'est augmenter
+		implant.VERSION, dire pourquoi dans implant.CHANGES, et noter ici l'empreinte du nouveau modèle.
+		Alors le modèle du script de l'implant a l'empreinte SHA-256 de sa version :
+			| version | empreinte                                                        |
+			| 2       | 80cd5f48134d6ce96b35deece006f6bab4cbf197bf343c91cc37b4ae8120e329 |
+
+	Scénario: Un implant tout juste généré est à jour, et le plugin ne signale rien
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la destination « site »
+		Et je génère l'implant PHP de la destination dans un répertoire
+		Alors la destination « site » est en base, avec un implant de la version 2
+		Et le script embarque sa version, 2
+		Et le plugin ne signale rien dans le menu « Plugins »
 
 	Scénario: Le nom du script de l'implant se copie, pour le coller dans l'adresse
 		Quand la fenêtre du plugin s'ouvre
