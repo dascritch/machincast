@@ -55,6 +55,9 @@ def player_pusher(plugin: Plugin) -> Pusher:
 	def read_grid(connection: Connection, days: int) -> tuple[antenna.Show, ...]:
 		return antenna.grid_shows(connection, clock.now(), days)
 
+	def read_weeks(connection: Connection, days: int) -> tuple[antenna.Show, ...]:
+		return antenna.week_shows(connection, clock.now(), days)
+
 	return Pusher(
 		connect=connect,
 		antenna=read_antenna,
@@ -62,6 +65,7 @@ def player_pusher(plugin: Plugin) -> Pusher:
 		clock=clock,
 		incidents=Incidents(write_incident),
 		grid=read_grid,
+		weeks=read_weeks,
 	)
 
 

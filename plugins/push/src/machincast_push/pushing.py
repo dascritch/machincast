@@ -30,7 +30,7 @@ from psycopg.rows import TupleRow
 from machincast.clock import Clock
 from machincast.shared.parameters import WrongSecretKey
 from machincast_push import model, rendering, sending
-from machincast_push.antenna import Antenna, Show, within
+from machincast_push.antenna import Antenna, Show, weeks_within, within
 from machincast_push.model import Destination, Publication
 from machincast_push.rendering import Rendered
 from machincast_push.texts import t
@@ -121,8 +121,11 @@ class Pusher:
 	clock: Clock
 	incidents: Incidents
 	grid: Callable[[Connection, int], tuple[Show, ...]] | None = None
-	"""La grille à venir, tant de jours du début du jour, pour les publications de la grille
-	(https://github.com/dascritch/machincast/issues/303)."""
+	"""La grille, du lundi de la semaine en cours au dernier de tant de jours à venir, pour les publications de la grille
+	(https://github.com/dascritch/machincast/issues/303, https://github.com/dascritch/machincast/issues/760)."""
+	weeks: Callable[[Connection, int], tuple[Show, ...]] | None = None
+	"""Les semaines entières de la grille horaire, pour tant de jours publiés : du lundi de la semaine en cours au
+	dimanche de celle du dernier jour (https://github.com/dascritch/machincast/issues/760)."""
 	settle: float = SETTLE
 	sent: dict[tuple[str, str, str], bytes] = field(default_factory=dict)
 	"""Le dernier contenu envoyé, ou en cours d'envoi, par publication, destination et nom de fichier."""
@@ -202,7 +205,10 @@ class Pusher:
 			shows: tuple[Show, ...] = ()
 			if self.grid is not None:
 				shows = self.grid(connection, days)
-			return Antenna(now=self.clock.now(), shows=shows)
+			weeks = None
+			if self.weeks is not None:
+				weeks = self.weeks(connection, days)
+			return Antenna(now=self.clock.now(), shows=shows, week_shows=weeks)
 		return self.antenna(connection)
 
 	def _render(self, publication: Publication, antenna: Antenna) -> list[Rendered]:
@@ -223,6 +229,7 @@ class Pusher:
 			antenna = replace(
 				antenna,
 				shows=within(antenna.shows, antenna.now, publication.days, reruns=publication.reruns),
+				week_shows=weeks_within(antenna.week_shows, antenna.now, publication.days, reruns=publication.reruns),
 				days=publication.days,
 			)
 		rendered = self._render(publication, antenna)

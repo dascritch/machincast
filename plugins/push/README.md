@@ -56,7 +56,7 @@ template = "/srv/images/{{ event(0).internal_name }}.jpg"
 # (https://github.com/dascritch/machincast/issues/303).
 [parameters.push_publication.grille]
 trigger = "grid"
-days = 14                          # les jours publiés, du début du jour, de 1 à 92
+days = 14                          # les jours à venir publiés, de 1 à 92 ; la grille part du lundi de la semaine en cours
 reruns = false                     # show.rerun : signaler les rediffusions (https://github.com/dascritch/machincast/issues/664)
 destinations = ["rds"]
 

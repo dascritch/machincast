@@ -79,7 +79,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 			"show.rerun, le début de la session rejouée, pour les templates ; sans lui, une rediffusion est une session"
 			" comme une autre"
 		),
-		" days, from the start of the day": " jours, du début du jour",
+		" days ahead, and the current week since Monday": " jours à venir, et la semaine en cours depuis lundi",
 		"Empty document": "Document vide",
 		"Start from:": "Partir de :",
 		"On air, in XML": "Antenne, en XML",

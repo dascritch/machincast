@@ -149,7 +149,7 @@ class PublicationsTab(QWidget):
 		self.days.setObjectName("days")
 		self.days.setRange(1, model.MOST_GRID_DAYS)
 		self.days.setValue(model.GRID_DAYS)
-		self.days.setSuffix(t(" days, from the start of the day"))
+		self.days.setSuffix(t(" days ahead, and the current week since Monday"))
 		self.reruns = QCheckBox(t("Mark the reruns: “(rerun of 02/12/2026)” in the models"), self)
 		self.reruns.setObjectName("reruns")
 		self.reruns.setToolTip(
@@ -509,6 +509,9 @@ class PublicationsTab(QWidget):
 			found = replace(
 				found,
 				shows=antenna.within(found.shows, found.now, publication.days, reruns=publication.reruns),
+				week_shows=antenna.weeks_within(
+					found.week_shows, found.now, publication.days, reruns=publication.reruns
+				),
 				days=publication.days,
 			)
 		rendered = []
@@ -552,7 +555,10 @@ class PublicationsTab(QWidget):
 				found = antenna.build(connection, state, configuration.metadata, now)
 				if self.trigger.currentData() == model.GRID:
 					found = replace(
-						found, shows=antenna.grid_shows(connection, now, self.days.value()), days=self.days.value()
+						found,
+						shows=antenna.grid_shows(connection, now, self.days.value()),
+						week_shows=antenna.week_shows(connection, now, self.days.value()),
+						days=self.days.value(),
 					)
 		except psycopg.Error as error:
 			self.shared.tell(t("The antenna cannot be read: {error}").format(error=error))
