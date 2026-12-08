@@ -43,6 +43,14 @@ Tous les documents d'une publication partent dans un seul envoi à l'implant.
 Le script ne reconnaît que sa destination : MachinCast signe chaque envoi d'une clé que lui seul garde, chiffrée en base, et y joint un jeton de 8 caractères ; le script refuse tout le reste, une autre méthode que POST, un autre jeton, une signature fausse ou de plus de 5 minutes, un nom de fichier non permis.
 Générer de nouveau l'implant change la clé et le jeton : l'ancien script n'accepte plus rien, et le nouveau le remplace sur le serveur.
 
+Une destination enregistrée vaut aussitôt, sans redémarrer Machin player ([#788](https://github.com/dascritch/machincast/issues/788)) :
+
+- un envoi qui attendait sa tentative suivante part à la nouvelle adresse, avec la nouvelle clé : l'ancien script peut être retiré du serveur dès l'enregistrement, sans que le lecteur continue de l'appeler ;
+- au prochain changement de titre ou d'événement, tous les documents de ses publications repartent vers elle, même ceux qui n'ont pas changé : le nouvel implant les reçoit tout de suite ;
+- une destination supprimée ne reçoit plus rien, même un envoi qui attendait.
+
+Une destination qui échoue n'accumule pas d'envois : ceux d'une publication qui attendent sont remplacés par les plus récents.
+
 ### Garder l'implant à jour
 
 L'implant porte un numéro de version ([#781](https://github.com/dascritch/machincast/issues/781)), qui change quand son script change : une faille corrigée, une autre façon de signer les envois.

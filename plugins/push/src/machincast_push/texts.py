@@ -58,6 +58,17 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Saved. Machin player takes it at its next sending.": (
 			"Enregistré. Machin player le prend à son prochain envoi."
 		),
+		"Saved. Machin player takes it without restarting: what waits leaves to the destination as it is now,"
+		" and all its documents leave again at the next change.": (
+			"Enregistré. Machin player la prend sans redémarrer : ce qui attend part vers la destination telle"
+			" qu'elle est maintenant, et tous ses documents repartent au prochain changement."
+		),
+		"push: the destination “{name}” is not read again: {error}": (
+			"push : la destination « {name} » n'est pas relue : {error}"
+		),
+		"push: “{name}” was deleted, its sending is dropped": (
+			"push : « {name} » a été supprimée, son envoi est abandonné"
+		),
 		"Sending…": "Envoi…",
 		"Not sent: {reason}": "Non envoyé : {reason}",
 		"Sent: {reason}": "Envoyé : {reason}",

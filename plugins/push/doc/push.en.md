@@ -43,6 +43,14 @@ All the documents of a publication go in a single sending to the implant.
 The script only recognises its destination: MachinCast signs each sending with a key that it alone keeps, encrypted in the database, and joins an 8-character token to it; the script refuses everything else, another method than POST, another token, a false signature or one older than 5 minutes, a file name not allowed.
 Generating the implant again changes the key and the token: the old script no longer accepts anything, and the new one replaces it on the server.
 
+A saved destination applies at once, without restarting Machin player ([#788](https://github.com/dascritch/machincast/issues/788)):
+
+- a sending that was waiting for its next attempt goes to the new address, with the new key: the old script can be removed from the server as soon as it is saved, without the player still calling it;
+- at the next change of title or event, all the documents of its publications leave again towards it, even those that did not change: the new implant receives them right away;
+- a deleted destination receives nothing more, not even a sending that was waiting.
+
+A failing destination does not pile up sendings: those of a publication that are waiting are replaced by the most recent ones.
+
 ### Keeping the implant up to date
 
 The implant has a version number ([#781](https://github.com/dascritch/machincast/issues/781)), which changes when its script changes: a fixed security flaw, another way of signing the sendings.
