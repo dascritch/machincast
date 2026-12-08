@@ -2471,6 +2471,11 @@ msgstr ""
 "grille"
 
 #: machincast/interface/calendar.py
+msgid "Typical week: the whole grid, each recurring event on its days"
+msgstr ""
+"Semaine type : toute la grille, chaque événement récurrent à ses jours"
+
+#: machincast/interface/calendar.py
 msgid "◀ Before"
 msgstr "◀ Avant"
 
@@ -2566,6 +2571,10 @@ msgid "Week"
 msgstr "Semaine"
 
 #: machincast/interface/calendar.py
+msgid "Typical week"
+msgstr "Semaine type"
+
+#: machincast/interface/calendar.py
 msgid "Private view"
 msgstr "Vue privée"
 
@@ -2633,8 +2642,8 @@ msgid "Today"
 msgstr "Aujourd'hui"
 
 #: machincast/interface/calendar.py
-msgid "View of a day or a week"
-msgstr "Vue d'un jour ou d'une semaine"
+msgid "View of a day, a week, or the typical week, the whole grid"
+msgstr "Vue d'un jour, d'une semaine, ou de la semaine type, toute la grille"
 
 #: machincast/interface/calendar.py
 msgid ""
@@ -7037,6 +7046,10 @@ msgstr "au début détecté"
 #, python-brace-format
 msgid "file not found, {path}"
 msgstr "fichier introuvable, {path}"
+
+#: machincast/interface/typical_week.py
+msgid "Every week"
+msgstr "Chaque semaine"
 
 #: machincast/interface/version.py
 #, python-brace-format

@@ -155,6 +155,53 @@ Fonctionnalité: Calendrier de la grille
 		Et la grille du calendrier montre 12 heures, à partir de 07:00
 		Et le fichier de configuration contient la ligne « day_start = 4 »
 
+	# ─── Semaine type (https://github.com/dascritch/machincast/issues/757) ───
+
+	Scénario: La semaine type dessine chaque événement récurrent à ses jours, avec sa récurrence, sans date ni airplay
+		Les événements ponctuels et le fil musical permanent n'y sont pas : c'est la grille, pas une semaine datée.
+		Étant donné les passages de l'airplay :
+			| événement | début               | fin                 |
+			| Matinale  | 2026-10-20 07:00:00 | 2026-10-20 09:00:00 |
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
+		Et je choisis la vue « Semaine type » du calendrier
+		Alors le calendrier montre « Semaine type : toute la grille, chaque événement récurrent à ses jours »
+		Et le calendrier a les jours « lundi », « mardi », « mercredi », « jeudi », « vendredi », « samedi », « dimanche »
+		Et le calendrier montre les blocs :
+			| jour     | début | fin   | événement | état |
+			| lundi    | 00:00 | 01:00 | Nuit      | joue |
+			| lundi    | 07:00 | 09:00 | Matinale  | joue |
+			| mardi    | 07:00 | 09:00 | Matinale  | joue |
+			| mercredi | 07:00 | 09:00 | Matinale  | joue |
+			| jeudi    | 07:00 | 09:00 | Matinale  | joue |
+			| vendredi | 07:00 | 09:00 | Matinale  | joue |
+			| dimanche | 23:00 | 24:00 | Nuit      | joue |
+		Et la bande de la journée entière montre :
+			| jour | événement | état |
+		Et le calendrier ne montre aucune bande d'airplay
+		Et le calendrier nomme le bloc « Matinale » du mardi « Matinale\nChaque semaine », et le bloc « Nuit » du dimanche « Nuit\nChaque semaine »
+		Et le bloc « Matinale » du mercredi a l'infobulle :
+			"""
+			Matinale (Le réveil) — Émission
+			07:00 – 09:00
+			Chaque semaine
+			Double-clic : ouvrir l'événement
+			"""
+		Et le bouton « Aujourd'hui » du calendrier est inactif
+		Et le bouton « ◀ Avant » du calendrier est inactif
+		Et le bouton « Après ▶ » du calendrier est inactif
+		Et le clic droit sur le bloc « Matinale » du jeudi ne propose rien
+		Quand je double-clique sur le bloc « Matinale » du mercredi
+		Alors l'onglet ouvert est « Événement : Matinale »
+
+	Scénario: De la semaine type, la vue « Semaine » revient à la semaine datée
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
+		Et je choisis la vue « Semaine type » du calendrier
+		Et je choisis la vue « Semaine » du calendrier
+		Alors le calendrier montre « Semaine du lundi 19 au dimanche 25 octobre 2026 »
+		Et le calendrier a les jours « lundi 19 », « mardi 20 », « mercredi 21 », « jeudi 22 », « vendredi 23 », « samedi 24 », « dimanche 25 »
+
 	Scénario: Le calendrier est un onglet fixe, juste après l'onglet Antenne, que le menu ramène au premier plan
 		https://github.com/dascritch/machincast/issues/307 : ouvert au lancement, il ne se ferme pas.
 
@@ -435,7 +482,7 @@ Fonctionnalité: Calendrier de la grille
 		Quand la fenêtre de l'interface s'ouvre
 		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
 		Alors la première ligne du calendrier commence par « Aujourd'hui », « ◀ Avant », « Après ▶ »
-		Et elle finit par la liste « Jour », « Semaine », sur « Semaine », puis « 🔍 » et la liste « vue 4h », « vue 8h », « vue 12h », « vue 24h », sur « vue 12h »
+		Et elle finit par la liste « Jour », « Semaine », « Semaine type », sur « Semaine », puis « 🔍 » et la liste « vue 4h », « vue 8h », « vue 12h », « vue 24h », sur « vue 12h »
 		Et le bouton « ◀ Avant » du calendrier a l'infobulle « Semaine précédente »
 		Et le bouton « Après ▶ » du calendrier a l'infobulle « Semaine suivante »
 		Quand je choisis la vue « Jour » du calendrier

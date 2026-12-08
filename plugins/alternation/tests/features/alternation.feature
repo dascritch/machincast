@@ -574,6 +574,17 @@ Fonctionnalité: Les émissions en alternance : un événement méta joue, selon
 			| Sonia         | « Mercredi soir » : 1er, 3e et 5e mercredi du mois | événement vide |
 			| Zôtre         |                                                    | événement vide |
 
+	Scénario: La semaine type montre les émissions d'un créneau en alternance côte à côte, chacune avec sa règle, et un rythme espacé
+		Étant donné l'alternance de « Mercredi soir » : « Sonia », « Les ahuris », « Sonia », « Les ahuris », « Sonia »
+		Et « Matinale » revient le mardi, au rythme « monthly », semaine 1
+		Et les notes du plugin, dans l'onglet Événements
+		Quand la semaine type est lue, du lundi « 2026-11-30 » au dimanche « 2026-12-06 »
+		Alors elle montre :
+			| Jour       | Début | Nom        | Récurrence                     |
+			| 2026-12-01 | 07:00 | Matinale   | 1er mardi du mois              |
+			| 2026-12-02 | 20:00 | Sonia      | 1er, 3e et 5e mercredi du mois |
+			| 2026-12-02 | 20:00 | Les ahuris | 2e et 4e mercredi du mois      |
+
 	Scénario: Un créneau en alternance ne propose pas les créneaux en alternance, et une émission créée prend le premier rang vide
 		Étant donné l'alternance de « Mercredi soir » : « Sonia », « Les ahuris », —, « Les ahuris », —
 		Quand j'ouvre la section des émissions en alternance d'un nouvel événement, le « 2026-11-23 10:00 »

@@ -5,6 +5,10 @@
 - une émission de l'alternance n'a pas de jour à elle : sa récurrence est celle que lui donne le créneau,
   « « Mercredi soir » : 1er et 3e mercredi du mois » ;
 - un événement qui s'espace lui-même dit son rythme après ses jours, « mercredi, semaine paire ».
+
+Pour la semaine type du calendrier (https://github.com/dascritch/machincast/issues/757), le rythme seul d'un événement
+qui s'espace, « semaine paire » (EventNote.rhythm), et la règle d'une émission dans chaque créneau où elle joue,
+« 1er et 3e mercredi du mois » (EventNote.slots).
 """
 
 from machincast.interface.lists import EventNote
@@ -39,19 +43,23 @@ def notes(connection: Connection) -> dict[int, EventNote]:
 	"""Les notes du plugin, par identifiant d'événement."""
 	found: dict[int, EventNote] = {}
 	shared: dict[int, list[str]] = {}
+	rules: dict[int, dict[int, str]] = {}
 	with connection.transaction():
 		lines = queries.alternations(connection)
 	for identifier, name, days, properties in lines:
 		frequency = rotation.read_frequency(properties)
 		if (frequency is not None) and (days):
-			recurrence = t("{days}, {week}").format(days=_days(days), week=frequency_label(frequency, _weekday(days)))
-			found[identifier] = EventNote(recurrence=recurrence)
+			rhythm = frequency_label(frequency, _weekday(days))
+			recurrence = t("{days}, {week}").format(days=_days(days), week=rhythm)
+			found[identifier] = EventNote(recurrence=recurrence, rhythm=rhythm)
 		alternation = rotation.read(properties)
 		if alternation is not None:
 			found[identifier] = EventNote(replaces_items=True)
 			for candidate in alternation.candidates:
-				text = t("“{slot}”: {rule}").format(slot=name, rule=rule(alternation, candidate, _weekday(days)))
+				own_rule = rule(alternation, candidate, _weekday(days))
+				text = t("“{slot}”: {rule}").format(slot=name, rule=own_rule)
 				shared.setdefault(candidate, []).append(text)
+				rules.setdefault(candidate, {})[identifier] = own_rule
 	for candidate, texts in shared.items():
-		found[candidate] = EventNote(recurrence="; ".join(texts))
+		found[candidate] = EventNote(recurrence="; ".join(texts), slots=rules[candidate])
 	return found

@@ -822,6 +822,22 @@ def played_elsewhere(connection: psycopg.Connection[TupleRow]) -> frozenset[int]
 	return frozenset(hidden)
 
 
+def slots(events: Sequence[Event]) -> dict[int, tuple[int, ...]]:
+	"""Les événements que chacun fait jouer dans son créneau, par identifiant du créneau, dans l'ordre que les plugins
+	donnent : les émissions d'un créneau en alternance (https://github.com/dascritch/machincast/issues/757)."""
+	found: dict[int, tuple[int, ...]] = {}
+	substitutions = _substitutions()
+	for event in events:
+		chosen: list[int] = []
+		for substitution in substitutions:
+			for identifier in sorted(substitution.hidden(event)):
+				if identifier not in chosen:
+					chosen.append(identifier)
+		if chosen:
+			found[event.id] = tuple(chosen)
+	return found
+
+
 def _substitutions() -> list[Substitution]:
 	"""Les substitutions des plugins du binaire ; une réponse d'un autre type est consignée, et laissée."""
 	found = []

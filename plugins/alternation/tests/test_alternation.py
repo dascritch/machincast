@@ -10,7 +10,7 @@ import json
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 import machincast_alternation
@@ -31,6 +31,7 @@ from machincast import plugins
 from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
 from machincast.interface import grid_check, next_broadcast
+from machincast.interface.calendar import Block, typical_blocks
 from machincast.interface.card import Refusal
 from machincast.interface.event_card import EventCard
 from machincast.interface.lists import Line, read_events
@@ -55,6 +56,8 @@ class Context:
 	lines: list[Line] = field(default_factory=list)
 	slot: str = ""
 	"""Ce que dit un créneau partagé (https://github.com/dascritch/machincast/issues/762)."""
+	blocks: list[Block] = field(default_factory=list)
+	"""Les blocs de la semaine type (https://github.com/dascritch/machincast/issues/757)."""
 
 
 @pytest.fixture
@@ -954,6 +957,24 @@ def events_notes() -> None:
 @when("l'onglet Événements est lu")
 def events_tab(empty_database: Connection, context: Context) -> None:
 	context.lines = read_events(empty_database)
+
+
+@when(parsers.parse("la semaine type est lue, du lundi « {first} » au dimanche « {last} »"))
+def typical_read(empty_database: Connection, context: Context, first: str, last: str) -> None:
+	days = []
+	day = date.fromisoformat(first)
+	while day <= date.fromisoformat(last):
+		days.append(day)
+		day = day + timedelta(days=1)
+	context.blocks = typical_blocks(empty_database, days)
+
+
+@then("elle montre :")
+def typical_shown(context: Context, datatable: list[list[str]]) -> None:
+	shown = []
+	for block in context.blocks:
+		shown.append([block.day.isoformat(), block.start.strftime("%H:%M"), block.event.name, block.rhythm or ""])
+	assert shown == datatable[1:], shown
 
 
 @then("il montre :")
