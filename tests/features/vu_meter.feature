@@ -82,6 +82,17 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 		Alors il montre le VU « -30, -20 » et la crête « -60, -12 »
 		Et il se dessine sans erreur
 
+	Plan du scénario: Le relevé d'un message de GStreamer, commun à tous les VU-mètres
+		https://github.com/dascritch/machincast/issues/796 : l'onglet Antenne, la pré-écoute, les entrées audio et
+		l'imprévu vers un flux lisent leurs niveaux par le même utilitaire, machincast.interface.vu_meter.reading.
+		Quand je lis le message GStreamer « <message> », de VU « -30, -20 » et de crête « -12, -6 »
+		Alors le relevé est <relevé>
+
+		Exemples:
+			| message | relevé                                    |
+			| level   | le VU « -30, -20 » et la crête « -12, -6 » |
+			| tag     | vide                                      |
+
 	# ─── Échelle ───────────────────────────────────────────────
 
 	Scénario: Le VU-mètre de l'antenne sépare ses canaux gauche et droit par son échelle en dB

@@ -29,7 +29,9 @@ un minuteur de Qt : rien ne bloque l'interface.
   jouée » y placent la lecture, en la lançant au besoin. Écouté comme à l'antenne, le fichier n'est joué que de sa
   partie jouée, au volume de l'enveloppe de la diffusion, réglé à chaque relève : il commence au début de la partie
   jouée, et s'arrête à sa fin. Un stream n'a ni frise ni barre de position.
-- VU-mètre : le niveau RMS de chaque canal, par l'élément level de GStreamer, en décibels.
+- VU-mètre : le niveau RMS de chaque canal, par l'élément level de GStreamer, en décibels, et sa crête, en bargraph
+  par-dessus, comme l'onglet Antenne et l'imprévu vers un flux (machincast.interface.vu_meter,
+  https://github.com/dascritch/machincast/issues/796).
 - Informations : format (codec), débit (celui des tags, sinon la taille du fichier sur sa durée), échantillonnage,
   canaux, et pour un stream, les secondes pré-décodées : le son reçu d'avance, que GStreamer garde en mémoire.
 
@@ -75,7 +77,7 @@ from machincast.antenna_port import Unavailable, input_source, monitor_source  #
 from machincast.audio import PLAYER, PREVIEW, create_output  # noqa: E402
 from machincast.configuration import Audio, AudioOutput, Crossfades  # noqa: E402
 from machincast.i18n import _, decimal, whole  # noqa: E402
-from machincast.interface import binding, display, preferences, states  # noqa: E402
+from machincast.interface import binding, display, preferences, states, vu_meter  # noqa: E402
 from machincast.interface.live_wave import LiveWave  # noqa: E402
 from machincast.interface.monitor import port_name  # noqa: E402
 from machincast.interface.queries import sounds as queries  # noqa: E402
@@ -245,6 +247,9 @@ class Player:
 		self.state = "stopped"
 		self.levels: list[float] = []
 		"""Niveau RMS de chaque canal, en décibels ; vide à l'arrêt."""
+		self.peaks: list[float] = []
+		"""Crête de chaque canal, en décibels, pour le bargraph du VU-mètre, comme celui de l'imprévu vers un flux
+		(https://github.com/dascritch/machincast/issues/796) ; vide à l'arrêt."""
 		self.error: str | None = None
 		self.codec: str | None = None
 		self.bitrate: int | None = None
@@ -332,6 +337,7 @@ class Player:
 		self._pipeline, self._piloted, self._level = None, None, None
 		self.state = "stopped"
 		self.levels = []
+		self.peaks = []
 		self._started_at = None
 		self._pending_seek = None
 
@@ -611,14 +617,9 @@ class Player:
 				return
 
 	def _read_levels(self, structure: Gst.Structure | None) -> None:
-		if (structure is None) or (structure.get_name() != "level"):
-			return
-		values = structure.get_value("rms")
-		if values is not None:
-			value_list = []
-			for value in values:
-				value_list.append(float(value))
-			self.levels = value_list
+		found = vu_meter.reading(structure)
+		if found is not None:
+			self.levels, self.peaks = found.levels, found.peaks
 
 	def _read_format(self) -> None:
 		if (self._level is None) or ((self.frequency is not None) and (self.channels is not None)):
@@ -930,7 +931,7 @@ class PreviewWindow(QWidget):
 		self.timeline.put_head(head)
 		if (self.shape is not None) and (self.shape.read_off()):
 			self.timeline.update()
-		self.vu_meter.display(player.levels)
+		self.vu_meter.display(player.levels, player.peaks)
 		if (self.on_air) and (player.active()):
 			self.live_wave.add(player.levels)
 		ui.format.setText((player.codec) or (display.EMPTY))

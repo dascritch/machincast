@@ -124,7 +124,7 @@ Si la carte son de la pré-écoute est **Sortie factice**, dans les [préférenc
 ![La fenêtre de pré-écoute, à l'arrêt, chargée sur l'antenne, avec sa sortie : le casque de la régie](../captures/preecoute.png)
 
 - **Lecteur** ([#732](https://github.com/dascritch/machincast/issues/732)) : **Lecture**, au triangle vert, lance la lecture ; pendant la lecture, **Arrêt** prend sa place. Pour un fichier, **Arrêt** est une pause : **Lecture** reprend là où il s'est arrêté, et **↺ Recommencer**, à côté, repart du début. Un stream, l'antenne ou une entrée audio, en direct, n'a pas de pause : **Arrêt** coupe, **Lecture** reprend au présent. Le temps s'affiche en chiffres d'afficheur, comme l'heure de l'onglet Antenne.
-- **VU-mètre** : comme celui de l'onglet Antenne, couché.
+- **VU-mètre** : comme celui de l'onglet Antenne, couché : le niveau moyen de chaque canal, et sa crête par-dessus, plus claire, dont un repère garde le maximum 2 secondes ([#796](https://github.com/dascritch/machincast/issues/796)).
 - **Informations** : le format, le débit, l'échantillonnage, les canaux, et pour un stream le son déjà reçu d'avance : un flux qui en a peu risque de couper.
 - **Sortie** : le périphérique de pré-écoute ; celui de l'antenne est grisé, et ne peut pas être choisi.
 
