@@ -1027,12 +1027,18 @@ def no_preview(context: Context) -> None:
 	assert context.previewed_list == []
 
 
-@then(parsers.parse("l'heure de l'onglet Antenne est dans la police « {family} », en italique"))
+@then(parsers.parse("l'heure de l'onglet Antenne est dans la police « {family} », en italique et en gras"))
 def counter_hour(context: Context, family: str) -> None:
-	"""https://github.com/dascritch/machincast/issues/732"""
+	"""https://github.com/dascritch/machincast/issues/732 : l'heure et les chiffres du temps restant, en gras."""
 	font = screen(context).ui.hour.font()
-	assert (font.families()[0], font.italic()) == (family, True)
-	assert QFontInfo(font).family() == family
+	assert (font.families()[0], font.italic(), font.bold()) == (family, True, True)
+	assert (QFontInfo(font).family(), QFontInfo(font).styleName()) == (family, "Bold Italic")
+	digits = []
+	for text, run in screen(context).ongoing_timeline.legend_runs():
+		if text[:1].isdigit():
+			digits.append((run.families()[0], run.bold()))
+	for found in digits:
+		assert found == (family, True), digits
 
 
 @then(parsers.parse("la pré-écoute du sonore {sound:d} a été demandée"))

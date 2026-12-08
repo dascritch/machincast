@@ -258,9 +258,7 @@ class DefaultScreen(QWidget):
 		self._shape_reading.setInterval(SHAPE_READING)
 		self._shape_reading.timeout.connect(self._read_off_shapes)
 		# L'heure dans la police des horloges (https://github.com/dascritch/machincast/issues/732).
-		hour_font = display.counter(self.ui.hour.font(), 1.25)
-		hour_font.setBold(False)
-		self.ui.hour.setFont(hour_font)
+		self.ui.hour.setFont(display.counter(self.ui.hour.font(), 1.25, bold=True))
 		self._show_hour()
 		self._clock = QTimer(self)
 		self._clock.setInterval(SECOND)

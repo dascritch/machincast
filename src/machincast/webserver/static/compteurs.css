@@ -9,8 +9,16 @@
 	font-weight: normal;
 	font-display: swap;
 }
+@font-face {
+	font-family: "DSEG7 Classic";
+	src: url("DSEG7Classic-BoldItalic.woff2") format("woff2");
+	font-style: italic;
+	font-weight: bold;
+	font-display: swap;
+}
+/* L'heure et le temps restant, en gras. */
 #heure, .decompte {
 	font-family: "DSEG7 Classic", system-ui, sans-serif;
 	font-style: italic;
-	font-weight: normal;
+	font-weight: bold;
 }

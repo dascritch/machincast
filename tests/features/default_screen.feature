@@ -488,10 +488,10 @@ Fonctionnalité: Écran par défaut de l'interface
 		Quand je double-clique sur la frise du prochain sonore
 		Alors la pré-écoute du sonore 31 a été demandée
 
-	Scénario: L'heure de l'onglet Antenne s'écrit dans la police des horloges
+	Scénario: L'heure de l'onglet Antenne s'écrit dans la police des horloges, en gras, comme les chiffres du temps restant
 		https://github.com/dascritch/machincast/issues/732 : DSEG7 Classic, en italique, livrée avec MachinCast.
 		Quand l'écran par défaut s'ouvre
-		Alors l'heure de l'onglet Antenne est dans la police « DSEG7 Classic », en italique
+		Alors l'heure de l'onglet Antenne est dans la police « DSEG7 Classic », en italique et en gras
 
 	Scénario: Sans prochain sonore, l'onglet Antenne ne propose ni pré-écoute ni test du flux
 		Étant donné la socket d'état du binaire lecture ouverte

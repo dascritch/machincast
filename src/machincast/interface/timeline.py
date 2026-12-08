@@ -638,7 +638,7 @@ class Timeline(QWidget):
 		"""Les morceaux de la légende, chacun avec sa police : ses chiffres dans celle des décomptes, « reste 1:23 »
 		(https://github.com/dascritch/machincast/issues/732), le reste dans celle de la frise."""
 		base = self.font()
-		counter = display.counter(base, COUNTER_SCALE)
+		counter = display.counter(base, COUNTER_SCALE, bold=True)
 		runs: list[tuple[str, QFont]] = []
 		last = 0
 		for found in COUNTER_RUN.finditer(self.legend):

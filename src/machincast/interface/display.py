@@ -252,18 +252,23 @@ def install_counter_font() -> bool:
 	"""La police des horloges et des décomptes, livrée avec MachinCast (machincast.counter_font,
 	https://github.com/dascritch/machincast/issues/732), connue de l'application ; une seule fois. Faux si Qt ne la lit
 	pas : la police de repli la remplace."""
-	if counter_font.FAMILY in QFontDatabase.families():
+	if len(QFontDatabase.styles(counter_font.FAMILY)) >= len(counter_font.FILE_NAMES):
 		return True
-	return QFontDatabase.addApplicationFontFromData(counter_font.read()) >= 0
+	loaded = True
+	for name in counter_font.FILE_NAMES:
+		loaded = (QFontDatabase.addApplicationFontFromData(counter_font.read(name)) >= 0) and (loaded)
+	return loaded
 
 
-def counter(base: QFont, scale: float = 1.0) -> QFont:
-	"""La police des horloges et des décomptes, en italique, à la taille de base fois scale
-	(https://github.com/dascritch/machincast/issues/732) ; la police de base pour les caractères qu'elle n'a pas."""
+def counter(base: QFont, scale: float = 1.0, *, bold: bool = False) -> QFont:
+	"""La police des horloges et des décomptes, en italique, en gras pour l'heure et le temps restant, à la taille de
+	base fois scale (https://github.com/dascritch/machincast/issues/732) ; la police de base pour les caractères qu'elle
+	n'a pas."""
 	install_counter_font()
 	found = QFont(base)
 	found.setFamilies([counter_font.FAMILY, *base.families()])
 	found.setItalic(True)
+	found.setBold(bold)
 	if base.pointSizeF() > 0:
 		found.setPointSizeF(base.pointSizeF() * scale)
 	return found

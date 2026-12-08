@@ -26,11 +26,12 @@ STATIC = {
 	"intranet.js": "text/javascript; charset=utf-8",
 	"compteurs.css": "text/css; charset=utf-8",
 	counter_font.FILE_NAME: "font/woff2",
+	counter_font.BOLD_FILE_NAME: "font/woff2",
 	counter_font.LICENSE_NAME: "text/plain; charset=utf-8",
 }
 """Les seuls fichiers servis sous /static/, et leur type ; la police des horloges et sa licence viennent de
 machincast/fonts (machincast.counter_font, https://github.com/dascritch/machincast/issues/732)."""
-FONTS = (counter_font.FILE_NAME, counter_font.LICENSE_NAME)
+FONTS = (*counter_font.FILE_NAMES, counter_font.LICENSE_NAME)
 
 
 def framed(

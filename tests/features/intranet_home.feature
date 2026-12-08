@@ -99,6 +99,7 @@ Fonctionnalité: Gabarit « Machin webserver » et accueil en direct
 			| intranet.js         | 200    | text/javascript; charset=utf-8  |
 			| compteurs.css       | 200    | text/css; charset=utf-8         |
 			| DSEG7Classic-Italic.woff2 | 200 | font/woff2                    |
+			| DSEG7Classic-BoldItalic.woff2 | 200 | font/woff2                |
 			| DSEG-LICENSE.txt    | 200    | text/plain; charset=utf-8       |
 			| ../home.py          | 404    | text/plain; charset=utf-8       |
 			| autre.js            | 404    | text/plain; charset=utf-8       |
@@ -110,7 +111,7 @@ Fonctionnalité: Gabarit « Machin webserver » et accueil en direct
 		Alors l'API répond 200, une page « MachinCast - Radio Thune » du gabarit de « Radio Thune », « À l'arrêt », pour « regie »
 		Et l'horloge et le titre public sont sur la même ligne, le titre à droite
 		Et la feuille de style écrit le temps restant des sonores aussi grand que l'horloge
-		Et l'horloge et les décomptes sont dans la police « DSEG7 Classic », en italique, que la page charge à part
+		Et l'horloge et les décomptes sont dans la police « DSEG7 Classic », en italique et en gras, que la page charge à part
 
 	Scénario: L'icône de l'intranet est celle de l'application, choisie dans l'interface
 		Étant donné l'icône de l'application « logo.svg »
