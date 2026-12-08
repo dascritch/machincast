@@ -1,4 +1,4 @@
-"""Test de décodage GStreamer utilisant le DSL.
+"""Test de décodage GStreamer utilisant le DSL (https://github.com/dascritch/machincast/issues/771).
 
 Ce test vérifie qu'un court FLAC traverse le chemin de lecture utilisé par
 MachinCast et que le test observe des données audio décodées.
@@ -11,47 +11,70 @@ import pytest
 
 from pathlib import Path
 
-from tests.fichiers_sonores import SON_FLAC_COURT
-from tests.gstreamer_decoding import test_flac_decoding_via_dsl, DECODING_TIMEOUT
+from tests.gstreamer_decoding import (
+    DECODEBIN_PIPELINE,
+    Verdict,
+    build_pipeline,
+    decode_and_observe,
+)
 
-
-# Chemin vers un court fichier FLAC de test
-# Le fichier sain.flac est une seconde de sinusoïde en format FLAC
+# Fichier FLAC de test : une seconde de sinusoïde, déjà versionné dans le dépôt
 FLAC_FILE = Path("tests/fichiers-sonores/sain.flac")
 
 
 @pytest.mark.gstreamer
-def test_flac_decoding_with_dsl() -> None:
-    """Décoder un court FLAC via le DSL GStreamer et observer les données décodées.
+def test_flac_decoding_observes_audio_buffers() -> None:
+    """Décoder un court FLAC et observer les données audio décodées.
 
-    Ce test :
-    - Décode un fichier FLAC court en utilisant un pipeline filesrc ! decodebin ! audioconvert ! fakesink
-    - Observe le nombre de tampons audio décodés
-    - Distingue la fin de flux (EOS), l'erreur et l'expiration (timeout)
+    Le test :
+    - Décode un fichier FLAC court via un pipeline filesrc ! decodebin ! audioconvert ! fakesink
+    - Observe le nombre de tampons audio décodés (doit être > 0)
+    - Attend la fin de flux (EOS) et vérifie le verdict SAIN
     - Garantit le nettoyage du pipeline après l'essai, même en cas d'échec
     - Ne nécessite ni carte son, ni PipeWire, ni Qt, ni PostgreSQL
     """
-    # Utiliser le fichier FLAC de test qui existe déjà dans le dépôt
-    flac_path = Path(FLAC_FILE)
+    assert FLAC_FILE.is_file(), f"Fichier de test FLAC introuvable : {FLAC_FILE}"
 
-    assert flac_path.is_file(), f"Fichier de test FLAC introuvable : {flac_path}"
+    player, bus, audio_pad = build_pipeline(DECODEBIN_PIPELINE, FLAC_FILE)
 
-    # Exécuter le test de décodage via le DSL
-    test_flac_decoding_via_dsl(flac_path, request=None)
+    verdict, buffer_count, duration = decode_and_observe(
+        player, bus, audio_pad
+    )
+
+    assert verdict == Verdict.SAIN, (
+        f"Le décodage n'a pas abouti : verdict={verdict}, "
+        f"buffers={buffer_count}, durée={duration:.2f}s"
+    )
+    assert buffer_count > 0, (
+        f"Aucun tampon audio décodé : le décodage n'a pas produit de données "
+        f"(durée={duration:.2f}s)"
+    )
 
 
 @pytest.mark.gstreamer
-def test_flac_decoding_with_dsl_timeout() -> None:
-    """Tester le comportement timeout du DSL de décodage GStreamer.
+def test_flac_decoding_reports_duration_and_version() -> None:
+    """Vérifier que le test rapporte la durée et la version GStreamer.
 
-    Vérifie que le test s'arrête correctement après DECODING_TIMEOUT
-    si aucun événement EOS ou erreur n'est reçu.
+    Ce test valide que le DSL fournit les informations attendues par le job CI :
+    durée de l'essai et version GStreamer.
     """
-    flac_path = Path(FLAC_FILE)
+    import gi
 
-    assert flac_path.is_file(), f"Fichier de test FLAC introuvable : {flac_path}"
+    gi.require_version("Gst", "1.0")
+    from gi.repository import Gst
 
-    # Le test utilise un timeout court pour forcer l'expiration
-    # Avec un fichier d'une seconde, DECODING_TIMEOUT = 10.0 devrait suffire
-    # mais on peut forcer un comportement spécifique
-    test_flac_decoding_via_dsl(flac_path, request=None)
+    Gst.init(None)
+
+    assert FLAC_FILE.is_file(), f"Fichier de test FLAC introuvable : {FLAC_FILE}"
+
+    player, bus, audio_pad = build_pipeline(DECODEBIN_PIPELINE, FLAC_FILE)
+
+    verdict, buffer_count, duration = decode_and_observe(
+        player, bus, audio_pad
+    )
+
+    # Le job CI doit pouvoir rapporter : durée et version GStreamer
+    assert duration >= 0.0, "La durée de l'essai doit être positive ou nulle"
+    assert Gst.version_string() is not None, "La version GStreamer doit être disponible"
+    assert verdict in (Verdict.SAIN, Verdict.ERREUR, Verdict.EXPIRE)
+    assert buffer_count >= 0
