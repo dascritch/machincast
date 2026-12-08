@@ -313,6 +313,42 @@
         </widget>
        </item>
        <item>
+        <widget class="QGroupBox" name="calendar_group">
+         <property name="title">
+          <string>Calendar</string>
+         </property>
+         <layout class="QVBoxLayout" name="calendar_layout">
+          <item>
+           <layout class="QFormLayout" name="calendar_form">
+            <item row="0" column="0">
+             <widget class="QLabel" name="day_start_caption">
+              <property name="text">
+               <string>&amp;Start of a day</string>
+              </property>
+              <property name="buddy">
+               <cstring>day_start</cstring>
+              </property>
+             </widget>
+            </item>
+            <item row="0" column="1">
+             <widget class="QComboBox" name="day_start"/>
+            </item>
+           </layout>
+          </item>
+          <item>
+           <widget class="QLabel" name="day_start_explanation">
+            <property name="text">
+             <string>A day of the calendar runs from this hour to the same hour the next day: a night of programming reads in one piece, with the evening before it.</string>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </widget>
+       </item>
+       <item>
         <widget class="QGroupBox" name="icon_group">
          <property name="title">
           <string>Application icon</string>

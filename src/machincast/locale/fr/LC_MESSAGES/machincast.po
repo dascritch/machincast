@@ -490,6 +490,12 @@ msgstr ""
 
 #: machincast/configuration.py
 #, python-brace-format
+msgid "key interface.day_start: “{value}” is not one of the hours {hours}"
+msgstr ""
+"clé interface.day_start : « {value} » n'est pas l'une des heures {hours}"
+
+#: machincast/configuration.py
+#, python-brace-format
 msgid "key grid.first_day: unknown “{fetched}”, possible values: {list}"
 msgstr ""
 "clé grid.first_day : « {fetched} » inconnue, valeurs possibles : {list}"
@@ -5900,6 +5906,10 @@ msgid "To the second"
 msgstr "À la seconde"
 
 #: machincast/interface/preferences.py
+msgid "00:00 (midnight)"
+msgstr "00:00 (minuit)"
+
+#: machincast/interface/preferences.py
 msgid ""
 "Addresses to give to the other computers, for the intranet and its API:"
 msgstr "Adresses à donner aux autres postes, pour l'intranet et son API :"
@@ -7251,6 +7261,7 @@ msgstr ""
 #: machincast/webserver/api.py
 #: machincast/webserver/pages.py
 #: machincast/webserver/template.py
+#: machincast/interface/ui/preferences.ui
 msgid "Calendar"
 msgstr "Calendrier"
 
@@ -10448,6 +10459,19 @@ msgstr ""
 "la liste des sonores se chargent par ce nombre de lignes à la fois : la "
 "suite vient en descendant dans la liste. Un nombre plus grand peut "
 "fortement ralentir l'interface avec un très grand nombre de sonores."
+
+#: machincast/interface/ui/preferences.ui
+msgid "&Start of a day"
+msgstr "&Début d'un jour"
+
+#: machincast/interface/ui/preferences.ui
+msgid ""
+"A day of the calendar runs from this hour to the same hour the next day: a "
+"night of programming reads in one piece, with the evening before it."
+msgstr ""
+"Un jour du calendrier va de cette heure à la même heure le lendemain : une "
+"nuit de programmation se lit d'un seul tenant, avec la soirée qui la "
+"précède."
 
 #: machincast/interface/ui/preferences.ui
 msgid ""

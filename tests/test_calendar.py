@@ -6,12 +6,15 @@ dans une fenêtre visible, hors écran, à une taille fixe : ses blocs y ont une
 survolent.
 """
 
+import dataclasses
 import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
+from typing import Any
 
 import pytest
+import tomlkit
 from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
 from PySide6.QtGui import QColor, QHelpEvent, QWheelEvent
 from PySide6.QtWidgets import QApplication, QCheckBox, QComboBox, QMenu, QPushButton, QToolTip, QWidget
@@ -19,10 +22,12 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast.i18n import _
-from machincast.interface import dialogs
-from machincast.interface.calendar import Block, Calendar, Strip, day_label
+from machincast.interface import dialogs, preferences
+from machincast.interface.calendar import GAP, Block, Calendar, Strip, day_label, grid_day, opening
 from machincast.interface.event_card import EventCard
-from tests.interface_steps import NAME, Connection, Context, identifier, window
+from machincast.interface.preferences import Settings
+from tests import interface_steps
+from tests.interface_steps import NAME, Connection, Context, configuration_file, identifier, window
 
 scenarios("calendar.feature")
 
@@ -53,8 +58,8 @@ def named_day(view: Calendar, label: str) -> date:
 
 
 def schedule(day: date, moment: datetime) -> str:
-	"""« 07:00 », ou « 24:00 » pour la fin du jour."""
-	if moment == datetime.combine(day + timedelta(days=1), datetime.min.time()):
+	"""« 07:00 », ou « 24:00 » pour la fin d'un jour qui finit à minuit."""
+	if (moment == datetime.combine(day + timedelta(days=1), datetime.min.time())) and (preferences.day_start() == 0):
 		return "24:00"
 	return f"{moment:%H:%M}"
 
@@ -290,7 +295,78 @@ def choose_to_right_click(interface: Context, entry: str, name: str, whole_day: 
 	action.trigger()
 
 
+@given(parsers.parse("le début du jour du fichier de configuration de l'interface est à {hour:d} h"))
+def file_day_start(interface: Context, hour: int) -> None:
+	"""https://github.com/dascritch/machincast/issues/756 ; la fenêtre le lit à son ouverture."""
+	path = configuration_file(interface)
+	document = tomlkit.parse(path.read_text(encoding="utf-8"))
+	if "interface" not in document:
+		document.add("interface", tomlkit.table())
+	section = document["interface"]
+	assert isinstance(section, tomlkit.items.Table)
+	section["day_start"] = hour
+	path.write_text(tomlkit.dumps(document), encoding="utf-8")
+
+
+@given(parsers.parse("les préférences de l'interface seront réglées avec le début du jour à {hour:d} h"))
+def adjusted_day_start(monkeypatch: pytest.MonkeyPatch, hour: int) -> None:
+	"""Les préférences du scénario, que la fenêtre installe à son ouverture (interface_steps.replace_dialogs), avec ce
+	début du jour (https://github.com/dascritch/machincast/issues/756)."""
+	replace = interface_steps.replace_dialogs
+
+	def replace_with_day_start(interface: Context) -> None:
+		replace(interface)
+		scenario = dialogs.set_preferences
+
+		def chosen(parent: Any, shown_list: Settings, *arguments: Any, **keywords: Any) -> Settings | None:
+			found = scenario(parent, shown_list, *arguments, **keywords)
+			return dataclasses.replace((found) or (shown_list), day_start=hour)
+
+		interface.monkeypatch.setattr(dialogs, "set_preferences", chosen)
+
+	monkeypatch.setattr(interface_steps, "replace_dialogs", replace_with_day_start)
+
+
+@when(parsers.parse("je clique dans la colonne du calendrier « {day} » à {hour}"))
+def click_in_column(interface: Context, qtbot: QtBot, day: str, hour: str) -> None:
+	"""L'heure dite dans la colonne du jour : celle du lendemain, avant l'heure où commence un jour."""
+	view = calendar(interface)
+	moment = datetime.combine(named_day(view, day), time.fromisoformat(hour))
+	if moment < opening(named_day(view, day)):
+		moment += timedelta(days=1)
+	qtbot.mouseClick(view.grid, Qt.MouseButton.LeftButton, pos=view.grid.point(moment).toPoint())
+
+
 # ─── Alors ─────────────────────────────────────────────────
+
+
+@then(parsers.parse("la grille du calendrier a les heures de « {first} » à « {last} »"))
+def hour_labels(interface: Context, first: str, last: str) -> None:
+	labels = calendar(interface).grid.hour_labels()
+	assert (len(labels), labels[0], labels[-1]) == (24, first, last), labels
+
+
+@then(parsers.parse("le bloc « {name} » du {day} va de « {start} » à « {end} »"))
+def block_bounds(interface: Context, name: str, day: str, start: str, end: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/756"""
+	block = named_block(calendar(interface), name, day)
+	assert (schedule(block.day, block.start), schedule(block.day, block.end)) == (start, end)
+
+
+@then(parsers.parse("le jour en gras du calendrier est « {label} »"))
+def bold_day(interface: Context, label: str) -> None:
+	view = calendar(interface)
+	assert day_label(grid_day(view.now())) == label
+
+
+@then(parsers.parse("le trait de l'heure actuelle est dans la colonne du « {label} », {hours} heures sous son début"))
+def now_line(interface: Context, label: str, hours: str) -> None:
+	view = calendar(interface)
+	line = view.grid.now_line()
+	assert line is not None
+	left = view.grid.point(opening(named_day(view, label))).x() - 2 * GAP
+	assert abs(line.x1() - left) < 1, (line, left)
+	assert abs(line.y1() - float(hours.replace(",", ".")) * view.hour_height()) < 1, line
 
 
 @then(parsers.parse("le calendrier montre « {title} »"))
@@ -642,7 +718,10 @@ def shown_hours(interface: Context, hours: int, top: str) -> None:
 	visible = view.scrolling.viewport().height()
 	assert abs(view.hour_height() * hours - visible) <= 1, (view.hour_height(), visible)
 	assert view.grid.height() == int(24 * view.hour_height()) + 1
-	minutes = round(view.scrolling.verticalScrollBar().value() / view.hour_height() * 60)
+	# Depuis le début du jour (https://github.com/dascritch/machincast/issues/756).
+	minutes = (
+		round(view.scrolling.verticalScrollBar().value() / view.hour_height() * 60) + preferences.day_start() * 60
+	) % (24 * 60)
 	assert f"{minutes // 60:02d}:{minutes % 60:02d}" == top
 
 

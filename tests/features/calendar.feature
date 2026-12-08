@@ -72,6 +72,88 @@ Fonctionnalité: Calendrier de la grille
 		Alors le calendrier montre « Semaine du dimanche 18 au samedi 24 octobre 2026 »
 		Et le fichier de configuration contient la ligne « first_day = "sunday" »
 
+	# ─── Début du jour (https://github.com/dascritch/machincast/issues/756) ───
+
+	Scénario: Un jour qui commence à 4 h garde d'un seul bloc une émission de 23 h à 1 h, avec la soirée qui la précède
+		Étant donné le début du jour du fichier de configuration de l'interface est à 4 h
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
+		Alors le calendrier montre les blocs :
+			| jour        | début | fin   | événement | état           |
+			| lundi 19    | 07:00 | 09:00 | Matinale  | joue           |
+			| mardi 20    | 07:00 | 09:00 | Matinale  | joue           |
+			| mercredi 21 | 07:00 | 09:00 | Matinale  | joue en partie |
+			| mercredi 21 | 08:00 | 10:00 | Concert   | joue           |
+			| mercredi 21 | 12:00 | 13:00 | Midi      | joue           |
+			| jeudi 22    | 07:00 | 09:00 | Matinale  | joue           |
+			| jeudi 22    | 14:00 | 20:00 | Direct    | joue           |
+			| jeudi 22    | 20:00 | 21:00 | Soirée    | joue           |
+			| vendredi 23 | 07:00 | 09:00 | Matinale  | estompé        |
+			| samedi 24   | 10:00 | 18:00 | Week-end  | joue en partie |
+			| samedi 24   | 12:00 | 13:00 | Flash     | joue           |
+			| samedi 24   | 17:30 | 19:00 | Rediff    | joue           |
+			| dimanche 25 | 23:00 | 01:00 | Nuit      | joue           |
+		Et la grille du calendrier a les heures de « 04:00 » à « 03:00 »
+		Et la grille du calendrier montre 12 heures, à partir de 07:00
+		Et le bloc « Nuit » du dimanche 25 a l'infobulle :
+			"""
+			Nuit — Émission
+			dimanche 25 octobre, 23:00 – lundi 26 octobre, 01:00
+			Revient le dimanche
+			Joue en entier
+			Double-clic : ouvrir l'événement
+			"""
+		Quand je choisis « Sauter cette session » au clic droit sur le bloc « Nuit » du dimanche 25
+		Alors les sessions sautées de « Nuit » sont « 2026-10-25 »
+		Et le bloc « Nuit » du dimanche 25 est « sauté »
+
+	Plan du scénario: Une émission sans fin se dessine au plus tard jusqu'à la fin de son jour du calendrier
+		Le soir, elle va jusqu'à la fin de la nuit quand le jour commence à 4 h ; commencée à 2 h, elle appartient à la
+		veille, et s'arrête à 4 h.
+		Étant donné le début du jour du fichier de configuration de l'interface est à <début> h
+		Et les événements :
+			| name     | public_name | priority | starts_at        | ends_at | days |
+			| Veillée  |             | show     | 2026-10-24 22:00 |         |      |
+			| Nocturne |             | show     | 2026-10-20 02:00 |         |      |
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
+		Alors le bloc « Veillée » du samedi 24 va de « 22:00 » à « <fin du soir> »
+		Et le bloc « Nocturne » du <jour de la nuit> va de « 02:00 » à « <fin de la nuit> »
+
+		Exemples:
+			| début | fin du soir | jour de la nuit | fin de la nuit |
+			| 0     | 24:00       | mardi 20        | 07:00          |
+			| 4     | 04:00       | lundi 19        | 04:00          |
+
+	Scénario: À 2 h 30, quand le jour commence à 4 h, le jour du calendrier est encore la veille
+		Étant donné le début du jour du fichier de configuration de l'interface est à 4 h
+		Et l'horloge de l'interface au « 2026-10-21 02:30:00 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
+		Alors le jour en gras du calendrier est « mardi 20 »
+		Et le trait de l'heure actuelle est dans la colonne du « mardi 20 », 22,5 heures sous son début
+		Quand je choisis la vue « Jour » du calendrier
+		Alors le calendrier montre « mardi 20 octobre 2026 »
+
+	Scénario: Un clic sur une heure libre de la nuit propose un événement au lendemain du jour de sa colonne
+		Étant donné le début du jour du fichier de configuration de l'interface est à 4 h
+		Et que je répondrai « Annuler » à la question de création
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
+		Et je clique dans la colonne du calendrier « mercredi 21 » à 02:30
+		Alors la question de création a dit « Créer un événement le jeudi 22 octobre 2026 de 02:00 à 03:00 ? »
+
+	Scénario: Le début du jour choisi dans les préférences de l'interface vaut aussitôt pour le calendrier, et va dans [interface]
+		Étant donné les préférences de l'interface seront réglées avec le début du jour à 4 h
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
+		Alors la grille du calendrier a les heures de « 00:00 » à « 23:00 »
+		Et la grille du calendrier montre 12 heures, à partir de 07:00
+		Quand je choisis « Préférences de l'interface… » dans le menu « Fichier »
+		Alors la grille du calendrier a les heures de « 04:00 » à « 03:00 »
+		Et la grille du calendrier montre 12 heures, à partir de 07:00
+		Et le fichier de configuration contient la ligne « day_start = 4 »
+
 	Scénario: Le calendrier est un onglet fixe, juste après l'onglet Antenne, que le menu ramène au premier plan
 		https://github.com/dascritch/machincast/issues/307 : ouvert au lancement, il ne se ferme pas.
 

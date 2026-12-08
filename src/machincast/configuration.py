@@ -262,6 +262,13 @@ class Interface:
 	https://github.com/dascritch/machincast/issues/451)."""
 	team_link: str | None = None
 	"""L'adresse web de l'équipe, qu'ouvre Aide → « Lien de l'équipe… » ; None : aucune."""
+	day_start: int = 0
+	"""L'heure où commence un jour du calendrier de l'interface, DAY_STARTS : une nuit de programmation se lit d'un seul
+	tenant, avec la soirée qui la précède (https://github.com/dascritch/machincast/issues/756)."""
+
+
+DAY_STARTS = (0, 2, 4, 6)
+"""Les heures où peut commencer un jour du calendrier (https://github.com/dascritch/machincast/issues/756)."""
 
 
 @dataclass(frozen=True)
@@ -422,7 +429,7 @@ KEYS: dict[str, frozenset[str]] = {
 	"crossfades": frozenset({"granularity", "maximum", "start", "end", "fade_in_position", "fade_out_position"}),
 	"silences": frozenset({"threshold"}),
 	"dead_air": frozenset({"duration", "threshold", "fallback"}),
-	"interface": frozenset({"clipping", "suggestions", "icon", "table_rows", "notes", "team_link"}),
+	"interface": frozenset({"clipping", "suggestions", "icon", "table_rows", "notes", "team_link", "day_start"}),
 	"schedule": frozenset({"daily"}),
 	"grid": frozenset({"first_day"}),
 	"backup": frozenset({"directory"}),
@@ -698,6 +705,21 @@ class _Player:
 				)
 			positions.append(position)
 		return Crossfades(durations[0], durations[1], maximum, granularity, positions[0], positions[1])
+
+	def day_start(self) -> int:
+		"""interface.day_start, facultative : 0, 2, 4 ou 6 (https://github.com/dascritch/machincast/issues/756)."""
+		value = self.document.get("interface", {}).get("day_start", 0)
+		if (isinstance(value, bool)) or (value not in DAY_STARTS):
+			hours = []
+			for hour in DAY_STARTS:
+				hours.append(str(hour))
+			raise self.error(
+				_("key interface.day_start: “{value}” is not one of the hours {hours}").format(
+					value=value, hours=", ".join(hours)
+				)
+			)
+		assert isinstance(value, int)
+		return value
 
 	def grid(self) -> Grid:
 		"""La section [grid], facultative, comme sa clé (https://github.com/dascritch/machincast/issues/762)."""
@@ -1038,6 +1060,7 @@ def load(path: Path | None = None) -> Configuration:
 			table_rows=reader.rows("interface", "table_rows", TABLE_ROWS),
 			notes=reader.optional_path("interface", "notes"),
 			team_link=reader.web_address("interface", "team_link"),
+			day_start=reader.day_start(),
 		),
 		schedule=Schedule(daily=reader.hour("schedule", "daily", DAILY)),
 		grid=reader.grid(),
