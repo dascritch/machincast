@@ -475,14 +475,23 @@ Fonctionnalité: Écran par défaut de l'interface
 		Quand je clique sur le bouton « preview_next » de l'onglet Antenne
 		Alors la pré-écoute du sonore 31 a été demandée
 
-	Scénario: Un clic sur la frise du prochain sonore ouvre aussi sa pré-écoute
+	Scénario: Un double-clic sur la frise du prochain sonore ouvre aussi sa pré-écoute ; un simple clic, rien
+		https://github.com/dascritch/machincast/issues/732 : un clic de trop sur l'onglet Antenne n'ouvre pas la
+		pré-écoute.
 		Étant donné la socket d'état du binaire lecture ouverte
 		Et le binaire lecture diffuse « Café à minuit » de « Les Gaufres » dans « Fil de jour », commencé à 20:00:00, de 214,5 secondes, joué depuis 30 secondes
 		Et le prochain sonore est « Jingle » dans « Fil de jour », estimé de 20:03:30 à 20:03:38, de 8 secondes, sain : oui
 		Quand l'écran par défaut s'ouvre
 		Et le prochain sonore est bientôt « Jingle »
 		Et je clique sur la frise du prochain sonore
+		Alors aucune pré-écoute n'a été demandée
+		Quand je double-clique sur la frise du prochain sonore
 		Alors la pré-écoute du sonore 31 a été demandée
+
+	Scénario: L'heure de l'onglet Antenne s'écrit dans la police des horloges
+		https://github.com/dascritch/machincast/issues/732 : DSEG7 Classic, en italique, livrée avec MachinCast.
+		Quand l'écran par défaut s'ouvre
+		Alors l'heure de l'onglet Antenne est dans la police « DSEG7 Classic », en italique
 
 	Scénario: Sans prochain sonore, l'onglet Antenne ne propose ni pré-écoute ni test du flux
 		Étant donné la socket d'état du binaire lecture ouverte

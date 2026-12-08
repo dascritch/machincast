@@ -28,22 +28,19 @@
     </widget>
    </item>
    <item>
-    <layout class="QHBoxLayout" name="player" stretch="0,0,1,0">
+    <layout class="QHBoxLayout" name="player" stretch="0,0,0,1,0">
      <item>
-      <widget class="QToolButton" name="playback">
+      <widget class="QPushButton" name="playback">
        <property name="toolTip">
         <string>Play</string>
        </property>
-       <property name="accessibleName">
-        <string>Play</string>
-       </property>
        <property name="text">
-        <string notr="true">⏵</string>
+        <string>Play</string>
        </property>
       </widget>
      </item>
      <item>
-      <widget class="QToolButton" name="stop">
+      <widget class="QPushButton" name="stop">
        <property name="toolTip">
         <string comment="preview">Stop</string>
        </property>
@@ -51,7 +48,20 @@
         <string comment="preview">Stop</string>
        </property>
        <property name="text">
-        <string notr="true">⏹</string>
+        <string comment="preview">Stop</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="restart">
+       <property name="toolTip">
+        <string>Play again from the start</string>
+       </property>
+       <property name="accessibleName">
+        <string>Restart</string>
+       </property>
+       <property name="text">
+        <string>↺ Restart</string>
        </property>
       </widget>
      </item>

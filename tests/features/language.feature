@@ -79,8 +79,8 @@ Fonctionnalité: Langue des messages
 
 		Exemples:
 			| variables        | guide                        | aide                                     | infobulle                                                           | spécification                       | case                                                                  |
-			| LANG=en_US.UTF-8 | doc/en/utilisateur/README.md | doc/en/utilisateur/aide/liste-banques.md | the time of the workstation, to the second; its tooltip gives the date. | doc/en/spec.md#13-intranet-and-api  | Mark the reruns: “(rerun of 02/12/2026)” in the models               |
-			| LANG=fr_FR.UTF-8 | doc/fr/utilisateur/README.md | doc/fr/utilisateur/aide/liste-banques.md | l'heure du poste, à la seconde ; son infobulle donne la date.       | doc/fr/spec.md#13-intranet-et-api   | Signaler les rediffusions : « (rediffusion du 02/12/2026) » dans les modèles |
+			| LANG=en_US.UTF-8 | doc/en/utilisateur/README.md | doc/en/utilisateur/aide/liste-banques.md | the time of the workstation, to the second, in display digits; its tooltip gives the date. | doc/en/spec.md#13-intranet-and-api  | Mark the reruns: “(rerun of 02/12/2026)” in the models               |
+			| LANG=fr_FR.UTF-8 | doc/fr/utilisateur/README.md | doc/fr/utilisateur/aide/liste-banques.md | l'heure du poste, à la seconde, en chiffres d'afficheur ; son infobulle donne la date.       | doc/fr/spec.md#13-intranet-et-api   | Signaler les rediffusions : « (rediffusion du 02/12/2026) » dans les modèles |
 
 	Scénario: Un message du log, gardé en anglais, se traduit à l'affichage
 		Alors le message « dropped stream » du log s'affiche « flux tombé »

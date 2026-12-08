@@ -18,7 +18,7 @@ from typing import Any
 import psycopg
 import pytest
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QGuiApplication, QImage, QStandardItemModel
+from PySide6.QtGui import QFontInfo, QGuiApplication, QImage, QStandardItemModel
 from PySide6.QtWidgets import QGroupBox, QLabel, QMenu, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
@@ -1012,6 +1012,27 @@ def upcoming_menu(context: Context, opened_folders: list[Path], entry: str, titl
 			action_list.append(candidate)
 	(action,) = action_list
 	action.trigger()
+
+
+@when("je double-clique sur la frise du prochain sonore")
+def double_click_next_timeline(context: Context, qtbot: QtBot) -> None:
+	"""https://github.com/dascritch/machincast/issues/732"""
+	timeline = screen(context).next_timeline
+	wait(qtbot, lambda: timeline.isVisibleTo(screen(context)))
+	qtbot.mouseDClick(timeline, Qt.MouseButton.LeftButton, pos=timeline.rect().center())
+
+
+@then("aucune pré-écoute n'a été demandée")
+def no_preview(context: Context) -> None:
+	assert context.previewed_list == []
+
+
+@then(parsers.parse("l'heure de l'onglet Antenne est dans la police « {family} », en italique"))
+def counter_hour(context: Context, family: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/732"""
+	font = screen(context).ui.hour.font()
+	assert (font.families()[0], font.italic()) == (family, True)
+	assert QFontInfo(font).family() == family
 
 
 @then(parsers.parse("la pré-écoute du sonore {sound:d} a été demandée"))

@@ -829,6 +829,21 @@ def large_countdowns() -> None:
 	assert re.search(r"\.ligne-heure \{[^}]*display: flex", sheet)
 
 
+@then(
+	parsers.parse("l'horloge et les décomptes sont dans la police « {family} », en italique, que la page charge à part")
+)
+def counter_font_sheet(api: Api, family: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/732 : une feuille à part, compteurs.css, que les documents des
+	plugins, qui reprennent intranet.css, ne chargent pas."""
+	assert '<link rel="stylesheet" href="/static/compteurs.css">' in _page(api)
+	static = PROJECT_DIRECTORY / "src" / "machincast" / "webserver" / "static"
+	sheet = (static / "compteurs.css").read_text(encoding="utf-8")
+	assert f'font-family: "{family}"' in sheet
+	assert 'src: url("DSEG7Classic-Italic.woff2") format("woff2")' in sheet
+	assert re.search(r"#heure, \.decompte \{[^}]*font-style: italic", sheet)
+	assert "@font-face" not in (static / "intranet.css").read_text(encoding="utf-8")
+
+
 @then(parsers.parse("la page déclare l'icône « {address} »"))
 def declares_icon(api: Api, address: str) -> None:
 	assert f'<link rel="icon" href="{address}">' in _page(api)

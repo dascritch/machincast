@@ -97,20 +97,31 @@ def unavailable_soon(interface: Context, qtbot: QtBot, start: str) -> None:
 @when("je lance la pré-écoute")
 def launch(interface: Context, qtbot: QtBot) -> None:
 	button = preview_window(interface).ui.playback
-	assert (button.text(), button.toolTip()) == ("⏵", "Lecture")
+	assert (button.text(), button.toolTip(), button.isVisible()) == ("Lecture", "Lecture", True)
 	qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
 
 
 @when("je mets la pré-écoute en pause")
 def pause(interface: Context, qtbot: QtBot) -> None:
-	button = preview_window(interface).ui.playback
-	qtbot.waitUntil(lambda: (button.text(), button.toolTip()) == ("⏸", "Pause"), timeout=DELAY)
+	"""« Arrêt » d'un fichier garde sa position : c'est sa pause (https://github.com/dascritch/machincast/issues/732)."""
+	button = preview_window(interface).ui.stop
+	qtbot.waitUntil(button.isVisible, timeout=DELAY)
 	qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
 
 
 @when("j'arrête la pré-écoute")
 def halt(interface: Context, qtbot: QtBot) -> None:
-	qtbot.mouseClick(preview_window(interface).ui.stop, Qt.MouseButton.LeftButton)
+	button = preview_window(interface).ui.stop
+	qtbot.waitUntil(button.isVisible, timeout=DELAY)
+	qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
+
+
+@when("je recommence la pré-écoute")
+def restart(interface: Context, qtbot: QtBot) -> None:
+	"""https://github.com/dascritch/machincast/issues/732"""
+	button = preview_window(interface).ui.restart
+	assert (button.text(), button.isVisible()) == ("↺ Recommencer", True)
+	qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
 
 
 @when("je ferme la fenêtre de pré-écoute")
@@ -158,16 +169,19 @@ def state(interface: Context, qtbot: QtBot, soon: str | None, state: str, time: 
 
 @then(parsers.re(r"les commandes de la pré-écoute sont : (?P<commands>.+)"))
 def commands(interface: Context, commands: str) -> None:
+	"""Les boutons montrés, « Lecture », « Arrêt » et « Recommencer », chacun actif ou non
+	(https://github.com/dascritch/machincast/issues/732), puis la position."""
 	ui = preview_window(interface).ui
 	opened = preview_window(interface)
 	fetched_list = []
-	assert (ui.stop.text(), ui.stop.toolTip()) == ("⏹", "Arrêt")
-	for name, active in (
-		(ui.playback.toolTip().lower(), ui.playback.isEnabled()),
-		("arrêt", ui.stop.isEnabled()),
-		# La position se règle sur la frise, que seul un fichier a (https://github.com/dascritch/machincast/issues/224).
-		("position", (ui.timeline_area.isVisibleTo(opened)) and (opened.timeline.isEnabled())),
-	):
+	assert (ui.stop.text(), ui.stop.toolTip()) == ("Arrêt", "Arrêt")
+	shown = []
+	for name, button in (("lecture", ui.playback), ("arrêt", ui.stop), ("recommencer", ui.restart)):
+		if button.isVisibleTo(opened):
+			shown.append((name, button.isEnabled()))
+	# La position se règle sur la frise, que seul un fichier a (https://github.com/dascritch/machincast/issues/224).
+	shown.append(("position", (ui.timeline_area.isVisibleTo(opened)) and (opened.timeline.isEnabled())))
+	for name, active in shown:
 		button_state = "inactif"
 		if active:
 			button_state = "actif"

@@ -10,8 +10,12 @@ un minuteur de Qt : rien ne bloque l'interface.
   (audio.output), jamais le périphérique de l'antenne. Le choix liste les périphériques du poste (peripheriques), celui
   de l'antenne grisé ; un périphérique configuré mais absent reste proposé. Le choix s'enregistre dans le fichier de
   configuration (write_preview), qui garde ses commentaires, et arrête la lecture en cours.
-- Lecteur : lecture et pause, arrêt, qui ramène au début. La fin du fichier ramène à l'arrêt ; une erreur aussi, et
-  elle est signalée.
+- Lecteur (https://github.com/dascritch/machincast/issues/732) : « ▶ Lecture », un triangle vert devant le mot, de la
+  taille d'un bouton « Pré-écoute », caché pendant la lecture ; « ⏹ Arrêt » à sa place. Pour un fichier, l'arrêt garde
+  la position : « ▶ Lecture » reprend, et « ↺ Recommencer », à côté, relance du début. Une source en direct, l'antenne,
+  un stream ou une entrée audio, n'a pas de pause : l'arrêt la coupe, la lecture reprend au présent, sans
+  « Recommencer ». La fin du fichier ramène au début, à l'arrêt ; une erreur aussi, et elle est signalée. Le temps
+  s'écrit dans la police des décomptes (machincast.counter_font).
 - Lecteur bloqué (https://github.com/dascritch/machincast/issues/504) : avec GStreamer 1.28.2, playbin3 ne démarre
   parfois jamais, sans erreur ni fin. decodebin3 ne crée pas de décodeur, et la sortie attend un son qui ne vient pas
   (environ une lecture sur cent d'un FLAC d'une seconde, sous charge). Comme une voie de l'antenne
@@ -32,8 +36,12 @@ un minuteur de Qt : rien ne bloque l'interface.
 L'écoute de l'antenne (https://github.com/dascritch/machincast/issues/24), par le VU-mètre de l'onglet Antenne ou le
 bouton « Pré-écoute » de la fenêtre, a pour titre « en cours : » et le texte public du sonore en cours
 (https://github.com/dascritch/machincast/issues/223).
+
+Le stream d'un feed d'entrée audio, d'adresse « input: » et son périphérique, se pré-écoute en captant l'entrée
+(machincast.antenna_port.input_source, https://github.com/dascritch/machincast/issues/732), comme un direct.
 """
 
+import dataclasses
 import logging
 import math
 import time
@@ -48,13 +56,22 @@ from psycopg.rows import TupleRow
 
 gi.require_version("Gst", "1.0")
 from gi.repository import Gst  # noqa: E402
-from PySide6.QtCore import Qt, QTimer, Signal  # noqa: E402
-from PySide6.QtGui import QCloseEvent, QShowEvent, QStandardItemModel  # noqa: E402
+from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal  # noqa: E402
+from PySide6.QtGui import (  # noqa: E402
+	QCloseEvent,
+	QColor,
+	QIcon,
+	QPainter,
+	QPixmap,
+	QPolygonF,
+	QShowEvent,
+	QStandardItemModel,
+)
 from PySide6.QtWidgets import QVBoxLayout, QWidget  # noqa: E402
 
 from machincast import audio as audio_outputs  # noqa: E402
 from machincast import created_files, service  # noqa: E402
-from machincast.antenna_port import Unavailable, monitor_source  # noqa: E402
+from machincast.antenna_port import Unavailable, input_source, monitor_source  # noqa: E402
 from machincast.audio import PLAYER, PREVIEW, create_output  # noqa: E402
 from machincast.configuration import Audio, AudioOutput, Crossfades  # noqa: E402
 from machincast.i18n import _, decimal, whole  # noqa: E402
@@ -84,9 +101,13 @@ NO = _("No sound")
 CHANNELS = {1: "mono", 2: _("stereo")}
 BROADCAST = _("(broadcast)")
 """Ce qui suit, grisé dans le choix de sortie, le nom du périphérique de la diffusion."""
-PLAYBACK = ("⏵", _("Play"))
-PAUSE = ("⏸", _("Pause"))
-"""Le symbole du bouton, et son infobulle, qui le nomme aussi pour les technologies d'assistance ; l'arrêt est « ⏹ »."""
+PLAY_GREEN = QColor("#2e9e44")
+"""Le vert du triangle de « Lecture » (https://github.com/dascritch/machincast/issues/732)."""
+PLAY_ICON_SIZE = 16
+"""Le côté des icônes de « Lecture » et d'« Arrêt », en pixels."""
+ICON_MARGIN = 1
+"""Le blanc autour du triangle et du carré : le côté du carré est la hauteur du triangle."""
+STOP_GREY = QColor("#4a4a4a")
 
 log = logging.getLogger(__name__)
 
@@ -107,6 +128,14 @@ class Source:
 	plan: Plan | None = None
 	"""Ce que l'antenne fera d'un fichier de durée connue, montré par sa frise
 	(https://github.com/dascritch/machincast/issues/224) ; None pour un stream, ou sans durée."""
+	input_device: str | None = None
+	"""Le périphérique d'une entrée audio, pour le stream de son feed (https://github.com/dascritch/machincast/issues/732) ;
+	None sinon."""
+
+	@property
+	def live(self) -> bool:
+		"""Une source en direct, l'antenne, un stream ou une entrée audio : ni pause, ni « Recommencer »."""
+		return self.stream
 
 
 def write_preview(path: Path, identifier: str) -> None:
@@ -131,6 +160,9 @@ def read_source(
 	if stream:
 		address = str((url) or (""))
 	name = display.sound_name(artist, title, location, url)
+	device = None
+	if stream:
+		device = audio_outputs.input_device(address)
 	seconds = None
 	if duration is not None:
 		seconds = float(str(duration))
@@ -147,7 +179,45 @@ def read_source(
 			defects=(defects) or (Crossfades()),
 			audited=bool(audited),
 		)
-	return Source(name, address, stream, seconds, plan=plan)
+	return Source(name, address, stream, seconds, plan=plan, input_device=device)
+
+
+def source_text(source: Source) -> str:
+	"""Ce que la fenêtre dit de la source : son fichier, l'adresse de son stream, ou l'entrée audio qu'elle capte
+	(https://github.com/dascritch/machincast/issues/732)."""
+	if source.input_device is not None:
+		return _("Audio input: {device}").format(device=source.input_device)
+	return source.address
+
+
+def play_icon() -> QIcon:
+	"""Le triangle vert de « Lecture » (https://github.com/dascritch/machincast/issues/732)."""
+	image = QPixmap(PLAY_ICON_SIZE, PLAY_ICON_SIZE)
+	image.fill(Qt.GlobalColor.transparent)
+	with QPainter(image) as painter:
+		painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+		painter.setPen(Qt.PenStyle.NoPen)
+		painter.setBrush(PLAY_GREEN)
+		size, margin = PLAY_ICON_SIZE, ICON_MARGIN
+		painter.drawPolygon(
+			QPolygonF(
+				[QPointF(margin + 1, margin), QPointF(size - margin, size / 2), QPointF(margin + 1, size - margin)]
+			)
+		)
+	return QIcon(image)
+
+
+def stop_icon() -> QIcon:
+	"""Le carré d'« Arrêt », de côté la hauteur du triangle de « Lecture »
+	(https://github.com/dascritch/machincast/issues/732)."""
+	image = QPixmap(PLAY_ICON_SIZE, PLAY_ICON_SIZE)
+	image.fill(Qt.GlobalColor.transparent)
+	side = PLAY_ICON_SIZE - 2 * ICON_MARGIN
+	with QPainter(image) as painter:
+		painter.setPen(Qt.PenStyle.NoPen)
+		painter.setBrush(STOP_GREY)
+		painter.drawRect(QRectF(ICON_MARGIN, ICON_MARGIN, side, side))
+	return QIcon(image)
 
 
 def _interval(value: object) -> timedelta | None:
@@ -159,10 +229,12 @@ def _interval(value: object) -> timedelta | None:
 class Player:
 	"""Le pipeline de la pré-écoute : un seul sonore à la fois, sur le périphérique de pré-écoute."""
 
-	def __init__(self, output: AudioOutput, device: str) -> None:
+	def __init__(self, output: AudioOutput, device: str, audio: Audio | None = None) -> None:
 		Gst.init(None)
 		self.output = output
 		self.device = device
+		self.audio = audio
+		"""Les réglages audio du poste, pour capter une entrée audio (https://github.com/dascritch/machincast/issues/732)."""
 		self.source: Source | None = None
 		self._pipeline: Gst.Element | None = None
 		self._piloted: states.Pilot | None = None
@@ -324,8 +396,11 @@ class Player:
 
 	def predecoded(self) -> float | None:
 		"""Secondes de son reçues d'avance par un stream, d'après le remplissage de son tampon ; None pour un fichier,
-		ou si GStreamer ne le dit pas."""
-		if (self._pipeline is None) or (self.source is None) or (not self.source.stream):
+		l'antenne ou une entrée audio, qui ne reçoivent rien d'avance, ou si GStreamer ne le dit pas."""
+		source = self.source
+		if (self._pipeline is None) or (source is None) or (not source.stream):
+			return None
+		if (source.on_air is not None) or (source.input_device is not None):
 			return None
 		query = Gst.Query.new_buffering(Gst.Format.TIME)
 		if not self._pipeline.query(query):
@@ -443,6 +518,8 @@ class Player:
 	def _build(self, source: Source) -> Gst.Element:
 		if source.on_air is not None:
 			return self._build_listening(source.on_air)
+		if source.input_device is not None:
+			return self._build_input(source.input_device)
 		player = Gst.ElementFactory.make(PLAYER, None)
 		level = Gst.ElementFactory.make("level", None)
 		assert (player is not None) and (level is not None), _("install gstreamer1.0-plugins-base and -good")
@@ -486,6 +563,33 @@ class Player:
 			if item is not None:
 				items.append(item)
 		assert len(items) == len(created_list), _("install gstreamer1.0-plugins-base and -good")
+		level = items[3]
+		level.set_property("interval", LEVEL_INTERVAL)
+		level.set_property("post-messages", True)
+		for item in items:
+			pipeline.add(item)
+		for before, after in zip(items, items[1:], strict=False):
+			before.link(after)
+		self._level = level
+		return pipeline
+
+	def _build_input(self, device: str) -> Gst.Element:
+		"""Une entrée audio, captée et jouée sur la sortie de pré-écoute, jamais à l'antenne
+		(https://github.com/dascritch/machincast/issues/732) ; lève Unavailable pour une entrée que le poste ne voit pas."""
+		listening = (self.audio) or (Audio(output=self.output, device=None, preview=self.device))
+		source = input_source(dataclasses.replace(listening, output=self.output), device)
+		pipeline = Gst.Pipeline.new("pre-ecoute-entree")
+		created_list = [
+			Gst.ElementFactory.make("audioconvert", None),
+			Gst.ElementFactory.make("audioresample", None),
+			Gst.ElementFactory.make("level", None),
+		]
+		items = [source]
+		for item in created_list:
+			if item is not None:
+				items.append(item)
+		assert len(items) == len(created_list) + 1, _("install gstreamer1.0-plugins-base and -good")
+		items.append(create_output(self.output, self.device, presentation=PREVIEW))
 		level = items[3]
 		level.set_property("interval", LEVEL_INTERVAL)
 		level.set_property("post-messages", True)
@@ -576,11 +680,16 @@ class PreviewWindow(QWidget):
 		self.live_wave.hide()
 		self.shape: WaveShape | None = None
 		"""La forme d'onde du fichier, calculée en tâche de fond (https://github.com/dascritch/machincast/issues/224)."""
-		self.player = Player(audio.output, audio.preview)
+		self.player = Player(audio.output, audio.preview, audio)
 		self._fill_outputs()
 		self.ui.output.currentIndexChanged.connect(self._change_output)
-		self.ui.playback.clicked.connect(self._play_or_pause)
-		self.ui.stop.clicked.connect(self._halt)
+		# Les commandes et le temps (https://github.com/dascritch/machincast/issues/732).
+		self.ui.playback.setIcon(play_icon())
+		self.ui.stop.setIcon(stop_icon())
+		self.ui.time.setFont(display.counter(self.ui.time.font(), 1.4))
+		self.ui.playback.clicked.connect(self._play)
+		self.ui.stop.clicked.connect(self._stop)
+		self.ui.restart.clicked.connect(self._restart)
 		self.timeline.placed.connect(self._put)
 		self.ui.played_start.clicked.connect(lambda: self._go_to_marker(start=True))
 		self.ui.played_end.clicked.connect(lambda: self._go_to_marker(start=False))
@@ -614,7 +723,7 @@ class PreviewWindow(QWidget):
 		self.ui.source.setText(display.EMPTY)
 		if source is not None:
 			self.setWindowTitle(_("Pre-listen: {title}").format(title=source.title))
-			self.ui.source.setText(source.address)
+			self.ui.source.setText(source_text(source))
 		self.ui.message.clear()
 		self._refresh()
 
@@ -630,7 +739,7 @@ class PreviewWindow(QWidget):
 		self.follow_on_air(public_text)
 		self.ui.message.clear()
 		if launch:
-			self._play_or_pause()
+			self._play()
 		self._refresh()
 
 	def follow_on_air(self, public_text: str | None) -> None:
@@ -643,8 +752,9 @@ class PreviewWindow(QWidget):
 
 	def _show_timeline(self, source: Source | None) -> None:
 		"""La frise d'un fichier, et le calcul de sa forme d'onde, lancé en tâche de fond ; rien pour un stream. Pour
-		l'antenne, la forme d'onde du direct, sans lecture, pause ni temps, qui n'ont pas de sens pour elle
-		(https://github.com/dascritch/machincast/issues/531), ni « Début joué », « Fin joué » et « Écouter comme à
+		l'antenne, la forme d'onde du direct, sans temps, qui n'a pas de sens pour elle
+		(https://github.com/dascritch/machincast/issues/531), mais avec « Lecture » et « Arrêt »
+		(https://github.com/dascritch/machincast/issues/732), ni « Début joué », « Fin joué » et « Écouter comme à
 		l'antenne » (https://github.com/dascritch/machincast/issues/604)."""
 		self._halt_shape()
 		file = (source is not None) and (not source.stream)
@@ -653,8 +763,6 @@ class PreviewWindow(QWidget):
 		self.timeline.setVisible(not on_air)
 		self.live_wave.setVisible(on_air)
 		self.live_wave.clear()
-		self.ui.playback.setVisible(not on_air)
-		self.ui.stop.setVisible(not on_air)
 		self.ui.time.setVisible(not on_air)
 		for marker in (self.ui.played_start, self.ui.played_end, self.ui.as_on_air):
 			marker.setVisible(not on_air)
@@ -746,13 +854,25 @@ class PreviewWindow(QWidget):
 		self.ui.message.setText(text)
 		self._refresh()
 
-	def _play_or_pause(self) -> None:
-		if self.player.state == "playing":
+	def _play(self) -> None:
+		"""Lance la lecture, ou la reprend où l'arrêt l'a laissée."""
+		self.ui.message.clear()
+		self.player.read()
+		self._refresh()
+
+	def _stop(self) -> None:
+		"""Arrête la lecture : un fichier garde sa position, une source en direct est coupée."""
+		source = self.player.source
+		if (source is not None) and (not source.live) and (self.player.state == "playing"):
 			self.player.pause()
 		else:
-			self.ui.message.clear()
-			self.player.read()
+			self.player.halt()
 		self._refresh()
+
+	def _restart(self) -> None:
+		"""Relance la lecture du fichier depuis son début."""
+		self.player.halt()
+		self._play()
 
 	def _halt(self) -> None:
 		self.player.halt()
@@ -794,13 +914,13 @@ class PreviewWindow(QWidget):
 		if source is None:
 			ui.state.setText(NO)
 		ui.playback.setEnabled(source is not None)
-		button = PLAYBACK
-		if player.state == "playing":
-			button = PAUSE
-		ui.playback.setText(button[0])
-		ui.playback.setToolTip(button[1])
-		ui.playback.setAccessibleName(button[1])
-		ui.stop.setEnabled(player.active())
+		# Lecture, caché pendant la lecture ; Arrêt à sa place ; Recommencer, en pause, pour un fichier seulement
+		# (https://github.com/dascritch/machincast/issues/732).
+		playing = player.state == "playing"
+		ui.playback.setVisible(not playing)
+		ui.stop.setVisible(playing)
+		ui.stop.setEnabled(playing)
+		ui.restart.setVisible((player.state == "paused") and (source is not None) and (not source.live))
 		duration = player.duration()
 		self.timeline.setEnabled((player.active()) and (duration is not None))
 		ui.time.setText(self._time(duration))

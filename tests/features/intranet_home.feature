@@ -89,7 +89,7 @@ Fonctionnalité: Gabarit « Machin webserver » et accueil en direct
 			| avec le jeton « jeton-en-attente » | /validation |
 			| avec le jeton « inconnu »       | /login      |
 
-	Plan du scénario: L'intranet sert sa feuille de style et son script, et rien d'autre sous /static/
+	Plan du scénario: L'intranet sert ses feuilles de style, son script, la police des horloges et sa licence, et rien d'autre sous /static/
 		Quand je demande à l'API « GET /static/<fichier> », sans jeton
 		Alors l'API répond <statut>, de type « <type> »
 
@@ -97,6 +97,9 @@ Fonctionnalité: Gabarit « Machin webserver » et accueil en direct
 			| fichier             | statut | type                            |
 			| intranet.css        | 200    | text/css; charset=utf-8         |
 			| intranet.js         | 200    | text/javascript; charset=utf-8  |
+			| compteurs.css       | 200    | text/css; charset=utf-8         |
+			| DSEG7Classic-Italic.woff2 | 200 | font/woff2                    |
+			| DSEG-LICENSE.txt    | 200    | text/plain; charset=utf-8       |
 			| ../home.py          | 404    | text/plain; charset=utf-8       |
 			| autre.js            | 404    | text/plain; charset=utf-8       |
 
@@ -107,6 +110,7 @@ Fonctionnalité: Gabarit « Machin webserver » et accueil en direct
 		Alors l'API répond 200, une page « MachinCast - Radio Thune » du gabarit de « Radio Thune », « À l'arrêt », pour « regie »
 		Et l'horloge et le titre public sont sur la même ligne, le titre à droite
 		Et la feuille de style écrit le temps restant des sonores aussi grand que l'horloge
+		Et l'horloge et les décomptes sont dans la police « DSEG7 Classic », en italique, que la page charge à part
 
 	Scénario: L'icône de l'intranet est celle de l'application, choisie dans l'interface
 		Étant donné l'icône de l'application « logo.svg »

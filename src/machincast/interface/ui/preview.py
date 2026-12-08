@@ -16,8 +16,8 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFormLayout,
-    QHBoxLayout, QLabel, QSizePolicy, QSpacerItem,
-    QToolButton, QVBoxLayout, QWidget)
+    QHBoxLayout, QLabel, QPushButton, QSizePolicy,
+    QSpacerItem, QToolButton, QVBoxLayout, QWidget)
 
 class Ui_PreviewWindow(object):
     def setupUi(self, PreviewWindow):
@@ -36,17 +36,20 @@ class Ui_PreviewWindow(object):
 
         self.player = QHBoxLayout()
         self.player.setObjectName(u"player")
-        self.playback = QToolButton(PreviewWindow)
+        self.playback = QPushButton(PreviewWindow)
         self.playback.setObjectName(u"playback")
-        self.playback.setText(u"\u23f5")
 
         self.player.addWidget(self.playback)
 
-        self.stop = QToolButton(PreviewWindow)
+        self.stop = QPushButton(PreviewWindow)
         self.stop.setObjectName(u"stop")
-        self.stop.setText(u"\u23f9")
 
         self.player.addWidget(self.stop)
+
+        self.restart = QPushButton(PreviewWindow)
+        self.restart.setObjectName(u"restart")
+
+        self.player.addWidget(self.restart)
 
         self.player_space = QSpacerItem(0, 0, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
 
@@ -58,7 +61,7 @@ class Ui_PreviewWindow(object):
 
         self.player.addWidget(self.time)
 
-        self.player.setStretch(2, 1)
+        self.player.setStretch(3, 1)
 
         self.arrangement.addLayout(self.player)
 
@@ -213,15 +216,21 @@ class Ui_PreviewWindow(object):
 #if QT_CONFIG(tooltip)
         self.playback.setToolTip(QCoreApplication.translate("PreviewWindow", u"Play", None))
 #endif // QT_CONFIG(tooltip)
-#if QT_CONFIG(accessibility)
-        self.playback.setAccessibleName(QCoreApplication.translate("PreviewWindow", u"Play", None))
-#endif // QT_CONFIG(accessibility)
+        self.playback.setText(QCoreApplication.translate("PreviewWindow", u"Play", None))
 #if QT_CONFIG(tooltip)
         self.stop.setToolTip(QCoreApplication.translate("PreviewWindow", u"Stop", u"preview"))
 #endif // QT_CONFIG(tooltip)
 #if QT_CONFIG(accessibility)
         self.stop.setAccessibleName(QCoreApplication.translate("PreviewWindow", u"Stop", u"preview"))
 #endif // QT_CONFIG(accessibility)
+        self.stop.setText(QCoreApplication.translate("PreviewWindow", u"Stop", u"preview"))
+#if QT_CONFIG(tooltip)
+        self.restart.setToolTip(QCoreApplication.translate("PreviewWindow", u"Play again from the start", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(accessibility)
+        self.restart.setAccessibleName(QCoreApplication.translate("PreviewWindow", u"Restart", None))
+#endif // QT_CONFIG(accessibility)
+        self.restart.setText(QCoreApplication.translate("PreviewWindow", u"\u21ba Restart", None))
 #if QT_CONFIG(tooltip)
         self.range_.setToolTip(QCoreApplication.translate("PreviewWindow", u"Part of the file played on air, without its silences if they are removed there", None))
 #endif // QT_CONFIG(tooltip)

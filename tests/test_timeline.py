@@ -435,8 +435,9 @@ def centred_legend(trial: Trial) -> None:
 	centre = QRectF(timeline.rect()).center()
 	assert abs(background.center().x() - centre.x()) <= 1, (background, centre)
 	assert abs(background.center().y() - centre.y()) <= 1, (background, centre)
-	text = timeline.fontMetrics().boundingRect(timeline.legend)
-	assert (background.width() > text.width()) and (background.height() > text.height()), (background, text)
+	# La légende mêle deux polices : ses chiffres dans celle des décomptes (https://github.com/dascritch/machincast/issues/732).
+	width, height = timeline.legend_size()
+	assert (background.width() > width) and (background.height() > height), (background, width, height)
 	assert QRectF(timeline.rect()).contains(background), (background, timeline.rect())
 
 

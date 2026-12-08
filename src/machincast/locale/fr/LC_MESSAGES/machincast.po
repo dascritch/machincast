@@ -4891,6 +4891,7 @@ msgid "Your installation: {path} not created: {error}."
 msgstr "Votre installation : {path} non créé : {error}."
 
 #: machincast/interface/interruption.py
+#: machincast/interface/ui/preview.ui
 msgid "Restart"
 msgstr "Recommencer"
 
@@ -5995,15 +5996,6 @@ msgid "stereo"
 msgstr "stéréo"
 
 #: machincast/interface/preview.py
-#: machincast/interface/ui/preview.ui
-msgid "Play"
-msgstr "Lecture"
-
-#: machincast/interface/preview.py
-msgid "Pause"
-msgstr "Pause"
-
-#: machincast/interface/preview.py
 #: machincast/interface/timeline.py
 msgid "install gstreamer1.0-plugins-base and -good"
 msgstr "installer gstreamer1.0-plugins-base et -good"
@@ -6011,6 +6003,11 @@ msgstr "installer gstreamer1.0-plugins-base et -good"
 #: machincast/interface/preview.py
 msgid "Pre-listen output changed for this session."
 msgstr "Sortie de pré-écoute changée pour cette session."
+
+#: machincast/interface/preview.py
+#, python-brace-format
+msgid "Audio input: {device}"
+msgstr "Entrée audio : {device}"
 
 #: machincast/interface/preview.py
 msgid "The broadcast device cannot be used for the pre-listen."
@@ -10737,9 +10734,21 @@ msgstr ""
 "réglé ici."
 
 #: machincast/interface/ui/preview.ui
+msgid "Play"
+msgstr "Lecture"
+
+#: machincast/interface/ui/preview.ui
 msgctxt "preview"
 msgid "Stop"
 msgstr "Arrêt"
+
+#: machincast/interface/ui/preview.ui
+msgid "Play again from the start"
+msgstr "Relancer la lecture depuis le début"
+
+#: machincast/interface/ui/preview.ui
+msgid "↺ Restart"
+msgstr "↺ Recommencer"
 
 #: machincast/interface/ui/preview.ui
 msgid ""

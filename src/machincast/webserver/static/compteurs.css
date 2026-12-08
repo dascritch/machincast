@@ -1,0 +1,16 @@
+/* L'heure et les décomptes de l'accueil de l'intranet dans la police des horloges, DSEG7 Classic, en italique
+   (https://github.com/dascritch/machincast/issues/732, machincast.counter_font) : une feuille à part, que seules les
+   pages de l'intranet chargent ; un document exporté par un plugin, qui reprend intranet.css, ne va pas chercher la
+   police. Licence de la police : /static/DSEG-LICENSE.txt (SIL Open Font License 1.1). */
+@font-face {
+	font-family: "DSEG7 Classic";
+	src: url("DSEG7Classic-Italic.woff2") format("woff2");
+	font-style: italic;
+	font-weight: normal;
+	font-display: swap;
+}
+#heure, .decompte {
+	font-family: "DSEG7 Classic", system-ui, sans-serif;
+	font-style: italic;
+	font-weight: normal;
+}

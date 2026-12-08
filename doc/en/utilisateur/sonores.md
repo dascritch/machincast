@@ -123,7 +123,7 @@ If the pre-listen sound card is **Dummy output**, in the [preferences](prise-en-
 
 ![The pre-listen window, stopped, loaded on the air, with its output: the control room headphones](../captures/preecoute.png)
 
-- **Player**: **⏵** starts the playback, **⏸** pauses it, **⏹** stops it.
+- **Player** ([#732](https://github.com/dascritch/machincast/issues/732)): **Play**, with its green triangle, starts the playback; during the playback, **Stop** takes its place. For a file, **Stop** is a pause: **Play** resumes where it stopped, and **↺ Restart**, beside it, starts again from the beginning. A stream, the air or an audio input, live, has no pause: **Stop** cuts, **Play** resumes at the present. The time shows in display digits, like the time of the On air tab.
 - **VU meter**: like that of the On air tab, lying down.
 - **Information**: the format, the bitrate, the sampling rate, the channels, and for a stream the sound already received in advance: a stream that has little of it risks cutting out.
 - **Output**: the pre-listen device; the on-air one is greyed out, and cannot be chosen.

@@ -768,10 +768,16 @@ def soon_nothing_captured(interface: Context, qtbot: QtBot) -> None:
 # ─── Moniteur de l'antenne (https://github.com/dascritch/machincast/issues/531) ───
 
 
-@then("le moniteur de l'antenne cache la lecture, la pause et le temps")
+@then("le moniteur de l'antenne montre « Arrêt », sans « Recommencer », et cache le temps")
 def hidden_commands(interface: Context) -> None:
+	"""https://github.com/dascritch/machincast/issues/732"""
 	ui = window(interface).preview.ui
-	assert (ui.playback.isHidden(), ui.stop.isHidden(), ui.time.isHidden()) == (True, True, True)
+	assert (ui.playback.isHidden(), ui.stop.isHidden(), ui.restart.isHidden(), ui.time.isHidden()) == (
+		True,
+		False,
+		True,
+		True,
+	)
 
 
 @then("le moniteur de l'antenne cache « Début joué », « Fin joué » et « Écouter comme à l'antenne »")

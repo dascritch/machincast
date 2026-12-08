@@ -242,7 +242,8 @@ class DefaultScreen(QWidget):
 		# Écouter le prochain sonore, et tester le flux d'un stream (https://github.com/dascritch/machincast/issues/223).
 		ui.preview_next.setIcon(icons.icon("preview"))
 		ui.preview_next.clicked.connect(self._preview_next)
-		self.next_timeline.clicked.connect(self._preview_next)
+		# Au double-clic seulement : un clic de trop n'ouvre pas la pré-écoute (https://github.com/dascritch/machincast/issues/732).
+		self.next_timeline.double_clicked.connect(self._preview_next)
 		self.stream_trial = StreamTrial(self)
 		self.stream_trial.finished.connect(self._finished_stream_trial)
 		ui.test_next_stream.clicked.connect(self._test_next_stream)
@@ -256,6 +257,10 @@ class DefaultScreen(QWidget):
 		self._shape_reading = QTimer(self)
 		self._shape_reading.setInterval(SHAPE_READING)
 		self._shape_reading.timeout.connect(self._read_off_shapes)
+		# L'heure dans la police des horloges (https://github.com/dascritch/machincast/issues/732).
+		hour_font = display.counter(self.ui.hour.font(), 1.25)
+		hour_font.setBold(False)
+		self.ui.hour.setFont(hour_font)
 		self._show_hour()
 		self._clock = QTimer(self)
 		self._clock.setInterval(SECOND)
