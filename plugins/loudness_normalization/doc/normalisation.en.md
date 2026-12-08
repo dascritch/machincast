@@ -12,7 +12,11 @@ A sound never audited is not measured: it plays with its manual adjustment only.
 
 **Plugins** menu, **Loudness normalisation**:
 
-- **Target loudness**, a slider in LUFS: −23 by default, the value of EBU R128; a louder station often aims at −16;
+- **Preset** ([#677](https://github.com/dascritch/machincast/issues/677)) fills the settings in one choice:
+	- **EBU R128: loudness −23 LUFS, ceiling −1 dBFS**, the European recommendation for radio and television;
+	- **Maximum dynamics: peak at the ceiling of −1 dBFS, no target loudness**: each sound plays as loud as possible without its dynamics being compressed, its peak brought to the ceiling;
+	- **Custom**, which the list shows as soon as the settings move away from a preset;
+- **Target loudness**, a box and a slider in LUFS: −23 by default, the value of EBU R128; a louder station often aims at −16; unticked, it is the maximum dynamics;
 - **Peak ceiling**, a slider in dBFS: −1 by default; the peak of a sound, gain included, never exceeds it;
 - **Save** writes them into `machincast.toml`; restart the broadcast and the indexing for them to take them.
 
@@ -26,6 +30,8 @@ The box is unfolded when the card opens; folded with a click on its title, it st
 ## The gain of a sound
 
 Machin player plays each file with a gain: the target loudness minus its measured loudness, plus its manual adjustment, brought down if its peak would exceed the ceiling.
+At maximum dynamics, the gain is the ceiling minus its measured peak: the manual adjustment can only lower it.
+A bank that has its own target loudness keeps it for its sounds, even at maximum dynamics.
 A stream has none.
 
 In the card of a sound, the **Level** box, under the **File** box, unfolds with a click on its title; it shows its measurement, its **Manual adjustment**, a box and a slider in dB, greyed out when the box is unticked, and the gain applied, then that of each bank that has its own settings.

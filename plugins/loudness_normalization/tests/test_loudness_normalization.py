@@ -22,7 +22,7 @@ import psycopg
 import pytest
 from machincast_loudness_normalization.bank_section import BankLevelSection
 from machincast_loudness_normalization.gain import sound_gain
-from machincast_loudness_normalization.rule import Current, Measure, Settings, applied, read_settings
+from machincast_loudness_normalization.rule import Current, Measure, Settings, applied, overridden, read_settings
 from machincast_loudness_normalization.section import GROUP, LevelSection
 from machincast_loudness_normalization.settings import LevelSettings
 from machincast_loudness_normalization.slider import LevelSlider
@@ -133,6 +133,12 @@ def test_database(monkeypatch: pytest.MonkeyPatch) -> None:
 @given(parsers.re(r"les réglages : cible (?P<target>-?\d+) LUFS, plafond (?P<ceiling>-?\d+) dBFS"))
 def settings(context: Context, target: str, ceiling: str) -> None:
 	context.settings = {"target": int(target), "ceiling": int(ceiling)}
+
+
+@given(parsers.re(r"les réglages : maximum de dynamique, plafond (?P<ceiling>-?\d+) dBFS"))
+def peak_settings(context: Context, ceiling: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/677"""
+	context.settings = {"mode": "peak", "ceiling": int(ceiling)}
 
 
 @given(parsers.parse("les propriétés du sonore « {name} » {properties}"))
@@ -333,6 +339,16 @@ def set_window(context: Context, target: str, ceiling: str) -> None:
 	window.ceiling.setValue(float(ceiling))
 
 
+@when(parsers.parse("je choisis le préréglage « {text} »"))
+def choose_preset(context: Context, text: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/677"""
+	field = _window(context).preset
+	index = field.findText(text)
+	assert index >= 0, text
+	field.setCurrentIndex(index)
+	field.activated.emit(index)
+
+
 @when("j'enregistre les réglages du plugin")
 def save_window(context: Context) -> None:
 	_window(context).save_button.click()
@@ -361,6 +377,8 @@ def refused(written: str, reason: str) -> None:
 	section: dict[str, Any] = {"target": -23, "ceiling": -1}
 	if written == "cible « fort »":
 		section["target"] = "fort"
+	if written == "mode « fort »":
+		section["mode"] = "fort"
 	found = re.fullmatch(r"(cible|plafond) (-?\d+)", written)
 	if found is not None:
 		section[{"cible": "target", "plafond": "ceiling"}[found.group(1)]] = int(found.group(2))
@@ -450,6 +468,45 @@ def window_values(context: Context, target: str, ceiling: str) -> None:
 	assert isinstance(window.target, LevelSlider)
 	assert isinstance(window.ceiling, LevelSlider)
 	assert (window.target.value(), window.ceiling.value()) == (_decibels(target), _decibels(ceiling))
+
+
+@then(
+	parsers.re(
+		r"dans une banque de sonie visée (?P<target>-?\d+) LUFS, un sonore de sonie (?P<integrated>-?\d+), de crête"
+		r" (?P<peak>-?\d+), reçoit un gain de (?P<gain>-?\d+) dB"
+	)
+)
+def bank_rule(context: Context, target: str, integrated: str, peak: str, gain: str) -> None:
+	found = read_settings(context.settings)
+	assert isinstance(found, Settings), found
+	own = overridden(found, {"loudness_normalization": {"target": float(target)}})
+	assert applied(own, Measure(float(integrated), float(peak)), 0.0) == float(gain)
+
+
+@then(parsers.re(r"le préréglage est « (?P<shown>[^»]+) »(?:, parmi (?P<offered>.+))?$"))
+def preset_shown(context: Context, shown: str, offered: str | None) -> None:
+	field = _window(context).preset
+	assert field.currentText() == shown
+	if offered is not None:
+		texts = []
+		for index in range(field.count()):
+			texts.append(field.itemText(index))
+		assert texts == re.findall(r"« ([^»]+) »", offered)
+
+
+@then(parsers.re(r"la sonie visée est cochée, à (?P<target>-?[\d,]+) LUFS"))
+def target_ticked(context: Context, target: str) -> None:
+	window = _window(context)
+	assert window.has_target.isChecked()
+	assert window.target.isEnabled()
+	assert window.target.value() == _decibels(target)
+
+
+@then("la sonie visée est décochée, son curseur grisé")
+def target_unticked(context: Context) -> None:
+	window = _window(context)
+	assert not window.has_target.isChecked()
+	assert not window.target.isEnabled()
 
 
 @then("la fenêtre est assez large pour lire ses textes")
@@ -555,6 +612,14 @@ def section_written(context: Context, target: str, ceiling: str) -> None:
 	assert context.path is not None
 	written = tomllib.loads(context.path.read_text(encoding="utf-8"))
 	assert written["plugins"]["loudness_normalization"] == {"target": float(target), "ceiling": float(ceiling)}
+
+
+@then(parsers.re(r'sa section \[plugins.loudness_normalization\] est mode "peak", ceiling (?P<ceiling>\S+)$'))
+def peak_section_written(context: Context, ceiling: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/677"""
+	assert context.path is not None
+	written = tomllib.loads(context.path.read_text(encoding="utf-8"))
+	assert written["plugins"]["loudness_normalization"] == {"mode": "peak", "ceiling": float(ceiling)}
 
 
 @then(parsers.parse("la fiche d'un sonore de sonie -20 montre aussitôt un gain automatique de {gain} dB"))
