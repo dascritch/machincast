@@ -5,7 +5,6 @@ Chargé comme greffon pytest par tests/conftest.py.
 
 from pathlib import Path
 
-import pytest
 from pytest_bdd import given, then, when
 
 from tests.gstreamer_decoding import (
@@ -34,9 +33,7 @@ def flac_file() -> Path:
 def decode_flac(pipeline_decodebin: str, flac_file: Path) -> None:
 	"""Décode le fichier FLAC et stocke le résultat pour les étapes suivantes."""
 	player, bus, audio_pad = build_pipeline(pipeline_decodebin, flac_file)
-	verdict, buffer_count, duration, error_message = decode_and_observe(
-		player, bus, audio_pad
-	)
+	verdict, buffer_count, duration, error_message = decode_and_observe(player, bus, audio_pad)
 	# Stocke le résultat dans les attributs de la fonction pour les étapes « alors »
 	decode_flac.verdict = verdict  # type: ignore[attr-defined]
 	decode_flac.buffer_count = buffer_count  # type: ignore[attr-defined]
@@ -49,9 +46,7 @@ def decode_missing_file(pipeline_decodebin: str) -> None:
 	"""Tente de décoder un fichier qui n'existe pas pour vérifier la gestion d'erreur."""
 	missing = Path("tests/fichiers-sonores/n'existe-pas.flac")
 	player, bus, audio_pad = build_pipeline(pipeline_decodebin, missing)
-	verdict, buffer_count, duration, error_message = decode_and_observe(
-		player, bus, audio_pad
-	)
+	verdict, buffer_count, duration, error_message = decode_and_observe(player, bus, audio_pad)
 	decode_missing_file.verdict = verdict  # type: ignore[attr-defined]
 	decode_missing_file.buffer_count = buffer_count  # type: ignore[attr-defined]
 	decode_missing_file.duration = duration  # type: ignore[attr-defined]
@@ -62,17 +57,14 @@ def decode_missing_file(pipeline_decodebin: str) -> None:
 def verdict_sain() -> None:
 	"""Vérifie que le décodage a abouti avec un verdict sain."""
 	assert decode_flac.verdict == Verdict.SAIN, (
-		f"Verdict attendu sain, obtenu {decode_flac.verdict} "
-		f"(erreur: {decode_flac.error_message})"
+		f"Verdict attendu sain, obtenu {decode_flac.verdict} (erreur: {decode_flac.error_message})"
 	)
 
 
 @then("au moins un tampon audio est décodé")
 def au_moins_un_tampon() -> None:
 	"""Vérifie qu'au moins un tampon audio a été décodé."""
-	assert decode_flac.buffer_count > 0, (
-		f"Aucun tampon audio décodé (durée={decode_flac.duration:.2f}s)"
-	)
+	assert decode_flac.buffer_count > 0, f"Aucun tampon audio décodé (durée={decode_flac.duration:.2f}s)"
 
 
 @then("le verdict est erreur")

@@ -20,7 +20,7 @@ from typing import Any
 import gi
 
 gi.require_version("Gst", "1.0")
-from gi.repository import Gst, GLib
+from gi.repository import Gst  # noqa: E402
 
 Gst.init(None)
 
@@ -57,9 +57,7 @@ class Verdict:
 # ----------------------
 
 
-def build_pipeline(
-	pipeline_description: str, flac_file: Path
-) -> tuple[Any, Any, Any]:
+def build_pipeline(pipeline_description: str, flac_file: Path) -> tuple[Any, Any, Any]:
 	"""Construire un pipeline GStreamer à partir d'une description et d'un fichier FLAC.
 
 	Remplace le placeholder ${FLAC_FILE_PATH} par le chemin du fichier FLAC.
@@ -126,9 +124,7 @@ def decode_and_observe(
 		player.set_state(Gst.State.PLAYING)
 
 		while time.monotonic() - start < timeout:
-			message = bus.timed_pop_filtered(
-				Gst.SECOND, Gst.MessageType.EOS | Gst.MessageType.ERROR
-			)
+			message = bus.timed_pop_filtered(Gst.SECOND, Gst.MessageType.EOS | Gst.MessageType.ERROR)
 			if message is not None:
 				if message.type == Gst.MessageType.EOS:
 					verdict = Verdict.SAIN
