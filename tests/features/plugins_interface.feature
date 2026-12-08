@@ -134,6 +134,23 @@ Fonctionnalité: Les plugins dans l'interface : l'onglet « Plugins » et le men
 		Alors elle montre « horloge », « 1.2.0 », « Dit l'heure » et le réglage « Sonner les heures »
 		Et elle a au moins la largeur de 70 caractères, pour que ses textes s'y lisent
 
+	Scénario: Un plugin signale sur son entrée du menu « Plugins » ce qui demande d'y agir, et elle ouvre toujours sa fenêtre
+		https://github.com/dascritch/machincast/issues/781 : au point « interface.plugin_notice », un plugin répond un court
+		texte, à chaque ouverture du menu ; l'entrée le montre après son nom, avec l'icône d'avertissement.
+		Étant donné les plugins activés « horloge »
+		Et le plugin « horloge » signale « 2 sonneries à régler » dans le menu « Plugins »
+		Quand l'interface charge ses plugins
+		Alors le menu « Plugins » propose « horloge… — 2 sonneries à régler », avec l'icône d'avertissement
+		Quand j'ouvre la fenêtre du plugin « horloge »
+		Alors elle montre « horloge », « 1.2.0 », « Dit l'heure », et dit « Ce plugin n'apporte pas de réglages ici. »
+
+	Scénario: Un plugin qui n'a rien à signaler garde son entrée du menu « Plugins » telle quelle
+		Étant donné les plugins activés « horloge »
+		Et le plugin « horloge » répond un texte vide au signalement du menu « Plugins »
+		Quand l'interface charge ses plugins
+		Alors le menu « Plugins » propose « horloge… »
+		Et son entrée n'a pas d'icône
+
 	Scénario: Un plugin sans réglages le dit dans sa fenêtre
 		Étant donné les plugins activés « horloge »
 		Quand l'interface charge ses plugins

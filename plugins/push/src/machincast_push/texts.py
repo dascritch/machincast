@@ -137,6 +137,24 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"The destination cannot be saved: {error}": "La destination ne peut être enregistrée : {error}",
 		"The destination cannot be deleted: {error}": "La destination ne peut être supprimée : {error}",
 		"Generate the PHP implant…": "Générer l'implant PHP…",
+		# Version de l'implant (https://github.com/dascritch/machincast/issues/781)
+		"Generate the PHP implant again…": "Regénérer l'implant PHP…",
+		"This implant is version {found}, and the plugin is at version {current}: generate it again, then replace it"
+		" on the web server.": (
+			"Cet implant est de la version {found}, et le plugin en est à la version {current} : regénérez-le, puis"
+			" remplacez-le sur le serveur web."
+		),
+		"Version {version}: {change}": "Version {version} : {change}",
+		"the implant tells its version, so that MachinCast knows when to replace it.": (
+			"l'implant donne sa version, pour que MachinCast sache quand le remplacer."
+		),
+		"PHP implant version {version}": "implant PHP version {version}",
+		"The PHP implant on the server is version {found}, and the plugin is at version {current}: generate it"
+		" again, then replace it on the web server.": (
+			"L'implant PHP posé sur le serveur est de la version {found}, et le plugin en est à la version {current} :"
+			" regénérez-le, puis remplacez-le sur le serveur web."
+		),
+		"PHP implant to generate again: {destinations}": "implant PHP à regénérer : {destinations}",
 		"Where to write the PHP implant": "Où écrire l'implant PHP",
 		"Implant generated: {name}. The address ends with this name, that of the script on the web server:"
 		" https://…/{name}": (

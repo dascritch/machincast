@@ -8,21 +8,27 @@ d'événement ou de titre (https://github.com/dascritch/machincast/issues/123), 
   à chaque demande de relire la grille (« player.grid_reread ») et chaque heure
   (https://github.com/dascritch/machincast/issues/303).
 - Dans Machin interface, la fenêtre du plugin, menu « Plugins » (machincast_push.window) : les publications et les
-  destinations, leurs réglages, les secrets des destinations, les templates des documents, et les essais.
+  destinations, leurs réglages, les secrets des destinations, les templates des documents, et les essais. Le menu
+  signale les destinations dont l'implant PHP est à regénérer (« interface.plugin_notice », notice,
+  https://github.com/dascritch/machincast/issues/781).
 
 Destinations et publications sont des paramètres de la table parameters du cœur (machincast_push.model), les secrets des
 destinations chiffrés par la clé parameters.key de machincast.toml (machincast.shared.parameters).
 """
 
+from collections.abc import Callable
 from typing import Any
+
+import psycopg
 
 from machincast.clock import SystemClock
 from machincast.configuration import Configuration
 from machincast.database import Role, open_connection
 from machincast.player.saving import record
 from machincast.plugins import Plugin
-from machincast_push import antenna
+from machincast_push import antenna, model
 from machincast_push.pushing import FAILED, Connection, Incidents, Pusher, incident_message
+from machincast_push.texts import t
 
 
 def _connector(configuration: Configuration, role: Role) -> Any:
@@ -59,6 +65,23 @@ def player_pusher(plugin: Plugin) -> Pusher:
 	)
 
 
+def notice(connect: Callable[[], Connection]) -> str:
+	"""Ce que le plugin signale dans le menu « Plugins » : les destinations dont l'implant PHP est à regénérer, par leur
+	nom ; rien sans elles, ni sans base. Leurs secrets ne sont pas lus
+	(https://github.com/dascritch/machincast/issues/781)."""
+	try:
+		with connect() as connection, connection.transaction():
+			destinations = model.read_destinations(connection, None)
+	except psycopg.Error:
+		return ""
+	names = []
+	for destination in model.outdated_destinations(destinations.values()):
+		names.append(destination.display())
+	if names == []:
+		return ""
+	return t("PHP implant to generate again: {destinations}").format(destinations=", ".join(names))
+
+
 def register(plugin: Plugin) -> None:
 	"""S'abonne aux points du binaire qui le charge ; seul Machin interface importe Qt."""
 	if plugin.context.executable == "Machin_player":
@@ -78,3 +101,4 @@ def register(plugin: Plugin) -> None:
 			return window.PushWindow(configuration, _connector(configuration, Role.INTERFACE), data.get("parent"))
 
 		plugin.on("interface.plugin_window", open_window)
+		plugin.on("interface.plugin_notice", lambda data: notice(_connector(configuration, Role.INTERFACE)))

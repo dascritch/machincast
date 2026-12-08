@@ -7,6 +7,10 @@ HTTP, sa méthode, son authentification et ses tentatives. Un mot de passe, un j
 jamais réaffichés : laissés vides, ils gardent la valeur enregistrée. « Générer l'implant PHP… » crée une nouvelle paire
 de clés et un nouveau jeton, enregistrés avec la destination, et écrit le script là où on le demande. Seuls les champs
 utiles au mode d'envoi et à l'authentification choisis sont montrés.
+
+Un implant généré plus ancien que celui du plugin (https://github.com/dascritch/machincast/issues/781) : la note le dit,
+avec ce qu'apportent les versions venues depuis, et le bouton devient « Regénérer l'implant PHP… ». « Tester la
+destination » dit la version que l'implant posé sur le serveur donne, et de le remplacer s'il est ancien.
 """
 
 import threading
@@ -64,6 +68,36 @@ def header_lines(text: str) -> list[tuple[str, str]]:
 		if name.strip() != "":
 			found.append((name.strip(), value.strip()))
 	return found
+
+
+def implant_version_text(destination: Destination, outcome: sending.Outcome) -> str:
+	"""La version que l'implant posé sur le serveur donne à l'essai, et de le remplacer s'il est plus ancien que celui du
+	plugin ; un implant qui ne la donne pas est de la première version
+	(https://github.com/dascritch/machincast/issues/781)."""
+	if (destination.transport != model.IMPLANT) or (not outcome.success):
+		return ""
+	found = (outcome.implant_version) or (implant.FIRST_VERSION)
+	if found < implant.VERSION:
+		return " " + t(
+			"The PHP implant on the server is version {found}, and the plugin is at version {current}: generate it"
+			" again, then replace it on the web server."
+		).format(found=found, current=implant.VERSION)
+	return ", " + t("PHP implant version {version}").format(version=found)
+
+
+def outdated_text(destination: Destination) -> str:
+	"""Ce que dit la note d'un implant généré plus ancien que celui du plugin, et pourquoi le remplacer ; vide sinon."""
+	if not destination.outdated():
+		return ""
+	lines = [
+		t(
+			"This implant is version {found}, and the plugin is at version {current}: generate it again, then replace it"
+			" on the web server."
+		).format(found=destination.implant_version, current=implant.VERSION)
+	]
+	for version, change in implant.changes_since(destination.implant_version):
+		lines.append(t("Version {version}: {change}").format(version=version, change=t(change)))
+	return "\n".join(lines)
 
 
 def _implant_hint(destination: Destination, outcome: sending.Outcome) -> str:
@@ -299,6 +333,7 @@ class DestinationsTab(QWidget):
 		self.delay.setValue(destination.delay)
 		self.implant_note.setText("")
 		self.implant_name = destination.implant
+		self.implant_button.setText(t("Generate the PHP implant…"))
 		if destination.implant != "":
 			self.implant_note.setText(
 				t(
@@ -306,6 +341,9 @@ class DestinationsTab(QWidget):
 					" https://…/{name}"
 				).format(name=destination.implant)
 			)
+		if destination.outdated():
+			self.implant_note.setText(f"{self.implant_note.text()}\n{outdated_text(destination)}")
+			self.implant_button.setText(t("Generate the PHP implant again…"))
 		self._allow()
 
 	def _allow(self) -> None:
@@ -366,9 +404,10 @@ class DestinationsTab(QWidget):
 			names.append(header)
 		secrets = dict(stored.secrets)
 		secrets.update(self._secret_changes())
-		implant_name, public_key = stored.implant, stored.public_key
+		implant_name, public_key, version = stored.implant, stored.public_key, stored.implant_version
 		if self.pending_implant is not None:
 			implant_name, public_key = self.pending_implant.name, self.pending_implant.public_key
+			version = implant.VERSION
 		return Destination(
 			name=name,
 			label=self.label.text().strip(),
@@ -382,6 +421,7 @@ class DestinationsTab(QWidget):
 			delay=round(self.delay.value(), 1),
 			implant=implant_name,
 			public_key=public_key,
+			implant_version=version,
 			secrets=secrets,
 		)
 
@@ -436,7 +476,8 @@ class DestinationsTab(QWidget):
 			text = t("Not sent: {reason}").format(reason=outcome.reason)
 			if outcome.success:
 				text = t("Sent: {reason}").format(reason=outcome.reason)
-			text = f"“{destination.display()}”: {text}{_implant_hint(destination, outcome)}"
+			hints = f"{implant_version_text(destination, outcome)}{_implant_hint(destination, outcome)}"
+			text = f"“{destination.display()}”: {text}{hints}"
 			answers.notified.emit(text, not outcome.success)
 
 		thread = threading.Thread(target=run, name="push destination trial", daemon=True)

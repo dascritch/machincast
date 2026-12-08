@@ -345,6 +345,17 @@ def brings(plugin_directory: Path, name: str, text: str) -> None:
 	)
 
 
+@given(parsers.parse("le plugin « {name} » signale « {text} » dans le menu « Plugins »"))
+def notices(plugin_directory: Path, name: str, text: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/781"""
+	_package(plugin_directory / name, f"\tplugin.on('interface.plugin_notice', lambda data: {text!r})\n")
+
+
+@given(parsers.parse("le plugin « {name} » répond un texte vide au signalement du menu « Plugins »"))
+def notices_nothing(plugin_directory: Path, name: str) -> None:
+	_package(plugin_directory / name, "\tplugin.on('interface.plugin_notice', lambda data: '')\n")
+
+
 @when("l'interface charge ses plugins")
 def load(opened: Opened, parent: QWidget, configuration: Configuration) -> None:
 	plugins.load(configuration, "Machin_interface")
@@ -365,6 +376,19 @@ def proposes(opened: Opened, entry: str) -> None:
 	assert _entries(opened) == [(entry, True)]
 
 
+@then(parsers.parse("le menu « Plugins » propose « {entry} », avec l'icône d'avertissement"))
+def proposes_warning(opened: Opened, entry: str) -> None:
+	assert _entries(opened) == [(entry, True)]
+	assert opened.menu is not None
+	assert not opened.menu.actions()[0].icon().isNull()
+
+
+@then("son entrée n'a pas d'icône")
+def no_icon(opened: Opened) -> None:
+	assert opened.menu is not None
+	assert opened.menu.actions()[0].icon().isNull()
+
+
 @then(parsers.parse("le menu « Plugins » propose seulement « {entry} », grisé"))
 def proposes_greyed(opened: Opened, entry: str) -> None:
 	assert _entries(opened) == [(entry, False)]
@@ -376,7 +400,9 @@ def open_plugin(opened: Opened, parent: QWidget, configuration: Configuration, n
 	assert opened.menu is not None
 	fill_menu(opened.menu, configuration, chosen.append)
 	for action in opened.menu.actions():
-		if action.text() == f"{name}…":
+		# Le nom du plugin, et pas le texte de l'entrée, qui peut porter son signalement
+		# (https://github.com/dascritch/machincast/issues/781).
+		if action.data() == name:
 			action.trigger()
 	assert len(chosen) == 1
 	# Comme la fenêtre principale : avec sa configuration, pour charger un plugin activé après son démarrage.
