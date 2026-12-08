@@ -399,6 +399,31 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			Bal
 			"""
 
+	Scénario: Dans la grille horaire, le bloc d'une émission mène à l'adresse que donne un champ de ses métadonnées
+		https://github.com/dascritch/machincast/issues/761 : hour_grid(link="site") ; seule une adresse http:// ou
+		https:// fait du bloc entier un lien, au nom de l'émission ; une autre valeur est ignorée, sans erreur. Dans un bloc
+		qui est un lien, les métadonnées s'écrivent en texte : un lien n'en contient pas d'autre.
+
+		Étant donné le répertoire des tests locaux dans le répertoire du scénario
+		Et la destination « agenda », en test local
+		Et la publication « grille », déclenchée par la grille, vers « agenda », avec le document « grille.html » : « {{ hour_grid("site", link="site") }} »
+		Et dans la base, le spécial « Concert », le 2026-12-03 de 20:00 à 22:00
+		Et dans la base, le spécial « Bal », le 2026-12-04 de 20:00 à 22:00
+		Et dans la base, le spécial « Fête », le 2026-12-05 de 20:00 à 22:00
+		Et un plugin qui donne le champ de métadonnées « site » :
+			| événement | valeur                        |
+			| Concert   | https://radio.example/concert |
+			| Bal       | radio.example/bal             |
+		Quand Machin player relit la grille, le 2026-12-01 à 08:00
+		Alors le répertoire local de « agenda » a bientôt « grille.html », qui contient :
+			| extrait                                                                     |
+			| <a class="lien" href="https://radio.example/concert" aria-label="Concert"> |
+			| <div class="details">https://radio.example/concert</div>                    |
+			| <div class="details">radio.example/bal</div>                                |
+			| <span class="summary p-name">Fête</span>                                    |
+		Et « grille.html » de « agenda » contient 1 fois « <a class="lien" »
+		Et « grille.html » de « agenda » ne contient pas « href="radio.example/bal" »
+
 	Scénario: Dans la grille horaire, un bloc ne dit que son nom, sauf avec hour_grid(details=True)
 		https://github.com/dascritch/machincast/issues/717
 
