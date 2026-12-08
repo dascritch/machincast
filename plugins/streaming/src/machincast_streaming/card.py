@@ -1,0 +1,370 @@
+"""La fiche d'une destination de la diffusion en stream (https://github.com/dascritch/machincast/issues/797).
+
+Une fiche par destination, plutôt qu'une ligne à éditer dans le tableau de la fenêtre :
+
+- son nom, et si elle est active, une case à cocher ;
+- son adresse, que le texte d'attente montre au format attendu, http(s)://relais:port/point ;
+- le compte de la source, « source » le plus souvent, proposé pour une nouvelle destination ;
+- son mot de passe, masqué : le champ vide garde celui en base. L'œil à côté le révèle ; le service installé, polkit
+  demande d'abord le mot de passe de la session (org.machincast.reveal-secret), et une fenêtre explique que ce n'est pas
+  celui du stream. Sans le service, il se révèle sans rien demander ;
+- son format, parmi ceux dont l'encodeur GStreamer est installé ;
+- son débit, toujours constant (CBR), parmi BITRATES ; un débit hors de la liste, réglé par Ansible, reste proposé ;
+- son nom public, vide : le texte public de la radio, que montre le texte d'attente.
+
+« Tester la connexion » ouvre une source sur le relais, sans rien envoyer, puis la ferme ; le test ne bloque pas
+l'interface. « Enregistrer » vérifie la destination, puis, si elle n'a pas été testée depuis sa dernière modification,
+propose de la tester d'abord ; sinon, il l'écrit en base, au rôle machincast_interface, le mot de passe chiffré par la
+clé parameters.key de machincast.toml.
+"""
+
+import threading
+from collections.abc import Callable
+from dataclasses import replace
+
+import psycopg
+from PySide6.QtCore import QObject, Signal
+from PySide6.QtGui import QIcon
+from PySide6.QtWidgets import (
+	QCheckBox,
+	QComboBox,
+	QDialog,
+	QFormLayout,
+	QHBoxLayout,
+	QLabel,
+	QLineEdit,
+	QPushButton,
+	QToolButton,
+	QVBoxLayout,
+	QWidget,
+)
+
+from machincast import service
+from machincast.interface import dialogs
+from machincast.interface.administrator import Administrator
+from machincast.service import REVEAL_SECRET_ACTION
+from machincast.shared import parameters
+from machincast_streaming import encoding, icecast
+from machincast_streaming.destinations import (
+	BITRATES,
+	CBR,
+	DEFAULT_USER,
+	FORMATS,
+	MP3,
+	Connection,
+	Destination,
+	PasswordLost,
+	refusal,
+	stored_password,
+	write_destination,
+)
+from machincast_streaming.texts import t
+
+Connect = Callable[[], Connection]
+ADDRESS_EXAMPLE = "https://relais.example:8000/radio.mp3"
+"""Le format attendu de l'adresse, en texte d'attente."""
+REVEAL_ICON = "view-reveal-symbolic"
+"""L'œil du thème, qui révèle le mot de passe ; sans lui, le bouton montre REVEAL_TEXT."""
+REVEAL_TEXT = "👁"
+
+
+class Trial(QObject):
+	"""Le test de connexion au relais, dans un fil à lui ; done donne l'erreur, ou une chaîne vide."""
+
+	done = Signal(str)
+
+	def start(self, destination: Destination, stream_name: str) -> None:
+		threading.Thread(target=self._run, args=(destination, stream_name), daemon=True).start()
+
+	def _run(self, destination: Destination, stream_name: str) -> None:
+		try:
+			icecast.trial(destination, stream_name)
+		except icecast.Refused as refused:
+			self.done.emit(_explained(refused))
+			return
+		self.done.emit("")
+
+
+def _explained(refused: icecast.Refused) -> str:
+	"""L'erreur du relais, et ce qu'elle veut dire le plus souvent."""
+	message = str(refused)
+	if refused.status == 401:
+		return message + "\n" + t("Check the account and the password of the source.")
+	if refused.status in (403, 409):
+		return (
+			message
+			+ "\n"
+			+ t("The mount may already be taken, by Machin player itself if the destination is active and on air.")
+		)
+	if refused.status == 404:
+		return message + "\n" + t("Check the mount, after the relay in the address.")
+	return message
+
+
+class DestinationCard(QDialog):
+	"""La fiche d'une destination : stored, celle en base, ou None pour une nouvelle ; others, les noms des autres."""
+
+	def __init__(
+		self,
+		connect: Connect,
+		key: str | None,
+		stored: Destination | None,
+		others: set[str],
+		public_text: str = "",
+		parent: QWidget | None = None,
+	) -> None:
+		super().__init__(parent)
+		self.setObjectName("streaming-destination")
+		self.connect_base = connect
+		self.key = key
+		self.stored = stored
+		self.others = others
+		self.public_text = public_text
+		self.tested = False
+		"""La destination a été testée depuis sa dernière modification."""
+		destination = stored
+		if destination is None:
+			destination = Destination("", "", DEFAULT_USER)
+		title = t("New destination")
+		if stored is not None:
+			title = t("Destination “{name}”").format(name=stored.name)
+		self.setWindowTitle(title)
+		self.name = QLineEdit(destination.name, self)
+		self.name.setObjectName("name")
+		self.name.setPlaceholderText(t("letters without accent, digits, - and _"))
+		self.active = QCheckBox(t("Machin player sends it"), self)
+		self.active.setObjectName("active")
+		self.active.setChecked(destination.active)
+		self.address = QLineEdit(destination.address, self)
+		self.address.setObjectName("address")
+		self.address.setPlaceholderText(ADDRESS_EXAMPLE)
+		self.address.setToolTip(
+			t("http:// or https://, the relay, its port (8000 without a port), then the mount: {example}").format(
+				example=ADDRESS_EXAMPLE
+			)
+		)
+		self.user = QLineEdit(destination.user, self)
+		self.user.setObjectName("user")
+		self.user.setPlaceholderText(DEFAULT_USER)
+		self.user.setToolTip(
+			t("The account of the source on the relay, most often “{user}”.").format(user=DEFAULT_USER)
+		)
+		self.password = QLineEdit(self)
+		self.password.setObjectName("password")
+		self.password.setEchoMode(QLineEdit.EchoMode.Password)
+		if stored is not None:
+			self.password.setPlaceholderText(t("unchanged"))
+		self.reveal = QToolButton(self)
+		self.reveal.setObjectName("reveal")
+		self.reveal.setCheckable(True)
+		self.reveal.setIcon(QIcon.fromTheme(REVEAL_ICON))
+		self.reveal.setText(REVEAL_TEXT)
+		self.reveal.setToolTip(t("Reveal the password"))
+		self.administrator = Administrator(self, REVEAL_SECRET_ACTION)
+		self.administrator.decided.connect(lambda allowed: self._revealed(allowed=allowed))
+		self.format = QComboBox(self)
+		self.format.setObjectName("format")
+		for value, format_ in FORMATS.items():
+			if (encoding.available(value)) or (value == destination.format):
+				self.format.addItem(format_.label, value)
+		self.format.setCurrentIndex(max(self.format.findData(destination.format), 0))
+		self.bitrate = QComboBox(self)
+		self.bitrate.setObjectName("bitrate")
+		rates = list(BITRATES)
+		if destination.bitrate not in rates:
+			rates.append(destination.bitrate)
+			rates.sort()
+		for rate in rates:
+			self.bitrate.addItem(t("{bitrate} kb/s").format(bitrate=rate), rate)
+		self.bitrate.setCurrentIndex(self.bitrate.findData(destination.bitrate))
+		self.bitrate.setToolTip(t("Always a constant bitrate (CBR)."))
+		self.stream_name = QLineEdit(destination.stream_name, self)
+		self.stream_name.setObjectName("stream_name")
+		self.stream_name.setPlaceholderText(t("By default: {name}").format(name=public_text))
+		self.stream_name.setToolTip(
+			t(
+				"The public name of the stream, shown by the relay; empty, the public text of the radio, “{name}”."
+			).format(name=public_text)
+		)
+		self.message = QLabel(self)
+		self.message.setObjectName("message")
+		self.message.setWordWrap(True)
+		self.test_button = QPushButton(t("Test the connection"), self)
+		self.test_button.setObjectName("test")
+		self.save_button = QPushButton(t("Save"), self)
+		self.save_button.setObjectName("save")
+		self.save_button.setDefault(True)
+		self.cancel_button = QPushButton(t("Cancel"), self)
+		self.cancel_button.setObjectName("cancel")
+		form = QFormLayout()
+		form.addRow(t("Name"), self.name)
+		form.addRow(t("Active"), self.active)
+		form.addRow(t("Address"), self.address)
+		form.addRow(t("Account"), self.user)
+		password_line = QHBoxLayout()
+		password_line.addWidget(self.password, 1)
+		password_line.addWidget(self.reveal)
+		form.addRow(t("Password"), password_line)
+		form.addRow(t("Format"), self.format)
+		form.addRow(t("Bitrate"), self.bitrate)
+		form.addRow(t("Public name"), self.stream_name)
+		buttons = QHBoxLayout()
+		buttons.addWidget(self.test_button)
+		buttons.addStretch()
+		buttons.addWidget(self.cancel_button)
+		buttons.addWidget(self.save_button)
+		layout = QVBoxLayout(self)
+		layout.addLayout(form)
+		layout.addWidget(self.message)
+		layout.addLayout(buttons)
+		self.trial = Trial(self)
+		self.trial.done.connect(self._tried)
+		self.reveal.toggled.connect(lambda checked: self._reveal(checked=checked))
+		self.test_button.clicked.connect(self.test)
+		self.save_button.clicked.connect(self.save)
+		self.cancel_button.clicked.connect(self.reject)
+		for field in (self.name, self.address, self.user, self.password, self.stream_name):
+			field.textEdited.connect(self._changed)
+		self.active.toggled.connect(self._changed)
+		self.format.currentIndexChanged.connect(self._changed)
+		self.bitrate.currentIndexChanged.connect(self._changed)
+
+	def _changed(self) -> None:
+		self.tested = False
+
+	# ─── Le mot de passe ───────────────────────────────────
+
+	def _reveal(self, *, checked: bool) -> None:
+		"""Masque le mot de passe, ou le révèle : le service installé, avec le mot de passe de la session."""
+		if not checked:
+			self.password.setEchoMode(QLineEdit.EchoMode.Password)
+			return
+		if not service.read_state().installed:
+			self._revealed(allowed=True)
+			return
+		if not dialogs.confirm_action(
+			self,
+			t("Reveal the password"),
+			t(
+				"To reveal the password of the stream, type the password of your session, the one you use to log in"
+				" to this computer, in the window that opens next: not the password of the stream."
+			),
+			t("Continue"),
+		):
+			self._hide()
+			return
+		self.administrator.ask()
+
+	def _revealed(self, *, allowed: bool) -> None:
+		if not allowed:
+			self._hide()
+			self.message.setText(t("Password not revealed: the password of the session was not given."))
+			return
+		if (self.password.text() == "") and (self.stored is not None):
+			try:
+				with self.connect_base() as connection, connection.transaction():
+					self.password.setText(stored_password(connection, self.stored.name, self.key))
+			except (psycopg.Error, parameters.WrongSecretKey) as error:
+				self.message.setText(str(error))
+		self.password.setEchoMode(QLineEdit.EchoMode.Normal)
+
+	def _hide(self) -> None:
+		self.reveal.blockSignals(True)
+		self.reveal.setChecked(False)
+		self.reveal.blockSignals(False)
+		self.password.setEchoMode(QLineEdit.EchoMode.Password)
+
+	# ─── La destination ────────────────────────────────────
+
+	def destination(self) -> Destination:
+		"""La destination telle qu'elle est réglée, toujours en débit constant."""
+		user = self.user.text().strip()
+		if user == "":
+			user = DEFAULT_USER
+		return Destination(
+			self.name.text().strip(),
+			self.address.text().strip(),
+			user,
+			self.password.text(),
+			str((self.format.currentData()) or (MP3)),
+			CBR,
+			int(self.bitrate.currentData()),
+			self.active.isChecked(),
+			self.stream_name.text().strip(),
+		)
+
+	def _refusal(self, destination: Destination) -> str | None:
+		reason = refusal(destination)
+		if reason is not None:
+			return reason
+		if destination.name in self.others:
+			return t("Two destinations are called “{name}”.").format(name=destination.name)
+		return None
+
+	# ─── Le test ───────────────────────────────────────────
+
+	def test(self) -> bool:
+		"""Lance le test de connexion ; False si la destination est mal réglée."""
+		destination = self.destination()
+		reason = self._refusal(destination)
+		if reason is not None:
+			self.message.setText(reason)
+			return False
+		if (destination.password == "") and (self.stored is not None):
+			try:
+				with self.connect_base() as connection, connection.transaction():
+					destination = replace(destination, password=stored_password(connection, self.stored.name, self.key))
+			except (psycopg.Error, parameters.WrongSecretKey) as error:
+				self.message.setText(str(error))
+				return False
+		self.test_button.setEnabled(False)
+		self.message.setText(t("Testing the connection to {host}…").format(host=destination.host()))
+		self.trial.start(destination, (destination.stream_name) or (self.public_text))
+		return True
+
+	def _tried(self, error: str) -> None:
+		self.test_button.setEnabled(True)
+		self.tested = True
+		if error == "":
+			self.message.setText(t("Connection succeeded: the relay accepts the source."))
+			return
+		self.message.setText(t("Connection failed: {error}").format(error=error))
+
+	# ─── L'enregistrement ──────────────────────────────────
+
+	def save(self) -> bool:
+		"""Vérifie la destination, propose de la tester si elle ne l'a pas été, puis l'écrit en base."""
+		destination = self.destination()
+		reason = self._refusal(destination)
+		if reason is not None:
+			self.message.setText(reason)
+			return False
+		if (not self.tested) and (
+			dialogs.confirm_action(
+				self,
+				t("Test the connection"),
+				t("The connection to the relay has not been tested since the last change. Test it before saving?"),
+				t("Test the connection"),
+			)
+		):
+			self.test()
+			return False
+		former = None
+		if self.stored is not None:
+			former = self.stored.name
+		try:
+			with self.connect_base() as connection, connection.transaction():
+				write_destination(connection, destination, self.key, former)
+		except PasswordLost:
+			self.message.setText(
+				t("Without the key parameters.key, a renamed destination needs its password typed again.")
+			)
+			return False
+		except psycopg.Error as error:
+			self.message.setText(t("Without database: {error}").format(error=error))
+			return False
+		except (parameters.MissingSecretKey, parameters.WrongSecretKey) as error:
+			self.message.setText(str(error))
+			return False
+		self.accept()
+		return True

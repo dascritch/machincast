@@ -24,7 +24,7 @@ from gi.repository import GLib, Gst  # noqa: E402
 from machincast import antenna_port  # noqa: E402
 from machincast.audio import STREAMING  # noqa: E402
 from machincast.configuration import Audio  # noqa: E402
-from machincast_streaming.destinations import AAC, CBR, MP3, Destination  # noqa: E402
+from machincast_streaming.destinations import AAC, CBR, MP3, OGG, Destination  # noqa: E402
 from machincast_streaming.texts import t  # noqa: E402
 
 RATE = 44100
@@ -48,6 +48,20 @@ def encoder(destination: Destination) -> str:
 	if destination.mode == CBR:
 		return f"vorbisenc name=vorbis managed=true bitrate={rate} min-bitrate={rate} max-bitrate={rate} ! oggmux"
 	return f"vorbisenc name=vorbis managed=true max-bitrate={rate} ! oggmux"
+
+
+ELEMENTS = {MP3: ("lamemp3enc",), AAC: ("voaacenc",), OGG: ("vorbisenc", "oggmux")}
+"""Les éléments GStreamer de chaque format, que la fiche d'une destination vérifie avant de le proposer
+(https://github.com/dascritch/machincast/issues/797)."""
+
+
+def available(format_: str) -> bool:
+	"""Les éléments GStreamer du format sont installés sur le poste."""
+	Gst.init(None)
+	for element in ELEMENTS.get(format_, ()):
+		if Gst.ElementFactory.find(element) is None:
+			return False
+	return format_ in ELEMENTS
 
 
 class Collected:

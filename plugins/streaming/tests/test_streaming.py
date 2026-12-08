@@ -6,38 +6,47 @@ du poste. Ses connexions vont à la base de test, jamais à celle de production.
 """
 
 import json
+import os
 import re
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
 import machincast_streaming
 import pytest
+from machincast_streaming.card import DestinationCard
 from machincast_streaming.destinations import SCOPE, Destination, read_destinations, write_destinations
 from machincast_streaming.streamer import Shared, Station
 from machincast_streaming.window import (
-	ACCOUNT_COLUMN,
 	ADDRESS_COLUMN,
+	BITRATE_COLUMN,
+	FORMAT_COLUMN,
 	NAME_COLUMN,
 	StreamingWindow,
 )
+from PySide6.QtWidgets import QLineEdit, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from relay import Relay
 from tests.database_fixtures import configuration_test, sample_database_parameters
 
 from conftest import PLUGIN
+from machincast import service
 from machincast.configuration import Audio
 from machincast.database import Role, open_connection
+from machincast.interface import dialogs
 from machincast.player.saving import record
 
 scenarios(str(PLUGIN / "tests" / "features" / "streaming.feature"))
 
 Connection = Any
 KEY = "clé de test des secrets"
+TESTS_POLKIT = True
+"""Les scénarios de l'œil du mot de passe éprouvent polkit (tests/conftest.py, administrator_allows)."""
 FORMATS = {"MP3": "mp3", "Ogg Vorbis": "ogg", "AAC": "aac"}
 WAITING = 10.0
 """Secondes laissées au flux pour arriver."""
@@ -63,6 +72,13 @@ class Context:
 	points: list[str] = field(default_factory=list)
 	window: StreamingWindow | None = None
 	lines: list[Any] = field(default_factory=list)
+	card: DestinationCard | None = None
+	questions: list[str] = field(default_factory=list)
+	"""Ce que la fenêtre et la fiche ont demandé (https://github.com/dascritch/machincast/issues/797)."""
+	pkcheck: Path | None = None
+	pkcheck_arguments: Path | None = None
+	answers: dict[str, bool] = field(default_factory=dict)
+	"""Les réponses du scénario aux questions : « test », « action », « deletion »."""
 
 
 @pytest.fixture
@@ -71,6 +87,8 @@ def context(qtbot: QtBot) -> Iterator[Context]:
 	yield found
 	if found.station is not None:
 		found.station.stop()
+	if found.card is not None:
+		found.card.close()
 	if found.window is not None:
 		found.window.close()
 	if found.relay is not None:
@@ -242,7 +260,7 @@ def new_mount(empty_database: Connection, context: Context, name: str, mount: st
 def open_window(empty_database: Connection, context: Context, qtbot: QtBot) -> None:
 	if context.window is not None:
 		context.window.close()
-	context.window = StreamingWindow(_interface, KEY)
+	context.window = StreamingWindow(_interface, KEY, None, "Radio de test")
 	qtbot.addWidget(context.window)
 	context.window.show()
 
@@ -250,33 +268,6 @@ def open_window(empty_database: Connection, context: Context, qtbot: QtBot) -> N
 def _window(context: Context) -> StreamingWindow:
 	assert context.window is not None
 	return context.window
-
-
-@when(
-	parsers.re(
-		r"j'y ajoute la destination « (?P<name>[^»]+) », vers « (?P<address>[^»]+) », compte « (?P<user>[^»]+) »,"
-		r" mot de passe « (?P<password>[^»]+) », (?P<format_>MP3|Ogg Vorbis|AAC), (?P<mode>CBR|VBR),"
-		r" (?P<bitrate>\d+) kb/s$"
-	)
-)
-def add_destination(
-	context: Context, name: str, address: str, user: str, password: str, format_: str, mode: str, bitrate: str
-) -> None:
-	window = _window(context)
-	line = window.add()
-	window.table.item(line, NAME_COLUMN).setText(name)
-	window.table.item(line, ADDRESS_COLUMN).setText(address)
-	window.table.item(line, ACCOUNT_COLUMN).setText(user)
-	row = window.rows[line]
-	row.password.setText(password)
-	row.format.setCurrentIndex(row.format.findData(FORMATS[format_]))
-	row.mode.setCurrentIndex(row.mode.findData(mode.lower()))
-	row.bitrate.setValue(int(bitrate))
-
-
-@when("j'enregistre la fenêtre")
-def save_window(context: Context) -> None:
-	_window(context).save()
 
 
 @when("le plugin de diffusion en stream répond aux sorties de l'antenne")
@@ -424,24 +415,337 @@ def encrypted(empty_database: Connection, context: Context) -> None:
 	assert read_destinations(empty_database, KEY)[0].password == "hackme"
 
 
-@then(parsers.parse("elle montre la destination « {name} », vers « {address} », sans montrer son mot de passe"))
-def shown(context: Context, name: str, address: str) -> None:
-	window = _window(context)
-	assert window.table.item(0, NAME_COLUMN).text() == name
-	assert window.table.item(0, ADDRESS_COLUMN).text() == address
-	assert window.rows[0].password.text() == ""
-	assert window.rows[0].password.placeholderText() == "inchangé"
-	assert window.table.alternatingRowColors()
-
-
-@then(parsers.parse("la fenêtre refuse : « {reason} »"))
-def refused(context: Context, reason: str) -> None:
-	assert _window(context).message.text() == reason
-
-
 @then(parsers.parse("il répond la ligne « {caption} » : « {text} »"))
 def answered(context: Context, caption: str, text: str) -> None:
 	shown = []
 	for line in context.lines:
 		shown.append((line.caption, line.text))
 	assert shown == [(caption, text)]
+
+
+# ─── La fiche d'une destination (https://github.com/dascritch/machincast/issues/797) ───
+
+
+POLKIT = {"qui autorise l'action": 0, "qui refuse l'action": 1}
+ANSWERS = {"sans tester la connexion": False, "en testant d'abord la connexion": True}
+
+
+@pytest.fixture(autouse=True)
+def questions(context: Context, monkeypatch: pytest.MonkeyPatch) -> None:
+	"""Les questions de la fenêtre et de la fiche : notées, la réponse donnée par le scénario."""
+	context.answers.update({"action": True, "deletion": True})
+
+	def confirm_action(_parent: QWidget, title: str, text: str, _button: str | None = None) -> bool:
+		context.questions.append(text)
+		if title == "Tester la connexion":
+			return context.answers.get("test", False)
+		return context.answers["action"]
+
+	def confirm_deletion(_parent: QWidget, _title: str, text: str) -> bool:
+		context.questions.append(text)
+		return context.answers["deletion"]
+
+	monkeypatch.setattr(dialogs, "confirm_action", confirm_action)
+	monkeypatch.setattr(dialogs, "confirm_deletion", confirm_deletion)
+
+
+@given("le service de diffusion n'est pas installé")
+def service_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+	monkeypatch.setattr(service, "read_state", lambda: service.ABSENT)
+
+
+@given("le service de diffusion est installé")
+def service_installed(monkeypatch: pytest.MonkeyPatch) -> None:
+	monkeypatch.setattr(service, "read_state", lambda: service.ServiceState(installed=True, active="active"))
+
+
+@given(parsers.re(r"polkit, (?P<answer>qui autorise l'action|qui refuse l'action)"))
+def polkit(context: Context, tmp_path: Path, answer: str) -> None:
+	context.pkcheck_arguments = tmp_path / "pkcheck-arguments"
+	script = tmp_path / "pkcheck"
+	script.write_text(
+		f'#!/bin/sh\nfor given in "$@"; do echo "$given"; done > "{context.pkcheck_arguments}"\n'
+		f"exit {POLKIT[answer]}\n",
+		encoding="utf-8",
+	)
+	script.chmod(0o755)
+	context.pkcheck = script
+
+
+def _card(context: Context) -> DestinationCard:
+	assert context.card is not None
+	return context.card
+
+
+def _opened(context: Context, card: DestinationCard) -> None:
+	context.card = card
+	if context.pkcheck is not None:
+		card.administrator.program = str(context.pkcheck)
+
+
+@when("j'ajoute une destination")
+def add_card(context: Context) -> None:
+	_opened(context, _window(context).add())
+
+
+@when(parsers.parse("j'ouvre la fiche de « {name} »"))
+def open_card(context: Context, qtbot: QtBot, name: str) -> None:
+	window = _window(context)
+	for line in range(window.table.rowCount()):
+		if window.table.item(line, NAME_COLUMN).text() == name:
+			window._double_clicked(line, NAME_COLUMN)
+	assert window.card is not None
+	_opened(context, window.card)
+
+
+@when(
+	parsers.re(
+		r"je règle la fiche : « (?P<name>[^»]+) », vers (?:le point « (?P<mount>[^»]+) » du relais|« (?P<address>[^»]+) »),"
+		r" compte « (?P<user>[^»]+) », mot de passe « (?P<password>[^»]+) », (?P<format_>MP3|Ogg Vorbis|AAC),"
+		r" (?P<bitrate>\d+) kb/s$"
+	)
+)
+def fill_card(
+	context: Context,
+	name: str,
+	mount: str | None,
+	address: str | None,
+	user: str,
+	password: str,
+	format_: str,
+	bitrate: str,
+) -> None:
+	card = _card(context)
+	if address is None:
+		address = f"http://127.0.0.1:{_relay(context).port}{mount}"
+	for field_, text in (
+		(card.name, name),
+		(card.address, address),
+		(card.user, user),
+		(card.password, password),
+	):
+		field_.setText(text)
+		field_.textEdited.emit(text)
+	card.format.setCurrentIndex(card.format.findData(FORMATS[format_]))
+	card.bitrate.setCurrentIndex(card.bitrate.findData(int(bitrate)))
+
+
+@when(parsers.parse("je renomme la fiche « {name} »"))
+def rename_card(context: Context, name: str) -> None:
+	card = _card(context)
+	card.name.setText(name)
+	card.name.textEdited.emit(name)
+
+
+@when(parsers.re(r"j'enregistre la fiche, (?P<answer>sans tester la connexion|en testant d'abord la connexion)$"))
+def save_card(context: Context, answer: str) -> None:
+	context.answers["test"] = ANSWERS[answer]
+	_card(context).save()
+
+
+@when("je teste la connexion de la fiche")
+def try_card(context: Context) -> None:
+	_card(context).test()
+
+
+@when(parsers.parse("je retire la destination « {name} », en confirmant"))
+def remove(context: Context, name: str) -> None:
+	window = _window(context)
+	for line in range(window.table.rowCount()):
+		if window.table.item(line, NAME_COLUMN).text() == name:
+			window.table.selectRow(line)
+	assert window.remove()
+
+
+@when("je clique sur l'œil du mot de passe")
+def reveal(context: Context) -> None:
+	_card(context).reveal.click()
+
+
+@then(parsers.parse("la fiche propose le compte « {user} »"))
+def proposed_user(context: Context, user: str) -> None:
+	card = _card(context)
+	assert card.user.text() == user
+	assert card.user.placeholderText() == user
+
+
+@then(parsers.parse("l'adresse de la fiche attend « {example} »"))
+def address_example(context: Context, example: str) -> None:
+	assert _card(context).address.placeholderText() == example
+
+
+def _items(box: Any) -> list[str]:
+	found = []
+	for index in range(box.count()):
+		found.append(box.itemText(index))
+	return found
+
+
+@then(parsers.re(r"la fiche propose les formats (?P<formats>.+)$"))
+def proposed_formats(context: Context, formats: str) -> None:
+	assert _items(_card(context).format) == re.findall(r"« ([^»]*) »", formats)
+
+
+@then(parsers.re(r"la fiche propose les débits (?P<rates>.+), « (?P<chosen>[^»]+) » choisi$"))
+def proposed_rates(context: Context, rates: str, chosen: str) -> None:
+	card = _card(context)
+	assert _items(card.bitrate) == re.findall(r"« ([^»]*) »", rates)
+	assert card.bitrate.currentText() == chosen
+
+
+@then(parsers.parse("la fiche propose le débit « {rate} », choisi"))
+def proposed_rate(context: Context, rate: str) -> None:
+	card = _card(context)
+	assert rate in _items(card.bitrate)
+	assert card.bitrate.currentText() == rate
+
+
+@then(parsers.parse("le nom public de la fiche attend « {text} »"))
+def stream_name_example(context: Context, text: str) -> None:
+	assert _card(context).stream_name.placeholderText() == text
+
+
+@then("la case « Active » de la fiche est cochée")
+def active_checked(context: Context) -> None:
+	assert _card(context).active.isChecked()
+
+
+@then("le mot de passe de la fiche est masqué")
+def masked(context: Context) -> None:
+	card = _card(context)
+	assert card.password.echoMode() == QLineEdit.EchoMode.Password
+	assert not card.reveal.isChecked()
+
+
+@then(parsers.parse("le mot de passe de la fiche est vide, marqué « {mark} »"))
+def empty_password(context: Context, mark: str) -> None:
+	card = _card(context)
+	assert card.password.text() == ""
+	assert card.password.placeholderText() == mark
+
+
+@then(parsers.re(r"le mot de passe de la fiche montre (?:bientôt )?« (?P<password>[^»]+) »$"))
+def revealed(context: Context, qtbot: QtBot, password: str) -> None:
+	card = _card(context)
+
+	def shown() -> bool:
+		return (card.password.text() == password) and (card.password.echoMode() == QLineEdit.EchoMode.Normal)
+
+	qtbot.waitUntil(shown, timeout=5000)
+
+
+@then("la fiche a proposé de tester la connexion")
+def offered_test(context: Context) -> None:
+	assert _test_questions(context) != []
+
+
+@then("la fiche n'a pas proposé de tester la connexion")
+def not_offered_test(context: Context) -> None:
+	assert _test_questions(context) == []
+
+
+@then("la fiche n'a proposé qu'une fois de tester la connexion")
+def offered_test_once(context: Context) -> None:
+	assert len(_test_questions(context)) == 1
+
+
+def _test_questions(context: Context) -> list[str]:
+	found = []
+	for question in context.questions:
+		if question.startswith("La connexion au relais n'a pas été testée"):
+			found.append(question)
+	return found
+
+
+@then("la fiche n'a rien demandé")
+def nothing_asked(context: Context) -> None:
+	assert context.questions == []
+
+
+@then(parsers.parse("la fiche a expliqué « {text} »"))
+def explained(context: Context, text: str) -> None:
+	assert context.questions == [text]
+
+
+@then(parsers.parse("la fenêtre a demandé « {text} »"))
+def asked(context: Context, text: str) -> None:
+	assert context.questions == [text]
+
+
+@then(parsers.re(r"polkit a vérifié l'action « (?P<action>[^»]+) » pour l'interface, en demandant l'authentification"))
+def checked(context: Context, qtbot: QtBot, action: str) -> None:
+	arguments = context.pkcheck_arguments
+	assert arguments is not None
+	qtbot.waitUntil(arguments.exists, timeout=5000)
+	given = arguments.read_text(encoding="utf-8").split()
+	assert given == ["--action-id", action, "--process", str(os.getpid()), "--allow-user-interaction"]
+
+
+@then(parsers.parse("la fiche refuse : « {reason} »"))
+def card_refused(context: Context, reason: str) -> None:
+	assert _card(context).message.text() == reason
+
+
+@then(parsers.re(r"la fiche dit bientôt « (?P<text>.+) »$"))
+def card_says(context: Context, qtbot: QtBot, text: str) -> None:
+	expected = text.replace("\\n", "\n")
+	card = _card(context)
+	qtbot.waitUntil(lambda: card.message.text() == expected, timeout=int(WAITING * 1000))
+
+
+@then(parsers.parse("la fiche dit bientôt un message qui commence par « {start} »"))
+def card_says_start(context: Context, qtbot: QtBot, start: str) -> None:
+	card = _card(context)
+	qtbot.waitUntil(lambda: card.message.text().startswith(start), timeout=int(WAITING * 1000))
+
+
+@then(
+	parsers.parse(
+		"le relais a reçu sur « {mount} » une source « {content_type} », au compte « {user} », mot de passe"
+		" « {password} », sans son"
+	)
+)
+def tried(context: Context, mount: str, content_type: str, user: str, password: str) -> None:
+	relay = _relay(context)
+	with relay.lock:
+		found = []
+		for source in relay.sources:
+			if source.mount == mount:
+				found.append((source.content_type, source.credentials, bytes(source.data)))
+	assert found == [(content_type, (user, password), b"")]
+
+
+@then(parsers.parse("la fenêtre montre la destination « {name} », vers « {address} », en « {format_} », « {bitrate} »"))
+def listed(context: Context, name: str, address: str, format_: str, bitrate: str) -> None:
+	window = _window(context)
+	assert window.table.item(0, NAME_COLUMN).text() == name
+	assert window.table.item(0, ADDRESS_COLUMN).text() == address
+	assert window.table.item(0, FORMAT_COLUMN).text() == format_
+	assert window.table.item(0, BITRATE_COLUMN).text() == bitrate
+	assert window.table.alternatingRowColors()
+
+
+@then(parsers.parse("la destination « {name} » n'est pas en base"))
+def absent(empty_database: Connection, name: str) -> None:
+	found = empty_database.execute("SELECT 1 FROM parameters WHERE scope = %s AND name = %s", (SCOPE, name)).fetchone()
+	assert found is None
+
+
+@then(parsers.re(r"la destination « (?P<name>[^»]+) » est en base$"))
+def present(empty_database: Connection, name: str) -> None:
+	found = empty_database.execute("SELECT 1 FROM parameters WHERE scope = %s AND name = %s", (SCOPE, name)).fetchone()
+	assert found is not None
+
+
+@then(parsers.parse("la destination « {name} » est en base, en « {mode} » à {bitrate:d} kb/s"))
+def stored_mode(empty_database: Connection, name: str, mode: str, bitrate: int) -> None:
+	(destination,) = read_destinations(empty_database, KEY)
+	assert (destination.name, destination.mode, destination.bitrate) == (name, mode, bitrate)
+
+
+@then(parsers.parse("les destinations en base sont « {name} », au mot de passe « {password} »"))
+def renamed(empty_database: Connection, name: str, password: str) -> None:
+	found = []
+	for destination in read_destinations(empty_database, KEY):
+		found.append((destination.name, destination.password))
+	assert found == [(name, password)]

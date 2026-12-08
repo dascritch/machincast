@@ -946,7 +946,8 @@ l'arborescence."""
 def polkit_policy() -> str:
 	"""La politique polkit de l'action des paramètres du service : le mot de passe d'un administrateur, gardé quelques
 	minutes, pour toute session ; la règle du service le rend propre à un administrateur
-	(https://github.com/dascritch/machincast/issues/603)."""
+	(https://github.com/dascritch/machincast/issues/603). Et celle qui révèle un secret : le mot de passe de la
+	session, à chaque fois (https://github.com/dascritch/machincast/issues/797)."""
 	return f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
@@ -961,6 +962,15 @@ def polkit_policy() -> str:
       <allow_any>auth_admin_keep</allow_any>
       <allow_inactive>auth_admin_keep</allow_inactive>
       <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+  <action id="{service.REVEAL_SECRET_ACTION}">
+    <description>Reveal a MachinCast secret, such as the password of a stream</description>
+    <message>Type the password of your session, not the password of the stream, to reveal it</message>
+    <defaults>
+      <allow_any>auth_self</allow_any>
+      <allow_inactive>auth_self</allow_inactive>
+      <allow_active>auth_self</allow_active>
     </defaults>
   </action>
 </policyconfig>

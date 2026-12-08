@@ -472,13 +472,16 @@ def polkit_response(
 
 @then(parsers.parse("la politique polkit déclare l'action « {action} », « {default} » pour toute session"))
 def polkit_policy(command: subprocess.CompletedProcess[str], action: str, default: str) -> None:
-	"""https://github.com/dascritch/machincast/issues/603"""
+	"""https://github.com/dascritch/machincast/issues/603, https://github.com/dascritch/machincast/issues/797"""
 	assert command.returncode == 0, command.stderr
 	assert command.stdout.startswith('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE policyconfig PUBLIC')
 	root = ElementTree.fromstring(command.stdout)
 	assert root.tag == "policyconfig"
-	(declared,) = root.findall("action")
-	assert declared.get("id") == action
+	declared = None
+	for found_action in root.findall("action"):
+		if found_action.get("id") == action:
+			declared = found_action
+	assert declared is not None, action
 	assert declared.findtext("message") != ""
 	defaults = declared.find("defaults")
 	assert defaults is not None

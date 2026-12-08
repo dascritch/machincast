@@ -49,6 +49,11 @@ FORMATS = {
 	AAC: Format("AAC", "audio/aac", admin_titles=True),
 }
 MODES = {CBR: "CBR", VBR: "VBR"}
+BITRATES = (64, 80, 96, 112, 128, 160, 192, 224)
+"""Les débits que propose la fiche d'une destination, en kb/s, toujours en débit constant
+(https://github.com/dascritch/machincast/issues/797)."""
+DEFAULT_USER = "source"
+"""Le compte de la source sur un relais Icecast, le plus souvent."""
 
 
 @dataclass(frozen=True)
@@ -176,6 +181,41 @@ def write_destinations(connection: Connection, destinations: list[Destination], 
 	for parameter in parameters.read_scope(connection, SCOPE, None):
 		if parameter.name not in kept:
 			parameters.delete(connection, SCOPE, parameter.name)
+
+
+class PasswordLost(Exception):
+	"""Une destination renommée, sans clé : son mot de passe en base ne se lit pas, il faut le retaper."""
+
+
+def write_destination(connection: Connection, destination: Destination, key: str | None, former: str | None) -> None:
+	"""Écrit une destination, depuis sa fiche (https://github.com/dascritch/machincast/issues/797) ; former : son nom en
+	base, None pour une nouvelle. Un mot de passe vide garde celui en base, même quand elle est renommée. À appeler dans
+	une transaction ; lève parameters.MissingSecretKey pour un mot de passe à écrire sans clé, et PasswordLost."""
+	secret: dict[str, Any] = {}
+	if destination.password != "":
+		secret = {PASSWORD: destination.password}
+	if (former is not None) and (former != destination.name):
+		stored = parameters.read(connection, SCOPE, former, key)
+		if (stored is not None) and (stored.has_secret) and (secret == {}):
+			if key is None:
+				raise PasswordLost
+			secret = dict(stored.secret)
+		parameters.delete(connection, SCOPE, former)
+	parameters.write(connection, (SCOPE, destination.name), destination.public(), secret, key)
+
+
+def remove_destination(connection: Connection, name: str) -> None:
+	parameters.delete(connection, SCOPE, name)
+
+
+def stored_password(connection: Connection, name: str, key: str | None) -> str:
+	"""Le mot de passe en base d'une destination, déchiffré ; vide sans clé ou sans mot de passe."""
+	if key is None:
+		return ""
+	stored = parameters.read(connection, SCOPE, name, key)
+	if stored is None:
+		return ""
+	return _text(stored.secret.get(PASSWORD), "")
 
 
 def without_password(destination: Destination) -> Destination:

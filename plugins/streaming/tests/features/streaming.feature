@@ -101,28 +101,144 @@ Fonctionnalité: La diffusion de l'antenne en stream, vers un relais Icecast
 		Et le relais n'a plus de source sur « /radio.mp3 »
 
 	# ─── La fenêtre du plugin, dans Machin interface ───────
+	# https://github.com/dascritch/machincast/issues/797 : chaque destination se règle dans sa fiche, plutôt que dans
+	# le tableau ; la fiche propose de tester la connexion au relais avant d'enregistrer.
 
-	Scénario: La fenêtre enregistre une destination, son mot de passe chiffré
+	Scénario: La fiche d'une nouvelle destination guide sa saisie
 		Quand la fenêtre de la diffusion en stream s'ouvre
-		Et j'y ajoute la destination « principal », vers « https://relais.example:8443/radio.mp3 », compte « source », mot de passe « hackme », MP3, CBR, 128 kb/s
-		Et j'enregistre la fenêtre
-		Alors la destination « principal » est en base : {"address": "https://relais.example:8443/radio.mp3", "user": "source", "format": "mp3", "mode": "cbr", "bitrate": 128, "active": true, "stream_name": ""}
+		Et j'ajoute une destination
+		Alors la fiche propose le compte « source »
+		Et l'adresse de la fiche attend « https://relais.example:8000/radio.mp3 »
+		Et la fiche propose les formats « MP3 », « Ogg Vorbis », « AAC »
+		Et la fiche propose les débits « 64 kb/s », « 80 kb/s », « 96 kb/s », « 112 kb/s », « 128 kb/s », « 160 kb/s », « 192 kb/s », « 224 kb/s », « 128 kb/s » choisi
+		Et le nom public de la fiche attend « Par défaut : Radio de test »
+		Et la case « Active » de la fiche est cochée
+		Et le mot de passe de la fiche est masqué
+
+	Scénario: La fiche enregistre une destination, son mot de passe chiffré, toujours en débit constant
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Et j'ajoute une destination
+		Et je règle la fiche : « principal », vers « https://relais.example:8443/radio.mp3 », compte « source », mot de passe « hackme », Ogg Vorbis, 160 kb/s
+		Et j'enregistre la fiche, sans tester la connexion
+		Alors la fiche a proposé de tester la connexion
+		Et la destination « principal » est en base : {"address": "https://relais.example:8443/radio.mp3", "user": "source", "format": "ogg", "mode": "cbr", "bitrate": 160, "active": true, "stream_name": ""}
 		Et son mot de passe est chiffré en base
-		Quand la fenêtre de la diffusion en stream s'ouvre
-		Alors elle montre la destination « principal », vers « https://relais.example:8443/radio.mp3 », sans montrer son mot de passe
+		Et la fenêtre montre la destination « principal », vers « https://relais.example:8443/radio.mp3 », en « Ogg Vorbis », « CBR 160 kb/s »
+		Quand j'ouvre la fiche de « principal »
+		Alors le mot de passe de la fiche est vide, marqué « inchangé »
 
-	Plan du scénario: La fenêtre refuse une destination mal réglée
+	Plan du scénario: La fiche refuse une destination mal réglée
+		Étant donné la destination « secours », MP3, en CBR à 128 kb/s, vers le point « /secours.mp3 » du relais
 		Quand la fenêtre de la diffusion en stream s'ouvre
-		Et j'y ajoute la destination « <nom> », vers « <adresse> », compte « source », mot de passe « hackme », <format>, <mode>, 128 kb/s
-		Et j'enregistre la fenêtre
-		Alors la fenêtre refuse : « <raison> »
+		Et j'ajoute une destination
+		Et je règle la fiche : « <nom> », vers « <adresse> », compte « source », mot de passe « hackme », MP3, 128 kb/s
+		Et j'enregistre la fiche, sans tester la connexion
+		Alors la fiche refuse : « <raison> »
+		Et la fiche n'a pas proposé de tester la connexion
 
 		Exemples:
-			| nom       | adresse                           | format | mode | raison                                                                                             |
-			| principal | ftp://relais.example/radio.mp3    | MP3    | CBR  | Destination « principal » : l'adresse commence par http:// ou https://, puis le relais et le point de montage. |
-			| principal | http://relais.example             | MP3    | CBR  | Destination « principal » : l'adresse commence par http:// ou https://, puis le relais et le point de montage. |
-			| radio fm  | http://relais.example/radio.mp3   | MP3    | CBR  | Destination « radio fm » : un nom n'a que des lettres sans accent, des chiffres, - et _.                   |
-			| principal | http://relais.example/radio.mp3   | MP3    | VBR  | Destination « principal » : un débit variable borné n'est possible qu'en Ogg Vorbis.                |
+			| nom       | adresse                         | raison                                                                                                         |
+			| principal | ftp://relais.example/radio.mp3  | Destination « principal » : l'adresse commence par http:// ou https://, puis le relais et le point de montage. |
+			| principal | http://relais.example           | Destination « principal » : l'adresse commence par http:// ou https://, puis le relais et le point de montage. |
+			| radio fm  | http://relais.example/radio.mp3 | Destination « radio fm » : un nom n'a que des lettres sans accent, des chiffres, - et _.                       |
+			| secours   | http://relais.example/radio.mp3 | Deux destinations s'appellent « secours ».                                                                     |
+
+	Scénario: Tester la connexion ouvre une source sur le relais, avec le mot de passe en base, puis la ferme
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Et j'ouvre la fiche de « principal »
+		Et je teste la connexion de la fiche
+		Alors la fiche dit bientôt « Connexion réussie : le relais accepte la source. »
+		Et le relais a reçu sur « /radio.mp3 » une source « audio/mpeg », au compte « source », mot de passe « hackme », sans son
+		Et le relais n'a plus de source sur « /radio.mp3 »
+
+	Plan du scénario: Un relais qui refuse la source : la fiche dit l'erreur, et ce qu'elle veut dire
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et le relais refuse les sources, « <réponse> »
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Et j'ouvre la fiche de « principal »
+		Et je teste la connexion de la fiche
+		Alors la fiche dit bientôt « Échec de la connexion : le relais refuse la source : <réponse>\n<conseil> »
+
+		Exemples:
+			| réponse          | conseil                                                                                                       |
+			| 401 Unauthorized | Vérifiez le compte et le mot de passe de la source.                                                           |
+			| 403 Forbidden    | Le point de montage est peut-être déjà pris, par Machin player lui-même si la destination est active et à l'antenne. |
+
+	Scénario: Un relais injoignable : la fiche le dit
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Et j'ajoute une destination
+		Et je règle la fiche : « principal », vers « http://127.0.0.1:1/radio.mp3 », compte « source », mot de passe « hackme », MP3, 128 kb/s
+		Et je teste la connexion de la fiche
+		Alors la fiche dit bientôt un message qui commence par « Échec de la connexion : le relais ne se joint pas : »
+
+	Scénario: Accepter le test proposé à l'enregistrement teste sans enregistrer ; testée, la fiche s'enregistre sans redemander
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Et j'ajoute une destination
+		Et je règle la fiche : « principal », vers le point « /radio.mp3 » du relais, compte « source », mot de passe « hackme », MP3, 128 kb/s
+		Et j'enregistre la fiche, en testant d'abord la connexion
+		Alors la fiche dit bientôt « Connexion réussie : le relais accepte la source. »
+		Et la destination « principal » n'est pas en base
+		Quand j'enregistre la fiche, sans tester la connexion
+		Alors la fiche n'a proposé qu'une fois de tester la connexion
+		Et la destination « principal » est en base
+
+	Scénario: Une destination réglée hors de la fiche garde son débit, mais la fiche l'enregistre en débit constant
+		Étant donné la destination « principal », Ogg Vorbis, en VBR jusqu'à 150 kb/s, vers le point « /radio.ogg » du relais
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Et j'ouvre la fiche de « principal »
+		Alors la fiche propose le débit « 150 kb/s », choisi
+		Quand j'enregistre la fiche, sans tester la connexion
+		Alors la destination « principal » est en base, en « cbr » à 150 kb/s
+
+	Scénario: Une destination renommée dans sa fiche garde son mot de passe
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Et j'ouvre la fiche de « principal »
+		Et je renomme la fiche « direct »
+		Et j'enregistre la fiche, sans tester la connexion
+		Alors les destinations en base sont « direct », au mot de passe « hackme »
+
+	Scénario: Retirer une destination, une fois confirmé, la retire de la base
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Et je retire la destination « principal », en confirmant
+		Alors la fenêtre a demandé « Retirer la destination « principal » ? Machin player cesse de l'envoyer en moins d'une minute. »
+		Et la destination « principal » n'est pas en base
+
+	# ─── Révéler le mot de passe ───────────────────────────
+
+	Scénario: Sans le service installé, l'œil révèle le mot de passe en base sans rien demander
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et le service de diffusion n'est pas installé
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Et j'ouvre la fiche de « principal »
+		Et je clique sur l'œil du mot de passe
+		Alors le mot de passe de la fiche montre « hackme »
+		Et la fiche n'a rien demandé
+		Quand je clique sur l'œil du mot de passe
+		Alors le mot de passe de la fiche est masqué
+
+	Scénario: Le service installé, l'œil explique qu'il faut le mot de passe de la session, puis le demande à polkit
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et le service de diffusion est installé
+		Et polkit, qui autorise l'action
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Et j'ouvre la fiche de « principal »
+		Et je clique sur l'œil du mot de passe
+		Alors la fiche a expliqué « Pour révéler le mot de passe du stream, tapez le mot de passe de votre session, celui qui ouvre ce poste, dans la fenêtre qui s'ouvre ensuite : pas le mot de passe du stream. »
+		Et polkit a vérifié l'action « org.machincast.reveal-secret » pour l'interface, en demandant l'authentification
+		Et le mot de passe de la fiche montre bientôt « hackme »
+
+	Scénario: Le service installé, sans le mot de passe de la session, le mot de passe reste masqué
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et le service de diffusion est installé
+		Et polkit, qui refuse l'action
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Et j'ouvre la fiche de « principal »
+		Et je clique sur l'œil du mot de passe
+		Alors la fiche dit bientôt « Mot de passe non révélé : le mot de passe de la session n'a pas été donné. »
+		Et le mot de passe de la fiche est masqué
 
 	Scénario: Les destinations actives se montrent sous la carte de l'antenne
 		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers « https://relais.example:8443/radio.mp3 »
