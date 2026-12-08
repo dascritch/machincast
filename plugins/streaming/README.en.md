@@ -46,6 +46,7 @@ password = "hackme"
 | `src/machincast_streaming/encoding.py` | The GStreamer pipeline: the on-air monitoring port, encoded, and the chained Ogg streams. |
 | `src/machincast_streaming/icecast.py` | The Icecast source client (HTTP PUT) and the title through the administration of the relay. |
 | `src/machincast_streaming/streamer.py` | The threads of the destinations in Machin player, their retries and their incidents. |
-| `src/machincast_streaming/window.py` | The window of the plugin, « Plugins » menu. |
+| `src/machincast_streaming/window.py` | The window of the plugin, « Plugins » menu: the list of destinations. |
+| `src/machincast_streaming/card.py` | The card of a destination, its connection test and the eye of its password ([#797](https://github.com/dascritch/machincast/issues/797)). |
 | `src/machincast_streaming/texts.py` | Its texts, and their translation. |
 | `tests/` | Its scenarios, towards an imitated Icecast relay (`tests/relay.py`), run by `bin/Machin dev-test`, after those of the core. |

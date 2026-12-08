@@ -461,6 +461,12 @@ Fonctionnalité: Vérifications de l'installation
 		Quand je lance « python -m machincast.installation policy » avec la configuration de test
 		Alors la politique polkit déclare l'action « org.machincast.service-settings », « auth_admin_keep » pour toute session
 
+	Scénario: L'action polkit qui révèle un secret demande le mot de passe de la session, à chaque fois
+		https://github.com/dascritch/machincast/issues/797 : la fiche d'une destination de stream la vérifie par pkcheck
+		avant de montrer le mot de passe du relais ; c'est le mot de passe de la session, pas celui du stream.
+		Quand je lance « python -m machincast.installation policy » avec la configuration de test
+		Alors la politique polkit déclare l'action « org.machincast.reveal-secret », « auth_self » pour toute session
+
 	Scénario: Le service neutralise les touches d'alimentation, de redémarrage et de veille, et le capot
 		https://github.com/dascritch/machincast/issues/448 : logind éteint, redémarre ou met en veille sans passer par
 		polkit à l'appui d'une touche ou à la fermeture du capot. Le fragment de logind du service les ignore ; dans une

@@ -29,7 +29,11 @@ USER_AGENT = "MachinCast"
 
 
 class Refused(Exception):
-	"""Le relais refuse la source, ou ne se joint pas : le message dit pourquoi."""
+	"""Le relais refuse la source, ou ne se joint pas : le message dit pourquoi ; status, le code de sa réponse."""
+
+	def __init__(self, message: str, status: int | None = None) -> None:
+		super().__init__(message)
+		self.status = status
 
 
 def _credentials(destination: Destination) -> str:
@@ -42,6 +46,12 @@ def _socket(destination: Destination, timeout: float) -> socket.socket:
 	if not destination.secure():
 		return connection
 	return ssl.create_default_context().wrap_socket(connection, server_hostname=destination.host())
+
+
+def trial(destination: Destination, stream_name: str, timeout: float = TIMEOUT) -> None:
+	"""Ouvre une source sur le relais, puis la ferme aussitôt, sans rien envoyer : le relais l'accepte, ou Refused dit
+	pourquoi (https://github.com/dascritch/machincast/issues/797)."""
+	Source(destination, stream_name, timeout).close()
 
 
 class Source:
@@ -72,7 +82,9 @@ class Source:
 			raise Refused(t("the relay does not answer: {error}").format(error=error)) from None
 		if status not in (100, 200):
 			self.close()
-			raise Refused(t("the relay refused the source: {status} {reason}").format(status=status, reason=reason))
+			raise Refused(
+				t("the relay refused the source: {status} {reason}").format(status=status, reason=reason), status
+			)
 
 	def _answer(self) -> tuple[int, str]:
 		"""Le code et la raison de la réponse du relais, lue jusqu'à la fin de ses en-têtes."""
