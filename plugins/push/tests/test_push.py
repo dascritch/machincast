@@ -136,6 +136,7 @@ def pusher(context: Context) -> Pusher:
 			clock=context.clock,
 			incidents=Incidents(_write_incident),
 			grid=lambda connection, days: antenna.grid_shows(connection, context.clock.now(), days),
+			weeks=lambda connection, days: antenna.week_shows(connection, context.clock.now(), days),
 			settle=0.0,
 		)
 	return context.pusher
@@ -1370,6 +1371,12 @@ def locally_written_parts(name: str, filename: str, datatable: list[list[str]]) 
 	text = path.read_text(encoding="utf-8")
 	for (part,) in datatable[1:]:
 		assert part.strip() in text, part
+
+
+@then(parsers.parse("« {filename} » de « {name} » ne contient pas « {text} »"))
+def without_text(filename: str, name: str, text: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/760"""
+	assert text not in (_local(name) / filename).read_text(encoding="utf-8")
 
 
 @then(parsers.parse("« {filename} » de « {name} » n'a pas de script"))
