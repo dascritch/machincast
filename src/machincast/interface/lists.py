@@ -377,9 +377,15 @@ class EventNote:
 	"""Sa récurrence, à la place des jours de la semaine ; None, ses jours."""
 	replaces_items: bool = False
 	"""Le plugin joue son créneau à la place de sa liste : vide, elle n'est pas une anomalie."""
+	rhythm: str | None = None
+	"""Son rythme seul, sans ses jours, pour la semaine type du calendrier, « semaine paire »
+	(https://github.com/dascritch/machincast/issues/757) ; None, chaque semaine."""
+	slots: Mapping[int, str] = field(default_factory=dict)
+	"""Pour une émission qui joue dans des créneaux d'autres événements, sa règle dans chacun, par identifiant du
+	créneau, « 1er et 3e mardi du mois » (https://github.com/dascritch/machincast/issues/757)."""
 
 
-def _event_notes(connection: Connection) -> dict[int, EventNote]:
+def event_notes(connection: Connection) -> dict[int, EventNote]:
 	"""Ce que les plugins disent des événements ; une réponse d'un autre type est consignée, et laissée."""
 	found: dict[int, EventNote] = {}
 	for plugin, answer in plugins.active().points.collect(EVENTS_LIST_POINT, {"connection": connection}):
@@ -461,7 +467,7 @@ def read_events(connection: Connection) -> list[Line]:
 	with connection.transaction():
 		rows = queries.events(connection)
 		broadcasts = next_broadcasts(connection, now)
-		notes = _event_notes(connection)
+		notes = event_notes(connection)
 	lines = []
 	for identifier, name, public_name, priority, start, end, days, empty, not_local in rows:
 		recurrence = ""

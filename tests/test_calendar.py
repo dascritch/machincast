@@ -48,7 +48,7 @@ def calendar(interface: Context) -> Calendar:
 def named_day(view: Calendar, label: str) -> date:
 	days = {}
 	for day in view.days():
-		days[day_label(day)] = day
+		days[view.day_caption(day)] = day
 	assert label in days, list(days)
 	return days[label]
 
@@ -351,7 +351,7 @@ def days(interface: Context, days: str) -> None:
 	view = calendar(interface)
 	day_list = []
 	for day in view.days():
-		day_list.append(day_label(day))
+		day_list.append(view.day_caption(day))
 	assert day_list == NAME.findall(days)
 	assert view.header.labels() == NAME.findall(days)
 
@@ -362,7 +362,7 @@ def blocks(interface: Context, datatable: list[list[str]]) -> None:
 	fetched_list = []
 	for b in view.blocks():
 		fetched_list.append(
-			[day_label(b.day), schedule(b.day, b.start), schedule(b.day, b.end), b.event.name, _(b.state)]
+			[view.day_caption(b.day), schedule(b.day, b.start), schedule(b.day, b.end), b.event.name, _(b.state)]
 		)
 	assert fetched_list == table(datatable)
 	for block in view.blocks():
@@ -374,7 +374,7 @@ def whole_day(interface: Context, datatable: list[list[str]]) -> None:
 	view = calendar(interface)
 	found = []
 	for drawn in view.whole_day():
-		found.append([day_label(drawn.day), drawn.event.name, _(drawn.state)])
+		found.append([view.day_caption(drawn.day), drawn.event.name, _(drawn.state)])
 	assert found == table(datatable)
 	for block in view.whole_day():
 		assert view.header.rect().contains(view.header.rectangle(block).toRect()), block
@@ -387,6 +387,12 @@ def strips(interface: Context, datatable: list[list[str]]) -> None:
 	for b in view.strips():
 		fetched_list.append([day_label(b.day), schedule(b.day, b.start), schedule(b.day, b.end), b.name, str(b.plays)])
 	assert fetched_list == table(datatable)
+
+
+@then("le calendrier ne montre aucune bande d'airplay")
+def no_strip(interface: Context) -> None:
+	"""https://github.com/dascritch/machincast/issues/757"""
+	assert calendar(interface).strips() == []
 
 
 @then("le calendrier ne montre aucun bloc")
@@ -522,8 +528,8 @@ def greyed_days(interface: Context, days: str) -> None:
 
 @then(
 	parsers.re(
-		r"le clic droit sur le bloc « (?P<name>[^»]+) » (?:du|de la (?P<whole_day>journée) du) (?P<day>\w+ \d+(?:er)?)"
-		r" (?:propose (?P<entries>«.+)|ne propose rien)"
+		r"le clic droit sur le bloc « (?P<name>[^»]+) » (?:du|de la (?P<whole_day>journée) du)"
+		r" (?P<day>\w+(?: \d+(?:er)?)?) (?:propose (?P<entries>«.+)|ne propose rien)"
 	)
 )
 def right_click_entries(interface: Context, name: str, whole_day: str | None, day: str, entries: str | None) -> None:
@@ -778,5 +784,7 @@ def block_names(
 	view = calendar(interface)
 	found = {}
 	for block in view.blocks():
-		found[(block.event.name, day_label(block.day))] = view.block_name(block)
-	assert (found[(first, first_day)], found[(second, second_day)]) == (first_name, second_name)
+		found[(block.event.name, view.day_caption(block.day))] = view.block_name(block)
+	# Un nom sur deux lignes, celui d'un bloc de la semaine type (https://github.com/dascritch/machincast/issues/757).
+	expected = (first_name.replace("\\n", "\n"), second_name.replace("\\n", "\n"))
+	assert (found[(first, first_day)], found[(second, second_day)]) == expected
