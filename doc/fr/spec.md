@@ -1379,7 +1379,7 @@ Mise en œuvre du calendrier ([#36](https://github.com/dascritch/machincast/issu
 	Le zoom garde l'heure du haut de la grille.
 - **Prévu** : chaque occurrence d'un événement, récurrences comprises (`machincast.shared.grid.plan`, qui suit les règles de `active_event`).
 	Un bloc est plein là où son événement serait à l'antenne, estompé là où un autre le masque (priorité plus haute, ou fil permanent qui cède).
-	Une occurrence sans fin se dessine jusqu'au début suivant d'une priorité égale ou plus haute, au plus tard minuit ; ce qui joue se calcule avec cette fin.
+	Une occurrence sans fin se dessine jusqu'au début suivant d'une priorité égale ou plus haute, au plus tard à la fin de son jour du calendrier, minuit ou l'heure où commence un jour ([#756](https://github.com/dascritch/machincast/issues/756), `plan(…, day_start)`) ; ce qui joue se calcule avec cette fin.
 	Une occurrence de 24 heures ou plus et un fil musical permanent vont dans la bande de la journée entière, entre le nom du jour et les heures ; une occurrence qui passe le début d'un jour donne un bloc par jour.
 	Des blocs qui se chevauchent se placent côte à côte, chacun à la première colonne libre de leur groupe.
 	Les événements de secours, hors grille, n'y sont pas.

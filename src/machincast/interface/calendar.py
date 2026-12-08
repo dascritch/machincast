@@ -737,7 +737,7 @@ class Calendar(QWidget):
 			for identifier, public_name in queries.public_names(self.connection):
 				public_names[int(str(identifier))] = text_or_none(public_name)
 			plays = read_plays(self.connection, de, a, midnight(self.first_day()))
-		self._blocks = split(plan(events, de, a), days, public_names)
+		self._blocks = split(plan(events, de, a, preferences.day_start()), days, public_names)
 		self._strips = strips(plays, days, self.now())
 
 	def _apply_filter(self) -> None:

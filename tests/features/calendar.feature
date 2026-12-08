@@ -107,6 +107,24 @@ Fonctionnalité: Calendrier de la grille
 		Alors les sessions sautées de « Nuit » sont « 2026-10-25 »
 		Et le bloc « Nuit » du dimanche 25 est « sauté »
 
+	Plan du scénario: Une émission sans fin se dessine au plus tard jusqu'à la fin de son jour du calendrier
+		Le soir, elle va jusqu'à la fin de la nuit quand le jour commence à 4 h ; commencée à 2 h, elle appartient à la
+		veille, et s'arrête à 4 h.
+		Étant donné le début du jour du fichier de configuration de l'interface est à <début> h
+		Et les événements :
+			| name     | public_name | priority | starts_at        | ends_at | days |
+			| Veillée  |             | show     | 2026-10-24 22:00 |         |      |
+			| Nocturne |             | show     | 2026-10-20 02:00 |         |      |
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
+		Alors le bloc « Veillée » du samedi 24 va de « 22:00 » à « <fin du soir> »
+		Et le bloc « Nocturne » du <jour de la nuit> va de « 02:00 » à « <fin de la nuit> »
+
+		Exemples:
+			| début | fin du soir | jour de la nuit | fin de la nuit |
+			| 0     | 24:00       | mardi 20        | 07:00          |
+			| 4     | 04:00       | lundi 19        | 04:00          |
+
 	Scénario: À 2 h 30, quand le jour commence à 4 h, le jour du calendrier est encore la veille
 		Étant donné le début du jour du fichier de configuration de l'interface est à 4 h
 		Et l'horloge de l'interface au « 2026-10-21 02:30:00 »

@@ -614,7 +614,8 @@ class Planned:
 	"""Début dessiné : celui de l'occurrence, ou celui de la période pour un fil musical permanent."""
 	end: datetime
 	"""Fin dessinée : celle de l'occurrence ; pour une occurrence sans fin, le début suivant d'une priorité égale ou
-	plus haute, au plus tard minuit ; pour un fil musical permanent, la fin de la période."""
+	plus haute, au plus tard la fin de son jour, à minuit ou à l'heure où commence un jour du calendrier
+	(https://github.com/dascritch/machincast/issues/756) ; pour un fil musical permanent, la fin de la période."""
 	plays: tuple[tuple[datetime, datetime], ...]
 	"""Les moments de la période où l'occurrence serait à l'antenne, dans l'ordre."""
 	skipped: bool = False
@@ -653,11 +654,13 @@ def _collect_occurrences(
 		_add_occurrence(event, deleted, start, end, occurrences, skipped_list)
 
 
-def _drawn_ends(occurrences: list[Occurrence], a: datetime) -> dict[tuple[int, datetime | None], datetime]:
+def _drawn_ends(
+	occurrences: list[Occurrence], a: datetime, day_start: int
+) -> dict[tuple[int, datetime | None], datetime]:
 	"""La fin dessinée de chaque occurrence, arrêtée à la suppression de son événement s'il l'est."""
 	ends = {}
 	for drawn in occurrences:
-		ends[drawn.key] = _drawn_end(drawn, occurrences, a)
+		ends[drawn.key] = _drawn_end(drawn, occurrences, a, day_start)
 	for o in occurrences:
 		deleted = _wall_hour_or_none(o.event.deleted_at)
 		if deleted is not None:
@@ -715,7 +718,7 @@ def _attribute_plays(
 	return plays
 
 
-def plan(events: Iterable[Event], de: datetime, a: datetime) -> list[Planned]:
+def plan(events: Iterable[Event], de: datetime, a: datetime, day_start: int = 0) -> list[Planned]:
 	"""Les occurrences qui touchent la période [de, a[, en heure murale, et ce que chacune en joue.
 
 	Ce qui joue suit active_event, avec la fin dessinée d'une occurrence sans fin : la durée réelle de sa liste
@@ -723,7 +726,8 @@ def plan(events: Iterable[Event], de: datetime, a: datetime) -> list[Planned]:
 	n'a que ses occurrences commencées avant sa suppression, arrêtées à elle
 	(https://github.com/dascritch/machincast/issues/269). Une session sautée est montrée à part (Prevue.sautee) : elle
 	ne joue rien, et ne compte ni pour ce qui joue, ni pour la fin dessinée d'une autre
-	(https://github.com/dascritch/machincast/issues/273).
+	(https://github.com/dascritch/machincast/issues/273). day_start : l'heure où commence un jour du calendrier, où
+	s'arrête au plus tard une occurrence sans fin (https://github.com/dascritch/machincast/issues/756).
 	"""
 	de, a = wall_hour(de), wall_hour(a)
 	occurrences: list[Occurrence] = []
@@ -731,7 +735,7 @@ def plan(events: Iterable[Event], de: datetime, a: datetime) -> list[Planned]:
 	for event in events:
 		if event.priority is not Priority.FALLBACK:
 			_collect_occurrences(event, de, a, occurrences, skipped_list)
-	ends = _drawn_ends(occurrences, a)
+	ends = _drawn_ends(occurrences, a, day_start)
 	# Une occurrence hors de la période n'y couvre aucun moment : elle n'y joue pas, et n'y est pas dessinée.
 	plays = _attribute_plays(occurrences, ends, _period_bounds(occurrences, ends, de, a))
 	planned_list = []
@@ -749,7 +753,7 @@ def plan(events: Iterable[Event], de: datetime, a: datetime) -> list[Planned]:
 			Planned(
 				skipped_occurrence,
 				(skipped_occurrence.start) or (de),
-				_drawn_end(skipped_occurrence, occurrences, a),
+				_drawn_end(skipped_occurrence, occurrences, a, day_start),
 				(),
 				skipped=True,
 			)
@@ -757,18 +761,20 @@ def plan(events: Iterable[Event], de: datetime, a: datetime) -> list[Planned]:
 	return sorted(planned_list, key=lambda p: (p.start, RANKS[p.occurrence.event.priority], p.occurrence.event.id))
 
 
-def _drawn_end(occurrence: Occurrence, all_: list[Occurrence], a: datetime) -> datetime:
+def _drawn_end(occurrence: Occurrence, all_: list[Occurrence], a: datetime, day_start: int) -> datetime:
 	if occurrence.start is None:
 		return a
 	if occurrence.end is not None:
 		return occurrence.end
-	midnight = datetime.combine(occurrence.start.date() + timedelta(days=1), datetime.min.time())
+	# La fin du jour du calendrier où elle commence : à 2 h, c'est encore la veille, quand un jour commence à 4 h.
+	shift = timedelta(hours=day_start)
+	day_end = datetime.combine((occurrence.start - shift).date() + timedelta(days=1), datetime.min.time()) + shift
 	rank = RANKS[occurrence.event.priority]
 	following_list = []
 	for other in all_:
 		if (other.start is not None) and (other.start > occurrence.start) and (RANKS[other.event.priority] >= rank):
 			following_list.append(other.start)
-	return min([midnight, *following_list])
+	return min([day_end, *following_list])
 
 
 def _winning(covering: list[Occurrence]) -> Occurrence | None:

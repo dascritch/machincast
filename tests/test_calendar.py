@@ -346,6 +346,13 @@ def hour_labels(interface: Context, first: str, last: str) -> None:
 	assert (len(labels), labels[0], labels[-1]) == (24, first, last), labels
 
 
+@then(parsers.parse("le bloc « {name} » du {day} va de « {start} » à « {end} »"))
+def block_bounds(interface: Context, name: str, day: str, start: str, end: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/756"""
+	block = named_block(calendar(interface), name, day)
+	assert (schedule(block.day, block.start), schedule(block.day, block.end)) == (start, end)
+
+
 @then(parsers.parse("le jour en gras du calendrier est « {label} »"))
 def bold_day(interface: Context, label: str) -> None:
 	view = calendar(interface)

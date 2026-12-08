@@ -1379,7 +1379,7 @@ Implementation of the calendar ([#36](https://github.com/dascritch/machincast/is
 	The zoom keeps the hour at the top of the grid.
 - **Planned**: each occurrence of an event, recurrences included (`machincast.shared.grid.plan`, which follows the rules of `active_event`).
 	A block is solid where its event would be on air, faded where another hides it (higher priority, or permanent thread that gives way).
-	An occurrence without end is drawn until the next start of an equal or higher priority, at the latest midnight; what plays is computed with this end.
+	An occurrence without end is drawn until the next start of an equal or higher priority, at the latest at the end of its day of the calendar, midnight or the hour at which a day starts ([#756](https://github.com/dascritch/machincast/issues/756), `plan(…, day_start)`); what plays is computed with this end.
 	An occurrence of 24 hours or more and a permanent background programming go into the whole-day band, between the name of the day and the hours; an occurrence that goes past the start of a day gives one block per day.
 	Blocks that overlap are placed side by side, each at the first free column of their group.
 	The fallback events, outside the grid, are not there.
