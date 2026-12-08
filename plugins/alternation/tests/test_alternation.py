@@ -16,7 +16,7 @@ from typing import Any
 import machincast_alternation
 import psycopg
 import pytest
-from machincast_alternation import cleanup, rotation
+from machincast_alternation import cleanup, rotation, sharing
 from machincast_alternation.section import AlternationSection
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtWidgets import QComboBox, QLabel
@@ -53,6 +53,8 @@ class Context:
 	announced: list[str] = field(default_factory=list)
 	"""Ce que la section a annoncé de la grille changée (https://github.com/dascritch/machincast/issues/661)."""
 	lines: list[Line] = field(default_factory=list)
+	slot: str = ""
+	"""Ce que dit un créneau partagé (https://github.com/dascritch/machincast/issues/762)."""
 
 
 @pytest.fixture
@@ -1010,3 +1012,25 @@ def remnants_are(remnants: list[grid_check.Remnant], datatable: list[list[str]])
 def removed(empty_database: Connection, remnants: list[grid_check.Remnant]) -> None:
 	for remnant in remnants:
 		remnant.remove(empty_database)
+
+
+# ─── Premier jour de la semaine (https://github.com/dascritch/machincast/issues/762) ───
+
+
+@when(parsers.parse("le créneau revient le mercredi et le dimanche, de {start} à {end}"))
+def slot_days(context: Context, start: str, end: str) -> None:
+	event = grid.Event(
+		1,
+		"Créneau",
+		grid.Priority.SHOW,
+		datetime.fromisoformat(f"2026-12-02T{start}:00+01:00"),
+		datetime.fromisoformat(f"2026-12-02T{end}:00+01:00"),
+		frozenset({2, 6}),
+		datetime.fromisoformat("2026-12-01T00:00:00+01:00"),
+	)
+	context.slot = sharing.when(event)
+
+
+@then(parsers.parse("il se dit « {text} »"))
+def slot_text(context: Context, text: str) -> None:
+	assert context.slot == text

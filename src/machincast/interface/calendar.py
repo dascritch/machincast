@@ -74,6 +74,7 @@ from machincast.interface import dialogs, preferences
 from machincast.interface.display import MONTH
 from machincast.interface.queries import calendar as queries
 from machincast.interface.sessions import Session, move, moved_name, moved_overlap, overlapped, reinstate
+from machincast.shared import week as weeks
 from machincast.shared.colours import event_colour, mixed, readable_text
 from machincast.shared.grid import (
 	DAY_NAMES,
@@ -188,17 +189,24 @@ def long_date(day: date) -> str:
 	return _("{date} {year}").format(date=day_and_month(day), year=day.year)
 
 
-def week_title(monday: date) -> str:
-	"""« Semaine du lundi 19 au dimanche 25 octobre 2026 » ; le mois, ou l'année, du lundi quand ils changent."""
-	sunday = monday + timedelta(days=6)
-	departure = number(monday)
-	if monday.year != sunday.year:
-		departure = _("{day} {month} {year}").format(day=departure, month=MONTH[monday.month - 1], year=monday.year)
+def week_title(first: date) -> str:
+	"""« Semaine du lundi 19 au dimanche 25 octobre 2026 », ou « Semaine du dimanche 18 au samedi 24 octobre 2026 »
+	selon le premier jour de la semaine (https://github.com/dascritch/machincast/issues/762) ; le mois, ou l'année, du
+	premier jour quand ils changent."""
+	end = first + timedelta(days=6)
+	departure = number(first)
+	if first.year != end.year:
+		departure = _("{day} {month} {year}").format(day=departure, month=MONTH[first.month - 1], year=first.year)
 	else:
-		if monday.month != sunday.month:
-			departure = _("{day} {month}").format(day=departure, month=MONTH[monday.month - 1])
-	return _("Week from Monday {start} to Sunday {day} {month} {year}").format(
-		start=departure, day=number(sunday), month=MONTH[sunday.month - 1], year=sunday.year
+		if first.month != end.month:
+			departure = _("{day} {month}").format(day=departure, month=MONTH[first.month - 1])
+	return _("Week from {first_name} {start} to {last_name} {day} {month} {year}").format(
+		first_name=DAY_NAMES[first.weekday()],
+		start=departure,
+		last_name=DAY_NAMES[end.weekday()],
+		day=number(end),
+		month=MONTH[end.month - 1],
+		year=end.year,
 	)
 
 
@@ -268,8 +276,10 @@ class Block:
 		lines = [f"{name} — {NAMES[event.priority]}", self._schedules()]
 		if event.days:
 			day_list = []
-			for day in sorted(event.days):
-				day_list.append(DAY_NAMES[day])
+			# Dans l'ordre de la semaine (https://github.com/dascritch/machincast/issues/762).
+			for day in weeks.ordered_days():
+				if day in event.days:
+					day_list.append(DAY_NAMES[day])
 			lines.append(_("Comes back on {days}").format(days=", ".join(day_list)))
 		if event.deleted_at is not None:
 			deleted = wall_hour(event.deleted_at)
@@ -478,7 +488,7 @@ class Calendar(QWidget):
 		self.connection = connection
 		self.clock = clock
 		self._week = True
-		self._start = self._monday(self._today())
+		self._start = self._week_start(self._today())
 		self._blocks: list[Block] = []
 		self._strips: list[Strip] = []
 		self.visible_hours = DEFAULT_ZOOM
@@ -623,8 +633,9 @@ class Calendar(QWidget):
 		return wall_hour(self.clock.now()).date()
 
 	@staticmethod
-	def _monday(day: date) -> date:
-		return day - timedelta(days=day.weekday())
+	def _week_start(day: date) -> date:
+		"""Le premier jour de la semaine du jour, lundi ou dimanche (https://github.com/dascritch/machincast/issues/762)."""
+		return weeks.start(day)
 
 	def now(self) -> datetime:
 		return wall_hour(self.clock.now())
@@ -709,12 +720,19 @@ class Calendar(QWidget):
 		self.header.reread()
 		self.grid.update()
 
+	def realign(self) -> None:
+		"""Le premier jour de la semaine a changé (https://github.com/dascritch/machincast/issues/762) : la vue semaine
+		repart du premier jour de la semaine qu'elle montrait."""
+		if self._week:
+			self._start = self._week_start(self._start)
+		self.refresh()
+
 	def show_week_of(self, day: date) -> None:
 		"""La semaine du jour, en vue semaine : celle de la session à reprogrammer
 		(https://github.com/dascritch/machincast/issues/670)."""
 		self._week = True
 		self.view.setCurrentIndex(max(self.view.findData(True), 0))
-		self._start = self._monday(day)
+		self._start = self._week_start(day)
 		self.refresh()
 
 	def _advance(self, direction: int) -> None:
@@ -724,14 +742,14 @@ class Calendar(QWidget):
 	def _come_back(self) -> None:
 		self._start = self._today()
 		if self._week:
-			self._start = self._monday(self._start)
+			self._start = self._week_start(self._start)
 		self.refresh()
 
 	def _change_view(self, *, week: bool) -> None:
 		"""La vue jour montre aujourd'hui s'il est dans la semaine montrée, sinon son lundi."""
 		today = self._today()
 		if week:
-			self._start = self._monday(self._start)
+			self._start = self._week_start(self._start)
 		else:
 			if today in self.days():
 				self._start = today
@@ -836,7 +854,7 @@ class Calendar(QWidget):
 			return
 		self._start = first
 		if self._week:
-			self._start = self._monday(first)
+			self._start = self._week_start(first)
 
 	def _present(self) -> None:
 		period = timedelta(days=len(self.days()))

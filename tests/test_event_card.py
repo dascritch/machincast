@@ -10,7 +10,7 @@ from datetime import datetime
 
 import pytest
 from PySide6.QtCore import QDateTime, Qt, QTime
-from PySide6.QtWidgets import QAbstractButton, QComboBox, QTreeWidgetItem
+from PySide6.QtWidgets import QAbstractButton, QCheckBox, QComboBox, QTreeWidgetItem
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
@@ -314,6 +314,18 @@ def warns(interface: Context, text: str | None) -> None:
 	assert card(interface).ui.warning.text() == ((text) or (""))
 	if text is None:
 		assert not card(interface).warning.isVisibleTo(card(interface))
+
+
+@then(parsers.parse("la fiche de l'événement présente les jours dans l'ordre « {order} »"))
+def days_order(interface: Context, order: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/762"""
+	layout = card(interface).ui.day_layout
+	texts = []
+	for index in range(layout.count()):
+		item = layout.itemAt(index)
+		if (item is not None) and (isinstance(item.widget(), QCheckBox)):
+			texts.append(item.widget().text())
+	assert " ".join(texts) == order
 
 
 @then(parsers.re(r"la grille de la fiche de l'événement se saisit par (?P<what>.+)"))

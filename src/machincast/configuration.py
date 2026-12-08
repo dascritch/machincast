@@ -18,6 +18,7 @@ from machincast.blank_cards import BlankCards
 from machincast.database import SHORT_TEXT_LENGTH
 from machincast.i18n import _
 from machincast.protection import is_sound_file
+from machincast.shared import week
 from machincast.shared.fades import DEFAULT_ENTRY, DEFAULT_OUTPUT, POSITIONS, Position
 
 log = logging.getLogger(__name__)
@@ -263,6 +264,14 @@ class Interface:
 	"""L'adresse web de l'équipe, qu'ouvre Aide → « Lien de l'équipe… » ; None : aucune."""
 
 
+@dataclass(frozen=True)
+class Grid:
+	"""La grille, section [grid] : le premier jour de la semaine, celui de la locale du poste (« system »), le lundi
+	(« monday ») ou le dimanche (« sunday ») (machincast.shared.week, https://github.com/dascritch/machincast/issues/762)."""
+
+	first_day: str = week.SYSTEM
+
+
 DAILY = time(10, 0)
 """L'heure des tâches quotidiennes par défaut : à 10 heures, il y a statistiquement quelqu'un au studio pour voir un
 souci (https://github.com/dascritch/machincast/issues/455)."""
@@ -391,6 +400,8 @@ class Configuration:
 	dead_air: DeadAirSettings = field(default_factory=DeadAirSettings)
 	interface: Interface = field(default_factory=Interface)
 	schedule: Schedule = field(default_factory=Schedule)
+	grid: Grid = field(default_factory=Grid)
+	"""La grille, section [grid] : le premier jour de la semaine (https://github.com/dascritch/machincast/issues/762)."""
 	backup: Backup = field(default_factory=Backup)
 	intranet: Intranet = field(default_factory=Intranet)
 	plugins: Plugins = field(default_factory=Plugins)
@@ -413,6 +424,7 @@ KEYS: dict[str, frozenset[str]] = {
 	"dead_air": frozenset({"duration", "threshold", "fallback"}),
 	"interface": frozenset({"clipping", "suggestions", "icon", "table_rows", "notes", "team_link"}),
 	"schedule": frozenset({"daily"}),
+	"grid": frozenset({"first_day"}),
 	"backup": frozenset({"directory"}),
 	"intranet": frozenset(
 		{"enabled", "address", "port", "validation", "session", "certificate", "key", "first_login", "second_factor"}
@@ -686,6 +698,17 @@ class _Player:
 				)
 			positions.append(position)
 		return Crossfades(durations[0], durations[1], maximum, granularity, positions[0], positions[1])
+
+	def grid(self) -> Grid:
+		"""La section [grid], facultative, comme sa clé (https://github.com/dascritch/machincast/issues/762)."""
+		fetched = (self.optional_text("grid", "first_day")) or (week.SYSTEM)
+		if fetched not in week.FIRST_DAYS:
+			raise self.error(
+				_("key grid.first_day: unknown “{fetched}”, possible values: {list}").format(
+					fetched=fetched, list=", ".join(week.FIRST_DAYS)
+				)
+			)
+		return Grid(first_day=fetched)
 
 	def silences(self) -> Silences:
 		"""La section [silences], facultative, comme sa clé."""
@@ -1017,6 +1040,7 @@ def load(path: Path | None = None) -> Configuration:
 			team_link=reader.web_address("interface", "team_link"),
 		),
 		schedule=Schedule(daily=reader.hour("schedule", "daily", DAILY)),
+		grid=reader.grid(),
 		backup=Backup(directory=(reader.optional_path("backup", "directory")) or (Path.home())),
 		intranet=reader.intranet(),
 		plugins=reader.plugins(),

@@ -30,6 +30,7 @@ from machincast.interface.bank_card import BankCard
 from machincast.interface.preferences import PreferencesWindow, Settings
 from machincast.interface.sound_card import SoundCard
 from machincast.interface.suggestions import Response
+from machincast.interface.week_page import WeekPage
 from machincast.interface.window import MainWindow
 from machincast.shortcut import ICON
 from machincast.webserver import network
@@ -1117,6 +1118,86 @@ def adjusted_daily(interface: Context, hour: str) -> None:
 @then(parsers.parse("les préférences ont montré la tâche quotidienne à « {hour} »"))
 def shown_daily(interface: Context, hour: str) -> None:
 	assert interface.shown_dailies == [time.fromisoformat(hour)]
+
+
+# ─── Premier jour de la semaine (https://github.com/dascritch/machincast/issues/762) ───
+
+
+@when(parsers.parse("la fenêtre des paramètres du service s'ouvre sur le premier jour de la semaine « {value} »"))
+def open_on_first_day(opened: Opened, parent: QWidget, value: str) -> None:
+	all_ = Settings(Crossfades(), None, TEST_PREVIEW, first_day=value)
+	opened.window = PreferencesWindow(all_, "dummy", parent)
+
+
+def _week_page(opened: Opened) -> WeekPage:
+	page = the_window(opened).week_page
+	assert page is not None
+	return page
+
+
+@then(parsers.re(r"la page « Grille » propose (?P<offered>.+), et montre « (?P<shown>[^»]+) »$"))
+def week_choices(opened: Opened, offered: str, shown: str) -> None:
+	field = _week_page(opened).first_day
+	texts = []
+	for index in range(field.count()):
+		texts.append(field.itemText(index))
+	assert texts == re.findall(r"« ([^»]+) »", offered)
+	assert field.currentText() == shown
+
+
+@when(parsers.parse("j'y choisis le premier jour de la semaine « {text} »"))
+def choose_first_day(opened: Opened, text: str) -> None:
+	field = _week_page(opened).first_day
+	index = field.findText(text)
+	assert index >= 0, text
+	field.setCurrentIndex(index)
+
+
+@then(parsers.parse("elle a donné le premier jour de la semaine « {value} »"))
+def given_first_day(opened: Opened, value: str) -> None:
+	assert opened.provided_list is not None
+	assert opened.provided_list.first_day == value
+
+
+@when("la fenêtre des préférences de l'interface s'ouvre")
+def open_interface_preferences(opened: Opened, parent: QWidget) -> None:
+	opened.window = PreferencesWindow(
+		Settings(Crossfades(), None, TEST_PREVIEW), "dummy", parent, kind=preferences.INTERFACE
+	)
+
+
+@then("elle n'a pas de page « Grille »")
+def without_week_page(opened: Opened) -> None:
+	ui = the_window(opened).ui
+	titles = []
+	for index in range(ui.pages.count()):
+		titles.append(ui.pages.tabText(index))
+	assert "Grille" not in titles
+	assert the_window(opened).week_page is None
+
+
+@given("un fichier de configuration sans section [grid]", target_fixture="written_configuration")
+def without_grid(tmp_path: Path) -> Path:
+	path = tmp_path / "machincast.toml"
+	path.write_text(configuration_test().path.read_text(encoding="utf-8"), encoding="utf-8")
+	assert "grid" not in tomllib.loads(path.read_text(encoding="utf-8"))
+	return path
+
+
+@when(parsers.parse("les préférences y sont écrites avec le premier jour de la semaine « {value} »"))
+def write_first_day(written_configuration: Path, value: str) -> None:
+	preferences.write(written_configuration, Settings(Crossfades(), None, TEST_PREVIEW, first_day=value))
+
+
+@then(parsers.re(r"la section \[grid\] du fichier (?P<outcome>.+)$"))
+def grid_section(written_configuration: Path, outcome: str) -> None:
+	document = tomllib.loads(written_configuration.read_text(encoding="utf-8"))
+	if outcome == "n'existe pas":
+		assert "grid" not in document
+		return
+	found = re.fullmatch(r'donne first_day = "(\w+)"', outcome)
+	assert found is not None, outcome
+	assert document["grid"]["first_day"] == found.group(1)
 
 
 # ─── Sauvegarde (https://github.com/dascritch/machincast/issues/347) ───

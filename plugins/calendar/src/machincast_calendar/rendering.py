@@ -111,8 +111,8 @@ def _exported(session: Session, options: Options) -> Exported:
 	)
 
 
-def week_title(monday: date) -> str:
-	return t("Week of {day}").format(day=short_date(monday))
+def week_title(first: date) -> str:
+	return t("Week of {day}").format(day=short_date(first))
 
 
 def grid_document(sessions: list[Session], options: Options, station: str = "") -> str:

@@ -24,6 +24,7 @@ from datetime import date, datetime, time, timedelta
 import psycopg
 from psycopg.rows import TupleRow
 
+from machincast.shared import week as first_day
 from machincast.shared.colours import event_colour, readable_text
 from machincast.shared.grid import Priority, plan, read_grid, wall_hour
 from machincast.shared.metadata import Values, event_metadata
@@ -94,9 +95,10 @@ def bounds(today: date, retention: int) -> tuple[date, date]:
 
 
 def default_dates(today: date) -> tuple[date, date]:
-	"""Le planning proposé : du lundi de cette semaine au dimanche, DEFAULT_WEEKS semaines plus tard."""
-	monday = today - timedelta(days=today.weekday())
-	return monday, monday + timedelta(weeks=DEFAULT_WEEKS) - timedelta(days=1)
+	"""Le planning proposé : du premier jour de cette semaine, lundi ou dimanche selon [grid] first_day
+	(https://github.com/dascritch/machincast/issues/762), au dernier, DEFAULT_WEEKS semaines plus tard."""
+	first = first_day.start(today)
+	return first, first + timedelta(weeks=DEFAULT_WEEKS) - timedelta(days=1)
 
 
 def _names(connection: Connection, identifiers: list[int]) -> dict[int, tuple[str, str | None]]:

@@ -153,6 +153,18 @@ See also [Security, secrets of the plugins](securite.md#secrets-of-the-plugins).
 retention = 90
 ```
 
+## First day of the week
+
+`grid.first_day` ([#762](https://github.com/dascritch/machincast/issues/762)) says when the week begins, for all the programs: the calendars of the interface, the order of the days in the card of an event and in the lists, the agenda of the intranet, and the documents that the plugins publish, like the grid of the push plugin or the schedule of the calendar plugin.
+`"system"`, by default, takes that of the locale of the computer (`LC_TIME`), and Monday for the `C` or `POSIX` locale, that of a service launched without a locale; `"monday"` or `"sunday"` impose it. Another value is refused (code 2).
+The interface sets it too, **Fichier → Paramètres du service…**, **Grille** page, which writes it in the `[grid]` section: the interface takes it at once, Machin player and Machin webserver at their next start.
+The even and odd weeks of the plugin of the alternating shows remain those of the ISO 8601 standard, which begin on Monday, whatever this setting: it moves no play.
+
+```toml
+[grid]
+first_day = "sunday"
+```
+
 ## Rights of each program in the database
 
 Each program acts in the database with its own rights: the account that launches it has access to nothing by itself, and the program assumes its PostgreSQL role from the connection. A program therefore cannot do more than what follows, even launched by an account that has the four roles.

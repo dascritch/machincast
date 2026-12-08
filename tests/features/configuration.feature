@@ -227,6 +227,25 @@ Fonctionnalité: Fichier de configuration
 			| crossfades.fade_in_position | "avant" | starts, ongoing, ends       |
 			| crossfades.fade_out_position | 2       | texte                       |
 
+	# ─── Premier jour de la semaine (https://github.com/dascritch/machincast/issues/762) ─────────────────
+
+	Scénario: Sans section [grid], la semaine commence au premier jour de la locale du poste
+		Étant donné une configuration valide sans section "grid"
+		Quand je charge la configuration
+		Alors le premier jour de la semaine est réglé sur « system »
+
+	Plan du scénario: La section [grid] impose le premier jour de la semaine, ou le refuse
+		Étant donné une configuration valide où la clé "grid.first_day" vaut <valeur>
+		Quand je charge la configuration
+		Alors <résultat>
+
+		Exemples:
+			| valeur    | résultat                                                                    |
+			| "monday"  | le premier jour de la semaine est réglé sur « monday »                      |
+			| "sunday"  | le premier jour de la semaine est réglé sur « sunday »                      |
+			| "system"  | le premier jour de la semaine est réglé sur « system »                      |
+			| "samedi"  | le chargement échoue avec un message qui mentionne "system, monday, sunday" |
+
 	# ─── Détection de silence (https://github.com/dascritch/machincast/issues/146) ─────────────────
 
 	# ─── Péremption (https://github.com/dascritch/machincast/issues/268) ───

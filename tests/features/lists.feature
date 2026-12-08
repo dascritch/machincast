@@ -131,6 +131,22 @@ Fonctionnalité: Listes filtrables des sonores, des banques, des séquences et d
 			| ⚠️ | Secours   |                 | secours     |                  |                  |                           |  | événement vide |
 		Et le compte de la liste est « 4 événements, dont 4 en anomalie »
 
+	Plan du scénario: La récurrence d'un événement se lit dans l'ordre de la semaine, du premier jour réglé
+		https://github.com/dascritch/machincast/issues/762
+
+		Étant donné la semaine commence le <premier>
+		Et les événements :
+			| name     | public_name | priority | starts_at        | ends_at          | days           |
+			| Week-end |             | show     | 2026-10-12 20:00 | 2026-10-12 21:00 | sunday, monday |
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Événements »
+		Alors la ligne « Week-end » de la liste montre « <récurrence> » dans la colonne « Récurrence »
+
+		Exemples:
+			| premier  | récurrence     |
+			| lundi    | lundi, dimanche |
+			| dimanche | dimanche, lundi |
+
 	Scénario: Un événement vide est signalé en anomalie dans la liste, avec ce que fait la diffusion selon sa priorité
 		https://github.com/dascritch/machincast/issues/140 : un événement vide s'enregistre, pour être complété plus tard.
 

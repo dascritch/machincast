@@ -180,6 +180,19 @@ Fonctionnalité: Le calendrier : le planning des semaines à venir, exporté pou
 		Et les dates proposées vont du « 30/11/2026 » au « 13/12/2026 »
 		Et « Garder ces réglages pour les prochains exports » est cochée
 
+	Scénario: Une semaine qui commence le dimanche : la fenêtre propose les semaines depuis dimanche, et la grille horaire les dessine
+		https://github.com/dascritch/machincast/issues/762 : le premier jour de la semaine réglé, [grid] first_day.
+
+		Étant donné la semaine commence le dimanche
+		Quand la fenêtre du calendrier se rouvre, le « 2026-12-03 10:00 »
+		Alors les dates proposées vont du « 29/11/2026 » au « 26/12/2026 »
+		Et « Garder ces réglages pour les prochains exports » a pour infobulle « Gardés en base, pour tous les postes de la station : la période repart du dimanche de sa semaine »
+		Quand je choisis le format « HTML, pour une page web », du « 29/11/2026 » au « 12/12/2026 »
+		Et j'exporte le planning dans « planning.html »
+		Alors le fichier « planning.html » contient « <section class="semaine"><h2>Semaine du 29/11/2026</h2> »
+		Et le fichier « planning.html » contient « <section class="semaine"><h2>Semaine du 06/12/2026</h2> »
+		Et le fichier « planning.html » contient « aria-label="samedi 12/12" »
+
 	Scénario: Sans les garder, la fenêtre propose de nouveau les réglages par défaut
 		Quand je choisis le format « CSV, pour un tableur », du « 07/12/2026 » au « 20/12/2026 »
 		Et je choisis « Noms internes »

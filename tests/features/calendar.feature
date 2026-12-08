@@ -50,6 +50,28 @@ Fonctionnalité: Calendrier de la grille
 		Et le calendrier montre « Semaine du lundi 19 au dimanche 25 octobre 2026 »
 		Et le calendrier a les jours « lundi 19 », « mardi 20 », « mercredi 21 », « jeudi 22 », « vendredi 23 », « samedi 24 », « dimanche 25 »
 
+	Scénario: La semaine du calendrier commence au premier jour réglé, le dimanche par exemple
+		https://github.com/dascritch/machincast/issues/762 : le titre, les jours, et ceux où revient un événement, dans
+		l'ordre de la semaine.
+
+		Étant donné la semaine commence le dimanche
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
+		Alors le calendrier montre « Semaine du dimanche 18 au samedi 24 octobre 2026 »
+		Et le calendrier a les jours « dimanche 18 », « lundi 19 », « mardi 20 », « mercredi 21 », « jeudi 22 », « vendredi 23 », « samedi 24 »
+
+	Scénario: Le dimanche choisi dans les paramètres du service vaut aussitôt pour le calendrier, et va dans [grid]
+		https://github.com/dascritch/machincast/issues/762 : le calendrier ouvert repart du dimanche de la semaine qu'il
+		montrait.
+
+		Étant donné les paramètres du service seront réglés avec le premier jour de la semaine « sunday »
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
+		Alors le calendrier montre « Semaine du lundi 19 au dimanche 25 octobre 2026 »
+		Quand je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors le calendrier montre « Semaine du dimanche 18 au samedi 24 octobre 2026 »
+		Et le fichier de configuration contient la ligne « first_day = "sunday" »
+
 	Scénario: Le calendrier est un onglet fixe, juste après l'onglet Antenne, que le menu ramène au premier plan
 		https://github.com/dascritch/machincast/issues/307 : ouvert au lancement, il ne se ferme pas.
 

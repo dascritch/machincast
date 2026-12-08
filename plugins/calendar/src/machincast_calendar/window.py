@@ -30,6 +30,8 @@ from PySide6.QtWidgets import (
 from machincast import created_files
 from machincast.clock import Clock, SystemClock
 from machincast.configuration import Configuration
+from machincast.shared import week as first_day
+from machincast.shared.grid import DAY_NAMES
 from machincast.shared.metadata import fields as metadata_fields
 from machincast_calendar import planning, rendering, settings
 from machincast_calendar.planning import CSV, DAY, FORMATS, INTERNAL, PUBLIC, WEEK, Connection, Options
@@ -108,10 +110,11 @@ class CalendarWindow(QWidget):
 		self.layout_choice.currentIndexChanged.connect(self._allow)
 		self.keep = QCheckBox(t("Keep these settings for the next exports"), self)
 		self.keep.setObjectName("keep")
+		# Le premier jour de la semaine réglé (https://github.com/dascritch/machincast/issues/762).
 		self.keep.setToolTip(
 			t(
-				"Kept in the database, for every computer of the station: the period starts again on the Monday of its week"
-			)
+				"Kept in the database, for every computer of the station: the period starts again on the {day} of its week"
+			).format(day=DAY_NAMES[first_day.first()])
 		)
 		self.export_button = QPushButton(t("Export…"), self)
 		self.export_button.setObjectName("export")

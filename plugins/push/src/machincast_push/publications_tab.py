@@ -47,6 +47,8 @@ from PySide6.QtWidgets import (
 
 from machincast.configuration import PLUGIN_NAME
 from machincast.shared import parameters
+from machincast.shared import week as first_day
+from machincast.shared.grid import DAY_NAMES
 from machincast_push import antenna, examples, implant, model, rendering, sending
 from machincast_push.model import Destination, Document, Publication
 from machincast_push.rendering import Rendered
@@ -149,7 +151,8 @@ class PublicationsTab(QWidget):
 		self.days.setObjectName("days")
 		self.days.setRange(1, model.MOST_GRID_DAYS)
 		self.days.setValue(model.GRID_DAYS)
-		self.days.setSuffix(t(" days ahead, and the current week since Monday"))
+		# Le premier jour de la semaine réglé (https://github.com/dascritch/machincast/issues/762).
+		self.days.setSuffix(t(" days ahead, and the current week since {day}").format(day=DAY_NAMES[first_day.first()]))
 		self.reruns = QCheckBox(t("Mark the reruns: “(rerun of 02/12/2026)” in the models"), self)
 		self.reruns.setObjectName("reruns")
 		self.reruns.setToolTip(

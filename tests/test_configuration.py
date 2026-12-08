@@ -209,6 +209,12 @@ def configuration(context: Context) -> Configuration:
 	return context.configuration
 
 
+@then(parsers.parse("le premier jour de la semaine est réglé sur « {value} »"))
+def first_day_setting(context: Context, value: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/762"""
+	assert configuration(context).grid.first_day == value
+
+
 @then(parsers.parse('le fichier de configuration par défaut est "{name}" à la racine du dépôt'))
 def default_in_drop(name: str) -> None:
 	assert default_file() == ROOT / name

@@ -9,6 +9,7 @@
 
 from machincast.interface.lists import EventNote
 from machincast.shared import grid
+from machincast.shared import week as first_day
 from machincast_alternation import queries, rotation
 from machincast_alternation.labels import frequency_label, rule
 from machincast_alternation.queries import Connection
@@ -23,9 +24,14 @@ def _weekday(days: list[str]) -> int | None:
 
 
 def _days(days: list[str]) -> str:
-	found = []
+	"""Les jours, dans l'ordre de la semaine, du premier jour réglé (https://github.com/dascritch/machincast/issues/762)."""
+	given = set()
 	for day in days:
-		found.append(grid.DAY_NAMES[grid.DAYS.index(day)])
+		given.add(grid.DAYS.index(day))
+	found = []
+	for index in first_day.ordered_days():
+		if index in given:
+			found.append(grid.DAY_NAMES[index])
 	return ", ".join(found)
 
 
