@@ -1,0 +1,5 @@
+# Pipeline de décodage decodebin pour le DSL GStreamer
+# Utilisé par tests/gstreamer_decoding.py
+# Le placeholder ${FLAC_FILE_URI} est remplacé par l'URI du fichier FLAC à l'exécution
+
+filesrc ! decodebin ! audioconvert ! fakesink
