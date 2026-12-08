@@ -2,7 +2,8 @@ name: Décodage GStreamer
 
 # Tests de décodage GStreamer isolés (https://github.com/dascritch/machincast/issues/771).
 # Aucun matériel audio requis : sorties virtuelles fakesink, sans carte son, sans
-# PipeWire, sans Qt, sans PostgreSQL.
+# PipeWire, sans PostgreSQL. PySide6 est installé uniquement pour satisfaire
+# tests/conftest.py (pytest_plugins), les tests eux-mêmes n'utilisent pas Qt.
 on:
   pull_request:
   workflow_dispatch:
@@ -37,7 +38,7 @@ jobs:
             libcairo2-dev \
             libgirepository-2.0-dev \
             pkg-config
-          pip install -c constraints.txt "pygobject>=3.40" pytest "psycopg[binary]"
+          pip install -c constraints.txt "pygobject>=3.40" pytest pytest-bdd "psycopg[binary]" PySide6
       - name: Vérifier GStreamer
         run: |
           python3 -c "import gi; gi.require_version('Gst', '1.0'); from gi.repository import Gst; Gst.init(None); print(f'GStreamer {Gst.version_string()}')"
