@@ -14,12 +14,20 @@ Chaque destination envoie dans son propre fil (Worker), l'un après l'autre : ri
 destinations. Un envoi abandonné après ses tentatives est un incident au log, « push failed », une fois par heure au
 plus et par destination, tant qu'elle échoue ; un envoi réussi la remet à zéro. Un document qui ne se rend pas est un
 incident de sa publication, de même.
+
+Une destination modifiée dans l'interface vaut sans redémarrer Machin player
+(https://github.com/dascritch/machincast/issues/788) :
+- un envoi en attente relit sa destination en base avant chaque tentative : il part à l'adresse, par l'implant et avec
+  les secrets enregistrés à ce moment, ou il est abandonné, sans incident, si elle a été supprimée ;
+- la file d'une destination ne s'allonge pas : les documents plus récents d'une publication remplacent ceux qui
+  attendent encore ; une destination qui échoue n'accumule pas des envois vers une adresse périmée ;
+- une destination modifiée reçoit de nouveau tous les documents de ses publications au prochain envoi, même ceux qui
+  n'ont pas changé : le nouvel implant n'attend pas un changement de contenu.
 """
 
 import logging
-import queue
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any
@@ -47,6 +55,10 @@ GRID_REFRESH = 3600.0
 """La grille se relit chaque heure, en secondes : les jours passent, et la grille change aussi sans l'interface."""
 FAILED = "push failed"
 """Le type de l'incident au log, en anglais, comme ceux du cœur."""
+
+
+class Withdrawn(Exception):
+	"""La destination d'un envoi en attente a été supprimée : l'envoi est abandonné."""
 
 
 def incident_message(subject: str, reason: str) -> str:
@@ -83,24 +95,54 @@ Work = tuple[Destination, str, tuple[Rendered, ...]]
 """Un envoi à faire : la destination, la publication, ses documents."""
 
 
+def merged(older: tuple[Rendered, ...], newer: tuple[Rendered, ...]) -> tuple[Rendered, ...]:
+	"""Les documents d'un envoi qui attend encore, mis à jour par un envoi plus récent de la même publication : le plus
+	récent de chaque fichier, ceux de l'ancien d'abord (https://github.com/dascritch/machincast/issues/788)."""
+	by_name = {}
+	for document in (*older, *newer):
+		by_name[document.filename] = document
+	return tuple(by_name.values())
+
+
 class Worker:
-	"""Le fil d'une destination : il envoie ses documents l'un après l'autre, sans retenir l'antenne."""
+	"""Le fil d'une destination : il envoie ses documents l'un après l'autre, sans retenir l'antenne. Un envoi d'une
+	publication qui attend déjà le sien s'y fond : la file ne s'allonge pas (https://github.com/dascritch/machincast/issues/788)."""
 
 	def __init__(self, deliver: Callable[[Destination, str, tuple[Rendered, ...]], object], name: str) -> None:
 		self.deliver = deliver
-		self.waiting: queue.SimpleQueue[Work | None] = queue.SimpleQueue()
+		self.waiting: dict[str, Work] = {}
+		"""Les envois qui attendent, par publication, dans l'ordre de leur arrivée."""
+		self.closed = False
+		self.condition = threading.Condition()
 		self.thread = threading.Thread(target=self._run, name=f"push {name}", daemon=True)
 		self.thread.start()
 
 	def put(self, destination: Destination, publication: str, documents: tuple[Rendered, ...]) -> None:
-		self.waiting.put((destination, publication, documents))
+		with self.condition:
+			waiting = self.waiting.get(publication)
+			if waiting is not None:
+				documents = merged(waiting[2], documents)
+			self.waiting[publication] = (destination, publication, documents)
+			self.condition.notify()
 
 	def close(self) -> None:
-		self.waiting.put(None)
+		with self.condition:
+			self.closed = True
+			self.condition.notify()
+
+	def _next(self) -> Work | None:
+		"""L'envoi qui attend depuis le plus longtemps ; None à la fermeture."""
+		with self.condition:
+			while (self.waiting == {}) and (not self.closed):
+				self.condition.wait()
+			if self.closed:
+				return None
+			publication = next(iter(self.waiting))
+			return self.waiting.pop(publication)
 
 	def _run(self) -> None:
 		while True:
-			found = self.waiting.get()
+			found = self._next()
 			if found is None:
 				return
 			destination, publication, documents = found
@@ -127,8 +169,12 @@ class Pusher:
 	"""Les semaines entières de la grille horaire, pour tant de jours publiés : du premier jour de la semaine en cours au
 	dimanche de celle du dernier jour (https://github.com/dascritch/machincast/issues/760)."""
 	settle: float = SETTLE
-	sent: dict[tuple[str, str, str], bytes] = field(default_factory=dict)
-	"""Le dernier contenu envoyé, ou en cours d'envoi, par publication, destination et nom de fichier."""
+	wait: Callable[[float], bool] | None = None
+	"""L'attente entre deux tentatives, vraie pour arrêter ; celle de l'arrêt de la diffusion sans elle."""
+	sent: dict[tuple[str, str, str], tuple[bytes, Destination]] = field(default_factory=dict)
+	"""Le dernier contenu envoyé, ou en cours d'envoi, par publication, destination et nom de fichier, avec la
+	destination telle qu'elle était : modifiée, elle reçoit de nouveau le document
+	(https://github.com/dascritch/machincast/issues/788)."""
 	workers: dict[str, Worker] = field(default_factory=dict)
 	stop: threading.Event = field(default_factory=threading.Event)
 	lock: threading.Lock = field(default_factory=threading.Lock)
@@ -239,18 +285,59 @@ class Pusher:
 				changed = []
 				for document in rendered:
 					key = (publication.name, name, document.filename)
-					if self.sent.get(key) != document.content:
-						self.sent[key] = document.content
+					if self.sent.get(key) != (document.content, destination):
+						self.sent[key] = (document.content, destination)
 						changed.append(document)
 				if changed != []:
 					if name not in self.workers:
-						self.workers[name] = Worker(self.deliver, name)
+						self.workers[name] = Worker(self.deliver_queued, name)
 					self.workers[name].put(destination, publication.name, tuple(changed))
 
-	def deliver(self, destination: Destination, publication: str, documents: tuple[Rendered, ...]) -> sending.Outcome:
+	def current(self, destination: Destination) -> Destination | None:
+		"""La destination telle qu'elle est enregistrée maintenant, secrets compris ; None si elle a été supprimée ; celle
+		de l'envoi si la base, ou ses secrets, ne se lisent pas (https://github.com/dascritch/machincast/issues/788)."""
+		try:
+			with self.connect() as connection, connection.transaction():
+				return model.read_destinations(connection, self.key).get(destination.name)
+		except (psycopg.Error, WrongSecretKey) as error:
+			log.warning(
+				t("push: the destination “{name}” is not read again: {error}").format(
+					name=destination.name, error=error
+				)
+			)
+			return destination
+
+	def deliver_queued(
+		self, destination: Destination, publication: str, documents: tuple[Rendered, ...]
+	) -> sending.Outcome:
+		"""Un envoi de la file d'une destination : chaque tentative part vers la destination telle qu'elle est
+		enregistrée à ce moment ; supprimée, l'envoi est abandonné, sans incident
+		(https://github.com/dascritch/machincast/issues/788)."""
+
+		def trying(queued: Destination, sent: Sequence[Rendered]) -> sending.Outcome:
+			found = self.current(queued)
+			if found is None:
+				raise Withdrawn
+			return sending.attempt(found, sent)
+
+		try:
+			return self.deliver(destination, publication, documents, trying)
+		except Withdrawn:
+			for document in documents:
+				self.sent.pop((publication, destination.name, document.filename), None)
+			log.info(t("push: “{name}” was deleted, its sending is dropped").format(name=destination.name))
+			return sending.Outcome(success=False, reason="destination deleted")
+
+	def deliver(
+		self,
+		destination: Destination,
+		publication: str,
+		documents: tuple[Rendered, ...],
+		trying: Callable[[Destination, Sequence[Rendered]], sending.Outcome] = sending.attempt,
+	) -> sending.Outcome:
 		"""Les tentatives d'un envoi, dans le fil de la destination ; un abandon est un incident, et ses documents
 		repartiront au prochain changement."""
-		outcome = sending.deliver(destination, documents, self.stop.wait)
+		outcome = sending.deliver(destination, documents, (self.wait) or (self.stop.wait), trying)
 		if outcome.success:
 			self.incidents.succeeded(destination.name)
 			return outcome

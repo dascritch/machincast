@@ -197,6 +197,63 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 		Et le serveur a reçu « /dab/emission.json » : « {"e": "Le journal"} »
 		Et le serveur a reçu 6 demandes
 
+	# ─── Destination modifiée sans redémarrage (https://github.com/dascritch/machincast/issues/788) ───
+
+	Scénario: Une destination modifiée reçoit de nouveau les documents de ses publications, même inchangés
+		Un nouvel implant n'attend pas que le titre change : il reçoit tout au prochain envoi.
+		Étant donné la destination « site », en HTTP, à l'adresse « /ancien/{filename} »
+		Et la publication « titre », vers « site », avec le document « titre.txt » : « {{ title(0).name }} »
+		Et l'antenne :
+			| quoi  | rang | nom  | début | fin |
+			| title | 0    | Café |       |     |
+		Quand Machin player annonce un nouveau titre
+		Alors le serveur a reçu « /ancien/titre.txt » : « Café »
+		Quand la destination « site » passe à l'adresse « /nouveau/{filename} »
+		Et Machin player annonce un nouvel événement
+		Alors le serveur a reçu « /nouveau/titre.txt » : « Café »
+		Et le serveur a reçu 2 demandes
+
+	Scénario: Un envoi qui attend sa tentative suivante part à l'adresse enregistrée entre-temps
+		Le lecteur ne continue pas d'appeler une adresse que l'équipe vient de changer : un ancien implant retiré du
+		serveur ne reçoit plus rien.
+		Étant donné la destination « site », en HTTP, à l'adresse « /ancien/{filename} », 2 tentatives
+		Et la publication « titre », vers « site », avec le document « titre.txt » : « {{ title(0).name }} »
+		Et le serveur répond 503 à la première demande
+		Et que pendant l'attente d'une deuxième tentative, la destination « site » passera à l'adresse « /nouveau/{filename} »
+		Et l'antenne :
+			| quoi  | rang | nom  | début | fin |
+			| title | 0    | Café |       |     |
+		Quand Machin player annonce un nouveau titre
+		Alors le serveur a reçu « /nouveau/titre.txt » : « Café »
+		Et le serveur a reçu 2 demandes
+		Et le log n'a aucun incident
+
+	Scénario: Un envoi qui attend sa tentative suivante est abandonné, sans incident, si sa destination est supprimée
+		Étant donné la destination « site », en HTTP, à l'adresse « /site/{filename} », 2 tentatives
+		Et la publication « titre », vers « site », avec le document « titre.txt » : « {{ title(0).name }} »
+		Et le serveur répond 503 à la première demande
+		Et que pendant l'attente d'une deuxième tentative, la destination « site » sera supprimée
+		Et l'antenne :
+			| quoi  | rang | nom  | début | fin |
+			| title | 0    | Café |       |     |
+		Quand Machin player annonce un nouveau titre
+		Alors la file de la destination a fini son envoi
+		Et le serveur a reçu 1 demandes
+		Et le log n'a aucun incident
+
+	Scénario: Les envois d'une publication qui attendent se fondent : la file d'une destination ne s'allonge pas
+		Pendant qu'un envoi attend sa tentative suivante, deux titres passent : seul le dernier part ensuite.
+		Étant donné la destination « site », en HTTP, à l'adresse « /site/{filename} », 2 tentatives
+		Et la publication « titre », vers « site », avec le document « titre.txt » : « {{ title(0).name }} »
+		Et le serveur répond 503 à la première demande
+		Et que pendant l'attente d'une deuxième tentative, Machin player annoncera les titres « Thé » et « Chocolat »
+		Et l'antenne :
+			| quoi  | rang | nom  | début | fin |
+			| title | 0    | Café |       |     |
+		Quand Machin player annonce un nouveau titre
+		Alors le serveur a reçu « /site/titre.txt » : « Chocolat »
+		Et le serveur a reçu 3 demandes
+
 	Scénario: Un document peut être un fichier du poste, comme l'image de l'émission en cours
 		Étant donné l'image « La matinale.jpg » du poste
 		Et la destination « site », en HTTP, à l'adresse « /site/{filename} »

@@ -13,6 +13,7 @@ import re
 import shutil
 import socket
 import subprocess
+import threading
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
@@ -94,6 +95,7 @@ class Context:
 	directory: Path | None = None
 	implanted: implant.Implant | None = None
 	rendered: Rendered | None = None
+	finished: threading.Event = field(default_factory=threading.Event)
 
 
 @pytest.fixture
@@ -435,6 +437,86 @@ def file_document(
 @when("Machin player annonce un nouvel événement")
 def announced(context: Context) -> None:
 	pusher(context).push()
+
+
+# ─── Destination modifiée sans redémarrage (https://github.com/dascritch/machincast/issues/788) ───
+
+
+@given(parsers.parse("la destination « {name} », en HTTP, à l'adresse « {path} », {count:d} tentatives"))
+def http_destination_attempts(context: Context, receiver: Receiver, name: str, path: str, count: int) -> None:
+	url = receiver.address(path.removeprefix("/"))
+	destination = Destination(name, url=url, attempts=count, delay=0.0)
+	_save(context, model.DESTINATIONS, name, model.destination_public(destination), {})
+
+
+@when(parsers.parse("la destination « {name} » passe à l'adresse « {path} »"))
+def moved_destination(context: Context, receiver: Receiver, name: str, path: str) -> None:
+	http_destination(context, receiver, name, path)
+
+
+def _titled(name: str) -> Antenna:
+	return Antenna(now=NOW, titles={0: Item(name)})
+
+
+def _while_waiting(context: Context, action: Callable[[], None]) -> None:
+	"""L'attente avant la deuxième tentative d'un envoi fait d'abord l'action, une seule fois ; context.finished
+	s'arme quand la file de la destination a fini cet envoi."""
+	done: list[bool] = []
+
+	def wait(_delay: float) -> bool:
+		if done == []:
+			done.append(True)
+			action()
+		return False
+
+	found = pusher(context)
+	found.wait = wait
+	queued = found.deliver_queued
+
+	def deliver_queued(destination: Destination, publication: str, documents: tuple[Rendered, ...]) -> sending.Outcome:
+		try:
+			return queued(destination, publication, documents)
+		finally:
+			context.finished.set()
+
+	found.deliver_queued = deliver_queued  # type: ignore[method-assign]
+
+
+@given(
+	parsers.parse(
+		"pendant l'attente d'une deuxième tentative, la destination « {name} » passera à l'adresse « {path} »"
+	)
+)
+def moved_while_waiting(context: Context, receiver: Receiver, name: str, path: str) -> None:
+	_while_waiting(context, lambda: http_destination(context, receiver, name, path))
+
+
+@given(parsers.parse("pendant l'attente d'une deuxième tentative, la destination « {name} » sera supprimée"))
+def deleted_while_waiting(context: Context, name: str) -> None:
+	def delete() -> None:
+		with _interface() as connection, connection.transaction():
+			parameters.delete(connection, model.DESTINATIONS, name)
+
+	_while_waiting(context, delete)
+
+
+@given(
+	parsers.parse(
+		"pendant l'attente d'une deuxième tentative, Machin player annoncera les titres « {first} » et « {second} »"
+	)
+)
+def announced_while_waiting(context: Context, first: str, second: str) -> None:
+	def announce() -> None:
+		for name in (first, second):
+			context.antenna = _titled(name)
+			pusher(context).push()
+
+	_while_waiting(context, announce)
+
+
+@then("la file de la destination a fini son envoi")
+def finished_sending(context: Context) -> None:
+	assert context.finished.wait(PATIENCE)
 
 
 def _bodies(receiver: Receiver, path: str) -> list[bytes]:

@@ -445,7 +445,13 @@ class DestinationsTab(QWidget):
 			return False
 		self.reload(destination.name)
 		self.saved.emit()
-		self.shared.tell(t("Saved. Machin player takes it at its next sending."))
+		# Sans redémarrer Machin player (https://github.com/dascritch/machincast/issues/788).
+		self.shared.tell(
+			t(
+				"Saved. Machin player takes it without restarting: what waits leaves to the destination as it is now,"
+				" and all its documents leave again at the next change."
+			)
+		)
 		return True
 
 	def delete_current(self) -> None:
