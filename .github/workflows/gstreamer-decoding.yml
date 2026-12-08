@@ -37,7 +37,7 @@ jobs:
             libcairo2-dev \
             libgirepository-2.0-dev \
             pkg-config
-          pip install -c constraints.txt "pygobject>=3.40" pytest psycopg2-binary
+          pip install -c constraints.txt "pygobject>=3.40" pytest "psycopg[binary]"
       - name: Vérifier GStreamer
         run: |
           python3 -c "import gi; gi.require_version('Gst', '1.0'); from gi.repository import Gst; Gst.init(None); print(f'GStreamer {Gst.version_string()}')"
