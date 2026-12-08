@@ -153,9 +153,9 @@ def decode_and_observe(
 
 
 DECODEBIN_PIPELINE = """
-    filesrc ! decodebin ! audioconvert ! fakesink name=fakesink
+    filesrc location=${FLAC_FILE_URI} ! decodebin ! audioconvert ! fakesink name=fakesink
 """
 
 DECODEBIN3_PIPELINE = """
-    filesrc ! decodebin3 ! audioconvert ! fakesink name=fakesink
+    filesrc location=${FLAC_FILE_URI} ! decodebin3 ! audioconvert ! fakesink name=fakesink
 """
