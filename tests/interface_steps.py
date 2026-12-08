@@ -57,6 +57,7 @@ from machincast.interface.preferences import Settings
 from machincast.interface.suggestions import Response, Shortfalls
 from machincast.interface.window import MainWindow
 from machincast.service import ABSENT, ServiceState
+from tests import adjusted_preferences
 from tests.categories import SCENARIO
 from tests.database_fixtures import blank_cards_of, close_checked, configuration_test, sample_database_parameters
 from tests.menu_entries import find_entry
@@ -212,6 +213,9 @@ class Context:
 	adjusted_clipping: bool | None = None
 	"""Le voyant « Saturation » que donnera la fenêtre des préférences ; None : inchangé
 	(https://github.com/dascritch/machincast/issues/191)."""
+	adjusted_countdown: tuple[int | None] | None = None
+	"""Le décompte du prochain sonore que donnent les préférences ; None : inchangé
+	(https://github.com/dascritch/machincast/issues/793)."""
 	shown_clippings: list[bool] = field(default_factory=list)
 	"""Le voyant « Saturation » montré par la fenêtre des préférences, à chaque ouverture."""
 	adjusted_icon: tuple[Path | None] | None = None
@@ -394,52 +398,9 @@ def _replace_choices(interface: Context) -> None:
 		interface.shown_table_rows.append(shown_list.table_rows)
 		interface.shown_clippings.append(shown_list.clipping)
 		interface.shown_icons.append(shown_list.icon)
-		if (
-			(interface.adjusted_preferences is None)
-			and (interface.audio_settings is None)
-			and (interface.rule_threshold is None)
-			and (interface.rule_dead_air is None)
-			and (interface.adjusted_retention is None)
-			and (interface.adjusted_daily is None)
-			and (interface.adjusted_backups is None)
-			and (interface.adjusted_notes is None)
-			and (interface.adjusted_table_rows is None)
-			and (interface.adjusted_clipping is None)
-			and (interface.adjusted_icon is None)
-			and (interface.adjusted_intranet is None)
-		):
+		if adjusted_preferences.nothing_adjusted(interface):
 			return None
-		on_air, preview, output = (interface.audio_settings) or ((shown_list.on_air, shown_list.preview, None))
-		threshold = shown_list.silence_threshold
-		if interface.rule_threshold is not None:
-			threshold = interface.rule_threshold
-		clipping = shown_list.clipping
-		if interface.adjusted_clipping is not None:
-			clipping = interface.adjusted_clipping
-		icon = shown_list.icon
-		if interface.adjusted_icon is not None:
-			icon = interface.adjusted_icon[0]
-		retention = shown_list.retention
-		if interface.adjusted_retention is not None:
-			retention = interface.adjusted_retention
-		return Settings(
-			(interface.adjusted_preferences) or (shown_list.crossfades),
-			on_air,
-			preview,
-			threshold,
-			clipping,
-			shown_list.suggestions,
-			icon,
-			retention,
-			(interface.rule_dead_air) or (shown_list.dead_air),
-			output,
-			(interface.adjusted_table_rows) or (shown_list.table_rows),
-			(interface.adjusted_daily) or (shown_list.daily),
-			(interface.adjusted_backups) or (shown_list.backup_directory),
-			*((interface.adjusted_notes) or ((shown_list.notes, shown_list.team_link))),
-			(interface.adjusted_intranet) or (shown_list.intranet),
-			shown_list.plugins,
-		)
+		return adjusted_preferences.adjusted_settings(interface, shown_list)
 
 	monkeypatch.setattr(dialogs, "set_preferences", preferences)
 

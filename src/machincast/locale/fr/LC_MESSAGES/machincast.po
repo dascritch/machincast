@@ -469,6 +469,15 @@ msgstr ""
 #: machincast/configuration.py
 #, python-brace-format
 msgid ""
+"key {section}.{key}: “{value}” is neither a number of seconds from 0 to "
+"{maximum}, nor “{always}”"
+msgstr ""
+"clé {section}.{key} : « {value} » n'est ni un nombre de secondes de 0 à "
+"{maximum}, ni « {always} »"
+
+#: machincast/configuration.py
+#, python-brace-format
+msgid ""
 "key {section}.{key}: “{value}” is not a whole number of rows, at least "
 "{minimum}"
 msgstr ""
@@ -3361,6 +3370,11 @@ msgstr "de {start:%H:%M} à {end:%H:%M}"
 
 #: machincast/interface/default_screen.py
 #, python-brace-format
+msgid "starts in {duration}"
+msgstr "début dans {duration}"
+
+#: machincast/interface/default_screen.py
+#, python-brace-format
 msgid "{level} s of {target} s"
 msgstr "{level} s sur {target} s"
 
@@ -4440,6 +4454,7 @@ msgid "The address is required."
 msgstr "L'adresse est obligatoire."
 
 #: machincast/interface/feed_card.py
+#: machincast/interface/preferences.py
 #, python-brace-format
 msgid "{seconds} s"
 msgstr "{seconds} s"
@@ -10069,6 +10084,10 @@ msgstr ""
 "le joue"
 
 #: machincast/interface/ui/default_screen.ui
+msgid "Time left to the current stream"
+msgstr "Temps qui reste au stream en cours"
+
+#: machincast/interface/ui/default_screen.ui
 msgid "Open the card of the sound"
 msgstr "Ouvrir la fiche du sonore"
 
@@ -10120,6 +10139,10 @@ msgid ""
 msgstr ""
 "Forme d'onde, silences et fondus du prochain sonore, tels que la diffusion "
 "le jouera"
+
+#: machincast/interface/ui/default_screen.ui
+msgid "Countdown before the start of the next stream"
+msgstr "Décompte avant le début du prochain stream"
 
 #: machincast/interface/ui/default_screen.ui
 msgid "Estimated time"
@@ -10454,6 +10477,26 @@ msgid ""
 msgstr ""
 "Le voyant « Saturation » de la colonne Antenne, au-dessus du VU-mètre ; le "
 "VU-mètre montre toujours les crêtes."
+
+#: machincast/interface/ui/preferences.ui
+msgid "Countdown of the next sound"
+msgstr "Décompte du prochain sonore"
+
+#: machincast/interface/ui/preferences.ui
+msgid ""
+"Seconds before the start of the next sound when the On air tab shows its "
+"countdown."
+msgstr ""
+"Secondes avant le début du prochain sonore où l'onglet Antenne en montre le "
+"décompte."
+
+#: machincast/interface/ui/preferences.ui
+msgid "always"
+msgstr "toujours"
+
+#: machincast/interface/ui/preferences.ui
+msgid "From 1 minute to 0 seconds, by the second."
+msgstr "De 1 minute à 0 seconde, à la seconde."
 
 #: machincast/interface/ui/preferences.ui
 msgid "Offer at launch what is missing to start"

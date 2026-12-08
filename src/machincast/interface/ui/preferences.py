@@ -18,8 +18,9 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
 from PySide6.QtWidgets import (QAbstractButton, QApplication, QCheckBox, QComboBox,
     QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
     QGroupBox, QHBoxLayout, QLabel, QLineEdit,
-    QPushButton, QSizePolicy, QSpacerItem, QSpinBox,
-    QTabWidget, QTimeEdit, QVBoxLayout, QWidget)
+    QPushButton, QSizePolicy, QSlider, QSpacerItem,
+    QSpinBox, QTabWidget, QTimeEdit, QVBoxLayout,
+    QWidget)
 
 class Ui_PreferencesWindow(object):
     def setupUi(self, PreferencesWindow):
@@ -173,6 +174,33 @@ class Ui_PreferencesWindow(object):
         self.clipping.setObjectName(u"clipping")
 
         self.home_layout.addWidget(self.clipping)
+
+        self.next_countdown_layout = QHBoxLayout()
+        self.next_countdown_layout.setObjectName(u"next_countdown_layout")
+        self.next_countdown_label = QLabel(self.home_group)
+        self.next_countdown_label.setObjectName(u"next_countdown_label")
+
+        self.next_countdown_layout.addWidget(self.next_countdown_label)
+
+        self.next_countdown_always = QCheckBox(self.home_group)
+        self.next_countdown_always.setObjectName(u"next_countdown_always")
+
+        self.next_countdown_layout.addWidget(self.next_countdown_always)
+
+        self.next_countdown = QSlider(self.home_group)
+        self.next_countdown.setObjectName(u"next_countdown")
+        self.next_countdown.setOrientation(Qt.Orientation.Horizontal)
+
+        self.next_countdown_layout.addWidget(self.next_countdown)
+
+        self.next_countdown_value = QLabel(self.home_group)
+        self.next_countdown_value.setObjectName(u"next_countdown_value")
+        self.next_countdown_value.setMinimumSize(QSize(40, 0))
+
+        self.next_countdown_layout.addWidget(self.next_countdown_value)
+
+
+        self.home_layout.addLayout(self.next_countdown_layout)
 
         self.suggestions = QCheckBox(self.home_group)
         self.suggestions.setObjectName(u"suggestions")
@@ -674,6 +702,14 @@ class Ui_PreferencesWindow(object):
         self.clipping.setText(QCoreApplication.translate("PreferencesWindow", u"Show the clipping light of the On air tab", None))
 #if QT_CONFIG(tooltip)
         self.clipping.setToolTip(QCoreApplication.translate("PreferencesWindow", u"The \u201cClipping\u201d light of the On air column, above the VU meter; the VU meter always shows the peaks.", None))
+#endif // QT_CONFIG(tooltip)
+        self.next_countdown_label.setText(QCoreApplication.translate("PreferencesWindow", u"Countdown of the next sound", None))
+#if QT_CONFIG(tooltip)
+        self.next_countdown_label.setToolTip(QCoreApplication.translate("PreferencesWindow", u"Seconds before the start of the next sound when the On air tab shows its countdown.", None))
+#endif // QT_CONFIG(tooltip)
+        self.next_countdown_always.setText(QCoreApplication.translate("PreferencesWindow", u"always", None))
+#if QT_CONFIG(tooltip)
+        self.next_countdown.setToolTip(QCoreApplication.translate("PreferencesWindow", u"From 1 minute to 0 seconds, by the second.", None))
 #endif // QT_CONFIG(tooltip)
         self.suggestions.setText(QCoreApplication.translate("PreferencesWindow", u"Offer at launch what is missing to start", None))
 #if QT_CONFIG(tooltip)

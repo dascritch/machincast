@@ -50,8 +50,11 @@ from machincast import service as service_module
 from machincast.blank_cards import BlankCards
 from machincast.clock import Clock, SystemClock
 from machincast.configuration import (
+	ALWAYS,
 	DAILY,
+	MAXIMUM_NEXT_COUNTDOWN,
 	MINIMUM_TABLE_ROWS,
+	NEXT_COUNTDOWN,
 	RETENTION,
 	SILENCE_THRESHOLD,
 	TABLE_ROWS,
@@ -182,6 +185,9 @@ class Settings:
 	"""grid.first_day : le premier jour de la semaine (https://github.com/dascritch/machincast/issues/762)."""
 	day_start: int = 0
 	"""grid.day_start : l'heure où commence un jour du calendrier (https://github.com/dascritch/machincast/issues/787)."""
+	next_countdown: int | None = NEXT_COUNTDOWN
+	"""interface.next_countdown : les secondes avant le début du prochain sonore où l'onglet Antenne en montre le
+	décompte ; None : toujours (https://github.com/dascritch/machincast/issues/793)."""
 	"""backup.directory : où l'export et la maintenance écrivent leur sauvegarde
 	(https://github.com/dascritch/machincast/issues/347)."""
 
@@ -470,6 +476,13 @@ def _write_interface(document: tomlkit.TOMLDocument, settings: Settings) -> None
 	assert isinstance(section_interface, tomlkit.items.Table)
 	section_interface["clipping"] = settings.clipping
 	section_interface["suggestions"] = settings.suggestions
+	# Le décompte du prochain sonore (https://github.com/dascritch/machincast/issues/793) : par défaut, il ne s'écrit
+	# pas dans une section qui ne le donne pas.
+	countdown: int | str = ALWAYS
+	if settings.next_countdown is not None:
+		countdown = settings.next_countdown
+	if ("next_countdown" in section_interface) or (settings.next_countdown != NEXT_COUNTDOWN):
+		section_interface["next_countdown"] = countdown
 	# Le nombre par défaut ne s'écrit pas dans une section qui ne le donne pas.
 	if ("table_rows" in section_interface) or (settings.table_rows != TABLE_ROWS):
 		section_interface["table_rows"] = settings.table_rows
@@ -657,6 +670,7 @@ class PreferencesWindow(QDialog):
 		self._show_notes(all_)
 		ui.clipping.setChecked(all_.clipping)
 		ui.suggestions.setChecked(all_.suggestions)
+		self._show_countdown(all_.next_countdown)
 		ui.table_rows.setMinimum(MINIMUM_TABLE_ROWS)
 		ui.table_rows.setValue(all_.table_rows)
 		self.icon = all_.icon
@@ -1037,7 +1051,35 @@ class PreferencesWindow(QDialog):
 			self._blank_cards(),
 			self._first_day(),
 			self._day_start(),
+			self._next_countdown(),
 		)
+
+	def _show_countdown(self, countdown: int | None) -> None:
+		"""Le décompte du prochain sonore : « toujours », ou un curseur de 0 à 60 secondes, à la seconde
+		(https://github.com/dascritch/machincast/issues/793)."""
+		ui = self.ui
+		ui.next_countdown.setRange(0, MAXIMUM_NEXT_COUNTDOWN)
+		ui.next_countdown.setSingleStep(1)
+		ui.next_countdown.setPageStep(5)
+		ui.next_countdown_always.toggled.connect(self._follow_countdown)
+		ui.next_countdown.valueChanged.connect(self._follow_countdown)
+		ui.next_countdown.setValue(NEXT_COUNTDOWN)
+		if countdown is not None:
+			ui.next_countdown.setValue(countdown)
+		ui.next_countdown_always.setChecked(countdown is None)
+		self._follow_countdown()
+
+	def _follow_countdown(self) -> None:
+		ui = self.ui
+		always = ui.next_countdown_always.isChecked()
+		ui.next_countdown.setEnabled(not always)
+		ui.next_countdown_value.setEnabled(not always)
+		ui.next_countdown_value.setText(_("{seconds} s").format(seconds=ui.next_countdown.value()))
+
+	def _next_countdown(self) -> int | None:
+		if self.ui.next_countdown_always.isChecked():
+			return None
+		return int(self.ui.next_countdown.value())
 
 	def _first_day(self) -> str:
 		if self.week_page is None:

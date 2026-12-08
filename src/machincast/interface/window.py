@@ -311,6 +311,7 @@ class MainWindow(QMainWindow):
 		self.ui.arrangement.insertWidget(0, self.remote_connections)
 		self.home = DefaultScreen(connection, state_socket, clock, audio=audio)
 		self.home.show_clipping(poster=self.clipping)
+		self.home.next_countdown = ((interface) or (Interface())).next_countdown
 		# Le moniteur de l'antenne n'a ni lecture ni pause : il écoute aussitôt (https://github.com/dascritch/machincast/issues/531).
 		self.home.requested_listening.connect(lambda: self._listen_on_air(launch=True))
 		self.tab_manager.add_fixed(self.home, ON_AIR, "on_air")
@@ -1397,6 +1398,7 @@ class MainWindow(QMainWindow):
 			blank_cards=preferences.blank_cards(),
 			first_day=preferences.grid(self.configuration).first_day,
 			day_start=preferences.grid(self.configuration).day_start,
+			next_countdown=self.home.next_countdown,
 		)
 		# Les plugins proposés, dans les paramètres du service (https://github.com/dascritch/machincast/issues/587).
 		offered: list[plugins_page.Offered] = []
@@ -1522,6 +1524,7 @@ class MainWindow(QMainWindow):
 		self.clipping = settings.clipping
 		self.suggestions = settings.suggestions
 		self.home.show_clipping(poster=self.clipping)
+		self.home.next_countdown = settings.next_countdown
 		icon = ""
 		if settings.icon != self.icon:
 			icon = self._change_icon(settings.icon)
@@ -1577,6 +1580,8 @@ class MainWindow(QMainWindow):
 			if installed:
 				indicator = INSTALLED_SERVICE
 		self.setWindowTitle(broadcast_status.window_title(indicator, self.station))
+		# Le même témoin sur la colonne « Antenne » (https://github.com/dascritch/machincast/issues/793).
+		self.home.mark_on_air(indicator)
 
 	def _flag_on_air(self) -> None:
 		"""Sans périphérique d'antenne, sur une vraie sortie, Machin player refuse de diffuser : la barre d'état le

@@ -241,6 +241,12 @@ class DeadAirSettings:
 TABLE_ROWS = 1000
 """Les lignes qu'un tableau de fiche charge d'un coup, par défaut ; la suite se charge en descendant (https://github.com/dascritch/machincast/issues/383)."""
 MINIMUM_TABLE_ROWS = 100
+NEXT_COUNTDOWN = 10
+"""Secondes avant le début du prochain sonore où l'onglet Antenne en montre le décompte, par défaut
+(https://github.com/dascritch/machincast/issues/793)."""
+MAXIMUM_NEXT_COUNTDOWN = 60
+ALWAYS = "always"
+"""interface.next_countdown : le décompte du prochain sonore, toujours montré."""
 
 
 @dataclass(frozen=True)
@@ -262,6 +268,9 @@ class Interface:
 	https://github.com/dascritch/machincast/issues/451)."""
 	team_link: str | None = None
 	"""L'adresse web de l'équipe, qu'ouvre Aide → « Lien de l'équipe… » ; None : aucune."""
+	next_countdown: int | None = NEXT_COUNTDOWN
+	"""Secondes avant le début du prochain sonore où l'onglet Antenne en montre le décompte, de 0 à 60 ; None : toujours
+	(https://github.com/dascritch/machincast/issues/793)."""
 
 
 DAY_STARTS = week.DAY_STARTS
@@ -430,7 +439,7 @@ KEYS: dict[str, frozenset[str]] = {
 	"crossfades": frozenset({"granularity", "maximum", "start", "end", "fade_in_position", "fade_out_position"}),
 	"silences": frozenset({"threshold"}),
 	"dead_air": frozenset({"duration", "threshold", "fallback"}),
-	"interface": frozenset({"clipping", "suggestions", "icon", "table_rows", "notes", "team_link"}),
+	"interface": frozenset({"clipping", "suggestions", "icon", "table_rows", "notes", "team_link", "next_countdown"}),
 	"schedule": frozenset({"daily"}),
 	"grid": frozenset({"first_day", "day_start"}),
 	"backup": frozenset({"directory"}),
@@ -608,6 +617,20 @@ class _Player:
 				)
 			)
 		return parsed
+
+	def countdown(self, section: str, key: str) -> int | None:
+		"""Des secondes, de 0 à MAXIMUM_NEXT_COUNTDOWN, ou « always » : None ; NEXT_COUNTDOWN sans la clé
+		(https://github.com/dascritch/machincast/issues/793)."""
+		value = self.document.get(section, {}).get(key, NEXT_COUNTDOWN)
+		if value == ALWAYS:
+			return None
+		if (isinstance(value, bool)) or (not isinstance(value, int)) or (value < 0) or (value > MAXIMUM_NEXT_COUNTDOWN):
+			raise self.error(
+				_(
+					"key {section}.{key}: “{value}” is neither a number of seconds from 0 to {maximum}, nor “{always}”"
+				).format(section=section, key=key, value=value, maximum=MAXIMUM_NEXT_COUNTDOWN, always=ALWAYS)
+			)
+		return value
 
 	def rows(self, section: str, key: str, default: int) -> int:
 		"""Un nombre entier de lignes, MINIMUM_TABLE_ROWS au moins ; defaut sans la clé."""
@@ -1061,6 +1084,7 @@ def load(path: Path | None = None) -> Configuration:
 			table_rows=reader.rows("interface", "table_rows", TABLE_ROWS),
 			notes=reader.optional_path("interface", "notes"),
 			team_link=reader.web_address("interface", "team_link"),
+			next_countdown=reader.countdown("interface", "next_countdown"),
 		),
 		schedule=Schedule(daily=reader.hour("schedule", "daily", DAILY)),
 		grid=reader.grid(),

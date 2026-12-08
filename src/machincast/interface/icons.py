@@ -56,21 +56,34 @@ def text_colour() -> QColor:
 	return QGuiApplication.palette().color(QPalette.ColorRole.WindowText)
 
 
+def disabled_colour() -> QColor:
+	"""La couleur du texte d'un élément inactif, celle du thème en cours."""
+	return QGuiApplication.palette().color(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText)
+
+
+def _add_drawings(drawn: QIcon, category: str, tint: QColor, mode: QIcon.Mode) -> None:
+	source = (FOLDER / FILES[category]).read_text(encoding="utf-8").replace(COLOUR, tint.name())
+	rendering = QSvgRenderer(QByteArray(source.encode("utf-8")))
+	for size in SIZES:
+		image = QPixmap(size, size)
+		image.fill(Qt.GlobalColor.transparent)
+		with QPainter(image) as painter:
+			painter.setOpacity(tint.alphaF())
+			rendering.render(painter)
+		drawn.addPixmap(image, mode)
+
+
 def icon(category: str, colour: QColor | None = None) -> QIcon:
-	"""L'icône du genre, dans la couleur donnée, ou dans celle du texte du thème. Lève KeyError pour un genre sans
-	icône."""
+	"""L'icône du genre, dans la couleur donnée, ou dans celle du texte du thème. Inactive, elle prend la couleur du
+	texte inactif du thème : un bouton qui ne mène à rien se voit grisé, quel que soit le thème
+	(https://github.com/dascritch/machincast/issues/793). Lève KeyError pour un genre sans icône."""
 	tint = (colour) or (text_colour())
-	key = (category, tint.name(QColor.NameFormat.HexArgb))
+	greyed = disabled_colour()
+	key = (category, tint.name(QColor.NameFormat.HexArgb) + greyed.name(QColor.NameFormat.HexArgb))
 	if key not in _drawn_list:
-		source = (FOLDER / FILES[category]).read_text(encoding="utf-8").replace(COLOUR, tint.name())
-		rendering = QSvgRenderer(QByteArray(source.encode("utf-8")))
 		drawn = QIcon()
-		for size in SIZES:
-			image = QPixmap(size, size)
-			image.fill(Qt.GlobalColor.transparent)
-			with QPainter(image) as painter:
-				rendering.render(painter)
-			drawn.addPixmap(image)
+		_add_drawings(drawn, category, tint, QIcon.Mode.Normal)
+		_add_drawings(drawn, category, greyed, QIcon.Mode.Disabled)
 		_drawn_list[key] = drawn
 	return _drawn_list[key]
 

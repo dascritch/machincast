@@ -114,6 +114,9 @@ fallback = false
 # The « Saturation » (clipping) light of the on-air column, in the tab of the same name: true to show it (default),
 # false to hide it.
 # clipping = true
+# Seconds before the start of the next sound when the On air tab shows its countdown, from 0 to 60, 10 by default;
+# "always" to always show it (https://github.com/dascritch/machincast/issues/793).
+# next_countdown = 10
 # At start-up, the interface offers to create what is missing to start: music feed, basic banks, on-air device
 # (https://github.com/dascritch/machincast/issues/119). true by default; false turns it off, like the « Ne plus
 # proposer au lancement » box of its window.

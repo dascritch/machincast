@@ -112,13 +112,10 @@ class Ui_DefaultScreen(object):
 
         self.ongoing_layout.addWidget(self.ongoing_timeline_place)
 
-        self.ongoing_progress = QProgressBar(self.ongoing_frame)
-        self.ongoing_progress.setObjectName(u"ongoing_progress")
-        self.ongoing_progress.setMaximum(100)
-        self.ongoing_progress.setValue(0)
-        self.ongoing_progress.setFormat(u"\u2014")
+        self.ongoing_cartouche_place = QWidget(self.ongoing_frame)
+        self.ongoing_cartouche_place.setObjectName(u"ongoing_cartouche_place")
 
-        self.ongoing_layout.addWidget(self.ongoing_progress)
+        self.ongoing_layout.addWidget(self.ongoing_cartouche_place)
 
         self.ongoing_title_line = QHBoxLayout()
         self.ongoing_title_line.setObjectName(u"ongoing_title_line")
@@ -314,6 +311,11 @@ class Ui_DefaultScreen(object):
         self.next_timeline_place.setMinimumSize(QSize(0, 72))
 
         self.next_layout.addWidget(self.next_timeline_place)
+
+        self.next_cartouche_place = QWidget(self.next_frame)
+        self.next_cartouche_place.setObjectName(u"next_cartouche_place")
+
+        self.next_layout.addWidget(self.next_cartouche_place)
 
         self.next_title_line = QHBoxLayout()
         self.next_title_line.setObjectName(u"next_title_line")
@@ -539,6 +541,9 @@ class Ui_DefaultScreen(object):
         self.ongoing_timeline_place.setToolTip(QCoreApplication.translate("DefaultScreen", u"Waveform, silences and fades of the current sound, as the broadcast plays it", None))
 #endif // QT_CONFIG(tooltip)
 #if QT_CONFIG(tooltip)
+        self.ongoing_cartouche_place.setToolTip(QCoreApplication.translate("DefaultScreen", u"Time left to the current stream", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
         self.open_ongoing_sound.setToolTip(QCoreApplication.translate("DefaultScreen", u"Open the card of the sound", None))
 #endif // QT_CONFIG(tooltip)
         self.open_ongoing_sound.setText(QCoreApplication.translate("DefaultScreen", u"Card\u2026", None))
@@ -572,6 +577,9 @@ class Ui_DefaultScreen(object):
         self.next_frame.setTitle(QCoreApplication.translate("DefaultScreen", u"Next sound", None))
 #if QT_CONFIG(tooltip)
         self.next_timeline_place.setToolTip(QCoreApplication.translate("DefaultScreen", u"Waveform, silences and fades of the next sound, as the broadcast will play it", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
+        self.next_cartouche_place.setToolTip(QCoreApplication.translate("DefaultScreen", u"Countdown before the start of the next stream", None))
 #endif // QT_CONFIG(tooltip)
 #if QT_CONFIG(tooltip)
         self.open_next_sound.setToolTip(QCoreApplication.translate("DefaultScreen", u"Open the card of the sound", None))
