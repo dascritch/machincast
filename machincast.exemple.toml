@@ -134,6 +134,10 @@ fallback = false
 # The web address of the team (local cloud, Gitlab, Jira, Drive…), starting with http:// or https://, that
 # Help → Team link… opens; none by default. Also set in the preferences, « Interface » page.
 # team_link = "https://cloud.radio.example/antenne"
+# The hour at which a day of the calendar starts (https://github.com/dascritch/machincast/issues/756): 0 (midnight, by
+# default), 2, 4 or 6. A day then runs until the same hour the next day: a night of programming reads in one piece,
+# with the evening before it. Also set in the preferences, « Interface » page.
+# day_start = 0
 
 [blank_cards]
 # What a new card starts from (https://github.com/dascritch/machincast/issues/667), set in Machin interface,

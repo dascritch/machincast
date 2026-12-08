@@ -51,6 +51,7 @@ from machincast.blank_cards import BlankCards
 from machincast.clock import Clock, SystemClock
 from machincast.configuration import (
 	DAILY,
+	DAY_STARTS,
 	MINIMUM_TABLE_ROWS,
 	RETENTION,
 	SILENCE_THRESHOLD,
@@ -179,6 +180,8 @@ class Settings:
 	"""La section [blank_cards] : les valeurs d'une nouvelle fiche (https://github.com/dascritch/machincast/issues/667)."""
 	first_day: str = week.SYSTEM
 	"""grid.first_day : le premier jour de la semaine (https://github.com/dascritch/machincast/issues/762)."""
+	day_start: int = 0
+	"""interface.day_start : l'heure où commence un jour du calendrier (https://github.com/dascritch/machincast/issues/756)."""
 	"""backup.directory : où l'export et la maintenance écrivent leur sauvegarde
 	(https://github.com/dascritch/machincast/issues/347)."""
 
@@ -213,6 +216,7 @@ _current_list = Crossfades()
 _retention = RETENTION
 _table_rows = TABLE_ROWS
 _blank_cards = BlankCards()
+_day_start = 0
 
 
 DEMONSTRATION = (30.0, 3.0, 4.0)
@@ -248,6 +252,24 @@ def table_rows() -> int:
 def define_table_rows(rows: int) -> None:
 	global _table_rows
 	_table_rows = rows
+
+
+def day_start() -> int:
+	"""L'heure où commence un jour du calendrier, dans la session : 0, 2, 4 ou 6
+	(https://github.com/dascritch/machincast/issues/756)."""
+	return _day_start
+
+
+def define_day_start(hour: int) -> None:
+	global _day_start
+	_day_start = hour
+
+
+def hour_text(hour: int) -> str:
+	"""« 04:00 », et « 00:00 (minuit) » pour 0 h : un choix du début du jour."""
+	if hour == 0:
+		return _("00:00 (midnight)")
+	return f"{hour:02d}:00"
 
 
 def blank_cards() -> BlankCards:
@@ -454,7 +476,8 @@ def copy_configuration(configuration: Path, directory: Path) -> Path:
 
 
 def _write_interface(document: tomlkit.TOMLDocument, settings: Settings) -> None:
-	"""La section [interface] : voyant, suggestions, lignes des tableaux, icône, document et lien de l'équipe."""
+	"""La section [interface] : voyant, suggestions, lignes des tableaux, icône, document et lien de l'équipe, début du
+	jour du calendrier."""
 	if "interface" not in document:
 		document.add("interface", tomlkit.table())
 	section_interface = document["interface"]
@@ -464,6 +487,9 @@ def _write_interface(document: tomlkit.TOMLDocument, settings: Settings) -> None
 	# Le nombre par défaut ne s'écrit pas dans une section qui ne le donne pas.
 	if ("table_rows" in section_interface) or (settings.table_rows != TABLE_ROWS):
 		section_interface["table_rows"] = settings.table_rows
+	# Minuit ne s'écrit pas non plus dans une section qui ne donne pas l'heure (https://github.com/dascritch/machincast/issues/756).
+	if ("day_start" in section_interface) or (settings.day_start != 0):
+		section_interface["day_start"] = settings.day_start
 	if settings.icon is not None:
 		section_interface["icon"] = str(settings.icon)
 	else:
@@ -650,6 +676,10 @@ class PreferencesWindow(QDialog):
 		ui.suggestions.setChecked(all_.suggestions)
 		ui.table_rows.setMinimum(MINIMUM_TABLE_ROWS)
 		ui.table_rows.setValue(all_.table_rows)
+		# Le début du jour du calendrier (https://github.com/dascritch/machincast/issues/756).
+		for hour in DAY_STARTS:
+			ui.day_start.addItem(hour_text(hour), hour)
+		ui.day_start.setCurrentIndex(max(ui.day_start.findData(all_.day_start), 0))
 		self.icon = all_.icon
 		self._show_icon()
 		self._flag("")
@@ -1025,6 +1055,7 @@ class PreferencesWindow(QDialog):
 			self._inputs(),
 			self._blank_cards(),
 			self._first_day(),
+			int(ui.day_start.currentData()),
 		)
 
 	def _first_day(self) -> str:

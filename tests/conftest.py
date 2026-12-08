@@ -203,6 +203,7 @@ SESSION_STATE = (
 	("machincast.interface.preferences", "_retention"),
 	("machincast.interface.preferences", "_table_rows"),
 	("machincast.interface.preferences", "_blank_cards"),
+	("machincast.interface.preferences", "_day_start"),
 	("machincast.interface.lists", "CLOCK"),
 )
 """Les variables qu'un module de l'interface garde pour la session, que la fenêtre règle à son ouverture : la
