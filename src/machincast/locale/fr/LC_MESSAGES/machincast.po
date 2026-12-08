@@ -490,9 +490,8 @@ msgstr ""
 
 #: machincast/configuration.py
 #, python-brace-format
-msgid "key interface.day_start: “{value}” is not one of the hours {hours}"
-msgstr ""
-"clé interface.day_start : « {value} » n'est pas l'une des heures {hours}"
+msgid "key grid.day_start: “{value}” is not one of the hours {hours}"
+msgstr "clé grid.day_start : « {value} » n'est pas l'une des heures {hours}"
 
 #: machincast/configuration.py
 #, python-brace-format
@@ -5906,10 +5905,6 @@ msgid "To the second"
 msgstr "À la seconde"
 
 #: machincast/interface/preferences.py
-msgid "00:00 (midnight)"
-msgstr "00:00 (minuit)"
-
-#: machincast/interface/preferences.py
 msgid ""
 "Addresses to give to the other computers, for the intranet and its API:"
 msgstr "Adresses à donner aux autres postes, pour l'intranet et son API :"
@@ -7121,8 +7116,31 @@ msgstr ""
 "Machin webserver le prennent à leur prochain démarrage."
 
 #: machincast/interface/week_page.py
+msgid ""
+"A day of the calendar, in the interface and on the intranet, runs from this "
+"hour to the same hour the next day: a night of programming reads in one "
+"piece, with the evening before it. Only the display changes: a show set on "
+"Monday at 2:00 still starts on Monday at 2:00, drawn in Sunday's column "
+"when a day starts at 4:00. Machin webserver takes it at its next start."
+msgstr ""
+"Un jour du calendrier, dans l'interface et sur l'intranet, va de cette "
+"heure à la même heure le lendemain : une nuit de programmation se lit d'un "
+"seul tenant, avec la soirée qui la précède. Seul l'affichage change : une "
+"émission calée le lundi à 02:00 commence toujours le lundi à 02:00, "
+"dessinée dans la colonne du dimanche quand un jour commence à 04:00. Machin "
+"webserver le prend à son prochain démarrage."
+
+#: machincast/interface/week_page.py
+msgid "00:00 (midnight)"
+msgstr "00:00 (minuit)"
+
+#: machincast/interface/week_page.py
 msgid "First day of the week"
 msgstr "Premier jour de la semaine"
+
+#: machincast/interface/week_page.py
+msgid "Start of a day"
+msgstr "Début d'un jour"
 
 #: machincast/interface/week_page.py
 #, python-brace-format
@@ -7261,7 +7279,6 @@ msgstr ""
 #: machincast/webserver/api.py
 #: machincast/webserver/pages.py
 #: machincast/webserver/template.py
-#: machincast/interface/ui/preferences.ui
 msgid "Calendar"
 msgstr "Calendrier"
 
@@ -10459,19 +10476,6 @@ msgstr ""
 "la liste des sonores se chargent par ce nombre de lignes à la fois : la "
 "suite vient en descendant dans la liste. Un nombre plus grand peut "
 "fortement ralentir l'interface avec un très grand nombre de sonores."
-
-#: machincast/interface/ui/preferences.ui
-msgid "&Start of a day"
-msgstr "&Début d'un jour"
-
-#: machincast/interface/ui/preferences.ui
-msgid ""
-"A day of the calendar runs from this hour to the same hour the next day: a "
-"night of programming reads in one piece, with the evening before it."
-msgstr ""
-"Un jour du calendrier va de cette heure à la même heure le lendemain : une "
-"nuit de programmation se lit d'un seul tenant, avec la soirée qui la "
-"précède."
 
 #: machincast/interface/ui/preferences.ui
 msgid ""

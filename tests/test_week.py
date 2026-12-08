@@ -24,6 +24,7 @@ DAYS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
 @dataclass
 class Context:
 	first: int | None = None
+	day_start: int | None = None
 	configuration_file: Path | None = None
 
 
@@ -37,11 +38,15 @@ def context() -> Iterator[Context]:
 # ─── Étant donné ───────────────────────────────────────────
 
 
-@given(parsers.parse("une configuration où la clé « grid.first_day » vaut « {value} »"))
-def configured(context: Context, tmp_path: Path, value: str) -> None:
+@given(parsers.parse("une configuration où la clé « grid.{key} » vaut « {value} »"))
+def configured(context: Context, tmp_path: Path, key: str, value: str) -> None:
+	"""grid.first_day, un texte, ou grid.day_start, un nombre (https://github.com/dascritch/machincast/issues/787)."""
+	written = f'"{value}"'
+	if value.isdigit():
+		written = value
 	path = tmp_path / "machincast.toml"
 	path.write_text(
-		sample_configuration_path().read_text(encoding="utf-8") + f'\n[grid]\nfirst_day = "{value}"\n',
+		sample_configuration_path().read_text(encoding="utf-8") + f"\n[grid]\n{key} = {written}\n",
 		encoding="utf-8",
 	)
 	context.configuration_file = path
@@ -68,6 +73,7 @@ def binary_starts(context: Context) -> None:
 
 	def action(_configuration: Configuration, _options: argparse.Namespace) -> int:
 		context.first = week.first()
+		context.day_start = week.day_start()
 		return 0
 
 	assert launch("Machin_essai", "essai", ["--config", str(context.configuration_file)], action) == 0
@@ -86,6 +92,11 @@ def starts(context: Context, day: str) -> None:
 def binary_week(context: Context, day: str) -> None:
 	assert context.first is not None
 	assert DAYS[context.first] == day
+
+
+@then(parsers.parse("un jour du calendrier de ce binaire commence à {hour:d} h"))
+def binary_day_start(context: Context, hour: int) -> None:
+	assert context.day_start == hour
 
 
 @then(parsers.re(r"la semaine du jeudi (?P<day>[\d-]+) va du (?P<first>\w+ [\d-]+) au (?P<last>\w+ [\d-]+)$"))

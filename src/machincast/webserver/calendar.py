@@ -42,6 +42,12 @@ def midnight(day: date) -> datetime:
 	return datetime.combine(day, time()).astimezone()
 
 
+def opening(day: date, day_start: int = 0) -> datetime:
+	"""Le début d'un jour du calendrier, à l'heure du poste : minuit, ou l'heure où commence un jour de la page
+	/calendar (https://github.com/dascritch/machincast/issues/787)."""
+	return datetime.combine(day, time(day_start)).astimezone()
+
+
 def week_start(day: date) -> date:
 	"""Le premier jour de la semaine de day, lundi ou dimanche (https://github.com/dascritch/machincast/issues/762)."""
 	return weeks.start(day)
@@ -90,12 +96,13 @@ def details(query: str) -> bool:
 	return parse_qs(query).get("details") == ["1"]
 
 
-def entries(connection: Connection, first: date, last: date) -> list[dict[str, Any]]:
-	"""Les occurrences qui touchent les jours [first, last[, dans l'ordre de leur début."""
+def entries(connection: Connection, first: date, last: date, *, day_start: int = 0) -> list[dict[str, Any]]:
+	"""Les occurrences qui touchent les jours [first, last[, dans l'ordre de leur début ; des jours qui commencent à
+	day_start, pour la page /calendar (https://github.com/dascritch/machincast/issues/787), à minuit pour l'API."""
 	with connection.transaction():
 		grid = read_grid(connection, deleted_list=True)
 	found = []
-	for planned in plan(grid, midnight(first), midnight(last)):
+	for planned in plan(grid, opening(first, day_start), opening(last, day_start), day_start):
 		found.append(_entry(planned))
 	return found
 

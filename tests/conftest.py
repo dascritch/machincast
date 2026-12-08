@@ -203,11 +203,16 @@ SESSION_STATE = (
 	("machincast.interface.preferences", "_retention"),
 	("machincast.interface.preferences", "_table_rows"),
 	("machincast.interface.preferences", "_blank_cards"),
-	("machincast.interface.preferences", "_day_start"),
 	("machincast.interface.lists", "CLOCK"),
 )
 """Les variables qu'un module de l'interface garde pour la session, que la fenêtre règle à son ouverture : la
 pré-écoute désactivée, les préférences. Un scénario de base.feature vérifie qu'aucune ne manque."""
+BINARY_STATE = (
+	("machincast.shared.week", "_first"),
+	("machincast.shared.week", "_day_start"),
+)
+"""Les réglages qu'un binaire prend de sa configuration à son démarrage, et que l'interface change avec les paramètres
+du service : le premier jour de la semaine et le début d'un jour (https://github.com/dascritch/machincast/issues/787)."""
 
 
 @pytest.fixture(autouse=True)
@@ -221,9 +226,10 @@ def no_plugin_left() -> Iterator[None]:
 
 @pytest.fixture(autouse=True)
 def session_state(monkeypatch: pytest.MonkeyPatch) -> None:
-	"""Chaque état de session de l'interface est remis à la fin du scénario : un scénario qui ouvre une fenêtre ne le
-	laisse pas aux suivants (https://github.com/dascritch/machincast/issues/346)."""
-	for name, variable in SESSION_STATE:
+	"""Chaque état de session de l'interface, et chaque réglage d'un binaire, est remis à la fin du scénario : un
+	scénario qui ouvre une fenêtre, ou lance un binaire, ne le laisse pas aux suivants
+	(https://github.com/dascritch/machincast/issues/346)."""
+	for name, variable in (*SESSION_STATE, *BINARY_STATE):
 		module = importlib.import_module(name)
 		monkeypatch.setattr(module, variable, getattr(module, variable))
 

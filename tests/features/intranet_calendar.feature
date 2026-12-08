@@ -74,6 +74,33 @@ Fonctionnalité: Calendrier de l'intranet, en API, en hCalendar et en page, et l
 		Quand je demande à l'API « GET /api/v1/calendar »
 		Alors l'API répond 200, avec le calendrier du « 2026-11-15 » au « 2026-11-22 » : « Fil de jour », « Matinale », « Spécial », « Chronique »
 
+	# ─── Le début d'un jour (https://github.com/dascritch/machincast/issues/787) ───
+
+	Scénario: Les jours de la page commencent à l'heure réglée, 4 h par exemple ; les émissions gardent leurs heures
+		Un réglage d'affichage seulement : une émission du mardi à 2 h se dessine dans la colonne du lundi, et commence
+		toujours le mardi à 2 h ; l'API garde des jours de minuit à minuit.
+
+		Étant donné un jour du calendrier commence à 4 h
+		Et les événements :
+			| name     | public_name | priority | starts_at        | ends_at          | days |
+			| Nocturne |             | show     | 2026-11-24 02:00 | 2026-11-24 03:00 |      |
+			| Veillée  |             | show     | 2026-11-24 23:00 | 2026-11-25 01:00 |      |
+		Quand je demande à l'API « GET /calendar?week=2026-11-23&details=1 »
+		Alors la grille a pour heures « 04:00 » à « 03:00 », et s'ouvre à 07:00
+		Et les heures du « lundi 23/11 » montrent « Nocturne »
+		Et les heures du « mardi 24/11 » montrent « Veillée »
+		Et le bloc « Nocturne » du « lundi 23/11 » commence le « 2026-11-24 02:00 », en hCalendar
+		Et le bloc « Veillée » du « mardi 24/11 » dit ses heures « 23:00–01:00 » et sa priorité « émission »
+		Quand je demande à l'API « GET /api/v1/calendar?from=2026-11-24&to=2026-11-25 »
+		Alors l'API répond 200, avec le calendrier du « 2026-11-24 » au « 2026-11-25 » : « Fil de jour », « Nocturne », « Veillée »
+
+	Scénario: À 2 h 30 un lundi, quand un jour commence à 4 h, la page montre encore la semaine du dimanche
+		Étant donné un jour du calendrier commence à 4 h
+		Quand l'horloge de l'intranet avance de 64 h 30
+		Et je demande à l'API « GET /calendar »
+		Alors la page est titrée « Semaine du 16/11 au 22/11/2026 »
+		Et le « dimanche 22/11 » est aujourd'hui, l'heure actuelle à 02:30
+
 	# ─── La lisibilité de la grille (https://github.com/dascritch/machincast/issues/717) ───
 
 	Scénario: Le milieu du texte de chaque heure est sur la ligne de cette heure ; « 00:00 », en haut, sous la sienne

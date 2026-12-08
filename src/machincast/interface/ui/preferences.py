@@ -214,34 +214,6 @@ class Ui_PreferencesWindow(object):
 
         self.interface_layout.addWidget(self.tables_group)
 
-        self.calendar_group = QGroupBox(self.page_interface)
-        self.calendar_group.setObjectName(u"calendar_group")
-        self.calendar_layout = QVBoxLayout(self.calendar_group)
-        self.calendar_layout.setObjectName(u"calendar_layout")
-        self.calendar_form = QFormLayout()
-        self.calendar_form.setObjectName(u"calendar_form")
-        self.day_start_caption = QLabel(self.calendar_group)
-        self.day_start_caption.setObjectName(u"day_start_caption")
-
-        self.calendar_form.setWidget(0, QFormLayout.ItemRole.LabelRole, self.day_start_caption)
-
-        self.day_start = QComboBox(self.calendar_group)
-        self.day_start.setObjectName(u"day_start")
-
-        self.calendar_form.setWidget(0, QFormLayout.ItemRole.FieldRole, self.day_start)
-
-
-        self.calendar_layout.addLayout(self.calendar_form)
-
-        self.day_start_explanation = QLabel(self.calendar_group)
-        self.day_start_explanation.setObjectName(u"day_start_explanation")
-        self.day_start_explanation.setWordWrap(True)
-
-        self.calendar_layout.addWidget(self.day_start_explanation)
-
-
-        self.interface_layout.addWidget(self.calendar_group)
-
         self.icon_group = QGroupBox(self.page_interface)
         self.icon_group.setObjectName(u"icon_group")
         self.icon_layout = QVBoxLayout(self.icon_group)
@@ -643,7 +615,6 @@ class Ui_PreferencesWindow(object):
         self.output_position_caption.setBuddy(self.output_position)
         self.silence_threshold_caption.setBuddy(self.silence_threshold)
         self.table_rows_caption.setBuddy(self.table_rows)
-        self.day_start_caption.setBuddy(self.day_start)
         self.notes_caption.setBuddy(self.notes)
         self.team_link_caption.setBuddy(self.team_link)
         self.dead_air_duration_caption.setBuddy(self.dead_air_duration)
@@ -711,9 +682,6 @@ class Ui_PreferencesWindow(object):
         self.tables_group.setTitle(QCoreApplication.translate("PreferencesWindow", u"Tables of the cards", None))
         self.table_rows_caption.setText(QCoreApplication.translate("PreferencesWindow", u"&Rows loaded at a time", None))
         self.table_rows_explanation.setText(QCoreApplication.translate("PreferencesWindow", u"The sounds of a bank, the items of a sequence or an event, and the Sounds list are loaded this many at a time: the rest comes as you scroll down. A higher number can strongly slow down the interface with a very large number of sounds.", None))
-        self.calendar_group.setTitle(QCoreApplication.translate("PreferencesWindow", u"Calendar", None))
-        self.day_start_caption.setText(QCoreApplication.translate("PreferencesWindow", u"&Start of a day", None))
-        self.day_start_explanation.setText(QCoreApplication.translate("PreferencesWindow", u"A day of the calendar runs from this hour to the same hour the next day: a night of programming reads in one piece, with the evening before it.", None))
         self.icon_group.setTitle(QCoreApplication.translate("PreferencesWindow", u"Application icon", None))
 #if QT_CONFIG(tooltip)
         self.icon_group.setToolTip(QCoreApplication.translate("PreferencesWindow", u"The icon of the MachinCast windows, of its shortcut in the applications menu and on the desktop, and of the taskbar.", None))
