@@ -115,7 +115,7 @@ La grille des émissions et des spéciaux se publie en calendrier, pour que les 
 
 1. Une destination qui dépose les fichiers là où un agenda peut les lire : l'implant PHP de notre site, par exemple.
 2. **Nouvelle publication…**, `grille`, au déclencheur **À chaque changement de la grille, et chaque heure**, cochée vers cette destination.
-	**Grille publiée** règle les jours qu'elle couvre, du début du jour : 14 par défaut, de 1 à 92 ; la grille horaire, `hour_grid()`, va du lundi de la semaine en cours au dimanche de la semaine du dernier jour ([#760](https://github.com/dascritch/machincast/issues/760)).
+	**Grille publiée** règle jusqu'où va la grille, en jours à venir, du début du jour : 14 par défaut, de 1 à 92 ; elle part toujours du lundi de la semaine en cours, pour garder ce qui a déjà été diffusé : un calendrier demandé le jeudi garde le lundi, le mardi et le mercredi. La grille horaire, `hour_grid()`, va jusqu'au dimanche de la semaine du dernier jour ([#760](https://github.com/dascritch/machincast/issues/760)).
 	**Signaler les rediffusions**, décochée par défaut, fait écrire aux modèles « (rediffusion du 02/12/2026) » après le nom d'une rediffusion (plugin « Rediffusions », [#664](https://github.com/dascritch/machincast/issues/664)) ; décochée, une rediffusion est une session comme une autre, sous le nom de l'émission rediffusée.
 3. **Ajouter un document…**, **Grille, en iCalendar** : le document `grille.ics`, de type `text/calendar`.
 	**Grille, en HTML** ajoute de même `grille.html`, un tableau à intégrer dans une page du site, chaque ligne à la couleur de son émission quand le plugin « Couleurs des émissions » est activé.
@@ -136,7 +136,7 @@ Elle couvre les jours réglés à partir du jour même, les émissions et les sp
 
 | Balise | Ce qu'elle donne |
 | --- | --- |
-| `grid()` | Les émissions et les spéciaux à venir, à parcourir : `{% for show in grid() %}…{% endfor %}`. |
+| `grid()` | Les émissions et les spéciaux de la grille, du lundi de la semaine en cours, ce qui a déjà été diffusé compris, au dernier jour publié ([#760](https://github.com/dascritch/machincast/issues/760)), à parcourir : `{% for show in grid() %}…{% endfor %}`. |
 | `hour_grid()` | La grille en grille horaire, comme l'agenda de l'intranet ([#715](https://github.com/dascritch/machincast/issues/715)) : une page HTML autonome, aux couleurs des émissions, des semaines entières, du lundi au dimanche, de la semaine en cours à celle du dernier jour publié : les jours déjà passés de la semaine en cours gardent leurs émissions, et la dernière semaine va jusqu'à son dimanche ([#760](https://github.com/dascritch/machincast/issues/760)) ; `hour_grid("podcast")` écrit sous chaque nom la valeur de ce champ de métadonnées, et `hour_grid(details=True)` les heures et la priorité de chaque bloc, que l'infobulle donne toujours ([#717](https://github.com/dascritch/machincast/issues/717)). Le modèle **Grille, en grille horaire (HTML)** l'écrit dans `grille_horaire.html`. |
 | `show.name` | Le nom public de l'émission, sinon son nom interne ; `show.public_name`, `show.internal_name`. |
 | `show.priority` | `show` pour une émission, `special` pour un spécial. |

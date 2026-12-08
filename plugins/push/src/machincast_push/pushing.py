@@ -121,8 +121,8 @@ class Pusher:
 	clock: Clock
 	incidents: Incidents
 	grid: Callable[[Connection, int], tuple[Show, ...]] | None = None
-	"""La grille à venir, tant de jours du début du jour, pour les publications de la grille
-	(https://github.com/dascritch/machincast/issues/303)."""
+	"""La grille, du lundi de la semaine en cours au dernier de tant de jours à venir, pour les publications de la grille
+	(https://github.com/dascritch/machincast/issues/303, https://github.com/dascritch/machincast/issues/760)."""
 	weeks: Callable[[Connection, int], tuple[Show, ...]] | None = None
 	"""Les semaines entières de la grille horaire, pour tant de jours publiés : du lundi de la semaine en cours au
 	dimanche de celle du dernier jour (https://github.com/dascritch/machincast/issues/760)."""

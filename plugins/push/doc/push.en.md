@@ -115,7 +115,7 @@ The grid of the shows and the specials is published as a calendar, for the hosts
 
 1. A destination that drops the files where a calendar can read them: the PHP implant of our website, for example.
 2. **New publication…**, `grille`, with the **At each change of the grid, and every hour** trigger, ticked towards this destination.
-	**Grid published** sets the days it covers, from the start of the day: 14 by default, from 1 to 92; the hour grid, `hour_grid()`, goes from the Monday of the current week to the Sunday of the week of the last day ([#760](https://github.com/dascritch/machincast/issues/760)).
+	**Grid published** sets how far the grid goes, in days ahead, from the start of the day: 14 by default, from 1 to 92; it always starts from the Monday of the current week, to keep what has already been broadcast: a calendar requested on Thursday keeps Monday, Tuesday and Wednesday. The hour grid, `hour_grid()`, goes until the Sunday of the week of the last day ([#760](https://github.com/dascritch/machincast/issues/760)).
 	**Mark the reruns**, unticked by default, has the models write « (rerun of 02/12/2026) » (« (rediffusion du 02/12/2026) » in French) after the name of a rerun (« Reruns » plugin, [#664](https://github.com/dascritch/machincast/issues/664)); unticked, a rerun is a session like any other, under the name of the rerun show.
 3. **Add a document…**, **Grid, in iCalendar**: the `grille.ics` document, of type `text/calendar`.
 	**Grid, in HTML** likewise adds `grille.html`, a table to embed in a page of the website, each row in the colour of its show when the « Show colours » plugin is enabled.
@@ -136,7 +136,7 @@ It covers the set days from the same day on, the shows and the specials only, wi
 
 | Tag | What it gives |
 | --- | --- |
-| `grid()` | The coming shows and specials, to go through: `{% for show in grid() %}…{% endfor %}`. |
+| `grid()` | The shows and specials of the grid, from the Monday of the current week, what has already been broadcast included, to the last published day ([#760](https://github.com/dascritch/machincast/issues/760)), to go through: `{% for show in grid() %}…{% endfor %}`. |
 | `hour_grid()` | The grid as an hour grid, like the agenda of the intranet ([#715](https://github.com/dascritch/machincast/issues/715)): a self-contained HTML page, in the colours of the shows, whole weeks, from Monday to Sunday, from the current week to that of the last published day: the days already past of the current week keep their shows, and the last week goes until its Sunday ([#760](https://github.com/dascritch/machincast/issues/760)); `hour_grid("podcast")` writes under each name the value of this metadata field, and `hour_grid(details=True)` the hours and the priority of each block, which the tooltip always gives ([#717](https://github.com/dascritch/machincast/issues/717)). The **Grid, in hour grid (HTML)** model writes it in `grille_horaire.html`. |
 | `show.name` | The public name of the show, otherwise its internal name; `show.public_name`, `show.internal_name`. |
 | `show.priority` | `show` for a show, `special` for a special. |

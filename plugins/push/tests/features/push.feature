@@ -367,19 +367,22 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			| .calendrier .defilement { max-height: none; overflow: visible; }                                 |
 		Et « grille.html » de « agenda » n'a pas de script
 
-	Scénario: La grille horaire dessine des semaines entières, du lundi au dimanche, jours passés de la semaine compris
-		https://github.com/dascritch/machincast/issues/760 : de la semaine en cours à celle du dernier jour publié ; les
-		jours publiés disent jusqu'où va la grille, pas d'où elle part, et grid() ne change pas.
+	Scénario: La grille part du lundi de la semaine en cours, et la grille horaire dessine des semaines entières
+		https://github.com/dascritch/machincast/issues/760 : la grille horaire, de la semaine en cours à celle du dernier
+		jour publié, du lundi au dimanche ; grid(), du lundi de la semaine en cours au dernier jour publié. Les jours
+		publiés disent jusqu'où va la grille, pas d'où elle part ; ce qui finit avant ce lundi n'y est pas. Demandée le
+		jeudi, la grille garde ce qui a déjà été diffusé depuis lundi.
 
 		Étant donné le répertoire des tests locaux dans le répertoire du scénario
 		Et la destination « agenda », en test local
 		Et la publication « grille », déclenchée par la grille sur 7 jours, vers « agenda », avec le document « grille.html » : « {{ hour_grid() }} »
 		Et la publication « liste », déclenchée par la grille sur 7 jours, vers « agenda », avec le document « liste.txt » : « {% for show in grid() %}{{ show.name }}{{ "\n" }}{% endfor %} »
+		Et dans la base, le spécial « Dimanche d'avant », le 2026-11-29 de 20:00 à 22:00
 		Et dans la base, le spécial « Concert de lundi », le 2026-11-30 de 20:00 à 22:00
 		Et dans la base, le spécial « Bal », le 2026-12-03 de 20:00 à 22:00
 		Et dans la base, le spécial « Fête du dimanche », le 2026-12-13 de 20:00 à 22:00
 		Et dans la base, le spécial « Trop loin », le 2026-12-14 de 20:00 à 22:00
-		Quand Machin player relit la grille, le 2026-12-01 à 08:00
+		Quand Machin player relit la grille, le 2026-12-03 à 08:00
 		Alors le répertoire local de « agenda » a bientôt « grille.html », qui contient :
 			| extrait                                                |
 			| <section class="semaine"><h2>Semaine du 30/11/2026</h2> |
@@ -389,10 +392,12 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			| <span class="summary p-name">Fête du dimanche</span>   |
 		Et « grille.html » de « agenda » ne contient pas « Semaine du 14/12/2026 »
 		Et « grille.html » de « agenda » ne contient pas « Trop loin »
-		Et le répertoire local de « agenda » a bientôt « liste.txt », qui contient :
-			| extrait |
-			| Bal     |
-		Et « liste.txt » de « agenda » ne contient pas « Fête du dimanche »
+		Et « grille.html » de « agenda » ne contient pas « Dimanche d'avant »
+		Et le répertoire local de « agenda » contient bientôt « liste.txt » :
+			"""
+			Concert de lundi
+			Bal
+			"""
 
 	Scénario: Dans la grille horaire, un bloc ne dit que son nom, sauf avec hour_grid(details=True)
 		https://github.com/dascritch/machincast/issues/717
@@ -577,7 +582,7 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 		Et je crée la publication « grille »
 		Alors le champ « Grille publiée » est masqué
 		Quand je règle le déclencheur « À chaque changement de la grille, et chaque heure »
-		Alors le champ « Grille publiée » montre « 14 jours, du début du jour »
+		Alors le champ « Grille publiée » montre « 14 jours à venir, et la semaine en cours depuis lundi »
 		Quand je règle la grille publiée sur 28 jours
 		Et j'enregistre la publication
 		Alors la publication « grille » est en base, déclenchée par « grid », sur 28 jours

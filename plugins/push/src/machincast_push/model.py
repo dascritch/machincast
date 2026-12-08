@@ -135,7 +135,8 @@ class Publication:
 	destinations: tuple[str, ...] = ()
 	documents: tuple[Document, ...] = ()
 	days: int = GRID_DAYS
-	"""Pour une publication de la grille, les jours publiés, du début du jour."""
+	"""Pour une publication de la grille, les jours à venir publiés, du début du jour : jusqu'où va la grille, qui part
+	du lundi de la semaine en cours (https://github.com/dascritch/machincast/issues/760)."""
 	reruns: bool = False
 	"""Pour une publication de la grille, signaler les rediffusions : show.rerun, le début de la session rejouée
 	(https://github.com/dascritch/machincast/issues/664) ; sans lui, une rediffusion est une session comme une autre."""
