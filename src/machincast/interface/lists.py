@@ -48,6 +48,7 @@ from machincast.interface.next_broadcast import Broadcast, next_broadcasts
 from machincast.interface.queries import lists as queries
 from machincast.interface.queries.lists import SOUND_LOCATION, SOUND_ORDER
 from machincast.interface.ui.list_view import Ui_List
+from machincast.shared import week
 from machincast.shared.grid import DAY_NAMES, DAYS, ranks
 
 log = logging.getLogger(__name__)
@@ -433,13 +434,15 @@ départage deux heures égales."""
 
 
 def _days(value: object) -> str:
-	"""Clé de tri d'une récurrence : le rang de ses jours, du lundi au dimanche, « 01 » pour lundi et mardi ; sans
+	"""Clé de tri d'une récurrence : le rang de ses jours dans la semaine, du premier jour réglé au dernier
+	(https://github.com/dascritch/machincast/issues/762), « 01 » pour lundi et mardi dans une semaine du lundi ; sans
 	jour, après les autres."""
 	if (not isinstance(value, list)) or (value == []):
 		return WITHOUT_DAY
+	order = week.ordered_days()
 	day_list = []
 	for day in value:
-		day_list.append(str(DAYS.index(str(day))))
+		day_list.append(str(order.index(DAYS.index(str(day)))))
 	return "".join(sorted(day_list))
 
 
@@ -463,9 +466,14 @@ def read_events(connection: Connection) -> list[Line]:
 	for identifier, name, public_name, priority, start, end, days, empty, not_local in rows:
 		recurrence = ""
 		if isinstance(days, list):
-			day_list = []
+			given = set()
 			for day in days:
-				day_list.append(DAY_NAMES[DAYS.index(str(day))])
+				given.add(DAYS.index(str(day)))
+			# Dans l'ordre de la semaine, du premier jour réglé (https://github.com/dascritch/machincast/issues/762).
+			day_list = []
+			for index in week.ordered_days():
+				if index in given:
+					day_list.append(DAY_NAMES[index])
 			recurrence = ", ".join(day_list)
 		recurring = (isinstance(days, list)) and (days != [])
 		cells = [

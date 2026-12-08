@@ -11,6 +11,7 @@ from machincast.configuration import Configuration, InvalidConfiguration, defaul
 from machincast.i18n import _
 from machincast.log import configure as configure_log
 from machincast.plugins.manifest import BINARIES
+from machincast.shared import week
 
 log = logging.getLogger(__name__)
 
@@ -67,6 +68,8 @@ def launch(
 		return INVALID_CONFIGURATION_CODE
 	# Les fichiers que le binaire crée, et les seuls qu'il touche (https://github.com/dascritch/machincast/issues/652).
 	created_files.use(configuration.path)
+	# Le premier jour de la semaine, pour tout le binaire (https://github.com/dascritch/machincast/issues/762).
+	week.configure(configuration.grid.first_day)
 	given = sys.argv[1:]
 	if arguments is not None:
 		given = list(arguments)

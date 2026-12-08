@@ -490,6 +490,12 @@ msgstr ""
 
 #: machincast/configuration.py
 #, python-brace-format
+msgid "key grid.first_day: unknown “{fetched}”, possible values: {list}"
+msgstr ""
+"clé grid.first_day : « {fetched} » inconnue, valeurs possibles : {list}"
+
+#: machincast/configuration.py
+#, python-brace-format
 msgid ""
 "key silences.threshold: a number of dB from {minimum_silence_threshold:g} "
 "dB included to 0 dB excluded is expected, {threshold:g} found"
@@ -2592,8 +2598,8 @@ msgstr "{date} {year}"
 
 #: machincast/interface/calendar.py
 #, python-brace-format
-msgid "Week from Monday {start} to Sunday {day} {month} {year}"
-msgstr "Semaine du lundi {start} au dimanche {day} {month} {year}"
+msgid "Week from {first_name} {start} to {last_name} {day} {month} {year}"
+msgstr "Semaine du {first_name} {start} au {last_name} {day} {month} {year}"
 
 #: machincast/interface/calendar.py
 #: machincast/webserver/templates/hcalendar.html.jinja
@@ -5915,6 +5921,10 @@ msgid "Blank cards"
 msgstr "Fiches vierges"
 
 #: machincast/interface/preferences.py
+msgid "Grid"
+msgstr "Grille"
+
+#: machincast/interface/preferences.py
 #: install.sh
 msgid "Plugins"
 msgstr "Plugins"
@@ -7089,6 +7099,25 @@ msgstr "date du dernier commit illisible dans {drop} : {error}"
 #: machincast/interface/vu_meter.py
 msgid "Level of each channel, in decibels"
 msgstr "Niveau de chaque canal, en décibels"
+
+#: machincast/interface/week_page.py
+msgid ""
+"The calendars, the cards of the events, the intranet and the documents the "
+"plugins publish show the weeks from this day. Machin player and Machin "
+"webserver take it at their next start."
+msgstr ""
+"Les calendriers, les fiches des événements, l'intranet et les documents que "
+"publient les plugins montrent les semaines depuis ce jour. Machin player et "
+"Machin webserver le prennent à leur prochain démarrage."
+
+#: machincast/interface/week_page.py
+msgid "First day of the week"
+msgstr "Premier jour de la semaine"
+
+#: machincast/interface/week_page.py
+#, python-brace-format
+msgid "That of the system ({day})"
+msgstr "Celui du système ({day})"
 
 #: machincast/interface/window.py
 msgid "🔇 Broadcast stopped"

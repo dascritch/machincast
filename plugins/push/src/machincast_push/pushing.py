@@ -121,10 +121,10 @@ class Pusher:
 	clock: Clock
 	incidents: Incidents
 	grid: Callable[[Connection, int], tuple[Show, ...]] | None = None
-	"""La grille, du lundi de la semaine en cours au dernier de tant de jours à venir, pour les publications de la grille
+	"""La grille, du premier jour de la semaine en cours au dernier de tant de jours à venir, pour les publications de la grille
 	(https://github.com/dascritch/machincast/issues/303, https://github.com/dascritch/machincast/issues/760)."""
 	weeks: Callable[[Connection, int], tuple[Show, ...]] | None = None
-	"""Les semaines entières de la grille horaire, pour tant de jours publiés : du lundi de la semaine en cours au
+	"""Les semaines entières de la grille horaire, pour tant de jours publiés : du premier jour de la semaine en cours au
 	dimanche de celle du dernier jour (https://github.com/dascritch/machincast/issues/760)."""
 	settle: float = SETTLE
 	sent: dict[tuple[str, str, str], bytes] = field(default_factory=dict)

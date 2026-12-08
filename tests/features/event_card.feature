@@ -780,6 +780,42 @@ Fonctionnalité: Fiche d'un événement
 			| 21/10/2026 09:00 | 21/10/2026 09:30 | lundi    | monday    | 2026-10-26 09:00:00+01:00 | 2026-10-26 09:30:00+01:00 |
 			| 21/10/2026 20:00 | 21/10/2026 21:00 | lundi    | monday    | 2026-10-19 20:00:00+02:00 | 2026-10-19 21:00:00+02:00 |
 
+	Plan du scénario: Les cases des jours suivent l'ordre de la semaine, du premier jour réglé
+		https://github.com/dascritch/machincast/issues/762
+
+		Étant donné la semaine commence le <premier>
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Journal »
+		Alors la fiche de l'événement présente les jours dans l'ordre « <ordre> »
+
+		Exemples:
+			| premier  | ordre                                                   |
+			| lundi    | lundi mardi mercredi jeudi vendredi samedi dimanche     |
+			| dimanche | dimanche lundi mardi mercredi jeudi vendredi samedi     |
+
+	Plan du scénario: Un début déjà passé va au premier jour coché de sa semaine, qui commence au premier jour réglé
+		https://github.com/dascritch/machincast/issues/762 : le mercredi 14, coché le dimanche, va au dimanche 18 dans une
+		semaine du lundi au dimanche, au dimanche 11 dans une semaine du dimanche au samedi. Nous sommes le lundi 19.
+
+		Étant donné la semaine commence le <premier>
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Journal »
+		Et je saisis dans la fiche de l'événement :
+			| champ | valeur           |
+			| Début | 14/10/2026 09:00 |
+			| Fin   | 14/10/2026 09:30 |
+		Et je coche « dimanche » dans la fiche de l'événement
+		Et j'enregistre la fiche
+		Alors l'événement « Journal » a en base :
+			| champ           | valeur        |
+			| starts_at       | <premier jour> |
+			| recurrence_days | ['sunday']    |
+
+		Exemples:
+			| premier  | premier jour              |
+			| lundi    | 2026-10-18 09:00:00+02:00 |
+			| dimanche | 2026-10-11 09:00:00+02:00 |
+
 	Scénario: Un événement qui revient finit à « 00:00 le lendemain », et même plus tard, jusqu'à 24 heures après son début
 		https://github.com/dascritch/machincast/issues/671 : « Fin » ne montre que l'heure ; une heure de fin qui ne suit
 		pas celle du début est celle du lendemain, et la fiche le dit à côté.

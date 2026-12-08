@@ -138,6 +138,7 @@ from machincast.interface.sound_card import SoundCard
 from machincast.interface.state import STOP, PlaybackState
 from machincast.interface.tab_manager import ON_AIR, ON_DEMAND, TabManager
 from machincast.interface.ui.main_window import Ui_MainWindow
+from machincast.shared import week
 from machincast.webserver import network
 
 log = logging.getLogger(__name__)
@@ -1394,6 +1395,7 @@ class MainWindow(QMainWindow):
 			plugins=preferences.plugins_enabled(self.configuration),
 			inputs=audio.inputs,
 			blank_cards=preferences.blank_cards(),
+			first_day=preferences.first_day(self.configuration),
 		)
 		# Les plugins proposés, dans les paramètres du service (https://github.com/dascritch/machincast/issues/587).
 		offered: list[plugins_page.Offered] = []
@@ -1507,6 +1509,9 @@ class MainWindow(QMainWindow):
 		self._show_team_link()
 		preferences.define_table_rows(settings.table_rows)
 		preferences.define_blank_cards(settings.blank_cards)
+		# Le premier jour de la semaine vaut aussitôt dans l'interface (https://github.com/dascritch/machincast/issues/762).
+		week.configure(settings.first_day)
+		self.calendar.realign()
 		self.daily = settings.daily
 		new_threshold = settings.silence_threshold != self.silence_threshold
 		self.silence_threshold = settings.silence_threshold

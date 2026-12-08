@@ -63,6 +63,17 @@ Fonctionnalité: Calendrier de l'intranet, en API, en hCalendar et en page, et l
 		Et le « vendredi 20/11 » est aujourd'hui, l'heure actuelle à 10:00
 		Et la page n'a aucun attribut style
 
+	Scénario: La semaine de la page et de l'API commence au premier jour réglé, le dimanche par exemple
+		https://github.com/dascritch/machincast/issues/762
+
+		Étant donné la semaine commence le dimanche
+		Quand je demande à l'API « GET /calendar?week=2026-11-18 »
+		Alors la page est titrée « Semaine du 15/11 au 21/11/2026 »
+		Et la page mène à la semaine précédente « /calendar?week=2026-11-08 » et à la suivante « /calendar?week=2026-11-22 »
+		Et la grille a pour jours « dimanche 15/11 », « lundi 16/11 », « mardi 17/11 », « mercredi 18/11 », « jeudi 19/11 », « vendredi 20/11 », « samedi 21/11 »
+		Quand je demande à l'API « GET /api/v1/calendar »
+		Alors l'API répond 200, avec le calendrier du « 2026-11-15 » au « 2026-11-22 » : « Fil de jour », « Matinale », « Spécial », « Chronique »
+
 	# ─── La lisibilité de la grille (https://github.com/dascritch/machincast/issues/717) ───
 
 	Scénario: Le milieu du texte de chaque heure est sur la ligne de cette heure ; « 00:00 », en haut, sous la sienne

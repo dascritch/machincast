@@ -1,8 +1,9 @@
 """La semaine de la page /calendar en grille horaire, comme le calendrier de l'interface
 (https://github.com/dascritch/machincast/issues/580, machincast.interface.calendar).
 
-- Une colonne par jour, du lundi au dimanche, de 0 h à 24 h, les heures à gauche ; aujourd'hui en gras, et l'heure
-  actuelle d'un trait rouge. La grille montre 12 heures dans sa hauteur, et défile ; le script (static/intranet.js)
+- Une colonne par jour, du premier jour de la semaine au dernier, lundi ou dimanche selon [grid] first_day
+  (https://github.com/dascritch/machincast/issues/762), de 0 h à 24 h, les heures à gauche ; aujourd'hui en gras, et
+  l'heure actuelle d'un trait rouge. La grille montre 12 heures dans sa hauteur, et défile ; le script (static/intranet.js)
   l'ouvre à 07:00 (FIRST_HOUR).
 - Chaque occurrence est un bloc à ses heures, de la couleur de sa priorité : pleine où elle est à l'antenne, estompée
   où un autre événement la couvre, hachurée pour une session sautée. Ceux qui se chevauchent se placent côte à côte
@@ -36,6 +37,7 @@ from typing import Any
 from markupsafe import Markup
 
 from machincast.i18n import _
+from machincast.shared import week as first_day
 from machincast.shared.colours import BLACK, WHITE, mixed, readable_text
 from machincast.shared.grid import DAY_NAMES, RANKS, Priority
 from machincast.shared.side_by_side import columns
@@ -470,14 +472,15 @@ def weeks(
 	*,
 	details: bool = False,
 ) -> list[tuple[str, str]]:
-	"""Les semaines qui touchent les jours du premier au dernier, du lundi au dimanche, chacune son titre
-	(heading(lundi)) et sa grille, avec les sessions de ces jours seulement."""
+	"""Les semaines qui touchent les jours du premier au dernier, du premier jour de la semaine réglé au dernier
+	(https://github.com/dascritch/machincast/issues/762), chacune son titre (heading(premier jour)) et sa grille, avec
+	les sessions de ces jours seulement."""
 	entries = []
 	for session in sessions:
 		if first <= session.start.date() <= last:
 			entries.append(session.entry())
 	found = []
-	start = first - timedelta(days=first.weekday())
+	start = first_day.start(first)
 	while start <= last:
 		found.append((heading(start), week(entries, start, OUTSIDE, details=details)))
 		start += timedelta(days=WEEK)

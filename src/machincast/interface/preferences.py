@@ -76,8 +76,10 @@ from machincast.interface.power_save_switch import PowerSaveSwitch
 from machincast.interface.sound_cards import SoundCards
 from machincast.interface.timeline import Plan, Timeline, demonstration_shape
 from machincast.interface.ui.preferences import Ui_PreferencesWindow
+from machincast.interface.week_page import WeekPage
 from machincast.protection import check_writing
 from machincast.service import ABSENT, ServiceState
+from machincast.shared import week
 from machincast.shared.fades import LABELS, POSITIONS, Position
 from machincast.webserver import network
 
@@ -175,6 +177,8 @@ class Settings:
 	"""audio.inputs : les entrées audio, dans l'ordre (https://github.com/dascritch/machincast/issues/622)."""
 	blank_cards: BlankCards = BlankCards()
 	"""La section [blank_cards] : les valeurs d'une nouvelle fiche (https://github.com/dascritch/machincast/issues/667)."""
+	first_day: str = week.SYSTEM
+	"""grid.first_day : le premier jour de la semaine (https://github.com/dascritch/machincast/issues/762)."""
 	"""backup.directory : où l'export et la maintenance écrivent leur sauvegarde
 	(https://github.com/dascritch/machincast/issues/347)."""
 
@@ -254,6 +258,27 @@ def blank_cards() -> BlankCards:
 def define_blank_cards(blank: BlankCards) -> None:
 	global _blank_cards
 	_blank_cards = blank
+
+
+def _write_grid(document: tomlkit.TOMLDocument, first_day: str) -> None:
+	"""grid.first_day : celui du système ne s'écrit pas dans un fichier qui ne donne pas de section [grid]
+	(https://github.com/dascritch/machincast/issues/762)."""
+	section = document.get("grid")
+	if (section is None) and (first_day == week.SYSTEM):
+		return
+	if section is None:
+		document.add("grid", tomlkit.table())
+		section = document["grid"]
+	assert isinstance(section, tomlkit.items.Table)
+	section["first_day"] = first_day
+
+
+def first_day(path: Path) -> str:
+	"""grid.first_day du fichier ; celui du système s'il ne se lit pas."""
+	try:
+		return load(path).grid.first_day
+	except InvalidConfiguration:
+		return week.SYSTEM
 
 
 def _write_blank_cards(document: tomlkit.TOMLDocument, blank: BlankCards) -> None:
@@ -523,6 +548,7 @@ def write(path: Path, settings: Settings) -> None:
 	dead_air["fallback"] = settings.dead_air.fallback
 	_write_interface(document, settings)
 	_write_blank_cards(document, settings.blank_cards)
+	_write_grid(document, settings.first_day)
 	created_files.write_text(path, tomlkit.dumps(document))
 
 
@@ -665,6 +691,12 @@ class PreferencesWindow(QDialog):
 		if kind == INTERFACE:
 			self.blank_cards_page = BlankCardsPage(all_.blank_cards)
 			ui.pages.addTab(self.blank_cards_page, _("Blank cards"))
+		# Le premier jour de la semaine, dans les paramètres du service (https://github.com/dascritch/machincast/issues/762).
+		self.given_first_day = all_.first_day
+		self.week_page: WeekPage | None = None
+		if kind == SERVICE:
+			self.week_page = WeekPage(all_.first_day)
+			ui.pages.addTab(self.week_page, _("Grid"))
 		# Les plugins, dans les paramètres du service seulement (https://github.com/dascritch/machincast/issues/587).
 		self.enabled_plugins = all_.plugins
 		self.plugins_page: PluginsPage | None = None
@@ -992,7 +1024,13 @@ class PreferencesWindow(QDialog):
 			self._plugins(),
 			self._inputs(),
 			self._blank_cards(),
+			self._first_day(),
 		)
+
+	def _first_day(self) -> str:
+		if self.week_page is None:
+			return self.given_first_day
+		return self.week_page.chosen()
 
 	def _blank_cards(self) -> BlankCards:
 		if self.blank_cards_page is None:

@@ -97,6 +97,16 @@ def displayed_column(interface: Context, column: str, values: str) -> None:
 	assert line_list == NAME.findall(values), lines(interface)
 
 
+@then(parsers.parse("la ligne « {name} » de la liste montre « {value} » dans la colonne « {column} »"))
+def displayed_cell(interface: Context, name: str, value: str, column: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/762"""
+	found = []
+	for line in lines(interface):
+		if line["Nom"] == name:
+			found.append(line[column])
+	assert found == [value], lines(interface)
+
+
 @then(parsers.re(r"la liste montre les titres (?P<titles>.+)"))
 def shown_titles(interface: Context, titles: str) -> None:
 	line_list = []

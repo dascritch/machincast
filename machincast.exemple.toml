@@ -162,6 +162,13 @@ fallback = false
 # sound_start_crossfade = 1.5
 # sound_end_crossfade = 1.5
 
+[grid]
+# The first day of the week, in the calendars, the cards of the events, the intranet and the documents the plugins
+# publish (https://github.com/dascritch/machincast/issues/762). Optional section, like its key: "system", by default,
+# that of the locale of the computer (LC_TIME), Monday for the C or POSIX locale, which says nothing; "monday" or
+# "sunday" impose it. Also set in Machin interface, Fichier → Paramètres du service…, « Grille » page.
+# first_day = "system"
+
 [schedule]
 # The tasks that install.sh --service installs (https://github.com/dascritch/machincast/issues/455). Optional section,
 # like its key. A systemd timer launches the quick indexing every hour; another one checks every quarter of an hour

@@ -399,6 +399,34 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			Bal
 			"""
 
+	Scénario: Une semaine qui commence le dimanche : la grille part du dimanche, et la grille horaire va jusqu'au samedi
+		https://github.com/dascritch/machincast/issues/762 : le premier jour de la semaine réglé, [grid] first_day.
+
+		Étant donné la semaine commence le dimanche
+		Et le répertoire des tests locaux dans le répertoire du scénario
+		Et la destination « agenda », en test local
+		Et la publication « grille », déclenchée par la grille sur 7 jours, vers « agenda », avec le document « grille.html » : « {{ hour_grid() }} »
+		Et la publication « liste », déclenchée par la grille sur 7 jours, vers « agenda », avec le document « liste.txt » : « {% for show in grid() %}{{ show.name }}{{ "\n" }}{% endfor %} »
+		Et dans la base, le spécial « Samedi d'avant », le 2026-11-28 de 20:00 à 22:00
+		Et dans la base, le spécial « Dimanche », le 2026-11-29 de 20:00 à 22:00
+		Et dans la base, le spécial « Bal », le 2026-12-03 de 20:00 à 22:00
+		Et dans la base, le spécial « Samedi suivant », le 2026-12-12 de 20:00 à 22:00
+		Et dans la base, le spécial « Dimanche suivant », le 2026-12-13 de 20:00 à 22:00
+		Quand Machin player relit la grille, le 2026-12-03 à 08:00
+		Alors le répertoire local de « agenda » a bientôt « grille.html », qui contient :
+			| extrait                                                 |
+			| <section class="semaine"><h2>Semaine du 29/11/2026</h2> |
+			| <section class="semaine"><h2>Semaine du 06/12/2026</h2> |
+			| <span class="summary p-name">Dimanche</span>            |
+			| <span class="summary p-name">Samedi suivant</span>      |
+		Et « grille.html » de « agenda » ne contient pas « Samedi d'avant »
+		Et « grille.html » de « agenda » ne contient pas « Dimanche suivant »
+		Et le répertoire local de « agenda » contient bientôt « liste.txt » :
+			"""
+			Dimanche
+			Bal
+			"""
+
 	Scénario: Dans la grille horaire, le bloc d'une émission mène à l'adresse que donne un champ de ses métadonnées
 		https://github.com/dascritch/machincast/issues/761 : hour_grid(link="site") ; seule une adresse http:// ou
 		https:// fait du bloc entier un lien, au nom de l'émission ; une autre valeur est ignorée, sans erreur. Dans un bloc

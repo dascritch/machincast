@@ -18,6 +18,7 @@ from typing import Any
 from urllib.parse import parse_qs
 
 from machincast.i18n import _
+from machincast.shared import week as weeks
 from machincast.shared.colours import event_colour
 from machincast.shared.grid import DAY_NAMES, Planned, Priority, plan, read_grid
 from machincast.webserver import rendering
@@ -41,9 +42,9 @@ def midnight(day: date) -> datetime:
 	return datetime.combine(day, time()).astimezone()
 
 
-def monday(day: date) -> date:
-	"""Le lundi de la semaine de day."""
-	return day - timedelta(days=day.weekday())
+def week_start(day: date) -> date:
+	"""Le premier jour de la semaine de day, lundi ou dimanche (https://github.com/dascritch/machincast/issues/762)."""
+	return weeks.start(day)
 
 
 def _date(given: dict[str, list[str]], name: str) -> date | None:
@@ -63,7 +64,7 @@ def period(query: str, today: date) -> tuple[date, date] | None:
 	except ValueError:
 		return None
 	if first is None:
-		first = monday(today)
+		first = week_start(today)
 	if last is None:
 		last = first + timedelta(days=WEEK)
 	if (last <= first) or ((last - first).days > MAXIMUM_DAYS):
@@ -72,7 +73,7 @@ def period(query: str, today: date) -> tuple[date, date] | None:
 
 
 def week(query: str, today: date) -> date:
-	"""Le lundi de la semaine demandée à la page, ?week=<un jour de la semaine> ; celle de today sinon."""
+	"""Le premier jour de la semaine demandée à la page, ?week=<un jour de la semaine> ; celle de today sinon."""
 	given = parse_qs(query)
 	try:
 		found = _date(given, "week")
@@ -80,7 +81,7 @@ def week(query: str, today: date) -> date:
 		found = None
 	if found is None:
 		found = today
-	return monday(found)
+	return week_start(found)
 
 
 def details(query: str) -> bool:

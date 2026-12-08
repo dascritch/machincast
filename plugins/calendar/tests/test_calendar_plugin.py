@@ -378,3 +378,13 @@ def ticked(context: Context, label: str, state: str) -> None:
 			assert box.isChecked() == (state == "est cochée")
 			return
 	raise AssertionError(label)
+
+
+@then(parsers.parse("« {label} » a pour infobulle « {tooltip} »"))
+def box_tooltip(context: Context, label: str, tooltip: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/762"""
+	for box in _window(context).findChildren(QCheckBox):
+		if box.text() == label:
+			assert box.toolTip() == tooltip
+			return
+	raise AssertionError(label)

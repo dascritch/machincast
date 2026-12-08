@@ -604,3 +604,15 @@ Fonctionnalité: Les émissions en alternance : un événement méta joue, selon
 			| Machin_player    | « grid.substitutions »                                  |
 			| Machin_webserver  | « grid.substitutions »                                  |
 			| Machin_interface | « grid.substitutions », « interface.event_card », « interface.events_list », « interface.grid_check » |
+
+	# ─── Premier jour de la semaine (https://github.com/dascritch/machincast/issues/762) ───
+
+	Plan du scénario: Les jours d'un créneau se disent dans l'ordre de la semaine, du premier jour réglé
+		Étant donné la semaine commence le <premier>
+		Quand le créneau revient le mercredi et le dimanche, de 20:00 à 21:00
+		Alors il se dit « <créneau> »
+
+		Exemples:
+			| premier  | créneau                                 |
+			| lundi    | le mercredi et le dimanche de 20h à 21h |
+			| dimanche | le dimanche et le mercredi de 20h à 21h |
