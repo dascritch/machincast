@@ -22,6 +22,12 @@ Fonctionnalité: Décodage GStreamer isolé (https://github.com/dascritch/machin
 		Quand on décode un fichier inexistant
 		Alors le verdict est erreur
 
+	Scénario: Le DSL distingue l'expiration (timeout)
+		Étant donné un pipeline de décodage decodebin
+		Quand on décode le fichier de test « sain.flac » avec un timeout de 0 seconde
+		Alors le verdict est expiration
+		Et aucun message d'erreur n'est fourni
+
 	# ─── Rapport CI ────────────────────────────────────────────
 
 	Scénario: Le test rapporte la durée et la version GStreamer
@@ -29,3 +35,11 @@ Fonctionnalité: Décodage GStreamer isolé (https://github.com/dascritch/machin
 		Quand on décode le fichier de test « sain.flac »
 		Alors la durée de l'essai est rapportée
 		Et la version de GStreamer est disponible
+
+	# ─── Couverture de remplacement (https://github.com/dascritch/machincast/issues/771) ───
+
+	Ce DSL couvre le scénario BDD « Un sonore joue sur la sortie de la configuration
+	jusqu'au bout » de tests/features/audio_engine.feature, qui décode « sain.flac »
+	sur fakesink et vérifie que la voie est finie. Le retrait de ce scénario BDD
+	interviendra après vérification de cette couverture, lors de la qualification.
+	Les essais matériels restent en qualification.
