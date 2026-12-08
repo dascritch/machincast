@@ -192,6 +192,22 @@ def commands(interface: Context, commands: str) -> None:
 	assert fetched_list == expected_list
 
 
+@then("le VU-mètre de la pré-écoute montre bientôt une crête au-dessus du VU de chaque canal")
+def peaks_shown(interface: Context, qtbot: QtBot) -> None:
+	"""https://github.com/dascritch/machincast/issues/796"""
+	vu_meter = preview_window(interface).vu_meter
+
+	def above() -> bool:
+		if (vu_meter.levels == []) or (len(vu_meter.peaks) != len(vu_meter.levels)):
+			return False
+		for level, peak in zip(vu_meter.levels, vu_meter.peaks, strict=True):
+			if (level <= vu_meter.FLOOR) or (peak <= level):
+				return False
+		return len(vu_meter.maintained) == len(vu_meter.peaks)
+
+	qtbot.waitUntil(above, timeout=DELAY)
+
+
 @when("le VU-mètre de la pré-écoute montre bientôt du son")
 @then("le VU-mètre de la pré-écoute montre bientôt du son")
 def of_sound(interface: Context, qtbot: QtBot) -> None:

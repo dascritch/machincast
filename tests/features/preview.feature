@@ -79,6 +79,15 @@ Fonctionnalité: Pré-écoute d'un sonore
 
 	# ─── Lecteur ───────────────────────────────────────────────
 
+	Scénario: Le VU-mètre de la pré-écoute montre la crête de chaque canal, comme celui de l'imprévu vers un flux
+		https://github.com/dascritch/machincast/issues/796 : le même VU-mètre (machincast.interface.vu_meter), nourri des
+		mêmes relevés de l'élément level, le VU et, par-dessus, le bargraph de crête et son repère.
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Café à minuit »
+		Et je clique sur « Pré-écoute… »
+		Et je lance la pré-écoute
+		Alors le VU-mètre de la pré-écoute montre bientôt une crête au-dessus du VU de chaque canal
+
 	Scénario: La pré-écoute joue le fichier, avec son VU-mètre et ses informations techniques
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche du sonore « Café à minuit »

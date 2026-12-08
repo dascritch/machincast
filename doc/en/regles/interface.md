@@ -139,7 +139,8 @@ Full screens: [spec.md § 8](../spec.md#8-graphical-interface).
 	A modal window at launch goes through `dialogs`, so that the scenarios replace it, including when they launch `Machin_interface` in the process of the tests.
 - Plan for the absence of VU meter (ALSA output) and the absence of duration (streams).
 - On-air VU meter ([#24](https://github.com/dascritch/machincast/issues/24)): `machincast.interface.monitor` reads the monitoring port of the on-air device, never the socket nor Machin player; `monitor_source` is its only factory, shared with the on-air monitor.
-	The `machincast.interface.vu_meter.VuMeter` widget is the only VU meter of the interface, vertical in the On air tab, horizontal in the pre-listen.
+	The `machincast.interface.vu_meter.VuMeter` widget is the only VU meter of the interface, vertical in the On air tab, horizontal in the pre-listen, the audio inputs and the plugins.
+	Its levels are read by `vu_meter.reading`, the VU and the peak of each message of the `level` element, always given together to `VuMeter.display` ([#796](https://github.com/dascritch/machincast/issues/796)).
 	Its layout (`VuMeter.arrangement`, `captions`) is computed apart from its painting, so that the scenarios check where the channels, the scale and its numbers are, without reading pixels.
 	The thresholds of the lights are constants of `monitor`, which the scenarios shorten; on the dummy output, the port is `monitor.DUMMY_SIGNAL`, a test signal that the scenarios choose; on the « dummy output » entry of a PipeWire or PulseAudio output, it is the virtual card where Machin player plays the air (`Audio.monitored_on_air`, [#400](https://github.com/dascritch/machincast/issues/400)): the port and the link of the on-air monitor are always taken from `monitored_on_air`, never from `on_air`.
 	Every capture pipeline stops when its screen closes.

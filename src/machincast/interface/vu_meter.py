@@ -6,6 +6,10 @@ crête, plus clair, et un repère qui garde la plus haute crête PEAK_HOLD secon
 -12 dB, rouge au-delà de -3 dB. Horizontal dans la pré-écoute, vertical dans la colonne de l'onglet Antenne. Un clic
 émet clique : l'onglet Antenne s'en sert pour écouter l'antenne.
 
+Ses niveaux viennent d'un élément level de GStreamer : reading lit chacun de ses messages, le VU (rms) et la crête
+(peak) de chaque canal, pour tout VU-mètre de l'interface et des plugins, l'onglet Antenne, la pré-écoute, les entrées
+audio ou l'imprévu vers un flux (https://github.com/dascritch/machincast/issues/796).
+
 Une échelle en dB (GRADUATIONS) l'accompagne : couché, sous les canaux ; vertical, entre les canaux gauche et droit
 d'un son stéréo, qu'elle sépare, nommés « G » et « D » dessous, ou à droite des canaux sinon. Un nombre qui chevauche
 un autre n'est pas écrit ; 0 et -60 le sont toujours.
@@ -15,6 +19,7 @@ import math
 import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from typing import Protocol
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QMouseEvent, QPainter, QPaintEvent, QPen
@@ -39,6 +44,42 @@ LINE = 3.0
 """Pixels des traits de graduation."""
 GAP = 2.0
 """Pixels entre l'échelle et les barres qui l'entourent."""
+
+
+LEVEL = "level"
+"""Le nom des messages de l'élément level de GStreamer."""
+
+
+class Structure(Protocol):
+	"""Ce que reading lit d'un message de GStreamer (Gst.Structure), sans importer GStreamer."""
+
+	def get_name(self) -> str: ...
+
+	def get_value(self, fieldname: str) -> object: ...
+
+
+@dataclass(frozen=True)
+class Reading:
+	"""Un relevé de l'élément level : le VU (RMS) et la crête de chaque canal, en décibels."""
+
+	levels: list[float]
+	peaks: list[float]
+
+
+def _decibels(value: object) -> list[float]:
+	found = []
+	if isinstance(value, (list, tuple)):
+		for level in value:
+			found.append(float(level))
+	return found
+
+
+def reading(structure: Structure | None) -> Reading | None:
+	"""Le relevé d'un message de l'élément level, ou None pour un autre message
+	(https://github.com/dascritch/machincast/issues/796)."""
+	if (structure is None) or (structure.get_name() != LEVEL):
+		return None
+	return Reading(_decibels(structure.get_value("rms")), _decibels(structure.get_value("peak")))
 
 
 def colour(level: float) -> QColor:

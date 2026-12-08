@@ -24,8 +24,9 @@ from pytestqt.qtbot import QtBot
 from machincast import antenna_port
 from machincast.configuration import Audio
 from machincast.interface import binding, icons, monitor, preview, screen_saver, states
+from machincast.interface import vu_meter as vu_meter_module
 from machincast.interface.monitor import Monitor, monitor_source
-from machincast.interface.vu_meter import VuMeter
+from machincast.interface.vu_meter import Reading, VuMeter
 from tests.interface_steps import Context, actions, window
 from tests.menu_steps import same_icon
 from tests.preview_steps import SIGNALS, home
@@ -857,3 +858,35 @@ def drawn(pendulum: tuple[Pendulum, VuMeter]) -> None:
 	vu_meter = pendulum[1]
 	vu_meter.resize(120, 40)
 	assert not vu_meter.grab().isNull()
+
+
+class _Structure:
+	"""Un message de GStreamer imité : son nom, et les listes rms et peak de l'élément level."""
+
+	def __init__(self, name: str, values: dict[str, list[float]]) -> None:
+		self.name = name
+		self.values = values
+
+	def get_name(self) -> str:
+		return self.name
+
+	def get_value(self, fieldname: str) -> object:
+		return self.values.get(fieldname)
+
+
+@pytest.fixture
+def read_off() -> list[Reading | None]:
+	return []
+
+
+@when(parsers.parse("je lis le message GStreamer « {name} », de VU « {levels} » et de crête « {peaks} »"))
+def read_message(read_off: list[Reading | None], name: str, levels: str, peaks: str) -> None:
+	read_off.append(vu_meter_module.reading(_Structure(name, {"rms": decibels(levels), "peak": decibels(peaks)})))
+
+
+@then(parsers.re(r"le relevé est (?:le VU « (?P<levels>[^»]+) » et la crête « (?P<peaks>[^»]+) »|(?P<empty>vide))$"))
+def read_reading(read_off: list[Reading | None], levels: str | None, peaks: str | None, empty: str | None) -> None:
+	expected = None
+	if (levels is not None) and (peaks is not None):
+		expected = Reading(decibels(levels), decibels(peaks))
+	assert read_off == [expected]

@@ -139,7 +139,8 @@
 	Une fenêtre modale au lancement passe par `dialogs`, pour que les scénarios la remplacent, y compris quand ils lancent `Machin_interface` dans le processus des tests.
 - Prévoir l'absence de VU-mètre (sortie ALSA) et l'absence de durée (streams).
 - VU-mètre de l'antenne ([#24](https://github.com/dascritch/machincast/issues/24)) : `machincast.interface.monitor` lit le port de monitoring du périphérique de l'antenne, jamais la socket ni Machin player ; `monitor_source` en est l'unique fabrique, partagée avec la moniteur de l'antenne.
-	Le widget `machincast.interface.vu_meter.VuMeter` est le seul VU-mètre de l'interface, vertical dans l'onglet Antenne, horizontal dans la pré-écoute.
+	Le widget `machincast.interface.vu_meter.VuMeter` est le seul VU-mètre de l'interface, vertical dans l'onglet Antenne, horizontal dans la pré-écoute, les entrées audio et les plugins.
+	Ses niveaux se lisent par `vu_meter.reading`, le VU et la crête de chaque message de l'élément `level`, toujours passés ensemble à `VuMeter.display` ([#796](https://github.com/dascritch/machincast/issues/796)).
 	Sa disposition (`VuMeter.arrangement`, `captions`) se calcule à part de sa peinture, pour que les scénarios vérifient où sont les canaux, l'échelle et ses nombres, sans lire de pixels.
 	Les seuils des voyants sont des constantes de `monitor`, que les scénarios raccourcissent ; sur la sortie factice, le port est `monitor.DUMMY_SIGNAL`, un signal de test que les scénarios choisissent ; sur l'entrée « sortie factice » d'une sortie PipeWire ou PulseAudio, c'est la carte virtuelle où Machin player joue l'antenne (`Audio.monitored_on_air`, [#400](https://github.com/dascritch/machincast/issues/400)) : le port et le lien de la moniteur de l'antenne se prennent toujours de `monitored_on_air`, jamais de `on_air`.
 	Tout pipeline de capture s'arrête à la fermeture de son écran.

@@ -60,7 +60,7 @@ from machincast.antenna_port import (  # noqa: E402
 )
 from machincast.configuration import VIRTUAL_CARD, VIRTUAL_CARD_DESCRIPTION, Audio  # noqa: E402
 from machincast.i18n import _  # noqa: E402
-from machincast.interface import states  # noqa: E402
+from machincast.interface import states, vu_meter  # noqa: E402
 
 log = logging.getLogger(__name__)
 
@@ -267,11 +267,11 @@ class Monitor(QObject):
 					text = str(error.message)
 				self._unavailable(_("Unavailable: {text}").format(text=text))
 				return
-			structure = message.get_structure()
-			if (message.src == self._level) and (structure is not None) and (structure.get_name() == "level"):
+			found = vu_meter.reading(message.get_structure())
+			if (message.src == self._level) and (found is not None):
 				self._read_off_levels = self.clock()
 				self._count_reading()
-				self.note(list((structure.get_value("rms")) or ([])), list((structure.get_value("peak")) or ([])))
+				self.note(found.levels, found.peaks)
 		if (self._read_off_levels is not None) and (self.clock() - self._read_off_levels >= FREEZE_DELAY):
 			self._unavailable(FROZEN)
 			return
