@@ -85,6 +85,13 @@ CORE: dict[str, str] = {
 		"“identifiers” (the selection, or the clicked line), “clicked” and “parent”: the plugin adds its entries "
 		"to the menu (https://github.com/dascritch/machincast/issues/591)"
 	),
+	"interface.wave_tint": (
+		"asked by Machin interface each time it builds the waveform of a file, without data: the plugin answers a "
+		"machincast.interface.wave_tint.WaveTint, the frequency bands in Hz whose level the waveform measures by FFT, "
+		"and the colour it gives to each column of the timeline from the level of its bands, drawn with the opacities "
+		"of the peaks and of the mean level; without answer, the waveform is grey "
+		"(https://github.com/dascritch/machincast/issues/807)"
+	),
 	"player.before_choice": (
 		"asked by Machin player before each sound chosen in the list of the active event, forecast of the coming "
 		"sounds included, with “instant”, “connection”, “event”, “priority”, the candidate “sound”, its “bank”, "

@@ -50,6 +50,7 @@ Chacun a son guide :
 | [Station ID](../../../plugins/timely_station_id/doc/station-id.md) | Un station ID environ tous les quarts d'heure. |
 | [Audit des rotations](../../../plugins/rotation_audit/doc/rotations.md) | Le temps entre deux passages d'un même titre de chaque banque, comparé à la rotation visée. |
 | [Un emoji pour une banque](../../../plugins/bank_as_an_emoji/doc/banque-emoji.md) | Un emoji au début du nom d'une banque. |
+| [Formes d'onde arc-en-ciel](../../../plugins/rainbow_waveforms/doc/arc-en-ciel.md) | La forme d'onde colorée par les fréquences du sonore. |
 
 ## Une règle à retenir : les fichiers ne sont jamais touchés
 

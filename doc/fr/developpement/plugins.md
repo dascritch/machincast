@@ -383,6 +383,33 @@ Les points notifiés sont appelés dans le fil des plugins : ils ne touchent pas
 - « interface.cut_menu » est demandé à chaque construction du sous-menu « Couper » de l'antenne, dans le menu « Diffusion » comme au clic droit sur un sonore de l'onglet Antenne, avec `menu`, `connection`, `parent`, `modified_grid()`, qui fait relire la grille à Machin player, `announce(texte)`, qui écrit dans la barre d'état, et `preview(sonore)`, qui ouvre la pré-écoute d'un sonore : le plugin ajoute ses entrées au menu ([#473](https://github.com/dascritch/machincast/issues/473)).
 - Le menu « Plugins » ouvre sa fenêtre et ses réglages (ci-dessous) ; « interface.plugin_notice » est demandé à chaque ouverture de ce menu, sans données : le plugin répond un court texte, ce qui demande d'agir dans sa fenêtre, que son entrée montre après son nom, avec l'icône d'avertissement, ou `None` ou un texte vide quand il n'a rien à signaler ([#781](https://github.com/dascritch/machincast/issues/781)). Il est demandé dans le fil de l'interface, à chaque ouverture du menu : il répond vite, sans réseau.
 
+## Teinter la forme d'onde d'un fichier
+
+([#807](https://github.com/dascritch/machincast/issues/807), `machincast.interface.wave_tint`)
+
+Le point du cœur « interface.wave_tint » est demandé par Machin interface, sans donnée, à la construction de chaque forme d'onde, dans la pré-écoute, la fiche d'un sonore et l'onglet Antenne.
+Le plugin répond une `machincast.interface.wave_tint.WaveTint` :
+
+```python
+from machincast.interface.wave_tint import WaveTint
+
+
+def register(plugin):
+	plugin.on("interface.wave_tint", lambda data: WaveTint(((0.0, 250.0), (250.0, 4000.0)), couleur))
+
+
+def couleur(niveaux, texte):
+	"""niveaux : celui de chaque bande ; texte : la couleur du dessin sans plugin. Rend une QColor."""
+	return texte
+```
+
+- `bands` : les bandes de fréquences dont le plugin veut le niveau, en hertz, de la borne basse comprise à la borne haute exclue ; au plus 24 kHz.
+- `colour(niveaux, texte)` : la couleur d'une colonne de la frise, d'après le niveau moyen de chaque bande, dans l'ordre des bandes, des mesures qui y tombent, et la couleur du texte, celle du dessin sans plugin.
+	La frise la dessine aux opacités de ses deux courbes, crêtes et niveau moyen : le plugin donne la teinte, non la luminosité.
+	Elle est appelée dans le fil de l'interface, une fois par colonne, puis gardée : elle répond vite, sans réseau ; son échec est consigné, et la forme d'onde redevient grise.
+- Le niveau d'une bande est mesuré par FFT, à 62,5 Hz par bande : une bande plus étroite est sans effet.
+- La première réponse valide l'emporte ; sans réponse, la forme d'onde est grise.
+
 ## Les points d'entrée d'un nouveau plugin
 
 À la création de chaque plugin, la liste des points d'entrée qu'il propose est revue avec le responsable du projet ([#348](https://github.com/dascritch/machincast/issues/348)) : menu général, menu contextuel, section d'une fiche, vérification avant l'enregistrement, points de Machin player, de Machin indexer ou de Machin webserver, `log_incident`, et les points qu'il déclare pour d'autres plugins (`plugin.declare`).

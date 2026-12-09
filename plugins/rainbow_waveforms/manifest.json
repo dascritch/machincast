@@ -1,0 +1,13 @@
+{
+	"name": "rainbow_waveforms",
+	"version": "0.1.0",
+	"description": "Rainbow waveforms: each column of the waveform of a sound takes the colour of its frequencies, bass in red, mids in green, treble in blue",
+	"machincast": ">=0.9",
+	"binaries": ["Machin_interface"],
+	"l10n": {
+		"fr": {
+			"name": "Formes d'onde arc-en-ciel",
+			"description": "Chaque colonne de la forme d'onde d'un sonore prend la couleur de ses fréquences : graves en rouge, médiums en vert, aigus en bleu"
+		}
+	}
+}
