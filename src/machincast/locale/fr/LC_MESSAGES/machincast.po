@@ -7105,6 +7105,10 @@ msgid "default"
 msgstr "défaut"
 
 #: machincast/interface/timeline.py
+msgid "install gstreamer1.0-plugins-good"
+msgstr "installer gstreamer1.0-plugins-good"
+
+#: machincast/interface/timeline.py
 msgid "File timeline"
 msgstr "Frise du fichier"
 
@@ -7169,6 +7173,11 @@ msgstr "silence de fin"
 #, python-brace-format
 msgid "{text} · silences never measured"
 msgstr "{text} · silences jamais mesurés"
+
+#: machincast/interface/timeline.py
+msgid "the tint of the waveform failed: the waveform is drawn in grey"
+msgstr ""
+"la teinte de la forme d'onde a échoué : la forme d'onde est dessinée en gris"
 
 #: machincast/interface/timeline.py
 msgid "at the detected start"
@@ -7246,6 +7255,12 @@ msgstr "date du dernier commit illisible dans {drop} : {error}"
 #: machincast/interface/vu_meter.py
 msgid "Level of each channel, in decibels"
 msgstr "Niveau de chaque canal, en décibels"
+
+#: machincast/interface/wave_tint.py
+#, python-brace-format
+msgid "plugin “{plugin}”: a valid tint of the waveform is expected"
+msgstr ""
+"plugin « {plugin} » : une teinte valide de la forme d'onde est attendue"
 
 #: machincast/interface/week_page.py
 msgid ""

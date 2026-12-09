@@ -139,12 +139,30 @@ def generate_silences(
 ) -> Path:
 	"""Écrit en FLAC un son mono fait de morceaux de sinusoïde (SILENCES par défaut), chacun aligné sur l'échantillon :
 	durée en secondes et amplitude crête. frequence : d'échantillonnage, plus basse pour un long fichier vite écrit."""
-	Gst.init(None)
 	samples = bytearray()
 	for seconds, amplitude in pieces:
 		for index in range(round(seconds * frequency)):
 			value = round(amplitude * 32767 * math.sin(2 * math.pi * 440 * index / frequency))
 			samples += struct.pack("<h", value)
+	return _write_flac(path, bytes(samples), frequency)
+
+
+def generate_tones(path: Path, pieces: tuple[tuple[float, ...], ...], frequency: int = FREQUENCY) -> Path:
+	"""Écrit en FLAC un son mono fait de morceaux de sons purs, l'un après l'autre, à mi-amplitude en tout : la durée en
+	secondes de chacun, suivie de la hauteur en hertz de chaque son pur qui y est mêlé, à parts égales, pour mesurer la
+	forme d'onde par bandes de fréquences (https://github.com/dascritch/machincast/issues/807)."""
+	samples = bytearray()
+	for seconds, *pitches in pieces:
+		for index in range(round(seconds * frequency)):
+			value = 0.0
+			for pitch in pitches:
+				value += 0.5 / len(pitches) * math.sin(2 * math.pi * pitch * index / frequency)
+			samples += struct.pack("<h", round(value * 32767))
+	return _write_flac(path, bytes(samples), frequency)
+
+
+def _write_flac(path: Path, samples: bytes, frequency: int) -> Path:
+	Gst.init(None)
 	pipeline = Gst.parse_launch(
 		f"appsrc name=source format=time caps=audio/x-raw,format=S16LE,layout=interleaved,rate={frequency},channels=1"
 		" ! audioconvert ! flacenc ! filesink name=fichier"
@@ -154,7 +172,7 @@ def generate_silences(
 	assert (source is not None) and (file is not None)
 	file.set_property("location", str(path))
 	pipeline.set_state(Gst.State.PLAYING)
-	buffer = Gst.Buffer.new_wrapped(bytes(samples))
+	buffer = Gst.Buffer.new_wrapped(samples)
 	buffer.pts = 0
 	buffer.duration = round(len(samples) / 2 / frequency * Gst.SECOND)
 	source.emit("push-buffer", buffer)

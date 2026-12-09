@@ -12,6 +12,8 @@ La frise remplace la barre de position de la pré-écoute d'un fichier. Elle s'�
 - FormeDOnde : la forme d'onde, calculée en tâche de fond par un pipeline GStreamer à part (uridecodebin, level,
   fakesink sans synchronisation : aussi vite que le décodage). Le minuteur de la pré-écoute relève son bus : rien ne
   bloque l'interface, et la forme apparaît au fil du décodage. Le fichier n'est que lu.
+  Quand un plugin teinte la forme d'onde (machincast.interface.wave_tint, https://github.com/dascritch/machincast/issues/807),
+  le pipeline passe aussi par l'élément « spectrum » : le niveau de chaque bande de fréquences qu'il demande, par FFT.
 - Frise : le dessin. La forme d'onde, les silences hachurés (hachures pleines s'ils sont retirés à l'antenne, pâles
   s'ils y sont joués), les fondus en rampes, la tête de lecture. Un clic, ou un glissement relâché, demande une position
   (placee) ; au clavier, les flèches déplacent d'une seconde. L'infobulle nomme la zone sous la souris, ou l'instant.
@@ -20,7 +22,9 @@ La frise remplace la barre de position de la pré-écoute d'un fichier. Elle s'�
   Le début ne passe jamais après la fin, ni la fin avant le début (moved_slider).
 """
 
+import logging
 import math
+import re
 from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
@@ -50,7 +54,7 @@ from PySide6.QtWidgets import QSizePolicy, QToolTip, QWidget  # noqa: E402
 
 from machincast.configuration import Crossfades  # noqa: E402
 from machincast.i18n import _, decimal  # noqa: E402
-from machincast.interface import cartouche, states  # noqa: E402
+from machincast.interface import cartouche, states, wave_tint  # noqa: E402
 from machincast.interface.queries import sounds as queries  # noqa: E402
 from machincast.shared.fades import (  # noqa: E402
 	DEFAULT_ENTRY,
@@ -71,9 +75,18 @@ MINIMAL_STEP = 0.01
 """Secondes de la plus courte mesure de la forme d'onde, celle des fichiers courts."""
 STEP_WITHOUT_DURATION = 0.05
 """Secondes d'une mesure, quand la durée du fichier n'est pas connue."""
+SPECTRUM_RATE = 48000
+"""Hertz d'échantillonnage où se mesure le spectre : sa moitié, 24 kHz, couvre toutes les bandes demandées."""
+SPECTRUM_BANDS = 385
+"""Bandes de l'élément « spectrum » : 384 intervalles de 62,5 Hz sur 24 kHz, le premier centré sur le continu."""
+SPECTRUM_THRESHOLD = -90
+"""Décibels sous lesquels l'élément « spectrum » ne mesure plus rien : une bande vide en donne autant."""
+SPECTRUM_MAGNITUDE = re.compile(r"magnitude=\(float\)\{([^}]*)\}")
+"""La liste des magnitudes d'un message « spectrum », dans son texte : PyGObject ne sait pas lire un GstValueList."""
 HEIGHT = 72
 """Points de la frise en hauteur."""
 UNAVAILABLE = _("Waveform unavailable:")
+log = logging.getLogger(__name__)
 LEGEND_MARGIN = cartouche.MARGIN
 """Points autour du texte de la légende, sur son fond : celui d'un cartouche
 (https://github.com/dascritch/machincast/issues/793)."""
@@ -400,7 +413,8 @@ DEMONSTRATION_REPORT = 0.6
 
 class WaveShape:
 	"""La forme d'onde d'un fichier : le niveau crête et le niveau moyen (RMS) de chaque mesure, de 0 à 1, calculés en
-	tâche de fond (https://github.com/dascritch/machincast/issues/223)."""
+	tâche de fond (https://github.com/dascritch/machincast/issues/223) ; et, si un plugin la teinte, le niveau de
+	chaque bande de fréquences (https://github.com/dascritch/machincast/issues/807)."""
 
 	def __init__(self, path: Path, duration: float | None) -> None:
 		Gst.init(None)
@@ -412,11 +426,20 @@ class WaveShape:
 		self.peaks: list[float] = []
 		self.means: list[float] = []
 		"""Niveau moyen de chaque mesure, au rang de sa crête."""
+		self.tint = wave_tint.asked()
+		"""La teinte que donne un plugin, demandée une fois : None sans plugin, la forme d'onde est alors grise."""
+		self.bands: list[tuple[float, ...]] = []
+		"""Le niveau de chaque bande de fréquences de la teinte, de 0 vers le haut, de chaque mesure : vide sans teinte."""
+		self._ranges: list[list[int]] = []
+		"""Les bandes de l'élément « spectrum » de chaque bande de la teinte, d'après leur fréquence centrale."""
+		if self.tint is not None:
+			self._ranges = _spectrum_ranges(self.tint.bands)
 		self.finished = False
 		"""Le calcul est fini : tout le fichier est mesuré, ou une erreur l'a arrêté."""
 		self.error: str | None = None
 		self._pipeline: Gst.Element | None = None
 		self._level: Gst.Element | None = None
+		self._spectrum: Gst.Element | None = None
 		self._piloted: states.Pilot | None = None
 
 	def start(self) -> None:
@@ -424,7 +447,15 @@ class WaveShape:
 		if not self.path.is_file():
 			self._fail(_("file not found, {path}").format(path=self.path))
 			return
-		pipeline = Gst.parse_launch("uridecodebin name=source ! audioconvert ! level name=niveau ! fakesink sync=false")
+		description = "uridecodebin name=source ! audioconvert ! level name=niveau ! fakesink sync=false"
+		if self.tint is not None:
+			# Le niveau reste mesuré avant le rééchantillonnage : ses crêtes et sa moyenne sont celles du fichier.
+			description = (
+				"uridecodebin name=source ! audioconvert ! level name=niveau ! audioresample"
+				f" ! audio/x-raw,rate={SPECTRUM_RATE} ! spectrum name=spectre bands={SPECTRUM_BANDS}"
+				f" threshold={SPECTRUM_THRESHOLD} ! fakesink sync=false"
+			)
+		pipeline = Gst.parse_launch(description)
 		assert isinstance(pipeline, Gst.Bin)
 		source, level = pipeline.get_by_name("source"), pipeline.get_by_name("niveau")
 		assert (source is not None) and (level is not None), _("install gstreamer1.0-plugins-base and -good")
@@ -432,6 +463,12 @@ class WaveShape:
 		level.set_property("interval", round(self.step * Gst.SECOND))
 		level.set_property("post-messages", True)
 		self._pipeline, self._level = pipeline, level
+		if self.tint is not None:
+			spectrum = pipeline.get_by_name("spectre")
+			assert spectrum is not None, _("install gstreamer1.0-plugins-good")
+			spectrum.set_property("interval", round(self.step * Gst.SECOND))
+			spectrum.set_property("post-messages", True)
+			self._spectrum = spectrum
 		self._piloted = states.Pilot(pipeline)
 		self._piloted.to(Gst.State.PLAYING)
 
@@ -455,12 +492,14 @@ class WaveShape:
 				return True
 			if (message.type == Gst.MessageType.ELEMENT) and (message.src == self._level):
 				new_list = (self._measure(message.get_structure())) or (new_list)
+			if (message.type == Gst.MessageType.ELEMENT) and (message.src == self._spectrum):
+				new_list = (self._measure_bands(message.get_structure())) or (new_list)
 		return new_list
 
 	def halt(self) -> None:
 		if self._piloted is not None:
 			self._piloted.switch_off()
-		self._pipeline, self._piloted, self._level = None, None, None
+		self._pipeline, self._piloted, self._level, self._spectrum = None, None, None, None
 
 	def covered(self) -> float:
 		"""Secondes du fichier déjà mesurées."""
@@ -496,6 +535,39 @@ class WaveShape:
 		self.peaks.append(_amplitude(peak))
 		self.means.append(min(self.peaks[-1], _amplitude(mean)))
 		return True
+
+	def _measure_bands(self, structure: Gst.Structure | None) -> bool:
+		"""Le niveau de chaque bande de la teinte : la racine de la puissance des bandes du spectre qui y tombent, sans
+		celle du seuil de mesure, qu'une bande vide donne aussi."""
+		if (structure is None) or (structure.get_name() != "spectrum"):
+			return False
+		found = SPECTRUM_MAGNITUDE.search(structure.to_string())
+		if found is None:
+			return False
+		magnitudes = found.group(1).split(",")
+		floor = 10 ** (SPECTRUM_THRESHOLD / 10)
+		levels = []
+		for inside in self._ranges:
+			power = 0.0
+			for index in inside:
+				power += max(0.0, 10 ** (float(magnitudes[index]) / 10) - floor)
+			levels.append(math.sqrt(power))
+		self.bands.append(tuple(levels))
+		return True
+
+
+def _spectrum_ranges(bands: tuple[tuple[float, float], ...]) -> list[list[int]]:
+	"""Les bandes de l'élément « spectrum » qui tombent dans chaque bande de fréquences : celles dont la fréquence
+	centrale est de la borne basse comprise à la borne haute exclue."""
+	width = SPECTRUM_RATE / 2 / (SPECTRUM_BANDS - 1)
+	ranges: list[list[int]] = []
+	for low, high in bands:
+		inside = []
+		for index in range(SPECTRUM_BANDS):
+			if low <= index * width < high:
+				inside.append(index)
+		ranges.append(inside)
+	return ranges
 
 
 def _amplitude(levels: object) -> float:
@@ -549,6 +621,8 @@ class Timeline(QWidget):
 		self._drawn: dict[str, tuple[tuple[object, ...], list[float]]] = {}
 		"""Les colonnes déjà calculées des crêtes et du niveau moyen, avec ce dont elles dépendent : un dessin sans
 		nouvelle mesure ne reparcourt pas la forme d'onde (https://github.com/dascritch/machincast/issues/567)."""
+		self._tinted: tuple[tuple[object, ...], list[QColor]] | None = None
+		"""Les couleurs déjà calculées des colonnes, avec ce dont elles dépendent, comme _drawn."""
 		self.head: float | None = None
 		"""La tête de lecture, en secondes du fichier ; None : pas de lecture."""
 		self.legend = ""
@@ -827,9 +901,62 @@ class Timeline(QWidget):
 		self._drawn[kind] = (key, heights[:last])
 		return heights[:last]
 
+	def tint_columns(self, base: QColor) -> list[QColor]:
+		"""La couleur de chaque colonne de points, que le plugin donne d'après le niveau moyen de chaque bande des
+		mesures qui y tombent (https://github.com/dascritch/machincast/issues/807) ; base, celle du dessin sans
+		plugin, est celle des colonnes sans mesure de bande. Vide sans teinte, ou si le plugin échoue : la forme d'onde
+		redevient grise."""
+		shape = self.shape
+		if (shape is None) or (shape.tint is None) or (not shape.bands):
+			return []
+		key = (shape, len(shape.bands), self.width(), self.extent(), base.rgba())
+		if (self._tinted is not None) and (self._tinted[0] == key):
+			return self._tinted[1]
+		count = len(shape.tint.bands)
+		columns = max(1, self.width())
+		sums: list[list[float]] = []
+		for _column in range(columns):
+			sums.append([0.0] * count)
+		measured = [0] * columns
+		for index, levels in enumerate(shape.bands):
+			left = min(columns - 1, int(self.seconds_to_x(index * shape.step)))
+			right = max(left + 1, min(columns, math.ceil(self.seconds_to_x((index + 1) * shape.step))))
+			for column in range(left, right):
+				measured[column] += 1
+				for band, level in enumerate(levels):
+					sums[column][band] += level
+		last = min(columns, math.ceil(self.seconds_to_x(shape.covered())))
+		colours: list[QColor] = []
+		try:
+			for column in range(last):
+				colour = base
+				if measured[column] > 0:
+					means = []
+					for total in sums[column]:
+						means.append(total / measured[column])
+					colour = shape.tint.colour(means, base)
+				colours.append(colour)
+		except Exception:
+			log.exception(_("the tint of the waveform failed: the waveform is drawn in grey"))
+			shape.tint = None
+			return []
+		self._tinted = (key, colours)
+		return colours
+
 	def _draw_shape(self, painter: QPainter, colour: QColor) -> None:
 		"""Les crêtes, pâles, puis par-dessus le niveau moyen, plus foncé
-		(https://github.com/dascritch/machincast/issues/223)."""
+		(https://github.com/dascritch/machincast/issues/223) ; chaque colonne de la couleur d'un plugin, aux mêmes
+		opacités, s'il teinte la forme d'onde (https://github.com/dascritch/machincast/issues/807)."""
+		tints = self.tint_columns(colour)
+
+		def draw_tinted(heights: list[float], opacity: int) -> None:
+			middle = self.height() / 2
+			half = middle - 2
+			painter.setPen(Qt.PenStyle.NoPen)
+			for x, height in enumerate(heights):
+				tint = QColor(tints[x])
+				tint.setAlpha(opacity)
+				painter.fillRect(QRectF(x, middle - height * half, 1, 2 * height * half), tint)
 
 		def draw_heights(heights: list[float], opacity: int) -> None:
 			if not heights:
@@ -849,7 +976,10 @@ class Timeline(QWidget):
 			painter.drawPolygon(QPolygonF(top + bottom))
 
 		for heights, opacity in ((self.columns(), PEAK_OPACITY), (self.medium_columns(), MEAN_OPACITY)):
-			draw_heights(heights, opacity)
+			if len(tints) == len(heights):
+				draw_tinted(heights, opacity)
+			else:
+				draw_heights(heights, opacity)
 
 	def _draw_areas(self, painter: QPainter, colour: QColor) -> None:
 		"""Les silences : hachures pleines et voile s'ils sont retirés à l'antenne, hachures pâles sans voile s'ils y

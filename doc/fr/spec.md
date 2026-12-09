@@ -2677,3 +2677,21 @@ Guide du développeur : [Écrire un plugin](developpement/plugins.md).
 - Au point « interface.plugin_window », sa fenêtre (`machincast_metadata.settings`) : le tableau des champs, nom interne, type, « Valeur de la radio si manquante » et valeur de la radio, « ➕ Ajouter un champ », « ➖ Retirer le champ », « Choisir l'image… » pour la valeur de la radio d'un champ image, copiée sous `<champ>-radio<extension>`, et « Répertoire des documents » ; « Enregistrer » refuse un nom interne invalide ou en double et une valeur de la radio invalide, puis écrit tout dans une transaction : un champ retiré quitte les émissions qui avaient une valeur pour lui.
 - Le push ([§ 14.14](#1414-le-push-des-informations-de-lantenne)) les écrit par `event(0).metadata.podcast` et `show.metadata.podcast`, le calendrier ([§ 14.16](#1416-le-calendrier)) les exporte, champ par champ.
 - Ses textes ont leur propre traduction (`machincast_metadata.texts`) ; ses scénarios, dans `plugins/metadata/tests/`, reprennent les fixtures du cœur.
+
+### 14.18 Les formes d'onde arc-en-ciel
+
+([#807](https://github.com/dascritch/machincast/issues/807), `plugins/rainbow_waveforms`, guide : [plugins/rainbow_waveforms/doc/arc-en-ciel.md](../../plugins/rainbow_waveforms/doc/arc-en-ciel.md))
+
+- Le point du cœur « interface.wave_tint » est demandé, sans donnée, à la construction de chaque forme d'onde de Machin interface (`machincast.interface.timeline.WaveShape` : la pré-écoute, la fiche d'un sonore et l'onglet Antenne).
+	Le plugin répond une `machincast.interface.wave_tint.WaveTint` : ses bandes de fréquences, en hertz, de la borne basse comprise à la borne haute exclue, et la couleur qu'il donne à une colonne de la frise d'après le niveau de chaque bande et la couleur du texte.
+	La première réponse valide l'emporte ; une autre est consignée, et laissée.
+- Avec une teinte, la forme d'onde mesure, en plus de ses crêtes et de son niveau moyen, le niveau de chaque bande de chaque mesure, par FFT : l'élément `spectrum` de GStreamer, à 48 kHz et 385 bandes, soit 62,5 Hz par bande, dans le même pipeline que le niveau, qui reste mesuré avant le rééchantillonnage.
+	Le niveau d'une bande est la racine de la puissance des bandes du spectre dont la fréquence centrale y tombe, sans celle du seuil de mesure (`WaveShape.bands`).
+	Sans réponse au point, la forme d'onde ne mesure aucune bande, et la frise la dessine comme avant, en gris.
+- La frise colore chaque colonne de la couleur du plugin, d'après la moyenne des niveaux des mesures qui y tombent (`Timeline.tint_columns`), avec les opacités des deux courbes, crêtes puis niveau moyen par-dessus : la hauteur et la luminosité ne changent pas.
+	Une colonne sans mesure de bande prend la couleur du texte ; un plugin dont la couleur échoue est consigné, et la forme d'onde redevient grise.
+- Le plugin s'accroche à `Machin_interface`, sans table, colonne ni réglage.
+	Il demande trois bandes, de 0 à 250 Hz, de 250 Hz à 4 kHz et de 4 à 20 kHz, dont les niveaux sont le rouge, le vert et le bleu d'une couleur, rapportés au plus fort (`machincast_rainbow_waveforms.colours`).
+	La teinte est celle de cette couleur ; la saturation est ce que le plus faible des trois laisse au plus fort ; la colonne est la couleur pleine de cette teinte, mêlée à celle du texte selon la saturation.
+	Une colonne silencieuse, ou aux trois niveaux égaux, garde la couleur du texte.
+- Ses scénarios, dans `plugins/rainbow_waveforms/tests/`, reprennent les fixtures du cœur ; ceux du point, dans `tests/features/wave_tint.feature`.
