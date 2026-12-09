@@ -29,11 +29,13 @@ from PySide6.QtGui import QPageLayout, QPageSize, QPdfWriter, QTextDocument
 
 from machincast import templating
 from machincast.i18n import current, short_date
+from machincast.interface.typical_week import EVERY_WEEK
+from machincast.shared import week as first_day
 from machincast.shared.grid import DAY_NAMES
 from machincast.webserver import hour_grid
 from machincast.webserver.hour_grid import Exported
-from machincast_calendar import printing
-from machincast_calendar.planning import CSV, HTML, WEEK, Options, Session
+from machincast_calendar import planning, printing
+from machincast_calendar.planning import CSV, DAY, HTML, TYPICAL, Options, Session
 from machincast_calendar.texts import t
 
 TEMPLATES = templating.Templates("machincast_calendar", gettext=t)
@@ -81,9 +83,11 @@ def _days(options: Options) -> list[date]:
 
 
 def _by_day(sessions: Iterable[Session]) -> dict[date, list[Session]]:
+	"""Les sessions par jour du calendrier : à 4 h, une session de 2 h le lundi est du dimanche
+	(https://github.com/dascritch/machincast/issues/817)."""
 	found: dict[date, list[Session]] = {}
 	for session in sessions:
-		found.setdefault(session.start.date(), []).append(session)
+		found.setdefault(first_day.grid_day(session.start), []).append(session)
 	return found
 
 
@@ -95,7 +99,10 @@ def day_title(day: date) -> str:
 
 def _exported(session: Session, options: Options) -> Exported:
 	"""La session dans la grille horaire de l'intranet : son nom avec ses mentions, sa couleur, annulée hachurée, et ses
-	métadonnées sous son nom."""
+	métadonnées sous son nom, après sa récurrence dans la semaine type quand ce n'est pas chaque semaine."""
+	values = _metadata(session, options)
+	if (session.rhythm is not None) and (session.rhythm != EVERY_WEEK):
+		values.insert(0, session.rhythm)
 	colour = None
 	if options.colours:
 		colour = session.colour
@@ -107,7 +114,7 @@ def _exported(session: Session, options: Options) -> Exported:
 		end=session.end.astimezone(),
 		colour=colour,
 		skipped=session.cancelled,
-		metadata=tuple(_metadata(session, options)),
+		metadata=tuple(values),
 	)
 
 
@@ -124,6 +131,23 @@ def grid_document(sessions: list[Session], options: Options, station: str = "") 
 	return hour_grid.document(
 		heading(options, station),
 		hour_grid.weeks(exported_list, options.first, options.last, week_title, details=options.details),
+		current(),
+	)
+
+
+def typical_document(sessions: list[Session], options: Options, station: str = "") -> str:
+	"""La semaine type en grille horaire, comme celle de l'interface : toute la grille, sans dates
+	(machincast.webserver.hour_grid.typical_week, https://github.com/dascritch/machincast/issues/817)."""
+	exported_list = []
+	for session in sessions:
+		exported_list.append(_exported(session, options))
+	name = t("Typical week")
+	found = name
+	if station != "":
+		found = f"{station} — {name}"
+	return hour_grid.document(
+		found,
+		hour_grid.typical_week(exported_list, planning.typical_days()[0], name, details=options.details),
 		current(),
 	)
 
@@ -157,7 +181,9 @@ def _day_session(session: Session, options: Options) -> dict[str, object]:
 def html_text(sessions: list[Session], options: Options, station: str = "") -> str:
 	"""Le planning en HTML, par semaine, ou par jour, du gabarit days.html.jinja
 	(https://github.com/dascritch/machincast/issues/736)."""
-	if options.layout == WEEK:
+	if options.layout == TYPICAL:
+		return typical_document(sessions, options, station)
+	if options.layout != DAY:
 		return grid_document(sessions, options, station)
 	by_day = _by_day(sessions)
 	days = []
@@ -170,7 +196,8 @@ def html_text(sessions: list[Session], options: Options, station: str = "") -> s
 
 
 def csv_text(sessions: list[Session], options: Options) -> str:
-	"""Le planning en CSV, une session par ligne."""
+	"""Le planning en CSV, une session par ligne ; son jour est celui du calendrier : à 4 h, une session de 2 h le lundi
+	est du dimanche (https://github.com/dascritch/machincast/issues/817), ses heures restent celles de l'horloge."""
 	written = io.StringIO()
 	writer = csv.writer(written, delimiter=";", lineterminator="\n")
 	writer.writerow(
@@ -198,7 +225,7 @@ def csv_text(sessions: list[Session], options: Options) -> str:
 			cancelled = t("yes")
 		writer.writerow(
 			[
-				session.start.date().isoformat(),
+				first_day.grid_day(session.start).isoformat(),
 				f"{session.start:%H:%M}",
 				f"{session.end:%H:%M}",
 				session.name(options.names),
@@ -248,6 +275,6 @@ def exported(sessions: list[Session], options: Options, station: str = "") -> by
 	document = html_text(sessions, options, station)
 	if options.format == HTML:
 		return document.encode("utf-8")
-	if options.layout == WEEK:
+	if options.layout != DAY:
 		return printing.pdf_of_page(document)
 	return pdf_bytes(document, options)

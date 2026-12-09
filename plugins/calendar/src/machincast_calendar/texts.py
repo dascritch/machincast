@@ -10,6 +10,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Metadata to show": "Métadonnées à montrer",
 		"By week": "Par semaine",
 		"By day": "Par jour",
+		"Typical week": "Semaine type",
 		"Public names": "Noms publics",
 		"Internal names": "Noms internes",
 		"Include the cancelled sessions, marked “(cancelled)”": "Inclure les sessions annulées, marquées « (annulée) »",

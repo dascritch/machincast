@@ -440,13 +440,15 @@ def grid_shows(connection: Connection, now: datetime, days: int = GRID_DAYS) -> 
 
 
 def weeks_bounds(now: datetime, days: int) -> tuple[datetime, datetime]:
-	"""Les semaines entières de la grille horaire : du premier jour de la semaine en cours, à minuit, au premier jour
+	"""Les semaines entières de la grille horaire : du premier jour de la semaine en cours, à son début, au premier jour
 	de celle qui suit le dernier jour publié (https://github.com/dascritch/machincast/issues/760) ; lundi ou dimanche,
-	selon [grid] first_day (https://github.com/dascritch/machincast/issues/762)."""
-	today = now.astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
-	start = today - timedelta(days=(today.date() - first_day.start(today.date())).days)
+	selon [grid] first_day (https://github.com/dascritch/machincast/issues/762) ; un jour commence à minuit, ou à
+	l'heure de [grid] day_start (https://github.com/dascritch/machincast/issues/817) : à 4 h, à 2 h du matin, on est
+	encore la veille."""
+	today = first_day.grid_day(now.astimezone())
 	last = today + timedelta(days=days - 1)
-	end = last + timedelta(days=(first_day.last(last.date()) - last.date()).days + 1)
+	start = first_day.opening(first_day.start(today)).astimezone()
+	end = first_day.opening(first_day.last(last) + timedelta(days=1)).astimezone()
 	return start, end
 
 
@@ -462,7 +464,7 @@ def _shows(connection: Connection, start: datetime, end: datetime) -> tuple[Show
 	"""Les émissions et les spéciaux de la grille qui touchent la période [start, end[ : ceux qui commencent avant end,
 	et finissent après start ; plan remonte des jours avant start, pour une occurrence qui la toucherait encore."""
 	with connection.transaction():
-		planned = plan(read_grid(connection), start, end)
+		planned = plan(read_grid(connection), start, end, first_day.day_start())
 	names: dict[int, tuple[str | None, str | None]] = {}
 	found = []
 	for session in planned:
@@ -509,8 +511,9 @@ def _shows(connection: Connection, start: datetime, end: datetime) -> tuple[Show
 
 
 def grid_end(now: datetime, days: int) -> datetime:
-	"""La fin de la grille publiée : minuit, tant de jours après le début du jour."""
-	return now.astimezone().replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=days)
+	"""La fin de la grille publiée : le début d'un jour, tant de jours après celui du jour en cours, à minuit ou à
+	l'heure de [grid] day_start (https://github.com/dascritch/machincast/issues/817)."""
+	return first_day.opening(first_day.grid_day(now.astimezone()) + timedelta(days=days)).astimezone()
 
 
 def within(shows: tuple[Show, ...], now: datetime, days: int, *, reruns: bool = True) -> tuple[Show, ...]:

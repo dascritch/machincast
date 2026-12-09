@@ -484,6 +484,35 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			Bal
 			"""
 
+	Scénario: Un jour qui commence à 4 h : la grille horaire part de 04:00, et une émission de 2 h est dans la colonne de la veille
+		https://github.com/dascritch/machincast/issues/817 : l'heure où commence un jour du calendrier, [grid] day_start.
+
+		Étant donné un jour du calendrier commence à 4 h
+		Et le répertoire des tests locaux dans le répertoire du scénario
+		Et la destination « agenda », en test local
+		Et la publication « grille », déclenchée par la grille sur 7 jours, vers « agenda », avec le document « grille.html » : « {{ hour_grid() }} »
+		Et dans la base, le spécial « Aurore », le 2026-12-07 de 02:00 à 03:00
+		Quand Machin player relit la grille, le 2026-12-03 à 08:00
+		Alors le répertoire local de « agenda » a bientôt « grille.html », qui contient :
+			| extrait                                                                   |
+			| y="0.0000%" dominant-baseline="hanging" text-anchor="end">04:00</text>    |
+			| <svg class="bloc special" x="85.7143%" y="91.6667%"                       |
+			| <section class="semaine"><h2>Semaine du 30/11/2026</h2>                   |
+
+	Scénario: Un jour qui commence à 4 h : à 2 h 30 le lundi, la semaine en cours est encore celle qui s'achève
+		https://github.com/dascritch/machincast/issues/817
+
+		Étant donné un jour du calendrier commence à 4 h
+		Et le répertoire des tests locaux dans le répertoire du scénario
+		Et la destination « agenda », en test local
+		Et la publication « grille », déclenchée par la grille sur 7 jours, vers « agenda », avec le document « grille.html » : « {{ hour_grid() }} »
+		Et dans la base, le spécial « Veille », le 2026-12-06 de 20:00 à 22:00
+		Quand Machin player relit la grille, le 2026-12-07 à 02:30
+		Alors le répertoire local de « agenda » a bientôt « grille.html », qui contient :
+			| extrait                                                 |
+			| <section class="semaine"><h2>Semaine du 30/11/2026</h2> |
+			| <span class="summary p-name">Veille</span>              |
+
 	Scénario: Dans la grille horaire, le bloc d'une émission mène à l'adresse que donne un champ de ses métadonnées
 		https://github.com/dascritch/machincast/issues/761 : hour_grid(link="site") ; seule une adresse http:// ou
 		https:// fait du bloc entier un lien, au nom de l'émission ; une autre valeur est ignorée, sans erreur. Dans un bloc

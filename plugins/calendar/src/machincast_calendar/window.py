@@ -34,10 +34,10 @@ from machincast.shared import week as first_day
 from machincast.shared.grid import DAY_NAMES
 from machincast.shared.metadata import fields as metadata_fields
 from machincast_calendar import planning, rendering, settings
-from machincast_calendar.planning import CSV, DAY, FORMATS, INTERNAL, PUBLIC, WEEK, Connection, Options
+from machincast_calendar.planning import CSV, DAY, FORMATS, INTERNAL, PUBLIC, TYPICAL, WEEK, Connection, Options
 from machincast_calendar.texts import t
 
-LAYOUT_LABELS = ((WEEK, "By week"), (DAY, "By day"))
+LAYOUT_LABELS = ((WEEK, "By week"), (DAY, "By day"), (TYPICAL, "Typical week"))
 NAME_LABELS = ((PUBLIC, "Public names"), (INTERNAL, "Internal names"))
 FORMAT_LABELS = {"pdf": "PDF, to print", "html": "HTML, for a web page", "csv": "CSV, for a spreadsheet"}
 FILTERS = {"pdf": "PDF (*.pdf)", "html": "HTML (*.html)", "csv": "CSV (*.csv)"}
@@ -196,9 +196,14 @@ class CalendarWindow(QWidget):
 			self.last.setDate(self.first.date())
 
 	def _allow(self) -> None:
-		"""Un CSV n'a ni présentation ni couleurs à part : une session par ligne, sa couleur dans sa colonne."""
+		"""Un CSV n'a ni présentation ni couleurs à part : une session par ligne, sa couleur dans sa colonne. La semaine
+		type n'a pas de dates à choisir (https://github.com/dascritch/machincast/issues/817)."""
+		grid = (self.format.currentData() != CSV) and (self.layout_choice.currentData() != DAY)
+		typical = (self.format.currentData() != CSV) and (self.layout_choice.currentData() == TYPICAL)
 		self.layout_choice.setEnabled(self.format.currentData() != CSV)
-		self.details.setEnabled((self.format.currentData() != CSV) and (self.layout_choice.currentData() == WEEK))
+		self.details.setEnabled(grid)
+		self.first.setEnabled(not typical)
+		self.last.setEnabled(not typical)
 
 	def options(self) -> Options:
 		"""Les options telles que la fenêtre les montre."""
@@ -224,7 +229,10 @@ class CalendarWindow(QWidget):
 
 	def _ask_path(self) -> None:
 		options = self.options()
-		suggested = Path.home() / f"planning-{options.first.isoformat()}-{options.last.isoformat()}.{options.format}"
+		name = f"planning-{options.first.isoformat()}-{options.last.isoformat()}"
+		if self._typical(options):
+			name = "planning-typical-week"
+		suggested = Path.home() / f"{name}.{options.format}"
 		chosen, _filter = QFileDialog.getSaveFileName(
 			self, t("Export the schedule"), str(suggested), FILTERS[options.format]
 		)
@@ -239,7 +247,10 @@ class CalendarWindow(QWidget):
 			path = path.with_name(f"{path.name}.{options.format}")
 		try:
 			with self.open_base() as connection:
-				found = planning.sessions(connection, options.first, options.last, cancelled=options.cancelled)
+				if self._typical(options):
+					found = planning.typical_sessions(connection)
+				else:
+					found = planning.sessions(connection, options.first, options.last, cancelled=options.cancelled)
 			data = rendering.exported(found, options, self.configuration.metadata.public_text)
 			created_files.check(path)
 			path.write_bytes(data)
@@ -250,6 +261,10 @@ class CalendarWindow(QWidget):
 		self.result.setText(t("{count} sessions exported to {path}.").format(count=len(found), path=path))
 		self._keep_settings()
 		return True
+
+	def _typical(self, options: Options) -> bool:
+		"""La semaine type, qui n'a ni dates ni CSV (https://github.com/dascritch/machincast/issues/817)."""
+		return (options.layout == TYPICAL) and (options.format != CSV)
 
 	def _keep_settings(self) -> None:
 		"""Les réglages de l'export réussi, gardés ; une base qui les refuse ne change rien à l'export."""
