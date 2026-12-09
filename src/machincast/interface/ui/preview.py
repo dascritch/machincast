@@ -19,6 +19,8 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFormLayout,
     QHBoxLayout, QLabel, QPushButton, QSizePolicy,
     QSpacerItem, QToolButton, QVBoxLayout, QWidget)
 
+from machincast.interface.buffer_gauge import BufferGauge
+
 class Ui_PreviewWindow(object):
     def setupUi(self, PreviewWindow):
         if not PreviewWindow.objectName():
@@ -172,16 +174,15 @@ class Ui_PreviewWindow(object):
 
         self.information.setWidget(4, QFormLayout.ItemRole.FieldRole, self.channels)
 
-        self.predecoded_heading = QLabel(PreviewWindow)
-        self.predecoded_heading.setObjectName(u"predecoded_heading")
+        self.buffer_heading = QLabel(PreviewWindow)
+        self.buffer_heading.setObjectName(u"buffer_heading")
 
-        self.information.setWidget(5, QFormLayout.ItemRole.LabelRole, self.predecoded_heading)
+        self.information.setWidget(5, QFormLayout.ItemRole.LabelRole, self.buffer_heading)
 
-        self.predecoded = QLabel(PreviewWindow)
-        self.predecoded.setObjectName(u"predecoded")
-        self.predecoded.setText(u"\u2014")
+        self.buffer = BufferGauge(PreviewWindow)
+        self.buffer.setObjectName(u"buffer")
 
-        self.information.setWidget(5, QFormLayout.ItemRole.FieldRole, self.predecoded)
+        self.information.setWidget(5, QFormLayout.ItemRole.FieldRole, self.buffer)
 
         self.output_heading = QLabel(PreviewWindow)
         self.output_heading.setObjectName(u"output_heading")
@@ -252,9 +253,9 @@ class Ui_PreviewWindow(object):
         self.bitrate_heading.setText(QCoreApplication.translate("PreviewWindow", u"Bitrate", None))
         self.sampling_heading.setText(QCoreApplication.translate("PreviewWindow", u"Sampling", None))
         self.channel_heading.setText(QCoreApplication.translate("PreviewWindow", u"Channels", None))
-        self.predecoded_heading.setText(QCoreApplication.translate("PreviewWindow", u"Pre-decoded", None))
+        self.buffer_heading.setText(QCoreApplication.translate("PreviewWindow", u"Buffer", None))
 #if QT_CONFIG(tooltip)
-        self.predecoded.setToolTip(QCoreApplication.translate("PreviewWindow", u"Sound received and decoded in advance, ready to be played", None))
+        self.buffer.setToolTip(QCoreApplication.translate("PreviewWindow", u"Sound of the stream received in advance, ready to be played: a buffer that stays full keeps the stream going on an irregular network", None))
 #endif // QT_CONFIG(tooltip)
         self.output_heading.setText(QCoreApplication.translate("PreviewWindow", u"Output", None))
 #if QT_CONFIG(tooltip)

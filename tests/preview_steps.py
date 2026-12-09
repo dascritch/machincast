@@ -6,6 +6,7 @@ audio qui ne répondent plus (test_blocked_devices.py, https://github.com/dascri
 servent.
 """
 
+import re
 import shutil
 from datetime import timedelta
 
@@ -223,9 +224,43 @@ def of_sound(interface: Context, qtbot: QtBot) -> None:
 
 
 @then(parsers.parse("la pré-écoute signale bientôt « {start} »"))
-def reports_soon(interface: Context, qtbot: QtBot, start: str) -> None:
+def reports_soon(interface: Context, qtbot: QtBot, request: pytest.FixtureRequest, start: str) -> None:
+	"""« {flux direct} » : l'adresse du flux « direct » du serveur local
+	(https://github.com/dascritch/machincast/issues/803)."""
+	for name in FLUX.findall(start):
+		server = request.getfixturevalue("server")
+		start = start.replace(f"{{flux {name}}}", server.address(name))
 	message = preview_window(interface).ui.message
 	qtbot.waitUntil(lambda: message.text().startswith(start), timeout=DELAY)
+
+
+FLUX = re.compile(r"\{flux ([^}]+)\}")
+
+
+# ─── Mémoire tampon (https://github.com/dascritch/machincast/issues/803) ───
+
+
+@then(parsers.parse("la mémoire tampon de la pré-écoute est « {text} »"))
+def buffer_shown(interface: Context, text: str) -> None:
+	ui = preview_window(interface).ui
+	assert (ui.buffer.isVisibleTo(ui.buffer.window()), ui.buffer_heading.isVisibleTo(ui.buffer.window())) == (
+		True,
+		True,
+	)
+	assert ui.buffer.format() == text
+
+
+@then(parsers.parse("la mémoire tampon de la pré-écoute se remplit bientôt, sur {seconds:d} s"))
+def buffer_filling(interface: Context, qtbot: QtBot, seconds: int) -> None:
+	gauge = preview_window(interface).ui.buffer
+	qtbot.waitUntil(lambda: (gauge.value() > 0) and (gauge.format().endswith(f" sur {seconds} s")), timeout=DELAY)
+
+
+@then("la pré-écoute ne montre pas de mémoire tampon")
+def no_buffer(interface: Context) -> None:
+	ui = preview_window(interface).ui
+	assert not ui.buffer.isVisibleTo(ui.buffer.window())
+	assert not ui.buffer_heading.isVisibleTo(ui.buffer.window())
 
 
 @then(parsers.parse("la pré-écoute signale « {text} »"))

@@ -44,7 +44,6 @@ from PySide6.QtWidgets import (
 	QLabel,
 	QLineEdit,
 	QMenu,
-	QProgressBar,
 	QSizePolicy,
 	QStyledItemDelegate,
 	QStyleOptionViewItem,
@@ -55,11 +54,12 @@ from PySide6.QtWidgets import (
 from machincast.audio import input_device
 from machincast.clock import Clock
 from machincast.configuration import NEXT_COUNTDOWN, Audio
-from machincast.i18n import _, decimal, pgettext
+from machincast.i18n import _, pgettext
 from machincast.interface import dialogs, display, expandable, icons, interruption, preferences
 from machincast.interface.airplay import LAST_LIST, DisplayedPlay, last_launch, read_airplay
 from machincast.interface.audio_inputs import InputLevel
 from machincast.interface.broadcast_status import NOT_BROADCASTING, ON_AIR_STATES
+from machincast.interface.buffer_gauge import BufferGauge
 from machincast.interface.calendar import long_date
 from machincast.interface.cartouche import Cartouche
 from machincast.interface.columns import Columns
@@ -967,21 +967,14 @@ class EventStripe(QStyledItemDelegate):
 		painter.fillRect(QRect(rect.left() + 1, rect.top() + 2, STRIPE, rect.height() - 4), colour)
 
 
-def _show_buffer(bar: QProgressBar, heading: QLabel, sound: DisplayedSound | None) -> None:
+def _show_buffer(bar: BufferGauge, heading: QLabel, sound: DisplayedSound | None) -> None:
 	"""Sous l'adresse du stream d'un feed en cours, le remplissage de sa mémoire tampon, « 1,2 s sur 2 s »
-	(https://github.com/dascritch/machincast/issues/351) ; caché pour tout autre sonore."""
-	shown = (sound is not None) and (sound.buffer_level is not None) and (sound.buffer_target is not None)
-	bar.setVisible(shown)
-	heading.setVisible(shown)
-	if (sound is None) or (sound.buffer_level is None) or (sound.buffer_target is None):
-		return
-	target = max(sound.buffer_target, 0.1)
-	bar.setValue(round(min(sound.buffer_level / target, 1.0) * bar.maximum()))
-	bar.setFormat(
-		_("{level} s of {target} s").format(
-			level=decimal(f"{sound.buffer_level:.1f}"), target=decimal(f"{sound.buffer_target:g}")
-		)
-	)
+	(https://github.com/dascritch/machincast/issues/351, machincast.interface.buffer_gauge) ; caché pour tout autre
+	sonore."""
+	level, target = None, None
+	if sound is not None:
+		level, target = sound.buffer_level, sound.buffer_target
+	heading.setVisible(bar.show_level(level, target))
 
 
 def _open_folder(folder: Path) -> None:

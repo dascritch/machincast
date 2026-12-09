@@ -2472,6 +2472,11 @@ msgstr ""
 "Diffusion non redémarrée, et les paramètres précédents n'ont pas pu être "
 "réécrits dans {configuration} : {error}"
 
+#: machincast/interface/buffer_gauge.py
+#, python-brace-format
+msgid "{level} s of {target} s"
+msgstr "{level} s sur {target} s"
+
 #: machincast/interface/calendar.py
 msgid ""
 "Hours shown in the height of the grid; also Shift + wheel in the grid"
@@ -3024,6 +3029,35 @@ msgstr "export du tableau {name} impossible : {error}"
 msgid "unreadable column layout of view {name}: forgotten"
 msgstr "disposition des colonnes de la vue {name} illisible : oubliée"
 
+#: machincast/interface/connection_error.py
+#, python-brace-format
+msgid "HTTP {code} {reason}"
+msgstr "HTTP {code} {reason}"
+
+#: machincast/interface/connection_error.py
+msgid "invalid port in the address"
+msgstr "port invalide dans l'adresse"
+
+#: machincast/interface/connection_error.py
+#, python-brace-format
+msgid "server name not found: {host}"
+msgstr "nom de serveur introuvable : {host}"
+
+#: machincast/interface/connection_error.py
+#, python-brace-format
+msgid "connection refused by {host}:{port}"
+msgstr "connexion refusée par {host}:{port}"
+
+#: machincast/interface/connection_error.py
+#, python-brace-format
+msgid "no answer from {host}:{port} within {delay} s"
+msgstr "pas de réponse de {host}:{port} en {delay} s"
+
+#: machincast/interface/connection_error.py
+#, python-brace-format
+msgid "{host}:{port} unreachable: {error}"
+msgstr "{host}:{port} injoignable : {error}"
+
 #: machincast/interface/control.py
 msgid ""
 "No terminal found (konsole, x-terminal-emulator): run Machin player by hand."
@@ -3242,7 +3276,6 @@ msgid "Trial broadcast not stopped: {strerror}"
 msgstr "Diffusion d'essai non arrêtée : {strerror}"
 
 #: machincast/interface/default_screen.py
-#: machincast/interface/feed_card.py
 #: machincast/interface/sound_card.py
 msgid "Stream test running…"
 msgstr "Test du flux en cours…"
@@ -3372,11 +3405,6 @@ msgstr "de {start:%H:%M} à {end:%H:%M}"
 #, python-brace-format
 msgid "starts in {duration}"
 msgstr "début dans {duration}"
-
-#: machincast/interface/default_screen.py
-#, python-brace-format
-msgid "{level} s of {target} s"
-msgstr "{level} s sur {target} s"
 
 #: machincast/interface/default_screen.py
 #, python-brace-format
@@ -4064,6 +4092,7 @@ msgstr "répertoires des banques illisibles : {error}"
 
 #: machincast/interface/display.py
 #: machincast/interface/window.py
+#: machincast/interface/ui/feed_card.ui
 #: machincast/interface/ui/sound_card.ui
 msgid "Pre-listen…"
 msgstr "Pré-écoute…"
@@ -4438,6 +4467,19 @@ msgid ""
 msgstr ""
 "Entrée audio retirée des paramètres du service : ses streams ne jouent plus "
 "rien."
+
+#: machincast/interface/feed_card.py
+#: machincast/interface/ui/feed_card.ui
+msgid ""
+"Listen to the stream of the feed as set here, even unsaved, on the "
+"pre-listen output, never on air"
+msgstr ""
+"Écouter le flux du feed tel que réglé ici, même non enregistré, sur la "
+"sortie de pré-écoute, jamais à l'antenne"
+
+#: machincast/interface/feed_card.py
+msgid "Type the address of the feed to pre-listen to it"
+msgstr "Saisissez l'adresse du feed pour le pré-écouter"
 
 #: machincast/interface/feed_card.py
 #: machincast/interface/lists.py
@@ -5992,6 +6034,15 @@ msgstr "Image illisible : {chosen}"
 
 #: machincast/interface/preview.py
 #, python-brace-format
+msgid "connection to {address} failed: {error}"
+msgstr "connexion à {address} impossible : {error}"
+
+#: machincast/interface/preview.py
+msgid "looking for the cause…"
+msgstr "recherche de la cause…"
+
+#: machincast/interface/preview.py
+#, python-brace-format
 msgid "no sound {delay} s after its start, after {relaunches} relaunches"
 msgstr "aucun son {delay} s après son lancement, après {relaunches} relances"
 
@@ -6053,6 +6104,11 @@ msgstr ""
 
 #: machincast/interface/preview.py
 #, python-brace-format
+msgid "Pre-listen: {title}"
+msgstr "Pré-écoute : {title}"
+
+#: machincast/interface/preview.py
+#, python-brace-format
 msgid "On air: {name}"
 msgstr "Antenne : {name}"
 
@@ -6065,11 +6121,6 @@ msgstr "pré-écoute : {title} ({address})"
 #, python-brace-format
 msgid "pre-listen: {error}"
 msgstr "pré-écoute : {error}"
-
-#: machincast/interface/preview.py
-#, python-brace-format
-msgid "Pre-listen: {title}"
-msgstr "Pré-écoute : {title}"
 
 #: machincast/interface/preview.py
 #, python-brace-format
@@ -10108,6 +10159,7 @@ msgid "Open the card of the bank"
 msgstr "Ouvrir la fiche de la banque"
 
 #: machincast/interface/ui/default_screen.ui
+#: machincast/interface/ui/preview.ui
 msgid "Buffer"
 msgstr "Mémoire tampon"
 
@@ -10283,10 +10335,6 @@ msgstr ""
 "Le stream attend que sa mémoire tampon soit pleine pour jouer. Courte, il "
 "démarre vite, mais elle risque d'être insuffisante sur un réseau irrégulier "
 "; longue, il tient mieux, mais met plus de temps à démarrer et à redémarrer."
-
-#: machincast/interface/ui/feed_card.ui
-msgid "Test the stream"
-msgstr "Tester le flux"
 
 #: machincast/interface/ui/feed_card.ui
 msgid "Streams that follow it"
@@ -10854,12 +10902,12 @@ msgid "Channels"
 msgstr "Canaux"
 
 #: machincast/interface/ui/preview.ui
-msgid "Pre-decoded"
-msgstr "Pré-décodé"
-
-#: machincast/interface/ui/preview.ui
-msgid "Sound received and decoded in advance, ready to be played"
-msgstr "Son reçu et décodé d'avance, prêt à être joué"
+msgid ""
+"Sound of the stream received in advance, ready to be played: a buffer that "
+"stays full keeps the stream going on an irregular network"
+msgstr ""
+"Son du flux reçu d'avance, prêt à être joué : une mémoire tampon qui reste "
+"pleine fait tenir le flux sur un réseau irrégulier"
 
 #: machincast/interface/ui/preview.ui
 msgid "Output"

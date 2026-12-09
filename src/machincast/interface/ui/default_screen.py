@@ -17,9 +17,10 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QPalette, QPixmap, QRadialGradient, QTransform)
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QFormLayout, QFrame,
     QGroupBox, QHBoxLayout, QHeaderView, QLabel,
-    QLineEdit, QProgressBar, QPushButton, QSizePolicy,
-    QSpacerItem, QTableView, QToolButton, QVBoxLayout,
-    QWidget)
+    QLineEdit, QPushButton, QSizePolicy, QSpacerItem,
+    QTableView, QToolButton, QVBoxLayout, QWidget)
+
+from machincast.interface.buffer_gauge import BufferGauge
 
 class Ui_DefaultScreen(object):
     def setupUi(self, DefaultScreen):
@@ -249,10 +250,8 @@ class Ui_DefaultScreen(object):
 
         self.ongoing_form.setWidget(5, QFormLayout.ItemRole.LabelRole, self.ongoing_buffer_heading)
 
-        self.ongoing_buffer = QProgressBar(self.ongoing_frame)
+        self.ongoing_buffer = BufferGauge(self.ongoing_frame)
         self.ongoing_buffer.setObjectName(u"ongoing_buffer")
-        self.ongoing_buffer.setMaximum(1000)
-        self.ongoing_buffer.setValue(0)
 
         self.ongoing_form.setWidget(5, QFormLayout.ItemRole.FieldRole, self.ongoing_buffer)
 

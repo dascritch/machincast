@@ -120,33 +120,32 @@ Fonctionnalité: Feeds de streams
 			| le nom     |
 			| l'adresse  |
 
-	# ─── Test du flux ──────────────────────────────────────────
+	# ─── Pré-écoute (https://github.com/dascritch/machincast/issues/803) ───
 
-	Plan du scénario: Le test du flux dit s'il répond, sans attendre l'enregistrement
+	Scénario: La fiche d'un feed pré-écoute le flux tel qu'il est saisi, même non enregistré, avec sa mémoire tampon
 		Étant donné un serveur de flux local, avec le flux « direct » en ligne
-		Quand la fenêtre de l'interface s'ouvre
-		Et j'ouvre l'onglet « Feeds »
-		Et j'ouvre la ligne « Radio Bidule »
-		Et je saisis l'adresse du flux « <flux> » du serveur local dans la fiche du feed
-		Et je teste le flux du feed
-		Alors le test du flux du feed dit bientôt <verdict>
-
-		Exemples:
-			| flux   | verdict                                  |
-			| direct | « Le flux répond : du son arrive, en MPEG-1 Layer 3 (MP3) à 224 kbit/s. »      |
-			| muet   | qu'il ne répond pas                      |
-
-	Scénario: Fermer la fiche arrête le test en cours
-		Étant donné un serveur de flux local, avec le flux « direct » en ligne
-		Et le flux « direct » du serveur local est avare
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre l'onglet « Feeds »
 		Et j'ouvre la ligne « Radio Bidule »
 		Et je saisis l'adresse du flux « direct » du serveur local dans la fiche du feed
-		Et je teste le flux du feed
-		Et le serveur de flux local a bientôt 1 connexion
-		Et je ferme l'onglet « Feed : Radio Bidule »
-		Alors le serveur de flux local n'a bientôt plus de connexion
+		Et je règle la mémoire tampon du feed à 6 secondes
+		Et je clique sur « Pré-écoute… » dans la fiche du feed
+		Alors la fenêtre de pré-écoute est ouverte, titrée « Pré-écoute : Radio Bidule »
+		Et la pré-écoute montre l'adresse du flux « direct » du serveur local
+		Et la mémoire tampon de la pré-écoute est « 0,0 s sur 6 s »
+		Quand je lance la pré-écoute
+		Alors la pré-écoute est bientôt « En lecture »
+		Et la mémoire tampon de la pré-écoute se remplit bientôt, sur 6 s
+		Et le feed « Radio Bidule » est en base, à l'adresse « https://bidule.exemple/live »
+
+	Scénario: Sans adresse, la fiche d'un feed ne pré-écoute rien ; elle n'a plus de test du flux
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Feeds »
+		Et je clique sur « Nouveau feed »
+		Alors le bouton « Pré-écoute… » de la fiche du feed est inactif, avec l'infobulle « Saisissez l'adresse du feed pour le pré-écouter »
+		Et la fiche du feed n'a pas de bouton « Tester le flux »
+		Quand je saisis l'adresse du feed « https://machin.exemple/live »
+		Alors le bouton « Pré-écoute… » de la fiche du feed est actif
 
 	# ─── Suppression ───────────────────────────────────────────
 

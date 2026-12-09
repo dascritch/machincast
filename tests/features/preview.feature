@@ -284,7 +284,9 @@ Fonctionnalité: Pré-écoute d'un sonore
 
 	# ─── Stream ────────────────────────────────────────────────
 
-	Scénario: La pré-écoute d'un stream donne le son pré-décodé, sans barre de position
+	Scénario: La pré-écoute d'un stream montre sa mémoire tampon, sans barre de position
+		https://github.com/dascritch/machincast/issues/803 : la jauge de l'onglet Antenne, « 1,2 s sur 5 s » ; 5 secondes
+		pour un stream sans feed.
 		Étant donné un serveur de flux local, avec le flux « direct » en ligne
 		Et le stream « Radio » à l'adresse du flux « direct »
 		Quand la fenêtre de l'interface s'ouvre
@@ -293,12 +295,13 @@ Fonctionnalité: Pré-écoute d'un sonore
 		Alors la pré-écoute est « À l'arrêt », à « — »
 		Et les commandes de la pré-écoute sont : lecture active, position inactive
 		Et la pré-écoute n'a ni frise ni barre de position
+		Et la mémoire tampon de la pré-écoute est « 0,0 s sur 5 s »
 		Quand je lance la pré-écoute
 		Alors la pré-écoute est bientôt « En lecture »
 		Et les commandes de la pré-écoute sont : arrêt actif, position inactive
 		Et la pré-écoute n'a ni frise ni barre de position
 		Et le VU-mètre de la pré-écoute montre bientôt du son
-		Et la pré-écoute donne bientôt des secondes pré-décodées
+		Et la mémoire tampon de la pré-écoute se remplit bientôt, sur 5 s
 		Et le débit de la pré-écoute est bientôt donné en kbit/s
 		Et la pré-écoute montre bientôt les informations :
 			| information | valeur           |
@@ -306,6 +309,37 @@ Fonctionnalité: Pré-écoute d'un sonore
 		Quand j'arrête la pré-écoute
 		Alors la pré-écoute est bientôt « À l'arrêt »
 		Et les commandes de la pré-écoute sont : lecture active, position inactive
+
+	Scénario: La pré-écoute du stream d'un feed vise la mémoire tampon du feed
+		Étant donné un serveur de flux local, avec le flux « direct » en ligne
+		Et le feed « Studio mobile » à l'adresse du flux « direct » du serveur local, de 7 secondes de mémoire tampon
+		Et le stream « Mobile » à l'adresse « https://ancienne.exemple/live »
+		Et le stream « Mobile » suit le feed « Studio mobile »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Mobile »
+		Et je clique sur « Pré-écoute… »
+		Alors la mémoire tampon de la pré-écoute est « 0,0 s sur 7 s »
+
+	Scénario: Une réponse HTTP en erreur : la pré-écoute dit son code et son message
+		https://github.com/dascritch/machincast/issues/803 : le serveur de flux local répond « 503 flux hors ligne » pour
+		un flux hors ligne.
+		Étant donné un serveur de flux local, avec le flux « direct » en ligne
+		Et le stream « Radio » à l'adresse du flux « hors-ligne »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Radio »
+		Et je clique sur « Pré-écoute… »
+		Et je lance la pré-écoute
+		Alors la pré-écoute signale bientôt « Lecture impossible : connexion à {flux hors-ligne} impossible : HTTP 503 flux hors ligne »
+
+	Scénario: Un serveur qui refuse la connexion : la pré-écoute le dit, après avoir cherché la cause
+		https://github.com/dascritch/machincast/issues/803 : GStreamer ne dit qu'« Internal data stream error. » ; la
+		pré-écoute interroge le réseau elle-même, sans bloquer l'interface.
+		Étant donné le stream « Radio » à l'adresse « http://127.0.0.1:1/radio »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Radio »
+		Et je clique sur « Pré-écoute… »
+		Et je lance la pré-écoute
+		Alors la pré-écoute signale bientôt « Lecture impossible : connexion à http://127.0.0.1:1/radio impossible : connexion refusée par 127.0.0.1:1 »
 
 	Scénario: Le stream d'une entrée audio se pré-écoute en captant l'entrée, comme un direct, sans pause
 		https://github.com/dascritch/machincast/issues/732 : sur la sortie factice des scénarios, l'entrée donne le
@@ -320,7 +354,7 @@ Fonctionnalité: Pré-écoute d'un sonore
 		Alors la pré-écoute est bientôt « En lecture »
 		Et le VU-mètre de la pré-écoute montre bientôt du son
 		Et les commandes de la pré-écoute sont : arrêt actif, position inactive
-		Et la pré-écoute ne donne pas de secondes pré-décodées
+		Et la pré-écoute ne montre pas de mémoire tampon
 		Quand j'arrête la pré-écoute
 		Alors la pré-écoute est bientôt « À l'arrêt »
 		Et les commandes de la pré-écoute sont : lecture active, position inactive

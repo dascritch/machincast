@@ -10,11 +10,12 @@ Enregistrement, annulation et fermeture : machincast.interface.card.
 - La mémoire tampon, de 2 à 10 secondes, 2 par défaut (https://github.com/dascritch/machincast/issues/351) : le
   stream attend qu'elle soit pleine pour jouer. Elle vaut pour tous les streams qui suivent le feed, à leur prochain
   démarrage.
-- Le test du flux (machincast.interface.stream_trial) porte sur l'adresse saisie, même pas encore enregistrée ; il
-  s'arrête à la fermeture de la fiche.
+- « Pré-écoute… » (https://github.com/dascritch/machincast/issues/803) ouvre la fenêtre de pré-écoute sur le flux tel
+  que la fiche le règle, même pas encore enregistré : son adresse et sa mémoire tampon (requested_source). Elle y montre
+  la jauge de la mémoire tampon, et l'erreur d'une connexion ratée. Elle remplace le test du flux de la fiche.
 - Un feed d'entrée audio (https://github.com/dascritch/machincast/issues/623), d'adresse « input: » suivie du
   périphérique, que seuls les Paramètres du service donnent, montre son périphérique, sans adresse,
-  ni mémoire tampon, ni test du flux ; son nom se change dans les Paramètres du service
+  ni mémoire tampon ; sa pré-écoute capte l'entrée ; son nom se change dans les Paramètres du service
   (machincast.interface.input_feeds). Une entrée retirée de ces paramètres garde son feed, et la fiche le signale.
 - Les streams qui le suivent sont montrés ; ouvrir l'un d'eux ouvre sa fiche. Un feed qu'un stream suit ne se
   supprime pas (machincast.interface.deletion) : la base le refuserait aussi.
@@ -23,16 +24,17 @@ Enregistrement, annulation et fermeture : machincast.interface.card.
 from collections.abc import Sequence
 from datetime import timedelta
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QListWidgetItem, QWidget
 
 from machincast.audio import INPUT_ADDRESS, input_device
 from machincast.clock import Clock
 from machincast.conformation import conform
 from machincast.i18n import _
+from machincast.interface import display, icons
 from machincast.interface.card import Card, Connection, Refusal
+from machincast.interface.preview import Source
 from machincast.interface.queries import feeds as queries
-from machincast.interface.stream_trial import StreamTrial, trial_result
 from machincast.interface.ui.feed_card import Ui_FeedCard
 
 DEFAULT_BUFFER = 2
@@ -47,9 +49,16 @@ RESERVED_ADDRESS = _(
 RETIRED = _("Audio input removed from the broadcast service settings: its streams no longer play anything.")
 
 
+PREVIEW = _("Listen to the stream of the feed as set here, even unsaved, on the pre-listen output, never on air")
+NO_ADDRESS = _("Type the address of the feed to pre-listen to it")
+
+
 class FeedCard(Card):
 	category = "feed"
 	CLOSES_AFTER_SAVE = True
+	requested_source = Signal(object)
+	"""« Pré-écoute… » : la source à pré-écouter, une machincast.interface.preview.Source
+	(https://github.com/dascritch/machincast/issues/803)."""
 
 	def __init__(
 		self, connection: Connection, identifier: int | None, clock: Clock, parent: QWidget | None = None
@@ -63,13 +72,13 @@ class FeedCard(Card):
 		"""Le périphérique d'un feed d'entrée audio ; None pour un feed d'adresse."""
 		self.configured: tuple[str, ...] | None = None
 		"""Les périphériques des entrées des Paramètres du service, quand la fenêtre les donne (show_inputs)."""
-		self.trial = StreamTrial(self)
-		self.trial.finished.connect(self._finished_trial)
+		self.ui.preview.setIcon(icons.icon("preview"))
+		self.ui.preview.clicked.connect(self._preview)
 		self.ui.name.textChanged.connect(self._modify)
 		self.ui.url.textChanged.connect(self._modify)
+		self.ui.url.textChanged.connect(self.follow_preview)
 		self.ui.buffer.valueChanged.connect(self._show_buffer)
 		self.ui.buffer.valueChanged.connect(self._modify)
-		self.ui.test.clicked.connect(self._test)
 		self.ui.streams.itemActivated.connect(self._open_stream)
 		self.load()
 
@@ -77,9 +86,6 @@ class FeedCard(Card):
 		if self.identifier is None:
 			return _("New feed")
 		return _("Feed: {name}").format(name=self._name)
-
-	def shut_down(self) -> None:
-		self.trial.halt()
 
 	def _read(self) -> None:
 		marks: tuple[object, ...] = ("", "", timedelta(seconds=DEFAULT_BUFFER))
@@ -99,6 +105,7 @@ class FeedCard(Card):
 		if isinstance(buffer, timedelta):
 			self.ui.buffer.setValue(round(buffer.total_seconds()))
 		self._show_buffer()
+		self.follow_preview()
 		self.ui.streams.clear()
 		for identifier, title in streams:
 			item = QListWidgetItem(str(title))
@@ -113,8 +120,6 @@ class FeedCard(Card):
 			self.ui.buffer,
 			self.ui.buffer_value,
 			self.ui.buffer_explanation,
-			self.ui.test,
-			self.ui.trial_result,
 		):
 			widget.setVisible(not of_input)
 		self.ui.name.setReadOnly(of_input)
@@ -159,14 +164,28 @@ class FeedCard(Card):
 	def _show_buffer(self) -> None:
 		self.ui.buffer_value.setText(_("{seconds} s").format(seconds=self.ui.buffer.value()))
 
-	def _test(self) -> None:
-		self.ui.test.setEnabled(False)
-		self.ui.trial_result.setText(_("Stream test running…"))
-		self.trial.launch(self.ui.url.text().strip())
+	def source(self) -> Source | None:
+		"""Le flux tel que la fiche le règle, même pas encore enregistré ; None sans adresse."""
+		title = (conform(self.ui.name.text())) or (_("New feed"))
+		if self.device is not None:
+			return Source(title, INPUT_ADDRESS + self.device, True, None, input_device=self.device)
+		address = self.ui.url.text().strip()
+		if address == "":
+			return None
+		return Source(title, address, True, None, buffer=float(self.ui.buffer.value()))
 
-	def _finished_trial(self, answers: bool, detail: str) -> None:  # noqa: FBT001  # signal de Qt : le booléen arrive par sa position
-		self.ui.trial_result.setText(trial_result(answers=answers, detail=detail))
-		self.ui.test.setEnabled(True)
+	def _preview(self) -> None:
+		source = self.source()
+		if (source is not None) and (not display.disabled_preview()):
+			self.requested_source.emit(source)
+
+	def follow_preview(self) -> None:
+		"""« Pré-écoute… » demande une adresse, et sert sauf sur l'entrée « Sortie factice » de la pré-écoute
+		(https://github.com/dascritch/machincast/issues/339)."""
+		tooltip = PREVIEW
+		if self.source() is None:
+			tooltip = NO_ADDRESS
+		display.set_preview(self.ui.preview, active=self.source() is not None, tooltip=tooltip)
 
 	def _open_stream(self, item: QListWidgetItem) -> None:
 		self.requested_opening.emit("sound", int(item.data(SOUND)), item.text())

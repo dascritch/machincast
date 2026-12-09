@@ -7,11 +7,13 @@ tests/interface_steps.py ; le serveur de flux local, dans tests/broadcast_steps.
 from datetime import timedelta
 
 from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QPushButton
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast.interface.feed_card import FeedCard
 from tests.interface_steps import NAME, Connection, Context, open_in, type_, window
+from tests.preview_steps import preview_window
 from tests.stream import StreamServer
 
 scenarios("feed_card.feature")
@@ -48,9 +50,10 @@ def local_address(interface: Context, qtbot: QtBot, server: StreamServer, stream
 	type_(qtbot, card(interface).ui.url, server.address(stream))
 
 
-@when("je teste le flux du feed")
-def launch_trial(interface: Context, qtbot: QtBot) -> None:
-	qtbot.mouseClick(card(interface).ui.test, Qt.MouseButton.LeftButton)
+@when("je clique sur « Pré-écoute… » dans la fiche du feed")
+def preview(interface: Context, qtbot: QtBot) -> None:
+	"""https://github.com/dascritch/machincast/issues/803"""
+	qtbot.mouseClick(card(interface).ui.preview, Qt.MouseButton.LeftButton)
 
 
 @when(parsers.parse("j'ouvre le stream « {title} » du feed"))
@@ -91,17 +94,31 @@ def played_address(empty_database: Connection, title: str, url: str) -> None:
 	assert lines == [(url,)]
 
 
-@then(parsers.parse("le test du flux du feed dit bientôt « {verdict} »"))
-def verdict(interface: Context, qtbot: QtBot, verdict: str) -> None:
-	ui = card(interface).ui
-	qtbot.waitUntil(lambda: ui.trial_result.text() == verdict, timeout=15000)
+@then(
+	parsers.re(
+		r"le bouton « Pré-écoute… » de la fiche du feed est (?P<state>actif|inactif)(?:, avec l'infobulle « (?P<tooltip>[^»]+) »)?$"
+	)
+)
+def preview_button(interface: Context, state: str, tooltip: str | None) -> None:
+	button = card(interface).ui.preview
+	assert button.isEnabled() == (state == "actif")
+	if tooltip is not None:
+		assert button.toolTip() == tooltip
 
 
-@then("le test du flux du feed dit bientôt qu'il ne répond pas")
-def silent(interface: Context, qtbot: QtBot) -> None:
-	ui = card(interface).ui
-	qtbot.waitUntil(lambda: ui.trial_result.text().startswith("Le flux ne répond pas : "), timeout=15000)
-	assert ui.test.isEnabled()
+@then("la fiche du feed n'a pas de bouton « Tester le flux »")
+def no_trial(interface: Context) -> None:
+	opened = card(interface)
+	assert not hasattr(opened.ui, "test")
+	texts = []
+	for button in opened.findChildren(QPushButton):
+		texts.append(button.text())
+	assert "Tester le flux" not in texts, texts
+
+
+@then(parsers.parse("la pré-écoute montre l'adresse du flux « {stream} » du serveur local"))
+def preview_address(interface: Context, server: StreamServer, stream: str) -> None:
+	assert preview_window(interface).ui.source.text() == server.address(stream)
 
 
 # ─── Mémoire tampon (https://github.com/dascritch/machincast/issues/351) ───

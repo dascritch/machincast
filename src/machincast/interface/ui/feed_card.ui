@@ -102,20 +102,23 @@
     </layout>
    </item>
    <item>
-    <layout class="QHBoxLayout" name="trial" stretch="0,1">
+    <layout class="QHBoxLayout" name="listening" stretch="0,1">
      <item>
-      <widget class="QPushButton" name="test">
+      <widget class="QPushButton" name="preview">
+       <property name="toolTip">
+        <string>Listen to the stream of the feed as set here, even unsaved, on the pre-listen output, never on air</string>
+       </property>
        <property name="text">
-        <string>Test the stream</string>
+        <string>Pre-listen…</string>
        </property>
       </widget>
      </item>
      <item>
-      <widget class="QLabel" name="trial_result">
-       <property name="wordWrap">
-        <bool>true</bool>
+      <spacer name="listening_space">
+       <property name="orientation">
+        <enum>Qt::Orientation::Horizontal</enum>
        </property>
-      </widget>
+      </spacer>
      </item>
     </layout>
    </item>

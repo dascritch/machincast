@@ -128,6 +128,7 @@ from machincast.interface.intranet_switch import IntranetSwitch
 from machincast.interface.lists import BANKS, EVENTS, FEEDS, NEXT_BROADCAST_POSITION, SEQUENCES, SOUNDS, List, Source
 from machincast.interface.next_broadcast import Broadcast, movable, next_broadcasts
 from machincast.interface.preview import PreviewWindow
+from machincast.interface.preview import Source as PreviewSource
 from machincast.interface.queries import cards as cards_queries
 from machincast.interface.remote_connections import RemoteConnections
 from machincast.interface.screen_saver import ScreenSaver
@@ -846,6 +847,8 @@ class MainWindow(QMainWindow):
 		card.requested_duplication.connect(self._duplicate)
 		card.requested_preview.connect(self._preview)
 		if isinstance(card, FeedCard):
+			# Le flux tel que la fiche le règle (https://github.com/dascritch/machincast/issues/803).
+			card.requested_source.connect(self._preview_source)
 			# Une entrée retirée des Paramètres du service garde son feed, que la fiche signale
 			# (https://github.com/dascritch/machincast/issues/623).
 			devices = []
@@ -915,6 +918,13 @@ class MainWindow(QMainWindow):
 		self.preview.raise_()
 		self.preview.activateWindow()
 
+	def _preview_source(self, source: PreviewSource) -> None:
+		"""La fenêtre de pré-écoute, au premier plan, sur une source qui n'est pas un sonore en base : le flux d'un feed
+		tel que sa fiche le règle (https://github.com/dascritch/machincast/issues/803)."""
+		self._preview(None)
+		if self.preview is not None:
+			self.preview.preview_source(source)
+
 	def _switch_listening(self) -> None:
 		"""L'entrée d'écoute de l'antenne, ou Alt+P : l'arrête pendant l'écoute, la lance sinon."""
 		if (self.preview is not None) and (self.preview.on_air_listening()):
@@ -950,7 +960,7 @@ class MainWindow(QMainWindow):
 		tabs = self.ui.tabs
 		for index in range(tabs.count()):
 			screen = tabs.widget(index)
-			if isinstance(screen, SoundCard):
+			if isinstance(screen, (SoundCard, FeedCard)):
 				screen.follow_preview()
 
 	def _listen_on_air(self, launch: bool = False) -> None:  # noqa: FBT001, FBT002  # signal de Qt : le booléen arrive par sa position

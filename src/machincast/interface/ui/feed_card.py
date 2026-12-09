@@ -17,8 +17,8 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QPalette, QPixmap, QRadialGradient, QTransform)
 from PySide6.QtWidgets import (QApplication, QFormLayout, QGroupBox, QHBoxLayout,
     QLabel, QLineEdit, QListWidget, QListWidgetItem,
-    QPushButton, QSizePolicy, QSlider, QVBoxLayout,
-    QWidget)
+    QPushButton, QSizePolicy, QSlider, QSpacerItem,
+    QVBoxLayout, QWidget)
 
 class Ui_FeedCard(object):
     def setupUi(self, FeedCard):
@@ -86,22 +86,20 @@ class Ui_FeedCard(object):
 
         self.arrangement.addLayout(self.form)
 
-        self.trial = QHBoxLayout()
-        self.trial.setObjectName(u"trial")
-        self.test = QPushButton(FeedCard)
-        self.test.setObjectName(u"test")
+        self.listening = QHBoxLayout()
+        self.listening.setObjectName(u"listening")
+        self.preview = QPushButton(FeedCard)
+        self.preview.setObjectName(u"preview")
 
-        self.trial.addWidget(self.test)
+        self.listening.addWidget(self.preview)
 
-        self.trial_result = QLabel(FeedCard)
-        self.trial_result.setObjectName(u"trial_result")
-        self.trial_result.setWordWrap(True)
+        self.listening_space = QSpacerItem(0, 0, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
 
-        self.trial.addWidget(self.trial_result)
+        self.listening.addItem(self.listening_space)
 
-        self.trial.setStretch(1, 1)
+        self.listening.setStretch(1, 1)
 
-        self.arrangement.addLayout(self.trial)
+        self.arrangement.addLayout(self.listening)
 
         self.stream_group = QGroupBox(FeedCard)
         self.stream_group.setObjectName(u"stream_group")
@@ -171,7 +169,10 @@ class Ui_FeedCard(object):
         self.url.setPlaceholderText(QCoreApplication.translate("FeedCard", u"https://\u2026: the address of the stream, required", None))
         self.buffer_caption.setText(QCoreApplication.translate("FeedCard", u"&Buffer", None))
         self.buffer_explanation.setText(QCoreApplication.translate("FeedCard", u"The stream waits for its buffer to be full before playing. Short, it starts quickly, but may not be enough for an irregular network; long, it holds better, but takes longer to start and to restart.", None))
-        self.test.setText(QCoreApplication.translate("FeedCard", u"Test the stream", None))
+#if QT_CONFIG(tooltip)
+        self.preview.setToolTip(QCoreApplication.translate("FeedCard", u"Listen to the stream of the feed as set here, even unsaved, on the pre-listen output, never on air", None))
+#endif // QT_CONFIG(tooltip)
+        self.preview.setText(QCoreApplication.translate("FeedCard", u"Pre-listen\u2026", None))
         self.stream_group.setTitle(QCoreApplication.translate("FeedCard", u"Streams that follow it", None))
         self.stream_explanation.setText(QCoreApplication.translate("FeedCard", u"These streams play the address of the feed: a new address applies to all. A stream chooses its feed in its card.", None))
         self.delete.setText(QCoreApplication.translate("FeedCard", u"\u274c Delete\u2026", None))
