@@ -17,7 +17,7 @@ from PySide6.QtGui import QColor
 
 from machincast.interface.wave_tint import WaveTint
 
-BANDS = ((0.0, 250.0), (250.0, 4000.0), (4000.0, 20000.0))
+BANDS = ((0.0, 100.0), (100.0, 1000.0), (1000.0, 20000.0))
 """Les bandes de fréquences, en hertz : graves, médiums, aigus ; de la borne basse comprise à la borne haute exclue."""
 
 
