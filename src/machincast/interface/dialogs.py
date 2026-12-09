@@ -427,6 +427,7 @@ def suggest(parent: QWidget, gaps: Shortfalls, service: ServiceState = ABSENT) -
 VERSION_LINKS = (
 	(_("Code"), "https://github.com/dascritch/machincast/"),
 	(_("Author: DaScritch"), "https://dascritch.com"),
+	(_("Co-author: Guillaume St Étienne"), "https://fr.linkedin.com/in/guillaumese/fr"),
 	(_("For: \\<FMR\\>"), "https://radio-fmr.net"),
 )
 """Les liens de la fenêtre de version, en Markdown (https://github.com/dascritch/machincast/issues/332)."""

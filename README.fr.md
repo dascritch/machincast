@@ -71,6 +71,7 @@ Si en tant que radio, autre organisation ou particulier, vous avez décidé d'in
 ## Auteurs
 
 - [Xavier Mouton-Dubosc aka `dascritch`](https://dascritch.com)
+- [Guillaume St Étienne](https://fr.linkedin.com/in/guillaumese/fr)
 - Claude.AI
 
 La construction de code avec et par une IA est [dans le cadre d'une future émission de CPU et sera documenté en tant que tel](https://cpu.pm). Le code a été écrit par Claude.AI avec des contraintes fortes de qualité de code (TDD, BDD, E2E, tolérances d'échecs, reprise d'incidents, formatage).

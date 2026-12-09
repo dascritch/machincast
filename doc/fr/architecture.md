@@ -42,7 +42,7 @@ Par ordre de priorité. Chaque objectif a son scénario et sa solution au [§ 4]
 
 Équipe MachinCast :
 
-- Développeurs : l'équipe de développement de MachinCast, alias Da Scritch en pilotage, Claude AI en co-développement.
+- Développeurs : l'équipe de développement de MachinCast, alias Da Scritch en pilotage, [Guillaume St Étienne](https://fr.linkedin.com/in/guillaumese/fr) en co-auteur, Claude AI en co-développement.
 
 Équipe radio intervenant sur MachinCast :
 

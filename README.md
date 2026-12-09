@@ -71,6 +71,7 @@ If, as a radio station, another organization or an individual, you have decided 
 ## Authors
 
 - [Xavier Mouton-Dubosc aka `dascritch`](https://dascritch.com)
+- [Guillaume St Étienne](https://fr.linkedin.com/in/guillaumese/fr)
 - Claude.AI
 
 Building code with and by an AI is [part of a future episode of CPU, and will be documented as such](https://cpu.pm). The code was written by Claude.AI under strong code quality constraints (TDD, BDD, E2E, failure tolerance, incident recovery, formatting).
