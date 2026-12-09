@@ -146,6 +146,26 @@ Fonctionnalité: Écran par défaut de l'interface
 		Alors l'avancement du sonore en cours est bientôt à « reste 59:30 »
 		Et les chiffres du cartouche du sonore en cours sont dans la police « DSEG7 Classic », en italique et en gras
 
+	# ─── Décomptes au dixième de seconde (https://github.com/dascritch/machincast/issues/801) ───
+
+	Scénario: L'horloge et les décomptes se rafraîchissent tous les dixièmes de seconde, sur un minuteur précis
+		Quand l'écran par défaut s'ouvre
+		Alors l'horloge et les décomptes de l'onglet Antenne se rafraîchissent toutes les 100 millisecondes, sur un minuteur précis
+
+	Scénario: Le temps qui reste au sonore en cours se compte à l'horloge, entre deux états de Machin player
+		Machin player publie son état à peu près chaque seconde, souvent un peu plus : le temps qui reste se compte à
+		l'horloge de l'interface, de la fin estimée du sonore, pour ne sauter aucune seconde.
+		Étant donné la socket d'état du binaire lecture ouverte
+		Et le binaire lecture diffuse « Café à minuit » de « Les Gaufres » dans « Fil de jour », commencé à 20:00:00, de 214,5 secondes, joué depuis 30 secondes
+		Quand l'écran par défaut s'ouvre
+		Alors l'avancement du sonore en cours est bientôt à « reste 3:05 »
+		Quand l'horloge de l'interface avance de 0,6 seconde
+		Alors l'avancement du sonore en cours est bientôt à « reste 3:04 »
+		Et l'heure de l'onglet Antenne est bientôt « 20:00:30 »
+		Quand l'horloge de l'interface avance de 1,0 seconde
+		Alors l'avancement du sonore en cours est bientôt à « reste 3:03 »
+		Et l'heure de l'onglet Antenne est bientôt « 20:00:31 »
+
 	# ─── Témoins et décompte (https://github.com/dascritch/machincast/issues/793) ───
 
 	Scénario: Les zones de l'onglet Antenne disent ce qui est en lecture : 🟥 en lecture, ⛶ sinon
