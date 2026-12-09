@@ -3940,6 +3940,10 @@ msgid "Author: DaScritch"
 msgstr "Auteur : DaScritch"
 
 #: machincast/interface/dialogs.py
+msgid "Co-author: Guillaume St Étienne"
+msgstr "Co-auteur : Guillaume St Étienne"
+
+#: machincast/interface/dialogs.py
 msgid "For: \\<FMR\\>"
 msgstr "Pour : \\<FMR\\>"
 

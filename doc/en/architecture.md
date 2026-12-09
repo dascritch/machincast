@@ -42,7 +42,7 @@ By order of priority. Each goal has its scenario and its solution in [§ 4](#4-s
 
 MachinCast team:
 
-- Developers: the development team of MachinCast, aka Da Scritch as lead, Claude AI as co-developer.
+- Developers: the development team of MachinCast, aka Da Scritch as lead, [Guillaume St Étienne](https://fr.linkedin.com/in/guillaumese/fr) as co-author, Claude AI as co-developer.
 
 Radio team working with MachinCast:
 
