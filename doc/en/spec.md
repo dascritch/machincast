@@ -168,6 +168,8 @@ No format nor sample rate field: the sampling can vary in a lossy file and is of
 | --- | --- |
 | `id`, `name`, `url` | A reusable stream URL, often working intermittently. An audio input feed ([#623](https://github.com/dascritch/machincast/issues/623)) has as address `input:` followed by the device of an input of `audio.inputs` (`audio.INPUT_ADDRESS`), without an extra column nor migration; only the Broadcast service settings give such an address, which the card of a feed refuses, and its buffer is not used. |
 | `buffer_duration` | Buffer of its streams, from 2 to 10 seconds, 2 by default ([#351](https://github.com/dascritch/machincast/issues/351), `feeds_buffer_duration`): the stream waits for it to be full to play ([§ 4.7](#47-streams)). |
+| `properties` → `authentication` | The authentication of its stream ([#804](https://github.com/dascritch/machincast/issues/804), `machincast.shared.feed_access`): `kind` (`basic`, an account and its password, HTTP Basic or Digest; `header`, an HTTP header with a token), `user` or `header`, and `secret`, the password or the value of the header, encrypted by pgcrypto (`pgp_sym_encrypt`, AES-256) with the `parameters.key` key of `machincast.toml`, then put in ASCII text (`armor`); the key is never in the database. Without it, no authentication. |
+| `properties` → `fallback_urls` | The fallback addresses of its stream, in order ([#805](https://github.com/dascritch/machincast/issues/805), `machincast.shared.feed_access`): a list of texts, without the empty ones. |
 
 #### `banks`
 
@@ -561,6 +563,12 @@ Decided with ticket [#16](https://github.com/dascritch/machincast/issues/16) (`m
 - Address: `stream_url`, or the `url` of the feed, which is, for an audio input feed, `input:` followed by its device.
 	The airplay copies this address into `location`.
 - **Buffer** ([#351](https://github.com/dascritch/machincast/issues/351)): the stream of a feed plays with the buffer of the feed (`feeds.buffer_duration`, `Parameters.buffer`, `Track`): playbin3 holds it (`buffer-duration`, `BUFFERING` flag) and publishes its filling (`BUFFERING` messages, in percent).
+- **Authentication** ([#804](https://github.com/dascritch/machincast/issues/804), `machincast.stream_access.authenticate`): the stream of an authenticated feed gives its HTTP source, `souphttpsrc`, the account and the password of the feed (`user-id`, `user-pw`), or its header (`extra-headers`), its secret decrypted by the `parameters.key` key (`Broadcast.secrets_key`, `read_parameters`); the reconnection probe and the preload likewise.
+- **Fallback addresses** ([#805](https://github.com/dascritch/machincast/issues/805), `Track._try_next`): an address of the feed that gives no sound, in error or silent at the end of the grace delay, gives way to the next of its fallback addresses, in order.
+The track stays on the first one that gives sound.
+Each address left is noted in the log, as a warning « stream address without sound », with its reason, such as « HTTP 503 », and the address tried next; the reconnection probe tries them all again from the first one, without repeating it.
+When none gives sound, the stream has dropped, as without fallback addresses.
+	A key that does not decrypt it leaves it empty, with a warning in the journal: the server refuses the stream, which falls.
 	The channel starts paused, and only plays once the buffer is full, or, a stream slower than real time never filling it, after its duration times 1.5 (`PREFILL_MARGIN`); the guard delay of a stuck or frozen channel gets longer by its duration until the first sound.
 	A resumption (probe) waits likewise.
 	Short, it starts and restarts quickly, but holds an irregular network badly; long, the reverse.
@@ -1509,7 +1517,8 @@ Implementation ([#28](https://github.com/dascritch/machincast/issues/28), `machi
 		- The timeline shows the values saved in the database: a modified card is saved before being pre-listened.
 			The bank through which the sound will go is not known: its crossfade and silence detection rules do not appear there.
 	- VU meter: that of the On air tab ([§ 8.1](#81-default-screen)), horizontal: RMS level of each channel (`level` element), from -60 to 0 dB, orange beyond -12 dB, red beyond -3 dB, and peak on top, with its marker, like the breaking event towards a feed ([#796](https://github.com/dascritch/machincast/issues/796)); its scale in dB, under the channels, goes from -60 on the left to 0 on the right.
-	- Information: format (codec), bitrate (that of the tags, otherwise « ≈ » the size of the file over its duration), sample rate, channels and, for a stream, the pre-decoded seconds: the filled part of its 5-second buffer.
+	- Information: format (codec), bitrate (that of the tags, otherwise « ≈ » the size of the file over its duration), sample rate, channels and, for a stream received over the network, its **buffer** ([#803](https://github.com/dascritch/machincast/issues/803)): the gauge of the On air tab (`machincast.interface.buffer_gauge.BufferGauge`), « 1.2 s of 7 s », empty when stopped; it aims at the buffer of the feed of the stream, otherwise 5 seconds (`STREAM_BUFFER`), and the player receives as much sound in advance; neither the air nor an audio input has one.
+	- **Failed connection** ([#803](https://github.com/dascritch/machincast/issues/803), `machincast.interface.connection_error`): « Playback impossible: connection to <address> failed: » followed, for an HTTP response in error, by its code and its message, read in the detail of the souphttpsrc error (« HTTP 404 Not Found »); otherwise, GStreamer only saying « Internal data stream error. », the pre-listen asks the network in a separate thread (`Diagnosis`), « looking for the cause… » while it answers: « server name not found: … », « connection refused by host:port », « no answer from host:port within 5 s », or the GStreamer message if the server accepts the connection.
 	- Output: on the on-air output (`audio.output`), the `audio.preview` device, never the on-air one.
 		The choice lists the devices of the computer that GStreamer sees, like `gst-device-monitor-1.0 Audio/Sink`, those of the configured output only (`machincast.audio.devices`), read on the only device monitor of the process, started at the first list and never stopped ([#305](https://github.com/dascritch/machincast/issues/305)): with GStreamer 1.28.2, reading it too early gave an incomplete list, and stopping it during its start ([#289](https://github.com/dascritch/machincast/issues/289)), or while outputs come and go with PipeWire 1.6.2, killed the interface ([Measuring the list of audio devices](developpement/poste.md#measuring-the-list-of-audio-devices)): PipeWire nodes, designated by their `node.name`, PulseAudio or ALSA devices, by their internal name; that of the broadcasting is greyed out there, followed by « (broadcast) », and cannot be chosen, even with the keyboard; the configured device comes first, « (not found) » if it is absent.
 		The choice stops the playing, and is saved in `audio.preview` of the configuration file, which keeps its comments; without a file, it holds for the session.
@@ -1933,7 +1942,7 @@ Implementation ([#112](https://github.com/dascritch/machincast/issues/112), `mac
 ### 8.13 Stream feeds
 
 - Creation, modification and deletion of the feeds ([§ 3.1](#feeds)); a feed that a stream follows cannot be deleted.
-- Test of the stream on demand.
+- Pre-listen of the stream as the card sets it.
 
 Implementation ([#34](https://github.com/dascritch/machincast/issues/34), `machincast.interface.feed_card`, `lists.FEEDS`):
 
@@ -1942,12 +1951,23 @@ Implementation ([#34](https://github.com/dascritch/machincast/issues/34), `machi
 	It applies to the streams that follow the feed, at their next start.
 - **Fields**: mandatory and unique name, mandatory address, saved without the spaces that surround them.
 	The broadcasting reads the address of the feed at each play: a new address applies to all the streams that follow it.
-- **Test of the stream**: `StreamTrial`, as for a stream ([§ 8.3](#83-details-screen-of-a-sound)), stopped at the closing of the card.
+- **Pre-listen…** ([#803](https://github.com/dascritch/machincast/issues/803), `FeedCard.source`, `FeedCard.requested_source`, `PreviewWindow.preview_source`): opens the pre-listen window ([§ 8.3](#83-details-screen-of-a-sound)) on the stream as the card sets it, even not yet saved: its address and its buffer, which the gauge of the pre-listen aims at; the title of the window is the typed name, « New feed » without a name.
+- **Authentication** ([#804](https://github.com/dascritch/machincast/issues/804), `FeedCard.wanted_authentication`): a list, « None », « Account and password » or « HTTP header with a token »; the account for a password, the name of the header for a token (« Authorization » if empty), and the secret, « Password » or « Value », masked.
+- **Fallback addresses** ([#805](https://github.com/dascritch/machincast/issues/805), `FeedCard.fallbacks`): an editable list, « + » adds a line to type, « − » removes the chosen one, « ▲ » and « ▼ » have it tried earlier or later; double-clicking an address changes it.
+They are saved without the spaces around them, without the empty ones; an « input: » address is refused there.
+The pre-listen tries them in order likewise, and tells the fallback address played, with the reason of the one left.
+An audio input feed has none.
+	An empty account, or an empty secret without a secret of the same kind in the database, is refused (« The account is required. », « The secret is required. »); a secret to write without a `parameters.key` key too (`MissingSecretKey`).
+	The empty field, marked « unchanged », keeps the secret in the database; « None » removes the authentication.
+	The eye reveals the secret, typed or decrypted: the service installed, a question explains that the password of the session is needed, not that of the stream, then `pkcheck` checks the `org.machincast.reveal-secret` action ([#797](https://github.com/dascritch/machincast/issues/797)); refused, the secret stays masked, and the card warns « Secret not revealed: … »; without the service, it is revealed without asking anything.
+	The pre-listen authenticates likewise, with the typed secret, otherwise the one in the database.
+	Without an address, the button is inactive, « Type the address of the feed to pre-listen to it »; on the « Dummy output » entry of the pre-listen, greyed out as everywhere ([#339](https://github.com/dascritch/machincast/issues/339)).
+	It replaces the stream test, which the card of a feed no longer has; the card of a stream and the On air tab keep theirs.
 - **Right click on a feed** ([#323](https://github.com/dascritch/machincast/issues/323), `List.item_menu`, `interruption.fill_feed`): « Pre-listen… » of the stream that follows the feed (an active one first, the oldest), if there is one; then « Cut the event by this feed », or, when the background programming is on air, « Cut the background programming by this feed », inactive with nothing on air or without an active stream that follows the feed; chosen, it sends at once the `cut_by_feed` request ([§ 4.9](#49-manual-interruption)), and the status bar announces it (« Cut by the feed “Studio mobile” requested. »).
 - **Streams that follow it**: by title, or by the address for a stream without a title; opening one of them opens its card.
 - **Audio input feed** ([#623](https://github.com/dascritch/machincast/issues/623), `machincast.interface.input_feeds`): saving the Broadcast service settings with changed inputs ([§ 8.11](#811-menu)) gives each new input its feed, and an active stream that follows it, with the name of the input; a renamed input renames its feed; a name taken by another feed leaves the input without a feed, or its feed under its old name, and the status bar says « Audio input “…” has no feed: another feed already has this name. ».
 	A removed input keeps its feed and its stream: its card warns at the top « Audio input removed from the broadcast service settings: its streams no longer play anything. ».
-	The card of an input feed shows « Audio input: » and its device, read only, without a buffer nor test of the stream; its name does not change there, its tooltip says where; the list shows its address, `input:` followed by the device.
+	The card of an input feed shows « Audio input: » and its device, read only, without a buffer; its pre-listen captures the input; its name does not change there, its tooltip says where; the list shows its address, `input:` followed by the device.
 	The card of a feed refuses an address that starts with `input:`: « An address starting with “input:” is reserved for the audio inputs of the broadcast service settings. ».
 - **Deletion**: `deletion.question` raises `Prevented` for a feed that a stream follows (the foreign key is `ON DELETE RESTRICT`): the card names the streams, without asking a question.
 	Otherwise, the usual confirmation ([§ 8.9](#89-deletion)).

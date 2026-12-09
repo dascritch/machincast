@@ -11,8 +11,21 @@ Connection = psycopg.Connection[TupleRow]
 
 
 def read_feed(connection: Connection, feed: int) -> TupleRow | None:
-	"""Nom, adresse et mémoire tampon du feed ; None s'il est absent."""
-	return connection.execute("SELECT name, url, buffer_duration FROM feeds WHERE id = %s", (feed,)).fetchone()
+	"""Nom, adresse, mémoire tampon et propriétés du feed ; None s'il est absent."""
+	return connection.execute(
+		"SELECT name, url, buffer_duration, properties FROM feeds WHERE id = %s", (feed,)
+	).fetchone()
+
+
+def properties(connection: Connection, feed: int) -> TupleRow | None:
+	"""Les propriétés du feed, l'authentification de son flux comprise
+	(https://github.com/dascritch/machincast/issues/804)."""
+	return connection.execute("SELECT properties FROM feeds WHERE id = %s", (feed,)).fetchone()
+
+
+def write_properties(connection: Connection, feed: int, written: str) -> None:
+	"""Les propriétés du feed, en JSON."""
+	connection.execute("UPDATE feeds SET properties = %s::jsonb WHERE id = %s", (written, feed))
 
 
 def streams(connection: Connection, feed: int, default_title: str) -> list[TupleRow]:

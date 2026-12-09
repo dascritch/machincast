@@ -179,6 +179,8 @@ EXPIRY_CHECK = timedelta(minutes=1)
 
 STOPPED_STREAM = N_("the stream stopped before the end of its event")
 DROPPED_STREAM = N_("dropped stream")
+STREAM_ADDRESS_FAILED = N_("stream address without sound")
+"""Une adresse du feed d'un stream sans son, laissée pour la suivante (https://github.com/dascritch/machincast/issues/805)."""
 FROZEN_STREAM = N_(
 	"no sound for {guard_delay:g} seconds, without a player error: the connection stays open, "
 	"but nothing arrives any more"
@@ -232,6 +234,9 @@ class Broadcast:
 	live: Live | None = None
 	"""Le dernier état de l'antenne, tel que la socket d'état le publie, que les plugins lisent (Context.playing,
 	https://github.com/dascritch/machincast/issues/123) ; aucun en simulation."""
+	secrets_key: str | None = None
+	"""La clé parameters.key de machincast.toml, qui déchiffre l'authentification des feeds
+	(https://github.com/dascritch/machincast/issues/804) ; aucune en simulation."""
 	scheduler: Scheduler = field(init=False)
 	interruptions: Interruptions = field(init=False)
 	"""Les demandes d'interruption de l'antenne (machincast.player.interruptions)."""
@@ -318,6 +323,7 @@ class Broadcast:
 		instant = self.clock.now()
 		self._check_expiries(instant)
 		self.engine.handle_messages()
+		self._note_switched_addresses(instant)
 		self._finish_stopped_tracks(instant)
 		self._discard_blocked_playback(instant)
 		self._discard_frozen_stream(instant)
@@ -471,7 +477,16 @@ class Broadcast:
 			if start - instant > PRELOAD:
 				return
 			if (parameters.stream) and (parameters.buffer is not None) and (parameters.address is not None):
-				track = self.engine.play(parameters.address, None, TrackOptions(silent=True, buffer=parameters.buffer))
+				track = self.engine.play(
+					parameters.address,
+					None,
+					TrackOptions(
+						silent=True,
+						buffer=parameters.buffer,
+						authentication=parameters.authentication,
+						fallback_urls=parameters.fallback_urls,
+					),
+				)
 				self.preload = Preload(choice.sound, track)
 				return
 
@@ -534,6 +549,29 @@ class Broadcast:
 		else:
 			ongoing = [self.current]
 		return ongoing + self.outgoing_list
+
+	def _note_switched_addresses(self, instant: datetime) -> None:
+		"""Une adresse de stream qui n'a donné aucun son, laissée pour la suivante du feed : le log le note, avec
+		l'adresse essayée ensuite (https://github.com/dascritch/machincast/issues/805), sauf pendant une reconnexion."""
+		watched: list[tuple[PlaybackTrack, int | None]] = []
+		for playback in self._plays():
+			watched.append((playback.track, playback.play.sound))
+		if self.preload is not None:
+			watched.append((self.preload.track, self.preload.sound))
+		# La sonde d'un stream tombé réessaie toutes ses adresses à chaque reconnexion : le log ne le répète pas, le flux
+		# tombé est déjà noté.
+		for track, sound in watched:
+			for address, reason, following in track.switched():
+				self.history.record(
+					self.connection,
+					"warning",
+					STREAM_ADDRESS_FAILED,
+					N_("{address}: {reason}, the next address of the feed is tried, {following}").format(
+						address=address, reason=reason, following=following
+					),
+					instant,
+					sound=sound,
+				)
 
 	def _finish_stopped_tracks(self, instant: datetime) -> None:
 		def finish_playback(playback: Playback) -> None:
@@ -741,7 +779,7 @@ class Broadcast:
 			return None
 		return Reserve(
 			choice,
-			read_parameters(self.connection, choice, self.crossfades),
+			read_parameters(self.connection, choice, self.crossfades, self.secrets_key),
 			is_healthy(self.connection, choice.sound),
 			cutoff is not None,
 		)
@@ -797,7 +835,7 @@ class Broadcast:
 				choice = self.scheduler.reserve(moment)
 				if choice is None:
 					return
-				incoming = read_parameters(self.connection, choice, self.crossfades)
+				incoming = read_parameters(self.connection, choice, self.crossfades, self.secrets_key)
 				planned = Planned(
 					choice,
 					incoming,
@@ -918,7 +956,7 @@ class Broadcast:
 		if choice is None:
 			# Rien ensuite : le sonore finit avec son fondu, et le prochain pas sans voie redemande.
 			return
-		parameters = read_parameters(self.connection, choice, self.crossfades)
+		parameters = read_parameters(self.connection, choice, self.crossfades, self.secrets_key)
 		# Un blanc demandé par une insertion : le sonore courant joue jusqu'au bout, sans fondu, et le suivant attend.
 		blank = self._blank_between(current.choice, choice)
 		if (overlay(current.parameters.end_crossfade, parameters.start_crossfade)) and (not blank):
@@ -950,7 +988,7 @@ class Broadcast:
 			return
 		entry = rise
 		if entry is None:
-			entry = read_parameters(self.connection, choice, self.crossfades).start_crossfade
+			entry = read_parameters(self.connection, choice, self.crossfades, self.secrets_key).start_crossfade
 		if ((rise is not None) and (fade <= timedelta(0))) or (overlay(fade, entry)):
 			self._play(choice, instant, fade, rise)
 		else:
@@ -1001,7 +1039,14 @@ class Broadcast:
 		if probe.track is None:
 			if (instant >= probe.next_attempt) and (probe.parameters.address is not None):
 				probe.track = self.engine.play(
-					probe.parameters.address, None, TrackOptions(silent=True, buffer=probe.parameters.buffer)
+					probe.parameters.address,
+					None,
+					TrackOptions(
+						silent=True,
+						buffer=probe.parameters.buffer,
+						authentication=probe.parameters.authentication,
+						fallback_urls=probe.parameters.fallback_urls,
+					),
 				)
 			return
 		probe.track.handle()
@@ -1079,7 +1124,7 @@ class Broadcast:
 		tried: set[int] = set()
 		# Chaque sonore n'est essayé qu'une fois : la boucle s'arrête même si l'ordonnanceur le redonne.
 		while (following is not None) and (following.sound not in tried):
-			parameters = read_parameters(self.connection, following, self.crossfades)
+			parameters = read_parameters(self.connection, following, self.crossfades, self.secrets_key)
 			path = parameters.address
 			if not parameters.stream:
 				path = check_before_playback(self.connection, following.sound, self.history)
@@ -1124,6 +1169,8 @@ class Broadcast:
 					buffer=parameters.buffer,
 					gain=gain,
 					effects=effects,
+					authentication=parameters.authentication,
+					fallback_urls=parameters.fallback_urls,
 				),
 			)
 		play = self._begin(following, instant, parameters)

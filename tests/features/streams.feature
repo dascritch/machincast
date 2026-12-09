@@ -38,6 +38,49 @@ Fonctionnalité: Diffusion des streams
 		Alors l'airplay montre les passages « Direct mobile »
 		Et le passage « Direct mobile » a pour emplacement l'adresse du flux « studio »
 
+	Scénario: Le stream d'un feed s'authentifie comme son feed le règle
+		https://github.com/dascritch/machincast/issues/804 : le serveur exige un compte, que Machin player donne à la source
+		HTTP, son mot de passe déchiffré par la clé parameters.key.
+		Étant donné le stream « Direct mobile » sur le feed « Studio mobile » du flux « studio »
+		Et le flux « studio » du serveur local exige l'en-tête « Authorization » à « Basic cmFkaW86aGFja21l »
+		Et le feed « Studio mobile » qui s'authentifie par le compte « radio » et le mot de passe « hackme »
+		Et l'émission « Direct » de 19:59:50 à 20:30:00, avec le sonore « Direct mobile »
+		Quand la diffusion démarre en temps réel
+		Et la diffusion tourne pendant 1,5 seconde en temps réel
+		Et la diffusion s'arrête
+		Alors l'airplay montre les passages « Direct mobile »
+		Et chaque passage a sa ligne de fin, sans incident
+
+	Scénario: Une adresse de feed sans son laisse la place à son adresse de secours, que le log note
+		https://github.com/dascritch/machincast/issues/805 : les adresses de secours du feed sont essayées dans l'ordre,
+		et le stream reste sur la première qui donne du son.
+		Étant donné le stream « Direct mobile » sur le feed « Studio mobile » du flux « studio »
+		Et le feed « Studio mobile » a pour adresses de secours les flux « panne », « relais »
+		Et le flux « relais » du serveur local est en ligne
+		Et le flux « studio » est hors ligne
+		Et l'émission « Direct » de 19:59:50 à 20:30:00, avec le sonore « Direct mobile »
+		Quand la diffusion démarre en temps réel
+		Et la diffusion tourne pendant 2 secondes en temps réel
+		Et la diffusion s'arrête
+		Alors l'airplay montre les passages « Direct mobile »
+		Et chaque passage a sa ligne de fin, sans incident
+		Et le log note en alerte « adresse de flux sans son » les adresses des flux « studio », « panne »
+		Et le log contient 0 incident « flux tombé », qui donne l'adresse du flux « studio »
+
+	Scénario: Un feed dont aucune adresse ne donne de son est un flux tombé
+		https://github.com/dascritch/machincast/issues/805
+		Étant donné le stream « Direct mobile » sur le feed « Studio mobile » du flux « studio »
+		Et le feed « Studio mobile » a pour adresses de secours les flux « panne »
+		Et le flux « studio » est hors ligne
+		Et l'émission « Direct » de 19:59:50 à 20:30:00, avec le sonore « Direct mobile »
+		Quand la diffusion démarre en temps réel
+		Et la diffusion tourne pendant 1,5 seconde en temps réel
+		Et la diffusion s'arrête
+		Alors l'airplay montre « Direct mobile », puis des sonores de « Continue »
+		Et le premier passage « Direct mobile » a fini en incident
+		Et le log contient 1 incident « flux tombé », qui donne l'adresse du flux « studio »
+		Et le log contient 1 alerte « adresse de flux sans son », qui donne l'adresse du flux « studio »
+
 	Scénario: Le stream d'un feed attend que sa mémoire tampon soit pleine pour jouer
 		https://github.com/dascritch/machincast/issues/351 : le serveur envoie d'abord une avance de 2,5 secondes, puis le
 		son en temps réel ; 6 secondes de mémoire tampon se remplissent en 3,5 secondes.

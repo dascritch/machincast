@@ -172,7 +172,7 @@ def preview_row(connection: Connection, sound: int) -> TupleRow | None:
 	return connection.execute(
 		"SELECT s.type::text, s.location, coalesce(s.stream_url, m.url), s.artist, s.title,"
 		" extract(epoch FROM s.duration), s.duration, s.detected_start, s.detected_end, s.silence_detection,"
-		" s.crossfade_start, s.crossfade_end, s.audited_at IS NOT NULL"
+		" s.crossfade_start, s.crossfade_end, s.audited_at IS NOT NULL, m.buffer_duration, m.properties"
 		" FROM sounds s LEFT JOIN feeds m ON m.id = s.feed_id WHERE s.id = %s",
 		(sound,),
 	).fetchone()

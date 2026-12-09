@@ -168,6 +168,8 @@ Pas de champ format ni fréquence d'échantillonnage : l'échantillonnage peut v
 | --- | --- |
 | `id`, `name`, `url` | Une URL de stream réutilisable, souvent fonctionnelle par intermittence. Un feed d'entrée audio ([#623](https://github.com/dascritch/machincast/issues/623)) a pour adresse `input:` suivi du périphérique d'une entrée de `audio.inputs` (`audio.INPUT_ADDRESS`), sans colonne ni migration de plus ; seuls les Paramètres du service donnent une telle adresse, que la fiche d'un feed refuse, et sa mémoire tampon ne sert pas. |
 | `buffer_duration` | Mémoire tampon de ses streams, de 2 à 10 secondes, 2 par défaut ([#351](https://github.com/dascritch/machincast/issues/351), `feeds_buffer_duration`) : le stream attend qu'elle soit pleine pour jouer ([§ 4.7](#47-streams)). |
+| `properties` → `authentication` | L'authentification de son flux ([#804](https://github.com/dascritch/machincast/issues/804), `machincast.shared.feed_access`) : `kind` (`basic`, un compte et son mot de passe, HTTP Basic ou Digest ; `header`, un en-tête HTTP à jeton), `user` ou `header`, et `secret`, le mot de passe ou la valeur de l'en-tête, chiffré par pgcrypto (`pgp_sym_encrypt`, AES-256) avec la clé `parameters.key` de `machincast.toml`, puis mis en texte ASCII (`armor`) ; la clé n'est jamais en base. Sans elle, aucune authentification. |
+| `properties` → `fallback_urls` | Les adresses de secours de son flux, dans l'ordre ([#805](https://github.com/dascritch/machincast/issues/805), `machincast.shared.feed_access`) : une liste de textes, sans les vides. |
 
 #### `banks`
 
@@ -561,6 +563,12 @@ Décidé avec le ticket [#16](https://github.com/dascritch/machincast/issues/16)
 - Adresse : `stream_url`, ou l'`url` du feed, qui est, pour un feed d'entrée audio, `input:` suivi de son périphérique.
 	L'airplay recopie cette adresse dans `location`.
 - **Mémoire tampon** ([#351](https://github.com/dascritch/machincast/issues/351)) : le stream d'un feed joue avec la mémoire tampon du feed (`feeds.buffer_duration`, `Parameters.buffer`, `Track`) : playbin3 la tient (`buffer-duration`, drapeau `BUFFERING`) et en publie le remplissage (messages `BUFFERING`, en pour cent).
+- **Authentification** ([#804](https://github.com/dascritch/machincast/issues/804), `machincast.stream_access.authenticate`) : le stream d'un feed authentifié donne à sa source HTTP, `souphttpsrc`, le compte et le mot de passe du feed (`user-id`, `user-pw`), ou son en-tête (`extra-headers`), son secret déchiffré par la clé `parameters.key` (`Broadcast.secrets_key`, `read_parameters`) ; la sonde de reconnexion et le préchargement de même.
+- **Adresses de secours** ([#805](https://github.com/dascritch/machincast/issues/805), `Track._try_next`) : une adresse du feed qui ne donne aucun son, en erreur ou muette au bout du délai de garde, laisse la place à la suivante de ses adresses de secours, dans l'ordre.
+La voie reste sur la première qui donne du son.
+Chaque adresse laissée est notée dans le log, en alerte « adresse de flux sans son », avec sa raison, comme « HTTP 503 », et l'adresse essayée ensuite ; la sonde de reconnexion les réessaie toutes depuis la première, sans le répéter.
+Quand aucune ne donne de son, le flux est tombé, comme sans adresse de secours.
+	Une clé qui ne le déchiffre pas le laisse vide, avec un avertissement au journal : le serveur refuse le flux, qui tombe.
 	La voie démarre en pause, et ne joue qu'une fois la mémoire tampon pleine, ou, un flux plus lent que le temps réel ne la remplissant jamais, au bout de sa durée fois 1,5 (`PREFILL_MARGIN`) ; le délai de garde d'une voie bloquée ou gelée s'allonge de sa durée jusqu'au premier son.
 	Une reprise (sonde) attend de même.
 	Courte, elle démarre et redémarre vite, mais tient mal un réseau irrégulier ; longue, l'inverse.
@@ -1509,7 +1517,8 @@ Mise en œuvre ([#28](https://github.com/dascritch/machincast/issues/28), `machi
 		- La frise montre les valeurs enregistrées en base : une fiche modifiée s'enregistre avant d'être pré-écoutée.
 			La banque par laquelle passera le sonore n'est pas connue : ses règles de crossfade et de détection de silence n'y figurent pas.
 	- VU-mètre : celui de l'onglet Antenne ([§ 8.1](#81-écran-par-défaut)), horizontal : niveau RMS de chaque canal (élément `level`), de -60 à 0 dB, orange au-delà de -12 dB, rouge au-delà de -3 dB, et crête par-dessus, avec son repère, comme l'imprévu vers un flux ([#796](https://github.com/dascritch/machincast/issues/796)) ; son échelle en dB, sous les canaux, va de -60 à gauche à 0 à droite.
-	- Informations : format (codec), débit (celui des tags, sinon « ≈ » la taille du fichier sur sa durée), échantillonnage, canaux et, pour un stream, les secondes pré-décodées : la part remplie de son tampon de 5 secondes.
+	- Informations : format (codec), débit (celui des tags, sinon « ≈ » la taille du fichier sur sa durée), échantillonnage, canaux et, pour un stream reçu par le réseau, sa **mémoire tampon** ([#803](https://github.com/dascritch/machincast/issues/803)) : la jauge de l'onglet Antenne (`machincast.interface.buffer_gauge.BufferGauge`), « 1,2 s sur 7 s », vide à l'arrêt ; elle vise la mémoire tampon du feed du stream, sinon 5 secondes (`STREAM_BUFFER`), et le lecteur reçoit autant de son d'avance ; ni l'antenne ni une entrée audio n'en ont.
+	- **Connexion ratée** ([#803](https://github.com/dascritch/machincast/issues/803), `machincast.interface.connection_error`) : « Lecture impossible : connexion à <adresse> impossible : » suivi, pour une réponse HTTP en erreur, de son code et de son message, lus dans le détail de l'erreur de souphttpsrc (« HTTP 404 Not Found ») ; sinon, GStreamer ne disant qu'« Internal data stream error. », la pré-écoute interroge le réseau dans un fil à part (`Diagnosis`), « recherche de la cause… » le temps qu'il réponde : « nom de serveur introuvable : … », « connexion refusée par hôte:port », « pas de réponse de hôte:port en 5 s », ou le message de GStreamer si le serveur accepte la connexion.
 	- Sortie : sur la sortie de l'antenne (`audio.output`), le périphérique `audio.preview`, jamais celui de l'antenne.
 		Le choix liste les périphériques du poste que voit GStreamer, comme `gst-device-monitor-1.0 Audio/Sink`, ceux de la sortie configurée seulement (`machincast.audio.devices`), lus sur le seul moniteur de périphériques du processus, démarré à la première liste et jamais arrêté ([#305](https://github.com/dascritch/machincast/issues/305)) : avec GStreamer 1.28.2, le lire trop tôt donnait une liste incomplète, et l'arrêter pendant son démarrage ([#289](https://github.com/dascritch/machincast/issues/289)), ou pendant que des sorties vont et viennent avec PipeWire 1.6.2, tuait l'interface ([Mesurer la liste des périphériques audio](developpement/poste.md#mesurer-la-liste-des-périphériques-audio)) : nœuds PipeWire, désignés par leur `node.name`, périphériques PulseAudio ou ALSA, par leur nom interne ; celui de la diffusion y est grisé, suivi de « (diffusion) », et ne peut pas être choisi, même par le clavier ; le périphérique configuré vient d'abord, « (introuvable) » s'il est absent.
 		Le choix arrête la lecture, et s'enregistre dans `audio.preview` du fichier de configuration, qui garde ses commentaires ; sans fichier, il vaut pour la session.
@@ -1933,7 +1942,7 @@ Mise en œuvre ([#112](https://github.com/dascritch/machincast/issues/112), `mac
 ### 8.13 Feeds de streams
 
 - Création, modification et suppression des feeds ([§ 3.1](#feeds)) ; un feed qu'un stream suit ne se supprime pas.
-- Test du flux à la demande.
+- Pré-écoute du flux tel que la fiche le règle.
 
 Mise en œuvre ([#34](https://github.com/dascritch/machincast/issues/34), `machincast.interface.feed_card`, `lists.FEEDS`) :
 
@@ -1942,12 +1951,23 @@ Mise en œuvre ([#34](https://github.com/dascritch/machincast/issues/34), `machi
 	Elle vaut pour les streams qui suivent le feed, à leur prochain démarrage.
 - **Champs** : nom obligatoire et unique, adresse obligatoire, enregistrés sans les espaces qui les entourent.
 	La diffusion lit l'adresse du feed à chaque passage : une nouvelle adresse vaut pour tous les streams qui le suivent.
-- **Test du flux** : `StreamTrial`, comme pour un stream ([§ 8.3](#83-écran-de-détails-dun-sonore)), arrêté à la fermeture de la fiche.
+- **Pré-écoute…** ([#803](https://github.com/dascritch/machincast/issues/803), `FeedCard.source`, `FeedCard.requested_source`, `PreviewWindow.preview_source`) : ouvre la fenêtre de pré-écoute ([§ 8.3](#83-écran-de-détails-dun-sonore)) sur le flux tel que la fiche le règle, même pas encore enregistré : son adresse et sa mémoire tampon, que vise la jauge de la pré-écoute ; le titre de la fenêtre est le nom saisi, « Nouveau feed » sans nom.
+- **Authentification** ([#804](https://github.com/dascritch/machincast/issues/804), `FeedCard.wanted_authentication`) : une liste, « Aucune », « Compte et mot de passe » ou « En-tête HTTP à jeton » ; le compte pour un mot de passe, le nom de l'en-tête pour un jeton (« Authorization » s'il est vide), et le secret, « Mot de passe » ou « Valeur », masqué.
+- **Adresses de secours** ([#805](https://github.com/dascritch/machincast/issues/805), `FeedCard.fallbacks`) : une liste éditable, « + » ajoute une ligne à saisir, « − » retire celle choisie, « ▲ » et « ▼ » la font essayer plus tôt ou plus tard ; double-cliquer sur une adresse la change.
+Elles s'enregistrent sans les espaces qui les entourent, sans les vides ; une adresse « input: » y est refusée.
+La pré-écoute les essaie dans l'ordre de même, et dit l'adresse de secours jouée, avec la raison de celle laissée.
+Un feed d'entrée audio n'en a pas.
+	Un compte vide, ou un secret vide sans secret de la même sorte en base, est refusé (« Le compte est obligatoire. », « Le secret est obligatoire. ») ; un secret à écrire sans clé `parameters.key` aussi (`MissingSecretKey`).
+	Le champ vide, marqué « inchangé », garde le secret en base ; « Aucune » retire l'authentification.
+	L'œil révèle le secret, saisi ou déchiffré : le service installé, une question explique qu'il faut le mot de passe de la session, pas celui du flux, puis `pkcheck` vérifie l'action `org.machincast.reveal-secret` ([#797](https://github.com/dascritch/machincast/issues/797)) ; refusée, le secret reste masqué, et la fiche avertit « Secret non révélé : … » ; sans le service, il se révèle sans rien demander.
+	La pré-écoute s'authentifie de même, avec le secret saisi, sinon celui en base.
+	Sans adresse, le bouton est inactif, « Saisissez l'adresse du feed pour le pré-écouter » ; sur l'entrée « Sortie factice » de la pré-écoute, grisé comme partout ([#339](https://github.com/dascritch/machincast/issues/339)).
+	Il remplace le test du flux, que la fiche d'un feed n'a plus ; la fiche d'un stream et l'onglet Antenne gardent le leur.
 - **Clic droit sur un feed** ([#323](https://github.com/dascritch/machincast/issues/323), `List.item_menu`, `interruption.fill_feed`) : « Pré-écoute… » du stream qui suit le feed (un actif d'abord, le plus ancien), s'il y en a un ; puis « Couper l'événement par ce feed », ou, quand le fil musical est à l'antenne, « Couper le fil musical par ce feed », inactive sans rien à l'antenne ou sans stream actif qui suive le feed ; choisie, elle envoie aussitôt la demande `cut_by_feed` ([§ 4.9](#49-interruption-manuelle)), et la barre d'état l'annonce (« Coupure par le feed « Studio mobile » demandée. »).
 - **Streams qui le suivent** : par titre, ou par l'adresse pour un stream sans titre ; ouvrir l'un d'eux ouvre sa fiche.
 - **Feed d'entrée audio** ([#623](https://github.com/dascritch/machincast/issues/623), `machincast.interface.input_feeds`) : enregistrer les Paramètres du service avec des entrées changées ([§ 8.11](#811-menu)) donne à chaque entrée nouvelle son feed, et un stream actif qui le suit, du nom de l'entrée ; une entrée renommée renomme son feed ; un nom pris par un autre feed laisse l'entrée sans feed, ou son feed sous son ancien nom, et la barre d'état dit « L'entrée audio « … » n'a pas de feed : un autre feed porte déjà ce nom. ».
 	Une entrée retirée garde son feed et son stream : sa fiche avertit en haut « Entrée audio retirée des paramètres du service : ses streams ne jouent plus rien. ».
-	La fiche d'un feed d'entrée montre « Entrée audio : » et son périphérique, en lecture seule, sans mémoire tampon ni test du flux ; son nom ne s'y change pas, son infobulle dit où ; la liste montre son adresse, `input:` suivi du périphérique.
+	La fiche d'un feed d'entrée montre « Entrée audio : » et son périphérique, en lecture seule, sans mémoire tampon ; sa pré-écoute capte l'entrée ; son nom ne s'y change pas, son infobulle dit où ; la liste montre son adresse, `input:` suivi du périphérique.
 	La fiche d'un feed refuse une adresse qui commence par `input:` : « Une adresse commençant par « input: » est réservée aux entrées audio des paramètres du service. ».
 - **Suppression** : `deletion.question` lève `Prevented` pour un feed qu'un stream suit (la clé étrangère est `ON DELETE RESTRICT`) : la fiche nomme les streams, sans poser de question.
 	Sinon, la confirmation habituelle ([§ 8.9](#89-suppression)).

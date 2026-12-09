@@ -5,6 +5,7 @@ tests/broadcast_steps.py.
 """
 
 import os
+import re
 import subprocess
 import sys
 from datetime import timedelta
@@ -249,16 +250,37 @@ def log_lines(database: Connection, kind: str) -> list[tuple[int, str, str]]:
 	return log_lines
 
 
-@then(parsers.parse("le log contient {count:d} incident « {kind} », qui donne l'adresse du flux « {stream} »"))
-def stream_incident(server: StreamServer, empty_database: Connection, count: int, kind: str, stream: str) -> None:
+@then(
+	parsers.re(
+		r"le log contient (?P<count>\d+) (?P<level>incident|alerte) « (?P<kind>[^»]+) », qui donne l'adresse du flux"
+		r" « (?P<stream>[^»]+) »"
+	)
+)
+def stream_incident(
+	server: StreamServer, empty_database: Connection, count: str, level: str, kind: str, stream: str
+) -> None:
 	lines = log_lines(empty_database, kind)
-	assert len(lines) == count, lines
+	assert len(lines) == int(count), lines
+	stored_level = {"incident": "incident", "alerte": "warning"}[level]
 	every_one = True
-	for _, level, message in lines:
-		if not ((level == "incident") and (server.address(stream) in message)):
+	for _, found, message in lines:
+		if not ((found == stored_level) and (server.address(stream) in message)):
 			every_one = False
 			break
 	assert every_one, lines
+
+
+@then(parsers.re(r"le log note en alerte « (?P<kind>[^»]+) » les adresses des flux (?P<streams>«.+»)"))
+def failed_addresses(server: StreamServer, empty_database: Connection, kind: str, streams: str) -> None:
+	"""Chaque adresse sans son, dans l'ordre, avec la suivante du feed (https://github.com/dascritch/machincast/issues/805)."""
+	expected = []
+	for stream in re.findall(r"« ([^»]+) »", streams):
+		expected.append(server.address(stream))
+	found = []
+	for _, level, message in log_lines(empty_database, kind):
+		assert level == "warning", message
+		found.append(message.split(": ", 1)[0].strip())
+	assert found == expected, found
 
 
 @then(parsers.parse("l'incident « {kind} » dit « {text} »"))

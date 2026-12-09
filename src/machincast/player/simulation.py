@@ -116,6 +116,10 @@ class SimulatedTrack:
 		"""Une voie simulée préchargée repart de zéro en prenant l'antenne."""
 		self.start = self.clock.now()
 
+	def switched(self) -> list[tuple[str, str, str]]:
+		"""Une voie simulée ne change jamais d'adresse (https://github.com/dascritch/machincast/issues/805)."""
+		return []
+
 	def planned_end(self) -> datetime | None:
 		if self.planned_stop is not None:
 			return self.start + self.planned_stop

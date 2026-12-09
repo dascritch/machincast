@@ -365,14 +365,7 @@
            </widget>
           </item>
           <item row="5" column="1">
-           <widget class="QProgressBar" name="ongoing_buffer">
-            <property name="maximum">
-             <number>1000</number>
-            </property>
-            <property name="value">
-             <number>0</number>
-            </property>
-           </widget>
+           <widget class="BufferGauge" name="ongoing_buffer"/>
           </item>
          </layout>
         </item>
@@ -793,6 +786,13 @@
    </item>
   </layout>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>BufferGauge</class>
+   <extends>QProgressBar</extends>
+   <header>machincast/interface/buffer_gauge.h</header>
+  </customwidget>
+ </customwidgets>
  <resources/>
  <connections/>
 </ui>

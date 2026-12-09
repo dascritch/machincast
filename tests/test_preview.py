@@ -28,6 +28,7 @@ from machincast.interface.preview import PreviewWindow, Source
 from tests.interface_steps import NAME, Context, configuration_file, window
 from tests.preview_steps import preview_window
 from tests.sounds import SOUND_FILES
+from tests.stream import StreamServer
 
 scenarios("preview.feature")
 
@@ -207,10 +208,22 @@ def bitrate(interface: Context, qtbot: QtBot) -> None:
 	qtbot.waitUntil(lambda: field.text().endswith(" kbit/s"), timeout=DELAY)
 
 
-@then("la pré-écoute donne bientôt des secondes pré-décodées")
-def predecoded(interface: Context, qtbot: QtBot) -> None:
-	field = preview_window(interface).ui.predecoded
-	qtbot.waitUntil(lambda: (field.text().endswith(" s")) and (field.text() != "0,0 s"), timeout=DELAY)
+@given(
+	parsers.parse(
+		"le feed « {name} » à l'adresse du flux « {stream} » du serveur local, de {seconds:d} secondes de mémoire tampon"
+	)
+)
+def buffered_feed(server: StreamServer, empty_database: Connection, name: str, stream: str, seconds: int) -> None:
+	"""https://github.com/dascritch/machincast/issues/803"""
+	empty_database.execute(
+		"INSERT INTO feeds (name, url, buffer_duration) VALUES (%s, %s, %s)",
+		(name, server.address(stream), timedelta(seconds=seconds)),
+	)
+
+
+@given(parsers.parse("le stream « {name} » à l'adresse « {address} »"))
+def stream_at(empty_database: Connection, name: str, address: str) -> None:
+	empty_database.execute("INSERT INTO sounds (type, stream_url, title) VALUES ('stream', %s, %s)", (address, name))
 
 
 @then(parsers.parse("la position de la pré-écoute est bientôt entre {minimum} et {maximum} seconde"))
@@ -490,11 +503,6 @@ def logged(caplog: pytest.LogCaptureFixture, text: str) -> None:
 @then(parsers.parse("la pré-écoute montre « {text} »"))
 def source_text(interface: Context, text: str) -> None:
 	assert preview_window(interface).ui.source.text() == text
-
-
-@then("la pré-écoute ne donne pas de secondes pré-décodées")
-def without_predecoded(interface: Context) -> None:
-	assert preview_window(interface).ui.predecoded.text() == "—"
 
 
 @then(parsers.parse("le temps de la pré-écoute est dans la police « {family} », en italique"))

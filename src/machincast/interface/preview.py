@@ -78,18 +78,26 @@ from machincast.audio import PLAYER, PREVIEW, create_output  # noqa: E402
 from machincast.configuration import Audio, AudioOutput, Crossfades  # noqa: E402
 from machincast.i18n import _, decimal, whole  # noqa: E402
 from machincast.interface import binding, display, preferences, states, vu_meter  # noqa: E402
+from machincast.interface.connection_error import Diagnosis  # noqa: E402
 from machincast.interface.live_wave import LiveWave  # noqa: E402
 from machincast.interface.monitor import port_name  # noqa: E402
 from machincast.interface.queries import sounds as queries  # noqa: E402
 from machincast.interface.timeline import Plan, Timeline, WaveShape, sound_plan  # noqa: E402
 from machincast.interface.ui.preview import Ui_PreviewWindow  # noqa: E402
 from machincast.interface.vu_meter import VuMeter  # noqa: E402
+from machincast.shared.feed_access import Authentication, fallback_urls, read_authentication  # noqa: E402
+from machincast.shared.parameters import WrongSecretKey  # noqa: E402
+from machincast.stream_access import authenticate, http_status  # noqa: E402
 
 READING = 50
 """Millisecondes entre deux relèves du bus et de l'affichage."""
 LEVEL_INTERVAL = 50 * Gst.MSECOND
 STREAM_BUFFER = 5
-"""Secondes de son qu'un stream reçoit d'avance : le pré-décodé en est la part remplie."""
+"""Secondes de son qu'un stream sans feed reçoit d'avance ; celui d'un feed, la mémoire tampon du feed
+(https://github.com/dascritch/machincast/issues/803)."""
+CONNECTION_FAILED = _("connection to {address} failed: {error}")
+FALLBACK_PLAYED = _("Fallback address played: {address} ({failed}: {reason})")
+SEARCHING = _("looking for the cause…")
 STATES = {"stopped": _("Stopped"), "playing": _("Playing"), "paused": _("Paused")}
 GUARD_DELAY = 2.0
 """Secondes laissées à un fichier pour que sa lecture démarre (état PLAYING) : il y faut d'ordinaire moins de 0,1 s,
@@ -133,6 +141,32 @@ class Source:
 	input_device: str | None = None
 	"""Le périphérique d'une entrée audio, pour le stream de son feed (https://github.com/dascritch/machincast/issues/732) ;
 	None sinon."""
+	buffer: float | None = None
+	"""La mémoire tampon d'un stream, en secondes : celle de son feed ; None : STREAM_BUFFER
+	(https://github.com/dascritch/machincast/issues/803)."""
+	authentication: Authentication | None = None
+	"""L'authentification du feed du stream, son secret en clair (https://github.com/dascritch/machincast/issues/804) ;
+	None : aucune."""
+	fallback_urls: tuple[str, ...] = ()
+	"""Les adresses de secours du feed, essayées dans l'ordre quand l'adresse ne donne aucun son
+	(https://github.com/dascritch/machincast/issues/805)."""
+
+	@property
+	def addresses(self) -> tuple[str, ...]:
+		"""Son adresse, puis celles de secours de son feed."""
+		return (self.address, *self.fallback_urls)
+
+	@property
+	def buffered(self) -> bool:
+		"""Un stream reçu par le réseau, qui a une mémoire tampon : ni l'antenne, ni une entrée audio."""
+		return (self.stream) and (self.on_air is None) and (self.input_device is None)
+
+	@property
+	def buffer_target(self) -> float | None:
+		"""Les secondes de sa mémoire tampon ; None sans elle."""
+		if not self.buffered:
+			return None
+		return (self.buffer) or (float(STREAM_BUFFER))
 
 	@property
 	def live(self) -> bool:
@@ -148,15 +182,17 @@ def write_preview(path: Path, identifier: str) -> None:
 
 
 def read_source(
-	connection: psycopg.Connection[TupleRow], sound: int, defects: Crossfades | None = None
+	connection: psycopg.Connection[TupleRow], sound: int, defects: Crossfades | None = None, key: str | None = None
 ) -> Source | None:
 	"""Le fichier ou l'adresse du sonore, ce qui le nomme, et pour un fichier, le plan de sa frise, ses crossfades non
-	paramétrés pris dans defauts ; None s'il n'est plus en base."""
+	paramétrés pris dans defauts ; pour le stream d'un feed, son authentification, son secret déchiffré par la clé
+	(https://github.com/dascritch/machincast/issues/804), vide si elle ne le déchiffre pas ; None s'il n'est plus en
+	base."""
 	with connection.transaction():
 		line = queries.preview_row(connection, sound)
 	if line is None:
 		return None
-	sound_type, location, url, artist, title, duration, interval, *details = line
+	sound_type, location, url, artist, title, duration, interval, *details, feed_buffer, properties = line
 	stream = sound_type == "stream"
 	address = str((location) or (""))
 	if stream:
@@ -181,7 +217,29 @@ def read_source(
 			defects=(defects) or (Crossfades()),
 			audited=bool(audited),
 		)
-	return Source(name, address, stream, seconds, plan=plan, input_device=device)
+	buffer = None
+	if isinstance(feed_buffer, timedelta):
+		buffer = feed_buffer.total_seconds()
+	try:
+		authentication = read_authentication(connection, properties, key)
+	except WrongSecretKey as error:
+		log.warning(str(error))
+		authentication = read_authentication(connection, properties, None)
+	return Source(
+		name,
+		address,
+		stream,
+		seconds,
+		plan=plan,
+		input_device=device,
+		buffer=buffer,
+		authentication=authentication,
+		fallback_urls=fallback_urls(properties),
+	)
+
+
+def _authenticate(_player: Gst.Element, element: Gst.Element, authentication: Authentication | None) -> None:
+	authenticate(element, authentication)
 
 
 def source_text(source: Source) -> str:
@@ -251,6 +309,14 @@ class Player:
 		"""Crête de chaque canal, en décibels, pour le bargraph du VU-mètre, comme celui de l'imprévu vers un flux
 		(https://github.com/dascritch/machincast/issues/796) ; vide à l'arrêt."""
 		self.error: str | None = None
+		self.notice: str | None = None
+		"""Ce que la fenêtre dit sans erreur : l'adresse de secours jouée, et pourquoi
+		(https://github.com/dascritch/machincast/issues/805)."""
+		self.address_rank = 0
+		"""Le rang de l'adresse jouée parmi celles de la source : la sienne, puis celles de secours de son feed."""
+		self._diagnosis: Diagnosis | None = None
+		"""Le diagnostic réseau d'une connexion ratée, en cours : il précise self.error
+		(https://github.com/dascritch/machincast/issues/803)."""
 		self.codec: str | None = None
 		self.bitrate: int | None = None
 		"""Débit annoncé par les tags, en bits par seconde."""
@@ -279,7 +345,7 @@ class Player:
 		# (https://github.com/dascritch/machincast/issues/413).
 		if source is not None:
 			log.info(_("pre-listen: {title} ({address})").format(title=source.title, address=source.address))
-		self.error = None
+		self.error, self._diagnosis, self.notice, self.address_rank = None, None, None, 0
 		self.codec, self.bitrate, self.frequency, self.channels = None, None, None, None
 
 	def change_output(self, device: str) -> None:
@@ -298,6 +364,9 @@ class Player:
 			return
 		since_start = self._pipeline is None
 		if self._pipeline is None:
+			if self.error is not None:
+				# Relancer après un échec repart de la première adresse (https://github.com/dascritch/machincast/issues/805).
+				self.address_rank, self.notice = 0, None
 			self.error = None
 			try:
 				self._pipeline = self._build(self.source)
@@ -412,7 +481,7 @@ class Player:
 		if not self._pipeline.query(query):
 			return None
 		_busy, percentage = query.parse_buffering_percent()
-		return percentage / 100 * STREAM_BUFFER
+		return percentage / 100 * ((source.buffer_target) or (STREAM_BUFFER))
 
 	def bitrate_in_kbits(self) -> str | None:
 		"""« 320 kbit/s » des tags, sinon « ≈ 705 kbit/s » d'après la taille du fichier sur sa durée."""
@@ -444,9 +513,12 @@ class Player:
 				self.halt()
 				return
 			if message.type == Gst.MessageType.ERROR:
-				error, _detail = message.parse_error()
+				error, detail = message.parse_error()
 				self.halt()
-				self.error = str(error.message)
+				if self._next_address(str(error.message), detail):
+					self.read()
+					return
+				self.error = self._explain(str(error.message), detail)
 				return
 			if message.type == Gst.MessageType.TAG:
 				self._read_tags(message.parse_tag())
@@ -454,6 +526,46 @@ class Player:
 				self._read_levels(message.get_structure())
 		self._read_format()
 		self._follow_played_part()
+
+	def _explain(self, message: str, detail: str | None) -> str:
+		"""L'erreur d'un stream qui ne se connecte pas : son adresse, et le code HTTP et son message, ou ce que le réseau en
+		dit, que Diagnosis cherche à part (https://github.com/dascritch/machincast/issues/803)."""
+		source = self.source
+		if (source is None) or (not source.buffered):
+			return message
+		status = http_status(detail)
+		if status is not None:
+			return CONNECTION_FAILED.format(address=self.address(), error=status)
+		self._diagnosis = Diagnosis(self.address(), message.rstrip("."))
+		return CONNECTION_FAILED.format(address=self.address(), error=SEARCHING)
+
+	def address(self) -> str:
+		"""L'adresse jouée : celle de la source, ou une de secours de son feed."""
+		assert self.source is not None
+		return self.source.addresses[min(self.address_rank, len(self.source.addresses) - 1)]
+
+	def _next_address(self, message: str, detail: str | None) -> bool:
+		"""Une adresse qui n'a donné aucun son laisse la place à la suivante du feed, comme dans Machin player
+		(https://github.com/dascritch/machincast/issues/805) ; faux s'il n'en reste pas, ou si du son est arrivé."""
+		source = self.source
+		position = (self.last_position) or (0.0)
+		if (source is None) or (not source.buffered) or (position > 0):
+			return False
+		following = self.address_rank + 1
+		if following >= len(source.addresses):
+			return False
+		reason = (http_status(detail)) or (message.rstrip("."))
+		self.notice = FALLBACK_PLAYED.format(address=source.addresses[following], failed=self.address(), reason=reason)
+		self.address_rank = following
+		return True
+
+	def follow_diagnosis(self) -> None:
+		"""Le verdict du diagnostic réseau, dès qu'il est là."""
+		diagnosis, source = self._diagnosis, self.source
+		if (diagnosis is None) or (diagnosis.result is None) or (source is None):
+			return
+		self.error = CONNECTION_FAILED.format(address=self.address(), error=diagnosis.result)
+		self._diagnosis = None
 
 	def _blocked(self, pipeline: Gst.Element) -> bool:
 		"""Le pipeline d'un fichier n'a pas reçu de son (état PAUSED ou PLAYING) GUARD_DELAY après sa construction, en
@@ -538,8 +650,12 @@ class Player:
 		player.set_property("audio-filter", level)
 		player.set_property("audio-sink", output)
 		address = source.address
+		if source.buffered:
+			address = self.address()
 		if source.stream:
-			player.set_property("buffer-duration", STREAM_BUFFER * Gst.SECOND)
+			player.set_property("buffer-duration", round(((source.buffer_target) or (STREAM_BUFFER)) * Gst.SECOND))
+			# L'authentification du feed, donnée à la source HTTP (https://github.com/dascritch/machincast/issues/804).
+			player.connect("source-setup", _authenticate, source.authentication)
 		else:
 			address = str(Gst.filename_to_uri(address))
 		player.set_property("uri", address)
@@ -657,9 +773,12 @@ class PreviewWindow(QWidget):
 		audio: Audio,
 		configuration: Path | None = None,
 		parent: QWidget | None = None,
+		secrets_key: str | None = None,
 	) -> None:
 		super().__init__(parent, Qt.WindowType.Window)
 		self.connection = connection
+		self.secrets_key = secrets_key
+		"""La clé parameters.key, qui déchiffre l'authentification d'un feed (https://github.com/dascritch/machincast/issues/804)."""
 		self.audio = audio
 		self.configuration = configuration
 		self.ui = Ui_PreviewWindow()
@@ -717,7 +836,7 @@ class PreviewWindow(QWidget):
 		self.on_air = False
 		source = None
 		if sound is not None:
-			source = read_source(self.connection, sound, preferences.crossfades())
+			source = read_source(self.connection, sound, preferences.crossfades(), self.secrets_key)
 		self.player.load(source)
 		self._show_timeline(source)
 		self.setWindowTitle(_("Pre-listen"))
@@ -725,6 +844,17 @@ class PreviewWindow(QWidget):
 		if source is not None:
 			self.setWindowTitle(_("Pre-listen: {title}").format(title=source.title))
 			self.ui.source.setText(source_text(source))
+		self.ui.message.clear()
+		self._refresh()
+
+	def preview_source(self, source: Source) -> None:
+		"""Une source qui n'est pas un sonore en base, à l'arrêt, à la place du précédent : le flux d'un feed tel que sa
+		fiche le règle, même pas encore enregistré (https://github.com/dascritch/machincast/issues/803)."""
+		self.on_air = False
+		self.player.load(source)
+		self._show_timeline(source)
+		self.setWindowTitle(_("Pre-listen: {title}").format(title=source.title))
+		self.ui.source.setText(source_text(source))
 		self.ui.message.clear()
 		self._refresh()
 
@@ -904,6 +1034,7 @@ class PreviewWindow(QWidget):
 	def _refresh(self) -> None:
 		player = self.player
 		player.read_off()
+		player.follow_diagnosis()
 		if self.on_air_listening() != self._announced_listening:
 			self._announced_listening = self.on_air_listening()
 			self.changed_listening.emit(self._announced_listening)
@@ -911,6 +1042,8 @@ class PreviewWindow(QWidget):
 		source = player.source
 		if player.error is not None:
 			ui.message.setText(_("Playback impossible: {error}").format(error=player.error))
+		if (player.error is None) and (player.notice is not None):
+			ui.message.setText(player.notice)
 		ui.state.setText(STATES[player.state])
 		if source is None:
 			ui.state.setText(NO)
@@ -944,10 +1077,15 @@ class PreviewWindow(QWidget):
 			ui.channels.setText(
 				CHANNELS.get(player.channels, _("{channels} channels").format(channels=player.channels))
 			)
-		ui.predecoded.setText(display.EMPTY)
-		predecoded = player.predecoded()
-		if predecoded is not None:
-			ui.predecoded.setText(decimal(f"{predecoded:.1f} s"))
+		# La mémoire tampon d'un stream, comme dans l'onglet Antenne (https://github.com/dascritch/machincast/issues/803) :
+		# vide à l'arrêt, cachée pour tout le reste.
+		target = None
+		if source is not None:
+			target = source.buffer_target
+		level = None
+		if target is not None:
+			level = (player.predecoded()) or (0.0)
+		ui.buffer_heading.setVisible(ui.buffer.show_level(level, target))
 
 	def _time(self, duration: float | None) -> str:
 		"""« 0:12 / 3:34 » pour un fichier ; la position seule pour un stream en lecture ; « — » sinon."""

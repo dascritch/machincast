@@ -159,14 +159,16 @@ def state_bar_contains(interface: Context, text: str) -> None:
 	assert text in message, message
 
 
-@then(parsers.parse("la fiche du feed d'entrée montre « {caption} » « {device} », sans mémoire tampon ni test"))
+@then(parsers.parse("la fiche du feed d'entrée montre « {caption} » « {device} », sans mémoire tampon"))
 def input_card(interface: Context, caption: str, device: str) -> None:
 	opened = window(interface).ui.tabs.currentWidget()
 	assert isinstance(opened, FeedCard), opened
 	ui = opened.ui
 	assert (ui.url_caption.text(), ui.url.text(), ui.url.isReadOnly()) == (caption, device, True)
-	for widget in (ui.buffer, ui.buffer_caption, ui.buffer_explanation, ui.test, ui.trial_result):
+	for widget in (ui.buffer, ui.buffer_caption, ui.buffer_explanation):
 		assert not widget.isVisibleTo(opened), widget.objectName()
+	# Sa pré-écoute capte l'entrée (https://github.com/dascritch/machincast/issues/803).
+	assert ui.preview.isVisibleTo(opened)
 
 
 @then("son nom ne se change pas dans la fiche")

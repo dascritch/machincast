@@ -40,6 +40,9 @@ class StreamServer:
 		self.sparing_list: set[str] = set()
 		self.frozen_list: set[str] = set()
 		self.silent_list: set[str] = set()
+		self.required: dict[str, tuple[str, str]] = {}
+		"""Par flux, l'en-tête que le serveur exige et sa valeur : sans lui, il répond 401 et demande un compte
+		(https://github.com/dascritch/machincast/issues/804)."""
 		self.connections = 0
 		"""Connexions en cours d'envoi."""
 		self.received_list = 0
@@ -52,6 +55,13 @@ class StreamServer:
 
 			def do_GET(self) -> None:
 				name = self.path.strip("/")
+				needed = server.required.get(name)
+				if (needed is not None) and (self.headers.get(needed[0]) != needed[1]):
+					self.send_response(401, "Unauthorized")
+					self.send_header("WWW-Authenticate", 'Basic realm="radio"')
+					self.send_header("Content-Length", "0")
+					self.end_headers()
+					return
 				if not server.in_line.get(name, False):
 					self.send_error(503, "flux hors ligne")
 					return

@@ -246,19 +246,16 @@
       </widget>
      </item>
      <item row="5" column="0">
-      <widget class="QLabel" name="predecoded_heading">
+      <widget class="QLabel" name="buffer_heading">
        <property name="text">
-        <string>Pre-decoded</string>
+        <string>Buffer</string>
        </property>
       </widget>
      </item>
      <item row="5" column="1">
-      <widget class="QLabel" name="predecoded">
+      <widget class="BufferGauge" name="buffer">
        <property name="toolTip">
-        <string>Sound received and decoded in advance, ready to be played</string>
-       </property>
-       <property name="text">
-        <string notr="true">—</string>
+        <string>Sound of the stream received in advance, ready to be played: a buffer that stays full keeps the stream going on an irregular network</string>
        </property>
       </widget>
      </item>
@@ -293,6 +290,13 @@
    </item>
   </layout>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>BufferGauge</class>
+   <extends>QProgressBar</extends>
+   <header>machincast/interface/buffer_gauge.h</header>
+  </customwidget>
+ </customwidgets>
  <resources/>
  <connections/>
 </ui>

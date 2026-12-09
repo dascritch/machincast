@@ -38,7 +38,7 @@ Fonctionnalité: Un feed et un stream par entrée audio, joués par Machin playe
 
 	# ─── La fiche et la liste des feeds ────────────────────────
 
-	Scénario: La fiche d'un feed d'entrée montre son périphérique, sans adresse, ni mémoire tampon, ni test
+	Scénario: La fiche d'un feed d'entrée montre son périphérique, sans adresse ni mémoire tampon
 		Étant donné le feed d'entrée « Studio A » sur « alsa_input.usb-studio », suivi de son stream
 		Quand la fenêtre de l'interface s'ouvre
 		Et les Paramètres du service ont l'entrée « Studio A » sur « alsa_input.usb-studio »
@@ -47,7 +47,7 @@ Fonctionnalité: Un feed et un stream par entrée audio, joués par Machin playe
 			| Nom      | Adresse                     | Streams |
 			| Studio A | input:alsa_input.usb-studio | 1       |
 		Quand j'ouvre la ligne « Studio A »
-		Alors la fiche du feed d'entrée montre « Entrée audio : » « alsa_input.usb-studio », sans mémoire tampon ni test
+		Alors la fiche du feed d'entrée montre « Entrée audio : » « alsa_input.usb-studio », sans mémoire tampon
 		Et son nom ne se change pas dans la fiche
 		Et la fiche n'avertit pas en haut
 
