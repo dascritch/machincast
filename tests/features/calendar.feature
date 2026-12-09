@@ -50,6 +50,14 @@ Fonctionnalité: Calendrier de la grille
 		Et le calendrier montre « Semaine du lundi 19 au dimanche 25 octobre 2026 »
 		Et le calendrier a les jours « lundi 19 », « mardi 20 », « mercredi 21 », « jeudi 22 », « vendredi 23 », « samedi 24 », « dimanche 25 »
 
+	Scénario: Un titre trop long pour la barre se termine par « … », entier dans son infobulle, sans élargir la fenêtre
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
+		Et la fenêtre du calendrier est réduite à 1100 pixels de large
+		Alors la fenêtre a 1100 pixels de large
+		Et le titre du calendrier se termine par « … » à l'écran
+		Et l'infobulle du titre du calendrier est « Semaine du lundi 19 au dimanche 25 octobre 2026 »
+
 	Scénario: La semaine du calendrier commence au premier jour réglé, le dimanche par exemple
 		https://github.com/dascritch/machincast/issues/762 : le titre, les jours, et ceux où revient un événement, dans
 		l'ordre de la semaine.

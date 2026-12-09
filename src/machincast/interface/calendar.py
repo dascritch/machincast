@@ -44,7 +44,7 @@ from datetime import date, datetime, time, timedelta
 
 import psycopg
 from psycopg.rows import TupleRow
-from PySide6.QtCore import QEvent, QLineF, QObject, QPointF, QRectF, Qt, Signal
+from PySide6.QtCore import QEvent, QLineF, QObject, QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (
 	QBrush,
 	QColor,
@@ -518,6 +518,30 @@ def colour_square(colour: QColor) -> QIcon:
 	return QIcon(image)
 
 
+class Title(QLabel):
+	"""Le titre de la période : trop long pour la barre, il se termine par « … » plutôt que d'élargir la fenêtre ; en
+	anglais, il la portait au-delà des 1280 pixels des captures. text() garde le titre entier, que l'infobulle montre
+	quand il est coupé."""
+
+	def minimumSizeHint(self) -> QSize:
+		hint = super().minimumSizeHint()
+		return QSize(self.fontMetrics().horizontalAdvance("…"), hint.height())
+
+	def shown(self) -> str:
+		"""Le titre tel qu'il s'affiche : entier, ou coupé par « … » à la largeur du libellé."""
+		return self.fontMetrics().elidedText(self.text(), Qt.TextElideMode.ElideRight, self.contentsRect().width())
+
+	def paintEvent(self, _event: QPaintEvent) -> None:
+		shown = self.shown()
+		tooltip = ""
+		if shown != self.text():
+			tooltip = self.text()
+		if self.toolTip() != tooltip:
+			self.setToolTip(tooltip)
+		with QPainter(self) as painter:
+			painter.drawText(self.contentsRect(), int(self.alignment()), shown)
+
+
 class Calendar(QWidget):
 	opened = Signal(str, int, str)
 	"""Double-clic sur un bloc ou une bande : genre, identifiant et nom de son événement."""
@@ -546,7 +570,7 @@ class Calendar(QWidget):
 		self.today = QPushButton(_("Today"))
 		self.previous = QPushButton(BEFORE)
 		self.following = QPushButton(AFTER)
-		self.title = QLabel()
+		self.title = Title()
 		font_face = self.title.font()
 		font_face.setBold(True)
 		self.title.setFont(font_face)

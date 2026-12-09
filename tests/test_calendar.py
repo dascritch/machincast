@@ -788,3 +788,34 @@ def block_names(
 	# Un nom sur deux lignes, celui d'un bloc de la semaine type (https://github.com/dascritch/machincast/issues/757).
 	expected = (first_name.replace("\\n", "\n"), second_name.replace("\\n", "\n"))
 	assert (found[(first, first_day)], found[(second, second_day)]) == expected
+
+
+# ─── Titre trop long ───────────────────────────────────────
+
+
+@when(parsers.parse("la fenêtre du calendrier est réduite à {width:d} pixels de large"))
+def narrowed(interface: Context, qtbot: QtBot, width: int) -> None:
+	calendar(interface)
+	main = window(interface)
+	main.resize(width, SIZE[1])
+	qtbot.waitUntil(lambda: main.width() <= width, timeout=2000)
+	QApplication.processEvents()
+
+
+@then(parsers.parse("la fenêtre a {width:d} pixels de large"))
+def window_width(interface: Context, width: int) -> None:
+	assert window(interface).width() == width
+
+
+@then(parsers.parse("le titre du calendrier se termine par « {end} » à l'écran"))
+def title_elided(interface: Context, end: str) -> None:
+	shown = calendar(interface).title.shown()
+	assert shown.endswith(end), shown
+
+
+@then(parsers.parse("l'infobulle du titre du calendrier est « {text} »"))
+def title_tooltip(interface: Context, text: str) -> None:
+	title = calendar(interface).title
+	# L'infobulle suit ce que le titre affiche : il se dessine d'abord.
+	title.grab()
+	assert title.toolTip() == text

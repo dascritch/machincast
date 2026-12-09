@@ -131,7 +131,9 @@ def decode_and_observe(
 				else:
 					verdict = Verdict.ERREUR
 					err, debug = message.parse_error()
-					error_message = f"{err.message} (debug: {debug})" if debug else err.message
+					error_message = err.message
+					if debug:
+						error_message = f"{err.message} (debug: {debug})"
 				break
 
 	finally:
