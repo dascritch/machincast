@@ -32,6 +32,7 @@ mode = "cbr"            # cbr; vbr, bounded variable bitrate, in ogg only
 bitrate = 128           # in kb/s: constant, or the highest of a variable bitrate
 active = true
 stream_name = ""        # the public name of the stream; empty: metadata.public_text
+latin1_titles = false   # mp3 and aac: titles transliterated into ISO-8859-1
 
 [parameters.streaming.principal.secret]
 password = "hackme"

@@ -13,6 +13,15 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Password": "Mot de passe",
 		"Format": "Format",
 		"Public name": "Nom public",
+		"Titles": "Titres",
+		"In ISO-8859-1 (Latin-1)": "En ISO-8859-1 (Latin-1)",
+		"Titles sent in ISO-8859-1 characters, “–” becoming “-”: a relay set by default gives the titles of"
+		" an MP3 or AAC stream to the listeners in this character set, and replaces a missing character with"
+		" an HTML entity, “&#8211;”. Unnecessary if the mount of the relay is set in UTF-8,"
+		" <charset>UTF-8</charset>.": "Titres envoyés en caractères ISO-8859-1, « – » devenant « - » : un relais au"
+		" réglage par défaut donne les titres d'un flux MP3 ou AAC aux auditeurs dans ce jeu de caractères, et"
+		" remplace un caractère absent par une entité HTML, « &#8211; ». Inutile si le point de montage du relais"
+		" est réglé en UTF-8, <charset>UTF-8</charset>.",
 		"Add a destination": "Ajouter une destination",
 		"Remove the destination": "Retirer la destination",
 		"Save": "Enregistrer",

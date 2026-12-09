@@ -10,7 +10,9 @@ Une fiche par destination, plutôt qu'une ligne à éditer dans le tableau de la
   celui du stream. Sans le service, il se révèle sans rien demander ;
 - son format, parmi ceux dont l'encodeur GStreamer est installé ;
 - son débit, toujours constant (CBR), parmi BITRATES ; un débit hors de la liste, réglé par Ansible, reste proposé ;
-- son nom public, vide : le texte public de la radio, que montre le texte d'attente.
+- son nom public, vide : le texte public de la radio, que montre le texte d'attente ;
+- en MP3 et en AAC, si ses titres partent translittérés en ISO-8859-1, une case à cocher, cachée en Ogg Vorbis, dont le
+  titre est dans le flux (https://github.com/dascritch/machincast/issues/813).
 
 « Tester la connexion » ouvre une source sur le relais, sans rien envoyer, puis la ferme ; le test ne bloque pas
 l'interface. « Enregistrer » vérifie la destination, puis, si elle n'a pas été testée depuis sa dernière modification,
@@ -186,6 +188,17 @@ class DestinationCard(QDialog):
 				"The public name of the stream, shown by the relay; empty, the public text of the radio, “{name}”."
 			).format(name=public_text)
 		)
+		self.latin1_titles = QCheckBox(t("In ISO-8859-1 (Latin-1)"), self)
+		self.latin1_titles.setObjectName("latin1_titles")
+		self.latin1_titles.setChecked(destination.latin1_titles)
+		self.latin1_titles.setToolTip(
+			t(
+				"Titles sent in ISO-8859-1 characters, “–” becoming “-”: a relay set by default gives the titles of"
+				" an MP3 or AAC stream to the listeners in this character set, and replaces a missing character with"
+				" an HTML entity, “&#8211;”. Unnecessary if the mount of the relay is set in UTF-8,"
+				" <charset>UTF-8</charset>."
+			)
+		)
 		self.message = QLabel(self)
 		self.message.setObjectName("message")
 		self.message.setWordWrap(True)
@@ -208,6 +221,8 @@ class DestinationCard(QDialog):
 		form.addRow(t("Format"), self.format)
 		form.addRow(t("Bitrate"), self.bitrate)
 		form.addRow(t("Public name"), self.stream_name)
+		form.addRow(t("Titles"), self.latin1_titles)
+		self.form = form
 		buttons = QHBoxLayout()
 		buttons.addWidget(self.test_button)
 		buttons.addStretch()
@@ -227,7 +242,17 @@ class DestinationCard(QDialog):
 			field.textEdited.connect(self._changed)
 		self.active.toggled.connect(self._changed)
 		self.format.currentIndexChanged.connect(self._changed)
+		self.format.currentIndexChanged.connect(self._show_titles)
 		self.bitrate.currentIndexChanged.connect(self._changed)
+		self.latin1_titles.toggled.connect(self._changed)
+		self._show_titles()
+
+	def _format(self) -> str:
+		return str((self.format.currentData()) or (MP3))
+
+	def _show_titles(self) -> None:
+		"""La case des titres en ISO-8859-1, en MP3 et en AAC seulement : en Ogg Vorbis, le titre est dans le flux."""
+		self.form.setRowVisible(self.latin1_titles, FORMATS[self._format()].admin_titles)
 
 	def _changed(self) -> None:
 		self.tested = False
@@ -286,11 +311,12 @@ class DestinationCard(QDialog):
 			self.address.text().strip(),
 			user,
 			self.password.text(),
-			str((self.format.currentData()) or (MP3)),
+			self._format(),
 			CBR,
 			int(self.bitrate.currentData()),
 			self.active.isChecked(),
 			self.stream_name.text().strip(),
+			(self.latin1_titles.isChecked()) and (FORMATS[self._format()].admin_titles),
 		)
 
 	def _refusal(self, destination: Destination) -> str | None:

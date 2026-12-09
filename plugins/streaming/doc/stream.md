@@ -27,7 +27,8 @@ Chaque destination se règle dans sa fiche ([#797](https://github.com/dascritch/
 	- son **Mot de passe** sur le relais ;
 	- le **Format**, parmi ceux dont l'encodeur est installé sur le poste : **MP3**, **Ogg Vorbis**, **AAC** ;
 	- le **Débit**, de 64 à 224 kb/s, toujours constant (CBR) ;
-	- le **Nom public** du flux, que montre le relais ; vide, c'est le texte public de la radio, que le champ montre.
+	- le **Nom public** du flux, que montre le relais ; vide, c'est le texte public de la radio, que le champ montre ;
+	- en MP3 et en AAC, **Titres** : **En ISO-8859-1 (Latin-1)**, à cocher si les auditeurs voient `&#8211;` à la place d'un tiret (voir [Les titres en MP3 et en AAC](#les-titres-en-mp3-et-en-aac)).
 2. **Tester la connexion** : MachinCast ouvre une source sur le relais, sans rien envoyer, puis la ferme ; la fiche dit si le relais l'accepte, sinon l'erreur et ce qu'elle veut dire le plus souvent : compte ou mot de passe faux (401), point de montage déjà pris (403), y compris par Machin player lui-même si la destination est active.
 3. **Enregistrer** : une destination mal réglée est refusée, et la fiche dit pourquoi.
 	Si la connexion n'a pas été testée depuis la dernière modification, la fiche propose de la tester d'abord.
@@ -44,6 +45,27 @@ Une destination changée est relue par Machin player en moins d'une minute, sans
 Une destination réglée hors de la fiche, par Ansible dans `machincast.toml`, peut avoir un autre débit, ou un débit variable borné (VBR) en Ogg Vorbis : la fiche garde son débit, mais l'enregistre en débit constant.
 
 Les destinations actives se montrent dans les **Paramètres du service**, page **Audio**, sous la carte de l'antenne, une ligne **Stream** chacune : « relais.example (MP3, CBR 128 kb/s) ».
+
+## Les titres en MP3 et en AAC
+
+MachinCast envoie le titre au relais en UTF-8 ([#813](https://github.com/dascritch/machincast/issues/813)).
+Icecast le donne aux auditeurs d'un flux MP3 ou AAC dans le jeu de caractères du point de montage, ISO-8859-1 par défaut, et y remplace un caractère absent par une entité HTML : « Daft Punk – Around the World » devient « Daft Punk &#8211; Around the World ».
+Deux remèdes, au choix :
+
+- **Régler le point de montage en UTF-8**, dans la configuration d'Icecast, `icecast.xml`, si on y a la main :
+
+	```xml
+	<mount>
+		<mount-name>/radio.mp3</mount-name>
+		<charset>UTF-8</charset>
+	</mount>
+	```
+
+	Le titre arrive tel quel ; un lecteur qui ne devine pas l'UTF-8 peut encore mal l'afficher, ICY ne disant jamais dans quel jeu de caractères est un titre.
+- **Cocher Titres, En ISO-8859-1 (Latin-1)** dans la fiche de la destination : MachinCast translittère le titre avant de l'envoyer.
+	Ce qui existe en ISO-8859-1 reste, accents français compris ; le reste prend son équivalent le plus proche : « – » et « — » deviennent « - », « ’ » devient « ' », « “ » et « ” » deviennent « " », « … » devient « ... », « Œ » devient « OE », « Dvořák » devient « Dvorák » ; un caractère sans équivalent, comme un idéogramme, devient « ? ».
+
+En Ogg Vorbis, le titre est dans le flux, en UTF-8 : rien à régler.
 
 ## Quand le relais ne répond pas
 

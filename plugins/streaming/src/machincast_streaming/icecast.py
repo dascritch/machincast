@@ -8,7 +8,10 @@ certificat du relais vérifié.
 
 En MP3 et en AAC, le titre du flux passe par l'administration du relais, au même compte : GET
 /admin/metadata?mount=…&mode=updinfo&song=…&charset=UTF-8. En Ogg, il est dans le flux
-(machincast_streaming.encoding).
+(machincast_streaming.encoding). Icecast donne le titre d'un flux MP3 ou AAC aux auditeurs dans le jeu de caractères
+de son point de montage, ISO-8859-1 par défaut, et y remplace un caractère absent par une entité HTML : « – » devient
+« &#8211; ». Une destination peut translittérer ses titres en ISO-8859-1 (latin1,
+https://github.com/dascritch/machincast/issues/813) ; sinon, le point de montage se règle en UTF-8, <charset>.
 """
 
 import base64
@@ -16,6 +19,7 @@ import contextlib
 import http.client
 import socket
 import ssl
+import unicodedata
 from urllib.parse import urlencode
 
 from machincast_streaming.destinations import FORMATS, Destination
@@ -26,6 +30,66 @@ TIMEOUT = 10.0
 ANSWER_LIMIT = 16384
 """La plus longue réponse du relais à l'ouverture d'une source."""
 USER_AGENT = "MachinCast"
+
+
+LATIN1_REPLACEMENTS = {
+	"\u2010": "-",
+	"\u2011": "-",
+	"\u2012": "-",
+	"\u2013": "-",
+	"\u2014": "-",
+	"\u2015": "-",
+	"\u2212": "-",
+	"\u2018": "'",
+	"\u2019": "'",
+	"\u201a": "'",
+	"\u201b": "'",
+	"\u2032": "'",
+	"\u201c": '"',
+	"\u201d": '"',
+	"\u201e": '"',
+	"\u201f": '"',
+	"\u2033": '"',
+	"\u2039": "<",
+	"\u203a": ">",
+	"\u2026": "...",
+	"\u2022": "\u00b7",
+	"\u0152": "OE",
+	"\u0153": "oe",
+	"\u0141": "L",
+	"\u0142": "l",
+	"\u0110": "D",
+	"\u0111": "d",
+	"\u20ac": "EUR",
+	"\u2122": "(TM)",
+}
+"""Ce qui remplace un caractère sans équivalent en ISO-8859-1 par décomposition : tirets, guillemets, points de
+suspension, ligatures et lettres barrées."""
+LATIN1_UNKNOWN = "?"
+"""Un caractère sans aucun équivalent en ISO-8859-1, comme un idéogramme."""
+
+
+def _latin1_character(character: str) -> str:
+	if ord(character) < 256:
+		return character
+	replacement = LATIN1_REPLACEMENTS.get(character)
+	if replacement is not None:
+		return replacement
+	kept = ""
+	# Une lettre accentuée hors d'ISO-8859-1 perd son accent : « ň » devient « n ».
+	for part in unicodedata.normalize("NFKD", character):
+		if (ord(part) < 256) and (not unicodedata.combining(part)):
+			kept += part
+	return (kept) or (LATIN1_UNKNOWN)
+
+
+def latin1(title: str) -> str:
+	"""Le titre en caractères d'ISO-8859-1 : ceux qui y sont restent, accents compris ; les autres sont remplacés par
+	leur équivalent le plus proche (https://github.com/dascritch/machincast/issues/813)."""
+	result = ""
+	for character in title:
+		result += _latin1_character(character)
+	return result
 
 
 class Refused(Exception):
@@ -115,8 +179,12 @@ class Source:
 
 
 def update_title(destination: Destination, title: str, timeout: float = TIMEOUT) -> None:
-	"""Le titre du flux, par l'administration du relais ; lève Refused si elle le refuse ou ne se joint pas."""
-	query = urlencode({"mount": destination.mount(), "mode": "updinfo", "song": title, "charset": "UTF-8"})
+	"""Le titre du flux, par l'administration du relais, translittéré en ISO-8859-1 si la destination le demande ;
+	lève Refused si elle le refuse ou ne se joint pas."""
+	song = title
+	if destination.latin1_titles:
+		song = latin1(title)
+	query = urlencode({"mount": destination.mount(), "mode": "updinfo", "song": song, "charset": "UTF-8"})
 	connection: http.client.HTTPConnection
 	if destination.secure():
 		connection = http.client.HTTPSConnection(destination.host(), destination.port(), timeout=timeout)

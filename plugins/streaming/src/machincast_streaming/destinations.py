@@ -3,7 +3,8 @@
 Chaque destination est un relais Icecast : son adresse, http(s)://relais:port/point, le compte et le mot de passe de
 la source, le format, MP3, Ogg Vorbis ou AAC, le mode, débit constant (CBR) ou variable borné (VBR, en Ogg Vorbis
 seulement : lamemp3enc et voaacenc ne bornent pas un débit variable), le débit en kb/s, le nom public du flux, et si
-elle est active. Ce sont des paramètres de la table parameters du cœur, de portée SCOPE, un par destination, le mot de
+elle est active, et, en MP3 et en AAC, si ses titres partent translittérés en ISO-8859-1
+(https://github.com/dascritch/machincast/issues/813). Ce sont des paramètres de la table parameters du cœur, de portée SCOPE, un par destination, le mot de
 passe en secret, chiffré par la clé parameters.key de machincast.toml (machincast.shared.parameters) : un déploiement
 par Ansible les écrit dans machincast.toml, [parameters.streaming.principal].
 """
@@ -69,6 +70,10 @@ class Destination:
 	active: bool = True
 	stream_name: str = ""
 	"""Le nom public du flux, que le relais montre ; vide : le texte public de la configuration."""
+	latin1_titles: bool = False
+	"""En MP3 et en AAC, le titre du flux part translittéré en ISO-8859-1 (machincast_streaming.icecast.latin1) : un
+	relais Icecast au réglage par défaut le donne aux auditeurs dans ce jeu de caractères, et y remplace un caractère
+	absent, comme « – », par une entité HTML, « &#8211; » (https://github.com/dascritch/machincast/issues/813)."""
 
 	def parsed(self) -> re.Match[str]:
 		found = ADDRESS.fullmatch(self.address)
@@ -100,6 +105,7 @@ class Destination:
 			"bitrate": self.bitrate,
 			"active": self.active,
 			"stream_name": self.stream_name,
+			"latin1_titles": self.latin1_titles,
 		}
 
 
@@ -146,6 +152,7 @@ def _destination(parameter: parameters.Parameter) -> Destination:
 		bitrate,
 		public.get("active") is not False,
 		_text(public.get("stream_name"), ""),
+		public.get("latin1_titles") is True,
 	)
 
 

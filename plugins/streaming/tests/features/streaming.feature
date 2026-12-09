@@ -91,6 +91,30 @@ Fonctionnalité: La diffusion de l'antenne en stream, vers un relais Icecast
 			| MP3    | radio.mp3 |
 			| AAC    | radio.aac |
 
+	Plan du scénario: Une destination MP3 ou AAC peut envoyer ses titres translittérés en ISO-8859-1
+		https://github.com/dascritch/machincast/issues/813 : Icecast donne le titre d'un flux MP3 ou AAC aux auditeurs
+		dans le jeu de caractères du point de montage, ISO-8859-1 par défaut, et y remplace « – » par « &#8211; ».
+		Étant donné la destination « principal », <format>, en CBR à 128 kb/s, vers le point « /<point> » du relais, ses titres en ISO-8859-1
+		Quand la diffusion démarre
+		Et un sonore commence, au texte public « Daft Punk – Around the World »
+		Alors le relais reçoit pour « /<point> » le titre « Daft Punk - Around the World », au compte « source », mot de passe « hackme »
+
+		Exemples:
+			| format | point     |
+			| MP3    | radio.mp3 |
+			| AAC    | radio.aac |
+
+	Plan du scénario: La translittération en ISO-8859-1 garde ce qui y est, accents compris, et remplace le reste
+		Quand le titre « <titre> » est translittéré en ISO-8859-1
+		Alors il devient « <résultat> »
+
+		Exemples:
+			| titre                         | résultat                      |
+			| Café « Noël » à l’été         | Café « Noël » à l'été         |
+			| “Œuvre” … Łódź                | "OEuvre" ... Lódz             |
+			| Dvořák – Symphonie n° 9       | Dvorák - Symphonie n° 9       |
+			| 日本                          | ??                            |
+
 	Scénario: En Ogg, le titre est dans le flux : chaque sonore commence un nouveau flux chaîné, sans demander l'administration du relais
 		Étant donné la destination « principal », Ogg Vorbis, en VBR jusqu'à 160 kb/s, vers le point « /radio.ogg » du relais
 		Quand la diffusion démarre
@@ -148,11 +172,27 @@ Fonctionnalité: La diffusion de l'antenne en stream, vers un relais Icecast
 		Et je règle la fiche : « principal », vers « https://relais.example:8443/radio.mp3 », compte « source », mot de passe « hackme », Ogg Vorbis, 160 kb/s
 		Et j'enregistre la fiche, sans tester la connexion
 		Alors la fiche a proposé de tester la connexion
-		Et la destination « principal » est en base : {"address": "https://relais.example:8443/radio.mp3", "user": "source", "format": "ogg", "mode": "cbr", "bitrate": 160, "active": true, "stream_name": ""}
+		Et la destination « principal » est en base : {"address": "https://relais.example:8443/radio.mp3", "user": "source", "format": "ogg", "mode": "cbr", "bitrate": 160, "active": true, "stream_name": "", "latin1_titles": false}
 		Et son mot de passe est chiffré en base
 		Et la fenêtre montre la destination « principal », vers « https://relais.example:8443/radio.mp3 », en « Ogg Vorbis », « CBR 160 kb/s »
 		Quand j'ouvre la fiche de « principal »
 		Alors le mot de passe de la fiche est vide, marqué « inchangé »
+
+	Plan du scénario: La case des titres en ISO-8859-1 ne se montre qu'en MP3 et en AAC, et s'enregistre
+		https://github.com/dascritch/machincast/issues/813 : en Ogg Vorbis, le titre est dans le flux, en UTF-8.
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Et j'ajoute une destination
+		Et je règle la fiche : « principal », vers « https://relais.example:8443/radio », compte « source », mot de passe « hackme », <format>, 128 kb/s
+		Alors la case « Titres » de la fiche est <visibilité>
+		Quand je coche la case « Titres » de la fiche
+		Et j'enregistre la fiche, sans tester la connexion
+		Alors la destination « principal » envoie ses titres en ISO-8859-1 : <en base>
+
+		Exemples:
+			| format     | visibilité | en base |
+			| MP3        | visible    | oui     |
+			| AAC        | visible    | oui     |
+			| Ogg Vorbis | cachée     | non     |
 
 	Plan du scénario: La fiche refuse une destination mal réglée
 		Étant donné la destination « secours », MP3, en CBR à 128 kb/s, vers le point « /secours.mp3 » du relais
