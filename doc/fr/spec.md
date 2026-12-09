@@ -169,6 +169,7 @@ Pas de champ format ni fréquence d'échantillonnage : l'échantillonnage peut v
 | `id`, `name`, `url` | Une URL de stream réutilisable, souvent fonctionnelle par intermittence. Un feed d'entrée audio ([#623](https://github.com/dascritch/machincast/issues/623)) a pour adresse `input:` suivi du périphérique d'une entrée de `audio.inputs` (`audio.INPUT_ADDRESS`), sans colonne ni migration de plus ; seuls les Paramètres du service donnent une telle adresse, que la fiche d'un feed refuse, et sa mémoire tampon ne sert pas. |
 | `buffer_duration` | Mémoire tampon de ses streams, de 2 à 10 secondes, 2 par défaut ([#351](https://github.com/dascritch/machincast/issues/351), `feeds_buffer_duration`) : le stream attend qu'elle soit pleine pour jouer ([§ 4.7](#47-streams)). |
 | `properties` → `authentication` | L'authentification de son flux ([#804](https://github.com/dascritch/machincast/issues/804), `machincast.shared.feed_access`) : `kind` (`basic`, un compte et son mot de passe, HTTP Basic ou Digest ; `header`, un en-tête HTTP à jeton), `user` ou `header`, et `secret`, le mot de passe ou la valeur de l'en-tête, chiffré par pgcrypto (`pgp_sym_encrypt`, AES-256) avec la clé `parameters.key` de `machincast.toml`, puis mis en texte ASCII (`armor`) ; la clé n'est jamais en base. Sans elle, aucune authentification. |
+| `properties` → `fallback_urls` | Les adresses de secours de son flux, dans l'ordre ([#805](https://github.com/dascritch/machincast/issues/805), `machincast.shared.feed_access`) : une liste de textes, sans les vides. |
 
 #### `banks`
 
@@ -563,6 +564,10 @@ Décidé avec le ticket [#16](https://github.com/dascritch/machincast/issues/16)
 	L'airplay recopie cette adresse dans `location`.
 - **Mémoire tampon** ([#351](https://github.com/dascritch/machincast/issues/351)) : le stream d'un feed joue avec la mémoire tampon du feed (`feeds.buffer_duration`, `Parameters.buffer`, `Track`) : playbin3 la tient (`buffer-duration`, drapeau `BUFFERING`) et en publie le remplissage (messages `BUFFERING`, en pour cent).
 - **Authentification** ([#804](https://github.com/dascritch/machincast/issues/804), `machincast.stream_access.authenticate`) : le stream d'un feed authentifié donne à sa source HTTP, `souphttpsrc`, le compte et le mot de passe du feed (`user-id`, `user-pw`), ou son en-tête (`extra-headers`), son secret déchiffré par la clé `parameters.key` (`Broadcast.secrets_key`, `read_parameters`) ; la sonde de reconnexion et le préchargement de même.
+- **Adresses de secours** ([#805](https://github.com/dascritch/machincast/issues/805), `Track._try_next`) : une adresse du feed qui ne donne aucun son, en erreur ou muette au bout du délai de garde, laisse la place à la suivante de ses adresses de secours, dans l'ordre.
+La voie reste sur la première qui donne du son.
+Chaque adresse laissée est notée dans le log, en alerte « adresse de flux sans son », avec sa raison, comme « HTTP 503 », et l'adresse essayée ensuite ; la sonde de reconnexion les réessaie toutes depuis la première, sans le répéter.
+Quand aucune ne donne de son, le flux est tombé, comme sans adresse de secours.
 	Une clé qui ne le déchiffre pas le laisse vide, avec un avertissement au journal : le serveur refuse le flux, qui tombe.
 	La voie démarre en pause, et ne joue qu'une fois la mémoire tampon pleine, ou, un flux plus lent que le temps réel ne la remplissant jamais, au bout de sa durée fois 1,5 (`PREFILL_MARGIN`) ; le délai de garde d'une voie bloquée ou gelée s'allonge de sa durée jusqu'au premier son.
 	Une reprise (sonde) attend de même.
@@ -1948,6 +1953,10 @@ Mise en œuvre ([#34](https://github.com/dascritch/machincast/issues/34), `machi
 	La diffusion lit l'adresse du feed à chaque passage : une nouvelle adresse vaut pour tous les streams qui le suivent.
 - **Pré-écoute…** ([#803](https://github.com/dascritch/machincast/issues/803), `FeedCard.source`, `FeedCard.requested_source`, `PreviewWindow.preview_source`) : ouvre la fenêtre de pré-écoute ([§ 8.3](#83-écran-de-détails-dun-sonore)) sur le flux tel que la fiche le règle, même pas encore enregistré : son adresse et sa mémoire tampon, que vise la jauge de la pré-écoute ; le titre de la fenêtre est le nom saisi, « Nouveau feed » sans nom.
 - **Authentification** ([#804](https://github.com/dascritch/machincast/issues/804), `FeedCard.wanted_authentication`) : une liste, « Aucune », « Compte et mot de passe » ou « En-tête HTTP à jeton » ; le compte pour un mot de passe, le nom de l'en-tête pour un jeton (« Authorization » s'il est vide), et le secret, « Mot de passe » ou « Valeur », masqué.
+- **Adresses de secours** ([#805](https://github.com/dascritch/machincast/issues/805), `FeedCard.fallbacks`) : une liste éditable, « + » ajoute une ligne à saisir, « − » retire celle choisie, « ▲ » et « ▼ » la font essayer plus tôt ou plus tard ; double-cliquer sur une adresse la change.
+Elles s'enregistrent sans les espaces qui les entourent, sans les vides ; une adresse « input: » y est refusée.
+La pré-écoute les essaie dans l'ordre de même, et dit l'adresse de secours jouée, avec la raison de celle laissée.
+Un feed d'entrée audio n'en a pas.
 	Un compte vide, ou un secret vide sans secret de la même sorte en base, est refusé (« Le compte est obligatoire. », « Le secret est obligatoire. ») ; un secret à écrire sans clé `parameters.key` aussi (`MissingSecretKey`).
 	Le champ vide, marqué « inchangé », garde le secret en base ; « Aucune » retire l'authentification.
 	L'œil révèle le secret, saisi ou déchiffré : le service installé, une question explique qu'il faut le mot de passe de la session, pas celui du flux, puis `pkcheck` vérifie l'action `org.machincast.reveal-secret` ([#797](https://github.com/dascritch/machincast/issues/797)) ; refusée, le secret reste masqué, et la fiche avertit « Secret non révélé : … » ; sans le service, il se révèle sans rien demander.

@@ -259,6 +259,56 @@ Fonctionnalité: Feeds de streams
 		Et je lance la pré-écoute
 		Alors la pré-écoute signale bientôt « Lecture impossible : connexion à {flux prive} impossible : HTTP 401 Unauthorized »
 
+	# ─── Adresses de secours (https://github.com/dascritch/machincast/issues/805) ───
+
+	Scénario: Les adresses de secours s'enregistrent dans l'ordre réglé, sans les vides
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Feeds »
+		Et j'ouvre la ligne « Radio Bidule »
+		Alors la fiche du feed montre les adresses de secours aucune
+		Quand j'ajoute l'adresse de secours « https://relais.exemple/live »
+		Et j'ajoute l'adresse de secours « https://autre.exemple/live »
+		Et j'ajoute l'adresse de secours « »
+		Et je fais essayer plus tôt l'adresse de secours « https://autre.exemple/live »
+		Et j'enregistre la fiche
+		Alors le feed « Radio Bidule » a en base les adresses de secours « https://autre.exemple/live », « https://relais.exemple/live »
+		Quand j'ouvre l'onglet « Feeds »
+		Et j'ouvre la ligne « Radio Bidule »
+		Alors la fiche du feed montre les adresses de secours « https://autre.exemple/live », « https://relais.exemple/live »
+
+	Scénario: Une adresse de secours retirée ne l'est qu'à l'enregistrement, sans toucher à l'authentification
+		Étant donné le feed « Radio Bidule » a pour adresses de secours « https://relais.exemple/live », « https://autre.exemple/live »
+		Et le feed « Radio Bidule » qui s'authentifie par le compte « radio » et le mot de passe « hackme »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Feeds »
+		Et j'ouvre la ligne « Radio Bidule »
+		Et je fais essayer plus tard l'adresse de secours « https://relais.exemple/live »
+		Et je retire l'adresse de secours « https://relais.exemple/live »
+		Alors le feed « Radio Bidule » a en base les adresses de secours « https://relais.exemple/live », « https://autre.exemple/live »
+		Quand j'enregistre la fiche
+		Alors le feed « Radio Bidule » a en base les adresses de secours « https://autre.exemple/live »
+		Et le feed « Radio Bidule » s'authentifie en « basic », compte « radio », son secret chiffré en « hackme »
+
+	Scénario: Une adresse d'entrée audio est refusée en adresse de secours
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Feeds »
+		Et j'ouvre la ligne « Radio Bidule »
+		Et j'ajoute l'adresse de secours « input:alsa_input.usb-studio »
+		Et j'enregistre la fiche
+		Alors la fiche signale « Une adresse commençant par « input: » est réservée aux entrées audio des paramètres du service. »
+
+	Scénario: La pré-écoute d'un feed passe à son adresse de secours quand son adresse ne donne aucun son
+		Étant donné un serveur de flux local, avec le flux « relais » en ligne
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Feeds »
+		Et j'ouvre la ligne « Radio Bidule »
+		Et je saisis l'adresse du flux « panne » du serveur local dans la fiche du feed
+		Et j'ajoute l'adresse de secours du flux « relais » du serveur local
+		Et je clique sur « Pré-écoute… » dans la fiche du feed
+		Et je lance la pré-écoute
+		Alors la pré-écoute est bientôt « En lecture »
+		Et la pré-écoute signale bientôt « Adresse de secours jouée : {flux relais} ({flux panne} : HTTP 503 flux hors ligne) »
+
 	# ─── Suppression ───────────────────────────────────────────
 
 	Scénario: Un feed qu'aucun stream ne suit se supprime, après confirmation

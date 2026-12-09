@@ -3030,11 +3030,6 @@ msgid "unreadable column layout of view {name}: forgotten"
 msgstr "disposition des colonnes de la vue {name} illisible : oubliée"
 
 #: machincast/interface/connection_error.py
-#, python-brace-format
-msgid "HTTP {code} {reason}"
-msgstr "HTTP {code} {reason}"
-
-#: machincast/interface/connection_error.py
 msgid "invalid port in the address"
 msgstr "port invalide dans l'adresse"
 
@@ -6100,6 +6095,11 @@ msgid "connection to {address} failed: {error}"
 msgstr "connexion à {address} impossible : {error}"
 
 #: machincast/interface/preview.py
+#, python-brace-format
+msgid "Fallback address played: {address} ({failed}: {reason})"
+msgstr "Adresse de secours jouée : {address} ({failed} : {reason})"
+
+#: machincast/interface/preview.py
 msgid "looking for the cause…"
 msgstr "recherche de la cause…"
 
@@ -8004,6 +8004,10 @@ msgid "dropped stream"
 msgstr "flux tombé"
 
 #: machincast/player/broadcast.py
+msgid "stream address without sound"
+msgstr "adresse de flux sans son"
+
+#: machincast/player/broadcast.py
 msgid "stream resumption"
 msgstr "reprise du flux"
 
@@ -8117,6 +8121,13 @@ msgstr "{address} : l'événement du stream n'est plus à l'antenne"
 
 #: machincast/player/broadcast.py
 #, python-brace-format
+msgid ""
+"{address}: {reason}, the next address of the feed is tried, {following}"
+msgstr ""
+"{address} : {reason}, l'adresse suivante du feed est essayée, {following}"
+
+#: machincast/player/broadcast.py
+#, python-brace-format
 msgid "{message}, the next sound is played"
 msgstr "{message}, le sonore suivant est joué"
 
@@ -8216,6 +8227,11 @@ msgstr ""
 #, python-brace-format
 msgid "audio input {device} not found"
 msgstr "entrée audio {device} introuvable"
+
+#: machincast/player/engine.py
+#, python-brace-format
+msgid "no sound within {delay:g} s"
+msgstr "aucun son en {delay:g} s"
 
 #: machincast/player/expiry.py
 msgid "expired sound"
@@ -9455,6 +9471,11 @@ msgstr "l'événement suivant"
 msgid "database unreachable: {error}"
 msgstr "base de données injoignable : {error}"
 
+#: machincast/stream_access.py
+#, python-brace-format
+msgid "HTTP {code} {reason}"
+msgstr "HTTP {code} {reason}"
+
 #: machincast/webserver/__main__.py
 msgid ""
 "Serves the intranet and its API of MachinCast, in HTTPS only, when it is "
@@ -10416,6 +10437,34 @@ msgid ""
 msgstr ""
 "Le nom de l'en-tête HTTP envoyé avec chaque requête, Authorization le plus "
 "souvent"
+
+#: machincast/interface/ui/feed_card.ui
+msgid "Fallback addresses"
+msgstr "Adresses de secours"
+
+#: machincast/interface/ui/feed_card.ui
+msgid ""
+"Addresses tried in this order when the address of the feed gives no sound; "
+"double-click one to change it"
+msgstr ""
+"Adresses essayées dans cet ordre quand l'adresse du feed ne donne aucun son "
+"; double-cliquer sur l'une pour la changer"
+
+#: machincast/interface/ui/feed_card.ui
+msgid "Add a fallback address"
+msgstr "Ajouter une adresse de secours"
+
+#: machincast/interface/ui/feed_card.ui
+msgid "Remove the selected fallback address"
+msgstr "Retirer l'adresse de secours choisie"
+
+#: machincast/interface/ui/feed_card.ui
+msgid "Try the selected fallback address earlier"
+msgstr "Essayer plus tôt l'adresse de secours choisie"
+
+#: machincast/interface/ui/feed_card.ui
+msgid "Try the selected fallback address later"
+msgstr "Essayer plus tard l'adresse de secours choisie"
 
 #: machincast/interface/ui/feed_card.ui
 msgid "Streams that follow it"

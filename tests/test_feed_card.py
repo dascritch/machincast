@@ -4,6 +4,8 @@ Les étapes de la fenêtre, des listes, des fiches, de la suppression et des fen
 tests/interface_steps.py ; le serveur de flux local, dans tests/broadcast_steps.py.
 """
 
+import json
+import re
 from datetime import timedelta
 from pathlib import Path
 
@@ -25,6 +27,7 @@ scenarios("feed_card.feature")
 
 TESTS_POLKIT = True
 """L'œil du secret d'un feed éprouve polkit (tests/conftest.py, https://github.com/dascritch/machincast/issues/804)."""
+QUOTED = re.compile(r"« ([^»]*) »")
 POLKIT = {"qui autorise l'action": 0, "qui refuse l'action": 1}
 
 
@@ -35,6 +38,15 @@ def card(interface: Context) -> FeedCard:
 
 
 # ─── Étant donné ───────────────────────────────────────────
+
+
+@given(parsers.re(r"le feed « (?P<name>[^»]+) » a pour adresses de secours (?P<urls>«.+»)"))
+def fallback_urls(empty_database: Connection, name: str, urls: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/805"""
+	empty_database.execute(
+		"UPDATE feeds SET properties = jsonb_set(properties, '{fallback_urls}', %s::jsonb) WHERE name = %s",
+		(json.dumps(QUOTED.findall(urls)), name),
+	)
 
 
 @given(parsers.parse("le flux « {stream} » du serveur local est avare"))
@@ -63,6 +75,54 @@ def local_address(interface: Context, qtbot: QtBot, server: StreamServer, stream
 def preview(interface: Context, qtbot: QtBot) -> None:
 	"""https://github.com/dascritch/machincast/issues/803"""
 	qtbot.mouseClick(card(interface).ui.preview, Qt.MouseButton.LeftButton)
+
+
+@when(
+	parsers.re(
+		r"j'ajoute l'adresse de secours (?:« ?(?P<url>[^»]*?) ?»|du flux « (?P<stream>[^»]+) » du serveur local)$"
+	)
+)
+def add_fallback(
+	interface: Context, qtbot: QtBot, request: pytest.FixtureRequest, url: str | None, stream: str | None
+) -> None:
+	"""« + » ajoute une ligne vide, en cours d'édition, qu'on saisit (https://github.com/dascritch/machincast/issues/805)."""
+	ui = card(interface).ui
+	qtbot.mouseClick(ui.add_fallback, Qt.MouseButton.LeftButton)
+	text = url
+	if stream is not None:
+		text = request.getfixturevalue("server").address(stream)
+	assert text is not None
+	editors = []
+	for editor in ui.fallback_urls.findChildren(QLineEdit):
+		if editor.isVisible():
+			editors.append(editor)
+	assert len(editors) == 1, editors
+	editors[0].setText(text)
+	qtbot.keyClick(editors[0], Qt.Key.Key_Return)
+	qtbot.waitUntil(lambda: ui.fallback_urls.currentItem().text() == text, timeout=2000)
+
+
+def _choose_fallback(interface: Context, url: str) -> None:
+	listing = card(interface).ui.fallback_urls
+	found = listing.findItems(url, Qt.MatchFlag.MatchExactly)
+	assert len(found) == 1, url
+	listing.setCurrentItem(found[0])
+
+
+@when(
+	parsers.re(
+		r"je (?P<action>retire|fais essayer plus tôt|fais essayer plus tard) l'adresse de secours « (?P<url>[^»]+) »"
+	)
+)
+def fallback_action(interface: Context, qtbot: QtBot, action: str, url: str) -> None:
+	ui = card(interface).ui
+	_choose_fallback(interface, url)
+	buttons = {
+		"retire": ui.remove_fallback,
+		"fais essayer plus tôt": ui.raise_fallback,
+		"fais essayer plus tard": ui.lower_fallback,
+	}
+	qtbot.mouseClick(buttons[action], Qt.MouseButton.LeftButton)
 
 
 @when(parsers.parse("j'ouvre le stream « {title} » du feed"))
@@ -247,6 +307,22 @@ def stored_authentication(
 	found_kind, found_user, found_header, clear, sealed = _authentication(empty_database, name)
 	assert (found_kind, found_user, found_header, clear) == (kind, user, header, secret)
 	assert secret not in str(sealed)
+
+
+@then(parsers.re(r"la fiche du feed montre les adresses de secours (?P<urls>aucune|«.+»)$"))
+def fallbacks_shown(interface: Context, urls: str) -> None:
+	ui = card(interface).ui
+	shown = []
+	for row in range(ui.fallback_urls.count()):
+		shown.append(ui.fallback_urls.item(row).text())
+	assert shown == QUOTED.findall(urls), shown
+
+
+@then(parsers.re(r"le feed « (?P<name>[^»]+) » a en base les adresses de secours (?P<urls>aucune|«.+»)$"))
+def fallbacks_stored(empty_database: Connection, name: str, urls: str) -> None:
+	line = empty_database.execute("SELECT properties FROM feeds WHERE name = %s", (name,)).fetchone()
+	assert line is not None
+	assert line[0].get("fallback_urls", []) == QUOTED.findall(urls), line[0]
 
 
 @then(parsers.parse("le feed « {name} » n'a pas d'authentification"))

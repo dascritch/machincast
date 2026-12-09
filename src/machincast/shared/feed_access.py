@@ -1,4 +1,5 @@
-"""L'accès au flux d'un feed : son authentification (https://github.com/dascritch/machincast/issues/804).
+"""L'accès au flux d'un feed : son authentification (https://github.com/dascritch/machincast/issues/804), et ses
+adresses de secours (https://github.com/dascritch/machincast/issues/805).
 
 Elle se range dans les propriétés du feed (feeds.properties, clé AUTHENTICATION), sans colonne à elle
 (doc/fr/regles/base-de-donnees.md, Propriétés) : sa sorte, BASIC (compte et mot de passe, HTTP Basic ou Digest) ou
@@ -21,6 +22,9 @@ from machincast.shared.parameters import MissingSecretKey, WrongSecretKey
 
 Connection = psycopg.Connection[TupleRow]
 
+FALLBACK_URLS = "fallback_urls"
+"""La clé des adresses de secours dans les propriétés d'un feed : une liste, essayée dans l'ordre quand son adresse
+ne donne aucun son."""
 AUTHENTICATION = "authentication"
 """La clé de l'authentification dans les propriétés d'un feed."""
 NONE, BASIC, HEADER = "none", "basic", "header"
@@ -113,4 +117,27 @@ def with_authentication(
 	if sealed is not None:
 		entry["secret"] = sealed
 	result[AUTHENTICATION] = entry
+	return result
+
+
+def fallback_urls(properties: object) -> tuple[str, ...]:
+	"""Les adresses de secours des propriétés d'un feed, dans l'ordre ; aucune sans elles, ou mal formées."""
+	if not isinstance(properties, dict):
+		return ()
+	found = properties.get(FALLBACK_URLS)
+	if not isinstance(found, list):
+		return ()
+	urls = []
+	for url in found:
+		if (isinstance(url, str)) and (url.strip() != ""):
+			urls.append(url.strip())
+	return tuple(urls)
+
+
+def with_fallback_urls(properties: dict[str, Any], urls: tuple[str, ...]) -> dict[str, Any]:
+	"""Les propriétés du feed avec ces adresses de secours ; aucune les retire."""
+	result = dict(properties)
+	result.pop(FALLBACK_URLS, None)
+	if urls != ():
+		result[FALLBACK_URLS] = list(urls)
 	return result

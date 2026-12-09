@@ -169,6 +169,7 @@ No format nor sample rate field: the sampling can vary in a lossy file and is of
 | `id`, `name`, `url` | A reusable stream URL, often working intermittently. An audio input feed ([#623](https://github.com/dascritch/machincast/issues/623)) has as address `input:` followed by the device of an input of `audio.inputs` (`audio.INPUT_ADDRESS`), without an extra column nor migration; only the Broadcast service settings give such an address, which the card of a feed refuses, and its buffer is not used. |
 | `buffer_duration` | Buffer of its streams, from 2 to 10 seconds, 2 by default ([#351](https://github.com/dascritch/machincast/issues/351), `feeds_buffer_duration`): the stream waits for it to be full to play ([§ 4.7](#47-streams)). |
 | `properties` → `authentication` | The authentication of its stream ([#804](https://github.com/dascritch/machincast/issues/804), `machincast.shared.feed_access`): `kind` (`basic`, an account and its password, HTTP Basic or Digest; `header`, an HTTP header with a token), `user` or `header`, and `secret`, the password or the value of the header, encrypted by pgcrypto (`pgp_sym_encrypt`, AES-256) with the `parameters.key` key of `machincast.toml`, then put in ASCII text (`armor`); the key is never in the database. Without it, no authentication. |
+| `properties` → `fallback_urls` | The fallback addresses of its stream, in order ([#805](https://github.com/dascritch/machincast/issues/805), `machincast.shared.feed_access`): a list of texts, without the empty ones. |
 
 #### `banks`
 
@@ -563,6 +564,10 @@ Decided with ticket [#16](https://github.com/dascritch/machincast/issues/16) (`m
 	The airplay copies this address into `location`.
 - **Buffer** ([#351](https://github.com/dascritch/machincast/issues/351)): the stream of a feed plays with the buffer of the feed (`feeds.buffer_duration`, `Parameters.buffer`, `Track`): playbin3 holds it (`buffer-duration`, `BUFFERING` flag) and publishes its filling (`BUFFERING` messages, in percent).
 - **Authentication** ([#804](https://github.com/dascritch/machincast/issues/804), `machincast.stream_access.authenticate`): the stream of an authenticated feed gives its HTTP source, `souphttpsrc`, the account and the password of the feed (`user-id`, `user-pw`), or its header (`extra-headers`), its secret decrypted by the `parameters.key` key (`Broadcast.secrets_key`, `read_parameters`); the reconnection probe and the preload likewise.
+- **Fallback addresses** ([#805](https://github.com/dascritch/machincast/issues/805), `Track._try_next`): an address of the feed that gives no sound, in error or silent at the end of the grace delay, gives way to the next of its fallback addresses, in order.
+The track stays on the first one that gives sound.
+Each address left is noted in the log, as a warning « stream address without sound », with its reason, such as « HTTP 503 », and the address tried next; the reconnection probe tries them all again from the first one, without repeating it.
+When none gives sound, the stream has dropped, as without fallback addresses.
 	A key that does not decrypt it leaves it empty, with a warning in the journal: the server refuses the stream, which falls.
 	The channel starts paused, and only plays once the buffer is full, or, a stream slower than real time never filling it, after its duration times 1.5 (`PREFILL_MARGIN`); the guard delay of a stuck or frozen channel gets longer by its duration until the first sound.
 	A resumption (probe) waits likewise.
@@ -1948,6 +1953,10 @@ Implementation ([#34](https://github.com/dascritch/machincast/issues/34), `machi
 	The broadcasting reads the address of the feed at each play: a new address applies to all the streams that follow it.
 - **Pre-listen…** ([#803](https://github.com/dascritch/machincast/issues/803), `FeedCard.source`, `FeedCard.requested_source`, `PreviewWindow.preview_source`): opens the pre-listen window ([§ 8.3](#83-details-screen-of-a-sound)) on the stream as the card sets it, even not yet saved: its address and its buffer, which the gauge of the pre-listen aims at; the title of the window is the typed name, « New feed » without a name.
 - **Authentication** ([#804](https://github.com/dascritch/machincast/issues/804), `FeedCard.wanted_authentication`): a list, « None », « Account and password » or « HTTP header with a token »; the account for a password, the name of the header for a token (« Authorization » if empty), and the secret, « Password » or « Value », masked.
+- **Fallback addresses** ([#805](https://github.com/dascritch/machincast/issues/805), `FeedCard.fallbacks`): an editable list, « + » adds a line to type, « − » removes the chosen one, « ▲ » and « ▼ » have it tried earlier or later; double-clicking an address changes it.
+They are saved without the spaces around them, without the empty ones; an « input: » address is refused there.
+The pre-listen tries them in order likewise, and tells the fallback address played, with the reason of the one left.
+An audio input feed has none.
 	An empty account, or an empty secret without a secret of the same kind in the database, is refused (« The account is required. », « The secret is required. »); a secret to write without a `parameters.key` key too (`MissingSecretKey`).
 	The empty field, marked « unchanged », keeps the secret in the database; « None » removes the authentication.
 	The eye reveals the secret, typed or decrypted: the service installed, a question explains that the password of the session is needed, not that of the stream, then `pkcheck` checks the `org.machincast.reveal-secret` action ([#797](https://github.com/dascritch/machincast/issues/797)); refused, the secret stays masked, and the card warns « Secret not revealed: … »; without the service, it is revealed without asking anything.

@@ -150,6 +150,54 @@ class Ui_FeedCard(object):
 
         self.arrangement.addWidget(self.authentication_group)
 
+        self.fallback_group = QGroupBox(FeedCard)
+        self.fallback_group.setObjectName(u"fallback_group")
+        self.fallback_layout = QVBoxLayout(self.fallback_group)
+        self.fallback_layout.setObjectName(u"fallback_layout")
+        self.fallback_line = QHBoxLayout()
+        self.fallback_line.setObjectName(u"fallback_line")
+        self.fallback_urls = QListWidget(self.fallback_group)
+        self.fallback_urls.setObjectName(u"fallback_urls")
+        self.fallback_urls.setMaximumSize(QSize(16777215, 96))
+
+        self.fallback_line.addWidget(self.fallback_urls)
+
+        self.fallback_buttons = QVBoxLayout()
+        self.fallback_buttons.setObjectName(u"fallback_buttons")
+        self.add_fallback = QToolButton(self.fallback_group)
+        self.add_fallback.setObjectName(u"add_fallback")
+        self.add_fallback.setText(u"+")
+
+        self.fallback_buttons.addWidget(self.add_fallback)
+
+        self.remove_fallback = QToolButton(self.fallback_group)
+        self.remove_fallback.setObjectName(u"remove_fallback")
+        self.remove_fallback.setText(u"\u2212")
+
+        self.fallback_buttons.addWidget(self.remove_fallback)
+
+        self.raise_fallback = QToolButton(self.fallback_group)
+        self.raise_fallback.setObjectName(u"raise_fallback")
+        self.raise_fallback.setText(u"\u25b2")
+
+        self.fallback_buttons.addWidget(self.raise_fallback)
+
+        self.lower_fallback = QToolButton(self.fallback_group)
+        self.lower_fallback.setObjectName(u"lower_fallback")
+        self.lower_fallback.setText(u"\u25bc")
+
+        self.fallback_buttons.addWidget(self.lower_fallback)
+
+
+        self.fallback_line.addLayout(self.fallback_buttons)
+
+        self.fallback_line.setStretch(0, 1)
+
+        self.fallback_layout.addLayout(self.fallback_line)
+
+
+        self.arrangement.addWidget(self.fallback_group)
+
         self.listening = QHBoxLayout()
         self.listening.setObjectName(u"listening")
         self.preview = QPushButton(FeedCard)
@@ -211,7 +259,7 @@ class Ui_FeedCard(object):
 
         self.arrangement.addLayout(self.foot)
 
-        self.arrangement.setStretch(3, 1)
+        self.arrangement.setStretch(4, 1)
 #if QT_CONFIG(shortcut)
         self.name_caption.setBuddy(self.name)
         self.url_caption.setBuddy(self.url)
@@ -247,6 +295,22 @@ class Ui_FeedCard(object):
         self.secret_caption.setText(QCoreApplication.translate("FeedCard", u"&Password", None))
 #if QT_CONFIG(tooltip)
         self.reveal.setToolTip(QCoreApplication.translate("FeedCard", u"Reveal the secret", None))
+#endif // QT_CONFIG(tooltip)
+        self.fallback_group.setTitle(QCoreApplication.translate("FeedCard", u"Fallback addresses", None))
+#if QT_CONFIG(tooltip)
+        self.fallback_urls.setToolTip(QCoreApplication.translate("FeedCard", u"Addresses tried in this order when the address of the feed gives no sound; double-click one to change it", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
+        self.add_fallback.setToolTip(QCoreApplication.translate("FeedCard", u"Add a fallback address", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
+        self.remove_fallback.setToolTip(QCoreApplication.translate("FeedCard", u"Remove the selected fallback address", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
+        self.raise_fallback.setToolTip(QCoreApplication.translate("FeedCard", u"Try the selected fallback address earlier", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
+        self.lower_fallback.setToolTip(QCoreApplication.translate("FeedCard", u"Try the selected fallback address later", None))
 #endif // QT_CONFIG(tooltip)
 #if QT_CONFIG(tooltip)
         self.preview.setToolTip(QCoreApplication.translate("FeedCard", u"Listen to the stream of the feed as set here, even unsaved, on the pre-listen output, never on air", None))

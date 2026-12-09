@@ -20,7 +20,7 @@ from machincast.player.engine import (
 from machincast.player.rundown import Choice, Cutoff, Ongoing
 from machincast.player.saving import Play
 from machincast.shared.fades import Placement, crossfade, put
-from machincast.shared.feed_access import Authentication, read_authentication
+from machincast.shared.feed_access import Authentication, fallback_urls, read_authentication
 from machincast.shared.grid import Priority
 from machincast.shared.parameters import WrongSecretKey
 
@@ -70,6 +70,8 @@ class Parameters:
 	authentication: Authentication | None = None
 	"""L'authentification du feed du stream, son secret déchiffré (https://github.com/dascritch/machincast/issues/804) ;
 	None sans elle."""
+	fallback_urls: tuple[str, ...] = ()
+	"""Les adresses de secours du feed du stream (https://github.com/dascritch/machincast/issues/805)."""
 
 
 PRELOAD = timedelta(seconds=30)
@@ -212,6 +214,7 @@ def read_parameters(
 		arrival_volume=placement.arrival,
 		buffer=_interval(buffer),
 		authentication=authentication,
+		fallback_urls=fallback_urls(properties),
 	)
 
 

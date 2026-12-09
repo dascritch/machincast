@@ -6,6 +6,8 @@ s'en servent. Le banc tient l'horloge, le moteur sur la sortie factice et la dif
 la lecture.
 """
 
+import json
+import re
 import socket
 import time
 from collections.abc import Iterable, Iterator
@@ -1055,6 +1057,24 @@ def authenticated_feed(empty_database: Connection, name: str, user: str, passwor
 		" 'user', %s::text, 'secret', armor(pgp_sym_encrypt(%s::text, %s, 'cipher-algo=aes256')))) WHERE name = %s",
 		(user, password, SECRETS_KEY, name),
 	)
+
+
+@given(parsers.re(r"le feed « (?P<name>[^»]+) » a pour adresses de secours les flux (?P<streams>«.+»)"))
+def fallback_feed(server: StreamServer, empty_database: Connection, name: str, streams: str) -> None:
+	"""Les adresses de flux du serveur local, dans l'ordre, comme les écrit la fiche d'un feed
+	(https://github.com/dascritch/machincast/issues/805)."""
+	urls = []
+	for stream in re.findall(r"« ([^»]+) »", streams):
+		urls.append(server.address(stream))
+	empty_database.execute(
+		"UPDATE feeds SET properties = jsonb_set(properties, '{fallback_urls}', %s::jsonb) WHERE name = %s",
+		(json.dumps(urls), name),
+	)
+
+
+@given(parsers.parse("le flux « {stream} » du serveur local est en ligne"))
+def other_stream_in_line(server: StreamServer, stream: str) -> None:
+	server.in_line[stream] = True
 
 
 @given(parsers.parse("le stream « {name} » à l'adresse du flux « {stream} »"))

@@ -179,6 +179,8 @@ EXPIRY_CHECK = timedelta(minutes=1)
 
 STOPPED_STREAM = N_("the stream stopped before the end of its event")
 DROPPED_STREAM = N_("dropped stream")
+STREAM_ADDRESS_FAILED = N_("stream address without sound")
+"""Une adresse du feed d'un stream sans son, laissée pour la suivante (https://github.com/dascritch/machincast/issues/805)."""
 FROZEN_STREAM = N_(
 	"no sound for {guard_delay:g} seconds, without a player error: the connection stays open, "
 	"but nothing arrives any more"
@@ -321,6 +323,7 @@ class Broadcast:
 		instant = self.clock.now()
 		self._check_expiries(instant)
 		self.engine.handle_messages()
+		self._note_switched_addresses(instant)
 		self._finish_stopped_tracks(instant)
 		self._discard_blocked_playback(instant)
 		self._discard_frozen_stream(instant)
@@ -477,7 +480,12 @@ class Broadcast:
 				track = self.engine.play(
 					parameters.address,
 					None,
-					TrackOptions(silent=True, buffer=parameters.buffer, authentication=parameters.authentication),
+					TrackOptions(
+						silent=True,
+						buffer=parameters.buffer,
+						authentication=parameters.authentication,
+						fallback_urls=parameters.fallback_urls,
+					),
 				)
 				self.preload = Preload(choice.sound, track)
 				return
@@ -541,6 +549,29 @@ class Broadcast:
 		else:
 			ongoing = [self.current]
 		return ongoing + self.outgoing_list
+
+	def _note_switched_addresses(self, instant: datetime) -> None:
+		"""Une adresse de stream qui n'a donné aucun son, laissée pour la suivante du feed : le log le note, avec
+		l'adresse essayée ensuite (https://github.com/dascritch/machincast/issues/805), sauf pendant une reconnexion."""
+		watched: list[tuple[PlaybackTrack, int | None]] = []
+		for playback in self._plays():
+			watched.append((playback.track, playback.play.sound))
+		if self.preload is not None:
+			watched.append((self.preload.track, self.preload.sound))
+		# La sonde d'un stream tombé réessaie toutes ses adresses à chaque reconnexion : le log ne le répète pas, le flux
+		# tombé est déjà noté.
+		for track, sound in watched:
+			for address, reason, following in track.switched():
+				self.history.record(
+					self.connection,
+					"warning",
+					STREAM_ADDRESS_FAILED,
+					N_("{address}: {reason}, the next address of the feed is tried, {following}").format(
+						address=address, reason=reason, following=following
+					),
+					instant,
+					sound=sound,
+				)
 
 	def _finish_stopped_tracks(self, instant: datetime) -> None:
 		def finish_playback(playback: Playback) -> None:
@@ -1011,7 +1042,10 @@ class Broadcast:
 					probe.parameters.address,
 					None,
 					TrackOptions(
-						silent=True, buffer=probe.parameters.buffer, authentication=probe.parameters.authentication
+						silent=True,
+						buffer=probe.parameters.buffer,
+						authentication=probe.parameters.authentication,
+						fallback_urls=probe.parameters.fallback_urls,
 					),
 				)
 			return
@@ -1136,6 +1170,7 @@ class Broadcast:
 					gain=gain,
 					effects=effects,
 					authentication=parameters.authentication,
+					fallback_urls=parameters.fallback_urls,
 				),
 			)
 		play = self._begin(following, instant, parameters)

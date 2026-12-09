@@ -23,6 +23,10 @@ Enregistrement, annulation et fermeture : machincast.interface.card.
   marqué « inchangé », garde celui en base, tant que la sorte ne change pas. L'œil à côté le révèle : le service
   installé, une fenêtre explique qu'il faut le mot de passe de la session, puis polkit le demande
   (org.machincast.reveal-secret) ; sans le service, il se révèle sans rien demander.
+- Ses adresses de secours (https://github.com/dascritch/machincast/issues/805, machincast.shared.feed_access) : une
+  liste éditable, ordonnée par les flèches. Machin player et la pré-écoute les essaient dans l'ordre quand l'adresse du
+  feed ne donne aucun son, et restent sur la première qui en donne. Elles s'enregistrent sans les espaces qui les
+  entourent, sans les vides ; une adresse d'entrée audio y est refusée.
 - Les streams qui le suivent sont montrés ; ouvrir l'un d'eux ouvre sa fiche. Un feed qu'un stream suit ne se
   supprime pas (machincast.interface.deletion) : la base le refuserait aussi.
 """
@@ -55,9 +59,11 @@ from machincast.shared.feed_access import (
 	NONE,
 	Authentication,
 	Stored,
+	fallback_urls,
 	stored,
 	unseal,
 	with_authentication,
+	with_fallback_urls,
 )
 from machincast.shared.parameters import MissingSecretKey, WrongSecretKey
 
@@ -135,6 +141,11 @@ class FeedCard(Card):
 		self.ui.buffer.valueChanged.connect(self._show_buffer)
 		self.ui.buffer.valueChanged.connect(self._modify)
 		self.ui.streams.itemActivated.connect(self._open_stream)
+		ui.fallback_urls.itemChanged.connect(self._modify)
+		ui.add_fallback.clicked.connect(self.add_fallback)
+		ui.remove_fallback.clicked.connect(self.remove_fallback)
+		ui.raise_fallback.clicked.connect(lambda: self.move_fallback(-1))
+		ui.lower_fallback.clicked.connect(lambda: self.move_fallback(1))
 		self.load()
 
 	def title(self) -> str:
@@ -153,6 +164,7 @@ class FeedCard(Card):
 				streams = queries.streams(self.connection, self.identifier, str(marks[1]))
 		name, url, buffer, properties = marks
 		self._show_stored(stored(properties))
+		self._show_fallbacks(fallback_urls(properties))
 		self._name = str(name)
 		self.device = input_device(url)
 		self.ui.name.setText(self._name)
@@ -177,6 +189,7 @@ class FeedCard(Card):
 			self.ui.buffer_value,
 			self.ui.buffer_explanation,
 			self.ui.authentication_group,
+			self.ui.fallback_group,
 		):
 			widget.setVisible(not of_input)
 		self.ui.name.setReadOnly(of_input)
@@ -214,13 +227,17 @@ class FeedCard(Card):
 			raise Refusal(RESERVED_ADDRESS.format(prefix=INPUT_ADDRESS), self.ui.url)
 		wanted = self.wanted_authentication()
 		self._check_authentication(wanted)
+		fallbacks = self.fallbacks()
+		for fallback in fallbacks:
+			if input_device(fallback) is not None:
+				raise Refusal(RESERVED_ADDRESS.format(prefix=INPUT_ADDRESS), self.ui.fallback_urls)
 		buffer = timedelta(seconds=self.ui.buffer.value())
 		feed = self.identifier
 		if feed is None:
 			feed = queries.insert(self.connection, name, url, buffer)
 		else:
 			queries.update(self.connection, feed, name, url, buffer)
-		self._write_authentication(feed, wanted)
+		self._write_properties(feed, wanted, fallbacks)
 		return feed
 
 	def _show_buffer(self) -> None:
@@ -283,7 +300,8 @@ class FeedCard(Card):
 		if (wanted.secret == "") and (not self._kept_secret()):
 			raise Refusal(_("The secret is required."), self.ui.secret)
 
-	def _write_authentication(self, feed: int, wanted: Authentication | None) -> None:
+	def _write_properties(self, feed: int, wanted: Authentication | None, fallbacks: tuple[str, ...]) -> None:
+		"""L'authentification et les adresses de secours, dans les propriétés du feed, sans toucher aux autres."""
 		line = queries.properties(self.connection, feed)
 		current = {}
 		if (line is not None) and (isinstance(line[0], dict)):
@@ -292,7 +310,7 @@ class FeedCard(Card):
 			written = with_authentication(self.connection, current, wanted, self.secrets_key)
 		except MissingSecretKey as error:
 			raise Refusal(str(error), self.ui.secret) from error
-		queries.write_properties(self.connection, feed, json.dumps(written))
+		queries.write_properties(self.connection, feed, json.dumps(with_fallback_urls(written, fallbacks)))
 
 	def _stored_secret(self) -> str:
 		"""Le secret en base, déchiffré par la clé ; vide sans lui ou sans clé. Lève WrongSecretKey."""
@@ -366,7 +384,58 @@ class FeedCard(Card):
 			None,
 			buffer=float(self.ui.buffer.value()),
 			authentication=self._source_authentication(),
+			fallback_urls=self.fallbacks(),
 		)
+
+	# ─── Adresses de secours (https://github.com/dascritch/machincast/issues/805) ───
+
+	def _show_fallbacks(self, urls: tuple[str, ...]) -> None:
+		self.ui.fallback_urls.clear()
+		for url in urls:
+			self._append_fallback(url)
+
+	def _append_fallback(self, url: str) -> QListWidgetItem:
+		item = QListWidgetItem(url)
+		item.setFlags(item.flags() | Qt.ItemFlag.ItemIsEditable)
+		self.ui.fallback_urls.addItem(item)
+		return item
+
+	def fallbacks(self) -> tuple[str, ...]:
+		"""Les adresses de secours telles que la fiche les règle, dans l'ordre, sans les espaces ni les vides."""
+		urls = []
+		listing = self.ui.fallback_urls
+		for row in range(listing.count()):
+			url = listing.item(row).text().strip()
+			if url != "":
+				urls.append(url)
+		return tuple(urls)
+
+	def add_fallback(self) -> None:
+		"""Une adresse vide en fin de liste, prête à saisir."""
+		item = self._append_fallback("")
+		self.ui.fallback_urls.setCurrentItem(item)
+		self.ui.fallback_urls.editItem(item)
+		self._modify()
+
+	def remove_fallback(self) -> None:
+		listing = self.ui.fallback_urls
+		row = listing.currentRow()
+		if row < 0:
+			return
+		listing.takeItem(row)
+		self._modify()
+
+	def move_fallback(self, offset: int) -> None:
+		"""L'adresse choisie, essayée plus tôt (-1) ou plus tard (1)."""
+		listing = self.ui.fallback_urls
+		row = listing.currentRow()
+		target = row + offset
+		if (row < 0) or (target < 0) or (target >= listing.count()):
+			return
+		item = listing.takeItem(row)
+		listing.insertItem(target, item)
+		listing.setCurrentRow(target)
+		self._modify()
 
 	def _preview(self) -> None:
 		source = self.source()

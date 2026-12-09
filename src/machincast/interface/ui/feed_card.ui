@@ -10,7 +10,7 @@
     <height>600</height>
    </rect>
   </property>
-  <layout class="QVBoxLayout" name="arrangement" stretch="0,0,0,1,0">
+  <layout class="QVBoxLayout" name="arrangement" stretch="0,0,0,0,1,0">
    <item>
     <layout class="QFormLayout" name="form">
      <item row="0" column="0">
@@ -191,6 +191,76 @@
            <string notr="true">👁</string>
           </property>
          </widget>
+        </item>
+       </layout>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QGroupBox" name="fallback_group">
+     <property name="title">
+      <string>Fallback addresses</string>
+     </property>
+     <layout class="QVBoxLayout" name="fallback_layout">
+      <item>
+       <layout class="QHBoxLayout" name="fallback_line" stretch="1,0">
+        <item>
+         <widget class="QListWidget" name="fallback_urls">
+          <property name="toolTip">
+           <string>Addresses tried in this order when the address of the feed gives no sound; double-click one to change it</string>
+          </property>
+          <property name="maximumSize">
+           <size>
+            <width>16777215</width>
+            <height>96</height>
+           </size>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <layout class="QVBoxLayout" name="fallback_buttons">
+        <item>
+         <widget class="QToolButton" name="add_fallback">
+          <property name="toolTip">
+           <string>Add a fallback address</string>
+          </property>
+          <property name="text">
+           <string notr="true">+</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QToolButton" name="remove_fallback">
+          <property name="toolTip">
+           <string>Remove the selected fallback address</string>
+          </property>
+          <property name="text">
+           <string notr="true">−</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QToolButton" name="raise_fallback">
+          <property name="toolTip">
+           <string>Try the selected fallback address earlier</string>
+          </property>
+          <property name="text">
+           <string notr="true">▲</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QToolButton" name="lower_fallback">
+          <property name="toolTip">
+           <string>Try the selected fallback address later</string>
+          </property>
+          <property name="text">
+           <string notr="true">▼</string>
+          </property>
+         </widget>
+        </item>
+         </layout>
         </item>
        </layout>
       </item>
