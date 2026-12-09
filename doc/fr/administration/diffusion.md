@@ -92,6 +92,13 @@ La sortie audio de l'antenne se règle dans la configuration (`audio.output` : `
 - **Les entrées audio** ([#622](https://github.com/dascritch/machincast/issues/622)) : les entrées de carte son que MachinCast peut passer à l'antenne, `audio.inputs`, se choisissent et se nomment dans **Fichier → Paramètres du service…**, page **Audio**. Avec le service, elles sont à son PipeWire, comme la carte de l'antenne : enregistrées, elles lui sont réservées aussitôt, sans relancer `install.sh --service`. `pkexec` lance `python -m machincast.input_reservation --config <configuration>`, qui réécrit `/etc/wireplumber/wireplumber.conf.d/50-machincast.conf` et relance `machincast-wireplumber.service`, puis l'interface relance le WirePlumber de la session.
 - **Superposition** : pendant un crossfade, deux sonores jouent en même temps. PipeWire et PulseAudio les mélangent toujours. En `alsa`, il faut un périphérique qui mélange, comme `default` ; un périphérique matériel direct (`hw:…`) ne joue qu'un son à la fois.
 
+## Priorité de la diffusion
+
+`Machin player` passe devant les autres applicatifs de MachinCast ([#514](https://github.com/dascritch/machincast/issues/514)) : sur un poste de faible capacité, une indexation ou un audit complet ne doit jamais faire attendre l'antenne.
+
+- **Avec le service de diffusion**, son unité lui donne, ainsi qu'au PipeWire du service, par lequel passe son son, une gentillesse de -10 (`Nice`), la meilleure priorité d'entrées-sorties et un poids processeur et disque dix fois plus grand que celui d'un service ordinaire. L'indexation rapide et les tâches régulières, elles, ont une gentillesse de 10, un poids cinq fois plus petit, et ne lisent le disque que quand personne d'autre ne le demande (classe d'entrées-sorties `idle`). Rien n'est en temps réel : un `Machin player` bloqué ne bloque pas le poste.
+- **Sans le service**, une gentillesse négative demande des droits d'administrateur : c'est `Machin indexer` qui s'efface, en se mettant de lui-même à une gentillesse de 10 au moins, et en classe d'entrées-sorties `idle`, qu'il soit lancé à la main, depuis l'interface ou par `Machin player` pour l'[analyse au dernier moment](#sortie-audio), qui sinon hériterait de sa priorité.
+
 ## Fichiers AIFF : non pris en charge
 
 MachinCast ne prend pas en charge l'AIFF (`.aiff`, `.aif`) ([#284](https://github.com/dascritch/machincast/issues/284)) : l'indexation ignore ces fichiers, comme une extension inconnue, et le sélecteur de fichiers de l'interface ne les propose plus.
@@ -165,7 +172,8 @@ Le service de diffusion tourne sous son propre compte, `machincast`, avec son Pi
 6. **Pilotage** : menu **Diffusion**, arrêter, puis redémarrer le service, avec le mot de passe d'un administrateur.
 7. **Protection du poste** ([#448](https://github.com/dascritch/machincast/issues/448)) : éteindre ou mettre en veille depuis le menu du bureau demande le mot de passe d'un administrateur, et l'écran de connexion ne propose plus de l'éteindre ; un appui bref sur le bouton d'alimentation ne fait rien. `systemctl is-enabled ctrl-alt-del.target` répond `masked`.
 8. **Lecture des sonores** : `Machin grant-read` doit finir par le code 0 (`echo $?`). Ajouter à une banque un répertoire de `~` : l'interface le refuse. Un répertoire de `/home/machincast` : accepté sans question. `Machin grant-read ~/Musique` part en échec, sans rien changer.
-9. **Plantage** : `sudo systemctl kill --signal=SIGSEGV machincast.service` ; le service redémarre 5 secondes plus tard, et un rapport s'ajoute dans `/var/log/machincast/crash-dump`, lisible depuis la session.
-10. **Retrait**, si besoin : `./install.sh --remove-service`, puis `wpctl status` montre de nouveau la carte de l'antenne dans la session ; `getent passwd machincast` ne répond plus rien ; le poste s'éteint de nouveau sans mot de passe ; les logs restent dans `/var/log/machincast`.
+9. **Priorité** ([#514](https://github.com/dascritch/machincast/issues/514)) : `ps -o ni,cls,args -u machincast` donne `-10` à `Machin player` et à `pipewire` ; pendant une indexation, `ps -o ni,args -C Machin_indexer` donne `10`.
+10. **Plantage** : `sudo systemctl kill --signal=SIGSEGV machincast.service` ; le service redémarre 5 secondes plus tard, et un rapport s'ajoute dans `/var/log/machincast/crash-dump`, lisible depuis la session.
+11. **Retrait**, si besoin : `./install.sh --remove-service`, puis `wpctl status` montre de nouveau la carte de l'antenne dans la session ; `getent passwd machincast` ne répond plus rien ; le poste s'éteint de nouveau sans mot de passe ; les logs restent dans `/var/log/machincast`.
 
 Un échec à une étape : `journalctl --unit=machincast-pipewire.service --unit=machincast-wireplumber.service --unit=machincast.service --boot` dit pourquoi.

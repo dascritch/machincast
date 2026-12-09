@@ -411,6 +411,32 @@ SERVICE_GROUP_MODE = "2770"
 HEADER = """# Installed by install.sh --service; do not edit here, run install.sh --service again."""
 
 
+ON_AIR_PRIORITY = (
+	"Nice=-10",
+	"IOSchedulingClass=best-effort",
+	"IOSchedulingPriority=0",
+	"CPUWeight=1000",
+	"IOWeight=1000",
+)
+"""La priorité de Machin player et du PipeWire du service, qui joue son son
+(https://github.com/dascritch/machincast/issues/514) : devant les autres applicatifs de MachinCast et du poste, pour
+qu'une tâche de fond exigeante ne fasse jamais attendre l'antenne sur un poste de faible capacité. La gentillesse
+(Nice) départage les processus d'un même groupe de contrôle, les poids (CPUWeight, IOWeight) les services entre eux.
+Rien de temps réel : un processus bloqué ne bloque pas le poste."""
+BACKGROUND_PRIORITY = (
+	"Nice=10",
+	"IOSchedulingClass=idle",
+	"CPUWeight=20",
+	"IOWeight=20",
+)
+"""La priorité de l'indexation et des tâches régulières : derrière les autres, le disque lu seulement quand personne
+d'autre ne le demande (machincast.priority)."""
+
+
+def _priority(lines: tuple[str, ...]) -> str:
+	return "\n".join(lines)
+
+
 def _service_account() -> str:
 	"""Le compte du service, son groupe, et le même environnement pour PipeWire, WirePlumber et Machin player :
 	tout ce qu'ils créent est au groupe, que le compte de MachinCast rejoint."""
@@ -448,6 +474,8 @@ RestartSec=5
 RestartPreventExitStatus=2
 KillSignal=SIGTERM
 TimeoutStopSec=15
+# Devant les autres applicatifs (https://github.com/dascritch/machincast/issues/514).
+{_priority(ON_AIR_PRIORITY)}
 SyslogIdentifier=machincast
 
 [Install]
@@ -472,6 +500,9 @@ StateDirectory=machincast
 ExecStart=/usr/bin/pipewire
 Restart=on-failure
 RestartSec=2
+# Le son de l'antenne passe par lui : sa priorité est celle de Machin player
+# (https://github.com/dascritch/machincast/issues/514).
+{_priority(ON_AIR_PRIORITY)}
 SyslogIdentifier=machincast-pipewire
 
 [Install]
@@ -697,6 +728,8 @@ Group={account.group}
 WorkingDirectory={directory}
 StateDirectory={TASKS_STATE}
 ExecStart={directory}/bin/Machin tasks
+# Derrière Machin player (https://github.com/dascritch/machincast/issues/514).
+{_priority(BACKGROUND_PRIORITY)}
 SyslogIdentifier=machincast-tasks
 """
 
@@ -736,6 +769,8 @@ Group={account.group}
 WorkingDirectory={directory}
 ExecStart={directory}/bin/Machin indexer
 SuccessExitStatus={ONGOING_CODE}
+# Derrière Machin player (https://github.com/dascritch/machincast/issues/514).
+{_priority(BACKGROUND_PRIORITY)}
 SyslogIdentifier=machincast-indexing
 """
 

@@ -7,6 +7,8 @@ Full behaviour: [spec.md § 6](../spec.md#6-indexing-binary).
 	The rule holds for any full audit: general, requested (`audit_requested`, whose mark is dropped anyway) or of a single sound; a vanished file is always spotted.
 	`audited_at` and `audit_threshold` are only set by a full audit of a file found, never by the quick indexing.
 	A new file is always recorded in the `preview` state, without being decoded.
+- `Machin indexer` launched as a command goes to the background (`machincast.priority.to_background`, [#514](https://github.com/dascritch/machincast/issues/514)): niceness at least 10, input-output in the `idle` class, before any thread.
+	Called from Python with its arguments, as in the scenarios, it does not touch the priority of its process.
 - Check each file by **full decoding** (GStreamer), not only by its extension or its header: `machincast.indexer.decoding.check_file`.
 	Do not trust the absence of a GStreamer error: also examine the breaks in continuity and the announced duration ([spec.md § 6.1](../spec.md#61-check-of-the-existing-sounds-except-streams)).
 - The type of a file is read by libmagic (`machincast.indexer.file_type`), never by its extension alone ([#121](https://github.com/dascritch/machincast/issues/121)): a non-sound type gives `unsupported` without decoding; an undetermined type lets the decoding decide, so that a real sound badly recognised is never set aside.

@@ -15,6 +15,7 @@ from collections.abc import Sequence
 
 import psycopg
 
+from machincast import priority
 from machincast.cli import INVALID_CONFIGURATION_CODE, launch
 from machincast.configuration import Configuration
 from machincast.database import Role, open_connection
@@ -163,6 +164,10 @@ def check_sound(configuration: Configuration, sound: int, *, full_audit: bool, f
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
+	"""Lancé en commande, ses arguments lus sur la ligne de commande, Machin indexer passe en tâche de fond : il laisse
+	la main à Machin player, même lancé par lui pour l'analyse d'un sonore (https://github.com/dascritch/machincast/issues/514)."""
+	if arguments is None:
+		priority.to_background()
 	return launch(EXECUTABLE, DESCRIPTION, arguments, run, own_options, recording=RECORDING)
 
 

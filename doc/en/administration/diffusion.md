@@ -92,6 +92,13 @@ The on-air audio output is set in the configuration (`audio.output`: `pipewire`,
 - **The audio inputs** ([#622](https://github.com/dascritch/machincast/issues/622)): the sound card inputs that MachinCast can put on air, `audio.inputs`, are chosen and named in **File → Broadcast service settings…**, **Audio** page. With the service, they belong to its PipeWire, like the on-air card: once saved, they are reserved for it at once, without running `install.sh --service` again. `pkexec` runs `python -m machincast.input_reservation --config <configuration>`, which rewrites `/etc/wireplumber/wireplumber.conf.d/50-machincast.conf` and restarts `machincast-wireplumber.service`, then the interface restarts the WirePlumber of the session.
 - **Overlap**: during a crossfade, two sounds play at the same time. PipeWire and PulseAudio always mix them. With `alsa`, a device that mixes is needed, such as `default`; a direct hardware device (`hw:…`) only plays one sound at a time.
 
+## Priority of the broadcast
+
+`Machin player` goes ahead of the other applications of MachinCast ([#514](https://github.com/dascritch/machincast/issues/514)): on a low-capacity machine, an indexing or a full audit must never keep the on-air waiting.
+
+- **With the broadcast service**, its unit gives it, and the PipeWire of the service, through which its sound goes, a niceness of -10 (`Nice`), the best input-output priority and a processor and disk weight ten times greater than that of an ordinary service. The quick indexing and the regular tasks have a niceness of 10, a weight five times smaller, and only read the disk when nobody else asks for it (`idle` input-output class). Nothing is real-time: a blocked `Machin player` does not block the machine.
+- **Without the service**, a negative niceness needs administrator rights: `Machin indexer` steps aside instead, setting itself to a niceness of at least 10, in the `idle` input-output class, whether it is launched by hand, from the interface or by `Machin player` for the [last-moment analysis](#audio-output), which would otherwise inherit its priority.
+
 ## AIFF files: not supported
 
 MachinCast does not support AIFF (`.aiff`, `.aif`) ([#284](https://github.com/dascritch/machincast/issues/284)): the indexing ignores these files, like an unknown extension, and the file selector of the interface no longer offers them.
@@ -165,7 +172,8 @@ The playout service runs under its own account, `machincast`, with its PipeWire 
 6. **Control**: **Broadcast** menu, stop, then restart the service, with an administrator's password.
 7. **Protection of the machine** ([#448](https://github.com/dascritch/machincast/issues/448)): turning off or putting to sleep from the desktop menu asks for an administrator's password, and the login screen no longer offers to turn it off; a short press on the power button does nothing. `systemctl is-enabled ctrl-alt-del.target` answers `masked`.
 8. **Reading the sounds**: `Machin grant-read` must end with code 0 (`echo $?`). Add to a bank a directory of `~`: the interface refuses it. A directory of `/home/machincast`: accepted without a question. `Machin grant-read ~/Musique` fails, without changing anything.
-9. **Crash**: `sudo systemctl kill --signal=SIGSEGV machincast.service`; the service restarts 5 seconds later, and a report is added in `/var/log/machincast/crash-dump`, readable from the session.
-10. **Removal**, if needed: `./install.sh --remove-service`, then `wpctl status` shows the on-air card again in the session; `getent passwd machincast` no longer answers anything; the machine turns off again without a password; the logs stay in `/var/log/machincast`.
+9. **Priority** ([#514](https://github.com/dascritch/machincast/issues/514)): `ps -o ni,cls,args -u machincast` gives `-10` to `Machin player` and to `pipewire`; during an indexing, `ps -o ni,args -C Machin_indexer` gives `10`.
+10. **Crash**: `sudo systemctl kill --signal=SIGSEGV machincast.service`; the service restarts 5 seconds later, and a report is added in `/var/log/machincast/crash-dump`, readable from the session.
+11. **Removal**, if needed: `./install.sh --remove-service`, then `wpctl status` shows the on-air card again in the session; `getent passwd machincast` no longer answers anything; the machine turns off again without a password; the logs stay in `/var/log/machincast`.
 
 A failure at a step: `journalctl --unit=machincast-pipewire.service --unit=machincast-wireplumber.service --unit=machincast.service --boot` says why.
