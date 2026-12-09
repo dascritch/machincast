@@ -19,6 +19,7 @@ from typing import Any
 
 import machincast_streaming
 import pytest
+from machincast_streaming import icecast
 from machincast_streaming.card import DestinationCard
 from machincast_streaming.destinations import SCOPE, Destination, read_destinations, write_destinations
 from machincast_streaming.encoding import Encoding, Gst
@@ -142,7 +143,7 @@ def relay_given(context: Context, password: str) -> None:
 	parsers.re(
 		r"la destination « (?P<name>[^»]+) », (?P<format_>MP3|Ogg Vorbis|AAC),"
 		r" (?:en (?P<mode>CBR) à (?P<bitrate>\d+) kb/s|en (?P<vbr>VBR) jusqu'à (?P<maximum>\d+) kb/s|(?P<inactive>inactive)),"
-		r" vers (?:le point « (?P<mount>[^»]+) » du relais|« (?P<address>[^»]+) »)$"
+		r" vers (?:le point « (?P<mount>[^»]+) » du relais|« (?P<address>[^»]+) »)(?P<latin1>, ses titres en ISO-8859-1)?$"
 	)
 )
 def destination_given(
@@ -157,6 +158,7 @@ def destination_given(
 	inactive: str | None,
 	mount: str | None,
 	address: str | None,
+	latin1: str | None,
 ) -> None:
 	if address is None:
 		address = f"http://127.0.0.1:{_relay(context).port}{mount}"
@@ -168,7 +170,15 @@ def destination_given(
 		chosen_mode = "vbr"
 		rate = int(maximum)
 	destination = Destination(
-		name, address, "source", context.password, FORMATS[format_], chosen_mode, rate, active=inactive is None
+		name,
+		address,
+		"source",
+		context.password,
+		FORMATS[format_],
+		chosen_mode,
+		rate,
+		active=inactive is None,
+		latin1_titles=latin1 is not None,
 	)
 	_write(empty_database, destination)
 
@@ -634,6 +644,36 @@ def fill_card(
 		field_.textEdited.emit(text)
 	card.format.setCurrentIndex(card.format.findData(FORMATS[format_]))
 	card.bitrate.setCurrentIndex(card.bitrate.findData(int(bitrate)))
+
+
+@when(parsers.re(r"le titre « (?P<title>.+) » est translittéré en ISO-8859-1$"), target_fixture="transliterated")
+def transliterate(title: str) -> str:
+	"""https://github.com/dascritch/machincast/issues/813"""
+	return icecast.latin1(title)
+
+
+@then(parsers.re(r"il devient « (?P<result>.+) »$"))
+def transliterated_as(transliterated: str, result: str) -> None:
+	assert transliterated == result
+
+
+@then(parsers.re(r"la case « Titres » de la fiche est (?P<state>visible|cachée)$"))
+def titles_box(context: Context, state: str) -> None:
+	card = _card(context)
+	assert card.latin1_titles.isVisibleTo(card) == (state == "visible")
+
+
+@when("je coche la case « Titres » de la fiche")
+def tick_titles(context: Context) -> None:
+	_card(context).latin1_titles.setChecked(True)
+
+
+@then(parsers.re(r"la destination « (?P<name>[^»]+) » envoie ses titres en ISO-8859-1 : (?P<answer>oui|non)$"))
+def stored_latin1(empty_database: Connection, name: str, answer: str) -> None:
+	found = empty_database.execute(
+		"SELECT public->'latin1_titles' FROM parameters WHERE scope = %s AND name = %s", (SCOPE, name)
+	).fetchone()
+	assert found == ((answer == "oui"),), found
 
 
 @when(parsers.parse("je renomme la fiche « {name} »"))
