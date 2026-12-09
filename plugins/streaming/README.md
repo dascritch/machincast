@@ -8,7 +8,7 @@ Les auditeurs écoutent la radio sur le relais, jamais sur la machine de diffusi
 
 ## Installer
 
-Les encodeurs viennent des paquets que `./install.sh` installe déjà : `lamemp3enc` (MP3) de `gstreamer1.0-plugins-good`, `vorbisenc` et `oggmux` (Ogg Vorbis) de `gstreamer1.0-plugins-base`, `voaacenc` (AAC) de `gstreamer1.0-plugins-bad`.
+Les encodeurs viennent des paquets que `./install.sh` installe déjà : `lamemp3enc` (MP3) de `gstreamer1.0-plugins-good`, `vorbisenc` et `oggmux` (Ogg Vorbis) de `gstreamer1.0-plugins-base`, `voaacenc` (AAC) de `gstreamer1.0-plugins-bad`, comme `proxysink` et `proxysrc`, qui relient la capture de l'antenne à son encodage ([#811](https://github.com/dascritch/machincast/issues/811)).
 
 Le cocher dans l'onglet « Plugins » des « Paramètres du service… », puis valider, et régler ses destinations dans sa fenêtre, menu « Plugins », « Diffusion en stream ».
 Il n'a ni table ni colonne à lui : ses destinations sont des paramètres de la table `parameters` du cœur, portée `streaming`, leurs mots de passe chiffrés par la clé `parameters.key` de `machincast.toml`.

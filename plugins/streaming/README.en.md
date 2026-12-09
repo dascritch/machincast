@@ -8,7 +8,7 @@ The listeners listen to the station on the relay, never on the playout machine.
 
 ## Installing
 
-The encoders come from the packages that `./install.sh` already installs: `lamemp3enc` (MP3) from `gstreamer1.0-plugins-good`, `vorbisenc` and `oggmux` (Ogg Vorbis) from `gstreamer1.0-plugins-base`, `voaacenc` (AAC) from `gstreamer1.0-plugins-bad`.
+The encoders come from the packages that `./install.sh` already installs: `lamemp3enc` (MP3) from `gstreamer1.0-plugins-good`, `vorbisenc` and `oggmux` (Ogg Vorbis) from `gstreamer1.0-plugins-base`, `voaacenc` (AAC) from `gstreamer1.0-plugins-bad`, like `proxysink` and `proxysrc`, which link the capture of the antenna to its encoding ([#811](https://github.com/dascritch/machincast/issues/811)).
 
 Tick it in the « Plugins » tab of the « Broadcast service settings… », then validate, and set its destinations in its window, « Plugins » menu, « Streaming ».
 It has no table nor column of its own: its destinations are parameters of the `parameters` table of the core, scope `streaming`, their passwords encrypted by the `parameters.key` key of `machincast.toml`.

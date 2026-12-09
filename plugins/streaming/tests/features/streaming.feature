@@ -53,13 +53,15 @@ Fonctionnalité: La diffusion de l'antenne en stream, vers un relais Icecast
 		Et le relais reçoit un flux sur « /radio.mp3 », dont je compte les octets pendant 5 secondes
 		Alors il en a compté au moins 95 % de 5 secondes à 128 kb/s
 
-	Plan du scénario: Les horodatages de la capture sont refaits avant l'encodeur
-		https://github.com/dascritch/machincast/issues/811 : sans audiorate, l'encodeur MP3 de GStreamer 1.28 jetait 40 %
-		du son capté par PipeWire, et le flux était haché. GStreamer 1.24 ne le fait pas : le scénario vérifie la place
-		d'audiorate, entre la conversion et l'encodeur.
+	Plan du scénario: La capture, en direct, et l'encodage, qui ne l'est pas, sont deux pipelines
+		https://github.com/dascritch/machincast/issues/811 : sous GStreamer 1.28 et PipeWire 1.6, un élément qui accumule
+		les tampons dans le pipeline en direct, l'encodeur ou un découpage en morceaux, faisait perdre jusqu'à 50 % du son
+		à la capture elle-même ; relié par proxysink et proxysrc, l'encodage reçoit tout. GStreamer 1.24 ne le fait pas :
+		le scénario vérifie la séparation. Le flux encodé sort par un tube, sans Python.
 		Étant donné la destination « principal », <format>, en CBR à 128 kb/s, vers le point « /<point> » du relais
 		Quand l'encodage de la destination « principal » démarre
-		Alors son pipeline passe, depuis la capture, par « audioconvert », « audioresample », « audiorate », « capsfilter », « queue », « <encodeur> »
+		Alors la capture passe par « audioconvert », « audioresample », « capsfilter », « proxysink », sans encodeur
+		Et l'encodage, à part, passe par « proxysrc », « queue », « audioconvert », « <encodeur> », jusqu'à « fdsink »
 
 		Exemples:
 			| format     | point     | encodeur   |
@@ -92,7 +94,8 @@ Fonctionnalité: La diffusion de l'antenne en stream, vers un relais Icecast
 	Scénario: En Ogg, le titre est dans le flux : chaque sonore commence un nouveau flux chaîné, sans demander l'administration du relais
 		Étant donné la destination « principal », Ogg Vorbis, en VBR jusqu'à 160 kb/s, vers le point « /radio.ogg » du relais
 		Quand la diffusion démarre
-		Et un sonore commence, au texte public « Daft Punk – Around the World »
+		Alors le relais reçoit sur « /radio.ogg » un flux « application/ogg », au compte « source », mot de passe « hackme »
+		Quand un sonore commence, au texte public « Daft Punk – Around the World »
 		Alors le flux reçu sur « /radio.ogg » a bientôt un nouveau flux Ogg Vorbis au titre « Daft Punk – Around the World »
 		Et le relais n'a reçu aucune demande d'administration
 

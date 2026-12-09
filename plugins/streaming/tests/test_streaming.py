@@ -292,26 +292,39 @@ def _following(element: Gst.Element) -> Gst.Element | None:
 	return None
 
 
-@then(parsers.re(r"son pipeline passe, depuis la capture, par (?P<names>«.+»)$"))
-def pipeline_order(context: Context, names: str) -> None:
-	assert context.encoding is not None
+def _chain_from(pipeline: Gst.Pipeline, first: str) -> list[str]:
+	"""Les fabriques des éléments, depuis le premier de cette fabrique, dans l'ordre où le son les traverse."""
 	found = None
-	elements = context.encoding.pipeline.iterate_recurse()
+	elements = pipeline.iterate_recurse()
 	result, element = elements.next()
 	while result == Gst.IteratorResult.OK:
 		factory = element.get_factory()
-		if (factory is not None) and (factory.get_name() == "audioconvert"):
+		if (factory is not None) and (factory.get_name() == first):
 			found = element
 		result, element = elements.next()
-	assert found is not None
+	assert found is not None, first
 	chain = []
 	while found is not None:
 		factory = found.get_factory()
 		if factory is not None:
 			chain.append(factory.get_name())
 		found = _following(found)
+	return chain
+
+
+@then(parsers.re(r"la capture passe par (?P<names>«.+»), sans encodeur$"))
+def capture_chain(context: Context, names: str) -> None:
+	assert context.encoding is not None
+	chain = _chain_from(context.encoding.pipeline, "audioconvert")
+	assert chain == re.findall(r"« ([^»]+) »", names), chain
+
+
+@then(parsers.re(r"l'encodage, à part, passe par (?P<names>«.+»), jusqu'à « (?P<last>[^»]+) »$"))
+def encoding_chain(context: Context, names: str, last: str) -> None:
+	assert context.encoding is not None
+	chain = _chain_from(context.encoding.encoding, "proxysrc")
 	expected = re.findall(r"« ([^»]+) »", names)
-	assert chain[: len(expected)] == expected, chain
+	assert (chain[: len(expected)], chain[-1]) == (expected, last), chain
 
 
 @when(parsers.parse("un sonore commence, au texte public « {text} »"))

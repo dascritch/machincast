@@ -1,12 +1,19 @@
 """L'encodage du son de l'antenne pour une destination (https://github.com/dascritch/machincast/issues/386).
 
-Le pipeline capte le port de monitoring de la carte de l'antenne (machincast.antenna_port, comme le VU-mètre de Machin
-interface), le convertit en stéréo à RATE Hz, refait ses horodatages (audiorate), puis l'encode dans le format de la
-destination, jusqu'à un appsink. Sans audiorate, l'encodeur MP3 de GStreamer 1.28 jetait 40 % du son capté par
-PipeWire : le flux était haché, et sa musique sautait en avant (https://github.com/dascritch/machincast/issues/811). Ce
-qu'il donne est gardé par l'appsink, sans Python dans le fil du son (Collected), et le fil de la destination le prend
-(pull) : un relais lent ou injoignable ne bloque jamais la capture. Au-delà de KEPT morceaux en attente, les plus
-anciens partent.
+Deux pipelines (https://github.com/dascritch/machincast/issues/811) :
+
+- la capture, en direct, prend le port de monitoring de la carte de l'antenne (machincast.antenna_port, comme le
+  VU-mètre de Machin interface), et le convertit en son brut, stéréo, S16LE à RATE Hz, jusqu'à un proxysink ;
+- l'encodage, qui n'est pas en direct, le reçoit par un proxysrc, puis une file qui jette le plus ancien au-delà de
+  KEPT secondes, et l'encode dans le format de la destination ; le flux encodé sort par un tube (fdsink).
+
+Sous GStreamer 1.28 et PipeWire 1.6, un élément qui accumule les tampons dans le pipeline en direct, l'encodeur ou un
+découpage en morceaux, faisait perdre jusqu'à 50 % du son à la capture elle-même : le flux était haché, et sa
+musique sautait en avant. Relié par proxysink et proxysrc, l'encodage reçoit tout.
+
+Aucun Python ne touche au son : le fil de la destination lit d'un seul appel tout ce que le tube contient (pull).
+Recueilli morceau par morceau, chaque morceau attendait le verrou global de Python, que Machin player tient souvent.
+Un relais lent ou injoignable ne bloque jamais la capture : la file de l'encodage jette le son le plus ancien.
 
 - MP3 : lamemp3enc, en débit constant ;
 - AAC : voaacenc, en débit constant, en trames ADTS ;
@@ -16,6 +23,10 @@ anciens partent.
   la fin de son flux (EOS) ; ses dernières pages partent avant les premières de la nouvelle.
 """
 
+import contextlib
+import fcntl
+import os
+import select
 import threading
 
 import gi
@@ -30,14 +41,18 @@ from machincast_streaming.destinations import AAC, CBR, MP3, OGG, Destination  #
 from machincast_streaming.texts import t  # noqa: E402
 
 RATE = 44100
-KEPT = 500
-"""Les morceaux encodés gardés, quand le fil de la destination ne les prend pas."""
+RAW = f"audio/x-raw,format=S16LE,rate={RATE},channels=2,layout=interleaved"
+"""Le son brut que la capture donne à l'encodage."""
+KEPT = 10
+"""Secondes de son brut que la file de l'encodage garde, quand le fil de la destination ne lit plus le tube."""
+PIPE_SIZE = 1 << 18
+"""Ce que le tube de sortie garde, en octets : seize secondes de flux à 128 kb/s."""
 SWITCH_DELAY = 2.0
-"""Secondes laissées à la capture pour atteindre la chaîne d'encodage à remplacer."""
+"""Secondes laissées au son pour atteindre la chaîne d'encodage à remplacer, puis à celle-ci pour finir son flux."""
 
 
 class EncodingFailed(Exception):
-	"""Le pipeline ne s'est pas construit, ou il est en erreur : le message dit pourquoi."""
+	"""Un pipeline ne s'est pas construit, ou il est en erreur : le message dit pourquoi."""
 
 
 def encoder(destination: Destination) -> str:
@@ -53,6 +68,8 @@ def encoder(destination: Destination) -> str:
 
 
 ELEMENTS = {MP3: ("lamemp3enc",), AAC: ("voaacenc",), OGG: ("vorbisenc", "oggmux")}
+BRIDGE = ("proxysink", "proxysrc")
+"""Les éléments qui relient la capture à l'encodage, pour tous les formats (https://github.com/dascritch/machincast/issues/811)."""
 """Les éléments GStreamer de chaque format, que la fiche d'une destination vérifie avant de le proposer
 (https://github.com/dascritch/machincast/issues/797)."""
 
@@ -60,174 +77,201 @@ ELEMENTS = {MP3: ("lamemp3enc",), AAC: ("voaacenc",), OGG: ("vorbisenc", "oggmux
 def available(format_: str) -> bool:
 	"""Les éléments GStreamer du format sont installés sur le poste."""
 	Gst.init(None)
-	for element in ELEMENTS.get(format_, ()):
+	for element in (*ELEMENTS.get(format_, ()), *BRIDGE):
 		if Gst.ElementFactory.find(element) is None:
 			return False
 	return format_ in ELEMENTS
 
 
-class Collected:
-	"""Ce qu'une chaîne d'encodage a donné, gardé par son appsink, et si son flux est fini.
+def _failure(pipeline: Gst.Pipeline) -> str | None:
+	bus = pipeline.get_bus()
+	if bus is None:
+		return None
+	message = bus.pop_filtered(Gst.MessageType.ERROR)
+	if message is None:
+		return None
+	error, _debug = message.parse_error()
+	return str(error.message)
 
-	Aucun Python ne tourne dans les fils de GStreamer (https://github.com/dascritch/machincast/issues/386) : l'appsink
-	garde les morceaux encodés, au plus KEPT, et le fil de la destination vient les prendre (take). Recueillis par un
-	signal, chaque morceau attendait le verrou global de Python, que Machin player tient souvent : la capture en
-	direct prenait du retard, et le flux sautait des morceaux de son, haché. La fin d'un flux chaîné n'attend pas que
-	ses morceaux soient pris (wait-on-eos) : c'est le fil qui l'envoie qui les prend."""
 
-	def __init__(self, chain: Gst.Bin) -> None:
-		self.chain = chain
-		sink = chain.get_by_name("out")
-		assert sink is not None
-		self.sink = sink
+class Piped:
+	"""Le tube où une chaîne d'encodage écrit son flux (fdsink)."""
 
-	def _pull(self, timeout: float) -> bytes | None:
-		sample = self.sink.emit("try-pull-sample", int(timeout * Gst.SECOND))
-		if sample is None:
-			return None
-		buffer = sample.get_buffer()
-		return bytes(buffer.extract_dup(0, buffer.get_size()))
+	def __init__(self) -> None:
+		self.reading, self.writing = os.pipe()
+		os.set_blocking(self.reading, False)
+		with contextlib.suppress(OSError):
+			fcntl.fcntl(self.writing, fcntl.F_SETPIPE_SZ, PIPE_SIZE)
 
-	def take(self, timeout: float) -> bytes:
-		"""Ce qui attend ; vide si rien n'arrive dans le délai, ou si le flux est fini."""
-		first = self._pull(timeout)
-		if first is None:
-			return b""
-		pieces = [first]
-		following = self._pull(0)
-		while following is not None:
-			pieces.append(following)
-			following = self._pull(0)
+	def wait(self, timeout: float) -> None:
+		"""Attend que le tube ait quelque chose, au plus le délai."""
+		if self.reading >= 0:
+			select.select([self.reading], [], [], timeout)
+
+	def take(self) -> bytes:
+		"""Tout ce qui attend dans le tube ; vide s'il n'y a rien."""
+		pieces = []
+		while self.reading >= 0:
+			try:
+				piece = os.read(self.reading, PIPE_SIZE)
+			except BlockingIOError:
+				break
+			if piece == b"":
+				break
+			pieces.append(piece)
 		return b"".join(pieces)
 
-	def finished(self) -> bool:
-		"""Le flux est fini, et tout ce qu'il a donné a été pris."""
-		return bool(self.sink.get_property("eos"))
+	def close(self) -> None:
+		for descriptor in (self.writing, self.reading):
+			if descriptor >= 0:
+				os.close(descriptor)
+		self.writing, self.reading = -1, -1
+
+
+class Chain:
+	"""L'encodeur, son multiplexeur et le tube de sortie ; en Ogg, le titre en commentaire Vorbis."""
+
+	def __init__(self, destination: Destination, title: str) -> None:
+		self.output = Piped()
+		description = f"audioconvert ! {encoder(destination)} ! fdsink name=out sync=false"
+		try:
+			chain = Gst.parse_bin_from_description(description, True)
+		except GLib.Error as error:
+			self.output.close()
+			raise EncodingFailed(error.message) from None
+		self.bin = chain
+		out = chain.get_by_name("out")
+		assert out is not None
+		out.set_property("fd", self.output.writing)
+		self.ended = threading.Event()
+		"""La fin du flux a traversé la chaîne : ses dernières pages sont dans le tube."""
+		entry = out.get_static_pad("sink")
+		assert entry is not None
+		entry.add_probe(Gst.PadProbeType.EVENT_DOWNSTREAM, self._watch)
+		vorbis = chain.get_by_name("vorbis")
+		if (vorbis is not None) and (title != ""):
+			tags = Gst.TagList.new_empty()
+			tags.add_value(Gst.TagMergeMode.REPLACE, Gst.TAG_TITLE, title)
+			vorbis.merge_tags(tags, Gst.TagMergeMode.REPLACE)  # type: ignore[attr-defined]  # GstTagSetter
+
+	def _watch(self, _pad: Gst.Pad, info: Gst.PadProbeInfo) -> Gst.PadProbeReturn:
+		"""Une fois par flux, à sa fin : jamais pour le son lui-même."""
+		event = info.get_event()
+		if (event is not None) and (event.type == Gst.EventType.EOS):
+			self.ended.set()
+		return Gst.PadProbeReturn.OK
 
 
 class Encoding:
-	"""Le son de l'antenne, encodé pour une destination."""
+	"""Le son de l'antenne, capté en direct, puis encodé à part pour une destination."""
 
 	def __init__(self, destination: Destination, audio: Audio) -> None:
 		Gst.init(None)
 		self.destination = destination
 		self.chained = destination.format not in (MP3, AAC)
 		"""Ogg : le titre est dans le flux, et chaque titre commence un flux chaîné."""
-		self.lock = threading.Lock()
-		self.draining: Collected | None = None
-		"""La chaîne d'encodage remplacée, qui finit de donner ses dernières pages."""
+		self.leftover = b""
+		"""Les dernières pages d'une chaîne remplacée, qui partent avant celles de la suivante."""
 		try:
 			source = antenna_port.monitor_source(audio, STREAMING)
 		except antenna_port.Unavailable as error:
 			raise EncodingFailed(str(error)) from None
 		try:
 			conversion = Gst.parse_bin_from_description(
-				f"audioconvert ! audioresample ! audiorate ! audio/x-raw,rate={RATE},channels=2 ! queue name=feed", True
+				f"audioconvert ! audioresample ! {RAW} ! proxysink name=bridge", True
+			)
+			entry = Gst.parse_bin_from_description(
+				"proxysrc name=entry ! queue name=feed leaky=downstream max-size-buffers=0 max-size-bytes=0"
+				f" max-size-time={KEPT * Gst.SECOND}",
+				True,
 			)
 		except GLib.Error as error:
 			raise EncodingFailed(error.message) from None
 		self.pipeline = Gst.Pipeline.new(None)
+		"""La capture, en direct."""
 		self.pipeline.add(source)
 		self.pipeline.add(conversion)
 		source.link(conversion)
-		self.feed = conversion
-		self.current = Collected(self._chain(""))
-		self.pipeline.add(self.current.chain)
-		conversion.link(self.current.chain)
+		self.encoding = Gst.Pipeline.new(None)
+		"""L'encodage, qui n'est pas en direct."""
+		self.encoding.add(entry)
+		bridge = conversion.get_by_name("bridge")
+		proxy = entry.get_by_name("entry")
+		assert (bridge is not None) and (proxy is not None)
+		proxy.set_property("proxysink", bridge)
+		self.feed = entry
+		self.chain = Chain(destination, "")
+		self.encoding.add(self.chain.bin)
+		entry.link(self.chain.bin)
+		clock = Gst.SystemClock.obtain()
+		self.pipeline.use_clock(clock)
+		self.encoding.use_clock(clock)
+		if self.encoding.set_state(Gst.State.PLAYING) == Gst.StateChangeReturn.FAILURE:
+			self.stop()
+			raise EncodingFailed(t("the encoding pipeline does not start"))
 		if self.pipeline.set_state(Gst.State.PLAYING) == Gst.StateChangeReturn.FAILURE:
 			self.stop()
 			raise EncodingFailed(t("the encoding pipeline does not start"))
 
-	def _chain(self, title: str) -> Gst.Bin:
-		"""L'encodeur, son multiplexeur et l'appsink ; en Ogg, le titre en commentaire Vorbis."""
-		description = (
-			f"{encoder(self.destination)} ! appsink name=out sync=false max-buffers={KEPT} drop=true wait-on-eos=false"
-		)
-		try:
-			chain = Gst.parse_bin_from_description(description, True)
-		except GLib.Error as error:
-			raise EncodingFailed(error.message) from None
-		vorbis = chain.get_by_name("vorbis")
-		if (vorbis is not None) and (title != ""):
-			tags = Gst.TagList.new_empty()
-			tags.add_value(Gst.TagMergeMode.REPLACE, Gst.TAG_TITLE, title)
-			vorbis.merge_tags(tags, Gst.TagMergeMode.REPLACE)  # type: ignore[attr-defined]  # GstTagSetter
-		return chain
-
 	def failure(self) -> str | None:
-		"""L'erreur du pipeline, s'il en a une."""
-		message = self.pipeline.get_bus().pop_filtered(Gst.MessageType.ERROR)
-		if message is None:
-			return None
-		error, _debug = message.parse_error()
-		return str(error.message)
+		"""L'erreur de la capture ou de l'encodage, s'il y en a une."""
+		return (_failure(self.pipeline)) or (_failure(self.encoding))
 
 	def pull(self, timeout: float) -> bytes:
-		"""Ce que l'encodage a donné : d'abord la fin de la chaîne remplacée, puis la chaîne en cours ; vide, s'il n'a
-		rien donné dans le délai."""
-		with self.lock:
-			draining = self.draining
-			current = self.current
-		if draining is None:
-			return current.take(timeout)
-		data = draining.take(timeout)
-		if draining.finished():
-			self._drop(draining)
+		"""Ce que l'encodage a donné : d'abord la fin de la chaîne remplacée ; vide, si rien n'est arrivé dans le
+		délai."""
+		if self.leftover == b"":
+			self.chain.output.wait(timeout)
+		data = self.leftover + self.chain.output.take()
+		self.leftover = b""
 		return data
 
-	def _drop(self, collected: Collected) -> None:
-		with self.lock:
-			if self.draining is collected:
-				self.draining = None
-		collected.chain.set_state(Gst.State.NULL)
-		self.pipeline.remove(collected.chain)
-
 	def rechain(self, title: str) -> None:
-		"""En Ogg, un nouveau flux chaîné, au titre donné : la chaîne en cours finit son flux, puis la nouvelle prend
-		la suite, dès que la capture l'atteint. Une chaîne qui finissait encore le sien est laissée."""
+		"""En Ogg, un nouveau flux chaîné, au titre donné : la chaîne en cours finit son flux, et ses dernières pages
+		partent avant celles de la nouvelle, qui prend la suite dès que le son l'atteint."""
 		if not self.chained:
 			return
-		with self.lock:
-			previous = self.draining
-		if previous is not None:
-			self._drop(previous)
-		new = Collected(self._chain(title))
+		previous = self.chain
+		new = Chain(self.destination, title)
 		output = self.feed.get_static_pad("src")
 		queue = self.feed.get_by_name("feed")
 		assert (output is not None) and (queue is not None)
 		# La sonde se pose sur la file elle-même : le son ne passe pas par les sondes d'une ghost pad.
 		blocked = queue.get_static_pad("src")
-		new_entry = new.chain.get_static_pad("sink")
-		assert (blocked is not None) and (new_entry is not None)
+		new_entry = new.bin.get_static_pad("sink")
+		old_entry = previous.bin.get_static_pad("sink")
+		assert (blocked is not None) and (new_entry is not None) and (old_entry is not None)
 		# La nouvelle chaîne démarre avant la sonde : changer d'état dans le fil du son le bloquerait.
-		self.pipeline.add(new.chain)
-		new.chain.sync_state_with_parent()
+		self.encoding.add(new.bin)
+		new.bin.sync_state_with_parent()
 		done = threading.Event()
 
 		def switch(_pad: Gst.Pad, _info: Gst.PadProbeInfo) -> Gst.PadProbeReturn:
-			with self.lock:
-				entry = self.current.chain.get_static_pad("sink")
-				assert entry is not None
-				output.unlink(entry)
-				output.link(new_entry)
-				self.draining = self.current
-				self.current = new
+			output.unlink(old_entry)
+			output.link(new_entry)
 			done.set()
 			return Gst.PadProbeReturn.REMOVE
 
 		probe = blocked.add_probe(Gst.PadProbeType.BLOCK_DOWNSTREAM, switch)
 		if not done.wait(SWITCH_DELAY):
 			blocked.remove_probe(probe)
-			new.chain.set_state(Gst.State.NULL)
-			self.pipeline.remove(new.chain)
+			new.bin.set_state(Gst.State.NULL)
+			self.encoding.remove(new.bin)
+			new.output.close()
 			raise EncodingFailed(t("the capture of the on-air sound has given nothing"))
+		self.chain = new
 		# La fin du flux de la chaîne remplacée, hors du fil du son : ses dernières pages partent avant la suite.
-		with self.lock:
-			old = self.draining
-		if old is not None:
-			old_entry = old.chain.get_static_pad("sink")
-			assert old_entry is not None
-			old_entry.send_event(Gst.Event.new_eos())
+		pieces = [previous.output.take()]
+		old_entry.send_event(Gst.Event.new_eos())
+		previous.ended.wait(SWITCH_DELAY)
+		previous.bin.set_state(Gst.State.NULL)
+		self.encoding.remove(previous.bin)
+		pieces.append(previous.output.take())
+		previous.output.close()
+		self.leftover += b"".join(pieces)
 
 	def stop(self) -> None:
 		self.pipeline.set_state(Gst.State.NULL)
+		self.encoding.set_state(Gst.State.NULL)
+		self.chain.bin.set_state(Gst.State.NULL)
+		self.chain.output.close()
