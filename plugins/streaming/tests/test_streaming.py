@@ -8,6 +8,7 @@ du poste. Ses connexions vont à la base de test, jamais à celle de production.
 import json
 import os
 import re
+import threading
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
@@ -79,12 +80,18 @@ class Context:
 	pkcheck_arguments: Path | None = None
 	answers: dict[str, bool] = field(default_factory=dict)
 	"""Les réponses du scénario aux questions : « test », « action », « deletion »."""
+	busy: threading.Event | None = None
+	"""Arrête les fils qui occupent Python, comme un Machin player chargé."""
+	counted: int = 0
+	"""Ce que le relais avait reçu au début de la mesure du débit."""
 
 
 @pytest.fixture
 def context(qtbot: QtBot) -> Iterator[Context]:
 	found = Context()
 	yield found
+	if found.busy is not None:
+		found.busy.set()
 	if found.station is not None:
 		found.station.stop()
 	if found.card is not None:
@@ -177,6 +184,21 @@ def quick_reload(context: Context) -> None:
 	context.reload = 0.2
 
 
+def _burn(stopping: threading.Event) -> None:
+	while not stopping.is_set():
+		total = 0
+		for number in range(20000):
+			total += number * number
+
+
+@given(parsers.parse("{count:d} fils Python qui occupent le processeur, comme un Machin player chargé"))
+def busy_python(context: Context, count: int) -> None:
+	"""Ils se disputent le verrou global de Python avec la diffusion en stream."""
+	context.busy = threading.Event()
+	for _rank in range(count):
+		threading.Thread(target=_burn, args=(context.busy,), daemon=True).start()
+
+
 @given("l'antenne sur la sortie ALSA")
 def alsa(context: Context) -> None:
 	context.audio = Audio("alsa", "hw:0", "casque")
@@ -225,6 +247,15 @@ def broadcast_starts(empty_database: Connection, context: Context) -> None:
 def broadcast_stops(context: Context) -> None:
 	assert context.station is not None
 	context.station.stop()
+
+
+@when(parsers.parse("le relais reçoit un flux sur « {mount} », dont je compte les octets pendant {seconds:d} secondes"))
+def counting(context: Context, mount: str, seconds: int) -> None:
+	relay = _relay(context)
+	assert _soon(lambda: len(relay.received(mount)) > 0), f"rien sur {mount}"
+	context.counted = len(relay.received(mount))
+	time.sleep(seconds)
+	context.counted = len(relay.received(mount)) - context.counted
 
 
 @when(parsers.parse("un sonore commence, au texte public « {text} »"))
@@ -316,6 +347,12 @@ def stream_start(context: Context, start: str) -> None:
 	if start == "un en-tête Ogg Vorbis":
 		assert data.startswith(b"OggS")
 		assert b"\x01vorbis" in data[:64]
+
+
+@then(parsers.parse("il en a compté au moins {share:d} % de {seconds:d} secondes à {bitrate:d} kb/s"))
+def kept_bitrate(context: Context, share: int, seconds: int, bitrate: int) -> None:
+	expected = bitrate * 1000 // 8 * seconds
+	assert context.counted * 100 >= expected * share, f"{context.counted} octets sur {expected} attendus"
 
 
 @then("le relais n'a plus de source")

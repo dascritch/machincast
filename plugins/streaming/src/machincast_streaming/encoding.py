@@ -2,8 +2,9 @@
 
 Le pipeline capte le port de monitoring de la carte de l'antenne (machincast.antenna_port, comme le VU-mètre de Machin
 interface), le convertit en stéréo à RATE Hz, puis l'encode dans le format de la destination, jusqu'à un appsink. Ce
-qu'il donne est recueilli aussitôt, dans le fil du son (Collected), et le fil de la destination le prend (pull) : un
-relais lent ou injoignable ne bloque jamais la capture. Au-delà de KEPT morceaux en attente, les plus anciens partent.
+qu'il donne est gardé par l'appsink, sans Python dans le fil du son (Collected), et le fil de la destination le prend
+(pull) : un relais lent ou injoignable ne bloque jamais la capture. Au-delà de KEPT morceaux en attente, les plus
+anciens partent.
 
 - MP3 : lamemp3enc, en débit constant ;
 - AAC : voaacenc, en débit constant, en trames ADTS ;
@@ -13,7 +14,6 @@ relais lent ou injoignable ne bloque jamais la capture. Au-delà de KEPT morceau
   la fin de son flux (EOS) ; ses dernières pages partent avant les premières de la nouvelle.
 """
 
-import collections
 import threading
 
 import gi
@@ -65,44 +65,42 @@ def available(format_: str) -> bool:
 
 
 class Collected:
-	"""Ce qu'une chaîne d'encodage a donné, recueilli dans le fil du son, et si son flux est fini."""
+	"""Ce qu'une chaîne d'encodage a donné, gardé par son appsink, et si son flux est fini.
+
+	Aucun Python ne tourne dans les fils de GStreamer (https://github.com/dascritch/machincast/issues/386) : l'appsink
+	garde les morceaux encodés, au plus KEPT, et le fil de la destination vient les prendre (take). Recueillis par un
+	signal, chaque morceau attendait le verrou global de Python, que Machin player tient souvent : la capture en
+	direct prenait du retard, et le flux sautait des morceaux de son, haché. La fin d'un flux chaîné n'attend pas que
+	ses morceaux soient pris (wait-on-eos) : c'est le fil qui l'envoie qui les prend."""
 
 	def __init__(self, chain: Gst.Bin) -> None:
 		self.chain = chain
-		self.pieces: collections.deque[bytes] = collections.deque(maxlen=KEPT)
-		self.ended = False
-		self.condition = threading.Condition()
 		sink = chain.get_by_name("out")
 		assert sink is not None
-		sink.connect("new-sample", self._sample)
-		sink.connect("eos", self._end)
+		self.sink = sink
 
-	def _sample(self, sink: Gst.Element) -> Gst.FlowReturn:
-		sample = sink.emit("pull-sample")
-		if sample is not None:
-			buffer = sample.get_buffer()
-			with self.condition:
-				self.pieces.append(bytes(buffer.extract_dup(0, buffer.get_size())))
-				self.condition.notify_all()
-		return Gst.FlowReturn.OK
-
-	def _end(self, _sink: Gst.Element) -> None:
-		with self.condition:
-			self.ended = True
-			self.condition.notify_all()
+	def _pull(self, timeout: float) -> bytes | None:
+		sample = self.sink.emit("try-pull-sample", int(timeout * Gst.SECOND))
+		if sample is None:
+			return None
+		buffer = sample.get_buffer()
+		return bytes(buffer.extract_dup(0, buffer.get_size()))
 
 	def take(self, timeout: float) -> bytes:
 		"""Ce qui attend ; vide si rien n'arrive dans le délai, ou si le flux est fini."""
-		with self.condition:
-			if (not self.pieces) and (not self.ended):
-				self.condition.wait(timeout)
-			data = b"".join(self.pieces)
-			self.pieces.clear()
-			return data
+		first = self._pull(timeout)
+		if first is None:
+			return b""
+		pieces = [first]
+		following = self._pull(0)
+		while following is not None:
+			pieces.append(following)
+			following = self._pull(0)
+		return b"".join(pieces)
 
 	def finished(self) -> bool:
-		with self.condition:
-			return (self.ended) and (not self.pieces)
+		"""Le flux est fini, et tout ce qu'il a donné a été pris."""
+		return bool(self.sink.get_property("eos"))
 
 
 class Encoding:
@@ -140,7 +138,7 @@ class Encoding:
 
 	def _chain(self, title: str) -> Gst.Bin:
 		"""L'encodeur, son multiplexeur et l'appsink ; en Ogg, le titre en commentaire Vorbis."""
-		description = f"{encoder(self.destination)} ! appsink name=out sync=false emit-signals=true"
+		description = f"{encoder(self.destination)} ! appsink name=out sync=false max-buffers={KEPT} drop=true wait-on-eos=false"
 		try:
 			chain = Gst.parse_bin_from_description(description, True)
 		except GLib.Error as error:

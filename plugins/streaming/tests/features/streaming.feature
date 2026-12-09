@@ -43,6 +43,16 @@ Fonctionnalité: La diffusion de l'antenne en stream, vers un relais Icecast
 			| Ogg Vorbis | radio.ogg | application/ogg | un en-tête Ogg Vorbis        |
 			| AAC        | radio.aac | audio/aac       | une trame AAC ADTS           |
 
+	Scénario: Le flux garde le débit de l'antenne, même quand Machin player occupe Python
+		Un morceau encodé recueilli par du Python dans le fil du son attendait le verrou global de Python : la capture
+		prenait du retard, et le flux sautait des morceaux, haché. L'appsink les garde, et le fil de la destination vient
+		les prendre.
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et 4 fils Python qui occupent le processeur, comme un Machin player chargé
+		Quand la diffusion démarre
+		Et le relais reçoit un flux sur « /radio.mp3 », dont je compte les octets pendant 5 secondes
+		Alors il en a compté au moins 95 % de 5 secondes à 128 kb/s
+
 	Scénario: Chaque destination active a son flux ; une destination inactive n'en a pas
 		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
 		Et la destination « mobile », AAC, en CBR à 48 kb/s, vers le point « /mobile.aac » du relais
