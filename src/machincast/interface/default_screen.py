@@ -30,6 +30,7 @@ https://github.com/dascritch/machincast/issues/793 :
 import logging
 import math
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from typing import cast
@@ -72,7 +73,9 @@ from machincast.shared.colours import event_colour
 
 log = logging.getLogger(__name__)
 
-SECOND = 1000
+REFRESH = 100
+"""Millisecondes entre deux rafraîchissements de l'horloge et des décomptes, sur un minuteur précis : chaque seconde
+se montre une fois, sans saut ni répétition (https://github.com/dascritch/machincast/issues/801)."""
 """Rafraîchissement de l'heure, en millisecondes."""
 SHAPE_READING = 100
 """Millisecondes entre deux relèves des formes d'onde en cours de calcul (https://github.com/dascritch/machincast/issues/230)."""
@@ -223,6 +226,8 @@ class DefaultScreen(QWidget):
 		ui = self.ui
 		self.state: PlaybackState = STOP
 		"""Le dernier état reçu de Machin player."""
+		self._state_at = clock.now()
+		"""Quand il a été reçu, à l'horloge de l'interface (https://github.com/dascritch/machincast/issues/801)."""
 		self.next_countdown: int | None = NEXT_COUNTDOWN
 		"""Secondes avant le début du prochain sonore où son décompte se montre ; None : toujours
 		(interface.next_countdown, https://github.com/dascritch/machincast/issues/793)."""
@@ -311,7 +316,8 @@ class DefaultScreen(QWidget):
 		self.ui.hour.setFont(display.counter(self.ui.hour.font(), 1.25, bold=True))
 		self._show_hour()
 		self._clock = QTimer(self)
-		self._clock.setInterval(SECOND)
+		self._clock.setTimerType(Qt.TimerType.PreciseTimer)
+		self._clock.setInterval(REFRESH)
 		self._clock.timeout.connect(self._show_hour)
 		self._clock.start()
 		self.show_state(PlaybackState("stopped"), reread=False)
@@ -435,18 +441,23 @@ class DefaultScreen(QWidget):
 
 	def _show_hour(self) -> None:
 		"""L'heure seule, à la seconde ; la date du jour en infobulle (demandé avec
-		https://github.com/dascritch/machincast/issues/191)."""
+		https://github.com/dascritch/machincast/issues/191). Tous les dixièmes de seconde, avec le temps qui reste au
+		sonore en cours et le décompte du prochain (https://github.com/dascritch/machincast/issues/801)."""
 		now = self.clock.now()
-		self.ui.hour.setText(display.hour(now))
-		self.ui.hour.setToolTip(long_date(now.astimezone().date()))
+		hour = display.hour(now)
+		if self.ui.hour.text() != hour:
+			self.ui.hour.setText(hour)
+			self.ui.hour.setToolTip(long_date(now.astimezone().date()))
 		self._show_marks()
 		self._show_countdown()
+		self._show_rest(self._ongoing)
 
 	# ─── État du binaire lecture ───────────────────────────
 
 	def show_state(self, state: PlaybackState, *, reread: bool = True) -> None:
 		"""Montre l'état de la diffusion : sonore en cours, suivant, à venir, avancement, et ce que l'antenne dit de l'état du service."""
 		self.state = state
+		self._state_at = self.clock.now()
 		self.ui.playback_state.setText(STATES.get(state.state, state.state))
 		self._ongoing, self._next = state.ongoing, state.next_
 		self._show_sound("ongoing", state.ongoing)
@@ -510,17 +521,26 @@ class DefaultScreen(QWidget):
 		"""Le temps qui reste au sonore en cours, plutôt qu'un pourcentage, dans un cartouche : au milieu de la frise
 		d'un fichier (https://github.com/dascritch/machincast/issues/230), seul pour un stream, qui n'a pas de frise
 		(https://github.com/dascritch/machincast/issues/793)."""
-		text, value = _progress(sound)
-		self.ongoing_progress = value
-		file = (sound is not None) and (not sound.stream)
 		stream = (sound is not None) and (sound.stream)
-		self.ongoing_cartouche.show_text(text)
 		self.ui.ongoing_cartouche_place.setVisible(stream)
+		self._show_rest(sound)
+		self._show_timeline(self.ongoing_timeline, sound)
+
+	def _show_rest(self, sound: DisplayedSound | None) -> None:
+		"""Le temps qui reste : en diffusion, la position du dernier état de Machin player, avancée du temps passé
+		depuis à l'horloge de l'interface. Ses états, publiés à peu près chaque seconde, ne font que la recaler : aucune
+		seconde ne saute (https://github.com/dascritch/machincast/issues/801)."""
+		live = sound
+		if (sound is not None) and (sound.position is not None) and (self._broadcasting()):
+			elapsed = max(0.0, (self.clock.now() - self._state_at).total_seconds())
+			live = replace(sound, position=sound.position + elapsed)
+		text, value = _progress(live)
+		self.ongoing_progress = value
+		self.ongoing_cartouche.show_text(text)
 		legend = ""
-		if file:
+		if (sound is not None) and (not sound.stream):
 			legend = text
 		self.ongoing_timeline.show_legend(legend)
-		self._show_timeline(self.ongoing_timeline, sound)
 
 	# ─── Témoins et décompte (https://github.com/dascritch/machincast/issues/793) ───
 

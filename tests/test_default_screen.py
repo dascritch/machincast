@@ -456,6 +456,34 @@ def advance(context: Context, count: int) -> None:
 	context.clock.advance(timedelta(seconds=count))
 
 
+@when(parsers.re(r"l'horloge de l'interface avance de (?P<count>\d+,\d+) seconde$"))
+def advance_fraction(context: Context, count: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/801"""
+	assert context.clock is not None
+	context.clock.advance(timedelta(seconds=float(count.replace(",", "."))))
+
+
+@then(parsers.parse("l'heure de l'onglet Antenne est bientôt « {hour} »"))
+def hour_soon(context: Context, qtbot: QtBot, hour: str) -> None:
+	opened = screen(context)
+	wait(qtbot, lambda: opened.ui.hour.text() == hour)
+
+
+@then(
+	parsers.parse(
+		"l'horloge et les décomptes de l'onglet Antenne se rafraîchissent toutes les {milliseconds:d} millisecondes,"
+		" sur un minuteur précis"
+	)
+)
+def refresh_rate(context: Context, milliseconds: int) -> None:
+	timer = screen(context)._clock
+	assert (timer.interval(), timer.timerType(), timer.isActive()) == (
+		milliseconds,
+		Qt.TimerType.PreciseTimer,
+		True,
+	)
+
+
 @when("le binaire lecture s'arrête")
 def stop(context: Context) -> None:
 	context.ongoing = None
