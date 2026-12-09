@@ -207,6 +207,9 @@
        <layout class="QHBoxLayout" name="fallback_line" stretch="1,0">
         <item>
          <widget class="QListWidget" name="fallback_urls">
+          <property name="alternatingRowColors">
+           <bool>true</bool>
+          </property>
           <property name="toolTip">
            <string>Addresses tried in this order when the address of the feed gives no sound; double-click one to change it</string>
           </property>

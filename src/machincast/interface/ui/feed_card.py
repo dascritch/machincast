@@ -158,6 +158,7 @@ class Ui_FeedCard(object):
         self.fallback_line.setObjectName(u"fallback_line")
         self.fallback_urls = QListWidget(self.fallback_group)
         self.fallback_urls.setObjectName(u"fallback_urls")
+        self.fallback_urls.setAlternatingRowColors(True)
         self.fallback_urls.setMaximumSize(QSize(16777215, 96))
 
         self.fallback_line.addWidget(self.fallback_urls)

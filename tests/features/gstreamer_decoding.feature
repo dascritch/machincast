@@ -4,7 +4,7 @@ Fonctionnalité: Décodage GStreamer isolé (https://github.com/dascritch/machin
 	je veux vérifier le décodage réel d'un fichier FLAC sur un runner Linux ordinaire,
 	afin de couvrir le décodage audio sans dépendre du matériel du poste.
 
-	https://github.com/dascritch/machincast/issues/771 — Première tranche du plan de consolidation de #738.
+	https://github.com/dascritch/machincast/issues/771 — Première tranche du plan de consolidation de [#738](https://github.com/dascritch/machincast/issues/738).
 
 	Les scénarios utilisent des sorties virtuelles (fakesink) et ne nécessitent ni carte son,
 	ni PipeWire, ni Qt, ni PostgreSQL.
