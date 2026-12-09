@@ -59,7 +59,13 @@ from machincast.interface.window import MainWindow
 from machincast.service import ABSENT, ServiceState
 from tests import adjusted_preferences
 from tests.categories import SCENARIO
-from tests.database_fixtures import blank_cards_of, close_checked, configuration_test, sample_database_parameters
+from tests.database_fixtures import (
+	SECRETS_KEY,
+	blank_cards_of,
+	close_checked,
+	configuration_test,
+	sample_database_parameters,
+)
 from tests.menu_entries import find_entry
 from tests.sounds import SOUND_FILES
 
@@ -198,6 +204,9 @@ class Context:
 	(https://github.com/dascritch/machincast/issues/273)."""
 	day_choice: list[tuple[str, date]] = field(default_factory=list)
 	"""Le texte et le premier jour possible de chaque choix d'un jour."""
+	secrets_key: str | None = SECRETS_KEY
+	"""La clé parameters.key que reçoit la fenêtre : l'authentification des feeds
+	(https://github.com/dascritch/machincast/issues/804) ; None : sans clé."""
 	active_suggestions: bool = False
 	"""Les scénarios n'ont pas de suggestions au lancement, sauf ceux qui les activent
 	(https://github.com/dascritch/machincast/issues/119) : sans elles, le fil musical est recréé comme avant."""
@@ -938,6 +947,7 @@ def open_window(interface: Context, qtbot: QtBot, with_configuration: bool = Tru
 		dead_air=dead_air,
 		station=station,
 		blank_cards=blank_cards_of(path),
+		secrets_key=interface.secrets_key,
 	)
 	interface.window.requested_detail.connect(
 		lambda category, number: interface.requests.append((SCENARIO.get(category, category), number))

@@ -223,6 +223,7 @@ def run_broadcast(configuration: Configuration) -> int:
 					dead_air=configuration.dead_air,
 					points=plugins.active().points,
 					live=plugins.active().live,
+					secrets_key=configuration.parameters.key,
 				)
 				air(broadcast, stop)
 			finally:

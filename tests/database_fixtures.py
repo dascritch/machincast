@@ -45,6 +45,11 @@ def blank_cards_of(path: Path | None) -> BlankCards | None:
 	return load(path).blank_cards
 
 
+SECRETS_KEY = "clé de test des secrets"
+"""La clé parameters.key des scénarios : l'interface et la diffusion déchiffrent l'authentification des feeds
+(https://github.com/dascritch/machincast/issues/804)."""
+
+
 def sample_database_parameters() -> tuple[Path, str]:
 	database = configuration_test().database
 	return database.socket, database.test

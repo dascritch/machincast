@@ -101,6 +101,7 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 			daily=configuration.schedule.daily,
 			station=configuration.metadata.public_text,
 			blank_cards=configuration.blank_cards,
+			secrets_key=configuration.parameters.key,
 		)
 		window.show()
 		window.offer_to_launching()

@@ -15,10 +15,10 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QFont, QFontDatabase, QGradient, QIcon,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
-from PySide6.QtWidgets import (QApplication, QFormLayout, QGroupBox, QHBoxLayout,
-    QLabel, QLineEdit, QListWidget, QListWidgetItem,
-    QPushButton, QSizePolicy, QSlider, QSpacerItem,
-    QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QComboBox, QFormLayout, QGroupBox,
+    QHBoxLayout, QLabel, QLineEdit, QListWidget,
+    QListWidgetItem, QPushButton, QSizePolicy, QSlider,
+    QSpacerItem, QToolButton, QVBoxLayout, QWidget)
 
 class Ui_FeedCard(object):
     def setupUi(self, FeedCard):
@@ -86,6 +86,70 @@ class Ui_FeedCard(object):
 
         self.arrangement.addLayout(self.form)
 
+        self.authentication_group = QGroupBox(FeedCard)
+        self.authentication_group.setObjectName(u"authentication_group")
+        self.authentication_form = QFormLayout(self.authentication_group)
+        self.authentication_form.setObjectName(u"authentication_form")
+        self.authentication_caption = QLabel(self.authentication_group)
+        self.authentication_caption.setObjectName(u"authentication_caption")
+
+        self.authentication_form.setWidget(0, QFormLayout.ItemRole.LabelRole, self.authentication_caption)
+
+        self.authentication = QComboBox(self.authentication_group)
+        self.authentication.setObjectName(u"authentication")
+
+        self.authentication_form.setWidget(0, QFormLayout.ItemRole.FieldRole, self.authentication)
+
+        self.user_caption = QLabel(self.authentication_group)
+        self.user_caption.setObjectName(u"user_caption")
+
+        self.authentication_form.setWidget(1, QFormLayout.ItemRole.LabelRole, self.user_caption)
+
+        self.user = QLineEdit(self.authentication_group)
+        self.user.setObjectName(u"user")
+        self.user.setMaxLength(255)
+
+        self.authentication_form.setWidget(1, QFormLayout.ItemRole.FieldRole, self.user)
+
+        self.header_caption = QLabel(self.authentication_group)
+        self.header_caption.setObjectName(u"header_caption")
+
+        self.authentication_form.setWidget(2, QFormLayout.ItemRole.LabelRole, self.header_caption)
+
+        self.header = QLineEdit(self.authentication_group)
+        self.header.setObjectName(u"header")
+        self.header.setMaxLength(255)
+        self.header.setPlaceholderText(u"Authorization")
+
+        self.authentication_form.setWidget(2, QFormLayout.ItemRole.FieldRole, self.header)
+
+        self.secret_caption = QLabel(self.authentication_group)
+        self.secret_caption.setObjectName(u"secret_caption")
+
+        self.authentication_form.setWidget(3, QFormLayout.ItemRole.LabelRole, self.secret_caption)
+
+        self.secret_line = QHBoxLayout()
+        self.secret_line.setObjectName(u"secret_line")
+        self.secret = QLineEdit(self.authentication_group)
+        self.secret.setObjectName(u"secret")
+        self.secret.setEchoMode(QLineEdit.EchoMode.Password)
+
+        self.secret_line.addWidget(self.secret)
+
+        self.reveal = QToolButton(self.authentication_group)
+        self.reveal.setObjectName(u"reveal")
+        self.reveal.setCheckable(True)
+        self.reveal.setText(u"\U0001f441")
+
+        self.secret_line.addWidget(self.reveal)
+
+        self.secret_line.setStretch(0, 1)
+
+        self.authentication_form.setLayout(3, QFormLayout.ItemRole.FieldRole, self.secret_line)
+
+
+        self.arrangement.addWidget(self.authentication_group)
+
         self.listening = QHBoxLayout()
         self.listening.setObjectName(u"listening")
         self.preview = QPushButton(FeedCard)
@@ -147,11 +211,15 @@ class Ui_FeedCard(object):
 
         self.arrangement.addLayout(self.foot)
 
-        self.arrangement.setStretch(2, 1)
+        self.arrangement.setStretch(3, 1)
 #if QT_CONFIG(shortcut)
         self.name_caption.setBuddy(self.name)
         self.url_caption.setBuddy(self.url)
         self.buffer_caption.setBuddy(self.buffer)
+        self.authentication_caption.setBuddy(self.authentication)
+        self.user_caption.setBuddy(self.user)
+        self.header_caption.setBuddy(self.header)
+        self.secret_caption.setBuddy(self.secret)
 #endif // QT_CONFIG(shortcut)
 
         self.retranslateUi(FeedCard)
@@ -169,6 +237,17 @@ class Ui_FeedCard(object):
         self.url.setPlaceholderText(QCoreApplication.translate("FeedCard", u"https://\u2026: the address of the stream, required", None))
         self.buffer_caption.setText(QCoreApplication.translate("FeedCard", u"&Buffer", None))
         self.buffer_explanation.setText(QCoreApplication.translate("FeedCard", u"The stream waits for its buffer to be full before playing. Short, it starts quickly, but may not be enough for an irregular network; long, it holds better, but takes longer to start and to restart.", None))
+        self.authentication_group.setTitle(QCoreApplication.translate("FeedCard", u"Authentication", None))
+        self.authentication_caption.setText(QCoreApplication.translate("FeedCard", u"&Kind", None))
+        self.user_caption.setText(QCoreApplication.translate("FeedCard", u"Acco&unt", None))
+        self.header_caption.setText(QCoreApplication.translate("FeedCard", u"&Header", None))
+#if QT_CONFIG(tooltip)
+        self.header.setToolTip(QCoreApplication.translate("FeedCard", u"The name of the HTTP header sent with each request, most often Authorization", None))
+#endif // QT_CONFIG(tooltip)
+        self.secret_caption.setText(QCoreApplication.translate("FeedCard", u"&Password", None))
+#if QT_CONFIG(tooltip)
+        self.reveal.setToolTip(QCoreApplication.translate("FeedCard", u"Reveal the secret", None))
+#endif // QT_CONFIG(tooltip)
 #if QT_CONFIG(tooltip)
         self.preview.setToolTip(QCoreApplication.translate("FeedCard", u"Listen to the stream of the feed as set here, even unsaved, on the pre-listen output, never on air", None))
 #endif // QT_CONFIG(tooltip)

@@ -5,18 +5,27 @@ tests/interface_steps.py ; le serveur de flux local, dans tests/broadcast_steps.
 """
 
 from datetime import timedelta
+from pathlib import Path
 
+import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QPushButton
+from PySide6.QtWidgets import QLineEdit, QPushButton
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
+from machincast import service
+from machincast.interface import administrator
 from machincast.interface.feed_card import FeedCard
+from tests.database_fixtures import SECRETS_KEY
 from tests.interface_steps import NAME, Connection, Context, open_in, type_, window
 from tests.preview_steps import preview_window
 from tests.stream import StreamServer
 
 scenarios("feed_card.feature")
+
+TESTS_POLKIT = True
+"""L'œil du secret d'un feed éprouve polkit (tests/conftest.py, https://github.com/dascritch/machincast/issues/804)."""
+POLKIT = {"qui autorise l'action": 0, "qui refuse l'action": 1}
 
 
 def card(interface: Context) -> FeedCard:
@@ -140,3 +149,139 @@ def buffer_shown(interface: Context, text: str) -> None:
 def buffer_saved(empty_database: Connection, name: str, seconds: int) -> None:
 	line = empty_database.execute("SELECT buffer_duration FROM feeds WHERE name = %s", (name,)).fetchone()
 	assert line == (timedelta(seconds=seconds),), line
+
+
+# ─── Authentification (https://github.com/dascritch/machincast/issues/804) ───
+
+
+@given("l'interface sans clé des secrets")
+def without_key(interface: Context) -> None:
+	interface.secrets_key = None
+
+
+@given("le service de diffusion n'est pas installé")
+def service_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+	monkeypatch.setattr(service, "read_state", lambda: service.ABSENT)
+
+
+@given("le service de diffusion est installé")
+def service_installed(monkeypatch: pytest.MonkeyPatch) -> None:
+	monkeypatch.setattr(service, "read_state", lambda: service.ServiceState(installed=True, active="active"))
+
+
+@given(parsers.re(r"polkit, (?P<answer>qui autorise l'action|qui refuse l'action), pour le secret du feed$"))
+def polkit(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, answer: str) -> None:
+	script = tmp_path / "pkcheck"
+	script.write_text(f"#!/bin/sh\nexit {POLKIT[answer]}\n", encoding="utf-8")
+	script.chmod(0o755)
+	monkeypatch.setattr(administrator, "PROGRAM", str(script))
+
+
+@when(
+	parsers.re(
+		r"je choisis l'authentification « (?P<kind>[^»]+) »(?:, compte « (?P<user>[^»]*) »)?(?:, secret « (?P<secret>[^»]*) »)?$"
+	)
+)
+def choose_authentication(interface: Context, qtbot: QtBot, kind: str, user: str | None, secret: str | None) -> None:
+	ui = card(interface).ui
+	ui.authentication.setCurrentIndex(ui.authentication.findText(kind))
+	if user is not None:
+		type_(qtbot, ui.user, user)
+	if secret is not None:
+		type_(qtbot, ui.secret, secret)
+
+
+@when("je clique sur l'œil du secret du feed")
+def reveal(interface: Context) -> None:
+	card(interface).ui.reveal.click()
+
+
+@then(parsers.parse("l'authentification du feed est « {kind} », sans compte, ni en-tête, ni secret"))
+def no_authentication(interface: Context, kind: str) -> None:
+	opened = card(interface)
+	ui = opened.ui
+	assert ui.authentication.currentText() == kind
+	for widget in (ui.user, ui.header, ui.secret, ui.reveal):
+		assert not widget.isVisibleTo(opened), widget.objectName()
+
+
+@then("l'authentification du feed montre l'en-tête et le secret, libellé « Valeur », sans compte")
+def header_shown(interface: Context) -> None:
+	opened = card(interface)
+	ui = opened.ui
+	assert (ui.header.isVisibleTo(opened), ui.secret.isVisibleTo(opened), ui.user.isVisibleTo(opened)) == (
+		True,
+		True,
+		False,
+	)
+	assert ui.secret_caption.text().replace("&", "") == "Valeur"
+	assert ui.header.placeholderText() == "Authorization"
+
+
+@then(parsers.parse("le secret de l'authentification du feed est vide, marqué « {mark} »"))
+def kept_secret(interface: Context, mark: str) -> None:
+	ui = card(interface).ui
+	assert (ui.secret.text(), ui.secret.placeholderText()) == ("", mark)
+
+
+def _authentication(connection: Connection, name: str) -> tuple[object, ...]:
+	line = connection.execute(
+		"SELECT properties->'authentication'->>'kind', properties->'authentication'->>'user',"
+		" properties->'authentication'->>'header',"
+		" pgp_sym_decrypt(dearmor(properties->'authentication'->>'secret'), %s),"
+		" properties->'authentication'->>'secret' FROM feeds WHERE name = %s",
+		(SECRETS_KEY, name),
+	).fetchone()
+	assert line is not None
+	return tuple(line)
+
+
+@then(
+	parsers.re(
+		r"le feed « (?P<name>[^»]+) » s'authentifie en « (?P<kind>[^»]+) », (?:compte « (?P<user>[^»]+) »|en-tête « (?P<header>[^»]+) »), son secret chiffré en « (?P<secret>[^»]+) »$"
+	)
+)
+def stored_authentication(
+	empty_database: Connection, name: str, kind: str, user: str | None, header: str | None, secret: str
+) -> None:
+	found_kind, found_user, found_header, clear, sealed = _authentication(empty_database, name)
+	assert (found_kind, found_user, found_header, clear) == (kind, user, header, secret)
+	assert secret not in str(sealed)
+
+
+@then(parsers.parse("le feed « {name} » n'a pas d'authentification"))
+def without_authentication(empty_database: Connection, name: str) -> None:
+	line = empty_database.execute("SELECT properties ? 'authentication' FROM feeds WHERE name = %s", (name,)).fetchone()
+	assert line == (False,)
+
+
+@then(parsers.re(r"le secret du feed montre (?:bientôt )?« (?P<secret>[^»]+) »$"))
+def revealed(interface: Context, qtbot: QtBot, secret: str) -> None:
+	ui = card(interface).ui
+	qtbot.waitUntil(
+		lambda: (ui.secret.text() == secret) and (ui.secret.echoMode() == QLineEdit.EchoMode.Normal), timeout=5000
+	)
+
+
+@then(parsers.parse("le secret du feed reste masqué, et la fiche avertit « {text} »"))
+def still_hidden(interface: Context, qtbot: QtBot, text: str) -> None:
+	opened = card(interface)
+	qtbot.waitUntil(lambda: opened.warning.text().endswith(text), timeout=5000)
+	assert opened.ui.secret.echoMode() == QLineEdit.EchoMode.Password
+	assert not opened.ui.reveal.isChecked()
+
+
+@then("aucune question n'a été posée sur le secret")
+def nothing_asked(interface: Context) -> None:
+	assert interface.questions == []
+
+
+@then(parsers.parse("la fiche a expliqué « {text} »"))
+def explained(interface: Context, text: str) -> None:
+	assert interface.questions == [f"action : Révéler le secret\n{text}"]
+
+
+@then("la fiche n'est pas modifiée")
+def unchanged(interface: Context) -> None:
+	ui = card(interface).ui
+	assert (ui.save.isEnabled(), ui.cancel.isEnabled()) == (False, False)

@@ -72,6 +72,8 @@ from machincast.audio import (  # noqa: E402
 from machincast.configuration import Audio, DeadAirSettings  # noqa: E402
 from machincast.i18n import _  # noqa: E402
 from machincast.shared.fades import envelope  # noqa: E402
+from machincast.shared.feed_access import Authentication  # noqa: E402
+from machincast.stream_access import authenticate  # noqa: E402
 
 log = logging.getLogger(__name__)
 
@@ -192,6 +194,9 @@ class TrackOptions:
 	effects: str | None = None
 	"""Les effets du sonore, une description d'éléments GStreamer, entre son gain et son enveloppe de volume
 	(https://github.com/dascritch/machincast/issues/644) ; None : aucun."""
+	authentication: Authentication | None = None
+	"""L'authentification du flux d'un feed, donnée à sa source HTTP (https://github.com/dascritch/machincast/issues/804) ;
+	None : aucune."""
 
 
 class Track:
@@ -318,7 +323,7 @@ class Track:
 			if not isinstance(path, str):
 				address = Gst.filename_to_uri(str(path.absolute()))
 			player.set_property("uri", address)
-			player.connect("source-setup", _set_source)
+			player.connect("source-setup", _set_source, options.authentication)
 		else:
 			_capture(cast(Gst.Pipeline, player), audio, self.capture, plugged)
 
@@ -612,12 +617,14 @@ def present_input(audio: Audio) -> Callable[[str], bool]:
 	return present
 
 
-def _set_source(player: Gst.Element, source: Gst.Element) -> None:
-	"""Source HTTP d'un stream : pas de nouvelle tentative de la source elle-même, et un délai de réponse borné."""
+def _set_source(_player: Gst.Element, source: Gst.Element, authentication: Authentication | None = None) -> None:
+	"""Source HTTP d'un stream : pas de nouvelle tentative de la source elle-même, un délai de réponse borné, et
+	l'authentification de son feed (https://github.com/dascritch/machincast/issues/804)."""
 	if hasattr(source.props, "retries"):
 		source.set_property("retries", 0)
 	if hasattr(source.props, "timeout"):
 		source.set_property("timeout", CONNECTION_DELAY_SECONDS)
+	authenticate(source, authentication)
 
 
 class PlaybackTrack(Protocol):

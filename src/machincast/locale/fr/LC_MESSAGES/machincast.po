@@ -3881,6 +3881,7 @@ msgid "Stop"
 msgstr "Arrêter"
 
 #: machincast/interface/dialogs.py
+#: machincast/interface/feed_card.py
 msgid "Continue"
 msgstr "Continuer"
 
@@ -4469,6 +4470,24 @@ msgstr ""
 "rien."
 
 #: machincast/interface/feed_card.py
+msgid "unchanged"
+msgstr "inchangé"
+
+#: machincast/interface/feed_card.py
+msgid ""
+"To reveal the secret of the feed, type the password of your session, the "
+"one you use to log in to this computer, in the window that opens next: not "
+"the password of the stream."
+msgstr ""
+"Pour révéler le secret du feed, tapez le mot de passe de votre session, "
+"celui qui ouvre ce poste, dans la fenêtre qui s'ouvre ensuite : pas le mot "
+"de passe du flux."
+
+#: machincast/interface/feed_card.py
+msgid "Secret not revealed: the password of the session was not given."
+msgstr "Secret non révélé : le mot de passe de la session n'a pas été donné."
+
+#: machincast/interface/feed_card.py
 #: machincast/interface/ui/feed_card.ui
 msgid ""
 "Listen to the stream of the feed as set here, even unsaved, on the "
@@ -4480,6 +4499,36 @@ msgstr ""
 #: machincast/interface/feed_card.py
 msgid "Type the address of the feed to pre-listen to it"
 msgstr "Saisissez l'adresse du feed pour le pré-écouter"
+
+#: machincast/interface/feed_card.py
+#: machincast/interface/ui/api_user.ui
+#: machincast/interface/ui/feed_card.ui
+msgid "&Password"
+msgstr "&Mot de passe"
+
+#: machincast/interface/feed_card.py
+msgid "&Value"
+msgstr "&Valeur"
+
+#: machincast/interface/feed_card.py
+msgid "The password of the account on the server of the stream"
+msgstr "Le mot de passe du compte sur le serveur du flux"
+
+#: machincast/interface/feed_card.py
+msgid "The value of the header, such as “Bearer” followed by the token"
+msgstr "La valeur de l'en-tête, comme « Bearer » suivi du jeton"
+
+#: machincast/interface/feed_card.py
+msgid "None"
+msgstr "Aucune"
+
+#: machincast/interface/feed_card.py
+msgid "Account and password"
+msgstr "Compte et mot de passe"
+
+#: machincast/interface/feed_card.py
+msgid "HTTP header with a token"
+msgstr "En-tête HTTP à jeton"
 
 #: machincast/interface/feed_card.py
 #: machincast/interface/lists.py
@@ -4494,6 +4543,19 @@ msgstr "Feed : {name}"
 #: machincast/interface/feed_card.py
 msgid "The address is required."
 msgstr "L'adresse est obligatoire."
+
+#: machincast/interface/feed_card.py
+msgid "The account is required."
+msgstr "Le compte est obligatoire."
+
+#: machincast/interface/feed_card.py
+msgid "The secret is required."
+msgstr "Le secret est obligatoire."
+
+#: machincast/interface/feed_card.py
+#: machincast/interface/ui/feed_card.ui
+msgid "Reveal the secret"
+msgstr "Révéler le secret"
 
 #: machincast/interface/feed_card.py
 #: machincast/interface/preferences.py
@@ -9975,10 +10037,6 @@ msgid "Letters without accents, digits, dot, hyphen, underscore"
 msgstr "Lettres sans accent, chiffres, point, tiret, souligné"
 
 #: machincast/interface/ui/api_user.ui
-msgid "&Password"
-msgstr "&Mot de passe"
-
-#: machincast/interface/ui/api_user.ui
 msgid "&Confirmation"
 msgstr "&Confirmation"
 
@@ -10335,6 +10393,29 @@ msgstr ""
 "Le stream attend que sa mémoire tampon soit pleine pour jouer. Courte, il "
 "démarre vite, mais elle risque d'être insuffisante sur un réseau irrégulier "
 "; longue, il tient mieux, mais met plus de temps à démarrer et à redémarrer."
+
+#: machincast/interface/ui/feed_card.ui
+msgid "Authentication"
+msgstr "Authentification"
+
+#: machincast/interface/ui/feed_card.ui
+msgid "&Kind"
+msgstr "&Sorte"
+
+#: machincast/interface/ui/feed_card.ui
+msgid "Acco&unt"
+msgstr "Co&mpte"
+
+#: machincast/interface/ui/feed_card.ui
+msgid "&Header"
+msgstr "&En-tête"
+
+#: machincast/interface/ui/feed_card.ui
+msgid ""
+"The name of the HTTP header sent with each request, most often Authorization"
+msgstr ""
+"Le nom de l'en-tête HTTP envoyé avec chaque requête, Authorization le plus "
+"souvent"
 
 #: machincast/interface/ui/feed_card.ui
 msgid "Streams that follow it"

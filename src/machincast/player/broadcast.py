@@ -232,6 +232,9 @@ class Broadcast:
 	live: Live | None = None
 	"""Le dernier état de l'antenne, tel que la socket d'état le publie, que les plugins lisent (Context.playing,
 	https://github.com/dascritch/machincast/issues/123) ; aucun en simulation."""
+	secrets_key: str | None = None
+	"""La clé parameters.key de machincast.toml, qui déchiffre l'authentification des feeds
+	(https://github.com/dascritch/machincast/issues/804) ; aucune en simulation."""
 	scheduler: Scheduler = field(init=False)
 	interruptions: Interruptions = field(init=False)
 	"""Les demandes d'interruption de l'antenne (machincast.player.interruptions)."""
@@ -471,7 +474,11 @@ class Broadcast:
 			if start - instant > PRELOAD:
 				return
 			if (parameters.stream) and (parameters.buffer is not None) and (parameters.address is not None):
-				track = self.engine.play(parameters.address, None, TrackOptions(silent=True, buffer=parameters.buffer))
+				track = self.engine.play(
+					parameters.address,
+					None,
+					TrackOptions(silent=True, buffer=parameters.buffer, authentication=parameters.authentication),
+				)
 				self.preload = Preload(choice.sound, track)
 				return
 
@@ -741,7 +748,7 @@ class Broadcast:
 			return None
 		return Reserve(
 			choice,
-			read_parameters(self.connection, choice, self.crossfades),
+			read_parameters(self.connection, choice, self.crossfades, self.secrets_key),
 			is_healthy(self.connection, choice.sound),
 			cutoff is not None,
 		)
@@ -797,7 +804,7 @@ class Broadcast:
 				choice = self.scheduler.reserve(moment)
 				if choice is None:
 					return
-				incoming = read_parameters(self.connection, choice, self.crossfades)
+				incoming = read_parameters(self.connection, choice, self.crossfades, self.secrets_key)
 				planned = Planned(
 					choice,
 					incoming,
@@ -918,7 +925,7 @@ class Broadcast:
 		if choice is None:
 			# Rien ensuite : le sonore finit avec son fondu, et le prochain pas sans voie redemande.
 			return
-		parameters = read_parameters(self.connection, choice, self.crossfades)
+		parameters = read_parameters(self.connection, choice, self.crossfades, self.secrets_key)
 		# Un blanc demandé par une insertion : le sonore courant joue jusqu'au bout, sans fondu, et le suivant attend.
 		blank = self._blank_between(current.choice, choice)
 		if (overlay(current.parameters.end_crossfade, parameters.start_crossfade)) and (not blank):
@@ -950,7 +957,7 @@ class Broadcast:
 			return
 		entry = rise
 		if entry is None:
-			entry = read_parameters(self.connection, choice, self.crossfades).start_crossfade
+			entry = read_parameters(self.connection, choice, self.crossfades, self.secrets_key).start_crossfade
 		if ((rise is not None) and (fade <= timedelta(0))) or (overlay(fade, entry)):
 			self._play(choice, instant, fade, rise)
 		else:
@@ -1001,7 +1008,11 @@ class Broadcast:
 		if probe.track is None:
 			if (instant >= probe.next_attempt) and (probe.parameters.address is not None):
 				probe.track = self.engine.play(
-					probe.parameters.address, None, TrackOptions(silent=True, buffer=probe.parameters.buffer)
+					probe.parameters.address,
+					None,
+					TrackOptions(
+						silent=True, buffer=probe.parameters.buffer, authentication=probe.parameters.authentication
+					),
 				)
 			return
 		probe.track.handle()
@@ -1079,7 +1090,7 @@ class Broadcast:
 		tried: set[int] = set()
 		# Chaque sonore n'est essayé qu'une fois : la boucle s'arrête même si l'ordonnanceur le redonne.
 		while (following is not None) and (following.sound not in tried):
-			parameters = read_parameters(self.connection, following, self.crossfades)
+			parameters = read_parameters(self.connection, following, self.crossfades, self.secrets_key)
 			path = parameters.address
 			if not parameters.stream:
 				path = check_before_playback(self.connection, following.sound, self.history)
@@ -1124,6 +1135,7 @@ class Broadcast:
 					buffer=parameters.buffer,
 					gain=gain,
 					effects=effects,
+					authentication=parameters.authentication,
 				),
 			)
 		play = self._begin(following, instant, parameters)

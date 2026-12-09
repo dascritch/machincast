@@ -20,7 +20,9 @@ from machincast.player.engine import (
 from machincast.player.rundown import Choice, Cutoff, Ongoing
 from machincast.player.saving import Play
 from machincast.shared.fades import Placement, crossfade, put
+from machincast.shared.feed_access import Authentication, read_authentication
 from machincast.shared.grid import Priority
+from machincast.shared.parameters import WrongSecretKey
 
 log = logging.getLogger(__name__)
 
@@ -65,6 +67,9 @@ class Parameters:
 	"""Volume à la fin de la lecture, quand le fade-out déborde après la fin du fichier ; 0 sinon."""
 	buffer: timedelta | None = None
 	"""Mémoire tampon du stream d'un feed (https://github.com/dascritch/machincast/issues/351) ; None sinon."""
+	authentication: Authentication | None = None
+	"""L'authentification du feed du stream, son secret déchiffré (https://github.com/dascritch/machincast/issues/804) ;
+	None sans elle."""
 
 
 PRELOAD = timedelta(seconds=30)
@@ -151,19 +156,30 @@ class Probe:
 
 
 def read_parameters(
-	connection: psycopg.Connection[TupleRow], choice: Choice, defects: Crossfades = WITHOUT_DEFECTS
+	connection: psycopg.Connection[TupleRow],
+	choice: Choice,
+	defects: Crossfades = WITHOUT_DEFECTS,
+	key: str | None = None,
 ) -> Parameters:
 	"""Ce qu'il faut pour jouer le sonore choisi. Ses crossfades suivent les règles de la banque qui l'a fourni
 	(https://github.com/dascritch/machincast/issues/143), puis, s'il n'en a pas de paramétré, les crossfades par défaut
 	de la configuration (https://github.com/dascritch/machincast/issues/145). Un fichier qui active la détection de
 	silence, ou fourni par une banque qui l'active, est joué sans ses silences détectés
-	(https://github.com/dascritch/machincast/issues/146, machincast.shared.fades.put)."""
+	(https://github.com/dascritch/machincast/issues/146, machincast.shared.fades.put). Le stream d'un feed a son
+	authentification, son secret déchiffré par la clé parameters.key (https://github.com/dascritch/machincast/issues/804) ;
+	une clé qui ne le déchiffre pas le laisse vide, et le serveur refusera le flux."""
 	with connection.transaction():
 		line = queries.playing_parameters(connection, choice.bank, choice.sound)
 	if line is None:
 		return Parameters(None, timedelta(0), timedelta(0))
 	duration, start, end, sound_type, address, fallback, artist, title, location, *remainder = line
-	detection, detected_start, detected_end, start_rule, bank_start, end_rule, bank_end, buffer = remainder
+	detection, detected_start, detected_end, start_rule, bank_start, end_rule, bank_end, buffer, properties = remainder
+	authentication = None
+	try:
+		authentication = read_authentication(connection, properties, key)
+	except WrongSecretKey as error:
+		log.warning(str(error))
+		authentication = read_authentication(connection, properties, None)
 	start_crossfade = crossfade(start, start_rule, bank_start, defects.start)
 	end_crossfade = crossfade(end, end_rule, bank_end, defects.end)
 	# Sans durée connue (un stream), les crossfades restent tels quels.
@@ -195,6 +211,7 @@ def read_parameters(
 		departure_volume=placement.departure,
 		arrival_volume=placement.arrival,
 		buffer=_interval(buffer),
+		authentication=authentication,
 	)
 
 

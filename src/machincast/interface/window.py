@@ -240,6 +240,7 @@ class MainWindow(QMainWindow):
 		daily: time = DAILY,
 		station: str = "",
 		blank_cards: BlankCards | None = None,
+		secrets_key: str | None = None,
 	) -> None:
 		"""indexing_command : Machin indexer, avec la configuration de l'interface
 		(indexer.indexing_command). configuration : le fichier où « Préférences… » enregistre les réglages,
@@ -251,6 +252,9 @@ class MainWindow(QMainWindow):
 		blank_cards : les valeurs d'une nouvelle fiche (https://github.com/dascritch/machincast/issues/667)."""
 		super().__init__(parent)
 		self.configuration = configuration
+		self.secrets_key = secrets_key
+		"""La clé parameters.key de machincast.toml : l'authentification des feeds
+		(https://github.com/dascritch/machincast/issues/804)."""
 		self.station = station
 		"""Le nom de la radio, metadata.public_text, dans le titre de la fenêtre
 		(https://github.com/dascritch/machincast/issues/495)."""
@@ -847,8 +851,10 @@ class MainWindow(QMainWindow):
 		card.requested_duplication.connect(self._duplicate)
 		card.requested_preview.connect(self._preview)
 		if isinstance(card, FeedCard):
-			# Le flux tel que la fiche le règle (https://github.com/dascritch/machincast/issues/803).
+			# Le flux tel que la fiche le règle (https://github.com/dascritch/machincast/issues/803), son authentification
+			# chiffrée par la clé (https://github.com/dascritch/machincast/issues/804).
 			card.requested_source.connect(self._preview_source)
+			card.secrets_key = self.secrets_key
 			# Une entrée retirée des Paramètres du service garde son feed, que la fiche signale
 			# (https://github.com/dascritch/machincast/issues/623).
 			devices = []
@@ -909,7 +915,7 @@ class MainWindow(QMainWindow):
 		if display.disabled_preview():
 			return
 		if self.preview is None:
-			self.preview = PreviewWindow(self.connection, self.audio, self.configuration)
+			self.preview = PreviewWindow(self.connection, self.audio, self.configuration, secrets_key=self.secrets_key)
 			self.preview.changed_listening.connect(self._show_listening)
 			self.destroyed.connect(self.preview.deleteLater)
 		if (sound is not None) or (not self.preview.isVisible()):

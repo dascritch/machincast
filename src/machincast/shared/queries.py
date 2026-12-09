@@ -55,6 +55,17 @@ def parameters(connection: Connection, scope: str, name: str | None, key: str | 
 	).fetchall()
 
 
+def seal(connection: Connection, text: str, key: str) -> TupleRow | None:
+	"""Un secret chiffré par la clé, en texte ASCII (armor) : celui de l'authentification d'un feed, rangé dans ses
+	propriétés JSON (https://github.com/dascritch/machincast/issues/804)."""
+	return connection.execute("SELECT armor(pgp_sym_encrypt(%s::text, %s, %s))", (text, key, CIPHER)).fetchone()
+
+
+def unseal(connection: Connection, sealed: str, key: str) -> TupleRow | None:
+	"""Le secret déchiffré ; une clé qui ne le déchiffre pas lève ExternalRoutineInvocationException."""
+	return connection.execute("SELECT pgp_sym_decrypt(dearmor(%s), %s)", (sealed, key)).fetchone()
+
+
 def save_parameter(
 	connection: Connection, identity: tuple[str, str], public: str, secret: tuple[str | None, str] | None
 ) -> None:

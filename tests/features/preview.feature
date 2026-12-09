@@ -320,6 +320,21 @@ Fonctionnalité: Pré-écoute d'un sonore
 		Et je clique sur « Pré-écoute… »
 		Alors la mémoire tampon de la pré-écoute est « 0,0 s sur 7 s »
 
+	Scénario: La pré-écoute du stream d'un feed s'authentifie comme son feed le règle
+		https://github.com/dascritch/machincast/issues/804 : son mot de passe déchiffré par la clé parameters.key.
+		Étant donné un serveur de flux local, avec le flux « prive » en ligne
+		Et le flux « prive » du serveur local exige l'en-tête « Authorization » à « Basic cmFkaW86aGFja21l »
+		Et le feed « Studio mobile » à l'adresse du flux « prive » du serveur local, de 2 secondes de mémoire tampon
+		Et le feed « Studio mobile » qui s'authentifie par le compte « radio » et le mot de passe « hackme »
+		Et le stream « Mobile » à l'adresse « https://ancienne.exemple/live »
+		Et le stream « Mobile » suit le feed « Studio mobile »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Mobile »
+		Et je clique sur « Pré-écoute… »
+		Et je lance la pré-écoute
+		Alors la pré-écoute est bientôt « En lecture »
+		Et la mémoire tampon de la pré-écoute se remplit bientôt, sur 2 s
+
 	Scénario: Une réponse HTTP en erreur : la pré-écoute dit son code et son message
 		https://github.com/dascritch/machincast/issues/803 : le serveur de flux local répond « 503 flux hors ligne » pour
 		un flux hors ligne.

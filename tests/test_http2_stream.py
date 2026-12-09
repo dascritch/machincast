@@ -42,8 +42,8 @@ if sys.argv[2] == "HTTP/2":
 	del os.environ["SOUP_FORCE_HTTP1"]
 from tests.database_fixtures import configuration_test
 true_set_source = engine._set_source
-def set_source(player, source):
-	true_set_source(player, source)
+def set_source(player, source, *authentication):
+	true_set_source(player, source, *authentication)
 	source.set_property("ssl-strict", False)
 engine._set_source = set_source
 track = engine.Track(sys.argv[1], configuration_test().audio, None)

@@ -32,7 +32,7 @@ from machincast.plugins import Live
 from machincast.plugins.points import Points
 from machincast.randomness import create_randomness
 from tests.categories import inverted
-from tests.database_fixtures import configuration_test, sample_database_parameters
+from tests.database_fixtures import SECRETS_KEY, configuration_test, sample_database_parameters
 from tests.log_texts import shown, stored
 from tests.sounds import sample_copy
 from tests.stream import StreamServer
@@ -620,6 +620,7 @@ def start(bench: Bench, empty_database: Connection, rhythm: str) -> None:
 		analyser=bench.analyser,
 		dead_air=bench.dead_air,
 		points=bench.points,
+		secrets_key=SECRETS_KEY,
 	)
 	bench.broadcast.start()
 
@@ -1038,6 +1039,22 @@ def server() -> Iterator[StreamServer]:
 @given(parsers.parse("un serveur de flux local, avec le flux « {stream} » en ligne"))
 def stream_in_line(server: StreamServer, stream: str) -> None:
 	server.in_line[stream] = True
+
+
+@given(parsers.parse("le flux « {stream} » du serveur local exige l'en-tête « {header} » à « {value} »"))
+def required(server: StreamServer, stream: str, header: str, value: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/804"""
+	server.required[stream] = (header, value)
+
+
+@given(parsers.parse("le feed « {name} » qui s'authentifie par le compte « {user} » et le mot de passe « {password} »"))
+def authenticated_feed(empty_database: Connection, name: str, user: str, password: str) -> None:
+	"""Son mot de passe chiffré par la clé des scénarios, comme l'écrit la fiche d'un feed."""
+	empty_database.execute(
+		"UPDATE feeds SET properties = jsonb_set(properties, '{authentication}', jsonb_build_object('kind', 'basic',"
+		" 'user', %s::text, 'secret', armor(pgp_sym_encrypt(%s::text, %s, 'cipher-algo=aes256')))) WHERE name = %s",
+		(user, password, SECRETS_KEY, name),
+	)
 
 
 @given(parsers.parse("le stream « {name} » à l'adresse du flux « {stream} »"))

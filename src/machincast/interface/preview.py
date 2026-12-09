@@ -85,6 +85,9 @@ from machincast.interface.queries import sounds as queries  # noqa: E402
 from machincast.interface.timeline import Plan, Timeline, WaveShape, sound_plan  # noqa: E402
 from machincast.interface.ui.preview import Ui_PreviewWindow  # noqa: E402
 from machincast.interface.vu_meter import VuMeter  # noqa: E402
+from machincast.shared.feed_access import Authentication, read_authentication  # noqa: E402
+from machincast.shared.parameters import WrongSecretKey  # noqa: E402
+from machincast.stream_access import authenticate  # noqa: E402
 
 READING = 50
 """Millisecondes entre deux relèves du bus et de l'affichage."""
@@ -140,6 +143,9 @@ class Source:
 	buffer: float | None = None
 	"""La mémoire tampon d'un stream, en secondes : celle de son feed ; None : STREAM_BUFFER
 	(https://github.com/dascritch/machincast/issues/803)."""
+	authentication: Authentication | None = None
+	"""L'authentification du feed du stream, son secret en clair (https://github.com/dascritch/machincast/issues/804) ;
+	None : aucune."""
 
 	@property
 	def buffered(self) -> bool:
@@ -167,15 +173,17 @@ def write_preview(path: Path, identifier: str) -> None:
 
 
 def read_source(
-	connection: psycopg.Connection[TupleRow], sound: int, defects: Crossfades | None = None
+	connection: psycopg.Connection[TupleRow], sound: int, defects: Crossfades | None = None, key: str | None = None
 ) -> Source | None:
 	"""Le fichier ou l'adresse du sonore, ce qui le nomme, et pour un fichier, le plan de sa frise, ses crossfades non
-	paramétrés pris dans defauts ; None s'il n'est plus en base."""
+	paramétrés pris dans defauts ; pour le stream d'un feed, son authentification, son secret déchiffré par la clé
+	(https://github.com/dascritch/machincast/issues/804), vide si elle ne le déchiffre pas ; None s'il n'est plus en
+	base."""
 	with connection.transaction():
 		line = queries.preview_row(connection, sound)
 	if line is None:
 		return None
-	sound_type, location, url, artist, title, duration, interval, *details, feed_buffer = line
+	sound_type, location, url, artist, title, duration, interval, *details, feed_buffer, properties = line
 	stream = sound_type == "stream"
 	address = str((location) or (""))
 	if stream:
@@ -203,7 +211,18 @@ def read_source(
 	buffer = None
 	if isinstance(feed_buffer, timedelta):
 		buffer = feed_buffer.total_seconds()
-	return Source(name, address, stream, seconds, plan=plan, input_device=device, buffer=buffer)
+	try:
+		authentication = read_authentication(connection, properties, key)
+	except WrongSecretKey as error:
+		log.warning(str(error))
+		authentication = read_authentication(connection, properties, None)
+	return Source(
+		name, address, stream, seconds, plan=plan, input_device=device, buffer=buffer, authentication=authentication
+	)
+
+
+def _authenticate(_player: Gst.Element, element: Gst.Element, authentication: Authentication | None) -> None:
+	authenticate(element, authentication)
 
 
 def source_text(source: Source) -> str:
@@ -585,6 +604,8 @@ class Player:
 		address = source.address
 		if source.stream:
 			player.set_property("buffer-duration", round(((source.buffer_target) or (STREAM_BUFFER)) * Gst.SECOND))
+			# L'authentification du feed, donnée à la source HTTP (https://github.com/dascritch/machincast/issues/804).
+			player.connect("source-setup", _authenticate, source.authentication)
 		else:
 			address = str(Gst.filename_to_uri(address))
 		player.set_property("uri", address)
@@ -702,9 +723,12 @@ class PreviewWindow(QWidget):
 		audio: Audio,
 		configuration: Path | None = None,
 		parent: QWidget | None = None,
+		secrets_key: str | None = None,
 	) -> None:
 		super().__init__(parent, Qt.WindowType.Window)
 		self.connection = connection
+		self.secrets_key = secrets_key
+		"""La clé parameters.key, qui déchiffre l'authentification d'un feed (https://github.com/dascritch/machincast/issues/804)."""
 		self.audio = audio
 		self.configuration = configuration
 		self.ui = Ui_PreviewWindow()
@@ -762,7 +786,7 @@ class PreviewWindow(QWidget):
 		self.on_air = False
 		source = None
 		if sound is not None:
-			source = read_source(self.connection, sound, preferences.crossfades())
+			source = read_source(self.connection, sound, preferences.crossfades(), self.secrets_key)
 		self.player.load(source)
 		self._show_timeline(source)
 		self.setWindowTitle(_("Pre-listen"))

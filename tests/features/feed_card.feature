@@ -147,6 +147,118 @@ Fonctionnalité: Feeds de streams
 		Quand je saisis l'adresse du feed « https://machin.exemple/live »
 		Alors le bouton « Pré-écoute… » de la fiche du feed est actif
 
+	# ─── Authentification (https://github.com/dascritch/machincast/issues/804) ───
+
+	Scénario: Un compte et son mot de passe s'enregistrent, le mot de passe chiffré, et le champ vide le garde ensuite
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Feeds »
+		Et j'ouvre la ligne « Radio Bidule »
+		Alors l'authentification du feed est « Aucune », sans compte, ni en-tête, ni secret
+		Quand je choisis l'authentification « Compte et mot de passe », compte « radio », secret « hackme »
+		Et j'enregistre la fiche
+		Alors le feed « Radio Bidule » s'authentifie en « basic », compte « radio », son secret chiffré en « hackme »
+		Quand j'ouvre l'onglet « Feeds »
+		Et j'ouvre la ligne « Radio Bidule »
+		Alors le secret de l'authentification du feed est vide, marqué « inchangé »
+		Quand je saisis l'adresse du feed « https://bidule.exemple/autre »
+		Et j'enregistre la fiche
+		Alors le feed « Radio Bidule » s'authentifie en « basic », compte « radio », son secret chiffré en « hackme »
+
+	Scénario: Un en-tête à jeton s'enregistre, Authorization par défaut
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Feeds »
+		Et j'ouvre la ligne « Radio Bidule »
+		Et je choisis l'authentification « En-tête HTTP à jeton », secret « Bearer abc123 »
+		Alors l'authentification du feed montre l'en-tête et le secret, libellé « Valeur », sans compte
+		Quand j'enregistre la fiche
+		Alors le feed « Radio Bidule » s'authentifie en « header », en-tête « Authorization », son secret chiffré en « Bearer abc123 »
+
+	Plan du scénario: Une authentification incomplète est refusée
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Feeds »
+		Et j'ouvre la ligne « Radio Bidule »
+		Et je choisis l'authentification « Compte et mot de passe », compte « <compte> », secret « <secret> »
+		Et j'enregistre la fiche
+		Alors la fiche signale « <message> »
+
+		Exemples:
+			| compte | secret | message                       |
+			|        | hackme | Le compte est obligatoire.    |
+			| radio  |        | Le secret est obligatoire.    |
+
+	Scénario: Sans clé parameters.key, un secret ne s'enregistre pas
+		Étant donné l'interface sans clé des secrets
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Feeds »
+		Et j'ouvre la ligne « Radio Bidule »
+		Et je choisis l'authentification « Compte et mot de passe », compte « radio », secret « hackme »
+		Et j'enregistre la fiche
+		Alors la fiche signale « aucune clé pour chiffrer les secrets : la clé parameters.key manque dans machincast.toml, ./install.sh en écrit une »
+
+	Scénario: Revenir à « Aucune » retire l'authentification
+		Étant donné le feed « Radio Bidule » qui s'authentifie par le compte « radio » et le mot de passe « hackme »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Feeds »
+		Et j'ouvre la ligne « Radio Bidule »
+		Et je choisis l'authentification « Aucune »
+		Et j'enregistre la fiche
+		Alors le feed « Radio Bidule » n'a pas d'authentification
+
+	Scénario: Sans le service installé, l'œil révèle le secret en base sans rien demander
+		Étant donné le feed « Radio Bidule » qui s'authentifie par le compte « radio » et le mot de passe « hackme »
+		Et le service de diffusion n'est pas installé
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Feeds »
+		Et j'ouvre la ligne « Radio Bidule »
+		Et je clique sur l'œil du secret du feed
+		Alors le secret du feed montre « hackme »
+		Et aucune question n'a été posée sur le secret
+		Et la fiche n'est pas modifiée
+
+	Plan du scénario: Le service installé, l'œil explique qu'il faut le mot de passe de la session, puis le demande à polkit
+		Étant donné le feed « Radio Bidule » qui s'authentifie par le compte « radio » et le mot de passe « hackme »
+		Et le service de diffusion est installé
+		Et polkit, <polkit>, pour le secret du feed
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Feeds »
+		Et j'ouvre la ligne « Radio Bidule »
+		Et je clique sur l'œil du secret du feed
+		Alors la fiche a expliqué « Pour révéler le secret du feed, tapez le mot de passe de votre session, celui qui ouvre ce poste, dans la fenêtre qui s'ouvre ensuite : pas le mot de passe du flux. »
+		Et le secret du feed <résultat>
+
+		Exemples:
+			| polkit               | résultat                                                                                        |
+			| qui autorise l'action | montre bientôt « hackme »                                                                      |
+			| qui refuse l'action   | reste masqué, et la fiche avertit « Secret non révélé : le mot de passe de la session n'a pas été donné. » |
+
+	Plan du scénario: La pré-écoute d'un feed s'authentifie comme la fiche le règle
+		Étant donné un serveur de flux local, avec le flux « prive » en ligne
+		Et le flux « prive » du serveur local exige l'en-tête « <en-tête> » à « <valeur> »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Feeds »
+		Et j'ouvre la ligne « Radio Bidule »
+		Et je saisis l'adresse du flux « prive » du serveur local dans la fiche du feed
+		Et je choisis l'authentification « <sorte> », <réglage>
+		Et je clique sur « Pré-écoute… » dans la fiche du feed
+		Et je lance la pré-écoute
+		Alors la pré-écoute est bientôt « En lecture »
+
+		Exemples:
+			| sorte                 | réglage                              | en-tête       | valeur                   |
+			| Compte et mot de passe | compte « radio », secret « hackme » | Authorization | Basic cmFkaW86aGFja21l   |
+			| En-tête HTTP à jeton   | secret « Bearer abc123 »            | Authorization | Bearer abc123            |
+
+	Scénario: Sans l'authentification qu'il exige, le flux répond 401, que la pré-écoute dit
+		Étant donné un serveur de flux local, avec le flux « prive » en ligne
+		Et le flux « prive » du serveur local exige l'en-tête « Authorization » à « Bearer abc123 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Feeds »
+		Et j'ouvre la ligne « Radio Bidule »
+		Et je saisis l'adresse du flux « prive » du serveur local dans la fiche du feed
+		Et je clique sur « Pré-écoute… » dans la fiche du feed
+		Et je lance la pré-écoute
+		Alors la pré-écoute signale bientôt « Lecture impossible : connexion à {flux prive} impossible : HTTP 401 Unauthorized »
+
 	# ─── Suppression ───────────────────────────────────────────
 
 	Scénario: Un feed qu'aucun stream ne suit se supprime, après confirmation
