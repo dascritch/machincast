@@ -71,18 +71,16 @@ def pure_shape(trial: Trial, pitch: int) -> None:
 	trial.shape.start()
 
 
-@given("la forme d'onde de sons purs de 1 seconde chacun, de 100 Hz, de 1000 Hz puis de 8000 Hz, en cours de calcul")
+@given("la forme d'onde de sons purs de 1 seconde chacun, de 50 Hz, de 500 Hz puis de 8000 Hz, en cours de calcul")
 def three_tones_shape(trial: Trial) -> None:
-	path = generate_tones(trial.directory / "trois.flac", ((1.0, 100.0), (1.0, 1000.0), (1.0, 8000.0)))
+	path = generate_tones(trial.directory / "trois.flac", ((1.0, 50.0), (1.0, 500.0), (1.0, 8000.0)))
 	trial.shape = WaveShape(path, 3.0)
 	trial.shape.start()
 
 
-@given(
-	"la forme d'onde d'un fichier de deux sons purs mêlés, de 100 Hz et de 1000 Hz, de 1 seconde, en cours de calcul"
-)
+@given("la forme d'onde d'un fichier de deux sons purs mêlés, de 50 Hz et de 500 Hz, de 1 seconde, en cours de calcul")
 def mixed_shape(trial: Trial) -> None:
-	path = generate_tones(trial.directory / "mele.flac", ((1.0, 100.0, 1000.0),))
+	path = generate_tones(trial.directory / "mele.flac", ((1.0, 50.0, 500.0),))
 	trial.shape = WaveShape(path, 1.0)
 	trial.shape.start()
 

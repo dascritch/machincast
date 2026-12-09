@@ -32,7 +32,7 @@ Fonctionnalité: La forme d'onde d'un fichier, teintée par un plugin selon les 
 
 	Scénario: La frise colore chaque colonne de la couleur que le plugin donne à ses niveaux
 		Étant donné un plugin qui teinte la forme d'onde d'après les bandes de 0 à 250 Hz, de 250 Hz à 4 kHz et de 4 à 20 kHz
-		Et la forme d'onde de sons purs de 1 seconde chacun, de 100 Hz, de 1000 Hz puis de 8000 Hz, en cours de calcul
+		Et la forme d'onde de sons purs de 1 seconde chacun, de 50 Hz, de 500 Hz puis de 8000 Hz, en cours de calcul
 		Et la forme d'onde est bientôt complète
 		Alors dessinée sur une frise de 300 points, la forme d'onde est rouge de 0 à 1 seconde, verte de 1 à 2 secondes, puis bleue de 2 à 3 secondes
 		Et la frise de cette forme d'onde teintée dessine le niveau moyen par-dessus les crêtes, plus foncé

@@ -72,11 +72,11 @@ def not_in_the_player() -> None:
 	assert noted == []
 
 
-@then("les bandes demandées sont de 0 à 250 Hz, de 250 Hz à 4 kHz et de 4 à 20 kHz")
+@then("les bandes demandées sont de 0 à 100 Hz, de 100 Hz à 1 kHz et de 1 à 20 kHz")
 def bands() -> None:
 	tint = wave_tint.asked()
 	assert tint is not None
-	assert tint.bands == ((0.0, 250.0), (250.0, 4000.0), (4000.0, 20000.0))
+	assert tint.bands == ((0.0, 100.0), (100.0, 1000.0), (1000.0, 20000.0))
 
 
 def _close(first: QColor, second: QColor) -> bool:

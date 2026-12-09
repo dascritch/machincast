@@ -5,7 +5,7 @@ Fonctionnalité: Les formes d'onde arc-en-ciel : chaque colonne de la forme d'on
 	afin de repérer un morceau sourd, un passage criard ou un changement de timbre sans l'écouter.
 
 	https://github.com/dascritch/machincast/issues/807. Le plugin répond au point « interface.wave_tint » de Machin
-	interface : il demande le niveau de trois bandes de fréquences, de 0 à 250 Hz, de 250 Hz à 4 kHz et de 4 à 20 kHz,
+	interface : il demande le niveau de trois bandes de fréquences, de 0 à 100 Hz, de 100 Hz à 1 kHz et de 1 à 20 kHz,
 	et donne à chaque colonne de la forme d'onde la teinte et la saturation qui en viennent, les graves en rouge, les
 	médiums en vert et les aigus en bleu. La luminosité reste celle des deux courbes, crêtes et niveau moyen : la
 	couleur prend leurs opacités. Une colonne sans dominante, ou silencieuse, garde le gris de la forme d'onde.
@@ -17,8 +17,8 @@ Fonctionnalité: Les formes d'onde arc-en-ciel : chaque colonne de la forme d'on
 		Alors le plugin s'abonne au point « interface.wave_tint » dans Machin interface
 		Et il ne s'abonne à aucun point dans Machin player
 
-	Scénario: Il demande les graves jusqu'à 250 Hz, les médiums jusqu'à 4 kHz et les aigus jusqu'à 20 kHz
-		Alors les bandes demandées sont de 0 à 250 Hz, de 250 Hz à 4 kHz et de 4 à 20 kHz
+	Scénario: Il demande les graves jusqu'à 100 Hz, les médiums jusqu'à 1 kHz et les aigus jusqu'à 20 kHz
+		Alors les bandes demandées sont de 0 à 100 Hz, de 100 Hz à 1 kHz et de 1 à 20 kHz
 
 	Plan du scénario: La couleur d'une colonne a la teinte de ses niveaux, et la part de couleur pleine de leur saturation
 		La teinte vient du rapport des niveaux, graves, médiums et aigus étant le rouge, le vert et le bleu ; la
@@ -50,12 +50,12 @@ Fonctionnalité: Les formes d'onde arc-en-ciel : chaque colonne de la forme d'on
 			| 0,3    | 0,3     | 0,3   |
 
 	Scénario: Dans la frise, les graves sont rouges, les médiums verts et les aigus bleus, avec les opacités des deux courbes
-		Étant donné la forme d'onde de sons purs de 1 seconde chacun, de 100 Hz, de 1000 Hz puis de 8000 Hz, en cours de calcul
+		Étant donné la forme d'onde de sons purs de 1 seconde chacun, de 50 Hz, de 500 Hz puis de 8000 Hz, en cours de calcul
 		Et la forme d'onde est bientôt complète
 		Alors dessinée sur une frise de 300 points, la forme d'onde est rouge de 0 à 1 seconde, verte de 1 à 2 secondes, puis bleue de 2 à 3 secondes
 		Et la frise de cette forme d'onde teintée dessine le niveau moyen par-dessus les crêtes, plus foncé
 
 	Scénario: Un son qui mêle graves et médiums est jaune
-		Étant donné la forme d'onde d'un fichier de deux sons purs mêlés, de 100 Hz et de 1000 Hz, de 1 seconde, en cours de calcul
+		Étant donné la forme d'onde d'un fichier de deux sons purs mêlés, de 50 Hz et de 500 Hz, de 1 seconde, en cours de calcul
 		Et la forme d'onde est bientôt complète
 		Alors dessinée sur une frise de 300 points, la forme d'onde est jaune

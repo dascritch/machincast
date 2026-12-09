@@ -28,5 +28,5 @@ It asks GStreamer for the `spectrum` element, from the `gstreamer1.0-plugins-goo
 | --- | --- |
 | `manifest.json` | Hooks into `Machin_interface`. |
 | `src/machincast_rainbow_waveforms/__init__.py` | Through the « interface.wave_tint » point ([#807](https://github.com/dascritch/machincast/issues/807)), the frequency bands to measure and the colour of each column. |
-| `src/machincast_rainbow_waveforms/colours.py` | The three bands, from 0 to 250 Hz, from 250 Hz to 4 kHz and from 4 to 20 kHz, and the colour of a column from their levels. |
+| `src/machincast_rainbow_waveforms/colours.py` | The three bands, from 0 to 100 Hz, from 100 Hz to 1 kHz and from 1 to 20 kHz, and the colour of a column from their levels. |
 | `tests/` | Its scenarios, run by `bin/Machin dev-test`, after those of the core. |
