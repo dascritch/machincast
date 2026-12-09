@@ -5,7 +5,10 @@ The schedule of the programmes of the coming weeks, to display it in the studio,
 
 ## Exporting the schedule
 
-1. **Layout**: **By week**, the hour grid of the agenda of the intranet ([#715](https://github.com/dascritch/machincast/issues/715)), one column per day, from the first day of the week to the last, the hours on the left, each show at its hours and in its colour, each week on its own page in PDF; or **By day**, one table per day, with the start time, the end time and the show.
+1. **Layout**: **By week**, the hour grid of the agenda of the intranet ([#715](https://github.com/dascritch/machincast/issues/715)), one column per day, from the first day of the week to the last, the hours on the left, each show at its hours and in its colour, each week on its own page in PDF; **By day**, one table per day, with the start time, the end time and the show; or **Typical week**, the view of the same name of the calendar of the interface ([#757](https://github.com/dascritch/machincast/issues/757), [#817](https://github.com/dascritch/machincast/issues/817)): the whole grid on a single week, without dates, each recurring show and special on its days, with their recurrence when it is not every week, « even week » for instance.
+	The typical week is exported in HTML and PDF, not in CSV; it has no dates to choose, **From** and **To** are then greyed out, and it shows neither dated sessions, such as a special, nor cancelled sessions.
+	By week as in typical week, a day starts at the hour set by the station, midnight or 2 am, 4 am or 6 am: at 4 am, a show on Monday at 2 am is in the Sunday column ([#817](https://github.com/dascritch/machincast/issues/817)).
+	By day and in CSV, it is likewise in the Sunday day, and its « Day » column says Sunday, its hours staying those of the clock.
 	By week, each block only tells the name of the show; **Hours and priority in the blocks, by week**, unticked by default, adds its hours and its priority ([#717](https://github.com/dascritch/machincast/issues/717)).
 	By week, the HTML file is self-contained: it opens in a browser, or can be put on a website, with nothing else; a cancelled session is hatched there.
 2. **Names**: **Public names**, those announced on air, otherwise the internal name; or **Internal names**, those of the team.

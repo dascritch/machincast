@@ -193,6 +193,97 @@ Fonctionnalité: Le calendrier : le planning des semaines à venir, exporté pou
 		Et le fichier « planning.html » contient « <section class="semaine"><h2>Semaine du 06/12/2026</h2> »
 		Et le fichier « planning.html » contient « aria-label="samedi 12/12" »
 
+	Scénario: Un jour qui commence à 4 h : par semaine, la grille horaire part de 04:00, et une émission de 2 h est dans la colonne de la veille
+		https://github.com/dascritch/machincast/issues/817 : l'heure où commence un jour du calendrier, [grid] day_start,
+		vaut aussi pour l'export, comme pour l'interface et la page /calendar de l'intranet. PDF et HTML sortent du même
+		document.
+
+		Étant donné un jour du calendrier commence à 4 h
+		Et les événements :
+			| nom    | nom public | priorité | début            | fin              | jours |
+			| Aurore |            | special  | 2026-12-07 02:00 | 2026-12-07 03:00 |       |
+		Quand je choisis le format « HTML, pour une page web », du « 30/11/2026 » au « 13/12/2026 »
+		Et j'exporte le planning dans « planning.html »
+		Alors le fichier « planning.html » contient « y="0.0000%" dominant-baseline="hanging" text-anchor="end">04:00</text> »
+		Et le fichier « planning.html » contient « <svg class="bloc special" x="85.7143%" y="91.6667%" »
+
+	Scénario: Un jour qui commence à 4 h : par jour, une session de 2 h le lundi est du dimanche
+		https://github.com/dascritch/machincast/issues/817
+
+		Étant donné un jour du calendrier commence à 4 h
+		Et les événements :
+			| nom    | nom public | priorité | début            | fin              | jours |
+			| Aurore |            | special  | 2026-12-07 02:00 | 2026-12-07 03:00 |       |
+		Quand je choisis le format « HTML, pour une page web », du « 06/12/2026 » au « 06/12/2026 »
+		Et je choisis « Par jour »
+		Et j'exporte le planning dans « planning.html »
+		Alors le fichier « planning.html » contient « <h2>Dimanche 06/12/2026</h2> »
+		Et le fichier « planning.html » contient « Aurore »
+
+	Scénario: Un jour qui commence à 4 h : en CSV, la session de 2 h du lundi est du dimanche
+		https://github.com/dascritch/machincast/issues/817 : la colonne « Jour » est le jour du calendrier, l'heure de la
+		session reste celle de l'horloge.
+
+		Étant donné un jour du calendrier commence à 4 h
+		Et les événements :
+			| nom    | nom public | priorité | début            | fin              | jours |
+			| Aurore |            | special  | 2026-12-07 02:00 | 2026-12-07 03:00 |       |
+		Quand je choisis le format « CSV, pour un tableur », du « 30/11/2026 » au « 06/12/2026 »
+		Et j'exporte le planning dans « planning.csv »
+		Alors le fichier « planning.csv » est :
+			"""
+			Jour;Début;Fin;Émission;Priorité;Rediffusion du;Annulée;Couleur
+			2026-11-30;07:00;09:00;La matinale;Émission;;;
+			2026-12-01;20:00;22:00;La matinale;Émission;2026-11-30;;
+			2026-12-02;20:00;21:00;Sonia, la voix;Émission;;;
+			2026-12-05;21:00;22:00;Concert;Spécial;;;
+			2026-12-06;02:00;03:00;Aurore;Spécial;;;
+			"""
+
+	Scénario: En HTML, la semaine type : toute la grille, sans dates, chaque émission à ses jours
+		https://github.com/dascritch/machincast/issues/817 : la vue « Semaine type » de l'interface
+		(https://github.com/dascritch/machincast/issues/757) s'exporte aussi, en HTML et en PDF. Elle n'a pas de dates :
+		celles de la fenêtre ne se choisissent pas, et ne montre ni session datée, comme un spécial, ni session annulée.
+
+		Quand je choisis le format « HTML, pour une page web », du « 30/11/2026 » au « 13/12/2026 »
+		Et je choisis « Semaine type »
+		Alors les dates ne se choisissent pas
+		Quand j'exporte le planning dans « planning.html »
+		Alors le fichier « planning.html » contient « <section class="semaine"><h2>Semaine type</h2> »
+		Et le fichier « planning.html » contient « aria-label="lundi" »
+		Et le fichier « planning.html » ne contient pas « Semaine du »
+		Et le fichier « planning.html » ne contient pas « aria-label="lundi 30/11" »
+		Et le fichier « planning.html » contient « <span class="summary p-name">La matinale</span> »
+		Et le fichier « planning.html » contient « Sonia, la voix »
+		Et le fichier « planning.html » contient « Les ahuris »
+		Et le fichier « planning.html » ne contient pas « Concert »
+
+	Scénario: Un jour qui commence à 4 h : la semaine type part aussi de 04:00
+		https://github.com/dascritch/machincast/issues/817
+
+		Étant donné un jour du calendrier commence à 4 h
+		Quand je choisis le format « HTML, pour une page web », du « 30/11/2026 » au « 13/12/2026 »
+		Et je choisis « Semaine type »
+		Et j'exporte le planning dans « planning.html »
+		Alors le fichier « planning.html » contient « y="0.0000%" dominant-baseline="hanging" text-anchor="end">04:00</text> »
+
+	Scénario: En PDF, la semaine type s'imprime, comme le planning par semaine
+		https://github.com/dascritch/machincast/issues/817
+
+		Quand je choisis le format « PDF, pour l'imprimer », du « 30/11/2026 » au « 06/12/2026 »
+		Et je choisis « Semaine type »
+		Et j'exporte le planning dans « planning.pdf »
+		Alors le fichier « planning.pdf » est un PDF
+		Et « planning.pdf » est dans la liste des fichiers de MachinCast
+
+	Scénario: Les dates reviennent quand on quitte la semaine type
+		https://github.com/dascritch/machincast/issues/817
+
+		Quand je choisis le format « HTML, pour une page web », du « 30/11/2026 » au « 13/12/2026 »
+		Et je choisis « Semaine type »
+		Et je choisis « Par semaine »
+		Alors les dates se choisissent
+
 	Scénario: Sans les garder, la fenêtre propose de nouveau les réglages par défaut
 		Quand je choisis le format « CSV, pour un tableur », du « 07/12/2026 » au « 20/12/2026 »
 		Et je choisis « Noms internes »

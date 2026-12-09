@@ -151,6 +151,19 @@ def short_title(day: date) -> str:
 	)
 
 
+def _day_caption(day: date, *, dated: bool, short: bool = False) -> str:
+	"""Le nom d'un jour en tête de sa colonne : « lundi 30/11 », ou « mer. 18/11 » sur un écran étroit ; « lundi » et
+	« mer. » dans la semaine type, qui n'a pas de dates."""
+	if dated:
+		if short:
+			return short_title(day)
+		return day_title(day)
+	name = DAY_NAMES[day.weekday()]
+	if short:
+		return f"{name[:3]}."
+	return name
+
+
 def _percent(fraction: float) -> str:
 	return f"{fraction * 100:.4f}%"
 
@@ -370,10 +383,19 @@ def _now_line(days: list[date], now: datetime, day_start: int = 0) -> dict[str, 
 	}
 
 
-def week(found: list[dict[str, Any]], first: date, now: datetime, *, details: bool = False, day_start: int = 0) -> str:
+def week(
+	found: list[dict[str, Any]],
+	first: date,
+	now: datetime,
+	*,
+	details: bool = False,
+	day_start: int = 0,
+	dated: bool = True,
+) -> str:
 	"""La semaine de first en grille horaire, telle qu'elle est à now, à l'heure du poste ; avec details, chaque bloc
 	dit aussi ses heures et sa priorité ; ses jours commencent à day_start, minuit par défaut
-	(https://github.com/dascritch/machincast/issues/787). Du gabarit hour_grid.html.jinja
+	(https://github.com/dascritch/machincast/issues/787) ; sans dated, la semaine type, ses jours n'ont que leur nom
+	(https://github.com/dascritch/machincast/issues/817). Du gabarit hour_grid.html.jinja
 	(https://github.com/dascritch/machincast/issues/736)."""
 	days = []
 	for offset in range(WEEK):
@@ -384,8 +406,8 @@ def week(found: list[dict[str, Any]], first: date, now: datetime, *, details: bo
 	for index, day in enumerate(days):
 		day_list.append(
 			{
-				"title": day_title(day),
-				"short": short_title(day),
+				"title": _day_caption(day, dated=dated),
+				"short": _day_caption(day, dated=dated, short=True),
 				"today": _today_class(day, now, day_start),
 				"middle": _percent((index + 0.5) / WEEK),
 				"band": _band(index, day, found_blocks),
@@ -490,20 +512,42 @@ def weeks(
 	heading: Callable[[date], str],
 	*,
 	details: bool = False,
+	day_start: int | None = None,
 ) -> list[tuple[str, str]]:
 	"""Les semaines qui touchent les jours du premier au dernier, du premier jour de la semaine réglé au dernier
 	(https://github.com/dascritch/machincast/issues/762), chacune son titre (heading(premier jour)) et sa grille, avec
-	les sessions de ces jours seulement."""
+	les sessions de ces jours seulement : celles qui touchent la période du début du premier jour à celui qui suit le
+	dernier. Les jours commencent à day_start, par défaut l'heure réglée par [grid] day_start de ce binaire
+	(https://github.com/dascritch/machincast/issues/817)."""
+	hour = first_day.day_start()
+	if day_start is not None:
+		hour = day_start
+	period = (opening(first, hour), opening(last + ONE_DAY, hour))
 	entries = []
 	for session in sessions:
-		if first <= session.start.date() <= last:
+		if (session.end > period[0]) and (session.start < period[1]):
 			entries.append(session.entry())
 	found = []
 	start = first_day.start(first)
 	while start <= last:
-		found.append((heading(start), week(entries, start, OUTSIDE, details=details)))
+		found.append((heading(start), week(entries, start, OUTSIDE, details=details, day_start=hour)))
 		start += timedelta(days=WEEK)
 	return found
+
+
+def typical_week(
+	sessions: list[Exported], first: date, heading: str, *, details: bool = False, day_start: int | None = None
+) -> list[tuple[str, str]]:
+	"""La semaine type, en une seule grille : les sessions sur les sept jours de la semaine de first, que seuls les noms
+	des jours distinguent, sous ce titre (https://github.com/dascritch/machincast/issues/817). Les jours commencent à
+	day_start, par défaut l'heure réglée par [grid] day_start de ce binaire."""
+	hour = first_day.day_start()
+	if day_start is not None:
+		hour = day_start
+	entries = []
+	for session in sessions:
+		entries.append(session.entry())
+	return [(heading, week(entries, first_day.start(first), OUTSIDE, details=details, day_start=hour, dated=False))]
 
 
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg")

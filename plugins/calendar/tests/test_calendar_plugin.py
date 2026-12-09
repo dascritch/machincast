@@ -339,6 +339,18 @@ def says(context: Context, text: str) -> None:
 	assert text in _window(context).result.text(), _window(context).result.text()
 
 
+@then("les dates ne se choisissent pas")
+def no_dates(context: Context) -> None:
+	window = _window(context)
+	assert (not window.first.isEnabled()) and (not window.last.isEnabled())
+
+
+@then("les dates se choisissent")
+def dates(context: Context) -> None:
+	window = _window(context)
+	assert window.first.isEnabled() and window.last.isEnabled()
+
+
 @then("la présentation ne se choisit pas")
 def no_layout(context: Context) -> None:
 	assert not _window(context).layout_choice.isEnabled()

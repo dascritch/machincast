@@ -5,7 +5,10 @@ Menu **Plugins**, **Calendrier**.
 
 ## Exporter le planning
 
-1. **Présentation** : **Par semaine**, la grille horaire de l'agenda de l'intranet ([#715](https://github.com/dascritch/machincast/issues/715)), une colonne par jour, du premier jour de la semaine au dernier, les heures à gauche, chaque émission à ses heures et à sa couleur, chaque semaine sur sa page en PDF ; ou **Par jour**, un tableau par jour, avec l'heure de début, l'heure de fin et l'émission.
+1. **Présentation** : **Par semaine**, la grille horaire de l'agenda de l'intranet ([#715](https://github.com/dascritch/machincast/issues/715)), une colonne par jour, du premier jour de la semaine au dernier, les heures à gauche, chaque émission à ses heures et à sa couleur, chaque semaine sur sa page en PDF ; **Par jour**, un tableau par jour, avec l'heure de début, l'heure de fin et l'émission ; ou **Semaine type**, la vue du même nom du calendrier de l'interface ([#757](https://github.com/dascritch/machincast/issues/757), [#817](https://github.com/dascritch/machincast/issues/817)) : toute la grille sur une seule semaine, sans dates, chaque émission et chaque spécial récurrents à leurs jours, avec leur récurrence quand ce n'est pas chaque semaine, « semaine paire » par exemple.
+	La semaine type s'exporte en HTML et en PDF, pas en CSV ; elle n'a pas de dates à choisir, **Du** et **Au** sont alors grisés, et elle ne montre ni les sessions datées, comme un spécial, ni les sessions annulées.
+	Par semaine comme en semaine type, un jour commence à l'heure réglée par la station, minuit ou 2 h, 4 h ou 6 h : à 4 h, une émission du lundi à 2 h est dans la colonne du dimanche ([#817](https://github.com/dascritch/machincast/issues/817)).
+	Par jour et en CSV, elle est de même dans le jour du dimanche, et sa colonne « Jour » dit le dimanche, ses heures restant celles de l'horloge.
 	Par semaine, chaque bloc ne dit que le nom de l'émission ; **Heures et priorité dans les blocs, par semaine**, décochée par défaut, y ajoute ses heures et sa priorité ([#717](https://github.com/dascritch/machincast/issues/717)).
 	Par semaine, le fichier HTML est autonome : il s'ouvre dans un navigateur, ou se pose sur un site, sans rien d'autre ; une session annulée y est hachurée.
 2. **Noms** : **Noms publics**, ceux que l'antenne annonce, sinon le nom interne ; ou **Noms internes**, ceux de l'équipe.
