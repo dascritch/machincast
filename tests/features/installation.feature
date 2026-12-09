@@ -160,6 +160,8 @@ Fonctionnalité: Vérifications de l'installation
 		Alors install.sh vérifie l'antenne par « installation on-air » avant la première étape du service, et s'arrête si elle échoue
 
 	Scénario: L'unité du service lance Machin player sous le compte du service, par son PipeWire, et la relance après un plantage
+		https://github.com/dascritch/machincast/issues/514 : Machin player passe devant les autres applicatifs, en
+		processeur et en entrées-sorties, sans temps réel.
 		Quand je lance « python -m machincast.installation unit » avec la configuration de test
 		Alors la commande se termine sans erreur
 		Et l'unité a, dans la section « Unit » :
@@ -185,6 +187,11 @@ Fonctionnalité: Vérifications de l'installation
 			| RestartPreventExitStatus | 2                                       |
 			| KillSignal               | SIGTERM                                 |
 			| TimeoutStopSec           | 15                                      |
+			| Nice                     | -10                                     |
+			| IOSchedulingClass        | best-effort                             |
+			| IOSchedulingPriority     | 0                                       |
+			| CPUWeight                | 1000                                    |
+			| IOWeight                 | 1000                                    |
 			| SyslogIdentifier         | machincast                              |
 		Et l'unité a, dans la section « Install » :
 			| clé      | valeur            |
@@ -211,6 +218,11 @@ Fonctionnalité: Vérifications de l'installation
 			| ExecStart           | /usr/bin/pipewire                    |
 			| Restart             | on-failure                           |
 			| RestartSec          | 2                                    |
+			| Nice                | -10                                  |
+			| IOSchedulingClass   | best-effort                          |
+			| IOSchedulingPriority | 0                                   |
+			| CPUWeight           | 1000                                 |
+			| IOWeight            | 1000                                 |
 			| SyslogIdentifier    | machincast-pipewire                  |
 		Et l'unité a, dans la section « Install » :
 			| clé      | valeur            |
@@ -564,6 +576,10 @@ Fonctionnalité: Vérifications de l'installation
 			| WorkingDirectory | <répertoire>                  |
 			| StateDirectory   | machincast-tasks              |
 			| ExecStart        | <répertoire>/bin/Machin tasks |
+			| Nice             | 10                            |
+			| IOSchedulingClass | idle                         |
+			| CPUWeight        | 20                            |
+			| IOWeight         | 20                            |
 			| SyslogIdentifier | machincast-tasks              |
 		Et l'unité n'a pas de section « Install »
 
@@ -596,6 +612,10 @@ Fonctionnalité: Vérifications de l'installation
 			| WorkingDirectory  | <répertoire>                    |
 			| ExecStart         | <répertoire>/bin/Machin indexer |
 			| SuccessExitStatus | 3                               |
+			| Nice              | 10                              |
+			| IOSchedulingClass | idle                            |
+			| CPUWeight         | 20                              |
+			| IOWeight          | 20                              |
 			| SyslogIdentifier  | machincast-indexing             |
 		Et l'unité n'a pas de section « Install »
 
