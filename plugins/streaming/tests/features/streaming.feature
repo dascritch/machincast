@@ -43,6 +43,32 @@ Fonctionnalité: La diffusion de l'antenne en stream, vers un relais Icecast
 			| Ogg Vorbis | radio.ogg | application/ogg | un en-tête Ogg Vorbis        |
 			| AAC        | radio.aac | audio/aac       | une trame AAC ADTS           |
 
+	Scénario: Le flux garde le débit de l'antenne, même quand Machin player occupe Python
+		Un morceau encodé recueilli par du Python dans le fil du son attendait le verrou global de Python : la capture
+		prenait du retard, et le flux sautait des morceaux, haché. L'appsink les garde, et le fil de la destination vient
+		les prendre.
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et 4 fils Python qui occupent le processeur, comme un Machin player chargé
+		Quand la diffusion démarre
+		Et le relais reçoit un flux sur « /radio.mp3 », dont je compte les octets pendant 5 secondes
+		Alors il en a compté au moins 95 % de 5 secondes à 128 kb/s
+
+	Plan du scénario: La capture, en direct, et l'encodage, qui ne l'est pas, sont deux pipelines
+		https://github.com/dascritch/machincast/issues/811 : sous GStreamer 1.28 et PipeWire 1.6, un élément qui accumule
+		les tampons dans le pipeline en direct, l'encodeur ou un découpage en morceaux, faisait perdre jusqu'à 50 % du son
+		à la capture elle-même ; relié par proxysink et proxysrc, l'encodage reçoit tout. GStreamer 1.24 ne le fait pas :
+		le scénario vérifie la séparation. Le flux encodé sort par un tube, sans Python.
+		Étant donné la destination « principal », <format>, en CBR à 128 kb/s, vers le point « /<point> » du relais
+		Quand l'encodage de la destination « principal » démarre
+		Alors la capture passe par « audioconvert », « audioresample », « capsfilter », « proxysink », sans encodeur
+		Et l'encodage, à part, passe par « proxysrc », « queue », « audioconvert », « <encodeur> », jusqu'à « fdsink »
+
+		Exemples:
+			| format     | point     | encodeur   |
+			| MP3        | radio.mp3 | lamemp3enc |
+			| Ogg Vorbis | radio.ogg | vorbisenc  |
+			| AAC        | radio.aac | voaacenc   |
+
 	Scénario: Chaque destination active a son flux ; une destination inactive n'en a pas
 		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
 		Et la destination « mobile », AAC, en CBR à 48 kb/s, vers le point « /mobile.aac » du relais
@@ -68,7 +94,8 @@ Fonctionnalité: La diffusion de l'antenne en stream, vers un relais Icecast
 	Scénario: En Ogg, le titre est dans le flux : chaque sonore commence un nouveau flux chaîné, sans demander l'administration du relais
 		Étant donné la destination « principal », Ogg Vorbis, en VBR jusqu'à 160 kb/s, vers le point « /radio.ogg » du relais
 		Quand la diffusion démarre
-		Et un sonore commence, au texte public « Daft Punk – Around the World »
+		Alors le relais reçoit sur « /radio.ogg » un flux « application/ogg », au compte « source », mot de passe « hackme »
+		Quand un sonore commence, au texte public « Daft Punk – Around the World »
 		Alors le flux reçu sur « /radio.ogg » a bientôt un nouveau flux Ogg Vorbis au titre « Daft Punk – Around the World »
 		Et le relais n'a reçu aucune demande d'administration
 

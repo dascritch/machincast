@@ -8,6 +8,7 @@ du poste. Ses connexions vont à la base de test, jamais à celle de production.
 import json
 import os
 import re
+import threading
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
@@ -20,6 +21,7 @@ import machincast_streaming
 import pytest
 from machincast_streaming.card import DestinationCard
 from machincast_streaming.destinations import SCOPE, Destination, read_destinations, write_destinations
+from machincast_streaming.encoding import Encoding, Gst
 from machincast_streaming.streamer import Shared, Station
 from machincast_streaming.window import (
 	ADDRESS_COLUMN,
@@ -79,12 +81,21 @@ class Context:
 	pkcheck_arguments: Path | None = None
 	answers: dict[str, bool] = field(default_factory=dict)
 	"""Les réponses du scénario aux questions : « test », « action », « deletion »."""
+	busy: threading.Event | None = None
+	"""Arrête les fils qui occupent Python, comme un Machin player chargé."""
+	counted: int = 0
+	"""Ce que le relais avait reçu au début de la mesure du débit."""
+	encoding: Encoding | None = None
 
 
 @pytest.fixture
 def context(qtbot: QtBot) -> Iterator[Context]:
 	found = Context()
 	yield found
+	if found.busy is not None:
+		found.busy.set()
+	if found.encoding is not None:
+		found.encoding.stop()
 	if found.station is not None:
 		found.station.stop()
 	if found.card is not None:
@@ -177,6 +188,21 @@ def quick_reload(context: Context) -> None:
 	context.reload = 0.2
 
 
+def _burn(stopping: threading.Event) -> None:
+	while not stopping.is_set():
+		total = 0
+		for number in range(20000):
+			total += number * number
+
+
+@given(parsers.parse("{count:d} fils Python qui occupent le processeur, comme un Machin player chargé"))
+def busy_python(context: Context, count: int) -> None:
+	"""Ils se disputent le verrou global de Python avec la diffusion en stream."""
+	context.busy = threading.Event()
+	for _rank in range(count):
+		threading.Thread(target=_burn, args=(context.busy,), daemon=True).start()
+
+
 @given("l'antenne sur la sortie ALSA")
 def alsa(context: Context) -> None:
 	context.audio = Audio("alsa", "hw:0", "casque")
@@ -225,6 +251,80 @@ def broadcast_starts(empty_database: Connection, context: Context) -> None:
 def broadcast_stops(context: Context) -> None:
 	assert context.station is not None
 	context.station.stop()
+
+
+@when(parsers.parse("le relais reçoit un flux sur « {mount} », dont je compte les octets pendant {seconds:d} secondes"))
+def counting(context: Context, mount: str, seconds: int) -> None:
+	relay = _relay(context)
+	assert _soon(lambda: len(relay.received(mount)) > 0), f"rien sur {mount}"
+	context.counted = len(relay.received(mount))
+	time.sleep(seconds)
+	context.counted = len(relay.received(mount)) - context.counted
+
+
+@when(parsers.parse("l'encodage de la destination « {name} » démarre"))
+def encoding_starts(empty_database: Connection, context: Context, name: str) -> None:
+	for destination in read_destinations(empty_database, KEY):
+		if destination.name == name:
+			context.encoding = Encoding(destination, configuration_test().audio)
+	assert context.encoding is not None, name
+
+
+def _following(element: Gst.Element) -> Gst.Element | None:
+	"""L'élément qui suit, à travers les bins : leurs ghost pads ne sont que des passages."""
+	pad = element.get_static_pad("src")
+	if pad is None:
+		return None
+	peer = pad.get_peer()
+	while peer is not None:
+		owner = peer.get_parent()
+		if isinstance(owner, Gst.GhostPad):
+			# Le pad interne d'une ghost pad de sortie : la ghost pad mène à l'élément suivant.
+			peer = owner.get_peer()
+			continue
+		if isinstance(peer, Gst.GhostPad):
+			# La ghost pad d'entrée d'un bin : sa cible est le premier élément du bin.
+			peer = peer.get_target()
+			continue
+		if isinstance(owner, Gst.Element):
+			return owner
+		return None
+	return None
+
+
+def _chain_from(pipeline: Gst.Pipeline, first: str) -> list[str]:
+	"""Les fabriques des éléments, depuis le premier de cette fabrique, dans l'ordre où le son les traverse."""
+	found = None
+	elements = pipeline.iterate_recurse()
+	result, element = elements.next()
+	while result == Gst.IteratorResult.OK:
+		factory = element.get_factory()
+		if (factory is not None) and (factory.get_name() == first):
+			found = element
+		result, element = elements.next()
+	assert found is not None, first
+	chain = []
+	while found is not None:
+		factory = found.get_factory()
+		if factory is not None:
+			chain.append(factory.get_name())
+		found = _following(found)
+	return chain
+
+
+@then(parsers.re(r"la capture passe par (?P<names>«.+»), sans encodeur$"))
+def capture_chain(context: Context, names: str) -> None:
+	assert context.encoding is not None
+	chain = _chain_from(context.encoding.pipeline, "audioconvert")
+	assert chain == re.findall(r"« ([^»]+) »", names), chain
+
+
+@then(parsers.re(r"l'encodage, à part, passe par (?P<names>«.+»), jusqu'à « (?P<last>[^»]+) »$"))
+def encoding_chain(context: Context, names: str, last: str) -> None:
+	assert context.encoding is not None
+	chain = _chain_from(context.encoding.encoding, "proxysrc")
+	expected = re.findall(r"« ([^»]+) »", names)
+	assert (chain[: len(expected)], chain[-1]) == (expected, last), chain
 
 
 @when(parsers.parse("un sonore commence, au texte public « {text} »"))
@@ -316,6 +416,12 @@ def stream_start(context: Context, start: str) -> None:
 	if start == "un en-tête Ogg Vorbis":
 		assert data.startswith(b"OggS")
 		assert b"\x01vorbis" in data[:64]
+
+
+@then(parsers.parse("il en a compté au moins {share:d} % de {seconds:d} secondes à {bitrate:d} kb/s"))
+def kept_bitrate(context: Context, share: int, seconds: int, bitrate: int) -> None:
+	expected = bitrate * 1000 // 8 * seconds
+	assert context.counted * 100 >= expected * share, f"{context.counted} octets sur {expected} attendus"
 
 
 @then("le relais n'a plus de source")
