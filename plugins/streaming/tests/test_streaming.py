@@ -21,6 +21,7 @@ import machincast_streaming
 import pytest
 from machincast_streaming.card import DestinationCard
 from machincast_streaming.destinations import SCOPE, Destination, read_destinations, write_destinations
+from machincast_streaming.encoding import Encoding, Gst
 from machincast_streaming.streamer import Shared, Station
 from machincast_streaming.window import (
 	ADDRESS_COLUMN,
@@ -84,6 +85,7 @@ class Context:
 	"""Arrête les fils qui occupent Python, comme un Machin player chargé."""
 	counted: int = 0
 	"""Ce que le relais avait reçu au début de la mesure du débit."""
+	encoding: Encoding | None = None
 
 
 @pytest.fixture
@@ -92,6 +94,8 @@ def context(qtbot: QtBot) -> Iterator[Context]:
 	yield found
 	if found.busy is not None:
 		found.busy.set()
+	if found.encoding is not None:
+		found.encoding.stop()
 	if found.station is not None:
 		found.station.stop()
 	if found.card is not None:
@@ -256,6 +260,58 @@ def counting(context: Context, mount: str, seconds: int) -> None:
 	context.counted = len(relay.received(mount))
 	time.sleep(seconds)
 	context.counted = len(relay.received(mount)) - context.counted
+
+
+@when(parsers.parse("l'encodage de la destination « {name} » démarre"))
+def encoding_starts(empty_database: Connection, context: Context, name: str) -> None:
+	for destination in read_destinations(empty_database, KEY):
+		if destination.name == name:
+			context.encoding = Encoding(destination, configuration_test().audio)
+	assert context.encoding is not None, name
+
+
+def _following(element: Gst.Element) -> Gst.Element | None:
+	"""L'élément qui suit, à travers les bins : leurs ghost pads ne sont que des passages."""
+	pad = element.get_static_pad("src")
+	if pad is None:
+		return None
+	peer = pad.get_peer()
+	while peer is not None:
+		owner = peer.get_parent()
+		if isinstance(owner, Gst.GhostPad):
+			# Le pad interne d'une ghost pad de sortie : la ghost pad mène à l'élément suivant.
+			peer = owner.get_peer()
+			continue
+		if isinstance(peer, Gst.GhostPad):
+			# La ghost pad d'entrée d'un bin : sa cible est le premier élément du bin.
+			peer = peer.get_target()
+			continue
+		if isinstance(owner, Gst.Element):
+			return owner
+		return None
+	return None
+
+
+@then(parsers.re(r"son pipeline passe, depuis la capture, par (?P<names>«.+»)$"))
+def pipeline_order(context: Context, names: str) -> None:
+	assert context.encoding is not None
+	found = None
+	elements = context.encoding.pipeline.iterate_recurse()
+	result, element = elements.next()
+	while result == Gst.IteratorResult.OK:
+		factory = element.get_factory()
+		if (factory is not None) and (factory.get_name() == "audioconvert"):
+			found = element
+		result, element = elements.next()
+	assert found is not None
+	chain = []
+	while found is not None:
+		factory = found.get_factory()
+		if factory is not None:
+			chain.append(factory.get_name())
+		found = _following(found)
+	expected = re.findall(r"« ([^»]+) »", names)
+	assert chain[: len(expected)] == expected, chain
 
 
 @when(parsers.parse("un sonore commence, au texte public « {text} »"))

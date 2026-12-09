@@ -53,6 +53,20 @@ Fonctionnalité: La diffusion de l'antenne en stream, vers un relais Icecast
 		Et le relais reçoit un flux sur « /radio.mp3 », dont je compte les octets pendant 5 secondes
 		Alors il en a compté au moins 95 % de 5 secondes à 128 kb/s
 
+	Plan du scénario: Les horodatages de la capture sont refaits avant l'encodeur
+		https://github.com/dascritch/machincast/issues/811 : sans audiorate, l'encodeur MP3 de GStreamer 1.28 jetait 40 %
+		du son capté par PipeWire, et le flux était haché. GStreamer 1.24 ne le fait pas : le scénario vérifie la place
+		d'audiorate, entre la conversion et l'encodeur.
+		Étant donné la destination « principal », <format>, en CBR à 128 kb/s, vers le point « /<point> » du relais
+		Quand l'encodage de la destination « principal » démarre
+		Alors son pipeline passe, depuis la capture, par « audioconvert », « audioresample », « audiorate », « capsfilter », « queue », « <encodeur> »
+
+		Exemples:
+			| format     | point     | encodeur   |
+			| MP3        | radio.mp3 | lamemp3enc |
+			| Ogg Vorbis | radio.ogg | vorbisenc  |
+			| AAC        | radio.aac | voaacenc   |
+
 	Scénario: Chaque destination active a son flux ; une destination inactive n'en a pas
 		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
 		Et la destination « mobile », AAC, en CBR à 48 kb/s, vers le point « /mobile.aac » du relais

@@ -1,7 +1,9 @@
 """L'encodage du son de l'antenne pour une destination (https://github.com/dascritch/machincast/issues/386).
 
 Le pipeline capte le port de monitoring de la carte de l'antenne (machincast.antenna_port, comme le VU-mètre de Machin
-interface), le convertit en stéréo à RATE Hz, puis l'encode dans le format de la destination, jusqu'à un appsink. Ce
+interface), le convertit en stéréo à RATE Hz, refait ses horodatages (audiorate), puis l'encode dans le format de la
+destination, jusqu'à un appsink. Sans audiorate, l'encodeur MP3 de GStreamer 1.28 jetait 40 % du son capté par
+PipeWire : le flux était haché, et sa musique sautait en avant (https://github.com/dascritch/machincast/issues/811). Ce
 qu'il donne est gardé par l'appsink, sans Python dans le fil du son (Collected), et le fil de la destination le prend
 (pull) : un relais lent ou injoignable ne bloque jamais la capture. Au-delà de KEPT morceaux en attente, les plus
 anciens partent.
@@ -120,7 +122,7 @@ class Encoding:
 			raise EncodingFailed(str(error)) from None
 		try:
 			conversion = Gst.parse_bin_from_description(
-				f"audioconvert ! audioresample ! audio/x-raw,rate={RATE},channels=2 ! queue name=feed", True
+				f"audioconvert ! audioresample ! audiorate ! audio/x-raw,rate={RATE},channels=2 ! queue name=feed", True
 			)
 		except GLib.Error as error:
 			raise EncodingFailed(error.message) from None
@@ -138,7 +140,9 @@ class Encoding:
 
 	def _chain(self, title: str) -> Gst.Bin:
 		"""L'encodeur, son multiplexeur et l'appsink ; en Ogg, le titre en commentaire Vorbis."""
-		description = f"{encoder(self.destination)} ! appsink name=out sync=false max-buffers={KEPT} drop=true wait-on-eos=false"
+		description = (
+			f"{encoder(self.destination)} ! appsink name=out sync=false max-buffers={KEPT} drop=true wait-on-eos=false"
+		)
 		try:
 			chain = Gst.parse_bin_from_description(description, True)
 		except GLib.Error as error:
