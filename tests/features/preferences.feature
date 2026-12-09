@@ -287,6 +287,25 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Alors le voyant « Saturation » de l'antenne est caché dans l'onglet
 		Et le voyant « Blanc » de l'antenne est affiché dans l'onglet
 
+	Scénario: Le décompte du prochain sonore réglé dans les préférences va dans la section [interface], et l'onglet Antenne le suit aussitôt
+		https://github.com/dascritch/machincast/issues/793 : 10 secondes par défaut.
+
+		Étant donné les préférences seront réglées avec le décompte du prochain sonore « toujours »
+		Quand la fenêtre de l'interface s'ouvre
+		Alors l'onglet Antenne montre le décompte du prochain sonore à 10 secondes
+		Quand je choisis « Préférences de l'interface… » dans le menu « Fichier »
+		Alors le fichier de configuration contient la ligne « next_countdown = "always" »
+		Et l'onglet Antenne montre toujours le décompte du prochain sonore
+
+	Scénario: L'onglet Antenne s'ouvre avec le décompte du prochain sonore de la configuration
+		Étant donné le fichier de configuration de l'interface, avec :
+			"""
+			[interface]
+			next_countdown = 25
+			"""
+		Quand la fenêtre de l'interface s'ouvre
+		Alors l'onglet Antenne montre le décompte du prochain sonore à 25 secondes
+
 	# ─── Fenêtre des préférences ───────────────────────────────
 
 	Scénario: La page « Crossfades » montre les réglages, et donne ceux qui sont saisis
@@ -357,6 +376,19 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Quand j'y décoche la case du voyant « Saturation »
 		Et j'y clique sur « OK »
 		Alors elle a donné le voyant « Saturation » caché
+
+	Scénario: La page « Interface » règle le décompte du prochain sonore, toujours ou de 0 à 60 secondes
+		https://github.com/dascritch/machincast/issues/793
+		Quand la fenêtre des préférences s'ouvre sur le décompte du prochain sonore à 10 secondes
+		Alors elle montre le décompte du prochain sonore à « 10 s », de 0 à 60 secondes à la seconde, sans « toujours »
+		Quand j'y règle le décompte du prochain sonore à 25 secondes
+		Et j'y clique sur « OK »
+		Alors elle a donné le décompte du prochain sonore à 25 secondes
+		Quand la fenêtre des préférences s'ouvre sur le décompte du prochain sonore à 10 secondes
+		Et j'y coche « toujours » pour le décompte du prochain sonore
+		Alors son curseur du décompte du prochain sonore est inactif
+		Quand j'y clique sur « OK »
+		Alors elle a donné le décompte du prochain sonore toujours
 
 	Scénario: La page « Interface » montre les suggestions au lancement, et donne ce qui est coché
 		https://github.com/dascritch/machincast/issues/119

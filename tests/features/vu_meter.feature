@@ -27,7 +27,7 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 	Scénario: Le VU-mètre de l'onglet Antenne montre le niveau de chaque canal de l'antenne
 		Étant donné le signal de test « sinusoïde à -10 dB » sur l'antenne factice
 		Quand la fenêtre de l'interface s'ouvre
-		Alors le VU-mètre de l'antenne est intitulé « Antenne », avec l'infobulle « Port de monitoring : sortie factice, signal de test. Clic : écouter l'antenne en pré-écoute. »
+		Alors le VU-mètre de l'antenne est intitulé « ⛶ Antenne », avec l'infobulle « Port de monitoring : sortie factice, signal de test. Clic : écouter l'antenne en pré-écoute. »
 		Et le VU-mètre de l'antenne montre bientôt 2 canaux, entre -15 et -5 dB
 		Et la crête de chaque canal est au moins au niveau du VU
 		Et le VU-mètre de l'antenne est disponible
@@ -168,7 +168,7 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 
 		Étant donné la configuration audio sortie « alsa », avec le périphérique d'antenne « dummy »
 		Quand la fenêtre de l'interface s'ouvre
-		Alors le VU-mètre de l'antenne est intitulé « Antenne », avec l'infobulle « Port de monitoring : sortie factice, signal de test. Clic : écouter l'antenne en pré-écoute. »
+		Alors le VU-mètre de l'antenne est intitulé « ⛶ Antenne », avec l'infobulle « Port de monitoring : sortie factice, signal de test. Clic : écouter l'antenne en pré-écoute. »
 		Et le VU-mètre de l'antenne montre bientôt 2 canaux, entre -25 et -15 dB
 
 	Scénario: Sur l'entrée « sortie factice » d'une sortie PipeWire, le VU-mètre de l'antenne écoute la carte virtuelle
@@ -176,7 +176,7 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 
 		Étant donné la configuration audio sortie « pipewire », avec le périphérique d'antenne « dummy »
 		Quand la fenêtre de l'interface s'ouvre
-		Alors le VU-mètre de l'antenne est intitulé « Antenne », avec l'infobulle « Port de monitoring : PipeWire, MachinCast antenne factice. Clic : écouter l'antenne en pré-écoute. »
+		Alors le VU-mètre de l'antenne est intitulé « ⛶ Antenne », avec l'infobulle « Port de monitoring : PipeWire, MachinCast antenne factice. Clic : écouter l'antenne en pré-écoute. »
 
 	Scénario: Les préférences qui règlent l'antenne changent aussitôt le port du VU-mètre
 		Étant donné la configuration audio sortie « pipewire », sans périphérique d'antenne
@@ -184,7 +184,7 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 		Quand la fenêtre de l'interface s'ouvre
 		Alors la zone du VU-mètre de l'antenne est grisée, avec l'infobulle « Indisponible : périphérique de l'antenne à renseigner. »
 		Quand je choisis « Paramètres du service… » dans le menu « Fichier »
-		Alors le VU-mètre de l'antenne est intitulé « Antenne », avec l'infobulle « Port de monitoring : PipeWire, carte-2. Clic : écouter l'antenne en pré-écoute. »
+		Alors le VU-mètre de l'antenne est intitulé « ⛶ Antenne », avec l'infobulle « Port de monitoring : PipeWire, carte-2. Clic : écouter l'antenne en pré-écoute. »
 		Et l'infobulle du VU-mètre de l'antenne ne dit plus « Indisponible : périphérique de l'antenne à renseigner. »
 
 	Scénario: Un port de monitoring qui ne s'ouvre pas est signalé, puis réessayé

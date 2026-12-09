@@ -384,6 +384,20 @@ def defects(context: Context, start: str, end: str) -> None:
 	assert (crossfades.start, crossfades.end) == expected_list
 
 
+@then(
+	parsers.re(
+		r"l'onglet Antenne montre le décompte du prochain sonore (?:les (?P<seconds>\d+) dernières secondes|toujours)$"
+	)
+)
+def next_countdown(context: Context, seconds: str | None) -> None:
+	"""https://github.com/dascritch/machincast/issues/793"""
+	assert context.configuration is not None
+	expected = None
+	if seconds is not None:
+		expected = int(seconds)
+	assert context.configuration.interface.next_countdown == expected
+
+
 @then(parsers.parse("les fiches chargent {rows:d} lignes à la fois"))
 def table_rows(context: Context, rows: int) -> None:
 	assert context.configuration is not None

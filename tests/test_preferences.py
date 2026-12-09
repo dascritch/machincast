@@ -694,6 +694,68 @@ def adjusted_clipping(interface: Context, state: str) -> None:
 	interface.adjusted_clipping = state == "affiché"
 
 
+@given(parsers.parse("les préférences seront réglées avec le décompte du prochain sonore « toujours »"))
+def adjusted_countdown(interface: Context) -> None:
+	"""https://github.com/dascritch/machincast/issues/793"""
+	interface.adjusted_countdown = (None,)
+
+
+@then(
+	parsers.re(
+		r"l'onglet Antenne montre (?:toujours le décompte du prochain sonore|le décompte du prochain sonore à (?P<seconds>\d+) secondes)$"
+	)
+)
+def home_countdown(interface: Context, seconds: str | None) -> None:
+	expected = None
+	if seconds is not None:
+		expected = int(seconds)
+	assert window(interface).home.next_countdown == expected
+
+
+@when(parsers.parse("la fenêtre des préférences s'ouvre sur le décompte du prochain sonore à {seconds:d} secondes"))
+def open_on_countdown(opened: Opened, parent: QWidget, seconds: int) -> None:
+	all_ = Settings(Crossfades(), None, TEST_PREVIEW, next_countdown=seconds)
+	opened.window = PreferencesWindow(all_, "dummy", parent, kind=preferences.INTERFACE)
+
+
+@then(
+	parsers.parse(
+		"elle montre le décompte du prochain sonore à « {value} », de 0 à 60 secondes à la seconde, sans « toujours »"
+	)
+)
+def countdown_shown(opened: Opened, value: str) -> None:
+	ui = the_window(opened).ui
+	assert ui.next_countdown_value.text() == value
+	assert (ui.next_countdown.minimum(), ui.next_countdown.maximum(), ui.next_countdown.singleStep()) == (0, 60, 1)
+	assert ui.next_countdown.isEnabled()
+	assert not ui.next_countdown_always.isChecked()
+	assert ui.next_countdown_always.text() == "toujours"
+
+
+@when(parsers.parse("j'y règle le décompte du prochain sonore à {seconds:d} secondes"))
+def set_countdown(opened: Opened, seconds: int) -> None:
+	the_window(opened).ui.next_countdown.setValue(seconds)
+
+
+@when("j'y coche « toujours » pour le décompte du prochain sonore")
+def countdown_always(opened: Opened) -> None:
+	the_window(opened).ui.next_countdown_always.setChecked(True)
+
+
+@then("son curseur du décompte du prochain sonore est inactif")
+def countdown_inactive(opened: Opened) -> None:
+	assert not the_window(opened).ui.next_countdown.isEnabled()
+
+
+@then(parsers.re(r"elle a donné le décompte du prochain sonore (?:toujours|à (?P<seconds>\d+) secondes)$"))
+def given_countdown(opened: Opened, seconds: str | None) -> None:
+	assert opened.provided_list is not None
+	expected = None
+	if seconds is not None:
+		expected = int(seconds)
+	assert opened.provided_list.next_countdown == expected
+
+
 @then(parsers.re(r"les préférences ont montré le voyant « Saturation » (?P<state>affiché|caché)"))
 def shown_clipping(interface: Context, state: str) -> None:
 	assert interface.shown_clippings == [state == "affiché"]

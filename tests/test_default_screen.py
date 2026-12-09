@@ -17,8 +17,8 @@ from typing import Any
 
 import psycopg
 import pytest
-from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QFontInfo, QGuiApplication, QImage, QStandardItemModel
+from PySide6.QtCore import QPoint, QRect, Qt
+from PySide6.QtGui import QColor, QFontInfo, QGuiApplication, QImage, QPalette, QStandardItemModel
 from PySide6.QtWidgets import QGroupBox, QLabel, QMenu, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
@@ -32,7 +32,7 @@ from machincast.audio import Device
 from machincast.clock import FixedClock
 from machincast.configuration import PROJECT_DIRECTORY, Audio
 from machincast.database import Role, open_connection
-from machincast.interface import dialogs, expandable
+from machincast.interface import cartouche, dialogs, expandable
 from machincast.interface.application import translate
 from machincast.interface.default_screen import DefaultScreen
 from machincast.interface.error import UnreachableDatabaseWindow
@@ -837,13 +837,13 @@ def healthy(context: Context, text: str) -> None:
 	)
 )
 def progress(context: Context, qtbot: QtBot, soon: str | None, text: str, value: str | None) -> None:
-	"""Sur la barre de progression d'un stream, ou sous la frise d'un fichier
-	(https://github.com/dascritch/machincast/issues/230) : le texte montré, et la part jouée."""
+	"""Dans le cartouche d'un stream (https://github.com/dascritch/machincast/issues/793), ou au milieu de la frise d'un
+	fichier (https://github.com/dascritch/machincast/issues/230) : le texte montré, et la part jouée."""
 	opened = screen(context)
 
 	def shows() -> str:
-		if opened.ui.ongoing_progress.isVisibleTo(opened):
-			return opened.ui.ongoing_progress.text()
+		if opened.ui.ongoing_cartouche_place.isVisibleTo(opened):
+			return opened.ongoing_cartouche.text
 		return opened.ongoing_timeline.legend
 
 	if soon:
@@ -851,6 +851,16 @@ def progress(context: Context, qtbot: QtBot, soon: str | None, text: str, value:
 	assert shows() == text
 	if value is not None:
 		assert opened.ongoing_progress == int(value), opened.ongoing_progress
+
+
+@then(parsers.re(r"le sonore en cours ne montre aucun temps qui reste(?P<zero>, à 0 %)?$"))
+def no_time_left(context: Context, zero: str | None) -> None:
+	"""Ni cartouche, ni frise : sans sonore, rien ne reste (https://github.com/dascritch/machincast/issues/793)."""
+	opened = screen(context)
+	assert not opened.ui.ongoing_cartouche_place.isVisibleTo(opened)
+	assert not opened.ongoing_timeline.isVisibleTo(opened)
+	if zero is not None:
+		assert opened.ongoing_progress == 0
 
 
 AIRPLAY = (screen_module.ON_AIR, screen_module.PLAYED)
@@ -938,51 +948,60 @@ def _red(image: QImage, x: int, y: int) -> bool:
 	return (color.red() > 180) and (color.green() < 90) and (color.blue() < 90)
 
 
-def _outlined(context: Context, qtbot: QtBot, titles: set[str]) -> None:
-	"""Les lignes de ces titres, à la suite, sont entourées d'un seul liseré rouge : en haut de la première, en bas de
-	la dernière, à gauche ; ni entre elles, ni au milieu d'une ligne, ni autour des autres lignes."""
+def _cell_colour(image: QImage, rect: QRect, ratio: float) -> QColor:
+	"""Le fond d'une cellule, près de son coin en haut à droite, loin de son texte."""
+	return image.pixelColor(round((rect.right() - 3) * ratio), round((rect.top() + 3) * ratio))
+
+
+def _close(first: QColor, second: QColor) -> bool:
+	return (
+		max(abs(first.red() - second.red()), abs(first.green() - second.green()), abs(first.blue() - second.blue()))
+		<= 8
+	)
+
+
+def _playing_rows(context: Context, qtbot: QtBot) -> dict[str, bool]:
+	"""Pour chaque titre du tableau, s'il a l'allure d'un sonore en lecture : « Fin », « Durée » et « Incident » sur
+	fond rouge, « Artiste » à « Banque » sur le fond du texte du tableau, « Début » sur aucun des deux
+	(https://github.com/dascritch/machincast/issues/793). Une ligne à moitié ainsi lève une erreur."""
+	_shown_screen(context, qtbot)
 	opened = screen(context)
-	opened.resize(1400, 900)
-	opened.show()
-	settle(qtbot)
 	table_view = opened.ui.sounds_table
 	model = opened.sounds_model
 	image = table_view.viewport().grab().toImage()
 	ratio = image.devicePixelRatio()
-	ringed = []
+	text = table_view.palette().color(QPalette.ColorRole.Text)
+	red = QColor(screen_module.ON_AIR_RED)
+	found = {}
 	for row in range(model.rowCount()):
-		ringed.append(model.index(row, 4).data() in titles)
-	assert sum(ringed) == len(titles), ringed
-	for row in range(model.rowCount()):
-		first = table_view.visualRect(model.index(row, 0))
-		middle = round(first.center().x() * ratio)
-		top = round(first.top() * ratio)
-		bottom = round(first.bottom() * ratio)
-		centre = round(first.center().y() * ratio)
-		above = (row > 0) and (ringed[row - 1])
-		below = (row < model.rowCount() - 1) and (ringed[row + 1])
-		assert _red(image, middle, top) == ((ringed[row]) and (not above)), (row, "haut")
-		assert _red(image, middle, top + round(1 * ratio)) == ((ringed[row]) and (not above)), (row, "haut, 2 px")
-		assert _red(image, middle, bottom) == ((ringed[row]) and (not below)), (row, "bas")
-		assert _red(image, middle, bottom - round(1 * ratio)) == ((ringed[row]) and (not below)), (row, "bas, 2 px")
-		assert _red(image, round(first.left() * ratio), centre) == ringed[row], (row, "gauche")
-		assert not _red(image, middle, top + round(3 * ratio)), (row, "dedans")
-		assert not _red(image, middle, bottom - round(3 * ratio)), (row, "dedans, en bas")
-		assert not _red(image, middle, centre), (row, "milieu")
-
-
-@then(parsers.parse("seule la ligne « {title} » du tableau des sonores est entourée d'un liseré rouge de 2 px"))
-def outlined(context: Context, qtbot: QtBot, title: str) -> None:
-	_outlined(context, qtbot, {title})
+		looks = []
+		for column, (key, _title) in enumerate(screen_module.DefaultScreen.AIRPLAY_COLUMNS):
+			colour = _cell_colour(image, table_view.visualRect(model.index(row, column)), ratio)
+			if key in screen_module.RED_COLUMNS:
+				looks.append(_close(colour, red))
+			if key in screen_module.INVERTED_COLUMNS:
+				looks.append(_close(colour, text))
+			if key == "start":
+				assert (not _close(colour, red)) and (not _close(colour, text)), (row, "début")
+		assert len(set(looks)) == 1, (row, looks)
+		found[str(model.index(row, 4).data())] = looks[0]
+	return found
 
 
 @then(
-	parsers.parse(
-		"les lignes « {first} » et « {second} » du tableau des sonores sont entourées d'un même liseré rouge de 2 px"
+	parsers.re(
+		r"(?:seule )?(?:la ligne|les lignes) (?P<titles>«.+») du tableau des sonores (?:est|sont) en lecture :"
+		r" Fin, Durée et Incident en blanc sur rouge, Artiste à Banque inversées$"
 	)
 )
-def outlined_together(context: Context, qtbot: QtBot, first: str, second: str) -> None:
-	_outlined(context, qtbot, {first, second})
+def playing_rows(context: Context, qtbot: QtBot, titles: str) -> None:
+	expected = set(re.findall(r"« ([^»]+) »", titles))
+	found = _playing_rows(context, qtbot)
+	playing = set()
+	for title, looks in found.items():
+		if looks:
+			playing.add(title)
+	assert playing == expected, found
 
 
 @when(parsers.parse("j'ouvre dans les sonores à venir la cellule « {text} »"))
@@ -1039,6 +1058,100 @@ def counter_hour(context: Context, family: str) -> None:
 			digits.append((run.families()[0], run.bold()))
 	for found in digits:
 		assert found == (family, True), digits
+
+
+# ─── Témoins et décompte (https://github.com/dascritch/machincast/issues/793) ───
+
+
+@given(parsers.parse("le prochain sonore est le stream « {title} » dans « {event} », estimé à {start}"))
+def next_stream_at(context: Context, title: str, event: str, start: str) -> None:
+	context.next_ = {
+		"sound_id": 8,
+		"type": "stream",
+		"artist": None,
+		"title": title,
+		"event": event,
+		"estimated_start": a(start).isoformat(),
+		"duration": None,
+		"estimated_end": None,
+		"location": address(title),
+		"healthy": None,
+	}
+	publish(context)
+
+
+COUNTDOWNS = {"10 secondes": 10, "0 seconde": 0, "toujours": None}
+
+
+@given(parsers.parse("le décompte du prochain sonore réglé à {setting}"))
+def countdown_setting(monkeypatch: pytest.MonkeyPatch, setting: str) -> None:
+	monkeypatch.setattr(screen_module, "NEXT_COUNTDOWN", COUNTDOWNS[setting])
+
+
+@when(parsers.parse("la fenêtre donne à l'onglet Antenne le témoin « {mark} »"))
+def give_mark(context: Context, mark: str) -> None:
+	screen(context).mark_on_air(mark)
+
+
+@then(parsers.parse("la colonne de l'antenne s'intitule « {title} »"))
+def on_air_title(context: Context, title: str) -> None:
+	assert screen(context).ui.on_air_column.title() == title
+
+
+@then(parsers.parse("les zones de l'onglet Antenne s'intitulent bientôt « {ongoing} », « {on_air} » et « {next_} »"))
+def zone_titles(context: Context, qtbot: QtBot, ongoing: str, on_air: str, next_: str) -> None:
+	ui = screen(context).ui
+
+	def titles() -> tuple[str, str, str]:
+		return (ui.ongoing_frame.title(), ui.on_air_column.title(), ui.next_frame.title())
+
+	wait(qtbot, lambda: titles() == (ongoing, on_air, next_))
+
+
+@then(
+	parsers.re(
+		r"le décompte du prochain sonore est (?P<soon>bientôt )?« (?P<text>[^»]*?) ?»,"
+		r" (?P<where>au milieu de sa frise|dans un cartouche à part)$"
+	)
+)
+def next_countdown(context: Context, qtbot: QtBot, soon: str | None, text: str, where: str) -> None:
+	opened = screen(context)
+
+	def shown() -> tuple[str, str, bool]:
+		return (
+			opened.next_timeline.legend,
+			opened.next_cartouche.text,
+			opened.ui.next_cartouche_place.isVisibleTo(opened),
+		)
+
+	expected = (text, "", False)
+	if where == "dans un cartouche à part":
+		expected = ("", text, True)
+	if text == "":
+		expected = ("", "", False)
+	if soon:
+		wait(qtbot, lambda: shown() == expected)
+	assert shown() == expected, shown()
+
+
+@then(
+	parsers.re(
+		r"les chiffres du cartouche du (?P<which>sonore en cours|prochain sonore) sont dans la police « (?P<family>[^»]+) »,"
+		r" en italique et en gras$"
+	)
+)
+def cartouche_font(context: Context, which: str, family: str) -> None:
+	opened = screen(context)
+	shown = opened.next_cartouche
+	if which == "sonore en cours":
+		shown = opened.ongoing_cartouche
+	digits = []
+	for text, run in cartouche.runs(shown.text, shown.font()):
+		if text[:1].isdigit():
+			digits.append((run.families()[0], run.italic(), run.bold()))
+	assert digits != []
+	for found in digits:
+		assert found == (family, True, True), digits
 
 
 @then(parsers.parse("la pré-écoute du sonore {sound:d} a été demandée"))
@@ -1360,7 +1473,7 @@ def _timeline(context: Context, which: str) -> Timeline:
 @then(
 	parsers.re(
 		r"le (?P<which>sonore en cours|prochain sonore) a une frise(?P<without_head>, sans tête de lecture)?"
-		r"(?P<without_bar>, sans barre de progression)?$"
+		r"(?P<without_bar>, sans cartouche à part)?$"
 	)
 )
 def has_timeline(context: Context, qtbot: QtBot, which: str, without_head: str | None, without_bar: str | None) -> None:
@@ -1368,19 +1481,17 @@ def has_timeline(context: Context, qtbot: QtBot, which: str, without_head: str |
 	timeline = _timeline(context, which)
 	wait(qtbot, lambda: timeline.isVisibleTo(opened))
 	if without_bar is not None:
-		assert not opened.ui.ongoing_progress.isVisibleTo(opened)
+		assert not opened.ui.ongoing_cartouche_place.isVisibleTo(opened)
 	if without_head is not None:
 		assert timeline.head is None
 
 
-@then(
-	parsers.re(r"le (?P<which>sonore en cours|prochain sonore) (?:a une barre de progression, sans|n'a pas de) frise")
-)
+@then(parsers.re(r"le (?P<which>sonore en cours|prochain sonore) (?:a un cartouche, sans|n'a pas de) frise"))
 def without_timeline(context: Context, which: str) -> None:
 	opened = screen(context)
 	assert not _timeline(context, which).isVisibleTo(opened)
 	if which == "sonore en cours":
-		assert opened.ui.ongoing_progress.isVisibleTo(opened)
+		assert opened.ui.ongoing_cartouche_place.isVisibleTo(opened)
 
 
 @then(parsers.parse("la frise du sonore en cours montre bientôt les zones :"))
@@ -1878,25 +1989,14 @@ def no_live_label(context: Context, qtbot: QtBot) -> None:
 	assert not any(found), found
 
 
-def _ringed(context: Context, qtbot: QtBot, title: str) -> bool:
-	"""Le bord gauche de la ligne du titre, à mi-hauteur, est-il rouge ?"""
-	_shown_screen(context, qtbot)
-	table_view = screen(context).ui.sounds_table
-	model = screen(context).sounds_model
-	rows = []
-	for row in range(model.rowCount()):
-		if model.index(row, 4).data() == title:
-			rows.append(row)
-	(row,) = rows
-	image = table_view.viewport().grab().toImage()
-	ratio = image.devicePixelRatio()
-	first = table_view.visualRect(model.index(row, 0))
-	return _red(image, round(first.left() * ratio), round(first.center().y() * ratio))
+@given("l'airplay de l'onglet Antenne relu toutes les 0,1 seconde")
+def quick_recheck(monkeypatch: pytest.MonkeyPatch) -> None:
+	monkeypatch.setattr(screen_module, "AIRPLAY_RECHECK", 100)
 
 
-@then(parsers.parse("la ligne « {title} » du tableau des sonores n'est bientôt plus entourée du liseré rouge"))
-def no_longer_ringed(context: Context, qtbot: QtBot, title: str) -> None:
-	wait(qtbot, lambda: not _ringed(context, qtbot, title))
+@then(parsers.parse("la ligne « {title} » du tableau des sonores n'est bientôt plus en lecture"))
+def no_longer_playing(context: Context, qtbot: QtBot, title: str) -> None:
+	wait(qtbot, lambda: not _playing_rows(context, qtbot)[title])
 
 
 @then(parsers.re(r"les titres du tableau des sonores sont (?P<titles>«.+»)"))

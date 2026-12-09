@@ -6,7 +6,7 @@ Les étapes de la fenêtre, des fiches, des menus et des éléments en base sont
 from pathlib import Path
 from xml.etree import ElementTree
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QColor, QIcon, QImage, QPalette
 from PySide6.QtWidgets import QApplication
 from pytest_bdd import parsers, scenarios, then, when
@@ -102,6 +102,22 @@ def theme(qapp: QApplication, origin_palette: None, colour: str) -> None:
 	palette = QPalette(qapp.palette())
 	palette.setColor(QPalette.ColorRole.WindowText, QColor(colour))
 	qapp.setPalette(palette)
+
+
+@when(parsers.parse("le thème de l'application écrit en {colour}, et en {greyed} ce qui est inactif"))
+def theme_greyed(qapp: QApplication, origin_palette: None, colour: str, greyed: str) -> None:
+	palette = QPalette(qapp.palette())
+	palette.setColor(QPalette.ColorRole.WindowText, QColor(colour))
+	palette.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, QColor(greyed))
+	qapp.setPalette(palette)
+
+
+@then(parsers.parse("l'icône « {category} » inactive de l'application est dessinée en {colour}"))
+def disabled_follows_theme(qapp: QApplication, category: str, colour: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/793"""
+	name = _icon_name(category)
+	greyed = icons.icon(name).pixmap(QSize(SIZE, SIZE), QIcon.Mode.Disabled).toImage()
+	assert greyed.convertToFormat(QImage.Format.Format_ARGB32) == image(icons.icon(name, QColor(colour)))
 
 
 @then(parsers.parse("l'icône « {category} » de l'application est dessinée en {colour}"))

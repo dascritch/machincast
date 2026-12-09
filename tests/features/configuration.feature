@@ -302,6 +302,34 @@ Fonctionnalité: Fichier de configuration
 		Quand je charge la configuration
 		Alors les fiches chargent 250 lignes à la fois
 
+	# ─── Décompte du prochain sonore (https://github.com/dascritch/machincast/issues/793) ───
+
+	Plan du scénario: La clé interface.next_countdown donne le décompte du prochain sonore, 10 secondes sans elle
+		Étant donné une configuration valide où la clé "interface.next_countdown" <clé>
+		Quand je charge la configuration
+		Alors l'onglet Antenne montre le décompte du prochain sonore <décompte>
+
+		Exemples:
+			| clé            | décompte                     |
+			| est absente    | les 10 dernières secondes    |
+			| vaut 0         | les 0 dernières secondes     |
+			| vaut 60        | les 60 dernières secondes    |
+			| vaut "always"  | toujours                     |
+
+	Plan du scénario: Un décompte du prochain sonore invalide est refusé
+		Étant donné une configuration valide où la clé "interface.next_countdown" vaut <valeur>
+		Quand je charge la configuration
+		Alors le chargement échoue avec un message qui mentionne "interface.next_countdown"
+		Et le message mentionne "ni un nombre de secondes de 0 à 60, ni « always »"
+
+		Exemples:
+			| valeur  |
+			| 61      |
+			| -1      |
+			| 2.5     |
+			| "10"    |
+			| true    |
+
 	Scénario: Sans clé database.retention, la durée de péremption est de 60 jours
 		Étant donné une configuration valide où la clé "database.retention" est absente
 		Quand je charge la configuration
