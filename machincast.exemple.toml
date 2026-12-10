@@ -57,7 +57,7 @@ html = "sorties/airplay.html"
 hide = false
 # Text shown on the public outputs instead of the hidden artist and title, when the current event has no public
 # name. 255 characters at most.
-public_text = "Radio FMR"
+public_text = "Radio operated with MachinCast"
 
 [player]
 # State socket of Machin player, read by the interface. Optional: by default /run/machincast/lecture.sock with
