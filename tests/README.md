@@ -24,6 +24,7 @@ Un dossier se lance seul par `pytest tests/<dossier>`.
 
 Relevés sur l'exécuteur GitHub, Ubuntu 26.04 en conteneur sans carte son, au [run 49159406985](https://github.com/dascritch/machincast/actions/runs/49159406985), avant le rangement.
 Les causes n'ont pas été cherchées.
+Leur correction est suivie par [#835](https://github.com/dascritch/machincast/issues/835).
 Aucun de ces tests ne porte de marqueur `xfail` : un échec doit rester visible là où il se produit.
 
 ### `poste/test_calendar.py` : 2 tests sur 59
