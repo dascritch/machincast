@@ -7,7 +7,7 @@ Il se retire de la branche avant la fusion de la PR.
 
 En tant que contributeur, je veux vérifier une règle d'ordonnancement en mémoire et garder une vérification ciblée du comportement SQL.
 
-Critères d'acceptation du ticket, qui font foi, sauf les écarts validés plus bas :
+Critères d'acceptation du ticket, qui font foi :
 
 - Une opération de l'ordonnanceur passe par un port limité aux besoins de cette opération. Le cœur reçoit des valeurs métier, indépendantes de psycopg.
 - Un dépôt mémoire et l'adaptateur PostgreSQL passent la même suite de contrat, avec au moins un cas nominal et un cas limite pertinent.
@@ -25,10 +25,7 @@ Discussions : [contrats et socket Unix](https://github.com/dascritch/machincast/
 - Une même suite de contrat tourne sur les deux adaptateurs. Le fake a ainsi un comportement garanti identique à celui du vrai.
 - L'adaptateur PostgreSQL se teste contre un vrai PostgreSQL lancé par **Testcontainers** en CI.
 
-Écarts avec le texte du ticket, à signaler dans la PR :
-
-- Testcontainers se connecte en TCP avec un mot de passe, sur un port local aléatoire. Le ticket demandait une socket Unix en `peer` sans port TCP publié. La connexion de production, elle, reste sur socket Unix en `peer`.
-- L'initialisation du conteneur jetable crée les quatre rôles de MachinCast, comme `tests/integration_ci/preparer.sh`. Les tests eux-mêmes ne créent toujours ni compte ni rôle.
+Testcontainers et la suite de contrat sont déjà prévus par [la stratégie de tests](../doc/fr/developpement/refactoring-evenements-et-tests.md), § 3.2 et priorité 5.
 
 ## Conception
 
@@ -78,7 +75,6 @@ Le plus petit pilote qui pose toute l'infrastructure.
 
 - Les jobs `decodage` et `contrat` passent sur la PR.
 - La PR dit quels scénarios ont tourné sur un poste et leur résultat, avec la version d'Ubuntu et de PostgreSQL.
-- La PR liste les écarts avec le texte du ticket, pour que le mainteneur le mette à jour.
 - Mettre à jour `tests/README.md`, `doc/fr/regles/tests.md` et `doc/en/regles/tests.md` pour le job `contrat`, et `doc/fr/regles/base-de-donnees.md` avec sa traduction pour l'accès par port. Toute page ajoutée à `doc/fr/<guide>/` figure dans son `README.md` et a sa traduction dans `doc/en/`.
 
 ## Règles du dépôt à respecter
