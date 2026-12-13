@@ -31,7 +31,11 @@ Testcontainers et la suite de contrat sont déjà prévus par [la stratégie de 
 
 Repository découpé selon le besoin, jamais un CRUD générique par table.
 
-- **Un port par consommateur et par sujet**, un `Protocol` typé : pour cette tranche, le port de l'opération choisie. Les tranches suivantes ajoutent des ports de même forme, par exemple la lecture de la grille et le catalogue des sonores.
+- **Les noms du [mémo de découplage](../doc/fr/developpement/memo-decouplage-ports-adaptateurs.md) et de [la stratégie de tests](../doc/fr/developpement/refactoring-evenements-et-tests.md)** :
+	- le port de cette tranche est `ScheduleRepository`, un `Protocol` typé, limité ici à l'opération choisie ;
+	- son adaptateur PostgreSQL est `PostgresRepository` ;
+	- son fake est `InMemoryRepository`.
+	[#772](https://github.com/dascritch/machincast/issues/772) étendra `ScheduleRepository` et ajoutera `SoundRepository` et `AirplayRepository`, de même forme.
 - **Des valeurs métier en sortie** : dataclasses gelées, jamais de ligne psycopg.
 - **La transaction sur le port** : l'ordonnanceur ouvre 9 transactions pour des lectures cohérentes. Le port expose un `transaction()` en gestionnaire de contexte ; le fake le simule.
 - **L'adaptateur PostgreSQL commence en façade** : il délègue aux fonctions existantes (`queries`, `banks`, `sequences`, `shared/grid`). Le SQL ne change pas dans cette tranche.
@@ -40,7 +44,7 @@ Repository découpé selon le besoin, jamais un CRUD générique par table.
 
 ## Choix de l'opération
 
-`banks.has_no_repeat` (`src/machincast/player/banks.py`), la règle « ne pas répéter une banque » :
+`banks.has_no_repeat` (`src/machincast/player/banks.py`), la règle « ne pas répéter une banque », qui devient une méthode de `ScheduleRepository` :
 
 - une seule requête, `queries.no_repeat_bank` ;
 - un cas nominal, une banque marquée ;
