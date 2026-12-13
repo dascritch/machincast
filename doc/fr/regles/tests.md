@@ -20,6 +20,17 @@ Les scénarios Gherkin sont écrits en français (`# language: fr`).
 - Les scénarios marqués `@release` (marqueur pytest `release`) ne tournent pas avec `pytest` ni `bin/Machin dev-test` : lents ou avec un serveur à part, ils se lancent avant chaque version, par `pytest -m release`, et après une mise à jour de GStreamer ou de libsoup ([#278](https://github.com/dascritch/machincast/issues/278), [#208](https://github.com/dascritch/machincast/issues/208), [TROUBLESHOOTING.md](../../../TROUBLESHOOTING.fr.md#scénarios-à-lancer-avant-une-version)).
 - Un défaut de GStreamer se mesure hors du code de MachinCast, avec `python -m tests.gstreamer_measures` ([poste de développement](../developpement/poste.md#mesurer-les-blocages-de-gstreamer)), avant d'écrire ou de retirer un contournement.
 
+## Catégories de tests
+
+Chaque module vit dans un dossier de `tests/` qui dit où il se joue ([`tests/README.md`](../../../tests/README.md)).
+
+- `integration_ci/` : joué par la CI à chaque push d'une PR (job `decodage` de [`tests-ci.yml`](../../../.github/workflows/tests-ci.yml)), sur l'exécuteur GitHub, sans carte son.
+- `interface/`, `lecture/`, `indexation/`, `intranet/`, `plugins/` et `socle/` : joués par la suite complète, lancée à la demande par déclenchement manuel de la CI, et sur un poste.
+- `poste/` et `long/` : hors CI, sur un poste de développement.
+- `release/` : `pytest -m release`, à la release candidate.
+
+Un module qui réclame une carte son, ou qui dure plus d'une minute, n'entre pas dans `integration_ci/`.
+
 ## Quels tests lancer
 
 Ce qui tourne dépend du moment ([#408](https://github.com/dascritch/machincast/issues/408)) : la suite complète dure plusieurs minutes, et la plupart de ses scénarios sont hors de la portée d'un ticket.
