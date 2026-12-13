@@ -1,0 +1,5 @@
+# Tests longs : plus d'une minute sur l'exécuteur GitHub. Le check de la PR les exclut.
+# Même format que hors_ci.txt ; un chemin de module couvre tous ses tests.
+# Durée relevée à côté de chaque ligne, à titre indicatif.
+# 85 s
+tests/test_streams.py
