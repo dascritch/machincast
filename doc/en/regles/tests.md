@@ -22,7 +22,7 @@ The Gherkin scenarios are written in French (`# language: fr`).
 
 ## Test categories
 
-Each module lives in a folder of `tests/` that says where it runs ([`tests/README.md`](../../../tests/README.md)).
+The modules of `tests/` are sorted by family, and three folders gather those that the CI does not run ([`tests/README.md`](../../../tests/README.md), which also lists the known failures).
 
 - `integration_ci/`: run by the CI at each push of a PR (job `decodage` of [`tests-ci.yml`](../../../.github/workflows/tests-ci.yml)), on the GitHub runner, without a sound card.
 - `interface/`, `lecture/`, `indexation/`, `intranet/`, `plugins/` and `socle/`: run by the full suite, started on demand through the manual trigger of the CI, and on a computer.

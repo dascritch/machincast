@@ -22,7 +22,7 @@ Les scénarios Gherkin sont écrits en français (`# language: fr`).
 
 ## Catégories de tests
 
-Chaque module vit dans un dossier de `tests/` qui dit où il se joue ([`tests/README.md`](../../../tests/README.md)).
+Les modules de `tests/` sont rangés par famille, et trois dossiers rassemblent ceux que la CI ne joue pas ([`tests/README.md`](../../../tests/README.md), qui liste aussi les échecs connus).
 
 - `integration_ci/` : joué par la CI à chaque push d'une PR (job `decodage` de [`tests-ci.yml`](../../../.github/workflows/tests-ci.yml)), sur l'exécuteur GitHub, sans carte son.
 - `interface/`, `lecture/`, `indexation/`, `intranet/`, `plugins/` et `socle/` : joués par la suite complète, lancée à la demande par déclenchement manuel de la CI, et sur un poste.
