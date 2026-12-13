@@ -50,6 +50,12 @@ Candidate recommandée : **l'enregistrement d'une séquence** (`SequenceCard._wr
 
 La fiche est la plus courte, les deux cas « accepté » et « refusé » sont nets, et la seconde validation oblige à passer la lecture de la base par un port. Ce port reste limité à ce dont le service a besoin, par exemple « ce nom est-il pris ».
 
+## Décisions du mainteneur
+
+- Le code source se modifie pour devenir testable en CI : découplage par ports et adaptateurs.
+- La lecture « ce nom est-il pris » passe par un port, avec un adaptateur fake en mémoire et un adaptateur PostgreSQL en façade sur `queries.name_taken`.
+- Une même suite de contrat tourne sur les deux adaptateurs : le fake dans `tests/integration_ci/`, l'adaptateur PostgreSQL contre un vrai PostgreSQL lancé par Testcontainers, dans le job `contrat` posé par [#773](https://github.com/dascritch/machincast/issues/773) (branche `dev/773-depot-ordonnanceur`, fichier `travail/773-depot-ordonnanceur.md`). Suivre le motif qu'elle documente ; si elle n'est pas encore fusionnée, se rebaser sur sa branche pour la partie contrat.
+
 ## Démarche proposée
 
 1. Écrire le test métier : un service en Python pur qui reçoit les valeurs de la fiche et rend soit l'élément accepté, soit un refus typé. Le refus porte le message et le nom du champ en cause, une chaîne ou une énumération, jamais un widget.
