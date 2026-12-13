@@ -36,7 +36,9 @@ jobs:
         run: python3 -m pytest tests/integration_ci -v --durations=10 --noconftest
 
   suite:
-    name: Suite (${{ matrix.groupe }})
+    # Nom fixe : GitHub ajoute lui-même le groupe de la matrice, « Suite complète (1) »,
+    # et affiche « Suite complète » quand le job est sauté.
+    name: Suite complète
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     container: ubuntu:26.04
