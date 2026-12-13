@@ -12,6 +12,7 @@ Ce guide s'adresse aux développeurs de MachinCast. L'usage de l'interface est d
   - [Architecture événementielle, découplage et stratégie de tests](refactoring-evenements-et-tests.md) ;
   - [Découplage global, ports et adaptateurs](memo-decouplage-ports-adaptateurs.md) ;
   - [Comparatif des bibliothèques de gestion des résultats](comparatif-bibliotheques-result.md).
+- [Plan de travail de la refactorisation](plan-de-travail-refactorisation.md) : les lots, leur ordre et les décisions attendues ([#738](https://github.com/dascritch/machincast/issues/738)).
 - [Architecture des services player/monitre](architecture-services.md) : décision issue #738 sur la séparation des services de diffusion et d'interface.
 - **Règles du projet**, à lire avant de modifier le code concerné :
   - [Développement](../regles/developpement.md) : tickets, commits, style, definition of done, et où va la documentation ;
