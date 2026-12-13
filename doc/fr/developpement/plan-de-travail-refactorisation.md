@@ -4,6 +4,21 @@ Ce document présente les lots de la refactorisation MachinCast, leur ordre d'ex
 
 ## Lots de refactorisation
 
+### Lot 0 : Séparer les tests jouables en CI (premier chantier)
+
+**Statut** : En cours, [PR #833](https://github.com/dascritch/machincast/pull/833) en brouillon.
+
+**Contexte** : Une partie de la suite réclame une interface audio et ne peut pas tourner sur un exécuteur GitHub. La [PR #778](https://github.com/dascritch/machincast/pull/778) a montré qu'un test GStreamer peut jouer en CI.
+
+**Contenu** :
+
+1. Une catégorie de tests `integration-CI`, dans le répertoire `tests/integration_ci/`, avec `gstreamer_decoding.py` et les tests d'intégration à venir.
+2. Une GitHub Action dédiée à cette catégorie. Elle remplace le prototype `gstreamer-decoding.yml`.
+3. La séparation entre les tests joués en CI et les smoke tests joués sur un poste de développement.
+4. Le rangement du reste de `tests/` en grandes familles. Les tests unitaires y sont probablement rares.
+
+**Reste à faire** : La [PR #833](https://github.com/dascritch/machincast/pull/833) ouvre `tests/integration_ci/` et joue la suite dans un conteneur Ubuntu 26.04 pour mesurer les durées et relever les échecs. La séparation et le rangement suivront ces résultats.
+
 ### Lot 1 : Architecture des services player et moniteur
 
 **Statut** : Décidé, documenté.
@@ -34,7 +49,7 @@ Ce document présente les lots de la refactorisation MachinCast, leur ordre d'ex
 
 **Décision** : La stratégie de tests est définie (unitaires domaine, tests de contrat, intégration infrastructure, tests GUI). L'implémentation événementielle reste à faire.
 
-### Lot 4 : DSL GStreamer et tests de décodage (issue #771)
+### Lot 4 : DSL GStreamer et tests de décodage ([issue #771](https://github.com/dascritch/machincast/issues/771))
 
 **Statut** : En cours.
 
@@ -60,11 +75,12 @@ Ce document présente les lots de la refactorisation MachinCast, leur ordre d'ex
 
 | Ordre | Lot | Dépendance | Délai |
 |-------|-----|------------|-------|
+| 0 | Tests jouables en CI | Aucune | En cours ([PR #833](https://github.com/dascritch/machincast/pull/833)) |
 | 1 | Architecture services player/moniteur | Aucune | Terminé (décision) |
 | 2 | Découplage ports/adapter | Aucune | En cours (mémo) |
 | 3 | Comparatif Result | Aucune | Terminé (décision) |
 | 4 | Architecture événementielle | Lot 2 | En cours (mémo) |
-| 5 | DSL GStreamer (#771) | Lot 2 | En cours (branches ouvertes) |
+| 5 | DSL GStreamer ([#771](https://github.com/dascritch/machincast/issues/771)) | Lot 2 | En cours (branches ouvertes) |
 
 ## Décisions attendues
 
@@ -77,8 +93,8 @@ Ce document présente les lots de la refactorisation MachinCast, leur ordre d'ex
 
 ## Liens
 
-- Issue #738 : Métriques et refactorisation
-- Issue #771 : DSL GStreamer et tests de décodage
+- [Issue #738](https://github.com/dascritch/machincast/issues/738) : Métriques et refactorisation
+- [Issue #771](https://github.com/dascritch/machincast/issues/771) : DSL GStreamer et tests de décodage
 - `memo-decouplage-ports-adaptateurs.md` : Architecture hexagonale détaillée
 - `refactoring-evenements-et-tests.md` : Stratégie événementielle et tests
 - `architecture-services.md` : Décision sur les services player/monitre
