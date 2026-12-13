@@ -1,8 +1,9 @@
 name: Tests CI
 
 # Les tests qui se jouent sans matériel audio (https://github.com/dascritch/machincast/issues/738).
-# Le job « Décodage GStreamer » reste court : ni Qt, ni PostgreSQL. La suite tourne dans un conteneur Ubuntu 26.04,
-# la cible de MachinCast, répartie en groupes pour mesurer la durée de chacun.
+# Le job « Décodage GStreamer » reste court : ni Qt, ni PostgreSQL. Il tourne à chaque push d'une PR.
+# La suite coûte des minutes d'exécuteur : elle ne se lance qu'à la main (workflow_dispatch). Elle tourne dans un
+# conteneur Ubuntu 26.04, la cible de MachinCast, répartie en groupes pour mesurer la durée de chacun.
 on:
   pull_request:
   workflow_dispatch:
@@ -36,6 +37,7 @@ jobs:
 
   suite:
     name: Suite (${{ matrix.groupe }})
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     container: ubuntu:26.04
     timeout-minutes: 45
