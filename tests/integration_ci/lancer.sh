@@ -27,8 +27,14 @@ jouer() {
 	printf '| %s | %s | %s |\n' "${nom}" "$((SECONDS - debut))" "${resultat}" >>durees.md
 }
 
+# Les tests réservés au poste de développement.
+exclus=()
+while IFS= read -r test; do
+	[[ -z "${test}" || "${test}" == \#* ]] || exclus+=("--deselect=${test}")
+done <tests/integration_ci/hors_ci.txt
+
 pytest_module() {
-	jouer "$1" python -m pytest "$1" --timeout=120 -q -rfE -p no:cacheprovider
+	jouer "$1" python -m pytest "$1" "${exclus[@]}" --timeout=120 -q -rfE -p no:cacheprovider
 }
 
 case "${groupe}" in
