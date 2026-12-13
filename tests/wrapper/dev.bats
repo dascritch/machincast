@@ -109,11 +109,14 @@ ecrire_outil() {
 # ─── Machin dev-test --scenarios (https://github.com/dascritch/machincast/issues/408) ───
 
 # Modules de test factices : un par fonctionnalité, comme dans tests/, plus ceux toujours lancés.
+# Chaque module factice est au dossier qu'il a dans tests/ (tests/socle, tests/long…), comme l'arborescence réelle.
 ecrire_modules() {
-	mkdir -p "${PROJET}/tests/features"
-	local nom
-	for nom in base language documentation guide streams feed_card; do
-		printf 'scenarios("%s.feature")\n' "${nom}" >"${PROJET}/tests/test_${nom}.py"
+	mkdir -p "${PROJET}/tests/features" "${PROJET}/tests/socle" "${PROJET}/tests/long" "${PROJET}/tests/interface"
+	local nom dossier
+	for nom in base:socle language:socle documentation:socle guide:socle streams:long feed_card:interface; do
+		dossier="${nom#*:}"
+		nom="${nom%%:*}"
+		printf 'scenarios("%s.feature")\n' "${nom}" >"${PROJET}/tests/${dossier}/test_${nom}.py"
 		touch "${PROJET}/tests/features/${nom}.feature"
 	done
 }
@@ -122,7 +125,7 @@ ecrire_modules() {
 	ecrire_modules
 	run "${MACHIN}" dev-test --scenarios streams tests/features/feed_card.feature
 	[ "${status}" -eq 0 ]
-	grep -qxF "pytest [tests/test_base.py] [tests/test_language.py] [tests/test_documentation.py] [tests/test_guide.py] [tests/test_streams.py] [tests/test_feed_card.py] dans ${PROJET}, venv ${PROJET}/.venv" "${APPELS}"
+	grep -qxF "pytest [tests/socle/test_base.py] [tests/socle/test_language.py] [tests/socle/test_documentation.py] [tests/socle/test_guide.py] [tests/long/test_streams.py] [tests/interface/test_feed_card.py] dans ${PROJET}, venv ${PROJET}/.venv" "${APPELS}"
 }
 
 @test "Machin dev-test --scenarios garde les vérifications rapides, mais pas bats" {
@@ -140,25 +143,26 @@ ecrire_modules() {
 	run "${MACHIN}" dev-test --scenarios wrapper
 	[ "${status}" -eq 0 ]
 	grep -qF "bats [tests/wrapper] " "${APPELS}"
-	grep -qF "pytest [tests/test_base.py] [tests/test_language.py] [tests/test_documentation.py] [tests/test_guide.py] dans" "${APPELS}"
+	grep -qF "pytest [tests/socle/test_base.py] [tests/socle/test_language.py] [tests/socle/test_documentation.py] [tests/socle/test_guide.py] dans" "${APPELS}"
 }
 
 @test "Machin dev-test --scenarios ne lance qu'une fois un module donné deux fois" {
 	ecrire_modules
 	run "${MACHIN}" dev-test --scenarios guide streams streams.feature
 	[ "${status}" -eq 0 ]
-	grep -qF "[tests/test_guide.py] [tests/test_streams.py] dans" "${APPELS}"
+	grep -qF "[tests/socle/test_guide.py] [tests/long/test_streams.py] dans" "${APPELS}"
 }
 
 @test "Machin dev-test --scenarios trouve le module qui charge plusieurs fonctionnalités" {
 	# https://github.com/dascritch/machincast/issues/715 : tests/test_intranet_api.py charge aussi
 	# intranet_calendar.feature et intranet_home.feature ; un nom qui n'en est qu'une partie ne le trouve pas.
 	ecrire_modules
+	mkdir -p "${PROJET}/tests/intranet"
 	printf 'scenarios("intranet_api.feature", "intranet_home.feature", "intranet_calendar.feature")\n' \
-		>"${PROJET}/tests/test_intranet_api.py"
+		>"${PROJET}/tests/intranet/test_intranet_api.py"
 	run "${MACHIN}" dev-test --scenarios intranet_calendar
 	[ "${status}" -eq 0 ]
-	grep -qF "[tests/test_guide.py] [tests/test_intranet_api.py] dans" "${APPELS}"
+	grep -qF "[tests/socle/test_guide.py] [tests/intranet/test_intranet_api.py] dans" "${APPELS}"
 	run --separate-stderr "${MACHIN}" dev-test --scenarios calendar
 	[ "${status}" -eq 2 ]
 }
@@ -205,7 +209,7 @@ ecrire_modules() {
 	ecrire_outil "${VENV}" coverage
 	run "${MACHIN}" dev-test --coverage --scenarios streams
 	[ "${status}" -eq 0 ]
-	grep -qF "coverage [run] [-m] [pytest] [tests/test_base.py] [tests/test_language.py] [tests/test_documentation.py] [tests/test_guide.py] [tests/test_streams.py] dans" "${APPELS}"
+	grep -qF "coverage [run] [-m] [pytest] [tests/socle/test_base.py] [tests/socle/test_language.py] [tests/socle/test_documentation.py] [tests/socle/test_guide.py] [tests/long/test_streams.py] dans" "${APPELS}"
 }
 
 @test "sans coverage, Machin dev-test --coverage le signale avec ./install.sh --dev" {
@@ -324,12 +328,13 @@ ecrire_plugin() {
 @test "Machin dev-test --scenarios ne vérifie les plugins que pour le nom plugins" {
 	ecrire_modules
 	ecrire_plugin horloge
-	printf 'scenarios("plugins.feature")\n' >"${PROJET}/tests/test_plugins.py"
+	mkdir -p "${PROJET}/tests/plugins"
+	printf 'scenarios("plugins.feature")\n' >"${PROJET}/tests/plugins/test_plugins.py"
 	touch "${PROJET}/tests/features/plugins.feature"
 	run "${MACHIN}" dev-test --scenarios streams
 	run grep -c "plugins/horloge" "${APPELS}"
 	[ "${output}" -eq 0 ]
 	run "${MACHIN}" dev-test --scenarios plugins
-	grep -qF "pytest [tests/test_base.py] [tests/test_language.py] [tests/test_documentation.py] [tests/test_guide.py] [tests/test_plugins.py] " "${APPELS}"
+	grep -qF "pytest [tests/socle/test_base.py] [tests/socle/test_language.py] [tests/socle/test_documentation.py] [tests/socle/test_guide.py] [tests/plugins/test_plugins.py] " "${APPELS}"
 	grep -qF "pytest [plugins/horloge/tests] " "${APPELS}"
 }
