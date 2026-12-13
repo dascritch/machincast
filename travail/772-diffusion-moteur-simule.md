@@ -25,7 +25,7 @@ Critères d'acceptation du ticket, qui font foi :
 ## Cadre
 
 - Le code source se modifie pour devenir testable : ports et adaptateurs. « Boucle inchangée » veut dire une logique de diffusion inchangée ; ses dépendances passent par des ports.
-- #772 couvre les priorités 1 et 2 de [la stratégie de tests](../doc/fr/developpement/refactoring-evenements-et-tests.md), avec les noms du [mémo de découplage](../doc/fr/developpement/memo-decouplage-ports-adaptateurs.md) :
+- Ce ticket couvre les priorités 1 et 2 de [la stratégie de tests](../doc/fr/developpement/refactoring-evenements-et-tests.md), avec les noms du [mémo de découplage](../doc/fr/developpement/memo-decouplage-ports-adaptateurs.md) :
 	- persistance : `ScheduleRepository`, `SoundRepository`, `AirplayRepository` ;
 	- adaptateurs de la persistance : `PostgresRepository`, `InMemoryRepository` ;
 	- audio : `AudioPort`, `InMemoryAudioStub` ;
