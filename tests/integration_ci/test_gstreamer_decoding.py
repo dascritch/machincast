@@ -3,7 +3,7 @@
 Ces tests vérifient qu'un court FLAC traverse le chemin de lecture utilisé par
 MachinCast et que le test observe des données audio décodées.
 
-Ils utilisent le DSL défini dans tests/gstreamer_decoding.py et fonctionnent
+Ils utilisent le DSL défini dans tests/integration_ci/gstreamer_decoding.py et fonctionnent
 sans carte son, sans PipeWire, sans Qt et sans PostgreSQL.
 """
 
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.gstreamer_decoding import (
+from tests.integration_ci.gstreamer_decoding import (
 	DECODEBIN_PIPELINE,
 	Verdict,
 	build_pipeline,
