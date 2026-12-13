@@ -27,14 +27,8 @@ jouer() {
 	printf '| %s | %s | %s |\n' "${nom}" "$((SECONDS - debut))" "${resultat}" >>durees.md
 }
 
-# Exclus du check : les tests réservés au poste de développement et les tests longs.
-exclus=()
-while IFS= read -r test; do
-	[[ -z "${test}" || "${test}" == \#* ]] || exclus+=("--deselect=${test}")
-done < <(cat tests/integration_ci/hors_ci.txt tests/integration_ci/long_running.txt)
-
 pytest_module() {
-	jouer "$1" python -m pytest "$1" "${exclus[@]}" --timeout=120 -q -rfE -p no:cacheprovider
+	jouer "$1" python -m pytest "$1" --timeout=120 -q -rfE -p no:cacheprovider
 }
 
 case "${groupe}" in
@@ -53,7 +47,9 @@ case "${groupe}" in
 			if ((rang % GROUPES == groupe % GROUPES)); then
 				pytest_module "${module}"
 			fi
-		done < <(find tests -name 'test_*.py' -not -path 'tests/integration_ci/*' | sort)
+		# integration_ci a son job ; poste, long et release ne se jouent pas ici (tests/README.md).
+		done < <(find tests -name 'test_*.py' -not -path 'tests/integration_ci/*' -not -path 'tests/poste/*' \
+			-not -path 'tests/long/*' -not -path 'tests/release/*' | sort)
 		;;
 esac
 

@@ -33,7 +33,7 @@ FREEZE = 3.0
 """Secondes de son avant le gel."""
 SOUND = (SOUND_FILES / "sain.aac").read_bytes()
 """Une seconde de son."""
-ROOT = Path(__file__).parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 PLAYER = """
 import json, os, sys, time
 from machincast.player import engine

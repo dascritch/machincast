@@ -341,7 +341,8 @@ TOUJOURS=(tests/test_base.py tests/test_language.py tests/test_documentation.py 
 module_de() {
 	local nom="${1##*/}" module
 	nom="${nom%.feature}"
-	for module in tests/test_*.py; do
+	for module in tests/test_*.py tests/*/test_*.py; do
+		[[ -f "${module}" ]] || continue
 		# Un module peut charger plusieurs fonctionnalités : scenarios("a.feature", "b.feature")
 		# (https://github.com/dascritch/machincast/issues/715) ; le nom entier, entre ses guillemets.
 		if grep -E '^scenarios\(' "${module}" | grep -qF "\"${nom}.feature\""; then
