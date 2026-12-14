@@ -46,19 +46,19 @@ import re
 import socket
 import stat
 import threading
+from _thread import LockType
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any
-
-import psycopg
-from psycopg.rows import TupleRow
+from typing import TYPE_CHECKING, Any
 
 from machincast import service
 from machincast.i18n import _
-from machincast.player import queries
 from machincast.protection import check_writing
+
+if TYPE_CHECKING:
+	from machincast.player.sound_repository import SoundHealth
 
 log = logging.getLogger(__name__)
 
@@ -283,21 +283,18 @@ class BusyStateSocket(Exception):
 	"""Un autre Machin player diffuse déjà sur cette socket."""
 
 
-def is_healthy(connection: psycopg.Connection[TupleRow], sound: int) -> bool | None:
+def is_healthy(record: "SoundHealth | None") -> bool | None:
 	"""Indicateur « sain » (spec § 4.6) : fichier présent, actif, lisible, dernière lecture sans incident.
 
-	None pour un stream, qui n'est pas testé automatiquement.
+	L'état vient du dépôt des sons (SoundRepository.health). None pour un stream, qui n'est pas testé automatiquement.
 	"""
-	with connection.transaction():
-		line = queries.health(connection, sound)
-	if line is None:
+	if record is None:
 		return False
-	sound_type, state, location, last = line
-	if sound_type == "stream":
+	if record.sound_type == "stream":
 		return None
-	if (state != "active") or (location is None) or (last is False):
+	if (record.state != "active") or (record.location is None) or (record.last is False):
 		return False
-	path = Path(str(location))
+	path = Path(record.location)
 	return (path.is_file()) and (os.access(path, os.R_OK))
 
 
@@ -473,7 +470,7 @@ class StateSocket:
 				self._sent_list.pop(key, None)
 				self._condition.notify_all()
 
-	def _listen(self, client: socket.socket, origin: str = INTERFACE, writing: threading.Lock | None = None) -> None:
+	def _listen(self, client: socket.socket, origin: str = INTERFACE, writing: LockType | None = None) -> None:
 		"""Les demandes du client, jusqu'à sa déconnexion ou la fermeture de la socket."""
 		answer = functools.partial(_answer, client, (writing) or (threading.Lock()))
 		buffer = b""

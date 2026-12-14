@@ -13,7 +13,8 @@ import pytest
 
 from machincast.database import apply_migrations
 from machincast.player.schedule_postgres import PostgresRepository
-from machincast.player.schedule_repository import InMemoryRepository, ScheduleRepository
+from machincast.player.schedule_repository import ScheduleRepository
+from tests.doubles.schedule import InMemoryRepository
 
 POSTGRES_IMAGE = "postgres:18"
 """Version majeure de PostgreSQL d'Ubuntu 26.04, la cible de MachinCast."""
@@ -23,10 +24,11 @@ ABSENT = 999_999
 
 @dataclass
 class Harness:
-	"""Un adaptateur, et le moyen de créer les banques qu'il doit lire."""
+	"""Un adaptateur, et le moyen de créer les banques qu'il doit lire. La connexion, pour l'adaptateur PostgreSQL."""
 
 	repository: ScheduleRepository
 	add_bank: Callable[[str, bool], int]
+	connection: psycopg.Connection | None = None
 
 
 @pytest.fixture
@@ -58,6 +60,8 @@ def postgres_harness() -> Iterator[Harness]:
 		owner = psycopg.connect(host=host, port=port, user="test", password="test", dbname=DATABASE, autocommit=True)
 		player = psycopg.connect(host=host, port=port, user="test", password="test", dbname=DATABASE)
 		player.execute("SET ROLE machincast_player")
+		# Valider le SET ROLE : la connexion de production part inactive, sans transaction ouverte par la fixture.
+		player.commit()
 		try:
 
 			def add_bank(name: str, no_repeat: bool) -> int:
@@ -68,7 +72,7 @@ def postgres_harness() -> Iterator[Harness]:
 				assert row is not None
 				return int(row[0])
 
-			yield Harness(repository=PostgresRepository(player), add_bank=add_bank)
+			yield Harness(repository=PostgresRepository(player), add_bank=add_bank, connection=player)
 		finally:
 			player.close()
 			owner.close()
@@ -104,3 +108,44 @@ def test_transaction_est_un_contexte_qui_lit_normalement(harness: Harness) -> No
 
 	with harness.repository.transaction():
 		assert harness.repository.has_no_repeat(bank) == "Accroche"
+
+
+def test_evenement_absent_rend_none(harness: Harness) -> None:
+	assert harness.repository.event(ABSENT) is None
+	assert harness.repository.item(ABSENT) is None
+
+
+def test_grille_et_empreinte(harness: Harness) -> None:
+	assert isinstance(harness.repository.grid(), list)
+	assert isinstance(harness.repository.grid_fingerprint(), str)
+
+
+def test_les_lectures_ne_laissent_aucune_transaction_ouverte(harness: Harness) -> None:
+	"""Chaque lecture ferme sa transaction, appelée seule comme dans une transaction de l'appelant : la connexion de la
+	diffusion reste inactive, et ce qu'elle écrit ensuite est validé. Le dépôt en mémoire n'a pas de connexion."""
+	bank = harness.add_bank("Accroche", False)
+	reads: dict[str, Callable[[], object]] = {
+		"has_no_repeat": lambda: harness.repository.has_no_repeat(bank),
+		"grid": lambda: harness.repository.grid(),
+		"event": lambda: harness.repository.event(ABSENT),
+		"items": lambda: harness.repository.items(ABSENT),
+		"item": lambda: harness.repository.item(ABSENT),
+		"grid_fingerprint": lambda: harness.repository.grid_fingerprint(),
+		"sequence_name": lambda: harness.repository.sequence_name(ABSENT),
+		"sequence_and_bank_names": lambda: harness.repository.sequence_and_bank_names(ABSENT, bank),
+		"event_public_name": lambda: harness.repository.event_public_name(ABSENT),
+	}
+
+	for name, read in reads.items():
+		read()
+		if harness.connection is not None:
+			assert harness.connection.info.transaction_status == psycopg.pq.TransactionStatus.IDLE, name
+
+
+def test_empreinte_ne_laisse_aucune_transaction_ouverte(harness: Harness) -> None:
+	"""Sans transaction autour de la lecture, la connexion reste « idle in transaction » après l'empreinte, et les
+	écritures suivantes ne sont jamais validées. Le dépôt en mémoire n'a pas de connexion : rien à vérifier."""
+	harness.repository.grid_fingerprint()
+
+	if harness.connection is not None:
+		assert harness.connection.info.transaction_status == psycopg.pq.TransactionStatus.IDLE

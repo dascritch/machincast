@@ -1,18 +1,21 @@
 """Port de l'ordonnanceur vers ses données (https://github.com/dascritch/machincast/issues/773).
 
 L'ordonnanceur ne lit ses données que par un ScheduleRepository, limité aux besoins de chaque opération, et reçoit
-des valeurs métier, jamais une ligne de base. Deux adaptateurs le réalisent, et la même suite de contrat
-(tests/contrat) les vérifie :
-
-- PostgresRepository (machincast.player.schedule_postgres), la base de production, et le défaut de l'ordonnanceur ;
-- InMemoryRepository, ici, en mémoire : il ne touche à aucune base, et les tests métier tournent sans serveur.
+des valeurs métier, jamais une ligne de base. L'adaptateur PostgresRepository (machincast.player.schedule_postgres),
+la base de production et le défaut de l'ordonnanceur, le réalise. La suite de contrat (tests/contrat) vérifie aussi le faux en mémoire, InMemoryRepository,
+dans tests/doubles/schedule.py : il ne touche à aucune base, et les tests métier tournent sans serveur.
 
 Ce module n'importe ni psycopg ni la base : il se charge seul.
 """
 
-from collections.abc import Generator
-from contextlib import AbstractContextManager, contextmanager
-from typing import Protocol
+from __future__ import annotations
+
+from contextlib import AbstractContextManager
+from typing import TYPE_CHECKING, Protocol
+
+if TYPE_CHECKING:
+	from machincast.player.rundown import Item
+	from machincast.shared.grid import Event
 
 
 class ScheduleRepository(Protocol):
@@ -26,21 +29,34 @@ class ScheduleRepository(Protocol):
 		"""Nom de la banque si elle est marquée « ne pas répéter » ; None si elle ne l'est pas, ou n'existe pas."""
 		...
 
+	def grid(self) -> list[Event]:
+		"""La grille active des événements."""
+		...
 
-class InMemoryRepository:
-	"""Adaptateur en mémoire : les banques marquées « ne pas répéter », par identifiant et nom.
+	def event(self, event_id: int) -> Event | None:
+		"""Un événement par son identifiant."""
+		...
 
-	Il simule la transaction sans effet, puisqu'il n'a pas de concurrence à arbitrer.
-	"""
+	def items(self, event_id: int) -> list[Item]:
+		"""Les éléments de la liste d'un événement."""
+		...
 
-	def __init__(self, marked: dict[int, str] | None = None) -> None:
-		self.marked: dict[int, str] = {}
-		if marked is not None:
-			self.marked.update(marked)
+	def item(self, item_id: int) -> Item | None:
+		"""Un élément de liste par son identifiant."""
+		...
 
-	@contextmanager
-	def transaction(self) -> Generator[None]:
-		yield
+	def grid_fingerprint(self) -> str:
+		"""Empreinte de la grille pour détecter un changement."""
+		...
 
-	def has_no_repeat(self, bank: int) -> str | None:
-		return self.marked.get(bank)
+	def sequence_name(self, sequence_id: int) -> str | None:
+		"""Nom interne de la séquence."""
+		...
+
+	def sequence_and_bank_names(self, sequence_id: int, bank_id: int | None) -> tuple[str, str | None] | None:
+		"""Noms de la séquence et de la banque pour l'état et la publication."""
+		...
+
+	def event_public_name(self, event_id: int) -> str | None:
+		"""Nom public d'un événement pour les plugins."""
+		...

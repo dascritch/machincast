@@ -7,7 +7,7 @@ This pattern describes how a piece of code decouples itself from its data source
 | Part | Where | Role |
 | --- | --- | --- |
 | **Port** | `src/machincast/player/schedule_repository.py` (`ScheduleRepository`) | A typed `Protocol`. It holds only the operations the code needs, one at a time. |
-| **Fake** | same module (`InMemoryRepository`) | The in-memory adapter. It imports neither psycopg nor the database. |
+| **Fake** | `tests/doubles/schedule.py` (`InMemoryRepository`) | The in-memory adapter, outside `src/`: the contract and integration tests use it. It imports neither psycopg nor the database. |
 | **PostgreSQL adapter** | `src/machincast/player/schedule_postgres.py` (`PostgresRepository`) | A façade: it delegates to the existing functions, without changing the SQL. It is the default in production. |
 | **Contract suite** | `tests/contrat/` | A single suite, parametrised by adapter. It runs on the fake and on PostgreSQL. |
 

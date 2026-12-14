@@ -10,10 +10,12 @@ Chaque job de la CI publie un rapport JUnit sur la PR, un check « Rapport · <j
 
 | Dossier | Contenu | Joué |
 | --- | --- | --- |
-| `integration_ci/` | décodage GStreamer et tests d'intégration | en CI, à chaque push d'une PR |
-| `contrat/` | suite de contrat du dépôt de l'ordonnanceur : le dépôt en mémoire et PostgreSQL, par Testcontainers (sans Docker, la partie PostgreSQL est ignorée) | en CI, à chaque push d'une PR (job `contrat`) |
+| `integration_ci/` | décodage GStreamer, tests d'intégration en mémoire (dont la diffusion avec moteur simulé), et `lecture/` : les scénarios du lecteur qui n'ont besoin ni base, ni Qt | en CI, à chaque push d'une PR |
+| `contrat/` | suites de contrat des dépôts (ordonnanceur, sonores, airplay) : dépôts en mémoire et PostgreSQL, par Testcontainers (sans Docker, la partie PostgreSQL est ignorée) | en CI, à chaque push d'une PR (job `contrat`) |
 | `interface/` | fiches, menus, onglets, fenêtres | par la suite complète, en CI et sur un poste |
 | `lecture/` | `Machin player` : diffusion, sorties, moteur audio, PipeWire | par la suite complète, en CI et sur un poste |
+
+Les modules de `lecture/` qui ne sont pas listés dans `integration_ci/lecture/` restent dans `tests/lecture/`, joués par la suite complète.
 | `indexation/` | `Machin indexer` : sonores, audit, décodage, tags | par la suite complète, en CI et sur un poste |
 | `intranet/` | serveur web, API, connexion | par la suite complète, en CI et sur un poste |
 | `plugins/` | points d'extension, schéma des plugins | par la suite complète, en CI et sur un poste |

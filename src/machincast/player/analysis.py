@@ -17,17 +17,19 @@ sonores de moins de trois minutes. Au plus RUNNING analyses tournent à la fois 
 une indexation rapide ou un audit complet de toute la base. Un même sonore n'est pas redemandé avant RESTARTED. Un stream n'est jamais analysé, comme l'indexeur ne vérifie jamais les streams.
 """
 
+from __future__ import annotations
+
 import subprocess
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-import psycopg
-from psycopg.rows import TupleRow
+from machincast.shared.grid import plan, wall_hour
 
-from machincast.fingerprint import audited_since_modification
-from machincast.player import queries
-from machincast.shared.grid import plan, read_grid, wall_hour
+if TYPE_CHECKING:
+	from machincast.player.schedule_repository import ScheduleRepository
+	from machincast.player.sound_repository import SoundRepository
 
 RUNNING = 2
 """Les analyses qui tournent à la fois, au plus : au démarrage, la playlist immédiate n'en lance pas une par sonore."""
@@ -53,35 +55,27 @@ def analysis_command(configuration: Path) -> list[str]:
 	]
 
 
-def files_ahead(connection: psycopg.Connection[TupleRow], instant: datetime) -> list[tuple[int, str | None]]:
+def files_ahead(
+	schedule: ScheduleRepository,
+	sounds: SoundRepository,
+	instant: datetime,
+) -> list[tuple[int, str | None]]:
 	"""Les fichiers placés dans la liste des événements, ou dans leurs séquences, dont une occurrence commence dans les
 	LOOKAHEAD heures, dans l'ordre de leurs occurrences puis de leur liste ; une banque ne dit pas d'avance ce qu'elle
-	jouera. À appeler dans une transaction."""
+	jouera. À appeler dans les transactions des dépôts."""
 	ordered: list[int] = []
 	now, until = wall_hour(instant), wall_hour(instant + LOOKAHEAD)
-	for planned in plan(read_grid(connection), instant, instant + LOOKAHEAD):
+	for planned in plan(schedule.grid(), instant, instant + LOOKAHEAD):
 		event = planned.occurrence.event.id
 		# Le plan compte en jours : une occurrence du lendemain y est, au-delà de l'horizon.
 		touches = (planned.end > now) and (planned.start < until)
 		if (not planned.skipped) and (touches) and (event not in ordered):
 			ordered.append(event)
-	by_event: dict[int, list[tuple[int, str | None]]] = {}
-	for event, sound, location in queries.listed_files(connection, ordered):
-		by_event.setdefault(int(str(event)), []).append((int(str(sound)), str(location)))
+	by_event = sounds.listed_files(ordered)
 	found = []
 	for event in ordered:
 		found.extend(by_event.get(event, []))
 	return found
-
-
-def to_analyse(connection: psycopg.Connection[TupleRow], sound: int) -> bool:
-	"""Un fichier sans audit complet depuis sa dernière modification ; la connexion a le rôle de la lecture."""
-	line = queries.file_audit(connection, sound)
-	# Seul un fichier a un emplacement : la base le garantit (contrainte sounds_file_or_stream).
-	if (line is None) or (line[0] is None):
-		return False
-	location, audited_at, modified_at, size = line
-	return not audited_since_modification(Path(str(location)), modified_at, size, audited_at)
 
 
 class Analyser:

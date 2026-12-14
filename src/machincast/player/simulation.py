@@ -33,11 +33,19 @@ from machincast.configuration import Crossfades, Metadata
 from machincast.conversion import boolean_or_none, integer_or_none, text_or_none
 from machincast.i18n import N_, _, logged
 from machincast.player import queries
+from machincast.player.audio import (
+	BlockedTrack as BlockedTrack,
+)
+from machincast.player.audio import (
+	InMemoryAudioStub as InMemoryAudioStub,
+)
+from machincast.player.audio import (
+	SimulatedTrack as SimulatedTrack,
+)
 from machincast.player.broadcast import Broadcast
-from machincast.player.engine import DeadAir, PlaybackTrack, TrackOptions, TrackState
 from machincast.player.expiry import KIND as EXPIRED_SOUND
 from machincast.player.expiry import Expiry, _cause
-from machincast.player.history import IN_DATABASE, LastPlay
+from machincast.player.history import IN_DATABASE, LastPlay, require_connection
 from machincast.player.outputs import CSV_COLUMNS, Line, csv_line, first_public_name, hides, playlist
 from machincast.player.saving import LEVELS, Play, PlayStart
 from machincast.randomness import create_randomness
@@ -76,120 +84,8 @@ def read_only(connection: Connection) -> Iterator[None]:
 # ─── Voies simulées ────────────────────────────────────────
 
 
-class SimulatedTrack:
-	"""Une voie sans son : sa position suit l'horloge de la simulation."""
-
-	def __init__(self, clock: FixedClock, duration: timedelta | None) -> None:
-		self.clock = clock
-		self.start = clock.now()
-		self.duration = duration
-		self.state: TrackState = "playing"
-		self.error: str | None = None
-		self.planned_stop: timedelta | None = None
-
-	def position(self) -> timedelta:
-		elapsed = self.clock.now() - self.start
-		if self.duration is None:
-			return elapsed
-		return min(elapsed, self.duration)
-
-	def blocked(self) -> bool:
-		"""Une voie simulée démarre toujours."""
-		return False
-
-	def frozen(self) -> bool:
-		"""Une voie simulée avance toujours."""
-		return False
-
-	def dead_air(self) -> DeadAir | None:
-		"""Une voie simulée n'a pas de son, ni donc de blanc (https://github.com/dascritch/machincast/issues/122)."""
-		return None
-
-	def heard(self) -> bool:
-		return True
-
-	def buffer_level(self) -> timedelta | None:
-		"""Une voie simulée n'a pas de mémoire tampon (https://github.com/dascritch/machincast/issues/351)."""
-		return None
-
-	def take_air(self) -> None:
-		"""Une voie simulée préchargée repart de zéro en prenant l'antenne."""
-		self.start = self.clock.now()
-
-	def switched(self) -> list[tuple[str, str, str]]:
-		"""Une voie simulée ne change jamais d'adresse (https://github.com/dascritch/machincast/issues/805)."""
-		return []
-
-	def planned_end(self) -> datetime | None:
-		if self.planned_stop is not None:
-			return self.start + self.planned_stop
-		if self.duration is None:
-			return None
-		return self.start + self.duration
-
-	def handle(self) -> None:
-		end = self.planned_end()
-		if (self.state == "playing") and (end is not None) and (self.clock.now() >= end):
-			self.state = "finished"
-
-	def cut(self) -> None:
-		if self.state == "playing":
-			self.state = "cut"
-
-	def shut_down(self) -> None:
-		pass
-
-	def fade(self, target: float, duration: timedelta) -> None:
-		pass
-
-	def switch_off(self, duration: timedelta) -> None:
-		self.planned_stop = self.position() + max(duration, timedelta(0))
-		self.handle()
-
-	def delete_output_fade(self) -> None:
-		pass
-
-	def volume_to(self, instant: timedelta) -> float:
-		return 1.0
-
-
-class SimulatedEngine:
-	"""Moteur sans sortie audio : aucune voie GStreamer n'est créée."""
-
-	def __init__(self, clock: FixedClock) -> None:
-		self.clock = clock
-		self._tracks: list[SimulatedTrack] = []
-
-	def play(self, path: Path | str, duration: timedelta | None, options: TrackOptions | None = None) -> PlaybackTrack:
-		"""La durée d'un sonore rogné est déjà sans ses silences : le décalage ne change rien à la voie simulée."""
-		track = SimulatedTrack(self.clock, duration)
-		self._tracks.append(track)
-		return track
-
-	def handle_messages(self) -> None:
-		for track in self._tracks:
-			track.handle()
-		track_list = []
-		for track in self._tracks:
-			if track.state == "playing":
-				track_list.append(track)
-		self._tracks = track_list
-
-	def cut(self) -> None:
-		for track in self._tracks:
-			track.cut()
-		self._tracks = []
-
-	def shut_down(self) -> None:
-		self._tracks = []
-
-	def deadlines(self) -> list[datetime]:
-		"""Fins prévues des voies en cours."""
-		deadlines = []
-		for track in self._tracks:
-			if (end := track.planned_end()) is not None:
-				deadlines.append(end)
-		return deadlines
+SimulatedEngine = InMemoryAudioStub
+"""Alias de transition (https://github.com/dascritch/machincast/issues/772)."""
 
 
 # ─── Historique en mémoire ─────────────────────────────────
@@ -216,28 +112,30 @@ class SimulatedHistory:
 	"""Sonores expirés pendant la simulation, consignés une seule fois. Ils ne sont déjà plus jouables : leur maximum
 	de lectures, compté avec les passages simulés, ou leur fin de période est atteint."""
 
-	def plays(self, connection: Connection, sounds: Collection[int]) -> dict[int, int]:
+	def plays(self, connection: Connection | None, sounds: Collection[int]) -> dict[int, int]:
 		counts = IN_DATABASE.plays(connection, sounds)
 		for simulated in self.simulated_plays:
 			if simulated.play.sound in counts:
 				counts[simulated.play.sound] += 1
 		return counts
 
-	def played_via_bank(self, connection: Connection, bank: int) -> list[int]:
+	def played_via_bank(self, connection: Connection | None, bank: int) -> list[int]:
 		simulated_list = []
 		for s in reversed(self.simulated_plays):
 			if s.play.bank == bank:
 				simulated_list.append(s.play.sound)
 		return simulated_list + IN_DATABASE.played_via_bank(connection, bank)
 
-	def last_item(self, connection: Connection, event: int, since: datetime | None) -> int | None:
+	def last_item(self, connection: Connection | None, event: int, since: datetime | None) -> int | None:
 		for simulated in reversed(self.simulated_plays):
 			play = simulated.play
-			if (play.event == event) and ((since is None) or (play.start >= since)):
+			if (play.event == event) and (play.item is not None) and ((since is None) or (play.start >= since)):
 				return play.item
 		return IN_DATABASE.last_item(connection, event, since)
 
-	def played_files(self, connection: Connection, event: int, since: datetime, until: datetime | None) -> list[int]:
+	def played_files(
+		self, connection: Connection | None, event: int, since: datetime, until: datetime | None
+	) -> list[int]:
 		found = IN_DATABASE.played_files(connection, event, since, until)
 		for simulated in self.simulated_plays:
 			play = simulated.play
@@ -245,13 +143,13 @@ class SimulatedHistory:
 				found.append(play.sound)
 		return found
 
-	def last_play(self, connection: Connection) -> LastPlay | None:
+	def last_play(self, connection: Connection | None) -> LastPlay | None:
 		if self.simulated_plays:
 			play = self.simulated_plays[-1].play
 			return LastPlay(play.id, play.bank, play.start, play.event, play.item, play.item_sequence)
 		return IN_DATABASE.last_play(connection)
 
-	def last_play_of_banks(self, connection: Connection, banks: Collection[int]) -> datetime | None:
+	def last_play_of_banks(self, connection: Connection | None, banks: Collection[int]) -> datetime | None:
 		for simulated in reversed(self.simulated_plays):
 			if simulated.play.bank in banks:
 				return simulated.play.start
@@ -259,11 +157,11 @@ class SimulatedHistory:
 
 	def begin_play(
 		self,
-		connection: Connection,
+		connection: Connection | None,
 		start: PlayStart,
 	) -> Play:
 		"""Note le passage sans l'écrire en base, avec l'artiste, le titre et l'emplacement lus à cet instant."""
-		line = queries.sound_metadata(connection, start.sound)
+		line = queries.sound_metadata(require_connection(connection), start.sound)
 		if line is not None:
 			artist, title, location = line
 		else:
@@ -281,7 +179,7 @@ class SimulatedHistory:
 
 	def finish_play(
 		self,
-		connection: Connection,
+		connection: Connection | None,
 		play: Play,
 		instant: datetime,
 		*,
@@ -310,7 +208,7 @@ class SimulatedHistory:
 
 	def record(
 		self,
-		connection: Connection,
+		connection: Connection | None,
 		level: str,
 		kind: str,
 		message: str,
@@ -336,12 +234,12 @@ class SimulatedHistory:
 			log.warning(text)
 		self.log.append((level, kind, message))
 
-	def close_unfinished(self, connection: Connection, instant: datetime) -> None:
+	def close_unfinished(self, connection: Connection | None, instant: datetime) -> None:
 		"""La simulation ne ferme rien : elle n'écrit pas l'airplay."""
 
-	def expire(self, connection: Connection, instant: datetime, sound: int | None = None) -> list[Expiry]:
+	def expire(self, connection: Connection | None, instant: datetime, sound: int | None = None) -> list[Expiry]:
 		"""Les sonores que la simulation fait expirer à cet instant, sans écrire leur état ; ceux déjà expirés ne le sont pas deux fois."""
-		lines = queries.expiry_candidates(connection, instant, sound)
+		lines = queries.expiry_candidates(require_connection(connection), instant, sound)
 		candidates = {}
 		for i, m, f, n in lines:
 			if int(str(i)) not in self.expired_list:

@@ -38,12 +38,14 @@ jobs:
         run: |
           sudo apt-get update -y
           sudo apt-get install -y gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
-            gir1.2-gstreamer-1.0 libcairo2-dev libgirepository-2.0-dev pkg-config
-          pip install -c constraints.txt "pygobject>=3.40" pytest "psycopg[binary]" yoyo-migrations
+            gir1.2-gstreamer-1.0 libcairo2-dev libgirepository-2.0-dev pkg-config libmagic1t64
+          pip install -c constraints.txt "pygobject>=3.40" "jinja2>=3.1" numpy "tomlkit>=0.12" "packaging>=24" "python-magic>=0.4.27" "hypercorn>=0.17" cryptography pytest pytest-bdd "psycopg[binary]" yoyo-migrations
       - name: Lancer les tests de décodage
         env:
           PYTHONPATH: src
-        run: python3 -m pytest tests/integration_ci -v --durations=10 --noconftest --junitxml=rapports/decodage.xml -o junit_family=xunit1
+        # L'étape « le poste à l'heure de Paris » vient du greffon tests.playback_steps, que tests/conftest.py charge
+        # d'ordinaire : --noconftest l'écarte, donc le greffon est chargé ici.
+        run: python3 -m pytest tests/integration_ci -v --durations=10 --noconftest -p tests.playback_steps --junitxml=rapports/decodage.xml -o junit_family=xunit1
       - name: Publier le rapport des tests
         if: always()
         uses: mikepenz/action-junit-report@v6
