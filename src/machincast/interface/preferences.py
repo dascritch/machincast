@@ -57,6 +57,7 @@ from machincast.configuration import (
 	NEXT_COUNTDOWN,
 	RETENTION,
 	SILENCE_THRESHOLD,
+	SYSTEM_LANGUAGE,
 	TABLE_ROWS,
 	AudioInput,
 	AudioOutput,
@@ -75,6 +76,7 @@ from machincast.interface import intranet_switch
 from machincast.interface.application import ICON, readable
 from machincast.interface.audio_inputs import AudioInputs
 from machincast.interface.blank_cards_page import BlankCardsPage
+from machincast.interface.language_page import LanguagePage
 from machincast.interface.plugins_page import Offered, PluginsPage
 from machincast.interface.power_save_switch import PowerSaveSwitch
 from machincast.interface.sound_cards import SoundCards
@@ -188,6 +190,9 @@ class Settings:
 	next_countdown: int | None = NEXT_COUNTDOWN
 	"""interface.next_countdown : les secondes avant le début du prochain sonore où l'onglet Antenne en montre le
 	décompte ; None : toujours (https://github.com/dascritch/machincast/issues/793)."""
+	language: str = SYSTEM_LANGUAGE
+	"""service.language : la langue de Machin player et de Machin webserver
+	(https://github.com/dascritch/machincast/issues/855)."""
 	"""backup.directory : où l'export et la maintenance écrivent leur sauvegarde
 	(https://github.com/dascritch/machincast/issues/347)."""
 
@@ -196,7 +201,8 @@ def service_changed(before: Settings, after: Settings) -> bool:
 	"""Vrai si un réglage que Machin player ne prend qu'à son redémarrage a changé : les durées et les positions des
 	crossfades, le type de sortie, la carte de l'antenne, le blanc dans un sonore
 	(https://github.com/dascritch/machincast/issues/389), les plugins activés
-	(https://github.com/dascritch/machincast/issues/587)."""
+	(https://github.com/dascritch/machincast/issues/587), la langue des services
+	(https://github.com/dascritch/machincast/issues/855)."""
 	first, second = before.crossfades, after.crossfades
 	crossfades = (first.start, first.end, first.maximum, first.entry, first.output) != (
 		second.start,
@@ -212,6 +218,7 @@ def service_changed(before: Settings, after: Settings) -> bool:
 		or (after.on_air != before.on_air)
 		or (after.dead_air != before.dead_air)
 		or (after.plugins != before.plugins)
+		or (after.language != before.language)
 	)
 
 
@@ -294,6 +301,28 @@ def grid(path: Path) -> Grid:
 		return load(path).grid
 	except InvalidConfiguration:
 		return Grid()
+
+
+def service_language(path: Path) -> str:
+	"""service.language du fichier (https://github.com/dascritch/machincast/issues/855) ; celle du poste s'il ne se
+	lit pas."""
+	try:
+		return load(path).service.language
+	except InvalidConfiguration:
+		return SYSTEM_LANGUAGE
+
+
+def _write_service(document: tomlkit.TOMLDocument, language: str) -> None:
+	"""service.language (https://github.com/dascritch/machincast/issues/855) : celle du poste ne s'écrit pas dans un
+	fichier qui ne donne pas la clé ; ni la section, si elle manque."""
+	section = document.get("service")
+	if ((section is None) or ("language" not in section)) and (language == SYSTEM_LANGUAGE):
+		return
+	if section is None:
+		document.add("service", tomlkit.table())
+		section = document["service"]
+	assert isinstance(section, tomlkit.items.Table)
+	section["language"] = language
 
 
 def _write_blank_cards(document: tomlkit.TOMLDocument, blank: BlankCards) -> None:
@@ -571,6 +600,7 @@ def write(path: Path, settings: Settings) -> None:
 	_write_interface(document, settings)
 	_write_blank_cards(document, settings.blank_cards)
 	_write_grid(document, settings.first_day, settings.day_start)
+	_write_service(document, settings.language)
 	created_files.write_text(path, tomlkit.dumps(document))
 
 
@@ -722,6 +752,12 @@ class PreferencesWindow(QDialog):
 		if kind == SERVICE:
 			self.week_page = WeekPage(all_.first_day, all_.day_start)
 			ui.pages.addTab(self.week_page, _("Grid"))
+		# La langue des services (https://github.com/dascritch/machincast/issues/855), dans leurs paramètres.
+		self.given_language = all_.language
+		self.language_page: LanguagePage | None = None
+		if kind == SERVICE:
+			self.language_page = LanguagePage(all_.language)
+			ui.pages.addTab(self.language_page, _("Language"))
 		# Les plugins, dans les paramètres du service seulement (https://github.com/dascritch/machincast/issues/587).
 		self.enabled_plugins = all_.plugins
 		self.plugins_page: PluginsPage | None = None
@@ -1052,6 +1088,7 @@ class PreferencesWindow(QDialog):
 			self._first_day(),
 			self._day_start(),
 			self._next_countdown(),
+			self._language(),
 		)
 
 	def _show_countdown(self, countdown: int | None) -> None:
@@ -1085,6 +1122,11 @@ class PreferencesWindow(QDialog):
 		if self.week_page is None:
 			return self.given_first_day
 		return self.week_page.chosen()
+
+	def _language(self) -> str:
+		if self.language_page is None:
+			return self.given_language
+		return self.language_page.chosen()
 
 	def _day_start(self) -> int:
 		if self.week_page is None:

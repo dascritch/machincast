@@ -221,6 +221,12 @@ def day_start_setting(context: Context, hour: int) -> None:
 	assert configuration(context).grid.day_start == hour
 
 
+@then(parsers.parse("la langue des services est réglée sur « {value} »"))
+def service_language_setting(context: Context, value: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/855"""
+	assert configuration(context).service.language == value
+
+
 @then(parsers.parse('le fichier de configuration par défaut est "{name}" à la racine du dépôt'))
 def default_in_drop(name: str) -> None:
 	assert default_file() == ROOT / name

@@ -27,6 +27,7 @@ from machincast.interface import __main__ as module_interface
 from machincast.interface import application as module_application
 from machincast.interface import dialogs, intranet_switch, preferences
 from machincast.interface.bank_card import BankCard
+from machincast.interface.language_page import LanguagePage
 from machincast.interface.preferences import PreferencesWindow, Settings
 from machincast.interface.sound_card import SoundCard
 from machincast.interface.suggestions import Response
@@ -1746,3 +1747,91 @@ def intranet_running(monkeypatch: pytest.MonkeyPatch, state: str) -> None:
 @then(parsers.parse("la page « Intranet » donne l'état « {said} »"))
 def intranet_state(opened: Opened, said: str) -> None:
 	assert the_window(opened).ui.intranet_running.text() == said
+
+
+# ─── Langue des services (https://github.com/dascritch/machincast/issues/855) ───
+
+
+@when(parsers.parse("la fenêtre des paramètres du service s'ouvre sur la langue des services « {value} »"))
+def open_on_language(opened: Opened, parent: QWidget, value: str) -> None:
+	all_ = Settings(Crossfades(), None, TEST_PREVIEW, language=value)
+	opened.window = PreferencesWindow(all_, "dummy", parent)
+
+
+def _language_page(opened: Opened) -> LanguagePage:
+	page = the_window(opened).language_page
+	assert page is not None
+	return page
+
+
+@then(parsers.re(r"la page « Langue » propose (?P<offered>.+), et montre « (?P<shown>[^»]+) »$"))
+def language_choices(opened: Opened, offered: str, shown: str) -> None:
+	field = _language_page(opened).language
+	texts = []
+	for index in range(field.count()):
+		texts.append(field.itemText(index))
+	assert texts == re.findall(r"« ([^»]+) »", offered)
+	assert field.currentText() == shown
+
+
+@when(parsers.parse("j'y choisis la langue des services « {text} »"))
+def choose_language(opened: Opened, text: str) -> None:
+	field = _language_page(opened).language
+	index = field.findText(text)
+	assert index >= 0, text
+	field.setCurrentIndex(index)
+
+
+@then(parsers.parse("elle a donné la langue des services « {value} »"))
+def given_language(opened: Opened, value: str) -> None:
+	assert opened.provided_list is not None
+	assert opened.provided_list.language == value
+
+
+@then("elle n'a pas de page « Langue »")
+def without_language_page(opened: Opened) -> None:
+	ui = the_window(opened).ui
+	titles = []
+	for index in range(ui.pages.count()):
+		titles.append(ui.pages.tabText(index))
+	assert "Langue" not in titles
+	assert the_window(opened).language_page is None
+
+
+@given("un fichier de configuration sans section [service]", target_fixture="written_configuration")
+def without_service(tmp_path: Path) -> Path:
+	path = tmp_path / "machincast.toml"
+	path.write_text(configuration_test().path.read_text(encoding="utf-8"), encoding="utf-8")
+	assert "service" not in tomllib.loads(path.read_text(encoding="utf-8"))
+	return path
+
+
+@when(parsers.parse("les préférences y sont écrites avec la langue des services « {value} »"))
+def write_language(written_configuration: Path, value: str) -> None:
+	preferences.write(written_configuration, Settings(Crossfades(), None, TEST_PREVIEW, language=value))
+
+
+@then(parsers.re(r"la section \[service\] du fichier (?P<outcome>.+)$"))
+def service_section(written_configuration: Path, outcome: str) -> None:
+	document = tomllib.loads(written_configuration.read_text(encoding="utf-8"))
+	if outcome == "n'existe pas":
+		assert "service" not in document
+		return
+	found = re.fullmatch(r'donne language = "(\w+)"', outcome)
+	assert found is not None, outcome
+	assert document["service"]["language"] == found.group(1)
+
+
+@when(
+	parsers.parse("les paramètres du service passent de la langue « {before} » à « {after} »"),
+	target_fixture="restart_needed",
+)
+def change_language(before: str, after: str) -> bool:
+	first = Settings(Crossfades(), None, TEST_PREVIEW, language=before)
+	second = Settings(Crossfades(), None, TEST_PREVIEW, language=after)
+	return preferences.service_changed(first, second)
+
+
+@then("le service est à redémarrer")
+def service_to_restart(restart_needed: bool) -> None:
+	assert restart_needed

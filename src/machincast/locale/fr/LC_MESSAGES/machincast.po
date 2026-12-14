@@ -510,6 +510,12 @@ msgstr ""
 
 #: machincast/configuration.py
 #, python-brace-format
+msgid "key service.language: unknown “{fetched}”, possible values: {list}"
+msgstr ""
+"clé service.language : « {fetched} » inconnue, valeurs possibles : {list}"
+
+#: machincast/configuration.py
+#, python-brace-format
 msgid ""
 "key silences.threshold: a number of dB from {minimum_silence_threshold:g} "
 "dB included to 0 dB excluded is expected, {threshold:g} found"
@@ -5450,6 +5456,26 @@ msgstr ""
 msgid "{url}, new stream"
 msgstr "{url}, nouveau stream"
 
+#: machincast/interface/language_page.py
+msgid ""
+"The language of Machin player and Machin webserver: their logs, their "
+"messages and the names they give to their streams in PipeWire. The "
+"interface keeps the language of your session. The services take it at their "
+"next start."
+msgstr ""
+"La langue de Machin player et de Machin webserver : leurs journaux, leurs "
+"messages et les noms qu'ils donnent à leurs flux dans PipeWire. L'interface "
+"garde la langue de votre session. Les services la prennent à leur prochain "
+"démarrage."
+
+#: machincast/interface/language_page.py
+msgid "That of the system"
+msgstr "Celle du poste"
+
+#: machincast/interface/language_page.py
+msgid "Language of the services"
+msgstr "Langue des services"
+
 #: machincast/interface/lists.py
 msgid ""
 "Empty sequence: it plays nothing, and an event that calls it moves on to "
@@ -6056,6 +6082,10 @@ msgstr "Fiches vierges"
 #: machincast/interface/preferences.py
 msgid "Grid"
 msgstr "Grille"
+
+#: machincast/interface/preferences.py
+msgid "Language"
+msgstr "Langue"
 
 #: machincast/interface/preferences.py
 #: install.sh

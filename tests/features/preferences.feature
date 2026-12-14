@@ -312,7 +312,7 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Les crossfades ont leur propre page, la première (https://github.com/dascritch/machincast/issues/234).
 
 		Quand la fenêtre des préférences s'ouvre sur : granularité « tenth », maximum 5 s, début par défaut 1,5 s, fin par défaut aucune
-		Alors elle s'intitule « Paramètres du service », avec les pages « Crossfades », « Audio », « Tâches », « Sauvegarde », « Intranet », « Grille », « Plugins »
+		Alors elle s'intitule « Paramètres du service », avec les pages « Crossfades », « Audio », « Tâches », « Sauvegarde », « Intranet », « Grille », « Langue », « Plugins »
 		Et elle montre : granularité « Au dixième de seconde », maximum « 5,0 s », début par défaut « 1,5 s », fin par défaut aucune
 		Et son maximum se règle par pas de 0,1 s, à partir de 0,1 s
 		Quand j'y choisis la granularité « À la seconde »
@@ -446,7 +446,7 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 			| casque-usb        | Casque USB    |
 			| preecoute-factice | Haut-parleurs |
 		Quand la fenêtre des préférences s'ouvre sur l'antenne « carte-1 » et la pré-écoute « preecoute-factice »
-		Alors elle s'intitule « Paramètres du service », avec les pages « Crossfades », « Audio », « Tâches », « Sauvegarde », « Intranet », « Grille », « Plugins »
+		Alors elle s'intitule « Paramètres du service », avec les pages « Crossfades », « Audio », « Tâches », « Sauvegarde », « Intranet », « Grille », « Langue », « Plugins »
 		Et le choix de l'antenne propose :
 			| sortie         | état     |
 			| Carte 1        | active   |
@@ -707,7 +707,7 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Exemples:
 			| fenêtre                    | titre                       | pages                                       | montrés                                                        | cachés                                                                 |
 			| préférences de l'interface | Préférences de l'interface  | Crossfades et silences, Interface, Audio, Base, Fiches vierges | la granularité, le seuil de silence, la pré-écoute              | le maximum, les durées par défaut, les positions, le blanc, l'antenne, le type de sortie |
-			| paramètres du service      | Paramètres du service       | Crossfades, Audio, Tâches, Sauvegarde, Intranet, Grille, Plugins | le maximum, les durées par défaut, les positions, le blanc, l'antenne, le type de sortie | la granularité, le seuil de silence, la pré-écoute              |
+			| paramètres du service      | Paramètres du service       | Crossfades, Audio, Tâches, Sauvegarde, Intranet, Grille, Langue, Plugins | le maximum, les durées par défaut, les positions, le blanc, l'antenne, le type de sortie | la granularité, le seuil de silence, la pré-écoute              |
 
 	Scénario: Les paramètres du service rendent tels quels les réglages de l'interface qu'ils ne montrent pas
 		Quand j'ouvre la fenêtre des paramètres du service, sur une granularité « second », un seuil de silence de -55 dB et la pré-écoute « casque-usb »
@@ -795,3 +795,31 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Étant donné un fichier de configuration sans section [intranet]
 		Quand j'enregistre l'intranet par défaut
 		Alors le fichier n'a toujours pas de section [intranet]
+
+	# ─── Langue des services (https://github.com/dascritch/machincast/issues/855) ───
+
+	Scénario: La page « Langue » des paramètres du service propose la langue du poste, l'anglais et le français, et donne celle qui est choisie
+		Quand la fenêtre des paramètres du service s'ouvre sur la langue des services « system »
+		Alors la page « Langue » propose « Celle du poste », « English » et « Français », et montre « Celle du poste »
+		Quand j'y choisis la langue des services « Français »
+		Et j'y clique sur « OK »
+		Alors elle a donné la langue des services « fr »
+
+	Scénario: Les préférences de l'interface n'ont pas de page « Langue »
+		Quand la fenêtre des préférences de l'interface s'ouvre
+		Alors elle n'a pas de page « Langue »
+
+	Plan du scénario: La langue choisie va dans la section [service] ; celle du poste n'en crée pas
+		Étant donné un fichier de configuration sans section [service]
+		Quand les préférences y sont écrites avec la langue des services « <réglage> »
+		Alors la section [service] du fichier <section>
+
+		Exemples:
+			| réglage | section                  |
+			| fr      | donne language = "fr"    |
+			| en      | donne language = "en"    |
+			| system  | n'existe pas             |
+
+	Scénario: Changer la langue des services redémarre la diffusion
+		Quand les paramètres du service passent de la langue « system » à « fr »
+		Alors le service est à redémarrer

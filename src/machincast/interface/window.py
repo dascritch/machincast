@@ -1415,6 +1415,7 @@ class MainWindow(QMainWindow):
 			first_day=preferences.grid(self.configuration).first_day,
 			day_start=preferences.grid(self.configuration).day_start,
 			next_countdown=self.home.next_countdown,
+			language=preferences.service_language(self.configuration),
 		)
 		# Les plugins proposés, dans les paramètres du service (https://github.com/dascritch/machincast/issues/587).
 		offered: list[plugins_page.Offered] = []

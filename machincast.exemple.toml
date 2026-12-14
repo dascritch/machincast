@@ -178,6 +178,14 @@ fallback = false
 # in Machin interface, Fichier → Paramètres du service…, « Grille » page.
 # day_start = 0
 
+[service]
+# The language of Machin player and Machin webserver (https://github.com/dascritch/machincast/issues/855): their logs,
+# their messages and the names they give to their streams in PipeWire. Optional section, like its key: "system", by
+# default, the language of the session that starts them; "en" or "fr" impose it, whatever the global locale of the
+# computer. The interface keeps the language of the user's session. Taken at the next start of the services. Also set
+# in Machin interface, Fichier → Paramètres du service…, « Langue » page.
+# language = "system"
+
 [schedule]
 # The tasks that install.sh --service installs (https://github.com/dascritch/machincast/issues/455). Optional section,
 # like its key. A systemd timer launches the quick indexing every hour; another one checks every quarter of an hour

@@ -10,7 +10,9 @@ Verrouillé, le flux attend son périphérique, sans son, et WirePlumber le reli
 """
 
 import logging
+import re
 import socket
+import unicodedata
 from dataclasses import dataclass
 from datetime import timedelta
 
@@ -335,6 +337,21 @@ def lock(item: Gst.Element) -> None:
 	item.set_property("stream-properties", properties)
 
 
+def _is_pipewire(item: Gst.Element) -> bool:
+	factory = item.get_factory()
+	return (factory is not None) and (factory.get_name() in LOCKABLE_FACTORIES)
+
+
+def node_name(presentation: Presentation) -> str:
+	"""Le nom du nœud PipeWire d'un flux : son programme et son flux, sans accent ni espace, « MachinCast_lecteur.Antenne »,
+	comme pw-link et les graphes de connexions le montrent (https://github.com/dascritch/machincast/issues/855)."""
+	names = []
+	for text in (presentation.program, presentation.stream):
+		plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
+		names.append(re.sub(r"[^A-Za-z0-9]+", "_", plain).strip("_"))
+	return ".".join(names)
+
+
 def present(output: Gst.Element, presentation: Presentation) -> None:
 	"""Le nom du programme, celui du flux et l'icône de MachinCast, pour une sortie ou une source PipeWire ou
 	PulseAudio, en gardant ses autres propriétés de flux ; rien pour un élément qui n'en a pas l'usage (ALSA,
@@ -357,6 +374,11 @@ def present(output: Gst.Element, presentation: Presentation) -> None:
 	for key in ICON_KEYS:
 		properties.set_value(key, ICON)
 	properties.set_value("media.name", presentation.stream)
+	if _is_pipewire(output):
+		# Sans node.name, PipeWire nomme le nœud du flux, et ses ports, d'après le processus : « python »
+		# (https://github.com/dascritch/machincast/issues/855).
+		properties.set_value("node.name", node_name(presentation))
+		properties.set_value("node.description", f"{presentation.program} : {presentation.stream}")
 	output.set_property("stream-properties", properties)
 
 

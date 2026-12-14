@@ -13,7 +13,7 @@ from datetime import time, timedelta
 from pathlib import Path
 from typing import Any, Literal, cast
 
-from machincast import blank_cards, service
+from machincast import blank_cards, i18n, service
 from machincast.blank_cards import BlankCards
 from machincast.database import SHORT_TEXT_LENGTH
 from machincast.i18n import _
@@ -289,6 +289,21 @@ class Grid:
 	d'affichage seulement : la grille et la diffusion n'en dépendent pas."""
 
 
+SYSTEM_LANGUAGE = "system"
+"""La langue d'un service qui suit celle de sa session (https://github.com/dascritch/machincast/issues/855)."""
+SERVICE_LANGUAGES = (SYSTEM_LANGUAGE, *i18n.LANGUAGES)
+"""Les valeurs de service.language : celle de la session, puis chaque langue de MachinCast."""
+
+
+@dataclass(frozen=True)
+class Service:
+	"""Les services, section [service] : la langue de Machin player et de Machin webserver, pour leurs messages, les
+	pages de l'intranet et les textes des plugins qu'ils envoient (https://github.com/dascritch/machincast/issues/855).
+	La session de leurs comptes peut avoir été installée dans une autre langue que celle de la radio."""
+
+	language: str = SYSTEM_LANGUAGE
+
+
 DAILY = time(10, 0)
 """L'heure des tâches quotidiennes par défaut : à 10 heures, il y a statistiquement quelqu'un au studio pour voir un
 souci (https://github.com/dascritch/machincast/issues/455)."""
@@ -419,6 +434,8 @@ class Configuration:
 	schedule: Schedule = field(default_factory=Schedule)
 	grid: Grid = field(default_factory=Grid)
 	"""La grille, section [grid] : le premier jour de la semaine (https://github.com/dascritch/machincast/issues/762)."""
+	service: Service = field(default_factory=Service)
+	"""Les services, section [service] : leur langue (https://github.com/dascritch/machincast/issues/855)."""
 	backup: Backup = field(default_factory=Backup)
 	intranet: Intranet = field(default_factory=Intranet)
 	plugins: Plugins = field(default_factory=Plugins)
@@ -442,6 +459,7 @@ KEYS: dict[str, frozenset[str]] = {
 	"interface": frozenset({"clipping", "suggestions", "icon", "table_rows", "notes", "team_link", "next_countdown"}),
 	"schedule": frozenset({"daily"}),
 	"grid": frozenset({"first_day", "day_start"}),
+	"service": frozenset({"language"}),
 	"backup": frozenset({"directory"}),
 	"intranet": frozenset(
 		{"enabled", "address", "port", "validation", "session", "certificate", "key", "first_login", "second_factor"}
@@ -755,6 +773,17 @@ class _Player:
 				)
 			)
 		return Grid(first_day=fetched, day_start=self.day_start())
+
+	def service(self) -> Service:
+		"""La section [service], facultative, comme sa clé (https://github.com/dascritch/machincast/issues/855)."""
+		fetched = (self.optional_text("service", "language")) or (SYSTEM_LANGUAGE)
+		if fetched not in SERVICE_LANGUAGES:
+			raise self.error(
+				_("key service.language: unknown “{fetched}”, possible values: {list}").format(
+					fetched=fetched, list=", ".join(SERVICE_LANGUAGES)
+				)
+			)
+		return Service(language=fetched)
 
 	def silences(self) -> Silences:
 		"""La section [silences], facultative, comme sa clé."""
@@ -1088,6 +1117,7 @@ def load(path: Path | None = None) -> Configuration:
 		),
 		schedule=Schedule(daily=reader.hour("schedule", "daily", DAILY)),
 		grid=reader.grid(),
+		service=reader.service(),
 		backup=Backup(directory=(reader.optional_path("backup", "directory")) or (Path.home())),
 		intranet=reader.intranet(),
 		plugins=reader.plugins(),

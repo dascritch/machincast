@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import pytest
 from pytest_bdd import parsers, scenarios, then, when
 
-from machincast import audio
+from machincast import antenna_port, audio
 from machincast.configuration import PROJECT_DIRECTORY, Audio, AudioOutput
 from machincast.interface import monitor
 
@@ -64,6 +64,39 @@ def create_monitoring(context: SimpleNamespace, output: AudioOutput) -> None:
 			context.source = item
 		result, item = elements.next()
 	assert context.source is not None
+
+
+@when(parsers.parse("je crée la capture du streaming « {output} »"))
+def create_streaming_capture(context: SimpleNamespace, output: AudioOutput) -> None:
+	block = antenna_port.monitor_source(Audio(output=output, device="casque", preview="casque"), audio.STREAMING)
+	elements = block.iterate_elements()
+	result, item = elements.next()
+	while result == audio.Gst.IteratorResult.OK:
+		if _factory(item) in SOURCES:
+			context.source = item
+		result, item = elements.next()
+	assert context.source is not None
+
+
+@then(
+	parsers.parse(
+		"le nœud PipeWire du flux se nomme « {node} », décrit « {description} »",
+	)
+)
+def output_node(context: SimpleNamespace, node: str, description: str) -> None:
+	_node(context.output, node, description)
+
+
+@then(parsers.parse("le nœud PipeWire de la source se nomme « {node} », décrit « {description} »"))
+def source_node(context: SimpleNamespace, node: str, description: str) -> None:
+	_node(context.source, node, description)
+
+
+def _node(item: audio.Gst.Element, node: str, description: str) -> None:
+	properties = item.get_property("stream-properties")
+	assert properties is not None
+	assert properties.get_string("node.name") == node
+	assert properties.get_string("node.description") == description
 
 
 @then(parsers.parse("la sortie se présente comme « {name} », pour le flux « {stream} », avec l'icône « {icon} »"))
