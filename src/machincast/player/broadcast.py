@@ -79,6 +79,7 @@ import threading
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from pathlib import Path
 from types import FrameType
 from typing import TYPE_CHECKING, Any
 
@@ -200,6 +201,14 @@ BLOCKED_PLAYBACK = N_("blocked playback")
 BLOCKED_PLAYER = N_("no sound {guard_delay:g} seconds after its start, the next sound is played").format(
 	guard_delay=GUARD_DELAY.total_seconds()
 )
+
+
+def _buffered_stream(parameters: Parameters) -> str | None:
+	"""L'adresse d'un stream qui se charge avant son tour, avec sa mémoire tampon ; None pour un sonore ou un stream
+	sans tampon."""
+	if (parameters.stream) and (parameters.buffer is not None):
+		return parameters.address
+	return None
 
 
 @dataclass
@@ -511,31 +520,37 @@ class Broadcast:
 		reserve, current = self.reserve, self.current
 		if (self.preload is not None) or (reserve is None) or (current is None):
 			return
-		item_list = []
-		for item in self.upcoming:
-			item_list.append((item.choice, item.parameters))
-		planned = [(reserve.choice, reserve.parameters)] + item_list
+		planned = [(reserve.choice, reserve.parameters)] + [(item.choice, item.parameters) for item in self.upcoming]
+		starts = self._preload_starts(reserve, current)
+		for (choice, parameters), start in zip(planned, starts, strict=False):
+			if (start is None) or (start - instant > PRELOAD):
+				return
+			address = _buffered_stream(parameters)
+			if address is not None:
+				self._start_preload(choice, parameters, address)
+				return
+
+	def _preload_starts(self, reserve: Reserve, current: Playback) -> list[datetime | None]:
+		"""Débuts estimés pour le préchargement : ceux de _starts, mais le stream réservé qui commence sur une coupure
+		démarre à la coupure du sonore en cours."""
 		starts = self._starts()
 		if (reserve.early) and (current.cutoff is not None) and (starts != []):
 			starts[0] = current.cutoff.instant
-		for (choice, parameters), start in zip(planned, starts, strict=False):
-			if start is None:
-				return
-			if start - instant > PRELOAD:
-				return
-			if (parameters.stream) and (parameters.buffer is not None) and (parameters.address is not None):
-				track = self._audio.play(
-					parameters.address,
-					None,
-					TrackOptions(
-						silent=True,
-						buffer=parameters.buffer,
-						authentication=parameters.authentication,
-						fallback_urls=parameters.fallback_urls,
-					),
-				)
-				self.preload = Preload(choice.sound, track)
-				return
+		return starts
+
+	def _start_preload(self, choice: Choice, parameters: Parameters, address: str) -> None:
+		"""Ouvre la voie muette du stream, avec sa mémoire tampon."""
+		track = self._audio.play(
+			address,
+			None,
+			TrackOptions(
+				silent=True,
+				buffer=parameters.buffer,
+				authentication=parameters.authentication,
+				fallback_urls=parameters.fallback_urls,
+			),
+		)
+		self.preload = Preload(choice.sound, track)
 
 	def _planned_sounds(self) -> set[int]:
 		reserve = self.reserve
@@ -1160,21 +1175,10 @@ class Broadcast:
 		"""Démarre le sonore ; un fichier introuvable est écarté, et l'ordonnanceur donne le suivant. montee : la durée
 		de la montée, imposée par une interruption manuelle ; sinon, son crossfade de début s'il se superpose au
 		précédent."""
-		following: Choice | None = choice
-		played: PlayParameters | None = None
-		tried: set[int] = set()
-		# Chaque sonore n'est essayé qu'une fois : la boucle s'arrête même si l'ordonnanceur le redonne.
-		while (following is not None) and (following.sound not in tried):
-			played = self._play_parameters(following)
-			if (played is not None) and (played.path is not None):
-				break
-			tried.add(following.sound)
-			self.scheduler.exclude(following.sound, instant)
-			following = self._decide(instant, None).play
-		if (following is None) or (played is None) or (played.path is None):
+		found = self._first_playable(choice, instant)
+		if found is None:
 			return
-		parameters = played.parameters
-		path = played.path
+		following, parameters, path = found
 		if (not parameters.stream) and (self.analyser is not None):
 			# Un sonore qui démarre sans avoir été réservé, au démarrage ou après une coupure, n'a pas été analysé.
 			self.analyser.first(following.sound, parameters.location)
@@ -1193,34 +1197,54 @@ class Broadcast:
 			track.take_air()
 			track.fade(1.0, rise)
 		else:
-			gain = 0.0
-			effects = None
-			if self.connection is not None:
-				if not parameters.stream:
-					gain = plugin_points.sound_gain(self.connection, self.points, following)
-				effects = plugin_points.sound_effects(self.connection, self.points, following, stream=parameters.stream)
-			track = self._audio.play(
-				path,
-				parameters.duration,
-				TrackOptions(
-					start_crossfade=rise,
-					end_crossfade=parameters.end_crossfade,
-					offset=parameters.offset,
-					departure=parameters.departure_volume,
-					arrival=parameters.arrival_volume,
-					buffer=parameters.buffer,
-					gain=gain,
-					effects=effects,
-					authentication=parameters.authentication,
-					fallback_urls=parameters.fallback_urls,
-				),
-			)
+			track = self._open_track(following, parameters, path, rise)
 		play = self._begin(following, instant, parameters)
 		if self.current is not None:
 			self.outgoing_list.append(self.current)
 		self.current = Playback(following, parameters, track, play)
 		self.airplay_port.expire(instant, following.sound)
 		self._reserve(instant)
+
+	def _first_playable(self, choice: Choice, instant: datetime) -> tuple[Choice, Parameters, Path | str] | None:
+		"""Le premier sonore jouable à partir de choice, avec ses paramètres et le chemin de sa voie ; None si aucun."""
+		following: Choice | None = choice
+		tried: set[int] = set()
+		# Chaque sonore n'est essayé qu'une fois : la boucle s'arrête même si l'ordonnanceur le redonne.
+		while (following is not None) and (following.sound not in tried):
+			played = self._play_parameters(following)
+			if (played is not None) and (played.path is not None):
+				return following, played.parameters, played.path
+			tried.add(following.sound)
+			self.scheduler.exclude(following.sound, instant)
+			following = self._decide(instant, None).play
+		return None
+
+	def _open_track(
+		self, following: Choice, parameters: Parameters, path: Path | str, rise: timedelta
+	) -> PlaybackTrack:
+		"""La voie du sonore, à la sortie : son gain et ses effets, sauf pour un stream qui n'a pas de connexion."""
+		gain = 0.0
+		effects = None
+		if self.connection is not None:
+			if not parameters.stream:
+				gain = plugin_points.sound_gain(self.connection, self.points, following)
+			effects = plugin_points.sound_effects(self.connection, self.points, following, stream=parameters.stream)
+		return self._audio.play(
+			path,
+			parameters.duration,
+			TrackOptions(
+				start_crossfade=rise,
+				end_crossfade=parameters.end_crossfade,
+				offset=parameters.offset,
+				departure=parameters.departure_volume,
+				arrival=parameters.arrival_volume,
+				buffer=parameters.buffer,
+				gain=gain,
+				effects=effects,
+				authentication=parameters.authentication,
+				fallback_urls=parameters.fallback_urls,
+			),
+		)
 
 	def _begin(self, choice: Choice, instant: datetime, parameters: Parameters) -> Play:
 		self._note_on_air(choice, instant)
