@@ -9,8 +9,8 @@ Un dossier se lance seul par `pytest tests/<dossier>`.
 
 | Dossier | Contenu | Joué |
 | --- | --- | --- |
-| `integration_ci/` | décodage GStreamer et tests d'intégration | en CI, à chaque push d'une PR |
-| `contrat/` | suite de contrat du dépôt de l'ordonnanceur : le dépôt en mémoire et PostgreSQL, par Testcontainers (sans Docker, la partie PostgreSQL est ignorée) | en CI, à chaque push d'une PR (job `contrat`) |
+| `integration_ci/` | décodage GStreamer et tests d'intégration en mémoire (dont la diffusion avec moteur simulé) | en CI, à chaque push d'une PR |
+| `contrat/` | suites de contrat des dépôts (ordonnanceur, sonores, airplay) : dépôts en mémoire et PostgreSQL, par Testcontainers (sans Docker, la partie PostgreSQL est ignorée) | en CI, à chaque push d'une PR (job `contrat`) |
 | `interface/` | fiches, menus, onglets, fenêtres | par la suite complète, en CI et sur un poste |
 | `lecture/` | `Machin player` : diffusion, sorties, moteur audio, PipeWire | par la suite complète, en CI et sur un poste |
 | `indexation/` | `Machin indexer` : sonores, audit, décodage, tags | par la suite complète, en CI et sur un poste |
