@@ -1,6 +1,6 @@
 # Architecture des Services : Player et Moniteur
 
-Ce document traite la question de la séparation des services `player` et `moniteur` dans MachinCast, suite à la discussion ouverte dans [GitHub Discussions #738](https://github.com/dascritch/machincast/discussions/738).
+Ce document traite la question de la séparation des services `player` et `moniteur` dans MachinCast, suite à la discussion ouverte dans [la discussion 738](https://github.com/dascritch/machincast/discussions/738).
 
 ## Contexte
 
@@ -49,7 +49,7 @@ Après analyse des retours de la discussion et de l'historique du projet :
 
 ## Liens référencés
 
-- Discussion originale : [GitHub Discussions #738](https://github.com/dascritch/machincast/discussions/738)
+- Discussion originale : [la discussion 738](https://github.com/dascritch/machincast/discussions/738)
 - Règles player : `doc/fr/regles/binaire-lecture.md`
 - Règles interface : `doc/fr/regles/interface.md`
 - Mémo architecture : `doc/fr/developpement/memo-decouplage-ports-adaptateurs.md`
