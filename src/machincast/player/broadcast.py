@@ -212,7 +212,8 @@ class Broadcast:
 	viennent de l'horloge ; le moment d'enchaîner vient de la position de la voie dans le sonore.
 	"""
 
-	connection: psycopg.Connection[TupleRow] = field(default=None)  # type: ignore[arg-type]
+	connection: psycopg.Connection[TupleRow] | None = None
+	"""La connexion de production ; `None` en simulation, où les dépôts suffisent."""
 	engine: Engine = field(default=None)  # type: ignore[assignment]
 	clock: Clock = field(default_factory=SystemClock)
 	randomness: Randomness = field(default_factory=create_randomness)
@@ -481,7 +482,7 @@ class Broadcast:
 		current.choice = self._lent(current.choice)
 		current.details = None
 		self._note_events(current.choice, instant)
-		if self.outputs is not None:
+		if (self.outputs is not None) and (self.connection is not None):
 			self.outputs.lend(self.connection, _lender_id(current.choice), instant)
 
 	def _preload(self, instant: datetime) -> None:
@@ -797,6 +798,7 @@ class Broadcast:
 		"""Le prochain sonore, choisi au début du sonore en cours ; pour un stream qui s'éteindra à la fin de son
 		événement, choisi pour cette fin, où un autre événement reprendra l'antenne
 		(https://github.com/dascritch/machincast/issues/242) ; après une coupure, anticipé à son instant."""
+		assert self.connection is not None
 		if cutoff is None:
 			moment = instant
 			current = self.current
@@ -821,6 +823,7 @@ class Broadcast:
 		"""Prévoit les sonores à venir jusqu'à UPCOMING, au bout de la liste : chacun est choisi à l'heure où le
 		précédent appellera son suivant, ou à celle de l'événement qui le coupera. La liste s'arrête sur un blanc, ou
 		après un sonore dont la fin est inconnue."""
+		assert self.connection is not None
 		current, reserve = self.current, self.reserve
 		if (current is None) or (reserve is None):
 			self.upcoming = []
@@ -928,6 +931,7 @@ class Broadcast:
 		analyser = self.analyser
 		if analyser is None:
 			return
+		assert self.connection is not None
 		ordered: list[tuple[int, str | None]] = []
 		if self.reserve is not None:
 			ordered.append((self.reserve.choice.sound, self.reserve.parameters.location))
@@ -953,6 +957,7 @@ class Broadcast:
 		analyser = self.analyser
 		if (analyser is None) or (not analyser.to_ask(sound, instant)):
 			return
+		assert self.connection is not None
 		with self.connection.transaction():
 			if not to_analyse(self.connection, sound):
 				return
@@ -980,6 +985,7 @@ class Broadcast:
 		if choice is None:
 			# Rien ensuite : le sonore finit avec son fondu, et le prochain pas sans voie redemande.
 			return
+		assert self.connection is not None
 		parameters = read_parameters(self.connection, choice, self.crossfades, self.secrets_key)
 		# Un blanc demandé par une insertion : le sonore courant joue jusqu'au bout, sans fondu, et le suivant attend.
 		blank = self._blank_between(current.choice, choice)
@@ -1012,6 +1018,7 @@ class Broadcast:
 			return
 		entry = rise
 		if entry is None:
+			assert self.connection is not None
 			entry = read_parameters(self.connection, choice, self.crossfades, self.secrets_key).start_crossfade
 		if ((rise is not None) and (fade <= timedelta(0))) or (overlay(fade, entry)):
 			self._play(choice, instant, fade, rise)
@@ -1415,6 +1422,7 @@ class Broadcast:
 			return
 		if (choice.line is not None) and (not remainder):
 			# Dans sa propre transaction : la connexion n'en laisse jamais une ouverte, qui retiendrait l'airplay.
+			assert self.connection is not None
 			with self.connection.transaction():
 				line = queries.sequence_name(self.connection, choice.line.sequence)
 			name = str(choice.line.sequence)
@@ -1449,6 +1457,7 @@ class Broadcast:
 			)
 		self._note(EVENT_START, message, on_air.event.id, instant)
 		if self._listened(plugin_points.EVENT_START, plugin_points.EVENT_STOP):
+			assert self.connection is not None
 			told = plugin_points.event_data(self.connection, on_air, instant)
 			told["playing"] = None
 			if choice.lender is not None:
@@ -1492,6 +1501,7 @@ class Broadcast:
 		"""Le contexte d'un sonore pour la socket d'état (https://github.com/dascritch/machincast/issues/144) :
 		l'occurrence de son événement, sa séquence et sa banque ; pour le sonore en cours, le texte que la page
 		publique affiche de son passage, masquage appliqué."""
+		assert self.connection is not None
 		occurrence = choice.occurrence
 		sequence = choice.item.sequence
 		with self.connection.transaction():
@@ -1520,6 +1530,7 @@ class Broadcast:
 		"""Ce que la page publique affiche du passage, masquage appliqué (https://github.com/dascritch/machincast/issues/123)."""
 		from machincast.player.outputs import public_text, read_plays
 
+		assert self.connection is not None
 		lines = read_plays(self.connection, 1, play.id, ongoing_lender=(_lender_id(choice),))
 		if lines == []:
 			return None

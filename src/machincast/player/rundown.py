@@ -114,7 +114,6 @@ from machincast.shared.grid import (
 	following_event,
 	next_change,
 	read_event,
-	read_grid,
 	wall_hour,
 )
 
@@ -530,7 +529,7 @@ class Scheduler:
 
 	def __init__(
 		self,
-		connection: psycopg.Connection[TupleRow],
+		connection: psycopg.Connection[TupleRow] | None,
 		randomness: Randomness,
 		history: History = IN_DATABASE,
 		repository: ScheduleRepository | None = None,
@@ -612,7 +611,7 @@ class Scheduler:
 				and (event.end_fallback is not None)
 				and (top.end is not None)
 			):
-				fallback = read_event(self.connection, event.end_fallback)
+				fallback = self.repository.event(event.end_fallback)
 				if (fallback is not None) and (fallback.deleted_at is None):
 					occurrence = _fallback_occurrence(fallback)
 					if occurrence.key not in self.finished_list:
@@ -621,8 +620,8 @@ class Scheduler:
 
 	def following_event(self, instant: datetime) -> Occurrence | None:
 		"""L'événement suivant, après l'occurrence en cours, avancée comprise (grid.following_event)."""
-		with self.connection.transaction():
-			events = read_grid(self.connection)
+		with self.repository.transaction():
+			events = self.repository.grid()
 		return following_event(events, instant, frozenset(self.finished_list), self.advanced)
 
 	def advance(self, instant: datetime) -> Occurrence | None:
@@ -654,8 +653,8 @@ class Scheduler:
 		Un événement qui commence n'est une coupure que si la décision prise à son début coupe : un événement sans
 		rien de jouable laisse l'antenne à celui de priorité inférieure, qui peut être celui du sonore en cours
 		(https://github.com/dascritch/machincast/issues/253). La coupure nomme l'occurrence qui jouera alors."""
-		with self.connection.transaction():
-			events = read_grid(self.connection)
+		with self.repository.transaction():
+			events = self.repository.grid()
 		finished_list = frozenset(self.finished_list)
 		moment = next_change(events, instant)
 		while (moment is not None) and (moment < horizon):
@@ -744,8 +743,8 @@ class Scheduler:
 
 	def validate(self, choice: Choice, instant: datetime) -> bool:
 		"""Le sonore réservé peut-il encore être joué : son occurrence est toujours active et il est jouable."""
-		with self.connection.transaction():
-			events = read_grid(self.connection)
+		with self.repository.transaction():
+			events = self.repository.grid()
 			active = self._cover(instant, self._replace(events, instant, self._on_grid(events, instant)))
 			if (
 				(active is None)
@@ -756,6 +755,7 @@ class Scheduler:
 			if (choice.item.id == OUTSIDE_LIST) and (self._by_feed(instant, active) is None):
 				# Le stream d'un feed ne passe que tant que le feed coupe l'antenne.
 				return False
+			assert self.connection is not None
 			return playable_sound(self.connection, choice.sound, instant, self.history)
 
 	def suspend(self, occurrence: Occurrence, fallback: int | None) -> None:
@@ -767,8 +767,8 @@ class Scheduler:
 		if occurrence.event.stream_fallback is not None:
 			fallback = occurrence.event.stream_fallback
 		if fallback is not None:
-			with self.connection.transaction():
-				event = read_event(self.connection, fallback)
+			with self.repository.transaction():
+				event = self.repository.event(fallback)
 		replacement = self.replacement
 		if (replacement is not None) and (replacement.stream is not None) and (replacement.occurrence == occurrence):
 			# Le feed qui coupait l'antenne est tombé : la grille reprend, sans secours ; sans suspension, la diffusion
@@ -797,6 +797,7 @@ class Scheduler:
 	def restart_sequence(self, choice: Choice, instant: datetime) -> Choice | None:
 		"""Le premier sonore jouable de la séquence de ce choix, pour la recommencer
 		(https://github.com/dascritch/machincast/issues/530) ; None si elle n'a plus rien de jouable."""
+		assert self.connection is not None
 		with self.connection.transaction():
 			return in_sequence(
 				self.connection,
@@ -825,8 +826,8 @@ class Scheduler:
 		self.replacement = None
 		# Une occurrence déjà terminée ne passe plus à son secours de fin de liste.
 		self.cut_list |= self.finished_list
-		with self.connection.transaction():
-			events = read_grid(self.connection)
+		with self.repository.transaction():
+			events = self.repository.grid()
 		finished_list = []
 		suspension = self.suspension
 		if (suspension is not None) and (suspension.occurrence.event.priority is not Priority.BACKGROUND_PROGRAMMING):
@@ -847,8 +848,8 @@ class Scheduler:
 		: chaque occurrence active au-dessus du fil musical est terminée, et le remplacement tient l'antenne jusqu'à la
 		fin prévue des occurrences coupées, ou, sans fin connue ou sous le fil musical, jusqu'au début de l'événement
 		suivant."""
-		with self.connection.transaction():
-			events = read_grid(self.connection)
+		with self.repository.transaction():
+			events = self.repository.grid()
 			under = self._replace(events, instant, self._on_grid(events, instant))
 		cut_list = self.return_to_background_programming(instant)
 		ends = []
@@ -886,6 +887,7 @@ class Scheduler:
 			if replacement.occurrence.key in self.finished_list:
 				return active
 			return replacement.occurrence
+		assert self.connection is not None
 		if (replacement.stream in self._excluded_list(instant)) or (
 			not playable_sound(self.connection, replacement.stream, instant, self.history)
 		):
@@ -969,6 +971,7 @@ class Scheduler:
 			if skip.key in notes:
 				return
 			notes.add(skip.key)
+			assert self.connection is not None
 			self.history.record(
 				self.connection,
 				"info",
@@ -1065,6 +1068,7 @@ class Scheduler:
 			self.finished_list.add(active.key)
 			cut = switch_off = False
 			if (repetition is not None) and (_skips_event(skipped_list, active.event.id)):
+				assert self.connection is not None
 				self.history.record(
 					self.connection,
 					"warning",
@@ -1110,6 +1114,7 @@ class Scheduler:
 		bank = choice.bank
 		sequence = choice.item.sequence
 		duration = None
+		assert self.connection is not None
 		line = queries.playing_parameters(self.connection, bank, choice.sound)
 		if (line is not None) and (isinstance(line[0], timedelta)):
 			duration = line[0]
@@ -1162,6 +1167,7 @@ class Scheduler:
 			return None
 		if (active is not None) and (last.start is not None) and (self._has_started(active, last.start)):
 			return None
+		assert self.connection is not None
 		item = read_item(self.connection, last.item)
 		if item is None:
 			return None
@@ -1206,6 +1212,7 @@ class Scheduler:
 		excluded_list = self._excluded_list(instant)
 		if (insertion is not None) and (last.id == insertion.after):
 			if insertion.sequence is not None:
+				assert self.connection is not None
 				item = Item(INSERTED, 0, None, None, insertion.sequence)
 				return in_sequence(
 					self.connection,
@@ -1239,6 +1246,7 @@ class Scheduler:
 			or (last.id == self.abandoned_sequence)
 		):
 			return None
+		assert self.connection is not None
 		sequence = sequence_of_item(self.connection, last.item_sequence)
 		if sequence is None:
 			return None
@@ -1291,6 +1299,7 @@ class Scheduler:
 				event = None
 			else:
 				event = active.event.id
+			assert self.connection is not None
 			self.history.record(self.connection, "warning", N_("dead air"), message, instant, event=event)
 		return Decision(cut=cut, switch_off=switch_off, dead_air=True, occurrence=active)
 
