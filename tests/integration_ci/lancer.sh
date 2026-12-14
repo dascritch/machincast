@@ -33,7 +33,7 @@ jouer() {
 pytest_module() {
 	# tests/socle/test_base.py → rapports/tests-socle-test_base.py.xml
 	local rapport="rapports/${1//\//-}.xml"
-	jouer "$1" python -m pytest "$1" --timeout=120 -q -rfE -p no:cacheprovider --junitxml="${rapport}"
+	jouer "$1" python -m pytest "$1" --timeout=120 -q -rfE -p no:cacheprovider --junitxml="${rapport}" -o junit_family=xunit1
 }
 
 case "${groupe}" in

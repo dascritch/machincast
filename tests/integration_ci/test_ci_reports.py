@@ -46,6 +46,7 @@ def test_chaque_lancement_de_pytest_du_workflow_ecrit_un_rapport_junit() -> None
 	assert lignes
 	for ligne in lignes:
 		assert "--junitxml=" in ligne, ligne
+		assert "junit_family=xunit1" in ligne, ligne
 
 
 def test_chaque_module_de_la_suite_complete_ecrit_un_rapport_junit() -> None:
@@ -53,6 +54,7 @@ def test_chaque_module_de_la_suite_complete_ecrit_un_rapport_junit() -> None:
 	assert lignes
 	for ligne in lignes:
 		assert "--junitxml=" in ligne, ligne
+		assert "junit_family=xunit1" in ligne, ligne
 
 
 def test_les_tests_du_wrapper_ecrivent_un_rapport_junit() -> None:
@@ -69,6 +71,15 @@ def test_chaque_job_de_tests_publie_son_rapport_meme_en_echec() -> None:
 		assert PUBLICATION in bloc, nom
 		publication = bloc.split(PUBLICATION, 1)[0].rsplit("- name:", 1)[1]
 		assert "if: always()" in publication, nom
+
+
+def test_le_rapport_publie_liste_chaque_test_par_son_fichier() -> None:
+	"""Le format xunit1 de pytest garde le fichier et la ligne de chaque test ; xunit2, son défaut, les perd."""
+	blocs = _blocks_of_jobs(WORKFLOW.read_text(encoding="utf-8"))
+	for nom, bloc in blocs.items():
+		assert "include_passed: true" in bloc, nom
+		assert "include_skipped: true" in bloc, nom
+		assert "group_suite: true" in bloc, nom
 
 
 def test_chaque_job_de_tests_garde_ses_rapports_en_artefact() -> None:

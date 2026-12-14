@@ -7,8 +7,9 @@ name: Tests CI
 # La suite coûte des minutes d'exécuteur : elle ne se lance qu'à la main (workflow_dispatch). Elle tourne dans un
 # conteneur Ubuntu 26.04, la cible de MachinCast, répartie en groupes pour mesurer la durée de chacun.
 # Chaque job écrit un rapport JUnit XML par lancement de pytest ou de bats, dans rapports/, le publie sur la PR (un
-# check par job, une annotation par test en échec) et le garde en artefact du run
-# (https://github.com/dascritch/machincast/issues/846).
+# check par job, chaque test par son titre et son fichier, une annotation par test en échec) et le garde en
+# artefact du run (https://github.com/dascritch/machincast/issues/846). Le format xunit1 de pytest garde le fichier
+# et la ligne de chaque test ; xunit2, son défaut, les perd.
 on:
   pull_request:
   workflow_dispatch:
@@ -42,15 +43,20 @@ jobs:
       - name: Lancer les tests de décodage
         env:
           PYTHONPATH: src
-        run: python3 -m pytest tests/integration_ci -v --durations=10 --noconftest --junitxml=rapports/decodage.xml
+        run: python3 -m pytest tests/integration_ci -v --durations=10 --noconftest --junitxml=rapports/decodage.xml -o junit_family=xunit1
       - name: Publier le rapport des tests
         if: always()
         uses: mikepenz/action-junit-report@v6
         with:
           report_paths: rapports/*.xml
           check_name: Rapport · Décodage GStreamer
+          # Chaque test, réussi, ignoré ou en échec, une ligne par test, groupée par fichier.
           detailed_summary: true
+          include_passed: true
+          include_skipped: true
+          group_suite: true
           include_time_in_summary: true
+          check_title_template: "{{FILE_NAME}} | {{TEST_NAME}}"
       - name: Garder les rapports des tests
         if: always()
         uses: actions/upload-artifact@v7
@@ -76,15 +82,20 @@ jobs:
       - name: Lancer la suite de contrat
         env:
           PYTHONPATH: src
-        run: python3 -m pytest tests/contrat -v --durations=10 --noconftest --junitxml=rapports/contrat.xml
+        run: python3 -m pytest tests/contrat -v --durations=10 --noconftest --junitxml=rapports/contrat.xml -o junit_family=xunit1
       - name: Publier le rapport des tests
         if: always()
         uses: mikepenz/action-junit-report@v6
         with:
           report_paths: rapports/*.xml
           check_name: Rapport · Contrat de l'ordonnanceur
+          # Chaque test, réussi, ignoré ou en échec, une ligne par test, groupée par fichier.
           detailed_summary: true
+          include_passed: true
+          include_skipped: true
+          group_suite: true
           include_time_in_summary: true
+          check_title_template: "{{FILE_NAME}} | {{TEST_NAME}}"
       - name: Garder les rapports des tests
         if: always()
         uses: actions/upload-artifact@v7
@@ -133,8 +144,13 @@ jobs:
         with:
           report_paths: rapports/*.xml
           check_name: Rapport · Suite complète (${{ matrix.groupe }})
+          # Chaque test, réussi, ignoré ou en échec, une ligne par test, groupée par fichier.
           detailed_summary: true
+          include_passed: true
+          include_skipped: true
+          group_suite: true
           include_time_in_summary: true
+          check_title_template: "{{FILE_NAME}} | {{TEST_NAME}}"
       - name: Garder les rapports des tests
         if: always()
         uses: actions/upload-artifact@v7
