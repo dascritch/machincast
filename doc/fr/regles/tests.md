@@ -25,6 +25,7 @@ Les scénarios Gherkin sont écrits en français (`# language: fr`).
 Les modules de `tests/` sont rangés par famille, et trois dossiers rassemblent ceux que la CI ne joue pas ([`tests/README.md`](../../../tests/README.md), qui liste aussi les échecs connus).
 
 - `integration_ci/` : joué par la CI à chaque push d'une PR (job `decodage` de [`tests-ci.yml`](../../../.github/workflows/tests-ci.yml)), sur l'exécuteur GitHub, sans carte son.
+- `contrat/` : joué par la CI à chaque push d'une PR (job `contrat` de [`tests-ci.yml`](../../../.github/workflows/tests-ci.yml)) : une même suite pour chaque adaptateur d'un port, dont PostgreSQL, lancé par Testcontainers ([`player/schedule_repository.py`](../../../src/machincast/player/schedule_repository.py)).
 - `interface/`, `lecture/`, `indexation/`, `intranet/`, `plugins/` et `socle/` : joués par la suite complète, lancée à la demande par déclenchement manuel de la CI, et sur un poste.
 - `poste/` et `long/` : hors CI, sur un poste de développement.
 - `release/` : `pytest -m release`, à la release candidate.

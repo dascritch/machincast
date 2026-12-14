@@ -11,6 +11,7 @@ This guide is meant for the developers of MachinCast. The use of the interface i
 - Architecture memos, refactoring leads, not decisions yet:
   - [Event-driven architecture, decoupling and testing strategy](refactoring-evenements-et-tests.md);
   - [Global decoupling, ports and adapters](memo-decouplage-ports-adaptateurs.md);
+  - [Pattern: port, adapters and contract suite](motif-port-adaptateur.md), applied to the scheduler ([#773](https://github.com/dascritch/machincast/issues/773));
   - [Comparison of the result-handling libraries](comparatif-bibliotheques-result.md).
 - **Rules of the project**, to read before modifying the code concerned:
   - [Development](../regles/developpement.md): tickets, commits, style, definition of done, and where the documentation goes;

@@ -97,9 +97,11 @@ from machincast import plugins
 from machincast.conversion import integer_or_none
 from machincast.i18n import N_, _
 from machincast.player import queries
-from machincast.player.banks import choose_sound, has_no_repeat, playable_sound
+from machincast.player.banks import choose_sound, playable_sound
 from machincast.player.history import IN_DATABASE, History, HistoryInPlayback, LastPlay, PlannedHistory
 from machincast.player.saving import Play
+from machincast.player.schedule_postgres import PostgresRepository
+from machincast.player.schedule_repository import ScheduleRepository
 from machincast.player.sequences import SequenceItem, items_after, read_sequence, sequence_of_item
 from machincast.randomness import Randomness
 from machincast.shared.grid import (
@@ -209,6 +211,16 @@ class Repetition:
 	play: uuid.UUID
 	bank: int
 	name: str
+
+
+def repetition_of(repository: ScheduleRepository, last: LastPlay | None) -> Repetition | None:
+	"""La banque « ne pas répéter » qui a fourni le dernier passage, s'il y en a une ; le dépôt la lit par son port."""
+	if (last is None) or (last.bank is None):
+		return None
+	name = repository.has_no_repeat(last.bank)
+	if name is None:
+		return None
+	return Repetition(last.id, last.bank, name)
 
 
 @dataclass(frozen=True)
@@ -484,11 +496,19 @@ class Scheduler:
 	"""
 
 	def __init__(
-		self, connection: psycopg.Connection[TupleRow], randomness: Randomness, history: History = IN_DATABASE
+		self,
+		connection: psycopg.Connection[TupleRow],
+		randomness: Randomness,
+		history: History = IN_DATABASE,
+		repository: ScheduleRepository | None = None,
 	) -> None:
 		self.connection = connection
 		self.randomness = randomness
 		self.history = history
+		self.repository: ScheduleRepository = PostgresRepository(connection)
+		if repository is not None:
+			self.repository = repository
+		"""Données de l'ordonnanceur par son port (https://github.com/dascritch/machincast/issues/773) : la base par défaut."""
 		self.finished_list: set[tuple[int, datetime | None]] = set()
 		"""Occurrences terminées plus tôt : liste épuisée, ou plus rien de jouable."""
 		self.in_dead_air = False
@@ -899,12 +919,7 @@ class Scheduler:
 
 	def _repetition(self, last: LastPlay | None) -> Repetition | None:
 		"""La banque « ne pas répéter » qui a fourni le dernier passage, s'il y en a une."""
-		if (last is None) or (last.bank is None):
-			return None
-		name = has_no_repeat(self.connection, last.bank)
-		if name is None:
-			return None
-		return Repetition(last.id, last.bank, name)
+		return repetition_of(self.repository, last)
 
 	def _note_skips(self, repetition: Repetition, skipped_list: list[Skip], instant: datetime) -> None:
 		play, notes = self._notes_skips
