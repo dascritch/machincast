@@ -6,16 +6,16 @@ Ce plan ordonne la première vague de l'épopée [#738](https://github.com/dascr
 
 | Ordre | Tranche | Ticket | Attend | État au 14 décembre 2026 |
 |-------|---------|--------|--------|--------------------------|
-| 0 | Séparer les tests jouables en CI | à ouvrir | rien | Prête à fusionner, [PR #833](https://github.com/dascritch/machincast/pull/833) |
+| 0 | Séparer les tests jouables en CI | à ouvrir | rien | Fusionnée, [PR #833](https://github.com/dascritch/machincast/pull/833) |
 | 1 | DSL de décodage GStreamer | [#771](https://github.com/dascritch/machincast/issues/771) | rien | DSL et couverture dans `preprod`, smoke test sur poste à jouer |
-| 2 | Premier dépôt de l'ordonnanceur et tests de contrat | [#773](https://github.com/dascritch/machincast/issues/773) | tranche 0 | Code livré, brouillon [PR #836](https://github.com/dascritch/machincast/pull/836) |
-| 3 | Diffusion avec moteur simulé et horloge virtuelle | [#772](https://github.com/dascritch/machincast/issues/772) | [#773](https://github.com/dascritch/machincast/issues/773) | En cours, brouillon [PR #837](https://github.com/dascritch/machincast/pull/837) |
-| 4 | Première transition événementielle du lecteur | [#774](https://github.com/dascritch/machincast/issues/774) | [#772](https://github.com/dascritch/machincast/issues/772) | À faire |
+| 2 | Premier dépôt de l'ordonnanceur et tests de contrat | [#773](https://github.com/dascritch/machincast/issues/773) | tranche 0 | Fusionnée, [PR #836](https://github.com/dascritch/machincast/pull/836) |
+| 3 | Diffusion avec moteur simulé et horloge virtuelle | [#772](https://github.com/dascritch/machincast/issues/772), puis [#848](https://github.com/dascritch/machincast/issues/848) | [#773](https://github.com/dascritch/machincast/issues/773) | [PR #837](https://github.com/dascritch/machincast/pull/837) fermée sans fusion ; le découplage continue sous [#848](https://github.com/dascritch/machincast/issues/848), PR à ouvrir |
+| 4 | Première transition événementielle du lecteur | [#774](https://github.com/dascritch/machincast/issues/774) | [#848](https://github.com/dascritch/machincast/issues/848) | À faire |
 | 5 | Premier parcours Qt découplé du métier | [#775](https://github.com/dascritch/machincast/issues/775) | [#773](https://github.com/dascritch/machincast/issues/773) | Fichier de travail, brouillon [PR #838](https://github.com/dascritch/machincast/pull/838) |
 | 6 | Précision du contrat mesurée par mutation | [#842](https://github.com/dascritch/machincast/issues/842) | [#773](https://github.com/dascritch/machincast/issues/773) | À faire |
 
 Chaque tranche part de `preprod` et y revient par une PR, vérifiée par la CI.
-Pendant cette vague, les PR s'empilent : elles partent de `tests/categories`, et celle de [#772](https://github.com/dascritch/machincast/issues/772) part de celle de [#773](https://github.com/dascritch/machincast/issues/773).
+Les tranches 0 et 2 sont fusionnées : les PR suivantes partent de `preprod`.
 La suite complète ne joue pas tant que la refactorisation n'est pas finie ; chaque tranche se vérifie par `tests/integration_ci/` et ses scénarios ciblés.
 Chaque tranche déplace dans `tests/integration_ci/` les scénarios qui n'ont plus besoin de la base une fois son port posé ; les autres restent dans la suite complète, qui a PostgreSQL.
 Aucun service PostgreSQL n'entre dans les jobs des PR : seule la suite de contrat touche un vrai PostgreSQL, par Testcontainers.
@@ -52,7 +52,10 @@ Ticket [#772](https://github.com/dascritch/machincast/issues/772). Un moteur sim
 
 Ce scénario est le filet de sécurité de la tranche 4.
 Le filet doit traverser le même code que la production : aucune branche ne dépend de l'absence de connexion.
-Les appels à la connexion hors de son chemin restent dans `Broadcast` ; leur liste sert à [#774](https://github.com/dascritch/machincast/issues/774).
+La [PR #837](https://github.com/dascritch/machincast/pull/837) a été fermée sans fusion : ses corrections ont montré que le cœur restait couplé à la base, par des branches `if connection is not None` qui contournaient les ports.
+Le ticket [#848](https://github.com/dascritch/machincast/issues/848) reprend le travail sur la même branche, `dev/772-diffusion-moteur-simule`, en trois étapes : l'ordonnanceur, les interruptions, puis la diffusion.
+À son terme, `rundown.py` et `broadcast.py` n'ont plus de branche sur la connexion pour la logique de diffusion, et seuls les sorties et les plugins gardent la connexion.
+Le filet de la tranche 4 arrive avec [#848](https://github.com/dascritch/machincast/issues/848).
 
 ## Tranche 4 : première transition événementielle
 
