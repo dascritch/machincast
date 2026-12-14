@@ -54,6 +54,35 @@ Fonctionnalité: Suggestions au lancement de l'interface
 			| Banque « Publicités »               |
 			| Banque « Bande-annonce émissions »  |
 
+	# https://github.com/dascritch/machincast/issues/825 : l'assistant marque ce qu'il crée du nom canonique, en anglais, qu'il
+	# remplace (properties.automatically_created_for) : ni la langue, ni un renommage à la main ne le font recréer.
+
+	Scénario: Une banque créée par l'assistant, puis renommée à la main, n'est pas proposée de nouveau
+		Étant donné la banque « Jingles de la maison », séquentielle, sans nom public, avec rien, créée par l'assistant pour « Station identifier »
+		Et les suggestions seront refermées par « Plus tard »
+		Quand la fenêtre de l'interface s'ouvre
+		Alors les suggestions n'ont pas proposé « Banque « Identifiant station » »
+		Et les suggestions ont proposé « Banque « Musique rotation lourde » »
+
+	Scénario: Une banque créée par l'assistant dans une autre langue n'est pas proposée sous son nom traduit
+		Étant donné la banque « Station identifier », séquentielle, sans nom public, avec rien, créée par l'assistant pour « Station identifier »
+		Et les suggestions seront refermées par « Plus tard »
+		Quand la fenêtre de l'interface s'ouvre
+		Alors les suggestions n'ont pas proposé « Banque « Identifiant station » »
+
+	Scénario: Une banque d'avant le marquage, au nom d'une autre langue, n'est pas proposée sous son nom traduit
+		Étant donné la banque « Music heavy rotation », séquentielle, sans nom public, avec rien
+		Et les suggestions seront refermées par « Plus tard »
+		Quand la fenêtre de l'interface s'ouvre
+		Alors les suggestions n'ont pas proposé « Banque « Musique rotation lourde » »
+		Et les suggestions ont proposé « Banque « Musique rotation normale » »
+
+	Scénario: Une banque supprimée n'empêche pas l'assistant de la proposer de nouveau
+		Étant donné la banque « Station identifier », séquentielle, sans nom public, avec rien, créée par l'assistant pour « Station identifier », puis supprimée
+		Et les suggestions seront refermées par « Plus tard »
+		Quand la fenêtre de l'interface s'ouvre
+		Alors les suggestions ont proposé « Banque « Identifiant station » »
+
 	Scénario: Quand rien ne manque, aucune suggestion n'est faite
 		Étant donné les événements :
 			| name | public_name | priority               | starts_at | ends_at | days |
@@ -91,6 +120,23 @@ Fonctionnalité: Suggestions au lancement de l'interface
 			| Partenariats             | sequential | non            | 0:02:00        | imposé, 0 s        | imposé, 0 s      |
 			| Publicités               | sequential | non            | 0:02:00        | imposé, 0 s        | imposé, 0 s      |
 		Et la barre d'état annonce « Créés : le fil musical « Fil musical », les banques « Identifiant station », « Musique rotation lourde », « Musique rotation normale », « Musique rotation de nuit », « Partenariats », « Publicités », « Bande-annonce émissions ». »
+
+	Scénario: Ce que l'assistant crée porte la marque du nom canonique qu'il remplace
+		Étant donné les suggestions seront acceptées par « Créer »
+		Quand la fenêtre de l'interface s'ouvre
+		Alors la banque « Identifiant station » en base est créée par l'assistant pour « Station identifier »
+		Et la banque « Musique rotation de nuit » en base est créée par l'assistant pour « Music night rotation »
+		Et le fil musical « Fil musical » en base est créé par l'assistant pour « Background programming »
+
+	Scénario: La rotation type retrouve les banques de l'assistant, quel que soit leur nom
+		Étant donné les événements :
+			| name | public_name | priority               | starts_at | ends_at | days |
+			| Fond |             | background_programming |           |         |      |
+		Et la banque « Jingles de la maison », séquentielle, sans nom public, avec rien, créée par l'assistant pour « Station identifier »
+		Et la banque « Music heavy rotation », séquentielle, sans nom public, avec rien
+		Et les suggestions seront acceptées par « Créer »
+		Quand la fenêtre de l'interface s'ouvre
+		Alors la liste de l'événement « Fond » est en base « Jingles de la maison », « Music heavy rotation », « Musique rotation normale », « Music heavy rotation », « Musique rotation rare »
 
 	Scénario: La rotation rare dure aussi 15 minutes au plus
 		Étant donné les suggestions seront acceptées par « Créer »
