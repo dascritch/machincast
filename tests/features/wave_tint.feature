@@ -38,7 +38,7 @@ Fonctionnalité: La forme d'onde d'un fichier, teintée par un plugin selon les 
 		Et la frise de cette forme d'onde teintée dessine le niveau moyen par-dessus les crêtes, plus foncé
 
 	Scénario: Une réponse qui n'est pas une teinte est laissée, la forme d'onde reste grise
-		Étant donné un plugin qui répond « arc-en-ciel » au point des teintes de la forme d'onde
+		Étant donné un plugin qui répond « teinte » au point des teintes de la forme d'onde
 		Et la forme d'onde d'un son pur de 1000 Hz, de 1 seconde, en cours de calcul
 		Et la forme d'onde est bientôt complète
 		Alors la forme d'onde n'a mesuré aucune bande

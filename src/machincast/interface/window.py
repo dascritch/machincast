@@ -95,6 +95,7 @@ from machincast.interface import (
 	key_hints,
 	lists,
 	lost,
+	parameters_export,
 	plugins_page,
 	preferences,
 	secondary_windows,
@@ -580,6 +581,8 @@ class MainWindow(QMainWindow):
 		self.export.triggered.connect(self._export_database)
 		self.exporting = control.Export(self)
 		self.exporting.finished.connect(self._exported_database)
+		# Le fichier de paramètres, copié à côté des sauvegardes de la base (https://github.com/dascritch/machincast/issues/853).
+		maintenance.addAction(parameters_export.TITLE).triggered.connect(self._export_parameters)
 		# L'installation des plugins activés à la validation des paramètres du service
 		# (https://github.com/dascritch/machincast/issues/587).
 		self.plugin_installer = plugins_page.Installer(self)
@@ -1303,6 +1306,12 @@ class MainWindow(QMainWindow):
 		self.export.setEnabled(False)
 		directory = control.maintenance_backups(self.configuration)
 		self.statusBar().showMessage(self.exporting.start(self.configuration, directory))
+
+	def _export_parameters(self) -> None:
+		"""Copie le machincast.toml dans le répertoire des sauvegardes, et dit où dans la barre d'état
+		(https://github.com/dascritch/machincast/issues/853)."""
+		directory = control.maintenance_backups(self.configuration)
+		self.statusBar().showMessage(parameters_export.run(self.configuration, directory))
 
 	def _exported_database(self, text: str) -> None:
 		self.export.setEnabled(True)

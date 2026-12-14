@@ -11,6 +11,7 @@ import sys
 import time
 import tomllib
 from collections.abc import Iterator
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -19,9 +20,11 @@ from PySide6.QtWidgets import QPushButton
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
+from machincast import created_files
+from machincast.clock import FixedClock
 from machincast.configuration import PROJECT_DIRECTORY, Intranet, load
 from machincast.installation import systemd_unit
-from machincast.interface import broadcast_status, control, dialogs, intranet_switch
+from machincast.interface import broadcast_status, control, dialogs, intranet_switch, preferences
 from machincast.interface.control import service_configuration
 from machincast.service import INTRANET_UNIT
 from machincast.webserver import process
@@ -536,6 +539,76 @@ def export_launched(interface: Context, station: Station) -> None:
 	directory = load(configuration_file(interface).resolve()).backup.directory.absolute()
 	arguments = (station.commands.parent / "export.log").read_text(encoding="utf-8").splitlines()
 	assert arguments == ["--config", str(configuration_file(interface)), "backup-db", "--backups", str(directory)]
+
+
+# ─── Export du fichier de paramètres (https://github.com/dascritch/machincast/issues/853) ───
+
+
+@given(parsers.re(r"l'heure du poste à « (?P<instant>[^»]+) »"))
+def station_time(monkeypatch: pytest.MonkeyPatch, instant: str) -> None:
+	monkeypatch.setattr(preferences, "CLOCK", FixedClock(datetime.fromisoformat(instant).astimezone()))
+
+
+@given("la liste des fichiers de MachinCast qui suit la configuration de l'interface")
+def listing_follows(interface: Context, monkeypatch: pytest.MonkeyPatch) -> None:
+	created_files.use(configuration_file(interface))
+	monkeypatch.setattr(created_files, "LIST", created_files.LIST)
+	monkeypatch.setattr(created_files, "CONFIGURATION", created_files.CONFIGURATION)
+
+
+@given("le répertoire des sauvegardes dans le répertoire du scénario")
+def backups_in_scenario(interface: Context, monkeypatch: pytest.MonkeyPatch) -> None:
+	"""Sans cela, les sauvegardes iraient dans le dossier personnel du compte qui lance les tests."""
+	directory = interface.directory / "sauvegardes"
+	interface.backups = directory
+	monkeypatch.setattr(control, "maintenance_backups", lambda _configuration: directory)
+
+
+@given("un fichier à la place du répertoire des sauvegardes")
+def file_instead_of_backups(interface: Context, monkeypatch: pytest.MonkeyPatch) -> None:
+	blocker = interface.directory / "pas-un-repertoire"
+	blocker.write_text("occupé\n", encoding="utf-8")
+	monkeypatch.setattr(control, "maintenance_backups", lambda _configuration: blocker / "sauvegardes")
+
+
+def exported_parameters(interface: Context, name: str) -> Path:
+	return interface.backups / name
+
+
+@then(
+	parsers.re(
+		r"le répertoire des sauvegardes du scénario contient « (?P<name>[^»]+) »,"
+		r" identique au fichier de configuration"
+	)
+)
+def parameters_exported(interface: Context, name: str) -> None:
+	exported = exported_parameters(interface, name)
+	assert exported.read_text(encoding="utf-8") == configuration_file(interface).read_text(encoding="utf-8")
+
+
+@then(parsers.re(r"la barre d'état annonce le fichier de paramètres exporté sous « (?P<name>[^»]+) »"))
+def parameters_announced(interface: Context, name: str) -> None:
+	text = f"Fichier de paramètres exporté dans {exported_parameters(interface, name)}."
+	assert window(interface).statusBar().currentMessage() == text
+
+
+@then("ce fichier exporté est inscrit dans la liste des fichiers de MachinCast")
+def parameters_listed(interface: Context) -> None:
+	exported = exported_parameters(interface, "machincast-2026-12-14T13-30-05.toml")
+	assert created_files.listed(exported)
+	assert created_files.LIST is not None
+
+
+@then("ce fichier exporté n'est lisible que par son propriétaire")
+def parameters_private(interface: Context) -> None:
+	exported = exported_parameters(interface, "machincast-2026-12-14T13-30-05.toml")
+	assert exported.stat().st_mode & 0o777 == 0o600
+
+
+@then("la barre d'état annonce un export du fichier de paramètres impossible")
+def parameters_failed(interface: Context) -> None:
+	text = window(interface).statusBar().currentMessage()
+	assert text.startswith("Export du fichier de paramètres impossible : "), text
 
 
 # ─── Serveur intranet (https://github.com/dascritch/machincast/issues/538) ───

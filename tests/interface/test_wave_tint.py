@@ -2,7 +2,7 @@
 
 Le plugin est imité par un abonné au point « interface.wave_tint » des plugins chargés (machincast.plugins.active),
 que tests/conftest.py remet à vide après chaque scénario. Les fichiers de sons purs et la frise sont ceux de
-tests/wave_tint_steps.py, que partage le plugin « rainbow_waveforms ».
+tests/wave_tint_steps.py, que les plugins de teinte peuvent réutiliser.
 """
 
 from collections.abc import Mapping, Sequence
@@ -34,7 +34,7 @@ def tinting_plugin() -> None:
 	def answer(_data: Mapping[str, Any]) -> WaveTint:
 		return WaveTint(BANDS, _primaries)
 
-	plugins.active().points.subscribe("arc-en-ciel", POINT, answer)
+	plugins.active().points.subscribe("teinte", POINT, answer)
 
 
 @given(parsers.parse("un plugin qui répond « {text} » au point des teintes de la forme d'onde"))
@@ -42,7 +42,7 @@ def wrong_plugin(text: str) -> None:
 	def answer(_data: Mapping[str, Any]) -> str:
 		return text
 
-	plugins.active().points.subscribe("arc-en-ciel", POINT, answer)
+	plugins.active().points.subscribe("teinte", POINT, answer)
 
 
 @then("la forme d'onde a le niveau de chaque bande de chaque mesure")

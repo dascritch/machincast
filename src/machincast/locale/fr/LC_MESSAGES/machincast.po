@@ -5872,6 +5872,20 @@ msgstr "le port de monitoring s'est fermé."
 msgid "Unavailable: {text}"
 msgstr "Indisponible : {text}"
 
+#: machincast/interface/parameters_export.py
+msgid "Export the parameters file…"
+msgstr "Exporter le fichier de paramètres…"
+
+#: machincast/interface/parameters_export.py
+#, python-brace-format
+msgid "Parameters file exported into {copy}."
+msgstr "Fichier de paramètres exporté dans {copy}."
+
+#: machincast/interface/parameters_export.py
+#, python-brace-format
+msgid "Parameters file export impossible: {error}"
+msgstr "Export du fichier de paramètres impossible : {error}"
+
 #: machincast/interface/plugins_page.py
 msgid "can be enabled"
 msgstr "activable"

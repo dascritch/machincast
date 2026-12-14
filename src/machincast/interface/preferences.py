@@ -493,6 +493,10 @@ def copy_configuration(configuration: Path, directory: Path) -> Path:
 	check_writing(copy)
 	with copy.open("xb") as written:
 		written.write(configuration.read_bytes())
+	# Les paramètres peuvent porter des mots de passe de plugins : la copie n'est lisible que de son propriétaire, et
+	# elle s'inscrit dans la liste des fichiers de MachinCast (https://github.com/dascritch/machincast/issues/853).
+	copy.chmod(0o600)
+	created_files.record([copy])
 	return copy
 
 
