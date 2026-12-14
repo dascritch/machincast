@@ -46,6 +46,7 @@ Toutes les requêtes d'un binaire sont dans son module de requêtes : ce que cha
 - **Diffusion** : `broadcast` n'exécute rien lui-même, comme les autres modules du binaire.
 - **Partagé** : ce que l'interface et la diffusion calculent de la même façon, sans Qt ni GStreamer (`grid`, `fades`, `no_repeat`), et ce que l'interface et l'intranet dessinent de la même façon (`side_by_side`, [#580](https://github.com/dascritch/machincast/issues/580)), est dans `src/machincast/shared/`.
 	L'interface n'importe ni `broadcast`, ni `engine`, ni `rundown` (`base.feature`).
+- **Ordonnanceur** : il lit ses données par son port `ScheduleRepository` (`src/machincast/player/schedule_repository.py`), limité à l'opération qu'il appelle. `PostgresRepository` (`schedule_postgres.py`), l'adaptateur par défaut, délègue aux fonctions existantes sans changer le SQL. Une nouvelle lecture de l'ordonnanceur passe par le port, et la suite `tests/contrat/` la vérifie sur chaque adaptateur.
 - Un nom de table ou de colonne qui entre dans une requête est une constante du code, jamais une saisie ; une valeur passe toujours en paramètre.
 
 ## Migrations

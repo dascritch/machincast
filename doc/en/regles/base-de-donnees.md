@@ -46,6 +46,7 @@ All the queries of a binary are in its queries module: what each role reads and 
 - **Broadcasting**: `broadcast` runs nothing itself, like the other modules of the binary.
 - **Shared**: what the interface and the broadcasting compute the same way, without Qt nor GStreamer (`grid`, `fades`, `no_repeat`), and what the interface and the intranet draw the same way (`side_by_side`, [#580](https://github.com/dascritch/machincast/issues/580)), is in `src/machincast/shared/`.
 	The interface imports neither `broadcast`, nor `engine`, nor `rundown` (`base.feature`).
+- **Scheduler**: it reads its data through its port `ScheduleRepository` (`src/machincast/player/schedule_repository.py`), limited to the operation it calls. `PostgresRepository` (`schedule_postgres.py`), the default adapter, delegates to the existing functions without changing the SQL. A new read of the scheduler goes through the port, and the suite `tests/contrat/` checks it on each adapter.
 - A table or column name that enters a query is a constant of the code, never an input; a value always goes as a parameter.
 
 ## Migrations

@@ -2,7 +2,7 @@
 
 Les modules de test sont rangés par famille.
 Trois dossiers à part, `poste/`, `long/` et `release/`, rassemblent ceux que la CI ne joue pas.
-La CI joue `integration_ci/` à chaque push d'une PR, et la suite complète sur déclenchement manuel.
+La CI joue `integration_ci/` et `contrat/` à chaque push d'une PR, et la suite complète sur déclenchement manuel.
 Un dossier se lance seul par `pytest tests/<dossier>`.
 
 ## Les dossiers
@@ -10,6 +10,7 @@ Un dossier se lance seul par `pytest tests/<dossier>`.
 | Dossier | Contenu | Joué |
 | --- | --- | --- |
 | `integration_ci/` | décodage GStreamer et tests d'intégration | en CI, à chaque push d'une PR |
+| `contrat/` | suite de contrat du dépôt de l'ordonnanceur : le dépôt en mémoire et PostgreSQL, par Testcontainers (sans Docker, la partie PostgreSQL est ignorée) | en CI, à chaque push d'une PR (job `contrat`) |
 | `interface/` | fiches, menus, onglets, fenêtres | par la suite complète, en CI et sur un poste |
 | `lecture/` | `Machin player` : diffusion, sorties, moteur audio, PipeWire | par la suite complète, en CI et sur un poste |
 | `indexation/` | `Machin indexer` : sonores, audit, décodage, tags | par la suite complète, en CI et sur un poste |

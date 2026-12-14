@@ -25,6 +25,7 @@ The Gherkin scenarios are written in French (`# language: fr`).
 The modules of `tests/` are sorted by family, and three folders gather those that the CI does not run ([`tests/README.md`](../../../tests/README.md), which also lists the known failures).
 
 - `integration_ci/`: run by the CI at each push of a PR (job `decodage` of [`tests-ci.yml`](../../../.github/workflows/tests-ci.yml)), on the GitHub runner, without a sound card.
+- `contrat/`: run by the CI at each push of a PR (job `contrat` of [`tests-ci.yml`](../../../.github/workflows/tests-ci.yml)): one contract suite for each adapter of a port, PostgreSQL included, started by Testcontainers ([`player/schedule_repository.py`](../../../src/machincast/player/schedule_repository.py)).
 - `interface/`, `lecture/`, `indexation/`, `intranet/`, `plugins/` and `socle/`: run by the full suite, started on demand through the manual trigger of the CI, and on a computer.
 - `poste/` and `long/`: outside the CI, on a development computer.
 - `release/`: `pytest -m release`, at the release candidate.
