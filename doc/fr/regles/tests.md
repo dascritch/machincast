@@ -38,6 +38,7 @@ Pour les jobs `decodage` et `contrat`, il annote chaque test, par son titre, à 
 La suite complète, des milliers de tests, n'annote que ses échecs.
 Le résumé du run, page Summary de GitHub Actions, liste chaque test, groupé par fichier, avec son résultat et sa durée.
 Pytest écrit pour cela le format `xunit1` (`-o junit_family=xunit1`) : son défaut, `xunit2`, perd le fichier et la ligne de chaque test.
+Un scénario pytest-bdd y est situé dans son fichier `.feature`, à la ligne de son titre, et non dans `pytest_bdd/scenario.py` où pytest-bdd génère sa fonction : `tests/conftest.py` corrige cet emplacement à la collecte ([`tests/junit_location.py`](../../../tests/junit_location.py)).
 Les fichiers XML, un par lancement de pytest ou de bats, se téléchargent dans les artefacts du run, `rapports-<job>`.
 Un nouveau lancement de pytest ou de bats en CI écrit son rapport dans `rapports/` (`--junitxml`, `--report-formatter junit`), ce que vérifie [`test_ci_reports.py`](../../../tests/integration_ci/test_ci_reports.py).
 

@@ -11,12 +11,14 @@ import psycopg
 import pytest
 from gi.repository import GLib
 from PySide6.QtGui import QPalette
+from pytest_bdd.scenario import scenario_wrapper_template_registry
 
 from machincast import crash, plugins
 from machincast.clock import FixedClock
 from machincast.indexer import audit
 from machincast.interface.application import translate_screens
 from tests.database_fixtures import check_authorisations, purge_database, reset_database, sample_connection
+from tests.junit_location import feature_location
 
 # Étapes partagées par plusieurs fonctionnalités : pytest-bdd les trouve comme celles de conftest.py.
 pytest_plugins = [
@@ -41,6 +43,25 @@ pytest_plugins = [
 # Les écrans de l'interface s'affichent hors de l'écran du poste : aucune fenêtre ne s'ouvre pendant les tests
 # (https://github.com/dascritch/machincast/issues/23).
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+
+def _point_to_feature(item: pytest.Item, rootpath: Path) -> None:
+	"""Situe un scénario pytest-bdd dans son fichier .feature, à la ligne de son titre."""
+	emplacement = feature_location(getattr(item, "function", None), scenario_wrapper_template_registry, rootpath)
+	if emplacement is None:
+		return
+	nom = item.location[2]
+	# location est une propriété mise en cache par pytest : sa valeur se remplace dans le dictionnaire de l'item.
+	item.__dict__["location"] = (emplacement[0], emplacement[1], nom)
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+	"""Le rapport JUnit de la CI désigne le fichier .feature de chaque scénario, pas pytest_bdd/scenario.py.
+
+	https://github.com/dascritch/machincast/issues/846
+	"""
+	for item in items:
+		_point_to_feature(item, config.rootpath)
 
 
 @pytest.fixture(autouse=True, scope="session")
