@@ -94,7 +94,7 @@ from machincast.configuration import Crossfades, DeadAirSettings, Metadata
 from machincast.i18n import N_, _
 from machincast.player import plugin_points, queries
 from machincast.player.airplay_repository import AirplayRepository
-from machincast.player.analysis import PER_STEP, Analyser, files_ahead, to_analyse
+from machincast.player.analysis import PER_STEP, Analyser, files_ahead
 from machincast.player.broadcast_plan import (
 	_buffer,
 	_continues_sequence,
@@ -955,9 +955,8 @@ class Broadcast:
 		analyser = self.analyser
 		if (analyser is None) or (not analyser.to_ask(sound, instant)):
 			return
-		assert self.connection is not None
-		with self.connection.transaction():
-			if not to_analyse(self.connection, sound):
+		with self.sound_repository.transaction():
+			if not self.sound_repository.needs_audit(sound):
 				return
 		try:
 			analyser.launch(sound, instant)

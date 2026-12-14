@@ -25,7 +25,6 @@ from pathlib import Path
 import psycopg
 from psycopg.rows import TupleRow
 
-from machincast.fingerprint import audited_since_modification
 from machincast.player import queries
 from machincast.shared.grid import plan, read_grid, wall_hour
 
@@ -72,16 +71,6 @@ def files_ahead(connection: psycopg.Connection[TupleRow], instant: datetime) -> 
 	for event in ordered:
 		found.extend(by_event.get(event, []))
 	return found
-
-
-def to_analyse(connection: psycopg.Connection[TupleRow], sound: int) -> bool:
-	"""Un fichier sans audit complet depuis sa dernière modification ; la connexion a le rôle de la lecture."""
-	line = queries.file_audit(connection, sound)
-	# Seul un fichier a un emplacement : la base le garantit (contrainte sounds_file_or_stream).
-	if (line is None) or (line[0] is None):
-		return False
-	location, audited_at, modified_at, size = line
-	return not audited_since_modification(Path(str(location)), modified_at, size, audited_at)
 
 
 class Analyser:

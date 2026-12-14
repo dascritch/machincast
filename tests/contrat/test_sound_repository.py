@@ -226,6 +226,15 @@ def test_reservation_lit_les_parametres_sans_controler_le_fichier(harness: Harne
 	assert parameters.stream is False
 
 
+def test_fichier_sans_audit_est_a_analyser(harness: Harness) -> None:
+	sound = harness.add_sound("f1")
+	assert harness.repository.needs_audit(sound) is True
+
+
+def test_sonore_absent_n_est_pas_a_analyser(harness: Harness) -> None:
+	assert harness.repository.needs_audit(ABSENT) is False
+
+
 def test_transaction_sur_sound_repository(harness: Harness) -> None:
 	sound = harness.add_sound("f3")
 

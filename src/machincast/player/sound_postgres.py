@@ -9,12 +9,14 @@ from __future__ import annotations
 from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import datetime
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import psycopg
 from psycopg.rows import TupleRow
 
 from machincast.conversion import integer_or_none
+from machincast.fingerprint import audited_since_modification
 from machincast.player import banks, queries
 from machincast.player.airplay_repository import AirplayRepository
 from machincast.player.broadcast_types import read_parameters
@@ -24,8 +26,6 @@ from machincast.player.sound_repository import PlayParameters, SoundFileRecord, 
 from machincast.randomness import Randomness
 
 if TYPE_CHECKING:
-	from pathlib import Path
-
 	from machincast.configuration import Crossfades
 	from machincast.player.broadcast_types import Parameters
 	from machincast.player.rundown import Choice
@@ -73,6 +73,14 @@ class PostgresRepository:
 			modified_at=modified,
 			size=integer_or_none(line[2]),
 		)
+
+	def needs_audit(self, sound: int) -> bool:
+		line = queries.file_audit(self.connection, sound)
+		# Seul un fichier a un emplacement : la base le garantit (contrainte sounds_file_or_stream).
+		if (line is None) or (line[0] is None):
+			return False
+		location, audited_at, modified_at, size = line
+		return not audited_since_modification(Path(str(location)), modified_at, size, audited_at)
 
 	def health(self, sound: int) -> SoundHealth | None:
 		line = queries.health(self.connection, sound)
