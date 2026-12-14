@@ -30,6 +30,8 @@ class Harness:
 	add_event: Callable[[str], int]
 	add_bank: Callable[[str], int]
 	add_item: Callable[[int, int], int]
+	connection: psycopg.Connection | None = None
+	"""La connexion de la diffusion, pour l'adaptateur PostgreSQL."""
 
 
 @pytest.fixture
@@ -76,6 +78,8 @@ def postgres_harness() -> Iterator[Harness]:
 		owner = psycopg.connect(host=host, port=port, user="test", password="test", dbname=DATABASE, autocommit=True)
 		player = psycopg.connect(host=host, port=port, user="test", password="test", dbname=DATABASE)
 		player.execute("SET ROLE machincast_player")
+		# Valider le SET ROLE : la connexion de production part inactive, sans transaction ouverte par la fixture.
+		player.commit()
 		try:
 
 			def add_sound(name: str) -> int:
@@ -116,6 +120,7 @@ def postgres_harness() -> Iterator[Harness]:
 				add_event=add_event,
 				add_bank=add_bank,
 				add_item=add_item,
+				connection=player,
 			)
 		finally:
 			player.close()
@@ -190,3 +195,33 @@ def test_transaction_annulee_ne_laisse_aucune_ecriture(harness: Harness) -> None
 		raise RuntimeError("annulation demandée")
 
 	assert harness.repository.last_play() is None
+
+
+def test_chaque_operation_laisse_la_connexion_inactive(harness: Harness) -> None:
+	"""Lectures comme écritures ferment leur transaction : une connexion laissée « idle in transaction » garde les
+	passages et le log de la diffusion sans jamais les valider. Le dépôt en mémoire n'a pas de connexion."""
+	sound = harness.add_sound("f4")
+	event = harness.add_event("E3")
+	bank = harness.add_bank("Accroche")
+	start_time = datetime(2026, 10, 14, 20, 3, 0, tzinfo=UTC)
+	end_time = datetime(2026, 10, 14, 20, 4, 0, tzinfo=UTC)
+	play = harness.repository.begin_play(PlayStart(sound=sound, bank=None, event=event, item=None, instant=start_time))
+	operations: dict[str, Callable[[], object]] = {
+		"record": lambda: harness.repository.record("info", "test", "message", start_time, sound=sound),
+		"finish_play": lambda: harness.repository.finish_play(play, end_time),
+		"close_unfinished": lambda: harness.repository.close_unfinished(end_time),
+		"expire": lambda: harness.repository.expire(end_time, sound),
+		"last_play": lambda: harness.repository.last_play(),
+		"last_item": lambda: harness.repository.last_item(event, None),
+		"last_play_of_banks": lambda: harness.repository.last_play_of_banks([bank]),
+		"plays": lambda: harness.repository.plays([sound]),
+		"played_via_bank": lambda: harness.repository.played_via_bank(bank),
+		"played_files": lambda: harness.repository.played_files(event, start_time, None),
+	}
+
+	if harness.connection is not None:
+		assert harness.connection.info.transaction_status == psycopg.pq.TransactionStatus.IDLE, "begin_play"
+	for name, operation in operations.items():
+		operation()
+		if harness.connection is not None:
+			assert harness.connection.info.transaction_status == psycopg.pq.TransactionStatus.IDLE, name

@@ -51,7 +51,8 @@ class PostgresRepository:
 		airplay: AirplayRepository,
 		history: History,
 	) -> int | None:
-		return banks.choose_sound(self.connection, bank, instant, randomness, excluded_list, history)
+		with self.connection.transaction():
+			return banks.choose_sound(self.connection, bank, instant, randomness, excluded_list, history)
 
 	def playable_sound(
 		self,
@@ -60,21 +61,25 @@ class PostgresRepository:
 		airplay: AirplayRepository,
 		history: History,
 	) -> bool:
-		return banks.playable_sound(self.connection, sound, instant, history)
+		with self.connection.transaction():
+			return banks.playable_sound(self.connection, sound, instant, history)
+
+	# Chaque lecture ferme sa transaction : sans elle, la connexion de la diffusion reste « idle in transaction », et
+	# les passages et le log écrits ensuite ne sont jamais validés.
 
 	def file_on_record(self, sound: int) -> SoundFileRecord | None:
-		line = queries.file_on_record(self.connection, sound)
+		with self.connection.transaction():
+			line = queries.file_on_record(self.connection, sound)
 		if line is None:
 			return None
-		modified = line[1] if isinstance(line[1], datetime) else None
-		return SoundFileRecord(
-			location=str(line[0]) if line[0] is not None else None,
-			modified_at=modified,
-			size=integer_or_none(line[2]),
-		)
+		location, modified, size = line
+		if not isinstance(modified, datetime):
+			modified = None
+		return SoundFileRecord(location=_text_or_none(location), modified_at=modified, size=integer_or_none(size))
 
 	def needs_audit(self, sound: int) -> bool:
-		line = queries.file_audit(self.connection, sound)
+		with self.connection.transaction():
+			line = queries.file_audit(self.connection, sound)
 		# Seul un fichier a un emplacement : la base le garantit (contrainte sounds_file_or_stream).
 		if (line is None) or (line[0] is None):
 			return False
@@ -82,19 +87,21 @@ class PostgresRepository:
 		return not audited_since_modification(Path(str(location)), modified_at, size, audited_at)
 
 	def health(self, sound: int) -> SoundHealth | None:
-		line = queries.health(self.connection, sound)
+		with self.connection.transaction():
+			line = queries.health(self.connection, sound)
 		if line is None:
 			return None
 		sound_type, state, location, last = line
+		health_last: bool | None = None
+		if last is not None:
+			health_last = bool(last)
 		return SoundHealth(
-			sound_type=str(sound_type),
-			state=str(state),
-			location=str(location) if location is not None else None,
-			last=bool(last) if last is not None else None,
+			sound_type=str(sound_type), state=str(state), location=_text_or_none(location), last=health_last
 		)
 
 	def sound_properties(self, sound: int) -> dict[str, Any]:
-		line = queries.sound_properties(self.connection, sound)
+		with self.connection.transaction():
+			line = queries.sound_properties(self.connection, sound)
 		if (line is not None) and (isinstance(line[0], dict)):
 			return dict(line[0])
 		return {}
@@ -103,7 +110,9 @@ class PostgresRepository:
 		found: dict[int, list[tuple[int, str | None]]] = {}
 		for event in events:
 			found[event] = []
-		for event, sound, location in queries.listed_files(self.connection, events):
+		with self.connection.transaction():
+			lines = queries.listed_files(self.connection, events)
+		for event, sound, location in lines:
 			found[int(str(event))].append((int(str(sound)), str(location)))
 		return found
 
@@ -122,3 +131,10 @@ class PostgresRepository:
 
 	def reading_parameters(self, choice: Choice, defects: Crossfades, key: str | None) -> Parameters:
 		return read_parameters(self.connection, choice, defects, key)
+
+
+def _text_or_none(value: object) -> str | None:
+	"""La colonne en texte, ou None si elle est vide."""
+	if value is None:
+		return None
+	return str(value)

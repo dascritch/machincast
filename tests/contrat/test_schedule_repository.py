@@ -119,6 +119,28 @@ def test_grille_et_empreinte(harness: Harness) -> None:
 	assert isinstance(harness.repository.grid_fingerprint(), str)
 
 
+def test_les_lectures_ne_laissent_aucune_transaction_ouverte(harness: Harness) -> None:
+	"""Chaque lecture ferme sa transaction, appelée seule comme dans une transaction de l'appelant : la connexion de la
+	diffusion reste inactive, et ce qu'elle écrit ensuite est validé. Le dépôt en mémoire n'a pas de connexion."""
+	bank = harness.add_bank("Accroche", False)
+	reads: dict[str, Callable[[], object]] = {
+		"has_no_repeat": lambda: harness.repository.has_no_repeat(bank),
+		"grid": lambda: harness.repository.grid(),
+		"event": lambda: harness.repository.event(ABSENT),
+		"items": lambda: harness.repository.items(ABSENT),
+		"item": lambda: harness.repository.item(ABSENT),
+		"grid_fingerprint": lambda: harness.repository.grid_fingerprint(),
+		"sequence_name": lambda: harness.repository.sequence_name(ABSENT),
+		"sequence_and_bank_names": lambda: harness.repository.sequence_and_bank_names(ABSENT, bank),
+		"event_public_name": lambda: harness.repository.event_public_name(ABSENT),
+	}
+
+	for name, read in reads.items():
+		read()
+		if harness.connection is not None:
+			assert harness.connection.info.transaction_status == psycopg.pq.TransactionStatus.IDLE, name
+
+
 def test_empreinte_ne_laisse_aucune_transaction_ouverte(harness: Harness) -> None:
 	"""Sans transaction autour de la lecture, la connexion reste « idle in transaction » après l'empreinte, et les
 	écritures suivantes ne sont jamais validées. Le dépôt en mémoire n'a pas de connexion : rien à vérifier."""

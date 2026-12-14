@@ -115,6 +115,8 @@ def postgres_harness() -> Iterator[Harness]:
 		owner = psycopg.connect(host=host, port=port, user="test", password="test", dbname=DATABASE, autocommit=True)
 		player = psycopg.connect(host=host, port=port, user="test", password="test", dbname=DATABASE)
 		player.execute("SET ROLE machincast_player")
+		# Valider le SET ROLE : la connexion de production part inactive, sans transaction ouverte par la fixture.
+		player.commit()
 		try:
 
 			def add_bank(name: str) -> int:
@@ -188,6 +190,39 @@ def harness(request: pytest.FixtureRequest) -> Harness:
 def test_sonore_absent_ne_rend_rien(harness: Harness) -> None:
 	assert harness.repository.file_on_record(ABSENT) is None
 	assert harness.repository.health(ABSENT) is None
+
+
+def test_les_lectures_ne_laissent_aucune_transaction_ouverte(harness: Harness, tmp_path: Path) -> None:
+	"""Une lecture hors transaction laisse la connexion « idle in transaction » : tout ce que la diffusion écrit
+	ensuite, passages et log, n'est jamais validé. Chaque lecture ferme donc la sienne. Le dépôt en mémoire n'a pas de
+	connexion : rien à vérifier."""
+	audio = tmp_path / "f1.flac"
+	audio.write_bytes(b"son")
+	bank = harness.add_bank("Accroche")
+	sound = harness.add_sound("f1", bank=bank, location=str(audio))
+	event = harness.add_event("Continue")
+	harness.add_listed_file(event, sound)
+	choice = cast(Choice, SimpleNamespace(sound=sound, bank=None))
+	airplay = InMemoryAirplay()
+	instant = datetime(2026, 10, 14, 20, 0, 0, tzinfo=UTC)
+	reads: dict[str, Callable[[], object]] = {
+		"health": lambda: harness.repository.health(sound),
+		"file_on_record": lambda: harness.repository.file_on_record(sound),
+		"needs_audit": lambda: harness.repository.needs_audit(sound),
+		"sound_properties": lambda: harness.repository.sound_properties(sound),
+		"listed_files": lambda: harness.repository.listed_files([event]),
+		"playable_sound": lambda: harness.repository.playable_sound(sound, instant, airplay, IN_DATABASE),
+		"choose_sound": lambda: harness.repository.choose_sound(
+			bank, instant, create_randomness(0), frozenset(), airplay, IN_DATABASE
+		),
+		"reading_parameters": lambda: harness.repository.reading_parameters(choice, WITHOUT_DEFECTS, None),
+		"play_parameters": lambda: harness.repository.play_parameters(choice, WITHOUT_DEFECTS, None, IN_DATABASE),
+	}
+
+	for name, read in reads.items():
+		read()
+		if harness.connection is not None:
+			assert harness.connection.info.transaction_status == psycopg.pq.TransactionStatus.IDLE, name
 
 
 def test_sonore_enregistre_rend_ses_informations_et_sa_sante(harness: Harness) -> None:
