@@ -17,7 +17,7 @@ import copy
 from collections.abc import Generator
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, Protocol, cast
 
 from machincast.player.airplay_repository import AirplayRepository
@@ -122,6 +122,10 @@ class SoundRepository(Protocol):
 		"""Paramètres de lecture du sonore choisi et chemin de sa voie ; None si le port ne connaît pas le sonore."""
 		...
 
+	def reading_parameters(self, choice: Choice, defects: Crossfades, key: str | None) -> Parameters:
+		"""Paramètres de lecture du sonore choisi, sans effet de bord : la réservation les lit avant de jouer."""
+		...
+
 
 class InMemoryRepository:
 	"""Adaptateur en mémoire pour SoundRepository."""
@@ -215,3 +219,12 @@ class InMemoryRepository:
 
 	def play_parameters(self, choice: Choice, defects: Crossfades, key: str | None) -> PlayParameters | None:
 		return self._play_parameters.get(choice.sound)
+
+	def reading_parameters(self, choice: Choice, defects: Crossfades, key: str | None) -> Parameters:
+		stored = self._play_parameters.get(choice.sound)
+		if stored is not None:
+			return stored.parameters
+		# Import local : broadcast_types importe rundown, qui importe ce module.
+		from machincast.player.broadcast_types import Parameters as ReadParameters
+
+		return ReadParameters(None, timedelta(0), timedelta(0))

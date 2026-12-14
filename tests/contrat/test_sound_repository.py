@@ -215,6 +215,17 @@ def test_lecture_dun_sonore_rend_parametres_et_voie(harness: Harness, tmp_path: 
 	assert Path(played.path) == audio
 
 
+def test_reservation_lit_les_parametres_sans_controler_le_fichier(harness: Harness, tmp_path: Path) -> None:
+	"""reading_parameters rend les Parameters du choix sans toucher au fichier : un fichier absent ne l'empêche pas."""
+	sound = harness.add_sound("f5", location=str(tmp_path / "absent.flac"))
+	choice = cast(Choice, SimpleNamespace(sound=sound, bank=None))
+
+	parameters = harness.repository.reading_parameters(choice, WITHOUT_DEFECTS, None)
+
+	assert parameters.duration == timedelta(seconds=60)
+	assert parameters.stream is False
+
+
 def test_transaction_sur_sound_repository(harness: Harness) -> None:
 	sound = harness.add_sound("f3")
 
