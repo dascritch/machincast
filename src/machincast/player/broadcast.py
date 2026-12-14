@@ -90,7 +90,7 @@ import psycopg
 from psycopg.rows import TupleRow
 
 from machincast import crash
-from machincast.clock import Clock
+from machincast.clock import Clock, SystemClock
 from machincast.configuration import Crossfades, DeadAirSettings, Metadata
 from machincast.i18n import N_, _
 from machincast.player import plugin_points, queries
@@ -165,7 +165,7 @@ from machincast.player.state import (
 from machincast.player.state import instant as iso
 from machincast.plugins import Live
 from machincast.plugins.points import Points
-from machincast.randomness import Randomness
+from machincast.randomness import Randomness, create_randomness
 from machincast.shared.fades import NO_CROSSFADE
 from machincast.shared.grid import Occurrence, wall_hour
 
@@ -214,10 +214,10 @@ class Broadcast:
 	viennent de l'horloge ; le moment d'enchaîner vient de la position de la voie dans le sonore.
 	"""
 
-	connection: psycopg.Connection[TupleRow] | None = None
-	engine: Engine | None = None
-	clock: Clock = field(default_factory=lambda: Clock())  # type: ignore[abstract]
-	randomness: Randomness | None = None
+	connection: psycopg.Connection[TupleRow] = field(default=None)  # type: ignore[arg-type]
+	engine: Engine = field(default=None)  # type: ignore[assignment]
+	clock: Clock = field(default_factory=SystemClock)
+	randomness: Randomness = field(default_factory=create_randomness)
 	reconnection_delay: timedelta = RECONNECTION_DELAY
 	outputs: Outputs | None = None
 	"""Modules de sortie : journal, CSV, .pls et HTML (https://github.com/dascritch/machincast/issues/19)."""
@@ -314,7 +314,7 @@ class Broadcast:
 				self.airplay_repository = repos.airplay
 		self.scheduler = Scheduler(
 			self.connection,
-			self.randomness,  # type: ignore[arg-type]
+			self.randomness,
 			self.history,
 			repository=self.schedule_repository,
 			sound_repository=self.sound_repository,

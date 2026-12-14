@@ -530,7 +530,7 @@ class Scheduler:
 
 	def __init__(
 		self,
-		connection: psycopg.Connection[TupleRow] | None,
+		connection: psycopg.Connection[TupleRow],
 		randomness: Randomness,
 		history: History = IN_DATABASE,
 		repository: ScheduleRepository | None = None,
