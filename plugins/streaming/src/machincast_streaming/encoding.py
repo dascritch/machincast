@@ -165,17 +165,24 @@ class Chain:
 class Encoding:
 	"""Le son de l'antenne, capté en direct, puis encodé à part pour une destination."""
 
-	def __init__(self, destination: Destination, audio: Audio) -> None:
+	def __init__(self, destination: Destination, audio: Audio | None) -> None:
+		"""Sans audio, un blanc : le test de diffusion (https://github.com/dascritch/machincast/issues/822)."""
 		Gst.init(None)
 		self.destination = destination
 		self.chained = destination.format not in (MP3, AAC)
 		"""Ogg : le titre est dans le flux, et chaque titre commence un flux chaîné."""
 		self.leftover = b""
 		"""Les dernières pages d'une chaîne remplacée, qui partent avant celles de la suivante."""
+		source: Gst.Element
 		try:
-			source = antenna_port.monitor_source(audio, STREAMING)
+			if audio is None:
+				source = Gst.parse_bin_from_description("audiotestsrc is-live=true wave=silence", True)
+			else:
+				source = antenna_port.monitor_source(audio, STREAMING)
 		except antenna_port.Unavailable as error:
 			raise EncodingFailed(str(error)) from None
+		except GLib.Error as error:
+			raise EncodingFailed(error.message) from None
 		try:
 			conversion = Gst.parse_bin_from_description(
 				f"audioconvert ! audioresample ! {RAW} ! proxysink name=bridge", True

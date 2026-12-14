@@ -14,6 +14,8 @@ Le cocher dans l'onglet « Plugins » des « Paramètres du service… », puis 
 Il n'a ni table ni colonne à lui : ses destinations sont des paramètres de la table `parameters` du cœur, portée `streaming`, leurs mots de passe chiffrés par la clé `parameters.key` de `machincast.toml`.
 Relancer ensuite la diffusion et l'interface, qui le chargent au démarrage ; une destination changée ensuite est relue par Machin player toutes les 30 secondes, sans relancer la diffusion.
 
+Une destination a aussi une URL de sortie, un délai et un nombre de tentatives de reconnexion, et une alerte dans le bandeau de l'interface ([#822](https://github.com/dascritch/machincast/issues/822)).
+
 Le plugin déclare `virtual_output` dans son manifest : activé, l'entrée de l'antenne « Sortie virtuelle (streaming) » est permise dans les préférences, même avec le service de diffusion, pour une antenne qui ne part qu'en stream, sans carte son ([#822](https://github.com/dascritch/machincast/issues/822)).
 
 L'antenne doit être sur une sortie PipeWire ou PulseAudio : le plugin capte le port de monitoring de sa carte, comme le VU-mètre, et la sortie ALSA n'en a pas.

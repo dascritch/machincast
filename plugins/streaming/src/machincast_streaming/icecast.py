@@ -17,10 +17,12 @@ https://github.com/dascritch/machincast/issues/813) ; sinon, le point de montage
 import base64
 import contextlib
 import http.client
+import re
 import socket
 import ssl
 import unicodedata
-from urllib.parse import urlencode
+from dataclasses import dataclass
+from urllib.parse import urlencode, urlsplit
 
 from machincast_streaming.destinations import FORMATS, Destination
 from machincast_streaming.texts import t
@@ -90,6 +92,65 @@ def latin1(title: str) -> str:
 	for character in title:
 		result += _latin1_character(character)
 	return result
+
+
+@dataclass(frozen=True)
+class Listening:
+	"""Ce qu'un auditeur trouve sur l'URL de sortie (https://github.com/dascritch/machincast/issues/822)."""
+
+	open: bool
+	"""Le flux répond, avec du son."""
+	title: str | None = None
+	"""Le titre du flux, que le relais donne aux auditeurs ; None s'il ne le dit pas (en Ogg, il est dans le flux)."""
+	status: int | None = None
+
+
+STREAM_TITLE = re.compile(rb"StreamTitle='(?P<title>.*?)';", re.DOTALL)
+
+
+def _title_of(block: bytes) -> str | None:
+	found = STREAM_TITLE.search(block)
+	if found is None:
+		return None
+	return found["title"].decode("utf-8", errors="replace")
+
+
+def listen(url: str, timeout: float = TIMEOUT) -> Listening:
+	"""Écoute l'URL de sortie comme le ferait un lecteur, puis la ferme : le relais répond 200 et donne du son, avec le
+	titre en cours (ICY), ou non. Une URL qui ne répond pas, ou refusée, est fermée sans lever d'erreur."""
+	parts = urlsplit(url)
+	connection: http.client.HTTPConnection
+	port = parts.port
+	if parts.scheme == "https":
+		connection = http.client.HTTPSConnection(parts.hostname or "", port, timeout=timeout)
+	else:
+		connection = http.client.HTTPConnection(parts.hostname or "", port, timeout=timeout)
+	path = (parts.path) or ("/")
+	try:
+		connection.request("GET", path, headers={"Icy-MetaData": "1", "User-Agent": USER_AGENT})
+		answer = connection.getresponse()
+		if answer.status != 200:
+			return Listening(False, None, answer.status)
+		interval = answer.getheader("icy-metaint")
+		if (interval is None) or (not interval.isdigit()):
+			return Listening(len(answer.read(1)) > 0, None, 200)
+		answer.read(int(interval))
+		length = answer.read(1)
+		if length == b"":
+			return Listening(False, None, 200)
+		return Listening(True, _title_of(answer.read(length[0] * 16)), 200)
+	except (OSError, http.client.HTTPException):
+		return Listening(False)
+	finally:
+		connection.close()
+
+
+def occupied(destination: Destination) -> bool:
+	"""Le point de diffusion est déjà pris : son URL de sortie donne du son (https://github.com/dascritch/machincast/issues/822),
+	ce que Machin player vérifie après un refus 403 ou 409."""
+	if destination.output_url == "":
+		return False
+	return listen(destination.output_url).open
 
 
 class Refused(Exception):

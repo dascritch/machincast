@@ -11,15 +11,16 @@ import re
 import threading
 import time
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass, field
-from datetime import datetime
+from dataclasses import dataclass, field, replace
+from datetime import datetime, timedelta
+from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
 import machincast_streaming
 import pytest
-from machincast_streaming import icecast
+from machincast_streaming import broadcast_test, icecast, states
 from machincast_streaming.card import DestinationCard
 from machincast_streaming.destinations import SCOPE, Destination, read_destinations, write_destinations
 from machincast_streaming.encoding import Encoding, Gst
@@ -28,6 +29,7 @@ from machincast_streaming.window import (
 	ADDRESS_COLUMN,
 	BITRATE_COLUMN,
 	FORMAT_COLUMN,
+	LIVE_COLUMN,
 	NAME_COLUMN,
 	StreamingWindow,
 )
@@ -87,6 +89,11 @@ class Context:
 	counted: int = 0
 	"""Ce que le relais avait reçu au début de la mesure du débit."""
 	encoding: Encoding | None = None
+	cancel_labels: list[str | None] = field(default_factory=list)
+	"""Les boutons qui ne font pas l'action, dans les questions de la fiche (https://github.com/dascritch/machincast/issues/822)."""
+	copied: list[str] = field(default_factory=list)
+	opened: list[str] = field(default_factory=list)
+	state: states.State | None = None
 
 
 @pytest.fixture
@@ -246,8 +253,17 @@ def broadcast_starts(empty_database: Connection, context: Context) -> None:
 		with _connect_as(Role.PLAYBACK) as connection:
 			record(connection, "incident", "stream failed", message, instant)
 
+	def publish(state: states.State) -> None:
+		with _connect_as(Role.PLAYBACK) as connection:
+			states.write_state(connection, state)
+
 	shared = Shared(
-		lambda: audio, "Radio de test", incident, lambda: datetime.now().astimezone(), lambda: context.retry
+		lambda: audio,
+		"Radio de test",
+		incident,
+		lambda: datetime.now().astimezone(),
+		lambda _destination: context.retry,
+		publish,
 	)
 	context.station = Station(
 		lambda: machincast_streaming.read_usable(lambda: _connect_as(Role.PLAYBACK), KEY),
@@ -502,7 +518,8 @@ def _incidents(connection: Connection, kind: str) -> list[str]:
 
 
 @then(parsers.re(r"le log a bientôt l'incident « (?P<kind>[^»]+) » : « (?P<message>.+) »$"))
-def incident(empty_database: Connection, kind: str, message: str) -> None:
+def incident(empty_database: Connection, context: Context, kind: str, message: str) -> None:
+	message = _expand(context, message)
 	assert _soon(lambda: message in _incidents(empty_database, kind)), _incidents(empty_database, kind)
 
 
@@ -548,8 +565,11 @@ def questions(context: Context, monkeypatch: pytest.MonkeyPatch) -> None:
 	"""Les questions de la fenêtre et de la fiche : notées, la réponse donnée par le scénario."""
 	context.answers.update({"action": True, "deletion": True})
 
-	def confirm_action(_parent: QWidget, title: str, text: str, _button: str | None = None) -> bool:
+	def confirm_action(
+		_parent: QWidget, title: str, text: str, _button: str | None = None, cancel: str | None = None
+	) -> bool:
 		context.questions.append(text)
+		context.cancel_labels.append(cancel)
 		if title == "Tester la connexion":
 			return context.answers.get("test", False)
 		return context.answers["action"]
@@ -833,6 +853,7 @@ def card_refused(context: Context, reason: str) -> None:
 def card_says(context: Context, qtbot: QtBot, text: str) -> None:
 	expected = text.replace("\\n", "\n")
 	card = _card(context)
+	expected = _expand(context, expected)
 	qtbot.waitUntil(lambda: card.message.text() == expected, timeout=int(WAITING * 1000))
 
 
@@ -892,3 +913,252 @@ def renamed(empty_database: Connection, name: str, password: str) -> None:
 	for destination in read_destinations(empty_database, KEY):
 		found.append((destination.name, destination.password))
 	assert found == [(name, password)]
+
+
+# ─── La reprise, les états, le bandeau (https://github.com/dascritch/machincast/issues/822) ───
+
+
+def _expand(context: Context, text: str) -> str:
+	"""« {port} » : le port du relais imité."""
+	return text.replace("{port}", str(_relay(context).port))
+
+
+def _change(connection: Connection, name: str, **changes: Any) -> None:
+	for destination in read_destinations(connection, KEY):
+		if destination.name == name:
+			_write(connection, replace(destination, **changes))
+			return
+	raise AssertionError(name)
+
+
+@given(parsers.parse("la destination « {name} » se reconnecte jusqu'à {count:d} fois"))
+def attempts_given(empty_database: Connection, name: str, count: int) -> None:
+	_change(empty_database, name, max_attempts=count)
+
+
+@given(parsers.parse("l'URL de sortie de « {name} » est celle du point « {mount} » du relais"))
+def output_url_given(empty_database: Connection, context: Context, name: str, mount: str) -> None:
+	_change(empty_database, name, output_url=f"http://127.0.0.1:{_relay(context).port}{mount}")
+
+
+@given(parsers.parse("une autre source occupe le point « {mount} » du relais"))
+def occupied_mount(context: Context, mount: str) -> None:
+	_relay(context).occupied.add(mount)
+
+
+@given("la destination est active")
+def active_given(empty_database: Connection) -> None:
+	for destination in read_destinations(empty_database, KEY):
+		_write(empty_database, replace(destination, active=True))
+
+
+@given("la destination est inactive")
+def inactive_given(empty_database: Connection) -> None:
+	for destination in read_destinations(empty_database, KEY):
+		_write(empty_database, replace(destination, active=False))
+
+
+@given(
+	parsers.re(
+		r"l'état du flux « (?P<name>[^»]+) » est « (?P<state>[a-z]+) », tentative (?P<attempt>\d+) sur (?P<maximum>\d+),"
+		r" raison « (?P<reason>[^»]*) », reconnexion dans (?P<delay>\d+) secondes, (?P<alert>alertant|sans alerter)"
+		r"(?:, écrit il y a (?P<age>\d+) minutes)?$"
+	)
+)
+@when(
+	parsers.re(
+		r"l'état du flux « (?P<name>[^»]+) » est « (?P<state>[a-z]+) », tentative (?P<attempt>\d+) sur (?P<maximum>\d+),"
+		r" raison « (?P<reason>[^»]*) », reconnexion dans (?P<delay>\d+) secondes, (?P<alert>alertant|sans alerter)"
+		r"(?:, écrit il y a (?P<age>\d+) minutes)?$"
+	)
+)
+def state_written(
+	empty_database: Connection,
+	context: Context,
+	name: str,
+	state: str,
+	attempt: str,
+	maximum: str,
+	reason: str,
+	delay: str,
+	alert: str,
+	age: str | None,
+) -> None:
+	"""L'état d'un flux, comme Machin player l'écrit."""
+	now = datetime.now().astimezone()
+	written = now
+	if age is not None:
+		written = now - timedelta(minutes=int(age))
+	context.state = states.State(
+		name,
+		state,
+		int(attempt),
+		int(maximum),
+		reason,
+		now + timedelta(seconds=int(delay)),
+		alert == "alertant",
+		written,
+	)
+	with _connect_as(Role.PLAYBACK) as connection:
+		states.write_state(connection, context.state)
+
+
+@then(
+	parsers.re(
+		r"l'état du flux « (?P<name>[^»]+) » est bientôt « (?P<state>[a-z]+) », à la tentative (?P<attempt>\d+) sur (?P<maximum>\d+)$"
+	)
+)
+def state_soon(empty_database: Connection, name: str, state: str, attempt: str, maximum: str) -> None:
+	wanted = (state, int(attempt), int(maximum))
+
+	def reached() -> bool:
+		found = states.read_states(empty_database).get(name)
+		return (found is not None) and ((found.state, found.attempt, found.maximum) == wanted)
+
+	assert _soon(reached), states.read_states(empty_database)
+
+
+@then(parsers.parse("le relais a refusé {count:d} sources"))
+def refused_count(context: Context, count: int) -> None:
+	relay = _relay(context)
+	assert _soon(lambda: relay.refused >= count), relay.refused
+	assert relay.refused == count
+
+
+@then("le relais n'a pas refusé de source de plus après une demi-seconde")
+def no_more_refusal(context: Context) -> None:
+	relay = _relay(context)
+	before = relay.refused
+	time.sleep(0.5)
+	assert relay.refused == before
+
+
+@then(parsers.re(r"le message du bandeau est (?:« (?P<text>.+) »|(?P<none>aucun))$"))
+def banner_message(context: Context, text: str | None, none: str | None) -> None:
+	assert context.state is not None
+	said = states.message(context.state, datetime.now().astimezone())
+	if none is not None:
+		assert said is None, said
+		return
+	assert said == text
+
+
+@then("le plugin répond au bandeau : aucun message")
+def banner_empty(empty_database: Connection) -> None:
+	assert machincast_streaming.stream_banners(_interface) == []
+
+
+@then(parsers.re(r"la colonne « live » de « (?P<name>[^»]+) » montre (?:« (?P<mark>[^»]+) »|rien)$"))
+def live_column(context: Context, name: str, mark: str | None) -> None:
+	window = _window(context)
+	for line in range(window.table.rowCount()):
+		if window.table.item(line, NAME_COLUMN).text() == name:
+			assert window.table.item(line, LIVE_COLUMN).text() == ((mark) or (""))
+			return
+	raise AssertionError(name)
+
+
+def _line_actions(context: Context, name: str) -> list[Any]:
+	window = _window(context)
+	for line in range(window.table.rowCount()):
+		if window.table.item(line, NAME_COLUMN).text() == name:
+			return window.line_actions(line)
+	raise AssertionError(name)
+
+
+@then(
+	parsers.re(
+		r"le menu de la ligne « (?P<name>[^»]+) » propose « (?P<first>[^»]+) » et « (?P<second>[^»]+) », (?P<state>actifs|grisés)$"
+	)
+)
+def line_menu(context: Context, name: str, first: str, second: str, state: str) -> None:
+	actions = _line_actions(context, name)
+	assert [action.text() for action in actions] == [first, second]
+	assert [action.isEnabled() for action in actions] == [state == "actifs"] * 2
+
+
+@when(parsers.parse("je choisis « {entry} » dans le menu de la ligne « {name} »"))
+def choose_in_menu(context: Context, entry: str, name: str) -> None:
+	window = _window(context)
+	window.copy_text = context.copied.append
+	window.open_url = lambda url: context.opened.append(url) or True
+	for action in _line_actions(context, name):
+		if action.text() == entry:
+			action.trigger()
+			return
+	raise AssertionError(entry)
+
+
+def _url(context: Context, mount: str) -> str:
+	return f"http://127.0.0.1:{_relay(context).port}{mount}"
+
+
+@then(parsers.parse("le presse-papiers contient l'URL de sortie du point « {mount} » du relais"))
+def clipboard(context: Context, mount: str) -> None:
+	assert context.copied == [_url(context, mount)]
+
+
+@then(parsers.parse("l'application de l'environnement a ouvert l'URL de sortie du point « {mount} » du relais"))
+def opened(context: Context, mount: str) -> None:
+	assert context.opened == [_url(context, mount)]
+
+
+@then(parsers.parse("l'application de l'environnement a bientôt ouvert l'URL de sortie du point « {mount} » du relais"))
+def opened_soon(context: Context, qtbot: QtBot, mount: str) -> None:
+	qtbot.waitUntil(lambda: context.opened == [_url(context, mount)], timeout=int(WAITING * 1000))
+
+
+@when(parsers.parse("j'écris l'adresse « {address} » dans la fiche"))
+def write_address(context: Context, address: str) -> None:
+	card = _card(context)
+	card.address.setText(address)
+	card.address.textEdited.emit(address)
+
+
+@when(parsers.re(r"j'écris l'URL de sortie « (?P<url>[^»]*) » dans la fiche$"))
+def write_output_url(context: Context, url: str) -> None:
+	card = _card(context)
+	url = _expand(context, url)
+	card.output_url.setText(url)
+	card.output_url.textEdited.emit(url)
+
+
+@when(parsers.parse("j'écris l'URL de sortie du point « {mount} » du relais dans la fiche"))
+def write_output_mount(context: Context, mount: str) -> None:
+	write_output_url(context, _url(context, mount))
+
+
+@then(parsers.parse("l'URL de sortie de la fiche est « {url} »"))
+def output_url_is(context: Context, url: str) -> None:
+	assert _card(context).output_url.text() == url
+
+
+@then(parsers.re(r"« Tester la diffusion » est (?P<state>grisé|actif)$"))
+def broadcast_button(context: Context, state: str) -> None:
+	assert _card(context).broadcast_button.isEnabled() == (state == "actif")
+
+
+@when(parsers.re(r"je teste la diffusion de la fiche(?:, en n'attendant que (?P<seconds>\d+) seconde)?$"))
+def try_broadcast(context: Context, monkeypatch: pytest.MonkeyPatch, seconds: str | None) -> None:
+	card = _card(context)
+	card.open_url = lambda url: context.opened.append(url) or True
+	if seconds is not None:
+		monkeypatch.setattr(broadcast_test, "WAIT", float(seconds))
+		monkeypatch.setattr(broadcast_test, "run", partial(broadcast_test.run, wait=float(seconds)))
+	card.test_broadcast()
+
+
+@then("le relais n'a reçu aucune source")
+def relay_without_source(context: Context) -> None:
+	assert _relay(context).sources == []
+
+
+@then(parsers.parse("le relais a reçu le titre « {title} » pour « {mount} »"))
+def relay_title(context: Context, title: str, mount: str) -> None:
+	assert _soon(lambda: _relay(context).song.get(mount) == title), _relay(context).song
+
+
+@then(parsers.parse("la fiche a proposé de tester la connexion, avec le bouton « {label} »"))
+def offered_with_button(context: Context, label: str) -> None:
+	assert _test_questions(context) != []
+	assert context.cancel_labels[-1] == label

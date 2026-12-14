@@ -1,20 +1,27 @@
 """La fenêtre de la diffusion en stream, dans Machin interface (https://github.com/dascritch/machincast/issues/386), menu
 « Plugins » (point « interface.plugin_window », https://github.com/dascritch/machincast/issues/587).
 
-Le tableau des destinations, une par ligne, en lecture : son nom, si elle est active, son adresse, son format, son débit
-et son nom public. Chaque destination se règle dans sa fiche (machincast_streaming.card,
+Le tableau des destinations, une par ligne, en lecture : d'abord « live », le témoin de son flux (celui du titre de la
+fenêtre de l'interface, ⚠ en incident, rien si elle n'est pas active,
+https://github.com/dascritch/machincast/issues/822), puis son nom, si elle est active, son adresse, son format, son débit
+et son nom public. Le menu contextuel d'une ligne copie son URL de sortie, ou l'ouvre dans l'application de l'environnement. Chaque destination se règle dans sa fiche (machincast_streaming.card,
 https://github.com/dascritch/machincast/issues/797), que « Ajouter une destination », « Modifier la destination » ou un
 double-clic sur sa ligne ouvrent, et qui l'enregistre en base. « Retirer la destination », confirmé, la retire de la
 base. Machin player relit les destinations de lui-même (machincast_streaming.streamer.RELOAD).
 """
 
 from collections.abc import Callable
+from datetime import datetime
 
 import psycopg
+from PySide6.QtCore import QPoint, Qt, QTimer, QUrl
+from PySide6.QtGui import QAction, QDesktopServices
 from PySide6.QtWidgets import (
 	QAbstractItemView,
+	QApplication,
 	QHBoxLayout,
 	QLabel,
+	QMenu,
 	QPushButton,
 	QTableWidget,
 	QTableWidgetItem,
@@ -22,7 +29,9 @@ from PySide6.QtWidgets import (
 	QWidget,
 )
 
+from machincast import service
 from machincast.interface import dialogs, intents
+from machincast.interface.broadcast_control import INCOMPLETE_SERVICE, INSTALLED_SERVICE
 from machincast.interface.columns import Columns
 from machincast_streaming.card import DestinationCard
 from machincast_streaming.destinations import (
@@ -32,16 +41,21 @@ from machincast_streaming.destinations import (
 	Destination,
 	read_destinations,
 	remove_destination,
+	valid_output_url,
 )
+from machincast_streaming.states import FAILED, LIVE, RETRY, WARNING, State, read_states
 from machincast_streaming.texts import t
 
-NAME_COLUMN = 0
-ACTIVE_COLUMN = 1
-ADDRESS_COLUMN = 2
-FORMAT_COLUMN = 3
-BITRATE_COLUMN = 4
-STREAM_NAME_COLUMN = 5
-HEADERS = ("Name", "Active", "Address", "Format", "Bitrate", "Public name")
+LIVE_COLUMN = 0
+NAME_COLUMN = 1
+ACTIVE_COLUMN = 2
+ADDRESS_COLUMN = 3
+FORMAT_COLUMN = 4
+BITRATE_COLUMN = 5
+STREAM_NAME_COLUMN = 6
+HEADERS = ("Live", "Name", "Active", "Address", "Format", "Bitrate", "Public name")
+LIVE_POLL = 3000
+"""Millisecondes entre deux lectures de l'état des flux."""
 VIEW = "streaming-destination-list"
 """Le nom sous lequel les colonnes du tableau sont gardées (machincast.interface.columns)."""
 
@@ -60,6 +74,11 @@ class StreamingWindow(QWidget):
 		self.card: DestinationCard | None = None
 		"""La fiche ouverte, le temps de son réglage."""
 		self.destinations: list[Destination] = []
+		self.states: dict[str, State] = {}
+		"""L'état de chaque flux, écrit par Machin player (machincast_streaming.states)."""
+		self.open_url: Callable[[str], bool] = lambda url: QDesktopServices.openUrl(QUrl(url))
+		"""Ouvre l'URL dans l'application de l'environnement ; les scénarios le remplacent."""
+		self.copy_text: Callable[[str], None] = lambda text: QApplication.clipboard().setText(text)
 		self.explanation = t(
 			"The Icecast relays to which Machin player sends the on-air sound, captured on the monitoring port of the"
 			" on-air sound card, with the public text of each sound as the title. The pre-listen is never streamed. A"
@@ -98,6 +117,12 @@ class StreamingWindow(QWidget):
 		self.add_button.clicked.connect(self.add)
 		self.edit_button.clicked.connect(self.edit)
 		self.remove_button.clicked.connect(self.remove)
+		self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+		self.table.customContextMenuRequested.connect(self._menu)
+		self.live_timer = QTimer(self)
+		self.live_timer.setInterval(LIVE_POLL)
+		self.live_timer.timeout.connect(self.read_states)
+		self.live_timer.start()
 		self.table.itemSelectionChanged.connect(self._enable)
 		self.table.cellDoubleClicked.connect(self._double_clicked)
 		self.read()
@@ -113,10 +138,38 @@ class StreamingWindow(QWidget):
 			self.message.setText(t("Without database: {error}").format(error=error))
 			self.add_button.setEnabled(False)
 			self.destinations = []
+		self._read_states()
 		self.table.setRowCount(0)
 		for destination in self.destinations:
 			self._show(destination)
 		self._enable()
+
+	def _read_states(self) -> None:
+		try:
+			with self.open_base() as connection, connection.transaction():
+				self.states = read_states(connection)
+		except psycopg.Error:
+			self.states = {}
+
+	def read_states(self) -> None:
+		"""Relit l'état des flux, et leur témoin dans la colonne « live »."""
+		self._read_states()
+		for line, destination in enumerate(self.destinations):
+			self.table.setItem(line, LIVE_COLUMN, QTableWidgetItem(self.live(destination)))
+
+	def live(self, destination: Destination) -> str:
+		"""Le témoin du flux, celui du titre de la fenêtre de l'interface : le carré du service si le flux est en cours,
+		⚠ en incident, rien si la destination n'est pas active, ou sans nouvelle de Machin player."""
+		state = self.states.get(destination.name)
+		if (not destination.active) or (state is None) or (not state.fresh(datetime.now().astimezone())):
+			return ""
+		if state.state == LIVE:
+			if service.read_state().installed:
+				return INSTALLED_SERVICE
+			return INCOMPLETE_SERVICE
+		if state.state in (RETRY, FAILED):
+			return WARNING
+		return ""
 
 	def _show(self, destination: Destination) -> None:
 		line = self.table.rowCount()
@@ -129,6 +182,7 @@ class StreamingWindow(QWidget):
 			label = FORMATS[destination.format].label
 		mode = MODES.get(destination.mode, destination.mode)
 		for column, text in (
+			(LIVE_COLUMN, self.live(destination)),
 			(NAME_COLUMN, destination.name),
 			(ACTIVE_COLUMN, active),
 			(ADDRESS_COLUMN, destination.address),
@@ -154,6 +208,40 @@ class StreamingWindow(QWidget):
 	def _double_clicked(self, line: int, _column: int) -> None:
 		self.table.selectRow(line)
 		self.edit()
+
+	# ─── Menu d'une ligne ──────────────────────────────────
+
+	def _menu(self, position: QPoint) -> None:
+		line = self.table.rowAt(position.y())
+		if line < 0:
+			return
+		self.table.selectRow(line)
+		menu = QMenu(self)
+		for action in self.line_actions(line):
+			menu.addAction(action)
+		menu.exec(self.table.viewport().mapToGlobal(position))
+
+	def line_actions(self, line: int) -> list[QAction]:
+		"""Les entrées du menu contextuel d'une ligne, grisées sans URL de sortie valable
+		(https://github.com/dascritch/machincast/issues/822)."""
+		url = self.destinations[line].output_url
+		copy = QAction(t("Copy the output URL"), self)
+		copy.setObjectName("copy_output_url")
+		copy.triggered.connect(lambda: self.copy_output_url(line))
+		open_ = QAction(t("Open the output URL"), self)
+		open_.setObjectName("open_output_url")
+		open_.triggered.connect(lambda: self.open_output_url(line))
+		for action in (copy, open_):
+			action.setEnabled(valid_output_url(url))
+		return [copy, open_]
+
+	def copy_output_url(self, line: int) -> None:
+		url = self.destinations[line].output_url
+		self.copy_text(url)
+		self.message.setText(t("Output URL copied: {url}").format(url=url))
+
+	def open_output_url(self, line: int) -> None:
+		self.open_url(self.destinations[line].output_url)
 
 	# ─── Fiches ────────────────────────────────────────────
 
