@@ -17,6 +17,8 @@ Ce plan ordonne la première vague de l'épopée [#738](https://github.com/dascr
 Chaque tranche part de `preprod` et y revient par une PR, vérifiée par la CI.
 Pendant cette vague, les PR s'empilent : elles partent de `tests/categories`, et celle de [#772](https://github.com/dascritch/machincast/issues/772) part de celle de [#773](https://github.com/dascritch/machincast/issues/773).
 La suite complète ne joue pas tant que la refactorisation n'est pas finie ; chaque tranche se vérifie par `tests/integration_ci/` et ses scénarios ciblés.
+Chaque tranche déplace dans `tests/integration_ci/` les scénarios qui n'ont plus besoin de la base une fois son port posé ; les autres restent dans la suite complète, qui a PostgreSQL.
+Aucun service PostgreSQL n'entre dans les jobs des PR : seule la suite de contrat touche un vrai PostgreSQL, par Testcontainers.
 
 ## Tranche 0 : séparer les tests jouables en CI
 
