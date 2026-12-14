@@ -6,12 +6,17 @@ name: Tests CI
 # https://github.com/dascritch/machincast/issues/773).
 # La suite coûte des minutes d'exécuteur : elle ne se lance qu'à la main (workflow_dispatch). Elle tourne dans un
 # conteneur Ubuntu 26.04, la cible de MachinCast, répartie en groupes pour mesurer la durée de chacun.
+# Chaque job écrit un rapport JUnit XML par lancement de pytest ou de bats, dans rapports/, le publie sur la PR (un
+# check par job, une annotation par test en échec) et le garde en artefact du run
+# (https://github.com/dascritch/machincast/issues/846).
 on:
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
+  # Le rapport JUnit se publie en check de la PR.
+  checks: write
 
 concurrency:
   group: tests-ci-${{ github.event.pull_request.number || github.ref }}
@@ -37,7 +42,22 @@ jobs:
       - name: Lancer les tests de décodage
         env:
           PYTHONPATH: src
-        run: python3 -m pytest tests/integration_ci -v --durations=10 --noconftest
+        run: python3 -m pytest tests/integration_ci -v --durations=10 --noconftest --junitxml=rapports/decodage.xml
+      - name: Publier le rapport des tests
+        if: always()
+        uses: mikepenz/action-junit-report@v6
+        with:
+          report_paths: rapports/*.xml
+          check_name: Rapport · Décodage GStreamer
+          detailed_summary: true
+          include_time_in_summary: true
+      - name: Garder les rapports des tests
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapports-decodage
+          path: rapports/
+          if-no-files-found: ignore
 
   contrat:
     # La suite de contrat du dépôt de l'ordonnanceur (https://github.com/dascritch/machincast/issues/773) : le même
@@ -56,7 +76,22 @@ jobs:
       - name: Lancer la suite de contrat
         env:
           PYTHONPATH: src
-        run: python3 -m pytest tests/contrat -v --durations=10 --noconftest
+        run: python3 -m pytest tests/contrat -v --durations=10 --noconftest --junitxml=rapports/contrat.xml
+      - name: Publier le rapport des tests
+        if: always()
+        uses: mikepenz/action-junit-report@v6
+        with:
+          report_paths: rapports/*.xml
+          check_name: Rapport · Contrat de l'ordonnanceur
+          detailed_summary: true
+          include_time_in_summary: true
+      - name: Garder les rapports des tests
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapports-contrat
+          path: rapports/
+          if-no-files-found: ignore
 
   suite:
     # Nom fixe : GitHub ajoute lui-même le groupe de la matrice, « Suite complète (1) »,
@@ -92,3 +127,18 @@ jobs:
       - name: Publier les durées
         if: always()
         run: if [ -f durees.md ]; then cat durees.md >> "${GITHUB_STEP_SUMMARY}"; fi
+      - name: Publier le rapport des tests
+        if: always()
+        uses: mikepenz/action-junit-report@v6
+        with:
+          report_paths: rapports/*.xml
+          check_name: Rapport · Suite complète (${{ matrix.groupe }})
+          detailed_summary: true
+          include_time_in_summary: true
+      - name: Garder les rapports des tests
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapports-suite-${{ matrix.groupe }}
+          path: rapports/
+          if-no-files-found: ignore

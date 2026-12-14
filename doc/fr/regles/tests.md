@@ -32,6 +32,11 @@ Les modules de `tests/` sont rangés par famille, et trois dossiers rassemblent 
 
 Un module qui réclame une carte son, ou qui dure plus d'une minute, n'entre pas dans `integration_ci/`.
 
+Chaque job de la CI publie un rapport des tests au format JUnit ([#846](https://github.com/dascritch/machincast/issues/846)).
+Sur la PR, un check « Rapport · <job> » donne le nombre de tests réussis, échoués et ignorés, avec une annotation par test en échec et son message ; le résumé du run reprend ce tableau.
+Les fichiers XML, un par lancement de pytest ou de bats, se téléchargent dans les artefacts du run, `rapports-<job>`.
+Un nouveau lancement de pytest ou de bats en CI écrit son rapport dans `rapports/` (`--junitxml`, `--report-formatter junit`), ce que vérifie [`test_ci_reports.py`](../../../tests/integration_ci/test_ci_reports.py).
+
 ## Quels tests lancer
 
 Ce qui tourne dépend du moment ([#408](https://github.com/dascritch/machincast/issues/408)) : la suite complète dure plusieurs minutes, et la plupart de ses scénarios sont hors de la portée d'un ticket.
