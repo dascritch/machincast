@@ -149,7 +149,7 @@ from machincast.player.repositories import postgres_repositories
 from machincast.player.rundown import INSERTED, Choice, Cutoff, Decision, Ongoing, Scheduler
 from machincast.player.saving import Play, PlayStart
 from machincast.player.schedule_repository import ScheduleRepository
-from machincast.player.sound_repository import SoundRepository
+from machincast.player.sound_repository import PlayParameters, SoundRepository
 from machincast.player.state import (
 	ADVANCE,
 	CUT_BY_FALLBACK,
@@ -305,7 +305,7 @@ class Broadcast:
 
 	def __post_init__(self) -> None:
 		if self.connection is not None:
-			repos = postgres_repositories(self.connection)
+			repos = postgres_repositories(self.connection, history=self.history)
 			if self.schedule_repository is None:
 				self.schedule_repository = repos.schedule
 			if self.sound_repository is None:
@@ -1154,6 +1154,18 @@ class Broadcast:
 		self.current, self.outgoing_list, self.in_waiting, self.reserve = None, [], None, None
 		self.blank_until = None
 
+	def _play_parameters(self, choice: Choice) -> PlayParameters | None:
+		"""Ce qu'il faut pour jouer le sonore choisi : ses paramètres de lecture et le chemin de sa voie, lus par le
+		dépôt des sons ; sans dépôt, par la connexion."""
+		if self.sound_repository is not None:
+			return self.sound_repository.play_parameters(choice, self.crossfades, self.secrets_key)
+		assert self.connection is not None
+		parameters = read_parameters(self.connection, choice, self.crossfades, self.secrets_key)
+		path: Path | str | None = parameters.address
+		if not parameters.stream:
+			path = check_before_playback(self.connection, choice.sound, self.history)
+		return PlayParameters(parameters=parameters, path=path)
+
 	def _play(
 		self,
 		choice: Choice,
@@ -1165,36 +1177,24 @@ class Broadcast:
 		de la montée, imposée par une interruption manuelle ; sinon, son crossfade de début s'il se superpose au
 		précédent."""
 		following: Choice | None = choice
-		path: Path | str | None = None
+		played: PlayParameters | None = None
 		tried: set[int] = set()
 		# Chaque sonore n'est essayé qu'une fois : la boucle s'arrête même si l'ordonnanceur le redonne.
 		while (following is not None) and (following.sound not in tried):
-			if (self.sound_repository is not None) and (self.connection is None):
-				file_rec = self.sound_repository.file_on_record(following.sound)
-				path = file_rec.location if file_rec is not None else f"/path/f{following.sound}.flac"
-				parameters = Parameters(
-					duration=timedelta(seconds=60),
-					start_crossfade=timedelta(0),
-					end_crossfade=timedelta(0),
-					location=str(path),
-				)
-				break
-			assert self.connection is not None
-			parameters = read_parameters(self.connection, following, self.crossfades, self.secrets_key)
-			path = parameters.address
-			if not parameters.stream:
-				path = check_before_playback(self.connection, following.sound, self.history)
-			if path is not None:
+			played = self._play_parameters(following)
+			if (played is not None) and (played.path is not None):
 				break
 			tried.add(following.sound)
 			self.scheduler.exclude(following.sound, instant)
 			following = self._decide(instant, None).play
-		if (following is not None) and (path is not None) and (not parameters.stream) and (self.analyser is not None):
+		if (following is None) or (played is None) or (played.path is None):
+			return
+		parameters = played.parameters
+		path = played.path
+		if (not parameters.stream) and (self.analyser is not None):
 			# Un sonore qui démarre sans avoir été réservé, au démarrage ou après une coupure, n'a pas été analysé.
 			self.analyser.first(following.sound, parameters.location)
 			self._pump_analyses(instant)
-		if (following is None) or (path is None):
-			return
 		# Un sonore réservé commence sans nouvelle décision : le prêt de nom se relit à son début.
 		self.lender = self.scheduler.lender(instant)
 		following = self._lent(following)

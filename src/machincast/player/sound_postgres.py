@@ -4,10 +4,12 @@ Façade : il délègue aux fonctions existantes (machincast.player.banks, querie
 sans changer le SQL.
 """
 
+from __future__ import annotations
+
 from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import psycopg
 from psycopg.rows import TupleRow
@@ -15,17 +17,25 @@ from psycopg.rows import TupleRow
 from machincast.conversion import integer_or_none
 from machincast.player import banks, queries
 from machincast.player.airplay_repository import AirplayRepository
-from machincast.player.history import HistoryInDatabase
-from machincast.player.sound_repository import SoundFileRecord, SoundHealth
+from machincast.player.broadcast_types import read_parameters
+from machincast.player.files import check_before_playback
+from machincast.player.history import IN_DATABASE, History
+from machincast.player.sound_repository import PlayParameters, SoundFileRecord, SoundHealth
 from machincast.randomness import Randomness
+
+if TYPE_CHECKING:
+	from pathlib import Path
+
+	from machincast.configuration import Crossfades
+	from machincast.player.rundown import Choice
 
 
 class PostgresRepository:
 	"""Adaptateur PostgreSQL pour SoundRepository."""
 
-	def __init__(self, connection: psycopg.Connection[TupleRow]) -> None:
+	def __init__(self, connection: psycopg.Connection[TupleRow], history: History = IN_DATABASE) -> None:
 		self.connection = connection
-		self._history = HistoryInDatabase()
+		self._history = history
 
 	@contextmanager
 	def transaction(self) -> Generator[None]:
@@ -78,3 +88,10 @@ class PostgresRepository:
 		if (line is not None) and (isinstance(line[0], dict)):
 			return dict(line[0])
 		return {}
+
+	def play_parameters(self, choice: Choice, defects: Crossfades, key: str | None) -> PlayParameters:
+		parameters = read_parameters(self.connection, choice, defects, key)
+		path: Path | str | None = parameters.address
+		if not parameters.stream:
+			path = check_before_playback(self.connection, choice.sound, self._history)
+		return PlayParameters(parameters=parameters, path=path)

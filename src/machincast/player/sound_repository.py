@@ -11,15 +11,24 @@ Deux adaptateurs le réalisent, et la même suite de contrat (tests/contrat) les
 Ce module n'importe ni psycopg ni la base : il se charge seul.
 """
 
+from __future__ import annotations
+
 import copy
 from collections.abc import Generator
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 from machincast.player.airplay_repository import AirplayRepository
 from machincast.randomness import Randomness
+
+if TYPE_CHECKING:
+	from pathlib import Path
+
+	from machincast.configuration import Crossfades
+	from machincast.player.broadcast_types import Parameters
+	from machincast.player.rundown import Choice
 
 
 @dataclass(frozen=True)
@@ -50,6 +59,17 @@ class SoundCandidate:
 	broadcast_start: datetime | None = None
 	broadcast_end: datetime | None = None
 	max_plays: int | None = None
+
+
+@dataclass(frozen=True)
+class PlayParameters:
+	"""Ce qu'il faut pour jouer un choix : ses paramètres de lecture et le chemin de sa voie.
+
+	path est None quand le fichier du sonore n'est pas jouable (introuvable ou illisible).
+	"""
+
+	parameters: Parameters
+	path: Path | str | None
 
 
 class SoundRepository(Protocol):
@@ -91,6 +111,10 @@ class SoundRepository(Protocol):
 		"""Propriétés du sonore pour le calcul de gain et d'effets."""
 		...
 
+	def play_parameters(self, choice: Choice, defects: Crossfades, key: str | None) -> PlayParameters | None:
+		"""Paramètres de lecture du sonore choisi et chemin de sa voie ; None si le port ne connaît pas le sonore."""
+		...
+
 
 class InMemoryRepository:
 	"""Adaptateur en mémoire pour SoundRepository."""
@@ -100,6 +124,7 @@ class InMemoryRepository:
 		self._health: dict[int, SoundHealth] = {}
 		self._properties: dict[int, dict[str, Any]] = {}
 		self._bank_sounds: dict[int, list[int]] = {}
+		self._play_parameters: dict[int, PlayParameters] = {}
 
 	@contextmanager
 	def transaction(self) -> Generator[None]:
@@ -107,6 +132,7 @@ class InMemoryRepository:
 		saved_health = copy.deepcopy(self._health)
 		saved_properties = copy.deepcopy(self._properties)
 		saved_banks = copy.deepcopy(self._bank_sounds)
+		saved_plays = copy.deepcopy(self._play_parameters)
 		try:
 			yield
 		except Exception:
@@ -114,6 +140,7 @@ class InMemoryRepository:
 			self._health = saved_health
 			self._properties = saved_properties
 			self._bank_sounds = saved_banks
+			self._play_parameters = saved_plays
 			raise
 
 	def add_sound(
@@ -158,3 +185,10 @@ class InMemoryRepository:
 
 	def sound_properties(self, sound: int) -> dict[str, Any]:
 		return self._properties.get(sound, {})
+
+	def set_play_parameters(self, sound: int, parameters: Parameters, path: Path | str | None = None) -> None:
+		"""Ce que le test fait jouer pour ce sonore : ses paramètres et le chemin de sa voie."""
+		self._play_parameters[sound] = PlayParameters(parameters=parameters, path=path)
+
+	def play_parameters(self, choice: Choice, defects: Crossfades, key: str | None) -> PlayParameters | None:
+		return self._play_parameters.get(choice.sound)

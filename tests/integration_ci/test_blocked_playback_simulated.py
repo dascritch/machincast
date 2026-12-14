@@ -13,6 +13,7 @@ from machincast.clock import FixedClock
 from machincast.player.airplay_repository import InMemoryRepository as InMemoryAirplay
 from machincast.player.audio import InMemoryAudioStub
 from machincast.player.broadcast import Broadcast
+from machincast.player.broadcast_types import Parameters
 from machincast.player.publisher import InMemoryPublisherStub
 from machincast.player.rundown import Item
 from machincast.player.schedule_repository import InMemoryRepository as InMemorySchedule
@@ -41,9 +42,19 @@ def test_sonore_bloque_au_demarrage_est_remplace_apres_guard_delay() -> None:
 	publisher = InMemoryPublisherStub()
 
 	# 3 sonores de 60 s : f1 (1), f2 (2), f3 (3)
-	sounds.add_sound(1, location="/path/f1.flac")
-	sounds.add_sound(2, location="/path/f2.flac")
-	sounds.add_sound(3, location="/path/f3.flac")
+	for sound in (1, 2, 3):
+		path = f"/path/f{sound}.flac"
+		sounds.add_sound(sound, location=path)
+		sounds.set_play_parameters(
+			sound,
+			Parameters(
+				duration=timedelta(seconds=60),
+				start_crossfade=timedelta(0),
+				end_crossfade=timedelta(0),
+				location=path,
+			),
+			path=path,
+		)
 
 	event = Event(
 		id=1,
