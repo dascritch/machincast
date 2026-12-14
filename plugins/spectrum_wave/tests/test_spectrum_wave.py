@@ -11,10 +11,13 @@ from typing import Any
 import machincast_spectrum_wave
 from PySide6.QtGui import QColor
 from pytest_bdd import given, parsers, scenarios, then, when
+from tests.sounds import generate_tones
+from tests.wave_tint_steps import HEIGHT, Trial, dominant, timeline_of
 
 from conftest import PLUGIN
 from machincast import plugins
 from machincast.interface import wave_tint
+from machincast.interface.timeline import WaveShape
 
 scenarios(str(PLUGIN / "tests" / "features" / "spectrum_wave.feature"))
 
@@ -106,3 +109,17 @@ def tint(hue: int, share: int) -> None:
 @then("la colonne est de la couleur du texte")
 def as_text() -> None:
 	assert _close(Column.colour, TEXT), Column.colour.getRgb()
+
+
+@given("la forme d'onde d'un fichier de deux sons purs mêlés, de 50 Hz et de 500 Hz, de 1 seconde, en cours de calcul")
+def mixed_shape(trial: Trial) -> None:
+	path = generate_tones(trial.directory / "mele.flac", ((1.0, 50.0, 500.0),))
+	trial.shape = WaveShape(path, 1.0)
+	trial.shape.start()
+
+
+@then(parsers.parse("dessinée sur une frise de {width:d} points, la forme d'onde est jaune"))
+def yellow(trial: Trial, width: int) -> None:
+	timeline = timeline_of(trial, width, 1.0)
+	image = timeline.grab().toImage()
+	assert dominant(image.pixelColor(round(timeline.seconds_to_x(0.5)), HEIGHT // 2)) == "jaune"

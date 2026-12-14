@@ -1,8 +1,7 @@
 """Étapes partagées des scénarios de la forme d'onde teintée (https://github.com/dascritch/machincast/issues/807).
 
-Chargé comme greffon pytest par tests/conftest.py : le cœur (tests/interface/test_wave_tint.py) et le plugin
-« spectrum_wave » mesurent les mêmes fichiers de sons purs, écrits dans le répertoire temporaire, et regardent la
-même frise, essayée seule, hors de la fenêtre.
+Chargé comme greffon pytest par tests/conftest.py : le cœur (tests/interface/test_wave_tint.py) en tire ses pas
+génériques, que les plugins de teinte peuvent réutiliser ; ce qui est propre à un plugin est dans ses propres tests.
 """
 
 from dataclasses import dataclass
@@ -78,13 +77,6 @@ def three_tones_shape(trial: Trial) -> None:
 	trial.shape.start()
 
 
-@given("la forme d'onde d'un fichier de deux sons purs mêlés, de 50 Hz et de 500 Hz, de 1 seconde, en cours de calcul")
-def mixed_shape(trial: Trial) -> None:
-	path = generate_tones(trial.directory / "mele.flac", ((1.0, 50.0, 500.0),))
-	trial.shape = WaveShape(path, 1.0)
-	trial.shape.start()
-
-
 @given("la forme d'onde est bientôt complète")
 def full(trial: Trial, qtbot: QtBot) -> None:
 	shape = trial.shape
@@ -114,13 +106,6 @@ def tinted(trial: Trial, width: int) -> None:
 	for second in (0.5, 1.5, 2.5):
 		seen.append(dominant(image.pixelColor(round(timeline.seconds_to_x(second)), HEIGHT // 2)))
 	assert seen == ["rouge", "vert", "bleu"], seen
-
-
-@then(parsers.parse("dessinée sur une frise de {width:d} points, la forme d'onde est jaune"))
-def yellow(trial: Trial, width: int) -> None:
-	timeline = timeline_of(trial, width, 1.0)
-	image = timeline.grab().toImage()
-	assert dominant(image.pixelColor(round(timeline.seconds_to_x(0.5)), HEIGHT // 2)) == "jaune"
 
 
 @then("la frise de cette forme d'onde teintée dessine le niveau moyen par-dessus les crêtes, plus foncé")
