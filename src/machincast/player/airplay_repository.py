@@ -258,6 +258,10 @@ class InMemoryRepository:
 				record.error = error
 				record.kind = kind
 				break
+		if error is not None:
+			self.record("incident", kind, error, instant, sound=play.sound, bank=play.bank, event=play.event)
+		elif cut:
+			self.record("info", "clean cut", "clean cut", instant, sound=play.sound, bank=play.bank, event=play.event)
 
 	def close_unfinished(self, instant: datetime) -> None:
 		for record in self._plays:
