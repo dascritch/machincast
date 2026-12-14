@@ -19,6 +19,7 @@ from psycopg.rows import TupleRow
 
 from machincast.shared import queries
 from machincast.shared.parameters import MissingSecretKey, WrongSecretKey
+from machincast.shared.result import Err, Ok, Result
 
 Connection = psycopg.Connection[TupleRow]
 
@@ -70,27 +71,42 @@ def stored(properties: object) -> Stored:
 	return Stored(str(found["kind"]), str(found.get("user", "")), str(found.get("header", "")), sealed)
 
 
-def unseal(connection: Connection, sealed: str | None, key: str | None) -> str:
-	"""Le secret en clair ; vide sans secret ou sans clé. Lève WrongSecretKey pour une clé qui ne le déchiffre pas ; la
-	transaction reste utilisable."""
+def unseal(connection: Connection, sealed: str | None, key: str | None) -> Result[str, WrongSecretKey]:
+	"""Le secret en clair : Ok vide sans secret ou sans clé, Err(WrongSecretKey) pour une clé qui ne le déchiffre pas.
+	La transaction reste utilisable."""
 	if (sealed is None) or (key is None):
-		return ""
+		return Ok("")
 	try:
 		with connection.transaction():
 			line = queries.unseal(connection, sealed, key)
-	except psycopg.Error as error:
-		raise WrongSecretKey(SCOPE) from error
+	except psycopg.Error:
+		return Err(WrongSecretKey(SCOPE))
 	if line is None:
-		return ""
-	return str(line[0])
+		return Ok("")
+	return Ok(str(line[0]))
 
 
-def read_authentication(connection: Connection, properties: object, key: str | None) -> Authentication | None:
-	"""L'authentification du feed, son secret déchiffré ; None sans authentification. Lève WrongSecretKey."""
+def read_authentication(
+	connection: Connection, properties: object, key: str | None
+) -> Result[Authentication | None, WrongSecretKey]:
+	"""L'authentification du feed, son secret déchiffré : Ok(None) sans authentification, Err(WrongSecretKey) pour une
+	clé qui ne déchiffre pas le secret."""
+	found = stored(properties)
+	if found.kind == NONE:
+		return Ok(None)
+	match unseal(connection, found.sealed, key):
+		case Ok(value=secret):
+			return Ok(Authentication(found.kind, found.user, found.header, secret))
+		case Err(error=error):
+			return Err(error)
+
+
+def without_key(properties: object) -> Authentication | None:
+	"""L'authentification du feed, sans son secret : vide, pour un flux dont la clé ne déchiffre pas le secret."""
 	found = stored(properties)
 	if found.kind == NONE:
 		return None
-	return Authentication(found.kind, found.user, found.header, unseal(connection, found.sealed, key))
+	return Authentication(found.kind, found.user, found.header, "")
 
 
 def with_authentication(
