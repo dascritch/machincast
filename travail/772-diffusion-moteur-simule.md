@@ -48,13 +48,20 @@ Critères d'acceptation du ticket, qui font foi :
 
 ### Étape 0 : prérequis
 
-[#773](https://github.com/dascritch/machincast/issues/773), branche `dev/773-depot-ordonnanceur`, pose :
+Fait : cette branche est rebasée sur `dev/773-depot-ordonnanceur` ([PR 836](https://github.com/dascritch/machincast/pull/836)), qui pose :
 
-- `ScheduleRepository` sur une opération ;
-- le patron de la suite de contrat ;
-- le job Testcontainers.
+- le port `ScheduleRepository` et son fake `InMemoryRepository` dans `src/machincast/player/schedule_repository.py`, sans import de psycopg ;
+- l'adaptateur `PostgresRepository` dans `src/machincast/player/schedule_postgres.py`, en façade sur `banks.has_no_repeat` ;
+- l'injection dans `Scheduler(..., repository=...)`, la base restant le défaut ;
+- la suite de contrat dans `tests/contrat/`, et le job `contrat` (Testcontainers) de `tests-ci.yml` ;
+- la règle métier `repetition_of`, testée sur le fake dans `tests/integration_ci/`.
 
-Cette branche se rebase sur la sienne avant tout code.
+Ce que 773 laisse à 772 :
+
+- `Scheduler` exige encore une connexion psycopg : le filet ne le construit pas sans base tant que l'étape 7 ne l'a pas retirée ;
+- `InMemoryRepository.transaction()` ne fait rien, ce qui suffit pour une lecture : l'étape 6 lui donne la copie et la restauration dès qu'un port écrit, et le contrat le vérifie.
+
+Quand la PR 836 est fusionnée, cette branche se rebase sur `tests/categories` et la PR 837 change de base.
 
 ### Étape 1 : inventaire instrumenté
 
