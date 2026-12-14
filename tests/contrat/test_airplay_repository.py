@@ -1,0 +1,177 @@
+"""Suite de contrat du dépôt de l'historique de diffusion (https://github.com/dascritch/machincast/issues/772).
+
+Une seule suite, jouée sur les deux adaptateurs : le dépôt en mémoire et PostgresRepository, contre un vrai PostgreSQL
+lancé par Testcontainers, avec les migrations et les rôles, et la lecture endossant machincast_player comme en
+production. Un poste sans Docker ignore la suite PostgreSQL, avec un message ; jamais un échec.
+"""
+
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
+from datetime import UTC, datetime
+
+import psycopg
+import pytest
+
+from machincast.database import apply_migrations
+from machincast.player.airplay_postgres import PostgresRepository
+from machincast.player.airplay_repository import AirplayRepository, InMemoryRepository, PlayStart
+
+POSTGRES_IMAGE = "postgres:18"
+"""Version majeure de PostgreSQL d'Ubuntu 26.04, la cible de MachinCast."""
+DATABASE = "contrat_airplay"
+
+
+@dataclass
+class Harness:
+	"""Un adaptateur et les méthodes pour peupler ses données."""
+
+	repository: AirplayRepository
+	add_sound: Callable[[str], int]
+	add_event: Callable[[str], int]
+	add_bank: Callable[[str], int]
+
+
+@pytest.fixture
+def memory_harness() -> Iterator[Harness]:
+	repository = InMemoryRepository()
+	sound_ids = iter(range(1, 1000))
+	event_ids = iter(range(1, 1000))
+	bank_ids = iter(range(1, 1000))
+
+	def add_sound(_name: str) -> int:
+		return next(sound_ids)
+
+	def add_event(_name: str) -> int:
+		return next(event_ids)
+
+	def add_bank(_name: str) -> int:
+		return next(bank_ids)
+
+	yield Harness(
+		repository=repository,
+		add_sound=add_sound,
+		add_event=add_event,
+		add_bank=add_bank,
+	)
+
+
+@pytest.fixture
+def postgres_harness() -> Iterator[Harness]:
+	testcontainers = pytest.importorskip("testcontainers.postgres", reason="testcontainers non installé")
+	try:
+		container = testcontainers.PostgresContainer(POSTGRES_IMAGE, username="test", password="test", dbname=DATABASE)
+		container.start()
+	except Exception as error:
+		pytest.skip(f"Docker indisponible, suite de contrat PostgreSQL ignorée : {error}")
+	try:
+		host = container.get_container_host_ip()
+		port = int(container.get_exposed_port(5432))
+		apply_migrations(f"postgresql+psycopg://test:test@{host}:{port}/{DATABASE}")
+		owner = psycopg.connect(host=host, port=port, user="test", password="test", dbname=DATABASE, autocommit=True)
+		player = psycopg.connect(host=host, port=port, user="test", password="test", dbname=DATABASE)
+		player.execute("SET ROLE machincast_player")
+		try:
+
+			def add_sound(name: str) -> int:
+				row = owner.execute(
+					"INSERT INTO sounds (type, location, state) VALUES ('file', %s, 'active') RETURNING id",
+					(f"/path/{name}.flac",),
+				).fetchone()
+				assert row is not None
+				return int(row[0])
+
+			def add_event(name: str) -> int:
+				row = owner.execute(
+					"INSERT INTO events (internal_name, priority, enabled) "
+					"VALUES (%s, 'background_programming', true) RETURNING id",
+					(name,),
+				).fetchone()
+				assert row is not None
+				return int(row[0])
+
+			def add_bank(name: str) -> int:
+				row = owner.execute(
+					"INSERT INTO banks (internal_name, mode) VALUES (%s, 'random') RETURNING id",
+					(name,),
+				).fetchone()
+				assert row is not None
+				return int(row[0])
+
+			yield Harness(
+				repository=PostgresRepository(player),
+				add_sound=add_sound,
+				add_event=add_event,
+				add_bank=add_bank,
+			)
+		finally:
+			player.close()
+			owner.close()
+	finally:
+		container.stop()
+
+
+@pytest.fixture(params=["memoire", "postgresql"])
+def harness(request: pytest.FixtureRequest) -> Harness:
+	if request.param == "memoire":
+		return request.getfixturevalue("memory_harness")
+	return request.getfixturevalue("postgres_harness")
+
+
+def test_historique_vide_ne_rend_aucun_dernier_passage(harness: Harness) -> None:
+	assert harness.repository.last_play() is None
+
+
+def test_commencer_passage_enregistre_dernier_passage(harness: Harness) -> None:
+	sound = harness.add_sound("f1")
+	event = harness.add_event("Continue")
+	start_time = datetime(2026, 10, 14, 20, 0, 0, tzinfo=UTC)
+
+	start = PlayStart(sound=sound, bank=None, event=event, item=1, instant=start_time)
+	play = harness.repository.begin_play(start)
+	last = harness.repository.last_play()
+
+	assert last is not None
+	assert last.id == play.id
+	assert last.event == event
+	assert harness.repository.last_item(event, None) == 1
+
+
+def test_terminer_passage_avec_incident(harness: Harness) -> None:
+	sound = harness.add_sound("f2")
+	event = harness.add_event("Continue")
+	start_time = datetime(2026, 10, 14, 20, 1, 0, tzinfo=UTC)
+	end_time = datetime(2026, 10, 14, 20, 1, 10, tzinfo=UTC)
+
+	start = PlayStart(sound=sound, bank=None, event=event, item=2, instant=start_time)
+	play = harness.repository.begin_play(start)
+	harness.repository.finish_play(play, end_time, error="lecture bloquée", kind="lecture bloquée")
+
+	last = harness.repository.last_play()
+	assert last is not None
+	assert last.id == play.id
+
+
+def test_compteur_de_lectures_par_sonore(harness: Harness) -> None:
+	sound1 = harness.add_sound("s1")
+	sound2 = harness.add_sound("s2")
+	event = harness.add_event("E1")
+	start_time = datetime(2026, 10, 14, 20, 0, 0, tzinfo=UTC)
+
+	harness.repository.begin_play(PlayStart(sound=sound1, bank=None, event=event, item=1, instant=start_time))
+	counts = harness.repository.plays([sound1, sound2])
+
+	assert counts[sound1] == 1
+	assert counts[sound2] == 0
+
+
+def test_transaction_annulee_ne_laisse_aucune_ecriture(harness: Harness) -> None:
+	sound = harness.add_sound("f3")
+	event = harness.add_event("E2")
+	start_time = datetime(2026, 10, 14, 20, 2, 0, tzinfo=UTC)
+	start = PlayStart(sound=sound, bank=None, event=event, item=3, instant=start_time)
+
+	with pytest.raises(RuntimeError), harness.repository.transaction():
+		harness.repository.begin_play(start)
+		raise RuntimeError("annulation demandée")
+
+	assert harness.repository.last_play() is None
