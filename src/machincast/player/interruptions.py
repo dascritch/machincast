@@ -98,8 +98,7 @@ class Interruptions:
 			sound = None
 			if current is not None:
 				sound = current.choice.sound
-			self.broadcast.history.record(
-				self.broadcast.connection,
+			self.broadcast.airplay_repository.record(
 				"warning",
 				kind,
 				reason,
@@ -147,8 +146,7 @@ class Interruptions:
 			sound = None
 		else:
 			sound = current.choice.sound
-		self.broadcast.history.record(
-			self.broadcast.connection,
+		self.broadcast.airplay_repository.record(
 			"info",
 			ADVANCED_EVENT,
 			message,
@@ -177,6 +175,7 @@ class Interruptions:
 		"""L'événement qu'attendait une demande d'avance, pour le journal."""
 		if event is None:
 			return _("none")
+		assert self.broadcast.connection is not None
 		with self.broadcast.connection.transaction():
 			line = queries.event_name(self.broadcast.connection, event)
 		if line is None:
@@ -220,8 +219,7 @@ class Interruptions:
 			return self._refuse(IGNORED, N_("a stream has no beginning"))
 		self.broadcast._following = None
 		message = self._interrupted(item, choice, event)
-		self.broadcast.history.record(
-			self.broadcast.connection,
+		self.broadcast.airplay_repository.record(
 			"info",
 			MANUAL_INTERRUPTION,
 			message,
@@ -316,8 +314,7 @@ class Interruptions:
 		if sound is not None:
 			kind = "sound"
 		message = INSERTION_MESSAGES[(kind, blank)].format(name=name, sound_name=self._sound_name(current.choice.sound))
-		self.broadcast.history.record(
-			self.broadcast.connection,
+		self.broadcast.airplay_repository.record(
 			"info",
 			MANUAL_INSERTION,
 			message,
@@ -338,6 +335,7 @@ class Interruptions:
 
 	def _inserted_name(self, sequence: int | None, bank: int | None, sound: int | None = None) -> str | None:
 		"""Le nom de la séquence, de la banque ou du sonore à insérer ; None s'il n'est pas en base, ou supprimé."""
+		assert self.broadcast.connection is not None
 		with self.broadcast.connection.transaction():
 			if sound is not None:
 				line = queries.present_sound_name(self.broadcast.connection, sound)
@@ -354,6 +352,7 @@ class Interruptions:
 		la demande est ignorée : rien à l'antenne, ou pas un secours en base."""
 		fallback = None
 		if event is not None:
+			assert self.broadcast.connection is not None
 			with self.broadcast.connection.transaction():
 				fallback = read_event(self.broadcast.connection, event)
 		if (fallback is None) or (fallback.priority is not Priority.FALLBACK) or (fallback.deleted_at is not None):
@@ -363,6 +362,7 @@ class Interruptions:
 	def cut_by_feed(self, feed: int | None) -> bool:
 		"""Coupe l'antenne par le stream actif qui suit ce feed, le plus ancien
 		(https://github.com/dascritch/machincast/issues/323) ; False si la demande est ignorée."""
+		assert self.broadcast.connection is not None
 		with self.broadcast.connection.transaction():
 			line = queries.feed_stream(self.broadcast.connection, feed)
 		if line is None:
@@ -390,8 +390,7 @@ class Interruptions:
 			if fallback is None:
 				message = N_("of the event “{name}” by the feed “{by}”")
 		message = message.format(name=event.name, by=by)
-		self.broadcast.history.record(
-			self.broadcast.connection,
+		self.broadcast.airplay_repository.record(
 			"info",
 			MANUAL_INTERRUPTION,
 			message,
@@ -443,6 +442,7 @@ class Interruptions:
 		return None
 
 	def _sound_name(self, sound: int) -> str:
+		assert self.broadcast.connection is not None
 		with self.broadcast.connection.transaction():
 			line = queries.sound_name(self.broadcast.connection, sound)
 		if (line is None) or (line[0] is None):
