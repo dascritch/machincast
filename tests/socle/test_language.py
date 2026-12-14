@@ -9,7 +9,7 @@ from pathlib import Path
 
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from machincast import catalog, i18n
+from machincast import catalog, i18n, service_language
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -22,6 +22,7 @@ LANGUAGE_VARIABLES = ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG")
 class Context:
 	variables: dict[str, str] = field(default_factory=dict)
 	process: subprocess.CompletedProcess[str] | None = None
+	relaunches: list[tuple[str, object, dict[str, str]]] = field(default_factory=list)
 
 
 def _variables(text: str) -> dict[str, str]:
@@ -283,3 +284,33 @@ def same_fields() -> None:
 
 	for code in i18n.LANGUAGES:
 		same_code(code)
+
+
+@when(parsers.re("(?P<executable>Machin_\\w+) se lance avec la clé service.language à « (?P<language>[^»]+) »"))
+def service_launched(context: Context, executable: str, language: str) -> None:
+	"""Le relancement est celui qu'on observe : le processus des scénarios n'est jamais remplacé."""
+	context.relaunches = []
+
+	def record(program: str, arguments: object, environment: dict[str, str]) -> None:
+		context.relaunches.append((program, arguments, environment))
+
+	service_language.relaunch(
+		executable,
+		language,
+		environment=context.variables,
+		arguments=["python", "-m", "machincast.player"],
+		execute=record,
+	)
+
+
+@then(parsers.parse("il se relance avec LANGUAGE={code}"))
+def relaunched(context: Context, code: str) -> None:
+	assert len(context.relaunches) == 1, context.relaunches
+	program, arguments, environment = context.relaunches[0]
+	assert (program, list(arguments)) == ("python", ["python", "-m", "machincast.player"])
+	assert environment["LANGUAGE"] == code
+
+
+@then("il ne se relance pas")
+def not_relaunched(context: Context) -> None:
+	assert context.relaunches == []

@@ -175,6 +175,20 @@ L'interface le règle aussi, page **Grille** des paramètres du service, sous le
 day_start = 4
 ```
 
+## Langue des services
+
+`service.language` ([#855](https://github.com/dascritch/machincast/issues/855)) dit dans quelle langue parlent `Machin player` et `Machin webserver` : leurs journaux, leurs messages et le nom que leurs flux portent dans PipeWire.
+Un service tourne sous un compte dont la session n'est pas toujours dans la langue de la radio ; cette clé évite de la changer.
+`"system"`, par défaut, garde la langue de la session qui lance le service ; `"en"` ou `"fr"` l'imposent, sans toucher à la langue du poste ni à celle de l'interface.
+Une autre valeur est refusée (code 2).
+Le service la prend à son prochain démarrage : il se relance une fois de lui-même dans cette langue.
+L'interface la règle aussi, **Fichier → Paramètres du service…**, page **Langue**, qui l'écrit dans la section `[service]` et redémarre la diffusion.
+
+```toml
+[service]
+language = "fr"
+```
+
 ## Droits de chaque programme dans la base
 
 Chaque programme agit dans la base avec ses propres droits : le compte qui le lance n'a accès à rien par lui-même, et le programme endosse son rôle PostgreSQL dès la connexion. Un programme ne peut donc pas faire plus que ce qui suit, même lancé par un compte qui a les quatre rôles.

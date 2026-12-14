@@ -92,3 +92,31 @@ Fonctionnalité: Langue des messages
 		Quand je vérifie les catalogues de traduction
 		Alors la vérification réussit
 		Et chaque traduction garde les champs de son message
+
+	# ─── Langue des services (https://github.com/dascritch/machincast/issues/855) ───
+
+	Plan du scénario: Machin player et Machin webserver se relancent dans la langue du service, quand elle diffère de celle de leur session
+		https://github.com/dascritch/machincast/issues/855. Le technicien radio a pu installer le poste en anglais : la
+		clé service.language de la configuration, réglée dans le Paramètres du service, donne la langue de leurs messages,
+		de l'intranet et des envois des plugins, sans toucher à la locale du poste. Les textes traduits à l'import des
+		modules se lisent avant la configuration : le service se relance, une fois, avec LANGUAGE.
+
+		Étant donné les variables de langue « <session> »
+		Quand <binaire> se lance avec la clé service.language à « <réglage> »
+		Alors <résultat>
+
+		Exemples:
+			| session          | binaire           | réglage | résultat                                                       |
+			| LANG=en_US.UTF-8 | Machin_player     | fr      | il se relance avec LANGUAGE=fr                                 |
+			| LANG=en_US.UTF-8 | Machin_webserver  | fr      | il se relance avec LANGUAGE=fr                                 |
+			| LANG=fr_FR.UTF-8 | Machin_player     | en      | il se relance avec LANGUAGE=en                                 |
+			| LANG=en_US.UTF-8 | Machin_player     | system  | il ne se relance pas                                           |
+			| LANG=fr_FR.UTF-8 | Machin_player     | fr      | il ne se relance pas                                           |
+			| LANG=en_US.UTF-8 | Machin_interface  | fr      | il ne se relance pas                                           |
+			| LANG=en_US.UTF-8 | Machin_indexer    | fr      | il ne se relance pas                                           |
+
+	Scénario: Un service déjà relancé pour sa langue ne se relance jamais une seconde fois
+		Étant donné les variables de langue « LANG=en_US.UTF-8 LANGUAGE=fr »
+		Quand Machin_player se lance avec la clé service.language à « fr »
+		Alors il ne se relance pas
+

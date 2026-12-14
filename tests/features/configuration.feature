@@ -273,6 +273,26 @@ Fonctionnalité: Fichier de configuration
 		Quand je charge la configuration
 		Alors le chargement échoue avec un message qui mentionne "interface.day_start"
 
+	# ─── Langue des services (https://github.com/dascritch/machincast/issues/855) ─────────────────
+
+	Scénario: Sans clé service.language, les services parlent la langue de leur session
+		Étant donné une configuration valide où la clé "service.language" est absente
+		Quand je charge la configuration
+		Alors la langue des services est réglée sur « system »
+
+	Plan du scénario: La clé service.language donne la langue de Machin player et de Machin webserver
+		Étant donné une configuration valide où la clé "service.language" vaut <valeur>
+		Quand je charge la configuration
+		Alors <résultat>
+
+		Exemples:
+			| valeur   | résultat                                                              |
+			| "system" | la langue des services est réglée sur « system »                      |
+			| "fr"     | la langue des services est réglée sur « fr »                          |
+			| "en"     | la langue des services est réglée sur « en »                          |
+			| "de"     | le chargement échoue avec un message qui mentionne "system, en, fr"   |
+			| 3        | le chargement échoue avec un message qui mentionne "service.language" |
+
 	# ─── Détection de silence (https://github.com/dascritch/machincast/issues/146) ─────────────────
 
 	# ─── Péremption (https://github.com/dascritch/machincast/issues/268) ───
