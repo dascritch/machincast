@@ -6,13 +6,16 @@ sans changer le SQL. Le défaut de l'ordonnanceur, qui reçoit la connexion de l
 
 from collections.abc import Generator
 from contextlib import contextmanager
+from typing import TYPE_CHECKING
 
 import psycopg
 from psycopg.rows import TupleRow
 
 from machincast.player import banks, queries
-from machincast.player.rundown import Item, read_item, read_items
 from machincast.shared.grid import Event, read_event, read_grid
+
+if TYPE_CHECKING:
+	from machincast.player.rundown import Item
 
 
 class PostgresRepository:
@@ -36,9 +39,13 @@ class PostgresRepository:
 		return read_event(self.connection, event_id)
 
 	def items(self, event_id: int) -> list[Item]:
+		from machincast.player.rundown import read_items
+
 		return read_items(self.connection, event_id)
 
 	def item(self, item_id: int) -> Item | None:
+		from machincast.player.rundown import read_item
+
 		return read_item(self.connection, item_id)
 
 	def grid_fingerprint(self) -> str:
