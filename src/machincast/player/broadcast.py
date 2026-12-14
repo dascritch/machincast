@@ -1248,9 +1248,10 @@ class Broadcast:
 		if self.publisher is not None:
 			self.publisher.lend(_lender_id(choice))
 			self.publisher.started_play(play)
-		elif (self.outputs is not None) and (self.connection is not None):
-			self.outputs.lend(self.connection, _lender_id(choice))
-			self.outputs.started_play(self.connection, play)
+		else:
+			if (self.outputs is not None) and (self.connection is not None):
+				self.outputs.lend(self.connection, _lender_id(choice))
+				self.outputs.started_play(self.connection, play)
 		if self._listened(plugin_points.SOUND_START, plugin_points.SOUND_STOP):
 			told = plugin_points.sound_data(play, parameters, instant)
 			told["public_text"] = self._public_text(play, choice)
@@ -1270,8 +1271,9 @@ class Broadcast:
 		self.airplay_port.finish_play(play, instant, cut=cut, error=error, kind=kind)
 		if self.publisher is not None:
 			self.publisher.finished_play(play, instant)
-		elif (self.outputs is not None) and (self.connection is not None):
-			self.outputs.finished_play(self.connection, play, instant)
+		else:
+			if (self.outputs is not None) and (self.connection is not None):
+				self.outputs.finished_play(self.connection, play, instant)
 		told = self._told_sounds.pop(play.id, None)
 		if told is not None:
 			self._tell(
@@ -1504,8 +1506,9 @@ class Broadcast:
 		self.airplay_port.record("info", kind, message, instant, event=event)
 		if self.publisher is not None:
 			self.publisher.announce(kind, message)
-		elif self.outputs is not None:
-			self.outputs.announce(kind, message)
+		else:
+			if self.outputs is not None:
+				self.outputs.announce(kind, message)
 
 	def _details(self, choice: Choice, play: Play | None) -> dict[str, Any]:
 		"""Le contexte d'un sonore pour la socket d'état (https://github.com/dascritch/machincast/issues/144) :

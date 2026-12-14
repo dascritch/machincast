@@ -409,12 +409,12 @@ def next_(
 	if (replay is not None) and (replay.sounds):
 		assert connection is not None
 		return _replayed(connection, occurrence, instant, randomness, excluded_list, history)
+	items = []
 	if schedule_repository is not None:
 		items = schedule_repository.items(occurrence.event.id)
-	elif connection is not None:
-		items = read_items(connection, occurrence.event.id)
 	else:
-		items = []
+		if connection is not None:
+			items = read_items(connection, occurrence.event.id)
 	last = history.last_item(connection, occurrence.event.id, _since(occurrence))
 	for item in items_to_try(items, last, loop=loop(occurrence)):
 		if item.sequence is not None:
@@ -499,7 +499,9 @@ def _provide(
 			playable = (sound not in excluded_list) and (
 				sound_repository.playable_sound(sound, instant, airplay_repository, history)
 			)
-			return sound if playable else None
+			if not playable:
+				return None
+			return sound
 		if bank is not None:
 			return sound_repository.choose_sound(bank, instant, randomness, excluded_list, airplay_repository, history)
 	assert connection is not None

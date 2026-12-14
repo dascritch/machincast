@@ -11,7 +11,9 @@ import xml.etree.ElementTree as ElementTree
 
 def resume(path: str) -> str:
 	root = ElementTree.parse(path).getroot()
-	suites = [root] if root.tag == "testsuite" else list(root.iter("testsuite"))
+	suites = [root]
+	if root.tag != "testsuite":
+		suites = list(root.iter("testsuite"))
 	total = failed = skipped = 0
 	lignes: list[str] = []
 	for suite in suites:
@@ -23,13 +25,14 @@ def resume(path: str) -> str:
 				problem = case.find("error")
 			if problem is not None:
 				failed += 1
-				message = (problem.get("message") or "").replace("|", "\\|").replace("\n", " ")
+				message = ((problem.get("message")) or ("")).replace("|", "\\|").replace("\n", " ")
 				lignes.append(f"| ❌ échec | `{name}` | {message[:200]} |")
-			elif case.find("skipped") is not None:
-				skipped += 1
-				lignes.append(f"| ⏭️ ignoré | `{name}` | |")
 			else:
-				lignes.append(f"| ✅ réussi | `{name}` | |")
+				if case.find("skipped") is not None:
+					skipped += 1
+					lignes.append(f"| ⏭️ ignoré | `{name}` | |")
+				else:
+					lignes.append(f"| ✅ réussi | `{name}` | |")
 	passed = total - failed - skipped
 	bilan = f"**{total} cas** : {passed} réussis, {failed} en échec, {skipped} ignorés"
 	entete = "| Résultat | Cas | Détail |\n| --- | --- | --- |"

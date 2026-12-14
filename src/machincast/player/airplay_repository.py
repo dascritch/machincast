@@ -98,7 +98,8 @@ class LogRecord:
 	level: str
 	kind: str
 	message: str
-	instant: datetime
+	instant: datetime | None
+	"""None : l'heure de l'écriture, comme la base y met celle de son serveur."""
 	sound: int | None = None
 	bank: int | None = None
 	event: int | None = None
@@ -222,13 +223,13 @@ class InMemoryRepository:
 		origin: str | None = None,
 		api_user: str | None = None,
 	) -> None:
-		entry_instant = instant or datetime.now()
+		"""Ajoute une entrée au log ; sans instant, elle le garde vide, là où la base met l'heure de son serveur."""
 		self._logs.append(
 			LogRecord(
 				level=level,
 				kind=kind,
 				message=message,
-				instant=entry_instant,
+				instant=instant,
 				sound=sound,
 				bank=bank,
 				event=event,
@@ -251,6 +252,7 @@ class InMemoryRepository:
 		error: str | None = None,
 		kind: str = "interrupted playback",
 	) -> None:
+		"""Termine le passage ; une erreur se consigne en incident, une coupure nette en information."""
 		for record in reversed(self._plays):
 			if record.play.id == play.id:
 				record.end = instant
@@ -260,7 +262,8 @@ class InMemoryRepository:
 				break
 		if error is not None:
 			self.record("incident", kind, error, instant, sound=play.sound, bank=play.bank, event=play.event)
-		elif cut:
+			return
+		if cut:
 			self.record("info", "clean cut", "clean cut", instant, sound=play.sound, bank=play.bank, event=play.event)
 
 	def close_unfinished(self, instant: datetime) -> None:
@@ -304,7 +307,9 @@ class InMemoryRepository:
 
 	def plays(self, sounds: Collection[int]) -> dict[int, int]:
 		sound_set = set(sounds)
-		counts: dict[int, int] = {s: 0 for s in sound_set}
+		counts: dict[int, int] = {}
+		for sound in sound_set:
+			counts[sound] = 0
 		for record in self._plays:
 			if record.play.sound in counts:
 				counts[record.play.sound] += 1
