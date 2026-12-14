@@ -5,7 +5,8 @@ lancé par Testcontainers, avec les migrations et les rôles, et la lecture endo
 production. Un poste sans Docker ignore la suite PostgreSQL, avec un message ; jamais un échec.
 """
 
-from collections.abc import Callable, Iterator
+import uuid
+from collections.abc import Callable, Collection, Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -17,8 +18,9 @@ import pytest
 
 from machincast.database import apply_migrations
 from machincast.player.airplay_repository import InMemoryRepository as InMemoryAirplay
+from machincast.player.airplay_repository import Play
 from machincast.player.broadcast_types import WITHOUT_DEFECTS, Parameters
-from machincast.player.history import IN_DATABASE
+from machincast.player.history import IN_DATABASE, History, PlannedHistory
 from machincast.player.rundown import Choice
 from machincast.player.sound_postgres import PostgresRepository
 from machincast.player.sound_repository import InMemoryRepository, SoundRepository
@@ -216,3 +218,35 @@ def test_transaction_sur_sound_repository(harness: Harness) -> None:
 		file_record = harness.repository.file_on_record(sound)
 		assert file_record is not None
 		assert file_record.location == "/path/f3.flac"
+
+
+class SansHistorique:
+	"""Un historique sans aucun passage : la base n'est pas lue, seuls les passages prévus comptent."""
+
+	def plays(self, connection: object, sounds: Collection[int]) -> dict[int, int]:
+		return {}
+
+	def played_via_bank(self, connection: object, bank: int) -> list[int]:
+		return []
+
+
+def passage_prevu(sound: int, bank: int, instant: datetime) -> Play:
+	return Play(id=uuid.uuid4(), sound=sound, bank=bank, event=None, item=None, start=instant)
+
+
+def test_prevision_sur_deux_creneaux_saute_le_sonore_deja_prevu(harness: Harness) -> None:
+	"""Une prévision voit les passages prévus : le second créneau d'une banque ne reprend pas le sonore du premier.
+	Sans cela, l'adaptateur gardait l'historique fixé à sa création, et chaque créneau prenait le même sonore."""
+	bank = harness.add_bank("Accroche")
+	first = harness.add_sound("f6", bank=bank)
+	second = harness.add_sound("f7", bank=bank)
+	airplay = InMemoryAirplay()
+	instant = datetime(2026, 10, 14, 20, 0, 0, tzinfo=UTC)
+	prevision = PlannedHistory(
+		cast(History, SansHistorique()),
+		planned_list=[passage_prevu(first, bank, instant)],
+	)
+
+	chosen = harness.repository.choose_sound(bank, instant, create_randomness(0), frozenset(), airplay, prevision)
+
+	assert chosen == second
