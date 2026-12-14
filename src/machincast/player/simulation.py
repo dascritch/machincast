@@ -33,8 +33,16 @@ from machincast.configuration import Crossfades, Metadata
 from machincast.conversion import boolean_or_none, integer_or_none, text_or_none
 from machincast.i18n import N_, _, logged
 from machincast.player import queries
+from machincast.player.audio import (
+	BlockedTrack as BlockedTrack,
+)
+from machincast.player.audio import (
+	InMemoryAudioStub as InMemoryAudioStub,
+)
+from machincast.player.audio import (
+	SimulatedTrack as SimulatedTrack,
+)
 from machincast.player.broadcast import Broadcast
-from machincast.player.engine import GUARD_DELAY, DeadAir, PlaybackTrack, TrackOptions, TrackState
 from machincast.player.expiry import KIND as EXPIRED_SOUND
 from machincast.player.expiry import Expiry, _cause
 from machincast.player.history import IN_DATABASE, LastPlay
@@ -74,142 +82,6 @@ def read_only(connection: Connection) -> Iterator[None]:
 
 
 # ─── Voies simulées ────────────────────────────────────────
-
-
-class SimulatedTrack:
-	"""Une voie sans son : sa position suit l'horloge de la simulation."""
-
-	def __init__(self, clock: FixedClock, duration: timedelta | None) -> None:
-		self.clock = clock
-		self.start = clock.now()
-		self.duration = duration
-		self.state: TrackState = "playing"
-		self.error: str | None = None
-		self.planned_stop: timedelta | None = None
-
-	def position(self) -> timedelta:
-		elapsed = self.clock.now() - self.start
-		if self.duration is None:
-			return elapsed
-		return min(elapsed, self.duration)
-
-	def blocked(self) -> bool:
-		"""Une voie simulée démarre toujours."""
-		return False
-
-	def frozen(self) -> bool:
-		"""Une voie simulée avance toujours."""
-		return False
-
-	def dead_air(self) -> DeadAir | None:
-		"""Une voie simulée n'a pas de son, ni donc de blanc (https://github.com/dascritch/machincast/issues/122)."""
-		return None
-
-	def heard(self) -> bool:
-		return True
-
-	def buffer_level(self) -> timedelta | None:
-		"""Une voie simulée n'a pas de mémoire tampon (https://github.com/dascritch/machincast/issues/351)."""
-		return None
-
-	def take_air(self) -> None:
-		"""Une voie simulée préchargée repart de zéro en prenant l'antenne."""
-		self.start = self.clock.now()
-
-	def switched(self) -> list[tuple[str, str, str]]:
-		"""Une voie simulée ne change jamais d'adresse (https://github.com/dascritch/machincast/issues/805)."""
-		return []
-
-	def planned_end(self) -> datetime | None:
-		if self.planned_stop is not None:
-			return self.start + self.planned_stop
-		if self.duration is None:
-			return None
-		return self.start + self.duration
-
-	def handle(self) -> None:
-		end = self.planned_end()
-		if (self.state == "playing") and (end is not None) and (self.clock.now() >= end):
-			self.state = "finished"
-
-	def cut(self) -> None:
-		if self.state == "playing":
-			self.state = "cut"
-
-	def shut_down(self) -> None:
-		pass
-
-	def fade(self, target: float, duration: timedelta) -> None:
-		pass
-
-	def switch_off(self, duration: timedelta) -> None:
-		self.planned_stop = self.position() + max(duration, timedelta(0))
-		self.handle()
-
-	def delete_output_fade(self) -> None:
-		pass
-
-	def volume_to(self, instant: timedelta) -> float:
-		return 1.0
-
-
-class BlockedTrack(SimulatedTrack):
-	"""Voie dont la position n'avance pas et qui se bloque après GUARD_DELAY."""
-
-	def position(self) -> timedelta:
-		return timedelta(0)
-
-	def handle(self) -> None:
-		pass
-
-	def blocked(self) -> bool:
-		return (self.state == "playing") and (self.clock.now() - self.start >= GUARD_DELAY)
-
-
-class InMemoryAudioStub:
-	"""Moteur sans sortie audio : aucune voie GStreamer n'est créée (AudioPort en mémoire)."""
-
-	def __init__(self, clock: FixedClock, blocked_sound: str | None = None) -> None:
-		self.clock = clock
-		self.blocked_sound = blocked_sound
-		self.blocked_done = False
-		self._tracks: list[SimulatedTrack] = []
-
-	def play(self, path: Path | str, duration: timedelta | None, options: TrackOptions | None = None) -> PlaybackTrack:
-		"""La durée d'un sonore rogné est déjà sans ses silences : le décalage ne change rien à la voie simulée."""
-		track: SimulatedTrack
-		if (self.blocked_sound is not None) and (self.blocked_sound in str(path)) and (not self.blocked_done):
-			self.blocked_done = True
-			track = BlockedTrack(self.clock, duration)
-		else:
-			track = SimulatedTrack(self.clock, duration)
-		self._tracks.append(track)
-		return track
-
-	def handle_messages(self) -> None:
-		for track in self._tracks:
-			track.handle()
-		track_list = []
-		for track in self._tracks:
-			if track.state == "playing":
-				track_list.append(track)
-		self._tracks = track_list
-
-	def cut(self) -> None:
-		for track in self._tracks:
-			track.cut()
-		self._tracks = []
-
-	def shut_down(self) -> None:
-		self._tracks = []
-
-	def deadlines(self) -> list[datetime]:
-		"""Fins prévues des voies en cours."""
-		deadlines = []
-		for track in self._tracks:
-			if (end := track.planned_end()) is not None:
-				deadlines.append(end)
-		return deadlines
 
 
 SimulatedEngine = InMemoryAudioStub
