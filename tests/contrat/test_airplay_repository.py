@@ -82,8 +82,7 @@ def postgres_harness() -> Iterator[Harness]:
 
 			def add_event(name: str) -> int:
 				row = owner.execute(
-					"INSERT INTO events (internal_name, priority, enabled) "
-					"VALUES (%s, 'background_programming', true) RETURNING id",
+					"INSERT INTO events (internal_name, priority) VALUES (%s, 'background_programming') RETURNING id",
 					(name,),
 				).fetchone()
 				assert row is not None
