@@ -41,8 +41,12 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ["TZ"] = "Europe/Paris"
 time.tzset()
 
+import gi  # noqa: E402
+
+gi.require_version("Gst", "1.0")
 import psycopg  # noqa: E402
 import pytest  # noqa: E402
+from gi.repository import Gst  # noqa: E402
 from PySide6.QtCore import QPoint, QRect, Qt  # noqa: E402
 from PySide6.QtGui import QColor, QFont, QPainter  # noqa: E402
 from PySide6.QtWidgets import QApplication, QGroupBox, QWidget  # noqa: E402
@@ -348,15 +352,39 @@ def breathing_pieces(duration: float = 40.0, seed: float = 0.0) -> tuple[tuple[f
 	return tuple(pieces)
 
 
+def _stereo_sound(target: Path) -> Path:
+	"""Le fichier de test, en stéréo : les captures montrent la pré-écoute d'un sonore à deux canaux, comme la plupart des
+	sonores d'une radio (https://github.com/dascritch/machincast/issues/872) ; le fichier de test des scénarios, lui, reste
+	mono."""
+	Gst.init(None)
+	pipeline = Gst.parse_launch(
+		f'filesrc location="{SOUND_FILES / "sain.flac"}" ! decodebin ! audioconvert'
+		" ! audio/x-raw,channels=2 ! flacenc ! filesink name=fichier"
+	)
+	assert isinstance(pipeline, Gst.Bin)
+	file = pipeline.get_by_name("fichier")
+	assert file is not None
+	file.set_property("location", str(target))
+	pipeline.set_state(Gst.State.PLAYING)
+	bus = pipeline.get_bus()
+	assert bus is not None
+	message = bus.timed_pop_filtered(60 * Gst.SECOND, Gst.MessageType.EOS | Gst.MessageType.ERROR)
+	pipeline.set_state(Gst.State.NULL)
+	assert (message is not None) and (message.type == Gst.MessageType.EOS), f"génération de {target} impossible"
+	return target
+
+
 def fill(connection: Connection) -> Demonstration:
 	"""La démonstration, dans la base de test vide."""
 	# fichier de MachinCast : les copies de fichier de test de la démonstration précédente.
 	shutil.rmtree(DEMONSTRATION, ignore_errors=True)
 	sounds = {}
+	DEMONSTRATION.mkdir(parents=True, exist_ok=True)
+	stereo = _stereo_sound(DEMONSTRATION / "stereo.flac")
 	for key, sound in SOUNDS.items():
 		path = _location(key)
 		path.parent.mkdir(parents=True, exist_ok=True)
-		shutil.copyfile(SOUND_FILES / "sain.flac", path)
+		shutil.copyfile(stereo, path)
 		checks = None
 		if sound.state == "active":
 			checks = NOW - timedelta(days=2)
@@ -375,7 +403,7 @@ def fill(connection: Connection) -> Demonstration:
 			),
 		)
 	breathing = DEMONSTRATION / BREATHING.folder / f"{BREATHING.artist} - {BREATHING.title}.flac"
-	generate_silences(breathing, breathing_pieces())
+	generate_silences(breathing, breathing_pieces(), channels=2)
 	# Ses silences, retirés à l'antenne, et ses crossfades, tels qu'un audit complet et sa fiche les auraient posés.
 	sounds["respiration"] = _un(
 		connection,
@@ -770,7 +798,7 @@ def give_relief(connection: Connection, demonstration: Demonstration) -> None:
 	crossfades, tels qu'un audit complet et leur fiche les auraient posés. De même pour « Café à minuit », dont la
 	fiche montre la frise (https://github.com/dascritch/machincast/issues/223)."""
 	for key, seed in ((demonstration.plays[-1][2], 0.0), (demonstration.plays[-6][2], 2.0), ("cafe", 4.0)):
-		generate_silences(_location(key), breathing_pieces(SOUNDS[key].duration, seed), frequency=4000)
+		generate_silences(_location(key), breathing_pieces(SOUNDS[key].duration, seed), frequency=4000, channels=2)
 		connection.execute(
 			"UPDATE sounds SET detected_start = '1 s', detected_end = '1.5 s', silence_detection = true,"
 			" crossfade_start = '2 s', crossfade_end = '4 s', audited_at = %s, audit_threshold = -40 WHERE id = %s",

@@ -135,16 +135,17 @@ silence au début et à la fin ; au seuil de -60 dB, un quart de seconde à la f
 
 
 def generate_silences(
-	path: Path, pieces: tuple[tuple[float, float], ...] = SILENCES, frequency: int = FREQUENCY
+	path: Path, pieces: tuple[tuple[float, float], ...] = SILENCES, frequency: int = FREQUENCY, channels: int = 1
 ) -> Path:
-	"""Écrit en FLAC un son mono fait de morceaux de sinusoïde (SILENCES par défaut), chacun aligné sur l'échantillon :
-	durée en secondes et amplitude crête. frequence : d'échantillonnage, plus basse pour un long fichier vite écrit."""
+	"""Écrit en FLAC un son fait de morceaux de sinusoïde (SILENCES par défaut), chacun aligné sur l'échantillon :
+	durée en secondes et amplitude crête. frequence : d'échantillonnage, plus basse pour un long fichier vite écrit.
+	channels : mono par défaut, le même signal sur chaque canal sinon (captures du guide, en stéréo)."""
 	samples = bytearray()
 	for seconds, amplitude in pieces:
 		for index in range(round(seconds * frequency)):
 			value = round(amplitude * 32767 * math.sin(2 * math.pi * 440 * index / frequency))
-			samples += struct.pack("<h", value)
-	return _write_flac(path, bytes(samples), frequency)
+			samples += struct.pack("<h", value) * channels
+	return _write_flac(path, bytes(samples), frequency, channels)
 
 
 def generate_tones(path: Path, pieces: tuple[tuple[float, ...], ...], frequency: int = FREQUENCY) -> Path:
@@ -161,10 +162,10 @@ def generate_tones(path: Path, pieces: tuple[tuple[float, ...], ...], frequency:
 	return _write_flac(path, bytes(samples), frequency)
 
 
-def _write_flac(path: Path, samples: bytes, frequency: int) -> Path:
+def _write_flac(path: Path, samples: bytes, frequency: int, channels: int = 1) -> Path:
 	Gst.init(None)
 	pipeline = Gst.parse_launch(
-		f"appsrc name=source format=time caps=audio/x-raw,format=S16LE,layout=interleaved,rate={frequency},channels=1"
+		f"appsrc name=source format=time caps=audio/x-raw,format=S16LE,layout=interleaved,rate={frequency},channels={channels}"
 		" ! audioconvert ! flacenc ! filesink name=fichier"
 	)
 	assert isinstance(pipeline, Gst.Bin)
@@ -174,7 +175,7 @@ def _write_flac(path: Path, samples: bytes, frequency: int) -> Path:
 	pipeline.set_state(Gst.State.PLAYING)
 	buffer = Gst.Buffer.new_wrapped(samples)
 	buffer.pts = 0
-	buffer.duration = round(len(samples) / 2 / frequency * Gst.SECOND)
+	buffer.duration = round(len(samples) / 2 / channels / frequency * Gst.SECOND)
 	source.emit("push-buffer", buffer)
 	source.emit("end-of-stream")
 	bus = pipeline.get_bus()
