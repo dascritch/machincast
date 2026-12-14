@@ -1216,15 +1216,7 @@ class Scheduler:
 		item = read_item(self.connection, last.item)
 		if item is None:
 			return None
-		occurrence = None
-		if (active is not None) and (active.event.id == last.event):
-			occurrence = active
-		else:
-			if last.event is not None:
-				# Son événement est fini : la séquence va jusqu'au bout en son nom.
-				event = read_event(self.connection, last.event)
-				if event is not None:
-					occurrence = Occurrence(event, None, None)
+		occurrence = self._occurrence_of_last(active, last)
 		if occurrence is None:
 			return None
 		return in_sequence(
@@ -1239,6 +1231,19 @@ class Scheduler:
 			forbidden,
 			skipped_list,
 		)
+
+	def _occurrence_of_last(self, active: Occurrence | None, last: LastPlay) -> Occurrence | None:
+		"""L'occurrence du dernier passage : l'active si c'est son événement ; sinon, son événement, fini, qui fait
+		aller la séquence jusqu'au bout en son nom."""
+		if (active is not None) and (active.event.id == last.event):
+			return active
+		if last.event is None:
+			return None
+		assert self.connection is not None
+		event = read_event(self.connection, last.event)
+		if event is None:
+			return None
+		return Occurrence(event, None, None)
 
 	def _inserted(
 		self,
@@ -1256,34 +1261,58 @@ class Scheduler:
 		insertion = self.insertion
 		excluded_list = self._excluded_list(instant)
 		if (insertion is not None) and (last.id == insertion.after):
-			if insertion.sequence is not None:
-				assert self.connection is not None
-				item = Item(INSERTED, 0, None, None, insertion.sequence)
-				return in_sequence(
-					self.connection,
-					active,
-					item,
-					None,
-					instant,
-					self.randomness,
-					excluded_list,
-					self.history,
-					forbidden,
-					skipped_list,
-				)
-			sound = _provide(
+			return self._first_inserted(instant, active, insertion, excluded_list, forbidden, skipped_list)
+		return self._continued_insertion(instant, active, last, excluded_list, forbidden, skipped_list)
+
+	def _first_inserted(
+		self,
+		instant: datetime,
+		active: Occurrence,
+		insertion: Insertion,
+		excluded_list: frozenset[int],
+		forbidden: int | None,
+		skipped_list: list[Skip],
+	) -> Choice | None:
+		"""Le premier sonore inséré : la séquence insérée, ou un sonore de la banque insérée."""
+		if insertion.sequence is not None:
+			assert self.connection is not None
+			item = Item(INSERTED, 0, None, None, insertion.sequence)
+			return in_sequence(
 				self.connection,
-				insertion.sound,
-				insertion.bank,
+				active,
+				item,
+				None,
 				instant,
 				self.randomness,
 				excluded_list,
 				self.history,
+				forbidden,
+				skipped_list,
 			)
-			if sound is None:
-				return None
-			return Choice(sound, Item(INSERTED, 0, insertion.sound, insertion.bank), insertion.bank, active)
-		# Un passage inséré d'une séquence n'a pas d'élément d'événement, mais un élément de séquence.
+		sound = _provide(
+			self.connection,
+			insertion.sound,
+			insertion.bank,
+			instant,
+			self.randomness,
+			excluded_list,
+			self.history,
+		)
+		if sound is None:
+			return None
+		return Choice(sound, Item(INSERTED, 0, insertion.sound, insertion.bank), insertion.bank, active)
+
+	def _continued_insertion(
+		self,
+		instant: datetime,
+		active: Occurrence,
+		last: LastPlay,
+		excluded_list: frozenset[int],
+		forbidden: int | None,
+		skipped_list: list[Skip],
+	) -> Choice | None:
+		"""La suite d'une séquence insérée, tant que son occurrence reste active. Un passage inséré d'une séquence n'a
+		pas d'élément d'événement, mais un élément de séquence."""
 		if (
 			(last.item is not None)
 			or (last.item_sequence is None)
