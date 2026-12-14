@@ -30,6 +30,7 @@ from machincast.interface.items import Buttons, ItemList
 from machincast.interface.lists import EMPTY_SEQUENCE
 from machincast.interface.queries import sequences as queries
 from machincast.interface.ui.sequence_card import Ui_SequenceCard
+from machincast.shared.queries import sequence_name_taken
 
 HIDINGS: tuple[tuple[bool | None, str], ...] = (
 	(None, _("According to the bank or the sound")),
@@ -109,7 +110,7 @@ class SequenceCard(Card):
 		name = conform(self.ui.internal_name.text())
 		if name == "":
 			raise Refusal(_("The internal name is required."), self.ui.internal_name)
-		if queries.name_taken(self.connection, name, self.identifier):
+		if sequence_name_taken(self.connection, name, self.identifier):
 			raise Refusal(_("Another sequence is already called “{name}”.").format(name=name), self.ui.internal_name)
 		values = (
 			name,
