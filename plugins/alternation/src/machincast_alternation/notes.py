@@ -39,11 +39,20 @@ def _days(days: list[str]) -> str:
 	return ", ".join(found)
 
 
+def _once_per_cycle(alternation: rotation.Alternation, show: int) -> int | None:
+	"""Le nombre de semaines du cycle, quand l'émission n'y joue qu'une fois (https://github.com/dascritch/machincast/issues/856)."""
+	period = rotation.PERIODS.get(alternation.mode)
+	if len(rotation.ranks_of(alternation, show)) != 1:
+		return None
+	return period
+
+
 def notes(connection: Connection) -> dict[int, EventNote]:
 	"""Les notes du plugin, par identifiant d'événement."""
 	found: dict[int, EventNote] = {}
 	shared: dict[int, list[str]] = {}
 	rules: dict[int, dict[int, str]] = {}
+	cycles: dict[int, dict[int, int]] = {}
 	with connection.transaction():
 		lines = queries.alternations(connection)
 	for identifier, name, days, properties in lines:
@@ -51,7 +60,9 @@ def notes(connection: Connection) -> dict[int, EventNote]:
 		if (frequency is not None) and (days):
 			rhythm = frequency_label(frequency, _weekday(days))
 			recurrence = t("{days}, {week}").format(days=_days(days), week=rhythm)
-			found[identifier] = EventNote(recurrence=recurrence, rhythm=rhythm)
+			found[identifier] = EventNote(
+				recurrence=recurrence, rhythm=rhythm, every_weeks=rotation.PERIODS.get(frequency.mode)
+			)
 		alternation = rotation.read(properties)
 		if alternation is not None:
 			found[identifier] = EventNote(replaces_items=True)
@@ -60,6 +71,11 @@ def notes(connection: Connection) -> dict[int, EventNote]:
 				text = t("“{slot}”: {rule}").format(slot=name, rule=own_rule)
 				shared.setdefault(candidate, []).append(text)
 				rules.setdefault(candidate, {})[identifier] = own_rule
+				once = _once_per_cycle(alternation, candidate)
+				if once is not None:
+					cycles.setdefault(candidate, {})[identifier] = once
 	for candidate, texts in shared.items():
-		found[candidate] = EventNote(recurrence="; ".join(texts), slots=rules[candidate])
+		found[candidate] = EventNote(
+			recurrence="; ".join(texts), slots=rules[candidate], slots_every_weeks=cycles.get(candidate, {})
+		)
 	return found

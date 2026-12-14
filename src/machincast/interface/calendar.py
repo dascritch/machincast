@@ -269,6 +269,9 @@ class Block:
 	rhythm: str | None = None
 	"""Sa récurrence, dans la semaine type (https://github.com/dascritch/machincast/issues/757) ; None dans une semaine
 	datée."""
+	every_weeks: int | None = None
+	"""Dans la semaine type, le nombre de semaines entre deux de ses passages, quand il ne passe qu'une fois par cycle
+	(https://github.com/dascritch/machincast/issues/856) ; None sinon."""
 
 	@property
 	def event(self) -> Event:
@@ -436,7 +439,7 @@ def typical_blocks(connection: Connection, days: list[date]) -> list[Block]:
 	blocks = []
 	for entry in typical_week.entries(events, slots(events), notes):
 		for block in split(typical_week.planned(entry, days), days, public_names):
-			blocks.append(replace(block, rhythm=entry.rhythm))
+			blocks.append(replace(block, rhythm=entry.rhythm, every_weeks=entry.every_weeks))
 	return sorted(blocks, key=lambda b: (b.day, b.start, RANKS[b.event.priority], b.event.id))
 
 

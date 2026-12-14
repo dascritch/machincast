@@ -85,6 +85,15 @@ def iso_rank(day: date, period: int) -> int:
 	return ((day.isocalendar().week - 1) % period) + 1
 
 
+def ranks_of(alternation: "Alternation", show: int) -> list[int]:
+	"""Les rangs de la rotation où joue cette émission."""
+	found = []
+	for rank in RANKS[alternation.mode]:
+		if alternation.rotation.get(rank) == show:
+			found.append(rank)
+	return found
+
+
 def read_frequency(properties: Mapping[str, object]) -> Frequency | None:
 	"""Le rythme d'un événement qui s'espace lui-même ; None sans lui."""
 	found = properties.get(KEY)

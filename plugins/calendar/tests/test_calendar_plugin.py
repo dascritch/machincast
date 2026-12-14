@@ -19,6 +19,7 @@ import machincast_calendar
 import psycopg
 import pytest
 from machincast_alternation import rotation
+from machincast_calendar import planning, rendering
 from machincast_calendar.window import CalendarWindow
 from machincast_rerun import replay
 from PySide6.QtCore import QDate
@@ -400,3 +401,48 @@ def box_tooltip(context: Context, label: str, tooltip: str) -> None:
 			assert box.toolTip() == tooltip
 			return
 	raise AssertionError(label)
+
+
+# ─── Semaine type, une émission toutes les 4 semaines (https://github.com/dascritch/machincast/issues/856) ───
+
+
+@when(
+	parsers.parse(
+		"la semaine type est exportée avec « {slow} » une fois toutes les 4 semaines, et « {weekly} » chaque semaine"
+	),
+	target_fixture="exported_document",
+)
+def typical_exported(slow: str, weekly: str) -> str:
+	days = planning.typical_days()
+	sessions = []
+	for rank, (name, every_weeks) in enumerate(((slow, 4), (weekly, None))):
+		day = days[rank]
+		sessions.append(
+			planning.Session(
+				event=rank + 1,
+				start=datetime(day.year, day.month, day.day, 7).astimezone(),
+				end=datetime(day.year, day.month, day.day, 9).astimezone(),
+				internal_name=name,
+				public_name=None,
+				priority="show",
+				every_weeks=every_weeks,
+			)
+		)
+	options = planning.Options(first=days[0], last=days[-1], layout=planning.TYPICAL, format=planning.HTML)
+	return rendering.typical_document(sessions, options)
+
+
+@then(
+	parsers.parse(
+		"dans le document, « {slow} » occupe {slow_width} % de la largeur de la grille, et « {weekly} » {width} %"
+	)
+)
+def widths_in_document(exported_document: str, slow: str, slow_width: str, weekly: str, width: str) -> None:
+	found = {}
+	for block in re.finditer(
+		r'<svg class="bloc [^"]*" x="[\d.]+%" y="[^"]*" width="([\d.]+)%"[^>]*>.*?</svg>', exported_document, re.DOTALL
+	):
+		for name in (slow, weekly):
+			if f'<span class="summary p-name">{name}</span>' in block.group(0):
+				found[name] = block.group(1)
+	assert found == {slow: slow_width, weekly: width}, found

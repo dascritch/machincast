@@ -380,9 +380,15 @@ class EventNote:
 	rhythm: str | None = None
 	"""Son rythme seul, sans ses jours, pour la semaine type du calendrier, « semaine paire »
 	(https://github.com/dascritch/machincast/issues/757) ; None, chaque semaine."""
+	every_weeks: int | None = None
+	"""Le nombre de semaines entre deux de ses passages, quand il ne passe qu'une fois par cycle, « 4 » pour une fois
+	toutes les 4 semaines ; None, sans cycle (https://github.com/dascritch/machincast/issues/856)."""
 	slots: Mapping[int, str] = field(default_factory=dict)
 	"""Pour une émission qui joue dans des créneaux d'autres événements, sa règle dans chacun, par identifiant du
 	créneau, « 1er et 3e mardi du mois » (https://github.com/dascritch/machincast/issues/757)."""
+	slots_every_weeks: Mapping[int, int] = field(default_factory=dict)
+	"""Pour une émission qui joue dans des créneaux, le nombre de semaines entre deux passages, par identifiant du
+	créneau, quand elle n'y joue qu'une fois par cycle (https://github.com/dascritch/machincast/issues/856)."""
 
 
 def event_notes(connection: Connection) -> dict[int, EventNote]:
