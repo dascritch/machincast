@@ -21,6 +21,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any, Protocol, cast
 
 from machincast.player.airplay_repository import AirplayRepository
+from machincast.player.history import IN_DATABASE
 from machincast.randomness import Randomness
 
 if TYPE_CHECKING:
@@ -185,7 +186,8 @@ class InMemoryRepository:
 			return None
 		# Sans connexion, l'historique ne lit que ce qui lui a été passé (passages prévus) : le cycle de la banque
 		# évite les sonores déjà joués ou prévus, et reprend au début quand il ne reste rien.
-		played = set(history.played_via_bank(cast("Connection", None), bank))
+		# La base n'est pas lue sans connexion : l'historique de la base ne compte alors aucun passage.
+		played = set() if history is IN_DATABASE else set(history.played_via_bank(cast("Connection", None), bank))
 		remaining = [s for s in candidates if s not in played]
 		return (remaining or candidates)[0]
 
