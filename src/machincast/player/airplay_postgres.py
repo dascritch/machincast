@@ -72,20 +72,29 @@ class PostgresRepository:
 	def expire(self, instant: datetime, sound: int | None = None) -> list[Expiry]:
 		return self._history.expire(self.connection, instant, sound)
 
+	# Chaque lecture ferme sa transaction : sans elle, la connexion de la diffusion reste « idle in transaction », et
+	# les passages et le log écrits ensuite ne sont jamais validés.
+
 	def last_play(self) -> LastPlay | None:
-		return self._history.last_play(self.connection)
+		with self.connection.transaction():
+			return self._history.last_play(self.connection)
 
 	def last_item(self, event: int, since: datetime | None) -> int | None:
-		return self._history.last_item(self.connection, event, since)
+		with self.connection.transaction():
+			return self._history.last_item(self.connection, event, since)
 
 	def last_play_of_banks(self, banks: Collection[int]) -> datetime | None:
-		return self._history.last_play_of_banks(self.connection, banks)
+		with self.connection.transaction():
+			return self._history.last_play_of_banks(self.connection, banks)
 
 	def plays(self, sounds: Collection[int]) -> dict[int, int]:
-		return self._history.plays(self.connection, sounds)
+		with self.connection.transaction():
+			return self._history.plays(self.connection, sounds)
 
 	def played_via_bank(self, bank: int) -> list[int]:
-		return self._history.played_via_bank(self.connection, bank)
+		with self.connection.transaction():
+			return self._history.played_via_bank(self.connection, bank)
 
 	def played_files(self, event: int, since: datetime, until: datetime | None) -> list[int]:
-		return self._history.played_files(self.connection, event, since, until)
+		with self.connection.transaction():
+			return self._history.played_files(self.connection, event, since, until)
