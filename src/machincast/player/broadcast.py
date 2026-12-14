@@ -462,8 +462,12 @@ class Broadcast:
 	def _lent(self, choice: Choice, start: datetime | None = None) -> Choice:
 		"""Le sonore, au nom de l'occurrence qui prête alors le sien à son événement, s'il y en a une
 		(https://github.com/dascritch/machincast/issues/399) ; pour un sonore à venir qui commencera à start, si le prêt
-		dure encore. Un sonore réservé avant le début du prêt, ou après sa fin, suit ainsi le prêt du moment."""
+		dure encore. Un sonore réservé avant le début du prêt, ou après sa fin, suit ainsi le prêt du moment ; un sonore
+		à venir prend celui que l'ordonnanceur lit à l'heure de son début
+		(https://github.com/dascritch/machincast/issues/858)."""
 		lender = self.lender
+		if start is not None:
+			lender = self.scheduler.lender_at(start)
 		if (lender is not None) and (lender.event.id == choice.occurrence.event.id):
 			lender = None
 		if (

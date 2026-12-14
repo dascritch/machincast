@@ -91,9 +91,9 @@ ON_AIR = "on_air"
 PLAYED = "played"
 ON_AIR_RED = "#d32f2f"
 ON_AIR_TEXT = "#ffffff"
-"""Le fond et le texte des cellules « Fin », « Durée » et « Incident » d'un sonore à l'antenne
+"""Le fond et le texte des cellules « Début », « Fin », « Durée » et « Incident » d'un sonore à l'antenne
 (https://github.com/dascritch/machincast/issues/793)."""
-RED_COLUMNS = frozenset({"end", "duration", "incident"})
+RED_COLUMNS = frozenset({"start", "end", "duration", "incident"})
 INVERTED_COLUMNS = frozenset({"artist", "title", "event", "sequence", "bank"})
 """Les colonnes d'un sonore à l'antenne en couleurs inversées : le texte du tableau en fond, son fond en texte."""
 AIRPLAY_RECHECK = 2000

@@ -1005,12 +1005,10 @@ def _playing_rows(context: Context, qtbot: QtBot) -> dict[str, bool]:
 		looks = []
 		for column, (key, _title) in enumerate(screen_module.DefaultScreen.AIRPLAY_COLUMNS):
 			colour = _cell_colour(image, table_view.visualRect(model.index(row, column)), ratio)
-			if key in screen_module.RED_COLUMNS:
+			if key in ("start", "end", "duration", "incident"):
 				looks.append(_close(colour, red))
-			if key in screen_module.INVERTED_COLUMNS:
+			if key in ("artist", "title", "event", "sequence", "bank"):
 				looks.append(_close(colour, text))
-			if key == "start":
-				assert (not _close(colour, red)) and (not _close(colour, text)), (row, "début")
 		assert len(set(looks)) == 1, (row, looks)
 		found[str(model.index(row, 4).data())] = looks[0]
 	return found
@@ -1019,7 +1017,7 @@ def _playing_rows(context: Context, qtbot: QtBot) -> dict[str, bool]:
 @then(
 	parsers.re(
 		r"(?:seule )?(?:la ligne|les lignes) (?P<titles>«.+») du tableau des sonores (?:est|sont) en lecture :"
-		r" Fin, Durée et Incident en blanc sur rouge, Artiste à Banque inversées$"
+		r" Début, Fin, Durée et Incident en blanc sur rouge, Artiste à Banque inversées$"
 	)
 )
 def playing_rows(context: Context, qtbot: QtBot, titles: str) -> None:
@@ -1991,14 +1989,16 @@ def _shown_screen(context: Context, qtbot: QtBot) -> None:
 
 
 def _white_on_left(context: Context, qtbot: QtBot, row: int) -> bool:
-	"""Du blanc sur fond rouge, dans les 14 px de gauche de la première colonne : l'ancien onglet « LIVE »."""
+	"""Du blanc sur fond rouge contre le bord gauche de la première colonne : l'ancien onglet « LIVE ». Les 3 premiers
+	pixels seuls : le texte de l'heure, blanc sur rouge depuis https://github.com/dascritch/machincast/issues/858, ne
+	commence qu'après la marge de la cellule."""
 	table_view = screen(context).ui.sounds_table
 	image = table_view.viewport().grab().toImage()
 	ratio = image.devicePixelRatio()
 	cell = table_view.visualRect(screen(context).sounds_model.index(row, 0))
 	red = 0
 	white = 0
-	for x in range(round((cell.left() + 3) * ratio), round((cell.left() + 14) * ratio)):
+	for x in range(round((cell.left() + 1) * ratio), round((cell.left() + 3) * ratio)):
 		for y in range(round((cell.top() + 3) * ratio), round((cell.bottom() - 2) * ratio)):
 			color = image.pixelColor(x, y)
 			if _red(image, x, y):

@@ -15,7 +15,7 @@ Les numéros renvoient à l'image ; **Aide → Aide contextuelle**, ou <kbd>F1</
 8. **VU-mètre** (`vu_meter`) : sous le témoin de la fenêtre, ⛶, 🟩 ou 🟥, le niveau réel de l'antenne, canal par canal, avec ses voyants **Saturation** et **Blanc** ; un clic ouvre le moniteur de l'antenne.
 9. **Prochain sonore** (`next_frame`) : celui qui passera ensuite, même tiré au hasard, 🟥 s'il a commencé en fondu, et **Sain** s'il est prêt ; ses dernières secondes, un cartouche en fait le décompte ; un double-clic sur sa frise ouvre sa pré-écoute ; le clic droit propose aussi sa pré-écoute, d'y sauter aussitôt, ou d'avancer l'événement suivant.
 10. **Pré-écoute du prochain sonore** (`preview_next`) : l'écoute au casque, sans toucher à l'antenne.
-11. **Sonores** (`sounds_frame`) : un seul tableau, dans l'ordre du temps, le plus vieux en bas : les 5 prochains sonores, le plus lointain en haut, ceux à l'antenne, **Fin**, **Durée** et **Incident** en blanc sur rouge, puis les 10 derniers passés ; double-clic vers les fiches, clic droit pour la pré-écoute et l'emplacement ; un clic sur le titre replie l'encart.
+11. **Sonores** (`sounds_frame`) : un seul tableau, dans l'ordre du temps, le plus vieux en bas : les 5 prochains sonores, le plus lointain en haut, ceux à l'antenne, **Début**, **Fin**, **Durée** et **Incident** en blanc sur rouge, puis les 10 derniers passés ; double-clic vers les fiches, clic droit pour la pré-écoute et l'emplacement ; un clic sur le titre replie l'encart.
 
 Pour le stream d'une entrée audio, en cours ou prochain, **Entrée** montre le VU-mètre de l'entrée, à la place de la mémoire tampon ; une entrée introuvable le dit ([#625](https://github.com/dascritch/machincast/issues/625)).
 

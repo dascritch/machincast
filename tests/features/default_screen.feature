@@ -635,7 +635,7 @@ Fonctionnalité: Écran par défaut de l'interface
 			| passé       | 19:56:00 | 20:00:00 | 4:00  | Radio       | Le titre      | Fil de jour |          |        |          |
 			| passé       | 19:50:00 | 19:51:00 | 1:00  |             | Spot d'hier   | Fil de jour | Pub      | Spots  | oui      |
 		Et le tableau des sonores de l'onglet Antenne ne se trie pas
-		Et seule la ligne « Café à minuit » du tableau des sonores est en lecture : Fin, Durée et Incident en blanc sur rouge, Artiste à Banque inversées
+		Et seule la ligne « Café à minuit » du tableau des sonores est en lecture : Début, Fin, Durée et Incident en blanc sur rouge, Artiste à Banque inversées
 
 	Scénario: Le tableau ne montre que les 5 prochains sonores, le prochain annoncé compris
 		Étant donné la socket d'état du binaire lecture ouverte
@@ -667,7 +667,7 @@ Fonctionnalité: Écran par défaut de l'interface
 			| 2026-10-16 19:59:00 |                     | Radio  | Sortant  | Fil de jour |          |      |                  |
 			| 2026-10-16 20:00:00 |                     | Radio  | Entrant  | Fil de jour |          |      |                  |
 		Quand l'écran par défaut s'ouvre
-		Alors les lignes « Entrant » et « Sortant » du tableau des sonores sont en lecture : Fin, Durée et Incident en blanc sur rouge, Artiste à Banque inversées
+		Alors les lignes « Entrant » et « Sortant » du tableau des sonores sont en lecture : Début, Fin, Durée et Incident en blanc sur rouge, Artiste à Banque inversées
 
 	Scénario: Les sonores à l'antenne ne portent pas d'étiquette « LIVE », seulement leurs couleurs
 		https://github.com/dascritch/machincast/issues/674 avait ajouté un onglet « LIVE » sur le liseré de gauche ;
@@ -679,7 +679,7 @@ Fonctionnalité: Écran par défaut de l'interface
 			| 2026-10-16 19:59:00 |                     | Radio  | Sortant  | Fil de jour |          |      |                  |
 			| 2026-10-16 20:00:00 |                     | Radio  | Entrant  | Fil de jour |          |      |                  |
 		Quand l'écran par défaut s'ouvre
-		Alors les lignes « Entrant » et « Sortant » du tableau des sonores sont en lecture : Fin, Durée et Incident en blanc sur rouge, Artiste à Banque inversées
+		Alors les lignes « Entrant » et « Sortant » du tableau des sonores sont en lecture : Début, Fin, Durée et Incident en blanc sur rouge, Artiste à Banque inversées
 		Et aucune ligne du tableau des sonores ne porte d'étiquette « LIVE »
 
 	Scénario: Le tableau ne remonte pas avant le dernier lancement de Machin player
@@ -705,7 +705,7 @@ Fonctionnalité: Écran par défaut de l'interface
 			| 2026-10-16 20:00:00 |         | Les Gaufres | Café à minuit | Fil de jour |          |      |                  |
 		Quand l'écran par défaut s'ouvre
 		Et le sonore en cours est bientôt « Les Gaufres – Café à minuit »
-		Alors seule la ligne « Café à minuit » du tableau des sonores est en lecture : Fin, Durée et Incident en blanc sur rouge, Artiste à Banque inversées
+		Alors seule la ligne « Café à minuit » du tableau des sonores est en lecture : Début, Fin, Durée et Incident en blanc sur rouge, Artiste à Banque inversées
 		Quand le passage « Café à minuit » finit à 20:00:40
 		Et le binaire lecture s'arrête
 		Alors la ligne « Café à minuit » du tableau des sonores n'est bientôt plus en lecture
@@ -723,10 +723,10 @@ Fonctionnalité: Écran par défaut de l'interface
 		Et l'airplay de l'onglet Antenne relu toutes les 0,1 seconde
 		Quand l'écran par défaut s'ouvre
 		Et le sonore en cours est bientôt « Les Gaufres – Café à minuit »
-		Alors les lignes « Café à minuit » et « Le titre » du tableau des sonores sont en lecture : Fin, Durée et Incident en blanc sur rouge, Artiste à Banque inversées
+		Alors les lignes « Café à minuit » et « Le titre » du tableau des sonores sont en lecture : Début, Fin, Durée et Incident en blanc sur rouge, Artiste à Banque inversées
 		Quand le passage « Le titre » finit à 20:00:05
 		Alors la ligne « Le titre » du tableau des sonores n'est bientôt plus en lecture
-		Et seule la ligne « Café à minuit » du tableau des sonores est en lecture : Fin, Durée et Incident en blanc sur rouge, Artiste à Banque inversées
+		Et seule la ligne « Café à minuit » du tableau des sonores est en lecture : Début, Fin, Durée et Incident en blanc sur rouge, Artiste à Banque inversées
 
 	Scénario: Les sonores à venir suivent les états publiés, et disparaissent à l'arrêt
 		Étant donné la socket d'état du binaire lecture ouverte

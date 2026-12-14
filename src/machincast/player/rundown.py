@@ -952,6 +952,17 @@ class Scheduler:
 		with self.repository.transaction():
 			return self._lender(self.repository.grid(), instant)
 
+	def lender_at(self, instant: datetime) -> Occurrence | None:
+		"""L'occurrence qui prêtera son nom à un sonore commençant à cet instant, pour l'annoncer sous ce nom avant
+		d'y arriver (https://github.com/dascritch/machincast/issues/858) : la décision de cet instant est prise à
+		blanc, rien n'est consigné ni terminé."""
+		with self.repository.transaction():
+			lending = any(event.end_of_list == END_LEND_NAME for event in self.repository.grid())
+		if not lending:
+			return None
+		with self._without_trace():
+			return self.decide(instant, None).lender
+
 	def _lender(self, events: list[Event], instant: datetime) -> Occurrence | None:
 		"""L'occurrence qui prête son nom (https://github.com/dascritch/machincast/issues/399) : la plus haute de la
 		grille, si son événement prête son nom à la fin de sa liste, que sa liste est épuisée (terminée plus tôt), et
