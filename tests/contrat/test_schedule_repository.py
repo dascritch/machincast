@@ -28,6 +28,7 @@ class Harness:
 
 	repository: ScheduleRepository
 	add_bank: Callable[[str, bool], int]
+	add_sequence: Callable[[str, bool], int]
 	connection: psycopg.Connection | None = None
 
 
@@ -42,7 +43,12 @@ def memory_harness() -> Iterator[Harness]:
 			repository.marked[identifier] = name
 		return identifier
 
-	yield Harness(repository=repository, add_bank=add_bank)
+	def add_sequence(name: str, deleted: bool) -> int:
+		identifier = next(identifiers)
+		repository.add_sequence(identifier, name, deleted=deleted)
+		return identifier
+
+	yield Harness(repository=repository, add_bank=add_bank, add_sequence=add_sequence)
 
 
 @pytest.fixture
@@ -72,7 +78,18 @@ def postgres_harness() -> Iterator[Harness]:
 				assert row is not None
 				return int(row[0])
 
-			yield Harness(repository=PostgresRepository(player), add_bank=add_bank, connection=player)
+			def add_sequence(name: str, deleted: bool) -> int:
+				row = owner.execute(
+					"INSERT INTO sequences (internal_name, deleted_at) VALUES (%s, CASE WHEN %s THEN now() END)"
+					" RETURNING id",
+					(name, deleted),
+				).fetchone()
+				assert row is not None
+				return int(row[0])
+
+			yield Harness(
+				repository=PostgresRepository(player), add_bank=add_bank, add_sequence=add_sequence, connection=player
+			)
 		finally:
 			player.close()
 			owner.close()
@@ -149,3 +166,41 @@ def test_empreinte_ne_laisse_aucune_transaction_ouverte(harness: Harness) -> Non
 
 	if harness.connection is not None:
 		assert harness.connection.info.transaction_status == psycopg.pq.TransactionStatus.IDLE
+
+
+def test_nom_pris_par_une_autre_sequence(harness: Harness) -> None:
+	harness.add_sequence("Accroche", False)
+
+	assert harness.repository.name_taken("Accroche", None) is True
+
+
+def test_nom_libre_n_est_pas_pris(harness: Harness) -> None:
+	harness.add_sequence("Accroche", False)
+
+	assert harness.repository.name_taken("Libre", None) is False
+
+
+def test_sequence_garde_son_propre_nom(harness: Harness) -> None:
+	identifier = harness.add_sequence("Accroche", False)
+
+	assert harness.repository.name_taken("Accroche", identifier) is False
+
+
+def test_sequence_supprimee_ne_prend_pas_le_nom(harness: Harness) -> None:
+	harness.add_sequence("Ancienne", True)
+
+	assert harness.repository.name_taken("Ancienne", None) is False
+
+
+def test_lecture_dans_la_transaction_de_lappelant_ne_la_ferme_pas(harness: Harness) -> None:
+	"""La fiche appelle name_taken dans sa transaction d'enregistrement : la lecture ouvre un point de reprise, et ne
+	ferme pas la transaction de l'appelant. Le dépôt en mémoire n'a pas de connexion : rien à vérifier."""
+	connection = harness.connection
+	if connection is None:
+		return
+	with connection.transaction():
+		connection.execute("SET LOCAL machincast.probe = 'ouvert'")
+		harness.repository.name_taken("Libre", None)
+		assert connection.info.transaction_status == psycopg.pq.TransactionStatus.INTRANS
+		assert connection.execute("SELECT current_setting('machincast.probe')").fetchone() == ("ouvert",)
+	assert connection.info.transaction_status == psycopg.pq.TransactionStatus.IDLE
