@@ -7,7 +7,7 @@ d'abord, titrée « ## <version> — <AAAA-MM-JJ> », la même que dans RELEASE.
 section n'est pas montré. Procédure : doc/fr/developpement/release.md.
 -->
 
-## 0.9.3 — 2026-12-07
+## 0.9.3 — 2026-12-14
 
 - **L'onglet Antenne** rassemble en un seul tableau ce qui vient de passer, ce qui passe et ce qui va passer ; le statut de diffusion se colore, et le moniteur de l'antenne montre la forme d'onde du direct.
 - **Les menus du direct** sont regroupés, avec des icônes ; la recherche insère un sonore juste après celui en cours, et chaque onglet a son aide.
