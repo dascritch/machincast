@@ -99,7 +99,7 @@ from machincast.i18n import N_, _
 from machincast.player import queries
 from machincast.player.airplay_repository import AirplayRepository
 from machincast.player.banks import choose_sound, playable_sound
-from machincast.player.history import IN_DATABASE, History, HistoryInPlayback, LastPlay, PlannedHistory
+from machincast.player.history import IN_DATABASE, AirplayHistory, History, HistoryInPlayback, LastPlay, PlannedHistory
 from machincast.player.saving import Play
 from machincast.player.schedule_postgres import PostgresRepository
 from machincast.player.schedule_repository import ScheduleRepository
@@ -336,13 +336,6 @@ def _since(occurrence: Occurrence) -> datetime | None:
 	return since
 
 
-def last_item(
-	connection: psycopg.Connection[TupleRow], occurrence: Occurrence, history: History = IN_DATABASE
-) -> int | None:
-	"""Dernier élément joué de l'événement : dans l'occurrence en cours, ou depuis toujours pour un fil musical."""
-	return history.last_item(connection, occurrence.event.id, _since(occurrence))
-
-
 def replayed_position(session: list[int], done: list[int]) -> int:
 	"""Où reprend une occurrence qui rejoue les sonores d'une session : après le dernier de ses sonores déjà passé,
 	dans l'ordre ; un sonore sauté, non jouable, ne la fait pas revenir en arrière, un sonore qui revient compte à sa
@@ -422,12 +415,7 @@ def next_(
 		items = read_items(connection, occurrence.event.id)
 	else:
 		items = []
-	if airplay_repository is not None:
-		last = airplay_repository.last_item(occurrence.event.id, _since(occurrence))
-	elif connection is not None:
-		last = last_item(connection, occurrence, history)
-	else:
-		last = None
+	last = history.last_item(connection, occurrence.event.id, _since(occurrence))
 	for item in items_to_try(items, last, loop=loop(occurrence)):
 		if item.sequence is not None:
 			assert connection is not None
@@ -545,6 +533,10 @@ class Scheduler:
 		self.connection = connection
 		self.randomness = randomness
 		self.history = history
+		if airplay_repository is not None:
+			# Le port de l'airplay est la source de l'historique : les passages en cours et prévus s'y superposent,
+			# comme sur la base (https://github.com/dascritch/machincast/issues/772).
+			self.history = AirplayHistory(airplay_repository)
 		if connection is not None:
 			self.repository: ScheduleRepository = PostgresRepository(connection)
 		if repository is not None:
@@ -1016,11 +1008,7 @@ class Scheduler:
 		return (occurrence.end is None) or (wall_hour(instant) < occurrence.end)
 
 	def _last_play(self) -> LastPlay | None:
-		if self.airplay_repository is not None:
-			return self.airplay_repository.last_play()
-		if self.connection is not None:
-			return self.history.last_play(self.connection)
-		return None
+		return self.history.last_play(self.connection)
 
 	def _decide(self, instant: datetime, ongoing: Ongoing | None, events: list[Event]) -> Decision:
 		cut = switch_off = False
