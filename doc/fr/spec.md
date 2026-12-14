@@ -1878,6 +1878,9 @@ Mise en œuvre de la ré-indexation ([#38](https://github.com/dascritch/machinca
 	« Choisir l'emplacement… » ouvre le sélecteur de répertoires sur cet emplacement, puis repose la question avec celui choisi ; un choix abandonné garde le précédent.
 	Entrée et Échap l'annulent, et la barre d'état dit alors que rien n'a été lancé.
 	« Exporter la base… » ([#347](https://github.com/dascritch/machincast/issues/347), `control.Export`) lance `Machin backup-db --backups <répertoire des sauvegardes>`, avec la configuration de l'interface, dans un `QProcess`, sans terminal ; l'entrée est inactive jusqu'à sa fin, que la barre d'état annonce : « Base exportée dans … », ou « Export de la base impossible : … », avec la dernière ligne de sa sortie, sans son horodatage.
+	« Exporter le fichier de paramètres… » ([#853](https://github.com/dascritch/machincast/issues/853), `parameters_export.run`) copie le `machincast.toml` de l'interface dans le répertoire des sauvegardes de sa configuration, créé au besoin, par `preferences.copy_configuration`, celle du bouton « Copier machincast.toml… » des paramètres du service.
+	La copie, `machincast-AAAA-MM-JJTHH-MM-SS.toml`, ne remplace jamais un autre fichier, n'est lisible que de son propriétaire (0600) et s'inscrit dans la liste des fichiers de MachinCast.
+	La barre d'état dit « Fichier de paramètres exporté dans … », ou « Export du fichier de paramètres impossible : … ».
 	Confirmée, la maintenance ouvre `Machin maintenance-db --backups <emplacement> --keep-open`, avec la configuration de l'interface, dans un terminal du poste (`control.launch_maintenance`, konsole ou x-terminal-emulator) ; la barre d'état dit qu'elle est lancée, ou qu'aucun terminal n'a été trouvé.
 	Une indexation rapide et un audit complet peuvent tourner ensemble ([#401](https://github.com/dascritch/machincast/issues/401)) : l'entrée d'un mode est inactive tant que son indexation, lancée d'ici, tourne, et la maintenance de la base tant que l'une ou l'autre tourne (`MainWindow.launched_indexings`).
 	Enfin, « Donner les droits de lecture des fichiers sonores au service de diffusion… » ([#381](https://github.com/dascritch/machincast/issues/381), `control.launch_grant_read`) ouvre `Machin grant-read --keep-open`, avec la configuration de l'interface, dans un terminal ; elle est inactive sans compte du service, avec une infobulle qui dit que Machin player lit alors avec le compte qui le lance.
@@ -2692,7 +2695,7 @@ Guide du développeur : [Écrire un plugin](developpement/plugins.md).
 
 ### 14.18 Les formes d'onde arc-en-ciel
 
-([#807](https://github.com/dascritch/machincast/issues/807), `plugins/rainbow_waveforms`, guide : [plugins/rainbow_waveforms/doc/arc-en-ciel.md](../../plugins/rainbow_waveforms/doc/arc-en-ciel.md))
+([#807](https://github.com/dascritch/machincast/issues/807), `plugins/spectrum_wave`, guide : [plugins/spectrum_wave/doc/arc-en-ciel.md](../../plugins/spectrum_wave/doc/arc-en-ciel.md))
 
 - Le point du cœur « interface.wave_tint » est demandé, sans donnée, à la construction de chaque forme d'onde de Machin interface (`machincast.interface.timeline.WaveShape` : la pré-écoute, la fiche d'un sonore et l'onglet Antenne).
 	Le plugin répond une `machincast.interface.wave_tint.WaveTint` : ses bandes de fréquences, en hertz, de la borne basse comprise à la borne haute exclue, et la couleur qu'il donne à une colonne de la frise d'après le niveau de chaque bande et la couleur du texte.
@@ -2703,7 +2706,7 @@ Guide du développeur : [Écrire un plugin](developpement/plugins.md).
 - La frise colore chaque colonne de la couleur du plugin, d'après la moyenne des niveaux des mesures qui y tombent (`Timeline.tint_columns`), avec les opacités des deux courbes, crêtes puis niveau moyen par-dessus : la hauteur et la luminosité ne changent pas.
 	Une colonne sans mesure de bande prend la couleur du texte ; un plugin dont la couleur échoue est consigné, et la forme d'onde redevient grise.
 - Le plugin s'accroche à `Machin_interface`, sans table, colonne ni réglage.
-	Il demande trois bandes, de 0 à 250 Hz, de 250 Hz à 4 kHz et de 4 à 20 kHz, dont les niveaux sont le rouge, le vert et le bleu d'une couleur, rapportés au plus fort (`machincast_rainbow_waveforms.colours`).
+	Il demande trois bandes, de 0 à 250 Hz, de 250 Hz à 4 kHz et de 4 à 20 kHz, dont les niveaux sont le rouge, le vert et le bleu d'une couleur, rapportés au plus fort (`machincast_spectrum_wave.colours`).
 	La teinte est celle de cette couleur ; la saturation est ce que le plus faible des trois laisse au plus fort ; la colonne est la couleur pleine de cette teinte, mêlée à celle du texte selon la saturation.
 	Une colonne silencieuse, ou aux trois niveaux égaux, garde la couleur du texte.
-- Ses scénarios, dans `plugins/rainbow_waveforms/tests/`, reprennent les fixtures du cœur ; ceux du point, dans `tests/features/wave_tint.feature`.
+- Ses scénarios, dans `plugins/spectrum_wave/tests/`, reprennent les fixtures du cœur ; ceux du point, dans `tests/features/wave_tint.feature`.

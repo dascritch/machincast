@@ -2,7 +2,7 @@
 
 Le plugin est imité par un abonné au point « interface.wave_tint » des plugins chargés (machincast.plugins.active),
 que tests/conftest.py remet à vide après chaque scénario. Les fichiers de sons purs et la frise sont ceux de
-tests/wave_tint_steps.py, que partage le plugin « rainbow_waveforms ».
+tests/wave_tint_steps.py, que partage le plugin « spectrum_wave ».
 """
 
 from collections.abc import Mapping, Sequence

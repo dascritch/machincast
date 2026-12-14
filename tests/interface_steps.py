@@ -92,6 +92,8 @@ class Context:
 	greyed: list[bool] = field(default_factory=list)
 	"""Si la fiche était grisée à chaque écriture en base (https://github.com/dascritch/machincast/issues/382)."""
 	clock: FixedClock | None = None
+	backups: Path = field(default_factory=Path)
+	"""Le répertoire des sauvegardes que le scénario impose, hors du dossier personnel."""
 	window: MainWindow | None = None
 	connection: Connection | None = None
 	requests: list[tuple[str, int]] = field(default_factory=list)
