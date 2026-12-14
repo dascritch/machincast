@@ -24,6 +24,7 @@ pré-écoute ont la même carte.
   (enregistrer), qui garde ses commentaires.
 """
 
+import functools
 from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
@@ -36,7 +37,7 @@ from PySide6.QtWidgets import QDialog, QDialogButtonBox, QListWidgetItem, QWidge
 
 from machincast import created_files
 from machincast.configuration import Audio, AudioOutput
-from machincast.i18n import _
+from machincast.i18n import N_, _, translations
 from machincast.interface import background_programming
 from machincast.interface.preferences import write_audio
 from machincast.interface.queries import suggestions as queries
@@ -62,29 +63,61 @@ class Setting:
 
 MUSIC = Setting(max_duration=timedelta(minutes=15))
 ANNOUNCEMENT = Setting(mode="sequential", max_duration=timedelta(minutes=2), without_crossfade=True)
-SETTINGS = {
-	_("Station identifier"): Setting(no_repeat=True, max_duration=timedelta(minutes=2)),
-	_("Music heavy rotation"): MUSIC,
-	_("Music normal rotation"): MUSIC,
-	_("Music rare rotation"): MUSIC,
-	_("Music night rotation"): Setting(),
-	_("Partnerships"): ANNOUNCEMENT,
-	_("Advertisements"): ANNOUNCEMENT,
-	_("Show trailers"): Setting(
+CANONICAL_SETTINGS = {
+	N_("Station identifier"): Setting(no_repeat=True, max_duration=timedelta(minutes=2)),
+	N_("Music heavy rotation"): MUSIC,
+	N_("Music normal rotation"): MUSIC,
+	N_("Music rare rotation"): MUSIC,
+	N_("Music night rotation"): Setting(),
+	N_("Partnerships"): ANNOUNCEMENT,
+	N_("Advertisements"): ANNOUNCEMENT,
+	N_("Show trailers"): Setting(
 		mode="sequential", no_repeat=True, max_duration=timedelta(minutes=2), without_crossfade=True
 	),
 }
-"""Les banques suggérées, dans l'ordre où la fenêtre les propose, et leurs réglages
-(https://github.com/dascritch/machincast/issues/231)."""
+"""Les banques suggérées, par leur nom canonique, en anglais, dans l'ordre où la fenêtre les propose, et leurs
+réglages (https://github.com/dascritch/machincast/issues/231). Le nom canonique se marque dans properties de la banque
+créée : ni la langue de l'interface, ni un renommage à la main ne la font proposer de nouveau
+(https://github.com/dascritch/machincast/issues/825)."""
+SETTINGS = {_(canonical): setting for canonical, setting in CANONICAL_SETTINGS.items()}
+"""Les mêmes réglages, par le nom traduit dans la langue de l'interface, que la fenêtre montre et que la banque reçoit."""
+CANONICAL = {_(canonical): canonical for canonical in CANONICAL_SETTINGS}
+"""Le nom canonique de chaque nom traduit."""
 BANKS = tuple(SETTINGS)
 ROTATION = (
-	_("Station identifier"),
-	_("Music heavy rotation"),
-	_("Music normal rotation"),
-	_("Music heavy rotation"),
-	_("Music rare rotation"),
+	N_("Station identifier"),
+	N_("Music heavy rotation"),
+	N_("Music normal rotation"),
+	N_("Music heavy rotation"),
+	N_("Music rare rotation"),
 )
-"""La liste d'un fil musical encore vide ; la rotation de nuit reste à placer à la main dans un événement de nuit."""
+"""La liste d'un fil musical encore vide, par noms canoniques ; la rotation de nuit reste à placer à la main dans un
+événement de nuit."""
+
+
+@functools.cache
+def _known_names() -> dict[str, str]:
+	"""Le nom canonique de chaque nom sous lequel l'assistant a pu créer une banque, dans n'importe quelle langue, sans
+	tenir compte des majuscules : les banques d'avant le marquage s'y retrouvent."""
+	names = {}
+	for canonical in CANONICAL_SETTINGS:
+		for name in translations(canonical):
+			names[name.casefold()] = canonical
+	return names
+
+
+def suggested_banks(connection: psycopg.Connection[TupleRow]) -> dict[str, int]:
+	"""Les banques suggérées qui existent déjà, non supprimées, par nom canonique : celles que l'assistant a marquées,
+	ou, avant le marquage, celles dont le nom est l'un des siens, dans n'importe quelle langue ; la dernière l'emporte
+	(https://github.com/dascritch/machincast/issues/825)."""
+	found = {}
+	for identifier, name, created_for in queries.banks(connection):
+		canonical = created_for
+		if canonical not in CANONICAL_SETTINGS:
+			canonical = _known_names().get(name.casefold())
+		if canonical is not None:
+			found[canonical] = identifier
+	return found
 
 
 def label(bank: str) -> str:
@@ -133,10 +166,10 @@ def missing_list(connection: psycopg.Connection[TupleRow], audio: Audio) -> Shor
 	"""Ce qui manque : fil musical, banques suggérées, carte son d'antenne sur une vraie sortie."""
 	with connection.transaction():
 		feed = queries.has_background_programming(connection)
-		existing_list = queries.bank_names(connection)
+		existing = suggested_banks(connection)
 	bank_list = []
 	for bank in BANKS:
-		if bank.casefold() not in existing_list:
+		if CANONICAL[bank] not in existing:
 			bank_list.append(bank)
 	banks = tuple(bank_list)
 	to_choose = None
@@ -167,6 +200,7 @@ def create(connection: psycopg.Connection[TupleRow], response: Response) -> str 
 				no_repeat=setting.no_repeat,
 				max_duration=setting.max_duration,
 				rule=rule,
+				created_for=CANONICAL[bank],
 			)
 			new_list.append(_("“{bank}”").format(bank=bank))
 		if len(new_list) == 1:
@@ -185,12 +219,12 @@ def _fill_empty_feed(connection: psycopg.Connection[TupleRow]) -> None:
 	empty = queries.empty_background_programming(connection)
 	if empty is None:
 		return
-	banks = queries.banks_by_name(connection)
+	banks = suggested_banks(connection)
 	position = 0
 
 	def add_bank(bank: str) -> None:
 		nonlocal position
-		identifier = banks.get(bank.casefold())
+		identifier = banks.get(bank)
 		if identifier is None:
 			return
 		position += 1

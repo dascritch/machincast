@@ -280,6 +280,15 @@ def known(message: str, context: str | None = None) -> str | None:
 	return None
 
 
+def translations(message: str) -> set[str]:
+	"""Le message, en anglais, et sa traduction dans chaque langue du catalogue : tous les noms sous lesquels un élément
+	créé dans l'une d'elles peut se trouver en base (https://github.com/dascritch/machincast/issues/825)."""
+	found = {message}
+	for code in LANGUAGES:
+		found.add(load(code).gettext(message))
+	return found
+
+
 def N_(message: str) -> str:
 	"""Marque un message pour le catalogue, sans le traduire : il se garde en anglais, et se traduit à l'affichage."""
 	return message

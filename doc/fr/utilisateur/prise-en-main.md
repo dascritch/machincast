@@ -43,7 +43,8 @@
 Au lancement, l'interface cherche ce qui manque pour que l'antenne puisse tourner :
 
 - un **fil musical**, l'événement qui tient l'antenne quand aucun autre ne la prend ;
-- les banques **Identifiant station**, **Musique rotation lourde**, **Musique rotation normale**, **Musique rotation rare**, **Musique rotation de nuit**, **Partenariats**, **Publicités** et **Bande-annonce émissions**, reconnues à leur nom, sans tenir compte des majuscules ;
+- les banques **Identifiant station**, **Musique rotation lourde**, **Musique rotation normale**, **Musique rotation rare**, **Musique rotation de nuit**, **Partenariats**, **Publicités** et **Bande-annonce émissions**, reconnues à la marque que l'assistant pose sur ce qu'il crée, ou, pour les banques d'avant cette marque, à leur nom, dans n'importe quelle langue, sans tenir compte des majuscules.
+	Renommer une banque créée par l'assistant, ou changer la langue de l'interface, ne la fait donc pas proposer de nouveau ; une banque supprimée l'est de nouveau ([#825](https://github.com/dascritch/machincast/issues/825)) ;
 - sur une vraie sortie audio, la **carte son de l'antenne**, sans laquelle la diffusion ne démarre pas.
 
 ![La fenêtre « Pour bien démarrer », qui propose les cartes son, puis de créer le fil musical et les banques qui manquent](../captures/pour-bien-demarrer.png)

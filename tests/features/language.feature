@@ -120,3 +120,9 @@ Fonctionnalité: Langue des messages
 		Quand Machin_player se lance avec la clé service.language à « fr »
 		Alors il ne se relance pas
 
+
+	Scénario: Un message se retrouve sous son nom anglais et sous sa traduction dans chaque langue
+		https://github.com/dascritch/machincast/issues/825 : un élément créé dans une langue se reconnaît dans une autre.
+
+		Quand je cherche les noms du message « Station identifier »
+		Alors les noms trouvés sont « Station identifier » et « Identifiant station »
