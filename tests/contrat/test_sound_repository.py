@@ -118,8 +118,9 @@ def postgres_harness() -> Iterator[Harness]:
 				sound_id = int(row[0])
 				if bank is not None:
 					owner.execute(
-						"INSERT INTO bank_sounds (bank_id, sound_id, position) VALUES (%s, %s, 1)",
-						(bank, sound_id),
+						"INSERT INTO bank_sounds (bank_id, sound_id, position) VALUES (%s, %s, "
+						"(SELECT COALESCE(MAX(position), 0) + 1 FROM bank_sounds WHERE bank_id = %s))",
+						(bank, sound_id, bank),
 					)
 				return sound_id
 
