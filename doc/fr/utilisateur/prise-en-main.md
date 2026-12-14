@@ -139,10 +139,14 @@ Sur l'onglet ouvert ([#428](https://github.com/dascritch/machincast/issues/428))
 | Raccourci | Effet |
 | --- | --- |
 | <kbd>Ctrl</kbd>+<kbd>W</kbd> | Le ferme, comme sa croix, s'il se ferme : une fiche, les listes Sonores et Feeds, la recherche, la simulation, l'airplay. Une fiche modifiée demande d'abord quoi faire de ses modifications. Sur un onglet fixe, rien. |
+| Clic du milieu sur le label d'un onglet | Le ferme, comme <kbd>Ctrl</kbd>+<kbd>W</kbd> ([#854](https://github.com/dascritch/machincast/issues/854)). |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> | Enregistre la fiche, qui reste ouverte. Sur une fiche sans modification, ou un autre onglet, rien. |
 | <kbd>Ctrl</kbd>+<kbd>Entrée</kbd> | Enregistre la fiche, puis la ferme, comme son bouton **Enregistrer** ; une fiche sans modification se ferme simplement. Une fiche que MachinCast refuse d'enregistrer reste ouverte, et dit pourquoi. Les deux touches Entrée, celle du clavier et celle du pavé numérique, conviennent. Sur un autre onglet, rien. |
 | <kbd>Ctrl</kbd>+<kbd>Échap</kbd> | Ferme la fiche sans rien enregistrer ni rien demander : ses modifications sont perdues ([#529](https://github.com/dascritch/machincast/issues/529)). Sur un autre onglet, rien. Sous KDE Plasma, ce raccourci ouvre d'ordinaire l'activité du système : il faut alors le libérer dans les raccourcis de Plasma. |
 | <kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>T</kbd> | Rouvre le dernier onglet fermé, puis celui d'avant, à droite de l'onglet ouvert. |
+
+Dans une fenêtre qui n'est pas la principale, comme **Espace disque…**, **Éléments supprimés…**, **Vérifier la grille…** ou **Statut des indexations…**, <kbd>Ctrl</kbd>+<kbd>W</kbd> ferme la fenêtre ([#854](https://github.com/dascritch/machincast/issues/854)).
+Ces fenêtres s'ouvrent à la taille de la fenêtre principale, moins 60 points en largeur et 40 en hauteur, pour qu'on lise leurs éléments sans les agrandir.
 
 **Retrouver un raccourci** ([#529](https://github.com/dascritch/machincast/issues/529)) : maintenez <kbd>Ctrl</kbd>, ou <kbd>Alt</kbd>, une seconde. Les raccourcis qui commencent par cette touche s'affichent par-dessus la fenêtre : sur les boutons, comme <kbd>Ctrl</kbd>+<kbd>S</kbd> et <kbd>Ctrl</kbd>+<kbd>Entrée</kbd> sur **Enregistrer** d'une fiche, et ceux des menus dans un encart, en bas à droite. Ils disparaissent dès qu'on relâche la touche ou qu'on en presse une autre.
 
@@ -154,7 +158,7 @@ Une fonction pas encore écrite a déjà son entrée, grisée : son infobulle do
 | --- | --- | --- |
 | Fichier | Préférences de l'interface… | Ce qui vaut aussitôt, sans toucher la diffusion ([Préférences](#préférences)). |
 | Fichier | Paramètres du service… | Ce que Machin player prend à son redémarrage : OK redémarre la diffusion ([Préférences](#préférences)). |
-| Fichier | Quitter | Ferme l'interface, aussi par <kbd>Alt</kbd>+<kbd>Q</kbd>. Demande d'abord quoi faire des fiches modifiées. La diffusion, elle, continue. |
+| Fichier | Quitter | Ferme l'interface, aussi par <kbd>Ctrl</kbd>+<kbd>Q</kbd>, le raccourci standard du bureau ([#854](https://github.com/dascritch/machincast/issues/854)). Demande d'abord quoi faire des fiches modifiées. La diffusion, elle, continue. |
 | Affichage | Rechercher… | Ouvre une nouvelle recherche, aussi par <kbd>Ctrl</kbd>+<kbd>F</kbd> ([Rechercher](#rechercher)). |
 | Affichage | Ouvrir l'onglet Sonores, Ouvrir l'onglet Feeds | Ouvrent ces listes, ou les ramènent au premier plan ([Listes](listes.md#listes)). |
 | Affichage | Ouvrir l'onglet Grille horaire | Ramène au premier plan le calendrier, toujours ouvert après l'onglet Antenne ([Calendrier](grille.md#calendrier)). |
@@ -184,7 +188,7 @@ Une fonction pas encore écrite a déjà son entrée, grisée : son infobulle do
 | Maintenance | Vérifier la grille… | Liste les restes périmés de la grille à venir, comme les sessions annulées d'un jour qui n'est plus une session de leur événement, que « Retirer les restes périmés » retire après confirmation, puis les chevauchements à venir entre événements de même priorité, dont un double-clic ouvre la fiche ([#703](https://github.com/dascritch/machincast/issues/703)). |
 | Maintenance | Moniteur de la sortie… | À venir ([#85](https://github.com/dascritch/machincast/issues/85)). |
 | Aide | Aide sur … | Nommée d'après l'onglet affiché, comme **Aide sur la liste des banques** : ouvre la page d'aide de cet onglet dans le navigateur web, avec son image annotée, dont les numéros renvoient à chaque élément de l'écran ([#534](https://github.com/dascritch/machincast/issues/534)). Les [pages d'aide](aide/antenne.md) sont aussi dans ce guide. |
-| Aide | Aide contextuelle | <kbd>F1</kbd> : survoler un élément de l'onglet affiché montre son aide en infobulle, et cliquer dessus la garde ouverte, sans agir. L'entrée devient alors **Désactiver l'aide contextuelle**, et <kbd>F1</kbd> la désactive. |
+| Aide | Aide contextuelle | <kbd>F1</kbd> : survoler un élément de l'onglet affiché montre son aide en infobulle, et cliquer dessus la garde ouverte, sans agir. Le curseur de la souris devient celui de l'aide, avec son point d'interrogation, tant qu'elle est active ([#854](https://github.com/dascritch/machincast/issues/854)). L'entrée devient alors **Désactiver l'aide contextuelle**, et <kbd>F1</kbd> la désactive. |
 | Aide | Documentation | Ouvre ce guide dans le navigateur web. |
 | Aide | Votre installation… | Ouvre le document de votre équipe, à compléter : qui appeler en cas de souci sur l'ordinateur, l'antenne ou l'émetteur, la programmation musicale, les partenariats, les publicités, les émissions enregistrées et les directs extérieurs ([#451](https://github.com/dascritch/machincast/issues/451)). Il est sur le Bureau, sauf s'il a été placé ailleurs (page **Interface** des préférences) ; s'il a disparu, il est recréé depuis le modèle, jamais par-dessus le vôtre. Il s'ouvre toujours dans un éditeur de texte : Kate, KWrite, l'Éditeur de texte de GNOME, gedit, Mousepad, Xed, Pluma ou FeatherPad, le premier présent, sinon l'éditeur que le bureau associe aux fichiers texte, jamais une visionneuse comme Okular ([#491](https://github.com/dascritch/machincast/issues/491)) ; sans aucun, la barre d'état le dit, et donne le chemin du document. |
 | Aide | Lien de l'équipe… | Ouvre dans le navigateur l'adresse de votre équipe : un cloud, un Gitlab, un Jira, un Drive… Grisée tant qu'aucune adresse n'est donnée, page **Interface** des préférences. |

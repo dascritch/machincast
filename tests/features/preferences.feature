@@ -88,7 +88,7 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 			| Préférences de l'interface… | inactive |           | Sans fichier de configuration, les préférences ne s'enregistrent pas |
 			| Paramètres du service… | inactive |           | Sans fichier de configuration, les préférences ne s'enregistrent pas |
 			| —            |          |           |                                                                 |
-			| Quitter      | active   | Alt+Q     |                                                                 |
+			| Quitter      | active   | Ctrl+Q    |                                                                 |
 
 	Scénario: Renoncer aux préférences ne change rien
 		Étant donné le fichier de configuration de l'interface, avec :

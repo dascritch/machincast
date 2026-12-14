@@ -27,7 +27,7 @@ Fonctionnalité: Menu général de l'interface
 			| Préférences de l'interface… | active   |           |                                         |
 			| Paramètres du service… | active   |           |                                         |
 			| —            |          |           |                                         |
-			| Quitter      | active   | Alt+Q     |                                         |
+			| Quitter      | active   | Ctrl+Q    |                                         |
 		Et le menu « Maintenance » a les entrées :
 			| entrée                 | état     | raccourci | infobulle                      |
 			| Moniteur de la sortie… | inactive |           | À venir : ticket 85 sur GitHub |
@@ -193,12 +193,19 @@ Fonctionnalité: Menu général de l'interface
 		Et je choisis « Quitter » dans le menu « Fichier »
 		Alors la fenêtre de l'interface est fermée
 
-	Scénario: Alt+Q quitte aussi, même depuis une fiche ouverte
+	Scénario: Ctrl+Q quitte aussi, même depuis une fiche ouverte
+		Le raccourci est le standard de l'environnement (https://github.com/dascritch/machincast/issues/854).
+
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche de la banque « Jingles »
-		Et j'appuie sur « Alt+Q »
+		Et j'appuie sur « Ctrl+Q »
 		Alors la fenêtre de l'interface est fermée
 		Et aucune question n'a été posée
+
+	Scénario: Alt+Q ne quitte plus
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'appuie sur « Alt+Q »
+		Alors la fenêtre de l'interface est ouverte
 
 	Plan du scénario: Quitter demande quoi faire des fiches modifiées, comme la fermeture de la fenêtre
 		Quand la fenêtre de l'interface s'ouvre

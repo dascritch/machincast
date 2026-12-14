@@ -73,6 +73,22 @@ Fonctionnalité: Aide propre à l'onglet affiché, en page et en infobulles
 		Quand j'appuie sur « F1 »
 		Alors l'entrée « Aide contextuelle » du menu « Aide » est active
 
+	Scénario: L'aide contextuelle active donne à la souris le curseur d'aide, avec son point d'interrogation
+		Le ticket : https://github.com/dascritch/machincast/issues/854.
+
+		Quand la fenêtre de l'interface s'ouvre
+		Alors le curseur de la souris est le curseur standard
+		Quand j'appuie sur « F1 »
+		Alors le curseur de la souris est celui de l'aide, avec son point d'interrogation
+		Quand j'appuie sur « F1 »
+		Alors le curseur de la souris est le curseur standard
+
+	Scénario: Fermer la fenêtre pendant l'aide contextuelle rend le curseur standard
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'appuie sur « F1 »
+		Et je ferme la fenêtre de l'interface
+		Alors le curseur de la souris est le curseur standard
+
 	Scénario: L'aide contextuelle active, cliquer sur un élément montre son aide, sans agir
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre l'onglet « Banques »

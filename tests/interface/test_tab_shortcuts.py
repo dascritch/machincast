@@ -193,3 +193,15 @@ def without(interface: Context, key: str) -> None:
 def nothing_shown(interface: Context) -> None:
 	assert _hints(interface) == []
 	assert window(interface).key_hints.labels == []
+
+
+@when(parsers.parse("je clique du milieu sur le label de l'onglet « {title} »"))
+def middle_click(interface: Context, qtbot: QtBot, title: str) -> None:
+	"""Le clic du milieu (https://github.com/dascritch/machincast/issues/854), sur le label, pas sur son bouton."""
+	tabs = window(interface).ui.tabs
+	bar = tabs.tabBar()
+	for index in range(tabs.count()):
+		if tab_title(tabs, index) == title:
+			qtbot.mouseClick(bar, Qt.MouseButton.MiddleButton, pos=bar.tabRect(index).center())
+			return
+	raise AssertionError(title)
