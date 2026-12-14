@@ -225,7 +225,7 @@ class SansHistorique:
 	"""Un historique sans aucun passage : la base n'est pas lue, seuls les passages prévus comptent."""
 
 	def plays(self, connection: object, sounds: Collection[int]) -> dict[int, int]:
-		return {}
+		return dict.fromkeys(sounds, 0)
 
 	def played_via_bank(self, connection: object, bank: int) -> list[int]:
 		return []
