@@ -1,15 +1,11 @@
 """La réservation du prochain sonore en simulation (https://github.com/dascritch/machincast/issues/772).
 
 En simulation il n'y a pas de connexion, et le prochain sonore doit tout de même être réservé : c'est ce qu'il faut pour
-préparer une diffusion simulée. La garde « if self.connection is None: return » de _reserve l'en empêche. Le test est
-marqué xfail, strict : il passera le jour où l'ancien chemin par la connexion sera supprimé, et la marque devra alors
-être retirée.
+préparer une diffusion simulée.
 """
 
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
-
-import pytest
 
 from machincast.clock import FixedClock
 from machincast.player.airplay_repository import InMemoryRepository as InMemoryAirplay
@@ -26,10 +22,6 @@ from machincast.shared.grid import Event, Priority
 PARIS = ZoneInfo("Europe/Paris")
 
 
-@pytest.mark.xfail(
-	strict=True,
-	reason="garde « if self.connection is None: return » de _reserve : à retirer avec l'ancien chemin par la connexion",
-)
 def test_simulation_reserve_le_prochain_sonore() -> None:
 	clock = FixedClock(datetime(2026, 10, 14, 20, 0, 0, tzinfo=PARIS))
 	engine = InMemoryAudioStub(clock)

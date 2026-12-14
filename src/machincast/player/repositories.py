@@ -32,6 +32,6 @@ def postgres_repositories(connection: psycopg.Connection[TupleRow], history: His
 	sam simulation en mémoire plutôt que la base."""
 	return Repositories(
 		schedule=SchedulePostgres(connection),
-		sound=SoundPostgres(connection, history),
+		sound=SoundPostgres(connection),
 		airplay=AirplayPostgres(connection, history),
 	)

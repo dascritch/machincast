@@ -206,7 +206,7 @@ def test_lecture_dun_sonore_rend_parametres_et_voie(harness: Harness, tmp_path: 
 	# read_parameters et play_parameters ne lisent du choix que le sonore et sa banque.
 	choice = cast(Choice, SimpleNamespace(sound=sound, bank=None))
 
-	played = harness.repository.play_parameters(choice, WITHOUT_DEFECTS, None)
+	played = harness.repository.play_parameters(choice, WITHOUT_DEFECTS, None, IN_DATABASE)
 
 	assert played is not None
 	assert played.parameters.duration == timedelta(seconds=60)
