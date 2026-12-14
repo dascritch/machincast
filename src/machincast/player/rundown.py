@@ -747,6 +747,14 @@ class Scheduler:
 		"""Un sonore prévu devient le prochain : les occurrences que sa décision a terminées le sont pour de bon."""
 		self.finished_list |= set(finished_list)
 
+	def _playable(self, sound: int, instant: datetime) -> bool:
+		"""Le sonore est-il jouable : par le port des sons, ou, sans lui, par la base."""
+		if self.sound_repository is not None:
+			assert self.airplay_repository is not None
+			return self.sound_repository.playable_sound(sound, instant, self.airplay_repository, self.history)
+		assert self.connection is not None
+		return playable_sound(self.connection, sound, instant, self.history)
+
 	def validate(self, choice: Choice, instant: datetime) -> bool:
 		"""Le sonore réservé peut-il encore être joué : son occurrence est toujours active et il est jouable."""
 		with self.repository.transaction():
@@ -761,8 +769,7 @@ class Scheduler:
 			if (choice.item.id == OUTSIDE_LIST) and (self._by_feed(instant, active) is None):
 				# Le stream d'un feed ne passe que tant que le feed coupe l'antenne.
 				return False
-			assert self.connection is not None
-			return playable_sound(self.connection, choice.sound, instant, self.history)
+			return self._playable(choice.sound, instant)
 
 	def suspend(self, occurrence: Occurrence, fallback: int | None) -> None:
 		"""Le stream de l'occurrence est tombé : la remplacer, tant qu'elle reste active, par l'événement de secours,
@@ -893,10 +900,7 @@ class Scheduler:
 			if replacement.occurrence.key in self.finished_list:
 				return active
 			return replacement.occurrence
-		assert self.connection is not None
-		if (replacement.stream in self._excluded_list(instant)) or (
-			not playable_sound(self.connection, replacement.stream, instant, self.history)
-		):
+		if (replacement.stream in self._excluded_list(instant)) or (not self._playable(replacement.stream, instant)):
 			return active
 		return replacement.occurrence
 
