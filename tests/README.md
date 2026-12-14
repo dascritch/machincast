@@ -4,6 +4,7 @@ Les modules de test sont rangés par famille.
 Trois dossiers à part, `poste/`, `long/` et `release/`, rassemblent ceux que la CI ne joue pas.
 La CI joue `integration_ci/` et `contrat/` à chaque push d'une PR, et la suite complète sur déclenchement manuel.
 Un dossier se lance seul par `pytest tests/<dossier>`.
+Chaque job de la CI publie un rapport JUnit sur la PR, un check « Rapport · <job> », et garde ses fichiers XML en artefact du run ([#846](https://github.com/dascritch/machincast/issues/846)).
 
 ## Les dossiers
 

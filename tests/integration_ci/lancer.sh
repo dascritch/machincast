@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Joue un groupe de tests en CI (https://github.com/dascritch/machincast/issues/738) et écrit les durées dans
 # durees.md. Chaque module tourne dans son processus : un plantage de Qt ou de GStreamer reste limité à son module.
+# Chaque module écrit son rapport JUnit XML dans rapports/, que le workflow publie
+# (https://github.com/dascritch/machincast/issues/846).
 # Usage : lancer.sh 1|2|3|4|plugins|wrapper
 set -uo pipefail
 
@@ -11,6 +13,7 @@ echecs=()
 . .venv/bin/activate
 
 printf '| Module | Durée (s) | Résultat |\n| --- | ---: | --- |\n' >durees.md
+mkdir -p rapports
 
 jouer() {
 	local nom="$1" debut="${SECONDS}" code=0 resultat="ok"
@@ -28,7 +31,9 @@ jouer() {
 }
 
 pytest_module() {
-	jouer "$1" python -m pytest "$1" --timeout=120 -q -rfE -p no:cacheprovider
+	# tests/socle/test_base.py → rapports/tests-socle-test_base.py.xml
+	local rapport="rapports/${1//\//-}.xml"
+	jouer "$1" python -m pytest "$1" --timeout=120 -q -rfE -p no:cacheprovider --junitxml="${rapport}" -o junit_family=xunit1
 }
 
 case "${groupe}" in
@@ -38,7 +43,7 @@ case "${groupe}" in
 		done
 		;;
 	wrapper)
-		jouer tests/wrapper bats tests/wrapper
+		jouer tests/wrapper bats --report-formatter junit --output rapports tests/wrapper
 		;;
 	*)
 		rang=0

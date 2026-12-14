@@ -1,0 +1,101 @@
+"""Rapport des tests au format JUnit dans la CI (https://github.com/dascritch/machincast/issues/846).
+
+Chaque lancement de pytest et de bats de la CI écrit un rapport JUnit XML, que le workflow publie sur la PR.
+Les fichiers se lisent en texte : le job de décodage n'installe pas PyYAML.
+"""
+
+from pathlib import Path
+
+RACINE = Path(__file__).resolve().parents[2]
+WORKFLOW = RACINE / ".github" / "workflows" / "tests-ci.yml"
+LANCEUR = RACINE / "tests" / "integration_ci" / "lancer.sh"
+PUBLICATION = "mikepenz/action-junit-report@"
+
+
+def _lines_running(chemin: Path, commande: str) -> list[str]:
+	lignes = []
+	for ligne in chemin.read_text(encoding="utf-8").splitlines():
+		if (commande in ligne) and (not ligne.lstrip().startswith("#")):
+			lignes.append(ligne)
+	return lignes
+
+
+def _blocks_of_jobs(texte: str) -> dict[str, str]:
+	"""Découpe la section jobs du workflow en blocs, un par job, indentés de deux espaces."""
+	blocs: dict[str, str] = {}
+	courant = ""
+	dans_jobs = False
+	for ligne in texte.splitlines():
+		if ligne == "jobs:":
+			dans_jobs = True
+		if (
+			(dans_jobs)
+			and (ligne.startswith("  "))
+			and (not ligne.startswith("   "))
+			and (ligne.rstrip().endswith(":"))
+		):
+			courant = ligne.strip().rstrip(":")
+			blocs[courant] = ""
+		if courant:
+			blocs[courant] += ligne + "\n"
+	return blocs
+
+
+def test_chaque_lancement_de_pytest_du_workflow_ecrit_un_rapport_junit() -> None:
+	lignes = _lines_running(WORKFLOW, "-m pytest")
+	assert lignes
+	for ligne in lignes:
+		assert "--junitxml=" in ligne, ligne
+		assert "junit_family=xunit1" in ligne, ligne
+
+
+def test_chaque_module_de_la_suite_complete_ecrit_un_rapport_junit() -> None:
+	lignes = _lines_running(LANCEUR, "-m pytest")
+	assert lignes
+	for ligne in lignes:
+		assert "--junitxml=" in ligne, ligne
+		assert "junit_family=xunit1" in ligne, ligne
+
+
+def test_les_tests_du_wrapper_ecrivent_un_rapport_junit() -> None:
+	lignes = _lines_running(LANCEUR, "bats ")
+	assert lignes
+	for ligne in lignes:
+		assert "--report-formatter junit" in ligne, ligne
+
+
+def test_chaque_job_de_tests_publie_son_rapport_meme_en_echec() -> None:
+	blocs = _blocks_of_jobs(WORKFLOW.read_text(encoding="utf-8"))
+	assert set(blocs) == {"decodage", "contrat", "suite"}
+	for nom, bloc in blocs.items():
+		assert PUBLICATION in bloc, nom
+		publication = bloc.split(PUBLICATION, 1)[0].rsplit("- name:", 1)[1]
+		assert "if: always()" in publication, nom
+
+
+def test_le_rapport_publie_liste_chaque_test_par_son_fichier() -> None:
+	"""Le format xunit1 de pytest garde le fichier et la ligne de chaque test ; xunit2, son défaut, les perd."""
+	blocs = _blocks_of_jobs(WORKFLOW.read_text(encoding="utf-8"))
+	for nom, bloc in blocs.items():
+		assert "include_passed: true" in bloc, nom
+		assert "include_skipped: true" in bloc, nom
+		assert "group_suite: true" in bloc, nom
+
+
+def test_le_check_des_jobs_de_pr_annote_chaque_test_a_son_fichier() -> None:
+	"""Le check ne montre que des annotations ; la suite complète, des milliers de tests, garde son tableau au résumé du run."""
+	blocs = _blocks_of_jobs(WORKFLOW.read_text(encoding="utf-8"))
+	for nom in ("decodage", "contrat"):
+		assert "annotate_notice: true" in blocs[nom], nom
+	assert "annotate_notice: true" not in blocs["suite"]
+
+
+def test_chaque_job_de_tests_garde_ses_rapports_en_artefact() -> None:
+	blocs = _blocks_of_jobs(WORKFLOW.read_text(encoding="utf-8"))
+	for nom, bloc in blocs.items():
+		assert "actions/upload-artifact@" in bloc, nom
+
+
+def test_le_workflow_peut_ecrire_les_checks_de_la_pr() -> None:
+	texte = WORKFLOW.read_text(encoding="utf-8")
+	assert "checks: write" in texte
