@@ -556,10 +556,7 @@ class Broadcast:
 		reserve = self.reserve
 		if reserve is None:
 			return set()
-		item_set = set()
-		for item in self.upcoming:
-			item_set.add(item.choice.sound)
-		return {reserve.choice.sound} | item_set
+		return {reserve.choice.sound} | {item.choice.sound for item in self.upcoming}
 
 	def _drop_preload(self, sound: int | None = None) -> None:
 		"""Abandonne la voie préchargée, sauf celle de ce sonore."""
@@ -856,21 +853,15 @@ class Broadcast:
 			self.upcoming = []
 			return
 		starts = self._starts()
-		upcoming_list = []
-		for upcoming in self.upcoming:
-			upcoming_list.append((upcoming.choice, upcoming.parameters))
+		upcoming_list = [(upcoming.choice, upcoming.parameters) for upcoming in self.upcoming]
 		string = [(reserve.choice, reserve.parameters)] + upcoming_list
-		found = False
-		for known_start in starts:
-			if known_start is None:
-				found = True
-				break
-		if found:
+		if any(known_start is None for known_start in starts):
 			return
-		planned_list = []
-		for (planned_choice, _parameters), planned_start in zip(string, starts, strict=True):
-			if planned_start:
-				planned_list.append(_planned_play(planned_choice, planned_start))
+		planned_list = [
+			_planned_play(planned_choice, planned_start)
+			for (planned_choice, _parameters), planned_start in zip(string, starts, strict=True)
+			if planned_start
+		]
 		previous, parameters = string[-1]
 		start = starts[-1]
 		finished_list: frozenset[tuple[int, datetime | None]] = frozenset()
@@ -913,14 +904,10 @@ class Broadcast:
 		current, reserve = self.current, self.reserve
 		if (current is None) or (reserve is None):
 			return []
-		planned_list = []
-		for planned in self.upcoming:
-			planned_list.append((planned.choice, planned.parameters))
-		remainder = [(reserve.choice, reserve.parameters)] + planned_list
-		upcoming_cutoffs = []
-		for planned in self.upcoming:
-			upcoming_cutoffs.append(planned.cutoff)
-		cutoffs = [current.cutoff] + upcoming_cutoffs
+		remainder = [(reserve.choice, reserve.parameters)] + [
+			(planned.choice, planned.parameters) for planned in self.upcoming
+		]
+		cutoffs = [current.cutoff] + [planned.cutoff for planned in self.upcoming]
 		start: datetime | None = current.play.start
 		parameters, previous = current.parameters, current.choice
 		starts: list[datetime | None] = []
@@ -1358,19 +1345,12 @@ class Broadcast:
 		if starts == []:
 			starts = [None]
 		# La fin de chaque sonore : le début de l'événement qui coupera le suivant, sinon sa durée.
-		planned_list = []
-		for planned in self.upcoming:
-			planned_list.append(planned.cutoff)
-		cutoffs = planned_list + [None]
-		remainder = [(reserve.choice, reserve.parameters, reserve.healthy, self._reserved_details[1])]
-		upcoming_list = []
-		for planned in self.upcoming:
-			upcoming_list.append((planned.choice, planned.parameters, planned.healthy, planned.details))
-		remainder += upcoming_list
+		cutoffs = [planned.cutoff for planned in self.upcoming] + [None]
+		remainder = [(reserve.choice, reserve.parameters, reserve.healthy, self._reserved_details[1])] + [
+			(planned.choice, planned.parameters, planned.healthy, planned.details) for planned in self.upcoming
+		]
 		announcements = []
-		previous = None
-		if current is not None:
-			previous = current.choice
+		previous = None if current is None else current.choice
 		for (choice, announced_parameters, healthy, announced_details), start, cutoff in zip(
 			remainder, starts, cutoffs, strict=False
 		):
