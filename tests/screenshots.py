@@ -48,9 +48,10 @@ from PySide6.QtGui import QColor, QFont, QPainter  # noqa: E402
 from PySide6.QtWidgets import QApplication, QGroupBox, QWidget  # noqa: E402
 
 from machincast import audio as audio_outputs  # noqa: E402
-from machincast import i18n  # noqa: E402
+from machincast import i18n, plugins  # noqa: E402
 from machincast.clock import FixedClock  # noqa: E402
 from machincast.configuration import Crossfades, Metadata  # noqa: E402
+from machincast.configuration import load as load_configuration  # noqa: E402
 from machincast.database import Role, open_connection  # noqa: E402
 from machincast.i18n import _  # noqa: E402
 from machincast.interface import columns, expandable, tab_help  # noqa: E402
@@ -887,6 +888,12 @@ def produce(directory: Path) -> dict[str, Path]:
 	# Les colonnes d'origine, ajustées au contenu : jamais la disposition gardée par le compte qui fait les captures.
 	views, columns.FILE = columns.FILE, work / "vues.ini"
 	shutil.copyfile(ROOT / "tests" / "configuration-test.toml", configuration)
+	# Les formes d'onde arc-en-ciel, que la documentation et le README montrent : le plugin spectrum_wave est activé
+	# pour les captures, comme chez un utilisateur qui l'a coché (https://github.com/dascritch/machincast/issues/807).
+	with configuration.open("a", encoding="utf-8") as file:
+		file.write('\n[plugins]\nenabled = ["spectrum_wave"]\n')
+	loaded, plugins._active = plugins._active, plugins.Loaded()
+	plugins.load(load_configuration(configuration), "Machin_interface")
 	socket = StateSocket(work / "lecture.sock")
 	socket.open_()
 	publish(socket, demonstration)
@@ -1014,6 +1021,7 @@ def produce(directory: Path) -> dict[str, Path]:
 		socket.shut_down()
 		audio_outputs.devices = devices
 		columns.FILE = views
+		plugins._active = loaded
 		# fichier de MachinCast : le répertoire de travail des captures, sa configuration et sa socket.
 		shutil.rmtree(work, ignore_errors=True)
 	return screenshots
