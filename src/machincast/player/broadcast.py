@@ -315,7 +315,7 @@ class Broadcast:
 		return self.engine
 
 	def __post_init__(self) -> None:
-		schedule, sound, airplay = self.schedule_port, self.sound_port, self.airplay_port
+		schedule, sound, airplay = self.schedule_repository, self.sound_repository, self.airplay_repository
 		if self.connection is not None:
 			repos = postgres_repositories(self.connection, history=self.history)
 			if schedule is None:
