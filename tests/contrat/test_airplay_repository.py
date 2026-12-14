@@ -174,7 +174,7 @@ def test_commencer_passage_enregistre_dernier_passage(harness: Harness) -> None:
 
 
 def test_dernier_element_saute_un_passage_sans_element(harness: Harness) -> None:
-	"""Un flux de feed passe sans élément : le dernier élément joué reste celui du passage précédent (#530)."""
+	"""Un flux de feed passe sans élément : le dernier élément joué reste celui du passage précédent (https://github.com/dascritch/machincast/issues/530)."""
 	sound = harness.add_sound("f5")
 	stream = harness.add_stream("https://flux.example/feed")
 	event = harness.add_event("E5")
@@ -189,7 +189,7 @@ def test_dernier_element_saute_un_passage_sans_element(harness: Harness) -> None
 
 
 def test_fichiers_joues_ne_gardent_pas_les_flux(harness: Harness) -> None:
-	"""Seuls les fichiers se rejouent : un flux joué dans la fenêtre n'est pas rendu (#692)."""
+	"""Seuls les fichiers se rejouent : un flux joué dans la fenêtre n'est pas rendu (https://github.com/dascritch/machincast/issues/692)."""
 	sound = harness.add_sound("f6")
 	stream = harness.add_stream("https://flux.example/direct")
 	event = harness.add_event("E6")
