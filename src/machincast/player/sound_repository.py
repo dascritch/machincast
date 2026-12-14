@@ -1,0 +1,160 @@
+"""Port d'accès aux sonores et à leurs paramètres de lecture (https://github.com/dascritch/machincast/issues/772).
+
+L'ordonnanceur et la diffusion lisent les sonores, vérifient leur jouabilité et leurs paramètres
+de lecture (durées, fondus, métadonnées, état sain) uniquement via ce port.
+
+Deux adaptateurs le réalisent, et la même suite de contrat (tests/contrat) les vérifie :
+
+- PostgresRepository (machincast.player.sound_postgres), la base de production ;
+- InMemoryRepository, en mémoire : il ne touche à aucune base, et les tests tournent sans serveur.
+
+Ce module n'importe ni psycopg ni la base : il se charge seul.
+"""
+
+import copy
+from collections.abc import Generator
+from contextlib import AbstractContextManager, contextmanager
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any, Protocol
+
+from machincast.player.airplay_repository import AirplayRepository
+from machincast.randomness import Randomness
+
+
+@dataclass(frozen=True)
+class SoundFileRecord:
+	"""Informations sur le fichier d'un sonore enregistré en base."""
+
+	location: str | None
+	modified_at: datetime | None = None
+	size: int | None = None
+
+
+@dataclass(frozen=True)
+class SoundHealth:
+	"""État de santé d'un sonore pour la réservation."""
+
+	sound_type: str
+	state: str
+	location: str | None
+	last: bool | None
+
+
+@dataclass(frozen=True)
+class SoundCandidate:
+	"""Un sonore candidat dans une banque."""
+
+	sound: int
+	location: str
+	broadcast_start: datetime | None = None
+	broadcast_end: datetime | None = None
+	max_plays: int | None = None
+
+
+class SoundRepository(Protocol):
+	"""Ce que l'ordonnanceur et la diffusion attendent pour la sélection et lecture des sonores."""
+
+	def transaction(self) -> AbstractContextManager[None]:
+		"""Contexte transactionnel garantissant la cohérence des lectures."""
+		...
+
+	def choose_sound(
+		self,
+		bank: int,
+		instant: datetime,
+		randomness: Randomness,
+		excluded_list: frozenset[int],
+		airplay: AirplayRepository,
+	) -> int | None:
+		"""Sonore fourni par la banque à l'instant donné selon son mode."""
+		...
+
+	def playable_sound(
+		self,
+		sound: int,
+		instant: datetime,
+		airplay: AirplayRepository,
+	) -> bool:
+		"""Vérifie si le sonore est jouable à l'instant donné."""
+		...
+
+	def file_on_record(self, sound: int) -> SoundFileRecord | None:
+		"""Informations sur le fichier du sonore."""
+		...
+
+	def health(self, sound: int) -> SoundHealth | None:
+		"""Indicateur sain du sonore."""
+		...
+
+	def sound_properties(self, sound: int) -> dict[str, Any]:
+		"""Propriétés du sonore pour le calcul de gain et d'effets."""
+		...
+
+
+class InMemoryRepository:
+	"""Adaptateur en mémoire pour SoundRepository."""
+
+	def __init__(self) -> None:
+		self._sounds: dict[int, SoundFileRecord] = {}
+		self._health: dict[int, SoundHealth] = {}
+		self._properties: dict[int, dict[str, Any]] = {}
+		self._bank_sounds: dict[int, list[int]] = {}
+
+	@contextmanager
+	def transaction(self) -> Generator[None]:
+		saved_sounds = copy.deepcopy(self._sounds)
+		saved_health = copy.deepcopy(self._health)
+		saved_properties = copy.deepcopy(self._properties)
+		saved_banks = copy.deepcopy(self._bank_sounds)
+		try:
+			yield
+		except Exception:
+			self._sounds = saved_sounds
+			self._health = saved_health
+			self._properties = saved_properties
+			self._bank_sounds = saved_banks
+			raise
+
+	def add_sound(
+		self,
+		sound: int,
+		location: str = "",
+		bank: int | None = None,
+		properties: dict[str, Any] | None = None,
+	) -> None:
+		self._sounds[sound] = SoundFileRecord(location=location)
+		self._health[sound] = SoundHealth(sound_type="file", state="active", location=location, last=True)
+		self._properties[sound] = properties or {}
+		if bank is not None:
+			self._bank_sounds.setdefault(bank, []).append(sound)
+
+	def choose_sound(
+		self,
+		bank: int,
+		instant: datetime,
+		randomness: Randomness,
+		excluded_list: frozenset[int],
+		airplay: AirplayRepository,
+	) -> int | None:
+		candidates = [s for s in self._bank_sounds.get(bank, []) if s not in excluded_list]
+		if not candidates:
+			return None
+		return candidates[0]
+
+	def playable_sound(
+		self,
+		sound: int,
+		instant: datetime,
+		airplay: AirplayRepository,
+	) -> bool:
+		return sound in self._sounds
+
+	def file_on_record(self, sound: int) -> SoundFileRecord | None:
+		return self._sounds.get(sound)
+
+	def health(self, sound: int) -> SoundHealth | None:
+		return self._health.get(sound)
+
+	def sound_properties(self, sound: int) -> dict[str, Any]:
+		return self._properties.get(sound, {})
