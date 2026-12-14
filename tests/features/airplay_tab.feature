@@ -30,10 +30,10 @@ Fonctionnalité: Onglet Airplay, réglable et exportable
 		Et je choisis « Ouvrir l'onglet Airplay » dans le menu « Affichage »
 		Alors l'onglet Airplay montre les 12 dernières heures
 		Et la table de l'onglet Airplay montre :
-			| debut    | fin      | duree   | artiste     | titre         | evenement   | sequence | banque | incident |
-			| 20:00:00 | en cours |         | Les Gaufres | Café à minuit | Fil de jour |          | Titres |          |
-			| 19:50:00 | 19:51:00 | 1:00    |             | Spot          | Fil de jour | Pub      | Spots  | oui      |
-			| 18:00:00 | 19:02:05 | 1:02:05 |             | Le journal    | Journal     |          |        |          |
+			| debut | fin | duree | artiste | titre | evenement | sequence | banque | public | incident |
+			| 20:00:00 | en cours |  | Les Gaufres | Café à minuit | Fil de jour |  | Titres | Les Gaufres – Café à minuit |  |
+			| 19:50:00 | 19:51:00 | 1:00 |  | Spot | Fil de jour | Pub | Spots | Spot | oui |
+			| 18:00:00 | 19:02:05 | 1:02:05 |  | Le journal | Journal |  |  | Le journal |  |
 
 	Scénario: Le nombre d'heures se règle, la table le suit, et il est retenu pour le compte
 		Quand la fenêtre de l'interface s'ouvre
@@ -184,9 +184,9 @@ Fonctionnalité: Onglet Airplay, réglable et exportable
 		Et je décoche « Aujourd'hui » dans l'onglet Airplay
 		Et je règle l'onglet Airplay du « 2026-10-15 19:00 » au « 2026-10-16 19:00 »
 		Alors la table de l'onglet Airplay montre :
-			| debut               | fin                 | duree   | artiste | titre      | evenement   | sequence | banque | incident |
-			| 2026-10-16 18:00:00 | 2026-10-16 19:02:05 | 1:02:05 |         | Le journal | Journal     |          |        |          |
-			| 2026-10-15 20:00:00 | 2026-10-15 20:03:00 | 3:00    | Ancien  | Hier       | Fil de jour |          |        |          |
+			| debut | fin | duree | artiste | titre | evenement | sequence | banque | public | incident |
+			| 2026-10-16 18:00:00 | 2026-10-16 19:02:05 | 1:02:05 |  | Le journal | Journal |  |  | Le journal |  |
+			| 2026-10-15 20:00:00 | 2026-10-15 20:03:00 | 3:00 | Ancien | Hier | Fil de jour |  |  | Ancien – Hier |  |
 		Quand je coche « Aujourd'hui » dans l'onglet Airplay
 		Alors la table de l'onglet Airplay a 3 lignes
 

@@ -454,9 +454,11 @@ def public_text(client: Client, text: str) -> None:
 	assert ongoing(client)["public_text"] == text
 
 
-@then("le prochain sonore n'a pas de texte public")
-def without_public_text(client: Client) -> None:
-	assert "public_text" not in next_(client)
+@then(parsers.parse("le texte public du prochain sonore est « {text} »"))
+def next_public_text(client: Client, text: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/858 : ce qui sera annoncé aux auditeurs, au nom de l'événement qui
+	prêtera le sien, masquage appliqué."""
+	assert next_(client)["public_text"] == text
 
 
 # ─── Coupure par un événement à venir (https://github.com/dascritch/machincast/issues/169) ─────

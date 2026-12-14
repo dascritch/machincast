@@ -30,9 +30,10 @@ import machincast.interface.error as error_module
 from machincast import audio as audio_module
 from machincast.audio import Device
 from machincast.clock import FixedClock
-from machincast.configuration import PROJECT_DIRECTORY, Audio
+from machincast.configuration import PROJECT_DIRECTORY, Audio, Metadata
 from machincast.database import Role, open_connection
 from machincast.interface import cartouche, dialogs, expandable
+from machincast.interface.airplay import WITHOUT_METADATA
 from machincast.interface.application import translate
 from machincast.interface.default_screen import DefaultScreen
 from machincast.interface.error import UnreachableDatabaseWindow
@@ -182,6 +183,12 @@ def clock(context: Context, instant: str) -> None:
 	context.clock = FixedClock(hour(instant))
 
 
+@given(parsers.parse("le texte public par défaut de la configuration est « {text} »"))
+def default_public_text(context: Context, text: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/858 : ce que les auditeurs lisent d'un passage masqué."""
+	context.metadata = Metadata(hide=False, public_text=text)
+
+
 @given("la socket d'état du binaire lecture ouverte")
 @when("la socket d'état du binaire lecture s'ouvre ensuite")
 def open_socket(context: Context) -> None:
@@ -236,6 +243,7 @@ def broadcasts_stream(context: Context, title: str, event: str, start: str, posi
 		"type": "stream",
 		"artist": None,
 		"title": title,
+		"public_text": title,
 		"event": event,
 		"start": a(start).isoformat(),
 		"duration": None,
@@ -259,6 +267,7 @@ def next_(context: Context, title: str, event: str, start: str, end: str, durati
 		"type": "file",
 		"artist": None,
 		"title": title,
+		"public_text": title,
 		"event": event,
 		"estimated_start": a(start).isoformat(),
 		"duration": seconds(duration),
@@ -292,6 +301,7 @@ def upcoming_sounds(context: Context, datatable: list[list[str]]) -> None:
 				"type": "file",
 				"artist": (line["artist"]) or (None),
 				"title": line["title"],
+				"public_text": " – ".join(part for part in (line["artist"], line["title"]) if part),
 				"event": line["event"],
 				"event_id": 50 + rank,
 				"sequence": (line["sequence"]) or (None),
@@ -427,7 +437,13 @@ def open_(context: Context, empty_database: Connection, qtbot: QtBot, monkeypatc
 
 	monkeypatch.setattr(screen_module, "read_plan", read_plan_and_count)
 	context.connection = open_connection(*sample_database_parameters(), Role.INTERFACE)
-	context.screen = DefaultScreen(context.connection, context.path, context.clock, audio=context.audio)
+	context.screen = DefaultScreen(
+		context.connection,
+		context.path,
+		context.clock,
+		audio=context.audio,
+		metadata=getattr(context, "metadata", WITHOUT_METADATA),
+	)
 	context.screen.opened.connect(
 		lambda category, number, name: context.cards.append((SCENARIO.get(category, category), number, name))
 	)

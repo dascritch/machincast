@@ -6,17 +6,20 @@ Le plugin des scénarios, « palette », s'abonne au point « grid.event_colour 
 
 import re
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from PySide6.QtGui import QStandardItem, QStandardItemModel
-from pytest_bdd import given, parsers, scenarios, then
+from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast import plugins
 from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
 from machincast.interface import calendar
-from machincast.interface.default_screen import EVENT_COLUMN, ITEM, stripe_colour
+from machincast.interface.default_screen import EVENT_COLUMN, ITEM, _upcoming_items, stripe_colour
+from machincast.interface.simulation import SimulationScreen
+from machincast.interface.state import DisplayedSound
 from machincast.shared import colours
 from machincast.shared.grid import Priority, read_grid
 from machincast.webserver import calendar as intranet_calendar
@@ -188,3 +191,82 @@ def intranet_default(day: str, name: str) -> None:
 	assert 'class="bloc show"' in block, block
 	assert 'fill="#' not in block, block
 	assert "stroke=" not in block, block
+
+
+def _csv_of(tmp_path: Path, events: list[str]) -> Path:
+	"""Le CSV que Machin player écrit pour une simulation, un passage par événement."""
+	path = tmp_path / "simulation.csv"
+	lines = ["start;end;duration;artist;title;location;event;sequence;bank;without_incident"]
+	for event in events:
+		lines.append(f"2026-11-23 18:00:00;2026-11-23 18:01:00;00:01:00;;Titre;/tmp/titre.flac;{event};;;yes")
+	path.write_text("\n".join(lines), encoding="utf-8-sig")
+	return path
+
+
+@when(
+	parsers.parse("la table de simulation lit un passage de « {first} » et un autre de « {second} »"),
+	target_fixture="simulated",
+)
+def simulate(empty_database: Connection, qtbot: Any, tmp_path: Path, first: str, second: str) -> SimulationScreen:
+	shown = SimulationScreen(_clock(), None, connection=empty_database)
+	qtbot.addWidget(shown)
+	shown._read(_csv_of(tmp_path, [first, second]))
+	return shown
+
+
+@then(parsers.parse("la cellule de l'événement « {name} » de la table de simulation a un trait « {colour} »"))
+def simulation_stripe(simulated: SimulationScreen, name: str, colour: str) -> None:
+	found = stripe_colour(_simulation_cell(simulated, name))
+	assert (found is not None) and (found.name() == colour), found
+
+
+@then(parsers.parse("la cellule de l'événement « {name} » de la table de simulation n'a pas de trait"))
+def simulation_without_stripe(simulated: SimulationScreen, name: str) -> None:
+	assert stripe_colour(_simulation_cell(simulated, name)) is None
+
+
+def _simulation_cell(simulated: SimulationScreen, name: str) -> Any:
+	for row in range(simulated.model.rowCount()):
+		if simulated.model.item(row, EVENT_COLUMN).text() == name:
+			return simulated.model.index(row, EVENT_COLUMN)
+	raise AssertionError(name)
+
+
+def _coming_cell(connection: Connection, name: str) -> Any:
+	"""La cellule de l'événement d'une ligne « à venir » de l'onglet Antenne, telle que le tableau la remplit."""
+	sound = DisplayedSound(
+		sound=1,
+		stream=False,
+		artist=None,
+		title="Titre",
+		event=name,
+		location=None,
+		start=None,
+		duration=None,
+		estimated_end=None,
+		progress=None,
+		healthy=True,
+		id_event=_event(connection, name),
+	)
+	model = QStandardItemModel(1, EVENT_COLUMN + 1)
+	cell = QStandardItem(name)
+	cell.setData(_upcoming_items(sound)[EVENT_COLUMN], ITEM)
+	model.setItem(0, EVENT_COLUMN, cell)
+	return model, model.index(0, EVENT_COLUMN)
+
+
+@then(
+	parsers.parse(
+		"la cellule de l'événement « {name} » d'un sonore à venir de l'onglet Antenne a un trait « {colour} »"
+	)
+)
+def coming_stripe(empty_database: Connection, name: str, colour: str) -> None:
+	_model, index = _coming_cell(empty_database, name)
+	found = stripe_colour(index)
+	assert (found is not None) and (found.name() == colour), found
+
+
+@then(parsers.parse("la cellule de l'événement « {name} » d'un sonore à venir de l'onglet Antenne n'a pas de trait"))
+def coming_without_stripe(empty_database: Connection, name: str) -> None:
+	_model, index = _coming_cell(empty_database, name)
+	assert stripe_colour(index) is None

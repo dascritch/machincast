@@ -25,11 +25,13 @@ from machincast.player.state import (
 	cutoff_request_by_feed,
 	insertion_request,
 	interruption_request,
+	request_regenerate,
 	request_reread_grid,
 )
 
 INCOMPLETE_SERVICE, INSTALLED_SERVICE = "🟩", "🟥"
 """Le témoin du service de diffusion, devant le titre de l'onglet Antenne : pas complètement installé, ou installé."""
+REGENERATED = _("Next titles regenerated.")
 WITHOUT_SERVICE_START = _("Without a service: Machin player in a terminal window")
 WITHOUT_TRIAL = _("No trial broadcast running")
 TRIAL_HALT = _("Without a service: stops the Machin player launched by hand, like Ctrl-C")
@@ -115,6 +117,14 @@ class BroadcastControl(QObject):
 		ont pu changer."""
 		self.window.home.client.send(request_reread_grid())
 		self.reread_fallback()
+
+	def regenerate(self) -> None:
+		"""Demande à Machin player de refaire le tirage du prochain sonore et des sonores à venir, sans question
+		(https://github.com/dascritch/machincast/issues/858) : la grille, elle, ne change pas."""
+		announces = interruption.WITHOUT_PLAYBACK
+		if self.window.home.client.send(request_regenerate()):
+			announces = REGENERATED
+		self.window.ui.state_bar.showMessage(announces)
 
 	def interrupt(self, item: str) -> None:
 		"""Demande à Machin player d'interrompre l'élément, sans question : l'antenne n'attend pas."""

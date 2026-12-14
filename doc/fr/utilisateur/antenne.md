@@ -174,7 +174,7 @@ Après **Démarrer la diffusion**, la barre d'état dit `Démarrage de la diffus
 
 ## Interrompre l'antenne
 
-Le menu **Diffusion** propose aussi, après un trait, de corriger ce qui passe, sans attendre ([#228](https://github.com/dascritch/machincast/issues/228)), dans quatre sous-menus ([#530](https://github.com/dascritch/machincast/issues/530)) : **Recommencer**, **Sauter**, **Insérer après ce sonore** et **Couper**. Le **clic droit sur le sonore en cours** et sur le **prochain sonore**, sur l'onglet Antenne, proposent les mêmes :
+Le menu **Diffusion** propose aussi, après un trait, de corriger ce qui passe, sans attendre ([#228](https://github.com/dascritch/machincast/issues/228)), dans quatre sous-menus ([#530](https://github.com/dascritch/machincast/issues/530)) : **Recommencer**, **Sauter**, **Insérer après ce sonore** et **Couper**, puis **Régénérer les prochains titres** ([#858](https://github.com/dascritch/machincast/issues/858)) : le prochain sonore et les sonores à venir sont tirés de nouveau, sans arrêter le sonore en cours, même si rien n'a changé dans la grille ; utile après avoir modifié un événement ou une séquence, ou pour des titres tirés au hasard qui ne plaisent pas. Le **clic droit sur le sonore en cours** et sur le **prochain sonore**, sur l'onglet Antenne, proposent les quatre sous-menus :
 
 | Entrée | Effet |
 | --- | --- |

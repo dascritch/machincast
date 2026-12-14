@@ -53,10 +53,10 @@ from PySide6.QtWidgets import (
 
 from machincast.audio import input_device
 from machincast.clock import Clock
-from machincast.configuration import NEXT_COUNTDOWN, Audio
+from machincast.configuration import NEXT_COUNTDOWN, Audio, Metadata
 from machincast.i18n import _, pgettext
 from machincast.interface import dialogs, display, expandable, icons, interruption, preferences
-from machincast.interface.airplay import LAST_LIST, DisplayedPlay, last_launch, read_airplay
+from machincast.interface.airplay import LAST_LIST, WITHOUT_METADATA, DisplayedPlay, last_launch, read_airplay
 from machincast.interface.audio_inputs import InputLevel
 from machincast.interface.broadcast_status import NOT_BROADCASTING, ON_AIR_STATES
 from machincast.interface.buffer_gauge import BufferGauge
@@ -94,7 +94,7 @@ ON_AIR_TEXT = "#ffffff"
 """Le fond et le texte des cellules « Début », « Fin », « Durée » et « Incident » d'un sonore à l'antenne
 (https://github.com/dascritch/machincast/issues/793)."""
 RED_COLUMNS = frozenset({"start", "end", "duration", "incident"})
-INVERTED_COLUMNS = frozenset({"artist", "title", "event", "sequence", "bank"})
+INVERTED_COLUMNS = frozenset({"artist", "title", "event", "sequence", "bank", "public"})
 """Les colonnes d'un sonore à l'antenne en couleurs inversées : le texte du tableau en fond, son fond en texte."""
 AIRPLAY_RECHECK = 2000
 """Millisecondes entre deux relectures de l'airplay, tant qu'un passage à l'antenne n'est plus le sonore en cours."""
@@ -168,6 +168,7 @@ class DefaultScreen(QWidget):
 		("event", _("Event")),
 		("sequence", _("Sequence")),
 		("bank", _("Bank")),
+		("public", _("Broadcast public name")),
 		("incident", _("Incident")),
 	)
 
@@ -178,12 +179,15 @@ class DefaultScreen(QWidget):
 		clock: Clock,
 		parent: QWidget | None = None,
 		audio: Audio | None = None,
+		metadata: Metadata = WITHOUT_METADATA,
 	) -> None:
-		"""audio : la sortie et le périphérique de l'antenne, dont le VU-mètre lit le port de monitoring
+		"""metadata : la configuration du masquage, pour le nom public diffusé des passages
+		(https://github.com/dascritch/machincast/issues/858). audio : la sortie et le périphérique de l'antenne, dont le VU-mètre lit le port de monitoring
 		(https://github.com/dascritch/machincast/issues/24) ; sans elle, il est indisponible."""
 		super().__init__(parent)
 		self.connection = connection
 		self.clock = clock
+		self.metadata = metadata
 		self.ui = Ui_DefaultScreen()
 		self.ui.setupUi(self)
 		# Un seul tableau, dans l'ordre du temps : les sonores à venir, ceux à l'antenne, puis les derniers passés
@@ -862,7 +866,7 @@ class DefaultScreen(QWidget):
 		reread_airplay le dit, pour l'onglet Airplay."""
 		try:
 			since = last_launch(self.connection)
-			plays = read_airplay(self.connection, since=since, count=LAST_LIST + ON_AIR_AT_MOST)
+			plays = read_airplay(self.connection, since=since, count=LAST_LIST + ON_AIR_AT_MOST, metadata=self.metadata)
 		except psycopg.Error as error:
 			log.error(_("unreadable airplay: {error}").format(error=error))
 			return []
@@ -1020,7 +1024,7 @@ def _show_location(field: QLineEdit, sound: DisplayedSound | None) -> None:
 
 
 def play_cells(play: DisplayedPlay, *, dated: bool = False) -> list[str]:
-	"""Les cellules du tableau des passages : début, fin, durée, artiste, titre, événement, séquence, banque, emplacement et incident.
+	"""Les cellules du tableau des passages : début, fin, durée, artiste, titre, événement, séquence, banque, nom public diffusé et incident.
 	dated : le début et la fin en ISO 8601, date et heure, pour les archives de l'onglet Airplay
 	(https://github.com/dascritch/machincast/issues/629)."""
 	shown = display.hour
@@ -1043,6 +1047,7 @@ def play_cells(play: DisplayedPlay, *, dated: bool = False) -> list[str]:
 		(play.event) or (""),
 		(play.sequence) or (""),
 		(play.bank) or (""),
+		(play.public_text) or (""),
 		incident,
 	]
 
@@ -1081,6 +1086,7 @@ def _upcoming_cells(sound: DisplayedSound) -> list[str]:
 		(sound.shown_event) or (""),
 		(sound.sequence) or (""),
 		(sound.bank) or (""),
+		(sound.public_text) or (""),
 		health,
 	]
 

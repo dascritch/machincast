@@ -55,10 +55,10 @@ Fonctionnalité: Écran de simulation
 		Et je règle la simulation du « 2026-10-21 09:00 » au « 2026-10-21 09:03 »
 		Et je lance la simulation
 		Alors la simulation montre les passages :
-			| Début               | Fin                 | Artiste     | Titre         | Emplacement           | Événement | Séquence | Banque    |
-			| 2026-10-21 09:00:00 | 2026-10-21 09:01:00 | Les Gaufres | Café à minuit | …/musique/minuit.flac | Continue  |          | Habillage |
-			| 2026-10-21 09:01:00 | 2026-10-21 09:02:00 |             | Jingle        | …/cafe/jingle.flac    | Continue  |          | Habillage |
-			| 2026-10-21 09:02:00 | 2026-10-21 09:03:00 | Les Gaufres | Café à minuit | …/musique/minuit.flac | Continue  |          | Habillage |
+			| Début               | Fin                 | Artiste     | Titre         | Emplacement           | Événement | Séquence | Banque    | Nom public diffusé          |
+			| 2026-10-21 09:00:00 | 2026-10-21 09:01:00 | Les Gaufres | Café à minuit | …/musique/minuit.flac | Continue  |          | Habillage | Les Gaufres – Café à minuit |
+			| 2026-10-21 09:01:00 | 2026-10-21 09:02:00 |             | Jingle        | …/cafe/jingle.flac    | Continue  |          | Habillage | Jingle                      |
+			| 2026-10-21 09:02:00 | 2026-10-21 09:03:00 | Les Gaufres | Café à minuit | …/musique/minuit.flac | Continue  |          | Habillage | Les Gaufres – Café à minuit |
 		Et le compte de la simulation est « 3 passages, aucune alerte ni incident. Rien n'a été écrit en base. »
 		Et la simulation ne signale rien
 		Et l'airplay de la base est vide

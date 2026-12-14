@@ -626,14 +626,14 @@ Fonctionnalité: Écran par défaut de l'interface
 		Et le sonore en cours est bientôt « Les Gaufres – Café à minuit »
 		Alors l'encart des sonores de l'onglet Antenne s'intitule « Sonores : les 5 prochains, à l'antenne, et les 10 derniers »
 		Et le tableau des sonores de l'onglet Antenne montre :
-			| ligne       | debut    | fin      | duree | artiste     | titre         | evenement   | sequence | banque | incident |
-			| à venir     | 20:07:08 | 20:30:00 | 30:00 |             | Le journal    | Journal     |          |        |          |
-			| à venir     | 20:06:38 | 20:07:08 | 0:30  |             | Spot          | Fil de jour | Pub      | Spots  | pas sain |
-			| à venir     | 20:03:38 | 20:06:38 | 3:00  | Les Gaufres | Le matin      | Fil de jour |          | Titres |          |
-			| à venir     | 20:03:30 | 20:03:38 | 0:08  |             | Jingle        | Fil de jour |          |        |          |
-			| à l'antenne | 20:00:00 | en cours |       | Les Gaufres | Café à minuit | Fil de jour |          | Titres |          |
-			| passé       | 19:56:00 | 20:00:00 | 4:00  | Radio       | Le titre      | Fil de jour |          |        |          |
-			| passé       | 19:50:00 | 19:51:00 | 1:00  |             | Spot d'hier   | Fil de jour | Pub      | Spots  | oui      |
+			| ligne | debut | fin | duree | artiste | titre | evenement | sequence | banque | public | incident |
+			| à venir | 20:07:08 | 20:30:00 | 30:00 |  | Le journal | Journal |  |  | Le journal |  |
+			| à venir | 20:06:38 | 20:07:08 | 0:30 |  | Spot | Fil de jour | Pub | Spots | Spot | pas sain |
+			| à venir | 20:03:38 | 20:06:38 | 3:00 | Les Gaufres | Le matin | Fil de jour |  | Titres | Les Gaufres – Le matin |  |
+			| à venir | 20:03:30 | 20:03:38 | 0:08 |  | Jingle | Fil de jour |  |  | Jingle |  |
+			| à l'antenne | 20:00:00 | en cours |  | Les Gaufres | Café à minuit | Fil de jour |  | Titres | Les Gaufres – Café à minuit |  |
+			| passé | 19:56:00 | 20:00:00 | 4:00 | Radio | Le titre | Fil de jour |  |  | Radio – Le titre |  |
+			| passé | 19:50:00 | 19:51:00 | 1:00 |  | Spot d'hier | Fil de jour | Pub | Spots | Spot d'hier | oui |
 		Et le tableau des sonores de l'onglet Antenne ne se trie pas
 		Et seule la ligne « Café à minuit » du tableau des sonores est en lecture : Début, Fin, Durée et Incident en blanc sur rouge, Artiste à Banque inversées
 
@@ -650,12 +650,12 @@ Fonctionnalité: Écran par défaut de l'interface
 			| 20:07:38 | 20:08:38 | 60       |        | Cinq     | Fil de jour |          |      | oui     |
 		Quand l'écran par défaut s'ouvre
 		Alors la table des sonores à venir montre :
-			| debut    | fin      | duree | artiste | titre  | evenement   | sequence | banque | incident |
-			| 20:06:38 | 20:07:38 | 1:00  |         | Quatre | Fil de jour |          |        |          |
-			| 20:05:38 | 20:06:38 | 1:00  |         | Trois  | Fil de jour |          |        |          |
-			| 20:04:38 | 20:05:38 | 1:00  |         | Deux   | Fil de jour |          |        |          |
-			| 20:03:38 | 20:04:38 | 1:00  |         | Un     | Fil de jour |          |        |          |
-			| 20:03:30 | 20:03:38 | 0:08  |         | Jingle | Fil de jour |          |        |          |
+			| debut | fin | duree | artiste | titre | evenement | sequence | banque | public | incident |
+			| 20:06:38 | 20:07:38 | 1:00 |  | Quatre | Fil de jour |  |  | Quatre |  |
+			| 20:05:38 | 20:06:38 | 1:00 |  | Trois | Fil de jour |  |  | Trois |  |
+			| 20:04:38 | 20:05:38 | 1:00 |  | Deux | Fil de jour |  |  | Deux |  |
+			| 20:03:38 | 20:04:38 | 1:00 |  | Un | Fil de jour |  |  | Un |  |
+			| 20:03:30 | 20:03:38 | 0:08 |  | Jingle | Fil de jour |  |  | Jingle |  |
 
 	Scénario: Deux sonores à l'antenne, pendant un fondu, ont tous deux l'allure d'un sonore en lecture
 		https://github.com/dascritch/machincast/issues/793 remplace le liseré rouge de
@@ -892,12 +892,12 @@ Fonctionnalité: Écran par défaut de l'interface
 			| 2026-10-16 20:00:00 |                     | Les Gaufres | Café à minuit | Fil de jour |          | Titres |                  |
 		Quand l'écran par défaut s'ouvre
 		Alors la table de l'airplay montre :
-			| debut    | fin      | duree | artiste     | titre         | evenement   | sequence | banque | incident |
-			| 20:00:00 | en cours |       | Les Gaufres | Café à minuit | Fil de jour |          | Titres |  |
-			| 19:50:00 | 19:51:00 | 1:00  |             | Spot          | Fil de jour | Pub      | Spots  | oui |
-			| 18:00:00 | 19:02:05 | 1:02:05 |           | Le journal    | Journal     |          |        |  |
-			| 08:01:00 | 08:04:00 | 3:00  | Les Gaufres | Le matin      | Fil de jour |          | Titres |  |
-			| 08:00:00 | 08:03:00 | 3:00  | Ancien      | Avant-hier    | Fil de nuit |          |        |  |
+			| debut | fin | duree | artiste | titre | evenement | sequence | banque | public | incident |
+			| 20:00:00 | en cours |  | Les Gaufres | Café à minuit | Fil de jour |  | Titres | Les Gaufres – Café à minuit |  |
+			| 19:50:00 | 19:51:00 | 1:00 |  | Spot | Fil de jour | Pub | Spots | Spot | oui |
+			| 18:00:00 | 19:02:05 | 1:02:05 |  | Le journal | Journal |  |  | Le journal |  |
+			| 08:01:00 | 08:04:00 | 3:00 | Les Gaufres | Le matin | Fil de jour |  | Titres | Les Gaufres – Le matin |  |
+			| 08:00:00 | 08:03:00 | 3:00 | Ancien | Avant-hier | Fil de nuit |  |  | Ancien – Avant-hier |  |
 
 	Scénario: Le tableau de l'onglet Antenne montre le passage en cours, puis s'arrête aux 10 derniers sonores
 		Étant donné 12 passages d'une minute dans l'airplay, « Passage 1 » à 19:48:00, le dernier en cours
@@ -920,8 +920,22 @@ Fonctionnalité: Écran par défaut de l'interface
 		Et le masquage de tous les sonores et de tous les événements
 		Quand l'écran par défaut s'ouvre
 		Alors la table de l'airplay montre :
-			| debut    | fin      | duree | artiste     | titre         | evenement   | sequence | banque | incident |
-			| 19:50:00 | 19:53:00 | 3:00  | Les Gaufres | Café à minuit | Fil de jour |          |        |  |
+			| debut | fin | duree | artiste | titre | evenement | sequence | banque | public | incident |
+			| 19:50:00 | 19:53:00 | 3:00 | Les Gaufres | Café à minuit | Fil de jour |  |  |  |  |
+
+	Scénario: Le nom public diffusé est ce que les auditeurs lisent, masquage appliqué
+		https://github.com/dascritch/machincast/issues/858 : l'artiste et le titre quand rien ne les masque, sinon le nom public
+		de l'événement, sinon le texte public de la configuration.
+
+		Étant donné les passages dans l'airplay :
+			| starts_at           | ends_at             | artist      | title         | event       | sequence | bank | without_incident |
+			| 2026-10-16 19:50:00 | 2026-10-16 19:53:00 | Les Gaufres | Café à minuit | Fil de jour |          |      | oui              |
+		Et le masquage de tous les sonores et de tous les événements
+		Et le texte public par défaut de la configuration est « Radio Machin »
+		Quand l'écran par défaut s'ouvre
+		Alors la table de l'airplay montre :
+			| debut    | fin      | duree | artiste     | titre         | evenement   | sequence | banque | public       | incident |
+			| 19:50:00 | 19:53:00 | 3:00  | Les Gaufres | Café à minuit | Fil de jour |          |        | Radio Machin |          |
 
 	Scénario: L'airplay se relit à chaque nouveau sonore, jamais en boucle
 		Étant donné les passages dans l'airplay :

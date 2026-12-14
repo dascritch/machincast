@@ -24,6 +24,8 @@ de la banque N (https://github.com/dascritch/machincast/issues/530), avec, s'il 
 "both", un blanc de 5 secondes avant, après, ou avant et après ce qui est inséré
 (https://github.com/dascritch/machincast/issues/594) ; {"command": "reread_grid"}, après un changement de la
 grille qui doit valoir aussitôt, comme une session sautée (https://github.com/dascritch/machincast/issues/273) ;
+{"command": "regenerate"}, pour refaire le tirage du prochain sonore et des sonores à venir, même sans
+changement de la grille (https://github.com/dascritch/machincast/issues/858) ;
 {"command": "advance", "event": N}, pour que l'événement suivant annoncé, d'identifiant N, commence aussitôt
 (https://github.com/dascritch/machincast/issues/257) ; {"command": "cut_by_fallback", "event": N}, pour
 couper l'antenne par l'événement de secours N, et {"command": "cut_by_feed", "feed": N}, par le stream qui
@@ -70,6 +72,8 @@ CLIENTS_WAITING = 1.0
 """Délai laissé aux clients pour recevoir le dernier message, à la fermeture."""
 INTERRUPT = "interrupt"
 REREAD_GRID = "reread_grid"
+REGENERATE = "regenerate"
+"""Refaire le prochain sonore et les sonores à venir (https://github.com/dascritch/machincast/issues/858)."""
 ADVANCE = "advance"
 """Avancer l'événement suivant, nommé par son identifiant (https://github.com/dascritch/machincast/issues/257)."""
 CUT_BY_FALLBACK = "cut_by_fallback"
@@ -151,6 +155,12 @@ def interruption_request(item: str) -> str:
 def request_reread_grid() -> str:
 	"""La ligne qu'un client envoie après un changement de la grille qui doit valoir aussitôt."""
 	return json.dumps({"command": REREAD_GRID}) + "\n"
+
+
+def request_regenerate() -> str:
+	"""La ligne qu'un client envoie pour que Machin player refasse le tirage des prochains sonores, même sans
+	changement de la grille (https://github.com/dascritch/machincast/issues/858)."""
+	return json.dumps({"command": REGENERATE}) + "\n"
 
 
 def advance_request(event: int) -> str:
@@ -248,6 +258,8 @@ def _command(message: dict[str, Any]) -> Request:
 	item = message.get("item")
 	if (command == REREAD_GRID) and (set(message) == {"command"}):
 		return Request(command=REREAD_GRID)
+	if (command == REGENERATE) and (set(message) == {"command"}):
+		return Request(command=REGENERATE)
 	if command == ADVANCE:
 		event = message.get("event")
 		# Un booléen est un entier pour Python : il n'est pas un identifiant.
