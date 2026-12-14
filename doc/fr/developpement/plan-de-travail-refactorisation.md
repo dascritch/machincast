@@ -4,16 +4,18 @@ Ce plan ordonne la première vague de l'épopée [#738](https://github.com/dascr
 
 ## Ordre de travail
 
-| Ordre | Tranche | Ticket | Attend | État au 13 décembre 2026 |
+| Ordre | Tranche | Ticket | Attend | État au 14 décembre 2026 |
 |-------|---------|--------|--------|--------------------------|
-| 0 | Séparer les tests jouables en CI | à ouvrir | rien | En cours, [PR #833](https://github.com/dascritch/machincast/pull/833) |
-| 1 | DSL de décodage GStreamer | [#771](https://github.com/dascritch/machincast/issues/771) | rien | DSL dans `preprod`, couverture à valider |
-| 2 | Diffusion avec moteur simulé et horloge virtuelle | [#772](https://github.com/dascritch/machincast/issues/772) | rien | À faire |
-| 3 | Premier dépôt de l'ordonnanceur et tests de contrat | [#773](https://github.com/dascritch/machincast/issues/773) | rien | À faire |
+| 0 | Séparer les tests jouables en CI | à ouvrir | rien | Prête à fusionner, [PR #833](https://github.com/dascritch/machincast/pull/833) |
+| 1 | DSL de décodage GStreamer | [#771](https://github.com/dascritch/machincast/issues/771) | rien | DSL et couverture dans `preprod`, smoke test sur poste à jouer |
+| 2 | Premier dépôt de l'ordonnanceur et tests de contrat | [#773](https://github.com/dascritch/machincast/issues/773) | tranche 0 | Code livré, brouillon [PR #836](https://github.com/dascritch/machincast/pull/836) |
+| 3 | Diffusion avec moteur simulé et horloge virtuelle | [#772](https://github.com/dascritch/machincast/issues/772) | [#773](https://github.com/dascritch/machincast/issues/773) | En cours, brouillon [PR #837](https://github.com/dascritch/machincast/pull/837) |
 | 4 | Première transition événementielle du lecteur | [#774](https://github.com/dascritch/machincast/issues/774) | [#772](https://github.com/dascritch/machincast/issues/772) | À faire |
-| 5 | Premier parcours Qt découplé du métier | [#775](https://github.com/dascritch/machincast/issues/775) | rien | À faire |
+| 5 | Premier parcours Qt découplé du métier | [#775](https://github.com/dascritch/machincast/issues/775) | [#773](https://github.com/dascritch/machincast/issues/773) | Fichier de travail, brouillon [PR #838](https://github.com/dascritch/machincast/pull/838) |
 
 Chaque tranche part de `preprod` et y revient par une PR, vérifiée par la CI.
+Pendant cette vague, les PR s'empilent : elles partent de `tests/categories`, et celle de [#772](https://github.com/dascritch/machincast/issues/772) part de celle de [#773](https://github.com/dascritch/machincast/issues/773).
+La suite complète ne joue pas tant que la refactorisation n'est pas finie ; chaque tranche se vérifie par `tests/integration_ci/` et ses scénarios ciblés.
 
 ## Tranche 0 : séparer les tests jouables en CI
 
@@ -24,27 +26,30 @@ Une partie de la suite réclame une interface audio et reste hors de portée d'u
 3. La séparation entre les tests joués en CI et les smoke tests joués sur un poste de développement.
 4. Le rangement du reste de `tests/` en grandes familles.
 
-La [PR #833](https://github.com/dascritch/machincast/pull/833) traite les points 1 et 2. Elle joue aussi la suite dans un conteneur Ubuntu 26.04, pour mesurer les durées et relever les échecs. Les points 3 et 4 partiront de ces résultats.
+La [PR #833](https://github.com/dascritch/machincast/pull/833) traite les quatre points.
+Les échecs relevés sur l'exécuteur GitHub sont suivis par [#835](https://github.com/dascritch/machincast/issues/835).
 
 ## Tranche 1 : DSL de décodage GStreamer
 
-Ticket [#771](https://github.com/dascritch/machincast/issues/771). Le DSL et son job CI sont dans `preprod` depuis la [PR #779](https://github.com/dascritch/machincast/pull/779).
+Ticket [#771](https://github.com/dascritch/machincast/issues/771). Le DSL et son job CI sont dans `preprod` depuis la [PR #779](https://github.com/dascritch/machincast/pull/779), la couverture de remplacement depuis la [PR #830](https://github.com/dascritch/machincast/pull/830).
 
 Reste à faire :
 
-- relire la couverture de remplacement, [PR #830](https://github.com/dascritch/machincast/pull/830) ;
 - jouer le smoke test sur un poste réel ;
 - retirer ensuite le scénario large d'`audio_engine.feature`, lors de la qualification.
 
-## Tranche 2 : diffusion avec moteur simulé et horloge virtuelle
+## Tranche 2 : premier dépôt de l'ordonnanceur
+
+Ticket [#773](https://github.com/dascritch/machincast/issues/773). Une opération de l'ordonnanceur passe par un port limité à ses besoins. Un dépôt mémoire et l'adaptateur PostgreSQL passent la même suite de contrat.
+Ce ticket pose le motif que les tranches 3 et 5 reprennent : un `Protocol`, un fake en mémoire, une façade PostgreSQL, et une suite de contrat jouée sur les deux, PostgreSQL par Testcontainers.
+
+## Tranche 3 : diffusion avec moteur simulé et horloge virtuelle
 
 Ticket [#772](https://github.com/dascritch/machincast/issues/772). Un moteur simulé conforme au protocole `Engine` reproduit une voie bloquée au démarrage. Le test avance une horloge virtuelle et observe le sonore suivant après l'échéance. La boucle de diffusion de production reste inchangée.
 
 Ce scénario est le filet de sécurité de la tranche 4.
-
-## Tranche 3 : premier dépôt de l'ordonnanceur
-
-Ticket [#773](https://github.com/dascritch/machincast/issues/773). Une opération de l'ordonnanceur passe par un port limité à ses besoins. Un dépôt mémoire et l'adaptateur PostgreSQL passent la même suite de contrat.
+Le filet doit traverser le même code que la production : aucune branche ne dépend de l'absence de connexion.
+Les appels à la connexion hors de son chemin restent dans `Broadcast` ; leur liste sert à [#774](https://github.com/dascritch/machincast/issues/774).
 
 ## Tranche 4 : première transition événementielle
 
@@ -54,11 +59,14 @@ Ticket [#774](https://github.com/dascritch/machincast/issues/774). Un ADR court 
 
 Ticket [#775](https://github.com/dascritch/machincast/issues/775). Une fiche Qt appelle un service en Python pur, qui retourne un refus typé. L'adaptateur Qt traduit ses notifications en signaux. Le ticket demande de commencer par une union native ; la bibliothèque `result` s'évalue si le chaînage des validations le justifie.
 
+## Décisions prises
+
+- **PostgreSQL dans la diffusion.** Le test de [#772](https://github.com/dascritch/machincast/issues/772) se passe de PostgreSQL grâce aux ports extraits, à leurs fakes et à leurs contrats. [#773](https://github.com/dascritch/machincast/issues/773) passe donc avant.
+
 ## Points à trancher
 
 1. **Ticket de la tranche 0.** Elle n'en a pas encore.
-2. **PostgreSQL dans la tranche 2.** [#772](https://github.com/dascritch/machincast/issues/772) demande un test sans PostgreSQL. `Broadcast` (`src/machincast/player/broadcast.py`) reçoit une connexion psycopg et l'utilise en de nombreux points. Deux voies : une connexion simulée dans le test, ou un port extrait avant, ce qui rapproche la tranche 3.
-3. **Bibliothèque `result`.** Le [comparatif](comparatif-bibliotheques-result.md) la retient. [#775](https://github.com/dascritch/machincast/issues/775) commence par une union native, et le dépôt de `result` est archivé. Le ticket prime tant que le comparatif n'est pas revu.
+2. **Bibliothèque `result`.** Le [comparatif](comparatif-bibliotheques-result.md) la retient. [#775](https://github.com/dascritch/machincast/issues/775) commence par une union native, et le dépôt de `result` est archivé. Le ticket prime tant que le comparatif n'est pas revu.
 
 ## Hors de cette vague
 
