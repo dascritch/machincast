@@ -14,16 +14,16 @@ Critères d'acceptation du ticket, qui font foi :
 - L'adaptateur Qt traduit les notifications du service en signaux. Un test d'interface ciblé vérifie le signal avec `qtbot.waitSignal()`.
 - Le lecteur, l'interface et le serveur web conservent leurs points d'entrée respectifs. Le comportement utilisateur reste inchangé.
 
-Commencer par une union native. Évaluer `result` si le chaînage de validations le justifie : son dépôt est archivé, et le [comparatif](../doc/fr/developpement/comparatif-bibliotheques-result.md) date d'avant ce constat. Les autres usages de `Refusal` et le cas `Prevented` restent pour la vague 2.
+Le service rend un `Result` de `machincast.shared.result` (`Ok` ou `Err`), le type maison posé par [#845](https://github.com/dascritch/machincast/issues/845), lu par `match` et terminé par `assert_never`. Pas de bibliothèque externe, pas d'union propre à ce ticket. Les autres usages de `Refusal` et le cas `Prevented` restent pour la vague 2.
 
 Discussions : [frontières entre exécutables](https://github.com/dascritch/machincast/discussions/739), [passerelle Qt](https://github.com/dascritch/machincast/discussions/741), [pilote, discussion 743](https://github.com/dascritch/machincast/discussions/743).
 
 ## Branche et vérification
 
-- Branche `dev/775-parcours-qt-decouple`, worktree `../machincast-775`, partie de `tests/categories` ([PR #833](https://github.com/dascritch/machincast/pull/833)), qui crée la catégorie `tests/integration_ci/`.
-- La PR vise `tests/categories` tant que la [PR #833](https://github.com/dascritch/machincast/pull/833) n'est pas fusionnée, puis `preprod` après un `git rebase` sur `upstream/preprod`.
+- Branche `dev/775-parcours-qt-decouple`, worktree `../machincast-775`, rebasée sur `preprod`. La PR vise `preprod`.
 - La suite complète ne peut pas tourner en CI tant que la refactorisation n'est pas faite. La vérification repose sur :
 	- le test métier, en Python pur, dans `tests/integration_ci/`, joué à chaque push par le job `decodage` de `.github/workflows/tests-ci.yml` : il n'importe ni Qt ni psycopg ;
+	- le test de contrat du port, dans `tests/contrat/`, joué sur le faux et sur PostgreSQL par Testcontainers, à chaque push, par le job `contrat` ;
 	- les tests Qt de la fiche (refus affiché, champ désigné, `qtbot.waitSignal()`), dans `tests/interface/`, rejoués sur un poste par `bin/Machin dev-test --scenarios <fonctionnalités de la fiche>`.
 
 ## Ce qui existe déjà
@@ -53,14 +53,14 @@ La fiche est la plus courte, les deux cas « accepté » et « refusé » sont n
 ## Décisions du mainteneur
 
 - Le code source se modifie pour devenir testable en CI : découplage par ports et adaptateurs.
-- La lecture « ce nom est-il pris » passe par `ScheduleRepository`, les séquences faisant partie de la grille ([mémo de découplage](../doc/fr/developpement/memo-decouplage-ports-adaptateurs.md)). Son fake est `InMemoryRepository`, dans `tests/doubles/schedule.py` depuis la PR #862, son adaptateur PostgreSQL `PostgresRepository`, en façade sur `queries.name_taken`. C'est la priorité 4 de [la stratégie de tests](../doc/fr/developpement/refactoring-evenements-et-tests.md) : « remplacer les requêtes SQL directes des fiches par des appels aux dépôts ».
+- La lecture « ce nom est-il pris » passe par `ScheduleRepository`, les séquences faisant partie de la grille ([mémo de découplage](../doc/fr/developpement/memo-decouplage-ports-adaptateurs.md)). Son fake est `InMemoryRepository`, dans `tests/doubles/schedule.py` depuis la [PR #862](https://github.com/dascritch/machincast/pull/862), son adaptateur PostgreSQL `PostgresRepository`, en façade sur `queries.name_taken`. C'est la priorité 4 de [la stratégie de tests](../doc/fr/developpement/refactoring-evenements-et-tests.md) : « remplacer les requêtes SQL directes des fiches par des appels aux dépôts ».
 - Le service et son adaptateur Qt suivent le rôle décrit au § 2.2 de la stratégie : les widgets ne se lient qu'aux signaux.
-- Une même suite de contrat tourne sur les deux adaptateurs : le fake dans `tests/integration_ci/`, l'adaptateur PostgreSQL contre un vrai PostgreSQL lancé par Testcontainers, dans le job `contrat` posé par [#773](https://github.com/dascritch/machincast/issues/773) (branche `dev/773-depot-ordonnanceur`, fichier `travail/773-depot-ordonnanceur.md`). Suivre le motif qu'elle documente ; si elle n'est pas encore fusionnée, se rebaser sur sa branche pour la partie contrat.
+- Une même suite de contrat tourne sur les deux adaptateurs, dans `tests/contrat/test_schedule_repository.py` : le faux de `tests/doubles/schedule.py`, et l'adaptateur `schedule_postgres.py` contre un vrai PostgreSQL lancé par Testcontainers, dans le job `contrat`. Le motif vient de [#773](https://github.com/dascritch/machincast/issues/773), fusionné par la [PR #836](https://github.com/dascritch/machincast/pull/836), et des ports de la [PR #862](https://github.com/dascritch/machincast/pull/862) : le suivre. `name_taken` n'est pas encore dans `ScheduleRepository` : l'ajouter au Protocole, au faux et à l'adaptateur, avec son test de contrat.
 
 ## Démarche proposée
 
 1. Écrire le test métier : un service en Python pur qui reçoit les valeurs de la fiche et rend soit l'élément accepté, soit un refus typé. Le refus porte le message et le nom du champ en cause, une chaîne ou une énumération, jamais un widget.
-2. Écrire le service et son refus avec une union native (`Accepted | Refused`, dataclasses gelées) ; le faire passer.
+2. Écrire le service, qui rend `Ok` avec l'élément accepté ou `Err` avec le refus typé (dataclass gelée : message et nom du champ) ; le faire passer.
 3. Faire appeler le service par la fiche : la fiche traduit le refus typé en `Refusal`, avec le widget du champ nommé. Le comportement à l'écran ne change pas.
 4. Ajouter l'adaptateur Qt qui émet un signal à chaque notification du service, et son test `qtbot.waitSignal()`.
 5. Rejouer les tests de la fiche sur un poste.
@@ -69,7 +69,6 @@ La fiche est la plus courte, les deux cas « accepté » et « refusé » sont n
 
 - Le test métier passe dans le job `decodage` de la PR, sans Qt ni base.
 - La PR dit quels scénarios ont tourné sur un poste et leur résultat, avec la version d'Ubuntu.
-- La PR dit si `result` aurait apporté quelque chose sur ce parcours.
 - Mettre à jour `tests/README.md` si `integration_ci/` change de contenu, et `doc/fr/regles/interface.md` avec `doc/en/regles/interface.md` pour la règle « une fiche appelle un service et traduit son refus ».
 
 ## Règles du dépôt à respecter
