@@ -104,3 +104,13 @@ def test_transaction_est_un_contexte_qui_lit_normalement(harness: Harness) -> No
 
 	with harness.repository.transaction():
 		assert harness.repository.has_no_repeat(bank) == "Accroche"
+
+
+def test_evenement_absent_rend_none(harness: Harness) -> None:
+	assert harness.repository.event(ABSENT) is None
+	assert harness.repository.item(ABSENT) is None
+
+
+def test_grille_et_empreinte(harness: Harness) -> None:
+	assert isinstance(harness.repository.grid(), list)
+	assert isinstance(harness.repository.grid_fingerprint(), str)
