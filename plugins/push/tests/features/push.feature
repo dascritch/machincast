@@ -57,6 +57,65 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			Tom & Jerry <?Noël?> à 5 €
 			"""
 
+	# https://github.com/dascritch/machincast/issues/826
+
+	Plan du scénario: Le filtre xml suit l'échappement du document : aucun, minimal (le défaut) ou étendu
+		Étant donné l'antenne :
+			| quoi  | rang | nom                                          | début | fin |
+			| title | 0    | Tom & Jerry <"Noël"> l'été – 5 €             |       |     |
+		Quand le template est rendu avec l'échappement « <échappement> » :
+			"""
+			<title>{{ title(0).name | xml }}</title>
+			"""
+		Alors le document est :
+			"""
+			<title><rendu></title>
+			"""
+
+		Exemples:
+			| échappement | rendu                                                                              |
+			| aucun       | Tom & Jerry <"Noël"> l'été – 5 €                                                   |
+			| minimal     | Tom &amp; Jerry &lt;&quot;Noël&quot;&gt; l'été – 5 €                               |
+			| étendu      | Tom &amp; Jerry &lt;&quot;No&#235;l&quot;&gt; l&#39;&#233;t&#233; &#8211; 5 &#8364; |
+
+	Plan du scénario: Un document est encodé dans le jeu de caractères choisi, un caractère absent devenant « ? »
+		Quand le document « essai.xml » de type « application/xml », en <encodage>, est rendu :
+			"""
+			é€😀
+			"""
+		Alors le contenu du document rendu est <octets>
+
+		Exemples:
+			| encodage     | octets                       |
+			| utf-8        | c3a9e282acf09f9880           |
+			| utf-8-bom    | efbbbfc3a9e282acf09f9880     |
+			| iso-8859-15  | e9a43f                       |
+			| iso-8859-1   | e93f3f                       |
+			| windows-1252 | e9803f                       |
+			| ascii        | 3f3f3f                       |
+			| cp437        | 823f3f                       |
+			| ucs-2        | 00e920ac003f                 |
+			| ucs-2-bom    | feff00e920ac003f             |
+			| utf-16       | 00e920acd83dde00             |
+			| utf-16-bom   | feff00e920acd83dde00         |
+
+	Plan du scénario: Un document encodé se relit dans son encodage, comme l'aperçu le montre
+		Quand le document « essai.xml » de type « application/xml », en <encodage>, est rendu :
+			"""
+			Café – 5 €
+			"""
+		Alors le document rendu se relit « Café – 5 € »
+
+		Exemples:
+			| encodage     |
+			| utf-8        |
+			| utf-8-bom    |
+			| windows-1252 |
+			| ucs-2        |
+			| ucs-2-bom    |
+			| utf-16       |
+			| utf-16-bom   |
+
 	Plan du scénario: Un template fautif est refusé, avec sa ligne
 		Quand le template est rendu :
 			"""
@@ -665,8 +724,21 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 
 		Exemples:
 			| source                                             | champs                                                       |
-			| Le document                                        | Nom du fichier, Le template donne, Type de contenu, Encodage, Template |
+			| Le document                                        | Nom du fichier, Le template donne, Type de contenu, Encodage, Échappement, Template |
 			| Le chemin d'un fichier du poste, envoyé tel quel   | Nom du fichier, Le template donne, Type de contenu, Template           |
+
+	Scénario: Le jeu de caractères et l'échappement d'un document se règlent et s'enregistrent
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la publication « emission »
+		Et je règle le document : « Encodage » vaut « UTF-16 avec BOM »
+		Et je règle le document : « Échappement » vaut « Étendu »
+		Et j'enregistre la publication
+		Alors le document « onair.xml » de la publication « emission » est en base, en « utf-16-bom », échappé « extended »
+
+	Scénario: Un document sans réglage d'échappement est échappé au minimum
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la publication « emission »
+		Alors le document montre l'échappement « Minimal » et l'encodage « UTF-8 »
 
 	Scénario: La fenêtre crée une publication de plusieurs documents, vers une destination cochée
 		Quand la fenêtre du plugin s'ouvre

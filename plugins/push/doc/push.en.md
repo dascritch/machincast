@@ -73,7 +73,11 @@ The implant only gives its version to a sending of MachinCast that it recognised
 4. **Documents**: **Add a document…**, an **Empty document** or a model to adapt (**On air, in XML**, **Grid, in iCalendar**, **Grid, in HTML**), its file name, then, with the document chosen in the list:
 	- **The template gives**: **The document**, rendered as it is, or **The path of a file of the computer, sent as it is**, for example the image of the current show, `/srv/images/{{ event(0).internal_name }}.jpg`;
 	- **Content type**, for example `application/xml`, `application/json`, `text/html; charset=utf-8` or `image/jpeg`;
-	- **Encoding**, `utf-8`, or `iso-8859-15` for an old piece of equipment;
+	- **Encoding**, the character set of the document, `UTF-8` by default: `UTF-8 with BOM`, `UCS-2`, `UCS-2 with BOM`, `UTF-16`, `UTF-16 with BOM`, `ISO-8859-15` for an old piece of equipment, `ISO-8859-1` and `Windows-1252` (kept for the publications already set with them), `US-ASCII` (7 bits) or `MS-DOS CP437`.
+		A character the set does not have becomes `?`.
+		Two-byte sets are written in network byte order (big-endian); the BOM is the `U+FEFF` mark put at the start.
+		UCS-2 only knows the characters of the basic plane: an emoji becomes `?` there, while UTF-16 writes it as a surrogate pair;
+	- **Escaping**, what the `xml` filter of the template does: **Minimal**, the default, only escapes `&`, `<`, `>` and `"`; **No escaping** leaves the text as it is; **Extended** also escapes `'` and writes every character outside ASCII as a numeric entity (the em dash becomes `&#8211;`), for a document whose character set does not have them;
 	- **Template** (below).
 5. **Save**. Machin player takes the publication at its next sending.
 
@@ -110,7 +114,7 @@ An unknown rank, or an empty field, is written empty.
 
 | Filter | What it does |
 | --- | --- |
-| `xml` | Escapes the text for XML and HTML: `Tom & Jerry` becomes `Tom &amp; Jerry`. |
+| `xml` | Escapes the text for XML and HTML, according to the **Escaping** of the document: `Tom & Jerry` becomes `Tom &amp; Jerry`. |
 | `json` | Writes the text as a JSON string, quotes included: `{"title": {{ title(0).name \| json }}}`. |
 | `charset("iso-8859-15")` | Reduces the text to this character set: each character it does not have becomes `?`. |
 | `hour`, `iso`, `date` | A time, `07:00`, in ISO 8601, or the day, `2026-12-01`. |

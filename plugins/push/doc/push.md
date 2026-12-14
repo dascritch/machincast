@@ -73,7 +73,11 @@ Onglet **Publications**.
 4. **Documents** : **Ajouter un document…**, un **Document vide** ou un modèle à adapter (**Antenne, en XML**, **Grille, en iCalendar**, **Grille, en HTML**), son nom de fichier, puis, le document choisi dans la liste :
 	- **Le template donne** : **Le document**, rendu tel quel, ou **Le chemin d'un fichier du poste, envoyé tel quel**, par exemple l'image de l'émission en cours, `/srv/images/{{ event(0).internal_name }}.jpg` ;
 	- **Type de contenu**, par exemple `application/xml`, `application/json`, `text/html; charset=utf-8` ou `image/jpeg` ;
-	- **Encodage**, `utf-8`, ou `iso-8859-15` pour un équipement ancien ;
+	- **Encodage**, le jeu de caractères du document, `UTF-8` par défaut : `UTF-8 avec BOM`, `UCS-2`, `UCS-2 avec BOM`, `UTF-16`, `UTF-16 avec BOM`, `ISO-8859-15` pour un équipement ancien, `ISO-8859-1` et `Windows-1252` (gardés pour les publications déjà réglées avec eux), `US-ASCII` (7 bits) ou `MS-DOS CP437`.
+		Un caractère que le jeu n'a pas devient `?`.
+		Les jeux à deux octets s'écrivent dans l'ordre des octets du réseau (gros-boutiste) ; le BOM est la marque `U+FEFF` mise au début.
+		L'UCS-2 ne connaît que les caractères du plan de base : un emoji y devient `?`, alors que l'UTF-16 l'écrit en paire de substitution ;
+	- **Échappement**, ce que fait le filtre `xml` du template : **Minimal**, par défaut, n'échappe que `&`, `<`, `>` et `"` ; **Aucun** laisse le texte tel quel ; **Étendu** échappe aussi `'` et écrit chaque caractère hors de l'ASCII en entité numérique (le tiret cadratin devient `&#8211;`), pour un document dont le jeu de caractères ne les contient pas ;
 	- **Template** (ci-dessous).
 5. **Enregistrer**. Machin player prend la publication à son prochain envoi.
 
@@ -110,7 +114,7 @@ Un rang inconnu, ou un champ vide, s'écrit vide.
 
 | Filtre | Ce qu'il fait |
 | --- | --- |
-| `xml` | Échappe le texte pour XML et HTML : `Tom & Jerry` devient `Tom &amp; Jerry`. |
+| `xml` | Échappe le texte pour XML et HTML, selon l'**Échappement** du document : `Tom & Jerry` devient `Tom &amp; Jerry`. |
 | `json` | Écrit le texte en chaîne JSON, guillemets compris : `{"title": {{ title(0).name \| json }}}`. |
 | `charset("iso-8859-15")` | Réduit le texte à ce jeu de caractères : chaque caractère qu'il n'a pas devient `?`. |
 | `hour`, `iso`, `date` | Une heure, `07:00`, en ISO 8601, ou le jour, `2026-12-01`. |

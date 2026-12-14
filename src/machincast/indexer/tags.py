@@ -5,6 +5,7 @@ fichier en porte), Vorbis comments (Ogg, FLAC), atomes MP4 (M4A) et INFO (WAV). 
 artiste, titre (colonnes de sonores) et en clés de l'objet JSON music_metadata.
 """
 
+import os
 from dataclasses import dataclass, field
 
 import gi
@@ -16,6 +17,18 @@ from machincast.conformation import conform  # noqa: E402
 from machincast.database import SHORT_TEXT_LENGTH  # noqa: E402
 
 Value = str | int
+
+FALLBACK_CHARSET = "ISO-8859-15"
+"""Le jeu de caractères d'un texte de tag qui n'est pas de l'UTF-8 valide (https://github.com/dascritch/machincast/issues/826) :
+le Latin-1 des textes en français, avec « € », « Œ » et « œ »."""
+
+
+def prefer_fallback_charset() -> None:
+	"""GStreamer lit d'abord un texte de tag en UTF-8, s'il est valide ; sinon, il le lit dans le jeu de caractères de
+	GST_TAG_ENCODING, par défaut celui du système. Pour ID3v1, ID3v2 et INFO de WAV, ce jeu est ISO-8859-15, sauf si
+	l'exploitant a fixé le sien. Les commentaires Vorbis (FLAC, Ogg), UTF-8 par norme, ne sont pas devinés."""
+	os.environ.setdefault("GST_TAG_ENCODING", FALLBACK_CHARSET)
+
 
 # Clé de music_metadata ← tags GStreamer, par ordre de préférence. L'année est traitée à part.
 TEXTS: dict[str, tuple[str, ...]] = {
