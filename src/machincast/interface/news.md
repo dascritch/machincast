@@ -7,7 +7,7 @@ version, most recent first, titled "## <version> — <YYYY-MM-DD>", the same as 
 precedes the first section is not shown. Procedure: doc/fr/developpement/release.md (French).
 -->
 
-## 0.9.3 — 2026-12-07
+## 0.9.3 — 2026-12-14
 
 - **The On air tab** gathers in a single table what has just played, what is playing and what is coming; the broadcast status is coloured, and the on-air monitor shows the waveform of the live output.
 - **The live menus** are grouped, with icons; the search inserts a sound right after the current one, and each tab has its help.
