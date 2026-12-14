@@ -23,10 +23,11 @@ ABSENT = 999_999
 
 @dataclass
 class Harness:
-	"""Un adaptateur, et le moyen de créer les banques qu'il doit lire."""
+	"""Un adaptateur, et le moyen de créer les banques qu'il doit lire. La connexion, pour l'adaptateur PostgreSQL."""
 
 	repository: ScheduleRepository
 	add_bank: Callable[[str, bool], int]
+	connection: psycopg.Connection | None = None
 
 
 @pytest.fixture
@@ -68,7 +69,7 @@ def postgres_harness() -> Iterator[Harness]:
 				assert row is not None
 				return int(row[0])
 
-			yield Harness(repository=PostgresRepository(player), add_bank=add_bank)
+			yield Harness(repository=PostgresRepository(player), add_bank=add_bank, connection=player)
 		finally:
 			player.close()
 			owner.close()
@@ -114,3 +115,12 @@ def test_evenement_absent_rend_none(harness: Harness) -> None:
 def test_grille_et_empreinte(harness: Harness) -> None:
 	assert isinstance(harness.repository.grid(), list)
 	assert isinstance(harness.repository.grid_fingerprint(), str)
+
+
+def test_empreinte_ne_laisse_aucune_transaction_ouverte(harness: Harness) -> None:
+	"""Sans transaction autour de la lecture, la connexion reste « idle in transaction » après l'empreinte, et les
+	écritures suivantes ne sont jamais validées. Le dépôt en mémoire n'a pas de connexion : rien à vérifier."""
+	harness.repository.grid_fingerprint()
+
+	if harness.connection is not None:
+		assert harness.connection.info.transaction_status == psycopg.pq.TransactionStatus.IDLE
