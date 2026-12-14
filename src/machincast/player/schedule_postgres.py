@@ -4,6 +4,8 @@ Façade : il délègue aux fonctions existantes (machincast.player.banks, shared
 sans changer le SQL. Le défaut de l'ordonnanceur, qui reçoit la connexion de la lecture.
 """
 
+from __future__ import annotations
+
 from collections.abc import Generator
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
