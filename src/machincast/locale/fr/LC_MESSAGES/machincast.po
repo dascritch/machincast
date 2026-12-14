@@ -6353,6 +6353,16 @@ msgstr "aucun résultat"
 
 #: machincast/interface/search.py
 #, python-brace-format
+msgid "search impossible: {error}"
+msgstr "recherche impossible : {error}"
+
+#: machincast/interface/search.py
+#, python-brace-format
+msgid "Search impossible: {error}"
+msgstr "Recherche impossible : {error}"
+
+#: machincast/interface/search.py
+#, python-brace-format
 msgid "{count} result"
 msgid_plural "{count} results"
 msgstr[0] "{count} résultat"
@@ -6362,16 +6372,6 @@ msgstr[1] "{count} résultats"
 #, python-brace-format
 msgid "first {count} results out of {total}"
 msgstr "{count} premiers résultats sur {total}"
-
-#: machincast/interface/search.py
-#, python-brace-format
-msgid "search impossible: {error}"
-msgstr "recherche impossible : {error}"
-
-#: machincast/interface/search.py
-#, python-brace-format
-msgid "Search impossible: {error}"
-msgstr "Recherche impossible : {error}"
 
 #: machincast/interface/sequence_card.py
 msgid "A sound or a bank may come back several times in a sequence."

@@ -6,7 +6,7 @@ L'onglet « Recherche » (SearchScreen), qui se ferme, s'ouvre par « Affichage 
 recherche se rouvre avec son texte, comme au lancement suivant (https://github.com/dascritch/machincast/issues/502). Dès MINIMUM caractères, le texte tapé est cherché, sans tenir compte des majuscules ni
 des accents, dans le nom interne et le nom public des événements, des séquences et des banques, et dans l'artiste et
 le titre des sonores (chercher). Les résultats vont dans l'ordre : événements, séquences, banques, sonores, chacun par
-nom. La table les donne au fil de la frappe, jusqu'à LIMITE, avec le compte ; le champ ne propose pas de suggestions.
+nom. La table les donne au fil de la frappe, PAGE à la fois, la suite en descendant, avec le compte ; le champ ne propose pas de suggestions.
 Ouvrir une ligne de la table (double-clic, Entrée) demande la fiche de l'élément (signal ouverte), sans toucher au texte
 cherché. Plusieurs lignes se choisissent à la fois (Ctrl, Maj) ; Ctrl+C, ou « Copier » au clic droit, les copie dans
 le presse-papiers des listes d'éléments (machincast.interface.clipboard,
@@ -45,7 +45,7 @@ from machincast.i18n import _, counted
 from machincast.interface import clipboard, icons
 from machincast.interface.columns import Columns
 from machincast.interface.interruption import ON_AIR_NOTHING
-from machincast.interface.lists import STATES, without_accents
+from machincast.interface.lists import SEARCH_ROWS, STATES, without_accents
 from machincast.interface.queries import search as queries
 
 log = logging.getLogger(__name__)
@@ -53,8 +53,9 @@ log = logging.getLogger(__name__)
 Connection = psycopg.Connection[TupleRow]
 MINIMUM = 2
 """Caractères à taper avant de chercher."""
-LIMIT = 500
-"""Lignes de la table des résultats, au plus."""
+PAGE = SEARCH_ROWS
+"""Lignes que la table des résultats lit d'un coup : les suivantes se lisent en descendant
+(https://github.com/dascritch/machincast/issues/857)."""
 COLUMNS = (_("Type"), _("Internal name"), _("Public name"), _("Status"))
 TYPES = {"event": _("Event"), "sequence": _("Sequence"), "bank": _("Bank"), "sound": _("Sound")}
 TOO_SHORT = _("Type at least {minimum} characters.").format(minimum=MINIMUM)
@@ -92,13 +93,14 @@ def _status(state: object) -> str:
 	return STATES.get(str(state), str(state))
 
 
-def find(connection: Connection, text: str, limit: int) -> tuple[list[Result], int]:
-	"""Les premiers résultats, jusqu'à la limite, et leur nombre total ; rien en dessous de MINIMUM caractères."""
+def find(connection: Connection, text: str, limit: int, offset: int = 0) -> tuple[list[Result], int]:
+	"""Les résultats après les offset premiers, jusqu'à la limite, et leur nombre total ; rien en dessous de MINIMUM
+	caractères."""
 	if len(text.strip()) < MINIMUM:
 		return [], 0
 	pattern = _pattern(text.strip())
 	with connection.transaction():
-		lines = queries.found(connection, pattern, limit)
+		lines = queries.found(connection, pattern, limit, offset)
 		total = queries.count(connection, pattern)
 	results = []
 	for category, identifier, name, public_name, state in lines:
@@ -124,6 +126,8 @@ class SearchScreen(QWidget):
 		super().__init__(parent)
 		self.connection = connection
 		self.results: list[Result] = []
+		self.total = 0
+		"""Tous les résultats de la recherche, lus ou non."""
 		self.on_air: Callable[[], bool] = _nothing_on_air
 		"""Un sonore est-il à l'antenne ? La fenêtre le tient de l'état de Machin player."""
 		arrangement = QVBoxLayout(self)
@@ -152,6 +156,7 @@ class SearchScreen(QWidget):
 		arrangement.addWidget(self.table)
 		self.field.textChanged.connect(self._find)
 		self.table.activated.connect(self._opened_line)
+		self.table.verticalScrollBar().valueChanged.connect(self._scrolled)
 
 	def title(self) -> str:
 		"""« Recherche » sans texte, « Recherche : jingle » avec."""
@@ -176,16 +181,33 @@ class SearchScreen(QWidget):
 
 	def _find(self, text: str) -> None:
 		try:
-			self.results, total = find(self.connection, text, LIMIT)
+			self.results, self.total = find(self.connection, text, PAGE)
 		except psycopg.Error as error:
-			log.error(_("search impossible: {error}").format(error=error))
-			self.count.setText(_("Search impossible: {error}").format(error=error))
+			self._failed(error)
 			return
-		self._show(total, looks_for=len(text.strip()) >= MINIMUM)
-
-	def _show(self, total: int, *, looks_for: bool) -> None:
 		self.model.setRowCount(0)
-		for result in self.results:
+		self._add(self.results)
+		self._say(looks_for=len(text.strip()) >= MINIMUM)
+
+	def _scrolled(self, value: int) -> None:
+		"""Arrivé au bas de la table, lit la page suivante, sans toucher aux lignes déjà lues."""
+		if (value < self.table.verticalScrollBar().maximum()) or (len(self.results) >= self.total):
+			return
+		try:
+			page, self.total = find(self.connection, self.field.text(), PAGE, len(self.results))
+		except psycopg.Error as error:
+			self._failed(error)
+			return
+		self.results += page
+		self._add(page)
+		self._say(looks_for=True)
+
+	def _failed(self, error: psycopg.Error) -> None:
+		log.error(_("search impossible: {error}").format(error=error))
+		self.count.setText(_("Search impossible: {error}").format(error=error))
+
+	def _add(self, results: list[Result]) -> None:
+		for result in results:
 			cells = []
 			for cell_text in (TYPES[result.category], result.name, result.public_name):
 				cells.append(QStandardItem(cell_text))
@@ -193,15 +215,18 @@ class SearchScreen(QWidget):
 			cells[0].setIcon(icons.icon_of(result.category))
 			cells.append(QStandardItem(result.status))
 			self.model.appendRow(cells)
+
+	def _say(self, *, looks_for: bool) -> None:
+		"""Le compte : les résultats lus sur tous, tant que la suite n'est pas lue."""
 		text = TOO_SHORT
-		if (looks_for) and (total == 0):
+		if (looks_for) and (self.total == 0):
 			text = _("no result")
 		else:
-			if total > len(self.results):
-				text = _("first {count} results out of {total}").format(count=len(self.results), total=total)
+			if self.total > len(self.results):
+				text = _("first {count} results out of {total}").format(count=len(self.results), total=self.total)
 			else:
 				if looks_for:
-					text = counted("{count} result", "{count} results", total)
+					text = counted("{count} result", "{count} results", self.total)
 		self.count.setText(text)
 
 	def _opened_line(self, index: QModelIndex) -> None:
