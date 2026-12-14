@@ -25,6 +25,7 @@ import psycopg
 from psycopg.rows import TupleRow
 
 from machincast.shared import parameters
+from machincast_push import charsets
 from machincast_push import implant as implants
 
 Connection = psycopg.Connection[TupleRow]
@@ -46,7 +47,12 @@ TRIGGERS = (ON_AIR, GRID)
 TEMPLATE, FILE = "template", "file"
 SOURCES = (TEMPLATE, FILE)
 """Ce que rend le template d'un document : le document lui-même, ou le chemin d'un fichier du poste à envoyer tel quel."""
-ENCODINGS = ("utf-8", "iso-8859-15", "iso-8859-1", "windows-1252", "ascii")
+ENCODINGS = charsets.ENCODINGS
+"""Les jeux de caractères d'un document (https://github.com/dascritch/machincast/issues/826)."""
+NO_ESCAPING, MINIMAL_ESCAPING, EXTENDED_ESCAPING = "none", "minimal", "extended"
+ESCAPINGS = (MINIMAL_ESCAPING, NO_ESCAPING, EXTENDED_ESCAPING)
+"""Ce que fait le filtre xml d'un document : rien ; échapper « & », « < », « > » et « " », seuls (le défaut) ; ou, de plus,
+« ' » et chaque caractère hors de l'ASCII en entité numérique, pour un jeu de caractères qui ne les contient pas."""
 DEFAULT_ATTEMPTS = 3
 DEFAULT_DELAY = 10.0
 """L'attente entre deux tentatives, en secondes : 3 tentatives séparées de 10 secondes par défaut."""
@@ -123,6 +129,7 @@ class Document:
 	source: str = TEMPLATE
 	content_type: str = "application/xml"
 	encoding: str = "utf-8"
+	escaping: str = MINIMAL_ESCAPING
 
 
 @dataclass(frozen=True)
@@ -242,6 +249,7 @@ def _document(value: object) -> Document | None:
 		source=_choice(value.get("source"), SOURCES, TEMPLATE),
 		content_type=_text(value.get("content_type"), "application/xml"),
 		encoding=_choice(value.get("encoding"), ENCODINGS, "utf-8"),
+		escaping=_choice(value.get("escaping"), ESCAPINGS, MINIMAL_ESCAPING),
 	)
 
 
@@ -277,6 +285,7 @@ def publication_public(publication: Publication) -> dict[str, Any]:
 				"source": document.source,
 				"content_type": document.content_type,
 				"encoding": document.encoding,
+				"escaping": document.escaping,
 			}
 		)
 	return {

@@ -24,6 +24,57 @@ Fonctionnalité: Lecture des tags
 			| m4a    | {"year": 1987, "album": "Été indien", "album_artist": "Collectif Exemple", "genre": "Chanson", "composer": "Jeanne Exemple", "track": 7}                             |
 			| wav    | {"year": 1987, "album": "Été indien", "album_artist": "Collectif Exemple", "genre": "Chanson"}                                                                          |
 
+	Plan du scénario: Des tags UTF-8 aux caractères hors Latin-1 sont lus tels quels, dans chaque format
+		Étant donné un fichier <format> dont l'artiste est « Prix 5 € – Œuvre ’Z’ » et le titre « Café à l'œuf »
+		Quand je vérifie ce fichier
+		Alors l'artiste lu est « Prix 5 € – Œuvre ’Z’ » et le titre lu « Café à l'œuf »
+
+		Exemples:
+			| format |
+			| flac   |
+			| ogg    |
+			| mp3    |
+			| m4a    |
+			| wav    |
+
+	# ─── Jeux de caractères ────────────────────────────────────
+	# https://github.com/dascritch/machincast/issues/826 : un texte valide en UTF-8 est lu en UTF-8, même si son tag
+	# se déclare en Latin-1 ; sinon, l'indexeur le considère en ISO-8859-15, le Latin-1 des textes en français.
+
+	Plan du scénario: Un texte valide en UTF-8 est lu en UTF-8, même quand le tag ne dit pas son jeu de caractères
+		Étant donné un fichier dont les tags « Prix 5 € – Œuvre » et « Café à l'œuf » sont écrits en UTF-8 dans <forme>
+		Quand je vérifie ce fichier
+		Alors l'artiste lu est « Prix 5 € – Œuvre » et le titre lu « Café à l'œuf »
+
+		Exemples:
+			| forme        |
+			| un ID3v2     |
+			| un ID3v1     |
+			| un INFO de WAV |
+
+	Plan du scénario: Un texte invalide en UTF-8 est considéré en ISO-8859-15
+		Étant donné un fichier dont les tags « Prix 5 € Œuvre » et « Café à l'œuf » sont écrits en ISO-8859-15 dans <forme>
+		Quand je vérifie ce fichier
+		Alors l'artiste lu est « Prix 5 € Œuvre » et le titre lu « Café à l'œuf »
+
+		Exemples:
+			| forme          |
+			| un ID3v2       |
+			| un ID3v1       |
+			| un INFO de WAV |
+
+	Scénario: Les commentaires Vorbis, qui sont de l'UTF-8 par norme, ne sont pas devinés : un texte invalide est ignoré
+		Étant donné un fichier dont les tags « Prix 5 € Œuvre » et « Café à l'œuf » sont écrits en ISO-8859-15 dans des commentaires Vorbis
+		Quand je vérifie ce fichier
+		Alors le fichier est sain
+		Et aucun tag n'est lu
+
+	Scénario: Le jeu de caractères de l'exploitant n'est pas écrasé
+		Étant donné que GST_TAG_ENCODING de l'exploitant est « ISO-8859-1 »
+		Et un fichier dont les tags « Café » et « Œuf à 5 € » sont écrits en ISO-8859-15 dans un ID3v1
+		Quand je vérifie ce fichier
+		Alors le titre lu n'est pas « Œuf à 5 € »
+
 	Plan du scénario: Un fichier sans tags n'a ni artiste, ni titre, ni métadonnées musicales
 		Étant donné un fichier <format> sain
 		Quand je vérifie ce fichier

@@ -8,12 +8,15 @@ from pathlib import Path
 
 import gi
 import psycopg
+import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast.database import SHORT_TEXT_LENGTH
-from machincast.indexer.decoding import Check
+from machincast.indexer.decoding import Check, FileState
 from machincast.indexer.tags import Tags, extract
 from tests.indexing_steps import read_tags_in_database as read
+from tests.sounds import generate_sound
+from tests.tag_files import written_file
 
 gi.require_version("Gst", "1.0")
 from gi.repository import Gst  # noqa: E402
@@ -47,6 +50,46 @@ def long_tags() -> Gst.TagList:
 @when("j'extrais ces tags", target_fixture="tags")
 def extract_tags(list_: Gst.TagList) -> Tags:
 	return extract(list_)
+
+
+@given(
+	parsers.re(r"un fichier (?P<sound_format>\w+) dont l'artiste est « (?P<artist>.+) » et le titre « (?P<title>.+) »"),
+	target_fixture="file",
+)
+def file_with_texts(tmp_path: Path, sound_format: str, artist: str, title: str) -> Path:
+	"""Écrit par GStreamer, donc en UTF-8 dans le format demandé."""
+	return generate_sound(
+		sound_format,
+		tmp_path / f"textes.{sound_format}",
+		tags=f'taglist, artist=(string)"{artist}", title=(string)"{title}"',
+	)
+
+
+@given(
+	parsers.re(
+		r"un fichier dont les tags « (?P<artist>.+) » et « (?P<title>.+) » sont écrits en (?P<charset>[\w-]+)"
+		r" dans (?:un |des )(?P<form>.+)"
+	),
+	target_fixture="file",
+)
+def file_with_written_tags(tmp_path: Path, artist: str, title: str, charset: str, form: str) -> Path:
+	return written_file(tmp_path, form, charset, artist, title)
+
+
+@given(parsers.parse("GST_TAG_ENCODING de l'exploitant est « {name} »"))
+def operator_charset(monkeypatch: pytest.MonkeyPatch, name: str) -> None:
+	monkeypatch.setenv("GST_TAG_ENCODING", name)
+
+
+@then("le fichier est sain")
+def healthy(result: Check) -> None:
+	assert isinstance(result, Check), result
+	assert result.state is FileState.HEALTHY, result.problem
+
+
+@then(parsers.parse("le titre lu n'est pas « {title} »"))
+def title_not_fetched(result: Check, title: str) -> None:
+	assert result.tags.title != title
 
 
 @then(parsers.parse("l'artiste lu est « {artist} » et le titre lu « {title} »"))

@@ -122,6 +122,11 @@ Pour un fichier `sain`, l'indexeur lit les tags du fichier pendant le décodage,
 
 Les champs suivent les tags du fichier : un tag retiré du fichier vide le champ au passage suivant. **Un champ modifié à la main dans l'interface n'est plus jamais écrasé** par l'indexeur ([Fiche d'un sonore](../utilisateur/sonores.md#fiche-dun-sonore)). Les tags d'un fichier défectueux ne sont pas lus, et les valeurs en base restent telles quelles.
 
+Les textes des tags sont lus en UTF-8 quand ils sont valides en UTF-8, même si le tag se déclare en Latin-1 ([#826](https://github.com/dascritch/machincast/issues/826)).
+Sinon, pour les tags ID3 (v1 et v2) d'un MP3 et le chunk INFO d'un WAV, l'indexeur les lit en ISO-8859-15, le Latin-1 des textes en français, avec « € », « Œ » et « œ ».
+Pour lire autrement ces anciens tags, fixer la variable d'environnement `GST_TAG_ENCODING` du service, par exemple `ISO-8859-1` : l'indexeur ne la remplace pas.
+Les commentaires Vorbis des FLAC et des Ogg sont de l'UTF-8 par norme, et ne sont pas devinés : un texte invalide y est ignoré, avec son tag.
+
 ## Détection de silence
 
 Un fichier peut commencer ou finir par un silence : un passage sous le seuil, un souffle, une fin de réverbération. Pour ne pas les entendre à l'antenne, la diffusion peut jouer un sonore sans eux ([#146](https://github.com/dascritch/machincast/issues/146)). **Le fichier n'est jamais modifié** : seules les durées de ses silences sont notées en base ([Les fichiers sonores ne sont jamais modifiés](configuration.md#les-fichiers-sonores-ne-sont-jamais-modifiés)).

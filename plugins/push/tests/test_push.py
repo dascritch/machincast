@@ -25,7 +25,7 @@ from zoneinfo import ZoneInfo
 import machincast_push
 import psycopg
 import pytest
-from machincast_push import antenna, implant, model, rendering, sending
+from machincast_push import antenna, charsets, implant, model, rendering, sending
 from machincast_push.antenna import Antenna, Item, Show
 from machincast_push.model import Destination, Document, Publication
 from machincast_push.pushing import FAILED, Incidents, Pusher, incident_message
@@ -95,6 +95,7 @@ class Context:
 	directory: Path | None = None
 	implanted: implant.Implant | None = None
 	rendered: Rendered | None = None
+	rendered_document: Document = field(default_factory=lambda: Document(filename=""))
 	finished: threading.Event = field(default_factory=threading.Event)
 
 
@@ -769,6 +770,25 @@ def document_fields(context: Context, fields: str) -> None:
 
 @then(
 	parsers.parse(
+		"le document « {filename} » de la publication « {name} » est en base, en « {encoding} », échappé « {escaping} »"
+	)
+)
+def document_saved(context: Context, filename: str, name: str, encoding: str, escaping: str) -> None:
+	documents = _stored(context, model.PUBLICATIONS, name).public["documents"]
+	found = next(document for document in documents if document["filename"] == filename)
+	assert (found["encoding"], found["escaping"]) == (encoding, escaping)
+
+
+@then(parsers.parse("le document montre l'échappement « {escaping} » et l'encodage « {encoding} »"))
+def document_escaping(context: Context, escaping: str, encoding: str) -> None:
+	form = window(context).publications.form
+	shown_escaping, shown_encoding = _field(form, "Échappement"), _field(form, "Encodage")
+	assert isinstance(shown_escaping, QComboBox) and isinstance(shown_encoding, QComboBox)
+	assert (shown_escaping.currentText(), shown_encoding.currentText()) == (escaping, encoding)
+
+
+@then(
+	parsers.parse(
 		"la destination « {name} » est en base, à l'adresse « {url} », avec le secret « {secret} » = « {value} »"
 	)
 )
@@ -1366,6 +1386,34 @@ def grid(context: Context, datatable: list[list[str]]) -> None:
 def document_rendered(context: Context, filename: str, content_type: str, docstring: str) -> None:
 	document = Document(filename, docstring, content_type=content_type)
 	context.rendered = rendering.render_document(document, context.antenna)
+
+
+@when(parsers.parse("le template est rendu avec l'échappement « {mode} » :"))
+def rendered_escaped(context: Context, mode: str, docstring: str) -> None:
+	escaping = {"aucun": model.NO_ESCAPING, "minimal": model.MINIMAL_ESCAPING, "étendu": model.EXTENDED_ESCAPING}[mode]
+	try:
+		context.document = rendering.render(docstring, context.antenna, escaping=escaping)
+	except rendering.RenderingError as error:
+		context.error = error
+
+
+@when(parsers.parse("le document « {filename} » de type « {content_type} », en {encoding}, est rendu :"))
+def document_encoded(context: Context, filename: str, content_type: str, encoding: str, docstring: str) -> None:
+	document = Document(filename, docstring, content_type=content_type, encoding=encoding)
+	context.rendered = rendering.render_document(document, context.antenna)
+	context.rendered_document = document
+
+
+@then(parsers.parse("le contenu du document rendu est {octets}"))
+def rendered_bytes(context: Context, octets: str) -> None:
+	assert context.rendered is not None
+	assert context.rendered.content.hex() == octets
+
+
+@then(parsers.parse("le document rendu se relit « {text} »"))
+def rendered_reread(context: Context, text: str) -> None:
+	assert context.rendered is not None
+	assert charsets.decode(context.rendered.content, context.rendered_document.encoding) == text
 
 
 @then("le document rendu a ses lignes finies par CRLF, et aucune de plus de 75 octets")

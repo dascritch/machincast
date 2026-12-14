@@ -107,6 +107,24 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"The path of a file of the computer, sent as it is": "Le chemin d'un fichier du poste, envoyé tel quel",
 		"Content type": "Type de contenu",
 		"Encoding": "Encodage",
+		"Escaping": "Échappement",
+		"Minimal": "Minimal",
+		"No escaping": "Aucun",
+		"Extended": "Étendu",
+		(
+			'What the xml filter of the template escapes: nothing; minimal, only & < > and "; extended, also the apostrophe'
+			" and every character outside ASCII as a numeric entity, for a character set that lacks them."
+		): (
+			"Ce qu'échappe le filtre xml du template : rien ; minimal, seulement & < > et \" ; étendu, aussi l'apostrophe"
+			" et chaque caractère hors de l'ASCII en entité numérique, pour un jeu de caractères qui ne les contient pas."
+		),
+		"UTF-8 with BOM": "UTF-8 avec BOM",
+		"UCS-2 with BOM": "UCS-2 avec BOM",
+		"UTF-16 with BOM": "UTF-16 avec BOM",
+		"ISO-8859-15 (Latin-9)": "ISO-8859-15 (Latin-9)",
+		"ISO-8859-1 (Latin-1)": "ISO-8859-1 (Latin-1)",
+		"US-ASCII (7 bits)": "US-ASCII (7 bits)",
+		"MS-DOS CP437": "MS-DOS CP437",
 		"Template": "Template",
 		"Edit in an external editor": "Éditer dans un éditeur externe",
 		"Test the documents": "Tester les documents",
