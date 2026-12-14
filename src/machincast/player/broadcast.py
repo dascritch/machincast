@@ -69,6 +69,8 @@ commence vérifie si son sonore a atteint son maximum de lectures ; tous les son
 toutes les EXPIRY_CHECK, pour les périodes de diffusion terminées.
 """
 
+from __future__ import annotations
+
 import dataclasses
 import json
 import logging
