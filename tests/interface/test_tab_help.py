@@ -6,7 +6,7 @@ pour que l'aide contextuelle le trouve.
 
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QPoint
+from PySide6.QtCore import QEvent, QPoint, Qt
 from PySide6.QtGui import QHelpEvent
 from PySide6.QtWidgets import QApplication
 from pytest_bdd import given, parsers, scenarios, then, when
@@ -140,3 +140,23 @@ def english_pages() -> None:
 		if (not found[0]) or (found[0] != found[1]):
 			different.append(page.name)
 	assert not different, different
+
+
+# ─── Le curseur de l'aide contextuelle (https://github.com/dascritch/machincast/issues/854) ───
+
+
+@when("je ferme la fenêtre de l'interface")
+def close_window(interface: Context) -> None:
+	window(interface).close()
+
+
+@then("le curseur de la souris est celui de l'aide, avec son point d'interrogation")
+def whats_this_cursor() -> None:
+	cursor = QApplication.overrideCursor()
+	assert cursor is not None
+	assert cursor.shape() == Qt.CursorShape.WhatsThisCursor
+
+
+@then("le curseur de la souris est le curseur standard")
+def standard_cursor() -> None:
+	assert QApplication.overrideCursor() is None

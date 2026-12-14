@@ -150,6 +150,26 @@ Fonctionnalité: Raccourcis des onglets
 		Alors la question de fermeture a nommé « Séquence : Un »
 		Et l'onglet ouvert est « Séquence : Un »
 
+	Scénario: Le clic du milieu sur le label d'un onglet le ferme, comme son bouton de fermeture
+		Le ticket : https://github.com/dascritch/machincast/issues/854. Un onglet fixe reste ouvert, une fiche modifiée demande quoi faire de ses modifications.
+
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la séquence « Un »
+		Et je clique du milieu sur le label de l'onglet « Séquence : Un »
+		Alors aucune question n'a été posée
+		Et la fenêtre a les onglets « Antenne », « Calendrier », « Événements », « Séquences », « Banques », « Incidents »
+		Quand je clique du milieu sur le label de l'onglet « Séquences »
+		Alors la fenêtre a les onglets « Antenne », « Calendrier », « Événements », « Séquences », « Banques », « Incidents »
+
+	Scénario: Le clic du milieu sur le label d'une fiche modifiée demande quoi faire de ses modifications
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la séquence « Un »
+		Et je saisis le nom interne « Un bis »
+		Et je réponds « Annuler » à la question de fermeture
+		Et je clique du milieu sur le label de l'onglet « Séquence : Un »
+		Alors la question de fermeture a nommé « Séquence : Un »
+		Et l'onglet ouvert est « Séquence : Un »
+
 	Scénario: Ctrl+W ferme aussi une liste ouverte à la demande, la recherche, la simulation ou l'airplay
 		Quand la fenêtre de l'interface s'ouvre
 		Et je choisis « Ouvrir l'onglet Feeds » dans le menu « Affichage »
@@ -275,7 +295,7 @@ Fonctionnalité: Raccourcis des onglets
 	Scénario: Alt tenue montre les raccourcis d'Alt, pas ceux de Ctrl
 		Quand la fenêtre de l'interface s'ouvre
 		Et je tiens la touche Alt
-		Alors les raccourcis en surimpression comptent « Alt+Q » pour « Quitter »
+		Alors les raccourcis en surimpression comptent « Alt+P » pour « Moniteur de l'antenne »
 		Et les raccourcis en surimpression ne comptent aucun raccourci de Ctrl
 
 	Scénario: Une autre touche pressée avant la fin de l'attente ne montre rien

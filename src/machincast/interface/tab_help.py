@@ -16,8 +16,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QObject
-from PySide6.QtGui import QHelpEvent, QMouseEvent
+from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtGui import QCursor, QHelpEvent, QMouseEvent
 from PySide6.QtWidgets import QApplication, QToolTip, QWhatsThis, QWidget
 
 from machincast.i18n import _, documented
@@ -163,6 +163,7 @@ class ContextualHelp(QObject):
 	def __init__(self, parent: QObject) -> None:
 		super().__init__(parent)
 		self.active = False
+		self._cursor_set = False
 		self.widgets: dict[QWidget, Entry] = {}
 		self.shown: Entry | None = None
 		"""L'aide montrée en dernier, pour les scénarios."""
@@ -179,10 +180,21 @@ class ContextualHelp(QObject):
 	def toggle(self) -> bool:
 		"""Active ou désactive l'aide contextuelle ; dit si elle est active."""
 		self.active = not self.active
-		if not self.active:
+		if self.active:
+			# Le curseur d'aide, avec son point d'interrogation (https://github.com/dascritch/machincast/issues/854).
+			QApplication.setOverrideCursor(QCursor(Qt.CursorShape.WhatsThisCursor))
+			self._cursor_set = True
+		else:
+			self.release()
 			QWhatsThis.hideText()
 			QToolTip.hideText()
 		return self.active
+
+	def release(self) -> None:
+		"""Rend à la souris son curseur standard ; sans effet quand l'aide n'a pas posé le sien."""
+		if self._cursor_set:
+			QApplication.restoreOverrideCursor()
+			self._cursor_set = False
 
 	def entry_of(self, widget: QObject | None) -> tuple[QWidget, Entry] | None:
 		"""L'élément décrit qui contient ce widget, s'il y en a un."""

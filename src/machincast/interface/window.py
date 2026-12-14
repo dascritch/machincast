@@ -25,7 +25,7 @@ fiches comprises, et l'onglet actif, chacun par sa clé (tab_key) ; au lancement
 (reopen_tabs). Une fiche dont l'élément n'est plus en base, ou est supprimé, est oubliée, sans question ; une
 fiche pas encore enregistrée, ou celle d'un élément supprimé, n'est pas retenue.
 
-La barre de menus a cinq menus (https://github.com/dascritch/machincast/issues/117) : « Fichier », pour quitter (Alt+Q,
+La barre de menus a cinq menus (https://github.com/dascritch/machincast/issues/117) : « Fichier », pour quitter (Ctrl+Q,
 comme la fermeture de la fenêtre) ; « Affichage », pour ouvrir les listes des sonores et des feeds, dans des onglets
 qui se ferment, ramener au premier plan le calendrier de la grille, « Grille horaire » (machincast.interface.calendar,
 https://github.com/dascritch/machincast/issues/36), et pour rafraîchir les onglets (F5,
@@ -97,6 +97,7 @@ from machincast.interface import (
 	lost,
 	plugins_page,
 	preferences,
+	secondary_windows,
 	service_access,
 	suggestions,
 	tab_help,
@@ -473,7 +474,9 @@ class MainWindow(QMainWindow):
 				settings.setToolTip(_("Without a configuration file, the preferences are not saved"))
 		file.addSeparator()
 		quit_ = file.addAction(_("Quit"))
-		quit_.setShortcut(QKeySequence("Alt+Q"))
+		# Ctrl+Q, le raccourci standard des environnements de bureau, et non Alt+Q
+		# (https://github.com/dascritch/machincast/issues/854).
+		quit_.setShortcut(QKeySequence("Ctrl+Q"))
 		quit_.triggered.connect(self.close)
 		display_menu = self.menuBar().addMenu(_("&View"))
 		look_up = display_menu.addAction(_("Search…"))
@@ -600,6 +603,8 @@ class MainWindow(QMainWindow):
 		self.tab_help = help_.addAction(tab_help.label(None))
 		self.tab_help.triggered.connect(self._open_tab_help)
 		self.contextual_help = tab_help.ContextualHelp(self)
+		# Ctrl+W ferme une fenêtre secondaire (https://github.com/dascritch/machincast/issues/854).
+		self.close_key = secondary_windows.CloseKey(self)
 		self.contextual = help_.addAction(tab_help.CONTEXTUAL)
 		self.contextual.setShortcut(QKeySequence(tab_help.SHORTCUT))
 		self.contextual.setShortcutContext(Qt.ShortcutContext.WindowShortcut)
@@ -692,6 +697,7 @@ class MainWindow(QMainWindow):
 		if self.disk_space is not None:
 			self.disk_space.close()
 		self.disk_space = disk_space.DiskSpaceWindow(self.connection, self, access.service_account())
+		secondary_windows.fit(self.disk_space, self)
 		self.disk_space.show()
 
 	def show_deleted_elements(self) -> None:
@@ -700,6 +706,7 @@ class MainWindow(QMainWindow):
 			self.deleted_window.close()
 		self.deleted_window = deleted_elements.DeletedElementsWindow(self.connection, self)
 		self.deleted_window.opened.connect(self._open_card)
+		secondary_windows.fit(self.deleted_window, self)
 		self.deleted_window.show()
 
 	def show_grid_check(self) -> None:
@@ -709,6 +716,7 @@ class MainWindow(QMainWindow):
 		self.grid_check_window = grid_check.GridCheckWindow(self.connection, self.clock, self)
 		self.grid_check_window.opened.connect(self._open_card)
 		self.grid_check_window.modified_grid.connect(self.broadcast.modified_grid)
+		secondary_windows.fit(self.grid_check_window, self)
 		self.grid_check_window.show()
 
 	def refresh(self) -> None:
@@ -786,6 +794,8 @@ class MainWindow(QMainWindow):
 				return
 		# Ses entrées se détruisent avec elle : rien d'inattendu (https://github.com/dascritch/machincast/issues/658).
 		self.on_air_menu.watched = False
+		self.close_key.release()
+		self.contextual_help.release()
 		self.tab_manager.watched = False
 		self.tab_manager.retain_tabs()
 		for card in self.cards():
@@ -1302,6 +1312,7 @@ class MainWindow(QMainWindow):
 		"""Une seule fenêtre de statut : la rouvrir la ramène au premier plan."""
 		if self.status_window is None:
 			self.status_window = indexing_status.StatusWindow(self.connection, self)
+			secondary_windows.fit(self.status_window, self)
 		self.status_window.open_()
 
 	def _index(self, *, full_audit: bool) -> bool:

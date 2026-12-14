@@ -15,8 +15,8 @@ import traceback
 from collections.abc import Callable
 
 import psycopg
-from PySide6.QtCore import QEvent, QObject
-from PySide6.QtGui import QAction, QKeyEvent, QKeySequence, QShortcut
+from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtGui import QAction, QKeyEvent, QKeySequence, QMouseEvent, QShortcut
 from PySide6.QtWidgets import QApplication, QMainWindow, QMenu, QTabBar, QTabWidget, QWidget
 
 from machincast.i18n import _
@@ -156,6 +156,27 @@ class TabKey(QObject):
 		if (event.type() != QEvent.Type.ShortcutOverride) or (not isinstance(event, QKeyEvent)):
 			return False
 		return QKeySequence(event.keyCombination()).toString() in TAB_KEYS
+
+
+class MiddleClose(QObject):
+	"""Le clic du milieu sur le label d'un onglet le ferme, comme son bouton de fermeture : un onglet fixe reste ouvert, et
+	une fiche modifiée demande quoi faire de ses modifications (https://github.com/dascritch/machincast/issues/854)."""
+
+	def __init__(self, manager: "TabManager") -> None:
+		super().__init__(manager.tabs.tabBar())
+		self.manager = manager
+		manager.tabs.tabBar().installEventFilter(self)
+
+	def eventFilter(self, object_: QObject, event: QEvent) -> bool:
+		if (event.type() != QEvent.Type.MouseButtonRelease) or (not isinstance(event, QMouseEvent)):
+			return False
+		if event.button() != Qt.MouseButton.MiddleButton:
+			return False
+		bar = self.manager.tabs.tabBar()
+		index = bar.tabAt(event.position().toPoint())
+		if (index >= 0) and (self.manager.tabs.widget(index) in self.manager._closable()):
+			self.manager.close_screen(index)
+		return True
 
 
 def _shortcut_text(index: int) -> str:
@@ -502,6 +523,8 @@ class TabManager:
 		application = QApplication.instance()
 		if application is not None:
 			application.installEventFilter(TabKey(self.window))
+		# https://github.com/dascritch/machincast/issues/854
+		self.middle_close = MiddleClose(self)
 
 	def close_current(self) -> None:
 		"""Ctrl+W : ferme l'onglet ouvert, comme son bouton de fermeture ; un onglet fixe reste ouvert."""
