@@ -249,15 +249,15 @@ def launch_without_database(tmp_path: Path, action: str) -> subprocess.Completed
 	parsers.re(
 		r"je lance « python -m machincast.installation (?P<action>[a-z-]+) » avec une configuration sur la sortie"
 		r" « (?P<output>[^»]+) », l'antenne (?:« (?P<on_air>[^»]+) »|non renseignée)"
-		r"(?:, et les entrées (?P<inputs>«.+»))?$"
+		r"(?:, et les entrées (?P<inputs>«.+»))?(?:, avec le plugin « (?P<plugin>[^»]+) » activé)?$"
 	),
 	target_fixture="command",
 )
 def launch_on_on_air(
-	tmp_path: Path, action: str, output: str, on_air: str | None, inputs: str | None
+	tmp_path: Path, action: str, output: str, on_air: str | None, inputs: str | None, plugin: str | None
 ) -> subprocess.CompletedProcess[str]:
 	"""https://github.com/dascritch/machincast/issues/339 ; les entrées audio,
-	https://github.com/dascritch/machincast/issues/622."""
+	https://github.com/dascritch/machincast/issues/622 ; un plugin activé, https://github.com/dascritch/machincast/issues/822."""
 	document = tomlkit.parse(sample_configuration_path().read_text(encoding="utf-8"))
 	audio = document["audio"]
 	assert isinstance(audio, tomlkit.items.Table)
@@ -271,6 +271,10 @@ def launch_on_on_air(
 			entry.update({"device": device, "name": f"Entrée {index + 1}"})
 			entries.append(entry)
 		audio["inputs"] = entries
+	if plugin is not None:
+		section = tomlkit.table()
+		section["enabled"] = [plugin]
+		document["plugins"] = section
 	configuration = tmp_path / "antenne.toml"
 	configuration.write_text(tomlkit.dumps(document), encoding="utf-8")
 	return launch(action, configuration)

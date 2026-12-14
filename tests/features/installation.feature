@@ -137,6 +137,18 @@ Fonctionnalité: Vérifications de l'installation
 			| dummy      | « carte-1 »    | 1    | d'erreur mentionne | antenne sur la sortie factice : le service de diffusion ne jouerait aucun son ; choisir une autre carte son dans Machin interface, Fichier → Paramètres du service…, page Audio, puis relancer ./install.sh --service |
 			| pulseaudio | « carte-1 »    | 1    | d'erreur mentionne | antenne sur la sortie PulseAudio : le service de diffusion joue par son propre PipeWire ; choisir la sortie PipeWire dans Machin interface, Fichier → Paramètres du service…, page Audio, puis relancer ./install.sh --service |
 
+	Plan du scénario: install.sh --service accepte l'entrée « sortie factice » de PipeWire quand un plugin la permet, et refuse la sortie factice elle-même
+		https://github.com/dascritch/machincast/issues/822 : un plugin qui fait quelque chose de l'antenne sans carte son,
+		comme le stream, déclare virtual_output dans son manifest.
+
+		Quand je lance « python -m machincast.installation on-air » avec une configuration sur la sortie « <sortie> », l'antenne « dummy », avec le plugin « streaming » activé
+		Alors la commande se termine avec le code <code>
+
+		Exemples:
+			| sortie   | code |
+			| pipewire | 0    |
+			| dummy    | 1    |
+
 	Plan du scénario: Sans --service, un service déjà installé se met à jour comme avec --service, ses minuteurs comme ils étaient
 		https://github.com/dascritch/machincast/issues/557 : une mise à jour du poste par ./install.sh, sans
 		--service, mettait à jour le reste, mais laissait le service tel quel s'il semblait à jour, ou demandait de le

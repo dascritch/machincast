@@ -50,6 +50,7 @@ MachinCast l'importe depuis `src/` quand il charge le plugin ; il n'est pas inst
 | `binaries` | Les binaires où il s'accroche : `Machin_player`, `Machin_indexer`, `Machin_interface`, `Machin_webserver`. Il n'est chargé que dans ceux-là. |
 | `requires` | Tout est facultatif : les plugins demandés et leurs versions, les modules Python importables, les programmes du `PATH`, les tables de la base. |
 | `l10n` | Le nom et la description dans chaque langue de MachinCast. |
+| `virtual_output` | Facultatif, faux par défaut : vrai si le plugin fait quelque chose de l'antenne sans carte son, comme un stream. Activé, il autorise l'entrée « Sortie virtuelle (nom du plugin) » de l'antenne, même avec le service de diffusion ([#822](https://github.com/dascritch/machincast/issues/822)). |
 
 Une clé inconnue est refusée, avec sa raison, comme dans `machincast.toml`.
 

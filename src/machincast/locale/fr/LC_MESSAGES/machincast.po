@@ -6774,6 +6774,11 @@ msgid "Dummy output"
 msgstr "Sortie factice"
 
 #: machincast/interface/sound_cards.py
+#, python-brace-format
+msgid "Virtual output ({plugins})"
+msgstr "Sortie virtuelle ({plugins})"
+
+#: machincast/interface/sound_cards.py
 msgid "(to fill in)"
 msgstr "(à renseigner)"
 
@@ -9022,6 +9027,10 @@ msgstr "un manifest est un objet JSON"
 #: machincast/plugins/manifest.py
 msgid "binaries: at least one binary is expected"
 msgstr "binaries : au moins un binaire est attendu"
+
+#: machincast/plugins/manifest.py
+msgid "virtual_output: true or false is expected"
+msgstr "virtual_output : true ou false est attendu"
 
 #: machincast/plugins/manifest.py
 #, python-brace-format

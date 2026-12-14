@@ -138,6 +138,9 @@ class Loaded:
 	"""Le binaire qui les a chargés."""
 	refused: dict[str, list[str]] = field(default_factory=dict)
 	live: Live = field(default_factory=Live)
+	virtual_outputs: list[str] = field(default_factory=list)
+	"""Les plugins chargés qui font quelque chose de l'antenne sans carte son : l'entrée « Sortie virtuelle » de
+	l'antenne est alors permise (https://github.com/dascritch/machincast/issues/822)."""
 
 	def names(self) -> list[str]:
 		names = []
@@ -152,6 +155,18 @@ _active = Loaded()
 def active() -> Loaded:
 	"""Les plugins du binaire, chargés par load ; aucun avant."""
 	return _active
+
+
+def virtual_outputs(configuration: Configuration) -> list[str]:
+	"""Les plugins activés dont le manifest déclare virtual_output, même non chargés : l'installation du service les
+	lit hors d'un binaire (https://github.com/dascritch/machincast/issues/822)."""
+	names = []
+	manifests = _all_manifests(configuration)
+	for name in configuration.plugins.enabled:
+		manifest = manifests.get(name)
+		if (manifest is not None) and (manifest.virtual_output):
+			names.append(name)
+	return names
 
 
 def directory(configuration: Configuration) -> Path:
@@ -484,4 +499,6 @@ def _load_one(
 		return
 	versions[found.name] = str(manifest.version)
 	loaded.plugins.append(plugin)
+	if manifest.virtual_output:
+		loaded.virtual_outputs.append(found.name)
 	log.info(_("plugin “{name}” {version} loaded").format(name=found.name, version=manifest.version))
