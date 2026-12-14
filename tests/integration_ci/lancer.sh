@@ -47,9 +47,9 @@ case "${groupe}" in
 			if ((rang % GROUPES == groupe % GROUPES)); then
 				pytest_module "${module}"
 			fi
-		# integration_ci a son job ; poste, long et release ne se jouent pas ici (tests/README.md).
-		done < <(find tests -name 'test_*.py' -not -path 'tests/integration_ci/*' -not -path 'tests/poste/*' \
-			-not -path 'tests/long/*' -not -path 'tests/release/*' | sort)
+		# integration_ci et contrat ont leur job ; poste, long et release ne se jouent pas ici (tests/README.md).
+		done < <(find tests -name 'test_*.py' -not -path 'tests/integration_ci/*' -not -path 'tests/contrat/*' \
+			-not -path 'tests/poste/*' -not -path 'tests/long/*' -not -path 'tests/release/*' | sort)
 		;;
 esac
 
