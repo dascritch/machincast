@@ -59,6 +59,8 @@ def postgres_harness() -> Iterator[Harness]:
 		owner = psycopg.connect(host=host, port=port, user="test", password="test", dbname=DATABASE, autocommit=True)
 		player = psycopg.connect(host=host, port=port, user="test", password="test", dbname=DATABASE)
 		player.execute("SET ROLE machincast_player")
+		# Valider le SET ROLE : la connexion de production part inactive, sans transaction ouverte par la fixture.
+		player.commit()
 		try:
 
 			def add_bank(name: str, no_repeat: bool) -> int:
