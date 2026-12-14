@@ -49,16 +49,18 @@ class PostgresRepository:
 		randomness: Randomness,
 		excluded_list: frozenset[int],
 		airplay: AirplayRepository,
+		history: History,
 	) -> int | None:
-		return banks.choose_sound(self.connection, bank, instant, randomness, excluded_list, self._history)
+		return banks.choose_sound(self.connection, bank, instant, randomness, excluded_list, history)
 
 	def playable_sound(
 		self,
 		sound: int,
 		instant: datetime,
 		airplay: AirplayRepository,
+		history: History,
 	) -> bool:
-		return banks.playable_sound(self.connection, sound, instant, self._history)
+		return banks.playable_sound(self.connection, sound, instant, history)
 
 	def file_on_record(self, sound: int) -> SoundFileRecord | None:
 		line = queries.file_on_record(self.connection, sound)

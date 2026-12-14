@@ -18,6 +18,7 @@ import pytest
 from machincast.database import apply_migrations
 from machincast.player.airplay_repository import InMemoryRepository as InMemoryAirplay
 from machincast.player.broadcast_types import WITHOUT_DEFECTS, Parameters
+from machincast.player.history import IN_DATABASE
 from machincast.player.rundown import Choice
 from machincast.player.sound_postgres import PostgresRepository
 from machincast.player.sound_repository import InMemoryRepository, SoundRepository
@@ -42,6 +43,8 @@ class Harness:
 	repository: SoundRepository
 	add_sound: AddSound
 	add_bank: Callable[[str], int]
+	expire: Callable[[int], None]
+	"""Le sonore a passé sa fin de diffusion, comme une diffusion close en base."""
 
 
 @pytest.fixture
@@ -74,6 +77,7 @@ def memory_harness() -> Iterator[Harness]:
 		repository=repository,
 		add_sound=add_sound,
 		add_bank=add_bank,
+		expire=repository.expire,
 	)
 
 
@@ -117,10 +121,17 @@ def postgres_harness() -> Iterator[Harness]:
 					)
 				return sound_id
 
+			def expire(sound: int) -> None:
+				owner.execute(
+					"UPDATE sounds SET broadcast_start = '2025-01-01', broadcast_end = '2025-06-01' WHERE id = %s",
+					(sound,),
+				)
+
 			yield Harness(
 				repository=PostgresRepository(player),
 				add_sound=add_sound,
 				add_bank=add_bank,
+				expire=expire,
 			)
 		finally:
 			player.close()
@@ -161,9 +172,24 @@ def test_sonore_jouable_et_choix_dans_banque(harness: Harness) -> None:
 	instant = datetime(2026, 10, 14, 20, 0, 0, tzinfo=UTC)
 	randomness = create_randomness(0)
 
-	assert harness.repository.playable_sound(sound, instant, airplay) is True
-	chosen = harness.repository.choose_sound(bank, instant, randomness, frozenset(), airplay)
+	assert harness.repository.playable_sound(sound, instant, airplay, IN_DATABASE) is True
+	chosen = harness.repository.choose_sound(bank, instant, randomness, frozenset(), airplay, IN_DATABASE)
 	assert chosen == sound
+
+
+def test_sonore_expire_n_est_pas_jouable_ni_choisi(harness: Harness) -> None:
+	"""Un sonore dont la fin de diffusion est passée ne passe pas à l'antenne, ni placé dans un événement, ni tiré
+	dans une banque. Sans ce cas, le chemin des dépôts le laissait passer."""
+	bank = harness.add_bank("Accroche")
+	sound = harness.add_sound("f5", bank=bank)
+	harness.expire(sound)
+	airplay = InMemoryAirplay()
+	instant = datetime(2026, 10, 14, 20, 0, 0, tzinfo=UTC)
+
+	assert harness.repository.playable_sound(sound, instant, airplay, IN_DATABASE) is False
+	assert (
+		harness.repository.choose_sound(bank, instant, create_randomness(0), frozenset(), airplay, IN_DATABASE) is None
+	)
 
 
 def test_lecture_dun_sonore_rend_parametres_et_voie(harness: Harness, tmp_path: Path) -> None:
