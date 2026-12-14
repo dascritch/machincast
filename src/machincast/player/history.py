@@ -26,7 +26,18 @@ from psycopg.rows import TupleRow
 from machincast.conversion import integer_or_none
 from machincast.i18n import N_
 from machincast.player import queries, saving
-from machincast.player.airplay_repository import Expiry, LastPlay, Play, PlayStart
+from machincast.player.airplay_repository import (
+	Expiry as Expiry,
+)
+from machincast.player.airplay_repository import (
+	LastPlay as LastPlay,
+)
+from machincast.player.airplay_repository import (
+	Play as Play,
+)
+from machincast.player.airplay_repository import (
+	PlayStart as PlayStart,
+)
 from machincast.player.expiry import expire
 
 Connection = psycopg.Connection[TupleRow]
