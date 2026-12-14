@@ -19,7 +19,7 @@ import pytest
 from machincast_cartwall import intranet
 from pytest_bdd import given, parsers, scenarios, then, when
 from tests.asgi_client import call
-from tests.test_intranet_api import (
+from tests.intranet.test_intranet_api import (
 	Api,
 	_answer,
 	_json,
@@ -32,7 +32,7 @@ from tests.test_intranet_api import (
 	templated,
 	valid_session,
 )
-from tests.test_plugin_intranet import assets
+from tests.plugins.test_plugin_intranet import assets
 
 from conftest import PLUGIN, Connection, identifier
 from machincast.clock import FixedClock

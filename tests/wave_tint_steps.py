@@ -1,6 +1,6 @@
 """Étapes partagées des scénarios de la forme d'onde teintée (https://github.com/dascritch/machincast/issues/807).
 
-Chargé comme greffon pytest par tests/conftest.py : le cœur (tests/test_wave_tint.py) et le plugin
+Chargé comme greffon pytest par tests/conftest.py : le cœur (tests/interface/test_wave_tint.py) et le plugin
 « rainbow_waveforms » mesurent les mêmes fichiers de sons purs, écrits dans le répertoire temporaire, et regardent la
 même frise, essayée seule, hors de la fenêtre.
 """

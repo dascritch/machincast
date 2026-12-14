@@ -20,6 +20,17 @@ The Gherkin scenarios are written in French (`# language: fr`).
 - The scenarios marked `@release` (pytest marker `release`) do not run with `pytest` nor `bin/Machin dev-test`: slow or with a separate server, they are run before each version, through `pytest -m release`, and after an update of GStreamer or of libsoup ([#278](https://github.com/dascritch/machincast/issues/278), [#208](https://github.com/dascritch/machincast/issues/208), [TROUBLESHOOTING.md](../../../TROUBLESHOOTING.md#scenarios-to-run-before-a-release)).
 - A defect of GStreamer is measured outside the code of MachinCast, with `python -m tests.gstreamer_measures` ([development computer](../developpement/poste.md#measuring-the-hangs-of-gstreamer)), before writing or removing a workaround.
 
+## Test categories
+
+The modules of `tests/` are sorted by family, and three folders gather those that the CI does not run ([`tests/README.md`](../../../tests/README.md), which also lists the known failures).
+
+- `integration_ci/`: run by the CI at each push of a PR (job `decodage` of [`tests-ci.yml`](../../../.github/workflows/tests-ci.yml)), on the GitHub runner, without a sound card.
+- `interface/`, `lecture/`, `indexation/`, `intranet/`, `plugins/` and `socle/`: run by the full suite, started on demand through the manual trigger of the CI, and on a computer.
+- `poste/` and `long/`: outside the CI, on a development computer.
+- `release/`: `pytest -m release`, at the release candidate.
+
+A module that needs a sound card, or that lasts more than one minute, does not go into `integration_ci/`.
+
 ## Which tests to run
 
 What runs depends on the moment ([#408](https://github.com/dascritch/machincast/issues/408)): the full suite lasts several minutes, and most of its scenarios are out of the reach of a ticket.

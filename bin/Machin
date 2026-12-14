@@ -334,14 +334,15 @@ verifier_avec() {
 # section « Qualité » et « Tests » de AGENTS.md, toutes lancées même après un échec.
 # Scénarios toujours lancés avec --scenarios : le style, les catalogues de traduction et la documentation, que tout
 # ticket peut casser, en une dizaine de secondes (https://github.com/dascritch/machincast/issues/408).
-TOUJOURS=(tests/test_base.py tests/test_language.py tests/test_documentation.py tests/test_guide.py)
+TOUJOURS=(tests/socle/test_base.py tests/socle/test_language.py tests/socle/test_documentation.py tests/socle/test_guide.py)
 
 # Module de test d'une fonctionnalité : streams, streams.feature ou tests/features/streams.feature donnent celui qui
 # appelle scenarios("streams.feature"). Échec pour une fonctionnalité inconnue.
 module_de() {
 	local nom="${1##*/}" module
 	nom="${nom%.feature}"
-	for module in tests/test_*.py; do
+	for module in tests/test_*.py tests/*/test_*.py; do
+		[[ -f "${module}" ]] || continue
 		# Un module peut charger plusieurs fonctionnalités : scenarios("a.feature", "b.feature")
 		# (https://github.com/dascritch/machincast/issues/715) ; le nom entier, entre ses guillemets.
 		if grep -E '^scenarios\(' "${module}" | grep -qF "\"${nom}.feature\""; then
