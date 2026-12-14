@@ -68,9 +68,6 @@ LINE_HEIGHT = 22
 GAP = 4
 MINUTES = 24 * 60
 MASK = _("by another event")
-HALF_WIDTH_CYCLE = 4
-"""Le cycle, en semaines, d'une émission qui ne prend que la moitié d'un créneau où elle est seule : une fois toutes les
-4 semaines, l'autre moitié reste à celles des autres semaines (https://github.com/dascritch/machincast/issues/856)."""
 
 
 @dataclass(frozen=True)
@@ -348,14 +345,15 @@ def _day_blocks(index: int, day: date, found: list[Block]) -> list[dict[str, Any
 	drawn = []
 	for block in day_blocks:
 		column, count = places[block]
-		if (count == 1) and (block.entry.get("every_weeks") == HALF_WIDTH_CYCLE):
-			count = 2
+		share = 1 / count
+		if (count == 1) and (block.entry.get("share") is not None):
+			share = float(block.entry["share"])
 		top = _minutes(day, block.start, block.day_start) / MINUTES
 		bottom = _minutes(day, block.end, block.day_start) / MINUTES
 		place = (
 			_percent((index + column / count) / WEEK),
 			_percent(top),
-			_percent(1 / (WEEK * count)),
+			_percent(share / WEEK),
 			_percent(bottom - top),
 		)
 		drawn.append(_drawn(block, place, "hachures"))
@@ -489,8 +487,8 @@ class Exported:
 	skipped: bool = False
 	metadata: tuple[str, ...] = ()
 	link: str = ""
-	every_weeks: int | None = None
-	"""Le nombre de semaines entre deux de ses passages, quand il ne passe qu'une fois par cycle, dans la semaine type
+	share: float | None = None
+	"""La part de la largeur de son créneau que prend son bloc quand il y est seul, 0.5 pour la moitié ; None, toute
 	(https://github.com/dascritch/machincast/issues/856)."""
 
 	def entry(self) -> dict[str, Any]:
@@ -512,7 +510,7 @@ class Exported:
 			"defined": True,
 			"metadata": self.metadata,
 			"link": web_address(self.link),
-			"every_weeks": self.every_weeks,
+			"share": self.share,
 		}
 
 

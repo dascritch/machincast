@@ -39,12 +39,25 @@ def _days(days: list[str]) -> str:
 	return ", ".join(found)
 
 
-def _once_per_cycle(alternation: rotation.Alternation, show: int) -> int | None:
-	"""Le nombre de semaines du cycle, quand l'émission n'y joue qu'une fois (https://github.com/dascritch/machincast/issues/856)."""
-	period = rotation.PERIODS.get(alternation.mode)
+HALF = 0.5
+"""La part d'un créneau qu'une émission prend quand elle n'y passe qu'une fois toutes les 4 semaines : l'autre moitié
+reste libre, pour montrer l'alternance (https://github.com/dascritch/machincast/issues/856)."""
+NARROW_PERIOD = 4
+"""Le cycle, en semaines, d'une émission qui ne prend que la moitié d'un créneau."""
+
+
+def _share(period: int | None) -> float | None:
+	"""La part du créneau d'une émission qui passe une fois par cycle de ce nombre de semaines ; None, toute."""
+	if period == NARROW_PERIOD:
+		return HALF
+	return None
+
+
+def _candidate_share(alternation: rotation.Alternation, show: int) -> float | None:
+	"""La part du créneau d'une émission de l'alternance : celle d'un rang unique d'une rotation de 4 semaines."""
 	if len(rotation.ranks_of(alternation, show)) != 1:
 		return None
-	return period
+	return _share(rotation.PERIODS.get(alternation.mode))
 
 
 def notes(connection: Connection) -> dict[int, EventNote]:
@@ -52,7 +65,7 @@ def notes(connection: Connection) -> dict[int, EventNote]:
 	found: dict[int, EventNote] = {}
 	shared: dict[int, list[str]] = {}
 	rules: dict[int, dict[int, str]] = {}
-	cycles: dict[int, dict[int, int]] = {}
+	shares: dict[int, dict[int, float]] = {}
 	with connection.transaction():
 		lines = queries.alternations(connection)
 	for identifier, name, days, properties in lines:
@@ -61,7 +74,7 @@ def notes(connection: Connection) -> dict[int, EventNote]:
 			rhythm = frequency_label(frequency, _weekday(days))
 			recurrence = t("{days}, {week}").format(days=_days(days), week=rhythm)
 			found[identifier] = EventNote(
-				recurrence=recurrence, rhythm=rhythm, every_weeks=rotation.PERIODS.get(frequency.mode)
+				recurrence=recurrence, rhythm=rhythm, share=_share(rotation.PERIODS.get(frequency.mode))
 			)
 		alternation = rotation.read(properties)
 		if alternation is not None:
@@ -71,11 +84,11 @@ def notes(connection: Connection) -> dict[int, EventNote]:
 				text = t("“{slot}”: {rule}").format(slot=name, rule=own_rule)
 				shared.setdefault(candidate, []).append(text)
 				rules.setdefault(candidate, {})[identifier] = own_rule
-				once = _once_per_cycle(alternation, candidate)
-				if once is not None:
-					cycles.setdefault(candidate, {})[identifier] = once
+				share = _candidate_share(alternation, candidate)
+				if share is not None:
+					shares.setdefault(candidate, {})[identifier] = share
 	for candidate, texts in shared.items():
 		found[candidate] = EventNote(
-			recurrence="; ".join(texts), slots=rules[candidate], slots_every_weeks=cycles.get(candidate, {})
+			recurrence="; ".join(texts), slots=rules[candidate], slots_share=shares.get(candidate, {})
 		)
 	return found

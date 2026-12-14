@@ -977,11 +977,11 @@ def typical_shown(context: Context, datatable: list[list[str]]) -> None:
 	assert shown == datatable[1:], shown
 
 
-@then("elle donne les semaines entre deux passages :")
-def typical_weeks(context: Context, datatable: list[list[str]]) -> None:
+@then("elle donne la part de la largeur du créneau :")
+def typical_share(context: Context, datatable: list[list[str]]) -> None:
 	shown = {}
 	for block in context.blocks:
-		shown[block.event.name] = [block.event.name, str(block.every_weeks or "")]
+		shown[block.event.name] = [block.event.name, str(block.share or "")]
 	assert [shown[line[0]] for line in datatable[1:]] == [list(line) for line in datatable[1:]], shown
 
 

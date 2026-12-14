@@ -258,11 +258,11 @@ Fonctionnalité: Le calendrier : le planning des semaines à venir, exporté pou
 		Et le fichier « planning.html » contient « Les ahuris »
 		Et le fichier « planning.html » ne contient pas « Concert »
 
-	Scénario: En HTML, la semaine type garde la moitié du créneau à une émission qui ne passe qu'une fois toutes les 4 semaines
-		https://github.com/dascritch/machincast/issues/856 : le nombre de semaines entre deux passages, que donnent les plugins,
-		va jusqu'à la grille de l'export ; seule sur son créneau, une émission toutes les 4 semaines n'en prend que la moitié.
+	Scénario: En HTML, la semaine type donne à un bloc seul la part de son créneau que lui donne un plugin
+		https://github.com/dascritch/machincast/issues/856 : la part de largeur que donnent les plugins va jusqu'à la grille
+		de l'export ; le plugin calendrier ne la décide pas.
 
-		Quand la semaine type est exportée avec « Matinale » une fois toutes les 4 semaines, et « Sonia » chaque semaine
+		Quand la semaine type est exportée avec « Matinale » à la moitié de son créneau, et « Sonia » en entier
 		Alors dans le document, « Matinale » occupe 7.1429 % de la largeur de la grille, et « Sonia » 14.2857 %
 
 	Scénario: Un jour qui commence à 4 h : la semaine type part aussi de 04:00

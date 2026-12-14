@@ -115,7 +115,7 @@ def _exported(session: Session, options: Options) -> Exported:
 		colour=colour,
 		skipped=session.cancelled,
 		metadata=tuple(values),
-		every_weeks=session.every_weeks,
+		share=session.share,
 	)
 
 

@@ -1,4 +1,4 @@
-"""Scénarios de la semaine type exportée en grille horaire (https://github.com/dascritch/machincast/issues/856).
+"""Scénarios de la part de largeur d'un bloc de la semaine type exportée en grille horaire (https://github.com/dascritch/machincast/issues/856).
 
 Sans base de données : des sessions exportées, que hour_grid.typical_week dessine.
 """
@@ -13,16 +13,11 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from machincast.webserver import hour_grid
 from machincast.webserver.hour_grid import Exported
 
-scenarios("hour_grid_alternation.feature")
+scenarios("hour_grid_share.feature")
 
 PARIS = ZoneInfo("Europe/Paris")
 TUESDAY = 1
-CYCLES = {
-	"une fois toutes les 4 semaines": 4,
-	"une fois toutes les 3 semaines": 3,
-	"une fois toutes les 2 semaines": 2,
-	"aucun cycle": None,
-}
+SHARES = {"0.5": 0.5, "0.25": 0.25, "aucune": None}
 
 
 class Export:
@@ -46,9 +41,9 @@ def typical_week_from(export: Export, first: str) -> None:
 
 
 @when(
-	parsers.parse("« {name} » est exportée le mardi de {start} à {end}, avec {cycle}"),
+	parsers.parse("« {name} » est exportée le mardi de {start} à {end}, avec la part {share}"),
 )
-def exported(export: Export, name: str, start: str, end: str, cycle: str) -> None:
+def exported(export: Export, name: str, start: str, end: str, share: str) -> None:
 	day = date.fromordinal(export.first.toordinal() + TUESDAY)
 	begin = datetime.fromisoformat(f"{day.isoformat()}T{start}:00").replace(tzinfo=PARIS)
 	finish = datetime.fromisoformat(f"{day.isoformat()}T{end}:00").replace(tzinfo=PARIS)
@@ -59,7 +54,7 @@ def exported(export: Export, name: str, start: str, end: str, cycle: str) -> Non
 			priority="show",
 			start=begin,
 			end=finish,
-			every_weeks=CYCLES[cycle],
+			share=SHARES[share],
 		)
 	)
 

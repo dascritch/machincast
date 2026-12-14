@@ -403,19 +403,17 @@ def box_tooltip(context: Context, label: str, tooltip: str) -> None:
 	raise AssertionError(label)
 
 
-# ─── Semaine type, une émission toutes les 4 semaines (https://github.com/dascritch/machincast/issues/856) ───
+# ─── Semaine type, la part du créneau que donne un plugin (https://github.com/dascritch/machincast/issues/856) ───
 
 
 @when(
-	parsers.parse(
-		"la semaine type est exportée avec « {slow} » une fois toutes les 4 semaines, et « {weekly} » chaque semaine"
-	),
+	parsers.parse("la semaine type est exportée avec « {slow} » à la moitié de son créneau, et « {weekly} » en entier"),
 	target_fixture="exported_document",
 )
 def typical_exported(slow: str, weekly: str) -> str:
 	days = planning.typical_days()
 	sessions = []
-	for rank, (name, every_weeks) in enumerate(((slow, 4), (weekly, None))):
+	for rank, (name, share) in enumerate(((slow, 0.5), (weekly, None))):
 		day = days[rank]
 		sessions.append(
 			planning.Session(
@@ -425,7 +423,7 @@ def typical_exported(slow: str, weekly: str) -> str:
 				internal_name=name,
 				public_name=None,
 				priority="show",
-				every_weeks=every_weeks,
+				share=share,
 			)
 		)
 	options = planning.Options(first=days[0], last=days[-1], layout=planning.TYPICAL, format=planning.HTML)
