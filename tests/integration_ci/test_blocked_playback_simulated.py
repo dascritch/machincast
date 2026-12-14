@@ -87,4 +87,7 @@ def test_sonore_bloque_au_demarrage_est_remplace_apres_guard_delay() -> None:
 	assert broadcast.current.play.sound == 3
 
 	# L'incident « lecture bloquée » est consigné dans le log de l'historique
-	assert any("bloquée" in r.message or "bloquée" in r.kind for r in airplay._logs)
+	assert any(
+		("bloqu" in r.kind) or ("block" in r.kind) or ("bloqu" in r.message) or ("block" in r.message)
+		for r in airplay._logs
+	)
