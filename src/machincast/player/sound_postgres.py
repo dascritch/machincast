@@ -1,0 +1,80 @@
+"""Adaptateur PostgreSQL du port des sonores (https://github.com/dascritch/machincast/issues/772).
+
+Façade : il délègue aux fonctions existantes (machincast.player.banks, queries),
+sans changer le SQL.
+"""
+
+from collections.abc import Generator
+from contextlib import contextmanager
+from datetime import datetime
+from typing import Any
+
+import psycopg
+from psycopg.rows import TupleRow
+
+from machincast.conversion import integer_or_none
+from machincast.player import banks, queries
+from machincast.player.airplay_repository import AirplayRepository
+from machincast.player.history import HistoryInDatabase
+from machincast.player.sound_repository import SoundFileRecord, SoundHealth
+from machincast.randomness import Randomness
+
+
+class PostgresRepository:
+	"""Adaptateur PostgreSQL pour SoundRepository."""
+
+	def __init__(self, connection: psycopg.Connection[TupleRow]) -> None:
+		self.connection = connection
+		self._history = HistoryInDatabase()
+
+	@contextmanager
+	def transaction(self) -> Generator[None]:
+		with self.connection.transaction():
+			yield
+
+	def choose_sound(
+		self,
+		bank: int,
+		instant: datetime,
+		randomness: Randomness,
+		excluded_list: frozenset[int],
+		airplay: AirplayRepository,
+	) -> int | None:
+		return banks.choose_sound(self.connection, bank, instant, randomness, excluded_list, self._history)
+
+	def playable_sound(
+		self,
+		sound: int,
+		instant: datetime,
+		airplay: AirplayRepository,
+	) -> bool:
+		return banks.playable_sound(self.connection, sound, instant, self._history)
+
+	def file_on_record(self, sound: int) -> SoundFileRecord | None:
+		line = queries.file_on_record(self.connection, sound)
+		if line is None:
+			return None
+		modified = line[1] if isinstance(line[1], datetime) else None
+		return SoundFileRecord(
+			location=str(line[0]) if line[0] is not None else None,
+			modified_at=modified,
+			size=integer_or_none(line[2]),
+		)
+
+	def health(self, sound: int) -> SoundHealth | None:
+		line = queries.health(self.connection, sound)
+		if line is None:
+			return None
+		sound_type, state, location, last = line
+		return SoundHealth(
+			sound_type=str(sound_type),
+			state=str(state),
+			location=str(location) if location is not None else None,
+			last=bool(last) if last is not None else None,
+		)
+
+	def sound_properties(self, sound: int) -> dict[str, Any]:
+		line = queries.sound_properties(self.connection, sound)
+		if (line is not None) and (isinstance(line[0], dict)):
+			return dict(line[0])
+		return {}

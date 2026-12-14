@@ -1,0 +1,152 @@
+"""Suite de contrat du dépôt des sonores (https://github.com/dascritch/machincast/issues/772).
+
+Une seule suite, jouée sur les deux adaptateurs : le dépôt en mémoire et PostgresRepository, contre un vrai PostgreSQL
+lancé par Testcontainers, avec les migrations et les rôles, et la lecture endossant machincast_player comme en
+production. Un poste sans Docker ignore la suite PostgreSQL, avec un message ; jamais un échec.
+"""
+
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
+from datetime import UTC, datetime
+
+import psycopg
+import pytest
+
+from machincast.database import apply_migrations
+from machincast.player.airplay_repository import InMemoryRepository as InMemoryAirplay
+from machincast.player.sound_postgres import PostgresRepository
+from machincast.player.sound_repository import InMemoryRepository, SoundRepository
+from machincast.randomness import create_randomness
+
+POSTGRES_IMAGE = "postgres:18"
+"""Version majeure de PostgreSQL d'Ubuntu 26.04, la cible de MachinCast."""
+DATABASE = "contrat_sounds"
+ABSENT = 999_999
+
+
+@dataclass
+class Harness:
+	"""Un adaptateur et les méthodes pour peupler ses données."""
+
+	repository: SoundRepository
+	add_sound: Callable[[str, int | None], int]
+	add_bank: Callable[[str], int]
+
+
+@pytest.fixture
+def memory_harness() -> Iterator[Harness]:
+	repository = InMemoryRepository()
+	sound_ids = iter(range(1, 1000))
+	bank_ids = iter(range(1, 1000))
+
+	def add_sound(name: str, bank: int | None = None) -> int:
+		sound_id = next(sound_ids)
+		repository.add_sound(sound_id, location=f"/path/{name}.flac", bank=bank)
+		return sound_id
+
+	def add_bank(_name: str) -> int:
+		return next(bank_ids)
+
+	yield Harness(
+		repository=repository,
+		add_sound=add_sound,
+		add_bank=add_bank,
+	)
+
+
+@pytest.fixture
+def postgres_harness() -> Iterator[Harness]:
+	testcontainers = pytest.importorskip("testcontainers.postgres", reason="testcontainers non installé")
+	try:
+		container = testcontainers.PostgresContainer(POSTGRES_IMAGE, username="test", password="test", dbname=DATABASE)
+		container.start()
+	except Exception as error:
+		pytest.skip(f"Docker indisponible, suite de contrat PostgreSQL ignorée : {error}")
+	try:
+		host = container.get_container_host_ip()
+		port = int(container.get_exposed_port(5432))
+		apply_migrations(f"postgresql+psycopg://test:test@{host}:{port}/{DATABASE}")
+		owner = psycopg.connect(host=host, port=port, user="test", password="test", dbname=DATABASE, autocommit=True)
+		player = psycopg.connect(host=host, port=port, user="test", password="test", dbname=DATABASE)
+		player.execute("SET ROLE machincast_player")
+		try:
+
+			def add_bank(name: str) -> int:
+				row = owner.execute(
+					"INSERT INTO banks (internal_name, mode) VALUES (%s, 'random') RETURNING id",
+					(name,),
+				).fetchone()
+				assert row is not None
+				return int(row[0])
+
+			def add_sound(name: str, bank: int | None = None) -> int:
+				row = owner.execute(
+					"INSERT INTO sounds (type, location, state, duration) "
+					"VALUES ('file', %s, 'active', '60 s') RETURNING id",
+					(f"/path/{name}.flac",),
+				).fetchone()
+				assert row is not None
+				sound_id = int(row[0])
+				if bank is not None:
+					owner.execute(
+						"INSERT INTO bank_sounds (bank_id, sound_id, position) VALUES (%s, %s, 1)",
+						(bank, sound_id),
+					)
+				return sound_id
+
+			yield Harness(
+				repository=PostgresRepository(player),
+				add_sound=add_sound,
+				add_bank=add_bank,
+			)
+		finally:
+			player.close()
+			owner.close()
+	finally:
+		container.stop()
+
+
+@pytest.fixture(params=["memoire", "postgresql"])
+def harness(request: pytest.FixtureRequest) -> Harness:
+	if request.param == "memoire":
+		return request.getfixturevalue("memory_harness")
+	return request.getfixturevalue("postgres_harness")
+
+
+def test_sonore_absent_ne_rend_rien(harness: Harness) -> None:
+	assert harness.repository.file_on_record(ABSENT) is None
+	assert harness.repository.health(ABSENT) is None
+
+
+def test_sonore_enregistre_rend_ses_informations_et_sa_sante(harness: Harness) -> None:
+	sound = harness.add_sound("f1")
+
+	file_record = harness.repository.file_on_record(sound)
+	assert file_record is not None
+	assert file_record.location == "/path/f1.flac"
+
+	health = harness.repository.health(sound)
+	assert health is not None
+	assert health.sound_type == "file"
+	assert health.state == "active"
+
+
+def test_sonore_jouable_et_choix_dans_banque(harness: Harness) -> None:
+	bank = harness.add_bank("Accroche")
+	sound = harness.add_sound("f2", bank=bank)
+	airplay = InMemoryAirplay()
+	instant = datetime(2026, 10, 14, 20, 0, 0, tzinfo=UTC)
+	randomness = create_randomness(0)
+
+	assert harness.repository.playable_sound(sound, instant, airplay) is True
+	chosen = harness.repository.choose_sound(bank, instant, randomness, frozenset(), airplay)
+	assert chosen == sound
+
+
+def test_transaction_sur_sound_repository(harness: Harness) -> None:
+	sound = harness.add_sound("f3")
+
+	with harness.repository.transaction():
+		file_record = harness.repository.file_on_record(sound)
+		assert file_record is not None
+		assert file_record.location == "/path/f3.flac"
