@@ -34,7 +34,7 @@ from machincast.conversion import boolean_or_none, integer_or_none, text_or_none
 from machincast.i18n import N_, _, logged
 from machincast.player import queries
 from machincast.player.broadcast import Broadcast
-from machincast.player.engine import DeadAir, PlaybackTrack, TrackOptions, TrackState
+from machincast.player.engine import GUARD_DELAY, DeadAir, PlaybackTrack, TrackOptions, TrackState
 from machincast.player.expiry import KIND as EXPIRED_SOUND
 from machincast.player.expiry import Expiry, _cause
 from machincast.player.history import IN_DATABASE, LastPlay
@@ -153,16 +153,36 @@ class SimulatedTrack:
 		return 1.0
 
 
-class SimulatedEngine:
-	"""Moteur sans sortie audio : aucune voie GStreamer n'est créée."""
+class BlockedTrack(SimulatedTrack):
+	"""Voie dont la position n'avance pas et qui se bloque après GUARD_DELAY."""
 
-	def __init__(self, clock: FixedClock) -> None:
+	def position(self) -> timedelta:
+		return timedelta(0)
+
+	def handle(self) -> None:
+		pass
+
+	def blocked(self) -> bool:
+		return (self.state == "playing") and (self.clock.now() - self.start >= GUARD_DELAY)
+
+
+class InMemoryAudioStub:
+	"""Moteur sans sortie audio : aucune voie GStreamer n'est créée (AudioPort en mémoire)."""
+
+	def __init__(self, clock: FixedClock, blocked_sound: str | None = None) -> None:
 		self.clock = clock
+		self.blocked_sound = blocked_sound
+		self.blocked_done = False
 		self._tracks: list[SimulatedTrack] = []
 
 	def play(self, path: Path | str, duration: timedelta | None, options: TrackOptions | None = None) -> PlaybackTrack:
 		"""La durée d'un sonore rogné est déjà sans ses silences : le décalage ne change rien à la voie simulée."""
-		track = SimulatedTrack(self.clock, duration)
+		track: SimulatedTrack
+		if (self.blocked_sound is not None) and (self.blocked_sound in str(path)) and (not self.blocked_done):
+			self.blocked_done = True
+			track = BlockedTrack(self.clock, duration)
+		else:
+			track = SimulatedTrack(self.clock, duration)
 		self._tracks.append(track)
 		return track
 
@@ -190,6 +210,10 @@ class SimulatedEngine:
 			if (end := track.planned_end()) is not None:
 				deadlines.append(end)
 		return deadlines
+
+
+SimulatedEngine = InMemoryAudioStub
+"""Alias de transition (https://github.com/dascritch/machincast/issues/772)."""
 
 
 # ─── Historique en mémoire ─────────────────────────────────

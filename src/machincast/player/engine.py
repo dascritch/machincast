@@ -711,7 +711,7 @@ class PlaybackTrack(Protocol):
 	def switched(self) -> list[tuple[str, str, str]]: ...
 
 
-class Engine(Protocol):
+class AudioPort(Protocol):
 	"""Ce que la diffusion attend du moteur : AudioEngine, ou le moteur simulé de la simulation."""
 
 	def play(
@@ -723,6 +723,10 @@ class Engine(Protocol):
 	def cut(self) -> None: ...
 
 	def shut_down(self) -> None: ...
+
+
+Engine = AudioPort
+"""Alias de transition (https://github.com/dascritch/machincast/issues/772)."""
 
 
 class AudioEngine:
