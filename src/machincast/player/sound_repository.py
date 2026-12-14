@@ -18,7 +18,7 @@ from collections.abc import Generator
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING, Any, Protocol, cast
+from typing import TYPE_CHECKING, Any, Protocol
 
 from machincast.player.airplay_repository import AirplayRepository
 from machincast.player.history import IN_DATABASE
@@ -26,8 +26,6 @@ from machincast.randomness import Randomness
 
 if TYPE_CHECKING:
 	from pathlib import Path
-
-	from psycopg import Connection
 
 	from machincast.configuration import Crossfades
 	from machincast.player.broadcast_types import Parameters
@@ -171,6 +169,7 @@ class InMemoryRepository:
 
 	@contextmanager
 	def transaction(self) -> Generator[None]:
+		"""Une copie des données, rendue si le bloc lève une exception : l'annulation d'une transaction."""
 		saved_sounds = copy.deepcopy(self._sounds)
 		saved_health = copy.deepcopy(self._health)
 		saved_properties = copy.deepcopy(self._properties)
@@ -201,7 +200,7 @@ class InMemoryRepository:
 	) -> None:
 		self._sounds[sound] = SoundFileRecord(location=location)
 		self._health[sound] = SoundHealth(sound_type="file", state="active", location=location, last=True)
-		self._properties[sound] = properties or {}
+		self._properties[sound] = (properties) or ({})
 		if bank is not None:
 			self._bank_sounds.setdefault(bank, []).append(sound)
 
@@ -214,17 +213,23 @@ class InMemoryRepository:
 		airplay: AirplayRepository,
 		history: History,
 	) -> int | None:
-		candidates = [
-			s for s in self._bank_sounds.get(bank, []) if (s not in excluded_list) and (s not in self._expired)
-		]
+		"""Le premier sonore jouable de la banque qui n'a pas encore été joué ou prévu ; quand il n'en reste plus, le
+		cycle reprend au premier jouable. None si la banque n'a rien de jouable."""
+		candidates = []
+		for sound in self._bank_sounds.get(bank, []):
+			if (sound not in excluded_list) and (sound not in self._expired):
+				candidates.append(sound)
 		if not candidates:
 			return None
-		# Sans connexion, l'historique ne lit que ce qui lui a été passé (passages prévus) : le cycle de la banque
-		# évite les sonores déjà joués ou prévus, et reprend au début quand il ne reste rien.
-		# La base n'est pas lue sans connexion : l'historique de la base ne compte alors aucun passage.
-		played = set() if history is IN_DATABASE else set(history.played_via_bank(cast("Connection", None), bank))
-		remaining = [s for s in candidates if s not in played]
-		return (remaining or candidates)[0]
+		# Sans connexion, l'historique ne lit que ce qui lui a été passé (passages prévus) ; la base n'est pas lue, et
+		# l'historique de la base ne compte alors aucun passage.
+		played: set[int] = set()
+		if history is not IN_DATABASE:
+			played = set(history.played_via_bank(None, bank))
+		for sound in candidates:
+			if sound not in played:
+				return sound
+		return candidates[0]
 
 	def playable_sound(
 		self,

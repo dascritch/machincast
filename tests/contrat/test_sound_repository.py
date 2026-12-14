@@ -63,7 +63,7 @@ def memory_harness() -> Iterator[Harness]:
 
 	def add_sound(name: str, bank: int | None = None, location: str | None = None) -> int:
 		sound_id = next(sound_ids)
-		path = location or f"/path/{name}.flac"
+		path = (location) or (f"/path/{name}.flac")
 		repository.add_sound(sound_id, location=path, bank=bank)
 		# Ce que la base saurait du sonore : une durée de 60 s, sans crossfade.
 		repository.set_play_parameters(
@@ -88,7 +88,10 @@ def memory_harness() -> Iterator[Harness]:
 
 	def add_listed_file(event: int, sound: int) -> None:
 		record = repository.file_on_record(sound)
-		repository.add_listed_file(event, sound, record.location if record is not None else None)
+		location = None
+		if record is not None:
+			location = record.location
+		repository.add_listed_file(event, sound, location)
 
 	yield Harness(
 		repository=repository,
@@ -131,7 +134,7 @@ def postgres_harness() -> Iterator[Harness]:
 				row = owner.execute(
 					"INSERT INTO sounds (type, location, state, duration) "
 					"VALUES ('file', %s, 'active', '60 s') RETURNING id",
-					(location or f"/path/{name}.flac",),
+					((location) or (f"/path/{name}.flac"),),
 				).fetchone()
 				assert row is not None
 				sound_id = int(row[0])

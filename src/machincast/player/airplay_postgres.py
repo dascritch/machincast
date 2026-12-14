@@ -39,6 +39,7 @@ class PostgresRepository:
 		origin: str | None = None,
 		api_user: str | None = None,
 	) -> None:
+		"""Ajoute une ligne au log, par l'historique de la diffusion ; sans instant, l'heure du serveur PostgreSQL."""
 		self._history.record(
 			self.connection,
 			level,

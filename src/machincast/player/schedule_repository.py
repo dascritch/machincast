@@ -86,6 +86,7 @@ class InMemoryRepository:
 
 	@contextmanager
 	def transaction(self) -> Generator[None]:
+		"""Une copie des données, rendue si le bloc lève une exception : l'annulation d'une transaction."""
 		saved_marked = copy.deepcopy(self.marked)
 		saved_events = copy.deepcopy(self._events)
 		saved_items = copy.deepcopy(self._items)
@@ -140,7 +141,9 @@ class InMemoryRepository:
 
 	def sequence_and_bank_names(self, sequence_id: int, bank_id: int | None) -> tuple[str, str | None] | None:
 		seq = self._sequence_names.get(sequence_id, str(sequence_id))
-		bank = self._bank_names.get(bank_id) if bank_id is not None else None
+		bank = None
+		if bank_id is not None:
+			bank = self._bank_names.get(bank_id)
 		return (seq, bank)
 
 	def event_public_name(self, event_id: int) -> str | None:

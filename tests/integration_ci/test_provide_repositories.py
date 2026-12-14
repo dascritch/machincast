@@ -55,6 +55,9 @@ def provide(
 	history: History | None = None,
 	excluded: frozenset[int] = frozenset(),
 ) -> int | None:
+	used: History = cast(History, SansHistorique())
+	if history is not None:
+		used = history
 	return _provide(
 		None,
 		sound,
@@ -62,7 +65,7 @@ def provide(
 		INSTANT,
 		create_randomness(0),
 		excluded,
-		history if history is not None else cast(History, SansHistorique()),
+		used,
 		sound_repository=repository,
 		airplay_repository=InMemoryAirplay(),
 	)
