@@ -665,6 +665,11 @@ def _type_expression() -> tuple[str, list[object]]:
 	return f"CASE {' '.join(parts)} ELSE s.type::text END", values
 
 
+SEARCH_ROWS = 500
+"""Les lignes qu'une recherche lit d'un coup, dans l'onglet Sonores avec un filtre comme dans l'onglet Recherche : les
+suivantes se lisent en descendant (https://github.com/dascritch/machincast/issues/857)."""
+
+
 class PagedSounds(QAbstractTableModel):
 	"""Les sonores de la liste, lus par pages de preferences.table_rows, triés et filtrés par la base : la vue lit la
 	page suivante en arrivant au bas de la table (canFetchMore, fetchMore). Trier ou filtrer relit la première page.
@@ -770,12 +775,16 @@ class PagedSounds(QAbstractTableModel):
 		self._read = True
 		self.endResetModel()
 
+	def _rows(self) -> int:
+		"""Les lignes d'une page : celles des fiches, ou, avec un filtre, SEARCH_ROWS."""
+		if self._text != "":
+			return SEARCH_ROWS
+		return preferences.table_rows()
+
 	def _page(self, offset: int) -> list[Line]:
 		where, values = self._filter()
 		order, order_values = self._ordering()
-		rows = queries.sound_page(
-			self.connection, where, [*values, *order_values], order, preferences.table_rows(), offset
-		)
+		rows = queries.sound_page(self.connection, where, [*values, *order_values], order, self._rows(), offset)
 		page = []
 		for row in rows:
 			page.append(sound_line(row))
@@ -792,7 +801,7 @@ class PagedSounds(QAbstractTableModel):
 			# L'ordre est avant le filtre dans la requête, et ses paramètres aussi.
 			[*order_values, *values],
 			order,
-			preferences.table_rows(),
+			self._rows(),
 			self._lines[-1].identifier,
 			len(self._lines),
 		)

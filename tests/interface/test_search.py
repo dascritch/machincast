@@ -5,15 +5,16 @@ Les étapes de la fenêtre, des onglets et des éléments en base sont dans test
 """
 
 import psycopg
-import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QCompleter
 from pytest_bdd import given, parsers, scenarios, then, when
+from pytestqt.qtbot import QtBot
 
-from machincast.interface import columns, search
+from machincast.interface import columns
 from machincast.interface.search import SearchScreen
 from machincast.interface.tab_manager import ACTIVE_TAB_KEY, TAB_KEY
 from tests.interface_steps import NAME, Context, window
+from tests.waiting import settle
 
 scenarios("search.feature")
 
@@ -51,19 +52,25 @@ def lines(interface: Context) -> list[list[str]]:
 def numbered_sounds(empty_database: Connection, count: int, first: str, last: str) -> None:
 	prefix = first.rsplit(" ", 1)[0]
 	assert last == f"{prefix} {count:02d}"
-	for number in range(1, count + 1):
-		empty_database.execute(
-			"INSERT INTO sounds (type, location, title, state) VALUES ('file', %s, %s, 'active')",
-			(f"/srv/spots/{number:02d}.flac", f"{prefix} {number:02d}"),
-		)
-
-
-@given(parsers.parse("une table de résultats limitée à {limit:d} lignes"))
-def limit(monkeypatch: pytest.MonkeyPatch, limit: int) -> None:
-	monkeypatch.setattr(search, "LIMIT", limit)
+	empty_database.execute(
+		"INSERT INTO sounds (type, location, title, state)"
+		" SELECT 'file', '/srv/spots/' || n || '.flac', %s || ' ' || CASE WHEN n < 10 THEN '0' || n ELSE n::text END,"
+		" 'active'"
+		" FROM generate_series(1, %s) n",
+		(prefix, count),
+	)
 
 
 # ─── Quand ─────────────────────────────────────────────────
+
+
+@when("je descends au bas de la table des résultats")
+def results_to_bottom(interface: Context, qtbot: QtBot) -> None:
+	"""La table lit la page suivante en arrivant au bas de ses lignes (https://github.com/dascritch/machincast/issues/857)."""
+	settle(qtbot)
+	bar = screen(interface).table.verticalScrollBar()
+	bar.setValue(bar.maximum())
+	settle(qtbot)
 
 
 @when(parsers.parse("je tape « {text} » dans le champ de recherche"))
@@ -88,6 +95,19 @@ def added_bank(empty_database: Connection, name: str) -> None:
 
 
 # ─── Alors ─────────────────────────────────────────────────
+
+
+@then(parsers.parse("la table des résultats a {count:d} lignes"))
+def result_lines(interface: Context, count: int) -> None:
+	assert screen(interface).model.rowCount() == count
+
+
+@then(parsers.parse("la table des résultats a {count:d} lignes, sans doublon"))
+def result_lines_without_duplicates(interface: Context, count: int) -> None:
+	names = []
+	for line in lines(interface):
+		names.append(line[1])
+	assert (len(names), len(set(names))) == (count, count)
 
 
 @then("le champ de recherche a le focus")
