@@ -12,9 +12,10 @@ Deux adaptateurs le réalisent, et la même suite de contrat (tests/contrat) les
 Ce module n'importe ni psycopg ni la base : il se charge seul.
 """
 
+import copy
 import uuid
-from collections.abc import Collection
-from contextlib import AbstractContextManager
+from collections.abc import Collection, Generator
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
@@ -174,3 +175,151 @@ class AirplayRepository(Protocol):
 	def played_files(self, event: int, since: datetime, until: datetime | None) -> list[int]:
 		"""Fichiers joués par l'événement dans l'intervalle donné, du plus ancien au plus récent."""
 		...
+
+
+@dataclass
+class PlayRecord:
+	"""Enregistrement interne d'un passage en mémoire."""
+
+	play: Play
+	end: datetime | None = None
+	cut: bool = False
+	error: str | None = None
+	kind: str = "interrupted playback"
+
+
+class InMemoryRepository:
+	"""Adaptateur en mémoire de l'historique et du log.
+
+	Il simule les écritures et lectures en mémoire sans base de données.
+	La transaction crée une copie de sauvegarde et restaure l'état en cas d'exception (rollback).
+	"""
+
+	def __init__(self) -> None:
+		self._plays: list[PlayRecord] = []
+		self._logs: list[LogRecord] = []
+
+	@contextmanager
+	def transaction(self) -> Generator[None]:
+		saved_plays = copy.deepcopy(self._plays)
+		saved_logs = copy.deepcopy(self._logs)
+		try:
+			yield
+		except Exception:
+			self._plays = saved_plays
+			self._logs = saved_logs
+			raise
+
+	def record(
+		self,
+		level: str,
+		kind: str,
+		message: str,
+		instant: datetime | None = None,
+		sound: int | None = None,
+		bank: int | None = None,
+		event: int | None = None,
+		origin: str | None = None,
+		api_user: str | None = None,
+	) -> None:
+		entry_instant = instant or datetime.now()
+		self._logs.append(
+			LogRecord(
+				level=level,
+				kind=kind,
+				message=message,
+				instant=entry_instant,
+				sound=sound,
+				bank=bank,
+				event=event,
+				origin=origin,
+				api_user=api_user,
+			)
+		)
+
+	def begin_play(self, start: PlayStart) -> Play:
+		play = Play.of(start)
+		self._plays.append(PlayRecord(play=play))
+		return play
+
+	def finish_play(
+		self,
+		play: Play,
+		instant: datetime,
+		*,
+		cut: bool = False,
+		error: str | None = None,
+		kind: str = "interrupted playback",
+	) -> None:
+		for record in reversed(self._plays):
+			if record.play.id == play.id:
+				record.end = instant
+				record.cut = cut
+				record.error = error
+				record.kind = kind
+				break
+
+	def close_unfinished(self, instant: datetime) -> None:
+		for record in self._plays:
+			if record.end is None:
+				record.end = instant
+
+	def expire(self, instant: datetime, sound: int | None = None) -> list[Expiry]:
+		return []
+
+	def last_play(self) -> LastPlay | None:
+		if not self._plays:
+			return None
+		last = self._plays[-1].play
+		return LastPlay(
+			id=last.id,
+			bank=last.bank,
+			start=last.start,
+			event=last.event,
+			item=last.item,
+			item_sequence=last.item_sequence,
+		)
+
+	def last_item(self, event: int, since: datetime | None) -> int | None:
+		for record in reversed(self._plays):
+			if (record.play.event == event) and ((since is None) or (record.play.start >= since)):
+				return record.play.item
+		return None
+
+	def last_play_of_banks(self, banks: Collection[int]) -> datetime | None:
+		bank_set = set(banks)
+		latest: datetime | None = None
+		for record in self._plays:
+			if (
+				(record.play.bank is not None)
+				and (record.play.bank in bank_set)
+				and ((latest is None) or (record.play.start > latest))
+			):
+				latest = record.play.start
+		return latest
+
+	def plays(self, sounds: Collection[int]) -> dict[int, int]:
+		sound_set = set(sounds)
+		counts: dict[int, int] = {s: 0 for s in sound_set}
+		for record in self._plays:
+			if record.play.sound in counts:
+				counts[record.play.sound] += 1
+		return counts
+
+	def played_via_bank(self, bank: int) -> list[int]:
+		result: list[int] = []
+		for record in reversed(self._plays):
+			if record.play.bank == bank:
+				result.append(record.play.sound)
+		return result
+
+	def played_files(self, event: int, since: datetime, until: datetime | None) -> list[int]:
+		result: list[int] = []
+		for record in self._plays:
+			if (
+				(record.play.event == event)
+				and (record.play.start >= since)
+				and ((until is None) or (record.play.start < until))
+			):
+				result.append(record.play.sound)
+		return result
