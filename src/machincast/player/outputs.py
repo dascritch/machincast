@@ -136,13 +136,9 @@ def shown_text(
 ) -> str:
 	"""Ce que la sortie publique affiche d'un passage, passé ou à venir : l'artiste et le titre, sauf s'ils sont
 	masqués ; sinon le nom public, sinon le texte public de la configuration."""
-	if not hides(hidings, default=metadata.hide):
-		part_list = []
-		for part in (artist, title):
-			if part:
-				part_list.append(part)
-		if part_list:
-			return " – ".join(part_list)
+	text = " – ".join(filter(None, (artist, title)))
+	if (not hides(hidings, default=metadata.hide)) and (text):
+		return text
 	return (public_name) or (metadata.public_text)
 
 
