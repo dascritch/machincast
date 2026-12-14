@@ -50,6 +50,8 @@ jobs:
         with:
           report_paths: rapports/*.xml
           check_name: Rapport · Décodage GStreamer
+          # Le check ne montre que des annotations : une par test, réussi compris, à son fichier et sa ligne.
+          annotate_notice: true
           # Chaque test, réussi, ignoré ou en échec, une ligne par test, groupée par fichier.
           detailed_summary: true
           include_passed: true
@@ -89,6 +91,8 @@ jobs:
         with:
           report_paths: rapports/*.xml
           check_name: Rapport · Contrat de l'ordonnanceur
+          # Le check ne montre que des annotations : une par test, réussi compris, à son fichier et sa ligne.
+          annotate_notice: true
           # Chaque test, réussi, ignoré ou en échec, une ligne par test, groupée par fichier.
           detailed_summary: true
           include_passed: true

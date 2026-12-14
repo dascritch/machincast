@@ -82,6 +82,14 @@ def test_le_rapport_publie_liste_chaque_test_par_son_fichier() -> None:
 		assert "group_suite: true" in bloc, nom
 
 
+def test_le_check_des_jobs_de_pr_annote_chaque_test_a_son_fichier() -> None:
+	"""Le check ne montre que des annotations ; la suite complète, des milliers de tests, garde son tableau au résumé du run."""
+	blocs = _blocks_of_jobs(WORKFLOW.read_text(encoding="utf-8"))
+	for nom in ("decodage", "contrat"):
+		assert "annotate_notice: true" in blocs[nom], nom
+	assert "annotate_notice: true" not in blocs["suite"]
+
+
 def test_chaque_job_de_tests_garde_ses_rapports_en_artefact() -> None:
 	blocs = _blocks_of_jobs(WORKFLOW.read_text(encoding="utf-8"))
 	for nom, bloc in blocs.items():

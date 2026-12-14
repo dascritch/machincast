@@ -33,8 +33,10 @@ Les modules de `tests/` sont rangés par famille, et trois dossiers rassemblent 
 Un module qui réclame une carte son, ou qui dure plus d'une minute, n'entre pas dans `integration_ci/`.
 
 Chaque job de la CI publie un rapport des tests au format JUnit ([#846](https://github.com/dascritch/machincast/issues/846)).
-Sur la PR, un check « Rapport · <job> » donne le nombre de tests réussis, échoués et ignorés, puis chaque test, par son titre, groupé par fichier, avec son résultat et sa durée ; le résumé du run reprend ce tableau.
-Un test en échec y a une annotation, à son fichier et à sa ligne, avec son message.
+Sur la PR, un check « Rapport · <job> » donne le nombre de tests réussis, échoués et ignorés.
+Pour les jobs `decodage` et `contrat`, il annote chaque test, par son titre, à son fichier et à sa ligne ; un test en échec y porte son message.
+La suite complète, des milliers de tests, n'annote que ses échecs.
+Le résumé du run, page Summary de GitHub Actions, liste chaque test, groupé par fichier, avec son résultat et sa durée.
 Pytest écrit pour cela le format `xunit1` (`-o junit_family=xunit1`) : son défaut, `xunit2`, perd le fichier et la ligne de chaque test.
 Les fichiers XML, un par lancement de pytest ou de bats, se téléchargent dans les artefacts du run, `rapports-<job>`.
 Un nouveau lancement de pytest ou de bats en CI écrit son rapport dans `rapports/` (`--junitxml`, `--report-formatter junit`), ce que vérifie [`test_ci_reports.py`](../../../tests/integration_ci/test_ci_reports.py).
