@@ -97,12 +97,14 @@ from machincast import plugins
 from machincast.conversion import integer_or_none
 from machincast.i18n import N_, _
 from machincast.player import queries
+from machincast.player.airplay_repository import AirplayRepository
 from machincast.player.banks import choose_sound, playable_sound
 from machincast.player.history import IN_DATABASE, History, HistoryInPlayback, LastPlay, PlannedHistory
 from machincast.player.saving import Play
 from machincast.player.schedule_postgres import PostgresRepository
 from machincast.player.schedule_repository import ScheduleRepository
 from machincast.player.sequences import SequenceItem, items_after, read_sequence, sequence_of_item
+from machincast.player.sound_repository import SoundRepository
 from machincast.randomness import Randomness
 from machincast.shared.grid import (
 	Event,
@@ -393,7 +395,7 @@ def loop(occurrence: Occurrence) -> bool:
 
 
 def next_(
-	connection: psycopg.Connection[TupleRow],
+	connection: psycopg.Connection[TupleRow] | None,
 	occurrence: Occurrence,
 	instant: datetime,
 	randomness: Randomness,
@@ -401,6 +403,9 @@ def next_(
 	history: History = IN_DATABASE,
 	forbidden: int | None = None,
 	skipped_list: list[Skip] | None = None,
+	schedule_repository: ScheduleRepository | None = None,
+	sound_repository: SoundRepository | None = None,
+	airplay_repository: AirplayRepository | None = None,
 ) -> Choice | None:
 	"""Prochain sonore de la liste de l'occurrence ; None si rien n'est jouable jusqu'à la fin de la liste.
 
@@ -410,11 +415,23 @@ def next_(
 	"""
 	replay = occurrence.event.replaying
 	if (replay is not None) and (replay.sounds):
+		assert connection is not None
 		return _replayed(connection, occurrence, instant, randomness, excluded_list, history)
-	items = read_items(connection, occurrence.event.id)
-	last = last_item(connection, occurrence, history)
+	if schedule_repository is not None:
+		items = schedule_repository.items(occurrence.event.id)
+	elif connection is not None:
+		items = read_items(connection, occurrence.event.id)
+	else:
+		items = []
+	if airplay_repository is not None:
+		last = airplay_repository.last_item(occurrence.event.id, _since(occurrence))
+	elif connection is not None:
+		last = last_item(connection, occurrence, history)
+	else:
+		last = None
 	for item in items_to_try(items, last, loop=loop(occurrence)):
 		if item.sequence is not None:
+			assert connection is not None
 			choice = in_sequence(
 				connection, occurrence, item, None, instant, randomness, excluded_list, history, forbidden, skipped_list
 			)
@@ -428,7 +445,17 @@ def next_(
 					)
 					skipped_list.append(Skip(("event_items", item.id), description, occurrence.event.id))
 			else:
-				sound = _provide(connection, item.sound, item.bank, instant, randomness, excluded_list, history)
+				sound = _provide(
+					connection,
+					item.sound,
+					item.bank,
+					instant,
+					randomness,
+					excluded_list,
+					history,
+					sound_repository=sound_repository,
+					airplay_repository=airplay_repository,
+				)
 				if sound is not None:
 					return Choice(sound, item, item.bank, occurrence)
 	return None
@@ -468,15 +495,24 @@ def in_sequence(
 
 
 def _provide(
-	connection: psycopg.Connection[TupleRow],
+	connection: psycopg.Connection[TupleRow] | None,
 	sound: int | None,
 	bank: int | None,
 	instant: datetime,
 	randomness: Randomness,
 	excluded_list: frozenset[int],
 	history: History,
+	sound_repository: SoundRepository | None = None,
+	airplay_repository: AirplayRepository | None = None,
 ) -> int | None:
 	"""Le sonore, s'il est jouable, ou celui que la banque fournit ; None si rien n'est jouable."""
+	if sound_repository is not None:
+		if sound is not None:
+			return sound if sound not in excluded_list else None
+		if bank is not None:
+			assert airplay_repository is not None
+			return sound_repository.choose_sound(bank, instant, randomness, excluded_list, airplay_repository)
+	assert connection is not None
 	if sound is not None:
 		playable = (sound not in excluded_list) and (playable_sound(connection, sound, instant, history))
 		if playable:
@@ -497,17 +533,22 @@ class Scheduler:
 
 	def __init__(
 		self,
-		connection: psycopg.Connection[TupleRow],
+		connection: psycopg.Connection[TupleRow] | None,
 		randomness: Randomness,
 		history: History = IN_DATABASE,
 		repository: ScheduleRepository | None = None,
+		sound_repository: SoundRepository | None = None,
+		airplay_repository: AirplayRepository | None = None,
 	) -> None:
 		self.connection = connection
 		self.randomness = randomness
 		self.history = history
-		self.repository: ScheduleRepository = PostgresRepository(connection)
+		if connection is not None:
+			self.repository: ScheduleRepository = PostgresRepository(connection)
 		if repository is not None:
 			self.repository = repository
+		self.sound_repository = sound_repository
+		self.airplay_repository = airplay_repository
 		"""Données de l'ordonnanceur par son port (https://github.com/dascritch/machincast/issues/773) : la base par défaut."""
 		self.finished_list: set[tuple[int, datetime | None]] = set()
 		"""Occurrences terminées plus tôt : liste épuisée, ou plus rien de jouable."""
@@ -883,8 +924,8 @@ class Scheduler:
 	def decide(self, instant: datetime, ongoing: Ongoing | None) -> Decision:
 		"""Ce que la sortie audio doit faire à l'instant ; ongoing est le passage qu'elle diffuse, s'il y en a un. Le
 		sonore à jouer, et la décision, portent l'occurrence qui prête alors son nom."""
-		with self.connection.transaction():
-			events = read_grid(self.connection)
+		with self.repository.transaction():
+			events = self.repository.grid()
 			decision = self._decide(instant, ongoing, events)
 			lender = self._lender(events, instant)
 		play = decision.play
@@ -894,8 +935,8 @@ class Scheduler:
 
 	def lender(self, instant: datetime) -> Occurrence | None:
 		"""L'occurrence qui prête son nom à cet instant : pour un sonore réservé, qui commence sans nouvelle décision."""
-		with self.connection.transaction():
-			return self._lender(read_grid(self.connection), instant)
+		with self.repository.transaction():
+			return self._lender(self.repository.grid(), instant)
 
 	def _lender(self, events: list[Event], instant: datetime) -> Occurrence | None:
 		"""L'occurrence qui prête son nom (https://github.com/dascritch/machincast/issues/399) : la plus haute de la
@@ -964,6 +1005,13 @@ class Scheduler:
 			return False
 		return (occurrence.end is None) or (wall_hour(instant) < occurrence.end)
 
+	def _last_play(self) -> LastPlay | None:
+		if self.airplay_repository is not None:
+			return self.airplay_repository.last_play()
+		if self.connection is not None:
+			return self.history.last_play(self.connection)
+		return None
+
 	def _decide(self, instant: datetime, ongoing: Ongoing | None, events: list[Event]) -> Decision:
 		cut = switch_off = False
 		while True:
@@ -980,7 +1028,7 @@ class Scheduler:
 					# Fin de l'événement du stream : il s'éteint, l'événement actif reprend.
 					switch_off = True
 			# Lu seulement quand il faut choisir : pas à chaque pas d'un sonore qui continue.
-			last = self.history.last_play(self.connection)
+			last = self._last_play()
 			repetition = self._repetition(last)
 			if repetition is None:
 				forbidden = None
@@ -1046,6 +1094,9 @@ class Scheduler:
 			self.history,
 			forbidden,
 			skipped_list,
+			schedule_repository=self.repository,
+			sound_repository=self.sound_repository,
+			airplay_repository=self.airplay_repository,
 		)
 		if choice is None:
 			return None
