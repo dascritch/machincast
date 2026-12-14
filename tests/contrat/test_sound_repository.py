@@ -47,6 +47,10 @@ class Harness:
 	add_bank: Callable[[str], int]
 	expire: Callable[[int], None]
 	"""Le sonore a passé sa fin de diffusion, comme une diffusion close en base."""
+	add_event: Callable[[str], int]
+	"""Un événement de la grille, sans date : un fil permanent."""
+	add_listed_file: Callable[[int, int], None]
+	"""Place un sonore dans la liste d'un événement, en dernière position."""
 	connection: psycopg.Connection | None = None
 	"""La connexion de lecture, pour l'adaptateur PostgreSQL : le chemin par la connexion est comparé à celui des dépôts."""
 
@@ -74,14 +78,25 @@ def memory_harness() -> Iterator[Harness]:
 		)
 		return sound_id
 
+	event_ids = iter(range(1, 1000))
+
 	def add_bank(_name: str) -> int:
 		return next(bank_ids)
+
+	def add_event(_name: str) -> int:
+		return next(event_ids)
+
+	def add_listed_file(event: int, sound: int) -> None:
+		record = repository.file_on_record(sound)
+		repository.add_listed_file(event, sound, record.location if record is not None else None)
 
 	yield Harness(
 		repository=repository,
 		add_sound=add_sound,
 		add_bank=add_bank,
 		expire=repository.expire,
+		add_event=add_event,
+		add_listed_file=add_listed_file,
 	)
 
 
@@ -132,11 +147,28 @@ def postgres_harness() -> Iterator[Harness]:
 					(sound,),
 				)
 
+			def add_event(name: str) -> int:
+				row = owner.execute(
+					"INSERT INTO events (internal_name, priority) VALUES (%s, 'background_programming') RETURNING id",
+					(name,),
+				).fetchone()
+				assert row is not None
+				return int(row[0])
+
+			def add_listed_file(event: int, sound: int) -> None:
+				owner.execute(
+					"INSERT INTO event_items (event_id, position, sound_id) VALUES (%s, "
+					"(SELECT COALESCE(MAX(position), 0) + 1 FROM event_items WHERE event_id = %s), %s)",
+					(event, event, sound),
+				)
+
 			yield Harness(
 				repository=PostgresRepository(player),
 				add_sound=add_sound,
 				add_bank=add_bank,
 				expire=expire,
+				add_event=add_event,
+				add_listed_file=add_listed_file,
 				connection=player,
 			)
 		finally:
@@ -224,6 +256,22 @@ def test_reservation_lit_les_parametres_sans_controler_le_fichier(harness: Harne
 
 	assert parameters.duration == timedelta(seconds=60)
 	assert parameters.stream is False
+
+
+def test_fichiers_listes_par_evenement_dans_l_ordre_de_la_liste(harness: Harness) -> None:
+	"""listed_files rend, par événement, les sonores placés dans sa liste, dans l'ordre de la liste ; un événement
+	sans fichier rend une liste vide."""
+	first = harness.add_sound("f1")
+	second = harness.add_sound("f2")
+	event = harness.add_event("Continue")
+	empty = harness.add_event("Vide")
+	harness.add_listed_file(event, first)
+	harness.add_listed_file(event, second)
+
+	found = harness.repository.listed_files([event, empty])
+
+	assert found[event] == [(first, "/path/f1.flac"), (second, "/path/f2.flac")]
+	assert found[empty] == []
 
 
 def test_fichier_sans_audit_est_a_analyser(harness: Harness) -> None:
