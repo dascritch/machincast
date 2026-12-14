@@ -1508,23 +1508,28 @@ class Broadcast:
 		"""Le contexte d'un sonore pour la socket d'état (https://github.com/dascritch/machincast/issues/144) :
 		l'occurrence de son événement, sa séquence et sa banque ; pour le sonore en cours, le texte que la page
 		publique affiche de son passage, masquage appliqué."""
-		assert self.connection is not None
 		occurrence = choice.occurrence
 		sequence = choice.item.sequence
-		with self.connection.transaction():
-			names = queries.sequence_and_bank_names(self.connection, sequence, choice.bank)
-		assert names is not None
+		sequence_name: str | None = None
+		bank_name: str | None = None
+		# Sans base (diffusion simulée), les noms et le texte public ne sont pas lus : ils restent vides.
+		if self.connection is not None:
+			with self.connection.transaction():
+				names = queries.sequence_and_bank_names(self.connection, sequence, choice.bank)
+			assert names is not None
+			sequence_name = names[0]
+			bank_name = names[1]
 		details: dict[str, Any] = {
 			"event_id": occurrence.event.id,
 			"event_priority": occurrence.event.priority.value,
 			"event_start": iso(occurrence.start),
 			"event_end": iso(occurrence.end),
-			"sequence": names[0],
+			"sequence": sequence_name,
 			"sequence_id": sequence,
-			"bank": names[1],
+			"bank": bank_name,
 			"bank_id": choice.bank,
 		}
-		if play is not None:
+		if (play is not None) and (self.connection is not None):
 			from machincast.player.outputs import public_text, read_plays
 
 			lines = read_plays(self.connection, 1, play.id, ongoing_lender=(_lender_id(choice),))
