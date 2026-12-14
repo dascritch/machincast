@@ -46,6 +46,7 @@ import re
 import socket
 import stat
 import threading
+from _thread import LockType
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -476,7 +477,7 @@ class StateSocket:
 				self._sent_list.pop(key, None)
 				self._condition.notify_all()
 
-	def _listen(self, client: socket.socket, origin: str = INTERFACE, writing: threading.Lock | None = None) -> None:
+	def _listen(self, client: socket.socket, origin: str = INTERFACE, writing: LockType | None = None) -> None:
 		"""Les demandes du client, jusqu'à sa déconnexion ou la fermeture de la socket."""
 		answer = functools.partial(_answer, client, (writing) or (threading.Lock()))
 		buffer = b""
