@@ -336,6 +336,7 @@ class InMemoryRepository:
 		for record in self._plays:
 			if (
 				(record.play.event == event)
+				and (record.play.sound not in self._streams)
 				and (record.play.start >= since)
 				and ((until is None) or (record.play.start < until))
 			):

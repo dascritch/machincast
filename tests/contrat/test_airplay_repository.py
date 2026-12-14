@@ -187,6 +187,21 @@ def test_dernier_element_saute_un_passage_sans_element(harness: Harness) -> None
 	assert harness.repository.last_item(event, None) == item
 
 
+def test_fichiers_joues_ne_gardent_pas_les_flux(harness: Harness) -> None:
+	"""Seuls les fichiers se rejouent : un flux joué dans la fenêtre n'est pas rendu (#692)."""
+	sound = harness.add_sound("f6")
+	stream = harness.add_stream("https://flux.example/direct")
+	event = harness.add_event("E6")
+	window_start = datetime(2026, 10, 14, 20, 20, 0, tzinfo=UTC)
+	file_time = datetime(2026, 10, 14, 20, 21, 0, tzinfo=UTC)
+	stream_time = datetime(2026, 10, 14, 20, 22, 0, tzinfo=UTC)
+
+	harness.repository.begin_play(PlayStart(sound=sound, bank=None, event=event, item=None, instant=file_time))
+	harness.repository.begin_play(PlayStart(sound=stream, bank=None, event=event, item=None, instant=stream_time))
+
+	assert harness.repository.played_files(event, window_start, None) == [sound]
+
+
 def test_terminer_passage_avec_incident(harness: Harness) -> None:
 	sound = harness.add_sound("f2")
 	event = harness.add_event("Continue")
