@@ -17,6 +17,8 @@ sonores de moins de trois minutes. Au plus RUNNING analyses tournent à la fois 
 une indexation rapide ou un audit complet de toute la base. Un même sonore n'est pas redemandé avant RESTARTED. Un stream n'est jamais analysé, comme l'indexeur ne vérifie jamais les streams.
 """
 
+from __future__ import annotations
+
 import subprocess
 import sys
 from datetime import datetime, timedelta
