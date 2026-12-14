@@ -7,6 +7,10 @@ from pytest_bdd import given, parsers, scenarios, then
 
 from machincast.shared.grid import DAYS, NEVER, Event, Priority, overlap
 
+# L'étape « le poste à l'heure de Paris » et sa fixture viennent du greffon tests.playback_steps, que tests/conftest.py
+# charge. La CI lance integration_ci avec --noconftest : le module les importe ici.
+from tests.playback_steps import paris_hour, station_to_paris  # noqa: F401
+
 scenarios("overlaps.feature")
 
 
