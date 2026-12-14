@@ -92,6 +92,7 @@ from psycopg.rows import TupleRow
 from machincast import crash
 from machincast.clock import Clock, SystemClock
 from machincast.configuration import Crossfades, DeadAirSettings, Metadata
+from machincast.conversion import boolean_or_none
 from machincast.i18n import N_, _
 from machincast.player import plugin_points, queries
 from machincast.player.airplay_repository import AirplayRepository
@@ -154,6 +155,7 @@ from machincast.player.state import (
 	CUT_BY_FEED,
 	INSERT,
 	MINIMAL_PUBLICATION,
+	REGENERATE,
 	REREAD_GRID,
 	BusyStateSocket,
 	Request,
@@ -286,6 +288,10 @@ class Broadcast:
 	_publication: tuple[str, datetime | None] = field(default=("", None), init=False)
 	"""Dernier état publié sur la socket, sans ce qui change à chaque pas, et heure de sa publication."""
 	_reserved_details: tuple[Reserve, dict[str, Any]] | None = field(default=None, init=False)
+	_public_context: dict[tuple[int, int | None, int | None, int], tuple[str | None, tuple[bool | None, ...]]] = field(
+		default_factory=dict, init=False
+	)
+	"""Le nom public et le masquage de ce qui joue, par événement, séquence, banque et sonore, lus une fois."""
 	"""Contexte du sonore réservé, lu une fois pour lui."""
 	_on_air: Choice | None = field(default=None, init=False)
 	"""Le dernier passage commencé, pour noter les débuts et les fins d'événements et de séquences."""
@@ -462,8 +468,12 @@ class Broadcast:
 	def _lent(self, choice: Choice, start: datetime | None = None) -> Choice:
 		"""Le sonore, au nom de l'occurrence qui prête alors le sien à son événement, s'il y en a une
 		(https://github.com/dascritch/machincast/issues/399) ; pour un sonore à venir qui commencera à start, si le prêt
-		dure encore. Un sonore réservé avant le début du prêt, ou après sa fin, suit ainsi le prêt du moment."""
+		dure encore. Un sonore réservé avant le début du prêt, ou après sa fin, suit ainsi le prêt du moment ; un sonore
+		à venir prend celui que l'ordonnanceur lit à l'heure de son début
+		(https://github.com/dascritch/machincast/issues/858)."""
 		lender = self.lender
+		if start is not None:
+			lender = self.scheduler.lender_at(start)
 		if (lender is not None) and (lender.event.id == choice.occurrence.event.id):
 			lender = None
 		if (
@@ -593,12 +603,71 @@ class Broadcast:
 		sonore à l'antenne, ni quand le suivant est déjà lancé, au crossfade de fin : la grille se relit alors au pas
 		suivant, comme toujours."""
 		current = self.current
-		if (current is None) or (current.following_requested) or (self._grid_fingerprint() == self._fingerprint):
+		self._public_context = {}
+		if (current is None) or (current.following_requested):
 			return
 		instant = self.clock.now()
+		if self._grid_fingerprint() == self._fingerprint:
+			if self._refresh_announced():
+				self._publish(instant)
+			return
 		self._expected = None
 		self._reserve(instant)
 		self._publish(instant)
+
+	def _announced_text(self, choice: Choice, parameters: Parameters) -> str | None:
+		"""Ce que les auditeurs verront du sonore annoncé, masquage appliqué, au nom de l'événement qui lui prête le sien
+		(https://github.com/dascritch/machincast/issues/858) ; None sans base, en simulation."""
+		if self.connection is None:
+			return None
+		from machincast.player.outputs import first_public_name, shown_text
+
+		event = choice.occurrence.event.id
+		if choice.lender is not None:
+			event = choice.lender.event.id
+		key = (event, choice.item.sequence, choice.bank, choice.sound)
+		known = self._public_context.get(key)
+		if known is None:
+			with self.connection.transaction():
+				line = queries.public_context(self.connection, *key)
+			assert line is not None
+			known = (first_public_name(*line[:3]), tuple(boolean_or_none(hiding) for hiding in line[3:]))
+			self._public_context[key] = known
+		return shown_text(parameters.artist, parameters.title, known[0], known[1], self._metadata())
+
+	def regenerate(self) -> None:
+		"""Refait le tirage du prochain sonore et des sonores à venir, même si rien n'a changé dans la grille
+		(https://github.com/dascritch/machincast/issues/858) : comme au début d'un sonore, hors un sonore déjà lancé,
+		au crossfade de fin."""
+		current = self.current
+		if (current is None) or (current.following_requested):
+			return
+		instant = self.clock.now()
+		self._expected = None
+		self._public_context = {}
+		self._reserve(instant)
+		self._publish(instant)
+
+	def _refresh_announced(self) -> bool:
+		"""Le prochain sonore et les sonores à venir gardent leur tirage, mais relisent ce qu'il faut pour les jouer :
+		artiste, titre, durée jouée, points de lecture, crossfades (https://github.com/dascritch/machincast/issues/858).
+		Vrai si l'un d'eux a changé."""
+		reserve = self.reserve
+		if reserve is None:
+			return False
+		renewed = self.sound_port.reading_parameters(reserve.choice, self.crossfades, self.secrets_key)
+		upcoming = [
+			dataclasses.replace(
+				planned,
+				parameters=self.sound_port.reading_parameters(planned.choice, self.crossfades, self.secrets_key),
+			)
+			for planned in self.upcoming
+		]
+		if (renewed == reserve.parameters) and (upcoming == self.upcoming):
+			return False
+		self.reserve = dataclasses.replace(reserve, parameters=renewed)
+		self.upcoming = upcoming
+		return True
 
 	# ─── Étapes ────────────────────────────────────────────
 
@@ -1293,6 +1362,9 @@ class Broadcast:
 
 	def _ask(self, asks: Request) -> None:
 		"""Une demande d'un client de la socket d'état, ou de celle de l'intranet."""
+		if asks.command == REGENERATE:
+			self.regenerate()
+			return
 		if asks.command == REREAD_GRID:
 			self.reread_grid()
 			# Un nom, un nom public ou une session ont pu changer, hors de l'empreinte de la grille : les plugins qui
@@ -1354,9 +1426,11 @@ class Broadcast:
 		for (choice, announced_parameters, healthy, announced_details), start, cutoff in zip(
 			remainder, starts, cutoffs, strict=False
 		):
+			lent = self._lent(choice, start)
 			announced = _announces(
-				self._lent(choice, start),
+				lent,
 				announced_parameters,
+				public_text=self._announced_text(lent, announced_parameters),
 				healthy=healthy,
 				details=announced_details,
 				start=start,

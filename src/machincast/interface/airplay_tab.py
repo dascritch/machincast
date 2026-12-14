@@ -57,7 +57,7 @@ from machincast.clock import Clock
 from machincast.configuration import Metadata
 from machincast.i18n import _, counted, ngettext
 from machincast.interface import columns, dialogs, preferences
-from machincast.interface.airplay import HOURS, DisplayedPlay, read_airplay
+from machincast.interface.airplay import HOURS, WITHOUT_METADATA, DisplayedPlay, read_airplay
 from machincast.interface.columns import Columns
 from machincast.interface.default_screen import (
 	ITEM,
@@ -81,7 +81,6 @@ HOURS_AT_MOST = 24 * 31
 """Le plus grand nombre d'heures que l'onglet propose : un mois."""
 HOUR_SETTING = "onglet-airplay/heures"
 """Dans les réglages des vues du compte : le nombre d'heures montré."""
-WITHOUT_METADATA = Metadata(hide=False, public_text="")
 MOMENT = "yyyy-MM-dd HH:mm"
 """L'affichage des deux moments des archives, ISO 8601 (https://github.com/dascritch/machincast/issues/629)."""
 
@@ -250,7 +249,7 @@ class AirplayScreen(QWidget):
 		"""Relit les passages ; une base injoignable laisse la table telle qu'elle était."""
 		since, until = self.period()
 		try:
-			plays = read_airplay(self.connection, since, until=until)
+			plays = read_airplay(self.connection, since, until=until, metadata=self.metadata)
 		except psycopg.Error as error:
 			log.error(_("unreadable airplay: {error}").format(error=error))
 			return

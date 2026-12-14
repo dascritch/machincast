@@ -360,6 +360,21 @@ def plays(
 	).fetchall()
 
 
+def public_context(
+	connection: Connection, event: int | None, sequence: int | None, bank: int | None, sound: int | None
+) -> TupleRow | None:
+	"""Ce qui décide du texte public d'un sonore pas encore joué : le nom public de l'événement, de la séquence et de la
+	banque, puis le masquage de l'événement, de la séquence, de la banque et du sonore
+	(https://github.com/dascritch/machincast/issues/858)."""
+	return connection.execute(
+		"SELECT e.public_name, q.public_name, b.public_name, e.hide_metadata, q.hide_metadata, b.hide_metadata,"
+		" s.hide_metadata FROM (SELECT 1) x"
+		" LEFT JOIN events e ON e.id = %s LEFT JOIN sequences q ON q.id = %s"
+		" LEFT JOIN banks b ON b.id = %s LEFT JOIN sounds s ON s.id = %s",
+		(event, sequence, bank, sound),
+	).fetchone()
+
+
 def insert_log(
 	connection: Connection,
 	line: tuple[datetime | None, str, str, str],

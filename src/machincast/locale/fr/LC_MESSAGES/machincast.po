@@ -2445,6 +2445,10 @@ msgid "End crossfade"
 msgstr "Crossfade de fin"
 
 #: machincast/interface/broadcast_control.py
+msgid "Next titles regenerated."
+msgstr "Prochains titres régénérés."
+
+#: machincast/interface/broadcast_control.py
 msgid "Without a service: Machin player in a terminal window"
 msgstr "Sans service : Machin player dans une fenêtre de terminal"
 
@@ -3386,6 +3390,11 @@ msgstr "Artiste"
 #: machincast/templates/simulation.html.jinja
 msgid "Title"
 msgstr "Titre"
+
+#: machincast/interface/default_screen.py
+#: machincast/interface/simulation.py
+msgid "Broadcast public name"
+msgstr "Nom public diffusé"
 
 #: machincast/interface/default_screen.py
 #: machincast/interface/export_airplay.py
@@ -7527,6 +7536,10 @@ msgstr "&Onglets"
 #: machincast/interface/window.py
 msgid "&Broadcast"
 msgstr "&Diffusion"
+
+#: machincast/interface/window.py
+msgid "Regenerate the next titles"
+msgstr "Régénérer les prochains titres"
 
 #: machincast/interface/window.py
 msgid "Pl&ugins"

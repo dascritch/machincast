@@ -127,13 +127,24 @@ def artist_and_title(line: Line) -> str:
 	return " – ".join(part_list)
 
 
+def shown_text(
+	artist: str | None,
+	title: str | None,
+	public_name: str | None,
+	hidings: tuple[bool | None, ...],
+	metadata: Metadata,
+) -> str:
+	"""Ce que la sortie publique affiche d'un passage, passé ou à venir : l'artiste et le titre, sauf s'ils sont
+	masqués ; sinon le nom public, sinon le texte public de la configuration."""
+	text = " – ".join(filter(None, (artist, title)))
+	if (not hides(hidings, default=metadata.hide)) and (text):
+		return text
+	return (public_name) or (metadata.public_text)
+
+
 def public_text(line: Line, metadata: Metadata) -> str:
 	"""Ce que la sortie publique affiche du passage : l'artiste et le titre, sauf s'ils sont masqués."""
-	if not hides(line.hidings, default=metadata.hide):
-		visible = artist_and_title(line)
-		if visible:
-			return visible
-	return (line.public_name) or (metadata.public_text)
+	return shown_text(line.artist, line.title, line.public_name, line.hidings, metadata)
 
 
 def csv_path(model: Path, day: datetime) -> Path:

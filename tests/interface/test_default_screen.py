@@ -30,9 +30,10 @@ import machincast.interface.error as error_module
 from machincast import audio as audio_module
 from machincast.audio import Device
 from machincast.clock import FixedClock
-from machincast.configuration import PROJECT_DIRECTORY, Audio
+from machincast.configuration import PROJECT_DIRECTORY, Audio, Metadata
 from machincast.database import Role, open_connection
 from machincast.interface import cartouche, dialogs, expandable
+from machincast.interface.airplay import WITHOUT_METADATA
 from machincast.interface.application import translate
 from machincast.interface.default_screen import DefaultScreen
 from machincast.interface.error import UnreachableDatabaseWindow
@@ -182,6 +183,12 @@ def clock(context: Context, instant: str) -> None:
 	context.clock = FixedClock(hour(instant))
 
 
+@given(parsers.parse("le texte public par défaut de la configuration est « {text} »"))
+def default_public_text(context: Context, text: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/858 : ce que les auditeurs lisent d'un passage masqué."""
+	context.metadata = Metadata(hide=False, public_text=text)
+
+
 @given("la socket d'état du binaire lecture ouverte")
 @when("la socket d'état du binaire lecture s'ouvre ensuite")
 def open_socket(context: Context) -> None:
@@ -236,6 +243,7 @@ def broadcasts_stream(context: Context, title: str, event: str, start: str, posi
 		"type": "stream",
 		"artist": None,
 		"title": title,
+		"public_text": title,
 		"event": event,
 		"start": a(start).isoformat(),
 		"duration": None,
@@ -259,6 +267,7 @@ def next_(context: Context, title: str, event: str, start: str, end: str, durati
 		"type": "file",
 		"artist": None,
 		"title": title,
+		"public_text": title,
 		"event": event,
 		"estimated_start": a(start).isoformat(),
 		"duration": seconds(duration),
@@ -292,6 +301,7 @@ def upcoming_sounds(context: Context, datatable: list[list[str]]) -> None:
 				"type": "file",
 				"artist": (line["artist"]) or (None),
 				"title": line["title"],
+				"public_text": " – ".join(part for part in (line["artist"], line["title"]) if part),
 				"event": line["event"],
 				"event_id": 50 + rank,
 				"sequence": (line["sequence"]) or (None),
@@ -427,7 +437,13 @@ def open_(context: Context, empty_database: Connection, qtbot: QtBot, monkeypatc
 
 	monkeypatch.setattr(screen_module, "read_plan", read_plan_and_count)
 	context.connection = open_connection(*sample_database_parameters(), Role.INTERFACE)
-	context.screen = DefaultScreen(context.connection, context.path, context.clock, audio=context.audio)
+	context.screen = DefaultScreen(
+		context.connection,
+		context.path,
+		context.clock,
+		audio=context.audio,
+		metadata=getattr(context, "metadata", WITHOUT_METADATA),
+	)
 	context.screen.opened.connect(
 		lambda category, number, name: context.cards.append((SCENARIO.get(category, category), number, name))
 	)
@@ -1005,12 +1021,10 @@ def _playing_rows(context: Context, qtbot: QtBot) -> dict[str, bool]:
 		looks = []
 		for column, (key, _title) in enumerate(screen_module.DefaultScreen.AIRPLAY_COLUMNS):
 			colour = _cell_colour(image, table_view.visualRect(model.index(row, column)), ratio)
-			if key in screen_module.RED_COLUMNS:
+			if key in ("start", "end", "duration", "incident"):
 				looks.append(_close(colour, red))
-			if key in screen_module.INVERTED_COLUMNS:
+			if key in ("artist", "title", "event", "sequence", "bank"):
 				looks.append(_close(colour, text))
-			if key == "start":
-				assert (not _close(colour, red)) and (not _close(colour, text)), (row, "début")
 		assert len(set(looks)) == 1, (row, looks)
 		found[str(model.index(row, 4).data())] = looks[0]
 	return found
@@ -1019,7 +1033,7 @@ def _playing_rows(context: Context, qtbot: QtBot) -> dict[str, bool]:
 @then(
 	parsers.re(
 		r"(?:seule )?(?:la ligne|les lignes) (?P<titles>«.+») du tableau des sonores (?:est|sont) en lecture :"
-		r" Fin, Durée et Incident en blanc sur rouge, Artiste à Banque inversées$"
+		r" Début, Fin, Durée et Incident en blanc sur rouge, Artiste à Banque inversées$"
 	)
 )
 def playing_rows(context: Context, qtbot: QtBot, titles: str) -> None:
@@ -1991,14 +2005,16 @@ def _shown_screen(context: Context, qtbot: QtBot) -> None:
 
 
 def _white_on_left(context: Context, qtbot: QtBot, row: int) -> bool:
-	"""Du blanc sur fond rouge, dans les 14 px de gauche de la première colonne : l'ancien onglet « LIVE »."""
+	"""Du blanc sur fond rouge contre le bord gauche de la première colonne : l'ancien onglet « LIVE ». Les 3 premiers
+	pixels seuls : le texte de l'heure, blanc sur rouge depuis https://github.com/dascritch/machincast/issues/858, ne
+	commence qu'après la marge de la cellule."""
 	table_view = screen(context).ui.sounds_table
 	image = table_view.viewport().grab().toImage()
 	ratio = image.devicePixelRatio()
 	cell = table_view.visualRect(screen(context).sounds_model.index(row, 0))
 	red = 0
 	white = 0
-	for x in range(round((cell.left() + 3) * ratio), round((cell.left() + 14) * ratio)):
+	for x in range(round((cell.left() + 1) * ratio), round((cell.left() + 3) * ratio)):
 		for y in range(round((cell.top() + 3) * ratio), round((cell.bottom() - 2) * ratio)):
 			color = image.pixelColor(x, y)
 			if _red(image, x, y):

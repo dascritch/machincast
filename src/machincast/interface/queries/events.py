@@ -115,3 +115,9 @@ def names_like(connection: Connection, name: str) -> list[TupleRow]:
 def insert_background_programming(connection: Connection, name: str) -> None:
 	"""Un fil musical permanent et vide, à ce nom."""
 	connection.execute("INSERT INTO events (internal_name, priority) VALUES (%s, 'background_programming')", (name,))
+
+
+def names_and_identifiers(connection: Connection) -> list[TupleRow]:
+	"""Le nom et l'identifiant de chaque événement, pour retrouver celui d'un passage de la simulation
+	(https://github.com/dascritch/machincast/issues/858)."""
+	return connection.execute("SELECT internal_name, id FROM events").fetchall()

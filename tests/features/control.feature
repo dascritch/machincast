@@ -37,6 +37,8 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 			| Sauter                                | active   |           |                                                         |
 			| Insérer après ce sonore               | active   |           |                                                         |
 			| Couper                                | active   |           |                                                         |
+			| — |  |  |  |
+			| Régénérer les prochains titres | active |  |  |
 		Et la barre d'état ne signale pas d'installation à terminer
 
 		Exemples:
@@ -103,6 +105,8 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 			| Sauter                                | active   |           |                                                         |
 			| Insérer après ce sonore               | active   |           |                                                         |
 			| Couper                                | active   |           |                                                         |
+			| — |  |  |  |
+			| Régénérer les prochains titres | active |  |  |
 
 	Scénario: Après une commande, le menu suit le nouvel état du service
 		Étant donné le service de diffusion installé, arrêté
@@ -119,6 +123,8 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 			| Sauter                                | active   |           |                                                         |
 			| Insérer après ce sonore               | active   |           |                                                         |
 			| Couper                                | active   |           |                                                         |
+			| — |  |  |  |
+			| Régénérer les prochains titres | active |  |  |
 
 	Scénario: Le service installé pendant que l'interface est ouverte se pilote dès l'ouverture du menu
 		Étant donné le service de diffusion non installé
@@ -135,6 +141,8 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 			| Sauter                                | active   |           |                                                         |
 			| Insérer après ce sonore               | active   |           |                                                         |
 			| Couper                                | active   |           |                                                         |
+			| — |  |  |  |
+			| Régénérer les prochains titres | active |  |  |
 		Et la barre d'état ne signale pas d'installation à terminer
 
 	# ─── Sans le service ───────────────────────────────────────
@@ -154,6 +162,8 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 			| Sauter                                | active   |           |                                                         |
 			| Insérer après ce sonore               | active   |           |                                                         |
 			| Couper                                | active   |           |                                                         |
+			| — |  |  |  |
+			| Régénérer les prochains titres | active |  |  |
 
 	Scénario: Sans service, « Démarrer la diffusion d'essai » lance Machin player comme le service, dans une fenêtre de terminal
 		Étant donné le service de diffusion non installé
@@ -189,6 +199,8 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 			| Sauter                                | active   |           |                                                         |
 			| Insérer après ce sonore               | active   |           |                                                         |
 			| Couper                                | active   |           |                                                         |
+			| — |  |  |  |
+			| Régénérer les prochains titres | active |  |  |
 
 	Scénario: Sans service, « Arrêter la diffusion d'essai » arrête Machin player comme Ctrl-C
 		Étant donné le service de diffusion non installé
@@ -604,3 +616,14 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 		Et le terminal a lancé bientôt « systemctl start machincast.service »
 		Quand le mot de passe est donné dans la fenêtre de terminal
 		Alors la barre d'état annonce bientôt « Diffusion démarrée. »
+
+	Scénario: « Régénérer les prochains titres » demande à Machin player de refaire le tirage des prochains sonores
+		https://github.com/dascritch/machincast/issues/858 : l'entrée n'arrête rien et ne change pas la grille ; elle refait
+		le tirage du prochain sonore et des sonores à venir, par une demande de la socket d'état.
+
+		Étant donné le service de diffusion installé, en marche
+		Et la socket d'état de Machin player ouverte pour l'interface
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Régénérer les prochains titres » dans le menu « Diffusion »
+		Alors Machin player a reçu la demande de régénérer les prochains titres
+		Et la barre d'état annonce bientôt « Prochains titres régénérés. »

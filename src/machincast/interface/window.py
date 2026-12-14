@@ -107,7 +107,8 @@ from machincast.interface import (
 )
 from machincast.interface.adding import add_files
 from machincast.interface.administrator import Administrator
-from machincast.interface.airplay_tab import WITHOUT_METADATA, AirplayScreen
+from machincast.interface.airplay import WITHOUT_METADATA
+from machincast.interface.airplay_tab import AirplayScreen
 from machincast.interface.api_tab import ISSUER, ApiScreen
 from machincast.interface.application import identify
 from machincast.interface.audio_inputs import InputReservation
@@ -316,7 +317,7 @@ class MainWindow(QMainWindow):
 		self.remote_connections = RemoteConnections(connection, self)
 		self.remote_connections.refused.connect(self.ui.state_bar.showMessage)
 		self.ui.arrangement.insertWidget(0, self.remote_connections)
-		self.home = DefaultScreen(connection, state_socket, clock, audio=audio)
+		self.home = DefaultScreen(connection, state_socket, clock, audio=audio, metadata=self._metadata())
 		self.home.show_clipping(poster=self.clipping)
 		self.home.next_countdown = ((interface) or (Interface())).next_countdown
 		# Le moniteur de l'antenne n'a ni lecture ni pause : il écoute aussitôt (https://github.com/dascritch/machincast/issues/531).
@@ -551,6 +552,10 @@ class MainWindow(QMainWindow):
 			watched=True,
 		)
 		self.broadcast_menu.aboutToShow.connect(self.broadcast.reread_fallback)
+		# Refaire le tirage des prochains sonores (https://github.com/dascritch/machincast/issues/858).
+		self.broadcast_menu.addSeparator()
+		regenerate = self.broadcast_menu.addAction(icons.icon("restart"), _("Regenerate the next titles"))
+		regenerate.triggered.connect(self.broadcast.regenerate)
 		# Une entrée par plugin activé, relue à chaque ouverture (https://github.com/dascritch/machincast/issues/587) ;
 		# Alt+U l'ouvre, Alt+P restant au moniteur de l'antenne.
 		self.plugins_menu = self.menuBar().addMenu(_("Pl&ugins"))
@@ -1079,7 +1084,7 @@ class MainWindow(QMainWindow):
 				simulation = screen
 				break
 		if simulation is None:
-			simulation = SimulationScreen(self.clock, self.configuration)
+			simulation = SimulationScreen(self.clock, self.configuration, connection=self.connection)
 			self.tab_manager.add_tab(simulation, _("Simulation"))
 		tabs.setCurrentWidget(simulation)
 

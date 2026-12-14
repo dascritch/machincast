@@ -58,7 +58,7 @@ Fonctionnalité: Socket d'état du binaire lecture
 		Alors le sonore en cours vient de la banque « Titres », sans séquence, de l'événement « Continue », permanent
 		Et le prochain sonore vient de la banque « Titres », sans séquence, de l'événement « Continue », permanent
 		Et le texte public du sonore en cours est « f1 »
-		Et le prochain sonore n'a pas de texte public
+		Et le texte public du prochain sonore est « f2 »
 
 	Scénario: Un sonore joué par une séquence dit sa séquence
 		Étant donné la séquence « Pub » des sonores « s1 », « s2 », jouée par le fil musical permanent « Continue », avant le sonore « f3 »
@@ -99,6 +99,24 @@ Fonctionnalité: Socket d'état du binaire lecture
 		Alors le sonore en cours, de l'événement « Continue », est au nom de « Matinale »
 		Et le texte public du sonore en cours est « La matinale »
 		Et le prochain sonore, de l'événement « Continue », est au nom de « Matinale »
+
+	Scénario: Le prochain sonore est annoncé au nom de l'émission qui commencera avant lui
+		https://github.com/dascritch/machincast/issues/858 : le prêt de nom se lit à l'heure où le sonore commencera, pas
+		à celle de l'annonce.
+
+		Étant donné l'horloge du binaire au « 2026-10-14 19:59:50 »
+		Et le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et le sonore « f1 » dure 60 secondes en base
+		Et le sonore « f2 » dure 600 secondes en base
+		Et l'émission « Matinale » de 20:00:00 à 20:30:00, sans élément
+		Et l'événement « Matinale » prête, à la fin de sa liste, son nom au fil musical
+		Et l'événement « Matinale » a pour nom public « La matinale », et masque ses sonores
+		Et la socket d'état dans un répertoire temporaire
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 5 secondes
+		Et un client lit la socket d'état
+		Alors le prochain sonore, de l'événement « Continue », est au nom de « Matinale »
+		Et le texte public du prochain sonore est « La matinale »
 
 	# ─── Prochain sonore ───────────────────────────────────────
 

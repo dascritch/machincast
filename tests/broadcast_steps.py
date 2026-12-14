@@ -29,7 +29,7 @@ from machincast.player.engine import AudioEngine, PlaybackTrack, Track, TrackOpt
 from machincast.player.outputs import Outputs
 from machincast.player.saving import LEVELS
 from machincast.player.simulation import SimulatedEngine
-from machincast.player.state import StateSocket, request_reread_grid
+from machincast.player.state import StateSocket, request_regenerate, request_reread_grid
 from machincast.plugins import Live
 from machincast.plugins.points import Points
 from machincast.randomness import create_randomness
@@ -349,22 +349,33 @@ def temporary_socket(bench: Bench, tmp_path: Path) -> None:
 	bench.state = StateSocket(tmp_path / "run" / "machincast" / "lecture.sock")
 
 
-@when("l'interface demande à Machin player de relire la grille")
-def reread_grid(bench: Bench) -> None:
-	"""Comme après une session sautée (https://github.com/dascritch/machincast/issues/273) ou un événement enregistré
-	(https://github.com/dascritch/machincast/issues/266) : la demande est envoyée, puis la socket attend qu'elle
-	arrive."""
+def _send(bench: Bench, request: str) -> None:
+	"""La demande est envoyée à la socket d'état, qui attend qu'elle arrive."""
 	state = bench.state
 	assert state is not None
 	with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
 		client.connect(str(state.path))
-		client.sendall(request_reread_grid().encode())
+		client.sendall(request.encode())
 		client.settimeout(5.0)
 		client.recv(1)
 		limit = time.monotonic() + 5.0
 		while (state._requests.empty()) and (time.monotonic() < limit):
 			time.sleep(0.01)
 	assert not state._requests.empty()
+
+
+@when("l'interface demande à Machin player de relire la grille")
+def reread_grid(bench: Bench) -> None:
+	"""Comme après une session sautée (https://github.com/dascritch/machincast/issues/273) ou un événement enregistré
+	(https://github.com/dascritch/machincast/issues/266)."""
+	_send(bench, request_reread_grid())
+
+
+@when("l'interface demande à Machin player de régénérer les prochains titres")
+def regenerate(bench: Bench) -> None:
+	"""https://github.com/dascritch/machincast/issues/858 : l'entrée « Régénérer les prochains titres » du menu
+	« Diffusion »."""
+	_send(bench, request_regenerate())
 
 
 @given(parsers.parse("chaque sonore dure {duration:d} secondes"))
@@ -861,6 +872,14 @@ def noted_play(empty_database: Connection, notes: list[str], play: int, rank: in
 	for p in plays(empty_database):
 		played_list.append(p[0])
 	assert played_list[play - 1] == notes[rank - 1], (played_list, notes)
+
+
+@then("le prochain sonore et les sonores à venir ne sont plus les sonores notés")
+def noted_replaced(bench: Bench, empty_database: Connection, notes: list[str]) -> None:
+	reserve = broadcast(bench).reserve
+	assert reserve is not None
+	announcements_ = [title(empty_database, reserve.choice.sound), *announcements(bench, empty_database)]
+	assert announcements_ != notes, (announcements_, notes)
 
 
 @then(parsers.parse("le prochain sonore et les sonores à venir reprennent les sonores notés à partir du n°{rank:d}"))
