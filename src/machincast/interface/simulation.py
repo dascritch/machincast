@@ -52,7 +52,7 @@ from machincast.protection import check_writing
 
 log = logging.getLogger(__name__)
 
-PERIOD = timedelta(days=1)
+PERIOD = timedelta(hours=1)
 """Durée de la période proposée à l'ouverture de l'onglet."""
 NAME = "simulation"
 """Nom des sorties dans le répertoire temporaire de l'onglet."""
@@ -290,16 +290,16 @@ class SimulationScreen(QWidget):
 		return {str(name): int(str(identifier)) for name, identifier in events}
 
 	def _read(self, path: Path) -> int:
-		"""Les passages du CSV : la simulation les écrit tels que la page publique les montre, masquage appliqué ; le nom
-		public diffusé est donc leur artiste et leur titre (https://github.com/dascritch/machincast/issues/858)."""
+		"""Les passages du CSV : l'artiste et le titre sont toujours les vrais, même masqués au public ; le nom public
+		diffusé est sa colonne public_text (https://github.com/dascritch/machincast/issues/858,
+		https://github.com/dascritch/machincast/issues/878)."""
 		events = self._events()
 		with path.open(encoding="utf-8-sig", newline="") as file:
 			for line in csv.DictReader(file, delimiter=";"):
 				field_list = []
 				for field in FIELDS:
 					field_list.append(QStandardItem(line[field]))
-				shown = " – ".join(part for part in (line["artist"], line["title"]) if part)
-				field_list.append(QStandardItem(shown))
+				field_list.append(QStandardItem(line["public_text"]))
 				identifier = events.get(line["event"])
 				if identifier is not None:
 					field_list[EVENT_COLUMN].setData(("event", identifier, line["event"]), ITEM)

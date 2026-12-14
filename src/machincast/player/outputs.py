@@ -72,6 +72,9 @@ CSV_COLUMNS = (
 )
 """L'en-tête du CSV de l'airplay et de la simulation : un format de données, en anglais, qui ne dépend pas de la langue
 (https://github.com/dascritch/machincast/issues/367)."""
+SIMULATION_COLUMNS = (*CSV_COLUMNS, "public_text")
+"""Le CSV de la simulation ajoute le texte que la page publique montre, masquage appliqué : l'artiste et le titre, eux,
+restent toujours les vrais, une information interne (https://github.com/dascritch/machincast/issues/878)."""
 YES_NO = {True: "yes", False: "no"}
 """Les valeurs de without_incident dans les CSV."""
 INACCESSIBLE_OUTPUT = N_("inaccessible output")
@@ -297,27 +300,29 @@ def playlist(lines: list[Line]) -> str:
 	return "\n".join(["[playlist]", *entries, f"NumberOfEntries={len(played_list)}", "Version=2", ""])
 
 
-def csv_line(line: Line) -> str:
-	"""La ligne CSV d'un passage, séparée par des points-virgules et finie par un retour à la ligne de Windows."""
+def csv_line(line: Line, public_text: str | None = None) -> str:
+	"""La ligne CSV d'un passage, séparée par des points-virgules et finie par un retour à la ligne de Windows ; la
+	simulation y ajoute le texte public (https://github.com/dascritch/machincast/issues/878)."""
 	buffer = io.StringIO()
 	if line.without_incident is None:
 		without_incident = ""
 	else:
 		without_incident = YES_NO[line.without_incident]
-	csv.writer(buffer, delimiter=";", lineterminator="\r\n").writerow(
-		[
-			_hour(line.start),
-			_hour(line.end),
-			_duration(line.duration),
-			(line.artist) or (""),
-			(line.title) or (""),
-			(line.location) or (""),
-			(line.event) or (""),
-			(line.sequence) or (""),
-			(line.bank) or (""),
-			without_incident,
-		]
-	)
+	cells = [
+		_hour(line.start),
+		_hour(line.end),
+		_duration(line.duration),
+		(line.artist) or (""),
+		(line.title) or (""),
+		(line.location) or (""),
+		(line.event) or (""),
+		(line.sequence) or (""),
+		(line.bank) or (""),
+		without_incident,
+	]
+	if public_text is not None:
+		cells.append(public_text)
+	csv.writer(buffer, delimiter=";", lineterminator="\r\n").writerow(cells)
 	return buffer.getvalue()
 
 

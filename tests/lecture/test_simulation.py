@@ -19,6 +19,7 @@ from pathlib import Path
 
 import psycopg
 import pytest
+from psycopg.rows import TupleRow
 from pytest_bdd import given, parsers, scenarios, then, when
 
 import machincast.audio
@@ -43,6 +44,7 @@ class Context:
 	metadata: Metadata = field(default_factory=lambda: Metadata(hide=False, public_text=""))
 	error: Exception | None = None
 	process: subprocess.CompletedProcess[str] | None = None
+	grid_reads: int = 0
 
 
 @pytest.fixture
@@ -269,6 +271,37 @@ def simulate_broadcast(
 	launch_simulation(context, empty_database, start, end, seed_number, name, bench.crossfades)
 
 
+@when(
+	parsers.re(
+		r"je simule la diffusion du « (?P<start>[^»]+) » au « (?P<end>[^»]+) », en comptant les lectures de la grille$"
+	)
+)
+def simulate_counting_grid(
+	context: Context, bench: Bench, empty_database: Connection, monkeypatch: pytest.MonkeyPatch, start: str, end: str
+) -> None:
+	"""Les lectures des événements de la grille par la connexion de la simulation
+	(https://github.com/dascritch/machincast/issues/879)."""
+	reads: list[object] = []
+	original = psycopg.Connection.execute
+
+	def execute(
+		connection: psycopg.Connection[TupleRow], query: object, *arguments: object, **options: object
+	) -> object:
+		if (connection is not empty_database) and ("FROM events WHERE priority <> 'fallback'" in str(query)):
+			reads.append(query)
+		return original(connection, query, *arguments, **options)  # type: ignore[arg-type]
+
+	monkeypatch.setattr(psycopg.Connection, "execute", execute)
+	launch_simulation(context, empty_database, start, end, None, None, bench.crossfades)
+	monkeypatch.undo()
+	context.grid_reads = len(reads)
+
+
+@then(parsers.parse("la grille a été lue {count:d} fois"))
+def grid_read(context: Context, count: int) -> None:
+	assert context.grid_reads == count
+
+
 @when(parsers.parse("je simule deux fois la diffusion du « {start} » au « {end} », avec la graine {seed:d}"))
 def simulate_times_two(context: Context, empty_database: Connection, start: str, end: str, seed: int) -> None:
 	launch_simulation(context, empty_database, start, end, seed)
@@ -464,11 +497,22 @@ def fetched_outputs(context: Context) -> dict[str, str]:
 )
 def hidden_outputs(context: Context, visible: str, hides: str, text: str) -> None:
 	for extension, content in fetched_outputs(context).items():
+		if extension == ".csv":
+			continue
 		assert (visible in content) and (text in content), (extension, content)
 		assert (f">{hides}<" not in content) and (f";{hides};" not in content) and (f"={hides}\n" not in content), (
 			extension,
 			content,
 		)
+
+
+@then(parsers.parse("le CSV de la simulation garde le titre « {title} » et donne « {text} » comme texte public"))
+def internal_csv(context: Context, title: str, text: str) -> None:
+	with file(context, ".csv").open(encoding="utf-8-sig", newline="") as source:
+		lines = list(csv.DictReader(source, delimiter=";"))
+	assert {"title": title, "public_text": text} in [
+		{"title": line["title"], "public_text": line["public_text"]} for line in lines
+	], lines
 
 
 @then(parsers.parse("le CSV de la simulation nomme la séquence « {name} » pour {count:d} passages"))

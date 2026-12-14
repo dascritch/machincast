@@ -906,7 +906,9 @@ Sur option de lancement, le binaire simule la diffusion entre deux dates et heur
 - aucune écriture en base, aucune sortie sonore ;
 - l'état de départ (positions séquentielles, cycles aléatoires, compteurs de lectures, séquence en cours) est lu depuis `airplay`, puis tenu en mémoire pendant toute la simulation ; les règles sont celles de la diffusion, séquences comprises ;
 - une graine (seed) rend le hasard reproductible, notamment pour les tests ;
-- seules des sorties .csv, .pls et .html sont produites, nommées par défaut avec un préfixe `simulation` suivi des dates de début et de fin, nommage modifiable par paramètre.
+- la grille est lue une fois pour toute la simulation (`FrozenSchedule`) : en lecture seule, rien ne la change, et la relire à chaque pas coûtait plusieurs milliers de requêtes par journée ([#879](https://github.com/dascritch/machincast/issues/879)) ;
+- seules des sorties .csv, .pls et .html sont produites, nommées par défaut avec un préfixe `simulation` suivi des dates de début et de fin, nommage modifiable par paramètre ;
+- le .pls et le .html montrent ce que la page publique montrerait, masquage appliqué ; le CSV, interne, garde l'artiste et le titre réels, même masqués, et ajoute la colonne `public_text`, le texte que le public lirait ([#878](https://github.com/dascritch/machincast/issues/878)).
 
 Mise en œuvre ([#21](https://github.com/dascritch/machincast/issues/21), `machincast.player.simulation`, choix notés sur le [ticket](https://github.com/dascritch/machincast/issues/21#issuecomment-6199262518)) :
 
@@ -1685,12 +1687,12 @@ L'interface lance le binaire lecture en mode simulation et présente la table de
 Mise en œuvre ([#37](https://github.com/dascritch/machincast/issues/37), `machincast.interface.simulation`) :
 
 - **Onglet** : « Simulation », qui se ferme, unique ; **Affichage → Ouvrir l'onglet Simulation** l'ouvre, ou y revient avec son dernier résultat.
-- **Période** : deux champs de date et d'heure, à la minute ; d'abord de l'heure qu'il est, à la minute, à un jour plus tard (`PERIOD`).
+- **Période** : deux champs de date et d'heure, à la minute ; d'abord de l'heure qu'il est, à la minute, à une heure plus tard ; une période d'un jour se construisait trop lentement ([#879](https://github.com/dascritch/machincast/issues/879)) (`PERIOD`).
 	Une fin qui ne suit pas le début ne lance rien (« La fin doit suivre le début. »).
 	Pas de graine : chaque simulation tire au hasard (décision du ticket).
 - **Lancement** : « Simuler » lance `Machin_player --simulation DEBUT FIN --directory R --name simulation` (`simulation_command`), par le Python de l'interface et avec sa configuration, dans un processus enfant (`QProcess`), sans attendre : l'interface reste utilisable, et la simulation garde le rôle de la lecture, sans rien écrire en base ([§ 5.5](#55-mode-simulation)).
 	`R` est un répertoire temporaire, propre à l'onglet, jamais celui des sorties de la configuration ; il est effacé à la fermeture de l'onglet ou de la fenêtre, qui arrête une simulation en cours.
-- **Résultat** : à la fin du processus, la table montre les passages de son CSV : Début, Fin, Artiste, Titre (masqués comme sur la page publique), Emplacement, Événement, Séquence, Banque, puis Nom public diffusé ([#858](https://github.com/dascritch/machincast/issues/858)) : ce que les auditeurs liront, soit l'artiste et le titre de la ligne, déjà masqués.
+- **Résultat** : à la fin du processus, la table montre les passages de son CSV : Début, Fin, Artiste, Titre (toujours les vrais, même masqués au public : une information interne, [#878](https://github.com/dascritch/machincast/issues/878)), Emplacement, Événement, Séquence, Banque, puis Nom public diffusé ([#858](https://github.com/dascritch/machincast/issues/858)) : ce que les auditeurs liront, lu dans la colonne `public_text` du CSV.
 	La cellule de l'événement prend le trait de la couleur que lui donne un plugin, comme dans les tableaux d'airplay (`grid.event_colour`).
 	Le bilan compte les passages et les alertes ou incidents ; la liste sous la table donne ces derniers, lus sur la sortie d'erreur du binaire (les lignes `simulation : …`).
 	Un échec affiche « Simulation impossible : » suivi du dernier message du binaire.

@@ -46,10 +46,11 @@ from machincast.player.broadcast import Broadcast
 from machincast.player.expiry import KIND as EXPIRED_SOUND
 from machincast.player.expiry import Expiry, _cause
 from machincast.player.history import IN_DATABASE, LastPlay, require_connection
-from machincast.player.outputs import CSV_COLUMNS, Line, csv_line, first_public_name, hides, playlist
+from machincast.player.outputs import SIMULATION_COLUMNS, Line, csv_line, first_public_name, hides, playlist
 from machincast.player.saving import LEVELS, Play, PlayStart
+from machincast.player.schedule_postgres import PostgresRepository
 from machincast.randomness import create_randomness
-from machincast.shared.grid import next_change, read_grid
+from machincast.shared.grid import Event, next_change
 
 log = logging.getLogger(__name__)
 
@@ -349,15 +350,34 @@ class Result:
 	"""Sorties écrites : .csv, .pls, .html."""
 
 
-def _next_deadline(
-	connection: Connection, broadcast: Broadcast, engine: SimulatedEngine, instant: datetime, end: datetime
-) -> datetime:
+class FrozenSchedule(PostgresRepository):
+	"""La grille de la simulation, lue une fois : en lecture seule, rien ne la change pendant la simulation, et la
+	relire à chaque pas coûtait plusieurs milliers de requêtes par journée
+	(https://github.com/dascritch/machincast/issues/879)."""
+
+	def __init__(self, connection: Connection) -> None:
+		super().__init__(connection)
+		self._grid: list[Event] | None = None
+		self._fingerprint: str | None = None
+
+	def grid(self) -> list[Event]:
+		if self._grid is None:
+			self._grid = super().grid()
+		return list(self._grid)
+
+	def grid_fingerprint(self) -> str:
+		if self._fingerprint is None:
+			self._fingerprint = super().grid_fingerprint()
+		return self._fingerprint
+
+
+def _next_deadline(broadcast: Broadcast, engine: SimulatedEngine, instant: datetime, end: datetime) -> datetime:
 	"""Le prochain instant où la diffusion peut changer : fin de voie, début de crossfade de fin, grille, blanc."""
 	candidates = [end, *engine.deadlines()]
 	current = broadcast.current
 	if (current is not None) and (not current.following_requested) and (current.parameters.duration is not None):
 		candidates.append(current.play.start + current.parameters.duration - current.parameters.end_crossfade)
-	change = next_change(read_grid(connection), instant)
+	change = next_change(broadcast.schedule_port.grid(), instant)
 	if change is not None:
 		candidates.append(change)
 	if (current is None) and (not broadcast.outgoing_list):
@@ -399,6 +419,7 @@ def simulate(
 			clock,
 			create_randomness(seed),
 			history=history,
+			schedule_repository=FrozenSchedule(connection),
 			crossfades=(crossfades) or (Crossfades()),
 		)
 		broadcast.start()
@@ -408,13 +429,13 @@ def simulate(
 			if (broadcast.current is None) and (not broadcast.outgoing_list) and (broadcast.in_waiting is not None):
 				# Le sonore en attente démarre au même instant, sans laisser de blanc.
 				broadcast.step()
-			clock.advance(_next_deadline(connection, broadcast, engine, instant, end) - instant)
+			clock.advance(_next_deadline(broadcast, engine, instant, end) - instant)
 		broadcast.halt()
 		lines = history.lines(connection)
 	hidden_list = []
 	for line in lines:
 		hidden_list.append(hide(line, (metadata) or (Metadata(hide=False, public_text=""))))
-	files = export(hidden_list, history.log, directory, (name) or (default_name(start, end)), start, end)
+	files = export(hidden_list, history.log, directory, (name) or (default_name(start, end)), start, end, lines)
 	return Result(lines, history.log, files)
 
 
@@ -470,8 +491,11 @@ def export(
 	name: str,
 	start: datetime,
 	end: datetime,
+	internal: list[Line] | None = None,
 ) -> tuple[Path, Path, Path]:
-	"""CSV, .pls et .html de la simulation, pour toute la période ; un fichier existant est remplacé."""
+	"""CSV, .pls et .html de la simulation, pour toute la période ; un fichier existant est remplacé. `lines` est ce
+	que la page publique montre (masquage appliqué), pour le .pls et le .html ; le CSV, interne, garde l'artiste et le
+	titre réels de `internal` (https://github.com/dascritch/machincast/issues/878) et y ajoute le texte public."""
 	directory.mkdir(parents=True, exist_ok=True)
 	extension_list = []
 	for extension in (".csv", ".pls", ".html"):
@@ -481,9 +505,9 @@ def export(
 	for path in extension_list:
 		created_files.check(path)
 	with csv_path.open("w", encoding="utf-8-sig", newline="") as file:
-		file.write(";".join(CSV_COLUMNS) + "\r\n")
-		for line in lines:
-			file.write(csv_line(line))
+		file.write(";".join(SIMULATION_COLUMNS) + "\r\n")
+		for real, shown in zip((internal) or (lines), lines, strict=True):
+			file.write(csv_line(real, " – ".join(part for part in (shown.artist, shown.title) if part)))
 	pls_path.write_text(playlist(list(reversed(lines))), encoding="utf-8")
 	html_path.write_text(simulation_page(lines, log, start, end), encoding="utf-8")
 	created_files.record(extension_list)
