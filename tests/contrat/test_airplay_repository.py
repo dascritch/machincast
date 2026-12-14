@@ -29,6 +29,7 @@ class Harness:
 	add_sound: Callable[[str], int]
 	add_event: Callable[[str], int]
 	add_bank: Callable[[str], int]
+	add_item: Callable[[int, int], int]
 
 
 @pytest.fixture
@@ -37,6 +38,7 @@ def memory_harness() -> Iterator[Harness]:
 	sound_ids = iter(range(1, 1000))
 	event_ids = iter(range(1, 1000))
 	bank_ids = iter(range(1, 1000))
+	item_ids = iter(range(1, 1000))
 
 	def add_sound(_name: str) -> int:
 		return next(sound_ids)
@@ -47,11 +49,15 @@ def memory_harness() -> Iterator[Harness]:
 	def add_bank(_name: str) -> int:
 		return next(bank_ids)
 
+	def add_item(_event: int, _sound: int) -> int:
+		return next(item_ids)
+
 	yield Harness(
 		repository=repository,
 		add_sound=add_sound,
 		add_event=add_event,
 		add_bank=add_bank,
+		add_item=add_item,
 	)
 
 
@@ -96,11 +102,20 @@ def postgres_harness() -> Iterator[Harness]:
 				assert row is not None
 				return int(row[0])
 
+			def add_item(event: int, sound: int) -> int:
+				row = owner.execute(
+					"INSERT INTO event_items (event_id, sound_id, position) VALUES (%s, %s, 1) RETURNING id",
+					(event, sound),
+				).fetchone()
+				assert row is not None
+				return int(row[0])
+
 			yield Harness(
 				repository=PostgresRepository(player),
 				add_sound=add_sound,
 				add_event=add_event,
 				add_bank=add_bank,
+				add_item=add_item,
 			)
 		finally:
 			player.close()
@@ -123,16 +138,17 @@ def test_historique_vide_ne_rend_aucun_dernier_passage(harness: Harness) -> None
 def test_commencer_passage_enregistre_dernier_passage(harness: Harness) -> None:
 	sound = harness.add_sound("f1")
 	event = harness.add_event("Continue")
+	item = harness.add_item(event, sound)
 	start_time = datetime(2026, 10, 14, 20, 0, 0, tzinfo=UTC)
 
-	start = PlayStart(sound=sound, bank=None, event=event, item=1, instant=start_time)
+	start = PlayStart(sound=sound, bank=None, event=event, item=item, instant=start_time)
 	play = harness.repository.begin_play(start)
 	last = harness.repository.last_play()
 
 	assert last is not None
 	assert last.id == play.id
 	assert last.event == event
-	assert harness.repository.last_item(event, None) == 1
+	assert harness.repository.last_item(event, None) == item
 
 
 def test_terminer_passage_avec_incident(harness: Harness) -> None:
@@ -141,7 +157,7 @@ def test_terminer_passage_avec_incident(harness: Harness) -> None:
 	start_time = datetime(2026, 10, 14, 20, 1, 0, tzinfo=UTC)
 	end_time = datetime(2026, 10, 14, 20, 1, 10, tzinfo=UTC)
 
-	start = PlayStart(sound=sound, bank=None, event=event, item=2, instant=start_time)
+	start = PlayStart(sound=sound, bank=None, event=event, item=None, instant=start_time)
 	play = harness.repository.begin_play(start)
 	harness.repository.finish_play(play, end_time, error="lecture bloquée", kind="lecture bloquée")
 
@@ -156,7 +172,7 @@ def test_compteur_de_lectures_par_sonore(harness: Harness) -> None:
 	event = harness.add_event("E1")
 	start_time = datetime(2026, 10, 14, 20, 0, 0, tzinfo=UTC)
 
-	harness.repository.begin_play(PlayStart(sound=sound1, bank=None, event=event, item=1, instant=start_time))
+	harness.repository.begin_play(PlayStart(sound=sound1, bank=None, event=event, item=None, instant=start_time))
 	counts = harness.repository.plays([sound1, sound2])
 
 	assert counts[sound1] == 1
@@ -167,7 +183,7 @@ def test_transaction_annulee_ne_laisse_aucune_ecriture(harness: Harness) -> None
 	sound = harness.add_sound("f3")
 	event = harness.add_event("E2")
 	start_time = datetime(2026, 10, 14, 20, 2, 0, tzinfo=UTC)
-	start = PlayStart(sound=sound, bank=None, event=event, item=3, instant=start_time)
+	start = PlayStart(sound=sound, bank=None, event=event, item=None, instant=start_time)
 
 	with pytest.raises(RuntimeError), harness.repository.transaction():
 		harness.repository.begin_play(start)
