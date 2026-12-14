@@ -51,7 +51,9 @@ class PostgresRepository:
 		return read_item(self.connection, item_id)
 
 	def grid_fingerprint(self) -> str:
-		line = queries.grid_fingerprint(self.connection)
+		# Une lecture seule doit fermer sa transaction : sans elle, la connexion reste « idle in transaction ».
+		with self.connection.transaction():
+			line = queries.grid_fingerprint(self.connection)
 		if (line is None) or (line[0] is None):
 			return ""
 		return str(line[0])
