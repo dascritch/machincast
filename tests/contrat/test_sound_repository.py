@@ -21,7 +21,7 @@ from machincast.player.airplay_repository import InMemoryRepository as InMemoryA
 from machincast.player.airplay_repository import Play
 from machincast.player.broadcast_types import WITHOUT_DEFECTS, Parameters
 from machincast.player.history import IN_DATABASE, History, PlannedHistory
-from machincast.player.rundown import Choice
+from machincast.player.rundown import Choice, _provide
 from machincast.player.sound_postgres import PostgresRepository
 from machincast.player.sound_repository import InMemoryRepository, SoundRepository
 from machincast.randomness import create_randomness
@@ -47,6 +47,8 @@ class Harness:
 	add_bank: Callable[[str], int]
 	expire: Callable[[int], None]
 	"""Le sonore a passé sa fin de diffusion, comme une diffusion close en base."""
+	connection: psycopg.Connection | None = None
+	"""La connexion de lecture, pour l'adaptateur PostgreSQL : le chemin par la connexion est comparé à celui des dépôts."""
 
 
 @pytest.fixture
@@ -135,6 +137,7 @@ def postgres_harness() -> Iterator[Harness]:
 				add_sound=add_sound,
 				add_bank=add_bank,
 				expire=expire,
+				connection=player,
 			)
 		finally:
 			player.close()
@@ -251,3 +254,33 @@ def test_prevision_sur_deux_creneaux_saute_le_sonore_deja_prevu(harness: Harness
 	chosen = harness.repository.choose_sound(bank, instant, create_randomness(0), frozenset(), airplay, prevision)
 
 	assert chosen == second
+
+
+def test_provide_donne_le_meme_sonore_par_connexion_et_par_depots(harness: Harness) -> None:
+	"""Un sonore posé dans une liste : les deux chemins de _provide rendent le même résultat. Le chemin par la
+	connexion sert en production ; sans ce test, le chemin par les dépôts pouvait perdre une règle sans que rien le voie.
+	Seul l'adaptateur PostgreSQL a une connexion : le dépôt en mémoire n'a pas de chemin par la connexion à comparer."""
+	if harness.connection is None:
+		pytest.skip("pas de connexion : pas de chemin par la connexion à comparer")
+	active = harness.add_sound("p1")
+	expired = harness.add_sound("p2")
+	harness.expire(expired)
+	instant = datetime(2026, 10, 14, 20, 0, 0, tzinfo=UTC)
+
+	for identifier, expected in ((active, active), (expired, None)):
+		by_connection = _provide(
+			harness.connection, identifier, None, instant, create_randomness(0), frozenset(), IN_DATABASE
+		)
+		by_repository = _provide(
+			None,
+			identifier,
+			None,
+			instant,
+			create_randomness(0),
+			frozenset(),
+			IN_DATABASE,
+			sound_repository=harness.repository,
+			airplay_repository=InMemoryAirplay(),
+		)
+		assert by_connection == expected
+		assert by_repository == by_connection

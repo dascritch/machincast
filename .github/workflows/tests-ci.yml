@@ -37,7 +37,17 @@ jobs:
       - name: Lancer les tests de décodage
         env:
           PYTHONPATH: src
-        run: python3 -m pytest tests/integration_ci -v --durations=10 --noconftest
+        run: python3 -m pytest tests/integration_ci -v --durations=10 --noconftest --junitxml=junit-decodage.xml
+      - name: Publier le rapport de tests
+        if: always()
+        run: python3 tests/integration_ci/rapport_junit.py junit-decodage.xml >> "${GITHUB_STEP_SUMMARY}"
+      - name: Téléverser le rapport JUnit
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: junit-decodage
+          path: junit-decodage.xml
+          if-no-files-found: warn
 
   contrat:
     # La suite de contrat du dépôt de l'ordonnanceur (https://github.com/dascritch/machincast/issues/773) : le même
@@ -56,7 +66,17 @@ jobs:
       - name: Lancer la suite de contrat
         env:
           PYTHONPATH: src
-        run: python3 -m pytest tests/contrat -v --durations=10 --noconftest
+        run: python3 -m pytest tests/contrat -v --durations=10 --noconftest --junitxml=junit-contrat.xml
+      - name: Publier le rapport de tests
+        if: always()
+        run: python3 tests/integration_ci/rapport_junit.py junit-contrat.xml >> "${GITHUB_STEP_SUMMARY}"
+      - name: Téléverser le rapport JUnit
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: junit-contrat
+          path: junit-contrat.xml
+          if-no-files-found: warn
 
   suite:
     # Nom fixe : GitHub ajoute lui-même le groupe de la matrice, « Suite complète (1) »,
