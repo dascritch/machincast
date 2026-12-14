@@ -330,7 +330,7 @@ def _location(key: str) -> Path:
 	return DEMONSTRATION / sound.folder / f"{name}.flac"
 
 
-BREATHING = Sound(local("Brume"), local("Respiration"), 40, local("nuit"))
+BREATHING = Sound(local("Brume"), local("Respiration"), 21, local("nuit"))
 """Le sonore de la capture de la frise de la pré-écoute (https://github.com/dascritch/machincast/issues/224) : un
 fichier généré, avec ses silences, hors de toute banque."""
 
@@ -352,13 +352,19 @@ def breathing_pieces(duration: float = 40.0, seed: float = 0.0) -> tuple[tuple[f
 	return tuple(pieces)
 
 
-def _stereo_sound(target: Path) -> Path:
+CAPTURE_SOUND = ROOT / "tests" / "fichiers-captures" / "DeepNoteTHX-soundtweet.mp3"
+"""Le sonore de « Respiration », celui de la pré-écoute des captures : 21 secondes en stéréo, libre de droits, dont les
+graves, les médiums et les aigus donnent à la forme d'onde ses couleurs avec le plugin spectrum_wave
+(https://github.com/dascritch/machincast/issues/872)."""
+
+
+def _stereo_sound(target: Path, source: Path = SOUND_FILES / "sain.flac") -> Path:
 	"""Le fichier de test, en stéréo : les captures montrent la pré-écoute d'un sonore à deux canaux, comme la plupart des
 	sonores d'une radio (https://github.com/dascritch/machincast/issues/872) ; le fichier de test des scénarios, lui, reste
 	mono."""
 	Gst.init(None)
 	pipeline = Gst.parse_launch(
-		f'filesrc location="{SOUND_FILES / "sain.flac"}" ! decodebin ! audioconvert'
+		f'filesrc location="{source}" ! decodebin ! audioconvert'
 		" ! audio/x-raw,channels=2 ! flacenc ! filesink name=fichier"
 	)
 	assert isinstance(pipeline, Gst.Bin)
@@ -403,7 +409,7 @@ def fill(connection: Connection) -> Demonstration:
 			),
 		)
 	breathing = DEMONSTRATION / BREATHING.folder / f"{BREATHING.artist} - {BREATHING.title}.flac"
-	generate_silences(breathing, breathing_pieces(), channels=2)
+	_stereo_sound(breathing, CAPTURE_SOUND)
 	# Ses silences, retirés à l'antenne, et ses crossfades, tels qu'un audit complet et sa fiche les auraient posés.
 	sounds["respiration"] = _un(
 		connection,
