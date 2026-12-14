@@ -37,7 +37,9 @@ jobs:
       - name: Lancer les tests de décodage
         env:
           PYTHONPATH: src
-        run: python3 -m pytest tests/integration_ci -v --durations=10 --noconftest --junitxml=junit-decodage.xml
+        # L'étape « le poste à l'heure de Paris » vient du greffon tests.playback_steps, que tests/conftest.py charge
+        # d'ordinaire : --noconftest l'écarte, donc le greffon est chargé ici.
+        run: python3 -m pytest tests/integration_ci -v --durations=10 --noconftest -p tests.playback_steps --junitxml=junit-decodage.xml
       - name: Publier le rapport de tests
         if: always()
         run: python3 tests/integration_ci/rapport_junit.py junit-decodage.xml >> "${GITHUB_STEP_SUMMARY}"
