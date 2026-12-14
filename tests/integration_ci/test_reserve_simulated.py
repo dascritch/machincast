@@ -64,6 +64,8 @@ def test_simulation_reserve_le_prochain_sonore() -> None:
 	)
 
 	broadcast.start()
+	# Le premier pas met le premier sonore à l'antenne et réserve le suivant.
+	broadcast.step()
 
 	assert broadcast.reserve is not None
 	assert broadcast.reserve.choice.sound == 2
