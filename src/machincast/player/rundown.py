@@ -271,10 +271,7 @@ class Decision:
 
 def _skips_event(skipped_list: list[Skip], event: int) -> bool:
 	"""Un des éléments sautés est de l'événement."""
-	for skip in skipped_list:
-		if skip.event == event:
-			return True
-	return False
+	return any(skip.event == event for skip in skipped_list)
 
 
 def items_to_try(items: list[Item], last: int | None, *, loop: bool) -> list[Item]:

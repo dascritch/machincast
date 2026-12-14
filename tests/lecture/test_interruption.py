@@ -117,10 +117,7 @@ def _send(bench: Bench, caplog: pytest.LogCaptureFixture, asks: str, *, intranet
 		path = state.intranet
 
 	def ignored() -> bool:
-		for r in caplog.records:
-			if IGNORED_REQUEST in r.getMessage():
-				return True
-		return False
+		return any(IGNORED_REQUEST in r.getMessage() for r in caplog.records)
 
 	with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
 		client.connect(str(path))

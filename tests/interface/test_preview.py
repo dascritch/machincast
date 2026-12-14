@@ -187,10 +187,7 @@ def information(interface: Context, qtbot: QtBot, datatable: list[list[str]]) ->
 		return fetched == expected
 
 	def all_() -> bool:
-		for name, value in expected_list:
-			if not (conforms(fields[name].text(), value)):
-				return False
-		return True
+		return all(conforms(fields[name].text(), value) for name, value in expected_list)
 
 	try:
 		qtbot.waitUntil(all_, timeout=DELAY)

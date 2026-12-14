@@ -878,10 +878,7 @@ class DefaultScreen(QWidget):
 		ongoing = None
 		if (self._broadcasting()) and (self._ongoing is not None):
 			ongoing = self._ongoing.start
-		for play in self._plays:
-			if (play.end is None) and (not _same_start(play.start, ongoing)):
-				return True
-		return False
+		return any((play.end is None) and (not _same_start(play.start, ongoing)) for play in self._plays)
 
 	def _plan_recheck(self) -> None:
 		if (self.stale_plays()) and (self._rechecks < AIRPLAY_RECHECKS):

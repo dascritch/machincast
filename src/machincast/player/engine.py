@@ -656,10 +656,7 @@ def present_input(audio: Audio) -> Callable[[str], bool]:
 	def present(device: str) -> bool:
 		if audio.output == "dummy":
 			return True
-		for seen in input_devices(audio.output):
-			if seen.identifier == device:
-				return True
-		return False
+		return any(seen.identifier == device for seen in input_devices(audio.output))
 
 	return present
 

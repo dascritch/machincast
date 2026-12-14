@@ -141,10 +141,7 @@ def _satisfied(requirement: Requirement) -> bool:
 	capabilities = Gst.Caps.from_string(requirement.capabilities)
 	assert capabilities is not None
 	factories = Gst.ElementFactory.list_get_elements(requirement.item_type, Gst.Rank.MARGINAL)
-	for factory in factories:
-		if factory.can_sink_any_caps(capabilities):
-			return True
-	return False
+	return any(factory.can_sink_any_caps(capabilities) for factory in factories)
 
 
 def check_decoders() -> list[Shortfall]:

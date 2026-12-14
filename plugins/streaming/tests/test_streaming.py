@@ -402,10 +402,7 @@ def receives(context: Context, mount: str, content_type: str, user: str, passwor
 	relay = _relay(context)
 
 	def flowing() -> bool:
-		for source in relay.open_sources(mount):
-			if len(source.data) > 0:
-				return True
-		return False
+		return any(len(source.data) > 0 for source in relay.open_sources(mount))
 
 	assert _soon(flowing), f"rien sur {mount}"
 	source = relay.open_sources(mount)[-1]

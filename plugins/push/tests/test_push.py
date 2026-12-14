@@ -1303,10 +1303,7 @@ def implant_trial(context: Context, filename: str) -> None:
 @then(parsers.parse("le serveur a reçu « {path} », le document d'essai"))
 def received_trial(receiver: Receiver, path: str) -> None:
 	def arrived() -> bool:
-		for body in _bodies(receiver, path):
-			if json.loads(body)["machincast"] == "test":
-				return True
-		return False
+		return any(json.loads(body)["machincast"] == "test" for body in _bodies(receiver, path))
 
 	eventually(arrived, f"{path} : {_bodies(receiver, path)}")
 

@@ -215,10 +215,7 @@ def of_sound(interface: Context, qtbot: QtBot) -> None:
 	vu_meter = preview_window(interface).vu_meter
 
 	def sound_shown() -> bool:
-		for level in vu_meter.levels:
-			if level > vu_meter.FLOOR:
-				return True
-		return False
+		return any(level > vu_meter.FLOOR for level in vu_meter.levels)
 
 	qtbot.waitUntil(sound_shown, timeout=DELAY)
 

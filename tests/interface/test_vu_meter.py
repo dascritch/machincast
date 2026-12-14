@@ -132,10 +132,7 @@ def channels(interface: Context, qtbot: QtBot, count: str, bottom: str, top: str
 		levels = vu_meter.levels
 		if len(levels) != int(count):
 			return False
-		for level in levels:
-			if not int(bottom) <= level <= int(top):
-				return False
-		return True
+		return all(int(bottom) <= level <= int(top) for level in levels)
 
 	qtbot.waitUntil(shown_list, timeout=DELAY)
 

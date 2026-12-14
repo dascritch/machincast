@@ -145,11 +145,16 @@ https://github.com/dascritch/machincast/issues/31
   - Pas d'expression conditionnelle, `a if b else c` : une valeur par défaut puis un `if`, `evenement = None` puis `if identifiant is not None: evenement = read_event(connexion, identifiant)`, ou un `if`/`else` développé.
   	Une valeur lue en base, qui peut être absente, se convertit par `machincast.conversion` : `text_or_none`, `integer_or_none`, `boolean_or_none`, `duration_or_none`, `list_or_none` ([#187](https://github.com/dascritch/machincast/issues/187)), jamais par une fonction `_text` réécrite dans le module.
   - Pas de `elif` : un `match`/`case`, un `return` qui sort de la fonction, ou un `if` dans le `else`.
-  - Pas de compréhension, de liste, d'ensemble ou de dictionnaire, ni d'expression génératrice, `[s.title for s in sonores if s.active]`, `any(…)` sur un générateur compris : une boucle `for` développée, qui remplit la liste ou décide d'un booléen.
+  - Compréhensions ([#845](https://github.com/dascritch/machincast/issues/845)) : une compréhension simple est permise, avec un seul `for` et au plus un `if`, par exemple `[s.title for s in sonores if s.active]`.
+  	Elle ne s'imbrique pas dans une autre, et ne porte ni plusieurs `for`, ni plusieurs `if`.
+  	Un `any()` ou un `all()` sur un générateur qui filtre, `any(v for v in w if v)`, reste interdit : une boucle `for` développée, qui décide d'un booléen.
+  	Un `any()` sans `if`, `any(v for v in w)`, est permis.
   	Un calcul qu'un `lambda` ou un `assert` faisait d'une traite devient une fonction nommée, qui dit ce qu'elle vérifie (`sound_shown()`, `_apart(cadre, autres)`), ou une boucle d'`assert`.
   - Pas de `continue` : une sous-fonction, dont un simple `return` dit qu'on passe à l'élément suivant, ou une condition développée autour de la suite de la boucle.
   	Une sous-fonction porte un nom qui dit ce qu'elle fait (`_readable_directory`, `_starts_on`), jamais un nom générique (`handle_x`).
   - Une variable porte un nom qui dit ce qu'elle contient (`kept_lines`, `skipped_days`), jamais un nom de passe (`chosen_2`, `p_list`).
+  - Un échec se lit dans le type de retour : `Result[T, E]` (`machincast.shared.result`), soit `Ok[T] | Err[E]`, se lit par `match`, et un cas oublié se signale par `assert_never` ([#845](https://github.com/dascritch/machincast/issues/845)).
+  	Pas de chaînage (`map`, `and_then`) avant un premier usage réel.
 - Complexité ([#439](https://github.com/dascritch/machincast/issues/439)) : ruff refuse une fonction de plus de 15 chemins (`C901`, `max-complexity` de `pyproject.toml`).
 	Les fonctions imbriquées comptent dans celle qui les contient : une fonction qui en déclare plusieurs se découpe en fonctions de module ou en méthodes, chacune avec un nom qui dit ce qu'elle fait et ses données en paramètres.
 	Ne pas relever le seuil pour faire passer une fonction : la découper.
@@ -164,7 +169,7 @@ https://github.com/dascritch/machincast/issues/31
 	`G004` reste inactive : les logs s'écrivent en f-string, jamais en notation `%`.
 	Le code mort, sans appelant, est retiré, pas gardé « au cas où ».
 - Ces règles valent pour tout le code Python de `src/` et de `tests/`, hors écrans compilés par `pyside6-uic`.
-	Deux scénarios de [`base.feature`](../../../tests/features/base.feature) les vérifient, avec des exemples de code accepté et refusé (`tests/style.py`, [#103](https://github.com/dascritch/machincast/issues/103), [#340](https://github.com/dascritch/machincast/issues/340)) ; les règles SIM108 et SIM110 de ruff, qui réclament une expression conditionnelle à la place d'un `if` ou un `any()` à la place d'une boucle, sont désactivées.
+	Deux scénarios de [`base.feature`](../../../tests/features/base.feature) les vérifient, avec des exemples de code accepté et refusé (`tests/style.py`, [#103](https://github.com/dascritch/machincast/issues/103), [#340](https://github.com/dascritch/machincast/issues/340)) ; la règle SIM108 de ruff, qui réclame une expression conditionnelle à la place d'un `if`, est désactivée ; les règles SIM110 et C4 de ruff sont actives.
 - **Indentation par tabulations**, pour des raisons d'accessibilité.
 	Ne jamais convertir en espaces.
 	Dans la configuration ruff : `indent-style = "tab"` pour le formateur, règle `W191` désactivée.

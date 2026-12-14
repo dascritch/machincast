@@ -49,10 +49,7 @@ def _is_test(path: Path) -> bool:
 
 
 def _is_excluded(path: Path, excluded: Sequence[Path]) -> bool:
-	for directory in excluded:
-		if path.is_relative_to(directory):
-			return True
-	return False
+	return any(path.is_relative_to(directory) for directory in excluded)
 
 
 def _read(path: Path, src_root: Path) -> SourceFile:

@@ -907,10 +907,7 @@ def produce(directory: Path) -> dict[str, Path]:
 		timelines = (window.home.ongoing_timeline, window.home.next_timeline)
 
 		def drawn() -> bool:
-			for timeline in timelines:
-				if (timeline.shape is None) or (not timeline.shape.finished):
-					return False
-			return True
+			return all((timeline.shape is not None) and (timeline.shape.finished) for timeline in timelines)
 
 		wait(drawn)
 		take("accueil", window)

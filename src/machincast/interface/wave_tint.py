@@ -41,10 +41,7 @@ class WaveTint:
 		"""Au moins une bande, chacune d'une borne basse positive sous sa borne haute."""
 		if not self.bands:
 			return False
-		for low, high in self.bands:
-			if not (0 <= low < high):
-				return False
-		return True
+		return all(0 <= low < high for low, high in self.bands)
 
 
 def asked() -> WaveTint | None:

@@ -85,8 +85,8 @@ from machincast.interface.queries import sounds as queries  # noqa: E402
 from machincast.interface.timeline import Plan, Timeline, WaveShape, sound_plan  # noqa: E402
 from machincast.interface.ui.preview import Ui_PreviewWindow  # noqa: E402
 from machincast.interface.vu_meter import VuMeter  # noqa: E402
-from machincast.shared.feed_access import Authentication, fallback_urls, read_authentication  # noqa: E402
-from machincast.shared.parameters import WrongSecretKey  # noqa: E402
+from machincast.shared.feed_access import Authentication, fallback_urls, read_authentication, without_key  # noqa: E402
+from machincast.shared.result import Err, Ok  # noqa: E402
 from machincast.stream_access import authenticate, http_status  # noqa: E402
 
 READING = 50
@@ -220,11 +220,12 @@ def read_source(
 	buffer = None
 	if isinstance(feed_buffer, timedelta):
 		buffer = feed_buffer.total_seconds()
-	try:
-		authentication = read_authentication(connection, properties, key)
-	except WrongSecretKey as error:
-		log.warning(str(error))
-		authentication = read_authentication(connection, properties, None)
+	match read_authentication(connection, properties, key):
+		case Ok(value=value):
+			authentication = value
+		case Err(error=error):
+			log.warning(str(error))
+			authentication = without_key(properties)
 	return Source(
 		name,
 		address,

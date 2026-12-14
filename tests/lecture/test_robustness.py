@@ -147,19 +147,13 @@ def send_too(robustness: Robustness, qtbot: QtBot, caplog: pytest.LogCaptureFixt
 
 	# L'interface lit d'abord les octets sans fin de ligne, puis la suite.
 	def too_long_logged() -> bool:
-		for saving in caplog.records:
-			if "trop long" in saving.getMessage():
-				return True
-		return False
+		return any("trop long" in saving.getMessage() for saving in caplog.records)
 
 	qtbot.waitUntil(too_long_logged)
 	robustness.connection.sendall(b'\n{"state": "dead_air", "current": null, "next": null}\n')
 
 	def dead_air_received() -> bool:
-		for state in robustness.received_list:
-			if state.state == "dead_air":
-				return True
-		return False
+		return any(state.state == "dead_air" for state in robustness.received_list)
 
 	qtbot.waitUntil(dead_air_received, timeout=5000)
 

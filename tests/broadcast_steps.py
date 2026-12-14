@@ -733,10 +733,7 @@ def run(bench: Bench, count: str, duration: str | None) -> None:
 
 def _playing(tracks: Iterable[Track]) -> bool:
 	"""Une des voies joue encore."""
-	for track in tracks:
-		if track.state == "playing":
-			return True
-	return False
+	return any(track.state == "playing" for track in tracks)
 
 
 def wait_track_end(bench: Bench, delay: float = 5.0) -> None:

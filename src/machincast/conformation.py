@@ -35,10 +35,7 @@ def _deleted(character: str) -> bool:
 	code = ord(character)
 	if (character in WITHOUT_WIDTH) or (unicodedata.category(character) in DELETED_CATEGORIES):
 		return True
-	for start, end in DELETED_RANGES:
-		if start <= code <= end:
-			return True
-	return False
+	return any(start <= code <= end for start, end in DELETED_RANGES)
 
 
 def conform(text: str) -> str:

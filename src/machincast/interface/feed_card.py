@@ -66,6 +66,7 @@ from machincast.shared.feed_access import (
 	with_fallback_urls,
 )
 from machincast.shared.parameters import MissingSecretKey, WrongSecretKey
+from machincast.shared.result import Err, Ok, Result
 
 DEFAULT_BUFFER = 2
 """Secondes de mémoire tampon d'un nouveau feed, comme la valeur par défaut de feeds.buffer_duration."""
@@ -312,12 +313,26 @@ class FeedCard(Card):
 			raise Refusal(str(error), self.ui.secret) from error
 		queries.write_properties(self.connection, feed, json.dumps(with_fallback_urls(written, fallbacks)))
 
-	def _stored_secret(self) -> str:
-		"""Le secret en base, déchiffré par la clé ; vide sans lui ou sans clé. Lève WrongSecretKey."""
+	def _stored_secret(self) -> Result[str, WrongSecretKey]:
+		"""Le secret en base, déchiffré par la clé : Ok vide sans lui ou sans clé, Err pour une clé qui ne le déchiffre pas."""
 		if not self._kept_secret():
-			return ""
+			return Ok("")
 		with self.connection.transaction():
 			return unseal(self.connection, self._stored.sealed, self.secrets_key)
+
+	def _secret_or_none(self) -> str | None:
+		"""Le secret en base, ou None après un avertissement quand la base ou la clé le refusent."""
+		try:
+			outcome = self._stored_secret()
+		except psycopg.Error as error:
+			self.warn(str(error))
+			return None
+		match outcome:
+			case Ok(value=secret):
+				return secret
+			case Err(error=refusal):
+				self.warn(str(refusal))
+				return None
 
 	def _reveal(self, *, checked: bool) -> None:
 		"""Masque le secret, ou le révèle : le service installé, avec le mot de passe de la session, que polkit
@@ -339,11 +354,9 @@ class FeedCard(Card):
 			self.warn(NOT_REVEALED)
 			return
 		if self.ui.secret.text() == "":
-			try:
-				secret = self._stored_secret()
-			except (psycopg.Error, WrongSecretKey) as error:
+			secret = self._secret_or_none()
+			if secret is None:
 				self._hide_secret()
-				self.warn(str(error))
 				return
 			self.ui.secret.blockSignals(True)
 			self.ui.secret.setText(secret)
@@ -362,10 +375,8 @@ class FeedCard(Card):
 		wanted = self.wanted_authentication()
 		if (wanted is None) or (wanted.secret != ""):
 			return wanted
-		try:
-			secret = self._stored_secret()
-		except (psycopg.Error, WrongSecretKey) as error:
-			self.warn(str(error))
+		secret = self._secret_or_none()
+		if secret is None:
 			secret = ""
 		return Authentication(wanted.kind, wanted.user, wanted.header, secret)
 

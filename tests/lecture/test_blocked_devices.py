@@ -126,10 +126,7 @@ def in_order(server: AudioServer) -> None:
 @then("le port de monitoring de l'antenne est bientôt réessayé")
 def retries(interface: Context, qtbot: QtBot, server: AudioServer) -> None:
 	def playing_requested() -> bool:
-		for _element, state in server.requests:
-			if state == Gst.State.PLAYING:
-				return True
-		return False
+		return any(state == Gst.State.PLAYING for _element, state in server.requests)
 
 	qtbot.waitUntil(playing_requested, timeout=DELAY)
 	assert home(interface).monitor.active()

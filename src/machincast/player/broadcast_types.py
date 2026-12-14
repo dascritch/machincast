@@ -20,9 +20,9 @@ from machincast.player.engine import (
 from machincast.player.rundown import Choice, Cutoff, Ongoing
 from machincast.player.saving import Play
 from machincast.shared.fades import Placement, crossfade, put
-from machincast.shared.feed_access import Authentication, fallback_urls, read_authentication
+from machincast.shared.feed_access import Authentication, fallback_urls, read_authentication, without_key
 from machincast.shared.grid import Priority
-from machincast.shared.parameters import WrongSecretKey
+from machincast.shared.result import Err, Ok
 
 log = logging.getLogger(__name__)
 
@@ -177,11 +177,12 @@ def read_parameters(
 	duration, start, end, sound_type, address, fallback, artist, title, location, *remainder = line
 	detection, detected_start, detected_end, start_rule, bank_start, end_rule, bank_end, buffer, properties = remainder
 	authentication = None
-	try:
-		authentication = read_authentication(connection, properties, key)
-	except WrongSecretKey as error:
-		log.warning(str(error))
-		authentication = read_authentication(connection, properties, None)
+	match read_authentication(connection, properties, key):
+		case Ok(value=value):
+			authentication = value
+		case Err(error=error):
+			log.warning(str(error))
+			authentication = without_key(properties)
 	start_crossfade = crossfade(start, start_rule, bank_start, defects.start)
 	end_crossfade = crossfade(end, end_rule, bank_end, defects.end)
 	# Sans durée connue (un stream), les crossfades restent tels quels.

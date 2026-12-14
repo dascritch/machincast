@@ -462,10 +462,7 @@ def automatic_fields_say(interface: Context, text: str) -> None:
 @then("l'artiste, le titre, la durée et le début et la fin détectés de la fiche ne disent plus rien de la vérification")
 def automatic_fields_quiet(interface: Context, qtbot: QtBot) -> None:
 	def quiet() -> bool:
-		for tooltip in _automatic_tooltips(interface):
-			if "Vérification complète en cours" in tooltip:
-				return False
-		return True
+		return all("Vérification complète en cours" not in tooltip for tooltip in _automatic_tooltips(interface))
 
 	qtbot.waitUntil(quiet, timeout=DELAY)
 
