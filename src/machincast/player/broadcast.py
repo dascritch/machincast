@@ -79,7 +79,6 @@ import threading
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from pathlib import Path
 from types import FrameType
 from typing import TYPE_CHECKING, Any
 
@@ -141,7 +140,6 @@ from machincast.player.engine import (
 	entry_fade,
 	overlay,
 )
-from machincast.player.files import check_before_playback
 from machincast.player.history import IN_DATABASE, History
 from machincast.player.interruptions import Interruptions
 from machincast.player.publisher import AirplayPublisherPort
@@ -246,9 +244,9 @@ class Broadcast:
 	secrets_key: str | None = None
 	"""La clé parameters.key de machincast.toml, qui déchiffre l'authentification des feeds
 	(https://github.com/dascritch/machincast/issues/804) ; aucune en simulation."""
-	schedule_repository: ScheduleRepository | None = None
-	sound_repository: SoundRepository | None = None
-	airplay_repository: AirplayRepository | None = None
+	schedule_repository: ScheduleRepository = None  # type: ignore[assignment]
+	sound_repository: SoundRepository = None  # type: ignore[assignment]
+	airplay_repository: AirplayRepository = None  # type: ignore[assignment]
 	publisher: AirplayPublisherPort | None = None
 	scheduler: Scheduler = field(init=False)
 	interruptions: Interruptions = field(init=False)
@@ -312,6 +310,11 @@ class Broadcast:
 				self.sound_repository = repos.sound
 			if self.airplay_repository is None:
 				self.airplay_repository = repos.airplay
+		if (self.schedule_repository is None) or (self.sound_repository is None) or (self.airplay_repository is None):
+			raise ValueError(
+				"la diffusion exige les dépôts de l'ordonnanceur, des sons et de l'airplay : "
+				"la connexion les construit, ou ils sont injectés"
+			)
 		self.scheduler = Scheduler(
 			self.connection,
 			self.randomness,
@@ -327,31 +330,19 @@ class Broadcast:
 		se note au log par machincast.runs (https://github.com/dascritch/machincast/issues/342). Avant tout, les passages
 		qu'un arrêt brutal a laissés sans fin se ferment (https://github.com/dascritch/machincast/issues/674)."""
 		instant = self.clock.now()
-		if self.airplay_repository is not None:
-			self.airplay_repository.close_unfinished(instant)
-		elif self.connection is not None:
-			self.history.close_unfinished(self.connection, instant)
+		self.airplay_repository.close_unfinished(instant)
 		if self.state is not None:
 			try:
 				self.state.open_()
 			except BusyStateSocket:
 				raise
 			except OSError as error:
-				if self.airplay_repository is not None:
-					self.airplay_repository.record(
-						"warning",
-						N_("state socket unavailable"),
-						N_("{path}: {error}").format(path=self.state.path, error=error),
-						instant,
-					)
-				elif self.connection is not None:
-					self.history.record(
-						self.connection,
-						"warning",
-						N_("state socket unavailable"),
-						N_("{path}: {error}").format(path=self.state.path, error=error),
-						instant,
-					)
+				self.airplay_repository.record(
+					"warning",
+					N_("state socket unavailable"),
+					N_("{path}: {error}").format(path=self.state.path, error=error),
+					instant,
+				)
 				self.state = None
 		self._check_expiries(instant)
 		self._tell(plugin_points.SERVICE_START, {"instant": iso(instant)})
@@ -559,7 +550,7 @@ class Broadcast:
 		self.preload = None
 		self.upcoming = []
 		self._note_on_air(None, instant)
-		self.history.record(self.connection, "info", N_("stop"), N_("stop requested"), instant)
+		self.airplay_repository.record("info", N_("stop"), N_("stop requested"), instant)
 		self._tell(plugin_points.SERVICE_STOP, {"instant": iso(instant), "error": None})
 		self._publish(instant, stop=True)
 		if self.state is not None:
@@ -601,8 +592,7 @@ class Broadcast:
 		# tombé est déjà noté.
 		for track, sound in watched:
 			for address, reason, following in track.switched():
-				self.history.record(
-					self.connection,
+				self.airplay_repository.record(
 					"warning",
 					STREAM_ADDRESS_FAILED,
 					N_("{address}: {reason}, the next address of the feed is tried, {following}").format(
@@ -680,8 +670,7 @@ class Broadcast:
 		parameters = current.parameters
 		message = _dead_air_message(dead_air, parameters)
 		if not self.dead_air.fallback:
-			self.history.record(
-				self.connection,
+			self.airplay_repository.record(
 				"incident",
 				DEAD_AIR_IN_SOUND,
 				message,
@@ -802,7 +791,7 @@ class Broadcast:
 		consignerait est consigné, à l'heure où le prochain sonore est réservé."""
 		self.scheduler.engage(planned.finished_list)
 		for records in planned.recorded_list:
-			self.history.record(self.connection, instant=instant, **records)
+			self.airplay_repository.record(instant=instant, **records)
 
 	def _choose_reserve(self, cutoff: Cutoff | None, instant: datetime) -> Reserve | None:
 		"""Le prochain sonore, choisi au début du sonore en cours ; pour un stream qui s'éteindra à la fin de son
@@ -826,15 +815,7 @@ class Broadcast:
 		)
 
 	def _grid_fingerprint(self) -> str:
-		if self.schedule_repository is not None:
-			return self.schedule_repository.grid_fingerprint()
-		if self.connection is None:
-			return ""
-		with self.connection.transaction():
-			line = queries.grid_fingerprint(self.connection)
-		if line is None:
-			return ""
-		return str(line[0])
+		return self.schedule_repository.grid_fingerprint()
 
 	def _extend(self, instant: datetime) -> None:
 		"""Prévoit les sonores à venir jusqu'à UPCOMING, au bout de la liste : chacun est choisi à l'heure où le
@@ -978,8 +959,7 @@ class Broadcast:
 		try:
 			analyser.launch(sound, instant)
 		except OSError as error:
-			self.history.record(
-				self.connection,
+			self.airplay_repository.record(
 				"warning",
 				N_("analysis impossible"),
 				N_("{path}: {error}").format(path=location, error=error),
@@ -987,8 +967,7 @@ class Broadcast:
 				sound=sound,
 			)
 			return
-		self.history.record(
-			self.connection,
+		self.airplay_repository.record(
 			"info",
 			N_("analysis of the next sound"),
 			N_("{location}: full audit by Machin indexer, before its playback").format(location=location),
@@ -1047,8 +1026,7 @@ class Broadcast:
 		if previous is not None:
 			if previous.track is not None:
 				previous.track.shut_down()
-			self.history.record(
-				self.connection,
+			self.airplay_repository.record(
 				"info",
 				N_("reconnection abandoned"),
 				N_("{address}: another stream dropped during its suspension").format(
@@ -1071,8 +1049,7 @@ class Broadcast:
 			if probe.track is not None:
 				probe.track.shut_down()
 			self.probe = None
-			self.history.record(
-				self.connection,
+			self.airplay_repository.record(
 				"info",
 				N_("reconnection abandoned"),
 				N_("{address}: the event of the stream is no longer on air").format(address=probe.parameters.address),
@@ -1127,11 +1104,10 @@ class Broadcast:
 		choice = self._lent(probe.choice)
 		play = self._begin(choice, instant, probe.parameters)
 		self.current = Playback(choice, probe.parameters, track, play)
-		self.history.expire(self.connection, instant, choice.sound)
+		self.airplay_repository.expire(instant, choice.sound)
 		self._reserve(instant)
 		breakdown = round((instant - probe.since).total_seconds())
-		self.history.record(
-			self.connection,
+		self.airplay_repository.record(
 			"incident",
 			STREAM_RESUMPTION,
 			N_("{address}: the stream came back after {breakdown} s of failure").format(
@@ -1156,15 +1132,8 @@ class Broadcast:
 
 	def _play_parameters(self, choice: Choice) -> PlayParameters | None:
 		"""Ce qu'il faut pour jouer le sonore choisi : ses paramètres de lecture et le chemin de sa voie, lus par le
-		dépôt des sons ; sans dépôt, par la connexion."""
-		if self.sound_repository is not None:
-			return self.sound_repository.play_parameters(choice, self.crossfades, self.secrets_key)
-		assert self.connection is not None
-		parameters = read_parameters(self.connection, choice, self.crossfades, self.secrets_key)
-		path: Path | str | None = parameters.address
-		if not parameters.stream:
-			path = check_before_playback(self.connection, choice.sound, self.history)
-		return PlayParameters(parameters=parameters, path=path)
+		dépôt des sons."""
+		return self.sound_repository.play_parameters(choice, self.crossfades, self.secrets_key)
 
 	def _play(
 		self,
@@ -1236,10 +1205,7 @@ class Broadcast:
 		if self.current is not None:
 			self.outgoing_list.append(self.current)
 		self.current = Playback(following, parameters, track, play)
-		if self.airplay_repository is not None:
-			self.airplay_repository.expire(instant, following.sound)
-		elif self.connection is not None:
-			self.history.expire(self.connection, instant, following.sound)
+		self.airplay_repository.expire(instant, following.sound)
 		self._reserve(instant)
 
 	def _begin(self, choice: Choice, instant: datetime, parameters: Parameters) -> Play:
@@ -1263,11 +1229,7 @@ class Broadcast:
 			sequence_item,
 			_lender_id(choice),
 		)
-		if self.airplay_repository is not None:
-			play = self.airplay_repository.begin_play(start)
-		else:
-			assert self.connection is not None
-			play = self.history.begin_play(self.connection, start)
+		play = self.airplay_repository.begin_play(start)
 		self._announced_lender = self.lender
 		if self.publisher is not None:
 			self.publisher.lend(_lender_id(choice))
@@ -1291,10 +1253,7 @@ class Broadcast:
 		error: str | None = None,
 		kind: str = N_("interrupted playback"),
 	) -> None:
-		if self.airplay_repository is not None:
-			self.airplay_repository.finish_play(play, instant, cut=cut, error=error, kind=kind)
-		elif self.connection is not None:
-			self.history.finish_play(self.connection, play, instant, cut=cut, error=error, kind=kind)
+		self.airplay_repository.finish_play(play, instant, cut=cut, error=error, kind=kind)
 		if self.publisher is not None:
 			self.publisher.finished_play(play, instant)
 		elif (self.outputs is not None) and (self.connection is not None):
@@ -1526,10 +1485,7 @@ class Broadcast:
 		self._tell(plugin_points.SERVICE_STOP, {"instant": iso(self.clock.now()), "error": str(error)})
 
 	def _note(self, kind: str, message: str, event: int, instant: datetime) -> None:
-		if self.airplay_repository is not None:
-			self.airplay_repository.record("info", kind, message, instant, event=event)
-		elif self.connection is not None:
-			self.history.record(self.connection, "info", kind, message, instant, event=event)
+		self.airplay_repository.record("info", kind, message, instant, event=event)
 		if self.publisher is not None:
 			self.publisher.announce(kind, message)
 		elif self.outputs is not None:
@@ -1583,10 +1539,7 @@ class Broadcast:
 		last = self.checked_expiries
 		if (last is None) or (instant - last >= EXPIRY_CHECK):
 			self.checked_expiries = instant
-			if self.airplay_repository is not None:
-				self.airplay_repository.expire(instant)
-			elif self.connection is not None:
-				self.history.expire(self.connection, instant)
+			self.airplay_repository.expire(instant)
 
 
 def install_stop() -> threading.Event:
