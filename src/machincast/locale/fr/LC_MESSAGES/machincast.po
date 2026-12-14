@@ -5895,12 +5895,6 @@ msgstr "Fichier de paramètres exporté dans {copy}."
 msgid "Parameters file export impossible: {error}"
 msgstr "Export du fichier de paramètres impossible : {error}"
 
-#: machincast/interface/plugin_banners.py
-#, python-brace-format
-msgid "plugin “{plugin}”: a list of texts is expected for the banner"
-msgstr ""
-"plugin « {plugin} » : une liste de textes est attendue pour le bandeau"
-
 #: machincast/interface/plugins_page.py
 msgid "can be enabled"
 msgstr "activable"

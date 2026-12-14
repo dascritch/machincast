@@ -160,13 +160,8 @@ def active() -> Loaded:
 def virtual_outputs(configuration: Configuration) -> list[str]:
 	"""Les plugins activés dont le manifest déclare virtual_output, même non chargés : l'installation du service les
 	lit hors d'un binaire (https://github.com/dascritch/machincast/issues/822)."""
-	names = []
 	manifests = _all_manifests(configuration)
-	for name in configuration.plugins.enabled:
-		manifest = manifests.get(name)
-		if (manifest is not None) and (manifest.virtual_output):
-			names.append(name)
-	return names
+	return [name for name in configuration.plugins.enabled if (name in manifests) and (manifests[name].virtual_output)]
 
 
 def directory(configuration: Configuration) -> Path:

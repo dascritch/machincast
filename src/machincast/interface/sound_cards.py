@@ -247,13 +247,11 @@ class SoundCards(QWidget):
 	def _on_air_label(self) -> str:
 		"""« Sortie factice » pour l'antenne, ou « Sortie virtuelle (streaming) » si des plugins la permettent."""
 		names = plugins.active().virtual_outputs
-		if names == []:
-			return DUMMY_OUTPUT
-		return VIRTUAL_OUTPUT.format(plugins=", ".join(names))
+		return {False: DUMMY_OUTPUT, True: VIRTUAL_OUTPUT.format(plugins=", ".join(names))}[names != []]
 
 	def _virtual(self) -> bool:
 		"""Des plugins permettent l'antenne sans carte son, sur une sortie qui sait la jouer."""
-		return (plugins.active().virtual_outputs != []) and (self.chosen_output() in VIRTUAL_OUTPUTS)
+		return all([plugins.active().virtual_outputs != [], self.chosen_output() in VIRTUAL_OUTPUTS])
 
 	def _change_type(self) -> None:
 		"""Les cartes du nouveau type : l'antenne reste à renseigner, sauf sur la sortie factice ; la pré-écoute garde
@@ -278,7 +276,7 @@ class SoundCards(QWidget):
 		"""Grise ce qui ne peut pas être choisi, et les boutons qui ne peuvent pas servir."""
 		ui = self.ui
 		on_air, preview = self.chosen_on_air(), self.chosen_preview()
-		_grey_out(ui.on_air, preview, refuse_dummy=(self.service.installed) and (not self._virtual()))
+		_grey_out(ui.on_air, preview, refuse_dummy=all([self.service.installed, not self._virtual()]))
 		_grey_out(ui.preview, on_air, refuse_dummy=False)
 		locked = (self.service.installed) and (self.service.running)
 		for item in (ui.output, ui.on_air):

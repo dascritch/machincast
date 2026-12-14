@@ -17,9 +17,8 @@ Fonctionnalité: Le bandeau des plugins, au-dessus des onglets
 		Et le bandeau des plugins se relit
 		Alors le bandeau est caché
 
-	Scénario: Une réponse qui n'est pas une liste de textes est consignée, et laissée
-		Étant donné un plugin « fautif » dont la réponse au bandeau n'est pas une liste de textes
+	Scénario: Une réponse qui n'est pas une liste est laissée
+		Étant donné un plugin « fautif » dont la réponse au bandeau n'est pas une liste
 		Et un plugin « second » qui répond au bandeau « Message du second »
 		Quand le bandeau des plugins se relit
 		Alors le bandeau montre « Message du second »
-		Et le log de l'interface consigne « plugin « fautif » : une liste de textes est attendue pour le bandeau »
