@@ -585,6 +585,22 @@ Fonctionnalité: Les émissions en alternance : un événement méta joue, selon
 			| 2026-12-02 | 20:00 | Sonia      | 1er, 3e et 5e mercredi du mois |
 			| 2026-12-02 | 20:00 | Les ahuris | 2e et 4e mercredi du mois      |
 
+	Scénario: La semaine type laisse la moitié du créneau à une émission qui ne passe qu'une fois toutes les 4 semaines
+		https://github.com/dascritch/machincast/issues/856 : seule sur son créneau, une émission qui passe une fois toutes
+		les 4 semaines, dans un créneau en alternance ou d'elle-même, ne prend que la moitié de sa largeur, pour montrer
+		l'alternance ; Sonia, qui y passe deux fois, garde toute la largeur.
+
+		Étant donné l'alternance d'une semaine sur 4 de « Mercredi soir » : « Sonia », « Les ahuris », « Zôtre », « Sonia »
+		Et « Matinale » revient le mardi, au rythme « four_weekly », semaine 2
+		Et les notes du plugin, dans l'onglet Événements
+		Quand la semaine type est lue, du lundi « 2026-11-30 » au dimanche « 2026-12-06 »
+		Alors elle donne la part de la largeur du créneau :
+			| Nom        | Part |
+			| Matinale   | 0.5  |
+			| Sonia      |      |
+			| Les ahuris | 0.5  |
+			| Zôtre      | 0.5  |
+
 	Scénario: Un créneau en alternance ne propose pas les créneaux en alternance, et une émission créée prend le premier rang vide
 		Étant donné l'alternance de « Mercredi soir » : « Sonia », « Les ahuris », —, « Les ahuris », —
 		Quand j'ouvre la section des émissions en alternance d'un nouvel événement, le « 2026-11-23 10:00 »

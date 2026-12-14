@@ -91,6 +91,9 @@ class Session:
 	rhythm: str | None = None
 	"""Sa récurrence, dans la semaine type (https://github.com/dascritch/machincast/issues/817) ; None dans un planning
 	daté."""
+	share: float | None = None
+	"""Dans la semaine type, la part de la largeur de son créneau que prend son bloc quand elle y est seule, que donne
+	un plugin (https://github.com/dascritch/machincast/issues/856) ; None, toute."""
 
 	def name(self, names: str) -> str:
 		"""Le nom public, sinon le nom interne ; ou le nom interne."""
@@ -217,6 +220,7 @@ def typical_sessions(connection: Connection) -> list[Session]:
 					text_colour=text_colour,
 					metadata=event_metadata(event.id),
 					rhythm=block.rhythm,
+					share=block.share,
 				)
 			)
 	return found

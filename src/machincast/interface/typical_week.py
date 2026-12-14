@@ -36,6 +36,8 @@ class Entry:
 	slot: Event
 	"""L'événement qui donne les jours et les heures."""
 	rhythm: str
+	share: float | None = None
+	"""La part de la largeur du créneau que prend son bloc, quand il y est seul (https://github.com/dascritch/machincast/issues/856)."""
 
 
 def entries(events: list[Event], slots: Mapping[int, tuple[int, ...]], notes: Mapping[int, EventNote]) -> list[Entry]:
@@ -60,13 +62,13 @@ def _entries(
 	"""Le créneau lui-même, ou les émissions qu'il fait jouer, chacune avec sa règle."""
 	if candidates == ():
 		note = notes.get(slot.id, EventNote())
-		return [Entry(slot, slot, (note.rhythm) or (EVERY_WEEK))]
+		return [Entry(slot, slot, (note.rhythm) or (EVERY_WEEK), note.share)]
 	found = []
 	for identifier in candidates:
 		shown = by_id.get(identifier)
 		if shown is not None:
-			rule = notes.get(identifier, EventNote()).slots.get(slot.id, "")
-			found.append(Entry(shown, slot, rule))
+			note = notes.get(identifier, EventNote())
+			found.append(Entry(shown, slot, note.slots.get(slot.id, ""), note.slots_share.get(slot.id)))
 	return found
 
 

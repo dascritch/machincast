@@ -380,9 +380,15 @@ class EventNote:
 	rhythm: str | None = None
 	"""Son rythme seul, sans ses jours, pour la semaine type du calendrier, « semaine paire »
 	(https://github.com/dascritch/machincast/issues/757) ; None, chaque semaine."""
+	share: float | None = None
+	"""La part de la largeur de son créneau que prend son bloc dans la semaine type, quand il y est seul : 0.5 pour la
+	moitié ; None, toute la largeur. Le plugin décide quand il en laisse (https://github.com/dascritch/machincast/issues/856)."""
 	slots: Mapping[int, str] = field(default_factory=dict)
 	"""Pour une émission qui joue dans des créneaux d'autres événements, sa règle dans chacun, par identifiant du
 	créneau, « 1er et 3e mardi du mois » (https://github.com/dascritch/machincast/issues/757)."""
+	slots_share: Mapping[int, float] = field(default_factory=dict)
+	"""Pour une émission qui joue dans des créneaux, sa part de la largeur dans chacun, par identifiant du créneau, comme
+	share (https://github.com/dascritch/machincast/issues/856)."""
 
 
 def event_notes(connection: Connection) -> dict[int, EventNote]:

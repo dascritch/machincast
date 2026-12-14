@@ -345,12 +345,15 @@ def _day_blocks(index: int, day: date, found: list[Block]) -> list[dict[str, Any
 	drawn = []
 	for block in day_blocks:
 		column, count = places[block]
+		share = 1 / count
+		if (count == 1) and (block.entry.get("share") is not None):
+			share = float(block.entry["share"])
 		top = _minutes(day, block.start, block.day_start) / MINUTES
 		bottom = _minutes(day, block.end, block.day_start) / MINUTES
 		place = (
 			_percent((index + column / count) / WEEK),
 			_percent(top),
-			_percent(1 / (WEEK * count)),
+			_percent(share / WEEK),
 			_percent(bottom - top),
 		)
 		drawn.append(_drawn(block, place, "hachures"))
@@ -455,6 +458,8 @@ a.lien:focus-visible { outline: none; }
 	.semaine { break-after: page; break-inside: avoid; margin: 0; }
 	.semaine:last-child { break-after: auto; }
 	.semaine h2 { margin: 0 0 4mm; }
+	.bloc .vevent { font-size: 0.62rem; }
+	.bloc .vevent .category, .bloc .vevent .remarque, .bloc .vevent .details { font-size: 0.56rem; }
 	.calendrier svg.heures, .calendrier svg.jours { height: 135mm; }
 	.calendrier text.nom-du-jour { display: inline; }
 	.calendrier text.nom-court { display: none; }
@@ -482,6 +487,9 @@ class Exported:
 	skipped: bool = False
 	metadata: tuple[str, ...] = ()
 	link: str = ""
+	share: float | None = None
+	"""La part de la largeur de son créneau que prend son bloc quand il y est seul, 0.5 pour la moitié ; None, toute
+	(https://github.com/dascritch/machincast/issues/856)."""
 
 	def entry(self) -> dict[str, Any]:
 		"""L'occurrence telle que week la dessine : à l'antenne toute sa durée, sauf annulée."""
@@ -502,6 +510,7 @@ class Exported:
 			"defined": True,
 			"metadata": self.metadata,
 			"link": web_address(self.link),
+			"share": self.share,
 		}
 
 
