@@ -129,7 +129,7 @@ class SimulatedHistory:
 	def last_item(self, connection: Connection | None, event: int, since: datetime | None) -> int | None:
 		for simulated in reversed(self.simulated_plays):
 			play = simulated.play
-			if (play.event == event) and ((since is None) or (play.start >= since)):
+			if (play.event == event) and (play.item is not None) and ((since is None) or (play.start >= since)):
 				return play.item
 		return IN_DATABASE.last_item(connection, event, since)
 

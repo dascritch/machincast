@@ -199,6 +199,11 @@ class InMemoryRepository:
 	def __init__(self) -> None:
 		self._plays: list[PlayRecord] = []
 		self._logs: list[LogRecord] = []
+		self._streams: set[int] = set()
+
+	def declare_stream(self, sound: int) -> None:
+		"""Déclare un sonore de type flux ; les autres sont des fichiers. La base le lit dans `sounds.type`."""
+		self._streams.add(sound)
 
 	@contextmanager
 	def transaction(self) -> Generator[None]:
@@ -289,7 +294,11 @@ class InMemoryRepository:
 
 	def last_item(self, event: int, since: datetime | None) -> int | None:
 		for record in reversed(self._plays):
-			if (record.play.event == event) and ((since is None) or (record.play.start >= since)):
+			if (
+				(record.play.event == event)
+				and (record.play.item is not None)
+				and ((since is None) or (record.play.start >= since))
+			):
 				return record.play.item
 		return None
 

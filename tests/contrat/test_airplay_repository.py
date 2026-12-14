@@ -30,6 +30,7 @@ class Harness:
 	add_event: Callable[[str], int]
 	add_bank: Callable[[str], int]
 	add_item: Callable[[int, int], int]
+	add_stream: Callable[[str], int]
 	connection: psycopg.Connection | None = None
 	"""La connexion de la diffusion, pour l'adaptateur PostgreSQL."""
 
@@ -54,12 +55,18 @@ def memory_harness() -> Iterator[Harness]:
 	def add_item(_event: int, _sound: int) -> int:
 		return next(item_ids)
 
+	def add_stream(name: str) -> int:
+		sound = add_sound(name)
+		repository.declare_stream(sound)
+		return sound
+
 	yield Harness(
 		repository=repository,
 		add_sound=add_sound,
 		add_event=add_event,
 		add_bank=add_bank,
 		add_item=add_item,
+		add_stream=add_stream,
 	)
 
 
@@ -114,12 +121,21 @@ def postgres_harness() -> Iterator[Harness]:
 				assert row is not None
 				return int(row[0])
 
+			def add_stream(address: str) -> int:
+				row = owner.execute(
+					"INSERT INTO sounds (type, stream_url, state) VALUES ('stream', %s, 'active') RETURNING id",
+					(address,),
+				).fetchone()
+				assert row is not None
+				return int(row[0])
+
 			yield Harness(
 				repository=PostgresRepository(player),
 				add_sound=add_sound,
 				add_event=add_event,
 				add_bank=add_bank,
 				add_item=add_item,
+				add_stream=add_stream,
 				connection=player,
 			)
 		finally:
@@ -153,6 +169,21 @@ def test_commencer_passage_enregistre_dernier_passage(harness: Harness) -> None:
 	assert last is not None
 	assert last.id == play.id
 	assert last.event == event
+	assert harness.repository.last_item(event, None) == item
+
+
+def test_dernier_element_saute_un_passage_sans_element(harness: Harness) -> None:
+	"""Un flux de feed passe sans élément : le dernier élément joué reste celui du passage précédent (#530)."""
+	sound = harness.add_sound("f5")
+	stream = harness.add_stream("https://flux.example/feed")
+	event = harness.add_event("E5")
+	item = harness.add_item(event, sound)
+	first_time = datetime(2026, 10, 14, 20, 10, 0, tzinfo=UTC)
+	second_time = datetime(2026, 10, 14, 20, 11, 0, tzinfo=UTC)
+
+	harness.repository.begin_play(PlayStart(sound=sound, bank=None, event=event, item=item, instant=first_time))
+	harness.repository.begin_play(PlayStart(sound=stream, bank=None, event=event, item=None, instant=second_time))
+
 	assert harness.repository.last_item(event, None) == item
 
 
