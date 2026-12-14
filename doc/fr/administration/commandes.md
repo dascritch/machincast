@@ -9,6 +9,8 @@
 - [Purge de la base : Machin purge](#purge-de-la-base--machin-purge)
 - [Tâches régulières : Machin tasks](#tâches-régulières--machin-tasks)
 - [Lecture par le service de diffusion : Machin grant-read](#lecture-par-le-service-de-diffusion--machin-grant-read)
+- [État de la station : Machin status](#état-de-la-station--machin-status)
+- [Bannière : Machin banner](#bannière--machin-banner)
 - [Suivre le journal : Machin logs](#suivre-le-journal--machin-logs)
 - [Messages et codes de sortie](#messages-et-codes-de-sortie)
 - [Démarrages et fins dans le log](#démarrages-et-fins-dans-le-log)
@@ -34,6 +36,8 @@ Machin --help                         # aide complète
 | `Machin restore-db FICHIER` | [Réimportation d'une sauvegarde](#export-et-réimportation-de-la-base--machin-backup-db-machin-restore-db) dans une base neuve, vide. |
 | `Machin purge` | [Purge de la base de production](#purge-de-la-base--machin-purge) : efface ce qui dépasse la durée de péremption, jamais un fichier. |
 | `Machin grant-read` | [Lecture des sonores par le service de diffusion](#lecture-par-le-service-de-diffusion--machin-grant-read), qui tourne sous son propre compte. |
+| `Machin status` | [État de la station](#état-de-la-station--machin-status) en une ligne, pour un script : Machin player, serveur, radio, événement actuel et suivant. |
+| `Machin banner` | [Bannière de MachinCast](#bannière--machin-banner), avec à sa droite la version et l'état de la station. |
 | `Machin logs` | Suivi en direct du journal du service de diffusion. |
 | `Machin tasks` | [Tâches régulières](#tâches-régulières--machin-tasks) : ce qui est dû, lancé tous les quarts d'heure par le minuteur du service. |
 
@@ -51,7 +55,7 @@ Machin --help                         # aide complète
 | Option | Effet |
 | --- | --- |
 | `-h`, `--help` | Aide du programme, par exemple `Machin indexer --help`. |
-| `--version` | Version de MachinCast, par exemple `Machin_indexer (MachinCast) 0.9.1`. |
+| `--version` | Version de MachinCast, par exemple `Machin_indexer (MachinCast) 0.9.3`. |
 | `--config FICHIER` | Fichier de configuration à lire. |
 
 **Autocomplétion.** Dans un terminal bash, la touche Tab complète les noms des programmes et `logs`, les options de `Machin`, les fichiers après `--config`, les options de chaque programme (lues dans son aide) et les options courantes de `journalctl` après `logs`. Elle demande le paquet `bash-completion`, qu'installe `install.sh`. Sans installation, `source bash-completion/Machin` la charge dans le terminal courant.
@@ -65,7 +69,7 @@ Machin --help                         # aide complète
 - **Réglages** : **Fichier → Préférences de l'interface…** et **Fichier → Paramètres du service…** écrivent dans les sections `[crossfades]`, `[audio]`, `[silences]`, `[dead_air]`, `[interface]`, `[schedule]`, `[backup]` et `[database]` (la seule clé `retention`) du `machincast.toml`, qui garde ses commentaires et ses autres réglages ; la fenêtre « Pour bien démarrer » écrit `audio.output`, `audio.device`, `audio.preview` et `interface.suggestions`. Un fichier qui ne peut pas être écrit laisse les réglages tels quels, et la barre d'état dit pourquoi. Une nouvelle icône de l'application (`interface.icon`, [#111](https://github.com/dascritch/machincast/issues/111)) réécrit aussi les raccourcis `machincast.desktop` déjà installés, dans `~/.local/share/applications` et sur le bureau, sans en créer ; l'image elle-même n'est ni copiée ni modifiée.
 - **Votre installation** : **Aide → Votre installation…** ouvre le document de l'équipe ([#451](https://github.com/dascritch/machincast/issues/451)) dans le premier éditeur de texte présent de `kate`, `kwrite`, `gnome-text-editor`, `gedit`, `mousepad`, `xed`, `pluma` et `featherpad` ; sinon dans l'application que le bureau associe aux fichiers texte (`xdg-mime query default text/plain`), lancée par `gio launch` (paquet `libglib2.0-bin`), jamais dans celle des `.md`, souvent une visionneuse ([#491](https://github.com/dascritch/machincast/issues/491)). Pour en imposer un autre, l'associer aux fichiers texte : `xdg-mime default org.kde.kate.desktop text/plain`.
 - **Indexation** : le menu **Maintenance** lance `Machin indexer --window`, avec la configuration de l'interface, dans son propre programme ([Indexation : Machin indexer](indexation.md)).
-- **Simulation** : l'onglet Simulation lance `Machin player --simulation`, avec la configuration de l'interface, ses fichiers dans un répertoire temporaire (`--directory`) effacé à la fermeture de l'onglet ([Simuler la diffusion](diffusion.md#simuler-la-diffusion)).
+- **Simulation** : l'onglet Simulation lance `Machin player --simulation`, avec la configuration de l'interface, ses fichiers dans un répertoire temporaire (`--directory`, `--temporary`) effacé à la fermeture de l'onglet ([Simuler la diffusion](diffusion.md#simuler-la-diffusion)).
 
 ## Maintenance de la base : Machin maintenance-db
 
@@ -115,7 +119,7 @@ Machin restore-db /media/cle/radio/machincast-2026-11-17T10-00-00.dump
 - une sauvegarde d'une version plus récente de MachinCast, dont des migrations sont inconnues de celle installée : `… vient d'une version plus récente de MachinCast (migrations inconnues : …) : mettre d'abord MachinCast à jour` ;
 - une base de production qui n'est pas vide : **une base n'est jamais écrasée**. Pour repartir d'une sauvegarde sur un poste déjà installé, la base se supprime d'abord, après une dernière sauvegarde (`sudo -u postgres dropdb machincast`, du nom de `database.production`) ; `./install.sh` la recrée, puis propose la réimportation.
 
-Puis le `pg_restore` de la version du serveur la réimporte en une seule transaction : un échec laisse la base vide. Ses tables reviennent au compte qui la réimporte, avec les droits des rôles de MachinCast, que `./install.sh` a créés sur le serveur. Une sauvegarde d'une version plus ancienne reçoit enfin les migrations qui lui manquent. Code 0 si tout est fait, 1 sinon ; `Machin backup-db` de même. Ses fichiers sonores ne sont pas dans la sauvegarde : ils se recopient à part, aux mêmes chemins.
+Puis le `pg_restore` de la version du serveur la réimporte, par `psql`, en une seule transaction : un échec laisse la base vide. Une sauvegarde d'avant le renommage de Machin intranet en Machin webserver ([#654](https://github.com/dascritch/machincast/issues/654)) se réimporte aussi : ses droits, donnés à l'ancien rôle `machincast_intranet`, vont à `machincast_webserver`, et ses données restent telles quelles. Ses tables reviennent au compte qui la réimporte, avec les droits des rôles de MachinCast, que `./install.sh` a créés sur le serveur. Une sauvegarde d'une version plus ancienne reçoit enfin les migrations qui lui manquent. Code 0 si tout est fait, 1 sinon ; `Machin backup-db` de même. Ses fichiers sonores ne sont pas dans la sauvegarde : ils se recopient à part, aux mêmes chemins.
 
 ## Purge de la base : Machin purge
 
@@ -181,11 +185,53 @@ déposer les sonores dans /home/machincast, que le service de diffusion lit
 un administrateur peut lancer : sudo setfacl --modify=u:machincast:x /data/partage
 ```
 
-Code 0 quand le service lit tout ; 1 sinon, ou sans compte `machincast` : le service n'est pas installé, et `Machin player` lit avec le compte qui le lance. Depuis l'interface, **Maintenance → Faire lire les fichiers sonores au service de diffusion…** le lance dans un terminal, sur la base de l'interface ; l'ajout d'un répertoire à une banque, ou de fichiers, accepte toujours ce que le service lit déjà, refuse ce qu'il ne lit pas dans un répertoire personnel, vérifie que le service lit les autres, et propose sinon de les lui faire lire. Pendant la diffusion, un fichier que le service ne lit pas n'est pas joué : le log de la base le dit en alerte, `fichier illisible`, avec son chemin.
+Code 0 quand le service lit tout ; 1 sinon, ou sans compte `machincast` : le service n'est pas installé, et `Machin player` lit avec le compte qui le lance. Depuis l'interface, **Maintenance → Donner les droits de lecture des fichiers sonores au service de diffusion…** le lance dans un terminal, sur la base de l'interface ; l'ajout d'un répertoire à une banque, ou de fichiers, accepte toujours ce que le service lit déjà, refuse ce qu'il ne lit pas dans un répertoire personnel, vérifie que le service lit les autres, et propose sinon de les lui faire lire. Pendant la diffusion, un fichier que le service ne lit pas n'est pas joué : le log de la base le dit en alerte, `fichier illisible`, avec son chemin.
+
+## État de la station : Machin status
+
+`Machin status` ([#518](https://github.com/dascritch/machincast/issues/518)) répond par une ligne sur la sortie standard, pour un script, une barre d'état ou une supervision. Il ne fait que lire : la configuration, les programmes en cours et la grille de la base de production.
+
+| Commande | Réponse | Code |
+| --- | --- | --- |
+| `Machin status`, ou `Machin status player` | `running` quand Machin player diffuse, sous n'importe quel compte, service de diffusion ou lancement à la main ; `stopped` sinon. Une simulation n'est pas une diffusion. | 0 s'il diffuse, 1 sinon |
+| `Machin status server` | `service` quand le service de diffusion est installé, `test` sinon. | 0 |
+| `Machin status radio` | Le nom de la radio, `metadata.public_text` de la configuration. | 0 |
+| `Machin status event`, ou `Machin status event --now` | L'événement actuel, `09:00 → 11:00 : Matinale` : ses heures, à celles du poste, et son nom privé. | 0 ; 1 sans événement, sans rien écrire ; 3 si la base est injoignable |
+| `Machin status event --next` | L'événement suivant, dans le même format. | De même |
+| `Machin status summary` | Toutes ces réponses, une ligne `clé`, tabulation, `valeur` chacune : `server`, `radio`, `player` et, quand Machin player diffuse, `now` et `next`. C'est ce que lit [`Machin banner`](#bannière--machin-banner). Une base injoignable n'enlève que `now` et `next`. | 0 |
+
+Un fil musical permanent n'a ni début ni fin : `Machin status event` donne l'heure où il a pris l'antenne, à la fin de l'événement d'avant, et celle où il sera interrompu, au début du suivant, par exemple `10:00 → 12:00 : Fil musical`. Ces heures se cherchent dans la semaine d'avant et la semaine d'après ; `--:--` dit celle qui n'y est pas. Les événements sont ceux de la grille : une session sautée l'est aussi ici, mais un événement avancé ou terminé à la main depuis l'antenne, que seul Machin player connaît, ne l'est pas. Un appel incorrect, comme `Machin status event --soon`, rend le code 2.
+
+```bash
+Machin status && echo "à l'antenne : $(Machin status event)"
+```
+
+## Serveur intranet : Machin webserver
+
+`Machin webserver` ([#538](https://github.com/dascritch/machincast/issues/538)) sert l'intranet et son API aux autres postes du réseau, **en HTTPS seulement**. Il est **éteint par défaut** : tant que la section `[intranet]` de `machincast.toml` n'a pas `enabled = true`, il refuse de démarrer et le dit, code 4. Le plus simple est de l'allumer dans l'interface, **Fichier → Paramètres du service…**, page **Intranet**, qui donne aussi le port, le délai pour valider une connexion au pupitre, et l'adresse à donner aux autres postes.
+
+- **Avec le service de diffusion** (`./install.sh --service`), l'unité `machincast-webserver.service` démarre avec le poste, sous son propre compte, `machincast-webserver`, hors du groupe du service : il ne lit ni les sonores, ni le PipeWire du service, ni ses logs, et n'écrit que dans `/var/lib/machincast-webserver` ([#549](https://github.com/dascritch/machincast/issues/549)) ; la page **Intranet** la redémarre ou l'arrête, ce qui demande le mot de passe d'un administrateur, le sien pour un administrateur, et dit sous la case si le serveur tourne vraiment ; si systemctl refuse, ou si Machin webserver s'arrête aussitôt, une alerte le dit, avec son code de sortie et la dernière ligne de son journal ([#558](https://github.com/dascritch/machincast/issues/558)). Son journal : `journalctl -u machincast-webserver`.
+- **Sans le service**, en mode test, la page **Intranet** lance `Machin webserver` dans un terminal, sous ton compte et sans le cloisonnement du service ([Sécurité](securite.md#mode-test-sans-le-service)), sur la configuration de l'interface, et l'arrête quand on l'éteint ; un nouveau réglage le relance ([#544](https://github.com/dascritch/machincast/issues/544)). S'il s'arrête sur une erreur, son terminal reste ouvert sur la raison. On peut aussi le lancer à la main, dans un terminal, et l'arrêter par <kbd>Ctrl</kbd>+<kbd>C</kbd>.
+- **Certificat** : sans certificat donné (`intranet.certificate` et `intranet.key`, par exemple ceux de l'autorité de certification de la radio), Machin webserver en génère un auto-signé, au nom du poste et de chacune de ses adresses IP, et le refait quand une adresse change. Le navigateur d'un autre poste avertit à la première connexion : l'empreinte du certificat, que le journal donne au démarrage (`intranet sur https://10.0.0.12:8443/, certificat 9B:21:…`), doit être celle qu'il affiche.
+- **Adresse** : sans nom de domaine interne, même en DHCP, l'intranet se joint par l'adresse IP du poste sur le réseau local, comme `https://10.0.0.12:8443/`. Une adresse fixe, réservée dans le DHCP, évite d'avoir à la redonner.
+- **Connexion** ([#539](https://github.com/dascritch/machincast/issues/539)) : depuis un autre poste, ouvrir l'adresse de l'intranet, puis saisir le nom et le mot de passe d'un compte de l'onglet **API**. Le studio voit alors, au-dessus des onglets de l'interface, un bandeau orange qui nomme le compte, l'adresse et le navigateur du poste distant. **Accepter** montre un **code à 6 chiffres** à lui donner, par téléphone par exemple ; ce code se saisit sur le poste distant, dans le délai réglé (30 minutes par défaut), et aucun code n'est essayé avant ([#547](https://github.com/dascritch/machincast/issues/547)). **Refuser**, dans le bandeau, ferme la porte. Le bandeau dit aussi les codes faux déjà saisis : plusieurs, c'est peut-être quelqu'un qui essaie de deviner le code. Cinq codes faux d'un compte, ou d'une adresse, font attendre un quart d'heure, et un compte n'a que deux connexions à valider à la fois ([#547](https://github.com/dascritch/machincast/issues/547)). Une session validée dure `intranet.session` heures, 12 par défaut ; **Se déconnecter** la ferme plus tôt. La page **Intranet** des paramètres du service règle la **Première connexion** d'un navigateur ([#600](https://github.com/dascritch/machincast/issues/600)) : avec un code, comme ci-dessus, par défaut ; au pupitre seulement, **Accepter** suffit ; ou sans validation, impossible en production. Un navigateur validé est retenu, et ne passe ensuite que le **Second facteur** ([#601](https://github.com/dascritch/machincast/issues/601)) : aucun, par défaut ; le code de l'application d'authentification du compte, réglée dans l'onglet **API** ; ou le pupitre, à chaque connexion.
+- **Sessions** : l'onglet **API** montre, sous les comptes, les sessions du compte choisi, et en invalide une. **➕ Nouvelle session API…** en génère une pour un outil qui lit l'API : son jeton se donne dans l'en-tête `Authorization: Bearer …`, et n'est montré qu'une fois.
+- **Accueil** ([#541](https://github.com/dascritch/machincast/issues/541)) : une fois connecté, l'intranet montre, sous un bandeau au nom de la radio et à l'état de la diffusion, l'antenne en direct : l'heure, le texte public, l'événement en cours et le suivant, le sonore en cours et le suivant, côte à côte, avec leurs durées et leurs décomptes en `HH:MM:SS` ([#579](https://github.com/dascritch/machincast/issues/579)), et les derniers sonores diffusés. La page se relit toute seule toutes les 5 secondes.
+- **Calendrier et documentation** ([#542](https://github.com/dascritch/machincast/issues/542)) : la page **Calendrier** montre une semaine en grille horaire, comme le calendrier de l'interface ([#580](https://github.com/dascritch/machincast/issues/580)), avec la précédente et la suivante, même les émissions couvertes par un spécial, estompées et barrées ; chaque bloc ne dit que le nom de l'émission, et **Montrer les heures et les priorités** y ajoute ses heures et sa priorité ([#717](https://github.com/dascritch/machincast/issues/717)) ; **Documentation** mène au guide de l'antenne et à la spécification de l'intranet, à la version installée.
+- **API** ([#540](https://github.com/dascritch/machincast/issues/540)) : les mêmes sessions lisent l'API, sous `/api/v1`, en JSON : `live` (l'antenne : sonore en cours, 5 suivants, 5 derniers, événements précédent, en cours et suivant), `calendar` (le calendrier, en JSON ou en HTML hCalendar avec `?format=html`), `incidents`, et les listes et fiches `events`, `sequences`, `banks` et `sounds`. Par exemple, avec le jeton d'une session générée dans l'onglet **API** : `curl --cacert certificate.pem -H "Authorization: Bearer <jeton>" https://10.0.0.12:8443/api/v1/live`.
+- Le pare-feu du poste, s'il y en a un, doit laisser entrer le port choisi (8443 par défaut) depuis le réseau local seulement : l'intranet n'a pas à être joignable d'Internet.
+
+## Bannière : Machin banner
+
+`Machin banner` ([#517](https://github.com/dascritch/machincast/issues/517)) affiche le logo de MachinCast, son losange en orange. À sa droite : le numéro de version, puis, d'après [`Machin status summary`](#état-de-la-station--machin-status), la radio et le serveur (`Radio FMR · service`), `Machin player : en marche` ou `Machin player : arrêté` et, quand il diffuse, `En cours : …` et `Suivant : …`. Sans le venv de MachinCast, seule la version est à droite, et l'état du service de diffusion, s'il est installé, s'écrit sous le logo. Il ne prend aucun argument (code 2 sinon) et rend le code 0.
+
+`./install.sh` commence par elle. **Avec le service de diffusion** (`./install.sh --service`), `/etc/profile.d/machincast.sh` la lance à chaque nouveau shell interactif, sur un terminal, pour tous les comptes du poste ; `./install.sh --remove-service` le retire ([Service de diffusion](../../../INSTALL.fr.md#service-de-diffusion)). Les couleurs ne viennent que sur un terminal, jamais avec la variable `NO_COLOR`.
+
+Ce même script commence aussi l'invite de bash par l'état de `Machin player` ([#707](https://github.com/dascritch/machincast/issues/707)) : `[ON AIR] ` quand il joue, `[stopped] ` quand il est arrêté, en blanc brillant gras sur fond rouge, crochets compris, pour ne pas se tromper de poste ou de commande. Il se relit à chaque invite, sans changer le reste de l'invite ; sans le service installé, rien n'est ajouté. Avec `NO_COLOR`, l'indicateur n'a pas de couleur.
 
 ## Suivre le journal : Machin logs
 
-Chaque programme écrit aussi ses messages dans son fichier de `/var/log/machincast/`, `Machin_player.log`, `Machin_indexer.log`, `Machin_interface.log`…, chaque ligne précédée de son heure et de son niveau, `INFO`, `WARNING` ou `ERROR` ([#381](https://github.com/dascritch/machincast/issues/381)). `install.sh` crée ce répertoire, au groupe `machincast`, que partagent le compte du service de diffusion et le vôtre : chacun lit ce que l'autre y écrit. `logrotate` fait tourner ces fichiers chaque semaine.
+Chaque programme écrit aussi ses messages dans son fichier de `/var/log/machincast/`, `Machin_player.log`, `Machin_indexer.log`, `Machin_interface.log`…, chaque ligne précédée de son heure et de son niveau, `INFO`, `WARNING` ou `ERROR` ([#381](https://github.com/dascritch/machincast/issues/381)). Une erreur imprévue, comme une page de l'intranet qui répond 500, garde son traceback sous sa ligne, sur la sortie d'erreur comme dans ce fichier, et donc dans `journalctl` pour un service ([#574](https://github.com/dascritch/machincast/issues/574)). `install.sh` crée ce répertoire, au groupe `machincast`, que partagent le compte du service de diffusion et le vôtre : chacun lit ce que l'autre y écrit. `logrotate` fait tourner ces fichiers chaque semaine.
 
 `Machin logs` suit en direct le journal du service de diffusion, `machincast.service`. Les options qui suivent sont transmises à `journalctl`, par exemple :
 
@@ -214,7 +260,7 @@ Les messages d'erreur courants et leur solution sont dans le tableau [En cas de 
 `Machin player`, `Machin indexer`, `Machin maintenance-db` et `Machin purge` notent chacun de leurs lancements dans leur journal et dans le log de la base, que l'interface montre ([#341](https://github.com/dascritch/machincast/issues/341), [#342](https://github.com/dascritch/machincast/issues/342) pour `Machin player`, hors simulation). Une fausse manœuvre ou un plantage s'y retrouve, avec l'heure :
 
 ```text
-2026-11-04T03:00:02+01:00 démarrage : Machin_indexer 0.9.1, pid 4812 : --full-audit
+2026-11-04T03:00:02+01:00 démarrage : Machin_indexer 0.9.3, pid 4812 : --full-audit
 2026-11-04T03:12:47+01:00 fin : Machin_indexer, pid 4812 : code de sortie 0
 ```
 

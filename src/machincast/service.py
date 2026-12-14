@@ -21,6 +21,9 @@ ACCOUNT_ENVIRONMENT = "MACHINCAST_SERVICE_ACCOUNT"
 """La variable d'environnement qui le remplace : les scénarios éprouvent la lecture avec un autre compte."""
 UNIT = "machincast.service"
 """L'unité systemd du service de lecture, celle que suit « Machin logs » : le même nom dans bin/Machin."""
+SERVICE_SETTINGS_ACTION = "org.machincast.service-settings"
+"""L'action polkit qui ouvre les paramètres du service au réglage, avec le mot de passe d'un administrateur
+(https://github.com/dascritch/machincast/issues/603)."""
 TASKS_UNIT = "machincast-tasks.service"
 """L'unité des tâches régulières, Machin tasks (https://github.com/dascritch/machincast/issues/455) : les mêmes noms
 dans install.sh."""
@@ -28,6 +31,11 @@ TASKS_TIMER = "machincast-tasks.timer"
 TASKS_TIMER_FILE = Path("/etc/systemd/system") / TASKS_TIMER
 """Le minuteur des tâches régulières, installé par install.sh --service, sauf avec --no-timers."""
 INDEXING_UNIT = "machincast-indexing.service"
+INTRANET_UNIT = "machincast-webserver.service"
+"""Le serveur intranet (https://github.com/dascritch/machincast/issues/538) : le même nom dans install.sh."""
+INTRANET_UNIT_FILE = Path("/etc/systemd/system") / INTRANET_UNIT
+"""Le serveur intranet installé en service : la production
+(https://github.com/dascritch/machincast/issues/549, https://github.com/dascritch/machincast/issues/600)."""
 """L'unité de l'indexation rapide, toutes les heures (https://github.com/dascritch/machincast/issues/455)."""
 INDEXING_TIMER = "machincast-indexing.timer"
 DELAY = 5
@@ -37,6 +45,14 @@ RUNTIME = Path("/run/machincast")
 la socket de son PipeWire et sa socket d'état. tmpfiles.d le recrée à chaque démarrage du poste."""
 RUNTIME_ENVIRONMENT = "MACHINCAST_SERVICE_RUNTIME"
 """La variable d'environnement qui le remplace : les scénarios n'atteignent jamais le service du poste."""
+INTRANET_ACCOUNT = "machincast-webserver"
+"""Le compte système du serveur intranet, et son groupe, distinct de celui du service de diffusion et hors de son
+groupe (https://github.com/dascritch/machincast/issues/549) : les mêmes noms dans install.sh."""
+INTRANET_RUNTIME = Path("/run/machincast-webserver")
+"""Le répertoire de la socket que Machin player réserve au serveur intranet, au compte du service et au groupe
+machincast-webserver (2750) : tmpfiles.d le recrée à chaque démarrage du poste."""
+INTRANET_RUNTIME_ENVIRONMENT = "MACHINCAST_INTRANET_RUNTIME"
+"""La variable d'environnement qui le remplace, pour les scénarios."""
 PIPEWIRE_SOCKET = "pipewire-0"
 
 
@@ -51,6 +67,14 @@ def runtime() -> Path:
 	if value:
 		return Path(value)
 	return RUNTIME
+
+
+def intranet_runtime() -> Path:
+	"""Le répertoire de la socket de l'intranet : celui de INTRANET_RUNTIME_ENVIRONMENT, sinon INTRANET_RUNTIME."""
+	value = os.environ.get(INTRANET_RUNTIME_ENVIRONMENT)
+	if value:
+		return Path(value)
+	return INTRANET_RUNTIME
 
 
 def shared_runtime() -> bool:
@@ -145,12 +169,32 @@ class Startup:
 		return (self.active in ("failed", "inactive")) or (self.sub == "auto-restart")
 
 
-def read_startup() -> Startup:
-	"""L'état du service et le code de sortie de son dernier Machin player, d'après systemctl ; arrêté si systemctl
-	manque ou échoue."""
+def invocation(unit: str = UNIT) -> str:
+	"""L'identifiant du dernier démarrage de l'unité, que chaque démarrage change ; vide si systemctl ne le dit pas
+	(https://github.com/dascritch/machincast/issues/558)."""
+	try:
+		shown = subprocess.run(
+			["systemctl", "show", unit, "--property=InvocationID"],
+			capture_output=True,
+			text=True,
+			timeout=DELAY,
+			check=False,
+		)
+	except (OSError, subprocess.SubprocessError):
+		return ""
+	for line in shown.stdout.splitlines():
+		key, _separator, value = line.partition("=")
+		if key == "InvocationID":
+			return value.strip()
+	return ""
+
+
+def read_startup(unit: str = UNIT) -> Startup:
+	"""L'état du service, ou d'une autre unité, et le code de sortie de son dernier programme, d'après systemctl ;
+	arrêté si systemctl manque ou échoue."""
 	try:
 		output = subprocess.run(
-			["systemctl", "show", UNIT, "--property=ActiveState,SubState,Result,ExecMainStatus"],
+			["systemctl", "show", unit, "--property=ActiveState,SubState,Result,ExecMainStatus"],
 			capture_output=True,
 			text=True,
 			timeout=DELAY,
@@ -178,14 +222,14 @@ JOURNAL_LINES = 5
 """Les dernières lignes du journal du service montrées après un démarrage manqué."""
 
 
-def journal(since: datetime, lines: int = JOURNAL_LINES) -> list[str]:
+def journal(since: datetime, lines: int = JOURNAL_LINES, unit: str = UNIT) -> list[str]:
 	"""Les dernières lignes du journal du service depuis cet instant ; aucune si journalctl
 	manque, échoue, ou si le compte ne peut pas le lire (groupe systemd-journal, que donne install.sh)."""
 	try:
 		output = subprocess.run(
 			[
 				"journalctl",
-				f"--unit={UNIT}",
+				f"--unit={unit}",
 				f"--since=@{int(since.timestamp())}",
 				f"--lines={lines}",
 				"--output=cat",

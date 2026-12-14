@@ -4,13 +4,60 @@ La diffusion tourne sur le moteur simulé (tests/broadcast_steps.py, RecordingSi
 binaire. Les sonores à venir se lisent dans la diffusion : la socket d'état les publie (tests/test_state.py).
 """
 
+import re
+import uuid
+from datetime import date, timedelta
 from pathlib import Path
 
-from pytest_bdd import parsers, scenarios, then, when
+from pytest_bdd import given, parsers, scenarios, then, when
 
-from tests.broadcast_steps import Bench, Connection, plays, sound_show
+from machincast import plugins
+from machincast.shared.grid import SUBSTITUTIONS, Event, Replay, Substitution
+from tests.broadcast_steps import Bench, Connection, hour, plays, sound, sound_show
 
 scenarios("playlist_immediate.feature")
+
+
+# ─── Étant donné ───────────────────────────────────────────
+
+
+def _event(database: Connection, name: str) -> int:
+	line = database.execute("SELECT id FROM events WHERE internal_name = %s", (name,)).fetchone()
+	assert line is not None, name
+	return int(str(line[0]))
+
+
+@given(parsers.re(r"« (?P<name>[^»]+) » a passé (?P<sound_list>.+) à partir de (?P<start>[\d:]+)$"))
+def played_session(empty_database: Connection, name: str, sound_list: str, start: str) -> None:
+	"""Les passages d'une session, une minute chacun (https://github.com/dascritch/machincast/issues/692)."""
+	instant = hour(f"2026-10-14 {start}")
+	for sound_name in re.findall(r"« ([^»]+) »", sound_list):
+		empty_database.execute(
+			"INSERT INTO airplay (play_id, started_at, ended_at, played_duration, without_incident, sound_id, event_id)"
+			" VALUES (%s, %s, %s, '1 minute', true, %s, %s)",
+			(
+				uuid.uuid4(),
+				instant,
+				instant + timedelta(minutes=1),
+				sound(empty_database, sound_name),
+				_event(empty_database, name),
+			),
+		)
+		instant += timedelta(minutes=1)
+
+
+@given(parsers.parse("un plugin qui fait rejouer à « {rerun} » la session du jour de « {source} », ses mêmes sonores"))
+def replaying(empty_database: Connection, rerun: str, source: str) -> None:
+	rerun_id = _event(empty_database, rerun)
+	source_id = _event(empty_database, source)
+
+	def replays(event: Event, day: date) -> Replay | None:
+		if event.id != rerun_id:
+			return None
+		return Replay(source_id, day, sounds=True)
+
+	found = Substitution(lambda _event: frozenset(), lambda _event, _day: None, replaying=replays)
+	plugins.active().points.subscribe("rediffusion", SUBSTITUTIONS, lambda _data: found)
 
 
 # ─── Quand ─────────────────────────────────────────────────

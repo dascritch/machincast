@@ -10,7 +10,7 @@ import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast.database import Role, open_connection
-from machincast.player.saving import Play, PlayStart, begin_play, finish_play, record
+from machincast.player.saving import Play, PlayStart, begin_play, close_unfinished, finish_play, record
 from tests.database_fixtures import sample_database_parameters
 from tests.log_texts import shown
 
@@ -141,6 +141,19 @@ def finish_error(context: Context, playback: Connection, instant: str, error: st
 	finish_play(playback, context.play, hour(instant), error=error)
 
 
+@given(parsers.parse("le sonore dure {seconds:d} secondes"))
+def lasts(context: Context, empty_database: Connection, seconds: int) -> None:
+	empty_database.execute(
+		"UPDATE sounds SET duration = %s WHERE id = %s", (timedelta(seconds=seconds), context.ids["sonore"])
+	)
+
+
+@when("Machin player redémarre, après un arrêt brutal")
+def restarts(playback: Connection) -> None:
+	"""Son démarrage ferme d'abord les passages restés sans fin (https://github.com/dascritch/machincast/issues/674)."""
+	close_unfinished(playback, datetime.now().astimezone())
+
+
 @when(parsers.parse("le binaire lecture consigne « {level} » « {kind} » : « {message} », à « {instant} »"))
 def records(playback: Connection, level: str, kind: str, message: str, instant: str) -> None:
 	record(playback, level, kind, message, hour(instant))
@@ -151,30 +164,23 @@ def records(playback: Connection, level: str, kind: str, message: str, instant: 
 
 def airplay(database: Connection) -> list[tuple[object, ...]]:
 	return database.execute(
-		"SELECT play_id, line_type::text, logged_at, location, artist, title, sound_id, bank_id,"
+		"SELECT play_id, ended_at, started_at, location, artist, title, sound_id, bank_id,"
 		" event_id, event_item_id, played_duration, without_incident FROM airplay ORDER BY id"
 	).fetchall()
 
 
-@then(parsers.parse("l'airplay contient {count:d} lignes, de début et de fin, avec le même identifiant de passage"))
-def line_two(empty_database: Connection, count: int) -> None:
-	lines = airplay(empty_database)
-	line_list = []
-	for line in lines:
-		line_list.append(line[1])
-	assert line_list == ["start", "end"][:count]
-	line_set = set()
-	for line in lines:
-		line_set.add(line[0])
-	assert len(line_set) == 1
-
-
-@then(parsers.parse("la ligne de début est datée de « {start} », celle de fin de « {end} »"))
-def dates(empty_database: Connection, start: str, end: str) -> None:
-	line_list = []
+@then(
+	parsers.re(r"l'airplay contient 1 passage, commencé à « (?P<start>[^»]+) », (?:fini à « (?P<end>[^»]+) »|sans fin)")
+)
+def one_play(empty_database: Connection, start: str, end: str | None) -> None:
+	"""https://github.com/dascritch/machincast/issues/674 : une ligne par passage."""
+	ended = None
+	if end is not None:
+		ended = hour(end)
+	found = []
 	for line in airplay(empty_database):
-		line_list.append(line[2])
-	assert line_list == [hour(start), hour(end)]
+		found.append((line[2], line[1]))
+	assert found == [(hour(start), ended)]
 
 
 @then(
@@ -213,7 +219,7 @@ def without_bank(empty_database: Connection) -> None:
 @then(parsers.re(r"la ligne de fin indique (?P<seconds>\d+) secondes diffusées, (?P<outcome>sans|avec) incident"))
 def end_line(empty_database: Connection, seconds: str, outcome: str) -> None:
 	end = airplay(empty_database)[-1]
-	assert end[1] == "end"
+	assert end[1] is not None
 	assert end[10] == timedelta(seconds=int(seconds))
 	assert end[11] is (outcome == "sans")
 
@@ -263,8 +269,13 @@ def dated_line(empty_database: Connection, level: str, kind: str, instant: str, 
 
 @then("aucun module du binaire lecture n'écrit dans le log autrement que par machincast.player.saving")
 def a_only_log() -> None:
+	"""La requête est dans machincast.player.queries (https://github.com/dascritch/machincast/issues/583), que seul
+	machincast.player.saving appelle."""
 	faults = []
 	for path in sorted(PLAYBACK_SOURCES.glob("*.py")):
-		if (path.name != "saving.py") and ("INSERT INTO log" in path.read_text(encoding="utf-8")):
+		text = path.read_text(encoding="utf-8")
+		if (path.name != "queries.py") and ("INSERT INTO log" in text):
+			faults.append(path.name)
+		if (path.name != "saving.py") and ("queries.insert_log(" in text):
 			faults.append(path.name)
 	assert not faults, faults

@@ -162,11 +162,12 @@ def fallback_in_show(context: Context) -> None:
 		context.error = error
 
 
-FALLBACK_COLUMNS = {
-	"secours de fin de liste": "end_fallback_event_id",
-	"secours d'un stream tombé": "stream_fallback_event_id",
+FALLBACK_KEYS = {
+	"secours de fin de liste": "end_fallback_event",
+	"secours d'un stream tombé": "stream_fallback_event",
 }
-"""Les secours d'un événement (https://github.com/dascritch/machincast/issues/350)."""
+"""Les secours d'un événement (https://github.com/dascritch/machincast/issues/350), dans sa colonne properties
+(https://github.com/dascritch/machincast/issues/607)."""
 
 
 @given(parsers.parse("une émission dont le {fallback} est cet événement"))
@@ -176,7 +177,7 @@ def rescued_show(context: Context, fallback: str) -> None:
 		"priority": "'show'",
 		"starts_at": "'2026-10-19 18:00'",
 		"ends_at": "'2026-10-19 19:00'",
-		FALLBACK_COLUMNS[fallback]: str(context.references["secours"]),
+		"properties": f"""'{{"{FALLBACK_KEYS[fallback]}": {context.references["secours"]}}}'""",
 	}
 	if fallback == "secours de fin de liste":
 		values["end_of_list"] = "'fallback'"
@@ -186,7 +187,7 @@ def rescued_show(context: Context, fallback: str) -> None:
 @then(parsers.parse("l'émission n'a plus de {fallback}"))
 def show_without_fallback(context: Context, fallback: str) -> None:
 	line = context.connection.execute(
-		f"SELECT {FALLBACK_COLUMNS[fallback]} FROM events WHERE id = %s",
+		f"SELECT properties -> '{FALLBACK_KEYS[fallback]}' FROM events WHERE id = %s",
 		(context.references["emission"],),
 	).fetchone()
 	assert line == (None,)
@@ -219,7 +220,6 @@ def play(context: Context) -> None:
 		"airplay",
 		{
 			"play_id": "gen_random_uuid()",
-			"line_type": "'start'",
 			"sound_id": str(context.references["sonore"]),
 			"location": "'/jingles/reference.flac'",
 			"title": "'Titre de référence'",
@@ -245,9 +245,41 @@ def save_empty(context: Context, table: str) -> None:
 
 @when("j'annule la dernière migration")
 def cancel_last() -> None:
+	cancel_lasts(1)
+
+
+@when(parsers.parse("j'annule les {count:d} dernières migrations"))
+def cancel_lasts(count: int) -> None:
 	"""La base de test reçoit de nouveau ses migrations au scénario suivant (purge_database)."""
 	with get_backend(url_yoyo(*sample_database_parameters())) as backend, backend.lock():
-		backend.rollback_migrations(backend.to_rollback(read_migrations(str(MIGRATION_DIRECTORY)))[:1])
+		backend.rollback_migrations(backend.to_rollback(read_migrations(str(MIGRATION_DIRECTORY)))[:count])
+
+
+@then(parsers.re(r"les tables (?P<names>«.+») ont une colonne properties, vide par défaut"))
+def properties_columns(context: Context, names: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/607"""
+	for table in re.findall(r"« ([^»]+) »", names):
+		found = context.connection.execute(
+			"SELECT data_type, is_nullable, column_default FROM information_schema.columns"
+			" WHERE table_name = %s AND column_name = 'properties'",
+			(table,),
+		).fetchone()
+		assert found == ("jsonb", "NO", "'{}'::jsonb"), (table, found)
+
+
+@then("l'émission a, en colonne end_fallback_event_id, l'événement de secours")
+def fallback_column_back(context: Context) -> None:
+	found = context.connection.execute(
+		"SELECT end_fallback_event_id FROM events WHERE id = %s", (context.references["emission"],)
+	).fetchone()
+	assert found == (context.references["secours"],)
+
+
+@then("la session de l'intranet sans code est invalide")
+def without_code_invalid(context: Context) -> None:
+	"""https://github.com/dascritch/machincast/issues/600"""
+	found = context.connection.execute("SELECT state::text, ended_at IS NOT NULL FROM api_sessions").fetchall()
+	assert found == [("invalid", True)]
 
 
 @then(parsers.re(r"les banques (?P<names>«.+») sont en modes (?P<modes>«.+»)"))
@@ -329,7 +361,6 @@ def played_item(context: Context) -> None:
 		"airplay",
 		{
 			"play_id": "gen_random_uuid()",
-			"line_type": "'start'",
 			"sound_id": str(r["sonore"]),
 			"event_id": str(r["evenement"]),
 			"event_item_id": str(r["element"]),
@@ -350,7 +381,6 @@ def played_sequence_item(context: Context) -> None:
 		"airplay",
 		{
 			"play_id": "gen_random_uuid()",
-			"line_type": "'start'",
 			"sound_id": str(r["sonore"]),
 			"sequence_id": str(r["sequence"]),
 			"sequence_item_id": str(r["element_de_sequence"]),
@@ -636,3 +666,38 @@ def identifier(context: Context) -> None:
 		"INSERT INTO sounds (type, location) VALUES ('file', '/premier.flac') RETURNING id"
 	).fetchone()
 	assert line == (1,)
+
+
+# ─── Un passage par ligne (https://github.com/dascritch/machincast/issues/674) ───
+
+
+def _minute(value: object) -> str:
+	if not isinstance(value, datetime):
+		return ""
+	return f"{value:%Y-%m-%d %H:%M}"
+
+
+def _shown(value: object) -> str:
+	if value is None:
+		return ""
+	return str(value)
+
+
+@then("l'airplay a les passages :")
+def converted_plays(context: Context, datatable: list[list[str]]) -> None:
+	found = [datatable[0]]
+	for title, start, end, duration, without_incident in context.connection.execute(
+		"SELECT title, started_at, ended_at, played_duration, without_incident FROM airplay ORDER BY id"
+	).fetchall():
+		found.append([str(title), _minute(start), _minute(end), _shown(duration), _shown(without_incident)])
+	assert found == datatable
+
+
+@then("l'airplay d'avant a les lignes :")
+def former_lines(context: Context, datatable: list[list[str]]) -> None:
+	found = [datatable[0]]
+	for title, line_type, logged_at, duration in context.connection.execute(
+		"SELECT title, line_type::text, logged_at, played_duration FROM airplay ORDER BY id"
+	).fetchall():
+		found.append([str(title), str(line_type), _minute(logged_at), _shown(duration)])
+	assert found == datatable

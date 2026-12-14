@@ -14,6 +14,7 @@ Le binaire tourne comme service systemd.
 	Voir [developpement.md](developpement.md#fichiers-sonores).
 - Le début d'un événement coupe **net** le sonore en cours.
 - Une banque jouée fait jouer **un seul** sonore.
+- L'ordre ascendant du tableau suit le séquentiel en remontant les positions ([#535](https://github.com/dascritch/machincast/issues/535), `banks.TABLE_ASCENDING`).
 - Les modes A→Z et Z→A du nom de fichier suivent le séquentiel, dans l'ordre du nom de fichier, recalculé à chaque choix ([#454](https://github.com/dascritch/machincast/issues/454)).
 - Le mode aléatoire est contrôlé : pas de répétition dans une banque avant d'avoir joué tous ses sonores.
 	Le cycle est propre à chaque banque.
@@ -136,9 +137,9 @@ Le binaire tourne comme service systemd.
 
 Connexion par `machincast.database.open_connection(…, Role.PLAYBACK)`.
 Ces écritures sont garanties par les droits PostgreSQL ([spec.md § 3.2](../spec.md#32-rôles-et-droits)).
-L'airplay et le log ne s'écrivent que par `machincast.player.saving` (`begin_play`, `finish_play`, `record`) : un scénario d'`saving.feature` refuse tout autre `INSERT INTO log` dans le binaire lecture ([#17](https://github.com/dascritch/machincast/issues/17)).
+L'airplay et le log ne s'écrivent que par `machincast.player.saving` (`begin_play`, `finish_play`, `close_unfinished`, `record`), qui appelle `machincast.player.queries` : un scénario d'`saving.feature` refuse tout autre `INSERT INTO log` dans le binaire lecture ([#17](https://github.com/dascritch/machincast/issues/17)), et tout autre appel de `queries.insert_log` ([#583](https://github.com/dascritch/machincast/issues/583)).
 
-- `airplay` : une ligne de début et une ligne de fin par passage.
+- `airplay` : une ligne par passage, insérée à son début ; seule sa fin (`ended_at`, `played_duration`, `without_incident`) se modifie ensuite, et une fois ([#674](https://github.com/dascritch/machincast/issues/674)).
 - `log` : toutes les opérations, normales et incidents.
 	Le rôle ne peut pas lire cette table : pas de `RETURNING` sur une insertion dans `log`.
 - `sounds.state` : passage à `expired` au maximum de lectures ou à la fin de la période de diffusion, toujours consigné dans le log ; jamais un autre état ([#66](https://github.com/dascritch/machincast/issues/66)).
@@ -164,3 +165,5 @@ Aucune écriture en base, aucune sortie sonore, état tenu en mémoire, graine r
 
 - **Découpage de `Broadcast`** ([#440](https://github.com/dascritch/machincast/issues/440)) : `player/broadcast.py` garde la machine à états ; les types (`Parameters`, `Playback`, `Planned`…, `crossfade`) sont à `broadcast_types.py`, les textes annoncés à `broadcast_text.py`, le calcul du plan et des horizons à `broadcast_plan.py`, et les interruptions (avancer, interrompre, couper par secours ou par feed) à `interruptions.py` (`Broadcast.interruptions`).
 	Un comportement neuf va dans le module de sa responsabilité.
+- Une insertion à la main ([#530](https://github.com/dascritch/machincast/issues/530)) ne coupe pas le sonore en cours : `Scheduler.insertion` nomme le passage après lequel elle joue, et ses passages n'ont pas d'élément d'événement (`rundown.INSERTED`, `event_item_id` vide).
+	La suite de la liste se lit par `History.last_item`, qui ignore ces passages ; une séquence insérée se poursuit par `Scheduler._inserted`, d'après son dernier élément de séquence.

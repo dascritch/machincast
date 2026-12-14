@@ -16,6 +16,10 @@ bien démarrer » (machincast.interface.suggestions). Il choisit :
   (machincast.audio.on_air_devices, https://github.com/dascritch/machincast/issues/381) : celle qu'il occupe est
   cachée aux sessions du poste.
 
+Les plugins y ajoutent les sorties de l'antenne qu'ils font, comme un stream vers un relais
+(https://github.com/dascritch/machincast/issues/386) : le point ON_AIR_OUTPUTS, demandé à la construction du bloc, leur
+fait répondre des OnAirOutput, une ligne chacune, en lecture seule, sous l'antenne et son niveau, cachées avec eux.
+
 Le service de diffusion (machincast.service.ServiceState), lu par la fenêtre qui ouvre le bloc :
 
 - installé, l'antenne ne prend pas la sortie factice : seule une installation provisoire, sans service, le peut ;
@@ -29,9 +33,11 @@ de Qt. Pendant le son, les deux boutons « Tester » sont grisés ; le bloc dit 
 bloc caché arrête son son de test.
 """
 
+import logging
 import socket
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 
 import gi
 
@@ -39,16 +45,32 @@ gi.require_version("Gst", "1.0")
 from gi.repository import Gst  # noqa: E402
 from PySide6.QtCore import QTimer, Signal  # noqa: E402
 from PySide6.QtGui import QHideEvent, QStandardItemModel  # noqa: E402
-from PySide6.QtWidgets import QComboBox, QPushButton, QWidget  # noqa: E402
+from PySide6.QtWidgets import QComboBox, QLabel, QPushButton, QWidget  # noqa: E402
 
 from machincast import audio as audio_outputs  # noqa: E402
-from machincast import service, service_mixer  # noqa: E402
+from machincast import plugins, service, service_mixer  # noqa: E402
 from machincast.audio import Presentation, UnavailableAudioOutput  # noqa: E402
 from machincast.configuration import DUMMY, AudioOutput  # noqa: E402
 from machincast.i18n import _  # noqa: E402
 from machincast.interface import states  # noqa: E402
 from machincast.interface.ui.sound_cards import Ui_SoundCards  # noqa: E402
 from machincast.service import ABSENT, ServiceState  # noqa: E402
+
+log = logging.getLogger(__name__)
+
+ON_AIR_OUTPUTS = "interface.on_air_outputs"
+"""Le point des sorties de l'antenne que font les plugins (https://github.com/dascritch/machincast/issues/386)."""
+
+
+@dataclass(frozen=True)
+class OnAirOutput:
+	"""Une sortie de l'antenne qu'un plugin fait, montrée sous l'antenne : son intitulé, « Stream », et ce qu'elle
+	est, « relais.example (MP3, 128 kb/s) »."""
+
+	caption: str
+	text: str
+	tooltip: str = ""
+
 
 TYPES: tuple[tuple[AudioOutput, str], ...] = (("pipewire", "PipeWire"), ("pulseaudio", "PulseAudio"), ("alsa", "ALSA"))
 """Les types de sortie proposés."""
@@ -162,6 +184,8 @@ class SoundCards(QWidget):
 			ui.output.addItem(text, value)
 		ui.output.setCurrentIndex(ui.output.findData(output))
 		self._fill_cards(on_air, preview)
+		self.plugin_rows = self._plugin_rows()
+		"""Les lignes des sorties de l'antenne que font les plugins."""
 		ui.output.currentIndexChanged.connect(self._change_type)
 		ui.on_air.currentIndexChanged.connect(self._refresh)
 		ui.preview.currentIndexChanged.connect(self._refresh)
@@ -259,11 +283,38 @@ class SoundCards(QWidget):
 		type de sortie, l'antenne et son niveau pour les paramètres du service ; la pré-écoute pour les préférences de
 		l'interface. Une ligne cachée garde son choix, que rendent chosen_output, chosen_on_air et chosen_preview."""
 		self._rows_on_air = on_air
-		form = self.ui.form
-		for row in (0, 1):
-			form.setRowVisible(row, on_air)
-		form.setRowVisible(3, preview)
+		ui = self.ui
+		form = ui.form
+		form.setRowVisible(ui.output, on_air)
+		form.setRowVisible(ui.on_air_line, on_air)
+		for text in self.plugin_rows:
+			form.setRowVisible(text, on_air)
+		form.setRowVisible(ui.preview_line, preview)
 		self._read_level()
+
+	def _plugin_rows(self) -> list[QLabel]:
+		"""Les lignes des plugins, sous l'antenne et son niveau ; une réponse d'un autre type est consignée, et laissée."""
+		found = []
+		form = self.ui.form
+		row, _role = form.getLayoutPosition(self.ui.on_air_level_line)
+		for plugin, answer in plugins.active().points.collect(ON_AIR_OUTPUTS, {"parent": self}):
+			answer_list = answer
+			if not isinstance(answer_list, list):
+				answer_list = [answer_list]
+			for output in answer_list:
+				if not isinstance(output, OnAirOutput):
+					log.warning(
+						_("plugin “{plugin}”: an output of the on-air sound card is expected").format(plugin=plugin)
+					)
+				else:
+					row += 1
+					text = QLabel(output.text, self)
+					text.setObjectName("on_air_output")
+					text.setToolTip(output.tooltip)
+					text.setWordWrap(True)
+					form.insertRow(row, output.caption, text)
+					found.append(text)
+		return found
 
 	# ─── Niveau de l'antenne, en mode service ──────────────────
 
@@ -280,7 +331,7 @@ class SoundCards(QWidget):
 		return card
 
 	def _show_level(self, *, visible: bool) -> None:
-		self.ui.form.setRowVisible(2, visible)
+		self.ui.form.setRowVisible(self.ui.on_air_level_line, visible)
 
 	def _read_level(self) -> None:
 		"""Le niveau et la sourdine de la carte, tels que le PipeWire du service les a ; indisponibles, la raison est

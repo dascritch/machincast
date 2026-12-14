@@ -20,9 +20,11 @@ pour une nouvelle séquence. Enregistrement, annulation et fermeture : machincas
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QListWidgetItem, QWidget
 
+from machincast import blank_cards
 from machincast.clock import Clock
 from machincast.conformation import conform
 from machincast.i18n import _
+from machincast.interface import preferences
 from machincast.interface.card import Card, Connection, Refusal, rank_of
 from machincast.interface.items import Buttons, ItemList
 from machincast.interface.lists import EMPTY_SEQUENCE
@@ -75,9 +77,9 @@ class SequenceCard(Card):
 		return _("Sequence: {name}").format(name=self._name)
 
 	def _read(self) -> None:
-		"""Lit la séquence en base, ou celle qu'elle copie ; une nouvelle séquence est vide, au masquage hérité de la
-		banque ou du sonore."""
-		sequence: tuple[object, ...] = ("", None, None)
+		"""Lit la séquence en base, ou celle qu'elle copie ; une nouvelle séquence est vide, au masquage des fiches
+		vierges (https://github.com/dascritch/machincast/issues/667)."""
+		sequence: tuple[object, ...] = ("", None, blank_cards.hiding(preferences.blank_cards().sequence_hiding))
 		events: list[tuple[object, ...]] = []
 		lu = self.lu()
 		with self.connection.transaction():

@@ -1,0 +1,128 @@
+"""Le client source Icecast (https://github.com/dascritch/machincast/issues/386).
+
+La source s'ouvre comme celle de libshout : une demande HTTP PUT sur le point de montage, avec le compte et le mot de
+passe (Basic), le type du flux, son nom public et son débit, et « Expect: 100-continue » ; le relais répond 100 ou 200,
+puis reçoit le flux tant que la connexion dure. Tout autre réponse refuse la source (Refused), avec son code et sa
+raison : 401 pour un mauvais mot de passe, 403 ou 409 pour un point déjà pris. En https, la connexion est chiffrée et le
+certificat du relais vérifié.
+
+En MP3 et en AAC, le titre du flux passe par l'administration du relais, au même compte : GET
+/admin/metadata?mount=…&mode=updinfo&song=…&charset=UTF-8. En Ogg, il est dans le flux
+(machincast_streaming.encoding).
+"""
+
+import base64
+import contextlib
+import http.client
+import socket
+import ssl
+from urllib.parse import urlencode
+
+from machincast_streaming.destinations import FORMATS, Destination
+from machincast_streaming.texts import t
+
+TIMEOUT = 10.0
+"""Secondes laissées au relais pour se joindre, et pour répondre."""
+ANSWER_LIMIT = 16384
+"""La plus longue réponse du relais à l'ouverture d'une source."""
+USER_AGENT = "MachinCast"
+
+
+class Refused(Exception):
+	"""Le relais refuse la source, ou ne se joint pas : le message dit pourquoi."""
+
+
+def _credentials(destination: Destination) -> str:
+	pair = f"{destination.user}:{destination.password}".encode()
+	return "Basic " + base64.b64encode(pair).decode("ascii")
+
+
+def _socket(destination: Destination, timeout: float) -> socket.socket:
+	connection = socket.create_connection((destination.host(), destination.port()), timeout=timeout)
+	if not destination.secure():
+		return connection
+	return ssl.create_default_context().wrap_socket(connection, server_hostname=destination.host())
+
+
+class Source:
+	"""Une source ouverte sur le relais, qui reçoit le flux encodé."""
+
+	def __init__(self, destination: Destination, stream_name: str, timeout: float = TIMEOUT) -> None:
+		self.destination = destination
+		try:
+			self.connection = _socket(destination, timeout)
+		except OSError as error:
+			raise Refused(t("the relay cannot be reached: {error}").format(error=error)) from None
+		headers = [
+			f"PUT {destination.mount()} HTTP/1.1",
+			f"Host: {destination.host()}:{destination.port()}",
+			f"Authorization: {_credentials(destination)}",
+			f"User-Agent: {USER_AGENT}",
+			f"Content-Type: {FORMATS[destination.format].content_type}",
+			"Ice-Public: 0",
+			f"Ice-Name: {stream_name}",
+			f"Ice-Audio-Info: bitrate={destination.bitrate}",
+			"Expect: 100-continue",
+		]
+		try:
+			self.connection.sendall(("\r\n".join(headers) + "\r\n\r\n").encode())
+			status, reason = self._answer()
+		except OSError as error:
+			self.close()
+			raise Refused(t("the relay does not answer: {error}").format(error=error)) from None
+		if status not in (100, 200):
+			self.close()
+			raise Refused(t("the relay refused the source: {status} {reason}").format(status=status, reason=reason))
+
+	def _answer(self) -> tuple[int, str]:
+		"""Le code et la raison de la réponse du relais, lue jusqu'à la fin de ses en-têtes."""
+		answer = b""
+		while b"\r\n\r\n" not in answer:
+			received = self.connection.recv(1024)
+			if received == b"":
+				raise OSError(t("connection closed"))
+			answer += received
+			if len(answer) > ANSWER_LIMIT:
+				raise OSError(t("answer too long"))
+		first = answer.split(b"\r\n", 1)[0].decode("latin-1")
+		parts = first.split(" ", 2)
+		if (len(parts) < 2) or (not parts[1].isdigit()):
+			raise OSError(t("unexpected answer: {line}").format(line=first))
+		reason = ""
+		if len(parts) == 3:
+			reason = parts[2]
+		return int(parts[1]), reason
+
+	def send(self, data: bytes) -> None:
+		"""Envoie un morceau du flux ; lève OSError si le relais a coupé."""
+		self.connection.sendall(data)
+
+	def close(self) -> None:
+		with contextlib.suppress(OSError):
+			self.connection.close()
+
+
+def update_title(destination: Destination, title: str, timeout: float = TIMEOUT) -> None:
+	"""Le titre du flux, par l'administration du relais ; lève Refused si elle le refuse ou ne se joint pas."""
+	query = urlencode({"mount": destination.mount(), "mode": "updinfo", "song": title, "charset": "UTF-8"})
+	connection: http.client.HTTPConnection
+	if destination.secure():
+		connection = http.client.HTTPSConnection(destination.host(), destination.port(), timeout=timeout)
+	else:
+		connection = http.client.HTTPConnection(destination.host(), destination.port(), timeout=timeout)
+	try:
+		connection.request(
+			"GET",
+			f"/admin/metadata?{query}",
+			headers={"Authorization": _credentials(destination), "User-Agent": USER_AGENT},
+		)
+		answer = connection.getresponse()
+		answer.read()
+	except OSError as error:
+		raise Refused(t("the relay does not answer: {error}").format(error=error)) from None
+	finally:
+		connection.close()
+	if answer.status != 200:
+		raise Refused(
+			t("the relay refused the title: {status} {reason}").format(status=answer.status, reason=answer.reason)
+		)

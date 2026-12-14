@@ -1,0 +1,24 @@
+{
+	"name": "breaking_feed",
+	"version": "0.1.0",
+	"description": "Cuts the antenna towards a feed at once, as a breaking event, until the next show, for some hours, or until the feed stops",
+	"machincast": ">=0.9",
+	"binaries": [
+		"Machin_player",
+		"Machin_interface"
+	],
+	"requires": {
+		"tables": [
+			"events",
+			"event_items",
+			"feeds",
+			"sounds"
+		]
+	},
+	"l10n": {
+		"fr": {
+			"name": "Imprévu vers un feed",
+			"description": "Coupe aussitôt l'antenne vers un feed, en imprévu, jusqu'à la prochaine émission, pendant quelques heures, ou jusqu'à la coupure du feed"
+		}
+	}
+}

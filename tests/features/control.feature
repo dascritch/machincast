@@ -23,31 +23,27 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 
 	# ─── Avec le service ───────────────────────────────────────
 
-	Plan du scénario: Le menu « Diffusion » propose ce que permet l'état du service
+	Plan du scénario: Le menu « Diffusion » ne montre que l'entrée que permet l'état du service
 		Étant donné le service de diffusion installé, <etat>
 		Quand la fenêtre de l'interface s'ouvre
-		Alors la barre de menus a les menus « Fichier », « Affichage », « Onglets », « Diffusion », « Maintenance », « Aide »
+		Alors la barre de menus a les menus « Fichier », « Affichage », « Onglets », « Tableau », « Diffusion », « Plugins », « Maintenance », « Aide »
 		Et le menu « Diffusion » a les entrées :
 			| entrée                                | état       | raccourci | infobulle                                               |
-			| Pré-écoute de l'antenne               | active     | Alt+P     | Écouter l'antenne sur la sortie de pré-écoute, aussitôt |
+			| Moniteur de l'antenne               | active     | Alt+P     | Écouter l'antenne sur la sortie de pré-écoute, aussitôt |
 			| —                                     |            |           |                                                         |
-			| ⏵ Démarrer la diffusion                 | <demarrer> |           |                                                         |
-			| ⏹ Arrêter la diffusion                  | <arreter>  |           |                                                         |
+			| <entree>                              | active     |           |                                                         |
 			| —                                     |            |           |                                                         |
-			| ⏮ Revenir au début de ce sonore | inactive | | Rien à l'antenne |
-			| ⏮ Recommencer cet événement | inactive | | Rien à l'antenne |
-			| —                                     |            |           |                                                         |
-			| ⏭ Sauter au sonore suivant              | inactive   |           | Rien à l'antenne                                        |
-			| ⏭ Sauter après la séquence              | inactive   |           | Rien à l'antenne                                        |
-			| ⏭ Couper l'événement par le fil musical | inactive   |           | Rien à l'antenne                                        |
-			| ⏭ Couper par le secours | inactive | | Aucun événement de secours |
+			| Recommencer                           | active   |           |                                                         |
+			| Sauter                                | active   |           |                                                         |
+			| Insérer après ce sonore               | active   |           |                                                         |
+			| Couper                                | active   |           |                                                         |
 		Et la barre d'état ne signale pas d'installation à terminer
 
 		Exemples:
-			| etat      | demarrer | arreter  |
-			| arrêté    | active   | inactive |
-			| en marche | inactive | active   |
-			| en échec  | active   | inactive |
+			| etat      | entree                |
+			| arrêté    | Démarrer la diffusion |
+			| en marche | Arrêter la diffusion  |
+			| en échec  | Démarrer la diffusion |
 
 	Plan du scénario: Chaque entrée appelle systemctl sur le service, sans sudo, et la barre d'état dit ce qu'il en est
 		Étant donné le service de diffusion installé, <etat>
@@ -58,8 +54,8 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 
 		Exemples:
 			| etat      | entree                  | verbe   | annonce               |
-			| arrêté    | ⏵ Démarrer la diffusion   | start   | Diffusion démarrée.   |
-			| en marche | ⏹ Arrêter la diffusion    | stop    | Diffusion arrêtée.    |
+			| arrêté    | Démarrer la diffusion   | start   | Diffusion démarrée.   |
+			| en marche | Arrêter la diffusion    | stop    | Diffusion arrêtée.    |
 
 	Plan du scénario: Un service démarré dont Machin player s'arrête aussitôt : une alerte le dit, avec ce que veut dire son code et le journal du service
 		https://github.com/dascritch/machincast/issues/376 : systemctl réussit dès que Machin player est lancé ; après une
@@ -68,7 +64,7 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 		Et Machin player qui s'arrête aussitôt lancé par le service, avec le code <code>, le service <état>
 		Et le journal du service qui finit par « <ligne> »
 		Quand la fenêtre de l'interface s'ouvre
-		Et je choisis « ⏵ Démarrer la diffusion » dans le menu « Diffusion »
+		Et je choisis « Démarrer la diffusion » dans le menu « Diffusion »
 		Alors une alerte dit bientôt « Diffusion non démarrée : Machin player s'est arrêté, code de sortie <code>. <sens> Machin logs, dans un terminal, en dit plus. »
 		Et elle montre en détails les lignes du journal « Started machincast.service » et « <ligne> »
 		Et la barre d'état annonce bientôt « Diffusion non démarrée : Machin player s'est arrêté, code de sortie <code>. <sens> »
@@ -81,7 +77,7 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 	Scénario: Un service démarré dont Machin player tient ne fait pas d'alerte
 		Étant donné le service de diffusion installé, arrêté
 		Quand la fenêtre de l'interface s'ouvre
-		Et je choisis « ⏵ Démarrer la diffusion » dans le menu « Diffusion »
+		Et je choisis « Démarrer la diffusion » dans le menu « Diffusion »
 		Alors la barre d'état annonce bientôt « Diffusion démarrée. »
 		Et aucune alerte ne dit que la diffusion n'a pas démarré
 
@@ -89,7 +85,7 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 		Étant donné le service de diffusion installé, arrêté
 		Et systemctl refuse en disant « Access denied »
 		Quand la fenêtre de l'interface s'ouvre
-		Et je choisis « ⏵ Démarrer la diffusion » dans le menu « Diffusion »
+		Et je choisis « Démarrer la diffusion » dans le menu « Diffusion »
 		Alors la barre d'état annonce bientôt « Diffusion non démarrée : Access denied »
 
 	Scénario: Le menu suit l'état du service quand il s'ouvre
@@ -99,38 +95,30 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 		Et j'ouvre le menu « Diffusion »
 		Alors le menu « Diffusion » a les entrées :
 			| entrée                                | état     | raccourci | infobulle                                               |
-			| Pré-écoute de l'antenne               | active   | Alt+P     | Écouter l'antenne sur la sortie de pré-écoute, aussitôt |
+			| Moniteur de l'antenne               | active   | Alt+P     | Écouter l'antenne sur la sortie de pré-écoute, aussitôt |
 			| —                                     |          |           |                                                         |
-			| ⏵ Démarrer la diffusion                 | inactive |           |                                                         |
-			| ⏹ Arrêter la diffusion                  | active   |           |                                                         |
+			| Arrêter la diffusion | active |           |                                                         |
 			| —                                     |          |           |                                                         |
-			| ⏮ Revenir au début de ce sonore | inactive | | Rien à l'antenne |
-			| ⏮ Recommencer cet événement | inactive | | Rien à l'antenne |
-			| —                                     |          |           |                                                         |
-			| ⏭ Sauter au sonore suivant              | inactive |           | Rien à l'antenne                                        |
-			| ⏭ Sauter après la séquence              | inactive |           | Rien à l'antenne                                        |
-			| ⏭ Couper l'événement par le fil musical | inactive |           | Rien à l'antenne                                        |
-			| ⏭ Couper par le secours | inactive | | Aucun événement de secours |
+			| Recommencer                           | active   |           |                                                         |
+			| Sauter                                | active   |           |                                                         |
+			| Insérer après ce sonore               | active   |           |                                                         |
+			| Couper                                | active   |           |                                                         |
 
 	Scénario: Après une commande, le menu suit le nouvel état du service
 		Étant donné le service de diffusion installé, arrêté
 		Quand la fenêtre de l'interface s'ouvre
-		Et je choisis « ⏵ Démarrer la diffusion » dans le menu « Diffusion »
+		Et je choisis « Démarrer la diffusion » dans le menu « Diffusion »
 		Alors la barre d'état annonce bientôt « Diffusion démarrée. »
 		Et le menu « Diffusion » a les entrées :
 			| entrée                                | état     | raccourci | infobulle                                               |
-			| Pré-écoute de l'antenne               | active   | Alt+P     | Écouter l'antenne sur la sortie de pré-écoute, aussitôt |
+			| Moniteur de l'antenne               | active   | Alt+P     | Écouter l'antenne sur la sortie de pré-écoute, aussitôt |
 			| —                                     |          |           |                                                         |
-			| ⏵ Démarrer la diffusion                 | inactive |           |                                                         |
-			| ⏹ Arrêter la diffusion                  | active   |           |                                                         |
+			| Arrêter la diffusion | active |           |                                                         |
 			| —                                     |          |           |                                                         |
-			| ⏮ Revenir au début de ce sonore | inactive | | Rien à l'antenne |
-			| ⏮ Recommencer cet événement | inactive | | Rien à l'antenne |
-			| —                                     |          |           |                                                         |
-			| ⏭ Sauter au sonore suivant              | inactive |           | Rien à l'antenne                                        |
-			| ⏭ Sauter après la séquence              | inactive |           | Rien à l'antenne                                        |
-			| ⏭ Couper l'événement par le fil musical | inactive |           | Rien à l'antenne                                        |
-			| ⏭ Couper par le secours | inactive | | Aucun événement de secours |
+			| Recommencer                           | active   |           |                                                         |
+			| Sauter                                | active   |           |                                                         |
+			| Insérer après ce sonore               | active   |           |                                                         |
+			| Couper                                | active   |           |                                                         |
 
 	Scénario: Le service installé pendant que l'interface est ouverte se pilote dès l'ouverture du menu
 		Étant donné le service de diffusion non installé
@@ -139,18 +127,14 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 		Et j'ouvre le menu « Diffusion »
 		Alors le menu « Diffusion » a les entrées :
 			| entrée                                | état     | raccourci | infobulle                                               |
-			| Pré-écoute de l'antenne               | active   | Alt+P     | Écouter l'antenne sur la sortie de pré-écoute, aussitôt |
+			| Moniteur de l'antenne               | active   | Alt+P     | Écouter l'antenne sur la sortie de pré-écoute, aussitôt |
 			| —                                     |          |           |                                                         |
-			| ⏵ Démarrer la diffusion                 | active   |           |                                                         |
-			| ⏹ Arrêter la diffusion                  | inactive |           |                                                         |
+			| Démarrer la diffusion | active |           |                                                         |
 			| —                                     |          |           |                                                         |
-			| ⏮ Revenir au début de ce sonore | inactive | | Rien à l'antenne |
-			| ⏮ Recommencer cet événement | inactive | | Rien à l'antenne |
-			| —                                     |          |           |                                                         |
-			| ⏭ Sauter au sonore suivant              | inactive |           | Rien à l'antenne                                        |
-			| ⏭ Sauter après la séquence              | inactive |           | Rien à l'antenne                                        |
-			| ⏭ Couper l'événement par le fil musical | inactive |           | Rien à l'antenne                                        |
-			| ⏭ Couper par le secours | inactive | | Aucun événement de secours |
+			| Recommencer                           | active   |           |                                                         |
+			| Sauter                                | active   |           |                                                         |
+			| Insérer après ce sonore               | active   |           |                                                         |
+			| Couper                                | active   |           |                                                         |
 		Et la barre d'état ne signale pas d'installation à terminer
 
 	# ─── Sans le service ───────────────────────────────────────
@@ -159,28 +143,24 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 		Étant donné le service de diffusion non installé
 		Quand la fenêtre de l'interface s'ouvre
 		Alors la barre d'état signale « Installation non définitive : diffusion sans service », avec l'infobulle « La diffusion ne démarre pas avec le poste, et ne redémarre pas seule après un plantage. Sur un ordinateur dédié à l'antenne, installer le service : ./install.sh --service (INSTALL.md, Service de diffusion). »
-		Et la barre de menus a les menus « Fichier », « Affichage », « Onglets », « Diffusion », « Maintenance », « Aide »
+		Et la barre de menus a les menus « Fichier », « Affichage », « Onglets », « Tableau », « Diffusion », « Plugins », « Maintenance », « Aide »
 		Et le menu « Diffusion » a les entrées :
 			| entrée                                | état     | raccourci | infobulle                                                  |
-			| Pré-écoute de l'antenne               | active   | Alt+P     | Écouter l'antenne sur la sortie de pré-écoute, aussitôt    |
+			| Moniteur de l'antenne               | active   | Alt+P     | Écouter l'antenne sur la sortie de pré-écoute, aussitôt    |
 			| —                                     |          |           |                                                            |
-			| ⏵ Démarrer la diffusion d'essai         | active   |           | Sans service : Machin player dans une fenêtre de terminal |
-			| ⏹ Arrêter la diffusion d'essai          | inactive |           | Aucune diffusion d'essai en cours                          |
+			| Démarrer la diffusion d'essai | active |           | Sans service : Machin player dans une fenêtre de terminal |
 			| —                                     |          |           |                                                            |
-			| ⏮ Revenir au début de ce sonore | inactive | | Rien à l'antenne |
-			| ⏮ Recommencer cet événement | inactive | | Rien à l'antenne |
-			| —                                     |          |           |                                                            |
-			| ⏭ Sauter au sonore suivant              | inactive |           | Rien à l'antenne                                           |
-			| ⏭ Sauter après la séquence              | inactive |           | Rien à l'antenne                                           |
-			| ⏭ Couper l'événement par le fil musical | inactive |           | Rien à l'antenne                                           |
-			| ⏭ Couper par le secours | inactive | | Aucun événement de secours |
+			| Recommencer                           | active   |           |                                                         |
+			| Sauter                                | active   |           |                                                         |
+			| Insérer après ce sonore               | active   |           |                                                         |
+			| Couper                                | active   |           |                                                         |
 
-	Scénario: Sans service, « ⏵ Démarrer la diffusion d'essai » lance Machin player comme le service, dans une fenêtre de terminal
+	Scénario: Sans service, « Démarrer la diffusion d'essai » lance Machin player comme le service, dans une fenêtre de terminal
 		Étant donné le service de diffusion non installé
 		Et le terminal « konsole » du poste
 		Et l'interface lancée sur la configuration du service
 		Quand la fenêtre de l'interface s'ouvre
-		Et je choisis « ⏵ Démarrer la diffusion d'essai » dans le menu « Diffusion »
+		Et je choisis « Démarrer la diffusion d'essai » dans le menu « Diffusion »
 		Alors le terminal a lancé bientôt Machin player, comme le service
 		Et la barre d'état annonce « Diffusion d'essai lancée dans un terminal : Ctrl-C l'y arrête. »
 		Et systemctl n'a reçu que des demandes d'état
@@ -189,7 +169,7 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 		Étant donné le service de diffusion non installé
 		Et le terminal « konsole » du poste
 		Quand la fenêtre de l'interface s'ouvre
-		Et je choisis « ⏵ Démarrer la diffusion d'essai » dans le menu « Diffusion »
+		Et je choisis « Démarrer la diffusion d'essai » dans le menu « Diffusion »
 		Alors le terminal a lancé bientôt Machin player, comme le service
 		Et la barre d'état annonce que la diffusion d'essai lit la configuration du service, et non celle de l'interface
 
@@ -201,25 +181,21 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 		Et j'ouvre le menu « Diffusion »
 		Alors le menu « Diffusion » a les entrées :
 			| entrée                                | état     | raccourci | infobulle                                                             |
-			| Pré-écoute de l'antenne               | active   | Alt+P     | Écouter l'antenne sur la sortie de pré-écoute, aussitôt               |
+			| Moniteur de l'antenne               | active   | Alt+P     | Écouter l'antenne sur la sortie de pré-écoute, aussitôt               |
 			| —                                     |          |           |                                                                       |
-			| ⏵ Démarrer la diffusion d'essai         | inactive |           | La diffusion d'essai tourne déjà                                      |
-			| ⏹ Arrêter la diffusion d'essai          | active   |           | Sans service : arrête le Machin player lancé à la main, comme Ctrl-C |
+			| Arrêter la diffusion d'essai | active |           | Sans service : arrête le Machin player lancé à la main, comme Ctrl-C |
 			| —                                     |          |           |                                                                       |
-			| ⏮ Revenir au début de ce sonore | inactive | | Rien à l'antenne |
-			| ⏮ Recommencer cet événement | inactive | | Rien à l'antenne |
-			| —                                     |          |           |                                                                       |
-			| ⏭ Sauter au sonore suivant              | inactive |           | Rien à l'antenne                                                      |
-			| ⏭ Sauter après la séquence              | inactive |           | Rien à l'antenne                                                      |
-			| ⏭ Couper l'événement par le fil musical | inactive |           | Rien à l'antenne                                                      |
-			| ⏭ Couper par le secours | inactive | | Aucun événement de secours |
+			| Recommencer                           | active   |           |                                                         |
+			| Sauter                                | active   |           |                                                         |
+			| Insérer après ce sonore               | active   |           |                                                         |
+			| Couper                                | active   |           |                                                         |
 
-	Scénario: Sans service, « ⏹ Arrêter la diffusion d'essai » arrête Machin player comme Ctrl-C
+	Scénario: Sans service, « Arrêter la diffusion d'essai » arrête Machin player comme Ctrl-C
 		Étant donné le service de diffusion non installé
 		Et une diffusion d'essai qui tourne, lancée à la main
 		Quand la fenêtre de l'interface s'ouvre
 		Et l'état du binaire lecture est bientôt « En diffusion » sur l'onglet Antenne
-		Et je choisis « ⏹ Arrêter la diffusion d'essai » dans le menu « Diffusion »
+		Et je choisis « Arrêter la diffusion d'essai » dans le menu « Diffusion »
 		Alors la barre d'état annonce « Arrêt de la diffusion d'essai demandé… »
 		Et la barre d'état annonce bientôt « Diffusion d'essai arrêtée. »
 		Et la diffusion d'essai s'est arrêtée par SIGTERM
@@ -229,7 +205,7 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 		Étant donné le service de diffusion non installé
 		Et aucun terminal sur le poste
 		Quand la fenêtre de l'interface s'ouvre
-		Et je choisis « ⏵ Démarrer la diffusion d'essai » dans le menu « Diffusion »
+		Et je choisis « Démarrer la diffusion d'essai » dans le menu « Diffusion »
 		Alors la barre d'état annonce « Aucun terminal trouvé (konsole, x-terminal-emulator) : lancer Machin player à la main. »
 
 	# ─── Témoins de la diffusion (https://github.com/dascritch/machincast/issues/322) ───
@@ -253,13 +229,69 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 			| en marche |
 			| en échec  |
 
+	# ─── Statut coloré de la diffusion (https://github.com/dascritch/machincast/issues/495) ───
+
+	Plan du scénario: « En diffusion » est sur fond rouge en service, vert en essai, et le titre de la fenêtre porte le témoin et la radio
+		Étant donné le service de diffusion <service>
+		Et une diffusion d'essai qui tourne, lancée à la main
+		Quand la fenêtre de l'interface s'ouvre
+		Et l'état du binaire lecture est bientôt « En diffusion » sur l'onglet Antenne
+		Alors l'état de la diffusion est sur fond <fond>, en texte <texte>, avec un liseré <fond> de 2 px
+		Et le titre de la fenêtre est « MachinCast <témoin> Radio de test »
+		Et le cartouche montre le bouton du moniteur, aux couleurs des autres boutons, pas à celles de son fond
+
+		Exemples:
+			| service              | fond    | texte   | témoin |
+			| non installé         | #2e7d32 | #ffffff | 🟩     |
+			| installé, en marche  | #c62828 | #ffffff | 🟥     |
+
+	Plan du scénario: Pendant un blanc à l'antenne, le titre de la fenêtre garde le témoin de couleur, et l'état son liseré sans fond
+		Étant donné le service de diffusion <service>
+		Et une diffusion d'essai qui laisse un blanc, lancée à la main
+		Quand la fenêtre de l'interface s'ouvre
+		Alors l'état de la diffusion devient bientôt « Blanc à l'antenne », sans fond coloré, avec un liseré <fond> de 2 px
+		Et le titre de la fenêtre est « MachinCast <témoin> Radio de test »
+		Et le cartouche montre le bouton du moniteur, aux couleurs des autres boutons, pas à celles de son fond
+
+		Exemples:
+			| service              | fond    | témoin |
+			| non installé         | #2e7d32 | 🟩     |
+			| installé, en marche  | #c62828 | 🟥     |
+
+	Scénario: Hors diffusion, l'état garde son liseré sans fond coloré, et le titre de la fenêtre porte ⛶
+		Étant donné le service de diffusion non installé
+		Et une diffusion d'essai qui tourne, lancée à la main
+		Quand la fenêtre de l'interface s'ouvre
+		Et l'état du binaire lecture est bientôt « En diffusion » sur l'onglet Antenne
+		Et je choisis « Arrêter la diffusion d'essai » dans le menu « Diffusion »
+		Alors l'état de la diffusion devient bientôt « À l'arrêt », sans fond coloré, avec un liseré #2e7d32 de 2 px
+		Et le titre de la fenêtre est « MachinCast ⛶ Radio de test »
+		Et le cartouche ne montre pas le bouton du moniteur, inutile à l'arrêt
+
+	Scénario: Le service installé, arrêté : liseré rouge, et ⛶ dans le titre de la fenêtre
+		Étant donné le service de diffusion installé, arrêté
+		Quand la fenêtre de l'interface s'ouvre
+		Alors l'état de la diffusion devient bientôt « À l'arrêt », sans fond coloré, avec un liseré #c62828 de 2 px
+		Et le titre de la fenêtre est « MachinCast ⛶ Radio de test »
+		Et le cartouche ne montre pas le bouton du moniteur, inutile à l'arrêt
+
+	Plan du scénario: Le texte prend, du blanc ou du noir, celui qui contraste le plus avec le fond
+		Alors sur le fond <fond>, le texte de l'état de la diffusion est <texte>
+
+		Exemples:
+			| fond    | texte   |
+			| #c62828 | #ffffff |
+			| #2e7d32 | #ffffff |
+			| #ffeb3b | #000000 |
+			| #66bb6a | #000000 |
+
 	Scénario: La dernière ligne de la fenêtre dit « 🔇 Diffusion arrêtée » tant que la diffusion ne tourne pas
 		Étant donné le service de diffusion non installé
 		Et une diffusion d'essai qui tourne, lancée à la main
 		Quand la fenêtre de l'interface s'ouvre
 		Et l'état du binaire lecture est bientôt « En diffusion » sur l'onglet Antenne
 		Alors la dernière ligne de la fenêtre ne dit pas « 🔇 Diffusion arrêtée »
-		Quand je choisis « ⏹ Arrêter la diffusion d'essai » dans le menu « Diffusion »
+		Quand je choisis « Arrêter la diffusion d'essai » dans le menu « Diffusion »
 		Alors la dernière ligne de la fenêtre dit bientôt « 🔇 Diffusion arrêtée »
 
 	Scénario: Sans diffusion, la dernière ligne de la fenêtre dit « 🔇 Diffusion arrêtée » dès l'ouverture
@@ -338,7 +370,7 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 
 	Scénario: Un redémarrage refusé ramène les paramètres du service précédents, dans le fichier et dans l'interface
 		Étant donné le service de diffusion installé, en marche
-		Et systemctl refuse en disant « Interactive authentication required. »
+		Et systemctl refuse en disant « Access denied »
 		Et le fichier de configuration de l'interface noté tel qu'il est
 		Et les préférences régleront l'antenne « carte-2 » et la pré-écoute « preecoute-factice »
 		Quand la fenêtre de l'interface s'ouvre
@@ -364,3 +396,190 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 		Alors la fenêtre ouverte est celle des préférences de l'interface
 		Et systemctl n'a reçu que des demandes d'état
 		Et le fichier de configuration donne la pré-écoute « casque-usb »
+
+	# ─── Serveur intranet (https://github.com/dascritch/machincast/issues/538) ───
+
+	Scénario: Allumer l'intranet dans les paramètres du service redémarre son unité, et donne l'adresse à donner
+		Étant donné le service de diffusion installé, arrêté
+		Et l'unité du serveur intranet installée
+		Et les paramètres du service allumeront l'intranet sur « 127.0.0.1 », port 9443
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors systemctl a reçu bientôt « restart machincast-webserver.service »
+		Et la barre d'état annonce bientôt « Serveur intranet allumé : https://127.0.0.1:9443/ »
+		Et le fichier de configuration allume l'intranet, sur le port 9443
+
+	Scénario: Éteindre l'intranet arrête son unité
+		Étant donné le service de diffusion installé, arrêté
+		Et l'unité du serveur intranet installée
+		Et le fichier de configuration de l'interface allume l'intranet
+		Et les paramètres du service éteindront l'intranet
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors systemctl a reçu bientôt « stop machincast-webserver.service »
+		Et la barre d'état annonce bientôt « Serveur intranet éteint. »
+
+	Plan du scénario: Un serveur intranet dont l'unité s'arrête aussitôt n'est pas annoncé allumé, et la raison est dite
+		https://github.com/dascritch/machincast/issues/544 : systemctl réussit dès que Machin webserver est lancé.
+		Étant donné le service de diffusion installé, arrêté
+		Et l'unité du serveur intranet installée
+		Et Machin webserver qui s'arrête aussitôt lancé par son unité, avec le code <code>
+		Et le journal de l'unité du serveur intranet qui finit par « <ligne> »
+		Et les paramètres du service allumeront l'intranet sur « 127.0.0.1 », port 9443
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors systemctl a reçu bientôt « restart machincast-webserver.service »
+		Et la barre d'état annonce bientôt « Serveur intranet non démarré : Machin webserver s'est arrêté, code de sortie <code>. <suite> »
+
+		Exemples:
+			| code | ligne                                            | suite                                                                                                                         |
+			| 1    | ModuleNotFoundError: No module named 'hypercorn' | ModuleNotFoundError: No module named 'hypercorn'                                                                              |
+			| 4    | l'intranet est éteint                            | Il est éteint dans le machincast.toml du répertoire de MachinCast, que lit le service. l'intranet est éteint                  |
+
+	# ─── Sans le service (https://github.com/dascritch/machincast/issues/544) ───
+
+	Scénario: Sans le service installé, l'intranet allumé se lance dans un terminal, sur la configuration de l'interface
+		Étant donné le service de diffusion non installé
+		Et l'unité du serveur intranet non installée
+		Et le terminal « konsole » du poste
+		Et les paramètres du service allumeront l'intranet sur « 127.0.0.1 », port 9443
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors la barre d'état annonce bientôt « Machin webserver lancé dans un terminal, en mode test sous votre compte : https://127.0.0.1:9443/ »
+		Et le terminal a lancé bientôt Machin webserver sur la configuration de l'interface, gardé ouvert sur une erreur
+		Et systemctl n'a pas reçu « restart machincast-webserver.service »
+
+	Scénario: Sans terminal sur le poste, l'intranet allumé se lance à la main
+		Étant donné le service de diffusion non installé
+		Et l'unité du serveur intranet non installée
+		Et aucun terminal sur le poste
+		Et les paramètres du service allumeront l'intranet sur « 127.0.0.1 », port 9443
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors la barre d'état annonce bientôt « Aucun terminal trouvé (konsole, x-terminal-emulator) : lancez Machin webserver à la main. »
+
+	Scénario: Sans le service installé, éteindre l'intranet arrête le Machin webserver lancé, comme Ctrl-C
+		Étant donné le service de diffusion non installé
+		Et l'unité du serveur intranet non installée
+		Et le fichier de configuration de l'interface allume l'intranet
+		Et un Machin webserver lancé sans le service
+		Et les paramètres du service éteindront l'intranet
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors la barre d'état annonce bientôt « Serveur intranet éteint. »
+		Et le Machin webserver lancé sans le service a reçu SIGTERM, et ne tourne plus
+
+	Scénario: Sans le service installé, un nouveau réglage arrête le Machin webserver lancé, puis le relance
+		Étant donné le service de diffusion non installé
+		Et l'unité du serveur intranet non installée
+		Et le terminal « konsole » du poste
+		Et le fichier de configuration de l'interface allume l'intranet
+		Et un Machin webserver lancé sans le service
+		Et les paramètres du service allumeront l'intranet sur « 127.0.0.1 », port 9444
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors la barre d'état annonce bientôt « Machin webserver lancé dans un terminal, en mode test sous votre compte : https://127.0.0.1:9444/ »
+		Et le Machin webserver lancé sans le service a reçu SIGTERM, et ne tourne plus
+		Et le terminal a lancé bientôt Machin webserver sur la configuration de l'interface, gardé ouvert sur une erreur
+
+	Scénario: Un PID resté d'un Machin webserver arrêté brutalement ne fait rien arrêter
+		Étant donné le service de diffusion non installé
+		Et l'unité du serveur intranet non installée
+		Et le fichier de configuration de l'interface allume l'intranet
+		Et un PID resté d'un Machin webserver arrêté brutalement
+		Et les paramètres du service éteindront l'intranet
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors la barre d'état annonce bientôt « Serveur intranet éteint. »
+
+	Plan du scénario: Un PID resté, repris par un autre programme, ne le fait jamais arrêter
+		https://github.com/dascritch/machincast/issues/550 : seul compte un processus lancé comme Machin webserver, élément
+		par élément de ses arguments, et démarré avant l'écriture du fichier de son PID.
+		Étant donné le service de diffusion non installé
+		Et l'unité du serveur intranet non installée
+		Et le fichier de configuration de l'interface allume l'intranet
+		Et <programme>, dont le PID est resté dans le répertoire d'état de l'intranet
+		Et les paramètres du service éteindront l'intranet
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors la barre d'état annonce bientôt « Serveur intranet éteint. »
+		Et ce programme tourne toujours
+
+		Exemples:
+			| programme                                                                        |
+			| un éditeur ouvert sur « src/machincast/webserver/app.py »                          |
+			| un Machin webserver démarré une heure après l'écriture du fichier de son PID      |
+
+	Scénario: Un redémarrage refusé de l'intranet le dit, avec la réponse de systemctl, et une alerte
+		https://github.com/dascritch/machincast/issues/558 : la barre d'état seule laisserait passer l'échec.
+		Étant donné le service de diffusion installé, arrêté
+		Et l'unité du serveur intranet installée
+		Et systemctl refuse en disant « Access denied »
+		Et les paramètres du service allumeront l'intranet sur « 127.0.0.1 », port 9443
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors la barre d'état annonce bientôt « Serveur intranet inchangé : systemctl a dit « Access denied ». »
+		Et une alerte de l'intranet dit bientôt « Serveur intranet inchangé : systemctl a dit « Access denied ». » et « Le réglage est enregistré : le serveur intranet démarrera avec le poste. »
+
+	# ─── L'authentification (https://github.com/dascritch/machincast/issues/558) ───
+
+	Scénario: systemctl est lancé dans une session à lui, sans terminal : le mot de passe se demande au bureau
+		Étant donné le service de diffusion installé, arrêté
+		Et l'unité du serveur intranet installée
+		Et les paramètres du service allumeront l'intranet sur « 127.0.0.1 », port 9443
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors systemctl a reçu bientôt « restart machincast-webserver.service »
+		Et chaque systemctl a été lancé dans une session à lui, sans terminal
+
+	Plan du scénario: Sans agent pour le mot de passe, il se demande dans une fenêtre de terminal, puis l'intranet est suivi
+		Le message de systemctl dépend de sa version : celui de systemd 255, et celui des versions récentes, quand
+		aucun agent polkit n'est là (https://github.com/dascritch/machincast/issues/558).
+		Étant donné le service de diffusion installé, arrêté
+		Et l'unité du serveur intranet installée
+		Et le terminal « konsole » du poste
+		Et systemctl refuse en disant « Failed to restart machincast-webserver.service: <réponse> »
+		Et les paramètres du service allumeront l'intranet sur « 127.0.0.1 », port 9443
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors la barre d'état annonce bientôt « Pas de fenêtre de mot de passe dans cette session : le mot de passe se demande dans une fenêtre de terminal. »
+		Et le terminal a lancé bientôt « systemctl restart machincast-webserver.service »
+		Quand le mot de passe est donné dans la fenêtre de terminal
+		Alors la barre d'état annonce bientôt « Serveur intranet allumé : https://127.0.0.1:9443/ »
+		Et aucune alerte de l'intranet
+
+		Exemples:
+			| réponse                                                                                                                                                       |
+			| Interactive authentication required.                                                                                                                          |
+			| Access denied as the requested operation requires interactive authentication. However, interactive authentication has not been enabled by the calling program. |
+
+	Scénario: Sans réponse dans la fenêtre de terminal, une alerte le dit
+		Étant donné le service de diffusion installé, arrêté
+		Et l'unité du serveur intranet installée
+		Et le terminal « konsole » du poste
+		Et systemctl refuse en disant « Failed to restart machincast-webserver.service: Interactive authentication required. »
+		Et les paramètres du service allumeront l'intranet sur « 127.0.0.1 », port 9443
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors une alerte de l'intranet dit bientôt « Serveur intranet inchangé : aucune authentification dans la fenêtre de terminal. » et « Le réglage est enregistré : le serveur intranet démarrera avec le poste. »
+
+	Scénario: Sans agent ni terminal, une alerte donne la commande à lancer
+		Étant donné le service de diffusion installé, arrêté
+		Et l'unité du serveur intranet installée
+		Et aucun terminal sur le poste
+		Et systemctl refuse en disant « Failed to restart machincast-webserver.service: Interactive authentication required. »
+		Et les paramètres du service allumeront l'intranet sur « 127.0.0.1 », port 9443
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors une alerte de l'intranet dit bientôt « Serveur intranet inchangé : impossible de demander le mot de passe dans cette session ; lancez « sudo systemctl restart machincast-webserver.service ». » et « Le réglage est enregistré : le serveur intranet démarrera avec le poste. »
+
+	Scénario: Sans agent pour le mot de passe, démarrer la diffusion le demande aussi dans une fenêtre de terminal
+		Étant donné le service de diffusion installé, arrêté
+		Et le terminal « konsole » du poste
+		Et systemctl refuse en disant « Failed to start machincast.service: Interactive authentication required. »
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Démarrer la diffusion » dans le menu « Diffusion »
+		Alors la barre d'état annonce bientôt « Pas de fenêtre de mot de passe dans cette session : le mot de passe se demande dans une fenêtre de terminal. »
+		Et le terminal a lancé bientôt « systemctl start machincast.service »
+		Quand le mot de passe est donné dans la fenêtre de terminal
+		Alors la barre d'état annonce bientôt « Diffusion démarrée. »

@@ -133,6 +133,41 @@ Fonctionnalité: Pré-écoute d'un sonore
 		Et je lance la pré-écoute
 		Alors la pré-écoute est bientôt « À l'arrêt », à « 0:00 / 0:01 »
 
+	Scénario: Un lecteur bloqué à son lancement est relancé, et le fichier joue jusqu'au bout
+		Étant donné un délai de garde de la pré-écoute d'une demi-seconde
+		Et le premier lecteur de la pré-écoute bloqué à son lancement
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Café à minuit »
+		Et je clique sur « Pré-écoute… »
+		Et je lance la pré-écoute
+		Alors la pré-écoute est bientôt « À l'arrêt », à « 0:00 / 0:01 »
+		Et la pré-écoute ne signale rien
+		Et le journal de la pré-écoute note « pré-écoute : aucun son 0,5 s après son lancement, lecture relancée (1/2) »
+
+	Scénario: Un lecteur bloqué puis mis en pause est relancé en pause, et garde le déplacement demandé sur la frise
+		Étant donné un délai de garde de la pré-écoute d'une demi-seconde
+		Et le premier lecteur de la pré-écoute bloqué à son lancement
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Café à minuit »
+		Et je clique sur « Pré-écoute… »
+		Et je lance la pré-écoute
+		Et je mets la pré-écoute en pause
+		Et je clique sur la frise de la pré-écoute à 60 % de sa largeur
+		Alors la position de la pré-écoute est bientôt entre 0,5 et 0,7 seconde
+		Et la pré-écoute est « En pause »
+		Et le journal de la pré-écoute note « pré-écoute : aucun son 0,5 s après son lancement, lecture relancée (1/2) »
+
+	Scénario: Un lecteur toujours bloqué est signalé, après deux relances
+		Étant donné un délai de garde de la pré-écoute d'une demi-seconde
+		Et tous les lecteurs de la pré-écoute bloqués à leur lancement
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Café à minuit »
+		Et je clique sur « Pré-écoute… »
+		Et je lance la pré-écoute
+		Alors la pré-écoute signale bientôt « Lecture impossible : aucun son 0,5 s après son lancement, après 2 relances »
+		Et la pré-écoute est « À l'arrêt »
+		Et le journal de la pré-écoute note « pré-écoute : aucun son 0,5 s après son lancement, lecture relancée (2/2) »
+
 	Scénario: Fermer la fenêtre arrête la pré-écoute
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche du sonore « Café à minuit »
@@ -142,6 +177,16 @@ Fonctionnalité: Pré-écoute d'un sonore
 		Et je ferme la fenêtre de pré-écoute
 		Alors la pré-écoute ne joue plus rien
 		Et la pré-écoute ne calcule plus de forme d'onde
+		Et la pré-écoute ne relève plus rien
+
+	Scénario: Rouverte, la fenêtre de pré-écoute relève de nouveau son lecteur
+		https://github.com/dascritch/machincast/issues/627 : fermée, elle n'occupe plus l'interface toutes les 50 ms.
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Café à minuit »
+		Et je clique sur « Pré-écoute… »
+		Et je ferme la fenêtre de pré-écoute
+		Et je clique sur « Pré-écoute… »
+		Alors la pré-écoute relève son lecteur
 
 	Scénario: Un fichier introuvable est signalé
 		Étant donné le fichier du sonore « Jingle » supprimé

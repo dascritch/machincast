@@ -24,10 +24,11 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast.database import Role, open_connection
+from machincast.interface import card as card_module
 from machincast.interface.bank_card import SOUND, BankCard
 from machincast.interface.choice import Choice
 from machincast.interface.lists import IDENTIFIER, SOUNDS
-from tests.database_fixtures import sample_database_parameters
+from tests.database_fixtures import sample_connection, sample_database_parameters
 from tests.interface_steps import (
 	NAME,
 	Connection,
@@ -46,6 +47,7 @@ scenarios("bank_card.feature")
 HIDINGS = {"hérité du sonore": None, "masqués": True, "affichés": False}
 MODES = {
 	"séquentielle": "sequential",
+	"Ordre ascendant du tableau des sonores": "sequential_ascending",
 	"aléatoire": "random",
 	"A→Z du nom de fichier": "filename_ascending",
 	"Z→A du nom de fichier": "filename_descending",
@@ -141,6 +143,19 @@ def add_erased_sounds(interface: Context, qtbot: QtBot, empty_database: Connecti
 @when(parsers.parse("je choisis le sonore « {title} »"))
 def choose_sound(interface: Context, empty_database: Connection, title: str) -> None:
 	sound(interface, empty_database, title)
+
+
+@when(parsers.re(r"je sélectionne les sonores (?P<names>«.+) de la fiche"))
+def select_sounds(interface: Context, names: str) -> None:
+	"""Plusieurs sonores choisis, par leur texte dans la fiche (https://github.com/dascritch/machincast/issues/527)."""
+	sounds = card(interface).ui.sounds
+	sounds.clearSelection()
+	chosen_list = []
+	for name in NAME.findall(names):
+		chosen_list.extend(sounds.findItems(name, Qt.MatchFlag.MatchExactly))
+	sounds.setCurrentItem(chosen_list[-1])
+	for line in chosen_list:
+		line.setSelected(True)
 
 
 @when(parsers.parse("je choisis le répertoire « {directory} »"))
@@ -357,7 +372,7 @@ def reorderable(interface: Context, verdict: str) -> None:
 @then(
 	parsers.re(
 		r"la banque « (?P<name>[^»]+) » est en base : (?:nom public « (?P<public_name>[^»]+) »|sans nom public),"
-		r" (?P<mode>séquentielle|aléatoire|A→Z du nom de fichier|Z→A du nom de fichier), masquage « (?P<hiding>[^»]+) »,"
+		r" (?P<mode>séquentielle|aléatoire|Ordre ascendant du tableau des sonores|A→Z du nom de fichier|Z→A du nom de fichier), masquage « (?P<hiding>[^»]+) »,"
 		r" (?P<repeat>avec|sans) « ne pas répéter »"
 	)
 )
@@ -800,3 +815,35 @@ def offered_modes(interface: Context, texts: str) -> None:
 	for index in range(choice.count()):
 		text_list.append(choice.itemText(index))
 	assert text_list == NAME.findall(texts)
+
+
+@then(parsers.re(r"« Enregistrer » de la fiche (?P<has>a un|n'a pas de) liseré vert"))
+def save_outline(interface: Context, has: str) -> None:
+	"""Le liseré vert n'est que celui d'« Enregistrer » actif ; inactif, il est transparent, de même épaisseur."""
+	opened = card(interface)
+	button = opened.button_save
+	assert button.parentWidget() is opened.save_outline
+	assert (card_module.GREEN in opened.save_outline.styleSheet()) == (has == "a un")
+	# Le liseré se voit vraiment : le bord gauche du cadre, à mi-hauteur, est vert, ou ne l'est pas.
+	outline = opened.save_outline
+	outline.ensurePolished()
+	edge = outline.grab().toImage().pixelColor(0, outline.height() // 2)
+	assert (edge.name() == card_module.GREEN) == (has == "a un"), edge.name()
+	assert button.isEnabled() == (has == "a un")
+
+
+@then("« Enregistrer » de la fiche montre son texte en entier, sans changer de taille")
+def save_text_shown(interface: Context) -> None:
+	"""https://github.com/dascritch/machincast/issues/527 : le liseré ne doit pas manger le mot."""
+	button = card(interface).button_save
+	button.ensurePolished()
+	assert button.width() >= button.sizeHint().width()
+	assert button.sizeHint().width() > button.fontMetrics().horizontalAdvance(button.text())
+
+
+@then(parsers.parse("une autre connexion voit la banque « {name} » de nom public « {public_name} »"))
+def seen_elsewhere(name: str, public_name: str) -> None:
+	"""Ce qu'a enregistré l'interface, validé : une autre connexion le lit (https://github.com/dascritch/machincast/issues/560)."""
+	with sample_connection() as connection:
+		row = connection.execute("SELECT public_name FROM banks WHERE internal_name = %s", (name,)).fetchone()
+	assert row == (public_name,)

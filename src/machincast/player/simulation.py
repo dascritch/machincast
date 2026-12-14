@@ -28,10 +28,12 @@ from pathlib import Path
 import psycopg
 from psycopg.rows import TupleRow
 
+from machincast import created_files
 from machincast.clock import FixedClock
 from machincast.configuration import Crossfades, Metadata
 from machincast.conversion import boolean_or_none, integer_or_none, text_or_none
 from machincast.i18n import N_, _, current, logged, ngettext
+from machincast.player import queries
 from machincast.player.broadcast import Broadcast
 from machincast.player.engine import DeadAir, PlaybackTrack, TrackOptions, TrackState
 from machincast.player.expiry import KIND as EXPIRED_SOUND
@@ -67,7 +69,7 @@ def read_only(connection: Connection) -> Iterator[None]:
 	écriture (ReadOnlySqlTransaction).
 	"""
 	with connection.transaction() as transaction:
-		connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+		queries.read_only_transaction(connection)
 		yield
 		raise psycopg.Rollback(transaction)
 
@@ -232,11 +234,25 @@ class SimulatedHistory:
 				return play.item
 		return IN_DATABASE.last_item(connection, event, since)
 
+	def played_files(self, connection: Connection, event: int, since: datetime, until: datetime | None) -> list[int]:
+		found = IN_DATABASE.played_files(connection, event, since, until)
+		for simulated in self.simulated_plays:
+			play = simulated.play
+			if (play.event == event) and (play.start >= since) and ((until is None) or (play.start < until)):
+				found.append(play.sound)
+		return found
+
 	def last_play(self, connection: Connection) -> LastPlay | None:
 		if self.simulated_plays:
 			play = self.simulated_plays[-1].play
 			return LastPlay(play.id, play.bank, play.start, play.event, play.item, play.item_sequence)
 		return IN_DATABASE.last_play(connection)
+
+	def last_play_of_banks(self, connection: Connection, banks: Collection[int]) -> datetime | None:
+		for simulated in reversed(self.simulated_plays):
+			if simulated.play.bank in banks:
+				return simulated.play.start
+		return IN_DATABASE.last_play_of_banks(connection, banks)
 
 	def begin_play(
 		self,
@@ -244,11 +260,7 @@ class SimulatedHistory:
 		start: PlayStart,
 	) -> Play:
 		"""Note le passage sans l'écrire en base, avec l'artiste, le titre et l'emplacement lus à cet instant."""
-		line = connection.execute(
-			"SELECT s.artist, s.title, COALESCE(s.location, s.stream_url, m.url) FROM sounds s"
-			" LEFT JOIN feeds m ON m.id = s.feed_id WHERE s.id = %s",
-			(start.sound,),
-		).fetchone()
+		line = queries.sound_metadata(connection, start.sound)
 		if line is not None:
 			artist, title, location = line
 		else:
@@ -278,12 +290,20 @@ class SimulatedHistory:
 		for simulated in self.simulated_plays:
 			if simulated.play.id == play.id:
 				simulated.end, simulated.without_incident = instant, error is None
-		references = {"sound": play.sound, "bank": play.bank, "event": play.event}
 		if error is not None:
-			self.record(connection, "incident", kind, error, instant, **references)
+			self.record(connection, "incident", kind, error, instant, play.sound, play.bank, play.event)
 		else:
 			if cut:
-				self.record(connection, "info", N_("clean cut"), N_("start of an event"), instant, **references)
+				self.record(
+					connection,
+					"info",
+					N_("clean cut"),
+					N_("start of an event"),
+					instant,
+					play.sound,
+					play.bank,
+					play.event,
+				)
 
 	def record(
 		self,
@@ -295,6 +315,8 @@ class SimulatedHistory:
 		sound: int | None = None,
 		bank: int | None = None,
 		event: int | None = None,
+		origin: str | None = None,
+		api_user: str | None = None,
 	) -> None:
 		"""Garde la ligne du log pour la page de la simulation, sans rien écrire en base ; une simple information n'est pas gardée."""
 		if level != "info":
@@ -311,14 +333,12 @@ class SimulatedHistory:
 			log.warning(text)
 		self.log.append((level, kind, message))
 
+	def close_unfinished(self, connection: Connection, instant: datetime) -> None:
+		"""La simulation ne ferme rien : elle n'écrit pas l'airplay."""
+
 	def expire(self, connection: Connection, instant: datetime, sound: int | None = None) -> list[Expiry]:
 		"""Les sonores que la simulation fait expirer à cet instant, sans écrire leur état ; ceux déjà expirés ne le sont pas deux fois."""
-		lines = connection.execute(
-			"SELECT id, max_plays, broadcast_end, COALESCE(title, location, stream_url) FROM sounds"
-			" WHERE state = 'active' AND (%s::bigint IS NULL OR id = %s::bigint)"
-			" AND (broadcast_end <= %s OR max_plays IS NOT NULL)",
-			(sound, sound, instant),
-		).fetchall()
+		lines = queries.expiry_candidates(connection, instant, sound)
 		candidates = {}
 		for i, m, f, n in lines:
 			if int(str(i)) not in self.expired_list:
@@ -355,38 +375,24 @@ class SimulatedHistory:
 		event_identifiers = []
 		for simulated in self.simulated_plays:
 			event_identifiers.append((simulated.play.lender) or (simulated.play.event))
-		for identifier, name, public_name, hidden in connection.execute(
-			"SELECT id, internal_name, public_name, hide_metadata FROM events WHERE id = ANY(%s)",
-			(event_identifiers,),
-		).fetchall():
+		for identifier, name, public_name, hidden in queries.event_hidings(connection, event_identifiers):
 			events[identifier] = (name, public_name, hidden)
 		sequences = {}
 		sequence_identifiers = []
 		for simulated in self.simulated_plays:
 			sequence_identifiers.append(simulated.play.sequence)
-		for identifier, name, public_name, hidden in connection.execute(
-			"SELECT id, internal_name, public_name, hide_metadata FROM sequences WHERE id = ANY(%s)",
-			(sequence_identifiers,),
-		).fetchall():
+		for identifier, name, public_name, hidden in queries.sequence_hidings(connection, sequence_identifiers):
 			sequences[identifier] = (name, public_name, hidden)
 		banks = {}
 		bank_identifiers = []
 		for simulated in self.simulated_plays:
 			bank_identifiers.append(simulated.play.bank)
-		for identifier, name, public_name, hidden in connection.execute(
-			"SELECT id, internal_name, public_name, hide_metadata FROM banks WHERE id = ANY(%s)",
-			(bank_identifiers,),
-		).fetchall():
+		for identifier, name, public_name, hidden in queries.bank_hidings(connection, bank_identifiers):
 			banks[identifier] = (name, public_name, hidden)
 		sound_identifiers = []
 		for simulated in self.simulated_plays:
 			sound_identifiers.append(simulated.play.sound)
-		sounds: dict[object, object] = dict(
-			connection.execute(
-				"SELECT id, hide_metadata FROM sounds WHERE id = ANY(%s)",
-				(sound_identifiers,),
-			).fetchall()
-		)
+		sounds: dict[object, object] = dict(queries.sound_hidings(connection, sound_identifiers))
 		result = []
 		for simulated in sorted(self.simulated_plays, key=lambda s: s.play.start):
 			play = simulated.play
@@ -455,6 +461,8 @@ def _next_deadline(
 		candidates.append(change)
 	if (current is None) and (not broadcast.outgoing_list):
 		candidates.append(instant + WAITING_IN_DEAD_AIR)
+	if broadcast.blank_until is not None:
+		candidates.append(broadcast.blank_until)
 	after = []
 	for candidate in candidates:
 		if candidate > instant:
@@ -619,10 +627,14 @@ def export(
 	for extension in (".csv", ".pls", ".html"):
 		extension_list.append(directory / f"{name}{extension}")
 	csv_path, pls_path, html_path = extension_list
+	# Jamais un fichier qu'il n'a pas créé (https://github.com/dascritch/machincast/issues/652).
+	for path in extension_list:
+		created_files.check(path)
 	with csv_path.open("w", encoding="utf-8-sig", newline="") as file:
 		file.write(";".join(CSV_COLUMNS) + "\r\n")
 		for line in lines:
 			file.write(csv_line(line))
 	pls_path.write_text(playlist(list(reversed(lines))), encoding="utf-8")
 	html_path.write_text(simulation_page(lines, log, start, end), encoding="utf-8")
+	created_files.record(extension_list)
 	return csv_path, pls_path, html_path

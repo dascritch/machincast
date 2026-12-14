@@ -158,3 +158,17 @@ Fonctionnalité: Playlist immédiate
 		Et la diffusion avance de 1 seconde
 		Alors le prochain sonore réservé est « f2 »
 		Et les sonores à venir sont « f3 », « m1 », « m2 », « m1 », « m2 »
+
+	Scénario: Une occurrence qui rejoue les mêmes sonores d'une session passée les annonce, puis rend l'antenne au fil musical
+		https://github.com/dascritch/machincast/issues/692 : les sonores prévus comptent comme passés.
+
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 », « f3 », « f4 », « f5 »
+		Et l'émission « Flash » de 19:00:00 à 19:30:00, avec les sonores « m1 », « m2 », « m3 », « m4 »
+		Et l'émission « Rediffusion » de 20:00:00 à 20:10:00, sans élément
+		Et « Flash » a passé « m3 », « m1 », « m4 », « m2 » à partir de 19:00
+		Et un plugin qui fait rejouer à « Rediffusion » la session du jour de « Flash », ses mêmes sonores
+		Et chaque sonore dure 60 secondes
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 1 seconde
+		Alors le prochain sonore réservé est « m1 »
+		Et les sonores à venir sont « m4 », « m2 », « f1 », « f2 », « f3 »

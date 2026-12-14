@@ -18,7 +18,7 @@ from typing import Any
 import psycopg
 import pytest
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QGuiApplication, QStandardItemModel
+from PySide6.QtGui import QGuiApplication, QImage, QStandardItemModel
 from PySide6.QtWidgets import QGroupBox, QLabel, QMenu, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
@@ -27,8 +27,10 @@ import machincast.interface.__main__ as module_interface
 import machincast.interface.application as module_application
 import machincast.interface.default_screen as screen_module
 import machincast.interface.error as error_module
+from machincast import audio as audio_module
+from machincast.audio import Device
 from machincast.clock import FixedClock
-from machincast.configuration import PROJECT_DIRECTORY
+from machincast.configuration import PROJECT_DIRECTORY, Audio
 from machincast.database import Role, open_connection
 from machincast.interface import dialogs, expandable
 from machincast.interface.application import translate
@@ -41,6 +43,7 @@ from tests.categories import AIRPLAY_KEYS as KEYS
 from tests.categories import HATCHINGS, SCENARIO
 from tests.database_fixtures import CONFIGURATION_TEST, sample_database_parameters
 from tests.interface_steps import open_in
+from tests.menu_entries import find_entry, submenu_of
 from tests.sounds import SOUND_FILES
 from tests.stream import StreamServer
 from tests.waiting import quiet, settle
@@ -57,6 +60,8 @@ WAITING = 3000
 class Context:
 	directory: Path
 	clock: FixedClock | None = None
+	audio: Audio | None = None
+	"""La sortie que l'onglet Antenne écoute (https://github.com/dascritch/machincast/issues/625) ; aucune par défaut."""
 	socket: StateSocket | None = None
 	ongoing: dict[str, Any] | None = None
 	next_: dict[str, Any] | None = None
@@ -422,7 +427,7 @@ def open_(context: Context, empty_database: Connection, qtbot: QtBot, monkeypatc
 
 	monkeypatch.setattr(screen_module, "read_plan", read_plan_and_count)
 	context.connection = open_connection(*sample_database_parameters(), Role.INTERFACE)
-	context.screen = DefaultScreen(context.connection, context.path, context.clock)
+	context.screen = DefaultScreen(context.connection, context.path, context.clock, audio=context.audio)
 	context.screen.opened.connect(
 		lambda category, number, name: context.cards.append((SCENARIO.get(category, category), number, name))
 	)
@@ -749,11 +754,11 @@ def erase_sound(empty_database: Connection, title: str) -> None:
 @when(parsers.parse("j'ouvre dans l'airplay la cellule de la colonne « {column} »"))
 def open_column(context: Context, qtbot: QtBot, column: str) -> None:
 	"""Double-clic sur la première ligne de l'airplay, dans cette colonne, même vide."""
-	table_airplay = screen(context).ui.table_airplay
+	table_airplay = screen(context).ui.sounds_table
 	titles = []
 	for _name, title in screen(context).AIRPLAY_COLUMNS:
 		titles.append(title)
-	index = table_airplay.model().index(0, titles.index(column))
+	index = table_airplay.model().index(_rows(context, AIRPLAY)[0], titles.index(column))
 	table_airplay.scrollTo(index)
 	position = table_airplay.visualRect(index).center()
 	qtbot.mouseClick(table_airplay.viewport(), Qt.MouseButton.LeftButton, pos=position)
@@ -767,7 +772,7 @@ def no_card(context: Context) -> None:
 
 @when(parsers.parse("j'ouvre dans l'airplay la cellule « {text} »"))
 def open_cell(context: Context, qtbot: QtBot, text: str) -> None:
-	open_in(qtbot, screen(context).ui.table_airplay, text)
+	open_in(qtbot, screen(context).ui.sounds_table, text)
 
 
 @then("l'onglet Antenne a demandé les fiches de l'airplay :")
@@ -848,28 +853,44 @@ def progress(context: Context, qtbot: QtBot, soon: str | None, text: str, value:
 		assert opened.ongoing_progress == int(value), opened.ongoing_progress
 
 
-def table(context: Context) -> list[dict[str, str]]:
-	model = screen(context).airplay_model
-	columns = screen(context).AIRPLAY_COLUMNS
-	table = []
+AIRPLAY = (screen_module.ON_AIR, screen_module.PLAYED)
+"""Les lignes du tableau des sonores qui viennent de l'airplay : à l'antenne, puis passées."""
+COMING = (screen_module.COMING,)
+LINES = {screen_module.COMING: "à venir", screen_module.ON_AIR: "à l'antenne", screen_module.PLAYED: "passé"}
+
+
+def _rows(context: Context, kinds: tuple[str, ...]) -> list[int]:
+	"""Les lignes du tableau des sonores de ces sortes, de haut en bas."""
+	model = screen(context).sounds_model
+	rows = []
 	for row in range(model.rowCount()):
+		if model.index(row, 0).data(screen_module.KIND) in kinds:
+			rows.append(row)
+	return rows
+
+
+def _lines(context: Context, kinds: tuple[str, ...], *, kind_column: bool = False) -> list[dict[str, str]]:
+	model = screen(context).sounds_model
+	columns = screen(context).AIRPLAY_COLUMNS
+	lines = []
+	for row in _rows(context, kinds):
 		item_dict = {}
+		if kind_column:
+			item_dict["ligne"] = LINES[str(model.index(row, 0).data(screen_module.KIND))]
 		for column, (key, _) in enumerate(columns):
 			item_dict[KEYS.get(key, key)] = model.item(row, column).text()
-		table.append(item_dict)
-	return table
+		lines.append(item_dict)
+	return lines
+
+
+def table(context: Context) -> list[dict[str, str]]:
+	"""Les lignes de l'airplay du tableau des sonores : à l'antenne, puis passées."""
+	return _lines(context, AIRPLAY)
 
 
 def upcoming_table(context: Context) -> list[dict[str, str]]:
-	model = screen(context).upcoming_model
-	columns = screen(context).AIRPLAY_COLUMNS
-	upcoming_table = []
-	for row in range(model.rowCount()):
-		item_dict = {}
-		for column, (key, _) in enumerate(columns):
-			item_dict[KEYS.get(key, key)] = model.item(row, column).text()
-		upcoming_table.append(item_dict)
-	return upcoming_table
+	"""Les lignes des sonores à venir du tableau des sonores."""
+	return _lines(context, COMING)
 
 
 @then("la table des sonores à venir montre :")
@@ -888,41 +909,91 @@ def upcoming_expected_table(context: Context, qtbot: QtBot, datatable: list[list
 @then(parsers.re(r"la table des sonores à venir a bientôt (?P<count>\d+) lignes?"))
 @when(parsers.re(r"la table des sonores à venir a bientôt (?P<count>\d+) lignes?"))
 def upcoming_lines(context: Context, qtbot: QtBot, count: str) -> None:
-	wait(qtbot, lambda: screen(context).upcoming_model.rowCount() == int(count))
+	wait(qtbot, lambda: len(_rows(context, COMING)) == int(count))
 
 
-@then("la table des sonores à venir a les colonnes de l'airplay, dans le même ordre")
-def upcoming_columns(context: Context) -> None:
+@then("le tableau des sonores de l'onglet Antenne montre :")
+def sounds_expected(context: Context, qtbot: QtBot, datatable: list[list[str]]) -> None:
+	headers, *lines = datatable
+	expected_list = []
+	for values in lines:
+		cells = []
+		for value in values:
+			cells.append(value.strip())
+		expected_list.append(dict(zip(headers, cells, strict=True)))
+	everything = (*COMING, *AIRPLAY)
+	wait(qtbot, lambda: len(_lines(context, everything)) == len(expected_list))
+	assert _lines(context, everything, kind_column=True) == expected_list, _lines(context, everything, kind_column=True)
+
+
+@then("le tableau des sonores de l'onglet Antenne ne se trie pas")
+def not_sorted(context: Context) -> None:
+	table_view = screen(context).ui.sounds_table
+	assert not table_view.isSortingEnabled()
+	assert not table_view.horizontalHeader().isSortIndicatorShown()
+
+
+def _red(image: QImage, x: int, y: int) -> bool:
+	color = image.pixelColor(x, y)
+	return (color.red() > 180) and (color.green() < 90) and (color.blue() < 90)
+
+
+def _outlined(context: Context, qtbot: QtBot, titles: set[str]) -> None:
+	"""Les lignes de ces titres, à la suite, sont entourées d'un seul liseré rouge : en haut de la première, en bas de
+	la dernière, à gauche ; ni entre elles, ni au milieu d'une ligne, ni autour des autres lignes."""
 	opened = screen(context)
-
-	def headers(model: QStandardItemModel) -> list[str]:
-		headers = []
-		for column in range(model.columnCount()):
-			headers.append(str(model.headerData(column, Qt.Orientation.Horizontal)))
-		return headers
-
-	assert headers(opened.upcoming_model) == headers(opened.airplay_model), headers(opened.upcoming_model)
-
-
-@then("la table des sonores à venir est au-dessus de celle de l'airplay")
-def upcoming_to_above(context: Context, qtbot: QtBot) -> None:
-	ui = screen(context).ui
-	screen(context).show()
+	opened.resize(1400, 900)
+	opened.show()
 	settle(qtbot)
-	airplay_top = ui.table_airplay.mapTo(screen(context), ui.table_airplay.rect().topLeft()).y()
-	upcoming_bottom = ui.upcoming_table.mapTo(screen(context), ui.upcoming_table.rect().bottomLeft()).y()
-	assert upcoming_bottom < airplay_top, (upcoming_bottom, airplay_top)
+	table_view = opened.ui.sounds_table
+	model = opened.sounds_model
+	image = table_view.viewport().grab().toImage()
+	ratio = image.devicePixelRatio()
+	ringed = []
+	for row in range(model.rowCount()):
+		ringed.append(model.index(row, 4).data() in titles)
+	assert sum(ringed) == len(titles), ringed
+	for row in range(model.rowCount()):
+		first = table_view.visualRect(model.index(row, 0))
+		middle = round(first.center().x() * ratio)
+		top = round(first.top() * ratio)
+		bottom = round(first.bottom() * ratio)
+		centre = round(first.center().y() * ratio)
+		above = (row > 0) and (ringed[row - 1])
+		below = (row < model.rowCount() - 1) and (ringed[row + 1])
+		assert _red(image, middle, top) == ((ringed[row]) and (not above)), (row, "haut")
+		assert _red(image, middle, top + round(1 * ratio)) == ((ringed[row]) and (not above)), (row, "haut, 2 px")
+		assert _red(image, middle, bottom) == ((ringed[row]) and (not below)), (row, "bas")
+		assert _red(image, middle, bottom - round(1 * ratio)) == ((ringed[row]) and (not below)), (row, "bas, 2 px")
+		assert _red(image, round(first.left() * ratio), centre) == ringed[row], (row, "gauche")
+		assert not _red(image, middle, top + round(3 * ratio)), (row, "dedans")
+		assert not _red(image, middle, bottom - round(3 * ratio)), (row, "dedans, en bas")
+		assert not _red(image, middle, centre), (row, "milieu")
+
+
+@then(parsers.parse("seule la ligne « {title} » du tableau des sonores est entourée d'un liseré rouge de 2 px"))
+def outlined(context: Context, qtbot: QtBot, title: str) -> None:
+	_outlined(context, qtbot, {title})
+
+
+@then(
+	parsers.parse(
+		"les lignes « {first} » et « {second} » du tableau des sonores sont entourées d'un même liseré rouge de 2 px"
+	)
+)
+def outlined_together(context: Context, qtbot: QtBot, first: str, second: str) -> None:
+	_outlined(context, qtbot, {first, second})
 
 
 @when(parsers.parse("j'ouvre dans les sonores à venir la cellule « {text} »"))
 def open_upcoming(context: Context, qtbot: QtBot, text: str) -> None:
-	open_in(qtbot, screen(context).ui.upcoming_table, text)
+	open_in(qtbot, screen(context).ui.sounds_table, text)
 
 
 @when(parsers.parse("je choisis « {entry} » au clic droit sur la ligne « {title} » des sonores à venir"))
 def upcoming_menu(context: Context, opened_folders: list[Path], entry: str, title: str) -> None:
 	opened = screen(context)
-	model = opened.upcoming_model
+	model = opened.sounds_model
 	row_list = []
 	for candidate_row in range(model.rowCount()):
 		found = False
@@ -933,7 +1004,7 @@ def upcoming_menu(context: Context, opened_folders: list[Path], entry: str, titl
 		if found:
 			row_list.append(candidate_row)
 	(row,) = row_list
-	menu = opened.upcoming_sound_menu(model.index(row, 0))
+	menu = opened.sounds_menu(model.index(row, 0))
 	assert menu is not None
 	action_list = []
 	for candidate in menu.actions():
@@ -1002,22 +1073,16 @@ def airplay_lines(context: Context, count: int, first: str, last: str) -> None:
 
 def panel(context: Context, title: str) -> QGroupBox:
 	group_list = []
-	for candidate in (screen(context).ui.upcoming_frame, screen(context).ui.airplay_frame):
+	for candidate in (screen(context).ui.sounds_frame,):
 		if candidate.property(expandable.TITLE) == title:
 			group_list.append(candidate)
 	(group,) = group_list
 	return group
 
 
-@then(parsers.parse("l'encart de l'airplay de l'onglet Antenne s'intitule « {title} »"))
-def airplay_title(context: Context, title: str) -> None:
-	assert screen(context).ui.airplay_frame.property(expandable.TITLE) == title
-
-
-@then(parsers.parse("les encarts « {first} » et « {second} » de l'onglet Antenne sont dépliés"))
-def expanded_panel_two(context: Context, first: str, second: str) -> None:
-	assert not expandable.is_collapsed(panel(context, first))
-	assert not expandable.is_collapsed(panel(context, second))
+@then(parsers.parse("l'encart des sonores de l'onglet Antenne s'intitule « {title} »"))
+def sounds_title(context: Context, title: str) -> None:
+	assert screen(context).ui.sounds_frame.property(expandable.TITLE) == title
 
 
 @then(parsers.re(r"l'encart « (?P<title>[^»]+) » de l'onglet Antenne est (?P<state>déplié|replié)"))
@@ -1428,7 +1493,7 @@ def high_column(context: Context, qtbot: QtBot) -> None:
 @then("le VU-mètre de l'antenne occupe sa colonne : ses voyants gardent leur hauteur, il prend le reste")
 def vu_meter_in_column(context: Context) -> None:
 	ui = screen(context).ui
-	for light in (ui.clipping_light, ui.dead_air_light, ui.monitor_state):
+	for light in (ui.clipping_light, ui.dead_air_light):
 		# Un texte qui passe à la ligne a la hauteur de ses lignes, à sa largeur.
 		expected = light.sizeHint().height()
 		if light.hasHeightForWidth():
@@ -1482,19 +1547,13 @@ def _row(model: QStandardItemModel, title: str) -> int:
 
 def _table_menu(context: Context, table: str, title: str) -> QMenu | None:
 	opened = screen(context)
-	if table == "des sonores à venir":
-		return opened.upcoming_sound_menu(opened.upcoming_model.index(_row(opened.upcoming_model, title), 0))
-	return opened.airplay_menu(opened.airplay_model.index(_row(opened.airplay_model, title), 0))
+	return opened.sounds_menu(opened.sounds_model.index(_row(opened.sounds_model, title), 0))
 
 
 def _choose(menu: QMenu | None, entry: str) -> None:
+	"""Une entrée d'un sous-menu s'écrit « sous-menu › entrée » (https://github.com/dascritch/machincast/issues/530)."""
 	assert menu is not None
-	action_list = []
-	for candidate in menu.actions():
-		if candidate.text() == entry:
-			action_list.append(candidate)
-	(action,) = action_list
-	action.trigger()
+	find_entry(menu, entry).trigger()
 
 
 @given(
@@ -1550,9 +1609,21 @@ def no_block_menu(context: Context) -> None:
 @then("le clic droit sur le sonore en cours propose :")
 def ongoing_menu_offers(context: Context, datatable: list[list[str]]) -> None:
 	"""Un séparateur s'écrit « — »."""
-	_headers, *rows = datatable
 	menu = screen(context).ongoing_menu()
 	assert menu is not None
+	_offers(menu, datatable)
+
+
+@then(parsers.parse("le sous-menu « {title} » du clic droit sur le sonore en cours propose :"))
+def ongoing_submenu_offers(context: Context, title: str, datatable: list[list[str]]) -> None:
+	"""https://github.com/dascritch/machincast/issues/530"""
+	menu = screen(context).ongoing_menu()
+	assert menu is not None
+	_offers(submenu_of(menu, title), datatable)
+
+
+def _offers(menu: QMenu, datatable: list[list[str]]) -> None:
+	_headers, *rows = datatable
 	obtained = []
 	for action in menu.actions():
 		if action.isSeparator():
@@ -1630,3 +1701,181 @@ def buffer_shown(context: Context, qtbot: QtBot, text: str, percent: int) -> Non
 		assert round(100 * bar.value() / bar.maximum()) == percent
 
 	qtbot.waitUntil(shown, timeout=3000)
+
+
+# ─── L'entrée audio du sonore en cours ou du prochain (https://github.com/dascritch/machincast/issues/625) ───
+
+
+@given(parsers.parse("l'onglet Antenne écoute la sortie « {output} », le poste voyant les entrées « {devices} »"))
+def listened_output(context: Context, monkeypatch: pytest.MonkeyPatch, output: str, devices: str) -> None:
+	context.audio = Audio(output=output, device=None, preview="preecoute-factice")  # type: ignore[arg-type]
+	seen = []
+	for device in re.findall(r"[^ ,]+", devices):
+		seen.append(Device(device, device))
+	monkeypatch.setattr(audio_module, "input_devices", lambda _output: seen)
+
+
+@given(
+	parsers.re(
+		r"le binaire lecture diffuse l'entrée « (?P<title>[^»]+) » sur « (?P<device>[^»]+) » dans « (?P<event>[^»]+) »,"
+		r" commencé à (?P<start>[\d:]+)"
+	)
+)
+def broadcasts_input(context: Context, title: str, device: str, event: str, start: str) -> None:
+	context.ongoing = {
+		"sound_id": 7,
+		"type": "stream",
+		"artist": None,
+		"title": title,
+		"event": event,
+		"start": a(start).isoformat(),
+		"duration": None,
+		"estimated_end": None,
+		"location": f"input:{device}",
+		"position": 30.0,
+		"progress": None,
+	}
+	publish(context)
+
+
+@given(parsers.parse("le prochain sonore est l'entrée « {title} » sur « {device} » dans « {event} »"))
+def next_input(context: Context, title: str, device: str, event: str) -> None:
+	context.next_ = {
+		"sound_id": 8,
+		"type": "stream",
+		"artist": None,
+		"title": title,
+		"event": event,
+		"estimated_start": None,
+		"duration": None,
+		"estimated_end": None,
+		"location": f"input:{device}",
+		"healthy": None,
+	}
+	publish(context)
+
+
+@then(
+	parsers.re(
+		r"le VU-mètre de l'entrée du (?P<which>sonore en cours|prochain sonore) montre bientôt sa modulation"
+		r"(?:, avec l'infobulle « (?P<tip>[^»]+) »)?$"
+	)
+)
+def input_modulation(context: Context, qtbot: QtBot, which: str, tip: str | None) -> None:
+	level = screen(context).input_levels[_which(which)]
+	qtbot.waitUntil(lambda: level.meter.levels != [], timeout=WAITING)
+	assert level.isVisibleTo(screen(context))
+	assert not level.unavailable.isVisibleTo(level)
+	if tip is not None:
+		assert level.toolTip() == tip
+
+
+@then(parsers.re(r"le (?P<which>sonore en cours|prochain sonore) n'a pas de VU-mètre d'entrée"))
+def without_input_level(context: Context, which: str) -> None:
+	level = screen(context).input_levels[_which(which)]
+	assert level.isHidden()
+	assert not level.monitor.active()
+
+
+@then(parsers.parse("à la place du VU-mètre de l'entrée du prochain sonore, l'onglet dit « {text} »"))
+def input_not_found(context: Context, qtbot: QtBot, text: str) -> None:
+	level = screen(context).input_levels["next"]
+	qtbot.waitUntil(lambda: level.unavailable.text() == text, timeout=WAITING)
+	assert not level.meter.isVisibleTo(level)
+
+
+@then("le flux du prochain sonore ne se teste pas")
+def no_stream_trial(context: Context) -> None:
+	assert screen(context).ui.test_next_stream.isHidden()
+
+
+def _which(text: str) -> str:
+	if text == "sonore en cours":
+		return "ongoing"
+	return "next"
+
+
+# ─── Liseré, relecture (https://github.com/dascritch/machincast/issues/674) ───
+
+
+@given(parsers.parse("Machin player lancé à {hour}"))
+def launched(empty_database: Connection, hour: str) -> None:
+	"""Sa ligne « start » du log, comme machincast.runs la note."""
+	empty_database.execute(
+		"INSERT INTO log (logged_at, level, kind, message) VALUES (%s, 'info', 'start', 'Machin_player 0.9.1, pid 42')",
+		(datetime.fromisoformat(f"2026-10-16T{hour}").astimezone(),),
+	)
+
+
+@when(parsers.parse("le passage « {title} » finit à {hour}"))
+def play_ends(empty_database: Connection, title: str, hour: str) -> None:
+	end = datetime.fromisoformat(f"2026-10-16T{hour}").astimezone()
+	empty_database.execute(
+		"UPDATE airplay SET ended_at = %s, played_duration = %s - started_at, without_incident = true"
+		" WHERE title = %s AND ended_at IS NULL",
+		(end, end, title),
+	)
+
+
+def _shown_screen(context: Context, qtbot: QtBot) -> None:
+	opened = screen(context)
+	opened.resize(1400, 900)
+	opened.show()
+	settle(qtbot)
+
+
+def _white_on_left(context: Context, qtbot: QtBot, row: int) -> bool:
+	"""Du blanc sur fond rouge, dans les 14 px de gauche de la première colonne : l'ancien onglet « LIVE »."""
+	table_view = screen(context).ui.sounds_table
+	image = table_view.viewport().grab().toImage()
+	ratio = image.devicePixelRatio()
+	cell = table_view.visualRect(screen(context).sounds_model.index(row, 0))
+	red = 0
+	white = 0
+	for x in range(round((cell.left() + 3) * ratio), round((cell.left() + 14) * ratio)):
+		for y in range(round((cell.top() + 3) * ratio), round((cell.bottom() - 2) * ratio)):
+			color = image.pixelColor(x, y)
+			if _red(image, x, y):
+				red += 1
+			if min(color.red(), color.green(), color.blue()) > 200:
+				white += 1
+	return (red > 0) and (white > 0)
+
+
+@then("aucune ligne du tableau des sonores ne porte d'étiquette « LIVE »")
+def no_live_label(context: Context, qtbot: QtBot) -> None:
+	_shown_screen(context, qtbot)
+	found = []
+	for row in range(screen(context).sounds_model.rowCount()):
+		found.append(_white_on_left(context, qtbot, row))
+	assert not any(found), found
+
+
+def _ringed(context: Context, qtbot: QtBot, title: str) -> bool:
+	"""Le bord gauche de la ligne du titre, à mi-hauteur, est-il rouge ?"""
+	_shown_screen(context, qtbot)
+	table_view = screen(context).ui.sounds_table
+	model = screen(context).sounds_model
+	rows = []
+	for row in range(model.rowCount()):
+		if model.index(row, 4).data() == title:
+			rows.append(row)
+	(row,) = rows
+	image = table_view.viewport().grab().toImage()
+	ratio = image.devicePixelRatio()
+	first = table_view.visualRect(model.index(row, 0))
+	return _red(image, round(first.left() * ratio), round(first.center().y() * ratio))
+
+
+@then(parsers.parse("la ligne « {title} » du tableau des sonores n'est bientôt plus entourée du liseré rouge"))
+def no_longer_ringed(context: Context, qtbot: QtBot, title: str) -> None:
+	wait(qtbot, lambda: not _ringed(context, qtbot, title))
+
+
+@then(parsers.re(r"les titres du tableau des sonores sont (?P<titles>«.+»)"))
+def sound_titles(context: Context, titles: str) -> None:
+	model = screen(context).sounds_model
+	found = []
+	for row in range(model.rowCount()):
+		found.append(model.index(row, 4).data())
+	assert found == re.findall(r"« ([^»]+) »", titles)

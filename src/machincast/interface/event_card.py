@@ -12,7 +12,8 @@ pour un nouvel événement. Enregistrement, annulation et fermeture : machincast
   jours : il ne joue qu'à la place d'un stream tombé. Une émission ou un spécial a un début ; une fin suit le début.
   Une date cochée part de l'heure de l'horloge, à la minute ; une fin, d'une heure après le début.
 - Un événement ne chevauche pas un autre événement de même priorité (machincast.shared.grid.overlap) ; une
-  session sautée ne chevauche rien (https://github.com/dascritch/machincast/issues/273).
+  session sautée ne chevauche rien (https://github.com/dascritch/machincast/issues/273), ni un événement qu'un autre
+  fait jouer (https://github.com/dascritch/machincast/issues/702).
 - Un événement de secours qu'un stream désigne reste de priorité secours : la base le refuserait aussi.
 - La liste de lecture : sonores, banques et séquences (machincast.interface.items). Un événement vide
   s'enregistre, pour être complété plus tard, avec un avertissement qui dit ce qu'en fait la diffusion selon sa
@@ -29,25 +30,50 @@ pour un nouvel événement. Enregistrement, annulation et fermeture : machincast
 - Sa copie (https://github.com/dascritch/machincast/issues/130) garde sa priorité, ses noms, son masquage et sa liste
   de lecture, sans dates ni jours : son créneau est à choisir, une émission ou un spécial ne s'enregistrant pas sans
   début.
+- Les sections des plugins (https://github.com/dascritch/machincast/issues/611) : à son ouverture, la fiche demande
+  aux plugins abonnés au point « interface.event_card » leur CardSection, montrée à côté de la liste de lecture. Elle
+  lit l'événement avec la fiche, la rend modifiée à chaque changement (changed), s'écrit dans la même transaction que
+  lui, et peut le refuser (Refusal) ; replaces_items cache la liste, qu'elle remplace ; grid_widget, sa case par
+  exemple, se place sous les jours de la récurrence ; replaces_settings cache les réglages de l'événement que la
+  section fixe, sa liste et les sections des autres plugins, qui ne s'écrivent plus
+  (https://github.com/dascritch/machincast/issues/693).
 """
 
+import logging
 from datetime import date, datetime, timedelta
+from typing import cast
 
-from PySide6.QtCore import QDateTime, Signal
-from PySide6.QtWidgets import QBoxLayout, QDateTimeEdit, QFrame, QHBoxLayout, QLabel, QPushButton, QWidget
+from PySide6.QtCore import QDateTime, Qt, Signal
+from PySide6.QtWidgets import (
+	QBoxLayout,
+	QDateTimeEdit,
+	QFormLayout,
+	QFrame,
+	QHBoxLayout,
+	QLabel,
+	QPushButton,
+	QWidget,
+)
 
+from machincast import blank_cards
 from machincast.clock import Clock
 from machincast.conformation import conform
 from machincast.i18n import _, date_and_hour
-from machincast.interface import display
+from machincast.interface import display, preferences
 from machincast.interface.calendar import day_and_month, long_date
-from machincast.interface.card import ORANGE, Card, Connection, Refusal, rank_of
+from machincast.interface.card import ORANGE, Card, CardSection, Connection, Refusal, card_point, rank_of
 from machincast.interface.items import CATEGORY, FEED, ITEM, Buttons, ItemList
 from machincast.interface.lists import EMPTY_EVENT, FALLBACK_NOT_LOCAL, calls_stream
 from machincast.interface.queries import events as queries
 from machincast.interface.sessions import Session, next_skipped, overlapped, reinstate, started
 from machincast.interface.ui.event_card import Ui_EventCard
-from machincast.shared.grid import DAYS, NEVER, Event, Priority, overlap, read_grid
+from machincast.shared.grid import DAYS, overlap, read_grid
+
+log = logging.getLogger(__name__)
+
+POINT = card_point("event")
+"""Le point d'extension des sections de la fiche (machincast.plugins.points.CORE)."""
+
 
 PRIORITIES: tuple[tuple[str, str], ...] = (
 	("fallback", _("Fallback")),
@@ -73,6 +99,12 @@ HIDINGS: tuple[tuple[bool | None, str], ...] = (
 """Valeurs de events.hide_metadata, dans l'ordre du choix de la fiche."""
 REPETITION = _("A sound, a bank or a sequence may come back several times in an event.")
 """Remarque des choix d'éléments."""
+DATE_AND_HOUR = "dd/MM/yyyy HH:mm"
+HOUR_ONLY = "HH:mm"
+NEXT_DAY = _("the next day")
+"""À côté de l'heure de fin d'un événement qui revient, quand elle est celle du lendemain de son début
+(https://github.com/dascritch/machincast/issues/671)."""
+"""Le format de « Début » et « Fin » d'un événement qui revient (https://github.com/dascritch/machincast/issues/535)."""
 END_OF_LIST: tuple[tuple[str, str], ...] = (
 	("replay", _("Replay the list")),
 	("background_programming", _("Switch to the background programming")),
@@ -85,7 +117,8 @@ musical et un secours rejouent toujours la leur. Prêter son nom (https://github
 l'événement en dessous, le plus souvent le fil musical, joue sous son nom jusqu'à sa fin, dès son début si sa liste
 est vide."""
 LENDS_NAME = _("Empty list: the event below, most often the background programming, plays in its name during its slot.")
-"""Ce que dit la fiche d'une liste vide qui prête son nom : ce n'est pas une anomalie."""
+"""L'infobulle du choix « Prêter son nom au fil musical » : une liste vide qui prête son nom n'est pas une anomalie, et
+la fiche n'en avertit pas (https://github.com/dascritch/machincast/issues/669)."""
 CHOOSE_FALLBACK = _("Choose a fallback…")
 EACH_STREAM = _("The fallback of each stream")
 """Sans secours d'un stream tombé dans l'événement : celui de chaque stream, comme avant."""
@@ -114,6 +147,18 @@ class EventCard(Card):
 		self, connection: Connection, identifier: int | None, clock: Clock, parent: QWidget | None = None
 	) -> None:
 		super().__init__(connection, identifier, clock, parent)
+		self.items_replaced = False
+		"""Une section remplace la liste (https://github.com/dascritch/machincast/issues/661)."""
+		self.list_replaced = False
+		"""La section qui remplace la liste le demande."""
+		self.settings_replaced: CardSection | None = None
+		"""La section qui fixe les réglages de l'événement (https://github.com/dascritch/machincast/issues/693)."""
+		self.section_widgets: dict[int, list[QWidget]] = {}
+		"""Ce que chaque section place hors d'elle-même dans la fiche, par son id() : sa case sous les jours, ce qui
+		remplace l'encadré de la grille."""
+		self.hidden_by_settings: list[QWidget] = []
+		self.hidden_rows: list[int] = []
+		"""Ce que la section qui fixe les réglages a caché, et qui était visible : ce qui revient quand elle le rend."""
 		self.ui = Ui_EventCard()
 		self.ui.setupUi(self)
 		ui = self.ui
@@ -127,6 +172,14 @@ class EventCard(Card):
 		for day in DAYS:
 			day_list.append(getattr(ui, day))
 		self.days = day_list
+		self.read_end_of_list = "replay"
+		"""La fin de liste lue, ou celle des fiches vierges : celle que reprend le choix dégrisé."""
+		self.next_day = QLabel(NEXT_DAY, ui.grid_group)
+		"""À côté de « Fin » d'un événement qui revient : sa fin est le lendemain de son début
+		(https://github.com/dascritch/machincast/issues/671)."""
+		self.next_day.setObjectName("next_day")
+		self.next_day.hide()
+		ui.grid_layout.addWidget(self.next_day, 1, 2)
 		self._name = ""
 		buttons = Buttons(
 			{
@@ -152,11 +205,15 @@ class EventCard(Card):
 		ui.has_start.toggled.connect(self._grid)
 		ui.has_start.toggled.connect(self._modify)
 		ui.has_end.toggled.connect(self._tick_end)
+		ui.has_end.toggled.connect(self._follow_start)
 		ui.has_end.toggled.connect(self._grid)
 		ui.has_end.toggled.connect(self._modify)
 		ui.has_end.toggled.connect(self._warn)
 		for value, text in END_OF_LIST:
 			ui.end_of_list.addItem(text, value)
+		# Prêter son nom n'est pas une anomalie, même sans liste : le choix le dit, sans avertir
+		# (https://github.com/dascritch/machincast/issues/669).
+		ui.end_of_list.setItemData(ui.end_of_list.findData("lend_name"), LENDS_NAME, Qt.ItemDataRole.ToolTipRole)
 		ui.end_of_list.currentIndexChanged.connect(self._end_of_list)
 		ui.end_of_list.currentIndexChanged.connect(self._modify)
 		ui.end_of_list.currentIndexChanged.connect(self._warn)
@@ -167,10 +224,127 @@ class EventCard(Card):
 		self.items.changed.connect(self._end_of_list)
 		self.items.loaded.connect(self._end_of_list)
 		for field in (ui.start, ui.end):
+			field.dateTimeChanged.connect(self._follow_start)
 			field.dateTimeChanged.connect(self._modify)
 		for day in self.days:
 			day.toggled.connect(self._modify)
+			day.toggled.connect(self._hour_only)
+			day.toggled.connect(self._follow_start)
+			day.toggled.connect(self._tell_days)
+			# Un clic seulement : le chargement d'un événement coche ses jours sans déplacer ses dates.
+			day.clicked.connect(self._align_first_occurrence)
+		ui.start.dateTimeChanged.connect(self._tell_days)
+		ui.has_start.toggled.connect(self._tell_days)
 		self.load()
+
+	def place_section(self, section: CardSection) -> None:
+		"""À côté de la liste ; son grid_widget sous les jours de la récurrence ; elle peut cacher la liste."""
+		self.ui.lists.insertWidget(0, section)
+		placed: list[QWidget] = []
+		under_days = section.grid_widget()
+		self._under_days(under_days)
+		if under_days is not None:
+			placed.append(under_days)
+		self.section_widgets[id(section)] = placed
+		section.replaces_items.connect(self._replace_items)
+		section.modified_grid.connect(self.restored_session.emit)
+		section.replaces_settings.connect(lambda replaced: self._replace_settings(section, replaced))
+		replacement = section.grid_replacement()
+		if replacement is not None:
+			self._replacing_grid(replacement)
+			placed.append(replacement)
+			section.replaces_grid.connect(lambda replaced: self._replace_grid(replacement, replaced))
+
+	def _replacing_grid(self, widget: QWidget) -> None:
+		"""Ce qu'une section met à la place de l'encadré de la grille, à côté de lui, caché tant qu'elle ne le
+		demande pas."""
+		widget.setParent(self)
+		widget.hide()
+		top = self.ui.top
+		top.insertWidget(top.indexOf(self.ui.grid_group) + 1, widget, 1)
+
+	def _replace_grid(self, widget: QWidget, replaced: bool) -> None:  # noqa: FBT001  # le booléen du signal
+		"""Vrai : le widget de la section prend la place de l'encadré de la grille, caché ; faux, l'encadré revient."""
+		widget.setVisible(replaced)
+		self.ui.grid_group.setVisible(not replaced)
+
+	def _tell_days(self) -> None:
+		"""Les jours de la récurrence cochés, et le jour du début, dits à chaque section
+		(https://github.com/dascritch/machincast/issues/661)."""
+		ticked = set()
+		for index, day in enumerate(self.days):
+			if day.isChecked():
+				ticked.add(index)
+		start = None
+		if self.ui.has_start.isChecked():
+			start = cast(date, self.ui.start.date().toPython())
+		for section in self.sections:
+			section.days_changed(frozenset(ticked))
+			section.start_changed(start)
+
+	def _under_days(self, widget: QWidget | None) -> None:
+		"""Le widget d'une section, sous les jours de la récurrence : l'explication des dates descend d'une ligne."""
+		if widget is None:
+			return
+		layout = self.ui.grid_layout
+		explanation = self.ui.grid_explanation
+		position = layout.getItemPosition(layout.indexOf(explanation))
+		assert isinstance(position, tuple)
+		row = int(position[0])
+		layout.removeWidget(explanation)
+		widget.setParent(self.ui.grid_group)
+		layout.addWidget(widget, row, 0, 1, 2)
+		layout.addWidget(explanation, row + 1, 0, 1, 2)
+
+	def _replace_items(self, replaced: bool) -> None:  # noqa: FBT001  # signal de Qt : le booléen arrive par sa position
+		"""Une section remplace la liste : la fiche n'avertit plus qu'elle est vide
+		(https://github.com/dascritch/machincast/issues/661)."""
+		self.list_replaced = replaced
+		self._show_items()
+
+	def _show_items(self) -> None:
+		"""La liste, cachée quand une section la remplace, ou qu'une section fixe les réglages."""
+		self.items_replaced = (self.list_replaced) or (self.settings_replaced is not None)
+		self.ui.item_group.setVisible(not self.items_replaced)
+		self._warn()
+
+	def _replace_settings(self, section: CardSection, replaced: bool) -> None:  # noqa: FBT001  # le booléen du signal
+		"""Une section fixe les réglages de l'événement : la fiche cache les lignes de son formulaire, sauf le nom
+		interne, sa liste et les sections des autres plugins, qui ne s'écrivent plus ; rendus, ils reviennent tels
+		qu'ils étaient (https://github.com/dascritch/machincast/issues/693)."""
+		if (replaced) and (self.settings_replaced is None):
+			self.settings_replaced = section
+			self._hide_settings(section)
+		if (not replaced) and (self.settings_replaced is section):
+			self.settings_replaced = None
+			for widget in self.hidden_by_settings:
+				widget.show()
+			for row in self.hidden_rows:
+				self.ui.form.setRowVisible(row, True)
+			self.hidden_by_settings = []
+			self.hidden_rows = []
+		self._show_items()
+
+	def _hide_settings(self, kept: CardSection) -> None:
+		form = self.ui.form
+		for row in range(form.rowCount()):
+			field = form.itemAt(row, QFormLayout.ItemRole.FieldRole)
+			own_name = (field is not None) and (field.widget() is self.ui.internal_name)
+			if (not own_name) and (form.isRowVisible(row)):
+				form.setRowVisible(row, False)
+				self.hidden_rows.append(row)
+		for other in self.sections:
+			if other is not kept:
+				for widget in (other, *self.section_widgets.get(id(other), [])):
+					if not widget.isHidden():
+						widget.hide()
+						self.hidden_by_settings.append(widget)
+
+	def writing_sections(self) -> list[CardSection]:
+		"""Les sections qui s'écrivent : celle qui fixe les réglages, seule, quand il y en a une."""
+		if self.settings_replaced is not None:
+			return [self.settings_replaced]
+		return list(self.sections)
 
 	def title(self) -> str:
 		if self.is_copy():
@@ -197,8 +371,12 @@ class EventCard(Card):
 
 	def _read(self) -> None:
 		"""Lit l'événement en base, ou celui qu'il copie, sans ses dates ni ses jours ; un nouvel événement est une
-		émission, sans dates, au masquage hérité."""
-		event: tuple[object, ...] = ("", None, NEW, None, None, [], None, "replay", None, None)
+		émission, sans dates."""
+		# Une nouvelle fiche prend le masquage et la fin de liste des fiches vierges
+		# (https://github.com/dascritch/machincast/issues/667).
+		blank = preferences.blank_cards()
+		masked = blank_cards.hiding(blank.event_hiding)
+		event: tuple[object, ...] = ("", None, NEW, None, None, [], masked, blank.event_end_of_list, None, None)
 		lu = self.lu()
 		with self.connection.transaction():
 			if lu is not None:
@@ -373,6 +551,71 @@ class EventCard(Card):
 		for day in self.days:
 			day.setEnabled(with_start)
 
+	def _align_first_occurrence(self) -> None:
+		"""La première occurrence va au premier jour coché de la semaine de son début, du lundi au dimanche, à l'heure du
+		début, s'il n'est pas encore passé ; sinon, au premier jour coché qui suit. La fin la suit
+		(https://github.com/dascritch/machincast/issues/606) : posé le jeudi 4 depuis la grille, un lundi 1, puis coché
+		le mercredi, l'événement commence le mercredi 3, et toutes ses sessions avec lui. Un début déjà passé, celui
+		d'un événement enregistré avant, va au premier jour coché de sa semaine, sans sauter au présent."""
+		ui = self.ui
+		ticked = set()
+		for index, day in enumerate(self.days):
+			if day.isChecked():
+				ticked.add(index)
+		if (not ticked) or (not ui.has_start.isChecked()):
+			return
+		start = cast(datetime, ui.start.dateTime().toPython())
+		now = self.clock.now().astimezone().replace(tzinfo=None)
+		monday = start.date() - timedelta(days=start.weekday())
+		chosen = start.date()
+		for offset in range(2 * len(self.days)):
+			day = monday + timedelta(days=offset)
+			candidate = datetime.combine(day, start.time())
+			if (day.weekday() in ticked) and ((start < now) or (candidate > now)):
+				chosen = day
+				break
+		shift = (chosen - start.date()).days
+		if shift == 0:
+			return
+		ui.start.setDateTime(ui.start.dateTime().addDays(shift))
+		ui.end.setDateTime(ui.end.dateTime().addDays(shift))
+
+	def _hour_only(self) -> None:
+		"""Un jour de récurrence coché : « Début » et « Fin » ne montrent que l'heure, celle de chaque occurrence
+		(https://github.com/dascritch/machincast/issues/535) ; sans jour, la date et l'heure de l'occurrence unique."""
+		shown = DATE_AND_HOUR
+		for day in self.days:
+			if day.isChecked():
+				shown = HOUR_ONLY
+		for field in (self.ui.start, self.ui.end):
+			field.setDisplayFormat(shown)
+
+	def _follow_start(self) -> None:
+		"""Un événement qui revient ne montre que l'heure de sa fin : avant celle du début, elle est celle du lendemain,
+		« 00:00 le lendemain » comprise, moins de 24 heures après le début, et la fiche le dit à côté
+		(https://github.com/dascritch/machincast/issues/671). Les dates ne changent qu'à l'enregistrement (_next_day)."""
+		ui = self.ui
+		shown = (self._recurring()) and (ui.has_end.isChecked()) and (ui.end.time() < ui.start.time())
+		self.next_day.setVisible(shown)
+
+	def _recurring(self) -> bool:
+		recurring = False
+		for day in self.days:
+			if day.isChecked():
+				recurring = True
+		return recurring
+
+	def _next_day(self, start: datetime | None, end: datetime | None) -> datetime | None:
+		"""La fin d'un événement qui revient, à l'heure saisie, le jour de son début, ou le lendemain si elle ne suit pas
+		son heure ; celle d'une occurrence unique, telle quelle."""
+		if (not self._recurring()) or (start is None) or (end is None):
+			return end
+		# À l'heure murale du poste, comme ticked_date : un changement d'heure ne décale pas la fin.
+		moved = datetime.combine(start.astimezone().date(), end.astimezone().time())
+		if end.astimezone().time() < start.astimezone().time():
+			moved += timedelta(days=1)
+		return moved.astimezone()
+
 	# ─── Fin de liste et secours (https://github.com/dascritch/machincast/issues/350) ───
 
 	def _fill_fallbacks(
@@ -387,18 +630,22 @@ class EventCard(Card):
 			for identifier, fallback_name in fallbacks:
 				combo.addItem(str(fallback_name), int(str(identifier)))
 			combo.blockSignals(False)
-		ui.end_of_list.setCurrentIndex(max(ui.end_of_list.findData(str(end_of_list)), 0))
+		self.read_end_of_list = str(end_of_list)
+		ui.end_of_list.setCurrentIndex(max(ui.end_of_list.findData(self.read_end_of_list), 0))
 		ui.end_fallback.setCurrentIndex(max(ui.end_fallback.findData(end_fallback), 0))
 		ui.stream_fallback.setCurrentIndex(max(ui.stream_fallback.findData(stream_fallback), 0))
 
 	def _end_of_list(self) -> None:
 		"""La fin de liste ne se choisit que pour une émission ou un spécial qui a une fin, grisée sinon sur
 		« Rejouer la liste » ; son secours, que pour « Basculer vers un secours ». Le secours d'un stream tombé, que
-		pour une liste qui a un stream."""
+		pour une liste qui a un stream. Dégrisée, elle reprend celle lue, ou celle des fiches vierges
+		(https://github.com/dascritch/machincast/issues/667)."""
 		ui = self.ui
 		with_end = (self._priority() in ENDLESS_DOES_NOT_LOOP) and (ui.has_end.isChecked())
 		if not with_end:
 			ui.end_of_list.setCurrentIndex(0)
+		if (with_end) and (not ui.end_of_list.isEnabled()):
+			ui.end_of_list.setCurrentIndex(max(ui.end_of_list.findData(self.read_end_of_list), 0))
 		ui.end_of_list.setEnabled(with_end)
 		tooltip = WITHOUT_END
 		if with_end:
@@ -441,10 +688,12 @@ class EventCard(Card):
 		loop = (self._priority() not in ENDLESS_DOES_NOT_LOOP) or (self.ui.has_end.isChecked())
 		self.ui.warning.setText("\n".join(self.items.warnings(loop=loop)))
 		empty = ""
-		if self.items.lines() == []:
+		if (
+			(self.items.lines() == [])
+			and (self.ui.end_of_list.currentData() != "lend_name")
+			and (not self.items_replaced)
+		):
 			empty = EMPTY_EVENT[self._priority()]
-			if self.ui.end_of_list.currentData() == "lend_name":
-				empty = LENDS_NAME
 		if (self._priority() == "fallback") and (self._calls_stream()):
 			empty = FALLBACK_NOT_LOCAL
 		self.warn(empty)
@@ -473,7 +722,9 @@ class EventCard(Card):
 		if queries.name_taken(self.connection, name, self.identifier):
 			raise Refusal(_("Another event is already called “{name}”.").format(name=name), ui.internal_name)
 		priority = self._priority()
+		self._align_first_occurrence()
 		start, end = display.ticked_date(ui.has_start, ui.start), display.ticked_date(ui.has_end, ui.end)
+		end = self._next_day(start, end)
 		if (priority in ENDLESS_DOES_NOT_LOOP) and (start is None):
 			raise Refusal(_("A show or a special has a start."), ui.priority, ui.has_start)
 		if (start is not None) and (end is not None) and (end <= start):
@@ -484,7 +735,6 @@ class EventCard(Card):
 				days.append(day_name)
 		if (priority == BREAKING[0]) and (days):
 			raise Refusal(_("A breaking event does not repeat: no day is ticked."), *self.days)
-		self._refuse_overlap(name, priority, start, end, days)
 		self._refuse_designated_fallback(priority)
 		end_of_list = str(ui.end_of_list.currentData())
 		end_fallback = None
@@ -516,26 +766,22 @@ class EventCard(Card):
 		self.items.write(identifier)
 		return identifier
 
-	def _refuse_overlap(
-		self, name: str, priority: str, start: datetime | None, end: datetime | None, days: list[str]
-	) -> None:
-		day_list = []
-		for day in days:
-			day_list.append(DAYS.index(day))
-		place = Event(
-			id=-1,
-			name=name,
-			priority=Priority(priority),
-			start=start,
-			end=end,
-			days=frozenset(day_list),
-			modified_at=NEVER,
-			skipped_list=self._skipped_list(),
-		)
+	def _check_written(self, identifier: int) -> None:
+		"""Refuse un chevauchement avec un événement de même priorité (https://github.com/dascritch/machincast/issues/32),
+		sur la grille relue dans la transaction de l'enregistrement : l'événement tel qu'écrit, avec ses sessions
+		sautées et le rythme que lui donne un plugin, que sa section vient d'écrire
+		(https://github.com/dascritch/machincast/issues/712). Un événement qu'un autre fait jouer, une émission d'un
+		créneau en alternance, n'est pas dans la grille : il ne joue jamais son propre créneau, et ne chevauche rien
+		(https://github.com/dascritch/machincast/issues/702)."""
+		place = None
 		others = []
-		for other_event in read_grid(self.connection):
-			if other_event.id != self.identifier:
-				others.append(other_event)
+		for planned in read_grid(self.connection):
+			if planned.id == identifier:
+				place = planned
+			else:
+				others.append(planned)
+		if place is None:
+			return
 		found = overlap(place, others, since=self.clock.now())
 		if found is not None:
 			other, instant = found
@@ -547,17 +793,6 @@ class EventCard(Card):
 				self.ui.has_start,
 				self.ui.has_end,
 			)
-
-	def _skipped_list(self) -> frozenset[date]:
-		"""Les jours de ses sessions sautées, qui ne chevauchent rien (https://github.com/dascritch/machincast/issues/273)."""
-		if self.identifier is None:
-			return frozenset()
-		lines = queries.skips(self.connection, self.identifier)
-		day_list = []
-		for (day,) in lines:
-			if isinstance(day, date):
-				day_list.append(day)
-		return frozenset(day_list)
 
 	def _refuse_designated_fallback(self, priority: str) -> None:
 		"""Un événement de secours qu'un stream désigne garde sa priorité."""

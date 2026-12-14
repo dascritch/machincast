@@ -28,16 +28,21 @@ Le poste travaille en heure locale, celle de Paris : la grille calcule en heure 
 Au changement d'heure, un événement garde donc son heure (spec § 4.1 : aucune règle particulière).
 """
 
-from collections.abc import Iterable, Set
-from dataclasses import dataclass, field
+import logging
+from collections.abc import Callable, Iterable, Mapping, Sequence, Set
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
 
 import psycopg
 from psycopg.rows import TupleRow
 
+from machincast import plugins
 from machincast.conversion import integer_or_none
 from machincast.i18n import _
+from machincast.shared import queries
+
+log = logging.getLogger(__name__)
 
 
 class Priority(StrEnum):
@@ -97,6 +102,57 @@ class Event:
 	"""Le secours de fin de liste, pour « fallback »."""
 	stream_fallback: int | None = None
 	"""Le secours d'un stream de sa liste qui tombe ; il l'emporte sur celui du stream."""
+	properties: Mapping[str, object] = field(default_factory=dict, compare=False, hash=False)
+	"""Sa colonne properties (https://github.com/dascritch/machincast/issues/607), celles des plugins comprises."""
+	played_by: Callable[[date], "Event | None"] | None = field(default=None, compare=False, hash=False, repr=False)
+	"""L'événement qui joue son occurrence qui commence ce jour, choisi par un plugin ; None, ou sans lui, elle se joue
+	elle-même (https://github.com/dascritch/machincast/issues/608)."""
+	occurs: Callable[[date], bool] | None = field(default=None, compare=False, hash=False, repr=False)
+	"""Pour un événement qui revient : joue-t-il ce jour, l'un de ses jours de la semaine ? Un plugin l'espace, une
+	semaine sur deux, sur trois, sur quatre ou une fois par mois (https://github.com/dascritch/machincast/issues/661) ;
+	None, ou sans lui, il joue chacun de ses jours."""
+	released: datetime | None = None
+	"""Pour l'émission d'un créneau en alternance supprimé : la suppression du créneau, en heure murale. Elle ne joue que
+	ses occurrences qui commencent après : avant, le créneau la faisait jouer
+	(https://github.com/dascritch/machincast/issues/705)."""
+	replaying: "Replay | None" = field(default=None, compare=False, hash=False)
+	"""Pour l'événement qui joue l'occurrence d'un autre en rejouant l'une de ses sessions
+	(https://github.com/dascritch/machincast/issues/691) : cette session, celle de l'événement qui l'a effectivement
+	jouée."""
+
+
+@dataclass(frozen=True)
+class Replay:
+	"""La session passée qu'une occurrence rejoue (https://github.com/dascritch/machincast/issues/691) : l'événement, et
+	le jour où commence sa session ; sounds, elle en rejoue les mêmes sonores, dans le même ordre, plutôt que la liste
+	(https://github.com/dascritch/machincast/issues/692). La grille y ajoute le début et la fin de la session, en heure
+	murale, None sans début connu."""
+
+	event: int
+	day: date
+	sounds: bool = False
+	start: datetime | None = None
+	end: datetime | None = None
+
+
+@dataclass(frozen=True)
+class Substitution:
+	"""Ce qu'un plugin abonné au point « grid.substitutions » répond (https://github.com/dascritch/machincast/issues/608)."""
+
+	hidden: Callable[[Event], Set[int]]
+	"""Les événements que cet événement fait jouer : hors grille, ils ne jouent que par lui."""
+	playing: Callable[[Event, date], int | None]
+	"""L'événement qui joue l'occurrence de cet événement qui commence ce jour ; None, il la joue lui-même."""
+	occurs: Callable[[Event, date], bool | None] | None = None
+	"""Un événement qui revient joue-t-il ce jour, l'un de ses jours de la semaine
+	(https://github.com/dascritch/machincast/issues/661) ? None : le plugin ne l'espace pas."""
+	replaying: Callable[[Event, date], Replay | None] | None = None
+	"""La session passée d'un autre événement que rejoue l'occurrence de cet événement qui commence ce jour
+	(https://github.com/dascritch/machincast/issues/691) ; None, elle n'en rejoue pas."""
+
+
+SUBSTITUTIONS = "grid.substitutions"
+"""Le point d'extension des substitutions (machincast.plugins.points.CORE)."""
 
 
 @dataclass(frozen=True)
@@ -132,6 +188,28 @@ def _wall_hour_or_none(moment: datetime | None) -> datetime | None:
 	return wall_hour(moment)
 
 
+def _played(event: Event, start: datetime) -> Event:
+	"""L'événement qui joue l'occurrence qui commence à start : celui que choisit un plugin, sur le créneau, avec la
+	priorité, les sessions sautées et la suppression de l'événement qui le fait jouer ; sa clé est la sienne
+	(https://github.com/dascritch/machincast/issues/608). Sans choix, l'événement lui-même."""
+	if event.played_by is None:
+		return event
+	chosen = event.played_by(start.date())
+	if chosen is None:
+		return event
+	return replace(
+		chosen,
+		priority=event.priority,
+		start=event.start,
+		end=event.end,
+		days=event.days,
+		modified_at=event.modified_at,
+		skipped_list=event.skipped_list,
+		deleted_at=event.deleted_at,
+		played_by=None,
+	)
+
+
 def _covers(start: datetime, end: datetime | None, moment: datetime) -> bool:
 	return (start <= moment) and ((end is None) or (moment < end))
 
@@ -146,7 +224,7 @@ def occurrence(event: Event, instant: datetime) -> Occurrence | None:
 	if not event.days:
 		if (not _covers(start, end, moment)) or (start.date() in event.skipped_list):
 			return None
-		return Occurrence(event, start, end)
+		return Occurrence(_played(event, start), start, end)
 
 	first_day = start.date()
 	duration_in_days: int | None = None
@@ -166,16 +244,32 @@ def occurrence(event: Event, instant: datetime) -> Occurrence | None:
 			if (end is not None) and (duration_in_days is not None):
 				arrival = datetime.combine(day + timedelta(days=duration_in_days), end.time())
 			if _covers(departure, arrival, moment):
-				return Occurrence(event, departure, arrival)
+				return Occurrence(_played(event, departure), departure, arrival)
 	return None
 
 
 def _starts_on(event: Event, day: date, first_day: date) -> bool:
 	"""Une occurrence de l'événement peut commencer ce jour : le premier, ou un jour de sa semaine après lui, s'il n'est
 	pas sauté."""
-	if (day < first_day) or ((day != first_day) and (day.weekday() not in event.days)):
+	if not on_day(event, day, first_day):
+		return False
+	if (event.start is not None) and (not _released_on(event, datetime.combine(day, wall_hour(event.start).time()))):
 		return False
 	return day not in event.skipped_list
+
+
+def _released_on(event: Event, start: datetime) -> bool:
+	"""L'occurrence qui commence à cet instant, en heure murale, joue-t-elle encore, celle d'une émission d'un créneau
+	en alternance supprimé (Event.released) ?"""
+	return (event.released is None) or (start >= event.released)
+
+
+def on_day(event: Event, day: date, first_day: date) -> bool:
+	"""Une occurrence de l'événement commence ce jour, sautée ou non : le premier, ou un jour de sa semaine après lui,
+	que le plugin qui l'espace lui laisse (Event.occurs, https://github.com/dascritch/machincast/issues/661)."""
+	if (day < first_day) or ((day != first_day) and (day.weekday() not in event.days)):
+		return False
+	return (not event.days) or (event.occurs is None) or (event.occurs(day))
 
 
 def active_event(
@@ -241,9 +335,11 @@ def _occurrences(
 
 	def add_day_occurrence(gap: int) -> None:
 		day = de + timedelta(days=gap)
-		if (day < start.date()) or ((day != start.date()) and (day.weekday() not in event.days)):
+		if not on_day(event, day, start.date()):
 			return
 		if (day in event.skipped_list) and (not with_skipped):
+			return
+		if not _released_on(event, datetime.combine(day, start.time())):
 			return
 		arrival = None
 		if (end is not None) and (duration_in_days is not None):
@@ -301,7 +397,9 @@ def overlap(event: Event, others: Iterable[Event], since: datetime | None = None
 
 	Un événement sans début ne chevauche rien : un fil musical permanent sert de fond, un événement de secours est
 	hors grille. Une occurrence sans fin ne compte que par son début. Les occurrences se répètent chaque semaine : il
-	suffit de les comparer de part et d'autre du début le plus tardif des deux, sur une semaine et leurs durées.
+	suffit de les comparer de part et d'autre du début le plus tardif des deux, sur une semaine et leurs durées ; sur
+	un an quand un plugin peut espacer l'un des deux (Event.occurs), une semaine sur deux, sur trois, sur quatre ou une
+	fois par mois (https://github.com/dascritch/machincast/issues/712).
 
 	Avec un instant, seul compte ce qui chevauche à partir de lui : la grille déjà diffusée ne bloque rien, un
 	chevauchement en cours compte à partir de l'instant (https://github.com/dascritch/machincast/issues/271).
@@ -317,14 +415,15 @@ def overlap(event: Event, others: Iterable[Event], since: datetime | None = None
 			return
 		duration = _covered_days(event) + _covered_days(other)
 		pivot = max(wall_hour(event_start), wall_hour(other.start), (wall) or (datetime.min)).date()
-		de, a = pivot - timedelta(days=duration + 1), pivot + timedelta(days=duration + 8)
-		common_list = []
-		for first in _to_leave_of(_occurrences(event, de, a), wall):
-			for second in _to_leave_of(_occurrences(other, de, a), wall):
-				if (instant := _common_instant(first, second)) is not None:
-					common_list.append(instant)
-		if common_list:
-			found_list.append((min(common_list), other.id, other))
+		span = 8
+		if (event.occurs is not None) or (other.occurs is not None):
+			span = SPACED_OVERLAP_DAYS
+		de, a = pivot - timedelta(days=duration + 1), pivot + timedelta(days=duration + span)
+		first_list = _to_leave_of(_occurrences(event, de, a), wall)
+		second_list = _to_leave_of(_occurrences(other, de, a), wall)
+		instant = _first_common_instant(first_list, second_list)
+		if instant is not None:
+			found_list.append((instant, other.id, other))
 
 	for other in others:
 		find_overlap(other, event.start)
@@ -332,6 +431,40 @@ def overlap(event: Event, others: Iterable[Event], since: datetime | None = None
 		return None
 	instant, _identifier, other = min(found_list, key=lambda found: (found[0], found[1]))
 	return other, instant
+
+
+SPACED_OVERLAP_DAYS = 372
+"""Sur combien de jours se comparent les occurrences d'événements qu'un plugin peut espacer : un an, et une semaine
+(https://github.com/dascritch/machincast/issues/712)."""
+
+
+def _first_common_instant(
+	first_list: list[tuple[datetime, datetime | None]], second_list: list[tuple[datetime, datetime | None]]
+) -> datetime | None:
+	"""Le premier instant commun à deux listes d'occurrences, chacune par début croissant : elles s'avancent ensemble,
+	celle dont l'occurrence finit la première d'abord, plutôt que de comparer chaque paire."""
+	first_index = 0
+	second_index = 0
+	found: datetime | None = None
+	while (first_index < len(first_list)) and (second_index < len(second_list)):
+		first = first_list[first_index]
+		second = second_list[second_index]
+		instant = _common_instant(first, second)
+		if (instant is not None) and ((found is None) or (instant < found)):
+			found = instant
+		if _finish(first) <= _finish(second):
+			first_index += 1
+		else:
+			second_index += 1
+	return found
+
+
+def _finish(occurrence: tuple[datetime, datetime | None]) -> datetime:
+	"""La fin d'une occurrence ; son début, sans fin."""
+	start, end = occurrence
+	if end is None:
+		return start
+	return end
 
 
 def _covered_days(event: Event) -> int:
@@ -358,7 +491,7 @@ def _day_bounds(
 	"""Début et fin de l'occurrence d'un événement répété qui commence ce jour-là ; aucun si le jour n'est pas le sien
 	ou si sa session est sautée."""
 	bounds: list[datetime] = []
-	if (day < start.date()) or ((day != start.date()) and (day.weekday() not in event.days)):
+	if not on_day(event, day, start.date()):
 		return bounds
 	if day in event.skipped_list:
 		return bounds
@@ -405,7 +538,37 @@ def next_change(events: Iterable[Event], instant: datetime) -> datetime | None:
 				after.append(candidate)
 	if not after:
 		return None
-	return min(after).astimezone()
+	return _instant_of(min(after), instant)
+
+
+def _instant_of(wall: datetime, instant: datetime) -> datetime:
+	"""L'instant où l'heure murale du poste atteint wall, après l'instant
+	(https://github.com/dascritch/machincast/issues/566) : dans l'heure répétée du passage à l'heure d'hiver, la seconde
+	occurrence quand la première est passée ; dans l'heure sautée du passage à l'heure d'été, la fin du saut, où l'heure
+	murale passe déjà wall."""
+	first = wall.astimezone()
+	if wall_hour(first) != wall:
+		return _end_of_skip(wall, first)
+	reference = instant
+	if reference.tzinfo is None:
+		reference = reference.astimezone()
+	if first > reference:
+		return first
+	return wall.replace(fold=1).astimezone()
+
+
+def _end_of_skip(wall: datetime, after: datetime) -> datetime:
+	"""Le premier instant, à la seconde, dont l'heure murale atteint wall, une heure murale sautée : entre l'instant
+	lu avec le décalage d'après le saut, encore avant lui, et celui lu avec le décalage d'avant, déjà après."""
+	low = wall.replace(fold=1).astimezone()
+	high = after
+	while high - low > timedelta(seconds=1):
+		middle = low + (high - low) / 2
+		if wall_hour(middle) >= wall:
+			high = middle
+		else:
+			low = middle
+	return (high - timedelta(microseconds=high.microsecond)).astimezone()
 
 
 FOLLOWING_EVENT_HORIZON = timedelta(days=7)
@@ -470,9 +633,9 @@ def _add_occurrence(
 	if (deleted is not None) and (start >= deleted):
 		return
 	if start.date() in event.skipped_list:
-		skipped_list.append(Occurrence(event, start, end))
+		skipped_list.append(Occurrence(_played(event, start), start, end))
 	else:
-		occurrences.append(Occurrence(event, start, end))
+		occurrences.append(Occurrence(_played(event, start), start, end))
 
 
 def _collect_occurrences(
@@ -627,34 +790,182 @@ def _winning(covering: list[Occurrence]) -> Occurrence | None:
 	return max(kept_list, key=lambda o: (o.event.modified_at, o.event.id))
 
 
-COLUMNS = (
-	"id, internal_name, priority::text, starts_at, ends_at, recurrence_days::text[], modified_at, deleted_at,"
-	" ARRAY(SELECT s.day FROM event_skips s WHERE s.event_id = events.id), end_of_list::text, end_fallback_event_id,"
-	" stream_fallback_event_id"
-)
-
-
 def read_grid(connection: psycopg.Connection[TupleRow], *, deleted_list: bool = False) -> list[Event]:
 	"""Événements de la grille, sans les événements de secours ; la connexion a endossé le rôle de la lecture
 	(machincast.database.open_connection). Un événement supprimé ne joue plus
 	(https://github.com/dascritch/machincast/issues/267) : seul le calendrier les demande (deleted_list), pour leurs
 	occurrences d'avant leur suppression."""
-	condition = "deleted_at IS NULL"
-	if deleted_list:
-		condition = "TRUE"
-	lines = connection.execute(
-		f"SELECT {COLUMNS} FROM events WHERE priority <> 'fallback' AND {condition} ORDER BY id"
-	).fetchall()
-	return _events(lines)
+	return substitute(_events(queries.grid_events(connection, deleted_list=deleted_list)), _substitutions())
+
+
+def own_events(connection: psycopg.Connection[TupleRow]) -> list[Event]:
+	"""Les événements non supprimés, sans les événements de secours, tels qu'enregistrés : sans les substitutions, ceux
+	qu'un autre fait jouer compris (https://github.com/dascritch/machincast/issues/703)."""
+	return _events(queries.grid_events(connection, deleted_list=False))
+
+
+def played_elsewhere(connection: psycopg.Connection[TupleRow]) -> frozenset[int]:
+	"""Les événements qu'un autre fait jouer, absents de la grille : les émissions d'un créneau en alternance
+	(https://github.com/dascritch/machincast/issues/609). Ils ne jouent jamais leur propre créneau
+	(https://github.com/dascritch/machincast/issues/702)."""
+	events = own_events(connection)
+	hidden: set[int] = set()
+	for substitution in _substitutions():
+		for event in events:
+			hidden |= set(substitution.hidden(event))
+	return frozenset(hidden)
+
+
+def _substitutions() -> list[Substitution]:
+	"""Les substitutions des plugins du binaire ; une réponse d'un autre type est consignée, et laissée."""
+	found = []
+	for plugin, answer in plugins.active().points.collect(SUBSTITUTIONS):
+		if isinstance(answer, Substitution):
+			found.append(answer)
+		else:
+			log.warning(_("plugin “{plugin}”: a substitution of the grid is expected").format(plugin=plugin))
+	return found
+
+
+def substitute(events: Sequence[Event], substitutions: Sequence[Substitution]) -> list[Event]:
+	"""Les événements de la grille, sans ceux qu'un autre fait jouer ; celui qui en fait jouer sait, pour chaque jour,
+	lequel joue son occurrence (Event.played_by, https://github.com/dascritch/machincast/issues/608), ou quelle session
+	passée elle rejoue (https://github.com/dascritch/machincast/issues/691)."""
+	by_id: dict[int, Event] = {}
+	for each in events:
+		by_id[each.id] = each
+	hidden: set[int] = set()
+	released: dict[int, datetime] = {}
+	players: dict[int, list[Substitution]] = {}
+	for event in events:
+		for substitution in substitutions:
+			chosen = substitution.hidden(event)
+			if (chosen) or (substitution.replaying is not None):
+				players.setdefault(event.id, []).append(substitution)
+			_hide(event, chosen, hidden, released)
+	resolver = _Resolver(by_id, players)
+	kept = []
+	for event in events:
+		if event.id in released:
+			kept.append(resolver.with_players(replace(event, released=released[event.id])))
+		if (event.id not in hidden) and (event.id not in released):
+			kept.append(resolver.with_players(event))
+	return kept
+
+
+def _hide(event: Event, chosen: Set[int], hidden: set[int], released: dict[int, datetime]) -> None:
+	"""Note les événements que cet événement fait jouer : hors grille, ou, s'il est supprimé, libérés à sa suppression,
+	le plus tard si plusieurs créneaux supprimés les faisaient jouer (https://github.com/dascritch/machincast/issues/705).
+	Un créneau en service l'emporte."""
+	if event.deleted_at is None:
+		hidden |= set(chosen)
+		for identifier in chosen:
+			released.pop(identifier, None)
+		return
+	deletion = wall_hour(event.deleted_at)
+	for identifier in chosen:
+		if identifier not in hidden:
+			released[identifier] = max(released.get(identifier, deletion), deletion)
+
+
+REPLAYS_DEPTH = 8
+"""Une rediffusion d'une rediffusion se suit, jusqu'à tant de sessions en arrière : au-delà, ou en boucle, l'occurrence se
+joue elle-même."""
+
+
+@dataclass(frozen=True)
+class _Resolver:
+	"""L'événement qui joue une occurrence, de proche en proche : une session rejouée est jouée par ce qui l'a jouée,
+	l'émission qu'un créneau en alternance a fait jouer ce jour-là, ou la session que rejouait une autre rediffusion."""
+
+	by_id: Mapping[int, Event]
+	players: Mapping[int, list[Substitution]]
+
+	def with_players(self, event: Event) -> Event:
+		substitutions = self.players.get(event.id, [])
+		if not substitutions:
+			return event
+
+		def played_by(day: date) -> Event | None:
+			return self.played(event, day, REPLAYS_DEPTH)
+
+		found = replace(event, played_by=played_by)
+		replaying = False
+		for substitution in substitutions:
+			if substitution.replaying is not None:
+				replaying = True
+		if (not event.days) or (not replaying):
+			return found
+		spaced = event.occurs
+
+		def occurs(day: date) -> bool:
+			if (spaced is not None) and (not spaced(day)):
+				return False
+			return self.held(event, day)
+
+		return replace(found, occurs=occurs)
+
+	def held(self, event: Event, day: date) -> bool:
+		"""L'occurrence d'un événement qui revient, qui commence ce jour, a-t-elle une session à rejouer : la session
+		que rejoue une rediffusion a-t-elle eu lieu ? Une session sautée, ou un jour que sa source ne joue pas, n'en
+		laisse pas : le créneau revient à ce qui est en dessous."""
+		for substitution in self.players.get(event.id, []):
+			if substitution.replaying is not None:
+				replay = substitution.replaying(event, day)
+				if replay is not None:
+					source = self.by_id.get(replay.event)
+					return (source is not None) and (_holds_session(source, replay.day))
+		return True
+
+	def played(self, event: Event, day: date, depth: int) -> Event | None:
+		"""L'événement qui joue l'occurrence de cet événement qui commence ce jour ; None, il la joue lui-même."""
+		for substitution in self.players.get(event.id, []):
+			if substitution.replaying is not None:
+				replay = substitution.replaying(event, day)
+				if replay is not None:
+					return self.replayed(replay, depth)
+			chosen = substitution.playing(event, day)
+			if (chosen is not None) and (chosen in self.by_id):
+				return self.by_id[chosen]
+		return None
+
+	def replayed(self, replay: Replay, depth: int) -> Event | None:
+		"""L'événement qui a joué la session rejouée, et cette session ; None s'il n'est plus en base, ou trop loin."""
+		source = self.by_id.get(replay.event)
+		if (source is None) or (depth <= 0):
+			return None
+		played = (self.played(source, replay.day, depth - 1)) or (source)
+		start, end = _session(source, replay.day)
+		session = Replay(played.id, replay.day, replay.sounds, start, end)
+		if played.replaying is not None:
+			session = replace(played.replaying, sounds=replay.sounds)
+		return replace(played, played_by=None, replaying=session)
+
+
+def _holds_session(event: Event, day: date) -> bool:
+	"""Une session de l'événement a commencé ce jour, ni sautée, ni d'après sa suppression."""
+	if event.start is None:
+		return False
+	start = wall_hour(event.start)
+	if not _starts_on(event, day, start.date()):
+		return False
+	return (event.deleted_at is None) or (datetime.combine(day, start.time()) < wall_hour(event.deleted_at))
+
+
+def _session(event: Event, day: date) -> tuple[datetime | None, datetime | None]:
+	"""Le début et la fin, en heure murale, de la session de l'événement qui commence ce jour ; sa fin, None sans fin."""
+	if event.start is None:
+		return None, None
+	first = wall_hour(event.start)
+	start = datetime.combine(day, first.time())
+	if event.end is None:
+		return start, None
+	return start, start + (wall_hour(event.end) - first)
 
 
 def read_event(connection: psycopg.Connection[TupleRow], identifier: int) -> Event | None:
 	"""Un événement, quelle que soit sa priorité : par exemple l'événement de secours d'un stream."""
-	lines = connection.execute(
-		f"SELECT {COLUMNS} FROM events WHERE id = %s",
-		(identifier,),
-	).fetchall()
-	return next(iter(_events(lines)), None)
+	return next(iter(_events(queries.event(connection, identifier))), None)
 
 
 def _events(lines: list[TupleRow]) -> list[Event]:
@@ -672,6 +983,7 @@ def _events(lines: list[TupleRow]) -> list[Event]:
 		end_of_list,
 		end_fallback,
 		stream_fallback,
+		properties,
 	) in lines:
 		day_list = []
 		if isinstance(days, list):
@@ -718,6 +1030,39 @@ def _events(lines: list[TupleRow]) -> list[Event]:
 				end_of_list=str(end_of_list),
 				end_fallback=integer_or_none(end_fallback),
 				stream_fallback=integer_or_none(stream_fallback),
+				properties=_mapping(properties),
 			)
 		)
-	return events
+	return _spaced(events, _substitutions())
+
+
+def _spaced(events: list[Event], substitutions: Sequence[Substitution]) -> list[Event]:
+	"""Chaque événement qui revient, avec les jours où le joue un plugin qui l'espace (Event.occurs)."""
+	spaced = []
+	for event in events:
+		deciding = []
+		for substitution in substitutions:
+			if substitution.occurs is not None:
+				deciding.append(substitution.occurs)
+		spaced.append(_with_occurs(event, deciding))
+	return spaced
+
+
+def _with_occurs(event: Event, deciding: list[Callable[[Event, date], bool | None]]) -> Event:
+	"""L'événement, qui joue un jour qu'aucun plugin ne lui refuse (False) ; None, le plugin ne l'espace pas."""
+	if (not event.days) or (not deciding):
+		return event
+
+	def occurs(day: date) -> bool:
+		for decide in deciding:
+			if decide(event, day) is False:
+				return False
+		return True
+
+	return replace(event, occurs=occurs)
+
+
+def _mapping(value: object) -> Mapping[str, object]:
+	if isinstance(value, dict):
+		return value
+	return {}

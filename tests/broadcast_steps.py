@@ -28,6 +28,8 @@ from machincast.player.outputs import Outputs
 from machincast.player.saving import LEVELS
 from machincast.player.simulation import SimulatedEngine
 from machincast.player.state import StateSocket, request_reread_grid
+from machincast.plugins import Live
+from machincast.plugins.points import Points
 from machincast.randomness import create_randomness
 from tests.categories import inverted
 from tests.database_fixtures import configuration_test, sample_database_parameters
@@ -87,6 +89,7 @@ ITEMS = {
 	"coupe l'événement par le fil musical": "event",
 	"reviens au début du sonore": "restart_sound",
 	"recommence l'événement": "restart_event",
+	"recommence la séquence": "restart_sequence",
 }
 """Interruptions manuelles (https://github.com/dascritch/machincast/issues/228), par leur texte dans les scénarios."""
 
@@ -103,14 +106,21 @@ class Bench:
 	"""Socket d'état de la diffusion ; aucune par défaut."""
 	files: dict[str, Path] = field(default_factory=dict)
 	crossfades: Crossfades = field(default_factory=Crossfades)
+	minimal_publication: float = 0.0
+	"""À chaque pas par défaut, pour que la socket d'état donne la progression du moment."""
 	"""Crossfades de la configuration : sans durée par défaut, sauf si le scénario en donne."""
 	analyser: Analyser | None = None
 	"""Analyse du prochain sonore (https://github.com/dascritch/machincast/issues/181) : aucune par défaut."""
 	simulated: RecordingSimulatedEngine | None = None
 	"""Moteur simulé, qui suit l'horloge du binaire, quand la diffusion démarre sur lui."""
+	points: Points | None = None
+	"""Les points d'extension des plugins (https://github.com/dascritch/machincast/issues/589) : aucun par défaut."""
 	dead_air: DeadAirSettings = field(default_factory=DeadAirSettings)
 	"""Blanc dans un sonore (https://github.com/dascritch/machincast/issues/122) : celui de la configuration par
 	défaut, sauf si le scénario en règle un."""
+	live: Live | None = None
+	"""L'état de l'antenne que lisent les plugins (https://github.com/dascritch/machincast/issues/123) : aucun par
+	défaut."""
 
 
 @pytest.fixture
@@ -192,6 +202,13 @@ def event(
 
 
 # ─── Étant donné ───────────────────────────────────────────
+
+
+@given("la socket d'état et celle de l'intranet dans un répertoire temporaire")
+def both_sockets(bench: Bench, tmp_path: Path) -> None:
+	"""https://github.com/dascritch/machincast/issues/549"""
+	directory = tmp_path / "run" / "machincast"
+	bench.state = StateSocket(directory / "lecture.sock", directory / "intranet.sock")
 
 
 @given(parsers.parse("l'horloge du binaire au « {instant} »"))
@@ -598,11 +615,11 @@ def start(bench: Bench, empty_database: Connection, rhythm: str) -> None:
 		reconnection_delay=TEST_RECONNECTION_DELAY,
 		outputs=bench.outputs,
 		state=bench.state,
-		# À chaque pas, pour que la socket d'état donne la progression du moment.
-		minimal_publication=0.0,
+		minimal_publication=bench.minimal_publication,
 		crossfades=bench.crossfades,
 		analyser=bench.analyser,
 		dead_air=bench.dead_air,
+		points=bench.points,
 	)
 	bench.broadcast.start()
 
@@ -630,6 +647,8 @@ def start_on_simulated_engine(bench: Bench, empty_database: Connection) -> None:
 		crossfades=bench.crossfades,
 		dead_air=bench.dead_air,
 		outputs=bench.outputs,
+		points=bench.points,
+		live=bench.live,
 	)
 	bench.broadcast.start()
 
@@ -645,7 +664,7 @@ def advance(bench: Bench, count: str) -> None:
 @when(
 	parsers.re(
 		r"je (?P<what>saute au sonore suivant|saute après la séquence|coupe l'événement par le fil musical"
-		r"|reviens au début du sonore|recommence l'événement)$"
+		r"|reviens au début du sonore|recommence l'événement|recommence la séquence)$"
 	)
 )
 def interrupt(bench: Bench, what: str) -> None:
@@ -687,7 +706,7 @@ def dummy_stream_on_feed(empty_database: Connection, name: str, feed: str) -> No
 def play_outside_list(empty_database: Connection, name: str, event: str) -> None:
 	line = empty_database.execute(
 		"SELECT e.internal_name, a.event_item_id FROM airplay a JOIN events e ON e.id = a.event_id"
-		" WHERE a.line_type = 'start' AND a.title = %s ORDER BY a.id LIMIT 1",
+		" WHERE a.title = %s ORDER BY a.id LIMIT 1",
 		(name,),
 	).fetchone()
 	assert line == (event, None), line
@@ -758,9 +777,7 @@ def halt(bench: Bench) -> None:
 
 def plays(database: Connection) -> list[tuple[str, datetime, datetime | None, bool | None]]:
 	lines = database.execute(
-		"SELECT d.title, d.logged_at, f.logged_at, f.without_incident FROM airplay d"
-		" LEFT JOIN airplay f ON f.play_id = d.play_id AND f.line_type = 'end'"
-		" WHERE d.line_type = 'start' ORDER BY d.logged_at, d.id"
+		"SELECT d.title, d.started_at, d.ended_at, d.without_incident FROM airplay d ORDER BY d.started_at, d.id"
 	).fetchall()
 	plays = []
 	for t, d, f, s in lines:
@@ -1094,8 +1111,8 @@ def lent_play(empty_database: Connection, name: str, event: str, lender: str | N
 	"""https://github.com/dascritch/machincast/issues/399 : l'événement du passage, et celui qui lui prête son nom."""
 	lines = empty_database.execute(
 		"SELECT e.internal_name, l.internal_name FROM airplay a JOIN events e ON e.id = a.event_id"
-		" LEFT JOIN events l ON l.id = a.lender_event_id WHERE a.line_type = 'start' AND a.sound_id = %s"
-		" ORDER BY a.logged_at DESC, a.id DESC LIMIT 1",
+		" LEFT JOIN events l ON l.id = a.lender_event_id WHERE a.sound_id = %s"
+		" ORDER BY a.started_at DESC, a.id DESC LIMIT 1",
 		(sound(empty_database, name),),
 	).fetchall()
 	assert lines == [(event, lender)], lines
@@ -1110,3 +1127,61 @@ def connections(server: StreamServer, qtbot: QtBot, count: int) -> None:
 @then("le serveur de flux local n'a bientôt plus de connexion")
 def more_connection(server: StreamServer, qtbot: QtBot) -> None:
 	qtbot.waitUntil(lambda: server.connections == 0, timeout=5000)
+
+
+# ─── Insertions (https://github.com/dascritch/machincast/issues/530) ───
+
+
+@given(parsers.re(r"la séquence « (?P<name>[^»]+) », hors de la grille, des sonores (?P<list_>.+)"))
+def sequence_outside_grid(bench: Bench, empty_database: Connection, tmp_path: Path, name: str, list_: str) -> None:
+	sequence = empty_database.execute(
+		"INSERT INTO sequences (internal_name) VALUES (%s) RETURNING id", (name,)
+	).fetchone()
+	assert sequence is not None
+	for position, sound_name in enumerate(quoted_names(list_), start=1):
+		empty_database.execute(
+			"INSERT INTO sequence_items (sequence_id, position, sound_id) VALUES (%s, %s, %s)",
+			(sequence[0], position, create_sound(bench, empty_database, tmp_path, sound_name)),
+		)
+
+
+@given(parsers.re(r"la banque séquentielle « (?P<name>[^»]+) », hors de la grille, des sonores (?P<list_>.+)"))
+def bank_outside_grid(bench: Bench, empty_database: Connection, tmp_path: Path, name: str, list_: str) -> None:
+	bank = empty_database.execute(
+		"INSERT INTO banks (internal_name, mode) VALUES (%s, 'sequential') RETURNING id", (name,)
+	).fetchone()
+	assert bank is not None
+	for position, sound_name in enumerate(quoted_names(list_), start=1):
+		empty_database.execute(
+			"INSERT INTO bank_sounds (bank_id, sound_id, position) VALUES (%s, %s, %s)",
+			(bank[0], create_sound(bench, empty_database, tmp_path, sound_name), position),
+		)
+
+
+BLANKS = {"avant": "before", "après": "after", "avant et après": "both"}
+"""Le blanc qu'une insertion demande (https://github.com/dascritch/machincast/issues/594)."""
+
+
+@when(
+	parsers.re(
+		r"j'insère après ce sonore (?:la|le) (?P<kind>séquence|banque|sonore) « (?P<name>[^»]+) »"
+		r"(?:, avec un blanc (?P<blank>avant et après|avant|après))?$"
+	)
+)
+def insert(bench: Bench, empty_database: Connection, kind: str, name: str, blank: str | None) -> None:
+	"""Un sonore se désigne par son titre (https://github.com/dascritch/machincast/issues/675)."""
+	table, column = {"séquence": ("sequences", "internal_name"), "banque": ("banks", "internal_name")}.get(
+		kind, ("sounds", "title")
+	)
+	line = empty_database.execute(f"SELECT id FROM {table} WHERE {column} = %s", (name,)).fetchone()
+	assert line is not None
+	asked = None
+	if blank is not None:
+		asked = BLANKS[blank]
+	if kind == "sonore":
+		broadcast(bench).interruptions.insert(None, None, asked, sound=int(str(line[0])))
+		return
+	if kind == "banque":
+		broadcast(bench).interruptions.insert(None, int(str(line[0])), asked)
+		return
+	broadcast(bench).interruptions.insert(int(str(line[0])), None, asked)

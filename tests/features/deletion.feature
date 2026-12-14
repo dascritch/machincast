@@ -308,6 +308,46 @@ Fonctionnalité: Suppression d'un élément, après confirmation qui rappelle o�
 		Alors le stream « Radio Thune » n'a plus d'événement de secours
 		Et la liste en base de l'événement « Panne » est « Isolé »
 
+	# ─── Éléments supprimés (https://github.com/dascritch/machincast/issues/700) ───
+
+	Scénario: Le menu « Maintenance » liste les éléments supprimés ; un double-clic ouvre la fiche, qui les restaure
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Matinale »
+		Et je supprime l'élément de la fiche, en répondant « ❌ Supprimer »
+		Et j'ouvre la fiche du sonore « Isolé »
+		Et je supprime l'élément de la fiche, en répondant « ❌ Supprimer »
+		Et je choisis « Éléments supprimés… » dans le menu « Maintenance »
+		Alors la fenêtre « Éléments supprimés » montre :
+			| Nature     | Nom      | Supprimé le         | Effacé après le |
+			| Événement  | Matinale | 19/10/2026 à 15:30  | 18/12/2026      |
+			| Sonore     | Isolé    | 19/10/2026 à 15:30  | 18/12/2026      |
+		Quand je double-clique sur « Matinale » dans la fenêtre « Éléments supprimés »
+		Alors l'onglet ouvert est « Événement : Matinale »
+		Quand je clique sur « Restaurer »
+		Et la fenêtre « Éléments supprimés » se relit
+		Alors la fenêtre « Éléments supprimés » montre :
+			| Nature | Nom   | Supprimé le        | Effacé après le |
+			| Sonore | Isolé | 19/10/2026 à 15:30 | 18/12/2026      |
+
+	Scénario: Un nouvel élément reprend le nom d'un élément supprimé
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Matinale »
+		Et je supprime l'élément de la fiche, en répondant « ❌ Supprimer »
+		Et j'ouvre la fiche de l'événement « Midi »
+		Et je saisis le nom interne « Matinale »
+		Et j'enregistre la fiche
+		Alors l'événement « Midi » s'appelle désormais « Matinale »
+
+	Scénario: Un événement dont le créneau a été repris ne se restaure pas, et la fiche dit pourquoi
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Matinale »
+		Et je supprime l'élément de la fiche, en répondant « ❌ Supprimer »
+		Et un autre événement « Réveil » est créé en base, le lundi de 08:00 à 10:00, depuis le 2026-10-19
+		Et j'ouvre depuis l'historique la fiche de l'événement « Matinale »
+		Et je clique sur « Restaurer »
+		Alors la fiche signale « Restauration impossible : il chevauche l'événement « Réveil », de même priorité, le 26/10/2026 à 08:00. »
+		Et la fiche propose « Restaurer », pas « ❌ Supprimer… »
+
 	# ─── Cas particuliers ──────────────────────────────────────
 
 	Scénario: Une fiche modifiée se supprime sans demander quoi faire de ses modifications
@@ -328,7 +368,7 @@ Fonctionnalité: Suppression d'un élément, après confirmation qui rappelle o�
 		Quand j'ouvre la fiche du sonore « Isolé »
 		Et le sonore « Isolé » est effacé de la base
 		Et je supprime l'élément de la fiche, en répondant « ❌ Supprimer »
-		Alors la fenêtre a les onglets « Antenne », « Calendrier », « Événements », « Séquences », « Banques », « Sonores », « Incidents »
+		Alors la fenêtre a les onglets « Antenne », « Calendrier », « Événements », « Séquences », « Sonores », « Banques », « Incidents »
 		Et aucune question n'a été posée
 
 	Scénario: Une base injoignable empêche la suppression, et la fiche le dit

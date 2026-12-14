@@ -15,23 +15,24 @@ from pathlib import Path
 
 import pytest
 import tomlkit
-from PySide6.QtCore import QTime
+from PySide6.QtCore import Qt, QTime
 from PySide6.QtGui import QColor, QIcon, QImage, QStandardItemModel
 from PySide6.QtWidgets import QApplication, QComboBox, QDialogButtonBox, QDoubleSpinBox, QPushButton, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast import shortcut
-from machincast.configuration import Crossfades, DeadAirSettings, load
+from machincast.configuration import Crossfades, DeadAirSettings, FirstLogin, Intranet, SecondFactor, load
 from machincast.interface import __main__ as module_interface
 from machincast.interface import application as module_application
-from machincast.interface import dialogs, preferences
+from machincast.interface import dialogs, intranet_switch, preferences
 from machincast.interface.bank_card import BankCard
 from machincast.interface.preferences import PreferencesWindow, Settings
 from machincast.interface.sound_card import SoundCard
 from machincast.interface.suggestions import Response
 from machincast.interface.window import MainWindow
 from machincast.shortcut import ICON
+from machincast.webserver import network
 from tests.database_fixtures import configuration_test
 from tests.interface_steps import NAME, Connection, Context, configuration_file, open_window, window
 from tests.modals import when_modal
@@ -521,6 +522,8 @@ def window_preferences(
 		_kind: object = None,
 		*,
 		configuration: object = None,
+		offered: object = (),
+		read_only: bool = False,
 	) -> None:
 		launching.shown_list = (shown_list, shown_output)
 
@@ -1294,3 +1297,257 @@ def kept_settings(kinds: dict[str, object], granularity: str, threshold: float, 
 		threshold,
 		preview,
 	)
+
+
+# ─── Intranet (https://github.com/dascritch/machincast/issues/538) ───
+
+
+@given(parsers.parse("le poste à l'adresse « {address} », sans nom de domaine interne"))
+def computer_address(monkeypatch: pytest.MonkeyPatch, address: str) -> None:
+	monkeypatch.setattr(network, "addresses", lambda: [address, network.LOOPBACK])
+	monkeypatch.setattr(network, "names", lambda: ["studio", "localhost"])
+
+
+@when(parsers.re(r"la fenêtre des paramètres du service s'ouvre sur l'intranet (?P<setting>éteint|allumé)"))
+def open_on_intranet(opened: Opened, parent: QWidget, setting: str) -> None:
+	"""Allumé : la case cochée, l'état du serveur relu (https://github.com/dascritch/machincast/issues/558)."""
+	opened.window = PreferencesWindow(Settings(Crossfades(), None, TEST_PREVIEW), "dummy", parent, timers=True)
+	opened.window.ui.intranet_enabled.setChecked(setting == "allumé")
+
+
+@then("le port et le délai de validation de l'intranet sont grisés, et aucune adresse n'est donnée")
+def intranet_greyed(opened: Opened) -> None:
+	ui = the_window(opened).ui
+	assert not ui.intranet_enabled.isChecked()
+	assert not ui.intranet_port.isEnabled()
+	assert not ui.intranet_validation.isEnabled()
+	assert ui.intranet_addresses.isHidden()
+
+
+@when(parsers.parse("j'allume l'intranet sur le port {port:d}, avec {minutes:d} minutes pour valider une connexion"))
+def switch_intranet_on(opened: Opened, port: int, minutes: int) -> None:
+	ui = the_window(opened).ui
+	ui.intranet_enabled.setChecked(True)
+	ui.intranet_port.setValue(port)
+	ui.intranet_validation.setValue(minutes)
+
+
+@given(parsers.parse("le poste « {domain} », aux adresses « {first} » et « {second} »"))
+def computer_addresses(monkeypatch: pytest.MonkeyPatch, domain: str, first: str, second: str) -> None:
+	monkeypatch.setattr(network, "addresses", lambda: [first, network.LOOPBACK, second])
+	monkeypatch.setattr(network, "names", lambda: [domain, "localhost"])
+
+
+@then(parsers.parse("la page « Intranet » donne aux autres postes, pour l'intranet et son API, les liens {addresses}"))
+def intranet_gives(opened: Opened, addresses: str) -> None:
+	"""Une liste à puces, chaque adresse en lien, qui s'ouvre dans le navigateur
+	(https://github.com/dascritch/machincast/issues/604)."""
+	caption = the_window(opened).ui.intranet_addresses
+	assert not caption.isHidden()
+	assert caption.textFormat() == Qt.TextFormat.RichText
+	assert caption.openExternalLinks()
+	expected = []
+	for address in re.findall(r"« ([^»]+) »", addresses):
+		expected.append(f'<li><a href="{address}">{address}</a></li>')
+	text = caption.text()
+	assert text.startswith("<p>Adresses à donner aux autres postes, pour l'intranet et son API :</p><ul>"), text
+	assert re.findall(r"<li>.*?</li>", text) == expected, text
+
+
+@then(
+	parsers.parse(
+		"la fenêtre donne l'intranet allumé, sur le port {port:d}, avec {minutes:d} minutes pour valider une connexion"
+	)
+)
+def intranet_given(opened: Opened, port: int, minutes: int) -> None:
+	intranet = the_window(opened).settings().intranet
+	assert (intranet.enabled, intranet.port, intranet.validation) == (True, port, minutes)
+
+
+@given(
+	parsers.parse("un fichier de configuration dont l'intranet écoute « {address} », avec un certificat donné"),
+	target_fixture="intranet_file",
+)
+def intranet_file(tmp_path: Path, address: str) -> Path:
+	path = tmp_path / "machincast.toml"
+	text = configuration_test().path.read_text(encoding="utf-8")
+	path.write_text(
+		f'{text}\n[intranet]\naddress = "{address}"\ncertificate = "tls/cert.pem"\nkey = "tls/cle.pem"\n',
+		encoding="utf-8",
+	)
+	return path
+
+
+@given("un fichier de configuration sans section [intranet]", target_fixture="intranet_file")
+def file_without_intranet(tmp_path: Path) -> Path:
+	path = tmp_path / "machincast.toml"
+	path.write_text(configuration_test().path.read_text(encoding="utf-8"), encoding="utf-8")
+	return path
+
+
+def _write_intranet(path: Path, intranet: Intranet) -> None:
+	shown = Settings(Crossfades(), None, TEST_PREVIEW, intranet=preferences.intranet(path))
+	preferences.write(path, dataclasses.replace(shown, intranet=intranet))
+
+
+@when(
+	parsers.parse(
+		"j'enregistre l'intranet allumé, sur le port {port:d}, avec {minutes:d} minutes pour valider une connexion"
+	)
+)
+def write_intranet(intranet_file: Path, port: int, minutes: int) -> None:
+	kept = preferences.intranet(intranet_file)
+	_write_intranet(intranet_file, dataclasses.replace(kept, enabled=True, port=port, validation=minutes))
+
+
+@when("j'enregistre l'intranet par défaut")
+def write_default_intranet(intranet_file: Path) -> None:
+	_write_intranet(intranet_file, Intranet())
+
+
+@then(
+	parsers.parse(
+		"le fichier allume l'intranet sur « {address} », port {port:d}, {minutes:d} minutes pour valider, avec le même"
+		" certificat"
+	)
+)
+def written_intranet(intranet_file: Path, address: str, port: int, minutes: int) -> None:
+	intranet = load(intranet_file).intranet
+	assert (intranet.enabled, intranet.address, intranet.port, intranet.validation) == (True, address, port, minutes)
+	assert intranet.certificate == intranet_file.parent / "tls" / "cert.pem"
+	assert intranet.key == intranet_file.parent / "tls" / "cle.pem"
+
+
+@then("le fichier n'a toujours pas de section [intranet]")
+def still_no_intranet(intranet_file: Path) -> None:
+	assert "intranet" not in tomllib.loads(intranet_file.read_text(encoding="utf-8"))
+
+
+# ─── La sécurité de la première connexion (https://github.com/dascritch/machincast/issues/600) ───
+
+
+def _first_login_items(opened: Opened) -> list[str]:
+	box = the_window(opened).ui.intranet_first_login
+	found = []
+	for index in range(box.count()):
+		found.append(box.itemText(index))
+	return found
+
+
+@then(parsers.re(r"la première connexion est « (?P<chosen>[^»]+) », parmi (?P<choices>.+)"))
+def first_login_choices(opened: Opened, chosen: str, choices: str) -> None:
+	box = the_window(opened).ui.intranet_first_login
+	assert box.currentText() == chosen
+	assert _first_login_items(opened) == re.findall(r"« ([^»]+) »", choices)
+
+
+@then(parsers.re(r"« Aucune validation » (?P<verdict>se choisit|est grisée, avec l'infobulle « (?P<tooltip>[^»]+) »)"))
+def no_validation_offered(opened: Opened, verdict: str, tooltip: str | None) -> None:
+	box = the_window(opened).ui.intranet_first_login
+	model = box.model()
+	assert isinstance(model, QStandardItemModel)
+	item = model.item(0)
+	assert item is not None
+	assert item.isEnabled() is (verdict == "se choisit")
+	if tooltip is not None:
+		assert item.toolTip() == tooltip
+
+
+@when(parsers.parse("je choisis la première connexion « {text} »"))
+def choose_first_login(opened: Opened, text: str) -> None:
+	box = the_window(opened).ui.intranet_first_login
+	box.setCurrentIndex(box.findText(text))
+
+
+@then(parsers.parse("la fenêtre donne la première connexion « {value} »"))
+def first_login_given(opened: Opened, value: str) -> None:
+	assert the_window(opened).settings().intranet.first_login == value
+
+
+@when(parsers.parse("j'enregistre la première connexion « {value} »"))
+def write_first_login(intranet_file: Path, value: FirstLogin) -> None:
+	kept = preferences.intranet(intranet_file)
+	_write_intranet(intranet_file, dataclasses.replace(kept, first_login=value))
+
+
+@then(parsers.parse("le fichier règle la première connexion à « {value} »"))
+def written_first_login(intranet_file: Path, value: str) -> None:
+	assert load(intranet_file).intranet.first_login == value
+	assert tomllib.loads(intranet_file.read_text(encoding="utf-8"))["intranet"]["first_login"] == value
+
+
+@then("changer la première connexion fait rallumer le serveur intranet")
+def first_login_restarts() -> None:
+	before = Settings(Crossfades(), None, TEST_PREVIEW)
+	after = dataclasses.replace(before, intranet=Intranet(first_login="none"))
+	assert preferences.intranet_changed(before, after)
+
+
+# ─── Le second facteur (https://github.com/dascritch/machincast/issues/601) ───
+
+
+@then(parsers.re(r"le second facteur est « (?P<chosen>[^»]+) », parmi (?P<choices>.+)"))
+def second_factor_choices(opened: Opened, chosen: str, choices: str) -> None:
+	box = the_window(opened).ui.intranet_second_factor
+	found = []
+	for index in range(box.count()):
+		found.append(box.itemText(index))
+	assert box.currentText() == chosen
+	assert found == re.findall(r"« ([^»]+) »", choices)
+
+
+@when(parsers.parse("je choisis le second facteur « {text} »"))
+def choose_second_factor(opened: Opened, text: str) -> None:
+	box = the_window(opened).ui.intranet_second_factor
+	box.setCurrentIndex(box.findText(text))
+
+
+@then(parsers.parse("la fenêtre donne le second facteur « {value} »"))
+def second_factor_given(opened: Opened, value: str) -> None:
+	assert the_window(opened).settings().intranet.second_factor == value
+
+
+@when(parsers.parse("j'enregistre le second facteur « {value} »"))
+def write_second_factor(intranet_file: Path, value: SecondFactor) -> None:
+	kept = preferences.intranet(intranet_file)
+	_write_intranet(intranet_file, dataclasses.replace(kept, second_factor=value))
+
+
+@then(parsers.parse("le fichier règle le second facteur à « {value} »"))
+def written_second_factor(intranet_file: Path, value: str) -> None:
+	assert load(intranet_file).intranet.second_factor == value
+	assert tomllib.loads(intranet_file.read_text(encoding="utf-8"))["intranet"]["second_factor"] == value
+
+
+@then("changer le second facteur fait rallumer le serveur intranet")
+def second_factor_restarts() -> None:
+	before = Settings(Crossfades(), None, TEST_PREVIEW)
+	after = dataclasses.replace(before, intranet=Intranet(second_factor="desk"))
+	assert preferences.intranet_changed(before, after)
+
+
+@given(parsers.re(r"l'unité du serveur intranet (?P<state>installée|non installée)"))
+def intranet_unit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, state: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/549"""
+	unit = tmp_path / "machincast-webserver.service"
+	if state == "installée":
+		unit.write_text("[Unit]\n", encoding="utf-8")
+	monkeypatch.setattr(intranet_switch, "UNIT_FILE", unit)
+
+
+@then(parsers.re(r"la page « Intranet » (?P<verdict>avertit|n'avertit pas) du mode test"))
+def warns_test_mode(opened: Opened, verdict: str) -> None:
+	label = the_window(opened).ui.intranet_test_mode
+	assert label.isHidden() is (verdict == "n'avertit pas")
+	assert label.text() == intranet_switch.TEST_MODE
+
+
+@given(parsers.re(r"le serveur intranet (?P<state>en marche|arrêté)"))
+def intranet_running(monkeypatch: pytest.MonkeyPatch, state: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/558"""
+	monkeypatch.setattr(intranet_switch, "running", lambda: state == "en marche")
+
+
+@then(parsers.parse("la page « Intranet » donne l'état « {said} »"))
+def intranet_state(opened: Opened, said: str) -> None:
+	assert the_window(opened).ui.intranet_running.text() == said

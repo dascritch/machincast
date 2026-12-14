@@ -9,9 +9,10 @@ from typing import Any
 
 import psycopg
 import pytest
+from gi.repository import GLib
 from PySide6.QtGui import QPalette
 
-from machincast import crash
+from machincast import crash, plugins
 from machincast.clock import FixedClock
 from machincast.indexer import audit
 from machincast.interface.application import translate_screens
@@ -31,6 +32,8 @@ pytest_plugins = [
 	"tests.indexer_launch_steps",
 	"tests.preview_steps",
 	"tests.end_of_list_steps",
+	"tests.intranet_steps",
+	"tests.plugin_steps",
 ]
 
 # Les écrans de l'interface s'affichent hors de l'écran du poste : aucune fenêtre ne s'ouvre pendant les tests
@@ -44,6 +47,29 @@ def translated_screens(qapp: Any) -> None:
 	(https://github.com/dascritch/machincast/issues/360) : l'application de pytest-qt reçoit la traduction des écrans,
 	sans celle de Qt, qu'un scénario charge à part."""
 	translate_screens(qapp)
+
+
+GSTREAMER_NOISE = ("range start is not smaller than end", "gst_value_collect_int_range: assertion")
+"""Les assertions de GStreamer que déclenchent, dans le moniteur de périphériques du processus, les sorties audio du
+poste qui annoncent une plage de valeurs réduite à une seule, et qu'aucun scénario ne vérifie : elles brouillaient la
+lecture des résultats."""
+
+
+def _gstreamer_log(domain: str, level: Any, message: str, *_data: Any) -> None:
+	for noise in GSTREAMER_NOISE:
+		if noise in message:
+			return
+	GLib.log_default_handler(domain, level, message)
+
+
+@pytest.fixture(autouse=True, scope="session")
+def quiet_gstreamer() -> Iterator[None]:
+	"""Le moniteur de périphériques, jamais arrêté (machincast.audio.appliances), suit les sorties audio du poste dans
+	son propre fil : les assertions de GStreamer qu'il déclenche s'écrivaient au milieu des résultats, à n'importe quel
+	scénario. Seules elles sont tues ; les autres messages de GStreamer s'écrivent toujours."""
+	handler = GLib.log_set_handler("GStreamer", GLib.LogLevelFlags.LEVEL_CRITICAL, _gstreamer_log)
+	yield
+	GLib.log_remove_handler("GStreamer", handler)
 
 
 _recreated_schema = False
@@ -99,6 +125,20 @@ def service_runtime(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 	# Un compte qui n'existe pas : le service n'est pas installé, tant que le scénario n'en choisit pas un.
 	monkeypatch.setenv(service.ACCOUNT_ENVIRONMENT, "machincast-absent-des-tests")
 	return directory
+
+
+@pytest.fixture(autouse=True)
+def created_files_list(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+	"""La liste des fichiers créés, dans le répertoire du test, pour lui et les binaires qu'il lance : jamais à côté
+	d'une configuration du dépôt (https://github.com/dascritch/machincast/issues/652). Sans liste dans le processus du
+	test, rien n'y est vérifié, sauf dans les scénarios qui en posent une."""
+	from machincast import created_files
+
+	path = tmp_path / "liste-des-fichiers-crees.txt"
+	monkeypatch.setenv(created_files.ENVIRONMENT, str(path))
+	monkeypatch.setattr(created_files, "LIST", None)
+	monkeypatch.setattr(created_files, "CONFIGURATION", None)
+	return path
 
 
 @pytest.fixture(autouse=True)
@@ -161,9 +201,20 @@ SESSION_STATE = (
 	("machincast.interface.preferences", "_current_list"),
 	("machincast.interface.preferences", "_retention"),
 	("machincast.interface.preferences", "_table_rows"),
+	("machincast.interface.preferences", "_blank_cards"),
+	("machincast.interface.lists", "CLOCK"),
 )
 """Les variables qu'un module de l'interface garde pour la session, que la fenêtre règle à son ouverture : la
 pré-écoute désactivée, les préférences. Un scénario de base.feature vérifie qu'aucune ne manque."""
+
+
+@pytest.fixture(autouse=True)
+def no_plugin_left() -> Iterator[None]:
+	"""Les plugins qu'un scénario a chargés ne restent pas actifs pour le suivant
+	(https://github.com/dascritch/machincast/issues/585)."""
+	yield
+	plugins.active().points.close()
+	plugins._active = plugins.Loaded()
 
 
 @pytest.fixture(autouse=True)
@@ -173,3 +224,14 @@ def session_state(monkeypatch: pytest.MonkeyPatch) -> None:
 	for name, variable in SESSION_STATE:
 		module = importlib.import_module(name)
 		monkeypatch.setattr(module, variable, getattr(module, variable))
+
+
+@pytest.fixture(autouse=True)
+def administrator_allows(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+	"""Les paramètres du service s'ouvrent au réglage sans demander polkit, sauf dans les scénarios qui l'éprouvent
+	(https://github.com/dascritch/machincast/issues/603)."""
+	if request.module.__name__.endswith("test_service_settings_admin"):
+		return
+	from machincast.interface.administrator import Administrator
+
+	monkeypatch.setattr(Administrator, "ask", lambda self: self.decided.emit(True))

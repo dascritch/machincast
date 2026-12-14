@@ -55,8 +55,8 @@ def choose(interface: Context, name: str) -> None:
 def play(empty_database: Connection, title: str, name: str) -> None:
 	"""Le début d'un passage dans l'historique de diffusion, joué par la ligne du sonore dans la séquence."""
 	empty_database.execute(
-		"INSERT INTO airplay (play_id, line_type, sound_id, sequence_id, sequence_item_id, location, title)"
-		" SELECT gen_random_uuid(), 'start', s.id, q.id, e.id, s.location, s.title FROM sequence_items e"
+		"INSERT INTO airplay (play_id, sound_id, sequence_id, sequence_item_id, location, title)"
+		" SELECT gen_random_uuid(), s.id, q.id, e.id, s.location, s.title FROM sequence_items e"
 		" JOIN sequences q ON q.id = e.sequence_id JOIN sounds s ON s.id = e.sound_id"
 		" WHERE q.internal_name = %s AND s.title = %s",
 		(name, title),

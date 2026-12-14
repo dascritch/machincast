@@ -106,6 +106,29 @@ Fonctionnalité: Socle de test
 		Alors le fichier « Machin_essai.log » du répertoire des logs contient « [horodatage] INFO 3 sonores vérifiés », « [horodatage] WARNING fichier endommagé »
 		Et le fichier « Machin_essai.log » du répertoire des logs se lit et s'écrit par le groupe, pas par les autres
 
+	Scénario: Une erreur imprévue journalisée garde son traceback, sur la sortie d'erreur et dans le fichier de log
+		https://github.com/dascritch/machincast/issues/574 : les formateurs ne gardaient que le message, et
+		« intranet: request /login failed » ne disait pas pourquoi.
+		Étant donné le répertoire des logs créé
+		Et les messages configurés pour l'exécutable "Machin_essai"
+		Quand le code journalise l'erreur « requête échouée » d'une division par zéro
+		Alors la sortie d'erreur commence par « [horodatage] requête échouée », puis donne le traceback de la division par zéro
+		Et le fichier « Machin_essai.log » du répertoire des logs commence par « [horodatage] ERROR requête échouée », puis donne le traceback de la division par zéro
+
+	Scénario: Dans un répertoire des logs qu'il ne peut pas écrire, un exécutable écrit son fichier préparé pour lui
+		https://github.com/dascritch/machincast/issues/578 : le serveur intranet, sous son propre compte, ne peut ni
+		lister ni écrire /var/log/machincast ; install.sh --service y prépare Machin_webserver.log, qu'il peut écrire.
+		Étant donné le répertoire des logs créé, que l'exécutable ne peut pas écrire, avec « Machin_essai.log », qu'il peut écrire
+		Et les messages configurés pour l'exécutable "Machin_essai"
+		Quand le code émet une information « 3 sonores vérifiés » et une anomalie « fichier endommagé »
+		Alors le fichier « Machin_essai.log » du répertoire des logs contient « [horodatage] INFO 3 sonores vérifiés », « [horodatage] WARNING fichier endommagé »
+
+	Scénario: Dans un répertoire des logs qu'il ne peut pas écrire, sans fichier préparé, un exécutable n'écrit que sur ses sorties
+		Étant donné le répertoire des logs créé, que l'exécutable ne peut pas écrire
+		Et les messages configurés pour l'exécutable "Machin_essai"
+		Quand le code émet une information « 3 sonores vérifiés » et une anomalie « fichier endommagé »
+		Alors le répertoire des logs est vide
+
 	Scénario: Sans répertoire des logs, les messages ne vont que sur les sorties
 		Étant donné les messages configurés pour l'exécutable "Machin_essai"
 		Quand le code émet une information « 3 sonores vérifiés » et une anomalie « fichier endommagé »
@@ -174,6 +197,12 @@ Fonctionnalité: Socle de test
 
 	Scénario: Les classes Qt de l'interface n'écrivent aucune requête
 		Alors aucun module de l'interface qui importe Qt n'exécute de requête
+
+	Scénario: Les requêtes SQL d'un binaire sont toutes dans son module de requêtes
+		https://github.com/dascritch/machincast/issues/583 : player/queries.py, indexer/queries.py,
+		intranet/queries.py, le paquet interface/queries/, admin_queries.py pour les programmes d'administration et
+		shared/queries.py ; database.open_connection endosse le rôle. Ailleurs, ni execute, ni chaîne SQL.
+		Alors aucune requête SQL n'est écrite ni exécutée hors des modules de requêtes
 
 	Scénario: Une fonction publique longue est documentée, sans affectation à soi-même ni subprocess sans check
 		Alors la configuration de ruff active les règles PLW0127 et PLW1510 sur le code de src

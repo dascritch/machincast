@@ -15,10 +15,11 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QCloseEvent, QFontDatabase
 from PySide6.QtWidgets import QWidget
 
+from machincast.blank_cards import BlankCards
 from machincast.configuration import SILENCE_THRESHOLD
 from machincast.i18n import _, counted
 from machincast.indexer.__main__ import EXECUTABLE
-from machincast.interface import dialogs
+from machincast.interface import dialogs, preferences
 from machincast.interface.application import application
 from machincast.interface.indexer import TITLES, Indexing
 from machincast.interface.ui.indexing_log import Ui_LogWindow
@@ -82,10 +83,18 @@ class LogWindow(QWidget):
 
 
 def launch_window(
-	socket: Path, database: str, *, full_audit: bool, silence_threshold: float = SILENCE_THRESHOLD, force: bool = False
+	socket: Path,
+	database: str,
+	*,
+	full_audit: bool,
+	silence_threshold: float = SILENCE_THRESHOLD,
+	force: bool = False,
+	blank: BlankCards | None = None,
 ) -> int:
-	"""Machin indexer --window : la fenêtre du journal, jusqu'à sa fermeture ; forcer, avec --force."""
+	"""Machin indexer --window : la fenêtre du journal, jusqu'à sa fermeture ; forcer, avec --force ; blank, les
+	réglages d'un nouveau sonore."""
 	qt = application(EXECUTABLE)
+	preferences.define_blank_cards((blank) or (BlankCards()))
 	window = LogWindow(socket, database, full_audit=full_audit, silence_threshold=silence_threshold)
 	window.indexer.force = force
 	window.launch()

@@ -4,7 +4,7 @@
 
 **Le poste de développement et de test est en Ubuntu 26.04 LTS**, la cible de MachinCast, avec sa version de GStreamer, la 1.28 ([#284](https://github.com/dascritch/machincast/issues/284)). Les défauts de GStreamer dépendent de sa version : un résultat de test, ou une mesure, obtenu sur une autre version ne vaut pas pour la cible. Un scénario de `installation.feature` échoue sur un poste dont GStreamer est plus ancien. Un compte rendu de test, un ticket ou une PR donne la version d'Ubuntu et celle de GStreamer du poste (`gst-inspect-1.0 --version`).
 
-Un poste installé par `install.sh` suffit pour lancer les tests : le compte n'a besoin d'aucun droit PostgreSQL particulier, puisqu'il est propriétaire de la base de test et endosse déjà les trois rôles. Les tests ne créent jamais de compte PostgreSQL et n'attribuent jamais de rôle.
+Un poste installé par `install.sh` suffit pour lancer les tests : le compte n'a besoin d'aucun droit PostgreSQL particulier, puisqu'il est propriétaire de la base de test et endosse déjà les quatre rôles. Les tests ne créent jamais de compte PostgreSQL et n'attribuent jamais de rôle.
 
 En plus, installer les outils de développement et les dépendances de test ([#77](https://github.com/dascritch/machincast/issues/77)) :
 
@@ -43,9 +43,9 @@ cp tests/configuration-test.toml configuration-test-locale.toml   # puis y chang
 MACHINCAST_CONFIG_TEST=configuration-test-locale.toml pytest
 ```
 
-Si PostgreSQL est injoignable, ou si le compte n'endosse pas les trois rôles, les scénarios de base de données sont ignorés avec la commande à lancer.
+Si PostgreSQL est injoignable, ou si le compte n'endosse pas les quatre rôles, les scénarios de base de données sont ignorés avec la commande à lancer.
 
-Sans `install.sh`, préparer la base de test à la main avec les étapes 2, 4 et 5 de [Installer à la main](../../../INSTALL.fr.md#installer-à-la-main), en ne créant que la base `machincast_test`. Les commandes de développement sont résumées dans [CLAUDE.md](../../../CLAUDE.md), et les règles du projet dans [doc/fr/regles](../regles/developpement.md).
+Sans `install.sh`, préparer la base de test à la main avec les étapes 2, 4 et 5 de [Installer à la main](../../../INSTALL.fr.md#installer-à-la-main), en ne créant que la base `machincast_test`. Les commandes de développement sont résumées dans [AGENTS.md](../../../AGENTS.md), et les règles du projet dans [doc/fr/regles](../regles/developpement.md).
 
 ## Captures d'écran du guide de l'antenne
 
@@ -59,7 +59,7 @@ Machin dev-screenshots /tmp/essai        # ailleurs, pour comparer
 - **Base de démonstration** : la commande vide la **base de test** de la configuration des tests, la remplit d'une radio de démonstration, « Radio Exemple », puis ouvre l'interface hors de l'écran, sans fenêtre visible, le mercredi 21 octobre 2026 à 09:41:30. Elle n'ouvre jamais la base de production, et ses fichiers sonores sont des copies d'un fichier de test, dans le répertoire temporaire `machincast-demonstration`.
 - **Reproductible** : mêmes données, même heure, même style Qt (Fusion), même taille de fenêtre (1280 × 800) : seule une modification des écrans change les images.
 - **Liste** : les captures sont nommées dans `CAPTURES`, dans `tests/screenshots.py`. Une capture ajoutée doit être citée par le guide de l'antenne, et une image de `doc/fr/captures` doit être une capture de la commande : les scénarios de `screenshots.feature` le vérifient.
-- **Polices** : les symboles des menus (⏵, ⏹, ⏮, ⏭) et les emoji (🟩, ❌, ➕) demandent les polices Noto d'un bureau Ubuntu, `fonts-noto-core` et `fonts-noto-color-emoji` ; sans elles, ils s'affichent en carrés vides sur les captures.
+- **Polices** : les symboles des lecteurs (⏵, ⏸, ⏹) et les emoji (🟩, ❌, ➕) demandent les polices Noto d'un bureau Ubuntu, `fonts-noto-core` et `fonts-noto-color-emoji` ; sans elles, ils s'affichent en carrés vides sur les captures.
 - **Relire** les images avant de les livrer : une capture est un écran tel que l'utilisateur le verra, défauts compris.
 
 ## Mesurer les blocages de GStreamer
@@ -97,6 +97,17 @@ Au 27 octobre 2026, le défaut est référencé dans le suivi de MachinCast : [#
 - **Notes de version de GStreamer 1.28.3 à 1.28.8** : aucune ne corrige `aiffparse`, ni un blocage au démarrage de `decodebin` ou `playbin`.
 
 Le défaut reste à signaler chez GStreamer, avec `tests/gstreamer_measures.py` pour le reproduire. Un signalement ouvert depuis, chez GStreamer ou ailleurs, s'ajoute à cette liste.
+
+## Mesurer le rythme du VU-mètre de l'antenne
+
+Après l'écoute de l'antenne sur la pré-écoute, le VU-mètre de l'onglet Antenne se rafraîchissait moins souvent ([#627](https://github.com/dascritch/machincast/issues/627)). Sur le poste, avec sa configuration, la mesure ouvre le moniteur de l'antenne, puis écoute l'antenne sur la pré-écoute, comme la fenêtre de pré-écoute, l'arrête et recommence. Pour chaque phase, elle donne les relevés du moniteur par seconde (20 attendus), le retard d'un minuteur de 50 ms de Qt, les fils du processus, les nœuds PipeWire de MachinCast et l'état du moniteur ; rien ne joue à l'antenne. Le témoin passe les mêmes phases sans écouter l'antenne : un rythme qui baisse quand même vient du moniteur seul. Sous PipeWire, `--facon` ne fait qu'une part de l'écoute : les liens de `pw-link` seuls (`lien`), la seconde capture du port de monitoring seule (`mesure`), ou, sans lien, le pipeline qui joue ce port sur la pré-écoute (`relais`) ; la colonne des décrochages lit celle ERR de `pw-top`, et le moniteur ne rouvre pas un port ralenti :
+
+```bash
+.venv/bin/python -m tests.vu_measures                        # machincast.toml, 3 écoutes, phases de 5 secondes
+.venv/bin/python -m tests.vu_measures --config <fichier> --ecoutes 5 --duree 10
+.venv/bin/python -m tests.vu_measures --temoin               # les mêmes phases, sans écoute : le témoin
+.venv/bin/python -m tests.vu_measures --facon lien          # une seule part de l'écoute : lien, mesure ou relais
+```
 
 ## Mesurer la liste des périphériques audio
 

@@ -1,0 +1,120 @@
+name: Métriques
+
+# Des mesures repères, publiées en commentaire des PR internes (https://github.com/dascritch/machincast/issues/738).
+# Une PR venue d'un fork n'a pas le droit d'écrire : ses mesures restent dans le résumé du job.
+# Les chiffres ne bloquent rien : le job « Métriques de code » est informatif, une PR reste verte quels qu'ils soient.
+# Le harnais et la qualité du code, eux, font échouer le workflow : un harnais cassé rendrait les chiffres faux, et un
+# défaut de lint ou de type doit se corriger avant la fusion.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: metriques-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  harnais:
+    name: Harnais (lint, types, tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Installer le harnais
+        run: pip install -c constraints.txt tiktoken radon cognitive-complexity pytest ruff mypy
+      - run: ruff check harness
+      - run: ruff format --check harness
+      - run: mypy --strict harness
+      - run: python -m pytest --noconftest harness/tests
+
+  metriques:
+    name: Métriques de code
+    runs-on: ubuntu-latest
+    needs: harnais
+    # Informatif : les chiffres guident les refactorings, ils ne refusent jamais une PR.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # La branche de base doit être dans l'arbre pour comparer avant / après.
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Installer le harnais
+        # Seules les dépendances des mesures, pas celles de MachinCast : ni Qt, ni GStreamer, ni PostgreSQL.
+        run: pip install -c constraints.txt tiktoken radon cognitive-complexity
+      - name: Calculer les métriques
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+          BASE_LABEL: ${{ github.base_ref }}
+        run: |
+          python -m harness.metrics_comment --base-ref "${BASE_REF}" --base-label "${BASE_LABEL}" --output metriques.md
+          cat metriques.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Publier le commentaire de PR
+        # Un commentaire existant est mis à jour pour ne pas polluer la PR à chaque push.
+        # Les PR venant d'un fork n'ont pas le droit d'écrire : le résumé du job suffit alors.
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          existing=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
+            --jq '.[] | select(.body | startswith("<!-- machincast-metrics -->")) | .id' | sed -n '1p')
+          if [ -n "$existing" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" -F body=@metriques.md
+          else
+            gh pr comment "$PR_NUMBER" --body-file metriques.md
+          fi
+
+  qualite:
+    name: Qualité du code (ruff, mypy)
+    runs-on: ubuntu-latest
+    # Un défaut de lint ou de type fait échouer le job ; déclaré comme check requis, il refuse la fusion.
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: constraints.txt
+      - name: Installer les dépendances de typage
+        # Tout ce que mypy demande, sans PyGObject : ses stubs suffisent, et le paquet réel exigerait cairo et les
+        # bibliothèques système. Les stubs s'installent donc seuls, sans leurs dépendances.
+        run: |
+          pip install -c constraints.txt PySide6 psycopg python-magic tomlkit numpy jinja2 cryptography packaging hypercorn yoyo-migrations dukpy mypy ruff
+          pip install -c constraints.txt --no-deps PyGObject-stubs
+      - name: Calculer le commentaire de qualité
+        # Sort en erreur dès qu'un contrôle trouve un problème.
+        run: python -m harness.quality --output qualite.md
+      - name: Publier le résumé
+        # Même quand le contrôle échoue, le commentaire explique pourquoi.
+        if: always()
+        run: |
+          if [ -f qualite.md ]; then
+            cat qualite.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Publier le commentaire de PR
+        # Un commentaire existant est mis à jour pour ne pas polluer la PR à chaque push.
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [ ! -f qualite.md ]; then
+            echo "::warning::qualite.md absent : le contrôle n'a pas produit de commentaire"
+            exit 0
+          fi
+          existing=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
+            --jq '.[] | select(.body | startswith("<!-- machincast-qualite -->")) | .id' | sed -n '1p')
+          if [ -n "$existing" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" -F body=@qualite.md
+          else
+            gh pr comment "$PR_NUMBER" --body-file qualite.md
+          fi

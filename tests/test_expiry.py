@@ -37,7 +37,7 @@ def sound_line(database: Connection, name: str) -> dict[str, object]:
 def play(database: Connection, name: str, count: int, event: object = None, bank: object = None) -> None:
 	for _ in range(count):
 		database.execute(
-			"INSERT INTO airplay (play_id, line_type, sound_id, event_id, bank_id) VALUES (%s, 'start', %s, %s, %s)",
+			"INSERT INTO airplay (play_id, sound_id, event_id, bank_id) VALUES (%s, %s, %s, %s)",
 			(uuid.uuid4(), sound(database, name), event, bank),
 		)
 

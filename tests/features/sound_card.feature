@@ -234,6 +234,27 @@ Fonctionnalité: Fiche d'un sonore
 			| detected_end      | None           |
 		Et les champs saisis à la main de « Café à minuit » sont « title », « silence_detection », « detected_start », « detected_end »
 
+	Scénario: L'encart « Détection de silence » nomme les banques qui jouent le sonore sans ses silences
+		https://github.com/dascritch/machincast/issues/672 : une banque dont la détection de silence est cochée joue ses
+		sonores sans leurs silences détectés, même quand la case du sonore est décochée. Seules les banques ont ce
+		réglage : une séquence ou un événement qui appelle le sonore le joue tel que sa fiche le règle.
+
+		Étant donné la banque « Jingles », séquentielle, sans nom public, avec « Café à minuit »
+		Et la banque « Nuit », aléatoire, sans nom public, avec « Café à minuit »
+		Et la banque « Tubes », aléatoire, sans nom public, avec « Café à minuit »
+		Et la banque « Jingles » active la détection de silence
+		Et la banque « Nuit » active la détection de silence
+		Et la séquence « Passage pub », sans nom public, avec le sonore « Café à minuit »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Café à minuit »
+		Alors l'encart « Détection de silence » dit « Joué sans ses silences détectés par les banques « Jingles », « Nuit ». »
+
+	Scénario: Sans banque qui retire les silences, l'encart « Détection de silence » n'en dit rien
+		Étant donné la banque « Tubes », aléatoire, sans nom public, avec « Café à minuit »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Café à minuit »
+		Alors l'encart « Détection de silence » ne nomme aucune banque
+
 	# ─── Début et fin sur la frise (https://github.com/dascritch/machincast/issues/330) ───
 
 	Scénario: Les silences détectés s'appellent « Début » et « Fin » dès qu'ils sont saisis à la main
@@ -410,7 +431,7 @@ Fonctionnalité: Fiche d'un sonore
 			| expired    | « expiré », « actif », « désactivé »   |
 			| corrupt    | « erroné », « actif », « désactivé »   |
 			| unsupported | « non supporté », « actif », « désactivé » |
-			| missing  | « supprimé », « actif », « désactivé » |
+			| missing  | « introuvable », « actif », « désactivé » |
 			| preview    | « aperçu »                             |
 
 	Scénario: L'état modifié part en base, sans être marqué : l'indexeur peut encore le changer

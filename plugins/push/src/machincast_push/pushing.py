@@ -1,0 +1,263 @@
+"""Les envois de Machin player (https://github.com/dascritch/machincast/issues/123).
+
+Les publications de la grille (model.GRID, https://github.com/dascritch/machincast/issues/303) se rendent au démarrage de
+la diffusion, à chaque demande de relire la grille (point « player.grid_reread », après un événement ou une session
+changés dans l'interface), et chaque heure ; ce qui n'a pas changé ne repart pas.
+
+À chaque changement d'événement ou de titre (points « player.event_start » et « player.sound_start »), le Pusher attend
+SETTLE secondes, le temps que Machin player publie son nouvel état, puis lit les destinations, les publications et
+l'antenne, et rend les documents de chaque publication active déclenchée par l'antenne (model.ON_AIR). Vers chacune de
+ses destinations ne partent que ses documents qui ont changé depuis leur dernier envoi réussi à cette destination : le
+nom d'une émission qui ne change pas ne repart pas à chaque titre. Les changements rapprochés ne font qu'un envoi.
+
+Chaque destination envoie dans son propre fil (Worker), l'un après l'autre : rien n'attend l'antenne, ni les autres
+destinations. Un envoi abandonné après ses tentatives est un incident au log, « push failed », une fois par heure au
+plus et par destination, tant qu'elle échoue ; un envoi réussi la remet à zéro. Un document qui ne se rend pas est un
+incident de sa publication, de même.
+"""
+
+import logging
+import queue
+import threading
+from collections.abc import Callable
+from dataclasses import dataclass, field, replace
+from datetime import datetime, timedelta
+from typing import Any
+
+import psycopg
+from psycopg.rows import TupleRow
+
+from machincast.clock import Clock
+from machincast.shared.parameters import WrongSecretKey
+from machincast_push import model, rendering, sending
+from machincast_push.antenna import Antenna, Show, within
+from machincast_push.model import Destination, Publication
+from machincast_push.rendering import Rendered
+from machincast_push.texts import t
+
+log = logging.getLogger(__name__)
+
+Connection = psycopg.Connection[TupleRow]
+
+SETTLE = 2.0
+"""L'attente après un changement, en secondes, avant de lire l'antenne : Machin player publie son état au pas suivant."""
+INCIDENT_GAP = timedelta(hours=1)
+"""Une ligne d'incident par heure au plus, par destination, ou par publication qui ne se rend pas."""
+GRID_REFRESH = 3600.0
+"""La grille se relit chaque heure, en secondes : les jours passent, et la grille change aussi sans l'interface."""
+FAILED = "push failed"
+"""Le type de l'incident au log, en anglais, comme ceux du cœur."""
+
+
+def incident_message(subject: str, reason: str) -> str:
+	return f"“{subject}”: {reason}"
+
+
+@dataclass
+class Incidents:
+	"""Les échecs des destinations et des publications : record(sujet, raison, instant) écrit l'incident au log, une
+	fois par heure au plus et par sujet, tant qu'il échoue."""
+
+	record: Callable[[str, str, datetime], None]
+	last: dict[str, datetime] = field(default_factory=dict)
+	"""Le dernier incident noté, par « destination nom » ou « publication nom »."""
+	lock: threading.Lock = field(default_factory=threading.Lock)
+
+	def failed(self, subject: str, reason: str, instant: datetime, kind: str = "destination") -> None:
+		"""L'échec d'une destination, ou d'une publication (kind) : noté s'il n'y en a pas eu depuis une heure."""
+		key = f"{kind} {subject}"
+		with self.lock:
+			previous = self.last.get(key)
+			due = (previous is None) or (instant - previous >= INCIDENT_GAP)
+			if due:
+				self.last[key] = instant
+		if due:
+			self.record(subject, reason, instant)
+
+	def succeeded(self, subject: str, kind: str = "destination") -> None:
+		with self.lock:
+			self.last.pop(f"{kind} {subject}", None)
+
+
+Work = tuple[Destination, str, tuple[Rendered, ...]]
+"""Un envoi à faire : la destination, la publication, ses documents."""
+
+
+class Worker:
+	"""Le fil d'une destination : il envoie ses documents l'un après l'autre, sans retenir l'antenne."""
+
+	def __init__(self, deliver: Callable[[Destination, str, tuple[Rendered, ...]], object], name: str) -> None:
+		self.deliver = deliver
+		self.waiting: queue.SimpleQueue[Work | None] = queue.SimpleQueue()
+		self.thread = threading.Thread(target=self._run, name=f"push {name}", daemon=True)
+		self.thread.start()
+
+	def put(self, destination: Destination, publication: str, documents: tuple[Rendered, ...]) -> None:
+		self.waiting.put((destination, publication, documents))
+
+	def close(self) -> None:
+		self.waiting.put(None)
+
+	def _run(self) -> None:
+		while True:
+			found = self.waiting.get()
+			if found is None:
+				return
+			destination, publication, documents = found
+			try:
+				self.deliver(destination, publication, documents)
+			except Exception:
+				log.exception(t("push: the destination “{name}” failed").format(name=destination.name))
+
+
+@dataclass
+class Pusher:
+	"""Les envois de Machin player : connect ouvre une connexion au rôle de la lecture, antenna lit l'antenne du
+	moment, key est la clé des secrets."""
+
+	connect: Callable[[], Connection]
+	antenna: Callable[[Connection], Antenna]
+	key: str | None
+	clock: Clock
+	incidents: Incidents
+	grid: Callable[[Connection, int], tuple[Show, ...]] | None = None
+	"""La grille à venir, tant de jours du début du jour, pour les publications de la grille
+	(https://github.com/dascritch/machincast/issues/303)."""
+	settle: float = SETTLE
+	sent: dict[tuple[str, str, str], bytes] = field(default_factory=dict)
+	"""Le dernier contenu envoyé, ou en cours d'envoi, par publication, destination et nom de fichier."""
+	workers: dict[str, Worker] = field(default_factory=dict)
+	stop: threading.Event = field(default_factory=threading.Event)
+	lock: threading.Lock = field(default_factory=threading.Lock)
+	timers: dict[str, threading.Timer] = field(default_factory=dict)
+	"""L'envoi qui attend, par déclencheur."""
+
+	def announce(self, _data: Any = None) -> None:
+		"""Un changement d'événement ou de titre : l'envoi part après SETTLE secondes ; un changement qui arrive avant
+		n'en fait pas un autre."""
+		self._schedule(model.ON_AIR)
+
+	def announce_grid(self, _data: Any = None) -> None:
+		"""La grille a pu changer (point « player.grid_reread ») : les publications de la grille se rendent de nouveau,
+		et partent si elles ont changé."""
+		self._schedule(model.GRID)
+
+	def start_grid_clock(self, _data: Any = None) -> None:
+		"""Le démarrage de la diffusion : la grille se publie, puis se relit chaque GRID_REFRESH, pour suivre les jours
+		qui passent et les changements faits sans l'interface ; ce qui n'a pas changé ne repart pas."""
+		self.announce_grid()
+
+		def tick() -> None:
+			while not self.stop.wait(GRID_REFRESH):
+				self.announce_grid()
+
+		threading.Thread(target=tick, name="push grid clock", daemon=True).start()
+
+	def _schedule(self, trigger: str) -> None:
+		with self.lock:
+			if (trigger in self.timers) or (self.stop.is_set()):
+				return
+			timer = threading.Timer(self.settle, self._timed, (trigger,))
+			timer.daemon = True
+			self.timers[trigger] = timer
+			timer.start()
+
+	def _timed(self, trigger: str) -> None:
+		with self.lock:
+			self.timers.pop(trigger, None)
+		try:
+			self.push(trigger)
+		except Exception:
+			log.exception(t("push: the antenna could not be read"))
+
+	def push(self, trigger: str = model.ON_AIR) -> None:
+		"""Rend les documents de chaque publication active de ce déclencheur, et confie à chacune de ses destinations
+		ceux qui ont changé."""
+		with self.connect() as connection:
+			try:
+				with connection.transaction():
+					destinations = model.read_destinations(connection, self.key)
+					publications = model.read_publications(connection)
+			except WrongSecretKey as error:
+				log.error(str(error))
+				return
+			antenna = self._read(connection, trigger, publications)
+		if antenna is None:
+			return
+		for publication in publications.values():
+			if (publication.enabled) and (publication.trigger == trigger):
+				self._publish(publication, destinations, antenna)
+
+	def _read(self, connection: Connection, trigger: str, publications: dict[str, Publication]) -> Antenna | None:
+		"""L'antenne, ou la grille, selon le déclencheur ; None sans publication à rendre."""
+		wanted = False
+		days = 1
+		for publication in publications.values():
+			if (publication.enabled) and (publication.trigger == trigger):
+				wanted = True
+				days = max(days, publication.days)
+		if not wanted:
+			return None
+		if trigger == model.GRID:
+			shows: tuple[Show, ...] = ()
+			if self.grid is not None:
+				shows = self.grid(connection, days)
+			return Antenna(now=self.clock.now(), shows=shows)
+		return self.antenna(connection)
+
+	def _render(self, publication: Publication, antenna: Antenna) -> list[Rendered]:
+		found = []
+		for document in publication.documents:
+			try:
+				found.append(rendering.render_document(document, antenna, publication.name))
+			except rendering.RenderingError as error:
+				self.incidents.failed(
+					publication.name, f"{document.filename}: {error}", self.clock.now(), kind="publication"
+				)
+		if len(found) == len(publication.documents):
+			self.incidents.succeeded(publication.name, kind="publication")
+		return found
+
+	def _publish(self, publication: Publication, destinations: dict[str, Destination], antenna: Antenna) -> None:
+		if publication.trigger == model.GRID:
+			antenna = replace(
+				antenna,
+				shows=within(antenna.shows, antenna.now, publication.days, reruns=publication.reruns),
+				days=publication.days,
+			)
+		rendered = self._render(publication, antenna)
+		for name in publication.destinations:
+			destination = destinations.get(name)
+			if destination is not None:
+				changed = []
+				for document in rendered:
+					key = (publication.name, name, document.filename)
+					if self.sent.get(key) != document.content:
+						self.sent[key] = document.content
+						changed.append(document)
+				if changed != []:
+					if name not in self.workers:
+						self.workers[name] = Worker(self.deliver, name)
+					self.workers[name].put(destination, publication.name, tuple(changed))
+
+	def deliver(self, destination: Destination, publication: str, documents: tuple[Rendered, ...]) -> sending.Outcome:
+		"""Les tentatives d'un envoi, dans le fil de la destination ; un abandon est un incident, et ses documents
+		repartiront au prochain changement."""
+		outcome = sending.deliver(destination, documents, self.stop.wait)
+		if outcome.success:
+			self.incidents.succeeded(destination.name)
+			return outcome
+		for document in documents:
+			self.sent.pop((publication, destination.name, document.filename), None)
+		self.incidents.failed(destination.name, f"{publication}: {outcome.reason}", self.clock.now())
+		return outcome
+
+	def close(self, _data: Any = None) -> None:
+		"""L'arrêt de la diffusion : les fils finissent leur envoi en cours, sans nouvelle tentative."""
+		self.stop.set()
+		with self.lock:
+			for timer in self.timers.values():
+				timer.cancel()
+			self.timers.clear()
+		for worker in self.workers.values():
+			worker.close()

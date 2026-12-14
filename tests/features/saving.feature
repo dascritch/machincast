@@ -5,7 +5,9 @@ Fonctionnalité: Enregistrement de l'airplay et du log
 	afin que l'historique serve aux déclarations, aux reprises et au diagnostic.
 
 	https://github.com/dascritch/machincast/issues/17 — spec § 3.1 et § 5.2. Tout passe par la connexion du binaire
-	lecture, qui ne peut qu'ajouter des lignes à l'airplay et au log. Les heures viennent de l'horloge du binaire.
+	lecture, qui ne peut qu'ajouter des lignes au log, et à l'airplay, dont il ne remplit ensuite que la fin d'un
+	passage (https://github.com/dascritch/machincast/issues/674) : une ligne par passage, son début, puis sa fin. Les
+	heures viennent de l'horloge du binaire.
 
 	Contexte:
 		Étant donné le sonore « /musique/cafe.flac », de l'artiste « Les Gaufres » et du titre « Café à minuit »
@@ -14,13 +16,13 @@ Fonctionnalité: Enregistrement de l'airplay et du log
 
 	# ─── Airplay ───────────────────────────────────────────────
 
-	Scénario: Un passage donne deux lignes d'airplay, reliées, au début et à la fin
+	Scénario: Un passage donne une ligne d'airplay, sans fin tant qu'il joue, puis finie
 		Quand le binaire lecture commence ce passage à « 2026-10-15 20:00:00 »
-		Et le termine à « 2026-10-15 20:03:30 », joué en entier
-		Alors l'airplay contient 2 lignes, de début et de fin, avec le même identifiant de passage
-		Et la ligne de début est datée de « 2026-10-15 20:00:00 », celle de fin de « 2026-10-15 20:03:30 »
+		Alors l'airplay contient 1 passage, commencé à « 2026-10-15 20:00:00 », sans fin
+		Quand le binaire lecture termine le passage à « 2026-10-15 20:03:30 », joué en entier
+		Alors l'airplay contient 1 passage, commencé à « 2026-10-15 20:00:00 », fini à « 2026-10-15 20:03:30 »
 
-	Scénario: Les deux lignes recopient le sonore et référencent sa banque, son événement et son élément
+	Scénario: La ligne recopie le sonore et référence sa banque, son événement et son élément
 		Quand le binaire lecture commence ce passage à « 2026-10-15 20:00:00 »
 		Et le termine à « 2026-10-15 20:03:30 », joué en entier
 		Alors chaque ligne d'airplay recopie l'emplacement « /musique/cafe.flac », l'artiste « Les Gaufres » et le titre « Café à minuit »
@@ -37,7 +39,7 @@ Fonctionnalité: Enregistrement de l'airplay et du log
 		Quand le binaire lecture commence le passage de l'émission « Journal » à « 2026-10-15 21:00:00 »
 		Alors la ligne de début ne référence aucune banque
 
-	Scénario: La ligne de fin donne la durée effectivement diffusée, sans incident
+	Scénario: La fin du passage donne la durée effectivement diffusée, sans incident
 		Quand le binaire lecture commence ce passage à « 2026-10-15 20:00:00 »
 		Et le termine à « 2026-10-15 20:03:30 », joué en entier
 		Alors la ligne de fin indique 210 secondes diffusées, sans incident
@@ -55,6 +57,26 @@ Fonctionnalité: Enregistrement de l'airplay et du log
 		Alors la ligne de fin indique 12 secondes diffusées, avec incident
 		Et le log contient une ligne « incident » « lecture interrompue » pour ce sonore, la banque et l'émission
 		Et cette ligne du log mentionne « Could not decode stream »
+
+	Scénario: Au démarrage, Machin player ferme les passages restés sans fin, chacun en incident
+		https://github.com/dascritch/machincast/issues/674 : Machin player arrêté brutalement laisse son passage en
+		cours sans fin. Il finit au plus tard à la fin de son sonore, ici 3 min 30 après son début, et jamais après le
+		démarrage qui le ferme.
+
+		Étant donné le sonore dure 210 secondes
+		Quand le binaire lecture commence ce passage à « 2026-10-15 20:00:00 »
+		Et Machin player redémarre, après un arrêt brutal
+		Alors l'airplay contient 1 passage, commencé à « 2026-10-15 20:00:00 », fini à « 2026-10-15 20:03:30 »
+		Et la ligne de fin indique 210 secondes diffusées, avec incident
+		Et le log contient une ligne « incident » « player interrompu » pour ce sonore, la banque et l'émission
+		Et cette ligne du log mentionne « « Café à minuit », commencé le 2026-10-15 20:00:00, était sans fin »
+
+	Scénario: Un passage déjà fini n'est pas refermé au démarrage
+		Quand le binaire lecture commence ce passage à « 2026-10-15 20:00:00 »
+		Et le termine à « 2026-10-15 20:03:30 », joué en entier
+		Et Machin player redémarre, après un arrêt brutal
+		Alors la ligne de fin indique 210 secondes diffusées, sans incident
+		Et le log ne contient rien
 
 	# ─── Log ───────────────────────────────────────────────────
 

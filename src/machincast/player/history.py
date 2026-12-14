@@ -25,7 +25,7 @@ from psycopg.rows import TupleRow
 
 from machincast.conversion import integer_or_none
 from machincast.i18n import N_
-from machincast.player import saving
+from machincast.player import queries, saving
 from machincast.player.expiry import Expiry, expire
 from machincast.player.saving import Play, PlayStart
 
@@ -57,11 +57,22 @@ class History(Protocol):
 		...
 
 	def last_item(self, connection: Connection, event: int, since: datetime | None) -> int | None:
-		"""Élément de l'événement joué en dernier, depuis cet instant s'il est donné."""
+		"""Élément de l'événement joué en dernier, depuis cet instant s'il est donné ; un passage hors de la liste,
+		inséré à la main ou stream d'un feed, n'en est pas un (https://github.com/dascritch/machincast/issues/530)."""
 		...
 
 	def last_play(self, connection: Connection) -> LastPlay | None:
 		"""Passage le plus récent, tous événements confondus ; None si l'historique est vide."""
+		...
+
+	def played_files(self, connection: Connection, event: int, since: datetime, until: datetime | None) -> list[int]:
+		"""Les fichiers joués par l'événement depuis cet instant, et avant l'autre s'il est donné, du plus ancien au plus
+		récent, sans les streams (https://github.com/dascritch/machincast/issues/692)."""
+		...
+
+	def last_play_of_banks(self, connection: Connection, banks: Collection[int]) -> datetime | None:
+		"""Début du dernier passage fourni par l'une de ces banques ; None si aucune n'a joué
+		(https://github.com/dascritch/machincast/issues/640)."""
 		...
 
 	def begin_play(
@@ -91,9 +102,16 @@ class History(Protocol):
 		sound: int | None = None,
 		bank: int | None = None,
 		event: int | None = None,
+		origin: str | None = None,
+		api_user: str | None = None,
 	) -> None: ...
 
 	def expire(self, connection: Connection, instant: datetime, sound: int | None = None) -> list[Expiry]: ...
+
+	def close_unfinished(self, connection: Connection, instant: datetime) -> None:
+		"""Ferme les passages restés sans fin, au démarrage de Machin player
+		(https://github.com/dascritch/machincast/issues/674)."""
+		...
 
 
 @dataclass(frozen=True)
@@ -114,6 +132,12 @@ class HistoryInPlayback:
 
 	def last_play(self, connection: Connection) -> LastPlay | None:
 		return self.source.last_play(connection)
+
+	def played_files(self, connection: Connection, event: int, since: datetime, until: datetime | None) -> list[int]:
+		return self.source.played_files(connection, event, since, until)
+
+	def last_play_of_banks(self, connection: Connection, banks: Collection[int]) -> datetime | None:
+		return self.source.last_play_of_banks(connection, banks)
 
 	def begin_play(
 		self,
@@ -144,11 +168,16 @@ class HistoryInPlayback:
 		sound: int | None = None,
 		bank: int | None = None,
 		event: int | None = None,
+		origin: str | None = None,
+		api_user: str | None = None,
 	) -> None:
 		"""Rien n'est consigné : ce sera fait quand la décision sera prise pour de bon."""
 
 	def expire(self, connection: Connection, instant: datetime, sound: int | None = None) -> list[Expiry]:
 		return []
+
+	def close_unfinished(self, connection: Connection, instant: datetime) -> None:
+		"""Une anticipation ne ferme rien."""
 
 
 @dataclass(frozen=True)
@@ -172,6 +201,8 @@ class PlannedHistory(HistoryInPlayback):
 		sound: int | None = None,
 		bank: int | None = None,
 		event: int | None = None,
+		origin: str | None = None,
+		api_user: str | None = None,
 	) -> None:
 		"""Note la ligne du log sans l'écrire : une anticipation n'écrit rien en base."""
 		self.recorded_list.append(
@@ -201,9 +232,17 @@ class PlannedHistory(HistoryInPlayback):
 
 	def last_item(self, connection: Connection, event: int, since: datetime | None) -> int | None:
 		for play in reversed(self.planned_list):
-			if (play.event == event) and ((since is None) or (play.start >= since)):
+			if (play.event == event) and (play.item is not None) and ((since is None) or (play.start >= since)):
 				return play.item
 		return self.source.last_item(connection, event, since)
+
+	def played_files(self, connection: Connection, event: int, since: datetime, until: datetime | None) -> list[int]:
+		"""Les fichiers joués, puis ceux prévus : seuls les fichiers se prévoient dans une occurrence qui rejoue."""
+		found = self.source.played_files(connection, event, since, until)
+		for play in self.planned_list:
+			if (play.event == event) and (play.start >= since) and ((until is None) or (play.start < until)):
+				found.append(play.sound)
+		return found
 
 	def last_play(self, connection: Connection) -> LastPlay | None:
 		if not self.planned_list:
@@ -211,15 +250,18 @@ class PlannedHistory(HistoryInPlayback):
 		play = self.planned_list[-1]
 		return LastPlay(play.id, play.bank, play.start, play.event, play.item, play.item_sequence)
 
+	def last_play_of_banks(self, connection: Connection, banks: Collection[int]) -> datetime | None:
+		for play in reversed(self.planned_list):
+			if play.bank in banks:
+				return play.start
+		return self.source.last_play_of_banks(connection, banks)
+
 
 class HistoryInDatabase:
 	"""L'airplay et le log de la base, avec les droits de la lecture."""
 
 	def plays(self, connection: Connection, sounds: Collection[int]) -> dict[int, int]:
-		lines = connection.execute(
-			"SELECT sound_id, count(*) FROM airplay WHERE line_type = 'start' AND sound_id = ANY(%s) GROUP BY sound_id",
-			(list(sounds),),
-		).fetchall()
+		lines = queries.play_counts(connection, sounds)
 		counts = {}
 		for sound, count in lines:
 			counts[int(str(sound))] = int(str(count))
@@ -229,33 +271,27 @@ class HistoryInDatabase:
 		return plays
 
 	def played_via_bank(self, connection: Connection, bank: int) -> list[int]:
-		lines = connection.execute(
-			"SELECT sound_id FROM airplay WHERE bank_id = %s AND line_type = 'start' AND sound_id IS NOT NULL"
-			" ORDER BY logged_at DESC, id DESC",
-			(bank,),
-		).fetchall()
+		lines = queries.played_via_bank(connection, bank)
 		played_via_bank = []
 		for line in lines:
 			played_via_bank.append(int(str(line[0])))
 		return played_via_bank
 
 	def last_item(self, connection: Connection, event: int, since: datetime | None) -> int | None:
-		line = connection.execute(
-			"SELECT event_item_id FROM airplay WHERE event_id = %s AND line_type = 'start'"
-			" AND (%s::timestamptz IS NULL OR logged_at >= %s::timestamptz)"
-			" ORDER BY logged_at DESC, id DESC LIMIT 1",
-			(event, since, since),
-		).fetchone()
+		line = queries.last_item(connection, event, since)
 		if (line is None) or (line[0] is None):
 			return None
 		return int(str(line[0]))
 
+	def played_files(self, connection: Connection, event: int, since: datetime, until: datetime | None) -> list[int]:
+		found = []
+		for line in queries.played_files(connection, event, since, until):
+			found.append(int(str(line[0])))
+		return found
+
 	def last_play(self, connection: Connection) -> LastPlay | None:
 		"""Le passage le plus récent, tous événements confondus ; None si l'historique est vide."""
-		line = connection.execute(
-			"SELECT play_id, bank_id, logged_at, event_id, event_item_id, sequence_item_id FROM airplay"
-			" WHERE line_type = 'start' ORDER BY logged_at DESC, id DESC LIMIT 1"
-		).fetchone()
+		line = queries.last_play(connection)
 		if line is None:
 			return None
 		play, bank, start, event, item, item_sequence = line
@@ -271,6 +307,12 @@ class HistoryInDatabase:
 			integer_or_none(item),
 			integer_or_none(item_sequence),
 		)
+
+	def last_play_of_banks(self, connection: Connection, banks: Collection[int]) -> datetime | None:
+		line = queries.last_play_of_banks(connection, list(banks))
+		if (line is None) or (not isinstance(line[0], datetime)):
+			return None
+		return line[0]
 
 	def begin_play(
 		self,
@@ -301,11 +343,16 @@ class HistoryInDatabase:
 		sound: int | None = None,
 		bank: int | None = None,
 		event: int | None = None,
+		origin: str | None = None,
+		api_user: str | None = None,
 	) -> None:
-		saving.record(connection, level, kind, message, instant, sound, bank, event)
+		saving.record(connection, level, kind, message, instant, sound, bank, event, origin=origin, api_user=api_user)
 
 	def expire(self, connection: Connection, instant: datetime, sound: int | None = None) -> list[Expiry]:
 		return expire(connection, instant, sound)
+
+	def close_unfinished(self, connection: Connection, instant: datetime) -> None:
+		saving.close_unfinished(connection, instant)
 
 
 IN_DATABASE: History = HistoryInDatabase()

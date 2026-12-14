@@ -5,11 +5,13 @@ demande de relire la grille sur la socket d'état, sont dans tests/broadcast_ste
 base, comme les écrirait la fiche de l'événement.
 """
 
+from pathlib import Path
+
 import psycopg
 from pytest_bdd import given, parsers, scenarios, when
 
 from machincast.shared.grid import DAY_NAMES, DAYS
-from tests.broadcast_steps import hour
+from tests.broadcast_steps import Bench, event, hour
 
 scenarios("event_editing.feature")
 
@@ -23,6 +25,12 @@ def move(empty_database: Connection, name: str, start: str, end: str) -> None:
 		(hour(f"2026-10-14 {start}"), hour(f"2026-10-14 {end}"), name),
 	).rowcount
 	assert modified_list == 1
+
+
+@when(parsers.parse("l'imprévu « {name} » commence à {start}, sans fin, avec le sonore « {sound} »"))
+def breaking(bench: Bench, empty_database: Connection, tmp_path: Path, name: str, start: str, sound: str) -> None:
+	"""Comme le crée le plugin « breaking_feed » (https://github.com/dascritch/machincast/issues/473)."""
+	event(bench, empty_database, tmp_path, name, "breaking", hour(f"2026-10-14 {start}"), None, [sound])
 
 
 @when(parsers.parse("l'événement « {name} » est renommé « {new} », avec un nom public et un masquage"))

@@ -173,14 +173,9 @@ def publish(context: Context, empty_database: Connection, name: str) -> None:
 	identifier = sound_of(empty_database, context, name)
 	play = Play(uuid.uuid4(), identifier, None, None, None, INSTANT)
 	empty_database.execute(
-		"INSERT INTO airplay (play_id, line_type, logged_at, sound_id, location, title)"
-		" VALUES (%s, 'start', %s, %s, %s, %s)",
-		(play.id, INSTANT, identifier, str(directory(context) / name), name),
-	)
-	empty_database.execute(
-		"INSERT INTO airplay (play_id, line_type, logged_at, sound_id, location, title, played_duration,"
-		" without_incident) VALUES (%s, 'end', %s, %s, %s, %s, '1 s', true)",
-		(play.id, INSTANT, identifier, str(directory(context) / name), name),
+		"INSERT INTO airplay (play_id, started_at, ended_at, sound_id, location, title, played_duration,"
+		" without_incident) VALUES (%s, %s, %s, %s, %s, %s, '1 s', true)",
+		(play.id, INSTANT, INSTANT, identifier, str(directory(context) / name), name),
 	)
 	with open_connection(*sample_database_parameters(), Role.PLAYBACK) as connection:
 		context.outputs.started_play(connection, play)
@@ -228,7 +223,7 @@ def sound_state(context: Context, empty_database: Connection, name: str, state: 
 
 @then(parsers.parse("l'airplay montre {count:d} passages"))
 def play_count(empty_database: Connection, count: int) -> None:
-	assert empty_database.execute("SELECT count(*) FROM airplay WHERE line_type = 'start'").fetchone() == (count,)
+	assert empty_database.execute("SELECT count(*) FROM airplay").fetchone() == (count,)
 
 
 @then(parsers.parse("le log contient 1 alerte « {kind} », qui mentionne « {mention} »"))

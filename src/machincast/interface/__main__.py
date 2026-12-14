@@ -12,7 +12,7 @@ from collections.abc import Mapping, Sequence
 
 import psycopg
 
-from machincast import audio
+from machincast import audio, parameters_file
 from machincast.cli import launch
 from machincast.clock import SystemClock
 from machincast.configuration import PROJECT_DIRECTORY, Configuration
@@ -77,6 +77,8 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 		flag_database(configuration, error)
 		return FAILURE_CODE
 	with connection:
+		# Les paramètres de machincast.toml plus récents que la base (https://github.com/dascritch/machincast/issues/123).
+		parameters_file.reread(connection, configuration, SystemClock().now().date())
 		# PySide6 n'est importé qu'ici : l'aide et les erreurs de configuration ou de base restent disponibles sans
 		# affichage graphique.
 		from machincast.interface.application import application
@@ -97,6 +99,8 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 			retention=configuration.database.retention,
 			dead_air=configuration.dead_air,
 			daily=configuration.schedule.daily,
+			station=configuration.metadata.public_text,
+			blank_cards=configuration.blank_cards,
 		)
 		window.show()
 		window.offer_to_launching()

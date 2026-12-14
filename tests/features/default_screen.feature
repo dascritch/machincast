@@ -53,7 +53,7 @@ Fonctionnalité: Écran par défaut de l'interface
 		Quand l'écran par défaut s'ouvre
 		Alors l'état du binaire lecture est bientôt « En diffusion »
 		Et le sonore en cours est « Les Gaufres – Café à minuit »
-		Et le sonore en cours a pour événement « Fil de jour » et pour horaire « 20:00:00 – 20:03:34 (3:34) »
+		Et le sonore en cours a pour événement « Fil de jour » et pour horaire « 20:00:00 → 20:03:34 (3:34) »
 		Et le sonore en cours n'a pas de ligne « Emplacement »
 		Et l'avancement du sonore en cours est à « reste 3:05 », à 14 %
 		Et le sonore en cours n'a pas d'intitulé « Progression »
@@ -86,9 +86,9 @@ Fonctionnalité: Écran par défaut de l'interface
 		Et le prochain sonore est « Flash info » dans « Journal », estimé de 20:02:00 à 20:02:30, de 30 secondes, sain : oui
 		Quand l'écran par défaut s'ouvre
 		Alors le prochain sonore est bientôt « Flash info »
-		Et le sonore en cours a pour événement « Fil de jour » et pour horaire « 20:00:00 – 20:02:00 (coupé par « Journal », sur 3:34) »
+		Et le sonore en cours a pour événement « Fil de jour » et pour horaire « 20:00:00 → 20:02:00 (coupé par « Journal », sur 3:34) »
 		Et l'avancement du sonore en cours est à « reste 1:30 avant « Journal » », à 25 %
-		Et le prochain sonore a pour événement « Journal » et pour horaire « 20:02:00 – 20:02:30 (0:30) »
+		Et le prochain sonore a pour événement « Journal » et pour horaire « 20:02:00 → 20:02:30 (0:30) »
 
 	Scénario: Un stream qu'un événement coupera a une fin, et un temps qui reste
 		Étant donné la socket d'état du binaire lecture ouverte
@@ -96,7 +96,7 @@ Fonctionnalité: Écran par défaut de l'interface
 		Et le sonore en cours sera coupé à 20:05:00 par l'événement « Flash »
 		Quand l'écran par défaut s'ouvre
 		Alors le sonore en cours est bientôt « Direct studio »
-		Et le sonore en cours a pour événement « Direct » et pour horaire « 20:00:00 – 20:05:00 (coupé par « Flash », durée inconnue) »
+		Et le sonore en cours a pour événement « Direct » et pour horaire « 20:00:00 → 20:05:00 (coupé par « Flash », durée inconnue) »
 		Et l'avancement du sonore en cours est à « reste 4:30 avant « Flash » », à 10 %
 
 	# ─── Frises (https://github.com/dascritch/machincast/issues/230) ───
@@ -192,7 +192,7 @@ Fonctionnalité: Écran par défaut de l'interface
 		Et le prochain sonore est « Jingle » dans « Fil de jour », estimé de 20:03:30 à 20:03:38, de 8 secondes, sain : <sain>
 		Quand l'écran par défaut s'ouvre
 		Alors le prochain sonore est bientôt « Jingle »
-		Et le prochain sonore a pour événement « Fil de jour » et pour horaire « 20:03:30 – 20:03:38 (0:08) »
+		Et le prochain sonore a pour événement « Fil de jour » et pour horaire « 20:03:30 → 20:03:38 (0:08) »
 		Et le prochain sonore n'a pas de ligne « Emplacement »
 		Et le prochain sonore est sain : « <affiche> »
 
@@ -208,7 +208,7 @@ Fonctionnalité: Écran par défaut de l'interface
 		Et le binaire lecture diffuse le stream « Direct studio » dans « Direct », commencé à 19:00:00, joué depuis 1800 secondes, jusqu'à la fin de son événement à 20:00:00
 		Quand l'écran par défaut s'ouvre
 		Alors le sonore en cours est bientôt « Direct studio »
-		Et le sonore en cours a pour événement « Direct » et pour horaire « 19:00:00 – 20:00:00 (fin de l'événement) »
+		Et le sonore en cours a pour événement « Direct » et pour horaire « 19:00:00 → 20:00:00 (fin de l'événement) »
 		Et l'avancement du sonore en cours est à « reste 30:00 », à 50 %
 
 	Scénario: Pour un stream sans fin d'événement, la durée et la fin sont inconnues
@@ -301,7 +301,7 @@ Fonctionnalité: Écran par défaut de l'interface
 		Quand l'écran par défaut s'ouvre
 		Alors le sonore en cours est bientôt « (sans titre) »
 		Et le sonore en cours n'a pas de ligne « Emplacement »
-		Et le clic droit sur le sonore en cours finit par « ⏮ Revenir au début de ce sonore », « ⏮ Recommencer cet événement »
+		Et le clic droit sur le sonore en cours finit par « Recommencer », « Sauter », « Insérer après ce sonore », « Couper »
 
 	# ─── Contexte du sonore (https://github.com/dascritch/machincast/issues/144) ─────
 
@@ -343,7 +343,7 @@ Fonctionnalité: Écran par défaut de l'interface
 			| lender_id   | 9        |
 		Quand l'écran par défaut s'ouvre
 		Alors l'événement à l'antenne est bientôt « Fil de jour, au nom de « Matinale », permanent »
-		Et le sonore en cours a pour événement « Fil de jour, au nom de « Matinale » » et pour horaire « 20:00:00 – 20:03:34 (3:34) »
+		Et le sonore en cours a pour événement « Fil de jour, au nom de « Matinale » » et pour horaire « 20:00:00 → 20:03:34 (3:34) »
 
 	Plan du scénario: L'événement à l'antenne dit s'il est permanent, ou sans fin prévue
 		Étant donné la socket d'état du binaire lecture ouverte
@@ -451,9 +451,9 @@ Fonctionnalité: Écran par défaut de l'interface
 		Et le prochain sonore est « Jingle » dans « Fil de jour », estimé de 20:03:30 à 20:03:38, de 8 secondes, sain : oui
 		Quand l'écran par défaut s'ouvre
 		Alors le prochain sonore est bientôt « Jingle »
-		Et le sonore en cours a pour événement « — » et pour horaire « 20:00:00 – 20:03:34 (3:34) »
+		Et le sonore en cours a pour événement « — » et pour horaire « 20:00:00 → 20:03:34 (3:34) »
 		Et l'événement à l'antenne est « — »
-		Et le prochain sonore a pour événement « Fil de jour » et pour horaire « 20:03:30 – 20:03:38 (0:08) »
+		Et le prochain sonore a pour événement « Fil de jour » et pour horaire « 20:03:30 → 20:03:38 (0:08) »
 		Et les boutons de fiche de l'onglet Antenne sont, dans l'ordre sonore en cours, son événement, prochain sonore, son événement : actif, inactif, actif, inactif
 
 	Scénario: Sans sonore, les boutons de fiche de l'onglet Antenne sont inactifs
@@ -502,10 +502,15 @@ Fonctionnalité: Écran par défaut de l'interface
 		Quand je clique sur le bouton « test_next_stream » de l'onglet Antenne
 		Alors le test du flux du prochain sonore dit bientôt « Le flux répond : du son arrive, en MPEG-1 Layer 3 (MP3) à 224 kbit/s. »
 
-	# ─── Sonores à venir (https://github.com/dascritch/machincast/issues/228) ─────
+	# ─── Le tableau des sonores (https://github.com/dascritch/machincast/issues/228, https://github.com/dascritch/machincast/issues/617) ───
 
-	Scénario: Au-dessus de l'airplay, les sonores à venir après le prochain, le plus lointain en haut
-		Étant donné la socket d'état du binaire lecture ouverte
+	Scénario: Un seul tableau, dans l'ordre du temps : les sonores à venir, le plus lointain en haut, ceux à l'antenne, puis les derniers passés
+		Étant donné les passages dans l'airplay :
+			| starts_at           | ends_at             | artist      | title         | event       | sequence | bank   | without_incident |
+			| 2026-10-16 19:50:00 | 2026-10-16 19:51:00 |             | Spot d'hier   | Fil de jour | Pub      | Spots  | non              |
+			| 2026-10-16 19:56:00 | 2026-10-16 20:00:00 | Radio       | Le titre      | Fil de jour |          |        | oui              |
+			| 2026-10-16 20:00:00 |                     | Les Gaufres | Café à minuit | Fil de jour |          | Titres |                  |
+		Et la socket d'état du binaire lecture ouverte
 		Et le binaire lecture diffuse « Café à minuit » de « Les Gaufres » dans « Fil de jour », commencé à 20:00:00, de 214,5 secondes, joué depuis 30 secondes
 		Et le prochain sonore est « Jingle » dans « Fil de jour », estimé de 20:03:30 à 20:03:38, de 8 secondes, sain : oui
 		Et les sonores à venir après le prochain sont :
@@ -515,13 +520,88 @@ Fonctionnalité: Écran par défaut de l'interface
 			| 20:07:08 | 20:30:00 | 1800  |             | Le journal | Journal     |          |        | oui  |
 		Quand l'écran par défaut s'ouvre
 		Et le sonore en cours est bientôt « Les Gaufres – Café à minuit »
+		Alors l'encart des sonores de l'onglet Antenne s'intitule « Sonores : les 5 prochains, à l'antenne, et les 10 derniers »
+		Et le tableau des sonores de l'onglet Antenne montre :
+			| ligne       | debut    | fin      | duree | artiste     | titre         | evenement   | sequence | banque | incident |
+			| à venir     | 20:07:08 | 20:30:00 | 30:00 |             | Le journal    | Journal     |          |        |          |
+			| à venir     | 20:06:38 | 20:07:08 | 0:30  |             | Spot          | Fil de jour | Pub      | Spots  | pas sain |
+			| à venir     | 20:03:38 | 20:06:38 | 3:00  | Les Gaufres | Le matin      | Fil de jour |          | Titres |          |
+			| à venir     | 20:03:30 | 20:03:38 | 0:08  |             | Jingle        | Fil de jour |          |        |          |
+			| à l'antenne | 20:00:00 | en cours |       | Les Gaufres | Café à minuit | Fil de jour |          | Titres |          |
+			| passé       | 19:56:00 | 20:00:00 | 4:00  | Radio       | Le titre      | Fil de jour |          |        |          |
+			| passé       | 19:50:00 | 19:51:00 | 1:00  |             | Spot d'hier   | Fil de jour | Pub      | Spots  | oui      |
+		Et le tableau des sonores de l'onglet Antenne ne se trie pas
+		Et seule la ligne « Café à minuit » du tableau des sonores est entourée d'un liseré rouge de 2 px
+
+	Scénario: Le tableau ne montre que les 5 prochains sonores, le prochain annoncé compris
+		Étant donné la socket d'état du binaire lecture ouverte
+		Et le binaire lecture diffuse « Café à minuit » de « Les Gaufres » dans « Fil de jour », commencé à 20:00:00, de 214,5 secondes, joué depuis 30 secondes
+		Et le prochain sonore est « Jingle » dans « Fil de jour », estimé de 20:03:30 à 20:03:38, de 8 secondes, sain : oui
+		Et les sonores à venir après le prochain sont :
+			| start    | end      | duration | artist | title    | event       | sequence | bank | healthy |
+			| 20:03:38 | 20:04:38 | 60       |        | Un       | Fil de jour |          |      | oui     |
+			| 20:04:38 | 20:05:38 | 60       |        | Deux     | Fil de jour |          |      | oui     |
+			| 20:05:38 | 20:06:38 | 60       |        | Trois    | Fil de jour |          |      | oui     |
+			| 20:06:38 | 20:07:38 | 60       |        | Quatre   | Fil de jour |          |      | oui     |
+			| 20:07:38 | 20:08:38 | 60       |        | Cinq     | Fil de jour |          |      | oui     |
+		Quand l'écran par défaut s'ouvre
 		Alors la table des sonores à venir montre :
-			| debut    | fin      | duree | artiste     | titre      | evenement   | sequence | banque | incident |
-			| 20:07:08 | 20:30:00 | 30:00 |             | Le journal | Journal     |          |        |          |
-			| 20:06:38 | 20:07:08 | 0:30  |             | Spot       | Fil de jour | Pub      | Spots  | pas sain |
-			| 20:03:38 | 20:06:38 | 3:00  | Les Gaufres | Le matin   | Fil de jour |          | Titres |          |
-		Et la table des sonores à venir a les colonnes de l'airplay, dans le même ordre
-		Et la table des sonores à venir est au-dessus de celle de l'airplay
+			| debut    | fin      | duree | artiste | titre  | evenement   | sequence | banque | incident |
+			| 20:06:38 | 20:07:38 | 1:00  |         | Quatre | Fil de jour |          |        |          |
+			| 20:05:38 | 20:06:38 | 1:00  |         | Trois  | Fil de jour |          |        |          |
+			| 20:04:38 | 20:05:38 | 1:00  |         | Deux   | Fil de jour |          |        |          |
+			| 20:03:38 | 20:04:38 | 1:00  |         | Un     | Fil de jour |          |        |          |
+			| 20:03:30 | 20:03:38 | 0:08  |         | Jingle | Fil de jour |          |        |          |
+
+	Scénario: Deux sonores à l'antenne, pendant un fondu, sont entourés d'un même liseré rouge
+		Étant donné les passages dans l'airplay :
+			| starts_at           | ends_at             | artist | title    | event       | sequence | bank | without_incident |
+			| 2026-10-16 19:56:00 | 2026-10-16 19:59:00 | Radio  | Avant    | Fil de jour |          |      | oui              |
+			| 2026-10-16 19:59:00 |                     | Radio  | Sortant  | Fil de jour |          |      |                  |
+			| 2026-10-16 20:00:00 |                     | Radio  | Entrant  | Fil de jour |          |      |                  |
+		Quand l'écran par défaut s'ouvre
+		Alors les lignes « Entrant » et « Sortant » du tableau des sonores sont entourées d'un même liseré rouge de 2 px
+
+	Scénario: Les sonores à l'antenne ne portent pas d'étiquette « LIVE », seulement le liseré rouge
+		https://github.com/dascritch/machincast/issues/674 avait ajouté un onglet « LIVE » sur le liseré de gauche ;
+		https://github.com/dascritch/machincast/pull/678 le retire : le liseré suffit.
+
+		Étant donné les passages dans l'airplay :
+			| starts_at           | ends_at             | artist | title    | event       | sequence | bank | without_incident |
+			| 2026-10-16 19:56:00 | 2026-10-16 19:59:00 | Radio  | Avant    | Fil de jour |          |      | oui              |
+			| 2026-10-16 19:59:00 |                     | Radio  | Sortant  | Fil de jour |          |      |                  |
+			| 2026-10-16 20:00:00 |                     | Radio  | Entrant  | Fil de jour |          |      |                  |
+		Quand l'écran par défaut s'ouvre
+		Alors les lignes « Entrant » et « Sortant » du tableau des sonores sont entourées d'un même liseré rouge de 2 px
+		Et aucune ligne du tableau des sonores ne porte d'étiquette « LIVE »
+
+	Scénario: Le tableau ne remonte pas avant le dernier lancement de Machin player
+		https://github.com/dascritch/machincast/issues/674 : le service arrêté ou tout juste lancé, ce qui est passé avant
+		son lancement n'est plus à l'antenne.
+
+		Étant donné les passages dans l'airplay :
+			| starts_at           | ends_at             | artist | title    | event       | sequence | bank | without_incident |
+			| 2026-10-16 19:50:00 | 2026-10-16 19:53:00 | Radio  | Hier     | Fil de jour |          |      | oui              |
+			| 2026-10-16 19:56:00 | 2026-10-16 19:59:00 | Radio  | Depuis   | Fil de jour |          |      | oui              |
+		Et Machin player lancé à 19:55:00
+		Quand l'écran par défaut s'ouvre
+		Alors les titres du tableau des sonores sont « Depuis »
+
+	Scénario: Le tableau se relit à l'arrêt du service : le sonore qui jouait n'est plus à l'antenne
+		https://github.com/dascritch/machincast/issues/674 : le tableau se relit au début et à la fin de la lecture d'un
+		sonore, à l'arrêt et au démarrage du service.
+
+		Étant donné la socket d'état du binaire lecture ouverte
+		Et le binaire lecture diffuse « Café à minuit » de « Les Gaufres » dans « Fil de jour », commencé à 20:00:00, de 214,5 secondes, joué depuis 30 secondes
+		Et les passages dans l'airplay :
+			| starts_at           | ends_at | artist      | title         | event       | sequence | bank | without_incident |
+			| 2026-10-16 20:00:00 |         | Les Gaufres | Café à minuit | Fil de jour |          |      |                  |
+		Quand l'écran par défaut s'ouvre
+		Et le sonore en cours est bientôt « Les Gaufres – Café à minuit »
+		Alors seule la ligne « Café à minuit » du tableau des sonores est entourée d'un liseré rouge de 2 px
+		Quand le passage « Café à minuit » finit à 20:00:40
+		Et le binaire lecture s'arrête
+		Alors la ligne « Café à minuit » du tableau des sonores n'est bientôt plus entourée du liseré rouge
 
 	Scénario: Les sonores à venir suivent les états publiés, et disparaissent à l'arrêt
 		Étant donné la socket d'état du binaire lecture ouverte
@@ -596,22 +676,30 @@ Fonctionnalité: Écran par défaut de l'interface
 		Quand la mémoire tampon du stream en cours contient 1,2 seconde sur 2
 		Alors la mémoire tampon du sonore en cours montre bientôt « 1,2 s sur 2 s », remplie à 60 %
 
-	Scénario: Le clic droit sur le sonore en cours propose d'abord de revenir au début du sonore ou de l'événement
-		https://github.com/dascritch/machincast/issues/366 : comme dans le menu « Diffusion », pour un début d'émission
-		raté ; puis, après un trait, son emplacement.
+	Scénario: Le clic droit sur le sonore en cours propose d'abord les sous-menus du menu « Diffusion »
+		https://github.com/dascritch/machincast/issues/366, https://github.com/dascritch/machincast/issues/530 : comme dans
+		le menu « Diffusion », recommencer, sauter, insérer après ce sonore, couper ; puis, après un trait, son
+		emplacement.
 
 		Étant donné la socket d'état du binaire lecture ouverte
 		Et le binaire lecture diffuse « Café à minuit » de « Les Gaufres » dans « Fil de jour », commencé à 20:00:00, de 214,5 secondes, joué depuis 30 secondes
 		Quand l'écran par défaut s'ouvre
 		Alors le sonore en cours est bientôt « Les Gaufres – Café à minuit »
 		Et le clic droit sur le sonore en cours propose :
-			| entrée                          | état   | infobulle         |
-			| ⏮ Revenir au début de ce sonore | active | « Café à minuit » |
-			| ⏮ Recommencer cet événement     | active | « Fil de jour »   |
-			| —                               |        |                   |
-			| Copier l'emplacement            | active |                   |
-			| Ouvrir le dossier               | active |                   |
-		Quand je choisis « ⏮ Recommencer cet événement » au clic droit sur le sonore en cours
+			| entrée                  | état   | infobulle |
+			| Recommencer             | active |           |
+			| Sauter                  | active |           |
+			| Insérer après ce sonore | active |           |
+			| Couper                  | active |           |
+			| —                       |        |           |
+			| Copier l'emplacement    | active |           |
+			| Ouvrir le dossier       | active |           |
+		Et le sous-menu « Recommencer » du clic droit sur le sonore en cours propose :
+			| entrée         | état     | infobulle                       |
+			| ce sonore      | active   | « Café à minuit »               |
+			| cette séquence | inactive | Aucune séquence à l'antenne     |
+			| cet événement  | active   | « Fil de jour »                 |
+		Quand je choisis « Recommencer › cet événement » au clic droit sur le sonore en cours
 		Alors l'écran par défaut a demandé l'interruption « restart_event »
 
 	Scénario: Sur un stream, le clic droit sur le sonore en cours ne propose pas de revenir à son début
@@ -619,12 +707,12 @@ Fonctionnalité: Écran par défaut de l'interface
 		Et le binaire lecture diffuse le stream « Direct studio » dans « Direct », commencé à 20:00:00, joué depuis 30 secondes
 		Quand l'écran par défaut s'ouvre
 		Alors le sonore en cours est bientôt « Direct studio »
-		Et le clic droit sur le sonore en cours propose :
-			| entrée                          | état     | infobulle                  |
-			| ⏮ Revenir au début de ce sonore | inactive | Un stream n'a pas de début |
-			| ⏮ Recommencer cet événement     | active   | « Direct »                 |
-			| —                               |          |                            |
-			| Copier l'URL du feed            | active   |                            |
+		Et le sous-menu « Recommencer » du clic droit sur le sonore en cours propose :
+			| entrée         | état     | infobulle                   |
+			| ce sonore      | inactive | Un stream n'a pas de début  |
+			| cette séquence | inactive | Aucune séquence à l'antenne |
+			| cet événement  | active   | « Direct »                  |
+		Et le clic droit sur le sonore en cours finit par « Copier l'URL du feed »
 
 	Scénario: Le clic droit sur un stream copie son adresse, sans dossier à ouvrir
 		Étant donné la socket d'état du binaire lecture ouverte
@@ -669,7 +757,7 @@ Fonctionnalité: Écran par défaut de l'interface
 
 	# ─── Airplay des derniers sonores (https://github.com/dascritch/machincast/issues/244) ───
 
-	Scénario: L'airplay de l'onglet Antenne montre les derniers passages, du plus récent au plus ancien, même anciens
+	Scénario: Le tableau de l'onglet Antenne montre les derniers passages, du plus récent au plus ancien, même anciens
 		Étant donné les passages dans l'airplay :
 			| starts_at           | ends_at             | artist      | title         | event       | sequence | bank   | without_incident |
 			| 2026-10-14 08:00:00 | 2026-10-14 08:03:00 | Ancien      | Avant-hier    | Fil de nuit |          |        | oui              |
@@ -678,8 +766,7 @@ Fonctionnalité: Écran par défaut de l'interface
 			| 2026-10-16 19:50:00 | 2026-10-16 19:51:00 |             | Spot          | Fil de jour | Pub      | Spots  | non              |
 			| 2026-10-16 20:00:00 |                     | Les Gaufres | Café à minuit | Fil de jour |          | Titres |                  |
 		Quand l'écran par défaut s'ouvre
-		Alors l'encart de l'airplay de l'onglet Antenne s'intitule « Airplay : les 10 derniers sonores »
-		Et la table de l'airplay montre :
+		Alors la table de l'airplay montre :
 			| debut    | fin      | duree | artiste     | titre         | evenement   | sequence | banque | incident |
 			| 20:00:00 | en cours |       | Les Gaufres | Café à minuit | Fil de jour |          | Titres |  |
 			| 19:50:00 | 19:51:00 | 1:00  |             | Spot          | Fil de jour | Pub      | Spots  | oui |
@@ -687,20 +774,19 @@ Fonctionnalité: Écran par défaut de l'interface
 			| 08:01:00 | 08:04:00 | 3:00  | Les Gaufres | Le matin      | Fil de jour |          | Titres |  |
 			| 08:00:00 | 08:03:00 | 3:00  | Ancien      | Avant-hier    | Fil de nuit |          |        |  |
 
-	Scénario: L'airplay de l'onglet Antenne s'arrête aux 10 derniers sonores
+	Scénario: Le tableau de l'onglet Antenne montre le passage en cours, puis s'arrête aux 10 derniers sonores
 		Étant donné 12 passages d'une minute dans l'airplay, « Passage 1 » à 19:48:00, le dernier en cours
 		Quand l'écran par défaut s'ouvre
-		Alors la table de l'airplay a 10 lignes, de « Passage 12 » à « Passage 3 »
+		Alors la table de l'airplay a 11 lignes, de « Passage 12 » à « Passage 2 »
 
-	Scénario: Les sonores à venir et l'airplay de l'onglet Antenne se replient, et leur repli est retenu pour le compte
+	Scénario: Le tableau des sonores de l'onglet Antenne se replie, et son repli est retenu pour le compte
 		Étant donné la socket d'état du binaire lecture ouverte
 		Quand l'écran par défaut s'ouvre
-		Alors les encarts « À venir après le prochain sonore » et « Airplay : les 10 derniers sonores » de l'onglet Antenne sont dépliés
-		Quand je clique sur le titre de l'encart « Airplay : les 10 derniers sonores » de l'onglet Antenne
-		Alors l'encart « Airplay : les 10 derniers sonores » de l'onglet Antenne est replié
+		Alors l'encart « Sonores : les 5 prochains, à l'antenne, et les 10 derniers » de l'onglet Antenne est déplié
+		Quand je clique sur le titre de l'encart « Sonores : les 5 prochains, à l'antenne, et les 10 derniers » de l'onglet Antenne
+		Alors l'encart « Sonores : les 5 prochains, à l'antenne, et les 10 derniers » de l'onglet Antenne est replié
 		Quand l'écran par défaut se ferme, puis s'ouvre de nouveau
-		Alors l'encart « Airplay : les 10 derniers sonores » de l'onglet Antenne est replié
-		Et l'encart « À venir après le prochain sonore » de l'onglet Antenne est déplié
+		Alors l'encart « Sonores : les 5 prochains, à l'antenne, et les 10 derniers » de l'onglet Antenne est replié
 
 	Scénario: L'interface est privée : l'airplay montre l'artiste et le titre, même masqués
 		Étant donné les passages dans l'airplay :
@@ -812,3 +898,33 @@ Fonctionnalité: Écran par défaut de l'interface
 			| séquence  | Pub         |
 			| banque    | Spots       |
 
+
+	# ─── L'entrée audio du sonore en cours ou du prochain (https://github.com/dascritch/machincast/issues/625) ───
+
+	Scénario: Le stream d'une entrée audio en cours montre le VU-mètre de l'entrée, à la place de la mémoire tampon
+		Étant donné l'onglet Antenne écoute la sortie « dummy », le poste voyant les entrées « alsa_input.usb-studio »
+		Et la socket d'état du binaire lecture ouverte
+		Et le binaire lecture diffuse l'entrée « Studio A » sur « alsa_input.usb-studio » dans « Direct », commencé à 20:00:00
+		Quand l'écran par défaut s'ouvre
+		Alors le sonore en cours est bientôt « Studio A »
+		Et le sonore en cours n'a pas de mémoire tampon
+		Et le VU-mètre de l'entrée du sonore en cours montre bientôt sa modulation, avec l'infobulle « Modulation de l'entrée audio alsa_input.usb-studio »
+		Et le prochain sonore n'a pas de VU-mètre d'entrée
+
+	Scénario: Le prochain sonore d'une entrée audio montre le VU-mètre de l'entrée, sans test du flux
+		Étant donné l'onglet Antenne écoute la sortie « dummy », le poste voyant les entrées « alsa_input.usb-studio »
+		Et la socket d'état du binaire lecture ouverte
+		Et le binaire lecture diffuse le stream « Direct studio » dans « Direct », commencé à 20:00:00, joué depuis 30 secondes
+		Et le prochain sonore est l'entrée « Studio A » sur « alsa_input.usb-studio » dans « Plateau »
+		Quand l'écran par défaut s'ouvre
+		Alors le prochain sonore est bientôt « Studio A »
+		Et le VU-mètre de l'entrée du prochain sonore montre bientôt sa modulation
+		Et le flux du prochain sonore ne se teste pas
+		Et le sonore en cours n'a pas de VU-mètre d'entrée
+
+	Scénario: Une entrée audio introuvable le dit à la place de son VU-mètre
+		Étant donné l'onglet Antenne écoute la sortie « pulseaudio », le poste voyant les entrées « alsa_input.pci.analog »
+		Et la socket d'état du binaire lecture ouverte
+		Et le prochain sonore est l'entrée « Studio mobile » sur « alsa_input.usb-mobile » dans « Plateau »
+		Quand l'écran par défaut s'ouvre
+		Alors à la place du VU-mètre de l'entrée du prochain sonore, l'onglet dit « Introuvable : le poste ne voit pas cette entrée audio. »

@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QPushButton
 from pytest_bdd import given, parsers, then, when
 from pytestqt.qtbot import QtBot
 
+from machincast import antenna_port
 from machincast.interface import monitor
 from machincast.interface.default_screen import DefaultScreen
 from machincast.interface.preview import PreviewWindow
@@ -72,7 +73,7 @@ def sound(interface: Context, empty_database: Connection, title: str, file: str)
 
 @given(parsers.parse("le signal de test « {signal} » sur l'antenne factice"))
 def sample_signal(monkeypatch: pytest.MonkeyPatch, signal: str) -> None:
-	monkeypatch.setattr(monitor, "DUMMY_SIGNAL", SIGNALS[signal])
+	monkeypatch.setattr(antenna_port, "DUMMY_SIGNAL", SIGNALS[signal])
 
 
 @given("un nouvel essai du port de monitoring après une demi-seconde")
@@ -80,10 +81,17 @@ def short_retry(monkeypatch: pytest.MonkeyPatch) -> None:
 	monkeypatch.setattr(monitor, "RETRY", 500)
 
 
-@then(parsers.parse("le VU-mètre de l'antenne est bientôt indisponible, avec une erreur qui commence par « {start} »"))
+@then(
+	parsers.parse(
+		"la zone du VU-mètre de l'antenne est bientôt grisée, avec une infobulle qui commence par « {start} »"
+	)
+)
 def unavailable_soon(interface: Context, qtbot: QtBot, start: str) -> None:
-	caption = home(interface).ui.monitor_state
-	qtbot.waitUntil(lambda: caption.text().startswith(start), timeout=DELAY)
+	screen = home(interface)
+	qtbot.waitUntil(
+		lambda: (not screen.ui.on_air_column.isEnabled()) and (screen.vu_meter.toolTip().startswith(start)),
+		timeout=DELAY,
+	)
 
 
 @when("je lance la pré-écoute")
@@ -137,12 +145,15 @@ def source(interface: Context, source: str) -> None:
 def state(interface: Context, qtbot: QtBot, soon: str | None, state: str, time: str | None) -> None:
 	ui = preview_window(interface).ui
 
-	def reached() -> bool:
-		return (ui.state.text() == state) and ((time is None) or (ui.time.text() == time))
+	def reached() -> None:
+		"""À l'expiration du délai, l'échec dit ce que montrait la fenêtre
+		(https://github.com/dascritch/machincast/issues/504)."""
+		shown = (ui.state.text(), ui.time.text(), ui.message.text())
+		assert (shown[0] == state) and ((time is None) or (shown[1] == time)), shown
 
 	if soon is not None:
 		qtbot.waitUntil(reached, timeout=DELAY)
-	assert reached(), (ui.state.text(), ui.time.text(), ui.message.text())
+	reached()
 
 
 @then(parsers.re(r"les commandes de la pré-écoute sont : (?P<commands>.+)"))
@@ -223,3 +234,9 @@ def without_button(interface: Context) -> None:
 		if "Pré-écoute" in button.text():
 			button_list.append(button.text())
 	assert button_list == []
+
+
+@then(parsers.re(r"la pré-écoute (?P<state>ne relève plus rien|relève son lecteur)"))
+def reading(interface: Context, state: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/627 : la fenêtre fermée arrête son minuteur."""
+	assert preview_window(interface)._reading.isActive() == (state == "relève son lecteur")

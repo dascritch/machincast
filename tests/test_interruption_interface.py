@@ -4,16 +4,25 @@ Une vraie socket d'état (machincast.player.state.StateSocket), là où l'interf
 lecture imaginaire et reçoit les demandes de l'interface. Les étapes de la fenêtre sont dans tests/interface_steps.py.
 """
 
+import logging
+import re
+
+import pytest
+import shiboken6
+from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtGui import QAction
 from PySide6.QtNetwork import QLocalSocket
 from PySide6.QtWidgets import QMenu
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
+from machincast import plugins
 from machincast.interface import interruption
+from machincast.interface.search import SearchScreen
 from machincast.interface.state import read_message
-from machincast.player.state import ADVANCE, CUT_BY_FALLBACK, CUT_BY_FEED, Request
+from machincast.player.state import ADVANCE, CUT_BY_FALLBACK, CUT_BY_FEED, INSERT, Request
 from tests.interface_steps import Connection, Context, identifier, list_, window
+from tests.menu_entries import SUBMENU, find_entry
 from tests.player_socket_steps import Player, publish
 from tests.waiting import quiet
 
@@ -167,8 +176,11 @@ def received_state(interface: Context, player: Player, qtbot: QtBot) -> None:
 	def up_to_date() -> bool:
 		every_one = True
 		for item, action in entries(interface).items():
+			# Détruites, elles se recréent à l'état reçu (https://github.com/dascritch/machincast/issues/658).
 			if not (
-				(action.isEnabled() == expected_list[item].active) and (action.toolTip() == expected_list[item].tooltip)
+				(shiboken6.isValid(action))
+				and (action.isEnabled() == expected_list[item].active)
+				and (action.toolTip() == expected_list[item].tooltip)
 			):
 				every_one = False
 				break
@@ -195,12 +207,9 @@ def next_actions(interface: Context) -> list[QAction]:
 
 @when(parsers.parse("je choisis « {entry} » au clic droit sur le prochain sonore"))
 def choose_to_next(interface: Context, entry: str) -> None:
-	action_list = []
-	for candidate in next_actions(interface):
-		if candidate.text() == entry:
-			action_list.append(candidate)
-	(action,) = action_list
-	action.trigger()
+	"""Une entrée d'un sous-menu s'écrit « sous-menu › entrée » (https://github.com/dascritch/machincast/issues/530)."""
+	menu = window(interface).home.next_menu()
+	find_entry(menu, entry).trigger()
 
 
 @when(parsers.parse("Machin player ferme sa socket d'état, juste avant que je choisisse « {entry} »"))
@@ -211,11 +220,7 @@ def closed_socket_before_choice(interface: Context, player: Player, qtbot: QtBot
 	player.socket = None
 	client = window(interface).home.client
 	qtbot.waitUntil(lambda: client._socket.state() != QLocalSocket.LocalSocketState.ConnectedState, timeout=WAITING)
-	action_list = []
-	for candidate in entries(interface).values():
-		if candidate.text() == entry:
-			action_list.append(candidate)
-	(action,) = action_list
+	action = find_entry(window(interface).broadcast_menu, entry)
 	action.setEnabled(True)
 	action.trigger()
 
@@ -227,14 +232,15 @@ def closed_socket_before_choice(interface: Context, player: Player, qtbot: QtBot
 def interruptions(interface: Context, menu: str, datatable: list[list[str]]) -> None:
 	_, *lines = datatable
 	assert menu == "Diffusion"
-	broadcast_menu = window(interface).broadcast_menu
 	obtained_list = []
-	for action in broadcast_menu.actions():
-		if action in entries(interface).values():
-			state = "inactive"
-			if action.isEnabled():
-				state = "active"
-			obtained_list.append([action.text(), state, action.toolTip()])
+	# Les sous-menus regroupés (https://github.com/dascritch/machincast/issues/530) : « sous-menu › entrée ».
+	for under in window(interface).on_air_menu.menus.values():
+		for action in under.actions():
+			if action in entries(interface).values():
+				state = "inactive"
+				if action.isEnabled():
+					state = "active"
+				obtained_list.append([f"{under.title()}{SUBMENU}{action.text()}", state, action.toolTip()])
 	line_list = []
 	for line in lines:
 		value_list = []
@@ -372,7 +378,7 @@ def choose_to_feed(interface: Context, entry: str, name: str) -> None:
 )
 def active_fallback(interface: Context, tooltip: str) -> None:
 	action = window(interface).cutoff_by_fallback
-	assert action in window(interface).broadcast_menu.actions()
+	assert action in window(interface).on_air_menu.menus["cut"].actions()
 	assert (action.text(), action.isEnabled(), action.menu(), action.toolTip()) == (
 		interruption.CUT_BY_FALLBACK,
 		True,
@@ -441,3 +447,207 @@ def feed_menu(interface: Context, name: str, datatable: list[list[str]]) -> None
 		if expected[2] == "":
 			obtained[2] = ""
 	assert obtained_list == expected_list
+
+
+# ─── Entrées détruites hors de l'interface (https://github.com/dascritch/machincast/issues/658) ───
+
+
+@when("les entrées du menu « Diffusion » sont détruites, hors de l'interface")
+def destroyed_entries(interface: Context, caplog: pytest.LogCaptureFixture) -> None:
+	"""Comme sur le poste du ticket : Qt les détruit, l'interface garde leurs enveloppes Python."""
+	caplog.set_level(logging.WARNING, logger="machincast.interface.interruption")
+	interface.destroyed = list(entries(interface).values())
+	for action in interface.destroyed:
+		action.deleteLater()
+	QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+@when("Machin player s'arrête")
+def stopping(player: Player) -> None:
+	publish(player, "stopped")
+
+
+@then("les entrées du menu « Diffusion » sont recréées, dans leurs sous-menus")
+def recreated(interface: Context) -> None:
+	on_air_menu = window(interface).on_air_menu
+	recreated_list = entries(interface)
+	assert set(recreated_list) == set(interruption.RESTARTS) | set(interruption.SKIPS) | {"event"}
+	for item, action in recreated_list.items():
+		assert shiboken6.isValid(action), item
+		assert action not in interface.destroyed
+	assert recreated_list["restart_sound"] in on_air_menu.menus["restart"].actions()
+	assert recreated_list["sound"] in on_air_menu.menus["skip"].actions()
+	assert recreated_list["event"] in on_air_menu.menus["cut"].actions()
+	assert window(interface).cutoff_by_fallback in on_air_menu.menus["cut"].actions()
+	assert not recreated_list["sound"].isEnabled()
+
+
+@then("le journal de l'interface a consigné leur destruction, avec la pile des appels")
+def destruction_logged(caplog: pytest.LogCaptureFixture) -> None:
+	# Les anciens sous-menus, que la reconstruction a fait supprimer, le sont ici : leurs entrées ne sont pas des
+	# destructions inattendues.
+	QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+	warnings = []
+	for record in caplog.records:
+		if record.name == "machincast.interface.interruption":
+			warnings.append(record.getMessage())
+	assert len(warnings) == 1, warnings
+	assert "destroyed_entries" in warnings[0], warnings[0]
+	assert ("recreated" in warnings[0]) or ("recréées" in warnings[0]), warnings[0]
+
+
+@when(
+	"les menus « Diffusion » et « Plugins », et l'entrée de « Maintenance » qui donne la lecture des sonores, sont"
+	" détruits, hors de l'interface"
+)
+def destroyed_menus(interface: Context, caplog: pytest.LogCaptureFixture) -> None:
+	"""Comme sur le poste du ticket : Qt les détruit, l'interface garde leurs enveloppes Python."""
+	caplog.set_level(logging.WARNING, logger="machincast.interface.lost")
+	shown = window(interface)
+	for element in (shown.broadcast_menu, shown.plugins_menu, shown.grant_read):
+		element.deleteLater()
+	QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+@when("l'interface a reçu deux fois l'état de Machin player, sans menu « Diffusion »")
+def received_without_menu(interface: Context, player: Player, qtbot: QtBot) -> None:
+	"""Le contrôle de la diffusion a reçu l'état publié, puis le suivant : chacun a demandé le menu détruit."""
+	control = window(interface).broadcast
+	expected = read_message(player.published)
+	qtbot.waitUntil(lambda: control._on_air == expected)
+	control.offer_interruptions(expected)
+
+
+@when("les menus « Plugins » et « Maintenance » s'ouvrent deux fois")
+def menus_opened(interface: Context) -> None:
+	"""Ce que leur ouverture relit (aboutToShow)."""
+	shown = window(interface)
+	for _time in range(2):
+		shown._fill_plugins_menu()
+		shown.broadcast.reread_grant_read()
+
+
+@then(parsers.re(r"le journal de l'interface a consigné, une fois chacun, la destruction de (?P<names>«.+»)$"))
+def menus_logged(caplog: pytest.LogCaptureFixture, names: str) -> None:
+	found = []
+	for record in caplog.records:
+		if record.name == "machincast.interface.lost":
+			found.append(record.getMessage())
+	expected = re.findall(r"« ([^»]+) »", names)
+	assert len(found) == len(expected), found
+	for message, name in zip(found, expected, strict=True):
+		assert (f"« {name} »" in message) or (f"“{name}”" in message), message
+		assert "File " in message, message
+
+
+# ─── Insérer depuis la recherche (https://github.com/dascritch/machincast/issues/675) ───
+
+KINDS = {"la séquence": ("sequences", "internal_name"), "la banque": ("banks", "internal_name")}
+
+
+@when(parsers.parse("je cherche « {text} »"))
+def search_for(interface: Context, text: str) -> None:
+	window(interface)._open_search(text)
+
+
+def _result_menu(interface: Context, name: str) -> QMenu:
+	opened = window(interface).ui.tabs.currentWidget()
+	assert isinstance(opened, SearchScreen), opened
+	rows = []
+	for row, result in enumerate(opened.results):
+		if result.name == name:
+			rows.append(row)
+	(row,) = rows
+	opened.table.selectRow(row)
+	return opened.line_menu(opened.table.visualRect(opened.model.index(row, 0)).center())
+
+
+def _insertion_entry(interface: Context, name: str) -> QAction | None:
+	found = None
+	for action in _result_menu(interface, name).actions():
+		if action.text() == "Insérer après le sonore en cours":
+			found = action
+	return found
+
+
+@when(parsers.parse("je choisis « Insérer après le sonore en cours » au clic droit sur le résultat « {name} »"))
+def insert_result(interface: Context, name: str) -> None:
+	action = _insertion_entry(interface, name)
+	assert action is not None
+	action.trigger()
+
+
+@then(
+	parsers.re(
+		r"Machin player a reçu la demande d'insérer (?P<kind>la séquence|la banque|le sonore) « (?P<name>[^»]+) »"
+	)
+)
+def insertion_received(empty_database: Connection, player: Player, qtbot: QtBot, kind: str, name: str) -> None:
+	table, column = KINDS.get(kind, ("sounds", "title"))
+	number = identifier(empty_database, table, column, name)
+	expected = Request(command=INSERT, sound=number)
+	if kind == "la séquence":
+		expected = Request(command=INSERT, sequence=number)
+	if kind == "la banque":
+		expected = Request(command=INSERT, bank=number)
+	assert _receive(player, qtbot) == [expected]
+
+
+@then(
+	parsers.parse(
+		"le clic droit sur le résultat « {name} » propose « Insérer après le sonore en cours », inactive, avec "
+		"l'infobulle « {tooltip} »"
+	)
+)
+def inactive_insertion(interface: Context, name: str, tooltip: str) -> None:
+	action = _insertion_entry(interface, name)
+	assert action is not None
+	assert (action.isEnabled(), action.toolTip()) == (False, tooltip)
+
+
+@then(parsers.parse("le clic droit sur le résultat « {name} » ne propose pas d'insérer"))
+def no_insertion(interface: Context, name: str) -> None:
+	assert _insertion_entry(interface, name) is None
+
+
+# ─── Le sous-menu « Couper » des plugins (https://github.com/dascritch/machincast/issues/473) ───
+
+
+@given(
+	parsers.parse(
+		"un plugin qui ajoute « {entry} » au sous-menu « Couper », qui fait relire la grille et annonce « {text} »"
+	)
+)
+def cut_plugin(entry: str, text: str) -> None:
+	def add(data: dict[str, object]) -> None:
+		menu = data["menu"]
+		assert isinstance(menu, QMenu)
+		grid = data["modified_grid"]
+		announce = data["announce"]
+		assert (callable(grid)) and (callable(announce))
+		previews.append(data["preview"])
+
+		def chosen(_ticked: bool = False) -> None:  # signal de Qt
+			grid()
+			announce(text)
+
+		menu.addAction(entry).triggered.connect(chosen)
+
+	plugins.active().points.subscribe("imprevu", interruption.CUT_MENU_POINT, add)
+
+
+previews: list[object] = []
+"""La pré-écoute que le sous-menu « Couper » donne au plugin, à chaque construction."""
+
+
+@then("le plugin peut ouvrir la pré-écoute d'un sonore")
+def preview_given() -> None:
+	assert previews != []
+	assert callable(previews[-1])
+	previews.clear()
+
+
+@when("la barre d'état est effacée")
+def cleared(interface: Context) -> None:
+	window(interface).statusBar().clearMessage()
+	interface.announcements.clear()

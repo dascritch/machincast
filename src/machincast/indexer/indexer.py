@@ -19,8 +19,10 @@ import threading
 import psycopg
 from psycopg.rows import TupleRow
 
+from machincast.blank_cards import BlankCards
 from machincast.configuration import SILENCE_THRESHOLD
 from machincast.i18n import _
+from machincast.indexer import queries
 from machincast.indexer.check import Report, check_sounds
 from machincast.indexer.decoding import Checker, check_file
 from machincast.indexer.directories import attach_in_waiting, index_directories, remove_outside_durations
@@ -54,6 +56,7 @@ def index(
 	stop: threading.Event | None = None,
 	silence_threshold: float = SILENCE_THRESHOLD,
 	force: bool = False,
+	blank: BlankCards | None = None,
 ) -> Report:
 	"""Parcourt les répertoires des banques, puis vérifie les sonores ; renvoie le bilan des deux étapes.
 
@@ -62,18 +65,18 @@ def index(
 
 	arret : une fois posé, l'indexation s'arrête après le fichier en cours ; le travail fait est gardé.
 	silence_threshold : seuil de silence de l'audit complet, en dB crête (https://github.com/dascritch/machincast/issues/146).
+	blank : les réglages d'un nouveau sonore, section [blank_cards] (https://github.com/dascritch/machincast/issues/667).
 	Lève OngoingIndexing si une autre indexation du même mode tourne sur la base, UnavailableDecoder si GStreamer ne
 	sait pas décoder un format.
 	"""
 	lock = LOCKS[full_audit]
 	with connection.transaction():
-		taken = connection.execute("SELECT pg_try_advisory_lock(%s)", (lock,)).fetchone()
-	assert taken is not None
-	if not taken[0]:
+		taken = queries.try_lock(connection, lock)
+	if not taken:
 		raise OngoingIndexing(ONGOING[full_audit])
 	try:
 		report = Report(full_audit=full_audit)
-		scan = index_directories(connection, report, stop)
+		scan = index_directories(connection, report, stop, blank)
 		check_sounds(
 			connection,
 			check,
@@ -91,7 +94,7 @@ def index(
 			remove_outside_durations(connection, report)
 	finally:
 		with connection.transaction():
-			connection.execute("SELECT pg_advisory_unlock(%s)", (lock,))
+			queries.unlock(connection, lock)
 	return report
 
 

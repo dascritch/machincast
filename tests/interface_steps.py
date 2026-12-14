@@ -47,7 +47,7 @@ from pytest_bdd import given, parsers, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast.clock import FixedClock
-from machincast.configuration import RETENTION, AudioOutput, Crossfades, DeadAirSettings, Interface, load
+from machincast.configuration import RETENTION, AudioOutput, Crossfades, DeadAirSettings, Interface, Intranet, load
 from machincast.database import Role, open_connection
 from machincast.interface import dialogs, indexer, version
 from machincast.interface.card import DELETE, REPORTED, Card
@@ -58,7 +58,8 @@ from machincast.interface.suggestions import Response, Shortfalls
 from machincast.interface.window import MainWindow
 from machincast.service import ABSENT, ServiceState
 from tests.categories import SCENARIO
-from tests.database_fixtures import configuration_test, sample_database_parameters
+from tests.database_fixtures import blank_cards_of, close_checked, configuration_test, sample_database_parameters
+from tests.menu_entries import find_entry
 from tests.sounds import SOUND_FILES
 
 Connection = psycopg.Connection[tuple[object, ...]]
@@ -149,10 +150,9 @@ class Context:
 	"""Textes montrés par la fenêtre de version."""
 	version_news: list[object] = field(default_factory=list)
 	"""Les nouveautés montrées par la fenêtre de version, None sans elles (https://github.com/dascritch/machincast/issues/208)."""
-	shown_news: list[object] = field(default_factory=list)
+	shown_news: list[object] = field(default_factory=list)  # Les nouveautés montrées au lancement.
 	not_started: list[tuple[str, list[str]]] = field(default_factory=list)
 	"""Les alertes d'un service démarré dont Machin player s'est arrêté aussitôt, et leurs lignes du journal."""
-	"""Les nouveautés montrées au lancement."""
 	configuration: Path | None = None
 	"""Fichier de configuration de la fenêtre : une copie de celui des tests, dans le répertoire du scénario."""
 	adjusted_preferences: Crossfades | None = None
@@ -175,6 +175,7 @@ class Context:
 	shown_dailies: list[time] = field(default_factory=list)
 	adjusted_backups: Path | None = None
 	adjusted_notes: tuple[Path | None, str | None] | None = None
+	adjusted_intranet: Intranet | None = None  # https://github.com/dascritch/machincast/issues/538
 	"""Le document et le lien de l'équipe que règlent les préférences (https://github.com/dascritch/machincast/issues/451)."""
 	"""Le répertoire des sauvegardes que règlent les préférences (https://github.com/dascritch/machincast/issues/347)."""
 	shown_backups: list[Path] = field(default_factory=list)
@@ -258,7 +259,7 @@ def interface(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Conte
 	if interface.window is not None:
 		interface.window.close()
 	if interface.connection is not None:
-		interface.connection.close()
+		close_checked(interface.connection)
 	# pytest-qt a fermé la fenêtre et demandé sa suppression (deleteLater), qui n'est faite que dans une boucle
 	# d'événements : elle se fait ici, avec celle de ce que la fenêtre emporte. Sinon, les fenêtres des scénarios qui
 	# n'attendent rien s'accumulent, et le premier scénario qui attend les supprime toutes, au détriment de son délai
@@ -378,8 +379,7 @@ def _replace_choices(interface: Context) -> None:
 		_output: AudioOutput,
 		_service: ServiceState = ABSENT,
 		kind: str = "service",
-		*,
-		configuration: Path | None = None,
+		**_keywords: object,
 	) -> Settings | None:
 		"""Les crossfades et les périphériques du scénario ; ceux qu'il ne règle pas restent ceux montrés."""
 		interface.shown_kinds.append(kind)
@@ -390,7 +390,7 @@ def _replace_choices(interface: Context) -> None:
 		interface.shown_retentions.append(shown_list.retention)
 		interface.shown_dailies.append(shown_list.daily)
 		interface.shown_backups.append(shown_list.backup_directory)
-		interface.preferences_configurations.append(configuration)
+		interface.preferences_configurations.append(_keywords.get("configuration"))  # type: ignore[arg-type]
 		interface.shown_table_rows.append(shown_list.table_rows)
 		interface.shown_clippings.append(shown_list.clipping)
 		interface.shown_icons.append(shown_list.icon)
@@ -406,6 +406,7 @@ def _replace_choices(interface: Context) -> None:
 			and (interface.adjusted_table_rows is None)
 			and (interface.adjusted_clipping is None)
 			and (interface.adjusted_icon is None)
+			and (interface.adjusted_intranet is None)
 		):
 			return None
 		on_air, preview, output = (interface.audio_settings) or ((shown_list.on_air, shown_list.preview, None))
@@ -436,6 +437,8 @@ def _replace_choices(interface: Context) -> None:
 			(interface.adjusted_daily) or (shown_list.daily),
 			(interface.adjusted_backups) or (shown_list.backup_directory),
 			*((interface.adjusted_notes) or ((shown_list.notes, shown_list.team_link))),
+			(interface.adjusted_intranet) or (shown_list.intranet),
+			shown_list.plugins,
 		)
 
 	monkeypatch.setattr(dialogs, "set_preferences", preferences)
@@ -947,6 +950,7 @@ def open_window(interface: Context, qtbot: QtBot, with_configuration: bool = Tru
 	retention = RETENTION
 	interface_settings = None
 	audio = configuration_test().audio
+	station = configuration_test().metadata.public_text
 	if with_configuration:
 		path = configuration_file(interface)
 		interface.initial_configuration = path.read_bytes()
@@ -956,6 +960,7 @@ def open_window(interface: Context, qtbot: QtBot, with_configuration: bool = Tru
 		retention = load(path).database.retention
 		interface_settings = load(path).interface
 		audio = load(path).audio
+		station = load(path).metadata.public_text
 	if not interface.active_suggestions:
 		interface_settings = dataclasses.replace((interface_settings) or (Interface()), suggestions=False)
 	audio = dataclasses.replace(audio, **interface.audio)  # type: ignore[arg-type]
@@ -970,6 +975,8 @@ def open_window(interface: Context, qtbot: QtBot, with_configuration: bool = Tru
 		interface=interface_settings,
 		retention=retention,
 		dead_air=dead_air,
+		station=station,
+		blank_cards=blank_cards_of(path),
 	)
 	interface.window.requested_detail.connect(
 		lambda category, number: interface.requests.append((SCENARIO.get(category, category), number))
@@ -1240,7 +1247,7 @@ def closing_question(interface: Context, what: str, title: str) -> None:
 def opened_folder(interface: Context, folder: str) -> None:
 	path_list = []
 	for path in NAME.findall(folder):
-		path_list.append(Path(path))
+		path_list.append(Path(interface.path(path)))
 	assert interface.opened_folders == path_list
 
 
@@ -1457,20 +1464,21 @@ def menus(interface: Context) -> list[QMenu]:
 
 
 def actions(interface: Context, menu: str) -> list[QAction]:
-	"""Les entrées d'un menu de la barre de menus, séparateurs compris, dans l'ordre."""
-	return list(named_menu(interface, menu).actions())
+	"""Les entrées montrées d'un menu de la barre de menus, séparateurs compris, dans l'ordre : une entrée cachée,
+	comme « Démarrer la diffusion » pendant la diffusion (https://github.com/dascritch/machincast/issues/530), n'en est
+	pas."""
+	shown_list = []
+	for action in named_menu(interface, menu).actions():
+		if action.isVisible():
+			shown_list.append(action)
+	return shown_list
 
 
 @when(parsers.parse("je choisis « {title} » dans le menu « {menu} »"))
 def choose_in_menu(interface: Context, title: str, menu: str) -> None:
-	"""Le menu s'ouvre d'abord, comme sous la souris : il peut relire ce qu'il propose (aboutToShow)."""
-	named_menu(interface, menu).aboutToShow.emit()
-	titled = []
-	for action in actions(interface, menu):
-		if action.text() == title:
-			titled.append(action)
-	assert len(titled) == 1, f"« {title} » absent du menu « {menu} »"
-	titled[0].trigger()
+	"""Le menu s'ouvre d'abord, comme sous la souris : il peut relire ce qu'il propose (aboutToShow). Une entrée d'un
+	sous-menu s'écrit « sous-menu › entrée »."""
+	find_entry(named_menu(interface, menu), title).trigger()
 
 
 @when(parsers.parse("j'ouvre la ligne « {name} »"))

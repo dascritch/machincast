@@ -182,7 +182,7 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Et je choisis « Préférences de l'interface… » dans le menu « Fichier »
 		Alors Machin indexer a été lancé une fois, avec « --window », « --full-audit »
 		Et la barre d'état annonce « Préférences enregistrées dans …/machincast.toml ; Machin player prendra les crossfades par défaut à son prochain démarrage. Seuil de silence changé : audit complet lancé, dans sa propre fenêtre. »
-		Et le menu « Maintenance » propose « Indexation rapide », « Statut des indexations… », « Exporter la base… »
+		Et le menu « Maintenance » propose « Indexation rapide », « Statut des indexations… », « Exporter la base… », « Espace disque… », « Éléments supprimés… », « Vérifier la grille… »
 
 	Scénario: Garder le seuil de silence ne relance pas d'audit complet
 		Étant donné le fichier de configuration de l'interface, avec :
@@ -293,7 +293,7 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Les crossfades ont leur propre page, la première (https://github.com/dascritch/machincast/issues/234).
 
 		Quand la fenêtre des préférences s'ouvre sur : granularité « tenth », maximum 5 s, début par défaut 1,5 s, fin par défaut aucune
-		Alors elle s'intitule « Paramètres du service », avec les pages « Crossfades », « Audio », « Tâches », « Sauvegarde »
+		Alors elle s'intitule « Paramètres du service », avec les pages « Crossfades », « Audio », « Tâches », « Sauvegarde », « Intranet », « Plugins »
 		Et elle montre : granularité « Au dixième de seconde », maximum « 5,0 s », début par défaut « 1,5 s », fin par défaut aucune
 		Et son maximum se règle par pas de 0,1 s, à partir de 0,1 s
 		Quand j'y choisis la granularité « À la seconde »
@@ -414,7 +414,7 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 			| casque-usb        | Casque USB    |
 			| preecoute-factice | Haut-parleurs |
 		Quand la fenêtre des préférences s'ouvre sur l'antenne « carte-1 » et la pré-écoute « preecoute-factice »
-		Alors elle s'intitule « Paramètres du service », avec les pages « Crossfades », « Audio », « Tâches », « Sauvegarde »
+		Alors elle s'intitule « Paramètres du service », avec les pages « Crossfades », « Audio », « Tâches », « Sauvegarde », « Intranet », « Plugins »
 		Et le choix de l'antenne propose :
 			| sortie         | état     |
 			| Carte 1        | active   |
@@ -624,10 +624,92 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 
 		Exemples:
 			| fenêtre                    | titre                       | pages                                       | montrés                                                        | cachés                                                                 |
-			| préférences de l'interface | Préférences de l'interface  | Crossfades et silences, Interface, Audio, Base | la granularité, le seuil de silence, la pré-écoute              | le maximum, les durées par défaut, les positions, le blanc, l'antenne, le type de sortie |
-			| paramètres du service      | Paramètres du service       | Crossfades, Audio, Tâches, Sauvegarde       | le maximum, les durées par défaut, les positions, le blanc, l'antenne, le type de sortie | la granularité, le seuil de silence, la pré-écoute              |
+			| préférences de l'interface | Préférences de l'interface  | Crossfades et silences, Interface, Audio, Base, Fiches vierges | la granularité, le seuil de silence, la pré-écoute              | le maximum, les durées par défaut, les positions, le blanc, l'antenne, le type de sortie |
+			| paramètres du service      | Paramètres du service       | Crossfades, Audio, Tâches, Sauvegarde, Intranet, Plugins | le maximum, les durées par défaut, les positions, le blanc, l'antenne, le type de sortie | la granularité, le seuil de silence, la pré-écoute              |
 
 	Scénario: Les paramètres du service rendent tels quels les réglages de l'interface qu'ils ne montrent pas
 		Quand j'ouvre la fenêtre des paramètres du service, sur une granularité « second », un seuil de silence de -55 dB et la pré-écoute « casque-usb »
 		Et je clique sur « OK » des préférences ouvertes
 		Alors les réglages rendus gardent la granularité « second », le seuil de silence de -55 dB et la pré-écoute « casque-usb »
+
+	# ─── Intranet (https://github.com/dascritch/machincast/issues/538) ───
+
+	Scénario: La page « Intranet » des paramètres du service allume le serveur, et dit l'adresse à donner
+		Étant donné le poste à l'adresse « 10.0.0.12 », sans nom de domaine interne
+		Quand la fenêtre des paramètres du service s'ouvre sur l'intranet éteint
+		Alors le port et le délai de validation de l'intranet sont grisés, et aucune adresse n'est donnée
+		Quand j'allume l'intranet sur le port 9443, avec 15 minutes pour valider une connexion
+		Alors la page « Intranet » donne aux autres postes, pour l'intranet et son API, les liens « https://10.0.0.12:9443/ »
+		Et la fenêtre donne l'intranet allumé, sur le port 9443, avec 15 minutes pour valider une connexion
+
+	Scénario: Écoutant toutes les adresses du poste, la page « Intranet » les donne en liste à puces, chacune avec son lien
+		https://github.com/dascritch/machincast/issues/604 : le nom de domaine interne, puis chaque adresse du poste.
+		Étant donné le poste « studio.radio.example », aux adresses « 10.0.0.12 » et « fd00::12 »
+		Quand la fenêtre des paramètres du service s'ouvre sur l'intranet éteint
+		Et j'allume l'intranet sur le port 9443, avec 15 minutes pour valider une connexion
+		Alors la page « Intranet » donne aux autres postes, pour l'intranet et son API, les liens « https://studio.radio.example:9443/ », « https://10.0.0.12:9443/ », « https://[fd00::12]:9443/ »
+
+	Plan du scénario: Sans le service, la page « Intranet » prévient que Machin webserver tourne en mode test, sous le compte
+		https://github.com/dascritch/machincast/issues/549 : sans son compte, ni le cloisonnement de son unité.
+		Étant donné l'unité du serveur intranet <unité>
+		Quand la fenêtre des paramètres du service s'ouvre sur l'intranet éteint
+		Alors la page « Intranet » <avertit> du mode test
+
+		Exemples:
+			| unité        | avertit      |
+			| non installée | avertit      |
+			| installée    | n'avertit pas |
+
+	Plan du scénario: La page « Intranet » dit si le serveur tourne vraiment, quel que soit son réglage
+		https://github.com/dascritch/machincast/issues/558 : un démarrage échoué ne se cache pas derrière la case cochée.
+		Étant donné le serveur intranet <état>
+		Quand la fenêtre des paramètres du service s'ouvre sur l'intranet <réglage>
+		Alors la page « Intranet » donne l'état « <dit> »
+
+		Exemples:
+			| état      | réglage | dit                           |
+			| en marche | éteint  | Serveur intranet : en marche. |
+			| arrêté    | allumé  | Serveur intranet : arrêté.    |
+
+	Plan du scénario: La page « Intranet » règle la sécurité de la première connexion, sans « Aucune validation » en production
+		https://github.com/dascritch/machincast/issues/600 : la production, c'est le serveur intranet installé en service.
+		Étant donné l'unité du serveur intranet <unité>
+		Quand la fenêtre des paramètres du service s'ouvre sur l'intranet allumé
+		Alors la première connexion est « Validation au pupitre, avec un code », parmi « Aucune validation », « Validation au pupitre », « Validation au pupitre, avec un code »
+		Et « Aucune validation » <proposée>
+		Quand je choisis la première connexion « Validation au pupitre »
+		Alors la fenêtre donne la première connexion « desk »
+
+		Exemples:
+			| unité         | proposée                                                                                   |
+			| non installée | se choisit                                                                                 |
+			| installée     | est grisée, avec l'infobulle « Impossible en production : le serveur intranet est installé en service. » |
+
+	Scénario: La page « Intranet » règle le second facteur
+		https://github.com/dascritch/machincast/issues/601
+		Quand la fenêtre des paramètres du service s'ouvre sur l'intranet allumé
+		Alors le second facteur est « Aucun », parmi « Aucun », « Application d'authentification », « Validation au pupitre »
+		Quand je choisis le second facteur « Application d'authentification »
+		Alors la fenêtre donne le second facteur « totp »
+
+	Scénario: Le second facteur s'écrit dans machincast.toml, et fait rallumer le serveur
+		Étant donné un fichier de configuration sans section [intranet]
+		Quand j'enregistre le second facteur « desk »
+		Alors le fichier règle le second facteur à « desk »
+		Et changer le second facteur fait rallumer le serveur intranet
+
+	Scénario: La sécurité de la première connexion s'écrit dans machincast.toml, et fait rallumer le serveur
+		Étant donné un fichier de configuration sans section [intranet]
+		Quand j'enregistre la première connexion « desk »
+		Alors le fichier règle la première connexion à « desk »
+		Et changer la première connexion fait rallumer le serveur intranet
+
+	Scénario: Les réglages de l'intranet s'écrivent dans machincast.toml, l'adresse d'écoute et le certificat gardés
+		Étant donné un fichier de configuration dont l'intranet écoute « 10.0.0.12 », avec un certificat donné
+		Quand j'enregistre l'intranet allumé, sur le port 9443, avec 15 minutes pour valider une connexion
+		Alors le fichier allume l'intranet sur « 10.0.0.12 », port 9443, 15 minutes pour valider, avec le même certificat
+
+	Scénario: L'intranet éteint, par défaut, ne s'écrit pas dans un fichier qui n'a pas de section [intranet]
+		Étant donné un fichier de configuration sans section [intranet]
+		Quand j'enregistre l'intranet par défaut
+		Alors le fichier n'a toujours pas de section [intranet]

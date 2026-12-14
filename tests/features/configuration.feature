@@ -146,6 +146,38 @@ Fonctionnalité: Fichier de configuration
 		Quand je charge la configuration
 		Alors le chargement échoue avec un message qui mentionne "audio.preview"
 
+	# ─── Entrées audio (https://github.com/dascritch/machincast/issues/622) ─────────────────────────
+
+	Scénario: Sans clé audio.inputs, aucune entrée audio
+		Étant donné une configuration valide où la clé "audio.inputs" est absente
+		Quand je charge la configuration
+		Alors la configuration est chargée sans erreur
+		Et elle n'a aucune entrée audio
+
+	Scénario: La clé audio.inputs donne les entrées audio, chacune son périphérique et son nom
+		Étant donné une configuration valide où la clé "audio.inputs" vaut [{device = "alsa_input.studio", name = "Studio A"}, {device = "alsa_input.mobile", name = " Studio mobile "}]
+		Quand je charge la configuration
+		Alors la configuration est chargée sans erreur
+		Et ses entrées audio sont « Studio A » sur « alsa_input.studio », « Studio mobile » sur « alsa_input.mobile »
+
+	Plan du scénario: Une entrée audio invalide est refusée
+		Étant donné une configuration valide où la clé "audio.inputs" vaut <entrees>
+		Quand je charge la configuration
+		Alors le chargement échoue avec un message qui mentionne "audio.inputs"
+		Et le message mentionne "<raison>"
+
+		Exemples:
+			| entrees                                                                                     | raison               |
+			| "alsa_input.studio"                                                                         | une liste d'entrées  |
+			| [{device = "alsa_input.studio"}]                                                            | name                 |
+			| [{device = "alsa_input.studio", name = " "}]                                                | name                 |
+			| [{device = "", name = "Studio A"}]                                                          | device               |
+			| [{device = "alsa_input.studio", name = "Studio A", volume = 3}]                             | volume               |
+			| [{device = "alsa_input.a", name = "Studio"}, {device = "alsa_input.b", name = "Studio"}]    | « Studio »           |
+			| [{device = "alsa_input.a", name = "A"}, {device = "alsa_input.a", name = "B"}]              | « alsa_input.a »     |
+			| [{device = "casque", name = "Casque"}]                                                      | pré-écoute           |
+			| [{device = "antenne", name = "Antenne"}]                                                    | antenne              |
+
 	# ─── Crossfades (https://github.com/dascritch/machincast/issues/145) ─────────────────────────
 
 	Scénario: Sans section [crossfades], les crossfades se règlent au dixième de seconde, jusqu'à 10 secondes, sans défaut
@@ -412,6 +444,59 @@ Fonctionnalité: Fichier de configuration
 			| fallback  | 1      | booléen                          |
 			| volume    | 1      | dead_air.volume                  |
 
+	Plan du scénario: La clé parameters.key, celle des secrets en base, a au moins 32 caractères
+		https://github.com/dascritch/machincast/issues/123 : elle chiffre les secrets de la table parameters.
+		Étant donné une configuration valide où la clé "parameters.key" vaut <valeur>
+		Quand je charge la configuration
+		Alors le chargement échoue avec un message qui mentionne "parameters.key"
+		Et le message mentionne "<attendu>"
+
+		Exemples:
+			| valeur  | attendu            |
+			| "court" | 32 caractères      |
+			| 12      | texte attendu      |
+
+	Scénario: La section [parameters] donne la clé des secrets, et les paramètres à importer en base
+		Étant donné un fichier de configuration valide, complété de :
+			"""
+			[parameters]
+			key = "une-cle-de-chiffrement-de-32-caracteres"
+
+			[parameters.push.rds_fm]
+			url = "https://rds.example/push"
+			attempts = 3
+
+			[parameters.push.rds_fm.secret]
+			password = "motdepasse"
+			"""
+		Quand je charge la configuration
+		Alors la clé des secrets est « une-cle-de-chiffrement-de-32-caracteres »
+		Et les paramètres à importer sont :
+			| portée | nom    | réglages      | secrets  |
+			| push   | rds_fm | url, attempts | password |
+
+	Scénario: Sans section [parameters], ni clé des secrets ni paramètre à importer
+		Étant donné une configuration valide sans section "parameters"
+		Quand je charge la configuration
+		Alors il n'y a pas de clé des secrets
+		Et les paramètres à importer sont :
+			| portée | nom | réglages | secrets |
+
+	Plan du scénario: Une section [parameters.<portée>.<nom>] mal formée est refusée
+		Étant donné un fichier de configuration valide, complété de :
+			"""
+			<section>
+			"""
+		Quand je charge la configuration
+		Alors le chargement échoue avec un message qui mentionne "<clé>"
+
+		Exemples:
+			| section                                         | clé                      |
+			| [parameters]\nnom = 1                           | parameters.nom           |
+			| [parameters.push]\nurl = "x"                    | parameters.push.url      |
+			| [parameters.push.rds_fm]\nsecret = "x"          | parameters.push.rds_fm   |
+			| [parameters.push."rds fm"]\nurl = "x"           | parameters.push.rds fm   |
+
 	Plan du scénario: Une ancienne section française est refusée, en nommant son nom anglais
 		https://github.com/dascritch/machincast/issues/357 : sections et clés sont en anglais, sans compatibilité ; les
 		installations se refont de zéro. [blancs] était l'ancien nom de [silences] (https://github.com/dascritch/machincast/issues/291).
@@ -567,3 +652,63 @@ Fonctionnalité: Fichier de configuration
 			| "musique/jingle.mp3"  |
 			| "logo"                |
 			| true                  |
+
+	# ─── Fiches vierges (https://github.com/dascritch/machincast/issues/667) ───────
+
+	Scénario: Sans section [blank_cards], une nouvelle fiche hérite, et une nouvelle banque a 2 secondes de durée minimale
+		Étant donné une configuration valide sans section "blank_cards"
+		Quand je charge la configuration
+		Alors les fiches vierges valent :
+			| clé                     | valeur     |
+			| event_hiding            | inherited  |
+			| event_end_of_list       | replay     |
+			| sequence_hiding         | inherited  |
+			| bank_mode               | sequential |
+			| bank_hiding             | inherited  |
+			| bank_silence_detection  | False      |
+			| bank_minimum_duration   | 2.0        |
+			| bank_maximum_duration   | 0.0        |
+			| sound_silence_detection | False      |
+			| sound_start_crossfade   | None       |
+			| sound_end_crossfade     | None       |
+
+	Scénario: La section [blank_cards] donne les valeurs d'une nouvelle fiche
+		Étant donné une configuration valide où la clé "blank_cards.event_hiding" vaut "hidden"
+		Et la clé "blank_cards.event_end_of_list" vaut "lend_name"
+		Et la clé "blank_cards.sequence_hiding" vaut "shown"
+		Et la clé "blank_cards.bank_mode" vaut "random"
+		Et la clé "blank_cards.bank_hiding" vaut "hidden"
+		Et la clé "blank_cards.bank_silence_detection" vaut true
+		Et la clé "blank_cards.bank_minimum_duration" vaut 5
+		Et la clé "blank_cards.bank_maximum_duration" vaut 600
+		Et la clé "blank_cards.sound_silence_detection" vaut true
+		Et la clé "blank_cards.sound_start_crossfade" vaut 1.5
+		Et la clé "blank_cards.sound_end_crossfade" vaut 0
+		Quand je charge la configuration
+		Alors les fiches vierges valent :
+			| clé                     | valeur    |
+			| event_hiding            | hidden    |
+			| event_end_of_list       | lend_name |
+			| sequence_hiding         | shown     |
+			| bank_mode               | random    |
+			| bank_hiding             | hidden    |
+			| bank_silence_detection  | True      |
+			| bank_minimum_duration   | 5.0       |
+			| bank_maximum_duration   | 600.0     |
+			| sound_silence_detection | True      |
+			| sound_start_crossfade   | 1.5       |
+			| sound_end_crossfade     | 0.0       |
+
+	Plan du scénario: Une valeur invalide des fiches vierges est refusée
+		Étant donné une configuration valide où la clé "blank_cards.<clé>" vaut <valeur>
+		Quand je charge la configuration
+		Alors le chargement échoue avec un message qui mentionne "blank_cards.<clé>"
+
+		Exemples:
+			| clé                    | valeur      |
+			| event_hiding           | "masqué"    |
+			| event_end_of_list      | "stop"      |
+			| bank_mode              | "shuffle"   |
+			| bank_silence_detection | "oui"       |
+			| bank_minimum_duration  | -1          |
+			| sound_end_crossfade    | "1,5"       |

@@ -269,6 +269,139 @@ Fonctionnalité: Interruption manuelle de l'antenne
 		Alors l'airplay montre les passages « f1 », « s1 »
 		Et le log note l'interruption manuelle « du fil musical « Continue » par le secours « Secours » »
 
+	# ─── La socket de l'intranet (https://github.com/dascritch/machincast/issues/549) ───
+	# Machin player réserve au serveur intranet une seconde socket, au même protocole ; chaque demande y nomme le compte
+	# de l'API qui la fait, que Machin player ne croit que là. Le log dit d'où vient chaque action, et qui l'a faite.
+
+	Scénario: Une coupure demandée depuis l'intranet se consigne avec le compte de l'API qui l'a faite
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et l'événement de secours « Secours », avec les sonores « s1 »
+		Et chaque sonore dure 60 secondes
+		Et la socket d'état et celle de l'intranet dans un répertoire temporaire
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 10 secondes
+		Et le serveur intranet demande, pour le compte « regie », de couper l'antenne par le secours « Secours »
+		Et la diffusion avance de 5 secondes
+		Et la diffusion s'arrête
+		Alors l'airplay montre les passages « f1 », « s1 »
+		Et le log note, depuis « intranet », par « regie », l'interruption manuelle « du fil musical « Continue » par le secours « Secours » »
+
+	Scénario: Une coupure demandée sur la socket d'état se consigne depuis l'interface, sans compte
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et l'événement de secours « Secours », avec les sonores « s1 »
+		Et chaque sonore dure 60 secondes
+		Et la socket d'état et celle de l'intranet dans un répertoire temporaire
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 10 secondes
+		Et un client de la socket d'état demande de couper l'antenne par le secours « Secours »
+		Et la diffusion avance de 5 secondes
+		Et la diffusion s'arrête
+		Alors le log note, depuis « interface », sans compte, l'interruption manuelle « du fil musical « Continue » par le secours « Secours » »
+
+	Plan du scénario: Le compte de l'API ne vient que de la socket de l'intranet, où il est obligatoire
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et chaque sonore dure 60 secondes
+		Et la socket d'état et celle de l'intranet dans un répertoire temporaire
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 10 secondes
+		Et un client de la socket <socket> demande « <demande> »
+		Et la diffusion avance de 5 secondes
+		Et la diffusion s'arrête
+		Alors l'airplay montre les passages « f1 »
+		Et le log ne note aucune interruption manuelle
+		Et le journal du binaire a signalé « <signalé> »
+
+		Exemples:
+			| socket         | demande                                                         | signalé                                                                     |
+			| de l'intranet  | {"command": "interrupt", "item": "sound"}                       | une demande de l'intranet nomme le compte qui la fait                        |
+			| de l'intranet  | {"command": "interrupt", "item": "sound", "user": "pas un nom"} | une demande de l'intranet nomme le compte qui la fait                        |
+			| d'état         | {"command": "interrupt", "item": "sound", "user": "regie"}      | le compte d'une demande ne se donne que sur la socket de l'intranet          |
+
+	# ─── La réponse à une demande de l'intranet (https://github.com/dascritch/machincast/issues/593) ───
+	# Une demande de l'intranet peut donner un identifiant ; Machin player lui répond, sur la même connexion, entre deux
+	# états : faite, ou refusée avec sa raison, en anglais, que le serveur intranet traduit. Un refus se consigne au log
+	# avec le compte, comme une demande faite.
+
+	Scénario: Une demande faite de l'intranet reçoit sa réponse
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et l'événement de secours « Secours », avec les sonores « s1 »
+		Et chaque sonore dure 60 secondes
+		Et la socket d'état et celle de l'intranet dans un répertoire temporaire
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 10 secondes
+		Et le serveur intranet demande avec l'identifiant « a1 », pour le compte « regie », de couper l'antenne par le secours « Secours »
+		Et la diffusion avance de 5 secondes
+		Alors le serveur intranet reçoit la réponse « a1 », faite
+		Quand la diffusion s'arrête
+		Alors l'airplay montre les passages « f1 », « s1 »
+
+	Scénario: Une demande refusée de l'intranet reçoit sa raison, et le refus se consigne avec le compte
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et chaque sonore dure 60 secondes
+		Et la socket d'état et celle de l'intranet dans un répertoire temporaire
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 10 secondes
+		Et le serveur intranet envoie « {"command": "interrupt", "item": "sequence", "user": "regie", "id": "b2"} »
+		Et la diffusion avance de 5 secondes
+		Alors le serveur intranet reçoit la réponse « b2 », refusée parce que « no sequence on air »
+		Et le log note, depuis « intranet », par « regie », l'alerte « interruption manuelle ignorée » : « aucune séquence à l'antenne »
+		Quand la diffusion s'arrête
+		Alors l'airplay montre les passages « f1 »
+
+	Scénario: Une demande illisible de l'intranet, qui donne son identifiant, reçoit son refus
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et chaque sonore dure 60 secondes
+		Et la socket d'état et celle de l'intranet dans un répertoire temporaire
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 10 secondes
+		Et le serveur intranet envoie « {"command": "voler", "user": "regie", "id": "c3"} »
+		Alors le serveur intranet reçoit la réponse « c3 », refusée parce que « commande inconnue : voler »
+		Quand la diffusion s'arrête
+
+	Scénario: Une demande sans identifiant ne reçoit que les états, comme celles de l'interface
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et chaque sonore dure 60 secondes
+		Et la socket d'état et celle de l'intranet dans un répertoire temporaire
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 10 secondes
+		Et le serveur intranet envoie « {"command": "interrupt", "item": "sound", "user": "regie"} »
+		Et la diffusion avance de 5 secondes
+		Et la diffusion s'arrête
+		Alors le serveur intranet n'a reçu que des états
+
+	Scénario: Le serveur intranet attend la réponse de Machin player, et en traduit la raison
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et chaque sonore dure 60 secondes
+		Et la socket d'état et celle de l'intranet dans un répertoire temporaire
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 10 secondes
+		Et le serveur intranet demande « {"command": "interrupt", "item": "sequence"} » pour le compte « regie », et attend
+		Et la diffusion avance de 5 secondes
+		Alors le serveur intranet apprend que sa demande est refusée : « aucune séquence à l'antenne »
+		Quand le serveur intranet demande « {"command": "interrupt", "item": "sound"} » pour le compte « regie », et attend
+		Et la diffusion avance de 5 secondes
+		Alors le serveur intranet apprend que sa demande est faite
+		Quand la diffusion s'arrête
+		Et le serveur intranet demande « {"command": "interrupt", "item": "sound"} » pour le compte « regie », et attend
+		Alors le serveur intranet apprend que sa demande est refusée : « Machin player ne diffuse pas »
+
+	Plan du scénario: L'identifiant d'une demande ne vient que de la socket de l'intranet, et se lit
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et chaque sonore dure 60 secondes
+		Et la socket d'état et celle de l'intranet dans un répertoire temporaire
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 10 secondes
+		Et un client de la socket <socket> demande « <demande> »
+		Et la diffusion avance de 5 secondes
+		Et la diffusion s'arrête
+		Alors le log ne note aucune interruption manuelle
+		Et le journal du binaire a signalé « <signalé> »
+
+		Exemples:
+			| socket        | demande                                                                   | signalé                                                                         |
+			| d'état        | {"command": "interrupt", "item": "sound", "id": "a1"}                     | l'identifiant d'une demande ne se donne que sur la socket de l'intranet          |
+			| de l'intranet | {"command": "interrupt", "item": "sound", "user": "regie", "id": "a 1"}   | l'identifiant d'une demande : de 1 à 64 lettres, chiffres, « _ » ou « - »         |
+
 	# ─── Avancer l'événement suivant (https://github.com/dascritch/machincast/issues/257) ───
 	# L'événement suivant, la première occurrence à venir qui prendra l'antenne, commence aussitôt, au-dessus de tout,
 	# jusqu'à sa fin prévue : à son début prévu, rien ne change. La demande nomme l'événement attendu, celui que
@@ -471,6 +604,183 @@ Fonctionnalité: Interruption manuelle de l'antenne
 		Et la diffusion s'arrête
 		Alors l'airplay montre les passages « g », « f », « g », « f »
 		Et le log note l'interruption manuelle « retour au début de l'événement « Matinale » »
+
+	# ─── Recommencer la séquence, insérer (https://github.com/dascritch/machincast/issues/530) ───
+
+	Scénario: Recommencer la séquence rejoue aussitôt son premier sonore, puis la suite de la séquence
+		Étant donné le fil musical permanent « Continue » joue les séquences « Pub » des sonores « p1 », « p2 », « p3 »
+		Et chaque sonore dure 60 secondes
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 70 secondes
+		Et je recommence la séquence
+		Et la diffusion avance de 130 secondes
+		Et la diffusion s'arrête
+		Alors l'airplay montre les passages « p1 », « p2 », « p1 », « p2 », « p3 »
+		Et le log note l'interruption manuelle « retour au début de la séquence « Pub », dans « Continue » »
+
+	Scénario: Hors d'une séquence, recommencer la séquence ne fait rien
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et chaque sonore dure 60 secondes
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 10 secondes
+		Et je recommence la séquence
+		Et la diffusion avance de 60 secondes
+		Et la diffusion s'arrête
+		Alors l'airplay montre les passages « f1 », « f2 »
+
+	Scénario: Une séquence insérée passe en entier après le sonore en cours, puis la liste reprend
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et la séquence « Annonce », hors de la grille, des sonores « a1 », « a2 »
+		Et chaque sonore dure 60 secondes
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 10 secondes
+		Et j'insère après ce sonore la séquence « Annonce »
+		Et la diffusion avance de 190 secondes
+		Et la diffusion s'arrête
+		Alors l'airplay montre les passages « f1 », « a1 », « a2 », « f2 »
+
+	Scénario: Un sonore d'une banque inséré passe après le sonore en cours, puis la liste reprend
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et la banque séquentielle « Jingles », hors de la grille, des sonores « j1 », « j2 »
+		Et chaque sonore dure 60 secondes
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 10 secondes
+		Et j'insère après ce sonore la banque « Jingles »
+		Et la diffusion avance de 130 secondes
+		Et la diffusion s'arrête
+		Alors l'airplay montre les passages « f1 », « j1 », « f2 »
+
+	Scénario: Un sonore inséré passe après le sonore en cours, puis la liste reprend
+		https://github.com/dascritch/machincast/issues/675 : un sonore, trouvé par l'onglet Recherche, s'insère comme
+		une séquence ou une banque.
+
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et la banque séquentielle « Jingles », hors de la grille, des sonores « j1 », « j2 »
+		Et chaque sonore dure 60 secondes
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 10 secondes
+		Et j'insère après ce sonore le sonore « j2 »
+		Et la diffusion avance de 130 secondes
+		Et la diffusion s'arrête
+		Alors l'airplay montre les passages « f1 », « j2 », « f2 »
+		Et le log note l'insertion manuelle « du sonore « j2 » après le sonore « f1 » »
+
+	Scénario: Un sonore inséré demandé depuis l'intranet
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et la banque séquentielle « Jingles », hors de la grille, des sonores « j1 », « j2 »
+		Et chaque sonore dure 60 secondes
+		Et la socket d'état et celle de l'intranet dans un répertoire temporaire
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 10 secondes
+		Et le serveur intranet envoie, pour le sonore « j1 », « {"command": "insert", "sound": SOUND, "user": "regie", "id": "s1"} »
+		Et la diffusion avance de 2 secondes
+		Alors le serveur intranet reçoit la réponse « s1 », faite
+		Quand la diffusion avance de 128 secondes
+		Et la diffusion s'arrête
+		Alors l'airplay montre les passages « f1 », « j1 », « f2 »
+
+	# ─── Un blanc avant ou après une insertion (https://github.com/dascritch/machincast/issues/594) ───
+	# Le blanc dure 5 secondes : le sonore qui le précède joue jusqu'au bout, sans fondu, et celui qui le suit démarre
+	# à plein volume. L'airplay ne l'enregistre pas ; le log le note avec l'insertion.
+
+	Scénario: Un blanc avant la séquence insérée
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et la séquence « Annonce », hors de la grille, des sonores « a1 », « a2 »
+		Et chaque sonore dure 60 secondes
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 10 secondes
+		Et j'insère après ce sonore la séquence « Annonce », avec un blanc avant
+		Et la diffusion avance de 200 secondes
+		Et la diffusion s'arrête
+		Alors l'airplay montre :
+			| sonore | début    | fin      | sans incident |
+			| f1     | 20:00:00 | 20:01:00 | oui           |
+			| a1     | 20:01:05 | 20:02:05 | oui           |
+			| a2     | 20:02:05 | 20:03:05 | oui           |
+			| f2     | 20:03:05 | 20:03:30 | oui           |
+		Et le log note l'insertion manuelle « de la séquence « Annonce » après le sonore « f1 », avec un blanc de 5 secondes avant »
+
+	Scénario: Un blanc après le sonore de la banque inséré
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et la banque séquentielle « Jingles », hors de la grille, des sonores « j1 », « j2 »
+		Et chaque sonore dure 60 secondes
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 10 secondes
+		Et j'insère après ce sonore la banque « Jingles », avec un blanc après
+		Et la diffusion avance de 140 secondes
+		Et la diffusion s'arrête
+		Alors l'airplay montre :
+			| sonore | début    | fin      | sans incident |
+			| f1     | 20:00:00 | 20:01:00 | oui           |
+			| j1     | 20:01:00 | 20:02:00 | oui           |
+			| f2     | 20:02:05 | 20:02:30 | oui           |
+		Et le log note l'insertion manuelle « d'un sonore de la banque « Jingles » après le sonore « f1 », avec un blanc de 5 secondes après »
+
+	Scénario: Un blanc avant et après la séquence insérée, la séquence enchaînée sans blanc
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et la séquence « Annonce », hors de la grille, des sonores « a1 », « a2 »
+		Et chaque sonore dure 60 secondes
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 10 secondes
+		Et j'insère après ce sonore la séquence « Annonce », avec un blanc avant et après
+		Et la diffusion avance de 200 secondes
+		Et la diffusion s'arrête
+		Alors l'airplay montre :
+			| sonore | début    | fin      | sans incident |
+			| f1     | 20:00:00 | 20:01:00 | oui           |
+			| a1     | 20:01:05 | 20:02:05 | oui           |
+			| a2     | 20:02:05 | 20:03:05 | oui           |
+			| f2     | 20:03:10 | 20:03:30 | oui           |
+
+	Scénario: La socket d'état annonce le blanc dans la playlist immédiate, puis pendant qu'il dure
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et la séquence « Annonce », hors de la grille, des sonores « a1 », « a2 »
+		Et chaque sonore dure 60 secondes
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 10 secondes
+		Et j'insère après ce sonore la séquence « Annonce », avec un blanc avant et après
+		Alors Machin player annonce « a1 » après un blanc de 5 secondes, à « 20:01:05 »
+		Et Machin player annonce « f2 » après un blanc de 5 secondes, à « 20:03:10 »
+		Quand la diffusion avance de 52 secondes
+		Alors Machin player annonce un blanc jusqu'à « 20:01:05 », en diffusion, sans sonore en cours
+		Quand la diffusion avance de 5 secondes
+		Alors Machin player n'annonce aucun blanc
+
+	Scénario: Une insertion avec un blanc demandée depuis l'intranet
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et la séquence « Annonce », hors de la grille, des sonores « a1 »
+		Et chaque sonore dure 60 secondes
+		Et la socket d'état et celle de l'intranet dans un répertoire temporaire
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 10 secondes
+		Et le serveur intranet envoie, pour la séquence « Annonce », « {"command": "insert", "sequence": SEQUENCE, "blank": "before", "user": "regie", "id": "d4"} »
+		Et la diffusion avance de 2 secondes
+		Alors le serveur intranet reçoit la réponse « d4 », faite
+		Et le log note l'insertion manuelle « de la séquence « Annonce » après le sonore « f1 », avec un blanc de 5 secondes avant »
+		Quand la diffusion s'arrête
+
+	Scénario: Un blanc inconnu refuse la demande d'insertion
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et la séquence « Annonce », hors de la grille, des sonores « a1 »
+		Et chaque sonore dure 60 secondes
+		Et la socket d'état et celle de l'intranet dans un répertoire temporaire
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 10 secondes
+		Et le serveur intranet envoie, pour la séquence « Annonce », « {"command": "insert", "sequence": SEQUENCE, "blank": "pendant", "user": "regie", "id": "e5"} »
+		Alors le serveur intranet reçoit la réponse « e5 », refusée parce que « le blanc d'une insertion est « before », « after » ou « both » »
+		Quand la diffusion s'arrête
+		Alors le log ne note aucune insertion manuelle
+
+	Scénario: Pendant un blanc, une insertion ne fait rien
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 »
+		Et le sonore « f1 » est à l'état « disabled »
+		Et la séquence « Annonce », hors de la grille, des sonores « a1 »
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 5 secondes
+		Et j'insère après ce sonore la séquence « Annonce »
+		Et la diffusion s'arrête
+		Alors le log ne note aucune insertion manuelle
+		Et le journal du binaire a signalé « insertion ignorée : rien à l'antenne »
 
 	Scénario: Une demande de retour au début arrive par la socket d'état
 		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »

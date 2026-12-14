@@ -22,6 +22,10 @@ Fonctionnalité: Rôles PostgreSQL et droits par binaire
 			| sequence_items   | oui  | non     | non      | non       |
 			| airplay          | oui  | oui     | non      | non       |
 			| log              | non  | oui     | non      | non       |
+			| api_users        | non  | non     | non      | non       |
+			| api_sessions     | non  | non     | non      | non       |
+			| api_browsers     | non  | non     | non      | non       |
+			| parameters       | oui  | oui     | oui      | non       |
 
 	Scénario: Droits du binaire indexation
 		https://github.com/dascritch/machincast/issues/195 : l'indexation retire d'une banque les sonores hors de ses durées.
@@ -41,6 +45,46 @@ Fonctionnalité: Rôles PostgreSQL et droits par binaire
 			| sequence_items   | non  | non     | non      | non       |
 			| airplay          | non  | non     | non      | non       |
 			| log              | non  | oui     | non      | non       |
+			| api_users        | non  | non     | non      | non       |
+			| api_sessions     | non  | non     | non      | non       |
+			| api_browsers     | non  | non     | non      | non       |
+			| parameters       | non  | non     | non      | non       |
+
+	Scénario: Droits du serveur intranet
+		https://github.com/dascritch/machincast/issues/537 : il ne fait que lire les comptes.
+		https://github.com/dascritch/machincast/issues/539 : il ouvre, valide et ferme leurs sessions, sans en supprimer.
+		https://github.com/dascritch/machincast/issues/540 : son API lit la programmation, l'airplay et le log, sans rien en écrire.
+
+		Alors le rôle "machincast_webserver" a exactement ces droits :
+			| table            | lire | inserer | modifier | supprimer |
+			| sounds           | oui  | non     | non      | non       |
+			| feeds            | oui  | non     | non      | non       |
+			| banks            | oui  | non     | non      | non       |
+			| bank_directories | oui  | non     | non      | non       |
+			| bank_sounds      | oui  | non     | non      | non       |
+			| events           | oui  | non     | non      | non       |
+			| event_items      | oui  | non     | non      | non       |
+			| event_skips      | oui  | non     | non      | non       |
+			| sequences        | oui  | non     | non      | non       |
+			| sequence_items   | oui  | non     | non      | non       |
+			| airplay          | oui  | non     | non      | non       |
+			| log              | oui  | non     | non      | non       |
+			| api_users        | oui  | non     | non      | non       |
+			| api_sessions     | oui  | oui     | oui      | non       |
+			| api_browsers     | oui  | oui     | oui      | non       |
+			| parameters       | non  | non     | non      | non       |
+
+	Plan du scénario: Seule l'interface accepte une connexion à distance, au pupitre
+		https://github.com/dascritch/machincast/issues/547 : le serveur intranet, exposé au réseau, ne modifie que les
+		colonnes de la validation d'une session, jamais son acceptation.
+		Alors le rôle "<rôle>" <verdict> modifier la colonne "<colonne>" des sessions
+
+		Exemples:
+			| rôle                 | colonne     | verdict     |
+			| machincast_webserver  | accepted_at | ne peut pas |
+			| machincast_webserver  | state       | peut        |
+			| machincast_webserver  | attempts    | peut        |
+			| machincast_interface | accepted_at | peut        |
 
 	Scénario: Droits de l'interface
 		Alors le rôle "machincast_interface" a exactement ces droits :
@@ -57,6 +101,10 @@ Fonctionnalité: Rôles PostgreSQL et droits par binaire
 			| sequence_items   | oui  | oui     | oui      | oui       |
 			| airplay          | oui  | non     | non      | non       |
 			| log              | oui  | non     | non      | non       |
+			| api_users        | oui  | oui     | oui      | oui       |
+			| api_sessions     | oui  | oui     | oui      | non       |
+			| api_browsers     | oui  | non     | non      | oui       |
+			| parameters       | oui  | oui     | oui      | oui       |
 
 	Plan du scénario: Le binaire lecture ne modifie que le champ « etat » des sonores
 		Alors le rôle "machincast_player" <verdict> modifier la colonne "<colonne>" des sonores
@@ -66,6 +114,20 @@ Fonctionnalité: Rôles PostgreSQL et droits par binaire
 			| state    | peut     |
 			| title   | ne peut pas |
 			| duration   | ne peut pas |
+
+	Plan du scénario: Le binaire lecture ne modifie de l'airplay que la fin d'un passage
+		https://github.com/dascritch/machincast/issues/674 : une ligne par passage, que la lecture finit.
+
+		Alors le rôle "<rôle>" <verdict> modifier la colonne "<colonne>" de l'airplay
+
+		Exemples:
+			| rôle                 | colonne          | verdict     |
+			| machincast_player    | ended_at         | peut        |
+			| machincast_player    | played_duration  | peut        |
+			| machincast_player    | without_incident | peut        |
+			| machincast_player    | started_at       | ne peut pas |
+			| machincast_player    | title            | ne peut pas |
+			| machincast_interface | ended_at         | ne peut pas |
 
 	Plan du scénario: L'indexation et la lecture, parmi les rôles, retrouvent le démarrage précédent d'un binaire
 		https://github.com/dascritch/machincast/issues/341 : la fonction machincast_previous_start ne rend que l'heure, le
@@ -78,18 +140,19 @@ Fonctionnalité: Rôles PostgreSQL et droits par binaire
 			| machincast_indexer   | peut        |
 			| machincast_player    | peut        |
 			| machincast_interface | ne peut pas |
+			| machincast_webserver  | ne peut pas |
 
 	Scénario: Le binaire lecture enregistre un passage complet
 		Quand le rôle "machincast_player" enregistre le début et la fin d'un passage, puis une entrée de log
-		Alors les deux lignes d'airplay et l'entrée de log sont en base
+		Alors le passage, fini, et l'entrée de log sont en base
 
 	Scénario: Supprimer un sonore depuis l'interface conserve l'airplay
 		Étant donné un passage du sonore de référence dans l'airplay
 		Quand le rôle "machincast_interface" supprime le sonore de référence
 		Alors la ligne d'airplay existe toujours, sans référence au sonore
 
-	Scénario: Le compte qui lance les tests endosse les trois rôles, sans en hériter les droits
-		Alors le compte courant peut endosser chacun des trois rôles, sans en hériter les droits
+	Scénario: Le compte qui lance les tests endosse les rôles, sans en hériter les droits
+		Alors le compte courant peut endosser chacun des rôles, sans en hériter les droits
 
 	Plan du scénario: Chaque binaire se connecte avec son propre rôle
 		Quand je me connecte à la base de test avec le rôle "<role>"
@@ -100,7 +163,8 @@ Fonctionnalité: Rôles PostgreSQL et droits par binaire
 			| machincast_player    |
 			| machincast_indexer |
 			| machincast_interface  |
+			| machincast_webserver   |
 
 	Scénario: L'annulation des migrations ne supprime pas les rôles
 		Quand j'annule toutes les migrations
-		Alors les trois rôles existent toujours
+		Alors les rôles existent toujours

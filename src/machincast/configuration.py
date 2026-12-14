@@ -3,6 +3,7 @@
 Le modèle documenté clé par clé est `machincast.exemple.toml`, à la racine du dépôt.
 """
 
+import ipaddress
 import logging
 import os
 import re
@@ -12,7 +13,8 @@ from datetime import time, timedelta
 from pathlib import Path
 from typing import Any, Literal, cast
 
-from machincast import service
+from machincast import blank_cards, service
+from machincast.blank_cards import BlankCards
 from machincast.database import SHORT_TEXT_LENGTH
 from machincast.i18n import _
 from machincast.protection import is_sound_file
@@ -73,12 +75,24 @@ VIRTUAL_OUTPUTS: tuple[AudioOutput, ...] = ("pipewire", "pulseaudio")
 
 
 @dataclass(frozen=True)
+class AudioInput:
+	"""Une entrée de carte son que MachinCast peut passer à l'antenne (https://github.com/dascritch/machincast/issues/622) :
+	son périphérique, une source de la sortie audio (nœud PipeWire, source PulseAudio ou périphérique ALSA), et son
+	nom, celui de son feed."""
+
+	device: str
+	name: str
+
+
+@dataclass(frozen=True)
 class Audio:
 	output: AudioOutput
 	device: str | None
 	"""Périphérique d'antenne ; None tant qu'il n'est pas renseigné ; FACTICE pour l'entrée « sortie factice »."""
 	preview: str
 	"""Périphérique de pré-écoute ; FACTICE pour l'entrée « sortie factice », qui désactive la pré-écoute."""
+	inputs: tuple[AudioInput, ...] = ()
+	"""Les entrées audio, [[audio.inputs]], dans l'ordre du fichier."""
 
 	def on_air(self) -> tuple[AudioOutput, str | None]:
 		"""La sortie et le périphérique où joue l'antenne : la sortie factice, sans périphérique, sur l'entrée « sortie
@@ -131,9 +145,23 @@ class Metadata:
 class Player:
 	state_socket: Path
 	"""Socket Unix d'état du binaire lecture, lue par l'interface (https://github.com/dascritch/machincast/issues/20)."""
+	intranet_socket: Path
+	"""La socket au même protocole que Machin player réserve au serveur intranet, qui y nomme le compte de l'API de
+	chaque demande (https://github.com/dascritch/machincast/issues/549)."""
 
 
 STATE_SOCKET = "lecture.sock"
+INTRANET_SOCKET = "intranet.sock"
+
+
+def default_intranet_socket(state_socket: Path | None) -> Path:
+	"""À côté de la socket d'état donnée par la configuration ; sinon dans le répertoire que le service réserve au
+	serveur intranet, quand il est installé ; sinon à côté de la socket d'état par défaut, privée au compte."""
+	if state_socket is not None:
+		return state_socket.with_name(INTRANET_SOCKET)
+	if service.intranet_runtime().is_dir():
+		return service.intranet_runtime() / INTRANET_SOCKET
+	return default_state_socket().with_name(INTRANET_SOCKET)
 
 
 def default_state_socket() -> Path:
@@ -258,6 +286,94 @@ class Backup:
 	compte, par défaut."""
 
 
+INTRANET_PORT = 8443
+INTRANET_PORTS = (1024, 65535)
+"""Un port que le compte du service ouvre sans droit particulier."""
+VALIDATION = 30
+VALIDATIONS = (1, 1440)
+SESSION = 12
+SESSIONS = (1, 720)
+"""Heures de validité d'une session validée, d'une heure à trente jours
+(https://github.com/dascritch/machincast/issues/539)."""
+"""Minutes laissées pour valider au pupitre une connexion à l'intranet, d'une minute à un jour."""
+
+
+FirstLogin = Literal["none", "desk", "desk_code"]
+"""La sécurité de la première connexion à l'intranet (https://github.com/dascritch/machincast/issues/600) : aucune
+validation, impossible en production ; validée au pupitre ; validée au pupitre, puis par le code qu'il donne."""
+FIRST_LOGINS: tuple[FirstLogin, ...] = ("none", "desk", "desk_code")
+SecondFactor = Literal["none", "totp", "desk"]
+"""Le second facteur de chaque connexion à l'intranet (https://github.com/dascritch/machincast/issues/601) : aucun ;
+le code de l'application d'authentification du compte ; la validation au pupitre."""
+SECOND_FACTORS: tuple[SecondFactor, ...] = ("none", "totp", "desk")
+
+
+@dataclass(frozen=True)
+class Intranet:
+	"""Le serveur intranet et son API, section [intranet] (https://github.com/dascritch/machincast/issues/538) : éteint
+	par défaut, il n'écoute qu'en HTTPS."""
+
+	enabled: bool = False
+	address: str = "0.0.0.0"
+	"""L'adresse d'écoute : 0.0.0.0, toutes les adresses IPv4 du poste."""
+	port: int = INTRANET_PORT
+	validation: int = VALIDATION
+	"""Minutes pour valider au pupitre une connexion (https://github.com/dascritch/machincast/issues/539)."""
+	session: int = SESSION
+	"""Heures de validité d'une session validée."""
+	certificate: Path | None = None
+	"""Le certificat TLS, au format PEM ; sans lui, Machin webserver en génère un auto-signé
+	(machincast.webserver.certificate)."""
+	key: Path | None = None
+	"""La clé privée du certificat donné, au format PEM."""
+	first_login: FirstLogin = "desk_code"
+	"""Comment la première connexion d'un navigateur, par nom et mot de passe, devient une session valide
+	(https://github.com/dascritch/machincast/issues/600)."""
+	second_factor: SecondFactor = "none"
+	"""Le second facteur de chaque connexion, même d'un navigateur connu
+	(https://github.com/dascritch/machincast/issues/601)."""
+
+
+@dataclass(frozen=True)
+class Plugins:
+	"""Les plugins, section [plugins] (https://github.com/dascritch/machincast/issues/585) : ceux qui sont activés, le
+	répertoire où les chercher (machincast.plugins.DIRECTORY sans lui), et les réglages de chacun, ses sections
+	[plugins.<nom>], que lit le plugin."""
+
+	enabled: tuple[str, ...] = ()
+	directory: Path | None = None
+	settings: dict[str, dict[str, Any]] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class ImportedParameter:
+	"""Une section [parameters.<portée>.<nom>] de machincast.toml : les réglages en clair, et ceux de sa sous-section
+	secret, que l'installation importe en base, chiffrés, avant de les retirer du fichier
+	(https://github.com/dascritch/machincast/issues/123, machincast.parameters)."""
+
+	scope: str
+	name: str
+	public: dict[str, Any]
+	secret: dict[str, Any]
+
+
+SECRET_KEY_LENGTH = 32
+"""La longueur minimale de parameters.key, la clé des secrets en base."""
+
+
+@dataclass(frozen=True)
+class Parameters:
+	"""La section [parameters] (https://github.com/dascritch/machincast/issues/123) : la clé qui chiffre les secrets de
+	la table parameters, et les paramètres à y importer."""
+
+	key: str | None = None
+	imported: tuple[ImportedParameter, ...] = ()
+
+
+PLUGIN_NAME = re.compile(r"^[_\-a-zA-Z0-9]+$")
+"""Le nom d'un plugin, celui de son répertoire (machincast.plugins.manifest.NAME)."""
+
+
 ICON_EXTENSIONS = frozenset({".svg", ".png", ".jpg", ".jpeg"})
 """Les images acceptées pour icône, quelle que soit la casse de l'extension."""
 
@@ -276,23 +392,41 @@ class Configuration:
 	interface: Interface = field(default_factory=Interface)
 	schedule: Schedule = field(default_factory=Schedule)
 	backup: Backup = field(default_factory=Backup)
+	intranet: Intranet = field(default_factory=Intranet)
+	plugins: Plugins = field(default_factory=Plugins)
+	blank_cards: BlankCards = field(default_factory=BlankCards)
+	"""Les fiches vierges, section [blank_cards] (https://github.com/dascritch/machincast/issues/667)."""
+	parameters: Parameters = field(default_factory=Parameters)
+	"""La clé des secrets en base, et les paramètres à importer (https://github.com/dascritch/machincast/issues/123)."""
 
 
 # Clés connues, par section, en anglais (https://github.com/dascritch/machincast/issues/357). Toute autre clé est
 # refusée, pour détecter les fautes de frappe.
 KEYS: dict[str, frozenset[str]] = {
 	"database": frozenset({"socket", "production", "test", "retention"}),
-	"audio": frozenset({"output", "device", "preview"}),
+	"audio": frozenset({"output", "device", "preview", "inputs"}),
 	"outputs": frozenset({"csv", "pls", "html"}),
 	"metadata": frozenset({"hide", "public_text"}),
-	"player": frozenset({"state_socket"}),
+	"player": frozenset({"state_socket", "intranet_socket"}),
 	"crossfades": frozenset({"granularity", "maximum", "start", "end", "fade_in_position", "fade_out_position"}),
 	"silences": frozenset({"threshold"}),
 	"dead_air": frozenset({"duration", "threshold", "fallback"}),
 	"interface": frozenset({"clipping", "suggestions", "icon", "table_rows", "notes", "team_link"}),
 	"schedule": frozenset({"daily"}),
 	"backup": frozenset({"directory"}),
+	"intranet": frozenset(
+		{"enabled", "address", "port", "validation", "session", "certificate", "key", "first_login", "second_factor"}
+	),
+	"plugins": frozenset({"enabled", "directory"}),
+	"blank_cards": blank_cards.KEYS,
+	"parameters": frozenset({"key"}),
 }
+"""Dans [plugins], une section [plugins.<nom>] est aussi permise : les réglages d'un plugin ; dans [parameters], une
+section [parameters.<portée>.<nom>], un paramètre à importer en base."""
+
+
+INPUT_KEYS = ("device", "name")
+"""Les clés d'une entrée de audio.inputs (https://github.com/dascritch/machincast/issues/622)."""
 
 
 OLD_SECTIONS = {
@@ -332,7 +466,8 @@ class _Player:
 			if not isinstance(content, dict):
 				raise self.error(_("[{section}] must be a section").format(section=section))
 			for key in content:
-				if key not in KEYS[section]:
+				plugin = (section in ("plugins", "parameters")) and (isinstance(content[key], dict))
+				if (key not in KEYS[section]) and (not plugin):
 					raise self.error(_("unknown key {section}.{key}").format(section=section, key=key))
 
 	def _value(self, section: str, key: str, *, mandatory: bool) -> object:
@@ -477,6 +612,31 @@ class _Player:
 			)
 		return float(value)
 
+	def blank_cards(self) -> BlankCards:
+		"""La section [blank_cards], facultative, comme toutes ses clés (https://github.com/dascritch/machincast/issues/667)."""
+		values: dict[str, Any] = {}
+		for key, possible in blank_cards.CHOICES.items():
+			chosen = self.optional_text("blank_cards", key)
+			if (chosen is not None) and (chosen not in possible):
+				raise self.error(
+					_("key blank_cards.{key}: unknown “{chosen}”, possible values: {list}").format(
+						key=key, chosen=chosen, list=", ".join(possible)
+					)
+				)
+			if chosen is not None:
+				values[key] = chosen
+		for key in blank_cards.BOOLEANS:
+			values[key] = self.optional_boolean("blank_cards", key, default=getattr(BlankCards(), key))
+		for key in (*blank_cards.DURATIONS, *blank_cards.CROSSFADES):
+			seconds = self.optional_count("blank_cards", key)
+			if (seconds is not None) and (seconds < 0):
+				raise self.error(
+					_("key blank_cards.{key}: a positive or zero number of seconds is expected").format(key=key)
+				)
+			if seconds is not None:
+				values[key] = seconds
+		return BlankCards(**values)
+
 	def crossfades(self) -> Crossfades:
 		"""La section [crossfades], facultative, comme toutes ses clés."""
 		fetched = (self.optional_text("crossfades", "granularity")) or ("tenth")
@@ -571,6 +731,180 @@ class _Player:
 				)
 		return DeadAirSettings(duration, threshold, self.optional_boolean("dead_air", "fallback", default=False))
 
+	def whole(self, section: str, key: str, default: int, bounds: tuple[int, int]) -> int:
+		"""Un nombre entier entre deux bornes comprises ; defaut sans la clé."""
+		value = self.document.get(section, {}).get(key, default)
+		minimum, maximum = bounds
+		if (isinstance(value, bool)) or (not isinstance(value, int)) or (not (minimum <= value <= maximum)):
+			raise self.error(
+				_(
+					"key {section}.{key}: a whole number from {minimum} to {maximum} is expected, “{value}” found"
+				).format(section=section, key=key, minimum=minimum, maximum=maximum, value=value)
+			)
+		return value
+
+	def intranet(self) -> Intranet:
+		"""La section [intranet], facultative, comme ses clés (https://github.com/dascritch/machincast/issues/538). Un
+		certificat donné vient avec sa clé."""
+		certificate = self.optional_path("intranet", "certificate")
+		key = self.optional_path("intranet", "key")
+		if (certificate is None) != (key is None):
+			raise self.error(_("key intranet.certificate: a certificate is given with its key, intranet.key"))
+		address = (self.optional_text("intranet", "address")) or (Intranet.address)
+		try:
+			ipaddress.ip_address(address)
+		except ValueError:
+			raise self.error(
+				_("key intranet.address: an IP address of the computer is expected, “{address}” found").format(
+					address=address
+				)
+			) from None
+		return Intranet(
+			enabled=self.optional_boolean("intranet", "enabled", default=False),
+			address=address,
+			port=self.whole("intranet", "port", INTRANET_PORT, INTRANET_PORTS),
+			validation=self.whole("intranet", "validation", VALIDATION, VALIDATIONS),
+			session=self.whole("intranet", "session", SESSION, SESSIONS),
+			certificate=certificate,
+			key=key,
+			first_login=self.first_login(),
+			second_factor=self.second_factor(),
+		)
+
+	def first_login(self) -> FirstLogin:
+		"""intranet.first_login, desk_code sans elle (https://github.com/dascritch/machincast/issues/600)."""
+		value = self.document.get("intranet", {}).get("first_login", "desk_code")
+		for known in FIRST_LOGINS:
+			if value == known:
+				return known
+		raise self.error(
+			_("key intranet.first_login: unknown “{fetched}”, possible values: {list}").format(
+				fetched=value, list=", ".join(FIRST_LOGINS)
+			)
+		)
+
+	def second_factor(self) -> SecondFactor:
+		"""intranet.second_factor, none sans elle (https://github.com/dascritch/machincast/issues/601)."""
+		value = self.document.get("intranet", {}).get("second_factor", "none")
+		for known in SECOND_FACTORS:
+			if value == known:
+				return known
+		raise self.error(
+			_("key intranet.second_factor: unknown “{fetched}”, possible values: {list}").format(
+				fetched=value, list=", ".join(SECOND_FACTORS)
+			)
+		)
+
+	def plugins(self) -> Plugins:
+		"""La section [plugins], facultative : la liste des plugins activés, des noms de plugins, une fois chacun, et
+		les réglages de chacun, une section par plugin (https://github.com/dascritch/machincast/issues/585)."""
+		content = self.document.get("plugins", {})
+		enabled = content.get("enabled", [])
+		if not isinstance(enabled, list):
+			raise self.error(_("key plugins.enabled: a list of plugin names is expected"))
+		names: list[str] = []
+		for name in enabled:
+			if (not isinstance(name, str)) or (not PLUGIN_NAME.match(name)):
+				raise self.error(_("key plugins.enabled: “{name}” is not a plugin name").format(name=name))
+			if name in names:
+				raise self.error(_("key plugins.enabled: “{name}” is given twice").format(name=name))
+			names.append(name)
+		settings: dict[str, dict[str, Any]] = {}
+		for key, value in content.items():
+			if isinstance(value, dict):
+				if not PLUGIN_NAME.match(key):
+					raise self.error(_("section [plugins.{key}]: “{key}” is not a plugin name").format(key=key))
+				settings[key] = dict(value)
+		directory = None
+		if "directory" in content:
+			directory = self.file_path("plugins", "directory")
+		return Plugins(enabled=tuple(names), directory=directory, settings=settings)
+
+	def parameters(self) -> Parameters:
+		"""La section [parameters], facultative (https://github.com/dascritch/machincast/issues/123) : la clé des
+		secrets, de SECRET_KEY_LENGTH caractères au moins, et les sections [parameters.<portée>.<nom>], chacune avec sa
+		sous-section secret, facultative."""
+		content = self.document.get("parameters", {})
+		key = None
+		if "key" in content:
+			key = self.text("parameters", "key")
+			if len(key) < SECRET_KEY_LENGTH:
+				raise self.error(
+					_("key parameters.key: {length} characters at least, {count} found").format(
+						length=SECRET_KEY_LENGTH, count=len(key)
+					)
+				)
+		imported: list[ImportedParameter] = []
+		for scope, entries in content.items():
+			if isinstance(entries, dict):
+				imported += self._scope_parameters(scope, entries)
+		return Parameters(key=key, imported=tuple(imported))
+
+	def _scope_parameters(self, scope: str, entries: dict[str, Any]) -> list[ImportedParameter]:
+		"""Les paramètres d'une portée, [parameters.<portée>] : chacun une section, au nom de lettres, de chiffres, de
+		« _ » et de « - »."""
+		if not PLUGIN_NAME.match(scope):
+			raise self.error(_("section [parameters.{scope}]: “{scope}” is not a valid name").format(scope=scope))
+		found = []
+		for name, entry in entries.items():
+			if not isinstance(entry, dict):
+				raise self.error(
+					_("key parameters.{scope}.{name}: a section [parameters.{scope}.<name>] is expected").format(
+						scope=scope, name=name
+					)
+				)
+			if not PLUGIN_NAME.match(name):
+				raise self.error(
+					_("section [parameters.{scope}.{name}]: “{name}” is not a valid name").format(
+						scope=scope, name=name
+					)
+				)
+			public = dict(entry)
+			secret = public.pop("secret", {})
+			if not isinstance(secret, dict):
+				raise self.error(
+					_("key parameters.{scope}.{name}.secret: a section is expected").format(scope=scope, name=name)
+				)
+			found.append(ImportedParameter(scope=scope, name=name, public=public, secret=dict(secret)))
+		return found
+
+	def inputs(self, on_air: str | None, preview: str) -> tuple[AudioInput, ...]:
+		"""La clé audio.inputs, facultative : une liste d'entrées, chacune un périphérique et un nom, sans les espaces
+		qui les entourent, l'un et l'autre une fois chacun, ni l'antenne ni la pré-écoute
+		(https://github.com/dascritch/machincast/issues/622)."""
+		given = self.document.get("audio", {}).get("inputs", [])
+		if not isinstance(given, list):
+			raise self.error(_("key audio.inputs: a list of inputs is expected, each with its device and its name"))
+		found: list[AudioInput] = []
+		for entry in given:
+			if not isinstance(entry, dict):
+				raise self.error(_("key audio.inputs: a list of inputs is expected, each with its device and its name"))
+			for key in entry:
+				if key not in INPUT_KEYS:
+					raise self.error(_("key audio.inputs: unknown key “{key}” in an input").format(key=key))
+			values = {}
+			for key in INPUT_KEYS:
+				value = entry.get(key)
+				if (not isinstance(value, str)) or (value.strip() == ""):
+					raise self.error(_("key audio.inputs: each input needs a non-empty “{key}”").format(key=key))
+				values[key] = value.strip()
+			audio_input = AudioInput(device=values["device"], name=values["name"])
+			for other in found:
+				if other.name == audio_input.name:
+					raise self.error(_("key audio.inputs: two inputs are named “{name}”").format(name=audio_input.name))
+				if other.device == audio_input.device:
+					raise self.error(_("key audio.inputs: “{device}” is given twice").format(device=audio_input.device))
+			if audio_input.device == preview:
+				raise self.error(
+					_("key audio.inputs: “{device}” is the pre-listen device").format(device=audio_input.device)
+				)
+			if audio_input.device == on_air:
+				raise self.error(
+					_("key audio.inputs: “{device}” is the on-air device").format(device=audio_input.device)
+				)
+			found.append(audio_input)
+		return tuple(found)
+
 	def file_path(self, section: str, key: str) -> Path:
 		"""Chemin absolu tel quel ; chemin relatif résolu depuis le répertoire du fichier de configuration."""
 		path = Path(self.text(section, key)).expanduser()
@@ -640,13 +974,18 @@ def load(path: Path | None = None) -> Configuration:
 		pls=reader.file_path("outputs", "pls"),
 		html=reader.file_path("outputs", "html"),
 	)
-	player = Player(state_socket=(reader.optional_path("player", "state_socket")) or (default_state_socket()))
+	given_socket = reader.optional_path("player", "state_socket")
+	player = Player(
+		state_socket=(given_socket) or (default_state_socket()),
+		intranet_socket=(reader.optional_path("player", "intranet_socket")) or (default_intranet_socket(given_socket)),
+	)
 	# Un fichier sonore n'est jamais écrit ni remplacé (https://github.com/dascritch/machincast/issues/96).
 	for key, value in (
 		("outputs.csv", outputs.csv),
 		("outputs.pls", outputs.pls),
 		("outputs.html", outputs.html),
 		("player.state_socket", player.state_socket),
+		("player.intranet_socket", player.intranet_socket),
 	):
 		if is_sound_file(value):
 			raise reader.error(
@@ -659,7 +998,7 @@ def load(path: Path | None = None) -> Configuration:
 	return Configuration(
 		path=path,
 		database=database,
-		audio=Audio(output=output, device=device, preview=preview),
+		audio=Audio(output=output, device=device, preview=preview, inputs=reader.inputs(device, preview)),
 		outputs=outputs,
 		metadata=Metadata(
 			hide=reader.boolean("metadata", "hide"),
@@ -679,4 +1018,8 @@ def load(path: Path | None = None) -> Configuration:
 		),
 		schedule=Schedule(daily=reader.hour("schedule", "daily", DAILY)),
 		backup=Backup(directory=(reader.optional_path("backup", "directory")) or (Path.home())),
+		intranet=reader.intranet(),
+		plugins=reader.plugins(),
+		blank_cards=reader.blank_cards(),
+		parameters=reader.parameters(),
 	)

@@ -26,9 +26,9 @@ Fonctionnalité: Colonnes des tableaux, ajustées, réordonnables, masquables et
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'appuie sur « Ctrl+F »
 		Et je tape « cafe » dans le champ de recherche
-		Alors la colonne « Type » de l'onglet « Recherche » montre « Sonore » en entier
-		Et la colonne « Nom interne » de l'onglet « Recherche » montre « Les Gaufres – Café à minuit » en entier
-		Et la dernière colonne de l'onglet « Recherche » s'étire jusqu'au bord du tableau
+		Alors la colonne « Type » de l'onglet « Recherche : cafe » montre « Sonore » en entier
+		Et la colonne « Nom interne » de l'onglet « Recherche : cafe » montre « Les Gaufres – Café à minuit » en entier
+		Et la dernière colonne de l'onglet « Recherche : cafe » s'étire jusqu'au bord du tableau
 
 	Scénario: Les colonnes d'une liste montrent leur contenu en entier, et suivent une nouvelle lecture
 		Quand la fenêtre de l'interface s'ouvre
@@ -110,7 +110,7 @@ Fonctionnalité: Colonnes des tableaux, ajustées, réordonnables, masquables et
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre l'onglet « Banques »
 		Et je décoche « Nom public » dans le menu des colonnes de l'onglet « Banques »
-		Alors les colonnes de l'onglet « Événements » sont « ⚠️ », « Nom », « Nom public », « Priorité », « Début », « Fin », « Récurrence », « Anomalie »
+		Alors les colonnes de l'onglet « Événements » sont « ⚠️ », « Nom », « Nom public », « Priorité », « Début », « Fin », « Récurrence », « Prochaine diffusion », « Anomalie »
 		Et les réglages du compte gardent la vue « liste-banques »
 		Et le fichier de configuration n'a pas changé
 
@@ -152,8 +152,12 @@ Fonctionnalité: Colonnes des tableaux, ajustées, réordonnables, masquables et
 	Scénario: Tous les tableaux de l'interface ont des colonnes déplaçables et leur menu des colonnes
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre chaque onglet et la fiche de chaque genre
+		Et je choisis « Espace disque… » dans le menu « Maintenance »
+		Et je choisis « Éléments supprimés… » dans le menu « Maintenance »
+		Et je choisis « Vérifier la grille… » dans le menu « Maintenance »
+		Et je choisis « Ouvrir l'onglet API » dans le menu « Affichage »
 		Alors chaque tableau de l'interface a des colonnes déplaçables, de largeur libre, avec le menu des colonnes de sa vue
-		Et le clic droit hors des lignes de chaque tableau de l'interface ne propose que « Exporter ce tableau… »
+		Et le clic droit hors des lignes de chaque tableau de l'interface finit par « Exporter ce tableau… », après « Couper », « Copier », « Coller » et « Tout sélectionner » dans les listes d'éléments et de sonores d'une banque, après « Copier » dans la recherche
 
 	# ─── Exporter un tableau (https://github.com/dascritch/machincast/issues/329) ───
 
@@ -193,7 +197,7 @@ Fonctionnalité: Colonnes des tableaux, ajustées, réordonnables, masquables et
 		Alors le fichier « banques.csv » contient, en UTF-8 avec BOM :
 			"""
 			⚠️;Nom;Nom public;Mode;Ne pas répéter;Répertoire
-			⚠️;Nuit;;séquentielle;non;
+			⚠️;Nuit;;ordre descendant du tableau des sonores;non;
 			"""
 
 	Scénario: Le clic droit sur une ligne propose ses entrées, puis « Exporter ce tableau… »

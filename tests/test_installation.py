@@ -1,7 +1,9 @@
 """Étapes des scénarios de vérification de l'installation (https://github.com/dascritch/machincast/issues/40)."""
 
 import grp
+import json
 import os
+import pty
 import pwd
 import re
 import shutil
@@ -10,6 +12,7 @@ import sys
 from collections.abc import Iterator
 from pathlib import Path
 from types import SimpleNamespace
+from xml.etree import ElementTree
 
 import dukpy
 import gi
@@ -19,7 +22,7 @@ from PySide6.QtGui import QColor, QIcon, QImage
 from PySide6.QtWidgets import QApplication
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from machincast import access, installation, service
+from machincast import access, installation, power_save, service
 from machincast import log as log_directory
 from machincast.audio import Plugin
 from machincast.configuration import PROJECT_DIRECTORY, AudioOutput
@@ -47,6 +50,7 @@ from machincast.installation import (
 )
 from machincast.interface.application import application
 from machincast.protection import SOUND_EXTENSIONS
+from machincast.webserver import __main__ as intranet_server
 from tests.database_fixtures import (
 	configuration_test,
 	sample_configuration_path,
@@ -245,17 +249,28 @@ def launch_without_database(tmp_path: Path, action: str) -> subprocess.Completed
 	parsers.re(
 		r"je lance « python -m machincast.installation (?P<action>[a-z-]+) » avec une configuration sur la sortie"
 		r" « (?P<output>[^»]+) », l'antenne (?:« (?P<on_air>[^»]+) »|non renseignée)"
+		r"(?:, et les entrées (?P<inputs>«.+»))?$"
 	),
 	target_fixture="command",
 )
-def launch_on_on_air(tmp_path: Path, action: str, output: str, on_air: str | None) -> subprocess.CompletedProcess[str]:
-	"""https://github.com/dascritch/machincast/issues/339"""
+def launch_on_on_air(
+	tmp_path: Path, action: str, output: str, on_air: str | None, inputs: str | None
+) -> subprocess.CompletedProcess[str]:
+	"""https://github.com/dascritch/machincast/issues/339 ; les entrées audio,
+	https://github.com/dascritch/machincast/issues/622."""
 	document = tomlkit.parse(sample_configuration_path().read_text(encoding="utf-8"))
 	audio = document["audio"]
 	assert isinstance(audio, tomlkit.items.Table)
 	audio["output"] = output
 	if on_air is not None:
 		audio["device"] = on_air
+	if inputs is not None:
+		entries = tomlkit.array()
+		for index, device in enumerate(re.findall(r"« ([^»]+) »", inputs)):
+			entry = tomlkit.inline_table()
+			entry.update({"device": device, "name": f"Entrée {index + 1}"})
+			entries.append(entry)
+		audio["inputs"] = entries
 	configuration = tmp_path / "antenne.toml"
 	configuration.write_text(tomlkit.dumps(document), encoding="utf-8")
 	return launch(action, configuration)
@@ -361,7 +376,7 @@ def unit_section(command: subprocess.CompletedProcess[str], name: str, datatable
 	assert _section(command.stdout, name) == _expected(rows, replacements), command.stdout
 
 
-@then(parsers.re(r"« systemd-analyze verify » accepte ensemble (?P<names>« [^»]+ »(?:, « [^»]+ »)* et « [^»]+ »)"))
+@then(parsers.re(r"« systemd-analyze verify » accepte (?:ensemble )?(?P<names>« [^»]+ »(?:(?:, | et )« [^»]+ »)*)"))
 def accepted_units(tmp_path: Path, names: str) -> None:
 	"""Des unités qui se nomment l'une l'autre se vérifient ensemble."""
 	files = []
@@ -400,7 +415,8 @@ var polkit = {
 	addRule: function (rule) { this.rules.push(rule); }
 };
 var action = {id: dukpy.action, lookup: function (key) { return {unit: dukpy.unit, verb: dukpy.verb}[key]; }};
-var subject = {user: dukpy.user, local: true, active: true};
+var subject = {user: dukpy.user, local: true, active: true,
+	isInGroup: function (group) { return dukpy.groups.indexOf(group) >= 0; }};
 """
 """Ce que polkit donne à une règle : polkit.addRule, et une action sur une unité. En ES5, comme le moteur de polkitd,
 Duktape, que dukpy embarque (https://github.com/dascritch/machincast/issues/470)."""
@@ -422,6 +438,7 @@ answer;
 	parsers.re(
 		r"la règle polkit répond (?:« (?P<response>[^»]+) »|rien) à l'action « (?P<action>[^»]+) »"
 		r"(?: sur « (?P<unit>[^»]+) », verbe « (?P<verb>[^»]+) »)?, pour (?P<who>le compte|un autre compte)"
+		r"(?P<administrator>, administrateur)?$"
 	)
 )
 def polkit_response(
@@ -431,20 +448,44 @@ def polkit_response(
 	unit: str | None,
 	verb: str | None,
 	who: str,
+	administrator: str | None,
 ) -> None:
-	"""Une action sur une unité (systemd1), ou sans unité (login1, https://github.com/dascritch/machincast/issues/448)."""
+	"""Une action sur une unité (systemd1), ou sans unité (login1, https://github.com/dascritch/machincast/issues/448) ;
+	administrateur, le compte est du groupe sudo (https://github.com/dascritch/machincast/issues/558)."""
 	assert command.returncode == 0, command.stderr
 	user = _account()[0]
 	if who == "un autre compte":
 		user = f"autre-que-{user}"
+	groups = [user]
+	if administrator is not None:
+		groups.append("sudo")
 	answer = dukpy.evaljs(
 		[POLKIT_SIMULATOR, command.stdout, POLKIT_ANSWER],
 		action=action,
 		unit=(unit) or (""),
 		verb=(verb) or (""),
 		user=user,
+		groups=groups,
 	)
 	assert answer == ((response) or ("rien")), answer
+
+
+@then(parsers.parse("la politique polkit déclare l'action « {action} », « {default} » pour toute session"))
+def polkit_policy(command: subprocess.CompletedProcess[str], action: str, default: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/603"""
+	assert command.returncode == 0, command.stderr
+	assert command.stdout.startswith('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE policyconfig PUBLIC')
+	root = ElementTree.fromstring(command.stdout)
+	assert root.tag == "policyconfig"
+	(declared,) = root.findall("action")
+	assert declared.get("id") == action
+	assert declared.findtext("message") != ""
+	defaults = declared.find("defaults")
+	assert defaults is not None
+	found = []
+	for key in ("allow_any", "allow_inactive", "allow_active"):
+		found.append(defaults.findtext(key))
+	assert found == [default, default, default]
 
 
 @then("l'unité de machincast.installation est celle de « Machin logs »")
@@ -509,6 +550,21 @@ def sh_task_names() -> None:
 		assert expected in install, expected
 
 
+@then("install.sh installe l'unité du serveur intranet, l'active, et la retire avec le service")
+def sh_intranet() -> None:
+	"""https://github.com/dascritch/machincast/issues/538 : l'unité tient Machin webserver éteint pour un arrêt voulu."""
+	assert installation.INTRANET_DISABLED == intranet_server.DISABLED_CODE
+	install = (PROJECT_DIRECTORY / "install.sh").read_text(encoding="utf-8")
+	for expected in (
+		f'UNITE_INTRANET="{service.INTRANET_UNIT}"',
+		'"intranet-unit:${FICHIER_UNITE_INTRANET}"',
+		'executer sudo systemctl enable "${UNITE_INTRANET}"',
+		'for unite in "${UNITE_INTRANET}" "${UNITE}"',
+		'"${FICHIER_UNITE}" "${FICHIER_UNITE_INTRANET}"',
+	):
+		assert expected in install, expected
+
+
 @then("install.sh, avec --no-timers, n'installe aucun minuteur et retire ceux d'avant")
 def sh_no_timers() -> None:
 	install = (PROJECT_DIRECTORY / "install.sh").read_text(encoding="utf-8")
@@ -545,10 +601,47 @@ def sh_old_purge() -> None:
 	assert "retirer_ancienne_purge" in _function(install, "retirer_service")
 
 
+@then(parsers.parse("l'unité de la commande a, dans la section « {name} », entre autres :"))
+def command_section(command: subprocess.CompletedProcess[str], name: str, datatable: list[list[str]]) -> None:
+	_headers, *rows = datatable
+	_among(_section(command.stdout, name), _expected(rows))
+
+
 @then(parsers.parse("l'unité a, dans la section « {name} », entre autres :"))
 def written_section(written_list: tuple[str, str], name: str, datatable: list[list[str]]) -> None:
 	_headers, *rows = datatable
 	_among(_section(written_list[0], name), _expected(rows))
+
+
+@then(
+	"sa sortie a, hors commentaires, les lignes, puis la liste des fichiers créés, au compte de MachinCast et au groupe"
+	" du service, en 0660, lisible du serveur intranet :"
+)
+def lines_then_created_files(
+	command: subprocess.CompletedProcess[str], datatable: list[list[str]], created_files_list: Path
+) -> None:
+	"""La liste des fichiers créés (https://github.com/dascritch/machincast/issues/652) : celle qu'imposent les tests."""
+	account = pwd.getpwuid(os.getuid()).pw_name
+	listing = [
+		[f"f {created_files_list} 0660 {account} machincast -"],
+		[f"a+ {created_files_list} - - - - u:machincast-webserver:r--"],
+	]
+	lines_without_comments(command, [*datatable, *listing])
+
+
+@then("sa sortie contient, hors commentaires, dans l'ordre, les lignes :")
+def lines_contained_without_comments(command: subprocess.CompletedProcess[str], datatable: list[list[str]]) -> None:
+	"""Les lignes, dans l'ordre, parmi d'autres : le script de session a aussi l'invite
+	(https://github.com/dascritch/machincast/issues/707)."""
+	_headers, *rows = datatable
+	found = []
+	for line in command.stdout.splitlines():
+		if (line.strip()) and (not line.lstrip().startswith("#")):
+			found.append(line.strip())
+	position = 0
+	for (row,) in rows:
+		assert row.strip() in found[position:], row
+		position = found.index(row.strip(), position) + 1
 
 
 @then("sa sortie a, hors commentaires, les lignes :")
@@ -564,15 +657,16 @@ def lines_without_comments(command: subprocess.CompletedProcess[str], datatable:
 	assert found == expected, command.stdout
 
 
-@then(parsers.re(r"le fragment WirePlumber désactive (?:le nœud « (?P<node>[^»]+) »|aucun nœud)"))
-def disabled_nodes(command: subprocess.CompletedProcess[str], node: str | None) -> None:
-	"""https://github.com/dascritch/machincast/issues/381"""
+@then(parsers.re(r"le fragment WirePlumber désactive (?:(?:le nœud|les nœuds) (?P<nodes>«.+»)|aucun nœud)$"))
+def disabled_nodes(command: subprocess.CompletedProcess[str], nodes: str | None) -> None:
+	"""https://github.com/dascritch/machincast/issues/381 ; les entrées audio,
+	https://github.com/dascritch/machincast/issues/622."""
 	names = re.findall(r'node\.name = "([^"]*)"', command.stdout)
 	expected = []
-	if node is not None:
-		expected.append(node)
+	if nodes is not None:
+		expected = re.findall(r"« ([^»]+) »", nodes)
 	assert names == expected, command.stdout
-	assert ("node.disabled = true" in command.stdout) == (node is not None), command.stdout
+	assert ("node.disabled = true" in command.stdout) == (nodes is not None), command.stdout
 
 
 def _function(text: str, name: str) -> str:
@@ -587,12 +681,17 @@ def sh_service_names() -> None:
 		f'COMPTE_SERVICE="{SERVICE_ACCOUNT}"',
 		f'DOSSIER_DU_COMPTE_SERVICE="{SERVICE_STATE}"',
 		f'DOSSIER_D_EXECUTION_SERVICE="{SERVICE_RUNTIME}"',
+		f'COMPTE_INTRANET="{installation.INTRANET_ACCOUNT}"',
+		f'DOSSIER_D_EXECUTION_INTRANET="{installation.INTRANET_RUNTIME}"',
 		f'DOSSIER_DES_LOGS="{log_directory.DIRECTORY}"',
 		f'UNITE="{UNIT}"',
 		f'UNITE_PIPEWIRE="{PIPEWIRE_UNIT}"',
 		f'UNITE_WIREPLUMBER="{WIREPLUMBER_UNIT}"',
 		f'DOSSIER_WIREPLUMBER_SERVICE="{installation.SERVICE_WIREPLUMBER.parent}"',
 		f'/{installation.WIREPLUMBER_FRAGMENT}"',
+		f'FICHIER_MODPROBE="{power_save.MODPROBE}"',
+		f'FICHIER_USB="{power_save.USB_RULE}"',
+		f'FICHIER_POLITIQUE="{installation.POLICY_FILE}"',
 	):
 		assert expected in install, expected
 
@@ -604,6 +703,7 @@ def sh_service_files(datatable: list[list[str]]) -> None:
 	installing = (
 		_function(install, "installer_service")
 		+ _function(install, "proteger_le_poste")
+		+ _function(install, "garder_les_cartes_eveillees")
 		+ _function(install, "installer_minuteurs")
 	)
 	checking = _function(install, "fichiers_du_service_perimes")
@@ -664,7 +764,8 @@ def sh_welcome(directory: str, group: str, mode: str) -> None:
 
 @then(parsers.parse("la règle ne concerne que le compte « {name} »"))
 def count_rule(written_list: tuple[str, str], name: str) -> None:
-	assert re.findall(r'subject\.user == "([^"]+)"', written_list[1]) == [name]
+	# Ses services, et les paramètres du service (https://github.com/dascritch/machincast/issues/603).
+	assert set(re.findall(r'subject\.user == "([^"]+)"', written_list[1])) == {name}
 
 
 # ─── Raccourci et icône de l'interface (https://github.com/dascritch/machincast/issues/62) ─────
@@ -935,11 +1036,15 @@ def _protection() -> str:
 # ─── Réimportation d'une sauvegarde à la création de la base (https://github.com/dascritch/machincast/issues/347) ───
 
 REIMPORT_FUNCTIONS = (
+	"choisir_couleurs",
 	"info",
+	"annonce",
 	"avertissement",
 	"echec",
 	"executer",
 	"graphique",
+	"peut_demander",
+	"interroger",
 	"en_terminal",
 	"demander_reimportation",
 	"choisir_sauvegarde",
@@ -1026,6 +1131,7 @@ def _propose(reimport: SimpleNamespace) -> None:
 		f'. "{PROJECT_DIRECTORY / "bin" / "i18n.bash"}"',
 		f'charger_messages "{PROJECT_DIRECTORY}"',
 		"SIMULATION=false",
+		"VERBEUX=false",
 		f'VENV="{reimport.venv}"',
 		f'CONFIGURATION="{reimport.tmp / "machincast.toml"}"',
 	]
@@ -1033,6 +1139,7 @@ def _propose(reimport: SimpleNamespace) -> None:
 		lines.append(f'{name}="{value}"')
 	for function in REIMPORT_FUNCTIONS:
 		lines.append(_function(install, function) + "\n}")
+	lines.append("choisir_couleurs")
 	lines.append(f"en_terminal() {{ {reimport.terminal}; }}")
 	lines.append("reimporter_une_sauvegarde")
 	reimport.result = subprocess.run(
@@ -1130,3 +1237,595 @@ def sh_reimport_place() -> None:
 	analysis = _function(install, "principal")
 	assert "--restore)" in analysis
 	assert "--no-restore) REIMPORTER=non ;;" in analysis
+
+
+def _run_shell(reimport: SimpleNamespace, *calls: str) -> None:
+	"""Les fonctions d'install.sh, lancées seules, avec les variables et l'environnement du scénario."""
+	install = (PROJECT_DIRECTORY / "install.sh").read_text(encoding="utf-8")
+	lines = [
+		"set -uo pipefail",
+		f'. "{PROJECT_DIRECTORY / "bin" / "i18n.bash"}"',
+		f'charger_messages "{PROJECT_DIRECTORY}"',
+		"SIMULATION=false",
+		"VERBEUX=false",
+	]
+	for name, value in reimport.variables.items():
+		lines.append(f'{name}="{value}"')
+	for function in REIMPORT_FUNCTIONS:
+		lines.append(_function(install, function) + "\n}")
+	lines.append("choisir_couleurs")
+	lines.append(f"en_terminal() {{ {reimport.terminal}; }}")
+	lines.extend(calls)
+	reimport.result = subprocess.run(
+		["bash", "-c", "\n".join(lines)],
+		input=reimport.answers,
+		capture_output=True,
+		text=True,
+		timeout=10,
+		env=reimport.environment,
+		check=False,
+	)
+
+
+@given(parsers.parse("install.sh avec VERBEUX={verbose} et SIMULATION={simulation}"))
+def with_verbosity(reimport: SimpleNamespace, verbose: str, simulation: str) -> None:
+	reimport.variables["VERBEUX"] = verbose
+	reimport.variables["SIMULATION"] = simulation
+
+
+@given("install.sh avec les couleurs forcées")
+def forced_colors(reimport: SimpleNamespace) -> None:
+	reimport.environment["FORCE_COLOR"] = "1"
+
+
+@given("install.sh sans terminal")
+def without_terminal(reimport: SimpleNamespace) -> None:
+	reimport.environment.pop("FORCE_COLOR", None)
+
+
+@given("install.sh avec NO_COLOR et les couleurs forcées")
+def no_color(reimport: SimpleNamespace) -> None:
+	reimport.environment["FORCE_COLOR"] = "1"
+	reimport.environment["NO_COLOR"] = "1"
+
+
+@given("une connexion ssh")
+def over_ssh(reimport: SimpleNamespace) -> None:
+	reimport.environment["SSH_CONNECTION"] = "192.0.2.1 50000 192.0.2.2 22"
+
+
+@when("install.sh écrit une information technique, une annonce et un avertissement")
+def writes_levels(reimport: SimpleNamespace) -> None:
+	_run_shell(reimport, "info 'technical line'", "annonce 'plain line'", "avertissement 'warning line'")
+
+
+@when(parsers.parse("install.sh échoue avec « {text} »"))
+def fails_with(reimport: SimpleNamespace, text: str) -> None:
+	previous = reimport.result
+	_run_shell(reimport, f"echec '{text}'")
+	if previous is not None:
+		reimport.result = subprocess.CompletedProcess(
+			reimport.result.args,
+			reimport.result.returncode,
+			previous.stdout + reimport.result.stdout,
+			previous.stderr + reimport.result.stderr,
+		)
+
+
+@when(parsers.re(r"install.sh pose la question « (?P<question>[^»]+) », et que je réponds « (?P<answer>[^»]*) »$"))
+def asks_answered(reimport: SimpleNamespace, question: str, answer: str) -> None:
+	reimport.answers = answer + "\n"
+	_run_shell(reimport, f"if interroger '{question}' n; then echo oui; else echo non; fi")
+
+
+@when(parsers.re(r"install.sh pose la question « (?P<question>[^»]+) »$"))
+def asks(reimport: SimpleNamespace, question: str) -> None:
+	_run_shell(reimport, f"if interroger '{question}' n; then echo oui; else echo non; fi")
+
+
+@then(parsers.parse("install.sh montre {shown}"))
+def shows(reimport: SimpleNamespace, shown: str) -> None:
+	output = reimport.result.stdout
+	assert "plain line" in output, output
+	assert "warning line" in output, output
+	assert ("technical line" in output) == (not shown.endswith("sans l'information")), output
+
+
+def _line_with(reimport: SimpleNamespace, text: str) -> str:
+	for line in reimport.result.stdout.splitlines():
+		if text in line:
+			return line
+	raise AssertionError(reimport.result.stdout)
+
+
+@then(parsers.parse("la ligne d'avertissement d'install.sh est entourée du code de couleur « {code} »"))
+def warning_colored(reimport: SimpleNamespace, code: str) -> None:
+	assert _line_with(reimport, "warning line") == f"\x1b[{code}m  ! warning line\x1b[0m"
+
+
+@then("la ligne d'annonce d'install.sh n'a aucune couleur")
+def announcement_plain(reimport: SimpleNamespace) -> None:
+	assert _line_with(reimport, "plain line") == "    plain line"
+
+
+@then(parsers.parse("la ligne d'échec d'install.sh est entourée du code de couleur « {code} »"))
+def failure_colored(reimport: SimpleNamespace, code: str) -> None:
+	assert reimport.result.returncode == 1
+	assert reimport.result.stderr == f"\x1b[{code}minstall.sh : disque plein\x1b[0m\n", reimport.result.stderr
+
+
+@then("install.sh n'a écrit aucune couleur")
+def no_colors_written(reimport: SimpleNamespace) -> None:
+	assert "\x1b" not in reimport.result.stdout + reimport.result.stderr, reimport.result
+
+
+@then("la question d'install.sh est en blanc et en gras, et sa réponse est oui")
+def question_bold(reimport: SimpleNamespace) -> None:
+	assert reimport.result.stdout == "    \x1b[1;97mArrêter ? [y/N]\x1b[0m oui\n", reimport.result.stdout
+
+
+@then(parsers.parse("kdialog a demandé « {question} » sans ses crochets"))
+def kdialog_asked_plain(reimport: SimpleNamespace, question: str) -> None:
+	(asked, *_others) = _calls(reimport, "kdialog")
+	assert asked == f"--title MachinCast --yesno {question}", asked
+
+
+@then("install.sh lance « Machin banner » avant toute étape, et reconnaît --verbose")
+def sh_banner_first() -> None:
+	install = (PROJECT_DIRECTORY / "install.sh").read_text(encoding="utf-8")
+	body = _function(install, "principal")
+	assert body.index('"${RACINE}/bin/Machin" banner') < body.index("confirmer_le_poste_dedie"), body
+	assert "--verbose) VERBEUX=true ;;" in body
+
+
+@pytest.fixture
+def session(tmp_path: Path) -> SimpleNamespace:
+	"""Le script de session, écrit tel que le rédige machincast.installation, et un Machin qui dit son appel."""
+	bin_ = tmp_path / "bin"
+	bin_.mkdir()
+	machin = bin_ / "Machin"
+	machin.write_text('#!/bin/bash\necho "appel: Machin $*"\n', encoding="utf-8")
+	machin.chmod(0o755)
+	script = tmp_path / "machincast.sh"
+	script.write_text(installation.profile(), encoding="utf-8")
+	return SimpleNamespace(script=script, environment={"PATH": f"{bin_}:/usr/bin:/bin"}, shown="")
+
+
+@when("un shell non interactif lit le script de session")
+def non_interactive_session(session: SimpleNamespace) -> None:
+	result = subprocess.run(
+		["bash", "--norc", "--noprofile", "-c", f'. "{session.script}"'],
+		capture_output=True,
+		text=True,
+		timeout=10,
+		env=session.environment,
+		check=False,
+	)
+	session.shown = result.stdout
+
+
+@when("un shell interactif sur un terminal lit le script de session")
+def interactive_session(session: SimpleNamespace) -> None:
+	master, slave = pty.openpty()
+	try:
+		subprocess.run(
+			["bash", "--norc", "--noprofile", "-i", "-c", f'. "{session.script}"'],
+			stdin=subprocess.DEVNULL,
+			stdout=slave,
+			stderr=subprocess.DEVNULL,
+			timeout=10,
+			env=session.environment,
+			check=False,
+		)
+		os.close(slave)
+		session.shown = os.read(master, 4096).decode()
+	finally:
+		os.close(master)
+
+
+_PLAYING_STATES = {True: "playing", False: "stopped"}
+_LOAD_STATES = {True: "loaded", False: "not-found"}
+
+
+def _fake_systemctl(session: SimpleNamespace, *, installed: bool, playing: bool) -> None:
+	"""Un systemctl qui dit si l'unité du service est installée et si elle joue (show), d'après un fichier d'état que
+	les scénarios changent."""
+	state = session.script.parent / "state"
+	state.write_text(_PLAYING_STATES[playing], encoding="utf-8")
+	fake = session.script.parent / "bin" / "systemctl"
+	loaded = _LOAD_STATES[installed]
+	fake.write_text(
+		"#!/bin/bash\n"
+		'case "$1" in\n'
+		f'	show) echo LoadState={loaded}; [ "$(cat {state})" = playing ] && echo ActiveState=active || echo ActiveState=inactive ;;\n'
+		"esac\n",
+		encoding="utf-8",
+	)
+	fake.chmod(0o755)
+	session.state = state
+
+
+@given("un service de diffusion installé, qui joue")
+def service_playing(session: SimpleNamespace) -> None:
+	_fake_systemctl(session, installed=True, playing=True)
+
+
+@given("un service de diffusion installé, arrêté")
+def service_stopped(session: SimpleNamespace) -> None:
+	_fake_systemctl(session, installed=True, playing=False)
+
+
+@given("un poste sans service de diffusion")
+def no_service(session: SimpleNamespace) -> None:
+	_fake_systemctl(session, installed=False, playing=False)
+
+
+def _prompt_after_session(session: SimpleNamespace, *, stop_between: bool = False, color: bool = True) -> None:
+	"""Le shell lit le script de session, puis son invite d'un compte (réglée après, comme son ~/.bashrc) ; l'invite
+	affichée est celle que bash développe après chaque PROMPT_COMMAND."""
+	commands = [f'. "{session.script}"', "PS1='mon-invite$'", 'eval "${PROMPT_COMMAND}"', 'printf "<%s>" "${PS1}"']
+	if stop_between:
+		commands.extend([f'echo stopped > "{session.state}"', 'eval "${PROMPT_COMMAND}"', 'printf "<%s>" "${PS1}"'])
+	environment = dict(session.environment)
+	if not color:
+		environment["NO_COLOR"] = "1"
+	master, slave = pty.openpty()
+	try:
+		subprocess.run(
+			["bash", "--norc", "--noprofile", "-i", "-c", "\n".join(commands)],
+			stdin=subprocess.DEVNULL,
+			stdout=slave,
+			stderr=subprocess.DEVNULL,
+			timeout=10,
+			env=environment,
+			check=False,
+		)
+		os.close(slave)
+		session.shown = os.read(master, 4096).decode()
+	finally:
+		os.close(master)
+	session.prompt = re.findall(r"<([^<>]*)>", session.shown)[-1]
+
+
+@when("un shell interactif affiche son invite après le script de session")
+def prompt_after_session(session: SimpleNamespace) -> None:
+	_prompt_after_session(session)
+
+
+@when("un shell interactif affiche son invite après le script de session, avec NO_COLOR")
+def prompt_after_session_without_color(session: SimpleNamespace) -> None:
+	_prompt_after_session(session, color=False)
+
+
+@when("un shell interactif affiche son invite, le service s'arrête, puis il l'affiche de nouveau")
+def prompt_twice(session: SimpleNamespace) -> None:
+	_prompt_after_session(session, stop_between=True)
+
+
+@then(
+	parsers.parse(
+		"l'invite commence par « {mark} » en blanc brillant gras sur fond rouge, puis reprend « {account_prompt} »"
+	)
+)
+def prompt_with_mark(session: SimpleNamespace, mark: str, account_prompt: str) -> None:
+	"""Les séquences d'échappement (\\e) sont entre \\[ et \\] : bash les développe, sans les compter dans la largeur."""
+	assert session.prompt == f"\\[\\e[1;97;41m\\]{mark}\\[\\e[0m\\] {account_prompt}", session.prompt
+
+
+@then(parsers.parse("l'invite est « {expected} »"))
+def prompt_is(session: SimpleNamespace, expected: str) -> None:
+	assert session.prompt == expected, session.prompt
+
+
+@then("le script de session n'a rien montré")
+def session_silent(session: SimpleNamespace) -> None:
+	assert session.shown == ""
+
+
+@then(parsers.parse("le script de session a lancé « {command} »"))
+def session_launched(session: SimpleNamespace, command: str) -> None:
+	assert session.shown.strip() == f"appel: {command}", session.shown
+
+
+@then(
+	parsers.parse(
+		"install.sh crée le compte « {account} », hors du groupe du service, et son rôle qui n'endosse que « {role} »,"
+		" et les retire avec le service"
+	)
+)
+def sh_intranet_account(account: str, role: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/549"""
+	install = (PROJECT_DIRECTORY / "install.sh").read_text(encoding="utf-8")
+	creating = _function(install, "creer_le_compte_de_l_intranet")
+	assert '"${COMPTE_INTRANET}"' in creating
+	assert "--groups" not in creating
+	granting = _function(install, "autoriser_l_intranet_en_base")
+	assert f'CREATE ROLE "{account}" LOGIN;' in granting
+	assert f'GRANT {role} TO "{account}" WITH INHERIT FALSE, SET TRUE;' in granting
+	removing = _function(install, "retirer_service")
+	assert f'DROP ROLE IF EXISTS "{account}"' in removing
+	assert 'executer sudo userdel "${COMPTE_INTRANET}"' in removing
+	installing = _function(install, "installer_service")
+	order = []
+	for step in ("creer_le_compte_de_l_intranet", "autoriser_l_intranet_en_base", "systemd-tmpfiles --create"):
+		order.append(installing.index(step))
+	assert order == sorted(order)
+
+
+@then(parsers.re(r"les filtres des appels système de l'unité sont, dans l'ordre, (?P<filters>.+)"))
+def system_call_filters(command: subprocess.CompletedProcess[str], filters: str) -> None:
+	"""Chaque ligne SystemCallFilter compte, dans son ordre : une liste permise, puis ce qui en est retiré ou ajouté
+	(https://github.com/dascritch/machincast/issues/556)."""
+	found = []
+	for line in command.stdout.splitlines():
+		if line.startswith("SystemCallFilter="):
+			found.append(line.removeprefix("SystemCallFilter="))
+	assert found == re.findall(r"« ([^»]+) »", filters), found
+
+
+@given(
+	parsers.re(r"l'unité du service (?P<unit>installée|absente), et le minuteur des tâches (?P<timer>installé|absent)")
+)
+def installed_service(reimport: SimpleNamespace, unit: str, timer: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/557"""
+	for name, present in (("FICHIER_UNITE", unit == "installée"), ("FICHIER_MINUTEUR_TACHES", timer == "installé")):
+		path = reimport.tmp / name.lower()
+		if present:
+			path.write_text("[Unit]\n", encoding="utf-8")
+		reimport.variables[name] = str(path)
+	reimport.variables["FICHIER_ANCIEN_MINUTEUR_PURGE"] = str(reimport.tmp / "ancienne-purge")
+
+
+@when(parsers.re(r"install.sh décide du service, avec les options « (?P<options>[^»]*) »"))
+def decides_service(reimport: SimpleNamespace, options: str) -> None:
+	install = (PROJECT_DIRECTORY / "install.sh").read_text(encoding="utf-8")
+	reimport.variables.update(
+		{
+			"SERVICE": str("--service" in options).lower(),
+			"RETIRER_SERVICE": str("--remove-service" in options).lower(),
+			"MINUTEURS": "true",
+			"SERVICE_DEJA_INSTALLE": "false",
+		}
+	)
+	_run_shell(
+		reimport,
+		_function(install, "reprendre_le_service_installe") + "\n}",
+		"reprendre_le_service_installe",
+		'echo "décision ${SERVICE} ${MINUTEURS} ${SERVICE_DEJA_INSTALLE} ${RETIRER_SERVICE}"',
+	)
+
+
+DECISIONS = {
+	"met le service à jour, avec ses minuteurs, sans redemander le poste dédié": "true true true false",
+	"met le service à jour, sans minuteurs, sans redemander le poste dédié": "true false true false",
+	"n'installe pas le service": "false true false false",
+	"installe le service, avec ses minuteurs, en demandant le poste dédié": "true true false false",
+	"retire le service": "false true false true",
+}
+"""SERVICE, MINUTEURS, SERVICE_DEJA_INSTALLE et RETIRER_SERVICE, après la décision."""
+
+
+@then(
+	parsers.re(
+		r"install.sh (?P<decision>met le service à jour, .+|n'installe pas le service|installe le service, .+|retire le service)$"
+	)
+)
+def service_decision(reimport: SimpleNamespace, decision: str) -> None:
+	assert reimport.result is not None
+	output = reimport.result.stdout
+	assert f"décision {DECISIONS[decision]}" in output.splitlines(), (output, reimport.result.stderr)
+	updated = "met le service à jour" in decision
+	announced = "service de diffusion installé : cette installation le met à jour aussi, comme ./install.sh --service"
+	assert (announced in output) == updated, output
+
+
+@then("install.sh reprend le service installé avant de demander le poste dédié, seulement s'il n'est pas déjà installé")
+def sh_resumes_service() -> None:
+	install = (PROJECT_DIRECTORY / "install.sh").read_text(encoding="utf-8")
+	body = _function(install, "principal")
+	resumed = body.index("\treprendre_le_service_installe\n")
+	assert resumed < body.index("confirmer_le_poste_dedie") < body.index("verifier_systeme")
+	assert '"${SERVICE_DEJA_INSTALLE}" || confirmer_le_poste_dedie' in body
+
+
+# ─── Les install.sh des plugins (https://github.com/dascritch/machincast/issues/587) ───
+
+
+@given(
+	parsers.parse(
+		"les plugins « {named} » avec un install.sh, « {silent} » sans install.sh, activés avec « {absent} »"
+	),
+	target_fixture="plugin_configuration",
+)
+def plugins_with_scripts(tmp_path: Path, named: str, silent: str, absent: str) -> Path:
+	directory = tmp_path / "plugins"
+	for name in (named, silent):
+		(directory / name).mkdir(parents=True)
+		manifest = {"name": name, "version": "1.0", "description": "A clock", "binaries": ["Machin_player"]}
+		(directory / name / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+	(directory / named / "install.sh").write_text("#!/usr/bin/env bash\n", encoding="utf-8")
+	configuration = tmp_path / "plugins.toml"
+	text = sample_configuration_path().read_text(encoding="utf-8")
+	configuration.write_text(
+		f'{text}\n[plugins]\nenabled = ["{absent}", "{silent}", "{named}"]\ndirectory = "{directory}"\n',
+		encoding="utf-8",
+	)
+	return configuration
+
+
+@when(
+	parsers.parse("je lance « python -m machincast.installation {action} » avec la configuration de ces plugins"),
+	target_fixture="command",
+)
+def launch_with_plugins(plugin_configuration: Path, action: str) -> subprocess.CompletedProcess[str]:
+	return launch(action, plugin_configuration)
+
+
+@then(parsers.parse("elle affiche seulement l'install.sh de « {name} »"))
+def only_script(command: subprocess.CompletedProcess[str], plugin_configuration: Path, name: str) -> None:
+	assert command.stdout.splitlines() == [str(plugin_configuration.parent / "plugins" / name / "install.sh")]
+
+
+@then(
+	"install.sh lance l'install.sh de chaque plugin activé, après la base et ses rôles, avec la configuration et le "
+	"Python du venv, ou --simulation"
+)
+def sh_plugins() -> None:
+	install = (PROJECT_DIRECTORY / "install.sh").read_text(encoding="utf-8")
+	steps = _function(install, "principal")
+	assert steps.index("\tpreparer_postgresql\n") < steps.index("\tinstaller_plugins\n")
+	plugins_step = _function(install, "installer_plugins")
+	assert "installation plugins" in plugins_step
+	assert 'MACHINCAST_PYTHON="${VENV}/bin/python" "${script}" --config "${CONFIGURATION}"' in plugins_step
+	assert 'MACHINCAST_PYTHON="${VENV}/bin/python" "${script}" --simulation --config "${CONFIGURATION}"' in plugins_step
+
+
+# ─── Machin intranet, devenu Machin webserver (https://github.com/dascritch/machincast/issues/654) ───
+
+RENAMING_FUNCTIONS = (
+	"choisir_couleurs",
+	"etape",
+	"info",
+	"annonce",
+	"echec",
+	"executer",
+	"fichiers_crees",
+	"inscrire",
+	"desinscrire",
+	"verifier_le_fichier",
+	"renommer_machin_intranet",
+)
+
+
+@pytest.fixture
+def renaming(tmp_path: Path) -> SimpleNamespace:
+	return SimpleNamespace(tmp=tmp_path, former=False, result=None)
+
+
+def _renaming_paths(renaming: SimpleNamespace) -> dict[str, Path]:
+	return {
+		"<unité>": renaming.tmp / "machincast-intranet.service",
+		"<état>": renaming.tmp / "var-lib" / "machincast-intranet",
+		"<nouvel état>": renaming.tmp / "var-lib" / "machincast-webserver",
+		"<état du compte>": renaming.tmp / "state" / "machincast" / "intranet",
+		"<nouvel état du compte>": renaming.tmp / "state" / "machincast" / "webserver",
+	}
+
+
+@given("un poste où Machin intranet est installé, avec son unité, son compte et ses répertoires d'état")
+def former_intranet(renaming: SimpleNamespace) -> None:
+	paths = _renaming_paths(renaming)
+	paths["<unité>"].write_text("[Unit]\n", encoding="utf-8")
+	paths["<état>"].mkdir(parents=True)
+	paths["<état du compte>"].mkdir(parents=True)
+	renaming.former = True
+
+
+@given("un poste sans Machin intranet")
+def without_former_intranet(renaming: SimpleNamespace) -> None:
+	renaming.former = False
+
+
+@when("install.sh reprend Machin intranet, en simulation")
+def renaming_simulated(renaming: SimpleNamespace) -> None:
+	install = (PROJECT_DIRECTORY / "install.sh").read_text(encoding="utf-8")
+	paths = _renaming_paths(renaming)
+	lines = [
+		"set -euo pipefail",
+		f'. "{PROJECT_DIRECTORY / "bin" / "i18n.bash"}"',
+		f'charger_messages "{PROJECT_DIRECTORY}"',
+		"SIMULATION=true",
+		"VERBEUX=false",
+		'COMPTE_INTRANET="machincast-webserver"',
+		'UNITE_INTRANET="machincast-webserver.service"',
+		'ANCIEN_COMPTE_INTRANET="machincast-intranet"',
+		'ANCIEN_ROLE_INTRANET="machincast_intranet"',
+		'ANCIENNE_UNITE_INTRANET="machincast-intranet.service"',
+		f'ANCIEN_FICHIER_UNITE_INTRANET="{paths["<unité>"]}"',
+		f'ANCIEN_ETAT_INTRANET="{paths["<état>"]}"',
+		f'ETAT_INTRANET="{paths["<nouvel état>"]}"',
+		f'ANCIEN_ETAT_DU_COMPTE="{paths["<état du compte>"]}"',
+		f'ETAT_DU_COMPTE="{paths["<nouvel état du compte>"]}"',
+		f'RACINE="{PROJECT_DIRECTORY}"',
+		# La liste des fichiers créés (https://github.com/dascritch/machincast/issues/652), que la simulation n'écrit pas.
+		f'LISTE_FICHIERS="{renaming.tmp / "fichiers-machincast.txt"}"',
+		f'CERTIFICATS_INTRANET=("{paths["<nouvel état>"] / "certificate.pem"}" "{paths["<nouvel état>"] / "key.pem"}")',
+		# Le compte et le groupe d'avant, imités : getent ne les trouve que sur un poste installé avant.
+		f'getent() {{ {str(renaming.former).lower()} && [[ "$2" == "machincast-intranet" ]]; }}',
+	]
+	for function in RENAMING_FUNCTIONS:
+		lines.append(_function(install, function) + "\n}")
+	lines.append("choisir_couleurs")
+	lines.append("renommer_machin_intranet")
+	renaming.result = subprocess.run(
+		["bash", "-c", "\n".join(lines)], capture_output=True, text=True, timeout=10, check=False
+	)
+	assert renaming.result.returncode == 0, renaming.result.stderr
+
+
+def _simulated(renaming: SimpleNamespace) -> list[str]:
+	shown = []
+	for line in renaming.result.stdout.splitlines():
+		if (line.strip().startswith("[simulation] sudo")) or (line.strip().startswith("[simulation] mv")):
+			shown.append(line.strip())
+	return shown
+
+
+@then("install.sh a montré, dans l'ordre :")
+def renaming_shown(renaming: SimpleNamespace, datatable: list[list[str]]) -> None:
+	_headers, *rows = datatable
+	expected = []
+	for (row,) in rows:
+		line = row.strip()
+		for name, path in _renaming_paths(renaming).items():
+			line = line.replace(name, str(path))
+		expected.append(line)
+	assert _simulated(renaming) == expected, renaming.result.stdout
+
+
+@then("install.sh n'a rien montré d'autre que les rôles PostgreSQL à renommer s'ils existent")
+def nothing_renamed(renaming: SimpleNamespace) -> None:
+	assert _simulated(renaming) == [
+		"[simulation] sudo -u postgres psql : ALTER ROLE machincast_intranet RENAME TO machincast_webserver, ALTER ROLE"
+		' "machincast-intranet" RENAME TO "machincast-webserver", s\'ils existent'
+	], renaming.result.stdout
+
+
+@then("install.sh reprend Machin intranet après la configuration, avant PostgreSQL")
+def renaming_order() -> None:
+	body = _function((PROJECT_DIRECTORY / "install.sh").read_text(encoding="utf-8"), "principal")
+	assert (
+		body.index("preparer_configuration")
+		< body.index("renommer_machin_intranet")
+		< body.index("preparer_postgresql")
+	), body
+
+
+def _listed_line(shown: str, path: Path, action: str) -> bool:
+	"""Une ligne de la simulation qui nomme le fichier, retiré de la liste ou ajouté à elle."""
+	for line in shown.splitlines():
+		if (str(path) in line.split()) and (line.rstrip().endswith(action)):
+			return True
+	return False
+
+
+@then("install.sh a retiré de la liste l'ancienne unité et les anciens certificats, et y a inscrit les nouveaux")
+def renaming_listed(renaming: SimpleNamespace) -> None:
+	paths = _renaming_paths(renaming)
+	shown = renaming.result.stdout
+	listing = renaming.tmp / "fichiers-machincast.txt"
+	for removed in (
+		paths["<unité>"],
+		paths["<état>"] / "certificate.pem",
+		paths["<état du compte>"] / "key.pem",
+	):
+		assert _listed_line(shown, removed, f"retiré de {listing}"), shown
+	for added in (paths["<nouvel état>"] / "certificate.pem", paths["<nouvel état du compte>"] / "key.pem"):
+		assert _listed_line(shown, added, f"ajouté à {listing}"), shown
+	assert not listing.exists()
+
+
+@then("install.sh adopte l'ancienne unité de Machin intranet, avant de la retirer")
+def former_unit_adopted() -> None:
+	install = (PROJECT_DIRECTORY / "install.sh").read_text(encoding="utf-8")
+	assert '"${ANCIEN_FICHIER_UNITE_INTRANET}"' in _function(install, "adopter_les_fichiers")

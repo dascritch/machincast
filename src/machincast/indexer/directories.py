@@ -47,16 +47,15 @@ import psycopg
 from psycopg.rows import TupleRow
 
 from machincast import crash
-from machincast.conversion import list_or_none
+from machincast.blank_cards import BlankCards
 from machincast.i18n import _
+from machincast.indexer import plugin_points, queries
 from machincast.indexer.check import ANALYSED, Report, SoundState
 from machincast.protection import INDEXED_EXTENSIONS
 
 log = logging.getLogger(__name__)
 
-DIRECTORIES_LOCK = 0x4D616368_64697273
-"""Clé du verrou consultatif, le temps d'une transaction, des enregistrements et rattachements du parcours :
-« Machdirs »."""
+DIRECTORIES_LOCK = queries.DIRECTORIES_LOCK
 
 EXTENSIONS = INDEXED_EXTENSIONS
 """Extensions des formats de la spec § 6.2, en minuscules (machincast.protection)."""
@@ -64,14 +63,6 @@ EXTENSIONS = INDEXED_EXTENSIONS
 
 def _cache(name: str) -> bool:
 	return name.startswith(".")
-
-
-OUTSIDE_DURATIONS = (
-	"s.duration IS NOT NULL AND ((b.min_duration IS NOT NULL AND s.duration < b.min_duration)"
-	" OR (b.max_duration IS NOT NULL AND s.duration > b.max_duration))"
-)
-"""Condition SQL : le sonore s, de durée connue, sort des durées de la banque b, bornes comprises dans les durées
-(https://github.com/dascritch/machincast/issues/147, https://github.com/dascritch/machincast/issues/195)."""
 
 
 def sound_files(directory: Path) -> Iterator[Path]:
@@ -114,27 +105,20 @@ class Scan:
 	waits: list[Waiting] = field(default_factory=list)
 	unannounced: dict[int, str] = field(default_factory=dict)
 	"""Les nouveaux sonores qu'aucune banque n'a encore gardés, avec leur emplacement."""
+	blank: BlankCards = field(default_factory=BlankCards)
+	"""Les réglages d'un nouveau sonore (https://github.com/dascritch/machincast/issues/667)."""
 
 
 def _attach(connection: psycopg.Connection[TupleRow], bank: int, sound: int) -> bool:
 	"""Rattache le sonore à la fin de la banque, s'il n'y est pas et qu'il ne sort pas de ses durées."""
 	_take_lock(connection)
-	return (
-		connection.execute(
-			"INSERT INTO bank_sounds (bank_id, sound_id, position)"
-			" SELECT %s, %s, (SELECT COALESCE(MAX(position), 0) + 1 FROM bank_sounds WHERE bank_id = %s)"
-			f" WHERE NOT EXISTS (SELECT 1 FROM sounds s, banks b WHERE s.id = %s AND b.id = %s AND {OUTSIDE_DURATIONS})"
-			" ON CONFLICT (bank_id, sound_id) DO NOTHING",
-			(bank, sound, bank, sound, bank),
-		).rowcount
-		> 0
-	)
+	return queries.attach(connection, bank, sound)
 
 
 def _take_lock(connection: psycopg.Connection[TupleRow]) -> None:
 	"""Le verrou des enregistrements du parcours, jusqu'à la fin de la transaction en cours ; attend l'autre parcours
 	qui le tient."""
-	connection.execute("SELECT pg_advisory_xact_lock(%s)", (DIRECTORIES_LOCK,))
+	queries.take_directories_lock(connection)
 
 
 def _announce(report: Report, scan: Scan, sound: int, name: str, location: str) -> None:
@@ -152,21 +136,13 @@ def _save(
 ) -> None:
 	"""Enregistre le fichier comme nouveau sonore s'il ne l'est pas, et le rattache à la banque, ou le met en attente
 	de sa vérification ; une ligne dit chaque rattachement."""
+	new = False
 	with connection.transaction():
 		_take_lock(connection)
-		line = connection.execute(
-			"SELECT s.id, s.duration IS NULL AND (b.min_duration IS NOT NULL OR b.max_duration IS NOT NULL)"
-			" FROM sounds s, banks b WHERE s.location = %s AND s.deleted_at IS NULL AND b.id = %s",
-			(location, bank),
-		).fetchone()
+		line = queries.known_file(connection, location, bank)
 		if line is None:
-			line = connection.execute(
-				"INSERT INTO sounds (type, location, state, indexed_at)"
-				" VALUES ('file', %s, %s, clock_timestamp())"
-				" RETURNING id, EXISTS (SELECT 1 FROM banks WHERE id = %s"
-				" AND (min_duration IS NOT NULL OR max_duration IS NOT NULL))",
-				(location, SoundState.PREVIEW.value, bank),
-			).fetchone()
+			new = True
+			line = queries.insert_file(connection, location, SoundState.PREVIEW.value, bank, blank=scan.blank)
 			assert line is not None
 			report.new_list += 1
 			scan.unannounced[int(str(line[0]))] = location
@@ -179,6 +155,8 @@ def _save(
 			scan.waits.append(Waiting(bank, name, sound, location))
 		else:
 			attached = _attach(connection, bank, sound)
+	if new:
+		plugin_points.spotted(sound, location, bank, name)
 	if attached:
 		_announce(report, scan, sound, name, location)
 
@@ -197,21 +175,22 @@ def attach_in_waiting(connection: psycopg.Connection[TupleRow], report: Report, 
 
 
 def index_directories(
-	connection: psycopg.Connection[TupleRow], report: Report, stop: threading.Event | None = None
+	connection: psycopg.Connection[TupleRow],
+	report: Report,
+	stop: threading.Event | None = None,
+	blank: BlankCards | None = None,
 ) -> Scan:
 	"""Enregistre et rattache à leurs banques les fichiers sonores de leurs répertoires ; complète le bilan. Renvoie les
 	rattachements qui attendent la vérification, pour attach_in_waiting.
 
 	arret : une fois posé, le parcours s'arrête avant le fichier suivant.
+	blank : les réglages d'un nouveau sonore, ceux des fiches vierges de la configuration.
 
 	La connexion doit avoir endossé le rôle de l'indexation (machincast.database.open_connection).
 	"""
-	scan = Scan()
+	scan = Scan(blank=(blank) or (BlankCards()))
 	with connection.transaction():
-		directories = connection.execute(
-			"SELECT b.id, b.internal_name, r.directory FROM bank_directories r JOIN banks b ON b.id = r.bank_id"
-			" WHERE b.deleted_at IS NULL ORDER BY b.id, r.directory"
-		).fetchall()
+		directories = queries.bank_directories(connection)
 	# Les fichiers déjà rattachés à chaque banque, lus une fois : leur fichier ne demande rien à la base. Seuls les
 	# nouveaux fichiers et les rattachements manquants passent par _save, une transaction chacun
 	# (https://github.com/dascritch/machincast/issues/390).
@@ -236,10 +215,7 @@ def _scanned(connection: psycopg.Connection[TupleRow], bank: int, directory: str
 	"""Le répertoire est parcouru jusqu'au bout : le statut des indexations le compte
 	(https://github.com/dascritch/machincast/issues/392)."""
 	with connection.transaction():
-		connection.execute(
-			"UPDATE bank_directories SET scanned_at = clock_timestamp() WHERE bank_id = %s AND directory = %s",
-			(bank, directory),
-		)
+		queries.scanned(connection, bank, directory)
 
 
 def _readable_directory(path: Path, directory: object, name: object) -> bool:
@@ -259,11 +235,7 @@ def _attached_files(connection: psycopg.Connection[TupleRow], bank: int) -> set[
 	"""Les emplacements des sonores de la banque qui ne sont pas supprimés."""
 	with connection.transaction():
 		attached_files = set()
-		for (location,) in connection.execute(
-			"SELECT s.location FROM bank_sounds bs JOIN sounds s ON s.id = bs.sound_id"
-			" WHERE bs.bank_id = %s AND s.deleted_at IS NULL AND s.location IS NOT NULL",
-			(bank,),
-		):
+		for (location,) in queries.attached_files(connection, bank):
 			attached_files.add(str(location))
 		return attached_files
 
@@ -280,15 +252,7 @@ def remove_outside_durations(
 	"""
 	# Une seule requête, quel que soit le nombre de retraits (https://github.com/dascritch/machincast/issues/390).
 	with connection.transaction():
-		removed = connection.execute(
-			"WITH removed AS (DELETE FROM bank_sounds bs USING banks b, sounds s"
-			" WHERE b.id = bs.bank_id AND s.id = bs.sound_id"
-			f" AND (%s::bigint[] IS NULL OR s.id = ANY(%s)) AND b.deleted_at IS NULL AND {OUTSIDE_DURATIONS}"
-			" RETURNING bs.bank_id, bs.position, b.internal_name, s.location, s.duration, b.min_duration, b.max_duration)"
-			" SELECT internal_name, location, duration, min_duration, max_duration FROM removed"
-			" ORDER BY bank_id, position",
-			(list_or_none(identifiers), list_or_none(identifiers)),
-		).fetchall()
+		removed = queries.remove_outside_durations(connection, identifiers)
 		for name, location, duration, minimum, maximum in removed:
 			report.removals += 1
 			log.info(

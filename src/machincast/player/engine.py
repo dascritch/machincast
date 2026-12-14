@@ -1,7 +1,9 @@
 """Moteur audio GStreamer avec crossfade (https://github.com/dascritch/machincast/issues/15, spec § 5.1).
 
 Chaque sonore joue dans sa propre voie : un pipeline playbin3 (machincast.audio.PLAYER) qui sort sur l'élément de
-la sortie configurée (machincast.audio), précédé d'un élément volume. Deux voies se superposent pendant un crossfade ;
+la sortie configurée (machincast.audio), précédé d'un élément volume, et avant lui de l'élément « gain », le gain du
+sonore qu'un plugin a répondu (https://github.com/dascritch/machincast/issues/643). Deux voies se superposent pendant
+un crossfade ;
 la sortie mélange leurs sons (PipeWire et PulseAudio le font toujours ; en ALSA, il faut un périphérique qui le
 permet, comme « default » avec dmix).
 
@@ -43,6 +45,7 @@ sonore. Le moteur ne lit l'heure que par la position des voies : il ne décide d
 (machincast.player.rundown) lui dit quoi jouer et quand couper.
 """
 
+import logging
 import math
 import time
 from collections.abc import Callable
@@ -55,12 +58,22 @@ import gi
 
 gi.require_version("Gst", "1.0")
 gi.require_version("GstController", "1.0")
-from gi.repository import Gst, GstController  # type: ignore[attr-defined]  # noqa: E402
+from gi.repository import GLib, Gst, GstController  # type: ignore[attr-defined]  # noqa: E402
 
-from machincast.audio import ON_AIR, PLAYER, UnavailableAudioOutput, create_output  # noqa: E402
+from machincast.audio import (  # noqa: E402
+	ON_AIR,
+	PLAYER,
+	UnavailableAudioOutput,
+	create_capture,
+	create_output,
+	input_device,
+	input_devices,
+)
 from machincast.configuration import Audio, DeadAirSettings  # noqa: E402
 from machincast.i18n import _  # noqa: E402
 from machincast.shared.fades import envelope  # noqa: E402
+
+log = logging.getLogger(__name__)
 
 TrackState = Literal["ready", "playing", "finished", "cut", "error"]
 
@@ -138,6 +151,24 @@ def entry_fade(previous_end_crossfade: timedelta, start_crossfade: timedelta) ->
 	return start_crossfade
 
 
+def _effects(description: str | None) -> Gst.Bin | None:
+	"""Les effets d'un sonore, en un bin dont l'entrée et la sortie sont celles de la description
+	(https://github.com/dascritch/machincast/issues/644) ; une description invalide est consignée, et la voie joue
+	sans elle."""
+	if (description is None) or (description.strip() == ""):
+		return None
+	try:
+		found = Gst.parse_bin_from_description(description, True)
+	except GLib.Error as error:
+		log.warning(
+			_("sound effects “{description}” refused: {error}").format(description=description, error=error.message)
+		)
+		return None
+	if not isinstance(found, Gst.Bin):
+		return None
+	return found
+
+
 def _nanoseconds(duration: timedelta) -> int:
 	return round(duration.total_seconds() * Gst.SECOND)
 
@@ -156,6 +187,11 @@ class TrackOptions:
 	arrival: float = 0.0
 	"""Volume à la fin de la voie, quand son fondu de sortie déborde du fichier."""
 	buffer: timedelta | None = None
+	gain: float = 0.0
+	"""Le gain du sonore, en dB, avant son enveloppe de volume (https://github.com/dascritch/machincast/issues/643)."""
+	effects: str | None = None
+	"""Les effets du sonore, une description d'éléments GStreamer, entre son gain et son enveloppe de volume
+	(https://github.com/dascritch/machincast/issues/644) ; None : aucun."""
 
 
 class Track:
@@ -171,8 +207,12 @@ class Track:
 		real_time: bool = True,
 		clock: Callable[[], float] = time.monotonic,
 		dead_air: DeadAirSettings | None = None,
+		input_present: Callable[[str], bool] | None = None,
 	) -> None:
-		"""chemin : un fichier, ou l'adresse d'un stream. Muette, la voie joue à volume nul jusqu'à un fondu.
+		"""chemin : un fichier, ou l'adresse d'un stream ; celle d'une entrée audio (machincast.audio.INPUT_ADDRESS) se
+		joue en captant l'entrée, jusqu'à la coupure, comme un stream sans fin connue
+		(https://github.com/dascritch/machincast/issues/623). present_input dit si le poste voit l'entrée : une entrée
+		introuvable met la voie en erreur dès son démarrage, comme un stream qui ne répond pas. Muette, la voie joue à volume nul jusqu'à un fondu.
 
 		depart, arrivee : volumes au début et à la fin de la voie, quand ses fondus débordent du fichier
 		(https://github.com/dascritch/machincast/issues/234, machincast.shared.fades).
@@ -210,10 +250,18 @@ class Track:
 		self.planned_stop: timedelta | None = None
 		"""Position où la voie s'arrête d'elle-même, à la fin d'un fondu de sortie (eteindre)."""
 
-		player = Gst.ElementFactory.make(PLAYER, None)
+		self.capture = input_device(path)
+		"""Le périphérique de l'entrée audio captée ; None pour un fichier ou un stream."""
+		self._input_present = input_present
+		player: Gst.Element | None = None
+		if self.capture is None:
+			player = Gst.ElementFactory.make(PLAYER, None)
+		else:
+			player = Gst.Pipeline.new(None)
 		volume = Gst.ElementFactory.make("volume", None)
 		level = Gst.ElementFactory.make("level", None)
-		if (player is None) or (volume is None) or (level is None):
+		amplification = Gst.ElementFactory.make("volume", "gain")
+		if (player is None) or (volume is None) or (level is None) or (amplification is None):
 			raise UnavailableAudioOutput(
 				_(
 					"{player}, volume or level not found, install gstreamer1.0-plugins-base and "
@@ -230,12 +278,23 @@ class Track:
 		if factory is not None:
 			self.output_factory = factory.get_name()
 
-		# Le niveau se mesure avant le volume : les fondus ne sont pas des blancs.
+		# Le niveau se mesure avant le gain et le volume : les fondus ne sont pas des blancs, ni un gain un blanc.
+		amplification.set_property("volume", 10 ** (options.gain / 20))
+		self.gain = options.gain
 		plugged = Gst.Bin.new(None)
 		plugged.add(level)
+		plugged.add(amplification)
 		plugged.add(volume)
 		plugged.add(output)
-		level.link(volume)
+		level.link(amplification)
+		self.effects = _effects(options.effects)
+		"""Les effets insérés dans la voie ; None sans effet, ou pour une description invalide, consignée."""
+		if self.effects is None:
+			amplification.link(volume)
+		else:
+			plugged.add(self.effects)
+			amplification.link(self.effects)
+			self.effects.link(volume)
 		volume.link(output)
 		entry = level.get_static_pad("sink")
 		assert entry is not None
@@ -247,18 +306,21 @@ class Track:
 		"""Remplissage de la mémoire tampon, en pour cent, d'après le dernier message BUFFERING."""
 		self._prefilling = False
 		"""La voie attend que sa mémoire tampon soit pleine pour jouer."""
-		flags = ONLY_AUDIO_PLAYBACK
-		if (isinstance(path, str)) and (buffer is not None):
-			self.buffer = buffer
-			flags |= BUFFERING
-			player.set_property("buffer-duration", _nanoseconds(buffer))
-		player.set_property("flags", flags)
-		player.set_property("audio-sink", plugged)
-		address: Path | str | None = path
-		if not isinstance(path, str):
-			address = Gst.filename_to_uri(str(path.absolute()))
-		player.set_property("uri", address)
-		player.connect("source-setup", _set_source)
+		if self.capture is None:
+			flags = ONLY_AUDIO_PLAYBACK
+			if (isinstance(path, str)) and (buffer is not None):
+				self.buffer = buffer
+				flags |= BUFFERING
+				player.set_property("buffer-duration", _nanoseconds(buffer))
+			player.set_property("flags", flags)
+			player.set_property("audio-sink", plugged)
+			address: Path | str | None = path
+			if not isinstance(path, str):
+				address = Gst.filename_to_uri(str(path.absolute()))
+			player.set_property("uri", address)
+			player.connect("source-setup", _set_source)
+		else:
+			_capture(cast(Gst.Pipeline, player), audio, self.capture, plugged)
 
 		source = GstController.InterpolationControlSource()
 		source.set_property("mode", GstController.InterpolationMode.LINEAR)
@@ -336,9 +398,14 @@ class Track:
 		return max(timedelta(0), timedelta(microseconds=nanoseconds / 1000) - self.offset)
 
 	def start(self) -> None:
+		"""Lance la voie : une entrée audio introuvable la met en erreur aussitôt ; un fichier rogné est d'abord borné ;
+		le stream d'un feed attend sa mémoire tampon, en pause."""
 		self.state = "playing"
 		self._started_to = self._clock()
 		self._advance_at = self._started_to
+		if (self.capture is not None) and (self._input_present is not None) and (not self._input_present(self.capture)):
+			self.state, self.error = "error", _("audio input {device} not found").format(device=self.capture)
+			return
 		if self._trimmed:
 			self._bound()
 		target = Gst.State.PLAYING
@@ -516,6 +583,35 @@ class Track:
 		self._player.set_state(Gst.State.NULL)
 
 
+def _capture(pipeline: Gst.Pipeline, audio: Audio, device: str, plugged: Gst.Element) -> None:
+	"""La source de l'entrée audio, convertie, puis le niveau, le volume et la sortie de l'antenne."""
+	source = create_capture(audio.output, device)
+	conversion = Gst.ElementFactory.make("audioconvert", None)
+	resampling = Gst.ElementFactory.make("audioresample", None)
+	if (conversion is None) or (resampling is None):
+		raise UnavailableAudioOutput(_("audioconvert or audioresample not found, install gstreamer1.0-plugins-base"))
+	for item in (source, conversion, resampling, plugged):
+		pipeline.add(item)
+	source.link(conversion)
+	conversion.link(resampling)
+	resampling.link(plugged)
+
+
+def present_input(audio: Audio) -> Callable[[str], bool]:
+	"""Ce que la voie demande pour savoir si le poste voit une entrée audio : toujours sur la sortie factice, qui capte
+	un son de test ; sinon, parmi les entrées du poste et du service (machincast.audio.input_devices)."""
+
+	def present(device: str) -> bool:
+		if audio.output == "dummy":
+			return True
+		for seen in input_devices(audio.output):
+			if seen.identifier == device:
+				return True
+		return False
+
+	return present
+
+
 def _set_source(player: Gst.Element, source: Gst.Element) -> None:
 	"""Source HTTP d'un stream : pas de nouvelle tentative de la source elle-même, et un délai de réponse borné."""
 	if hasattr(source.props, "retries"):
@@ -583,8 +679,11 @@ class AudioEngine:
 		real_time: bool = True,
 		clock: Callable[[], float] = time.monotonic,
 		dead_air: DeadAirSettings | None = None,
+		input_present: Callable[[str], bool] | None = None,
 	) -> None:
 		self.audio = audio
+		self.input_present = (input_present) or (present_input(audio))
+		"""Dit si le poste voit une entrée audio (https://github.com/dascritch/machincast/issues/623)."""
 		self.real_time = real_time
 		self.clock = clock
 		self.dead_air = (dead_air) or (DeadAirSettings())
@@ -603,6 +702,7 @@ class AudioEngine:
 			real_time=self.real_time,
 			clock=self.clock,
 			dead_air=self.dead_air,
+			input_present=self.input_present,
 		)
 		track.start()
 		self._tracks.append(track)

@@ -12,6 +12,13 @@ un minuteur de Qt : rien ne bloque l'interface.
   configuration (write_preview), qui garde ses commentaires, et arrête la lecture en cours.
 - Lecteur : lecture et pause, arrêt, qui ramène au début. La fin du fichier ramène à l'arrêt ; une erreur aussi, et
   elle est signalée.
+- Lecteur bloqué (https://github.com/dascritch/machincast/issues/504) : avec GStreamer 1.28.2, playbin3 ne démarre
+  parfois jamais, sans erreur ni fin. decodebin3 ne crée pas de décodeur, et la sortie attend un son qui ne vient pas
+  (environ une lecture sur cent d'un FLAC d'une seconde, sous charge). Comme une voie de l'antenne
+  (https://github.com/dascritch/machincast/issues/281), un fichier dont le pipeline n'a pas reçu de son (état PAUSED
+  ou PLAYING) GUARD_DELAY après sa construction est relancé dans un nouveau pipeline, dans l'état demandé, lecture ou
+  pause, RELAUNCHES fois au plus, puis signalé. Le journal note chaque relance. Un déplacement demandé avant que le
+  pipeline ait reçu du son attend qu'il en ait, au lieu d'être perdu. Un stream, qui a son propre délai de connexion, et l'écoute de l'antenne n'y sont pas soumis.
 - Frise d'un fichier (machincast.interface.timeline, https://github.com/dascritch/machincast/issues/224) : elle tient
   lieu de barre de position, pendant la lecture ou sa pause, et montre sa forme d'onde, calculée en tâche de fond à
   l'ouverture, ses silences et ses crossfades enregistrés, et la partie jouée à l'antenne. « Début joué » et « Fin
@@ -29,6 +36,7 @@ bouton « Pré-écoute » de la fenêtre, a pour titre « en cours : » et le te
 
 import logging
 import math
+import time
 from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
@@ -41,16 +49,18 @@ from psycopg.rows import TupleRow
 gi.require_version("Gst", "1.0")
 from gi.repository import Gst  # noqa: E402
 from PySide6.QtCore import Qt, QTimer, Signal  # noqa: E402
-from PySide6.QtGui import QCloseEvent, QStandardItemModel  # noqa: E402
+from PySide6.QtGui import QCloseEvent, QShowEvent, QStandardItemModel  # noqa: E402
 from PySide6.QtWidgets import QVBoxLayout, QWidget  # noqa: E402
 
 from machincast import audio as audio_outputs  # noqa: E402
-from machincast import service  # noqa: E402
+from machincast import created_files, service  # noqa: E402
+from machincast.antenna_port import Unavailable, monitor_source  # noqa: E402
 from machincast.audio import PLAYER, PREVIEW, create_output  # noqa: E402
 from machincast.configuration import Audio, AudioOutput, Crossfades  # noqa: E402
 from machincast.i18n import _, decimal  # noqa: E402
 from machincast.interface import binding, display, preferences, states  # noqa: E402
-from machincast.interface.monitor import Unavailable, monitor_source, port_name  # noqa: E402
+from machincast.interface.live_wave import LiveWave  # noqa: E402
+from machincast.interface.monitor import port_name  # noqa: E402
 from machincast.interface.queries import sounds as queries  # noqa: E402
 from machincast.interface.timeline import Plan, Timeline, WaveShape, sound_plan  # noqa: E402
 from machincast.interface.ui.preview import Ui_PreviewWindow  # noqa: E402
@@ -62,6 +72,14 @@ LEVEL_INTERVAL = 50 * Gst.MSECOND
 STREAM_BUFFER = 5
 """Secondes de son qu'un stream reçoit d'avance : le pré-décodé en est la part remplie."""
 STATES = {"stopped": _("Stopped"), "playing": _("Playing"), "paused": _("Paused")}
+GUARD_DELAY = 2.0
+"""Secondes laissées à un fichier pour que sa lecture démarre (état PLAYING) : il y faut d'ordinaire moins de 0,1 s,
+même sous charge ; au-delà, le lecteur est bloqué (https://github.com/dascritch/machincast/issues/504)."""
+RELAUNCHES = 2
+"""Relances d'un lecteur bloqué, avant de signaler la lecture impossible."""
+PREROLLED = (Gst.State.PAUSED, Gst.State.PLAYING)
+"""Les états d'un pipeline qui a reçu du son."""
+BLOCKED = _("no sound {delay} s after its start, after {relaunches} relaunches")
 NO = _("No sound")
 CHANNELS = {1: "mono", 2: _("stereo")}
 BROADCAST = _("(broadcast)")
@@ -95,7 +113,7 @@ def write_preview(path: Path, identifier: str) -> None:
 	"""audio.preview dans le fichier de configuration, qui garde ses commentaires et ses autres réglages."""
 	document = tomlkit.parse(path.read_text(encoding="utf-8"))
 	preferences.write_audio(document, None, None, identifier)
-	path.write_text(tomlkit.dumps(document), encoding="utf-8")
+	created_files.write_text(path, tomlkit.dumps(document))
 
 
 def read_source(
@@ -168,10 +186,17 @@ class Player:
 		"""Volume de la lecture, de 0 à 1 : plein, sauf écouté comme à l'antenne."""
 		self.last_position: float | None = None
 		"""La dernière position relevée pendant la lecture, gardée après l'arrêt."""
+		self.clock = time.monotonic
+		self._started_at: float | None = None
+		"""La construction du pipeline, tant qu'il n'a pas reçu de son (état PAUSED ou PLAYING) ; None sinon."""
+		self._pending_seek: int | None = None
+		"""Un déplacement demandé avant que le pipeline ait reçu du son, en nanosecondes : appliqué dès qu'il en a."""
+		self._relaunches = 0
 
 	def load(self, source: Source | None) -> None:
 		self.halt()
 		self.last_position = None
+		self._relaunches = 0
 		self.source = source
 		# Dans le journal, que l'achèvement d'un rapport de crash reprend
 		# (https://github.com/dascritch/machincast/issues/413).
@@ -209,6 +234,8 @@ class Player:
 		assert self._piloted is not None
 		self._piloted.to(Gst.State.PLAYING)
 		self.state = "playing"
+		if since_start:
+			self._started_at = self.clock()
 		if (plan is not None) and (since_start):
 			self.put_to(plan.start_marker())
 		on_air = self._on_air_by_pipewire(self.source.on_air)
@@ -233,6 +260,8 @@ class Player:
 		self._pipeline, self._piloted, self._level = None, None, None
 		self.state = "stopped"
 		self.levels = []
+		self._started_at = None
+		self._pending_seek = None
 
 	def _unbind(self) -> None:
 		binding.unbind(self._links)
@@ -262,7 +291,17 @@ class Player:
 		# fin, une demi-seconde au plus, après que son pilote l'a demandé, une demi-seconde au plus.
 		if self._piloted is not None:
 			self._piloted.wait(0.5)
-		self._pipeline.get_state(Gst.SECOND // 2)
+		_result, current, _pending = self._pipeline.get_state(Gst.SECOND // 2)
+		# Sans son reçu, il serait perdu : il attend que le pipeline en ait, relance comprise
+		# (https://github.com/dascritch/machincast/issues/504).
+		if current not in PREROLLED:
+			self._pending_seek = instant
+			return
+		self._seek(instant)
+
+	def _seek(self, instant: int) -> None:
+		assert self._pipeline is not None
+		self._pending_seek = None
 		self._pipeline.seek_simple(Gst.Format.TIME, Gst.SeekFlags.FLUSH | Gst.SeekFlags.ACCURATE, instant)
 
 	def position(self) -> float | None:
@@ -312,6 +351,11 @@ class Player:
 		pipeline = self._pipeline
 		if pipeline is None:
 			return
+		if self._blocked(pipeline):
+			self._relaunch()
+			return
+		if (self._pending_seek is not None) and (self._started_at is None):
+			self._seek(self._pending_seek)
 		bus = pipeline.get_bus()
 		assert bus is not None
 		while (message := bus.pop()) is not None:
@@ -329,6 +373,42 @@ class Player:
 				self._read_levels(message.get_structure())
 		self._read_format()
 		self._follow_played_part()
+
+	def _blocked(self, pipeline: Gst.Element) -> bool:
+		"""Le pipeline d'un fichier n'a pas reçu de son (état PAUSED ou PLAYING) GUARD_DELAY après sa construction, en
+		lecture comme en pause, sans erreur ni fin : il ne jouera rien. Jamais une fois qu'il en a reçu, ni pour un
+		stream ou l'écoute de l'antenne."""
+		source = self.source
+		if (self._started_at is None) or (source is None):
+			return False
+		if (source.stream) or (source.on_air is not None):
+			return False
+		_result, current, _pending = pipeline.get_state(0)
+		if current in PREROLLED:
+			self._started_at = None
+			return False
+		return self.clock() - self._started_at >= GUARD_DELAY
+
+	def _relaunch(self) -> None:
+		"""Relance un lecteur bloqué dans un nouveau pipeline, dans l'état demandé, lecture ou pause, avec le
+		déplacement qui attendait ; RELAUNCHES fois au plus, puis le signale."""
+		target, seek = self.state, self._pending_seek
+		self.halt()
+		if self._relaunches >= RELAUNCHES:
+			self.error = BLOCKED.format(delay=decimal(f"{GUARD_DELAY:g}"), relaunches=RELAUNCHES)
+			log.warning(_("pre-listen: {error}").format(error=self.error))
+			return
+		self._relaunches += 1
+		log.warning(
+			_("pre-listen: no sound {delay} s after its start, playback relaunched ({count}/{relaunches})").format(
+				delay=decimal(f"{GUARD_DELAY:g}"), count=self._relaunches, relaunches=RELAUNCHES
+			)
+		)
+		self.read()
+		if target == "paused":
+			self.pause()
+		if seek is not None:
+			self._pending_seek = seek
 
 	def _on_air_plan(self) -> Plan | None:
 		"""Le plan du fichier, s'il est écouté comme à l'antenne ; None sinon."""
@@ -489,6 +569,11 @@ class PreviewWindow(QWidget):
 		timeline_layout = QVBoxLayout(self.ui.timeline_place)
 		timeline_layout.setContentsMargins(0, 0, 0, 0)
 		timeline_layout.addWidget(self.timeline)
+		# La forme d'onde du direct, à la place de la frise, dans le moniteur de l'antenne
+		# (https://github.com/dascritch/machincast/issues/531).
+		self.live_wave = LiveWave(self.ui.timeline_place)
+		timeline_layout.addWidget(self.live_wave)
+		self.live_wave.hide()
 		self.shape: WaveShape | None = None
 		"""La forme d'onde du fichier, calculée en tâche de fond (https://github.com/dascritch/machincast/issues/224)."""
 		self.player = Player(audio.output, audio.preview)
@@ -543,22 +628,36 @@ class PreviewWindow(QWidget):
 		self._show_timeline(source)
 		self.on_air = True
 		self.follow_on_air(public_text)
-		self.ui.source.setText(_("On air: {name}").format(name=name))
 		self.ui.message.clear()
 		if launch:
 			self._play_or_pause()
 		self._refresh()
 
 	def follow_on_air(self, public_text: str | None) -> None:
-		"""Le texte public du sonore en cours a changé : le titre le suit, tant que la fenêtre écoute l'antenne."""
+		"""Le texte public du sonore en cours a changé : le titre, et la ligne « Antenne » à la place des informations
+		techniques (https://github.com/dascritch/machincast/issues/531), le suivent, tant que la fenêtre écoute
+		l'antenne."""
 		if self.on_air:
 			self.setWindowTitle(f"{ONGOING}{(public_text) or (display.EMPTY)}")
+			self.ui.source.setText((public_text) or (display.EMPTY))
 
 	def _show_timeline(self, source: Source | None) -> None:
-		"""La frise d'un fichier, et le calcul de sa forme d'onde, lancé en tâche de fond ; rien pour un stream."""
+		"""La frise d'un fichier, et le calcul de sa forme d'onde, lancé en tâche de fond ; rien pour un stream. Pour
+		l'antenne, la forme d'onde du direct, sans lecture, pause ni temps, qui n'ont pas de sens pour elle
+		(https://github.com/dascritch/machincast/issues/531), ni « Début joué », « Fin joué » et « Écouter comme à
+		l'antenne » (https://github.com/dascritch/machincast/issues/604)."""
 		self._halt_shape()
 		file = (source is not None) and (not source.stream)
-		self.ui.timeline_area.setVisible(file)
+		on_air = (source is not None) and (source.on_air is not None)
+		self.ui.timeline_area.setVisible((file) or (on_air))
+		self.timeline.setVisible(not on_air)
+		self.live_wave.setVisible(on_air)
+		self.live_wave.clear()
+		self.ui.playback.setVisible(not on_air)
+		self.ui.stop.setVisible(not on_air)
+		self.ui.time.setVisible(not on_air)
+		for marker in (self.ui.played_start, self.ui.played_end, self.ui.as_on_air):
+			marker.setVisible(not on_air)
 		plan = None
 		duration = None
 		if (source is not None) and (file):
@@ -580,10 +679,20 @@ class PreviewWindow(QWidget):
 		self.shape = None
 
 	def closeEvent(self, event: QCloseEvent) -> None:
+		"""Fermée, la fenêtre arrête sa lecture, puis sa relève : cachée, elle occupait sinon l'interface toutes les
+		READING millisecondes, au détriment du VU-mètre de l'onglet Antenne
+		(https://github.com/dascritch/machincast/issues/627)."""
 		self._halt_shape()
 		self.player.halt()
 		self._refresh()
+		self._reading.stop()
 		super().closeEvent(event)
+
+	def showEvent(self, event: QShowEvent) -> None:
+		"""Rouverte, elle relève de nouveau son lecteur."""
+		super().showEvent(event)
+		if not self._reading.isActive():
+			self._reading.start()
 
 	def _fill_outputs(self) -> None:
 		"""Le périphérique configuré d'abord, puis les autres du poste, dans leur ordre. Celui de la diffusion y est,
@@ -702,6 +811,8 @@ class PreviewWindow(QWidget):
 		if (self.shape is not None) and (self.shape.read_off()):
 			self.timeline.update()
 		self.vu_meter.display(player.levels)
+		if (self.on_air) and (player.active()):
+			self.live_wave.add(player.levels)
 		ui.format.setText((player.codec) or (display.EMPTY))
 		ui.bitrate.setText((player.bitrate_in_kbits()) or (display.EMPTY))
 		ui.sampling.setText(display.EMPTY)

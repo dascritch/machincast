@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
+from machincast.interface import clipboard, items
 from machincast.interface import columns as column_module
 from machincast.interface.columns import EXPORT, REINSTATE, Columns
 from machincast.interface.search import SearchScreen
@@ -42,8 +43,7 @@ VIEWS = {
 	"liste-feeds",
 	"recherche",
 	"incidents",
-	"accueil-airplay",
-	"accueil-a-venir",
+	"accueil-sonores",
 	"onglet-airplay",
 	"simulation",
 	"fiche-banque-sonores",
@@ -51,6 +51,13 @@ VIEWS = {
 	"fiche-evenement-elements",
 	"fiche-sonore-relations",
 	"fiche-sonore-passages",
+	"espace-disque-montages",
+	"espace-disque-repertoires",
+	"api-utilisateurs",
+	"api-sessions",
+	"elements-supprimes",
+	"verifier-la-grille-restes",
+	"verifier-la-grille-chevauchements",
 }
 """Les vues de l'interface, une par tableau."""
 
@@ -398,8 +405,14 @@ def abandon(interface: Context, tab_: str) -> None:
 	_export(interface, tab_, None)
 
 
-@then("le clic droit hors des lignes de chaque tableau de l'interface ne propose que « Exporter ce tableau… »")
+@then(
+	"le clic droit hors des lignes de chaque tableau de l'interface finit par « Exporter ce tableau… », après « Couper »,"
+	" « Copier », « Coller » et « Tout sélectionner » dans les listes d'éléments et de sonores d'une banque, après"
+	" « Copier » dans la recherche"
+)
 def export_everywhere(interface: Context) -> None:
+	"""Les listes d'éléments d'un événement et d'une séquence, et celle des sonores d'une banque, proposent aussi le
+	copier-coller (https://github.com/dascritch/machincast/issues/129)."""
 	views = []
 	for view in window(interface).findChildren(QAbstractItemView):
 		if (isinstance(view, (QTableView, QTreeView))) and (not _in_calendar(view)):
@@ -407,7 +420,12 @@ def export_everywhere(interface: Context) -> None:
 	for view in views:
 		(columns,) = view.findChildren(Columns)
 		assert view.contextMenuPolicy() == Qt.ContextMenuPolicy.CustomContextMenu, columns.name
-		assert _texts(columns.table_menu(QPoint(-1, -1))) == [EXPORT], columns.name
+		expected = [EXPORT]
+		if (columns.name in items.VIEWS.values()) or (columns.name == "fiche-banque-sonores"):
+			expected = [clipboard.CUT, clipboard.COPY, clipboard.PASTE, "—", clipboard.SELECT_ALL, "—", EXPORT]
+		if columns.name == "recherche":
+			expected = [clipboard.COPY, "—", EXPORT]
+		assert _texts(columns.table_menu(QPoint(-1, -1))) == expected, columns.name
 
 
 @then(parsers.parse("le sélecteur de fichier a proposé « {name} »"))

@@ -27,7 +27,7 @@ Ce qui tourne dépend du moment ([#408](https://github.com/dascritch/machincast/
 **Pour chaque ticket**, `bin/Machin dev-test --scenarios <fonctionnalités…>` :
 
 - toujours, `ruff check`, `ruff format --check`, `mypy --strict` et `shellcheck`, sur tout le dépôt, puis les scénarios du style (`base.feature`), des catalogues de traduction (`language.feature`) et de la documentation (`documentation.feature`, `guide.feature`), qu'un ticket peut casser sans y toucher ;
-- les fonctionnalités du ticket, et celles qui utilisent les modules qu'il modifie : chaque nom désigne un fichier de `tests/features` (`streams`, `streams.feature` ou `tests/features/streams.feature`), donc son module `tests/test_*.py` ;
+- les fonctionnalités du ticket, et celles qui utilisent les modules qu'il modifie : chaque nom désigne un fichier de `tests/features` (`streams`, `streams.feature` ou `tests/features/streams.feature`), donc son module `tests/test_*.py`, celui dont `scenarios(…)` le charge, seul ou avec d'autres ([#715](https://github.com/dascritch/machincast/issues/715)) ;
 - `wrapper` en plus, pour lancer `bats tests/wrapper`, si le wrapper, `bin/i18n.bash`, l'autocomplétion, `install.sh` ou la configuration change ; sans lui, bats n'est pas lancé et le bilan le dit.
 
 La PR dit quelles fonctionnalités ont tourné, et pourquoi celles-là.
@@ -46,8 +46,8 @@ Les échecs qu'il trouve deviennent des tickets, ou des corrections dans le sien
 	Une table ajoutée à `machincast.database.TABLES` s'y ajoute aussi : un scénario de `schema.feature` le vérifie.
 - Le schéma de la base de test est appliqué par les mêmes migrations yoyo que la production (voir [base-de-donnees.md](base-de-donnees.md)).
 - Les tests ne créent jamais de compte PostgreSQL et n'attribuent jamais de rôle ([PR #72](https://github.com/dascritch/machincast/pull/72)).
-	Le compte qui les lance doit déjà endosser les trois rôles de MachinCast (`WITH INHERIT FALSE, SET TRUE`), comme après `install.sh`, sans aucun droit particulier sur le serveur.
-	Sinon, `empty_database` ignore les scénarios de base en indiquant la commande `postgres` à lancer (`CLAUDE.md`).
+	Le compte qui les lance doit déjà endosser les quatre rôles de MachinCast (`WITH INHERIT FALSE, SET TRUE`), comme après `install.sh`, sans aucun droit particulier sur le serveur.
+	Sinon, `empty_database` ignore les scénarios de base en indiquant la commande `postgres` à lancer (`AGENTS.md`).
 	Un compte superutilisateur endosse les rôles sans autorisation : les scénarios de base passent, mais celui de `roles.feature` qui vérifie les autorisations du compte échoue, en expliquant pourquoi et en donnant les commandes à lancer.
 - Un ordre attendu ne dépend jamais de la collation de la base de test, qui suit la langue du poste : en `C.UTF-8`, « Élodie » vient après « Les Gaufres » ; en français, avant ([#134](https://github.com/dascritch/machincast/issues/134)).
 	Une liste rangée en base ne compare pas, dans un scénario, des noms qui commencent par une lettre accentuée, ou qui ne diffèrent que par les majuscules.

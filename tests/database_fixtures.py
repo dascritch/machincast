@@ -11,8 +11,10 @@ from pathlib import Path
 import psycopg
 import pytest
 from psycopg import sql
+from psycopg.rows import TupleRow
 from yoyo import read_migrations
 
+from machincast.blank_cards import BlankCards
 from machincast.configuration import Configuration, load
 from machincast.database import (
 	MIGRATION_DIRECTORY,
@@ -35,9 +37,28 @@ def configuration_test() -> Configuration:
 	return load(sample_configuration_path())
 
 
+def blank_cards_of(path: Path | None) -> BlankCards | None:
+	"""Les fiches vierges d'un fichier de configuration (https://github.com/dascritch/machincast/issues/667) ; None sans
+	fichier."""
+	if path is None:
+		return None
+	return load(path).blank_cards
+
+
 def sample_database_parameters() -> tuple[Path, str]:
 	database = configuration_test().database
 	return database.socket, database.test
+
+
+def close_checked(connection: psycopg.Connection[TupleRow]) -> None:
+	"""Ferme une connexion de l'interface, qui n'a laissé aucune transaction ouverte : chaque requête de l'interface
+	passe dans un bloc de transaction, ou ce qu'elle écrit ensuite n'est validé qu'à sa fermeture
+	(https://github.com/dascritch/machincast/issues/560). Une connexion coupée, par un scénario de base injoignable, ne
+	dit plus rien (UNKNOWN)."""
+	status = connection.info.transaction_status
+	connection.close()
+	left = (psycopg.pq.TransactionStatus.INTRANS, psycopg.pq.TransactionStatus.INERROR)
+	assert status not in left, f"connexion de l'interface laissée en transaction : {status.name}"
 
 
 def sample_connection() -> psycopg.Connection[tuple[object, ...]]:
@@ -62,6 +83,10 @@ def reset_database(connection: psycopg.Connection[tuple[object, ...]]) -> None:
 
 
 PURGE_ORDER: tuple[str, ...] = (
+	"parameters",
+	"api_browsers",
+	"api_sessions",
+	"api_users",
 	"log",
 	"airplay",
 	"sequence_items",
@@ -89,7 +114,9 @@ def purge_database(connection: psycopg.Connection[tuple[object, ...]]) -> None:
 	Entre deux scénarios (https://github.com/dascritch/machincast/issues/280), yoyo ne repasse que si une migration
 	manque, après un scénario qui en a annulé : compter celles qu'il a appliquées suffit sinon. Les tables, presque
 	vides, se vident par DELETE : dix fois plus vite qu'un TRUNCATE, qui recrée leurs fichiers."""
-	applied = connection.execute("SELECT count(*) FROM _yoyo_migration").fetchone()
+	# Celles du cœur seulement, qui commencent par un chiffre : un plugin préfixe les siennes de son nom
+	# (https://github.com/dascritch/machincast/issues/586).
+	applied = connection.execute("SELECT count(*) FROM _yoyo_migration WHERE migration_id ~ '^[0-9]'").fetchone()
 	if applied != (migration_count(),):
 		apply_migrations(url_yoyo(*sample_database_parameters()))
 	sequences = connection.execute(
@@ -103,7 +130,7 @@ def purge_database(connection: psycopg.Connection[tuple[object, ...]]) -> None:
 
 
 def authorisation_command(name: str) -> str:
-	"""La commande qui autorise le compte à endosser les trois rôles, comme le fait install.sh."""
+	"""La commande qui autorise le compte à endosser les rôles, comme le fait install.sh."""
 	role_list = []
 	for role in Role:
 		role_list.append(str(role))
@@ -112,7 +139,7 @@ def authorisation_command(name: str) -> str:
 
 
 def check_authorisations(connection: psycopg.Connection[tuple[object, ...]]) -> None:
-	"""Ignore le scénario si le compte qui lance les tests ne peut pas endosser les trois rôles de MachinCast.
+	"""Ignore le scénario si le compte qui lance les tests ne peut pas endosser les rôles de MachinCast.
 
 	Les tests ne créent jamais de compte PostgreSQL et n'attribuent jamais de rôle : le compte doit déjà y être
 	autorisé, par install.sh ou par l'utilisateur postgres (https://github.com/dascritch/machincast/pull/72).

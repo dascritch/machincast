@@ -1,14 +1,17 @@
 """Enregistrement de l'airplay et du log (https://github.com/dascritch/machincast/issues/17, spec § 3.1 et § 5.2).
 
-Le binaire lecture n'écrit que par ce module, et seulement des insertions : ses droits PostgreSQL ne lui
-permettent ni de modifier ni de supprimer une ligne d'airplay ou de log, ni de lire le log (pas de RETURNING).
+Le binaire lecture n'écrit que par ce module : des insertions, et la fin d'un passage. Ses droits PostgreSQL ne lui
+permettent ni de modifier autre chose ni de supprimer une ligne d'airplay ou de log, ni de lire le log (pas de
+RETURNING sur le log).
 
-- Airplay : deux lignes par passage, reliées par play_id. Chacune recopie l'emplacement (pour un stream, son
-  adresse directe ou celle de son feed), l'artiste et le titre du sonore au moment du passage, et référence
-  le sonore, la banque qui l'a fourni (aucune pour un sonore placé directement dans l'événement), l'événement et
-  l'élément de sa liste, et, pour un sonore joué par une séquence, la séquence et son élément
-  (https://github.com/dascritch/machincast/issues/99). La ligne de fin donne la durée effectivement diffusée et
-  l'indicateur without_incident.
+- Airplay : une ligne par passage (https://github.com/dascritch/machincast/issues/674). Elle recopie l'emplacement
+  (pour un stream, son adresse directe ou celle de son feed), l'artiste et le titre du sonore au moment du passage,
+  et référence le sonore, la banque qui l'a fourni (aucune pour un sonore placé directement dans l'événement),
+  l'événement et l'élément de sa liste, et, pour un sonore joué par une séquence, la séquence et son élément
+  (https://github.com/dascritch/machincast/issues/99). Sa fin, ended_at, reste vide tant qu'il joue ; elle donne
+  alors la durée effectivement diffusée et l'indicateur without_incident. Au démarrage, Machin player ferme les
+  passages qu'un arrêt brutal a laissés sans fin (close_unfinished), chacun avec un incident « player
+  interrupted ».
 - Log : chaque opération, normale (info) ou non (alerte, incident), avec sa nature, un message et ses références.
   Une coupure nette est une opération normale ; une lecture interrompue par une erreur est un incident, que
   l'appelant peut nommer plus précisément (flux tombé d'un stream).
@@ -29,7 +32,10 @@ from typing import Literal
 import psycopg
 from psycopg.rows import TupleRow
 
+from machincast.conversion import integer_or_none
 from machincast.i18n import N_, _, logged
+from machincast.player import queries
+from machincast.plugins import incidents
 
 Level = Literal["info", "warning", "incident"]
 LEVELS = {"info": _("info"), "warning": _("warning"), "incident": _("incident")}
@@ -93,9 +99,13 @@ def record(
 	sound: int | None = None,
 	bank: int | None = None,
 	event: int | None = None,
+	*,
+	origin: str | None = None,
+	api_user: str | None = None,
 ) -> None:
 	"""Ajoute une ligne au log ; sans instant, l'heure du serveur PostgreSQL. Jamais de RETURNING : la lecture
-	n'a pas le droit de lire le log."""
+	n'a pas le droit de lire le log. Pour une demande d'un client de la socket d'état, origin dit d'où elle vient,
+	et api_user, le compte de l'API qui l'a faite depuis l'intranet (https://github.com/dascritch/machincast/issues/549)."""
 	if level != "info":
 		# Sortie privée stderr (https://github.com/dascritch/machincast/issues/19) : alertes et incidents.
 		log.warning(
@@ -104,43 +114,53 @@ def record(
 			)
 		)
 	with connection.transaction():
-		connection.execute(
-			"INSERT INTO log (logged_at, level, kind, message, sound_id, bank_id, event_id)"
-			" VALUES (COALESCE(%s, clock_timestamp()), %s, %s, %s, %s, %s, %s)",
-			(instant, level, kind, message, sound, bank, event),
+		queries.insert_log(connection, (instant, level, kind, message), (sound, bank, event), origin, api_user)
+	if level == "incident":
+		# Les plugins abonnés à log_incident (https://github.com/dascritch/machincast/issues/592).
+		incidents.tell(
+			level, logged(kind), logged(message), instant, {"sound": sound, "bank": bank, "event": event}, origin
 		)
 
 
 def _start(connection: psycopg.Connection[TupleRow], play: Play) -> None:
-	connection.execute(
-		"INSERT INTO airplay (play_id, line_type, logged_at, sound_id, bank_id, event_id, event_item_id,"
-		" sequence_id, sequence_item_id, lender_event_id, location, artist, title)"
-		" SELECT %s, 'start', %s, s.id, %s, %s, %s, %s, %s, %s, COALESCE(s.location, s.stream_url, m.url),"
-		" s.artist, s.title FROM sounds s LEFT JOIN feeds m ON m.id = s.feed_id WHERE s.id = %s",
-		(
-			play.id,
-			play.start,
-			play.bank,
-			play.event,
-			play.item,
-			play.sequence,
-			play.item_sequence,
-			play.lender,
-			play.sound,
-		),
+	queries.insert_play_start(
+		connection,
+		play.id,
+		play.start,
+		(play.bank, play.event, play.item, play.sequence, play.item_sequence, play.lender),
+		play.sound,
 	)
 
 
 def _end(connection: psycopg.Connection[TupleRow], play: Play, instant: datetime, *, without_incident: bool) -> None:
-	# La ligne de fin recopie la ligne de début : l'artiste et le titre restent ceux du moment du passage.
-	connection.execute(
-		"INSERT INTO airplay (play_id, line_type, logged_at, sound_id, bank_id, event_id, event_item_id,"
-		" sequence_id, sequence_item_id, lender_event_id, location, artist, title, played_duration, without_incident)"
-		" SELECT play_id, 'end', %s, sound_id, bank_id, event_id, event_item_id, sequence_id,"
-		" sequence_item_id, lender_event_id, location, artist, title, %s, %s FROM airplay"
-		" WHERE play_id = %s AND line_type = 'start'",
-		(instant, instant - play.start, without_incident, play.id),
-	)
+	queries.insert_play_end(connection, play.id, instant, instant - play.start, without_incident=without_incident)
+
+
+PLAYER_INTERRUPTED = N_("player interrupted")
+"""L'incident d'un passage resté sans fin, fermé au démarrage de Machin player
+(https://github.com/dascritch/machincast/issues/674)."""
+UNFINISHED = N_("“{title}”, started on {start}, had no end: closed at the start of Machin player")
+
+
+def close_unfinished(connection: psycopg.Connection[TupleRow], instant: datetime) -> None:
+	"""Ferme les passages restés sans fin, avant toute autre action de Machin player : chacun finit au plus tard à la
+	fin de son sonore, en incident « player interrupted »."""
+	with connection.transaction():
+		closed = queries.close_unfinished(connection)
+	for _play, sound, bank, event, title, start in closed:
+		started = start
+		if isinstance(start, datetime):
+			started = f"{start.astimezone():%Y-%m-%d %H:%M:%S}"
+		record(
+			connection,
+			"incident",
+			PLAYER_INTERRUPTED,
+			UNFINISHED.format(title=title, start=started),
+			instant,
+			integer_or_none(sound),
+			integer_or_none(bank),
+			integer_or_none(event),
+		)
 
 
 def begin_play(connection: psycopg.Connection[TupleRow], start: PlayStart) -> Play:
@@ -164,9 +184,17 @@ def finish_play(
 	l'erreur en incident de la nature donnée."""
 	with connection.transaction():
 		_end(connection, play, instant, without_incident=error is None)
-		references = {"sound": play.sound, "bank": play.bank, "event": play.event}
 		if error is not None:
-			record(connection, "incident", kind, error, instant, **references)
+			record(connection, "incident", kind, error, instant, play.sound, play.bank, play.event)
 		else:
 			if cut:
-				record(connection, "info", N_("clean cut"), N_("start of an event"), instant, **references)
+				record(
+					connection,
+					"info",
+					N_("clean cut"),
+					N_("start of an event"),
+					instant,
+					play.sound,
+					play.bank,
+					play.event,
+				)

@@ -27,6 +27,10 @@ Fonctionnalité: Schéma de la base de données
 			| sequence_items   |
 			| airplay          |
 			| log              |
+			| api_users        |
+			| api_browsers     |
+			| parameters       |
+			| api_sessions     |
 
 	Scénario: La purge entre deux scénarios vide chaque table, et remet les identifiants à 1
 		https://github.com/dascritch/machincast/issues/280 : la purge vide table par table (tests.database_fixtures.PURGE_ORDER),
@@ -59,16 +63,49 @@ Fonctionnalité: Schéma de la base de données
 		(https://github.com/dascritch/machincast/issues/392).
 		Quand j'annule toutes les migrations
 		Et j'applique les migrations
-		Alors 3 migrations ont été appliquées
-		Et les migrations appliquées à la base de test sont « 0001.initial-schema, 0002.bank-directories-scanned-at, 0003.bank-filename-modes »
+		Alors 15 migrations ont été appliquées
+		Et les migrations appliquées à la base de test sont « 0001.initial-schema, 0002.bank-directories-scanned-at, 0003.bank-filename-modes, 0004.bank-table-ascending, 0005.api-users, 0006.api-sessions, 0007.intranet-reading, 0008.api-sessions-acceptance, 0009.log-request-origin, 0010.api-sessions-without-code, 0011.api-second-factor, 0012.properties, 0013.airplay-started-ended, 0014.parameters, 0015.parameters-player-import »
 
 	Scénario: Annuler les modes dans l'ordre du nom de fichier ramène ces banques au mode séquentiel
 		https://github.com/dascritch/machincast/issues/454
 		Quand j'enregistre dans "banks" : internal_name = 'Chroniques', mode = 'filename_ascending'
 		Et j'enregistre dans "banks" : internal_name = 'Rappels', mode = 'filename_descending'
 		Et j'enregistre dans "banks" : internal_name = 'Tubes', mode = 'random'
-		Et j'annule la dernière migration
+		Et j'annule les 13 dernières migrations
 		Alors les banques « Chroniques », « Rappels », « Tubes » sont en modes « sequential », « sequential », « random »
+
+	Scénario: Annuler l'ordre ascendant du tableau ramène ces banques à l'ordre descendant, le mode séquentiel
+		https://github.com/dascritch/machincast/issues/535
+		Quand j'enregistre dans "banks" : internal_name = 'Jingles', mode = 'sequential_ascending'
+		Et j'enregistre dans "banks" : internal_name = 'Chroniques', mode = 'filename_ascending'
+		Et j'annule les 12 dernières migrations
+		Alors les banques « Jingles », « Chroniques » sont en modes « sequential », « filename_ascending »
+
+	Scénario: Un passage de l'airplay, début et fin, devient une ligne, started_at et ended_at
+		https://github.com/dascritch/machincast/issues/674 : la fin rejoint son début ; un début sans fin reste un
+		passage sans fin ; une fin sans début, son début purgé, devient le passage, commencé à sa fin moins sa durée.
+
+		Quand j'annule les 3 dernières migrations
+		Et j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000001', line_type = 'start', logged_at = '2026-10-15 20:00', title = 'Fini'
+		Et j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000001', line_type = 'end', logged_at = '2026-10-15 20:03', title = 'Fini', played_duration = '3 min', without_incident = true
+		Et j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000002', line_type = 'start', logged_at = '2026-10-15 20:03', title = 'En cours'
+		Et j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000003', line_type = 'end', logged_at = '2026-10-15 19:59', title = 'Orphelin', played_duration = '2 min', without_incident = false
+		Et j'applique les migrations
+		Alors l'airplay a les passages :
+			| title    | started_at       | ended_at         | played_duration | without_incident |
+			| Fini     | 2026-10-15 20:00 | 2026-10-15 20:03 | 0:03:00         | True             |
+			| En cours | 2026-10-15 20:03 |                  |                 |                  |
+			| Orphelin | 2026-10-15 19:57 | 2026-10-15 19:59 | 0:02:00         | False            |
+
+	Scénario: Annuler un passage par ligne rend à chaque passage fini sa ligne de fin
+		Quand j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000001', started_at = '2026-10-15 20:00', ended_at = '2026-10-15 20:03', title = 'Fini', played_duration = '3 min', without_incident = true
+		Et j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000002', started_at = '2026-10-15 20:03', title = 'En cours'
+		Et j'annule les 3 dernières migrations
+		Alors l'airplay d'avant a les lignes :
+			| title    | line_type | logged_at        | played_duration |
+			| Fini     | start     | 2026-10-15 20:00 |                 |
+			| En cours | start     | 2026-10-15 20:03 |                 |
+			| Fini     | end       | 2026-10-15 20:03 | 0:03:00         |
 
 	# ─── Connexions (https://github.com/dascritch/machincast/issues/78) ───
 	# Le ramasse-miettes est suspendu : une connexion qui n'est pas fermée explicitement reste ouverte.
@@ -154,6 +191,90 @@ Fonctionnalité: Schéma de la base de données
 		Étant donné les éléments de référence en base
 		Quand je modifie le titre du sonore de référence
 		Alors sa date de modification a avancé
+
+	# ─── Comptes de l'intranet ─────────────────────────────
+
+	Plan du scénario: Un compte de l'intranet incohérent est refusé
+		https://github.com/dascritch/machincast/issues/537 : un nom qui se tape dans une adresse, unique, et une
+		empreinte scrypt, jamais un mot de passe.
+
+		Étant donné les éléments de référence en base
+		Quand j'enregistre dans "api_users" : name = 'regie', password_hash = 'scrypt$1'
+		Et j'enregistre dans "api_users" : <valeurs>
+		Alors la base refuse l'enregistrement
+
+		Exemples:
+			| valeurs                                                    |
+			| name = 'la regie', password_hash = 'scrypt$1'              |
+			| name = 'régie', password_hash = 'scrypt$1'                 |
+			| name = '', password_hash = 'scrypt$1'                      |
+			| name = 'regie', password_hash = 'scrypt$2'                 |
+			| name = 'technique', password_hash = 'tisane-au-micro'      |
+			| name = 'technique', password_hash = 'scrypt$1', role = 'admin' |
+
+	Scénario: Une session de l'intranet à valider peut n'avoir pas de code, quand le pupitre suffit
+		https://github.com/dascritch/machincast/issues/600
+		Étant donné les éléments de référence en base
+		Quand j'enregistre dans "api_users" : name = 'regie', password_hash = 'scrypt$1'
+		Et j'enregistre dans "api_sessions" : user_id = 1, token_hash = repeat('b', 64), validate_before = now()
+		Alors la base accepte l'enregistrement
+
+	Scénario: Annuler les sessions sans code rend invalides celles qui attendent encore
+		https://github.com/dascritch/machincast/issues/600
+		Étant donné les éléments de référence en base
+		Quand j'enregistre dans "api_users" : name = 'regie', password_hash = 'scrypt$1'
+		Et j'enregistre dans "api_sessions" : user_id = 1, token_hash = repeat('b', 64), validate_before = now()
+		Et j'annule les 6 dernières migrations
+		Alors la session de l'intranet sans code est invalide
+
+	Plan du scénario: La clé de l'application d'authentification d'un compte est en base32, de 32 caractères
+		https://github.com/dascritch/machincast/issues/601
+		Quand j'enregistre dans "api_users" : name = 'regie', password_hash = 'scrypt$1', totp_secret = '<clé>'
+		Alors la base <verdict> l'enregistrement
+
+		Exemples:
+			| clé                              | verdict |
+			| JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP | accepte |
+			| JBSWY3DPEHPK3PXP                 | refuse  |
+			| jbswy3dpehpk3pxpjbswy3dpehpk3pxp | refuse  |
+			| JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PX1 | refuse  |
+
+	Plan du scénario: Un navigateur connu d'un compte n'en garde que l'empreinte, unique
+		https://github.com/dascritch/machincast/issues/601
+		Étant donné les éléments de référence en base
+		Quand j'enregistre dans "api_users" : name = 'regie', password_hash = 'scrypt$1'
+		Et j'enregistre dans "api_browsers" : user_id = 1, token_hash = repeat('a', 64)
+		Et j'enregistre dans "api_browsers" : <valeurs>
+		Alors la base <verdict> l'enregistrement
+
+		Exemples:
+			| valeurs                                       | verdict |
+			| user_id = 1, token_hash = repeat('b', 64)     | accepte |
+			| user_id = 1, token_hash = repeat('a', 64)     | refuse  |
+			| user_id = 1, token_hash = 'jeton-en-clair'    | refuse  |
+			| user_id = 2, token_hash = repeat('b', 64)     | refuse  |
+
+	Plan du scénario: Une session de l'intranet incohérente est refusée
+		https://github.com/dascritch/machincast/issues/539 : l'empreinte du jeton, unique, un code à 6 chiffres, s'il y en
+		a un (https://github.com/dascritch/machincast/issues/600), le délai de la session à valider, et une limite pour la
+		session valide, sans code.
+
+		Étant donné les éléments de référence en base
+		Quand j'enregistre dans "api_users" : name = 'regie', password_hash = 'scrypt$1'
+		Et j'enregistre dans "api_sessions" : user_id = 1, token_hash = repeat('a', 64), code = '123456', validate_before = now()
+		Et j'enregistre dans "api_sessions" : <valeurs>
+		Alors la base refuse l'enregistrement
+
+		Exemples:
+			| valeurs                                                                                         |
+			| user_id = 1, token_hash = repeat('a', 64), code = '654321', validate_before = now()             |
+			| user_id = 1, token_hash = 'jeton-en-clair', code = '654321', validate_before = now()            |
+			| user_id = 1, token_hash = repeat('b', 64), code = '12345', validate_before = now()              |
+			| user_id = 1, token_hash = repeat('b', 64), code = '12a456', validate_before = now()             |
+			| user_id = 1, token_hash = repeat('b', 64), code = '123456'                                      |
+			| user_id = 1, token_hash = repeat('b', 64), state = 'valid', code = '123456', expires_at = now() |
+			| user_id = 1, token_hash = repeat('b', 64), state = 'valid'                                      |
+			| user_id = 2, token_hash = repeat('b', 64), code = '123456', validate_before = now()             |
 
 	# ─── Banques ───────────────────────────────────────────
 
@@ -316,15 +437,15 @@ Fonctionnalité: Schéma de la base de données
 
 		Exemples:
 			| valeurs                                                                                                                                                   | verdict |
-			| internal_name = 'X', priority = 'show', starts_at = '2026-10-19 18:00', ends_at = '2026-10-19 19:00', end_of_list = 'fallback', end_fallback_event_id = {secours} | accepte |
+			| internal_name = 'X', priority = 'show', starts_at = '2026-10-19 18:00', ends_at = '2026-10-19 19:00', end_of_list = 'fallback', properties = '{"end_fallback_event": {secours}}' | accepte |
 			| internal_name = 'X', priority = 'special', starts_at = '2026-10-19 18:00', ends_at = '2026-10-19 19:00', end_of_list = 'background_programming'            | accepte |
 			| internal_name = 'X', priority = 'breaking', starts_at = '2026-10-19 18:00', ends_at = '2026-10-19 19:00', end_of_list = 'background_programming'           | accepte |
-			| internal_name = 'X', priority = 'show', starts_at = '2026-10-19 18:00', stream_fallback_event_id = {secours}                                               | accepte |
+			| internal_name = 'X', priority = 'show', starts_at = '2026-10-19 18:00', properties = '{"stream_fallback_event": {secours}}'                                               | accepte |
 			| internal_name = 'X', priority = 'show', starts_at = '2026-10-19 18:00', end_of_list = 'background_programming'                                             | refuse  |
-			| internal_name = 'X', priority = 'background_programming', end_of_list = 'fallback', end_fallback_event_id = {secours}                                       | refuse  |
+			| internal_name = 'X', priority = 'background_programming', end_of_list = 'fallback', properties = '{"end_fallback_event": {secours}}'                                       | refuse  |
 			| internal_name = 'X', priority = 'show', starts_at = '2026-10-19 18:00', ends_at = '2026-10-19 19:00', end_of_list = 'repeat'                               | refuse  |
-			| internal_name = 'X', priority = 'show', starts_at = '2026-10-19 18:00', ends_at = '2026-10-19 19:00', end_fallback_event_id = {evenement}                  | refuse  |
-			| internal_name = 'X', priority = 'show', starts_at = '2026-10-19 18:00', stream_fallback_event_id = {evenement}                                             | refuse  |
+			| internal_name = 'X', priority = 'show', starts_at = '2026-10-19 18:00', ends_at = '2026-10-19 19:00', properties = '{"end_fallback_event": {evenement}}'                  | refuse  |
+			| internal_name = 'X', priority = 'show', starts_at = '2026-10-19 18:00', properties = '{"stream_fallback_event": {evenement}}'                                             | refuse  |
 
 	Plan du scénario: Un événement de secours désigné par un événement garde sa priorité, et sa suppression laisse l'événement sans secours
 		Étant donné les éléments de référence en base
@@ -339,6 +460,33 @@ Fonctionnalité: Schéma de la base de données
 			| secours                    |
 			| secours de fin de liste    |
 			| secours d'un stream tombé  |
+
+	# ─── La colonne properties (https://github.com/dascritch/machincast/issues/607) ───
+
+	Plan du scénario: Les propriétés d'un élément sont toujours un objet JSON, vide par défaut
+		Étant donné les éléments de référence en base
+		Quand j'enregistre dans "<table>" : <valeurs>, properties = <propriétés>
+		Alors la base <verdict> l'enregistrement
+
+		Exemples:
+			| table     | valeurs                                                  | propriétés                   | verdict |
+			| banks     | internal_name = 'Rappels', mode = 'random'               | '{"alternation": {"a": 1}}'  | accepte |
+			| banks     | internal_name = 'Rappels', mode = 'random'               | '[1]'                        | refuse  |
+			| sequences | internal_name = 'Matin'                                  | '"texte"'                    | refuse  |
+			| feeds     | name = 'Studio B', url = 'https://flux.exemple/b'        | 'null'                       | refuse  |
+			| sounds    | type = 'file', location = '/b.flac'                      | '{}'                         | accepte |
+			| events    | internal_name = 'X', priority = 'fallback'               | '{"end_fallback_event": "1"}' | refuse |
+
+	Scénario: Chaque table des éléments, des comptes et des sessions a sa colonne properties, vide par défaut
+		Étant donné les éléments de référence en base
+		Alors les tables « events », « banks », « sounds », « sequences », « feeds », « api_users », « api_sessions » ont une colonne properties, vide par défaut
+
+	Scénario: Annuler la colonne properties rend leurs colonnes aux secours d'un événement
+		Étant donné les éléments de référence en base
+		Et un événement de secours en base
+		Et une émission dont le secours de fin de liste est cet événement
+		Quand j'annule les 4 dernières migrations
+		Alors l'émission a, en colonne end_fallback_event_id, l'événement de secours
 
 	Plan du scénario: La mémoire tampon d'un feed va de 2 à 10 secondes, 2 par défaut
 		https://github.com/dascritch/machincast/issues/351
@@ -453,23 +601,26 @@ Fonctionnalité: Schéma de la base de données
 
 	# ─── Airplay et log ────────────────────────────────────
 
-	Plan du scénario: Les lignes d'airplay respectent leur type
+	Plan du scénario: Un passage d'airplay a sa fin entière, ou n'en a pas encore
+		https://github.com/dascritch/machincast/issues/674 : une ligne par passage ; sa fin, sa durée jouée et son
+		indicateur sans incident se remplissent ensemble, jamais avant son début.
+
 		Étant donné les éléments de référence en base
 		Quand j'enregistre dans "airplay" : play_id = '7f0c1c2e-5d39-4a87-9a52-0c3c8c1f9a01', <valeurs>
 		Alors la base <verdict> l'enregistrement
 
 		Exemples:
-			| valeurs                                                               | verdict |
-			| line_type = 'start', sound_id = {sonore}, bank_id = {banque}          | accepte |
-			| line_type = 'end', played_duration = '3 min', without_incident = true | accepte |
-			| line_type = 'start', played_duration = '3 min'                        | refuse  |
-			| line_type = 'end', without_incident = true                            | refuse  |
-			| line_type = 'milieu'                                                  | refuse  |
+			| valeurs                                                                                                                             | verdict |
+			| sound_id = {sonore}, bank_id = {banque}                                                                                             | accepte |
+			| started_at = '2026-10-15 20:00', ended_at = '2026-10-15 20:03', played_duration = '3 min', without_incident = true                  | accepte |
+			| played_duration = '3 min'                                                                                                           | refuse  |
+			| ended_at = '2026-10-15 20:03', without_incident = true                                                                              | refuse  |
+			| started_at = '2026-10-15 20:03', ended_at = '2026-10-15 20:00', played_duration = '3 min', without_incident = true                  | refuse  |
 
-	Scénario: Un passage n'a qu'une ligne de début
+	Scénario: Un passage n'a qu'une ligne
 		Étant donné les éléments de référence en base
-		Quand j'enregistre dans "airplay" : play_id = '7f0c1c2e-5d39-4a87-9a52-0c3c8c1f9a01', line_type = 'start'
-		Et j'enregistre dans "airplay" : play_id = '7f0c1c2e-5d39-4a87-9a52-0c3c8c1f9a01', line_type = 'start'
+		Quand j'enregistre dans "airplay" : play_id = '7f0c1c2e-5d39-4a87-9a52-0c3c8c1f9a01', sound_id = {sonore}
+		Et j'enregistre dans "airplay" : play_id = '7f0c1c2e-5d39-4a87-9a52-0c3c8c1f9a01', sound_id = {sonore}
 		Alors la base refuse l'enregistrement
 
 	Scénario: L'airplay survit à la suppression du sonore
@@ -519,8 +670,8 @@ Fonctionnalité: Schéma de la base de données
 			| events | priority = 'background_programming'                      | internal_name | 255      | accepte |
 			| events | priority = 'background_programming'                      | internal_name | 256      | refuse  |
 			| events | priority = 'background_programming', internal_name = 'X' | public_name  | 256      | refuse  |
-			| airplay    | play_id = gen_random_uuid(), line_type = 'start'         | artist     | 256      | refuse  |
-			| airplay    | play_id = gen_random_uuid(), line_type = 'start'         | title       | 256      | refuse  |
+			| airplay    | play_id = gen_random_uuid()                              | artist     | 256      | refuse  |
+			| airplay    | play_id = gen_random_uuid()                              | title       | 256      | refuse  |
 			| log        | level = 'info'                                           | kind      | 255      | accepte |
 			| log        | level = 'info'                                           | kind      | 256      | refuse  |
 

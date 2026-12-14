@@ -679,3 +679,119 @@ Fonctionnalité: Déroulé de la liste de lecture et transitions entre événeme
 			| 20:20 | d1     | Magazine  | entier |
 			| 20:30 | d2     | Magazine  | entier |
 			| 20:40 | f      | Continue  | entier |
+
+	# ─── Avant le choix, un plugin ─────────────────────────────
+
+	Scénario: Un plugin fait passer un sonore d'une banque avant le sonore choisi, sans faire avancer la liste
+		https://github.com/dascritch/machincast/issues/640 : le plugin des scénarios fait passer la banque quand elle n'a
+		pas joué depuis 20 minutes, avec le début de son dernier passage que lui donne le point.
+
+		Étant donné une banque séquentielle « Station » contenant « id1 », « id2 »
+		Et les événements :
+			| nom      | priorité               | début | fin | liste                                    |
+			| Continue | background_programming |       |     | sonore « a », sonore « b », sonore « c » |
+		Et un plugin qui fait passer la banque « Station » quand elle n'a pas joué depuis 20 minutes
+		Quand la diffusion se déroule de 20:00 à 21:00
+		Alors la diffusion a été :
+			| heure | sonore | événement | issue  |
+			| 20:00 | id1    | Continue  | entier |
+			| 20:10 | a      | Continue  | entier |
+			| 20:20 | id2    | Continue  | entier |
+			| 20:30 | b      | Continue  | entier |
+			| 20:40 | id1    | Continue  | entier |
+			| 20:50 | c      | Continue  | entier |
+		Et le plugin a vu le candidat « a » avant le premier « id1 », dans « Continue »
+
+	Scénario: La suite d'une séquence ne demande pas le plugin : seul son premier sonore le demande
+		Étant donné une banque séquentielle « Station » contenant « id1 », « id2 »
+		Et une séquence « Pub » jouant sonore « p1 », sonore « p2 »
+		Et les événements :
+			| nom      | priorité               | début | fin | liste                          |
+			| Continue | background_programming |       |     | séquence « Pub », sonore « a » |
+		Et un plugin qui fait passer la banque « Station » quand elle n'a pas joué depuis 20 minutes
+		Quand la diffusion se déroule de 20:00 à 20:50
+		Alors la diffusion a été :
+			| heure | sonore | événement | issue  |
+			| 20:00 | id1    | Continue  | entier |
+			| 20:10 | p1     | Continue  | entier |
+			| 20:20 | p2     | Continue  | entier |
+			| 20:30 | id2    | Continue  | entier |
+			| 20:40 | a      | Continue  | entier |
+
+	Scénario: Une banque sans sonore jouable laisse passer le sonore choisi
+		Étant donné une banque séquentielle « Vide » contenant « v1 »
+		Et le sonore « v1 » est à l'état « disabled »
+		Et les événements :
+			| nom      | priorité               | début | fin | liste                      |
+			| Continue | background_programming |       |     | sonore « a », sonore « b » |
+		Et un plugin qui fait passer la banque « Vide » quand elle n'a pas joué depuis 20 minutes
+		Quand la diffusion se déroule de 20:00 à 20:20
+		Alors la diffusion a été :
+			| heure | sonore | événement | issue  |
+			| 20:00 | a      | Continue  | entier |
+			| 20:10 | b      | Continue  | entier |
+
+	# ─── Session rejouée (https://github.com/dascritch/machincast/issues/692) ───
+
+	Scénario: Une occurrence qui rejoue les mêmes sonores les joue dans le même ordre, sous le nom de la session rejouée
+		Étant donné une banque séquentielle « Titres » contenant « t1 », « t2 », « t3 »
+		Et les événements :
+			| nom         | priorité | début | fin   | liste                                                                      |
+			| Magazine    | show     | 20:00 | 20:40 | sonore « jingle », banque « Titres », sonore « jingle », banque « Titres » |
+			| Rediffusion | show     | 22:00 | 22:40 |                                                                            |
+		Et un plugin qui fait rejouer à « Rediffusion » la session du jour de « Magazine », ses mêmes sonores
+		Quand la diffusion se déroule de 20:00 à 20:40
+		Et la diffusion se déroule de 22:00 à 22:40
+		Alors la diffusion a été :
+			| heure | sonore | événement | issue  |
+			| 20:00 | jingle | Magazine  | entier |
+			| 20:10 | t1     | Magazine  | entier |
+			| 20:20 | jingle | Magazine  | entier |
+			| 20:30 | t2     | Magazine  | entier |
+			| 22:00 | jingle | Magazine  | entier |
+			| 22:10 | t1     | Magazine  | entier |
+			| 22:20 | jingle | Magazine  | entier |
+			| 22:30 | t2     | Magazine  | entier |
+
+	Scénario: Une occurrence qui rejoue la liste de la session la tire de nouveau
+		Étant donné une banque séquentielle « Titres » contenant « t1 », « t2 », « t3 »
+		Et les événements :
+			| nom         | priorité | début | fin   | liste                                                                      |
+			| Magazine    | show     | 20:00 | 20:40 | sonore « jingle », banque « Titres », sonore « jingle », banque « Titres » |
+			| Rediffusion | show     | 22:00 | 22:40 |                                                                            |
+		Et un plugin qui fait rejouer à « Rediffusion » la session du jour de « Magazine », sa liste
+		Quand la diffusion se déroule de 20:00 à 20:40
+		Et la diffusion se déroule de 22:00 à 22:40
+		Alors la diffusion a été :
+			| heure | sonore | événement | issue  |
+			| 20:00 | jingle | Magazine  | entier |
+			| 20:10 | t1     | Magazine  | entier |
+			| 20:20 | jingle | Magazine  | entier |
+			| 20:30 | t2     | Magazine  | entier |
+			| 22:00 | jingle | Magazine  | entier |
+			| 22:10 | t3     | Magazine  | entier |
+			| 22:20 | jingle | Magazine  | entier |
+			| 22:30 | t1     | Magazine  | entier |
+
+	Scénario: Les mêmes sonores sautent un stream et un sonore devenu injouable, reprennent après un redémarrage, puis se terminent
+		Étant donné les événements :
+			| nom         | priorité               | début | fin   | liste                                                    |
+			| Continue    | background_programming |       |       | sonore « f »                                             |
+			| Magazine    | show                   | 20:00 | 20:40 | sonore « a », sonore « direct », sonore « b », sonore « c » |
+			| Rediffusion | show                   | 22:00 | 23:00 |                                                          |
+		Et le sonore « direct » est un stream
+		Et un plugin qui fait rejouer à « Rediffusion » la session du jour de « Magazine », ses mêmes sonores
+		Quand la diffusion se déroule de 20:00 à 20:40
+		Et le sonore « b » est à l'état « disabled »
+		Et la diffusion se déroule de 22:00 à 22:10
+		Et le binaire redémarre
+		Et la diffusion se déroule de 22:10 à 22:30
+		Alors la diffusion a été :
+			| heure | sonore | événement | issue  |
+			| 20:00 | a      | Magazine  | entier |
+			| 20:10 | direct | Magazine  | entier |
+			| 20:20 | b      | Magazine  | entier |
+			| 20:30 | c      | Magazine  | entier |
+			| 22:00 | a      | Magazine  | entier |
+			| 22:10 | c      | Magazine  | entier |
+			| 22:20 | f      | Continue  | entier |

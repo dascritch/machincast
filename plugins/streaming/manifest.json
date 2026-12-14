@@ -1,0 +1,21 @@
+{
+	"name": "streaming",
+	"version": "0.1.0",
+	"description": "Sends the on-air sound to Icecast relays, in MP3, Ogg Vorbis or AAC, with the public text of each sound as the title of the stream",
+	"machincast": ">=0.9",
+	"binaries": [
+		"Machin_player",
+		"Machin_interface"
+	],
+	"requires": {
+		"tables": [
+			"parameters"
+		]
+	},
+	"l10n": {
+		"fr": {
+			"name": "Diffusion en stream",
+			"description": "Envoie le son de l'antenne à des relais Icecast, en MP3, Ogg Vorbis ou AAC, avec le texte public de chaque sonore pour titre du flux"
+		}
+	}
+}
