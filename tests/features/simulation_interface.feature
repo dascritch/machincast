@@ -64,6 +64,20 @@ Fonctionnalité: Écran de simulation
 		Et l'airplay de la base est vide
 		Et le bouton « Exporter… » de la simulation est actif
 
+	Scénario: Un événement qui masque ses sonores au public laisse l'artiste et le titre renseignés, et donne le nom public diffusé
+		https://github.com/dascritch/machincast/issues/878 : l'artiste et le titre sont une information interne ; seule la
+		colonne « Nom public diffusé » montre ce que les auditeurs liront.
+
+		Étant donné l'événement « Continue » a pour nom public « Radio Thune », et masque ses sonores
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Simulation » dans le menu « Affichage »
+		Et je règle la simulation du « 2026-10-21 09:00 » au « 2026-10-21 09:02 »
+		Et je lance la simulation
+		Alors la simulation montre les passages :
+			| Début               | Fin                 | Artiste     | Titre         | Emplacement           | Événement | Séquence | Banque    | Nom public diffusé |
+			| 2026-10-21 09:00:00 | 2026-10-21 09:01:00 | Les Gaufres | Café à minuit | …/musique/minuit.flac | Continue  |          | Habillage | Radio Thune        |
+			| 2026-10-21 09:01:00 | 2026-10-21 09:02:00 |             | Jingle        | …/cafe/jingle.flac    | Continue  |          | Habillage | Radio Thune        |
+
 	Scénario: La simulation signale ses alertes et incidents
 		Étant donné le sonore « Café à minuit » est à l'état « disabled » en base
 		Et le sonore « Jingle » est à l'état « disabled » en base

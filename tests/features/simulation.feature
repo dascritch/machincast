@@ -103,6 +103,7 @@ Fonctionnalité: Mode simulation de Machin player
 		Alors la simulation donne les titres « a », « b », « f », « a »
 		Et les sorties de la simulation montrent « f », mais pas « b », remplacé par « Vous écoutez Radio Thune »
 		Et le CSV de la simulation nomme la séquence « Pub » pour 3 passages
+		Et le CSV de la simulation garde le titre « b » et donne « Vous écoutez Radio Thune » comme texte public
 
 	# ─── Grille ────────────────────────────────────────────────
 
@@ -278,6 +279,18 @@ Fonctionnalité: Mode simulation de Machin player
 		Quand je simule la diffusion du « 2026-10-20 20:00 » au « 2026-10-20 20:02 »
 		Alors les sorties de la simulation montrent « f1 », mais pas « f2 », remplacé par « Radio Exemple »
 		Et les sorties de la simulation donnent l'emplacement des fichiers de « f1 » et de « f2 »
+
+	Scénario: Le CSV de la simulation garde l'artiste et le titre réels, même masqués, et donne à part le texte public
+		https://github.com/dascritch/machincast/issues/878 : l'artiste et le titre sont une information interne, que le
+		masquage ne retire qu'à ce que le public lit ; le CSV les garde, avec la colonne public_text, que la page publique
+		affiche, comme le .pls et le .html.
+
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et chaque sonore dure 1 minute
+		Et le masquage du sonore « f2 »
+		Quand je simule la diffusion du « 2026-10-20 20:00 » au « 2026-10-20 20:02 »
+		Alors le CSV de la simulation garde le titre « f2 » et donne « Radio Exemple » comme texte public
+		Et le CSV de la simulation garde le titre « f1 » et donne « f1 » comme texte public
 
 	Scénario: Le nom des sorties se change par paramètre
 		Étant donné le fil musical permanent « Continue », avec les sonores « f1 »

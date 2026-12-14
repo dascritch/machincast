@@ -464,11 +464,22 @@ def fetched_outputs(context: Context) -> dict[str, str]:
 )
 def hidden_outputs(context: Context, visible: str, hides: str, text: str) -> None:
 	for extension, content in fetched_outputs(context).items():
+		if extension == ".csv":
+			continue
 		assert (visible in content) and (text in content), (extension, content)
 		assert (f">{hides}<" not in content) and (f";{hides};" not in content) and (f"={hides}\n" not in content), (
 			extension,
 			content,
 		)
+
+
+@then(parsers.parse("le CSV de la simulation garde le titre « {title} » et donne « {text} » comme texte public"))
+def internal_csv(context: Context, title: str, text: str) -> None:
+	with file(context, ".csv").open(encoding="utf-8-sig", newline="") as source:
+		lines = list(csv.DictReader(source, delimiter=";"))
+	assert {"title": title, "public_text": text} in [
+		{"title": line["title"], "public_text": line["public_text"]} for line in lines
+	], lines
 
 
 @then(parsers.parse("le CSV de la simulation nomme la séquence « {name} » pour {count:d} passages"))

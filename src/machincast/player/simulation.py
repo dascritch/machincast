@@ -46,7 +46,7 @@ from machincast.player.broadcast import Broadcast
 from machincast.player.expiry import KIND as EXPIRED_SOUND
 from machincast.player.expiry import Expiry, _cause
 from machincast.player.history import IN_DATABASE, LastPlay, require_connection
-from machincast.player.outputs import CSV_COLUMNS, Line, csv_line, first_public_name, hides, playlist
+from machincast.player.outputs import SIMULATION_COLUMNS, Line, csv_line, first_public_name, hides, playlist
 from machincast.player.saving import LEVELS, Play, PlayStart
 from machincast.randomness import create_randomness
 from machincast.shared.grid import next_change, read_grid
@@ -414,7 +414,7 @@ def simulate(
 	hidden_list = []
 	for line in lines:
 		hidden_list.append(hide(line, (metadata) or (Metadata(hide=False, public_text=""))))
-	files = export(hidden_list, history.log, directory, (name) or (default_name(start, end)), start, end)
+	files = export(hidden_list, history.log, directory, (name) or (default_name(start, end)), start, end, lines)
 	return Result(lines, history.log, files)
 
 
@@ -470,8 +470,11 @@ def export(
 	name: str,
 	start: datetime,
 	end: datetime,
+	internal: list[Line] | None = None,
 ) -> tuple[Path, Path, Path]:
-	"""CSV, .pls et .html de la simulation, pour toute la période ; un fichier existant est remplacé."""
+	"""CSV, .pls et .html de la simulation, pour toute la période ; un fichier existant est remplacé. `lines` est ce
+	que la page publique montre (masquage appliqué), pour le .pls et le .html ; le CSV, interne, garde l'artiste et le
+	titre réels de `internal` (https://github.com/dascritch/machincast/issues/878) et y ajoute le texte public."""
 	directory.mkdir(parents=True, exist_ok=True)
 	extension_list = []
 	for extension in (".csv", ".pls", ".html"):
@@ -481,9 +484,9 @@ def export(
 	for path in extension_list:
 		created_files.check(path)
 	with csv_path.open("w", encoding="utf-8-sig", newline="") as file:
-		file.write(";".join(CSV_COLUMNS) + "\r\n")
-		for line in lines:
-			file.write(csv_line(line))
+		file.write(";".join(SIMULATION_COLUMNS) + "\r\n")
+		for real, shown in zip((internal) or (lines), lines, strict=True):
+			file.write(csv_line(real, " – ".join(part for part in (shown.artist, shown.title) if part)))
 	pls_path.write_text(playlist(list(reversed(lines))), encoding="utf-8")
 	html_path.write_text(simulation_page(lines, log, start, end), encoding="utf-8")
 	created_files.record(extension_list)
