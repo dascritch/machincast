@@ -12,15 +12,15 @@ import psycopg
 from psycopg.rows import TupleRow
 
 from machincast.player.airplay_repository import Expiry, LastPlay, Play, PlayStart
-from machincast.player.history import HistoryInDatabase
+from machincast.player.history import IN_DATABASE, History
 
 
 class PostgresRepository:
 	"""Adaptateur PostgreSQL pour AirplayRepository."""
 
-	def __init__(self, connection: psycopg.Connection[TupleRow]) -> None:
+	def __init__(self, connection: psycopg.Connection[TupleRow], history: History = IN_DATABASE) -> None:
 		self.connection = connection
-		self._history = HistoryInDatabase()
+		self._history = history
 
 	@contextmanager
 	def transaction(self) -> Generator[None]:

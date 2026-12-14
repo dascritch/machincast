@@ -33,5 +33,5 @@ def postgres_repositories(connection: psycopg.Connection[TupleRow], history: His
 	return Repositories(
 		schedule=SchedulePostgres(connection),
 		sound=SoundPostgres(connection, history),
-		airplay=AirplayPostgres(connection),
+		airplay=AirplayPostgres(connection, history),
 	)
