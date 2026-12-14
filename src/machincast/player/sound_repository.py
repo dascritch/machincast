@@ -114,6 +114,10 @@ class SoundRepository(Protocol):
 		"""Indicateur sain du sonore."""
 		...
 
+	def needs_audit(self, sound: int) -> bool:
+		"""Vrai si le fichier du sonore n'a pas eu d'audit complet depuis sa dernière modification."""
+		...
+
 	def sound_properties(self, sound: int) -> dict[str, Any]:
 		"""Propriétés du sonore pour le calcul de gain et d'effets."""
 		...
@@ -137,6 +141,11 @@ class InMemoryRepository:
 		self._bank_sounds: dict[int, list[int]] = {}
 		self._play_parameters: dict[int, PlayParameters] = {}
 		self._expired: set[int] = set()
+		self._audited: set[int] = set()
+
+	def mark_audited(self, sound: int) -> None:
+		"""Le sonore a eu son audit complet : il n'est plus à analyser."""
+		self._audited.add(sound)
 
 	@contextmanager
 	def transaction(self) -> Generator[None]:
@@ -209,6 +218,12 @@ class InMemoryRepository:
 
 	def health(self, sound: int) -> SoundHealth | None:
 		return self._health.get(sound)
+
+	def needs_audit(self, sound: int) -> bool:
+		record = self._sounds.get(sound)
+		if (record is None) or (record.location is None):
+			return False
+		return sound not in self._audited
 
 	def sound_properties(self, sound: int) -> dict[str, Any]:
 		return self._properties.get(sound, {})
