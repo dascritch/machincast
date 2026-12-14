@@ -4,7 +4,7 @@
 
 Les versions publiées, la plus récente d'abord. Procédure : [doc/fr/developpement/release.md](doc/fr/developpement/release.md).
 
-## 0.9.3 — 2026-12-07
+## 0.9.3 — 2026-12-14
 
 Une version d'ouverture : MachinCast accueille des plugins, et en livre une quinzaine, publie son antenne sur un intranet et une API, joue les entrées audio du studio, et son interface se réorganise autour du direct.
 
