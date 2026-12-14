@@ -234,10 +234,7 @@ def systemctl(parent: QObject, arguments: list[str]) -> QProcess:
 
 def without_agent(said: str) -> bool:
 	"""systemctl n'a trouvé aucun agent pour demander le mot de passe."""
-	for marker in INTERACTIVE:
-		if marker in said:
-			return True
-	return False
+	return any(marker in said for marker in INTERACTIVE)
 
 
 def authenticate_in_terminal(arguments: list[str]) -> bool:

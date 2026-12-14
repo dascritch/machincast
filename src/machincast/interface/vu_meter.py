@@ -97,10 +97,7 @@ def share(level: float) -> float:
 
 def _apart(frame: QRectF, others: Iterable[QRectF]) -> bool:
 	"""Le cadre ne chevauche aucun des autres."""
-	for other in others:
-		if frame.intersects(other):
-			return False
-	return True
+	return all(not frame.intersects(other) for other in others)
 
 
 @dataclass(frozen=True)

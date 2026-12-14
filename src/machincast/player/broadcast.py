@@ -1431,10 +1431,7 @@ class Broadcast:
 		"""Un plugin est abonné à l'un de ces points : ce qu'ils disent vaut d'être lu."""
 		if self.points is None:
 			return False
-		for point in points:
-			if self.points.subscribers(point) != []:
-				return True
-		return False
+		return any(self.points.subscribers(point) != [] for point in points)
 
 	def _tell(self, point: str, data: dict[str, Any]) -> None:
 		"""Prévient les plugins abonnés, sans les attendre ; rien en simulation."""

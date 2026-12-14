@@ -145,11 +145,16 @@ https://github.com/dascritch/machincast/issues/31
   - No conditional expression, `a if b else c`: a default value then an `if`, `evenement = None` then `if identifiant is not None: evenement = read_event(connexion, identifiant)`, or an unrolled `if`/`else`.
   	A value read from the database, which may be absent, is converted through `machincast.conversion`: `text_or_none`, `integer_or_none`, `boolean_or_none`, `duration_or_none`, `list_or_none` ([#187](https://github.com/dascritch/machincast/issues/187)), never through a `_text` function rewritten in the module.
   - No `elif`: a `match`/`case`, a `return` that leaves the function, or an `if` in the `else`.
-  - No comprehension, of list, set or dictionary, nor generator expression, `[s.title for s in sonores if s.active]`, `any(…)` on a comprehended generator: an unrolled `for` loop, which fills the list or decides a boolean.
+  - Comprehensions ([#845](https://github.com/dascritch/machincast/issues/845)): a simple comprehension is allowed, with a single `for` and at most one `if`, for example `[s.title for s in sonores if s.active]`.
+  	It does not nest in another one, and carries neither several `for`, nor several `if`.
+  	An `any()` or an `all()` on a filtering generator, `any(v for v in w if v)`, stays forbidden: an unrolled `for` loop, which decides a boolean.
+  	An `any()` without `if`, `any(v for v in w)`, is allowed.
   	A computation that a `lambda` or an `assert` did in one go becomes a named function, which says what it checks (`sound_shown()`, `_apart(cadre, autres)`), or a loop of `assert`s.
   - No `continue`: a subfunction, where a simple `return` says that we move on to the next element, or a condition unrolled around the rest of the loop.
   	A subfunction carries a name that says what it does (`_readable_directory`, `_starts_on`), never a generic name (`handle_x`).
   - A variable carries a name that says what it contains (`kept_lines`, `skipped_days`), never a placeholder name (`chosen_2`, `p_list`).
+  - A failure reads from the return type: `Result[T, E]` (`machincast.shared.result`), that is `Ok[T] | Err[E]`, read by `match`, and a forgotten case is reported by `assert_never` ([#845](https://github.com/dascritch/machincast/issues/845)).
+  	No chaining (`map`, `and_then`) before a first real use.
 - Complexity ([#439](https://github.com/dascritch/machincast/issues/439)): ruff refuses a function of more than 15 paths (`C901`, `max-complexity` of `pyproject.toml`).
 	Nested functions count in the one that contains them: a function that declares several is split into module functions or methods, each with a name that says what it does and its data as parameters.
 	Do not raise the threshold to let a function pass: split it.
@@ -164,7 +169,7 @@ https://github.com/dascritch/machincast/issues/31
 	`G004` stays inactive: logs are written as f-strings, never with the `%` notation.
 	Dead code, without a caller, is removed, not kept « just in case ».
 - These rules hold for all the Python code of `src/` and `tests/`, except the screens compiled by `pyside6-uic`.
-	Two scenarios of [`base.feature`](../../../tests/features/base.feature) check them, with examples of accepted and refused code (`tests/style.py`, [#103](https://github.com/dascritch/machincast/issues/103), [#340](https://github.com/dascritch/machincast/issues/340)); the SIM108 and SIM110 rules of ruff, which ask for a conditional expression instead of an `if` or an `any()` instead of a loop, are disabled.
+	Two scenarios of [`base.feature`](../../../tests/features/base.feature) check them, with examples of accepted and refused code (`tests/style.py`, [#103](https://github.com/dascritch/machincast/issues/103), [#340](https://github.com/dascritch/machincast/issues/340)); the SIM108 rule of ruff, which asks for a conditional expression instead of an `if`, is disabled; the SIM110 and C4 rules of ruff are active.
 - **Indentation with tabs**, for accessibility reasons.
 	Never convert into spaces.
 	In the ruff configuration: `indent-style = "tab"` for the formatter, rule `W191` disabled.

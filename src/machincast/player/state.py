@@ -437,10 +437,7 @@ class StateSocket:
 
 	def _all_sent(self) -> bool:
 		"""Chaque client a reçu le dernier message."""
-		for sent in self._sent_list.values():
-			if sent < self._number:
-				return False
-		return True
+		return all(sent >= self._number for sent in self._sent_list.values())
 
 	def _to_send(self, sent: int) -> bool:
 		return (self._number > sent) or (self._closed)

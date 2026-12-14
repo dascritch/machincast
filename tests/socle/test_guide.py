@@ -55,10 +55,7 @@ def absent_list(guide: str, terms: set[str]) -> list[str]:
 
 	def cites(term: str) -> bool:
 		pattern = re.compile(rf"(?<![\w-]){re.escape(term)}(?![\w-])")
-		for code in codes:
-			if pattern.search(code):
-				return True
-		return False
+		return any(pattern.search(code) for code in codes)
 
 	term_list = []
 	for uncited in terms:

@@ -39,10 +39,7 @@ PROGRAMS = {
 
 
 def _pipewire_present() -> bool:
-	for tool in ("pipewire", "wireplumber", "pw-cli", "pw-dump", "pw-metadata"):
-		if not (shutil.which(tool)):
-			return False
-	return True
+	return all(shutil.which(tool) for tool in ("pipewire", "wireplumber", "pw-cli", "pw-dump", "pw-metadata"))
 
 
 class PipeWireBench:

@@ -1806,10 +1806,7 @@ def renaming_order() -> None:
 
 def _listed_line(shown: str, path: Path, action: str) -> bool:
 	"""Une ligne de la simulation qui nomme le fichier, retiré de la liste ou ajouté à elle."""
-	for line in shown.splitlines():
-		if (str(path) in line.split()) and (line.rstrip().endswith(action)):
-			return True
-	return False
+	return any((str(path) in line.split()) and (line.rstrip().endswith(action)) for line in shown.splitlines())
 
 
 @then("install.sh a retiré de la liste l'ancienne unité et les anciens certificats, et y a inscrit les nouveaux")

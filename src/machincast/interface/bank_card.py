@@ -168,10 +168,7 @@ def _key(sound: tuple[object, ...]) -> object:
 
 def _matches(line: QTreeWidgetItem, text: str) -> bool:
 	"""Une colonne de la ligne contient le texte, déjà sans majuscules ni accents."""
-	for column in range(line.columnCount()):
-		if text in without_accents(line.text(column)):
-			return True
-	return False
+	return any(text in without_accents(line.text(column)) for column in range(line.columnCount()))
 
 
 PARTIAL_SOUNDS = _("Sounds: {shown} shown out of {total}, the rest is loaded as you scroll down")

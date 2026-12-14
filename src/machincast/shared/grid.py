@@ -306,10 +306,9 @@ def _yields(opened: Occurrence, others: Iterable[Occurrence]) -> bool:
 	"""Une occurrence sans fin, ou permanente, laisse la place à une occurrence qui a commencé après elle."""
 	if opened.end is not None:
 		return False
-	for other in others:
-		if (other.start is not None) and ((opened.start is None) or (other.start > opened.start)):
-			return True
-	return False
+	return any(
+		(other.start is not None) and ((opened.start is None) or (other.start > opened.start)) for other in others
+	)
 
 
 def sessions(event: Event, de: date, a: date) -> list[tuple[datetime, datetime | None]]:
@@ -1076,10 +1075,7 @@ def _with_occurs(event: Event, deciding: list[Callable[[Event, date], bool | Non
 		return event
 
 	def occurs(day: date) -> bool:
-		for decide in deciding:
-			if decide(event, day) is False:
-				return False
-		return True
+		return all(decide(event, day) is not False for decide in deciding)
 
 	return replace(event, occurs=occurs)
 

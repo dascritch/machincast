@@ -163,10 +163,15 @@ Fonctionnalité: Socle de test
 			| if a: pass\nelif b: pass                              | refusé : elif                                                   |
 			| if a: pass\nelse:\n    if b: pass                     | accepté                                                         |
 			| match a:\n    case 1: pass\n    case _: pass          | accepté                                                         |
-			| y = [v for v in w]                                    | refusé : compréhension                                          |
-			| y = {v for v in w}                                    | refusé : compréhension                                          |
-			| y = {v: 1 for v in w}                                 | refusé : compréhension                                          |
-			| y = any(v for v in w)                                 | refusé : compréhension                                          |
+			| y = [v for v in w]                                    | accepté                                                         |
+			| y = {v for v in w}                                    | accepté                                                         |
+			| y = {v: 1 for v in w}                                 | accepté                                                         |
+			| y = [v for v in w if v]                               | accepté                                                         |
+			| y = any(v for v in w)                                 | accepté                                                         |
+			| y = [v for v in w if v if v]                          | refusé : compréhension trop complexe : imbriquée, à plusieurs for ou à plusieurs if |
+			| y = [a for v in w for a in v]                         | refusé : compréhension trop complexe : imbriquée, à plusieurs for ou à plusieurs if |
+			| y = [[a for a in v] for v in w]                       | refusé : compréhension trop complexe : imbriquée, à plusieurs for ou à plusieurs if |
+			| y = any(v for v in w if v)                            | refusé : any() ou all() sur un générateur qui filtre            |
 			| for v in w: y.append(v)                               | accepté                                                         |
 			| for v in w:\n    if v: continue                       | refusé : continue                                               |
 			| for v in w:\n    if v: break                          | accepté                                                         |
