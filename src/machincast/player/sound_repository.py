@@ -28,6 +28,7 @@ if TYPE_CHECKING:
 
 	from machincast.configuration import Crossfades
 	from machincast.player.broadcast_types import Parameters
+	from machincast.player.history import History
 	from machincast.player.rundown import Choice
 
 
@@ -86,8 +87,10 @@ class SoundRepository(Protocol):
 		randomness: Randomness,
 		excluded_list: frozenset[int],
 		airplay: AirplayRepository,
+		history: History,
 	) -> int | None:
-		"""Sonore fourni par la banque à l'instant donné selon son mode."""
+		"""Sonore fourni par la banque à l'instant donné selon son mode. history est l'historique du moment : une
+		prévision lui passe ses passages prévus (PlannedHistory), que l'adaptateur ne connaît pas à sa création."""
 		...
 
 	def playable_sound(
@@ -95,8 +98,9 @@ class SoundRepository(Protocol):
 		sound: int,
 		instant: datetime,
 		airplay: AirplayRepository,
+		history: History,
 	) -> bool:
-		"""Vérifie si le sonore est jouable à l'instant donné."""
+		"""Vérifie si le sonore est jouable à l'instant donné, avec l'historique du moment."""
 		...
 
 	def file_on_record(self, sound: int) -> SoundFileRecord | None:
@@ -125,6 +129,7 @@ class InMemoryRepository:
 		self._properties: dict[int, dict[str, Any]] = {}
 		self._bank_sounds: dict[int, list[int]] = {}
 		self._play_parameters: dict[int, PlayParameters] = {}
+		self._expired: set[int] = set()
 
 	@contextmanager
 	def transaction(self) -> Generator[None]:
@@ -133,6 +138,7 @@ class InMemoryRepository:
 		saved_properties = copy.deepcopy(self._properties)
 		saved_banks = copy.deepcopy(self._bank_sounds)
 		saved_plays = copy.deepcopy(self._play_parameters)
+		saved_expired = set(self._expired)
 		try:
 			yield
 		except Exception:
@@ -141,7 +147,12 @@ class InMemoryRepository:
 			self._properties = saved_properties
 			self._bank_sounds = saved_banks
 			self._play_parameters = saved_plays
+			self._expired = saved_expired
 			raise
+
+	def expire(self, sound: int) -> None:
+		"""Le sonore a dépassé sa fin de diffusion : il n'est plus jouable, comme en base (broadcast_end passée)."""
+		self._expired.add(sound)
 
 	def add_sound(
 		self,
@@ -163,8 +174,11 @@ class InMemoryRepository:
 		randomness: Randomness,
 		excluded_list: frozenset[int],
 		airplay: AirplayRepository,
+		history: History,
 	) -> int | None:
-		candidates = [s for s in self._bank_sounds.get(bank, []) if s not in excluded_list]
+		candidates = [
+			s for s in self._bank_sounds.get(bank, []) if (s not in excluded_list) and (s not in self._expired)
+		]
 		if not candidates:
 			return None
 		return candidates[0]
@@ -174,8 +188,9 @@ class InMemoryRepository:
 		sound: int,
 		instant: datetime,
 		airplay: AirplayRepository,
+		history: History,
 	) -> bool:
-		return sound in self._sounds
+		return (sound in self._sounds) and (sound not in self._expired)
 
 	def file_on_record(self, sound: int) -> SoundFileRecord | None:
 		return self._sounds.get(sound)

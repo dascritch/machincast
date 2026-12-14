@@ -503,11 +503,14 @@ def _provide(
 ) -> int | None:
 	"""Le sonore, s'il est jouable, ou celui que la banque fournit ; None si rien n'est jouable."""
 	if sound_repository is not None:
+		assert airplay_repository is not None
 		if sound is not None:
-			return sound if sound not in excluded_list else None
+			playable = (sound not in excluded_list) and (
+				sound_repository.playable_sound(sound, instant, airplay_repository, history)
+			)
+			return sound if playable else None
 		if bank is not None:
-			assert airplay_repository is not None
-			return sound_repository.choose_sound(bank, instant, randomness, excluded_list, airplay_repository)
+			return sound_repository.choose_sound(bank, instant, randomness, excluded_list, airplay_repository, history)
 	assert connection is not None
 	if sound is not None:
 		playable = (sound not in excluded_list) and (playable_sound(connection, sound, instant, history))
