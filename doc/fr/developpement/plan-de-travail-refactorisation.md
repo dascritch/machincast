@@ -12,6 +12,7 @@ Ce plan ordonne la première vague de l'épopée [#738](https://github.com/dascr
 | 3 | Diffusion avec moteur simulé et horloge virtuelle | [#772](https://github.com/dascritch/machincast/issues/772) | [#773](https://github.com/dascritch/machincast/issues/773) | En cours, brouillon [PR #837](https://github.com/dascritch/machincast/pull/837) |
 | 4 | Première transition événementielle du lecteur | [#774](https://github.com/dascritch/machincast/issues/774) | [#772](https://github.com/dascritch/machincast/issues/772) | À faire |
 | 5 | Premier parcours Qt découplé du métier | [#775](https://github.com/dascritch/machincast/issues/775) | [#773](https://github.com/dascritch/machincast/issues/773) | Fichier de travail, brouillon [PR #838](https://github.com/dascritch/machincast/pull/838) |
+| 6 | Précision du contrat mesurée par mutation | [#842](https://github.com/dascritch/machincast/issues/842) | [#773](https://github.com/dascritch/machincast/issues/773) | À faire |
 
 Chaque tranche part de `preprod` et y revient par une PR, vérifiée par la CI.
 Pendant cette vague, les PR s'empilent : elles partent de `tests/categories`, et celle de [#772](https://github.com/dascritch/machincast/issues/772) part de celle de [#773](https://github.com/dascritch/machincast/issues/773).
@@ -58,6 +59,12 @@ Ticket [#774](https://github.com/dascritch/machincast/issues/774). Un ADR court 
 ## Tranche 5 : premier parcours Qt découplé
 
 Ticket [#775](https://github.com/dascritch/machincast/issues/775). Une fiche Qt appelle un service en Python pur, qui retourne un refus typé. L'adaptateur Qt traduit ses notifications en signaux. Le ticket demande de commencer par une union native ; la bibliothèque `result` s'évalue si le chaînage des validations le justifie.
+
+## Tranche 6 : précision du contrat mesurée par mutation
+
+Ticket [#842](https://github.com/dascritch/machincast/issues/842). `mutmut` mute le code pur, `InMemoryRepository` et `repetition_of`, contre ses seuls tests rapides.
+Un mutant qui survit à la suite de contrat montre un comportement que le contrat ne fixe pas.
+Les fakes de [#772](https://github.com/dascritch/machincast/issues/772) entrent dans le périmètre quand leur code est stabilisé.
 
 ## Décisions prises
 
