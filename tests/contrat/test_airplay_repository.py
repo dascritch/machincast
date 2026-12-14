@@ -14,7 +14,8 @@ import pytest
 
 from machincast.database import apply_migrations
 from machincast.player.airplay_postgres import PostgresRepository
-from machincast.player.airplay_repository import AirplayRepository, InMemoryRepository, PlayStart
+from machincast.player.airplay_repository import AirplayRepository, PlayStart
+from tests.doubles.airplay import InMemoryRepository
 
 POSTGRES_IMAGE = "postgres:18"
 """Version majeure de PostgreSQL d'Ubuntu 26.04, la cible de MachinCast."""

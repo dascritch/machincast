@@ -7,7 +7,7 @@ import uuid
 
 from machincast.player.history import LastPlay
 from machincast.player.rundown import Repetition, repetition_of
-from machincast.player.schedule_repository import InMemoryRepository
+from tests.doubles.schedule import InMemoryRepository
 
 ACCROCHE = 1
 MUSIQUE = 2

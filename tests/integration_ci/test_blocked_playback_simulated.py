@@ -10,16 +10,16 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from machincast.clock import FixedClock
-from machincast.player.airplay_repository import InMemoryRepository as InMemoryAirplay
 from machincast.player.audio import InMemoryAudioStub
 from machincast.player.broadcast import Broadcast
 from machincast.player.broadcast_types import Parameters
-from machincast.player.publisher import InMemoryPublisherStub
 from machincast.player.rundown import Item
-from machincast.player.schedule_repository import InMemoryRepository as InMemorySchedule
-from machincast.player.sound_repository import InMemoryRepository as InMemorySounds
 from machincast.randomness import create_randomness
 from machincast.shared.grid import Event, Priority
+from tests.doubles.airplay import InMemoryRepository as InMemoryAirplay
+from tests.doubles.publisher import InMemoryPublisherStub
+from tests.doubles.schedule import InMemoryRepository as InMemorySchedule
+from tests.doubles.sound import InMemoryRepository as InMemorySounds
 
 PARIS = ZoneInfo("Europe/Paris")
 

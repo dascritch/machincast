@@ -8,13 +8,13 @@ l'ordonnanceur lisait le dernier élément joué dans ce seul port, sans les pas
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from machincast.player.airplay_repository import InMemoryRepository as InMemoryAirplay
 from machincast.player.airplay_repository import Play, PlayStart
 from machincast.player.rundown import Item, Scheduler
-from machincast.player.schedule_repository import InMemoryRepository as InMemorySchedule
-from machincast.player.sound_repository import InMemoryRepository as InMemorySounds
 from machincast.randomness import create_randomness
 from machincast.shared.grid import Event, Priority
+from tests.doubles.airplay import InMemoryRepository as InMemoryAirplay
+from tests.doubles.schedule import InMemoryRepository as InMemorySchedule
+from tests.doubles.sound import InMemoryRepository as InMemorySounds
 
 PARIS = ZoneInfo("Europe/Paris")
 INSTANT = datetime(2026, 10, 14, 20, 0, 0, tzinfo=PARIS)

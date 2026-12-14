@@ -13,7 +13,8 @@ import pytest
 
 from machincast.database import apply_migrations
 from machincast.player.schedule_postgres import PostgresRepository
-from machincast.player.schedule_repository import InMemoryRepository, ScheduleRepository
+from machincast.player.schedule_repository import ScheduleRepository
+from tests.doubles.schedule import InMemoryRepository
 
 POSTGRES_IMAGE = "postgres:18"
 """Version majeure de PostgreSQL d'Ubuntu 26.04, la cible de MachinCast."""

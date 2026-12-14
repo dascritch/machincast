@@ -8,9 +8,9 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from machincast.player.analysis import files_ahead
-from machincast.player.schedule_repository import InMemoryRepository as InMemorySchedule
-from machincast.player.sound_repository import InMemoryRepository as InMemorySounds
 from machincast.shared.grid import Event, Priority
+from tests.doubles.schedule import InMemoryRepository as InMemorySchedule
+from tests.doubles.sound import InMemoryRepository as InMemorySounds
 
 PARIS = ZoneInfo("Europe/Paris")
 

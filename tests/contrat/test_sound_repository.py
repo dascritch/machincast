@@ -17,14 +17,15 @@ import psycopg
 import pytest
 
 from machincast.database import apply_migrations
-from machincast.player.airplay_repository import InMemoryRepository as InMemoryAirplay
 from machincast.player.airplay_repository import Play
 from machincast.player.broadcast_types import WITHOUT_DEFECTS, Parameters
 from machincast.player.history import IN_DATABASE, History, PlannedHistory
 from machincast.player.rundown import Choice, _provide
 from machincast.player.sound_postgres import PostgresRepository
-from machincast.player.sound_repository import InMemoryRepository, SoundRepository
+from machincast.player.sound_repository import SoundRepository
 from machincast.randomness import create_randomness
+from tests.doubles.airplay import InMemoryRepository as InMemoryAirplay
+from tests.doubles.sound import InMemoryRepository
 
 POSTGRES_IMAGE = "postgres:18"
 """Version majeure de PostgreSQL d'Ubuntu 26.04, la cible de MachinCast."""

@@ -9,13 +9,13 @@ from collections.abc import Collection
 from datetime import UTC, datetime, timedelta
 from typing import cast
 
-from machincast.player.airplay_repository import InMemoryRepository as InMemoryAirplay
 from machincast.player.airplay_repository import Play
 from machincast.player.broadcast_types import Parameters
 from machincast.player.history import History, PlannedHistory
 from machincast.player.rundown import _provide
-from machincast.player.sound_repository import InMemoryRepository as InMemorySounds
 from machincast.randomness import create_randomness
+from tests.doubles.airplay import InMemoryRepository as InMemoryAirplay
+from tests.doubles.sound import InMemoryRepository as InMemorySounds
 
 INSTANT = datetime(2026, 10, 14, 20, 0, 0, tzinfo=UTC)
 

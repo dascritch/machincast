@@ -7,7 +7,7 @@ Ce motif décrit comment un morceau du code se découple de sa source de donnée
 | Pièce | Où | Rôle |
 | --- | --- | --- |
 | **Port** | `src/machincast/player/schedule_repository.py` (`ScheduleRepository`) | Un `Protocol` typé. Il ne contient que les opérations dont le code a besoin, une par une. |
-| **Fake** | même module (`InMemoryRepository`) | L'adaptateur en mémoire. Il n'importe ni psycopg ni la base. |
+| **Fake** | `tests/doubles/schedule.py` (`InMemoryRepository`) | L'adaptateur en mémoire, hors de `src/` : les tests de contrat et d'intégration l'utilisent. Il n'importe ni psycopg ni la base. |
 | **Adaptateur PostgreSQL** | `src/machincast/player/schedule_postgres.py` (`PostgresRepository`) | Une façade : il délègue aux fonctions existantes, sans changer le SQL. C'est le défaut en production. |
 | **Suite de contrat** | `tests/contrat/` | Une seule suite, paramétrée par adaptateur. Elle passe sur le fake et sur PostgreSQL. |
 
