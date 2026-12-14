@@ -11,6 +11,7 @@ from psycopg.rows import TupleRow
 
 from machincast.player.airplay_postgres import PostgresRepository as AirplayPostgres
 from machincast.player.airplay_repository import AirplayRepository
+from machincast.player.history import IN_DATABASE, History
 from machincast.player.schedule_postgres import PostgresRepository as SchedulePostgres
 from machincast.player.schedule_repository import ScheduleRepository
 from machincast.player.sound_postgres import PostgresRepository as SoundPostgres
@@ -26,10 +27,11 @@ class Repositories:
 	airplay: AirplayRepository
 
 
-def postgres_repositories(connection: psycopg.Connection[TupleRow]) -> Repositories:
-	"""Adaptateurs PostgreSQL par défaut pour la connexion donnée."""
+def postgres_repositories(connection: psycopg.Connection[TupleRow], history: History = IN_DATABASE) -> Repositories:
+	"""Adaptateurs PostgreSQL par défaut pour la connexion donnée ; history reçoit les incidents des fichiers,
+	sam simulation en mémoire plutôt que la base."""
 	return Repositories(
 		schedule=SchedulePostgres(connection),
-		sound=SoundPostgres(connection),
+		sound=SoundPostgres(connection, history),
 		airplay=AirplayPostgres(connection),
 	)

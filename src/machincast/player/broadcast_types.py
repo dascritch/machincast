@@ -2,10 +2,12 @@
 savoir d'un sonore (Parameters, read_parameters), le sonore en cours (Playback), le prochain (Reserve), ceux prévus
 (Planned, Preload) et la sonde d'un stream tombé (Probe). machincast.player.broadcast les assemble."""
 
+from __future__ import annotations
+
 import logging
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import psycopg
 from psycopg.rows import TupleRow
@@ -14,15 +16,15 @@ from machincast.configuration import Crossfades
 from machincast.conversion import integer_or_none, text_or_none
 from machincast.i18n import N_
 from machincast.player import queries
-from machincast.player.engine import (
-	PlaybackTrack,
-)
 from machincast.player.rundown import Choice, Cutoff, Ongoing
 from machincast.player.saving import Play
 from machincast.shared.fades import Placement, crossfade, put
 from machincast.shared.feed_access import Authentication, fallback_urls, read_authentication, without_key
 from machincast.shared.grid import Priority
 from machincast.shared.result import Err, Ok
+
+if TYPE_CHECKING:
+	from machincast.player.engine import PlaybackTrack
 
 log = logging.getLogger(__name__)
 

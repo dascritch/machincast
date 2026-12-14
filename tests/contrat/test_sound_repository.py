@@ -7,13 +7,18 @@ production. Un poste sans Docker ignore la suite PostgreSQL, avec un message ; j
 
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Protocol, cast
 
 import psycopg
 import pytest
 
 from machincast.database import apply_migrations
 from machincast.player.airplay_repository import InMemoryRepository as InMemoryAirplay
+from machincast.player.broadcast_types import WITHOUT_DEFECTS, Parameters
+from machincast.player.rundown import Choice
 from machincast.player.sound_postgres import PostgresRepository
 from machincast.player.sound_repository import InMemoryRepository, SoundRepository
 from machincast.randomness import create_randomness
@@ -24,12 +29,18 @@ DATABASE = "contrat_sounds"
 ABSENT = 999_999
 
 
+class AddSound(Protocol):
+	"""Enregistre un sonore ; son emplacement par défaut est /path/<nom>.flac, factice pour la base."""
+
+	def __call__(self, name: str, bank: int | None = None, location: str | None = None) -> int: ...
+
+
 @dataclass
 class Harness:
 	"""Un adaptateur et les méthodes pour peupler ses données."""
 
 	repository: SoundRepository
-	add_sound: Callable[[str, int | None], int]
+	add_sound: AddSound
 	add_bank: Callable[[str], int]
 
 
@@ -39,9 +50,21 @@ def memory_harness() -> Iterator[Harness]:
 	sound_ids = iter(range(1, 1000))
 	bank_ids = iter(range(1, 1000))
 
-	def add_sound(name: str, bank: int | None = None) -> int:
+	def add_sound(name: str, bank: int | None = None, location: str | None = None) -> int:
 		sound_id = next(sound_ids)
-		repository.add_sound(sound_id, location=f"/path/{name}.flac", bank=bank)
+		path = location or f"/path/{name}.flac"
+		repository.add_sound(sound_id, location=path, bank=bank)
+		# Ce que la base saurait du sonore : une durée de 60 s, sans crossfade.
+		repository.set_play_parameters(
+			sound_id,
+			Parameters(
+				duration=timedelta(seconds=60),
+				start_crossfade=timedelta(0),
+				end_crossfade=timedelta(0),
+				location=path,
+			),
+			path=path,
+		)
 		return sound_id
 
 	def add_bank(_name: str) -> int:
@@ -79,11 +102,11 @@ def postgres_harness() -> Iterator[Harness]:
 				assert row is not None
 				return int(row[0])
 
-			def add_sound(name: str, bank: int | None = None) -> int:
+			def add_sound(name: str, bank: int | None = None, location: str | None = None) -> int:
 				row = owner.execute(
 					"INSERT INTO sounds (type, location, state, duration) "
 					"VALUES ('file', %s, 'active', '60 s') RETURNING id",
-					(f"/path/{name}.flac",),
+					(location or f"/path/{name}.flac",),
 				).fetchone()
 				assert row is not None
 				sound_id = int(row[0])
@@ -141,6 +164,23 @@ def test_sonore_jouable_et_choix_dans_banque(harness: Harness) -> None:
 	assert harness.repository.playable_sound(sound, instant, airplay) is True
 	chosen = harness.repository.choose_sound(bank, instant, randomness, frozenset(), airplay)
 	assert chosen == sound
+
+
+def test_lecture_dun_sonore_rend_parametres_et_voie(harness: Harness, tmp_path: Path) -> None:
+	"""play_parameters rend les Parameters du choix et le chemin de sa voie ; un fichier présent est joué."""
+	audio = tmp_path / "f4.flac"
+	audio.write_bytes(b"son")
+	sound = harness.add_sound("f4", location=str(audio))
+	# read_parameters et play_parameters ne lisent du choix que le sonore et sa banque.
+	choice = cast(Choice, SimpleNamespace(sound=sound, bank=None))
+
+	played = harness.repository.play_parameters(choice, WITHOUT_DEFECTS, None)
+
+	assert played is not None
+	assert played.parameters.duration == timedelta(seconds=60)
+	assert played.parameters.stream is False
+	assert played.path is not None
+	assert Path(played.path) == audio
 
 
 def test_transaction_sur_sound_repository(harness: Harness) -> None:
