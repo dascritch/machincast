@@ -27,6 +27,7 @@ if TYPE_CHECKING:
 	from pathlib import Path
 
 	from machincast.configuration import Crossfades
+	from machincast.player.broadcast_types import Parameters
 	from machincast.player.rundown import Choice
 
 
@@ -92,8 +93,11 @@ class PostgresRepository:
 		return {}
 
 	def play_parameters(self, choice: Choice, defects: Crossfades, key: str | None) -> PlayParameters:
-		parameters = read_parameters(self.connection, choice, defects, key)
+		parameters = self.reading_parameters(choice, defects, key)
 		path: Path | str | None = parameters.address
 		if not parameters.stream:
 			path = check_before_playback(self.connection, choice.sound, self._history)
 		return PlayParameters(parameters=parameters, path=path)
+
+	def reading_parameters(self, choice: Choice, defects: Crossfades, key: str | None) -> Parameters:
+		return read_parameters(self.connection, choice, defects, key)

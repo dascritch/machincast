@@ -798,7 +798,6 @@ class Broadcast:
 		"""Le prochain sonore, choisi au début du sonore en cours ; pour un stream qui s'éteindra à la fin de son
 		événement, choisi pour cette fin, où un autre événement reprendra l'antenne
 		(https://github.com/dascritch/machincast/issues/242) ; après une coupure, anticipé à son instant."""
-		assert self.connection is not None
 		if cutoff is None:
 			moment = instant
 			current = self.current
@@ -811,8 +810,8 @@ class Broadcast:
 			return None
 		return Reserve(
 			choice,
-			read_parameters(self.connection, choice, self.crossfades, self.secrets_key),
-			is_healthy(self.connection, choice.sound),
+			self.sound_repository.reading_parameters(choice, self.crossfades, self.secrets_key),
+			is_healthy(self.sound_repository.health(choice.sound)),
 			cutoff is not None,
 		)
 
@@ -823,7 +822,6 @@ class Broadcast:
 		"""Prévoit les sonores à venir jusqu'à UPCOMING, au bout de la liste : chacun est choisi à l'heure où le
 		précédent appellera son suivant, ou à celle de l'événement qui le coupera. La liste s'arrête sur un blanc, ou
 		après un sonore dont la fin est inconnue."""
-		assert self.connection is not None
 		current, reserve = self.current, self.reserve
 		if (current is None) or (reserve is None):
 			self.upcoming = []
@@ -864,11 +862,11 @@ class Broadcast:
 				choice = self.scheduler.reserve(moment)
 				if choice is None:
 					return
-				incoming = read_parameters(self.connection, choice, self.crossfades, self.secrets_key)
+				incoming = self.sound_repository.reading_parameters(choice, self.crossfades, self.secrets_key)
 				planned = Planned(
 					choice,
 					incoming,
-					is_healthy(self.connection, choice.sound),
+					is_healthy(self.sound_repository.health(choice.sound)),
 					cutoff,
 					frozenset(self.scheduler.finished_list),
 					self._details(choice, None),
