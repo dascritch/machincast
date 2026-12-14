@@ -122,8 +122,19 @@ class SoundRepository(Protocol):
 		"""Propriétés du sonore pour le calcul de gain et d'effets."""
 		...
 
-	def play_parameters(self, choice: Choice, defects: Crossfades, key: str | None) -> PlayParameters | None:
-		"""Paramètres de lecture du sonore choisi et chemin de sa voie ; None si le port ne connaît pas le sonore."""
+	def listed_files(self, events: list[int]) -> dict[int, list[tuple[int, str | None]]]:
+		"""Les fichiers (sonore, emplacement) placés dans la liste de chaque événement donné."""
+		...
+
+	def play_parameters(
+		self,
+		choice: Choice,
+		defects: Crossfades,
+		key: str | None,
+		history: History,
+	) -> PlayParameters | None:
+		"""Paramètres de lecture du sonore choisi et chemin de sa voie ; None si le port ne connaît pas le sonore.
+		history est l'historique du moment, comme pour choose_sound et playable_sound."""
 		...
 
 	def reading_parameters(self, choice: Choice, defects: Crossfades, key: str | None) -> Parameters:
@@ -142,6 +153,17 @@ class InMemoryRepository:
 		self._play_parameters: dict[int, PlayParameters] = {}
 		self._expired: set[int] = set()
 		self._audited: set[int] = set()
+		self._listed: dict[int, list[tuple[int, str | None]]] = {}
+
+	def add_listed_file(self, event: int, sound: int, location: str | None) -> None:
+		"""Le sonore est placé dans la liste de l'événement."""
+		self._listed.setdefault(event, []).append((sound, location))
+
+	def listed_files(self, events: list[int]) -> dict[int, list[tuple[int, str | None]]]:
+		found: dict[int, list[tuple[int, str | None]]] = {}
+		for event in events:
+			found[event] = list(self._listed.get(event, []))
+		return found
 
 	def mark_audited(self, sound: int) -> None:
 		"""Le sonore a eu son audit complet : il n'est plus à analyser."""
@@ -232,7 +254,13 @@ class InMemoryRepository:
 		"""Ce que le test fait jouer pour ce sonore : ses paramètres et le chemin de sa voie."""
 		self._play_parameters[sound] = PlayParameters(parameters=parameters, path=path)
 
-	def play_parameters(self, choice: Choice, defects: Crossfades, key: str | None) -> PlayParameters | None:
+	def play_parameters(
+		self,
+		choice: Choice,
+		defects: Crossfades,
+		key: str | None,
+		history: History,
+	) -> PlayParameters | None:
 		return self._play_parameters.get(choice.sound)
 
 	def reading_parameters(self, choice: Choice, defects: Crossfades, key: str | None) -> Parameters:

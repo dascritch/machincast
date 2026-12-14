@@ -21,7 +21,7 @@ from machincast.player import banks, queries
 from machincast.player.airplay_repository import AirplayRepository
 from machincast.player.broadcast_types import read_parameters
 from machincast.player.files import check_before_playback
-from machincast.player.history import IN_DATABASE, History
+from machincast.player.history import History
 from machincast.player.sound_repository import PlayParameters, SoundFileRecord, SoundHealth
 from machincast.randomness import Randomness
 
@@ -34,9 +34,8 @@ if TYPE_CHECKING:
 class PostgresRepository:
 	"""Adaptateur PostgreSQL pour SoundRepository."""
 
-	def __init__(self, connection: psycopg.Connection[TupleRow], history: History = IN_DATABASE) -> None:
+	def __init__(self, connection: psycopg.Connection[TupleRow]) -> None:
 		self.connection = connection
-		self._history = history
 
 	@contextmanager
 	def transaction(self) -> Generator[None]:
@@ -100,11 +99,25 @@ class PostgresRepository:
 			return dict(line[0])
 		return {}
 
-	def play_parameters(self, choice: Choice, defects: Crossfades, key: str | None) -> PlayParameters:
+	def listed_files(self, events: list[int]) -> dict[int, list[tuple[int, str | None]]]:
+		found: dict[int, list[tuple[int, str | None]]] = {}
+		for event in events:
+			found[event] = []
+		for event, sound, location in queries.listed_files(self.connection, events):
+			found[int(str(event))].append((int(str(sound)), str(location)))
+		return found
+
+	def play_parameters(
+		self,
+		choice: Choice,
+		defects: Crossfades,
+		key: str | None,
+		history: History,
+	) -> PlayParameters:
 		parameters = self.reading_parameters(choice, defects, key)
 		path: Path | str | None = parameters.address
 		if not parameters.stream:
-			path = check_before_playback(self.connection, choice.sound, self._history)
+			path = check_before_playback(self.connection, choice.sound, history)
 		return PlayParameters(parameters=parameters, path=path)
 
 	def reading_parameters(self, choice: Choice, defects: Crossfades, key: str | None) -> Parameters:

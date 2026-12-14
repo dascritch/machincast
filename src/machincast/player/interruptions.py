@@ -98,7 +98,7 @@ class Interruptions:
 			sound = None
 			if current is not None:
 				sound = current.choice.sound
-			self.broadcast.airplay_repository.record(
+			self.broadcast.airplay_port.record(
 				"warning",
 				kind,
 				reason,
@@ -146,7 +146,7 @@ class Interruptions:
 			sound = None
 		else:
 			sound = current.choice.sound
-		self.broadcast.airplay_repository.record(
+		self.broadcast.airplay_port.record(
 			"info",
 			ADVANCED_EVENT,
 			message,
@@ -219,7 +219,7 @@ class Interruptions:
 			return self._refuse(IGNORED, N_("a stream has no beginning"))
 		self.broadcast._following = None
 		message = self._interrupted(item, choice, event)
-		self.broadcast.airplay_repository.record(
+		self.broadcast.airplay_port.record(
 			"info",
 			MANUAL_INTERRUPTION,
 			message,
@@ -314,7 +314,7 @@ class Interruptions:
 		if sound is not None:
 			kind = "sound"
 		message = INSERTION_MESSAGES[(kind, blank)].format(name=name, sound_name=self._sound_name(current.choice.sound))
-		self.broadcast.airplay_repository.record(
+		self.broadcast.airplay_port.record(
 			"info",
 			MANUAL_INSERTION,
 			message,
@@ -390,7 +390,7 @@ class Interruptions:
 			if fallback is None:
 				message = N_("of the event “{name}” by the feed “{by}”")
 		message = message.format(name=event.name, by=by)
-		self.broadcast.airplay_repository.record(
+		self.broadcast.airplay_port.record(
 			"info",
 			MANUAL_INTERRUPTION,
 			message,
