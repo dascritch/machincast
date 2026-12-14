@@ -135,6 +135,11 @@ END_LEND_NAME = "lend_name"
 """Les valeurs de events.end_of_list (https://github.com/dascritch/machincast/issues/350,
 https://github.com/dascritch/machincast/issues/399)."""
 
+# Ce qu'un sonore en cours devient face à un nouvel instant (Scheduler._ongoing_verdict).
+KEEP = "keep"
+CUT = "cut"
+SWITCH_OFF = "switch_off"
+
 
 @dataclass(frozen=True)
 class Item:
@@ -248,6 +253,15 @@ class Skip:
 	"""Table et identifiant de l'élément : un élément d'événement ou de séquence."""
 	description: str
 	event: int
+
+
+@dataclass(frozen=True)
+class _Pick:
+	"""Le choix d'un pas, avec ce qu'il faut pour noter les sonores sautés et finir l'occurrence."""
+
+	choice: Choice | None
+	repetition: Repetition | None
+	skipped_list: list[Skip]
 
 
 @dataclass(frozen=True)
@@ -1013,70 +1027,104 @@ class Scheduler:
 		cut = switch_off = False
 		while True:
 			active = self._cover(instant, self._replace(events, instant, self._on_grid(events, instant)))
-			if (ongoing is not None) and (not ((cut) or (switch_off))):
-				if (active is not None) and (active.key == ongoing.occurrence.key):
+			if (ongoing is not None) and not (cut or switch_off):
+				verdict = self._ongoing_verdict(instant, ongoing, active)
+				if verdict == KEEP:
 					return Decision()
-				if (active is not None) and (self._begins_after(active, ongoing)):
-					# Un événement a commencé pendant le sonore en cours : il le coupe net.
-					cut = True
-				else:
-					if self._plays_on(ongoing, instant):
-						return Decision()
-					# Fin de l'événement du stream : il s'éteint, l'événement actif reprend.
-					switch_off = True
-			# Lu seulement quand il faut choisir : pas à chaque pas d'un sonore qui continue.
-			last = self._last_play()
-			repetition = self._repetition(last)
-			if repetition is None:
-				forbidden = None
-			else:
-				forbidden = repetition.bank
-			skipped_list: list[Skip] = []
-			# Le stream d'un feed qui coupe l'antenne (https://github.com/dascritch/machincast/issues/323) ; sinon,
-			# d'abord la suite de la séquence en cours, s'il en reste ; sinon, l'élément suivant de l'événement actif.
-			choice = self._by_feed(instant, active)
-			# Ce qui est inséré à la main passe d'abord (https://github.com/dascritch/machincast/issues/530).
-			if choice is None:
-				choice = self._inserted(instant, active, last, forbidden, skipped_list)
-			if choice is None:
-				choice = self._remainder(instant, active, last, forbidden, skipped_list)
-			if (choice is None) and (active is not None):
-				choice = self._from_list(instant, active, forbidden, skipped_list)
-			if repetition is not None:
-				self._note_skips(repetition, skipped_list, instant)
-			if choice is not None:
+				cut = verdict == CUT
+				switch_off = verdict == SWITCH_OFF
+			pick = self._pick(instant, active)
+			if pick.choice is not None:
 				self.in_dead_air = False
-				return Decision(cut=cut, switch_off=switch_off, play=choice)
-			if active is None:
-				return self._dead_air(
-					instant, cut=cut, switch_off=switch_off, active=None, message=N_("no active event")
-				)
-			if active.event.priority is Priority.BACKGROUND_PROGRAMMING:
-				return self._dead_air(
-					instant,
-					cut=cut,
-					switch_off=switch_off,
-					active=active,
-					message=N_("nothing to broadcast in the background programming"),
-				)
+				return Decision(cut=cut, switch_off=switch_off, play=pick.choice)
+			dead_air = self._nothing_to_play(instant, active, cut=cut, switch_off=switch_off)
+			if dead_air is not None:
+				return dead_air
 			# Liste épuisée, ou plus rien de jouable : l'occurrence se termine, l'événement inférieur reprend. Le sonore
 			# en cours est jugé de nouveau face à lui : il continue si c'est son événement
 			# (https://github.com/dascritch/machincast/issues/253).
-			self.finished_list.add(active.key)
 			cut = switch_off = False
-			if (repetition is not None) and (_skips_event(skipped_list, active.event.id)):
-				assert self.connection is not None
-				self.history.record(
-					self.connection,
-					"warning",
-					N_("event ended earlier"),
-					N_("“{name}”: nothing playable any more once the bank “{name2}” is skipped").format(
-						name=active.event.name, name2=repetition.name
-					),
-					instant,
-					bank=repetition.bank,
-					event=active.event.id,
-				)
+			assert active is not None
+			self._end_occurrence(instant, active, pick)
+
+	def _ongoing_verdict(self, instant: datetime, ongoing: Ongoing, active: Occurrence | None) -> str:
+		"""Le sonore en cours continue (KEEP), ou il est coupé net par un événement qui commence (CUT), ou il s'éteint
+		parce que son événement ne joue plus (SWITCH_OFF)."""
+		if (active is not None) and (active.key == ongoing.occurrence.key):
+			return KEEP
+		if (active is not None) and (self._begins_after(active, ongoing)):
+			# Un événement a commencé pendant le sonore en cours : il le coupe net.
+			return CUT
+		if self._plays_on(ongoing, instant):
+			return KEEP
+		# Fin de l'événement du stream : il s'éteint, l'événement actif reprend.
+		return SWITCH_OFF
+
+	def _pick(self, instant: datetime, active: Occurrence | None) -> _Pick:
+		"""Le prochain sonore, avec la répétition interdite qui s'applique et les sonores sautés en chemin."""
+		# Lu seulement quand il faut choisir : pas à chaque pas d'un sonore qui continue.
+		last = self._last_play()
+		repetition = self._repetition(last)
+		forbidden = None if repetition is None else repetition.bank
+		skipped_list: list[Skip] = []
+		choice = self._choose(instant, active, last, forbidden, skipped_list)
+		if repetition is not None:
+			self._note_skips(repetition, skipped_list, instant)
+		return _Pick(choice=choice, repetition=repetition, skipped_list=skipped_list)
+
+	def _choose(
+		self,
+		instant: datetime,
+		active: Occurrence | None,
+		last: LastPlay | None,
+		forbidden: int | None,
+		skipped_list: list[Skip],
+	) -> Choice | None:
+		"""Le stream d'un feed qui coupe l'antenne (https://github.com/dascritch/machincast/issues/323) ; sinon,
+		d'abord ce qui est inséré à la main (https://github.com/dascritch/machincast/issues/530), puis la suite de la
+		séquence en cours, s'il en reste ; sinon, l'élément suivant de l'événement actif."""
+		choice = self._by_feed(instant, active)
+		if choice is None:
+			choice = self._inserted(instant, active, last, forbidden, skipped_list)
+		if choice is None:
+			choice = self._remainder(instant, active, last, forbidden, skipped_list)
+		if (choice is None) and (active is not None):
+			choice = self._from_list(instant, active, forbidden, skipped_list)
+		return choice
+
+	def _nothing_to_play(
+		self, instant: datetime, active: Occurrence | None, *, cut: bool, switch_off: bool
+	) -> Decision | None:
+		"""Le silence qui remplit le temps, quand rien n'est jouable ; None si l'occurrence active peut finir."""
+		if active is None:
+			return self._dead_air(instant, cut=cut, switch_off=switch_off, active=None, message=N_("no active event"))
+		if active.event.priority is Priority.BACKGROUND_PROGRAMMING:
+			return self._dead_air(
+				instant,
+				cut=cut,
+				switch_off=switch_off,
+				active=active,
+				message=N_("nothing to broadcast in the background programming"),
+			)
+		return None
+
+	def _end_occurrence(self, instant: datetime, active: Occurrence, pick: _Pick) -> None:
+		"""L'occurrence active est finie : elle ne se rejoue plus, et la répétition interdite le signale s'il a fallu
+		sauter ses sonores."""
+		self.finished_list.add(active.key)
+		if (pick.repetition is not None) and (_skips_event(pick.skipped_list, active.event.id)):
+			assert self.connection is not None
+			self.history.record(
+				self.connection,
+				"warning",
+				N_("event ended earlier"),
+				N_("“{name}”: nothing playable any more once the bank “{name2}” is skipped").format(
+					name=active.event.name, name2=pick.repetition.name
+				),
+				instant,
+				bank=pick.repetition.bank,
+				event=active.event.id,
+			)
 
 	def _from_list(
 		self, instant: datetime, active: Occurrence, forbidden: int | None, skipped_list: list[Skip]
