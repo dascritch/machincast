@@ -11,6 +11,7 @@ Ce guide s'adresse aux développeurs de MachinCast. L'usage de l'interface est d
 - Mémos d'architecture, des pistes de refactorisation, pas encore des décisions :
   - [Architecture événementielle, découplage et stratégie de tests](refactoring-evenements-et-tests.md) ;
   - [Découplage global, ports et adaptateurs](memo-decouplage-ports-adaptateurs.md) ;
+  - [Motif : port, adaptateurs et suite de contrat](motif-port-adaptateur.md), appliqué à l'ordonnanceur ([#773](https://github.com/dascritch/machincast/issues/773)) ;
   - [Comparatif des bibliothèques de gestion des résultats](comparatif-bibliotheques-result.md).
 - [Plan de travail de la refactorisation](plan-de-travail-refactorisation.md) : les tranches, leur ordre et les points à trancher ([#738](https://github.com/dascritch/machincast/issues/738)).
 - [Architecture des services player/monitre](architecture-services.md) : décision [issue #738](https://github.com/dascritch/machincast/issues/738) sur la séparation des services de diffusion et d'interface.
