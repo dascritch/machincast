@@ -323,7 +323,7 @@ class Ui_FeedCard(object):
 #if QT_CONFIG(tooltip)
         self.delete.setToolTip(QCoreApplication.translate("FeedCard", u"Deletes the element from the database, after confirmation; no file is touched.", None))
 #endif // QT_CONFIG(tooltip)
-        self.cancel.setText(QCoreApplication.translate("FeedCard", u"Cancel", None))
+        self.cancel.setText(QCoreApplication.translate("FeedCard", u"Cancel the changes", None))
         self.save.setText(QCoreApplication.translate("FeedCard", u"Save", None))
         pass
     # retranslateUi

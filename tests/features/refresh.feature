@@ -88,7 +88,7 @@ Fonctionnalité: Rafraîchir les onglets de l'interface
 			| reponse     | nom              | boutons  | annonce                                                                 |
 			| Enregistrer | Jingles du soir  | inactifs | Onglets rafraîchis.                                                     |
 			| Abandonner  | Jingles du matin | inactifs | Onglets rafraîchis.                                                     |
-			| Annuler     | Jingles          | actifs   | Onglets rafraîchis. Fiches laissées telles quelles : « Banque : Jingles ». |
+			| Continuer l'édition | Jingles          | actifs   | Onglets rafraîchis. Fiches laissées telles quelles : « Banque : Jingles ». |
 
 	Scénario: Une fiche modifiée qui ne s'enregistre pas reste telle quelle, et dit pourquoi
 		Quand la fenêtre de l'interface s'ouvre

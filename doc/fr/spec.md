@@ -1294,7 +1294,7 @@ Mise en œuvre des listes ([#26](https://github.com/dascritch/machincast/issues/
 	**Ouverture et déplacement** ([#405](https://github.com/dascritch/machincast/issues/405)) : un onglet s'ouvre à droite de l'onglet ouvert, celui d'où il est ouvert (`TabManager.add_tab`) : une fiche à droite de sa liste, une liste à la demande, la recherche, la simulation ou l'airplay à droite de l'onglet où l'on était.
 	Comme dans Firefox, les onglets ouverts depuis un même onglet se rangent dans l'ordre de leur ouverture : chacun après le dernier ouvert depuis lui, s'il est encore ouvert et à sa droite, sinon directement à sa droite (`_place_from`, `last_opened`).
 	Un onglet déjà ouvert revient au premier plan sans changer de place.
-	Fermer l'onglet ouvert, par sa croix, Ctrl+W, « Annuler » ou une fiche qui se ferme après « Enregistrer », ramène à l'onglet montré juste avant lui, s'il est encore ouvert, sinon à celui d'avant ([#632](https://github.com/dascritch/machincast/issues/632), `TabManager.visited`) : une fiche enregistrée rend la main à la liste ou au calendrier d'où elle a été ouverte ; fermer un autre onglet ne change pas l'onglet ouvert.
+	Fermer l'onglet ouvert, par sa croix, Ctrl+W, « Annuler les modifications » ou une fiche qui se ferme après « Enregistrer », ramène à l'onglet montré juste avant lui, s'il est encore ouvert, sinon à celui d'avant ([#632](https://github.com/dascritch/machincast/issues/632), `TabManager.visited`) : une fiche enregistrée rend la main à la liste ou au calendrier d'où elle a été ouverte ; fermer un autre onglet ne change pas l'onglet ouvert.
 	Pendant la construction de la fenêtre et la réouverture des onglets retenus, ils s'ajoutent à la fin (`appending`), puis reprennent l'ordre retenu (`_order_tabs`) : les onglets retenus échangent leurs places entre eux, et un onglet absent de l'ordre retenu garde la sienne.
 	Les onglets se déplacent à la souris (`QTabWidget.setMovable`), sauf l'onglet Antenne, qui revient en tête (`_moved_tab`) ; les raccourcis, les infobulles et le menu « Onglets » suivent le nouvel ordre, retenu avec les onglets.
 	Les 12 premiers onglets ont les raccourcis Maj+F1 à Maj+F12, selon leur rang ([#192](https://github.com/dascritch/machincast/issues/192), `TabManager.create_shortcuts`) : Maj+F1 est toujours l'onglet Antenne ; ouvrir ou fermer un onglet décale les suivants, et l'infobulle de chaque onglet donne son raccourci.
@@ -1596,13 +1596,14 @@ Mise en œuvre ([#31](https://github.com/dascritch/machincast/issues/31), `machi
 	Les deux boutons ne servent qu'à une fiche modifiée.
 	Les noms sont enregistrés sans les espaces qui les entourent, un nom public vide comme NULL.
 	Un nom interne vide ou déjà pris, ou une base injoignable, laisse la fiche modifiée, avec un message.
-- **Fermeture** : fermer une fiche modifiée, ou la fenêtre qui en a, demande Enregistrer (Entrée), Abandonner ou Annuler (Échap) ; un enregistrement refusé garde la fiche ouverte.
+- **Fermeture** : fermer une fiche modifiée, ou la fenêtre qui en a, demande Enregistrer (Entrée), Abandonner ou Continuer l'édition (Échap), qui garde la fiche ouverte et modifiée ; un enregistrement refusé garde la fiche ouverte.
+	Un bouton d'annulation dit ce qu'il annule ([#822](https://github.com/dascritch/machincast/issues/822)) : « Annuler les modifications » sur une fiche, « Continuer l'édition » à la fermeture, « Annuler : <action> » à la confirmation d'une action sur plusieurs éléments, « Ne pas tester » avant l'enregistrement d'un flux de streaming.
 - **Avertissement** ([#328](https://github.com/dascritch/machincast/issues/328), `Card.warn`) : ce qui ne refuse rien, mais que la diffusion ne jouera pas comme prévu, s'affiche en haut de la fiche, sous l'erreur, dans un cadre au liseré orange de 4 pixels (`card.WARNING_OUTLINE`, `#ef6c00`), nommé « Avertissement » pour les lecteurs d'écran, précédé de « ⚠️ » : un événement vide, avec ce qu'en fait la diffusion selon sa priorité ; un secours qui fait appel à un flux externe, un stream, directement, par une banque ou par une séquence, feeds ajoutés compris ([#403](https://github.com/dascritch/machincast/issues/403), `lists.calls_stream`) : « Un secours qui fait appel à un flux externe n'est pas recommandé : une perte du réseau le ferait taire, comme le flux qu'il secourt. » ; une séquence vide ; une banque sans sonore actif, ou avec des sonores erronés ou non supportés (comme la liste des banques), d'après les états que montre la fiche, choisis compris.
 	Les appels sautés d'une banque « ne pas répéter » restent sous la liste des éléments.
 	Le masquage `True` s'appelle « Masqué par le nom public de l'événement », « … de la séquence » ou « … de la banque ».
 - **Erreurs** ([#270](https://github.com/dascritch/machincast/issues/270), `Card.flag_error`, valable pour toutes les fiches : événement, séquence, banque, sonore, feed) : un enregistrement refusé (`Refus`, qui nomme les champs en cause), ou impossible, et une suppression ou une restauration empêchée ou impossible, s'affichent en haut de la fiche, au-dessus de tout, dans un cadre au liseré rouge de 4 pixels (`card.OUTLINE`, `#d32f2f`, lisible en thème clair comme sombre), nommé « Erreur » pour les lecteurs d'écran.
 	Le libellé de chaque champ en cause est précédé de « ⚠️ » (`card.REPORTED`) : l'étiquette de sa ligne de formulaire, ou la case à cocher qui le nomme (nom interne ; priorité et début pour une émission sans début ; début et fin pour une fin qui ne suit pas le début ; priorité, début et fin pour un chevauchement ; priorité d'un secours désigné ; durées minimale et maximale ; début et fin de diffusion ; début et fin détectés ; adresse directe et feed d'un stream ; nom et adresse d'un feed).
-	L'erreur et les ⚠️ restent jusqu'au prochain enregistrement, à « Annuler » ou à la relecture de la fiche.
+	L'erreur et les ⚠️ restent jusqu'au prochain enregistrement, à « Annuler les modifications » ou à la relecture de la fiche.
 	Le message au pied de la fiche ne dit plus que ce qui informe : fichiers ignorés d'un dépôt, élément supprimé, copie dont l'original a disparu.
 - **Masquage** : « Hérité du sonore » (NULL), « Masqués » (vrai), « Affichés » (faux).
 - **Répertoires** : enregistrés sous leur forme normale (`os.path.normpath`), sans doublon, rangés dans l'ordre de leurs caractères.
@@ -2009,7 +2010,7 @@ Mise en œuvre (`Card.copy`, `machincast.interface.card.copy_name`, `MainWindow.
 	Les sonores et les feeds ne se dupliquent pas.
 - **Nouvelle fiche** : la copie s'ouvre dans un nouvel onglet, « Nouvelle séquence, copie de Passage pub », sans rien écrire en base.
 	Son nom interne est celui de l'original suivi de « (copie) », ou « (copie 2) », « (copie 3) »… s'il est pris, raccourci pour tenir dans les 255 caractères ; le nom public est le même.
-	La fiche est modifiée dès son ouverture : « Enregistrer » crée l'élément, « Annuler » relit l'original, et fermer l'onglet demande quoi faire de la copie, comme pour toute fiche modifiée.
+	La fiche est modifiée dès son ouverture : « Enregistrer » crée l'élément, « Annuler les modifications » relit l'original, et fermer l'onglet demande quoi faire de la copie, comme pour toute fiche modifiée.
 - **Ce qui est copié** :
 
 | Élément | Copié | Pas copié |
@@ -2019,7 +2020,7 @@ Mise en œuvre (`Card.copy`, `machincast.interface.card.copy_name`, `MainWindow.
 | Banque | nom public, mode, masquage, « ne pas répéter », crossfades, durées des sonores, répertoires | la liste des sonores : la prochaine indexation la remplit depuis les répertoires |
 
 - **Original intact** : les lignes d'une liste copiée sont des lignes nouvelles de la copie (`ItemList.load(…, copies=True)`) ; l'enregistrement ne reprend jamais une ligne d'une autre séquence ou d'un autre événement.
-	Si l'original est effacé de la base pendant que sa copie est ouverte, « Annuler » et le rafraîchissement laissent la copie telle quelle, en le disant ; elle s'enregistre toujours.
+	Si l'original est effacé de la base pendant que sa copie est ouverte, « Annuler les modifications » et le rafraîchissement laissent la copie telle quelle, en le disant ; elle s'enregistre toujours.
 
 ### 8.15 Onglet API
 

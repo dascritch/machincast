@@ -168,7 +168,7 @@ Fonctionnalité: Fiche d'une banque
 			| reponse     | a ou non  | nom             |
 			| Enregistrer | n'a plus  | Jingles du soir |
 			| Abandonner  | n'a plus  | Jingles         |
-			| Annuler     | a encore  | Jingles         |
+			| Continuer l'édition | a encore  | Jingles         |
 
 	Plan du scénario: Fermer la fenêtre demande aussi quoi faire des fiches modifiées
 		Quand la fenêtre de l'interface s'ouvre
@@ -183,7 +183,7 @@ Fonctionnalité: Fiche d'une banque
 			| reponse     | etat     | nom             |
 			| Enregistrer | fermée   | Jingles du soir |
 			| Abandonner  | fermée   | Jingles         |
-			| Annuler     | ouverte  | Jingles         |
+			| Continuer l'édition | ouverte  | Jingles         |
 
 	# ─── Modification ──────────────────────────────────────────
 

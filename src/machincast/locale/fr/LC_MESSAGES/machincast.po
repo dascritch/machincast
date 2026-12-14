@@ -3853,18 +3853,17 @@ msgid "Abandon"
 msgstr "Abandonner"
 
 #: machincast/interface/dialogs.py
-#: machincast/interface/ui/bank_card.ui
-#: machincast/interface/ui/event_card.ui
-#: machincast/interface/ui/feed_card.ui
-#: machincast/interface/ui/sequence_card.ui
-#: machincast/interface/ui/sound_card.ui
-msgid "Cancel"
-msgstr "Annuler"
+msgid "Keep editing"
+msgstr "Continuer l'édition"
 
 #: machincast/interface/dialogs.py
 #: machincast/interface/display.py
 msgid "Open the folder"
 msgstr "Ouvrir le dossier"
+
+#: machincast/interface/dialogs.py
+msgid "Cancel"
+msgstr "Annuler"
 
 #: machincast/interface/dialogs.py
 msgid "close the card"
@@ -4055,6 +4054,11 @@ msgstr ""
 "### MachinCast {version}, publiée le {date}\n"
 "\n"
 "{text}"
+
+#: machincast/interface/dialogs.py
+#, python-brace-format
+msgid "Cancel: {action}"
+msgstr "Annuler : {action}"
 
 #: machincast/interface/dialogs.py
 #, python-brace-format
@@ -10273,6 +10277,14 @@ msgid ""
 msgstr ""
 "Ouvre une copie de l'élément dans une nouvelle fiche ; rien n'est "
 "enregistré avant « Enregistrer »."
+
+#: machincast/interface/ui/bank_card.ui
+#: machincast/interface/ui/event_card.ui
+#: machincast/interface/ui/feed_card.ui
+#: machincast/interface/ui/sequence_card.ui
+#: machincast/interface/ui/sound_card.ui
+msgid "Cancel the changes"
+msgstr "Annuler les modifications"
 
 #: machincast/interface/ui/default_screen.ui
 msgid "What the public outputs show of the current sound"

@@ -122,7 +122,7 @@ Fonctionnalité: Onglets déplaçables, ouverts à droite de leur onglet d'origi
 		Exemples:
 			| reponse    | onglets                                                                                                                  |
 			| Abandonner | « Antenne », « Calendrier », « Événements », « Séquences », « Banques », « Incidents »                                     |
-			| Annuler    | « Antenne », « Calendrier », « Événements », « Séquences », « Banques », « Banque : Jingles », « Sonores », « Incidents »    |
+			| Continuer l'édition | « Antenne », « Calendrier », « Événements », « Séquences », « Banques », « Banque : Jingles », « Sonores », « Incidents »    |
 
 	# ─── Retour à l'onglet où l'on était (https://github.com/dascritch/machincast/issues/632) ───
 
