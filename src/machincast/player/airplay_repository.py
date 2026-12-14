@@ -37,15 +37,15 @@ class LastPlay:
 
 @dataclass(frozen=True)
 class PlayStart:
-	"""Paramètres du début d'un passage en airplay."""
+	"""Paramètres du début d'un passage en airplay (https://github.com/dascritch/machincast/issues/441)."""
 
 	sound: int
 	bank: int | None
-	event: int
+	event: int | None
 	item: int | None
-	start: datetime
+	instant: datetime
 	sequence: int | None = None
-	sequence_item: int | None = None
+	item_sequence: int | None = None
 	lender: int | None = None
 
 
@@ -55,7 +55,31 @@ class Play:
 
 	id: uuid.UUID
 	sound: int
+	bank: int | None
+	event: int | None
+	item: int | None
 	start: datetime
+	sequence: int | None = None
+	"""Séquence qui a fait jouer le sonore (https://github.com/dascritch/machincast/issues/99)."""
+	item_sequence: int | None = None
+	"""Élément de cette séquence."""
+	lender: int | None = None
+	"""L'événement au nom de qui le passage est joué (https://github.com/dascritch/machincast/issues/399)."""
+
+	@classmethod
+	def of(cls, start: PlayStart) -> "Play":
+		"""Le passage qui commence ainsi, sous un identifiant neuf."""
+		return cls(
+			uuid.uuid4(),
+			start.sound,
+			start.bank,
+			start.event,
+			start.item,
+			start.instant,
+			start.sequence,
+			start.item_sequence,
+			start.lender,
+		)
 
 
 @dataclass(frozen=True)
@@ -63,10 +87,7 @@ class Expiry:
 	"""Une exclusion expirée lors d'un contrôle de péremption."""
 
 	sound: int
-	bank: int
-	instant: datetime
-	sound_expiry: datetime | None = None
-	bank_expiry: datetime | None = None
+	cause: str
 
 
 @dataclass(frozen=True)

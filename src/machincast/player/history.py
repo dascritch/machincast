@@ -26,25 +26,10 @@ from psycopg.rows import TupleRow
 from machincast.conversion import integer_or_none
 from machincast.i18n import N_
 from machincast.player import queries, saving
-from machincast.player.expiry import Expiry, expire
-from machincast.player.saving import Play, PlayStart
+from machincast.player.airplay_repository import Expiry, LastPlay, Play, PlayStart
+from machincast.player.expiry import expire
 
 Connection = psycopg.Connection[TupleRow]
-
-
-@dataclass(frozen=True)
-class LastPlay:
-	"""Le passage le plus récent de tout l'historique, et la banque qui l'a fourni."""
-
-	id: uuid.UUID
-	bank: int | None
-	"""None pour un sonore placé directement dans un événement."""
-	start: datetime | None = None
-	event: int | None = None
-	item: int | None = None
-	"""Élément de la liste de l'événement qui l'a fait jouer."""
-	item_sequence: int | None = None
-	"""Élément de la séquence qui l'a fait jouer (https://github.com/dascritch/machincast/issues/99)."""
 
 
 class History(Protocol):
