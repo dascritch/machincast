@@ -52,7 +52,7 @@ from machincast.protection import check_writing
 
 log = logging.getLogger(__name__)
 
-PERIOD = timedelta(days=1)
+PERIOD = timedelta(hours=1)
 """Durée de la période proposée à l'ouverture de l'onglet."""
 NAME = "simulation"
 """Nom des sorties dans le répertoire temporaire de l'onglet."""

@@ -906,6 +906,7 @@ Sur option de lancement, le binaire simule la diffusion entre deux dates et heur
 - aucune écriture en base, aucune sortie sonore ;
 - l'état de départ (positions séquentielles, cycles aléatoires, compteurs de lectures, séquence en cours) est lu depuis `airplay`, puis tenu en mémoire pendant toute la simulation ; les règles sont celles de la diffusion, séquences comprises ;
 - une graine (seed) rend le hasard reproductible, notamment pour les tests ;
+- la grille est lue une fois pour toute la simulation (`FrozenSchedule`) : en lecture seule, rien ne la change, et la relire à chaque pas coûtait plusieurs milliers de requêtes par journée ([#879](https://github.com/dascritch/machincast/issues/879)) ;
 - seules des sorties .csv, .pls et .html sont produites, nommées par défaut avec un préfixe `simulation` suivi des dates de début et de fin, nommage modifiable par paramètre ;
 - le .pls et le .html montrent ce que la page publique montrerait, masquage appliqué ; le CSV, interne, garde l'artiste et le titre réels, même masqués, et ajoute la colonne `public_text`, le texte que le public lirait ([#878](https://github.com/dascritch/machincast/issues/878)).
 
@@ -1686,7 +1687,7 @@ L'interface lance le binaire lecture en mode simulation et présente la table de
 Mise en œuvre ([#37](https://github.com/dascritch/machincast/issues/37), `machincast.interface.simulation`) :
 
 - **Onglet** : « Simulation », qui se ferme, unique ; **Affichage → Ouvrir l'onglet Simulation** l'ouvre, ou y revient avec son dernier résultat.
-- **Période** : deux champs de date et d'heure, à la minute ; d'abord de l'heure qu'il est, à la minute, à un jour plus tard (`PERIOD`).
+- **Période** : deux champs de date et d'heure, à la minute ; d'abord de l'heure qu'il est, à la minute, à une heure plus tard ; une période d'un jour se construisait trop lentement ([#879](https://github.com/dascritch/machincast/issues/879)) (`PERIOD`).
 	Une fin qui ne suit pas le début ne lance rien (« La fin doit suivre le début. »).
 	Pas de graine : chaque simulation tire au hasard (décision du ticket).
 - **Lancement** : « Simuler » lance `Machin_player --simulation DEBUT FIN --directory R --name simulation` (`simulation_command`), par le Python de l'interface et avec sa configuration, dans un processus enfant (`QProcess`), sans attendre : l'interface reste utilisable, et la simulation garde le rôle de la lecture, sans rien écrire en base ([§ 5.5](#55-mode-simulation)).

@@ -40,10 +40,12 @@ Fonctionnalité: Écran de simulation
 		Quand je ferme l'onglet « Simulation »
 		Alors la fenêtre a les onglets « Antenne », « Sonores », « Calendrier », « Événements », « Séquences », « Banques », « Incidents »
 
-	Scénario: La période proposée commence à l'heure qu'il est, à la minute, et dure un jour
+	Scénario: La période proposée commence à l'heure qu'il est, à la minute, et dure une heure
+		https://github.com/dascritch/machincast/issues/879 : un jour entier se construisait trop lentement.
+
 		Quand la fenêtre de l'interface s'ouvre
 		Et je choisis « Ouvrir l'onglet Simulation » dans le menu « Affichage »
-		Alors la simulation est réglée du « 2026-10-21 09:00 » au « 2026-10-22 09:00 »
+		Alors la simulation est réglée du « 2026-10-21 09:00 » au « 2026-10-21 10:00 »
 		Et le compte de la simulation est « Réglez la période, puis cliquez sur « Simuler ». »
 		Et le bouton « Exporter… » de la simulation est inactif
 

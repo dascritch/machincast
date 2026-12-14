@@ -280,6 +280,16 @@ Fonctionnalité: Mode simulation de Machin player
 		Alors les sorties de la simulation montrent « f1 », mais pas « f2 », remplacé par « Radio Exemple »
 		Et les sorties de la simulation donnent l'emplacement des fichiers de « f1 » et de « f2 »
 
+	Scénario: La simulation lit la grille une seule fois, sans la relire à chaque passage
+		https://github.com/dascritch/machincast/issues/879 : en lecture seule, la grille ne change pas pendant la
+		simulation ; la relire à chaque pas coûtait plusieurs milliers de requêtes pour une journée.
+
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et chaque sonore dure 1 minute
+		Quand je simule la diffusion du « 2026-10-20 20:00 » au « 2026-10-20 20:10 », en comptant les lectures de la grille
+		Alors la grille a été lue 1 fois
+		Et la simulation donne 10 passages
+
 	Scénario: Le CSV de la simulation garde l'artiste et le titre réels, même masqués, et donne à part le texte public
 		https://github.com/dascritch/machincast/issues/878 : l'artiste et le titre sont une information interne, que le
 		masquage ne retire qu'à ce que le public lit ; le CSV les garde, avec la colonne public_text, que la page publique
