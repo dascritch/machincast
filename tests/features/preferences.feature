@@ -809,6 +809,11 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Quand la fenêtre des préférences de l'interface s'ouvre
 		Alors elle n'a pas de page « Langue »
 
+	Scénario: Les préférences de l'interface gardent la langue des services, sans la montrer
+		Quand la fenêtre des préférences de l'interface s'ouvre sur la langue des services « fr »
+		Et j'y clique sur « OK »
+		Alors elle a donné la langue des services « fr »
+
 	Plan du scénario: La langue choisie va dans la section [service] ; celle du poste n'en crée pas
 		Étant donné un fichier de configuration sans section [service]
 		Quand les préférences y sont écrites avec la langue des services « <réglage> »

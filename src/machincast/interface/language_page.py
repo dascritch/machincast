@@ -21,10 +21,7 @@ NAMES = {"en": "English", "fr": "Français"}
 
 def choices() -> list[tuple[str, str]]:
 	"""Les valeurs de service.language, et leur texte."""
-	offered = [(SYSTEM_LANGUAGE, _("That of the system"))]
-	for code, name in NAMES.items():
-		offered.append((code, name))
-	return offered
+	return [(SYSTEM_LANGUAGE, _("That of the system")), *NAMES.items()]
 
 
 class LanguagePage(QWidget):

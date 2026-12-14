@@ -19,13 +19,6 @@ from machincast.configuration import SYSTEM_LANGUAGE
 
 SERVICES = frozenset({"Machin_player", "Machin_webserver"})
 """Les binaires qui suivent service.language."""
-MARK = "MACHINCAST_SERVICE_LANGUAGE"
-"""La langue demandée au relancement, pour que le service relancé ne se relance pas encore."""
-
-
-def _execute(file: str, arguments: Sequence[str], environment: Mapping[str, str]) -> None:
-	"""Remplace le processus par le même, dans l'environnement donné."""
-	os.execvpe(file, list(arguments), dict(environment))
 
 
 def relaunch(
@@ -33,18 +26,14 @@ def relaunch(
 	language: str,
 	*,
 	environment: Mapping[str, str] = os.environ,
-	arguments: Sequence[str] | None = None,
-	execute: Callable[[str, Sequence[str], Mapping[str, str]], None] = _execute,
+	arguments: Sequence[str] = sys.orig_argv,
+	execute: Callable[..., object] = os.execvpe,
 ) -> bool:
 	"""Relance ce processus dans la langue du service, sans retour quand il se relance ; faux, sans rien faire, pour un
-	autre binaire, une langue « system », celle de sa session, ou un service déjà relancé pour elle."""
-	if (executable not in SERVICES) or (language == SYSTEM_LANGUAGE):
+	autre binaire, une langue « system », ou celle que sa session parle déjà : le service relancé la trouve dans
+	LANGUAGE, et ne se relance donc jamais deux fois."""
+	if (executable not in SERVICES) or (language == SYSTEM_LANGUAGE) or (i18n.language(environment) == language):
 		return False
-	if (i18n.language(environment) == language) or (environment.get(MARK) == language):
-		return False
-	command = list((arguments) or (sys.orig_argv))
-	relaunched = dict(environment)
-	relaunched["LANGUAGE"] = language
-	relaunched[MARK] = language
-	execute(command[0], command, relaunched)
+	command = list(arguments)
+	execute(command[0], command, {**environment, "LANGUAGE": language})
 	return True

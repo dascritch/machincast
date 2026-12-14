@@ -309,7 +309,6 @@ def relaunched(context: Context, code: str) -> None:
 	program, arguments, environment = context.relaunches[0]
 	assert (program, list(arguments)) == ("python", ["python", "-m", "machincast.player"])
 	assert environment["LANGUAGE"] == code
-	assert environment[service_language.MARK] == code
 
 
 @then("il ne se relance pas")

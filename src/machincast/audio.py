@@ -322,10 +322,7 @@ LOCKABLE_FACTORIES = frozenset({"pipewiresink", "pipewiresrc"})
 def lock(item: Gst.Element) -> None:
 	"""Verrouille sur son périphérique (target-object) un élément PipeWire, en gardant ses autres propriétés de flux ;
 	un élément sans périphérique, ou d'une autre sortie, n'en a pas l'usage."""
-	factory = item.get_factory()
-	if (factory is None) or (factory.get_name() not in LOCKABLE_FACTORIES):
-		return
-	if not item.get_property("target-object"):
+	if (not _is_pipewire(item)) or (not item.get_property("target-object")):
 		return
 	properties = item.get_property("stream-properties")
 	if properties is None:
@@ -342,14 +339,15 @@ def _is_pipewire(item: Gst.Element) -> bool:
 	return (factory is not None) and (factory.get_name() in LOCKABLE_FACTORIES)
 
 
+def _slug(text: str) -> str:
+	plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
+	return re.sub(r"[^A-Za-z0-9]+", "_", plain).strip("_")
+
+
 def node_name(presentation: Presentation) -> str:
 	"""Le nom du nœud PipeWire d'un flux : son programme et son flux, sans accent ni espace, « MachinCast_lecteur.Antenne »,
 	comme pw-link et les graphes de connexions le montrent (https://github.com/dascritch/machincast/issues/855)."""
-	names = []
-	for text in (presentation.program, presentation.stream):
-		plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
-		names.append(re.sub(r"[^A-Za-z0-9]+", "_", plain).strip("_"))
-	return ".".join(names)
+	return f"{_slug(presentation.program)}.{_slug(presentation.stream)}"
 
 
 def present(output: Gst.Element, presentation: Presentation) -> None:

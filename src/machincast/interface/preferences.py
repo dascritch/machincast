@@ -276,23 +276,35 @@ def define_blank_cards(blank: BlankCards) -> None:
 	_blank_cards = blank
 
 
-def _write_grid(document: tomlkit.TOMLDocument, first_day: str, day_start: int) -> None:
-	"""grid.first_day (https://github.com/dascritch/machincast/issues/762) et grid.day_start
-	(https://github.com/dascritch/machincast/issues/787) : une valeur par défaut, celle du système ou minuit, ne s'écrit
-	pas dans une section qui ne donne pas sa clé ; ni la section, si elle manque."""
-	section = document.get("grid")
+def _write_defaulted(
+	document: tomlkit.TOMLDocument, name: str, entries: tuple[tuple[str, str | int, str | int], ...]
+) -> None:
+	"""Les clés de la section name, chacune avec sa valeur et sa valeur par défaut : une valeur par défaut ne s'écrit pas
+	dans une section qui ne donne pas sa clé ; ni la section, si elle manque."""
+	section = document.get(name)
 	written = []
-	for key, value, default in (("first_day", first_day, week.SYSTEM), ("day_start", day_start, 0)):
+	for key, value, default in entries:
 		if ((section is not None) and (key in section)) or (value != default):
 			written.append((key, value))
 	if written == []:
 		return
 	if section is None:
-		document.add("grid", tomlkit.table())
-		section = document["grid"]
+		document.add(name, tomlkit.table())
+		section = document[name]
 	assert isinstance(section, tomlkit.items.Table)
 	for key, value in written:
 		section[key] = value
+
+
+def _write_grid(document: tomlkit.TOMLDocument, first_day: str, day_start: int) -> None:
+	"""grid.first_day (https://github.com/dascritch/machincast/issues/762) et grid.day_start
+	(https://github.com/dascritch/machincast/issues/787) : celui du système et minuit sont les valeurs par défaut."""
+	_write_defaulted(document, "grid", (("first_day", first_day, week.SYSTEM), ("day_start", day_start, 0)))
+
+
+def _write_service(document: tomlkit.TOMLDocument, language: str) -> None:
+	"""service.language (https://github.com/dascritch/machincast/issues/855) : celle du poste est la valeur par défaut."""
+	_write_defaulted(document, "service", (("language", language, SYSTEM_LANGUAGE),))
 
 
 def grid(path: Path) -> Grid:
@@ -310,19 +322,6 @@ def service_language(path: Path) -> str:
 		return load(path).service.language
 	except InvalidConfiguration:
 		return SYSTEM_LANGUAGE
-
-
-def _write_service(document: tomlkit.TOMLDocument, language: str) -> None:
-	"""service.language (https://github.com/dascritch/machincast/issues/855) : celle du poste ne s'écrit pas dans un
-	fichier qui ne donne pas la clé ; ni la section, si elle manque."""
-	section = document.get("service")
-	if ((section is None) or ("language" not in section)) and (language == SYSTEM_LANGUAGE):
-		return
-	if section is None:
-		document.add("service", tomlkit.table())
-		section = document["service"]
-	assert isinstance(section, tomlkit.items.Table)
-	section["language"] = language
 
 
 def _write_blank_cards(document: tomlkit.TOMLDocument, blank: BlankCards) -> None:
@@ -753,10 +752,8 @@ class PreferencesWindow(QDialog):
 			self.week_page = WeekPage(all_.first_day, all_.day_start)
 			ui.pages.addTab(self.week_page, _("Grid"))
 		# La langue des services (https://github.com/dascritch/machincast/issues/855), dans leurs paramètres.
-		self.given_language = all_.language
-		self.language_page: LanguagePage | None = None
+		self.language_page = LanguagePage(all_.language)
 		if kind == SERVICE:
-			self.language_page = LanguagePage(all_.language)
 			ui.pages.addTab(self.language_page, _("Language"))
 		# Les plugins, dans les paramètres du service seulement (https://github.com/dascritch/machincast/issues/587).
 		self.enabled_plugins = all_.plugins
@@ -1088,7 +1085,7 @@ class PreferencesWindow(QDialog):
 			self._first_day(),
 			self._day_start(),
 			self._next_countdown(),
-			self._language(),
+			self.language_page.chosen(),
 		)
 
 	def _show_countdown(self, countdown: int | None) -> None:
@@ -1122,11 +1119,6 @@ class PreferencesWindow(QDialog):
 		if self.week_page is None:
 			return self.given_first_day
 		return self.week_page.chosen()
-
-	def _language(self) -> str:
-		if self.language_page is None:
-			return self.given_language
-		return self.language_page.chosen()
 
 	def _day_start(self) -> int:
 		if self.week_page is None:

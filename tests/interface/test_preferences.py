@@ -1759,9 +1759,7 @@ def open_on_language(opened: Opened, parent: QWidget, value: str) -> None:
 
 
 def _language_page(opened: Opened) -> LanguagePage:
-	page = the_window(opened).language_page
-	assert page is not None
-	return page
+	return the_window(opened).language_page
 
 
 @then(parsers.re(r"la page « Langue » propose (?P<offered>.+), et montre « (?P<shown>[^»]+) »$"))
@@ -1782,6 +1780,12 @@ def choose_language(opened: Opened, text: str) -> None:
 	field.setCurrentIndex(index)
 
 
+@when(parsers.parse("la fenêtre des préférences de l'interface s'ouvre sur la langue des services « {value} »"))
+def open_interface_on_language(opened: Opened, parent: QWidget, value: str) -> None:
+	all_ = Settings(Crossfades(), None, TEST_PREVIEW, language=value)
+	opened.window = PreferencesWindow(all_, "dummy", parent, kind=preferences.INTERFACE)
+
+
 @then(parsers.parse("elle a donné la langue des services « {value} »"))
 def given_language(opened: Opened, value: str) -> None:
 	assert opened.provided_list is not None
@@ -1795,7 +1799,6 @@ def without_language_page(opened: Opened) -> None:
 	for index in range(ui.pages.count()):
 		titles.append(ui.pages.tabText(index))
 	assert "Langue" not in titles
-	assert the_window(opened).language_page is None
 
 
 @given("un fichier de configuration sans section [service]", target_fixture="written_configuration")

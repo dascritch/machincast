@@ -192,7 +192,7 @@ https://github.com/dascritch/machincast/issues/31
 ## Messages et traductions
 
 MachinCast parle la langue de la session ([#360](https://github.com/dascritch/machincast/issues/360)) : celle de `LANGUAGE`, `LC_ALL`, `LC_MESSAGES` puis `LANG`, la première renseignée ; l'anglais pour une langue sans catalogue.
-Les deux binaires de service, `Machin_player` et `Machin_webserver`, suivent `service.language` de la configuration ([#855](https://github.com/dascritch/machincast/issues/855)) : les textes traduits des modules se fixent à l'import, avant que la configuration soit lue, donc `cli.launch` les relance une fois avec `LANGUAGE` (`machincast.service_language.relaunch`, marqué par `MACHINCAST_SERVICE_LANGUAGE` pour ne jamais se relancer deux fois) ; `Machin_interface` garde la langue de sa session.
+Les deux binaires de service, `Machin_player` et `Machin_webserver`, suivent `service.language` de la configuration ([#855](https://github.com/dascritch/machincast/issues/855)) : les textes traduits des modules se fixent à l'import, avant que la configuration soit lue, donc `cli.launch` les relance une fois avec `LANGUAGE` (`machincast.service_language.relaunch`, qui ne se relance jamais deux fois : le service relancé trouve la langue dans `LANGUAGE`) ; `Machin_interface` garde la langue de sa session.
 Le code écrit ses messages en anglais, la langue source ; chaque autre langue a son catalogue gettext, [`src/machincast/locale/<langue>/LC_MESSAGES/machincast.po`](../../../src/machincast/locale/fr/LC_MESSAGES/machincast.po), versionné et lu tel quel par [`machincast.i18n`](../../../src/machincast/i18n.py) : il n'y a ni `.mo` ni `.qm` à compiler.
 
 - **Python** : un message montré s'écrit `_("…")`, importé de `machincast.i18n`.

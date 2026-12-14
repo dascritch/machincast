@@ -116,7 +116,7 @@ Fonctionnalité: Langue des messages
 			| LANG=en_US.UTF-8 | Machin_indexer    | fr      | il ne se relance pas                                           |
 
 	Scénario: Un service déjà relancé pour sa langue ne se relance jamais une seconde fois
-		Étant donné les variables de langue « LANG=en_US.UTF-8 MACHINCAST_SERVICE_LANGUAGE=fr »
+		Étant donné les variables de langue « LANG=en_US.UTF-8 LANGUAGE=fr »
 		Quand Machin_player se lance avec la clé service.language à « fr »
 		Alors il ne se relance pas
 
