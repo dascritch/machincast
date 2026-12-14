@@ -74,9 +74,9 @@ The implant only gives its version to a sending of MachinCast that it recognised
 	- **The template gives**: **The document**, rendered as it is, or **The path of a file of the computer, sent as it is**, for example the image of the current show, `/srv/images/{{ event(0).internal_name }}.jpg`;
 	- **Content type**, for example `application/xml`, `application/json`, `text/html; charset=utf-8` or `image/jpeg`;
 	- **Encoding**, the character set of the document, `UTF-8` by default: `UTF-8 with BOM`, `UCS-2`, `UCS-2 with BOM`, `UTF-16`, `UTF-16 with BOM`, `ISO-8859-15` for an old piece of equipment, `ISO-8859-1` and `Windows-1252` (kept for the publications already set with them), `US-ASCII` (7 bits) or `MS-DOS CP437`.
-		A character the set does not have becomes `?`.
+		A character the set does not have becomes `?`, or `�` (U+FFFD, the Unicode replacement character) in UCS-2, which can write it.
 		Two-byte sets are written in network byte order (big-endian); the BOM is the `U+FEFF` mark put at the start.
-		UCS-2 only knows the characters of the basic plane: an emoji becomes `?` there, while UTF-16 writes it as a surrogate pair;
+		UCS-2 only knows the characters of the basic plane: an emoji becomes `�` there, while UTF-16 writes it as a surrogate pair;
 	- **Escaping**, what the `xml` filter of the template does: **Minimal**, the default, only escapes `&`, `<`, `>` and `"`; **No escaping** leaves the text as it is; **Extended** also escapes `'` and writes every character outside ASCII as a numeric entity (the em dash becomes `&#8211;`), for a document whose character set does not have them;
 	- **Template** (below).
 5. **Save**. Machin player takes the publication at its next sending.

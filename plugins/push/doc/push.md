@@ -74,9 +74,9 @@ Onglet **Publications**.
 	- **Le template donne** : **Le document**, rendu tel quel, ou **Le chemin d'un fichier du poste, envoyé tel quel**, par exemple l'image de l'émission en cours, `/srv/images/{{ event(0).internal_name }}.jpg` ;
 	- **Type de contenu**, par exemple `application/xml`, `application/json`, `text/html; charset=utf-8` ou `image/jpeg` ;
 	- **Encodage**, le jeu de caractères du document, `UTF-8` par défaut : `UTF-8 avec BOM`, `UCS-2`, `UCS-2 avec BOM`, `UTF-16`, `UTF-16 avec BOM`, `ISO-8859-15` pour un équipement ancien, `ISO-8859-1` et `Windows-1252` (gardés pour les publications déjà réglées avec eux), `US-ASCII` (7 bits) ou `MS-DOS CP437`.
-		Un caractère que le jeu n'a pas devient `?`.
+		Un caractère que le jeu n'a pas devient `?`, ou `�` (U+FFFD, le caractère de remplacement d'Unicode) en UCS-2, qui sait l'écrire.
 		Les jeux à deux octets s'écrivent dans l'ordre des octets du réseau (gros-boutiste) ; le BOM est la marque `U+FEFF` mise au début.
-		L'UCS-2 ne connaît que les caractères du plan de base : un emoji y devient `?`, alors que l'UTF-16 l'écrit en paire de substitution ;
+		L'UCS-2 ne connaît que les caractères du plan de base : un emoji y devient `�`, alors que l'UTF-16 l'écrit en paire de substitution ;
 	- **Échappement**, ce que fait le filtre `xml` du template : **Minimal**, par défaut, n'échappe que `&`, `<`, `>` et `"` ; **Aucun** laisse le texte tel quel ; **Étendu** échappe aussi `'` et écrit chaque caractère hors de l'ASCII en entité numérique (le tiret cadratin devient `&#8211;`), pour un document dont le jeu de caractères ne les contient pas ;
 	- **Template** (ci-dessous).
 5. **Enregistrer**. Machin player prend la publication à son prochain envoi.

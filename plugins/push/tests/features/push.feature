@@ -78,7 +78,7 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			| minimal     | Tom &amp; Jerry &lt;&quot;Noël&quot;&gt; l'été – 5 €                               |
 			| étendu      | Tom &amp; Jerry &lt;&quot;No&#235;l&quot;&gt; l&#39;&#233;t&#233; &#8211; 5 &#8364; |
 
-	Plan du scénario: Un document est encodé dans le jeu de caractères choisi, un caractère absent devenant « ? »
+	Plan du scénario: Un document est encodé dans le jeu de caractères choisi, un caractère absent devenant « ? », ou « � » en UCS-2
 		Quand le document « essai.xml » de type « application/xml », en <encodage>, est rendu :
 			"""
 			é€😀
@@ -94,8 +94,8 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			| windows-1252 | e9803f                       |
 			| ascii        | 3f3f3f                       |
 			| cp437        | 823f3f                       |
-			| ucs-2        | 00e920ac003f                 |
-			| ucs-2-bom    | feff00e920ac003f             |
+			| ucs-2        | 00e920acfffd                 |
+			| ucs-2-bom    | feff00e920acfffd             |
 			| utf-16       | 00e920acd83dde00             |
 			| utf-16-bom   | feff00e920acd83dde00         |
 
