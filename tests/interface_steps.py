@@ -964,9 +964,11 @@ def open_window(interface: Context, qtbot: QtBot, with_configuration: bool = Tru
 		interface_settings = dataclasses.replace((interface_settings) or (Interface()), suggestions=False)
 	audio = dataclasses.replace(audio, **interface.audio)  # type: ignore[arg-type]
 	if interface.feed_plugin:
-		plugins.load(
+		# Dans les plugins déjà chargés du scénario, sans les remplacer.
+		plugins.load_late(
 			dataclasses.replace(configuration_test(), plugins=Plugins(enabled=("feed",), directory=None, settings={})),
 			"Machin_interface",
+			"feed",
 		)
 	interface.window = MainWindow(
 		interface.connection,
