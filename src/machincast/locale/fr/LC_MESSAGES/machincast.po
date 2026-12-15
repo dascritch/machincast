@@ -2662,6 +2662,7 @@ msgid "Plays in full"
 msgstr "Joue en entier"
 
 #: machincast/interface/calendar.py
+#: machincast/webserver/hour_grid.py
 msgid "Today"
 msgstr "Aujourd'hui"
 
@@ -9818,6 +9819,10 @@ msgstr "plugin « {name} » : sa section de l'accueil a échoué : {error}"
 #, python-brace-format
 msgid "plugin “{name}”: an intranet extension is expected"
 msgstr "plugin « {name} » : une extension de l'intranet est attendue"
+
+#: machincast/webserver/hour_grid.py
+msgid "First day"
+msgstr "Premier jour"
 
 #: machincast/webserver/hour_grid.py
 #, python-brace-format
