@@ -96,7 +96,7 @@ La fiche d'une [séquence](antenne.md#séquences) s'ouvre dans un onglet nommé 
 
 ## Calendrier
 
-Le **Calendrier**, deuxième onglet, toujours ouvert juste après l'onglet Antenne, sans croix pour le fermer ([#307](https://github.com/dascritch/machincast/issues/307)), montre ce qui est prévu, et ce qui a été diffusé ; **Affichage → Ouvrir l'onglet Grille horaire**, ou <kbd>Maj</kbd>+<kbd>F2</kbd>, le ramène au premier plan. Il s'ouvre sur la semaine du jour, du premier jour de la semaine, lundi ou dimanche, au dernier ([#762](https://github.com/dascritch/machincast/issues/762)) ; une ligne rouge marque l'heure qu'il est.
+Le **Calendrier**, deuxième onglet, ouvert juste après l'onglet Antenne dès qu'un événement a un début ou une fin ([#882](https://github.com/dascritch/machincast/issues/882)), sans croix pour le fermer ([#307](https://github.com/dascritch/machincast/issues/307)), montre ce qui est prévu, et ce qui a été diffusé ; **Affichage → Ouvrir l'onglet Grille horaire**, ou <kbd>Maj</kbd>+<kbd>F2</kbd>, le ramène au premier plan. Il s'ouvre sur la semaine du jour, du premier jour de la semaine, lundi ou dimanche, au dernier ([#762](https://github.com/dascritch/machincast/issues/762)) ; une ligne rouge marque l'heure qu'il est.
 
 ![Le calendrier de la semaine : la Matinale et le Journal du lundi au vendredi, la Matinale du vendredi sautée et hachurée, un spécial le samedi, et à droite de chaque jour passé ce qui a réellement été diffusé](../captures/calendrier.png)
 

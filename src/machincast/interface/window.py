@@ -134,6 +134,7 @@ from machincast.interface.plugin_banners import PluginBanners
 from machincast.interface.preview import PreviewWindow
 from machincast.interface.preview import Source as PreviewSource
 from machincast.interface.queries import cards as cards_queries
+from machincast.interface.queries import events as event_queries
 from machincast.interface.remote_connections import RemoteConnections
 from machincast.interface.screen_saver import ScreenSaver
 from machincast.interface.search import SearchScreen
@@ -335,6 +336,7 @@ class MainWindow(QMainWindow):
 		self.calendar.modified_grid.connect(self.broadcast.modified_grid)
 		self.tab_manager.add_fixed(self.calendar, _("Calendar"), "calendar")
 		self.home.opened.connect(self._open)
+		self.home.requested_first.connect(self._create_first)
 		# Le VU-mètre en pause pendant la veille de la session (https://github.com/dascritch/machincast/issues/346).
 		self.screen_saver = ScreenSaver(self)
 		self.screen_saver.changed.connect(self._screen_saver_changed)
@@ -403,6 +405,7 @@ class MainWindow(QMainWindow):
 			list_ = List(source, connection)
 			list_.opened.connect(self._open)
 			list_.requested_creation.connect(lambda category: self._open_card(category, None))
+			list_.requested_first.connect(self._create_first)
 			list_.requested_duplication.connect(self._duplicate)
 			list_.requested_preview.connect(self._preview)
 			if source.category == "feed":
@@ -439,6 +442,9 @@ class MainWindow(QMainWindow):
 		self.tab_manager.create_shortcuts()
 		self.tab_manager.reopen_tabs()
 		self.tab_manager.appending = False
+		self._calendar_requested = False
+		"""Le menu « Affichage » a appelé le calendrier : son onglet reste, même sans événement borné."""
+		self._check_empty_screens()
 		self._follow_help()
 		if not identify(self._application(), self.icon):
 			self.statusBar().showMessage(
@@ -1046,8 +1052,43 @@ class MainWindow(QMainWindow):
 		self.ui.state_bar.showMessage(text)
 
 	def _open_calendar(self) -> None:
-		"""Le calendrier, onglet fixe, revient au premier plan (https://github.com/dascritch/machincast/issues/307)."""
+		"""Le calendrier, onglet fixe, revient au premier plan (https://github.com/dascritch/machincast/issues/307) ;
+		sans événement borné, une information dit à quoi sert la grille
+		(https://github.com/dascritch/machincast/issues/882)."""
+		self._calendar_requested = True
+		self.tab_manager.show_calendar(self.calendar, _("Calendar"), shown=True)
 		self.ui.tabs.setCurrentWidget(self.calendar)
+		if not self._presence()[1]:
+			dialogs.inform(
+				self,
+				_("Calendar"),
+				_("Welcome to the time grid of your events. Click a time to create an event."),
+			)
+
+	def _check_empty_screens(self) -> None:
+		"""L'onglet Antenne montre son invitation sans aucun événement, et l'onglet Calendrier n'existe qu'avec un
+		événement borné dans le temps, ou une fois appelé par le menu « Affichage »
+		(https://github.com/dascritch/machincast/issues/882)."""
+		exists, bounded = self._presence()
+		self.home.show_empty(empty=not exists)
+		self.tab_manager.show_calendar(self.calendar, _("Calendar"), shown=(bounded) or (self._calendar_requested))
+
+	def _presence(self) -> tuple[bool, bool]:
+		"""Des événements existent, et l'un est borné dans le temps ; une base injoignable laisse les écrans tels qu'ils
+		seraient avec des événements (https://github.com/dascritch/machincast/issues/882)."""
+		try:
+			return event_queries.presence(self.connection)
+		except psycopg.Error as error:
+			log.error(_("unreadable list of {plural}: {error}").format(plural=_("events"), error=error))
+			return (True, True)
+
+	def _create_first(self, category: str, preset: str) -> None:
+		"""Le bouton d'une invitation ouvre la fiche du premier élément, préremplie pour un événement
+		(https://github.com/dascritch/machincast/issues/882)."""
+		self._open_card(category, None)
+		card = self.ui.tabs.currentWidget()
+		if isinstance(card, EventCard):
+			card.prefill(preset, self.clock.now())
 
 	def _open_search(self, text: str | None = None) -> None:
 		"""Ctrl+F : un nouvel onglet de recherche, le curseur dans son champ ; sur une recherche encore vide, le curseur
@@ -1385,6 +1426,7 @@ class MainWindow(QMainWindow):
 		l'airplay, l'airplay de l'onglet Antenne, et une fiche qui n'est pas modifiée, sans rien demander. Une fiche
 		modifiée reste telle quelle ; celle d'un élément effacé de la base se ferme."""
 		opened = self.ui.tabs.widget(index)
+		self._check_empty_screens()
 		# Dans le journal, que l'achèvement d'un rapport de crash reprend
 		# (https://github.com/dascritch/machincast/issues/413).
 		if index >= 0:

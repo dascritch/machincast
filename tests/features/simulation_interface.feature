@@ -25,6 +25,7 @@ Fonctionnalité: Écran de simulation
 			| Continue |             | background_programming |           |         |      |
 		Et l'événement « Continue » joue la banque « Habillage »
 		Et un Machin player qui simule sur la base de test
+		Et la grille a un événement borné
 
 	# ─── Ouverture ─────────────────────────────────────────────
 

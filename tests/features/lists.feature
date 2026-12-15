@@ -15,6 +15,7 @@ Fonctionnalité: Listes filtrables des sonores, des banques, des séquences et d
 	# ─── Onglets ───────────────────────────────────────────────
 
 	Scénario: La fenêtre s'ouvre sur l'onglet Antenne, suivi d'un onglet par liste
+		Étant donné la grille a un événement borné
 		Quand la fenêtre de l'interface s'ouvre
 		Alors la fenêtre a les onglets « Antenne », « Calendrier », « Événements », « Séquences », « Banques », « Incidents »
 		Et l'onglet ouvert est « Antenne »

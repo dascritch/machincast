@@ -32,6 +32,11 @@ Fonctionnalité: Raccourcis des onglets
 		Et la séquence « Quatre », sans nom public, avec rien
 		Et la séquence « Cinq », sans nom public, avec rien
 		Et la séquence « Six », sans nom public, avec rien
+		Et la grille a un événement borné
+		Et les sonores :
+			| artist | title | type | state  | duration | location          |
+			|        | Spot  | file | active | 30       | /srv/pubs/spot.flac |
+		Et la banque « Pubs », aléatoire, sans nom public, avec « Spot »
 
 	Scénario: Maj+F1 ramène à l'onglet Antenne, Maj+F2 au calendrier, Maj+F6 aux incidents
 		Les onglets « Sonores » et « Feeds » ne s'ouvrent qu'à la demande

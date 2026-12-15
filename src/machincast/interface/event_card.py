@@ -59,7 +59,7 @@ from machincast import blank_cards
 from machincast.clock import Clock
 from machincast.conformation import conform
 from machincast.i18n import _, date_and_hour
-from machincast.interface import display, preferences
+from machincast.interface import background_programming, display, preferences
 from machincast.interface.calendar import day_and_month, long_date
 from machincast.interface.card import ORANGE, Card, CardSection, Connection, Refusal, card_point, rank_of
 from machincast.interface.items import CATEGORY, FEED, ITEM, Buttons, ItemList
@@ -528,6 +528,19 @@ class EventCard(Card):
 				name=name, day_and_month=day_and_month(day), start=session.start
 			)
 		)
+
+	def prefill(self, preset: str, now: datetime) -> None:
+		"""Une nouvelle fiche préremplie par le bouton d'une invitation
+		(https://github.com/dascritch/machincast/issues/882) : « continuous », le fil musical ; « show », une émission
+		régulière, de la prochaine heure pleine, chaque semaine ce jour-là ; rien d'autre, la fiche vierge."""
+		ui = self.ui
+		if preset == "continuous":
+			ui.priority.setCurrentIndex(rank_of((*PRIORITIES, BREAKING), "background_programming"))
+			ui.internal_name.setText(background_programming.NAME)
+		if preset == "show":
+			start = now.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
+			self.plan(start, start + timedelta(hours=1))
+			self.days[start.weekday()].setChecked(True)
 
 	def plan(self, start: datetime, end: datetime) -> None:
 		"""Les dates d'un nouvel événement demandé depuis le calendrier

@@ -21,6 +21,7 @@ Fonctionnalité: Fiche d'une banque
 		Et la banque « Jingles », séquentielle, de nom public « Radio Thune », marquée « ne pas répéter », avec « Café à minuit », « Matin clair »
 		Et les répertoires « /srv/jingles/hiver » de la banque « Jingles »
 		Et la banque « Jingles » applique à défaut 1 seconde de crossfade de fin
+		Et la grille a un événement borné
 
 	# ─── Ouverture et fermeture ────────────────────────────────
 

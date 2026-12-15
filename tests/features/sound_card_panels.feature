@@ -23,6 +23,7 @@ Fonctionnalité: Encarts dépliables et vérification complète dans la fiche d'
 		Et les événements :
 			| name        | public_name | priority               | starts_at | ends_at | days |
 			| Fil de jour |             | background_programming |           |         |      |
+		Et la grille a un événement borné
 
 	# ─── Encarts ───────────────────────────────────────────────
 

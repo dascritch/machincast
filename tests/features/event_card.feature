@@ -112,9 +112,14 @@ Fonctionnalité: Fiche d'un événement
 			| ⚠️ | Panne    |            | secours     |                  |                  |                                         |  | événement vide |
 
 	Scénario: Chaque liste propose de créer un élément
+		Étant donné le stream « Flux » sur le feed « Relais », à une adresse factice
+		Et la séquence « Générique », sans nom public, avec rien
 		Quand la fenêtre de l'interface s'ouvre
 		Et je choisis « Ouvrir l'onglet Sonores » dans le menu « Affichage »
 		Et je choisis « Ouvrir l'onglet Feeds » dans le menu « Affichage »
+		Et j'ouvre l'onglet « Événements »
+		Et j'ouvre l'onglet « Séquences »
+		Et j'ouvre l'onglet « Banques »
 		Alors les listes qui proposent de créer un élément sont « Sonores : Nouveau stream », « Feeds : Nouveau feed », « Événements : Nouvel événement », « Séquences : Nouvelle séquence », « Banques : Nouvelle banque »
 
 	# ─── Champs ────────────────────────────────────────────────

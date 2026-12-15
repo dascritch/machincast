@@ -17,6 +17,7 @@ Fonctionnalité: Onglet Airplay, réglable et exportable
 			| 2026-10-16 18:00:00 | 2026-10-16 19:02:05 |             | Le journal    | Journal     |          |        | oui              |
 			| 2026-10-16 19:50:00 | 2026-10-16 19:51:00 |             | Spot          | Fil de jour | Pub      | Spots  | non              |
 			| 2026-10-16 20:00:00 |                     | Les Gaufres | Café à minuit | Fil de jour |          | Titres |                  |
+		Et la grille a un événement borné
 
 	Scénario: L'onglet Airplay est fermé au lancement, et s'ouvre depuis le menu « Affichage »
 		Quand la fenêtre de l'interface s'ouvre

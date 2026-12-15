@@ -12,6 +12,8 @@
 - Les champs de texte courts (noms, artiste, titre) sont limités à `SHORT_TEXT_LENGTH` (255 caractères), comme en base.
 - L'état du binaire lecture se lit par sa socket Unix, jamais en interrogeant `airplay` en boucle : `machincast.interface.state.StateClient` émet chaque état reçu (`received_state`), et `STOP` quand la socket manque ou se ferme ([#23](https://github.com/dascritch/machincast/issues/23)).
 	Un écran ne relit l'airplay qu'à un changement de sonore annoncé par la socket.
+- Un genre sans aucun élément montre une invitation, jamais un tableau vide ([#882](https://github.com/dascritch/machincast/issues/882), `machincast.interface.empty_screen`) : une nouvelle liste ajoute son invitation à `INVITATIONS`, avec des boutons en ➕ qui émettent un genre et un préréglage ; l'onglet Calendrier n'existe que par `TabManager.show_calendar`.
+
 - La fenêtre (`machincast.interface.window.MainWindow`) a un onglet par écran, l'onglet Antenne en premier, ouvert au lancement ([#26](https://github.com/dascritch/machincast/issues/26)), puis une liste par type, les feeds après elles ([#34](https://github.com/dascritch/machincast/issues/34)), et l'écran des incidents en dernier ([#35](https://github.com/dascritch/machincast/issues/35)).
 	Une liste (`machincast.interface.lists.List`) se décrit par une `Source` : son genre, ses colonnes, sa lecture en base et les mots qui la comptent ; elle se relit à l'ouverture de son onglet.
 	Tout écran qui lit la base se relit quand son onglet passe au premier plan (`MainWindow._opened_tab`, [#241](https://github.com/dascritch/machincast/issues/241)) ; une fiche, par `Card.refresh`, seulement si elle n'est pas modifiée : jamais une question à l'utilisateur sur un simple changement d'onglet.
