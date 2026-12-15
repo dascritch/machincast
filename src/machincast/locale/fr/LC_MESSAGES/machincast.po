@@ -9737,6 +9737,11 @@ msgstr "intranet sur {addresses}, certificat {fingerprint}"
 
 #: machincast/webserver/__main__.py
 #, python-brace-format
+msgid "unreadable web space usage: {error}"
+msgstr "usage de l'espace web illisible : {error}"
+
+#: machincast/webserver/__main__.py
+#, python-brace-format
 msgid "no TLS certificate for the intranet: {error}"
 msgstr "aucun certificat TLS pour l'intranet : {error}"
 

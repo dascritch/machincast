@@ -2771,3 +2771,14 @@ Guide du développeur : [Écrire un plugin](developpement/plugins.md).
 - L'API, Machin webserver et l'espace web ne changent pas : ils restent dans le cœur.
 - Avec lui, avec un compte en base ou avec l'intranet déjà allumé, la fonction est offerte comme avant : une installation qui l'utilise ne perd rien, sans rien cocher ni écrire dans `machincast.toml`.
 - Ses scénarios, dans `plugins/api/tests/`, reprennent les fixtures du cœur ; ceux des comptes, déplacés du cœur, activent le plugin dans leur contexte (`Context.api_plugin`).
+
+### 14.22 Le plugin virtuel « web_space »
+
+([#374](https://github.com/dascritch/machincast/issues/374), `plugins/web_space`, guide : [plugins/web_space/doc/web-space.md](../../plugins/web_space/doc/web-space.md))
+
+- Le plugin « web_space » est un plugin virtuel ([§ 14.19](#1419-les-plugins-virtuels)) qui s'accroche à `Machin_webserver` ; il demande le plugin « api », qui s'y accroche donc aussi, et le cocher coche « api » ([§ 14.1](#141-le-socle)).
+- Sans lui et sans navigateur déjà connecté (une session d'origine `intranet` dans `api_sessions`), Machin webserver ne sert ni l'accueil, ni le calendrier, ni la documentation de l'intranet.
+	La connexion, ses fichiers statiques et l'API restent servis.
+- Avec lui, ou avec un navigateur déjà connecté, les pages sont servies comme avant : une installation qui l'utilise ne perd rien, sans rien cocher ni écrire dans `machincast.toml`.
+- Si la base est illisible, les pages sont servies et l'erreur est journalisée.
+- Ses scénarios sont dans `plugins/web_space/tests/`.

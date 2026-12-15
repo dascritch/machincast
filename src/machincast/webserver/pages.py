@@ -141,6 +141,13 @@ class Pages:
 			("GET", "/"): self.home,
 			("GET", "/calendar"): self.calendar,
 			("GET", "/documentation"): self.documentation,
+			**self.shared_routes(),
+		}
+
+	def shared_routes(self) -> dict[tuple[str, str], Route]:
+		"""Les fichiers statiques et l'icône, que la connexion sert aussi sans le plugin virtuel « web_space »
+		(https://github.com/dascritch/machincast/issues/374)."""
+		return {
 			("GET", "/static/*"): template.static,
 			("GET", "/favicon"): self.favicon,
 		}
