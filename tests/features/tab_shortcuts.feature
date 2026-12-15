@@ -145,7 +145,7 @@ Fonctionnalité: Raccourcis des onglets
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche de la séquence « Un »
 		Et je saisis le nom interne « Un bis »
-		Et je réponds « Annuler » à la question de fermeture
+		Et je réponds « Continuer l'édition » à la question de fermeture
 		Et j'appuie sur « Ctrl+W »
 		Alors la question de fermeture a nommé « Séquence : Un »
 		Et l'onglet ouvert est « Séquence : Un »
@@ -165,7 +165,7 @@ Fonctionnalité: Raccourcis des onglets
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche de la séquence « Un »
 		Et je saisis le nom interne « Un bis »
-		Et je réponds « Annuler » à la question de fermeture
+		Et je réponds « Continuer l'édition » à la question de fermeture
 		Et je clique du milieu sur le label de l'onglet « Séquence : Un »
 		Alors la question de fermeture a nommé « Séquence : Un »
 		Et l'onglet ouvert est « Séquence : Un »
@@ -286,7 +286,7 @@ Fonctionnalité: Raccourcis des onglets
 		Et j'ouvre la fiche de la séquence « Un »
 		Et je tiens la touche Ctrl
 		Alors les raccourcis en surimpression comptent « Ctrl+S · Ctrl+Return » sur « Enregistrer »
-		Et les raccourcis en surimpression comptent « Ctrl+Esc » sur « Annuler »
+		Et les raccourcis en surimpression comptent « Ctrl+Esc » sur « Annuler les modifications »
 		Et les raccourcis en surimpression comptent « Ctrl+F » pour « Rechercher… »
 		Et les raccourcis en surimpression ne comptent aucun raccourci d'Alt
 		Quand je relâche la touche Ctrl

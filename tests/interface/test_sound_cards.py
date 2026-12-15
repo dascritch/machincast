@@ -66,12 +66,22 @@ def _list(text: str) -> list[str]:
 	parsers.re(
 		r"le bloc des cartes son s'ouvre sur la sortie « (?P<output>[^»]+) »,"
 		r" l'antenne (?:« (?P<on_air>[^»]+) »|non renseignée) et la pré-écoute « (?P<preview>[^»]+) »,"
-		r" (?P<service>.+)"
+		r" (?P<service>[^,]+)(?:, avec la sortie virtuelle du plugin « (?P<plugin>[^»]+) »)?$"
 	)
 )
 def open_(
-	block: Block, parent: QWidget, qtbot: QtBot, output: str, on_air: str | None, preview: str, service: str
+	block: Block,
+	parent: QWidget,
+	qtbot: QtBot,
+	output: str,
+	on_air: str | None,
+	preview: str,
+	service: str,
+	plugin: str | None,
 ) -> None:
+	"""https://github.com/dascritch/machincast/issues/822 : un plugin chargé qui déclare virtual_output."""
+	if plugin is not None:
+		plugins.active().virtual_outputs.append(plugin)
 	block.cards = SoundCards(output, on_air, preview, SERVICES[service], parent)  # type: ignore[arg-type]
 	parent.show()
 	qtbot.waitExposed(parent)

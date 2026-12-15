@@ -130,6 +130,7 @@ from machincast.interface.indexer import FINISHED, LAUNCHED, TITLES
 from machincast.interface.intranet_switch import IntranetSwitch
 from machincast.interface.lists import BANKS, EVENTS, FEEDS, NEXT_BROADCAST_POSITION, SEQUENCES, SOUNDS, List, Source
 from machincast.interface.next_broadcast import Broadcast, movable, next_broadcasts
+from machincast.interface.plugin_banners import PluginBanners
 from machincast.interface.preview import PreviewWindow
 from machincast.interface.preview import Source as PreviewSource
 from machincast.interface.queries import cards as cards_queries
@@ -317,6 +318,9 @@ class MainWindow(QMainWindow):
 		self.remote_connections = RemoteConnections(connection, self)
 		self.remote_connections.refused.connect(self.ui.state_bar.showMessage)
 		self.ui.arrangement.insertWidget(0, self.remote_connections)
+		# Les messages des plugins (https://github.com/dascritch/machincast/issues/822).
+		self.plugin_banners = PluginBanners(self)
+		self.ui.arrangement.insertWidget(1, self.plugin_banners)
 		self.home = DefaultScreen(connection, state_socket, clock, audio=audio, metadata=self._metadata())
 		self.home.show_clipping(poster=self.clipping)
 		self.home.next_countdown = ((interface) or (Interface())).next_countdown

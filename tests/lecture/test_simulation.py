@@ -496,9 +496,10 @@ def fetched_outputs(context: Context) -> dict[str, str]:
 	parsers.parse("les sorties de la simulation montrent « {visible} », mais pas « {hides} », remplacé par « {text} »")
 )
 def hidden_outputs(context: Context, visible: str, hides: str, text: str) -> None:
-	for extension, content in fetched_outputs(context).items():
-		if extension == ".csv":
-			continue
+	outputs = fetched_outputs(context)
+	# Le CSV, interne, garde le titre réel : voir « le CSV de la simulation garde le titre ».
+	outputs.pop(".csv", None)
+	for extension, content in outputs.items():
 		assert (visible in content) and (text in content), (extension, content)
 		assert (f">{hides}<" not in content) and (f";{hides};" not in content) and (f"={hides}\n" not in content), (
 			extension,

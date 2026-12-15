@@ -5,6 +5,10 @@ Il écoute sur 127.0.0.1, sans accès au réseau. Une source (PUT ou SOURCE) re�
 tout ce qu'elle envoie, jusqu'à ce qu'elle se ferme ; il la refuse avec la réponse du scénario, comme « 401
 Unauthorized ». Une demande d'administration (GET /admin/metadata) est notée, avec son compte, et reçoit 200. Chaque
 demande note le compte et le mot de passe qu'elle donne (Basic).
+
+Un auditeur (GET sur un point de montage) reçoit 200 si une source ouverte y envoie son flux, ou si le scénario y a mis
+une source de l'extérieur (occupied) ; sinon 404. Avec « Icy-MetaData: 1 », il reçoit du son, puis le dernier titre
+donné à l'administration, comme un relais Icecast (https://github.com/dascritch/machincast/issues/822).
 """
 
 import base64
@@ -44,6 +48,12 @@ class Relay:
 		self.titles: list[Title] = []
 		self.refusal: str | None = None
 		"""La réponse qui refuse les sources ; None, elles sont acceptées."""
+		self.refused = 0
+		"""Les sources refusées."""
+		self.occupied: set[str] = set()
+		"""Les points de montage qu'une autre source occupe, hors de ce relais imité."""
+		self.song: dict[str, str] = {}
+		"""Le dernier titre de chaque point de montage."""
 		self.lock = threading.Lock()
 		relay = self
 
@@ -58,8 +68,11 @@ class Relay:
 					name, _colon, value = line.partition(":")
 					headers[name.strip().lower()] = value.strip()
 				method, path, _version = (first.split(" ") + ["", "", ""])[:3]
-				if method == "GET":
+				if (method == "GET") and (path.startswith("/admin/")):
 					relay._title(self, path, headers)
+					return
+				if method == "GET":
+					relay._listener(self, path, headers)
 					return
 				relay._source(self, path, headers)
 
@@ -76,12 +89,38 @@ class Relay:
 		query = parse_qs(urlsplit(path).query)
 		with self.lock:
 			self.titles.append(Title(query["mount"][0], query["song"][0], _credentials(headers)))
+			self.song[query["mount"][0]] = query["song"][0]
 		handler.wfile.write(b"HTTP/1.0 200 OK\r\nContent-Length: 0\r\n\r\n")
+
+	def _listener(self, handler: socketserver.StreamRequestHandler, path: str, headers: dict[str, str]) -> None:
+		mount = urlsplit(path).path
+		with self.lock:
+			on_air = (mount in self.occupied) or (self.open_sources_locked(mount) != [])
+			song = self.song.get(mount, "")
+		if not on_air:
+			handler.wfile.write(b"HTTP/1.0 404 Not Found\r\nContent-Length: 0\r\n\r\n")
+			return
+		if headers.get("icy-metadata") != "1":
+			handler.wfile.write(b"HTTP/1.0 200 OK\r\nContent-Type: audio/mpeg\r\n\r\n" + b"\0" * 16)
+			return
+		block = f"StreamTitle='{song}';".encode()
+		block += b"\0" * (-len(block) % 16)
+		handler.wfile.write(
+			b"HTTP/1.0 200 OK\r\nContent-Type: audio/mpeg\r\nicy-metaint: 16\r\n\r\n"
+			+ b"\0" * 16
+			+ bytes([len(block) // 16])
+			+ block
+		)
+
+	def open_sources_locked(self, mount: str) -> list[Source]:
+		return [source for source in self.sources if (source.mount == mount) and (source.open)]
 
 	def _source(self, handler: socketserver.StreamRequestHandler, path: str, headers: dict[str, str]) -> None:
 		with self.lock:
 			refusal = self.refusal
 		if refusal is not None:
+			with self.lock:
+				self.refused += 1
 			handler.wfile.write(f"HTTP/1.0 {refusal}\r\n\r\n".encode())
 			return
 		source = Source(path, headers.get("content-type", ""), _credentials(headers))

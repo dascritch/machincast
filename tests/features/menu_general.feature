@@ -220,4 +220,4 @@ Fonctionnalité: Menu général de l'interface
 		Exemples:
 			| reponse    | etat    |
 			| Abandonner | fermée  |
-			| Annuler    | ouverte |
+			| Continuer l'édition | ouverte |

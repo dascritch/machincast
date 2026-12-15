@@ -172,6 +172,12 @@ CORE: dict[str, str] = {
 		"machincast.interface.sound_cards.OnAirOutput, each an output of the antenna it makes, such as a stream, shown "
 		"read-only under the on-air sound card (https://github.com/dascritch/machincast/issues/386)"
 	),
+	"interface.banners": (
+		"asked by Machin interface every second, without data, for the banner above the tabs: the plugin answers a "
+		"list of texts, one line each, that cannot wait for its window to open, such as a stream failing; the banner "
+		"disappears when no plugin has any (machincast.interface.plugin_banners, "
+		"https://github.com/dascritch/machincast/issues/822)"
+	),
 	"interface.cut_menu": (
 		"asked by Machin interface each time it builds the submenu “Cut” of the on-air sound, in the menu “Broadcast” "
 		"and at the right click on a sound of the On-air tab, with “menu”, “connection”, “parent”, “modified_grid”, "

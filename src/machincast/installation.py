@@ -346,7 +346,8 @@ def _on_air(configuration: Configuration) -> int:
 	l'entrée « Sortie factice » de l'antenne (https://github.com/dascritch/machincast/issues/339). Il joue par son
 	propre PipeWire, sans serveur PulseAudio (https://github.com/dascritch/machincast/issues/381)."""
 	audio = configuration.audio
-	if audio.dummy_on_air():
+	virtual = all([audio.virtual_on_air(), plugin_registry.virtual_outputs(configuration) != []])
+	if all([audio.dummy_on_air(), not virtual]):
 		log.error(DUMMY_ON_AIR)
 		return FAILURE_CODE
 	if audio.output == "pulseaudio":

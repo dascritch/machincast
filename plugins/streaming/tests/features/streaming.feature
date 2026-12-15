@@ -24,7 +24,7 @@ Fonctionnalité: La diffusion de l'antenne en stream, vers un relais Icecast
 		Exemples:
 			| binaire          | points                                                                              |
 			| Machin_player    | « player.service_start », « player.service_stop », « player.sound_start »         |
-			| Machin_interface | « interface.on_air_outputs », « interface.plugin_window »                         |
+			| Machin_interface | « interface.on_air_outputs », « interface.banners », « interface.plugin_window » |
 			| Machin_webserver |                                                                                     |
 
 	# ─── L'envoi au relais ─────────────────────────────────
@@ -127,6 +127,7 @@ Fonctionnalité: La diffusion de l'antenne en stream, vers un relais Icecast
 
 	Scénario: Un relais qui refuse la source est un incident, noté une fois ; l'envoi reprend quand il l'accepte
 		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et la destination « principal » se reconnecte jusqu'à 50 fois
 		Et le relais refuse les sources, « 401 Unauthorized »
 		Et un nouvel essai de la destination toutes les 0,2 seconde
 		Quand la diffusion démarre
@@ -166,13 +167,153 @@ Fonctionnalité: La diffusion de l'antenne en stream, vers un relais Icecast
 		Et la case « Active » de la fiche est cochée
 		Et le mot de passe de la fiche est masqué
 
+	# ─── La reprise de la connexion (https://github.com/dascritch/machincast/issues/822) ───
+
+	Scénario: Un relais qui refuse la source est retenté après le délai de la destination, jusqu'à son nombre maximum de tentatives, puis le flux renonce
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et la destination « principal » se reconnecte jusqu'à 3 fois
+		Et le relais refuse les sources, « 401 Unauthorized »
+		Et un nouvel essai de la destination toutes les 0,2 seconde
+		Quand la diffusion démarre
+		Alors l'état du flux « principal » est bientôt « failed », à la tentative 3 sur 3
+		Et le relais a refusé 3 sources
+		Et le log a bientôt l'incident « stream failed » : « Impossible de se connecter au serveur de streaming pour principal : le relais refuse la source : 401 Unauthorized »
+		Et le relais n'a pas refusé de source de plus après une demi-seconde
+
+	Scénario: Un flux qui s'ouvre est en cours, et ses tentatives repartent de zéro
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et le relais refuse les sources, « 401 Unauthorized »
+		Et un nouvel essai de la destination toutes les 0,2 seconde
+		Quand la diffusion démarre
+		Alors l'état du flux « principal » est bientôt « retry », à la tentative 1 sur 3
+		Quand le relais accepte de nouveau les sources
+		Alors l'état du flux « principal » est bientôt « live », à la tentative 0 sur 3
+
+	Scénario: Un point de diffusion refusé en 403 se vérifie sur l'URL de sortie : déjà occupé
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et la destination « principal » se reconnecte jusqu'à 1 fois
+		Et l'URL de sortie de « principal » est celle du point « /radio.mp3 » du relais
+		Et le relais refuse les sources, « 403 Forbidden »
+		Et une autre source occupe le point « /radio.mp3 » du relais
+		Quand la diffusion démarre
+		Alors le log a bientôt l'incident « stream failed » : « Impossible de se connecter au serveur de streaming pour principal : le relais refuse la source : 403 Forbidden — le point de diffusion est déjà pris par une autre source : il est à l'antenne sur http://127.0.0.1:{port}/radio.mp3 »
+
+	Plan du scénario: Le bandeau de l'interface dit l'échec, la reconnexion et l'abandon, seulement si la destination alerte
+		Quand l'état du flux « principal » est « <état> », tentative <tentative> sur 3, raison « 401 Unauthorized », reconnexion dans 65 secondes, <alerte>
+		Alors le message du bandeau est <message>
+
+		Exemples:
+			| état       | tentative | alerte             | message                                                                                                      |
+			| retry      | 1         | alertant           | « Connexion au serveur de streaming pour principal refusé : 401 Unauthorized. Reconnexion dans 1:05 »        |
+			| connecting | 2         | alertant           | « Tentative de connexion au serveur de streaming pour principal »                                            |
+			| connecting | 1         | alertant           | aucun                                                                                                        |
+			| failed     | 3         | alertant           | « Impossible de se connecter au serveur de streaming pour principal : 401 Unauthorized »                     |
+			| live       | 0         | alertant           | aucun                                                                                                        |
+			| retry      | 1         | sans alerter       | aucun                                                                                                        |
+
+	Scénario: Le bandeau de l'interface ne montre pas l'état d'un Machin player qui ne tourne plus
+		Quand l'état du flux « principal » est « failed », tentative 3 sur 3, raison « 401 Unauthorized », reconnexion dans 0 secondes, alertant, écrit il y a 5 minutes
+		Alors le plugin répond au bandeau : aucun message
+
+	# ─── Les témoins du tableau, et son menu ──────────────────
+
+	Plan du scénario: La colonne « live » du tableau montre le témoin du flux, celui du titre de la fenêtre de l'interface
+		Étant donné <service>
+		Et la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et <activité>
+		Et l'état du flux « principal » est « <état> », tentative 1 sur 3, raison « refus », reconnexion dans 5 secondes, alertant
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Alors la colonne « live » de « principal » montre <témoin>
+
+		Exemples:
+			| service                                | activité                  | état   | témoin |
+			| le service de diffusion est installé   | la destination est active | live   | « 🟥 » |
+			| le service de diffusion n'est pas installé | la destination est active | live   | « 🟩 » |
+			| le service de diffusion est installé   | la destination est active | retry  | « ⚠ »  |
+			| le service de diffusion est installé   | la destination est active | failed | « ⚠ »  |
+			| le service de diffusion est installé   | la destination est active | stopped | rien   |
+			| le service de diffusion est installé   | la destination est inactive | live | rien   |
+
+	Scénario: Le menu d'une ligne copie l'URL de sortie, ou l'ouvre dans l'application de l'environnement
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et l'URL de sortie de « principal » est celle du point « /radio.mp3 » du relais
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Alors le menu de la ligne « principal » propose « Copier l'URL de sortie » et « Ouvrir l'URL de sortie », actifs
+		Quand je choisis « Copier l'URL de sortie » dans le menu de la ligne « principal »
+		Alors le presse-papiers contient l'URL de sortie du point « /radio.mp3 » du relais
+		Quand je choisis « Ouvrir l'URL de sortie » dans le menu de la ligne « principal »
+		Alors l'application de l'environnement a ouvert l'URL de sortie du point « /radio.mp3 » du relais
+
+	Scénario: Sans URL de sortie, les entrées du menu de la ligne sont grisées
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Alors le menu de la ligne « principal » propose « Copier l'URL de sortie » et « Ouvrir l'URL de sortie », grisés
+
+	# ─── L'URL de sortie et le test de diffusion ──────────────
+
+	Scénario: L'URL de sortie de la fiche suit l'adresse d'envoi, aux réglages par défaut d'Icecast, tant qu'on n'y a pas touché
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Et j'ajoute une destination
+		Et j'écris l'adresse « http://relais.example/radio.ogg » dans la fiche
+		Alors l'URL de sortie de la fiche est « http://relais.example:8000/radio.ogg »
+		Quand j'écris l'URL de sortie « https://ecoute.example/radio » dans la fiche
+		Et j'écris l'adresse « http://autre.example:8100/direct.mp3 » dans la fiche
+		Alors l'URL de sortie de la fiche est « https://ecoute.example/radio »
+
+	Plan du scénario: « Tester la diffusion » est grisé sans URL de sortie valable
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Et j'ajoute une destination
+		Et j'écris l'URL de sortie « <url> » dans la fiche
+		Alors « Tester la diffusion » est <état>
+
+		Exemples:
+			| url                       | état   |
+			|                           | grisé  |
+			| radio.example/direct      | grisé  |
+			| https://radio.example/a   | actif  |
+
+	Scénario: « Tester la diffusion » ouvre l'application d'écoute quand le flux est déjà à l'antenne
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et une autre source occupe le point « /radio.mp3 » du relais
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Et j'ouvre la fiche de « principal »
+		Et j'écris l'URL de sortie du point « /radio.mp3 » du relais dans la fiche
+		Et je teste la diffusion de la fiche
+		Alors l'application de l'environnement a bientôt ouvert l'URL de sortie du point « /radio.mp3 » du relais
+		Et le relais n'a reçu aucune source
+
+	Scénario: « Tester la diffusion » envoie un blanc et le titre « Test de diffusion », et vérifie qu'ils arrivent à l'écoute
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Et j'ouvre la fiche de « principal »
+		Et j'écris l'URL de sortie du point « /radio.mp3 » du relais dans la fiche
+		Et je teste la diffusion de la fiche
+		Alors la fiche dit bientôt « Diffusion réussie : le flux s'ouvre sur l'URL de sortie, avec un blanc et le titre « Test de diffusion ». »
+		Et le relais a reçu le titre « Test de diffusion » pour « /radio.mp3 »
+		Et le relais n'a plus de source
+
+	Scénario: « Tester la diffusion » dit pourquoi le flux n'arrive pas à l'écoute
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Et j'ouvre la fiche de « principal »
+		Et j'écris l'URL de sortie « http://127.0.0.1:{port}/autre.mp3 » dans la fiche
+		Et je teste la diffusion de la fiche, en n'attendant que 1 seconde
+		Alors la fiche dit bientôt « Diffusion en échec : le flux n'est pas ouvert sur http://127.0.0.1:{port}/autre.mp3 : le relais ne le redonne pas »
+
+	Scénario: L'enregistrement propose de tester la connexion, ou de ne pas la tester : le bouton ne dit pas « Annuler »
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Et j'ajoute une destination
+		Et je règle la fiche : « principal », vers « https://relais.example:8443/radio.mp3 », compte « source », mot de passe « hackme », MP3, 128 kb/s
+		Et j'enregistre la fiche, sans tester la connexion
+		Alors la fiche a proposé de tester la connexion, avec le bouton « Ne pas tester »
+
 	Scénario: La fiche enregistre une destination, son mot de passe chiffré, toujours en débit constant
 		Quand la fenêtre de la diffusion en stream s'ouvre
 		Et j'ajoute une destination
 		Et je règle la fiche : « principal », vers « https://relais.example:8443/radio.mp3 », compte « source », mot de passe « hackme », Ogg Vorbis, 160 kb/s
 		Et j'enregistre la fiche, sans tester la connexion
 		Alors la fiche a proposé de tester la connexion
-		Et la destination « principal » est en base : {"address": "https://relais.example:8443/radio.mp3", "user": "source", "format": "ogg", "mode": "cbr", "bitrate": 160, "active": true, "stream_name": "", "latin1_titles": false}
+		Et la destination « principal » est en base : {"address": "https://relais.example:8443/radio.mp3", "user": "source", "format": "ogg", "mode": "cbr", "bitrate": 160, "active": true, "stream_name": "", "latin1_titles": false, "output_url": "https://relais.example:8443/radio.mp3", "retry_delay": 10, "max_attempts": 3, "alert": true}
 		Et son mot de passe est chiffré en base
 		Et la fenêtre montre la destination « principal », vers « https://relais.example:8443/radio.mp3 », en « Ogg Vorbis », « CBR 160 kb/s »
 		Quand j'ouvre la fiche de « principal »

@@ -384,7 +384,7 @@ class Ui_BankCard(object):
 #if QT_CONFIG(tooltip)
         self.duplicate.setToolTip(QCoreApplication.translate("BankCard", u"Opens a copy of the element in a new card; nothing is saved before \u201cSave\u201d.", None))
 #endif // QT_CONFIG(tooltip)
-        self.cancel.setText(QCoreApplication.translate("BankCard", u"Cancel", None))
+        self.cancel.setText(QCoreApplication.translate("BankCard", u"Cancel the changes", None))
         self.save.setText(QCoreApplication.translate("BankCard", u"Save", None))
         pass
     # retranslateUi

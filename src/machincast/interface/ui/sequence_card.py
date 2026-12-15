@@ -220,7 +220,7 @@ class Ui_SequenceCard(object):
 #if QT_CONFIG(tooltip)
         self.duplicate.setToolTip(QCoreApplication.translate("SequenceCard", u"Opens a copy of the element in a new card; nothing is saved before \u201cSave\u201d.", None))
 #endif // QT_CONFIG(tooltip)
-        self.cancel.setText(QCoreApplication.translate("SequenceCard", u"Cancel", None))
+        self.cancel.setText(QCoreApplication.translate("SequenceCard", u"Cancel the changes", None))
         self.save.setText(QCoreApplication.translate("SequenceCard", u"Save", None))
         pass
     # retranslateUi
