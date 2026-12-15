@@ -2793,3 +2793,13 @@ Guide du développeur : [Écrire un plugin](developpement/plugins.md).
 - Sans lui, Machin interface n'a pas l'entrée « Ouvrir l'onglet Simulation » du menu « Affichage » (`MainWindow.simulation_offered`) ; un onglet « Simulation » retenu d'un lancement à l'autre n'est pas rouvert.
 - La simulation de Machin player (`--simulation`) ne change pas : elle reste dans le cœur.
 - Ses scénarios, dans `plugins/simulation/tests/`, reprennent les fixtures du cœur ; ceux de l'onglet, déplacés du cœur, activent le plugin dans leur contexte (`Context.simulation_plugin`).
+
+### 14.24 Le plugin virtuel « public_title »
+
+([#374](https://github.com/dascritch/machincast/issues/374), `plugins/public_title`, guide : [plugins/public_title/doc/titrage-public.md](../../plugins/public_title/doc/titrage-public.md))
+
+- Le plugin « public_title » est un plugin virtuel ([§ 14.19](#1419-les-plugins-virtuels)) qui s'accroche à `Machin_interface` ; il n'a ni fenêtre de réglages, ni table, ni colonne.
+- Aucune donnée ne prouve que le titrage public sert : il est désactivé par défaut, et à cocher.
+- Sans lui, les fiches de sonore, de banque, de séquence et d'événement n'ont plus le choix du masquage de l'artiste et du titre, et celles de banque, de séquence et d'événement, plus le nom public (`public_title.conceal`).
+	Les valeurs déjà saisies sont conservées et réécrites telles quelles ; la diffusion les applique toujours ([§ 4.8](#48-métadonnées-publiques-et-masquage)), ainsi que le texte public par défaut de la configuration.
+- Ses scénarios, dans `plugins/public_title/tests/`, reprennent les fixtures du cœur ; ceux des fiches, qui y touchent, activent le plugin dans leur contexte (`Context.public_title_plugin`).
