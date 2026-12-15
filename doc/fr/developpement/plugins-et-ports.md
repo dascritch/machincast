@@ -1,4 +1,4 @@
-# Plugins et ports : où ils se gênent
+# Plugins et ports : couplage et testabilité
 
 Rapport du 15 décembre 2026, sur l'épopée [#738](https://github.com/dascritch/machincast/issues/738).
 Question posée : les plugins entrent-ils en tension avec le motif [port, adaptateurs et suite de contrat](motif-port-adaptateur.md), et rendent-ils le code plus difficile à tester ?
