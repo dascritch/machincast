@@ -9,6 +9,7 @@ import dataclasses
 import time
 from collections.abc import Iterator
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -16,6 +17,8 @@ import pytest
 from PySide6.QtWidgets import QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
+from tests.database_fixtures import configuration_test
+from tests.interface_steps import Connection, Context, type_, window
 
 from machincast import audio, service
 from machincast.clock import FixedClock
@@ -27,10 +30,10 @@ from machincast.interface.preferences import SERVICE, Settings
 from machincast.player import queries as player_queries
 from machincast.player.engine import AudioEngine, PlaybackTrack, Track
 from machincast.player.simulation import SimulatedEngine, SimulatedTrack
-from tests.database_fixtures import configuration_test
-from tests.interface_steps import Connection, Context, type_, window
 
-scenarios("audio_input_feeds.feature")
+PLUGIN = Path(__file__).resolve().parents[1]
+
+scenarios(str(PLUGIN / "tests" / "features" / "audio_input_feeds.feature"))
 
 
 @dataclasses.dataclass

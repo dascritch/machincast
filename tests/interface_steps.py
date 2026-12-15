@@ -46,8 +46,18 @@ from PySide6.QtWidgets import (
 from pytest_bdd import given, parsers, then, when
 from pytestqt.qtbot import QtBot
 
+from machincast import plugins
 from machincast.clock import FixedClock
-from machincast.configuration import RETENTION, AudioOutput, Crossfades, DeadAirSettings, Interface, Intranet, load
+from machincast.configuration import (
+	RETENTION,
+	AudioOutput,
+	Crossfades,
+	DeadAirSettings,
+	Interface,
+	Intranet,
+	Plugins,
+	load,
+)
 from machincast.database import Role, open_connection
 from machincast.interface import dialogs, indexer, version
 from machincast.interface.card import DELETE, REPORTED, Card
@@ -122,6 +132,9 @@ class Context:
 	action: bool = True
 	"""Réponse à la confirmation d'une action sur une sélection : True pour la faire
 	(https://github.com/dascritch/machincast/issues/114)."""
+	feed_plugin: bool = True
+	"""Le plugin virtuel « feed » est activé (https://github.com/dascritch/machincast/issues/374) : la plupart des
+	scénarios du cœur ouvrent l'onglet Feeds ; ceux du plugin, dans plugins/feed/tests, le désactivent."""
 	offered_banks: list[list[int] | None] = field(default_factory=list)
 	"""Banques que chaque choix de banques a proposées ; None : toutes."""
 	audio: dict[str, object] = field(default_factory=dict)
@@ -950,6 +963,11 @@ def open_window(interface: Context, qtbot: QtBot, with_configuration: bool = Tru
 	if not interface.active_suggestions:
 		interface_settings = dataclasses.replace((interface_settings) or (Interface()), suggestions=False)
 	audio = dataclasses.replace(audio, **interface.audio)  # type: ignore[arg-type]
+	if interface.feed_plugin:
+		plugins.load(
+			dataclasses.replace(configuration_test(), plugins=Plugins(enabled=("feed",), directory=None, settings={})),
+			"Machin_interface",
+		)
 	interface.window = MainWindow(
 		interface.connection,
 		interface.directory / "lecture.sock",

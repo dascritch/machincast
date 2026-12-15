@@ -5813,6 +5813,7 @@ msgid "no event"
 msgstr "aucun événement"
 
 #: machincast/interface/lists.py
+#: machincast/interface/window.py
 msgid "feeds"
 msgstr "feeds"
 
