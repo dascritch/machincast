@@ -2783,3 +2783,13 @@ Guide du développeur : [Écrire un plugin](developpement/plugins.md).
 - Avec lui, ou avec un navigateur déjà connecté, les pages sont servies comme avant : une installation qui l'utilise ne perd rien, sans rien cocher ni écrire dans `machincast.toml`.
 - Si la base est illisible, les pages sont servies et l'erreur est journalisée.
 - Ses scénarios sont dans `plugins/web_space/tests/`.
+
+### 14.23 Le plugin virtuel « simulation »
+
+([#374](https://github.com/dascritch/machincast/issues/374), `plugins/simulation`, guide : [plugins/simulation/doc/simulation.md](../../plugins/simulation/doc/simulation.md))
+
+- Le plugin « simulation » est un plugin virtuel ([§ 14.19](#1419-les-plugins-virtuels)) qui s'accroche à `Machin_interface` ; il n'a ni fenêtre de réglages, ni table, ni colonne.
+- Aucune donnée ne prouve que la simulation sert : il est désactivé par défaut, et à cocher ; une installation qui l'utilise le coche.
+- Sans lui, Machin interface n'a pas l'entrée « Ouvrir l'onglet Simulation » du menu « Affichage » (`MainWindow.simulation_offered`) ; un onglet « Simulation » retenu d'un lancement à l'autre n'est pas rouvert.
+- La simulation de Machin player (`--simulation`) ne change pas : elle reste dans le cœur.
+- Ses scénarios, dans `plugins/simulation/tests/`, reprennent les fixtures du cœur ; ceux de l'onglet, déplacés du cœur, activent le plugin dans leur contexte (`Context.simulation_plugin`).

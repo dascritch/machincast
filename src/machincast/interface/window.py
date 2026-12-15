@@ -297,6 +297,9 @@ class MainWindow(QMainWindow):
 		self.connection = connection
 		self.feeds_offered = self._feeds_offered()
 		self.api_offered = self._api_offered()
+		self.simulation_offered = plugins.active().enabled("simulation")
+		"""La simulation est offerte : le plugin virtuel « simulation » est activé
+		(https://github.com/dascritch/machincast/issues/374)."""
 		"""L'API est offerte : le plugin virtuel « api » est activé, un compte existe ou l'intranet est déjà allumé
 		(https://github.com/dascritch/machincast/issues/374)."""
 		"""L'onglet Feeds est offert : le plugin virtuel « feed » est activé, ou un feed existe déjà
@@ -516,8 +519,9 @@ class MainWindow(QMainWindow):
 			add_open_action(source, title)
 		grid = display_menu.addAction(icons.icon("grid"), _("Open the Time grid tab"))
 		grid.triggered.connect(self._open_calendar)
-		simulation = display_menu.addAction(icons.icon("simulation"), _("Open the Simulation tab"))
-		simulation.triggered.connect(self._open_simulation)
+		if self.simulation_offered:
+			simulation = display_menu.addAction(icons.icon("simulation"), _("Open the Simulation tab"))
+			simulation.triggered.connect(self._open_simulation)
 		airplay = display_menu.addAction(icons.icon("airplay"), _("Open the Airplay tab"))
 		airplay.triggered.connect(self._open_airplay)
 		# Les comptes de l'intranet et de l'API (https://github.com/dascritch/machincast/issues/537).
@@ -849,7 +853,7 @@ class MainWindow(QMainWindow):
 				self.tab_manager.open_list(rest)
 			case "search":
 				self._open_search(rest)
-			case "simulation":
+			case "simulation" if self.simulation_offered:
 				self._open_simulation()
 			case "airplay":
 				self._open_airplay()
