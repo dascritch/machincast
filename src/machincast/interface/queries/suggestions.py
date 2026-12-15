@@ -2,8 +2,13 @@
 
 import psycopg
 from psycopg.rows import TupleRow
+from psycopg.types.json import Jsonb
 
 Connection = psycopg.Connection[TupleRow]
+
+CREATED_FOR = "automatically_created_for"
+"""La clé de properties où l'assistant marque ce qu'il crée : le nom canonique, en anglais, de l'élément
+(https://github.com/dascritch/machincast/issues/825)."""
 
 
 def has_background_programming(connection: Connection) -> bool:
@@ -14,23 +19,37 @@ def has_background_programming(connection: Connection) -> bool:
 	return found is not None
 
 
-def bank_names(connection: Connection) -> set[str]:
-	"""Les noms des banques non supprimées, sans casse."""
-	names = set()
-	for (name,) in connection.execute("SELECT internal_name FROM banks WHERE deleted_at IS NULL"):
-		names.add(str(name).casefold())
-	return names
+def banks(connection: Connection) -> list[tuple[int, str, str | None]]:
+	"""Les banques non supprimées, par identifiant : l'identifiant, le nom et le nom canonique que l'assistant y a
+	marqué à sa création (https://github.com/dascritch/machincast/issues/825), None sans marque."""
+	found = []
+	for identifier, name, created_for in connection.execute(
+		"SELECT id, internal_name, properties ->> 'automatically_created_for' FROM banks"
+		" WHERE deleted_at IS NULL ORDER BY id"
+	):
+		mark = None
+		if created_for is not None:
+			mark = str(created_for)
+		found.append((int(str(identifier)), str(name), mark))
+	return found
 
 
 def insert_bank(
-	connection: Connection, name: str, mode: str, *, no_repeat: bool, max_duration: object, rule: str
+	connection: Connection,
+	name: str,
+	mode: str,
+	*,
+	no_repeat: bool,
+	max_duration: object,
+	rule: str,
+	created_for: str,
 ) -> None:
-	"""Crée une banque suggérée, sans crossfade propre."""
+	"""Crée une banque suggérée, sans crossfade propre, marquée du nom canonique, en anglais, qu'elle remplace."""
 	connection.execute(
 		"INSERT INTO banks (internal_name, mode, no_repeat, max_duration, crossfade_start_rule,"
-		" crossfade_start, crossfade_end_rule, crossfade_end)"
-		" VALUES (%s, %s, %s, %s, %s, '0 s', %s, '0 s')",
-		(name, mode, no_repeat, max_duration, rule, rule),
+		" crossfade_start, crossfade_end_rule, crossfade_end, properties)"
+		" VALUES (%s, %s, %s, %s, %s, '0 s', %s, '0 s', %s)",
+		(name, mode, no_repeat, max_duration, rule, rule, Jsonb({CREATED_FOR: created_for})),
 	)
 
 
@@ -44,16 +63,6 @@ def empty_background_programming(connection: Connection) -> int | None:
 	if empty is None:
 		return None
 	return int(str(empty[0]))
-
-
-def banks_by_name(connection: Connection) -> dict[str, int]:
-	"""Les banques non supprimées, par nom sans casse ; la dernière de même nom l'emporte."""
-	banks = {}
-	for identifier, name in connection.execute(
-		"SELECT id, internal_name FROM banks WHERE deleted_at IS NULL ORDER BY id"
-	):
-		banks[str(name).casefold()] = int(str(identifier))
-	return banks
 
 
 def add_bank_item(connection: Connection, event: int, position: int, bank: int) -> None:

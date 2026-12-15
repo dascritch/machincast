@@ -723,7 +723,7 @@ class Ui_SoundCard(object):
         self.check.setToolTip(QCoreApplication.translate("SoundCard", u"Decode the whole file and measure its silences, like the full audit of Machin indexer, for this sound only", None))
 #endif // QT_CONFIG(tooltip)
         self.check.setText(QCoreApplication.translate("SoundCard", u"Full check", None))
-        self.cancel.setText(QCoreApplication.translate("SoundCard", u"Cancel", None))
+        self.cancel.setText(QCoreApplication.translate("SoundCard", u"Cancel the changes", None))
         self.save.setText(QCoreApplication.translate("SoundCard", u"Save", None))
         pass
     # retranslateUi

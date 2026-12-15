@@ -1,7 +1,9 @@
 """La semaine de la page /calendar en grille horaire, comme le calendrier de l'interface
 (https://github.com/dascritch/machincast/issues/580, machincast.interface.calendar).
 
-- Une colonne par jour, du premier jour de la semaine au dernier, lundi ou dimanche selon [grid] first_day
+- Une colonne par jour, du premier jour de la semaine au dernier, chacune sa section (https://github.com/dascritch/machincast/issues/758) :
+  la feuille de style les range côte à côte, ou n'en montre qu'une, aujourd'hui sur un écran étroit, ou celle que désigne
+  l'ancre de l'adresse (« #jour-3 ») sans script ni nouvelle requête ; lundi ou dimanche selon [grid] first_day
   (https://github.com/dascritch/machincast/issues/762), de 0 h à 24 h, ou, pour la page /calendar, de l'heure où
   commence un jour, [grid] day_start, à la même heure le lendemain (https://github.com/dascritch/machincast/issues/787) ;
   les heures à gauche ; aujourd'hui en gras, et l'heure actuelle d'un trait rouge, ceux du jour du calendrier. La
@@ -61,8 +63,6 @@ HOUR_HEIGHT = 48
 """Pixels d'une heure de la grille."""
 FIRST_HOUR = 7
 """L'heure en haut de la grille à l'ouverture de la page, comme dans l'interface ; le script y fait défiler la grille."""
-NAME_HEIGHT = 24
-"""Pixels du nom des jours."""
 LINE_HEIGHT = 22
 """Pixels d'un bloc de la bande de la journée entière."""
 GAP = 4
@@ -308,35 +308,30 @@ def _today_class(day: date, now: datetime, day_start: int) -> str:
 	return ""
 
 
-def _header_height(found: list[Block]) -> int:
-	"""La hauteur du nom des jours et de la bande de la journée entière, à son jour le plus chargé."""
+def _band_height(found: list[Block]) -> int:
+	"""La hauteur de la bande de la journée entière, à son jour le plus chargé."""
 	by_day: dict[date, int] = {}
 	for block in found:
 		if block.whole_day:
 			by_day[block.day] = by_day.get(block.day, 0) + 1
 	rows = max([1, *by_day.values()])
-	return NAME_HEIGHT + rows * LINE_HEIGHT + GAP
+	return rows * LINE_HEIGHT + GAP
 
 
-def _band(index: int, day: date, found: list[Block]) -> list[dict[str, Any]]:
-	"""Les blocs de la journée entière d'un jour, l'un sous l'autre."""
+def _band(day: date, found: list[Block], pattern: str) -> list[dict[str, Any]]:
+	"""Les blocs de la journée entière d'un jour, l'un sous l'autre, sur toute la largeur de sa colonne."""
 	drawn = []
 	rank = 0
 	for block in found:
 		if (block.whole_day) and (block.day == day):
-			place = (
-				_percent(index / WEEK),
-				str(NAME_HEIGHT + rank * LINE_HEIGHT + 1),
-				_percent(1 / WEEK),
-				str(LINE_HEIGHT - 2),
-			)
-			drawn.append(_drawn(block, place, "hachures-bande"))
+			place = (_percent(0), str(rank * LINE_HEIGHT + 1), _percent(1), str(LINE_HEIGHT - 2))
+			drawn.append(_drawn(block, place, pattern))
 			rank += 1
 	return drawn
 
 
-def _day_blocks(index: int, day: date, found: list[Block]) -> list[dict[str, Any]]:
-	"""Les blocs des heures d'un jour, côte à côte quand ils se chevauchent."""
+def _day_blocks(day: date, found: list[Block], pattern: str) -> list[dict[str, Any]]:
+	"""Les blocs des heures d'un jour, côte à côte quand ils se chevauchent, en parts de la largeur de sa colonne."""
 	day_blocks = []
 	for block in found:
 		if (block.day == day) and (not block.whole_day):
@@ -350,13 +345,8 @@ def _day_blocks(index: int, day: date, found: list[Block]) -> list[dict[str, Any
 			share = float(block.entry["share"])
 		top = _minutes(day, block.start, block.day_start) / MINUTES
 		bottom = _minutes(day, block.end, block.day_start) / MINUTES
-		place = (
-			_percent((index + column / count) / WEEK),
-			_percent(top),
-			_percent(share / WEEK),
-			_percent(bottom - top),
-		)
-		drawn.append(_drawn(block, place, "hachures"))
+		place = (_percent(column / count), _percent(top), _percent(share), _percent(bottom - top))
+		drawn.append(_drawn(block, place, pattern))
 	return drawn
 
 
@@ -369,21 +359,35 @@ def _hour_labels(day_start: int = 0) -> list[dict[str, str]]:
 		baseline = "central"
 		if value == 0:
 			baseline = "hanging"
-		found.append({"y": _percent(value / 24), "baseline": baseline, "label": f"{(value + day_start) % 24:02d}:00"})
+		clock = f"{(value + day_start) % 24:02d}"
+		found.append({"y": _percent(value / 24), "baseline": baseline, "label": f"{clock}:00", "hour": clock})
 	return found
 
 
-def _now_line(days: list[date], now: datetime, day_start: int = 0) -> dict[str, str] | None:
-	"""Le trait de l'heure actuelle, quand son jour du calendrier est dans la semaine."""
-	day = _grid_day(now, day_start)
-	if day not in days:
+def _now_line(day: date, now: datetime, day_start: int = 0) -> str | None:
+	"""La place du trait de l'heure actuelle dans la colonne d'un jour, quand c'est son jour du calendrier."""
+	if day != _grid_day(now, day_start):
 		return None
-	index = days.index(day)
-	return {
-		"x1": _percent(index / WEEK),
-		"x2": _percent((index + 1) / WEEK),
-		"y": _percent(_minutes(day, now, day_start) / MINUTES),
-	}
+	return _percent(_minutes(day, now, day_start) / MINUTES)
+
+
+def _opening_day(days: list[date], now: datetime, day_start: int) -> int:
+	"""Le rang du jour que montre d'abord un écran étroit : aujourd'hui, ou à défaut le premier jour."""
+	today = _grid_day(now, day_start)
+	if today in days:
+		return days.index(today)
+	return 0
+
+
+def _links(rank: int, ident: str, before: str | None, after: str | None) -> tuple[str | None, str | None]:
+	"""Les liens du jour précédent et du suivant : l'ancre de l'autre jour de la semaine, ou l'adresse que donne la page
+	pour le dernier jour de la semaine d'avant, et le premier de celle d'après."""
+	previous, following = before, after
+	if rank > 0:
+		previous = f"#{ident}jour-{rank}"
+	if rank < WEEK - 1:
+		following = f"#{ident}jour-{rank + 2}"
+	return previous, following
 
 
 def week(
@@ -394,53 +398,74 @@ def week(
 	details: bool = False,
 	day_start: int = 0,
 	dated: bool = True,
+	ident: str = "",
+	before: str | None = None,
+	after: str | None = None,
 ) -> str:
 	"""La semaine de first en grille horaire, telle qu'elle est à now, à l'heure du poste ; avec details, chaque bloc
 	dit aussi ses heures et sa priorité ; ses jours commencent à day_start, minuit par défaut
 	(https://github.com/dascritch/machincast/issues/787) ; sans dated, la semaine type, ses jours n'ont que leur nom
-	(https://github.com/dascritch/machincast/issues/817). Du gabarit hour_grid.html.jinja
+	(https://github.com/dascritch/machincast/issues/817). Chaque jour est une colonne à lui, que la feuille de style
+	range côte à côte, ou seul (https://github.com/dascritch/machincast/issues/758) ; ident préfixe les identifiants de la
+	grille, quand une page en a plusieurs ; before et after sont les liens du jour précédent du premier jour et du suivant
+	du dernier, sans eux ces jours n'ont pas ce lien. Du gabarit hour_grid.html.jinja
 	(https://github.com/dascritch/machincast/issues/736)."""
 	days = []
 	for offset in range(WEEK):
 		days.append(first + timedelta(days=offset))
 	now = now.astimezone()
 	found_blocks = blocks(found, first, details=details, day_start=day_start)
+	opening_rank = _opening_day(days, now, day_start)
 	day_list = []
-	for index, day in enumerate(days):
+	for rank, day in enumerate(days):
+		previous, following = _links(rank, ident, before, after)
 		day_list.append(
 			{
+				"rank": rank + 1,
+				"identifier": f"{ident}jour-{rank + 1}",
 				"title": _day_caption(day, dated=dated),
 				"short": _day_caption(day, dated=dated, short=True),
 				"today": _today_class(day, now, day_start),
-				"middle": _percent((index + 0.5) / WEEK),
-				"band": _band(index, day, found_blocks),
-				"blocks": _day_blocks(index, day, found_blocks),
+				"opening": rank == opening_rank,
+				"previous": previous,
+				"following": following,
+				"band": _band(day, found_blocks, f"{ident}hachures-bande-{rank + 1}"),
+				"blocks": _day_blocks(day, found_blocks, f"{ident}hachures-{rank + 1}"),
+				"now": _now_line(day, now, day_start),
 			}
 		)
-	separation_places = []
-	for index in range(WEEK + 1):
-		separation_places.append(_percent(index / WEEK))
 	lines = []
 	for value in range(25):
 		lines.append(_percent(value / 24))
+	opening_text = _("First day")
+	if day_list[opening_rank]["today"] != "":
+		opening_text = _("Today")
+	band_height = _band_height(found_blocks)
 	return rendering.render(
 		"hour_grid.html.jinja",
-		header_height=_header_height(found_blocks),
+		identifier=f"{ident}semaine",
+		prefix=ident,
+		texts={
+			"previous": _("← Previous day"),
+			"week": _("Whole week"),
+			"following": _("Next day →"),
+			"opening": opening_text,
+		},
+		opening=day_list[opening_rank],
+		band_height=band_height,
 		grid_height=24 * HOUR_HEIGHT,
 		# La grille s'ouvre toujours sur 07:00, à sa place depuis le début du jour.
 		first_hour=(FIRST_HOUR - day_start) % 24,
 		days=day_list,
-		separation_places=separation_places,
 		hours=_hour_labels(day_start),
 		lines=lines,
-		now=_now_line(days, now, day_start),
 	).rstrip("\n")
 
 
 EXPORTED = """
 /* Un document autonome (https://github.com/dascritch/machincast/issues/715) : la journée entière, sans défilement. */
 body { margin: 1rem; }
-.calendrier .defilement { max-height: none; overflow: visible; }
+.calendrier { max-height: none; overflow: visible; }
 .semaine { margin: 0 0 1.5rem; }
 .bloc .vevent .details { font-size: 0.72rem; overflow-wrap: anywhere; }
 .bloc .vevent .details img { max-height: 32px; }
@@ -461,8 +486,6 @@ a.lien:focus-visible { outline: none; }
 	.bloc .vevent { font-size: 0.62rem; }
 	.bloc .vevent .category, .bloc .vevent .remarque, .bloc .vevent .details { font-size: 0.56rem; }
 	.calendrier svg.heures, .calendrier svg.jours { height: 135mm; }
-	.calendrier text.nom-du-jour { display: inline; }
-	.calendrier text.nom-court { display: none; }
 }
 """
 """Ce qu'un document autonome ajoute à la feuille de style de l'intranet."""
@@ -536,10 +559,11 @@ def weeks(
 	for session in sessions:
 		if (session.end > period[0]) and (session.start < period[1]):
 			entries.append(session.entry())
-	found = []
+	found: list[tuple[str, str]] = []
 	start = first_day.start(first)
 	while start <= last:
-		found.append((heading(start), week(entries, start, OUTSIDE, details=details, day_start=hour)))
+		grid = week(entries, start, OUTSIDE, details=details, day_start=hour, ident=f"s{len(found) + 1}-")
+		found.append((heading(start), grid))
 		start += timedelta(days=WEEK)
 	return found
 

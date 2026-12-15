@@ -379,6 +379,9 @@ def _replace_choices(interface: Context) -> None:
 	monkeypatch.setattr(dialogs, "show_version", show_version)
 	monkeypatch.setattr(dialogs, "show_news", lambda _parent, news: interface.shown_news.append(news))
 	monkeypatch.setattr(
+		dialogs, "inform", lambda _parent, title, text: interface.questions.append(f"information : {title} : {text}")
+	)
+	monkeypatch.setattr(
 		dialogs, "warn_not_started", lambda _parent, text, journal: interface.not_started.append((text, journal))
 	)
 
@@ -491,8 +494,9 @@ def type_(qtbot: QtBot, field: QLineEdit, text: str) -> None:
 			field.insert(letter)
 
 
-def open_in(qtbot: QtBot, table: QAbstractItemView, name: str) -> None:
-	"""Double-clic sur la ligne d'une table dont une cellule est le nom."""
+def open_in(qtbot: QtBot, table: QAbstractItemView, name: str, only_column: int | None = None) -> None:
+	"""Double-clic sur la ligne d'une table dont une cellule est le nom ; `only_column` limite la recherche à une
+	colonne, quand une autre en répète le texte, comme le nom public de l'airplay."""
 	model = table.model()
 	columns = 1
 	if not isinstance(table, QListView):
@@ -501,7 +505,7 @@ def open_in(qtbot: QtBot, table: QAbstractItemView, name: str) -> None:
 	found: QModelIndex | None = None
 	for row in range(model.rowCount()):
 		for column in range(columns):
-			if model.index(row, column).data() == name:
+			if (model.index(row, column).data() == name) and (only_column in (None, column)):
 				found = model.index(row, column)
 	assert found is not None, f"aucune ligne « {name} »"
 	table.scrollTo(found)
@@ -849,6 +853,16 @@ def events(empty_database: Connection, datatable: list[list[str]]) -> None:
 				day_list,
 			),
 		)
+
+
+@given("la grille a un événement borné")
+def bounded_event(empty_database: Connection) -> None:
+	"""Un événement avec un début et une fin : l'onglet Calendrier existe dès l'ouverture de la fenêtre
+	(https://github.com/dascritch/machincast/issues/882)."""
+	empty_database.execute(
+		"INSERT INTO events (internal_name, priority, starts_at, ends_at) VALUES ('Grille de test', 'show', %s, %s)",
+		(date_or_none("2030-01-01 07:00"), date_or_none("2030-01-01 08:00")),
+	)
 
 
 HISTORY_CATEGORIES = {

@@ -10,6 +10,7 @@ from datetime import timedelta
 
 import pytest
 import tomlkit
+from psycopg.types.json import Jsonb
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QStandardItemModel
 from PySide6.QtWidgets import QDialogButtonBox, QWidget
@@ -54,6 +55,21 @@ def off_list(interface: Context) -> None:
 def existing_banks(empty_database: Connection) -> None:
 	for name in BANKS:
 		empty_database.execute("INSERT INTO banks (internal_name, mode) VALUES (%s, 'random')", (name,))
+
+
+@given(
+	parsers.re(
+		r"la banque « (?P<name>[^»]+) », séquentielle, sans nom public, avec rien, créée par l'assistant"
+		r" pour « (?P<canonical>[^»]+) »(?P<deleted>, puis supprimée)?$"
+	)
+)
+def bank_created_by_assistant(empty_database: Connection, name: str, canonical: str, deleted: str | None) -> None:
+	"""Une banque que l'assistant a créée, marquée du nom canonique, puis peut-être renommée ou supprimée."""
+	empty_database.execute(
+		"INSERT INTO banks (internal_name, mode, properties, deleted_at)"
+		" VALUES (%s, 'sequential', %s, CASE WHEN %s THEN now() END)",
+		(name, Jsonb({"automatically_created_for": canonical}), deleted is not None),
+	)
 
 
 @given(
@@ -133,6 +149,30 @@ def no(interface: Context) -> None:
 @then(parsers.parse("les suggestions ont été faites {count:d} fois"))
 def times_count(interface: Context, count: int) -> None:
 	assert len(interface.done_suggestions) == count
+
+
+@then(parsers.parse("les suggestions n'ont pas proposé « {line} »"))
+def not_offered(interface: Context, line: str) -> None:
+	assert line not in first_list(interface).items()
+
+
+@then(parsers.parse("les suggestions ont proposé « {line} »"))
+def offered_line(interface: Context, line: str) -> None:
+	assert line in first_list(interface).items()
+
+
+@then(
+	parsers.re(
+		r"(?:la banque|le fil musical) « (?P<name>[^»]+) » en base est créée? par l'assistant pour « (?P<canonical>[^»]+) »"
+	)
+)
+def created_by_assistant(empty_database: Connection, name: str, canonical: str) -> None:
+	found = empty_database.execute(
+		"SELECT properties FROM banks WHERE internal_name = %s UNION ALL"
+		" SELECT properties FROM events WHERE internal_name = %s",
+		(name, name),
+	).fetchall()
+	assert found == [({"automatically_created_for": canonical},)], found
 
 
 @then(parsers.re(r"il n'y a aucun(?:e)? (?P<category>événement|banque) en base"))

@@ -1,16 +1,13 @@
 {#- La semaine en grille horaire (machincast.webserver.hour_grid, https://github.com/dascritch/machincast/issues/580,
-https://github.com/dascritch/machincast/issues/736) : le nom des jours et la bande de la journée entière, puis les
-heures et les blocs de chaque jour. hour_grid.py calcule les places, en pourcentages, et les classes ; ce gabarit
-écrit le SVG, sans attribut style, et le texte de chaque bloc en HTML hCalendar. -#}
+https://github.com/dascritch/machincast/issues/736) : la frise des heures, puis, pour chaque jour, sa colonne : son nom, sa
+bande de la journée entière et ses blocs. Une colonne est à elle seule, sans rien de la semaine entière, pour que la feuille de
+style les range côte à côte ou une seule à la fois (https://github.com/dascritch/machincast/issues/758). hour_grid.py
+calcule les places, en pourcentages de la colonne, et les classes ; ce gabarit écrit le SVG, sans attribut style, et le texte
+de chaque bloc en HTML hCalendar. -#}
 {% from "hcalendar.html.jinja" import remark %}
 {% from "metadata.html.jinja" import metadata %}
 {% macro hatching(identifier) -%}
 <defs><pattern id="{{ identifier }}" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0,8 L8,0" stroke="#000000" stroke-opacity="0.35" stroke-width="1.5"/></pattern></defs>
-{%- endmacro %}
-{% macro separations(places) -%}
-{% for x in places %}
-<line class="separation" x1="{{ x }}" x2="{{ x }}" y1="0" y2="100%"/>
-{% endfor %}
 {%- endmacro %}
 {% macro vevent(block) -%}
 <div class="{{ block.text_classes }}" title="{{ block.tooltip|join("&#10;"|safe) }}"><span class="summary p-name">{{ block.entry.name }}</span>
@@ -34,45 +31,51 @@ heures et les blocs de chaque jour. hour_grid.py calcule les places, en pourcent
 <foreignObject width="100%" height="100%">{{ vevent(block) }}</foreignObject></svg>
 {%- if block.link %}</a>{% endif %}
 {%- endmacro %}
-<div class="calendrier">
-<div class="entete">
+<nav class="vues">
+<a href="#{{ opening.identifier }}">{{ texts.opening }}</a>
+<a href="#{{ identifier }}">{{ texts.week }}</a>
+</nav>
+<div class="calendrier" id="{{ identifier }}" data-premiere-heure="{{ first_hour }}">
 <div class="coin"></div>
-<svg class="noms" width="100%" height="{{ header_height }}">
-{{ hatching("hachures-bande") }}
-{{ separations(separation_places) }}
 {% for day in days %}
-<text class="nom-du-jour{{ day.today }}" x="{{ day.middle }}" y="17" text-anchor="middle">{{ day.title }}</text>
-<text class="nom-court{{ day.today }}" x="{{ day.middle }}" y="17" text-anchor="middle">{{ day.short }}</text>
+<section class="colonne j{{ day.rank }}{% if day.opening %} ouverture{% endif %}" id="{{ day.identifier }}" aria-label="{{ day.title }}">
+<div class="entete">
+<a class="nom{{ day.today }}" href="#{{ day.identifier }}"><span class="nom-du-jour">{{ day.title }}</span><span class="nom-court">{{ day.short }}</span></a>
+<nav class="nav-jour">
+{% if day.previous %}<a rel="prev" href="{{ day.previous }}">{{ texts.previous }}</a>{% endif %}
+<a class="vers-semaine" href="#{{ identifier }}">{{ texts.week }}</a>
+{% if day.following %}<a rel="next" href="{{ day.following }}">{{ texts.following }}</a>{% endif %}
+</nav>
+<svg class="bandes" width="100%" height="{{ band_height }}">
+{{ hatching(prefix ~ "hachures-bande-" ~ day.rank) }}
 <g class="bande" aria-label="{{ day.title }}">
 {% for band in day.band %}
 {{ block(band) }}
 {% endfor %}
 </g>
-{% endfor %}
 </svg>
 </div>
-<div class="defilement" id="grille" data-premiere-heure="{{ first_hour }}">
 <svg class="heures" width="100%" height="{{ grid_height }}">
 {% for hour in hours %}
 <text class="heure" x="100%" dx="-6" y="{{ hour.y }}" dominant-baseline="{{ hour.baseline }}" text-anchor="end">{{ hour.label }}</text>
 {% endfor %}
 </svg>
+<div class="corps">
 <svg class="jours" width="100%" height="{{ grid_height }}">
-{{ hatching("hachures") }}
+{{ hatching(prefix ~ "hachures-" ~ day.rank) }}
 {% for y in lines %}
-<line class="trait" x1="0" x2="100%" y1="{{ y }}" y2="{{ y }}"/>
+<line class="trait"{% if loop.index0 < 24 %} id="{{ day.identifier }}-heure-{{ hours[loop.index0].hour }}"{% endif %} x1="0" x2="100%" y1="{{ y }}" y2="{{ y }}"/>
 {% endfor %}
-{{ separations(separation_places) }}
-{% for day in days %}
 <g class="jour{{ day.today }}" aria-label="{{ day.title }}">
 {% for hour_block in day.blocks %}
 {{ block(hour_block) }}
 {% endfor %}
 </g>
-{% endfor %}
-{% if now %}
-<line class="maintenant" x1="{{ now.x1 }}" x2="{{ now.x2 }}" y1="{{ now.y }}" y2="{{ now.y }}"/>
+{% if day.now %}
+<line class="maintenant" x1="0" x2="100%" y1="{{ day.now }}" y2="{{ day.now }}"/>
 {% endif %}
 </svg>
 </div>
+</section>
+{% endfor %}
 </div>

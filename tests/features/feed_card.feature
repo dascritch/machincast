@@ -20,6 +20,7 @@ Fonctionnalité: Feeds de streams
 			|        | Machin aube | stream | active |          | https://flux.exemple/c |
 		Et les streams « Machin soir », « Machin nuit » suivent le feed « Radio Machin »
 		Et le stream « Machin aube » suit le feed « Radio Bidule »
+		Et la grille a un événement borné
 
 	# ─── Liste ─────────────────────────────────────────────────
 

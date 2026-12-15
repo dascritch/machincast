@@ -41,16 +41,21 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ["TZ"] = "Europe/Paris"
 time.tzset()
 
+import gi  # noqa: E402
+
+gi.require_version("Gst", "1.0")
 import psycopg  # noqa: E402
 import pytest  # noqa: E402
+from gi.repository import Gst  # noqa: E402
 from PySide6.QtCore import QPoint, QRect, Qt  # noqa: E402
 from PySide6.QtGui import QColor, QFont, QPainter  # noqa: E402
 from PySide6.QtWidgets import QApplication, QGroupBox, QWidget  # noqa: E402
 
 from machincast import audio as audio_outputs  # noqa: E402
-from machincast import i18n  # noqa: E402
+from machincast import i18n, plugins  # noqa: E402
 from machincast.clock import FixedClock  # noqa: E402
 from machincast.configuration import Crossfades, Metadata  # noqa: E402
+from machincast.configuration import load as load_configuration  # noqa: E402
 from machincast.database import Role, open_connection  # noqa: E402
 from machincast.i18n import _  # noqa: E402
 from machincast.interface import columns, expandable, tab_help  # noqa: E402
@@ -325,7 +330,7 @@ def _location(key: str) -> Path:
 	return DEMONSTRATION / sound.folder / f"{name}.flac"
 
 
-BREATHING = Sound(local("Brume"), local("Respiration"), 40, local("nuit"))
+BREATHING = Sound(local("Brume"), local("Respiration"), 21, local("nuit"))
 """Le sonore de la capture de la frise de la pré-écoute (https://github.com/dascritch/machincast/issues/224) : un
 fichier généré, avec ses silences, hors de toute banque."""
 
@@ -347,15 +352,45 @@ def breathing_pieces(duration: float = 40.0, seed: float = 0.0) -> tuple[tuple[f
 	return tuple(pieces)
 
 
+CAPTURE_SOUND = ROOT / "tests" / "fichiers-captures" / "DeepNoteTHX-soundtweet.mp3"
+"""Le sonore de « Respiration », celui de la pré-écoute des captures : 21 secondes en stéréo, libre de droits, dont les
+graves, les médiums et les aigus donnent à la forme d'onde ses couleurs avec le plugin spectrum_wave
+(https://github.com/dascritch/machincast/issues/872)."""
+
+
+def _stereo_sound(target: Path, source: Path = SOUND_FILES / "sain.flac") -> Path:
+	"""Le fichier de test, en stéréo : les captures montrent la pré-écoute d'un sonore à deux canaux, comme la plupart des
+	sonores d'une radio (https://github.com/dascritch/machincast/issues/872) ; le fichier de test des scénarios, lui, reste
+	mono."""
+	Gst.init(None)
+	pipeline = Gst.parse_launch(
+		f'filesrc location="{source}" ! decodebin ! audioconvert'
+		" ! audio/x-raw,channels=2 ! flacenc ! filesink name=fichier"
+	)
+	assert isinstance(pipeline, Gst.Bin)
+	file = pipeline.get_by_name("fichier")
+	assert file is not None
+	file.set_property("location", str(target))
+	pipeline.set_state(Gst.State.PLAYING)
+	bus = pipeline.get_bus()
+	assert bus is not None
+	message = bus.timed_pop_filtered(60 * Gst.SECOND, Gst.MessageType.EOS | Gst.MessageType.ERROR)
+	pipeline.set_state(Gst.State.NULL)
+	assert (message is not None) and (message.type == Gst.MessageType.EOS), f"génération de {target} impossible"
+	return target
+
+
 def fill(connection: Connection) -> Demonstration:
 	"""La démonstration, dans la base de test vide."""
 	# fichier de MachinCast : les copies de fichier de test de la démonstration précédente.
 	shutil.rmtree(DEMONSTRATION, ignore_errors=True)
 	sounds = {}
+	DEMONSTRATION.mkdir(parents=True, exist_ok=True)
+	stereo = _stereo_sound(DEMONSTRATION / "stereo.flac")
 	for key, sound in SOUNDS.items():
 		path = _location(key)
 		path.parent.mkdir(parents=True, exist_ok=True)
-		shutil.copyfile(SOUND_FILES / "sain.flac", path)
+		shutil.copyfile(stereo, path)
 		checks = None
 		if sound.state == "active":
 			checks = NOW - timedelta(days=2)
@@ -374,7 +409,7 @@ def fill(connection: Connection) -> Demonstration:
 			),
 		)
 	breathing = DEMONSTRATION / BREATHING.folder / f"{BREATHING.artist} - {BREATHING.title}.flac"
-	generate_silences(breathing, breathing_pieces())
+	_stereo_sound(breathing, CAPTURE_SOUND)
 	# Ses silences, retirés à l'antenne, et ses crossfades, tels qu'un audit complet et sa fiche les auraient posés.
 	sounds["respiration"] = _un(
 		connection,
@@ -769,7 +804,7 @@ def give_relief(connection: Connection, demonstration: Demonstration) -> None:
 	crossfades, tels qu'un audit complet et leur fiche les auraient posés. De même pour « Café à minuit », dont la
 	fiche montre la frise (https://github.com/dascritch/machincast/issues/223)."""
 	for key, seed in ((demonstration.plays[-1][2], 0.0), (demonstration.plays[-6][2], 2.0), ("cafe", 4.0)):
-		generate_silences(_location(key), breathing_pieces(SOUNDS[key].duration, seed), frequency=4000)
+		generate_silences(_location(key), breathing_pieces(SOUNDS[key].duration, seed), frequency=4000, channels=2)
 		connection.execute(
 			"UPDATE sounds SET detected_start = '1 s', detected_end = '1.5 s', silence_detection = true,"
 			" crossfade_start = '2 s', crossfade_end = '4 s', audited_at = %s, audit_threshold = -40 WHERE id = %s",
@@ -887,6 +922,12 @@ def produce(directory: Path) -> dict[str, Path]:
 	# Les colonnes d'origine, ajustées au contenu : jamais la disposition gardée par le compte qui fait les captures.
 	views, columns.FILE = columns.FILE, work / "vues.ini"
 	shutil.copyfile(ROOT / "tests" / "configuration-test.toml", configuration)
+	# Les formes d'onde arc-en-ciel, que la documentation et le README montrent : le plugin spectrum_wave est activé
+	# pour les captures, comme chez un utilisateur qui l'a coché (https://github.com/dascritch/machincast/issues/807).
+	with configuration.open("a", encoding="utf-8") as file:
+		file.write('\n[plugins]\nenabled = ["spectrum_wave"]\n')
+	loaded, plugins._active = plugins._active, plugins.Loaded()
+	plugins.load(load_configuration(configuration), "Machin_interface")
 	socket = StateSocket(work / "lecture.sock")
 	socket.open_()
 	publish(socket, demonstration)
@@ -1014,6 +1055,7 @@ def produce(directory: Path) -> dict[str, Path]:
 		socket.shut_down()
 		audio_outputs.devices = devices
 		columns.FILE = views
+		plugins._active = loaded
 		# fichier de MachinCast : le répertoire de travail des captures, sa configuration et sa socket.
 		shutil.rmtree(work, ignore_errors=True)
 	return screenshots

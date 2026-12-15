@@ -83,6 +83,22 @@ Fonctionnalité: Choix des cartes son de l'antenne et de la pré-écoute
 
 	# ─── Service de diffusion ──────────────────────────────────
 
+	Scénario: Un plugin qui fait quelque chose de l'antenne sans carte son permet la « Sortie virtuelle (streaming) », même avec le service de diffusion
+		https://github.com/dascritch/machincast/issues/822 : propriété générique, virtual_output du manifest du plugin ;
+		la pré-écoute garde sa « Sortie factice », qui ne joue aucun son.
+
+		Quand le bloc des cartes son s'ouvre sur la sortie « pipewire », l'antenne « carte-1 » et la pré-écoute « casque-usb », service de diffusion à l'arrêt, avec la sortie virtuelle du plugin « streaming »
+		Alors son choix de l'antenne propose :
+			| carte                         | état     |
+			| Carte 1                       | active   |
+			| Casque USB                    | inactive |
+			| Sortie virtuelle (streaming)  | active   |
+		Et son choix de la pré-écoute propose :
+			| carte          | état     |
+			| Casque USB     | active   |
+			| Carte 1        | inactive |
+			| Sortie factice | active   |
+
 	Scénario: Service de diffusion installé, l'antenne ne prend plus la sortie factice ; la pré-écoute, si
 		Quand le bloc des cartes son s'ouvre sur la sortie « pipewire », l'antenne « carte-1 » et la pré-écoute « casque-usb », service de diffusion à l'arrêt
 		Alors son choix de l'antenne propose :

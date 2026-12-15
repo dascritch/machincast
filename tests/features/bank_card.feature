@@ -21,6 +21,7 @@ Fonctionnalité: Fiche d'une banque
 		Et la banque « Jingles », séquentielle, de nom public « Radio Thune », marquée « ne pas répéter », avec « Café à minuit », « Matin clair »
 		Et les répertoires « /srv/jingles/hiver » de la banque « Jingles »
 		Et la banque « Jingles » applique à défaut 1 seconde de crossfade de fin
+		Et la grille a un événement borné
 
 	# ─── Ouverture et fermeture ────────────────────────────────
 
@@ -168,7 +169,7 @@ Fonctionnalité: Fiche d'une banque
 			| reponse     | a ou non  | nom             |
 			| Enregistrer | n'a plus  | Jingles du soir |
 			| Abandonner  | n'a plus  | Jingles         |
-			| Annuler     | a encore  | Jingles         |
+			| Continuer l'édition | a encore  | Jingles         |
 
 	Plan du scénario: Fermer la fenêtre demande aussi quoi faire des fiches modifiées
 		Quand la fenêtre de l'interface s'ouvre
@@ -183,7 +184,7 @@ Fonctionnalité: Fiche d'une banque
 			| reponse     | etat     | nom             |
 			| Enregistrer | fermée   | Jingles du soir |
 			| Abandonner  | fermée   | Jingles         |
-			| Annuler     | ouverte  | Jingles         |
+			| Continuer l'édition | ouverte  | Jingles         |
 
 	# ─── Modification ──────────────────────────────────────────
 

@@ -432,7 +432,7 @@ def typical_exported(slow: str, weekly: str) -> str:
 
 @then(
 	parsers.parse(
-		"dans le document, « {slow} » occupe {slow_width} % de la largeur de la grille, et « {weekly} » {width} %"
+		"dans le document, « {slow} » occupe {slow_width} % de la largeur de sa colonne, et « {weekly} » {width} %"
 	)
 )
 def widths_in_document(exported_document: str, slow: str, slow_width: str, weekly: str, width: str) -> None:

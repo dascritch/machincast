@@ -425,7 +425,7 @@
      <item>
       <widget class="QPushButton" name="cancel">
        <property name="text">
-        <string>Cancel</string>
+        <string>Cancel the changes</string>
        </property>
       </widget>
      </item>

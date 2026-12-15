@@ -12,6 +12,7 @@ Fonctionnalité: Comptes de l'intranet et de l'API, dans l'onglet « API »
 
 	Contexte:
 		Étant donné l'horloge de l'interface au « 2026-11-20 10:00:00 »
+		Et la grille a un événement borné
 
 	Scénario: Le menu « Affichage » ouvre l'onglet « API », vide au départ
 		Quand la fenêtre de l'interface s'ouvre

@@ -314,3 +314,13 @@ def relaunched(context: Context, code: str) -> None:
 @then("il ne se relance pas")
 def not_relaunched(context: Context) -> None:
 	assert context.relaunches == []
+
+
+@when(parsers.parse("je cherche les noms du message « {message} »"), target_fixture="names")
+def searched_names(message: str) -> set[str]:
+	return i18n.translations(message)
+
+
+@then(parsers.parse("les noms trouvés sont « {english} » et « {french} »"))
+def found_names(names: set[str], english: str, french: str) -> None:
+	assert names == {english, french}

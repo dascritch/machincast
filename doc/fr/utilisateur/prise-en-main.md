@@ -19,7 +19,7 @@
 
 <img src="../../../src/machincast/interface/machincast.png" width="64" height="64" alt="Icône de MachinCast : un panneau de chantier orange en losange, avec un casque audio noir et les lettres AMR">
 
-**Machin interface** s'ouvre sur une fenêtre à onglets, un par écran. Au lancement : **Antenne**, **Calendrier** (la grille d'antenne, [#307](https://github.com/dascritch/machincast/issues/307)), **Événements**, **Séquences**, **Banques** et **Incidents**. Les listes des **Sonores** et des **Feeds** s'ouvrent à la demande, par le menu **Affichage** : « Ouvrir l'onglet Sonores » et « Ouvrir l'onglet Feeds » ; « Ouvrir l'onglet Grille horaire » ramène le calendrier au premier plan. **Un onglet s'ouvre à droite de celui où l'on est** ([#405](https://github.com/dascritch/machincast/issues/405)) : une fiche à droite de sa liste, la recherche ou une liste à la demande à droite de l'onglet ouvert. Comme dans Firefox, plusieurs fiches ouvertes depuis une même liste se suivent dans l'ordre où on les a ouvertes ; un onglet déjà ouvert revient au premier plan, sans changer de place. **Les onglets se déplacent à la souris**, en les faisant glisser dans la barre, sauf l'onglet **Antenne**, qui reste le premier ; les raccourcis <kbd>Maj</kbd>+<kbd>F1</kbd> à <kbd>Maj</kbd>+<kbd>F12</kbd> et le menu **Onglets** suivent le nouvel ordre. Les onglets ouverts à la demande, et ceux des fiches, se ferment par leur croix ; une liste fermée puis rouverte retrouve son filtre et son tri. **Les onglets ouverts sont retenus** ([#321](https://github.com/dascritch/machincast/issues/321)) : en relançant l'interface, on retrouve ceux qu'on avait laissés, dans leur ordre, fiches et onglets déplacés compris, et l'onglet qui était devant. La fiche d'un élément supprimé depuis, ou une nouvelle fiche jamais enregistrée, ne revient pas. Chaque compte du poste retrouve les siens.
+**Machin interface** s'ouvre sur une fenêtre à onglets, un par écran. Au lancement : **Antenne**, **Calendrier** (la grille d'antenne, [#307](https://github.com/dascritch/machincast/issues/307), seulement si un événement est borné dans le temps, [#882](https://github.com/dascritch/machincast/issues/882)), **Événements**, **Séquences**, **Banques** et **Incidents**. Les listes des **Sonores** et des **Feeds** s'ouvrent à la demande, par le menu **Affichage** : « Ouvrir l'onglet Sonores » et « Ouvrir l'onglet Feeds » ; « Ouvrir l'onglet Grille horaire » ouvre ou ramène le calendrier au premier plan. **Un onglet s'ouvre à droite de celui où l'on est** ([#405](https://github.com/dascritch/machincast/issues/405)) : une fiche à droite de sa liste, la recherche ou une liste à la demande à droite de l'onglet ouvert. Comme dans Firefox, plusieurs fiches ouvertes depuis une même liste se suivent dans l'ordre où on les a ouvertes ; un onglet déjà ouvert revient au premier plan, sans changer de place. **Les onglets se déplacent à la souris**, en les faisant glisser dans la barre, sauf l'onglet **Antenne**, qui reste le premier ; les raccourcis <kbd>Maj</kbd>+<kbd>F1</kbd> à <kbd>Maj</kbd>+<kbd>F12</kbd> et le menu **Onglets** suivent le nouvel ordre. Les onglets ouverts à la demande, et ceux des fiches, se ferment par leur croix ; une liste fermée puis rouverte retrouve son filtre et son tri. **Les onglets ouverts sont retenus** ([#321](https://github.com/dascritch/machincast/issues/321)) : en relançant l'interface, on retrouve ceux qu'on avait laissés, dans leur ordre, fiches et onglets déplacés compris, et l'onglet qui était devant. La fiche d'un élément supprimé depuis, ou une nouvelle fiche jamais enregistrée, ne revient pas. Chaque compte du poste retrouve les siens.
 
 **Retour à l'onglet où l'on était** ([#632](https://github.com/dascritch/machincast/issues/632)) : fermer l'onglet ouvert, ou enregistrer une fiche qui se ferme, ramène à l'onglet montré juste avant, la liste ou le calendrier d'où la fiche a été ouverte par exemple.
 
@@ -43,7 +43,8 @@
 Au lancement, l'interface cherche ce qui manque pour que l'antenne puisse tourner :
 
 - un **fil musical**, l'événement qui tient l'antenne quand aucun autre ne la prend ;
-- les banques **Identifiant station**, **Musique rotation lourde**, **Musique rotation normale**, **Musique rotation rare**, **Musique rotation de nuit**, **Partenariats**, **Publicités** et **Bande-annonce émissions**, reconnues à leur nom, sans tenir compte des majuscules ;
+- les banques **Identifiant station**, **Musique rotation lourde**, **Musique rotation normale**, **Musique rotation rare**, **Musique rotation de nuit**, **Partenariats**, **Publicités** et **Bande-annonce émissions**, reconnues à la marque que l'assistant pose sur ce qu'il crée, ou, pour les banques d'avant cette marque, à leur nom, dans n'importe quelle langue, sans tenir compte des majuscules.
+	Renommer une banque créée par l'assistant, ou changer la langue de l'interface, ne la fait donc pas proposer de nouveau ; une banque supprimée l'est de nouveau ([#825](https://github.com/dascritch/machincast/issues/825)) ;
 - sur une vraie sortie audio, la **carte son de l'antenne**, sans laquelle la diffusion ne démarre pas.
 
 ![La fenêtre « Pour bien démarrer », qui propose les cartes son, puis de créer le fil musical et les banques qui manquent](../captures/pour-bien-demarrer.png)
@@ -56,6 +57,25 @@ S'il en manque, la fenêtre **Pour bien démarrer** les propose, chacun coché :
 - **Ne plus proposer au lancement** éteint la fenêtre ; elle se rallume dans les [préférences](#préférences). Sans elle, l'interface recrée au lancement un fil musical vide s'il n'en existe aucun, et le dit dans la barre d'état.
 
 Après la suppression ou l'enregistrement d'un événement, l'interface recrée toujours un fil musical s'il n'en reste aucun.
+
+## Écrans vides
+
+Tant qu'aucun élément d'un genre n'existe, son onglet explique à quoi il sert, au lieu d'un tableau vide ([#882](https://github.com/dascritch/machincast/issues/882)).
+Le texte et les boutons sont au milieu de l'onglet ; chaque bouton crée le premier élément, dans une fiche que l'on enregistre ou non.
+
+| Onglet | Ce qu'il propose |
+| --- | --- |
+| Antenne, sans aucun événement | ➕ Créer un premier événement pour la programmation continue (un fil musical) ; ➕ Créer une banque de sonores. |
+| Événements, sans aucun | ➕ La programmation continue (un fil musical) ; ➕ Une émission régulière (la prochaine heure pleine, chaque semaine ce jour-là) ; ➕ Un événement vierge. |
+| Banques, sans aucune | ➕ Créer une banque. |
+| Séquences, sans aucune | ➕ Créer une séquence. |
+| Feeds, sans aucun | ➕ Créer un feed. |
+
+Ils disparaissent dès que le genre a un élément, à la relecture de l'onglet (<kbd>F5</kbd>) ; un filtre qui ne trouve rien garde le tableau.
+Au lancement, [Pour bien démarrer](#pour-bien-démarrer) crée un fil musical : ces écrans se voient donc après « Plus tard », ou quand la fenêtre est éteinte et le fil musical supprimé.
+
+L'onglet **Calendrier** n'existe qu'une fois un événement créé avec un début ou une fin.
+Avant, **Affichage** › **Ouvrir l'onglet Grille horaire** l'ouvre, avec ce message : « Bienvenue dans la grille horaire de vos événements. Cliquez un horaire pour créer un événement. »
 
 ## Connexions à distance
 
@@ -161,7 +181,7 @@ Une fonction pas encore écrite a déjà son entrée, grisée : son infobulle do
 | Fichier | Quitter | Ferme l'interface, aussi par <kbd>Ctrl</kbd>+<kbd>Q</kbd>, le raccourci standard du bureau ([#854](https://github.com/dascritch/machincast/issues/854)). Demande d'abord quoi faire des fiches modifiées. La diffusion, elle, continue. |
 | Affichage | Rechercher… | Ouvre une nouvelle recherche, aussi par <kbd>Ctrl</kbd>+<kbd>F</kbd> ([Rechercher](#rechercher)). |
 | Affichage | Ouvrir l'onglet Sonores, Ouvrir l'onglet Feeds | Ouvrent ces listes, ou les ramènent au premier plan ([Listes](listes.md#listes)). |
-| Affichage | Ouvrir l'onglet Grille horaire | Ramène au premier plan le calendrier, toujours ouvert après l'onglet Antenne ([Calendrier](grille.md#calendrier)). |
+| Affichage | Ouvrir l'onglet Grille horaire | Ouvre le calendrier, ou le ramène au premier plan, après l'onglet Antenne ([Calendrier](grille.md#calendrier)) : sans événement borné, une fenêtre explique la grille ([#882](https://github.com/dascritch/machincast/issues/882)). |
 | Affichage | Ouvrir l'onglet Simulation | Ouvre la simulation ([Simulation](grille.md#simulation)). |
 | Affichage | Ouvrir l'onglet Airplay | Ouvre l'historique de diffusion, réglable et exportable ([Onglet Airplay](#onglet-airplay)). |
 | Affichage | Ouvrir l'onglet API | Ouvre les comptes de l'intranet et de l'API ([#537](https://github.com/dascritch/machincast/issues/537)) : les créer, changer leur rôle et leur mot de passe, les désactiver, les supprimer, voir et couper leurs sessions ([Comptes de l'intranet](../administration/configuration.md#comptes-de-lintranet)). |
@@ -169,7 +189,7 @@ Une fonction pas encore écrite a déjà son entrée, grisée : son infobulle do
 | Affichage | Rouvrir l'onglet fermé | Rouvre le dernier onglet fermé, aussi par <kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>T</kbd> ; inactive tant qu'aucun onglet n'a été fermé ([#428](https://github.com/dascritch/machincast/issues/428)). |
 | Affichage | Onglets fermés récemment | Les 5 derniers onglets fermés, le plus récent en tête : choisir l'un d'eux le rouvre. La fiche d'un élément supprimé, ou pas encore enregistrée, n'y est pas. |
 | Onglets | Un onglet ouvert par entrée | Mène à l'onglet ; l'onglet ouvert est coché, et chaque entrée donne le titre entier et le raccourci ([#398](https://github.com/dascritch/machincast/issues/398)). |
-| Onglets | Fermer tous les onglets fermables, à la fin | Ferme les fiches, les listes Sonores et Feeds, la recherche, la simulation et l'airplay, jamais les onglets fixes ; une fiche modifiée demande quoi faire de ses modifications, et **Annuler** laisse ouverts elle et les onglets qui la suivent ([#405](https://github.com/dascritch/machincast/issues/405)). |
+| Onglets | Fermer tous les onglets fermables, à la fin | Ferme les fiches, les listes Sonores et Feeds, la recherche, la simulation et l'airplay, jamais les onglets fixes ; une fiche modifiée demande quoi faire de ses modifications, et **Continuer l'édition** laisse ouverts elle et les onglets qui la suivent ([#405](https://github.com/dascritch/machincast/issues/405)). |
 | Tableau | Copier des lignes, Couper des lignes, Coller des lignes | Agissent sur le tableau de l'onglet affiché, comme <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd> et <kbd>Ctrl</kbd>+<kbd>V</kbd> dans ce tableau ([#528](https://github.com/dascritch/machincast/issues/528)). Couper et coller ne servent qu'aux listes qui se modifient : les éléments d'un événement ou d'une séquence, les sonores d'une banque. Un onglet sans tableau, comme le calendrier, ne propose rien. |
 | Tableau | Exporter des lignes…, Rétablir les colonnes | Exporte le tableau de l'onglet affiché, ou lui rend ses colonnes d'origine, comme le clic droit sur le tableau et sur ses titres. |
 | Diffusion | Moniteur de l'antenne, Arrêter le moniteur de l'antenne | En tête du menu : écoute aussitôt l'antenne sur la sortie de pré-écoute ([Pré-écoute](sonores.md#pré-écoute), [#245](https://github.com/dascritch/machincast/issues/245)), puis, pendant l'écoute, l'arrête ; aussi par <kbd>Alt</kbd>+<kbd>P</kbd> ([#256](https://github.com/dascritch/machincast/issues/256)). |
@@ -204,7 +224,7 @@ Chaque onglet relit la base quand on y passe ([#241](https://github.com/dascritc
 
 - l'onglet ouvert : une liste, les incidents, le calendrier, la recherche ou l'airplay ;
 - l'airplay de l'onglet Antenne ;
-- toutes les fiches ouvertes. Une fiche modifiée demande d'abord quoi faire de ses modifications : **Enregistrer** les écrit puis relit la fiche, **Abandonner** les perd et relit la fiche, **Annuler** la laisse telle quelle.
+- toutes les fiches ouvertes. Une fiche modifiée demande d'abord quoi faire de ses modifications : **Enregistrer** les écrit puis relit la fiche, **Abandonner** les perd et relit la fiche, **Continuer l'édition** la laisse telle quelle.
 - La fiche d'un élément effacé depuis un autre poste se ferme, sans question.
 
 La barre d'état le confirme, « Onglets rafraîchis. », et nomme les fiches laissées telles quelles ou fermées.
@@ -270,7 +290,7 @@ Page **Audio** :
 | Réglage | Rôle |
 | --- | --- |
 | Type de sortie | Le système de son de l'ordinateur : PipeWire, celui d'Ubuntu, sauf avis contraire de l'administrateur. En changer refait la liste des cartes son : la carte de l'antenne est alors à choisir de nouveau. |
-| Antenne | La carte son de la diffusion. Tant qu'elle n'est pas choisie, la barre d'état affiche `Périphérique de l'antenne à renseigner`, et la diffusion refuse de démarrer. La nouvelle carte vaut au prochain démarrage de la diffusion. **Sortie factice** ne joue aucun son : pour essayer MachinCast sur un ordinateur qui n'est pas encore celui de l'antenne ; elle est grisée sur l'ordinateur de l'antenne. Pendant la diffusion de l'ordinateur de l'antenne, la carte de l'antenne ne se change pas : son choix est grisé, et son infobulle dit d'arrêter d'abord la diffusion, par le menu **Diffusion**. Sur l'ordinateur de l'antenne, la liste est celle des cartes du service de diffusion, qui joue sous son propre compte : sa carte n'apparaît plus dans le réglage du son de votre session, ni dans la liste de la pré-écoute ([#381](https://github.com/dascritch/machincast/issues/381)). Après un changement de carte, l'administrateur relance `./install.sh --service`. |
+| Antenne | La carte son de la diffusion. Tant qu'elle n'est pas choisie, la barre d'état affiche `Périphérique de l'antenne à renseigner`, et la diffusion refuse de démarrer. La nouvelle carte vaut au prochain démarrage de la diffusion. **Sortie factice** ne joue aucun son : pour essayer MachinCast sur un ordinateur qui n'est pas encore celui de l'antenne ; elle est grisée sur l'ordinateur de l'antenne, sauf si un plugin qui diffuse l'antenne sans carte son, comme la [diffusion en stream](../../../plugins/streaming/README.md), est activé : l'entrée s'appelle alors **Sortie virtuelle (streaming)** et reste permise ([#822](https://github.com/dascritch/machincast/issues/822)). Pendant la diffusion de l'ordinateur de l'antenne, la carte de l'antenne ne se change pas : son choix est grisé, et son infobulle dit d'arrêter d'abord la diffusion, par le menu **Diffusion**. Sur l'ordinateur de l'antenne, la liste est celle des cartes du service de diffusion, qui joue sous son propre compte : sa carte n'apparaît plus dans le réglage du son de votre session, ni dans la liste de la pré-écoute ([#381](https://github.com/dascritch/machincast/issues/381)). Après un changement de carte, l'administrateur relance `./install.sh --service`. |
 | **Niveau de l'antenne** et **Muet** | Sur l'ordinateur de l'antenne seulement : le niveau de sortie de la carte de l'antenne, de 0 à 100 %, et sa sourdine, réglés dans le PipeWire du service de diffusion, comme si vous étiez son compte ([#381](https://github.com/dascritch/machincast/issues/381)) ; le réglage du son de votre session ne voit plus cette carte. Ils changent aussitôt, sans attendre **OK**, et ne s'écrivent pas dans `machincast.toml`. Indisponibles, leur infobulle dit pourquoi, par exemple quand le service est arrêté. |
 | Pré-écoute | La carte son de la [pré-écoute](sonores.md#pré-écoute), le casque de la régie par exemple. L'antenne et la pré-écoute n'utilisent jamais la même : celle de l'une est grisée dans l'autre. **Sortie factice** désactive la pré-écoute : ses boutons et ses menus sont alors grisés partout. |
 | Tester | À côté de chaque carte : 2 secondes d'un son continu, aigu, sur cette carte, pour vérifier qu'elle est la bonne. **Attention** : sur la carte de l'antenne, le son de test part à l'antenne. Sous les cartes, une ligne dit si le son a été joué. |

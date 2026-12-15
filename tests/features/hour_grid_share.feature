@@ -15,19 +15,19 @@ Fonctionnalité: La semaine type exportée laisse à un bloc la part de son cré
 
 	Plan du scénario: Seul sur son créneau, un bloc occupe la part de la case de son jour que lui donne le plugin
 		Quand « Matinale » est exportée le mardi de 07:00 à 09:00, avec la part <part>
-		Alors le bloc de « Matinale » commence à 14.2857 de la grille et occupe <largeur>
+		Alors le bloc de « Matinale » commence à 0.0000 de sa colonne et occupe <largeur>
 
 		Exemples:
 			| part   | largeur |
-			| 0.5    | 7.1429  |
-			| 0.25   | 3.5714  |
-			| aucune | 14.2857 |
+			| 0.5    | 50.0000 |
+			| 0.25   | 25.0000 |
+			| aucune | 100.0000 |
 
 	Scénario: Un bloc qui en côtoie un autre garde sa place, même avec une part
 		Quand « Matinale » est exportée le mardi de 07:00 à 09:00, avec la part 0.5
 		Et « Sonia » est exportée le mardi de 08:00 à 10:00, avec la part aucune
-		Alors le bloc de « Matinale » commence à 14.2857 de la grille et occupe 7.1429
-		Et le bloc de « Sonia » commence à 21.4286 de la grille et occupe 7.1429
+		Alors le bloc de « Matinale » commence à 0.0000 de sa colonne et occupe 50.0000
+		Et le bloc de « Sonia » commence à 50.0000 de sa colonne et occupe 50.0000
 
 	Scénario: La police des blocs est réduite à l'impression seulement
 		Alors la police des blocs est de « 0.78rem » à l'écran et de « 0.62rem » à l'impression

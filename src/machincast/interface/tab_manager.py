@@ -339,9 +339,29 @@ class TabManager:
 			self.fixed[screen] = key
 		if key == "on_air":
 			self.on_air = screen
-		index = self.add_tab(screen, title)
+		self._without_buttons(self.add_tab(screen, title))
+
+	def _without_buttons(self, index: int) -> None:
+		"""Un onglet fixe n'a pas de bouton de fermeture."""
 		for side in (QTabBar.ButtonPosition.LeftSide, QTabBar.ButtonPosition.RightSide):
 			self.tabs.tabBar().setTabButton(index, side, None)
+
+	def show_calendar(self, calendar: QWidget, title: str, *, shown: bool) -> None:
+		"""L'onglet fixe du calendrier, juste après l'onglet Antenne, n'existe que s'il y a de quoi le remplir : un
+		événement borné dans le temps, ou la demande du menu « Affichage »
+		(https://github.com/dascritch/machincast/issues/882)."""
+		tabs = self.tabs
+		index = tabs.indexOf(calendar)
+		if shown == (index >= 0):
+			return
+		if not shown:
+			self.remove_tab(index, remembered=False)
+			return
+		index = tabs.insertTab(1, calendar, icons.icon_of(screen_category(calendar)), title)
+		self.fixed[calendar] = "calendar"
+		self.title_tab(index, title)
+		self._without_buttons(index)
+		self._number_tabs()
 
 	def add_tab(self, screen: QWidget, title: str) -> int:
 		"""Tout onglet s'ajoute par ici, et se retire par _remove_tab : les raccourcis suivent. Il s'ouvre à droite de

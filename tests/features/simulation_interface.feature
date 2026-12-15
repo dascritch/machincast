@@ -25,6 +25,7 @@ Fonctionnalité: Écran de simulation
 			| Continue |             | background_programming |           |         |      |
 		Et l'événement « Continue » joue la banque « Habillage »
 		Et un Machin player qui simule sur la base de test
+		Et la grille a un événement borné
 
 	# ─── Ouverture ─────────────────────────────────────────────
 
@@ -40,10 +41,12 @@ Fonctionnalité: Écran de simulation
 		Quand je ferme l'onglet « Simulation »
 		Alors la fenêtre a les onglets « Antenne », « Sonores », « Calendrier », « Événements », « Séquences », « Banques », « Incidents »
 
-	Scénario: La période proposée commence à l'heure qu'il est, à la minute, et dure un jour
+	Scénario: La période proposée commence à l'heure qu'il est, à la minute, et dure une heure
+		https://github.com/dascritch/machincast/issues/879 : un jour entier se construisait trop lentement.
+
 		Quand la fenêtre de l'interface s'ouvre
 		Et je choisis « Ouvrir l'onglet Simulation » dans le menu « Affichage »
-		Alors la simulation est réglée du « 2026-10-21 09:00 » au « 2026-10-22 09:00 »
+		Alors la simulation est réglée du « 2026-10-21 09:00 » au « 2026-10-21 10:00 »
 		Et le compte de la simulation est « Réglez la période, puis cliquez sur « Simuler ». »
 		Et le bouton « Exporter… » de la simulation est inactif
 
@@ -63,6 +66,20 @@ Fonctionnalité: Écran de simulation
 		Et la simulation ne signale rien
 		Et l'airplay de la base est vide
 		Et le bouton « Exporter… » de la simulation est actif
+
+	Scénario: Un événement qui masque ses sonores au public laisse l'artiste et le titre renseignés, et donne le nom public diffusé
+		https://github.com/dascritch/machincast/issues/878 : l'artiste et le titre sont une information interne ; seule la
+		colonne « Nom public diffusé » montre ce que les auditeurs liront.
+
+		Étant donné l'événement « Continue » a pour nom public « Radio Thune », et masque ses sonores
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Simulation » dans le menu « Affichage »
+		Et je règle la simulation du « 2026-10-21 09:00 » au « 2026-10-21 09:02 »
+		Et je lance la simulation
+		Alors la simulation montre les passages :
+			| Début               | Fin                 | Artiste     | Titre         | Emplacement           | Événement | Séquence | Banque    | Nom public diffusé |
+			| 2026-10-21 09:00:00 | 2026-10-21 09:01:00 | Les Gaufres | Café à minuit | …/musique/minuit.flac | Continue  |          | Habillage | Radio Thune        |
+			| 2026-10-21 09:01:00 | 2026-10-21 09:02:00 |             | Jingle        | …/cafe/jingle.flac    | Continue  |          | Habillage | Radio Thune        |
 
 	Scénario: La simulation signale ses alertes et incidents
 		Étant donné le sonore « Café à minuit » est à l'état « disabled » en base

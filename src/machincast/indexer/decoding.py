@@ -36,7 +36,7 @@ from gi.repository import Gst  # noqa: E402
 
 from machincast.i18n import N_, _, decimal  # noqa: E402
 from machincast.indexer import loudness as measures  # noqa: E402
-from machincast.indexer.tags import Tags, extract  # noqa: E402
+from machincast.indexer.tags import Tags, extract, prefer_fallback_charset  # noqa: E402
 
 DELAY_WITHOUT_PROGRESS = timedelta(seconds=30)
 """Un décodage qui ne produit plus aucun son pendant ce délai est abandonné (disque bloqué, fichier sur un
@@ -398,6 +398,7 @@ def check_file(
 	if not path.exists():
 		return Check.defective(FileState.NOT_FOUND, _("no file at this location"))
 	Gst.init(None)
+	prefer_fallback_charset()
 	for _attempt_number in range(ATTEMPTS):
 		result = _attempt(path, startup_delay, delay_without_progress, silence_threshold)
 		if result is not None:

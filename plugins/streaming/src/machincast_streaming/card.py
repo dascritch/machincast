@@ -14,8 +14,16 @@ Une fiche par destination, plutôt qu'une ligne à éditer dans le tableau de la
 - en MP3 et en AAC, si ses titres partent translittérés en ISO-8859-1, une case à cocher, cachée en Ogg Vorbis, dont le
   titre est dans le flux (https://github.com/dascritch/machincast/issues/813).
 
+- son URL de sortie, facultative, où les auditeurs écoutent le flux : proposée d'après l'adresse d'envoi, selon les
+  réglages par défaut d'Icecast, tant qu'on n'y a pas touché (https://github.com/dascritch/machincast/issues/822) ;
+- le délai entre deux tentatives de connexion et leur nombre maximum, 10 secondes et 3 par défaut ;
+- « Alerter les échecs dans l'interface », une case à cocher : le bandeau de l'interface montre les échecs et les
+  reconnexions de ce flux.
+
 « Tester la connexion » ouvre une source sur le relais, sans rien envoyer, puis la ferme ; le test ne bloque pas
-l'interface. « Enregistrer » vérifie la destination, puis, si elle n'a pas été testée depuis sa dernière modification,
+l'interface. « Tester la diffusion », grisé sans URL de sortie valable, ouvre l'application de l'environnement qui
+écoute le flux s'il est déjà ouvert ; sinon, envoie un blanc et le titre « Test de diffusion » au relais, vérifie qu'ils
+arrivent à l'écoute, puis ferme (machincast_streaming.broadcast_test). « Enregistrer » vérifie la destination, puis, si elle n'a pas été testée depuis sa dernière modification,
 propose de la tester d'abord ; sinon, il l'écrit en base, au rôle machincast_interface, le mot de passe chiffré par la
 clé parameters.key de machincast.toml.
 """
@@ -25,8 +33,8 @@ from collections.abc import Callable
 from dataclasses import replace
 
 import psycopg
-from PySide6.QtCore import QObject, Signal
-from PySide6.QtGui import QIcon
+from PySide6.QtCore import QObject, QUrl, Signal
+from PySide6.QtGui import QDesktopServices, QIcon
 from PySide6.QtWidgets import (
 	QCheckBox,
 	QComboBox,
@@ -36,6 +44,7 @@ from PySide6.QtWidgets import (
 	QLabel,
 	QLineEdit,
 	QPushButton,
+	QSpinBox,
 	QToolButton,
 	QVBoxLayout,
 	QWidget,
@@ -46,7 +55,7 @@ from machincast.interface import dialogs
 from machincast.interface.administrator import Administrator
 from machincast.service import REVEAL_SECRET_ACTION
 from machincast.shared import parameters
-from machincast_streaming import encoding, icecast
+from machincast_streaming import broadcast_test, encoding, icecast
 from machincast_streaming.destinations import (
 	BITRATES,
 	CBR,
@@ -56,8 +65,10 @@ from machincast_streaming.destinations import (
 	Connection,
 	Destination,
 	PasswordLost,
+	default_output_url,
 	refusal,
 	stored_password,
+	valid_output_url,
 	write_destination,
 )
 from machincast_streaming.texts import t
@@ -85,6 +96,31 @@ class Trial(QObject):
 			self.done.emit(_explained(refused))
 			return
 		self.done.emit("")
+
+
+class BroadcastTrial(QObject):
+	"""Le test de diffusion, dans un fil à lui ; done donne LISTENING si le flux est déjà ouvert, l'erreur, ou une chaîne
+	vide si le test a réussi."""
+
+	done = Signal(str)
+
+	def start(self, destination: Destination, stream_name: str) -> None:
+		threading.Thread(target=self._run, args=(destination, stream_name), daemon=True).start()
+
+	def _run(self, destination: Destination, stream_name: str) -> None:
+		try:
+			if broadcast_test.active(destination):
+				self.done.emit(LISTENING)
+				return
+			broadcast_test.run(destination, stream_name)
+		except (icecast.Refused, encoding.EncodingFailed) as failure:
+			self.done.emit(str(failure))
+			return
+		self.done.emit("")
+
+
+LISTENING = "\0listening"
+"""Le flux est déjà ouvert à l'écoute : un lecteur l'ouvre, sans test."""
 
 
 def _explained(refused: icecast.Refused) -> str:
@@ -180,6 +216,34 @@ class DestinationCard(QDialog):
 			self.bitrate.addItem(t("{bitrate} kb/s").format(bitrate=rate), rate)
 		self.bitrate.setCurrentIndex(self.bitrate.findData(destination.bitrate))
 		self.bitrate.setToolTip(t("Always a constant bitrate (CBR)."))
+		self.output_url = QLineEdit(destination.output_url, self)
+		self.output_url.setObjectName("output_url")
+		self.output_url.setPlaceholderText(ADDRESS_EXAMPLE)
+		self.output_url.setToolTip(
+			t(
+				"Where the listeners hear the stream, optional. By default the address of the relay, as Icecast gives"
+				" it. It lets the test hear the broadcast, and a refused mount (403) be checked as already taken."
+			)
+		)
+		self.automatic_url = (destination.output_url == "") and (stored is None)
+		"""L'URL de sortie suit l'adresse, tant qu'on n'y a pas touché."""
+		self.retry_delay = QSpinBox(self)
+		self.retry_delay.setObjectName("retry_delay")
+		self.retry_delay.setRange(1, 3600)
+		self.retry_delay.setSuffix(t(" s"))
+		self.retry_delay.setValue(destination.retry_delay)
+		self.retry_delay.setToolTip(t("Seconds between two attempts to connect to the relay."))
+		self.max_attempts = QSpinBox(self)
+		self.max_attempts.setObjectName("max_attempts")
+		self.max_attempts.setRange(1, 100)
+		self.max_attempts.setValue(destination.max_attempts)
+		self.max_attempts.setToolTip(
+			t("Attempts to connect in a row, before giving up. A loss of the stream on air counts the same.")
+		)
+		self.alert = QCheckBox(t("Alert the failures in the interface"), self)
+		self.alert.setObjectName("alert")
+		self.alert.setChecked(destination.alert)
+		self.alert.setToolTip(t("A banner of the interface tells the failures to connect and the reconnections."))
 		self.stream_name = QLineEdit(destination.stream_name, self)
 		self.stream_name.setObjectName("stream_name")
 		self.stream_name.setPlaceholderText(t("By default: {name}").format(name=public_text))
@@ -204,15 +268,18 @@ class DestinationCard(QDialog):
 		self.message.setWordWrap(True)
 		self.test_button = QPushButton(t("Test the connection"), self)
 		self.test_button.setObjectName("test")
+		self.broadcast_button = QPushButton(t("Test the broadcast"), self)
+		self.broadcast_button.setObjectName("test_broadcast")
 		self.save_button = QPushButton(t("Save"), self)
 		self.save_button.setObjectName("save")
 		self.save_button.setDefault(True)
-		self.cancel_button = QPushButton(t("Cancel"), self)
+		self.cancel_button = QPushButton(t("Discard the changes"), self)
 		self.cancel_button.setObjectName("cancel")
 		form = QFormLayout()
 		form.addRow(t("Name"), self.name)
 		form.addRow(t("Active"), self.active)
 		form.addRow(t("Address"), self.address)
+		form.addRow(t("Output URL"), self.output_url)
 		form.addRow(t("Account"), self.user)
 		password_line = QHBoxLayout()
 		password_line.addWidget(self.password, 1)
@@ -221,10 +288,14 @@ class DestinationCard(QDialog):
 		form.addRow(t("Format"), self.format)
 		form.addRow(t("Bitrate"), self.bitrate)
 		form.addRow(t("Public name"), self.stream_name)
+		form.addRow(t("Delay between attempts"), self.retry_delay)
+		form.addRow(t("Attempts"), self.max_attempts)
+		form.addRow(t("Alerts"), self.alert)
 		form.addRow(t("Titles"), self.latin1_titles)
 		self.form = form
 		buttons = QHBoxLayout()
 		buttons.addWidget(self.test_button)
+		buttons.addWidget(self.broadcast_button)
 		buttons.addStretch()
 		buttons.addWidget(self.cancel_button)
 		buttons.addWidget(self.save_button)
@@ -234,8 +305,19 @@ class DestinationCard(QDialog):
 		layout.addLayout(buttons)
 		self.trial = Trial(self)
 		self.trial.done.connect(self._tried)
+		self.broadcast_trial = BroadcastTrial(self)
+		self.broadcast_trial.done.connect(self._broadcast_tried)
+		self.open_url: Callable[[str], bool] = lambda url: QDesktopServices.openUrl(QUrl(url))
+		"""Ouvre l'URL dans l'application de l'environnement ; les scénarios le remplacent."""
 		self.reveal.toggled.connect(lambda checked: self._reveal(checked=checked))
 		self.test_button.clicked.connect(self.test)
+		self.broadcast_button.clicked.connect(self.test_broadcast)
+		self.address.textEdited.connect(self._follow_address)
+		self.output_url.textEdited.connect(self._output_edited)
+		self.output_url.textChanged.connect(self._enable_broadcast)
+		self.retry_delay.valueChanged.connect(self._changed)
+		self.max_attempts.valueChanged.connect(self._changed)
+		self.alert.toggled.connect(self._changed)
 		self.save_button.clicked.connect(self.save)
 		self.cancel_button.clicked.connect(self.reject)
 		for field in (self.name, self.address, self.user, self.password, self.stream_name):
@@ -246,6 +328,20 @@ class DestinationCard(QDialog):
 		self.bitrate.currentIndexChanged.connect(self._changed)
 		self.latin1_titles.toggled.connect(self._changed)
 		self._show_titles()
+		self._enable_broadcast()
+
+	def _follow_address(self, address: str) -> None:
+		"""L'URL de sortie par défaut d'Icecast suit l'adresse d'envoi, tant qu'on n'y a pas touché."""
+		if self.automatic_url:
+			self.output_url.setText(default_output_url(address.strip()))
+
+	def _output_edited(self, _text: str) -> None:
+		self.automatic_url = False
+		self._changed()
+
+	def _enable_broadcast(self) -> None:
+		"""« Tester la diffusion » est grisé sans URL de sortie valable."""
+		self.broadcast_button.setEnabled(valid_output_url(self.output_url.text().strip()))
 
 	def _format(self) -> str:
 		return str((self.format.currentData()) or (MP3))
@@ -317,6 +413,10 @@ class DestinationCard(QDialog):
 			self.active.isChecked(),
 			self.stream_name.text().strip(),
 			(self.latin1_titles.isChecked()) and (FORMATS[self._format()].admin_titles),
+			self.output_url.text().strip(),
+			self.retry_delay.value(),
+			self.max_attempts.value(),
+			self.alert.isChecked(),
 		)
 
 	def _refusal(self, destination: Destination) -> str | None:
@@ -329,20 +429,60 @@ class DestinationCard(QDialog):
 
 	# ─── Le test ───────────────────────────────────────────
 
-	def test(self) -> bool:
-		"""Lance le test de connexion ; False si la destination est mal réglée."""
+	def _ready(self) -> Destination | None:
+		"""La destination réglée, avec son mot de passe en base si le champ est vide ; None, et la raison au message, si
+		elle est mal réglée ou illisible."""
 		destination = self.destination()
 		reason = self._refusal(destination)
 		if reason is not None:
 			self.message.setText(reason)
-			return False
+			return None
 		if (destination.password == "") and (self.stored is not None):
 			try:
 				with self.connect_base() as connection, connection.transaction():
 					destination = replace(destination, password=stored_password(connection, self.stored.name, self.key))
 			except (psycopg.Error, parameters.WrongSecretKey) as error:
 				self.message.setText(str(error))
-				return False
+				return None
+		return destination
+
+	def test_broadcast(self) -> bool:
+		"""Lance le test de diffusion (https://github.com/dascritch/machincast/issues/822) ; False si la destination est
+		mal réglée."""
+		destination = self._ready()
+		if destination is None:
+			return False
+		self.broadcast_button.setEnabled(False)
+		self.test_button.setEnabled(False)
+		self.message.setText(t("Testing the broadcast of {host}…").format(host=destination.host()))
+		self.broadcast_trial.start(destination, (destination.stream_name) or (self.public_text))
+		return True
+
+	def _broadcast_tried(self, error: str) -> None:
+		self._enable_broadcast()
+		self.test_button.setEnabled(True)
+		if error == LISTENING:
+			url = self.output_url.text().strip()
+			self.message.setText(
+				t("The stream is already on air: opening {url} in the listening application.").format(url=url)
+			)
+			self.open_url(url)
+			return
+		self.tested = True
+		if error == "":
+			self.message.setText(
+				t(
+					"Broadcast succeeded: the stream opens on the output URL, with a blank and the title “{title}”."
+				).format(title=broadcast_test.TITLE)
+			)
+			return
+		self.message.setText(t("Broadcast failed: {error}").format(error=error))
+
+	def test(self) -> bool:
+		"""Lance le test de connexion ; False si la destination est mal réglée."""
+		destination = self._ready()
+		if destination is None:
+			return False
 		self.test_button.setEnabled(False)
 		self.message.setText(t("Testing the connection to {host}…").format(host=destination.host()))
 		self.trial.start(destination, (destination.stream_name) or (self.public_text))
@@ -371,6 +511,7 @@ class DestinationCard(QDialog):
 				t("Test the connection"),
 				t("The connection to the relay has not been tested since the last change. Test it before saving?"),
 				t("Test the connection"),
+				t("Don't test"),
 			)
 		):
 			self.test()

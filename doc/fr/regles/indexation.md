@@ -42,6 +42,8 @@ Comportement complet : [spec.md § 6](../spec.md#6-binaire-indexation).
 	Tout chemin qui lance un audit complet (terminal, `--sound`, fenêtre du journal) passe le seuil de sa configuration.
 - Tags ([#8](https://github.com/dascritch/machincast/issues/8)) : lus pendant le décodage de la vérification (`machincast.indexer.tags`), jamais par une seconde lecture du fichier.
 	L'indexeur ne tient que les clés `machincast.indexer.tags.KEYS` de `music_metadata` ; les autres clés ne sont jamais touchées.
+- Un texte de tag est lu en UTF-8 s'il est valide, sinon en ISO-8859-15 ([#826](https://github.com/dascritch/machincast/issues/826)) : `machincast.indexer.tags.prefer_fallback_charset` fixe `GST_TAG_ENCODING` avant le décodage, sans écraser celui de l'exploitant.
+	Les commentaires Vorbis ne sont jamais devinés ; les scénarios de `tests/features/tags.feature` écrivent ces tags octet par octet (`tests/tag_files.py`).
 - Chaque tag texte est conformé (`machincast.conformation.conform`, [#108](https://github.com/dascritch/machincast/issues/108)) avant d'être gardé : un tag vide une fois conformé laisse la place au suivant.
 - L'année ne vient jamais d'un horodatage avec heure : c'est une date de création, pas de sortie.
 - L'indexeur ne rétablit que les sonores qu'il a lui-même déclarés `corrupt`.

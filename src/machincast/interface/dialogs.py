@@ -46,7 +46,7 @@ class Closing(StrEnum):
 
 	SAVE = _("Save")
 	ABANDON = _("Abandon")
-	CANCEL = _("Cancel")
+	CANCEL = _("Keep editing")
 
 
 class Removal(StrEnum):
@@ -63,7 +63,8 @@ CHOOSE_LOCATION = _("Choose the location…")
 
 def confirm_closing(parent: QWidget, title: str, before: str = _("close the card")) -> Closing:
 	"""Demande quoi faire des modifications d'une fiche, avant de la fermer ou de la rafraîchir : Entrée enregistre,
-	Échap annule la fermeture ou le rafraîchissement de la fiche."""
+	Échap garde la fiche et ses modifications, ce que dit « Continuer l'édition » plutôt qu'un « Annuler » que l'on
+	prendrait pour l'abandon des modifications (https://github.com/dascritch/machincast/issues/822)."""
 	question = QMessageBox(parent)
 	question.setIcon(QMessageBox.Icon.Question)
 	question.setWindowTitle(title)
@@ -127,6 +128,11 @@ def offer_refresh(parent: QWidget, text: str) -> bool:
 	question.setDefaultButton(refresh)
 	question.exec()
 	return question.clickedButton() is refresh
+
+
+def inform(parent: QWidget, title: str, text: str) -> None:
+	"""Une information, que le bouton « OK » ferme."""
+	QMessageBox.information(parent, title, text)
 
 
 def confirm_creation(parent: QWidget, text: str) -> bool:
@@ -217,15 +223,19 @@ def confirm_deletion(parent: QWidget, title: str, text: str) -> bool:
 	return question.clickedButton() is delete
 
 
-def confirm_action(parent: QWidget, title: str, text: str, button: str | None = None) -> bool:
+def confirm_action(
+	parent: QWidget, title: str, text: str, button: str | None = None, cancel: str | None = None
+) -> bool:
 	"""Une action sur plusieurs éléments à la fois (https://github.com/dascritch/machincast/issues/114) : Entrée la
-	fait, Échap l'annule."""
+	fait, Échap l'annule. Le bouton qui ne la fait pas dit ce qu'il annule : « Annuler : titre », ou `cancel` quand
+	il le précise, comme « Ne pas tester » : un « Annuler » seul laisserait croire que rien n'est enregistré
+	(https://github.com/dascritch/machincast/issues/822)."""
 	question = QMessageBox(parent)
 	question.setIcon(QMessageBox.Icon.Question)
 	question.setWindowTitle(title)
 	question.setText(text)
 	make = question.addButton((button) or (title), QMessageBox.ButtonRole.AcceptRole)
-	question.addButton(_("Cancel"), QMessageBox.ButtonRole.RejectRole)
+	question.addButton((cancel) or (_("Cancel: {action}").format(action=title)), QMessageBox.ButtonRole.RejectRole)
 	question.setDefaultButton(make)
 	question.exec()
 	return question.clickedButton() is make

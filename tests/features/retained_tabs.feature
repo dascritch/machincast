@@ -22,6 +22,7 @@ Fonctionnalité: Onglets ouverts retenus d'un lancement à l'autre
 			| Les Gaufres | Café à minuit | file | active | 214      | /srv/jingles/hiver/cafe.flac  |
 			| Aube        | Matin clair   | file | active | 200      | /srv/jingles/hiver/matin.flac |
 		Et la banque « Jingles », séquentielle, sans nom public, avec « Café à minuit »
+		Et la grille a un événement borné
 
 	Scénario: Les onglets ouverts, fiches comprises, se rouvrent dans leur ordre, avec l'onglet actif
 		Quand la fenêtre de l'interface s'ouvre

@@ -49,7 +49,7 @@ from machincast.configuration import PLUGIN_NAME
 from machincast.shared import parameters
 from machincast.shared import week as first_day
 from machincast.shared.grid import DAY_NAMES
-from machincast_push import antenna, examples, implant, model, rendering, sending
+from machincast_push import antenna, charsets, examples, implant, model, rendering, sending
 from machincast_push.model import Destination, Document, Publication
 from machincast_push.rendering import Rendered
 from machincast_push.texts import t
@@ -65,6 +65,11 @@ EMPTY = "Empty document"
 SOURCE_LABELS = (
 	(model.TEMPLATE, "The document"),
 	(model.FILE, "The path of a file of the computer, sent as it is"),
+)
+ESCAPING_LABELS = (
+	(model.MINIMAL_ESCAPING, "Minimal"),
+	(model.NO_ESCAPING, "No escaping"),
+	(model.EXTENDED_ESCAPING, "Extended"),
 )
 CONTENT_TYPES = (
 	"application/xml",
@@ -189,7 +194,18 @@ class PublicationsTab(QWidget):
 		self.content_type.addItems(list(CONTENT_TYPES))
 		self.encoding = QComboBox(self)
 		self.encoding.setObjectName("encoding")
-		self.encoding.addItems(list(model.ENCODINGS))
+		for encoding in model.ENCODINGS:
+			self.encoding.addItem(t(charsets.LABELS[encoding]), encoding)
+		self.escaping = QComboBox(self)
+		self.escaping.setObjectName("escaping")
+		self.escaping.setToolTip(
+			t(
+				'What the xml filter of the template escapes: nothing; minimal, only & < > and "; extended, also the'
+				" apostrophe and every character outside ASCII as a numeric entity, for a character set that lacks them."
+			)
+		)
+		for escaping, label in ESCAPING_LABELS:
+			self.escaping.addItem(t(label), escaping)
 		self.template = QPlainTextEdit(self)
 		self.template.setObjectName("template")
 		self.template.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
@@ -208,6 +224,7 @@ class PublicationsTab(QWidget):
 			("The template gives", self.source),
 			("Content type", self.content_type),
 			("Encoding", self.encoding),
+			("Escaping", self.escaping),
 			("Template", self.template),
 		):
 			self.form.addRow(t(label), field)
@@ -349,7 +366,8 @@ class PublicationsTab(QWidget):
 			template=self.template.toPlainText(),
 			source=str(self.source.currentData()),
 			content_type=self.content_type.currentText().strip(),
-			encoding=self.encoding.currentText(),
+			encoding=str(self.encoding.currentData()),
+			escaping=str(self.escaping.currentData()),
 		)
 		item = self.document_list.item(self.document_row)
 		if item is not None:
@@ -362,14 +380,16 @@ class PublicationsTab(QWidget):
 			self._show_document(self.drafts[row])
 
 	def _allow(self) -> None:
-		"""L'encodage ne vaut que pour un template rendu en document : un fichier du poste part tel quel."""
+		"""L'encodage et l'échappement ne valent que pour un template rendu en document : un fichier du poste part tel quel."""
 		self.form.setRowVisible(self.encoding, self.source.currentData() == model.TEMPLATE)
+		self.form.setRowVisible(self.escaping, self.source.currentData() == model.TEMPLATE)
 
 	def _show_document(self, document: Document) -> None:
 		self.filename.setText(document.filename)
 		self.source.setCurrentIndex(max(self.source.findData(document.source), 0))
 		self.content_type.setCurrentText(document.content_type)
-		self.encoding.setCurrentText(document.encoding)
+		self.encoding.setCurrentIndex(max(self.encoding.findData(document.encoding), 0))
+		self.escaping.setCurrentIndex(max(self.escaping.findData(document.escaping), 0))
 		self.template.setPlainText(document.template)
 		self._allow()
 
@@ -536,7 +556,7 @@ class PublicationsTab(QWidget):
 		if document.source == model.FILE:
 			self.preview.setPlainText(t("{count} bytes read from the file").format(count=len(content)))
 			return
-		self.preview.setPlainText(content.decode(document.encoding, errors="replace"))
+		self.preview.setPlainText(charsets.decode(content, document.encoding))
 
 	def test_file(self) -> None:
 		"""Rend les documents sur l'antenne d'exemple, et montre celui qui est choisi, ou l'erreur."""

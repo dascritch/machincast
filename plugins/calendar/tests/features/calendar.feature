@@ -110,10 +110,11 @@ Fonctionnalité: Le calendrier : le planning des semaines à venir, exporté pou
 		Et j'exporte le planning dans « planning.html »
 		Alors le fichier « planning.html » contient « <section class="semaine"><h2>Semaine du 30/11/2026</h2> »
 		Et le fichier « planning.html » contient « <section class="semaine"><h2>Semaine du 07/12/2026</h2> »
-		Et le fichier « planning.html » contient « <div class="calendrier"> »
+		Et le fichier « planning.html » contient « <div class="calendrier" id="s1-semaine" data-premiere-heure="7"> »
+		Et le fichier « planning.html » contient « <meta name="viewport" content="width=device-width, initial-scale=1"> »
 		Et le fichier « planning.html » contient « aria-label="dimanche 13/12" »
 		Et le fichier « planning.html » contient « <span class="summary p-name">La matinale</span> »
-		Et le fichier « planning.html » contient « .calendrier .defilement { max-height: none; overflow: visible; } »
+		Et le fichier « planning.html » contient « .calendrier { max-height: none; overflow: visible; } »
 		Et le fichier « planning.html » contient « .semaine { break-after: page; break-inside: avoid; margin: 0; } »
 		Et le fichier « planning.html » ne contient pas « <script »
 		Et le fichier « planning.html » ne contient pas « class="maintenant" »
@@ -130,7 +131,7 @@ Fonctionnalité: Le calendrier : le planning des semaines à venir, exporté pou
 		Et j'exporte le planning dans « planning.html »
 		Alors le fichier « planning.html » contient « <rect class="antenne" y="0.0000%" height="100.0000%" width="100%" fill="#3d3d3d"/> »
 		Et le fichier « planning.html » contient « <span class="summary p-name">La matinale (annulée)</span> »
-		Et le fichier « planning.html » contient « <rect class="hachures" width="100%" height="100%" fill="url(#hachures)"/> »
+		Et le fichier « planning.html » contient « <rect class="hachures" width="100%" height="100%" fill="url(#s2-hachures-1)"/> »
 		Et le fichier « planning.html » contient « <div class="details"><a href="https://radio.example/matinale">https://radio.example/matinale</a></div> »
 
 	Scénario: Par semaine, un bloc ne dit que son nom, sauf avec « Heures et priorité dans les blocs »
@@ -205,7 +206,7 @@ Fonctionnalité: Le calendrier : le planning des semaines à venir, exporté pou
 		Quand je choisis le format « HTML, pour une page web », du « 30/11/2026 » au « 13/12/2026 »
 		Et j'exporte le planning dans « planning.html »
 		Alors le fichier « planning.html » contient « y="0.0000%" dominant-baseline="hanging" text-anchor="end">04:00</text> »
-		Et le fichier « planning.html » contient « <svg class="bloc special" x="85.7143%" y="91.6667%" »
+		Et le fichier « planning.html » contient « <svg class="bloc special" x="0.0000%" y="91.6667%" »
 
 	Scénario: Un jour qui commence à 4 h : par jour, une session de 2 h le lundi est du dimanche
 		https://github.com/dascritch/machincast/issues/817
@@ -263,7 +264,7 @@ Fonctionnalité: Le calendrier : le planning des semaines à venir, exporté pou
 		de l'export ; le plugin calendrier ne la décide pas.
 
 		Quand la semaine type est exportée avec « Matinale » à la moitié de son créneau, et « Sonia » en entier
-		Alors dans le document, « Matinale » occupe 7.1429 % de la largeur de la grille, et « Sonia » 14.2857 %
+		Alors dans le document, « Matinale » occupe 50.0000 % de la largeur de sa colonne, et « Sonia » 100.0000 %
 
 	Scénario: Un jour qui commence à 4 h : la semaine type part aussi de 04:00
 		https://github.com/dascritch/machincast/issues/817
