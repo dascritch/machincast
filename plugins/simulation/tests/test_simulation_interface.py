@@ -17,15 +17,17 @@ from PySide6.QtCore import QDate, QDateTime, QTime
 from PySide6.QtWidgets import QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
+from tests.interface_steps import NAME, Context, window
 
 from machincast.interface import dialogs, simulation
 from machincast.interface.simulation import COLUMNS, SimulationScreen
-from tests.interface_steps import NAME, Context, window
 
-scenarios("simulation_interface.feature")
+PLUGIN = Path(__file__).resolve().parents[1]
+
+scenarios(str(PLUGIN / "tests" / "features" / "simulation_interface.feature"))
 
 Connection = psycopg.Connection[tuple[object, ...]]
-SIMULATOR = Path(__file__).resolve().parents[1] / "simulation_fixtures.py"
+SIMULATOR = Path(__file__).resolve().parents[3] / "tests" / "simulation_fixtures.py"
 SIMULATION_COMMAND = simulation.simulation_command
 MAXIMAL_DURATION = 60_000
 """Millisecondes qu'une simulation a pour finir."""

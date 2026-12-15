@@ -138,6 +138,9 @@ class Context:
 	api_plugin: bool = True
 	"""Le plugin virtuel « api » est activé (https://github.com/dascritch/machincast/issues/374) ; ceux du plugin, dans
 	plugins/api/tests, le désactivent."""
+	simulation_plugin: bool = True
+	"""Le plugin virtuel « simulation » est activé (https://github.com/dascritch/machincast/issues/374) ; ceux du plugin,
+	dans plugins/simulation/tests, le désactivent."""
 	offered_banks: list[list[int] | None] = field(default_factory=list)
 	"""Banques que chaque choix de banques a proposées ; None : toutes."""
 	audio: dict[str, object] = field(default_factory=dict)
@@ -966,7 +969,11 @@ def open_window(interface: Context, qtbot: QtBot, with_configuration: bool = Tru
 	if not interface.active_suggestions:
 		interface_settings = dataclasses.replace((interface_settings) or (Interface()), suggestions=False)
 	audio = dataclasses.replace(audio, **interface.audio)  # type: ignore[arg-type]
-	for name, active in (("feed", interface.feed_plugin), ("api", interface.api_plugin)):
+	for name, active in (
+		("feed", interface.feed_plugin),
+		("api", interface.api_plugin),
+		("simulation", interface.simulation_plugin),
+	):
 		if active:
 			# Dans les plugins déjà chargés du scénario, sans les remplacer.
 			plugins.load_late(
