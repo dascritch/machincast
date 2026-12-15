@@ -148,6 +148,11 @@ class Loaded:
 			names.append(plugin.name)
 		return names
 
+	def enabled(self, name: str) -> bool:
+		"""Le plugin est-il chargé dans ce binaire ? Pour un plugin virtuel : la fonction du cœur est-elle offerte
+		(https://github.com/dascritch/machincast/issues/374) ?"""
+		return name in self.names()
+
 
 _active = Loaded()
 
@@ -381,6 +386,8 @@ def _ordered(manifests: dict[str, Manifest]) -> tuple[list[str], list[str]]:
 
 def _register(found: Found, manifest: Manifest, context: Context, points: Points) -> Plugin:
 	"""Importe le paquet du plugin, depuis son src/, et appelle son register."""
+	if manifest.virtual:
+		return Plugin(manifest, found.directory, context, points)
 	source = found.directory / "src"
 	if str(source) not in sys.path:
 		sys.path.insert(0, str(source))

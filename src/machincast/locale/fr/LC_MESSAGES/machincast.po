@@ -9154,6 +9154,10 @@ msgid "virtual_output: true or false is expected"
 msgstr "virtual_output : true ou false est attendu"
 
 #: machincast/plugins/manifest.py
+msgid "virtual: true or false is expected"
+msgstr "virtual : true ou false est attendu"
+
+#: machincast/plugins/manifest.py
 #, python-brace-format
 msgid "{key}: a text is expected"
 msgstr "{key} : un texte est attendu"

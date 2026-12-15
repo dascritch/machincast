@@ -2741,3 +2741,12 @@ Guide du développeur : [Écrire un plugin](developpement/plugins.md).
 	La teinte est celle de cette couleur ; la saturation est ce que le plus faible des trois laisse au plus fort ; la colonne est la couleur pleine de cette teinte, mêlée à celle du texte selon la saturation.
 	Une colonne silencieuse, ou aux trois niveaux égaux, garde la couleur du texte.
 - Ses scénarios, dans `plugins/spectrum_wave/tests/`, reprennent les fixtures du cœur ; ceux du point, dans `tests/features/wave_tint.feature`.
+
+### 14.19 Les plugins virtuels
+
+([#374](https://github.com/dascritch/machincast/issues/374), guide : [doc/fr/developpement/plugins.md](developpement/plugins.md#un-plugin-virtuel--une-fonction-du-cœur))
+
+- Un plugin virtuel est un répertoire de `plugins/` dont le manifest dit `"virtual": true` : il n'a ni `src/` ni `register`, et son état est lu par le cœur (`plugins.active().enabled(nom)`).
+	La fonction reste dans le cœur ; la structure de la base ne change pas, et la documentation de la fonction reste liée à la documentation générale.
+- Il est désactivé par défaut, et s'active comme les autres : onglet « Plugins » des paramètres du service, ou `[plugins] enabled`.
+	La fonction masque ses éléments d'interface tant qu'il n'est pas activé.
