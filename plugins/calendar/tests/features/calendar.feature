@@ -111,6 +111,7 @@ Fonctionnalité: Le calendrier : le planning des semaines à venir, exporté pou
 		Alors le fichier « planning.html » contient « <section class="semaine"><h2>Semaine du 30/11/2026</h2> »
 		Et le fichier « planning.html » contient « <section class="semaine"><h2>Semaine du 07/12/2026</h2> »
 		Et le fichier « planning.html » contient « <div class="calendrier" id="s1-semaine" data-premiere-heure="7"> »
+		Et le fichier « planning.html » contient « <meta name="viewport" content="width=device-width, initial-scale=1"> »
 		Et le fichier « planning.html » contient « aria-label="dimanche 13/12" »
 		Et le fichier « planning.html » contient « <span class="summary p-name">La matinale</span> »
 		Et le fichier « planning.html » contient « .calendrier { max-height: none; overflow: visible; } »
