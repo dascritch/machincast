@@ -339,7 +339,10 @@ class TabManager:
 			self.fixed[screen] = key
 		if key == "on_air":
 			self.on_air = screen
-		index = self.add_tab(screen, title)
+		self._without_buttons(self.add_tab(screen, title))
+
+	def _without_buttons(self, index: int) -> None:
+		"""Un onglet fixe n'a pas de bouton de fermeture."""
 		for side in (QTabBar.ButtonPosition.LeftSide, QTabBar.ButtonPosition.RightSide):
 			self.tabs.tabBar().setTabButton(index, side, None)
 
@@ -349,15 +352,16 @@ class TabManager:
 		(https://github.com/dascritch/machincast/issues/882)."""
 		tabs = self.tabs
 		index = tabs.indexOf(calendar)
-		if (shown) and (index < 0):
-			index = tabs.insertTab(1, calendar, icons.icon_of(screen_category(calendar)), title)
-			self.fixed[calendar] = "calendar"
-			self.title_tab(index, title)
-			for side in (QTabBar.ButtonPosition.LeftSide, QTabBar.ButtonPosition.RightSide):
-				tabs.tabBar().setTabButton(index, side, None)
-			self._number_tabs()
-		if (not shown) and (index >= 0):
+		if shown == (index >= 0):
+			return
+		if not shown:
 			self.remove_tab(index, remembered=False)
+			return
+		index = tabs.insertTab(1, calendar, icons.icon_of(screen_category(calendar)), title)
+		self.fixed[calendar] = "calendar"
+		self.title_tab(index, title)
+		self._without_buttons(index)
+		self._number_tabs()
 
 	def add_tab(self, screen: QWidget, title: str) -> int:
 		"""Tout onglet s'ajoute par ici, et se retire par _remove_tab : les raccourcis suivent. Il s'ouvre à droite de

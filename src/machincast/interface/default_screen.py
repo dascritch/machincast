@@ -741,8 +741,8 @@ class DefaultScreen(QWidget):
 		self.empty.setVisible(empty)
 		self.empty.raise_()
 		for child in self.findChildren(QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly):
-			if child is not self.empty:
-				child.setEnabled(not empty)
+			child.setEnabled(not empty)
+		self.empty.setEnabled(True)
 
 	def content_enabled(self) -> bool:
 		"""L'écran par défaut se montre, au lieu de l'invitation."""

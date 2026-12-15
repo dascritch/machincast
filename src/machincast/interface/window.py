@@ -1058,12 +1058,7 @@ class MainWindow(QMainWindow):
 		self._calendar_requested = True
 		self.tab_manager.show_calendar(self.calendar, _("Calendar"), shown=True)
 		self.ui.tabs.setCurrentWidget(self.calendar)
-		try:
-			bounded = event_queries.presence(self.connection)[1]
-		except psycopg.Error as error:
-			log.error(_("unreadable list of {plural}: {error}").format(plural=_("events"), error=error))
-			return
-		if not bounded:
+		if not self._presence()[1]:
 			dialogs.inform(
 				self,
 				_("Calendar"),
@@ -1074,14 +1069,18 @@ class MainWindow(QMainWindow):
 		"""L'onglet Antenne montre son invitation sans aucun événement, et l'onglet Calendrier n'existe qu'avec un
 		événement borné dans le temps, ou une fois appelé par le menu « Affichage »
 		(https://github.com/dascritch/machincast/issues/882)."""
+		exists, bounded = self._presence()
+		self.home.show_empty(empty=not exists)
+		self.tab_manager.show_calendar(self.calendar, _("Calendar"), shown=(bounded) or (self._calendar_requested))
+
+	def _presence(self) -> tuple[bool, bool]:
+		"""Des événements existent, et l'un est borné dans le temps ; une base injoignable laisse les écrans tels qu'ils
+		seraient avec des événements (https://github.com/dascritch/machincast/issues/882)."""
 		try:
-			exists, bounded = event_queries.presence(self.connection)
+			return event_queries.presence(self.connection)
 		except psycopg.Error as error:
 			log.error(_("unreadable list of {plural}: {error}").format(plural=_("events"), error=error))
-			return
-		self.home.show_empty(empty=not exists)
-		showing = (bounded) or (self._calendar_requested)
-		self.tab_manager.show_calendar(self.calendar, _("Calendar"), shown=showing)
+			return (True, True)
 
 	def _create_first(self, category: str, preset: str) -> None:
 		"""Le bouton d'une invitation ouvre la fiche du premier élément, préremplie pour un événement
