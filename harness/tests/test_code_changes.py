@@ -1,10 +1,16 @@
-"""Les jobs de vérification du code ne tournent que si la PR modifie du code."""
+"""Chaque job de la CI ne tourne que si la PR touche ce qu'il vérifie."""
 
 import subprocess
 from pathlib import Path
 
 import pytest
-from harness.code_changes import changed_paths, is_documentation, touches_code
+from harness.code_changes import changed_paths, concerned_jobs, imported_files
+
+JOBS = {"decodage", "contrat", "harnais", "metriques", "qualite"}
+
+
+def _running(*paths: str) -> set[str]:
+	return {job for job, run in concerned_jobs(paths).items() if run}
 
 
 @pytest.mark.parametrize(
@@ -13,45 +19,74 @@ from harness.code_changes import changed_paths, is_documentation, touches_code
 		"doc/fr/developpement/plugins-et-ports.md",
 		"doc/fr/utilisateur/captures/antenne.png",
 		"README.md",
-		"tests/README.md",
 		"plugins/simulation/README.md",
-		"plugins/simulation/doc/simulation.md",
 		"LICENSE",
-	],
-)
-def test_documentation(path: str) -> None:
-	assert is_documentation(path)
-
-
-@pytest.mark.parametrize(
-	"path",
-	[
-		"src/machincast/player/broadcast.py",
-		"src/machincast/interface/news.md",
-		"src/machincast/templates/installation.md",
-		"plugins/push/src/machincast_push/notes.md",
-		"tests/features/plugins.feature",
-		".github/workflows/tests-ci.yml",
-		"pyproject.toml",
-		"src/machincast/locale/fr/LC_MESSAGES/machincast.po",
-		"harness/code_changes.py",
 		"install.sh",
 	],
 )
-def test_code(path: str) -> None:
-	assert not is_documentation(path)
+def test_aucun_job_pour_un_fichier_hors_de_leurs_portees(path: str) -> None:
+	assert _running(path) == set()
 
 
-def test_documentation_only_skips_the_checks() -> None:
-	assert not touches_code(["doc/fr/developpement/README.md", "README.fr.md"])
+@pytest.mark.parametrize("path", ["pyproject.toml", "constraints.txt", "harness/code_changes.py"])
+def test_tous_les_jobs_pour_les_dependances_et_la_garde(path: str) -> None:
+	assert _running(path) == JOBS
 
 
-def test_one_code_file_runs_the_checks() -> None:
-	assert touches_code(["doc/fr/developpement/README.md", "src/machincast/cli.py"])
+def test_aucun_fichier_modifie_fait_tout_tourner() -> None:
+	assert _running() == JOBS
 
 
-def test_no_file_runs_the_checks() -> None:
-	assert touches_code([])
+def test_le_harnais_ne_rejoue_pas_les_tests_de_lecture() -> None:
+	assert _running("harness/metrics/sources.py") == {"harnais", "metriques", "qualite"}
+
+
+def test_le_workflow_des_metriques_ne_rejoue_pas_les_tests_de_lecture() -> None:
+	assert _running(".github/workflows/metriques.yml") == {"harnais", "metriques", "qualite"}
+
+
+def test_le_workflow_des_tests_ne_rejoue_que_les_tests() -> None:
+	assert _running(".github/workflows/tests-ci.yml") == {"decodage", "contrat"}
+
+
+def test_un_module_de_l_ordonnanceur_rejoue_les_deux_suites() -> None:
+	assert _running("src/machincast/player/rundown.py") == JOBS - {"harnais"}
+
+
+def test_un_module_hors_des_imports_du_contrat_ne_le_rejoue_pas() -> None:
+	running = _running("src/machincast/webserver/app.py")
+	assert "contrat" not in running
+	assert {"metriques", "qualite"} <= running
+
+
+def test_un_plugin_ne_rejoue_que_la_qualite() -> None:
+	assert _running("plugins/push/src/machincast_push/model.py") == {"qualite"}
+
+
+def test_un_fichier_non_python_des_sources_rejoue_les_tests() -> None:
+	assert _running("src/machincast/migrations/0001.sql") == {"decodage", "contrat"}
+
+
+def test_un_test_du_contrat_ne_rejoue_pas_le_decodage() -> None:
+	assert _running("tests/contrat/test_sound_repository.py") == {"contrat", "qualite"}
+
+
+def test_les_imports_se_suivent_de_proche_en_proche(tmp_path: Path) -> None:
+	"""Un test qui importe a, qui importe b dans une fonction : b est dans la portée, c ne l'est pas."""
+	package = tmp_path / "src" / "machincast"
+	package.mkdir(parents=True)
+	(package / "__init__.py").write_text("", encoding="utf-8")
+	(package / "a.py").write_text("def f():\n\tfrom . import b\n", encoding="utf-8")
+	(package / "b.py").write_text("", encoding="utf-8")
+	(package / "c.py").write_text("", encoding="utf-8")
+	(tmp_path / "tests").mkdir()
+	(tmp_path / "tests" / "test_x.py").write_text("from machincast import a\n", encoding="utf-8")
+	assert imported_files(["tests"], tmp_path) == {
+		"tests/test_x.py",
+		"src/machincast/__init__.py",
+		"src/machincast/a.py",
+		"src/machincast/b.py",
+	}
 
 
 def _git(repository: Path, *arguments: str) -> str:

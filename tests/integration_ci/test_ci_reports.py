@@ -109,10 +109,11 @@ def test_le_workflow_peut_ecrire_les_checks_de_la_pr() -> None:
 	assert "checks: write" in texte
 
 
-def test_les_jobs_de_pr_ne_tournent_que_si_le_code_change() -> None:
-	"""Une PR de documentation seule saute les jobs de tests ; la suite complète reste un lancement à la main."""
+def test_chaque_job_de_pr_ne_tourne_que_si_la_pr_le_concerne() -> None:
+	"""Chaque job de tests lit sa propre sortie de la garde ; la suite complète reste un lancement à la main."""
 	blocs = _blocks_of_jobs(WORKFLOW.read_text(encoding="utf-8"))
 	assert "harness.code_changes" in blocs[GARDE]
 	for nom in ("decodage", "contrat"):
+		assert f"{nom}: ${{{{ steps.filtre.outputs.{nom} }}}}" in blocs[GARDE], nom
 		assert f"needs: {GARDE}" in blocs[nom], nom
-		assert f"if: needs.{GARDE}.outputs.code == 'true'" in blocs[nom], nom
+		assert f"if: needs.{GARDE}.outputs.{nom} == 'true'" in blocs[nom], nom

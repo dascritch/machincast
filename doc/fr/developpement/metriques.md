@@ -65,8 +65,13 @@ Le harnais ne fait partie ni de `src/` ni des scénarios : il lit le code, il ne
 
 `.github/workflows/metriques.yml` a cinq jobs :
 
-- **Code modifié** : dit si la PR modifie du code (`python -m harness.code_changes`). Les jobs Harnais, Métriques de code et Qualité du code ne tournent que dans ce cas ; pour une PR de documentation seule, ils sont sautés.
-  Est de la documentation tout `doc/`, et hors d'un répertoire `src/` le Markdown, les images et `LICENSE`. Le Markdown de `src/` (nouveautés, modèles) compte comme du code. Un lancement à la main vérifie toujours.
+- **Jobs concernés** : dit, pour chaque job, si la PR touche ce qu'il vérifie (`python -m harness.code_changes`). Un job que la PR ne concerne pas est sauté, ce qu'un check requis accepte. Les portées :
+  - Harnais : `harness/` ;
+  - Métriques de code : le Python de `src/machincast` et `harness/` ;
+  - Qualité du code : tout fichier Python du dépôt ;
+  - pour chacun, son workflow, `pyproject.toml`, `constraints.txt` et `harness/code_changes.py`.
+
+  Une PR de documentation seule, ou qui ne touche qu'à `install.sh` ou au wrapper, ne lance aucun de ces jobs. Un lancement à la main les lance tous.
 - **Documentation** : les tests d'intégrité de la documentation (`harness/tests/test_documentation_integrity.py`), à chaque PR, documentation seule comprise.
 - **Harnais** : `ruff`, `mypy --strict` et les tests du harnais. Il échoue en cas de problème, pour qu'un harnais cassé ne publie pas de faux chiffres.
 - **Métriques de code** : calcule le commentaire, l'ajoute au résumé du job et le publie en commentaire de PR, en mettant à jour le commentaire existant.
@@ -76,7 +81,8 @@ Le harnais ne fait partie ni de `src/` ni des scénarios : il lit le code, il ne
   Un défaut fait échouer le job ; pour qu'il refuse la fusion, il faut le déclarer comme check requis dans le ruleset du dépôt.
   Le commentaire est publié même en échec, pour expliquer pourquoi.
 
-`.github/workflows/tests-ci.yml` a la même garde : ses jobs Décodage GStreamer et Contrat de l'ordonnanceur ne tournent que si la PR modifie du code.
+`.github/workflows/tests-ci.yml` a la même garde. Les jobs Décodage GStreamer et Contrat de l'ordonnanceur partent de leurs dossiers de tests (`tests/integration_ci/` et `tests/playback_steps.py`, `tests/contrat/`) et suivent leurs imports, de proche en proche, dans `src/machincast` et `tests/`. Un fichier modifié dans cette portée relance le job. La portée suit les tests sans liste à tenir à jour. Les fichiers non Python de `src/` (migrations, gabarits, traductions) relancent les deux jobs, par prudence.
+La portée du décodage comprend l'interface Qt : `tests/integration_ci/lecture/test_priority.py` importe `indexer/__main__.py`, qui importe `interface/__main__.py`.
 
 La CI ne lance ni `pytest` ni `bats` : la suite des scénarios, qui demande PostgreSQL, Qt et GStreamer, reste dans `bin/Machin dev-test`.
 

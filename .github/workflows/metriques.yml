@@ -19,12 +19,15 @@ concurrency:
 
 jobs:
   changements:
-    # Une PR de documentation seule ne relance pas les vérifications du code : les jobs qui suivent sont sautés, ce
-    # qu'un check requis accepte. Un lancement à la main vérifie toujours (harness/code_changes.py).
-    name: Code modifié
+    # Chaque job ne tourne que si la PR touche ce qu'il vérifie : ses tests, les fichiers qu'ils importent, son
+    # workflow, les dépendances (harness/code_changes.py). Un job sauté est accepté par un check requis. Un
+    # lancement à la main fait tout tourner.
+    name: Jobs concernés
     runs-on: ubuntu-latest
     outputs:
-      code: ${{ steps.filtre.outputs.code }}
+      harnais: ${{ steps.filtre.outputs.harnais }}
+      metriques: ${{ steps.filtre.outputs.metriques }}
+      qualite: ${{ steps.filtre.outputs.qualite }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -35,7 +38,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
-            echo "code=true" >> "${GITHUB_OUTPUT}"
+            python3 -m harness.code_changes --github-output "${GITHUB_OUTPUT}"
           else
             python3 -m harness.code_changes --base "${BASE_SHA}" --head "${HEAD_SHA}" --github-output "${GITHUB_OUTPUT}"
           fi
@@ -55,7 +58,7 @@ jobs:
   harnais:
     name: Harnais (lint, types, tests)
     needs: changements
-    if: needs.changements.outputs.code == 'true'
+    if: needs.changements.outputs.harnais == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -73,7 +76,8 @@ jobs:
     name: Métriques de code
     runs-on: ubuntu-latest
     needs: [changements, harnais]
-    if: needs.changements.outputs.code == 'true'
+    # Un harnais sauté (PR sans changement du harnais) laisse passer les métriques ; un harnais en échec, non.
+    if: ${{ !failure() && !cancelled() && needs.changements.outputs.metriques == 'true' }}
     # Informatif : les chiffres guident les refactorings, ils ne refusent jamais une PR.
     continue-on-error: true
     steps:
@@ -113,7 +117,7 @@ jobs:
   qualite:
     name: Qualité du code (ruff, mypy)
     needs: changements
-    if: needs.changements.outputs.code == 'true'
+    if: needs.changements.outputs.qualite == 'true'
     runs-on: ubuntu-latest
     # Un défaut de lint ou de type fait échouer le job ; déclaré comme check requis, il refuse la fusion.
     steps:
