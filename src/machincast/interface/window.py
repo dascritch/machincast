@@ -1575,7 +1575,7 @@ class MainWindow(QMainWindow):
 		configuration = self._plugins_configuration()
 		if configuration is None:
 			return []
-		return plugins_page.offered(configuration, self.connection)
+		return plugins_page.offered(configuration)
 
 	def _fill_plugins_menu(self) -> None:
 		if not lost.alive(self.plugins_menu, "Plugins"):

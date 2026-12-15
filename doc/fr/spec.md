@@ -2744,11 +2744,9 @@ Guide du développeur : [Écrire un plugin](developpement/plugins.md).
 
 ### 14.19 Les plugins virtuels
 
-([#374](https://github.com/dascritch/machincast/issues/374), `machincast.plugins.virtual`, guide : [doc/fr/developpement/plugins.md](developpement/plugins.md#un-plugin-virtuel--une-fonction-du-cœur))
+([#374](https://github.com/dascritch/machincast/issues/374), guide : [doc/fr/developpement/plugins.md](developpement/plugins.md#un-plugin-virtuel--une-fonction-du-cœur))
 
 - Un plugin virtuel est un répertoire de `plugins/` dont le manifest dit `"virtual": true` : il n'a ni `src/` ni `register`, et son état est lu par le cœur (`plugins.active().enabled(nom)`).
 	La fonction reste dans le cœur ; la structure de la base ne change pas, et la documentation de la fonction reste liée à la documentation générale.
 - Il est désactivé par défaut, et s'active comme les autres : onglet « Plugins » des paramètres du service, ou `[plugins] enabled`.
-- Le cœur inscrit ce qui compte ses entrées en base (`virtual.register_usage`).
-	Tant que des entrées l'utilisent, il ne peut pas être désactivé : sa case reste cochée et grisée, avec « entrées qui l'utilisent : N ; il ne peut pas être désactivé ».
-- À la migration du schéma, `Machin installation migrate` et `Machin maintenance-db` ajoutent à `[plugins] enabled` les plugins virtuels dont des entrées existent, sans toucher au reste du fichier, commentaires compris, et le journal le dit.
+	La fonction masque ses éléments d'interface tant qu'il n'est pas activé.

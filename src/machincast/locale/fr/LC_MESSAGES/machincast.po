@@ -9300,16 +9300,6 @@ msgstr ""
 "migration {file} : elle donne des droits à {role}, le rôle d'un binaire où "
 "il ne s'accroche pas"
 
-#: machincast/plugins/virtual.py
-#, python-brace-format
-msgid "entries using it: {count}; it cannot be disabled"
-msgstr "entrées qui l'utilisent : {count} ; il ne peut pas être désactivé"
-
-#: machincast/plugins/virtual.py
-#, python-brace-format
-msgid "plugins enabled, entries use them: {names}"
-msgstr "plugins activés, des entrées les utilisent : {names}"
-
 #: machincast/power_save.py
 msgid "sound cards always awake"
 msgstr "cartes son toujours éveillées"

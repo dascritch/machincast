@@ -57,7 +57,7 @@ Une clé inconnue est refusée, avec sa raison, comme dans `machincast.toml`.
 
 ## Un plugin virtuel : une fonction du cœur
 
-([#374](https://github.com/dascritch/machincast/issues/374), `machincast.plugins.virtual`)
+([#374](https://github.com/dascritch/machincast/issues/374))
 
 Un plugin virtuel est un répertoire de `plugins/` dont le manifest dit `"virtual": true` : il n'a ni `src/` ni `register`.
 La fonction reste dans le cœur, qui lit l'état du plugin avant de l'offrir : un technicien radio peut ainsi masquer ce dont sa radio n'a pas besoin, pour simplifier l'interface.
@@ -69,9 +69,7 @@ if plugins.active().enabled("feed"):
 ```
 
 - Un plugin virtuel est désactivé par défaut ; il s'active comme les autres, dans l'onglet « Plugins » ou dans `[plugins] enabled`.
-- Le cœur inscrit ce qui compte les entrées en base du plugin : `virtual.register_usage("feed", compter)`, où `compter(connexion)` rend leur nombre.
-- Tant que des entrées l'utilisent, il ne peut pas être désactivé : sa case reste cochée et grisée, avec la raison.
-- À la migration du schéma (`Machin installation migrate`, `Machin maintenance-db`), un plugin virtuel dont des entrées existent est ajouté à `[plugins] enabled` : une installation existante ne perd aucune fonction.
+- La fonction masque ses éléments d'interface tant qu'il n'est pas activé ; ses scénarios sont dans le répertoire du plugin, `plugins/<nom>/tests/`.
 - Les points d'extension qu'une fonction du cœur offre pour ces plugins ont un nom générique, pour servir à d'autres plugins.
 
 ## Vérifier qu'il est activable

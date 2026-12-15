@@ -37,17 +37,6 @@ Fonctionnalité: Les plugins dans l'interface : l'onglet « Plugins » et le men
 		Et le plugin « cartes » se replie et se déplie
 		Et l'onglet « Plugins » ne demande pas de relancer
 
-	Scénario: Un plugin virtuel dont des entrées existent est coché et ne peut pas être décoché
-		https://github.com/dascritch/machincast/issues/374
-		Étant donné le plugin virtuel « feed », pour « Machin_interface »
-		Et 2 entrées en base pour « feed »
-		Et les plugins activés « feed »
-		Quand j'ouvre les paramètres du service
-		Alors le plugin « feed » est coché et sa case est grisée
-		Et le plugin « feed », déplié, dit :
-			| A core function                                               |
-			| • entrées qui l'utilisent : 2 ; il ne peut pas être désactivé |
-
 	Scénario: Les préférences de l'interface n'ont pas d'onglet « Plugins »
 		Quand j'ouvre les préférences de l'interface
 		Alors elles n'ont pas l'onglet « Plugins »
