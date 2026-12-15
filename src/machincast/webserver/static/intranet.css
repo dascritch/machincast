@@ -80,29 +80,66 @@ nav.semaines { display: flex; gap: 1rem; margin: 0 0 1rem; }
    machincast.webserver.hour_grid) : les couleurs des priorités de machincast.interface.calendar.COLOURS. Les blocs se
    placent par les attributs de leur SVG ; la feuille ne donne que leur aspect. */
 main:has(.calendrier) { max-width: 90rem; }
-.calendrier { border: 1px solid var(--cadre); border-radius: 6px; overflow: hidden; }
-.calendrier .entete, .calendrier .defilement {
+/* Une colonne par jour (https://github.com/dascritch/machincast/issues/758) : la frise des heures, puis les sept jours côte à
+   côte, leur nom et leur bande de la journée entière en haut, qui reste en place quand la grille défile. Chaque colonne est
+   une section, dont la feuille de style retire la boîte (display: contents) pour que son nom et sa grille se placent dans la
+   grille de la semaine ; sur un écran étroit, ou après une ancre « #jour-3 » de l'adresse, un seul jour reste. */
+.calendrier {
 	display: grid;
-	grid-template-columns: 3.5rem 1fr;
-	scrollbar-gutter: stable;
-	overflow-y: hidden;
+	grid-template-columns: 3.5rem repeat(7, minmax(0, 1fr));
+	max-height: 36rem;
+	overflow-y: auto;
+	border: 1px solid var(--cadre);
+	border-radius: 6px;
 }
-.calendrier .entete { border-bottom: 1px solid var(--cadre); }
-.calendrier .defilement { max-height: 36rem; overflow-y: auto; }
+.calendrier .coin, .calendrier .entete { grid-row: 1; position: sticky; top: 0; z-index: 2; background: var(--fond); border-bottom: 1px solid var(--cadre); }
+.calendrier .heures, .calendrier .corps { grid-row: 2; }
+.calendrier .heures { grid-column: 1; }
+.calendrier .colonne { display: contents; }
+.calendrier .entete, .calendrier .corps { border-left: 1px solid var(--cadre); }
+.calendrier .j1 > * { grid-column: 2; }
+.calendrier .j2 > * { grid-column: 3; }
+.calendrier .j3 > * { grid-column: 4; }
+.calendrier .j4 > * { grid-column: 5; }
+.calendrier .j5 > * { grid-column: 6; }
+.calendrier .j6 > * { grid-column: 7; }
+.calendrier .j7 > * { grid-column: 8; }
 .calendrier svg { display: block; overflow: hidden; }
 .calendrier svg.bloc { overflow: hidden; }
 .calendrier text { fill: var(--texte); font-size: 0.85rem; }
 .calendrier text.heure { fill: var(--discret); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
-.calendrier text.aujourdhui { font-weight: 700; }
-/* Le nom court des jours, sur un écran étroit. */
-.calendrier text.nom-court { display: none; }
-@media (max-width: 60rem) {
-	.calendrier text.nom-du-jour { display: none; }
-	.calendrier text.nom-court { display: inline; }
-}
+.calendrier .nom { display: block; padding: 0.15rem 0.3rem; text-align: center; font-size: 0.85rem; color: inherit; text-decoration: none; }
+.calendrier .nom.aujourdhui { font-weight: 700; }
+.calendrier .nom-court { display: none; }
+/* La navigation d'un jour à l'autre n'a de sens que pour un seul jour. */
+.calendrier .nav-jour { display: none; justify-content: space-between; gap: 0.5rem; padding: 0.2rem 0.4rem; font-size: 0.9rem; }
+.calendrier .nav-jour a { padding: 0.6rem 0.3rem; }
 .calendrier line.trait { stroke: var(--cadre); }
-.calendrier line.separation { stroke: var(--cadre); }
 .calendrier line.maintenant { stroke: #d03030; stroke-width: 2; }
+@media screen {
+	/* Un jour désigné par l'adresse (#jour-3), à toute largeur. */
+	.calendrier:has(.colonne:target) { grid-template-columns: 3.5rem minmax(0, 1fr); }
+	.calendrier:has(.colonne:target) .colonne:not(:target) { display: none; }
+	.calendrier:has(.colonne:target) .colonne > * { grid-column: 2; }
+	.calendrier:has(.colonne:target) .nav-jour { display: flex; }
+	.calendrier:has(.colonne:target) .nom { font-size: 1.05rem; }
+}
+/* Entre 40 et 60 rem, les sept colonnes sont étroites : le nom court des jours. */
+@media screen and (min-width: 40.0625rem) and (max-width: 60rem) {
+	.calendrier:not(:has(.colonne:target)) .nom-du-jour { display: none; }
+	.calendrier:not(:has(.colonne:target)) .nom-court { display: inline; }
+}
+/* Sur un écran étroit : un seul jour, aujourd'hui par défaut, ou celui que désigne l'adresse. */
+@media screen and (max-width: 40rem) {
+	.calendrier { grid-template-columns: 3.5rem minmax(0, 1fr); }
+	.calendrier .colonne > * { grid-column: 2; }
+	.calendrier .colonne:not(.ouverture) { display: none; }
+	.calendrier:has(.colonne:target) .colonne.ouverture:not(:target) { display: none; }
+	.calendrier .colonne:target:not(.ouverture) { display: contents; }
+	.calendrier .nav-jour { display: flex; }
+	.calendrier .vers-semaine { display: none; }
+	.calendrier .nom { font-size: 1.05rem; }
+}
 .bloc { --bloc: #8cb4f0; }
 .bloc.breaking { --bloc: #c48cf0; }
 .bloc.special { --bloc: #f08c8c; }

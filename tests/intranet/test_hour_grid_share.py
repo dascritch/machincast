@@ -59,7 +59,7 @@ def exported(export: Export, name: str, start: str, end: str, share: str) -> Non
 	)
 
 
-@then(parsers.parse("le bloc de « {name} » commence à {left} de la grille et occupe {width}"))
+@then(parsers.parse("le bloc de « {name} » commence à {left} de sa colonne et occupe {width}"))
 def block_place(export: Export, name: str, left: str, width: str) -> None:
 	for block in re.finditer(
 		r'<svg class="bloc [^"]*" x="([\d.]+)%" y="[^"]*" width="([\d.]+)%"[^>]*>.*?</svg>', export.page(), re.DOTALL

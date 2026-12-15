@@ -480,7 +480,7 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			| <span class="summary p-name">Concert</span>                                                      |
 			| fill="#3d3d3d"                                                                                   |
 			| <div class="details"><a href="https://radio.example/concert">https://radio.example/concert</a></div> |
-			| .calendrier .defilement { max-height: none; overflow: visible; }                                 |
+			| .calendrier { max-height: none; overflow: visible; }                                 |
 		Et « grille.html » de « agenda » n'a pas de script
 
 	Scénario: La grille part du lundi de la semaine en cours, et la grille horaire dessine des semaines entières
@@ -555,7 +555,7 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 		Alors le répertoire local de « agenda » a bientôt « grille.html », qui contient :
 			| extrait                                                                   |
 			| y="0.0000%" dominant-baseline="hanging" text-anchor="end">04:00</text>    |
-			| <svg class="bloc special" x="85.7143%" y="91.6667%"                       |
+			| <svg class="bloc special" x="0.0000%" y="91.6667%"                       |
 			| <section class="semaine"><h2>Semaine du 30/11/2026</h2>                   |
 
 	Scénario: Un jour qui commence à 4 h : à 2 h 30 le lundi, la semaine en cours est encore celle qui s'achève

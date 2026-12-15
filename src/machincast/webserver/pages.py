@@ -65,17 +65,27 @@ def week_context(
 		kept = "&details=1"
 		toggled = ""
 		toggle_text = _("Hide the hours and the priorities")
+	before = (first - timedelta(days=calendar.WEEK)).isoformat() + kept
+	after = (first + timedelta(days=calendar.WEEK)).isoformat() + kept
 	return {
 		"week_title": _("Week from {first} to {last}").format(
 			first=f"{first.day:02d}/{first.month:02d}", last=f"{last.day:02d}/{last.month:02d}/{last.year}"
 		),
-		"before": (first - timedelta(days=calendar.WEEK)).isoformat() + kept,
-		"after": (first + timedelta(days=calendar.WEEK)).isoformat() + kept,
+		"before": before,
+		"after": after,
 		"today": kept,
 		"toggle": first.isoformat() + toggled,
 		"toggle_text": toggle_text,
 		"agenda": rendering.html(
-			agenda.render(agenda.items(found, now), first, now, details=details, day_start=day_start)
+			agenda.render(
+				agenda.items(found, now),
+				first,
+				now,
+				details=details,
+				day_start=day_start,
+				before=f"/calendar?week={before}#jour-7",
+				after=f"/calendar?week={after}#jour-1",
+			)
 		),
 	}
 

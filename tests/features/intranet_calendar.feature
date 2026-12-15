@@ -103,6 +103,38 @@ Fonctionnalité: Calendrier de l'intranet, en API, en hCalendar et en page, et l
 
 	# ─── La lisibilité de la grille (https://github.com/dascritch/machincast/issues/717) ───
 
+	Scénario: Chaque jour est une colonne à lui, que l'adresse désigne, sans script ni attribut style
+		https://github.com/dascritch/machincast/issues/758 : une section par jour, que la feuille de style range côte à côte,
+		ou montre seule, d'après l'ancre de l'adresse, sans nouvelle requête.
+
+		Quand je demande à l'API « GET /calendar?week=2026-11-18 »
+		Alors la grille a pour colonnes « jour-1 », « jour-2 », « jour-3 », « jour-4 », « jour-5 », « jour-6 », « jour-7 »
+		Et le nom de chaque jour mène à l'ancre de sa colonne
+		Et la page n'a aucun attribut style
+
+	Scénario: Un écran étroit montre d'abord aujourd'hui
+		Quand je demande à l'API « GET /calendar?week=2026-11-18 »
+		Alors la colonne montrée d'abord sur un écran étroit est celle du « vendredi 20/11 »
+
+	Scénario: Sans aujourd'hui dans la semaine, un écran étroit montre d'abord son premier jour
+		Quand je demande à l'API « GET /calendar?week=2026-11-09 »
+		Alors la colonne montrée d'abord sur un écran étroit est celle du « lundi 09/11 »
+
+	Scénario: Le jour précédent et le suivant mènent à l'ancre de l'autre colonne, ou à la semaine voisine
+		Quand je demande à l'API « GET /calendar?week=2026-11-18 »
+		Alors la colonne du « mercredi 18/11 » mène au jour précédent « #jour-2 » et au suivant « #jour-4 »
+		Et la colonne du « lundi 16/11 » mène au jour précédent « /calendar?week=2026-11-09#jour-7 » et au suivant « #jour-2 »
+		Et la colonne du « dimanche 22/11 » mène au jour précédent « #jour-6 » et au suivant « /calendar?week=2026-11-23#jour-1 »
+
+	Scénario: Les liens de jour gardent le détail des blocs d'une semaine à l'autre
+		Quand je demande à l'API « GET /calendar?week=2026-11-18&details=1 »
+		Alors la colonne du « lundi 16/11 » mène au jour précédent « /calendar?week=2026-11-09&details=1#jour-7 » et au suivant « #jour-2 »
+
+	Scénario: La feuille de style n'en montre qu'un jour sous 40 rem, ou celui de l'adresse à toute largeur
+		Alors la feuille de style de l'intranet contient « @media screen and (max-width: 40rem) »
+		Et la feuille de style de l'intranet contient « .calendrier .colonne:not(.ouverture) { display: none; } »
+		Et la feuille de style de l'intranet contient « .calendrier:has(.colonne:target) .colonne:not(:target) { display: none; } »
+
 	Scénario: Le milieu du texte de chaque heure est sur la ligne de cette heure ; « 00:00 », en haut, sous la sienne
 		Quand je demande à l'API « GET /calendar?week=2026-11-18 »
 		Alors l'heure « 07:00 » de la grille est centrée sur sa ligne, à « 29.1667% »
