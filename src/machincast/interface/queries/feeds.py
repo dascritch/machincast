@@ -10,6 +10,14 @@ from machincast.audio import INPUT_ADDRESS
 Connection = psycopg.Connection[TupleRow]
 
 
+def exist(connection: Connection) -> bool:
+	"""Un feed au moins est en base (https://github.com/dascritch/machincast/issues/374) ; dans une
+	transaction."""
+	line = connection.execute("SELECT EXISTS (SELECT 1 FROM feeds)").fetchone()
+	assert line is not None
+	return bool(line[0])
+
+
 def read_feed(connection: Connection, feed: int) -> TupleRow | None:
 	"""Nom, adresse, mémoire tampon et propriétés du feed ; None s'il est absent."""
 	return connection.execute(

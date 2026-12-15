@@ -14,16 +14,18 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLineEdit, QPushButton
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
-
-from machincast import service
-from machincast.interface import administrator
-from machincast.interface.feed_card import FeedCard
 from tests.database_fixtures import SECRETS_KEY
 from tests.interface_steps import NAME, Connection, Context, open_in, type_, window
 from tests.preview_steps import preview_window
 from tests.stream import StreamServer
 
-scenarios("feed_card.feature")
+from machincast import service
+from machincast.interface import administrator
+from machincast.interface.feed_card import FeedCard
+
+PLUGIN = Path(__file__).resolve().parents[1]
+
+scenarios(str(PLUGIN / "tests" / "features" / "feed_card.feature"))
 
 TESTS_POLKIT = True
 """L'œil du secret d'un feed éprouve polkit (tests/conftest.py, https://github.com/dascritch/machincast/issues/804)."""

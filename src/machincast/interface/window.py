@@ -135,6 +135,7 @@ from machincast.interface.preview import PreviewWindow
 from machincast.interface.preview import Source as PreviewSource
 from machincast.interface.queries import cards as cards_queries
 from machincast.interface.queries import events as event_queries
+from machincast.interface.queries import feeds as feed_queries
 from machincast.interface.remote_connections import RemoteConnections
 from machincast.interface.screen_saver import ScreenSaver
 from machincast.interface.search import SearchScreen
@@ -293,6 +294,9 @@ class MainWindow(QMainWindow):
 		"""Au lancement, proposer ce qui manque pour démarrer (https://github.com/dascritch/machincast/issues/119)."""
 		"""Seuil de silence du fichier de configuration, que montrent les préférences."""
 		self.connection = connection
+		self.feeds_offered = self._feeds_offered()
+		"""L'onglet Feeds est offert : le plugin virtuel « feed » est activé, ou un feed existe déjà
+		(https://github.com/dascritch/machincast/issues/374)."""
 		self.clock = clock
 		self.ui = Ui_MainWindow()
 		self.ui.setupUi(self)
@@ -429,7 +433,7 @@ class MainWindow(QMainWindow):
 			list_.setParent(self)
 			list_.hide()
 
-		for title, source in TABS:
+		for title, source in self._tabs():
 			create_list(source, title)
 		self.incidents = IncidentScreen(connection)
 		self.incidents.opened.connect(self._open)
@@ -504,7 +508,7 @@ class MainWindow(QMainWindow):
 			)
 			open_.triggered.connect(lambda _ticked=False, title=title: self.tab_manager.open_list(title))
 
-		for title, source in TABS:
+		for title, source in self._tabs():
 			add_open_action(source, title)
 		grid = display_menu.addAction(icons.icon("grid"), _("Open the Time grid tab"))
 		grid.triggered.connect(self._open_calendar)
@@ -836,7 +840,7 @@ class MainWindow(QMainWindow):
 		"""Rouvre un onglet retenu ; un onglet fixe l'est déjà, une clé inconnue est ignorée."""
 		category, _separator, rest = key.partition(":")
 		match category:
-			case _ if (category == "list") and (rest in ON_DEMAND):
+			case _ if (category == "list") and (rest in ON_DEMAND) and (rest in self.tab_manager.keys.values()):
 				self.tab_manager.open_list(rest)
 			case "search":
 				self._open_search(rest)
@@ -1561,6 +1565,21 @@ class MainWindow(QMainWindow):
 		self.broadcast.reread_service()
 		if self.broadcast.service.installed:
 			self.input_reservation.start(self.configuration)
+
+	def _feeds_offered(self) -> bool:
+		"""Le plugin virtuel « feed » est activé, ou un feed existe déjà : une base qui ne répond pas l'offre."""
+		if plugins.active().enabled("feed"):
+			return True
+		try:
+			with self.connection.transaction():
+				return feed_queries.exist(self.connection)
+		except psycopg.Error as error:
+			log.error(_("unreadable list of {plural}: {error}").format(plural=_("feeds"), error=error))
+			return True
+
+	def _tabs(self) -> list[tuple[str, Source]]:
+		"""Les listes de la fenêtre, sans celle des feeds quand elle n'est pas offerte."""
+		return [(title, source) for title, source in TABS if (source.category != "feed") or (self.feeds_offered)]
 
 	def _plugins_configuration(self) -> Configuration | None:
 		"""La configuration, pour les plugins ; None si elle ne se lit pas."""
