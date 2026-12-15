@@ -63,6 +63,25 @@ Fonctionnalité: Les plugins dans l'interface : l'onglet « Plugins » et le men
 		Quand je décoche le plugin « disparu »
 		Alors les paramètres activent les plugins « horloge »
 
+	# ─── Les plugins qu'un plugin demande (https://github.com/dascritch/machincast/issues/374) ───
+
+	Scénario: Un plugin qui en demande un autre, activable, a sa case : le cocher coche aussi celui qu'il demande
+		Étant donné le plugin « cadran » 1.0, pour « Machin_interface », décrit « A dial » et en français « Un cadran »
+		Et le plugin « cadran » demande le plugin « horloge » >=1
+		Quand j'ouvre les paramètres du service
+		Alors le plugin « cadran » a une case décochée
+		Quand je coche le plugin « cadran »
+		Alors les paramètres activent les plugins « cadran », « horloge »
+		Et le plugin « horloge » a une case cochée
+
+	Scénario: Décocher un plugin décoche ceux qui le demandent
+		Étant donné le plugin « cadran » 1.0, pour « Machin_interface », décrit « A dial » et en français « Un cadran »
+		Et le plugin « cadran » demande le plugin « horloge » >=1
+		Et les plugins activés « horloge », « cadran »
+		Quand j'ouvre les paramètres du service
+		Et je décoche le plugin « horloge »
+		Alors les paramètres n'activent aucun plugin
+
 	# ─── L'installation à la validation ──────────────────
 	# Les tables d'un plugin ne sont créées que par son install.sh, qui lance machincast.plugins.installation : à la
 	# validation des paramètres, chaque plugin qu'ils activent lance son install.sh ; ses tables sont créées après une

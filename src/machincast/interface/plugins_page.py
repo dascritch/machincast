@@ -16,7 +16,7 @@ https://github.com/dascritch/machincast/issues/348).
 import re
 import sys
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import psycopg
@@ -89,6 +89,12 @@ def _executable(manifest: Manifest) -> str:
 def offered(configuration: Configuration) -> list[Offered]:
 	"""Les plugins du répertoire, puis ceux de [plugins] enabled qui n'y sont pas, pour qu'ils se désactivent."""
 	found_list = plugins.discover(plugins.directory(configuration))
+	# Un plugin qui en demande un autre n'est pas gêné par lui : le cocher coche aussi celui qu'il demande
+	# (https://github.com/dascritch/machincast/issues/374).
+	everything = replace(
+		configuration,
+		plugins=replace(configuration.plugins, enabled=tuple(found.name for found in found_list)),
+	)
 	manifests: dict[str, Manifest] = {}
 	for found in found_list:
 		if found.manifest is not None:
@@ -97,7 +103,7 @@ def offered(configuration: Configuration) -> list[Offered]:
 	names = []
 	for found in found_list:
 		names.append(found.name)
-		offered_list.append(_offered(found, manifests, configuration))
+		offered_list.append(_offered(found, manifests, everything))
 	for name in configuration.plugins.enabled:
 		if name not in names:
 			offered_list.append(Offered(name, name, "", "", (ABSENT,)))
@@ -229,6 +235,7 @@ class PluginsPage(QWidget):
 		self.entries: list[PluginEntry] = []
 		for plugin in self.offered_list:
 			entry = PluginEntry(plugin, enabled=plugin.name in self.initial, parent=inside)
+			entry.changed.connect(lambda entry=entry: self._follow(entry))
 			entry.changed.connect(self._changed)
 			entries.addWidget(entry)
 			self.entries.append(entry)
@@ -256,9 +263,28 @@ class PluginsPage(QWidget):
 				kept.append(name)
 		return tuple(kept)
 
+	def _follow(self, changed: PluginEntry) -> None:
+		"""Cocher un plugin coche ceux qu'il demande ; en décocher un décoche ceux qui le demandent
+		(https://github.com/dascritch/machincast/issues/374)."""
+		targets = _requires(changed.plugin)
+		if not changed.checked():
+			targets = tuple(
+				entry.plugin.name for entry in self.entries if changed.plugin.name in _requires(entry.plugin)
+			)
+		for entry in self.entries:
+			if (entry.box is not None) and (entry.plugin.name in targets):
+				entry.box.setChecked(changed.checked())
+
 	def _changed(self) -> None:
 		"""L'avertissement de la relance, dès que la liste diffère de celle du fichier."""
 		self.restart.setVisible(self.enabled() != self.initial)
+
+
+def _requires(plugin: Offered) -> tuple[str, ...]:
+	"""Les plugins que celui-ci demande."""
+	if plugin.manifest is None:
+		return ()
+	return tuple(plugin.manifest.requires.plugins)
 
 
 def _heading(plugin: Offered) -> list[str]:
