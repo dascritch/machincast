@@ -133,6 +133,7 @@ from machincast.interface.next_broadcast import Broadcast, movable, next_broadca
 from machincast.interface.plugin_banners import PluginBanners
 from machincast.interface.preview import PreviewWindow
 from machincast.interface.preview import Source as PreviewSource
+from machincast.interface.queries import api_users as api_queries
 from machincast.interface.queries import cards as cards_queries
 from machincast.interface.queries import events as event_queries
 from machincast.interface.queries import feeds as feed_queries
@@ -295,6 +296,9 @@ class MainWindow(QMainWindow):
 		"""Seuil de silence du fichier de configuration, que montrent les préférences."""
 		self.connection = connection
 		self.feeds_offered = self._feeds_offered()
+		self.api_offered = self._api_offered()
+		"""L'API est offerte : le plugin virtuel « api » est activé, un compte existe ou l'intranet est déjà allumé
+		(https://github.com/dascritch/machincast/issues/374)."""
 		"""L'onglet Feeds est offert : le plugin virtuel « feed » est activé, ou un feed existe déjà
 		(https://github.com/dascritch/machincast/issues/374)."""
 		self.clock = clock
@@ -517,8 +521,9 @@ class MainWindow(QMainWindow):
 		airplay = display_menu.addAction(icons.icon("airplay"), _("Open the Airplay tab"))
 		airplay.triggered.connect(self._open_airplay)
 		# Les comptes de l'intranet et de l'API (https://github.com/dascritch/machincast/issues/537).
-		api = display_menu.addAction(icons.icon("api"), _("Open the API tab"))
-		api.triggered.connect(self._open_api)
+		if self.api_offered:
+			api = display_menu.addAction(icons.icon("api"), _("Open the API tab"))
+			api.triggered.connect(self._open_api)
 		self.preview_action = display_menu.addAction(icons.icon("preview"), _("Pre-listen…"))
 		self.preview_action.triggered.connect(lambda: self._preview(None))
 		display_menu.addSeparator()
@@ -848,7 +853,7 @@ class MainWindow(QMainWindow):
 				self._open_simulation()
 			case "airplay":
 				self._open_airplay()
-			case "api":
+			case "api" if self.api_offered:
 				self._open_api()
 			case "card":
 				card_type, _separator, identifier = rest.partition(":")
@@ -1508,6 +1513,7 @@ class MainWindow(QMainWindow):
 			configuration=self.configuration,
 			offered=offered,
 			read_only=read_only,
+			api_offered=self.api_offered,
 		)
 		if settings is None:
 			return
@@ -1576,6 +1582,20 @@ class MainWindow(QMainWindow):
 		except psycopg.Error as error:
 			log.error(_("unreadable list of {plural}: {error}").format(plural=_("feeds"), error=error))
 			return True
+
+	def _api_offered(self) -> bool:
+		"""Le plugin virtuel « api » est activé, un compte API existe ou l'intranet est déjà allumé."""
+		if (plugins.active().enabled("api")) or (self._intranet_on()):
+			return True
+		try:
+			with self.connection.transaction():
+				return api_queries.exist(self.connection)
+		except psycopg.Error as error:
+			log.error(_("unreadable list of {plural}: {error}").format(plural=_("accounts"), error=error))
+			return True
+
+	def _intranet_on(self) -> bool:
+		return (self.configuration is not None) and (preferences.intranet(self.configuration).enabled)
 
 	def _tabs(self) -> list[tuple[str, Source]]:
 		"""Les listes de la fenêtre, sans celle des feeds quand elle n'est pas offerte."""

@@ -409,6 +409,7 @@ def set_preferences(
 	configuration: Path | None = None,
 	offered: Sequence[Offered] = (),
 	read_only: bool = False,
+	api_offered: bool = True,
 ) -> Settings | None:
 	"""Les préférences réglées dans leur fenêtre ; None si elle est abandonnée
 	(https://github.com/dascritch/machincast/issues/145). Le service de diffusion en marche verrouille la carte de
@@ -416,9 +417,18 @@ def set_preferences(
 	paramètres du service (https://github.com/dascritch/machincast/issues/389). configuration : le fichier que la
 	page « Sauvegarde » copie (https://github.com/dascritch/machincast/issues/347). offered : les plugins de l'onglet
 	« Plugins » (https://github.com/dascritch/machincast/issues/587). read_only : en consultation, sans administrateur,
-	elle se ferme sans rien régler (https://github.com/dascritch/machincast/issues/603)."""
+	elle se ferme sans rien régler (https://github.com/dascritch/machincast/issues/603). api_offered : sans le plugin
+	virtuel « api », la page « Intranet » est masquée (https://github.com/dascritch/machincast/issues/374)."""
 	window = PreferencesWindow(
-		settings, output, parent, service, kind, configuration=configuration, offered=offered, read_only=read_only
+		settings,
+		output,
+		parent,
+		service,
+		kind,
+		configuration=configuration,
+		offered=offered,
+		read_only=read_only,
+		api_offered=api_offered,
 	)
 	if (window.exec() != QDialog.DialogCode.Accepted) or (read_only):
 		return None
