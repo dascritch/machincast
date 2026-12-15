@@ -63,8 +63,11 @@ Le harnais ne fait partie ni de `src/` ni des scénarios : il lit le code, il ne
 
 ## La CI
 
-`.github/workflows/metriques.yml` a trois jobs :
+`.github/workflows/metriques.yml` a cinq jobs :
 
+- **Code modifié** : dit si la PR modifie du code (`python -m harness.code_changes`). Les jobs Harnais, Métriques de code et Qualité du code ne tournent que dans ce cas ; pour une PR de documentation seule, ils sont sautés.
+  Est de la documentation tout `doc/`, et hors d'un répertoire `src/` le Markdown, les images et `LICENSE`. Le Markdown de `src/` (nouveautés, modèles) compte comme du code. Un lancement à la main vérifie toujours.
+- **Documentation** : les tests d'intégrité de la documentation (`harness/tests/test_documentation_integrity.py`), à chaque PR, documentation seule comprise.
 - **Harnais** : `ruff`, `mypy --strict` et les tests du harnais. Il échoue en cas de problème, pour qu'un harnais cassé ne publie pas de faux chiffres.
 - **Métriques de code** : calcule le commentaire, l'ajoute au résumé du job et le publie en commentaire de PR, en mettant à jour le commentaire existant.
   Il est informatif (`continue-on-error`) : les chiffres ne refusent jamais une PR.
@@ -72,6 +75,8 @@ Le harnais ne fait partie ni de `src/` ni des scénarios : il lit le code, il ne
 - **Qualité du code** : `ruff check` et `ruff format --check` sur tout le dépôt, `mypy --strict` sur `src/`, publiés dans un second commentaire.
   Un défaut fait échouer le job ; pour qu'il refuse la fusion, il faut le déclarer comme check requis dans le ruleset du dépôt.
   Le commentaire est publié même en échec, pour expliquer pourquoi.
+
+`.github/workflows/tests-ci.yml` a la même garde : ses jobs Décodage GStreamer et Contrat de l'ordonnanceur ne tournent que si la PR modifie du code.
 
 La CI ne lance ni `pytest` ni `bats` : la suite des scénarios, qui demande PostgreSQL, Qt et GStreamer, reste dans `bin/Machin dev-test`.
 

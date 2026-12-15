@@ -24,8 +24,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changements:
+    # Une PR de documentation seule ne relance pas les vérifications du code : les jobs qui suivent sont sautés, ce
+    # qu'un check requis accepte. Un lancement à la main vérifie toujours (harness/code_changes.py).
+    name: Code modifié
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.filtre.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: filtre
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+            echo "code=true" >> "${GITHUB_OUTPUT}"
+          else
+            python3 -m harness.code_changes --base "${BASE_SHA}" --head "${HEAD_SHA}" --github-output "${GITHUB_OUTPUT}"
+          fi
+
   decodage:
     name: Décodage GStreamer
+    needs: changements
+    if: needs.changements.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -79,6 +103,8 @@ jobs:
     # La suite de contrat du dépôt de l'ordonnanceur (https://github.com/dascritch/machincast/issues/773) : le même
     # test pour le dépôt en mémoire et pour PostgreSQL. Ubuntu a Docker ; le conteneur ubuntu:26.04 n'en a pas.
     name: Contrat de l'ordonnanceur
+    needs: changements
+    if: needs.changements.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
