@@ -359,7 +359,8 @@ def _hour_labels(day_start: int = 0) -> list[dict[str, str]]:
 		baseline = "central"
 		if value == 0:
 			baseline = "hanging"
-		found.append({"y": _percent(value / 24), "baseline": baseline, "label": f"{(value + day_start) % 24:02d}:00"})
+		clock = f"{(value + day_start) % 24:02d}"
+		found.append({"y": _percent(value / 24), "baseline": baseline, "label": f"{clock}:00", "hour": clock})
 	return found
 
 
@@ -436,12 +437,21 @@ def week(
 	lines = []
 	for value in range(25):
 		lines.append(_percent(value / 24))
+	opening_text = _("First day")
+	if day_list[opening_rank]["today"] != "":
+		opening_text = _("Today")
 	band_height = _band_height(found_blocks)
 	return rendering.render(
 		"hour_grid.html.jinja",
 		identifier=f"{ident}semaine",
 		prefix=ident,
-		texts={"previous": _("← Previous day"), "week": _("Whole week"), "following": _("Next day →")},
+		texts={
+			"previous": _("← Previous day"),
+			"week": _("Whole week"),
+			"following": _("Next day →"),
+			"opening": opening_text,
+		},
+		opening=day_list[opening_rank],
 		band_height=band_height,
 		grid_height=24 * HOUR_HEIGHT,
 		# La grille s'ouvre toujours sur 07:00, à sa place depuis le début du jour.

@@ -31,13 +31,12 @@ de chaque bloc en HTML hCalendar. -#}
 <foreignObject width="100%" height="100%">{{ vevent(block) }}</foreignObject></svg>
 {%- if block.link %}</a>{% endif %}
 {%- endmacro %}
+<nav class="vues">
+<a href="#{{ opening.identifier }}">{{ texts.opening }}</a>
+<a href="#{{ identifier }}">{{ texts.week }}</a>
+</nav>
 <div class="calendrier" id="{{ identifier }}" data-premiere-heure="{{ first_hour }}">
 <div class="coin"></div>
-<svg class="heures" width="100%" height="{{ grid_height }}">
-{% for hour in hours %}
-<text class="heure" x="100%" dx="-6" y="{{ hour.y }}" dominant-baseline="{{ hour.baseline }}" text-anchor="end">{{ hour.label }}</text>
-{% endfor %}
-</svg>
 {% for day in days %}
 <section class="colonne j{{ day.rank }}{% if day.opening %} ouverture{% endif %}" id="{{ day.identifier }}" aria-label="{{ day.title }}">
 <div class="entete">
@@ -56,11 +55,16 @@ de chaque bloc en HTML hCalendar. -#}
 </g>
 </svg>
 </div>
+<svg class="heures" width="100%" height="{{ grid_height }}">
+{% for hour in hours %}
+<text class="heure" x="100%" dx="-6" y="{{ hour.y }}" dominant-baseline="{{ hour.baseline }}" text-anchor="end">{{ hour.label }}</text>
+{% endfor %}
+</svg>
 <div class="corps">
 <svg class="jours" width="100%" height="{{ grid_height }}">
 {{ hatching(prefix ~ "hachures-" ~ day.rank) }}
 {% for y in lines %}
-<line class="trait" x1="0" x2="100%" y1="{{ y }}" y2="{{ y }}"/>
+<line class="trait"{% if loop.index0 < 24 %} id="{{ day.identifier }}-heure-{{ hours[loop.index0].hour }}"{% endif %} x1="0" x2="100%" y1="{{ y }}" y2="{{ y }}"/>
 {% endfor %}
 <g class="jour{{ day.today }}" aria-label="{{ day.title }}">
 {% for hour_block in day.blocks %}

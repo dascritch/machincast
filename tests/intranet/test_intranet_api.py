@@ -626,7 +626,8 @@ def grid_days(api: Api, names: str) -> None:
 def grid_hours(api: Api, first: str, last: str, opening: str) -> None:
 	text = _page(api)
 	hours = re.findall(r'<text class="heure"[^>]*>(\d\d:\d\d)</text>', text)
-	assert (hours[0], hours[-1], len(hours)) == (first, last, 24)
+	# Chaque jour a sa frise des heures, que la feuille de style n'en montre qu'une côte à côte (https://github.com/dascritch/machincast/issues/887).
+	assert (hours[0], hours[23], len(hours)) == (first, last, 24 * 7)
 	# La grille s'ouvre à cette heure, à sa place depuis le début d'un jour (https://github.com/dascritch/machincast/issues/787).
 	place = (int(opening[:2]) - week.day_start()) % 24
 	assert f'data-premiere-heure="{place}"' in text
@@ -723,6 +724,38 @@ def day_links(api: Api, day: str, before: str, after: str) -> None:
 	inside = _column(api, day)["inside"]
 	assert f'rel="prev" href="{html.escape(before)}"' in inside, inside
 	assert f'rel="next" href="{html.escape(after)}"' in inside, inside
+
+
+@then(parsers.parse("la colonne du « {day} » a une ancre pour chacune de ses 24 heures, de « {first} » à « {last} »"))
+def hour_anchors(api: Api, day: str, first: str, last: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/887"""
+	column = _column(api, day)
+	anchors = re.findall(rf'<line class="trait" id="{column["identifier"]}-heure-(\d\d)"', column["inside"])
+	assert (anchors[0], anchors[-1], len(anchors)) == (first, last, 24)
+
+
+@then(parsers.parse("la page propose les vues « {opening} » et « {week} »"))
+def views(api: Api, opening: str, week: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/887"""
+	found = re.search(
+		r'<nav class="vues">\s*<a href="(?P<day>[^"]+)">(?P<opening>[^<]*)</a>\s*<a href="(?P<week>[^"]+)">(?P<text>[^<]*)</a>',
+		_page(api),
+	)
+	assert found is not None
+	assert (html.unescape(found["opening"]), found["text"], found["week"]) == (opening, week, "#semaine")
+
+
+@then(parsers.parse("la vue « {opening} » mène à l'ancre de la colonne du « {day} »"))
+def opening_view(api: Api, opening: str, day: str) -> None:
+	found = re.search(r'<nav class="vues">\s*<a href="(?P<day>[^"]+)">(?P<text>[^<]*)</a>', _page(api))
+	assert found is not None
+	assert html.unescape(found["text"]) == opening
+	assert found["day"] == f"#{_column(api, day)['identifier']}"
+
+
+@then(parsers.parse("la colonne du « {day} » a sa propre frise des heures"))
+def own_ruler(api: Api, day: str) -> None:
+	assert '<svg class="heures"' in _column(api, day)["inside"]
 
 
 @then(parsers.parse("la feuille de style de l'intranet contient « {text} »"))

@@ -119,7 +119,8 @@
 	// Son en-tête reste en haut : la grille défile de la part de la hauteur d'un jour qui précède cette heure
 	// (https://github.com/dascritch/machincast/issues/758).
 	const grille = document.querySelector(".calendrier[data-premiere-heure]");
-	if (grille !== null) {
+	// Une ancre dans l'adresse (#jour-3-heure-07) garde la grille où elle l'a menée.
+	if ((grille !== null) && (window.location.hash === "")) {
 		const jour = Array.from(grille.querySelectorAll(".corps")).find((corps) => corps.offsetHeight > 0);
 		if (jour !== undefined) {
 			grille.scrollTop = (jour.offsetHeight * Number(grille.dataset.premiereHeure || 0)) / 24 - DEMI_LIGNE;
