@@ -28,7 +28,7 @@ from machincast.database import Role, open_connection
 from machincast.player.state import StateSocket
 from machincast.shared import week
 from machincast.shortcut import ICON
-from machincast.webserver import agenda, home, sessions
+from machincast.webserver import agenda, home, hour_grid, sessions
 from machincast.webserver.api import ApiV1
 from machincast.webserver.app import Intranet
 from machincast.webserver.pages import Pages
@@ -549,7 +549,7 @@ def weeks(api: Api, before: str, after: str) -> None:
 	assert f'rel="next" href="{html.escape(after)}"' in text
 
 
-DAY_NAME = re.compile(r'<text class="nom-du-jour(?P<today>[^"]*)"[^>]*>(?P<name>[^<]*)</text>')
+DAY_NAME = re.compile(r'<a class="nom(?P<today>[^"]*)" href="[^"]*"><span class="nom-du-jour">(?P<name>[^<]*)</span>')
 BLOCK = re.compile(
 	r'<svg class="bloc (?P<priority>[^"]+)" x="(?P<x>[\d.]+)%" y="(?P<y>[^"]+)" width="(?P<width>[\d.]+)%"'
 	r' height="(?P<height>[^"]+)">(?P<inside>.*?)</svg>',
@@ -629,7 +629,7 @@ def grid_hours(api: Api, first: str, last: str, opening: str) -> None:
 	assert (hours[0], hours[-1], len(hours)) == (first, last, 24)
 	# La grille s'ouvre à cette heure, à sa place depuis le début d'un jour (https://github.com/dascritch/machincast/issues/787).
 	place = (int(opening[:2]) - week.day_start()) % 24
-	assert f'id="grille" data-premiere-heure="{place}"' in text
+	assert f'data-premiere-heure="{place}"' in text
 
 
 @then(parsers.parse("le « {day} » est aujourd'hui, l'heure actuelle à {moment}"))
@@ -640,10 +640,10 @@ def today(api: Api, day: str, moment: str) -> None:
 		if found["today"] == " aujourdhui":
 			marked.append(found["name"])
 	assert marked == [day]
-	assert f'<g class="jour aujourdhui" aria-label="{day}">' in text
-	line = re.search(r'<line class="maintenant" x1="(?P<x>[\d.]+)%"[^>]* y1="(?P<y>[\d.]+)%"', text)
+	column = re.search(rf'<g class="jour aujourdhui" aria-label="{day}">.*?</svg>', text, re.DOTALL)
+	assert column is not None
+	line = re.search(r'<line class="maintenant"[^>]* y1="(?P<y>[\d.]+)%"', column.group(0))
 	assert line is not None
-	assert round(float(line["x"]) * 7 / 100) == _days(api).index(day)
 	assert _clock((float(line["y"]) / 100 * MINUTES + week.day_start() * 60) % MINUTES) == moment
 
 
@@ -673,6 +673,61 @@ def _fading(inside: str) -> str:
 	if re.search(r'<div class="vevent[^"]* couvert', inside):
 		return "oui"
 	return "non"
+
+
+COLUMN = re.compile(
+	r'<section class="colonne j\d(?P<opening> ouverture)?" id="(?P<identifier>[^"]+)" aria-label="(?P<title>[^"]+)">'
+	r"(?P<inside>.*?)</section>",
+	re.DOTALL,
+)
+
+
+def _columns(api: Api) -> list[re.Match[str]]:
+	return list(COLUMN.finditer(_page(api)))
+
+
+def _column(api: Api, day: str) -> re.Match[str]:
+	for found in _columns(api):
+		if found["title"] == day:
+			return found
+	raise AssertionError(day)
+
+
+@then(parsers.re(r"la grille a pour colonnes (?P<names>.+)"))
+def grid_columns(api: Api, names: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/758"""
+	identifiers = []
+	for found in _columns(api):
+		identifiers.append(found["identifier"])
+	assert identifiers == NAME.findall(names)
+
+
+@then("le nom de chaque jour mène à l'ancre de sa colonne")
+def day_names_link(api: Api) -> None:
+	for found in _columns(api):
+		assert '<a class="nom' in found["inside"]
+		assert f'href="#{found["identifier"]}"' in found["inside"], found["title"]
+
+
+@then(parsers.parse("la colonne montrée d'abord sur un écran étroit est celle du « {day} »"))
+def opening_column(api: Api, day: str) -> None:
+	opened = []
+	for found in _columns(api):
+		if found["opening"] is not None:
+			opened.append(found["title"])
+	assert opened == [day]
+
+
+@then(parsers.parse("la colonne du « {day} » mène au jour précédent « {before} » et au suivant « {after} »"))
+def day_links(api: Api, day: str, before: str, after: str) -> None:
+	inside = _column(api, day)["inside"]
+	assert f'rel="prev" href="{html.escape(before)}"' in inside, inside
+	assert f'rel="next" href="{html.escape(after)}"' in inside, inside
+
+
+@then(parsers.parse("la feuille de style de l'intranet contient « {text} »"))
+def stylesheet_has(text: str) -> None:
+	assert text in hour_grid.stylesheet()
 
 
 @then(
@@ -732,7 +787,6 @@ def details_link(api: Api, address: str, text: str) -> None:
 
 @then(parsers.parse("les heures du « {day} » ont pour blocs :"))
 def day_blocks(api: Api, day: str, datatable: list[list[str]]) -> None:
-	index = _days(api).index(day)
 	found = _blocks(_group(api, "jour", day))
 	headers, *rows = datatable
 	names = []
@@ -746,8 +800,8 @@ def day_blocks(api: Api, day: str, datatable: list[list[str]]) -> None:
 		expected = dict(zip(headers, cells, strict=True))
 		name = expected.pop("nom")
 		width = float(block["width"])
-		count = round(100 / 7 / width)
-		column = round((float(block["x"]) - index * 100 / 7) / width) + 1
+		count = round(100 / width)
+		column = round(float(block["x"]) / width) + 1
 		start = float(block["y"].rstrip("%")) / 100 * MINUTES
 		end = start + float(block["height"].rstrip("%")) / 100 * MINUTES
 		moments = []
@@ -893,4 +947,4 @@ def plugin_agenda(api: Api, first: str, name: str, start: str, end: str) -> list
 def agenda_html(api: Api, layer: list[dict[str, Any]], name: str) -> None:
 	text = agenda.render(layer, date(2026, 11, 23), api.now)
 	assert text.startswith(f'<section class="{name}">'), text
-	assert '<div class="calendrier">' in text
+	assert '<div class="calendrier" id="semaine"' in text

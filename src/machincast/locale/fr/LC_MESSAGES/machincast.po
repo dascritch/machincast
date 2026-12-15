@@ -9824,6 +9824,18 @@ msgstr "plugin « {name} » : une extension de l'intranet est attendue"
 msgid "{weekday}. {day:02d}/{month:02d}"
 msgstr "{weekday}. {day:02d}/{month:02d}"
 
+#: machincast/webserver/hour_grid.py
+msgid "← Previous day"
+msgstr "← Jour précédent"
+
+#: machincast/webserver/hour_grid.py
+msgid "Whole week"
+msgstr "Toute la semaine"
+
+#: machincast/webserver/hour_grid.py
+msgid "Next day →"
+msgstr "Jour suivant →"
+
 #: machincast/webserver/live.py
 msgid "Machin player did not answer"
 msgstr "Machin player n'a pas répondu"

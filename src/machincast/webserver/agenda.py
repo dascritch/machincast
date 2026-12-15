@@ -47,12 +47,23 @@ def week(connection: Connection, first: date, now: datetime, *, day_start: int =
 
 
 def render(
-	layer: list[dict[str, Any]], first: date, now: datetime, *, details: bool = False, day_start: int = 0
+	layer: list[dict[str, Any]],
+	first: date,
+	now: datetime,
+	*,
+	details: bool = False,
+	day_start: int = 0,
+	before: str | None = None,
+	after: str | None = None,
 ) -> str:
 	"""L'agenda de la semaine de first, en grille horaire (agenda.html.jinja) ; avec details, chaque bloc dit aussi ses
 	heures et sa priorité (https://github.com/dascritch/machincast/issues/717) ; ses jours commencent à day_start
-	(https://github.com/dascritch/machincast/issues/787)."""
+	(https://github.com/dascritch/machincast/issues/787) ; before et after sont les adresses du dernier jour de la semaine
+	d'avant et du premier de celle d'après, que mènent les liens du jour précédent et du suivant
+	(https://github.com/dascritch/machincast/issues/758)."""
 	return rendering.render(
 		"agenda.html.jinja",
-		grid=rendering.html(hour_grid.week(layer, first, now, details=details, day_start=day_start)),
+		grid=rendering.html(
+			hour_grid.week(layer, first, now, details=details, day_start=day_start, before=before, after=after)
+		),
 	)
