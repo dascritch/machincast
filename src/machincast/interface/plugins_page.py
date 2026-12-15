@@ -124,7 +124,7 @@ def _offered(
 	if configuration is not None:
 		reasons = plugins.availability(found, manifests, configuration, _executable(manifest), installing=True)
 		to_install = _to_install(configuration, found)
-		locked = _locked(connection, manifest)
+		locked = virtual.locked(connection, manifest.name)  # type: ignore[arg-type]
 	return Offered(
 		found.name,
 		manifest.localised("name"),
@@ -136,16 +136,6 @@ def _offered(
 		to_install,
 		locked,
 	)
-
-
-def _locked(connection: virtual.Connection | None, manifest: Manifest) -> str | None:
-	"""Pourquoi le plugin virtuel ne peut pas être désactivé, ou None ; une base qui ne répond pas ne verrouille rien."""
-	if (not manifest.virtual) or (manifest.name not in virtual.USAGES):
-		return None
-	try:
-		return virtual.locked(connection, manifest.name)  # type: ignore[arg-type]
-	except psycopg.Error:
-		return None
 
 
 def _to_install(configuration: Configuration, found: plugins.Found) -> bool:

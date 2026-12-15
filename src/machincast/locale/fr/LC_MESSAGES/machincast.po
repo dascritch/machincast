@@ -9307,8 +9307,8 @@ msgstr "entrées qui l'utilisent : {count} ; il ne peut pas être désactivé"
 
 #: machincast/plugins/virtual.py
 #, python-brace-format
-msgid "plugin “{name}” enabled: entries use it"
-msgstr "plugin « {name} » activé : des entrées l'utilisent"
+msgid "plugins enabled, entries use them: {names}"
+msgstr "plugins activés, des entrées les utilisent : {names}"
 
 #: machincast/power_save.py
 msgid "sound cards always awake"

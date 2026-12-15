@@ -37,7 +37,7 @@ Fonctionnalité: Les plugins virtuels
 		Alors « feed » est ajouté à [plugins] enabled
 		Et « simulation » n'est pas activé
 		Et le commentaire du fichier est resté
-		Et le journal dit « plugin « feed » activé : des entrées l'utilisent »
+		Et le journal dit « plugins activés, des entrées les utilisent : feed »
 
 	Scénario: La migration n'écrit rien quand aucun plugin virtuel n'est utilisé
 		Étant donné le plugin virtuel « feed », pour « Machin_interface »

@@ -39,30 +39,21 @@ def register_usage(name: str, count: Count) -> None:
 	USAGES[name] = count
 
 
-def is_virtual(configuration: Configuration, name: str) -> bool:
-	"""Le plugin du répertoire est-il virtuel ?"""
-	for found in plugins.discover(plugins.directory(configuration)):
-		if (found.name == name) and (found.manifest is not None):
-			return found.manifest.virtual
-	return False
-
-
-def enabled(configuration: Configuration, name: str) -> bool:
-	"""La fonction est-elle offerte ? Oui si le plugin est dans [plugins] enabled, sans charger quoi que ce soit."""
-	return name in configuration.plugins.enabled
+def _no_entry(_connection: Connection) -> int:
+	return 0
 
 
 def used(connection: Connection, name: str) -> int:
 	"""Le nombre d'entrées en base du plugin virtuel ; zéro s'il n'en compte pas."""
-	count = USAGES.get(name)
-	if count is None:
-		return 0
-	return count(connection)
+	return USAGES.get(name, _no_entry)(connection)
 
 
 def locked(connection: Connection, name: str) -> str | None:
 	"""La raison qui empêche de désactiver le plugin virtuel, ou None : des entrées en base le concernent."""
-	entries = used(connection, name)
+	try:
+		entries = used(connection, name)
+	except psycopg.Error:
+		entries = 0
 	if entries == 0:
 		return None
 	return _("entries using it: {count}; it cannot be disabled").format(count=entries)
@@ -70,12 +61,9 @@ def locked(connection: Connection, name: str) -> str | None:
 
 def to_enable(configuration: Configuration, connection: Connection) -> list[str]:
 	"""Les plugins virtuels du répertoire qui ont des entrées en base et ne sont pas dans [plugins] enabled."""
-	added = []
-	for found in plugins.discover(plugins.directory(configuration)):
-		virtual_found = (found.manifest is not None) and (found.manifest.virtual)
-		if (virtual_found) and (not enabled(configuration, found.name)) and (used(connection, found.name) > 0):
-			added.append(found.name)
-	return added
+	present = {found.name for found in plugins.discover(plugins.directory(configuration))}
+	wanted = [name for name in USAGES if (name in present) and (name not in configuration.plugins.enabled)]
+	return [name for name in wanted if used(connection, name) > 0]
 
 
 def activate_used(configuration: Configuration, connection: Connection) -> list[str]:
@@ -86,14 +74,11 @@ def activate_used(configuration: Configuration, connection: Connection) -> list[
 		return added
 	path = configuration.path
 	document = tomlkit.parse(path.read_text(encoding="utf-8"))
-	if "plugins" not in document:
-		document.add("plugins", tomlkit.table())
-	section = document["plugins"]
+	section = document.setdefault("plugins", tomlkit.table())
 	assert isinstance(section, tomlkit.items.Table)
 	names = tomlkit.array()
 	names.extend([*configuration.plugins.enabled, *added])
 	section["enabled"] = names
 	path.write_text(tomlkit.dumps(document), encoding="utf-8")
-	for name in added:
-		log.info(_("plugin “{name}” enabled: entries use it").format(name=name))
+	log.info(_("plugins enabled, entries use them: {names}").format(names=", ".join(added)))
 	return added
