@@ -22,3 +22,4 @@ How to write one: [doc/fr/developpement/plugins.md](../doc/fr/developpement/plug
 - [rotation_audit](rotation_audit/README.md): the audit of the rotations, the estimated time between two plays of a same title of each bank, compared to the targeted rotation, warned in the card of the bank ([#433](https://github.com/dascritch/machincast/issues/433)).
 - [streaming](streaming/README.md): the on-air sound streamed to Icecast relays, in MP3, Ogg Vorbis or AAC, with the public text of each sound as the title ([#386](https://github.com/dascritch/machincast/issues/386)).
 - [timely_station_id](timely_station_id/README.md): a station ID about every quarter of an hour, whatever the length of the songs ([#460](https://github.com/dascritch/machincast/issues/460)).
+- [web_space](web_space/README.md): the pages of the private web space (home, calendar, documentation); virtual plugin ([#374](https://github.com/dascritch/machincast/issues/374)).

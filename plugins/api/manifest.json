@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "Open an API and a private web space: the API tab and the Intranet page of the service settings",
 	"machincast": ">=0.9",
-	"binaries": ["Machin_interface"],
+	"binaries": ["Machin_interface", "Machin_webserver"],
 	"virtual": true,
 	"l10n": {
 		"fr": {
