@@ -491,8 +491,9 @@ def type_(qtbot: QtBot, field: QLineEdit, text: str) -> None:
 			field.insert(letter)
 
 
-def open_in(qtbot: QtBot, table: QAbstractItemView, name: str) -> None:
-	"""Double-clic sur la ligne d'une table dont une cellule est le nom."""
+def open_in(qtbot: QtBot, table: QAbstractItemView, name: str, only_column: int | None = None) -> None:
+	"""Double-clic sur la ligne d'une table dont une cellule est le nom ; `only_column` limite la recherche à une
+	colonne, quand une autre en répète le texte, comme le nom public de l'airplay."""
 	model = table.model()
 	columns = 1
 	if not isinstance(table, QListView):
@@ -501,7 +502,7 @@ def open_in(qtbot: QtBot, table: QAbstractItemView, name: str) -> None:
 	found: QModelIndex | None = None
 	for row in range(model.rowCount()):
 		for column in range(columns):
-			if model.index(row, column).data() == name:
+			if (model.index(row, column).data() == name) and (only_column in (None, column)):
 				found = model.index(row, column)
 	assert found is not None, f"aucune ligne « {name} »"
 	table.scrollTo(found)

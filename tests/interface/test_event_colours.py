@@ -196,9 +196,9 @@ def intranet_default(day: str, name: str) -> None:
 def _csv_of(tmp_path: Path, events: list[str]) -> Path:
 	"""Le CSV que Machin player écrit pour une simulation, un passage par événement."""
 	path = tmp_path / "simulation.csv"
-	lines = ["start;end;duration;artist;title;location;event;sequence;bank;without_incident"]
+	lines = ["start;end;duration;artist;title;location;event;sequence;bank;without_incident;public_text"]
 	for event in events:
-		lines.append(f"2026-11-23 18:00:00;2026-11-23 18:01:00;00:01:00;;Titre;/tmp/titre.flac;{event};;;yes")
+		lines.append(f"2026-11-23 18:00:00;2026-11-23 18:01:00;00:01:00;;Titre;/tmp/titre.flac;{event};;;yes;")
 	path.write_text("\n".join(lines), encoding="utf-8-sig")
 	return path
 

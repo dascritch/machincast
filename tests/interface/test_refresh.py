@@ -66,7 +66,7 @@ def airplay(interface: Context, title: str) -> None:
 
 @when(parsers.parse("je double-clique sur « {title} » dans l'airplay de l'onglet Antenne"))
 def open_since_airplay(interface: Context, qtbot: QtBot, title: str) -> None:
-	open_in(qtbot, window(interface).home.ui.sounds_table, title)
+	open_in(qtbot, window(interface).home.ui.sounds_table, title, only_column=TITLE)
 
 
 @then(parsers.parse("le nom interne de la fiche est « {name} »"))
