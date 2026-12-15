@@ -29,6 +29,7 @@ class InMemoryRepository:
 		self._items: dict[int, list[Any]] = {}
 		self._item_by_id: dict[int, Any] = {}
 		self._sequence_names: dict[int, str] = {}
+		self._deleted_sequences: set[int] = set()
 		self._bank_names: dict[int, str] = {}
 		self._event_public_names: dict[int, str] = {}
 		self._fingerprint: str = "initial"
@@ -41,6 +42,7 @@ class InMemoryRepository:
 		saved_items = copy.deepcopy(self._items)
 		saved_item_by_id = copy.deepcopy(self._item_by_id)
 		saved_seq = copy.deepcopy(self._sequence_names)
+		saved_deleted = set(self._deleted_sequences)
 		saved_bank = copy.deepcopy(self._bank_names)
 		saved_pub = copy.deepcopy(self._event_public_names)
 		saved_fp = self._fingerprint
@@ -52,6 +54,7 @@ class InMemoryRepository:
 			self._items = saved_items
 			self._item_by_id = saved_item_by_id
 			self._sequence_names = saved_seq
+			self._deleted_sequences = saved_deleted
 			self._bank_names = saved_bank
 			self._event_public_names = saved_pub
 			self._fingerprint = saved_fp
@@ -84,6 +87,18 @@ class InMemoryRepository:
 
 	def grid_fingerprint(self) -> str:
 		return self._fingerprint
+
+	def add_sequence(self, sequence_id: int, name: str, *, deleted: bool = False) -> None:
+		"""Une séquence, supprimée ou non ; une séquence supprimée ne prend plus son nom."""
+		self._sequence_names[sequence_id] = name
+		if deleted:
+			self._deleted_sequences.add(sequence_id)
+
+	def name_taken(self, name: str, identifier: int | None) -> bool:
+		return any(
+			other_name == name and other_id != identifier and other_id not in self._deleted_sequences
+			for other_id, other_name in self._sequence_names.items()
+		)
 
 	def sequence_name(self, sequence_id: int) -> str | None:
 		return self._sequence_names.get(sequence_id)

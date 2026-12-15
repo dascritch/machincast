@@ -9,6 +9,16 @@ from psycopg.rows import TupleRow
 
 Connection = psycopg.Connection[TupleRow]
 
+
+def sequence_name_taken(connection: Connection, name: str, identifier: int | None) -> bool:
+	"""Une autre séquence, non supprimée, porte ce nom interne (https://github.com/dascritch/machincast/issues/775)."""
+	taken = connection.execute(
+		"SELECT 1 FROM sequences WHERE internal_name = %s AND id IS DISTINCT FROM %s AND deleted_at IS NULL",
+		(name, identifier),
+	).fetchone()
+	return taken is not None
+
+
 EVENT_COLUMNS = (
 	"id, internal_name, priority::text, starts_at, ends_at, recurrence_days::text[], modified_at, deleted_at,"
 	" ARRAY(SELECT s.day FROM event_skips s WHERE s.event_id = events.id), end_of_list::text,"

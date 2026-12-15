@@ -13,13 +13,19 @@ from __future__ import annotations
 from contextlib import AbstractContextManager
 from typing import TYPE_CHECKING, Protocol
 
+from machincast.shared.sequence_rules import SequenceNames
+
 if TYPE_CHECKING:
 	from machincast.player.rundown import Item
 	from machincast.shared.grid import Event
 
 
-class ScheduleRepository(Protocol):
-	"""Ce dont l'ordonnanceur a besoin pour ses décisions. Un port s'étend opération par opération."""
+class ScheduleRepository(SequenceNames, Protocol):
+	"""Ce dont l'ordonnanceur a besoin pour ses décisions. Un port s'étend opération par opération.
+
+	name_taken vient du Protocole SequenceNames de machincast.shared.sequence_rules, que la règle du nom de la fiche
+	d'une séquence utilise (https://github.com/dascritch/machincast/issues/775) : une seule déclaration, pour les deux.
+	"""
 
 	def transaction(self) -> AbstractContextManager[None]:
 		"""Lectures cohérentes entre elles : un contexte, que l'adaptateur ouvre et ferme."""

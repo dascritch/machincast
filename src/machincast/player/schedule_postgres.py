@@ -15,6 +15,7 @@ from psycopg.rows import TupleRow
 
 from machincast.player import banks, queries
 from machincast.shared.grid import Event, read_event, read_grid
+from machincast.shared.queries import sequence_name_taken
 
 if TYPE_CHECKING:
 	from machincast.player.rundown import Item
@@ -64,6 +65,10 @@ class PostgresRepository:
 		if (line is None) or (line[0] is None):
 			return ""
 		return str(line[0])
+
+	def name_taken(self, name: str, identifier: int | None) -> bool:
+		with self.connection.transaction():
+			return sequence_name_taken(self.connection, name, identifier)
 
 	def sequence_name(self, sequence_id: int) -> str | None:
 		with self.connection.transaction():
