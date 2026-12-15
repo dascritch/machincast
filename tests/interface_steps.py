@@ -135,6 +135,9 @@ class Context:
 	feed_plugin: bool = True
 	"""Le plugin virtuel « feed » est activé (https://github.com/dascritch/machincast/issues/374) : la plupart des
 	scénarios du cœur ouvrent l'onglet Feeds ; ceux du plugin, dans plugins/feed/tests, le désactivent."""
+	api_plugin: bool = True
+	"""Le plugin virtuel « api » est activé (https://github.com/dascritch/machincast/issues/374) ; ceux du plugin, dans
+	plugins/api/tests, le désactivent."""
 	offered_banks: list[list[int] | None] = field(default_factory=list)
 	"""Banques que chaque choix de banques a proposées ; None : toutes."""
 	audio: dict[str, object] = field(default_factory=dict)
@@ -963,13 +966,16 @@ def open_window(interface: Context, qtbot: QtBot, with_configuration: bool = Tru
 	if not interface.active_suggestions:
 		interface_settings = dataclasses.replace((interface_settings) or (Interface()), suggestions=False)
 	audio = dataclasses.replace(audio, **interface.audio)  # type: ignore[arg-type]
-	if interface.feed_plugin:
-		# Dans les plugins déjà chargés du scénario, sans les remplacer.
-		plugins.load_late(
-			dataclasses.replace(configuration_test(), plugins=Plugins(enabled=("feed",), directory=None, settings={})),
-			"Machin_interface",
-			"feed",
-		)
+	for name, active in (("feed", interface.feed_plugin), ("api", interface.api_plugin)):
+		if active:
+			# Dans les plugins déjà chargés du scénario, sans les remplacer.
+			plugins.load_late(
+				dataclasses.replace(
+					configuration_test(), plugins=Plugins(enabled=(name,), directory=None, settings={})
+				),
+				"Machin_interface",
+				name,
+			)
 	interface.window = MainWindow(
 		interface.connection,
 		interface.directory / "lecture.sock",

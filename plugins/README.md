@@ -7,6 +7,7 @@ How to write one: [doc/fr/developpement/plugins.md](../doc/fr/developpement/plug
 ## Plugins
 
 - [alternation](alternation/README.md): the shows in alternation, which share the same slot, one per week of the month ([#609](https://github.com/dascritch/machincast/issues/609)).
+- [api](api/README.md): the « API » tab of the accounts and the « Intranet » page of the service settings; virtual plugin ([#374](https://github.com/dascritch/machincast/issues/374)).
 - [bank_as_an_emoji](bank_as_an_emoji/README.md): an emoji at the start of the internal name of a bank, chosen in its card ([#505](https://github.com/dascritch/machincast/issues/505)).
 - [breaking_feed](breaking_feed/README.md): cut the antenna towards a feed at once, as a breaking event, until the next show, for some hours, or until the feed stops ([#473](https://github.com/dascritch/machincast/issues/473)).
 - [calendar](calendar/README.md): the schedule of the coming weeks, exported to print it, by week or by day, in PDF, HTML or CSV ([#662](https://github.com/dascritch/machincast/issues/662)).

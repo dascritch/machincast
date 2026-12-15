@@ -2760,3 +2760,14 @@ Guide du développeur : [Écrire un plugin](developpement/plugins.md).
 	Les boutons d'ajout de feeds des fiches se masquent déjà sans feed en base ([#737](https://github.com/dascritch/machincast/issues/737)).
 - Avec lui, ou avec un feed en base, la fonction est offerte comme avant : une installation qui a des feeds ne perd rien, sans rien cocher ni écrire dans `machincast.toml`.
 - Ses scénarios, dans `plugins/feed/tests/`, reprennent les fixtures du cœur ; ceux des fiches et des entrées audio, déplacés du cœur, activent le plugin dans leur contexte (`Context.feed_plugin`).
+
+### 14.21 Le plugin virtuel « api »
+
+([#374](https://github.com/dascritch/machincast/issues/374), `plugins/api`, guide : [plugins/api/doc/api.md](../../plugins/api/doc/api.md))
+
+- Le plugin « api » est un plugin virtuel ([§ 14.19](#1419-les-plugins-virtuels)) qui s'accroche à `Machin_interface` ; il n'a ni fenêtre de réglages, ni table, ni colonne.
+- Sans lui, sans compte API en base et sans `intranet.enabled` vrai dans `machincast.toml`, Machin interface n'a ni l'entrée « Ouvrir l'onglet API » du menu « Affichage » (`MainWindow.api_offered`), ni la page « Intranet » des paramètres du service ; un onglet « API » retenu d'un lancement à l'autre n'est pas rouvert.
+	Les valeurs de la page masquée restent celles du fichier.
+- L'API, Machin webserver et l'espace web ne changent pas : ils restent dans le cœur.
+- Avec lui, avec un compte en base ou avec l'intranet déjà allumé, la fonction est offerte comme avant : une installation qui l'utilise ne perd rien, sans rien cocher ni écrire dans `machincast.toml`.
+- Ses scénarios, dans `plugins/api/tests/`, reprennent les fixtures du cœur ; ceux des comptes, déplacés du cœur, activent le plugin dans leur contexte (`Context.api_plugin`).

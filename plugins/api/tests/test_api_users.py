@@ -2,19 +2,22 @@
 (https://github.com/dascritch/machincast/issues/537)."""
 
 import re
+from pathlib import Path
 
 from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QTreeWidgetItem, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
+from tests.interface_steps import NAME, Connection, Context, window
+from tests.intranet_steps import ROLES, screen
 
 from machincast.interface import api_tab
 from machincast.interface.api_tab import Account, ApiUserDialog
 from machincast.shared import passwords
 from machincast.webserver import sessions
-from tests.interface_steps import NAME, Connection, Context, window
-from tests.intranet_steps import ROLES, screen
 
-scenarios("api_users.feature")
+PLUGIN = Path(__file__).resolve().parents[1]
+
+scenarios(str(PLUGIN / "tests" / "features" / "api_users.feature"))
 
 
 def _answer(interface: Context, account: Account | None) -> None:

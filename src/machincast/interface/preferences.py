@@ -661,6 +661,7 @@ class PreferencesWindow(QDialog):
 		configuration: Path | None = None,
 		offered: Sequence[Offered] = (),
 		read_only: bool = False,
+		api_offered: bool = True,
 	) -> None:
 		super().__init__(parent)
 		self.ui = Ui_PreferencesWindow()
@@ -775,7 +776,7 @@ class PreferencesWindow(QDialog):
 			)
 			ui.audio_layout.insertWidget(ui.audio_layout.indexOf(ui.device_group) + 1, self.inputs)
 			self.inputs.changed.connect(self._exclude)
-		self._keep_only(kind)
+		self._keep_only(kind, api_offered=api_offered)
 		self.read_only_banner: QLabel | None = None
 		if read_only:
 			self._read_only()
@@ -923,7 +924,7 @@ class PreferencesWindow(QDialog):
 		self.ui.copy_result.setText(text)
 		self.ui.copy_result.setVisible(True)
 
-	def _keep_only(self, kind: Kind) -> None:
+	def _keep_only(self, kind: Kind, *, api_offered: bool = True) -> None:
 		"""Les réglages de cette fenêtre seulement : les autres restent ceux du fichier, et settings() les rend tels
 		quels (https://github.com/dascritch/machincast/issues/389)."""
 		ui = self.ui
@@ -936,6 +937,10 @@ class PreferencesWindow(QDialog):
 			ui.silence_explanation.setVisible(False)
 			ui.explanation.setText(SERVICE_EXPLANATION)
 			self.cards.keep_rows(on_air=True, preview=False)
+			if not api_offered:
+				# Le plugin virtuel « api » (https://github.com/dascritch/machincast/issues/374) : les valeurs de la
+				# page restent celles du fichier.
+				ui.pages.removeTab(ui.pages.indexOf(ui.intranet_page))
 			return
 		for page in (ui.tasks_page, ui.backup_page, ui.intranet_page):
 			ui.pages.removeTab(ui.pages.indexOf(page))

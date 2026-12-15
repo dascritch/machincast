@@ -7646,10 +7646,6 @@ msgid "Open the Airplay tab"
 msgstr "Ouvrir l'onglet Airplay"
 
 #: machincast/interface/window.py
-msgid "Open the API tab"
-msgstr "Ouvrir l'onglet API"
-
-#: machincast/interface/window.py
 msgid "&Tabs"
 msgstr "&Onglets"
 
@@ -7690,6 +7686,10 @@ msgstr ""
 #, python-brace-format
 msgid " Icon updated {places}."
 msgstr " Icône mise à jour {places}."
+
+#: machincast/interface/window.py
+msgid "Open the API tab"
+msgstr "Ouvrir l'onglet API"
 
 #: machincast/interface/window.py
 msgid "Ta&ble"
@@ -7893,6 +7893,10 @@ msgstr "Préférences non enregistrées dans {configuration} : {error}"
 #, python-brace-format
 msgid "Feeds of the audio inputs not saved: {error}"
 msgstr "Feeds des entrées audio non enregistrés : {error}"
+
+#: machincast/interface/window.py
+msgid "accounts"
+msgstr "comptes"
 
 #: machincast/interface/window.py
 #, python-brace-format
