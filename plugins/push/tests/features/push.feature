@@ -481,6 +481,7 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			| fill="#3d3d3d"                                                                                   |
 			| <div class="details"><a href="https://radio.example/concert">https://radio.example/concert</a></div> |
 			| .calendrier { max-height: none; overflow: visible; }                                 |
+			| <meta name="viewport" content="width=device-width, initial-scale=1"> |
 		Et « grille.html » de « agenda » n'a pas de script
 
 	Scénario: La grille part du lundi de la semaine en cours, et la grille horaire dessine des semaines entières
