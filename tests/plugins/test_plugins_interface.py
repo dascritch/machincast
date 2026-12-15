@@ -262,6 +262,16 @@ def enabled_in_settings(opened: Opened, names: str) -> None:
 	assert _window(opened).settings().plugins == tuple(_names(names))
 
 
+@then("les paramètres n'activent aucun plugin")
+def enabled_none(opened: Opened) -> None:
+	assert _window(opened).settings().plugins == ()
+
+
+@then(parsers.re(r"le plugin « (?P<name>[^»]+) » a une case (?P<state>cochée|décochée)$"))
+def box_state(opened: Opened, name: str, state: str) -> None:
+	assert _box(_entry(opened, name)) == state
+
+
 @then("l'onglet « Plugins » ne demande pas de relancer")
 def no_restart(opened: Opened) -> None:
 	assert _page(opened).restart.isHidden()
