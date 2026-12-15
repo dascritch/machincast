@@ -62,6 +62,7 @@ from machincast.database import Role, apply_migrations, open_connection, url_yoy
 from machincast.i18n import _  # noqa: E402
 from machincast.indexer.indexer import ONGOING_CODE  # noqa: E402
 from machincast.interface import columns  # noqa: E402
+from machincast.plugins import virtual  # noqa: E402
 from machincast.service import INDEXING_UNIT, TASKS_UNIT, UNIT  # noqa: E402
 from machincast.shared.parameters import WrongSecretKey  # noqa: E402
 from machincast.webserver import certificate, process  # noqa: E402
@@ -276,6 +277,13 @@ def _plugins(configuration: Configuration) -> int:
 	return 0
 
 
+def _activate_virtual(configuration: Configuration) -> None:
+	"""Active les plugins virtuels dont des entrées existent (https://github.com/dascritch/machincast/issues/374)."""
+	database = configuration.database
+	with psycopg.connect(host=str(database.socket), dbname=database.production) as connection:
+		virtual.activate_used(configuration, connection)
+
+
 def _migrate(configuration: Configuration) -> int:
 	database = configuration.database
 	for name in (database.production, database.test):
@@ -297,6 +305,7 @@ def _migrate(configuration: Configuration) -> int:
 			)
 			return FAILURE_CODE
 		log.info(_("schema up to date in database {name}").format(name=name))
+	_activate_virtual(configuration)
 	return 0
 
 

@@ -9154,6 +9154,10 @@ msgid "virtual_output: true or false is expected"
 msgstr "virtual_output : true ou false est attendu"
 
 #: machincast/plugins/manifest.py
+msgid "virtual: true or false is expected"
+msgstr "virtual : true ou false est attendu"
+
+#: machincast/plugins/manifest.py
 #, python-brace-format
 msgid "{key}: a text is expected"
 msgstr "{key} : un texte est attendu"
@@ -9295,6 +9299,16 @@ msgid ""
 msgstr ""
 "migration {file} : elle donne des droits à {role}, le rôle d'un binaire où "
 "il ne s'accroche pas"
+
+#: machincast/plugins/virtual.py
+#, python-brace-format
+msgid "entries using it: {count}; it cannot be disabled"
+msgstr "entrées qui l'utilisent : {count} ; il ne peut pas être désactivé"
+
+#: machincast/plugins/virtual.py
+#, python-brace-format
+msgid "plugin “{name}” enabled: entries use it"
+msgstr "plugin « {name} » activé : des entrées l'utilisent"
 
 #: machincast/power_save.py
 msgid "sound cards always awake"

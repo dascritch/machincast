@@ -35,7 +35,7 @@ from machincast.interface.plugins_page import (
 	offered,
 )
 from machincast.interface.preferences import INTERFACE, SERVICE, Kind, PreferencesWindow, Settings, service_changed
-from machincast.plugins import schema
+from machincast.plugins import schema, virtual
 from tests.database_fixtures import configuration_test, sample_configuration_path, sample_database_parameters
 from tests.plugins.test_plugin_schema import INSTALL
 from tests.plugins.test_plugins import (
@@ -123,6 +123,34 @@ def _page(opened: Opened) -> PluginsPage:
 def _open(opened: Opened, parent: QWidget, configuration: Configuration, kind: Kind) -> None:
 	shown = Settings(Crossfades(), None, TEST_PREVIEW, plugins=configuration.plugins.enabled)
 	opened.window = PreferencesWindow(shown, "dummy", parent, kind=kind, offered=offered(configuration))
+
+
+@pytest.fixture(autouse=True)
+def forgotten_usages() -> Iterator[None]:
+	before = dict(virtual.USAGES)
+	yield
+	virtual.USAGES.clear()
+	virtual.USAGES.update(before)
+
+
+@given(parsers.parse("le plugin virtuel « {name} », pour « {binary} »"))
+def virtual_plugin(plugin_directory: Path, name: str, binary: str) -> None:
+	directory = plugin_directory / name
+	directory.mkdir()
+	manifest = {"name": name, "version": "1.0", "description": "A core function", "binaries": [binary], "virtual": True}
+	(directory / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+
+@given(parsers.parse("{count:d} entrées en base pour « {name} »"))
+def entries(count: int, name: str) -> None:
+	virtual.register_usage(name, lambda _connection: count)
+
+
+@then(parsers.parse("le plugin « {name} » est coché et sa case est grisée"))
+def locked_box(opened: Opened, name: str) -> None:
+	entry = _entry(opened, name)
+	assert entry.box is not None
+	assert (entry.box.isChecked(), entry.box.isEnabled()) == (True, False)
 
 
 @when("j'ouvre les paramètres du service")

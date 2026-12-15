@@ -40,6 +40,7 @@ from PySide6.QtWidgets import (
 from machincast import plugins
 from machincast.configuration import Configuration
 from machincast.i18n import _
+from machincast.plugins import virtual
 from machincast.plugins.manifest import Manifest
 
 WINDOW_POINT = "interface.plugin_window"
@@ -79,6 +80,9 @@ class Offered:
 	directory: Path | None = None
 	to_install: bool = False
 	"""Ses tables sont à créer : l'onglet l'installe à sa validation (https://github.com/dascritch/machincast/issues/587)."""
+	locked: str | None = None
+	"""Pourquoi un plugin virtuel activé ne peut pas être désactivé : des entrées en base l'utilisent
+	(https://github.com/dascritch/machincast/issues/374)."""
 
 
 def _executable(manifest: Manifest) -> str:
@@ -86,7 +90,7 @@ def _executable(manifest: Manifest) -> str:
 	return sorted(manifest.binaries)[0]
 
 
-def offered(configuration: Configuration) -> list[Offered]:
+def offered(configuration: Configuration, connection: virtual.Connection | None = None) -> list[Offered]:
 	"""Les plugins du répertoire, puis ceux de [plugins] enabled qui n'y sont pas, pour qu'ils se désactivent."""
 	found_list = plugins.discover(plugins.directory(configuration))
 	manifests: dict[str, Manifest] = {}
@@ -97,23 +101,30 @@ def offered(configuration: Configuration) -> list[Offered]:
 	names = []
 	for found in found_list:
 		names.append(found.name)
-		offered_list.append(_offered(found, manifests, configuration))
+		offered_list.append(_offered(found, manifests, configuration, connection))
 	for name in configuration.plugins.enabled:
 		if name not in names:
 			offered_list.append(Offered(name, name, "", "", (ABSENT,)))
 	return offered_list
 
 
-def _offered(found: plugins.Found, manifests: dict[str, Manifest], configuration: Configuration | None) -> Offered:
+def _offered(
+	found: plugins.Found,
+	manifests: dict[str, Manifest],
+	configuration: Configuration | None,
+	connection: virtual.Connection | None = None,
+) -> Offered:
 	"""Le plugin, et ce qui l'empêche d'être activé, sauf sans configuration : pour le menu, qui ne vérifie rien."""
 	manifest = found.manifest
 	if manifest is None:
 		return Offered(found.name, found.name, "", "", (str(found.problem),))
 	reasons: list[str] = []
 	to_install = False
+	locked = None
 	if configuration is not None:
 		reasons = plugins.availability(found, manifests, configuration, _executable(manifest), installing=True)
 		to_install = _to_install(configuration, found)
+		locked = _locked(connection, manifest)
 	return Offered(
 		found.name,
 		manifest.localised("name"),
@@ -123,7 +134,18 @@ def _offered(found: plugins.Found, manifests: dict[str, Manifest], configuration
 		manifest,
 		found.directory,
 		to_install,
+		locked,
 	)
+
+
+def _locked(connection: virtual.Connection | None, manifest: Manifest) -> str | None:
+	"""Pourquoi le plugin virtuel ne peut pas être désactivé, ou None ; une base qui ne répond pas ne verrouille rien."""
+	if (not manifest.virtual) or (manifest.name not in virtual.USAGES):
+		return None
+	try:
+		return virtual.locked(connection, manifest.name)  # type: ignore[arg-type]
+	except psycopg.Error:
+		return None
 
 
 def _to_install(configuration: Configuration, found: plugins.Found) -> bool:
@@ -171,6 +193,7 @@ class PluginEntry(QFrame):
 		if (enabled) or (plugin.reasons == ()):
 			self.box = QCheckBox(self)
 			self.box.setChecked(enabled)
+			self.box.setEnabled(plugin.locked is None)
 			self.box.setAccessibleName(plugin.label)
 			self.box.toggled.connect(lambda _checked: self.changed.emit())
 			heading.addWidget(self.box)
@@ -276,6 +299,8 @@ def _lines(plugin: Offered) -> list[str]:
 		lines.append(plugin.description)
 	if (plugin.to_install) and (plugin.reasons == ()):
 		lines.append(TO_INSTALL)
+	if plugin.locked is not None:
+		lines.append(f"• {plugin.locked}")
 	if plugin.reasons != ():
 		lines.append(NOT_AVAILABLE)
 	for reason in plugin.reasons:

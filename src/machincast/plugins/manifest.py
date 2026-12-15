@@ -19,6 +19,9 @@
 - virtual_output : vrai si le plugin fait quelque chose de l'antenne sans carte son, comme un stream : activé, il
   autorise l'entrée « Sortie virtuelle » de l'antenne, même avec le service de diffusion
   (https://github.com/dascritch/machincast/issues/822) ; faux sans lui.
+- virtual : vrai si le plugin n'a pas de code : il désigne une fonction du cœur que l'on active ou que l'on masque
+  (https://github.com/dascritch/machincast/issues/374) ; sans src/ ni register, le cœur lit son état
+  (machincast.plugins.virtual) ; faux sans lui.
 
 Une clé inconnue est refusée, comme dans machincast.toml : une faute de frappe ne passe pas inaperçue.
 """
@@ -42,7 +45,9 @@ DESCRIPTION = 200
 """Caractères d'une description courte, au plus."""
 BINARIES = frozenset({"Machin_player", "Machin_indexer", "Machin_interface", "Machin_webserver"})
 """Les binaires où un plugin peut s'accrocher."""
-KEYS = frozenset({"name", "version", "description", "machincast", "binaries", "requires", "l10n", "virtual_output"})
+KEYS = frozenset(
+	{"name", "version", "description", "machincast", "binaries", "requires", "l10n", "virtual_output", "virtual"}
+)
 REQUIREMENTS = frozenset({"plugins", "python", "programs", "tables"})
 LOCALISED = frozenset({"name", "description"})
 
@@ -74,6 +79,8 @@ class Manifest:
 	l10n: dict[str, dict[str, str]]
 	virtual_output: bool = False
 	"""Le plugin fait quelque chose de l'antenne sans carte son : l'antenne peut jouer sur la sortie virtuelle."""
+	virtual: bool = False
+	"""Le plugin est une fonction du cœur, que l'on active ou que l'on masque : il n'a ni src/ ni register."""
 
 	def localised(self, key: str) -> str:
 		"""Le nom ou la description, dans la langue de MachinCast, sinon en anglais."""
@@ -192,6 +199,9 @@ def parse(document: object, directory_name: str) -> Manifest:
 	virtual_output = document.get("virtual_output", False)
 	if not isinstance(virtual_output, bool):
 		raise InvalidManifest(_("virtual_output: true or false is expected"))
+	virtual = document.get("virtual", False)
+	if not isinstance(virtual, bool):
+		raise InvalidManifest(_("virtual: true or false is expected"))
 	return Manifest(
 		name=name,
 		version=version,
@@ -201,6 +211,7 @@ def parse(document: object, directory_name: str) -> Manifest:
 		requires=_requirements(document.get("requires")),
 		l10n=_l10n(document.get("l10n")),
 		virtual_output=virtual_output,
+		virtual=virtual,
 	)
 
 

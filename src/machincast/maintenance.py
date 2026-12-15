@@ -39,6 +39,7 @@ from machincast.clock import Clock, SystemClock
 from machincast.configuration import Configuration, Database
 from machincast.database import Role, apply_migrations, url_yoyo
 from machincast.i18n import _, decimal, ngettext
+from machincast.plugins import virtual
 from machincast.protection import check_writing
 from machincast.runs import Recording
 
@@ -147,9 +148,12 @@ def back_up(configuration: Configuration, directory: Path) -> Path:
 
 def update_schema(configuration: Configuration) -> None:
 	"""Les migrations manquantes du cœur ; aucune si le schéma est à jour. Celles des plugins, leur install.sh les
-	applique (https://github.com/dascritch/machincast/issues/587)."""
+	applique (https://github.com/dascritch/machincast/issues/587). Les plugins virtuels dont des entrées existent sont
+	activés (https://github.com/dascritch/machincast/issues/374)."""
 	database = configuration.database
 	count = apply_migrations(url_yoyo(database.socket, database.production))
+	with psycopg.connect(host=str(database.socket), dbname=database.production) as connection:
+		virtual.activate_used(configuration, connection)
 	if count == 0:
 		log.info(_("schema of database {production} up to date").format(production=database.production))
 	else:

@@ -105,6 +105,7 @@ DEFECTS = {
 	"les versions de MachinCast « bientôt »": ("machincast", "bientôt"),
 	"la langue « tlh »": ("l10n", {"tlh": {"name": "tlhIngan"}}),
 	"la sortie virtuelle « peut-être »": ("virtual_output", "peut-être"),
+	"le plugin virtuel « peut-être »": ("virtual", "peut-être"),
 }
 
 

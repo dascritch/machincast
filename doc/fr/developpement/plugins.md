@@ -51,8 +51,28 @@ MachinCast l'importe depuis `src/` quand il charge le plugin ; il n'est pas inst
 | `requires` | Tout est facultatif : les plugins demandés et leurs versions, les modules Python importables, les programmes du `PATH`, les tables de la base. |
 | `l10n` | Le nom et la description dans chaque langue de MachinCast. |
 | `virtual_output` | Facultatif, faux par défaut : vrai si le plugin fait quelque chose de l'antenne sans carte son, comme un stream. Activé, il autorise l'entrée « Sortie virtuelle (nom du plugin) » de l'antenne, même avec le service de diffusion ([#822](https://github.com/dascritch/machincast/issues/822)). |
+| `virtual` | Facultatif, faux par défaut : vrai pour un plugin virtuel, voir plus bas ([#374](https://github.com/dascritch/machincast/issues/374)). |
 
 Une clé inconnue est refusée, avec sa raison, comme dans `machincast.toml`.
+
+## Un plugin virtuel : une fonction du cœur
+
+([#374](https://github.com/dascritch/machincast/issues/374), `machincast.plugins.virtual`)
+
+Un plugin virtuel est un répertoire de `plugins/` dont le manifest dit `"virtual": true` : il n'a ni `src/` ni `register`.
+La fonction reste dans le cœur, qui lit l'état du plugin avant de l'offrir : un technicien radio peut ainsi masquer ce dont sa radio n'a pas besoin, pour simplifier l'interface.
+La structure de la base ne change pas, et la documentation de la fonction reste liée à la documentation générale.
+
+```python
+if plugins.active().enabled("feed"):
+	...  # la fonction est offerte
+```
+
+- Un plugin virtuel est désactivé par défaut ; il s'active comme les autres, dans l'onglet « Plugins » ou dans `[plugins] enabled`.
+- Le cœur inscrit ce qui compte les entrées en base du plugin : `virtual.register_usage("feed", compter)`, où `compter(connexion)` rend leur nombre.
+- Tant que des entrées l'utilisent, il ne peut pas être désactivé : sa case reste cochée et grisée, avec la raison.
+- À la migration du schéma (`Machin installation migrate`, `Machin maintenance-db`), un plugin virtuel dont des entrées existent est ajouté à `[plugins] enabled` : une installation existante ne perd aucune fonction.
+- Les points d'extension qu'une fonction du cœur offre pour ces plugins ont un nom générique, pour servir à d'autres plugins.
 
 ## Vérifier qu'il est activable
 
