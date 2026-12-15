@@ -343,6 +343,22 @@ class TabManager:
 		for side in (QTabBar.ButtonPosition.LeftSide, QTabBar.ButtonPosition.RightSide):
 			self.tabs.tabBar().setTabButton(index, side, None)
 
+	def show_calendar(self, calendar: QWidget, title: str, *, shown: bool) -> None:
+		"""L'onglet fixe du calendrier, juste après l'onglet Antenne, n'existe que s'il y a de quoi le remplir : un
+		événement borné dans le temps, ou la demande du menu « Affichage »
+		(https://github.com/dascritch/machincast/issues/882)."""
+		tabs = self.tabs
+		index = tabs.indexOf(calendar)
+		if (shown) and (index < 0):
+			index = tabs.insertTab(1, calendar, icons.icon_of(screen_category(calendar)), title)
+			self.fixed[calendar] = "calendar"
+			self.title_tab(index, title)
+			for side in (QTabBar.ButtonPosition.LeftSide, QTabBar.ButtonPosition.RightSide):
+				tabs.tabBar().setTabButton(index, side, None)
+			self._number_tabs()
+		if (not shown) and (index >= 0):
+			self.remove_tab(index, remembered=False)
+
 	def add_tab(self, screen: QWidget, title: str) -> int:
 		"""Tout onglet s'ajoute par ici, et se retire par _remove_tab : les raccourcis suivent. Il s'ouvre à droite de
 		l'onglet d'où il est ouvert, l'onglet ouvert à cet instant, après ceux déjà ouverts depuis lui, comme dans

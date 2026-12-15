@@ -130,6 +130,11 @@ def offer_refresh(parent: QWidget, text: str) -> bool:
 	return question.clickedButton() is refresh
 
 
+def inform(parent: QWidget, title: str, text: str) -> None:
+	"""Une information, que le bouton « OK » ferme."""
+	QMessageBox.information(parent, title, text)
+
+
 def confirm_creation(parent: QWidget, text: str) -> bool:
 	"""Créer un événement depuis le calendrier ? Rien n'est enregistré avant sa fiche : Entrée crée, Échap annule."""
 	question = QMessageBox(parent)

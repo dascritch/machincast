@@ -104,6 +104,18 @@ def background_programming_exists(connection: Connection) -> bool:
 	)
 
 
+def presence(connection: Connection) -> tuple[bool, bool]:
+	"""Un événement non supprimé existe, et l'un d'eux est borné dans le temps, par un début ou une fin : l'écran
+	vide de l'onglet Antenne et l'onglet Calendrier en dépendent (https://github.com/dascritch/machincast/issues/882)."""
+	with connection.transaction():
+		found = connection.execute(
+			"SELECT count(*) > 0, coalesce(bool_or(starts_at IS NOT NULL OR ends_at IS NOT NULL), false)"
+			" FROM events WHERE deleted_at IS NULL"
+		).fetchone()
+	assert found is not None
+	return bool(found[0]), bool(found[1])
+
+
 def names_like(connection: Connection, name: str) -> list[TupleRow]:
 	"""Les noms des événements non supprimés qui sont ce nom, ou ce nom suivi d'une espace et d'autre chose."""
 	return connection.execute(

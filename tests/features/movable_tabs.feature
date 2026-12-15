@@ -25,6 +25,7 @@ Fonctionnalité: Onglets déplaçables, ouverts à droite de leur onglet d'origi
 		Et la séquence « Un », sans nom public, avec rien
 		Et la séquence « Deux », sans nom public, avec rien
 		Et la séquence « Trois », sans nom public, avec rien
+		Et la grille a un événement borné
 
 	Scénario: Un onglet déplacé change de raccourci
 		Quand la fenêtre de l'interface s'ouvre

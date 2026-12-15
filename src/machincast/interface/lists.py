@@ -43,6 +43,7 @@ from machincast.i18n import _, counted, pgettext
 from machincast.interface import display, groups, preferences
 from machincast.interface.columns import Columns
 from machincast.interface.drop import FileDrop
+from machincast.interface.empty_screen import INVITATIONS, EmptyScreen
 from machincast.interface.intents import ADD, label
 from machincast.interface.next_broadcast import Broadcast, next_broadcasts
 from machincast.interface.queries import lists as queries
@@ -888,6 +889,9 @@ class List(QWidget):
 	"""Ligne ouverte : genre, identifiant et nom de l'élément."""
 	requested_creation = Signal(str)
 	"""Bouton de création cliqué : genre de l'élément à créer."""
+	requested_first = Signal(str, str)
+	"""Bouton de l'invitation d'une liste vide cliqué : genre de l'élément à créer, et son préréglage
+	(https://github.com/dascritch/machincast/issues/882)."""
 	requested_addition = Signal()
 	"""Bouton d'ajout de fichiers cliqué."""
 	dropped_files = Signal(list)
@@ -982,6 +986,12 @@ class List(QWidget):
 		"""Des entrées que la fenêtre ajoute au clic droit sur une ligne : le menu, l'élément et son nom. Celles
 		d'un feed, sa pré-écoute et la coupure de l'antenne par lui (https://github.com/dascritch/machincast/issues/323)."""
 		self.columns.line_menu = lambda position: self.line_menu(self.table.indexAt(position))
+		self.empty: EmptyScreen | None = None
+		"""L'invitation d'une liste vide, qui remplace son tableau ; aucune dans un choix d'éléments ni pour les sonores."""
+		if (actions) and (source.category in INVITATIONS):
+			self.empty = EmptyScreen(INVITATIONS[source.category], self)
+			self.empty.requested.connect(self.requested_first)
+			self.ui.arrangement.addWidget(self.empty)
 		self._count()
 
 	@property
@@ -1051,6 +1061,7 @@ class List(QWidget):
 			self._show_count(self.paged.overall, self.paged.total, self.paged.anomalies)
 			return
 		total = self.model.rowCount()
+		self._show_invitation(empty=(total == 0) and (self.filter_.text() == ""))
 		visible_list = self.proxy.rowCount()
 		# Les lignes en anomalie parmi celles que montre le filtre.
 		anomalies = 0
@@ -1058,6 +1069,15 @@ class List(QWidget):
 			if self.proxy.index(row, 0).data(Qt.ItemDataRole.ToolTipRole):
 				anomalies += 1
 		self._show_count(total, visible_list, anomalies)
+
+	def _show_invitation(self, *, empty: bool) -> None:
+		"""Une liste sans aucun élément montre son invitation, et rien de son tableau
+		(https://github.com/dascritch/machincast/issues/882)."""
+		if self.empty is None:
+			return
+		self.empty.setVisible(empty)
+		for widget in (self.filter_, self.count, self.table, self.ui.new):
+			widget.setVisible(not empty)
 
 	def _show_count(self, total: int, visible_list: int, anomalies: int) -> None:
 		if self.filter_.text() != "":

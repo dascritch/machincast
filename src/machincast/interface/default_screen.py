@@ -38,7 +38,16 @@ from typing import cast
 import psycopg
 from psycopg.rows import TupleRow
 from PySide6.QtCore import QModelIndex, QPersistentModelIndex, QPoint, QRect, Qt, QTimer, Signal
-from PySide6.QtGui import QBrush, QCloseEvent, QColor, QPainter, QPalette, QStandardItem, QStandardItemModel
+from PySide6.QtGui import (
+	QBrush,
+	QCloseEvent,
+	QColor,
+	QPainter,
+	QPalette,
+	QResizeEvent,
+	QStandardItem,
+	QStandardItemModel,
+)
 from PySide6.QtWidgets import (
 	QFormLayout,
 	QLabel,
@@ -63,6 +72,7 @@ from machincast.interface.buffer_gauge import BufferGauge
 from machincast.interface.calendar import long_date
 from machincast.interface.cartouche import Cartouche
 from machincast.interface.columns import Columns
+from machincast.interface.empty_screen import ANTENNA, EmptyScreen
 from machincast.interface.monitor import Monitor, port_name
 from machincast.interface.state import STOP, DisplayedSound, PlaybackState, StateClient
 from machincast.interface.stream_trial import StreamTrial, trial_result
@@ -140,6 +150,9 @@ class DefaultScreen(QWidget):
 	"""L'airplay de l'onglet Antenne a été relu : un nouveau sonore, ou un rafraîchissement."""
 	opened = Signal(str, int, str)
 	"""Fiche demandée : genre, identifiant et nom de l'élément."""
+	requested_first = Signal(str, str)
+	"""Bouton de l'invitation d'une antenne sans événement cliqué : genre de l'élément à créer, et son préréglage
+	(https://github.com/dascritch/machincast/issues/882)."""
 	requested_preview = Signal(int)
 	"""« Pré-écoute… » choisi au clic droit sur une ligne de l'airplay : son sonore
 	(https://github.com/dascritch/machincast/issues/226)."""
@@ -219,6 +232,11 @@ class DefaultScreen(QWidget):
 			expanded=self.ui.sounds_frame.objectName() not in collapsed_list,
 			retain=expandable.retain_in(COLLAPSED_PANELS, expanded_list=False),
 		)
+		self.empty = EmptyScreen(ANTENNA, self)
+		"""L'invitation d'une antenne sans événement, posée sur tout l'onglet (https://github.com/dascritch/machincast/issues/882)."""
+		self.empty.setAutoFillBackground(True)
+		self.empty.requested.connect(self.requested_first)
+		self.empty.setVisible(False)
 		self._coming: tuple[DisplayedSound, ...] = ()
 		"""Les sonores à venir, du prochain au plus lointain, que publie Machin player."""
 		self._plays: list[DisplayedPlay] = []
@@ -716,6 +734,23 @@ class DefaultScreen(QWidget):
 	def _open_bank(self, sound: DisplayedSound | None) -> None:
 		if (sound is not None) and (sound.id_bank is not None):
 			self.opened.emit("bank", sound.id_bank, str(sound.bank))
+
+	def show_empty(self, *, empty: bool) -> None:
+		"""Sans aucun événement, l'invitation prend tout l'onglet, et ce qu'elle cache n'a plus le focus
+		(https://github.com/dascritch/machincast/issues/882)."""
+		self.empty.setVisible(empty)
+		self.empty.raise_()
+		for child in self.findChildren(QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly):
+			if child is not self.empty:
+				child.setEnabled(not empty)
+
+	def content_enabled(self) -> bool:
+		"""L'écran par défaut se montre, au lieu de l'invitation."""
+		return self.ui.sounds_frame.isEnabled()
+
+	def resizeEvent(self, event: QResizeEvent) -> None:
+		super().resizeEvent(event)
+		self.empty.setGeometry(self.rect())
 
 	def _open_cell(self, index: QModelIndex) -> None:
 		"""Un double-clic sur une cellule qui désigne un élément demande sa fiche ; ailleurs, il ne fait rien."""

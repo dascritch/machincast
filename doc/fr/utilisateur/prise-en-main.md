@@ -19,7 +19,7 @@
 
 <img src="../../../src/machincast/interface/machincast.png" width="64" height="64" alt="Icône de MachinCast : un panneau de chantier orange en losange, avec un casque audio noir et les lettres AMR">
 
-**Machin interface** s'ouvre sur une fenêtre à onglets, un par écran. Au lancement : **Antenne**, **Calendrier** (la grille d'antenne, [#307](https://github.com/dascritch/machincast/issues/307)), **Événements**, **Séquences**, **Banques** et **Incidents**. Les listes des **Sonores** et des **Feeds** s'ouvrent à la demande, par le menu **Affichage** : « Ouvrir l'onglet Sonores » et « Ouvrir l'onglet Feeds » ; « Ouvrir l'onglet Grille horaire » ramène le calendrier au premier plan. **Un onglet s'ouvre à droite de celui où l'on est** ([#405](https://github.com/dascritch/machincast/issues/405)) : une fiche à droite de sa liste, la recherche ou une liste à la demande à droite de l'onglet ouvert. Comme dans Firefox, plusieurs fiches ouvertes depuis une même liste se suivent dans l'ordre où on les a ouvertes ; un onglet déjà ouvert revient au premier plan, sans changer de place. **Les onglets se déplacent à la souris**, en les faisant glisser dans la barre, sauf l'onglet **Antenne**, qui reste le premier ; les raccourcis <kbd>Maj</kbd>+<kbd>F1</kbd> à <kbd>Maj</kbd>+<kbd>F12</kbd> et le menu **Onglets** suivent le nouvel ordre. Les onglets ouverts à la demande, et ceux des fiches, se ferment par leur croix ; une liste fermée puis rouverte retrouve son filtre et son tri. **Les onglets ouverts sont retenus** ([#321](https://github.com/dascritch/machincast/issues/321)) : en relançant l'interface, on retrouve ceux qu'on avait laissés, dans leur ordre, fiches et onglets déplacés compris, et l'onglet qui était devant. La fiche d'un élément supprimé depuis, ou une nouvelle fiche jamais enregistrée, ne revient pas. Chaque compte du poste retrouve les siens.
+**Machin interface** s'ouvre sur une fenêtre à onglets, un par écran. Au lancement : **Antenne**, **Calendrier** (la grille d'antenne, [#307](https://github.com/dascritch/machincast/issues/307), seulement si un événement est borné dans le temps, [#882](https://github.com/dascritch/machincast/issues/882)), **Événements**, **Séquences**, **Banques** et **Incidents**. Les listes des **Sonores** et des **Feeds** s'ouvrent à la demande, par le menu **Affichage** : « Ouvrir l'onglet Sonores » et « Ouvrir l'onglet Feeds » ; « Ouvrir l'onglet Grille horaire » ouvre ou ramène le calendrier au premier plan. **Un onglet s'ouvre à droite de celui où l'on est** ([#405](https://github.com/dascritch/machincast/issues/405)) : une fiche à droite de sa liste, la recherche ou une liste à la demande à droite de l'onglet ouvert. Comme dans Firefox, plusieurs fiches ouvertes depuis une même liste se suivent dans l'ordre où on les a ouvertes ; un onglet déjà ouvert revient au premier plan, sans changer de place. **Les onglets se déplacent à la souris**, en les faisant glisser dans la barre, sauf l'onglet **Antenne**, qui reste le premier ; les raccourcis <kbd>Maj</kbd>+<kbd>F1</kbd> à <kbd>Maj</kbd>+<kbd>F12</kbd> et le menu **Onglets** suivent le nouvel ordre. Les onglets ouverts à la demande, et ceux des fiches, se ferment par leur croix ; une liste fermée puis rouverte retrouve son filtre et son tri. **Les onglets ouverts sont retenus** ([#321](https://github.com/dascritch/machincast/issues/321)) : en relançant l'interface, on retrouve ceux qu'on avait laissés, dans leur ordre, fiches et onglets déplacés compris, et l'onglet qui était devant. La fiche d'un élément supprimé depuis, ou une nouvelle fiche jamais enregistrée, ne revient pas. Chaque compte du poste retrouve les siens.
 
 **Retour à l'onglet où l'on était** ([#632](https://github.com/dascritch/machincast/issues/632)) : fermer l'onglet ouvert, ou enregistrer une fiche qui se ferme, ramène à l'onglet montré juste avant, la liste ou le calendrier d'où la fiche a été ouverte par exemple.
 
@@ -57,6 +57,25 @@ S'il en manque, la fenêtre **Pour bien démarrer** les propose, chacun coché :
 - **Ne plus proposer au lancement** éteint la fenêtre ; elle se rallume dans les [préférences](#préférences). Sans elle, l'interface recrée au lancement un fil musical vide s'il n'en existe aucun, et le dit dans la barre d'état.
 
 Après la suppression ou l'enregistrement d'un événement, l'interface recrée toujours un fil musical s'il n'en reste aucun.
+
+## Écrans vides
+
+Tant qu'aucun élément d'un genre n'existe, son onglet explique à quoi il sert, au lieu d'un tableau vide ([#882](https://github.com/dascritch/machincast/issues/882)).
+Le texte et les boutons sont au milieu de l'onglet ; chaque bouton crée le premier élément, dans une fiche que l'on enregistre ou non.
+
+| Onglet | Ce qu'il propose |
+| --- | --- |
+| Antenne, sans aucun événement | ➕ Créer un premier événement pour la programmation continue (un fil musical) ; ➕ Créer une banque de sonores. |
+| Événements, sans aucun | ➕ La programmation continue (un fil musical) ; ➕ Une émission régulière (la prochaine heure pleine, chaque semaine ce jour-là) ; ➕ Un événement vierge. |
+| Banques, sans aucune | ➕ Créer une banque. |
+| Séquences, sans aucune | ➕ Créer une séquence. |
+| Feeds, sans aucun | ➕ Créer un feed. |
+
+Ils disparaissent dès que le genre a un élément, à la relecture de l'onglet (<kbd>F5</kbd>) ; un filtre qui ne trouve rien garde le tableau.
+Au lancement, [Pour bien démarrer](#pour-bien-démarrer) crée un fil musical : ces écrans se voient donc après « Plus tard », ou quand la fenêtre est éteinte et le fil musical supprimé.
+
+L'onglet **Calendrier** n'existe qu'une fois un événement créé avec un début ou une fin.
+Avant, **Affichage** › **Ouvrir l'onglet Grille horaire** l'ouvre, avec ce message : « Bienvenue dans la grille horaire de vos événements. Cliquez un horaire pour créer un événement. »
 
 ## Connexions à distance
 
@@ -162,7 +181,7 @@ Une fonction pas encore écrite a déjà son entrée, grisée : son infobulle do
 | Fichier | Quitter | Ferme l'interface, aussi par <kbd>Ctrl</kbd>+<kbd>Q</kbd>, le raccourci standard du bureau ([#854](https://github.com/dascritch/machincast/issues/854)). Demande d'abord quoi faire des fiches modifiées. La diffusion, elle, continue. |
 | Affichage | Rechercher… | Ouvre une nouvelle recherche, aussi par <kbd>Ctrl</kbd>+<kbd>F</kbd> ([Rechercher](#rechercher)). |
 | Affichage | Ouvrir l'onglet Sonores, Ouvrir l'onglet Feeds | Ouvrent ces listes, ou les ramènent au premier plan ([Listes](listes.md#listes)). |
-| Affichage | Ouvrir l'onglet Grille horaire | Ramène au premier plan le calendrier, toujours ouvert après l'onglet Antenne ([Calendrier](grille.md#calendrier)). |
+| Affichage | Ouvrir l'onglet Grille horaire | Ouvre le calendrier, ou le ramène au premier plan, après l'onglet Antenne ([Calendrier](grille.md#calendrier)) : sans événement borné, une fenêtre explique la grille ([#882](https://github.com/dascritch/machincast/issues/882)). |
 | Affichage | Ouvrir l'onglet Simulation | Ouvre la simulation ([Simulation](grille.md#simulation)). |
 | Affichage | Ouvrir l'onglet Airplay | Ouvre l'historique de diffusion, réglable et exportable ([Onglet Airplay](#onglet-airplay)). |
 | Affichage | Ouvrir l'onglet API | Ouvre les comptes de l'intranet et de l'API ([#537](https://github.com/dascritch/machincast/issues/537)) : les créer, changer leur rôle et leur mot de passe, les désactiver, les supprimer, voir et couper leurs sessions ([Comptes de l'intranet](../administration/configuration.md#comptes-de-lintranet)). |

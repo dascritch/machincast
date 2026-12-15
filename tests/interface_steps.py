@@ -379,6 +379,9 @@ def _replace_choices(interface: Context) -> None:
 	monkeypatch.setattr(dialogs, "show_version", show_version)
 	monkeypatch.setattr(dialogs, "show_news", lambda _parent, news: interface.shown_news.append(news))
 	monkeypatch.setattr(
+		dialogs, "inform", lambda _parent, title, text: interface.questions.append(f"information : {title} : {text}")
+	)
+	monkeypatch.setattr(
 		dialogs, "warn_not_started", lambda _parent, text, journal: interface.not_started.append((text, journal))
 	)
 
@@ -850,6 +853,16 @@ def events(empty_database: Connection, datatable: list[list[str]]) -> None:
 				day_list,
 			),
 		)
+
+
+@given("la grille a un événement borné")
+def bounded_event(empty_database: Connection) -> None:
+	"""Un événement avec un début et une fin : l'onglet Calendrier existe dès l'ouverture de la fenêtre
+	(https://github.com/dascritch/machincast/issues/882)."""
+	empty_database.execute(
+		"INSERT INTO events (internal_name, priority, starts_at, ends_at) VALUES ('Grille de test', 'show', %s, %s)",
+		(date_or_none("2030-01-01 07:00"), date_or_none("2030-01-01 08:00")),
+	)
 
 
 HISTORY_CATEGORIES = {

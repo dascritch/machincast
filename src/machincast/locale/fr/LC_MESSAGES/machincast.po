@@ -4233,6 +4233,113 @@ msgstr "{duration} : plus court que le minimum de {name}, {duration2}."
 msgid "{duration}: longer than the maximum of {name}, {duration2}."
 msgstr "{duration} : plus long que le maximum de {name}, {duration2}."
 
+#: machincast/interface/empty_screen.py
+msgid ""
+"To start building your antenna, you need at least one continuous "
+"programming thread, and probably a bank of sounds."
+msgstr ""
+"Pour commencer à construire votre antenne, il vous faut au moins un fil de "
+"programmation continu, et probablement une banque de sonores."
+
+#: machincast/interface/empty_screen.py
+msgid "Where do you want to start?"
+msgstr "Par où souhaitez-vous commencer ?"
+
+#: machincast/interface/empty_screen.py
+msgid ""
+"Here, you manage the events of your antenna. Your programming outside "
+"shows, the regular shows, the special events and the handling of technical "
+"incidents."
+msgstr ""
+"Ici, vous gérez les événements de votre antenne. Votre programmation hors "
+"émissions, les émissions régulières, les événements spéciaux et les "
+"gestions d'incidents techniques."
+
+#: machincast/interface/empty_screen.py
+msgid "What do you want to create first?"
+msgstr "Que souhaitez-vous créer en premier ?"
+
+#: machincast/interface/empty_screen.py
+msgid ""
+"Here, you manage the banks of sounds. A bank draws, randomly or not, in a "
+"group of sounds, usually placed in a directory."
+msgstr ""
+"Ici, vous gérez les banques de sonores. Une banque permet de piocher "
+"aléatoirement ou non dans un groupe de sonores, en général placés dans un "
+"répertoire."
+
+#: machincast/interface/empty_screen.py
+msgid ""
+"When you call a bank in an event or a sequence, a single sound is broadcast."
+msgstr ""
+"Quand vous appelez une banque dans un événement ou une séquence, un seul "
+"sonore est diffusé."
+
+#: machincast/interface/empty_screen.py
+msgid "To start, create at least one bank for your continuous programming."
+msgstr ""
+"Pour commencer, créez au moins une banque pour votre programmation continue."
+
+#: machincast/interface/empty_screen.py
+msgid ""
+"Here, you manage the sequences, which build recurring and complex "
+"programming elements with sounds and banks. For example to chain a radio "
+"station identifier, then a partnership, then a show trailer."
+msgstr ""
+"Ici, vous gérez les séquences, qui permettent de construire des éléments de "
+"programmation récurrents et complexes avec des sonores et des banques. Par "
+"exemple pour enchaîner un identifiant de station radio, puis un "
+"partenariat, puis une bande-annonce d'émission."
+
+#: machincast/interface/empty_screen.py
+msgid "If the feature interests you, start by creating a sequence."
+msgstr ""
+"Si la fonctionnalité vous intéresse, commencez par créer une séquence."
+
+#: machincast/interface/empty_screen.py
+msgid ""
+"Here, you manage the insertion of external feeds, as streaming or as sound "
+"card inputs."
+msgstr ""
+"Ici, vous gérez l'insertion de feeds externes, sous forme de streaming ou "
+"d'entrées par la carte son."
+
+#: machincast/interface/empty_screen.py
+msgid "If the feature interests you, start by creating a feed."
+msgstr "Si la fonctionnalité vous intéresse, commencez par créer un feed."
+
+#: machincast/interface/empty_screen.py
+msgid "Create a first event for the continuous programming"
+msgstr "Créer un premier événement pour la programmation continue"
+
+#: machincast/interface/empty_screen.py
+msgid "Create a bank of sounds"
+msgstr "Créer une banque de sonores"
+
+#: machincast/interface/empty_screen.py
+msgid "The continuous programming"
+msgstr "La programmation continue"
+
+#: machincast/interface/empty_screen.py
+msgid "A regular show"
+msgstr "Une émission régulière"
+
+#: machincast/interface/empty_screen.py
+msgid "A blank event"
+msgstr "Un événement vierge"
+
+#: machincast/interface/empty_screen.py
+msgid "Create a bank"
+msgstr "Créer une banque"
+
+#: machincast/interface/empty_screen.py
+msgid "Create a sequence"
+msgstr "Créer une séquence"
+
+#: machincast/interface/empty_screen.py
+msgid "Create a feed"
+msgstr "Créer un feed"
+
 #: machincast/interface/error.py
 msgid "MachinCast: database unreachable"
 msgstr "MachinCast : base de données injoignable"
@@ -5696,6 +5803,7 @@ msgid "New sequence"
 msgstr "Nouvelle séquence"
 
 #: machincast/interface/lists.py
+#: machincast/interface/window.py
 msgid "events"
 msgstr "événements"
 
@@ -5805,6 +5913,7 @@ msgid "plugin “{plugin}”: notes on the events are expected"
 msgstr "plugin « {plugin} » : des notes sur les événements sont attendues"
 
 #: machincast/interface/lists.py
+#: machincast/interface/window.py
 #, python-brace-format
 msgid "unreadable list of {plural}: {error}"
 msgstr "liste des {plural} illisible : {error}"
@@ -7587,6 +7696,13 @@ msgstr "Ta&bleau"
 #: machincast/interface/window.py
 msgid "Output monitor…"
 msgstr "Moniteur de la sortie…"
+
+#: machincast/interface/window.py
+msgid ""
+"Welcome to the time grid of your events. Click a time to create an event."
+msgstr ""
+"Bienvenue dans la grille horaire de vos événements. Cliquez un horaire pour "
+"créer un événement."
 
 #: machincast/interface/window.py
 msgid "Simulation"

@@ -22,6 +22,7 @@ Fonctionnalité: Fiche d'un sonore
 			| max_plays       | 12                                                         |
 			| broadcast_start | 2026-10-01 00:00                                           |
 			| edited_fields   | {title}                                                    |
+		Et la grille a un événement borné
 
 	# ─── Ouverture ─────────────────────────────────────────────
 

@@ -14,6 +14,7 @@ Fonctionnalité: Icônes des genres, uniformes dans toute l'interface
 
 	Contexte:
 		Étant donné l'horloge de l'interface au « 2026-10-21 09:00:00 »
+		Et la grille a un événement borné
 
 	Plan du scénario: Chaque icône est monochrome, de la couleur du texte du thème
 		Alors l'icône « <genre> », dessinée en <couleur>, n'a que cette couleur, et se voit à 16, 24, 32 et 48 pixels
