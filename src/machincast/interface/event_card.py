@@ -59,7 +59,7 @@ from machincast import blank_cards
 from machincast.clock import Clock
 from machincast.conformation import conform
 from machincast.i18n import _, date_and_hour
-from machincast.interface import background_programming, display, preferences
+from machincast.interface import background_programming, display, preferences, public_title
 from machincast.interface.calendar import day_and_month, long_date
 from machincast.interface.card import ORANGE, Card, CardSection, Connection, Refusal, card_point, rank_of
 from machincast.interface.items import CATEGORY, FEED, ITEM, Buttons, ItemList
@@ -163,6 +163,7 @@ class EventCard(Card):
 		self.ui = Ui_EventCard()
 		self.ui.setupUi(self)
 		ui = self.ui
+		public_title.conceal(ui.form, ui.public_name, ui.hiding)
 		self.plug(ui.save, ui.cancel, ui.delete, ui.message, ui.duplicate)
 		self._build_session_announcement()
 		for _value, text in PRIORITIES:

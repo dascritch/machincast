@@ -1,0 +1,14 @@
+{
+	"name": "public_title",
+	"version": "0.1.0",
+	"description": "Change the artist and title shown to the public according to the situation: the hiding choice and the public name",
+	"machincast": ">=0.9",
+	"binaries": ["Machin_interface"],
+	"virtual": true,
+	"l10n": {
+		"fr": {
+			"name": "Titrage public",
+			"description": "Modifier les indications d'artiste et de titre d'émission selon la situation : le masquage et le nom public"
+		}
+	}
+}

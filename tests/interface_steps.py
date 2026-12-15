@@ -138,6 +138,9 @@ class Context:
 	api_plugin: bool = True
 	"""Le plugin virtuel « api » est activé (https://github.com/dascritch/machincast/issues/374) ; ceux du plugin, dans
 	plugins/api/tests, le désactivent."""
+	public_title_plugin: bool = True
+	"""Le plugin virtuel « public_title » est activé (https://github.com/dascritch/machincast/issues/374) ; ceux du
+	plugin, dans plugins/public_title/tests, le désactivent."""
 	simulation_plugin: bool = True
 	"""Le plugin virtuel « simulation » est activé (https://github.com/dascritch/machincast/issues/374) ; ceux du plugin,
 	dans plugins/simulation/tests, le désactivent."""
@@ -973,6 +976,7 @@ def open_window(interface: Context, qtbot: QtBot, with_configuration: bool = Tru
 		("feed", interface.feed_plugin),
 		("api", interface.api_plugin),
 		("simulation", interface.simulation_plugin),
+		("public_title", interface.public_title_plugin),
 	):
 		if active:
 			# Dans les plugins déjà chargés du scénario, sans les remplacer.
