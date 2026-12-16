@@ -5,13 +5,11 @@ scénario présélectionne des plugins, que sa page liste ; les pages suivantes 
 viennent avec les scénarios qui les demandent. « Sauter l'installation » n'écrit rien.
 """
 
-from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-	QButtonGroup,
 	QCheckBox,
 	QComboBox,
 	QFileDialog,
@@ -22,7 +20,6 @@ from PySide6.QtWidgets import (
 	QListWidget,
 	QListWidgetItem,
 	QPushButton,
-	QRadioButton,
 	QTreeWidget,
 	QTreeWidgetItem,
 	QVBoxLayout,
@@ -38,7 +35,7 @@ from machincast.i18n import _
 from machincast.interface.language_page import choices as language_choices
 from machincast.interface.sound_cards import SoundCards
 from machincast.prepare.choices import Choices, selected
-from machincast.prepare.recovery import Gap, Outcome, RecoveryError, Resumption
+from machincast.prepare.recovery import Outcome, RecoveryError, Resumption
 from machincast.prepare.scenarios import OPTIONS, RECOVERED, SCENARIOS, SKIP, STATION_ID, Scenario
 from machincast.service import ABSENT, ServiceState
 
@@ -51,9 +48,7 @@ PAGE_SOUNDS = 7
 ne montre que celles dont le scénario a besoin, dans cet ordre, après la page du scénario."""
 PAGE_RESUME = 8
 PAGE_RECAP = 9
-PAGE_GAPS = 10
-"""Les pages de la reprise d'activité, après la langue : les fichiers à reprendre, le bilan de la reprise et les
-répertoires de banques qui manquent."""
+"""Les pages de la reprise d'activité, après la langue : les fichiers à reprendre, et le bilan de la reprise."""
 
 
 @dataclass(frozen=True)
@@ -279,12 +274,7 @@ class DirectoryPage(QWizardPage):
 		field = QLineEdit(self)
 		field.textChanged.connect(self.completeChanged)
 		field.textChanged.connect(self._warn)
-		browse = QPushButton(_("Browse…"), self)
-		browse.clicked.connect(lambda: self._browse(field))
-		row = QHBoxLayout()
-		row.addWidget(field)
-		row.addWidget(browse)
-		self.form.addRow(bank, row)
+		self.form.addRow(bank, browse_row(field, self, folder=True))
 		return field
 
 	def isComplete(self) -> bool:
@@ -311,9 +301,23 @@ class DirectoryPage(QWizardPage):
 	def directories(self) -> tuple[str, ...]:
 		return tuple(field.text().strip() for field in self.fields)
 
-	def _browse(self, field: QLineEdit) -> None:
-		chosen = QFileDialog.getExistingDirectory(self, _("Directory of the sounds"), field.text())
+
+def browse_row(field: QLineEdit, parent: QWidget, *, folder: bool) -> QHBoxLayout:
+	"""Un champ de saisie d'un chemin, et son bouton « Parcourir… » : un répertoire, ou un fichier existant."""
+
+	def browse() -> None:
+		if folder:
+			chosen = QFileDialog.getExistingDirectory(parent, _("Directory of the sounds"), field.text())
+		else:
+			chosen, _filter = QFileDialog.getOpenFileName(parent, _("File to resume"), field.text())
 		field.setText((chosen) or (field.text()))
+
+	button = QPushButton(_("Browse…"), parent)
+	button.clicked.connect(browse)
+	row = QHBoxLayout()
+	row.addWidget(field)
+	row.addWidget(button)
+	return row
 
 
 class ResumePage(QWizardPage):
@@ -330,65 +334,40 @@ class ResumePage(QWizardPage):
 		self.error = QLabel(self)
 		self.error.setObjectName("resume_error")
 		self.error.setWordWrap(True)
-		form = QFormLayout()
-		form.addRow(_("Configuration file (machincast.toml)"), self._row(self.parameters))
-		form.addRow(_("Backup of the database (.dump)"), self._row(self.dump))
-		layout = QVBoxLayout(self)
-		layout.addLayout(form)
-		layout.addWidget(self.error)
+		form = QFormLayout(self)
+		for caption, field in (
+			(_("Configuration file (machincast.toml)"), self.parameters),
+			(_("Backup of the database (.dump)"), self.dump),
+		):
+			field.textChanged.connect(self.completeChanged)
+			form.addRow(caption, browse_row(field, self, folder=False))
+		form.addRow(self.error)
 
-	def _row(self, field: QLineEdit) -> QHBoxLayout:
-		field.textChanged.connect(self.completeChanged)
-		browse = QPushButton(_("Browse…"), self)
-		browse.clicked.connect(lambda: self._browse(field))
-		row = QHBoxLayout()
-		row.addWidget(field)
-		row.addWidget(browse)
-		return row
-
-	def _browse(self, field: QLineEdit) -> None:
-		chosen, _filter = QFileDialog.getOpenFileName(self, _("File to resume"), field.text())
-		field.setText((chosen) or (field.text()))
-
-	def wanted(self) -> bool:
-		return bool(self.parameters.text().strip() or self.dump.text().strip())
+	def files(self) -> list[str]:
+		return [self.parameters.text().strip(), self.dump.text().strip()]
 
 	def isComplete(self) -> bool:
-		files = (self.parameters.text().strip(), self.dump.text().strip())
-		return (not self.wanted()) or all(Path(file).is_file() for file in files)
+		return (not any(self.files())) or all(Path(file).is_file() for file in self.files())
 
 	def validatePage(self) -> bool:
 		wizard = self.wizard()
 		assert isinstance(wizard, PrepareWizard)
 		wizard.outcome = None
-		if not self.wanted():
+		if not any(self.files()):
 			return True
 		try:
-			wizard.outcome = self.resumption.run(Path(self.parameters.text().strip()), Path(self.dump.text().strip()))
+			wizard.resume(self.resumption.run(*[Path(file) for file in self.files()]))
 		except RecoveryError as error:
 			self.error.setText(str(error))
 			return False
 		self.error.setText("")
-		wizard.setup = replace(
-			wizard.setup,
-			enabled=wizard.outcome.configuration.plugins.enabled,
-			output=wizard.outcome.configuration.audio.output,
-			on_air=wizard.outcome.configuration.audio.device,
-			preview=wizard.outcome.configuration.audio.preview,
-		)
-		wizard.plugins_page.offer(wizard.setup.plugins)
 		return True
 
 
-CONTINUE = "continue"
-RETRY = "retry"
-BLANK = "blank"
-INTERRUPT = "interrupt"
-
-
 class RecapPage(QWizardPage):
-	"""Ce que la reprise a installé, et quatre suites : continuer, reprendre d'une autre sauvegarde, repartir d'un cas
-	d'usage vierge, ou interrompre l'installation."""
+	"""Ce que la reprise a installé : la radio, les mots de passe perdus, les événements récurrents, les banques et leurs
+	répertoires manquants. Suivant continue, Précédent reprend d'une autre sauvegarde, Annuler interrompt ; le bouton
+	repart d'un cas d'usage vierge."""
 
 	def __init__(self, resumption: Resumption, parent: QWidget | None = None) -> None:
 		super().__init__(parent)
@@ -399,22 +378,11 @@ class RecapPage(QWizardPage):
 		self.summary.setWordWrap(True)
 		self.tree = QTreeWidget(self)
 		self.tree.setHeaderHidden(True)
+		blank = QPushButton(_("Start again with a blank use case"), self)
+		blank.clicked.connect(self._blank)
 		layout = QVBoxLayout(self)
-		layout.addWidget(self.summary)
-		layout.addWidget(self.tree)
-		self.options: dict[str, QRadioButton] = {}
-		group = QButtonGroup(self)
-		for key, text in (
-			(CONTINUE, _("Continue with this installation")),
-			(RETRY, _("Try again with another backup")),
-			(BLANK, _("Start again with a blank use case")),
-			(INTERRUPT, _("Interrupt the installation")),
-		):
-			button = QRadioButton(text, self)
-			group.addButton(button)
-			layout.addWidget(button)
-			self.options[key] = button
-		self.options[CONTINUE].setChecked(True)
+		for widget in (self.summary, self.tree, blank):
+			layout.addWidget(widget)
 
 	def initializePage(self) -> None:
 		wizard = self.wizard()
@@ -428,77 +396,33 @@ class RecapPage(QWizardPage):
 			)
 		self.summary.setText("\n".join(lines))
 		self.tree.clear()
-		events = QTreeWidgetItem(self.tree, [_("Recurring events: {count}").format(count=len(recap.events))])
-		for name in recap.events:
-			QTreeWidgetItem(events, [name])
-		banks = QTreeWidgetItem(self.tree, [_("Banks: {count}").format(count=len(recap.banks))])
-		for name, sounds in recap.banks:
-			QTreeWidgetItem(banks, [_("{name}: {sounds} usable sounds").format(name=name, sounds=sounds)])
+		branches = (
+			(_("Recurring events: {count}"), recap.events),
+			(
+				_("Banks: {count}"),
+				tuple(_("{name}: {sounds} usable sounds").format(name=n, sounds=c) for n, c in recap.banks),
+			),
+			(
+				_("Directories with sounds not found: {count}"),
+				tuple(
+					_("{bank}: {directory}, {missing} sounds").format(
+						bank=g.bank, directory=g.directory, missing=g.missing
+					)
+					for g in wizard.outcome.gaps
+				),
+			),
+		)
+		for title, names in branches:
+			item = QTreeWidgetItem(self.tree, [title.format(count=len(names))])
+			for name in names:
+				QTreeWidgetItem(item, [name])
 
-	def chosen(self) -> str:
-		return next(key for key, button in self.options.items() if button.isChecked())
-
-	def validatePage(self) -> bool:
+	def _blank(self) -> None:
 		wizard = self.wizard()
 		assert isinstance(wizard, PrepareWizard)
-		chosen = self.chosen()
-		if chosen == INTERRUPT:
-			wizard.reject()
-			return False
-		if chosen in (RETRY, BLANK):
-			wizard.outcome = None
-		if chosen == BLANK:
-			self.resumption.start_over()
-		return True
-
-
-class GapsPage(QWizardPage):
-	"""Les répertoires des banques qui manquent sur le disque, ou sans certains de leurs sonores ; chacun peut être
-	donné à une autre place, que la base retient : jamais un fichier n'est touché. La page ne bloque pas."""
-
-	def __init__(self, resumption: Resumption, parent: QWidget | None = None) -> None:
-		super().__init__(parent)
-		self.resumption = resumption
-		self.setTitle(_("Directories of the banks not found"))
-		self.gaps: tuple[Gap, ...] = ()
-		self.fields: list[QLineEdit] = []
-		self.form = QFormLayout()
-		layout = QVBoxLayout(self)
-		layout.addLayout(self.form)
-
-	def initializePage(self) -> None:
-		wizard = self.wizard()
-		assert isinstance(wizard, PrepareWizard)
-		assert wizard.outcome is not None
-		self.gaps = wizard.outcome.gaps
-		while self.form.rowCount():
-			self.form.removeRow(0)
-		self.fields = [self._row(gap) for gap in self.gaps]
-
-	def _row(self, gap: Gap) -> QLineEdit:
-		field = QLineEdit(gap.directory, self)
-		browse = QPushButton(_("Browse…"), self)
-		browse.clicked.connect(lambda: self._browse(field))
-		row = QHBoxLayout()
-		row.addWidget(field)
-		row.addWidget(browse)
-		if gap.absent:
-			text = _("{bank}: directory not found, {missing} sounds").format(bank=gap.bank, missing=gap.missing)
-		else:
-			text = _("{bank}: {missing} sounds not found").format(bank=gap.bank, missing=gap.missing)
-		self.form.addRow(text, row)
-		return field
-
-	def _browse(self, field: QLineEdit) -> None:
-		chosen = QFileDialog.getExistingDirectory(self, _("Directory of the sounds"), field.text())
-		field.setText((chosen) or (field.text()))
-
-	def validatePage(self) -> bool:
-		for gap, field in zip(self.gaps, self.fields, strict=True):
-			new = field.text().strip()
-			if (new) and (new != gap.directory):
-				self.resumption.relocate(gap.directory, new)
-		return True
+		self.resumption.start_over()
+		wizard.outcome = None
+		wizard.next()
 
 
 class PrepareWizard(QWizard):
@@ -535,7 +459,6 @@ class PrepareWizard(QWizard):
 		if self.setup.resumption is not None:
 			self.setPage(PAGE_RESUME, ResumePage(self.setup.resumption))
 			self.setPage(PAGE_RECAP, RecapPage(self.setup.resumption))
-			self.setPage(PAGE_GAPS, GapsPage(self.setup.resumption))
 
 	def scenario(self) -> Scenario:
 		"""Le scénario choisi ; celui de la reprise une fois la base reprise."""
@@ -544,52 +467,30 @@ class PrepareWizard(QWizard):
 		return self.scenario_page.scenario()
 
 	def nextId(self) -> int:
-		"""Après la page du scénario : la première des pages dont le scénario a besoin, après la page en cours. Les pages
-		de la reprise se suivent à part."""
+		"""Après la langue : la reprise, si elle est proposée. Après la page du scénario : la première des pages dont le
+		scénario a besoin, après la page en cours. Une reprise sans bilan, ou un cas vierge, va au nom de la radio."""
 		current = self.currentId()
-		if (current < PAGE_OPTIONS - 1) or (current >= PAGE_RESUME):
-			return self._resumption_next(current)
-		return self._after(current)
-
-	def _resumption_next(self, current: int) -> int:
-		"""La page qui suit la langue, le nom ou une page de la reprise."""
-		following: dict[int, Callable[[], int]] = {
-			0: self._after_language,
-			1: lambda: 2,
-			PAGE_RESUME: self._after_resume,
-			PAGE_RECAP: self._after_recap,
-			PAGE_GAPS: lambda: self._after(PAGE_DIRECTORIES),
-		}
-		return following[current]()
-
-	def _after_language(self) -> int:
-		if self.setup.resumption is not None:
+		if (current == 0) and (self.setup.resumption is not None):
 			return PAGE_RESUME
-		return 1
-
-	def _after_resume(self) -> int:
-		if self.outcome is not None:
+		if (current == PAGE_RESUME) and (self.outcome is not None):
 			return PAGE_RECAP
-		return 1
+		if (current >= PAGE_RESUME) and (self.outcome is None):
+			return 1
+		if current < PAGE_OPTIONS - 1:
+			return current + 1
+		return self._after(min(current, PAGE_DIRECTORIES))
 
-	def _after_recap(self) -> int:
-		"""Le bilan : ses suites sont la reprise d'une autre sauvegarde, le nom de la radio d'un cas vierge, les
-		répertoires manquants ou la suite de l'assistant."""
-		if self.outcome is None:
-			return self._after_discarded()
-		if self.outcome.gaps:
-			return PAGE_GAPS
-		return self._after(PAGE_DIRECTORIES)
-
-	def _after_discarded(self) -> int:
-		if self.recap_page().chosen() == RETRY:
-			return PAGE_RESUME
-		return 1
-
-	def recap_page(self) -> RecapPage:
-		page = self.page(PAGE_RECAP)
-		assert isinstance(page, RecapPage)
-		return page
+	def resume(self, outcome: Outcome) -> None:
+		"""La base reprise : ses plugins activés et ses sorties son remplacent ceux du poste."""
+		configuration = outcome.configuration
+		self.outcome = outcome
+		self.setup = replace(
+			self.setup,
+			enabled=configuration.plugins.enabled,
+			output=configuration.audio.output,
+			on_air=configuration.audio.device,
+			preview=configuration.audio.preview,
+		)
 
 	def _after(self, current: int) -> int:
 		scenario = self.scenario()

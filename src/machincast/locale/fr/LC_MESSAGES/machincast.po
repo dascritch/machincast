@@ -9504,6 +9504,10 @@ msgid "Ambiance"
 msgstr "Ambiance"
 
 #: machincast/prepare/wizard.py
+msgid "Browse…"
+msgstr "Parcourir…"
+
+#: machincast/prepare/wizard.py
 msgid "Language of the installation"
 msgstr "Langue de l'installation"
 
@@ -9540,20 +9544,32 @@ msgid "Directory of the sounds of each bank"
 msgstr "Répertoire des sonores de chaque banque"
 
 #: machincast/prepare/wizard.py
-msgid "Browse…"
-msgstr "Parcourir…"
-
-#: machincast/prepare/wizard.py
-msgid "Directory of the sounds"
-msgstr "Répertoire des sonores"
-
-#: machincast/prepare/wizard.py
 msgid "Resume a previous installation"
 msgstr "Reprendre une installation précédente"
 
 #: machincast/prepare/wizard.py
 msgid "Leave both empty to start a new installation."
 msgstr "Laissez les deux vides pour démarrer une installation neuve."
+
+#: machincast/prepare/wizard.py
+msgid "What has been resumed"
+msgstr "Ce qui a été repris"
+
+#: machincast/prepare/wizard.py
+msgid "Start again with a blank use case"
+msgstr "Repartir d'un cas d'usage vierge"
+
+#: machincast/prepare/wizard.py
+msgid "Machin prepare"
+msgstr "Machin prepare"
+
+#: machincast/prepare/wizard.py
+msgid "Directory of the sounds"
+msgstr "Répertoire des sonores"
+
+#: machincast/prepare/wizard.py
+msgid "File to resume"
+msgstr "Fichier à reprendre"
 
 #: machincast/prepare/wizard.py
 msgid "Configuration file (machincast.toml)"
@@ -9564,44 +9580,27 @@ msgid "Backup of the database (.dump)"
 msgstr "Sauvegarde de la base (.dump)"
 
 #: machincast/prepare/wizard.py
-msgid "File to resume"
-msgstr "Fichier à reprendre"
-
-#: machincast/prepare/wizard.py
-msgid "What has been resumed"
-msgstr "Ce qui a été repris"
-
-#: machincast/prepare/wizard.py
-msgid "Directories of the banks not found"
-msgstr "Répertoires de banques introuvables"
-
-#: machincast/prepare/wizard.py
-msgid "Machin prepare"
-msgstr "Machin prepare"
-
-#: machincast/prepare/wizard.py
-msgid "Continue with this installation"
-msgstr "Continuer avec cette installation"
-
-#: machincast/prepare/wizard.py
-msgid "Try again with another backup"
-msgstr "Réessayer avec une autre sauvegarde"
-
-#: machincast/prepare/wizard.py
-msgid "Start again with a blank use case"
-msgstr "Repartir d'un cas d'usage vierge"
-
-#: machincast/prepare/wizard.py
-msgid "Interrupt the installation"
-msgstr "Interrompre l'installation"
-
-#: machincast/prepare/wizard.py
 msgid ""
 "The passwords could not be recovered: the key of the configuration file "
 "does not open them."
 msgstr ""
 "Les mots de passe n'ont pas pu être retrouvés : la clé du fichier de "
 "configuration ne les ouvre pas."
+
+#: machincast/prepare/wizard.py
+#, python-brace-format
+msgid "Recurring events: {count}"
+msgstr "Événements récurrents : {count}"
+
+#: machincast/prepare/wizard.py
+#, python-brace-format
+msgid "Banks: {count}"
+msgstr "Banques : {count}"
+
+#: machincast/prepare/wizard.py
+#, python-brace-format
+msgid "Directories with sounds not found: {count}"
+msgstr "Répertoires dont des sonores sont introuvables : {count}"
 
 #: machincast/prepare/wizard.py
 #, python-brace-format
@@ -9623,33 +9622,18 @@ msgstr "Nom de la radio : {name}"
 
 #: machincast/prepare/wizard.py
 #, python-brace-format
-msgid "{bank}: directory not found, {missing} sounds"
-msgstr "{bank} : répertoire introuvable, {missing} sonores"
-
-#: machincast/prepare/wizard.py
-#, python-brace-format
-msgid "{bank}: {missing} sounds not found"
-msgstr "{bank} : {missing} sonores introuvables"
-
-#: machincast/prepare/wizard.py
-#, python-brace-format
 msgid "Preselected plugins: {list}"
 msgstr "Plugins présélectionnés : {list}"
 
 #: machincast/prepare/wizard.py
 #, python-brace-format
-msgid "Recurring events: {count}"
-msgstr "Événements récurrents : {count}"
-
-#: machincast/prepare/wizard.py
-#, python-brace-format
-msgid "Banks: {count}"
-msgstr "Banques : {count}"
-
-#: machincast/prepare/wizard.py
-#, python-brace-format
 msgid "{name}: {sounds} usable sounds"
 msgstr "{name} : {sounds} sonores exploitables"
+
+#: machincast/prepare/wizard.py
+#, python-brace-format
+msgid "{bank}: {directory}, {missing} sounds"
+msgstr "{bank} : {directory}, {missing} sonores"
 
 #: machincast/programs.py
 msgid "trial broadcast"

@@ -7,7 +7,7 @@ un fichier sonore. Le [database] de l'installation reste celui du poste, que le 
 autre. start_over vide la base et la remet à neuf, pour un cas d'usage vierge, ou pour --reset.
 """
 
-import logging
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -21,8 +21,6 @@ from machincast.database import Role, apply_migrations, open_connection, url_yoy
 from machincast.prepare import queries
 from machincast.shared import parameters
 
-log = logging.getLogger(__name__)
-
 
 class RecoveryError(Exception):
 	"""Ce que la reprise n'a pas pu faire, dit pour l'installateur."""
@@ -30,13 +28,11 @@ class RecoveryError(Exception):
 
 @dataclass(frozen=True)
 class Gap:
-	"""Un répertoire de banque qui manque, ou dont des sonores actifs manquent ; missing est le nombre de ceux-là."""
+	"""Un répertoire de banque dont des sonores actifs manquent sur le disque ; missing est le nombre de ceux-là."""
 
 	bank: str
 	directory: str
 	missing: int
-	absent: bool
-	"""Le répertoire lui-même n'existe pas."""
 
 
 @dataclass(frozen=True)
@@ -67,8 +63,6 @@ class Resumption(Protocol):
 
 	def start_over(self) -> None: ...
 
-	def relocate(self, old: str, new: str) -> tuple[Gap, ...]: ...
-
 
 def install_parameters(target: Path, imported: Path) -> None:
 	"""Le fichier repris remplace machincast.toml, avec le [database] de l'installation ; il doit être de MachinCast."""
@@ -82,7 +76,7 @@ def install_parameters(target: Path, imported: Path) -> None:
 def password_lost(connection: psycopg.Connection[tuple[object, ...]], key: str | None) -> bool:
 	"""Un secret de la base ne se déchiffre pas avec cette clé."""
 	try:
-		for scope in queries.secret_scopes(connection):
+		for (scope,) in queries.secret_scopes(connection):
 			parameters.read_scope(connection, scope, key)
 	except parameters.WrongSecretKey:
 		return True
@@ -90,15 +84,11 @@ def password_lost(connection: psycopg.Connection[tuple[object, ...]], key: str |
 
 
 def gaps(connection: psycopg.Connection[tuple[object, ...]]) -> tuple[Gap, ...]:
-	"""Les répertoires des banques absents, ou sans certains des sonores actifs de la base."""
-	found = []
-	for bank, directory in queries.bank_directories(connection):
-		locations = queries.active_locations(connection, directory)
-		absent = not Path(directory).is_dir()
-		missing = len([location for location in locations if (absent) or (not Path(location).is_file())])
-		if (absent) or (missing > 0):
-			found.append(Gap(bank, directory, missing, absent))
-	return tuple(found)
+	"""Les répertoires des banques dont des sonores actifs de la base manquent sur le disque."""
+	missing = Counter(
+		(bank, directory) for bank, directory, file in queries.active_files(connection) if not Path(file).is_file()
+	)
+	return tuple(Gap(bank, directory, count) for (bank, directory), count in missing.items())
 
 
 class Recovery:
@@ -160,16 +150,10 @@ class Recovery:
 			recap = Recap(
 				parameters_file.metadata.public_text,
 				password_lost(connection, parameters_file.parameters.key),
-				tuple(queries.recurring_events(connection)),
+				tuple(name for (name,) in queries.recurring_events(connection)),
 				tuple(queries.banks_with_counts(connection)),
 			)
 			return Outcome(recap, gaps(connection), parameters_file)
-
-	def relocate(self, old: str, new: str) -> tuple[Gap, ...]:
-		"""Le répertoire d'une banque prend une autre place ; ce qui manque encore."""
-		with self._connect() as connection:
-			queries.relocate(connection, old, new)
-			return gaps(connection)
 
 
 def blank_parameters(path: Path) -> None:

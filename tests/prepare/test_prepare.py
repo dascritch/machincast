@@ -9,6 +9,7 @@ from pathlib import Path
 
 import psycopg
 import pytest
+from PySide6.QtWidgets import QPushButton
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.database_fixtures import configuration_test
@@ -21,7 +22,6 @@ from machincast.prepare import choices as prepare_choices
 from machincast.prepare import recovery
 from machincast.prepare.scenarios import SCENARIOS
 from machincast.prepare.wizard import (
-	PAGE_GAPS,
 	PAGE_RECAP,
 	PAGE_RESUME,
 	PAGE_SOUNDS,
@@ -685,16 +685,13 @@ def resumption_fails(state: State, error: str) -> None:
 
 
 @given(
-	parsers.re(r"une reprise d'activité qui réussit pour la radio « (?P<name>[^»]*) » avec des mots de passe perdus")
+	parsers.parse(
+		"une reprise d'activité qui réussit pour la radio « {name} » avec des mots de passe perdus et un répertoire manquant"
+	)
 )
 def resumption_lost(state: State, name: str) -> None:
-	_offer(state, FakeResumption(_outcome(name, lost=True)))
-
-
-@given(parsers.parse("une reprise d'activité qui réussit pour la radio « {name} » avec un répertoire manquant"))
-def resumption_with_gap(state: State, name: str) -> None:
-	gap = recovery.Gap("Music", "/absent/music", 12, absent=True)
-	_offer(state, FakeResumption(_outcome(name, gaps=(gap,))))
+	gap = recovery.Gap("Music", "/absent/music", 12)
+	_offer(state, FakeResumption(_outcome(name, lost=True, gaps=(gap,))))
 
 
 @given(parsers.parse("une reprise d'activité qui réussit pour la radio « {name} » sans répertoire manquant"))
@@ -722,19 +719,9 @@ def next_is_recap(state: State) -> None:
 	assert (state.wizard is not None) and (state.wizard.nextId() == PAGE_RECAP)
 
 
-@then("la page suivante est celle des répertoires manquants")
-def next_is_gaps(state: State) -> None:
-	assert (state.wizard is not None) and (state.wizard.nextId() == PAGE_GAPS)
-
-
 @then("la page suivante est celle des sorties son")
 def next_is_sounds(state: State) -> None:
 	assert (state.wizard is not None) and (state.wizard.nextId() == PAGE_SOUNDS)
-
-
-@then("la page suivante est celle de la reprise")
-def next_is_resume_again(state: State) -> None:
-	assert (state.wizard is not None) and (state.wizard.nextId() == PAGE_RESUME)
 
 
 @when("l'installateur est à la page de la reprise et ne saisit aucun fichier")
@@ -788,31 +775,19 @@ def resume_error(state: State, error: str) -> None:
 	assert state.wizard.page(PAGE_RESUME).error.text() == error  # type: ignore[attr-defined]
 
 
-def _after_recap(state: State, qtbot: QtBot, tmp_path: Path, chosen: str | None) -> None:
+@when("l'installateur reprend, puis continue après le bilan")
+def resumes_and_continues(state: State, qtbot: QtBot, tmp_path: Path) -> None:
 	assert _resume(state, qtbot, tmp_path)
 	assert state.wizard is not None
 	_at(state.wizard, PAGE_RECAP)
-	recap = state.wizard.recap_page()
-	if chosen is not None:
-		recap.options[chosen].setChecked(True)
-	recap.validatePage()
 
 
-@when("l'installateur reprend, puis continue après le bilan")
-def resumes_and_continues(state: State, qtbot: QtBot, tmp_path: Path) -> None:
-	_after_recap(state, qtbot, tmp_path, None)
-
-
-CHOICES = {
-	"Try again with another backup": "retry",
-	"Start again with a blank use case": "blank",
-	"Interrupt the installation": "interrupt",
-}
-
-
-@when(parsers.re(r"l'installateur reprend, puis choisit « (?P<text>[^»]*) » après le bilan"))
-def resumes_and_chooses(state: State, qtbot: QtBot, tmp_path: Path, text: str) -> None:
-	_after_recap(state, qtbot, tmp_path, CHOICES[text])
+@when("l'installateur reprend, puis repart d'un cas d'usage vierge depuis le bilan")
+def resumes_then_blank(state: State, qtbot: QtBot, tmp_path: Path) -> None:
+	assert _resume(state, qtbot, tmp_path)
+	assert state.wizard is not None
+	_at(state.wizard, PAGE_RECAP)
+	state.wizard.page(PAGE_RECAP).findChild(QPushButton).click()
 
 
 def _recap_text(state: State) -> str:
@@ -834,39 +809,19 @@ def recap_lost(state: State) -> None:
 	)
 
 
-@then(parsers.parse("le bilan compte {events:d} événement récurrent et {banks:d} banques"))
-def recap_counts(state: State, events: int, banks: int) -> None:
+@then(
+	parsers.parse("le bilan compte {events:d} événement récurrent, {banks:d} banques et {gaps:d} répertoire manquant")
+)
+def recap_counts(state: State, events: int, banks: int, gaps: int) -> None:
 	assert state.wizard is not None
 	_at(state.wizard, PAGE_RECAP)
 	tree = state.wizard.page(PAGE_RECAP).tree  # type: ignore[attr-defined]
-	assert [tree.topLevelItem(row).childCount() for row in range(tree.topLevelItemCount())] == [events, banks]
-
-
-@when("il donne un répertoire qui existe pour le répertoire manquant")
-def gives_directory(state: State, tmp_path: Path) -> None:
-	assert state.wizard is not None
-	_at(state.wizard, PAGE_GAPS)
-	state.directory = tmp_path / "found"
-	state.directory.mkdir()
-	page = state.wizard.page(PAGE_GAPS)
-	page.fields[0].setText(str(state.directory))  # type: ignore[attr-defined]
-	page.validatePage()
-
-
-@then("la reprise a déplacé le répertoire manquant vers ce répertoire")
-def relocated(state: State) -> None:
-	assert (state.fake is not None) and (state.directory is not None)
-	assert state.fake.relocated == [("/absent/music", str(state.directory))]
+	assert [tree.topLevelItem(row).childCount() for row in range(tree.topLevelItemCount())] == [events, banks, gaps]
 
 
 @then("la base de la reprise a été remise à neuf")
 def started_over(state: State) -> None:
 	assert (state.fake is not None) and (state.fake.started_over)
-
-
-@then("l'assistant est refusé")
-def refused(state: State) -> None:
-	assert (state.wizard is not None) and (state.wizard.result() == 0) and (not state.wizard.isVisible())
 
 
 def _database_configuration() -> Configuration:
@@ -902,34 +857,11 @@ def base_with_missing(state: State, empty_database: psycopg.Connection[tuple[obj
 	_bank_with_sounds(empty_database, state.directory)
 
 
-@then(parsers.parse("la reprise voit le répertoire absent de la banque « {bank} », avec {missing:d} sonores manquants"))
+@then(parsers.parse("la reprise voit la banque « {bank} » avec {missing:d} sonores manquants"))
 def sees_gap(state: State, bank: str, missing: int) -> None:
 	assert (state.real is not None) and (state.directory is not None)
 	with state.real._connect() as connection:
-		assert recovery.gaps(connection) == (recovery.Gap(bank, str(state.directory), missing, absent=True),)
-
-
-@when("le répertoire de la banque « Musique » est déplacé vers un répertoire qui existe")
-def moves_directory(state: State, tmp_path: Path) -> None:
-	assert (state.real is not None) and (state.directory is not None)
-	new = tmp_path / "ici"
-	new.mkdir()
-	state.real.relocate(str(state.directory), str(new))
-	state.directory = new
-
-
-@then("les sonores de la banque « Musique » ont leur emplacement dans ce répertoire")
-def sounds_moved(state: State, empty_database: psycopg.Connection[tuple[object, ...]]) -> None:
-	assert state.directory is not None
-	found = empty_database.execute("SELECT location FROM sounds ORDER BY location").fetchall()
-	assert [row[0] for row in found] == [str(state.directory / "a.mp3"), str(state.directory / "b.mp3")]
-	directories = empty_database.execute("SELECT directory FROM bank_directories").fetchall()
-	assert [row[0] for row in directories] == [str(state.directory)]
-
-
-@then("aucun fichier n'a été créé dans ce répertoire")
-def nothing_created(state: State) -> None:
-	assert (state.directory is not None) and (list(state.directory.iterdir()) == [])
+		assert recovery.gaps(connection) == (recovery.Gap(bank, str(state.directory), missing),)
 
 
 @then("la base est une installation neuve")
@@ -985,3 +917,8 @@ def reset_run(state: State) -> None:
 def only_database(state: State) -> None:
 	assert state.file is not None
 	assert list(tomllib.loads(state.file.read_text(encoding="utf-8"))) == ["database"]
+
+
+@then("l'assistant est à la page du nom de la radio")
+def at_name(state: State) -> None:
+	assert (state.wizard is not None) and (state.wizard.currentId() == 1)
