@@ -240,28 +240,20 @@ Fonctionnalité: Machin prepare, la prise en main d'une installation neuve
 		Quand l'installateur saisit des fichiers de reprise qui existent et quitte la page
 		Alors la page de la reprise reste affichée avec l'erreur « the database is not empty »
 
-	Scénario: Une reprise réussie mène au bilan, qui dit la radio, les mots de passe perdus, les événements et les banques
-		Étant donné une reprise d'activité qui réussit pour la radio « Radio Thune » avec des mots de passe perdus et un répertoire manquant
+	Scénario: Une reprise réussie avec des répertoires manquants mène à la page qui les liste
+		Étant donné une reprise d'activité qui réussit pour la radio « Radio Thune » avec un répertoire manquant
 		Quand l'installateur saisit des fichiers de reprise qui existent et quitte la page
-		Alors la page suivante est celle du bilan
-		Et le bilan dit la radio « Radio Thune »
-		Et le bilan dit que les mots de passe n'ont pas pu être retrouvés
-		Et le bilan compte 1 événement récurrent, 2 banques et 1 répertoire manquant
+		Alors la page suivante est celle des répertoires manquants
+		Et la page des répertoires manquants liste la banque « Music » avec 12 sonores
 
-	Scénario: Continuer après le bilan mène aux plugins ou aux sorties son
+	Scénario: Une reprise réussie sans répertoire manquant va aux plugins ou aux sorties son
 		Étant donné une reprise d'activité qui réussit pour la radio « Radio Thune » sans répertoire manquant
-		Quand l'installateur reprend, puis continue après le bilan
+		Quand l'installateur saisit des fichiers de reprise qui existent et quitte la page
 		Alors la page suivante est celle des sorties son
-
-	Scénario: Repartir d'un cas d'usage vierge vide la base et mène au nom de la radio
-		Étant donné une reprise d'activité qui réussit pour la radio « Radio Thune » sans répertoire manquant
-		Quand l'installateur reprend, puis repart d'un cas d'usage vierge depuis le bilan
-		Alors la base de la reprise a été remise à neuf
-		Et l'assistant est à la page du nom de la radio
 
 	Scénario: Après une reprise, les choix ne changent que la langue, les plugins en plus et les sorties son
 		Étant donné une reprise d'activité qui réussit pour la radio « Radio Thune » sans répertoire manquant
-		Quand l'installateur reprend, puis continue après le bilan
+		Quand l'installateur saisit des fichiers de reprise qui existent et quitte la page
 		Alors l'assistant rend la langue « fr », le nom « Radio Thune » et le scénario « recovered »
 
 	Scénario: Les répertoires des banques d'une base reprise dont des sonores manquent se retrouvent

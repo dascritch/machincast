@@ -20,8 +20,6 @@ from PySide6.QtWidgets import (
 	QListWidget,
 	QListWidgetItem,
 	QPushButton,
-	QTreeWidget,
-	QTreeWidgetItem,
 	QVBoxLayout,
 	QWidget,
 	QWizard,
@@ -47,8 +45,8 @@ PAGE_SOUNDS = 7
 """Les numéros des pages des options, des feeds, des répertoires, des plugins en plus et des sorties son : l'assistant
 ne montre que celles dont le scénario a besoin, dans cet ordre, après la page du scénario."""
 PAGE_RESUME = 8
-PAGE_RECAP = 9
-"""Les pages de la reprise d'activité, après la langue : les fichiers à reprendre, et le bilan de la reprise."""
+PAGE_GAPS = 9
+"""Les pages de la reprise d'activité, après la langue : les fichiers à reprendre, et les répertoires manquants."""
 
 
 @dataclass(frozen=True)
@@ -364,65 +362,27 @@ class ResumePage(QWizardPage):
 		return True
 
 
-class RecapPage(QWizardPage):
-	"""Ce que la reprise a installé : la radio, les mots de passe perdus, les événements récurrents, les banques et leurs
-	répertoires manquants. Suivant continue, Précédent reprend d'une autre sauvegarde, Annuler interrompt ; le bouton
-	repart d'un cas d'usage vierge."""
+class GapsPage(QWizardPage):
+	"""Les répertoires de banques dont des sonores actifs manquent sur le disque, avec leur nombre : la page ne bloque
+	pas, et ne déplace rien ; le répertoire d'une banque se change dans l'interface."""
 
-	def __init__(self, resumption: Resumption, parent: QWidget | None = None) -> None:
+	def __init__(self, parent: QWidget | None = None) -> None:
 		super().__init__(parent)
-		self.resumption = resumption
-		self.setTitle(_("What has been resumed"))
-		self.summary = QLabel(self)
-		self.summary.setObjectName("recap")
-		self.summary.setWordWrap(True)
-		self.tree = QTreeWidget(self)
-		self.tree.setHeaderHidden(True)
-		blank = QPushButton(_("Start again with a blank use case"), self)
-		blank.clicked.connect(self._blank)
-		layout = QVBoxLayout(self)
-		for widget in (self.summary, self.tree, blank):
-			layout.addWidget(widget)
+		self.setTitle(_("Directories with sounds not found"))
+		self.listing = QLabel(self)
+		self.listing.setWordWrap(True)
+		QVBoxLayout(self).addWidget(self.listing)
 
 	def initializePage(self) -> None:
 		wizard = self.wizard()
 		assert isinstance(wizard, PrepareWizard)
 		assert wizard.outcome is not None
-		recap = wizard.outcome.recap
-		lines = [_("Radio name: {name}").format(name=recap.radio_name)]
-		if recap.password_lost:
-			lines.append(
-				_("The passwords could not be recovered: the key of the configuration file does not open them.")
+		self.listing.setText(
+			"\n".join(
+				_("{bank}: {directory}, {missing} sounds").format(bank=g.bank, directory=g.directory, missing=g.missing)
+				for g in wizard.outcome.gaps
 			)
-		self.summary.setText("\n".join(lines))
-		self.tree.clear()
-		branches = (
-			(_("Recurring events: {count}"), recap.events),
-			(
-				_("Banks: {count}"),
-				tuple(_("{name}: {sounds} usable sounds").format(name=n, sounds=c) for n, c in recap.banks),
-			),
-			(
-				_("Directories with sounds not found: {count}"),
-				tuple(
-					_("{bank}: {directory}, {missing} sounds").format(
-						bank=g.bank, directory=g.directory, missing=g.missing
-					)
-					for g in wizard.outcome.gaps
-				),
-			),
 		)
-		for title, names in branches:
-			item = QTreeWidgetItem(self.tree, [title.format(count=len(names))])
-			for name in names:
-				QTreeWidgetItem(item, [name])
-
-	def _blank(self) -> None:
-		wizard = self.wizard()
-		assert isinstance(wizard, PrepareWizard)
-		self.resumption.start_over()
-		wizard.outcome = None
-		wizard.next()
 
 
 class PrepareWizard(QWizard):
@@ -458,7 +418,7 @@ class PrepareWizard(QWizard):
 			self.setPage(number, page)
 		if self.setup.resumption is not None:
 			self.setPage(PAGE_RESUME, ResumePage(self.setup.resumption))
-			self.setPage(PAGE_RECAP, RecapPage(self.setup.resumption))
+			self.setPage(PAGE_GAPS, GapsPage())
 
 	def scenario(self) -> Scenario:
 		"""Le scénario choisi ; celui de la reprise une fois la base reprise."""
@@ -472,8 +432,8 @@ class PrepareWizard(QWizard):
 		current = self.currentId()
 		if (current == 0) and (self.setup.resumption is not None):
 			return PAGE_RESUME
-		if (current == PAGE_RESUME) and (self.outcome is not None):
-			return PAGE_RECAP
+		if (current == PAGE_RESUME) and (self.outcome is not None) and (self.outcome.gaps):
+			return PAGE_GAPS
 		if (current >= PAGE_RESUME) and (self.outcome is None):
 			return 1
 		if current < PAGE_OPTIONS - 1:
@@ -529,7 +489,7 @@ class PrepareWizard(QWizard):
 
 	def _radio_name(self) -> str:
 		if self.outcome is not None:
-			return self.outcome.recap.radio_name
+			return self.outcome.configuration.metadata.public_text
 		return self.name_page.name.text().strip()
 
 	def _sounds(self) -> tuple[str | None, str | None, str | None]:

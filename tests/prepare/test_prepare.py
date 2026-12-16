@@ -9,7 +9,6 @@ from pathlib import Path
 
 import psycopg
 import pytest
-from PySide6.QtWidgets import QPushButton
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.database_fixtures import configuration_test
@@ -22,7 +21,7 @@ from machincast.prepare import choices as prepare_choices
 from machincast.prepare import recovery
 from machincast.prepare.scenarios import SCENARIOS
 from machincast.prepare.wizard import (
-	PAGE_RECAP,
+	PAGE_GAPS,
 	PAGE_RESUME,
 	PAGE_SOUNDS,
 	PluginInfo,
@@ -630,13 +629,11 @@ def virtual_refused() -> None:
 
 
 class FakeResumption:
-	"""Une reprise sans base : elle dit ce qu'on lui fait dire, et note ce qu'on lui demande."""
+	"""Une reprise sans base : elle dit ce qu'on lui fait dire."""
 
 	def __init__(self, outcome: recovery.Outcome | None = None, error: str | None = None) -> None:
 		self.outcome = outcome
 		self.error = error
-		self.started_over = False
-		self.relocated: list[tuple[str, str]] = []
 
 	def run(self, imported: Path, dump: Path) -> recovery.Outcome:
 		if self.error is not None:
@@ -644,17 +641,11 @@ class FakeResumption:
 		assert self.outcome is not None
 		return self.outcome
 
-	def start_over(self) -> None:
-		self.started_over = True
 
-	def relocate(self, old: str, new: str) -> tuple[recovery.Gap, ...]:
-		self.relocated.append((old, new))
-		return ()
-
-
-def _outcome(name: str, *, lost: bool = False, gaps: tuple[recovery.Gap, ...] = ()) -> recovery.Outcome:
-	recap = recovery.Recap(name, lost, ("Morning show",), (("Music", 12), ("Jingles", 3)))
-	return recovery.Outcome(recap, gaps, configuration_test())
+def _outcome(name: str, gaps: tuple[recovery.Gap, ...] = ()) -> recovery.Outcome:
+	configuration = configuration_test()
+	metadata = dataclasses.replace(configuration.metadata, public_text=name)
+	return recovery.Outcome(gaps, dataclasses.replace(configuration, metadata=metadata))
 
 
 def _offer(state: State, fake: FakeResumption) -> None:
@@ -684,14 +675,10 @@ def resumption_fails(state: State, error: str) -> None:
 	_offer(state, FakeResumption(error=error))
 
 
-@given(
-	parsers.parse(
-		"une reprise d'activité qui réussit pour la radio « {name} » avec des mots de passe perdus et un répertoire manquant"
-	)
-)
-def resumption_lost(state: State, name: str) -> None:
+@given(parsers.parse("une reprise d'activité qui réussit pour la radio « {name} » avec un répertoire manquant"))
+def resumption_with_gap(state: State, name: str) -> None:
 	gap = recovery.Gap("Music", "/absent/music", 12)
-	_offer(state, FakeResumption(_outcome(name, lost=True, gaps=(gap,))))
+	_offer(state, FakeResumption(_outcome(name, (gap,))))
 
 
 @given(parsers.parse("une reprise d'activité qui réussit pour la radio « {name} » sans répertoire manquant"))
@@ -712,11 +699,6 @@ def next_is_resume(state: State) -> None:
 @then("la page suivante est celle du nom de la radio")
 def next_is_name(state: State) -> None:
 	assert (state.wizard is not None) and (state.wizard.nextId() == 1)
-
-
-@then("la page suivante est celle du bilan")
-def next_is_recap(state: State) -> None:
-	assert (state.wizard is not None) and (state.wizard.nextId() == PAGE_RECAP)
 
 
 @then("la page suivante est celle des sorties son")
@@ -773,55 +755,6 @@ def resumes(state: State, qtbot: QtBot, tmp_path: Path) -> None:
 def resume_error(state: State, error: str) -> None:
 	assert (state.wizard is not None) and (state.exit_code == 0)
 	assert state.wizard.page(PAGE_RESUME).error.text() == error  # type: ignore[attr-defined]
-
-
-@when("l'installateur reprend, puis continue après le bilan")
-def resumes_and_continues(state: State, qtbot: QtBot, tmp_path: Path) -> None:
-	assert _resume(state, qtbot, tmp_path)
-	assert state.wizard is not None
-	_at(state.wizard, PAGE_RECAP)
-
-
-@when("l'installateur reprend, puis repart d'un cas d'usage vierge depuis le bilan")
-def resumes_then_blank(state: State, qtbot: QtBot, tmp_path: Path) -> None:
-	assert _resume(state, qtbot, tmp_path)
-	assert state.wizard is not None
-	_at(state.wizard, PAGE_RECAP)
-	state.wizard.page(PAGE_RECAP).findChild(QPushButton).click()
-
-
-def _recap_text(state: State) -> str:
-	assert state.wizard is not None
-	_at(state.wizard, PAGE_RECAP)
-	recap = state.wizard.page(PAGE_RECAP)
-	return recap.summary.text()  # type: ignore[attr-defined]
-
-
-@then(parsers.parse("le bilan dit la radio « {name} »"))
-def recap_radio(state: State, name: str) -> None:
-	assert name in _recap_text(state)
-
-
-@then("le bilan dit que les mots de passe n'ont pas pu être retrouvés")
-def recap_lost(state: State) -> None:
-	assert _("The passwords could not be recovered: the key of the configuration file does not open them.") in (
-		_recap_text(state)
-	)
-
-
-@then(
-	parsers.parse("le bilan compte {events:d} événement récurrent, {banks:d} banques et {gaps:d} répertoire manquant")
-)
-def recap_counts(state: State, events: int, banks: int, gaps: int) -> None:
-	assert state.wizard is not None
-	_at(state.wizard, PAGE_RECAP)
-	tree = state.wizard.page(PAGE_RECAP).tree  # type: ignore[attr-defined]
-	assert [tree.topLevelItem(row).childCount() for row in range(tree.topLevelItemCount())] == [events, banks, gaps]
-
-
-@then("la base de la reprise a été remise à neuf")
-def started_over(state: State) -> None:
-	assert (state.fake is not None) and (state.fake.started_over)
 
 
 def _database_configuration() -> Configuration:
@@ -919,6 +852,14 @@ def only_database(state: State) -> None:
 	assert list(tomllib.loads(state.file.read_text(encoding="utf-8"))) == ["database"]
 
 
-@then("l'assistant est à la page du nom de la radio")
-def at_name(state: State) -> None:
-	assert (state.wizard is not None) and (state.wizard.currentId() == 1)
+@then("la page suivante est celle des répertoires manquants")
+def next_is_gaps(state: State) -> None:
+	assert (state.wizard is not None) and (state.wizard.nextId() == PAGE_GAPS)
+
+
+@then(parsers.parse("la page des répertoires manquants liste la banque « {bank} » avec {missing:d} sonores"))
+def gaps_listed(state: State, bank: str, missing: int) -> None:
+	assert state.wizard is not None
+	_at(state.wizard, PAGE_GAPS)
+	expected = _("{bank}: {directory}, {missing} sounds").format(bank=bank, directory="/absent/music", missing=missing)
+	assert expected in state.wizard.page(PAGE_GAPS).listing.text()  # type: ignore[attr-defined]

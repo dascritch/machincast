@@ -2,7 +2,7 @@
 
 Un installateur qui a suivi le plan de reprise d'activité (P.R.A.) a sauvegardé son machincast.toml, une sauvegarde de
 la base et ses sonores. Sur une installation neuve, sans aucune donnée (fresh), l'assistant lui fait remettre le fichier
-et la sauvegarde : run les installe, dit ce qui est repris (Recap) et ce qui manque sur le disque (Gap), sans toucher
+et la sauvegarde : run les installe, dit ce qui manque sur le disque (Gap), sans toucher
 un fichier sonore. Le [database] de l'installation reste celui du poste, que le fichier repris a pu écrire pour un
 autre. start_over vide la base et la remet à neuf, pour un cas d'usage vierge, ou pour --reset.
 """
@@ -19,7 +19,6 @@ from machincast import backup, created_files
 from machincast.configuration import Configuration, InvalidConfiguration, load
 from machincast.database import Role, apply_migrations, open_connection, url_yoyo
 from machincast.prepare import queries
-from machincast.shared import parameters
 
 
 class RecoveryError(Exception):
@@ -36,21 +35,7 @@ class Gap:
 
 
 @dataclass(frozen=True)
-class Recap:
-	"""Ce que la reprise a installé."""
-
-	radio_name: str
-	password_lost: bool
-	"""La clé parameters.key du fichier ne déchiffre pas les secrets de la base : les mots de passe sont perdus."""
-	events: tuple[str, ...]
-	"""Les noms des événements récurrents."""
-	banks: tuple[tuple[str, int], ...]
-	"""Les banques, et leur nombre de sonores actifs et sains."""
-
-
-@dataclass(frozen=True)
 class Outcome:
-	recap: Recap
 	gaps: tuple[Gap, ...]
 	configuration: Configuration
 	"""Le fichier de configuration repris : ses plugins activés et ses sorties son."""
@@ -61,8 +46,6 @@ class Resumption(Protocol):
 
 	def run(self, imported: Path, dump: Path) -> Outcome: ...
 
-	def start_over(self) -> None: ...
-
 
 def install_parameters(target: Path, imported: Path) -> None:
 	"""Le fichier repris remplace machincast.toml, avec le [database] de l'installation ; il doit être de MachinCast."""
@@ -71,16 +54,6 @@ def install_parameters(target: Path, imported: Path) -> None:
 	if "database" in current:
 		document["database"] = current["database"]
 	created_files.write_text(target, tomlkit.dumps(document))
-
-
-def password_lost(connection: psycopg.Connection[tuple[object, ...]], key: str | None) -> bool:
-	"""Un secret de la base ne se déchiffre pas avec cette clé."""
-	try:
-		for (scope,) in queries.secret_scopes(connection):
-			parameters.read_scope(connection, scope, key)
-	except parameters.WrongSecretKey:
-		return True
-	return False
 
 
 def gaps(connection: psycopg.Connection[tuple[object, ...]]) -> tuple[Gap, ...]:
@@ -147,13 +120,7 @@ class Recovery:
 			raise RecoveryError(str(error)) from error
 		install_parameters(self.configuration.path, imported)
 		with self._connect() as connection:
-			recap = Recap(
-				parameters_file.metadata.public_text,
-				password_lost(connection, parameters_file.parameters.key),
-				tuple(name for (name,) in queries.recurring_events(connection)),
-				tuple(queries.banks_with_counts(connection)),
-			)
-			return Outcome(recap, gaps(connection), parameters_file)
+			return Outcome(gaps(connection), parameters_file)
 
 
 def blank_parameters(path: Path) -> None:

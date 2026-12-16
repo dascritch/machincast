@@ -100,28 +100,6 @@ def is_fresh(connection: Connection) -> bool:
 	return bool(found[0][0])
 
 
-def secret_scopes(connection: Connection) -> list[tuple[str]]:
-	"""Les portées des paramètres qui ont un secret chiffré."""
-	return connection.execute("SELECT DISTINCT scope FROM parameters WHERE secret IS NOT NULL ORDER BY 1").fetchall()
-
-
-def recurring_events(connection: Connection) -> list[tuple[str]]:
-	"""Les noms des événements récurrents, non supprimés."""
-	return connection.execute(
-		"SELECT internal_name FROM events WHERE deleted_at IS NULL AND cardinality(recurrence_days) > 0"
-		" ORDER BY internal_name"
-	).fetchall()
-
-
-def banks_with_counts(connection: Connection) -> list[tuple[str, int]]:
-	"""Les banques non supprimées et leur nombre de sonores actifs."""
-	return connection.execute(
-		"SELECT b.internal_name, count(s.id) FILTER (WHERE s.state = 'active') FROM banks b"
-		" LEFT JOIN bank_sounds bs ON bs.bank_id = b.id LEFT JOIN sounds s ON s.id = bs.sound_id"
-		" WHERE b.deleted_at IS NULL GROUP BY b.id ORDER BY b.internal_name, b.id"
-	).fetchall()
-
-
 def active_files(connection: Connection) -> list[tuple[str, str, str]]:
 	"""Pour chaque sonore actif d'un répertoire de banque : la banque, le répertoire et le fichier."""
 	return connection.execute(
