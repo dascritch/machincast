@@ -61,6 +61,8 @@ class PluginInfo:
 	virtual_output: bool = False
 	version: str = ""
 	description: str = ""
+	requires: tuple[str, ...] = ()
+	"""Les plugins que celui-ci demande."""
 
 
 @dataclass(frozen=True)
@@ -199,6 +201,7 @@ class PluginsPage(QWizardPage):
 		super().__init__(parent)
 		self.setTitle(_("Other plugins"))
 		self.entries: dict[str, PluginEntry] = {}
+		self.requires: dict[str, tuple[str, ...]] = {}
 		content = QWidget()
 		self.layout_ = QVBoxLayout(content)
 		self.layout_.addStretch(1)
@@ -210,6 +213,7 @@ class PluginsPage(QWizardPage):
 	def offer(self, offered: tuple[PluginInfo, ...]) -> None:
 		"""Les plugins proposés : une entrée de chacun, une fois pour toutes."""
 		for plugin in offered:
+			self.requires[plugin.name] = plugin.requires
 			entry = PluginEntry(
 				Offered(
 					name=plugin.name,
@@ -222,7 +226,20 @@ class PluginsPage(QWizardPage):
 				parent=self,
 			)
 			self.entries[plugin.name] = entry
+			entry.changed.connect(lambda entry=entry: self._follow(entry))
 			self.layout_.insertWidget(self.layout_.count() - 1, entry)
+
+	def _follow(self, changed: PluginEntry) -> None:
+		"""Cocher un plugin coche ceux qu'il demande ; en décocher un décoche ceux qui le demandent, comme l'onglet
+		« Plugins » des paramètres du service (https://github.com/dascritch/machincast/issues/374)."""
+		name = changed.plugin.name
+		targets = self.requires[name]
+		if not changed.checked():
+			targets = tuple(other for other, wanted in self.requires.items() if name in wanted)
+		for other in targets:
+			entry = self.entries.get(other)
+			if (entry is not None) and (entry.box is not None) and (not entry.isHidden()):
+				entry.box.setChecked(changed.checked())
 
 	def initializePage(self) -> None:
 		wizard = self.wizard()

@@ -601,6 +601,36 @@ def offers(state: State, names: str) -> None:
 	assert [plugin.name for plugin in state.wizard.offered()] == NAMES.findall(names)
 
 
+@given("les plugins « api » et « web_space », le second demandant le premier")
+def dependent_plugins(state: State) -> None:
+	state.setup = Setup(
+		plugins=(
+			PluginInfo(name="api", title="API"),
+			PluginInfo(name="web_space", title="Web space", requires=("api",)),
+		),
+	)
+
+
+@when(parsers.parse("il désactive le plugin « {name} »"))
+def deactivates(state: State, name: str) -> None:
+	assert state.wizard is not None
+	box = state.wizard.plugins_page.entries[name].box
+	assert box is not None
+	box.setChecked(False)
+
+
+@then(parsers.parse("les plugins en plus rendus sont « {first} », « {second} »"))
+def returns_two_extras(state: State, first: str, second: str) -> None:
+	assert state.wizard is not None
+	assert state.wizard.choices().extra_plugins == (first, second)
+
+
+@then("aucun plugin en plus n'est rendu")
+def returns_no_extra(state: State) -> None:
+	assert state.wizard is not None
+	assert state.wizard.choices().extra_plugins == ()
+
+
 @when(parsers.parse("il active le plugin « {name} »"))
 def activates(state: State, name: str) -> None:
 	assert state.wizard is not None

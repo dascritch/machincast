@@ -179,6 +179,15 @@ Fonctionnalité: Machin prepare, la prise en main d'une installation neuve
 		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Sound system for a venue »
 		Alors depuis l'écran des autres plugins, l'assistant avance à la page des sorties son
 
+	Scénario: Cocher un plugin dans l'écran « Autres plugins » coche ceux qu'il demande, et décocher l'un décoche ceux qui le demandent
+		https://github.com/dascritch/machincast/issues/372 : comme l'onglet « Plugins » des paramètres du service (https://github.com/dascritch/machincast/issues/374).
+		Étant donné les plugins « api » et « web_space », le second demandant le premier
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Sound system for a venue »
+		Et il active le plugin « web_space »
+		Alors les plugins en plus rendus sont « api », « web_space »
+		Quand il désactive le plugin « api »
+		Alors aucun plugin en plus n'est rendu
+
 	Scénario: L'écran « Autres plugins » montre chaque plugin comme l'onglet « Plugins » des paramètres du service
 		https://github.com/dascritch/machincast/issues/372 : le nom et la version, la case, et la description une fois le plugin déplié.
 		Étant donné le plugin « calendar » en version « 1.2 », décrit « Agenda de la radio »
