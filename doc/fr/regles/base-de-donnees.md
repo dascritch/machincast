@@ -4,6 +4,24 @@
 Modèle complet : [spec.md § 3](../spec.md#3-base-de-données).
 Où le code touche la base : seulement dans les adaptateurs (`queries.py`, `queries/`, `*_postgres.py`) et les points d'entrée, derrière un port ([règles d'architecture](architecture.md#base-de-données)).
 
+## Dépôts et ports
+
+Les dépôts existants, `ScheduleRepository`, `SoundRepository` et `AirplayRepository` (`player/*_repository.py`), couvrent les besoins des tickets qui les ont créés ([#772](https://github.com/dascritch/machincast/issues/772), [#773](https://github.com/dascritch/machincast/issues/773)). Ils sont incomplets, et peuvent manquer d'une opération pour un nouveau besoin.
+
+- Un besoin qu'aucun port ne couvre autorise à étendre un port existant ou à en créer un. Il ne justifie jamais un contournement par une `connection` ou une requête directe hors d'un adaptateur.
+- **Avant de coder, on en discute avec l'auteur du ticket**, dans le ticket ou dans la PR, avant d'écrire l'adaptateur. La proposition donne le nom du port, ses opérations et leurs signatures, l'appelant qui s'en sert, et les réponses aux questions ci-dessous. Un agent fait la proposition, puis attend la réponse.
+- Les questions à se poser :
+  - **Découplage.** Le port n'expose rien de PostgreSQL : ni connexion, ni curseur, ni ligne brute, seulement des valeurs typées. Il ne contient que les opérations dont son appelant a besoin.
+  - **Cohérence.** L'opération a-t-elle sa place dans un port existant, du même domaine et du même appelant ? Elle reprend le nommage, les types de retour et la façon de signaler une absence (`None`, `Result`) des ports voisins. Un port répond au besoin d'un appelant ; il ne recopie pas une table.
+  - **SOLID.**
+    - Responsabilité unique : un port par rôle.
+    - Ouvert-fermé : un nouvel adaptateur s'ajoute sans toucher à l'appelant.
+    - Substitution : le fake et l'adaptateur PostgreSQL passent la même suite de contrat.
+    - Ségrégation des interfaces : plusieurs petits ports valent mieux qu'un gros dépôt, et un appelant ne dépend d'aucune opération qu'il n'utilise pas, comme `SequenceNames` que `ScheduleRepository` hérite.
+    - Inversion des dépendances : le port est déclaré à côté de son appelant, et l'adaptateur en dépend.
+  - **Clean Code.** Une opération porte un nom du métier (`last_play_of_banks`, `played_via_bank`) et fait une seule chose. Elle ne prend pas d'argument booléen qui change son comportement. Le SQL et la règle métier restent dans des modules séparés.
+- Une extension ou un nouveau port vient avec ses trois pièces : son adaptateur PostgreSQL, son fake dans `tests/doubles/` et sa suite de contrat dans `tests/contrat/` ([motif](../developpement/motif-port-adaptateur.md)).
+
 ## Principes
 
 - PostgreSQL, accès par socket Unix locale avec psycopg 3.
