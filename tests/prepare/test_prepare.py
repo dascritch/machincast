@@ -1,0 +1,260 @@
+"""Scénarios de Machin prepare (https://github.com/dascritch/machincast/issues/372)."""
+
+import argparse
+import dataclasses
+import re
+import shutil
+from pathlib import Path
+
+import psycopg
+import pytest
+from pytest_bdd import given, parsers, scenarios, then, when
+from pytestqt.qtbot import QtBot
+from tests.database_fixtures import configuration_test
+
+from machincast.configuration import Configuration, load
+from machincast.i18n import _
+from machincast.prepare import __main__ as prepare_main
+from machincast.prepare import choices as prepare_choices
+from machincast.prepare.scenarios import SCENARIOS
+from machincast.prepare.wizard import PrepareWizard
+
+scenarios("prepare.feature")
+
+NAMES = re.compile(r"« ([^»]*) »")
+PLUGINS = Path(__file__).resolve().parents[2] / "plugins"
+
+
+@dataclasses.dataclass
+class State:
+	wizard: PrepareWizard | None = None
+	file: Path | None = None
+	before: str = ""
+	enabled: tuple[str, ...] = ()
+	exit_code: int | None = None
+	directory: Path | None = None
+	reachable: bool = False
+
+
+@pytest.fixture
+def state(tmp_path: Path) -> State:
+	return State(file=tmp_path / "machincast.toml")
+
+
+def _scenario(name: str) -> object:
+	return next(scenario for scenario in SCENARIOS if name in (scenario.name, scenario.key))
+
+
+@then(parsers.re(r"Machin prepare propose les scénarios (?P<names>.+)"))
+def proposes(names: str) -> None:
+	assert [scenario.name for scenario in SCENARIOS] == NAMES.findall(names)
+
+
+@then("chaque scénario a une description et des plugins qui existent")
+def described() -> None:
+	for scenario in SCENARIOS:
+		assert scenario.description != ""
+		assert [name for name in scenario.plugins if not (PLUGINS / name / "manifest.json").is_file()] == []
+
+
+@then(parsers.parse("le scénario « {name} » présélectionne « {plugin} »"))
+def preselects(name: str, plugin: str) -> None:
+	assert plugin in _scenario(name).plugins  # type: ignore[attr-defined]
+
+
+@given(parsers.re(r"un fichier machincast.toml dont les plugins activés sont (?P<names>.+)"))
+def file_with_plugins(state: State, names: str) -> None:
+	assert state.file is not None
+	shutil.copyfile(configuration_test().path, state.file)
+	state.enabled = tuple(NAMES.findall(names))
+	prepare_choices.write(
+		state.file,
+		prepare_choices.Choices("fr", "Avant", _scenario("skip")),
+		state.enabled,  # type: ignore[arg-type]
+	)
+	state.before = state.file.read_text(encoding="utf-8")
+
+
+@when(
+	parsers.re(
+		r"l'installateur choisit la langue « (?P<language>[^»]*) », nomme la radio « (?P<name>[^»]*) »"
+		r" et prend le scénario « (?P<scenario>[^»]*) »"
+	)
+)
+def chooses(state: State, qtbot: QtBot, language: str, name: str, scenario: str) -> None:
+	wizard = PrepareWizard("system", "")
+	qtbot.addWidget(wizard)
+	wizard.language_page.language.setCurrentIndex(wizard.language_page.language.findData(language))
+	wizard.name_page.name.setText(name.strip())
+	wizard.scenario_page.scenarios.setCurrentRow(SCENARIOS.index(_scenario(scenario)))  # type: ignore[arg-type]
+	state.wizard = wizard
+
+
+@then(parsers.parse("l'assistant rend la langue « {language} », le nom « {name} » et le scénario « {key} »"))
+def returned(state: State, language: str, name: str, key: str) -> None:
+	assert state.wizard is not None
+	chosen = state.wizard.choices()
+	assert (chosen.language, chosen.radio_name, chosen.scenario.key) == (language, name, key)
+
+
+@then("la page du nom de la radio n'est pas complète")
+def incomplete(state: State) -> None:
+	assert state.wizard is not None
+	assert not state.wizard.name_page.isComplete()
+
+
+@when("ses choix sont écrits")
+def written(state: State) -> None:
+	assert (state.wizard is not None) and (state.file is not None)
+	prepare_choices.write(state.file, state.wizard.choices(), state.enabled)
+
+
+@then(parsers.parse("le fichier machincast.toml a la langue « {language} » et le nom de radio « {name} »"))
+def file_has(state: State, language: str, name: str) -> None:
+	assert state.file is not None
+	loaded = load(state.file)
+	assert (loaded.service.language, loaded.metadata.public_text) == (language, name)
+
+
+@then(parsers.re(r"le fichier machincast.toml active (?P<names>.+)"))
+def file_enables(state: State, names: str) -> None:
+	assert state.file is not None
+	assert list(load(state.file).plugins.enabled) == NAMES.findall(names)
+
+
+@when("Machin prepare s'achève")
+def finishes(state: State, monkeypatch: pytest.MonkeyPatch) -> None:
+	"""L'assistant, accepté, sans fenêtre à montrer : ses choix vont au fichier, sauf ceux de « sauter »."""
+	assert (state.wizard is not None) and (state.file is not None)
+	wizard = state.wizard
+	monkeypatch.setattr(prepare_main, "available_display", lambda: True)
+	monkeypatch.setattr(prepare_main, "PrepareWizard", lambda *_args: wizard, raising=False)
+	monkeypatch.setattr(wizard, "exec", lambda: True)
+	monkeypatch.setattr("machincast.prepare.wizard.PrepareWizard", lambda *_args: wizard)
+	configuration: Configuration = dataclasses.replace(load(state.file), path=state.file)
+	state.exit_code = prepare_main.run(configuration, argparse.Namespace())
+
+
+@then("le fichier machincast.toml est resté tel quel")
+def unchanged(state: State) -> None:
+	assert state.file is not None
+	assert state.file.read_text(encoding="utf-8") == state.before
+
+
+@when("Machin prepare se lance sans affichage graphique")
+def without_display(state: State, monkeypatch: pytest.MonkeyPatch) -> None:
+	monkeypatch.setattr(prepare_main, "available_display", lambda: False)
+	state.exit_code = prepare_main.run(configuration_test(), argparse.Namespace())
+
+
+@then(parsers.parse("son code de sortie est {code:d}"))
+def exit_code(state: State, code: int) -> None:
+	assert state.exit_code == code
+
+
+@when(parsers.parse("l'installateur prend le scénario « {scenario} »"))
+def takes(state: State, scenario: str) -> None:
+	assert state.wizard is not None
+	state.wizard.scenario_page.scenarios.setCurrentRow(SCENARIOS.index(_scenario(scenario)))  # type: ignore[arg-type]
+
+
+@then("l'assistant passe de la page du scénario à celle du répertoire")
+def goes_to_directory(state: State) -> None:
+	assert state.wizard is not None
+	_at_scenario_page(state.wizard)
+	assert state.wizard.nextId() == state.wizard.pageIds()[3]
+
+
+@then("l'assistant n'a pas de page après celle du scénario")
+def ends_at_scenario(state: State) -> None:
+	assert state.wizard is not None
+	_at_scenario_page(state.wizard)
+	assert state.wizard.nextId() == -1
+
+
+def _at_scenario_page(wizard: PrepareWizard) -> None:
+	wizard.setStartId(wizard.pageIds()[2])
+	wizard.restart()
+	assert wizard.currentPage() is wizard.scenario_page
+
+
+@when(parsers.parse("il saisit le répertoire « {directory} »"))
+def types_directory(state: State, directory: str) -> None:
+	assert state.wizard is not None
+	state.wizard.directory_page.directory.setText(directory)
+
+
+@when("il saisit un répertoire qui existe")
+def types_existing_directory(state: State, tmp_path: Path) -> None:
+	assert state.wizard is not None
+	state.directory = tmp_path / "sons"
+	state.directory.mkdir()
+	state.wizard.directory_page.directory.setText(str(state.directory))
+
+
+@then("la page du répertoire n'est pas complète")
+def directory_incomplete(state: State) -> None:
+	assert state.wizard is not None
+	assert not state.wizard.directory_page.isComplete()
+
+
+@then("la page du répertoire est complète")
+def directory_complete(state: State) -> None:
+	assert state.wizard is not None
+	assert state.wizard.directory_page.isComplete()
+
+
+@given("une base vide et un fichier machincast.toml")
+def empty_base_and_file(state: State, empty_database: psycopg.Connection[tuple[object, ...]]) -> None:
+	"""Machin prepare atteint la base de production : la configuration du scénario la fait désigner la base de test."""
+	assert state.file is not None
+	shutil.copyfile(configuration_test().path, state.file)
+	state.reachable = True
+
+
+@when("la base est injoignable")
+def unreachable(state: State) -> None:
+	state.reachable = False
+
+
+@when("Machin prepare applique ses choix")
+def applies(state: State) -> None:
+	assert (state.wizard is not None) and (state.file is not None)
+	configuration = dataclasses.replace(load(state.file), path=state.file)
+	if state.reachable:
+		database = dataclasses.replace(configuration.database, production=configuration.database.test)
+		configuration = dataclasses.replace(configuration, database=database)
+	state.exit_code = prepare_main.apply(configuration, state.wizard.choices())
+
+
+@then(parsers.parse("le code de sortie de Machin prepare est {code:d}"))
+def apply_code(state: State, code: int) -> None:
+	assert state.exit_code == code
+
+
+@then(
+	parsers.parse(
+		"la base a un fil musical dont le seul élément est la banque « {bank} », aléatoire, sur ce répertoire"
+	)
+)
+def base_has(state: State, empty_database: psycopg.Connection[tuple[object, ...]], bank: str) -> None:
+	found = empty_database.execute(
+		"SELECT b.internal_name, b.mode, array_agg(d.directory) FROM events e"
+		" JOIN event_items i ON i.event_id = e.id JOIN banks b ON b.id = i.bank_id"
+		" JOIN bank_directories d ON d.bank_id = b.id"
+		" WHERE e.priority = 'background_programming' GROUP BY b.id"
+	).fetchall()
+	# Le nom suit la langue de la session, que le chargement d'un machincast.toml en français a pu changer.
+	assert found == [(_(bank), "random", [str(state.directory)])]
+
+
+@when(parsers.parse("l'assistant s'ouvre avec le nom de radio « {name} »"))
+def opens_with_name(state: State, qtbot: QtBot, name: str) -> None:
+	state.wizard = PrepareWizard("system", name)
+	qtbot.addWidget(state.wizard)
+
+
+@then("la page du nom de la radio est complète")
+def name_complete(state: State) -> None:
+	assert state.wizard is not None
+	assert state.wizard.name_page.isComplete()

@@ -66,6 +66,7 @@ Machin_purge = "machincast.purge:main"
 Machin_grant-read = "machincast.access:main"
 Machin_status = "machincast.status:main"
 Machin_webserver = "machincast.webserver.__main__:main"
+Machin_prepare = "machincast.prepare.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

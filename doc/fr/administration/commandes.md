@@ -221,6 +221,15 @@ Machin status && echo "à l'antenne : $(Machin status event)"
 - **API** ([#540](https://github.com/dascritch/machincast/issues/540)) : les mêmes sessions lisent l'API, sous `/api/v1`, en JSON : `live` (l'antenne : sonore en cours, 5 suivants, 5 derniers, événements précédent, en cours et suivant), `calendar` (le calendrier, en JSON ou en HTML hCalendar avec `?format=html`), `incidents`, et les listes et fiches `events`, `sequences`, `banks` et `sounds`. Par exemple, avec le jeton d'une session générée dans l'onglet **API** : `curl --cacert certificate.pem -H "Authorization: Bearer <jeton>" https://10.0.0.12:8443/api/v1/live`.
 - Le pare-feu du poste, s'il y en a un, doit laisser entrer le port choisi (8443 par défaut) depuis le réseau local seulement : l'intranet n'a pas à être joignable d'Internet.
 
+## Prise en main d'une installation : Machin prepare
+
+`Machin prepare` ([#372](https://github.com/dascritch/machincast/issues/372)) est une application graphique, indépendante de l'interface, qui pose les premiers réglages d'une installation neuve dans `machincast.toml` : la langue des services (`service.language`), le nom de la radio (`metadata.public_text`) et les plugins que le scénario d'usage présélectionne (`plugins.enabled`, qui garde ceux déjà activés).
+- **Trois pages** : la langue, le nom de la radio, puis le scénario, avec sa description et ses plugins présélectionnés.
+- **« Configuration minimale »** : une quatrième page demande le répertoire de la banque, qui doit exister. `Machin prepare` crée alors le fil musical, s'il manque, et une banque « Musique » aléatoire sur ce répertoire, placée dans ce fil. Le répertoire n'est que noté : aucun fichier n'y est lu, ni touché. Si la base est injoignable, rien n'est écrit, y compris dans `machincast.toml` : relancez `Machin prepare` une fois la base prête.
+- **Scénarios** : « Sauter l'installation » (qui n'écrit rien), « Configuration minimale », « Radio avec fil musical », « Webradio », « Sonorisation d'un espace » et « Syndication de radio ou modulation d'émetteur ». Les banques, événements et sorties son des autres scénarios viennent aux étapes suivantes du ticket.
+- **Sans affichage graphique**, elle s'arrête avec le code 1.
+- Les scénarios se décrivent dans `src/machincast/prepare/scenarios.py`, que l'on édite à la main.
+
 ## Bannière : Machin banner
 
 `Machin banner` ([#517](https://github.com/dascritch/machincast/issues/517)) affiche le logo de MachinCast, son losange en orange. À sa droite : le numéro de version, puis, d'après [`Machin status summary`](#état-de-la-station--machin-status), la radio et le serveur (`Radio FMR · service`), `Machin player : en marche` ou `Machin player : arrêté` et, quand il diffuse, `En cours : …` et `Suivant : …`. Sans le venv de MachinCast, seule la version est à droite, et l'état du service de diffusion, s'il est installé, s'écrit sous le logo. Il ne prend aucun argument (code 2 sinon) et rend le code 0.
