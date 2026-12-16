@@ -140,6 +140,7 @@ def setup(configuration: Configuration, *, test: bool = False) -> "Setup":
 				virtual_output=m.virtual_output,
 				version=str(m.version),
 				description=m.localised("description"),
+				requires=tuple(m.requires.plugins),
 			)
 			for m in manifests
 		),

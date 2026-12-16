@@ -9,14 +9,17 @@ from pathlib import Path
 
 import psycopg
 import pytest
+from PySide6.QtWidgets import QApplication
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.database_fixtures import configuration_test
 from tests.doubles.prepare import InMemoryRepository
 
-from machincast import access, plugins, service
-from machincast.configuration import Configuration, load
+from machincast import access, audio, plugins, service
+from machincast.audio import Presentation
+from machincast.configuration import AudioOutput, Configuration, load
 from machincast.i18n import _
+from machincast.interface import sound_cards
 from machincast.prepare import __main__ as prepare_main
 from machincast.prepare import choices as prepare_choices
 from machincast.prepare import creation, recovery
@@ -24,6 +27,7 @@ from machincast.prepare.prepare_postgres import PostgresRepository
 from machincast.prepare.scenarios import SCENARIOS
 from machincast.prepare.wizard import (
 	PAGE_GAPS,
+	PAGE_PLUGINS,
 	PAGE_RESUME,
 	PAGE_SOUNDS,
 	PluginInfo,
@@ -566,6 +570,14 @@ def described_plugin(state: State, name: str, version: str, description: str) ->
 	state.setup = Setup(plugins=(PluginInfo(name, name.title(), version=version, description=description),))
 
 
+@then("depuis l'écran des autres plugins, l'assistant avance à la page des sorties son")
+def plugins_then_sounds(state: State) -> None:
+	assert state.wizard is not None
+	state.wizard.setStartId(PAGE_PLUGINS)
+	state.wizard.restart()
+	assert state.wizard.nextId() == PAGE_SOUNDS
+
+
 @then(parsers.parse("l'écran des autres plugins montre « {heading} » avec sa case"))
 def plugin_heading(state: State, heading: str) -> None:
 	assert state.wizard is not None
@@ -587,6 +599,36 @@ def plugin_description(state: State, description: str) -> None:
 def offers(state: State, names: str) -> None:
 	assert state.wizard is not None
 	assert [plugin.name for plugin in state.wizard.offered()] == NAMES.findall(names)
+
+
+@given("les plugins « api » et « web_space », le second demandant le premier")
+def dependent_plugins(state: State) -> None:
+	state.setup = Setup(
+		plugins=(
+			PluginInfo(name="api", title="API"),
+			PluginInfo(name="web_space", title="Web space", requires=("api",)),
+		),
+	)
+
+
+@when(parsers.parse("il désactive le plugin « {name} »"))
+def deactivates(state: State, name: str) -> None:
+	assert state.wizard is not None
+	box = state.wizard.plugins_page.entries[name].box
+	assert box is not None
+	box.setChecked(False)
+
+
+@then(parsers.parse("les plugins en plus rendus sont « {first} », « {second} »"))
+def returns_two_extras(state: State, first: str, second: str) -> None:
+	assert state.wizard is not None
+	assert state.wizard.choices().extra_plugins == (first, second)
+
+
+@then("aucun plugin en plus n'est rendu")
+def returns_no_extra(state: State) -> None:
+	assert state.wizard is not None
+	assert state.wizard.choices().extra_plugins == ()
 
 
 @when(parsers.parse("il active le plugin « {name} »"))
@@ -621,6 +663,36 @@ def picks_cards(state: State, on_air: str, preview: str, monkeypatch: pytest.Mon
 	assert cards is not None
 	cards.ui.on_air.setCurrentIndex(cards.ui.on_air.findData(on_air))
 	cards.ui.preview.setCurrentIndex(cards.ui.preview.findData(preview))
+
+
+@given("des sons de test joués sur la sortie factice")
+def dummy_test_sounds(monkeypatch: pytest.MonkeyPatch) -> None:
+	def create(_output: AudioOutput, _device: str | None, presentation: Presentation) -> audio.Gst.Element:
+		sink = audio.create_output("dummy", None, presentation=presentation)
+		sink.set_property("sync", True)
+		return sink
+
+	monkeypatch.setattr(sound_cards, "output_factory", create)
+
+
+@when("il clique sur « Tester » de la pré-écoute dans l'assistant affiché")
+def clicks_preview_shown(state: State) -> None:
+	assert state.wizard is not None
+	state.wizard.show()
+	QApplication.processEvents()
+	cards = state.wizard.sounds_page.cards
+	assert cards is not None
+	cards.ui.test_preview.click()
+	QApplication.processEvents()
+
+
+@then(parsers.parse("l'écran des sorties son dit « {text} » et attend la fin du son"))
+def says_and_waits(state: State, text: str) -> None:
+	assert state.wizard is not None
+	cards = state.wizard.sounds_page.cards
+	assert cards is not None
+	assert cards.text() == text
+	assert not cards.ui.test_preview.isEnabled()
 
 
 @then(

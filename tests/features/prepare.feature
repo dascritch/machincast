@@ -173,12 +173,39 @@ Fonctionnalité: Machin prepare, la prise en main d'une installation neuve
 		Quand l'installateur prend le scénario « Radio with a music thread »
 		Alors l'assistant propose les plugins « cartwall »
 
+	Scénario: Depuis l'écran « Autres plugins », l'assistant avance aux sorties son sans revenir sur lui-même
+		https://github.com/dascritch/machincast/issues/372 : QWizard répondait « Page 6 already met » et restait bloqué.
+		Étant donné les plugins « calendar », « cartwall », « metadata », dont « metadata » est déjà activé
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Sound system for a venue »
+		Alors depuis l'écran des autres plugins, l'assistant avance à la page des sorties son
+
+	Scénario: Cocher un plugin dans l'écran « Autres plugins » coche ceux qu'il demande, et décocher l'un décoche ceux qui le demandent
+		https://github.com/dascritch/machincast/issues/372 : comme l'onglet « Plugins » des paramètres du service (https://github.com/dascritch/machincast/issues/374).
+		Étant donné les plugins « api » et « web_space », le second demandant le premier
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Sound system for a venue »
+		Et il active le plugin « web_space »
+		Alors les plugins en plus rendus sont « api », « web_space »
+		Quand il désactive le plugin « api »
+		Alors aucun plugin en plus n'est rendu
+
 	Scénario: L'écran « Autres plugins » montre chaque plugin comme l'onglet « Plugins » des paramètres du service
 		https://github.com/dascritch/machincast/issues/372 : le nom et la version, la case, et la description une fois le plugin déplié.
 		Étant donné le plugin « calendar » en version « 1.2 », décrit « Agenda de la radio »
 		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Sound system for a venue »
 		Alors l'écran des autres plugins montre « Calendar 1.2 » avec sa case
 		Et la description « Agenda de la radio » s'y lit une fois le plugin déplié
+
+	Scénario: Le bouton « Tester » de l'écran « Sorties son » joue le son de test sans que l'assistant l'interrompe
+		https://github.com/dascritch/machincast/issues/372 : l'assistant masque puis réaffiche sa page à chaque changement, ce qui coupait le son aussitôt lancé.
+		Étant donné les périphériques audio du poste :
+			| identifiant | nom            |
+			| hw:0,0      | Carte intégrée |
+			| hw:1,0      | Carte USB      |
+		Et des sons de test joués sur la sortie factice
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Sound system for a venue »
+		Et il choisit la carte « hw:1,0 » pour l'antenne et « hw:0,0 » pour la pré-écoute
+		Et il clique sur « Tester » de la pré-écoute dans l'assistant affiché
+		Alors l'écran des sorties son dit « Son de test sur « Carte intégrée »… » et attend la fin du son
 
 	Scénario: Les sorties son choisies s'écrivent dans machincast.toml
 		Étant donné les périphériques audio du poste :
