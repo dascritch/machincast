@@ -1178,7 +1178,7 @@ demander_reimportation() {
 choisir_sauvegarde() {
 	local fichier=""
 	if graphique; then
-		kdialog --title MachinCast --getopenfilename "${HOME}" "*.dump|$(t 'MachinCast backups (*.dump)')" || true
+		kdialog --title MachinCast --getopenfilename "${HOME}" "*.sql|$(t 'MachinCast backups (*.sql)')" || true
 		return
 	fi
 	read -r -e -p "    $(t 'File of the backup (Machin backup-db): ')" fichier || true

@@ -2,10 +2,11 @@
 
 Sur la base de production de la configuration, trois étapes, dans l'ordre :
 
-1. sauvegarde : pg_dump, au format personnalisé de PostgreSQL, dans un fichier daté du répertoire des sauvegardes
-   (--backups, par défaut backup.directory de la configuration, le répertoire personnel du compte sans elle,
-   https://github.com/dascritch/machincast/issues/347), lisible par pg_restore et par Machin restore-db. Une
-   sauvegarde qui échoue arrête tout : rien n'est modifié sans sauvegarde ;
+1. sauvegarde : pg_dump, en SQL texte, dans un fichier daté du répertoire des sauvegardes (--backups, par défaut
+   backup.directory de la configuration, le répertoire personnel du compte sans elle,
+   https://github.com/dascritch/machincast/issues/347), que psql rejoue, que Machin restore-db réimporte et qu'un humain
+   peut éditer avant (https://github.com/dascritch/machincast/issues/922). Une sauvegarde qui échoue arrête tout :
+   rien n'est modifié sans sauvegarde ;
 2. schéma : les migrations manquantes du cœur sont appliquées ; celles des plugins, leur install.sh les applique
    (https://github.com/dascritch/machincast/issues/586), puis chaque rôle de MachinCast doit être endossable par le
    compte ; un rôle qui ne l'est pas est signalé avec les commandes, à lancer par un administrateur, qui l'autorisent ;
@@ -87,8 +88,7 @@ def account() -> str:
 def tool(name: str, version: int | None, root: Path | None = None) -> str | None:
 	"""Le programme de PostgreSQL de cette version majeure, comme les paquets Debian et Ubuntu l'installent
 	(/usr/lib/postgresql/<version>/bin), sinon celui du PATH (https://github.com/dascritch/machincast/issues/384) :
-	le pg_dump du PATH est le plus récent installé, et sa sauvegarde ne se relirait pas avec le pg_restore du serveur,
-	plus ancien (« unsupported version (1.16) in file header »)."""
+	le pg_dump du PATH est le plus récent installé, et sa sauvegarde ne se rejouerait pas sur un serveur plus ancien."""
 	if version is not None:
 		candidate = ((root) or (POSTGRESQL)) / str(version) / "bin" / name
 		if os.access(candidate, os.X_OK):
@@ -116,7 +116,7 @@ def back_up(configuration: Configuration, directory: Path) -> Path:
 	if command is None:
 		raise BackupFailure(_("pg_dump not found, install postgresql-client"))
 	timestamp = f"{CLOCK.now().astimezone():%Y-%m-%dT%H-%M-%S}"
-	file = directory / f"{database.production}-{timestamp}.dump"
+	file = directory / f"{database.production}-{timestamp}.sql"
 	log.info(_("backup of database {production} into {file}").format(production=database.production, file=file))
 	check_writing(file)
 	if file.exists():
@@ -124,7 +124,14 @@ def back_up(configuration: Configuration, directory: Path) -> Path:
 	try:
 		directory.mkdir(parents=True, exist_ok=True)
 		result = subprocess.run(
-			[command, "--format=custom", f"--file={file}", f"--host={database.socket}", database.production],
+			[
+				command,
+				"--format=plain",
+				"--no-owner",
+				f"--file={file}",
+				f"--host={database.socket}",
+				database.production,
+			],
 			capture_output=True,
 			text=True,
 			timeout=BACKUP_DELAY,

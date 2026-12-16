@@ -335,7 +335,7 @@ class ResumePage(QWizardPage):
 		form = QFormLayout(self)
 		for caption, field in (
 			(_("Configuration file (machincast.toml)"), self.parameters),
-			(_("Backup of the database (.dump)"), self.dump),
+			(_("Backup of the database (.sql)"), self.dump),
 		):
 			field.textChanged.connect(self.completeChanged)
 			form.addRow(caption, browse_row(field, self, folder=False))

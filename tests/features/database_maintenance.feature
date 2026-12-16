@@ -5,7 +5,7 @@ Fonctionnalité: Maintenance de la base de données
 	afin de ne pas avoir à connaître l'effroi de mal taper une commande dans psql.
 
 	https://github.com/dascritch/machincast/issues/127. « Machin maintenance-db » enchaîne trois étapes sur la base de
-	production de la configuration : il la sauvegarde (pg_dump) dans un fichier daté, vérifie son schéma (migrations
+	production de la configuration : il la sauvegarde (pg_dump, en SQL texte) dans un fichier daté, vérifie son schéma (migrations
 	manquantes appliquées, rôles de MachinCast endossables par le compte), puis l'optimise (VACUUM ANALYZE). Une
 	sauvegarde qui échoue arrête tout : rien n'est modifié sans sauvegarde. Les scénarios travaillent sur la base de
 	test, désignée comme base de production d'une configuration du scénario ; ses sauvegardes vont dans son
@@ -18,11 +18,11 @@ Fonctionnalité: Maintenance de la base de données
 	Scénario: La maintenance sauvegarde la base, vérifie son schéma, puis l'optimise
 		Quand je lance « Machin maintenance-db »
 		Alors la maintenance se termine avec le code 0
-		Et une sauvegarde datée de la base est dans le répertoire « sauvegardes » de la configuration, lisible par le pg_restore du serveur
+		Et une sauvegarde datée de la base est dans le répertoire « sauvegardes » de la configuration, rejouable par psql
 		Et cette sauvegarde n'est lisible que par son compte
 		Et la maintenance a annoncé, dans l'ordre :
 			| ligne                                                                                         |
-			| sauvegarde de la base machincast_test dans …/sauvegardes/machincast_test-2026-10-22T08-30-00.dump |
+			| sauvegarde de la base machincast_test dans …/sauvegardes/machincast_test-2026-10-22T08-30-00.sql |
 			| sauvegarde faite                                                                              |
 			| schéma de la base machincast_test à jour                                                      |
 			| rôles machincast_player, machincast_indexer, machincast_interface, machincast_webserver endossables par le compte |
@@ -39,11 +39,11 @@ Fonctionnalité: Maintenance de la base de données
 
 	Scénario: Les sauvegardes vont dans le répertoire demandé
 		Quand je lance « Machin maintenance-db --backups …/ailleurs »
-		Alors une sauvegarde datée de la base est dans le répertoire « ailleurs » de la configuration, lisible par le pg_restore du serveur
+		Alors une sauvegarde datée de la base est dans le répertoire « ailleurs » de la configuration, rejouable par psql
 
 	Plan du scénario: La sauvegarde est faite par le pg_dump de la version du serveur, sinon par celui du PATH
 		https://github.com/dascritch/machincast/issues/384 : le pg_dump du PATH est le plus récent installé, et sa
-		sauvegarde ne se relirait pas avec le pg_restore d'un serveur plus ancien. Ici, le PATH mène à celui de la 16.
+		sauvegarde ne se rejouerait pas sur un serveur plus ancien. Ici, le PATH mène à celui de la 16.
 		Étant donné les programmes de PostgreSQL 16 et 18 installés
 		Alors pour un serveur <serveur>, la maintenance prend « <pg_dump> »
 

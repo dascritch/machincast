@@ -167,24 +167,21 @@ def output_code(execution: Execution, code: int) -> None:
 
 
 def _backups(configuration: Configuration, directory: str) -> list[Path]:
-	return sorted((configuration.path.parent / directory).glob("*.dump"))
+	return sorted((configuration.path.parent / directory).glob("*.sql"))
 
 
 @then(
 	parsers.parse(
-		"une sauvegarde datée de la base est dans le répertoire « {directory} » de la configuration,"
-		" lisible par le pg_restore du serveur"
+		"une sauvegarde datée de la base est dans le répertoire « {directory} » de la configuration, rejouable par psql"
 	)
 )
 def backup(configuration: Configuration, directory: str) -> None:
-	"""Le pg_restore de la version du serveur, comme le documente la restauration
-	(https://github.com/dascritch/machincast/issues/384)."""
+	"""Un script SQL texte, que psql rejoue (https://github.com/dascritch/machincast/issues/922)."""
 	(file,) = _backups(configuration, directory)
-	assert file.name == f"{configuration.database.test}-2026-10-22T08-30-00.dump"
-	restore = maintenance.tool("pg_restore", maintenance.server_version(configuration.database))
-	assert restore is not None
-	list_ = subprocess.run([restore, "--list", str(file)], capture_output=True, text=True, timeout=60)
-	assert (list_.returncode == 0) and ("TABLE public sounds" in list_.stdout), list_.stderr
+	assert file.name == f"{configuration.database.test}-2026-10-22T08-30-00.sql"
+	script = file.read_text(encoding="utf-8")
+	assert script.startswith("--\n-- PostgreSQL database dump")
+	assert "CREATE TABLE public.sounds " in script
 
 
 @then("cette sauvegarde n'est lisible que par son compte")

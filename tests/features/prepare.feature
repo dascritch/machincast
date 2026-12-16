@@ -238,7 +238,7 @@ Fonctionnalité: Machin prepare, la prise en main d'une installation neuve
 
 	Scénario: Les fichiers de la reprise doivent exister
 		Étant donné une reprise d'activité proposée
-		Quand l'installateur saisit les fichiers de reprise « /absent/machincast.toml » et « /absent/base.dump »
+		Quand l'installateur saisit les fichiers de reprise « /absent/machincast.toml » et « /absent/base.sql »
 		Alors la page de la reprise n'est pas complète
 
 	Scénario: Une reprise refusée affiche l'erreur et garde l'installateur sur la page
