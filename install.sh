@@ -1633,6 +1633,7 @@ conclure() {
 	etape 'Installation finished'
 	annonce 'Help: Machin --help'
 	annonce 'Interface: MachinCast, in the applications menu, or Machin interface'
+	annonce 'First steps: Machin prepare (language, name of the radio, use case)'
 	annonce 'First indexing: Machin indexer, then Machin indexer --full-audit'
 	if "${DEV}"; then
 		annonce 'Development computer: Machin dev opens a shell, venv activated; Machin dev-test runs the checks'

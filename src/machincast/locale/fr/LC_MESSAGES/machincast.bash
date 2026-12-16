@@ -50,6 +50,7 @@ MACHINCAST_MESSAGES+=(
 	[$'Development computer: Machin dev opens a shell, venv activated; Machin dev-test runs the checks']=$'Poste de développement : Machin dev ouvre un shell, venv activé ; Machin dev-test lance les vérifications'
 	[$'File of the backup (Machin backup-db): ']=$'Fichier de la sauvegarde (Machin backup-db) : '
 	[$'First indexing: Machin indexer, then Machin indexer --full-audit']=$'Première indexation : Machin indexer, puis Machin indexer --full-audit'
+	[$'First steps: Machin prepare (language, name of the radio, use case)']=$'Premiers pas : Machin prepare (langue, nom de la radio, cas d\'usage)'
 	[$'GStreamer version and plugins, audio output']=$'Version et greffons GStreamer, sortie audio'
 	[$'Help: Machin --help']=$'Aide : Machin --help'
 	[$'Installation finished']=$'Installation terminée'

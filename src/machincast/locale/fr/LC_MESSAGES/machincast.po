@@ -13514,6 +13514,10 @@ msgstr ""
 "Interface : MachinCast, dans le menu des applications, ou Machin interface"
 
 #: install.sh
+msgid "First steps: Machin prepare (language, name of the radio, use case)"
+msgstr "Premiers pas : Machin prepare (langue, nom de la radio, cas d'usage)"
+
+#: install.sh
 msgid "First indexing: Machin indexer, then Machin indexer --full-audit"
 msgstr ""
 "Première indexation : Machin indexer, puis Machin indexer --full-audit"

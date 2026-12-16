@@ -734,6 +734,13 @@ def sh_dedicated_first() -> None:
 	assert dedication < body.index("relocaliser_machincast") < body.index("verifier_systeme"), body
 
 
+@then("la conclusion d'install.sh annonce Machin prepare avant la première indexation")
+def sh_announces_prepare() -> None:
+	"""https://github.com/dascritch/machincast/issues/372."""
+	conclusion = _function((PROJECT_DIRECTORY / "install.sh").read_text(encoding="utf-8"), "conclure")
+	assert conclusion.index("Machin prepare") < conclusion.index("First indexing")
+
+
 @then("install.sh ne lance jamais setfacl, ni chmod, ni chown")
 def sh_no_rights() -> None:
 	install = (PROJECT_DIRECTORY / "install.sh").read_text(encoding="utf-8")
