@@ -18,7 +18,10 @@ OPTIONS = {
 }
 """Les questions que certains scénarios posent, par leur clé : un choix à cocher, qui change ce que l'assistant crée."""
 TIMELY_STATION_ID = "timely_station_id"
-"""Le plugin que le choix STATION_ID active, avec la banque des identifiants station."""
+"""Le plugin du station ID régulier : il joue la banque STATION_BANK, dans les événements qui le demandent."""
+BACKGROUND = "background_programming"
+FALLBACK = "fallback"
+"""Les priorités d'un événement que les scénarios créent : le fil musical permanent, et le secours."""
 
 
 @dataclass(frozen=True)
@@ -37,18 +40,37 @@ class Bank:
 
 
 @dataclass(frozen=True)
+class Feed:
+	"""Un feed externe que le scénario crée, dont l'installateur donne l'adresse ; son stream est l'élément d'un
+	événement."""
+
+	name: str
+
+
+@dataclass(frozen=True)
+class Event:
+	"""Un événement que le scénario crée : ses éléments, dans l'ordre et avec leurs répétitions, par le nom d'une banque
+	ou un Feed ; l'événement (par son nom) qui prend le relais quand un stream de sa liste est perdu ; et le station ID
+	régulier, quand le scénario l'active."""
+
+	name: str
+	items: tuple[str | Feed, ...]
+	priority: str = BACKGROUND
+	fallback: str | None = None
+	station_id: bool = False
+
+
+@dataclass(frozen=True)
 class Scenario:
-	"""Un cas d'usage : ce que l'installateur lit pour choisir, les plugins que le choix présélectionne, les banques
-	qu'il crée et le fil musical (thread_name) qui les enchaîne, par leurs noms, dans l'ordre et avec les répétitions
-	de thread, et les options qu'il propose en plus."""
+	"""Un cas d'usage : ce que l'installateur lit pour choisir, les plugins que le choix présélectionne, les banques et
+	les événements qu'il crée, et les options qu'il propose en plus."""
 
 	key: str
 	name: str
 	description: str
 	plugins: tuple[str, ...] = ()
 	banks: tuple[Bank, ...] = ()
-	thread_name: str = ""
-	thread: tuple[str, ...] = ()
+	events: tuple[Event, ...] = ()
 	options: tuple[str, ...] = ()
 
 	def banks_for(self, chosen: tuple[str, ...]) -> tuple[Bank, ...]:
@@ -61,36 +83,69 @@ class Scenario:
 		"""Les banques dont l'installateur choisit le répertoire."""
 		return tuple(bank for bank in self.banks_for(chosen) if bank.directory)
 
+	def feeds(self) -> tuple[Feed, ...]:
+		"""Les feeds dont l'installateur donne l'adresse, dans l'ordre des événements."""
+		return tuple(item for event in self.events for item in event.items if isinstance(item, Feed))
 
+
+_MINUTE = timedelta(minutes=1)
 NIGHT_BANK = Bank(N_("Music night rotation"), target=-5.0, silence=True)
 NIGHT_THREAD = N_("Night thread")
 """La banque et le fil de nuit : un fil de 22 h 30 à 6 h 30, tous les jours."""
-_MINUTE = timedelta(minutes=1)
 STATION_BANK = N_("Station identifier")
 """La banque des identifiants station, que le plugin timely_station_id joue."""
-_STATION = Bank(
-	STATION_BANK,
-	no_repeat=True,
-	min_duration=timedelta(seconds=2),
-	max_duration=_MINUTE,
-	target=-5.0,
-	silence=True,
+
+
+def _station(target: float) -> Bank:
+	return Bank(
+		STATION_BANK,
+		no_repeat=True,
+		min_duration=timedelta(seconds=2),
+		max_duration=_MINUTE,
+		target=target,
+		silence=True,
+	)
+
+
+def _music(name: str, target: float, *, directory: bool = True) -> Bank:
+	return Bank(name, directory=directory, min_duration=_MINUTE, max_duration=15 * _MINUTE, target=target, silence=True)
+
+
+_HEAVY = _music(N_("Music heavy rotation"), -5.0)
+_RADIO_BANKS = (
+	_station(-5.0),
+	_HEAVY,
+	_music(N_("Music normal rotation"), -5.0, directory=False),
+	_music(N_("Music rare rotation"), -5.0, directory=False),
+)
+_RADIO_THREAD = Event(
+	N_("Background programming"),
+	(STATION_BANK, _HEAVY.name, N_("Music normal rotation"), _HEAVY.name, N_("Music rare rotation")),
+	station_id=True,
+)
+"""Les banques et le fil musical d'une radio : la rotation type de
+https://github.com/dascritch/machincast/issues/119, reprise par la radio avec un fil musical et par la webradio."""
+_RADIO_PLUGINS = (
+	"calendar",
+	"loudness_normalization",
+	"public_title",
+	"spectrum_wave",
+	TIMELY_STATION_ID,
+	"simulation",
+)
+_RADIO_OPTIONS = (NIGHT, STATION_ID)
+
+_MOOD, _TRY, _ANNOUNCEMENTS = N_("Musical mood"), N_("Music to try"), N_("Announcements")
+_VENUE_BANKS = (
+	Bank(_MOOD, target=-5.0, silence=True),
+	Bank(_TRY, target=-5.0, silence=True),
+	Bank(_ANNOUNCEMENTS, no_repeat=True, target=-5.0, silence=True),
 )
 
-
-def _rotation(name: str, *, directory: bool) -> Bank:
-	return Bank(name, directory=directory, min_duration=_MINUTE, max_duration=15 * _MINUTE, target=-5.0, silence=True)
-
-
-_HEAVY = _rotation(N_("Music heavy rotation"), directory=True)
-_NORMAL = _rotation(N_("Music normal rotation"), directory=False)
-_RARE = _rotation(N_("Music rare rotation"), directory=False)
-RADIO_BANKS = (_STATION, _HEAVY, _NORMAL, _RARE)
-RADIO_THREAD = (_STATION.name, _HEAVY.name, _NORMAL.name, _HEAVY.name, _RARE.name)
-"""Les banques et le fil musical d'une radio : la rotation type de https://github.com/dascritch/machincast/issues/119,
-reprise par la radio avec un fil musical et par la webradio."""
-RADIO_OPTIONS = (NIGHT, STATION_ID)
-
+_MAIN_FEED = N_("Antenna feed")
+_BACKUP_FEED = N_("Fallback feed when the first feed is lost")
+_BACKUP_MUSIC = N_("Fallback music when the second feed is lost")
+_SYNDICATION_MUSIC = N_("Music")
 
 SCENARIOS = (
 	Scenario("skip", N_("Skip the installation"), N_("Go straight to the application")),
@@ -103,36 +158,25 @@ SCENARIOS = (
 		),
 		(),
 		(Bank(N_("Music")),),
-		N_("Background programming"),
-		(N_("Music"),),
+		(Event(N_("Background programming"), (N_("Music"),)),),
 	),
 	Scenario(
 		"music_radio",
 		N_("Radio with a music thread"),
 		N_("You are a radio with a music programming, and possibly shows and specials."),
-		("calendar", "loudness_normalization", "public_title", "spectrum_wave", "timely_station_id", "simulation"),
-		RADIO_BANKS,
-		N_("Background programming"),
-		RADIO_THREAD,
-		RADIO_OPTIONS,
+		_RADIO_PLUGINS,
+		_RADIO_BANKS,
+		(_RADIO_THREAD,),
+		_RADIO_OPTIONS,
 	),
 	Scenario(
 		"webradio",
 		N_("Webradio"),
 		N_("The same use case as a radio with a music thread, but meant to be broadcast as a stream."),
-		(
-			"calendar",
-			"loudness_normalization",
-			"public_title",
-			"spectrum_wave",
-			"timely_station_id",
-			"simulation",
-			"streaming",
-		),
-		RADIO_BANKS,
-		N_("Background programming"),
-		RADIO_THREAD,
-		RADIO_OPTIONS,
+		(*_RADIO_PLUGINS, "streaming"),
+		_RADIO_BANKS,
+		(_RADIO_THREAD,),
+		_RADIO_OPTIONS,
 	),
 	Scenario(
 		"venue",
@@ -142,16 +186,8 @@ SCENARIOS = (
 			" with the possibility to play announcements."
 		),
 		("loudness_normalization",),
-		(Bank(N_("Musical mood")), Bank(N_("Music to try")), Bank(N_("Announcements"), no_repeat=True)),
-		N_("Ambiance"),
-		(
-			N_("Announcements"),
-			N_("Musical mood"),
-			N_("Musical mood"),
-			N_("Music to try"),
-			N_("Musical mood"),
-			N_("Musical mood"),
-		),
+		_VENUE_BANKS,
+		(Event(N_("Ambiance"), (_ANNOUNCEMENTS, _MOOD, _MOOD, _TRY, _MOOD, _MOOD)),),
 	),
 	Scenario(
 		"syndication",
@@ -160,7 +196,13 @@ SCENARIOS = (
 			"An external source feeds your antenna, and if the reception of the source fails or goes blank, you have a"
 			" fallback programming."
 		),
-		("feed", "loudness_normalization", "public_title"),
+		("feed", "loudness_normalization", "public_title", TIMELY_STATION_ID),
+		(_music(_SYNDICATION_MUSIC, -23.0), _station(-23.0)),
+		(
+			Event(_MAIN_FEED, (Feed(_MAIN_FEED),), fallback=_BACKUP_FEED),
+			Event(_BACKUP_FEED, (Feed(_BACKUP_FEED),), FALLBACK, _BACKUP_MUSIC),
+			Event(_BACKUP_MUSIC, (_SYNDICATION_MUSIC,), FALLBACK, station_id=True),
+		),
 	),
 )
 """Les scénarios, dans l'ordre où l'assistant les propose ; le premier saute l'installation."""

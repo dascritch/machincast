@@ -20,6 +20,8 @@ class Choices:
 	scenario: Scenario
 	directories: tuple[str, ...] = ()
 	options: tuple[str, ...] = ()
+	feeds: tuple[str, ...] = ()
+	"""L'adresse de chacun des feeds du scénario, dans l'ordre de ses événements."""
 
 
 def _table(document: tomlkit.TOMLDocument, name: str) -> tomlkit.items.Table:
@@ -30,7 +32,7 @@ def _table(document: tomlkit.TOMLDocument, name: str) -> tomlkit.items.Table:
 	return section
 
 
-def _selected(choices: Choices) -> list[str]:
+def selected(choices: Choices) -> list[str]:
 	"""Les plugins du scénario ; le station ID régulier seulement si l'installateur l'a voulu, quand le scénario le
 	demande."""
 	asked = STATION_ID in choices.scenario.options
@@ -49,10 +51,11 @@ def write(path: Path, choices: Choices, enabled: tuple[str, ...]) -> None:
 	_table(document, "service")["language"] = choices.language
 	_table(document, "metadata")["public_text"] = choices.radio_name
 	names = tomlkit.array()
-	names.extend([*enabled, *[name for name in _selected(choices) if name not in enabled]])
+	plugin_names = selected(choices)
+	names.extend([*enabled, *[name for name in plugin_names if name not in enabled]])
 	plugins = _table(document, "plugins")
 	plugins["enabled"] = names
-	if STATION_ID in choices.options:
+	if TIMELY_STATION_ID in plugin_names:
 		section = tomlkit.table()
 		section["bank"] = _(STATION_BANK)
 		plugins[TIMELY_STATION_ID] = section

@@ -33,16 +33,15 @@ def insert_bank(connection: Connection, name: str, bank: Bank) -> int:
 	return int(str(created[0][0]))
 
 
-def insert_background_programming(connection: Connection, name: str, created_for: str, *, station_id: bool) -> int:
-	"""Un fil musical permanent et vide, à ce nom, marqué de son nom canonique, avec le station ID régulier si
-	station_id ; son identifiant."""
+def insert_event(connection: Connection, name: str, priority: str, created_for: str, *, station_id: bool) -> int:
+	"""Un événement vide, sans date, de cette priorité (fil musical ou secours), à ce nom, marqué de son nom canonique,
+	avec le station ID régulier si station_id ; son identifiant."""
 	properties: dict[str, object] = {CREATED_FOR: created_for}
 	if station_id:
 		properties["timely_station_id"] = True
 	created = connection.execute(
-		"INSERT INTO events (internal_name, priority, properties) VALUES (%s, 'background_programming', %s)"
-		" RETURNING id",
-		(name, Jsonb(properties)),
+		"INSERT INTO events (internal_name, priority, properties) VALUES (%s, %s::event_priority, %s) RETURNING id",
+		(name, priority, Jsonb(properties)),
 	).fetchall()
 	return int(str(created[0][0]))
 
@@ -69,3 +68,24 @@ def add_bank_item(connection: Connection, event: int, position: int, bank: int) 
 
 def add_directory(connection: Connection, bank: int, directory: str) -> None:
 	connection.execute("INSERT INTO bank_directories (bank_id, directory) VALUES (%s, %s)", (bank, directory))
+
+
+def add_stream(connection: Connection, event: int, position: int, name: str, url: str) -> None:
+	"""Un feed à cette adresse, son stream actif, et ce stream comme élément de l'événement."""
+	feed = connection.execute("INSERT INTO feeds (name, url) VALUES (%s, %s) RETURNING id", (name, url)).fetchall()
+	sound = connection.execute(
+		"INSERT INTO sounds (type, feed_id, title, state) VALUES ('stream', %s, %s, 'active') RETURNING id",
+		(feed[0][0], name),
+	).fetchall()
+	connection.execute(
+		"INSERT INTO event_items (event_id, position, sound_id) VALUES (%s, %s, %s)", (event, position, sound[0][0])
+	)
+
+
+def set_stream_fallback(connection: Connection, event: int, fallback: int) -> None:
+	"""L'événement de secours quand un stream de la liste de l'événement est perdu."""
+	connection.execute(
+		"UPDATE events SET properties = properties || jsonb_build_object('stream_fallback_event', %s::bigint)"
+		" WHERE id = %s",
+		(fallback, event),
+	)

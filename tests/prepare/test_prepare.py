@@ -165,7 +165,7 @@ def takes(state: State, scenario: str) -> None:
 def goes_to_directories(state: State, rows: str) -> None:
 	assert state.wizard is not None
 	_at_scenario_page(state.wizard)
-	assert state.wizard.nextId() == state.wizard.pageIds()[4]
+	assert state.wizard.nextId() == state.wizard.pageIds()[5]
 	_at_directories_page(state.wizard)
 	assert len(state.wizard.directory_page.fields) == int(rows)
 
@@ -184,7 +184,7 @@ def _at_scenario_page(wizard: PrepareWizard) -> None:
 
 
 def _at_directories_page(wizard: PrepareWizard) -> None:
-	wizard.setStartId(wizard.pageIds()[4])
+	wizard.setStartId(wizard.pageIds()[5])
 	wizard.restart()
 	assert wizard.currentPage() is wizard.directory_page
 
@@ -450,3 +450,83 @@ def options_state(state: State, ticked: str, unticked: str) -> None:
 	assert state.wizard is not None
 	boxes = state.wizard.options_page.boxes
 	assert (boxes[ticked].isChecked(), boxes[unticked].isChecked()) == (True, False)
+
+
+def _at_feeds_page(wizard: PrepareWizard) -> None:
+	wizard.setStartId(wizard.pageIds()[4])
+	wizard.restart()
+	assert wizard.currentPage() is wizard.feeds_page
+
+
+@then(parsers.parse("l'assistant passe de la page du scénario à celle des feeds, avec {rows:d} lignes"))
+def goes_to_feeds(state: State, rows: int) -> None:
+	assert state.wizard is not None
+	_at_scenario_page(state.wizard)
+	assert state.wizard.nextId() == state.wizard.pageIds()[4]
+	_at_feeds_page(state.wizard)
+	assert len(state.wizard.feeds_page.fields) == rows
+	assert state.wizard.nextId() == state.wizard.pageIds()[5]
+
+
+@when(parsers.parse("il saisit les adresses « {first} » et « {second} » pour les feeds"))
+def types_addresses(state: State, first: str, second: str) -> None:
+	assert state.wizard is not None
+	_at_feeds_page(state.wizard)
+	for field, address in zip(state.wizard.feeds_page.fields, (first, second), strict=True):
+		field.setText(address)
+
+
+@then("la page des feeds n'est pas complète")
+def feeds_incomplete(state: State) -> None:
+	assert state.wizard is not None
+	assert not state.wizard.feeds_page.isComplete()
+
+
+@then("la page des feeds est complète")
+def feeds_complete(state: State) -> None:
+	assert state.wizard is not None
+	assert state.wizard.feeds_page.isComplete()
+
+
+@then(
+	parsers.parse(
+		"la base a l'événement « {event} » de priorité « {priority} », dont le seul élément est le stream de l'adresse"
+		" « {url} »"
+	)
+)
+def event_has_stream(
+	empty_database: psycopg.Connection[tuple[object, ...]], event: str, priority: str, url: str
+) -> None:
+	found = empty_database.execute(
+		"SELECT e.priority::text, f.url, f.name FROM events e JOIN event_items i ON i.event_id = e.id"
+		" JOIN sounds s ON s.id = i.sound_id JOIN feeds f ON f.id = s.feed_id WHERE e.internal_name = %s",
+		(_(event),),
+	).fetchall()
+	assert found == [(priority, url, _(event))]
+
+
+@then(parsers.parse("l'événement « {event} » a pour secours de stream l'événement « {other} »"))
+def event_has_fallback(empty_database: psycopg.Connection[tuple[object, ...]], event: str, other: str) -> None:
+	found = empty_database.execute(
+		"SELECT o.internal_name FROM events e JOIN events o ON o.id = (e.properties ->> 'stream_fallback_event')::bigint"
+		" WHERE e.internal_name = %s",
+		(_(event),),
+	).fetchall()
+	assert found == [(_(other),)]
+
+
+@then(
+	parsers.parse(
+		"l'événement « {event} » de priorité « {priority} » a pour seul élément la banque « {bank} » et le station ID"
+		" régulier"
+	)
+)
+def event_has_bank_and_station_id(
+	empty_database: psycopg.Connection[tuple[object, ...]], event: str, priority: str, bank: str
+) -> None:
+	found = empty_database.execute(
+		"SELECT e.priority::text, b.internal_name, e.properties ? 'timely_station_id' FROM events e"
+		" JOIN event_items i ON i.event_id = e.id JOIN banks b ON b.id = i.bank_id WHERE e.internal_name = %s",
+		(_(event),),
+	).fetchall()
+	assert found == [(priority, _(bank), True)]

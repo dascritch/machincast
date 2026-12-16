@@ -1081,7 +1081,7 @@ Machin -h | --help | --binaries
 - `Machin prepare` ([#372](https://github.com/dascritch/machincast/issues/372), `machincast.prepare`) est la prise en main d'une installation neuve : une application graphique indépendante de l'interface, qui écrit dans `machincast.toml` (`created_files`) et, pour les scénarios qui ont des banques, dans la base de production.
 	Son assistant a trois pages : la langue des services (`service.language`), le nom de la radio (`metadata.public_text`, obligatoire), puis le scénario d'usage.
 	Un scénario qui a des banques ajoute une quatrième page, les répertoires de ses banques, un par banque, qui doivent tous exister.
-	Il crée alors, dans la base de production et avec le rôle de l'interface, ses banques aléatoires, chacune sur son répertoire, puis un fil musical permanent qui les enchaîne, dans l'ordre et avec les répétitions du scénario.
+	Il crée alors, dans la base de production et avec le rôle de l'interface, ses banques aléatoires, chacune sur son répertoire, puis les événements du scénario, leurs éléments dans l'ordre et avec les répétitions du scénario : un fil musical permanent qui enchaîne les banques, ou, pour la syndication, des événements de feeds et de secours.
 	Les répertoires ne sont que notés : aucun fichier n'y est lu, ni touché.
 	Un répertoire choisi dans un répertoire personnel (`machincast.access.personal_home`), que le service de diffusion ne lit jamais, est signalé sous la liste, avec les banques concernées : l'assistant propose de le placer ailleurs, par exemple dans le répertoire d'accueil des sonores, ou de laisser `install.sh --service` l'y déplacer avec l'accord de l'administrateur (`machincast.personal`).
 	Ce signalement ne bloque pas : `Machin prepare` ne déplace jamais un sonore ([#96](https://github.com/dascritch/machincast/issues/96)).
@@ -1090,6 +1090,11 @@ Machin -h | --help | --binaries
 	Seuls l'identifiant station et la rotation lourde demandent un répertoire ; les deux autres banques se remplissent plus tard.
 	Le fil « Fil musical » enchaîne la rotation type de [#119](https://github.com/dascritch/machincast/issues/119) : identifiant station, lourde, moyenne, lourde, basse.
 	Une page d'options précède les répertoires : le fil de nuit, de 22 h 30 à 6 h 30 tous les jours, avec sa propre banque « Musique rotation de nuit » (décochée par défaut), et le station ID régulier (coché par défaut) : sans lui, le plugin `timely_station_id` n'est pas activé ; avec lui, `machincast.toml` a `[plugins.timely_station_id] bank` sur la banque des identifiants, et le fil musical, comme le fil de nuit, a le station ID régulier.
+	La « Syndication de radio ou modulation d'émetteur » active `feed`, `loudness_normalization`, `public_title` et `timely_station_id`.
+	Une page des feeds demande l'adresse de chacun, avec son protocole (`http://`…).
+	Elle crée trois événements : le fil musical « Flux antenne », dont le seul élément est le stream du premier feed ; l'événement de secours « Flux secours perte du premier flux », avec le stream du second feed ; l'événement de secours « Musiques secours perte du second flux », avec la banque « Musique » et le station ID régulier.
+	Chaque événement désigne le suivant comme secours quand un stream de sa liste est perdu (`stream_fallback_event`).
+	Ses banques « Musique » et « Identifiant station » (sans répétition, de 2 secondes à 1 minute) sont normalisées à −23 LUFS, crête à −1 dBFS, silences retirés, et demandent leur répertoire.
 	La « Sonorisation d'un espace » crée les banques « Couleur musicale », « Musiques à essayer » et « Annonces » (sans répétition), et le fil « Ambiance » : une annonce, deux couleurs musicales, une musique à essayer, puis deux couleurs musicales.
 	La base est atteinte avant l'écriture de `machincast.toml` : si elle est injoignable, rien n'est écrit, le code de sortie est 1, et l'installateur relance `Machin prepare`.
 	Un scénario (`machincast.prepare.scenarios.Scenario`) a une clé, un nom, une description, les plugins qu'il présélectionne, ses banques et son fil musical ; ils se décrivent dans un fichier Python, que l'installateur édite à la main, et que l'assistant lit.

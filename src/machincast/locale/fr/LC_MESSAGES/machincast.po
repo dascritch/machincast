@@ -9366,6 +9366,22 @@ msgid "Night thread"
 msgstr "Fil de nuit"
 
 #: machincast/prepare/scenarios.py
+msgid "Antenna feed"
+msgstr "Flux antenne"
+
+#: machincast/prepare/scenarios.py
+msgid "Fallback feed when the first feed is lost"
+msgstr "Flux secours perte du premier flux"
+
+#: machincast/prepare/scenarios.py
+msgid "Fallback music when the second feed is lost"
+msgstr "Musiques secours perte du second flux"
+
+#: machincast/prepare/scenarios.py
+msgid "Music"
+msgstr "Musique"
+
+#: machincast/prepare/scenarios.py
 msgid ""
 "A different music thread at night, every day from 10:30 pm to 6:30 am, with "
 "its own bank of sounds"
@@ -9379,6 +9395,18 @@ msgid ""
 msgstr ""
 "Insérer automatiquement les identifiants station, environ tous les quarts "
 "d'heure"
+
+#: machincast/prepare/scenarios.py
+msgid "Musical mood"
+msgstr "Couleur musicale"
+
+#: machincast/prepare/scenarios.py
+msgid "Music to try"
+msgstr "Musiques à essayer"
+
+#: machincast/prepare/scenarios.py
+msgid "Announcements"
+msgstr "Annonces"
 
 #: machincast/prepare/scenarios.py
 msgid "Skip the installation"
@@ -9439,10 +9467,6 @@ msgstr ""
 "entendre des annonces."
 
 #: machincast/prepare/scenarios.py
-msgid "Ambiance"
-msgstr "Ambiance"
-
-#: machincast/prepare/scenarios.py
 msgid "Radio syndication or transmitter modulation"
 msgstr "Syndication de radio ou modulation d'émetteur"
 
@@ -9455,20 +9479,8 @@ msgstr ""
 "réception de la source ou un blanc, vous avez une programmation de secours."
 
 #: machincast/prepare/scenarios.py
-msgid "Music"
-msgstr "Musique"
-
-#: machincast/prepare/scenarios.py
-msgid "Announcements"
-msgstr "Annonces"
-
-#: machincast/prepare/scenarios.py
-msgid "Musical mood"
-msgstr "Couleur musicale"
-
-#: machincast/prepare/scenarios.py
-msgid "Music to try"
-msgstr "Musiques à essayer"
+msgid "Ambiance"
+msgstr "Ambiance"
 
 #: machincast/prepare/wizard.py
 msgid "Language of the installation"
@@ -9489,6 +9501,10 @@ msgstr "Cas d'usage"
 #: machincast/prepare/wizard.py
 msgid "Options of the use case"
 msgstr "Options du cas d'usage"
+
+#: machincast/prepare/wizard.py
+msgid "Address of each feed"
+msgstr "Adresse de chaque feed"
 
 #: machincast/prepare/wizard.py
 msgid "Directory of the sounds of each bank"

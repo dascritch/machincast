@@ -29,7 +29,7 @@ Fonctionnalité: Machin prepare, la prise en main d'une installation neuve
 		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Radio syndication or transmitter modulation »
 		Et ses choix sont écrits
 		Alors le fichier machincast.toml a la langue « fr » et le nom de radio « Radio Thune »
-		Et le fichier machincast.toml active « calendar », « feed », « loudness_normalization », « public_title »
+		Et le fichier machincast.toml active « calendar », « feed », « loudness_normalization », « public_title », « timely_station_id »
 
 	Scénario: Un nom de radio déjà dans la configuration permet d'avancer sans le retaper
 		Quand l'assistant s'ouvre avec le nom de radio « Radio Thune »
@@ -128,6 +128,35 @@ Fonctionnalité: Machin prepare, la prise en main d'une installation neuve
 		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Webradio »
 		Alors l'assistant passe de la page du scénario à celle des options « night », « station_id »
 		Et l'assistant demande 2 répertoires, les banques « Station identifier » et « Music heavy rotation »
+
+	Scénario: La syndication demande les adresses des feeds, puis les répertoires de sa musique de secours et de ses identifiants
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Radio syndication or transmitter modulation »
+		Alors l'assistant passe de la page du scénario à celle des feeds, avec 2 lignes
+		Et l'assistant demande 2 répertoires, les banques « Music » et « Station identifier »
+
+	Scénario: Chaque adresse de feed doit avoir son protocole
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Radio syndication or transmitter modulation »
+		Et il saisit les adresses « radio.example.org/flux » et « http://secours.example.org/flux » pour les feeds
+		Alors la page des feeds n'est pas complète
+		Quand il saisit les adresses « http://radio.example.org/flux » et « http://secours.example.org/flux » pour les feeds
+		Alors la page des feeds est complète
+
+	Scénario: La syndication crée la chaîne d'événements de ses flux et de ses secours
+		Étant donné une base vide et un fichier machincast.toml
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Radio syndication or transmitter modulation »
+		Et il saisit les adresses « http://radio.example.org/flux » et « http://secours.example.org/flux » pour les feeds
+		Et il saisit un répertoire qui existe pour chaque banque
+		Et Machin prepare applique ses choix
+		Alors le code de sortie de Machin prepare est 0
+		Et la base a l'événement « Antenna feed » de priorité « background_programming », dont le seul élément est le stream de l'adresse « http://radio.example.org/flux »
+		Et la base a l'événement « Fallback feed when the first feed is lost » de priorité « fallback », dont le seul élément est le stream de l'adresse « http://secours.example.org/flux »
+		Et l'événement « Antenna feed » a pour secours de stream l'événement « Fallback feed when the first feed is lost »
+		Et l'événement « Fallback feed when the first feed is lost » a pour secours de stream l'événement « Fallback music when the second feed is lost »
+		Et l'événement « Fallback music when the second feed is lost » de priorité « fallback » a pour seul élément la banque « Music » et le station ID régulier
+		Et la banque « Music » est répétable, de 60 à 900 secondes, à -23 LUFS, silences retirés
+		Et la banque « Station identifier » est sans répétition, de 2 à 60 secondes, à -23 LUFS, silences retirés
+		Et le fichier machincast.toml active « feed », « loudness_normalization », « public_title », « timely_station_id »
+		Et le fichier machincast.toml règle le station ID régulier sur la banque « Station identifier »
 
 	Scénario: Une base injoignable ne laisse rien d'écrit
 		Étant donné un fichier machincast.toml dont les plugins activés sont « calendar »
