@@ -202,11 +202,6 @@ class Ui_PreferencesWindow(object):
 
         self.home_layout.addLayout(self.next_countdown_layout)
 
-        self.suggestions = QCheckBox(self.home_group)
-        self.suggestions.setObjectName(u"suggestions")
-
-        self.home_layout.addWidget(self.suggestions)
-
 
         self.interface_layout.addWidget(self.home_group)
 
@@ -710,10 +705,6 @@ class Ui_PreferencesWindow(object):
         self.next_countdown_always.setText(QCoreApplication.translate("PreferencesWindow", u"always", None))
 #if QT_CONFIG(tooltip)
         self.next_countdown.setToolTip(QCoreApplication.translate("PreferencesWindow", u"From 1 minute to 0 seconds, by the second.", None))
-#endif // QT_CONFIG(tooltip)
-        self.suggestions.setText(QCoreApplication.translate("PreferencesWindow", u"Offer at launch what is missing to start", None))
-#if QT_CONFIG(tooltip)
-        self.suggestions.setToolTip(QCoreApplication.translate("PreferencesWindow", u"Background programming, basic banks and on-air device, in a window when the interface is launched.", None))
 #endif // QT_CONFIG(tooltip)
         self.tables_group.setTitle(QCoreApplication.translate("PreferencesWindow", u"Tables of the cards", None))
         self.table_rows_caption.setText(QCoreApplication.translate("PreferencesWindow", u"&Rows loaded at a time", None))

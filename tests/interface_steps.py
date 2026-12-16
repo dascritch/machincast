@@ -13,7 +13,7 @@ import dataclasses
 import re
 import shutil
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
@@ -53,7 +53,6 @@ from machincast.configuration import (
 	AudioOutput,
 	Crossfades,
 	DeadAirSettings,
-	Interface,
 	Intranet,
 	Plugins,
 	load,
@@ -64,7 +63,6 @@ from machincast.interface.card import DELETE, REPORTED, Card
 from machincast.interface.dialogs import Closing, Removal
 from machincast.interface.lists import ANOMALY_COLUMN, IDENTIFIER, List
 from machincast.interface.preferences import Settings
-from machincast.interface.suggestions import Response, Shortfalls
 from machincast.interface.window import MainWindow
 from machincast.service import ABSENT, ServiceState
 from tests import adjusted_preferences
@@ -231,13 +229,6 @@ class Context:
 	secrets_key: str | None = SECRETS_KEY
 	"""La clé parameters.key que reçoit la fenêtre : l'authentification des feeds
 	(https://github.com/dascritch/machincast/issues/804) ; None : sans clé."""
-	active_suggestions: bool = False
-	"""Les scénarios n'ont pas de suggestions au lancement, sauf ceux qui les activent
-	(https://github.com/dascritch/machincast/issues/119) : sans elles, le fil musical est recréé comme avant."""
-	response_to_suggestions: Callable[[Shortfalls], Response] = lambda _gaps: Response(create=False)
-	"""Ce que donnera la fenêtre des suggestions, d'après ce qu'elle propose : « Plus tard » par défaut."""
-	done_suggestions: list[Shortfalls] = field(default_factory=list)
-	"""Ce que la fenêtre des suggestions a proposé, à chaque lancement."""
 	response_duration: float = 0.0
 	"""Temps qu'a pris la dernière action mesurée, en secondes (https://github.com/dascritch/machincast/issues/194)."""
 	readings: int = 0
@@ -439,12 +430,6 @@ def _replace_choices(interface: Context) -> None:
 		return adjusted_preferences.adjusted_settings(interface, shown_list)
 
 	monkeypatch.setattr(dialogs, "set_preferences", preferences)
-
-	def suggest(_parent: QWidget, gaps: Shortfalls, _service: ServiceState = ABSENT) -> Response:
-		interface.done_suggestions.append(gaps)
-		return interface.response_to_suggestions(gaps)
-
-	monkeypatch.setattr(dialogs, "suggest", suggest)
 
 
 def configuration_file(interface: Context) -> Path:
@@ -969,8 +954,6 @@ def open_window(interface: Context, qtbot: QtBot, with_configuration: bool = Tru
 		interface_settings = load(path).interface
 		audio = load(path).audio
 		station = load(path).metadata.public_text
-	if not interface.active_suggestions:
-		interface_settings = dataclasses.replace((interface_settings) or (Interface()), suggestions=False)
 	audio = dataclasses.replace(audio, **interface.audio)  # type: ignore[arg-type]
 	for name, active in (
 		("feed", interface.feed_plugin),

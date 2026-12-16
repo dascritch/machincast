@@ -291,16 +291,6 @@
             </item>
            </layout>
           </item>
-          <item>
-           <widget class="QCheckBox" name="suggestions">
-            <property name="text">
-             <string>Offer at launch what is missing to start</string>
-            </property>
-            <property name="toolTip">
-             <string>Background programming, basic banks and on-air device, in a window when the interface is launched.</string>
-            </property>
-           </widget>
-          </item>
          </layout>
         </widget>
        </item>

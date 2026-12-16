@@ -30,7 +30,6 @@ from machincast.interface.bank_card import BankCard
 from machincast.interface.language_page import LanguagePage
 from machincast.interface.preferences import PreferencesWindow, Settings
 from machincast.interface.sound_card import SoundCard
-from machincast.interface.suggestions import Response
 from machincast.interface.week_page import WeekPage
 from machincast.interface.window import MainWindow
 from machincast.shortcut import ICON
@@ -495,9 +494,6 @@ def launch_interface(
 
 	monkeypatch.setattr(module_application, "application", lambda _name: Application())
 	monkeypatch.setattr(MainWindow, "show", display)
-	# La fenêtre des suggestions au lancement est refermée par « Plus tard »
-	# (https://github.com/dascritch/machincast/issues/119).
-	monkeypatch.setattr(dialogs, "suggest", lambda _parent, _gaps, _service=None: Response(create=False))
 	assert module_interface.main(["--config", str(launched_configuration)]) == 0
 
 
@@ -791,32 +787,6 @@ def untick_clipping(opened: Opened) -> None:
 def data_clipping(opened: Opened, state: str) -> None:
 	assert opened.provided_list is not None
 	assert opened.provided_list.clipping is (state == "affiché")
-
-
-# ─── Suggestions au lancement (https://github.com/dascritch/machincast/issues/119) ───
-
-
-@when(parsers.re(r"la fenêtre des préférences s'ouvre sur les suggestions au lancement (?P<state>actives|éteintes)"))
-def open_on_suggestions(opened: Opened, parent: QWidget, state: str) -> None:
-	all_ = Settings(Crossfades(), None, TEST_PREVIEW, suggestions=state == "actives")
-	opened.window = PreferencesWindow(all_, "dummy", parent)
-
-
-@then(parsers.re(r"elle montre la case des suggestions « (?P<text>[^»]+) », (?P<state>cochée|décochée)"))
-def suggestions_box(opened: Opened, text: str, state: str) -> None:
-	box = the_window(opened).ui.suggestions
-	assert (box.text(), box.isChecked()) == (text, state == "cochée")
-
-
-@when("j'y décoche la case des suggestions au lancement")
-def untick_suggestions(opened: Opened) -> None:
-	the_window(opened).ui.suggestions.setChecked(False)
-
-
-@then(parsers.re(r"elle a donné les suggestions au lancement (?P<state>actives|éteintes)"))
-def data_suggestions(opened: Opened, state: str) -> None:
-	assert opened.provided_list is not None
-	assert opened.provided_list.suggestions is (state == "actives")
 
 
 # ─── Icône de l'interface (https://github.com/dascritch/machincast/issues/111) ───

@@ -390,15 +390,6 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Quand j'y clique sur « OK »
 		Alors elle a donné le décompte du prochain sonore toujours
 
-	Scénario: La page « Interface » montre les suggestions au lancement, et donne ce qui est coché
-		https://github.com/dascritch/machincast/issues/119
-
-		Quand la fenêtre des préférences s'ouvre sur les suggestions au lancement actives
-		Alors elle montre la case des suggestions « Proposer au lancement ce qui manque pour démarrer », cochée
-		Quand j'y décoche la case des suggestions au lancement
-		Et j'y clique sur « OK »
-		Alors elle a donné les suggestions au lancement éteintes
-
 	Scénario: Le seuil de silence est à la page « Crossfades », avec les fondus qu'il place ; le blanc reste à la page « Audio »
 		https://github.com/dascritch/machincast/issues/324
 		Quand la fenêtre des préférences s'ouvre sur le seuil de silence -40 dB

@@ -734,6 +734,26 @@ def sh_dedicated_first() -> None:
 	assert dedication < body.index("relocaliser_machincast") < body.index("verifier_systeme"), body
 
 
+@then("la conclusion d'install.sh annonce Machin prepare avant la première indexation")
+def sh_announces_prepare() -> None:
+	"""https://github.com/dascritch/machincast/issues/372."""
+	conclusion = _function((PROJECT_DIRECTORY / "install.sh").read_text(encoding="utf-8"), "conclure")
+	assert conclusion.index("Machin prepare") < conclusion.index("First indexing")
+
+
+@then(
+	"install.sh lance « Machin prepare --if-new » après le relancement des programmes, sauf en simulation ou sans affichage"
+)
+def sh_launches_prepare() -> None:
+	"""https://github.com/dascritch/machincast/issues/372."""
+	text = (PROJECT_DIRECTORY / "install.sh").read_text(encoding="utf-8")
+	launch = _function(text, "lancer_la_preparation")
+	assert "prepare --if-new" in launch
+	assert launch.index("SIMULATION") < launch.index("DISPLAY") < launch.index("prepare --if-new")
+	main = _function(text, "principal")
+	assert main.index("relancer_les_programmes\n") < main.index("lancer_la_preparation") < main.index("conclure")
+
+
 @then("install.sh ne lance jamais setfacl, ni chmod, ni chown")
 def sh_no_rights() -> None:
 	install = (PROJECT_DIRECTORY / "install.sh").read_text(encoding="utf-8")

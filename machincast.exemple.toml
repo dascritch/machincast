@@ -117,10 +117,6 @@ fallback = false
 # Seconds before the start of the next sound when the On air tab shows its countdown, from 0 to 60, 10 by default;
 # "always" to always show it (https://github.com/dascritch/machincast/issues/793).
 # next_countdown = 10
-# At start-up, the interface offers to create what is missing to start: music feed, basic banks, on-air device
-# (https://github.com/dascritch/machincast/issues/119). true by default; false turns it off, like the « Ne plus
-# proposer au lancement » box of its window.
-# suggestions = true
 # Application icon (https://github.com/dascritch/machincast/issues/111): an SVG, PNG or JPEG image, preferably square,
 # for MachinCast's windows, its shortcuts and the task bar. Without this key, or if the image is missing on the
 # machine, the MachinCast icon. Also chosen in the preferences, « Interface » page, which writes it here and updates

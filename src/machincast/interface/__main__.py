@@ -12,7 +12,7 @@ from collections.abc import Mapping, Sequence
 
 import psycopg
 
-from machincast import audio, parameters_file
+from machincast import audio, parameters_file, plugins
 from machincast.cli import launch
 from machincast.clock import SystemClock
 from machincast.configuration import PROJECT_DIRECTORY, Configuration
@@ -105,6 +105,7 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 		)
 		window.show()
 		window.offer_to_launching()
+		plugins.active().points.collect("interface.launched", {"parent": window})
 		return qt.exec()
 
 

@@ -254,7 +254,7 @@ Deux modes ([spec § 6.0](spec.md#60-modes-dindexation)) : l'indexation rapide, 
 | Grille | `calendar`, `event_card`, `sessions` | Le calendrier, la fiche d'un événement, ses sessions sautées. |
 | Catalogue | `lists`, `sound_card`, `bank_card`, `sequence_card`, `feed_card`, `items`, `search` | Les listes, les fiches, les éléments d'une liste de lecture, la recherche. |
 | Écoute | `preview`, `timeline` | La pré-écoute d'un sonore, sa forme d'onde, ses fondus. |
-| Prévision | `simulation`, `suggestions` | Ce que la grille jouera ; les sonores à proposer. |
+| Prévision | `simulation` | Ce que la grille jouera. |
 | Poste | `preferences`, `sound_cards`, `service_access`, `indexing_status`, `control` | Paramètres, cartes son, lecture des sonores par le service, indexations, pilotage du service. |
 
 Les écrans sont décrits dans des fichiers `.ui`, compilés par `pyside6-uic` et jamais modifiés à la main.

@@ -5,10 +5,12 @@ Les étapes de la fenêtre sont dans tests/interface_steps.py.
 
 import re
 
+import pytest
 from PySide6.QtWidgets import QApplication, QLabel
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast.interface import empty_screen
+from machincast.interface import window as main_window
 from machincast.interface.default_screen import DefaultScreen
 from tests.interface_steps import Connection, Context, window
 
@@ -42,8 +44,9 @@ def banks(empty_database: Connection, names: str) -> None:
 
 
 @given("le lancement ne crée aucun événement")
-def launch_creates_nothing(interface: Context) -> None:
-	interface.active_suggestions = True
+def launch_creates_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+	"""Sans le fil musical garanti au lancement (spec § 8.10)."""
+	monkeypatch.setattr(main_window, "guarantee", lambda _connection: None)
 
 
 @given(parsers.parse("la banque « {name} »"))

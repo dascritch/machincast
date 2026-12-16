@@ -255,9 +255,6 @@ class Interface:
 
 	clipping: bool = True
 	"""Le voyant « Saturation » de la colonne Antenne, dans l'onglet du même nom est affiché."""
-	suggestions: bool = True
-	"""Au lancement, l'interface propose de créer ce qui manque pour démarrer
-	(https://github.com/dascritch/machincast/issues/119)."""
 	icon: Path | None = None
 	"""L'image choisie pour icône de l'application, ses fenêtres et ses raccourcis ; None : celle de MachinCast
 	(https://github.com/dascritch/machincast/issues/111)."""
@@ -1108,7 +1105,6 @@ def load(path: Path | None = None) -> Configuration:
 		dead_air=reader.dead_air(),
 		interface=Interface(
 			clipping=reader.optional_boolean("interface", "clipping", default=True),
-			suggestions=reader.optional_boolean("interface", "suggestions", default=True),
 			icon=reader.icon(),
 			table_rows=reader.rows("interface", "table_rows", TABLE_ROWS),
 			notes=reader.optional_path("interface", "notes"),

@@ -35,7 +35,6 @@ from machincast.interface.intents import label
 from machincast.interface.lists import BANKS, FEEDS, SEQUENCES, SOUNDS, Line
 from machincast.interface.plugins_page import Offered
 from machincast.interface.preferences import SERVICE, Kind, PreferencesWindow, Settings
-from machincast.interface.suggestions import Response, Shortfalls, SuggestionsWindow
 from machincast.interface.version import News
 from machincast.protection import INDEXED_EXTENSIONS
 from machincast.service import ABSENT, ServiceState
@@ -433,15 +432,6 @@ def set_preferences(
 	if (window.exec() != QDialog.DialogCode.Accepted) or (read_only):
 		return None
 	return window.settings()
-
-
-def suggest(parent: QWidget, gaps: Shortfalls, service: ServiceState = ABSENT) -> Response:
-	"""La fenêtre modale des suggestions au lancement (https://github.com/dascritch/machincast/issues/119) : ce qu'il
-	faut créer, et les cartes son choisies (https://github.com/dascritch/machincast/issues/339), ou rien sur « Plus
-	tard »."""
-	window = SuggestionsWindow(gaps, parent, service)
-	window.exec()
-	return window.response()
 
 
 VERSION_LINKS = (

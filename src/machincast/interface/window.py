@@ -101,7 +101,6 @@ from machincast.interface import (
 	preferences,
 	secondary_windows,
 	service_access,
-	suggestions,
 	tab_help,
 	table_menu,
 	version,
@@ -289,7 +288,6 @@ class MainWindow(QMainWindow):
 		"""Blanc dans un sonore, que montrent les préférences (https://github.com/dascritch/machincast/issues/122)."""
 		self.clipping = ((interface) or (Interface())).clipping
 		"""Le voyant « Saturation » de l'onglet Antenne est affiché (https://github.com/dascritch/machincast/issues/191)."""
-		self.suggestions = ((interface) or (Interface())).suggestions
 		self.icon = ((interface) or (Interface())).icon
 		"""L'icône choisie pour l'application ; None : celle de MachinCast
 		(https://github.com/dascritch/machincast/issues/111)."""
@@ -1291,56 +1289,10 @@ class MainWindow(QMainWindow):
 
 	def offer_to_launching(self) -> None:
 		"""Une fois la fenêtre montrée : les nouveautés d'une version publiée, si elles n'ont pas encore été montrées
-		(https://github.com/dascritch/machincast/issues/208), puis la fenêtre des suggestions, s'il manque de quoi
-		démarrer (https://github.com/dascritch/machincast/issues/119) ; sans les suggestions, le fil musical garanti,
-		comme avant (spec § 8.10)."""
+		(https://github.com/dascritch/machincast/issues/208), puis le fil musical garanti (spec § 8.10) ; la prise en main
+		d'une installation neuve est celle de Machin prepare (https://github.com/dascritch/machincast/issues/372)."""
 		self._show_news()
-		if not self.suggestions:
-			self._guarantee_background_programming()
-			return
-		try:
-			gaps = suggestions.missing_list(self.connection, self.audio)
-		except psycopg.Error as error:
-			log.error(_("suggestions impossible: {error}").format(error=error))
-			return
-		if gaps.empty():
-			return
-		response = dialogs.suggest(self, gaps, self.broadcast.service)
-		if self.configuration is not None:
-			try:
-				suggestions.save(self.configuration, response)
-			except OSError as error:
-				self.statusBar().showMessage(
-					_("Settings not saved in {configuration}: {error}").format(
-						configuration=self.configuration, error=error
-					)
-				)
-				return
-		if response.more_offer:
-			self.suggestions = False
-		if not response.create:
-			return
-		try:
-			text = suggestions.create(self.connection, response)
-		except psycopg.Error as error:
-			self.statusBar().showMessage(_("Creation impossible: {error}").format(error=error))
-			return
-		if text is not None:
-			self.statusBar().showMessage(text)
-		if (response.output is not None) and (response.preview is not None) and (self.configuration is not None):
-			self.audio = dataclasses.replace(
-				self.audio, output=response.output, device=response.on_air, preview=response.preview
-			)
-			self._flag_on_air()
-			self._follow_preview()
-			self.home.change_on_air(self.audio)
-			on_air = (response.on_air) or (_("to fill in"))
-			self.statusBar().showMessage(
-				_(
-					"Sound cards: on air {on_air}, pre-listen {preview}; Machin player will take the on-air "
-					"output at its next start."
-				).format(on_air=on_air, preview=response.preview)
-			)
+		self._guarantee_background_programming()
 
 	def _guarantee_background_programming(self) -> None:
 		"""Sans fil musical en base, en crée un, permanent et vide, et le dit (spec § 8.10)."""
@@ -1486,7 +1438,6 @@ class MainWindow(QMainWindow):
 			audio.preview,
 			self.silence_threshold,
 			self.clipping,
-			self.suggestions,
 			self.icon,
 			preferences.retention(),
 			self.dead_air,
@@ -1657,7 +1608,6 @@ class MainWindow(QMainWindow):
 		self.silence_threshold = settings.silence_threshold
 		self.dead_air = settings.dead_air
 		self.clipping = settings.clipping
-		self.suggestions = settings.suggestions
 		self.home.show_clipping(poster=self.clipping)
 		self.home.next_countdown = settings.next_countdown
 		icon = ""

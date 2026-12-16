@@ -67,7 +67,6 @@ from machincast.interface.preview import PreviewWindow  # noqa: E402
 from machincast.interface.search import SearchScreen  # noqa: E402
 from machincast.interface.simulation import SimulationScreen, report  # noqa: E402
 from machincast.interface.sound_card import SoundCard  # noqa: E402
-from machincast.interface.suggestions import Shortfalls, SuggestionsWindow  # noqa: E402
 from machincast.interface.window import MainWindow  # noqa: E402
 from machincast.player.simulation import simulate  # noqa: E402
 from machincast.player.state import StateSocket  # noqa: E402
@@ -190,7 +189,6 @@ OPENED_LIST = WEEK[:5]
 
 GUIDE_PAGES = (
 	"accueil",
-	"pour-bien-demarrer",
 	"menu-diffusion",
 	"liste-evenements",
 	"liste-sonores",
@@ -518,13 +516,6 @@ ACCOUNTS = (
 STATION = local("Radio Exemple")
 SEARCHED = local("café")
 """La recherche de la démonstration : deux sonores la trouvent."""
-GAPS = (
-	local("Identifiant station"),
-	local("Musique rotation lourde"),
-	local("Musique rotation de nuit"),
-	local("Publicités"),
-)
-"""Les banques qui manquent, dans la fenêtre « Pour bien démarrer »."""
 
 
 def _events(connection: Connection, sounds: dict[str, int], banks: dict[str, int], sequence: int) -> dict[str, int]:
@@ -952,13 +943,6 @@ def produce(directory: Path) -> dict[str, Path]:
 
 		wait(drawn)
 		take("accueil", window)
-		# Les cartes son en tête, sur PipeWire, tant que l'antenne est à renseigner
-		# (https://github.com/dascritch/machincast/issues/339).
-		to_choose = dataclasses.replace(audio, output="pipewire", device=None)
-		suggestions = SuggestionsWindow(Shortfalls(True, GAPS, to_choose), window)
-		suggestions.show()
-		take("pour-bien-demarrer", suggestions)
-		suggestions.close()
 		window.broadcast_menu.aboutToShow.emit()
 		window.broadcast_menu.popup(window.mapToGlobal(QPoint(200, 30)))
 		wait(lambda: window.broadcast_menu.isVisible())
