@@ -51,6 +51,7 @@ class State:
 	fake: "FakeResumption | None" = None
 	real: recovery.Recovery | None = None
 	memory: InMemoryRepository | None = None
+	outcome: recovery.Outcome | None = None
 	directory: Path | None = None
 
 
@@ -150,7 +151,7 @@ def finishes(state: State, monkeypatch: pytest.MonkeyPatch) -> None:
 	monkeypatch.setattr(wizard, "exec", lambda: True)
 	monkeypatch.setattr("machincast.prepare.wizard.PrepareWizard", lambda *_args: wizard)
 	configuration: Configuration = dataclasses.replace(load(state.file), path=state.file)
-	state.exit_code = prepare_main.run(configuration, argparse.Namespace(reset=False, if_new=False))
+	state.exit_code = prepare_main.run(configuration, argparse.Namespace(reset=False, if_new=False, test=False))
 
 
 @then("le fichier machincast.toml est resté tel quel")
@@ -162,7 +163,7 @@ def unchanged(state: State) -> None:
 @when("Machin prepare se lance sans affichage graphique")
 def without_display(state: State, monkeypatch: pytest.MonkeyPatch) -> None:
 	monkeypatch.setattr(prepare_main, "available_display", lambda: False)
-	state.exit_code = prepare_main.run(configuration_test(), argparse.Namespace(reset=False, if_new=False))
+	state.exit_code = prepare_main.run(configuration_test(), argparse.Namespace(reset=False, if_new=False, test=False))
 
 
 @then(parsers.parse("son code de sortie est {code:d}"))
@@ -851,7 +852,7 @@ def if_new_run(state: State, monkeypatch: pytest.MonkeyPatch) -> None:
 	monkeypatch.setattr(prepare_main, "available_display", lambda: False)
 	configuration = configuration_test()
 	database = dataclasses.replace(configuration.database, production=configuration.database.test)
-	options = argparse.Namespace(reset=False, if_new=True)
+	options = argparse.Namespace(reset=False, if_new=True, test=False)
 	state.exit_code = prepare_main.run(dataclasses.replace(configuration, database=database), options)
 
 
@@ -899,3 +900,40 @@ def memory_received(state: State) -> None:
 	[thread] = plan.events
 	assert (bank.name, bank.directory) == (_("Music"), state.wizard.choices().directories[0])
 	assert (thread.name, thread.items) == (_("Background programming"), ("Music",))
+
+
+@when("Machin prepare s'achève en mode test")
+def finishes_in_test_mode(state: State, monkeypatch: pytest.MonkeyPatch) -> None:
+	"""https://github.com/dascritch/machincast/issues/372 : l'assistant accepté, sans fenêtre ; rien n'est écrit."""
+	assert (state.wizard is not None) and (state.file is not None)
+	wizard = state.wizard
+	state.before = state.file.read_text(encoding="utf-8")
+	monkeypatch.setattr(prepare_main, "available_display", lambda: True)
+	monkeypatch.setattr(wizard, "exec", lambda: True)
+	monkeypatch.setattr("machincast.prepare.wizard.PrepareWizard", lambda *_args: wizard)
+	configuration = dataclasses.replace(load(state.file), path=state.file)
+	database = dataclasses.replace(configuration.database, production=configuration.database.test)
+	options = argparse.Namespace(reset=False, if_new=False, test=True)
+	state.exit_code = prepare_main.run(dataclasses.replace(configuration, database=database), options)
+
+
+@when("Machin prepare se lance avec --test et --reset")
+def both_options(state: State) -> None:
+	assert state.file is not None
+	state.before = state.file.read_text(encoding="utf-8")
+	configuration = dataclasses.replace(load(state.file), path=state.file)
+	state.exit_code = prepare_main.run(configuration, argparse.Namespace(reset=True, if_new=False, test=True))
+
+
+@when("la reprise à blanc lit un fichier machincast.toml")
+def rehearsal_reads(state: State) -> None:
+	assert state.file is not None
+	state.before = state.file.read_text(encoding="utf-8")
+	state.outcome = recovery.Rehearsal().run(state.file, state.file.with_suffix(".dump"))
+
+
+@then("la reprise à blanc rend ses réglages sans répertoire manquant")
+def rehearsal_outcome(state: State) -> None:
+	assert state.outcome is not None
+	assert state.outcome.gaps == ()
+	assert state.outcome.configuration.plugins.enabled == load(state.file).plugins.enabled  # type: ignore[arg-type]

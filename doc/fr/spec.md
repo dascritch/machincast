@@ -1107,6 +1107,8 @@ Machin -h | --help | --binaries
 	La reprise remet le schéma à neuf, restaure la sauvegarde (`machincast.backup.restore`) et installe le fichier en gardant le `[database]` du poste.
 	Une page liste les répertoires de banques dont des sonores actifs manquent sur le disque, sans rien déplacer : aucun fichier sonore n'est touché ([#96](https://github.com/dascritch/machincast/issues/96)).
 	`Machin prepare --reset` vide la base et `machincast.toml` (sauf `[database]`), après le mot de passe de l'installateur si le service est installé.
+	`Machin prepare --test` déroule les questions sans rien écrire, ni la base ni `machincast.toml` : il dit seulement ce qui serait créé, et la reprise se joue à blanc (le fichier est lu, la sauvegarde n'est pas restaurée).
+	`--test` ne va pas avec `--reset`.
 	Sans affichage graphique, le code de sortie est 1.
 	À venir dans le ticket : les banques et événements des scénarios restants, les plugins en plus, les sorties son, la ré-installation par une sauvegarde, et le lancement par l'installation neuve.
 	L'aide d'un binaire s'obtient par `Machin BINAIRE --help`.

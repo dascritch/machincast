@@ -9276,13 +9276,30 @@ msgstr ""
 "install.sh)"
 
 #: machincast/prepare/__main__.py
+msgid ""
+"try the questions without changing anything: neither the database nor "
+"machincast.toml is written"
+msgstr ""
+"essayer les questions sans rien changer : ni la base ni machincast.toml ne "
+"sont écrits"
+
+#: machincast/prepare/__main__.py
 msgid "reset refused: the password was not confirmed"
 msgstr "réinitialisation refusée : le mot de passe n'a pas été confirmé"
+
+#: machincast/prepare/__main__.py
+msgid "--test and --reset do not go together: --reset changes the database"
+msgstr "--test et --reset ne vont pas ensemble : --reset change la base"
 
 #: machincast/prepare/__main__.py
 msgid "no graphical display: Machin prepare cannot show its window"
 msgstr ""
 "pas d'affichage graphique : Machin prepare ne peut pas montrer sa fenêtre"
+
+#: machincast/prepare/__main__.py
+#, python-brace-format
+msgid "test: nothing written; banks: {banks}; events: {events}"
+msgstr "test : rien n'est écrit ; banques : {banks} ; événements : {events}"
 
 #: machincast/prepare/__main__.py
 #, python-brace-format

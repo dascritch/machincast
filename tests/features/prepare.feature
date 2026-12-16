@@ -282,6 +282,28 @@ Fonctionnalité: Machin prepare, la prise en main d'une installation neuve
 		Quand Machin prepare se lance avec --if-new sur une installation déjà préparée
 		Alors son code de sortie est 0
 
+	Scénario: --test déroule l'assistant sans rien écrire, ni en base ni dans machincast.toml
+		Étant donné une base vide et un fichier machincast.toml
+		Et une base vide
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Minimal configuration »
+		Et il saisit un répertoire qui existe pour chaque banque
+		Et Machin prepare s'achève en mode test
+		Alors le code de sortie de Machin prepare est 0
+		Et le fichier machincast.toml est resté tel quel
+		Et la base est une installation neuve
+
+	Scénario: --test refuse --reset, qui change la base
+		Étant donné une base vide et un fichier machincast.toml
+		Quand Machin prepare se lance avec --test et --reset
+		Alors son code de sortie est 1
+		Et le fichier machincast.toml est resté tel quel
+
+	Scénario: La reprise à blanc du mode test lit le fichier sans rien écrire
+		Étant donné une base vide et un fichier machincast.toml
+		Quand la reprise à blanc lit un fichier machincast.toml
+		Alors la reprise à blanc rend ses réglages sans répertoire manquant
+		Et le fichier machincast.toml est resté tel quel
+
 	Scénario: --reset refuse sans le mot de passe quand le service est installé
 		Étant donné un service installé pour la production
 		Quand Machin prepare se lance avec --reset sans le mot de passe

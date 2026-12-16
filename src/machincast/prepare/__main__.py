@@ -44,6 +44,12 @@ def own_options(analyser: argparse.ArgumentParser) -> None:
 		help=_("do nothing, quietly, unless the installation is new (used by install.sh)"),
 	)
 
+	analyser.add_argument(
+		"--test",
+		action="store_true",
+		help=_("try the questions without changing anything: neither the database nor machincast.toml is written"),
+	)
+
 
 def _recovery(configuration: Configuration) -> recovery.Recovery:
 	return recovery.Recovery(configuration, PostgresRepository(configuration))
@@ -70,7 +76,10 @@ def reset(configuration: Configuration) -> int:
 
 
 def run(configuration: Configuration, options: argparse.Namespace) -> int:
-	"""Montre l'assistant, puis écrit ses choix ; le code de sortie."""
+	"""Montre l'assistant, puis écrit ses choix, sauf en mode test ; le code de sortie."""
+	if (options.test) and (options.reset):
+		log.error(_("--test and --reset do not go together: --reset changes the database"))
+		return FAILURE_CODE
 	if (options.if_new) and (not _recovery(configuration).fresh()):
 		return 0
 	if (options.reset) and (reset(configuration) != 0):
@@ -85,22 +94,44 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 	from machincast.prepare.wizard import PrepareWizard
 
 	qt = application(EXECUTABLE)
-	wizard = PrepareWizard(configuration.service.language, configuration.metadata.public_text, setup(configuration))
+	wizard = PrepareWizard(
+		configuration.service.language, configuration.metadata.public_text, setup(configuration, test=options.test)
+	)
 	code = 0
 	if (wizard.exec()) and (wizard.choices().scenario != SKIP):
-		code = apply(configuration, wizard.choices())
+		code = conclude(configuration, wizard.choices(), test=options.test)
+
 	qt.quit()
 	return code
 
 
-def setup(configuration: Configuration) -> "Setup":
+def conclude(configuration: Configuration, chosen: choices.Choices, *, test: bool) -> int:
+	"""Écrit les choix, ou, en mode test, dit seulement ce qui serait créé ; le code de sortie."""
+	if not test:
+		return apply(configuration, chosen)
+	plan = creation.plan(chosen)
+	log.info(
+		_("test: nothing written; banks: {banks}; events: {events}").format(
+			banks=", ".join(bank.name for bank in plan.banks), events=", ".join(event.name for event in plan.events)
+		)
+	)
+	return 0
+
+
+def _resumption(configuration: Configuration, *, test: bool) -> recovery.Resumption | None:
+	"""La reprise offerte : à blanc en mode test, sinon celle d'une installation neuve."""
+	if test:
+		return recovery.Rehearsal()
+	return _recovery(configuration).offered()
+
+
+def setup(configuration: Configuration, *, test: bool = False) -> "Setup":
 	"""Ce que l'assistant lit de l'installation : les plugins que l'on peut activer, ceux déjà activés, les sorties son
 	du fichier de configuration et l'état du service de diffusion."""
 	from machincast.prepare.wizard import PluginInfo, Setup
 
 	manifests = [found.manifest for found in plugins.discover(plugins.directory(configuration)) if found.manifest]
 	audio = configuration.audio
-	resumption = _recovery(configuration)
 	return Setup(
 		tuple(PluginInfo(m.name, m.localised("name"), m.virtual_output) for m in manifests),
 		configuration.plugins.enabled,
@@ -108,7 +139,7 @@ def setup(configuration: Configuration) -> "Setup":
 		audio.device,
 		audio.preview,
 		service.read_state(),
-		resumption.offered(),
+		_resumption(configuration, test=test),
 	)
 
 

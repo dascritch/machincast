@@ -45,6 +45,16 @@ class Resumption(Protocol):
 	def run(self, imported: Path, dump: Path) -> Outcome: ...
 
 
+class Rehearsal:
+	"""La reprise à blanc du mode test : elle lit le fichier repris et ne touche ni la base ni machincast.toml."""
+
+	def run(self, imported: Path, dump: Path) -> Outcome:
+		try:
+			return Outcome((), load(imported))
+		except InvalidConfiguration as error:
+			raise RecoveryError(str(error)) from error
+
+
 def install_parameters(target: Path, imported: Path) -> None:
 	"""Le fichier repris remplace machincast.toml, avec le [database] de l'installation ; il doit être de MachinCast."""
 	document = tomlkit.parse(imported.read_text(encoding="utf-8"))
