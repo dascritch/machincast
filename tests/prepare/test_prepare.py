@@ -13,6 +13,7 @@ from pytestqt.qtbot import QtBot
 from tests.database_fixtures import configuration_test
 
 from machincast.configuration import Configuration, load
+from machincast.i18n import _
 from machincast.prepare import __main__ as prepare_main
 from machincast.prepare import choices as prepare_choices
 from machincast.prepare.scenarios import SCENARIOS
@@ -243,4 +244,17 @@ def base_has(state: State, empty_database: psycopg.Connection[tuple[object, ...]
 		" JOIN bank_directories d ON d.bank_id = b.id"
 		" WHERE e.priority = 'background_programming' GROUP BY b.id"
 	).fetchall()
-	assert found == [(bank, "random", [str(state.directory)])]
+	# Le nom suit la langue de la session, que le chargement d'un machincast.toml en français a pu changer.
+	assert found == [(_(bank), "random", [str(state.directory)])]
+
+
+@when(parsers.parse("l'assistant s'ouvre avec le nom de radio « {name} »"))
+def opens_with_name(state: State, qtbot: QtBot, name: str) -> None:
+	state.wizard = PrepareWizard("system", name)
+	qtbot.addWidget(state.wizard)
+
+
+@then("la page du nom de la radio est complète")
+def name_complete(state: State) -> None:
+	assert state.wizard is not None
+	assert state.wizard.name_page.isComplete()

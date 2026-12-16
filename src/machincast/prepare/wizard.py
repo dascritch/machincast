@@ -49,9 +49,14 @@ class NamePage(QWizardPage):
 		self.setTitle(_("Name of the radio"))
 		self.name = QLineEdit(name, self)
 		self.name.setObjectName("radio_name")
-		self.registerField("radio_name*", self.name)
+		self.name.textChanged.connect(self.completeChanged)
 		form = QFormLayout(self)
 		form.addRow(_("Default name of the radio"), self.name)
+
+	def isComplete(self) -> bool:
+		"""Un champ obligatoire de Qt reste incomplet tant qu'il garde sa valeur initiale : un nom déjà dans la
+		configuration devrait être retapé. Ici, un nom non vide suffit."""
+		return self.name.text().strip() != ""
 
 
 class ScenarioPage(QWizardPage):

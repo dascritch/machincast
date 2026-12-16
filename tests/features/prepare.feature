@@ -31,6 +31,10 @@ Fonctionnalité: Machin prepare, la prise en main d'une installation neuve
 		Alors le fichier machincast.toml a la langue « fr » et le nom de radio « Radio Thune »
 		Et le fichier machincast.toml active « calendar », « feed », « loudness_normalization », « public_title »
 
+	Scénario: Un nom de radio déjà dans la configuration permet d'avancer sans le retaper
+		Quand l'assistant s'ouvre avec le nom de radio « Radio Thune »
+		Alors la page du nom de la radio est complète
+
 	Scénario: Seule la configuration minimale demande le répertoire de la banque
 		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Minimal configuration »
 		Alors l'assistant passe de la page du scénario à celle du répertoire
