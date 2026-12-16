@@ -35,13 +35,26 @@ Fonctionnalité: Machin prepare, la prise en main d'une installation neuve
 		Quand l'assistant s'ouvre avec le nom de radio « Radio Thune »
 		Alors la page du nom de la radio est complète
 
-	Scénario: Les scénarios qui ont des banques demandent leurs répertoires
+	Scénario: Les scénarios qui ont des banques demandent leurs répertoires, ceux qui ont des questions les posent avant
 		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Minimal configuration »
 		Alors l'assistant passe de la page du scénario à celle des répertoires, avec 1 ligne
 		Quand l'installateur prend le scénario « Sound system for a venue »
 		Alors l'assistant passe de la page du scénario à celle des répertoires, avec 3 lignes
-		Quand l'installateur prend le scénario « Webradio »
+		Quand l'installateur prend le scénario « Radio with a music thread »
+		Alors l'assistant passe de la page du scénario à celle des options « night », « station_id »
+		Quand l'installateur prend le scénario « Skip the installation »
 		Alors l'assistant n'a pas de page après celle du scénario
+
+	Scénario: Le station ID régulier est coché par défaut, le fil de nuit non
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Radio with a music thread »
+		Et l'assistant arrive à la page des options
+		Alors l'option « station_id » est cochée et l'option « night » ne l'est pas
+
+	Scénario: La banque du fil de nuit s'ajoute aux répertoires demandés quand on le choisit
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Radio with a music thread »
+		Alors l'assistant demande 2 répertoires, les banques « Station identifier » et « Music heavy rotation »
+		Quand il coche l'option « night »
+		Alors l'assistant demande 3 répertoires, les banques « Station identifier », « Music heavy rotation » et « Music night rotation »
 
 	Scénario: Les répertoires des banques doivent tous exister
 		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Sound system for a venue »
@@ -77,6 +90,44 @@ Fonctionnalité: Machin prepare, la prise en main d'une installation neuve
 		Et la base a le fil musical « Ambiance » qui enchaîne les banques « Announcements », « Musical mood », « Musical mood », « Music to try », « Musical mood », « Musical mood »
 		Et la banque « Announcements » est sans répétition et les deux autres peuvent se répéter
 		Et le fichier machincast.toml active « loudness_normalization »
+
+	Scénario: La radio avec un fil musical crée ses banques réglées et la rotation type
+		Étant donné une base vide et un fichier machincast.toml
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Radio with a music thread »
+		Et il décoche l'option « station_id »
+		Et il saisit un répertoire qui existe pour chaque banque
+		Et Machin prepare applique ses choix
+		Alors le code de sortie de Machin prepare est 0
+		Et la base a le fil musical « Background programming » qui enchaîne les banques « Station identifier », « Music heavy rotation », « Music normal rotation », « Music heavy rotation », « Music rare rotation »
+		Et la banque « Station identifier » est sans répétition, de 2 à 60 secondes, à -5 LUFS, silences retirés
+		Et la banque « Music heavy rotation » est répétable, de 60 à 900 secondes, à -5 LUFS, silences retirés
+		Et la banque « Music normal rotation » n'a pas de répertoire
+		Et la banque « Music heavy rotation » a un répertoire
+		Et le fichier machincast.toml active « calendar », « loudness_normalization », « public_title », « spectrum_wave », « simulation »
+		Et le fil musical n'a pas le station ID régulier
+
+	Scénario: Le station ID régulier active son plugin, sa banque et son fil musical
+		Étant donné une base vide et un fichier machincast.toml
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Radio with a music thread »
+		Et il coche l'option « station_id »
+		Et il saisit un répertoire qui existe pour chaque banque
+		Et Machin prepare applique ses choix
+		Alors le fichier machincast.toml active « calendar », « loudness_normalization », « public_title », « spectrum_wave », « timely_station_id », « simulation »
+		Et le fichier machincast.toml règle le station ID régulier sur la banque « Station identifier »
+		Et le fil musical a le station ID régulier
+
+	Scénario: Le fil de nuit joue sa banque tous les soirs de 22 h 30 à 6 h 30
+		Étant donné une base vide et un fichier machincast.toml
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Radio with a music thread »
+		Et il coche l'option « night »
+		Et il saisit un répertoire qui existe pour chaque banque
+		Et Machin prepare applique ses choix
+		Alors la base a le fil de nuit « Night thread », tous les jours de 22 h 30 à 6 h 30, qui joue la banque « Music night rotation »
+
+	Scénario: La webradio propose les mêmes banques et les mêmes questions que la radio
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Webradio »
+		Alors l'assistant passe de la page du scénario à celle des options « night », « station_id »
+		Et l'assistant demande 2 répertoires, les banques « Station identifier » et « Music heavy rotation »
 
 	Scénario: Une base injoignable ne laisse rien d'écrit
 		Étant donné un fichier machincast.toml dont les plugins activés sont « calendar »

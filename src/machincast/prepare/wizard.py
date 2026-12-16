@@ -9,6 +9,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
+	QCheckBox,
 	QComboBox,
 	QFileDialog,
 	QFormLayout,
@@ -28,7 +29,11 @@ from machincast.access import personal_home, welcome
 from machincast.i18n import _
 from machincast.interface.language_page import choices as language_choices
 from machincast.prepare.choices import Choices
-from machincast.prepare.scenarios import SCENARIOS, Scenario
+from machincast.prepare.scenarios import OPTIONS, SCENARIOS, STATION_ID, Scenario
+
+PAGE_OPTIONS = 3
+PAGE_DIRECTORIES = 4
+"""Les numéros des pages des options et des répertoires, que le scénario désigne comme page suivante."""
 
 
 class LanguagePage(QWizardPage):
@@ -83,9 +88,11 @@ class ScenarioPage(QWizardPage):
 		return SCENARIOS[self.scenarios.currentRow()]
 
 	def nextId(self) -> int:
-		"""La page des répertoires ne vient qu'avec un scénario qui a des banques."""
+		"""La page des options, puis celle des répertoires, ne viennent qu'avec un scénario qui les demande."""
+		if self.scenario().options:
+			return PAGE_OPTIONS
 		if self.scenario().banks:
-			return super().nextId()
+			return PAGE_DIRECTORIES
 		return -1
 
 	def _describe(self, row: int) -> None:
@@ -94,6 +101,33 @@ class ScenarioPage(QWizardPage):
 		if scenario.plugins:
 			text += "\n\n" + _("Preselected plugins: {list}").format(list=", ".join(scenario.plugins))
 		self.description.setText(text)
+
+
+class OptionsPage(QWizardPage):
+	"""Les questions du scénario, une case à cocher chacune ; seules celles du scénario choisi se montrent."""
+
+	def __init__(self, parent: QWidget | None = None) -> None:
+		super().__init__(parent)
+		self.setTitle(_("Options of the use case"))
+		self.shown: tuple[str, ...] = ()
+		layout = QVBoxLayout(self)
+		self.boxes = {key: QCheckBox(_(text), self) for key, text in OPTIONS.items()}
+		for box in self.boxes.values():
+			layout.addWidget(box)
+
+	def initializePage(self) -> None:
+		wizard = self.wizard()
+		assert isinstance(wizard, PrepareWizard)
+		self.shown = wizard.scenario_page.scenario().options
+		for key, box in self.boxes.items():
+			box.setVisible(key in self.shown)
+			box.setChecked(key == STATION_ID)
+
+	def chosen(self) -> tuple[str, ...]:
+		return tuple(key for key in self.shown if self.boxes[key].isChecked())
+
+	def nextId(self) -> int:
+		return PAGE_DIRECTORIES
 
 
 class DirectoryPage(QWizardPage):
@@ -118,7 +152,7 @@ class DirectoryPage(QWizardPage):
 		assert isinstance(wizard, PrepareWizard)
 		while self.form.rowCount():
 			self.form.removeRow(0)
-		self.names = [_(bank.name) for bank in wizard.scenario_page.scenario().banks]
+		self.names = [_(bank.name) for bank in wizard.scenario_page.scenario().asked(wizard.options_page.chosen())]
 		self.fields = [self._row(name) for name in self.names]
 		self._warn()
 
@@ -174,9 +208,11 @@ class PrepareWizard(QWizard):
 		self.language_page = LanguagePage(language)
 		self.name_page = NamePage(name)
 		self.scenario_page = ScenarioPage()
+		self.options_page = OptionsPage()
 		self.directory_page = DirectoryPage()
-		for page in (self.language_page, self.name_page, self.scenario_page, self.directory_page):
-			self.addPage(page)
+		pages = (self.language_page, self.name_page, self.scenario_page, self.options_page, self.directory_page)
+		for number, page in enumerate(pages):
+			self.setPage(number, page)
 
 	def choices(self) -> Choices:
 		return Choices(
@@ -184,4 +220,5 @@ class PrepareWizard(QWizard):
 			self.name_page.name.text().strip(),
 			self.scenario_page.scenario(),
 			self.directory_page.directories(),
+			self.options_page.chosen(),
 		)

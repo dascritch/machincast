@@ -6,23 +6,41 @@ clé nomme le scénario dans le code et les tests.
 """
 
 from dataclasses import dataclass
+from datetime import timedelta
 
 from machincast.i18n import N_
+
+NIGHT = "night"
+STATION_ID = "station_id"
+OPTIONS = {
+	NIGHT: N_("A different music thread at night, every day from 10:30 pm to 6:30 am, with its own bank of sounds"),
+	STATION_ID: N_("Insert the station identifiers automatically, about every quarter of an hour"),
+}
+"""Les questions que certains scénarios posent, par leur clé : un choix à cocher, qui change ce que l'assistant crée."""
+TIMELY_STATION_ID = "timely_station_id"
+"""Le plugin que le choix STATION_ID active, avec la banque des identifiants station."""
 
 
 @dataclass(frozen=True)
 class Bank:
-	"""Une banque que le scénario crée, dont l'installateur choisit le répertoire."""
+	"""Une banque que le scénario crée, avec ses réglages ; l'installateur en choisit le répertoire si directory."""
 
 	name: str
 	no_repeat: bool = False
+	directory: bool = True
+	min_duration: timedelta | None = None
+	max_duration: timedelta | None = None
+	target: float | None = None
+	"""La sonie visée, en LUFS, pour la normalisation du niveau, crête à -1 dBFS ; None : celle du plugin."""
+	silence: bool = False
+	"""Les silences détectés sont retirés."""
 
 
 @dataclass(frozen=True)
 class Scenario:
 	"""Un cas d'usage : ce que l'installateur lit pour choisir, les plugins que le choix présélectionne, les banques
 	qu'il crée et le fil musical (thread_name) qui les enchaîne, par leurs noms, dans l'ordre et avec les répétitions
-	de thread."""
+	de thread, et les options qu'il propose en plus."""
 
 	key: str
 	name: str
@@ -31,6 +49,47 @@ class Scenario:
 	banks: tuple[Bank, ...] = ()
 	thread_name: str = ""
 	thread: tuple[str, ...] = ()
+	options: tuple[str, ...] = ()
+
+	def banks_for(self, chosen: tuple[str, ...]) -> tuple[Bank, ...]:
+		"""Les banques créées, celle du fil de nuit en plus si l'installateur le choisit."""
+		if NIGHT in chosen:
+			return (*self.banks, NIGHT_BANK)
+		return self.banks
+
+	def asked(self, chosen: tuple[str, ...]) -> tuple[Bank, ...]:
+		"""Les banques dont l'installateur choisit le répertoire."""
+		return tuple(bank for bank in self.banks_for(chosen) if bank.directory)
+
+
+NIGHT_BANK = Bank(N_("Music night rotation"), target=-5.0, silence=True)
+NIGHT_THREAD = N_("Night thread")
+"""La banque et le fil de nuit : un fil de 22 h 30 à 6 h 30, tous les jours."""
+_MINUTE = timedelta(minutes=1)
+STATION_BANK = N_("Station identifier")
+"""La banque des identifiants station, que le plugin timely_station_id joue."""
+_STATION = Bank(
+	STATION_BANK,
+	no_repeat=True,
+	min_duration=timedelta(seconds=2),
+	max_duration=_MINUTE,
+	target=-5.0,
+	silence=True,
+)
+
+
+def _rotation(name: str, *, directory: bool) -> Bank:
+	return Bank(name, directory=directory, min_duration=_MINUTE, max_duration=15 * _MINUTE, target=-5.0, silence=True)
+
+
+_HEAVY = _rotation(N_("Music heavy rotation"), directory=True)
+_NORMAL = _rotation(N_("Music normal rotation"), directory=False)
+_RARE = _rotation(N_("Music rare rotation"), directory=False)
+RADIO_BANKS = (_STATION, _HEAVY, _NORMAL, _RARE)
+RADIO_THREAD = (_STATION.name, _HEAVY.name, _NORMAL.name, _HEAVY.name, _RARE.name)
+"""Les banques et le fil musical d'une radio : la rotation type de https://github.com/dascritch/machincast/issues/119,
+reprise par la radio avec un fil musical et par la webradio."""
+RADIO_OPTIONS = (NIGHT, STATION_ID)
 
 
 SCENARIOS = (
@@ -52,6 +111,10 @@ SCENARIOS = (
 		N_("Radio with a music thread"),
 		N_("You are a radio with a music programming, and possibly shows and specials."),
 		("calendar", "loudness_normalization", "public_title", "spectrum_wave", "timely_station_id", "simulation"),
+		RADIO_BANKS,
+		N_("Background programming"),
+		RADIO_THREAD,
+		RADIO_OPTIONS,
 	),
 	Scenario(
 		"webradio",
@@ -66,6 +129,10 @@ SCENARIOS = (
 			"simulation",
 			"streaming",
 		),
+		RADIO_BANKS,
+		N_("Background programming"),
+		RADIO_THREAD,
+		RADIO_OPTIONS,
 	),
 	Scenario(
 		"venue",

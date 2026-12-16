@@ -52,7 +52,7 @@ def apply(configuration: Configuration, chosen: choices.Choices) -> int:
 		database = configuration.database
 		try:
 			with open_connection(database.socket, database.production, Role.INTERFACE) as connection:
-				creation.create(connection, chosen.scenario, chosen.directories)
+				creation.create(connection, chosen)
 		except psycopg.Error as error:
 			log.error(_("database error: {error}").format(error=error))
 			return FAILURE_CODE

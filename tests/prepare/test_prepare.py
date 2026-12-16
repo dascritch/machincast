@@ -4,6 +4,7 @@ import argparse
 import dataclasses
 import re
 import shutil
+import tomllib
 from pathlib import Path
 
 import psycopg
@@ -164,7 +165,7 @@ def takes(state: State, scenario: str) -> None:
 def goes_to_directories(state: State, rows: str) -> None:
 	assert state.wizard is not None
 	_at_scenario_page(state.wizard)
-	assert state.wizard.nextId() == state.wizard.pageIds()[3]
+	assert state.wizard.nextId() == state.wizard.pageIds()[4]
 	_at_directories_page(state.wizard)
 	assert len(state.wizard.directory_page.fields) == int(rows)
 
@@ -183,7 +184,7 @@ def _at_scenario_page(wizard: PrepareWizard) -> None:
 
 
 def _at_directories_page(wizard: PrepareWizard) -> None:
-	wizard.setStartId(wizard.pageIds()[3])
+	wizard.setStartId(wizard.pageIds()[4])
 	wizard.restart()
 	assert wizard.currentPage() is wizard.directory_page
 
@@ -322,3 +323,130 @@ def warns_about(state: State, bank: str) -> None:
 	assert [name for name in state.wizard.directory_page.names if name in warning] == [_(bank)]
 	assert str(state.welcome) in warning
 	assert "install.sh --service" in warning
+
+
+def _at_options_page(wizard: PrepareWizard) -> None:
+	wizard.setStartId(wizard.pageIds()[3])
+	wizard.restart()
+	assert wizard.currentPage() is wizard.options_page
+
+
+@then(parsers.re(r"l'assistant passe de la page du scénario à celle des options (?P<keys>.+)"))
+def goes_to_options(state: State, keys: str) -> None:
+	assert state.wizard is not None
+	_at_scenario_page(state.wizard)
+	assert state.wizard.nextId() == state.wizard.pageIds()[3]
+	_at_options_page(state.wizard)
+	assert state.wizard.options_page.shown == tuple(NAMES.findall(keys))
+
+
+@when(parsers.parse("il coche l'option « {key} »"))
+def ticks(state: State, key: str) -> None:
+	assert state.wizard is not None
+	_at_options_page(state.wizard)
+	state.wizard.options_page.boxes[key].setChecked(True)
+
+
+@when(parsers.parse("il décoche l'option « {key} »"))
+def unticks(state: State, key: str) -> None:
+	assert state.wizard is not None
+	_at_options_page(state.wizard)
+	state.wizard.options_page.boxes[key].setChecked(False)
+
+
+@then(parsers.re(r"l'assistant demande (?P<count>\d+) répertoires, les banques (?P<banks>.+)"))
+def asks(state: State, count: str, banks: str) -> None:
+	assert state.wizard is not None
+	_at_directories_page(state.wizard)
+	assert state.wizard.directory_page.names == [_(name) for name in NAMES.findall(banks)]
+	assert len(state.wizard.directory_page.fields) == int(count)
+
+
+def _bank(connection: psycopg.Connection[tuple[object, ...]], name: str) -> tuple[object, ...]:
+	found = connection.execute(
+		"SELECT id, no_repeat, extract(epoch FROM min_duration), extract(epoch FROM max_duration), silence_detection,"
+		" properties FROM banks WHERE internal_name = %s",
+		(_(name),),
+	).fetchone()
+	assert found is not None
+	return found
+
+
+@then(
+	parsers.re(
+		r"la banque « (?P<bank>[^»]*) » est (?P<repeat>sans répétition|répétable), de (?P<low>\d+) à (?P<high>\d+) secondes,"
+		r" à (?P<target>-\d+) LUFS, silences retirés"
+	)
+)
+def bank_is_set(
+	empty_database: psycopg.Connection[tuple[object, ...]], bank: str, repeat: str, low: str, high: str, target: str
+) -> None:
+	_, no_repeat, minimum, maximum, silence, properties = _bank(empty_database, bank)
+	assert (no_repeat, minimum, maximum, silence) == (repeat == "sans répétition", int(low), int(high), True)
+	assert properties["loudness_normalization"] == {"target": int(target), "ceiling": -1}  # type: ignore[index]
+
+
+@then(parsers.parse("la banque « {bank} » n'a pas de répertoire"))
+def bank_without_directory(empty_database: psycopg.Connection[tuple[object, ...]], bank: str) -> None:
+	identifier = _bank(empty_database, bank)[0]
+	assert empty_database.execute("SELECT 1 FROM bank_directories WHERE bank_id = %s", (identifier,)).fetchone() is None
+
+
+@then(parsers.parse("la banque « {bank} » a un répertoire"))
+def bank_with_directory(empty_database: psycopg.Connection[tuple[object, ...]], bank: str) -> None:
+	identifier = _bank(empty_database, bank)[0]
+	assert empty_database.execute("SELECT 1 FROM bank_directories WHERE bank_id = %s", (identifier,)).fetchone()
+
+
+def _thread_has_station_id(connection: psycopg.Connection[tuple[object, ...]]) -> bool:
+	found = connection.execute(
+		"SELECT properties ? 'timely_station_id' FROM events WHERE priority = 'background_programming'"
+	).fetchone()
+	assert found is not None
+	return bool(found[0])
+
+
+@then("le fil musical a le station ID régulier")
+def thread_has_station_id(empty_database: psycopg.Connection[tuple[object, ...]]) -> None:
+	assert _thread_has_station_id(empty_database)
+
+
+@then("le fil musical n'a pas le station ID régulier")
+def thread_lacks_station_id(empty_database: psycopg.Connection[tuple[object, ...]]) -> None:
+	assert not _thread_has_station_id(empty_database)
+
+
+@then(parsers.parse("le fichier machincast.toml règle le station ID régulier sur la banque « {bank} »"))
+def toml_sets_station_id(state: State, bank: str) -> None:
+	assert state.file is not None
+	section = tomllib.loads(state.file.read_text(encoding="utf-8"))["plugins"]["timely_station_id"]
+	assert section == {"bank": _(bank)}
+
+
+@then(
+	parsers.parse(
+		"la base a le fil de nuit « {thread} », tous les jours de 22 h 30 à 6 h 30, qui joue la banque « {bank} »"
+	)
+)
+def base_has_night(empty_database: psycopg.Connection[tuple[object, ...]], thread: str, bank: str) -> None:
+	found = empty_database.execute(
+		"SELECT e.priority, to_char(e.starts_at AT TIME ZONE current_setting('TimeZone'), 'HH24:MI'),"
+		" to_char(e.ends_at AT TIME ZONE current_setting('TimeZone'), 'HH24:MI'), cardinality(e.recurrence_days),"
+		" b.internal_name FROM events e JOIN event_items i ON i.event_id = e.id JOIN banks b ON b.id = i.bank_id"
+		" WHERE e.internal_name = %s",
+		(_(thread),),
+	).fetchall()
+	assert found == [("show", "22:30", "06:30", 7, _(bank))]
+
+
+@when("l'assistant arrive à la page des options")
+def reaches_options(state: State) -> None:
+	assert state.wizard is not None
+	_at_options_page(state.wizard)
+
+
+@then(parsers.parse("l'option « {ticked} » est cochée et l'option « {unticked} » ne l'est pas"))
+def options_state(state: State, ticked: str, unticked: str) -> None:
+	assert state.wizard is not None
+	boxes = state.wizard.options_page.boxes
+	assert (boxes[ticked].isChecked(), boxes[unticked].isChecked()) == (True, False)
