@@ -136,7 +136,7 @@ class Columns(QObject):
 		self._adjustment = False
 		self._absent: dict[int, bool] = {}
 		"""Les colonnes sans objet, cachées (https://github.com/dascritch/machincast/issues/898), et si le compte les
-		avait cachées : elles ne sont jamais gardées cachées, ni proposées par le menu."""
+		avait cachées : elles ne sont jamais gardées cachées dans les réglages."""
 		self._loading = False
 		self._slides = False
 		"""Le bouton de la souris est enfoncé sur les titres : un redimensionnement vient de l'utilisateur. Qt
@@ -225,8 +225,8 @@ class Columns(QObject):
 		"""Ces colonnes n'ont pas d'objet : elles se cachent, et reviennent comme le compte les voulait."""
 		for column in set(self._absent) - columns:
 			self.header.setSectionHidden(column, self._absent.pop(column))
-		for column in columns - set(self._absent):
-			self._absent[column] = self.header.isSectionHidden(column)
+		for column in columns:
+			self._absent.setdefault(column, self.header.isSectionHidden(column))
 			self.header.setSectionHidden(column, True)
 
 	def display(self, column: int, *, visible: bool) -> None:
@@ -240,9 +240,6 @@ class Columns(QObject):
 			self.header.restoreState(self._origin)
 		finally:
 			self._loading = False
-		for column in self._absent:
-			self._absent[column] = self.header.isSectionHidden(column)
-			self.header.setSectionHidden(column, True)
 		self.adjusted_list = False
 		settings().remove(self.name)
 		self.adjust()
@@ -253,8 +250,8 @@ class Columns(QObject):
 		menu = QMenu(self.view)
 		titles = self.titles()
 		shown_list = len(self.shown_list())
-		order = [self.header.logicalIndex(rank) for rank in range(self.header.count())]
-		for column in [each for each in order if each not in self._absent]:
+		for rank in range(self.header.count()):
+			column = self.header.logicalIndex(rank)
 			action = QAction(titles[column], menu)
 			action.setCheckable(True)
 			visible = not self.header.isSectionHidden(column)

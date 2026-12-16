@@ -9,10 +9,9 @@ Connection = psycopg.Connection[TupleRow]
 def counts(connection: Connection) -> tuple[int, int, int]:
 	"""Les nombres d'événements, de séquences et de banques non supprimés."""
 	with connection.transaction():
-		found = connection.execute(
+		events, sequences, banks = connection.execute(
 			"SELECT (SELECT count(*) FROM events WHERE deleted_at IS NULL),"
 			" (SELECT count(*) FROM sequences WHERE deleted_at IS NULL),"
 			" (SELECT count(*) FROM banks WHERE deleted_at IS NULL)"
-		).fetchone()
-	assert found is not None
-	return int(found[0]), int(found[1]), int(found[2])
+		).fetchall()[0]
+	return int(events), int(sequences), int(banks)
