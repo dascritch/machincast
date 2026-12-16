@@ -81,6 +81,12 @@ class ScenarioPage(QWizardPage):
 	def scenario(self) -> Scenario:
 		return SCENARIOS[self.scenarios.currentRow()]
 
+	def nextId(self) -> int:
+		"""La page du répertoire ne vient qu'avec la configuration minimale."""
+		if self.scenario().key == "minimal":
+			return super().nextId()
+		return -1
+
 	def _describe(self, row: int) -> None:
 		scenario = SCENARIOS[row]
 		text = _(scenario.description)
@@ -111,8 +117,7 @@ class DirectoryPage(QWizardPage):
 
 	def _browse(self) -> None:
 		chosen = QFileDialog.getExistingDirectory(self, _("Directory of the sounds"), self.directory.text())
-		if chosen:
-			self.directory.setText(chosen)
+		self.directory.setText((chosen) or (self.directory.text()))
 
 
 class PrepareWizard(QWizard):
@@ -128,12 +133,6 @@ class PrepareWizard(QWizard):
 		self.directory_page = DirectoryPage()
 		for page in (self.language_page, self.name_page, self.scenario_page, self.directory_page):
 			self.addPage(page)
-
-	def nextId(self) -> int:
-		"""La page du répertoire ne vient qu'avec la configuration minimale."""
-		if (self.currentPage() is self.scenario_page) and (self.scenario_page.scenario().key != "minimal"):
-			return -1
-		return super().nextId()
 
 	def choices(self) -> Choices:
 		return Choices(

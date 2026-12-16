@@ -51,9 +51,8 @@ def insert_bank(
 		" crossfade_start, crossfade_end_rule, crossfade_end, properties)"
 		" VALUES (%s, %s, %s, %s, %s, '0 s', %s, '0 s', %s) RETURNING id",
 		(name, mode, no_repeat, max_duration, rule, rule, Jsonb({CREATED_FOR: created_for})),
-	).fetchone()
-	assert created is not None
-	return int(str(created[0]))
+	).fetchall()
+	return int(str(created[0][0]))
 
 
 def empty_background_programming(connection: Connection) -> int | None:
