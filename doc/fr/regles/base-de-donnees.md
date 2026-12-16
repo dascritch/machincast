@@ -2,6 +2,7 @@
 
 À lire avant de toucher au schéma, aux requêtes ou aux droits.
 Modèle complet : [spec.md § 3](../spec.md#3-base-de-données).
+Où le code touche la base : seulement dans les adaptateurs (`queries.py`, `queries/`, `*_postgres.py`) et les points d'entrée, derrière un port ([règles d'architecture](architecture.md#base-de-données)).
 
 ## Principes
 

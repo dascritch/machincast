@@ -8,7 +8,7 @@ Ce guide s'adresse aux développeurs de MachinCast. L'usage de l'interface est d
 - [Écrire un plugin](plugins.md) : son répertoire, son manifest, sa vérification, son activation et ses points d'extension ([#348](https://github.com/dascritch/machincast/issues/348)).
 - [Document d'architecture](../architecture.md) : la vue d'ensemble au gabarit arc42, avec ses schémas C4 : contexte, briques, exécution, déploiement, décisions et risques ([#446](https://github.com/dascritch/machincast/issues/446)).
 - [Spécification fonctionnelle](../spec.md) : le comportement visé, et sa mise en œuvre, ticket par ticket.
-- Mémos d'architecture, des pistes de refactorisation, pas encore des décisions :
+- Architecture : les décisions prises sont des règles, dans les [règles d'architecture](../regles/architecture.md). Ces pages en donnent le pourquoi, les exemples et les pistes à venir :
   - [Architecture événementielle, découplage et stratégie de tests](refactoring-evenements-et-tests.md) ;
   - [Découplage global, ports et adaptateurs](memo-decouplage-ports-adaptateurs.md) ;
   - [Motif : port, adaptateurs et suite de contrat](motif-port-adaptateur.md), appliqué à l'ordonnanceur ([#773](https://github.com/dascritch/machincast/issues/773)) ;
@@ -20,6 +20,7 @@ Ce guide s'adresse aux développeurs de MachinCast. L'usage de l'interface est d
 - **Règles du projet**, à lire avant de modifier le code concerné :
   - [Développement](../regles/developpement.md) : tickets, commits, style, definition of done, et où va la documentation ;
   - [Tests](../regles/tests.md) ;
+  - [Architecture](../regles/architecture.md) : base de données derrière des ports, dépendances injectées, couches ;
   - [Base de données](../regles/base-de-donnees.md) ;
   - [Machin player](../regles/binaire-lecture.md) ;
   - [Machin indexer](../regles/indexation.md) ;

@@ -1,0 +1,60 @@
+# Règles d'architecture
+
+À lire avant toute modification de `src/` ou de `plugins/` ([#738](https://github.com/dascritch/machincast/issues/738)).
+Ces règles reprennent les décisions déjà appliquées depuis [#773](https://github.com/dascritch/machincast/issues/773). Le pourquoi et les exemples sont dans le [motif port, adaptateurs et suite de contrat](../developpement/motif-port-adaptateur.md) et le [mémo de découplage](../developpement/memo-decouplage-ports-adaptateurs.md).
+
+Le code existant ne suit pas encore ces règles partout. Un changement ne doit pas aggraver l'écart : le contrôle d'architecture du harnais compte les écarts et refuse une PR qui en ajoute. Un exemple de code de l'existant ne vaut pas permission.
+
+## Vocabulaire
+
+| Terme | Ce que c'est | Où |
+| --- | --- | --- |
+| Point d'entrée | Le module qui lance un binaire, lit la configuration, ouvre les connexions et construit les objets | `__main__.py` de chaque binaire |
+| Port | Un `Protocol` typé, limité aux opérations dont le code a besoin | `*_repository.py`, à côté du code qui s'en sert |
+| Adaptateur | L'implémentation d'un port sur une technologie : PostgreSQL, GStreamer, Qt, système de fichiers | `*_postgres.py`, `queries.py`, `queries/` |
+| Fake | Un adaptateur en mémoire, pour les tests | `tests/doubles/` |
+| Règle métier | Une fonction ou une classe qui décide, sans entrée-sortie | `shared/*_rules.py`, `rule.py` d'un plugin, ou un module métier |
+
+## Base de données
+
+1. **Seuls les adaptateurs et les points d'entrée touchent la base.** Un module importe `psycopg`, `machincast.database` ou un module `queries` seulement s'il est un adaptateur ou un point d'entrée.
+2. **Le code métier reçoit un port, jamais une connexion.** Une nouvelle fonction hors des adaptateurs ne prend pas de paramètre `connection`. Elle reçoit le port dont elle a besoin, par son constructeur ou ses paramètres.
+3. **Aucune connexion optionnelle.** Pas de `if connection is not None`, de `assert connection is not None`, ni de double chemin entre un port et un accès direct. Le port remplace la connexion, en production comme en test.
+4. **Un nouvel accès aux données crée ou étend un port.** Le port vient avec trois pièces : son adaptateur PostgreSQL, son fake dans `tests/doubles/` et une suite de contrat dans `tests/contrat/`, jouée sur le fake et sur PostgreSQL par Testcontainers.
+5. **Le SQL reste dans les adaptateurs.** Un adaptateur ne contient pas de règle métier : il lit, écrit, et rend des valeurs typées.
+6. **Une transaction appartient à l'appelant de plus haut niveau.** C'est le point d'entrée, ou le service qui coordonne une action. Un port ne l'ouvre pas à l'insu de son appelant.
+7. **Les tests d'une règle métier se passent de PostgreSQL.** Ils utilisent le fake. Un test qui demande `empty_database` vérifie un adaptateur ou un parcours complet, jamais une règle.
+
+## Dépendances et état global
+
+8. **Les dépendances sont injectées.** Une classe reçoit ses collaborateurs par son constructeur : ports, horloge, `points` des plugins, état des plugins. Elle ne les lit pas dans une variable de module.
+9. **`plugins.active()` ne se lit que dans les points d'entrée.** Une fenêtre, un service ou l'ordonnanceur reçoit `points` ou l'état des plugins en paramètre.
+10. **Un plugin virtuel se teste par un objet injecté**, jamais par un appel `enabled("…")` dans le code d'une fenêtre ([#374](https://github.com/dascritch/machincast/issues/374)).
+11. **L'horloge et le hasard sont injectés** (`machincast.clock`, `machincast.randomness`), pour les tests en temps virtuel.
+
+## Couches
+
+12. **Le métier n'importe ni Qt ni GStreamer.** Qt ne s'importe que dans `interface/`, GStreamer que dans les modules qui lisent ou jouent du son. Une règle métier n'importe ni l'un ni l'autre.
+13. **Les binaires ne s'importent pas entre eux.** `player/`, `indexer/` et `webserver/` n'importent pas `interface/`, et inversement. Le code commun va dans `shared/`.
+14. **`shared/` ne dépend d'aucun binaire.**
+15. **Un plugin dépend des points d'extension et de ports, pas des modules internes du cœur.** Il reçoit dans la charge utile les valeurs dont il a besoin, ou une fonction de lecture limitée, comme `last_play`. La connexion dans une charge utile est un héritage, à ne pas étendre ([plugins et ports](../developpement/plugins-et-ports.md)).
+
+## Documentation
+
+16. **Un exemple de code dans un guide suit ces règles.** Si un guide montre l'existant qui ne les suit pas, il le dit, et renvoie à cette page.
+
+## Vérification
+
+`python -m harness.architecture` compte les écarts à ces règles et les compare à la référence de `preprod`. Le contrôle est joué par la CI et par `bin/Machin dev-test`. Ce contrôle est à venir ([plan](../developpement/regles-architecture-et-agents.md#3-un-contrôle-darchitecture-bloquant-dans-le-harnais)).
+
+Une PR qui ajoute un écart échoue. Si l'écart est inévitable, la PR met à jour la référence et explique pourquoi dans sa description.
+
+Point de départ au 16 décembre 2026, hors adaptateurs et points d'entrée, dans `src/machincast` :
+
+| Écart | Nombre |
+| --- | --- |
+| Fichiers qui importent la base | 82 |
+| Fonctions qui prennent un paramètre `connection` | 262 |
+| Tests `connection is None` ou `is not None` | 15 |
+| Appels `enabled("…")` | 5 |
+| Fichiers d'un binaire qui importent un autre binaire | 17 |
