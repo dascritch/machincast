@@ -158,6 +158,44 @@ Fonctionnalité: Machin prepare, la prise en main d'une installation neuve
 		Et le fichier machincast.toml active « feed », « loudness_normalization », « public_title », « timely_station_id »
 		Et le fichier machincast.toml règle le station ID régulier sur la banque « Station identifier »
 
+	Scénario: Les plugins que le scénario ne présélectionne pas sont proposés, sauf ceux déjà activés
+		Étant donné les plugins « calendar », « cartwall », « metadata », dont « metadata » est déjà activé
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Sound system for a venue »
+		Alors l'assistant propose les plugins « calendar », « cartwall »
+		Quand il active le plugin « cartwall »
+		Alors l'assistant rend les plugins en plus « cartwall »
+		Quand l'installateur prend le scénario « Radio with a music thread »
+		Alors l'assistant propose les plugins « cartwall »
+
+	Scénario: Les sorties son choisies s'écrivent dans machincast.toml
+		Étant donné les périphériques audio du poste :
+			| identifiant | nom            |
+			| hw:0,0      | Carte intégrée |
+			| hw:1,0      | Carte USB      |
+		Et un fichier machincast.toml dont les plugins activés sont « calendar »
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Sound system for a venue »
+		Et il choisit la carte « hw:0,0 » pour l'antenne et « hw:1,0 » pour la pré-écoute
+		Et ses choix sont écrits
+		Alors le fichier machincast.toml a la sortie « alsa », l'antenne « hw:0,0 » et la pré-écoute « hw:1,0 »
+
+	Scénario: Une même carte pour l'antenne et la pré-écoute n'est pas acceptée
+		Étant donné les périphériques audio du poste :
+			| identifiant | nom            |
+			| hw:0,0      | Carte intégrée |
+			| hw:1,0      | Carte USB      |
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Sound system for a venue »
+		Et il choisit la carte « hw:0,0 » pour l'antenne et « hw:0,0 » pour la pré-écoute
+		Alors la page des sorties son n'est pas complète
+
+	Scénario: La webradio permet la carte virtuelle par le plugin de streaming
+		Étant donné les plugins « streaming », « calendar », dont « calendar » est déjà activé, « streaming » faisant une sortie virtuelle
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Webradio »
+		Et l'assistant arrive à la page des sorties son
+		Alors la sortie virtuelle est permise par le plugin « streaming »
+		Quand l'installateur prend le scénario « Sound system for a venue »
+		Et l'assistant arrive à la page des sorties son
+		Alors la sortie virtuelle n'est permise par aucun plugin
+
 	Scénario: Une base injoignable ne laisse rien d'écrit
 		Étant donné un fichier machincast.toml dont les plugins activés sont « calendar »
 		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Minimal configuration »

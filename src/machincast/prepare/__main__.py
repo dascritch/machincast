@@ -8,16 +8,20 @@ de production, pour y créer ces banques et leur fil musical. Sans affichage gra
 import argparse
 import logging
 from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 import psycopg
 
-from machincast import cli
+from machincast import cli, plugins, service
 from machincast.configuration import Configuration
 from machincast.database import Role, open_connection
 from machincast.i18n import _
 from machincast.interface.__main__ import available_display
 from machincast.prepare import choices, creation
 from machincast.prepare.scenarios import SKIP
+
+if TYPE_CHECKING:
+	from machincast.prepare.wizard import Setup
 
 EXECUTABLE = "Machin_prepare"
 DESCRIPTION = _("MachinCast preparation of a new installation: language, name of the radio and use case.")
@@ -37,12 +41,29 @@ def run(configuration: Configuration, _options: argparse.Namespace) -> int:
 	from machincast.prepare.wizard import PrepareWizard
 
 	qt = application(EXECUTABLE)
-	wizard = PrepareWizard(configuration.service.language, configuration.metadata.public_text)
+	wizard = PrepareWizard(configuration.service.language, configuration.metadata.public_text, setup(configuration))
 	code = 0
 	if (wizard.exec()) and (wizard.choices().scenario != SKIP):
 		code = apply(configuration, wizard.choices())
 	qt.quit()
 	return code
+
+
+def setup(configuration: Configuration) -> "Setup":
+	"""Ce que l'assistant lit de l'installation : les plugins que l'on peut activer, ceux déjà activés, les sorties son
+	du fichier de configuration et l'état du service de diffusion."""
+	from machincast.prepare.wizard import PluginInfo, Setup
+
+	manifests = [found.manifest for found in plugins.discover(plugins.directory(configuration)) if found.manifest]
+	audio = configuration.audio
+	return Setup(
+		tuple(PluginInfo(m.name, m.localised("name"), m.virtual_output) for m in manifests),
+		configuration.plugins.enabled,
+		audio.output,
+		audio.device,
+		audio.preview,
+		service.read_state(),
+	)
 
 
 def apply(configuration: Configuration, chosen: choices.Choices) -> int:

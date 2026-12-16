@@ -13,13 +13,13 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.database_fixtures import configuration_test
 
-from machincast import access
+from machincast import access, plugins
 from machincast.configuration import Configuration, load
 from machincast.i18n import _
 from machincast.prepare import __main__ as prepare_main
 from machincast.prepare import choices as prepare_choices
 from machincast.prepare.scenarios import SCENARIOS
-from machincast.prepare.wizard import PrepareWizard
+from machincast.prepare.wizard import PluginInfo, PrepareWizard, Setup
 
 scenarios("prepare.feature")
 
@@ -37,6 +37,7 @@ class State:
 	reachable: bool = False
 	personal: Path | None = None
 	welcome: Path | None = None
+	setup: Setup = dataclasses.field(default_factory=Setup)
 
 
 @pytest.fixture
@@ -85,7 +86,7 @@ def file_with_plugins(state: State, names: str) -> None:
 	)
 )
 def chooses(state: State, qtbot: QtBot, language: str, name: str, scenario: str) -> None:
-	wizard = PrepareWizard("system", "")
+	wizard = PrepareWizard("system", "", state.setup)
 	qtbot.addWidget(wizard)
 	wizard.language_page.language.setCurrentIndex(wizard.language_page.language.findData(language))
 	wizard.name_page.name.setText(name.strip())
@@ -530,3 +531,87 @@ def event_has_bank_and_station_id(
 		(_(event),),
 	).fetchall()
 	assert found == [(priority, _(bank), True)]
+
+
+@given(
+	parsers.re(
+		r"les plugins (?P<names>.+), dont « (?P<enabled>[^»]*) » est déjà activé(?P<virtual>, « [^»]* » faisant une sortie virtuelle)?"
+	)
+)
+def known_plugins(state: State, names: str, enabled: str, virtual: str | None) -> None:
+	faking = NAMES.findall(virtual or "")
+	state.setup = Setup(
+		tuple(PluginInfo(name, name.title(), name in faking) for name in NAMES.findall(names)), (enabled,)
+	)
+
+
+@then(parsers.re(r"l'assistant propose les plugins (?P<names>.+)"))
+def offers(state: State, names: str) -> None:
+	assert state.wizard is not None
+	assert [plugin.name for plugin in state.wizard.offered()] == NAMES.findall(names)
+
+
+@when(parsers.parse("il active le plugin « {name} »"))
+def activates(state: State, name: str) -> None:
+	assert state.wizard is not None
+	page = state.wizard.plugins_page
+	state.wizard.setStartId(state.wizard.pageIds()[6])
+	state.wizard.restart()
+	page.boxes[name].setChecked(True)
+
+
+@then(parsers.parse("l'assistant rend les plugins en plus « {name} »"))
+def returns_extra(state: State, name: str) -> None:
+	assert state.wizard is not None
+	assert state.wizard.choices().extra_plugins == (name,)
+
+
+def _at_sounds_page(wizard: PrepareWizard) -> None:
+	wizard.setStartId(wizard.pageIds()[7])
+	wizard.restart()
+	assert wizard.currentPage() is wizard.sounds_page
+
+
+@when(parsers.parse("il choisit la carte « {on_air} » pour l'antenne et « {preview} » pour la pré-écoute"))
+def picks_cards(state: State, on_air: str, preview: str, monkeypatch: pytest.MonkeyPatch) -> None:
+	assert state.wizard is not None
+	monkeypatch.setattr(plugins.active(), "virtual_outputs", [])
+	_at_sounds_page(state.wizard)
+	cards = state.wizard.sounds_page.cards
+	assert cards is not None
+	cards.ui.on_air.setCurrentIndex(cards.ui.on_air.findData(on_air))
+	cards.ui.preview.setCurrentIndex(cards.ui.preview.findData(preview))
+
+
+@then(
+	parsers.parse(
+		"le fichier machincast.toml a la sortie « {output} », l'antenne « {on_air} » et la pré-écoute « {preview} »"
+	)
+)
+def file_has_cards(state: State, output: str, on_air: str, preview: str) -> None:
+	assert state.file is not None
+	audio = load(state.file).audio
+	assert (audio.output, audio.device, audio.preview) == (output, on_air, preview)
+
+
+@then("la page des sorties son n'est pas complète")
+def sounds_incomplete(state: State) -> None:
+	assert state.wizard is not None
+	assert not state.wizard.sounds_page.isComplete()
+
+
+@when("l'assistant arrive à la page des sorties son")
+def reaches_sounds(state: State, monkeypatch: pytest.MonkeyPatch) -> None:
+	assert state.wizard is not None
+	monkeypatch.setattr(plugins.active(), "virtual_outputs", [])
+	_at_sounds_page(state.wizard)
+
+
+@then(parsers.parse("la sortie virtuelle est permise par le plugin « {name} »"))
+def virtual_allowed(name: str) -> None:
+	assert plugins.active().virtual_outputs == [name]
+
+
+@then("la sortie virtuelle n'est permise par aucun plugin")
+def virtual_refused() -> None:
+	assert plugins.active().virtual_outputs == []

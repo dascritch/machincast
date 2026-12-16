@@ -5,6 +5,7 @@ scénario présélectionne des plugins, que sa page liste ; les pages suivantes 
 viennent avec les scénarios qui les demandent. « Sauter l'installation » n'écrit rien.
 """
 
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from PySide6.QtCore import Qt
@@ -25,17 +26,46 @@ from PySide6.QtWidgets import (
 	QWizardPage,
 )
 
+from machincast import plugins
 from machincast.access import personal_home, welcome
+from machincast.configuration import DUMMY, AudioOutput
 from machincast.i18n import _
 from machincast.interface.language_page import choices as language_choices
-from machincast.prepare.choices import Choices
-from machincast.prepare.scenarios import OPTIONS, SCENARIOS, STATION_ID, Scenario
+from machincast.interface.sound_cards import SoundCards
+from machincast.prepare.choices import Choices, selected
+from machincast.prepare.scenarios import OPTIONS, SCENARIOS, SKIP, STATION_ID, Scenario
+from machincast.service import ABSENT, ServiceState
 
 PAGE_OPTIONS = 3
 PAGE_FEEDS = 4
 PAGE_DIRECTORIES = 5
-"""Les numéros des pages des options, des feeds et des répertoires : l'assistant ne montre que celles dont le scénario
-a besoin, dans cet ordre, après la page du scénario."""
+PAGE_PLUGINS = 6
+PAGE_SOUNDS = 7
+"""Les numéros des pages des options, des feeds, des répertoires, des plugins en plus et des sorties son : l'assistant
+ne montre que celles dont le scénario a besoin, dans cet ordre, après la page du scénario."""
+
+
+@dataclass(frozen=True)
+class PluginInfo:
+	"""Un plugin que l'installateur peut activer : son nom, son titre, et s'il fait quelque chose de l'antenne sans
+	carte son (la sortie virtuelle)."""
+
+	name: str
+	title: str
+	virtual_output: bool = False
+
+
+@dataclass(frozen=True)
+class Setup:
+	"""Ce que l'assistant lit de l'installation : les plugins que l'on peut activer, déjà activés ou non, la sortie audio
+	et les cartes son du fichier de configuration, et l'état du service de diffusion."""
+
+	plugins: tuple[PluginInfo, ...] = ()
+	enabled: tuple[str, ...] = ()
+	output: AudioOutput = "alsa"
+	on_air: str | None = None
+	preview: str | None = DUMMY
+	service: ServiceState = ABSENT
 
 
 class LanguagePage(QWizardPage):
@@ -150,6 +180,62 @@ class FeedsPage(QWizardPage):
 		return tuple(field.text().strip() for field in self.fields)
 
 
+class PluginsPage(QWizardPage):
+	"""Les plugins que le scénario ne présélectionne pas, ni déjà activés : une case chacun, décochée."""
+
+	def __init__(self, parent: QWidget | None = None) -> None:
+		super().__init__(parent)
+		self.setTitle(_("Other plugins"))
+		self.boxes: dict[str, QCheckBox] = {}
+		self.layout_ = QVBoxLayout(self)
+
+	def offer(self, offered: tuple[PluginInfo, ...]) -> None:
+		"""Les plugins proposés : une case de chacun, une fois pour toutes."""
+		for plugin in offered:
+			box = QCheckBox(f"{plugin.title}", self)
+			box.setObjectName(plugin.name)
+			self.boxes[plugin.name] = box
+			self.layout_.addWidget(box)
+
+	def initializePage(self) -> None:
+		wizard = self.wizard()
+		assert isinstance(wizard, PrepareWizard)
+		offered = {plugin.name for plugin in wizard.offered()}
+		for name, box in self.boxes.items():
+			box.setVisible(name in offered)
+			box.setChecked(box.isChecked() and (name in offered))
+
+	def chosen(self) -> tuple[str, ...]:
+		return tuple(name for name, box in self.boxes.items() if box.isChecked())
+
+
+class SoundsPage(QWizardPage):
+	"""Les sorties son : le type de sortie, et les cartes de l'antenne et de la pré-écoute, avec leur essai."""
+
+	def __init__(self, setup: Setup, parent: QWidget | None = None) -> None:
+		super().__init__(parent)
+		self.setTitle(_("Sound outputs"))
+		self.setup = setup
+		self.cards: SoundCards | None = None
+		self.layout_ = QVBoxLayout(self)
+
+	def initializePage(self) -> None:
+		"""Les cartes se refont à chaque arrivée : les plugins du scénario peuvent permettre l'antenne virtuelle."""
+		wizard = self.wizard()
+		assert isinstance(wizard, PrepareWizard)
+		if self.cards is not None:
+			self.cards.halt()
+			self.cards.deleteLater()
+		plugins.active().virtual_outputs[:] = wizard.virtual_outputs()
+		setup = self.setup
+		self.cards = SoundCards(setup.output, setup.on_air, setup.preview, setup.service, self)
+		self.cards.changed.connect(self.completeChanged)
+		self.layout_.addWidget(self.cards)
+
+	def isComplete(self) -> bool:
+		return (self.cards is None) or (self.cards.valid())
+
+
 class DirectoryPage(QWizardPage):
 	"""Le répertoire de chaque banque du scénario : chacun doit exister. Les lignes se refont à chaque arrivée sur la
 	page, d'après le scénario choisi."""
@@ -220,8 +306,9 @@ class DirectoryPage(QWizardPage):
 class PrepareWizard(QWizard):
 	"""L'assistant ; choices rend ce que l'installateur a choisi, une fois l'assistant achevé."""
 
-	def __init__(self, language: str, name: str, parent: QWidget | None = None) -> None:
+	def __init__(self, language: str, name: str, setup: Setup | None = None, parent: QWidget | None = None) -> None:
 		super().__init__(parent)
+		self.setup = setup or Setup()
 		self.setWindowTitle(_("Machin prepare"))
 		self.setObjectName("prepare")
 		self.resize(640, 400)
@@ -231,6 +318,9 @@ class PrepareWizard(QWizard):
 		self.options_page = OptionsPage()
 		self.feeds_page = FeedsPage()
 		self.directory_page = DirectoryPage()
+		self.plugins_page = PluginsPage()
+		self.plugins_page.offer(self.setup.plugins)
+		self.sounds_page = SoundsPage(self.setup)
 		pages = (
 			self.language_page,
 			self.name_page,
@@ -238,6 +328,8 @@ class PrepareWizard(QWizard):
 			self.options_page,
 			self.feeds_page,
 			self.directory_page,
+			self.plugins_page,
+			self.sounds_page,
 		)
 		for number, page in enumerate(pages):
 			self.setPage(number, page)
@@ -251,8 +343,22 @@ class PrepareWizard(QWizard):
 			PAGE_OPTIONS: bool(scenario.options),
 			PAGE_FEEDS: bool(scenario.feeds()),
 			PAGE_DIRECTORIES: bool(scenario.banks),
+			PAGE_PLUGINS: bool(self.offered()),
+			PAGE_SOUNDS: True,
 		}
+		if scenario == SKIP:
+			return -1
 		return next((page for page, wanted in needed.items() if (wanted) and (page > self.currentId())), -1)
+
+	def offered(self) -> tuple[PluginInfo, ...]:
+		"""Les plugins à proposer : ni ceux du scénario, ni ceux déjà activés."""
+		kept = set(selected(replace(self.choices(), extra_plugins=()))) | set(self.setup.enabled)
+		return tuple(plugin for plugin in self.setup.plugins if plugin.name not in kept)
+
+	def virtual_outputs(self) -> list[str]:
+		"""Les plugins choisis qui font quelque chose de l'antenne sans carte son."""
+		chosen = set(selected(self.choices()))
+		return [plugin.name for plugin in self.setup.plugins if (plugin.virtual_output) and (plugin.name in chosen)]
 
 	def choices(self) -> Choices:
 		return Choices(
@@ -262,4 +368,13 @@ class PrepareWizard(QWizard):
 			self.directory_page.directories(),
 			self.options_page.chosen(),
 			self.feeds_page.addresses(),
+			self.plugins_page.chosen(),
+			*self._sounds(),
 		)
+
+	def _sounds(self) -> tuple[str | None, str | None, str | None]:
+		"""Le type de sortie et les cartes son choisis ; rien tant que la page des sorties n'a pas été montrée."""
+		cards = self.sounds_page.cards
+		if cards is None:
+			return None, None, None
+		return cards.chosen_output(), cards.chosen_on_air(), cards.chosen_preview()

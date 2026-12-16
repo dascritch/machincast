@@ -9507,6 +9507,14 @@ msgid "Address of each feed"
 msgstr "Adresse de chaque feed"
 
 #: machincast/prepare/wizard.py
+msgid "Other plugins"
+msgstr "Autres plugins"
+
+#: machincast/prepare/wizard.py
+msgid "Sound outputs"
+msgstr "Sorties son"
+
+#: machincast/prepare/wizard.py
 msgid "Directory of the sounds of each bank"
 msgstr "Répertoire des sonores de chaque banque"
 

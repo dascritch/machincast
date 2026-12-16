@@ -22,6 +22,12 @@ class Choices:
 	options: tuple[str, ...] = ()
 	feeds: tuple[str, ...] = ()
 	"""L'adresse de chacun des feeds du scénario, dans l'ordre de ses événements."""
+	extra_plugins: tuple[str, ...] = ()
+	"""Les plugins que l'installateur active en plus de ceux du scénario."""
+	output: str | None = None
+	on_air: str | None = None
+	preview: str | None = None
+	"""Le type de sortie audio, et les cartes son de l'antenne et de la pré-écoute ; None : le fichier reste tel quel."""
 
 
 def _table(document: tomlkit.TOMLDocument, name: str) -> tomlkit.items.Table:
@@ -33,19 +39,20 @@ def _table(document: tomlkit.TOMLDocument, name: str) -> tomlkit.items.Table:
 
 
 def selected(choices: Choices) -> list[str]:
-	"""Les plugins du scénario ; le station ID régulier seulement si l'installateur l'a voulu, quand le scénario le
-	demande."""
+	"""Les plugins du scénario, le station ID régulier seulement si l'installateur l'a voulu quand le scénario le
+	demande, puis ceux que l'installateur ajoute."""
 	asked = STATION_ID in choices.scenario.options
-	return [
+	chosen = [
 		name
 		for name in choices.scenario.plugins
 		if (name != TIMELY_STATION_ID) or (not asked) or (STATION_ID in choices.options)
 	]
+	return [*chosen, *choices.extra_plugins]
 
 
 def write(path: Path, choices: Choices, enabled: tuple[str, ...]) -> None:
 	"""service.language, metadata.public_text, et plugins.enabled : ceux déjà activés, puis ceux que le scénario
-	présélectionne ; avec le station ID régulier, la banque de ses identifiants, [plugins.timely_station_id] ; le
+	présélectionne ; audio.output, audio.device et audio.preview, s'ils sont choisis ; avec le station ID régulier, la banque de ses identifiants, [plugins.timely_station_id] ; le
 	reste du fichier reste tel quel, commentaires compris."""
 	document = tomlkit.parse(path.read_text(encoding="utf-8"))
 	_table(document, "service")["language"] = choices.language
@@ -59,4 +66,8 @@ def write(path: Path, choices: Choices, enabled: tuple[str, ...]) -> None:
 		section = tomlkit.table()
 		section["bank"] = _(STATION_BANK)
 		plugins[TIMELY_STATION_ID] = section
+	audio = _table(document, "audio")
+	for key, value in (("output", choices.output), ("device", choices.on_air), ("preview", choices.preview)):
+		if value is not None:
+			audio[key] = value
 	created_files.write_text(path, tomlkit.dumps(document))
