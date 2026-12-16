@@ -11,14 +11,13 @@ import subprocess
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
-import psycopg
-
 from machincast import cli, created_files, plugins, service
 from machincast.configuration import Configuration, load
-from machincast.database import Role, open_connection
 from machincast.i18n import _
 from machincast.interface.__main__ import available_display
 from machincast.prepare import choices, creation, recovery
+from machincast.prepare.prepare_postgres import PostgresRepository
+from machincast.prepare.prepare_repository import RepositoryError
 from machincast.prepare.scenarios import RECOVERED, SKIP
 
 if TYPE_CHECKING:
@@ -46,6 +45,10 @@ def own_options(analyser: argparse.ArgumentParser) -> None:
 	)
 
 
+def _recovery(configuration: Configuration) -> recovery.Recovery:
+	return recovery.Recovery(configuration, PostgresRepository(configuration))
+
+
 def confirm_password() -> bool:
 	"""Le mot de passe de l'installateur, demandé par sudo dans le terminal."""
 	return subprocess.run(["sudo", "-k", "-v"], check=False).returncode == 0
@@ -58,9 +61,9 @@ def reset(configuration: Configuration) -> int:
 		log.error(_("reset refused: the password was not confirmed"))
 		return FAILURE_CODE
 	try:
-		recovery.Recovery(configuration).start_over()
+		_recovery(configuration).start_over()
 		recovery.blank_parameters(configuration.path)
-	except (psycopg.Error, created_files.NotCreatedByMachinCast) as error:
+	except (RepositoryError, created_files.NotCreatedByMachinCast) as error:
 		log.error(_("reset failed: {error}").format(error=error))
 		return FAILURE_CODE
 	return 0
@@ -68,7 +71,7 @@ def reset(configuration: Configuration) -> int:
 
 def run(configuration: Configuration, options: argparse.Namespace) -> int:
 	"""Montre l'assistant, puis écrit ses choix ; le code de sortie."""
-	if (options.if_new) and (not recovery.Recovery(configuration).fresh()):
+	if (options.if_new) and (not _recovery(configuration).fresh()):
 		return 0
 	if (options.reset) and (reset(configuration) != 0):
 		return FAILURE_CODE
@@ -97,7 +100,7 @@ def setup(configuration: Configuration) -> "Setup":
 
 	manifests = [found.manifest for found in plugins.discover(plugins.directory(configuration)) if found.manifest]
 	audio = configuration.audio
-	resumption = recovery.Recovery(configuration)
+	resumption = _recovery(configuration)
 	return Setup(
 		tuple(PluginInfo(m.name, m.localised("name"), m.virtual_output) for m in manifests),
 		configuration.plugins.enabled,
@@ -113,11 +116,9 @@ def apply(configuration: Configuration, chosen: choices.Choices) -> int:
 	"""Crée en base ce que le scénario demande, puis écrit machincast.toml : une base injoignable ne laisse rien
 	d'écrit, l'installateur relance Machin prepare ; le code de sortie."""
 	if chosen.scenario.banks:
-		database = configuration.database
 		try:
-			with open_connection(database.socket, database.production, Role.INTERFACE) as connection:
-				creation.create(connection, chosen)
-		except psycopg.Error as error:
+			creation.create(PostgresRepository(configuration), chosen)
+		except RepositoryError as error:
 			log.error(_("database error: {error}").format(error=error))
 			return FAILURE_CODE
 	enabled = configuration.plugins.enabled

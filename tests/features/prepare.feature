@@ -91,6 +91,12 @@ Fonctionnalité: Machin prepare, la prise en main d'une installation neuve
 		Et la banque « Announcements » est sans répétition et les deux autres peuvent se répéter
 		Et le fichier machincast.toml active « loudness_normalization »
 
+	Scénario: Le plan de la configuration minimale se décrit sans base de données
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Minimal configuration »
+		Et il saisit un répertoire qui existe pour chaque banque
+		Et Machin prepare écrit ses choix sur un dépôt en mémoire
+		Alors le dépôt en mémoire reçoit une banque « Music » sur son répertoire et le fil musical « Background programming » qui la joue
+
 	Scénario: La radio avec un fil musical crée ses banques réglées et la rotation type
 		Étant donné une base vide et un fichier machincast.toml
 		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Radio with a music thread »

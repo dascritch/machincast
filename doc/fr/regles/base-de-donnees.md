@@ -7,6 +7,7 @@ Où le code touche la base : seulement dans les adaptateurs (`queries.py`, `quer
 ## Dépôts et ports
 
 Les dépôts existants, `ScheduleRepository`, `SoundRepository` et `AirplayRepository` (`player/*_repository.py`), couvrent les besoins des tickets qui les ont créés ([#772](https://github.com/dascritch/machincast/issues/772), [#773](https://github.com/dascritch/machincast/issues/773)). Ils sont incomplets, et peuvent manquer d'une opération pour un nouveau besoin.
+Le port `PrepareRepository` (`prepare/prepare_repository.py`, [#372](https://github.com/dascritch/machincast/issues/372)) donne à Machin prepare la base de production : le plan de ce que le scénario crée, la reprise d'activité et la remise à neuf.
 
 - Un besoin qu'aucun port ne couvre autorise à étendre un port existant ou à en créer un. Il ne justifie jamais un contournement par une `connection` ou une requête directe hors d'un adaptateur.
 - **Avant de coder, on en discute avec l'auteur du ticket**, dans le ticket ou dans la PR, avant d'écrire l'adaptateur. La proposition donne le nom du port, ses opérations et leurs signatures, l'appelant qui s'en sert, et les réponses aux questions ci-dessous. Un agent fait la proposition, puis attend la réponse.

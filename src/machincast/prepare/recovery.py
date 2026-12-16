@@ -12,13 +12,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-import psycopg
 import tomlkit
 
-from machincast import backup, created_files
+from machincast import created_files
 from machincast.configuration import Configuration, InvalidConfiguration, load
-from machincast.database import Role, apply_migrations, open_connection, url_yoyo
-from machincast.prepare import queries
+from machincast.prepare.prepare_repository import PrepareRepository, RepositoryError
 
 
 class RecoveryError(Exception):
@@ -56,10 +54,10 @@ def install_parameters(target: Path, imported: Path) -> None:
 	created_files.write_text(target, tomlkit.dumps(document))
 
 
-def gaps(connection: psycopg.Connection[tuple[object, ...]]) -> tuple[Gap, ...]:
+def gaps(repository: PrepareRepository) -> tuple[Gap, ...]:
 	"""Les répertoires des banques dont des sonores actifs de la base manquent sur le disque."""
 	missing = Counter(
-		(bank, directory) for bank, directory, file in queries.active_files(connection) if not Path(file).is_file()
+		(active.bank, active.directory) for active in repository.active_files() if not Path(active.file).is_file()
 	)
 	return tuple(Gap(bank, directory, count) for (bank, directory), count in missing.items())
 
@@ -67,20 +65,13 @@ def gaps(connection: psycopg.Connection[tuple[object, ...]]) -> tuple[Gap, ...]:
 class Recovery:
 	"""La reprise sur la base de production de cette installation."""
 
-	def __init__(self, configuration: Configuration) -> None:
+	def __init__(self, configuration: Configuration, repository: PrepareRepository) -> None:
 		self.configuration = configuration
-
-	def _connect(self) -> psycopg.Connection[tuple[object, ...]]:
-		database = self.configuration.database
-		return open_connection(database.socket, database.production, Role.INTERFACE)
+		self.repository = repository
 
 	def fresh(self) -> bool:
 		"""Une installation neuve : la base est jointe et sans donnée ; sinon, aucune reprise n'est proposée."""
-		try:
-			with self._connect() as connection:
-				return queries.is_fresh(connection)
-		except psycopg.Error:
-			return False
+		return self.repository.is_fresh()
 
 	def offered(self) -> "Recovery | None":
 		"""Cette reprise, si l'installation est neuve ; sinon aucune."""
@@ -88,39 +79,20 @@ class Recovery:
 			return self
 		return None
 
-	def _wipe(self) -> None:
-		"""Le schéma public se recrée comme dans une base neuve, sans table, par le compte propriétaire de la base."""
-		database = self.configuration.database
-		with psycopg.connect(host=str(database.socket), dbname=database.production, autocommit=True) as connection:
-			connection.execute("DROP SCHEMA public CASCADE")
-			connection.execute("CREATE SCHEMA public AUTHORIZATION pg_database_owner")
-			connection.execute("GRANT USAGE ON SCHEMA public TO PUBLIC")
-
-	def _migrate(self) -> None:
-		database = self.configuration.database
-		apply_migrations(url_yoyo(database.socket, database.production))
-
 	def start_over(self) -> None:
 		"""La base, vide de tout, revient à neuf : son schéma, sans donnée."""
-		self._wipe()
-		self._migrate()
+		self.repository.start_over()
 
 	def run(self, imported: Path, dump: Path) -> Outcome:
 		"""Installe le fichier et la sauvegarde, et dit ce qui est repris ; lève RecoveryError, la base remise à
 		neuf."""
 		try:
 			parameters_file = load(imported)
-		except InvalidConfiguration as error:
-			raise RecoveryError(str(error)) from error
-		self._wipe()
-		try:
-			backup.restore(self.configuration, dump)
-		except (backup.Refusal, psycopg.Error) as error:
-			self._migrate()
+			self.repository.restore(dump)
+		except (InvalidConfiguration, RepositoryError) as error:
 			raise RecoveryError(str(error)) from error
 		install_parameters(self.configuration.path, imported)
-		with self._connect() as connection:
-			return Outcome(gaps(connection), parameters_file)
+		return Outcome(gaps(self.repository), parameters_file)
 
 
 def blank_parameters(path: Path) -> None:

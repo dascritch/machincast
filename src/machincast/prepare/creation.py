@@ -5,59 +5,47 @@ demande un ; ses événements, avec leurs éléments dans l'ordre (une banque, o
 et le secours des streams perdus ; puis, si l'installateur le choisit, le fil de nuit. Le station ID régulier se pose
 sur les événements qui le demandent, quand le plugin est activé. Les répertoires ne sont que notés : aucun fichier n'y
 est lu, ni touché.
+
+Ce module décrit seulement le plan, sans entrée-sortie ; le dépôt (machincast.prepare.prepare_repository) l'écrit.
 """
 
-import psycopg
-from psycopg.rows import TupleRow
-
 from machincast.i18n import _
-from machincast.prepare import queries
 from machincast.prepare.choices import Choices, selected
+from machincast.prepare.prepare_repository import BankPlan, EventPlan, Plan, PrepareRepository, StreamPlan
 from machincast.prepare.scenarios import NIGHT, NIGHT_BANK, NIGHT_THREAD, TIMELY_STATION_ID, Event, Feed
 
-Connection = psycopg.Connection[TupleRow]
 
-
-def _banks(connection: Connection, chosen: Choices) -> dict[str, int]:
-	"""Crée les banques, chacune sur son répertoire si elle en demande un ; leurs identifiants, par nom."""
+def _banks(chosen: Choices) -> tuple[BankPlan, ...]:
+	"""Les banques, chacune sur son répertoire si elle en demande un."""
 	scenario = chosen.scenario
 	directories = dict(zip(scenario.asked(chosen.options), chosen.directories, strict=True))
-	identifiers = {}
-	for bank in scenario.banks_for(chosen.options):
-		identifiers[bank.name] = queries.insert_bank(connection, _(bank.name), bank)
-		if bank in directories:
-			queries.add_directory(connection, identifiers[bank.name], directories[bank])
-	return identifiers
+	return tuple(BankPlan(_(bank.name), bank, directories.get(bank)) for bank in scenario.banks_for(chosen.options))
 
 
-def _event(
-	connection: Connection, event: Event, banks: dict[str, int], addresses: dict[str, str], *, station_id: bool
-) -> int:
-	"""Crée l'événement et ses éléments ; son identifiant."""
-	identifier = queries.insert_event(
-		connection, _(event.name), event.priority, event.name, station_id=station_id and event.station_id
-	)
-	for position, item in enumerate(event.items, 1):
-		if isinstance(item, Feed):
-			queries.add_stream(connection, identifier, position, _(item.name), addresses[item.name])
-		else:
-			queries.add_bank_item(connection, identifier, position, banks[item])
-	return identifier
+def _item(item: str | Feed, addresses: dict[str, str]) -> str | StreamPlan:
+	"""Le nom canonique d'une banque, ou le stream du feed."""
+	if isinstance(item, Feed):
+		return StreamPlan(_(item.name), addresses[item.name])
+	return item
 
 
-def create(connection: Connection, chosen: Choices) -> None:
-	"""Crée les banques, les événements du scénario et leurs secours, puis le fil de nuit s'il est choisi."""
+def _event(event: Event, addresses: dict[str, str], *, station_id: bool) -> EventPlan:
+	"""L'événement et ses éléments."""
+	items = tuple(_item(item, addresses) for item in event.items)
+	return EventPlan(_(event.name), event.name, event.priority, station_id and event.station_id, items, event.fallback)
+
+
+def plan(chosen: Choices) -> Plan:
+	"""Les banques, les événements du scénario et leurs secours, puis le fil de nuit s'il est choisi."""
 	scenario = chosen.scenario
 	addresses = {feed.name: url for feed, url in zip(scenario.feeds(), chosen.feeds, strict=True)}
 	station_id = TIMELY_STATION_ID in selected(chosen)
-	with connection.transaction():
-		banks = _banks(connection, chosen)
-		events = {}
-		for event in scenario.events:
-			events[event.name] = _event(connection, event, banks, addresses, station_id=station_id)
-		for event in scenario.events:
-			if event.fallback is not None:
-				queries.set_stream_fallback(connection, events[event.name], events[event.fallback])
-		if NIGHT in chosen.options:
-			night = queries.insert_night(connection, _(NIGHT_THREAD), NIGHT_THREAD, station_id=station_id)
-			queries.add_bank_item(connection, night, 1, banks[NIGHT_BANK.name])
+	events = [_event(event, addresses, station_id=station_id) for event in scenario.events]
+	if NIGHT in chosen.options:
+		events.append(EventPlan(_(NIGHT_THREAD), NIGHT_THREAD, "show", station_id, (NIGHT_BANK.name,), night=True))
+	return Plan(_banks(chosen), tuple(events))
+
+
+def create(repository: PrepareRepository, chosen: Choices) -> None:
+	"""Écrit ce que le scénario demande."""
+	repository.create(plan(chosen))

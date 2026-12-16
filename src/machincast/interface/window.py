@@ -1293,7 +1293,6 @@ class MainWindow(QMainWindow):
 		d'une installation neuve est celle de Machin prepare (https://github.com/dascritch/machincast/issues/372)."""
 		self._show_news()
 		self._guarantee_background_programming()
-		plugins.active().points.collect("interface.launched", {"parent": self})
 
 	def _guarantee_background_programming(self) -> None:
 		"""Sans fil musical en base, en crée un, permanent et vide, et le dit (spec § 8.10)."""

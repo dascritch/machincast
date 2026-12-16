@@ -12,13 +12,15 @@ import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.database_fixtures import configuration_test
+from tests.doubles.prepare import InMemoryRepository
 
 from machincast import access, plugins, service
 from machincast.configuration import Configuration, load
 from machincast.i18n import _
 from machincast.prepare import __main__ as prepare_main
 from machincast.prepare import choices as prepare_choices
-from machincast.prepare import recovery
+from machincast.prepare import creation, recovery
+from machincast.prepare.prepare_postgres import PostgresRepository
 from machincast.prepare.scenarios import SCENARIOS
 from machincast.prepare.wizard import (
 	PAGE_GAPS,
@@ -48,6 +50,7 @@ class State:
 	setup: Setup = dataclasses.field(default_factory=Setup)
 	fake: "FakeResumption | None" = None
 	real: recovery.Recovery | None = None
+	memory: InMemoryRepository | None = None
 	directory: Path | None = None
 
 
@@ -763,9 +766,14 @@ def _database_configuration() -> Configuration:
 	return dataclasses.replace(configuration, database=database)
 
 
+def _real_recovery() -> recovery.Recovery:
+	configuration = _database_configuration()
+	return recovery.Recovery(configuration, PostgresRepository(configuration))
+
+
 @given("une base vide")
 def empty_base(state: State, empty_database: psycopg.Connection[tuple[object, ...]]) -> None:
-	state.real = recovery.Recovery(_database_configuration())
+	state.real = _real_recovery()
 
 
 def _bank_with_sounds(connection: psycopg.Connection[tuple[object, ...]], directory: Path) -> None:
@@ -785,7 +793,7 @@ def _bank_with_sounds(connection: psycopg.Connection[tuple[object, ...]], direct
 
 @given("une base vide avec la banque « Musique » sur un répertoire absent et deux sonores actifs")
 def base_with_missing(state: State, empty_database: psycopg.Connection[tuple[object, ...]], tmp_path: Path) -> None:
-	state.real = recovery.Recovery(_database_configuration())
+	state.real = _real_recovery()
 	state.directory = tmp_path / "absent"
 	_bank_with_sounds(empty_database, state.directory)
 
@@ -793,8 +801,7 @@ def base_with_missing(state: State, empty_database: psycopg.Connection[tuple[obj
 @then(parsers.parse("la reprise voit la banque « {bank} » avec {missing:d} sonores manquants"))
 def sees_gap(state: State, bank: str, missing: int) -> None:
 	assert (state.real is not None) and (state.directory is not None)
-	with state.real._connect() as connection:
-		assert recovery.gaps(connection) == (recovery.Gap(bank, str(state.directory), missing),)
+	assert recovery.gaps(state.real.repository) == (recovery.Gap(bank, str(state.directory), missing),)
 
 
 @then("la base est une installation neuve")
@@ -873,3 +880,22 @@ def gaps_listed(state: State, bank: str, missing: int) -> None:
 	_at(state.wizard, PAGE_GAPS)
 	expected = _("{bank}: {directory}, {missing} sounds").format(bank=bank, directory="/absent/music", missing=missing)
 	assert expected in state.wizard.page(PAGE_GAPS).listing.text()  # type: ignore[attr-defined]
+
+
+@when("Machin prepare écrit ses choix sur un dépôt en mémoire")
+def writes_on_memory(state: State) -> None:
+	assert state.wizard is not None
+	state.memory = InMemoryRepository()
+	creation.create(state.memory, state.wizard.choices())
+
+
+@then(
+	"le dépôt en mémoire reçoit une banque « Music » sur son répertoire et le fil musical « Background programming » qui la joue"
+)
+def memory_received(state: State) -> None:
+	assert (state.wizard is not None) and (state.memory is not None)
+	[plan] = state.memory.plans
+	[bank] = plan.banks
+	[thread] = plan.events
+	assert (bank.name, bank.directory) == (_("Music"), state.wizard.choices().directories[0])
+	assert (thread.name, thread.items) == (_("Background programming"), ("Music",))
