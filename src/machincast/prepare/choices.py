@@ -11,11 +11,13 @@ from machincast.prepare.scenarios import Scenario
 
 @dataclass(frozen=True)
 class Choices:
-	"""La langue des services, le nom de la radio, et le scénario d'usage."""
+	"""La langue des services, le nom de la radio, le scénario d'usage, et le répertoire de la banque que le scénario
+	« Configuration minimale » crée (vide pour les autres)."""
 
 	language: str
 	radio_name: str
 	scenario: Scenario
+	directory: str = ""
 
 
 def _table(document: tomlkit.TOMLDocument, name: str) -> tomlkit.items.Table:

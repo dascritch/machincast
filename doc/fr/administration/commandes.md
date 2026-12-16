@@ -225,7 +225,8 @@ Machin status && echo "à l'antenne : $(Machin status event)"
 
 `Machin prepare` ([#372](https://github.com/dascritch/machincast/issues/372)) est une application graphique, indépendante de l'interface, qui pose les premiers réglages d'une installation neuve dans `machincast.toml` : la langue des services (`service.language`), le nom de la radio (`metadata.public_text`) et les plugins que le scénario d'usage présélectionne (`plugins.enabled`, qui garde ceux déjà activés).
 - **Trois pages** : la langue, le nom de la radio, puis le scénario, avec sa description et ses plugins présélectionnés.
-- **Scénarios** : « Sauter l'installation » (qui n'écrit rien), « Configuration minimale », « Radio avec fil musical », « Webradio », « Sonorisation d'un espace » et « Syndication de radio ou modulation d'émetteur ». Leurs banques, événements et sorties son viennent aux étapes suivantes du ticket.
+- **« Configuration minimale »** : une quatrième page demande le répertoire de la banque, qui doit exister. `Machin prepare` crée alors le fil musical, s'il manque, et une banque « Musique » aléatoire sur ce répertoire, placée dans ce fil. Le répertoire n'est que noté : aucun fichier n'y est lu, ni touché. Si la base est injoignable, rien n'est écrit, y compris dans `machincast.toml` : relancez `Machin prepare` une fois la base prête.
+- **Scénarios** : « Sauter l'installation » (qui n'écrit rien), « Configuration minimale », « Radio avec fil musical », « Webradio », « Sonorisation d'un espace » et « Syndication de radio ou modulation d'émetteur ». Les banques, événements et sorties son des autres scénarios viennent aux étapes suivantes du ticket.
 - **Sans affichage graphique**, elle s'arrête avec le code 1.
 - Les scénarios se décrivent dans `src/machincast/prepare/scenarios.py`, que l'on édite à la main.
 

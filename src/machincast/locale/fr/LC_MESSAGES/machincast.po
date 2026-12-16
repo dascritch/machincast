@@ -297,6 +297,7 @@ msgstr "base de données injoignable ({production}) : {error}"
 #: machincast/maintenance.py
 #: machincast/player/__main__.py
 #: machincast/plugins/installation.py
+#: machincast/prepare/__main__.py
 #, python-brace-format
 msgid "database error: {error}"
 msgstr "erreur de base de données : {error}"
@@ -9354,6 +9355,10 @@ msgid "no graphical display: Machin prepare cannot show its window"
 msgstr ""
 "pas d'affichage graphique : Machin prepare ne peut pas montrer sa fenêtre"
 
+#: machincast/prepare/creation.py
+msgid "Music"
+msgstr "Musique"
+
 #: machincast/prepare/scenarios.py
 msgid "Skip the installation"
 msgstr "Sauter l'installation"
@@ -9439,6 +9444,18 @@ msgstr "Nom par défaut de la radio"
 #: machincast/prepare/wizard.py
 msgid "Use case"
 msgstr "Cas d'usage"
+
+#: machincast/prepare/wizard.py
+msgid "Directory of the bank"
+msgstr "Répertoire de la banque"
+
+#: machincast/prepare/wizard.py
+msgid "Browse…"
+msgstr "Parcourir…"
+
+#: machincast/prepare/wizard.py
+msgid "Directory of the sounds"
+msgstr "Répertoire des sonores"
 
 #: machincast/prepare/wizard.py
 msgid "Machin prepare"

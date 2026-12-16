@@ -6,6 +6,7 @@ import re
 import shutil
 from pathlib import Path
 
+import psycopg
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
@@ -30,6 +31,8 @@ class State:
 	before: str = ""
 	enabled: tuple[str, ...] = ()
 	exit_code: int | None = None
+	directory: Path | None = None
+	reachable: bool = False
 
 
 @pytest.fixture
@@ -146,3 +149,98 @@ def without_display(state: State, monkeypatch: pytest.MonkeyPatch) -> None:
 @then(parsers.parse("son code de sortie est {code:d}"))
 def exit_code(state: State, code: int) -> None:
 	assert state.exit_code == code
+
+
+@when(parsers.parse("l'installateur prend le scénario « {scenario} »"))
+def takes(state: State, scenario: str) -> None:
+	assert state.wizard is not None
+	state.wizard.scenario_page.scenarios.setCurrentRow(SCENARIOS.index(_scenario(scenario)))  # type: ignore[arg-type]
+
+
+@then("l'assistant passe de la page du scénario à celle du répertoire")
+def goes_to_directory(state: State) -> None:
+	assert state.wizard is not None
+	_at_scenario_page(state.wizard)
+	assert state.wizard.nextId() == state.wizard.pageIds()[3]
+
+
+@then("l'assistant n'a pas de page après celle du scénario")
+def ends_at_scenario(state: State) -> None:
+	assert state.wizard is not None
+	_at_scenario_page(state.wizard)
+	assert state.wizard.nextId() == -1
+
+
+def _at_scenario_page(wizard: PrepareWizard) -> None:
+	wizard.setStartId(wizard.pageIds()[2])
+	wizard.restart()
+	assert wizard.currentPage() is wizard.scenario_page
+
+
+@when(parsers.parse("il saisit le répertoire « {directory} »"))
+def types_directory(state: State, directory: str) -> None:
+	assert state.wizard is not None
+	state.wizard.directory_page.directory.setText(directory)
+
+
+@when("il saisit un répertoire qui existe")
+def types_existing_directory(state: State, tmp_path: Path) -> None:
+	assert state.wizard is not None
+	state.directory = tmp_path / "sons"
+	state.directory.mkdir()
+	state.wizard.directory_page.directory.setText(str(state.directory))
+
+
+@then("la page du répertoire n'est pas complète")
+def directory_incomplete(state: State) -> None:
+	assert state.wizard is not None
+	assert not state.wizard.directory_page.isComplete()
+
+
+@then("la page du répertoire est complète")
+def directory_complete(state: State) -> None:
+	assert state.wizard is not None
+	assert state.wizard.directory_page.isComplete()
+
+
+@given("une base vide et un fichier machincast.toml")
+def empty_base_and_file(state: State, empty_database: psycopg.Connection[tuple[object, ...]]) -> None:
+	"""Machin prepare atteint la base de production : la configuration du scénario la fait désigner la base de test."""
+	assert state.file is not None
+	shutil.copyfile(configuration_test().path, state.file)
+	state.reachable = True
+
+
+@when("la base est injoignable")
+def unreachable(state: State) -> None:
+	state.reachable = False
+
+
+@when("Machin prepare applique ses choix")
+def applies(state: State) -> None:
+	assert (state.wizard is not None) and (state.file is not None)
+	configuration = dataclasses.replace(load(state.file), path=state.file)
+	if state.reachable:
+		database = dataclasses.replace(configuration.database, production=configuration.database.test)
+		configuration = dataclasses.replace(configuration, database=database)
+	state.exit_code = prepare_main.apply(configuration, state.wizard.choices())
+
+
+@then(parsers.parse("le code de sortie de Machin prepare est {code:d}"))
+def apply_code(state: State, code: int) -> None:
+	assert state.exit_code == code
+
+
+@then(
+	parsers.parse(
+		"la base a un fil musical dont le seul élément est la banque « {bank} », aléatoire, sur ce répertoire"
+	)
+)
+def base_has(state: State, empty_database: psycopg.Connection[tuple[object, ...]], bank: str) -> None:
+	found = empty_database.execute(
+		"SELECT b.internal_name, b.mode, array_agg(d.directory) FROM events e"
+		" JOIN event_items i ON i.event_id = e.id JOIN banks b ON b.id = i.bank_id"
+		" JOIN bank_directories d ON d.bank_id = b.id"
+		" WHERE e.priority = 'background_programming' GROUP BY b.id"
+	).fetchall()
+	assert found == [(bank, "random", [str(state.directory)])]

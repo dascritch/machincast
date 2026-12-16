@@ -43,14 +43,17 @@ def insert_bank(
 	max_duration: object,
 	rule: str,
 	created_for: str,
-) -> None:
-	"""Crée une banque suggérée, sans crossfade propre, marquée du nom canonique, en anglais, qu'elle remplace."""
-	connection.execute(
+) -> int:
+	"""Crée une banque suggérée, sans crossfade propre, marquée du nom canonique, en anglais, qu'elle remplace ; son
+	identifiant."""
+	created = connection.execute(
 		"INSERT INTO banks (internal_name, mode, no_repeat, max_duration, crossfade_start_rule,"
 		" crossfade_start, crossfade_end_rule, crossfade_end, properties)"
-		" VALUES (%s, %s, %s, %s, %s, '0 s', %s, '0 s', %s)",
+		" VALUES (%s, %s, %s, %s, %s, '0 s', %s, '0 s', %s) RETURNING id",
 		(name, mode, no_repeat, max_duration, rule, rule, Jsonb({CREATED_FOR: created_for})),
-	)
+	).fetchone()
+	assert created is not None
+	return int(str(created[0]))
 
 
 def empty_background_programming(connection: Connection) -> int | None:
