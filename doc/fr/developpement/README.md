@@ -14,7 +14,6 @@ Ce guide s'adresse aux développeurs de MachinCast. L'usage de l'interface est d
   - [Motif : port, adaptateurs et suite de contrat](motif-port-adaptateur.md), appliqué à l'ordonnanceur ([#773](https://github.com/dascritch/machincast/issues/773)) ;
   - [Comparatif des bibliothèques de gestion des résultats](comparatif-bibliotheques-result.md) ;
   - [Plugins et ports : couplage et testabilité](plugins-et-ports.md), le registre global, la connexion dans les points d'extension et les tests des plugins ([#738](https://github.com/dascritch/machincast/issues/738)).
-  - [Règles d'architecture et agents](regles-architecture-et-agents.md), pourquoi la PR #896 n'a pas suivi le motif port-adaptateur, et le contrôle d'architecture à ajouter au harnais ([#738](https://github.com/dascritch/machincast/issues/738)).
 - [Plan de travail de la refactorisation](plan-de-travail-refactorisation.md) : les tranches, leur ordre et les points à trancher ([#738](https://github.com/dascritch/machincast/issues/738)).
 - [Architecture des services player/monitre](architecture-services.md) : décision [issue #738](https://github.com/dascritch/machincast/issues/738) sur la séparation des services de diffusion et d'interface.
 - **Règles du projet**, à lire avant de modifier le code concerné :

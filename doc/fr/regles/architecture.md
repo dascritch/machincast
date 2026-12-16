@@ -45,7 +45,7 @@ Le code existant ne suit pas encore ces règles partout. Un changement ne doit p
 
 ## Vérification
 
-`python -m harness.architecture` compte les écarts à ces règles et les compare à la référence de `preprod`. Le contrôle est joué par la CI et par `bin/Machin dev-test`. Ce contrôle est à venir ([plan](../developpement/regles-architecture-et-agents.md#3-un-contrôle-darchitecture-bloquant-dans-le-harnais)).
+`python -m harness.architecture` compte les écarts à ces règles et les compare à la référence de `preprod`. Le contrôle est joué par la CI et par `bin/Machin dev-test`. Ce contrôle est à venir ([#906](https://github.com/dascritch/machincast/issues/906)).
 
 Une PR qui ajoute un écart échoue. Si l'écart est inévitable, la PR met à jour la référence et explique pourquoi dans sa description.
 
