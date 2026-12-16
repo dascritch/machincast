@@ -133,13 +133,13 @@ def setup(configuration: Configuration, *, test: bool = False) -> "Setup":
 	manifests = [found.manifest for found in plugins.discover(plugins.directory(configuration)) if found.manifest]
 	audio = configuration.audio
 	return Setup(
-		tuple(PluginInfo(m.name, m.localised("name"), m.virtual_output) for m in manifests),
-		configuration.plugins.enabled,
-		audio.output,
-		audio.device,
-		audio.preview,
-		service.read_state(),
-		_resumption(configuration, test=test),
+		plugins=tuple(PluginInfo(m.name, m.localised("name"), m.virtual_output) for m in manifests),
+		enabled=configuration.plugins.enabled,
+		output=audio.output,
+		on_air=audio.device,
+		preview=audio.preview,
+		service=service.read_state(),
+		resumption=_resumption(configuration, test=test),
 	)
 
 

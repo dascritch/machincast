@@ -556,7 +556,8 @@ def event_has_bank_and_station_id(
 def known_plugins(state: State, names: str, enabled: str, virtual: str | None) -> None:
 	faking = NAMES.findall(virtual or "")
 	state.setup = Setup(
-		tuple(PluginInfo(name, name.title(), name in faking) for name in NAMES.findall(names)), (enabled,)
+		plugins=tuple(PluginInfo(name, name.title(), name in faking) for name in NAMES.findall(names)),
+		enabled=(enabled,),
 	)
 
 
@@ -649,7 +650,7 @@ class FakeResumption:
 def _outcome(name: str, gaps: tuple[recovery.Gap, ...] = ()) -> recovery.Outcome:
 	configuration = configuration_test()
 	metadata = dataclasses.replace(configuration.metadata, public_text=name)
-	return recovery.Outcome(gaps, dataclasses.replace(configuration, metadata=metadata))
+	return recovery.Outcome(gaps=gaps, configuration=dataclasses.replace(configuration, metadata=metadata))
 
 
 def _offer(state: State, fake: FakeResumption) -> None:
@@ -681,7 +682,7 @@ def resumption_fails(state: State, error: str) -> None:
 
 @given(parsers.parse("une reprise d'activité qui réussit pour la radio « {name} » avec un répertoire manquant"))
 def resumption_with_gap(state: State, name: str) -> None:
-	gap = recovery.Gap("Music", "/absent/music", 12)
+	gap = recovery.Gap(bank="Music", directory="/absent/music", missing=12)
 	_offer(state, FakeResumption(_outcome(name, (gap,))))
 
 
@@ -802,7 +803,9 @@ def base_with_missing(state: State, empty_database: psycopg.Connection[tuple[obj
 @then(parsers.parse("la reprise voit la banque « {bank} » avec {missing:d} sonores manquants"))
 def sees_gap(state: State, bank: str, missing: int) -> None:
 	assert (state.real is not None) and (state.directory is not None)
-	assert recovery.gaps(state.real.repository) == (recovery.Gap(bank, str(state.directory), missing),)
+	assert recovery.gaps(state.real.repository) == (
+		recovery.Gap(bank=bank, directory=str(state.directory), missing=missing),
+	)
 
 
 @then("la base est une installation neuve")

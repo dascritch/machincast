@@ -19,20 +19,30 @@ def _banks(chosen: Choices) -> tuple[BankPlan, ...]:
 	"""Les banques, chacune sur son répertoire si elle en demande un."""
 	scenario = chosen.scenario
 	directories = dict(zip(scenario.asked(chosen.options), chosen.directories, strict=True))
-	return tuple(BankPlan(_(bank.name), bank, directories.get(bank)) for bank in scenario.banks_for(chosen.options))
+	return tuple(
+		BankPlan(name=_(bank.name), bank=bank, directory=directories.get(bank))
+		for bank in scenario.banks_for(chosen.options)
+	)
 
 
 def _item(item: str | Feed, addresses: dict[str, str]) -> str | StreamPlan:
 	"""Le nom canonique d'une banque, ou le stream du feed."""
 	if isinstance(item, Feed):
-		return StreamPlan(_(item.name), addresses[item.name])
+		return StreamPlan(name=_(item.name), url=addresses[item.name])
 	return item
 
 
 def _event(event: Event, addresses: dict[str, str], *, station_id: bool) -> EventPlan:
 	"""L'événement et ses éléments."""
 	items = tuple(_item(item, addresses) for item in event.items)
-	return EventPlan(_(event.name), event.name, event.priority, station_id and event.station_id, items, event.fallback)
+	return EventPlan(
+		name=_(event.name),
+		created_for=event.name,
+		priority=event.priority,
+		station_id=station_id and event.station_id,
+		items=items,
+		fallback=event.fallback,
+	)
 
 
 def plan(chosen: Choices) -> Plan:
@@ -42,8 +52,17 @@ def plan(chosen: Choices) -> Plan:
 	station_id = TIMELY_STATION_ID in selected(chosen)
 	events = [_event(event, addresses, station_id=station_id) for event in scenario.events]
 	if NIGHT in chosen.options:
-		events.append(EventPlan(_(NIGHT_THREAD), NIGHT_THREAD, "show", station_id, (NIGHT_BANK.name,), night=True))
-	return Plan(_banks(chosen), tuple(events))
+		events.append(
+			EventPlan(
+				name=_(NIGHT_THREAD),
+				created_for=NIGHT_THREAD,
+				priority="show",
+				station_id=station_id,
+				items=(NIGHT_BANK.name,),
+				night=True,
+			)
+		)
+	return Plan(banks=_banks(chosen), events=tuple(events))
 
 
 def create(repository: PrepareRepository, chosen: Choices) -> None:

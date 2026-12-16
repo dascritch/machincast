@@ -16,12 +16,26 @@ from tests.doubles.prepare import InMemoryRepository
 Factory = Callable[[], PrepareRepository]
 
 PLAN = Plan(
-	(BankPlan("Music", Bank("Music"), "/music"), BankPlan("Announces", Bank("Announces"), None)),
-	(
+	banks=(
+		BankPlan(name="Music", bank=Bank("Music"), directory="/music"),
+		BankPlan(name="Announces", bank=Bank("Announces"), directory=None),
+	),
+	events=(
 		EventPlan(
-			"Thread", "Music thread", "background_programming", False, ("Music", StreamPlan("Feed", "http://a/b"))
+			name="Thread",
+			created_for="Music thread",
+			priority="background_programming",
+			station_id=False,
+			items=("Music", StreamPlan(name="Feed", url="http://a/b")),
 		),
-		EventPlan("Night", "Night thread", "show", False, ("Music",), night=True),
+		EventPlan(
+			name="Night",
+			created_for="Night thread",
+			priority="show",
+			station_id=False,
+			items=("Music",),
+			night=True,
+		),
 	),
 )
 

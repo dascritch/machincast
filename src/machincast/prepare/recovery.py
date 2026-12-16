@@ -50,7 +50,7 @@ class Rehearsal:
 
 	def run(self, imported: Path, dump: Path) -> Outcome:
 		try:
-			return Outcome((), load(imported))
+			return Outcome(gaps=(), configuration=load(imported))
 		except InvalidConfiguration as error:
 			raise RecoveryError(str(error)) from error
 
@@ -69,7 +69,7 @@ def gaps(repository: PrepareRepository) -> tuple[Gap, ...]:
 	missing = Counter(
 		(active.bank, active.directory) for active in repository.active_files() if not Path(active.file).is_file()
 	)
-	return tuple(Gap(bank, directory, count) for (bank, directory), count in missing.items())
+	return tuple(Gap(bank=bank, directory=directory, missing=count) for (bank, directory), count in missing.items())
 
 
 class Recovery:
@@ -102,7 +102,7 @@ class Recovery:
 		except (InvalidConfiguration, RepositoryError) as error:
 			raise RecoveryError(str(error)) from error
 		install_parameters(self.configuration.path, imported)
-		return Outcome(gaps(self.repository), parameters_file)
+		return Outcome(gaps=gaps(self.repository), configuration=parameters_file)
 
 
 def blank_parameters(path: Path) -> None:

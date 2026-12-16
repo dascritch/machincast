@@ -148,66 +148,65 @@ _BACKUP_MUSIC = N_("Fallback music when the second feed is lost")
 _SYNDICATION_MUSIC = N_("Music")
 
 SCENARIOS = (
-	Scenario("skip", N_("Skip the installation"), N_("Go straight to the application")),
+	Scenario(key="skip", name=N_("Skip the installation"), description=N_("Go straight to the application")),
 	Scenario(
-		"minimal",
-		N_("Minimal configuration"),
-		N_(
+		key="minimal",
+		name=N_("Minimal configuration"),
+		description=N_(
 			"To help you build a minimal antenna as fast as possible: a single event for the broadcast thread, and a"
 			" single bank of sounds. It is up to you to architect it as you feel."
 		),
-		(),
-		(Bank(N_("Music")),),
-		(Event(N_("Background programming"), (N_("Music"),)),),
+		banks=(Bank(N_("Music")),),
+		events=(Event(N_("Background programming"), (N_("Music"),)),),
 	),
 	Scenario(
-		"music_radio",
-		N_("Radio with a music thread"),
-		N_("You are a radio with a music programming, and possibly shows and specials."),
-		_RADIO_PLUGINS,
-		_RADIO_BANKS,
-		(_RADIO_THREAD,),
-		_RADIO_OPTIONS,
+		key="music_radio",
+		name=N_("Radio with a music thread"),
+		description=N_("You are a radio with a music programming, and possibly shows and specials."),
+		plugins=_RADIO_PLUGINS,
+		banks=_RADIO_BANKS,
+		events=(_RADIO_THREAD,),
+		options=_RADIO_OPTIONS,
 	),
 	Scenario(
-		"webradio",
-		N_("Webradio"),
-		N_("The same use case as a radio with a music thread, but meant to be broadcast as a stream."),
-		(*_RADIO_PLUGINS, "streaming"),
-		_RADIO_BANKS,
-		(_RADIO_THREAD,),
-		_RADIO_OPTIONS,
+		key="webradio",
+		name=N_("Webradio"),
+		description=N_("The same use case as a radio with a music thread, but meant to be broadcast as a stream."),
+		plugins=(*_RADIO_PLUGINS, "streaming"),
+		banks=_RADIO_BANKS,
+		events=(_RADIO_THREAD,),
+		options=_RADIO_OPTIONS,
 	),
 	Scenario(
-		"venue",
-		N_("Sound system for a venue"),
-		N_(
+		key="venue",
+		name=N_("Sound system for a venue"),
+		description=N_(
 			"You want to put sound in a venue, like a shop or a fair. You have a music selection to set the mood,"
 			" with the possibility to play announcements."
 		),
-		("loudness_normalization",),
-		_VENUE_BANKS,
-		(Event(N_("Ambiance"), (_ANNOUNCEMENTS, _MOOD, _MOOD, _TRY, _MOOD, _MOOD)),),
+		plugins=("loudness_normalization",),
+		banks=_VENUE_BANKS,
+		events=(Event(N_("Ambiance"), (_ANNOUNCEMENTS, _MOOD, _MOOD, _TRY, _MOOD, _MOOD)),),
 	),
 	Scenario(
-		"syndication",
-		N_("Radio syndication or transmitter modulation"),
-		N_(
+		key="syndication",
+		name=N_("Radio syndication or transmitter modulation"),
+		description=N_(
 			"An external source feeds your antenna, and if the reception of the source fails or goes blank, you have a"
 			" fallback programming."
 		),
-		("feed", "loudness_normalization", "public_title", TIMELY_STATION_ID),
-		(_music(_SYNDICATION_MUSIC, -23.0), _station(-23.0)),
-		(
+		plugins=("feed", "loudness_normalization", "public_title", TIMELY_STATION_ID),
+		banks=(_music(_SYNDICATION_MUSIC, -23.0), _station(-23.0)),
+		events=(
 			Event(_MAIN_FEED, (Feed(_MAIN_FEED),), fallback=_BACKUP_FEED),
-			Event(_BACKUP_FEED, (Feed(_BACKUP_FEED),), FALLBACK, _BACKUP_MUSIC),
-			Event(_BACKUP_MUSIC, (_SYNDICATION_MUSIC,), FALLBACK, station_id=True),
+			Event(_BACKUP_FEED, (Feed(_BACKUP_FEED),), priority=FALLBACK, fallback=_BACKUP_MUSIC),
+			Event(_BACKUP_MUSIC, (_SYNDICATION_MUSIC,), priority=FALLBACK, station_id=True),
 		),
 	),
 )
 """Les scénarios, dans l'ordre où l'assistant les propose ; le premier saute l'installation."""
 
 SKIP = SCENARIOS[0]
-RECOVERED = Scenario("recovered", N_("Resumption of a previous installation"), "")
+RECOVERED = Scenario(key="recovered", name=N_("Resumption of a previous installation"), description="")
 """Le cas d'une reprise d'activité (https://github.com/dascritch/machincast/issues/372) : la base et le fichier de
 configuration repris portent déjà tout, l'assistant n'y ajoute que la langue, les plugins en plus et les sorties son."""
