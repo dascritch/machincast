@@ -83,6 +83,7 @@ Lire le bloc correspondant **avant** de modifier le code concerné :
 | --- | --- |
 | Toute modification (tickets, commits, style, tabulations) | [doc/fr/regles/developpement.md](doc/fr/regles/developpement.md) |
 | Écrire ou lancer des tests | [doc/fr/regles/tests.md](doc/fr/regles/tests.md) |
+| Toute modification de `src/` ou de `plugins/` (base de données, dépendances, couches) | [doc/fr/regles/architecture.md](doc/fr/regles/architecture.md) |
 | Schéma, requêtes, droits | [doc/fr/regles/base-de-donnees.md](doc/fr/regles/base-de-donnees.md) |
 | `Machin_player` | [doc/fr/regles/binaire-lecture.md](doc/fr/regles/binaire-lecture.md) |
 | `Machin_indexer` | [doc/fr/regles/indexation.md](doc/fr/regles/indexation.md) |
@@ -94,6 +95,7 @@ Lire le bloc correspondant **avant** de modifier le code concerné :
 ## Impératifs
 
 - TDD avec scénarios BDD : pas de fonctionnalité sans test.
+- **Architecture ([doc/fr/regles/architecture.md](doc/fr/regles/architecture.md), [#738](https://github.com/dascritch/machincast/issues/738)) : seuls les adaptateurs et les points d'entrée (`__main__.py`) touchent la base ; le code métier reçoit un port, jamais une `connection` ; aucune connexion optionnelle (`if connection is not None`) ; les dépendances sont injectées, et `plugins.active()` ne se lit que dans les points d'entrée.** Un changement n'ajoute aucun écart à ces règles, même si le code voisin en a : l'existant ne vaut pas exemple.
 - Un commit par fonctionnalité, lié à un ticket GitHub Issues. Sans ticket, proposer une user story et attendre.
 - Un ticket part de `preprod` et y revient par une PR, sans la suite complète ; une release candidate passe de `preprod` à `qualif` avec la suite complète, la documentation à jour, traduite et ses captures refaites, tourne une semaine, puis passe de `qualif` à `main` ; une correction de la qualification part de `qualif` (branche `fix/<n>-<sujet>`) et y revient, puis revient sur `preprod` ; les PR entre branches protégées se mergent par un commit de fusion, jamais par rebase ([#480](https://github.com/dascritch/machincast/issues/480), [Branches](doc/fr/regles/developpement.md#branches)).
 - Une correction d'une PR ouverte est un nouveau commit, jamais un amend ([#131](https://github.com/dascritch/machincast/issues/131)). Une branche se remet à jour avec sa branche de base (`preprod` pour un ticket) par `git rebase`, jamais par un commit de fusion, puis `git push --force-with-lease` ; voir [doc/fr/regles/developpement.md](doc/fr/regles/developpement.md#corrections-dune-pr-ouverte).

@@ -73,10 +73,19 @@ Un plugin virtuel est un répertoire de `plugins/` dont le manifest dit `"virtua
 La fonction reste dans le cœur, qui lit l'état du plugin avant de l'offrir : un technicien radio peut ainsi masquer ce dont sa radio n'a pas besoin, pour simplifier l'interface.
 La structure de la base ne change pas, et la documentation de la fonction reste liée à la documentation générale.
 
+Seul le point d'entrée du binaire lit le registre. Il transmet l'état des plugins à ce qui en dépend, et une fenêtre ou un service le reçoit en paramètre ([règles d'architecture](../regles/architecture.md), règles 9 et 10) :
+
 ```python
-if plugins.active().enabled("feed"):
+# __main__.py, le point d'entrée : seul endroit qui lit plugins.active()
+offered = frozenset(plugins.active().names())
+window = MainWindow(configuration, offered=offered)
+
+# window.py : la fenêtre reçoit l'état, et un test lui donne l'ensemble qu'il veut
+if "feed" in self.offered:
 	...  # la fonction est offerte
 ```
+
+Les plugins virtuels déjà écrits (`feed`, `api`, `web_space`, `simulation`, `public_title`) appellent encore `plugins.active().enabled("…")` là où ils servent. C'est l'existant, à ne pas reproduire. Le lot A2 de la [tranche 7](plugins-et-ports.md#plan-de-travail-de-la-tranche-7) les fait passer à l'état injecté.
 
 - Un plugin virtuel est désactivé par défaut ; il s'active comme les autres, dans l'onglet « Plugins » ou dans `[plugins] enabled`.
 - La fonction masque ses éléments d'interface tant qu'il n'est pas activé ; ses scénarios sont dans le répertoire du plugin, `plugins/<nom>/tests/`.
