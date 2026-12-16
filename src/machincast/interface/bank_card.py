@@ -79,7 +79,7 @@ from machincast.clock import Clock
 from machincast.conformation import conform
 from machincast.conversion import text_or_none
 from machincast.i18n import _
-from machincast.interface import clipboard, dialogs, display, preferences, reorder, service_access
+from machincast.interface import clipboard, dialogs, display, preferences, public_title, reorder, service_access
 from machincast.interface.card import Card, Connection, Refusal, rank_of, sound_files
 from machincast.interface.columns import Columns
 from machincast.interface.dialogs import Removal
@@ -217,6 +217,7 @@ class BankCard(Card):
 		super().__init__(connection, identifier, clock, parent)
 		self.ui = Ui_BankCard()
 		self.ui.setupUi(self)
+		public_title.conceal(self.ui.form, self.ui.public_name, self.ui.hiding)
 		self.plug(self.ui.save, self.ui.cancel, self.ui.delete, self.ui.message, self.ui.duplicate)
 		for value, text in MODES:
 			self.ui.mode.addItem(text, value)

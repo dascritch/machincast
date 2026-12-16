@@ -69,7 +69,7 @@ from machincast.clock import Clock
 from machincast.conformation import conform
 from machincast.conversion import duration_or_none, text_or_none
 from machincast.i18n import _, logged, ngettext, pgettext
-from machincast.interface import dialogs, display, expandable, icons, preferences
+from machincast.interface import dialogs, display, expandable, icons, preferences, public_title
 from machincast.interface.bank_card import removal_warning
 from machincast.interface.card import Card, Connection, Refusal, rank_of
 from machincast.interface.columns import Columns
@@ -243,6 +243,7 @@ class SoundCard(Card):
 		super().__init__(connection, identifier, clock, parent)
 		self.ui = Ui_SoundCard()
 		self.ui.setupUi(self)
+		public_title.conceal(self.ui.broadcast_form, self.ui.hiding)
 		self.plug(self.ui.save, self.ui.cancel, self.ui.delete, self.ui.message)
 		name_dict = {}
 		for key, _name in METADATA:
