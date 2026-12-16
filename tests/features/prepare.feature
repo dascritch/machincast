@@ -214,3 +214,105 @@ Fonctionnalité: Machin prepare, la prise en main d'une installation neuve
 	Scénario: Sans affichage graphique, Machin prepare s'arrête avec le code 1
 		Quand Machin prepare se lance sans affichage graphique
 		Alors son code de sortie est 1
+
+	Scénario: Sur une installation neuve, l'assistant propose de reprendre une installation après la langue
+		Étant donné une reprise d'activité proposée
+		Quand l'installateur est à la page de la langue
+		Alors la page suivante est celle de la reprise
+
+	Scénario: Sans reprise proposée, la page suivant la langue est celle du nom de la radio
+		Quand l'installateur est à la page de la langue
+		Alors la page suivante est celle du nom de la radio
+
+	Scénario: Sans fichier saisi, la reprise est sautée et l'installation se fait à neuf
+		Étant donné une reprise d'activité proposée
+		Quand l'installateur est à la page de la reprise et ne saisit aucun fichier
+		Alors la page de la reprise est complète
+		Et la page suivante est celle du nom de la radio
+
+	Scénario: Les fichiers de la reprise doivent exister
+		Étant donné une reprise d'activité proposée
+		Quand l'installateur saisit les fichiers de reprise « /absent/machincast.toml » et « /absent/base.dump »
+		Alors la page de la reprise n'est pas complète
+
+	Scénario: Une reprise refusée affiche l'erreur et garde l'installateur sur la page
+		Étant donné une reprise d'activité qui échoue avec « the database is not empty »
+		Quand l'installateur saisit des fichiers de reprise qui existent et quitte la page
+		Alors la page de la reprise reste affichée avec l'erreur « the database is not empty »
+
+	Scénario: Une reprise réussie mène au bilan, qui dit la radio, les mots de passe perdus, les événements et les banques
+		Étant donné une reprise d'activité qui réussit pour la radio « Radio Thune » avec des mots de passe perdus
+		Quand l'installateur saisit des fichiers de reprise qui existent et quitte la page
+		Alors la page suivante est celle du bilan
+		Et le bilan dit la radio « Radio Thune »
+		Et le bilan dit que les mots de passe n'ont pas pu être retrouvés
+		Et le bilan compte 1 événement récurrent et 2 banques
+
+	Scénario: Continuer après le bilan mène aux répertoires manquants, puis aux plugins
+		Étant donné une reprise d'activité qui réussit pour la radio « Radio Thune » avec un répertoire manquant
+		Quand l'installateur reprend, puis continue après le bilan
+		Alors la page suivante est celle des répertoires manquants
+
+	Scénario: Continuer après le bilan sans répertoire manquant mène aux plugins ou aux sorties son
+		Étant donné une reprise d'activité qui réussit pour la radio « Radio Thune » sans répertoire manquant
+		Quand l'installateur reprend, puis continue après le bilan
+		Alors la page suivante est celle des sorties son
+
+	Scénario: Un répertoire manquant peut être donné à une autre place
+		Étant donné une reprise d'activité qui réussit pour la radio « Radio Thune » avec un répertoire manquant
+		Quand l'installateur reprend, puis continue après le bilan
+		Et il donne un répertoire qui existe pour le répertoire manquant
+		Alors la reprise a déplacé le répertoire manquant vers ce répertoire
+
+	Scénario: Reprendre avec une autre sauvegarde revient à la page de la reprise
+		Étant donné une reprise d'activité qui réussit pour la radio « Radio Thune » sans répertoire manquant
+		Quand l'installateur reprend, puis choisit « Try again with another backup » après le bilan
+		Alors la page suivante est celle de la reprise
+
+	Scénario: Repartir d'un cas d'usage vierge vide la base et mène au nom de la radio
+		Étant donné une reprise d'activité qui réussit pour la radio « Radio Thune » sans répertoire manquant
+		Quand l'installateur reprend, puis choisit « Start again with a blank use case » après le bilan
+		Alors la base de la reprise a été remise à neuf
+		Et la page suivante est celle du nom de la radio
+
+	Scénario: Interrompre l'installation après le bilan ferme l'assistant sans rien écrire
+		Étant donné une reprise d'activité qui réussit pour la radio « Radio Thune » sans répertoire manquant
+		Quand l'installateur reprend, puis choisit « Interrupt the installation » après le bilan
+		Alors l'assistant est refusé
+
+	Scénario: Après une reprise, les choix ne changent que la langue, les plugins en plus et les sorties son
+		Étant donné une reprise d'activité qui réussit pour la radio « Radio Thune » sans répertoire manquant
+		Quand l'installateur reprend, puis continue après le bilan
+		Alors l'assistant rend la langue « fr », le nom « Radio Thune » et le scénario « recovered »
+
+	Scénario: Les répertoires des banques d'une base reprise se retrouvent, et se déplacent dans la base seulement
+		Étant donné une base vide avec la banque « Musique » sur un répertoire absent et deux sonores actifs
+		Alors la reprise voit le répertoire absent de la banque « Musique », avec 2 sonores manquants
+		Quand le répertoire de la banque « Musique » est déplacé vers un répertoire qui existe
+		Alors les sonores de la banque « Musique » ont leur emplacement dans ce répertoire
+		Et aucun fichier n'a été créé dans ce répertoire
+
+	Scénario: Une base sans banque, événement ni sonore est une installation neuve
+		Étant donné une base vide
+		Alors la base est une installation neuve
+		Quand une banque est créée
+		Alors la base n'est plus une installation neuve
+
+	Scénario: Remettre la base à neuf recrée son schéma sans donnée
+		Étant donné une base vide avec la banque « Musique » sur un répertoire absent et deux sonores actifs
+		Quand la base est remise à neuf
+		Alors la base est une installation neuve
+
+	Scénario: --reset refuse sans le mot de passe quand le service est installé
+		Étant donné un service installé pour la production
+		Quand Machin prepare se lance avec --reset sans le mot de passe
+		Alors son code de sortie est 1
+		Et le fichier machincast.toml est resté tel quel
+
+	Scénario: --reset remet machincast.toml à neuf en gardant la base de données du poste
+		Étant donné une base vide et un fichier machincast.toml
+		Et un service absent
+		Quand Machin prepare se lance avec --reset
+		Alors son code de sortie est 0
+		Et le fichier machincast.toml n'a plus que sa section database
+

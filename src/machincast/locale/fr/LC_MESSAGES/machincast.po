@@ -9357,9 +9357,26 @@ msgstr ""
 "radio et cas d'usage."
 
 #: machincast/prepare/__main__.py
+msgid ""
+"empty the database and machincast.toml before the questions (dangerous: "
+"nothing is kept)"
+msgstr ""
+"vide la base et machincast.toml avant les questions (dangereux : rien n'est "
+"conservé)"
+
+#: machincast/prepare/__main__.py
+msgid "reset refused: the password was not confirmed"
+msgstr "réinitialisation refusée : le mot de passe n'a pas été confirmé"
+
+#: machincast/prepare/__main__.py
 msgid "no graphical display: Machin prepare cannot show its window"
 msgstr ""
 "pas d'affichage graphique : Machin prepare ne peut pas montrer sa fenêtre"
+
+#: machincast/prepare/__main__.py
+#, python-brace-format
+msgid "reset failed: {error}"
+msgstr "échec de la réinitialisation : {error}"
 
 #: machincast/prepare/scenarios.py
 msgid "Night thread"
@@ -9407,6 +9424,10 @@ msgstr "Musiques à essayer"
 #: machincast/prepare/scenarios.py
 msgid "Announcements"
 msgstr "Annonces"
+
+#: machincast/prepare/scenarios.py
+msgid "Resumption of a previous installation"
+msgstr "Reprise d'une installation précédente"
 
 #: machincast/prepare/scenarios.py
 msgid "Skip the installation"
@@ -9527,8 +9548,60 @@ msgid "Directory of the sounds"
 msgstr "Répertoire des sonores"
 
 #: machincast/prepare/wizard.py
+msgid "Resume a previous installation"
+msgstr "Reprendre une installation précédente"
+
+#: machincast/prepare/wizard.py
+msgid "Leave both empty to start a new installation."
+msgstr "Laissez les deux vides pour démarrer une installation neuve."
+
+#: machincast/prepare/wizard.py
+msgid "Configuration file (machincast.toml)"
+msgstr "Fichier de configuration (machincast.toml)"
+
+#: machincast/prepare/wizard.py
+msgid "Backup of the database (.dump)"
+msgstr "Sauvegarde de la base (.dump)"
+
+#: machincast/prepare/wizard.py
+msgid "File to resume"
+msgstr "Fichier à reprendre"
+
+#: machincast/prepare/wizard.py
+msgid "What has been resumed"
+msgstr "Ce qui a été repris"
+
+#: machincast/prepare/wizard.py
+msgid "Directories of the banks not found"
+msgstr "Répertoires de banques introuvables"
+
+#: machincast/prepare/wizard.py
 msgid "Machin prepare"
 msgstr "Machin prepare"
+
+#: machincast/prepare/wizard.py
+msgid "Continue with this installation"
+msgstr "Continuer avec cette installation"
+
+#: machincast/prepare/wizard.py
+msgid "Try again with another backup"
+msgstr "Réessayer avec une autre sauvegarde"
+
+#: machincast/prepare/wizard.py
+msgid "Start again with a blank use case"
+msgstr "Repartir d'un cas d'usage vierge"
+
+#: machincast/prepare/wizard.py
+msgid "Interrupt the installation"
+msgstr "Interrompre l'installation"
+
+#: machincast/prepare/wizard.py
+msgid ""
+"The passwords could not be recovered: the key of the configuration file "
+"does not open them."
+msgstr ""
+"Les mots de passe n'ont pas pu être retrouvés : la clé du fichier de "
+"configuration ne les ouvre pas."
 
 #: machincast/prepare/wizard.py
 #, python-brace-format
@@ -9545,8 +9618,38 @@ msgstr ""
 
 #: machincast/prepare/wizard.py
 #, python-brace-format
+msgid "Radio name: {name}"
+msgstr "Nom de la radio : {name}"
+
+#: machincast/prepare/wizard.py
+#, python-brace-format
+msgid "{bank}: directory not found, {missing} sounds"
+msgstr "{bank} : répertoire introuvable, {missing} sonores"
+
+#: machincast/prepare/wizard.py
+#, python-brace-format
+msgid "{bank}: {missing} sounds not found"
+msgstr "{bank} : {missing} sonores introuvables"
+
+#: machincast/prepare/wizard.py
+#, python-brace-format
 msgid "Preselected plugins: {list}"
 msgstr "Plugins présélectionnés : {list}"
+
+#: machincast/prepare/wizard.py
+#, python-brace-format
+msgid "Recurring events: {count}"
+msgstr "Événements récurrents : {count}"
+
+#: machincast/prepare/wizard.py
+#, python-brace-format
+msgid "Banks: {count}"
+msgstr "Banques : {count}"
+
+#: machincast/prepare/wizard.py
+#, python-brace-format
+msgid "{name}: {sounds} usable sounds"
+msgstr "{name} : {sounds} sonores exploitables"
 
 #: machincast/programs.py
 msgid "trial broadcast"

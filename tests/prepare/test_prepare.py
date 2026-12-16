@@ -13,13 +13,22 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.database_fixtures import configuration_test
 
-from machincast import access, plugins
+from machincast import access, plugins, service
 from machincast.configuration import Configuration, load
 from machincast.i18n import _
 from machincast.prepare import __main__ as prepare_main
 from machincast.prepare import choices as prepare_choices
+from machincast.prepare import recovery
 from machincast.prepare.scenarios import SCENARIOS
-from machincast.prepare.wizard import PluginInfo, PrepareWizard, Setup
+from machincast.prepare.wizard import (
+	PAGE_GAPS,
+	PAGE_RECAP,
+	PAGE_RESUME,
+	PAGE_SOUNDS,
+	PluginInfo,
+	PrepareWizard,
+	Setup,
+)
 
 scenarios("prepare.feature")
 
@@ -38,6 +47,9 @@ class State:
 	personal: Path | None = None
 	welcome: Path | None = None
 	setup: Setup = dataclasses.field(default_factory=Setup)
+	fake: "FakeResumption | None" = None
+	real: recovery.Recovery | None = None
+	directory: Path | None = None
 
 
 @pytest.fixture
@@ -136,7 +148,7 @@ def finishes(state: State, monkeypatch: pytest.MonkeyPatch) -> None:
 	monkeypatch.setattr(wizard, "exec", lambda: True)
 	monkeypatch.setattr("machincast.prepare.wizard.PrepareWizard", lambda *_args: wizard)
 	configuration: Configuration = dataclasses.replace(load(state.file), path=state.file)
-	state.exit_code = prepare_main.run(configuration, argparse.Namespace())
+	state.exit_code = prepare_main.run(configuration, argparse.Namespace(reset=False))
 
 
 @then("le fichier machincast.toml est resté tel quel")
@@ -148,7 +160,7 @@ def unchanged(state: State) -> None:
 @when("Machin prepare se lance sans affichage graphique")
 def without_display(state: State, monkeypatch: pytest.MonkeyPatch) -> None:
 	monkeypatch.setattr(prepare_main, "available_display", lambda: False)
-	state.exit_code = prepare_main.run(configuration_test(), argparse.Namespace())
+	state.exit_code = prepare_main.run(configuration_test(), argparse.Namespace(reset=False))
 
 
 @then(parsers.parse("son code de sortie est {code:d}"))
@@ -615,3 +627,361 @@ def virtual_allowed(name: str) -> None:
 @then("la sortie virtuelle n'est permise par aucun plugin")
 def virtual_refused() -> None:
 	assert plugins.active().virtual_outputs == []
+
+
+class FakeResumption:
+	"""Une reprise sans base : elle dit ce qu'on lui fait dire, et note ce qu'on lui demande."""
+
+	def __init__(self, outcome: recovery.Outcome | None = None, error: str | None = None) -> None:
+		self.outcome = outcome
+		self.error = error
+		self.started_over = False
+		self.relocated: list[tuple[str, str]] = []
+
+	def run(self, imported: Path, dump: Path) -> recovery.Outcome:
+		if self.error is not None:
+			raise recovery.RecoveryError(self.error)
+		assert self.outcome is not None
+		return self.outcome
+
+	def start_over(self) -> None:
+		self.started_over = True
+
+	def relocate(self, old: str, new: str) -> tuple[recovery.Gap, ...]:
+		self.relocated.append((old, new))
+		return ()
+
+
+def _outcome(name: str, *, lost: bool = False, gaps: tuple[recovery.Gap, ...] = ()) -> recovery.Outcome:
+	recap = recovery.Recap(name, lost, ("Morning show",), (("Music", 12), ("Jingles", 3)))
+	return recovery.Outcome(recap, gaps, configuration_test())
+
+
+def _offer(state: State, fake: FakeResumption) -> None:
+	state.fake = fake
+	state.setup = dataclasses.replace(state.setup, resumption=fake)
+
+
+def _wizard(state: State, qtbot: QtBot) -> PrepareWizard:
+	if state.wizard is None:
+		state.wizard = PrepareWizard("fr", "", state.setup)
+		qtbot.addWidget(state.wizard)
+	return state.wizard
+
+
+def _at(wizard: PrepareWizard, page_id: int) -> None:
+	wizard.setStartId(page_id)
+	wizard.restart()
+
+
+@given("une reprise d'activité proposée")
+def resumption_offered(state: State) -> None:
+	_offer(state, FakeResumption())
+
+
+@given(parsers.parse("une reprise d'activité qui échoue avec « {error} »"))
+def resumption_fails(state: State, error: str) -> None:
+	_offer(state, FakeResumption(error=error))
+
+
+@given(
+	parsers.re(r"une reprise d'activité qui réussit pour la radio « (?P<name>[^»]*) » avec des mots de passe perdus")
+)
+def resumption_lost(state: State, name: str) -> None:
+	_offer(state, FakeResumption(_outcome(name, lost=True)))
+
+
+@given(parsers.parse("une reprise d'activité qui réussit pour la radio « {name} » avec un répertoire manquant"))
+def resumption_with_gap(state: State, name: str) -> None:
+	gap = recovery.Gap("Music", "/absent/music", 12, absent=True)
+	_offer(state, FakeResumption(_outcome(name, gaps=(gap,))))
+
+
+@given(parsers.parse("une reprise d'activité qui réussit pour la radio « {name} » sans répertoire manquant"))
+def resumption_whole(state: State, name: str) -> None:
+	_offer(state, FakeResumption(_outcome(name)))
+
+
+@when("l'installateur est à la page de la langue")
+def at_language(state: State, qtbot: QtBot) -> None:
+	_at(_wizard(state, qtbot), 0)
+
+
+@then("la page suivante est celle de la reprise")
+def next_is_resume(state: State) -> None:
+	assert (state.wizard is not None) and (state.wizard.nextId() == PAGE_RESUME)
+
+
+@then("la page suivante est celle du nom de la radio")
+def next_is_name(state: State) -> None:
+	assert (state.wizard is not None) and (state.wizard.nextId() == 1)
+
+
+@then("la page suivante est celle du bilan")
+def next_is_recap(state: State) -> None:
+	assert (state.wizard is not None) and (state.wizard.nextId() == PAGE_RECAP)
+
+
+@then("la page suivante est celle des répertoires manquants")
+def next_is_gaps(state: State) -> None:
+	assert (state.wizard is not None) and (state.wizard.nextId() == PAGE_GAPS)
+
+
+@then("la page suivante est celle des sorties son")
+def next_is_sounds(state: State) -> None:
+	assert (state.wizard is not None) and (state.wizard.nextId() == PAGE_SOUNDS)
+
+
+@then("la page suivante est celle de la reprise")
+def next_is_resume_again(state: State) -> None:
+	assert (state.wizard is not None) and (state.wizard.nextId() == PAGE_RESUME)
+
+
+@when("l'installateur est à la page de la reprise et ne saisit aucun fichier")
+def at_resume_empty(state: State, qtbot: QtBot) -> None:
+	wizard = _wizard(state, qtbot)
+	_at(wizard, PAGE_RESUME)
+	assert wizard.page(PAGE_RESUME).validatePage()
+
+
+@then("la page de la reprise est complète")
+def resume_complete(state: State) -> None:
+	assert (state.wizard is not None) and (state.wizard.page(PAGE_RESUME).isComplete())
+
+
+@when(parsers.parse("l'installateur saisit les fichiers de reprise « {parameters} » et « {dump} »"))
+def types_resume_files(state: State, qtbot: QtBot, parameters: str, dump: str) -> None:
+	wizard = _wizard(state, qtbot)
+	_at(wizard, PAGE_RESUME)
+	page = wizard.page(PAGE_RESUME)
+	page.parameters.setText(parameters)  # type: ignore[attr-defined]
+	page.dump.setText(dump)  # type: ignore[attr-defined]
+
+
+@then("la page de la reprise n'est pas complète")
+def resume_incomplete(state: State) -> None:
+	assert (state.wizard is not None) and (not state.wizard.page(PAGE_RESUME).isComplete())
+
+
+def _resume(state: State, qtbot: QtBot, tmp_path: Path) -> bool:
+	wizard = _wizard(state, qtbot)
+	_at(wizard, PAGE_RESUME)
+	page = wizard.page(PAGE_RESUME)
+	parameters = tmp_path / "machincast.toml"
+	dump = tmp_path / "base.dump"
+	parameters.write_text("", encoding="utf-8")
+	dump.write_text("", encoding="utf-8")
+	page.parameters.setText(str(parameters))  # type: ignore[attr-defined]
+	page.dump.setText(str(dump))  # type: ignore[attr-defined]
+	assert page.isComplete()
+	return page.validatePage()
+
+
+@when("l'installateur saisit des fichiers de reprise qui existent et quitte la page")
+def resumes(state: State, qtbot: QtBot, tmp_path: Path) -> None:
+	state.exit_code = int(_resume(state, qtbot, tmp_path))
+
+
+@then(parsers.parse("la page de la reprise reste affichée avec l'erreur « {error} »"))
+def resume_error(state: State, error: str) -> None:
+	assert (state.wizard is not None) and (state.exit_code == 0)
+	assert state.wizard.page(PAGE_RESUME).error.text() == error  # type: ignore[attr-defined]
+
+
+def _after_recap(state: State, qtbot: QtBot, tmp_path: Path, chosen: str | None) -> None:
+	assert _resume(state, qtbot, tmp_path)
+	assert state.wizard is not None
+	_at(state.wizard, PAGE_RECAP)
+	recap = state.wizard.recap_page()
+	if chosen is not None:
+		recap.options[chosen].setChecked(True)
+	recap.validatePage()
+
+
+@when("l'installateur reprend, puis continue après le bilan")
+def resumes_and_continues(state: State, qtbot: QtBot, tmp_path: Path) -> None:
+	_after_recap(state, qtbot, tmp_path, None)
+
+
+CHOICES = {
+	"Try again with another backup": "retry",
+	"Start again with a blank use case": "blank",
+	"Interrupt the installation": "interrupt",
+}
+
+
+@when(parsers.re(r"l'installateur reprend, puis choisit « (?P<text>[^»]*) » après le bilan"))
+def resumes_and_chooses(state: State, qtbot: QtBot, tmp_path: Path, text: str) -> None:
+	_after_recap(state, qtbot, tmp_path, CHOICES[text])
+
+
+def _recap_text(state: State) -> str:
+	assert state.wizard is not None
+	_at(state.wizard, PAGE_RECAP)
+	recap = state.wizard.page(PAGE_RECAP)
+	return recap.summary.text()  # type: ignore[attr-defined]
+
+
+@then(parsers.parse("le bilan dit la radio « {name} »"))
+def recap_radio(state: State, name: str) -> None:
+	assert name in _recap_text(state)
+
+
+@then("le bilan dit que les mots de passe n'ont pas pu être retrouvés")
+def recap_lost(state: State) -> None:
+	assert _("The passwords could not be recovered: the key of the configuration file does not open them.") in (
+		_recap_text(state)
+	)
+
+
+@then(parsers.parse("le bilan compte {events:d} événement récurrent et {banks:d} banques"))
+def recap_counts(state: State, events: int, banks: int) -> None:
+	assert state.wizard is not None
+	_at(state.wizard, PAGE_RECAP)
+	tree = state.wizard.page(PAGE_RECAP).tree  # type: ignore[attr-defined]
+	assert [tree.topLevelItem(row).childCount() for row in range(tree.topLevelItemCount())] == [events, banks]
+
+
+@when("il donne un répertoire qui existe pour le répertoire manquant")
+def gives_directory(state: State, tmp_path: Path) -> None:
+	assert state.wizard is not None
+	_at(state.wizard, PAGE_GAPS)
+	state.directory = tmp_path / "found"
+	state.directory.mkdir()
+	page = state.wizard.page(PAGE_GAPS)
+	page.fields[0].setText(str(state.directory))  # type: ignore[attr-defined]
+	page.validatePage()
+
+
+@then("la reprise a déplacé le répertoire manquant vers ce répertoire")
+def relocated(state: State) -> None:
+	assert (state.fake is not None) and (state.directory is not None)
+	assert state.fake.relocated == [("/absent/music", str(state.directory))]
+
+
+@then("la base de la reprise a été remise à neuf")
+def started_over(state: State) -> None:
+	assert (state.fake is not None) and (state.fake.started_over)
+
+
+@then("l'assistant est refusé")
+def refused(state: State) -> None:
+	assert (state.wizard is not None) and (state.wizard.result() == 0) and (not state.wizard.isVisible())
+
+
+def _database_configuration() -> Configuration:
+	configuration = configuration_test()
+	database = dataclasses.replace(configuration.database, production=configuration.database.test)
+	return dataclasses.replace(configuration, database=database)
+
+
+@given("une base vide")
+def empty_base(state: State, empty_database: psycopg.Connection[tuple[object, ...]]) -> None:
+	state.real = recovery.Recovery(_database_configuration())
+
+
+def _bank_with_sounds(connection: psycopg.Connection[tuple[object, ...]], directory: Path) -> None:
+	bank = connection.execute(
+		"INSERT INTO banks (internal_name, mode) VALUES ('Musique', 'random') RETURNING id"
+	).fetchall()[0][0]
+	connection.execute("INSERT INTO bank_directories (bank_id, directory) VALUES (%s, %s)", (bank, str(directory)))
+	for position, name in enumerate(("a.mp3", "b.mp3"), start=1):
+		sound = connection.execute(
+			"INSERT INTO sounds (type, location, state) VALUES ('file', %s, 'active') RETURNING id",
+			(str(directory / name),),
+		).fetchall()[0][0]
+		connection.execute(
+			"INSERT INTO bank_sounds (bank_id, sound_id, position) VALUES (%s, %s, %s)", (bank, sound, position)
+		)
+
+
+@given("une base vide avec la banque « Musique » sur un répertoire absent et deux sonores actifs")
+def base_with_missing(state: State, empty_database: psycopg.Connection[tuple[object, ...]], tmp_path: Path) -> None:
+	state.real = recovery.Recovery(_database_configuration())
+	state.directory = tmp_path / "absent"
+	_bank_with_sounds(empty_database, state.directory)
+
+
+@then(parsers.parse("la reprise voit le répertoire absent de la banque « {bank} », avec {missing:d} sonores manquants"))
+def sees_gap(state: State, bank: str, missing: int) -> None:
+	assert (state.real is not None) and (state.directory is not None)
+	with state.real._connect() as connection:
+		assert recovery.gaps(connection) == (recovery.Gap(bank, str(state.directory), missing, absent=True),)
+
+
+@when("le répertoire de la banque « Musique » est déplacé vers un répertoire qui existe")
+def moves_directory(state: State, tmp_path: Path) -> None:
+	assert (state.real is not None) and (state.directory is not None)
+	new = tmp_path / "ici"
+	new.mkdir()
+	state.real.relocate(str(state.directory), str(new))
+	state.directory = new
+
+
+@then("les sonores de la banque « Musique » ont leur emplacement dans ce répertoire")
+def sounds_moved(state: State, empty_database: psycopg.Connection[tuple[object, ...]]) -> None:
+	assert state.directory is not None
+	found = empty_database.execute("SELECT location FROM sounds ORDER BY location").fetchall()
+	assert [row[0] for row in found] == [str(state.directory / "a.mp3"), str(state.directory / "b.mp3")]
+	directories = empty_database.execute("SELECT directory FROM bank_directories").fetchall()
+	assert [row[0] for row in directories] == [str(state.directory)]
+
+
+@then("aucun fichier n'a été créé dans ce répertoire")
+def nothing_created(state: State) -> None:
+	assert (state.directory is not None) and (list(state.directory.iterdir()) == [])
+
+
+@then("la base est une installation neuve")
+def base_is_fresh(state: State) -> None:
+	assert (state.real is not None) and (state.real.fresh())
+
+
+@when("une banque est créée")
+def bank_created(empty_database: psycopg.Connection[tuple[object, ...]]) -> None:
+	empty_database.execute("INSERT INTO banks (internal_name, mode) VALUES ('Une banque', 'random')")
+
+
+@then("la base n'est plus une installation neuve")
+def base_not_fresh(state: State) -> None:
+	assert (state.real is not None) and (not state.real.fresh())
+
+
+@when("la base est remise à neuf")
+def base_started_over(state: State) -> None:
+	assert state.real is not None
+	state.real.start_over()
+
+
+@given("un service installé pour la production")
+def service_installed(state: State, monkeypatch: pytest.MonkeyPatch) -> None:
+	assert state.file is not None
+	shutil.copyfile(configuration_test().path, state.file)
+	state.before = state.file.read_text(encoding="utf-8")
+	monkeypatch.setattr(prepare_main.service, "read_state", lambda: service.ServiceState(True, "active"))
+
+
+@given("un service absent")
+def service_absent(monkeypatch: pytest.MonkeyPatch) -> None:
+	monkeypatch.setattr(prepare_main.service, "read_state", lambda: service.ABSENT)
+
+
+@when("Machin prepare se lance avec --reset sans le mot de passe")
+def reset_without_password(state: State, monkeypatch: pytest.MonkeyPatch) -> None:
+	assert state.file is not None
+	monkeypatch.setattr(prepare_main, "confirm_password", lambda: False)
+	state.exit_code = prepare_main.reset(dataclasses.replace(load(state.file), path=state.file))
+
+
+@when("Machin prepare se lance avec --reset")
+def reset_run(state: State) -> None:
+	assert state.file is not None
+	configuration = dataclasses.replace(load(state.file), path=state.file)
+	database = dataclasses.replace(configuration.database, production=configuration.database.test)
+	state.exit_code = prepare_main.reset(dataclasses.replace(configuration, database=database))
+
+
+@then("le fichier machincast.toml n'a plus que sa section database")
+def only_database(state: State) -> None:
+	assert state.file is not None
+	assert list(tomllib.loads(state.file.read_text(encoding="utf-8"))) == ["database"]

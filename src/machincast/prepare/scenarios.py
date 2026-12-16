@@ -208,3 +208,6 @@ SCENARIOS = (
 """Les scénarios, dans l'ordre où l'assistant les propose ; le premier saute l'installation."""
 
 SKIP = SCENARIOS[0]
+RECOVERED = Scenario("recovered", N_("Resumption of a previous installation"), "")
+"""Le cas d'une reprise d'activité (https://github.com/dascritch/machincast/issues/372) : la base et le fichier de
+configuration repris portent déjà tout, l'assistant n'y ajoute que la langue, les plugins en plus et les sorties son."""

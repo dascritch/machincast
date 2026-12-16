@@ -1103,6 +1103,11 @@ Machin -h | --help | --binaries
 	Un scénario (`machincast.prepare.scenarios.Scenario`) a une clé, un nom, une description, les plugins qu'il présélectionne, ses banques et son fil musical ; ils se décrivent dans un fichier Python, que l'installateur édite à la main, et que l'assistant lit.
 	Les six scénarios sont « Sauter l'installation » (qui n'écrit rien), « Configuration minimale », « Radio avec fil musical », « Webradio », « Sonorisation d'un espace » et « Syndication de radio ou modulation d'émetteur ».
 	`plugins.enabled` garde les plugins déjà activés, puis reçoit ceux du scénario, sans doublon.
+	Sur une installation neuve (aucune banque, événement, séquence ni sonore), une page de reprise d'activité suit la langue : le fichier `machincast.toml` et la sauvegarde de la base (`machincast.prepare.recovery`).
+	La reprise remet le schéma à neuf, restaure la sauvegarde (`machincast.backup.restore`), installe le fichier en gardant le `[database]` du poste, puis un bilan dit le nom de la radio, si les mots de passe sont perdus (clé `parameters.key` qui ne déchiffre pas les secrets), les événements récurrents, les banques et leurs sonores actifs.
+	Le bilan offre quatre suites : continuer, réessayer avec une autre sauvegarde, repartir d'un cas d'usage vierge, ou interrompre.
+	Une page propose une autre place aux répertoires de banques absents ou incomplets ; elle ne bloque pas, et seule la base change : aucun fichier sonore n'est touché ([#96](https://github.com/dascritch/machincast/issues/96)).
+	`Machin prepare --reset` vide la base et `machincast.toml` (sauf `[database]`), après le mot de passe de l'installateur si le service est installé.
 	Sans affichage graphique, le code de sortie est 1.
 	À venir dans le ticket : les banques et événements des scénarios restants, les plugins en plus, les sorties son, la ré-installation par une sauvegarde, et le lancement par l'installation neuve.
 	L'aide d'un binaire s'obtient par `Machin BINAIRE --help`.

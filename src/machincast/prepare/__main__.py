@@ -7,18 +7,19 @@ de production, pour y créer ces banques et leur fil musical. Sans affichage gra
 
 import argparse
 import logging
+import subprocess
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 import psycopg
 
-from machincast import cli, plugins, service
-from machincast.configuration import Configuration
+from machincast import cli, created_files, plugins, service
+from machincast.configuration import Configuration, load
 from machincast.database import Role, open_connection
 from machincast.i18n import _
 from machincast.interface.__main__ import available_display
-from machincast.prepare import choices, creation
-from machincast.prepare.scenarios import SKIP
+from machincast.prepare import choices, creation, recovery
+from machincast.prepare.scenarios import RECOVERED, SKIP
 
 if TYPE_CHECKING:
 	from machincast.prepare.wizard import Setup
@@ -31,8 +32,40 @@ FAILURE_CODE = 1
 log = logging.getLogger("machincast.prepare")
 
 
-def run(configuration: Configuration, _options: argparse.Namespace) -> int:
+def own_options(analyser: argparse.ArgumentParser) -> None:
+	analyser.add_argument(
+		"--reset",
+		action="store_true",
+		help=_("empty the database and machincast.toml before the questions (dangerous: nothing is kept)"),
+	)
+
+
+def confirm_password() -> bool:
+	"""Le mot de passe de l'installateur, demandé par sudo dans le terminal."""
+	return subprocess.run(["sudo", "-k", "-v"], check=False).returncode == 0
+
+
+def reset(configuration: Configuration) -> int:
+	"""Vide la base et machincast.toml, après le mot de passe de l'installateur si le service est installé pour la
+	production ; le code de sortie."""
+	if (service.read_state().installed) and (not confirm_password()):
+		log.error(_("reset refused: the password was not confirmed"))
+		return FAILURE_CODE
+	try:
+		recovery.Recovery(configuration).start_over()
+		recovery.blank_parameters(configuration.path)
+	except (psycopg.Error, created_files.NotCreatedByMachinCast) as error:
+		log.error(_("reset failed: {error}").format(error=error))
+		return FAILURE_CODE
+	return 0
+
+
+def run(configuration: Configuration, options: argparse.Namespace) -> int:
 	"""Montre l'assistant, puis écrit ses choix ; le code de sortie."""
+	if (options.reset) and (reset(configuration) != 0):
+		return FAILURE_CODE
+	if options.reset:
+		configuration = load(configuration.path)
 	if not available_display():
 		log.error(_("no graphical display: Machin prepare cannot show its window"))
 		return FAILURE_CODE
@@ -56,6 +89,7 @@ def setup(configuration: Configuration) -> "Setup":
 
 	manifests = [found.manifest for found in plugins.discover(plugins.directory(configuration)) if found.manifest]
 	audio = configuration.audio
+	resumption = recovery.Recovery(configuration)
 	return Setup(
 		tuple(PluginInfo(m.name, m.localised("name"), m.virtual_output) for m in manifests),
 		configuration.plugins.enabled,
@@ -63,6 +97,7 @@ def setup(configuration: Configuration) -> "Setup":
 		audio.device,
 		audio.preview,
 		service.read_state(),
+		resumption.offered(),
 	)
 
 
@@ -77,12 +112,15 @@ def apply(configuration: Configuration, chosen: choices.Choices) -> int:
 		except psycopg.Error as error:
 			log.error(_("database error: {error}").format(error=error))
 			return FAILURE_CODE
-	choices.write(configuration.path, chosen, configuration.plugins.enabled)
+	enabled = configuration.plugins.enabled
+	if chosen.scenario == RECOVERED:
+		enabled = load(configuration.path).plugins.enabled
+	choices.write(configuration.path, chosen, enabled)
 	return 0
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
-	return cli.launch(EXECUTABLE, DESCRIPTION, arguments, run)
+	return cli.launch(EXECUTABLE, DESCRIPTION, arguments, run, own_options)
 
 
 if __name__ == "__main__":
