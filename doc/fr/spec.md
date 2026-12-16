@@ -1078,17 +1078,19 @@ Machin -h | --help | --binaries
 - `--config FICHIER` (ou `--config=FICHIER`), placé avant le binaire, lui est transmis, notamment pour les tests.
 	Placé après le binaire, il est transmis tel quel.
 - `-h` affiche une aide minimale de deux lignes, `--help` l'aide complète.
-- `Machin prepare` ([#372](https://github.com/dascritch/machincast/issues/372), `machincast.prepare`) est la prise en main d'une installation neuve : une application graphique indépendante de l'interface, qui écrit dans `machincast.toml` (`created_files`) et, pour la configuration minimale seule, dans la base de production.
+- `Machin prepare` ([#372](https://github.com/dascritch/machincast/issues/372), `machincast.prepare`) est la prise en main d'une installation neuve : une application graphique indépendante de l'interface, qui écrit dans `machincast.toml` (`created_files`) et, pour les scénarios qui ont des banques, dans la base de production.
 	Son assistant a trois pages : la langue des services (`service.language`), le nom de la radio (`metadata.public_text`, obligatoire), puis le scénario d'usage.
-	La « Configuration minimale » en ajoute une quatrième, le répertoire de la banque, qui doit exister.
-	Elle crée alors, dans la base de production et avec le rôle de l'interface, le fil musical s'il manque (`machincast.interface.background_programming`) et une banque « Music » aléatoire, sur ce répertoire, placée dans le premier fil musical encore vide ; un fil qui a déjà des éléments reste tel quel.
-	Le répertoire n'est que noté : aucun fichier n'y est lu, ni touché.
+	Un scénario qui a des banques ajoute une quatrième page, les répertoires de ses banques, un par banque, qui doivent tous exister.
+	Il crée alors, dans la base de production et avec le rôle de l'interface, ses banques aléatoires, chacune sur son répertoire, puis un fil musical permanent qui les enchaîne, dans l'ordre et avec les répétitions du scénario.
+	Les répertoires ne sont que notés : aucun fichier n'y est lu, ni touché.
+	La « Configuration minimale » crée la banque « Music » et le fil « Background programming » qui la joue.
+	La « Sonorisation d'un espace » crée les banques « Couleur musicale », « Musiques à essayer » et « Annonces » (sans répétition), et le fil « Ambiance » : une annonce, deux couleurs musicales, une musique à essayer, puis deux couleurs musicales.
 	La base est atteinte avant l'écriture de `machincast.toml` : si elle est injoignable, rien n'est écrit, le code de sortie est 1, et l'installateur relance `Machin prepare`.
-	Un scénario (`machincast.prepare.scenarios.Scenario`) a une clé, un nom, une description et les plugins qu'il présélectionne ; ils se décrivent dans un fichier Python, que l'installateur édite à la main, et que l'assistant lit.
+	Un scénario (`machincast.prepare.scenarios.Scenario`) a une clé, un nom, une description, les plugins qu'il présélectionne, ses banques et son fil musical ; ils se décrivent dans un fichier Python, que l'installateur édite à la main, et que l'assistant lit.
 	Les six scénarios sont « Sauter l'installation » (qui n'écrit rien), « Configuration minimale », « Radio avec fil musical », « Webradio », « Sonorisation d'un espace » et « Syndication de radio ou modulation d'émetteur ».
 	`plugins.enabled` garde les plugins déjà activés, puis reçoit ceux du scénario, sans doublon.
 	Sans affichage graphique, le code de sortie est 1.
-	À venir dans le ticket : les banques et événements des autres scénarios, les plugins en plus, les sorties son, la ré-installation par une sauvegarde, et le lancement par l'installation neuve.
+	À venir dans le ticket : les banques et événements des scénarios restants, les plugins en plus, les sorties son, la ré-installation par une sauvegarde, et le lancement par l'installation neuve.
 	L'aide d'un binaire s'obtient par `Machin BINAIRE --help`.
 - `Machin logs` suit en direct le journal du service de lecture, `machincast.service` (`journalctl --unit=machincast.service --follow`).
 	Les options qui suivent sont transmises à `journalctl`, par exemple `--since "1 hour ago"`.

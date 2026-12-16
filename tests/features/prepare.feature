@@ -7,8 +7,8 @@ Fonctionnalité: Machin prepare, la prise en main d'une installation neuve
 	https://github.com/dascritch/machincast/issues/372. Machin prepare est une application graphique indépendante, qui
 	pose les premiers réglages dans machincast.toml : la langue des services, le nom de la radio, et les plugins que le
 	scénario d'usage présélectionne. Les scénarios se décrivent dans un fichier Python, que l'assistant lit.
-	Seule la configuration minimale crée des éléments, dans la base de production : le fil musical, et une banque
-	aléatoire dont l'installateur choisit le répertoire. Il n'y a pas encore de sortie son, ni de reprise d'une
+	Les scénarios qui ont des banques créent des éléments dans la base de production : leurs banques aléatoires, chacune
+	sur un répertoire que l'installateur choisit, et le fil musical qui les enchaîne. Il n'y a pas encore de sortie son, ni de reprise d'une
 	sauvegarde.
 
 	Scénario: Le fichier de description propose six scénarios, le premier saute l'installation
@@ -35,32 +35,44 @@ Fonctionnalité: Machin prepare, la prise en main d'une installation neuve
 		Quand l'assistant s'ouvre avec le nom de radio « Radio Thune »
 		Alors la page du nom de la radio est complète
 
-	Scénario: Seule la configuration minimale demande le répertoire de la banque
+	Scénario: Les scénarios qui ont des banques demandent leurs répertoires
 		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Minimal configuration »
-		Alors l'assistant passe de la page du scénario à celle du répertoire
+		Alors l'assistant passe de la page du scénario à celle des répertoires, avec 1 ligne
+		Quand l'installateur prend le scénario « Sound system for a venue »
+		Alors l'assistant passe de la page du scénario à celle des répertoires, avec 3 lignes
 		Quand l'installateur prend le scénario « Webradio »
 		Alors l'assistant n'a pas de page après celle du scénario
 
-	Scénario: Le répertoire de la banque doit exister
-		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Minimal configuration »
-		Et il saisit le répertoire « /nulle/part/ici »
-		Alors la page du répertoire n'est pas complète
-		Quand il saisit un répertoire qui existe
-		Alors la page du répertoire est complète
+	Scénario: Les répertoires des banques doivent tous exister
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Sound system for a venue »
+		Et il saisit le répertoire « /nulle/part/ici » pour chaque banque
+		Alors la page des répertoires n'est pas complète
+		Quand il saisit un répertoire qui existe pour chaque banque
+		Alors la page des répertoires est complète
 
-	Scénario: La configuration minimale crée le fil musical et une banque dans ce répertoire
+	Scénario: La configuration minimale crée une banque sur son répertoire et le fil musical qui la joue
 		Étant donné une base vide et un fichier machincast.toml
 		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Minimal configuration »
-		Et il saisit un répertoire qui existe
+		Et il saisit un répertoire qui existe pour chaque banque
 		Et Machin prepare applique ses choix
 		Alors le code de sortie de Machin prepare est 0
-		Et la base a un fil musical dont le seul élément est la banque « Music », aléatoire, sur ce répertoire
+		Et la base a le fil musical « Background programming » qui enchaîne les banques « Music »
 		Et le fichier machincast.toml a la langue « fr » et le nom de radio « Radio Thune »
+
+	Scénario: La sonorisation d'un espace crée trois banques et le fil « Ambiance » qui les enchaîne
+		Étant donné une base vide et un fichier machincast.toml
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Sound system for a venue »
+		Et il saisit un répertoire qui existe pour chaque banque
+		Et Machin prepare applique ses choix
+		Alors le code de sortie de Machin prepare est 0
+		Et la base a le fil musical « Ambiance » qui enchaîne les banques « Announcements », « Musical mood », « Musical mood », « Music to try », « Musical mood », « Musical mood »
+		Et la banque « Announcements » est sans répétition et les deux autres peuvent se répéter
+		Et le fichier machincast.toml active « loudness_normalization »
 
 	Scénario: Une base injoignable ne laisse rien d'écrit
 		Étant donné un fichier machincast.toml dont les plugins activés sont « calendar »
 		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Minimal configuration »
-		Et il saisit un répertoire qui existe
+		Et il saisit un répertoire qui existe pour chaque banque
 		Et la base est injoignable
 		Et Machin prepare applique ses choix
 		Alors le code de sortie de Machin prepare est 1

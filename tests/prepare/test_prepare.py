@@ -32,7 +32,6 @@ class State:
 	before: str = ""
 	enabled: tuple[str, ...] = ()
 	exit_code: int | None = None
-	directory: Path | None = None
 	reachable: bool = False
 
 
@@ -158,11 +157,13 @@ def takes(state: State, scenario: str) -> None:
 	state.wizard.scenario_page.scenarios.setCurrentRow(SCENARIOS.index(_scenario(scenario)))  # type: ignore[arg-type]
 
 
-@then("l'assistant passe de la page du scénario à celle du répertoire")
-def goes_to_directory(state: State) -> None:
+@then(parsers.re(r"l'assistant passe de la page du scénario à celle des répertoires, avec (?P<rows>\d+) lignes?"))
+def goes_to_directories(state: State, rows: str) -> None:
 	assert state.wizard is not None
 	_at_scenario_page(state.wizard)
 	assert state.wizard.nextId() == state.wizard.pageIds()[3]
+	_at_directories_page(state.wizard)
+	assert len(state.wizard.directory_page.fields) == int(rows)
 
 
 @then("l'assistant n'a pas de page après celle du scénario")
@@ -178,28 +179,38 @@ def _at_scenario_page(wizard: PrepareWizard) -> None:
 	assert wizard.currentPage() is wizard.scenario_page
 
 
-@when(parsers.parse("il saisit le répertoire « {directory} »"))
+def _at_directories_page(wizard: PrepareWizard) -> None:
+	wizard.setStartId(wizard.pageIds()[3])
+	wizard.restart()
+	assert wizard.currentPage() is wizard.directory_page
+
+
+@when(parsers.parse("il saisit le répertoire « {directory} » pour chaque banque"))
 def types_directory(state: State, directory: str) -> None:
 	assert state.wizard is not None
-	state.wizard.directory_page.directory.setText(directory)
+	_at_directories_page(state.wizard)
+	for field in state.wizard.directory_page.fields:
+		field.setText(directory)
 
 
-@when("il saisit un répertoire qui existe")
+@when("il saisit un répertoire qui existe pour chaque banque")
 def types_existing_directory(state: State, tmp_path: Path) -> None:
 	assert state.wizard is not None
-	state.directory = tmp_path / "sons"
-	state.directory.mkdir()
-	state.wizard.directory_page.directory.setText(str(state.directory))
+	_at_directories_page(state.wizard)
+	for number, field in enumerate(state.wizard.directory_page.fields):
+		directory = tmp_path / f"sons{number}"
+		directory.mkdir()
+		field.setText(str(directory))
 
 
-@then("la page du répertoire n'est pas complète")
-def directory_incomplete(state: State) -> None:
+@then("la page des répertoires n'est pas complète")
+def directories_incomplete(state: State) -> None:
 	assert state.wizard is not None
 	assert not state.wizard.directory_page.isComplete()
 
 
-@then("la page du répertoire est complète")
-def directory_complete(state: State) -> None:
+@then("la page des répertoires est complète")
+def directories_complete(state: State) -> None:
 	assert state.wizard is not None
 	assert state.wizard.directory_page.isComplete()
 
@@ -232,20 +243,31 @@ def apply_code(state: State, code: int) -> None:
 	assert state.exit_code == code
 
 
-@then(
-	parsers.parse(
-		"la base a un fil musical dont le seul élément est la banque « {bank} », aléatoire, sur ce répertoire"
-	)
+BANKS = (
+	"SELECT b.internal_name, b.mode, b.no_repeat, array_agg(d.directory) FROM banks b"
+	" JOIN bank_directories d ON d.bank_id = b.id GROUP BY b.id"
 )
-def base_has(state: State, empty_database: psycopg.Connection[tuple[object, ...]], bank: str) -> None:
+
+
+@then(parsers.re(r"la base a le fil musical « (?P<thread>[^»]*) » qui enchaîne les banques (?P<banks>.+)"))
+def base_has(state: State, empty_database: psycopg.Connection[tuple[object, ...]], thread: str, banks: str) -> None:
+	# Les noms suivent la langue de la session, que le chargement d'un machincast.toml en français a pu changer.
 	found = empty_database.execute(
-		"SELECT b.internal_name, b.mode, array_agg(d.directory) FROM events e"
-		" JOIN event_items i ON i.event_id = e.id JOIN banks b ON b.id = i.bank_id"
-		" JOIN bank_directories d ON d.bank_id = b.id"
-		" WHERE e.priority = 'background_programming' GROUP BY b.id"
+		"SELECT b.internal_name FROM events e JOIN event_items i ON i.event_id = e.id JOIN banks b ON b.id = i.bank_id"
+		" WHERE e.priority = 'background_programming' AND e.internal_name = %s ORDER BY i.position",
+		(_(thread),),
 	).fetchall()
-	# Le nom suit la langue de la session, que le chargement d'un machincast.toml en français a pu changer.
-	assert found == [(_(bank), "random", [str(state.directory)])]
+	assert [name for (name,) in found] == [_(name) for name in NAMES.findall(banks)]
+
+
+@then(parsers.parse("la banque « {bank} » est sans répétition et les deux autres peuvent se répéter"))
+def banks_are_random(state: State, empty_database: psycopg.Connection[tuple[object, ...]], bank: str) -> None:
+	assert state.wizard is not None
+	directories = dict(
+		zip((_(b.name) for b in state.wizard.choices().scenario.banks), state.wizard.choices().directories, strict=True)
+	)
+	found = {name: (mode, no_repeat, directory) for name, mode, no_repeat, [directory] in empty_database.execute(BANKS)}
+	assert found == {name: ("random", name == _(bank), directory) for name, directory in directories.items()}
 
 
 @when(parsers.parse("l'assistant s'ouvre avec le nom de radio « {name} »"))

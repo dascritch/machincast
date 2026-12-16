@@ -11,13 +11,26 @@ from machincast.i18n import N_
 
 
 @dataclass(frozen=True)
+class Bank:
+	"""Une banque que le scénario crée, dont l'installateur choisit le répertoire."""
+
+	name: str
+	no_repeat: bool = False
+
+
+@dataclass(frozen=True)
 class Scenario:
-	"""Un cas d'usage : ce que l'installateur lit pour choisir, et les plugins que le choix présélectionne."""
+	"""Un cas d'usage : ce que l'installateur lit pour choisir, les plugins que le choix présélectionne, les banques
+	qu'il crée et le fil musical (thread_name) qui les enchaîne, par leurs noms, dans l'ordre et avec les répétitions
+	de thread."""
 
 	key: str
 	name: str
 	description: str
 	plugins: tuple[str, ...] = ()
+	banks: tuple[Bank, ...] = ()
+	thread_name: str = ""
+	thread: tuple[str, ...] = ()
 
 
 SCENARIOS = (
@@ -29,6 +42,10 @@ SCENARIOS = (
 			"To help you build a minimal antenna as fast as possible: a single event for the broadcast thread, and a"
 			" single bank of sounds. It is up to you to architect it as you feel."
 		),
+		(),
+		(Bank(N_("Music")),),
+		N_("Background programming"),
+		(N_("Music"),),
 	),
 	Scenario(
 		"music_radio",
@@ -58,6 +75,16 @@ SCENARIOS = (
 			" with the possibility to play announcements."
 		),
 		("loudness_normalization",),
+		(Bank(N_("Musical mood")), Bank(N_("Music to try")), Bank(N_("Announcements"), no_repeat=True)),
+		N_("Ambiance"),
+		(
+			N_("Announcements"),
+			N_("Musical mood"),
+			N_("Musical mood"),
+			N_("Music to try"),
+			N_("Musical mood"),
+			N_("Musical mood"),
+		),
 	),
 	Scenario(
 		"syndication",

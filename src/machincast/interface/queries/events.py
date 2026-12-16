@@ -125,13 +125,15 @@ def names_like(connection: Connection, name: str) -> list[TupleRow]:
 	).fetchall()
 
 
-def insert_background_programming(connection: Connection, name: str, created_for: str) -> None:
+def insert_background_programming(connection: Connection, name: str, created_for: str) -> int:
 	"""Un fil musical permanent et vide, à ce nom, marqué du nom canonique, en anglais, qu'il remplace
-	(https://github.com/dascritch/machincast/issues/825)."""
-	connection.execute(
-		"INSERT INTO events (internal_name, priority, properties) VALUES (%s, 'background_programming', %s)",
+	(https://github.com/dascritch/machincast/issues/825) ; son identifiant."""
+	created = connection.execute(
+		"INSERT INTO events (internal_name, priority, properties) VALUES (%s, 'background_programming', %s)"
+		" RETURNING id",
 		(name, Jsonb({"automatically_created_for": created_for})),
-	)
+	).fetchall()
+	return int(str(created[0][0]))
 
 
 def names_and_identifiers(connection: Connection) -> list[TupleRow]:

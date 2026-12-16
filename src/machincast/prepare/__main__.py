@@ -1,8 +1,8 @@
 """Point d'entrée de Machin_prepare (https://github.com/dascritch/machincast/issues/372).
 
 Une application graphique, indépendante de l'interface : elle pose les premiers réglages d'une installation neuve dans
-machincast.toml (langue des services, nom de la radio, plugins du scénario d'usage). Seule la configuration minimale touche la base
-de production, pour y créer le fil musical et une banque. Sans affichage graphique, elle s'arrête avec le code 1.
+machincast.toml (langue des services, nom de la radio, plugins du scénario d'usage). Seuls les scénarios qui ont des banques touchent la base
+de production, pour y créer ces banques et leur fil musical. Sans affichage graphique, elle s'arrête avec le code 1.
 """
 
 import argparse
@@ -48,11 +48,11 @@ def run(configuration: Configuration, _options: argparse.Namespace) -> int:
 def apply(configuration: Configuration, chosen: choices.Choices) -> int:
 	"""Crée en base ce que le scénario demande, puis écrit machincast.toml : une base injoignable ne laisse rien
 	d'écrit, l'installateur relance Machin prepare ; le code de sortie."""
-	if chosen.scenario.key == "minimal":
+	if chosen.scenario.banks:
 		database = configuration.database
 		try:
 			with open_connection(database.socket, database.production, Role.INTERFACE) as connection:
-				creation.create_minimal(connection, chosen.directory)
+				creation.create(connection, chosen.scenario, chosen.directories)
 		except psycopg.Error as error:
 			log.error(_("database error: {error}").format(error=error))
 			return FAILURE_CODE

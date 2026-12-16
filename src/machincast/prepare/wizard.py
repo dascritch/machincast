@@ -1,6 +1,6 @@
 """L'assistant de Machin prepare (https://github.com/dascritch/machincast/issues/372) : la langue des services, le nom de la radio, puis le scénario d'usage.
 
-Trois pages, dans cet ordre, et une quatrième, celle du répertoire de la banque, pour la configuration minimale. Le
+Trois pages, dans cet ordre, et une quatrième, celle du répertoire de chaque banque, pour les scénarios qui en créent. Le
 scénario présélectionne des plugins, que sa page liste ; les pages suivantes (banques, plugins en plus, sorties son)
 viennent avec les scénarios qui les demandent. « Sauter l'installation » n'écrit rien.
 """
@@ -82,8 +82,8 @@ class ScenarioPage(QWizardPage):
 		return SCENARIOS[self.scenarios.currentRow()]
 
 	def nextId(self) -> int:
-		"""La page du répertoire ne vient qu'avec la configuration minimale."""
-		if self.scenario().key == "minimal":
+		"""La page des répertoires ne vient qu'avec un scénario qui a des banques."""
+		if self.scenario().banks:
 			return super().nextId()
 		return -1
 
@@ -96,28 +96,42 @@ class ScenarioPage(QWizardPage):
 
 
 class DirectoryPage(QWizardPage):
-	"""Le répertoire de la banque de la configuration minimale : il doit exister."""
+	"""Le répertoire de chaque banque du scénario : chacun doit exister. Les lignes se refont à chaque arrivée sur la
+	page, d'après le scénario choisi."""
 
 	def __init__(self, parent: QWidget | None = None) -> None:
 		super().__init__(parent)
-		self.setTitle(_("Directory of the bank"))
-		self.directory = QLineEdit(self)
-		self.directory.setObjectName("directory")
-		self.directory.textChanged.connect(self.completeChanged)
+		self.setTitle(_("Directory of the sounds of each bank"))
+		self.fields: list[QLineEdit] = []
+		self.form = QFormLayout(self)
+
+	def initializePage(self) -> None:
+		wizard = self.wizard()
+		assert isinstance(wizard, PrepareWizard)
+		while self.form.rowCount():
+			self.form.removeRow(0)
+		self.fields = [self._row(_(bank.name)) for bank in wizard.scenario_page.scenario().banks]
+
+	def _row(self, bank: str) -> QLineEdit:
+		field = QLineEdit(self)
+		field.textChanged.connect(self.completeChanged)
 		browse = QPushButton(_("Browse…"), self)
-		browse.clicked.connect(self._browse)
+		browse.clicked.connect(lambda: self._browse(field))
 		row = QHBoxLayout()
-		row.addWidget(self.directory)
+		row.addWidget(field)
 		row.addWidget(browse)
-		form = QFormLayout(self)
-		form.addRow(_("Directory of the sounds"), row)
+		self.form.addRow(bank, row)
+		return field
 
 	def isComplete(self) -> bool:
-		return Path(self.directory.text().strip()).is_dir()
+		return all(Path(field.text().strip()).is_dir() for field in self.fields)
 
-	def _browse(self) -> None:
-		chosen = QFileDialog.getExistingDirectory(self, _("Directory of the sounds"), self.directory.text())
-		self.directory.setText((chosen) or (self.directory.text()))
+	def directories(self) -> tuple[str, ...]:
+		return tuple(field.text().strip() for field in self.fields)
+
+	def _browse(self, field: QLineEdit) -> None:
+		chosen = QFileDialog.getExistingDirectory(self, _("Directory of the sounds"), field.text())
+		field.setText((chosen) or (field.text()))
 
 
 class PrepareWizard(QWizard):
@@ -127,6 +141,7 @@ class PrepareWizard(QWizard):
 		super().__init__(parent)
 		self.setWindowTitle(_("Machin prepare"))
 		self.setObjectName("prepare")
+		self.resize(640, 400)
 		self.language_page = LanguagePage(language)
 		self.name_page = NamePage(name)
 		self.scenario_page = ScenarioPage()
@@ -139,5 +154,5 @@ class PrepareWizard(QWizard):
 			str(self.language_page.language.currentData()),
 			self.name_page.name.text().strip(),
 			self.scenario_page.scenario(),
-			self.directory_page.directory.text().strip(),
+			self.directory_page.directories(),
 		)

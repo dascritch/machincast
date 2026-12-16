@@ -2096,6 +2096,7 @@ msgstr "Pré-écoute arrêtée : {problem}"
 #: machincast/interface/calendar.py
 #: machincast/interface/event_card.py
 #: machincast/interface/suggestions.py
+#: machincast/prepare/scenarios.py
 msgid "Background programming"
 msgstr "Fil musical"
 
@@ -9355,10 +9356,6 @@ msgid "no graphical display: Machin prepare cannot show its window"
 msgstr ""
 "pas d'affichage graphique : Machin prepare ne peut pas montrer sa fenêtre"
 
-#: machincast/prepare/creation.py
-msgid "Music"
-msgstr "Musique"
-
 #: machincast/prepare/scenarios.py
 msgid "Skip the installation"
 msgstr "Sauter l'installation"
@@ -9418,6 +9415,10 @@ msgstr ""
 "entendre des annonces."
 
 #: machincast/prepare/scenarios.py
+msgid "Ambiance"
+msgstr "Ambiance"
+
+#: machincast/prepare/scenarios.py
 msgid "Radio syndication or transmitter modulation"
 msgstr "Syndication de radio ou modulation d'émetteur"
 
@@ -9428,6 +9429,22 @@ msgid ""
 msgstr ""
 "Une source externe alimente votre antenne, et en cas de problème sur la "
 "réception de la source ou un blanc, vous avez une programmation de secours."
+
+#: machincast/prepare/scenarios.py
+msgid "Music"
+msgstr "Musique"
+
+#: machincast/prepare/scenarios.py
+msgid "Announcements"
+msgstr "Annonces"
+
+#: machincast/prepare/scenarios.py
+msgid "Musical mood"
+msgstr "Couleur musicale"
+
+#: machincast/prepare/scenarios.py
+msgid "Music to try"
+msgstr "Musiques à essayer"
 
 #: machincast/prepare/wizard.py
 msgid "Language of the installation"
@@ -9446,8 +9463,8 @@ msgid "Use case"
 msgstr "Cas d'usage"
 
 #: machincast/prepare/wizard.py
-msgid "Directory of the bank"
-msgstr "Répertoire de la banque"
+msgid "Directory of the sounds of each bank"
+msgstr "Répertoire des sonores de chaque banque"
 
 #: machincast/prepare/wizard.py
 msgid "Browse…"

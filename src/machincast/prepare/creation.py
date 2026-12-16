@@ -1,30 +1,35 @@
 """Ce que Machin prepare crée en base (https://github.com/dascritch/machincast/issues/372).
 
-La configuration minimale : le fil musical, permanent, et une banque aléatoire dont l'installateur a choisi le
-répertoire, placée dans ce fil. Le répertoire n'est que noté : aucun fichier n'y est lu, ni touché.
+Les banques du scénario, chacune sur le répertoire que l'installateur a choisi, et le fil musical, permanent, qui les
+enchaîne dans l'ordre du scénario. Les répertoires ne sont que notés : aucun fichier n'y est lu, ni touché.
 """
 
 import psycopg
 from psycopg.rows import TupleRow
 
-from machincast.i18n import N_, _
-from machincast.interface import background_programming
+from machincast.i18n import _
 from machincast.interface.queries import banks as bank_queries
+from machincast.interface.queries import events as event_queries
 from machincast.interface.queries import suggestions as queries
-
-BANK = N_("Music")
-"""Le nom canonique, en anglais, de la banque de la configuration minimale."""
+from machincast.prepare.scenarios import Scenario
 
 
-def create_minimal(connection: psycopg.Connection[TupleRow], directory: str) -> None:
-	"""Crée le fil musical s'il manque, la banque, son répertoire, et place la banque dans le premier fil musical
-	encore vide ; un fil qui a déjà des éléments reste tel quel."""
+def create(connection: psycopg.Connection[TupleRow], scenario: Scenario, directories: tuple[str, ...]) -> None:
+	"""Crée les banques du scénario, une par répertoire, puis le fil musical qui les enchaîne."""
 	with connection.transaction():
-		background_programming.guarantee(connection)
-		bank = queries.insert_bank(
-			connection, _(BANK), "random", no_repeat=False, max_duration=None, rule="sound", created_for=BANK
-		)
-		bank_queries.replace_directories(connection, bank, [directory])
-		event = queries.empty_background_programming(connection)
-		if event is not None:
-			queries.add_bank_item(connection, event, 1, bank)
+		identifiers = {}
+		for bank, directory in zip(scenario.banks, directories, strict=True):
+			identifier = queries.insert_bank(
+				connection,
+				_(bank.name),
+				"random",
+				no_repeat=bank.no_repeat,
+				max_duration=None,
+				rule="sound",
+				created_for=bank.name,
+			)
+			bank_queries.replace_directories(connection, identifier, [directory])
+			identifiers[bank.name] = identifier
+		thread = event_queries.insert_background_programming(connection, _(scenario.thread_name), scenario.thread_name)
+		for position, name in enumerate(scenario.thread, 1):
+			queries.add_bank_item(connection, thread, position, identifiers[name])

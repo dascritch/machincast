@@ -23,7 +23,7 @@ Détails : [spec.md § 7](../spec.md#7-wrapper-machin) et [§ 10](../spec.md#10-
 	Elle tourne sous le compte `machincast-webserver`, hors du groupe du service, que crée `install.sh --service` avec son rôle PostgreSQL, et que `--remove-service` retire ([#549](https://github.com/dascritch/machincast/issues/549)).
 	Ses réponses vont sur la sortie standard, une ligne chacune, pour qu'un script les lise : tout autre message passe par le journal.
 	Une nouvelle réponse s'ajoute à `machincast.status`, avec ses scénarios (`status.feature`), sans toucher au wrapper.
-- `Machin prepare` ([#372](https://github.com/dascritch/machincast/issues/372)) est un binaire comme les autres, `Machin_prepare` : une application graphique, indépendante de l'interface, qui écrit dans `machincast.toml` et, pour la configuration minimale seule, dans la base de production.
+- `Machin prepare` ([#372](https://github.com/dascritch/machincast/issues/372)) est un binaire comme les autres, `Machin_prepare` : une application graphique, indépendante de l'interface, qui écrit dans `machincast.toml` et, pour les scénarios qui ont des banques, dans la base de production.
 	Ses scénarios d'usage se décrivent dans `machincast.prepare.scenarios`, un fichier Python que l'installateur édite à la main : un scénario ou un plugin présélectionné de plus est une ligne de plus.
 - `Machin banner` ([#517](https://github.com/dascritch/machincast/issues/517)) est écrit en bash dans le wrapper : il est lancé à chaque nouveau shell du service et doit rester rapide.
 	Un seul appel à `Machin_status summary` lui donne la colonne de droite ; les événements ne se cherchent en base que si Machin player diffuse, et sans ce binaire, ou sans réponse, la bannière n'a que sa version.
