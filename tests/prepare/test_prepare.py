@@ -24,6 +24,7 @@ from machincast.prepare.prepare_postgres import PostgresRepository
 from machincast.prepare.scenarios import SCENARIOS
 from machincast.prepare.wizard import (
 	PAGE_GAPS,
+	PAGE_PLUGINS,
 	PAGE_RESUME,
 	PAGE_SOUNDS,
 	PluginInfo,
@@ -564,6 +565,14 @@ def known_plugins(state: State, names: str, enabled: str, virtual: str | None) -
 @given(parsers.parse("le plugin « {name} » en version « {version} », décrit « {description} »"))
 def described_plugin(state: State, name: str, version: str, description: str) -> None:
 	state.setup = Setup(plugins=(PluginInfo(name, name.title(), version=version, description=description),))
+
+
+@then("depuis l'écran des autres plugins, l'assistant avance à la page des sorties son")
+def plugins_then_sounds(state: State) -> None:
+	assert state.wizard is not None
+	state.wizard.setStartId(PAGE_PLUGINS)
+	state.wizard.restart()
+	assert state.wizard.nextId() == PAGE_SOUNDS
 
 
 @then(parsers.parse("l'écran des autres plugins montre « {heading} » avec sa case"))

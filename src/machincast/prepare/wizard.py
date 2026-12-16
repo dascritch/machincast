@@ -462,7 +462,9 @@ class PrepareWizard(QWizard):
 			return 1
 		if current < PAGE_OPTIONS - 1:
 			return current + 1
-		return self._after(min(current, PAGE_DIRECTORIES))
+		if current >= PAGE_RESUME:
+			return self._after(PAGE_DIRECTORIES)
+		return self._after(current)
 
 	def resume(self, outcome: Outcome) -> None:
 		"""La base reprise : ses plugins activés et ses sorties son remplacent ceux du poste."""
