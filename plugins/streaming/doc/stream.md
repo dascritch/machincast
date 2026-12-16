@@ -19,6 +19,7 @@ Menu **Plugins**, **Diffusion en stream**.
 La fenêtre montre les destinations, une par ligne : **live**, son témoin, puis nom, active ou non, adresse, format, débit et nom public ([#822](https://github.com/dascritch/machincast/issues/822)).
 Le témoin **live** est celui du titre de la fenêtre de l'interface : 🟥 quand le flux part, avec le service de diffusion installé, 🟩 sans lui, ⚠ quand la connexion échoue, et rien quand la destination n'est pas active.
 Un clic droit sur une ligne propose **Copier l'URL de sortie** et **Ouvrir l'URL de sortie**, que l'application de l'environnement ouvre ; grisés sans URL de sortie.
+Tant qu'aucune destination n'existe, la fiche d'une nouvelle s'ouvre d'elle-même au lancement de l'interface (point `interface.launched`, [#372](https://github.com/dascritch/machincast/issues/372)) ; fermée sans enregistrer, elle revient au lancement suivant.
 Chaque destination se règle dans sa fiche ([#797](https://github.com/dascritch/machincast/issues/797)) : **➕ Ajouter une destination** en ouvre une nouvelle, **Modifier la destination** ou un double-clic sur sa ligne ouvre la sienne.
 
 1. Remplir la fiche :

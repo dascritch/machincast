@@ -5,9 +5,11 @@ Les étapes de la fenêtre sont dans tests/interface_steps.py.
 
 from datetime import datetime
 
+import pytest
 from PySide6.QtWidgets import QLabel, QPushButton, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 
+from machincast.interface import window as main_window
 from machincast.interface.empty_screen import EmptyScreen
 from machincast.interface.event_card import EventCard
 from tests.interface_steps import NAME, Connection, Context, tab, window
@@ -28,10 +30,9 @@ def _invitation(interface: Context, title: str) -> EmptyScreen | None:
 
 
 @given("le lancement ne crée aucun événement")
-def launch_creates_nothing(interface: Context) -> None:
-	"""Les suggestions de premier lancement sont actives, et refermées par « Plus tard » : sans elles, le lancement
-	garantit un fil musical (spec § 8.10)."""
-	interface.active_suggestions = True
+def launch_creates_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+	"""Sans le fil musical garanti au lancement (spec § 8.10)."""
+	monkeypatch.setattr(main_window, "guarantee", lambda _connection: None)
 
 
 @when(parsers.parse("un autre poste ajoute le fil musical « {name} »"))

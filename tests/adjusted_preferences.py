@@ -34,7 +34,6 @@ def adjusted_settings(interface: "Context", shown_list: Settings) -> Settings:
 		preview,
 		threshold,
 		clipping,
-		shown_list.suggestions,
 		icon,
 		retention,
 		(interface.rule_dead_air) or (shown_list.dead_air),

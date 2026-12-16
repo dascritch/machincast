@@ -149,9 +149,6 @@ class Settings:
 	clipping: bool = True
 	"""interface.clipping : le voyant « Saturation » de l'onglet Antenne est affiché
 	(https://github.com/dascritch/machincast/issues/191)."""
-	suggestions: bool = True
-	"""interface.suggestions : au lancement, l'interface propose ce qui manque pour démarrer
-	(https://github.com/dascritch/machincast/issues/119)."""
 	icon: Path | None = None
 	"""interface.icon : l'image choisie pour icône de l'application ; None : celle de MachinCast
 	(https://github.com/dascritch/machincast/issues/111)."""
@@ -501,13 +498,12 @@ def copy_configuration(configuration: Path, directory: Path) -> Path:
 
 
 def _write_interface(document: tomlkit.TOMLDocument, settings: Settings) -> None:
-	"""La section [interface] : voyant, suggestions, lignes des tableaux, icône, document et lien de l'équipe."""
+	"""La section [interface] : voyant, lignes des tableaux, icône, document et lien de l'équipe."""
 	if "interface" not in document:
 		document.add("interface", tomlkit.table())
 	section_interface = document["interface"]
 	assert isinstance(section_interface, tomlkit.items.Table)
 	section_interface["clipping"] = settings.clipping
-	section_interface["suggestions"] = settings.suggestions
 	# Le décompte du prochain sonore (https://github.com/dascritch/machincast/issues/793) : par défaut, il ne s'écrit
 	# pas dans une section qui ne le donne pas.
 	countdown: int | str = ALWAYS
@@ -703,7 +699,6 @@ class PreferencesWindow(QDialog):
 		ui.copy_result.setVisible(False)
 		self._show_notes(all_)
 		ui.clipping.setChecked(all_.clipping)
-		ui.suggestions.setChecked(all_.suggestions)
 		self._show_countdown(all_.next_countdown)
 		ui.table_rows.setMinimum(MINIMUM_TABLE_ROWS)
 		ui.table_rows.setValue(all_.table_rows)
@@ -1066,7 +1061,6 @@ class PreferencesWindow(QDialog):
 			str(self.cards.chosen_preview()),
 			round(ui.silence_threshold.value(), 1),
 			ui.clipping.isChecked(),
-			ui.suggestions.isChecked(),
 			self.icon,
 			ui.retention.value(),
 			DeadAirSettings(

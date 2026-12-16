@@ -85,6 +85,7 @@ def register(plugin: Plugin) -> None:
 		from machincast.interface.plugin_banners import BANNERS
 		from machincast.interface.sound_cards import ON_AIR_OUTPUTS
 		from machincast_streaming import window
+		from machincast_streaming.card import DestinationCard
 
 		configuration = plugin.context.configuration
 		connect = _connector(configuration, Role.INTERFACE)
@@ -100,6 +101,22 @@ def register(plugin: Plugin) -> None:
 				connect, configuration.parameters.key, data.get("parent"), configuration.metadata.public_text
 			)
 
+		def launched(data: Any) -> None:
+			"""Sans aucune destination, la fiche d'une nouvelle s'ouvre au lancement de l'interface
+			(https://github.com/dascritch/machincast/issues/372)."""
+			with connect() as connection, connection.transaction():
+				found = read_destinations(connection, configuration.parameters.key)
+			if found == []:
+				DestinationCard(
+					connect,
+					configuration.parameters.key,
+					None,
+					set(),
+					configuration.metadata.public_text,
+					data.get("parent"),
+				).open()
+
+		plugin.on("interface.launched", launched)
 		plugin.on(ON_AIR_OUTPUTS, outputs)
 		plugin.on(BANNERS, banners)
 		plugin.on("interface.plugin_window", open_window)

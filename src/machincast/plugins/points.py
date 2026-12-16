@@ -184,6 +184,11 @@ CORE: dict[str, str] = {
 		"which makes Machin player reread the grid, “announce”, which writes in the status bar, and “preview”, which "
 		"opens the pre-listen of a sound: the plugin adds its entries to the menu (https://github.com/dascritch/machincast/issues/473)"
 	),
+	"interface.launched": (
+		"asked by Machin interface once its window is shown, with “parent”, the window: a plugin may open its own "
+		"window to finish its setup, as the streaming plugin does for a first destination "
+		"(https://github.com/dascritch/machincast/issues/372)"
+	),
 	"interface.plugin_window": (
 		"asked by Machin interface, of one plugin, when its window opens from the menu “Plugins”, with “parent”, the "
 		"window: the plugin answers a QWidget, its settings, shown under its name, version and description "

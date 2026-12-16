@@ -3,7 +3,7 @@
 [Guide de l'antenne](README.md) › Prendre en main l'interface
 
 - [La fenêtre](#la-fenêtre)
-- [Pour bien démarrer](#pour-bien-démarrer)
+- [Les premiers pas](#les-premiers-pas)
 - [Antenne](#antenne)
 - [Onglet Airplay](#onglet-airplay)
 - [Passer d'un onglet à l'autre](#passer-dun-onglet-à-lautre)
@@ -38,25 +38,13 @@
 
 **Sans base de données**, l'interface ne peut rien montrer : une fenêtre d'erreur, « MachinCast : base de données injoignable », l'explique, et son bouton « Ouvrir INSTALL.md » mène à la section [En cas de problème](../../../INSTALL.fr.md#en-cas-de-problème), pour l'administrateur du poste.
 
-## Pour bien démarrer
+## Les premiers pas
 
-Au lancement, l'interface cherche ce qui manque pour que l'antenne puisse tourner :
+Sur une installation neuve, `./install.sh` invite à lancer **Machin prepare** (`Machin prepare`) : une application à part, qui demande la langue, le nom de la radio et le cas d'usage, crée les banques et le fil musical du cas choisi, et propose les plugins et les cartes son.
+Elle est décrite dans la [prise en main d'une installation](../administration/commandes.md#prise-en-main-dune-installation--machin-prepare), qui dit aussi comment reprendre une installation sauvegardée.
 
-- un **fil musical**, l'événement qui tient l'antenne quand aucun autre ne la prend ;
-- les banques **Identifiant station**, **Musique rotation lourde**, **Musique rotation normale**, **Musique rotation rare**, **Musique rotation de nuit**, **Partenariats**, **Publicités** et **Bande-annonce émissions**, reconnues à la marque que l'assistant pose sur ce qu'il crée, ou, pour les banques d'avant cette marque, à leur nom, dans n'importe quelle langue, sans tenir compte des majuscules.
-	Renommer une banque créée par l'assistant, ou changer la langue de l'interface, ne la fait donc pas proposer de nouveau ; une banque supprimée l'est de nouveau ([#825](https://github.com/dascritch/machincast/issues/825)) ;
-- sur une vraie sortie audio, la **carte son de l'antenne**, sans laquelle la diffusion ne démarre pas.
-
-![La fenêtre « Pour bien démarrer », qui propose les cartes son, puis de créer le fil musical et les banques qui manquent](../captures/pour-bien-demarrer.png)
-
-S'il en manque, la fenêtre **Pour bien démarrer** les propose, chacun coché :
-
-- **Créer** crée ce qui est coché. Le fil musical est permanent. Les banques sont vides : elles se remplissent depuis leur [fiche](sonores.md#fiche-dune-banque), ou par l'indexation de leurs répertoires. L'identifiant station et les rotations musicales sont aléatoires ; les partenariats, les publicités et les bandes-annonces sont séquentiels, dans l'ordre de leurs sonores. « Identifiant station » et « Bande-annonce émissions » sont marquées « ne pas répéter ». Chacune a sa [durée maximale des sonores](sonores.md#fiche-dune-banque) : 15 minutes pour les rotations lourde, normale et rare, 2 minutes pour l'identifiant station, les partenariats, les publicités et les bandes-annonces ; ces trois dernières s'enchaînent sans crossfade, imposé à 0 seconde à leurs sonores ; la rotation de nuit n'en a pas. Tout cela se change dans leur fiche. Un fil musical encore vide reçoit une rotation type : Identifiant station, rotation lourde, normale, lourde, rare. La rotation de nuit reste à placer dans un événement de nuit. La barre d'état dit ce qui a été créé.
-- Tant que la carte son de l'antenne manque, la fenêtre commence par les **cartes son**, comme dans les [préférences](#préférences), page **Audio** : le type de sortie, puis la carte de l'antenne et celle de la pré-écoute, chacune avec son bouton **Tester**. Une même carte ne sert jamais aux deux. S'il n'y a rien d'autre à créer, le bouton s'appelle **Enregistrer**. La diffusion prend la carte de l'antenne à son prochain démarrage (**Diffusion → Arrêter la diffusion**, puis **Démarrer la diffusion**).
-- **Plus tard** ne crée et n'enregistre rien : la fenêtre revient au lancement suivant.
-- **Ne plus proposer au lancement** éteint la fenêtre ; elle se rallume dans les [préférences](#préférences). Sans elle, l'interface recrée au lancement un fil musical vide s'il n'en existe aucun, et le dit dans la barre d'état.
-
-Après la suppression ou l'enregistrement d'un événement, l'interface recrée toujours un fil musical s'il n'en reste aucun.
+L'interface ne propose plus de fenêtre au lancement. Si aucun fil musical n'existe, elle en recrée un, permanent et vide, et le dit dans la barre d'état.
+Elle en recrée aussi un après la suppression ou l'enregistrement d'un événement, s'il n'en reste aucun.
 
 ## Écrans vides
 
@@ -72,7 +60,7 @@ Le texte et les boutons sont au milieu de l'onglet ; chaque bouton crée le prem
 | Feeds, sans aucun | ➕ Créer un feed. |
 
 Ils disparaissent dès que le genre a un élément, à la relecture de l'onglet (<kbd>F5</kbd>) ; un filtre qui ne trouve rien garde le tableau.
-Au lancement, [Pour bien démarrer](#pour-bien-démarrer) crée un fil musical : ces écrans se voient donc après « Plus tard », ou quand la fenêtre est éteinte et le fil musical supprimé.
+Le lancement recrée un fil musical s'il n'en existe aucun : ces écrans se voient donc surtout sur les genres autres que le fil musical.
 
 L'onglet **Calendrier** n'existe qu'une fois un événement créé avec un début ou une fin.
 Avant, **Affichage** › **Ouvrir l'onglet Grille horaire** l'ouvre, avec ce message : « Bienvenue dans la grille horaire de vos événements. Cliquez un horaire pour créer un événement. »
@@ -277,7 +265,6 @@ Page **Interface** :
 | --- | --- |
 | Afficher le voyant de saturation de l'onglet Antenne | Cochée par défaut ; décochée, le voyant « Saturation » disparaît du [VU-mètre](#vu-mètre-de-lantenne). |
 | Décompte du prochain sonore | Les secondes avant le début du prochain sonore où l'onglet Antenne en montre le décompte : un curseur de 0 à 60 secondes, 10 par défaut, ou **toujours** ([#793](https://github.com/dascritch/machincast/issues/793)). |
-| Proposer au lancement ce qui manque pour démarrer | Cochée par défaut : la fenêtre [Pour bien démarrer](#pour-bien-démarrer). |
 | Icône de l'application | L'icône des fenêtres de MachinCast, de son raccourci dans le menu des applications et sur le bureau, et de la barre des tâches. **Choisir une image…** en prend une autre, SVG, PNG ou JPEG, de préférence carrée, le logo de la radio par exemple ; **Icône de MachinCast** revient à celle d'origine. Une image illisible n'est pas prise : `Image illisible : …`. La nouvelle icône vaut dès **OK**. |
 | Lignes chargées à la fois | 1 000 par défaut, 100 au moins : les sonores qu'une fiche de banque, les éléments qu'une fiche de séquence ou d'événement, ou les lignes que la liste des Sonores, montre d'abord, et ceux qu'elle charge de plus chaque fois qu'on arrive au bas de sa liste ([#383](https://github.com/dascritch/machincast/issues/383)). Un nombre plus grand peut fortement ralentir l'interface pour une banque qui a un très grand nombre de sonores. Vaut pour les fiches ouvertes ensuite. |
 

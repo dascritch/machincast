@@ -24,8 +24,23 @@ Fonctionnalité: La diffusion de l'antenne en stream, vers un relais Icecast
 		Exemples:
 			| binaire          | points                                                                              |
 			| Machin_player    | « player.service_start », « player.service_stop », « player.sound_start »         |
-			| Machin_interface | « interface.on_air_outputs », « interface.banners », « interface.plugin_window » |
+			| Machin_interface | « interface.launched », « interface.on_air_outputs », « interface.banners », « interface.plugin_window » |
 			| Machin_webserver |                                                                                     |
+
+	Scénario: Sans destination, la fiche d'une nouvelle s'ouvre au lancement de l'interface
+		https://github.com/dascritch/machincast/issues/372
+
+		Quand le plugin de diffusion en stream s'enregistre dans « Machin_interface »
+		Et l'interface est lancée
+		Alors la fiche d'une nouvelle destination est ouverte
+
+	Scénario: Avec une destination, rien ne s'ouvre au lancement de l'interface
+		https://github.com/dascritch/machincast/issues/372
+
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers « https://relais.example:8443/radio.mp3 »
+		Quand le plugin de diffusion en stream s'enregistre dans « Machin_interface »
+		Et l'interface est lancée
+		Alors aucune fiche de destination n'est ouverte
 
 	# ─── L'envoi au relais ─────────────────────────────────
 

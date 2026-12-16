@@ -33,7 +33,7 @@ from machincast_streaming.window import (
 	NAME_COLUMN,
 	StreamingWindow,
 )
-from PySide6.QtWidgets import QLineEdit, QWidget
+from PySide6.QtWidgets import QApplication, QLineEdit, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from relay import Relay
@@ -75,6 +75,9 @@ class Context:
 	retry: float = 5.0
 	reload: float = 30.0
 	points: list[str] = field(default_factory=list)
+	functions: dict[str, Any] = field(default_factory=dict)
+	"""Les fonctions auxquelles le plugin s'est abonné, par point."""
+	parent: QWidget | None = None
 	window: StreamingWindow | None = None
 	lines: list[Any] = field(default_factory=list)
 	card: DestinationCard | None = None
@@ -231,17 +234,19 @@ def alsa(context: Context) -> None:
 class _Plugin:
 	"""Un plugin chargé, qui note seulement ses abonnements."""
 
-	def __init__(self, executable: str, noted: list[str]) -> None:
+	def __init__(self, executable: str, noted: list[str], functions: dict[str, Any]) -> None:
 		self.context = SimpleNamespace(executable=executable, configuration=configuration_test())
 		self.noted = noted
+		self.functions = functions
 
-	def on(self, point: str, _function: Any) -> None:
+	def on(self, point: str, function: Any) -> None:
 		self.noted.append(point)
+		self.functions[point] = function
 
 
 @when(parsers.parse("le plugin de diffusion en stream s'enregistre dans « {executable} »"))
 def register(context: Context, executable: str) -> None:
-	machincast_streaming.register(_Plugin(executable, context.points))  # type: ignore[arg-type]
+	machincast_streaming.register(_Plugin(executable, context.points, context.functions))  # type: ignore[arg-type]
 
 
 @when("la diffusion démarre")
@@ -394,6 +399,26 @@ def open_window(empty_database: Connection, context: Context, qtbot: QtBot) -> N
 def _window(context: Context) -> StreamingWindow:
 	assert context.window is not None
 	return context.window
+
+
+@when("l'interface est lancée")
+def interface_launched(empty_database: Connection, context: Context, qtbot: QtBot) -> None:
+	"""https://github.com/dascritch/machincast/issues/372"""
+	context.parent = QWidget()
+	qtbot.addWidget(context.parent)
+	context.functions["interface.launched"]({"parent": context.parent})
+
+
+@then("la fiche d'une nouvelle destination est ouverte")
+def new_card_open(context: Context) -> None:
+	cards = [card for card in QApplication.topLevelWidgets() if isinstance(card, DestinationCard)]
+	assert len([card for card in cards if card.isVisible()]) == 1
+
+
+@then("aucune fiche de destination n'est ouverte")
+def no_card_open(context: Context) -> None:
+	cards = [card for card in QApplication.topLevelWidgets() if isinstance(card, DestinationCard)]
+	assert [card for card in cards if card.isVisible()] == []
 
 
 @when("le plugin de diffusion en stream répond aux sorties de l'antenne")

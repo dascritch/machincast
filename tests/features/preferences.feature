@@ -390,6 +390,245 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Quand j'y clique sur « OK »
 		Alors elle a donné le décompte du prochain sonore toujours
 
+	Scénario: Le seuil de silence enregistré va dans la section [silences] du fichier de configuration
+		https://github.com/dascritch/machincast/issues/146 : le seuil vaut pour les audits complets suivants.
+
+		Étant donné le fichier de configuration de l'interface, avec :
+			"""
+			[silences]
+			# Seuil de l'antenne du matin.
+			threshold = -50
+			"""
+		Et les préférences seront réglées avec le seuil de silence -55,5 dB
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Préférences de l'interface… » dans le menu « Fichier »
+		Alors les préférences ont montré le seuil de silence -50 dB
+		Et le fichier de configuration contient la ligne « threshold = -55.5 »
+		Et le fichier de configuration contient encore « # Seuil de l'antenne du matin. »
+		Et le fichier de configuration contient encore les autres sections
+
+	Scénario: Changer le seuil de silence relance un audit complet
+		https://github.com/dascritch/machincast/issues/401 : les silences mesurés au seuil précédent ne valent plus, et
+		Machin player ne fait pas auditer un sonore pour un seuil changé.
+
+		Étant donné le fichier de configuration de l'interface, avec :
+			"""
+			[silences]
+			threshold = -50
+			"""
+		Et les préférences seront réglées avec le seuil de silence -55,5 dB
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Préférences de l'interface… » dans le menu « Fichier »
+		Alors Machin indexer a été lancé une fois, avec « --window », « --full-audit »
+		Et la barre d'état annonce « Préférences enregistrées dans …/machincast.toml ; Machin player prendra les crossfades par défaut à son prochain démarrage. Seuil de silence changé : audit complet lancé, dans sa propre fenêtre. »
+		Et le menu « Maintenance » propose « Indexation rapide », « Statut des indexations… », « Exporter la base… », « Exporter le fichier de paramètres… », « Espace disque… », « Éléments supprimés… », « Vérifier la grille… »
+
+	Scénario: Garder le seuil de silence ne relance pas d'audit complet
+		Étant donné le fichier de configuration de l'interface, avec :
+			"""
+			[silences]
+			threshold = -50
+			"""
+		Et les préférences seront réglées avec le seuil de silence -50 dB
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Préférences de l'interface… » dans le menu « Fichier »
+		Alors Machin indexer n'a pas été lancé
+
+	Scénario: Changer le seuil de silence pendant un audit complet lancé de l'interface demande de le relancer à sa fin
+		Étant donné le fichier de configuration de l'interface, avec :
+			"""
+			[silences]
+			threshold = -50
+			"""
+		Et les préférences seront réglées avec le seuil de silence -55,5 dB
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Audit complet » dans le menu « Maintenance »
+		Et je choisis « Préférences de l'interface… » dans le menu « Fichier »
+		Alors Machin indexer a été lancé une fois, avec « --window », « --full-audit »
+		Et la barre d'état annonce « Préférences enregistrées dans …/machincast.toml ; Machin player prendra les crossfades par défaut à son prochain démarrage. Seuil de silence changé : l'audit complet en cours garde l'ancien seuil, relancez « Audit complet » à sa fin. »
+
+	Scénario: Le blanc dans un sonore réglé dans les préférences va dans la section [dead_air] du fichier de configuration
+		https://github.com/dascritch/machincast/issues/122 : Machin player le prend à son prochain démarrage. Les
+		préférences suivantes montrent le blanc enregistré.
+
+		Étant donné le fichier de configuration de l'interface, avec :
+			"""
+			[dead_air]
+			# Blanc de l'antenne de nuit.
+			duration = 12
+			"""
+		Et les préférences seront réglées avec un blanc de 4,5 secondes sous -70 dB, qui fait passer au secours
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors les préférences ont montré un blanc de 12 secondes sous -90 dB, qui est noté seulement
+		Et le fichier de configuration contient la ligne « duration = 4.5 »
+		Et le fichier de configuration contient la ligne « threshold = -70 »
+		Et le fichier de configuration contient la ligne « fallback = true »
+		Et le fichier de configuration contient encore « # Blanc de l'antenne de nuit. »
+		Et le fichier de configuration donne un blanc de 4,5 secondes sous -70 dB, qui fait passer au secours
+		Et le fichier de configuration contient encore les autres sections
+		Quand je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors les préférences suivantes ont montré un blanc de 4,5 secondes sous -70 dB, qui fait passer au secours
+
+	Scénario: Régler d'autres préférences garde le blanc dans un sonore du fichier de configuration
+		Étant donné le fichier de configuration de l'interface, avec :
+			"""
+			[dead_air]
+			duration = 12
+			threshold = -80
+			fallback = true
+			"""
+		Et les préférences seront réglées avec le seuil de silence -55,5 dB
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors le fichier de configuration donne un blanc de 12 secondes sous -80 dB, qui fait passer au secours
+
+	Scénario: La durée de péremption réglée dans les préférences va dans la section [database], et les fiches la suivent
+		https://github.com/dascritch/machincast/issues/268 : Machin purge la prend à son prochain passage.
+
+		Étant donné la durée de péremption du fichier de configuration de l'interface est de 30 jours
+		Et les préférences seront réglées avec la durée de péremption de 90 jours
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Préférences de l'interface… » dans le menu « Fichier »
+		Alors les préférences ont montré la durée de péremption de 30 jours
+		Et le fichier de configuration contient la ligne « retention = 90 »
+		Et la durée de péremption de l'interface est de 90 jours
+
+	Scénario: Les lignes chargées à la fois, réglées dans les préférences, vont dans la section [interface], et les fiches les suivent
+		https://github.com/dascritch/machincast/issues/383
+
+		Étant donné les préférences seront réglées avec 300 lignes chargées à la fois
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Préférences de l'interface… » dans le menu « Fichier »
+		Alors les préférences ont montré 1000 lignes chargées à la fois
+		Et le fichier de configuration contient la ligne « table_rows = 300 »
+		Et les fiches de l'interface chargent 300 lignes à la fois
+
+	Scénario: Le voyant « Saturation » réglé dans les préférences va dans la section [interface], et l'onglet Antenne le suit aussitôt
+		https://github.com/dascritch/machincast/issues/191 : le voyant reste affiché par défaut.
+
+		Étant donné les préférences seront réglées avec le voyant « Saturation » caché
+		Quand la fenêtre de l'interface s'ouvre
+		Alors le voyant « Saturation » de l'antenne est affiché dans l'onglet
+		Quand je choisis « Préférences de l'interface… » dans le menu « Fichier »
+		Alors les préférences ont montré le voyant « Saturation » affiché
+		Et le fichier de configuration contient la ligne « clipping = false »
+		Et le fichier de configuration contient encore les autres sections
+		Et le voyant « Saturation » de l'antenne est caché dans l'onglet
+
+	Scénario: L'onglet Antenne s'ouvre sans le voyant « Saturation » quand la configuration le cache
+		Étant donné le fichier de configuration de l'interface, avec :
+			"""
+			[interface]
+			clipping = false
+			"""
+		Quand la fenêtre de l'interface s'ouvre
+		Alors le voyant « Saturation » de l'antenne est caché dans l'onglet
+		Et le voyant « Blanc » de l'antenne est affiché dans l'onglet
+
+	Scénario: Le décompte du prochain sonore réglé dans les préférences va dans la section [interface], et l'onglet Antenne le suit aussitôt
+		https://github.com/dascritch/machincast/issues/793 : 10 secondes par défaut.
+
+		Étant donné les préférences seront réglées avec le décompte du prochain sonore « toujours »
+		Quand la fenêtre de l'interface s'ouvre
+		Alors l'onglet Antenne montre le décompte du prochain sonore à 10 secondes
+		Quand je choisis « Préférences de l'interface… » dans le menu « Fichier »
+		Alors le fichier de configuration contient la ligne « next_countdown = "always" »
+		Et l'onglet Antenne montre toujours le décompte du prochain sonore
+
+	Scénario: L'onglet Antenne s'ouvre avec le décompte du prochain sonore de la configuration
+		Étant donné le fichier de configuration de l'interface, avec :
+			"""
+			[interface]
+			next_countdown = 25
+			"""
+		Quand la fenêtre de l'interface s'ouvre
+		Alors l'onglet Antenne montre le décompte du prochain sonore à 25 secondes
+
+	# ─── Fenêtre des préférences ───────────────────────────────
+
+	Scénario: La page « Crossfades » montre les réglages, et donne ceux qui sont saisis
+		Les crossfades ont leur propre page, la première (https://github.com/dascritch/machincast/issues/234).
+
+		Quand la fenêtre des préférences s'ouvre sur : granularité « tenth », maximum 5 s, début par défaut 1,5 s, fin par défaut aucune
+		Alors elle s'intitule « Paramètres du service », avec les pages « Crossfades », « Audio », « Tâches », « Sauvegarde », « Intranet », « Grille », « Langue », « Plugins »
+		Et elle montre : granularité « Au dixième de seconde », maximum « 5,0 s », début par défaut « 1,5 s », fin par défaut aucune
+		Et son maximum se règle par pas de 0,1 s, à partir de 0,1 s
+		Quand j'y choisis la granularité « À la seconde »
+		Alors son maximum se règle par pas de 1 s, à partir de 1 s
+		Quand j'y saisis le maximum 3
+		Et j'y retire la durée de début par défaut
+		Et j'y saisis la durée de fin par défaut 2
+		Alors elle montre : granularité « À la seconde », maximum « 3 s », début par défaut aucune, fin par défaut « 2 s »
+		Quand j'y clique sur « OK »
+		Alors elle a donné : granularité « second », maximum 3 s, début par défaut aucune, fin par défaut 2 s
+
+	Scénario: La page « Crossfades » montre les positions des fondus, et donne celles qui sont choisies
+		Quand la fenêtre des préférences s'ouvre sur : granularité « tenth », maximum 5 s, début par défaut 2 s, fin par défaut 4 s
+		Alors le fade-in se propose « commence », « est en cours », « se termine » au début détecté, et « se termine » est choisi
+		Et le fade-out se propose « commence », « est en cours », « se termine » à la fin détectée, et « commence » est choisi
+		Quand j'y choisis le fade-in « est en cours » et le fade-out « se termine »
+		Et j'y clique sur « OK »
+		Alors elle a donné les positions : fade-in « ongoing », fade-out « ends »
+
+	Scénario: La frise de démonstration montre où tombent les fondus, et suit les réglages
+		Un sonore de démonstration de 30 secondes, aux silences détectés de 3 s au début et 4 s à la fin, retirés à
+		l'antenne : son début détecté est à 3 s, sa fin détectée à 26 s. Ses crossfades sont les durées par défaut
+		saisies, même décochées.
+
+		Quand la fenêtre des préférences s'ouvre sur : granularité « tenth », maximum 5 s, début par défaut 2 s, fin par défaut 4 s
+		Alors la frise de démonstration montre le fade-in de 1 à 3 s, et le fade-out de 26 à 30 s
+		Et la frise de démonstration a sa forme d'onde, sans tête de lecture
+		Quand j'y choisis le fade-in « commence » et le fade-out « se termine »
+		Alors la frise de démonstration montre le fade-in de 3 à 5 s, et le fade-out de 22 à 26 s
+		Quand j'y choisis le fade-in « est en cours » et le fade-out « est en cours »
+		Alors la frise de démonstration montre le fade-in de 2 à 4 s, et le fade-out de 24 à 28 s
+		Quand j'y retire la durée de début par défaut
+		Et j'y saisis la durée de fin par défaut 2
+		Alors la frise de démonstration montre le fade-in de 2 à 4 s, et le fade-out de 25 à 27 s
+
+	Scénario: Les positions enregistrées vont dans la section [crossfades] du fichier de configuration
+		Étant donné les positions des fondus seront réglées : fade-in « ongoing », fade-out « ends »
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors le fichier de configuration contient la ligne « fade_in_position = "ongoing" »
+		Et le fichier de configuration contient la ligne « fade_out_position = "ends" »
+		Et le fichier de configuration donne les positions des fondus : fade-in « ongoing », fade-out « ends »
+
+	Scénario: Une durée par défaut ne dépasse pas le maximum
+		Quand la fenêtre des préférences s'ouvre sur : granularité « tenth », maximum 5 s, début par défaut 4 s, fin par défaut 5 s
+		Et j'y saisis le maximum 3
+		Alors elle montre : granularité « Au dixième de seconde », maximum « 3,0 s », début par défaut « 3,0 s », fin par défaut « 3,0 s »
+
+	Plan du scénario: La fenêtre des préférences, modale, donne ses réglages sur « OK », et rien sur « Annuler »
+		Quand je réponds « <bouton> » à la fenêtre des préférences ouverte sur : granularité « second », maximum 8 s, début par défaut 2 s, fin par défaut aucune
+		Alors les réglages donnés sont <donnes>
+
+		Exemples:
+			| bouton  | donnes                                                                               |
+			| OK      | granularité « second », maximum 8 s, début par défaut 2 s, fin par défaut aucune |
+			| Annuler | aucun                                                                                |
+
+	Scénario: La page « Interface » montre le voyant « Saturation », et donne ce qui est coché
+		Quand la fenêtre des préférences s'ouvre sur le voyant « Saturation » affiché
+		Alors elle montre la case « Afficher le voyant de saturation de l'onglet Antenne », cochée
+		Quand j'y décoche la case du voyant « Saturation »
+		Et j'y clique sur « OK »
+		Alors elle a donné le voyant « Saturation » caché
+
+	Scénario: La page « Interface » règle le décompte du prochain sonore, toujours ou de 0 à 60 secondes
+		https://github.com/dascritch/machincast/issues/793
+		Quand la fenêtre des préférences s'ouvre sur le décompte du prochain sonore à 10 secondes
+		Alors elle montre le décompte du prochain sonore à « 10 s », de 0 à 60 secondes à la seconde, sans « toujours »
+		Quand j'y règle le décompte du prochain sonore à 25 secondes
+		Et j'y clique sur « OK »
+		Alors elle a donné le décompte du prochain sonore à 25 secondes
+		Quand la fenêtre des préférences s'ouvre sur le décompte du prochain sonore à 10 secondes
+		Et j'y coche « toujours » pour le décompte du prochain sonore
+		Alors son curseur du décompte du prochain sonore est inactif
+		Quand j'y clique sur « OK »
+		Alors elle a donné le décompte du prochain sonore toujours
+
 	Scénario: La page « Interface » montre les suggestions au lancement, et donne ce qui est coché
 		https://github.com/dascritch/machincast/issues/119
 

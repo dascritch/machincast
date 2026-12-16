@@ -461,13 +461,6 @@ def clipping_light(context: Context, state: str) -> None:
 	assert context.configuration.interface.clipping is (state == "affiché")
 
 
-@then(parsers.re(r"les suggestions au lancement sont (?P<state>actives|éteintes)"))
-def suggestions_to_launching(context: Context, state: str) -> None:
-	"""https://github.com/dascritch/machincast/issues/119"""
-	assert context.configuration is not None, context.error
-	assert context.configuration.interface.suggestions is (state == "actives")
-
-
 # ─── Icône de l'interface (https://github.com/dascritch/machincast/issues/111) ───
 
 

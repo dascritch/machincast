@@ -139,7 +139,7 @@
 	La suppression passe par `machincast.interface.deletion`, après une confirmation qui dit où l'élément figure ; les clés étrangères font le reste.
 - Les listes d'une banque séquentielle, d'une séquence et d'un événement se réordonnent par glisser-déposer.
 - Si aucun fil musical n'existe, en recréer un, permanent et vide : `machincast.interface.background_programming.guarantee`, après la suppression et après l'enregistrement d'un événement ([#39](https://github.com/dascritch/machincast/issues/39)).
-	Au lancement, la fenêtre des suggestions le propose quand elles sont actives (`MainWindow.offer_to_launching`, [#119](https://github.com/dascritch/machincast/issues/119)) ; sinon, il est recréé d'office.
+	Au lancement, il est recréé d'office (`MainWindow.offer_to_launching`) ; la prise en main d'une installation neuve est celle de Machin prepare ([#372](https://github.com/dascritch/machincast/issues/372)), qui a remplacé la fenêtre des suggestions ([#119](https://github.com/dascritch/machincast/issues/119)).
 	Une fenêtre modale au lancement passe par `dialogs`, pour que les scénarios la remplacent, y compris quand ils lancent `Machin_interface` dans le processus des tests.
 - Prévoir l'absence de VU-mètre (sortie ALSA) et l'absence de durée (streams).
 - VU-mètre de l'antenne ([#24](https://github.com/dascritch/machincast/issues/24)) : `machincast.interface.monitor` lit le port de monitoring du périphérique de l'antenne, jamais la socket ni Machin player ; `monitor_source` en est l'unique fabrique, partagée avec la moniteur de l'antenne.
