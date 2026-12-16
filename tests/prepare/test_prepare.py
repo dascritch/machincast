@@ -9,14 +9,17 @@ from pathlib import Path
 
 import psycopg
 import pytest
+from PySide6.QtWidgets import QApplication
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.database_fixtures import configuration_test
 from tests.doubles.prepare import InMemoryRepository
 
-from machincast import access, plugins, service
-from machincast.configuration import Configuration, load
+from machincast import access, audio, plugins, service
+from machincast.audio import Presentation
+from machincast.configuration import AudioOutput, Configuration, load
 from machincast.i18n import _
+from machincast.interface import sound_cards
 from machincast.prepare import __main__ as prepare_main
 from machincast.prepare import choices as prepare_choices
 from machincast.prepare import creation, recovery
@@ -630,6 +633,36 @@ def picks_cards(state: State, on_air: str, preview: str, monkeypatch: pytest.Mon
 	assert cards is not None
 	cards.ui.on_air.setCurrentIndex(cards.ui.on_air.findData(on_air))
 	cards.ui.preview.setCurrentIndex(cards.ui.preview.findData(preview))
+
+
+@given("des sons de test joués sur la sortie factice")
+def dummy_test_sounds(monkeypatch: pytest.MonkeyPatch) -> None:
+	def create(_output: AudioOutput, _device: str | None, presentation: Presentation) -> audio.Gst.Element:
+		sink = audio.create_output("dummy", None, presentation=presentation)
+		sink.set_property("sync", True)
+		return sink
+
+	monkeypatch.setattr(sound_cards, "output_factory", create)
+
+
+@when("il clique sur « Tester » de la pré-écoute dans l'assistant affiché")
+def clicks_preview_shown(state: State) -> None:
+	assert state.wizard is not None
+	state.wizard.show()
+	QApplication.processEvents()
+	cards = state.wizard.sounds_page.cards
+	assert cards is not None
+	cards.ui.test_preview.click()
+	QApplication.processEvents()
+
+
+@then(parsers.parse("l'écran des sorties son dit « {text} » et attend la fin du son"))
+def says_and_waits(state: State, text: str) -> None:
+	assert state.wizard is not None
+	cards = state.wizard.sounds_page.cards
+	assert cards is not None
+	assert cards.text() == text
+	assert not cards.ui.test_preview.isEnabled()
 
 
 @then(

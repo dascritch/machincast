@@ -32,7 +32,7 @@ Le service de diffusion (machincast.service.ServiceState), lu par la fenêtre qu
 présenté au serveur audio comme « MachinCast interface », flux « Son de test ». Le pipeline change d'état par son
 pilote (machincast.interface.states.Pilot), jamais dans le fil de l'interface, et son bus est relevé par un minuteur
 de Qt. Pendant le son, les deux boutons « Tester » sont grisés ; le bloc dit le son en cours, puis s'il a été joué. Un
-bloc caché arrête son son de test.
+bloc caché arrête son son de test, sauf s'il est réaffiché aussitôt (l'assistant masque puis réaffiche sa page à chaque changement).
 """
 
 import logging
@@ -462,8 +462,14 @@ class SoundCards(QWidget):
 		self._refresh()
 
 	def hideEvent(self, event: QHideEvent) -> None:
-		self.halt()
+		"""Un assistant masque puis réaffiche sa page à chaque changement : le son ne s'arrête que si le bloc est encore
+		caché après ce tour de la boucle d'événements (https://github.com/dascritch/machincast/issues/372)."""
+		QTimer.singleShot(0, self, self._halt_if_hidden)
 		super().hideEvent(event)
+
+	def _halt_if_hidden(self) -> None:
+		if not self.isVisible():
+			self.halt()
 
 	def _say(self, text: str) -> None:
 		self.ui.trial.setText(text)

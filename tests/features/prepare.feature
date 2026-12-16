@@ -186,6 +186,18 @@ Fonctionnalité: Machin prepare, la prise en main d'une installation neuve
 		Alors l'écran des autres plugins montre « Calendar 1.2 » avec sa case
 		Et la description « Agenda de la radio » s'y lit une fois le plugin déplié
 
+	Scénario: Le bouton « Tester » de l'écran « Sorties son » joue le son de test sans que l'assistant l'interrompe
+		https://github.com/dascritch/machincast/issues/372 : l'assistant masque puis réaffiche sa page à chaque changement, ce qui coupait le son aussitôt lancé.
+		Étant donné les périphériques audio du poste :
+			| identifiant | nom            |
+			| hw:0,0      | Carte intégrée |
+			| hw:1,0      | Carte USB      |
+		Et des sons de test joués sur la sortie factice
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Sound system for a venue »
+		Et il choisit la carte « hw:1,0 » pour l'antenne et « hw:0,0 » pour la pré-écoute
+		Et il clique sur « Tester » de la pré-écoute dans l'assistant affiché
+		Alors l'écran des sorties son dit « Son de test sur « Carte intégrée »… » et attend la fin du son
+
 	Scénario: Les sorties son choisies s'écrivent dans machincast.toml
 		Étant donné les périphériques audio du poste :
 			| identifiant | nom            |
