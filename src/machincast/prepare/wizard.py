@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 	QListWidget,
 	QListWidgetItem,
 	QPushButton,
+	QScrollArea,
 	QVBoxLayout,
 	QWidget,
 	QWizard,
@@ -31,6 +32,7 @@ from machincast.access import personal_home, welcome
 from machincast.configuration import DUMMY, AudioOutput
 from machincast.i18n import _
 from machincast.interface.language_page import choices as language_choices
+from machincast.interface.plugins_page import Offered, PluginEntry
 from machincast.interface.sound_cards import SoundCards
 from machincast.prepare.choices import Choices, selected
 from machincast.prepare.recovery import Outcome, RecoveryError, Resumption
@@ -57,6 +59,8 @@ class PluginInfo:
 	name: str
 	title: str
 	virtual_output: bool = False
+	version: str = ""
+	description: str = ""
 
 
 @dataclass(frozen=True)
@@ -187,32 +191,52 @@ class FeedsPage(QWizardPage):
 
 
 class PluginsPage(QWizardPage):
-	"""Les plugins que le scénario ne présélectionne pas, ni déjà activés : une case chacun, décochée."""
+	"""Les plugins que le scénario ne présélectionne pas, ni déjà activés, présentés comme l'onglet « Plugins » des
+	paramètres du service : une case chacun, décochée, et le nom, la version et la description du plugin, une fois
+	déplié."""
 
 	def __init__(self, parent: QWidget | None = None) -> None:
 		super().__init__(parent)
 		self.setTitle(_("Other plugins"))
-		self.boxes: dict[str, QCheckBox] = {}
-		self.layout_ = QVBoxLayout(self)
+		self.entries: dict[str, PluginEntry] = {}
+		content = QWidget()
+		self.layout_ = QVBoxLayout(content)
+		self.layout_.addStretch(1)
+		scroll = QScrollArea(self)
+		scroll.setWidgetResizable(True)
+		scroll.setWidget(content)
+		QVBoxLayout(self).addWidget(scroll)
 
 	def offer(self, offered: tuple[PluginInfo, ...]) -> None:
-		"""Les plugins proposés : une case de chacun, une fois pour toutes."""
+		"""Les plugins proposés : une entrée de chacun, une fois pour toutes."""
 		for plugin in offered:
-			box = QCheckBox(f"{plugin.title}", self)
-			box.setObjectName(plugin.name)
-			self.boxes[plugin.name] = box
-			self.layout_.addWidget(box)
+			entry = PluginEntry(
+				Offered(
+					name=plugin.name,
+					label=plugin.title,
+					version=plugin.version,
+					description=plugin.description,
+					reasons=(),
+				),
+				enabled=False,
+				parent=self,
+			)
+			self.entries[plugin.name] = entry
+			self.layout_.insertWidget(self.layout_.count() - 1, entry)
 
 	def initializePage(self) -> None:
 		wizard = self.wizard()
 		assert isinstance(wizard, PrepareWizard)
 		offered = {plugin.name for plugin in wizard.offered()}
-		for name, box in self.boxes.items():
-			box.setVisible(name in offered)
-			box.setChecked(box.isChecked() and (name in offered))
+		for name, entry in self.entries.items():
+			entry.setVisible(name in offered)
+			if (entry.box is not None) and (name not in offered):
+				entry.box.setChecked(False)
 
 	def chosen(self) -> tuple[str, ...]:
-		return tuple(name for name, box in self.boxes.items() if box.isChecked())
+		return tuple(
+			name for name, entry in self.entries.items() if (entry.box is not None) and (entry.box.isChecked())
+		)
 
 
 class SoundsPage(QWizardPage):

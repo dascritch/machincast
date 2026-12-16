@@ -173,6 +173,13 @@ Fonctionnalité: Machin prepare, la prise en main d'une installation neuve
 		Quand l'installateur prend le scénario « Radio with a music thread »
 		Alors l'assistant propose les plugins « cartwall »
 
+	Scénario: L'écran « Autres plugins » montre chaque plugin comme l'onglet « Plugins » des paramètres du service
+		https://github.com/dascritch/machincast/issues/372 : le nom et la version, la case, et la description une fois le plugin déplié.
+		Étant donné le plugin « calendar » en version « 1.2 », décrit « Agenda de la radio »
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Sound system for a venue »
+		Alors l'écran des autres plugins montre « Calendar 1.2 » avec sa case
+		Et la description « Agenda de la radio » s'y lit une fois le plugin déplié
+
 	Scénario: Les sorties son choisies s'écrivent dans machincast.toml
 		Étant donné les périphériques audio du poste :
 			| identifiant | nom            |

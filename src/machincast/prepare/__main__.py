@@ -133,7 +133,16 @@ def setup(configuration: Configuration, *, test: bool = False) -> "Setup":
 	manifests = [found.manifest for found in plugins.discover(plugins.directory(configuration)) if found.manifest]
 	audio = configuration.audio
 	return Setup(
-		plugins=tuple(PluginInfo(m.name, m.localised("name"), m.virtual_output) for m in manifests),
+		plugins=tuple(
+			PluginInfo(
+				name=m.name,
+				title=m.localised("name"),
+				virtual_output=m.virtual_output,
+				version=str(m.version),
+				description=m.localised("description"),
+			)
+			for m in manifests
+		),
 		enabled=configuration.plugins.enabled,
 		output=audio.output,
 		on_air=audio.device,

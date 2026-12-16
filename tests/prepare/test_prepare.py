@@ -561,6 +561,28 @@ def known_plugins(state: State, names: str, enabled: str, virtual: str | None) -
 	)
 
 
+@given(parsers.parse("le plugin « {name} » en version « {version} », décrit « {description} »"))
+def described_plugin(state: State, name: str, version: str, description: str) -> None:
+	state.setup = Setup(plugins=(PluginInfo(name, name.title(), version=version, description=description),))
+
+
+@then(parsers.parse("l'écran des autres plugins montre « {heading} » avec sa case"))
+def plugin_heading(state: State, heading: str) -> None:
+	assert state.wizard is not None
+	entry = next(iter(state.wizard.plugins_page.entries.values()))
+	assert entry.heading.text().startswith(heading)
+	assert (entry.box is not None) and (entry.isVisibleTo(state.wizard.plugins_page))
+
+
+@then(parsers.parse("la description « {description} » s'y lit une fois le plugin déplié"))
+def plugin_description(state: State, description: str) -> None:
+	assert state.wizard is not None
+	entry = next(iter(state.wizard.plugins_page.entries.values()))
+	entry._fold(unfolded=True)
+	assert description in [line.text() for line in entry.lines]
+	assert entry.details.isVisibleTo(state.wizard.plugins_page)
+
+
 @then(parsers.re(r"l'assistant propose les plugins (?P<names>.+)"))
 def offers(state: State, names: str) -> None:
 	assert state.wizard is not None
@@ -573,7 +595,9 @@ def activates(state: State, name: str) -> None:
 	page = state.wizard.plugins_page
 	state.wizard.setStartId(state.wizard.pageIds()[6])
 	state.wizard.restart()
-	page.boxes[name].setChecked(True)
+	box = page.entries[name].box
+	assert box is not None
+	box.setChecked(True)
 
 
 @then(parsers.parse("l'assistant rend les plugins en plus « {name} »"))
