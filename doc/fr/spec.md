@@ -1073,11 +1073,18 @@ Machin dev | dev-test [--scenarios NOM…] | dev-screenshots [REPERTOIRE]
 Machin -h | --help | --binaries
 ```
 
-- `Machin BINAIRE` appelle `Machin_BINAIRE` (`player`, `indexer`, `interface`, `maintenance-db`, `backup-db`, `restore-db`, `purge`, `grant-read`, `status` ou `webserver` ; noms anglais depuis [#356](https://github.com/dascritch/machincast/issues/356), sans compatibilité avec `lecture` ni `indexation`, ni avec `intranet`, devenu `webserver` depuis [#654](https://github.com/dascritch/machincast/issues/654)) en lui transmettant toutes les options qui suivent, intactes, et se termine avec son code de sortie.
+- `Machin BINAIRE` appelle `Machin_BINAIRE` (`player`, `indexer`, `interface`, `maintenance-db`, `backup-db`, `restore-db`, `purge`, `grant-read`, `status`, `webserver` ou `prepare` ; noms anglais depuis [#356](https://github.com/dascritch/machincast/issues/356), sans compatibilité avec `lecture` ni `indexation`, ni avec `intranet`, devenu `webserver` depuis [#654](https://github.com/dascritch/machincast/issues/654)) en lui transmettant toutes les options qui suivent, intactes, et se termine avec son code de sortie.
 	Le binaire est cherché d'abord dans le venv du projet (`.venv`, à côté du répertoire `bin/` du wrapper, même appelé par un lien symbolique), puis dans le `PATH` : le wrapper prépare ainsi l'environnement, sans qu'il soit besoin d'activer le venv.
 - `--config FICHIER` (ou `--config=FICHIER`), placé avant le binaire, lui est transmis, notamment pour les tests.
 	Placé après le binaire, il est transmis tel quel.
 - `-h` affiche une aide minimale de deux lignes, `--help` l'aide complète.
+- `Machin prepare` ([#372](https://github.com/dascritch/machincast/issues/372), `machincast.prepare`) est la prise en main d'une installation neuve : une application graphique indépendante de l'interface, sans base de données, qui n'écrit que dans `machincast.toml` (`created_files`).
+	Son assistant a trois pages : la langue des services (`service.language`), le nom de la radio (`metadata.public_text`, obligatoire), puis le scénario d'usage.
+	Un scénario (`machincast.prepare.scenarios.Scenario`) a une clé, un nom, une description et les plugins qu'il présélectionne ; ils se décrivent dans un fichier Python, que l'installateur édite à la main, et que l'assistant lit.
+	Les six scénarios sont « Sauter l'installation » (qui n'écrit rien), « Configuration minimale », « Radio avec fil musical », « Webradio », « Sonorisation d'un espace » et « Syndication de radio ou modulation d'émetteur ».
+	`plugins.enabled` garde les plugins déjà activés, puis reçoit ceux du scénario, sans doublon.
+	Sans affichage graphique, le code de sortie est 1.
+	À venir dans le ticket : les banques et événements de chaque scénario, les plugins en plus, les sorties son, la ré-installation par une sauvegarde, et le lancement par l'installation neuve.
 	L'aide d'un binaire s'obtient par `Machin BINAIRE --help`.
 - `Machin logs` suit en direct le journal du service de lecture, `machincast.service` (`journalctl --unit=machincast.service --follow`).
 	Les options qui suivent sont transmises à `journalctl`, par exemple `--since "1 hour ago"`.

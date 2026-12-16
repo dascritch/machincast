@@ -5605,6 +5605,7 @@ msgid "That of the system"
 msgstr "Celle du poste"
 
 #: machincast/interface/language_page.py
+#: machincast/prepare/wizard.py
 msgid "Language of the services"
 msgstr "Langue des services"
 
@@ -9339,6 +9340,114 @@ msgstr "liste des fichiers créés par MachinCast"
 #, python-brace-format
 msgid "sound cards not set: {error}"
 msgstr "cartes son non réglées : {error}"
+
+#: machincast/prepare/__main__.py
+msgid ""
+"MachinCast preparation of a new installation: language, name of the radio "
+"and use case."
+msgstr ""
+"Prise en main d'une installation neuve de MachinCast : langue, nom de la "
+"radio et cas d'usage."
+
+#: machincast/prepare/__main__.py
+msgid "no graphical display: Machin prepare cannot show its window"
+msgstr ""
+"pas d'affichage graphique : Machin prepare ne peut pas montrer sa fenêtre"
+
+#: machincast/prepare/scenarios.py
+msgid "Skip the installation"
+msgstr "Sauter l'installation"
+
+#: machincast/prepare/scenarios.py
+msgid "Go straight to the application"
+msgstr "Aller directement à l'application"
+
+#: machincast/prepare/scenarios.py
+msgid "Minimal configuration"
+msgstr "Configuration minimale"
+
+#: machincast/prepare/scenarios.py
+msgid ""
+"To help you build a minimal antenna as fast as possible: a single event for "
+"the broadcast thread, and a single bank of sounds. It is up to you to "
+"architect it as you feel."
+msgstr ""
+"Pour vous aider à construire au plus vite une antenne minimale : un seul "
+"événement pour le fil de diffusion, et une seule banque de sonores. À vous "
+"d'architecturer comme vous le sentez."
+
+#: machincast/prepare/scenarios.py
+msgid "Radio with a music thread"
+msgstr "Radio avec fil musical"
+
+#: machincast/prepare/scenarios.py
+msgid ""
+"You are a radio with a music programming, and possibly shows and specials."
+msgstr ""
+"Vous êtes une radio qui a une programmation musicale, et éventuellement des "
+"émissions et des spéciales."
+
+#: machincast/prepare/scenarios.py
+msgid "Webradio"
+msgstr "Webradio"
+
+#: machincast/prepare/scenarios.py
+msgid ""
+"The same use case as a radio with a music thread, but meant to be broadcast "
+"as a stream."
+msgstr ""
+"Même cas d'usage qu'une radio à fil musical, mais prévue pour une diffusion "
+"en stream."
+
+#: machincast/prepare/scenarios.py
+msgid "Sound system for a venue"
+msgstr "Sonorisation d'un espace"
+
+#: machincast/prepare/scenarios.py
+msgid ""
+"You want to put sound in a venue, like a shop or a fair. You have a music "
+"selection to set the mood, with the possibility to play announcements."
+msgstr ""
+"Vous voulez sonoriser un espace, type commerce ou foire. Vous avez une "
+"sélection musicale pour ambiancer les lieux, avec la possibilité de faire "
+"entendre des annonces."
+
+#: machincast/prepare/scenarios.py
+msgid "Radio syndication or transmitter modulation"
+msgstr "Syndication de radio ou modulation d'émetteur"
+
+#: machincast/prepare/scenarios.py
+msgid ""
+"An external source feeds your antenna, and if the reception of the source "
+"fails or goes blank, you have a fallback programming."
+msgstr ""
+"Une source externe alimente votre antenne, et en cas de problème sur la "
+"réception de la source ou un blanc, vous avez une programmation de secours."
+
+#: machincast/prepare/wizard.py
+msgid "Language of the installation"
+msgstr "Langue de l'installation"
+
+#: machincast/prepare/wizard.py
+msgid "Name of the radio"
+msgstr "Nom de la radio"
+
+#: machincast/prepare/wizard.py
+msgid "Default name of the radio"
+msgstr "Nom par défaut de la radio"
+
+#: machincast/prepare/wizard.py
+msgid "Use case"
+msgstr "Cas d'usage"
+
+#: machincast/prepare/wizard.py
+msgid "Machin prepare"
+msgstr "Machin prepare"
+
+#: machincast/prepare/wizard.py
+#, python-brace-format
+msgid "Preselected plugins: {list}"
+msgstr "Plugins présélectionnés : {list}"
 
 #: machincast/programs.py
 msgid "trial broadcast"
