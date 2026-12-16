@@ -2095,7 +2095,6 @@ msgstr "Pré-écoute arrêtée : {problem}"
 #: machincast/interface/background_programming.py
 #: machincast/interface/calendar.py
 #: machincast/interface/event_card.py
-#: machincast/interface/suggestions.py
 #: machincast/prepare/scenarios.py
 msgid "Background programming"
 msgstr "Fil musical"
@@ -3832,7 +3831,6 @@ msgid "{removal};"
 msgstr "{removal} ;"
 
 #: machincast/interface/deletion.py
-#: machincast/interface/suggestions.py
 #, python-brace-format
 msgid "“{bank}”"
 msgstr "« {bank} »"
@@ -3842,7 +3840,6 @@ msgid "Choose the location…"
 msgstr "Choisir l'emplacement…"
 
 #: machincast/interface/dialogs.py
-#: machincast/interface/suggestions.py
 #: machincast/interface/ui/bank_card.ui
 #: machincast/interface/ui/event_card.ui
 #: machincast/interface/ui/feed_card.ui
@@ -3912,7 +3909,6 @@ msgid "Refresh"
 msgstr "Rafraîchir"
 
 #: machincast/interface/dialogs.py
-#: machincast/interface/suggestions.py
 msgid "Later"
 msgstr "Plus tard"
 
@@ -3923,7 +3919,6 @@ msgid "New event"
 msgstr "Nouvel événement"
 
 #: machincast/interface/dialogs.py
-#: machincast/interface/suggestions.py
 msgid "Create"
 msgstr "Créer"
 
@@ -7078,68 +7073,6 @@ msgstr "le son n'arrive pas en {delay} s."
 msgid "sound arrives, {describe}."
 msgstr "du son arrive, {describe}."
 
-#: machincast/interface/suggestions.py
-#: machincast/prepare/scenarios.py
-msgid "Station identifier"
-msgstr "Identifiant station"
-
-#: machincast/interface/suggestions.py
-#: machincast/prepare/scenarios.py
-msgid "Music heavy rotation"
-msgstr "Musique rotation lourde"
-
-#: machincast/interface/suggestions.py
-#: machincast/prepare/scenarios.py
-msgid "Music normal rotation"
-msgstr "Musique rotation normale"
-
-#: machincast/interface/suggestions.py
-#: machincast/prepare/scenarios.py
-msgid "Music rare rotation"
-msgstr "Musique rotation rare"
-
-#: machincast/interface/suggestions.py
-#: machincast/prepare/scenarios.py
-msgid "Music night rotation"
-msgstr "Musique rotation de nuit"
-
-#: machincast/interface/suggestions.py
-msgid "Partnerships"
-msgstr "Partenariats"
-
-#: machincast/interface/suggestions.py
-msgid "Advertisements"
-msgstr "Publicités"
-
-#: machincast/interface/suggestions.py
-msgid "Show trailers"
-msgstr "Bande-annonce émissions"
-
-#: machincast/interface/suggestions.py
-#, python-brace-format
-msgid "Bank “{bank}”"
-msgstr "Banque « {bank} »"
-
-#: machincast/interface/suggestions.py
-#, python-brace-format
-msgid "Created: {list}."
-msgstr "Créés : {list}."
-
-#: machincast/interface/suggestions.py
-#, python-brace-format
-msgid "the bank {new_list}"
-msgstr "la banque {new_list}"
-
-#: machincast/interface/suggestions.py
-#, python-brace-format
-msgid "the background programming “{name}”"
-msgstr "le fil musical « {name} »"
-
-#: machincast/interface/suggestions.py
-#, python-brace-format
-msgid "the banks {list}"
-msgstr "les banques {list}"
-
 #: machincast/interface/tab_help.py
 msgid "Contextual help"
 msgstr "Aide contextuelle"
@@ -7547,7 +7480,6 @@ msgstr ""
 
 #: machincast/interface/window.py
 #: machincast/interface/ui/preferences.ui
-#: machincast/interface/ui/suggestions.ui
 msgid "Sound cards"
 msgstr "Cartes son"
 
@@ -7737,10 +7669,6 @@ msgid "Create an event on {long_date} from {start:%H:%M} to {end:%H:%M}?"
 msgstr "Créer un événement le {long_date} de {start:%H:%M} à {end:%H:%M} ?"
 
 #: machincast/interface/window.py
-msgid "to fill in"
-msgstr "à renseigner"
-
-#: machincast/interface/window.py
 #, python-brace-format
 msgid ""
 "No background programming: “{created}” is created, permanent and without "
@@ -7834,15 +7762,6 @@ msgstr "Version"
 
 #: machincast/interface/window.py
 #, python-brace-format
-msgid ""
-"Sound cards: on air {on_air}, pre-listen {preview}; Machin player will take "
-"the on-air output at its next start."
-msgstr ""
-"Cartes son : antenne {on_air}, pré-écoute {preview} ; Machin player prendra "
-"l'antenne à son prochain démarrage."
-
-#: machincast/interface/window.py
-#, python-brace-format
 msgid "indexing impossible to launch: {list}"
 msgstr "indexation impossible à lancer : {list}"
 
@@ -7884,16 +7803,6 @@ msgstr "Ajout impossible : {error}"
 
 #: machincast/interface/window.py
 #, python-brace-format
-msgid "suggestions impossible: {error}"
-msgstr "suggestions impossibles : {error}"
-
-#: machincast/interface/window.py
-#, python-brace-format
-msgid "Creation impossible: {error}"
-msgstr "Création impossible : {error}"
-
-#: machincast/interface/window.py
-#, python-brace-format
 msgid "check of the background programming impossible: {error}"
 msgstr "vérification du fil musical impossible : {error}"
 
@@ -7910,11 +7819,6 @@ msgstr "Feeds des entrées audio non enregistrés : {error}"
 #: machincast/interface/window.py
 msgid "accounts"
 msgstr "comptes"
-
-#: machincast/interface/window.py
-#, python-brace-format
-msgid "Settings not saved in {configuration}: {error}"
-msgstr "Réglages non enregistrés dans {configuration} : {error}"
 
 #: machincast/interface/window.py
 #, python-brace-format
@@ -9365,6 +9269,13 @@ msgstr ""
 "conservé)"
 
 #: machincast/prepare/__main__.py
+msgid ""
+"do nothing, quietly, unless the installation is new (used by install.sh)"
+msgstr ""
+"ne rien faire, sans bruit, sauf si l'installation est neuve (utilisé par "
+"install.sh)"
+
+#: machincast/prepare/__main__.py
 msgid "reset refused: the password was not confirmed"
 msgstr "réinitialisation refusée : le mot de passe n'a pas été confirmé"
 
@@ -9381,6 +9292,10 @@ msgstr "échec de la réinitialisation : {error}"
 #: machincast/prepare/scenarios.py
 msgid "Night thread"
 msgstr "Fil de nuit"
+
+#: machincast/prepare/scenarios.py
+msgid "Station identifier"
+msgstr "Identifiant station"
 
 #: machincast/prepare/scenarios.py
 msgid "Antenna feed"
@@ -9414,6 +9329,14 @@ msgstr ""
 "d'heure"
 
 #: machincast/prepare/scenarios.py
+msgid "Music night rotation"
+msgstr "Musique rotation de nuit"
+
+#: machincast/prepare/scenarios.py
+msgid "Music heavy rotation"
+msgstr "Musique rotation lourde"
+
+#: machincast/prepare/scenarios.py
 msgid "Musical mood"
 msgstr "Couleur musicale"
 
@@ -9428,6 +9351,14 @@ msgstr "Annonces"
 #: machincast/prepare/scenarios.py
 msgid "Resumption of a previous installation"
 msgstr "Reprise d'une installation précédente"
+
+#: machincast/prepare/scenarios.py
+msgid "Music normal rotation"
+msgstr "Musique rotation normale"
+
+#: machincast/prepare/scenarios.py
+msgid "Music rare rotation"
+msgstr "Musique rotation rare"
 
 #: machincast/prepare/scenarios.py
 msgid "Skip the installation"
@@ -11184,18 +11115,6 @@ msgid "From 1 minute to 0 seconds, by the second."
 msgstr "De 1 minute à 0 seconde, à la seconde."
 
 #: machincast/interface/ui/preferences.ui
-msgid "Offer at launch what is missing to start"
-msgstr "Proposer au lancement ce qui manque pour démarrer"
-
-#: machincast/interface/ui/preferences.ui
-msgid ""
-"Background programming, basic banks and on-air device, in a window when the "
-"interface is launched."
-msgstr ""
-"Fil musical, banques de base et périphérique de l'antenne, dans une fenêtre "
-"au lancement de l'interface."
-
-#: machincast/interface/ui/preferences.ui
 msgid "Tables of the cards"
 msgstr "Tableaux des fiches"
 
@@ -11799,34 +11718,6 @@ msgstr "&Pré-écoute"
 msgid "The pre-listen sound card of the interface, never the on-air one"
 msgstr ""
 "La carte son de la pré-écoute de l'interface, jamais celle de l'antenne"
-
-#: machincast/interface/ui/suggestions.ui
-msgid "Getting started"
-msgstr "Pour bien démarrer"
-
-#: machincast/interface/ui/suggestions.ui
-msgid ""
-"First choose the on-air sound card, then the pre-listen one. “Test” plays 2 "
-"seconds of test sound on the card of its line: on the on-air one, it goes "
-"on air."
-msgstr ""
-"Choisissez d'abord la carte son de l'antenne, puis celle de la pré-écoute. "
-"« Tester » joue 2 secondes de son de test sur la carte de sa ligne : sur "
-"celle de l'antenne, il part à l'antenne."
-
-#: machincast/interface/ui/suggestions.ui
-msgid ""
-"Something is missing to start the on-air output. Tick what MachinCast must "
-"create: the banks remain to be filled, from their card or by the indexing "
-"of their directories."
-msgstr ""
-"Il manque de quoi démarrer l'antenne. Cochez ce que MachinCast doit créer : "
-"les banques restent à remplir, depuis leur fiche ou par l'indexation de "
-"leurs répertoires."
-
-#: machincast/interface/ui/suggestions.ui
-msgid "&Do not offer at launch again"
-msgstr "&Ne plus proposer au lancement"
 
 #: machincast/templates/airplay.html.jinja
 #, python-brace-format

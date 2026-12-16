@@ -39,6 +39,12 @@ def own_options(analyser: argparse.ArgumentParser) -> None:
 		help=_("empty the database and machincast.toml before the questions (dangerous: nothing is kept)"),
 	)
 
+	analyser.add_argument(
+		"--if-new",
+		action="store_true",
+		help=_("do nothing, quietly, unless the installation is new (used by install.sh)"),
+	)
+
 
 def confirm_password() -> bool:
 	"""Le mot de passe de l'installateur, demandé par sudo dans le terminal."""
@@ -62,6 +68,8 @@ def reset(configuration: Configuration) -> int:
 
 def run(configuration: Configuration, options: argparse.Namespace) -> int:
 	"""Montre l'assistant, puis écrit ses choix ; le code de sortie."""
+	if (options.if_new) and (not recovery.Recovery(configuration).fresh()):
+		return 0
 	if (options.reset) and (reset(configuration) != 0):
 		return FAILURE_CODE
 	if options.reset:

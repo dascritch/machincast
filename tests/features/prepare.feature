@@ -271,6 +271,11 @@ Fonctionnalité: Machin prepare, la prise en main d'une installation neuve
 		Quand la base est remise à neuf
 		Alors la base est une installation neuve
 
+	Scénario: --if-new ne montre rien et réussit quand l'installation est déjà préparée
+		Étant donné une base vide avec la banque « Musique » sur un répertoire absent et deux sonores actifs
+		Quand Machin prepare se lance avec --if-new sur une installation déjà préparée
+		Alors son code de sortie est 0
+
 	Scénario: --reset refuse sans le mot de passe quand le service est installé
 		Étant donné un service installé pour la production
 		Quand Machin prepare se lance avec --reset sans le mot de passe

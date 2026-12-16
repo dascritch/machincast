@@ -147,7 +147,7 @@ def finishes(state: State, monkeypatch: pytest.MonkeyPatch) -> None:
 	monkeypatch.setattr(wizard, "exec", lambda: True)
 	monkeypatch.setattr("machincast.prepare.wizard.PrepareWizard", lambda *_args: wizard)
 	configuration: Configuration = dataclasses.replace(load(state.file), path=state.file)
-	state.exit_code = prepare_main.run(configuration, argparse.Namespace(reset=False))
+	state.exit_code = prepare_main.run(configuration, argparse.Namespace(reset=False, if_new=False))
 
 
 @then("le fichier machincast.toml est resté tel quel")
@@ -159,7 +159,7 @@ def unchanged(state: State) -> None:
 @when("Machin prepare se lance sans affichage graphique")
 def without_display(state: State, monkeypatch: pytest.MonkeyPatch) -> None:
 	monkeypatch.setattr(prepare_main, "available_display", lambda: False)
-	state.exit_code = prepare_main.run(configuration_test(), argparse.Namespace(reset=False))
+	state.exit_code = prepare_main.run(configuration_test(), argparse.Namespace(reset=False, if_new=False))
 
 
 @then(parsers.parse("son code de sortie est {code:d}"))
@@ -836,6 +836,16 @@ def reset_without_password(state: State, monkeypatch: pytest.MonkeyPatch) -> Non
 	assert state.file is not None
 	monkeypatch.setattr(prepare_main, "confirm_password", lambda: False)
 	state.exit_code = prepare_main.reset(dataclasses.replace(load(state.file), path=state.file))
+
+
+@when("Machin prepare se lance avec --if-new sur une installation déjà préparée")
+def if_new_run(state: State, monkeypatch: pytest.MonkeyPatch) -> None:
+	"""Sans affichage, une installation neuve échouerait : le code 0 prouve que rien n'a été tenté."""
+	monkeypatch.setattr(prepare_main, "available_display", lambda: False)
+	configuration = configuration_test()
+	database = dataclasses.replace(configuration.database, production=configuration.database.test)
+	options = argparse.Namespace(reset=False, if_new=True)
+	state.exit_code = prepare_main.run(dataclasses.replace(configuration, database=database), options)
 
 
 @when("Machin prepare se lance avec --reset")

@@ -776,6 +776,9 @@ Fonctionnalité: Vérifications de l'installation
 	Scénario: install.sh conclut en annonçant Machin prepare, la prise en main d'une installation neuve
 		Alors la conclusion d'install.sh annonce Machin prepare avant la première indexation
 
+	Scénario: install.sh lance Machin prepare dans la foulée, sauf en simulation ou sans affichage
+		Alors install.sh lance « Machin prepare --if-new » après le relancement des programmes, sauf en simulation ou sans affichage
+
 	Scénario: install.sh ne retire un répertoire que par retirer_repertoires
 		Alors install.sh ne lance « rm --recursive » que dans retirer_repertoires
 		Et les extensions des sonores d'install.sh sont celles de machincast.protection

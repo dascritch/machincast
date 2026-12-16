@@ -5,6 +5,7 @@ la sortie factice de la configuration de test, dont le port de monitoring est un
 du poste. Ses connexions vont à la base de test, jamais à celle de production.
 """
 
+import dataclasses
 import json
 import os
 import re
@@ -235,7 +236,10 @@ class _Plugin:
 	"""Un plugin chargé, qui note seulement ses abonnements."""
 
 	def __init__(self, executable: str, noted: list[str], functions: dict[str, Any]) -> None:
-		self.context = SimpleNamespace(executable=executable, configuration=configuration_test())
+		base = configuration_test()
+		database = dataclasses.replace(base.database, production=base.database.test)
+		configuration = dataclasses.replace(base, database=database)
+		self.context = SimpleNamespace(executable=executable, configuration=configuration)
 		self.noted = noted
 		self.functions = functions
 
@@ -409,16 +413,20 @@ def interface_launched(empty_database: Connection, context: Context, qtbot: QtBo
 	context.functions["interface.launched"]({"parent": context.parent})
 
 
+def _visible_cards(context: Context) -> list[DestinationCard]:
+	"""Les fiches ouvertes par ce lancement, et non celles d'un scénario précédent."""
+	found = [card for card in QApplication.topLevelWidgets() if isinstance(card, DestinationCard)]
+	return [card for card in found if (card.isVisible()) and (card.parentWidget() is context.parent)]
+
+
 @then("la fiche d'une nouvelle destination est ouverte")
 def new_card_open(context: Context) -> None:
-	cards = [card for card in QApplication.topLevelWidgets() if isinstance(card, DestinationCard)]
-	assert len([card for card in cards if card.isVisible()]) == 1
+	assert len(_visible_cards(context)) == 1
 
 
 @then("aucune fiche de destination n'est ouverte")
 def no_card_open(context: Context) -> None:
-	cards = [card for card in QApplication.topLevelWidgets() if isinstance(card, DestinationCard)]
-	assert [card for card in cards if card.isVisible()] == []
+	assert _visible_cards(context) == []
 
 
 @when("le plugin de diffusion en stream répond aux sorties de l'antenne")
