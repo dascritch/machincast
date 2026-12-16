@@ -81,12 +81,12 @@ completer() {
 	[ "${output}" = "captures-essai" ]
 }
 
-@test "Machin restore-db <TAB> propose les sauvegardes .dump et les répertoires, pas les autres fichiers" {
+@test "Machin restore-db <TAB> propose les sauvegardes .sql et les répertoires, pas les autres fichiers" {
 	cd "${BATS_TEST_TMPDIR}"
 	mkdir sauvegardes
-	touch sauvegarde.dump sauvegarde.txt
+	touch sauvegarde.sql sauvegarde.txt
 	run completer Machin restore-db sauve
-	[ "${output}" = "$(printf '%s\n' sauvegarde.dump sauvegardes)" ]
+	[ "${output}" = "$(printf '%s\n' sauvegarde.sql sauvegardes)" ]
 }
 
 @test "Machin --config <TAB> propose des fichiers" {

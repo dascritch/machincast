@@ -5,14 +5,15 @@
 	Machin restore-db FICHIER
 
 backup-db sauvegarde la base de production de la configuration, comme la première étape de Machin maintenance-db :
-pg_dump de la version du serveur, au format personnalisé de PostgreSQL, dans un fichier daté du répertoire des
-sauvegardes (backup.directory, le répertoire personnel du compte par défaut ; --backups pour un autre).
+pg_dump de la version du serveur, en SQL texte (https://github.com/dascritch/machincast/issues/922), dans un fichier
+daté du répertoire des sauvegardes (backup.directory, le répertoire personnel du compte par défaut ; --backups pour
+un autre) : psql le rejoue, et un humain peut l'éditer avant de le réimporter.
 
 restore-db réimporte une telle sauvegarde, sur ce poste ou sur un autre, dans une base de production vide, comme
 install.sh vient de la créer ; une base qui n'est pas vide n'est jamais écrasée. Il vérifie d'abord le fichier : une
 sauvegarde de MachinCast, qui a ses tables et le registre de ses migrations, d'une version qui n'est pas plus récente
-que celle installée (aucune migration inconnue). pg_restore la réimporte en une seule transaction : un échec laisse la
-base vide. Les objets reviennent au compte qui réimporte (--no-owner), avec les droits des rôles de MachinCast, que
+que celle installée (aucune migration inconnue), qu'elle ait été éditée ou non. psql la rejoue en une seule
+transaction : un échec laisse la base vide. Les objets reviennent au compte qui réimporte (--no-owner), avec les droits des rôles de MachinCast, que
 le serveur doit déjà avoir. Puis les migrations qui manquent à une sauvegarde plus ancienne sont appliquées.
 
 Codes de sortie : 0 si tout s'est bien passé, 1 sinon, 2 pour une configuration invalide.
@@ -20,9 +21,10 @@ Codes de sortie : 0 si tout s'est bien passé, 1 sinon, 2 pour une configuration
 
 import argparse
 import logging
+import re
 import subprocess
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from pathlib import Path
 
 import psycopg
@@ -44,6 +46,9 @@ MIGRATIONS = "_yoyo_migration"
 """La table où yoyo note les migrations appliquées : une sauvegarde de MachinCast l'a, avec ses tables."""
 TABLES = (MIGRATIONS, "sounds", "events")
 """Les tables qu'une sauvegarde de MachinCast contient forcément."""
+
+CREATED_TABLE = re.compile(r"^CREATE TABLE public\.(\w+) ")
+"""La ligne d'un script de pg_dump qui crée une table."""
 
 # Nom explicite : lancé par son script, ce module garde le journal « machincast ».
 log = logging.getLogger("machincast.backup")
@@ -84,41 +89,42 @@ def _program(name: str, configuration: Configuration) -> str:
 	return command
 
 
-def _read(command: list[str]) -> subprocess.CompletedProcess[str]:
-	try:
-		return subprocess.run(
-			command,
-			capture_output=True,
-			text=True,
-			timeout=BACKUP_DELAY,
-			stdin=subprocess.DEVNULL,
-			check=False,
-		)
-	except (OSError, subprocess.SubprocessError) as error:
-		raise Refusal(str(error)) from error
+def _script(file: Path) -> Iterator[str]:
+	"""Les lignes de la sauvegarde ; un fichier binaire s'y lit sans erreur, et n'a alors ni table ni migration."""
+	with file.open(encoding="utf-8", errors="replace") as source:
+		yield from source
 
 
-def recorded_migrations(restore: str, file: Path) -> list[str]:
+def _tables(file: Path) -> set[str]:
+	"""Les tables que le script crée."""
+	found = set()
+	for text in _script(file):
+		created = CREATED_TABLE.match(text)
+		if created is not None:
+			found.add(created.group(1))
+	return found
+
+
+def recorded_migrations(file: Path) -> list[str]:
 	"""Les migrations notées dans la sauvegarde, par leur identifiant ; lève Refusal pour un fichier qui n'est pas une
 	sauvegarde de MachinCast."""
-	not_backup = _("{file} is not a MachinCast backup: {reason}")
-	listed = _read([restore, "--list", str(file)])
-	if listed.returncode != 0:
-		raise Refusal(not_backup.format(file=file, reason=listed.stderr.strip()))
+	tables = _tables(file)
 	for table in TABLES:
-		if f"TABLE public {table} " not in listed.stdout:
-			raise Refusal(not_backup.format(file=file, reason=_("table {table} missing").format(table=table)))
-	data = _read([restore, "--data-only", f"--table={MIGRATIONS}", "--file=-", str(file)])
-	if data.returncode != 0:
-		raise Refusal(not_backup.format(file=file, reason=data.stderr.strip()))
-	return _copied_identifiers(data.stdout)
+		if table not in tables:
+			raise Refusal(
+				_("{file} is not a MachinCast backup: {reason}").format(
+					file=file, reason=_("table {table} missing").format(table=table)
+				)
+			)
+	return _copied_identifiers(_script(file))
 
 
-def _copied_identifiers(script: str) -> list[str]:
-	"""Les migration_id du COPY de la table des migrations, dans le script que donne pg_restore."""
+def _copied_identifiers(script: Iterable[str]) -> list[str]:
+	"""Les migration_id du COPY de la table des migrations, dans le script de la sauvegarde."""
 	identifiers: list[str] = []
 	column = -1
-	for line in script.splitlines():
+	for line in script:
+		line = line.rstrip("\n")
 		if line == "\\.":
 			column = -1
 		if (column >= 0) and (line != "\\."):
@@ -130,8 +136,8 @@ def _copied_identifiers(script: str) -> list[str]:
 
 
 class Translation:
-	"""Traduit, ligne à ligne, le script de pg_restore d'une sauvegarde d'avant un renommage de rôle : seules ses
-	lignes de droits changent, jamais les données des COPY, même une valeur qui ressemblerait à un GRANT."""
+	"""Traduit, ligne à ligne, le script d'une sauvegarde d'avant un renommage de rôle : seules ses lignes de droits
+	changent, jamais les données des COPY, même une valeur qui ressemblerait à un GRANT."""
 
 	def __init__(self) -> None:
 		self.copying = False
@@ -150,8 +156,8 @@ class Translation:
 		return text
 
 
-def _replay(restore: str, psql: str, configuration: Configuration, file: Path) -> str | None:
-	"""Le script de pg_restore, traduit (Translation), rejoué par psql en une seule transaction : un échec laisse la
+def _replay(psql: str, configuration: Configuration, file: Path) -> str | None:
+	"""Le script de la sauvegarde, traduit (Translation), rejoué par psql en une seule transaction : un échec laisse la
 	base vide. L'erreur, ou None."""
 	database = configuration.database
 	loading = [
@@ -166,38 +172,30 @@ def _replay(restore: str, psql: str, configuration: Configuration, file: Path) -
 	]
 	with tempfile.TemporaryFile(mode="w+", encoding="utf-8") as errors:
 		try:
-			dump = subprocess.Popen(
-				[restore, "--no-owner", "--file=-", str(file)],
-				stdin=subprocess.DEVNULL,
-				stdout=subprocess.PIPE,
-				stderr=errors,
-				text=True,
-			)
 			load = subprocess.Popen(loading, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=errors, text=True)
 		except OSError as error:
 			raise Refusal(str(error)) from error
-		codes = _pipe(dump, load)
-		if codes == (0, 0):
+		code = _feed(load, file)
+		if code == 0:
 			return None
 		errors.seek(0)
-		return (errors.read().strip()) or (_("pg_restore or psql ended with codes {codes}").format(codes=codes))
+		return (errors.read().strip()) or (_("psql ended with code {code}").format(code=code))
 
 
-def _pipe(dump: "subprocess.Popen[str]", load: "subprocess.Popen[str]") -> tuple[int, int]:
-	"""Le script de l'un, traduit ligne à ligne, à l'autre ; leurs codes de sortie."""
-	assert (dump.stdout is not None) and (load.stdin is not None)
+def _feed(load: "subprocess.Popen[str]", file: Path) -> int:
+	"""Le script traduit, ligne à ligne, à psql ; son code de sortie."""
+	assert load.stdin is not None
 	translation = Translation()
 	try:
-		for text in dump.stdout:
+		for text in _script(file):
 			load.stdin.write(translation.line(text))
 		load.stdin.close()
 	except BrokenPipeError:
 		# psql s'est arrêté sur une erreur, qu'il a écrite.
-		dump.kill()
+		pass
 	try:
-		return (dump.wait(timeout=BACKUP_DELAY), load.wait(timeout=BACKUP_DELAY))
+		return load.wait(timeout=BACKUP_DELAY)
 	except subprocess.TimeoutExpired as error:
-		dump.kill()
 		load.kill()
 		raise Refusal(str(error)) from error
 
@@ -229,8 +227,7 @@ def restore(configuration: Configuration, file: Path) -> None:
 	database = configuration.database
 	if not file.is_file():
 		raise Refusal(_("{file} not found").format(file=file))
-	program = _program("pg_restore", configuration)
-	unknown = sorted(set(recorded_migrations(program, file)) - _known_migrations())
+	unknown = sorted(set(recorded_migrations(file)) - _known_migrations())
 	if unknown:
 		raise Refusal(
 			_(
@@ -240,7 +237,7 @@ def restore(configuration: Configuration, file: Path) -> None:
 		)
 	_check_empty(configuration)
 	log.info(_("restoring {file} into database {production}").format(file=file, production=database.production))
-	error = _replay(program, _program("psql", configuration), configuration, file)
+	error = _replay(_program("psql", configuration), configuration, file)
 	if error is not None:
 		raise Refusal(
 			_("restoring failed, database {production} left empty: {error}").format(

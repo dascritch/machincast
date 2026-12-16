@@ -383,7 +383,7 @@ To start again quickly after a failure, or when changing machines ([#347](https:
 
 On the new machine, copy the sound files to the same paths, and the copied `machincast.toml`, renamed `machincast.toml`, into the MachinCast directory; then run `./install.sh`. **When it has just created the production database**, and only then, it asks whether a database should be recovered:
 
-- **on a graphical desktop**, with a kdialog window: **Yes, restore a backup** opens the file selector, from the home directory, on the `.dump` backups; **No, start from scratch** moves on;
+- **on a graphical desktop**, with a kdialog window: **Yes, restore a backup** opens the file selector, from the home directory, on the `.sql` backups; **No, start from scratch** moves on;
 - **without a graphical display**, such as over ssh, in the terminal: `[y/N]`, then the path of the file, `~` included;
 - **without a terminal or display**, nothing is asked, and nothing is reimported: `./install.sh --restore FILE` reimports one without asking anything, and `--no-restore` does not offer it.
 

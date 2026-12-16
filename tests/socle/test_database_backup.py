@@ -34,8 +34,7 @@ given("la dernière migration retirée de la base de test")(remove_last)
 then("la base de test a toutes ses migrations")(full_migrations)
 then(
 	parsers.parse(
-		"une sauvegarde datée de la base est dans le répertoire « {directory} » de la configuration, lisible par le"
-		" pg_restore du serveur"
+		"une sauvegarde datée de la base est dans le répertoire « {directory} » de la configuration, rejouable par psql"
 	)
 )(dated_backup)
 
@@ -77,6 +76,20 @@ def unknown_migration(configuration: Configuration, request: pytest.FixtureReque
 			" VALUES (md5(%s), %s, now() AT TIME ZONE 'UTC')",
 			(identifier, identifier),
 		)
+
+
+@given(parsers.parse("la sauvegarde éditée : « {old} » devient « {new} »"))
+def edited_backup(command: Command, old: str, new: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/922 : un humain corrige le SQL avant de le réimporter."""
+	assert command.backup is not None
+	script = command.backup.read_text(encoding="utf-8")
+	assert old in script
+	command.backup.write_text(script.replace(old, new), encoding="utf-8")
+
+
+@given(parsers.parse("le fichier « {name} », une sauvegarde au format personnalisé de PostgreSQL"))
+def custom_format(configuration: Configuration, name: str) -> None:
+	(configuration.path.parent / name).write_bytes(b"PGDMP\x01\x0e\x00\x04\x08\x00\xff\xfe not text")
 
 
 @given("une sauvegarde de la base de test")

@@ -216,11 +216,6 @@ msgid "Restores a MachinCast backup into a new, empty database."
 msgstr "Réimporte une sauvegarde de MachinCast dans une base neuve, vide."
 
 #: machincast/backup.py
-#, python-brace-format
-msgid "{file} is not a MachinCast backup: {reason}"
-msgstr "{file} n'est pas une sauvegarde de MachinCast : {reason}"
-
-#: machincast/backup.py
 msgid "restoring done"
 msgstr "réimportation faite"
 
@@ -249,8 +244,8 @@ msgstr "{name} introuvable, installer postgresql-client"
 
 #: machincast/backup.py
 #, python-brace-format
-msgid "pg_restore or psql ended with codes {codes}"
-msgstr "pg_restore ou psql s'est terminé avec les codes {codes}"
+msgid "psql ended with code {code}"
+msgstr "psql s'est arrêté avec le code {code}"
 
 #: machincast/backup.py
 #, python-brace-format
@@ -284,6 +279,11 @@ msgstr "réimportation impossible, la base {production} reste vide : {error}"
 #, python-brace-format
 msgid "backup impossible: {error}"
 msgstr "sauvegarde impossible : {error}"
+
+#: machincast/backup.py
+#, python-brace-format
+msgid "{file} is not a MachinCast backup: {reason}"
+msgstr "{file} n'est pas une sauvegarde de MachinCast : {reason}"
 
 #: machincast/backup.py
 #: machincast/maintenance.py
@@ -9366,16 +9366,16 @@ msgid "Announcements"
 msgstr "Annonces"
 
 #: machincast/prepare/scenarios.py
-msgid "Resumption of a previous installation"
-msgstr "Reprise d'une installation précédente"
-
-#: machincast/prepare/scenarios.py
 msgid "Music normal rotation"
 msgstr "Musique rotation normale"
 
 #: machincast/prepare/scenarios.py
 msgid "Music rare rotation"
 msgstr "Musique rotation rare"
+
+#: machincast/prepare/scenarios.py
+msgid "Resumption of a previous installation"
+msgstr "Reprise d'une installation précédente"
 
 #: machincast/prepare/scenarios.py
 msgid "Skip the installation"
@@ -9520,8 +9520,8 @@ msgid "Configuration file (machincast.toml)"
 msgstr "Fichier de configuration (machincast.toml)"
 
 #: machincast/prepare/wizard.py
-msgid "Backup of the database (.dump)"
-msgstr "Sauvegarde de la base (.dump)"
+msgid "Backup of the database (.sql)"
+msgstr "Sauvegarde de la base de données (.sql)"
 
 #: machincast/prepare/wizard.py
 #, python-brace-format
@@ -13107,8 +13107,8 @@ msgid "No, start from scratch"
 msgstr "Non, on repart de zéro"
 
 #: install.sh
-msgid "MachinCast backups (*.dump)"
-msgstr "Sauvegardes de MachinCast (*.dump)"
+msgid "MachinCast backups (*.sql)"
+msgstr "Sauvegardes de MachinCast (*.sql)"
 
 #: install.sh
 msgid "File of the backup (Machin backup-db): "

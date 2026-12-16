@@ -829,31 +829,31 @@ Fonctionnalité: Vérifications de l'installation
 
 	Plan du scénario: Sur un poste graphique, kdialog demande s'il faut réimporter une sauvegarde, puis laquelle
 		Étant donné un poste graphique avec kdialog
-		Et kdialog répond <réponse>, puis choisit « /media/cle/machincast-2026-11-01T10-00-00.dump »
+		Et kdialog répond <réponse>, puis choisit « /media/cle/machincast-2026-11-01T10-00-00.sql »
 		Quand install.sh propose de réimporter une sauvegarde
 		Alors install.sh <résultat>
 
 		Exemples:
 			| réponse                           | résultat                                                                                    |
-			| « Oui, importer une sauvegarde »  | a réimporté « /media/cle/machincast-2026-11-01T10-00-00.dump » par Machin restore-db        |
+			| « Oui, importer une sauvegarde »  | a réimporté « /media/cle/machincast-2026-11-01T10-00-00.sql » par Machin restore-db        |
 			| « Non, on repart de zéro »        | n'a rien réimporté, et dit « nouvelle base : on repart de zéro »                            |
 
 	Scénario: kdialog pose la question du ticket, et cherche une sauvegarde de MachinCast dans le répertoire personnel
 		Étant donné un poste graphique avec kdialog
-		Et kdialog répond « Non, on repart de zéro », puis choisit « /media/cle/machincast-2026-11-01T10-00-00.dump »
+		Et kdialog répond « Non, on repart de zéro », puis choisit « /media/cle/machincast-2026-11-01T10-00-00.sql »
 		Quand install.sh propose de réimporter une sauvegarde
 		Alors kdialog a demandé « Vous semblez faire une installation neuve de MachinCast. L'aviez-vous déjà fait tourner sur ce poste ou sur un autre ? Faut-il récupérer sa base de données ? »
 
 	Scénario: Sans affichage graphique, comme par ssh, les questions se posent dans le terminal
 		Étant donné un poste sans affichage graphique, dans un terminal
-		Quand install.sh propose de réimporter une sauvegarde, et que je réponds « o » puis « ~/sauvegardes/machincast.dump »
-		Alors install.sh a réimporté « <personnel>/sauvegardes/machincast.dump » par Machin restore-db
+		Quand install.sh propose de réimporter une sauvegarde, et que je réponds « o » puis « ~/sauvegardes/machincast.sql »
+		Alors install.sh a réimporté « <personnel>/sauvegardes/machincast.sql » par Machin restore-db
 
 	Scénario: Une réimportation refusée repose la question
 		Étant donné un poste sans affichage graphique, dans un terminal
 		Et Machin restore-db qui refuse la sauvegarde
-		Quand install.sh propose de réimporter une sauvegarde, et que je réponds « o » puis « /tmp/ancienne.dump » puis « n »
-		Alors install.sh a tenté de réimporter « /tmp/ancienne.dump », a reposé la question, et dit « nouvelle base : on repart de zéro »
+		Quand install.sh propose de réimporter une sauvegarde, et que je réponds « o » puis « /tmp/ancienne.sql » puis « n »
+		Alors install.sh a tenté de réimporter « /tmp/ancienne.sql », a reposé la question, et dit « nouvelle base : on repart de zéro »
 
 	Scénario: Sans affichage graphique ni terminal, rien n'est réimporté, et install.sh dit comment le faire
 		Étant donné un poste sans affichage graphique ni terminal
@@ -869,15 +869,15 @@ Fonctionnalité: Vérifications de l'installation
 
 		Exemples:
 			| options                       | résultat                                                       |
-			| --restore /srv/base.dump      | a réimporté « /srv/base.dump » par Machin restore-db           |
+			| --restore /srv/base.sql      | a réimporté « /srv/base.sql » par Machin restore-db           |
 			| --no-restore                  | n'a rien réimporté                                             |
 
 	Scénario: Avec --restore, une sauvegarde refusée arrête install.sh, avant le schéma
 		Étant donné un poste graphique avec kdialog
-		Et install.sh lancé avec « --restore /srv/base.dump »
+		Et install.sh lancé avec « --restore /srv/base.sql »
 		Et Machin restore-db qui refuse la sauvegarde
 		Quand install.sh propose de réimporter une sauvegarde
-		Alors install.sh s'arrête avec le message « sauvegarde /srv/base.dump non réimportée : corriger, puis Machin restore-db FICHIER avant de relancer ./install.sh »
+		Alors install.sh s'arrête avec le message « sauvegarde /srv/base.sql non réimportée : corriger, puis Machin restore-db FICHIER avant de relancer ./install.sh »
 
 	# https://github.com/dascritch/machincast/issues/517 : un installateur plus simple et moins rebutant pour un technicien
 	# radio qui travaille dans un environnement graphique. La bannière est celle de « Machin banner » (wrapper.bats), lancée

@@ -1092,7 +1092,7 @@ def designated(configuration: Configuration) -> list[Path]:
 	found = [configuration.path, outputs.pls, outputs.html, outputs.csv]
 	for daily in sorted(outputs.csv.parent.glob(f"{outputs.csv.stem}-*{outputs.csv.suffix}")):
 		found.append(daily)
-	for dump in sorted(configuration.backup.directory.glob(f"{configuration.database.production}-*.dump")):
+	for dump in sorted(configuration.backup.directory.glob(f"{configuration.database.production}-*.sql")):
 		found.append(dump)
 	found.append(notes.document(configuration.interface.notes))
 	found.append(columns.file())
