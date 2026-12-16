@@ -17,6 +17,9 @@ Les numéros renvoient à l'image ; **Aide → Aide contextuelle**, ou <kbd>F1</
 10. **Pré-écoute du prochain sonore** (`preview_next`) : l'écoute au casque, sans toucher à l'antenne.
 11. **Sonores** (`sounds_frame`) : un seul tableau, dans l'ordre du temps, le plus vieux en bas : les 5 prochains sonores, le plus lointain en haut, ceux à l'antenne, **Début**, **Fin**, **Durée** et **Incident** en blanc sur rouge, puis les 10 derniers passés ; la colonne **Nom public diffusé** dit ce que les auditeurs lisent ([#858](https://github.com/dascritch/machincast/issues/858)) ; double-clic vers les fiches, clic droit pour la pré-écoute et l'emplacement ; un clic sur le titre replie l'encart.
 
+Une radio sans séquence, ou avec moins de deux événements ou de deux banques, n'a rien à y distinguer : les colonnes, les lignes du sonore en cours et du prochain, et les entrées des menus **Diffusion** et du clic droit qui s'y rapportent sont masquées, dans ce tableau comme dans ceux de l'onglet Airplay, des Incidents et de la Simulation.
+Elles reviennent dès qu'il existe une séquence, deux événements ou deux banques ([#898](https://github.com/dascritch/machincast/issues/898)).
+
 Pour le stream d'une entrée audio, en cours ou prochain, **Entrée** montre le VU-mètre de l'entrée, à la place de la mémoire tampon ; une entrée introuvable le dit ([#625](https://github.com/dascritch/machincast/issues/625)).
 
 Pour aller plus loin : [Antenne](../prise-en-main.md#antenne), [Piloter la diffusion](../antenne.md#piloter-la-diffusion) et [Interrompre l'antenne](../antenne.md#interrompre-lantenne).

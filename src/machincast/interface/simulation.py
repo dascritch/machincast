@@ -42,7 +42,7 @@ from PySide6.QtWidgets import (
 from machincast import created_files
 from machincast.clock import Clock
 from machincast.i18n import _, counted
-from machincast.interface import dialogs
+from machincast.interface import dialogs, kinds
 from machincast.interface.columns import Columns
 from machincast.interface.default_screen import EVENT_COLUMN, ITEM, EventStripe
 from machincast.interface.queries import events as queries
@@ -198,7 +198,10 @@ class SimulationScreen(QWidget):
 		return self.process is not None
 
 	def refresh(self) -> None:
-		"""Rien à relire : le résultat est celui de la dernière simulation, que seul « Simuler » relance."""
+		"""Rien à relire : le résultat est celui de la dernière simulation, que seul « Simuler » relance ; seules les
+		colonnes d'un genre que la base ne justifie pas se cachent (kinds)."""
+		if self.connection is not None:
+			self.columns.absent(kinds.read(self.connection).missing(FIELDS))
 
 	def launch(self) -> None:
 		"""Lance Machin player en simulation sur la période choisie, dans un processus dont la sortie remplit l'écran."""

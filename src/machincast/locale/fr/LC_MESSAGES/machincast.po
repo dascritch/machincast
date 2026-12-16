@@ -5577,6 +5577,17 @@ msgstr ""
 msgid "{url}, new stream"
 msgstr "{url}, nouveau stream"
 
+#: machincast/interface/kinds.py
+#: machincast/interface/lists.py
+#: machincast/interface/window.py
+#, python-brace-format
+msgid "unreadable list of {plural}: {error}"
+msgstr "liste des {plural} illisible : {error}"
+
+#: machincast/interface/kinds.py
+msgid "kinds of elements"
+msgstr "genres d'éléments"
+
 #: machincast/interface/language_page.py
 msgid ""
 "The language of Machin player and Machin webserver: their logs, their "
@@ -5913,12 +5924,6 @@ msgstr "colonne « {title} » d'un plugin : valeurs illisibles"
 #, python-brace-format
 msgid "plugin “{plugin}”: notes on the events are expected"
 msgstr "plugin « {plugin} » : des notes sur les événements sont attendues"
-
-#: machincast/interface/lists.py
-#: machincast/interface/window.py
-#, python-brace-format
-msgid "unreadable list of {plural}: {error}"
-msgstr "liste des {plural} illisible : {error}"
 
 #: machincast/interface/lost.py
 #, python-brace-format

@@ -64,7 +64,7 @@ from machincast.audio import input_device
 from machincast.clock import Clock
 from machincast.configuration import NEXT_COUNTDOWN, Audio, Metadata
 from machincast.i18n import _, pgettext
-from machincast.interface import dialogs, display, expandable, icons, interruption, preferences
+from machincast.interface import dialogs, display, expandable, icons, interruption, kinds, preferences
 from machincast.interface.airplay import LAST_LIST, WITHOUT_METADATA, DisplayedPlay, last_launch, read_airplay
 from machincast.interface.audio_inputs import InputLevel
 from machincast.interface.broadcast_status import NOT_BROADCASTING, ON_AIR_STATES
@@ -232,6 +232,8 @@ class DefaultScreen(QWidget):
 			expanded=self.ui.sounds_frame.objectName() not in collapsed_list,
 			retain=expandable.retain_in(COLLAPSED_PANELS, expanded_list=False),
 		)
+		self.kinds = kinds.Kinds()
+		"""Les genres que la base justifie de montrer (show_kinds)."""
 		self.empty = EmptyScreen(ANTENNA, self)
 		"""L'invitation d'une antenne sans événement, posée sur tout l'onglet (https://github.com/dascritch/machincast/issues/882)."""
 		self.empty.setAutoFillBackground(True)
@@ -735,6 +737,15 @@ class DefaultScreen(QWidget):
 		if (sound is not None) and (sound.id_bank is not None):
 			self.opened.emit("bank", sound.id_bank, str(sound.bank))
 
+	def show_kinds(self, shown: kinds.Kinds) -> None:
+		"""Les genres que la base justifie : les autres n'ont ni colonne, ni ligne pour le sonore en cours et le suivant,
+		ni entrée dans les menus de l'antenne (https://github.com/dascritch/machincast/issues/898)."""
+		self.kinds = shown
+		self.sounds_columns.absent(shown.missing([key for key, _title in self.AIRPLAY_COLUMNS]))
+		for form in (self.ui.ongoing_form, self.ui.next_form):
+			for row, kind in enumerate(("event", "sequence", "bank")):
+				form.setRowVisible(row, getattr(shown, kind))
+
 	def show_empty(self, *, empty: bool) -> None:
 		"""Sans aucun événement, l'invitation prend tout l'onglet, et ce qu'elle cache n'a plus le focus
 		(https://github.com/dascritch/machincast/issues/882)."""
@@ -822,6 +833,7 @@ class DefaultScreen(QWidget):
 			),
 			menu,
 		)
+		on_air.kinds = self.kinds
 		on_air.offer(self.state, interruption.read_fallback(self.connection))
 		return on_air
 
