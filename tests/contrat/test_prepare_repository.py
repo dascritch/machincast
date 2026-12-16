@@ -7,7 +7,6 @@ la partie PostgreSQL est ignorée avec un message, jamais en échec.
 
 from collections.abc import Callable, Iterator
 
-import psycopg
 import pytest
 
 from machincast.prepare.prepare_repository import BankPlan, EventPlan, Plan, PrepareRepository, StreamPlan
@@ -33,16 +32,20 @@ def memory() -> Iterator[PrepareRepository]:
 
 
 @pytest.fixture
-def postgres(empty_database: psycopg.Connection[tuple[object, ...]]) -> Iterator[PrepareRepository]:
+def postgres(request: pytest.FixtureRequest) -> Iterator[PrepareRepository]:
+	"""Le PostgreSQL de test de la machine, par socket Unix ; ignoré, avec un message, quand il n'est pas joignable."""
+	try:
+		request.getfixturevalue("empty_database")
+	except Exception as error:
+		pytest.skip(f"PostgreSQL de test injoignable, suite de contrat PostgreSQL ignorée : {error}")
 	from dataclasses import replace
 
 	from machincast.prepare.prepare_postgres import PostgresRepository
 	from tests.database_fixtures import configuration_test
 
 	configuration = configuration_test()
-	yield PostgresRepository(
-		replace(configuration, database=replace(configuration.database, production=configuration.database.test))
-	)
+	database = replace(configuration.database, production=configuration.database.test)
+	yield PostgresRepository(replace(configuration, database=database))
 
 
 @pytest.fixture(params=["memory", "postgres"])
