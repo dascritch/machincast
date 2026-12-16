@@ -3,6 +3,16 @@
 Un plugin ajoute une fonction à MachinCast sans toucher au cœur, ni rejouer toute sa suite de tests ([#348](https://github.com/dascritch/machincast/issues/348)).
 Ce guide décrit le socle ([#585](https://github.com/dascritch/machincast/issues/585)) ; les points d'extension de chaque binaire viennent avec leurs tickets ([#588](https://github.com/dascritch/machincast/issues/588) à [#592](https://github.com/dascritch/machincast/issues/592)).
 
+> **Une refactorisation de l'architecture des plugins s'impose.** Trois choses couplent aujourd'hui les plugins au cœur et à la base : le registre global `plugins.active()`, que le code lit directement ; la connexion PostgreSQL passée dans la charge utile de plusieurs points d'extension ; et des tests de plugins qui exigent une vraie base. Le rapport [Plugins et ports : couplage et testabilité](plugins-et-ports.md) en fait l'analyse et donne le plan de travail détaillé. Ce plan forme la [tranche 7](plan-de-travail-refactorisation.md#tranche-7--découplage-des-plugins) de l'épopée [#738](https://github.com/dascritch/machincast/issues/738).
+>
+> Ce guide décrit l'architecture actuelle. En attendant la refactorisation, un plugin nouveau ou modifié :
+>
+> - range sa règle dans un module sans accès à la base, testé sans PostgreSQL, comme `machincast_loudness_normalization.rule` ;
+> - garde son SQL dans `queries.py`, appelé seulement par le code qui fait le lien entre l'interface ou le point d'extension et la règle ;
+> - lit la connexion de la charge utile seulement s'il y est obligé ;
+> - n'ajoute pas d'appel à `plugins.active()` dans le code d'une fenêtre ;
+> - ne charge pas le `src/` d'un autre plugin dans ses tests.
+
 ## Le répertoire d'un plugin
 
 Un plugin est un répertoire de `plugins/`, à la racine du dépôt, dont le nom ne contient que des lettres, des chiffres, `_` et `-` :

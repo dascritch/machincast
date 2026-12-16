@@ -13,6 +13,7 @@ Ce plan ordonne la première vague de l'épopée [#738](https://github.com/dascr
 | 4 | Première transition événementielle du lecteur | [#774](https://github.com/dascritch/machincast/issues/774) | [#848](https://github.com/dascritch/machincast/issues/848) | À faire |
 | 5 | Premier parcours Qt découplé du métier | [#775](https://github.com/dascritch/machincast/issues/775) | [#773](https://github.com/dascritch/machincast/issues/773) | Fichier de travail, brouillon [PR #838](https://github.com/dascritch/machincast/pull/838) |
 | 6 | Précision du contrat mesurée par mutation | [#842](https://github.com/dascritch/machincast/issues/842) | [#773](https://github.com/dascritch/machincast/issues/773) | À faire |
+| 7 | Découplage des plugins et de leurs tests | à ouvrir, un par lot | [#773](https://github.com/dascritch/machincast/issues/773) ; [#848](https://github.com/dascritch/machincast/issues/848) pour les lots du lecteur | À faire, [plan détaillé](plugins-et-ports.md#plan-de-travail-de-la-tranche-7) |
 
 Chaque tranche part de `preprod` et y revient par une PR, vérifiée par la CI.
 Les tranches 0 et 2 sont fusionnées : les PR suivantes partent de `preprod`.
@@ -73,6 +74,17 @@ Ticket [#842](https://github.com/dascritch/machincast/issues/842). `mutmut` mute
 Un mutant qui survit à la suite de contrat montre un comportement que le contrat ne fixe pas.
 Les fakes de [#772](https://github.com/dascritch/machincast/issues/772) entrent dans le périmètre quand leur code est stabilisé.
 
+## Tranche 7 : découplage des plugins
+
+Ticket à ouvrir pour chaque lot. Les plugins appliquent le motif des tranches 2 et 3 : leur état est injecté, leurs charges utiles se passent de la connexion, leur règle se teste sans base et leur SQL passe une suite de contrat.
+Le [rapport sur les plugins et les ports](plugins-et-ports.md) en fait l'analyse et donne le plan détaillé, lot par lot, pour un travail en parallèle.
+
+1. **Phase A, le socle dans le cœur.** Le ratchet du harnais, `points` injecté dans `Scheduler`, l'état des plugins virtuels injecté dans l'interface, la suite de contrat des points, les charges du lecteur sans connexion, les tests des plugins sans `sys.path` et un job CI pour les tests sans base des plugins.
+2. **Phase B, un lot par plugin.** Quatorze plugins, une même recette, en deux vagues : douze plugins sans dépendance de test, puis `rerun` et `calendar`.
+3. **Phase C, la fermeture.** La connexion quitte les charges de l'interface, une fois la décision prise sur l'unité de travail des fiches, et la documentation des plugins suit.
+
+Les lots du lecteur attendent [#848](https://github.com/dascritch/machincast/issues/848), qui modifie les mêmes fichiers.
+
 ## Décisions prises
 
 - **PostgreSQL dans la diffusion.** Le test de [#772](https://github.com/dascritch/machincast/issues/772) se passe de PostgreSQL grâce aux ports extraits, à leurs fakes et à leurs contrats. [#773](https://github.com/dascritch/machincast/issues/773) passe donc avant.
@@ -85,7 +97,7 @@ Les fakes de [#772](https://github.com/dascritch/machincast/issues/772) entrent 
 ## Hors de cette vague
 
 - La séparation du lecteur et de l'analyse du moniteur est à l'étude, [discussion 829](https://github.com/dascritch/machincast/discussions/829).
-- Le stockage, les plugins et les adaptateurs système relèvent de la vague 2, [discussion 776](https://github.com/dascritch/machincast/discussions/776).
+- Le stockage et les adaptateurs système relèvent de la vague 2, [discussion 776](https://github.com/dascritch/machincast/discussions/776). Les plugins entrent dans cette vague par la tranche 7.
 
 ## Références
 
@@ -93,3 +105,4 @@ Les fakes de [#772](https://github.com/dascritch/machincast/issues/772) entrent 
 - [Événements et stratégie de tests](refactoring-evenements-et-tests.md)
 - [Architecture des services](architecture-services.md)
 - [Comparatif des bibliothèques Result](comparatif-bibliotheques-result.md)
+- [Plugins et ports : couplage et testabilité](plugins-et-ports.md)

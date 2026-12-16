@@ -10,6 +10,8 @@ RACINE = Path(__file__).resolve().parents[2]
 WORKFLOW = RACINE / ".github" / "workflows" / "tests-ci.yml"
 LANCEUR = RACINE / "tests" / "integration_ci" / "lancer.sh"
 PUBLICATION = "mikepenz/action-junit-report@"
+GARDE = "changements"
+"""Le job qui dit si la PR modifie du code : il ne lance aucun test, donc ne publie aucun rapport."""
 
 
 def _lines_running(chemin: Path, commande: str) -> list[str]:
@@ -41,6 +43,12 @@ def _blocks_of_jobs(texte: str) -> dict[str, str]:
 	return blocs
 
 
+def _test_jobs() -> dict[str, str]:
+	"""Les blocs des jobs qui lancent des tests : tous, sauf la garde."""
+	blocs = _blocks_of_jobs(WORKFLOW.read_text(encoding="utf-8"))
+	return {nom: bloc for nom, bloc in blocs.items() if nom != GARDE}
+
+
 def test_chaque_lancement_de_pytest_du_workflow_ecrit_un_rapport_junit() -> None:
 	lignes = _lines_running(WORKFLOW, "-m pytest")
 	assert lignes
@@ -65,7 +73,7 @@ def test_les_tests_du_wrapper_ecrivent_un_rapport_junit() -> None:
 
 
 def test_chaque_job_de_tests_publie_son_rapport_meme_en_echec() -> None:
-	blocs = _blocks_of_jobs(WORKFLOW.read_text(encoding="utf-8"))
+	blocs = _test_jobs()
 	assert set(blocs) == {"decodage", "contrat", "suite"}
 	for nom, bloc in blocs.items():
 		assert PUBLICATION in bloc, nom
@@ -75,7 +83,7 @@ def test_chaque_job_de_tests_publie_son_rapport_meme_en_echec() -> None:
 
 def test_le_rapport_publie_liste_chaque_test_par_son_fichier() -> None:
 	"""Le format xunit1 de pytest garde le fichier et la ligne de chaque test ; xunit2, son défaut, les perd."""
-	blocs = _blocks_of_jobs(WORKFLOW.read_text(encoding="utf-8"))
+	blocs = _test_jobs()
 	for nom, bloc in blocs.items():
 		assert "include_passed: true" in bloc, nom
 		assert "include_skipped: true" in bloc, nom
@@ -84,14 +92,14 @@ def test_le_rapport_publie_liste_chaque_test_par_son_fichier() -> None:
 
 def test_le_check_des_jobs_de_pr_annote_chaque_test_a_son_fichier() -> None:
 	"""Le check ne montre que des annotations ; la suite complète, des milliers de tests, garde son tableau au résumé du run."""
-	blocs = _blocks_of_jobs(WORKFLOW.read_text(encoding="utf-8"))
+	blocs = _test_jobs()
 	for nom in ("decodage", "contrat"):
 		assert "annotate_notice: true" in blocs[nom], nom
 	assert "annotate_notice: true" not in blocs["suite"]
 
 
 def test_chaque_job_de_tests_garde_ses_rapports_en_artefact() -> None:
-	blocs = _blocks_of_jobs(WORKFLOW.read_text(encoding="utf-8"))
+	blocs = _test_jobs()
 	for nom, bloc in blocs.items():
 		assert "actions/upload-artifact@" in bloc, nom
 
@@ -99,3 +107,13 @@ def test_chaque_job_de_tests_garde_ses_rapports_en_artefact() -> None:
 def test_le_workflow_peut_ecrire_les_checks_de_la_pr() -> None:
 	texte = WORKFLOW.read_text(encoding="utf-8")
 	assert "checks: write" in texte
+
+
+def test_chaque_job_de_pr_ne_tourne_que_si_la_pr_le_concerne() -> None:
+	"""Chaque job de tests lit sa propre sortie de la garde ; la suite complète reste un lancement à la main."""
+	blocs = _blocks_of_jobs(WORKFLOW.read_text(encoding="utf-8"))
+	assert "harness.code_changes" in blocs[GARDE]
+	for nom in ("decodage", "contrat"):
+		assert f"{nom}: ${{{{ steps.filtre.outputs.{nom} }}}}" in blocs[GARDE], nom
+		assert f"needs: {GARDE}" in blocs[nom], nom
+		assert f"if: needs.{GARDE}.outputs.{nom} == 'true'" in blocs[nom], nom
