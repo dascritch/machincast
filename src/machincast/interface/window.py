@@ -93,6 +93,7 @@ from machincast.interface import (
 	installation_notes,
 	interruption,
 	key_hints,
+	kinds,
 	lists,
 	lost,
 	parameters_export,
@@ -1083,6 +1084,9 @@ class MainWindow(QMainWindow):
 		événement borné dans le temps, ou une fois appelé par le menu « Affichage »
 		(https://github.com/dascritch/machincast/issues/882)."""
 		exists, bounded = self._presence()
+		shown = kinds.read(self.connection)
+		self.home.show_kinds(shown)
+		self.on_air_menu.show_kinds(shown)
 		self.home.show_empty(empty=not exists)
 		self.tab_manager.show_calendar(self.calendar, _("Calendar"), shown=(bounded) or (self._calendar_requested))
 

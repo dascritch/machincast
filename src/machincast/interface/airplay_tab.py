@@ -56,7 +56,7 @@ from machincast import created_files
 from machincast.clock import Clock
 from machincast.configuration import Metadata
 from machincast.i18n import _, counted, ngettext
-from machincast.interface import columns, dialogs, preferences
+from machincast.interface import columns, dialogs, kinds, preferences
 from machincast.interface.airplay import HOURS, WITHOUT_METADATA, DisplayedPlay, read_airplay
 from machincast.interface.columns import Columns
 from machincast.interface.default_screen import (
@@ -248,6 +248,7 @@ class AirplayScreen(QWidget):
 	def refresh(self) -> None:
 		"""Relit les passages ; une base injoignable laisse la table telle qu'elle était."""
 		since, until = self.period()
+		self.columns.absent(kinds.read(self.connection).missing([key for key, _title in self.COLUMNS]))
 		try:
 			plays = read_airplay(self.connection, since, until=until, metadata=self.metadata)
 		except psycopg.Error as error:

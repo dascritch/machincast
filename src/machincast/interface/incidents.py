@@ -20,7 +20,7 @@ from PySide6.QtGui import QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import QTableView, QWidget
 
 from machincast.i18n import _, counted, logged, ngettext
-from machincast.interface import display
+from machincast.interface import display, kinds
 from machincast.interface.columns import Columns
 from machincast.interface.lists import FilterWithoutAccents
 from machincast.interface.queries import incidents as queries
@@ -32,6 +32,8 @@ log = logging.getLogger(__name__)
 LIMIT = 500
 """Nombre d'entrées lues au plus, les plus récentes."""
 COLUMNS = (_("Time"), _("Level"), _("Kind"), _("Message"), _("Sound"), _("Bank"), _("Event"))
+KEYS = ("time", "level", "kind", "message", "sound", "bank", "event")
+"""Les clés des colonnes de COLUMNS, pour celles d'un genre que la base ne justifie pas (kinds)."""
 LINKS = {4: "sound", 5: "bank", 6: "event"}
 """Colonnes qui désignent un élément, et son genre."""
 ITEM = Qt.ItemDataRole.UserRole
@@ -66,6 +68,7 @@ class IncidentScreen(QWidget):
 	def refresh(self) -> None:
 		"""Relit le log ; une base injoignable laisse l'écran tel qu'il était."""
 		levels = ["warning", "incident"]
+		self.columns.absent(kinds.read(self.connection).missing(KEYS))
 		if self.ui.information.isChecked():
 			levels.append("info")
 		try:

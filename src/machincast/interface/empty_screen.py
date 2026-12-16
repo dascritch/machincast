@@ -104,12 +104,7 @@ class EmptyScreen(QWidget):
 		self.setObjectName("empty_screen")
 		outer = QVBoxLayout(self)
 		outer.addStretch(1)
-		for text in invitation.paragraphs:
-			paragraph = QLabel(text, self)
-			paragraph.setWordWrap(True)
-			paragraph.setAlignment(Qt.AlignmentFlag.AlignCenter)
-			paragraph.setMaximumWidth(MAX_WIDTH)
-			outer.addWidget(paragraph, 0, Qt.AlignmentFlag.AlignHCenter)
+		outer.addLayout(self._text(invitation))
 		row = QHBoxLayout()
 		row.addStretch(1)
 		for button in invitation.buttons:
@@ -121,3 +116,23 @@ class EmptyScreen(QWidget):
 		row.addStretch(1)
 		outer.addLayout(row)
 		outer.addStretch(1)
+
+	def _text(self, invitation: Invitation) -> QHBoxLayout:
+		"""Les paragraphes, dans une colonne centrée de largeur limitée.
+
+		Un paragraphe aligné seul dans le formulaire perd le calcul de sa hauteur selon sa largeur : le texte est écrasé
+		(https://github.com/dascritch/machincast/issues/898). La colonne, elle, laisse chaque ligne prendre la hauteur
+		que sa largeur demande."""
+		column = QWidget(self)
+		column.setMaximumWidth(MAX_WIDTH)
+		lines = QVBoxLayout(column)
+		for text in invitation.paragraphs:
+			paragraph = QLabel(text, column)
+			paragraph.setWordWrap(True)
+			paragraph.setAlignment(Qt.AlignmentFlag.AlignCenter)
+			lines.addWidget(paragraph)
+		centered = QHBoxLayout()
+		centered.addStretch(1)
+		centered.addWidget(column, 4)
+		centered.addStretch(1)
+		return centered

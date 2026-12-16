@@ -134,6 +134,9 @@ class Columns(QObject):
 		self.adjusted_list = False
 		"""Une colonne a été élargie à la main : l'ajustement au contenu s'arrête."""
 		self._adjustment = False
+		self._absent: dict[int, bool] = {}
+		"""Les colonnes sans objet, cachées (https://github.com/dascritch/machincast/issues/898), et si le compte les
+		avait cachées : elles ne sont jamais gardées cachées, ni proposées par le menu."""
 		self._loading = False
 		self._slides = False
 		"""Le bouton de la souris est enfoncé sur les titres : un redimensionnement vient de l'utilisateur. Qt
@@ -218,6 +221,14 @@ class Columns(QObject):
 		finally:
 			self._adjustment = False
 
+	def absent(self, columns: set[int]) -> None:
+		"""Ces colonnes n'ont pas d'objet : elles se cachent, et reviennent comme le compte les voulait."""
+		for column in set(self._absent) - columns:
+			self.header.setSectionHidden(column, self._absent.pop(column))
+		for column in columns - set(self._absent):
+			self._absent[column] = self.header.isSectionHidden(column)
+			self.header.setSectionHidden(column, True)
+
 	def display(self, column: int, *, visible: bool) -> None:
 		self.header.setSectionHidden(column, not visible)
 		self.save()
@@ -229,6 +240,9 @@ class Columns(QObject):
 			self.header.restoreState(self._origin)
 		finally:
 			self._loading = False
+		for column in self._absent:
+			self._absent[column] = self.header.isSectionHidden(column)
+			self.header.setSectionHidden(column, True)
 		self.adjusted_list = False
 		settings().remove(self.name)
 		self.adjust()
@@ -239,8 +253,8 @@ class Columns(QObject):
 		menu = QMenu(self.view)
 		titles = self.titles()
 		shown_list = len(self.shown_list())
-		for rank in range(self.header.count()):
-			column = self.header.logicalIndex(rank)
+		order = [self.header.logicalIndex(rank) for rank in range(self.header.count())]
+		for column in [each for each in order if each not in self._absent]:
 			action = QAction(titles[column], menu)
 			action.setCheckable(True)
 			visible = not self.header.isSectionHidden(column)
@@ -341,7 +355,11 @@ class Columns(QObject):
 		memory = settings()
 		memory.beginGroup(self.name)
 		memory.setValue("colonnes", self.titles())
+		for column, hidden in self._absent.items():
+			self.header.setSectionHidden(column, hidden)
 		memory.setValue("disposition", self.header.saveState())
+		for column in self._absent:
+			self.header.setSectionHidden(column, True)
 		memory.setValue("largeurs", self.adjusted_list)
 		memory.endGroup()
 
