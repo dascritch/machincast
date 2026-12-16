@@ -12,6 +12,7 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.database_fixtures import configuration_test
 
+from machincast import access
 from machincast.configuration import Configuration, load
 from machincast.i18n import _
 from machincast.prepare import __main__ as prepare_main
@@ -33,6 +34,8 @@ class State:
 	enabled: tuple[str, ...] = ()
 	exit_code: int | None = None
 	reachable: bool = False
+	personal: Path | None = None
+	welcome: Path | None = None
 
 
 @pytest.fixture
@@ -280,3 +283,42 @@ def opens_with_name(state: State, qtbot: QtBot, name: str) -> None:
 def name_complete(state: State) -> None:
 	assert state.wizard is not None
 	assert state.wizard.name_page.isComplete()
+
+
+@given("un répertoire personnel et un répertoire d'accueil des sonores")
+def personal_home(state: State, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+	state.personal = tmp_path / "personnel"
+	state.welcome = tmp_path / "accueil"
+	state.personal.mkdir()
+	monkeypatch.setenv(access.PERSONAL_ENVIRONMENT, str(state.personal))
+	monkeypatch.setenv(access.WELCOME_ENVIRONMENT, str(state.welcome))
+
+
+@then("la page des répertoires ne signale rien")
+def warns_nothing(state: State) -> None:
+	assert state.wizard is not None
+	assert state.wizard.directory_page.warning.text() == ""
+
+
+@when(parsers.parse("il saisit un répertoire du répertoire personnel pour la banque « {bank} »"))
+def types_personal_directory(state: State, bank: str) -> None:
+	assert (state.wizard is not None) and (state.personal is not None)
+	page = state.wizard.directory_page
+	directory = state.personal / "sons"
+	directory.mkdir()
+	page.fields[page.names.index(_(bank))].setText(str(directory))
+
+
+@then(
+	parsers.parse(
+		"la page des répertoires signale « {bank} » seule, et propose de déplacer son répertoire dans le répertoire"
+		" d'accueil des sonores"
+	)
+)
+def warns_about(state: State, bank: str) -> None:
+	assert (state.wizard is not None) and (state.welcome is not None)
+	warning = state.wizard.directory_page.warning.text()
+	assert _(bank) in warning
+	assert [name for name in state.wizard.directory_page.names if name in warning] == [_(bank)]
+	assert str(state.welcome) in warning
+	assert "install.sh --service" in warning

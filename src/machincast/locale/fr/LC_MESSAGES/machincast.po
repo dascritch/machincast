@@ -9480,6 +9480,19 @@ msgstr "Machin prepare"
 
 #: machincast/prepare/wizard.py
 #, python-brace-format
+msgid ""
+"The broadcast service never reads a personal directory: the sounds of "
+"{banks} would not be played on air. Move these directories elsewhere, for "
+"example in {welcome}, or let ./install.sh --service move them there, with "
+"your agreement."
+msgstr ""
+"Le service de diffusion ne lit jamais un répertoire personnel : les sonores "
+"de {banks} ne passeraient pas à l'antenne. Déplacez ces répertoires "
+"ailleurs, par exemple dans {welcome}, ou laissez ./install.sh --service les "
+"y déplacer, avec votre accord."
+
+#: machincast/prepare/wizard.py
+#, python-brace-format
 msgid "Preselected plugins: {list}"
 msgstr "Plugins présélectionnés : {list}"
 

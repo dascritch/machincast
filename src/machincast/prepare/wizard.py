@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 	QWizardPage,
 )
 
+from machincast.access import personal_home, welcome
 from machincast.i18n import _
 from machincast.interface.language_page import choices as language_choices
 from machincast.prepare.choices import Choices
@@ -103,18 +104,28 @@ class DirectoryPage(QWizardPage):
 		super().__init__(parent)
 		self.setTitle(_("Directory of the sounds of each bank"))
 		self.fields: list[QLineEdit] = []
-		self.form = QFormLayout(self)
+		self.names: list[str] = []
+		self.form = QFormLayout()
+		self.warning = QLabel(self)
+		self.warning.setObjectName("personal_warning")
+		self.warning.setWordWrap(True)
+		layout = QVBoxLayout(self)
+		layout.addLayout(self.form)
+		layout.addWidget(self.warning)
 
 	def initializePage(self) -> None:
 		wizard = self.wizard()
 		assert isinstance(wizard, PrepareWizard)
 		while self.form.rowCount():
 			self.form.removeRow(0)
-		self.fields = [self._row(_(bank.name)) for bank in wizard.scenario_page.scenario().banks]
+		self.names = [_(bank.name) for bank in wizard.scenario_page.scenario().banks]
+		self.fields = [self._row(name) for name in self.names]
+		self._warn()
 
 	def _row(self, bank: str) -> QLineEdit:
 		field = QLineEdit(self)
 		field.textChanged.connect(self.completeChanged)
+		field.textChanged.connect(self._warn)
 		browse = QPushButton(_("Browse…"), self)
 		browse.clicked.connect(lambda: self._browse(field))
 		row = QHBoxLayout()
@@ -125,6 +136,24 @@ class DirectoryPage(QWizardPage):
 
 	def isComplete(self) -> bool:
 		return all(Path(field.text().strip()).is_dir() for field in self.fields)
+
+	def _warn(self) -> None:
+		"""Le service de diffusion ne lit jamais un répertoire personnel : ceux des banques qui y sont se signalent, avec
+		où les mettre ; le déplacement n'est pas celui de Machin prepare, qui ne déplace aucun sonore, mais celui de
+		install.sh --service, avec l'accord de l'administrateur (machincast.personal)."""
+		inside = [
+			name
+			for name, field in zip(self.names, self.fields, strict=True)
+			if (field.text().strip()) and (personal_home(Path(field.text().strip())) is not None)
+		]
+		text = ""
+		if inside:
+			text = _(
+				"The broadcast service never reads a personal directory: the sounds of {banks} would not be played on"
+				" air. Move these directories elsewhere, for example in {welcome}, or let ./install.sh --service move"
+				" them there, with your agreement."
+			).format(banks=", ".join(inside), welcome=welcome())
+		self.warning.setText(text)
 
 	def directories(self) -> tuple[str, ...]:
 		return tuple(field.text().strip() for field in self.fields)

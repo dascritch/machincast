@@ -50,6 +50,15 @@ Fonctionnalité: Machin prepare, la prise en main d'une installation neuve
 		Quand il saisit un répertoire qui existe pour chaque banque
 		Alors la page des répertoires est complète
 
+	Scénario: Un répertoire dans un répertoire personnel est signalé, avec où le mettre
+		Étant donné un répertoire personnel et un répertoire d'accueil des sonores
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Sound system for a venue »
+		Et il saisit un répertoire qui existe pour chaque banque
+		Alors la page des répertoires ne signale rien
+		Quand il saisit un répertoire du répertoire personnel pour la banque « Musical mood »
+		Alors la page des répertoires signale « Musical mood » seule, et propose de déplacer son répertoire dans le répertoire d'accueil des sonores
+		Et la page des répertoires est complète
+
 	Scénario: La configuration minimale crée une banque sur son répertoire et le fil musical qui la joue
 		Étant donné une base vide et un fichier machincast.toml
 		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Minimal configuration »

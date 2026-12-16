@@ -1083,6 +1083,8 @@ Machin -h | --help | --binaries
 	Un scénario qui a des banques ajoute une quatrième page, les répertoires de ses banques, un par banque, qui doivent tous exister.
 	Il crée alors, dans la base de production et avec le rôle de l'interface, ses banques aléatoires, chacune sur son répertoire, puis un fil musical permanent qui les enchaîne, dans l'ordre et avec les répétitions du scénario.
 	Les répertoires ne sont que notés : aucun fichier n'y est lu, ni touché.
+	Un répertoire choisi dans un répertoire personnel (`machincast.access.personal_home`), que le service de diffusion ne lit jamais, est signalé sous la liste, avec les banques concernées : l'assistant propose de le placer ailleurs, par exemple dans le répertoire d'accueil des sonores, ou de laisser `install.sh --service` l'y déplacer avec l'accord de l'administrateur (`machincast.personal`).
+	Ce signalement ne bloque pas : `Machin prepare` ne déplace jamais un sonore ([#96](https://github.com/dascritch/machincast/issues/96)).
 	La « Configuration minimale » crée la banque « Music » et le fil « Background programming » qui la joue.
 	La « Sonorisation d'un espace » crée les banques « Couleur musicale », « Musiques à essayer » et « Annonces » (sans répétition), et le fil « Ambiance » : une annonce, deux couleurs musicales, une musique à essayer, puis deux couleurs musicales.
 	La base est atteinte avant l'écriture de `machincast.toml` : si elle est injoignable, rien n'est écrit, le code de sortie est 1, et l'installateur relance `Machin prepare`.
