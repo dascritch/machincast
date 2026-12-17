@@ -7,6 +7,7 @@ clé nomme le scénario dans le code et les tests.
 
 from dataclasses import dataclass
 from datetime import timedelta
+from itertools import chain
 
 from machincast.i18n import N_
 
@@ -85,12 +86,8 @@ class Scenario:
 
 	def feeds(self) -> tuple[Feed, ...]:
 		"""Les feeds dont l'installateur donne l'adresse, dans l'ordre des événements."""
-		feeds: list[Feed] = []
-		for event in self.events:
-			for item in event.items:
-				if isinstance(item, Feed):
-					feeds.append(item)
-		return tuple(feeds)
+		items = chain.from_iterable(event.items for event in self.events)
+		return tuple(item for item in items if isinstance(item, Feed))
 
 
 _MINUTE = timedelta(minutes=1)
