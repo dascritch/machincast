@@ -16,7 +16,9 @@ from zoneinfo import ZoneInfo
 import machincast_bank_as_an_emoji
 import psycopg
 import pytest
-from machincast_bank_as_an_emoji import names, picker, section
+from machincast_bank_as_an_emoji import field as emoji_module
+from machincast_bank_as_an_emoji import names, picker
+from machincast_bank_as_an_emoji.field import EmojiField
 from machincast_bank_as_an_emoji.section import EmojiSection
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QGuiApplication
@@ -71,10 +73,10 @@ def _card(context: Context) -> BankCard:
 	return context.card
 
 
-def _section(context: Context) -> EmojiSection:
+def _section(context: Context) -> EmojiField:
 	found = _card(context).findChild(EmojiSection, "bank_as_an_emoji")
 	assert isinstance(found, EmojiSection)
-	return found
+	return found.emoji_field
 
 
 def _strip(text: str) -> str:
@@ -102,7 +104,7 @@ def kde(context: Context, monkeypatch: pytest.MonkeyPatch, state: str) -> None:
 	program = None
 	if state == "installé":
 		program = "/usr/bin/plasma-emojier"
-	monkeypatch.setattr(section, "emojier", lambda: program)
+	monkeypatch.setattr(emoji_module, "emojier", lambda: program)
 
 	class Process:
 		@staticmethod
@@ -279,9 +281,9 @@ def hidden(context: Context) -> None:
 @then("le bouton de l'emoji est devant le nom interne, dans la ligne « Nom interne »")
 def in_row(context: Context) -> None:
 	card = _card(context)
-	section = _section(context)
-	assert card.ui.form.labelForField(section.field) is card.ui.internal_name_caption
-	assert section.emoji.x() < section.name.x()
+	emoji_field = _section(context)
+	assert card.ui.form.labelForField(emoji_field) is card.ui.internal_name_caption
+	assert emoji_field.emoji.x() < emoji_field.name.x()
 
 
 @then(parsers.re(r"la fiche (?P<state>n'est pas modifiée|est modifiée)$"))
