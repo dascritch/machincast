@@ -32,6 +32,7 @@ log = logging.getLogger("machincast.prepare")
 
 
 def own_options(analyser: argparse.ArgumentParser) -> None:
+	"""Les options de Machin prepare : « --reset », « --if-new » et « --test »."""
 	analyser.add_argument(
 		"--reset",
 		action="store_true",

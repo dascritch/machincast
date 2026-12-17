@@ -25,7 +25,8 @@ enabled = ["bank_as_an_emoji"]
 | Path | Role |
 | --- | --- |
 | `manifest.json` | Hooks into `Machin_interface`. |
-| `src/machincast_bank_as_an_emoji/section.py` | Through the « interface.bank_card » point ([#591](https://github.com/dascritch/machincast/issues/591)), the emoji button, the one that removes it, and the name without the emoji, in place of the internal name field of the card, hidden, which keeps the full name. |
+| `src/machincast_bank_as_an_emoji/section.py` | Through the « interface.bank_card » point ([#591](https://github.com/dascritch/machincast/issues/591)), the adapter of the card: it gives `field.py` the internal name field and the form of the card. The only file of the plugin that imports the core ([#909](https://github.com/dascritch/machincast/issues/909)). |
+| `src/machincast_bank_as_an_emoji/field.py` | The emoji button, the one that removes it, and the name without the emoji, in place of the internal name field, hidden, which keeps the full name. Depends only on a text field and a form. |
 | `src/machincast_bank_as_an_emoji/picker.py` | The choice of an emoji: the emoji selector of KDE, `plasma-emojier`, and the emoji it copies to the clipboard; without it, a grid of emojis. |
 | `src/machincast_bank_as_an_emoji/names.py` | The emoji at the start of an internal name, and the emojis offered. |
 | `src/machincast_bank_as_an_emoji/texts.py` | Its texts, and their translation. |
