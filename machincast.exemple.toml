@@ -130,6 +130,11 @@ fallback = false
 # at a time (https://github.com/dascritch/machincast/issues/383): the rest is loaded as you scroll down. 1000 by default, at least 100. Also set in the preferences, « Interface » page; a
 # higher number can strongly slow down the interface for a bank with a very large number of sounds.
 # table_rows = 1000
+# Disk cache of the waveforms (https://github.com/dascritch/machincast/issues/945): the measurements of a sound already
+# decoded, kept in $XDG_CACHE_HOME/machincast/waveforms (~/.cache by default), so that its timeline shows at once the next
+# time. Size limit, in MB; the cache also always leaves 10% of free space on its mount point, the entries least recently
+# read going first. 0: no cache. 200 by default. Not in the preferences.
+# waveform_cache = 200
 # The « Your installation » document (https://github.com/dascritch/machincast/issues/451): an editable Markdown file,
 # created from its template if it is missing, that Help → Your installation… opens; a relative path starts from this
 # file. On the desktop of the account by default. Also set in the preferences, « Interface » page.

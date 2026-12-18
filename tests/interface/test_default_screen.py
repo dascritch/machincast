@@ -39,6 +39,7 @@ from machincast.interface.application import translate
 from machincast.interface.default_screen import DefaultScreen
 from machincast.interface.error import UnreachableDatabaseWindow
 from machincast.interface.timeline import HEIGHT, Timeline
+from machincast.interface.waveform_cache import default_directory
 from machincast.player.state import StateSocket
 from tests.airplay_steps import insert_play
 from tests.categories import AIRPLAY_KEYS as KEYS
@@ -1709,6 +1710,11 @@ def shapes_in_turn(context: Context, qtbot: QtBot) -> None:
 	assert ongoing.shape.started
 	assert not following.shape.started, "le prochain a commencé en même temps que le sonore en cours"
 	wait(qtbot, in_turn)
+
+
+@then("le cache disque des formes d'onde contient une entrée")
+def waveform_cache_entry(qtbot: QtBot) -> None:
+	wait(qtbot, lambda: len(list(default_directory().rglob("*.npz"))) == 1)
 
 
 @then("la frise du sonore en cours dessine bientôt la forme d'onde qu'avait le prochain sonore")

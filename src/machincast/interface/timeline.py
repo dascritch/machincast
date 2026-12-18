@@ -62,6 +62,7 @@ from machincast.configuration import Crossfades  # noqa: E402
 from machincast.i18n import _, decimal  # noqa: E402
 from machincast.interface import cartouche, states, wave_tint  # noqa: E402
 from machincast.interface.queries import sounds as queries  # noqa: E402
+from machincast.interface.waveform_cache import Measures, WaveformCache  # noqa: E402
 from machincast.shared.crossfade_peak import gain as applied_gain  # noqa: E402
 from machincast.shared.crossfade_peak import limited  # noqa: E402
 from machincast.shared.fades import (  # noqa: E402
@@ -503,7 +504,7 @@ class WaveShape:
 	tâche de fond (https://github.com/dascritch/machincast/issues/223) ; et, si un plugin la teinte, le niveau de
 	chaque bande de fréquences (https://github.com/dascritch/machincast/issues/807)."""
 
-	def __init__(self, path: Path, duration: float | None) -> None:
+	def __init__(self, path: Path, duration: float | None, *, cache: WaveformCache | None = None) -> None:
 		Gst.init(None)
 		self.path = path
 		self.step = STEP_WITHOUT_DURATION
@@ -530,8 +531,41 @@ class WaveShape:
 		self._level: Gst.Element | None = None
 		self._spectrum: Gst.Element | None = None
 		self._piloted: states.Pilot | None = None
+		self._unread = False
+		"""Des mesures reprises du cache que la prochaine relève annoncera."""
+		self.cache = None
+		"""Le cache disque des mesures (https://github.com/dascritch/machincast/issues/945) ; None : sans cache, ou sans
+		durée connue, ses 72 000 mesures par heure n'y tenant pas."""
+		if (duration is not None) and (duration > 0):
+			self.cache = cache
 
 	def start(self) -> None:
+		"""Reprend les mesures du cache disque, ou lance le décodage, sans l'attendre."""
+		if not self._restore():
+			self._decode()
+
+	def _tint_bands(self) -> tuple[tuple[float, float], ...] | None:
+		if self.tint is None:
+			return None
+		return self.tint.bands
+
+	def _restore(self) -> bool:
+		if (self.cache is None) or (not self.path.is_file()):
+			return False
+		measures = self.cache.load(self.path, self.step, self._tint_bands())
+		if (measures is None) or (not measures.peaks):
+			return False
+		self.peaks, self.means, self.bands = measures.peaks, measures.means, measures.bands
+		self.finished = True
+		self._unread = True
+		return True
+
+	def _keep(self) -> None:
+		"""Garde dans le cache disque les mesures d'un fichier décodé jusqu'au bout."""
+		if (self.cache is not None) and (self.error is None) and (self.peaks):
+			self.cache.store(self.path, self.step, self._tint_bands(), Measures(self.peaks, self.means, self.bands))
+
+	def _decode(self) -> None:
 		"""Lance le décodage, sans l'attendre."""
 		self.started = True
 		if not self.path.is_file():
@@ -567,7 +601,8 @@ class WaveShape:
 		finir."""
 		pipeline = self._pipeline
 		if pipeline is None:
-			return False
+			unread, self._unread = self._unread, False
+			return unread
 		bus = pipeline.get_bus()
 		assert bus is not None
 		new_list = False
@@ -575,6 +610,7 @@ class WaveShape:
 			if message.type == Gst.MessageType.EOS:
 				self.halt()
 				self.finished = True
+				self._keep()
 				return True
 			if message.type == Gst.MessageType.ERROR:
 				error, _detail = message.parse_error()

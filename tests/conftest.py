@@ -114,6 +114,15 @@ def audit_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 @pytest.fixture(autouse=True)
+def cache_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+	"""Le cache de l'utilisateur est celui du scénario : les formes d'onde ne vont jamais dans ~/.cache
+	(https://github.com/dascritch/machincast/issues/945)."""
+	directory = tmp_path / "xdg-cache"
+	monkeypatch.setenv("XDG_CACHE_HOME", str(directory))
+	return directory
+
+
+@pytest.fixture(autouse=True)
 def crash_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 	"""Les rapports de crash des binaires lancés par les scénarios, dans le répertoire du scénario : jamais dans
 	crash-dump/ du dépôt (https://github.com/dascritch/machincast/issues/342)."""
@@ -225,6 +234,7 @@ SESSION_STATE = (
 	("machincast.interface.preferences", "_current_list"),
 	("machincast.interface.preferences", "_retention"),
 	("machincast.interface.preferences", "_table_rows"),
+	("machincast.interface.preferences", "_waveform_cache"),
 	("machincast.interface.preferences", "_blank_cards"),
 	("machincast.interface.lists", "CLOCK"),
 )

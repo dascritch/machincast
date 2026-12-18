@@ -936,7 +936,7 @@ class PreviewWindow(QWidget):
 		duration = None
 		if (source is not None) and (file):
 			plan, duration = source.plan, source.duration
-			self.shape = WaveShape(Path(source.address), duration)
+			self.shape = WaveShape(Path(source.address), duration, cache=preferences.waveform_cache())
 			self.shape.start()
 		self.timeline.display(plan, duration)
 		self.timeline.show_sliders({})

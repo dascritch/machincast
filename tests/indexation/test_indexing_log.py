@@ -11,6 +11,7 @@ import os
 import shutil
 import subprocess
 import threading
+import time
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -22,8 +23,9 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast.indexer.decoding import Check, UnavailableDecoder, check_file
-from machincast.interface import dialogs, indexer
+from machincast.interface import dialogs, indexer, preferences
 from machincast.interface.indexing_log import LogWindow
+from machincast.interface.waveform_cache import default_directory
 from tests.database_fixtures import sample_configuration_path, sample_database_parameters
 from tests.interface_steps import NAME, WAITING, Connection, Context
 from tests.timestamp import without_timestamp
@@ -104,6 +106,24 @@ def open_(tracking: Log, empty_database: Connection, qtbot: QtBot, title: str) -
 	tracking.window = LogWindow(socket, database, full_audit=full_audit)
 	qtbot.addWidget(tracking.window)
 	tracking.window.launch()
+
+
+@given(parsers.parse("un cache des formes d'onde plafonné à {megabytes:d} Mo, avec {count:d} entrées de {size:d} Ko"))
+def waveform_cache_over_limit(monkeypatch: pytest.MonkeyPatch, megabytes: int, count: int, size: int) -> None:
+	"""https://github.com/dascritch/machincast/issues/945 : dans le cache de l'utilisateur du scénario."""
+	monkeypatch.setattr(preferences, "_waveform_cache", megabytes)
+	directory = default_directory() / "00" / "00"
+	directory.mkdir(parents=True)
+	now = time.time()
+	for rank in range(count):
+		entry = directory / f"{rank}.npz"
+		entry.write_bytes(b"\0" * size * 1024)
+		os.utime(entry, (now - (count - rank) * 100, now - (count - rank) * 100))
+
+
+@then(parsers.parse("il ne reste que {count:d} entrées dans le cache des formes d'onde"))
+def waveform_cache_left(count: int) -> None:
+	assert len(list(default_directory().rglob("*.npz"))) == count
 
 
 @when("l'indexation se termine")

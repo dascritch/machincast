@@ -305,6 +305,14 @@ Fonctionnalité: Écran par défaut de l'interface
 		Et le prochain sonore est « Marée » en base, sans banque
 		Quand l'écran par défaut s'ouvre
 		Alors la forme d'onde du prochain sonore ne commence qu'une fois celle du sonore en cours finie
+	Scénario: La forme d'onde d'une frise de l'Antenne, décodée jusqu'au bout, est gardée dans le cache disque
+		https://github.com/dascritch/machincast/issues/945
+		Étant donné le sonore « Respiration » en base, pour une copie du fichier de test « silences.flac », de 2 secondes, aux silences de 0,5 s au début et 0,5 s à la fin, sans détection de silence, aux crossfades de 0,2 s au début et 0,3 s à la fin
+		Et la socket d'état du binaire lecture ouverte
+		Et le binaire lecture diffuse « Respiration », sans banque, commencé à 20:00:00, joué depuis 0,4 seconde
+		Quand l'écran par défaut s'ouvre
+		Et la forme d'onde de la frise du sonore en cours est bientôt complète
+		Alors le cache disque des formes d'onde contient une entrée
 
 	Scénario: Le plan d'un sonore se lit une fois en base, pas à chaque état publié
 		Étant donné le sonore « Respiration » en base, pour une copie du fichier de test « silences.flac », de 2 secondes, aux silences de 0,5 s au début et 0,5 s à la fin, sans détection de silence, aux crossfades de 0,2 s au début et 0,3 s à la fin

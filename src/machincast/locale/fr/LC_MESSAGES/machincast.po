@@ -479,6 +479,14 @@ msgstr ""
 #: machincast/configuration.py
 #, python-brace-format
 msgid ""
+"key {section}.{key}: “{value}” is not a whole number of MB, 0 at least"
+msgstr ""
+"clé {section}.{key} : « {value} » n'est pas un nombre entier de Mo, 0 au "
+"moins"
+
+#: machincast/configuration.py
+#, python-brace-format
+msgid ""
 "key {section}.{key}: “{value}” is not a whole number of rows, at least "
 "{minimum}"
 msgstr ""

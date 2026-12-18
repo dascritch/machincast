@@ -12,6 +12,7 @@ indexation en cours l'interrompt, et les sonores déjà vérifiés le restent. a
 cours.
 """
 
+import contextlib
 import logging
 import os
 import sys
@@ -125,6 +126,12 @@ class Indexing(QObject):
 			self._feed.join()
 		self._feed = None
 
+	def _trim_waveforms(self) -> None:
+		cache = preferences.waveform_cache()
+		if cache is not None:
+			with contextlib.suppress(OSError):
+				cache.trim()
+
 	def _announce(self, report: str) -> None:
 		self._feed = None
 		self.finished.emit(report)
@@ -132,6 +139,9 @@ class Indexing(QObject):
 	def _index(self, *, full_audit: bool) -> None:
 		indexer = logging.getLogger(INDEXER_LOG)
 		lines = _Lines(self._line)
+		# Une indexation lancée par l'interface élague aussi le cache des formes d'onde, ici même : c'est déjà une
+		# tâche de fond (https://github.com/dascritch/machincast/issues/945).
+		self._trim_waveforms()
 		indexer.addHandler(lines)
 		start = audit.CLOCK.now()
 		try:

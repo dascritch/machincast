@@ -410,6 +410,13 @@ def next_countdown(context: Context, seconds: str | None) -> None:
 	assert context.configuration.interface.next_countdown == expected
 
 
+@then(parsers.parse("le cache des formes d'onde est plafonné à {megabytes:d} Mo"))
+def waveform_cache(context: Context, megabytes: int) -> None:
+	"""https://github.com/dascritch/machincast/issues/945"""
+	assert context.configuration is not None, context.error
+	assert context.configuration.interface.waveform_cache == megabytes
+
+
 @then(parsers.parse("les fiches chargent {rows:d} lignes à la fois"))
 def table_rows(context: Context, rows: int) -> None:
 	assert context.configuration is not None

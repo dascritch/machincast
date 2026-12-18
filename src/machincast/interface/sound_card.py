@@ -505,7 +505,7 @@ class SoundCard(Card):
 			duration = None
 			if self._duration is not None:
 				duration = self._duration.total_seconds()
-			self.shape = WaveShape(path, duration)
+			self.shape = WaveShape(path, duration, cache=preferences.waveform_cache())
 			self.shape.start()
 			self._shape_reading.start()
 		self.timeline.show_shape(self.shape)
