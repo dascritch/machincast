@@ -325,7 +325,9 @@
            </widget>
           </item>
           <item row="3" column="1">
-           <widget class="QLabel" name="ongoing_schedule">
+           <layout class="QHBoxLayout" name="ongoing_schedule_line" stretch="1,0">
+            <item>
+             <widget class="QLabel" name="ongoing_schedule">
        <property name="text">
         <string notr="true">—</string>
        </property>
@@ -343,6 +345,21 @@
              <string>Location</string>
             </property>
            </widget>
+            </item>
+            <item>
+             <widget class="QLabel" name="ongoing_gain">
+              <property name="visible">
+               <bool>false</bool>
+              </property>
+              <property name="alignment">
+               <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignVCenter</set>
+              </property>
+              <property name="textInteractionFlags">
+               <set>Qt::TextInteractionFlag::TextSelectableByMouse</set>
+              </property>
+             </widget>
+            </item>
+           </layout>
           </item>
           <item row="4" column="1">
            <widget class="QLineEdit" name="ongoing_location">
@@ -634,7 +651,9 @@
            </widget>
           </item>
           <item row="3" column="1">
-           <widget class="QLabel" name="next_schedule">
+           <layout class="QHBoxLayout" name="next_schedule_line" stretch="1,0">
+            <item>
+             <widget class="QLabel" name="next_schedule">
        <property name="text">
         <string notr="true">—</string>
        </property>
@@ -652,6 +671,21 @@
              <string>Location</string>
             </property>
            </widget>
+            </item>
+            <item>
+             <widget class="QLabel" name="next_gain">
+              <property name="visible">
+               <bool>false</bool>
+              </property>
+              <property name="alignment">
+               <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignVCenter</set>
+              </property>
+              <property name="textInteractionFlags">
+               <set>Qt::TextInteractionFlag::TextSelectableByMouse</set>
+              </property>
+             </widget>
+            </item>
+           </layout>
           </item>
           <item row="4" column="1">
            <widget class="QLineEdit" name="next_location">

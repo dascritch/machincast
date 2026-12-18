@@ -1495,16 +1495,29 @@ def slider_not_dragged(context: Context) -> None:
 	assert timeline.sliders == before
 
 
-@then(parsers.re(r"l'horaire du (?P<which>sonore en cours|prochain sonore) finit par « (?P<text>[^»]+) »"))
-def schedule_ends_with(context: Context, which: str, text: str) -> None:
+@then(
+	parsers.re(
+		r"le gain du (?P<which>sonore en cours|prochain sonore) est « (?P<text>[^»]+) », aligné à droite sous les"
+		r" boutons, hors de l'horaire"
+	)
+)
+def gain_aligned(context: Context, which: str, text: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/941 : un champ à part, à droite de la ligne d'horaire."""
 	ui = screen(context).ui
-	field = {"sonore en cours": ui.ongoing_schedule, "prochain sonore": ui.next_schedule}[which]
-	assert field.text().endswith(text)
+	gain, schedule = {
+		"sonore en cours": (ui.ongoing_gain, ui.ongoing_schedule),
+		"prochain sonore": (ui.next_gain, ui.next_schedule),
+	}[which]
+	assert (gain.isHidden(), gain.text()) == (False, text)
+	assert "dB" not in schedule.text()
+	assert gain.alignment() & Qt.AlignmentFlag.AlignRight
+	assert gain.geometry().right() >= schedule.geometry().right()
 
 
-@then("l'horaire du sonore en cours ne montre pas de gain")
-def schedule_without_gain(context: Context) -> None:
-	assert "dB" not in screen(context).ui.ongoing_schedule.text()
+@then("le sonore en cours ne montre pas de gain")
+def no_gain(context: Context) -> None:
+	ui = screen(context).ui
+	assert (ui.ongoing_gain.isHidden(), "dB" in ui.ongoing_schedule.text()) == (True, False)
 
 
 @given(
