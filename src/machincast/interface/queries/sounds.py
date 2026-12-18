@@ -188,6 +188,17 @@ def plan_row(connection: Connection, bank: int | None, sound: int) -> TupleRow |
 	).fetchone()
 
 
+def banks_detect_silences(connection: Connection, sound: int) -> bool:
+	"""Une banque qui retire les silences détectés fournit ce sonore (https://github.com/dascritch/machincast/issues/823) :
+	la pré-écoute ne sait pas de laquelle il sort, il est donc joué sans ses silences dès que l'une d'elles le demande."""
+	line = connection.execute(
+		"SELECT EXISTS (SELECT 1 FROM bank_sounds bs JOIN banks b ON b.id = bs.bank_id"
+		" WHERE bs.sound_id = %s AND b.silence_detection AND b.deleted_at IS NULL)",
+		(sound,),
+	).fetchone()
+	return bool(line and line[0])
+
+
 def preview_row(connection: Connection, sound: int) -> TupleRow | None:
 	"""Ce que la pré-écoute sait du sonore ; None s'il est absent."""
 	return connection.execute(

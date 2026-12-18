@@ -262,9 +262,10 @@ class FineSettings(QWidget):
 			return None
 		with self.connection.transaction():
 			row = queries.plan_row(self.connection, None, self.sound)
+			banked = queries.banks_detect_silences(self.connection, self.sound)
 		if (row is None) or (row[0] != "file") or (not isinstance(row[1], timedelta)):
 			return None
-		return tuple(row)
+		return (*row[:4], (row[4]) or (banked), *row[5:])
 
 	def _fill(self, row: Row) -> None:
 		"""Les commandes montrent ce que la base règle ; un crossfade non réglé montre celui que la lecture retient."""

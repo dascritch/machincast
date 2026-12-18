@@ -106,6 +106,12 @@ SLIDER_NAMES = {
 	"fade_out": _("Fade-out start"),
 }
 LEFT_NAMES = ("end", "fade_in")
+BRACKET_NAMES = ("start", "end")
+"""Les bornes de la lecture se dessinent en grands crochets rouges, pour les distinguer des curseurs des fades."""
+BRACKET_COLOUR = QColor("#d32f2f")
+BRACKET_ARM = 9.0
+"""La longueur des branches d'un crochet, en pixels."""
+BRACKET_WIDTH = 3.0
 """Les curseurs dont le nom se lit à gauche du trait."""
 """Points autour du texte de la légende, sur son fond."""
 Hatching = Literal["full", "pale", "none"]
@@ -1097,19 +1103,37 @@ class Timeline(QWidget):
 		"""Chaque curseur : un trait pointillé, une poignée en bas, et son nom, vers l'intérieur de la partie jouée."""
 		for name, position in self.sliders.items():
 			x = self.seconds_to_x(position)
-			painter.setPen(QPen(colour, 2, Qt.PenStyle.DashLine))
-			painter.drawLine(QPointF(x, 0), QPointF(x, self.height()))
-			painter.setPen(Qt.PenStyle.NoPen)
-			painter.setBrush(colour)
 			bottom = float(self.height())
-			painter.drawRect(QRectF(x - SLIDER_SOCKET_JACK / 2, bottom - 10, SLIDER_SOCKET_JACK, 10))
+			tint = colour
+			if name in BRACKET_NAMES:
+				tint = BRACKET_COLOUR
+				self._draw_bracket(painter, x, left=name in LEFT_NAMES)
+			else:
+				painter.setPen(QPen(colour, 2, Qt.PenStyle.DashLine))
+				painter.drawLine(QPointF(x, 0), QPointF(x, bottom))
+				painter.setPen(Qt.PenStyle.NoPen)
+				painter.setBrush(colour)
+				painter.drawRect(QRectF(x - SLIDER_SOCKET_JACK / 2, bottom - 10, SLIDER_SOCKET_JACK, 10))
 			text = SLIDER_NAMES[name]
 			width = self.fontMetrics().horizontalAdvance(text)
 			left = x + 4
 			if name in LEFT_NAMES:
 				left = x - 4 - width
-			painter.setPen(colour)
+			painter.setPen(tint)
 			painter.drawText(QPointF(left, bottom - 14), text)
+
+	def _draw_bracket(self, painter: QPainter, x: float, *, left: bool) -> None:
+		"""Une borne de la lecture : un grand crochet rouge, « ] » pour la fin et « [ » pour le début, dont les
+		branches se tournent vers la partie jouée."""
+		height = float(self.height())
+		inward = BRACKET_ARM
+		if left:
+			inward = -BRACKET_ARM
+		painter.setPen(QPen(BRACKET_COLOUR, BRACKET_WIDTH, Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap))
+		painter.setBrush(Qt.BrushStyle.NoBrush)
+		painter.drawPolyline(
+			QPolygonF([QPointF(x + inward, 1), QPointF(x, 1), QPointF(x, height - 1), QPointF(x + inward, height - 1)])
+		)
 
 	def _draw_head(self, painter: QPainter, colour: QColor) -> None:
 		if self.head is None:

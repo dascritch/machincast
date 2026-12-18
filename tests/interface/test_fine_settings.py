@@ -316,3 +316,19 @@ def keeps(empty_database: Connection, title: str, start: str, end: str) -> None:
 		"SELECT detected_start, detected_end FROM sounds WHERE title = %s", (title,)
 	).fetchone()
 	assert line == (timedelta(seconds=seconds(start)), timedelta(seconds=seconds(end)))
+
+
+@given(
+	parsers.re(r"le sonore « (?P<title>[^»]+) » ne retire pas ses silences, mais sa banque « (?P<bank>[^»]+) » le fait")
+)
+def banked(empty_database: Connection, title: str, bank: str) -> None:
+	empty_database.execute("UPDATE sounds SET silence_detection = false WHERE title = %s", (title,))
+	created = empty_database.execute(
+		"INSERT INTO banks (internal_name, mode, silence_detection) VALUES (%s, 'random', true) RETURNING id",
+		(bank,),
+	).fetchone()
+	assert created is not None
+	empty_database.execute(
+		"INSERT INTO bank_sounds (bank_id, sound_id, position) SELECT %s, id, 1 FROM sounds WHERE title = %s",
+		(created[0], title),
+	)
