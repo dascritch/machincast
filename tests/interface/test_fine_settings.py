@@ -157,10 +157,37 @@ def shows_hand_set(interface: Context) -> None:
 		assert not side.auto.isChecked()
 
 
-@then("les cellules du fade-in du tableau des paramètres fins sont grisées")
-def greyed(interface: Context) -> None:
-	for control in side_of(interface, "fade-in").controls():
+@when(parsers.re(r"je coche le fade auto du (?P<side>fade-in|fade-out) du tableau des paramètres fins"))
+def tick_auto(interface: Context, side: str) -> None:
+	side_of(interface, side).auto.setChecked(True)
+
+
+@then(parsers.re(r"les cellules du (?P<side>fade-in|fade-out) du tableau des paramètres fins sont grisées"))
+def greyed(interface: Context, side: str) -> None:
+	for control in side_of(interface, side).controls():
 		assert not control.isEnabled()
+
+
+@then(parsers.re(r"les cellules du (?P<side>fade-in|fade-out) du tableau des paramètres fins ne sont pas grisées"))
+def not_greyed(interface: Context, side: str) -> None:
+	for control in side_of(interface, side).controls():
+		assert control.isEnabled()
+
+
+@then(parsers.re(r"le fade auto du (?P<side>fade-in|fade-out) du tableau des paramètres fins est grisé"))
+def auto_greyed(interface: Context, side: str) -> None:
+	assert not side_of(interface, side).auto.isEnabled()
+
+
+@then(parsers.re(r"le fade auto du (?P<side>fade-in|fade-out) du tableau des paramètres fins n'est pas grisé"))
+def auto_not_greyed(interface: Context, side: str) -> None:
+	assert side_of(interface, side).auto.isEnabled()
+
+
+@then(parsers.parse("la durée la plus longue du tableau des paramètres fins est de {value:d} s"))
+def longest(interface: Context, value: int) -> None:
+	for side in panel(interface).sides:
+		assert side.duration.maximum() == value * 10
 
 
 @then(parsers.parse("la frise de la pré-écoute a un fade-out de {value} s"))

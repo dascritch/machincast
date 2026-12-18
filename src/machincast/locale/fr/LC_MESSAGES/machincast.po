@@ -3340,7 +3340,6 @@ msgid "Dead air on air"
 msgstr "Blanc à l'antenne"
 
 #: machincast/interface/default_screen.py
-#: machincast/interface/preview.py
 #: machincast/webserver/template.py
 #: machincast/interface/ui/default_screen.ui
 msgid "Stopped"
@@ -4737,6 +4736,10 @@ msgid "Fade out"
 msgstr "Fade-out"
 
 #: machincast/interface/fine_settings.py
+msgid "Auto"
+msgstr "Auto"
+
+#: machincast/interface/fine_settings.py
 msgid "Fine playback settings"
 msgstr "Paramètres fins de lecture"
 
@@ -4747,10 +4750,6 @@ msgstr "Lecture"
 #: machincast/interface/fine_settings.py
 msgid "Fade"
 msgstr "Fade"
-
-#: machincast/interface/fine_settings.py
-msgid "Auto fade"
-msgstr "Fade auto"
 
 #: machincast/interface/fine_settings.py
 msgid "Fade point"
@@ -5846,7 +5845,6 @@ msgstr "Type"
 #: machincast/interface/lists.py
 #: machincast/interface/ui/api_tab.ui
 #: machincast/interface/ui/bank_card.ui
-#: machincast/interface/ui/preview.ui
 msgid "State"
 msgstr "État"
 
@@ -6377,28 +6375,12 @@ msgid "no sound {delay} s after its start, after {relaunches} relaunches"
 msgstr "aucun son {delay} s après son lancement, après {relaunches} relances"
 
 #: machincast/interface/preview.py
-msgid "No sound"
-msgstr "Aucun sonore"
-
-#: machincast/interface/preview.py
 msgid "(broadcast)"
 msgstr "(diffusion)"
 
 #: machincast/interface/preview.py
 msgid "ongoing: "
 msgstr "en cours : "
-
-#: machincast/interface/preview.py
-msgid "Playing"
-msgstr "En lecture"
-
-#: machincast/interface/preview.py
-msgid "Paused"
-msgstr "En pause"
-
-#: machincast/interface/preview.py
-msgid "stereo"
-msgstr "stéréo"
 
 #: machincast/interface/preview.py
 #: machincast/interface/timeline.py
@@ -6466,11 +6448,6 @@ msgstr "Lecture impossible : {error}"
 #, python-brace-format
 msgid "Pre-listen output not saved in {configuration}: {error}"
 msgstr "Sortie de pré-écoute non enregistrée dans {configuration} : {error}"
-
-#: machincast/interface/preview.py
-#, python-brace-format
-msgid "{channels} channels"
-msgstr "{channels} canaux"
 
 #: machincast/interface/remote_connections.py
 msgid "Refuse"
@@ -11610,18 +11587,6 @@ msgstr "Écouter comme à l'antenne"
 #: machincast/interface/ui/preview.ui
 msgid "Format"
 msgstr "Format"
-
-#: machincast/interface/ui/preview.ui
-msgid "Bitrate"
-msgstr "Débit"
-
-#: machincast/interface/ui/preview.ui
-msgid "Sampling"
-msgstr "Échantillonnage"
-
-#: machincast/interface/ui/preview.ui
-msgid "Channels"
-msgstr "Canaux"
 
 #: machincast/interface/ui/preview.ui
 msgid ""

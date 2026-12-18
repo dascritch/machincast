@@ -99,7 +99,6 @@ STREAM_BUFFER = 5
 CONNECTION_FAILED = _("connection to {address} failed: {error}")
 FALLBACK_PLAYED = _("Fallback address played: {address} ({failed}: {reason})")
 SEARCHING = _("looking for the cause…")
-STATES = {"stopped": _("Stopped"), "playing": _("Playing"), "paused": _("Paused")}
 GUARD_DELAY = 2.0
 """Secondes laissées à un fichier pour que sa lecture démarre (état PLAYING) : il y faut d'ordinaire moins de 0,1 s,
 même sous charge ; au-delà, le lecteur est bloqué (https://github.com/dascritch/machincast/issues/504)."""
@@ -108,8 +107,6 @@ RELAUNCHES = 2
 PREROLLED = (Gst.State.PAUSED, Gst.State.PLAYING)
 """Les états d'un pipeline qui a reçu du son."""
 BLOCKED = _("no sound {delay} s after its start, after {relaunches} relaunches")
-NO = _("No sound")
-CHANNELS = {1: "mono", 2: _("stereo")}
 BROADCAST = _("(broadcast)")
 """Ce qui suit, grisé dans le choix de sortie, le nom du périphérique de la diffusion."""
 PLAY_GREEN = QColor("#2e9e44")
@@ -1072,9 +1069,6 @@ class PreviewWindow(QWidget):
 			ui.message.setText(_("Playback impossible: {error}").format(error=player.error))
 		if (player.error is None) and (player.notice is not None):
 			ui.message.setText(player.notice)
-		ui.state.setText(STATES[player.state])
-		if source is None:
-			ui.state.setText(NO)
 		ui.playback.setEnabled(source is not None)
 		# Lecture, caché pendant la lecture ; Arrêt à sa place ; Recommencer, en pause, pour un fichier seulement
 		# (https://github.com/dascritch/machincast/issues/732).
@@ -1100,11 +1094,6 @@ class PreviewWindow(QWidget):
 		ui.sampling.setText(display.EMPTY)
 		if player.frequency is not None:
 			ui.sampling.setText(f"{whole(player.frequency)} Hz")
-		ui.channels.setText(display.EMPTY)
-		if player.channels is not None:
-			ui.channels.setText(
-				CHANNELS.get(player.channels, _("{channels} channels").format(channels=player.channels))
-			)
 		# La mémoire tampon d'un stream, comme dans l'onglet Antenne (https://github.com/dascritch/machincast/issues/803) :
 		# vide à l'arrêt, cachée pour tout le reste.
 		target = None

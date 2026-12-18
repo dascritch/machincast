@@ -120,80 +120,69 @@ class Ui_PreviewWindow(object):
 
         self.information = QFormLayout()
         self.information.setObjectName(u"information")
-        self.state_heading = QLabel(PreviewWindow)
-        self.state_heading.setObjectName(u"state_heading")
-
-        self.information.setWidget(0, QFormLayout.ItemRole.LabelRole, self.state_heading)
-
-        self.state = QLabel(PreviewWindow)
-        self.state.setObjectName(u"state")
-        self.state.setText(u"\u2014")
-
-        self.information.setWidget(0, QFormLayout.ItemRole.FieldRole, self.state)
-
         self.format_heading = QLabel(PreviewWindow)
         self.format_heading.setObjectName(u"format_heading")
 
-        self.information.setWidget(1, QFormLayout.ItemRole.LabelRole, self.format_heading)
+        self.information.setWidget(0, QFormLayout.ItemRole.LabelRole, self.format_heading)
 
+        self.format_line = QHBoxLayout()
+        self.format_line.setObjectName(u"format_line")
         self.format = QLabel(PreviewWindow)
         self.format.setObjectName(u"format")
         self.format.setText(u"\u2014")
 
-        self.information.setWidget(1, QFormLayout.ItemRole.FieldRole, self.format)
+        self.format_line.addWidget(self.format)
 
-        self.bitrate_heading = QLabel(PreviewWindow)
-        self.bitrate_heading.setObjectName(u"bitrate_heading")
+        self.format_separator_1 = QLabel(PreviewWindow)
+        self.format_separator_1.setObjectName(u"format_separator_1")
+        self.format_separator_1.setText(u"\u00b7")
 
-        self.information.setWidget(2, QFormLayout.ItemRole.LabelRole, self.bitrate_heading)
+        self.format_line.addWidget(self.format_separator_1)
 
         self.bitrate = QLabel(PreviewWindow)
         self.bitrate.setObjectName(u"bitrate")
         self.bitrate.setText(u"\u2014")
 
-        self.information.setWidget(2, QFormLayout.ItemRole.FieldRole, self.bitrate)
+        self.format_line.addWidget(self.bitrate)
 
-        self.sampling_heading = QLabel(PreviewWindow)
-        self.sampling_heading.setObjectName(u"sampling_heading")
+        self.format_separator_2 = QLabel(PreviewWindow)
+        self.format_separator_2.setObjectName(u"format_separator_2")
+        self.format_separator_2.setText(u"\u00b7")
 
-        self.information.setWidget(3, QFormLayout.ItemRole.LabelRole, self.sampling_heading)
+        self.format_line.addWidget(self.format_separator_2)
 
         self.sampling = QLabel(PreviewWindow)
         self.sampling.setObjectName(u"sampling")
         self.sampling.setText(u"\u2014")
 
-        self.information.setWidget(3, QFormLayout.ItemRole.FieldRole, self.sampling)
+        self.format_line.addWidget(self.sampling)
 
-        self.channel_heading = QLabel(PreviewWindow)
-        self.channel_heading.setObjectName(u"channel_heading")
+        self.format_space = QSpacerItem(0, 0, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
 
-        self.information.setWidget(4, QFormLayout.ItemRole.LabelRole, self.channel_heading)
+        self.format_line.addItem(self.format_space)
 
-        self.channels = QLabel(PreviewWindow)
-        self.channels.setObjectName(u"channels")
-        self.channels.setText(u"\u2014")
 
-        self.information.setWidget(4, QFormLayout.ItemRole.FieldRole, self.channels)
+        self.information.setLayout(0, QFormLayout.ItemRole.FieldRole, self.format_line)
 
         self.buffer_heading = QLabel(PreviewWindow)
         self.buffer_heading.setObjectName(u"buffer_heading")
 
-        self.information.setWidget(5, QFormLayout.ItemRole.LabelRole, self.buffer_heading)
+        self.information.setWidget(1, QFormLayout.ItemRole.LabelRole, self.buffer_heading)
 
         self.buffer = BufferGauge(PreviewWindow)
         self.buffer.setObjectName(u"buffer")
 
-        self.information.setWidget(5, QFormLayout.ItemRole.FieldRole, self.buffer)
+        self.information.setWidget(1, QFormLayout.ItemRole.FieldRole, self.buffer)
 
         self.output_heading = QLabel(PreviewWindow)
         self.output_heading.setObjectName(u"output_heading")
 
-        self.information.setWidget(6, QFormLayout.ItemRole.LabelRole, self.output_heading)
+        self.information.setWidget(2, QFormLayout.ItemRole.LabelRole, self.output_heading)
 
         self.output = QComboBox(PreviewWindow)
         self.output.setObjectName(u"output")
 
-        self.information.setWidget(6, QFormLayout.ItemRole.FieldRole, self.output)
+        self.information.setWidget(2, QFormLayout.ItemRole.FieldRole, self.output)
 
 
         self.arrangement.addLayout(self.information)
@@ -249,11 +238,7 @@ class Ui_PreviewWindow(object):
         self.as_on_air.setToolTip(QCoreApplication.translate("PreviewWindow", u"Only play the part played on air, with its fades", None))
 #endif // QT_CONFIG(tooltip)
         self.as_on_air.setText(QCoreApplication.translate("PreviewWindow", u"Listen as on air", None))
-        self.state_heading.setText(QCoreApplication.translate("PreviewWindow", u"State", None))
         self.format_heading.setText(QCoreApplication.translate("PreviewWindow", u"Format", None))
-        self.bitrate_heading.setText(QCoreApplication.translate("PreviewWindow", u"Bitrate", None))
-        self.sampling_heading.setText(QCoreApplication.translate("PreviewWindow", u"Sampling", None))
-        self.channel_heading.setText(QCoreApplication.translate("PreviewWindow", u"Channels", None))
         self.buffer_heading.setText(QCoreApplication.translate("PreviewWindow", u"Buffer", None))
 #if QT_CONFIG(tooltip)
         self.buffer.setToolTip(QCoreApplication.translate("PreviewWindow", u"Sound of the stream received in advance, ready to be played: a buffer that stays full keeps the stream going on an irregular network", None))

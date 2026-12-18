@@ -100,7 +100,6 @@ Fonctionnalité: Pré-écoute d'un sonore
 			| information     | valeur           |
 			| Format          | contient « FLAC » |
 			| Échantillonnage | 44 100 Hz        |
-			| Canaux          | mono             |
 		Et le débit de la pré-écoute est bientôt donné en kbit/s
 		Et les commandes de la pré-écoute sont : arrêt actif, position active
 

@@ -6,8 +6,8 @@ Fonctionnalité: Paramètres fins de lecture dans la pré-écoute
 
 	https://github.com/dascritch/machincast/issues/823. Sous la frise de la fenêtre de pré-écoute, un tableau
 	« Paramètres fins de lecture », replié, a pour colonnes le début (fade-in) et la fin (fade-out), et pour lignes la
-	lecture (début et fin détectés), le fade (coché : crossfade non nul), le fade auto (coché : crossfade non réglé à la
-	main), le point de fade, la position du fade et sa durée. Un fade décoché grise les cellules dessous. La frise suit
+	lecture (début et fin détectés), le fade (coché : crossfade non nul), le fade avec son auto (coché : crossfade non réglé à la
+	main, ce qui grise le point, la position et la durée), le point de fade, la position du fade et sa durée. Un fade décoché grise les cellules dessous. La frise suit
 	chaque changement, avant tout enregistrement, et deux curseurs, la fin du fade-in et le début du fade-out, se
 	glissent sur elle. Il n'a pas de bouton « Enregistrer » : les réglages changés s'enregistrent quand la souris quitte le
 	tableau, avant de passer à un autre sonore et à la fermeture de la fenêtre ; les crossfades et les silences sont des
@@ -42,7 +42,25 @@ Fonctionnalité: Paramètres fins de lecture dans la pré-écoute
 		Et je déplie le tableau des paramètres fins
 		Et je décoche le fade-in du tableau des paramètres fins
 		Alors les cellules du fade-in du tableau des paramètres fins sont grisées
+		Et le fade auto du fade-in du tableau des paramètres fins est grisé
 		Et la frise de la pré-écoute montre les zones « silence de début », « fondu de sortie », « silence de fin »
+
+	Scénario: Cocher le fade auto grise le point, la position et la durée de sa colonne, mais pas l'autre
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Respiration »
+		Et je clique sur « Pré-écoute… »
+		Et je déplie le tableau des paramètres fins
+		Et je coche le fade auto du fade-out du tableau des paramètres fins
+		Alors les cellules du fade-out du tableau des paramètres fins sont grisées
+		Et le fade auto du fade-out du tableau des paramètres fins n'est pas grisé
+		Et les cellules du fade-in du tableau des paramètres fins ne sont pas grisées
+
+	Scénario: La durée d'un fade ne dépasse jamais 10 secondes
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Respiration »
+		Et je clique sur « Pré-écoute… »
+		Et je déplie le tableau des paramètres fins
+		Alors la durée la plus longue du tableau des paramètres fins est de 10 s
 
 	Scénario: Changer la durée du fade-out, avant d'enregistrer, change la frise sans toucher la base
 		Quand la fenêtre de l'interface s'ouvre

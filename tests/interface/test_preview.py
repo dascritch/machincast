@@ -174,7 +174,7 @@ def to_silence(interface: Context) -> None:
 @then("la pré-écoute montre bientôt les informations :")
 def information(interface: Context, qtbot: QtBot, datatable: list[list[str]]) -> None:
 	ui = preview_window(interface).ui
-	fields = {"Format": ui.format, "Échantillonnage": ui.sampling, "Canaux": ui.channels}
+	fields = {"Format": ui.format, "Échantillonnage": ui.sampling}
 	expected_list = []
 	for field_name, value in datatable[1:]:
 		expected_list.append((field_name.strip(), value.strip()))

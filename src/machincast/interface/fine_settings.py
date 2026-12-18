@@ -1,8 +1,8 @@
 """Le tableau « Paramètres fins de lecture » de la fenêtre de pré-écoute (https://github.com/dascritch/machincast/issues/823).
 
 Il règle, pour le fade-in (colonne « Début ») et le fade-out (colonne « Fin ») d'un sonore : sa lecture (début et fin
-détectés, ceux de l'indexeur sauf s'ils sont saisis à la main), son fade (coché : crossfade non nul), son fade auto (coché :
-le crossfade n'est pas réglé à la main), son point (autour duquel il se place, depuis le début du fichier pour le fade-in,
+détectés, ceux de l'indexeur sauf s'ils sont saisis à la main), son fade (coché : crossfade non nul) avec son auto (coché :
+le crossfade n'est pas réglé à la main, et le point, la position et la durée sont grisés), son point (autour duquel il se place, depuis le début du fichier pour le fade-in,
 depuis sa fin pour le fade-out), sa position par rapport à ce point et sa durée. Les valeurs sont celles de la fiche du
 sonore, sans nouvelle colonne : les crossfades et les silences sont des colonnes, et les points et positions des
 propriétés (machincast.shared.fades). La frise suit chaque changement, avant tout enregistrement ; « Revenir aux
@@ -47,7 +47,7 @@ from machincast.shared.fades import (
 
 TENTHS = 10
 """Le curseur de durée va de dixième en dixième de seconde."""
-LONGEST_FADE = 30
+LONGEST_FADE = 10
 """La plus longue durée de fade que propose le curseur, en secondes : aucun fade n'est plus long en radio."""
 POSITION_CHOICES: tuple[tuple[Position | None, str], ...] = (
 	(None, _("According to the global settings")),
@@ -87,7 +87,7 @@ class Side:
 		"""Le point sans réglage propre : le silence détecté de ce côté."""
 		self.silence = QDoubleSpinBox()
 		self.fade = QCheckBox(name)
-		self.auto = QCheckBox(name)
+		self.auto = QCheckBox(_("Auto"))
 		self.point = QDoubleSpinBox()
 		self.position = QComboBox()
 		self.duration = QSlider(Qt.Orientation.Horizontal)
@@ -113,15 +113,15 @@ class Side:
 		return self.duration.value() / TENTHS
 
 	def controls(self) -> list[QWidget]:
-		"""Ce que le fade décoché désactive."""
-		return [self.auto, self.point, self.position, self.duration]
+		"""Ce que le fade décoché désactive, et le fade auto coché aussi, hors la case auto elle-même."""
+		return [self.point, self.position, self.duration]
 
 	def enable(self) -> None:
-		"""Grise ce que le fade décoché désactive ; la durée suit aussi le fade auto."""
+		"""Grise ce que le fade décoché désactive, et la case auto avec lui ; le fade auto coché grise les cellules dessous."""
 		on = self.fade.isChecked()
+		self.auto.setEnabled(on)
 		for control in self.controls():
-			control.setEnabled(on)
-		self.duration.setEnabled((on) and (not self.auto.isChecked()))
+			control.setEnabled((on) and (not self.auto.isChecked()))
 
 	def own(self) -> dict[str, object]:
 		"""Les propriétés propres de ce côté, son point et sa position ; une valeur None retire la clé."""
@@ -178,7 +178,7 @@ class FineSettings(QWidget):
 		grid = QGridLayout(self.table)
 		for column, text in enumerate((_("Start"), _("End"), _("Auto check")), start=1):
 			grid.addWidget(QLabel(text), 0, column)
-		names = (_("Playback"), _("Fade"), _("Auto fade"), _("Fade point"), _("Fade position"), _("Fade durations"))
+		names = (_("Playback"), _("Fade"), _("Fade point"), _("Fade position"), _("Fade durations"))
 		for row, text in enumerate(names, start=1):
 			grid.addWidget(QLabel(text), row, 0)
 		for column, side in enumerate(self.sides, start=1):
@@ -186,16 +186,18 @@ class FineSettings(QWidget):
 			durations.addWidget(side.duration, 1)
 			durations.addWidget(side.shown)
 			grid.addWidget(side.silence, 1, column)
-			grid.addWidget(side.fade, 2, column)
-			grid.addWidget(side.auto, 3, column)
-			grid.addWidget(side.point, 4, column)
-			grid.addWidget(side.position, 5, column)
-			grid.addLayout(durations, 6, column)
+			fade = QHBoxLayout()
+			fade.addWidget(side.fade)
+			fade.addWidget(side.auto)
+			grid.addLayout(fade, 2, column)
+			grid.addWidget(side.point, 3, column)
+			grid.addWidget(side.position, 4, column)
+			grid.addLayout(durations, 5, column)
 		for row, text, action in (
 			(1, _("Auto values"), self._auto_playback),
-			(4, _("Auto values"), self._auto_points),
-			(5, _("Default values"), self._default_positions),
-			(6, _("Default values"), self._default_durations),
+			(3, _("Auto values"), self._auto_points),
+			(4, _("Default values"), self._default_positions),
+			(5, _("Default values"), self._default_durations),
 		):
 			button = QPushButton(text)
 			button.clicked.connect(action)
@@ -350,6 +352,8 @@ class FineSettings(QWidget):
 		wanted = self._defects.output
 		if name == "fade_in":
 			side, wanted = self.sides[0], self._defects.entry
+		if not side.point.isEnabled():
+			return
 		advance = ADVANCE[side.position.currentData() or wanted]
 		point = position - side.seconds() * (1 - advance)
 		if not side.entry:

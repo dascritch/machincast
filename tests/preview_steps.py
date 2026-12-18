@@ -40,6 +40,10 @@ SIGNALS = {
 """Les signaux de test du port de monitoring de la sortie factice."""
 
 
+STATE_TEXTS = {"stopped": "À l'arrêt", "playing": "En lecture", "paused": "En pause"}
+"""Ce que dit chaque état du lecteur de la pré-écoute : la fenêtre ne l'affiche plus, ses commandes le montrent."""
+
+
 def preview_window(interface: Context) -> PreviewWindow:
 	opened = window(interface).preview
 	assert opened is not None, "aucune fenêtre de pré-écoute"
@@ -160,7 +164,10 @@ def state(interface: Context, qtbot: QtBot, soon: str | None, state: str, time: 
 	def reached() -> None:
 		"""À l'expiration du délai, l'échec dit ce que montrait la fenêtre
 		(https://github.com/dascritch/machincast/issues/504)."""
-		shown = (ui.state.text(), ui.time.text(), ui.message.text())
+		player = preview_window(interface).player
+		shown = (STATE_TEXTS[player.state], ui.time.text(), ui.message.text())
+		if player.source is None:
+			shown = ("Aucun sonore", ui.time.text(), ui.message.text())
 		assert (shown[0] == state) and ((time is None) or (shown[1] == time)), shown
 
 	if soon is not None:
