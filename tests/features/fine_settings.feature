@@ -201,3 +201,28 @@ Fonctionnalité: Paramètres fins de lecture dans la pré-écoute
 		Et la souris quitte le tableau des paramètres fins
 		Quand le focus revient sur la fenêtre principale
 		Alors la fiche du sonore « Respiration » montre un début détecté de 0,8 s
+
+	# https://github.com/dascritch/machincast/issues/939
+	Scénario: Une ré-analyse du sonore grise le tableau et verrouille les curseurs, avec une pastille, jusqu'à la fin de l'audit
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Respiration »
+		Et je clique sur « Pré-écoute… »
+		Et je déplie le tableau des paramètres fins
+		Et je règle le silence de début du tableau des paramètres fins à 0,8 s
+		Et la souris quitte le tableau des paramètres fins
+		Alors le tableau des paramètres fins n'est pas verrouillé
+		Quand j'appuie sur « Valeurs auto » de la ligne Lecture du tableau des paramètres fins
+		Alors le tableau des paramètres fins est grisé, avec la pastille « Un instant, recalculs en cours »
+		Et les curseurs de la frise de la pré-écoute ne se prennent pas
+		Quand l'audit complet du sonore se termine
+		Alors le tableau des paramètres fins n'est pas verrouillé
+		Et le tableau des paramètres fins montre les silences de 0,5 s et 0,5 s
+		Et les curseurs de la frise de la pré-écoute se prennent
+
+	Scénario: Un appui sur « Valeurs auto » d'une autre ligne ne verrouille rien
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Respiration »
+		Et je clique sur « Pré-écoute… »
+		Et je déplie le tableau des paramètres fins
+		Et j'appuie sur « Valeurs auto » de la ligne Point de fade du tableau des paramètres fins
+		Alors le tableau des paramètres fins n'est pas verrouillé

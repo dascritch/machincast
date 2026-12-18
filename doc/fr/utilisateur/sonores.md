@@ -135,7 +135,7 @@ Si la carte son de la pré-écoute est **Sortie factice**, dans les [préférenc
 
 ![Les paramètres fins de lecture, dépliés sous la frise : le tableau des fondus, la case des silences et les grands crochets rouges des bornes jouées](../captures/preecoute-reglages.png)
 
-  - **Lecture** : le début et la fin détectés, ceux de l'indexeur sauf s'ils sont saisis à la main ; **Valeurs auto** oublie la saisie, et lance la vérification complète du sonore pour les relire.
+  - **Lecture** : le début et la fin détectés, ceux de l'indexeur sauf s'ils sont saisis à la main ; **Valeurs auto** oublie la saisie, et lance la vérification complète du sonore pour les relire. Pendant ce recalcul ([#939](https://github.com/dascritch/machincast/issues/939)), le tableau est grisé, une pastille « Un instant, recalculs en cours » s'affiche au-dessus et les curseurs de la frise ne se prennent plus ; à la fin de l'audit, seules les valeurs de la ligne Lecture ont changé.
   - **Fade** : chaque cellule a deux cases, « Fade-in » ou « Fade-out », et « Auto ». Fade coché, le sonore a un crossfade ; décoché, il n'en a pas (0 seconde), et les cellules dessous sont grisées, la case Auto avec elles.
     Auto coché, le crossfade n'est pas réglé à la main, c'est celui de la banque ou des paramètres du service, et le point, la position et la durée de la colonne sont grisés ; décoché, c'est la durée du curseur de la dernière ligne.
   - **Point de fade** : l'instant autour duquel le fondu se place, depuis le début du fichier pour le fade-in, depuis sa fin pour le fade-out ; par défaut le silence détecté, **Valeurs auto** y revient.

@@ -135,7 +135,7 @@ If the pre-listen sound card is **Dummy output**, in the [preferences](prise-en-
 
 ![The fine playback settings, unfolded under the timeline: the table of the fades, the silences box and the large red brackets of the played bounds](../captures/preecoute-reglages.png)
 
-  - **Playback**: the detected start and end, those of the indexer unless they are typed by hand; **Auto values** forgets the typing, and starts the full check of the sound to read them again.
+  - **Playback**: the detected start and end, those of the indexer unless they are typed by hand; **Auto values** forgets the typing, and starts the full check of the sound to read them again. During this recalculation ([#939](https://github.com/dascritch/machincast/issues/939)), the table is greyed out, a « One moment, recalculations in progress » pill appears above it and the cursors of the timeline can no longer be taken; at the end of the audit, only the values of the Playback row have changed.
   - **Fade**: each cell has two boxes, « Fade in » or « Fade out », and « Auto ». With Fade checked, the sound has a crossfade; unchecked, it has none (0 second), and the cells below are greyed out, the Auto box with them.
     With Auto checked, the crossfade is not set by hand, it is that of the bank or of the service settings, and the point, the position and the duration of the column are greyed out; unchecked, it is the duration of the slider of the last row.
   - **Fade point**: the moment around which the fade is placed, from the start of the file for the fade-in, from its end for the fade-out; by default the detected silence, **Auto values** goes back to it.

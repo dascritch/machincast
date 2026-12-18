@@ -4745,6 +4745,10 @@ msgid "Fine playback settings"
 msgstr "Paramètres fins de lecture"
 
 #: machincast/interface/fine_settings.py
+msgid "One moment, recalculations in progress"
+msgstr "Un instant, recalculs en cours"
+
+#: machincast/interface/fine_settings.py
 msgid "Playback"
 msgstr "Lecture"
 

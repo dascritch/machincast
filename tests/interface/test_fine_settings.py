@@ -11,6 +11,7 @@ import psycopg
 from PySide6.QtCore import QEvent
 from PySide6.QtWidgets import QApplication, QPushButton
 from pytest_bdd import given, parsers, scenarios, then, when
+from pytestqt.qtbot import QtBot
 
 from machincast.interface.fine_settings import FineSettings, Side
 from machincast.interface.sound_card import SoundCard
@@ -382,3 +383,46 @@ def shown_start(interface: Context, title: str) -> float:
 @then(parsers.parse("la fiche du sonore « {title} » montre un début détecté de {value} s"))
 def card_start(interface: Context, title: str, value: str) -> None:
 	assert shown_start(interface, title) == seconds(value)
+
+
+# ─── Ré-analyse du sonore (https://github.com/dascritch/machincast/issues/939) ───
+
+LINES = {"Lecture": 1, "Point de fade": 3}
+
+
+@when(parsers.parse("j'appuie sur « Valeurs auto » de la ligne {line} du tableau des paramètres fins"))
+def press_auto(interface: Context, line: str) -> None:
+	panel(interface).automatics[LINES[line]].click()
+
+
+@when("l'audit complet du sonore se termine")
+def audit_finishes(interface: Context, qtbot: QtBot) -> None:
+	qtbot.waitUntil(lambda: panel(interface).table.isEnabled(), timeout=10000)
+
+
+@then("le tableau des paramètres fins n'est pas verrouillé")
+def not_locked(interface: Context) -> None:
+	fine = panel(interface)
+	assert (fine.table.isEnabled(), fine.buttons.isEnabled(), fine.pill.isHidden()) == (True, True, True)
+
+
+@then(parsers.parse("le tableau des paramètres fins est grisé, avec la pastille « {text} »"))
+def locked(interface: Context, text: str) -> None:
+	fine = panel(interface)
+	assert (fine.table.isEnabled(), fine.buttons.isEnabled(), fine.silences.isEnabled()) == (False, False, False)
+	assert (fine.pill.isHidden(), fine.pill.text()) == (False, text)
+
+
+@then("les curseurs de la frise de la pré-écoute ne se prennent pas")
+def sliders_locked(interface: Context) -> None:
+	timeline = preview_window(interface).timeline
+	assert timeline.sliders
+	for position in timeline.sliders.values():
+		assert timeline.slider_in(timeline.seconds_to_x(position)) is None
+
+
+@then("les curseurs de la frise de la pré-écoute se prennent")
+def sliders_free(interface: Context) -> None:
+	timeline = preview_window(interface).timeline
+	for position in timeline.sliders.values():
+		assert timeline.slider_in(timeline.seconds_to_x(position)) is not None

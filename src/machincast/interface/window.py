@@ -948,6 +948,8 @@ class MainWindow(QMainWindow):
 	def _full_finished_check(self, sound: int, text: str) -> None:
 		"""La barre d'état le dit ; la fiche du sonore, encore ouverte, propose de se rafraîchir."""
 		self.ui.state_bar.showMessage(text)
+		if self.preview is not None:
+			self.preview.finish_audit(sound)
 		for card in self.cards():
 			if (isinstance(card, SoundCard)) and (card.identifier == sound):
 				card.finished_check(text)

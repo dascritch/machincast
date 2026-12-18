@@ -812,6 +812,7 @@ class PreviewWindow(QWidget):
 		self.fine.changed.connect(self._show_plan)
 		self.fine.requested_check.connect(self.requested_check)
 		self.fine.saved.connect(self.saved)
+		self.fine.locked.connect(self._lock_sliders)
 		self.timeline.moved_slider.connect(self.fine.put_slider)
 		self.shape: WaveShape | None = None
 		"""La forme d'onde du fichier, calculée en tâche de fond (https://github.com/dascritch/machincast/issues/224)."""
@@ -900,6 +901,15 @@ class PreviewWindow(QWidget):
 		if self.on_air:
 			self.setWindowTitle(f"{ONGOING}{(public_text) or (display.EMPTY)}")
 			self.ui.source.setText((public_text) or (display.EMPTY))
+
+	def _lock_sliders(self, locked: bool) -> None:  # noqa: FBT001  # signal de Qt : le booléen arrive par sa position
+		"""Pendant la ré-analyse du sonore, la frise montre ses curseurs sans les laisser prendre
+		(https://github.com/dascritch/machincast/issues/939)."""
+		self.timeline.locked = locked
+
+	def finish_audit(self, sound: int) -> None:
+		"""L'audit complet d'un sonore est fini : le tableau relit ses valeurs."""
+		self.fine.finish_audit(sound)
 
 	def _show_plan(self, plan: Plan) -> None:
 		"""La frise suit les réglages fins, même pas encore enregistrés, avec les curseurs de ses fondus."""
