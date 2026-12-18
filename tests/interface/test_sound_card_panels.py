@@ -25,7 +25,7 @@ from machincast.interface import check, preferences
 from machincast.interface.expandable import is_collapsed
 from machincast.interface.sound_card import SoundCard
 from tests.database_fixtures import sample_connection
-from tests.interface_steps import NAME, Connection, Context, window
+from tests.interface_steps import NAME, Context, window
 from tests.waiting import settle
 
 scenarios("sound_card_panels.feature")
