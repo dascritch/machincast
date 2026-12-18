@@ -53,7 +53,7 @@ from pathlib import Path
 
 import psycopg
 from psycopg.rows import TupleRow
-from PySide6.QtCore import QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QCloseEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import QApplication, QLabel, QMainWindow, QMenu, QWidget
 
@@ -268,6 +268,7 @@ class MainWindow(QMainWindow):
 		self.audio = audio
 		"""Sortie de l'antenne et périphérique de pré-écoute (https://github.com/dascritch/machincast/issues/116)."""
 		self.preview: PreviewWindow | None = None
+		self._stale_cards: set[int] = set()
 		self.disk_space: disk_space.DiskSpaceWindow | None = None
 		"""La fenêtre de pré-écoute, une seule pour toute l'interface, créée à sa première demande."""
 		# Pour un rapport de crash (https://github.com/dascritch/machincast/issues/342).
@@ -951,6 +952,20 @@ class MainWindow(QMainWindow):
 			if (isinstance(card, SoundCard)) and (card.identifier == sound):
 				card.finished_check(text)
 
+	def changeEvent(self, event: QEvent) -> None:
+		"""Le focus revient sur la fenêtre principale : les fiches que la pré-écoute a changées se relisent."""
+		super().changeEvent(event)
+		if (event.type() == QEvent.Type.ActivationChange) and (self.isActiveWindow()):
+			self._refresh_stale_cards()
+
+	def _refresh_stale_cards(self) -> None:
+		"""Les fiches de sonore ouvertes dont la pré-écoute a enregistré des réglages se relisent ; une fiche modifiée
+		demande, comme toujours, quoi faire de ses modifications."""
+		stale, self._stale_cards = self._stale_cards, set()
+		for card in self.cards():
+			if (isinstance(card, SoundCard)) and (card.identifier in stale):
+				card.refresh()
+
 	def _rename(self, card: QWidget, title: str) -> None:
 		self.tab_manager.title_tab(self.ui.tabs.indexOf(card), title)
 
@@ -966,6 +981,8 @@ class MainWindow(QMainWindow):
 			self.preview = PreviewWindow(self.connection, self.audio, self.configuration, secrets_key=self.secrets_key)
 			self.preview.changed_listening.connect(self._show_listening)
 			self.preview.requested_check.connect(self._check_sound)
+			self.preview.saved.connect(self._stale_cards.add)
+			self.preview.closed.connect(self._refresh_stale_cards)
 			self.destroyed.connect(self.preview.deleteLater)
 		if (sound is not None) or (not self.preview.isVisible()):
 			self.preview.preview(sound)

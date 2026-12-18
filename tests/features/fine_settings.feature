@@ -180,3 +180,24 @@ Fonctionnalité: Paramètres fins de lecture dans la pré-écoute
 		Alors la partie jouée de la pré-écoute va de 0,0 s à 2,0 s
 		Quand la souris quitte le tableau des paramètres fins
 		Alors le sonore « Respiration » ne retire plus ses silences
+
+	Scénario: La fiche du sonore se met à jour à la fermeture de la pré-écoute
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Respiration »
+		Et je clique sur « Pré-écoute… »
+		Et je déplie le tableau des paramètres fins
+		Et je règle le silence de début du tableau des paramètres fins à 0,8 s
+		Et la souris quitte le tableau des paramètres fins
+		Alors la fiche du sonore « Respiration » montre encore un début détecté de 0,5 s
+		Quand je ferme la fenêtre de pré-écoute
+		Alors la fiche du sonore « Respiration » montre un début détecté de 0,8 s
+
+	Scénario: La fiche du sonore se met à jour quand le focus revient sur la fenêtre principale
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Respiration »
+		Et je clique sur « Pré-écoute… »
+		Et je déplie le tableau des paramètres fins
+		Et je règle le silence de début du tableau des paramètres fins à 0,8 s
+		Et la souris quitte le tableau des paramètres fins
+		Quand le focus revient sur la fenêtre principale
+		Alors la fiche du sonore « Respiration » montre un début détecté de 0,8 s

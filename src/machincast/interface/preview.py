@@ -766,6 +766,12 @@ class PreviewWindow(QWidget):
 	"""L'écoute de l'antenne commence (vrai) ou cesse (faux) : lecture lancée, arrêtée, fenêtre fermée ou autre
 	sonore (https://github.com/dascritch/machincast/issues/256)."""
 
+	saved = Signal(int)
+	"""Le tableau des réglages fins a écrit ceux de ce sonore : sa fiche ouverte est périmée."""
+
+	closed = Signal()
+	"""La fenêtre se ferme, ses réglages enregistrés."""
+
 	requested_check = Signal(int)
 	"""Le tableau des réglages fins demande la vérification complète du sonore, pour que sa lecture revienne aux
 	silences que mesure l'indexeur (https://github.com/dascritch/machincast/issues/823)."""
@@ -805,6 +811,7 @@ class PreviewWindow(QWidget):
 		self.ui.arrangement.insertWidget(self.ui.arrangement.indexOf(self.ui.timeline_area) + 1, self.fine)
 		self.fine.changed.connect(self._show_plan)
 		self.fine.requested_check.connect(self.requested_check)
+		self.fine.saved.connect(self.saved)
 		self.timeline.moved_slider.connect(self.fine.put_slider)
 		self.shape: WaveShape | None = None
 		"""La forme d'onde du fichier, calculée en tâche de fond (https://github.com/dascritch/machincast/issues/224)."""
@@ -946,6 +953,7 @@ class PreviewWindow(QWidget):
 		READING millisecondes, au détriment du VU-mètre de l'onglet Antenne
 		(https://github.com/dascritch/machincast/issues/627)."""
 		self.fine.save_changes()
+		self.closed.emit()
 		self._halt_shape()
 		self.player.halt()
 		self._refresh()

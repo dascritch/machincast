@@ -149,6 +149,8 @@ class FineSettings(QWidget):
 
 	changed = Signal(object)
 	"""Le plan que ces réglages donnent au fichier, même pas encore enregistrés."""
+	saved = Signal(int)
+	"""Le tableau vient d'écrire des réglages dans la base, pour ce sonore : sa fiche, si elle est ouverte, est périmée."""
 	requested_check = Signal(int)
 	"""La lecture revient aux valeurs de l'indexeur : la vérification complète du sonore doit les relire."""
 
@@ -424,6 +426,7 @@ class FineSettings(QWidget):
 			kept = list(dict.fromkeys([*edited, *(field for field in changed if field != "silence_detection")]))
 			queries.update_fields(self.connection, self.sound, list(changed), list(changed.values()), {}, kept)
 			queries.write_properties(self.connection, self.sound, own)
+		self.saved.emit(self.sound)
 		self._row = self._fetch()
 
 	def _changed(self, row: Row) -> dict[str, object]:

@@ -13,6 +13,7 @@ from PySide6.QtWidgets import QApplication, QPushButton
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast.interface.fine_settings import FineSettings, Side
+from machincast.interface.sound_card import SoundCard
 from tests.interface_steps import NAME, Context
 from tests.preview_steps import preview_window
 from tests.sounds import SOUND_FILES
@@ -354,3 +355,30 @@ def untick_silences(interface: Context, label: str) -> None:
 def no_more_silences(empty_database: Connection, title: str) -> None:
 	line = empty_database.execute("SELECT silence_detection FROM sounds WHERE title = %s", (title,)).fetchone()
 	assert line == (False,)
+
+
+@when(parsers.parse("je règle le silence de début du tableau des paramètres fins à {value} s"))
+def set_start_silence(interface: Context, value: str) -> None:
+	panel(interface).sides[0].silence.setValue(seconds(value))
+
+
+@when("le focus revient sur la fenêtre principale")
+def focus_back(interface: Context) -> None:
+	assert interface.window is not None
+	interface.window.activateWindow()
+	QApplication.processEvents()
+	QApplication.sendEvent(interface.window, QEvent(QEvent.Type.ActivationChange))
+
+
+def shown_start(interface: Context, title: str) -> float:
+	assert interface.window is not None
+	card = interface.window.ui.tabs.currentWidget()
+	assert isinstance(card, SoundCard)
+	assert card.ui.title.text() == title
+	return seconds(card.ui.detected_start.text().removesuffix(" s"))
+
+
+@then(parsers.parse("la fiche du sonore « {title} » montre encore un début détecté de {value} s"))
+@then(parsers.parse("la fiche du sonore « {title} » montre un début détecté de {value} s"))
+def card_start(interface: Context, title: str, value: str) -> None:
+	assert shown_start(interface, title) == seconds(value)
