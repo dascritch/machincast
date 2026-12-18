@@ -175,7 +175,7 @@ class FineSettings(QWidget):
 		self.silences.toggled.connect(self._refresh)
 		self.silences.hide()
 		self._banked = False
-		self._waiting: int | None = None
+		self._waiting: set[int] = set()
 		"""Le sonore dont l'audit complet est en cours."""
 		self.pill = QLabel(_("One moment, recalculations in progress"))
 		self.pill.setStyleSheet(PILL)
@@ -239,7 +239,6 @@ class FineSettings(QWidget):
 		self.silences.setVisible(unfolded)
 		self.table.setVisible(unfolded)
 		self.buttons.setVisible(unfolded)
-		self._show_lock()
 
 	def _follow(self, side: Side) -> None:
 		"""Un changement de commande met à jour ce qui est grisé, puis la frise."""
@@ -262,10 +261,7 @@ class FineSettings(QWidget):
 		self._baseline = self._row
 		self.setEnabled(self._row is not None)
 		self.header.setEnabled(self._row is not None)
-		if self._row is not None:
-			self._fill(self._row)
-			self._refresh()
-		self._show_lock()
+		self._show_row()
 
 	def _revert(self) -> None:
 		"""Les réglages que le sonore avait à l'ouverture de la pré-écoute : enregistrés quand la souris quitte le tableau."""
@@ -384,17 +380,21 @@ class FineSettings(QWidget):
 			return
 		with self.connection.transaction():
 			queries.forget_edited(self.connection, self.sound, ["detected_start", "detected_end"])
-		self._waiting = self.sound
+		self._waiting.add(self.sound)
 		self._show_lock()
 		self.requested_check.emit(self.sound)
 
 	def finish_audit(self, sound: int) -> None:
 		"""L'audit complet de ce sonore est fini : le tableau relit la base, où seules ont changé les valeurs de la ligne
 		Lecture, et se déverrouille (https://github.com/dascritch/machincast/issues/939)."""
-		if sound != self._waiting:
+		if sound not in self._waiting:
 			return
-		self._waiting = None
+		self._waiting.discard(sound)
 		self._row = self._fetch()
+		self._show_row()
+
+	def _show_row(self) -> None:
+		"""Les commandes montrent la ligne du sonore, la frise suit, et le verrou de son audit se met à jour."""
 		if self._row is not None:
 			self._fill(self._row)
 			self._refresh()
@@ -402,10 +402,11 @@ class FineSettings(QWidget):
 
 	def _show_lock(self) -> None:
 		"""Grise les réglages de lecture et montre la pastille tant que l'audit du sonore montré est en cours."""
-		waiting = (self.sound is not None) and (self.sound == self._waiting)
-		for part in (self.table, self.buttons, self.silences):
-			part.setEnabled(not waiting)
-		self.pill.setVisible((waiting) and (self.header.isChecked()))
+		waiting = self.sound in self._waiting
+		self.table.setEnabled(not waiting)
+		self.buttons.setEnabled(not waiting)
+		self.silences.setEnabled(not waiting)
+		self.pill.setVisible(waiting)
 		self.locked.emit(waiting)
 
 	def _auto_points(self) -> None:

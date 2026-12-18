@@ -907,10 +907,6 @@ class PreviewWindow(QWidget):
 		(https://github.com/dascritch/machincast/issues/939)."""
 		self.timeline.locked = locked
 
-	def finish_audit(self, sound: int) -> None:
-		"""L'audit complet d'un sonore est fini : le tableau relit ses valeurs."""
-		self.fine.finish_audit(sound)
-
 	def _show_plan(self, plan: Plan) -> None:
 		"""La frise suit les réglages fins, même pas encore enregistrés, avec les curseurs de ses fondus."""
 		self.timeline.display(plan, plan.duration)

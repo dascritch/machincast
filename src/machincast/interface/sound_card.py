@@ -336,10 +336,13 @@ class SoundCard(Card):
 		for choice in (self.ui.state, self.ui.hiding, self.ui.feed, self.ui.fallback):
 			choice.currentIndexChanged.connect(self._modify)
 		self.ui.playback_max.valueChanged.connect(self._modify)
-		for box, slider in (
+		controls: tuple[tuple[QCheckBox, Any], ...] = (
 			(self.ui.has_start_crossfade, self.ui.start_crossfade),
 			(self.ui.has_end_crossfade, self.ui.end_crossfade),
-		):
+			(self.ui.has_fade_in_point, self.ui.fade_in_point),
+			(self.ui.has_fade_out_point, self.ui.fade_out_point),
+		)
+		for box, slider in controls:
 			slider.valueChanged.connect(self._modify)
 			slider.valueChanged.connect(self._refresh_timeline)
 			box.toggled.connect(slider.setEnabled)
@@ -355,15 +358,6 @@ class SoundCard(Card):
 		self.ui.has_peak_limit.toggled.connect(self._refresh_timeline)
 		self.ui.peak_limit.valueChanged.connect(self._refresh_timeline)
 		self.ui.peak_limit.valueChanged.connect(self._modify)
-		for point_box, point_field in (
-			(self.ui.has_fade_in_point, self.ui.fade_in_point),
-			(self.ui.has_fade_out_point, self.ui.fade_out_point),
-		):
-			point_box.toggled.connect(point_field.setEnabled)
-			point_box.toggled.connect(self._modify)
-			point_box.toggled.connect(self._refresh_timeline)
-			point_field.valueChanged.connect(self._modify)
-			point_field.valueChanged.connect(self._refresh_timeline)
 		# Détection de silence (https://github.com/dascritch/machincast/issues/146) : un silence décoché n'est pas
 		# détecté.
 		self.ui.detection_silences.toggled.connect(self._modify)
@@ -459,24 +453,24 @@ class SoundCard(Card):
 		if self._duration is None:
 			return
 		if name in FADE_POINTS:
-			self._put_fade_point(name, position)
+			self._put_fade_point(name, position, self._duration.total_seconds())
 			return
 		if name == "start":
 			self.ui.detected_start.setValue(position)
 			return
 		self.ui.detected_end.setValue(self._duration.total_seconds() - position)
 
-	def _put_fade_point(self, name: str, position: float) -> None:
+	def _put_fade_point(self, name: str, position: float, duration: float) -> None:
 		"""Un curseur de fade glissé règle le point propre de son fondu : la fin du fade-in, le début du fade-out, à cette
 		position du fichier, selon la position du fondu (https://github.com/dascritch/machincast/issues/937)."""
 		plan = self.timeline.plan
-		assert (plan is not None) and (self._duration is not None)
+		assert plan is not None
 		box, field = getattr(self.ui, f"has_{name}_point"), getattr(self.ui, f"{name}_point")
-		entry = name == "fade_in"
-		seconds, where = plan.start_crossfade, plan.entry_position
-		if not entry:
-			seconds, where = plan.end_crossfade, plan.output_position
-		field.setValue(fade_point(position, seconds, where, entry=entry, duration=self._duration.total_seconds()))
+		seconds, where = {
+			"fade_in": (plan.start_crossfade, plan.entry_position),
+			"fade_out": (plan.end_crossfade, plan.output_position),
+		}[name]
+		field.setValue(fade_point(position, seconds, where, entry=name == "fade_in", duration=duration))
 		box.setChecked(True)
 
 	def _bound_silences(self) -> None:
@@ -683,10 +677,8 @@ class SoundCard(Card):
 	def _show_points(self, properties: dict[str, Any]) -> None:
 		"""Les points propres des fondus (https://github.com/dascritch/machincast/issues/937) ; décoché sans point."""
 		for key, name in ((POINT_ENTRY_KEY, "fade_in"), (POINT_OUTPUT_KEY, "fade_out")):
-			point = properties.get(key)
-			getattr(self.ui, f"has_{name}_point").setChecked(point is not None)
-			if point is not None:
-				getattr(self.ui, f"{name}_point").setValue(float(point))
+			getattr(self.ui, f"has_{name}_point").setChecked(key in properties)
+			getattr(self.ui, f"{name}_point").setValue(float(properties.get(key, 0.0)))
 
 	def _chosen_points(self) -> dict[str, float | None]:
 		"""Les points propres des fondus, tels que la fiche les montre ; None : le silence détecté."""
