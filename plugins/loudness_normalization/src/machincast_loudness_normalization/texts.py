@@ -68,6 +68,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 			"Cochée, elle remplace le réglage du plugin pour les sonores que fournit cette banque"
 		),
 		"The settings cannot be saved: {error}": "Les réglages ne peuvent être enregistrés : {error}",
+		"The gains cannot be updated: {error}": "Les gains ne peuvent être mis à jour : {error}",
 		"Saved. Restart the broadcast and the indexing for them to take these settings.": (
 			"Enregistré. Relancez la diffusion et l'indexation pour qu'elles prennent ces réglages."
 		),

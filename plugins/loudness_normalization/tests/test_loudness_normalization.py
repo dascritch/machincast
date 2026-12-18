@@ -206,7 +206,7 @@ def loaded_in_indexer(context: Context, test_database: None) -> None:
 
 
 @given("le plugin de la normalisation du niveau, chargé dans Machin interface")
-def loaded_in_interface(context: Context, tmp_path: Path) -> None:
+def loaded_in_interface(context: Context, tmp_path: Path, test_database: None) -> None:
 	context.path = tmp_path / "machincast.toml"
 	context.path.write_text(CONFIGURATION, encoding="utf-8")
 	_register(_Plugin("Machin_interface", context.settings, path=context.path))
@@ -224,10 +224,21 @@ def register(context: Context, executable: str) -> None:
 def detailed(empty_database: Connection, context: Context) -> None:
 	"""Ce que Machin indexer notifie aux plugins une fois le sonore audité, sa mesure comprise."""
 	assert context.sound is not None
-	line = empty_database.execute("SELECT properties FROM sounds WHERE id = %s", (context.sound,)).fetchone()
+	_notify(empty_database, context.sound, str(context.location))
+
+
+@when(parsers.parse("l'audit complet de Machin indexer mesure « {location} »"))
+def detailed_named(empty_database: Connection, location: str) -> None:
+	line = empty_database.execute("SELECT id FROM sounds WHERE location = %s", (location,)).fetchone()
+	assert line is not None
+	_notify(empty_database, int(str(line[0])), location)
+
+
+def _notify(connection: Connection, sound: int, location: str) -> None:
+	line = connection.execute("SELECT properties FROM sounds WHERE id = %s", (sound,)).fetchone()
 	assert line is not None
 	assert isinstance(line[0], dict)
-	data = {"sound": context.sound, "location": context.location, "audited": True, "loudness": line[0]["loudness"]}
+	data = {"sound": sound, "location": location, "audited": True, "loudness": line[0]["loudness"]}
 	plugins.active().points.collect("indexer.sound_detailed", data)
 
 
@@ -409,6 +420,13 @@ def journal(caplog: pytest.LogCaptureFixture, text: str) -> None:
 @then("le gain répondu pour un sonore de sonie -17 est nul")
 def no_gain() -> None:
 	assert sound_gain(Current())({"properties": {"loudness": {"integrated": -17.0, "peak": -3.0}}}) is None
+
+
+@then(parsers.parse("les propriétés du sonore « {location} » sont {expected}"))
+def stored_named(empty_database: Connection, location: str, expected: str) -> None:
+	line = empty_database.execute("SELECT properties FROM sounds WHERE location = %s", (location,)).fetchone()
+	assert line is not None
+	assert line[0] == json.loads(expected)
 
 
 @then(parsers.parse("ses propriétés sont {expected}"))

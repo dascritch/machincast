@@ -96,6 +96,23 @@ Fonctionnalité: Un crossfade ne recouvre pas un pic de dynamique
 			| un seuil propre de -6 dB  | le seuil par défaut                 | 2 secondes | 0 %    |
 			| un seuil propre de -12 dB | un seuil de configuration de -6 dB  | 0 seconde  | 100 %  |
 
+	Plan du scénario: Le seuil se compte après le gain que le plugin de normalisation applique au sonore
+		Le gain appliqué est rangé par le plugin dans les propriétés du sonore (properties → applied_gain, en dB) ; la crête
+		jouée est la crête mesurée plus ce gain, comparée au seuil. Le seuil est celui par défaut, de −10 dB.
+
+		Étant donné <gain>
+		Et son premier pic à 0 seconde, à <crete> dB
+		Quand la diffusion lit ses paramètres de lecture
+		Alors la lecture a un fade-in de <fade> qui part de <volume> du volume
+
+		Exemples:
+			| gain                         | crete | fade       | volume |
+			| aucun gain appliqué          | -14   | 2 secondes | 0 %    |
+			| un gain appliqué de 6 dB     | -14   | 0 seconde  | 100 %  |
+			| un gain appliqué de -6 dB    | -8    | 2 secondes | 0 %    |
+			| un gain appliqué de 4 dB     | -14   | 2 secondes | 0 %    |
+			| un gain appliqué de 4,5 dB   | -14   | 0 seconde  | 100 %  |
+
 	Scénario: Une crête exactement au seuil n'est pas un pic
 		Étant donné son premier pic à 0 seconde, à -10 dB
 		Quand la diffusion lit ses paramètres de lecture

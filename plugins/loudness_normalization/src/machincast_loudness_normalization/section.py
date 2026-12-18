@@ -14,7 +14,7 @@ from PySide6.QtWidgets import QBoxLayout, QCheckBox, QFormLayout, QGroupBox, QLa
 from machincast.interface import expandable
 from machincast.interface.card import CardSection
 from machincast.interface.sound_card import EXPANDED_PANELS, SoundCard
-from machincast_loudness_normalization import queries
+from machincast_loudness_normalization import gain, queries
 from machincast_loudness_normalization.gain import signed
 from machincast_loudness_normalization.rule import (
 	MANUAL,
@@ -163,6 +163,7 @@ class LevelSection(CardSection):
 
 	def write(self, identifier: int) -> None:
 		queries.write_manual(self.connection, identifier, round(self.chosen(), 1))
+		gain.store(self.connection, self.current.settings, identifier)
 
 
 def _below_file(card: SoundCard, group: QGroupBox) -> None:

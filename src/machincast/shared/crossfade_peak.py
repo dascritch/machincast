@@ -4,8 +4,10 @@ L'audit complet range la crête de chacune des dix secondes qui suivent le silen
 silence de la fin, sous properties → loudness (start_peaks et start_from, end_peaks et end_from, en dBFS,
 machincast.indexer.loudness). Le premier pic est la première de ces secondes dont la crête dépasse le seuil : le fade-in
 finit avant lui, et le fade-out commence après le dernier, sans changer de durée (machincast.shared.fades.put). Le seuil
-est celui du sonore (properties → crossfade_peak_limit), sinon celui de la configuration (crossfades.peak_limit). Un
-sonore dont la crête n'est pas mesurée n'a pas de pic. Une banque ne règle que son fade-in et son fade-out, chacun par
+est celui du sonore (properties → crossfade_peak_limit), sinon celui de la configuration (crossfades.peak_limit). La
+crête jouée est la crête mesurée plus le gain que le plugin de normalisation du niveau range dans les propriétés du
+sonore (properties → applied_gain, en dB) : le seuil se compte après ce gain. Un sonore dont la crête n'est pas mesurée
+n'a pas de pic. Une banque ne règle que son fade-in et son fade-out, chacun par
 une règle (properties → fade_in_rule et fade_out_rule) : « force » ignore les pics, « forbid » supprime le crossfade, et
 sans règle le sonore et la configuration décident.
 """
@@ -17,6 +19,8 @@ from typing import Any
 
 LIMIT_KEY = "crossfade_peak_limit"
 """La clé du seuil, dans les propriétés d'un sonore, en dBFS."""
+GAIN_KEY = "applied_gain"
+"""La clé du gain appliqué au sonore, dans ses propriétés, en dB : un plugin la range, le seuil se compte après lui."""
 ENTRY_RULE_KEY = "fade_in_rule"
 OUTPUT_RULE_KEY = "fade_out_rule"
 """Les clés de la règle d'une banque pour son fade-in et son fade-out, dans ses propriétés."""
@@ -32,6 +36,11 @@ def limit(sound: Mapping[str, Any], default: float) -> float:
 	if own is None:
 		return default
 	return float(own)
+
+
+def _gain(properties: Mapping[str, Any]) -> float:
+	"""Le gain appliqué au sonore, en dB ; 0 sans plugin qui le range."""
+	return float(properties.get(GAIN_KEY) or 0.0)
 
 
 def _peak(peaks: list[float | None] | None, level: float, origin: float | None) -> timedelta | None:
@@ -69,7 +78,7 @@ def limited(
 	de la configuration ; sound et bank sont les propriétés lues en base, ou None sans banque."""
 	properties = (sound) or ({})
 	rules = (bank) or ({})
-	level = limit(properties, default)
+	level = limit(properties, default) - _gain(properties)
 	loudness = properties.get("loudness") or {}
 	entry_rule, output_rule = rules.get(ENTRY_RULE_KEY), rules.get(OUTPUT_RULE_KEY)
 	first = last = None
