@@ -201,12 +201,13 @@ def service_changed(before: Settings, after: Settings) -> bool:
 	(https://github.com/dascritch/machincast/issues/587), la langue des services
 	(https://github.com/dascritch/machincast/issues/855)."""
 	first, second = before.crossfades, after.crossfades
-	crossfades = (first.start, first.end, first.maximum, first.entry, first.output) != (
+	crossfades = (first.start, first.end, first.maximum, first.entry, first.output, first.peak_limit) != (
 		second.start,
 		second.end,
 		second.maximum,
 		second.entry,
 		second.output,
+		second.peak_limit,
 	)
 	output = (after.output is not None) and (after.output != before.output)
 	return (
@@ -572,6 +573,7 @@ def write(path: Path, settings: Settings) -> None:
 	section["maximum"] = _seconds(crossfades.maximum)
 	section["fade_in_position"] = crossfades.entry
 	section["fade_out_position"] = crossfades.output
+	section["peak_limit"] = _count(crossfades.peak_limit)
 	write_audio(document, settings.output, settings.on_air, settings.preview)
 	write_inputs(document, settings.inputs)
 
@@ -675,6 +677,8 @@ class PreferencesWindow(QDialog):
 			ui.granularity.addItem(text, value)
 		ui.granularity.setCurrentIndex(ui.granularity.findData(settings.granularity))
 		self._granularity()
+		ui.peak_limit.setLocale(NUMBERS)
+		ui.peak_limit.setValue(settings.peak_limit)
 		ui.maximum.setValue(settings.maximum.total_seconds())
 		self._maximum()
 		for box, field, duration in ((ui.has_start, ui.start, settings.start), (ui.has_end, ui.end, settings.end)):
@@ -942,6 +946,7 @@ class PreferencesWindow(QDialog):
 		for row in (1, 2, 3):
 			ui.crossfades_form.setRowVisible(row, False)
 		ui.position_group.setVisible(False)
+		ui.peak_group.setVisible(False)
 		ui.explanation.setVisible(False)
 		ui.dead_air_group.setVisible(False)
 		ui.pages.setTabText(ui.pages.indexOf(ui.page_crossfades), _("Crossfades and silences"))
@@ -1053,7 +1058,13 @@ class PreferencesWindow(QDialog):
 			durations.append(duration)
 		entry, output = self._positions()
 		crossfades = Crossfades(
-			durations[0], durations[1], timedelta(seconds=ui.maximum.value()), self._chosen(), entry, output
+			durations[0],
+			durations[1],
+			timedelta(seconds=ui.maximum.value()),
+			self._chosen(),
+			entry,
+			output,
+			round(ui.peak_limit.value(), 1),
 		)
 		return Settings(
 			crossfades,

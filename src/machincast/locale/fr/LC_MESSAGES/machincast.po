@@ -11071,6 +11071,23 @@ msgstr ""
 "fin, retirés à l'antenne, avec les crossfades par défaut saisis"
 
 #: machincast/interface/ui/preferences.ui
+msgid "Peak and crossfades"
+msgstr "Crête et crossfades"
+
+#: machincast/interface/ui/preferences.ui
+msgid "Peak &limit"
+msgstr "Seuil de &crête"
+
+#: machincast/interface/ui/preferences.ui
+msgid ""
+"Peak level above which a sound in its crossfade zone has no crossfade on "
+"that side; 0 dB is the full scale. A bank, or a sound, can choose its own."
+msgstr ""
+"Niveau de crête au-delà duquel un sonore, dans la zone de son crossfade, "
+"n'a pas de crossfade de ce côté ; 0 dB est la pleine échelle. Une banque, "
+"ou un sonore, peut choisir le sien."
+
+#: machincast/interface/ui/preferences.ui
 msgid "Silence detection"
 msgstr "Détection de silence"
 

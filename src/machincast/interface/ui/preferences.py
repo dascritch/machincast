@@ -126,6 +126,29 @@ class Ui_PreferencesWindow(object):
 
         self.crossfades_layout.addWidget(self.position_group)
 
+        self.peak_group = QGroupBox(self.page_crossfades)
+        self.peak_group.setObjectName(u"peak_group")
+        self.peak_form = QFormLayout(self.peak_group)
+        self.peak_form.setObjectName(u"peak_form")
+        self.peak_limit_caption = QLabel(self.peak_group)
+        self.peak_limit_caption.setObjectName(u"peak_limit_caption")
+
+        self.peak_form.setWidget(0, QFormLayout.ItemRole.LabelRole, self.peak_limit_caption)
+
+        self.peak_limit = QDoubleSpinBox(self.peak_group)
+        self.peak_limit.setObjectName(u"peak_limit")
+        self.peak_limit.setSuffix(u" dB")
+        self.peak_limit.setDecimals(1)
+        self.peak_limit.setMinimum(-100.000000000000000)
+        self.peak_limit.setMaximum(0.000000000000000)
+        self.peak_limit.setSingleStep(1.000000000000000)
+        self.peak_limit.setValue(-10.000000000000000)
+
+        self.peak_form.setWidget(0, QFormLayout.ItemRole.FieldRole, self.peak_limit)
+
+
+        self.crossfades_layout.addWidget(self.peak_group)
+
         self.silence_group = QGroupBox(self.page_crossfades)
         self.silence_group.setObjectName(u"silence_group")
         self.silence_form = QFormLayout(self.silence_group)
@@ -636,6 +659,7 @@ class Ui_PreferencesWindow(object):
         self.maximum_caption.setBuddy(self.maximum)
         self.entry_position_caption.setBuddy(self.entry_position)
         self.output_position_caption.setBuddy(self.output_position)
+        self.peak_limit_caption.setBuddy(self.peak_limit)
         self.silence_threshold_caption.setBuddy(self.silence_threshold)
         self.table_rows_caption.setBuddy(self.table_rows)
         self.notes_caption.setBuddy(self.notes)
@@ -685,6 +709,11 @@ class Ui_PreferencesWindow(object):
         self.place_demonstration.setToolTip(QCoreApplication.translate("PreferencesWindow", u"Demonstration: a sound of 30 s, with silences of 3 s at the start and 4 s at the end, removed on air, with the default crossfades entered", None))
 #endif // QT_CONFIG(tooltip)
         self.demonstration_legend.setText("")
+        self.peak_group.setTitle(QCoreApplication.translate("PreferencesWindow", u"Peak and crossfades", None))
+        self.peak_limit_caption.setText(QCoreApplication.translate("PreferencesWindow", u"Peak &limit", None))
+#if QT_CONFIG(tooltip)
+        self.peak_limit.setToolTip(QCoreApplication.translate("PreferencesWindow", u"Peak level above which a sound in its crossfade zone has no crossfade on that side; 0 dB is the full scale. A bank, or a sound, can choose its own.", None))
+#endif // QT_CONFIG(tooltip)
         self.silence_group.setTitle(QCoreApplication.translate("PreferencesWindow", u"Silence detection", None))
         self.silence_threshold_caption.setText(QCoreApplication.translate("PreferencesWindow", u"&Silence threshold", None))
 #if QT_CONFIG(tooltip)

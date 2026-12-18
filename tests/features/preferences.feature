@@ -356,6 +356,28 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Et le fichier de configuration contient la ligne « fade_out_position = "ends" »
 		Et le fichier de configuration donne les positions des fondus : fade-in « ongoing », fade-out « ends »
 
+	Scénario: La page « Crossfades » montre le seuil de pic des crossfades, et donne celui qui est saisi
+		https://github.com/dascritch/machincast/issues/823
+		Quand la fenêtre des préférences s'ouvre sur le seuil de pic des crossfades -10 dB
+		Alors elle montre le seuil de pic « -10,0 dB », réglable de -100,0 à 0,0 dB
+		Et le champ « peak_limit » est à la page « Crossfades »
+		Quand j'y saisis le seuil de pic -6,5
+		Et j'y clique sur « OK »
+		Alors elle a donné le seuil de pic -6,5 dB
+
+	Scénario: Le seuil de pic enregistré va dans la section [crossfades] du fichier de configuration
+		https://github.com/dascritch/machincast/issues/823
+		Étant donné le seuil de pic des crossfades sera réglé à -6,5 dB
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors le fichier de configuration contient la ligne « peak_limit = -6.5 »
+		Et le fichier de configuration donne le seuil de pic -6,5 dB
+
+	Scénario: Changer le seuil de pic des crossfades redémarre la diffusion
+		https://github.com/dascritch/machincast/issues/823
+		Quand les paramètres du service passent du seuil de pic -10 dB à -6 dB
+		Alors le service est à redémarrer
+
 	Scénario: Une durée par défaut ne dépasse pas le maximum
 		Quand la fenêtre des préférences s'ouvre sur : granularité « tenth », maximum 5 s, début par défaut 4 s, fin par défaut 5 s
 		Et j'y saisis le maximum 3
