@@ -54,6 +54,11 @@ POSITION_CHOICES: tuple[tuple[Position | None, str], ...] = (
 	*((position, LABELS[position]) for position in POSITIONS),
 )
 """Les positions que le tableau propose, la première étant de suivre les paramètres du service."""
+SIDE_TEXTS = {
+	True: (POINT_ENTRY_KEY, ENTRY_KEY, _("from "), _("Fade in")),
+	False: (POINT_OUTPUT_KEY, OUTPUT_KEY, _("to -"), _("Fade out")),
+}
+"""Par côté (True : le début), les clés du point et de la position de ses propriétés, le préfixe du point et le nom du fade."""
 Row = tuple[Any, ...]
 """La ligne de plan d'un sonore (machincast.interface.queries.plan_row)."""
 
@@ -75,14 +80,7 @@ class Side:
 
 	def __init__(self, *, entry: bool) -> None:
 		self.entry = entry
-		self.point_key = POINT_ENTRY_KEY
-		self.position_key = ENTRY_KEY
-		prefix = _("from ")
-		name = _("Fade in")
-		if not entry:
-			self.point_key, self.position_key = POINT_OUTPUT_KEY, OUTPUT_KEY
-			prefix = _("to -")
-			name = _("Fade out")
+		self.point_key, self.position_key, prefix, name = SIDE_TEXTS[entry]
 		self.automatic = 0.0
 		"""Le point sans réglage propre : le silence détecté de ce côté."""
 		self.silence = QDoubleSpinBox()
@@ -272,11 +270,10 @@ class FineSettings(QWidget):
 			(self.sides[1], end, cf, plan.end_crossfade),
 		):
 			side.automatic = _seconds(silence)
-			point = properties.get(side.point_key)
 			side.silence.setValue(_seconds(silence))
 			side.fade.setChecked(fade > 0)
 			side.auto.setChecked(own is None)
-			side.point.setValue(float(point) if point is not None else side.automatic)
+			side.point.setValue(float(properties.get(side.point_key, side.automatic)))
 			side.position.setCurrentIndex(rank_of(POSITION_CHOICES, properties.get(side.position_key)))
 			side.duration.setValue(round(fade * TENTHS))
 		self._filling = False
@@ -348,10 +345,9 @@ class FineSettings(QWidget):
 		position du fichier, selon la position du fade."""
 		if self._row is None:
 			return
-		side = self.sides[1]
-		wanted = self._defects.output
-		if name == "fade_in":
-			side, wanted = self.sides[0], self._defects.entry
+		index = int(name == "fade_out")
+		side = self.sides[index]
+		wanted = (self._defects.entry, self._defects.output)[index]
 		if not side.point.isEnabled():
 			return
 		advance = ADVANCE[side.position.currentData() or wanted]
@@ -394,13 +390,13 @@ class FineSettings(QWidget):
 		if (self.sound is None) or (self._row is None):
 			return
 		changed = self._changed(self._row)
-		own = self.settings()[4]
 		stored = self._row[12] or {}
-		if (not changed) and (all(stored.get(key) == value for key, value in own.items())):
+		own = {key: value for key, value in self.settings()[4].items() if stored.get(key) != value}
+		if not (changed or own):
 			return
 		with self.connection.transaction():
 			edited = queries.edited_fields(self.connection, self.sound) or []
-			kept = edited + [field for field in changed if field not in edited]
+			kept = list(dict.fromkeys([*edited, *changed]))
 			queries.update_fields(self.connection, self.sound, list(changed), list(changed.values()), {}, kept)
 			queries.write_properties(self.connection, self.sound, own)
 		self._row = self._fetch()
