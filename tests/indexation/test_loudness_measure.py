@@ -92,7 +92,20 @@ def two_pieces(tmp_path: Path, first: str, loud: str, second: str, soft: str, ra
 	return _write(tmp_path / "son.wav", pieces, 1, int(rate))
 
 
+@given(
+	parsers.re(
+		r"un fichier wav fait de (?P<first>\d+) secondes à (?P<one>-?\d+) dBFS, puis (?P<middle>\d+) secondes à"
+		r" (?P<two>-?\d+) dBFS, puis (?P<last>\d+) secondes à (?P<three>-?\d+) dBFS, mono, à (?P<rate>\d+) Hz"
+	),
+	target_fixture="file",
+)
+def three_pieces(tmp_path: Path, first: str, one: str, middle: str, two: str, last: str, three: str, rate: str) -> Path:
+	pieces = [(float(first), float(one)), (float(middle), float(two)), (float(last), float(three))]
+	return _write(tmp_path / "son.wav", pieces, 1, int(rate))
+
+
 @given(parsers.parse("ses propriétés {properties}"))
+@when(parsers.parse("ses propriétés deviennent {properties}"))
 def properties(empty_database: Connection, sound: int, properties: str) -> None:
 	empty_database.execute("UPDATE sounds SET properties = %s::jsonb WHERE id = %s", (properties, sound))
 
@@ -128,6 +141,24 @@ def loudness(result: Check, expected: str) -> None:
 def peak(result: Check, expected: str) -> None:
 	_integrated, found = _measured(result)
 	assert found == pytest.approx(float(expected), abs=0.1)
+
+
+def _levels(text: str) -> list[float]:
+	return [float(level) for level in text.split(",")]
+
+
+@then(parsers.re(r"ses crêtes de début sont (?P<expected>[-\d, ]+) dBFS à 0,1 près"))
+def start_peaks(result: Check, expected: str) -> None:
+	assert result.loudness is not None, result
+	assert list(result.loudness.start_peaks) == pytest.approx(_levels(expected), abs=0.1)
+
+
+@then(
+	parsers.re(r"ses crêtes de fin, de la dernière seconde à la première, sont (?P<expected>[-\d, ]+) dBFS à 0,1 près")
+)
+def end_peaks(result: Check, expected: str) -> None:
+	assert result.loudness is not None, result
+	assert list(result.loudness.end_peaks) == pytest.approx(_levels(expected), abs=0.1)
 
 
 @then("il n'a ni sonie intégrée ni crête")

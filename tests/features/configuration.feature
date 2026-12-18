@@ -210,6 +210,20 @@ Fonctionnalité: Fichier de configuration
 		Quand je charge la configuration
 		Alors le fade-in est en cours au début détecté, et le fade-out se termine à la fin détectée
 
+	Scénario: Sans clé, un crossfade est permis tant que la crête du sonore reste sous −10 dB
+		https://github.com/dascritch/machincast/issues/823
+
+		Étant donné une configuration valide sans section "crossfades"
+		Quand je charge la configuration
+		Alors la crête au-delà de laquelle un sonore n'a pas de crossfade est de -10 dB
+
+	Scénario: La section [crossfades] règle la crête au-delà de laquelle un sonore n'a pas de crossfade
+		https://github.com/dascritch/machincast/issues/823
+
+		Étant donné une configuration valide où la clé "crossfades.peak_limit" vaut -6.5
+		Quand je charge la configuration
+		Alors la crête au-delà de laquelle un sonore n'a pas de crossfade est de -6,5 dB
+
 	Plan du scénario: Des réglages de crossfade invalides sont refusés
 		Étant donné une configuration valide où la clé "<cle>" vaut <valeur>
 		Quand je charge la configuration
@@ -226,6 +240,9 @@ Fonctionnalité: Fichier de configuration
 			| crossfades.start       | true       | nombre                     |
 			| crossfades.fade_in_position | "avant" | starts, ongoing, ends       |
 			| crossfades.fade_out_position | 2       | texte                       |
+			| crossfades.peak_limit  | 1          | 0 dB                       |
+			| crossfades.peak_limit  | -101       | -100 dB                    |
+			| crossfades.peak_limit  | "fort"     | nombre                     |
 
 	# ─── Premier jour de la semaine (https://github.com/dascritch/machincast/issues/762) ─────────────────
 
