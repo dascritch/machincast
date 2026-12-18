@@ -28,6 +28,7 @@ import dataclasses
 import logging
 import math
 import re
+import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import timedelta
@@ -86,6 +87,8 @@ MINIMAL_STEP = 0.01
 """Secondes de la plus courte mesure de la forme d'onde, celle des fichiers courts."""
 STEP_WITHOUT_DURATION = 0.05
 """Secondes d'une mesure, quand la durée du fichier n'est pas connue."""
+READ_BUDGET = 0.02
+"""Secondes que la relève des mesures d'une forme d'onde prend au plus à chaque fois : plus long, l'interface semble figée."""
 SPECTRUM_RATE = 48000
 """Hertz d'échantillonnage où se mesure le spectre : sa moitié, 24 kHz, couvre toutes les bandes demandées."""
 SPECTRUM_BANDS = 385
@@ -537,6 +540,9 @@ class WaveShape:
 		self._level: Gst.Element | None = None
 		self._spectrum: Gst.Element | None = None
 		self._piloted: states.Pilot | None = None
+		self.read_budget = READ_BUDGET
+		"""Secondes qu'une relève lit au plus, ce qui reste attendant la suivante
+		(https://github.com/dascritch/machincast/issues/949)."""
 		self._unread = False
 		"""Des mesures reprises du cache que la prochaine relève annoncera."""
 
@@ -595,7 +601,9 @@ class WaveShape:
 		bus = pipeline.get_bus()
 		assert bus is not None
 		new_list = False
-		while (message := bus.pop()) is not None:
+		deadline = time.perf_counter() + self.read_budget
+		# Le décodage poste des mesures aussi vite qu'on les lit : sans budget, la relève ne finirait qu'avec lui.
+		while (time.perf_counter() < deadline) and ((message := bus.pop()) is not None):
 			if message.type == Gst.MessageType.EOS:
 				self.halt()
 				self.finished = True
@@ -1017,12 +1025,7 @@ class Timeline(QWidget):
 		if (drawn is not None) and (drawn[0] == key):
 			return drawn[1]
 		width = max(1, self.width())
-		extent, step = self.extent(), self.shape.step
-		rank = numpy.arange(len(measures) + 1)
-		places = rank * step / extent * width
-		# Une mesure plus large qu'un point en couvre plusieurs : aucune colonne ne reste vide entre deux mesures.
-		left = numpy.minimum(width - 1, places[:-1].astype(int))
-		right = numpy.maximum(left + 1, numpy.minimum(width, numpy.ceil(places[1:]))).astype(int)
+		left, right = self._spans(len(measures))
 		levels = numpy.array(measures)
 		heights = numpy.zeros(width)
 		for offset in range(int((right - left).max())):
@@ -1031,6 +1034,16 @@ class Timeline(QWidget):
 		last = min(width, math.ceil(self.seconds_to_x(self.shape.covered())))
 		self._drawn[kind] = (key, heights[:last].tolist())
 		return self._drawn[kind][1]
+
+	def _spans(self, count: int) -> tuple[numpy.ndarray, numpy.ndarray]:
+		"""Les colonnes de points, de la première à la dernière exclue, que couvre chacune des count mesures : une mesure
+		plus large qu'un point en couvre plusieurs, aucune colonne ne reste vide entre deux mesures."""
+		assert self.shape is not None
+		width = max(1, self.width())
+		places = numpy.arange(count + 1) * self.shape.step / self.extent() * width
+		left = numpy.minimum(width - 1, places[:-1].astype(int))
+		right = numpy.maximum(left + 1, numpy.minimum(width, numpy.ceil(places[1:]))).astype(int)
+		return left, right
 
 	def tint_columns(self, base: QColor) -> list[QColor]:
 		"""La couleur de chaque colonne de points, que le plugin donne d'après le niveau moyen de chaque bande des
@@ -1043,29 +1056,22 @@ class Timeline(QWidget):
 		key = (shape, len(shape.bands), self.width(), self.extent(), base.rgba())
 		if (self._tinted is not None) and (self._tinted[0] == key):
 			return self._tinted[1]
-		count = len(shape.tint.bands)
 		columns = max(1, self.width())
-		sums: list[list[float]] = []
-		for _column in range(columns):
-			sums.append([0.0] * count)
-		measured = [0] * columns
-		for index, levels in enumerate(shape.bands):
-			left = min(columns - 1, int(self.seconds_to_x(index * shape.step)))
-			right = max(left + 1, min(columns, math.ceil(self.seconds_to_x((index + 1) * shape.step))))
-			for column in range(left, right):
-				measured[column] += 1
-				for band, level in enumerate(levels):
-					sums[column][band] += level
+		left, right = self._spans(len(shape.bands))
+		levels = numpy.array(shape.bands)
+		sums = numpy.zeros((columns, len(shape.tint.bands)))
+		measured = numpy.zeros(columns)
+		for offset in range(int((right - left).max())):
+			covered = (left + offset) < right
+			numpy.add.at(sums, (left + offset)[covered], levels[covered])
+			numpy.add.at(measured, (left + offset)[covered], 1)
 		last = min(columns, math.ceil(self.seconds_to_x(shape.covered())))
 		colours: list[QColor] = []
 		try:
 			for column in range(last):
 				colour = base
 				if measured[column] > 0:
-					means = []
-					for total in sums[column]:
-						means.append(total / measured[column])
-					colour = shape.tint.colour(means, base)
+					colour = shape.tint.colour((sums[column] / measured[column]).tolist(), base)
 				colours.append(colour)
 		except Exception:
 			log.exception(_("the tint of the waveform failed: the waveform is drawn in grey"))

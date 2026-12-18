@@ -5,6 +5,7 @@ d'onde, un fichier de test décodé par GStreamer. Ses positions demandées sont
 """
 
 import re
+import time
 from dataclasses import dataclass, field
 from datetime import timedelta
 from pathlib import Path
@@ -16,7 +17,7 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast.configuration import Crossfades
-from machincast.interface.timeline import Plan, Timeline, WaveShape, sound_plan
+from machincast.interface.timeline import Gst, Plan, Timeline, WaveShape, sound_plan
 from tests.categories import HATCHINGS
 from tests.sounds import SOUND_FILES
 
@@ -46,6 +47,11 @@ class Trial:
 	shape: WaveShape | None = None
 	ongoing_to_returned: bool = False
 	mouse: int = 0
+	bus: "EndlessBus | None" = None
+	measured: list[int] = field(default_factory=list)
+	began: float = 0.0
+	took: float = 0.0
+	read_off_result: bool = False
 	"""Où la souris est, en points depuis la gauche de la frise."""
 	"""Le calcul n'était pas fini quand demarrer a rendu la main."""
 
@@ -513,3 +519,67 @@ def drawn_in_chunks(trial: Trial, monkeypatch: pytest.MonkeyPatch) -> None:
 	assert len(firsts) == 1
 	assert firsts[0] >= 150, firsts
 	assert image == expected
+
+
+class EndlessBus:
+	"""Un bus qui reçoit une mesure à chaque lecture, sans jamais se vider : le décodage va plus vite que la relève."""
+
+	def __init__(self, level: Gst.Element) -> None:
+		self.level = level
+		self.read = 0
+
+	def pop(self) -> Gst.Message:
+		self.read += 1
+		return Gst.Message.new_element(self.level, Gst.Structure.new_empty("level"))
+
+
+class EndlessPipeline:
+	def __init__(self, bus: EndlessBus) -> None:
+		self.bus = bus
+
+	def get_bus(self) -> EndlessBus:
+		return self.bus
+
+
+@given("une forme d'onde dont le décodage poste des mesures sans fin")
+def endless_shape(trial: Trial) -> None:
+	Gst.init(None)
+	shape = WaveShape(SOUND_FILES / "silences.flac", None)
+	level = Gst.ElementFactory.make("level", "niveau")
+	assert level is not None
+	trial.bus = EndlessBus(level)
+	shape._level = level
+
+	def measure(_structure: object) -> bool:
+		shape.peaks.append(0.5)
+		shape.means.append(0.25)
+		return True
+
+	shape._measure = measure  # type: ignore[method-assign]
+	shape._pipeline = EndlessPipeline(trial.bus)  # type: ignore[assignment]
+	trial.shape = shape
+
+
+@when(parsers.parse("la forme d'onde est relevée, avec un budget de {milliseconds:d} ms"))
+def read_off_with_budget(trial: Trial, milliseconds: int) -> None:
+	assert trial.shape is not None
+	trial.shape.read_budget = milliseconds / 1000
+	trial.measured = [len(trial.shape.peaks)]
+	trial.began = time.perf_counter()
+	trial.read_off_result = trial.shape.read_off()
+	trial.took = time.perf_counter() - trial.began
+	trial.measured.append(len(trial.shape.peaks))
+
+
+@then("la relève rend la main en moins d'une seconde, avec des mesures lues")
+def read_off_returns(trial: Trial) -> None:
+	assert trial.read_off_result
+	assert trial.took < 1, trial.took
+	assert trial.measured[1] > trial.measured[0] >= 0
+
+
+@then("la relève suivante lit d'autres mesures")
+def read_off_goes_on(trial: Trial) -> None:
+	assert trial.shape is not None
+	assert trial.shape.read_off()
+	assert len(trial.shape.peaks) > trial.measured[1]
