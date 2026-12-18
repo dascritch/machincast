@@ -59,6 +59,9 @@ SIDE_TEXTS = {
 	False: (POINT_OUTPUT_KEY, OUTPUT_KEY, _("to -"), _("Fade out")),
 }
 """Par côté (True : le début), les clés du point et de la position de ses propriétés, le préfixe du point et le nom du fade."""
+ARROWS = {True: Qt.ArrowType.DownArrow, False: Qt.ArrowType.RightArrow}
+EDGES = {"start": (0, 1.0), "end": (1, -1.0)}
+"""Le début et la fin joués : le côté de leur silence, et le sens dont il se compte (depuis le début, ou depuis la fin)."""
 Row = tuple[Any, ...]
 """La ligne de plan d'un sonore (machincast.interface.queries.plan_row)."""
 
@@ -74,12 +77,6 @@ def _seconds(value: object) -> float:
 def _same(first: object, second: object) -> bool:
 	"""Deux colonnes de durée égales au dixième, une durée nulle différant d'une colonne non réglée (None)."""
 	return ((first is None) == (second is None)) and (_seconds(first) == _seconds(second))
-
-
-def _interval(value: object) -> timedelta | None:
-	if isinstance(value, timedelta):
-		return value
-	return None
 
 
 class Side:
@@ -226,9 +223,7 @@ class FineSettings(QWidget):
 		arrangement.addWidget(self.buttons)
 
 	def _unfold(self, unfolded: bool) -> None:  # noqa: FBT001  # signal de Qt : le booléen arrive par sa position
-		self.header.setArrowType(Qt.ArrowType.RightArrow)
-		if unfolded:
-			self.header.setArrowType(Qt.ArrowType.DownArrow)
+		self.header.setArrowType(ARROWS[unfolded])
 		self.silences.setVisible(unfolded)
 		self.table.setVisible(unfolded)
 		self.buttons.setVisible(unfolded)
@@ -305,11 +300,11 @@ class FineSettings(QWidget):
 			properties.update(own)
 		return sound_plan(
 			duration,
-			_interval(start),
-			_interval(end),
+			start,
+			end,
 			detection_silences=self.silences.isChecked() or self._banked,
-			start_crossfade=_interval(cd),
-			end_crossfade=_interval(cf),
+			start_crossfade=cd,
+			end_crossfade=cf,
 			defects=self._defects,
 			audited=bool(audited),
 			properties=(properties, None),
@@ -320,11 +315,11 @@ class FineSettings(QWidget):
 	def _manual(row: Row, settings: Row | None) -> tuple[bool, bool]:
 		"""Les silences réglés à la main : saisis avant, ou changés dans le tableau."""
 		edited = row[-1] or []
-		start, end = "detected_start" in edited, "detected_end" in edited
-		if settings is not None:
-			start = (start) or (_seconds(settings[0]) != _seconds(row[2]))
-			end = (end) or (_seconds(settings[1]) != _seconds(row[3]))
-		return start, end
+		start, end = (settings or row[2:4])[:2]
+		return (
+			("detected_start" in edited) or (_seconds(start) != _seconds(row[2])),
+			("detected_end" in edited) or (_seconds(end) != _seconds(row[3])),
+		)
 
 	def settings(self) -> Row:
 		"""Ce que le tableau règle : silences (None sans silence), crossfades (None : non réglé à la main) et propriétés
@@ -366,11 +361,10 @@ class FineSettings(QWidget):
 		fin ; le fade-in finit, le fade-out commence, à cette position du fichier, selon la position du fade."""
 		if self._row is None:
 			return
-		if name in ("start", "end"):
-			silence = position
-			if name == "end":
-				silence = self._row[1].total_seconds() - position
-			self.sides[int(name == "end")].silence.setValue(max(0.0, silence))
+		if name in EDGES:
+			index, sign = EDGES[name]
+			silence = (self._row[1].total_seconds() * index) + (sign * position)
+			self.sides[index].silence.setValue(max(0.0, silence))
 			return
 		index = int(name == "fade_out")
 		side = self.sides[index]
