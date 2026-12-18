@@ -102,6 +102,7 @@ class Ui_PreviewWindow(object):
 
         self.as_on_air = QCheckBox(self.timeline_area)
         self.as_on_air.setObjectName(u"as_on_air")
+        self.as_on_air.setChecked(True)
 
         self.markers.addWidget(self.as_on_air)
 

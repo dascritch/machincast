@@ -130,7 +130,7 @@ Si la carte son de la pré-écoute est **Sortie factice**, dans les [préférenc
 - **Informations** : le format, le débit, l'échantillonnage, les canaux, et pour un stream la **mémoire tampon**, la même jauge que dans l'onglet Antenne, « 1,2 s sur 7 s » : le son déjà reçu d'avance, sur la mémoire tampon de son feed ; une jauge qui ne reste pas pleine dit un flux qui risque de couper ([#803](https://github.com/dascritch/machincast/issues/803)).
 - **Connexion ratée** : la pré-écoute d'un stream dit l'adresse et pourquoi : le code HTTP et son message, « HTTP 404 Not Found », « HTTP 401 Unauthorized », ou, après quelques secondes de recherche, « nom de serveur introuvable », « connexion refusée », « pas de réponse ».
 - **Sortie** : le périphérique de pré-écoute ; celui de l'antenne est grisé, et ne peut pas être choisi.
-- **Paramètres fins de lecture** ([#823](https://github.com/dascritch/machincast/issues/823)) : sous la frise d'un fichier, un tableau replié que **▸ Paramètres fins de lecture** déplie. Ses colonnes sont le **début** (fade-in) et la **fin** (fade-out), ses lignes :
+- **Paramètres fins de lecture** ([#823](https://github.com/dascritch/machincast/issues/823)) : sous la frise d'un fichier, un tableau replié que le bouton **▸ Paramètres fins de lecture**, à gauche de **Écouter comme à l'antenne**, déplie. Ses colonnes sont le **début** (fade-in) et la **fin** (fade-out), ses lignes :
   - **Lecture** : le début et la fin détectés, ceux de l'indexeur sauf s'ils sont saisis à la main ; **Valeurs auto** oublie la saisie, et lance la vérification complète du sonore pour les relire.
   - **Fade** : coché, le sonore a un crossfade ; décoché, il n'en a pas (0 seconde), et les cellules dessous sont grisées.
   - **Fade auto** : coché, le crossfade n'est pas réglé à la main, c'est celui de la banque ou des paramètres du service ; décoché, c'est la durée du curseur de la dernière ligne.
@@ -160,7 +160,7 @@ Sous la frise :
 
 - **Joué à l'antenne** : où commence et où finit ce qui passera à l'antenne, et sa durée ;
 - **Début joué** lance la lecture au début de cette partie ; **Fin jouée**, 5 secondes avant le fondu de sortie, pour entendre arriver l'enchaînement ;
-- **Écouter comme à l'antenne** ne joue que cette partie, avec ses fondus.
+- **Écouter comme à l'antenne**, cochée à l'ouverture de la fenêtre ([#823](https://github.com/dascritch/machincast/issues/823)), ne joue que cette partie, avec ses fondus ; décochée, la pré-écoute joue tout le fichier à plein volume. Le bouton **Paramètres fins de lecture** est juste à sa gauche.
 
 La frise montre ce qui est enregistré : enregistrer la fiche avant de pré-écouter un réglage. Elle ne connaît pas la banque par laquelle passera le sonore : une banque qui impose ses crossfades, ou retire les silences, n'y apparaît pas. Sur l'onglet Antenne, la même frise montre le sonore en cours et le prochain, tels que l'antenne les joue, règles de leur banque comprises ([Antenne](prise-en-main.md#antenne)).
 

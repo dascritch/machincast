@@ -228,3 +228,17 @@ def player_follows(interface: Context) -> None:
 	opened = preview_window(interface)
 	assert opened.player.source is not None
 	assert opened.player.source.plan is opened.timeline.plan
+
+
+@then("« Écouter comme à l'antenne » est cochée dans la pré-écoute")
+def ticked(interface: Context) -> None:
+	opened = preview_window(interface)
+	assert opened.ui.as_on_air.isChecked()
+	assert opened.player.as_on_air
+
+
+@then("le bouton du tableau des paramètres fins est juste à gauche de « Écouter comme à l'antenne »")
+def beside(interface: Context) -> None:
+	opened = preview_window(interface)
+	markers = opened.ui.markers
+	assert markers.indexOf(opened.fine.header) + 1 == markers.indexOf(opened.ui.as_on_air)

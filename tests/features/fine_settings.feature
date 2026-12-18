@@ -19,6 +19,13 @@ Fonctionnalité: Paramètres fins de lecture dans la pré-écoute
 		Et l'horloge de l'interface au « 2026-10-20 19:10:00 »
 		Et le sonore « Respiration » de 2 secondes, aux silences de 0,5 s au début et 0,5 s à la fin, retirés à l'antenne, aux crossfades de 0,2 s au début et 0,3 s à la fin
 
+	Scénario: « Écouter comme à l'antenne » est cochée à l'ouverture, et le bouton du tableau est à sa gauche
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Respiration »
+		Et je clique sur « Pré-écoute… »
+		Alors « Écouter comme à l'antenne » est cochée dans la pré-écoute
+		Et le bouton du tableau des paramètres fins est juste à gauche de « Écouter comme à l'antenne »
+
 	Scénario: Le tableau est replié, puis se déplie, et montre les réglages du sonore
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche du sonore « Respiration »

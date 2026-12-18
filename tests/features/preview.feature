@@ -154,6 +154,7 @@ Fonctionnalité: Pré-écoute d'un sonore
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche du sonore « Café à minuit »
 		Et je clique sur « Pré-écoute… »
+		Et je décoche « Écouter comme à l'antenne » dans la pré-écoute
 		Et je lance la pré-écoute
 		Alors la pré-écoute est bientôt « À l'arrêt », à « 0:00 / 0:01 »
 		Et la pré-écoute ne signale rien
@@ -165,6 +166,7 @@ Fonctionnalité: Pré-écoute d'un sonore
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche du sonore « Café à minuit »
 		Et je clique sur « Pré-écoute… »
+		Et je décoche « Écouter comme à l'antenne » dans la pré-écoute
 		Et je lance la pré-écoute
 		Et je mets la pré-écoute en pause
 		Et je clique sur la frise de la pré-écoute à 60 % de sa largeur
@@ -178,6 +180,7 @@ Fonctionnalité: Pré-écoute d'un sonore
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche du sonore « Café à minuit »
 		Et je clique sur « Pré-écoute… »
+		Et je décoche « Écouter comme à l'antenne » dans la pré-écoute
 		Et je lance la pré-écoute
 		Alors la pré-écoute signale bientôt « Lecture impossible : aucun son 0,5 s après son lancement, après 2 relances »
 		Et la pré-écoute est « À l'arrêt »
@@ -255,11 +258,12 @@ Fonctionnalité: Pré-écoute d'un sonore
 		Et je décoche « Écouter comme à l'antenne » dans la pré-écoute
 		Alors le volume de la pré-écoute est de 100 %
 
-	Scénario: Sans l'écoute comme à l'antenne, la pré-écoute joue tout le fichier, à plein volume
+	Scénario: Sans l'écoute comme à l'antenne, cochée à l'ouverture, la pré-écoute joue tout le fichier, à plein volume
 		Étant donné le sonore « Respiration », pour une copie du fichier de test « silences.flac », de 2 secondes, aux silences de 0,5 s au début et 0,5 s à la fin, retirés à l'antenne, aux crossfades de 0,2 s au début et 0,3 s à la fin
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche du sonore « Respiration »
 		Et je clique sur « Pré-écoute… »
+		Et je décoche « Écouter comme à l'antenne » dans la pré-écoute
 		Et je lance la pré-écoute
 		Alors le volume de la pré-écoute est de 100 %
 		Et la position de la pré-écoute est bientôt entre 0 et 0,4 seconde

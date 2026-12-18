@@ -208,7 +208,6 @@ class FineSettings(QWidget):
 		buttons.addWidget(self.revert)
 		arrangement = QVBoxLayout(self)
 		arrangement.setContentsMargins(0, 0, 0, 0)
-		arrangement.addWidget(self.header)
 		arrangement.addWidget(self.table)
 		arrangement.addWidget(self.buttons)
 
@@ -239,6 +238,7 @@ class FineSettings(QWidget):
 		self._row = self._fetch()
 		self._baseline = self._row
 		self.setEnabled(self._row is not None)
+		self.header.setEnabled(self._row is not None)
 		if self._row is not None:
 			self._fill(self._row)
 			self._refresh()

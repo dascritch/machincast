@@ -825,6 +825,10 @@ class PreviewWindow(QWidget):
 		self.ui.played_start.clicked.connect(lambda: self._go_to_marker(start=True))
 		self.ui.played_end.clicked.connect(lambda: self._go_to_marker(start=False))
 		self.ui.as_on_air.toggled.connect(self._listen_as_on_air)
+		# « Écouter comme à l'antenne » est cochée à l'ouverture, et le bouton des paramètres fins se range à sa gauche
+		# (https://github.com/dascritch/machincast/issues/823).
+		self.player.as_on_air = self.ui.as_on_air.isChecked()
+		self.ui.markers.insertWidget(self.ui.markers.indexOf(self.ui.as_on_air), self.fine.header)
 		self._reading = QTimer(self)
 		self._reading.setInterval(READING)
 		self._reading.timeout.connect(self._refresh)
@@ -915,7 +919,8 @@ class PreviewWindow(QWidget):
 		self.live_wave.setVisible(on_air)
 		self.live_wave.clear()
 		self.ui.time.setVisible(not on_air)
-		for marker in (self.ui.played_start, self.ui.played_end, self.ui.as_on_air):
+		self.fine.setVisible(file)
+		for marker in (self.ui.played_start, self.ui.played_end, self.fine.header, self.ui.as_on_air):
 			marker.setVisible(not on_air)
 		plan = None
 		duration = None
