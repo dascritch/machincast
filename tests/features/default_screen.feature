@@ -255,6 +255,27 @@ Fonctionnalité: Écran par défaut de l'interface
 		Quand l'écran par défaut s'ouvre
 		Alors la frise du prochain sonore montre bientôt les zones « silence de début », « fondu d'entrée », « fondu de sortie », « silence de fin », ses silences joués à l'antenne
 
+	Scénario: Les frises montrent, sans les rendre éditables, les bornes jouées et les fondus, et le gain appliqué suit l'heure estimée
+		Étant donné le sonore « Respiration » en base, pour une copie du fichier de test « silences.flac », de 2 secondes, aux silences de 0,5 s au début et 0,5 s à la fin, sans détection de silence, aux crossfades de 0,2 s au début et 0,3 s à la fin
+		Et le sonore « Respiration » a un gain appliqué de 2,3 dB
+		Et la socket d'état du binaire lecture ouverte
+		Et le binaire lecture diffuse « Respiration », sans banque, commencé à 20:00:00, joué depuis 0,4 seconde
+		Et le prochain sonore est « Respiration » en base, sans banque
+		Quand l'écran par défaut s'ouvre
+		Alors la frise du sonore en cours montre bientôt les curseurs début 0,50, fin 1,50, fade-in 0,20 et fade-out 1,70
+		Et la frise du prochain sonore montre bientôt les curseurs début 0,50, fin 1,50, fade-in 0,20 et fade-out 1,70
+		Et les frises du sonore en cours et du prochain sonore ne sont pas éditables
+		Et un curseur glissé sur la frise du sonore en cours ne bouge pas
+		Et l'horaire du sonore en cours finit par « +2,3 dB »
+		Et l'horaire du prochain sonore finit par « +2,3 dB »
+
+	Scénario: Un sonore sans gain appliqué n'en montre pas à droite de son heure estimée
+		Étant donné le sonore « Respiration » en base, pour une copie du fichier de test « silences.flac », de 2 secondes, aux silences de 0,5 s au début et 0,5 s à la fin, sans détection de silence, aux crossfades de 0,2 s au début et 0,3 s à la fin
+		Et la socket d'état du binaire lecture ouverte
+		Et le binaire lecture diffuse « Respiration », sans banque, commencé à 20:00:00, joué depuis 0,4 seconde
+		Quand l'écran par défaut s'ouvre
+		Alors l'horaire du sonore en cours ne montre pas de gain
+
 	Scénario: La forme d'onde du prochain sonore sert encore quand il passe à l'antenne, sans être recalculée
 		Étant donné le sonore « Respiration » en base, pour une copie du fichier de test « silences.flac », de 2 secondes, aux silences de 0,5 s au début et 0,5 s à la fin, sans détection de silence, aux crossfades de 0,2 s au début et 0,3 s à la fin
 		Et la socket d'état du binaire lecture ouverte

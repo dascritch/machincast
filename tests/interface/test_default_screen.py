@@ -19,6 +19,7 @@ import psycopg
 import pytest
 from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtGui import QColor, QFontInfo, QGuiApplication, QImage, QPalette, QStandardItemModel
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QGroupBox, QLabel, QMenu, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
@@ -1431,6 +1432,61 @@ def sound_in_database(
 	).fetchone()
 	assert line is not None
 	context.in_database[title] = (int(str(line[0])), str(copies))
+
+
+@given(parsers.re(r"le sonore « (?P<title>[^»]+) » a un gain appliqué de (?P<gain>[\d,]+) dB"))
+def sound_with_gain(context: Context, empty_database: Connection, title: str, gain: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/934 : le gain que range le plugin de normalisation du niveau."""
+	empty_database.execute(
+		"UPDATE sounds SET properties = jsonb_build_object('applied_gain', %s::float) WHERE id = %s",
+		(seconds(gain), context.in_database[title][0]),
+	)
+
+
+@then(
+	parsers.re(
+		r"la frise du (?P<which>sonore en cours|prochain sonore) montre bientôt les curseurs début (?P<start>[\d,]+),"
+		r" fin (?P<end>[\d,]+), fade-in (?P<entry>[\d,]+) et fade-out (?P<output>[\d,]+)"
+	)
+)
+def slider_positions(context: Context, qtbot: QtBot, which: str, start: str, end: str, entry: str, output: str) -> None:
+	timeline = _timeline(context, which)
+	expected = {"start": seconds(start), "end": seconds(end), "fade_in": seconds(entry), "fade_out": seconds(output)}
+	wait(qtbot, lambda: timeline.sliders.keys() == expected.keys())
+	for name, position in expected.items():
+		assert abs(timeline.sliders[name] - position) < 0.001
+
+
+@then("les frises du sonore en cours et du prochain sonore ne sont pas éditables")
+def timelines_read_only(context: Context) -> None:
+	opened = screen(context)
+	assert not opened.ongoing_timeline.interactive
+	assert not opened.next_timeline.interactive
+
+
+@then("un curseur glissé sur la frise du sonore en cours ne bouge pas")
+def slider_not_dragged(context: Context) -> None:
+	"""https://github.com/dascritch/machincast/issues/934 : on n'y règle rien ; le pointeur n'y change pas non plus."""
+	timeline = screen(context).ongoing_timeline
+	before = dict(timeline.sliders)
+	start = QPoint(round(timeline.seconds_to_x(before["start"])), timeline.height() // 2)
+	QTest.mousePress(timeline, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start)
+	QTest.mouseMove(timeline, start + QPoint(20, 0))
+	assert timeline.cursor().shape() != Qt.CursorShape.SizeHorCursor
+	QTest.mouseRelease(timeline, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start + QPoint(20, 0))
+	assert timeline.sliders == before
+
+
+@then(parsers.re(r"l'horaire du (?P<which>sonore en cours|prochain sonore) finit par « (?P<text>[^»]+) »"))
+def schedule_ends_with(context: Context, which: str, text: str) -> None:
+	ui = screen(context).ui
+	field = {"sonore en cours": ui.ongoing_schedule, "prochain sonore": ui.next_schedule}[which]
+	assert field.text().endswith(text)
+
+
+@then("l'horaire du sonore en cours ne montre pas de gain")
+def schedule_without_gain(context: Context) -> None:
+	assert "dB" not in screen(context).ui.ongoing_schedule.text()
 
 
 @given(

@@ -38,7 +38,7 @@ def limit(sound: Mapping[str, Any], default: float) -> float:
 	return float(own)
 
 
-def _gain(properties: Mapping[str, Any]) -> float:
+def gain(properties: Mapping[str, Any]) -> float:
 	"""Le gain appliqué au sonore, en dB ; 0 sans plugin qui le range."""
 	return float(properties.get(GAIN_KEY) or 0.0)
 
@@ -78,7 +78,7 @@ def limited(
 	de la configuration ; sound et bank sont les propriétés lues en base, ou None sans banque."""
 	properties = (sound) or ({})
 	rules = (bank) or ({})
-	level = limit(properties, default) - _gain(properties)
+	level = limit(properties, default) - gain(properties)
 	loudness = properties.get("loudness") or {}
 	entry_rule, output_rule = rules.get(ENTRY_RULE_KEY), rules.get(OUTPUT_RULE_KEY)
 	first = last = None
