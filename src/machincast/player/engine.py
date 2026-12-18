@@ -140,9 +140,10 @@ def overlay(outgoing_end_crossfade: timedelta, incoming_start_crossfade: timedel
 
 
 def sequencing(duration: timedelta, end_crossfade: timedelta, following_start_crossfade: timedelta) -> timedelta:
-	"""Après combien de temps le sonore suivant démarre : avant la fin du crossfade s'ils se superposent."""
+	"""Après combien de temps le sonore suivant démarre : s'ils se superposent, à la fin moins sa montée, au plus tôt au
+	début du fondu de sortie (https://github.com/dascritch/machincast/issues/823)."""
 	if overlay(end_crossfade, following_start_crossfade):
-		return max(timedelta(0), duration - end_crossfade)
+		return max(timedelta(0), duration - min(end_crossfade, following_start_crossfade))
 	return duration
 
 

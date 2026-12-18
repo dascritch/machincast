@@ -100,6 +100,9 @@ class Playback:
 	play: Play
 	following_requested: bool = False
 	"""L'ordonnanceur a déjà donné le sonore suivant, au début du crossfade de fin."""
+	entering: tuple[Choice, Parameters] | None = None
+	"""Le sonore qui suit, donné au début du fondu de sortie, et qui attend son propre fade-in pour démarrer
+	(https://github.com/dascritch/machincast/issues/823)."""
 	off: bool = False
 	"""La voie s'éteint en fondu et s'arrêtera d'elle-même : la fin du passage est normale."""
 	details: dict[str, Any] | None = None
