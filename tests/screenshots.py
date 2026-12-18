@@ -208,6 +208,7 @@ GUIDE_PAGES = (
 	"preferences-taches",
 	"preecoute",
 	"preecoute-fichier",
+	"preecoute-reglages",
 )
 """Les captures du guide, par nom de fichier sans extension, dans l'ordre où elles sont prises."""
 HELP_SCREENSHOTS: dict[str, str] = {}
@@ -1027,6 +1028,9 @@ def produce(directory: Path) -> dict[str, Path]:
 		preview.player.pause()
 		wait(lambda: preview.timeline.head is not None)
 		take("preecoute-fichier", preview)
+		# Les paramètres fins de lecture, dépliés (https://github.com/dascritch/machincast/issues/823).
+		preview.fine.header.setChecked(True)
+		take("preecoute-reglages", preview)
 		preview.close()
 		for kind, name in HELP_SCREENSHOTS.items():
 			_show_kind(window, connection, kind)
