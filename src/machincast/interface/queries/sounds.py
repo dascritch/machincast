@@ -1,12 +1,12 @@
 """Requêtes de la fiche d'un sonore (https://github.com/dascritch/machincast/issues/442)."""
 
+from collections.abc import Mapping
+from typing import Any
+
 import psycopg
 from psycopg import sql
 from psycopg.rows import TupleRow
 from psycopg.types.json import Jsonb
-
-from machincast.shared.crossfade_peak import LIMIT_KEY
-from machincast.shared.fades import ENTRY_KEY, OUTPUT_KEY
 
 Connection = psycopg.Connection[TupleRow]
 
@@ -41,54 +41,21 @@ def read_sound(connection: Connection, sound: int) -> TupleRow | None:
 	).fetchone()
 
 
-def peak_limit(connection: Connection, sound: int) -> float | None:
-	"""Le seuil de crête propre du sonore pour ses crossfades (https://github.com/dascritch/machincast/issues/823),
-	dans sa colonne properties ; None s'il n'en a pas."""
-	line = connection.execute("SELECT properties -> %s FROM sounds WHERE id = %s", (LIMIT_KEY, sound)).fetchone()
-	if (line is None) or (line[0] is None):
-		return None
-	return float(line[0])
+def properties(connection: Connection, sound: int) -> dict[str, Any]:
+	"""Les propriétés du sonore (https://github.com/dascritch/machincast/issues/823) : sa mesure de l'audit, son seuil de
+	crête propre et les positions propres de ses fondus."""
+	line = connection.execute("SELECT properties FROM sounds WHERE id = %s", (sound,)).fetchone()
+	assert line is not None, f"sonore {sound} absent"
+	return dict(line[0])
 
 
-def write_peak_limit(connection: Connection, sound: int, limit: float | None) -> None:
-	"""Écrit le seuil de crête propre du sonore, ou en retire la clé ; ses autres propriétés (dont la mesure de
+def write_properties(connection: Connection, sound: int, values: Mapping[str, object]) -> None:
+	"""Écrit ces propriétés du sonore, ou en retire la clé d'une valeur None ; les autres propriétés (dont la mesure de
 	l'indexeur) sont gardées."""
-	if limit is None:
-		connection.execute("UPDATE sounds SET properties = properties - %s WHERE id = %s", (LIMIT_KEY, sound))
-		return
-	connection.execute(
-		"UPDATE sounds SET properties = properties || jsonb_build_object(%s::text, %s::float8) WHERE id = %s",
-		(LIMIT_KEY, limit, sound),
-	)
-
-
-def loudness(connection: Connection, sound: int) -> object:
-	"""La mesure de l'audit du sonore (properties → loudness), dont les crêtes avant et après ses silences ; None sans
-	mesure (https://github.com/dascritch/machincast/issues/823)."""
-	line = connection.execute("SELECT properties -> 'loudness' FROM sounds WHERE id = %s", (sound,)).fetchone()
-	if line is None:
-		return None
-	return line[0]
-
-
-def positions(connection: Connection, sound: int) -> tuple[str | None, str | None]:
-	"""Les positions propres du fade-in et du fade-out du sonore (https://github.com/dascritch/machincast/issues/823),
-	dans sa colonne properties ; None : sans position propre."""
-	line = connection.execute(
-		"SELECT properties ->> %s, properties ->> %s FROM sounds WHERE id = %s", (ENTRY_KEY, OUTPUT_KEY, sound)
-	).fetchone()
-	if line is None:
-		return None, None
-	return line[0], line[1]
-
-
-def write_positions(connection: Connection, sound: int, entry: str | None, output: str | None) -> None:
-	"""Écrit les positions propres du sonore, ou en retire la clé d'une position sans valeur ; ses autres propriétés
-	sont gardées."""
-	given = {key: value for key, value in ((ENTRY_KEY, entry), (OUTPUT_KEY, output)) if value is not None}
+	given = {key: value for key, value in values.items() if value is not None}
 	connection.execute(
 		"UPDATE sounds SET properties = (properties - %s::text[]) || %s::jsonb WHERE id = %s",
-		([ENTRY_KEY, OUTPUT_KEY], Jsonb(given), sound),
+		(list(values), Jsonb(given), sound),
 	)
 
 

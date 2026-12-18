@@ -18,9 +18,10 @@ le fichier garde sa pente. Un sonore joué avec ses silences l'est en entier, se
 silences qui ne laissent rien du sonore sont ignorés, comme pour le rognage.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import timedelta
-from typing import Literal
+from typing import Any, Literal, cast
 
 from machincast.i18n import _
 
@@ -43,17 +44,15 @@ OUTPUT_KEY = "fade_out_position"
 sans nouvelle colonne."""
 
 
-def _position(properties: object, key: str, default: Position) -> Position:
+def _position(properties: Mapping[str, Any] | None, key: str, default: Position) -> Position:
 	"""La position propre du sonore, si c'en est une ; sinon celle de la configuration."""
-	if not isinstance(properties, dict):
-		return default
-	for position in POSITIONS:
-		if properties.get(key) == position:
-			return position
+	own = (properties or {}).get(key)
+	if own in POSITIONS:
+		return cast(Position, own)
 	return default
 
 
-def chosen(properties: object, entry: Position, output: Position) -> tuple[Position, Position]:
+def chosen(properties: Mapping[str, Any] | None, entry: Position, output: Position) -> tuple[Position, Position]:
 	"""Les positions du fade-in et du fade-out d'un sonore : les siennes (properties → fade_in_position et
 	fade_out_position), sinon celles de la configuration. Une valeur inconnue est ignorée."""
 	return _position(properties, ENTRY_KEY, entry), _position(properties, OUTPUT_KEY, output)

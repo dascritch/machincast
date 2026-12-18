@@ -26,10 +26,11 @@ import dataclasses
 import logging
 import math
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import gi
 
@@ -350,7 +351,7 @@ def sound_plan(
 	defects: Crossfades,
 	audited: bool,
 	bank: tuple[BankRule, BankRule] = (WITHOUT_BANK, WITHOUT_BANK),
-	properties: tuple[object, object] = (None, None),
+	properties: tuple[Mapping[str, Any] | None, Mapping[str, Any] | None] = (None, None),
 	manual: tuple[bool, bool] = (False, False),
 ) -> Plan:
 	"""Le plan d'un sonore d'après ses colonnes en base. Sans banque, un crossfade non paramétré (None) est celui des
@@ -423,7 +424,7 @@ def read_plan(
 	)
 
 
-def _own_positions(defects: Crossfades, properties: object) -> Crossfades:
+def _own_positions(defects: Crossfades, properties: Mapping[str, Any] | None) -> Crossfades:
 	"""Les crossfades des paramètres du service, avec les positions propres du sonore
 	(https://github.com/dascritch/machincast/issues/823)."""
 	entry, output = chosen(properties, defects.entry, defects.output)

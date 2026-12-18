@@ -50,6 +50,7 @@ import dataclasses
 import subprocess
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 from PySide6.QtCore import QDateTime, Qt, QTimer, Signal
 from PySide6.QtGui import QIntValidator, QStandardItemModel
@@ -84,8 +85,8 @@ from machincast.interface.stream_trial import StreamTrial, trial_result
 from machincast.interface.timeline import Timeline, WaveShape, sound_plan
 from machincast.interface.ui.sound_card import Ui_SoundCard
 from machincast.shared.crossfade_peak import LIMIT_KEY
+from machincast.shared.fades import ENTRY_KEY, OUTPUT_KEY, POSITIONS, Position
 from machincast.shared.fades import LABELS as POSITION_LABELS
-from machincast.shared.fades import POSITIONS, Position
 
 METADATA: tuple[tuple[str, str], ...] = (
 	("year", _("year")),
@@ -383,13 +384,14 @@ class SoundCard(Card):
 			return _("New stream")
 		return _("Sound: {name}").format(name=self._name)
 
-	def _own_properties(self) -> dict[str, object]:
-		"""Les propriétés du sonore telles que la fiche les montre, pour les pics que les fondus évitent : sa mesure et son
-		seuil propre, même pas encore enregistré (https://github.com/dascritch/machincast/issues/823)."""
-		properties: dict[str, object] = {"loudness": self._loudness}
+	def _settings(self) -> dict[str, object]:
+		"""Le seuil de crête propre et les positions propres des fondus, tels que la fiche les montre, même pas encore
+		enregistrés (https://github.com/dascritch/machincast/issues/823) ; None : sans réglage propre."""
+		limit = None
 		if self.ui.has_peak_limit.isChecked():
-			properties[LIMIT_KEY] = self.ui.peak_limit.value()
-		return properties
+			limit = round(self.ui.peak_limit.value(), 1)
+		entry, output = self._chosen_positions()
+		return {LIMIT_KEY: limit, ENTRY_KEY: entry, OUTPUT_KEY: output}
 
 	def _entered(self, field: str) -> bool:
 		"""Le silence détecté de ce côté est saisi à la main : dans la fiche, ou avant."""
@@ -425,7 +427,7 @@ class SoundCard(Card):
 			end_crossfade=_crossfade(ui.has_end_crossfade, ui.end_crossfade),
 			defects=self._defects(),
 			audited=self._audited,
-			properties=(self._own_properties(), None),
+			properties=({"loudness": self._loudness, **self._settings()}, None),
 			manual=(self._entered("detected_start"), self._entered("detected_end")),
 		)
 		self.timeline.display(plan, duration.total_seconds())
@@ -616,25 +618,22 @@ class SoundCard(Card):
 		# Un nouveau stream n'est pas encore en base : rien à pré-écouter avant son enregistrement.
 		self.follow_preview()
 		line: tuple[object, ...] | None = new_stream()
-		limit: float | None = None
-		positions: tuple[str | None, str | None] = (None, None)
-		self._loudness = None
+		properties: dict[str, Any] = {}
 		plays: list[tuple[object, ...]] = []
 		relations: list[tuple[object, ...]] = []
 		with self.connection.transaction():
 			if self.identifier is not None:
 				line = self._read_sound()
 				plays = self._read_plays()
-				limit = queries.peak_limit(self.connection, self.identifier)
-				positions = queries.positions(self.connection, self.identifier)
-				self._loudness = queries.loudness(self.connection, self.identifier)
+				properties = queries.properties(self.connection, self.identifier)
 				relations = self._read_relations()
 			marks = queries.feeds(self.connection)
 			fallback = queries.fallback_events(self.connection)
 		assert line is not None, f"sonore {self.identifier} absent"
+		self._loudness = properties.get("loudness")
 		self._show(line, marks, fallback, plays)
-		self._show_peak_limit(limit)
-		self._show_positions(positions)
+		self._show_peak_limit(properties.get(LIMIT_KEY))
+		self._show_positions((properties.get(ENTRY_KEY), properties.get(OUTPUT_KEY)))
 		self._removed_list = []
 		self._show_relations(relations)
 
@@ -656,11 +655,7 @@ class SoundCard(Card):
 	def _write_own_settings(self, identifier: int) -> None:
 		"""Écrit le seuil de crête propre et les positions propres des fondus, ou en retire la clé ; ce ne sont pas des
 		champs saisis à la main : l'indexeur ne les remplit jamais."""
-		limit = None
-		if self.ui.has_peak_limit.isChecked():
-			limit = round(self.ui.peak_limit.value(), 1)
-		queries.write_peak_limit(self.connection, identifier, limit)
-		queries.write_positions(self.connection, identifier, *self._chosen_positions())
+		queries.write_properties(self.connection, identifier, self._settings())
 
 	def _read_sound(self) -> tuple[object, ...] | None:
 		assert self.identifier is not None

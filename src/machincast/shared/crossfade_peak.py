@@ -26,40 +26,19 @@ RULES = (FORCE, FORBID)
 """Les règles d'une banque ; sans règle, le sonore et la configuration décident."""
 
 
-def _level(value: object) -> float | None:
-	"""Un niveau en dBFS : un nombre, qui n'est pas un booléen."""
-	if (isinstance(value, (int, float))) and (not isinstance(value, bool)):
-		return float(value)
-	return None
-
-
-def _object(value: object) -> Mapping[str, Any]:
-	if isinstance(value, dict):
-		return value
-	return {}
-
-
-def _exceeds(peak: object, level: float) -> bool:
-	found = _level(peak)
-	return (found is not None) and (found > level)
-
-
 def limit(sound: Mapping[str, Any], default: float) -> float:
 	"""Le seuil du sonore, sinon celui de la configuration."""
-	level = _level(sound.get(LIMIT_KEY))
-	if level is not None:
-		return level
-	return default
+	own = sound.get(LIMIT_KEY)
+	if own is None:
+		return default
+	return float(own)
 
 
-def _peak(peaks: object, level: float, origin: object) -> timedelta | None:
+def _peak(peaks: list[float | None] | None, level: float, origin: float | None) -> timedelta | None:
 	"""L'instant, en secondes depuis l'origine, de la première seconde dont la crête dépasse le seuil ; None sans pic."""
-	start = _level(origin)
-	if (not isinstance(peaks, list)) or (start is None):
-		return None
-	for index, peak in enumerate(peaks):
-		if _exceeds(peak, level):
-			return timedelta(seconds=start + index)
+	for index, peak in enumerate(peaks or []):
+		if (peak is not None) and (peak > level):
+			return timedelta(seconds=(origin or 0) + index)
 	return None
 
 
@@ -83,13 +62,15 @@ def _kept(crossfade: timedelta, rule: object) -> timedelta:
 	return crossfade
 
 
-def limited(sound: object, bank: object, default: float, start: timedelta, end: timedelta) -> Peaks:
+def limited(
+	sound: Mapping[str, Any] | None, bank: Mapping[str, Any] | None, default: float, start: timedelta, end: timedelta
+) -> Peaks:
 	"""Les crossfades et les pics qui bornent les fondus d'un sonore, selon les règles de sa banque et le seuil du sonore ou
 	de la configuration ; sound et bank sont les propriétés lues en base, ou None sans banque."""
-	properties = _object(sound)
-	rules = _object(bank)
+	properties = (sound) or ({})
+	rules = (bank) or ({})
 	level = limit(properties, default)
-	loudness = _object(properties.get("loudness"))
+	loudness = properties.get("loudness") or {}
 	entry_rule, output_rule = rules.get(ENTRY_RULE_KEY), rules.get(OUTPUT_RULE_KEY)
 	first = last = None
 	if entry_rule not in RULES:
