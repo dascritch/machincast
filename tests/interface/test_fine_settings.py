@@ -332,3 +332,25 @@ def banked(empty_database: Connection, title: str, bank: str) -> None:
 		"INSERT INTO bank_sounds (bank_id, sound_id, position) SELECT %s, id, 1 FROM sounds WHERE title = %s",
 		(created[0], title),
 	)
+
+
+@then(parsers.parse("la case « {label} » est cochée au-dessus du tableau des paramètres fins"))
+def above_table(interface: Context, label: str) -> None:
+	fine = panel(interface)
+	assert (fine.silences.text(), fine.silences.isChecked()) == (label, True)
+	layout = fine.layout()
+	assert layout is not None
+	assert layout.indexOf(fine.silences) + 1 == layout.indexOf(fine.table)
+
+
+@when(parsers.parse("je décoche « {label} » dans la pré-écoute"))
+def untick_silences(interface: Context, label: str) -> None:
+	fine = panel(interface)
+	assert fine.silences.text() == label
+	fine.silences.setChecked(False)
+
+
+@then(parsers.parse("le sonore « {title} » ne retire plus ses silences"))
+def no_more_silences(empty_database: Connection, title: str) -> None:
+	line = empty_database.execute("SELECT silence_detection FROM sounds WHERE title = %s", (title,)).fetchone()
+	assert line == (False,)

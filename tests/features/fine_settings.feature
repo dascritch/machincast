@@ -169,3 +169,14 @@ Fonctionnalité: Paramètres fins de lecture dans la pré-écoute
 		Et j'ouvre la fiche du sonore « Respiration »
 		Et je clique sur « Pré-écoute… »
 		Alors la partie jouée de la pré-écoute va de 0,3 s à 1,8 s
+
+	Scénario: La case « Toujours jouer sans les silences en début et en fin » est juste au-dessus du tableau et règle le sonore
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Respiration »
+		Et je clique sur « Pré-écoute… »
+		Et je déplie le tableau des paramètres fins
+		Alors la case « Toujours jouer sans les silences en début et en fin » est cochée au-dessus du tableau des paramètres fins
+		Quand je décoche « Toujours jouer sans les silences en début et en fin » dans la pré-écoute
+		Alors la partie jouée de la pré-écoute va de 0,0 s à 2,0 s
+		Quand la souris quitte le tableau des paramètres fins
+		Alors le sonore « Respiration » ne retire plus ses silences

@@ -2384,9 +2384,10 @@ msgstr ""
 "Détection de &silence : les sonores sont joués sans leurs silences détectés"
 
 #: machincast/interface/blank_cards_page.py
+#: machincast/interface/fine_settings.py
 #: machincast/interface/ui/sound_card.ui
 msgid "Play without the detected silences"
-msgstr "Jouer sans les silences détectés"
+msgstr "Toujours jouer sans les silences en début et en fin"
 
 #: machincast/interface/blank_cards_page.py
 #: machincast/interface/default_screen.py

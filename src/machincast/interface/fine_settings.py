@@ -167,6 +167,10 @@ class FineSettings(QWidget):
 		self.header.setArrowType(Qt.ArrowType.RightArrow)
 		self.header.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
 		self.header.toggled.connect(self._unfold)
+		self.silences = QCheckBox(_("Play without the detected silences"))
+		self.silences.toggled.connect(self._refresh)
+		self.silences.hide()
+		self._banked = False
 		self.table = QWidget()
 		self.buttons = QWidget()
 		self.automatics: dict[int, QPushButton] = {}
@@ -215,6 +219,7 @@ class FineSettings(QWidget):
 		buttons.addWidget(self.revert)
 		arrangement = QVBoxLayout(self)
 		arrangement.setContentsMargins(0, 0, 0, 0)
+		arrangement.addWidget(self.silences)
 		arrangement.addWidget(self.table)
 		arrangement.addWidget(self.buttons)
 
@@ -222,6 +227,7 @@ class FineSettings(QWidget):
 		self.header.setArrowType(Qt.ArrowType.RightArrow)
 		if unfolded:
 			self.header.setArrowType(Qt.ArrowType.DownArrow)
+		self.silences.setVisible(unfolded)
 		self.table.setVisible(unfolded)
 		self.buttons.setVisible(unfolded)
 
@@ -262,17 +268,18 @@ class FineSettings(QWidget):
 			return None
 		with self.connection.transaction():
 			row = queries.plan_row(self.connection, None, self.sound)
-			banked = queries.banks_detect_silences(self.connection, self.sound)
+			self._banked = queries.banks_detect_silences(self.connection, self.sound)
 		if (row is None) or (row[0] != "file") or (not isinstance(row[1], timedelta)):
 			return None
-		return (*row[:4], (row[4]) or (banked), *row[5:])
+		return tuple(row)
 
 	def _fill(self, row: Row) -> None:
 		"""Les commandes montrent ce que la base règle ; un crossfade non réglé montre celui que la lecture retient."""
-		_kind, _duration, start, end, _detection, cd, cf, _audited, *rules = row
+		_kind, _duration, start, end, detection, cd, cf, _audited, *rules = row
 		properties = rules[4] or {}
-		plan = self._plan(row)
 		self._filling = True
+		self.silences.setChecked(bool(detection))
+		plan = self._plan(row)
 		for side, silence, own, fade in (
 			(self.sides[0], start, cd, plan.start_crossfade),
 			(self.sides[1], end, cf, plan.end_crossfade),
@@ -288,7 +295,7 @@ class FineSettings(QWidget):
 
 	def _plan(self, row: Row, settings: Row | None = None) -> Plan:
 		"""Le plan du fichier : celui de la base, ou avec les réglages du tableau."""
-		_kind, duration, start, end, detection, cd, cf, audited, *rules = row
+		_kind, duration, start, end, _detection, cd, cf, audited, *rules = row
 		properties = dict(rules[4] or {})
 		manual = self._manual(row, settings)
 		if settings is not None:
@@ -298,7 +305,7 @@ class FineSettings(QWidget):
 			duration,
 			_interval(start),
 			_interval(end),
-			detection_silences=bool(detection),
+			detection_silences=self.silences.isChecked() or self._banked,
 			start_crossfade=_interval(cd),
 			end_crossfade=_interval(cf),
 			defects=self._defects,
@@ -414,7 +421,7 @@ class FineSettings(QWidget):
 			return
 		with self.connection.transaction():
 			edited = queries.edited_fields(self.connection, self.sound) or []
-			kept = list(dict.fromkeys([*edited, *changed]))
+			kept = list(dict.fromkeys([*edited, *(field for field in changed if field != "silence_detection")]))
 			queries.update_fields(self.connection, self.sound, list(changed), list(changed.values()), {}, kept)
 			queries.write_properties(self.connection, self.sound, own)
 		self._row = self._fetch()
@@ -424,4 +431,7 @@ class FineSettings(QWidget):
 		start, end, cd, cf, _own = self.settings()
 		wanted = {"detected_start": start, "detected_end": end, "crossfade_start": cd, "crossfade_end": cf}
 		known = dict(zip(wanted, (row[2], row[3], row[5], row[6]), strict=True))
-		return {field: value for field, value in wanted.items() if not _same(value, known[field])}
+		changes = {field: value for field, value in wanted.items() if not _same(value, known[field])}
+		if self.silences.isChecked() != bool(row[4]):
+			changes["silence_detection"] = self.silences.isChecked()
+		return changes
