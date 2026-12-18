@@ -500,6 +500,15 @@ msgstr ""
 
 #: machincast/configuration.py
 #, python-brace-format
+msgid ""
+"key crossfades.peak_limit: a number of dB from {minimum:g} dB to 0 dB is "
+"expected, {limit:g} found"
+msgstr ""
+"clé crossfades.peak_limit : un nombre de dB de {minimum:g} dB à 0 dB est "
+"attendu, {limit:g} trouvé"
+
+#: machincast/configuration.py
+#, python-brace-format
 msgid "key grid.day_start: “{value}” is not one of the hours {hours}"
 msgstr "clé grid.day_start : « {value} » n'est pas l'une des heures {hours}"
 

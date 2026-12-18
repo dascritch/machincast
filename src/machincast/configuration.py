@@ -179,6 +179,10 @@ def default_state_socket() -> Path:
 Granularity = Literal["second", "tenth"]
 GRANULARITIES: tuple[Granularity, ...] = ("second", "tenth")
 CROSSFADES_MAXIMUM = timedelta(seconds=10)
+PEAK_LIMIT = -10.0
+"""Crête, en dBFS, au-delà de laquelle un sonore n'a pas de crossfade dans la zone où il fond
+(https://github.com/dascritch/machincast/issues/823)."""
+MINIMUM_PEAK_LIMIT = -100.0
 """Le crossfade le plus long que l'interface propose, sans réglage : 10 s
 (https://github.com/dascritch/machincast/issues/223)."""
 
@@ -200,6 +204,9 @@ class Crossfades:
 	(https://github.com/dascritch/machincast/issues/234)."""
 	output: Position = DEFAULT_OUTPUT
 	"""Où le fade-out se place par rapport à sa fin détectée, de même."""
+	peak_limit: float = PEAK_LIMIT
+	"""Crête, en dBFS, au-delà de laquelle un sonore n'a pas de crossfade dans la zone où il fond, que ni sa fiche ni sa
+	banque ne règlent (https://github.com/dascritch/machincast/issues/823)."""
 
 
 SILENCE_THRESHOLD = -40.0
@@ -450,7 +457,9 @@ KEYS: dict[str, frozenset[str]] = {
 	"outputs": frozenset({"csv", "pls", "html"}),
 	"metadata": frozenset({"hide", "public_text"}),
 	"player": frozenset({"state_socket", "intranet_socket"}),
-	"crossfades": frozenset({"granularity", "maximum", "start", "end", "fade_in_position", "fade_out_position"}),
+	"crossfades": frozenset(
+		{"granularity", "maximum", "start", "end", "fade_in_position", "fade_out_position", "peak_limit"}
+	),
 	"silences": frozenset({"threshold"}),
 	"dead_air": frozenset({"duration", "threshold", "fallback"}),
 	"interface": frozenset({"clipping", "suggestions", "icon", "table_rows", "notes", "team_link", "next_countdown"}),
@@ -743,7 +752,28 @@ class _Player:
 					)
 				)
 			positions.append(position)
-		return Crossfades(durations[0], durations[1], maximum, granularity, positions[0], positions[1])
+		return Crossfades(
+			start=durations[0],
+			end=durations[1],
+			maximum=maximum,
+			granularity=granularity,
+			entry=positions[0],
+			output=positions[1],
+			peak_limit=self._peak_limit(),
+		)
+
+	def _peak_limit(self) -> float:
+		"""crossfades.peak_limit, facultative : de −100 dB à 0 dB, compris (https://github.com/dascritch/machincast/issues/823)."""
+		limit = self.optional_count("crossfades", "peak_limit")
+		if limit is None:
+			return PEAK_LIMIT
+		if not (MINIMUM_PEAK_LIMIT <= limit <= 0):
+			raise self.error(
+				_(
+					"key crossfades.peak_limit: a number of dB from {minimum:g} dB to 0 dB is expected, {limit:g} found"
+				).format(minimum=MINIMUM_PEAK_LIMIT, limit=limit)
+			)
+		return limit
 
 	def day_start(self) -> int:
 		"""grid.day_start, facultative : 0, 2, 4 ou 6 (https://github.com/dascritch/machincast/issues/787)."""

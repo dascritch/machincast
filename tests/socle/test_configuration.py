@@ -390,6 +390,12 @@ def defects(context: Context, start: str, end: str) -> None:
 	assert (crossfades.start, crossfades.end) == expected_list
 
 
+@then(parsers.re(r"la crête au-delà de laquelle un sonore n'a pas de crossfade est de (?P<level>-?[\d,]+) dB"))
+def peak_limit(context: Context, level: str) -> None:
+	assert context.configuration is not None, context.error
+	assert context.configuration.crossfades.peak_limit == float(level.replace(",", "."))
+
+
 @then(
 	parsers.re(
 		r"l'onglet Antenne montre le décompte du prochain sonore (?:les (?P<seconds>\d+) dernières secondes|toujours)$"

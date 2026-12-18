@@ -18,6 +18,7 @@ from machincast.i18n import N_
 from machincast.player import queries
 from machincast.player.rundown import Choice, Cutoff, Ongoing
 from machincast.player.saving import Play
+from machincast.shared import crossfade_peak
 from machincast.shared.fades import Placement, crossfade, put
 from machincast.shared.feed_access import Authentication, fallback_urls, read_authentication, without_key
 from machincast.shared.grid import Priority
@@ -177,7 +178,10 @@ def read_parameters(
 	if line is None:
 		return Parameters(None, timedelta(0), timedelta(0))
 	duration, start, end, sound_type, address, fallback, artist, title, location, *remainder = line
-	detection, detected_start, detected_end, start_rule, bank_start, end_rule, bank_end, buffer, properties = remainder
+	detection, detected_start, detected_end, start_rule, bank_start, end_rule, bank_end, buffer, properties, *own = (
+		remainder
+	)
+	sound_properties, bank_properties = own
 	authentication = None
 	match read_authentication(connection, properties, key):
 		case Ok(value=value):
@@ -187,6 +191,9 @@ def read_parameters(
 			authentication = without_key(properties)
 	start_crossfade = crossfade(start, start_rule, bank_start, defects.start)
 	end_crossfade = crossfade(end, end_rule, bank_end, defects.end)
+	start_crossfade, end_crossfade = crossfade_peak.limited(
+		sound_properties, bank_properties, defects.peak_limit, start_crossfade, end_crossfade
+	)
 	# Sans durée connue (un stream), les crossfades restent tels quels.
 	placement = Placement(timedelta(0), None, start_crossfade, 0.0, end_crossfade, 0.0)
 	played_duration = None
