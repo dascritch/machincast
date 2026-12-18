@@ -3863,7 +3863,6 @@ msgid "Choose the location…"
 msgstr "Choisir l'emplacement…"
 
 #: machincast/interface/dialogs.py
-#: machincast/interface/fine_settings.py
 #: machincast/interface/ui/bank_card.ui
 #: machincast/interface/ui/event_card.ui
 #: machincast/interface/ui/feed_card.ui

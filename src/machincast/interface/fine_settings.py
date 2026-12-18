@@ -14,7 +14,7 @@ from typing import Any
 
 import psycopg
 from psycopg.rows import TupleRow
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtWidgets import (
 	QCheckBox,
 	QComboBox,
@@ -144,8 +144,6 @@ class FineSettings(QWidget):
 
 	changed = Signal(object)
 	"""Le plan que ces réglages donnent au fichier, même pas encore enregistrés."""
-	saved = Signal(int)
-	"""Les réglages du sonore sont enregistrés."""
 	requested_check = Signal(int)
 	"""La lecture revient aux valeurs de l'indexeur : la vérification complète du sonore doit les relire."""
 
@@ -154,6 +152,7 @@ class FineSettings(QWidget):
 		self.connection = connection
 		self.sound: int | None = None
 		self._row: Row | None = None
+		self._baseline: Row | None = None
 		self._defects = Crossfades()
 		self._filling = False
 		self.sides = (Side(entry=True), Side(entry=False))
@@ -203,13 +202,10 @@ class FineSettings(QWidget):
 			grid.addWidget(button, row, 3)
 			self.automatics[row] = button
 		self.revert = QPushButton(_("Back to previous settings"))
-		self.save = QPushButton(_("Save"))
-		self.revert.clicked.connect(self.read)
-		self.save.clicked.connect(self._save)
+		self.revert.clicked.connect(self._revert)
 		buttons = QHBoxLayout(self.buttons)
 		buttons.addStretch(1)
 		buttons.addWidget(self.revert)
-		buttons.addWidget(self.save)
 		arrangement = QVBoxLayout(self)
 		arrangement.setContentsMargins(0, 0, 0, 0)
 		arrangement.addWidget(self.header)
@@ -235,17 +231,22 @@ class FineSettings(QWidget):
 	# ─── Lecture de la base ────────────────────────────────
 
 	def load(self, sound: int | None, defects: Crossfades) -> None:
-		"""Les réglages de ce sonore ; sans sonore, ou pour autre chose qu'un fichier, le tableau est grisé."""
+		"""Les réglages de ce sonore, après avoir enregistré ceux du précédent ; sans sonore, ou pour autre chose qu'un
+		fichier, le tableau est grisé."""
+		self.save_changes()
 		self.sound = sound
 		self._defects = defects
-		self.read()
-
-	def read(self) -> None:
-		"""Relit la base : les réglages non enregistrés sont perdus."""
 		self._row = self._fetch()
+		self._baseline = self._row
 		self.setEnabled(self._row is not None)
 		if self._row is not None:
 			self._fill(self._row)
+			self._refresh()
+
+	def _revert(self) -> None:
+		"""Les réglages que le sonore avait à l'ouverture de la pré-écoute : enregistrés quand la souris quitte le tableau."""
+		if self._baseline is not None:
+			self._fill(self._baseline)
 			self._refresh()
 
 	def _fetch(self) -> Row | None:
@@ -378,18 +379,27 @@ class FineSettings(QWidget):
 		for side in self.sides:
 			side.auto.setChecked(True)
 
-	def _save(self) -> None:
-		"""Écrit les réglages : les colonnes modifiées s'ajoutent aux champs que l'indexeur ne change plus ; les points
-		et les positions sont des propriétés du sonore."""
+	def leaveEvent(self, event: QEvent) -> None:
+		"""La souris quitte le tableau : les réglages changés sont enregistrés."""
+		self.save_changes()
+		super().leaveEvent(event)
+
+	def save_changes(self) -> None:
+		"""Écrit les réglages changés, sans rien écrire s'il n'y en a pas : les colonnes modifiées s'ajoutent aux champs
+		que l'indexeur ne change plus ; les points et les positions sont des propriétés du sonore."""
 		if (self.sound is None) or (self._row is None):
 			return
 		changed = self._changed(self._row)
+		own = self.settings()[4]
+		stored = self._row[12] or {}
+		if (not changed) and (all(stored.get(key) == value for key, value in own.items())):
+			return
 		with self.connection.transaction():
 			edited = queries.edited_fields(self.connection, self.sound) or []
 			kept = edited + [field for field in changed if field not in edited]
 			queries.update_fields(self.connection, self.sound, list(changed), list(changed.values()), {}, kept)
-			queries.write_properties(self.connection, self.sound, self.settings()[4])
-		self.saved.emit(self.sound)
+			queries.write_properties(self.connection, self.sound, own)
+		self._row = self._fetch()
 
 	def _changed(self, row: Row) -> dict[str, object]:
 		"""Les colonnes que le tableau a changées, avec leur valeur."""

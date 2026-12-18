@@ -9,8 +9,10 @@ Fonctionnalité: Paramètres fins de lecture dans la pré-écoute
 	lecture (début et fin détectés), le fade (coché : crossfade non nul), le fade auto (coché : crossfade non réglé à la
 	main), le point de fade, la position du fade et sa durée. Un fade décoché grise les cellules dessous. La frise suit
 	chaque changement, avant tout enregistrement, et deux curseurs, la fin du fade-in et le début du fade-out, se
-	glissent sur elle. « Enregistrer » écrit les crossfades et les silences (colonnes), les points et les positions
-	(properties) ; « Revenir aux précédents réglages » relit la base.
+	glissent sur elle. Il n'a pas de bouton « Enregistrer » : les réglages changés s'enregistrent quand la souris quitte le
+	tableau, avant de passer à un autre sonore et à la fermeture de la fenêtre ; les crossfades et les silences sont des
+	colonnes, les points et les positions des properties. L'écoute comme à l'antenne suit les réglages aussitôt, sans
+	recharger la pré-écoute. « Revenir aux précédents réglages » remet ceux de l'ouverture.
 
 	Contexte:
 		Étant donné le poste à l'heure de Paris
@@ -44,16 +46,43 @@ Fonctionnalité: Paramètres fins de lecture dans la pré-écoute
 		Alors la frise de la pré-écoute a un fade-out de 0,5 s
 		Et le sonore « Respiration » a toujours un crossfade de fin de 0,3 s en base
 
-	Scénario: « Enregistrer » écrit les crossfades, le point et la position du fade-in
+	Scénario: Quand la souris quitte le tableau, il écrit les crossfades et le point du fade-in
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche du sonore « Respiration »
 		Et je clique sur « Pré-écoute… »
 		Et je déplie le tableau des paramètres fins
 		Et je règle la durée du fade-out du tableau des paramètres fins à 0,5 s
 		Et je règle le point du fade-in du tableau des paramètres fins à 1,0 s
-		Et je clique sur « Enregistrer » dans le tableau des paramètres fins
+		Et la souris quitte le tableau des paramètres fins
 		Alors le sonore « Respiration » a un crossfade de fin de 0,5 s en base, saisi à la main
 		Et le sonore « Respiration » a un point de fade-in à 1 s en base
+
+	Scénario: Sans changement, le tableau n'écrit rien quand la souris le quitte
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Respiration »
+		Et je clique sur « Pré-écoute… »
+		Et je déplie le tableau des paramètres fins
+		Et la souris quitte le tableau des paramètres fins
+		Alors le sonore « Respiration » n'a aucun champ saisi à la main
+
+	Scénario: La pré-écoute écoute comme à l'antenne le plan réglé, avant même qu'il soit enregistré
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Respiration »
+		Et je clique sur « Pré-écoute… »
+		Et je déplie le tableau des paramètres fins
+		Et je règle la durée du fade-out du tableau des paramètres fins à 0,5 s
+		Alors le lecteur de la pré-écoute a le plan de la frise
+
+	Scénario: Passer à un autre sonore enregistre les réglages changés
+		Étant donné le sonore « Autre » de 2 secondes, aux silences de 0,5 s au début et 0,5 s à la fin, retirés à l'antenne, aux crossfades de 0,2 s au début et 0,3 s à la fin
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Respiration »
+		Et je clique sur « Pré-écoute… »
+		Et je déplie le tableau des paramètres fins
+		Et je règle la durée du fade-out du tableau des paramètres fins à 0,5 s
+		Et j'ouvre la fiche du sonore « Autre »
+		Et je clique sur « Pré-écoute… »
+		Alors le sonore « Respiration » a un crossfade de fin de 0,5 s en base, saisi à la main
 
 	Scénario: « Revenir aux précédents réglages » relit la base
 		Quand la fenêtre de l'interface s'ouvre

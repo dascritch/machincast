@@ -807,7 +807,6 @@ class PreviewWindow(QWidget):
 		self.fine = FineSettings(connection, self)
 		self.ui.arrangement.insertWidget(self.ui.arrangement.indexOf(self.ui.timeline_area) + 1, self.fine)
 		self.fine.changed.connect(self._show_plan)
-		self.fine.saved.connect(self.preview)
 		self.fine.requested_check.connect(self.requested_check)
 		self.timeline.moved_slider.connect(self.fine.put_slider)
 		self.shape: WaveShape | None = None
@@ -898,6 +897,8 @@ class PreviewWindow(QWidget):
 		"""La frise suit les réglages fins, même pas encore enregistrés, avec les curseurs de ses fondus."""
 		self.timeline.display(plan, plan.duration)
 		self.timeline.show_sliders(self.fine.sliders(plan))
+		if self.player.source is not None:
+			self.player.source = dataclasses.replace(self.player.source, plan=plan)
 		self.ui.range_.setText(plan.summary())
 
 	def _show_timeline(self, source: Source | None) -> None:
@@ -942,6 +943,7 @@ class PreviewWindow(QWidget):
 		"""Fermée, la fenêtre arrête sa lecture, puis sa relève : cachée, elle occupait sinon l'interface toutes les
 		READING millisecondes, au détriment du VU-mètre de l'onglet Antenne
 		(https://github.com/dascritch/machincast/issues/627)."""
+		self.fine.save_changes()
 		self._halt_shape()
 		self.player.halt()
 		self._refresh()

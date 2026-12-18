@@ -8,7 +8,8 @@ import shutil
 from datetime import timedelta
 
 import psycopg
-from PySide6.QtWidgets import QPushButton
+from PySide6.QtCore import QEvent
+from PySide6.QtWidgets import QApplication, QPushButton
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast.interface.fine_settings import FineSettings, Side
@@ -47,7 +48,7 @@ def sound(
 	cf: str,
 ) -> None:
 	"""Un fichier audité, ses silences retirés à l'antenne, aux crossfades réglés."""
-	copies = interface.directory / "silences.flac"
+	copies = interface.directory / f"{title}.flac"
 	shutil.copyfile(SOUND_FILES / "silences.flac", copies)
 	empty_database.execute(
 		"INSERT INTO sounds (type, location, title, state, duration, detected_start, detected_end, silence_detection,"
@@ -105,6 +106,11 @@ def click(interface: Context, text: str) -> None:
 			button.click()
 			return
 	raise AssertionError(text)
+
+
+@when("la souris quitte le tableau des paramètres fins")
+def leave(interface: Context) -> None:
+	QApplication.sendEvent(panel(interface), QEvent(QEvent.Type.Leave))
 
 
 @when(parsers.parse("je glisse le curseur « {name} » de la frise de la pré-écoute à {value} s"))
@@ -207,3 +213,18 @@ def saved_point(empty_database: Connection, title: str, value: int) -> None:
 	).fetchone()
 	assert line is not None
 	assert line[0] == value
+
+
+@then(parsers.parse("le sonore « {title} » n'a aucun champ saisi à la main"))
+def untouched(empty_database: Connection, title: str) -> None:
+	line = empty_database.execute("SELECT edited_fields, properties FROM sounds WHERE title = %s", (title,)).fetchone()
+	assert line is not None
+	assert line[0] == []
+	assert "fade_in_point" not in line[1]
+
+
+@then("le lecteur de la pré-écoute a le plan de la frise")
+def player_follows(interface: Context) -> None:
+	opened = preview_window(interface)
+	assert opened.player.source is not None
+	assert opened.player.source.plan is opened.timeline.plan

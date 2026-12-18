@@ -1554,7 +1554,8 @@ Mise en œuvre ([#28](https://github.com/dascritch/machincast/issues/28), `machi
 		Le fade auto coché laisse le crossfade non réglé à la main (colonne à NULL, donc celui de la banque ou de la configuration) ; décoché, la durée du curseur est le crossfade du sonore.
 		Le point de fade est celui autour duquel le fondu se place, selon sa position : par défaut le silence détecté, sinon `properties` → `fade_in_point`, depuis le début du fichier, et `fade_out_point`, depuis sa fin, en secondes, sans nouvelle colonne.
 		La frise suit chaque réglage, avant tout enregistrement, et deux curseurs, la fin du fade-in et le début du fade-out, s'y glissent : ils règlent le point de leur côté.
-		« Enregistrer » écrit les colonnes modifiées, qui s'ajoutent à `edited_fields`, puis les propriétés, et recharge la pré-écoute ; « Revenir aux précédents réglages » relit la base.
+		Le tableau n'a pas de bouton « Enregistrer » : quand la souris le quitte (`leaveEvent`), avant de passer à un autre sonore et à la fermeture de la fenêtre, `save_changes` écrit les réglages changés, et rien sinon ; les colonnes modifiées s'ajoutent à `edited_fields`, puis viennent les propriétés.
+		L'écoute comme à l'antenne suit aussitôt le plan réglé, sans recharger la pré-écoute ; « Revenir aux précédents réglages » remet les réglages de l'ouverture.
 		« Valeurs auto » de la lecture retire les silences de `edited_fields` et demande l'audit complet du sonore, qui les remesure ; celles du point retirent la clé de `properties`, celles de la position et de la durée reviennent aux réglages globaux.
 		Un stream n'a pas de tableau actif.
 	- Lecteur : un pipeline playbin3 de GStreamer (`machincast.audio.PLAYER`, [#284](https://github.com/dascritch/machincast/issues/284)), relevé par un minuteur de Qt.
