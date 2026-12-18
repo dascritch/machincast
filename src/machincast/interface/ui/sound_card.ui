@@ -523,6 +523,41 @@
               </property>
              </widget>
             </item>
+            <item row="5" column="0">
+             <widget class="QCheckBox" name="has_peak_limit">
+              <property name="text">
+               <string>Own peak limit</string>
+              </property>
+              <property name="toolTip">
+               <string>Peak level above which this sound, in its crossfade zone, has no crossfade on that side. Unticked, the limit comes from the bank, or from the service settings.</string>
+              </property>
+             </widget>
+            </item>
+            <item row="5" column="1">
+             <widget class="QDoubleSpinBox" name="peak_limit">
+              <property name="enabled">
+               <bool>false</bool>
+              </property>
+              <property name="suffix">
+               <string notr="true"> dB</string>
+              </property>
+              <property name="decimals">
+               <number>1</number>
+              </property>
+              <property name="minimum">
+               <double>-100.0</double>
+              </property>
+              <property name="maximum">
+               <double>0.0</double>
+              </property>
+              <property name="singleStep">
+               <double>1.0</double>
+              </property>
+              <property name="value">
+               <double>-10.0</double>
+              </property>
+             </widget>
+            </item>
            </layout>
           </widget>
          </item>

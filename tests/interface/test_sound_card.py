@@ -791,6 +791,69 @@ def crossfade_fields(interface: Context) -> None:
 	assert (ui.start_crossfade.isEnabled(), ui.end_crossfade.isEnabled()) == (False, True)
 
 
+# ─── Seuil de crête propre (https://github.com/dascritch/machincast/issues/823) ───
+
+
+def _decibels(text: str) -> float:
+	return float(text.replace(",", "."))
+
+
+def _sound_property(connection: Connection, name: str, key: str) -> object:
+	line = connection.execute(
+		"SELECT properties -> %s FROM sounds WHERE id = %s", (key, id_sound(connection, name))
+	).fetchone()
+	assert line is not None, name
+	return line[0]
+
+
+@given(parsers.parse("le sonore « {name} » a en propriété « {key} » la valeur « {value} »"))
+def sound_property(empty_database: Connection, name: str, key: str, value: str) -> None:
+	empty_database.execute(
+		"UPDATE sounds SET properties = properties || jsonb_build_object(%s::text, %s::text) WHERE id = %s",
+		(key, value, id_sound(empty_database, name)),
+	)
+
+
+@then(parsers.parse("le sonore « {name} » garde en propriété « {key} » la valeur « {value} »"))
+def kept_sound_property(empty_database: Connection, name: str, key: str, value: str) -> None:
+	assert _sound_property(empty_database, name, key) == value
+
+
+@when(parsers.re(r"je fixe le seuil de crête propre de la fiche du sonore à (?P<limit>-?[\d,]+)"))
+def set_sound_peak_limit(interface: Context, qtbot: QtBot, limit: str) -> None:
+	ui = card(interface).ui
+	if not ui.has_peak_limit.isChecked():
+		qtbot.mouseClick(ui.has_peak_limit, Qt.MouseButton.LeftButton)
+	assert ui.peak_limit.isEnabled()
+	ui.peak_limit.setValue(_decibels(limit))
+
+
+@when("je retire le seuil de crête propre de la fiche du sonore")
+def remove_sound_peak_limit(interface: Context, qtbot: QtBot) -> None:
+	ui = card(interface).ui
+	assert ui.has_peak_limit.isChecked()
+	qtbot.mouseClick(ui.has_peak_limit, Qt.MouseButton.LeftButton)
+
+
+@then(parsers.re(r"la fiche du sonore montre le seuil de crête propre : (?:aucun|(?P<limit>-?[\d,]+) dB)"))
+def shown_sound_peak_limit(interface: Context, limit: str | None) -> None:
+	ui = card(interface).ui
+	assert ui.has_peak_limit.isChecked() is (limit is not None)
+	assert ui.peak_limit.isEnabled() is (limit is not None)
+	if limit is not None:
+		assert ui.peak_limit.value() == _decibels(limit)
+
+
+@then(parsers.re(r"le sonore « (?P<name>[^»]+) » a en base le seuil de crête propre (?P<limit>-?[\d,]+) dB"))
+def sound_peak_limit_in_database(empty_database: Connection, name: str, limit: str) -> None:
+	assert _sound_property(empty_database, name, "crossfade_peak_limit") == _decibels(limit)
+
+
+@then(parsers.parse("le sonore « {name} » n'a pas de seuil de crête propre en base"))
+def no_sound_peak_limit_in_database(empty_database: Connection, name: str) -> None:
+	assert _sound_property(empty_database, name, "crossfade_peak_limit") is None
+
+
 # ─── Retirer une relation (https://github.com/dascritch/machincast/issues/331) ───
 
 LISTS = {

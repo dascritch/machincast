@@ -74,16 +74,21 @@ def peaks(trial: Trial, empty_database: Connection, start: str, end: str) -> Non
 	)
 
 
-@given("aucune banque")
-def without_bank() -> None:
-	"""Rien à faire : le sonore est lu sans banque."""
+RULES = {"défaut": None, "force": "force", "interdit": "forbid"}
+"""Les règles d'une banque pour un fade, telles que le scénario les dit, et telles qu'elles s'écrivent en base ; sans
+règle, le sonore et la configuration décident."""
 
 
-@given(parsers.re(r"une banque au seuil de (?P<limit>-?\d+) dB"))
-def bank(trial: Trial, empty_database: Connection, limit: str) -> None:
+@given(
+	parsers.re(
+		r"une banque dont le fade-in est « (?P<entry>défaut|force|interdit) » et le fade-out « (?P<output>défaut|force|interdit) »"
+	)
+)
+def bank(trial: Trial, empty_database: Connection, entry: str, output: str) -> None:
+	rules = {"fade_in_rule": RULES[entry], "fade_out_rule": RULES[output]}
 	line = empty_database.execute(
 		"INSERT INTO banks (internal_name, mode, properties) VALUES ('Banque', 'random', %s::jsonb) RETURNING id",
-		(json.dumps({"crossfade_peak_limit": float(limit)}),),
+		(json.dumps({key: rule for key, rule in rules.items() if rule is not None}),),
 	).fetchone()
 	assert line is not None
 	trial.bank = int(str(line[0]))

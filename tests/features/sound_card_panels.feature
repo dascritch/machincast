@@ -71,7 +71,7 @@ Fonctionnalité: Encarts dépliables et vérification complète dans la fiche d'
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche du sonore « Neige »
 		Alors l'encart « Diffusion » a les champs « Artiste et titre », « Diffusion à partir du », « Diffusion jusqu'au », « Maximum de lectures »
-		Et l'encart « Enchainement » a les champs « Jouer sans les silences détectés », « Début détecté », « Fin détectée », « Crossfade de début », « Crossfade de fin »
+		Et l'encart « Enchainement » a les champs « Jouer sans les silences détectés », « Début détecté », « Fin détectée », « Crossfade de début », « Crossfade de fin », « Seuil de crête propre »
 
 	Scénario: Un crossfade se règle d'un curseur, de 0 à la durée maximale des préférences, à leur pas
 		Étant donné les crossfades des préférences au dixième de seconde, jusqu'à 10 secondes

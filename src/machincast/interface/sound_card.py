@@ -321,6 +321,9 @@ class SoundCard(Card):
 			box.toggled.connect(slider.setEnabled)
 			box.toggled.connect(self._modify)
 			box.toggled.connect(self._refresh_timeline)
+		self.ui.has_peak_limit.toggled.connect(self.ui.peak_limit.setEnabled)
+		self.ui.has_peak_limit.toggled.connect(self._modify)
+		self.ui.peak_limit.valueChanged.connect(self._modify)
 		# Détection de silence (https://github.com/dascritch/machincast/issues/146) : un silence décoché n'est pas
 		# détecté.
 		self.ui.detection_silences.toggled.connect(self._modify)
@@ -574,19 +577,36 @@ class SoundCard(Card):
 		# Un nouveau stream n'est pas encore en base : rien à pré-écouter avant son enregistrement.
 		self.follow_preview()
 		line: tuple[object, ...] | None = new_stream()
+		limit: float | None = None
 		plays: list[tuple[object, ...]] = []
 		relations: list[tuple[object, ...]] = []
 		with self.connection.transaction():
 			if self.identifier is not None:
 				line = self._read_sound()
 				plays = self._read_plays()
+				limit = queries.peak_limit(self.connection, self.identifier)
 				relations = self._read_relations()
 			marks = queries.feeds(self.connection)
 			fallback = queries.fallback_events(self.connection)
 		assert line is not None, f"sonore {self.identifier} absent"
 		self._show(line, marks, fallback, plays)
+		self._show_peak_limit(limit)
 		self._removed_list = []
 		self._show_relations(relations)
+
+	def _show_peak_limit(self, limit: float | None) -> None:
+		"""Le seuil de crête propre du sonore (https://github.com/dascritch/machincast/issues/823) ; décoché sans seuil."""
+		self.ui.has_peak_limit.setChecked(limit is not None)
+		if limit is not None:
+			self.ui.peak_limit.setValue(limit)
+
+	def _write_peak_limit(self, identifier: int) -> None:
+		"""Écrit le seuil de crête propre, ou en retire la clé ; ce n'est pas un champ saisi à la main : l'indexeur
+		ne le remplit jamais."""
+		limit = None
+		if self.ui.has_peak_limit.isChecked():
+			limit = round(self.ui.peak_limit.value(), 1)
+		queries.write_peak_limit(self.connection, identifier, limit)
 
 	def _read_sound(self) -> tuple[object, ...] | None:
 		assert self.identifier is not None
@@ -877,6 +897,7 @@ class SoundCard(Card):
 			if value != self._initial_list[field]:
 				modified_list.append(field)
 		self._update_fields(identifier, inputs, modified_list)
+		self._write_peak_limit(identifier)
 		self._remove_relations(identifier)
 		return identifier
 

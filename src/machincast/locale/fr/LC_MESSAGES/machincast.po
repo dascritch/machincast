@@ -2179,6 +2179,18 @@ msgid "Impose on all sounds"
 msgstr "Imposer à tous les sonores"
 
 #: machincast/interface/bank_card.py
+msgid "Follow the sound's and global settings"
+msgstr "Selon les réglages du sonore et globaux"
+
+#: machincast/interface/bank_card.py
+msgid "Force"
+msgstr "Forcer"
+
+#: machincast/interface/bank_card.py
+msgid "Forbid"
+msgstr "Interdire"
+
+#: machincast/interface/bank_card.py
 #: machincast/interface/blank_cards_page.py
 msgid "Inherited from the sound"
 msgstr "Hérité du sonore"
@@ -10568,6 +10580,32 @@ msgstr ""
 "la banque pour ceux qui n'en ont pas, ou celui de la banque pour tous"
 
 #: machincast/interface/ui/bank_card.ui
+msgid "Fade-in near a peak"
+msgstr "Fade-in près d'une crête"
+
+#: machincast/interface/ui/bank_card.ui
+msgid ""
+"Whether the sounds of this bank keep their start crossfade where they peak: "
+"force it, forbid it, or follow the sound's and the service's peak limit"
+msgstr ""
+"Si les sonores de cette banque gardent leur crossfade de début là où ils "
+"sont en crête : le forcer, l'interdire, ou suivre le seuil de crête du "
+"sonore et des réglages du service"
+
+#: machincast/interface/ui/bank_card.ui
+msgid "Fade-out near a peak"
+msgstr "Fade-out près d'une crête"
+
+#: machincast/interface/ui/bank_card.ui
+msgid ""
+"Whether the sounds of this bank keep their end crossfade where they peak: "
+"force it, forbid it, or follow the sound's and the service's peak limit"
+msgstr ""
+"Si les sonores de cette banque gardent leur crossfade de fin là où ils sont "
+"en crête : le forcer, l'interdire, ou suivre le seuil de crête du sonore et "
+"des réglages du service"
+
+#: machincast/interface/ui/bank_card.ui
 msgid ""
 "Optional: a sound of the bank outside it is flagged, without being refused"
 msgstr ""
@@ -11081,11 +11119,11 @@ msgstr "Seuil de &crête"
 #: machincast/interface/ui/preferences.ui
 msgid ""
 "Peak level above which a sound in its crossfade zone has no crossfade on "
-"that side; 0 dB is the full scale. A bank, or a sound, can choose its own."
+"that side; 0 dB is the full scale. A sound can choose its own."
 msgstr ""
 "Niveau de crête au-delà duquel un sonore, dans la zone de son crossfade, "
-"n'a pas de crossfade de ce côté ; 0 dB est la pleine échelle. Une banque, "
-"ou un sonore, peut choisir le sien."
+"n'a pas de crossfade de ce côté ; 0 dB est la pleine échelle. Un sonore "
+"peut choisir le sien."
 
 #: machincast/interface/ui/preferences.ui
 msgid "Silence detection"
@@ -11660,6 +11698,20 @@ msgid ""
 msgstr ""
 "Décoché, le crossfade n'est pas paramétré : il vient de la banque, ou des "
 "préférences. 0 seconde en est un."
+
+#: machincast/interface/ui/sound_card.ui
+msgid "Own peak limit"
+msgstr "Seuil de crête propre"
+
+#: machincast/interface/ui/sound_card.ui
+msgid ""
+"Peak level above which this sound, in its crossfade zone, has no crossfade "
+"on that side. Unticked, the limit comes from the bank, or from the service "
+"settings."
+msgstr ""
+"Niveau de crête au-delà duquel ce sonore, dans la zone de son crossfade, "
+"n'a pas de crossfade de ce côté. Décoché, le seuil vient de la banque, ou "
+"des paramètres du service."
 
 #: machincast/interface/ui/sound_card.ui
 msgid "Relations"

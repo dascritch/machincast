@@ -523,6 +523,61 @@ def crossfades_in_database(
 	assert lines == [(start_rule, seconds[0], end_rule, seconds[1])]
 
 
+# ─── Fade-in et fade-out près d'une crête (https://github.com/dascritch/machincast/issues/823) ─────
+
+
+def _bank_property(connection: Connection, name: str, key: str) -> object:
+	line = connection.execute("SELECT properties -> %s FROM banks WHERE internal_name = %s", (key, name)).fetchone()
+	assert line is not None, name
+	return line[0]
+
+
+@given(parsers.parse("la banque « {name} » a en propriété « {key} » la valeur « {value} »"))
+def bank_property(empty_database: Connection, name: str, key: str, value: str) -> None:
+	empty_database.execute(
+		"UPDATE banks SET properties = properties || jsonb_build_object(%s::text, %s::text) WHERE internal_name = %s",
+		(key, value, name),
+	)
+
+
+@then(parsers.parse("la banque « {name} » garde en propriété « {key} » la valeur « {value} »"))
+def kept_property(empty_database: Connection, name: str, key: str, value: str) -> None:
+	assert _bank_property(empty_database, name, key) == value
+
+
+@when(parsers.parse("je choisis le fade-in « {entry} » et le fade-out « {output} » de la fiche"))
+def choose_fade_rules(interface: Context, entry: str, output: str) -> None:
+	ui = card(interface).ui
+	for choice, text in ((ui.fade_in_rule, entry), (ui.fade_out_rule, output)):
+		rank = choice.findText(text)
+		assert rank >= 0, text
+		choice.setCurrentIndex(rank)
+
+
+@then(parsers.parse("la fiche montre le fade-in « {entry} » et le fade-out « {output} »"))
+def shown_fade_rules(interface: Context, entry: str, output: str) -> None:
+	ui = card(interface).ui
+	assert (ui.fade_in_rule.currentText(), ui.fade_out_rule.currentText()) == (entry, output)
+
+
+@then(parsers.parse("la banque « {name} » a en base les règles : fade-in « {entry} », fade-out « {output} »"))
+def fade_rules_in_database(empty_database: Connection, name: str, entry: str, output: str) -> None:
+	found = (
+		_bank_property(empty_database, name, "fade_in_rule"),
+		_bank_property(empty_database, name, "fade_out_rule"),
+	)
+	assert found == (entry, output)
+
+
+@then(parsers.parse("la banque « {name} » n'a pas de règle de fade en base"))
+def no_fade_rules_in_database(empty_database: Connection, name: str) -> None:
+	found = (
+		_bank_property(empty_database, name, "fade_in_rule"),
+		_bank_property(empty_database, name, "fade_out_rule"),
+	)
+	assert found == (None, None)
+
+
 # ─── Durées des sonores (https://github.com/dascritch/machincast/issues/147) ─────
 
 

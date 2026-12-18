@@ -385,6 +385,23 @@ class Ui_SoundCard(object):
 
         self.silence_form.setWidget(4, QFormLayout.ItemRole.FieldRole, self.end_crossfade)
 
+        self.has_peak_limit = QCheckBox(self.silence_group)
+        self.has_peak_limit.setObjectName(u"has_peak_limit")
+
+        self.silence_form.setWidget(5, QFormLayout.ItemRole.LabelRole, self.has_peak_limit)
+
+        self.peak_limit = QDoubleSpinBox(self.silence_group)
+        self.peak_limit.setObjectName(u"peak_limit")
+        self.peak_limit.setEnabled(False)
+        self.peak_limit.setSuffix(u" dB")
+        self.peak_limit.setDecimals(1)
+        self.peak_limit.setMinimum(-100.000000000000000)
+        self.peak_limit.setMaximum(0.000000000000000)
+        self.peak_limit.setSingleStep(1.000000000000000)
+        self.peak_limit.setValue(-10.000000000000000)
+
+        self.silence_form.setWidget(5, QFormLayout.ItemRole.FieldRole, self.peak_limit)
+
 
         self.content_layout.addWidget(self.silence_group)
 
@@ -675,6 +692,10 @@ class Ui_SoundCard(object):
         self.has_end_crossfade.setText(QCoreApplication.translate("SoundCard", u"End crossfade", None))
 #if QT_CONFIG(tooltip)
         self.has_end_crossfade.setToolTip(QCoreApplication.translate("SoundCard", u"Unticked, the crossfade is not set: it comes from the bank, or from the preferences. 0 second is one.", None))
+#endif // QT_CONFIG(tooltip)
+        self.has_peak_limit.setText(QCoreApplication.translate("SoundCard", u"Own peak limit", None))
+#if QT_CONFIG(tooltip)
+        self.has_peak_limit.setToolTip(QCoreApplication.translate("SoundCard", u"Peak level above which this sound, in its crossfade zone, has no crossfade on that side. Unticked, the limit comes from the bank, or from the service settings.", None))
 #endif // QT_CONFIG(tooltip)
         self.relation_group.setTitle(QCoreApplication.translate("SoundCard", u"Relations", None))
         ___qtablewidgetitem = self.relations.horizontalHeaderItem(0)

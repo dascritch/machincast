@@ -205,6 +205,27 @@ Fonctionnalité: Fiche d'un sonore
 			| crossfade_end   | 0:00:00 |
 		Et les champs saisis à la main de « Café à minuit » sont « title », « crossfade_start », « crossfade_end »
 
+	# ─── Seuil de crête propre (https://github.com/dascritch/machincast/issues/823) ───
+
+	Scénario: Le seuil de crête propre d'un sonore est facultatif, part dans ses propriétés, et n'ajoute aucun champ saisi à la main
+		https://github.com/dascritch/machincast/issues/823 : décoché, le seuil vient de la banque, ou de la configuration.
+
+		Étant donné le sonore « Café à minuit » a en propriété « couleur » la valeur « bleu »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Café à minuit »
+		Alors la fiche du sonore montre le seuil de crête propre : aucun
+		Quand je fixe le seuil de crête propre de la fiche du sonore à -6,5
+		Et j'enregistre la fiche
+		Alors le sonore « Café à minuit » a en base le seuil de crête propre -6,5 dB
+		Et le sonore « Café à minuit » garde en propriété « couleur » la valeur « bleu »
+		Et les champs saisis à la main de « Café à minuit » sont « title »
+		Quand j'ouvre la fiche du sonore « Café à minuit »
+		Alors la fiche du sonore montre le seuil de crête propre : -6,5 dB
+		Quand je retire le seuil de crête propre de la fiche du sonore
+		Et j'enregistre la fiche
+		Alors le sonore « Café à minuit » n'a pas de seuil de crête propre en base
+		Et le sonore « Café à minuit » garde en propriété « couleur » la valeur « bleu »
+
 	# ─── Détection de silence (https://github.com/dascritch/machincast/issues/146) ───
 
 	Scénario: La détection de silence et les silences détectés se règlent dans la fiche, et sont marqués

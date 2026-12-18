@@ -5,6 +5,8 @@ from psycopg import sql
 from psycopg.rows import TupleRow
 from psycopg.types.json import Jsonb
 
+from machincast.shared.crossfade_peak import LIMIT_KEY
+
 Connection = psycopg.Connection[TupleRow]
 
 RELATION_LISTS = {
@@ -36,6 +38,27 @@ def read_sound(connection: Connection, sound: int) -> TupleRow | None:
 		" FROM sounds s LEFT JOIN feeds m ON m.id = s.feed_id WHERE s.id = %s",
 		(sound,),
 	).fetchone()
+
+
+def peak_limit(connection: Connection, sound: int) -> float | None:
+	"""Le seuil de crête propre du sonore pour ses crossfades (https://github.com/dascritch/machincast/issues/823),
+	dans sa colonne properties ; None s'il n'en a pas."""
+	line = connection.execute("SELECT properties -> %s FROM sounds WHERE id = %s", (LIMIT_KEY, sound)).fetchone()
+	if (line is None) or (line[0] is None):
+		return None
+	return float(line[0])
+
+
+def write_peak_limit(connection: Connection, sound: int, limit: float | None) -> None:
+	"""Écrit le seuil de crête propre du sonore, ou en retire la clé ; ses autres propriétés (dont la mesure de
+	l'indexeur) sont gardées."""
+	if limit is None:
+		connection.execute("UPDATE sounds SET properties = properties - %s WHERE id = %s", (LIMIT_KEY, sound))
+		return
+	connection.execute(
+		"UPDATE sounds SET properties = properties || jsonb_build_object(%s::text, %s::float8) WHERE id = %s",
+		(LIMIT_KEY, limit, sound),
+	)
 
 
 def insert_stream(connection: Connection, stream_url: object, feed: object) -> int:
