@@ -554,10 +554,8 @@ class DefaultScreen(QWidget):
 		"""L'horaire, et à sa droite le gain appliqué au fichier s'il n'est pas nul, en dB signé : « +2,3 dB »
 		(https://github.com/dascritch/machincast/issues/934)."""
 		text = _schedule(sound)
-		if sound.stream or (sound.location is None):
-			return text
 		plan = self._plan(sound)
-		if (plan is None) or (plan.gain == 0):
+		if (plan is None) or (not plan.gain):
 			return text
 		gain = decimal(f"{plan.gain:+.1f}")
 		return f"{text} · {gain} dB"
@@ -650,17 +648,14 @@ class DefaultScreen(QWidget):
 			timeline.show_sliders({})
 			return
 		plan = self._plan(sound)
-		duration = sound.duration
+		duration, sliders = sound.duration, {}
 		if plan is not None:
-			duration = plan.duration
+			duration, sliders = plan.duration, plan.sliders()
 		if (timeline.plan is not plan) or (timeline.duration != duration):
 			timeline.display(plan, duration)
 		shape = self._shape(sound)
 		if timeline.shape is not shape:
 			timeline.show_shape(shape)
-		sliders = {}
-		if plan is not None:
-			sliders = plan.sliders()
 		timeline.show_sliders(sliders)
 		if timeline is not self.ongoing_timeline:
 			return

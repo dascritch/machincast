@@ -768,7 +768,10 @@ class Timeline(QWidget):
 			self.update()
 
 	def slider_in(self, x: float) -> str | None:
-		"""Le curseur sous ce point, à SLIDER_SOCKET_JACK près ; le plus proche, si les deux y sont."""
+		"""Le curseur sous ce point, à SLIDER_SOCKET_JACK près ; le plus proche, si les deux y sont ; aucun sur une frise
+		locked, dont les curseurs ne se prennent pas (https://github.com/dascritch/machincast/issues/934)."""
+		if self.locked:
+			return None
 		near_list = []
 		for name, position in self.sliders.items():
 			if abs(self.seconds_to_x(position) - x) <= SLIDER_SOCKET_JACK:
@@ -847,7 +850,7 @@ class Timeline(QWidget):
 	def mousePressEvent(self, event: QMouseEvent) -> None:
 		"""Un clic gauche prend un curseur de la frise, ou place la tête de lecture ; hors d'une frise interactive, rien :
 		ses curseurs, qu'elle montre seulement, ne se prennent pas (https://github.com/dascritch/machincast/issues/934)."""
-		if (event.button() == Qt.MouseButton.LeftButton) and (not self.locked):
+		if event.button() == Qt.MouseButton.LeftButton:
 			self._taken_slider = self.slider_in(event.position().x())
 			if self._taken_slider is not None:
 				self._slide_slider(event.position().x())
@@ -872,7 +875,7 @@ class Timeline(QWidget):
 		if self._taken_slider is not None:
 			self._slide_slider(event.position().x())
 			return
-		if (not self.locked) and (self.slider_in(event.position().x()) is not None):
+		if self.slider_in(event.position().x()) is not None:
 			self.setCursor(Qt.CursorShape.SizeHorCursor)
 		else:
 			self.unsetCursor()
