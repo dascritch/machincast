@@ -34,6 +34,11 @@ LEVELS = 255
 VERSION = 1
 """Le format des entrées : une autre version est une entrée périmée."""
 MEGABYTE = 1024 * 1024
+DISABLED = "disabled"
+SHORT_OF_SPACE = "short of space"
+READ_ONLY = "read only"
+"""Les raisons pour lesquelles le cache n'écrit pas, que dit la fenêtre « Espace disque »
+(https://github.com/dascritch/machincast/issues/947)."""
 
 
 @dataclass
@@ -89,7 +94,7 @@ class WaveformCache:
 		if not measures.peaks:
 			return
 		with contextlib.suppress(OSError):
-			if (self._free_space() < self.free) and (self.trim()):
+			if (self.short_of_space()) and (self.trim()):
 				return
 			entry = self.entry(sound)
 			protection.check_writing(entry)
@@ -137,12 +142,34 @@ class WaveformCache:
 				free = self._free_space()
 		return free < self.free
 
-	def _free_space(self) -> float:
-		"""La part libre du point de montage du cache, même si son répertoire n'existe pas encore."""
+	def refusal(self) -> str | None:
+		"""Pourquoi le cache n'écrit pas : DISABLED, SHORT_OF_SPACE ou READ_ONLY ; None s'il écrit."""
+		if self.megabytes <= 0:
+			return DISABLED
+		if self.short_of_space():
+			return SHORT_OF_SPACE
+		if not self.writable():
+			return READ_ONLY
+		return None
+
+	def short_of_space(self) -> bool:
+		"""Moins de 10 % d'espace libre sur le point de montage du cache."""
+		return self._free_space() < self.free
+
+	def writable(self) -> bool:
+		"""Le répertoire du cache, ou son plus proche parent qui existe, s'écrit."""
+		return os.access(self._place(), os.W_OK | os.X_OK)
+
+	def _place(self) -> Path:
+		"""Le répertoire du cache, ou son plus proche parent qui existe."""
 		place = self.directory
 		while not place.exists():
 			place = place.parent
-		usage = shutil.disk_usage(place)
+		return place
+
+	def _free_space(self) -> float:
+		"""La part libre du point de montage du cache, même si son répertoire n'existe pas encore."""
+		usage = shutil.disk_usage(self._place())
 		return usage.free / usage.total
 
 

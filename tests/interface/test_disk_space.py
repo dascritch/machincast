@@ -6,6 +6,7 @@ des tests qui lit, comme Machin player lancé à la main.
 
 import shutil
 from pathlib import Path
+from typing import NamedTuple
 
 import pytest
 from PySide6.QtWidgets import QTreeWidgetItem
@@ -13,8 +14,9 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast import access
-from machincast.interface import display
+from machincast.interface import display, preferences
 from machincast.interface.disk_space import DIRECTORY, USED, DiskSpaceWindow, mount_point
+from machincast.interface.waveform_cache import WaveformCache, default_directory
 from tests.interface_steps import Context, window
 
 scenarios("disk_space.feature")
@@ -23,6 +25,69 @@ scenarios("disk_space.feature")
 @pytest.fixture(autouse=True)
 def without_service(monkeypatch: pytest.MonkeyPatch) -> None:
 	monkeypatch.setattr(access, "service_account", lambda name=None: None)
+
+
+class Disk(NamedTuple):
+	total: int
+	used: int
+	free: int
+
+
+MEGABYTE = 1024 * 1024
+
+
+@given(parsers.parse("un disque de {total:d} Mo dont {free:d} Mo sont libres"))
+def small_disk(monkeypatch: pytest.MonkeyPatch, total: int, free: int) -> None:
+	"""https://github.com/dascritch/machincast/issues/947 : tous les points de montage, ceux du scénario compris."""
+	disk = Disk(total * MEGABYTE, (total - free) * MEGABYTE, free * MEGABYTE)
+	monkeypatch.setattr(shutil, "disk_usage", lambda _path: disk)
+
+
+@when(parsers.parse("le cache des formes d'onde est plafonné à {megabytes:d} Mo"))
+def capped_cache(megabytes: int) -> None:
+	preferences.define_waveform_cache(megabytes)
+
+
+@when("le répertoire du cache des formes d'onde ne peut pas s'écrire")
+def unwritable_cache(monkeypatch: pytest.MonkeyPatch) -> None:
+	monkeypatch.setattr(WaveformCache, "writable", lambda _self: False)
+
+
+def _cache_line(interface: Context) -> QTreeWidgetItem:
+	table = _opened(interface).mounts
+	found = []
+	for rank in range(table.topLevelItemCount()):
+		line = table.topLevelItem(rank)
+		assert line is not None
+		if line.text(0).startswith("Cache des formes d'onde : "):
+			found.append(line)
+	assert len(found) == 1
+	return found[0]
+
+
+@then(
+	"la ligne du cache des formes d'onde montre son répertoire, l'espace libre et la taille de son point de montage,"
+	" sans rien d'autre"
+)
+def cache_line(interface: Context) -> None:
+	line = _cache_line(interface)
+	assert line.text(0) == f"Cache des formes d'onde : {default_directory()}"
+	usage = shutil.disk_usage(mount_point(default_directory().parent))
+	assert line.text(1) == display.size(usage.free)
+	assert line.text(2) == display.size(usage.total)
+
+
+@then(parsers.parse("la ligne du cache des formes d'onde dit « {note} », avec {free:d} Mo libres sur {total:d} Mo"))
+def cache_line_short(interface: Context, note: str, free: int, total: int) -> None:
+	line = _cache_line(interface)
+	assert line.text(0) == f"Cache des formes d'onde : {default_directory()} — {note}"
+	assert line.text(1) == display.size(free * MEGABYTE)
+	assert line.text(2) == display.size(total * MEGABYTE)
+
+
+@then(parsers.parse("la ligne du cache des formes d'onde dit « {note} »"))
+def cache_line_note(interface: Context, note: str) -> None:
+	assert _cache_line(interface).text(0) == f"Cache des formes d'onde : {default_directory()} — {note}"
 
 
 @given(parsers.re(r"le répertoire « (?P<directory>[^»]+) » contient des fichiers de (?P<sizes>[\d et]+) octets"))
