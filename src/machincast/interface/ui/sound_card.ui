@@ -529,7 +529,7 @@
                <string>Own peak limit</string>
               </property>
               <property name="toolTip">
-               <string>Peak level above which this sound, in its crossfade zone, has no crossfade on that side. Unticked, the limit comes from the bank, or from the service settings.</string>
+               <string>Peak level above which the dynamics of this sound count as a peak, which its fades do not cover. Unticked, the service settings decide.</string>
               </property>
              </widget>
             </item>

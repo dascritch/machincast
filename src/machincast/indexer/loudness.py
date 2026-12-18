@@ -26,8 +26,8 @@ SUB_BLOCK = RATE // 10
 """Une tranche de 100 ms : quatre font un bloc de 400 ms, et un bloc avance d'une tranche (75 % de recouvrement)."""
 BLOCK = 4
 ZONE = 10
-"""Le nombre de secondes, au début et à la fin d'un sonore, dont la crête est mesurée : celle de la plus longue durée d'un
-crossfade (https://github.com/dascritch/machincast/issues/823)."""
+"""Le nombre de secondes, après le silence du début et avant le silence de la fin d'un sonore, dont la crête est mesurée :
+aucun crossfade n'est plus long (https://github.com/dascritch/machincast/issues/823)."""
 ABSOLUTE_GATE = -70.0
 RELATIVE_GATE = -10.0
 OFFSET = -0.691
@@ -49,16 +49,23 @@ class Loudness:
 	peak: float | None
 	"""La crête absolue, en dBFS ; None pour un silence numérique."""
 	start_peaks: tuple[float | None, ...] = ()
-	"""La crête de chacune des premières secondes, dans l'ordre, en dBFS ; None pour un silence numérique."""
+	"""La crête de chacune des secondes qui suivent le silence du début, dans l'ordre, en dBFS ; None pour un silence
+	numérique."""
 	end_peaks: tuple[float | None, ...] = ()
-	"""La crête de chacune des dernières secondes, de la dernière à la première, de même."""
+	"""La crête de chacune des secondes qui précèdent le silence de la fin, de la dernière à la première, de même."""
+	start_from: int = 0
+	"""Les secondes du silence du début, que start_peaks saute."""
+	end_from: int = 0
+	"""Les secondes du silence de la fin, que end_peaks saute."""
 
 	def properties(self) -> dict[str, Any]:
 		"""Ce qui est rangé dans la colonne properties du sonore, sous la clé « loudness », au dixième près."""
 		return {
 			"integrated": _tenth(self.integrated),
 			"peak": _tenth(self.peak),
+			"start_from": self.start_from,
 			"start_peaks": [_tenth(level) for level in self.start_peaks],
+			"end_from": self.end_from,
 			"end_peaks": [_tenth(level) for level in self.end_peaks],
 		}
 
@@ -118,12 +125,20 @@ class Meter:
 			self.powers.extend((means @ weights(samples.shape[1])).tolist())
 		self.rest = samples[count * SUB_BLOCK :]
 
-	def result(self) -> Loudness:
+	def result(self, start_silence: float = 0.0, end_silence: float = 0.0) -> Loudness:
+		"""La mesure, dont les crêtes des ZONE secondes qui suivent le silence du début et précèdent celui de la fin,
+		comptés en secondes (https://github.com/dascritch/machincast/issues/823)."""
+		start_from = int(start_silence)
+		end_from = int(end_silence)
+		after = self.seconds[start_from : start_from + ZONE]
+		before = self.seconds[max(0, len(self.seconds) - end_from - ZONE) : max(0, len(self.seconds) - end_from)]
 		return Loudness(
 			integrated(self.powers),
 			_decibels(self.peak),
-			tuple(_decibels(peak) for peak in self.seconds[:ZONE]),
-			tuple(_decibels(peak) for peak in reversed(self.seconds[-ZONE:])),
+			tuple(_decibels(peak) for peak in after),
+			tuple(_decibels(peak) for peak in reversed(before)),
+			start_from,
+			end_from,
 		)
 
 

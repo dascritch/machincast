@@ -181,7 +181,7 @@ def read_parameters(
 	detection, detected_start, detected_end, start_rule, bank_start, end_rule, bank_end, buffer, properties, *own = (
 		remainder
 	)
-	sound_properties, bank_properties = own
+	sound_properties, bank_properties, edited_fields = own
 	authentication = None
 	match read_authentication(connection, properties, key):
 		case Ok(value=value):
@@ -191,9 +191,10 @@ def read_parameters(
 			authentication = without_key(properties)
 	start_crossfade = crossfade(start, start_rule, bank_start, defects.start)
 	end_crossfade = crossfade(end, end_rule, bank_end, defects.end)
-	start_crossfade, end_crossfade = crossfade_peak.limited(
+	peaks = crossfade_peak.limited(
 		sound_properties, bank_properties, defects.peak_limit, start_crossfade, end_crossfade
 	)
+	start_crossfade, end_crossfade = peaks.start, peaks.end
 	entry, output = chosen(sound_properties, defects.entry, defects.output)
 	# Sans durée connue (un stream), les crossfades restent tels quels.
 	placement = Placement(timedelta(0), None, start_crossfade, 0.0, end_crossfade, 0.0)
@@ -208,6 +209,10 @@ def read_parameters(
 			end_crossfade=end_crossfade,
 			entry=entry,
 			output=output,
+			first_peak=peaks.first,
+			last_peak=peaks.last,
+			manual_start="detected_start" in (edited_fields or []),
+			manual_end="detected_end" in (edited_fields or []),
 		)
 		played_duration = placement.duration
 	return Parameters(

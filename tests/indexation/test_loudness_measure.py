@@ -6,6 +6,7 @@ l'indexeur sont dans tests/indexing_steps.py.
 
 import json
 import math
+import re
 import struct
 from pathlib import Path
 
@@ -104,6 +105,16 @@ def three_pieces(tmp_path: Path, first: str, one: str, middle: str, two: str, la
 	return _write(tmp_path / "son.wav", pieces, 1, int(rate))
 
 
+@given(
+	parsers.re(r"un fichier wav en morceaux de (?P<pieces>.+), mono, à (?P<rate>\d+) Hz"),
+	target_fixture="file",
+)
+def many_pieces(tmp_path: Path, pieces: str, rate: str) -> Path:
+	"""Des morceaux de « N s à L dBFS », séparés par des virgules et un « et »."""
+	found = re.findall(r"(\d+) s à (-?\d+) dBFS", pieces)
+	return _write(tmp_path / "son.wav", [(float(seconds), float(level)) for seconds, level in found], 1, int(rate))
+
+
 @given(parsers.parse("ses propriétés {properties}"))
 @when(parsers.parse("ses propriétés deviennent {properties}"))
 def properties(empty_database: Connection, sound: int, properties: str) -> None:
@@ -158,6 +169,29 @@ def start_peaks(result: Check, expected: str) -> None:
 )
 def end_peaks(result: Check, expected: str) -> None:
 	assert result.loudness is not None, result
+	assert list(result.loudness.end_peaks) == pytest.approx(_levels(expected), abs=0.1)
+
+
+@then(
+	parsers.re(
+		r"ses crêtes de début, après (?P<skipped>\d+) secondes de silence, sont (?P<expected>[-\d, ]+) dBFS à 0,1 près"
+	)
+)
+def start_peaks_after_silence(result: Check, skipped: str, expected: str) -> None:
+	assert result.loudness is not None, result
+	assert result.loudness.start_from == int(skipped)
+	assert list(result.loudness.start_peaks) == pytest.approx(_levels(expected), abs=0.1)
+
+
+@then(
+	parsers.re(
+		r"ses crêtes de fin, avant (?P<skipped>\d+) secondes de silence, de la dernière seconde à la première, sont"
+		r" (?P<expected>[-\d, ]+) dBFS à 0,1 près"
+	)
+)
+def end_peaks_before_silence(result: Check, skipped: str, expected: str) -> None:
+	assert result.loudness is not None, result
+	assert result.loudness.end_from == int(skipped)
 	assert list(result.loudness.end_peaks) == pytest.approx(_levels(expected), abs=0.1)
 
 

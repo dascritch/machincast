@@ -11124,11 +11124,14 @@ msgstr "Seuil de &crête"
 
 #: machincast/interface/ui/preferences.ui
 msgid ""
-"Peak level above which a sound in its crossfade zone has no crossfade on "
-"that side; 0 dB is the full scale. A sound can choose its own."
+"Peak level above which the dynamics count as a peak, within 10 seconds of "
+"the sound's silences: a fade-in ends before the first one, a fade-out "
+"starts after the last one; 0 dB is the full scale. A sound can choose its "
+"own."
 msgstr ""
-"Niveau de crête au-delà duquel un sonore, dans la zone de son crossfade, "
-"n'a pas de crossfade de ce côté ; 0 dB est la pleine échelle. Un sonore "
+"Niveau de crête au-delà duquel la dynamique compte comme un pic, dans les "
+"10 secondes des silences du sonore : un fade-in finit avant le premier, un "
+"fade-out commence après le dernier ; 0 dB est la pleine échelle. Un sonore "
 "peut choisir le sien."
 
 #: machincast/interface/ui/preferences.ui
@@ -11711,13 +11714,12 @@ msgstr "Seuil de crête propre"
 
 #: machincast/interface/ui/sound_card.ui
 msgid ""
-"Peak level above which this sound, in its crossfade zone, has no crossfade "
-"on that side. Unticked, the limit comes from the bank, or from the service "
-"settings."
+"Peak level above which the dynamics of this sound count as a peak, which "
+"its fades do not cover. Unticked, the service settings decide."
 msgstr ""
-"Niveau de crête au-delà duquel ce sonore, dans la zone de son crossfade, "
-"n'a pas de crossfade de ce côté. Décoché, le seuil vient de la banque, ou "
-"des paramètres du service."
+"Niveau de crête au-delà duquel la dynamique de ce sonore compte comme un "
+"pic, que ses fondus ne recouvrent pas. Décoché, les paramètres du service "
+"décident."
 
 #: machincast/interface/ui/sound_card.ui
 msgid ""

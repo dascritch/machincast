@@ -19,6 +19,7 @@ scenarios("timeline_position.feature")
 @dataclass
 class Trial:
 	sound: int = 0
+	bank: int | None = None
 	plan: Plan | None = None
 
 
@@ -71,7 +72,7 @@ def own_position(trial: Trial, empty_database: Connection, side: str, position: 
 )
 def read(trial: Trial, empty_database: Connection, entry: str, output: str) -> None:
 	defects = Crossfades(entry=entry, output=output)  # type: ignore[arg-type]
-	trial.plan = read_plan(empty_database, trial.sound, None, defects)
+	trial.plan = read_plan(empty_database, trial.sound, trial.bank, defects)
 
 
 @then(parsers.parse("la frise montre le fade-in de {a:d} à {b:d} s et le fade-out de {c:d} à {d:d} s"))
@@ -79,3 +80,66 @@ def shown(trial: Trial, a: int, b: int, c: int, d: int) -> None:
 	assert trial.plan is not None
 	entry, output = trial.plan.fades()
 	assert (entry, output) == (pytest.approx((a, b)), pytest.approx((c, d)))
+
+
+ZONE = 10
+
+
+def _window(index: int) -> list[float]:
+	"""Les crêtes des dix secondes cherchées, basses, sauf celle-ci si elle est dans la fenêtre."""
+	peaks = [-30.0] * ZONE
+	if 0 <= index < ZONE:
+		peaks[index] = -3.0
+	return peaks
+
+
+def _silence(connection: Connection, trial: Trial, column: str) -> int:
+	line = connection.execute(f"SELECT {column} FROM sounds WHERE id = %s", (trial.sound,)).fetchone()
+	assert line is not None
+	return int(line[0].total_seconds())
+
+
+def _measure(connection: Connection, trial: Trial, measure: dict[str, object]) -> None:
+	connection.execute(
+		"UPDATE sounds SET properties = jsonb_set(properties, '{loudness}', coalesce(properties -> 'loudness', '{}')"
+		" || %s::jsonb) WHERE id = %s",
+		(json.dumps(measure), trial.sound),
+	)
+
+
+@given(parsers.re(r"son premier pic à (?P<second>\d+) secondes?"))
+def first_peak(trial: Trial, empty_database: Connection, second: str) -> None:
+	start = _silence(empty_database, trial, "detected_start")
+	_measure(empty_database, trial, {"start_from": start, "start_peaks": _window(int(second) - start)})
+
+
+@given(parsers.re(r"son dernier pic à (?P<second>\d+) secondes? de la fin"))
+def last_peak(trial: Trial, empty_database: Connection, second: str) -> None:
+	end = _silence(empty_database, trial, "detected_end")
+	_measure(empty_database, trial, {"end_from": end, "end_peaks": _window(int(second) - end)})
+
+
+RULES = {"défaut": None, "force": "force", "interdit": "forbid"}
+
+
+@given(
+	parsers.re(
+		r"une banque dont le fade-in est « (?P<entry>défaut|force|interdit) » et le fade-out"
+		r" « (?P<output>défaut|force|interdit) »"
+	)
+)
+def bank(trial: Trial, empty_database: Connection, entry: str, output: str) -> None:
+	rules = {"fade_in_rule": RULES[entry], "fade_out_rule": RULES[output]}
+	line = empty_database.execute(
+		"INSERT INTO banks (internal_name, mode, properties) VALUES ('Banque', 'random', %s::jsonb) RETURNING id",
+		(json.dumps({key: rule for key, rule in rules.items() if rule is not None}),),
+	).fetchone()
+	assert line is not None
+	trial.bank = int(str(line[0]))
+
+
+@then(parsers.parse("la frise montre le fade-in de {a:d} à {b:d} s et aucun fade-out"))
+def without_output(trial: Trial, a: int, b: int) -> None:
+	assert trial.plan is not None
+	entry, output = trial.plan.fades()
+	assert (entry, output) == (pytest.approx((a, b)), None)

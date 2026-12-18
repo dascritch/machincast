@@ -712,7 +712,7 @@ class Ui_PreferencesWindow(object):
         self.peak_group.setTitle(QCoreApplication.translate("PreferencesWindow", u"Peak and crossfades", None))
         self.peak_limit_caption.setText(QCoreApplication.translate("PreferencesWindow", u"Peak &limit", None))
 #if QT_CONFIG(tooltip)
-        self.peak_limit.setToolTip(QCoreApplication.translate("PreferencesWindow", u"Peak level above which a sound in its crossfade zone has no crossfade on that side; 0 dB is the full scale. A sound can choose its own.", None))
+        self.peak_limit.setToolTip(QCoreApplication.translate("PreferencesWindow", u"Peak level above which the dynamics count as a peak, within 10 seconds of the sound's silences: a fade-in ends before the first one, a fade-out starts after the last one; 0 dB is the full scale. A sound can choose its own.", None))
 #endif // QT_CONFIG(tooltip)
         self.silence_group.setTitle(QCoreApplication.translate("PreferencesWindow", u"Silence detection", None))
         self.silence_threshold_caption.setText(QCoreApplication.translate("PreferencesWindow", u"&Silence threshold", None))

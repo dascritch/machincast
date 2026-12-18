@@ -86,9 +86,9 @@ maximum = 10
 # start; the fade-out, at the detected end.
 fade_in_position = "ends"
 fade_out_position = "starts"
-# Peak level, in dBFS, above which a sound has no crossfade on the side where it peaks
-# (https://github.com/dascritch/machincast/issues/823): the peak of each second the crossfade covers, at the start
-# or the end of the sound, is compared with it. A sound can set its own, and a bank can force or forbid the fades of its sounds. From -100 to 0, -10 by default.
+# Peak level, in dBFS, above which the dynamics count as a peak (https://github.com/dascritch/machincast/issues/823):
+# within 10 seconds of the sound's silences, a fade-in ends before the first peak and a fade-out starts after the last
+# one. A sound can set its own, and a bank can force or forbid the fades of its sounds. From -100 to 0, -10 by default.
 # peak_limit = -10
 
 [silences]

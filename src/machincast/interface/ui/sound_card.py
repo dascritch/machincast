@@ -717,7 +717,7 @@ class Ui_SoundCard(object):
 #endif // QT_CONFIG(tooltip)
         self.has_peak_limit.setText(QCoreApplication.translate("SoundCard", u"Own peak limit", None))
 #if QT_CONFIG(tooltip)
-        self.has_peak_limit.setToolTip(QCoreApplication.translate("SoundCard", u"Peak level above which this sound, in its crossfade zone, has no crossfade on that side. Unticked, the limit comes from the bank, or from the service settings.", None))
+        self.has_peak_limit.setToolTip(QCoreApplication.translate("SoundCard", u"Peak level above which the dynamics of this sound count as a peak, which its fades do not cover. Unticked, the service settings decide.", None))
 #endif // QT_CONFIG(tooltip)
         self.fade_in_position_caption.setText(QCoreApplication.translate("SoundCard", u"The fade-in, at the detected start", None))
 #if QT_CONFIG(tooltip)

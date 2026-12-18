@@ -182,7 +182,7 @@
           <item row="0" column="1">
            <widget class="QDoubleSpinBox" name="peak_limit">
             <property name="toolTip">
-             <string>Peak level above which a sound in its crossfade zone has no crossfade on that side; 0 dB is the full scale. A sound can choose its own.</string>
+             <string>Peak level above which the dynamics count as a peak, within 10 seconds of the sound's silences: a fade-in ends before the first one, a fade-out starts after the last one; 0 dB is the full scale. A sound can choose its own.</string>
             </property>
             <property name="suffix">
              <string notr="true"> dB</string>

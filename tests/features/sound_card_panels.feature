@@ -127,11 +127,10 @@ Fonctionnalité: Encarts dépliables et vérification complète dans la fiche d'
 		une banque n'a pas de position à elle.
 
 		Étant donné le sonore « Neige » a 2 secondes de crossfade de début en base
+		Et le sonore « Neige » est joué sans ses silences, dont le début détecté est de 3 secondes
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche du sonore « Neige »
 		Alors la fiche montre le fade-in « Selon les réglages globaux » et le fade-out « Selon les réglages globaux »
-		Quand je coche le début détecté de la fiche, à 3 seconde
-		Et je coche « Jouer sans les silences détectés » dans la fiche
 		Alors la frise de la fiche montre le fade-in de 1 à 3 s
 		Quand je choisis le fade-in « commence » et le fade-out « se termine » de la fiche du sonore
 		Alors la frise de la fiche montre le fade-in de 3 à 5 s
@@ -142,6 +141,20 @@ Fonctionnalité: Encarts dépliables et vérification complète dans la fiche d'
 		Quand je choisis le fade-in « Selon les réglages globaux » et le fade-out « Selon les réglages globaux » de la fiche du sonore
 		Et j'enregistre la fiche
 		Alors le sonore « Neige » n'a pas de position de fade en base
+
+	Scénario: La frise de la fiche décale le fade-in avant le premier pic, et suit le seuil propre saisi
+		https://github.com/dascritch/machincast/issues/823 : la crête de la deuxième seconde est à -3 dB, au-delà du seuil par
+		défaut de -10 dB ; un seuil propre de 0 dB la permet.
+
+		Étant donné le sonore « Neige » a 2 secondes de crossfade de début en base
+		Et le sonore « Neige » a une crête de -3 dB à sa deuxième seconde
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Neige »
+		Alors la frise de la fiche montre le fade-in de 0 à 1 s
+		Quand je fixe le seuil de crête propre de la fiche à 0
+		Alors la frise de la fiche montre le fade-in de 0 à 2 s
+		Quand je retire le seuil de crête propre de la fiche
+		Alors la frise de la fiche montre le fade-in de 0 à 1 s
 
 	Scénario: La fiche d'un stream n'a pas de frise
 		Quand la fenêtre de l'interface s'ouvre

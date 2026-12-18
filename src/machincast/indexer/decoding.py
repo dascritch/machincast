@@ -381,6 +381,16 @@ class _Decoding:
 		return Silences(_nanoseconds(start), _nanoseconds(end))
 
 
+def _seconds(silences: Silences | None) -> tuple[float, float]:
+	"""Les secondes du silence du début et de celui de la fin ; nulles sans silence mesuré."""
+	if silences is None:
+		return 0.0, 0.0
+	return (
+		(silences.start or timedelta(0)).total_seconds(),
+		(silences.end or timedelta(0)).total_seconds(),
+	)
+
+
 def check_file(
 	path: Path,
 	delay_without_progress: timedelta = DELAY_WITHOUT_PROGRESS,
@@ -466,7 +476,8 @@ def _attempt(
 				).format(in_seconds=_in_seconds(duration), in_seconds2=_in_seconds(announced_duration)),
 				duration,
 			)
+	silences = decoding.silences()
 	measured = None
 	if decoding.meter is not None:
-		measured = decoding.meter.result()
-	return Check.healthy(duration, extract(decoding.tags), decoding.silences(), measured)
+		measured = decoding.meter.result(*_seconds(silences))
+	return Check.healthy(duration, extract(decoding.tags), silences, measured)

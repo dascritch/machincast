@@ -83,6 +83,7 @@ from machincast.interface.slider import DurationSlider
 from machincast.interface.stream_trial import StreamTrial, trial_result
 from machincast.interface.timeline import Timeline, WaveShape, sound_plan
 from machincast.interface.ui.sound_card import Ui_SoundCard
+from machincast.shared.crossfade_peak import LIMIT_KEY
 from machincast.shared.fades import LABELS as POSITION_LABELS
 from machincast.shared.fades import POSITIONS, Position
 
@@ -315,6 +316,8 @@ class SoundCard(Card):
 			)
 		self.trial.finished.connect(self._finished_trial)
 		self._name = ""
+		self._loudness: object = None
+		"""La mesure de l'audit du sonore (https://github.com/dascritch/machincast/issues/823), pour sa frise."""
 		self._initial_list: dict[str, object] = {}
 		"""Champs tels que la fiche les a montrés à la lecture : seuls ceux qui en diffèrent sont écrits."""
 		for field in (self.ui.artist, self.ui.title, self.ui.url_stream, *self.metadata.values()):
@@ -338,6 +341,8 @@ class SoundCard(Card):
 			selector.currentIndexChanged.connect(self._refresh_timeline)
 		self.ui.has_peak_limit.toggled.connect(self.ui.peak_limit.setEnabled)
 		self.ui.has_peak_limit.toggled.connect(self._modify)
+		self.ui.has_peak_limit.toggled.connect(self._refresh_timeline)
+		self.ui.peak_limit.valueChanged.connect(self._refresh_timeline)
 		self.ui.peak_limit.valueChanged.connect(self._modify)
 		# Détection de silence (https://github.com/dascritch/machincast/issues/146) : un silence décoché n'est pas
 		# détecté.
@@ -378,6 +383,25 @@ class SoundCard(Card):
 			return _("New stream")
 		return _("Sound: {name}").format(name=self._name)
 
+	def _own_properties(self) -> dict[str, object]:
+		"""Les propriétés du sonore telles que la fiche les montre, pour les pics que les fondus évitent : sa mesure et son
+		seuil propre, même pas encore enregistré (https://github.com/dascritch/machincast/issues/823)."""
+		properties: dict[str, object] = {"loudness": self._loudness}
+		if self.ui.has_peak_limit.isChecked():
+			properties[LIMIT_KEY] = self.ui.peak_limit.value()
+		return properties
+
+	def _entered(self, field: str) -> bool:
+		"""Le silence détecté de ce côté est saisi à la main : dans la fiche, ou avant."""
+		box, value = {
+			"detected_start": (self.ui.has_detected_start, self.ui.detected_start),
+			"detected_end": (self.ui.has_detected_end, self.ui.detected_end),
+		}[field]
+		initial_list = getattr(self, "_initial_list", {})
+		return (field in self._edited_fields) or (
+			(field in initial_list) and (_crossfade(box, value) != initial_list[field])
+		)
+
 	def _defects(self) -> Crossfades:
 		"""Les crossfades des paramètres du service, avec les positions propres du sonore, choisies dans la fiche."""
 		defects = preferences.crossfades()
@@ -401,6 +425,8 @@ class SoundCard(Card):
 			end_crossfade=_crossfade(ui.has_end_crossfade, ui.end_crossfade),
 			defects=self._defects(),
 			audited=self._audited,
+			properties=(self._own_properties(), None),
+			manual=(self._entered("detected_start"), self._entered("detected_end")),
 		)
 		self.timeline.display(plan, duration.total_seconds())
 		self.ui.timeline_place.setToolTip(f"{plan.summary()}\n{TIMELINE_TITLE}")
@@ -440,18 +466,10 @@ class SoundCard(Card):
 	def _give_name_markers(self) -> None:
 		"""« Début détecté » et « Fin détectée » tant qu'ils sont ceux de l'indexeur ; « Début » et « Fin », saisis à
 		la main : dans la fiche, ou avant."""
-		inputs = {
-			"detected_start": _crossfade(self.ui.has_detected_start, self.ui.detected_start),
-			"detected_end": _crossfade(self.ui.has_detected_end, self.ui.detected_end),
-		}
-		initial_list = getattr(self, "_initial_list", {})
 		for field, box in (("detected_start", self.ui.has_detected_start), ("detected_end", self.ui.has_detected_end)):
 			detected, manual = MARKERS[field]
-			entered = (field in self._edited_fields) or (
-				(field in initial_list) and (inputs[field] != initial_list[field])
-			)
 			shown = detected
-			if entered:
+			if self._entered(field):
 				shown = manual
 			box.setText(shown)
 
@@ -600,6 +618,7 @@ class SoundCard(Card):
 		line: tuple[object, ...] | None = new_stream()
 		limit: float | None = None
 		positions: tuple[str | None, str | None] = (None, None)
+		self._loudness = None
 		plays: list[tuple[object, ...]] = []
 		relations: list[tuple[object, ...]] = []
 		with self.connection.transaction():
@@ -608,6 +627,7 @@ class SoundCard(Card):
 				plays = self._read_plays()
 				limit = queries.peak_limit(self.connection, self.identifier)
 				positions = queries.positions(self.connection, self.identifier)
+				self._loudness = queries.loudness(self.connection, self.identifier)
 				relations = self._read_relations()
 			marks = queries.feeds(self.connection)
 			fallback = queries.fallback_events(self.connection)

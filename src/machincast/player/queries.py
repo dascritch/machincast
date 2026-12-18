@@ -71,7 +71,7 @@ def playing_parameters(connection: Connection, bank: int | None, sound: int) -> 
 		" s.silence_detection OR COALESCE(b.silence_detection, false), s.detected_start, s.detected_end,"
 		" b.crossfade_start_rule::text, b.crossfade_start, b.crossfade_end_rule::text, b.crossfade_end,"
 		" CASE WHEN NOT starts_with(m.url, 'input:') THEN m.buffer_duration END, m.properties,"
-		" s.properties, b.properties"
+		" s.properties, b.properties, s.edited_fields"
 		" FROM sounds s LEFT JOIN feeds m ON m.id = s.feed_id"
 		" LEFT JOIN banks b ON b.id = %s"
 		" WHERE s.id = %s",

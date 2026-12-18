@@ -6,6 +6,7 @@ vérification complète passe par machincast.interface.check._check_full_file, q
 retenir jusqu'à ce qu'il le laisse finir.
 """
 
+import json
 import threading
 from datetime import timedelta
 from pathlib import Path
@@ -535,3 +536,34 @@ def positions_in_database(empty_database: Connection, name: str, entry: str, out
 @then(parsers.parse("le sonore « {name} » n'a pas de position de fade en base"))
 def no_positions_in_database(empty_database: Connection, name: str) -> None:
 	assert _sound_positions(empty_database, name) == (None, None)
+
+
+@given(parsers.parse("le sonore « {name} » a une crête de {level:d} dB à sa deuxième seconde"))
+def second_peak(empty_database: Connection, name: str, level: int) -> None:
+	measure = {"loudness": {"start_from": 0, "start_peaks": [-60.0, level, -60.0], "end_from": 0, "end_peaks": [-60.0]}}
+	empty_database.execute(
+		"UPDATE sounds SET properties = properties || %s::jsonb WHERE title = %s", (json.dumps(measure), name)
+	)
+
+
+@when(parsers.parse("je fixe le seuil de crête propre de la fiche à {level:d}"))
+def set_peak_limit(interface: Context, level: int) -> None:
+	ui = card(interface).ui
+	ui.has_peak_limit.setChecked(True)
+	ui.peak_limit.setValue(level)
+
+
+@when("je retire le seuil de crête propre de la fiche")
+def remove_peak_limit(interface: Context) -> None:
+	card(interface).ui.has_peak_limit.setChecked(False)
+
+
+@given(
+	parsers.parse("le sonore « {name} » est joué sans ses silences, dont le début détecté est de {seconds:d} secondes")
+)
+def detected_start_in_database(empty_database: Connection, name: str, seconds: int) -> None:
+	"""Un silence mesuré par l'indexeur : il n'est pas dans edited_fields."""
+	empty_database.execute(
+		"UPDATE sounds SET silence_detection = true, detected_start = %s WHERE title = %s",
+		(timedelta(seconds=seconds), name),
+	)

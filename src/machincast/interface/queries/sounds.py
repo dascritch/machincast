@@ -62,6 +62,15 @@ def write_peak_limit(connection: Connection, sound: int, limit: float | None) ->
 	)
 
 
+def loudness(connection: Connection, sound: int) -> object:
+	"""La mesure de l'audit du sonore (properties → loudness), dont les crêtes avant et après ses silences ; None sans
+	mesure (https://github.com/dascritch/machincast/issues/823)."""
+	line = connection.execute("SELECT properties -> 'loudness' FROM sounds WHERE id = %s", (sound,)).fetchone()
+	if line is None:
+		return None
+	return line[0]
+
+
 def positions(connection: Connection, sound: int) -> tuple[str | None, str | None]:
 	"""Les positions propres du fade-in et du fade-out du sonore (https://github.com/dascritch/machincast/issues/823),
 	dans sa colonne properties ; None : sans position propre."""
@@ -206,7 +215,7 @@ def plan_row(connection: Connection, bank: int | None, sound: int) -> TupleRow |
 		"SELECT s.type::text, s.duration, s.detected_start, s.detected_end,"
 		" s.silence_detection OR coalesce(b.silence_detection, false), s.crossfade_start, s.crossfade_end,"
 		" s.audited_at IS NOT NULL, b.crossfade_start_rule::text, b.crossfade_start, b.crossfade_end_rule::text,"
-		" b.crossfade_end, s.properties"
+		" b.crossfade_end, s.properties, b.properties, s.edited_fields"
 		" FROM sounds s LEFT JOIN banks b ON b.id = %s WHERE s.id = %s",
 		(bank, sound),
 	).fetchone()
