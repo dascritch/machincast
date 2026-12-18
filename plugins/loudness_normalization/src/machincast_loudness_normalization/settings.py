@@ -11,14 +11,17 @@ plafond −1 dBFS, ou « maximum de dynamique », crête au plafond de −1 dBFS
 fiche d'un sonore les prend aussitôt, Machin player et Machin indexer à leur prochain démarrage.
 """
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import psycopg
 import tomlkit
 from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from machincast import created_files
 from machincast.configuration import Configuration
+from machincast_loudness_normalization import gain, queries
 from machincast_loudness_normalization.rule import (
 	EBU_TARGET,
 	HIGHEST_CEILING,
@@ -59,8 +62,15 @@ def write_section(path: Path, section: dict[str, Any]) -> None:
 
 
 class LevelSettings(QWidget):
-	def __init__(self, configuration: Configuration, current: Current, parent: QWidget | None = None) -> None:
+	def __init__(
+		self,
+		configuration: Configuration,
+		current: Current,
+		connect: Callable[[], queries.Connection],
+		parent: QWidget | None = None,
+	) -> None:
 		super().__init__(parent)
+		self.open_database = connect
 		self.setObjectName(KEY)
 		self.path = configuration.path
 		self.current = current
@@ -139,6 +149,14 @@ class LevelSettings(QWidget):
 				found = index
 		self.preset.setCurrentIndex(found)
 
+	def _store_gains(self, settings: Settings) -> None:
+		"""Le gain rangé de chaque sonore mesuré suit les nouveaux réglages (https://github.com/dascritch/machincast/issues/823)."""
+		try:
+			with self.open_database() as connection, connection.transaction():
+				gain.store_all(connection, settings)
+		except psycopg.Error as error:
+			self.message.setText(t("The gains cannot be updated: {error}").format(error=error))
+
 	def save(self) -> bool:
 		found = read_settings(as_section(self.shown()))
 		if isinstance(found, str):
@@ -150,5 +168,6 @@ class LevelSettings(QWidget):
 			self.message.setText(t("The settings cannot be saved: {error}").format(error=error))
 			return False
 		self.current.settings = found
+		self._store_gains(found)
 		self.message.setText(t("Saved. Restart the broadcast and the indexing for them to take these settings."))
 		return True

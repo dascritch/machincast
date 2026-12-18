@@ -52,8 +52,12 @@ def register(plugin: Plugin) -> None:
 		def bank_card_section(data: Any) -> object:
 			return bank_section.BankLevelSection(data["connection"], current, data["parent"])
 
+		def connect_interface() -> queries.Connection:
+			database = configuration.database
+			return open_connection(database.socket, database.production, Role.INTERFACE)
+
 		def window(data: Any) -> object:
-			return settings.LevelSettings(configuration, current, data.get("parent"))
+			return settings.LevelSettings(configuration, current, connect_interface, data.get("parent"))
 
 		plugin.on("interface.sound_card", card_section)
 		plugin.on("interface.bank_card", bank_card_section)

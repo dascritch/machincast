@@ -34,6 +34,9 @@ At maximum dynamics, the gain is the ceiling minus its measured peak: the manual
 A bank that has its own target loudness keeps it for its sounds, even at maximum dynamics.
 A stream has none.
 
+The applied gain is also stored in the properties of the sound (`applied_gain`, in dB): the core counts after it the dynamics peak threshold that the crossfades do not cover ([#823](https://github.com/dascritch/machincast/issues/823)).
+The plugin works it out with its own settings, without the target loudness or the ceiling of a bank, after the full audit of a sound, when its manual adjustment is saved, and for every measured sound when the settings of the plugin are saved; edited by hand in `machincast.toml`, it only changes at the next of these moments.
+
 In the card of a sound, the **Level** box, under the **File** box, unfolds with a click on its title; it shows its measurement, its **Manual adjustment**, a box and a slider in dB, greyed out when the box is unticked, and the gain applied, then that of each bank that has its own settings.
 The adjustment cannot exceed the value that keeps the peak under the ceiling, the lowest of that of the plugin and of those of the banks that contain the sound.
 If an update of the file, measured by the next full audit, made it exceed, it is brought down to the highest allowed value, and the log says so, as a « level adjusted » incident.

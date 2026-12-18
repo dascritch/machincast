@@ -54,6 +54,23 @@ def sound_gain(current: Current) -> Callable[[Mapping[str, Any]], float | None]:
 	return answer
 
 
+def store(connection: queries.Connection, settings: Settings | None, sound: int) -> None:
+	"""Range le gain appliqué au sonore, d'après les réglages du plugin seuls, dans ses propriétés : le cœur compte le
+	seuil des pics de dynamique après lui (https://github.com/dascritch/machincast/issues/823). Sans réglages, rien n'est
+	appliqué."""
+	value = 0.0
+	if settings is not None:
+		found = queries.properties(connection, sound)
+		value = applied(settings, measure(found), manual(found))
+	queries.write_applied(connection, sound, value)
+
+
+def store_all(connection: queries.Connection, settings: Settings | None) -> None:
+	"""Le gain appliqué de chaque sonore mesuré, après un changement des réglages du plugin."""
+	for sound in queries.measured_sounds(connection):
+		store(connection, settings, sound)
+
+
 def detailed(current: Current, connect: Callable[[], queries.Connection]) -> Callable[[Mapping[str, Any]], None]:
 	"""Dans le fil des plugins de Machin indexer : sa propre connexion, au rôle de l'indexation."""
 
@@ -65,31 +82,38 @@ def detailed(current: Current, connect: Callable[[], queries.Connection]) -> Cal
 		sound = int(data["sound"])
 		try:
 			with connect() as connection, connection.transaction():
-				found = queries.properties(connection, sound)
-				adjustment = manual(found)
-				now = measure(found)
-				bound = strictest(variants(connection, settings, sound), now)
-				if (adjustment == 0) or (bound is None) or (now.peak is None) or (adjustment <= bound[1]):
-					return
-				settings, limit = bound
-				lowered = half_below(limit)
-				queries.write_manual(connection, sound, lowered)
-				message = t(
-					"“{location}”: its peak of {peak} dBFS would exceed the ceiling of {ceiling} dBFS with a gain of"
-					" {gain} dB: manual adjustment brought from {before} to {after} dB"
-				).format(
-					location=data.get("location"),
-					peak=signed(now.peak),
-					ceiling=signed(settings.ceiling),
-					gain=signed(automatic(settings, now) + adjustment),
-					before=signed(adjustment),
-					after=signed(lowered),
-				)
-				queries.record_incident(connection, t("level adjusted"), message, sound)
+				lower(connection, settings, sound, str(data.get("location")))
+				store(connection, settings, sound)
 		except psycopg.Error as error:
 			log.error(t("loudness_normalization: {error}").format(error=error))
 
 	return check
+
+
+def lower(connection: queries.Connection, settings: Settings, sound: int, location: str) -> None:
+	"""Un ajustement manuel qui ferait dépasser le plafond d'un des réglages qui peuvent jouer le sonore est ramené, et
+	une ligne « incident » le dit."""
+	found = queries.properties(connection, sound)
+	adjustment = manual(found)
+	now = measure(found)
+	bound = strictest(variants(connection, settings, sound), now)
+	if (adjustment == 0) or (bound is None) or (now.peak is None) or (adjustment <= bound[1]):
+		return
+	settings, limit = bound
+	lowered = half_below(limit)
+	queries.write_manual(connection, sound, lowered)
+	message = t(
+		"“{location}”: its peak of {peak} dBFS would exceed the ceiling of {ceiling} dBFS with a gain of"
+		" {gain} dB: manual adjustment brought from {before} to {after} dB"
+	).format(
+		location=location,
+		peak=signed(now.peak),
+		ceiling=signed(settings.ceiling),
+		gain=signed(automatic(settings, now) + adjustment),
+		before=signed(adjustment),
+		after=signed(lowered),
+	)
+	queries.record_incident(connection, t("level adjusted"), message, sound)
 
 
 def variants(connection: queries.Connection, settings: Settings, sound: int) -> list[Settings]:

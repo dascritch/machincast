@@ -172,6 +172,19 @@ def own_limit(trial: Trial, empty_database: Connection, limit: str) -> None:
 	)
 
 
+@given("aucun gain appliqué")
+def without_gain() -> None:
+	"""Rien à faire : le plugin de normalisation n'a rien rangé dans les propriétés du sonore."""
+
+
+@given(parsers.re(r"un gain appliqué de (?P<gain>-?[\d,]+) dB"))
+def applied_gain(trial: Trial, empty_database: Connection, gain: str) -> None:
+	empty_database.execute(
+		"UPDATE sounds SET properties = properties || %s::jsonb WHERE id = %s",
+		(json.dumps({"applied_gain": float(gain.replace(",", "."))}), trial.sound),
+	)
+
+
 @given("le seuil par défaut")
 def default_limit() -> None:
 	"""Rien à faire : la configuration garde son seuil par défaut."""

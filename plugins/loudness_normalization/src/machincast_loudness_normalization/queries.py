@@ -9,6 +9,7 @@ from typing import Any
 import psycopg
 from psycopg.types.json import Jsonb
 
+from machincast.shared.crossfade_peak import GAIN_KEY
 from machincast_loudness_normalization.rule import KEY
 
 Connection = psycopg.Connection[Any]
@@ -30,6 +31,29 @@ def write_manual(connection: Connection, sound: int, gain: float) -> None:
 		"UPDATE sounds SET properties = properties || jsonb_build_object(%s::text, %s::jsonb) WHERE id = %s",
 		(KEY, Jsonb({"gain": round(gain, 1)}), sound),
 	)
+
+
+def write_applied(connection: Connection, sound: int, gain: float) -> None:
+	"""Le gain appliqué au sonore, en dB, que le cœur suit pour le seuil des pics de dynamique
+	(https://github.com/dascritch/machincast/issues/823) ; 0 retire la clé, sans toucher aux autres."""
+	if gain == 0:
+		connection.execute("UPDATE sounds SET properties = properties - %s WHERE id = %s", (GAIN_KEY, sound))
+		return
+	connection.execute(
+		"UPDATE sounds SET properties = properties || jsonb_build_object(%s::text, %s::float8) WHERE id = %s",
+		(GAIN_KEY, round(gain, 1), sound),
+	)
+
+
+def measured_sounds(connection: Connection) -> list[int]:
+	"""Les fichiers qui ont une mesure de l'audit complet, ou un gain appliqué à retirer."""
+	return [
+		int(line[0])
+		for line in connection.execute(
+			"SELECT id FROM sounds WHERE type = 'file' AND (properties ? 'loudness' OR properties ? %s) ORDER BY id",
+			(GAIN_KEY,),
+		).fetchall()
+	]
 
 
 def record_incident(connection: Connection, kind: str, message: str, sound: int) -> None:

@@ -108,7 +108,7 @@ Fonctionnalité: La normalisation du niveau : chaque sonore porté à la sonie v
 		Et le sonore « nouveau.flac », de propriétés {"loudness": {"integrated": -20.0, "peak": -2.0}, "loudness_normalization": {"gain": 6.0}}
 		Et le plugin de la normalisation du niveau, chargé dans Machin indexer
 		Quand l'audit complet de Machin indexer le mesure
-		Alors ses propriétés sont {"loudness": {"integrated": -20.0, "peak": -2.0}, "loudness_normalization": {"gain": 4.0}}
+		Alors ses propriétés sont {"loudness": {"integrated": -20.0, "peak": -2.0}, "loudness_normalization": {"gain": 4.0}, "applied_gain": 1.0}
 		Et le log a l'incident « niveau ajusté » : « « nouveau.flac » : sa crête de −2,0 dBFS dépasserait le plafond de −1,0 dBFS avec un gain de +3,0 dB : ajustement manuel ramené de +6,0 à +4,0 dB »
 
 	Scénario: Un ajustement manuel qui ne fait pas saturer reste tel quel, sans rien au log
@@ -116,7 +116,7 @@ Fonctionnalité: La normalisation du niveau : chaque sonore porté à la sonie v
 		Et le sonore « calme.flac », de propriétés {"loudness": {"integrated": -20.0, "peak": -10.0}, "loudness_normalization": {"gain": 4.0}}
 		Et le plugin de la normalisation du niveau, chargé dans Machin indexer
 		Quand l'audit complet de Machin indexer le mesure
-		Alors ses propriétés sont {"loudness": {"integrated": -20.0, "peak": -10.0}, "loudness_normalization": {"gain": 4.0}}
+		Alors ses propriétés sont {"loudness": {"integrated": -20.0, "peak": -10.0}, "loudness_normalization": {"gain": 4.0}, "applied_gain": 1.0}
 		Et le log n'a aucun incident
 
 	Scénario: Le plafond le plus bas, celui du plugin ou d'une banque qui contient le sonore, borne l'ajustement manuel
@@ -125,7 +125,7 @@ Fonctionnalité: La normalisation du niveau : chaque sonore porté à la sonie v
 		Et la banque « Pubs », de propriétés {"loudness_normalization": {"ceiling": -6.0}}, qui contient ce sonore
 		Et le plugin de la normalisation du niveau, chargé dans Machin indexer
 		Quand l'audit complet de Machin indexer le mesure
-		Alors ses propriétés sont {"loudness": {"integrated": -20.0, "peak": -10.0}, "loudness_normalization": {"gain": 6.0}}
+		Alors ses propriétés sont {"loudness": {"integrated": -20.0, "peak": -10.0}, "loudness_normalization": {"gain": 6.0}, "applied_gain": 3.0}
 		Et le log n'a aucun incident
 
 	Scénario: Le plafond d'une banque fait ramener un ajustement qui ferait saturer
@@ -134,8 +134,32 @@ Fonctionnalité: La normalisation du niveau : chaque sonore porté à la sonie v
 		Et la banque « Pubs », de propriétés {"loudness_normalization": {"ceiling": -6.0}}, qui contient ce sonore
 		Et le plugin de la normalisation du niveau, chargé dans Machin indexer
 		Quand l'audit complet de Machin indexer le mesure
-		Alors ses propriétés sont {"loudness": {"integrated": -20.0, "peak": -10.0}, "loudness_normalization": {"gain": 7.0}}
+		Alors ses propriétés sont {"loudness": {"integrated": -20.0, "peak": -10.0}, "loudness_normalization": {"gain": 7.0}, "applied_gain": 4.0}
 		Et le log a l'incident « niveau ajusté » : « « nouveau.flac » : sa crête de −10,0 dBFS dépasserait le plafond de −6,0 dBFS avec un gain de +5,0 dB : ajustement manuel ramené de +8,0 à +7,0 dB »
+
+	Scénario: Le gain appliqué est rangé dans les propriétés du sonore, pour que le seuil des pics du cœur le suive
+		https://github.com/dascritch/machincast/issues/823 : le seuil de pic, au-delà duquel un crossfade ne recouvre pas la
+		dynamique d'un sonore, se compte après le gain (properties → applied_gain, en dB) ; le plugin le range avec les
+		réglages du plugin, sans la cible ni le plafond propres à une banque. Sans gain, la clé n'y est pas.
+		Étant donné les réglages : cible -23 LUFS, plafond -1 dBFS
+		Et le sonore « neuf.flac », de propriétés {"loudness": {"integrated": -30.0, "peak": -12.0}}
+		Et le sonore « juste.flac », de propriétés {"loudness": {"integrated": -23.0, "peak": -12.0}}
+		Et le plugin de la normalisation du niveau, chargé dans Machin indexer
+		Quand l'audit complet de Machin indexer mesure « neuf.flac »
+		Et l'audit complet de Machin indexer mesure « juste.flac »
+		Alors les propriétés du sonore « neuf.flac » sont {"loudness": {"integrated": -30.0, "peak": -12.0}, "applied_gain": 7.0}
+		Et les propriétés du sonore « juste.flac » sont {"loudness": {"integrated": -23.0, "peak": -12.0}}
+
+	Scénario: Enregistrer les réglages du plugin recalcule le gain rangé de chaque sonore mesuré
+		Étant donné les réglages : cible -23 LUFS, plafond -1 dBFS
+		Et le sonore « a.flac », de propriétés {"loudness": {"integrated": -30.0, "peak": -12.0}, "applied_gain": 7.0}
+		Et le sonore « b.flac », de propriétés {"title": "pas mesuré"}
+		Et le plugin de la normalisation du niveau, chargé dans Machin interface
+		Quand j'ouvre la fenêtre du plugin
+		Et je règle la sonie visée à -16 LUFS et le plafond à -2 dBFS
+		Et j'enregistre les réglages du plugin
+		Alors les propriétés du sonore « a.flac » sont {"loudness": {"integrated": -30.0, "peak": -12.0}, "applied_gain": 10.0}
+		Et les propriétés du sonore « b.flac » sont {"title": "pas mesuré"}
 
 	# ─── La fiche d'un sonore ──────────────────────────────
 
@@ -162,11 +186,11 @@ Fonctionnalité: La normalisation du niveau : chaque sonore porté à la sonie v
 		Alors la fiche est modifiée
 		Et elle montre « Gain appliqué : −0,5 dB (automatique −3,0 dB, cible −23,0 LUFS, plafond −1,0 dBFS) »
 		Quand la section s'enregistre
-		Alors ses propriétés sont {"loudness": {"integrated": -20.0, "peak": -10.0}, "loudness_normalization": {"gain": 2.5}}
+		Alors ses propriétés sont {"loudness": {"integrated": -20.0, "peak": -10.0}, "loudness_normalization": {"gain": 2.5}, "applied_gain": -0.5}
 		Quand je décoche l'ajustement manuel
 		Alors elle montre « Gain appliqué : −3,0 dB (automatique −3,0 dB, cible −23,0 LUFS, plafond −1,0 dBFS) »
 		Quand la section s'enregistre
-		Alors ses propriétés sont {"loudness": {"integrated": -20.0, "peak": -10.0}}
+		Alors ses propriétés sont {"loudness": {"integrated": -20.0, "peak": -10.0}, "applied_gain": -3.0}
 
 	Scénario: Dans la fiche d'un sonore, l'encart « Niveau » est dépliable, sous l'encart « Fichier »
 		Étant donné les réglages : cible -23 LUFS, plafond -1 dBFS
