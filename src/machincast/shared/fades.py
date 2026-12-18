@@ -37,6 +37,28 @@ ADVANCE: dict[Position, float] = {"starts": 0.0, "ongoing": 0.5, "ends": 1.0}
 termine."""
 
 
+ENTRY_KEY = "fade_in_position"
+OUTPUT_KEY = "fade_out_position"
+"""Les clés de la position d'un fondu dans les propriétés d'un sonore (https://github.com/dascritch/machincast/issues/823),
+sans nouvelle colonne."""
+
+
+def _position(properties: object, key: str, default: Position) -> Position:
+	"""La position propre du sonore, si c'en est une ; sinon celle de la configuration."""
+	if not isinstance(properties, dict):
+		return default
+	for position in POSITIONS:
+		if properties.get(key) == position:
+			return position
+	return default
+
+
+def chosen(properties: object, entry: Position, output: Position) -> tuple[Position, Position]:
+	"""Les positions du fade-in et du fade-out d'un sonore : les siennes (properties → fade_in_position et
+	fade_out_position), sinon celles de la configuration. Une valeur inconnue est ignorée."""
+	return _position(properties, ENTRY_KEY, entry), _position(properties, OUTPUT_KEY, output)
+
+
 @dataclass(frozen=True)
 class Placement:
 	"""La partie du fichier que la diffusion joue, et ses fondus. Les fondus sont ceux qui restent dans le fichier."""

@@ -22,6 +22,7 @@ La frise remplace la barre de position de la pré-écoute d'un fichier. Elle s'�
   Le début ne passe jamais après la fin, ni la fin avant le début (moved_slider).
 """
 
+import dataclasses
 import logging
 import math
 import re
@@ -62,6 +63,7 @@ from machincast.shared.fades import (  # noqa: E402
 	LABELS,
 	Placement,
 	Position,
+	chosen,
 	crossfade,
 	envelope,
 	put,
@@ -373,7 +375,7 @@ def read_plan(
 	if line is None:
 		return None
 	category, duration, start, end, detection, cd, cf, audited, *rules = line
-	start_rule, start_bank, end_rule, end_bank = rules
+	start_rule, start_bank, end_rule, end_bank, properties = rules
 	if (category != "file") or (not isinstance(duration, timedelta)):
 		return None
 	return sound_plan(
@@ -383,13 +385,20 @@ def read_plan(
 		detection_silences=bool(detection),
 		start_crossfade=_interval(cd),
 		end_crossfade=_interval(cf),
-		defects=defects,
+		defects=_own_positions(defects, properties),
 		audited=bool(audited),
 		bank=(
 			BankRule(_text(start_rule), _interval(start_bank)),
 			BankRule(_text(end_rule), _interval(end_bank)),
 		),
 	)
+
+
+def _own_positions(defects: Crossfades, properties: object) -> Crossfades:
+	"""Les crossfades des paramètres du service, avec les positions propres du sonore
+	(https://github.com/dascritch/machincast/issues/823)."""
+	entry, output = chosen(properties, defects.entry, defects.output)
+	return dataclasses.replace(defects, entry=entry, output=output)
 
 
 def _interval(value: object) -> timedelta | None:

@@ -402,6 +402,26 @@ class Ui_SoundCard(object):
 
         self.silence_form.setWidget(5, QFormLayout.ItemRole.FieldRole, self.peak_limit)
 
+        self.fade_in_position_caption = QLabel(self.silence_group)
+        self.fade_in_position_caption.setObjectName(u"fade_in_position_caption")
+
+        self.silence_form.setWidget(6, QFormLayout.ItemRole.LabelRole, self.fade_in_position_caption)
+
+        self.fade_in_position = QComboBox(self.silence_group)
+        self.fade_in_position.setObjectName(u"fade_in_position")
+
+        self.silence_form.setWidget(6, QFormLayout.ItemRole.FieldRole, self.fade_in_position)
+
+        self.fade_out_position_caption = QLabel(self.silence_group)
+        self.fade_out_position_caption.setObjectName(u"fade_out_position_caption")
+
+        self.silence_form.setWidget(7, QFormLayout.ItemRole.LabelRole, self.fade_out_position_caption)
+
+        self.fade_out_position = QComboBox(self.silence_group)
+        self.fade_out_position.setObjectName(u"fade_out_position")
+
+        self.silence_form.setWidget(7, QFormLayout.ItemRole.FieldRole, self.fade_out_position)
+
 
         self.content_layout.addWidget(self.silence_group)
 
@@ -627,6 +647,8 @@ class Ui_SoundCard(object):
         self.track_caption.setBuddy(self.track)
         self.hiding_caption.setBuddy(self.hiding)
         self.playback_max_caption.setBuddy(self.playback_max)
+        self.fade_in_position_caption.setBuddy(self.fade_in_position)
+        self.fade_out_position_caption.setBuddy(self.fade_out_position)
 #endif // QT_CONFIG(shortcut)
 
         self.retranslateUi(SoundCard)
@@ -696,6 +718,14 @@ class Ui_SoundCard(object):
         self.has_peak_limit.setText(QCoreApplication.translate("SoundCard", u"Own peak limit", None))
 #if QT_CONFIG(tooltip)
         self.has_peak_limit.setToolTip(QCoreApplication.translate("SoundCard", u"Peak level above which this sound, in its crossfade zone, has no crossfade on that side. Unticked, the limit comes from the bank, or from the service settings.", None))
+#endif // QT_CONFIG(tooltip)
+        self.fade_in_position_caption.setText(QCoreApplication.translate("SoundCard", u"The fade-in, at the detected start", None))
+#if QT_CONFIG(tooltip)
+        self.fade_in_position.setToolTip(QCoreApplication.translate("SoundCard", u"Where the fade falls compared to the detected silence of this sound played without its silences; by default, the service settings decide", None))
+#endif // QT_CONFIG(tooltip)
+        self.fade_out_position_caption.setText(QCoreApplication.translate("SoundCard", u"The fade-out, at the detected end", None))
+#if QT_CONFIG(tooltip)
+        self.fade_out_position.setToolTip(QCoreApplication.translate("SoundCard", u"Where the fade falls compared to the detected silence of this sound played without its silences; by default, the service settings decide", None))
 #endif // QT_CONFIG(tooltip)
         self.relation_group.setTitle(QCoreApplication.translate("SoundCard", u"Relations", None))
         ___qtablewidgetitem = self.relations.horizontalHeaderItem(0)

@@ -6,6 +6,7 @@ from psycopg.rows import TupleRow
 from psycopg.types.json import Jsonb
 
 from machincast.shared.crossfade_peak import LIMIT_KEY
+from machincast.shared.fades import ENTRY_KEY, OUTPUT_KEY
 
 Connection = psycopg.Connection[TupleRow]
 
@@ -58,6 +59,27 @@ def write_peak_limit(connection: Connection, sound: int, limit: float | None) ->
 	connection.execute(
 		"UPDATE sounds SET properties = properties || jsonb_build_object(%s::text, %s::float8) WHERE id = %s",
 		(LIMIT_KEY, limit, sound),
+	)
+
+
+def positions(connection: Connection, sound: int) -> tuple[str | None, str | None]:
+	"""Les positions propres du fade-in et du fade-out du sonore (https://github.com/dascritch/machincast/issues/823),
+	dans sa colonne properties ; None : sans position propre."""
+	line = connection.execute(
+		"SELECT properties ->> %s, properties ->> %s FROM sounds WHERE id = %s", (ENTRY_KEY, OUTPUT_KEY, sound)
+	).fetchone()
+	if line is None:
+		return None, None
+	return line[0], line[1]
+
+
+def write_positions(connection: Connection, sound: int, entry: str | None, output: str | None) -> None:
+	"""Écrit les positions propres du sonore, ou en retire la clé d'une position sans valeur ; ses autres propriétés
+	sont gardées."""
+	given = {key: value for key, value in ((ENTRY_KEY, entry), (OUTPUT_KEY, output)) if value is not None}
+	connection.execute(
+		"UPDATE sounds SET properties = (properties - %s::text[]) || %s::jsonb WHERE id = %s",
+		([ENTRY_KEY, OUTPUT_KEY], Jsonb(given), sound),
 	)
 
 
@@ -184,7 +206,7 @@ def plan_row(connection: Connection, bank: int | None, sound: int) -> TupleRow |
 		"SELECT s.type::text, s.duration, s.detected_start, s.detected_end,"
 		" s.silence_detection OR coalesce(b.silence_detection, false), s.crossfade_start, s.crossfade_end,"
 		" s.audited_at IS NOT NULL, b.crossfade_start_rule::text, b.crossfade_start, b.crossfade_end_rule::text,"
-		" b.crossfade_end"
+		" b.crossfade_end, s.properties"
 		" FROM sounds s LEFT JOIN banks b ON b.id = %s WHERE s.id = %s",
 		(bank, sound),
 	).fetchone()

@@ -46,6 +46,7 @@ machincast.interface.card.
   leur infobulle, et la dernière vérification complète est « en cours… ».
 """
 
+import dataclasses
 import subprocess
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -66,6 +67,7 @@ from PySide6.QtWidgets import (
 
 from machincast import blank_cards
 from machincast.clock import Clock
+from machincast.configuration import Crossfades
 from machincast.conformation import conform
 from machincast.conversion import duration_or_none, text_or_none
 from machincast.i18n import _, logged, ngettext, pgettext
@@ -81,6 +83,8 @@ from machincast.interface.slider import DurationSlider
 from machincast.interface.stream_trial import StreamTrial, trial_result
 from machincast.interface.timeline import Timeline, WaveShape, sound_plan
 from machincast.interface.ui.sound_card import Ui_SoundCard
+from machincast.shared.fades import LABELS as POSITION_LABELS
+from machincast.shared.fades import POSITIONS, Position
 
 METADATA: tuple[tuple[str, str], ...] = (
 	("year", _("year")),
@@ -104,6 +108,12 @@ def _metadata_labels() -> dict[str, str]:
 	return labels
 
 
+POSITION_CHOICES: tuple[tuple[str | None, str], ...] = (
+	(None, _("According to the global settings")),
+	*((position, POSITION_LABELS[position]) for position in POSITIONS),
+)
+"""Les positions que la fiche propose pour un fondu, la première étant de suivre les paramètres du service
+(https://github.com/dascritch/machincast/issues/823)."""
 LABELS: dict[str, str] = {
 	"artist": "artiste",
 	"title": "titre",
@@ -321,6 +331,11 @@ class SoundCard(Card):
 			box.toggled.connect(slider.setEnabled)
 			box.toggled.connect(self._modify)
 			box.toggled.connect(self._refresh_timeline)
+		for selector in (self.ui.fade_in_position, self.ui.fade_out_position):
+			for option, text in POSITION_CHOICES:
+				selector.addItem(text, option)
+			selector.currentIndexChanged.connect(self._modify)
+			selector.currentIndexChanged.connect(self._refresh_timeline)
 		self.ui.has_peak_limit.toggled.connect(self.ui.peak_limit.setEnabled)
 		self.ui.has_peak_limit.toggled.connect(self._modify)
 		self.ui.peak_limit.valueChanged.connect(self._modify)
@@ -363,6 +378,12 @@ class SoundCard(Card):
 			return _("New stream")
 		return _("Sound: {name}").format(name=self._name)
 
+	def _defects(self) -> Crossfades:
+		"""Les crossfades des paramètres du service, avec les positions propres du sonore, choisies dans la fiche."""
+		defects = preferences.crossfades()
+		entry, output = self._chosen_positions()
+		return dataclasses.replace(defects, entry=(entry) or (defects.entry), output=(output) or (defects.output))
+
 	def _refresh_timeline(self) -> None:
 		"""Le plan du fichier selon les champs de la fiche, même pas encore enregistrés : crossfades, silences détectés
 		et leur retrait, avec les crossfades par défaut et les positions des fondus des préférences."""
@@ -378,7 +399,7 @@ class SoundCard(Card):
 			detection_silences=ui.detection_silences.isChecked(),
 			start_crossfade=_crossfade(ui.has_start_crossfade, ui.start_crossfade),
 			end_crossfade=_crossfade(ui.has_end_crossfade, ui.end_crossfade),
-			defects=preferences.crossfades(),
+			defects=self._defects(),
 			audited=self._audited,
 		)
 		self.timeline.display(plan, duration.total_seconds())
@@ -578,6 +599,7 @@ class SoundCard(Card):
 		self.follow_preview()
 		line: tuple[object, ...] | None = new_stream()
 		limit: float | None = None
+		positions: tuple[str | None, str | None] = (None, None)
 		plays: list[tuple[object, ...]] = []
 		relations: list[tuple[object, ...]] = []
 		with self.connection.transaction():
@@ -585,12 +607,14 @@ class SoundCard(Card):
 				line = self._read_sound()
 				plays = self._read_plays()
 				limit = queries.peak_limit(self.connection, self.identifier)
+				positions = queries.positions(self.connection, self.identifier)
 				relations = self._read_relations()
 			marks = queries.feeds(self.connection)
 			fallback = queries.fallback_events(self.connection)
 		assert line is not None, f"sonore {self.identifier} absent"
 		self._show(line, marks, fallback, plays)
 		self._show_peak_limit(limit)
+		self._show_positions(positions)
 		self._removed_list = []
 		self._show_relations(relations)
 
@@ -600,13 +624,23 @@ class SoundCard(Card):
 		if limit is not None:
 			self.ui.peak_limit.setValue(limit)
 
-	def _write_peak_limit(self, identifier: int) -> None:
-		"""Écrit le seuil de crête propre, ou en retire la clé ; ce n'est pas un champ saisi à la main : l'indexeur
-		ne le remplit jamais."""
+	def _show_positions(self, positions: tuple[str | None, str | None]) -> None:
+		"""Les positions propres du sonore (https://github.com/dascritch/machincast/issues/823) ; une valeur inconnue
+		suit les paramètres du service."""
+		for selector, position in ((self.ui.fade_in_position, positions[0]), (self.ui.fade_out_position, positions[1])):
+			selector.setCurrentIndex(rank_of(POSITION_CHOICES, (position) if (position in POSITIONS) else (None)))
+
+	def _chosen_positions(self) -> tuple[Position | None, Position | None]:
+		return self.ui.fade_in_position.currentData(), self.ui.fade_out_position.currentData()
+
+	def _write_own_settings(self, identifier: int) -> None:
+		"""Écrit le seuil de crête propre et les positions propres des fondus, ou en retire la clé ; ce ne sont pas des
+		champs saisis à la main : l'indexeur ne les remplit jamais."""
 		limit = None
 		if self.ui.has_peak_limit.isChecked():
 			limit = round(self.ui.peak_limit.value(), 1)
 		queries.write_peak_limit(self.connection, identifier, limit)
+		queries.write_positions(self.connection, identifier, *self._chosen_positions())
 
 	def _read_sound(self) -> tuple[object, ...] | None:
 		assert self.identifier is not None
@@ -897,7 +931,7 @@ class SoundCard(Card):
 			if value != self._initial_list[field]:
 				modified_list.append(field)
 		self._update_fields(identifier, inputs, modified_list)
-		self._write_peak_limit(identifier)
+		self._write_own_settings(identifier)
 		self._remove_relations(identifier)
 		return identifier
 

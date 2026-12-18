@@ -558,6 +558,40 @@
               </property>
              </widget>
             </item>
+            <item row="6" column="0">
+             <widget class="QLabel" name="fade_in_position_caption">
+              <property name="text">
+               <string>The fade-in, at the detected start</string>
+              </property>
+              <property name="buddy">
+               <cstring>fade_in_position</cstring>
+              </property>
+             </widget>
+            </item>
+            <item row="6" column="1">
+             <widget class="QComboBox" name="fade_in_position">
+              <property name="toolTip">
+               <string>Where the fade falls compared to the detected silence of this sound played without its silences; by default, the service settings decide</string>
+              </property>
+             </widget>
+            </item>
+            <item row="7" column="0">
+             <widget class="QLabel" name="fade_out_position_caption">
+              <property name="text">
+               <string>The fade-out, at the detected end</string>
+              </property>
+              <property name="buddy">
+               <cstring>fade_out_position</cstring>
+              </property>
+             </widget>
+            </item>
+            <item row="7" column="1">
+             <widget class="QComboBox" name="fade_out_position">
+              <property name="toolTip">
+               <string>Where the fade falls compared to the detected silence of this sound played without its silences; by default, the service settings decide</string>
+              </property>
+             </widget>
+            </item>
            </layout>
           </widget>
          </item>

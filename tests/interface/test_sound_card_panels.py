@@ -25,7 +25,7 @@ from machincast.interface import check, preferences
 from machincast.interface.expandable import is_collapsed
 from machincast.interface.sound_card import SoundCard
 from tests.database_fixtures import sample_connection
-from tests.interface_steps import NAME, Context, window
+from tests.interface_steps import NAME, Connection, Context, window
 from tests.waiting import settle
 
 scenarios("sound_card_panels.feature")
@@ -160,6 +160,15 @@ def detected_start(interface: Context, seconds: str) -> None:
 @when(parsers.re(r"je (?P<gesture>coche|décoche) « Jouer sans les silences détectés » dans la fiche"))
 def play_without_silences(interface: Context, gesture: str) -> None:
 	card(interface).ui.detection_silences.setChecked(gesture == "coche")
+
+
+@when(parsers.parse("je choisis le fade-in « {entry} » et le fade-out « {output} » de la fiche du sonore"))
+def choose_positions(interface: Context, entry: str, output: str) -> None:
+	ui = card(interface).ui
+	for choice, text in ((ui.fade_in_position, entry), (ui.fade_out_position, output)):
+		rank = choice.findText(text)
+		assert rank >= 0, text
+		choice.setCurrentIndex(rank)
 
 
 # ─── Alors ─────────────────────────────────────────────────
@@ -494,3 +503,35 @@ def still_by_hand(empty_database: Connection, title: str) -> None:
 @then(parsers.parse("la question suivante, après la vérification, a dit « {text} »"))
 def next_question(interface: Context, text: str) -> None:
 	assert interface.questions[1:] == [f"après vérification : {text}"], interface.questions
+
+
+@then(parsers.parse("la fiche montre le fade-in « {entry} » et le fade-out « {output} »"))
+def shown_positions(interface: Context, entry: str, output: str) -> None:
+	ui = card(interface).ui
+	assert (ui.fade_in_position.currentText(), ui.fade_out_position.currentText()) == (entry, output)
+
+
+@then(parsers.parse("la frise de la fiche montre le fade-in de {start:d} à {end:d} s"))
+def timeline_fade_in(interface: Context, start: int, end: int) -> None:
+	plan = card(interface).timeline.plan
+	assert plan is not None
+	assert plan.fades()[0] == pytest.approx((start, end)), plan.fades()
+
+
+def _sound_positions(connection: Connection, name: str) -> tuple[object, object]:
+	line = connection.execute(
+		"SELECT properties -> 'fade_in_position', properties -> 'fade_out_position' FROM sounds WHERE title = %s",
+		(name,),
+	).fetchone()
+	assert line is not None, name
+	return line[0], line[1]
+
+
+@then(parsers.parse("le sonore « {name} » a en base les positions : fade-in « {entry} », fade-out « {output} »"))
+def positions_in_database(empty_database: Connection, name: str, entry: str, output: str) -> None:
+	assert _sound_positions(empty_database, name) == (entry, output)
+
+
+@then(parsers.parse("le sonore « {name} » n'a pas de position de fade en base"))
+def no_positions_in_database(empty_database: Connection, name: str) -> None:
+	assert _sound_positions(empty_database, name) == (None, None)
