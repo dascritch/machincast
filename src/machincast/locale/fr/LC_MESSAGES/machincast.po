@@ -4745,6 +4745,10 @@ msgid "Fine playback settings"
 msgstr "Paramètres fins de lecture"
 
 #: machincast/interface/fine_settings.py
+msgid "One moment, recalculations in progress"
+msgstr "Un instant, recalculs en cours"
+
+#: machincast/interface/fine_settings.py
 msgid "Playback"
 msgstr "Lecture"
 
@@ -11770,6 +11774,34 @@ msgid ""
 msgstr ""
 "Où tombe le fondu par rapport au silence détecté de ce sonore joué sans ses "
 "silences ; par défaut, les paramètres du service décident"
+
+#: machincast/interface/ui/sound_card.ui
+msgid "Own fade-in point"
+msgstr "Point propre du fade-in"
+
+#: machincast/interface/ui/sound_card.ui
+msgid ""
+"The instant, from the start of the file, around which the fade-in is placed "
+"according to its position; also set by dragging the fade-in cursor of the "
+"timeline. Unticked, it is the detected start."
+msgstr ""
+"L'instant, depuis le début du fichier, autour duquel le fade-in se place "
+"selon sa position ; se règle aussi en glissant le curseur du fade-in de la "
+"frise. Décoché, c'est le début détecté."
+
+#: machincast/interface/ui/sound_card.ui
+msgid "Own fade-out point"
+msgstr "Point propre du fade-out"
+
+#: machincast/interface/ui/sound_card.ui
+msgid ""
+"The instant, from the end of the file, around which the fade-out is placed "
+"according to its position; also set by dragging the fade-out cursor of the "
+"timeline. Unticked, it is the detected end."
+msgstr ""
+"L'instant, depuis la fin du fichier, autour duquel le fade-out se place "
+"selon sa position ; se règle aussi en glissant le curseur du fade-out de la "
+"frise. Décoché, c'est la fin détectée."
 
 #: machincast/interface/ui/sound_card.ui
 msgid "Relations"

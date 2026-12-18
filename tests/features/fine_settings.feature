@@ -170,6 +170,13 @@ Fonctionnalité: Paramètres fins de lecture dans la pré-écoute
 		Et je clique sur « Pré-écoute… »
 		Alors la partie jouée de la pré-écoute va de 0,3 s à 1,8 s
 
+	Scénario: Une banque qui retire les silences donne à la frise de la fiche les mêmes curseurs que la pré-écoute
+		Étant donné que le sonore « Respiration » ne retire pas ses silences, mais sa banque « Archives » le fait
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Respiration »
+		Et je clique sur « Pré-écoute… »
+		Alors la frise de la fiche du sonore et celle de la pré-écoute ont les mêmes curseurs
+
 	Scénario: La case « Toujours jouer sans les silences en début et en fin » est juste au-dessus du tableau et règle le sonore
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche du sonore « Respiration »
@@ -201,3 +208,44 @@ Fonctionnalité: Paramètres fins de lecture dans la pré-écoute
 		Et la souris quitte le tableau des paramètres fins
 		Quand le focus revient sur la fenêtre principale
 		Alors la fiche du sonore « Respiration » montre un début détecté de 0,8 s
+
+	# https://github.com/dascritch/machincast/issues/939
+	Scénario: Une ré-analyse du sonore grise le tableau et verrouille les curseurs, avec une pastille, jusqu'à la fin de l'audit
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Respiration »
+		Et je clique sur « Pré-écoute… »
+		Et je déplie le tableau des paramètres fins
+		Et je règle le silence de début du tableau des paramètres fins à 0,8 s
+		Et la souris quitte le tableau des paramètres fins
+		Alors le tableau des paramètres fins n'est pas verrouillé
+		Quand j'appuie sur « Valeurs auto » de la ligne Lecture du tableau des paramètres fins
+		Alors le tableau des paramètres fins est grisé, avec la pastille « Un instant, recalculs en cours »
+		Et les curseurs de la frise de la pré-écoute ne se prennent pas
+		Quand l'audit complet du sonore se termine
+		Alors le tableau des paramètres fins n'est pas verrouillé
+		Et le tableau des paramètres fins montre les silences de 0,5 s et 0,5 s
+		Et les curseurs de la frise de la pré-écoute se prennent
+
+	Scénario: Un appui sur « Valeurs auto » d'une autre ligne ne verrouille rien
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Respiration »
+		Et je clique sur « Pré-écoute… »
+		Et je déplie le tableau des paramètres fins
+		Et j'appuie sur « Valeurs auto » de la ligne Point de fade du tableau des paramètres fins
+		Alors le tableau des paramètres fins n'est pas verrouillé
+
+	# La fiche du sonore et la pré-écoute posent les mêmes curseurs, gain appliqué compris.
+	Scénario: Un gain appliqué décale les pics : la frise de la fiche a les mêmes curseurs que la pré-écoute
+		Étant donné que le sonore « Respiration » a des crêtes de fin à -12 dB, et un gain appliqué de 5 dB
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Respiration »
+		Et je clique sur « Pré-écoute… »
+		Alors la frise de la fiche du sonore et celle de la pré-écoute ont les mêmes curseurs
+		Et le curseur « fade_out » de la frise de la pré-écoute est après 1,50 s
+
+	Scénario: Les positions propres des fondus sont celles de la frise de la fiche comme de la pré-écoute
+		Étant donné que le sonore « Respiration » a pour positions de fondus « starts » et « ends »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Respiration »
+		Et je clique sur « Pré-écoute… »
+		Alors la frise de la fiche du sonore et celle de la pré-écoute ont les mêmes curseurs

@@ -592,6 +592,70 @@
               </property>
              </widget>
             </item>
+            <item row="8" column="0">
+             <widget class="QCheckBox" name="has_fade_in_point">
+              <property name="text">
+               <string>Own fade-in point</string>
+              </property>
+              <property name="toolTip">
+               <string>The instant, from the start of the file, around which the fade-in is placed according to its position; also set by dragging the fade-in cursor of the timeline. Unticked, it is the detected start.</string>
+              </property>
+             </widget>
+            </item>
+            <item row="8" column="1">
+             <widget class="QDoubleSpinBox" name="fade_in_point">
+              <property name="enabled">
+               <bool>false</bool>
+              </property>
+              <property name="suffix">
+               <string notr="true"> s</string>
+              </property>
+              <property name="decimals">
+               <number>1</number>
+              </property>
+              <property name="minimum">
+               <double>0.0</double>
+              </property>
+              <property name="maximum">
+               <double>86400.0</double>
+              </property>
+              <property name="singleStep">
+               <double>0.1</double>
+              </property>
+             </widget>
+            </item>
+            <item row="9" column="0">
+             <widget class="QCheckBox" name="has_fade_out_point">
+              <property name="text">
+               <string>Own fade-out point</string>
+              </property>
+              <property name="toolTip">
+               <string>The instant, from the end of the file, around which the fade-out is placed according to its position; also set by dragging the fade-out cursor of the timeline. Unticked, it is the detected end.</string>
+              </property>
+             </widget>
+            </item>
+            <item row="9" column="1">
+             <widget class="QDoubleSpinBox" name="fade_out_point">
+              <property name="enabled">
+               <bool>false</bool>
+              </property>
+              <property name="suffix">
+               <string notr="true"> s</string>
+              </property>
+              <property name="decimals">
+               <number>1</number>
+              </property>
+              <property name="minimum">
+               <double>0.0</double>
+              </property>
+              <property name="maximum">
+               <double>86400.0</double>
+              </property>
+              <property name="singleStep">
+               <double>0.1</double>
+              </property>
+             </widget>
+            </item>
            </layout>
           </widget>
          </item>

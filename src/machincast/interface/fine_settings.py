@@ -35,7 +35,6 @@ from machincast.interface.card import rank_of
 from machincast.interface.queries import sounds as queries
 from machincast.interface.timeline import Plan, sound_plan
 from machincast.shared.fades import (
-	ADVANCE,
 	ENTRY_KEY,
 	LABELS,
 	OUTPUT_KEY,
@@ -43,8 +42,11 @@ from machincast.shared.fades import (
 	POINT_OUTPUT_KEY,
 	POSITIONS,
 	Position,
+	fade_point,
 )
 
+PILL = "background: palette(highlight); color: palette(highlighted-text); border-radius: 9px; padding: 2px 12px;"
+"""La pastille « Un instant, recalculs en cours » : sur le fond de sélection, aux coins arrondis."""
 TENTHS = 10
 """Le curseur de durée va de dixième en dixième de seconde."""
 LONGEST_FADE = 10
@@ -150,6 +152,9 @@ class FineSettings(QWidget):
 	"""Le tableau vient d'écrire des réglages dans la base, pour ce sonore : sa fiche, si elle est ouverte, est périmée."""
 	requested_check = Signal(int)
 	"""La lecture revient aux valeurs de l'indexeur : la vérification complète du sonore doit les relire."""
+	locked = Signal(bool)
+	"""Une ré-analyse du sonore commence, ou finit : ses réglages de lecture et les curseurs de la frise se verrouillent
+	(https://github.com/dascritch/machincast/issues/939)."""
 
 	def __init__(self, connection: psycopg.Connection[TupleRow], parent: QWidget | None = None) -> None:
 		super().__init__(parent)
@@ -170,6 +175,12 @@ class FineSettings(QWidget):
 		self.silences.toggled.connect(self._refresh)
 		self.silences.hide()
 		self._banked = False
+		self._waiting: set[int] = set()
+		"""Le sonore dont l'audit complet est en cours."""
+		self.pill = QLabel(_("One moment, recalculations in progress"))
+		self.pill.setStyleSheet(PILL)
+		self.pill.setAlignment(Qt.AlignmentFlag.AlignCenter)
+		self.pill.hide()
 		self.table = QWidget()
 		self.buttons = QWidget()
 		self.automatics: dict[int, QPushButton] = {}
@@ -218,6 +229,7 @@ class FineSettings(QWidget):
 		buttons.addWidget(self.revert)
 		arrangement = QVBoxLayout(self)
 		arrangement.setContentsMargins(0, 0, 0, 0)
+		arrangement.addWidget(self.pill, 0, Qt.AlignmentFlag.AlignHCenter)
 		arrangement.addWidget(self.silences)
 		arrangement.addWidget(self.table)
 		arrangement.addWidget(self.buttons)
@@ -249,9 +261,7 @@ class FineSettings(QWidget):
 		self._baseline = self._row
 		self.setEnabled(self._row is not None)
 		self.header.setEnabled(self._row is not None)
-		if self._row is not None:
-			self._fill(self._row)
-			self._refresh()
+		self._show_row()
 
 	def _revert(self) -> None:
 		"""Les réglages que le sonore avait à l'ouverture de la pré-écoute : enregistrés quand la souris quitte le tableau."""
@@ -357,11 +367,9 @@ class FineSettings(QWidget):
 		wanted = (self._defects.entry, self._defects.output)[index]
 		if not side.point.isEnabled():
 			return
-		advance = ADVANCE[side.position.currentData() or wanted]
-		point = position - side.seconds() * (1 - advance)
-		if not side.entry:
-			point = self._row[1].total_seconds() - position - side.seconds() * advance
-		side.point.setValue(max(0.0, point))
+		where = side.position.currentData() or wanted
+		duration = self._row[1].total_seconds()
+		side.point.setValue(fade_point(position, side.seconds(), where, entry=side.entry, duration=duration))
 
 	# ─── Les boutons ───────────────────────────────────────
 
@@ -372,7 +380,34 @@ class FineSettings(QWidget):
 			return
 		with self.connection.transaction():
 			queries.forget_edited(self.connection, self.sound, ["detected_start", "detected_end"])
+		self._waiting.add(self.sound)
+		self._show_lock()
 		self.requested_check.emit(self.sound)
+
+	def finish_audit(self, sound: int) -> None:
+		"""L'audit complet de ce sonore est fini : le tableau relit la base, où seules ont changé les valeurs de la ligne
+		Lecture, et se déverrouille (https://github.com/dascritch/machincast/issues/939)."""
+		if sound not in self._waiting:
+			return
+		self._waiting.discard(sound)
+		self._row = self._fetch()
+		self._show_row()
+
+	def _show_row(self) -> None:
+		"""Les commandes montrent la ligne du sonore, la frise suit, et le verrou de son audit se met à jour."""
+		if self._row is not None:
+			self._fill(self._row)
+			self._refresh()
+		self._show_lock()
+
+	def _show_lock(self) -> None:
+		"""Grise les réglages de lecture et montre la pastille tant que l'audit du sonore montré est en cours."""
+		waiting = self.sound in self._waiting
+		self.table.setEnabled(not waiting)
+		self.buttons.setEnabled(not waiting)
+		self.silences.setEnabled(not waiting)
+		self.pill.setVisible(waiting)
+		self.locked.emit(waiting)
 
 	def _auto_points(self) -> None:
 		for side in self.sides:

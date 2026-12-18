@@ -4,6 +4,7 @@ Les étapes de la fenêtre et des fiches sont dans tests/interface_steps.py, cel
 tests/preview_steps.py : ces scénarios n'ajoutent que celles du tableau et de ses curseurs.
 """
 
+import json
 import shutil
 from datetime import timedelta
 
@@ -11,6 +12,7 @@ import psycopg
 from PySide6.QtCore import QEvent
 from PySide6.QtWidgets import QApplication, QPushButton
 from pytest_bdd import given, parsers, scenarios, then, when
+from pytestqt.qtbot import QtBot
 
 from machincast.interface.fine_settings import FineSettings, Side
 from machincast.interface.sound_card import SoundCard
@@ -382,3 +384,90 @@ def shown_start(interface: Context, title: str) -> float:
 @then(parsers.parse("la fiche du sonore « {title} » montre un début détecté de {value} s"))
 def card_start(interface: Context, title: str, value: str) -> None:
 	assert shown_start(interface, title) == seconds(value)
+
+
+# ─── Ré-analyse du sonore (https://github.com/dascritch/machincast/issues/939) ───
+
+LINES = {"Lecture": 1, "Point de fade": 3}
+
+
+@when(parsers.parse("j'appuie sur « Valeurs auto » de la ligne {line} du tableau des paramètres fins"))
+def press_auto(interface: Context, line: str) -> None:
+	panel(interface).automatics[LINES[line]].click()
+
+
+@when("l'audit complet du sonore se termine")
+def audit_finishes(interface: Context, qtbot: QtBot) -> None:
+	qtbot.waitUntil(lambda: panel(interface).table.isEnabled(), timeout=10000)
+
+
+@then("le tableau des paramètres fins n'est pas verrouillé")
+def not_locked(interface: Context) -> None:
+	fine = panel(interface)
+	assert (fine.table.isEnabled(), fine.buttons.isEnabled(), fine.pill.isHidden()) == (True, True, True)
+
+
+@then(parsers.parse("le tableau des paramètres fins est grisé, avec la pastille « {text} »"))
+def locked(interface: Context, text: str) -> None:
+	fine = panel(interface)
+	assert (fine.table.isEnabled(), fine.buttons.isEnabled(), fine.silences.isEnabled()) == (False, False, False)
+	assert (fine.pill.isHidden(), fine.pill.text()) == (False, text)
+
+
+@then("les curseurs de la frise de la pré-écoute ne se prennent pas")
+def sliders_locked(interface: Context) -> None:
+	timeline = preview_window(interface).timeline
+	assert timeline.sliders
+	for position in timeline.sliders.values():
+		assert timeline.slider_in(timeline.seconds_to_x(position)) is None
+
+
+@then("les curseurs de la frise de la pré-écoute se prennent")
+def sliders_free(interface: Context) -> None:
+	timeline = preview_window(interface).timeline
+	for position in timeline.sliders.values():
+		assert timeline.slider_in(timeline.seconds_to_x(position)) is not None
+
+
+# ─── La fiche et la pré-écoute posent les mêmes curseurs ───
+
+
+@given(
+	parsers.re(
+		r"le sonore « (?P<title>[^»]+) » a des crêtes de fin à (?P<peak>-?\d+) dB, et un gain appliqué de (?P<gain>\d+) dB"
+	)
+)
+def peaks_and_gain(empty_database: Connection, title: str, peak: str, gain: str) -> None:
+	"""Les crêtes des dix dernières secondes que mesure l'audit complet, et le gain que range le plugin de
+	normalisation : tous deux dans les propriétés du sonore."""
+	loudness = {"integrated": -20.0, "peak": -1.0, "start_peaks": [-40.0], "start_from": 0.5, "end_from": 0.2}
+	loudness["end_peaks"] = [float(peak), float(peak)]
+	empty_database.execute(
+		"UPDATE sounds SET properties = jsonb_build_object('loudness', %s::jsonb, 'applied_gain', %s::float)"
+		" WHERE title = %s",
+		(json.dumps(loudness), float(gain), title),
+	)
+
+
+@then("la frise de la fiche du sonore et celle de la pré-écoute ont les mêmes curseurs")
+def same_sliders(interface: Context) -> None:
+	assert interface.window is not None
+	card = interface.window.ui.tabs.currentWidget()
+	assert isinstance(card, SoundCard)
+	taken = {name: round(position, 2) for name, position in card.timeline.sliders.items()}
+	shown = {name: round(position, 2) for name, position in preview_window(interface).timeline.sliders.items()}
+	assert taken == shown
+
+
+@then(parsers.parse("le curseur « {name} » de la frise de la pré-écoute est après {value} s"))
+def slider_after(interface: Context, name: str, value: str) -> None:
+	assert preview_window(interface).timeline.sliders[name] > seconds(value)
+
+
+@given(parsers.parse("le sonore « {title} » a pour positions de fondus « {entry} » et « {output} »"))
+def own_positions(empty_database: Connection, title: str, entry: str, output: str) -> None:
+	empty_database.execute(
+		"UPDATE sounds SET properties = jsonb_build_object('fade_in_position', %s::text, 'fade_out_position', %s::text)"
+		" WHERE title = %s",
+		(entry, output, title),
+	)

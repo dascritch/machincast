@@ -1443,6 +1443,24 @@ def sound_with_gain(context: Context, empty_database: Connection, title: str, ga
 	)
 
 
+@given(
+	parsers.re(
+		r"le sonore « (?P<title>[^»]+) » a des crêtes de fin à (?P<peak>-?\d+) dB, un gain appliqué de (?P<gain>\d+) dB"
+		r" et des positions de fondus « (?P<entry>\w+) » et « (?P<output>\w+) »"
+	)
+)
+def peaks_gain_positions(
+	context: Context, empty_database: Connection, title: str, peak: str, gain: str, entry: str, output: str
+) -> None:
+	"""https://github.com/dascritch/machincast/issues/937 : tout ce que la diffusion lit dans les propriétés."""
+	loudness = {"start_peaks": [-40.0], "start_from": 0.5, "end_peaks": [float(peak)] * 2, "end_from": 0.2}
+	empty_database.execute(
+		"UPDATE sounds SET properties = jsonb_build_object('loudness', %s::jsonb, 'applied_gain', %s::float,"
+		" 'fade_in_position', %s::text, 'fade_out_position', %s::text) WHERE id = %s",
+		(json.dumps(loudness), float(gain), entry, output, context.in_database[title][0]),
+	)
+
+
 @then(
 	parsers.re(
 		r"la frise du (?P<which>sonore en cours|prochain sonore) montre bientôt les curseurs début (?P<start>[\d,]+),"

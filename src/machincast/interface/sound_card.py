@@ -46,7 +46,6 @@ machincast.interface.card.
   leur infobulle, et la dernière vérification complète est « en cours… ».
 """
 
-import dataclasses
 import subprocess
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -68,7 +67,6 @@ from PySide6.QtWidgets import (
 
 from machincast import blank_cards
 from machincast.clock import Clock
-from machincast.configuration import Crossfades
 from machincast.conformation import conform
 from machincast.conversion import duration_or_none, text_or_none
 from machincast.i18n import _, logged, ngettext, pgettext
@@ -85,7 +83,15 @@ from machincast.interface.stream_trial import StreamTrial, trial_result
 from machincast.interface.timeline import Timeline, WaveShape, sound_plan
 from machincast.interface.ui.sound_card import Ui_SoundCard
 from machincast.shared.crossfade_peak import LIMIT_KEY
-from machincast.shared.fades import ENTRY_KEY, OUTPUT_KEY, POSITIONS, Position
+from machincast.shared.fades import (
+	ENTRY_KEY,
+	OUTPUT_KEY,
+	POINT_ENTRY_KEY,
+	POINT_OUTPUT_KEY,
+	POSITIONS,
+	Position,
+	fade_point,
+)
 from machincast.shared.fades import LABELS as POSITION_LABELS
 
 METADATA: tuple[tuple[str, str], ...] = (
@@ -188,6 +194,8 @@ def new_stream() -> tuple[object, ...]:
 RELATION = Qt.ItemDataRole.UserRole
 SILENCE_MAXIMAL = 86400.0
 """Secondes d'un silence détecté au plus, sans durée connue : celles du champ de la fiche."""
+FADE_POINTS = ("fade_in", "fade_out")
+"""Les curseurs de la frise qui règlent le point propre d'un fondu (https://github.com/dascritch/machincast/issues/937)."""
 MARKERS = {
 	"detected_start": (_("Detected start"), _("Start")),
 	"detected_end": (_("Detected end"), _("End")),
@@ -317,7 +325,12 @@ class SoundCard(Card):
 			)
 		self.trial.finished.connect(self._finished_trial)
 		self._name = ""
-		self._loudness: object = None
+		self._banked = False
+		"""Une banque qui contient le sonore le joue sans ses silences : la frise le suit, comme la diffusion et la
+		pré-écoute (https://github.com/dascritch/machincast/issues/937)."""
+		self._properties: dict[str, Any] = {}
+		"""Les propriétés du sonore telles que la base les a : sa mesure, le gain que range le plugin de normalisation et
+		ses réglages propres, que le plan de la frise prend comme la diffusion (https://github.com/dascritch/machincast/issues/937)."""
 		"""La mesure de l'audit du sonore (https://github.com/dascritch/machincast/issues/823), pour sa frise."""
 		self._initial_list: dict[str, object] = {}
 		"""Champs tels que la fiche les a montrés à la lecture : seuls ceux qui en diffèrent sont écrits."""
@@ -326,10 +339,13 @@ class SoundCard(Card):
 		for choice in (self.ui.state, self.ui.hiding, self.ui.feed, self.ui.fallback):
 			choice.currentIndexChanged.connect(self._modify)
 		self.ui.playback_max.valueChanged.connect(self._modify)
-		for box, slider in (
+		controls: tuple[tuple[QCheckBox, Any], ...] = (
 			(self.ui.has_start_crossfade, self.ui.start_crossfade),
 			(self.ui.has_end_crossfade, self.ui.end_crossfade),
-		):
+			(self.ui.has_fade_in_point, self.ui.fade_in_point),
+			(self.ui.has_fade_out_point, self.ui.fade_out_point),
+		)
+		for box, slider in controls:
 			slider.valueChanged.connect(self._modify)
 			slider.valueChanged.connect(self._refresh_timeline)
 			box.toggled.connect(slider.setEnabled)
@@ -391,7 +407,7 @@ class SoundCard(Card):
 		if self.ui.has_peak_limit.isChecked():
 			limit = round(self.ui.peak_limit.value(), 1)
 		entry, output = self._chosen_positions()
-		return {LIMIT_KEY: limit, ENTRY_KEY: entry, OUTPUT_KEY: output}
+		return {LIMIT_KEY: limit, ENTRY_KEY: entry, OUTPUT_KEY: output, **self._chosen_points()}
 
 	def _entered(self, field: str) -> bool:
 		"""Le silence détecté de ce côté est saisi à la main : dans la fiche, ou avant."""
@@ -403,12 +419,6 @@ class SoundCard(Card):
 		return (field in self._edited_fields) or (
 			(field in initial_list) and (_crossfade(box, value) != initial_list[field])
 		)
-
-	def _defects(self) -> Crossfades:
-		"""Les crossfades des paramètres du service, avec les positions propres du sonore, choisies dans la fiche."""
-		defects = preferences.crossfades()
-		entry, output = self._chosen_positions()
-		return dataclasses.replace(defects, entry=(entry) or (defects.entry), output=(output) or (defects.output))
 
 	def _refresh_timeline(self) -> None:
 		"""Le plan du fichier selon les champs de la fiche, même pas encore enregistrés : crossfades, silences détectés
@@ -422,32 +432,43 @@ class SoundCard(Card):
 			duration,
 			_crossfade(ui.has_detected_start, ui.detected_start),
 			_crossfade(ui.has_detected_end, ui.detected_end),
-			detection_silences=ui.detection_silences.isChecked(),
+			detection_silences=(ui.detection_silences.isChecked()) or (self._banked),
 			start_crossfade=_crossfade(ui.has_start_crossfade, ui.start_crossfade),
 			end_crossfade=_crossfade(ui.has_end_crossfade, ui.end_crossfade),
-			defects=self._defects(),
+			defects=preferences.crossfades(),
 			audited=self._audited,
-			properties=({"loudness": self._loudness, **self._settings()}, None),
+			properties=({**self._properties, **self._settings()}, None),
 			manual=(self._entered("detected_start"), self._entered("detected_end")),
 		)
 		self.timeline.display(plan, duration.total_seconds())
 		self.ui.timeline_place.setToolTip(f"{plan.summary()}\n{TIMELINE_TITLE}")
-		sliders = {}
-		if ui.has_detected_start.isChecked():
-			sliders["start"] = ui.detected_start.value()
-		if ui.has_detected_end.isChecked():
-			sliders["end"] = duration.total_seconds() - ui.detected_end.value()
-		self.timeline.show_sliders(sliders)
+		self.timeline.show_sliders(plan.sliders())
 		self._give_name_markers()
 
 	def _put_marker(self, name: str, position: float) -> None:
 		"""Un curseur glissé sur la frise règle sa case : le début depuis le début du fichier, la fin depuis sa fin."""
 		if self._duration is None:
 			return
+		if name in FADE_POINTS:
+			self._put_fade_point(name, position, self._duration.total_seconds())
+			return
 		if name == "start":
 			self.ui.detected_start.setValue(position)
-		else:
-			self.ui.detected_end.setValue(self._duration.total_seconds() - position)
+			return
+		self.ui.detected_end.setValue(self._duration.total_seconds() - position)
+
+	def _put_fade_point(self, name: str, position: float, duration: float) -> None:
+		"""Un curseur de fade glissé règle le point propre de son fondu : la fin du fade-in, le début du fade-out, à cette
+		position du fichier, selon la position du fondu (https://github.com/dascritch/machincast/issues/937)."""
+		plan = self.timeline.plan
+		assert plan is not None
+		box, field = getattr(self.ui, f"has_{name}_point"), getattr(self.ui, f"{name}_point")
+		seconds, where = {
+			"fade_in": (plan.start_crossfade, plan.entry_position),
+			"fade_out": (plan.end_crossfade, plan.output_position),
+		}[name]
+		field.setValue(fade_point(position, seconds, where, entry=name == "fade_in", duration=duration))
+		box.setChecked(True)
 
 	def _bound_silences(self) -> None:
 		"""Le début ne passe pas après la fin : chaque silence coché laisse au plus à l'autre le reste du fichier."""
@@ -630,10 +651,11 @@ class SoundCard(Card):
 			marks = queries.feeds(self.connection)
 			fallback = queries.fallback_events(self.connection)
 		assert line is not None, f"sonore {self.identifier} absent"
-		self._loudness = properties.get("loudness")
+		self._properties = properties
 		self._show(line, marks, fallback, plays)
 		self._show_peak_limit(properties.get(LIMIT_KEY))
 		self._show_positions((properties.get(ENTRY_KEY), properties.get(OUTPUT_KEY)))
+		self._show_points(properties)
 		self._removed_list = []
 		self._show_relations(relations)
 
@@ -648,6 +670,21 @@ class SoundCard(Card):
 		suit les paramètres du service."""
 		for selector, position in ((self.ui.fade_in_position, positions[0]), (self.ui.fade_out_position, positions[1])):
 			selector.setCurrentIndex(rank_of(POSITION_CHOICES, (position) if (position in POSITIONS) else (None)))
+
+	def _show_points(self, properties: dict[str, Any]) -> None:
+		"""Les points propres des fondus (https://github.com/dascritch/machincast/issues/937) ; décoché sans point."""
+		for key, name in ((POINT_ENTRY_KEY, "fade_in"), (POINT_OUTPUT_KEY, "fade_out")):
+			getattr(self.ui, f"has_{name}_point").setChecked(key in properties)
+			getattr(self.ui, f"{name}_point").setValue(float(properties.get(key, 0.0)))
+
+	def _chosen_points(self) -> dict[str, float | None]:
+		"""Les points propres des fondus, tels que la fiche les montre ; None : le silence détecté."""
+		chosen: dict[str, float | None] = {}
+		for key, name in ((POINT_ENTRY_KEY, "fade_in"), (POINT_OUTPUT_KEY, "fade_out")):
+			chosen[key] = None
+			if getattr(self.ui, f"has_{name}_point").isChecked():
+				chosen[key] = round(getattr(self.ui, f"{name}_point").value(), 1)
+		return chosen
 
 	def _chosen_positions(self) -> tuple[Position | None, Position | None]:
 		return self.ui.fade_in_position.currentData(), self.ui.fade_out_position.currentData()
@@ -998,6 +1035,8 @@ class SoundCard(Card):
 			).format(names=", ".join(named))
 		self.applied_silences.setText(text)
 		self.applied_silences.setVisible(banks != [])
+		self._banked = banks != []
+		self._refresh_timeline()
 
 	def relation_menu(self, row: int) -> QMenu | None:
 		"""Le menu du clic droit sur cette ligne des relations : « ➖ Retirer de la banque « Jingles » » ; aucun hors

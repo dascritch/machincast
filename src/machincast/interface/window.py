@@ -982,6 +982,7 @@ class MainWindow(QMainWindow):
 			self.preview.changed_listening.connect(self._show_listening)
 			self.preview.requested_check.connect(self._check_sound)
 			self.preview.saved.connect(self._stale_cards.add)
+			self.full_check.finished.connect(self.preview.fine.finish_audit)
 			self.preview.closed.connect(self._refresh_stale_cards)
 			self.destroyed.connect(self.preview.deleteLater)
 		if (sound is not None) or (not self.preview.isVisible()):

@@ -58,6 +58,16 @@ POINT_OUTPUT_KEY = "fade_out_point"
 sans nouvelle colonne : celui du fade-in se compte depuis le début du fichier, celui du fade-out depuis sa fin."""
 
 
+def fade_point(position: float, seconds: float, where: Position, *, entry: bool, duration: float) -> float:
+	"""Le point d'un fondu qui finit (fade-in) ou commence (fade-out) à cette position du fichier, selon la position
+	du fondu (https://github.com/dascritch/machincast/issues/937) : depuis le début du fichier pour le fade-in, depuis
+	sa fin pour le fade-out."""
+	advance = ADVANCE[where]
+	if entry:
+		return max(0.0, position - seconds * (1 - advance))
+	return max(0.0, duration - position - seconds * advance)
+
+
 def points(properties: Mapping[str, Any] | None) -> tuple[timedelta | None, timedelta | None]:
 	"""Les points propres du fade-in et du fade-out d'un sonore ; None : le fondu se place autour du silence détecté."""
 	own = properties or {}

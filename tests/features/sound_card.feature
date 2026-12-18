@@ -318,19 +318,52 @@ Fonctionnalité: Fiche d'un sonore
 			| detected_end   | 1.25 s |
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche du sonore « Café à minuit »
-		Alors la frise de la fiche a les curseurs « Début » à 0,50 s et « Fin » à 212,75 s
+		Alors la frise de la fiche a les curseurs « Début » à 0,50 s, « Fin » à 212,75 s et « Fade-in » à 1,50 s
 		Quand je glisse le curseur « Début » de la frise de la fiche à 10 s
 		Alors la fiche du sonore montre :
 			| champ | valeur  |
 			| Début | 10,00 s |
 		Et les boutons « Enregistrer » et « Annuler » de la fiche sont actifs
 		Quand je glisse le curseur « Fin » de la frise de la fiche à 4 s
-		Alors la frise de la fiche a les curseurs « Début » à 10,00 s et « Fin » à 10,00 s
+		Alors la frise de la fiche a les curseurs « Début » à 10,00 s, « Fin » à 10,00 s et « Fade-in » à 1,50 s
 		Et la fiche du sonore montre :
 			| champ | valeur   |
 			| Fin   | 204,00 s |
 		Quand je décoche le début détecté de la fiche
-		Alors la frise de la fiche a le seul curseur « Fin » à 10,00 s
+		Alors la frise de la fiche a les curseurs « Fin » à 10,00 s et « Fade-in » à 1,50 s
+
+	Scénario: Les curseurs de fade de la frise se glissent aussi, et règlent le point propre du fondu
+		Étant donné le sonore « Café à minuit » a en base :
+			| champ           | valeur |
+			| crossfade_start | 1.5 s  |
+			| crossfade_end   | 2 s    |
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Café à minuit »
+		Alors la frise de la fiche a les curseurs « Fade-in » à 1,50 s et « Fade-out » à 212,00 s
+		Et le point propre du fade-in de la fiche n'est pas coché, ni celui du fade-out
+		Quand je glisse le curseur « Fade-in » de la frise de la fiche à 5 s
+		Alors la frise de la fiche a les curseurs « Fade-in » à 5,00 s et « Fade-out » à 212,00 s
+		Et le point propre du fade-in de la fiche est coché, et pas celui du fade-out
+		Et les boutons « Enregistrer » et « Annuler » de la fiche sont actifs
+		Quand je glisse le curseur « Fade-out » de la frise de la fiche à 200 s
+		Alors la frise de la fiche a les curseurs « Fade-in » à 5,00 s et « Fade-out » à 200,00 s
+		Et le point propre du fade-out de la fiche est coché
+
+	Scénario: Un curseur de fade superposé au début ou à la fin de la lecture est celui que la souris prend
+		Étant donné le sonore « Café à minuit » a en base :
+			| champ             | valeur |
+			| detected_start    | 0.5 s  |
+			| detected_end      | 1.25 s |
+			| silence_detection | true   |
+			| crossfade_start   | 0.5 s  |
+			| crossfade_end     | 1 s    |
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Café à minuit »
+		Alors la frise de la fiche a les curseurs « Début » à 0,50 s, « Fin » à 212,75 s, « Fade-in » à 0,50 s et « Fade-out » à 212,75 s
+		Quand je prends la frise de la fiche à 0,50 s et la glisse à 5 s
+		Alors la frise de la fiche a les curseurs « Début » à 0,50 s, « Fin » à 212,75 s, « Fade-in » à 5,00 s et « Fade-out » à 212,75 s
+		Quand je prends la frise de la fiche à 212,75 s et la glisse à 200 s
+		Alors la frise de la fiche a les curseurs « Début » à 0,50 s, « Fin » à 212,75 s, « Fade-in » à 5,00 s et « Fade-out » à 200,00 s
 
 	Scénario: Des silences qui couvrent toute la durée du sonore ne sont pas enregistrés
 		Quand la fenêtre de l'interface s'ouvre
