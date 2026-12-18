@@ -232,6 +232,15 @@ def without_decoding(trial: Trial, qtbot: QtBot) -> None:
 	assert not trial.shape.read_off()
 
 
+@then("elle est lancée et finie, pour que la forme d'onde suivante de l'Antenne ne l'attende pas")
+def started_and_finished(trial: Trial) -> None:
+	"""https://github.com/dascritch/machincast/issues/943 : les décodages de l'Antenne se font l'un après l'autre,
+	d'après started et finished."""
+	assert trial.shape is not None
+	assert trial.shape.started
+	assert trial.shape.finished
+
+
 @then("ses mesures sont celles du décodage, à 1/255 près")
 def same_measures(trial: Trial) -> None:
 	assert (trial.shape is not None) and (trial.first is not None)

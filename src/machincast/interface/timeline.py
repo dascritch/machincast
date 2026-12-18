@@ -541,6 +541,7 @@ class WaveShape:
 
 	def start(self) -> None:
 		"""Reprend les mesures du cache disque, ou lance le décodage, sans l'attendre."""
+		self.started = True
 		if not self._restore():
 			self._decode()
 
@@ -567,7 +568,6 @@ class WaveShape:
 
 	def _decode(self) -> None:
 		"""Lance le décodage, sans l'attendre."""
-		self.started = True
 		if not self.path.is_file():
 			self._fail(_("file not found, {path}").format(path=self.path))
 			return

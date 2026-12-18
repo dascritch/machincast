@@ -26,6 +26,7 @@ Fonctionnalité: Cache disque des formes d'onde
 		Quand la forme d'onde du même fichier est redemandée avec ce cache
 		Alors elle est complète sans avoir lancé de décodage
 		Et ses mesures sont celles du décodage, à 1/255 près
+		Et elle est lancée et finie, pour que la forme d'onde suivante de l'Antenne ne l'attende pas
 
 	Scénario: Un fichier modifié est décodé de nouveau, et son entrée remplacée
 		Étant donné un cache des formes d'onde de 10 Mo, dans un répertoire vide
