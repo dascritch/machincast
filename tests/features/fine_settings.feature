@@ -123,7 +123,7 @@ Fonctionnalité: Paramètres fins de lecture dans la pré-écoute
 		Et j'ouvre la fiche du sonore « Respiration »
 		Et je clique sur « Pré-écoute… »
 		Et je déplie le tableau des paramètres fins
-		Alors la frise de la pré-écoute a les curseurs « fin du fade-in » et « début du fade-out »
+		Alors la frise de la pré-écoute a les curseurs « start », « fade_in », « fade_out » et « end »
 		Quand je glisse le curseur « fin du fade-in » de la frise de la pré-écoute à 1,0 s
 		Alors le point du fade-in du tableau des paramètres fins est de 1,0 s
 		Et la frise de la pré-écoute a un fade-in qui finit à 1,0 s
@@ -135,3 +135,30 @@ Fonctionnalité: Paramètres fins de lecture dans la pré-écoute
 		Et j'ouvre la fiche du sonore « Radio »
 		Et je clique sur « Pré-écoute… »
 		Alors le tableau des paramètres fins est grisé
+
+	Scénario: Les débuts et fins joués réglés à la main dans la fiche sont ceux de la pré-écoute comme à l'antenne
+		Étant donné que le sonore « Respiration » a son début joué réglé à la main à 0,8 s et sa fin jouée à 0,7 s
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Respiration »
+		Et je clique sur « Pré-écoute… »
+		Alors la partie jouée de la pré-écoute va de 0,8 s à 1,3 s
+
+	Scénario: Les curseurs « Début » et « Fin » de la frise règlent les silences de la ligne Lecture
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Respiration »
+		Et je clique sur « Pré-écoute… »
+		Et je déplie le tableau des paramètres fins
+		Alors la frise de la pré-écoute a les curseurs « start », « fade_in », « fade_out » et « end »
+		Quand je glisse le curseur « start » de la frise à 0,8 s
+		Et je glisse le curseur « end » de la frise à 1,2 s
+		Alors le tableau des paramètres fins montre les silences de 0,8 s et 0,8 s
+		Et la partie jouée de la pré-écoute va de 0,8 s à 1,2 s
+
+	Scénario: Passer la souris sur le tableau ne change pas des valeurs plus fines que ses dixièmes de seconde
+		Étant donné le sonore « Respiration » a son début joué réglé à la main à 0,234 s et sa fin jouée à 0,321 s
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Respiration »
+		Et je clique sur « Pré-écoute… »
+		Et je déplie le tableau des paramètres fins
+		Et la souris quitte le tableau des paramètres fins
+		Alors le sonore « Respiration » garde son début joué à 0,234 s et sa fin jouée à 0,321 s

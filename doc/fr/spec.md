@@ -1553,7 +1553,8 @@ Mise en œuvre ([#28](https://github.com/dascritch/machincast/issues/28), `machi
 		Le fade coché vaut un crossfade non nul ; décoché, il vaut 0, et grise les cellules dessous et sa case auto.
 		Le fade auto, à droite du fade dans la même cellule, coché, laisse le crossfade non réglé à la main (colonne à NULL, donc celui de la banque ou de la configuration) et grise le point, la position et la durée de sa colonne ; décoché, la durée du curseur est le crossfade du sonore.
 		Le point de fade est celui autour duquel le fondu se place, selon sa position : par défaut le silence détecté, sinon `properties` → `fade_in_point`, depuis le début du fichier, et `fade_out_point`, depuis sa fin, en secondes, sans nouvelle colonne.
-		La frise suit chaque réglage, avant tout enregistrement, et deux curseurs, la fin du fade-in et le début du fade-out, s'y glissent : ils règlent le point de leur côté.
+		La frise suit chaque réglage, avant tout enregistrement, et quatre curseurs s'y glissent : le début et la fin joués règlent les silences de la ligne lecture, la fin du fade-in et le début du fade-out règlent le point de leur côté.
+		Les cellules ont la précision du dixième de seconde : y passer la souris n'enregistre rien d'une valeur plus fine.
 		Le tableau n'a pas de bouton « Enregistrer » : quand la souris le quitte (`leaveEvent`), avant de passer à un autre sonore et à la fermeture de la fenêtre, `save_changes` écrit les réglages changés, et rien sinon ; les colonnes modifiées s'ajoutent à `edited_fields`, puis viennent les propriétés.
 		L'écoute comme à l'antenne suit aussitôt le plan réglé, sans recharger la pré-écoute ; « Revenir aux précédents réglages » remet les réglages de l'ouverture.
 		« Valeurs auto » de la lecture retire les silences de `edited_fields` et demande l'audit complet du sonore, qui les remesure ; celles du point retirent la clé de `properties`, celles de la position et de la durée reviennent aux réglages globaux.

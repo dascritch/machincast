@@ -206,11 +206,6 @@ def timeline_fade_in_end(interface: Context, value: str) -> None:
 	assert round(entry[1], 3) == seconds(value)
 
 
-@then(parsers.parse("la frise de la pré-écoute a les curseurs « {first} » et « {second} »"))
-def has_sliders(interface: Context, first: str, second: str) -> None:
-	assert sorted(preview_window(interface).timeline.sliders) == ["fade_in", "fade_out"]
-
-
 @then(parsers.parse("le point du fade-in du tableau des paramètres fins est de {value} s"))
 def point_is(interface: Context, value: str) -> None:
 	assert round(side_of(interface, "fade-in").point.value(), 3) == seconds(value)
@@ -269,3 +264,55 @@ def beside(interface: Context) -> None:
 	opened = preview_window(interface)
 	markers = opened.ui.markers
 	assert markers.indexOf(opened.fine.header) + 1 == markers.indexOf(opened.ui.as_on_air)
+
+
+@given(
+	parsers.re(
+		r"le sonore « (?P<title>[^»]+) » a son début joué réglé à la main à (?P<start>[\d,]+) s et sa fin jouée à"
+		r" (?P<end>[\d,]+) s"
+	)
+)
+def hand_set(empty_database: Connection, title: str, start: str, end: str) -> None:
+	empty_database.execute(
+		"UPDATE sounds SET detected_start = %s, detected_end = %s, edited_fields = ARRAY['detected_start', 'detected_end']"
+		" WHERE title = %s",
+		(timedelta(seconds=seconds(start)), timedelta(seconds=seconds(end)), title),
+	)
+
+
+@then(parsers.parse("la partie jouée de la pré-écoute va de {start} s à {end} s"))
+def played_part(interface: Context, start: str, end: str) -> None:
+	source = preview_window(interface).player.source
+	assert (source is not None) and (source.plan is not None)
+	begin, finish = source.plan.part()
+	assert (round(begin, 2), round(finish, 2)) == (seconds(start), seconds(end))
+
+
+@then(parsers.parse("la frise de la pré-écoute a les curseurs « {a} », « {b} », « {c} » et « {d} »"))
+def four_sliders(interface: Context, a: str, b: str, c: str, d: str) -> None:
+	assert sorted(preview_window(interface).timeline.sliders) == sorted([a, b, c, d])
+
+
+@when(parsers.parse("je glisse le curseur « {name} » de la frise à {value} s"))
+def drag_named(interface: Context, name: str, value: str) -> None:
+	timeline = preview_window(interface).timeline
+	timeline.sliders[name] = seconds(value)
+	timeline.moved_slider.emit(name, seconds(value))
+
+
+@then(parsers.parse("le tableau des paramètres fins montre les silences de {start} s et {end} s"))
+def shows_silences(interface: Context, start: str, end: str) -> None:
+	first, second = panel(interface).sides
+	assert (first.silence.value(), second.silence.value()) == (seconds(start), seconds(end))
+
+
+@then(
+	parsers.re(
+		r"le sonore « (?P<title>[^»]+) » garde son début joué à (?P<start>[\d,]+) s et sa fin jouée à (?P<end>[\d,]+) s"
+	)
+)
+def keeps(empty_database: Connection, title: str, start: str, end: str) -> None:
+	line = empty_database.execute(
+		"SELECT detected_start, detected_end FROM sounds WHERE title = %s", (title,)
+	).fetchone()
+	assert line == (timedelta(seconds=seconds(start)), timedelta(seconds=seconds(end)))

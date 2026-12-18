@@ -64,9 +64,16 @@ Row = tuple[Any, ...]
 
 
 def _seconds(value: object) -> float:
+	"""Les secondes d'une durée, au dixième : la précision des cellules du tableau, qui n'a pas à changer ce qu'il ne
+	touche pas."""
 	if isinstance(value, timedelta):
-		return value.total_seconds()
+		return round(value.total_seconds(), 1)
 	return 0.0
+
+
+def _same(first: object, second: object) -> bool:
+	"""Deux colonnes de durée égales au dixième, une durée nulle différant d'une colonne non réglée (None)."""
+	return ((first is None) == (second is None)) and (_seconds(first) == _seconds(second))
 
 
 def _interval(value: object) -> timedelta | None:
@@ -333,6 +340,10 @@ class FineSettings(QWidget):
 	def sliders(self, plan: Plan) -> dict[str, float]:
 		"""Les curseurs de la frise : où finit le fade-in, où commence le fade-out."""
 		found = {}
+		if plan.start_silence is not None:
+			found["start"] = plan.start_silence
+		if plan.end_silence is not None:
+			found["end"] = plan.duration - plan.end_silence
 		entry, output = plan.fades()
 		if entry is not None:
 			found["fade_in"] = entry[1]
@@ -341,9 +352,15 @@ class FineSettings(QWidget):
 		return found
 
 	def put_slider(self, name: str, position: float) -> None:
-		"""Un curseur glissé sur la frise règle le point de son côté : le fade-in finit, le fade-out commence, à cette
-		position du fichier, selon la position du fade."""
+		"""Un curseur glissé sur la frise règle son côté : le début joué depuis le début du fichier, la fin jouée depuis sa
+		fin ; le fade-in finit, le fade-out commence, à cette position du fichier, selon la position du fade."""
 		if self._row is None:
+			return
+		if name in ("start", "end"):
+			silence = position
+			if name == "end":
+				silence = self._row[1].total_seconds() - position
+			self.sides[int(name == "end")].silence.setValue(max(0.0, silence))
 			return
 		index = int(name == "fade_out")
 		side = self.sides[index]
@@ -406,4 +423,4 @@ class FineSettings(QWidget):
 		start, end, cd, cf, _own = self.settings()
 		wanted = {"detected_start": start, "detected_end": end, "crossfade_start": cd, "crossfade_end": cf}
 		known = dict(zip(wanted, (row[2], row[3], row[5], row[6]), strict=True))
-		return {field: value for field, value in wanted.items() if value != known[field]}
+		return {field: value for field, value in wanted.items() if not _same(value, known[field])}
