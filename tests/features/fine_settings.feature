@@ -226,3 +226,12 @@ Fonctionnalité: Paramètres fins de lecture dans la pré-écoute
 		Et je déplie le tableau des paramètres fins
 		Et j'appuie sur « Valeurs auto » de la ligne Point de fade du tableau des paramètres fins
 		Alors le tableau des paramètres fins n'est pas verrouillé
+
+	# La fiche du sonore et la pré-écoute posent les mêmes curseurs, gain appliqué compris.
+	Scénario: Un gain appliqué décale les pics : la frise de la fiche a les mêmes curseurs que la pré-écoute
+		Étant donné que le sonore « Respiration » a des crêtes de fin à -12 dB, et un gain appliqué de 5 dB
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Respiration »
+		Et je clique sur « Pré-écoute… »
+		Alors la frise de la fiche du sonore et celle de la pré-écoute ont les mêmes curseurs
+		Et le curseur « fade_out » de la frise de la pré-écoute est après 1,50 s

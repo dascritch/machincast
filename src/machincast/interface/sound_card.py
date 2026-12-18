@@ -327,7 +327,9 @@ class SoundCard(Card):
 			)
 		self.trial.finished.connect(self._finished_trial)
 		self._name = ""
-		self._loudness: object = None
+		self._properties: dict[str, Any] = {}
+		"""Les propriétés du sonore telles que la base les a : sa mesure, le gain que range le plugin de normalisation et
+		ses réglages propres, que le plan de la frise prend comme la diffusion (https://github.com/dascritch/machincast/issues/937)."""
 		"""La mesure de l'audit du sonore (https://github.com/dascritch/machincast/issues/823), pour sa frise."""
 		self._initial_list: dict[str, object] = {}
 		"""Champs tels que la fiche les a montrés à la lecture : seuls ceux qui en diffèrent sont écrits."""
@@ -440,7 +442,7 @@ class SoundCard(Card):
 			end_crossfade=_crossfade(ui.has_end_crossfade, ui.end_crossfade),
 			defects=self._defects(),
 			audited=self._audited,
-			properties=({"loudness": self._loudness, **self._settings()}, None),
+			properties=({**self._properties, **self._settings()}, None),
 			manual=(self._entered("detected_start"), self._entered("detected_end")),
 		)
 		self.timeline.display(plan, duration.total_seconds())
@@ -654,7 +656,7 @@ class SoundCard(Card):
 			marks = queries.feeds(self.connection)
 			fallback = queries.fallback_events(self.connection)
 		assert line is not None, f"sonore {self.identifier} absent"
-		self._loudness = properties.get("loudness")
+		self._properties = properties
 		self._show(line, marks, fallback, plays)
 		self._show_peak_limit(properties.get(LIMIT_KEY))
 		self._show_positions((properties.get(ENTRY_KEY), properties.get(OUTPUT_KEY)))
