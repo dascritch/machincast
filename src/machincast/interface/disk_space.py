@@ -35,7 +35,7 @@ from PySide6.QtWidgets import (
 
 from machincast import access
 from machincast.i18n import _
-from machincast.interface import dialogs, display
+from machincast.interface import dialogs, display, preferences, waveform_cache
 from machincast.interface.columns import Columns
 from machincast.interface.queries import banks as banks_queries
 
@@ -47,6 +47,13 @@ DIRECTORY_COLUMNS = (_("Directory"), _("Bank"), _("Used"), _("Free"))
 COUNTING = _("counting…")
 UNREACHABLE = _("unreachable")
 NO_MOUNT = _("No mount point where the broadcast service reads a sound.")
+WAVEFORM_CACHE = _("Waveform cache: {directory}")
+REFUSALS = {
+	waveform_cache.DISABLED: _("disabled: limit of 0 MB"),
+	waveform_cache.SHORT_OF_SPACE: _("not writing any more: under 10% of free space on this disk"),
+	waveform_cache.READ_ONLY: _("not writing any more: directory not writable"),
+}
+"""Ce que dit la ligne du cache des formes d'onde quand il n'écrit pas (https://github.com/dascritch/machincast/issues/947)."""
 DIRECTORY = 0
 USED = 2
 
@@ -96,6 +103,19 @@ def mounts(candidates: list[Path], account: access.Account | None) -> list[Mount
 				usage = shutil.disk_usage(point)
 				found[point] = Mount(point, usage.free, usage.total)
 	return sorted(found.values(), key=lambda mount: str(mount.path))
+
+
+def waveform_line() -> list[str]:
+	"""La ligne du cache disque des formes d'onde : son répertoire, avec la raison pour laquelle il n'écrit pas s'il
+	n'écrit pas, puis l'espace libre et la taille de son point de montage
+	(https://github.com/dascritch/machincast/issues/947)."""
+	directory = waveform_cache.default_directory()
+	text = WAVEFORM_CACHE.format(directory=directory)
+	refusal = preferences.waveform_cache().refusal()
+	if refusal is not None:
+		text += f" — {REFUSALS[refusal]}"
+	usage = shutil.disk_usage(mount_point((_existing(directory)) or (Path("/"))))
+	return [text, display.size(usage.free), display.size(usage.total)]
 
 
 def occupied(directory: Path) -> int | None:
@@ -187,6 +207,7 @@ class DiskSpaceWindow(QDialog):
 			QTreeWidgetItem(self.mounts, [str(mount.path), display.size(mount.free), display.size(mount.total)])
 		self.empty = QLabel(NO_MOUNT, self)
 		self.empty.setVisible(found == [])
+		QTreeWidgetItem(self.mounts, waveform_line())
 		arrangement.addWidget(self.mounts)
 		arrangement.addWidget(self.empty)
 		self.directories = self._table(DIRECTORY_COLUMNS, "espace-disque-repertoires")

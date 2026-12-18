@@ -4117,6 +4117,11 @@ msgid "No mount point where the broadcast service reads a sound."
 msgstr "Aucun point de montage où le service de diffusion lit un sonore."
 
 #: machincast/interface/disk_space.py
+#, python-brace-format
+msgid "Waveform cache: {directory}"
+msgstr "Cache des formes d'onde : {directory}"
+
+#: machincast/interface/disk_space.py
 msgid "Mount point"
 msgstr "Point de montage"
 
@@ -4137,6 +4142,18 @@ msgstr "Répertoire"
 #: machincast/interface/disk_space.py
 msgid "Used"
 msgstr "Occupé"
+
+#: machincast/interface/disk_space.py
+msgid "disabled: limit of 0 MB"
+msgstr "désactivé : plafond de 0 Mo"
+
+#: machincast/interface/disk_space.py
+msgid "not writing any more: under 10% of free space on this disk"
+msgstr "n'écrit plus : moins de 10 % d'espace libre sur ce disque"
+
+#: machincast/interface/disk_space.py
+msgid "not writing any more: directory not writable"
+msgstr "n'écrit plus : répertoire non inscriptible"
 
 #: machincast/interface/disk_space.py
 #, python-brace-format
