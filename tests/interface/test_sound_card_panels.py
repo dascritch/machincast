@@ -6,6 +6,7 @@ vérification complète passe par machincast.interface.check._check_full_file, q
 retenir jusqu'à ce qu'il le laisse finir.
 """
 
+import json
 import threading
 from datetime import timedelta
 from pathlib import Path
@@ -160,6 +161,15 @@ def detected_start(interface: Context, seconds: str) -> None:
 @when(parsers.re(r"je (?P<gesture>coche|décoche) « Jouer sans les silences détectés » dans la fiche"))
 def play_without_silences(interface: Context, gesture: str) -> None:
 	card(interface).ui.detection_silences.setChecked(gesture == "coche")
+
+
+@when(parsers.parse("je choisis le fade-in « {entry} » et le fade-out « {output} » de la fiche du sonore"))
+def choose_positions(interface: Context, entry: str, output: str) -> None:
+	ui = card(interface).ui
+	for choice, text in ((ui.fade_in_position, entry), (ui.fade_out_position, output)):
+		rank = choice.findText(text)
+		assert rank >= 0, text
+		choice.setCurrentIndex(rank)
 
 
 # ─── Alors ─────────────────────────────────────────────────
@@ -494,3 +504,66 @@ def still_by_hand(empty_database: Connection, title: str) -> None:
 @then(parsers.parse("la question suivante, après la vérification, a dit « {text} »"))
 def next_question(interface: Context, text: str) -> None:
 	assert interface.questions[1:] == [f"après vérification : {text}"], interface.questions
+
+
+@then(parsers.parse("la fiche montre le fade-in « {entry} » et le fade-out « {output} »"))
+def shown_positions(interface: Context, entry: str, output: str) -> None:
+	ui = card(interface).ui
+	assert (ui.fade_in_position.currentText(), ui.fade_out_position.currentText()) == (entry, output)
+
+
+@then(parsers.parse("la frise de la fiche montre le fade-in de {start:d} à {end:d} s"))
+def timeline_fade_in(interface: Context, start: int, end: int) -> None:
+	plan = card(interface).timeline.plan
+	assert plan is not None
+	assert plan.fades()[0] == pytest.approx((start, end)), plan.fades()
+
+
+def _sound_positions(connection: Connection, name: str) -> tuple[object, object]:
+	line = connection.execute(
+		"SELECT properties -> 'fade_in_position', properties -> 'fade_out_position' FROM sounds WHERE title = %s",
+		(name,),
+	).fetchone()
+	assert line is not None, name
+	return line[0], line[1]
+
+
+@then(parsers.parse("le sonore « {name} » a en base les positions : fade-in « {entry} », fade-out « {output} »"))
+def positions_in_database(empty_database: Connection, name: str, entry: str, output: str) -> None:
+	assert _sound_positions(empty_database, name) == (entry, output)
+
+
+@then(parsers.parse("le sonore « {name} » n'a pas de position de fade en base"))
+def no_positions_in_database(empty_database: Connection, name: str) -> None:
+	assert _sound_positions(empty_database, name) == (None, None)
+
+
+@given(parsers.parse("le sonore « {name} » a une crête de {level:d} dB à sa deuxième seconde"))
+def second_peak(empty_database: Connection, name: str, level: int) -> None:
+	measure = {"loudness": {"start_from": 0, "start_peaks": [-60.0, level, -60.0], "end_from": 0, "end_peaks": [-60.0]}}
+	empty_database.execute(
+		"UPDATE sounds SET properties = properties || %s::jsonb WHERE title = %s", (json.dumps(measure), name)
+	)
+
+
+@when(parsers.parse("je fixe le seuil de crête propre de la fiche à {level:d}"))
+def set_peak_limit(interface: Context, level: int) -> None:
+	ui = card(interface).ui
+	ui.has_peak_limit.setChecked(True)
+	ui.peak_limit.setValue(level)
+
+
+@when("je retire le seuil de crête propre de la fiche")
+def remove_peak_limit(interface: Context) -> None:
+	card(interface).ui.has_peak_limit.setChecked(False)
+
+
+@given(
+	parsers.parse("le sonore « {name} » est joué sans ses silences, dont le début détecté est de {seconds:d} secondes")
+)
+def detected_start_in_database(empty_database: Connection, name: str, seconds: int) -> None:
+	"""Un silence mesuré par l'indexeur : il n'est pas dans edited_fields."""
+	empty_database.execute(
+		"UPDATE sounds SET silence_detection = true, detected_start = %s WHERE title = %s",
+		(timedelta(seconds=seconds), name),
+	)

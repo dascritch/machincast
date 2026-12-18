@@ -377,6 +377,8 @@ def _next_deadline(broadcast: Broadcast, engine: SimulatedEngine, instant: datet
 	current = broadcast.current
 	if (current is not None) and (not current.following_requested) and (current.parameters.duration is not None):
 		candidates.append(current.play.start + current.parameters.duration - current.parameters.end_crossfade)
+	if (current is not None) and (current.entering is not None) and (current.parameters.duration is not None):
+		candidates.append(current.play.start + current.parameters.duration - current.entering[1].start_crossfade)
 	change = next_change(broadcast.schedule_port.grid(), instant)
 	if change is not None:
 		candidates.append(change)

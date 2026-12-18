@@ -93,6 +93,7 @@ from machincast.interface.lists import (
 )
 from machincast.interface.queries import banks
 from machincast.interface.ui.bank_card import Ui_BankCard
+from machincast.shared.crossfade_peak import FORBID, FORCE, RULES
 
 MODES = (
 	# L'ordre du tableau des sonores, en le descendant ou en le remontant (https://github.com/dascritch/machincast/issues/535).
@@ -110,6 +111,13 @@ CROSSFADE_RULES = (
 	("default", _("Apply if the sound has none")),
 	("forced", _("Impose on all sounds")),
 )
+FADE_RULES: tuple[tuple[str | None, str], ...] = (
+	(None, _("Follow the sound's and global settings")),
+	(FORCE, _("Force")),
+	(FORBID, _("Forbid")),
+)
+"""Les règles d'une banque pour son fade-in et son fade-out près d'une crête
+(https://github.com/dascritch/machincast/issues/823) ; sans règle, le sonore et les réglages globaux décident."""
 HIDINGS: tuple[tuple[bool | None, str], ...] = (
 	(None, _("Inherited from the sound")),
 	(True, _("Hidden by the bank's public name")),
@@ -252,6 +260,10 @@ class BankCard(Card):
 		self.ui.hiding.currentIndexChanged.connect(self._modify)
 		self.ui.no_repeat.toggled.connect(self._modify)
 		self.ui.detection_silences.toggled.connect(self._modify)
+		for selector in (self.ui.fade_in_rule, self.ui.fade_out_rule):
+			for option, text in FADE_RULES:
+				selector.addItem(text, option)
+			selector.currentIndexChanged.connect(self._modify)
 		for rule, duration in self._crossfades():
 			for value, text in CROSSFADE_RULES:
 				rule.addItem(text, value)
@@ -320,6 +332,7 @@ class BankCard(Card):
 		)
 		directories: list[str] = []
 		sounds: list[tuple[object, ...]] = []
+		rules: tuple[str | None, str | None] = (None, None)
 		lu = self.lu()
 		with self.connection.transaction():
 			if lu is not None:
@@ -327,6 +340,7 @@ class BankCard(Card):
 				assert line is not None, f"banque {lu} absente"
 				bank = line
 				directories = banks.directories(self.connection, lu)
+				rules = banks.fade_rules(self.connection, lu)
 			if self.identifier is not None:
 				sounds = self._page(0, preferences.table_rows())
 		name, public_name, mode, hiding, no_repeat, *crossfades, min_duration, max_duration, detection = bank
@@ -339,6 +353,8 @@ class BankCard(Card):
 		self.ui.hiding.setCurrentIndex(rank_of(HIDINGS, hiding))
 		self.ui.no_repeat.setChecked(bool(no_repeat))
 		self.ui.detection_silences.setChecked(detection is True)
+		for selector, chosen in ((self.ui.fade_in_rule, rules[0]), (self.ui.fade_out_rule, rules[1])):
+			selector.setCurrentIndex(rank_of(FADE_RULES, (chosen) if (chosen in RULES) else (None)))
 		for (rule, duration), (value, seconds) in zip(
 			self._crossfades(), (crossfades[:2], crossfades[2:]), strict=True
 		):
@@ -469,6 +485,9 @@ class BankCard(Card):
 			identifier = self.identifier
 			banks.update(self.connection, identifier, values)
 		banks.replace_directories(self.connection, identifier, self._directories())
+		banks.write_fade_rules(
+			self.connection, identifier, self.ui.fade_in_rule.currentData(), self.ui.fade_out_rule.currentData()
+		)
 		# Une liste inchangée n'est pas réécrite (https://github.com/dascritch/machincast/issues/383) ; une nouvelle
 		# banque, ou une copie, écrit toujours la sienne.
 		if (self._sounds_changed) or (identifier != self.identifier):

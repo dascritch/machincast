@@ -18,9 +18,10 @@ le fichier garde sa pente. Un sonore joué avec ses silences l'est en entier, se
 silences qui ne laissent rien du sonore sont ignorés, comme pour le rognage.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import timedelta
-from typing import Literal
+from typing import Any, Literal, cast
 
 from machincast.i18n import _
 
@@ -35,6 +36,26 @@ DEFAULT_OUTPUT: Position = "starts"
 ADVANCE: dict[Position, float] = {"starts": 0.0, "ongoing": 0.5, "ends": 1.0}
 """La part du fondu qui précède le silence détecté : rien s'il y commence, la moitié s'il y est en cours, tout s'il s'y
 termine."""
+
+
+ENTRY_KEY = "fade_in_position"
+OUTPUT_KEY = "fade_out_position"
+"""Les clés de la position d'un fondu dans les propriétés d'un sonore (https://github.com/dascritch/machincast/issues/823),
+sans nouvelle colonne."""
+
+
+def _position(properties: Mapping[str, Any] | None, key: str, default: Position) -> Position:
+	"""La position propre du sonore, si c'en est une ; sinon celle de la configuration."""
+	own = (properties or {}).get(key)
+	if own in POSITIONS:
+		return cast(Position, own)
+	return default
+
+
+def chosen(properties: Mapping[str, Any] | None, entry: Position, output: Position) -> tuple[Position, Position]:
+	"""Les positions du fade-in et du fade-out d'un sonore : les siennes (properties → fade_in_position et
+	fade_out_position), sinon celles de la configuration. Une valeur inconnue est ignorée."""
+	return _position(properties, ENTRY_KEY, entry), _position(properties, OUTPUT_KEY, output)
 
 
 @dataclass(frozen=True)
@@ -58,6 +79,34 @@ class Placement:
 		return (self.offset) or (timedelta(0))
 
 
+def _entry_fade(
+	reference: timedelta, fade: timedelta, position: Position, first_peak: timedelta | None
+) -> tuple[timedelta, timedelta]:
+	"""Où le fade-in commence et finit, en secondes du fichier : placé selon sa position par rapport au point de
+	référence, puis décalé pour finir avant le premier pic de dynamique
+	(https://github.com/dascritch/machincast/issues/823), sans changer sa durée."""
+	begins = reference - fade * ADVANCE[position]
+	ends = begins + fade
+	if (first_peak is None) or (fade <= timedelta(0)):
+		return begins, ends
+	ends = min(ends, first_peak)
+	return ends - fade, ends
+
+
+def _output_fade(
+	reference: timedelta, fade: timedelta, position: Position, duration: timedelta, last_peak: timedelta | None
+) -> tuple[timedelta, timedelta]:
+	"""Où le fade-out commence et finit, en secondes du fichier : placé selon sa position par rapport au point de
+	référence, puis décalé pour commencer après le dernier pic de dynamique, compté depuis la fin du fichier
+	(https://github.com/dascritch/machincast/issues/823), sans changer sa durée."""
+	ends = reference - fade * ADVANCE[position] + fade
+	begins = ends - fade
+	if (last_peak is None) or (fade <= timedelta(0)):
+		return begins, ends
+	begins = max(begins, duration - last_peak)
+	return begins, begins + fade
+
+
 def put(
 	duration: timedelta,
 	detected_start: timedelta | None,
@@ -68,30 +117,42 @@ def put(
 	end_crossfade: timedelta,
 	entry: Position = DEFAULT_ENTRY,
 	output: Position = DEFAULT_OUTPUT,
+	first_peak: timedelta | None = None,
+	last_peak: timedelta | None = None,
+	manual_start: bool = False,
+	manual_end: bool = False,
 ) -> Placement:
 	"""La lecture d'un fichier de cette durée, et ses fondus. without_silences : le sonore est joué sans ses silences
 	détectés ; un côté sans silence détecté (None) a son silence nul. La fin détectée se compte depuis la fin du
-	fichier."""
-	integer = Placement(duration, None, start_crossfade, 0.0, end_crossfade, 0.0)
+	fichier. first_peak : l'instant du premier pic de dynamique depuis le début du fichier ; last_peak : celui du dernier
+	pic, compté depuis la fin. Un fondu ne les recouvre pas : il est décalé, sans changer de durée
+	(https://github.com/dascritch/machincast/issues/823). manual_start et manual_end : le silence de ce côté est réglé à
+	la main ; la lecture ne s'étend alors pas dans ce silence, et le fondu qui y débordait commence, ou finit, au volume
+	qu'il aurait à cet instant ; sinon la lecture s'étend pour jouer le fondu en entier."""
 	start = (detected_start) or (timedelta(0))
 	end = duration - ((detected_end) or (timedelta(0)))
-	if (not without_silences) or (end <= start):
-		return integer
-	fade_departure = start - start_crossfade * ADVANCE[entry]
-	playback = max(timedelta(0), fade_departure)
-	fade_end = end - end_crossfade * ADVANCE[output] + end_crossfade
-	stop = min(duration, fade_end)
+	trimmed = (without_silences) and (end > start)
+	if not trimmed:
+		start, end, entry, output = timedelta(0), duration, "starts", "ends"
+		manual_start = manual_end = False
+	entry_begins, entry_ends = _entry_fade(start, start_crossfade, entry, first_peak)
+	output_begins, output_ends = _output_fade(end, end_crossfade, output, duration, last_peak)
+	playback = max(timedelta(0), entry_begins)
+	stop = min(duration, output_ends)
+	if manual_start:
+		playback = max(playback, start)
+	if manual_end:
+		stop = min(stop, end)
+	offset: timedelta | None = playback
 	if (playback == timedelta(0)) and (stop == duration):
 		offset = None
-	else:
-		offset = playback
 	return Placement(
 		duration=stop - playback,
 		offset=offset,
-		entry_fade=max(timedelta(0), fade_departure + start_crossfade - playback),
-		departure=_share(playback - fade_departure, start_crossfade),
-		output_fade=max(timedelta(0), stop - (fade_end - end_crossfade)),
-		arrival=_share(fade_end - stop, end_crossfade),
+		entry_fade=max(timedelta(0), entry_ends - playback),
+		departure=_share(playback - entry_begins, start_crossfade),
+		output_fade=max(timedelta(0), stop - output_begins),
+		arrival=_share(output_ends - stop, end_crossfade),
 	)
 
 

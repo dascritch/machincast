@@ -22,13 +22,15 @@ La frise remplace la barre de position de la pré-écoute d'un fichier. Elle s'�
   Le début ne passe jamais après la fin, ni la fin avant le début (moved_slider).
 """
 
+import dataclasses
 import logging
 import math
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import gi
 
@@ -56,12 +58,14 @@ from machincast.configuration import Crossfades  # noqa: E402
 from machincast.i18n import _, decimal  # noqa: E402
 from machincast.interface import cartouche, states, wave_tint  # noqa: E402
 from machincast.interface.queries import sounds as queries  # noqa: E402
+from machincast.shared.crossfade_peak import limited  # noqa: E402
 from machincast.shared.fades import (  # noqa: E402
 	DEFAULT_ENTRY,
 	DEFAULT_OUTPUT,
 	LABELS,
 	Placement,
 	Position,
+	chosen,
 	crossfade,
 	envelope,
 	put,
@@ -151,6 +155,15 @@ class Plan:
 	(https://github.com/dascritch/machincast/issues/234)."""
 	output_position: Position = DEFAULT_OUTPUT
 	"""Où le fade-out se place par rapport à la fin détectée, de même."""
+	first_peak: float | None = None
+	"""L'instant du premier pic de dynamique, depuis le début du fichier : le fade-in finit avant lui
+	(https://github.com/dascritch/machincast/issues/823)."""
+	last_peak: float | None = None
+	"""L'instant du dernier pic de dynamique, depuis la fin du fichier : le fade-out commence après lui."""
+	manual_start: bool = False
+	"""Le silence du début est réglé à la main : la lecture ne s'étend pas dedans."""
+	manual_end: bool = False
+	"""Le silence de la fin est réglé à la main, de même."""
 
 	def placement(self) -> Placement:
 		"""La lecture et ses fondus, comme la diffusion les place (machincast.shared.fades.put) : autour des
@@ -165,6 +178,10 @@ class Plan:
 			end_crossfade=timedelta(seconds=self.end_crossfade),
 			entry=self.entry_position,
 			output=self.output_position,
+			first_peak=_duration(self.first_peak),
+			last_peak=_duration(self.last_peak),
+			manual_start=self.manual_start,
+			manual_end=self.manual_end,
 		)
 
 	def trims(self) -> bool:
@@ -334,12 +351,15 @@ def sound_plan(
 	defects: Crossfades,
 	audited: bool,
 	bank: tuple[BankRule, BankRule] = (WITHOUT_BANK, WITHOUT_BANK),
+	properties: tuple[Mapping[str, Any] | None, Mapping[str, Any] | None] = (None, None),
+	manual: tuple[bool, bool] = (False, False),
 ) -> Plan:
 	"""Le plan d'un sonore d'après ses colonnes en base. Sans banque, un crossfade non paramétré (None) est celui des
 	préférences ; avec, les règles de crossfade de début et de fin de la banque s'appliquent avant, comme à la
 	diffusion (https://github.com/dascritch/machincast/issues/230). silence_detection : celle du sonore, ou de sa
 	banque. Les fondus se placent selon les positions des préférences
-	(https://github.com/dascritch/machincast/issues/234)."""
+	(https://github.com/dascritch/machincast/issues/234), et ne recouvrent pas les pics de dynamique des propriétés du sonore
+	et de sa banque (https://github.com/dascritch/machincast/issues/823) ; manual : le début, et la fin, sont réglés à la main."""
 
 	def optional(value: timedelta | None) -> float | None:
 		if value is None:
@@ -347,18 +367,28 @@ def sound_plan(
 		return value.total_seconds()
 
 	start, end = bank
+	peaks = limited(
+		*properties,
+		defects.peak_limit,
+		crossfade(start_crossfade, start.rule, start.duration, defects.start),
+		crossfade(end_crossfade, end.rule, end.duration, defects.end),
+	)
 	return Plan(
 		duration=duration.total_seconds(),
 		start_silence=optional(detected_start),
 		end_silence=optional(detected_end),
 		removed_silences=detection_silences,
-		start_crossfade=crossfade(start_crossfade, start.rule, start.duration, defects.start).total_seconds(),
-		end_crossfade=crossfade(end_crossfade, end.rule, end.duration, defects.end).total_seconds(),
+		start_crossfade=peaks.start.total_seconds(),
+		end_crossfade=peaks.end.total_seconds(),
 		start_origin=crossfade_origin(start_crossfade, start, defects.start),
 		end_origin=crossfade_origin(end_crossfade, end, defects.end),
 		audited=audited,
 		entry_position=defects.entry,
 		output_position=defects.output,
+		first_peak=optional(peaks.first),
+		last_peak=optional(peaks.last),
+		manual_start=manual[0],
+		manual_end=manual[1],
 	)
 
 
@@ -373,7 +403,7 @@ def read_plan(
 	if line is None:
 		return None
 	category, duration, start, end, detection, cd, cf, audited, *rules = line
-	start_rule, start_bank, end_rule, end_bank = rules
+	start_rule, start_bank, end_rule, end_bank, properties, bank_properties, edited = rules
 	if (category != "file") or (not isinstance(duration, timedelta)):
 		return None
 	return sound_plan(
@@ -383,13 +413,22 @@ def read_plan(
 		detection_silences=bool(detection),
 		start_crossfade=_interval(cd),
 		end_crossfade=_interval(cf),
-		defects=defects,
+		defects=_own_positions(defects, properties),
 		audited=bool(audited),
+		properties=(properties, bank_properties),
+		manual=("detected_start" in (edited or []), "detected_end" in (edited or [])),
 		bank=(
 			BankRule(_text(start_rule), _interval(start_bank)),
 			BankRule(_text(end_rule), _interval(end_bank)),
 		),
 	)
+
+
+def _own_positions(defects: Crossfades, properties: Mapping[str, Any] | None) -> Crossfades:
+	"""Les crossfades des paramètres du service, avec les positions propres du sonore
+	(https://github.com/dascritch/machincast/issues/823)."""
+	entry, output = chosen(properties, defects.entry, defects.output)
+	return dataclasses.replace(defects, entry=entry, output=output)
 
 
 def _interval(value: object) -> timedelta | None:

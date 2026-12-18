@@ -1,5 +1,8 @@
 """Requêtes de la fiche d'un sonore (https://github.com/dascritch/machincast/issues/442)."""
 
+from collections.abc import Mapping
+from typing import Any
+
 import psycopg
 from psycopg import sql
 from psycopg.rows import TupleRow
@@ -36,6 +39,24 @@ def read_sound(connection: Connection, sound: int) -> TupleRow | None:
 		" FROM sounds s LEFT JOIN feeds m ON m.id = s.feed_id WHERE s.id = %s",
 		(sound,),
 	).fetchone()
+
+
+def properties(connection: Connection, sound: int) -> dict[str, Any]:
+	"""Les propriétés du sonore (https://github.com/dascritch/machincast/issues/823) : sa mesure de l'audit, son seuil de
+	crête propre et les positions propres de ses fondus."""
+	line = connection.execute("SELECT properties FROM sounds WHERE id = %s", (sound,)).fetchone()
+	assert line is not None, f"sonore {sound} absent"
+	return dict(line[0])
+
+
+def write_properties(connection: Connection, sound: int, values: Mapping[str, object]) -> None:
+	"""Écrit ces propriétés du sonore, ou en retire la clé d'une valeur None ; les autres propriétés (dont la mesure de
+	l'indexeur) sont gardées."""
+	given = {key: value for key, value in values.items() if value is not None}
+	connection.execute(
+		"UPDATE sounds SET properties = (properties - %s::text[]) || %s::jsonb WHERE id = %s",
+		(list(values), Jsonb(given), sound),
+	)
 
 
 def insert_stream(connection: Connection, stream_url: object, feed: object) -> int:
@@ -161,7 +182,7 @@ def plan_row(connection: Connection, bank: int | None, sound: int) -> TupleRow |
 		"SELECT s.type::text, s.duration, s.detected_start, s.detected_end,"
 		" s.silence_detection OR coalesce(b.silence_detection, false), s.crossfade_start, s.crossfade_end,"
 		" s.audited_at IS NOT NULL, b.crossfade_start_rule::text, b.crossfade_start, b.crossfade_end_rule::text,"
-		" b.crossfade_end"
+		" b.crossfade_end, s.properties, b.properties, s.edited_fields"
 		" FROM sounds s LEFT JOIN banks b ON b.id = %s WHERE s.id = %s",
 		(bank, sound),
 	).fetchone()

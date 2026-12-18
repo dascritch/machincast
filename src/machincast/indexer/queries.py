@@ -162,7 +162,7 @@ def sounds_to_check(
 	les mesure (https://github.com/dascritch/machincast/issues/646, https://github.com/dascritch/machincast/issues/823)."""
 	return connection.execute(
 		"SELECT id, location, state::text, file_modified_at, file_size, audit_requested,"
-		" CASE WHEN properties -> 'loudness' ? 'start_peaks' OR state IN ('corrupt', 'unsupported', 'missing') THEN audited_at END,"
+		" CASE WHEN properties -> 'loudness' ? 'start_from' OR state IN ('corrupt', 'unsupported', 'missing') THEN audited_at END,"
 		" audit_threshold FROM sounds WHERE type = 'file' AND deleted_at IS NULL"
 		" AND (%s::bigint[] IS NULL OR id = ANY(%s)) AND id > %s ORDER BY id LIMIT %s",
 		(list_or_none(identifiers), list_or_none(identifiers), after, count),

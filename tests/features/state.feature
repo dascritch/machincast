@@ -161,7 +161,7 @@ Fonctionnalité: Socket d'état du binaire lecture
 			| de 0,5 seconde  | applique à défaut 0,25                  | applique à défaut 0,25                  | 2026-10-14 19:59:50.500 | 2026-10-14 19:59:51.500 |
 			| de 0,5 seconde  | impose 0,25                             | impose 0,25                             | 2026-10-14 19:59:50.750 | 2026-10-14 19:59:51.750 |
 			| de 0,5 seconde  | impose 0                                | impose 0,25                             | 2026-10-14 19:59:51     | 2026-10-14 19:59:52     |
-			| de 0,5 seconde  | impose 0,25                             | laisse ses sonores décider, malgré 0,25 | 2026-10-14 19:59:50.500 | 2026-10-14 19:59:51.500 |
+			| de 0,5 seconde  | impose 0,25                             | laisse ses sonores décider, malgré 0,25 | 2026-10-14 19:59:50.750 | 2026-10-14 19:59:51.750 |
 			| de 0 seconde    | impose 0,25                             | laisse ses sonores décider, malgré 0,25 | 2026-10-14 19:59:51     | 2026-10-14 19:59:52     |
 
 	Plan du scénario: Un sonore sans crossfade paramétré, que sa banque ne règle pas, prend celui de la configuration
@@ -183,7 +183,7 @@ Fonctionnalité: Socket d'état du binaire lecture
 			| non paramétrés | laisse ses sonores décider, malgré 0,5 | de 0,25 seconde au début et de 0,25 à la fin  | 2026-10-14 19:59:50.750 | 2026-10-14 19:59:51.750 |
 			| de 0 seconde   | laisse ses sonores décider, malgré 0,5 | de 0,25 seconde au début et de 0,25 à la fin  | 2026-10-14 19:59:51     | 2026-10-14 19:59:52     |
 			| non paramétrés | applique à défaut 0,5                  | de 0,25 seconde au début et de 0,25 à la fin  | 2026-10-14 19:59:50.500 | 2026-10-14 19:59:51.500 |
-			| non paramétrés | laisse ses sonores décider, malgré 0,5 | de 0,25 seconde au début et de 0,5 à la fin   | 2026-10-14 19:59:50.500 | 2026-10-14 19:59:51.500 |
+			| non paramétrés | laisse ses sonores décider, malgré 0,5 | de 0,25 seconde au début et de 0,5 à la fin   | 2026-10-14 19:59:50.750 | 2026-10-14 19:59:51.750 |
 			| non paramétrés | laisse ses sonores décider, malgré 0,5 | de 0,25 seconde au début, et absent à la fin  | 2026-10-14 19:59:51     | 2026-10-14 19:59:52     |
 			| non paramétrés | laisse ses sonores décider, malgré 0,5 | absent au début, et de 0,5 à la fin           | 2026-10-14 19:59:51     | 2026-10-14 19:59:52     |
 			| non paramétrés | laisse ses sonores décider, malgré 0,5 | absents                                       | 2026-10-14 19:59:51     | 2026-10-14 19:59:52     |

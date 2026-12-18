@@ -46,9 +46,11 @@ machincast.interface.card.
   leur infobulle, et la dernière vérification complète est « en cours… ».
 """
 
+import dataclasses
 import subprocess
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 from PySide6.QtCore import QDateTime, Qt, QTimer, Signal
 from PySide6.QtGui import QIntValidator, QStandardItemModel
@@ -66,6 +68,7 @@ from PySide6.QtWidgets import (
 
 from machincast import blank_cards
 from machincast.clock import Clock
+from machincast.configuration import Crossfades
 from machincast.conformation import conform
 from machincast.conversion import duration_or_none, text_or_none
 from machincast.i18n import _, logged, ngettext, pgettext
@@ -81,6 +84,9 @@ from machincast.interface.slider import DurationSlider
 from machincast.interface.stream_trial import StreamTrial, trial_result
 from machincast.interface.timeline import Timeline, WaveShape, sound_plan
 from machincast.interface.ui.sound_card import Ui_SoundCard
+from machincast.shared.crossfade_peak import LIMIT_KEY
+from machincast.shared.fades import ENTRY_KEY, OUTPUT_KEY, POSITIONS, Position
+from machincast.shared.fades import LABELS as POSITION_LABELS
 
 METADATA: tuple[tuple[str, str], ...] = (
 	("year", _("year")),
@@ -104,6 +110,12 @@ def _metadata_labels() -> dict[str, str]:
 	return labels
 
 
+POSITION_CHOICES: tuple[tuple[str | None, str], ...] = (
+	(None, _("According to the global settings")),
+	*((position, POSITION_LABELS[position]) for position in POSITIONS),
+)
+"""Les positions que la fiche propose pour un fondu, la première étant de suivre les paramètres du service
+(https://github.com/dascritch/machincast/issues/823)."""
 LABELS: dict[str, str] = {
 	"artist": "artiste",
 	"title": "titre",
@@ -305,6 +317,8 @@ class SoundCard(Card):
 			)
 		self.trial.finished.connect(self._finished_trial)
 		self._name = ""
+		self._loudness: object = None
+		"""La mesure de l'audit du sonore (https://github.com/dascritch/machincast/issues/823), pour sa frise."""
 		self._initial_list: dict[str, object] = {}
 		"""Champs tels que la fiche les a montrés à la lecture : seuls ceux qui en diffèrent sont écrits."""
 		for field in (self.ui.artist, self.ui.title, self.ui.url_stream, *self.metadata.values()):
@@ -321,6 +335,16 @@ class SoundCard(Card):
 			box.toggled.connect(slider.setEnabled)
 			box.toggled.connect(self._modify)
 			box.toggled.connect(self._refresh_timeline)
+		for selector in (self.ui.fade_in_position, self.ui.fade_out_position):
+			for option, text in POSITION_CHOICES:
+				selector.addItem(text, option)
+			selector.currentIndexChanged.connect(self._modify)
+			selector.currentIndexChanged.connect(self._refresh_timeline)
+		self.ui.has_peak_limit.toggled.connect(self.ui.peak_limit.setEnabled)
+		self.ui.has_peak_limit.toggled.connect(self._modify)
+		self.ui.has_peak_limit.toggled.connect(self._refresh_timeline)
+		self.ui.peak_limit.valueChanged.connect(self._refresh_timeline)
+		self.ui.peak_limit.valueChanged.connect(self._modify)
 		# Détection de silence (https://github.com/dascritch/machincast/issues/146) : un silence décoché n'est pas
 		# détecté.
 		self.ui.detection_silences.toggled.connect(self._modify)
@@ -360,6 +384,32 @@ class SoundCard(Card):
 			return _("New stream")
 		return _("Sound: {name}").format(name=self._name)
 
+	def _settings(self) -> dict[str, object]:
+		"""Le seuil de crête propre et les positions propres des fondus, tels que la fiche les montre, même pas encore
+		enregistrés (https://github.com/dascritch/machincast/issues/823) ; None : sans réglage propre."""
+		limit = None
+		if self.ui.has_peak_limit.isChecked():
+			limit = round(self.ui.peak_limit.value(), 1)
+		entry, output = self._chosen_positions()
+		return {LIMIT_KEY: limit, ENTRY_KEY: entry, OUTPUT_KEY: output}
+
+	def _entered(self, field: str) -> bool:
+		"""Le silence détecté de ce côté est saisi à la main : dans la fiche, ou avant."""
+		box, value = {
+			"detected_start": (self.ui.has_detected_start, self.ui.detected_start),
+			"detected_end": (self.ui.has_detected_end, self.ui.detected_end),
+		}[field]
+		initial_list = getattr(self, "_initial_list", {})
+		return (field in self._edited_fields) or (
+			(field in initial_list) and (_crossfade(box, value) != initial_list[field])
+		)
+
+	def _defects(self) -> Crossfades:
+		"""Les crossfades des paramètres du service, avec les positions propres du sonore, choisies dans la fiche."""
+		defects = preferences.crossfades()
+		entry, output = self._chosen_positions()
+		return dataclasses.replace(defects, entry=(entry) or (defects.entry), output=(output) or (defects.output))
+
 	def _refresh_timeline(self) -> None:
 		"""Le plan du fichier selon les champs de la fiche, même pas encore enregistrés : crossfades, silences détectés
 		et leur retrait, avec les crossfades par défaut et les positions des fondus des préférences."""
@@ -375,8 +425,10 @@ class SoundCard(Card):
 			detection_silences=ui.detection_silences.isChecked(),
 			start_crossfade=_crossfade(ui.has_start_crossfade, ui.start_crossfade),
 			end_crossfade=_crossfade(ui.has_end_crossfade, ui.end_crossfade),
-			defects=preferences.crossfades(),
+			defects=self._defects(),
 			audited=self._audited,
+			properties=({"loudness": self._loudness, **self._settings()}, None),
+			manual=(self._entered("detected_start"), self._entered("detected_end")),
 		)
 		self.timeline.display(plan, duration.total_seconds())
 		self.ui.timeline_place.setToolTip(f"{plan.summary()}\n{TIMELINE_TITLE}")
@@ -416,18 +468,10 @@ class SoundCard(Card):
 	def _give_name_markers(self) -> None:
 		"""« Début détecté » et « Fin détectée » tant qu'ils sont ceux de l'indexeur ; « Début » et « Fin », saisis à
 		la main : dans la fiche, ou avant."""
-		inputs = {
-			"detected_start": _crossfade(self.ui.has_detected_start, self.ui.detected_start),
-			"detected_end": _crossfade(self.ui.has_detected_end, self.ui.detected_end),
-		}
-		initial_list = getattr(self, "_initial_list", {})
 		for field, box in (("detected_start", self.ui.has_detected_start), ("detected_end", self.ui.has_detected_end)):
 			detected, manual = MARKERS[field]
-			entered = (field in self._edited_fields) or (
-				(field in initial_list) and (inputs[field] != initial_list[field])
-			)
 			shown = detected
-			if entered:
+			if self._entered(field):
 				shown = manual
 			box.setText(shown)
 
@@ -574,19 +618,44 @@ class SoundCard(Card):
 		# Un nouveau stream n'est pas encore en base : rien à pré-écouter avant son enregistrement.
 		self.follow_preview()
 		line: tuple[object, ...] | None = new_stream()
+		properties: dict[str, Any] = {}
 		plays: list[tuple[object, ...]] = []
 		relations: list[tuple[object, ...]] = []
 		with self.connection.transaction():
 			if self.identifier is not None:
 				line = self._read_sound()
 				plays = self._read_plays()
+				properties = queries.properties(self.connection, self.identifier)
 				relations = self._read_relations()
 			marks = queries.feeds(self.connection)
 			fallback = queries.fallback_events(self.connection)
 		assert line is not None, f"sonore {self.identifier} absent"
+		self._loudness = properties.get("loudness")
 		self._show(line, marks, fallback, plays)
+		self._show_peak_limit(properties.get(LIMIT_KEY))
+		self._show_positions((properties.get(ENTRY_KEY), properties.get(OUTPUT_KEY)))
 		self._removed_list = []
 		self._show_relations(relations)
+
+	def _show_peak_limit(self, limit: float | None) -> None:
+		"""Le seuil de crête propre du sonore (https://github.com/dascritch/machincast/issues/823) ; décoché sans seuil."""
+		self.ui.has_peak_limit.setChecked(limit is not None)
+		if limit is not None:
+			self.ui.peak_limit.setValue(limit)
+
+	def _show_positions(self, positions: tuple[str | None, str | None]) -> None:
+		"""Les positions propres du sonore (https://github.com/dascritch/machincast/issues/823) ; une valeur inconnue
+		suit les paramètres du service."""
+		for selector, position in ((self.ui.fade_in_position, positions[0]), (self.ui.fade_out_position, positions[1])):
+			selector.setCurrentIndex(rank_of(POSITION_CHOICES, (position) if (position in POSITIONS) else (None)))
+
+	def _chosen_positions(self) -> tuple[Position | None, Position | None]:
+		return self.ui.fade_in_position.currentData(), self.ui.fade_out_position.currentData()
+
+	def _write_own_settings(self, identifier: int) -> None:
+		"""Écrit le seuil de crête propre et les positions propres des fondus, ou en retire la clé ; ce ne sont pas des
+		champs saisis à la main : l'indexeur ne les remplit jamais."""
+		queries.write_properties(self.connection, identifier, self._settings())
 
 	def _read_sound(self) -> tuple[object, ...] | None:
 		assert self.identifier is not None
@@ -877,6 +946,7 @@ class SoundCard(Card):
 			if value != self._initial_list[field]:
 				modified_list.append(field)
 		self._update_fields(identifier, inputs, modified_list)
+		self._write_own_settings(identifier)
 		self._remove_relations(identifier)
 		return identifier
 

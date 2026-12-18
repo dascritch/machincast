@@ -1035,6 +1035,59 @@ def file_positions(interface: Context, entry: str, output: str) -> None:
 	assert (crossfades.entry, crossfades.output) == (entry, output)
 
 
+# ─── Seuil de pic des crossfades (https://github.com/dascritch/machincast/issues/823) ───
+
+
+@when(parsers.re(r"la fenêtre des préférences s'ouvre sur le seuil de pic des crossfades (?P<limit>-?[\d,]+) dB"))
+def open_on_peak_limit(opened: Opened, parent: QWidget, limit: str) -> None:
+	all_ = Settings(Crossfades(peak_limit=_decibels(limit)), None, TEST_PREVIEW)
+	opened.window = PreferencesWindow(all_, "dummy", parent)
+
+
+@then(
+	parsers.re(
+		r"elle montre le seuil de pic « (?P<text>[^»]+) », réglable de (?P<minimum>-?[\d,]+)"
+		r" à (?P<maximum>-?[\d,]+) dB"
+	)
+)
+def displayed_peak_limit(opened: Opened, text: str, minimum: str, maximum: str) -> None:
+	field = the_window(opened).ui.peak_limit
+	assert (field.text(), field.minimum(), field.maximum()) == (text, _decibels(minimum), _decibels(maximum))
+
+
+@when(parsers.re(r"j'y saisis le seuil de pic (?P<limit>-?[\d,]+)"))
+def enter_peak_limit(opened: Opened, limit: str) -> None:
+	the_window(opened).ui.peak_limit.setValue(_decibels(limit))
+
+
+@then(parsers.re(r"elle a donné le seuil de pic (?P<limit>-?[\d,]+) dB"))
+def data_peak_limit(opened: Opened, limit: str) -> None:
+	assert opened.provided_list is not None
+	assert opened.provided_list.crossfades.peak_limit == _decibels(limit)
+
+
+@given(parsers.re(r"le seuil de pic des crossfades sera réglé à (?P<limit>-?[\d,]+) dB"))
+def adjusted_peak_limit(interface: Context, limit: str) -> None:
+	interface.adjusted_preferences = dataclasses.replace(
+		(interface.adjusted_preferences) or (Crossfades()), peak_limit=_decibels(limit)
+	)
+
+
+@then(parsers.re(r"le fichier de configuration donne le seuil de pic (?P<limit>-?[\d,]+) dB"))
+def file_peak_limit(interface: Context, limit: str) -> None:
+	assert load(configuration_file(interface)).crossfades.peak_limit == _decibels(limit)
+
+
+@when(
+	parsers.re(r"les paramètres du service passent du seuil de pic (?P<before>-?[\d,]+) dB à (?P<after>-?[\d,]+) dB"),
+	target_fixture="restart_needed",
+)
+def change_peak_limit(before: str, after: str) -> bool:
+	first = Settings(Crossfades(peak_limit=_decibels(before)), None, TEST_PREVIEW)
+	second = Settings(Crossfades(peak_limit=_decibels(after)), None, TEST_PREVIEW)
+	return preferences.service_changed(first, second)
+
+
 # ─── Durée de péremption (https://github.com/dascritch/machincast/issues/268) ───
 
 

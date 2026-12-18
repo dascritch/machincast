@@ -1,64 +1,80 @@
-"""Pas de crossfade là où un sonore est en crête (https://github.com/dascritch/machincast/issues/823).
+"""Un crossfade ne recouvre pas un pic de dynamique (https://github.com/dascritch/machincast/issues/823).
 
-L'audit complet range la crête de chacune des dix premières et dix dernières secondes d'un sonore sous
-properties → loudness (start_peaks, end_peaks, en dBFS, machincast.indexer.loudness). Si la crête d'une des secondes que
-couvre un crossfade dépasse le seuil, ce crossfade vaut 0. Le seuil est celui du sonore (properties →
-crossfade_peak_limit), sinon celui de sa banque, sinon celui de la configuration (crossfades.peak_limit). Un sonore dont
-la crête n'est pas mesurée garde ses crossfades.
+L'audit complet range la crête de chacune des dix secondes qui suivent le silence du début, et de celles qui précèdent le
+silence de la fin, sous properties → loudness (start_peaks et start_from, end_peaks et end_from, en dBFS,
+machincast.indexer.loudness). Le premier pic est la première de ces secondes dont la crête dépasse le seuil : le fade-in
+finit avant lui, et le fade-out commence après le dernier, sans changer de durée (machincast.shared.fades.put). Le seuil
+est celui du sonore (properties → crossfade_peak_limit), sinon celui de la configuration (crossfades.peak_limit). Un
+sonore dont la crête n'est pas mesurée n'a pas de pic. Une banque ne règle que son fade-in et son fade-out, chacun par
+une règle (properties → fade_in_rule et fade_out_rule) : « force » ignore les pics, « forbid » supprime le crossfade, et
+sans règle le sonore et la configuration décident.
 """
 
-import math
 from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
 
 LIMIT_KEY = "crossfade_peak_limit"
-"""La clé du seuil, dans les propriétés d'un sonore ou d'une banque, en dBFS."""
+"""La clé du seuil, dans les propriétés d'un sonore, en dBFS."""
+ENTRY_RULE_KEY = "fade_in_rule"
+OUTPUT_RULE_KEY = "fade_out_rule"
+"""Les clés de la règle d'une banque pour son fade-in et son fade-out, dans ses propriétés."""
+FORCE = "force"
+FORBID = "forbid"
+RULES = (FORCE, FORBID)
+"""Les règles d'une banque ; sans règle, le sonore et la configuration décident."""
 
 
-def _level(value: object) -> float | None:
-	"""Un niveau en dBFS : un nombre, qui n'est pas un booléen."""
-	if (isinstance(value, (int, float))) and (not isinstance(value, bool)):
-		return float(value)
+def limit(sound: Mapping[str, Any], default: float) -> float:
+	"""Le seuil du sonore, sinon celui de la configuration."""
+	own = sound.get(LIMIT_KEY)
+	if own is None:
+		return default
+	return float(own)
+
+
+def _peak(peaks: list[float | None] | None, level: float, origin: float | None) -> timedelta | None:
+	"""L'instant, en secondes depuis l'origine, de la première seconde dont la crête dépasse le seuil ; None sans pic."""
+	for index, peak in enumerate(peaks or []):
+		if (peak is not None) and (peak > level):
+			return timedelta(seconds=(origin or 0) + index)
 	return None
 
 
-def _object(value: object) -> Mapping[str, Any]:
-	if isinstance(value, dict):
-		return value
-	return {}
+@dataclass(frozen=True)
+class Peaks:
+	"""Ce qui borne les fondus d'un sonore : les crossfades que sa banque laisse, et ses pics."""
+
+	start: timedelta
+	"""Le crossfade de début ; nul si sa banque l'interdit."""
+	end: timedelta
+	"""Le crossfade de fin, de même."""
+	first: timedelta | None = None
+	"""L'instant du premier pic, depuis le début du fichier ; None sans pic, ou si sa banque force le fade-in."""
+	last: timedelta | None = None
+	"""L'instant du dernier pic, depuis la fin du fichier ; None sans pic, ou si sa banque force le fade-out."""
 
 
-def _exceeds(peak: object, level: float) -> bool:
-	found = _level(peak)
-	return (found is not None) and (found > level)
-
-
-def limit(sound: Mapping[str, Any], bank: Mapping[str, Any], default: float) -> float:
-	"""Le seuil du sonore, sinon celui de sa banque, sinon celui de la configuration."""
-	for properties in (sound, bank):
-		level = _level(properties.get(LIMIT_KEY))
-		if level is not None:
-			return level
-	return default
-
-
-def allowed(crossfade: timedelta, peaks: object, level: float) -> timedelta:
-	"""Le crossfade, ou 0 si la crête d'une des secondes qu'il couvre, même entamée, dépasse le seuil."""
-	if not isinstance(peaks, list):
-		return crossfade
-	covered = peaks[: math.ceil(crossfade.total_seconds())]
-	if any(_exceeds(peak, level) for peak in covered):
+def _kept(crossfade: timedelta, rule: object) -> timedelta:
+	if rule == FORBID:
 		return timedelta(0)
 	return crossfade
 
 
 def limited(
-	sound: object, bank: object, default: float, start: timedelta, end: timedelta
-) -> tuple[timedelta, timedelta]:
-	"""Les crossfades de début et de fin d'un sonore, sans ceux dont la zone dépasse le seuil ; sound et bank sont les
-	propriétés lues en base, ou None sans banque."""
-	properties = _object(sound)
-	level = limit(properties, _object(bank), default)
-	loudness = _object(properties.get("loudness"))
-	return allowed(start, loudness.get("start_peaks"), level), allowed(end, loudness.get("end_peaks"), level)
+	sound: Mapping[str, Any] | None, bank: Mapping[str, Any] | None, default: float, start: timedelta, end: timedelta
+) -> Peaks:
+	"""Les crossfades et les pics qui bornent les fondus d'un sonore, selon les règles de sa banque et le seuil du sonore ou
+	de la configuration ; sound et bank sont les propriétés lues en base, ou None sans banque."""
+	properties = (sound) or ({})
+	rules = (bank) or ({})
+	level = limit(properties, default)
+	loudness = properties.get("loudness") or {}
+	entry_rule, output_rule = rules.get(ENTRY_RULE_KEY), rules.get(OUTPUT_RULE_KEY)
+	first = last = None
+	if entry_rule not in RULES:
+		first = _peak(loudness.get("start_peaks"), level, loudness.get("start_from"))
+	if output_rule not in RULES:
+		last = _peak(loudness.get("end_peaks"), level, loudness.get("end_from"))
+	return Peaks(_kept(start, entry_rule), _kept(end, output_rule), first, last)

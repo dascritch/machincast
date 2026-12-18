@@ -413,6 +413,10 @@ class Broadcast:
 					if (not current.following_requested) and (self._to_end_crossfade(current)):
 						current.following_requested = True
 						self._prepare_following(current, instant)
+					if (current.entering is not None) and (self._entry_reached(current)):
+						choice, _ = current.entering
+						current.entering = None
+						self._play(choice, instant, current.parameters.end_crossfade)
 		else:
 			if not self.outgoing_list:
 				self._without_track(instant)
@@ -798,6 +802,13 @@ class Broadcast:
 		self.current = None
 
 	@staticmethod
+	def _entry_reached(playback: Playback) -> bool:
+		"""Le sonore entrant démarre à la fin du sortant moins son fade-in (https://github.com/dascritch/machincast/issues/823)."""
+		duration = playback.parameters.duration
+		assert (duration is not None) and (playback.entering is not None)
+		return playback.track.position() >= duration - playback.entering[1].start_crossfade
+
+	@staticmethod
 	def _to_end_crossfade(playback: Playback) -> bool:
 		duration = playback.parameters.duration
 		return (duration is not None) and (playback.track.position() >= duration - playback.parameters.end_crossfade)
@@ -1070,6 +1081,9 @@ class Broadcast:
 		# Un blanc demandé par une insertion : le sonore courant joue jusqu'au bout, sans fondu, et le suivant attend.
 		blank = self._blank_between(current.choice, choice)
 		if (overlay(current.parameters.end_crossfade, parameters.start_crossfade)) and (not blank):
+			if parameters.start_crossfade < current.parameters.end_crossfade:
+				current.entering = (choice, parameters)
+				return
 			self._play(choice, instant, current.parameters.end_crossfade)
 		else:
 			current.track.delete_output_fade()

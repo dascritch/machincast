@@ -100,6 +100,19 @@ Fonctionnalité: Boucle de diffusion de Machin player
 		Et la diffusion s'arrête
 		Alors le passage « f2 » a commencé avant la fin du passage « f1 »
 
+	Scénario: Le sonore qui suit démarre à la fin du précédent moins son fade-in, quand le fade-in est le plus court
+		https://github.com/dascritch/machincast/issues/823 : le fade-out de « f1 » dure 4 secondes, le fade-in de « f2 » 2 ; « f2 » démarre à 58 secondes de « f1 ».
+
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 », « f3 »
+		Et chaque sonore dure 60 secondes
+		Et le sonore « f1 » a 4 seconde de crossfade de fin
+		Et le sonore « f2 » a 2 seconde de crossfade de début
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 57 secondes
+		Alors l'airplay montre les passages « f1 »
+		Quand la diffusion avance de 2 secondes
+		Alors l'airplay montre les passages « f1 », « f2 »
+
 	Scénario: Un sonore qui active la détection de silence passe à l'antenne entre son début et sa fin détectés
 		https://github.com/dascritch/machincast/issues/146 : le fichier d'une seconde est joué de 0,25 à 0,75 seconde.
 
