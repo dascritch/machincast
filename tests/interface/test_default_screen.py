@@ -1693,6 +1693,24 @@ def full_shape(context: Context, qtbot: QtBot, which: str) -> None:
 		context.next_shape = timeline.shape
 
 
+@then("la forme d'onde du prochain sonore ne commence qu'une fois celle du sonore en cours finie")
+def shapes_in_turn(context: Context, qtbot: QtBot) -> None:
+	"""À chaque tour de la boucle, jamais deux calculs en cours ; et le suivant ne finit qu'après le premier."""
+	ongoing, following = _timeline(context, "sonore en cours"), _timeline(context, "prochain sonore")
+
+	def in_turn() -> bool:
+		first, second = ongoing.shape, following.shape
+		assert (first is not None) and (second is not None)
+		assert not (second.started and (not first.finished)), "le prochain a commencé avant la fin du sonore en cours"
+		return second.finished
+
+	wait(qtbot, lambda: (ongoing.shape is not None) and (following.shape is not None))
+	assert (ongoing.shape is not None) and (following.shape is not None)
+	assert ongoing.shape.started
+	assert not following.shape.started, "le prochain a commencé en même temps que le sonore en cours"
+	wait(qtbot, in_turn)
+
+
 @then("la frise du sonore en cours dessine bientôt la forme d'onde qu'avait le prochain sonore")
 def same_shape(context: Context, qtbot: QtBot) -> None:
 	timeline = _timeline(context, "sonore en cours")

@@ -441,24 +441,75 @@ def centred_legend(trial: Trial) -> None:
 	assert QRectF(timeline.rect()).contains(background), (background, timeline.rect())
 
 
-@then("dessinée une deuxième fois sur la même frise, la forme d'onde n'est pas reparcourue")
-def drawn_twice(trial: Trial, monkeypatch: pytest.MonkeyPatch) -> None:
-	"""Chaque mesure parcourue se place par seconds_to_x : le second dessin, sans nouvelle mesure, n'en place aucune."""
+def _count_renders(timeline: Timeline, monkeypatch: pytest.MonkeyPatch) -> list[int]:
+	"""Les dessins de la forme d'onde, que chaque peinture ne refait qu'à besoin."""
+	renders: list[int] = []
+	true_render = timeline._draw_chunk
+
+	def render(*args: object) -> object:
+		renders.append(1)
+		return true_render(*args)  # type: ignore[arg-type]
+
+	monkeypatch.setattr(timeline, "_draw_chunk", render)
+	return renders
+
+
+@then("dessinée, puis repeinte la tête déplacée, la forme d'onde n'est dessinée qu'une fois")
+def drawn_once(trial: Trial, monkeypatch: pytest.MonkeyPatch) -> None:
 	assert trial.shape is not None
 	timeline = Timeline(trial.parent)
 	timeline.resize(400, 40)
 	timeline.display(None, None)
 	timeline.show_shape(trial.shape)
-	placed: list[float] = []
-	true_place = timeline.seconds_to_x
-
-	def place(moment: float) -> float:
-		placed.append(moment)
-		return true_place(moment)
-
-	monkeypatch.setattr(timeline, "seconds_to_x", place)
+	trial.timeline = timeline
+	renders = _count_renders(timeline, monkeypatch)
 	timeline.grab()
-	first = len(placed)
+	timeline.put_head(0.5)
 	timeline.grab()
-	assert first > len(trial.shape.peaks)
-	assert len(placed) - first < len(trial.shape.peaks), (first, len(placed) - first)
+	timeline.put_head(1.0)
+	timeline.grab()
+	assert renders == [1]
+
+
+@then("redessinée à une autre largeur, la forme d'onde est dessinée une fois de plus")
+def drawn_again(trial: Trial, monkeypatch: pytest.MonkeyPatch) -> None:
+	timeline = trial.the_timeline()
+	renders = _count_renders(timeline, monkeypatch)
+	timeline.resize(300, 40)
+	timeline.grab()
+	timeline.grab()
+	assert renders == [1]
+
+
+@then(
+	"la frise dessinée en deux fois, à la moitié des mesures puis à toutes, ne dessine la seconde fois que les colonnes"
+	" nouvelles, comme une frise dessinée d'un coup"
+)
+def drawn_in_chunks(trial: Trial, monkeypatch: pytest.MonkeyPatch) -> None:
+	shape = trial.shape
+	assert shape is not None
+	peaks, means = list(shape.peaks), list(shape.means)
+	whole = Timeline(trial.parent)
+	whole.resize(400, 40)
+	whole.display(None, 2.0)
+	whole.show_shape(shape)
+	expected = whole.grab().toImage()
+	chunked = Timeline(trial.parent)
+	chunked.resize(400, 40)
+	chunked.display(None, 2.0)
+	shape.peaks, shape.means = peaks[: len(peaks) // 2], means[: len(means) // 2]
+	chunked.show_shape(shape)
+	chunked.grab()
+	firsts: list[int] = []
+	true_draw = chunked._draw_chunk
+
+	def draw(image: object, colour: object, first: int) -> int:
+		firsts.append(first)
+		return true_draw(image, colour, first)  # type: ignore[arg-type]
+
+	monkeypatch.setattr(chunked, "_draw_chunk", draw)
+	shape.peaks, shape.means = peaks, means
+	image = chunked.grab().toImage()
+	assert len(firsts) == 1
+	assert firsts[0] >= 150, firsts
+	assert image == expected

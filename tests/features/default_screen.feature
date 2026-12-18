@@ -295,6 +295,17 @@ Fonctionnalité: Écran par défaut de l'interface
 		Et le binaire lecture diffuse « Respiration », sans banque, commencé à 20:03:34, joué depuis 0,2 seconde
 		Alors la frise du sonore en cours dessine bientôt la forme d'onde qu'avait le prochain sonore
 
+	Scénario: Les formes d'onde se calculent l'une après l'autre, celle du sonore en cours d'abord
+		https://github.com/dascritch/machincast/issues/943 : décoder les deux fichiers à l'ouverture, en même temps,
+		gelait l'interface.
+		Étant donné le sonore « Respiration » en base, pour une copie du fichier de test « silences.flac », de 2 secondes, aux silences de 0,5 s au début et 0,5 s à la fin, sans détection de silence, aux crossfades de 0,2 s au début et 0,3 s à la fin
+		Et le sonore « Marée » en base, pour une copie du fichier de test « sain.flac », de 2 secondes, aux silences de 0,5 s au début et 0,5 s à la fin, sans détection de silence, aux crossfades de 0,2 s au début et 0,3 s à la fin
+		Et la socket d'état du binaire lecture ouverte
+		Et le binaire lecture diffuse « Respiration », sans banque, commencé à 20:00:00, joué depuis 0,4 seconde
+		Et le prochain sonore est « Marée » en base, sans banque
+		Quand l'écran par défaut s'ouvre
+		Alors la forme d'onde du prochain sonore ne commence qu'une fois celle du sonore en cours finie
+
 	Scénario: Le plan d'un sonore se lit une fois en base, pas à chaque état publié
 		Étant donné le sonore « Respiration » en base, pour une copie du fichier de test « silences.flac », de 2 secondes, aux silences de 0,5 s au début et 0,5 s à la fin, sans détection de silence, aux crossfades de 0,2 s au début et 0,3 s à la fin
 		Et la socket d'état du binaire lecture ouverte

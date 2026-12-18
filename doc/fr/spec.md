@@ -1273,6 +1273,7 @@ Mise en œuvre ([#23](https://github.com/dascritch/machincast/issues/23), `machi
 	Il se lit une fois par sonore et par banque, pas à chaque état publié ; une base injoignable laisse la frise sans plan, avec sa forme d'onde.
 	La tête de lecture du sonore en cours suit `position`, comptée depuis le début de sa lecture, que les silences et la position du fade-in placent ([§ 5.1](#51-lecture-audio), [#234](https://github.com/dascritch/machincast/issues/234)) ; celle du prochain n'en a pas.
 	La forme d'onde se calcule en tâche de fond, une fois par sonore et par fichier : celle du prochain sonore sert encore quand il passe à l'antenne ; un minuteur de 100 ms la relève tant qu'un calcul est en cours, et seules restent celles des deux sonores montrés.
+	Les deux calculs de l'onglet Antenne se font l'un après l'autre, celui du sonore en cours d'abord, pour ne pas geler l'interface à l'ouverture ([#943](https://github.com/dascritch/machincast/issues/943)).
 	Le fichier est celui de l'`emplacement` de la socket : un fichier introuvable depuis le poste de l'interface le dit sur la frise.
 - **Tableau des sonores** ([#228](https://github.com/dascritch/machincast/issues/228), [#617](https://github.com/dascritch/machincast/issues/617), `DefaultScreen._fill_sounds`) : un seul tableau, dans l'encart « Sonores : les 5 prochains, à l'antenne, et les 10 derniers », dans l'ordre du temps, le plus vieux en bas :
 	- les 5 prochains sonores (`UPCOMING`), le plus lointain en haut : le prochain sonore annoncé, puis ceux que publie la socket après lui (champ `upcoming`) ; ils suivent chaque état publié, et disparaissent pendant un blanc et à l'arrêt ;
@@ -1582,6 +1583,7 @@ Mise en œuvre ([#28](https://github.com/dascritch/machincast/issues/28), `machi
 		Elle montre :
 		- la forme d'onde, calculée en tâche de fond dès que le fichier est chargé (`WaveShape`) : un pipeline GStreamer à part (`uridecodebin`, `audioconvert`, `level`, `fakesink` sans synchronisation) décode le fichier aussi vite qu'il le peut, et relève le niveau crête et le niveau moyen (RMS) du canal le plus fort ([#223](https://github.com/dascritch/machincast/issues/223)), par mesures de la durée du fichier sur 1 500, d'au moins 10 ms.
 			Le minuteur de la fenêtre relève son bus : l'interface n'attend jamais, et la forme apparaît au fil du décodage.
+			La frise dessine la forme d'onde dans une image gardée, que chaque peinture ne fait que recopier : une autre taille la redessine tout entière, une mesure de plus ne redessine que le morceau de colonnes qu'elle touche, et un déplacement de la tête de lecture rien ([#943](https://github.com/dascritch/machincast/issues/943)).
 			Le fichier n'est que lu.
 			Un autre sonore, ou la fermeture de la fenêtre, arrête le calcul ; un fichier introuvable ou illisible le dit sur la frise (« Forme d'onde indisponible : … ») ;
 		- les silences détectés (`detected_start`, `detected_end`, [§ 6.1](#61-vérification-des-sonores-existants-hors-streams)) : hachures pleines, sur un voile, si le sonore est joué sans ses silences (`silence_detection`), hachures pâles s'ils sont joués ;

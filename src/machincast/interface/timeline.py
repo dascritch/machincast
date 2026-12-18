@@ -37,6 +37,7 @@ from typing import Any, Literal
 import gi
 
 gi.require_version("Gst", "1.0")
+import numpy  # noqa: E402
 import psycopg  # noqa: E402
 from gi.repository import Gst  # noqa: E402
 from psycopg.rows import TupleRow  # noqa: E402
@@ -46,6 +47,7 @@ from PySide6.QtGui import (  # noqa: E402
 	QColor,
 	QFont,
 	QHelpEvent,
+	QImage,
 	QKeyEvent,
 	QMouseEvent,
 	QPainter,
@@ -519,6 +521,8 @@ class WaveShape:
 		"""Les bandes de l'élément « spectrum » de chaque bande de la teinte, d'après leur fréquence centrale."""
 		if self.tint is not None:
 			self._ranges = _spectrum_ranges(self.tint.bands)
+		self.started = False
+		"""Le calcul est lancé, par start() (https://github.com/dascritch/machincast/issues/943)."""
 		self.finished = False
 		"""Le calcul est fini : tout le fichier est mesuré, ou une erreur l'a arrêté."""
 		self.error: str | None = None
@@ -529,6 +533,7 @@ class WaveShape:
 
 	def start(self) -> None:
 		"""Lance le décodage, sans l'attendre."""
+		self.started = True
 		if not self.path.is_file():
 			self._fail(_("file not found, {path}").format(path=self.path))
 			return
@@ -708,6 +713,10 @@ class Timeline(QWidget):
 		self._drawn: dict[str, tuple[tuple[object, ...], list[float]]] = {}
 		"""Les colonnes déjà calculées des crêtes et du niveau moyen, avec ce dont elles dépendent : un dessin sans
 		nouvelle mesure ne reparcourt pas la forme d'onde (https://github.com/dascritch/machincast/issues/567)."""
+		self._shape_cache: tuple[tuple[object, ...], QImage] | None = None
+		"""La forme d'onde déjà dessinée, avec ce dont elle dépend (https://github.com/dascritch/machincast/issues/943)."""
+		self._shape_drawn = (0, 0)
+		"""Les mesures et les colonnes déjà dessinées dans cette image."""
 		self._tinted: tuple[tuple[object, ...], list[QColor]] | None = None
 		"""Les couleurs déjà calculées des colonnes, avec ce dont elles dépendent, comme _drawn."""
 		self.head: float | None = None
@@ -941,7 +950,7 @@ class Timeline(QWidget):
 			group = QPalette.ColorGroup.Normal
 			frame = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
 			painter.fillRect(frame, palette.color(group, QPalette.ColorRole.Base))
-			self._draw_shape(painter, palette.color(group, QPalette.ColorRole.Text))
+			painter.drawImage(0, 0, self._shape_image(palette.color(group, QPalette.ColorRole.Text)))
 			if self.plan is not None:
 				self._draw_areas(painter, palette.color(group, QPalette.ColorRole.Text))
 				self._draw_fades(painter, palette.color(group, QPalette.ColorRole.Highlight))
@@ -982,17 +991,21 @@ class Timeline(QWidget):
 		drawn = self._drawn.get(kind)
 		if (drawn is not None) and (drawn[0] == key):
 			return drawn[1]
-		heights = [0.0] * max(1, self.width())
-		step = self.shape.step
-		for index, peak in enumerate(measures):
-			# Une mesure plus large qu'un point en couvre plusieurs : aucune colonne ne reste vide entre deux mesures.
-			left = min(len(heights) - 1, int(self.seconds_to_x(index * step)))
-			right = max(left + 1, min(len(heights), math.ceil(self.seconds_to_x((index + 1) * step))))
-			for column in range(left, right):
-				heights[column] = max(heights[column], peak)
-		last = min(len(heights), math.ceil(self.seconds_to_x(self.shape.covered())))
-		self._drawn[kind] = (key, heights[:last])
-		return heights[:last]
+		width = max(1, self.width())
+		extent, step = self.extent(), self.shape.step
+		rank = numpy.arange(len(measures) + 1)
+		places = rank * step / extent * width
+		# Une mesure plus large qu'un point en couvre plusieurs : aucune colonne ne reste vide entre deux mesures.
+		left = numpy.minimum(width - 1, places[:-1].astype(int))
+		right = numpy.maximum(left + 1, numpy.minimum(width, numpy.ceil(places[1:]))).astype(int)
+		levels = numpy.array(measures)
+		heights = numpy.zeros(width)
+		for offset in range(int((right - left).max())):
+			covered = (left + offset) < right
+			numpy.maximum.at(heights, (left + offset)[covered], levels[covered])
+		last = min(width, math.ceil(self.seconds_to_x(self.shape.covered())))
+		self._drawn[kind] = (key, heights[:last].tolist())
+		return self._drawn[kind][1]
 
 	def tint_columns(self, base: QColor) -> list[QColor]:
 		"""La couleur de chaque colonne de points, que le plugin donne d'après le niveau moyen de chaque bande des
@@ -1036,40 +1049,78 @@ class Timeline(QWidget):
 		self._tinted = (key, colours)
 		return colours
 
-	def _draw_shape(self, painter: QPainter, colour: QColor) -> None:
-		"""Les crêtes, pâles, puis par-dessus le niveau moyen, plus foncé
-		(https://github.com/dascritch/machincast/issues/223) ; chaque colonne de la couleur d'un plugin, aux mêmes
-		opacités, s'il teinte la forme d'onde (https://github.com/dascritch/machincast/issues/807)."""
+	def _shape_image(self, colour: QColor) -> QImage:
+		"""La forme d'onde dessinée dans une image gardée, que chaque peinture ne fait que recopier
+		(https://github.com/dascritch/machincast/issues/943) : une autre taille ou couleur la redessine tout entière ;
+		une mesure de plus ne redessine que le morceau de colonnes qu'elle touche, et un déplacement de la tête de
+		lecture rien."""
+		ratio = self.devicePixelRatioF()
+		key = (self.shape, self.width(), self.height(), ratio, self.extent(), colour.rgba())
+		if (self._shape_cache is None) or (self._shape_cache[0] != key):
+			image = QImage(self.size() * ratio, QImage.Format.Format_ARGB32_Premultiplied)
+			image.setDevicePixelRatio(ratio)
+			image.fill(Qt.GlobalColor.transparent)
+			self._shape_cache = (key, image)
+			self._shape_drawn = (0, 0)
+		image = self._shape_cache[1]
+		measured = 0
+		if self.shape is not None:
+			measured = len(self.shape.peaks)
+		if measured != self._shape_drawn[0]:
+			# La dernière colonne dessinée n'était peut-être pas finie : le morceau reprend à elle.
+			first = max(0, self._shape_drawn[1] - 1)
+			self._shape_drawn = (measured, self._draw_chunk(image, colour, first))
+		return image
+
+	def _draw_chunk(self, image: QImage, colour: QColor, first: int) -> int:
+		"""Les colonnes de first à la dernière mesurée, dans l'image ; leur nombre dessiné depuis la gauche."""
 		tints = self.tint_columns(colour)
+		last = len(self.columns())
+		if tints:
+			# Les bandes de la teinte arrivent à part des crêtes : ce qui n'est pas encore teinté se dessine au prochain.
+			last = min(last, len(tints))
+		with QPainter(image) as painter:
+			painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+			# Un morceau borné à des colonnes entières : deux morceaux se joignent sans couture.
+			place = QRectF(first, 0, last - first, self.height())
+			painter.setClipRect(place)
+			painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
+			painter.fillRect(place, Qt.GlobalColor.transparent)
+			painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
+			self._draw_shape(painter, colour, first, last, tints)
+		return last
+
+	def _draw_shape(self, painter: QPainter, colour: QColor, first: int, last: int, tints: list[QColor]) -> None:
+		"""Les crêtes, pâles, puis par-dessus le niveau moyen, plus foncé
+		(https://github.com/dascritch/machincast/issues/223), des colonnes de first à last ; chaque colonne de la
+		couleur d'un plugin, aux mêmes opacités, s'il teinte la forme d'onde
+		(https://github.com/dascritch/machincast/issues/807)."""
+		middle = self.height() / 2
+		half = middle - 2
+		painter.setPen(Qt.PenStyle.NoPen)
 
 		def draw_tinted(heights: list[float], opacity: int) -> None:
-			middle = self.height() / 2
-			half = middle - 2
-			painter.setPen(Qt.PenStyle.NoPen)
-			for x, height in enumerate(heights):
+			for x in range(first, last):
 				tint = QColor(tints[x])
 				tint.setAlpha(opacity)
-				painter.fillRect(QRectF(x, middle - height * half, 1, 2 * height * half), tint)
+				painter.fillRect(QRectF(x, middle - heights[x] * half, 1, 2 * heights[x] * half), tint)
 
 		def draw_heights(heights: list[float], opacity: int) -> None:
-			if not heights:
-				return
-			middle = self.height() / 2
-			half = middle - 2
-			top = []
-			for x, height in enumerate(heights):
-				top.append(QPointF(x + 0.5, middle - height * half))
-			bottom = []
-			for x, height in reversed(list(enumerate(heights))):
-				bottom.append(QPointF(x + 0.5, middle + height * half))
+			# Une colonne de plus à gauche : le tracé arrive au morceau déjà dessiné, sans trou.
+			start = max(0, first - 1)
+			top, bottom = [], []
+			for x in range(start, last):
+				top.append(QPointF(x + 0.5, middle - heights[x] * half))
+				bottom.append(QPointF(x + 0.5, middle + heights[x] * half))
 			tint = QColor(colour)
 			tint.setAlpha(opacity)
-			painter.setPen(Qt.PenStyle.NoPen)
 			painter.setBrush(tint)
-			painter.drawPolygon(QPolygonF(top + bottom))
+			painter.drawPolygon(QPolygonF(top + bottom[::-1]))
 
 		for heights, opacity in ((self.columns(), PEAK_OPACITY), (self.medium_columns(), MEAN_OPACITY)):
-			if len(tints) == len(heights):
+			if last <= first:
+				return
+			if tints:
 				draw_tinted(heights, opacity)
 			else:
 				draw_heights(heights, opacity)
