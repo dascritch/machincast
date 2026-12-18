@@ -52,6 +52,24 @@ def _position(properties: Mapping[str, Any] | None, key: str, default: Position)
 	return default
 
 
+POINT_ENTRY_KEY = "fade_in_point"
+POINT_OUTPUT_KEY = "fade_out_point"
+"""Les clés du point d'un fondu, en secondes, dans les propriétés d'un sonore (https://github.com/dascritch/machincast/issues/823),
+sans nouvelle colonne : celui du fade-in se compte depuis le début du fichier, celui du fade-out depuis sa fin."""
+
+
+def points(properties: Mapping[str, Any] | None) -> tuple[timedelta | None, timedelta | None]:
+	"""Les points propres du fade-in et du fade-out d'un sonore ; None : le fondu se place autour du silence détecté."""
+	own = properties or {}
+	return _point(own.get(POINT_ENTRY_KEY)), _point(own.get(POINT_OUTPUT_KEY))
+
+
+def _point(value: object) -> timedelta | None:
+	if value is None:
+		return None
+	return timedelta(seconds=float(str(value)))
+
+
 def chosen(properties: Mapping[str, Any] | None, entry: Position, output: Position) -> tuple[Position, Position]:
 	"""Les positions du fade-in et du fade-out d'un sonore : les siennes (properties → fade_in_position et
 	fade_out_position), sinon celles de la configuration. Une valeur inconnue est ignorée."""
@@ -121,6 +139,7 @@ def put(
 	last_peak: timedelta | None = None,
 	manual_start: bool = False,
 	manual_end: bool = False,
+	own_points: tuple[timedelta | None, timedelta | None] = (None, None),
 ) -> Placement:
 	"""La lecture d'un fichier de cette durée, et ses fondus. without_silences : le sonore est joué sans ses silences
 	détectés ; un côté sans silence détecté (None) a son silence nul. La fin détectée se compte depuis la fin du
@@ -128,13 +147,20 @@ def put(
 	pic, compté depuis la fin. Un fondu ne les recouvre pas : il est décalé, sans changer de durée
 	(https://github.com/dascritch/machincast/issues/823). manual_start et manual_end : le silence de ce côté est réglé à
 	la main ; la lecture ne s'étend alors pas dans ce silence, et le fondu qui y débordait commence, ou finit, au volume
-	qu'il aurait à cet instant ; sinon la lecture s'étend pour jouer le fondu en entier."""
+	qu'il aurait à cet instant ; sinon la lecture s'étend pour jouer le fondu en entier. own_points : les points propres du
+	sonore (points) ; un fondu se place alors autour de son point, selon sa position, même sans silence retiré."""
 	start = (detected_start) or (timedelta(0))
 	end = duration - ((detected_end) or (timedelta(0)))
 	trimmed = (without_silences) and (end > start)
+	chosen_positions = (entry, output)
 	if not trimmed:
 		start, end, entry, output = timedelta(0), duration, "starts", "ends"
 		manual_start = manual_end = False
+	entry_point, output_point = own_points
+	if entry_point is not None:
+		start, entry, manual_start = entry_point, chosen_positions[0], False
+	if output_point is not None:
+		end, output, manual_end = duration - output_point, chosen_positions[1], False
 	entry_begins, entry_ends = _entry_fade(start, start_crossfade, entry, first_peak)
 	output_begins, output_ends = _output_fade(end, end_crossfade, output, duration, last_peak)
 	playback = max(timedelta(0), entry_begins)

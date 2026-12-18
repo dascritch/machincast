@@ -316,7 +316,8 @@ def has_timeline(interface: Context) -> None:
 def without_timeline(interface: Context) -> None:
 	opened = preview_window(interface)
 	assert not opened.ui.timeline_area.isVisibleTo(opened)
-	assert opened.findChildren(QSlider) == []
+	# Le tableau des paramètres fins a ses curseurs de durée, grisés pour un stream.
+	assert [box for box in opened.findChildren(QSlider) if not opened.fine.isAncestorOf(box)] == []
 
 
 @then(parsers.re(r"la frise de la pré-écoute montre les zones (?P<names>«.+)"))

@@ -130,6 +130,14 @@ Si la carte son de la pré-écoute est **Sortie factice**, dans les [préférenc
 - **Informations** : le format, le débit, l'échantillonnage, les canaux, et pour un stream la **mémoire tampon**, la même jauge que dans l'onglet Antenne, « 1,2 s sur 7 s » : le son déjà reçu d'avance, sur la mémoire tampon de son feed ; une jauge qui ne reste pas pleine dit un flux qui risque de couper ([#803](https://github.com/dascritch/machincast/issues/803)).
 - **Connexion ratée** : la pré-écoute d'un stream dit l'adresse et pourquoi : le code HTTP et son message, « HTTP 404 Not Found », « HTTP 401 Unauthorized », ou, après quelques secondes de recherche, « nom de serveur introuvable », « connexion refusée », « pas de réponse ».
 - **Sortie** : le périphérique de pré-écoute ; celui de l'antenne est grisé, et ne peut pas être choisi.
+- **Paramètres fins de lecture** ([#823](https://github.com/dascritch/machincast/issues/823)) : sous la frise d'un fichier, un tableau replié que **▸ Paramètres fins de lecture** déplie. Ses colonnes sont le **début** (fade-in) et la **fin** (fade-out), ses lignes :
+  - **Lecture** : le début et la fin détectés, ceux de l'indexeur sauf s'ils sont saisis à la main ; **Valeurs auto** oublie la saisie, et lance la vérification complète du sonore pour les relire.
+  - **Fade** : coché, le sonore a un crossfade ; décoché, il n'en a pas (0 seconde), et les cellules dessous sont grisées.
+  - **Fade auto** : coché, le crossfade n'est pas réglé à la main, c'est celui de la banque ou des paramètres du service ; décoché, c'est la durée du curseur de la dernière ligne.
+  - **Point de fade** : l'instant autour duquel le fondu se place, depuis le début du fichier pour le fade-in, depuis sa fin pour le fade-out ; par défaut le silence détecté, **Valeurs auto** y revient.
+  - **Position du fade** : le fondu se place avant, autour ou après ce point (« commence », « est en cours », « se termine »), comme dans la fiche du sonore ; **Valeurs défaut** suit les paramètres du service.
+  - **Durées de fade** : un curseur de 0 à 30 secondes ; **Valeurs défaut** revient au fade auto.
+  La frise change aussitôt, sans rien enregistrer, et montre deux curseurs, la fin du fade-in et le début du fade-out, qui se glissent à la souris et règlent le point de leur côté. **Enregistrer** écrit les réglages dans le sonore, et recharge la pré-écoute ; **Revenir aux précédents réglages** relit ce qui est enregistré. Un stream n'a pas ces réglages.
 
 Il n'y a qu'une fenêtre de pré-écoute : pré-écouter un autre sonore le met à la place du précédent. La fermer arrête la pré-écoute. C'est une fenêtre à part ([#325](https://github.com/dascritch/machincast/issues/325)) : elle a sa propre entrée dans la barre des tâches du bureau, et ne reste pas au-dessus de l'interface quand on revient à celle-ci. Elle se ferme avec l'interface.
 

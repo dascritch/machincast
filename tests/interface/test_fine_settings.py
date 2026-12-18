@@ -1,0 +1,209 @@
+"""Scénarios du tableau « Paramètres fins de lecture » de la pré-écoute (https://github.com/dascritch/machincast/issues/823).
+
+Les étapes de la fenêtre et des fiches sont dans tests/interface_steps.py, celles de la pré-écoute dans
+tests/preview_steps.py : ces scénarios n'ajoutent que celles du tableau et de ses curseurs.
+"""
+
+import shutil
+from datetime import timedelta
+
+import psycopg
+from PySide6.QtWidgets import QPushButton
+from pytest_bdd import given, parsers, scenarios, then, when
+
+from machincast.interface.fine_settings import FineSettings, Side
+from tests.interface_steps import NAME, Context
+from tests.preview_steps import preview_window
+from tests.sounds import SOUND_FILES
+
+scenarios("fine_settings.feature")
+
+Connection = psycopg.Connection[tuple[object, ...]]
+
+
+def panel(interface: Context) -> FineSettings:
+	return preview_window(interface).fine
+
+
+def seconds(text: str) -> float:
+	return float(text.replace(",", "."))
+
+
+@given(
+	parsers.re(
+		r"le sonore « (?P<title>[^»]+) » de (?P<duration>\d+) secondes, aux silences de (?P<start>[\d,]+) s au début et"
+		r" (?P<end>[\d,]+) s à la fin, retirés à l'antenne, aux crossfades de (?P<cd>[\d,]+) s au début et"
+		r" (?P<cf>[\d,]+) s à la fin"
+	)
+)
+def sound(
+	interface: Context,
+	empty_database: Connection,
+	title: str,
+	duration: str,
+	start: str,
+	end: str,
+	cd: str,
+	cf: str,
+) -> None:
+	"""Un fichier audité, ses silences retirés à l'antenne, aux crossfades réglés."""
+	copies = interface.directory / "silences.flac"
+	shutil.copyfile(SOUND_FILES / "silences.flac", copies)
+	empty_database.execute(
+		"INSERT INTO sounds (type, location, title, state, duration, detected_start, detected_end, silence_detection,"
+		" crossfade_start, crossfade_end, audited_at, audit_threshold)"
+		" VALUES ('file', %s, %s, 'active', %s, %s, %s, true, %s, %s, now(), -40)",
+		(
+			str(copies),
+			title,
+			timedelta(seconds=int(duration)),
+			timedelta(seconds=seconds(start)),
+			timedelta(seconds=seconds(end)),
+			timedelta(seconds=seconds(cd)),
+			timedelta(seconds=seconds(cf)),
+		),
+	)
+
+
+def side_of(interface: Context, name: str) -> Side:
+	sides = panel(interface).sides
+	if name == "fade-in":
+		return sides[0]
+	return sides[1]
+
+
+@when("je déplie le tableau des paramètres fins")
+def unfold(interface: Context) -> None:
+	panel(interface).header.setChecked(True)
+
+
+@when(parsers.re(r"je décoche le (?P<side>fade-in|fade-out) du tableau des paramètres fins"))
+def untick(interface: Context, side: str) -> None:
+	side_of(interface, side).fade.setChecked(False)
+
+
+@when(
+	parsers.re(r"je règle la durée du (?P<side>fade-in|fade-out) du tableau des paramètres fins à (?P<value>[\d,]+) s")
+)
+def set_duration(interface: Context, side: str, value: str) -> None:
+	box = side_of(interface, side)
+	box.auto.setChecked(False)
+	box.put_duration(seconds(value))
+
+
+@when(
+	parsers.re(r"je règle le point du (?P<side>fade-in|fade-out) du tableau des paramètres fins à (?P<value>[\d,]+) s")
+)
+def set_point(interface: Context, side: str, value: str) -> None:
+	side_of(interface, side).point.setValue(seconds(value))
+
+
+@when(parsers.parse("je clique sur « {text} » dans le tableau des paramètres fins"))
+def click(interface: Context, text: str) -> None:
+	for button in panel(interface).findChildren(QPushButton):
+		if button.text() == text:
+			button.click()
+			return
+	raise AssertionError(text)
+
+
+@when(parsers.parse("je glisse le curseur « {name} » de la frise de la pré-écoute à {value} s"))
+def drag(interface: Context, name: str, value: str) -> None:
+	names = {"fin du fade-in": "fade_in", "début du fade-out": "fade_out"}
+	timeline = preview_window(interface).timeline
+	position = seconds(value)
+	timeline.sliders[names[name]] = position
+	timeline.moved_slider.emit(names[name], position)
+
+
+@then(parsers.re(r"la frise de la pré-écoute montre les zones (?P<names>«.+)"))
+def areas(interface: Context, names: str) -> None:
+	plan = preview_window(interface).timeline.plan
+	assert plan is not None
+	assert [area.name for area in plan.areas()] == NAME.findall(names)
+
+
+@then("le tableau des paramètres fins est replié")
+def folded(interface: Context) -> None:
+	assert not panel(interface).table.isVisibleTo(preview_window(interface))
+
+
+@then("le tableau des paramètres fins est grisé")
+def disabled(interface: Context) -> None:
+	assert not panel(interface).isEnabled()
+
+
+@then(
+	parsers.re(
+		r"le tableau des paramètres fins montre le fade-in coché de (?P<entry>[\d,]+) s, et le fade-out coché de"
+		r" (?P<output>[\d,]+) s"
+	)
+)
+def shows_fades(interface: Context, entry: str, output: str) -> None:
+	for side, expected in ((side_of(interface, "fade-in"), entry), (side_of(interface, "fade-out"), output)):
+		assert side.fade.isChecked()
+		assert side.seconds() == seconds(expected)
+
+
+@then("le tableau des paramètres fins montre le fade auto décoché des deux côtés")
+def shows_hand_set(interface: Context) -> None:
+	for side in panel(interface).sides:
+		assert not side.auto.isChecked()
+
+
+@then("les cellules du fade-in du tableau des paramètres fins sont grisées")
+def greyed(interface: Context) -> None:
+	for control in side_of(interface, "fade-in").controls():
+		assert not control.isEnabled()
+
+
+@then(parsers.parse("la frise de la pré-écoute a un fade-out de {value} s"))
+def timeline_fade_out(interface: Context, value: str) -> None:
+	plan = preview_window(interface).timeline.plan
+	assert plan is not None
+	assert round(plan.end_crossfade, 3) == seconds(value)
+
+
+@then(parsers.parse("la frise de la pré-écoute a un fade-in qui finit à {value} s"))
+def timeline_fade_in_end(interface: Context, value: str) -> None:
+	plan = preview_window(interface).timeline.plan
+	assert plan is not None
+	entry, _output = plan.fades()
+	assert entry is not None
+	assert round(entry[1], 3) == seconds(value)
+
+
+@then(parsers.parse("la frise de la pré-écoute a les curseurs « {first} » et « {second} »"))
+def has_sliders(interface: Context, first: str, second: str) -> None:
+	assert sorted(preview_window(interface).timeline.sliders) == ["fade_in", "fade_out"]
+
+
+@then(parsers.parse("le point du fade-in du tableau des paramètres fins est de {value} s"))
+def point_is(interface: Context, value: str) -> None:
+	assert round(side_of(interface, "fade-in").point.value(), 3) == seconds(value)
+
+
+@then(parsers.parse("le sonore « {title} » a toujours un crossfade de fin de {value} s en base"))
+def unchanged(empty_database: Connection, title: str, value: str) -> None:
+	line = empty_database.execute("SELECT crossfade_end FROM sounds WHERE title = %s", (title,)).fetchone()
+	assert line is not None
+	assert line[0] == timedelta(seconds=seconds(value))
+
+
+@then(parsers.parse("le sonore « {title} » a un crossfade de fin de {value} s en base, saisi à la main"))
+def saved_crossfade(empty_database: Connection, title: str, value: str) -> None:
+	line = empty_database.execute(
+		"SELECT crossfade_end, edited_fields FROM sounds WHERE title = %s", (title,)
+	).fetchone()
+	assert line is not None
+	assert line[0] == timedelta(seconds=seconds(value))
+	assert "crossfade_end" in line[1]
+
+
+@then(parsers.parse("le sonore « {title} » a un point de fade-in à {value:d} s en base"))
+def saved_point(empty_database: Connection, title: str, value: int) -> None:
+	line = empty_database.execute(
+		"SELECT properties -> 'fade_in_point' FROM sounds WHERE title = %s", (title,)
+	).fetchone()
+	assert line is not None
+	assert line[0] == value

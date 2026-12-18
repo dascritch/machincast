@@ -19,7 +19,7 @@ from machincast.player import queries
 from machincast.player.rundown import Choice, Cutoff, Ongoing
 from machincast.player.saving import Play
 from machincast.shared import crossfade_peak
-from machincast.shared.fades import Placement, chosen, crossfade, put
+from machincast.shared.fades import Placement, chosen, crossfade, points, put
 from machincast.shared.feed_access import Authentication, fallback_urls, read_authentication, without_key
 from machincast.shared.grid import Priority
 from machincast.shared.result import Err, Ok
@@ -216,6 +216,7 @@ def read_parameters(
 			last_peak=peaks.last,
 			manual_start="detected_start" in (edited_fields or []),
 			manual_end="detected_end" in (edited_fields or []),
+			own_points=points(sound_properties),
 		)
 		played_duration = placement.duration
 	return Parameters(

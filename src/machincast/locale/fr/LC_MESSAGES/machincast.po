@@ -3367,6 +3367,7 @@ msgstr "durée inconnue"
 
 #: machincast/interface/default_screen.py
 #: machincast/interface/export_airplay.py
+#: machincast/interface/fine_settings.py
 #: machincast/interface/lists.py
 #: machincast/interface/simulation.py
 #: machincast/interface/sound_card.py
@@ -3379,6 +3380,7 @@ msgstr "Début"
 
 #: machincast/interface/default_screen.py
 #: machincast/interface/export_airplay.py
+#: machincast/interface/fine_settings.py
 #: machincast/interface/lists.py
 #: machincast/interface/simulation.py
 #: machincast/interface/sound_card.py
@@ -3861,6 +3863,7 @@ msgid "Choose the location…"
 msgstr "Choisir l'emplacement…"
 
 #: machincast/interface/dialogs.py
+#: machincast/interface/fine_settings.py
 #: machincast/interface/ui/bank_card.ui
 #: machincast/interface/ui/event_card.ui
 #: machincast/interface/ui/feed_card.ui
@@ -4702,6 +4705,7 @@ msgid "Reveal the secret"
 msgstr "Révéler le secret"
 
 #: machincast/interface/feed_card.py
+#: machincast/interface/fine_settings.py
 #: machincast/interface/preferences.py
 #, python-brace-format
 msgid "{seconds} s"
@@ -4711,6 +4715,75 @@ msgstr "{seconds} s"
 #, python-brace-format
 msgid "Another feed is already called “{name}”."
 msgstr "Un autre feed s'appelle déjà « {name} »."
+
+#: machincast/interface/fine_settings.py
+#: machincast/interface/sound_card.py
+msgid "According to the global settings"
+msgstr "Selon les réglages globaux"
+
+#: machincast/interface/fine_settings.py
+msgid "from "
+msgstr "de "
+
+#: machincast/interface/fine_settings.py
+msgid "Fade in"
+msgstr "Fade-in"
+
+#: machincast/interface/fine_settings.py
+msgid "to -"
+msgstr "à -"
+
+#: machincast/interface/fine_settings.py
+msgid "Fade out"
+msgstr "Fade-out"
+
+#: machincast/interface/fine_settings.py
+msgid "Fine playback settings"
+msgstr "Paramètres fins de lecture"
+
+#: machincast/interface/fine_settings.py
+msgid "Playback"
+msgstr "Lecture"
+
+#: machincast/interface/fine_settings.py
+msgid "Fade"
+msgstr "Fade"
+
+#: machincast/interface/fine_settings.py
+msgid "Auto fade"
+msgstr "Fade auto"
+
+#: machincast/interface/fine_settings.py
+msgid "Fade point"
+msgstr "Point de fade"
+
+#: machincast/interface/fine_settings.py
+msgid "Fade position"
+msgstr "Position du fade"
+
+#: machincast/interface/fine_settings.py
+msgid "Fade durations"
+msgstr "Durées de fade"
+
+#: machincast/interface/fine_settings.py
+msgid "Back to previous settings"
+msgstr "Revenir aux précédents réglages"
+
+#: machincast/interface/fine_settings.py
+msgid " s"
+msgstr " s"
+
+#: machincast/interface/fine_settings.py
+msgid "Auto check"
+msgstr "Check auto"
+
+#: machincast/interface/fine_settings.py
+msgid "Auto values"
+msgstr "Valeurs auto"
+
+#: machincast/interface/fine_settings.py
+msgid "Default values"
+msgstr "Valeurs défaut"
 
 #: machincast/interface/grid_check.py
 msgid "Check the grid"
@@ -6819,10 +6892,6 @@ msgid "album artist"
 msgstr "artiste de l'album"
 
 #: machincast/interface/sound_card.py
-msgid "According to the global settings"
-msgstr "Selon les réglages globaux"
-
-#: machincast/interface/sound_card.py
 msgid "According to the configuration"
 msgstr "Selon la configuration"
 
@@ -7231,6 +7300,14 @@ msgstr "Exporter des lignes…"
 #: machincast/interface/timeline.py
 msgid "Waveform unavailable:"
 msgstr "Forme d'onde indisponible :"
+
+#: machincast/interface/timeline.py
+msgid "Fade-in end"
+msgstr "Fin du fade-in"
+
+#: machincast/interface/timeline.py
+msgid "Fade-out start"
+msgstr "Début du fade-out"
 
 #: machincast/interface/timeline.py
 msgid "played on air"

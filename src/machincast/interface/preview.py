@@ -79,6 +79,7 @@ from machincast.configuration import Audio, AudioOutput, Crossfades  # noqa: E40
 from machincast.i18n import _, decimal, whole  # noqa: E402
 from machincast.interface import binding, display, preferences, states, vu_meter  # noqa: E402
 from machincast.interface.connection_error import Diagnosis  # noqa: E402
+from machincast.interface.fine_settings import FineSettings  # noqa: E402
 from machincast.interface.live_wave import LiveWave  # noqa: E402
 from machincast.interface.monitor import port_name  # noqa: E402
 from machincast.interface.queries import sounds as queries  # noqa: E402
@@ -768,6 +769,10 @@ class PreviewWindow(QWidget):
 	"""L'écoute de l'antenne commence (vrai) ou cesse (faux) : lecture lancée, arrêtée, fenêtre fermée ou autre
 	sonore (https://github.com/dascritch/machincast/issues/256)."""
 
+	requested_check = Signal(int)
+	"""Le tableau des réglages fins demande la vérification complète du sonore, pour que sa lecture revienne aux
+	silences que mesure l'indexeur (https://github.com/dascritch/machincast/issues/823)."""
+
 	def __init__(
 		self,
 		connection: psycopg.Connection[TupleRow],
@@ -799,6 +804,12 @@ class PreviewWindow(QWidget):
 		self.live_wave = LiveWave(self.ui.timeline_place)
 		timeline_layout.addWidget(self.live_wave)
 		self.live_wave.hide()
+		self.fine = FineSettings(connection, self)
+		self.ui.arrangement.insertWidget(self.ui.arrangement.indexOf(self.ui.timeline_area) + 1, self.fine)
+		self.fine.changed.connect(self._show_plan)
+		self.fine.saved.connect(self.preview)
+		self.fine.requested_check.connect(self.requested_check)
+		self.timeline.moved_slider.connect(self.fine.put_slider)
 		self.shape: WaveShape | None = None
 		"""La forme d'onde du fichier, calculée en tâche de fond (https://github.com/dascritch/machincast/issues/224)."""
 		self.player = Player(audio.output, audio.preview, audio)
@@ -840,6 +851,7 @@ class PreviewWindow(QWidget):
 			source = read_source(self.connection, sound, preferences.crossfades(), self.secrets_key)
 		self.player.load(source)
 		self._show_timeline(source)
+		self.fine.load(sound, preferences.crossfades())
 		self.setWindowTitle(_("Pre-listen"))
 		self.ui.source.setText(display.EMPTY)
 		if source is not None:
@@ -882,6 +894,12 @@ class PreviewWindow(QWidget):
 			self.setWindowTitle(f"{ONGOING}{(public_text) or (display.EMPTY)}")
 			self.ui.source.setText((public_text) or (display.EMPTY))
 
+	def _show_plan(self, plan: Plan) -> None:
+		"""La frise suit les réglages fins, même pas encore enregistrés, avec les curseurs de ses fondus."""
+		self.timeline.display(plan, plan.duration)
+		self.timeline.show_sliders(self.fine.sliders(plan))
+		self.ui.range_.setText(plan.summary())
+
 	def _show_timeline(self, source: Source | None) -> None:
 		"""La frise d'un fichier, et le calcul de sa forme d'onde, lancé en tâche de fond ; rien pour un stream. Pour
 		l'antenne, la forme d'onde du direct, sans temps, qui n'a pas de sens pour elle
@@ -905,6 +923,8 @@ class PreviewWindow(QWidget):
 			self.shape = WaveShape(Path(source.address), duration)
 			self.shape.start()
 		self.timeline.display(plan, duration)
+		self.timeline.show_sliders({})
+		self.fine.load(None, preferences.crossfades())
 		self.timeline.show_shape(self.shape)
 		summary = ""
 		if plan is not None:

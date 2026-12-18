@@ -936,6 +936,14 @@ class MainWindow(QMainWindow):
 		card.wait_check()
 		self.full_check.launch(sound, self.silence_threshold, force=force)
 
+	def _check_sound(self, sound: int) -> None:
+		"""L'audit complet du sonore, forcé, demandé par la fenêtre de pré-écoute (https://github.com/dascritch/machincast/issues/823) : sa
+		fiche, si elle est ouverte, attend sa fin."""
+		for card in self.cards():
+			if (isinstance(card, SoundCard)) and (card.identifier == sound):
+				card.wait_check()
+		self.full_check.launch(sound, self.silence_threshold, force=True)
+
 	def _full_finished_check(self, sound: int, text: str) -> None:
 		"""La barre d'état le dit ; la fiche du sonore, encore ouverte, propose de se rafraîchir."""
 		self.ui.state_bar.showMessage(text)
@@ -957,6 +965,7 @@ class MainWindow(QMainWindow):
 		if self.preview is None:
 			self.preview = PreviewWindow(self.connection, self.audio, self.configuration, secrets_key=self.secrets_key)
 			self.preview.changed_listening.connect(self._show_listening)
+			self.preview.requested_check.connect(self._check_sound)
 			self.destroyed.connect(self.preview.deleteLater)
 		if (sound is not None) or (not self.preview.isVisible()):
 			self.preview.preview(sound)
