@@ -276,6 +276,15 @@ Fonctionnalité: Écran par défaut de l'interface
 		Quand l'écran par défaut s'ouvre
 		Alors l'horaire du sonore en cours ne montre pas de gain
 
+	Scénario: La frise du prochain sonore compte les pics après le gain appliqué, et suit les positions propres des fondus
+		Étant donné le sonore « Respiration » en base, pour une copie du fichier de test « silences.flac », de 2 secondes, aux silences de 0,5 s au début et 0,5 s à la fin, sans détection de silence, aux crossfades de 0,2 s au début et 0,3 s à la fin
+		Et le sonore « Respiration » a des crêtes de fin à -12 dB, un gain appliqué de 5 dB et des positions de fondus « starts » et « ends »
+		Et la socket d'état du binaire lecture ouverte
+		Et le binaire lecture diffuse « Café à minuit » de « Les Gaufres » dans « Fil de jour », commencé à 20:00:00, de 214,5 secondes, joué depuis 30 secondes
+		Et le prochain sonore est « Respiration » en base, sans banque
+		Quand l'écran par défaut s'ouvre
+		Alors la frise du prochain sonore montre bientôt les curseurs début 0,50, fin 1,50, fade-in 0,20 et fade-out 1,80
+
 	Scénario: La forme d'onde du prochain sonore sert encore quand il passe à l'antenne, sans être recalculée
 		Étant donné le sonore « Respiration » en base, pour une copie du fichier de test « silences.flac », de 2 secondes, aux silences de 0,5 s au début et 0,5 s à la fin, sans détection de silence, aux crossfades de 0,2 s au début et 0,3 s à la fin
 		Et la socket d'état du binaire lecture ouverte

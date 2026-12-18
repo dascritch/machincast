@@ -409,6 +409,7 @@ def sound_plan(
 
 	start, end = bank
 	own = points(properties[0])
+	defects = _own_positions(defects, properties[0])
 	peaks = limited(
 		*properties,
 		defects.peak_limit,
@@ -458,7 +459,7 @@ def read_plan(
 		detection_silences=bool(detection),
 		start_crossfade=_interval(cd),
 		end_crossfade=_interval(cf),
-		defects=_own_positions(defects, properties),
+		defects=defects,
 		audited=bool(audited),
 		properties=(properties, bank_properties),
 		manual=("detected_start" in (edited or []), "detected_end" in (edited or [])),

@@ -170,6 +170,13 @@ Fonctionnalité: Paramètres fins de lecture dans la pré-écoute
 		Et je clique sur « Pré-écoute… »
 		Alors la partie jouée de la pré-écoute va de 0,3 s à 1,8 s
 
+	Scénario: Une banque qui retire les silences donne à la frise de la fiche les mêmes curseurs que la pré-écoute
+		Étant donné que le sonore « Respiration » ne retire pas ses silences, mais sa banque « Archives » le fait
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Respiration »
+		Et je clique sur « Pré-écoute… »
+		Alors la frise de la fiche du sonore et celle de la pré-écoute ont les mêmes curseurs
+
 	Scénario: La case « Toujours jouer sans les silences en début et en fin » est juste au-dessus du tableau et règle le sonore
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche du sonore « Respiration »
@@ -235,3 +242,10 @@ Fonctionnalité: Paramètres fins de lecture dans la pré-écoute
 		Et je clique sur « Pré-écoute… »
 		Alors la frise de la fiche du sonore et celle de la pré-écoute ont les mêmes curseurs
 		Et le curseur « fade_out » de la frise de la pré-écoute est après 1,50 s
+
+	Scénario: Les positions propres des fondus sont celles de la frise de la fiche comme de la pré-écoute
+		Étant donné que le sonore « Respiration » a pour positions de fondus « starts » et « ends »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Respiration »
+		Et je clique sur « Pré-écoute… »
+		Alors la frise de la fiche du sonore et celle de la pré-écoute ont les mêmes curseurs

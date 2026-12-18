@@ -462,3 +462,12 @@ def same_sliders(interface: Context) -> None:
 @then(parsers.parse("le curseur « {name} » de la frise de la pré-écoute est après {value} s"))
 def slider_after(interface: Context, name: str, value: str) -> None:
 	assert preview_window(interface).timeline.sliders[name] > seconds(value)
+
+
+@given(parsers.parse("le sonore « {title} » a pour positions de fondus « {entry} » et « {output} »"))
+def own_positions(empty_database: Connection, title: str, entry: str, output: str) -> None:
+	empty_database.execute(
+		"UPDATE sounds SET properties = jsonb_build_object('fade_in_position', %s::text, 'fade_out_position', %s::text)"
+		" WHERE title = %s",
+		(entry, output, title),
+	)

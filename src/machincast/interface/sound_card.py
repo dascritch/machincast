@@ -46,7 +46,6 @@ machincast.interface.card.
   leur infobulle, et la dernière vérification complète est « en cours… ».
 """
 
-import dataclasses
 import subprocess
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -68,7 +67,6 @@ from PySide6.QtWidgets import (
 
 from machincast import blank_cards
 from machincast.clock import Clock
-from machincast.configuration import Crossfades
 from machincast.conformation import conform
 from machincast.conversion import duration_or_none, text_or_none
 from machincast.i18n import _, logged, ngettext, pgettext
@@ -327,6 +325,9 @@ class SoundCard(Card):
 			)
 		self.trial.finished.connect(self._finished_trial)
 		self._name = ""
+		self._banked = False
+		"""Une banque qui contient le sonore le joue sans ses silences : la frise le suit, comme la diffusion et la
+		pré-écoute (https://github.com/dascritch/machincast/issues/937)."""
 		self._properties: dict[str, Any] = {}
 		"""Les propriétés du sonore telles que la base les a : sa mesure, le gain que range le plugin de normalisation et
 		ses réglages propres, que le plan de la frise prend comme la diffusion (https://github.com/dascritch/machincast/issues/937)."""
@@ -419,12 +420,6 @@ class SoundCard(Card):
 			(field in initial_list) and (_crossfade(box, value) != initial_list[field])
 		)
 
-	def _defects(self) -> Crossfades:
-		"""Les crossfades des paramètres du service, avec les positions propres du sonore, choisies dans la fiche."""
-		defects = preferences.crossfades()
-		entry, output = self._chosen_positions()
-		return dataclasses.replace(defects, entry=(entry) or (defects.entry), output=(output) or (defects.output))
-
 	def _refresh_timeline(self) -> None:
 		"""Le plan du fichier selon les champs de la fiche, même pas encore enregistrés : crossfades, silences détectés
 		et leur retrait, avec les crossfades par défaut et les positions des fondus des préférences."""
@@ -437,10 +432,10 @@ class SoundCard(Card):
 			duration,
 			_crossfade(ui.has_detected_start, ui.detected_start),
 			_crossfade(ui.has_detected_end, ui.detected_end),
-			detection_silences=ui.detection_silences.isChecked(),
+			detection_silences=(ui.detection_silences.isChecked()) or (self._banked),
 			start_crossfade=_crossfade(ui.has_start_crossfade, ui.start_crossfade),
 			end_crossfade=_crossfade(ui.has_end_crossfade, ui.end_crossfade),
-			defects=self._defects(),
+			defects=preferences.crossfades(),
 			audited=self._audited,
 			properties=({**self._properties, **self._settings()}, None),
 			manual=(self._entered("detected_start"), self._entered("detected_end")),
@@ -1040,6 +1035,8 @@ class SoundCard(Card):
 			).format(names=", ".join(named))
 		self.applied_silences.setText(text)
 		self.applied_silences.setVisible(banks != [])
+		self._banked = banks != []
+		self._refresh_timeline()
 
 	def relation_menu(self, row: int) -> QMenu | None:
 		"""Le menu du clic droit sur cette ligne des relations : « ➖ Retirer de la banque « Jingles » » ; aucun hors
