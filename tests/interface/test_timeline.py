@@ -441,24 +441,41 @@ def centred_legend(trial: Trial) -> None:
 	assert QRectF(timeline.rect()).contains(background), (background, timeline.rect())
 
 
-@then("dessinée une deuxième fois sur la même frise, la forme d'onde n'est pas reparcourue")
-def drawn_twice(trial: Trial, monkeypatch: pytest.MonkeyPatch) -> None:
-	"""Chaque mesure parcourue se place par seconds_to_x : le second dessin, sans nouvelle mesure, n'en place aucune."""
+def _count_renders(timeline: Timeline, monkeypatch: pytest.MonkeyPatch) -> list[int]:
+	"""Les dessins de la forme d'onde, que chaque peinture ne refait qu'à besoin."""
+	renders: list[int] = []
+	true_render = timeline._render_shape
+
+	def render(*args: object) -> object:
+		renders.append(1)
+		return true_render(*args)
+
+	monkeypatch.setattr(timeline, "_render_shape", render)
+	return renders
+
+
+@then("dessinée, puis repeinte la tête déplacée, la forme d'onde n'est dessinée qu'une fois")
+def drawn_once(trial: Trial, monkeypatch: pytest.MonkeyPatch) -> None:
 	assert trial.shape is not None
 	timeline = Timeline(trial.parent)
 	timeline.resize(400, 40)
 	timeline.display(None, None)
 	timeline.show_shape(trial.shape)
-	placed: list[float] = []
-	true_place = timeline.seconds_to_x
-
-	def place(moment: float) -> float:
-		placed.append(moment)
-		return true_place(moment)
-
-	monkeypatch.setattr(timeline, "seconds_to_x", place)
+	trial.timeline = timeline
+	renders = _count_renders(timeline, monkeypatch)
 	timeline.grab()
-	first = len(placed)
+	timeline.put_head(0.5)
 	timeline.grab()
-	assert first > len(trial.shape.peaks)
-	assert len(placed) - first < len(trial.shape.peaks), (first, len(placed) - first)
+	timeline.put_head(1.0)
+	timeline.grab()
+	assert renders == [1]
+
+
+@then("redessinée à une autre largeur, la forme d'onde est dessinée une fois de plus")
+def drawn_again(trial: Trial, monkeypatch: pytest.MonkeyPatch) -> None:
+	timeline = trial.the_timeline()
+	renders = _count_renders(timeline, monkeypatch)
+	timeline.resize(300, 40)
+	timeline.grab()
+	timeline.grab()
+	assert renders == [1]

@@ -37,6 +37,7 @@ from typing import Any, Literal
 import gi
 
 gi.require_version("Gst", "1.0")
+import numpy  # noqa: E402
 import psycopg  # noqa: E402
 from gi.repository import Gst  # noqa: E402
 from psycopg.rows import TupleRow  # noqa: E402
@@ -46,6 +47,7 @@ from PySide6.QtGui import (  # noqa: E402
 	QColor,
 	QFont,
 	QHelpEvent,
+	QImage,
 	QKeyEvent,
 	QMouseEvent,
 	QPainter,
@@ -519,6 +521,8 @@ class WaveShape:
 		"""Les bandes de l'élément « spectrum » de chaque bande de la teinte, d'après leur fréquence centrale."""
 		if self.tint is not None:
 			self._ranges = _spectrum_ranges(self.tint.bands)
+		self.started = False
+		"""Le calcul est lancé, par start() (https://github.com/dascritch/machincast/issues/943)."""
 		self.finished = False
 		"""Le calcul est fini : tout le fichier est mesuré, ou une erreur l'a arrêté."""
 		self.error: str | None = None
@@ -529,6 +533,7 @@ class WaveShape:
 
 	def start(self) -> None:
 		"""Lance le décodage, sans l'attendre."""
+		self.started = True
 		if not self.path.is_file():
 			self._fail(_("file not found, {path}").format(path=self.path))
 			return
@@ -708,6 +713,8 @@ class Timeline(QWidget):
 		self._drawn: dict[str, tuple[tuple[object, ...], list[float]]] = {}
 		"""Les colonnes déjà calculées des crêtes et du niveau moyen, avec ce dont elles dépendent : un dessin sans
 		nouvelle mesure ne reparcourt pas la forme d'onde (https://github.com/dascritch/machincast/issues/567)."""
+		self._shape_cache: tuple[tuple[object, ...], QImage] | None = None
+		"""La forme d'onde déjà dessinée, avec ce dont elle dépend (https://github.com/dascritch/machincast/issues/943)."""
 		self._tinted: tuple[tuple[object, ...], list[QColor]] | None = None
 		"""Les couleurs déjà calculées des colonnes, avec ce dont elles dépendent, comme _drawn."""
 		self.head: float | None = None
@@ -941,7 +948,7 @@ class Timeline(QWidget):
 			group = QPalette.ColorGroup.Normal
 			frame = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
 			painter.fillRect(frame, palette.color(group, QPalette.ColorRole.Base))
-			self._draw_shape(painter, palette.color(group, QPalette.ColorRole.Text))
+			painter.drawImage(0, 0, self._shape_image(palette.color(group, QPalette.ColorRole.Text)))
 			if self.plan is not None:
 				self._draw_areas(painter, palette.color(group, QPalette.ColorRole.Text))
 				self._draw_fades(painter, palette.color(group, QPalette.ColorRole.Highlight))
@@ -982,17 +989,21 @@ class Timeline(QWidget):
 		drawn = self._drawn.get(kind)
 		if (drawn is not None) and (drawn[0] == key):
 			return drawn[1]
-		heights = [0.0] * max(1, self.width())
-		step = self.shape.step
-		for index, peak in enumerate(measures):
-			# Une mesure plus large qu'un point en couvre plusieurs : aucune colonne ne reste vide entre deux mesures.
-			left = min(len(heights) - 1, int(self.seconds_to_x(index * step)))
-			right = max(left + 1, min(len(heights), math.ceil(self.seconds_to_x((index + 1) * step))))
-			for column in range(left, right):
-				heights[column] = max(heights[column], peak)
-		last = min(len(heights), math.ceil(self.seconds_to_x(self.shape.covered())))
-		self._drawn[kind] = (key, heights[:last])
-		return heights[:last]
+		width = max(1, self.width())
+		extent, step = self.extent(), self.shape.step
+		rank = numpy.arange(len(measures) + 1)
+		places = rank * step / extent * width
+		# Une mesure plus large qu'un point en couvre plusieurs : aucune colonne ne reste vide entre deux mesures.
+		left = numpy.minimum(width - 1, places[:-1].astype(int))
+		right = numpy.maximum(left + 1, numpy.minimum(width, numpy.ceil(places[1:]))).astype(int)
+		levels = numpy.array(measures)
+		heights = numpy.zeros(width)
+		for offset in range(int((right - left).max())):
+			covered = (left + offset) < right
+			numpy.maximum.at(heights, (left + offset)[covered], levels[covered])
+		last = min(width, math.ceil(self.seconds_to_x(self.shape.covered())))
+		self._drawn[kind] = (key, heights[:last].tolist())
+		return self._drawn[kind][1]
 
 	def tint_columns(self, base: QColor) -> list[QColor]:
 		"""La couleur de chaque colonne de points, que le plugin donne d'après le niveau moyen de chaque bande des
@@ -1035,6 +1046,31 @@ class Timeline(QWidget):
 			return []
 		self._tinted = (key, colours)
 		return colours
+
+	def _shape_image(self, colour: QColor) -> QImage:
+		"""La forme d'onde dessinée dans une image gardée, que chaque peinture ne fait que recopier
+		(https://github.com/dascritch/machincast/issues/943) : seule une mesure de plus, ou une autre taille ou couleur,
+		la redessine, et pas un déplacement de la tête de lecture."""
+		shape = self.shape
+		counts = (0, 0)
+		if shape is not None:
+			counts = (len(shape.peaks), len(shape.bands))
+		ratio = self.devicePixelRatioF()
+		key = (shape, counts, self.width(), self.height(), ratio, self.extent(), colour.rgba())
+		if (self._shape_cache is not None) and (self._shape_cache[0] == key):
+			return self._shape_cache[1]
+		image = self._render_shape(colour, ratio)
+		self._shape_cache = (key, image)
+		return image
+
+	def _render_shape(self, colour: QColor, ratio: float) -> QImage:
+		image = QImage(self.size() * ratio, QImage.Format.Format_ARGB32_Premultiplied)
+		image.setDevicePixelRatio(ratio)
+		image.fill(Qt.GlobalColor.transparent)
+		with QPainter(image) as painter:
+			painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+			self._draw_shape(painter, colour)
+		return image
 
 	def _draw_shape(self, painter: QPainter, colour: QColor) -> None:
 		"""Les crêtes, pâles, puis par-dessus le niveau moyen, plus foncé

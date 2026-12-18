@@ -686,9 +686,21 @@ class DefaultScreen(QWidget):
 		if shape is None:
 			shape = WaveShape(Path(str(sound.location)), sound.duration)
 			self._shapes[key] = shape
-			shape.start()
 			self._shape_reading.start()
+			self._start_next_shape()
 		return shape
+
+	def _start_next_shape(self) -> None:
+		"""Les décodages se font l'un après l'autre, dans l'ordre où les frises les demandent : deux à l'ouverture, en
+		même temps, gelaient l'interface (https://github.com/dascritch/machincast/issues/943)."""
+		waiting = []
+		for shape in self._shapes.values():
+			if (shape.started) and (not shape.finished):
+				return
+			if not shape.started:
+				waiting.append(shape)
+		if waiting:
+			waiting[0].start()
 
 	def _forget_shapes(self) -> None:
 		"""Seules restent les formes et les plans des deux sonores montrés ; un calcul en cours d'un autre s'arrête."""
@@ -716,6 +728,7 @@ class DefaultScreen(QWidget):
 				for timeline in (self.ongoing_timeline, self.next_timeline):
 					if timeline.shape is shape:
 						timeline.update()
+		self._start_next_shape()
 		every_one = True
 		for shape in self._shapes.values():
 			if not (shape.finished):
