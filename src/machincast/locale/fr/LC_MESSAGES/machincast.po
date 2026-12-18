@@ -3476,6 +3476,11 @@ msgstr ""
 
 #: machincast/interface/default_screen.py
 #, python-brace-format
+msgid "Gain {gain} dB"
+msgstr "Gain {gain} dB"
+
+#: machincast/interface/default_screen.py
+#, python-brace-format
 msgid "out of {duration}"
 msgstr "sur {duration}"
 

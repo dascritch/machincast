@@ -266,15 +266,15 @@ Fonctionnalité: Écran par défaut de l'interface
 		Et la frise du prochain sonore montre bientôt les curseurs début 0,50, fin 1,50, fade-in 0,20 et fade-out 1,70
 		Et les frises du sonore en cours et du prochain sonore ne sont pas éditables
 		Et un curseur glissé sur la frise du sonore en cours ne bouge pas
-		Et l'horaire du sonore en cours finit par « +2,3 dB »
-		Et l'horaire du prochain sonore finit par « +2,3 dB »
+		Et le gain du sonore en cours est « Gain +2,3 dB », aligné à droite sous les boutons, hors de l'horaire
+		Et le gain du prochain sonore est « Gain +2,3 dB », aligné à droite sous les boutons, hors de l'horaire
 
 	Scénario: Un sonore sans gain appliqué n'en montre pas à droite de son heure estimée
 		Étant donné le sonore « Respiration » en base, pour une copie du fichier de test « silences.flac », de 2 secondes, aux silences de 0,5 s au début et 0,5 s à la fin, sans détection de silence, aux crossfades de 0,2 s au début et 0,3 s à la fin
 		Et la socket d'état du binaire lecture ouverte
 		Et le binaire lecture diffuse « Respiration », sans banque, commencé à 20:00:00, joué depuis 0,4 seconde
 		Quand l'écran par défaut s'ouvre
-		Alors l'horaire du sonore en cours ne montre pas de gain
+		Alors le sonore en cours ne montre pas de gain
 
 	Scénario: La frise du prochain sonore compte les pics après le gain appliqué, et suit les positions propres des fondus
 		Étant donné le sonore « Respiration » en base, pour une copie du fichier de test « silences.flac », de 2 secondes, aux silences de 0,5 s au début et 0,5 s à la fin, sans détection de silence, aux crossfades de 0,2 s au début et 0,3 s à la fin

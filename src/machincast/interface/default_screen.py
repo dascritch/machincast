@@ -531,6 +531,7 @@ class DefaultScreen(QWidget):
 		getattr(ui, f"open_{which}_event").setEnabled((sound is not None) and (sound.id_event is not None))
 		getattr(ui, f"open_{which}_sequence").setEnabled((sound is not None) and (sound.sequence_id is not None))
 		getattr(ui, f"open_{which}_bank").setEnabled((sound is not None) and (sound.id_bank is not None))
+		getattr(ui, f"{which}_gain").hide()
 		if sound is None:
 			for field in fields:
 				field.setText(display.EMPTY)
@@ -539,7 +540,8 @@ class DefaultScreen(QWidget):
 		event.setText((sound.shown_event) or (display.EMPTY))
 		sequence.setText((sound.sequence) or (display.EMPTY))
 		bank.setText((sound.bank) or (display.EMPTY))
-		schedule.setText(self._schedule_and_gain(sound))
+		schedule.setText(_schedule(sound))
+		self._show_gain(getattr(ui, f"{which}_gain"), sound)
 
 	def _show_progress(self, sound: DisplayedSound | None) -> None:
 		"""Le temps qui reste au sonore en cours, plutôt qu'un pourcentage, dans un cartouche : au milieu de la frise
@@ -550,15 +552,16 @@ class DefaultScreen(QWidget):
 		self._show_rest(sound)
 		self._show_timeline(self.ongoing_timeline, sound)
 
-	def _schedule_and_gain(self, sound: DisplayedSound) -> str:
-		"""L'horaire, et à sa droite le gain appliqué au fichier s'il n'est pas nul, en dB signé : « +2,3 dB »
-		(https://github.com/dascritch/machincast/issues/934)."""
-		text = _schedule(sound)
+	def _show_gain(self, gain: QLabel, sound: DisplayedSound) -> None:
+		"""Le gain appliqué au fichier, si le plugin de normalisation du niveau en range un non nul : « Gain +2,3 dB »,
+		en dB signé, aligné à droite de la ligne d'horaire, sous les boutons à icônes
+		(https://github.com/dascritch/machincast/issues/941)."""
+		text = ""
 		plan = self._plan(sound)
-		if (plan is None) or (not plan.gain):
-			return text
-		gain = decimal(f"{plan.gain:+.1f}")
-		return f"{text} · {gain} dB"
+		if (plan is not None) and (plan.gain):
+			text = _("Gain {gain} dB").format(gain=decimal(f"{plan.gain:+.1f}"))
+		gain.setText(text)
+		gain.setVisible(text != "")
 
 	def _show_rest(self, sound: DisplayedSound | None) -> None:
 		"""Le temps qui reste : en diffusion, la position du dernier état de Machin player, avancée du temps passé

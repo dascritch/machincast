@@ -224,18 +224,32 @@ class Ui_DefaultScreen(object):
 
         self.ongoing_form.setWidget(3, QFormLayout.ItemRole.LabelRole, self.ongoing_schedule_heading)
 
+        self.ongoing_schedule_line = QHBoxLayout()
+        self.ongoing_schedule_line.setObjectName(u"ongoing_schedule_line")
         self.ongoing_schedule = QLabel(self.ongoing_frame)
         self.ongoing_schedule.setObjectName(u"ongoing_schedule")
         self.ongoing_schedule.setText(u"\u2014")
         self.ongoing_schedule.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.ongoing_schedule.setWordWrap(True)
 
-        self.ongoing_form.setWidget(3, QFormLayout.ItemRole.FieldRole, self.ongoing_schedule)
+        self.ongoing_schedule_line.addWidget(self.ongoing_schedule)
 
         self.ongoing_location_heading = QLabel(self.ongoing_frame)
         self.ongoing_location_heading.setObjectName(u"ongoing_location_heading")
 
-        self.ongoing_form.setWidget(4, QFormLayout.ItemRole.LabelRole, self.ongoing_location_heading)
+        self.ongoing_schedule_line.addWidget(self.ongoing_location_heading)
+
+        self.ongoing_gain = QLabel(self.ongoing_frame)
+        self.ongoing_gain.setObjectName(u"ongoing_gain")
+        self.ongoing_gain.setVisible(False)
+        self.ongoing_gain.setAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignVCenter)
+        self.ongoing_gain.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+
+        self.ongoing_schedule_line.addWidget(self.ongoing_gain)
+
+        self.ongoing_schedule_line.setStretch(0, 1)
+
+        self.ongoing_form.setLayout(3, QFormLayout.ItemRole.FieldRole, self.ongoing_schedule_line)
 
         self.ongoing_location = QLineEdit(self.ongoing_frame)
         self.ongoing_location.setObjectName(u"ongoing_location")
@@ -419,18 +433,32 @@ class Ui_DefaultScreen(object):
 
         self.next_form.setWidget(3, QFormLayout.ItemRole.LabelRole, self.next_schedule_heading)
 
+        self.next_schedule_line = QHBoxLayout()
+        self.next_schedule_line.setObjectName(u"next_schedule_line")
         self.next_schedule = QLabel(self.next_frame)
         self.next_schedule.setObjectName(u"next_schedule")
         self.next_schedule.setText(u"\u2014")
         self.next_schedule.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.next_schedule.setWordWrap(True)
 
-        self.next_form.setWidget(3, QFormLayout.ItemRole.FieldRole, self.next_schedule)
+        self.next_schedule_line.addWidget(self.next_schedule)
 
         self.next_location_heading = QLabel(self.next_frame)
         self.next_location_heading.setObjectName(u"next_location_heading")
 
-        self.next_form.setWidget(4, QFormLayout.ItemRole.LabelRole, self.next_location_heading)
+        self.next_schedule_line.addWidget(self.next_location_heading)
+
+        self.next_gain = QLabel(self.next_frame)
+        self.next_gain.setObjectName(u"next_gain")
+        self.next_gain.setVisible(False)
+        self.next_gain.setAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignVCenter)
+        self.next_gain.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+
+        self.next_schedule_line.addWidget(self.next_gain)
+
+        self.next_schedule_line.setStretch(0, 1)
+
+        self.next_form.setLayout(3, QFormLayout.ItemRole.FieldRole, self.next_schedule_line)
 
         self.next_location = QLineEdit(self.next_frame)
         self.next_location.setObjectName(u"next_location")
