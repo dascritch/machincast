@@ -1583,7 +1583,7 @@ Mise en œuvre ([#28](https://github.com/dascritch/machincast/issues/28), `machi
 		Elle montre :
 		- la forme d'onde, calculée en tâche de fond dès que le fichier est chargé (`WaveShape`) : un pipeline GStreamer à part (`uridecodebin`, `audioconvert`, `level`, `fakesink` sans synchronisation) décode le fichier aussi vite qu'il le peut, et relève le niveau crête et le niveau moyen (RMS) du canal le plus fort ([#223](https://github.com/dascritch/machincast/issues/223)), par mesures de la durée du fichier sur 1 500, d'au moins 10 ms.
 			Le minuteur de la fenêtre relève son bus : l'interface n'attend jamais, et la forme apparaît au fil du décodage.
-			La frise dessine la forme d'onde dans une image gardée, que chaque peinture ne fait que recopier : seule une mesure de plus, ou une autre taille, la redessine, et pas un déplacement de la tête de lecture ([#943](https://github.com/dascritch/machincast/issues/943)).
+			La frise dessine la forme d'onde dans une image gardée, que chaque peinture ne fait que recopier : une autre taille la redessine tout entière, une mesure de plus ne redessine que le morceau de colonnes qu'elle touche, et un déplacement de la tête de lecture rien ([#943](https://github.com/dascritch/machincast/issues/943)).
 			Le fichier n'est que lu.
 			Un autre sonore, ou la fermeture de la fenêtre, arrête le calcul ; un fichier introuvable ou illisible le dit sur la frise (« Forme d'onde indisponible : … ») ;
 		- les silences détectés (`detected_start`, `detected_end`, [§ 6.1](#61-vérification-des-sonores-existants-hors-streams)) : hachures pleines, sur un voile, si le sonore est joué sans ses silences (`silence_detection`), hachures pâles s'ils sont joués ;

@@ -1529,7 +1529,7 @@ Implementation ([#28](https://github.com/dascritch/machincast/issues/28), `machi
 		It shows:
 		- the waveform, computed in the background as soon as the file is loaded (`WaveShape`): a separate GStreamer pipeline (`uridecodebin`, `audioconvert`, `level`, `fakesink` without synchronisation) decodes the file as fast as it can, and collects the peak level and the average level (RMS) of the loudest channel ([#223](https://github.com/dascritch/machincast/issues/223)), by measurements of the duration of the file over 1,500, of at least 10 ms.
 			The timer of the window polls its bus: the interface never waits, and the shape appears as the decoding goes.
-			The timeline draws the waveform into a kept image, which each paint only copies: only one more measurement, or another size, draws it again, not a move of the playhead ([#943](https://github.com/dascritch/machincast/issues/943)).
+			The timeline draws the waveform into a kept image, which each paint only copies: another size draws it again entirely, one more measurement only draws the chunk of columns it touches, and a move of the playhead nothing ([#943](https://github.com/dascritch/machincast/issues/943)).
 			The file is only read.
 			Another sound, or the closing of the window, stops the computation; a missing or unreadable file says so on the timeline (« Waveform unavailable: … »);
 		- the detected silences (`detected_start`, `detected_end`, [§ 6.1](#61-check-of-the-existing-sounds-except-streams)): solid hatching, on a veil, if the sound is played without its silences (`silence_detection`), pale hatching if they are played;

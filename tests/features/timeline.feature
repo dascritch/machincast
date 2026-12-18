@@ -164,6 +164,13 @@ Fonctionnalité: Frise de la pré-écoute d'un fichier
 		Alors dessinée, puis repeinte la tête déplacée, la forme d'onde n'est dessinée qu'une fois
 		Et redessinée à une autre largeur, la forme d'onde est dessinée une fois de plus
 
+	Scénario: Une mesure de plus ne redessine que le morceau de colonnes qu'elle touche, pour le même dessin
+		https://github.com/dascritch/machincast/issues/943 : à chaque relève du calcul, la frise redessinait
+		toute la forme d'onde, de plus en plus longue.
+		Étant donné la forme d'onde du fichier de test « silences.flac », de 2 secondes, en cours de calcul
+		Et la forme d'onde est bientôt complète
+		Alors la frise dessinée en deux fois, à la moitié des mesures puis à toutes, ne dessine la seconde fois que les colonnes nouvelles, comme une frise dessinée d'un coup
+
 	Scénario: Un fichier illisible n'a pas de forme d'onde, et la frise le dit
 		Étant donné la forme d'onde d'un fichier qui n'est pas un sonore, en cours de calcul
 		Alors la forme d'onde est bientôt indisponible

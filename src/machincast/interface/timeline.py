@@ -715,6 +715,8 @@ class Timeline(QWidget):
 		nouvelle mesure ne reparcourt pas la forme d'onde (https://github.com/dascritch/machincast/issues/567)."""
 		self._shape_cache: tuple[tuple[object, ...], QImage] | None = None
 		"""La forme d'onde déjà dessinée, avec ce dont elle dépend (https://github.com/dascritch/machincast/issues/943)."""
+		self._shape_drawn = (0, 0)
+		"""Les mesures et les colonnes déjà dessinées dans cette image."""
 		self._tinted: tuple[tuple[object, ...], list[QColor]] | None = None
 		"""Les couleurs déjà calculées des colonnes, avec ce dont elles dépendent, comme _drawn."""
 		self.head: float | None = None
@@ -1049,63 +1051,76 @@ class Timeline(QWidget):
 
 	def _shape_image(self, colour: QColor) -> QImage:
 		"""La forme d'onde dessinée dans une image gardée, que chaque peinture ne fait que recopier
-		(https://github.com/dascritch/machincast/issues/943) : seule une mesure de plus, ou une autre taille ou couleur,
-		la redessine, et pas un déplacement de la tête de lecture."""
-		shape = self.shape
-		counts = (0, 0)
-		if shape is not None:
-			counts = (len(shape.peaks), len(shape.bands))
+		(https://github.com/dascritch/machincast/issues/943) : une autre taille ou couleur la redessine tout entière ;
+		une mesure de plus ne redessine que le morceau de colonnes qu'elle touche, et un déplacement de la tête de
+		lecture rien."""
 		ratio = self.devicePixelRatioF()
-		key = (shape, counts, self.width(), self.height(), ratio, self.extent(), colour.rgba())
-		if (self._shape_cache is not None) and (self._shape_cache[0] == key):
-			return self._shape_cache[1]
-		image = self._render_shape(colour, ratio)
-		self._shape_cache = (key, image)
+		key = (self.shape, self.width(), self.height(), ratio, self.extent(), colour.rgba())
+		if (self._shape_cache is None) or (self._shape_cache[0] != key):
+			image = QImage(self.size() * ratio, QImage.Format.Format_ARGB32_Premultiplied)
+			image.setDevicePixelRatio(ratio)
+			image.fill(Qt.GlobalColor.transparent)
+			self._shape_cache = (key, image)
+			self._shape_drawn = (0, 0)
+		image = self._shape_cache[1]
+		measured = 0
+		if self.shape is not None:
+			measured = len(self.shape.peaks)
+		if measured != self._shape_drawn[0]:
+			# La dernière colonne dessinée n'était peut-être pas finie : le morceau reprend à elle.
+			first = max(0, self._shape_drawn[1] - 1)
+			self._shape_drawn = (measured, self._draw_chunk(image, colour, first))
 		return image
 
-	def _render_shape(self, colour: QColor, ratio: float) -> QImage:
-		image = QImage(self.size() * ratio, QImage.Format.Format_ARGB32_Premultiplied)
-		image.setDevicePixelRatio(ratio)
-		image.fill(Qt.GlobalColor.transparent)
+	def _draw_chunk(self, image: QImage, colour: QColor, first: int) -> int:
+		"""Les colonnes de first à la dernière mesurée, dans l'image ; leur nombre dessiné depuis la gauche."""
+		tints = self.tint_columns(colour)
+		last = len(self.columns())
+		if tints:
+			# Les bandes de la teinte arrivent à part des crêtes : ce qui n'est pas encore teinté se dessine au prochain.
+			last = min(last, len(tints))
 		with QPainter(image) as painter:
 			painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-			self._draw_shape(painter, colour)
-		return image
+			# Un morceau borné à des colonnes entières : deux morceaux se joignent sans couture.
+			place = QRectF(first, 0, last - first, self.height())
+			painter.setClipRect(place)
+			painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
+			painter.fillRect(place, Qt.GlobalColor.transparent)
+			painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
+			self._draw_shape(painter, colour, first, last, tints)
+		return last
 
-	def _draw_shape(self, painter: QPainter, colour: QColor) -> None:
+	def _draw_shape(self, painter: QPainter, colour: QColor, first: int, last: int, tints: list[QColor]) -> None:
 		"""Les crêtes, pâles, puis par-dessus le niveau moyen, plus foncé
-		(https://github.com/dascritch/machincast/issues/223) ; chaque colonne de la couleur d'un plugin, aux mêmes
-		opacités, s'il teinte la forme d'onde (https://github.com/dascritch/machincast/issues/807)."""
-		tints = self.tint_columns(colour)
+		(https://github.com/dascritch/machincast/issues/223), des colonnes de first à last ; chaque colonne de la
+		couleur d'un plugin, aux mêmes opacités, s'il teinte la forme d'onde
+		(https://github.com/dascritch/machincast/issues/807)."""
+		middle = self.height() / 2
+		half = middle - 2
+		painter.setPen(Qt.PenStyle.NoPen)
 
 		def draw_tinted(heights: list[float], opacity: int) -> None:
-			middle = self.height() / 2
-			half = middle - 2
-			painter.setPen(Qt.PenStyle.NoPen)
-			for x, height in enumerate(heights):
+			for x in range(first, last):
 				tint = QColor(tints[x])
 				tint.setAlpha(opacity)
-				painter.fillRect(QRectF(x, middle - height * half, 1, 2 * height * half), tint)
+				painter.fillRect(QRectF(x, middle - heights[x] * half, 1, 2 * heights[x] * half), tint)
 
 		def draw_heights(heights: list[float], opacity: int) -> None:
-			if not heights:
-				return
-			middle = self.height() / 2
-			half = middle - 2
-			top = []
-			for x, height in enumerate(heights):
-				top.append(QPointF(x + 0.5, middle - height * half))
-			bottom = []
-			for x, height in reversed(list(enumerate(heights))):
-				bottom.append(QPointF(x + 0.5, middle + height * half))
+			# Une colonne de plus à gauche : le tracé arrive au morceau déjà dessiné, sans trou.
+			start = max(0, first - 1)
+			top, bottom = [], []
+			for x in range(start, last):
+				top.append(QPointF(x + 0.5, middle - heights[x] * half))
+				bottom.append(QPointF(x + 0.5, middle + heights[x] * half))
 			tint = QColor(colour)
 			tint.setAlpha(opacity)
-			painter.setPen(Qt.PenStyle.NoPen)
 			painter.setBrush(tint)
-			painter.drawPolygon(QPolygonF(top + bottom))
+			painter.drawPolygon(QPolygonF(top + bottom[::-1]))
 
 		for heights, opacity in ((self.columns(), PEAK_OPACITY), (self.medium_columns(), MEAN_OPACITY)):
-			if len(tints) == len(heights):
+			if last <= first:
+				return
+			if tints:
 				draw_tinted(heights, opacity)
 			else:
 				draw_heights(heights, opacity)

@@ -444,13 +444,13 @@ def centred_legend(trial: Trial) -> None:
 def _count_renders(timeline: Timeline, monkeypatch: pytest.MonkeyPatch) -> list[int]:
 	"""Les dessins de la forme d'onde, que chaque peinture ne refait qu'à besoin."""
 	renders: list[int] = []
-	true_render = timeline._render_shape
+	true_render = timeline._draw_chunk
 
 	def render(*args: object) -> object:
 		renders.append(1)
-		return true_render(*args)
+		return true_render(*args)  # type: ignore[arg-type]
 
-	monkeypatch.setattr(timeline, "_render_shape", render)
+	monkeypatch.setattr(timeline, "_draw_chunk", render)
 	return renders
 
 
@@ -479,3 +479,37 @@ def drawn_again(trial: Trial, monkeypatch: pytest.MonkeyPatch) -> None:
 	timeline.grab()
 	timeline.grab()
 	assert renders == [1]
+
+
+@then(
+	"la frise dessinée en deux fois, à la moitié des mesures puis à toutes, ne dessine la seconde fois que les colonnes"
+	" nouvelles, comme une frise dessinée d'un coup"
+)
+def drawn_in_chunks(trial: Trial, monkeypatch: pytest.MonkeyPatch) -> None:
+	shape = trial.shape
+	assert shape is not None
+	peaks, means = list(shape.peaks), list(shape.means)
+	whole = Timeline(trial.parent)
+	whole.resize(400, 40)
+	whole.display(None, 2.0)
+	whole.show_shape(shape)
+	expected = whole.grab().toImage()
+	chunked = Timeline(trial.parent)
+	chunked.resize(400, 40)
+	chunked.display(None, 2.0)
+	shape.peaks, shape.means = peaks[: len(peaks) // 2], means[: len(means) // 2]
+	chunked.show_shape(shape)
+	chunked.grab()
+	firsts: list[int] = []
+	true_draw = chunked._draw_chunk
+
+	def draw(image: object, colour: object, first: int) -> int:
+		firsts.append(first)
+		return true_draw(image, colour, first)  # type: ignore[arg-type]
+
+	monkeypatch.setattr(chunked, "_draw_chunk", draw)
+	shape.peaks, shape.means = peaks, means
+	image = chunked.grab().toImage()
+	assert len(firsts) == 1
+	assert firsts[0] >= 150, firsts
+	assert image == expected
