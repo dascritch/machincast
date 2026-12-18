@@ -768,17 +768,19 @@ class Timeline(QWidget):
 			self.update()
 
 	def slider_in(self, x: float) -> str | None:
-		"""Le curseur sous ce point, à SLIDER_SOCKET_JACK près ; le plus proche, si les deux y sont ; aucun sur une frise
-		locked, dont les curseurs ne se prennent pas (https://github.com/dascritch/machincast/issues/934)."""
+		"""Le curseur sous ce point, à SLIDER_SOCKET_JACK près ; le plus proche, si plusieurs y sont, et à distance égale
+		celui d'un fade plutôt que la borne de la lecture, moins destructif
+		(https://github.com/dascritch/machincast/issues/937) ; aucun sur une frise locked, dont les curseurs ne se
+		prennent pas (https://github.com/dascritch/machincast/issues/934)."""
 		if self.locked:
 			return None
 		near_list = []
 		for name, position in self.sliders.items():
 			if abs(self.seconds_to_x(position) - x) <= SLIDER_SOCKET_JACK:
-				near_list.append((abs(self.seconds_to_x(position) - x), name))
+				near_list.append((abs(self.seconds_to_x(position) - x), name in BRACKET_NAMES, name))
 		if near_list == []:
 			return None
-		return min(near_list)[1]
+		return min(near_list)[2]
 
 	def bound(self, name: str, position: float) -> float:
 		"""La position d'un curseur dans le fichier, le début jamais après la fin, ni la fin avant le début."""

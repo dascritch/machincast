@@ -35,7 +35,6 @@ from machincast.interface.card import rank_of
 from machincast.interface.queries import sounds as queries
 from machincast.interface.timeline import Plan, sound_plan
 from machincast.shared.fades import (
-	ADVANCE,
 	ENTRY_KEY,
 	LABELS,
 	OUTPUT_KEY,
@@ -43,6 +42,7 @@ from machincast.shared.fades import (
 	POINT_OUTPUT_KEY,
 	POSITIONS,
 	Position,
+	fade_point,
 )
 
 TENTHS = 10
@@ -357,11 +357,9 @@ class FineSettings(QWidget):
 		wanted = (self._defects.entry, self._defects.output)[index]
 		if not side.point.isEnabled():
 			return
-		advance = ADVANCE[side.position.currentData() or wanted]
-		point = position - side.seconds() * (1 - advance)
-		if not side.entry:
-			point = self._row[1].total_seconds() - position - side.seconds() * advance
-		side.point.setValue(max(0.0, point))
+		where = side.position.currentData() or wanted
+		duration = self._row[1].total_seconds()
+		side.point.setValue(fade_point(position, side.seconds(), where, entry=side.entry, duration=duration))
 
 	# ─── Les boutons ───────────────────────────────────────
 

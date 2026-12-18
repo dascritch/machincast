@@ -23,6 +23,7 @@ from pytestqt.qtbot import QtBot
 
 from machincast.interface import sound_card, stream_trial
 from machincast.interface.sound_card import SoundCard
+from machincast.interface.timeline import Timeline
 from tests.interface_steps import NAME, Connection, Context, identifier, open_in, type_, window
 from tests.stream import StreamServer
 from tests.waiting import quiet
@@ -942,13 +943,26 @@ def untick_start(interface: Context) -> None:
 	card(interface).ui.has_detected_start.setChecked(False)
 
 
+SLIDER_KEYS = {"Début": "start", "Fin": "end", "Fade-in": "fade_in", "Fade-out": "fade_out"}
+
+
 @when(parsers.parse("je glisse le curseur « {name} » de la frise de la fiche à {seconds} s"))
 def slide_slider(interface: Context, name: str, seconds: str) -> None:
 	"""Prise sur le curseur, glissement, puis relâche à l'instant voulu, en points non arrondis."""
 	timeline = card(interface).timeline
-	key = {"Début": "start", "Fin": "end"}[name]
-	departure = QPointF(timeline.seconds_to_x(timeline.sliders[key]), timeline.height() / 2)
-	arrival = QPointF(timeline.seconds_to_x(_seconds_fetched(seconds)), timeline.height() / 2)
+	_drag(timeline, timeline.sliders[SLIDER_KEYS[name]], _seconds_fetched(seconds))
+
+
+@when(parsers.parse("je prends la frise de la fiche à {start} s et la glisse à {end} s"))
+def take_timeline(interface: Context, start: str, end: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/937 : la souris prend ce qui est là, même si deux curseurs s'y
+	superposent."""
+	_drag(card(interface).timeline, _seconds_fetched(start), _seconds_fetched(end))
+
+
+def _drag(timeline: Timeline, departure_seconds: float, arrival_seconds: float) -> None:
+	departure = QPointF(timeline.seconds_to_x(departure_seconds), timeline.height() / 2)
+	arrival = QPointF(timeline.seconds_to_x(arrival_seconds), timeline.height() / 2)
 	left = Qt.MouseButton.LeftButton
 	no = Qt.KeyboardModifier.NoModifier
 	for category, point, buttons in (
@@ -977,11 +991,28 @@ def silence_bounds(interface: Context, start: str, end: str) -> None:
 def timeline_sliders(interface: Context, sliders: str) -> None:
 	expected_list = {}
 	for name, value in re.findall(r"« ([^»]+) » à ([\d,]+) s", sliders):
-		expected_list[{"Début": "start", "Fin": "end"}[name]] = _seconds_fetched(value)
+		expected_list[SLIDER_KEYS[name]] = _seconds_fetched(value)
 	fetched_list = {}
 	for slider_name, position in card(interface).timeline.sliders.items():
 		fetched_list[slider_name] = round(position, 2)
 	assert fetched_list == expected_list, fetched_list
+
+
+@then(parsers.parse("le point propre du fade-in de la fiche n'est pas coché, ni celui du fade-out"))
+def no_own_points(interface: Context) -> None:
+	ui = card(interface).ui
+	assert (ui.has_fade_in_point.isChecked(), ui.has_fade_out_point.isChecked()) == (False, False)
+
+
+@then(parsers.parse("le point propre du fade-in de la fiche est coché, et pas celui du fade-out"))
+def own_entry_point(interface: Context) -> None:
+	ui = card(interface).ui
+	assert (ui.has_fade_in_point.isChecked(), ui.has_fade_out_point.isChecked()) == (True, False)
+
+
+@then(parsers.parse("le point propre du fade-out de la fiche est coché"))
+def own_output_point(interface: Context) -> None:
+	assert card(interface).ui.has_fade_out_point.isChecked()
 
 
 @then(parsers.parse("l'encart « Détection de silence » dit « {text} »"))
