@@ -114,7 +114,7 @@ def waveform_line() -> list[str]:
 	refusal = preferences.waveform_cache().refusal()
 	if refusal is not None:
 		text += f" — {REFUSALS[refusal]}"
-	usage = shutil.disk_usage(mount_point(_existing(directory) or Path("/")))
+	usage = shutil.disk_usage(mount_point((_existing(directory)) or (Path("/"))))
 	return [text, display.size(usage.free), display.size(usage.total)]
 
 

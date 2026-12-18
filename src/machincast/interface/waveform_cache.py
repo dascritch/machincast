@@ -70,7 +70,7 @@ class WaveformCache:
 		digest = hashlib.sha256(str(sound).encode("utf-8")).hexdigest()
 		return self.directory / digest[:2] / digest[2:4] / f"{digest}.npz"
 
-	def load(self, sound: Path, step: float, tint: Sequence[Sequence[float]] | None) -> Measures | None:
+	def load(self, sound: Path, step: float, tint: Sequence[Sequence[float]]) -> Measures | None:
 		"""Les mesures gardées du sonore, ou None : sans entrée, périmée ou illisible (supprimée alors)."""
 		entry = self.entry(sound)
 		try:
@@ -89,7 +89,7 @@ class WaveformCache:
 			(peaks / LEVELS).tolist(), (means / LEVELS).tolist(), [tuple(map(float, line)) for line in bands]
 		)
 
-	def store(self, sound: Path, step: float, tint: Sequence[Sequence[float]] | None, measures: Measures) -> None:
+	def store(self, sound: Path, step: float, tint: Sequence[Sequence[float]], measures: Measures) -> None:
 		"""Garde les mesures du sonore ; sans espace libre à rendre, ou sans droit d'écriture, rien."""
 		if not measures.peaks:
 			return
@@ -179,10 +179,10 @@ class NoCache(WaveformCache):
 	def __init__(self) -> None:
 		super().__init__(Path(), 0)
 
-	def load(self, sound: Path, step: float, tint: Sequence[Sequence[float]] | None) -> Measures | None:
+	def load(self, sound: Path, step: float, tint: Sequence[Sequence[float]]) -> Measures | None:
 		return None
 
-	def store(self, sound: Path, step: float, tint: Sequence[Sequence[float]] | None, measures: Measures) -> None:
+	def store(self, sound: Path, step: float, tint: Sequence[Sequence[float]], measures: Measures) -> None:
 		return None
 
 	def trim(self) -> bool:
@@ -197,7 +197,7 @@ def trim_later(cache: WaveformCache) -> None:
 	threading.Thread(target=cache.trim, name="cache des formes d'onde", daemon=True).start()
 
 
-def _meta(sound: Path, step: float, tint: Sequence[Sequence[float]] | None) -> dict[str, object]:
+def _meta(sound: Path, step: float, tint: Sequence[Sequence[float]]) -> dict[str, object]:
 	"""Ce dont une entrée dépend : le fichier tel qu'il est, le pas de mesure, la définition de la teinte."""
 	status = sound.stat()
 	return {
@@ -205,7 +205,7 @@ def _meta(sound: Path, step: float, tint: Sequence[Sequence[float]] | None) -> d
 		"size": status.st_size,
 		"modified": status.st_mtime_ns,
 		"step": step,
-		"tint": [list(band) for band in (tint or ())],
+		"tint": [list(band) for band in tint],
 	}
 
 

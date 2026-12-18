@@ -520,7 +520,7 @@ class WaveShape:
 		"""Niveau moyen de chaque mesure, au rang de sa crête."""
 		self.tint = wave_tint.asked()
 		"""La teinte que donne un plugin, demandée une fois : None sans plugin, la forme d'onde est alors grise."""
-		self.tint_bands: tuple[tuple[float, float], ...] | None = None
+		self.tint_bands: tuple[tuple[float, float], ...] = ()
 		self.bands: list[tuple[float, ...]] = []
 		"""Le niveau de chaque bande de fréquences de la teinte, de 0 vers le haut, de chaque mesure : vide sans teinte."""
 		self._ranges: list[list[int]] = []
