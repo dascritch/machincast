@@ -233,6 +233,10 @@ class Sound:
 	metadata: str = "{}"
 
 
+GAINS = {"nuit": 2.3, "garonne": -1.5}
+"""Le gain appliqué, en dB, de deux sonores de la démonstration, par clé."""
+
+
 SOUNDS = {
 	"cafe": Sound(
 		local("Les Gaufres"),
@@ -406,6 +410,13 @@ def fill(connection: Connection) -> Demonstration:
 				sound.metadata,
 				checks,
 			),
+		)
+	# Le gain que le plugin de normalisation du niveau range, montré à droite de l'horaire de l'onglet Antenne
+	# (https://github.com/dascritch/machincast/issues/934).
+	for key, gain in GAINS.items():
+		connection.execute(
+			"UPDATE sounds SET properties = jsonb_build_object('applied_gain', %s::float) WHERE id = %s",
+			(gain, sounds[key]),
 		)
 	breathing = DEMONSTRATION / BREATHING.folder / f"{BREATHING.artist} - {BREATHING.title}.flac"
 	_stereo_sound(breathing, CAPTURE_SOUND)

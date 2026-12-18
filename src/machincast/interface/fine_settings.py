@@ -342,20 +342,6 @@ class FineSettings(QWidget):
 
 	# ─── Les curseurs de la frise ──────────────────────────
 
-	def sliders(self, plan: Plan) -> dict[str, float]:
-		"""Les curseurs de la frise : où finit le fade-in, où commence le fade-out."""
-		found = {}
-		if plan.start_silence is not None:
-			found["start"] = plan.start_silence
-		if plan.end_silence is not None:
-			found["end"] = plan.duration - plan.end_silence
-		entry, output = plan.fades()
-		if entry is not None:
-			found["fade_in"] = entry[1]
-		if output is not None:
-			found["fade_out"] = output[0]
-		return found
-
 	def put_slider(self, name: str, position: float) -> None:
 		"""Un curseur glissé sur la frise règle son côté : le début joué depuis le début du fichier, la fin jouée depuis sa
 		fin ; le fade-in finit, le fade-out commence, à cette position du fichier, selon la position du fade."""

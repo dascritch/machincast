@@ -19,6 +19,8 @@ La frise remplace la barre de position de la pré-écoute d'un fichier. Elle s'�
   (placee) ; au clavier, les flèches déplacent d'une seconde. L'infobulle nomme la zone sous la souris, ou l'instant.
   Des curseurs, « Début » et « Fin » (show_sliders), se glissent à la souris, même sur une frise qui n'est pas
   interactive : la fiche d'un sonore y règle ses silences détectés (https://github.com/dascritch/machincast/issues/330).
+  Sur l'onglet Antenne, ils sont seulement montrés : locked les rend insaisissables
+  (https://github.com/dascritch/machincast/issues/934).
   Le début ne passe jamais après la fin, ni la fin avant le début (moved_slider).
 """
 
@@ -58,6 +60,7 @@ from machincast.configuration import Crossfades  # noqa: E402
 from machincast.i18n import _, decimal  # noqa: E402
 from machincast.interface import cartouche, states, wave_tint  # noqa: E402
 from machincast.interface.queries import sounds as queries  # noqa: E402
+from machincast.shared.crossfade_peak import gain as applied_gain  # noqa: E402
 from machincast.shared.crossfade_peak import limited  # noqa: E402
 from machincast.shared.fades import (  # noqa: E402
 	DEFAULT_ENTRY,
@@ -183,6 +186,24 @@ class Plan:
 	(https://github.com/dascritch/machincast/issues/823)."""
 	output_point: float | None = None
 	"""Le point propre du fade-out, depuis la fin du fichier ; None : la fin détectée."""
+	gain: float = 0.0
+	"""Le gain appliqué au sonore, en dB, que range le plugin de normalisation du niveau
+	(https://github.com/dascritch/machincast/issues/934) ; 0 sans lui."""
+
+	def sliders(self) -> dict[str, float]:
+		"""Les curseurs de la frise : le début et la fin joués, où finit le fade-in, où commence le fade-out
+		(https://github.com/dascritch/machincast/issues/934)."""
+		found = {}
+		if self.start_silence is not None:
+			found["start"] = self.start_silence
+		if self.end_silence is not None:
+			found["end"] = self.duration - self.end_silence
+		entry, output = self.fades()
+		if entry is not None:
+			found["fade_in"] = entry[1]
+		if output is not None:
+			found["fade_out"] = output[0]
+		return found
 
 	def placement(self) -> Placement:
 		"""La lecture et ses fondus, comme la diffusion les place (machincast.shared.fades.put) : autour des
@@ -412,6 +433,7 @@ def sound_plan(
 		manual_end=manual[1],
 		entry_point=optional(own[0]),
 		output_point=optional(own[1]),
+		gain=applied_gain(properties[0] or {}),
 	)
 
 
@@ -672,11 +694,13 @@ class Timeline(QWidget):
 	moved_slider = Signal(str, float)
 	"""Un curseur glissé, « debut » ou « fin », et sa position en secondes du fichier, bornée par l'autre curseur."""
 
-	def __init__(self, parent: QWidget | None = None, *, interactive: bool = True) -> None:
+	def __init__(self, parent: QWidget | None = None, *, interactive: bool = True, locked: bool = False) -> None:
 		"""interactive : un clic, un glissement ou les flèches demandent une position ; sur l'onglet Antenne, la frise
-		ne fait que se regarder (https://github.com/dascritch/machincast/issues/230)."""
+		ne fait que se regarder (https://github.com/dascritch/machincast/issues/230). locked : les curseurs montrés ne se
+		prennent pas (https://github.com/dascritch/machincast/issues/934)."""
 		super().__init__(parent)
 		self.interactive = interactive
+		self.locked = locked
 		self.plan: Plan | None = None
 		self.duration: float | None = None
 		self.shape: WaveShape | None = None
@@ -744,7 +768,10 @@ class Timeline(QWidget):
 			self.update()
 
 	def slider_in(self, x: float) -> str | None:
-		"""Le curseur sous ce point, à SLIDER_SOCKET_JACK près ; le plus proche, si les deux y sont."""
+		"""Le curseur sous ce point, à SLIDER_SOCKET_JACK près ; le plus proche, si les deux y sont ; aucun sur une frise
+		locked, dont les curseurs ne se prennent pas (https://github.com/dascritch/machincast/issues/934)."""
+		if self.locked:
+			return None
 		near_list = []
 		for name, position in self.sliders.items():
 			if abs(self.seconds_to_x(position) - x) <= SLIDER_SOCKET_JACK:
@@ -821,7 +848,8 @@ class Timeline(QWidget):
 		return super().event(radio_event)
 
 	def mousePressEvent(self, event: QMouseEvent) -> None:
-		"""Un clic gauche prend un curseur de la frise, ou place la tête de lecture ; hors d'une frise interactive, rien."""
+		"""Un clic gauche prend un curseur de la frise, ou place la tête de lecture ; hors d'une frise interactive, rien :
+		ses curseurs, qu'elle montre seulement, ne se prennent pas (https://github.com/dascritch/machincast/issues/934)."""
 		if event.button() == Qt.MouseButton.LeftButton:
 			self._taken_slider = self.slider_in(event.position().x())
 			if self._taken_slider is not None:

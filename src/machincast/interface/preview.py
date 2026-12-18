@@ -904,7 +904,7 @@ class PreviewWindow(QWidget):
 	def _show_plan(self, plan: Plan) -> None:
 		"""La frise suit les réglages fins, même pas encore enregistrés, avec les curseurs de ses fondus."""
 		self.timeline.display(plan, plan.duration)
-		self.timeline.show_sliders(self.fine.sliders(plan))
+		self.timeline.show_sliders(plan.sliders())
 		if self.player.source is not None:
 			self.player.source = dataclasses.replace(self.player.source, plan=plan)
 		self.ui.range_.setText(plan.summary())

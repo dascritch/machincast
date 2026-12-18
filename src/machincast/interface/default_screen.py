@@ -63,7 +63,7 @@ from PySide6.QtWidgets import (
 from machincast.audio import input_device
 from machincast.clock import Clock
 from machincast.configuration import NEXT_COUNTDOWN, Audio, Metadata
-from machincast.i18n import _, pgettext
+from machincast.i18n import _, decimal, pgettext
 from machincast.interface import dialogs, display, expandable, icons, interruption, kinds, preferences
 from machincast.interface.airplay import LAST_LIST, WITHOUT_METADATA, DisplayedPlay, last_launch, read_airplay
 from machincast.interface.audio_inputs import InputLevel
@@ -539,7 +539,7 @@ class DefaultScreen(QWidget):
 		event.setText((sound.shown_event) or (display.EMPTY))
 		sequence.setText((sound.sequence) or (display.EMPTY))
 		bank.setText((sound.bank) or (display.EMPTY))
-		schedule.setText(_schedule(sound))
+		schedule.setText(self._schedule_and_gain(sound))
 
 	def _show_progress(self, sound: DisplayedSound | None) -> None:
 		"""Le temps qui reste au sonore en cours, plutôt qu'un pourcentage, dans un cartouche : au milieu de la frise
@@ -549,6 +549,16 @@ class DefaultScreen(QWidget):
 		self.ui.ongoing_cartouche_place.setVisible(stream)
 		self._show_rest(sound)
 		self._show_timeline(self.ongoing_timeline, sound)
+
+	def _schedule_and_gain(self, sound: DisplayedSound) -> str:
+		"""L'horaire, et à sa droite le gain appliqué au fichier s'il n'est pas nul, en dB signé : « +2,3 dB »
+		(https://github.com/dascritch/machincast/issues/934)."""
+		text = _schedule(sound)
+		plan = self._plan(sound)
+		if (plan is None) or (not plan.gain):
+			return text
+		gain = decimal(f"{plan.gain:+.1f}")
+		return f"{text} · {gain} dB"
 
 	def _show_rest(self, sound: DisplayedSound | None) -> None:
 		"""Le temps qui reste : en diffusion, la position du dernier état de Machin player, avancée du temps passé
@@ -635,16 +645,18 @@ class DefaultScreen(QWidget):
 		if (sound is None) or (not file):
 			timeline.display(None, None)
 			timeline.show_shape(None)
+			timeline.show_sliders({})
 			return
 		plan = self._plan(sound)
-		duration = sound.duration
+		duration, sliders = sound.duration, {}
 		if plan is not None:
-			duration = plan.duration
+			duration, sliders = plan.duration, plan.sliders()
 		if (timeline.plan is not plan) or (timeline.duration != duration):
 			timeline.display(plan, duration)
 		shape = self._shape(sound)
 		if timeline.shape is not shape:
 			timeline.show_shape(shape)
+		timeline.show_sliders(sliders)
 		if timeline is not self.ongoing_timeline:
 			return
 		head = sound.position
@@ -1201,7 +1213,7 @@ def _set_cartouche(place: QWidget) -> Cartouche:
 
 
 def _set_timeline(place: QWidget) -> Timeline:
-	timeline = Timeline(place, interactive=False)
+	timeline = Timeline(place, interactive=False, locked=True)
 	arrangement = QVBoxLayout(place)
 	arrangement.setContentsMargins(0, 0, 0, 0)
 	arrangement.addWidget(timeline)
