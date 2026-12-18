@@ -64,6 +64,14 @@ Fonctionnalité: Journal de l'indexation, dans sa propre fenêtre
 		Et l'indexation se termine
 		Alors le journal « Indexation rapide » de l'indexation conclut « Indexation rapide terminée : 0 nouveau sonore, 0 rattachement, 0 retrait ; 0 sonore vérifié ; 0 erroné, 0 non supporté, 0 supprimé, 0 rétabli, 0 sorti d'aperçu. »
 
+	Scénario: Une indexation lancée par l'interface élague le cache des formes d'onde
+		https://github.com/dascritch/machincast/issues/945 : les entrées les moins récemment lues partent d'abord.
+
+		Étant donné un cache des formes d'onde plafonné à 1 Mo, avec 4 entrées de 400 Ko
+		Quand le journal « Indexation rapide » de l'indexation s'ouvre
+		Et l'indexation se termine
+		Alors il ne reste que 2 entrées dans le cache des formes d'onde
+
 	Scénario: Un sonore supprimé, dans un répertoire de banque, revient comme un nouveau sonore
 		https://github.com/dascritch/machincast/issues/267 : le sonore supprimé reste en base, marqué, jusqu'à sa péremption.
 

@@ -248,6 +248,9 @@ class DeadAirSettings:
 TABLE_ROWS = 1000
 """Les lignes qu'un tableau de fiche charge d'un coup, par défaut ; la suite se charge en descendant (https://github.com/dascritch/machincast/issues/383)."""
 MINIMUM_TABLE_ROWS = 100
+WAVEFORM_CACHE = 200
+"""Mo que le cache disque des formes d'onde peut prendre au plus, par défaut ; 0 : pas de cache
+(https://github.com/dascritch/machincast/issues/945)."""
 NEXT_COUNTDOWN = 10
 """Secondes avant le début du prochain sonore où l'onglet Antenne en montre le décompte, par défaut
 (https://github.com/dascritch/machincast/issues/793)."""
@@ -275,6 +278,9 @@ class Interface:
 	next_countdown: int | None = NEXT_COUNTDOWN
 	"""Secondes avant le début du prochain sonore où l'onglet Antenne en montre le décompte, de 0 à 60 ; None : toujours
 	(https://github.com/dascritch/machincast/issues/793)."""
+	waveform_cache: int = WAVEFORM_CACHE
+	"""Mo que le cache disque des formes d'onde prend au plus ; 0 : pas de cache
+	(https://github.com/dascritch/machincast/issues/945)."""
 
 
 DAY_STARTS = week.DAY_STARTS
@@ -462,7 +468,9 @@ KEYS: dict[str, frozenset[str]] = {
 	),
 	"silences": frozenset({"threshold"}),
 	"dead_air": frozenset({"duration", "threshold", "fallback"}),
-	"interface": frozenset({"clipping", "suggestions", "icon", "table_rows", "notes", "team_link", "next_countdown"}),
+	"interface": frozenset(
+		{"clipping", "suggestions", "icon", "table_rows", "notes", "team_link", "next_countdown", "waveform_cache"}
+	),
 	"schedule": frozenset({"daily"}),
 	"grid": frozenset({"first_day", "day_start"}),
 	"service": frozenset({"language"}),
@@ -656,15 +664,26 @@ class _Player:
 			)
 		return value
 
+	def megabytes(self, section: str, key: str, default: int) -> int:
+		"""Un nombre entier de Mo, 0 au moins ; default sans la clé (https://github.com/dascritch/machincast/issues/945)."""
+		return self._whole(
+			section, key, default, 0, _("key {section}.{key}: “{value}” is not a whole number of MB, 0 at least")
+		)
+
 	def rows(self, section: str, key: str, default: int) -> int:
 		"""Un nombre entier de lignes, MINIMUM_TABLE_ROWS au moins ; defaut sans la clé."""
+		return self._whole(
+			section,
+			key,
+			default,
+			MINIMUM_TABLE_ROWS,
+			_("key {section}.{key}: “{value}” is not a whole number of rows, at least {minimum}"),
+		)
+
+	def _whole(self, section: str, key: str, default: int, minimum: int, message: str) -> int:
 		value = self.document.get(section, {}).get(key, default)
-		if (isinstance(value, bool)) or (not isinstance(value, int)) or (value < MINIMUM_TABLE_ROWS):
-			raise self.error(
-				_("key {section}.{key}: “{value}” is not a whole number of rows, at least {minimum}").format(
-					section=section, key=key, value=value, minimum=MINIMUM_TABLE_ROWS
-				)
-			)
+		if (isinstance(value, bool)) or (not isinstance(value, int)) or (value < minimum):
+			raise self.error(message.format(section=section, key=key, value=value, minimum=minimum))
 		return value
 
 	def optional_count(self, section: str, key: str) -> float | None:
@@ -1140,6 +1159,7 @@ def load(path: Path | None = None) -> Configuration:
 			notes=reader.optional_path("interface", "notes"),
 			team_link=reader.web_address("interface", "team_link"),
 			next_countdown=reader.countdown("interface", "next_countdown"),
+			waveform_cache=reader.megabytes("interface", "waveform_cache", WAVEFORM_CACHE),
 		),
 		schedule=Schedule(daily=reader.hour("schedule", "daily", DAILY)),
 		grid=reader.grid(),

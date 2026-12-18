@@ -62,6 +62,7 @@ from machincast.configuration import Crossfades  # noqa: E402
 from machincast.i18n import _, decimal  # noqa: E402
 from machincast.interface import cartouche, states, wave_tint  # noqa: E402
 from machincast.interface.queries import sounds as queries  # noqa: E402
+from machincast.interface.waveform_cache import NO_CACHE, Measures, WaveformCache  # noqa: E402
 from machincast.shared.crossfade_peak import gain as applied_gain  # noqa: E402
 from machincast.shared.crossfade_peak import limited  # noqa: E402
 from machincast.shared.fades import (  # noqa: E402
@@ -503,24 +504,30 @@ class WaveShape:
 	tâche de fond (https://github.com/dascritch/machincast/issues/223) ; et, si un plugin la teinte, le niveau de
 	chaque bande de fréquences (https://github.com/dascritch/machincast/issues/807)."""
 
-	def __init__(self, path: Path, duration: float | None) -> None:
+	def __init__(self, path: Path, duration: float | None, *, cache: WaveformCache = NO_CACHE) -> None:
 		Gst.init(None)
 		self.path = path
 		self.step = STEP_WITHOUT_DURATION
 		"""Secondes de chaque mesure."""
+		self.cache: WaveformCache = NO_CACHE
+		"""Le cache disque des mesures (https://github.com/dascritch/machincast/issues/945) : sans durée connue, ses
+		72 000 mesures par heure n'y tiennent pas."""
 		if (duration is not None) and (duration > 0):
 			self.step = max(MINIMAL_STEP, duration / PEAKS)
+			self.cache = cache
 		self.peaks: list[float] = []
 		self.means: list[float] = []
 		"""Niveau moyen de chaque mesure, au rang de sa crête."""
 		self.tint = wave_tint.asked()
 		"""La teinte que donne un plugin, demandée une fois : None sans plugin, la forme d'onde est alors grise."""
+		self.tint_bands: tuple[tuple[float, float], ...] | None = None
 		self.bands: list[tuple[float, ...]] = []
 		"""Le niveau de chaque bande de fréquences de la teinte, de 0 vers le haut, de chaque mesure : vide sans teinte."""
 		self._ranges: list[list[int]] = []
 		"""Les bandes de l'élément « spectrum » de chaque bande de la teinte, d'après leur fréquence centrale."""
 		if self.tint is not None:
 			self._ranges = _spectrum_ranges(self.tint.bands)
+			self.tint_bands = self.tint.bands
 		self.started = False
 		"""Le calcul est lancé, par start() (https://github.com/dascritch/machincast/issues/943)."""
 		self.finished = False
@@ -530,10 +537,26 @@ class WaveShape:
 		self._level: Gst.Element | None = None
 		self._spectrum: Gst.Element | None = None
 		self._piloted: states.Pilot | None = None
+		self._unread = False
+		"""Des mesures reprises du cache que la prochaine relève annoncera."""
 
 	def start(self) -> None:
-		"""Lance le décodage, sans l'attendre."""
+		"""Reprend les mesures du cache disque, ou lance le décodage, sans l'attendre."""
 		self.started = True
+		if not self._restore():
+			self._decode()
+
+	def _restore(self) -> bool:
+		measures = self.cache.load(self.path, self.step, self.tint_bands)
+		if measures is None:
+			return False
+		self.peaks, self.means, self.bands = measures.peaks, measures.means, measures.bands
+		self.finished = True
+		self._unread = True
+		return True
+
+	def _decode(self) -> None:
+		"""Lance le décodage, sans l'attendre."""
 		if not self.path.is_file():
 			self._fail(_("file not found, {path}").format(path=self.path))
 			return
@@ -567,7 +590,8 @@ class WaveShape:
 		finir."""
 		pipeline = self._pipeline
 		if pipeline is None:
-			return False
+			unread, self._unread = self._unread, False
+			return unread
 		bus = pipeline.get_bus()
 		assert bus is not None
 		new_list = False
@@ -575,6 +599,7 @@ class WaveShape:
 			if message.type == Gst.MessageType.EOS:
 				self.halt()
 				self.finished = True
+				self.cache.store(self.path, self.step, self.tint_bands, Measures(self.peaks, self.means, self.bands))
 				return True
 			if message.type == Gst.MessageType.ERROR:
 				error, _detail = message.parse_error()

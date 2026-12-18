@@ -339,6 +339,31 @@ Fonctionnalité: Fichier de configuration
 		Quand je charge la configuration
 		Alors les fiches chargent 250 lignes à la fois
 
+	# ─── Cache disque des formes d'onde (https://github.com/dascritch/machincast/issues/945) ───
+
+	Plan du scénario: La clé interface.waveform_cache donne le plafond du cache des formes d'onde en Mo, 200 sans elle, 0 pour le désactiver
+		Étant donné une configuration valide où la clé "interface.waveform_cache" <clé>
+		Quand je charge la configuration
+		Alors le cache des formes d'onde est plafonné à <plafond> Mo
+
+		Exemples:
+			| clé         | plafond |
+			| est absente | 200     |
+			| vaut 0      | 0       |
+			| vaut 50     | 50      |
+
+	Plan du scénario: Un plafond du cache des formes d'onde invalide est refusé
+		Étant donné une configuration valide où la clé "interface.waveform_cache" vaut <valeur>
+		Quand je charge la configuration
+		Alors le chargement échoue avec un message qui mentionne "interface.waveform_cache"
+		Et le message mentionne "nombre entier de Mo, 0 au moins"
+
+		Exemples:
+			| valeur    |
+			| -1        |
+			| "beaucoup" |
+			| true      |
+
 	# ─── Décompte du prochain sonore (https://github.com/dascritch/machincast/issues/793) ───
 
 	Plan du scénario: La clé interface.next_countdown donne le décompte du prochain sonore, 10 secondes sans elle

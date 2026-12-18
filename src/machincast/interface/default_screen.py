@@ -684,7 +684,7 @@ class DefaultScreen(QWidget):
 		key = (sound.sound, str(sound.location))
 		shape = self._shapes.get(key)
 		if shape is None:
-			shape = WaveShape(Path(str(sound.location)), sound.duration)
+			shape = WaveShape(Path(str(sound.location)), sound.duration, cache=preferences.waveform_cache())
 			self._shapes[key] = shape
 			self._shape_reading.start()
 			self._start_next_shape()

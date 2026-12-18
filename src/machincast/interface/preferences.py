@@ -59,6 +59,7 @@ from machincast.configuration import (
 	SILENCE_THRESHOLD,
 	SYSTEM_LANGUAGE,
 	TABLE_ROWS,
+	WAVEFORM_CACHE,
 	AudioInput,
 	AudioOutput,
 	Crossfades,
@@ -82,6 +83,7 @@ from machincast.interface.power_save_switch import PowerSaveSwitch
 from machincast.interface.sound_cards import SoundCards
 from machincast.interface.timeline import Plan, Timeline, demonstration_shape
 from machincast.interface.ui.preferences import Ui_PreferencesWindow
+from machincast.interface.waveform_cache import NO_CACHE, WaveformCache, default_directory
 from machincast.interface.week_page import WeekPage
 from machincast.protection import check_writing
 from machincast.service import ABSENT, ServiceState
@@ -226,6 +228,7 @@ CLOCK: Clock = SystemClock()
 _current_list = Crossfades()
 _retention = RETENTION
 _table_rows = TABLE_ROWS
+_waveform_cache = WAVEFORM_CACHE
 _blank_cards = BlankCards()
 
 
@@ -262,6 +265,19 @@ def table_rows() -> int:
 def define_table_rows(rows: int) -> None:
 	global _table_rows
 	_table_rows = rows
+
+
+def waveform_cache() -> WaveformCache:
+	"""Le cache disque des formes d'onde de la session, dans celui de l'utilisateur ; aucun avec un plafond de 0 Mo
+	(https://github.com/dascritch/machincast/issues/945)."""
+	if _waveform_cache <= 0:
+		return NO_CACHE
+	return WaveformCache(default_directory(), _waveform_cache)
+
+
+def define_waveform_cache(megabytes: int) -> None:
+	global _waveform_cache
+	_waveform_cache = megabytes
 
 
 def blank_cards() -> BlankCards:

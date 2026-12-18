@@ -104,6 +104,7 @@ from machincast.interface import (
 	tab_help,
 	table_menu,
 	version,
+	waveform_cache,
 )
 from machincast.interface.adding import add_files
 from machincast.interface.administrator import Administrator
@@ -284,6 +285,8 @@ class MainWindow(QMainWindow):
 		"""L'heure de la tâche quotidienne, que règlent les paramètres du service
 		(https://github.com/dascritch/machincast/issues/455)."""
 		preferences.define_table_rows(((interface) or (Interface())).table_rows)
+		preferences.define_waveform_cache(((interface) or (Interface())).waveform_cache)
+		waveform_cache.trim_later(preferences.waveform_cache())
 		self.silence_threshold = ((silences) or (Silences())).threshold
 		self.dead_air = (dead_air) or (DeadAirSettings())
 		"""Blanc dans un sonore, que montrent les préférences (https://github.com/dascritch/machincast/issues/122)."""

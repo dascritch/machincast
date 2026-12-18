@@ -232,6 +232,7 @@ Nothing else ever moves a sound.
 - **Created files** ([#652](https://github.com/dascritch/machincast/issues/652)): MachinCast only modifies, replaces or erases the files of its list, `fichiers-machincast.txt`, next to the configuration (`machincast.created_files`).
 	A configuration, settings or data file to back up is written through `created_files.write_text`, or through `created_files.check` before and `created_files.record` after; it is erased through `created_files.delete`.
 	The logs and the run-time files (sockets, PIDs, crash reports, temporary files) do not go into it.
+	The disk cache of the waveforms (`WaveformCache`, [#945](https://github.com/dascritch/machincast/issues/945)) is not in this list either: measurements that can be recomputed, under `$XDG_CACHE_HOME`, that its size limit bounds and that it trims itself.
 	`install.sh` goes through `verifier_le_fichier`, `inscrire` and `desinscrire`.
 	The tests put their list in their directory (`created_files_list` fixture, `MACHINCAST_CREATED_FILES` variable for the binaries they launch), never next to a configuration of the repository.
 - Every file written by MachinCast first goes through `machincast.protection.check_writing`, which raises `ProtectedSoundFile` for a path with the extension of a sound file (`SOUND_EXTENSIONS`, those that the indexer records).
