@@ -328,6 +328,23 @@ msgid "time without a time zone: {instant}"
 msgstr "heure sans fuseau : {instant}"
 
 #: machincast/configuration.py
+#, python-brace-format
+msgid ""
+"key {section}.{key}: “{value}” is not a whole number of MB, 0 at least"
+msgstr ""
+"clé {section}.{key} : « {value} » n'est pas un nombre entier de Mo, 0 au "
+"moins"
+
+#: machincast/configuration.py
+#, python-brace-format
+msgid ""
+"key {section}.{key}: “{value}” is not a whole number of rows, at least "
+"{minimum}"
+msgstr ""
+"clé {section}.{key} : « {value} » n'est pas un nombre entier de lignes, au "
+"moins {minimum}"
+
+#: machincast/configuration.py
 msgid "boolean"
 msgstr "booléen"
 
@@ -475,23 +492,6 @@ msgid ""
 msgstr ""
 "clé {section}.{key} : « {value} » n'est ni un nombre de secondes de 0 à "
 "{maximum}, ni « {always} »"
-
-#: machincast/configuration.py
-#, python-brace-format
-msgid ""
-"key {section}.{key}: “{value}” is not a whole number of MB, 0 at least"
-msgstr ""
-"clé {section}.{key} : « {value} » n'est pas un nombre entier de Mo, 0 au "
-"moins"
-
-#: machincast/configuration.py
-#, python-brace-format
-msgid ""
-"key {section}.{key}: “{value}” is not a whole number of rows, at least "
-"{minimum}"
-msgstr ""
-"clé {section}.{key} : « {value} » n'est pas un nombre entier de lignes, au "
-"moins {minimum}"
 
 #: machincast/configuration.py
 #, python-brace-format

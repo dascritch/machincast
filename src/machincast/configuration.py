@@ -666,24 +666,24 @@ class _Player:
 
 	def megabytes(self, section: str, key: str, default: int) -> int:
 		"""Un nombre entier de Mo, 0 au moins ; default sans la clé (https://github.com/dascritch/machincast/issues/945)."""
-		value = self.document.get(section, {}).get(key, default)
-		if (isinstance(value, bool)) or (not isinstance(value, int)) or (value < 0):
-			raise self.error(
-				_("key {section}.{key}: “{value}” is not a whole number of MB, 0 at least").format(
-					section=section, key=key, value=value
-				)
-			)
-		return value
+		return self._whole(
+			section, key, default, 0, _("key {section}.{key}: “{value}” is not a whole number of MB, 0 at least")
+		)
 
 	def rows(self, section: str, key: str, default: int) -> int:
 		"""Un nombre entier de lignes, MINIMUM_TABLE_ROWS au moins ; defaut sans la clé."""
+		return self._whole(
+			section,
+			key,
+			default,
+			MINIMUM_TABLE_ROWS,
+			_("key {section}.{key}: “{value}” is not a whole number of rows, at least {minimum}"),
+		)
+
+	def _whole(self, section: str, key: str, default: int, minimum: int, message: str) -> int:
 		value = self.document.get(section, {}).get(key, default)
-		if (isinstance(value, bool)) or (not isinstance(value, int)) or (value < MINIMUM_TABLE_ROWS):
-			raise self.error(
-				_("key {section}.{key}: “{value}” is not a whole number of rows, at least {minimum}").format(
-					section=section, key=key, value=value, minimum=MINIMUM_TABLE_ROWS
-				)
-			)
+		if (isinstance(value, bool)) or (not isinstance(value, int)) or (value < minimum):
+			raise self.error(message.format(section=section, key=key, value=value, minimum=minimum))
 		return value
 
 	def optional_count(self, section: str, key: str) -> float | None:

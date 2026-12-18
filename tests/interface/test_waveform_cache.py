@@ -17,7 +17,7 @@ from pytestqt.qtbot import QtBot
 
 from machincast.interface import preferences
 from machincast.interface.timeline import WaveShape
-from machincast.interface.waveform_cache import WaveformCache, trim_later
+from machincast.interface.waveform_cache import NO_CACHE, WaveformCache, trim_later
 from tests.sounds import SOUND_FILES
 
 scenarios("waveform_cache.feature")
@@ -36,7 +36,7 @@ class Disk(NamedTuple):
 class Trial:
 	directory: Path
 	sound: Path
-	cache: WaveformCache | None = None
+	cache: WaveformCache = NO_CACHE
 	shape: WaveShape | None = None
 	first: WaveShape | None = None
 	started: list[Path] = field(default_factory=list)
@@ -292,11 +292,10 @@ def complete(trial: Trial) -> None:
 
 @then("il n'y a pas de cache des formes d'onde")
 def no_cache() -> None:
-	assert preferences.waveform_cache() is None
+	assert preferences.waveform_cache() is NO_CACHE
 
 
 @then("le cache des formes d'onde est dans « machincast/waveforms » sous ce répertoire")
 def cache_place(trial: Trial) -> None:
 	cache = preferences.waveform_cache()
-	assert cache is not None
 	assert cache.directory == trial.directory / "machincast" / "waveforms"

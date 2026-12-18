@@ -16,7 +16,6 @@ Ce module ne touche ni aux sonores, ni à la base, ni aux droits : il n'écrit q
 import contextlib
 import hashlib
 import json
-import logging
 import os
 import shutil
 import threading
@@ -27,9 +26,6 @@ from pathlib import Path
 import numpy
 
 from machincast import protection
-from machincast.clock import SystemClock
-
-log = logging.getLogger(__name__)
 
 FREE_SPACE = 0.10
 """La part du disque que le cache laisse toujours libre."""
@@ -70,33 +66,33 @@ class WaveformCache:
 		return self.directory / digest[:2] / digest[2:4] / f"{digest}.npz"
 
 	def load(self, sound: Path, step: float, tint: Sequence[Sequence[float]] | None) -> Measures | None:
-		"""Les mesures gardées du sonore, ou None : sans entrée, ou périmée (supprimée alors) ou illisible."""
+		"""Les mesures gardées du sonore, ou None : sans entrée, périmée ou illisible (supprimée alors)."""
 		entry = self.entry(sound)
 		try:
-			expected = _meta(sound, step, tint)
 			with numpy.load(entry, allow_pickle=False) as stored:
-				if json.loads(str(stored["meta"])) != expected:
+				if json.loads(str(stored["meta"])) != _meta(sound, step, tint):
 					raise ValueError("périmée")
 				peaks, means, bands = stored["peaks"], stored["means"], stored["bands"]
-			measures = Measures((peaks / LEVELS).tolist(), (means / LEVELS).tolist(), _lines(bands))
-			now = SystemClock().now().timestamp()
-			os.utime(entry, (now, now))
-		except (FileNotFoundError, NotADirectoryError):
-			return None
+			# Lue : sa date passe à maintenant, elle partira la dernière.
+			os.utime(entry, None)
 		except (OSError, ValueError, KeyError, EOFError):
-			# Périmée, illisible ou à demi écrite : elle ne servira plus.
 			with contextlib.suppress(OSError):
 				# fichier de MachinCast : une entrée de son cache des formes d'onde, périmée ou illisible.
 				entry.unlink(missing_ok=True)
 			return None
-		return measures
+		return Measures(
+			(peaks / LEVELS).tolist(), (means / LEVELS).tolist(), [tuple(map(float, line)) for line in bands]
+		)
 
 	def store(self, sound: Path, step: float, tint: Sequence[Sequence[float]] | None, measures: Measures) -> None:
 		"""Garde les mesures du sonore ; sans espace libre à rendre, ou sans droit d'écriture, rien."""
-		try:
-			if (self._short_of_space()) and (self.trim()):
+		if not measures.peaks:
+			return
+		with contextlib.suppress(OSError):
+			if (self._free_space() < self.free) and (self.trim()):
 				return
 			entry = self.entry(sound)
+			protection.check_writing(entry)
 			entry.parent.mkdir(parents=True, exist_ok=True)
 			bands = numpy.zeros((0, 0), dtype=numpy.float16)
 			if measures.bands:
@@ -111,15 +107,18 @@ class WaveformCache:
 					means=_quantized(measures.means),
 					bands=bands,
 				)
-			protection.check_writing(entry)
 			# fichier de MachinCast : l'entrée de son cache des formes d'onde, posée d'un coup.
 			os.replace(temporary, entry)
-		except OSError as error:
-			log.debug(f"waveform cache not written: {error}")
 
 	def trim(self) -> bool:
 		"""Supprime les entrées les moins récemment lues jusqu'à tenir dans le plafond, avec 10 % d'espace libre ; vrai
-		si l'espace libre manque encore, faute d'entrée à supprimer."""
+		si l'espace libre manque encore, faute d'entrée à supprimer. Ne lève rien : un cache qu'on ne peut pas élaguer
+		ne gêne pas."""
+		with contextlib.suppress(OSError):
+			return self._trim()
+		return False
+
+	def _trim(self) -> bool:
 		entries = []
 		for found in self.directory.rglob("*.npz"):
 			with contextlib.suppress(OSError):
@@ -146,46 +145,41 @@ class WaveformCache:
 		usage = shutil.disk_usage(place)
 		return usage.free / usage.total
 
-	def _short_of_space(self) -> bool:
-		try:
-			return self._free_space() < self.free
-		except OSError:
-			return False
+
+class NoCache(WaveformCache):
+	"""Pas de cache : un plafond de 0 Mo, ou un fichier de durée inconnue."""
+
+	def __init__(self) -> None:
+		super().__init__(Path(), 0)
+
+	def load(self, sound: Path, step: float, tint: Sequence[Sequence[float]] | None) -> Measures | None:
+		return None
+
+	def store(self, sound: Path, step: float, tint: Sequence[Sequence[float]] | None, measures: Measures) -> None:
+		return None
+
+	def trim(self) -> bool:
+		return False
 
 
-def trim_later(cache: WaveformCache | None) -> None:
+NO_CACHE = NoCache()
+
+
+def trim_later(cache: WaveformCache) -> None:
 	"""Élague en tâche de fond, sans attendre : un répertoire de cache de milliers d'entrées se parcourt lentement."""
-	if cache is not None:
-		threading.Thread(target=_trim_quietly, args=(cache,), name="cache des formes d'onde", daemon=True).start()
-
-
-def _trim_quietly(cache: WaveformCache) -> None:
-	try:
-		cache.trim()
-	except OSError as error:
-		log.debug(f"waveform cache not trimmed: {error}")
+	threading.Thread(target=cache.trim, name="cache des formes d'onde", daemon=True).start()
 
 
 def _meta(sound: Path, step: float, tint: Sequence[Sequence[float]] | None) -> dict[str, object]:
 	"""Ce dont une entrée dépend : le fichier tel qu'il est, le pas de mesure, la définition de la teinte."""
 	status = sound.stat()
-	bands = None
-	if tint is not None:
-		bands = [list(band) for band in tint]
 	return {
 		"version": VERSION,
 		"size": status.st_size,
 		"modified": status.st_mtime_ns,
 		"step": step,
-		"tint": bands,
+		"tint": [list(band) for band in (tint or ())],
 	}
-
-
-def _lines(bands: numpy.ndarray) -> list[tuple[float, ...]]:
-	lines = []
-	for line in bands:
-		lines.append(tuple(float(level) for level in line))
-	return lines
 
 
 def _quantized(levels: list[float]) -> numpy.ndarray:

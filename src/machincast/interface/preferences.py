@@ -83,7 +83,7 @@ from machincast.interface.power_save_switch import PowerSaveSwitch
 from machincast.interface.sound_cards import SoundCards
 from machincast.interface.timeline import Plan, Timeline, demonstration_shape
 from machincast.interface.ui.preferences import Ui_PreferencesWindow
-from machincast.interface.waveform_cache import WaveformCache, default_directory
+from machincast.interface.waveform_cache import NO_CACHE, WaveformCache, default_directory
 from machincast.interface.week_page import WeekPage
 from machincast.protection import check_writing
 from machincast.service import ABSENT, ServiceState
@@ -267,11 +267,11 @@ def define_table_rows(rows: int) -> None:
 	_table_rows = rows
 
 
-def waveform_cache() -> WaveformCache | None:
-	"""Le cache disque des formes d'onde de la session, dans celui de l'utilisateur ; None : un plafond de 0 Mo
+def waveform_cache() -> WaveformCache:
+	"""Le cache disque des formes d'onde de la session, dans celui de l'utilisateur ; aucun avec un plafond de 0 Mo
 	(https://github.com/dascritch/machincast/issues/945)."""
 	if _waveform_cache <= 0:
-		return None
+		return NO_CACHE
 	return WaveformCache(default_directory(), _waveform_cache)
 
 
