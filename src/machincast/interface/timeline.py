@@ -68,6 +68,7 @@ from machincast.shared.fades import (  # noqa: E402
 	chosen,
 	crossfade,
 	envelope,
+	points,
 	put,
 )
 
@@ -98,7 +99,20 @@ COUNTER_RUN = cartouche.COUNTER_RUN
 COUNTER_SCALE = cartouche.COUNTER_SCALE
 SLIDER_SOCKET_JACK = 6
 """Points de part et d'autre d'un curseur où la souris le prend."""
-SLIDER_NAMES = {"start": _("Start"), "end": _("End")}
+SLIDER_NAMES = {
+	"start": _("Start"),
+	"end": _("End"),
+	"fade_in": _("Fade-in end"),
+	"fade_out": _("Fade-out start"),
+}
+LEFT_NAMES = ("end", "fade_in")
+BRACKET_NAMES = ("start", "end")
+"""Les bornes de la lecture se dessinent en grands crochets rouges, pour les distinguer des curseurs des fades."""
+BRACKET_COLOUR = QColor("#d32f2f")
+BRACKET_ARM = 9.0
+"""La longueur des branches d'un crochet, en pixels."""
+BRACKET_WIDTH = 3.0
+"""Les curseurs dont le nom se lit à gauche du trait."""
 """Points autour du texte de la légende, sur son fond."""
 Hatching = Literal["full", "pale", "none"]
 
@@ -164,6 +178,11 @@ class Plan:
 	"""Le silence du début est réglé à la main : la lecture ne s'étend pas dedans."""
 	manual_end: bool = False
 	"""Le silence de la fin est réglé à la main, de même."""
+	entry_point: float | None = None
+	"""Le point propre du fade-in, depuis le début du fichier ; None : le début détecté
+	(https://github.com/dascritch/machincast/issues/823)."""
+	output_point: float | None = None
+	"""Le point propre du fade-out, depuis la fin du fichier ; None : la fin détectée."""
 
 	def placement(self) -> Placement:
 		"""La lecture et ses fondus, comme la diffusion les place (machincast.shared.fades.put) : autour des
@@ -182,6 +201,7 @@ class Plan:
 			last_peak=_duration(self.last_peak),
 			manual_start=self.manual_start,
 			manual_end=self.manual_end,
+			own_points=(_duration(self.entry_point), _duration(self.output_point)),
 		)
 
 	def trims(self) -> bool:
@@ -367,6 +387,7 @@ def sound_plan(
 		return value.total_seconds()
 
 	start, end = bank
+	own = points(properties[0])
 	peaks = limited(
 		*properties,
 		defects.peak_limit,
@@ -389,6 +410,8 @@ def sound_plan(
 		last_peak=optional(peaks.last),
 		manual_start=manual[0],
 		manual_end=manual[1],
+		entry_point=optional(own[0]),
+		output_point=optional(own[1]),
 	)
 
 
@@ -735,7 +758,7 @@ class Timeline(QWidget):
 		bottom, top = 0.0, self.extent()
 		if name == "start":
 			top = min(top, self.sliders.get("end", top))
-		else:
+		if name == "end":
 			bottom = max(bottom, self.sliders.get("start", bottom))
 		return max(bottom, min(top, position))
 
@@ -1080,19 +1103,37 @@ class Timeline(QWidget):
 		"""Chaque curseur : un trait pointillé, une poignée en bas, et son nom, vers l'intérieur de la partie jouée."""
 		for name, position in self.sliders.items():
 			x = self.seconds_to_x(position)
-			painter.setPen(QPen(colour, 2, Qt.PenStyle.DashLine))
-			painter.drawLine(QPointF(x, 0), QPointF(x, self.height()))
-			painter.setPen(Qt.PenStyle.NoPen)
-			painter.setBrush(colour)
 			bottom = float(self.height())
-			painter.drawRect(QRectF(x - SLIDER_SOCKET_JACK / 2, bottom - 10, SLIDER_SOCKET_JACK, 10))
+			tint = colour
+			if name in BRACKET_NAMES:
+				tint = BRACKET_COLOUR
+				self._draw_bracket(painter, x, left=name in LEFT_NAMES)
+			else:
+				painter.setPen(QPen(colour, 2, Qt.PenStyle.DashLine))
+				painter.drawLine(QPointF(x, 0), QPointF(x, bottom))
+				painter.setPen(Qt.PenStyle.NoPen)
+				painter.setBrush(colour)
+				painter.drawRect(QRectF(x - SLIDER_SOCKET_JACK / 2, bottom - 10, SLIDER_SOCKET_JACK, 10))
 			text = SLIDER_NAMES[name]
 			width = self.fontMetrics().horizontalAdvance(text)
 			left = x + 4
-			if name == "end":
+			if name in LEFT_NAMES:
 				left = x - 4 - width
-			painter.setPen(colour)
+			painter.setPen(tint)
 			painter.drawText(QPointF(left, bottom - 14), text)
+
+	def _draw_bracket(self, painter: QPainter, x: float, *, left: bool) -> None:
+		"""Une borne de la lecture : un grand crochet rouge, « ] » pour la fin et « [ » pour le début, dont les
+		branches se tournent vers la partie jouée."""
+		height = float(self.height())
+		inward = BRACKET_ARM
+		if left:
+			inward = -BRACKET_ARM
+		painter.setPen(QPen(BRACKET_COLOUR, BRACKET_WIDTH, Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap))
+		painter.setBrush(Qt.BrushStyle.NoBrush)
+		painter.drawPolyline(
+			QPolygonF([QPointF(x + inward, 1), QPointF(x, 1), QPointF(x, height - 1), QPointF(x + inward, height - 1)])
+		)
 
 	def _draw_head(self, painter: QPainter, colour: QColor) -> None:
 		if self.head is None:

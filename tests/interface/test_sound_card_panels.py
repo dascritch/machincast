@@ -158,7 +158,9 @@ def detected_start(interface: Context, seconds: str) -> None:
 	ui.detected_start.setValue(float(seconds.replace(",", ".")))
 
 
-@when(parsers.re(r"je (?P<gesture>coche|décoche) « Jouer sans les silences détectés » dans la fiche"))
+@when(
+	parsers.re(r"je (?P<gesture>coche|décoche) « Toujours jouer sans les silences en début et en fin » dans la fiche")
+)
 def play_without_silences(interface: Context, gesture: str) -> None:
 	card(interface).ui.detection_silences.setChecked(gesture == "coche")
 

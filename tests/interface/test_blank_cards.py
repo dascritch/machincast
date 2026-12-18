@@ -37,7 +37,7 @@ FIELDS = {
 	"Banque : Détection de silence": "bank_silence_detection",
 	"Banque : Durée minimale des sonores": "bank_minimum_duration",
 	"Banque : Durée maximale des sonores": "bank_maximum_duration",
-	"Sonore : Jouer sans les silences détectés": "sound_silence_detection",
+	"Sonore : Toujours jouer sans les silences en début et en fin": "sound_silence_detection",
 	"Sonore : Crossfade de début": "start_crossfade",
 	"Sonore : Crossfade de fin": "end_crossfade",
 }

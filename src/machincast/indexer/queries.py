@@ -91,7 +91,7 @@ def known_file(connection: Connection, location: str, bank: int) -> TupleRow | N
 
 
 def insert_file(connection: Connection, location: str, state: str, bank: int, *, blank: BlankCards) -> TupleRow | None:
-	"""Un nouveau sonore pour ce fichier, aux réglages des fiches vierges (« Jouer sans les silences détectés » et
+	"""Un nouveau sonore pour ce fichier, aux réglages des fiches vierges (« Toujours jouer sans les silences en début et en fin » et
 	crossfades, https://github.com/dascritch/machincast/issues/667) ; son identifiant, et s'il attend sa vérification :
 	la banque a des durées."""
 	return connection.execute(

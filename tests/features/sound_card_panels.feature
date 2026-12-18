@@ -71,7 +71,7 @@ Fonctionnalité: Encarts dépliables et vérification complète dans la fiche d'
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche du sonore « Neige »
 		Alors l'encart « Diffusion » a les champs « Artiste et titre », « Diffusion à partir du », « Diffusion jusqu'au », « Maximum de lectures »
-		Et l'encart « Enchainement » a les champs « Jouer sans les silences détectés », « Début détecté », « Fin détectée », « Crossfade de début », « Crossfade de fin », « Seuil de crête propre », « Le fade-in, au début détecté », « Le fade-out, à la fin détectée »
+		Et l'encart « Enchainement » a les champs « Toujours jouer sans les silences en début et en fin », « Début détecté », « Fin détectée », « Crossfade de début », « Crossfade de fin », « Seuil de crête propre », « Le fade-in, au début détecté », « Le fade-out, à la fin détectée »
 
 	Scénario: Un crossfade se règle d'un curseur, de 0 à la durée maximale des préférences, à leur pas
 		Étant donné les crossfades des préférences au dixième de seconde, jusqu'à 10 secondes
@@ -117,9 +117,9 @@ Fonctionnalité: Encarts dépliables et vérification complète dans la fiche d'
 		Et je coche le crossfade de fin de la fiche, et pousse son curseur de 12 crans
 		Alors la frise de la fiche montre un crossfade de fin de 1,2 seconde
 		Quand je coche le début détecté de la fiche, à 0,3 seconde
-		Et je coche « Jouer sans les silences détectés » dans la fiche
+		Et je coche « Toujours jouer sans les silences en début et en fin » dans la fiche
 		Alors la frise de la fiche montre un crossfade de fin de 1,2 seconde, un silence de 0,3 seconde au début, retiré à l'antenne
-		Quand je décoche « Jouer sans les silences détectés » dans la fiche
+		Quand je décoche « Toujours jouer sans les silences en début et en fin » dans la fiche
 		Alors la frise de la fiche montre les silences joués
 
 	Scénario: La position du fade-in et du fade-out d'un sonore se règle dans sa fiche, part dans ses propriétés, et la frise la suit
