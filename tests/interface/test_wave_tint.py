@@ -13,6 +13,7 @@ from pytest_bdd import given, parsers, scenarios, then
 
 from machincast import plugins
 from machincast.interface.wave_tint import POINT, WaveTint
+from tests.timeline_drawing import drawn_image
 from tests.wave_tint_steps import HEIGHT, Trial, timeline_of
 
 scenarios("wave_tint.feature")
@@ -81,7 +82,7 @@ def no_band(trial: Trial) -> None:
 
 @then(parsers.parse("dessinée sur une frise de {width:d} points, la forme d'onde reste grise"))
 def grey(trial: Trial, width: int) -> None:
-	image = timeline_of(trial, width, 1.0).grab().toImage()
+	image = drawn_image(timeline_of(trial, width, 1.0))
 	colour = image.pixelColor(width // 6, HEIGHT // 2)
 	spread = max(colour.red(), colour.green(), colour.blue()) - min(colour.red(), colour.green(), colour.blue())
 	assert spread <= 3, colour

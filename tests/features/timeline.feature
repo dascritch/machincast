@@ -173,6 +173,14 @@ Fonctionnalité: Frise de la pré-écoute d'un fichier
 		Alors la relève rend la main en moins d'une seconde, avec des mesures lues
 		Et la relève suivante lit d'autres mesures
 
+	Scénario: La forme d'onde se dessine dans un fil de travail : la peinture de la frise n'attend jamais son dessin
+		https://github.com/dascritch/machincast/issues/949 : sur un fichier de plus d'une heure, le calcul des colonnes,
+		de la teinte et le tracé figeaient l'interface ; la peinture ne fait plus que recopier l'image déjà dessinée.
+		Étant donné la forme d'onde du fichier de test « silences.flac », de 2 secondes, en cours de calcul
+		Et la forme d'onde est bientôt complète
+		Alors la frise dont le dessin de la forme d'onde est bloqué se peint tout de suite, et le dessin ne se fait pas dans le fil de l'interface
+		Et le dessin débloqué arrive, et la frise le montre
+
 	Scénario: Une mesure de plus ne redessine que le morceau de colonnes qu'elle touche, pour le même dessin
 		https://github.com/dascritch/machincast/issues/943 : à chaque relève du calcul, la frise redessinait
 		toute la forme d'onde, de plus en plus longue.

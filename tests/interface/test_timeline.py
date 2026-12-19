@@ -5,6 +5,7 @@ d'onde, un fichier de test décodé par GStreamer. Ses positions demandées sont
 """
 
 import re
+import threading
 import time
 from dataclasses import dataclass, field
 from datetime import timedelta
@@ -17,9 +18,11 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast.configuration import Crossfades
+from machincast.interface import timeline as timeline_module
 from machincast.interface.timeline import Gst, Plan, Timeline, WaveShape, sound_plan
 from tests.categories import HATCHINGS
 from tests.sounds import SOUND_FILES
+from tests.timeline_drawing import drawn_image, settle
 
 scenarios("timeline.feature")
 
@@ -349,7 +352,7 @@ def drawn_mean(trial: Trial) -> None:
 	timeline.resize(400, 100)
 	timeline.display(None, 2.0)
 	timeline.show_shape(trial.shape)
-	image = timeline.grab().toImage()
+	image = drawn_image(timeline)
 	background = image.pixelColor(200, 3).lightness()
 	mean = image.pixelColor(200, 50).lightness()
 	# La crête monte à mi-hauteur au-dessus du milieu (0,5 de 48 points), le niveau moyen à 0,35.
@@ -420,9 +423,9 @@ def same(trial: Trial) -> None:
 		2.0,
 	)
 	timeline.show_shape(trial.shape)
-	active = timeline.grab().toImage()
+	active = drawn_image(timeline)
 	timeline.setEnabled(False)
-	inactive = timeline.grab().toImage()
+	inactive = drawn_image(timeline)
 	assert active == inactive
 
 
@@ -450,13 +453,13 @@ def centred_legend(trial: Trial) -> None:
 def _count_renders(timeline: Timeline, monkeypatch: pytest.MonkeyPatch) -> list[int]:
 	"""Les dessins de la forme d'onde, que chaque peinture ne refait qu'à besoin."""
 	renders: list[int] = []
-	true_render = timeline._draw_chunk
+	true_render = timeline_module.draw_chunk
 
 	def render(*args: object) -> object:
 		renders.append(1)
 		return true_render(*args)  # type: ignore[arg-type]
 
-	monkeypatch.setattr(timeline, "_draw_chunk", render)
+	monkeypatch.setattr(timeline_module, "draw_chunk", render)
 	return renders
 
 
@@ -469,11 +472,11 @@ def drawn_once(trial: Trial, monkeypatch: pytest.MonkeyPatch) -> None:
 	timeline.show_shape(trial.shape)
 	trial.timeline = timeline
 	renders = _count_renders(timeline, monkeypatch)
-	timeline.grab()
+	settle(timeline)
 	timeline.put_head(0.5)
-	timeline.grab()
+	settle(timeline)
 	timeline.put_head(1.0)
-	timeline.grab()
+	settle(timeline)
 	assert renders == [1]
 
 
@@ -482,8 +485,8 @@ def drawn_again(trial: Trial, monkeypatch: pytest.MonkeyPatch) -> None:
 	timeline = trial.the_timeline()
 	renders = _count_renders(timeline, monkeypatch)
 	timeline.resize(300, 40)
-	timeline.grab()
-	timeline.grab()
+	settle(timeline)
+	settle(timeline)
 	assert renders == [1]
 
 
@@ -499,23 +502,23 @@ def drawn_in_chunks(trial: Trial, monkeypatch: pytest.MonkeyPatch) -> None:
 	whole.resize(400, 40)
 	whole.display(None, 2.0)
 	whole.show_shape(shape)
-	expected = whole.grab().toImage()
+	expected = drawn_image(whole)
 	chunked = Timeline(trial.parent)
 	chunked.resize(400, 40)
 	chunked.display(None, 2.0)
 	shape.peaks, shape.means = peaks[: len(peaks) // 2], means[: len(means) // 2]
 	chunked.show_shape(shape)
-	chunked.grab()
+	settle(chunked)
 	firsts: list[int] = []
-	true_draw = chunked._draw_chunk
+	true_draw = timeline_module.draw_chunk
 
-	def draw(image: object, colour: object, first: int) -> int:
-		firsts.append(first)
-		return true_draw(image, colour, first)  # type: ignore[arg-type]
+	def draw(drawing: timeline_module.Drawing) -> timeline_module.Drawn:
+		firsts.append(drawing.first)
+		return true_draw(drawing)
 
-	monkeypatch.setattr(chunked, "_draw_chunk", draw)
+	monkeypatch.setattr(timeline_module, "draw_chunk", draw)
 	shape.peaks, shape.means = peaks, means
-	image = chunked.grab().toImage()
+	image = drawn_image(chunked)
 	assert len(firsts) == 1
 	assert firsts[0] >= 150, firsts
 	assert image == expected
@@ -583,3 +586,48 @@ def read_off_goes_on(trial: Trial) -> None:
 	assert trial.shape is not None
 	assert trial.shape.read_off()
 	assert len(trial.shape.peaks) > trial.measured[1]
+
+
+@then(
+	"la frise dont le dessin de la forme d'onde est bloqué se peint tout de suite, et le dessin ne se fait pas dans le"
+	" fil de l'interface"
+)
+def painted_while_drawing(trial: Trial, monkeypatch: pytest.MonkeyPatch) -> None:
+	assert trial.shape is not None
+	release = threading.Event()
+	threads: list[int] = []
+	true_draw = timeline_module.draw_chunk
+
+	def blocked(drawing: timeline_module.Drawing) -> timeline_module.Drawn:
+		threads.append(threading.get_ident())
+		release.wait(timeout=10)
+		return true_draw(drawing)
+
+	monkeypatch.setattr(timeline_module, "draw_chunk", blocked)
+	timeline = Timeline(trial.parent)
+	timeline.resize(400, 100)
+	timeline.display(None, 2.0)
+	timeline.show_shape(trial.shape)
+	trial.timeline = timeline
+	began = time.monotonic()
+	timeline.grab()
+	timeline.grab()
+	took = time.monotonic() - began
+	try:
+		assert took < 1.0, took
+		assert timeline.is_drawing()
+		limit = time.monotonic() + 5.0
+		while (not threads) and (time.monotonic() < limit):
+			time.sleep(0.005)
+	finally:
+		release.set()
+	assert threads
+	assert threading.get_ident() not in threads
+
+
+@then("le dessin débloqué arrive, et la frise le montre")
+def drawn_after_release(trial: Trial) -> None:
+	timeline = trial.the_timeline()
+	image = drawn_image(timeline)
+	assert not timeline.is_drawing()
+	assert image.pixelColor(200, 50).lightness() < image.pixelColor(200, 3).lightness()
