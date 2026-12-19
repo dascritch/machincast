@@ -164,6 +164,13 @@ def asked_again(trial: Trial) -> None:
 	trial.shape = _shape(trial, 2.0)
 
 
+@when("la forme d'onde du même fichier est redemandée avec ce cache, sans durée")
+def asked_again_without_duration(trial: Trial, qtbot: QtBot) -> None:
+	trial.shape = WaveShape(trial.sound, None, cache=trial.cache)
+	trial.shape.start()
+	_finish(qtbot, trial.shape)
+
+
 @when(
 	parsers.parse(
 		"la forme d'onde du même fichier est redemandée avec ce cache, pour une durée de {duration:d} secondes"
@@ -299,3 +306,13 @@ def no_cache() -> None:
 def cache_place(trial: Trial) -> None:
 	cache = preferences.waveform_cache()
 	assert cache.directory == trial.directory / "machincast" / "waveforms"
+
+
+@then("elle a lu la durée dans le fichier, et repris les mesures du décodage sans les mesurer")
+def read_duration_and_restored(trial: Trial) -> None:
+	assert (trial.shape is not None) and (trial.first is not None)
+	assert trial.shape.duration is not None
+	assert abs(trial.shape.duration - 2.0) < 0.1, trial.shape.duration
+	assert trial.shape.step == trial.first.step
+	assert len(trial.shape.peaks) == len(trial.first.peaks)
+	assert trial.shape._pipeline is None

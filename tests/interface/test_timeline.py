@@ -19,7 +19,7 @@ from pytestqt.qtbot import QtBot
 
 from machincast.configuration import Crossfades
 from machincast.interface import timeline as timeline_module
-from machincast.interface.timeline import Gst, Plan, Timeline, WaveShape, sound_plan
+from machincast.interface.timeline import STEP_WITHOUT_DURATION, Gst, Plan, Timeline, WaveShape, sound_plan
 from tests.categories import HATCHINGS
 from tests.sounds import SOUND_FILES
 from tests.timeline_drawing import drawn_image, settle
@@ -631,3 +631,30 @@ def drawn_after_release(trial: Trial) -> None:
 	image = drawn_image(timeline)
 	assert not timeline.is_drawing()
 	assert image.pixelColor(200, 50).lightness() < image.pixelColor(200, 3).lightness()
+
+
+@then("la forme d'onde a lu la durée de 2 secondes dans le fichier, et a mesuré au pas que cette durée donne")
+def duration_read(trial: Trial) -> None:
+	shape = trial.shape
+	assert shape is not None
+	assert shape.duration is not None
+	assert abs(shape.duration - 2.0) < 0.1, shape.duration
+	assert shape.step != STEP_WITHOUT_DURATION, shape.step
+	assert abs(len(shape.peaks) - 2.0 / shape.step) <= 10, len(shape.peaks)
+
+
+@then(
+	"la frise de cette forme d'onde, sans durée donnée, garde la proportion de ce qui est mesuré : à la moitié des"
+	" mesures, la moitié de sa largeur"
+)
+def proportion_kept(trial: Trial) -> None:
+	shape = trial.shape
+	assert shape is not None
+	whole = list(shape.peaks)
+	timeline = Timeline(trial.parent)
+	timeline.resize(400, 40)
+	timeline.display(None, None)
+	shape.peaks, shape.means = whole[: len(whole) // 2], shape.means[: len(whole) // 2]
+	timeline.show_shape(shape)
+	expected = len(shape.peaks) * shape.step / 2.0 * 400
+	assert abs(len(timeline.columns()) - expected) <= 2, (len(timeline.columns()), expected)
