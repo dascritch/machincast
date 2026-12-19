@@ -35,7 +35,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 import gi
 
@@ -94,6 +94,8 @@ READ_BUDGET = 0.02
 KEPT_IMAGES = 4
 """Images de formes d'onde finies que les frises se passent : celle du sonore qui passe de « prochain » à « en cours »
 sur l'onglet Antenne n'est pas redessinée (https://github.com/dascritch/machincast/issues/957)."""
+STRETCHABLE_WIDTH = 10
+"""Points d'écart de largeur au plus, entre deux frises, pour qu'une image déjà dessinée soit étirée plutôt que redessinée."""
 REFRESH_EVERY = 60.0
 """Secondes de sonore que la forme d'onde mesure entre deux rafraîchissements de la frise pendant son calcul : environ
 60 pour un sonore d'une heure (https://github.com/dascritch/machincast/issues/953)."""
@@ -1291,13 +1293,30 @@ class Timeline(QWidget):
 		return self._shape_cache[1]
 
 	def _take_kept(self, key: tuple[object, ...]) -> None:
-		"""Une image finie, que l'autre frise a déjà dessinée à cette taille, couleur et durée, est reprise telle quelle
-		(https://github.com/dascritch/machincast/issues/957)."""
-		kept = KEPT.get(key)
-		if kept is not None:
-			KEPT.move_to_end(key)
-			self._shape_cache = (key, kept[0])
-			self._shape_drawn = (kept[1], kept[2])
+		"""Une image finie, que l'autre frise a déjà dessinée à cette taille, couleur et durée, est reprise telle
+		quelle ; à quelques points de largeur près, elle est étirée plutôt que redessinée, comme entre les deux frises
+		d'une fenêtre de largeur impaire (https://github.com/dascritch/machincast/issues/957)."""
+		near = [
+			other
+			for other in KEPT
+			if (other[0] is key[0])
+			and (other[2:] == key[2:])
+			and (abs(cast(int, other[1]) - self.width()) <= STRETCHABLE_WIDTH)
+		]
+		if not near:
+			return
+		kept = KEPT[near[0]]
+		KEPT.move_to_end(near[0])
+		image = kept[0]
+		if near[0] != key:
+			image = image.scaled(
+				self.size() * self.devicePixelRatioF(),
+				Qt.AspectRatioMode.IgnoreAspectRatio,
+				Qt.TransformationMode.SmoothTransformation,
+			)
+			image.setDevicePixelRatio(self.devicePixelRatioF())
+		self._shape_cache = (key, image)
+		self._shape_drawn = (kept[1], kept[2])
 
 	def _ask_drawing(self, key: tuple[object, ...], colour: QColor) -> None:
 		"""Lance le dessin de ce qui manque, si aucun n'est en cours : les mesures arrivées entre-temps attendent

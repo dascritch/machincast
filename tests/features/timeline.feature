@@ -227,6 +227,13 @@ Fonctionnalité: Frise de la pré-écoute d'un fichier
 		Et la forme d'onde est bientôt complète
 		Alors la forme d'onde, dessinée sur une frise puis montrée sur une autre de même taille, n'est dessinée qu'une fois
 
+	Scénario: Une forme d'onde finie, déjà dessinée sur une frise, s'étire sur une autre frise de moins de 10 points d'écart
+		https://github.com/dascritch/machincast/issues/957 : les deux frises de l'onglet Antenne ne diffèrent parfois que d'un point (largeur de fenêtre impaire) : l'image est étirée, pas redessinée.
+		Étant donné la forme d'onde du fichier de test « silences.flac », de 2 secondes, en cours de calcul
+		Et la forme d'onde est bientôt complète
+		Alors la forme d'onde dessinée sur une frise de 400 points s'étire, sans nouveau dessin, sur une frise de 405 points
+		Et la forme d'onde dessinée sur une frise de 400 points est redessinée sur une frise de 420 points
+
 	Scénario: Un fichier illisible n'a pas de forme d'onde, et la frise le dit
 		Étant donné la forme d'onde d'un fichier qui n'est pas un sonore, en cours de calcul
 		Alors la forme d'onde est bientôt indisponible

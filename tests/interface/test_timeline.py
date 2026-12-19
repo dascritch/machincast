@@ -738,3 +738,43 @@ def drawn_once_for_two(trial: Trial, monkeypatch: pytest.MonkeyPatch) -> None:
 	assert not second.is_drawing()
 	assert renders == [1]
 	assert second.grab().toImage() == expected
+
+
+def _shown_on_another(
+	trial: Trial, monkeypatch: pytest.MonkeyPatch, first_width: int, second_width: int
+) -> tuple[Timeline, list[int]]:
+	"""La forme d'onde, dessinée sur une frise, puis montrée sur une autre d'une autre largeur."""
+	assert trial.shape is not None
+	first, second = Timeline(trial.parent), Timeline(trial.parent)
+	first.resize(first_width, 40)
+	second.resize(second_width, 40)
+	for timeline in (first, second):
+		timeline.display(None, 2.0)
+	first.show_shape(trial.shape)
+	renders = _count_renders(first, monkeypatch)
+	drawn_image(first)
+	second.show_shape(trial.shape)
+	second.grab()
+	return second, renders
+
+
+@then(
+	parsers.parse(
+		"la forme d'onde dessinée sur une frise de {first:d} points s'étire, sans nouveau dessin, sur une frise de {second:d} points"
+	)
+)
+def stretched_on_another(trial: Trial, monkeypatch: pytest.MonkeyPatch, first: int, second: int) -> None:
+	other, renders = _shown_on_another(trial, monkeypatch, first, second)
+	assert not other.is_drawing()
+	assert renders == [1]
+	assert other.grab().toImage().width() == second
+
+
+@then(
+	parsers.parse(
+		"la forme d'onde dessinée sur une frise de {first:d} points est redessinée sur une frise de {second:d} points"
+	)
+)
+def drawn_again_on_another(trial: Trial, monkeypatch: pytest.MonkeyPatch, first: int, second: int) -> None:
+	other, renders = _shown_on_another(trial, monkeypatch, first, second)
+	assert other.is_drawing()
