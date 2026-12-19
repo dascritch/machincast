@@ -951,7 +951,10 @@ def produce(directory: Path) -> dict[str, Path]:
 		timelines = (window.home.ongoing_timeline, window.home.next_timeline)
 
 		def drawn() -> bool:
-			return all((timeline.shape is not None) and (timeline.shape.finished) for timeline in timelines)
+			return all(
+				(timeline.shape is not None) and (timeline.shape.finished) and (not timeline.is_drawing())
+				for timeline in timelines
+			)
 
 		wait(drawn)
 		take("accueil", window)
@@ -1033,7 +1036,7 @@ def produce(directory: Path) -> dict[str, Path]:
 		preview.show()
 		take("preecoute", preview)
 		preview.preview(demonstration.sounds["respiration"])
-		wait(lambda: (preview.shape is not None) and (preview.shape.finished))
+		wait(lambda: (preview.shape is not None) and (preview.shape.finished) and (not preview.timeline.is_drawing()))
 		preview.player.read()
 		preview.player.put_to(14.2)
 		preview.player.pause()

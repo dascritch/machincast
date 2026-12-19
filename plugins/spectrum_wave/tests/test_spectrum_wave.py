@@ -12,6 +12,7 @@ import machincast_spectrum_wave
 from PySide6.QtGui import QColor
 from pytest_bdd import given, parsers, scenarios, then, when
 from tests.sounds import generate_tones
+from tests.timeline_drawing import drawn_image
 from tests.wave_tint_steps import HEIGHT, Trial, dominant, timeline_of
 
 from conftest import PLUGIN
@@ -121,5 +122,5 @@ def mixed_shape(trial: Trial) -> None:
 @then(parsers.parse("dessinée sur une frise de {width:d} points, la forme d'onde est jaune"))
 def yellow(trial: Trial, width: int) -> None:
 	timeline = timeline_of(trial, width, 1.0)
-	image = timeline.grab().toImage()
+	image = drawn_image(timeline)
 	assert dominant(image.pixelColor(round(timeline.seconds_to_x(0.5)), HEIGHT // 2)) == "jaune"

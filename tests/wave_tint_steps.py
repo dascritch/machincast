@@ -15,6 +15,7 @@ from pytestqt.qtbot import QtBot
 
 from machincast.interface.timeline import Timeline, WaveShape
 from tests.sounds import generate_tones
+from tests.timeline_drawing import drawn_image
 
 DELAY = 5000
 """Millisecondes laissées à GStreamer pour ce qui arrive « bientôt »."""
@@ -101,7 +102,7 @@ def full(trial: Trial, qtbot: QtBot) -> None:
 )
 def tinted(trial: Trial, width: int) -> None:
 	timeline = timeline_of(trial, width, 3.0)
-	image = timeline.grab().toImage()
+	image = drawn_image(timeline)
 	seen = []
 	for second in (0.5, 1.5, 2.5):
 		seen.append(dominant(image.pixelColor(round(timeline.seconds_to_x(second)), HEIGHT // 2)))
@@ -113,7 +114,7 @@ def tinted_mean(trial: Trial) -> None:
 	"""Les mêmes opacités que le gris : au milieu, le niveau moyen sur les crêtes ; plus haut, les crêtes seules, plus
 	claires ; au-dessus, le fond."""
 	timeline = timeline_of(trial, 300, 3.0)
-	image = timeline.grab().toImage()
+	image = drawn_image(timeline)
 	x = round(timeline.seconds_to_x(0.5))
 	background = image.pixelColor(x, 3).lightness()
 	mean = image.pixelColor(x, HEIGHT // 2).lightness()

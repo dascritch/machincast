@@ -25,9 +25,11 @@ La frise remplace la barre de position de la pré-écoute d'un fichier. Elle s'�
 """
 
 import dataclasses
+import functools
 import logging
 import math
 import re
+import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import timedelta
@@ -41,7 +43,7 @@ import numpy  # noqa: E402
 import psycopg  # noqa: E402
 from gi.repository import Gst  # noqa: E402
 from psycopg.rows import TupleRow  # noqa: E402
-from PySide6.QtCore import QEvent, QPointF, QRectF, Qt, Signal  # noqa: E402
+from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, Qt, QThreadPool, Signal  # noqa: E402
 from PySide6.QtGui import (  # noqa: E402
 	QBrush,
 	QColor,
@@ -86,6 +88,8 @@ MINIMAL_STEP = 0.01
 """Secondes de la plus courte mesure de la forme d'onde, celle des fichiers courts."""
 STEP_WITHOUT_DURATION = 0.05
 """Secondes d'une mesure, quand la durée du fichier n'est pas connue."""
+READ_BUDGET = 0.02
+"""Secondes que la relève des mesures d'une forme d'onde prend au plus à chaque fois : plus long, l'interface semble figée."""
 SPECTRUM_RATE = 48000
 """Hertz d'échantillonnage où se mesure le spectre : sa moitié, 24 kHz, couvre toutes les bandes demandées."""
 SPECTRUM_BANDS = 385
@@ -537,6 +541,9 @@ class WaveShape:
 		self._level: Gst.Element | None = None
 		self._spectrum: Gst.Element | None = None
 		self._piloted: states.Pilot | None = None
+		self.read_budget = READ_BUDGET
+		"""Secondes qu'une relève lit au plus, ce qui reste attendant la suivante
+		(https://github.com/dascritch/machincast/issues/949)."""
 		self._unread = False
 		"""Des mesures reprises du cache que la prochaine relève annoncera."""
 
@@ -595,7 +602,9 @@ class WaveShape:
 		bus = pipeline.get_bus()
 		assert bus is not None
 		new_list = False
-		while (message := bus.pop()) is not None:
+		deadline = time.perf_counter() + self.read_budget
+		# Le décodage poste des mesures aussi vite qu'on les lit : sans budget, la relève ne finirait qu'avec lui.
+		while (time.perf_counter() < deadline) and ((message := bus.pop()) is not None):
 			if message.type == Gst.MessageType.EOS:
 				self.halt()
 				self.finished = True
@@ -713,6 +722,160 @@ def demonstration_shape(duration: float, start_silence: float, end_silence: floa
 	return shape
 
 
+@dataclass(frozen=True)
+class Drawing:
+	"""Ce qu'il faut pour dessiner des colonnes de la forme d'onde, copié : un fil de travail la dessine sans toucher à
+	la frise ni à la forme d'onde, que l'interface continue de changer (https://github.com/dascritch/machincast/issues/949)."""
+
+	peaks: list[float]
+	means: list[float]
+	bands: list[tuple[float, ...]]
+	tint: wave_tint.WaveTint | None
+	step: float
+	extent: float
+	width: int
+	height: int
+	ratio: float
+	colour: QColor
+	first: int
+	"""La première colonne à dessiner ; 0 : toute la forme d'onde, d'une taille ou d'une couleur nouvelle."""
+
+
+@dataclass(frozen=True)
+class Drawn:
+	"""Les colonnes de first à last, dessinées, dans une image qui ne fait que cette largeur."""
+
+	image: QImage | None
+	first: int
+	last: int
+	failed: bool = False
+	"""La teinte du plugin a échoué : rien n'est dessiné, la forme d'onde redevient grise."""
+
+
+def column_spans(count: int, step: float, extent: float, width: int) -> tuple[numpy.ndarray, numpy.ndarray]:
+	"""Les colonnes de points, de la première à la dernière exclue, que couvre chacune des count mesures : une mesure
+	plus large qu'un point en couvre plusieurs, aucune colonne ne reste vide entre deux mesures."""
+	places = numpy.arange(count + 1) * step / extent * width
+	left = numpy.minimum(width - 1, places[:-1].astype(int))
+	right = numpy.maximum(left + 1, numpy.minimum(width, numpy.ceil(places[1:]))).astype(int)
+	return left, right
+
+
+def covered_columns(count: int, step: float, extent: float, width: int) -> int:
+	"""Le nombre de colonnes que couvrent count mesures."""
+	return min(width, math.ceil(count * step / extent * width))
+
+
+def strongest_columns(measures: list[float], spans: tuple[numpy.ndarray, numpy.ndarray], width: int) -> numpy.ndarray:
+	"""La plus forte des mesures qui tombent dans chaque colonne de points."""
+	left, right = spans
+	levels = numpy.array(measures)
+	heights = numpy.zeros(width)
+	for offset in range(int((right - left).max())):
+		covered = (left + offset) < right
+		numpy.maximum.at(heights, (left + offset)[covered], levels[covered])
+	return heights
+
+
+def tinted_columns(drawing: Drawing, spans: tuple[numpy.ndarray, numpy.ndarray], last: int) -> list[QColor]:
+	"""La couleur de chaque colonne de first à last, que le plugin donne d'après le niveau moyen de chaque bande des
+	mesures qui y tombent (https://github.com/dascritch/machincast/issues/807) ; celle du dessin sans plugin pour les
+	colonnes sans mesure de bande."""
+	assert drawing.tint is not None
+	left, right = spans
+	levels = numpy.array(drawing.bands)
+	sums = numpy.zeros((drawing.width, len(drawing.tint.bands)))
+	measured = numpy.zeros(drawing.width)
+	for offset in range(int((right - left).max())):
+		covered = (left + offset) < right
+		numpy.add.at(sums, (left + offset)[covered], levels[covered])
+		numpy.add.at(measured, (left + offset)[covered], 1)
+	colours: list[QColor] = []
+	for column in range(drawing.first, last):
+		colour = drawing.colour
+		if measured[column] > 0:
+			colour = drawing.tint.colour((sums[column] / measured[column]).tolist(), drawing.colour)
+		colours.append(colour)
+	return colours
+
+
+def draw_chunk(drawing: Drawing) -> Drawn:
+	"""Dessine la forme d'onde de drawing.first à la dernière colonne mesurée, dans une image à elle ; se lance dans un fil
+	de travail, sans rien toucher d'autre que drawing (https://github.com/dascritch/machincast/issues/949)."""
+	count = len(drawing.peaks)
+	width, step, extent = drawing.width, drawing.step, drawing.extent
+	spans = column_spans(count, step, extent, width)
+	last = covered_columns(count, step, extent, width)
+	tints: list[QColor] = []
+	if (drawing.tint is not None) and (drawing.bands):
+		# Les bandes de la teinte arrivent à part des crêtes : ce qui n'est pas encore teinté se dessine au prochain.
+		last = min(last, covered_columns(len(drawing.bands), step, extent, width))
+		try:
+			tints = tinted_columns(drawing, column_spans(len(drawing.bands), step, extent, width), last)
+		except Exception:
+			log.exception(_("the tint of the waveform failed: the waveform is drawn in grey"))
+			return Drawn(None, drawing.first, last, failed=True)
+	if last <= drawing.first:
+		return Drawn(None, drawing.first, last)
+	pixels = QImage(
+		round((last - drawing.first) * drawing.ratio),
+		round(drawing.height * drawing.ratio),
+		QImage.Format.Format_ARGB32_Premultiplied,
+	)
+	pixels.setDevicePixelRatio(drawing.ratio)
+	pixels.fill(Qt.GlobalColor.transparent)
+	heights = (strongest_columns(drawing.peaks, spans, width), strongest_columns(drawing.means, spans, width))
+	with QPainter(pixels) as painter:
+		painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+		painter.translate(-drawing.first, 0)
+		draw_shape(painter, drawing, last, heights, tints)
+	return Drawn(pixels, drawing.first, last)
+
+
+def draw_shape(
+	painter: QPainter, drawing: Drawing, last: int, heights: tuple[numpy.ndarray, numpy.ndarray], tints: list[QColor]
+) -> None:
+	"""Les crêtes, pâles, puis par-dessus le niveau moyen, plus foncé
+	(https://github.com/dascritch/machincast/issues/223), des colonnes de first à last ; chaque colonne de la
+	couleur d'un plugin, aux mêmes opacités, s'il teinte la forme d'onde
+	(https://github.com/dascritch/machincast/issues/807)."""
+	first = drawing.first
+	middle = drawing.height / 2
+	half = middle - 2
+	painter.setPen(Qt.PenStyle.NoPen)
+	for column, opacity in zip(heights, (PEAK_OPACITY, MEAN_OPACITY), strict=True):
+		if tints:
+			for x in range(first, last):
+				tint = QColor(tints[x - first])
+				tint.setAlpha(opacity)
+				painter.fillRect(QRectF(x, middle - column[x] * half, 1, 2 * column[x] * half), tint)
+		else:
+			# Une colonne de plus à gauche : le tracé arrive au morceau déjà dessiné, sans trou.
+			start = max(0, first - 1)
+			top = [QPointF(x + 0.5, middle - column[x] * half) for x in range(start, last)]
+			bottom = [QPointF(x + 0.5, middle + column[x] * half) for x in range(start, last)]
+			tint = QColor(drawing.colour)
+			tint.setAlpha(opacity)
+			painter.setBrush(tint)
+			painter.drawPolygon(QPolygonF(top + bottom[::-1]))
+
+
+def draw_in_background(renderer: "Renderer", key: tuple[object, ...], measured: int, drawing: Drawing) -> None:
+	"""Le travail du fil : dessine, puis rend le résultat à l'interface."""
+	drawn = draw_chunk(drawing)
+	try:
+		renderer.drawn.emit(key, measured, drawn)
+	except RuntimeError:
+		# La frise a été détruite pendant le dessin : personne n'attend plus ce résultat.
+		log.debug("the timeline was closed during its drawing")
+
+
+class Renderer(QObject):
+	"""Ce que le fil de travail signale à la frise (https://github.com/dascritch/machincast/issues/949)."""
+
+	drawn = Signal(object, int, object)
+
+
 class Timeline(QWidget):
 	"""La frise d'un fichier : forme d'onde, silences, fondus et tête de lecture."""
 
@@ -723,6 +886,8 @@ class Timeline(QWidget):
 	suivant (https://github.com/dascritch/machincast/issues/223) ; un simple clic ne l'ouvre plus
 	(https://github.com/dascritch/machincast/issues/732)."""
 	moved_slider = Signal(str, float)
+	shape_drawn = Signal()
+	"""Un morceau de la forme d'onde vient d'être dessiné, et montré."""
 	"""Un curseur glissé, « debut » ou « fin », et sa position en secondes du fichier, bornée par l'autre curseur."""
 
 	def __init__(self, parent: QWidget | None = None, *, interactive: bool = True, locked: bool = False) -> None:
@@ -735,15 +900,16 @@ class Timeline(QWidget):
 		self.plan: Plan | None = None
 		self.duration: float | None = None
 		self.shape: WaveShape | None = None
-		self._drawn: dict[str, tuple[tuple[object, ...], list[float]]] = {}
-		"""Les colonnes déjà calculées des crêtes et du niveau moyen, avec ce dont elles dépendent : un dessin sans
-		nouvelle mesure ne reparcourt pas la forme d'onde (https://github.com/dascritch/machincast/issues/567)."""
 		self._shape_cache: tuple[tuple[object, ...], QImage] | None = None
-		"""La forme d'onde déjà dessinée, avec ce dont elle dépend (https://github.com/dascritch/machincast/issues/943)."""
+		"""La forme d'onde déjà dessinée, avec ce dont elle dépend (https://github.com/dascritch/machincast/issues/943) :
+		une autre taille ou couleur la fait redessiner, et l'ancienne image reste montrée jusque-là."""
 		self._shape_drawn = (0, 0)
 		"""Les mesures et les colonnes déjà dessinées dans cette image."""
-		self._tinted: tuple[tuple[object, ...], list[QColor]] | None = None
-		"""Les couleurs déjà calculées des colonnes, avec ce dont elles dépendent, comme _drawn."""
+		self._drawing = False
+		"""Un fil de travail dessine la forme d'onde : l'interface n'attend jamais son dessin
+		(https://github.com/dascritch/machincast/issues/949)."""
+		self._renderer = Renderer(self)
+		self._renderer.drawn.connect(self._take)
 		self.head: float | None = None
 		"""La tête de lecture, en secondes du fichier ; None : pas de lecture."""
 		self.legend = ""
@@ -975,7 +1141,9 @@ class Timeline(QWidget):
 			group = QPalette.ColorGroup.Normal
 			frame = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
 			painter.fillRect(frame, palette.color(group, QPalette.ColorRole.Base))
-			painter.drawImage(0, 0, self._shape_image(palette.color(group, QPalette.ColorRole.Text)))
+			shape = self._shape_image(palette.color(group, QPalette.ColorRole.Text))
+			if shape is not None:
+				painter.drawImage(0, 0, shape)
 			if self.plan is not None:
 				self._draw_areas(painter, palette.color(group, QPalette.ColorRole.Text))
 				self._draw_fades(painter, palette.color(group, QPalette.ColorRole.Highlight))
@@ -1000,155 +1168,100 @@ class Timeline(QWidget):
 		"""L'amplitude crête de chaque colonne de points : la plus forte des mesures qui y tombent."""
 		if self.shape is None:
 			return []
-		return self._columns("peaks", self.shape.peaks)
+		return self._strongest(self.shape.peaks)
 
 	def medium_columns(self) -> list[float]:
 		"""Le niveau moyen de chaque colonne de points : le plus fort des mesures qui y tombent, sous la crête."""
 		if self.shape is None:
 			return []
-		return self._columns("means", self.shape.means)
+		return self._strongest(self.shape.means)
 
-	def _columns(self, kind: str, measures: list[float]) -> list[float]:
+	def _strongest(self, measures: list[float]) -> list[float]:
 		if (self.shape is None) or (not measures):
 			return []
-		# Les mesures ne font que s'ajouter : leur nombre suffit à dire qu'elles ont changé.
-		key = (self.shape, len(measures), self.width(), self.extent())
-		drawn = self._drawn.get(kind)
-		if (drawn is not None) and (drawn[0] == key):
-			return drawn[1]
-		width = max(1, self.width())
-		extent, step = self.extent(), self.shape.step
-		rank = numpy.arange(len(measures) + 1)
-		places = rank * step / extent * width
-		# Une mesure plus large qu'un point en couvre plusieurs : aucune colonne ne reste vide entre deux mesures.
-		left = numpy.minimum(width - 1, places[:-1].astype(int))
-		right = numpy.maximum(left + 1, numpy.minimum(width, numpy.ceil(places[1:]))).astype(int)
-		levels = numpy.array(measures)
-		heights = numpy.zeros(width)
-		for offset in range(int((right - left).max())):
-			covered = (left + offset) < right
-			numpy.maximum.at(heights, (left + offset)[covered], levels[covered])
-		last = min(width, math.ceil(self.seconds_to_x(self.shape.covered())))
-		self._drawn[kind] = (key, heights[:last].tolist())
-		return self._drawn[kind][1]
+		width, step = max(1, self.width()), self.shape.step
+		spans = column_spans(len(measures), step, self.extent(), width)
+		last = covered_columns(len(measures), step, self.extent(), width)
+		columns: list[float] = strongest_columns(measures, spans, width)[:last].tolist()
+		return columns
 
-	def tint_columns(self, base: QColor) -> list[QColor]:
-		"""La couleur de chaque colonne de points, que le plugin donne d'après le niveau moyen de chaque bande des
-		mesures qui y tombent (https://github.com/dascritch/machincast/issues/807) ; base, celle du dessin sans
-		plugin, est celle des colonnes sans mesure de bande. Vide sans teinte, ou si le plugin échoue : la forme d'onde
-		redevient grise."""
+	def is_drawing(self) -> bool:
+		"""La forme d'onde n'est pas à jour : un fil la dessine, ou des mesures attendent de l'être."""
+		if self._drawing:
+			return True
+		return (self.shape is not None) and (len(self.shape.peaks) != self._shape_drawn[0])
+
+	def _shape_image(self, colour: QColor) -> QImage | None:
+		"""La forme d'onde déjà dessinée, que chaque peinture ne fait que recopier
+		(https://github.com/dascritch/machincast/issues/943), ou rien tant que la première n'est pas dessinée. Une
+		autre taille ou couleur la fait redessiner tout entière, une mesure de plus seulement le morceau de colonnes
+		qu'elle touche, un déplacement de la tête de lecture rien : le dessin se fait dans un fil de travail, et
+		l'image d'avant reste montrée jusqu'à son arrivée (https://github.com/dascritch/machincast/issues/949)."""
+		key = (self.shape, self.width(), self.height(), self.devicePixelRatioF(), self.extent(), colour.rgba())
+		if (self.shape is None) or (not self.shape.peaks):
+			self._shape_cache = None
+			self._shape_drawn = (0, 0)
+			return None
+		current = (self._shape_cache is not None) and (self._shape_cache[0] == key)
+		if not current:
+			self._shape_drawn = (0, 0)
+		self._ask_drawing(key, colour)
+		if self._shape_cache is None:
+			return None
+		return self._shape_cache[1]
+
+	def _ask_drawing(self, key: tuple[object, ...], colour: QColor) -> None:
+		"""Lance le dessin de ce qui manque, si aucun n'est en cours : les mesures arrivées entre-temps attendent
+		la fin du dessin, et se dessinent toutes ensemble."""
 		shape = self.shape
-		if (shape is None) or (shape.tint is None) or (not shape.bands):
-			return []
-		key = (shape, len(shape.bands), self.width(), self.extent(), base.rgba())
-		if (self._tinted is not None) and (self._tinted[0] == key):
-			return self._tinted[1]
-		count = len(shape.tint.bands)
-		columns = max(1, self.width())
-		sums: list[list[float]] = []
-		for _column in range(columns):
-			sums.append([0.0] * count)
-		measured = [0] * columns
-		for index, levels in enumerate(shape.bands):
-			left = min(columns - 1, int(self.seconds_to_x(index * shape.step)))
-			right = max(left + 1, min(columns, math.ceil(self.seconds_to_x((index + 1) * shape.step))))
-			for column in range(left, right):
-				measured[column] += 1
-				for band, level in enumerate(levels):
-					sums[column][band] += level
-		last = min(columns, math.ceil(self.seconds_to_x(shape.covered())))
-		colours: list[QColor] = []
-		try:
-			for column in range(last):
-				colour = base
-				if measured[column] > 0:
-					means = []
-					for total in sums[column]:
-						means.append(total / measured[column])
-					colour = shape.tint.colour(means, base)
-				colours.append(colour)
-		except Exception:
-			log.exception(_("the tint of the waveform failed: the waveform is drawn in grey"))
-			shape.tint = None
-			return []
-		self._tinted = (key, colours)
-		return colours
+		if (shape is None) or (self._drawing):
+			return
+		measured = len(shape.peaks)
+		if measured == self._shape_drawn[0]:
+			return
+		# La dernière colonne dessinée n'était peut-être pas finie : le morceau reprend à elle.
+		first = max(0, self._shape_drawn[1] - 1)
+		drawing = Drawing(
+			peaks=shape.peaks[:measured],
+			means=shape.means[:measured],
+			bands=shape.bands[:measured],
+			tint=shape.tint,
+			step=shape.step,
+			extent=self.extent(),
+			width=max(1, self.width()),
+			height=max(1, self.height()),
+			ratio=self.devicePixelRatioF(),
+			colour=QColor(colour),
+			first=first,
+		)
+		self._drawing = True
+		QThreadPool.globalInstance().start(
+			functools.partial(draw_in_background, self._renderer, key, measured, drawing)
+		)
 
-	def _shape_image(self, colour: QColor) -> QImage:
-		"""La forme d'onde dessinée dans une image gardée, que chaque peinture ne fait que recopier
-		(https://github.com/dascritch/machincast/issues/943) : une autre taille ou couleur la redessine tout entière ;
-		une mesure de plus ne redessine que le morceau de colonnes qu'elle touche, et un déplacement de la tête de
-		lecture rien."""
-		ratio = self.devicePixelRatioF()
-		key = (self.shape, self.width(), self.height(), ratio, self.extent(), colour.rgba())
-		if (self._shape_cache is None) or (self._shape_cache[0] != key):
-			image = QImage(self.size() * ratio, QImage.Format.Format_ARGB32_Premultiplied)
-			image.setDevicePixelRatio(ratio)
+	def _take(self, key: tuple[object, ...], measured: int, drawn: Drawn) -> None:
+		"""Le dessin du fil de travail arrive : il remplace l'image, ou s'y ajoute, puis la frise se repeint."""
+		self._drawing = False
+		if drawn.failed:
+			if self.shape is not None:
+				self.shape.tint = None
+			self._shape_cache = None
+		else:
+			self._place(key, measured, drawn)
+		self.update()
+		self.shape_drawn.emit()
+
+	def _place(self, key: tuple[object, ...], measured: int, drawn: Drawn) -> None:
+		if (drawn.first == 0) or (self._shape_cache is None):
+			image = QImage(self.size() * self.devicePixelRatioF(), QImage.Format.Format_ARGB32_Premultiplied)
+			image.setDevicePixelRatio(self.devicePixelRatioF())
 			image.fill(Qt.GlobalColor.transparent)
 			self._shape_cache = (key, image)
-			self._shape_drawn = (0, 0)
-		image = self._shape_cache[1]
-		measured = 0
-		if self.shape is not None:
-			measured = len(self.shape.peaks)
-		if measured != self._shape_drawn[0]:
-			# La dernière colonne dessinée n'était peut-être pas finie : le morceau reprend à elle.
-			first = max(0, self._shape_drawn[1] - 1)
-			self._shape_drawn = (measured, self._draw_chunk(image, colour, first))
-		return image
-
-	def _draw_chunk(self, image: QImage, colour: QColor, first: int) -> int:
-		"""Les colonnes de first à la dernière mesurée, dans l'image ; leur nombre dessiné depuis la gauche."""
-		tints = self.tint_columns(colour)
-		last = len(self.columns())
-		if tints:
-			# Les bandes de la teinte arrivent à part des crêtes : ce qui n'est pas encore teinté se dessine au prochain.
-			last = min(last, len(tints))
-		with QPainter(image) as painter:
-			painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-			# Un morceau borné à des colonnes entières : deux morceaux se joignent sans couture.
-			place = QRectF(first, 0, last - first, self.height())
-			painter.setClipRect(place)
-			painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
-			painter.fillRect(place, Qt.GlobalColor.transparent)
-			painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
-			self._draw_shape(painter, colour, first, last, tints)
-		return last
-
-	def _draw_shape(self, painter: QPainter, colour: QColor, first: int, last: int, tints: list[QColor]) -> None:
-		"""Les crêtes, pâles, puis par-dessus le niveau moyen, plus foncé
-		(https://github.com/dascritch/machincast/issues/223), des colonnes de first à last ; chaque colonne de la
-		couleur d'un plugin, aux mêmes opacités, s'il teinte la forme d'onde
-		(https://github.com/dascritch/machincast/issues/807)."""
-		middle = self.height() / 2
-		half = middle - 2
-		painter.setPen(Qt.PenStyle.NoPen)
-
-		def draw_tinted(heights: list[float], opacity: int) -> None:
-			for x in range(first, last):
-				tint = QColor(tints[x])
-				tint.setAlpha(opacity)
-				painter.fillRect(QRectF(x, middle - heights[x] * half, 1, 2 * heights[x] * half), tint)
-
-		def draw_heights(heights: list[float], opacity: int) -> None:
-			# Une colonne de plus à gauche : le tracé arrive au morceau déjà dessiné, sans trou.
-			start = max(0, first - 1)
-			top, bottom = [], []
-			for x in range(start, last):
-				top.append(QPointF(x + 0.5, middle - heights[x] * half))
-				bottom.append(QPointF(x + 0.5, middle + heights[x] * half))
-			tint = QColor(colour)
-			tint.setAlpha(opacity)
-			painter.setBrush(tint)
-			painter.drawPolygon(QPolygonF(top + bottom[::-1]))
-
-		for heights, opacity in ((self.columns(), PEAK_OPACITY), (self.medium_columns(), MEAN_OPACITY)):
-			if last <= first:
-				return
-			if tints:
-				draw_tinted(heights, opacity)
-			else:
-				draw_heights(heights, opacity)
+		if drawn.image is not None:
+			with QPainter(self._shape_cache[1]) as painter:
+				painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
+				painter.drawImage(QPointF(drawn.first, 0), drawn.image)
+		self._shape_drawn = (measured, drawn.last)
 
 	def _draw_areas(self, painter: QPainter, colour: QColor) -> None:
 		"""Les silences : hachures pleines et voile s'ils sont retirés à l'antenne, hachures pâles sans voile s'ils y
