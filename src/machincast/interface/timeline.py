@@ -35,7 +35,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
-from typing import Any, Literal, cast
+from typing import Any, Literal
 
 import gi
 
@@ -96,6 +96,8 @@ KEPT_IMAGES = 4
 sur l'onglet Antenne n'est pas redessinée (https://github.com/dascritch/machincast/issues/957)."""
 STRETCHABLE_WIDTH = 10
 """Points d'écart de largeur au plus, entre deux frises, pour qu'une image déjà dessinée soit étirée plutôt que redessinée."""
+HEAD_SIZES = {False: (2.0, 5.0), True: (5.0, 8.0)}
+"""Épaisseur du trait et demi-largeur du triangle de la tête de lecture, ordinaire ou mise en évidence."""
 REFRESH_EVERY = 60.0
 """Secondes de sonore que la forme d'onde mesure entre deux rafraîchissements de la frise pendant son calcul : environ
 60 pour un sonore d'une heure (https://github.com/dascritch/machincast/issues/953)."""
@@ -809,8 +811,10 @@ class Drawn:
 	"""La teinte du plugin a échoué : rien n'est dessiné, la forme d'onde redevient grise."""
 
 
-KEPT: collections.OrderedDict[tuple[object, ...], tuple[QImage, int, int]] = collections.OrderedDict()
-"""Les dernières images de formes d'onde finies, avec ce dont elles dépendent, leurs mesures et leurs colonnes."""
+ShapeKey = tuple[Any, ...]
+"""Ce dont l'image d'une forme d'onde dépend : (forme d'onde, hauteur, rapport, durée, couleur, teinte), puis la largeur."""
+KEPT: collections.OrderedDict[ShapeKey, tuple[int, QImage, int, int]] = collections.OrderedDict()
+"""La dernière image finie de chaque forme d'onde (sans sa largeur) : largeur, image, mesures et colonnes."""
 
 
 def column_spans(count: int, step: float, extent: float, width: int) -> tuple[numpy.ndarray, numpy.ndarray]:
@@ -921,7 +925,7 @@ def draw_shape(
 			painter.drawPolygon(QPolygonF(top + bottom[::-1]))
 
 
-def draw_in_background(renderer: "Renderer", key: tuple[object, ...], measured: int, drawing: Drawing) -> None:
+def draw_in_background(renderer: "Renderer", key: ShapeKey, measured: int, drawing: Drawing) -> None:
 	"""Le travail du fil : dessine, puis rend le résultat à l'interface."""
 	drawn = draw_chunk(drawing)
 	try:
@@ -961,7 +965,7 @@ class Timeline(QWidget):
 		self.plan: Plan | None = None
 		self.duration: float | None = None
 		self.shape: WaveShape | None = None
-		self._shape_cache: tuple[tuple[object, ...], QImage] | None = None
+		self._shape_cache: tuple[ShapeKey, QImage] | None = None
 		"""La forme d'onde déjà dessinée, avec ce dont elle dépend (https://github.com/dascritch/machincast/issues/943) :
 		une autre taille ou couleur la fait redessiner, et l'ancienne image reste montrée jusque-là."""
 		self._shape_drawn = (0, 0)
@@ -1278,7 +1282,8 @@ class Timeline(QWidget):
 		autre taille ou couleur la fait redessiner tout entière, une mesure de plus seulement le morceau de colonnes
 		qu'elle touche, un déplacement de la tête de lecture rien : le dessin se fait dans un fil de travail, et
 		l'image d'avant reste montrée jusqu'à son arrivée (https://github.com/dascritch/machincast/issues/949)."""
-		key = (self.shape, self.width(), self.height(), self.devicePixelRatioF(), self.extent(), colour.rgba())
+		tint = getattr(self.shape, "tint", None)
+		key = ((self.shape, self.height(), self.devicePixelRatioF(), self.extent(), colour.rgba(), tint), self.width())
 		if (self.shape is None) or (not self.shape.peaks):
 			self._shape_cache = None
 			self._shape_drawn = (0, 0)
@@ -1292,33 +1297,24 @@ class Timeline(QWidget):
 			return None
 		return self._shape_cache[1]
 
-	def _take_kept(self, key: tuple[object, ...]) -> None:
-		"""Une image finie, que l'autre frise a déjà dessinée à cette taille, couleur et durée, est reprise telle
-		quelle ; à quelques points de largeur près, elle est étirée plutôt que redessinée, comme entre les deux frises
-		d'une fenêtre de largeur impaire (https://github.com/dascritch/machincast/issues/957)."""
-		near = [
-			other
-			for other in KEPT
-			if (other[0] is key[0])
-			and (other[2:] == key[2:])
-			and (abs(cast(int, other[1]) - self.width()) <= STRETCHABLE_WIDTH)
-		]
-		if not near:
+	def _take_kept(self, key: ShapeKey) -> None:
+		"""L'image finie, que l'autre frise a déjà dessinée à cette hauteur, couleur et durée, est reprise, étirée à
+		la largeur de la frise si elle diffère de quelques points, comme entre les deux frises d'une fenêtre de largeur
+		impaire (https://github.com/dascritch/machincast/issues/957)."""
+		kept = KEPT.get(key[0])
+		if (kept is None) or (abs(kept[0] - key[1]) > STRETCHABLE_WIDTH):
 			return
-		kept = KEPT[near[0]]
-		KEPT.move_to_end(near[0])
-		image = kept[0]
-		if near[0] != key:
-			image = image.scaled(
-				self.size() * self.devicePixelRatioF(),
-				Qt.AspectRatioMode.IgnoreAspectRatio,
-				Qt.TransformationMode.SmoothTransformation,
-			)
-			image.setDevicePixelRatio(self.devicePixelRatioF())
+		KEPT.move_to_end(key[0])
+		image = kept[1].scaled(
+			self.size() * self.devicePixelRatioF(),
+			Qt.AspectRatioMode.IgnoreAspectRatio,
+			Qt.TransformationMode.SmoothTransformation,
+		)
+		image.setDevicePixelRatio(self.devicePixelRatioF())
 		self._shape_cache = (key, image)
-		self._shape_drawn = (kept[1], kept[2])
+		self._shape_drawn = (kept[2], kept[3])
 
-	def _ask_drawing(self, key: tuple[object, ...], colour: QColor) -> None:
+	def _ask_drawing(self, key: ShapeKey, colour: QColor) -> None:
 		"""Lance le dessin de ce qui manque, si aucun n'est en cours : les mesures arrivées entre-temps attendent
 		la fin du dessin, et se dessinent toutes ensemble."""
 		shape = self.shape
@@ -1345,21 +1341,19 @@ class Timeline(QWidget):
 			functools.partial(draw_in_background, self._renderer, key, measured, drawing)
 		)
 
-	def _take(self, key: tuple[object, ...], measured: int, drawn: Drawn) -> None:
+	def _take(self, key: ShapeKey, measured: int, drawn: Drawn) -> None:
 		"""Le dessin du fil de travail arrive : il remplace l'image, ou s'y ajoute, puis la frise se repeint."""
 		self._drawing = False
 		if drawn.failed:
 			if self.shape is not None:
 				self.shape.tint = None
-				for kept in [kept for kept in KEPT if kept[0] is self.shape]:
-					del KEPT[kept]
 			self._shape_cache = None
 		else:
 			self._place(key, measured, drawn)
 		self.update()
 		self.shape_drawn.emit()
 
-	def _place(self, key: tuple[object, ...], measured: int, drawn: Drawn) -> None:
+	def _place(self, key: ShapeKey, measured: int, drawn: Drawn) -> None:
 		if (drawn.first == 0) or (self._shape_cache is None):
 			image = QImage(self.size() * self.devicePixelRatioF(), QImage.Format.Format_ARGB32_Premultiplied)
 			image.setDevicePixelRatio(self.devicePixelRatioF())
@@ -1370,9 +1364,9 @@ class Timeline(QWidget):
 				painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
 				painter.drawImage(QPointF(drawn.first, 0), drawn.image)
 		self._shape_drawn = (measured, drawn.last)
-		shape = self.shape
-		if (shape is not None) and (shape.finished) and (measured == len(shape.peaks)):
-			KEPT[key] = (self._shape_cache[1], measured, drawn.last)
+		shape = key[0][0]
+		if (shape.finished) and (measured == len(shape.peaks)):
+			KEPT[key[0]] = (key[1], self._shape_cache[1], measured, drawn.last)
 			while len(KEPT) > KEPT_IMAGES:
 				KEPT.popitem(last=False)
 
@@ -1471,9 +1465,7 @@ class Timeline(QWidget):
 	def _draw_head(self, painter: QPainter, colour: QColor) -> None:
 		if self.head is None:
 			return
-		thickness, half = 2.0, 5.0
-		if self.head_emphasis:
-			thickness, half = 5.0, 8.0
+		thickness, half = HEAD_SIZES[self.head_emphasis]
 		# Dans le cadre : à 0 seconde, la tête n'était pas recouverte par lui (https://github.com/dascritch/machincast/issues/955).
 		margin = thickness / 2 + 1
 		x = min(max(self.seconds_to_x(self.head), margin), self.width() - margin)
