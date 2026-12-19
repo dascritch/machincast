@@ -204,6 +204,13 @@ Fonctionnalité: Frise de la pré-écoute d'un fichier
 		Alors la frise d'une forme d'onde de 3600 secondes en cours de calcul n'est redessinée qu'à chaque minute de sonore mesurée, et une dernière fois à la fin
 
 
+	Scénario: Une forme d'onde finie, déjà dessinée sur une frise, s'affiche aussitôt sur une autre frise de même taille
+		https://github.com/dascritch/machincast/issues/957 : un sonore qui passe de « prochain » à « en cours » sur l'onglet
+		Antenne changeait de frise, et son image était dessinée de nouveau, alors que l'autre frise l'avait déjà.
+		Étant donné la forme d'onde du fichier de test « silences.flac », de 2 secondes, en cours de calcul
+		Et la forme d'onde est bientôt complète
+		Alors la forme d'onde, dessinée sur une frise puis montrée sur une autre de même taille, n'est dessinée qu'une fois
+
 	Scénario: Un fichier illisible n'a pas de forme d'onde, et la frise le dit
 		Étant donné la forme d'onde d'un fichier qui n'est pas un sonore, en cours de calcul
 		Alors la forme d'onde est bientôt indisponible

@@ -692,3 +692,21 @@ def refreshed_each_minute(trial: Trial, monkeypatch: pytest.MonkeyPatch) -> None
 	shape.finished = True
 	settle(timeline)
 	assert renders == [1, 1, 1], "la fin du calcul dessine le dernier morceau"
+
+
+@then("la forme d'onde, dessinée sur une frise puis montrée sur une autre de même taille, n'est dessinée qu'une fois")
+def drawn_once_for_two(trial: Trial, monkeypatch: pytest.MonkeyPatch) -> None:
+	assert trial.shape is not None
+	first, second = Timeline(trial.parent), Timeline(trial.parent)
+	for timeline in (first, second):
+		timeline.resize(400, 40)
+		timeline.display(None, 2.0)
+	first.show_shape(trial.shape)
+	renders = _count_renders(first, monkeypatch)
+	expected = drawn_image(first)
+	assert renders == [1]
+	second.show_shape(trial.shape)
+	second.grab()
+	assert not second.is_drawing()
+	assert renders == [1]
+	assert second.grab().toImage() == expected
