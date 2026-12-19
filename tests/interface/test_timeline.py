@@ -658,3 +658,37 @@ def proportion_kept(trial: Trial) -> None:
 	timeline.show_shape(shape)
 	expected = len(shape.peaks) * shape.step / 2.0 * 400
 	assert abs(len(timeline.columns()) - expected) <= 2, (len(timeline.columns()), expected)
+
+
+@then(
+	"la frise d'une forme d'onde de 3600 secondes en cours de calcul n'est redessinée qu'à chaque minute de sonore"
+	" mesurée, et une dernière fois à la fin"
+)
+def refreshed_each_minute(trial: Trial, monkeypatch: pytest.MonkeyPatch) -> None:
+	shape = WaveShape(Path("demonstration"), 3600.0)
+	# Une mesure toutes les 2,4 secondes : 25 mesures font une minute.
+	timeline = Timeline(trial.parent)
+	timeline.resize(400, 40)
+	timeline.display(None, 3600.0)
+	timeline.show_shape(shape)
+	renders = _count_renders(timeline, monkeypatch)
+
+	def arrive(count: int) -> None:
+		shape.peaks += [0.5] * count
+		shape.means += [0.3] * count
+
+	arrive(1)
+	settle(timeline)
+	assert renders == [1], "le premier dessin vient dès la première mesure"
+	arrive(10)
+	settle(timeline)
+	assert renders == [1], "10 mesures font 24 secondes : pas de nouveau dessin"
+	arrive(20)
+	settle(timeline)
+	assert renders == [1, 1], "31 mesures font plus d'une minute depuis le premier dessin"
+	arrive(5)
+	settle(timeline)
+	assert renders == [1, 1], "5 mesures font 12 secondes"
+	shape.finished = True
+	settle(timeline)
+	assert renders == [1, 1, 1], "la fin du calcul dessine le dernier morceau"

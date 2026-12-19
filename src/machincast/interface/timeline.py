@@ -90,6 +90,9 @@ STEP_WITHOUT_DURATION = 0.05
 """Secondes d'une mesure, quand la durée du fichier n'est pas connue."""
 READ_BUDGET = 0.02
 """Secondes que la relève des mesures d'une forme d'onde prend au plus à chaque fois : plus long, l'interface semble figée."""
+REFRESH_EVERY = 60.0
+"""Secondes de sonore que la forme d'onde mesure entre deux rafraîchissements de la frise pendant son calcul : environ
+60 pour un sonore d'une heure (https://github.com/dascritch/machincast/issues/953)."""
 SPECTRUM_RATE = 48000
 """Hertz d'échantillonnage où se mesure le spectre : sa moitié, 24 kHz, couvre toutes les bandes demandées."""
 SPECTRUM_BANDS = 385
@@ -1236,9 +1239,20 @@ class Timeline(QWidget):
 
 	def is_drawing(self) -> bool:
 		"""La forme d'onde n'est pas à jour : un fil la dessine, ou des mesures attendent de l'être."""
-		if self._drawing:
+		return (self._drawing) or (self._due())
+
+	def _due(self) -> bool:
+		"""Des mesures attendent d'être dessinées : les premières, celles d'une minute de sonore depuis le dernier
+		dessin, ou les dernières, à la fin du calcul (https://github.com/dascritch/machincast/issues/953)."""
+		shape = self.shape
+		if shape is None:
+			return False
+		measured, drawn = len(shape.peaks), self._shape_drawn[0]
+		if measured == drawn:
+			return False
+		if (shape.finished) or (drawn == 0):
 			return True
-		return (self.shape is not None) and (len(self.shape.peaks) != self._shape_drawn[0])
+		return (measured - drawn) * shape.step >= REFRESH_EVERY
 
 	def _shape_image(self, colour: QColor) -> QImage | None:
 		"""La forme d'onde déjà dessinée, que chaque peinture ne fait que recopier
@@ -1263,11 +1277,9 @@ class Timeline(QWidget):
 		"""Lance le dessin de ce qui manque, si aucun n'est en cours : les mesures arrivées entre-temps attendent
 		la fin du dessin, et se dessinent toutes ensemble."""
 		shape = self.shape
-		if (shape is None) or (self._drawing):
+		if (shape is None) or (self._drawing) or (not self._due()):
 			return
 		measured = len(shape.peaks)
-		if measured == self._shape_drawn[0]:
-			return
 		# La dernière colonne dessinée n'était peut-être pas finie : le morceau reprend à elle.
 		first = max(0, self._shape_drawn[1] - 1)
 		drawing = Drawing(

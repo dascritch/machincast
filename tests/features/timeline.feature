@@ -197,6 +197,13 @@ Fonctionnalité: Frise de la pré-écoute d'un fichier
 		Alors la forme d'onde a lu la durée de 2 secondes dans le fichier, et a mesuré au pas que cette durée donne
 		Et la frise de cette forme d'onde, sans durée donnée, garde la proportion de ce qui est mesuré : à la moitié des mesures, la moitié de sa largeur
 
+	Scénario: Une forme d'onde en cours de calcul ne redessine sa frise que toutes les minutes de sonore mesurées
+		https://github.com/dascritch/machincast/issues/953 : sur un sonore d'une heure, la frise ne se rafraîchit que
+		60 fois environ pendant le calcul, pas à chaque mesure ; le premier dessin vient dès la première mesure, et le
+		dernier à la fin du calcul.
+		Alors la frise d'une forme d'onde de 3600 secondes en cours de calcul n'est redessinée qu'à chaque minute de sonore mesurée, et une dernière fois à la fin
+
+
 	Scénario: Un fichier illisible n'a pas de forme d'onde, et la frise le dit
 		Étant donné la forme d'onde d'un fichier qui n'est pas un sonore, en cours de calcul
 		Alors la forme d'onde est bientôt indisponible
