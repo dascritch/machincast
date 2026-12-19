@@ -68,6 +68,8 @@ class Context:
 	socket: StateSocket | None = None
 	ongoing: dict[str, Any] | None = None
 	next_: dict[str, Any] | None = None
+	outgoing: dict[str, Any] | None = None
+	"""Le sonore sortant d'un crossfade, encore audible (https://github.com/dascritch/machincast/issues/955)."""
 	upcoming: list[dict[str, Any]] = field(default_factory=list)
 	"""Les sonores à venir après le prochain (https://github.com/dascritch/machincast/issues/228)."""
 	screen: DefaultScreen | None = None
@@ -147,9 +149,9 @@ def socket(context: Context) -> StateSocket:
 
 def publish(context: Context, state: str = "playing") -> None:
 	assert context.clock is not None
-	current = None
+	current, outgoing = None, None
 	if state == "playing":
-		current = context.ongoing
+		current, outgoing = context.ongoing, context.outgoing
 	upcoming = []
 	if state == "playing":
 		upcoming = context.upcoming
@@ -158,6 +160,7 @@ def publish(context: Context, state: str = "playing") -> None:
 			"timestamp": context.clock.now().isoformat(),
 			"state": state,
 			"current": current,
+			"outgoing": outgoing,
 			"next": context.next_,
 			"upcoming": upcoming,
 		}
@@ -227,6 +230,20 @@ def broadcasts(context: Context, title: str, artist: str, event: str, start: str
 		"progress": round(min(1.0, seconds(position) / ((length) or (1.0))), 3),
 	}
 	publish(context)
+
+
+@given(
+	parsers.re(
+		r"le binaire lecture fait sortir « (?P<title>[^»]+) » de « (?P<artist>[^»]+) » dans « (?P<event>[^»]+) »,"
+		r" commencé à (?P<start>[\d:]+), de (?P<duration>[\d,]+) secondes, joué depuis (?P<position>[\d,]+) secondes"
+	)
+)
+def outgoing_sound(
+	context: Context, title: str, artist: str, event: str, start: str, duration: str, position: str
+) -> None:
+	"""Le sonore sortant, donné comme celui en cours puis mis à part : l'entrant se donne ensuite."""
+	broadcasts(context, title, artist, event, start, duration, position)
+	context.outgoing, context.ongoing = context.ongoing, None
 
 
 @given(
@@ -2161,3 +2178,9 @@ def sound_titles(context: Context, titles: str) -> None:
 	for row in range(model.rowCount()):
 		found.append(model.index(row, 4).data())
 	assert found == re.findall(r"« ([^»]+) »", titles)
+
+
+@then(parsers.parse("la frise du prochain sonore a sa tête de lecture à {position} secondes"))
+def next_head(context: Context, qtbot: QtBot, position: str) -> None:
+	timeline = _timeline(context, "prochain sonore")
+	wait(qtbot, lambda: (timeline.head is not None) and (abs(timeline.head - seconds(position)) < 0.5))

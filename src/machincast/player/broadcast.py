@@ -978,10 +978,12 @@ class Broadcast:
 					planned_list.append(_planned_play(choice, start))
 				previous, parameters = choice, incoming
 
-	def _starts(self) -> list[datetime | None]:
+	def _starts(self, reserve: Reserve | None = None) -> list[datetime | None]:
 		"""Débuts estimés du prochain sonore et des sonores à venir, enchaînés depuis le sonore en cours ; None à partir
-		d'un sonore dont la fin est inconnue."""
-		current, reserve = self.current, self.reserve
+		d'un sonore dont la fin est inconnue. reserve : le prochain sonore, la réserve sauf pendant l'attente de celui que
+		l'ordonnanceur a déjà donné."""
+		current = self.current
+		reserve = (reserve) or (self.reserve)
 		if (current is None) or (reserve is None):
 			return []
 		remainder = [(reserve.choice, reserve.parameters)] + [
@@ -1078,6 +1080,7 @@ class Broadcast:
 			# Rien ensuite : le sonore finit avec son fondu, et le prochain pas sans voie redemande.
 			return
 		parameters = self.sound_port.reading_parameters(choice, self.crossfades, self.secrets_key)
+		current.announced = Reserve(choice, parameters, is_healthy(self.sound_port.health(choice.sound)))
 		# Un blanc demandé par une insertion : le sonore courant joue jusqu'au bout, sans fondu, et le suivant attend.
 		blank = self._blank_between(current.choice, choice)
 		if (overlay(current.parameters.end_crossfade, parameters.start_crossfade)) and (not blank):
@@ -1406,7 +1409,14 @@ class Broadcast:
 		if (self.state is None) and (self.live is None):
 			return
 		message = self._state(instant, stop=stop)
-		stable = json.dumps({**message, "current": _without_progress(message["current"])}, default=str)
+		stable = json.dumps(
+			{
+				**message,
+				"current": _without_progress(message["current"]),
+				"outgoing": _without_progress(message["outgoing"]),
+			},
+			default=str,
+		)
 		previous, published_to = self._publication
 		old = (published_to is None) or (instant - published_to >= timedelta(seconds=self.minimal_publication))
 		if (stop) or (stable != previous) or (old):
@@ -1417,17 +1427,24 @@ class Broadcast:
 				self.live.set(published)
 			self._publication = (stable, instant)
 
+	def _announced(self, current: Playback | None) -> Reserve | None:
+		"""Le prochain sonore à annoncer : la réserve, ou, quand l'ordonnanceur l'a déjà donné au début du fondu et qu'il
+		attend son démarrage, celui-là (https://github.com/dascritch/machincast/issues/955)."""
+		if (self.reserve is None) and (current is not None):
+			return current.announced
+		return self.reserve
+
 	def _announcements(self, current: Playback | None) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
 		"""Le prochain sonore et les sonores à venir, tels que la socket d'état les annonce, avec le blanc qu'une
 		insertion demande avant l'un d'eux (https://github.com/dascritch/machincast/issues/594)."""
 		next_ = None
 		upcoming: list[dict[str, Any]] = []
-		reserve = self.reserve
+		reserve = self._announced(current)
 		if reserve is None:
 			return next_, upcoming
 		if (self._reserved_details is None) or (self._reserved_details[0] is not reserve):
 			self._reserved_details = (reserve, self._details(reserve.choice, None))
-		starts = self._starts()
+		starts = self._starts(reserve)
 		if starts == []:
 			starts = [None]
 		# La fin de chaque sonore : le début de l'événement qui coupera le suivant, sinon sa durée.
@@ -1458,30 +1475,38 @@ class Broadcast:
 		next_, upcoming = announcements[0], announcements[1:]
 		return next_, upcoming
 
+	def _playing(self, current: Playback) -> dict[str, Any]:
+		"""Un sonore sur la sortie, tel que la socket d'état le donne : en cours, ou sortant encore audible."""
+		parameters = current.parameters
+		position = current.track.position()
+		duration = parameters.duration
+		if current.details is None:
+			current.details = self._details(current.choice, current.play)
+		playing = {
+			**_display(current.choice, parameters),
+			**current.details,
+			"start": iso(current.play.start),
+			"duration": _seconds(duration),
+			"estimated_end": iso(_estimated_end(current)),
+			"cut_by": None,
+			"cut_by_id": None,
+			"position": round(position.total_seconds(), 3),
+			"progress": _progress(position, duration),
+			"buffer": _buffer(current.track, parameters),
+		}
+		if current.cutoff is not None:
+			event = current.cutoff.occurrence.event
+			playing |= {"cut_by": event.name, "cut_by_id": event.id}
+		return playing
+
 	def _state(self, instant: datetime, *, stop: bool) -> dict[str, Any]:
 		current = self.current
 		ongoing = None
+		outgoing = None
 		if current is not None:
-			parameters = current.parameters
-			position = current.track.position()
-			duration = parameters.duration
-			if current.details is None:
-				current.details = self._details(current.choice, current.play)
-			ongoing = {
-				**_display(current.choice, parameters),
-				**current.details,
-				"start": iso(current.play.start),
-				"duration": _seconds(duration),
-				"estimated_end": iso(_estimated_end(current)),
-				"cut_by": None,
-				"cut_by_id": None,
-				"position": round(position.total_seconds(), 3),
-				"progress": _progress(position, duration),
-				"buffer": _buffer(current.track, parameters),
-			}
-			if current.cutoff is not None:
-				event = current.cutoff.occurrence.event
-				ongoing |= {"cut_by": event.name, "cut_by_id": event.id}
+			ongoing = self._playing(current)
+			if self.outgoing_list:
+				outgoing = self._playing(self.outgoing_list[-1])
 		next_, upcoming = self._announcements(current)
 		if stop:
 			running = "stopped"
@@ -1499,6 +1524,7 @@ class Broadcast:
 		return {
 			"state": running,
 			"current": ongoing,
+			"outgoing": outgoing,
 			"blank": blank,
 			"next": next_,
 			"upcoming": upcoming,

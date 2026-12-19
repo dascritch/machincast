@@ -139,6 +139,18 @@ PREVIEW_NEXT = _("Listen to the next sound on the pre-listen output, never on ai
 """L'infobulle du bouton « Pré-écoute » du prochain sonore, celle de ecran_par_defaut.ui."""
 
 
+def _as_seen(state: PlaybackState) -> tuple[DisplayedSound | None, DisplayedSound | None, tuple[DisplayedSound, ...]]:
+	"""Le sonore en cours, le suivant et les à venir tels que l'onglet Antenne les montre : pendant un crossfade, le
+	sortant encore audible à gauche, l'entrant, qui joue déjà, à droite, et le suivant de l'entrant en tête des à venir
+	(https://github.com/dascritch/machincast/issues/955)."""
+	if state.outgoing is None:
+		return state.ongoing, state.next_, state.upcoming
+	upcoming = state.upcoming
+	if state.next_ is not None:
+		upcoming = (state.next_, *upcoming)
+	return state.outgoing, state.ongoing, upcoming
+
+
 class DefaultScreen(QWidget):
 	requested_listening = Signal()
 	unavailable_action = Signal(str)
@@ -483,15 +495,15 @@ class DefaultScreen(QWidget):
 		self.state = state
 		self._state_at = self.clock.now()
 		self.ui.playback_state.setText(STATES.get(state.state, state.state))
-		self._ongoing, self._next = state.ongoing, state.next_
-		self._show_sound("ongoing", state.ongoing)
-		self._show_sound("next", state.next_)
-		self._show_progress(state.ongoing)
-		self._show_timeline(self.next_timeline, state.next_)
+		ongoing, next_, upcoming = _as_seen(state)
+		self._ongoing, self._next = ongoing, next_
+		self._show_sound("ongoing", ongoing)
+		self._show_sound("next", next_)
+		self._show_progress(ongoing)
+		self._show_timeline(self.next_timeline, next_)
 		self._forget_shapes()
 		self._show_on_air(state.ongoing)
-		self._show_upcoming(state.next_, state.upcoming)
-		next_ = state.next_
+		self._show_upcoming(next_, upcoming)
 		self.ui.next_healthy.setText(display.EMPTY)
 		if next_ is not None:
 			self.ui.next_healthy.setText(display.yes_no(value=next_.healthy, unknown=_("not tested")))
@@ -660,8 +672,8 @@ class DefaultScreen(QWidget):
 		if timeline.shape is not shape:
 			timeline.show_shape(shape)
 		timeline.show_sliders(sliders)
-		if timeline is not self.ongoing_timeline:
-			return
+		# Le sonore entrant d'un crossfade, à droite, a sa tête de lecture dès qu'il joue
+		# (https://github.com/dascritch/machincast/issues/955) ; un sonore annoncé n'a pas de position.
 		head = sound.position
 		# La position se compte depuis le début de la lecture, qui suit les silences et la position du fade-in.
 		if (head is not None) and (plan is not None):

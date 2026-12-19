@@ -186,6 +186,18 @@ def next_sound(client: Client, title: str, healthy: str) -> None:
 	assert (following["title"] == title) and (following["healthy"] is expected), following
 
 
+@then("il n'y a pas de sonore sortant")
+def without_outgoing(client: Client) -> None:
+	assert message(client)["outgoing"] is None, message(client)
+
+
+@then(parsers.parse("le sonore sortant est « {title} », avec sa position"))
+def outgoing_sound(client: Client, title: str) -> None:
+	outgoing = message(client)["outgoing"]
+	assert isinstance(outgoing, dict), message(client)
+	assert (outgoing["title"] == title) and (outgoing["position"] > 0), outgoing
+
+
 @then(parsers.parse("il commencera au « {start} », dure {duration:d} seconde et finira au « {end} »"))
 def next_time(client: Client, start: str, duration: int, end: str) -> None:
 	following = next_(client)

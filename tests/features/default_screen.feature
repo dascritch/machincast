@@ -247,6 +247,18 @@ Fonctionnalité: Écran par défaut de l'interface
 		Et la tête de lecture de la frise du sonore en cours est à 0,7 seconde, la position jouée comptée depuis le début de la lecture
 		Et la forme d'onde de la frise du sonore en cours est bientôt complète
 
+	Scénario: Pendant un crossfade, le sortant reste à gauche et l'entrant à droite, avec sa tête de lecture
+		https://github.com/dascritch/machincast/issues/955 : le sonore entrant disparaissait de la droite avant son
+		démarrage, puis passait à gauche en retirant le sortant encore audible.
+		Étant donné la socket d'état du binaire lecture ouverte
+		Et le binaire lecture fait sortir « Café à minuit » de « Les Gaufres » dans « Fil de jour », commencé à 20:00:00, de 214,5 secondes, joué depuis 212 secondes
+		Et le binaire lecture diffuse « Jingle » de « Les Gaufres » dans « Fil de jour », commencé à 20:03:32, de 8 secondes, joué depuis 2 secondes
+		Et le prochain sonore est « Final » dans « Fil de jour », estimé de 20:03:40 à 20:03:48, de 8 secondes, sain : oui
+		Quand l'écran par défaut s'ouvre
+		Alors le sonore en cours est bientôt « Les Gaufres – Café à minuit »
+		Et le prochain sonore est bientôt « Les Gaufres – Jingle »
+		Et la frise du prochain sonore a sa tête de lecture à 2 secondes
+
 	Scénario: La frise du prochain sonore, sans banque, montre ses propres réglages
 		Étant donné le sonore « Respiration » en base, pour une copie du fichier de test « silences.flac », de 2 secondes, aux silences de 0,5 s au début et 0,5 s à la fin, sans détection de silence, aux crossfades de 0,2 s au début et 0,3 s à la fin
 		Et la socket d'état du binaire lecture ouverte

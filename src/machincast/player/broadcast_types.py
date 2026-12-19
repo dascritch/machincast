@@ -103,6 +103,10 @@ class Playback:
 	entering: tuple[Choice, Parameters] | None = None
 	"""Le sonore qui suit, donné au début du fondu de sortie, et qui attend son propre fade-in pour démarrer
 	(https://github.com/dascritch/machincast/issues/823)."""
+	announced: Reserve | None = None
+	"""Le sonore qui suit, tel que la socket d'état l'annonce tant qu'il n'a pas démarré : la réserve est vidée quand
+	l'ordonnanceur le donne, et il ne devait pas disparaître de la droite de l'onglet Antenne
+	(https://github.com/dascritch/machincast/issues/955)."""
 	off: bool = False
 	"""La voie s'éteint en fondu et s'arrêtera d'elle-même : la fin du passage est normale."""
 	details: dict[str, Any] | None = None
