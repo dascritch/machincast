@@ -961,6 +961,9 @@ class Timeline(QWidget):
 		(https://github.com/dascritch/machincast/issues/949)."""
 		self._renderer = Renderer(self)
 		self._renderer.drawn.connect(self._take)
+		self.head_emphasis = False
+		"""La tête de lecture est mise en évidence, plus épaisse : celle du sonore entrant d'un crossfade, que le fondu ne
+		laisse lire que quelques secondes, tout près du début (https://github.com/dascritch/machincast/issues/955)."""
 		self.head: float | None = None
 		"""La tête de lecture, en secondes du fichier ; None : pas de lecture."""
 		self.legend = ""
@@ -997,6 +1000,11 @@ class Timeline(QWidget):
 	def show_shape(self, shape: WaveShape | None) -> None:
 		self.shape = shape
 		self.update()
+
+	def emphasize_head(self, *, emphasis: bool) -> None:
+		if emphasis != self.head_emphasis:
+			self.head_emphasis = emphasis
+			self.update()
 
 	def put_head(self, position: float | None) -> None:
 		"""La tête de lecture suit la lecture, sauf pendant un glissement : elle suit alors la souris."""
@@ -1419,9 +1427,14 @@ class Timeline(QWidget):
 	def _draw_head(self, painter: QPainter, colour: QColor) -> None:
 		if self.head is None:
 			return
-		x = self.seconds_to_x(self.head)
-		painter.setPen(QPen(colour, 2))
+		thickness, half = 2.0, 5.0
+		if self.head_emphasis:
+			thickness, half = 5.0, 8.0
+		# Dans le cadre : à 0 seconde, la tête n'était pas recouverte par lui (https://github.com/dascritch/machincast/issues/955).
+		margin = thickness / 2 + 1
+		x = min(max(self.seconds_to_x(self.head), margin), self.width() - margin)
+		painter.setPen(QPen(colour, thickness))
 		painter.drawLine(QPointF(x, 0), QPointF(x, self.height()))
 		painter.setPen(Qt.PenStyle.NoPen)
 		painter.setBrush(colour)
-		painter.drawPolygon(QPolygonF([QPointF(x - 5, 0), QPointF(x + 5, 0), QPointF(x, 6)]))
+		painter.drawPolygon(QPolygonF([QPointF(x - half, 0), QPointF(x + half, 0), QPointF(x, half + 1)]))

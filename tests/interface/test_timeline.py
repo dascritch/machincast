@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QPoint, QRectF, Qt
+from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
@@ -692,3 +693,30 @@ def refreshed_each_minute(trial: Trial, monkeypatch: pytest.MonkeyPatch) -> None
 	shape.finished = True
 	settle(timeline)
 	assert renders == [1, 1, 1], "la fin du calcul dessine le dernier morceau"
+
+
+def _head_pixels(timeline: Timeline, row: int) -> list[int]:
+	"""Les points de la ligne qui ont la couleur de la tête de lecture."""
+	colour = timeline.palette().color(QPalette.ColorGroup.Normal, QPalette.ColorRole.Highlight).name()
+	image = timeline.grab().toImage()
+	found = []
+	for x in range(image.width()):
+		if image.pixelColor(x, row).name() == colour:
+			found.append(x)
+	return found
+
+
+@then("la tête de lecture de la frise se voit, sur la ligne médiane, tout près du bord gauche")
+def head_visible_at_start(trial: Trial) -> None:
+	timeline = trial.the_timeline()
+	found = _head_pixels(timeline, timeline.height() // 2)
+	assert (found) and (min(found) <= 3), found
+
+
+@then("la tête de lecture mise en évidence de la frise est plus épaisse que l'ordinaire")
+def emphasized_head(trial: Trial) -> None:
+	timeline = trial.the_timeline()
+	ordinary = _head_pixels(timeline, timeline.height() // 2)
+	timeline.emphasize_head(emphasis=True)
+	emphasized = _head_pixels(timeline, timeline.height() // 2)
+	assert len(emphasized) > len(ordinary) >= 1, (ordinary, emphasized)

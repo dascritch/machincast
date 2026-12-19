@@ -679,6 +679,7 @@ class DefaultScreen(QWidget):
 		if (head is not None) and (plan is not None):
 			head += plan.part()[0]
 		timeline.put_head(head)
+		timeline.emphasize_head(emphasis=timeline is self.next_timeline)
 
 	def _plan(self, sound: DisplayedSound) -> Plan | None:
 		"""Lu en base une fois par sonore et par banque ; une base injoignable laisse la frise sans plan."""

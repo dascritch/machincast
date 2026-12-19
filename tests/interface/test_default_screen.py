@@ -2184,3 +2184,9 @@ def sound_titles(context: Context, titles: str) -> None:
 def next_head(context: Context, qtbot: QtBot, position: str) -> None:
 	timeline = _timeline(context, "prochain sonore")
 	wait(qtbot, lambda: (timeline.head is not None) and (abs(timeline.head - seconds(position)) < 0.5))
+
+
+@then("la tête de lecture de la frise du prochain sonore est mise en évidence, pas celle du sonore en cours")
+def emphasized_next_head(context: Context) -> None:
+	assert screen(context).next_timeline.head_emphasis
+	assert not screen(context).ongoing_timeline.head_emphasis

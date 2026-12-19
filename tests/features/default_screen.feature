@@ -258,6 +258,7 @@ Fonctionnalité: Écran par défaut de l'interface
 		Alors le sonore en cours est bientôt « Les Gaufres – Café à minuit »
 		Et le prochain sonore est bientôt « Les Gaufres – Jingle »
 		Et la frise du prochain sonore a sa tête de lecture à 2 secondes
+		Et la tête de lecture de la frise du prochain sonore est mise en évidence, pas celle du sonore en cours
 
 	Scénario: La frise du prochain sonore, sans banque, montre ses propres réglages
 		Étant donné le sonore « Respiration » en base, pour une copie du fichier de test « silences.flac », de 2 secondes, aux silences de 0,5 s au début et 0,5 s à la fin, sans détection de silence, aux crossfades de 0,2 s au début et 0,3 s à la fin
