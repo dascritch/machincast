@@ -720,3 +720,22 @@ def emphasized_head(trial: Trial) -> None:
 	timeline.emphasize_head(emphasis=True)
 	emphasized = _head_pixels(timeline, timeline.height() // 2)
 	assert len(emphasized) > len(ordinary) >= 1, (ordinary, emphasized)
+
+
+
+@then("la forme d'onde, dessinée sur une frise puis montrée sur une autre de même taille, n'est dessinée qu'une fois")
+def drawn_once_for_two(trial: Trial, monkeypatch: pytest.MonkeyPatch) -> None:
+	assert trial.shape is not None
+	first, second = Timeline(trial.parent), Timeline(trial.parent)
+	for timeline in (first, second):
+		timeline.resize(400, 40)
+		timeline.display(None, 2.0)
+	first.show_shape(trial.shape)
+	renders = _count_renders(first, monkeypatch)
+	expected = drawn_image(first)
+	assert renders == [1]
+	second.show_shape(trial.shape)
+	second.grab()
+	assert not second.is_drawing()
+	assert renders == [1]
+	assert second.grab().toImage() == expected

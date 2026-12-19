@@ -24,6 +24,7 @@ La frise remplace la barre de position de la pré-écoute d'un fichier. Elle s'�
   Le début ne passe jamais après la fin, ni la fin avant le début (moved_slider).
 """
 
+import collections
 import dataclasses
 import functools
 import logging
@@ -90,6 +91,9 @@ STEP_WITHOUT_DURATION = 0.05
 """Secondes d'une mesure, quand la durée du fichier n'est pas connue."""
 READ_BUDGET = 0.02
 """Secondes que la relève des mesures d'une forme d'onde prend au plus à chaque fois : plus long, l'interface semble figée."""
+KEPT_IMAGES = 4
+"""Images de formes d'onde finies que les frises se passent : celle du sonore qui passe de « prochain » à « en cours »
+sur l'onglet Antenne n'est pas redessinée (https://github.com/dascritch/machincast/issues/957)."""
 REFRESH_EVERY = 60.0
 """Secondes de sonore que la forme d'onde mesure entre deux rafraîchissements de la frise pendant son calcul : environ
 60 pour un sonore d'une heure (https://github.com/dascritch/machincast/issues/953)."""
@@ -803,6 +807,10 @@ class Drawn:
 	"""La teinte du plugin a échoué : rien n'est dessiné, la forme d'onde redevient grise."""
 
 
+KEPT: collections.OrderedDict[tuple[object, ...], tuple[QImage, int, int]] = collections.OrderedDict()
+"""Les dernières images de formes d'onde finies, avec ce dont elles dépendent, leurs mesures et leurs colonnes."""
+
+
 def column_spans(count: int, step: float, extent: float, width: int) -> tuple[numpy.ndarray, numpy.ndarray]:
 	"""Les colonnes de points, de la première à la dernière exclue, que couvre chacune des count mesures : une mesure
 	plus large qu'un point en couvre plusieurs, aucune colonne ne reste vide entre deux mesures."""
@@ -1276,10 +1284,20 @@ class Timeline(QWidget):
 		current = (self._shape_cache is not None) and (self._shape_cache[0] == key)
 		if not current:
 			self._shape_drawn = (0, 0)
+			self._take_kept(key)
 		self._ask_drawing(key, colour)
 		if self._shape_cache is None:
 			return None
 		return self._shape_cache[1]
+
+	def _take_kept(self, key: tuple[object, ...]) -> None:
+		"""Une image finie, que l'autre frise a déjà dessinée à cette taille, couleur et durée, est reprise telle quelle
+		(https://github.com/dascritch/machincast/issues/957)."""
+		kept = KEPT.get(key)
+		if kept is not None:
+			KEPT.move_to_end(key)
+			self._shape_cache = (key, kept[0])
+			self._shape_drawn = (kept[1], kept[2])
 
 	def _ask_drawing(self, key: tuple[object, ...], colour: QColor) -> None:
 		"""Lance le dessin de ce qui manque, si aucun n'est en cours : les mesures arrivées entre-temps attendent
@@ -1314,6 +1332,8 @@ class Timeline(QWidget):
 		if drawn.failed:
 			if self.shape is not None:
 				self.shape.tint = None
+				for kept in [kept for kept in KEPT if kept[0] is self.shape]:
+					del KEPT[kept]
 			self._shape_cache = None
 		else:
 			self._place(key, measured, drawn)
@@ -1331,6 +1351,11 @@ class Timeline(QWidget):
 				painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
 				painter.drawImage(QPointF(drawn.first, 0), drawn.image)
 		self._shape_drawn = (measured, drawn.last)
+		shape = self.shape
+		if (shape is not None) and (shape.finished) and (measured == len(shape.peaks)):
+			KEPT[key] = (self._shape_cache[1], measured, drawn.last)
+			while len(KEPT) > KEPT_IMAGES:
+				KEPT.popitem(last=False)
 
 	def _draw_areas(self, painter: QPainter, colour: QColor) -> None:
 		"""Les silences : hachures pleines et voile s'ils sont retirés à l'antenne, hachures pâles sans voile s'ils y
