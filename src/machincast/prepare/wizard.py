@@ -386,7 +386,7 @@ class ResumePage(QWizardPage):
 		return [self.parameters.text().strip(), self.dump.text().strip()]
 
 	def isComplete(self) -> bool:
-		return (not any(self.files())) or all(Path(file).is_file() for file in self.files())
+		return (not any(self.files())) or (all(Path(file).is_file() for file in self.files()))
 
 	def validatePage(self) -> bool:
 		wizard = self.wizard()
@@ -431,7 +431,7 @@ class PrepareWizard(QWizard):
 
 	def __init__(self, language: str, name: str, setup: Setup | None = None, parent: QWidget | None = None) -> None:
 		super().__init__(parent)
-		self.setup = setup or Setup()
+		self.setup = (setup) or (Setup())
 		self.outcome: Outcome | None = None
 		self.setWindowTitle(_("Machin prepare"))
 		self.setObjectName("prepare")

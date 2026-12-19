@@ -558,7 +558,7 @@ def event_has_bank_and_station_id(
 	)
 )
 def known_plugins(state: State, names: str, enabled: str, virtual: str | None) -> None:
-	faking = NAMES.findall(virtual or "")
+	faking = NAMES.findall((virtual) or (""))
 	state.setup = Setup(
 		plugins=tuple(PluginInfo(name, name.title(), name in faking) for name in NAMES.findall(names)),
 		enabled=(enabled,),
