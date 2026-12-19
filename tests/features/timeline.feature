@@ -204,6 +204,36 @@ Fonctionnalité: Frise de la pré-écoute d'un fichier
 		Alors la frise d'une forme d'onde de 3600 secondes en cours de calcul n'est redessinée qu'à chaque minute de sonore mesurée, et une dernière fois à la fin
 
 
+	Scénario: La tête de lecture au tout début de la frise reste visible, à l'intérieur du cadre
+		https://github.com/dascritch/machincast/issues/955 : à 0 seconde, le cadre recouvrait la tête de lecture.
+		Étant donné un fichier de 10 s jamais audité, sans crossfade
+		Et la frise large de 400 points
+		Et la tête de lecture de la frise à 0 secondes
+		Alors la tête de lecture de la frise se voit, sur la ligne médiane, tout près du bord gauche
+
+	Scénario: La tête de lecture mise en évidence, celle du sonore entrant d'un crossfade, est plus épaisse
+		https://github.com/dascritch/machincast/issues/955 : le sonore entrant n'est lu que pendant le fondu, quelques
+		secondes, et sa tête de lecture reste tout près du début : elle doit se voir d'un coup d'œil.
+		Étant donné un fichier de 10 s jamais audité, sans crossfade
+		Et la frise large de 400 points
+		Et la tête de lecture de la frise à 5 secondes
+		Alors la tête de lecture mise en évidence de la frise est plus épaisse que l'ordinaire
+
+
+	Scénario: Une forme d'onde finie, déjà dessinée sur une frise, s'affiche aussitôt sur une autre frise de même taille
+		https://github.com/dascritch/machincast/issues/957 : un sonore qui passe de « prochain » à « en cours » sur l'onglet
+		Antenne changeait de frise, et son image était dessinée de nouveau, alors que l'autre frise l'avait déjà.
+		Étant donné la forme d'onde du fichier de test « silences.flac », de 2 secondes, en cours de calcul
+		Et la forme d'onde est bientôt complète
+		Alors la forme d'onde, dessinée sur une frise puis montrée sur une autre de même taille, n'est dessinée qu'une fois
+
+	Scénario: Une forme d'onde finie, déjà dessinée sur une frise, s'étire sur une autre frise de moins de 10 points d'écart
+		https://github.com/dascritch/machincast/issues/957 : les deux frises de l'onglet Antenne ne diffèrent parfois que d'un point (largeur de fenêtre impaire) : l'image est étirée, pas redessinée.
+		Étant donné la forme d'onde du fichier de test « silences.flac », de 2 secondes, en cours de calcul
+		Et la forme d'onde est bientôt complète
+		Alors la forme d'onde dessinée sur une frise de 400 points s'étire, sans nouveau dessin, sur une frise de 405 points
+		Et la forme d'onde dessinée sur une frise de 400 points est redessinée sur une frise de 420 points
+
 	Scénario: Un fichier illisible n'a pas de forme d'onde, et la frise le dit
 		Étant donné la forme d'onde d'un fichier qui n'est pas un sonore, en cours de calcul
 		Alors la forme d'onde est bientôt indisponible

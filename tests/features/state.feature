@@ -137,6 +137,24 @@ Fonctionnalité: Socket d'état du binaire lecture
 		Et un client lit la socket d'état
 		Alors le prochain sonore commencera au « 2026-10-14 19:59:50.500 » et finira au « 2026-10-14 19:59:51.500 »
 
+	Scénario: Le sonore entrant reste annoncé comme suivant jusqu'à son démarrage, puis le sortant est donné à part pendant la superposition
+		https://github.com/dascritch/machincast/issues/955 : le fade-out de « f1 » dure 4 secondes, le fade-in de « f2 » 2 ;
+		« f2 » démarre à 58 secondes de « f1 », et ne disparaissait plus du prochain sonore entre-temps. Pendant la
+		superposition, « current » reste l'entrant, et « outgoing » donne le sortant encore audible.
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 », « f3 »
+		Et chaque sonore dure 60 secondes
+		Et le sonore « f1 » a 4 seconde de crossfade de fin
+		Et le sonore « f2 » a 2 seconde de crossfade de début
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 57 secondes
+		Et un client lit la socket d'état
+		Alors le prochain sonore est « f2 », sain
+		Et il n'y a pas de sonore sortant
+		Quand la diffusion avance de 2 secondes
+		Et un client lit la socket d'état
+		Alors le sonore sortant est « f1 », avec sa position
+		Et le prochain sonore est « f3 », sain
+
 	Plan du scénario: Une banque garde les crossfades de ses sonores, les applique à défaut, ou les impose
 		https://github.com/dascritch/machincast/issues/143 : chaque côté, début et fin, a sa règle. « À défaut » ne
 		vaut que pour un sonore dont le crossfade n'est pas paramétré : 0 seconde en est un (https://github.com/dascritch/machincast/issues/145).

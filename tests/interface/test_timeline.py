@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QPoint, QRectF, Qt
+from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
@@ -692,3 +693,88 @@ def refreshed_each_minute(trial: Trial, monkeypatch: pytest.MonkeyPatch) -> None
 	shape.finished = True
 	settle(timeline)
 	assert renders == [1, 1, 1], "la fin du calcul dessine le dernier morceau"
+
+
+def _head_pixels(timeline: Timeline, row: int) -> list[int]:
+	"""Les points de la ligne qui ont la couleur de la tête de lecture."""
+	colour = timeline.palette().color(QPalette.ColorGroup.Normal, QPalette.ColorRole.Highlight).name()
+	image = timeline.grab().toImage()
+	found = []
+	for x in range(image.width()):
+		if image.pixelColor(x, row).name() == colour:
+			found.append(x)
+	return found
+
+
+@then("la tête de lecture de la frise se voit, sur la ligne médiane, tout près du bord gauche")
+def head_visible_at_start(trial: Trial) -> None:
+	timeline = trial.the_timeline()
+	found = _head_pixels(timeline, timeline.height() // 2)
+	assert (found) and (min(found) <= 3), found
+
+
+@then("la tête de lecture mise en évidence de la frise est plus épaisse que l'ordinaire")
+def emphasized_head(trial: Trial) -> None:
+	timeline = trial.the_timeline()
+	ordinary = _head_pixels(timeline, timeline.height() // 2)
+	timeline.emphasize_head(emphasis=True)
+	emphasized = _head_pixels(timeline, timeline.height() // 2)
+	assert len(emphasized) > len(ordinary) >= 1, (ordinary, emphasized)
+
+
+@then("la forme d'onde, dessinée sur une frise puis montrée sur une autre de même taille, n'est dessinée qu'une fois")
+def drawn_once_for_two(trial: Trial, monkeypatch: pytest.MonkeyPatch) -> None:
+	assert trial.shape is not None
+	first, second = Timeline(trial.parent), Timeline(trial.parent)
+	for timeline in (first, second):
+		timeline.resize(400, 40)
+		timeline.display(None, 2.0)
+	first.show_shape(trial.shape)
+	renders = _count_renders(first, monkeypatch)
+	expected = drawn_image(first)
+	assert renders == [1]
+	second.show_shape(trial.shape)
+	second.grab()
+	assert not second.is_drawing()
+	assert renders == [1]
+	assert second.grab().toImage() == expected
+
+
+def _shown_on_another(
+	trial: Trial, monkeypatch: pytest.MonkeyPatch, first_width: int, second_width: int
+) -> tuple[Timeline, list[int]]:
+	"""La forme d'onde, dessinée sur une frise, puis montrée sur une autre d'une autre largeur."""
+	assert trial.shape is not None
+	first, second = Timeline(trial.parent), Timeline(trial.parent)
+	first.resize(first_width, 40)
+	second.resize(second_width, 40)
+	for timeline in (first, second):
+		timeline.display(None, 2.0)
+	first.show_shape(trial.shape)
+	renders = _count_renders(first, monkeypatch)
+	drawn_image(first)
+	second.show_shape(trial.shape)
+	second.grab()
+	return second, renders
+
+
+@then(
+	parsers.parse(
+		"la forme d'onde dessinée sur une frise de {first:d} points s'étire, sans nouveau dessin, sur une frise de {second:d} points"
+	)
+)
+def stretched_on_another(trial: Trial, monkeypatch: pytest.MonkeyPatch, first: int, second: int) -> None:
+	other, renders = _shown_on_another(trial, monkeypatch, first, second)
+	assert not other.is_drawing()
+	assert renders == [1]
+	assert other.grab().toImage().width() == second
+
+
+@then(
+	parsers.parse(
+		"la forme d'onde dessinée sur une frise de {first:d} points est redessinée sur une frise de {second:d} points"
+	)
+)
+def drawn_again_on_another(trial: Trial, monkeypatch: pytest.MonkeyPatch, first: int, second: int) -> None:
+	other, renders = _shown_on_another(trial, monkeypatch, first, second)
+	assert other.is_drawing()

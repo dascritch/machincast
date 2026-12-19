@@ -108,6 +108,9 @@ class PlaybackState:
 	upcoming: tuple[DisplayedSound, ...] = ()
 	"""Les sonores prévus après le prochain, dans l'ordre (https://github.com/dascritch/machincast/issues/228)."""
 	following_event: FollowingEvent | None = None
+	outgoing: DisplayedSound | None = None
+	"""Pendant un crossfade, le sonore sortant encore audible ; ongoing est alors l'entrant
+	(https://github.com/dascritch/machincast/issues/955)."""
 
 
 STOP = PlaybackState("stopped")
@@ -200,6 +203,7 @@ def read_message(line: str) -> PlaybackState:
 			_sound(message.get("next"), "estimated_start"),
 			tuple(sound_list),
 			_following_event(message.get("next_event")),
+			outgoing=_sound(message.get("outgoing"), "start"),
 		)
 	except (KeyError, TypeError, AttributeError) as error:
 		raise ValueError(_("incomplete message: {error}").format(error=error)) from error
