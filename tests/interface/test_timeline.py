@@ -722,7 +722,6 @@ def emphasized_head(trial: Trial) -> None:
 	assert len(emphasized) > len(ordinary) >= 1, (ordinary, emphasized)
 
 
-
 @then("la forme d'onde, dessinée sur une frise puis montrée sur une autre de même taille, n'est dessinée qu'une fois")
 def drawn_once_for_two(trial: Trial, monkeypatch: pytest.MonkeyPatch) -> None:
 	assert trial.shape is not None
