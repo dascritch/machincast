@@ -514,11 +514,16 @@ class WaveShape:
 		self.step = STEP_WITHOUT_DURATION
 		"""Secondes de chaque mesure."""
 		self.cache: WaveformCache = NO_CACHE
-		"""Le cache disque des mesures (https://github.com/dascritch/machincast/issues/945) : sans durée connue, ses
-		72 000 mesures par heure n'y tiennent pas."""
+		"""Le cache disque des mesures (https://github.com/dascritch/machincast/issues/945), qui ne sert qu'avec une
+		durée : sans elle, les 72 000 mesures par heure n'y tiennent pas."""
+		self.duration: float | None = None
+		"""La durée du fichier, donnée, ou lue dans le fichier quand elle manque
+		(https://github.com/dascritch/machincast/issues/951)."""
+		self._cache_asked = cache
+		self._prerolling = False
+		"""La durée se lit dans le fichier, à la fin de son préchargement."""
 		if (duration is not None) and (duration > 0):
-			self.step = max(MINIMAL_STEP, duration / PEAKS)
-			self.cache = cache
+			self._set_duration(duration)
 		self.peaks: list[float] = []
 		self.means: list[float] = []
 		"""Niveau moyen de chaque mesure, au rang de sa crête."""
@@ -546,6 +551,11 @@ class WaveShape:
 		(https://github.com/dascritch/machincast/issues/949)."""
 		self._unread = False
 		"""Des mesures reprises du cache que la prochaine relève annoncera."""
+
+	def _set_duration(self, duration: float) -> None:
+		self.duration = duration
+		self.step = max(MINIMAL_STEP, duration / PEAKS)
+		self.cache = self._cache_asked
 
 	def start(self) -> None:
 		"""Reprend les mesures du cache disque, ou lance le décodage, sans l'attendre."""
@@ -590,7 +600,30 @@ class WaveShape:
 			spectrum.set_property("post-messages", True)
 			self._spectrum = spectrum
 		self._piloted = states.Pilot(pipeline)
+		if self.duration is not None:
+			self._piloted.to(Gst.State.PLAYING)
+			return
+		# Sans durée, le pas se choisit d'après celle que le fichier donne à son préchargement
+		# (https://github.com/dascritch/machincast/issues/951).
+		self._prerolling = True
+		self._piloted.to(Gst.State.PAUSED)
+
+	def _prerolled(self, pipeline: Gst.Element) -> bool:
+		"""Le fichier est préchargé : sa durée fixe le pas des mesures, qui reprennent celles du cache s'il les a ; vrai
+		dans ce cas, le calcul est fini."""
+		self._prerolling = False
+		found, nanoseconds = pipeline.query_duration(Gst.Format.TIME)
+		if (found) and (nanoseconds > 0):
+			self._set_duration(nanoseconds / Gst.SECOND)
+			for element in (self._level, self._spectrum):
+				if element is not None:
+					element.set_property("interval", round(self.step * Gst.SECOND))
+			if self._restore():
+				self.halt()
+				return True
+		assert self._piloted is not None
 		self._piloted.to(Gst.State.PLAYING)
+		return False
 
 	def read_off(self) -> bool:
 		"""Les mesures arrivées depuis la dernière relève ; vrai s'il y en a de nouvelles, ou si le calcul vient de
@@ -605,20 +638,35 @@ class WaveShape:
 		deadline = time.perf_counter() + self.read_budget
 		# Le décodage poste des mesures aussi vite qu'on les lit : sans budget, la relève ne finirait qu'avec lui.
 		while (time.perf_counter() < deadline) and ((message := bus.pop()) is not None):
-			if message.type == Gst.MessageType.EOS:
-				self.halt()
-				self.finished = True
-				self.cache.store(self.path, self.step, self.tint_bands, Measures(self.peaks, self.means, self.bands))
+			if self._ended(message, pipeline):
 				return True
-			if message.type == Gst.MessageType.ERROR:
-				error, _detail = message.parse_error()
-				self._fail(str(error.message))
-				return True
-			if (message.type == Gst.MessageType.ELEMENT) and (message.src == self._level):
-				new_list = (self._measure(message.get_structure())) or (new_list)
-			if (message.type == Gst.MessageType.ELEMENT) and (message.src == self._spectrum):
-				new_list = (self._measure_bands(message.get_structure())) or (new_list)
+			new_list = (self._measured(message)) or (new_list)
 		return new_list
+
+	def _ended(self, message: Gst.Message, pipeline: Gst.Element) -> bool:
+		"""Le message finit la relève : le préchargement qui reprend le cache, la fin du calcul, ou son erreur."""
+		if message.type == Gst.MessageType.ASYNC_DONE:
+			return (self._prerolling) and (message.src == pipeline) and (self._prerolled(pipeline))
+		if message.type == Gst.MessageType.EOS:
+			self.halt()
+			self.finished = True
+			self.cache.store(self.path, self.step, self.tint_bands, Measures(self.peaks, self.means, self.bands))
+			return True
+		if message.type == Gst.MessageType.ERROR:
+			error, _detail = message.parse_error()
+			self._fail(str(error.message))
+			return True
+		return False
+
+	def _measured(self, message: Gst.Message) -> bool:
+		"""Le message est une mesure, de niveau ou de bandes : vrai si elle s'ajoute."""
+		if message.type != Gst.MessageType.ELEMENT:
+			return False
+		if message.src == self._level:
+			return self._measure(message.get_structure())
+		if message.src == self._spectrum:
+			return self._measure_bands(message.get_structure())
+		return False
 
 	def halt(self) -> None:
 		if self._piloted is not None:
@@ -1022,7 +1070,8 @@ class Timeline(QWidget):
 		if (self.duration is not None) and (self.duration > 0):
 			return self.duration
 		if self.shape is not None:
-			return max(self.shape.covered(), STEP_WITHOUT_DURATION)
+			# La durée lue dans le fichier (https://github.com/dascritch/machincast/issues/951), sinon ce qui est mesuré.
+			return max(self.shape.covered(), (self.shape.duration) or (0.0), STEP_WITHOUT_DURATION)
 		return 1.0
 
 	def x_to_seconds(self, x: float) -> float:

@@ -188,6 +188,15 @@ Fonctionnalité: Frise de la pré-écoute d'un fichier
 		Et la forme d'onde est bientôt complète
 		Alors la frise dessinée en deux fois, à la moitié des mesures puis à toutes, ne dessine la seconde fois que les colonnes nouvelles, comme une frise dessinée d'un coup
 
+	Scénario: Un fichier sans durée connue la donne lui-même à sa forme d'onde, mesurée comme les autres, sans étirer la frise
+		https://github.com/dascritch/machincast/issues/951 : sans durée donnée, la forme d'onde mesurait toutes les
+		50 ms (72 000 mesures par heure) et la frise prenait pour largeur ce qui était déjà mesuré, donc s'étirait ;
+		la durée se lit dans le fichier, avant de choisir le pas.
+		Étant donné la forme d'onde du fichier de test « silences.flac », de durée inconnue, en cours de calcul
+		Et la forme d'onde est bientôt complète
+		Alors la forme d'onde a lu la durée de 2 secondes dans le fichier, et a mesuré au pas que cette durée donne
+		Et la frise de cette forme d'onde, sans durée donnée, garde la proportion de ce qui est mesuré : à la moitié des mesures, la moitié de sa largeur
+
 	Scénario: Un fichier illisible n'a pas de forme d'onde, et la frise le dit
 		Étant donné la forme d'onde d'un fichier qui n'est pas un sonore, en cours de calcul
 		Alors la forme d'onde est bientôt indisponible
