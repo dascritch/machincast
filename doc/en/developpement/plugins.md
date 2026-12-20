@@ -391,6 +391,7 @@ A need that no point covers is a ticket of the core, which adds its point to `po
 ## Its settings in the interface
 
 The « Plugins » menu of Machin interface opens the window of each enabled plugin, with its name, its version and its description ([#587](https://github.com/dascritch/machincast/issues/587)).
+The window has no « Close » button: the cross and Escape close it, and a plugin that saves closes it at the end of its saving with `self.window().close()`, and its « Save » button is greyed until a field has changed ([#959](https://github.com/dascritch/machincast/issues/959)).
 A plugin that hooks into `Machin_interface` adds its settings there by answering the requested point `interface.plugin_window` with a `QWidget`, whose parent is the window (`data["parent"]`):
 
 ```python

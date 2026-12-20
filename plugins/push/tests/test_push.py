@@ -722,6 +722,21 @@ def sets_destination(context: Context, datatable: list[list[str]]) -> None:
 			found.setText(value)
 
 
+@then(parsers.parse("le bouton « Enregistrer » de la destination est {state}"))
+def destination_save_state(context: Context, state: str) -> None:
+	assert window(context).destinations.save_button.isEnabled() == (state == "disponible")
+
+
+@then(parsers.parse("le bouton « Enregistrer » de la publication est {state}"))
+def publication_save_state(context: Context, state: str) -> None:
+	assert window(context).publications.save_button.isEnabled() == (state == "disponible")
+
+
+@when(parsers.parse("je choisis le document « {filename} » de la publication"))
+def chooses_document(context: Context, filename: str) -> None:
+	window(context).publications.choose_document(filename)
+
+
 @when("j'enregistre la destination")
 def saves_destination(context: Context) -> None:
 	window(context).destinations.save()

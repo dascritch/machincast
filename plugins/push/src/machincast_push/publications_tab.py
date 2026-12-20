@@ -92,6 +92,8 @@ class PublicationsTab(QWidget):
 		self.destinations: dict[str, Destination] = {}
 		self.drafts: list[Document] = []
 		self.document_row = -1
+		self.populating = 0
+		"""Le formulaire se remplit : ce n'est pas une modification (https://github.com/dascritch/machincast/issues/959)."""
 		self.sending_threads: list[threading.Thread] = []
 		self.watcher = QFileSystemWatcher(self)
 		self.watcher.fileChanged.connect(self._reread_template)
@@ -111,6 +113,7 @@ class PublicationsTab(QWidget):
 		left.addWidget(delete)
 		self.form = QFormLayout()
 		self._build_fields()
+		self.buttons: dict[str, QPushButton] = {}
 		buttons = QHBoxLayout()
 		for name, text, action in (
 			("test_file", "Test the documents", self.test_file),
@@ -122,6 +125,9 @@ class PublicationsTab(QWidget):
 			button.setObjectName(name)
 			button.clicked.connect(action)
 			buttons.addWidget(button)
+			self.buttons[name] = button
+		self.save_button = self.buttons["save_publication"]
+		self.save_button.setEnabled(False)
 		self.preview = QPlainTextEdit(self)
 		self.preview.setObjectName("preview")
 		self.preview.setReadOnly(True)
@@ -142,7 +148,26 @@ class PublicationsTab(QWidget):
 		columns.addLayout(left, 1)
 		columns.addWidget(self.editor, 3)
 		columns.addWidget(self.empty_hint, 3)
+		# « Enregistrer » n'est disponible qu'une fois un champ changé (https://github.com/dascritch/machincast/issues/959).
+		for signal in (
+			self.enabled.toggled,
+			self.trigger.currentIndexChanged,
+			self.days.valueChanged,
+			self.reruns.toggled,
+			self.destination_checks.itemChanged,
+			self.filename.textChanged,
+			self.source.currentIndexChanged,
+			self.content_type.editTextChanged,
+			self.encoding.currentIndexChanged,
+			self.escaping.currentIndexChanged,
+			self.template.textChanged,
+		):
+			signal.connect(self._modified)
 		self.reload()
+
+	def _modified(self, *_: object) -> None:
+		if self.populating == 0:
+			self.save_button.setEnabled(True)
 
 	def _build_fields(self) -> None:
 		self.enabled = QCheckBox(t("Enabled: Machin player sends at each trigger"), self)
@@ -290,8 +315,10 @@ class PublicationsTab(QWidget):
 		self.stored[name] = Publication(name=name, documents=(DEFAULT_DOCUMENT,))
 		self.publication_list.addItem(name)
 		self.choose(name)
+		self.save_button.setEnabled(True)
 
 	def _fill_destinations(self, ticked: tuple[str, ...]) -> None:
+		self.populating += 1
 		self.destination_checks.clear()
 		shown = list(self.destinations.values())
 		shown.sort(key=Destination.display)
@@ -304,6 +331,7 @@ class PublicationsTab(QWidget):
 			if name in ticked:
 				state = Qt.CheckState.Checked
 			item.setCheckState(state)
+		self.populating -= 1
 
 	def tick_destination(self, shown: str, *, ticked: bool = True) -> None:
 		"""Coche la destination de ce nom."""
@@ -327,6 +355,7 @@ class PublicationsTab(QWidget):
 		self.empty_hint.setHidden(name != "")
 		self.delete_button.setEnabled(name != "")
 		publication = self.stored.get(name, Publication(name=""))
+		self.populating += 1
 		self.enabled.setChecked(publication.enabled)
 		self.trigger.setCurrentIndex(max(self.trigger.findData(publication.trigger), 0))
 		self.days.setValue(publication.days)
@@ -337,6 +366,8 @@ class PublicationsTab(QWidget):
 		self.document_row = -1
 		self._fill_documents(0)
 		self.preview.clear()
+		self.populating -= 1
+		self.save_button.setEnabled(False)
 
 	def _show_days(self) -> None:
 		"""Les jours publiés ne se montrent que pour une publication de la grille."""
@@ -385,12 +416,14 @@ class PublicationsTab(QWidget):
 		self.form.setRowVisible(self.escaping, self.source.currentData() == model.TEMPLATE)
 
 	def _show_document(self, document: Document) -> None:
+		self.populating += 1
 		self.filename.setText(document.filename)
 		self.source.setCurrentIndex(max(self.source.findData(document.source), 0))
 		self.content_type.setCurrentText(document.content_type)
 		self.encoding.setCurrentIndex(max(self.encoding.findData(document.encoding), 0))
 		self.escaping.setCurrentIndex(max(self.escaping.findData(document.escaping), 0))
 		self.template.setPlainText(document.template)
+		self.populating -= 1
 		self._allow()
 
 	def choose_document(self, filename: str) -> None:
@@ -432,6 +465,7 @@ class PublicationsTab(QWidget):
 			document = replace(document, filename=filename)
 		self.drafts.append(document)
 		self._fill_documents(len(self.drafts) - 1)
+		self._modified()
 
 	def add_document(self, filename: str) -> None:
 		"""Un nouveau document, vide, sous ce nom de fichier."""
@@ -440,12 +474,14 @@ class PublicationsTab(QWidget):
 			return
 		self.drafts.append(Document(filename=filename))
 		self._fill_documents(len(self.drafts) - 1)
+		self._modified()
 
 	def remove_current_document(self) -> None:
 		self._store_document()
 		if 0 <= self.document_row < len(self.drafts):
 			del self.drafts[self.document_row]
 			self._fill_documents(self.document_row)
+			self._modified()
 
 	# ─── Enregistrement ─────────────────────────────────────
 

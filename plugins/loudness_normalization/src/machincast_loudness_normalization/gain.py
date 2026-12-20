@@ -31,6 +31,11 @@ from machincast_loudness_normalization.texts import t
 
 log = logging.getLogger(__name__)
 
+BATCH = 500
+"""Sonores mis à jour par transaction : un verrou ne dure que le temps d'un lot, l'antenne n'attend jamais plus."""
+LOCK_TIMEOUT = 2.0
+"""Secondes qu'un lot attend le verrou d'un sonore qu'une autre transaction tient, avant de renoncer."""
+
 
 def signed(value: float) -> str:
 	"""« +2,5 », « −0,7 », au dixième, avec la virgule de la langue."""
@@ -65,10 +70,21 @@ def store(connection: queries.Connection, settings: Settings | None, sound: int)
 	queries.write_applied(connection, sound, value)
 
 
-def store_all(connection: queries.Connection, settings: Settings | None) -> None:
-	"""Le gain appliqué de chaque sonore mesuré, après un changement des réglages du plugin."""
-	for sound in queries.measured_sounds(connection):
-		store(connection, settings, sound)
+def store_in_batches(connection: queries.Connection, settings: Settings, advance: Callable[[int, int], None]) -> None:
+	"""Le gain appliqué de chaque sonore mesuré, après un changement des réglages du plugin : par lots de BATCH sonores,
+	chacun dans sa transaction, qui n'attend un verrou que LOCK_TIMEOUT secondes ; les sonores dont le gain ne change
+	pas ne sont pas réécrits. advance reçoit le nombre de sonores faits et le total, après chaque lot. La connexion est
+	en autocommit : seule la transaction d'un lot la fait écrire (https://github.com/dascritch/machincast/issues/959)."""
+	sounds = queries.measured_sounds(connection)
+	for start in range(0, len(sounds), BATCH):
+		batch = sounds[start : start + BATCH]
+		with connection.transaction():
+			connection.execute("SELECT set_config('lock_timeout', %s, true)", (f"{round(LOCK_TIMEOUT * 1000)}ms",))
+			found = queries.measured_properties(connection, batch)
+			queries.write_applied_batch(
+				connection, {sound: applied(settings, measure(item), manual(item)) for sound, item in found}
+			)
+		advance(start + len(batch), len(sounds))
 
 
 def detailed(current: Current, connect: Callable[[], queries.Connection]) -> Callable[[Mapping[str, Any]], None]:

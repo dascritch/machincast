@@ -46,7 +46,8 @@ Des réglages refusés sont consignés dans le journal du programme, et aucun ga
 | `src/machincast_loudness_normalization/section.py` | L'encart « Niveau » de la fiche d'un sonore, sous l'encart « Fichier », par le point « interface.sound_card ». |
 | `src/machincast_loudness_normalization/bank_section.py` | La cible et le plafond propres à une banque, dans sa fiche, par le point « interface.bank_card ». |
 | `src/machincast_loudness_normalization/slider.py` | Le curseur d'une sonie ou d'une crête, au demi-décibel. |
-| `src/machincast_loudness_normalization/settings.py` | La fenêtre du plugin : la cible et le plafond, écrits dans `machincast.toml`. |
+| `src/machincast_loudness_normalization/settings.py` | La fenêtre du plugin : la cible et le plafond, écrits dans `machincast.toml`, puis l'avancée de la mise à jour des gains rangés, qui ferme la fenêtre à sa fin. |
+| `src/machincast_loudness_normalization/regain.py` | La mise à jour des gains rangés, dans un fil de travail, par lots. |
 | `src/machincast_loudness_normalization/queries.py` | La lecture et l'écriture de `properties`, sous la seule clé du plugin, et l'incident du log. |
 | `src/machincast_loudness_normalization/texts.py` | Ses textes, et leur traduction. |
 | `tests/` | Ses scénarios, lancés par `bin/Machin dev-test`, après ceux du cœur. |

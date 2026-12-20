@@ -245,6 +245,11 @@ def choose_event(context: Context, name: str) -> None:
 	choice.setCurrentIndex(index)
 
 
+@then(parsers.parse("le bouton « Enregistrer » de la fenêtre est {state}"))
+def save_state(context: Context, state: str) -> None:
+	assert _window(context).save_button.isEnabled() == (state == "disponible")
+
+
 @when("j'enregistre la fenêtre")
 def save_window(context: Context) -> None:
 	assert _window(context).save()

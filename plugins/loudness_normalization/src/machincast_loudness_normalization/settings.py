@@ -11,17 +11,29 @@ plafond −1 dBFS, ou « maximum de dynamique », crête au plafond de −1 dBFS
 fiche d'un sonore les prend aussitôt, Machin player et Machin indexer à leur prochain démarrage.
 """
 
+import functools
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-import psycopg
 import tomlkit
-from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtCore import QThreadPool
+from PySide6.QtWidgets import (
+	QCheckBox,
+	QComboBox,
+	QFormLayout,
+	QHBoxLayout,
+	QLabel,
+	QMainWindow,
+	QProgressBar,
+	QPushButton,
+	QVBoxLayout,
+	QWidget,
+)
 
 from machincast import created_files
 from machincast.configuration import Configuration
-from machincast_loudness_normalization import gain, queries
+from machincast_loudness_normalization import queries, regain
 from machincast_loudness_normalization.rule import (
 	EBU_TARGET,
 	HIGHEST_CEILING,
@@ -106,6 +118,15 @@ class LevelSettings(QWidget):
 		self.save_button = QPushButton(t("Save"), self)
 		self.save_button.setObjectName("save")
 		self.save_button.clicked.connect(self.save)
+		self.save_button.setEnabled(False)
+		for signal in (self.has_target.toggled, self.target.valueChanged, self.ceiling.valueChanged):
+			signal.connect(self._modified)
+		self.progress_label = QLabel(t("Changes in the settings of the Sounds"), self)
+		self.progress_label.setObjectName("progress_label")
+		self.progress = QProgressBar(self)
+		self.progress.setObjectName("progress")
+		self._updating = False
+		self._show_progress(visible=False)
 		layout = QVBoxLayout(self)
 		layout.addWidget(self.message)
 		form = QFormLayout()
@@ -113,6 +134,8 @@ class LevelSettings(QWidget):
 		form.addRow(self.has_target, self.target)
 		form.addRow(t("Peak ceiling"), self.ceiling)
 		layout.addLayout(form)
+		layout.addWidget(self.progress_label)
+		layout.addWidget(self.progress)
 		end = QHBoxLayout()
 		end.addStretch()
 		end.addWidget(self.save_button)
@@ -149,13 +172,50 @@ class LevelSettings(QWidget):
 				found = index
 		self.preset.setCurrentIndex(found)
 
+	def is_updating(self) -> bool:
+		"""La base est en cours de mise à jour : le gain rangé de chaque sonore suit les nouveaux réglages."""
+		return self._updating
+
+	def _show_progress(self, *, visible: bool) -> None:
+		self.progress_label.setVisible(visible)
+		self.progress.setVisible(visible)
+
 	def _store_gains(self, settings: Settings) -> None:
-		"""Le gain rangé de chaque sonore mesuré suit les nouveaux réglages (https://github.com/dascritch/machincast/issues/823)."""
-		try:
-			with self.open_database() as connection, connection.transaction():
-				gain.store_all(connection, settings)
-		except psycopg.Error as error:
+		"""Le gain rangé de chaque sonore mesuré suit les nouveaux réglages (https://github.com/dascritch/machincast/issues/823),
+		dans un fil de travail, par lots : la fenêtre en montre l'avancée et se ferme à la fin
+		(https://github.com/dascritch/machincast/issues/959)."""
+		self._updating = True
+		self.save_button.setEnabled(False)
+		self.progress.setRange(0, 1)
+		self.progress.setValue(0)
+		self._show_progress(visible=True)
+		signals = regain.Signals(self)
+		signals.advanced.connect(self._advanced)
+		signals.finished.connect(self._finished)
+		QThreadPool.globalInstance().start(functools.partial(regain.run, self.open_database, settings, signals))
+
+	def _modified(self) -> None:
+		"""« Enregistrer » n'est disponible qu'une fois un réglage changé, et pas pendant la mise à jour."""
+		self.save_button.setEnabled(not self._updating)
+
+	def _advanced(self, done: int, total: int) -> None:
+		self.progress.setMaximum(total)
+		self.progress.setValue(done)
+
+	def _finished(self, error: str) -> None:
+		self._updating = False
+		self._show_progress(visible=False)
+		self.save_button.setEnabled(error != "")
+		if error != "":
 			self.message.setText(t("The gains cannot be updated: {error}").format(error=error))
+			return
+		saved = t("Saved. Restart the broadcast and the indexing for them to take these settings.")
+		self.message.setText(saved)
+		# La fenêtre se ferme : la barre d'état de la fenêtre principale garde le rappel du redémarrage.
+		main = self.window().parentWidget()
+		if isinstance(main, QMainWindow):
+			main.statusBar().showMessage(saved)
+		self.window().close()
 
 	def save(self) -> bool:
 		found = read_settings(as_section(self.shown()))
@@ -169,5 +229,4 @@ class LevelSettings(QWidget):
 			return False
 		self.current.settings = found
 		self._store_gains(found)
-		self.message.setText(t("Saved. Restart the broadcast and the indexing for them to take these settings."))
 		return True

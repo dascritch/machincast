@@ -119,6 +119,8 @@ class DestinationsTab(QWidget):
 		self.setObjectName("destinations")
 		self.shared = shared
 		self.stored: dict[str, Destination] = {}
+		self._populating = False
+		"""Le formulaire se remplit : ce n'est pas une modification (https://github.com/dascritch/machincast/issues/959)."""
 		self.pending_implant: implant.Implant | None = None
 		self.destination_list = QListWidget(self)
 		self.destination_list.setObjectName("destination_list")
@@ -138,6 +140,8 @@ class DestinationsTab(QWidget):
 		save = QPushButton(t("Save"), self)
 		save.setObjectName("save_destination")
 		save.clicked.connect(self.save)
+		self.save_button = save
+		self.save_button.setEnabled(False)
 		trial = QPushButton(t("Test the destination"), self)
 		trial.setObjectName("test_destination")
 		trial.setToolTip(t("Sends a small trial document, machincast_test.json, to check that it gets through"))
@@ -161,7 +165,26 @@ class DestinationsTab(QWidget):
 		columns.addLayout(left, 1)
 		columns.addWidget(self.editor, 3)
 		columns.addWidget(self.empty_hint, 3)
+		# « Enregistrer » n'est disponible qu'une fois un champ changé (https://github.com/dascritch/machincast/issues/959).
+		for signal in (
+			self.label.textChanged,
+			self.transport.currentIndexChanged,
+			self.url.textChanged,
+			self.method.currentIndexChanged,
+			self.authentication.currentIndexChanged,
+			self.username.textChanged,
+			self.password.textChanged,
+			self.token.textChanged,
+			self.headers.textChanged,
+			self.attempts.valueChanged,
+			self.delay.valueChanged,
+		):
+			signal.connect(self._modified)
 		self.reload()
+
+	def _modified(self, *_: object) -> None:
+		if not self._populating:
+			self.save_button.setEnabled(True)
 
 	def _line(self, name: str, *, secret: bool = False) -> QLineEdit:
 		field = QLineEdit(self)
@@ -307,6 +330,7 @@ class DestinationsTab(QWidget):
 		self.stored[name] = Destination(name=name, label=label)
 		self._add_item(self.stored[name])
 		self.choose(name)
+		self.save_button.setEnabled(True)
 
 	def _show(self, name: str) -> None:
 		self.editor.setHidden(name == "")
@@ -314,6 +338,7 @@ class DestinationsTab(QWidget):
 		self.delete_button.setEnabled(name != "")
 		destination = self.stored.get(name, Destination(name=""))
 		self.pending_implant = None
+		self._populating = True
 		self.label.setText(destination.label)
 		self.transport.setCurrentIndex(max(self.transport.findData(destination.transport), 0))
 		self.url.setText(destination.url)
@@ -344,6 +369,8 @@ class DestinationsTab(QWidget):
 		if destination.outdated():
 			self.implant_note.setText(f"{self.implant_note.text()}\n{outdated_text(destination)}")
 			self.implant_button.setText(t("Generate the PHP implant again…"))
+		self._populating = False
+		self.save_button.setEnabled(False)
 		self._allow()
 
 	def _allow(self) -> None:

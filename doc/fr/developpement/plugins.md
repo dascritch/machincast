@@ -459,6 +459,7 @@ Un besoin qu'aucun point ne couvre est un ticket du cœur, qui ajoute son point 
 ## Ses réglages dans l'interface
 
 Le menu « Plugins » de Machin interface ouvre la fenêtre de chaque plugin activé, avec son nom, sa version et sa description ([#587](https://github.com/dascritch/machincast/issues/587)).
+La fenêtre n'a pas de bouton « Fermer » : la croix et Échap la ferment, et un plugin qui enregistre la ferme à la fin de son enregistrement par `self.window().close()`, et son bouton « Enregistrer » est grisé tant qu'un champ n'a pas changé ([#959](https://github.com/dascritch/machincast/issues/959)).
 Un plugin qui s'accroche à `Machin_interface` y ajoute ses réglages en répondant au point demandé `interface.plugin_window` un `QWidget`, dont le parent est la fenêtre (`data["parent"]`) :
 
 ```python

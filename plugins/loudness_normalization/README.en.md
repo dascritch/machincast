@@ -47,7 +47,8 @@ Refused settings are recorded in the journal of the program, and no gain is appl
 | `src/machincast_loudness_normalization/section.py` | The « Level » box of the card of a sound, under the « File » box, through the « interface.sound_card » point. |
 | `src/machincast_loudness_normalization/bank_section.py` | The target and the ceiling of a bank of its own, in its card, through the « interface.bank_card » point. |
 | `src/machincast_loudness_normalization/slider.py` | The slider of a loudness or of a peak, to the half decibel. |
-| `src/machincast_loudness_normalization/settings.py` | The window of the plugin: the target and the ceiling, written into `machincast.toml`. |
+| `src/machincast_loudness_normalization/settings.py` | The window of the plugin: the target and the ceiling, written into `machincast.toml`, then the advance of the update of the stored gains, which closes the window at its end. |
+| `src/machincast_loudness_normalization/regain.py` | The update of the stored gains, in a worker thread, in batches. |
 | `src/machincast_loudness_normalization/queries.py` | The reading and writing of `properties`, under the key of the plugin only, and the incident of the log. |
 | `src/machincast_loudness_normalization/texts.py` | Its texts, and their translation. |
 | `tests/` | Its scenarios, run by `bin/Machin dev-test`, after those of the core. |

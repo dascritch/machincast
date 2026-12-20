@@ -25,7 +25,6 @@ from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import (
 	QCheckBox,
 	QDialog,
-	QDialogButtonBox,
 	QFrame,
 	QHBoxLayout,
 	QLabel,
@@ -316,7 +315,9 @@ def _state(plugin: Offered) -> str:
 
 
 class PluginWindow(QDialog):
-	"""La fenêtre d'un plugin activé : son nom, sa version, sa description, et les réglages qu'il apporte."""
+	"""La fenêtre d'un plugin activé : son nom, sa version, sa description, et les réglages qu'il apporte. Sans bouton
+	« Fermer » : la croix et Échap la ferment, et un plugin qui enregistre la ferme à la fin de son enregistrement
+	(https://github.com/dascritch/machincast/issues/959)."""
 
 	def __init__(
 		self, plugin: Offered, parent: QWidget | None = None, configuration: Configuration | None = None
@@ -346,9 +347,6 @@ class PluginWindow(QDialog):
 			none = QLabel(NO_SETTINGS, self)
 			none.setObjectName("no_settings")
 			layout.addWidget(none)
-		buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
-		buttons.rejected.connect(self.reject)
-		layout.addWidget(buttons)
 
 	def _not_loaded(self, layout: QVBoxLayout) -> None:
 		"""Pourquoi le plugin n'est pas chargé dans l'interface, une raison par ligne."""

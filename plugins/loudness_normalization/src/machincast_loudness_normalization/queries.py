@@ -45,6 +45,29 @@ def write_applied(connection: Connection, sound: int, gain: float) -> None:
 	)
 
 
+def measured_properties(connection: Connection, sounds: list[int]) -> list[tuple[int, dict[str, Any]]]:
+	"""Les propriétés de ces sonores, dans l'ordre de leurs identifiants."""
+	lines = connection.execute("SELECT id, properties FROM sounds WHERE id = ANY(%s) ORDER BY id", (sounds,)).fetchall()
+	return [(int(line[0]), line[1]) for line in lines]
+
+
+def write_applied_batch(connection: Connection, gains: dict[int, float]) -> None:
+	"""Le gain appliqué de ces sonores, en dB, en deux requêtes seulement, et sans réécrire un sonore dont il ne change
+	pas (https://github.com/dascritch/machincast/issues/959) ; 0 retire la clé, sans toucher aux autres."""
+	rounded = {sound: round(value, 1) for sound, value in gains.items()}
+	given = {sound: value for sound, value in rounded.items() if value != 0}
+	connection.execute(
+		"UPDATE sounds AS s SET properties = s.properties || jsonb_build_object(%s::text, v.gain)"
+		" FROM unnest(%s::bigint[], %s::float8[]) AS v(id, gain)"
+		" WHERE s.id = v.id AND (s.properties -> %s) IS DISTINCT FROM to_jsonb(v.gain)",
+		(GAIN_KEY, list(given), list(given.values()), GAIN_KEY),
+	)
+	connection.execute(
+		"UPDATE sounds SET properties = properties - %s WHERE id = ANY(%s) AND properties ? %s",
+		(GAIN_KEY, [sound for sound, value in rounded.items() if value == 0], GAIN_KEY),
+	)
+
+
 def measured_sounds(connection: Connection) -> list[int]:
 	"""Les fichiers qui ont une mesure de l'audit complet, ou un gain appliqué à retirer."""
 	return [

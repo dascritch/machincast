@@ -182,6 +182,17 @@ Fonctionnalité: Les couleurs des émissions, par genre, dans les calendriers et
 			| talk   | #f2c14e |
 		Et la couleur de la priorité « special » est « #ffcc00 »
 
+	Scénario: « Enregistrer » est grisé tant qu'une couleur n'a pas changé, et le redevient une fois enregistré
+		https://github.com/dascritch/machincast/issues/959
+		Quand j'ouvre les réglages des couleurs
+		Alors le bouton « Enregistrer » des couleurs est grisé
+		Quand j'écris « #ffcc00 » pour « Spéciale »
+		Alors le bouton « Enregistrer » des couleurs est disponible
+		Quand j'enregistre les couleurs
+		Alors le bouton « Enregistrer » des couleurs est grisé
+		Quand j'ajoute le genre « rock », « #aa0000 »
+		Alors le bouton « Enregistrer » des couleurs est disponible
+
 	Scénario: Un clic sur la cellule d'une couleur ouvre le sélecteur de couleur
 		Quand j'ouvre les réglages des couleurs
 		Et je clique sur la couleur de « talk », et choisis « #123456 » dans le sélecteur
