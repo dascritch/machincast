@@ -176,6 +176,15 @@ Fonctionnalité: Les plugins dans l'interface : l'onglet « Plugins » et le men
 		Et j'ouvre la fenêtre du plugin « horloge »
 		Alors elle montre « horloge », « 1.2.0 », « Dit l'heure », et dit « Ce plugin n'apporte pas de réglages ici. »
 
+	Scénario: La fenêtre d'un plugin n'a pas de bouton « Fermer », la croix et Échap la ferment
+		https://github.com/dascritch/machincast/issues/959 : un plugin qui enregistre ferme sa fenêtre à la fin de son
+		enregistrement, le bouton était de trop.
+		Étant donné les plugins activés « horloge »
+		Quand l'interface charge ses plugins
+		Et j'ouvre la fenêtre du plugin « horloge »
+		Alors elle n'a aucun bouton
+		Et la touche Échap la ferme
+
 	Scénario: Un plugin activé pendant que l'interface tourne se charge à l'ouverture de sa fenêtre, avec ses réglages
 		Étant donné le plugin « horloge » apporte à sa fenêtre le réglage « Sonner les heures »
 		Quand l'interface charge ses plugins

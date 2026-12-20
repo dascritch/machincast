@@ -161,6 +161,61 @@ Fonctionnalité: La normalisation du niveau : chaque sonore porté à la sonie v
 		Alors les propriétés du sonore « a.flac » sont {"loudness": {"integrated": -30.0, "peak": -12.0}, "applied_gain": 10.0}
 		Et les propriétés du sonore « b.flac » sont {"title": "pas mesuré"}
 
+	Scénario: Le gain rangé se met à jour par lots, et la fenêtre montre l'avancée, puis se ferme
+		https://github.com/dascritch/machincast/issues/959 : sur un catalogue de plus de 10 000 sonores, l'enregistrement
+		figeait l'interface ; la mise à jour se fait dans un fil de travail, par lots courts.
+		Étant donné les réglages : cible -23 LUFS, plafond -1 dBFS
+		Et 5 sonores mesurés de sonie -30 et de crête -12, « m1.flac » à « m5.flac »
+		Et des lots de 2 sonores au plus
+		Et le plugin de la normalisation du niveau, chargé dans Machin interface
+		Quand j'ouvre la fenêtre du plugin
+		Et je règle la sonie visée à -16 LUFS et le plafond à -2 dBFS
+		Et j'enregistre les réglages du plugin
+		Alors la barre de progression de la fenêtre, sous « Changements dans les paramètres des Sonores », est passée par 2, 4, 5 sur 5
+		Et les propriétés du sonore « m5.flac » sont {"loudness": {"integrated": -30.0, "peak": -12.0}, "applied_gain": 10.0}
+		Et la fenêtre s'est fermée
+
+	Scénario: Un sonore dont le gain ne change pas n'est pas réécrit
+		https://github.com/dascritch/machincast/issues/959 : seuls les sonores dont le gain change sont écrits, pas toute la base.
+		Étant donné les réglages : cible -23 LUFS, plafond -1 dBFS
+		Et le sonore « change.flac », de propriétés {"loudness": {"integrated": -30.0, "peak": -12.0}, "applied_gain": 1.0}
+		Et le sonore « reste.flac », de propriétés {"loudness": {"integrated": -20.0, "peak": -12.0}, "applied_gain": -3.0}
+		Et je note la date de modification du sonore « reste.flac »
+		Et le plugin de la normalisation du niveau, chargé dans Machin interface
+		Quand j'ouvre la fenêtre du plugin
+		Et je règle la sonie visée à -23 LUFS et le plafond à -2 dBFS
+		Et j'enregistre les réglages du plugin
+		Alors les propriétés du sonore « change.flac » sont {"loudness": {"integrated": -30.0, "peak": -12.0}, "applied_gain": 7.0}
+		Et les propriétés du sonore « reste.flac » sont {"loudness": {"integrated": -20.0, "peak": -12.0}, "applied_gain": -3.0}
+		Et la date de modification du sonore « reste.flac » n'a pas changé
+
+	Scénario: Une base injoignable laisse la fenêtre ouverte avec le message, les réglages restant écrits
+		https://github.com/dascritch/machincast/issues/959
+		Étant donné les réglages : cible -23 LUFS, plafond -1 dBFS
+		Et le plugin de la normalisation du niveau, chargé dans Machin interface
+		Quand j'ouvre la fenêtre du plugin
+		Et la base de données est injoignable pour la fenêtre
+		Et je règle la sonie visée à -16 LUFS et le plafond à -2 dBFS
+		Et j'enregistre les réglages du plugin
+		Alors le message de la fenêtre commence par « Les gains ne peuvent être mis à jour : »
+		Et la fenêtre est restée ouverte, son bouton « Enregistrer » disponible
+		Et sa section [plugins.loudness_normalization] est target -16.0, ceiling -2.0
+
+	Scénario: Un sonore verrouillé par une autre transaction ne fait pas attendre l'enregistrement, les lots déjà faits restent
+		https://github.com/dascritch/machincast/issues/959 : la mise à jour ne retient jamais un verrou plus longtemps que le
+		délai donné, pour ne pas faire attendre l'antenne ; chaque lot s'écrit seul.
+		Étant donné les réglages : cible -23 LUFS, plafond -1 dBFS
+		Et 3 sonores mesurés de sonie -30 et de crête -12, « m1.flac » à « m3.flac »
+		Et des lots de 2 sonores au plus
+		Et un délai de verrou de 0,2 seconde
+		Et une autre transaction qui tient le sonore « m3.flac »
+		Et le plugin de la normalisation du niveau, chargé dans Machin interface
+		Quand j'ouvre la fenêtre du plugin
+		Et je règle la sonie visée à -16 LUFS et le plafond à -2 dBFS
+		Et j'enregistre les réglages du plugin
+		Alors le message de la fenêtre commence par « Les gains ne peuvent être mis à jour : »
+		Et les propriétés du sonore « m1.flac » sont {"loudness": {"integrated": -30.0, "peak": -12.0}, "applied_gain": 10.0}
+
 	# ─── La fiche d'un sonore ──────────────────────────────
 
 	Scénario: La fiche montre la mesure, l'ajustement manuel borné par le plafond, et le gain appliqué

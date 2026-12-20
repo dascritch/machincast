@@ -20,6 +20,7 @@ from typing import Any
 import machincast_loudness_normalization
 import psycopg
 import pytest
+from machincast_loudness_normalization import gain
 from machincast_loudness_normalization.bank_section import BankLevelSection
 from machincast_loudness_normalization.gain import sound_gain
 from machincast_loudness_normalization.rule import Current, Measure, Settings, applied, overridden, read_settings
@@ -68,6 +69,9 @@ class Context:
 	card: SoundCard | None = None
 	bank: int | None = None
 	bank_section: BankLevelSection | None = None
+	progress: list[int] = field(default_factory=list)
+	locker: Connection | None = None
+	modified: dict[str, object] = field(default_factory=dict)
 
 
 @pytest.fixture
@@ -80,6 +84,9 @@ def context(qtbot: QtBot) -> Iterator[Context]:
 		found.card.close()
 	if found.connection is not None:
 		found.connection.close()
+	if found.locker is not None:
+		found.locker.rollback()
+		found.locker.close()
 
 
 class _Plugin:
@@ -157,6 +164,47 @@ def stored_sound(empty_database: Connection, context: Context, location: str, pr
 	assert line is not None
 	context.sound = int(str(line[0]))
 	context.location = location
+
+
+@given(
+	parsers.re(
+		r"(?P<count>\d+) sonores mesurés de sonie (?P<loudness>-?\d+) et de crête (?P<peak>-?\d+), « m1\.flac » à « m\d+\.flac »$"
+	)
+)
+def measured_sounds(empty_database: Connection, count: str, loudness: str, peak: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/959"""
+	for number in range(1, int(count) + 1):
+		empty_database.execute(
+			"INSERT INTO sounds (type, location, state, properties) VALUES ('file', %s, 'active', %s::jsonb)",
+			(f"m{number}.flac", json.dumps({"loudness": {"integrated": float(loudness), "peak": float(peak)}})),
+		)
+
+
+@given(parsers.parse("des lots de {size:d} sonores au plus"))
+def batches_of(monkeypatch: pytest.MonkeyPatch, size: int) -> None:
+	monkeypatch.setattr(gain, "BATCH", size)
+
+
+@given(parsers.parse("un délai de verrou de {seconds} seconde"))
+def lock_delay(monkeypatch: pytest.MonkeyPatch, seconds: str) -> None:
+	monkeypatch.setattr(gain, "LOCK_TIMEOUT", float(seconds.replace(",", ".")))
+
+
+@given(parsers.parse("une autre transaction qui tient le sonore « {location} »"))
+def held_sound(context: Context, location: str) -> None:
+	context.locker = open_connection(*sample_database_parameters(), Role.INTERFACE)
+	context.locker.execute("SELECT id FROM sounds WHERE location = %s FOR UPDATE", (location,))
+
+
+@given(parsers.parse("je note la date de modification du sonore « {location} »"))
+def note_modification(empty_database: Connection, context: Context, location: str) -> None:
+	context.modified[location] = _modified_at(empty_database, location)
+
+
+def _modified_at(connection: Connection, location: str) -> object:
+	line = connection.execute("SELECT modified_at FROM sounds WHERE location = %s", (location,)).fetchone()
+	assert line is not None
+	return line[0]
 
 
 @given(parsers.parse("les propriétés de la banque « {name} » {properties}"))
@@ -341,6 +389,8 @@ def open_window(context: Context, qtbot: QtBot) -> None:
 	assert isinstance(window, LevelSettings), window
 	context.window = window
 	qtbot.addWidget(window)
+	window.show()
+	window.progress.valueChanged.connect(context.progress.append)
 
 
 @when(parsers.re(r"je règle la sonie visée à (?P<target>-?\d+) LUFS et le plafond à (?P<ceiling>-?\d+) dBFS"))
@@ -360,9 +410,19 @@ def choose_preset(context: Context, text: str) -> None:
 	field.activated.emit(index)
 
 
+@when("la base de données est injoignable pour la fenêtre")
+def unreachable(context: Context, monkeypatch: pytest.MonkeyPatch) -> None:
+	def refuse() -> Connection:
+		raise psycopg.OperationalError("connexion refusée")
+
+	monkeypatch.setattr(_window(context), "open_database", refuse)
+
+
 @when("j'enregistre les réglages du plugin")
-def save_window(context: Context) -> None:
-	_window(context).save_button.click()
+def save_window(context: Context, qtbot: QtBot) -> None:
+	window = _window(context)
+	window.save_button.click()
+	qtbot.waitUntil(lambda: not window.is_updating(), timeout=10000)
 
 
 # ─── Alors ─────────────────────────────────────────────────
@@ -608,6 +668,40 @@ def bank_stored(empty_database: Connection, context: Context, expected: str) -> 
 	line = empty_database.execute("SELECT properties FROM banks WHERE id = %s", (context.bank,)).fetchone()
 	assert line is not None
 	assert line[0] == json.loads(expected)
+
+
+@then(
+	parsers.re(
+		r"la barre de progression de la fenêtre, sous « (?P<text>[^»]+) », est passée par (?P<values>[\d, ]+) sur (?P<total>\d+)$"
+	)
+)
+def progressed(context: Context, text: str, values: str, total: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/959"""
+	window = _window(context)
+	assert window.progress_label.text() == text
+	assert window.progress.maximum() == int(total)
+	assert [value for value in context.progress if value > 0] == [int(value) for value in values.split(", ")]
+
+
+@then("la fenêtre s'est fermée")
+def closed(context: Context) -> None:
+	assert not _window(context).isVisible()
+
+
+@then("la fenêtre est restée ouverte, son bouton « Enregistrer » disponible")
+def stayed_open(context: Context) -> None:
+	window = _window(context)
+	assert (window.isVisible()) and (window.save_button.isEnabled())
+
+
+@then(parsers.parse("le message de la fenêtre commence par « {text} »"))
+def window_message_starts(context: Context, text: str) -> None:
+	assert _window(context).message.text().startswith(text), _window(context).message.text()
+
+
+@then(parsers.parse("la date de modification du sonore « {location} » n'a pas changé"))
+def unchanged_modification(empty_database: Connection, context: Context, location: str) -> None:
+	assert _modified_at(empty_database, location) == context.modified[location]
 
 
 @then(parsers.parse("le message de la fenêtre dit « {text} »"))

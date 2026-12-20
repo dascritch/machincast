@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QAbstractItemView, QLabel, QMenu, QWidget
+from PySide6.QtWidgets import QAbstractItemView, QDialogButtonBox, QLabel, QMenu, QPushButton, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
@@ -451,6 +451,24 @@ def window_width(opened: Opened, count: int) -> None:
 	window = opened.plugin_window
 	assert window is not None
 	assert window.minimumWidth() == window.fontMetrics().averageCharWidth() * count
+
+
+@then("elle n'a aucun bouton")
+def window_without_button(opened: Opened) -> None:
+	"""https://github.com/dascritch/machincast/issues/959"""
+	window = opened.plugin_window
+	assert window is not None
+	assert window.findChildren(QDialogButtonBox) == []
+	assert window.findChildren(QPushButton) == []
+
+
+@then("la touche Échap la ferme")
+def escape_closes(opened: Opened, qtbot: QtBot) -> None:
+	window = opened.plugin_window
+	assert window is not None
+	window.show()
+	qtbot.keyClick(window, Qt.Key.Key_Escape)
+	assert not window.isVisible()
 
 
 @then(

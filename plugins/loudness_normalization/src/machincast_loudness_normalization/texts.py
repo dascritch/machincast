@@ -17,6 +17,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 			"Maximum de dynamique : crête au plafond de −1 dBFS, sans sonie visée"
 		),
 		"Custom": "Personnalisé",
+		"Changes in the settings of the Sounds": "Changements dans les paramètres des Sonores",
 		"Preset": "Préréglage",
 		"Unticked: the peak of each sound is brought to the ceiling, the maximum dynamics": (
 			"Décochée : la crête de chaque sonore est portée au plafond, le maximum de dynamique"
