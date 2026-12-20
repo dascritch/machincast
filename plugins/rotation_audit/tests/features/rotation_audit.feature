@@ -71,6 +71,17 @@ Fonctionnalité: L'audit des rotations
 		Et j'enregistre la fenêtre
 		Alors « Rotation lourde » n'a plus de rotation visée en base
 
+	Scénario: « Enregistrer » est grisé tant qu'un réglage n'a pas changé, et le redevient une fois enregistré
+		https://github.com/dascritch/machincast/issues/959
+		Quand la fenêtre de l'audit des rotations s'ouvre
+		Alors le bouton « Enregistrer » de la fenêtre est grisé
+		Quand je surveille « Rotation lourde » toutes les 2 h, à 30 min près
+		Alors le bouton « Enregistrer » de la fenêtre est disponible
+		Quand j'enregistre la fenêtre
+		Alors le bouton « Enregistrer » de la fenêtre est grisé
+		Quand je choisis l'événement « Matinale »
+		Alors le bouton « Enregistrer » de la fenêtre est disponible
+
 	Scénario: Sans durée connue, l'intervalle est inconnu, et rien n'est signalé
 		Étant donné les durées des titres de « Rotation lourde » inconnues
 		Et les rotations visées :

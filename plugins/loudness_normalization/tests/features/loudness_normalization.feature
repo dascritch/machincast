@@ -216,6 +216,18 @@ Fonctionnalité: La normalisation du niveau : chaque sonore porté à la sonie v
 		Alors le message de la fenêtre commence par « Les gains ne peuvent être mis à jour : »
 		Et les propriétés du sonore « m1.flac » sont {"loudness": {"integrated": -30.0, "peak": -12.0}, "applied_gain": 10.0}
 
+	Scénario: « Enregistrer » est grisé tant que les réglages n'ont pas changé, et la barre d'état garde le rappel du redémarrage
+		https://github.com/dascritch/machincast/issues/959
+		Étant donné les réglages : cible -23 LUFS, plafond -1 dBFS
+		Et le plugin de la normalisation du niveau, chargé dans Machin interface
+		Quand j'ouvre la fenêtre du plugin depuis la fenêtre principale
+		Alors le bouton « Enregistrer » de la fenêtre est grisé
+		Quand je règle la sonie visée à -16 LUFS et le plafond à -2 dBFS
+		Alors le bouton « Enregistrer » de la fenêtre est disponible
+		Quand j'enregistre les réglages du plugin
+		Alors la fenêtre s'est fermée
+		Et la barre d'état de la fenêtre principale dit « Enregistré. Relancez la diffusion et l'indexation pour qu'elles prennent ces réglages. »
+
 	# ─── La fiche d'un sonore ──────────────────────────────
 
 	Scénario: La fiche montre la mesure, l'ajustement manuel borné par le plafond, et le gain appliqué

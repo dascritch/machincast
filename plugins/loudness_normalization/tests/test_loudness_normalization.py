@@ -28,7 +28,7 @@ from machincast_loudness_normalization.section import GROUP, LevelSection
 from machincast_loudness_normalization.settings import LevelSettings
 from machincast_loudness_normalization.slider import LevelSlider
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtWidgets import QBoxLayout, QGroupBox, QWidget
+from PySide6.QtWidgets import QBoxLayout, QDialog, QGroupBox, QMainWindow, QVBoxLayout, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.broadcast_steps import Bench, sound
@@ -72,12 +72,15 @@ class Context:
 	progress: list[int] = field(default_factory=list)
 	locker: Connection | None = None
 	modified: dict[str, object] = field(default_factory=dict)
+	main: QMainWindow | None = None
 
 
 @pytest.fixture
 def context(qtbot: QtBot) -> Iterator[Context]:
 	found = Context()
 	yield found
+	if found.main is not None:
+		found.main.close()
 	if found.window is not None:
 		found.window.close()
 	if found.card is not None:
@@ -393,6 +396,23 @@ def open_window(context: Context, qtbot: QtBot) -> None:
 	window.progress.valueChanged.connect(context.progress.append)
 
 
+@when("j'ouvre la fenêtre du plugin depuis la fenêtre principale")
+def open_window_from_main(context: Context, qtbot: QtBot) -> None:
+	"""Comme l'interface : la fenêtre du plugin est une boîte de dialogue de la fenêtre principale."""
+	context.main = QMainWindow()
+	qtbot.addWidget(context.main)
+	dialog = QDialog(context.main)
+	answers = plugins.active().points.collect_from(
+		"loudness_normalization", "interface.plugin_window", {"parent": dialog}
+	)
+	window = answers[0]
+	assert isinstance(window, LevelSettings), window
+	QVBoxLayout(dialog).addWidget(window)
+	dialog.show()
+	context.window = window
+	window.progress.valueChanged.connect(context.progress.append)
+
+
 @when(parsers.re(r"je règle la sonie visée à (?P<target>-?\d+) LUFS et le plafond à (?P<ceiling>-?\d+) dBFS"))
 def set_window(context: Context, target: str, ceiling: str) -> None:
 	window = _window(context)
@@ -681,6 +701,17 @@ def progressed(context: Context, text: str, values: str, total: str) -> None:
 	assert window.progress_label.text() == text
 	assert window.progress.maximum() == int(total)
 	assert [value for value in context.progress if value > 0] == [int(value) for value in values.split(", ")]
+
+
+@then(parsers.parse("le bouton « Enregistrer » de la fenêtre est {state}"))
+def save_state(context: Context, state: str) -> None:
+	assert _window(context).save_button.isEnabled() == (state == "disponible")
+
+
+@then(parsers.parse("la barre d'état de la fenêtre principale dit « {text} »"))
+def status_bar(context: Context, text: str) -> None:
+	assert context.main is not None
+	assert context.main.statusBar().currentMessage() == text
 
 
 @then("la fenêtre s'est fermée")

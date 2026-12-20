@@ -350,6 +350,11 @@ def write_priority(context: Context, colour: str, label: str) -> None:
 	_window(context).priorities[FIELDS[label]].setText(colour)
 
 
+@then(parsers.parse("le bouton « Enregistrer » des couleurs est {state}"))
+def save_state(context: Context, state: str) -> None:
+	assert _window(context).commands["save"].isEnabled() == (state == "disponible")
+
+
 @when("j'enregistre les couleurs")
 def save(context: Context) -> None:
 	_window(context).commands["save"].click()

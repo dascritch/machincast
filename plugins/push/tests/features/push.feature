@@ -675,6 +675,21 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 		Et je choisis la destination « rds_fm »
 		Alors le champ « Mot de passe » est vide, et dit « enregistré, laisser vide pour le garder »
 
+	Scénario: « Enregistrer » d'une destination est grisé tant qu'un champ n'a pas changé, et le redevient une fois enregistré
+		https://github.com/dascritch/machincast/issues/959
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la destination « rds_fm »
+		Alors le bouton « Enregistrer » de la destination est disponible
+		Quand j'enregistre la destination
+		Alors le bouton « Enregistrer » de la destination est grisé
+		Quand je règle la destination :
+			| champ   | valeur                   |
+			| Adresse | https://rds.example/push |
+		Alors le bouton « Enregistrer » de la destination est disponible
+		Quand j'enregistre la destination
+		Et je choisis la destination « rds_fm »
+		Alors le bouton « Enregistrer » de la destination est grisé
+
 	Scénario: Les destinations viennent d'abord, les publications ensuite
 		Quand la fenêtre du plugin s'ouvre
 		Alors les onglets de la fenêtre sont « Destinations », « Publications »
@@ -750,6 +765,22 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 		Et j'ajoute le document « emission.json », au template « {"e": {{ event(0).name | json }}} »
 		Et j'enregistre la publication
 		Alors la publication « emission » est en base, vers « site », avec les documents « onair.xml », « emission.json »
+
+	Scénario: « Enregistrer » d'une publication est grisé tant qu'un champ n'a pas changé, et le redevient une fois enregistré
+		https://github.com/dascritch/machincast/issues/959
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la destination « site »
+		Et j'enregistre la destination
+		Et je crée la publication « emission »
+		Alors le bouton « Enregistrer » de la publication est disponible
+		Quand je coche la destination « site »
+		Et j'enregistre la publication
+		Alors le bouton « Enregistrer » de la publication est grisé
+		Quand j'ajoute le document « emission.json », au template « {"e": 1} »
+		Alors le bouton « Enregistrer » de la publication est disponible
+		Quand j'enregistre la publication
+		Et je choisis le document « onair.xml » de la publication
+		Alors le bouton « Enregistrer » de la publication est grisé
 
 	Plan du scénario: Un document s'ajoute d'un modèle : l'antenne en XML, la grille en iCalendar ou en HTML
 		Quand la fenêtre du plugin s'ouvre

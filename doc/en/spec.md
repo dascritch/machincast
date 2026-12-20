@@ -1894,6 +1894,7 @@ Implementation of the menu ([#117](https://github.com/dascritch/machincast/issue
 - **Plugins** ([#587](https://github.com/dascritch/machincast/issues/587), `plugins_page.fill_menu`), opened by Alt+U (Alt+P stays for the on-air monitor), read again at each opening: one entry « <name>… » per plugin of `[plugins] enabled`, in its order, or « No plugin enabled », greyed out.
 	It opens the window of the plugin (`PluginWindow`), at least 70 characters wide, so that its texts can be read there: its name, its version and its description, in the language of MachinCast, then the settings it brings, a `QWidget` that it answers at the requested point `interface.plugin_window`, with the window as `parent` (`Points.collect_from`, the only plugin of the window); without settings, « This plugin brings no settings here. ».
 	This window has no « Close » button: the cross and Escape close it, and a plugin that saves closes it at the end of its saving ([#959](https://github.com/dascritch/machincast/issues/959)).
+	The « Save » button of a plugin window is greyed until a field has changed, and greyed again once saved ([#959](https://github.com/dascritch/machincast/issues/959)).
 - **Maintenance**: « Output monitor… », to come; « Quick indexing » and « Full audit » (below).
 - **Help**: « Help on … » and « Contextual help » first, then a separator ([#534](https://github.com/dascritch/machincast/issues/534), `machincast.interface.tab_help`).
 	« Help on … » names the kind of the displayed tab, like « Help on the list of banks » or « Help on the card of an event », and opens its help page, `doc/<language>/utilisateur/aide/<page>.md` in the language of the session ([#769](https://github.com/dascritch/machincast/issues/769)), on GitHub, at the same version as « Documentation » (`tab_help.address`).
@@ -2630,6 +2631,7 @@ Developer guide: [Writing a plugin](developpement/plugins.md).
 	The update is done in batches of 500 sounds (`gain.BATCH`), each in its own transaction, which waits for a lock held by another transaction for 2 seconds only (`gain.LOCK_TIMEOUT`): the broadcast never waits longer, and does not depend on this update.
 	Only the sounds whose gain changes are written again.
 	The window shows « Changes in the settings of the Sounds » and a progress bar of the advance in the database, then closes at the end.
+	At the end of a successful saving, the status bar of the main window keeps the reminder to restart the broadcast and the indexing.
 	If the database is unreachable or a lock exceeds its delay, it stays open, says « The gains cannot be updated: » and why, and « Save » is available again; the settings, already written in `machincast.toml`, stay written.
 - Its texts have their own translation (`machincast_loudness_normalization.texts`); its scenarios, in `plugins/loudness_normalization/tests/`, take up the fixtures of the core.
 

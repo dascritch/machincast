@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 	QFormLayout,
 	QHBoxLayout,
 	QLabel,
+	QMainWindow,
 	QProgressBar,
 	QPushButton,
 	QVBoxLayout,
@@ -117,6 +118,9 @@ class LevelSettings(QWidget):
 		self.save_button = QPushButton(t("Save"), self)
 		self.save_button.setObjectName("save")
 		self.save_button.clicked.connect(self.save)
+		self.save_button.setEnabled(False)
+		for signal in (self.has_target.toggled, self.target.valueChanged, self.ceiling.valueChanged):
+			signal.connect(self._modified)
 		self.progress_label = QLabel(t("Changes in the settings of the Sounds"), self)
 		self.progress_label.setObjectName("progress_label")
 		self.progress = QProgressBar(self)
@@ -190,6 +194,10 @@ class LevelSettings(QWidget):
 		signals.finished.connect(self._finished)
 		QThreadPool.globalInstance().start(functools.partial(regain.run, self.open_database, settings, signals))
 
+	def _modified(self) -> None:
+		"""« Enregistrer » n'est disponible qu'une fois un réglage changé, et pas pendant la mise à jour."""
+		self.save_button.setEnabled(not self._updating)
+
 	def _advanced(self, done: int, total: int) -> None:
 		self.progress.setMaximum(total)
 		self.progress.setValue(done)
@@ -197,11 +205,16 @@ class LevelSettings(QWidget):
 	def _finished(self, error: str) -> None:
 		self._updating = False
 		self._show_progress(visible=False)
-		self.save_button.setEnabled(True)
+		self.save_button.setEnabled(error != "")
 		if error != "":
 			self.message.setText(t("The gains cannot be updated: {error}").format(error=error))
 			return
-		self.message.setText(t("Saved. Restart the broadcast and the indexing for them to take these settings."))
+		saved = t("Saved. Restart the broadcast and the indexing for them to take these settings.")
+		self.message.setText(saved)
+		# La fenêtre se ferme : la barre d'état de la fenêtre principale garde le rappel du redémarrage.
+		main = self.window().parentWidget()
+		if isinstance(main, QMainWindow):
+			main.statusBar().showMessage(saved)
 		self.window().close()
 
 	def save(self) -> bool:
