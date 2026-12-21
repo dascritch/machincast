@@ -552,6 +552,7 @@ Passages automatiques à l'état `expired` par le binaire lecture, chacun consig
 - date de fin de diffusion atteinte (la période s'entend fin exclue) : tous les sonores sont vérifiés au démarrage du binaire, puis chaque minute.
 
 Seul un sonore `active` expire, et seule sa colonne `state` change.
+Avant sa date de début de diffusion, un sonore `active` n'expire pas : il n'est simplement pas jouable, et sa fiche le dit ([#962](https://github.com/dascritch/machincast/issues/962), [§ 8.3](#83-écran-de-détails-dun-sonore)).
 Un état unique couvre les deux causes : l'interface retrouve la cause en comparant `max_plays` au nombre de passages, ou `broadcast_end` à l'heure courante.
 
 ### 4.6 Sonore « sain »
@@ -1534,6 +1535,7 @@ Mise en œuvre ([#28](https://github.com/dascritch/machincast/issues/28), `machi
 	Chacun est ajouté à `edited_fields`, sauf l'état.
 	La fin de la période doit suivre son début ; un stream doit avoir une adresse ou un feed ; un sonore effacé de la base entre-temps n'est pas enregistré.
 - **État** : la fiche montre tous les états, dans l'ordre de la liste des sonores ; seuls l'état du sonore, puis `active` et `disabled`, se choisissent, les autres sont grisés ([#223](https://github.com/dascritch/machincast/issues/223)) ; un sonore `preview` ne change pas d'état.
+	Un sonore `active` dont la diffusion n'a pas commencé le dit en infobulle de son état : « Pas encore diffusé : commence le <date>. » ([#962](https://github.com/dascritch/machincast/issues/962), `SoundCard._show_start_hint`), lue à l'ouverture de la fiche.
 - **Stream** : adresse directe ou feed existant (leur gestion : [§ 8.13](#813-feeds-de-streams)) ; événement de secours parmi les événements `fallback`, ou aucun.
 	Le **test à la demande** décode le flux de l'adresse saisie, sans le jouer ni l'enregistrer, par GStreamer (`uridecodebin`, `fakesink`) : il répond dès une seconde de son décodée, et dit alors le type du flux et son débit, lus dans les tags de GStreamer (codec, débit nominal, sinon mesuré ; « de type inconnu », « à débit inconnu » sans eux, [#223](https://github.com/dascritch/machincast/issues/223)) : « Le flux répond : du son arrive, en MPEG-1 Layer 3 (MP3) à 128 kbit/s. » ; il ne répond pas sur une erreur ou après 10 s.
 	Le bus est relevé par un minuteur de Qt : l'interface reste utilisable.

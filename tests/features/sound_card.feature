@@ -58,6 +58,21 @@ Fonctionnalité: Fiche d'un sonore
 		Et l'emplacement de la fiche du sonore ne se modifie pas
 		Et les dates de diffusion qui se saisissent sont « Diffusion à partir du »
 
+	Scénario: Un sonore actif dont la diffusion n'a pas commencé le dit sur son état
+		Étant donné le sonore « Café à minuit » a en base :
+			| champ           | valeur           |
+			| broadcast_start | 2026-12-01 08:00 |
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et j'ouvre la ligne « Café à minuit »
+		Alors l'infobulle de l'état de la fiche du sonore est « Pas encore diffusé : commence le 01/12/2026 08:00. »
+
+	Scénario: Un sonore dont la diffusion a commencé n'a pas d'infobulle sur son état
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et j'ouvre la ligne « Café à minuit »
+		Alors la fiche du sonore n'a pas d'infobulle sur son état
+
 	Scénario: Les autres métadonnées sont rangées par clé
 		Étant donné le sonore « Café à minuit » a en base :
 			| champ          | valeur                                  |

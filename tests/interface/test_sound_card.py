@@ -411,6 +411,16 @@ def shown_fields(interface: Context, fields: str) -> None:
 	assert card(interface).ui.edited_fields.text() == expected
 
 
+@then(parsers.parse("l'infobulle de l'état de la fiche du sonore est « {text} »"))
+def state_tooltip(interface: Context, text: str) -> None:
+	assert card(interface).ui.state.toolTip() == text
+
+
+@then("la fiche du sonore n'a pas d'infobulle sur son état")
+def no_state_tooltip(interface: Context) -> None:
+	assert card(interface).ui.state.toolTip() == ""
+
+
 @then("l'emplacement de la fiche du sonore ne se modifie pas")
 def fixed_location(interface: Context) -> None:
 	assert card(interface).ui.location.isReadOnly()

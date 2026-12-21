@@ -767,6 +767,7 @@ class SoundCard(Card):
 		self.ui.hiding.setCurrentIndex(rank_of(HIDINGS, hiding))
 		self._show_date(self.ui.has_start, self.ui.broadcast_start, start)
 		self._show_date(self.ui.has_end, self.ui.broadcast_end, end)
+		self._show_start_hint(str(state), start)
 		self._show_feed(marks, feed, url_stream)
 		self._show_fallback(fallback, fallback_event)
 		self._show_edited(edited_fields)
@@ -806,6 +807,14 @@ class SoundCard(Card):
 				item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEnabled)
 		self.ui.state.setCurrentIndex(self.ui.state.findData(state))
 		self.ui.state.setEnabled(len(possible) > 1)
+
+	def _show_start_hint(self, state: str, start: object) -> None:
+		"""Un sonore actif dont la diffusion n'a pas commencé le dit, en infobulle de son état
+		(https://github.com/dascritch/machincast/issues/962)."""
+		hint = ""
+		if (state == "active") and (isinstance(start, datetime)) and (start > self.clock.now()):
+			hint = _("Not broadcast yet: starts on {date}.").format(date=self.ui.broadcast_start.text())
+		self.ui.state.setToolTip(hint)
 
 	def _show_metadata(self, metadata: object) -> None:
 		assert isinstance(metadata, dict)

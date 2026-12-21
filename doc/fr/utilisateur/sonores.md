@@ -95,7 +95,7 @@ La fiche d'un sonore s'ouvre dans un onglet nommé « Sonore : » suivi de son t
 - **Métadonnées** : artiste, titre et les autres champs des [tags](#tags-et-métadonnées).
 - **Diffusion** :
   - **Artiste et titre** : `Masqués` ou `Affichés` sur la page publique, sauf si l'événement, la séquence ou la banque en décide ([Page publique et masquage](antenne.md#page-publique-et-masquage)) ;
-  - **Diffusion à partir du**, **Diffusion jusqu'au** : la période de diffusion, chacune à cocher ;
+  - **Diffusion à partir du**, **Diffusion jusqu'au** : la période de diffusion, chacune à cocher ; un sonore `actif` dont la diffusion n'a pas commencé le dit en infobulle de son état (« Pas encore diffusé : commence le … »), et reste `actif` : il est joué dès sa date ;
   - **Maximum de lectures** : `illimité` à 0 ([Expiration des sonores](antenne.md#expiration-des-sonores)).
 - **Enchainement** :
   - pour un fichier, **Toujours jouer sans les silences en début et en fin**, et le **début** et la **fin détectés**, en secondes, mesurés par l'audit complet et corrigibles à la main ([Silences au début et à la fin](antenne.md#silences-au-début-et-à-la-fin)). Saisis à la main, ils s'appellent **Début** et **Fin** ([#330](https://github.com/dascritch/machincast/issues/330)). Cochés, ils ont chacun un curseur sur la frise, un grand crochet rouge, « [ » pour le début et « ] » pour la fin : le glisser à la souris règle sa case, comme une saisie. Le début ne passe jamais après la fin, ni à la saisie, ni avec les curseurs ; et l'enregistrement refuse un début et une fin qui ne laissent plus de son.

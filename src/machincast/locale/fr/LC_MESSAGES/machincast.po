@@ -6979,6 +6979,11 @@ msgstr[1] "Joué sans ses silences détectés par les banques {names}."
 
 #: machincast/interface/sound_card.py
 #, python-brace-format
+msgid "Not broadcast yet: starts on {date}."
+msgstr "Pas encore diffusé : commence le {date}."
+
+#: machincast/interface/sound_card.py
+#, python-brace-format
 msgid "{key}: {value}"
 msgstr "{key} : {value}"
 

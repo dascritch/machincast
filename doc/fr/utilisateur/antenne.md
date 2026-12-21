@@ -81,7 +81,7 @@ Une banque appelée par une liste fait jouer **un seul** de ses sonores, selon s
 La diffusion passe un sonore `actif` à l'état `expiré` :
 
 - **Maximum de lectures** : dès le passage qui l'atteint, compté sur toute la diffusion. Le sonore finit de jouer ce passage.
-- **Période de diffusion** : dès que sa date de fin est atteinte.
+- **Période de diffusion** : dès que sa date de fin est atteinte. Avant sa date de début, un sonore reste `actif` mais n'est pas joué.
 
 Un sonore expiré garde son fichier, ses banques et ses listes ; seul son état change. Pour le remettre à l'antenne, sa [fiche](sonores.md#fiche-dun-sonore) le repasse à `actif`, après avoir relevé son maximum ou repoussé sa période ; sinon il expire de nouveau.
 
