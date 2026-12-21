@@ -73,6 +73,8 @@ A right-click on a week offers:
 The change applies at once, without saving the card, and the status bar announces it.
 In the **Events** tab, the **Recurrence** column tells the rhythm: « Tuesday, 1st Tuesday of the month ».
 
+In the typical week exported by the calendar plugin ([#856](https://github.com/dascritch/machincast/issues/856)), a show that only plays once every 4 weeks, alone in its slot, takes only half of it, to show the alternation: an event of a « One week in four » rhythm, or a show with a single rank of a 4-week rotation.
+
 ## Rerunning an alternating slot
 
 With the « Reruns » plugin ([#664](https://github.com/dascritch/machincast/issues/664)), the reruns are set in the card of the meta event: each plays again the show that the rotation played there, under its name, « Sonia » on Thursday after the Wednesday of « Sonia », « Les ahuris » after that of « Les ahuris ».

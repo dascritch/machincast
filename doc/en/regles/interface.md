@@ -12,6 +12,7 @@ Full screens: [spec.md § 8](../spec.md#8-graphical-interface).
 - The short text fields (names, artist, title) are limited to `SHORT_TEXT_LENGTH` (255 characters), as in the database.
 - The state of the playing binary is read through its Unix socket, never by querying `airplay` in a loop: `machincast.interface.state.StateClient` emits each state received (`received_state`), and `STOP` when the socket is missing or closes ([#23](https://github.com/dascritch/machincast/issues/23)).
 	A screen only reads the airplay again at a change of sound announced by the socket.
+- A kind without any element shows an invitation, never an empty table ([#882](https://github.com/dascritch/machincast/issues/882), `machincast.interface.empty_screen`): a new list adds its invitation to `INVITATIONS`, with ➕ buttons that emit a kind and a preset; the Calendar tab only exists through `TabManager.show_calendar`.
 - The window (`machincast.interface.window.MainWindow`) has one tab per screen, the On air tab first, open at launch ([#26](https://github.com/dascritch/machincast/issues/26)), then one list per type, the feeds after them ([#34](https://github.com/dascritch/machincast/issues/34)), and the incidents screen last ([#35](https://github.com/dascritch/machincast/issues/35)).
 	A list (`machincast.interface.lists.List`) is described by a `Source`: its kind, its columns, its read from the database and the words that count it; it is read again when its tab opens.
 	Every screen that reads the database is read again when its tab comes to the foreground (`MainWindow._opened_tab`, [#241](https://github.com/dascritch/machincast/issues/241)); a card, through `Card.refresh`, only if it is not modified: never a question to the user on a mere change of tab.
@@ -137,7 +138,7 @@ Full screens: [spec.md § 8](../spec.md#8-graphical-interface).
 	The deletion goes through `machincast.interface.deletion`, after a confirmation that says where the element appears; the foreign keys do the rest.
 - The lists of a sequential bank, of a sequence and of an event are reordered by drag and drop.
 - If no background programming exists, create one again, permanent and empty: `machincast.interface.background_programming.guarantee`, after the deletion and after the saving of an event ([#39](https://github.com/dascritch/machincast/issues/39)).
-	At launch, the suggestions window offers it when they are active (`MainWindow.offer_to_launching`, [#119](https://github.com/dascritch/machincast/issues/119)); otherwise, it is recreated automatically.
+	At launch, it is recreated automatically (`MainWindow.offer_to_launching`); the first steps of a new installation are those of Machin prepare ([#372](https://github.com/dascritch/machincast/issues/372)), which replaced the suggestions window ([#119](https://github.com/dascritch/machincast/issues/119)).
 	A modal window at launch goes through `dialogs`, so that the scenarios replace it, including when they launch `Machin_interface` in the process of the tests.
 - Plan for the absence of VU meter (ALSA output) and the absence of duration (streams).
 - On-air VU meter ([#24](https://github.com/dascritch/machincast/issues/24)): `machincast.interface.monitor` reads the monitoring port of the on-air device, never the socket nor Machin player; `monitor_source` is its only factory, shared with the on-air monitor.

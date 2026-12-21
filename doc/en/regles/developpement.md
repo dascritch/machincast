@@ -47,7 +47,7 @@ A ticket is only finished if:
 - its BDD scenarios were written first, seen failing, then passing;
 - `bin/Machin dev-test --scenarios` passes, with the features of the ticket and those that use its modules, plus `wrapper` if the wrapper, `install.sh` or the configuration changes; the PR says which ran ([Which tests to run](tests.md#which-tests-to-run), [#408](https://github.com/dascritch/machincast/issues/408)).
 	The full suite falls to the « Tests, code review and performance » ticket, every 10 closed tickets, and to the PR of each release candidate, from `preprod` to `qualif` ([Branches](#branches));
-- its functions and its external actions are documented for humans ([#71](https://github.com/dascritch/machincast/issues/71)): everything a user or an administrator sees or triggers, that is the commands, options and return codes, the configuration keys, the files produced, the messages shown and the effects on the system (database, log, audio output, sound files);
+- its functions and its external actions are documented for humans ([#71](https://github.com/dascritch/machincast/issues/71)): everything a user or an administrator sees or triggers, that is the commands, options and return codes, the configuration keys, the files produced, the messages shown and the effects on the system (database, log, audio output, sound files); every added page is in the `README.md` index of its guide ([#74](https://github.com/dascritch/machincast/issues/74));
 - the specification and the development rules are up to date.
 
 The documentation for humans goes into the guide of its audience ([#128](https://github.com/dascritch/machincast/issues/128)), updated in the commit of the ticket, distinct from the specification and from these rules:
@@ -246,4 +246,5 @@ Nothing else ever moves a sound.
 - A `# noqa` must suppress something: the `RUF100` rule of ruff refuses one that targets a rule not applied.
 	An explanation is kept in a comment next to it, never in the `# noqa` ([#438](https://github.com/dascritch/machincast/issues/438)).
 - Every executable is called `Machin_<name>` and is declared in `pyproject.toml` (no compilation).
+- The two service binaries, `Machin_player` and `Machin_webserver`, follow `service.language` of the configuration ([#855](https://github.com/dascritch/machincast/issues/855)): the translated texts of the modules are fixed at import, before the configuration is read, so `cli.launch` starts them again once with `LANGUAGE` (`machincast.service_language.relaunch`, which never starts again twice: the restarted service finds the language in `LANGUAGE`); `Machin_interface` keeps the language of its session.
 - The binaries without interface are launched by convention through the `Machin` wrapper (see [wrapper.md](wrapper.md)).

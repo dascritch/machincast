@@ -9,6 +9,8 @@ Full behaviour: [spec.md § 6](../spec.md#6-indexing-binary).
 	A new file is always recorded in the `preview` state, without being decoded.
 - `Machin indexer` launched as a command goes to the background (`machincast.priority.to_background`, [#514](https://github.com/dascritch/machincast/issues/514)): niceness at least 10, input-output in the `idle` class, before any thread.
 	Called from Python with its arguments, as in the scenarios, it does not touch the priority of its process.
+- A tag text is read as UTF-8 if it is valid, otherwise as ISO-8859-15 ([#826](https://github.com/dascritch/machincast/issues/826)): `machincast.indexer.tags.prefer_fallback_charset` sets `GST_TAG_ENCODING` before the decoding, without overwriting that of the operator.
+	Vorbis comments are never guessed; the scenarios of `tests/features/tags.feature` write these tags byte by byte (`tests/tag_files.py`).
 - Check each file by **full decoding** (GStreamer), not only by its extension or its header: `machincast.indexer.decoding.check_file`.
 	Do not trust the absence of a GStreamer error: also examine the breaks in continuity and the announced duration ([spec.md § 6.1](../spec.md#61-check-of-the-existing-sounds-except-streams)).
 - The type of a file is read by libmagic (`machincast.indexer.file_type`), never by its extension alone ([#121](https://github.com/dascritch/machincast/issues/121)): a non-sound type gives `unsupported` without decoding; an undetermined type lets the decoding decide, so that a real sound badly recognised is never set aside.

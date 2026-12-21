@@ -14,6 +14,10 @@ Tick it in the « Plugins » tab of the « Broadcast service settings… », the
 It has no table nor column of its own: its destinations are parameters of the `parameters` table of the core, scope `streaming`, their passwords encrypted by the `parameters.key` key of `machincast.toml`.
 Then restart the broadcast and the interface, which load it at startup; a destination changed afterwards is read again by Machin player every 30 seconds, without restarting the broadcast.
 
+A destination also has an output URL, a delay and a number of reconnection attempts, and an alert in the banner of the interface ([#822](https://github.com/dascritch/machincast/issues/822)).
+
+The plugin declares `virtual_output` in its manifest: enabled, the « Virtual output (streaming) » entry of the air is allowed in the preferences, even with the playout service, for an air that only goes out as a stream, without a sound card ([#822](https://github.com/dascritch/machincast/issues/822)).
+
 The antenna must be on a PipeWire or PulseAudio output: the plugin captures the monitoring port of its card, like the VU-meter, and the ALSA output has none.
 
 ## Deploying with Ansible

@@ -15,7 +15,10 @@ The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>
 8. **VU meter** (`vu_meter`) : under the indicator of the window, ⛶, 🟩 or 🟥, the real level on air, channel by channel, with its **Clipping** and **Dead air** lights; a click opens the on-air monitor.
 9. **Next sound** (`next_frame`) : the one that will play next, even drawn at random, 🟥 if it has started fading in, and **Healthy** if it is ready; its last seconds, a cartouche counts them down; a double-click on its timeline opens its pre-listen; the right-click also offers its pre-listen, to jump to it at once, or to bring the next event forward.
 10. **Pre-listen of the next sound** (`preview_next`) : listening on headphones, without touching the air.
-11. **Sounds** (`sounds_frame`) : a single table, in the order of time, the oldest at the bottom: the next 5 sounds, the furthest at the top, those on air, **End**, **Duration** and **Incident** in white on red, then the last 10 played; double-click towards the cards, right-click for the pre-listen and the location; a click on the title folds the box.
+11. **Sounds** (`sounds_frame`) : a single table, in the order of time, the oldest at the bottom: the next 5 sounds, the furthest at the top, those on air, **Start**, **End**, **Duration** and **Incident** in white on red, then the last 10 played; the **Broadcast public name** column says what the listeners read ([#858](https://github.com/dascritch/machincast/issues/858)); double-click towards the cards, right-click for the pre-listen and the location; a click on the title folds the box.
+
+A radio without a sequence, or with fewer than two events or two banks, has nothing to tell apart there: the columns, the lines of the current and next sounds, and the entries of the **Broadcast** and right-click menus that relate to them are hidden, in this table as in those of the Airplay tab, the Incidents and the Simulation.
+They come back as soon as there is a sequence, two events or two banks ([#898](https://github.com/dascritch/machincast/issues/898)).
 
 For the stream of an audio input, on air or next, **Input** shows the VU meter of the input, instead of the buffer; an input not found says so ([#625](https://github.com/dascritch/machincast/issues/625)).
 
