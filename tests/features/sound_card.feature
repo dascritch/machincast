@@ -183,6 +183,56 @@ Fonctionnalité: Fiche d'un sonore
 			| broadcast_end   | 2026-12-31 23:30:00+01:00 |
 		Et les champs saisis à la main de « Café à minuit » sont « title », « crossfade_start », « crossfade_end », « max_plays », « hide_metadata », « broadcast_start », « broadcast_end »
 
+	Scénario: Un sonore actif à qui l'on donne une date de début ultérieure est enregistré programmé
+		https://github.com/dascritch/machincast/issues/962
+
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Café à minuit »
+		Et je saisis dans la fiche du sonore :
+			| champ                 | valeur           |
+			| Diffusion à partir du | 02/11/2026 08:00 |
+		Et j'enregistre la fiche
+		Alors le sonore « Café à minuit » a en base :
+			| champ | valeur    |
+			| state | scheduled |
+
+	Scénario: Un sonore programmé se montre programmé, et un sonore dont on décoche la date de début est enregistré actif
+		https://github.com/dascritch/machincast/issues/962
+
+		Étant donné le sonore « Café à minuit » a en base :
+			| champ           | valeur           |
+			| state           | scheduled        |
+			| broadcast_start | 2026-11-02 08:00 |
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Café à minuit »
+		Alors la fiche du sonore montre :
+			| champ | valeur     |
+			| État  | programmé |
+		Quand je saisis dans la fiche du sonore :
+			| champ                 | valeur |
+			| Diffusion à partir du |        |
+		Et j'enregistre la fiche
+		Alors le sonore « Café à minuit » a en base :
+			| champ | valeur |
+			| state | active |
+
+	Scénario: Un sonore programmé peut être désactivé, et l'état programmé ne se choisit pas à la main
+		https://github.com/dascritch/machincast/issues/962
+
+		Étant donné le sonore « Café à minuit » a en base :
+			| champ           | valeur           |
+			| state           | scheduled        |
+			| broadcast_start | 2026-11-02 08:00 |
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Café à minuit »
+		Et je saisis dans la fiche du sonore :
+			| champ | valeur      |
+			| État  | désactivé |
+		Et j'enregistre la fiche
+		Alors le sonore « Café à minuit » a en base :
+			| champ | valeur   |
+			| state | disabled |
+
 	Scénario: Un crossfade se paramètre en le cochant, et 0 seconde en est un
 		https://github.com/dascritch/machincast/issues/145 : décoché, le crossfade n'est pas paramétré ; il vient alors de la banque ou de la
 		configuration (spec § 4).

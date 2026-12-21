@@ -38,6 +38,7 @@ Seuls les fichiers ajoutés depuis la liste des sonores sont vérifiés aussitô
 | État | Sens | Jouable | Comment il en sort |
 | --- | --- | --- | --- |
 | `aperçu` | Fichier nouvellement trouvé, pas encore vérifié. | non | À sa première vérification réussie, il devient `actif`. |
+| `programmé` | Sonore dont la date de début de diffusion est ultérieure : il n'est pas encore diffusé, mais le sera. | non, pas avant sa date | Tout seul, à sa date de début : il devient `actif`. Sa fiche peut aussi le passer `actif` (si la date est décochée) ou `désactivé`. |
 | `actif` | Sonore en service. | oui, dans sa période de diffusion et sous son maximum de lectures | — |
 | `désactivé` | Retiré de l'antenne par l'équipe, dans sa fiche ou la liste. | non | Par l'interface seulement. |
 | `expiré` | Maximum de lectures atteint, ou période de diffusion terminée ([Expiration des sonores](antenne.md#expiration-des-sonores)). | non | Par l'interface seulement. |
@@ -45,7 +46,7 @@ Seuls les fichiers ajoutés depuis la liste des sonores sont vérifiés aussitô
 | `non supporté` | Fichier qui n'est pas du son, quelle que soit son extension. | non | Tout seul, quand le fichier est remplacé par un vrai son. L'interface peut aussi le passer `actif` ou `désactivé`. |
 | `introuvable` | Fichier `introuvable` : effacé, déplacé, ou sur un disque débranché. | non | Tout seul, quand une vérification retrouve le fichier sain ; au-delà de la durée de péremption, 60 jours par défaut, la purge quotidienne efface le sonore de la base. L'interface peut aussi le passer `actif` ou `désactivé`. Un fichier déplacé dans le répertoire d'une banque revient comme un nouveau sonore. |
 
-La vérification ne change jamais un sonore `désactivé` ou `expiré` : elle signale seulement un problème de son fichier. Elle ne supprime jamais un sonore.
+La vérification ne change jamais un sonore `programmé`, `désactivé` ou `expiré` : elle signale seulement un problème de son fichier. Elle ne supprime jamais un sonore.
 
 Un répertoire de banque absent, comme un disque ou un partage réseau pas encore monté, ne fait pas passer ses sonores `introuvable` : la vérification les laisse tels quels, et le dit dans son journal. Ils sont vérifiés de nouveau dès que le répertoire revient.
 
@@ -91,11 +92,11 @@ La fiche d'un sonore s'ouvre dans un onglet nommé « Sonore : » suivi de son t
 
 **Encarts** : pour garder l'essentiel en vue, **Métadonnées**, **Diffusion**, **Enchainement**, **Relations** et **Fichier** s'ouvrent repliés, une flèche vers la droite devant leur titre. Un clic sur le titre les déplie, et la flèche passe vers le bas. Les encarts dépliés sont retenus : la fiche de sonore suivante les montre dépliés de même, même après avoir relancé l'interface. À gauche, ce qu'est le sonore ; à droite, comment il passe à l'antenne ; dessous, ses **derniers passages**, dépliés, qui se replient de même.
 
-- **Sonore** : le type, l'emplacement du fichier et sa durée, qui ne se modifient pas, et l'**état** : `actif` ou `désactivé` ; un sonore `expiré`, `erroné` ou `introuvable` peut revenir à `actif`. La liste montre tous les états, ceux qu'on ne peut pas choisir grisés. Un sonore en `aperçu` attend sa vérification. Le bouton **Dossier…** ouvre le dossier du fichier dans le navigateur de fichiers du poste.
+- **Sonore** : le type, l'emplacement du fichier et sa durée, qui ne se modifient pas, et l'**état** : `actif` ou `désactivé` (un sonore `actif` dont la date de début est ultérieure s'enregistre `programmé`) ; un sonore `expiré`, `erroné` ou `introuvable` peut revenir à `actif`. La liste montre tous les états, ceux qu'on ne peut pas choisir grisés. Un sonore en `aperçu` attend sa vérification. Le bouton **Dossier…** ouvre le dossier du fichier dans le navigateur de fichiers du poste.
 - **Métadonnées** : artiste, titre et les autres champs des [tags](#tags-et-métadonnées).
 - **Diffusion** :
   - **Artiste et titre** : `Masqués` ou `Affichés` sur la page publique, sauf si l'événement, la séquence ou la banque en décide ([Page publique et masquage](antenne.md#page-publique-et-masquage)) ;
-  - **Diffusion à partir du**, **Diffusion jusqu'au** : la période de diffusion, chacune à cocher ;
+  - **Diffusion à partir du**, **Diffusion jusqu'au** : la période de diffusion, chacune à cocher ; avec une date de début ultérieure, le sonore est `programmé` jusqu'à elle, puis `actif`, ce qui permet de ne lister, par l'état `actif`, que les sonores en cours de diffusion ;
   - **Maximum de lectures** : `illimité` à 0 ([Expiration des sonores](antenne.md#expiration-des-sonores)).
 - **Enchainement** :
   - pour un fichier, **Toujours jouer sans les silences en début et en fin**, et le **début** et la **fin détectés**, en secondes, mesurés par l'audit complet et corrigibles à la main ([Silences au début et à la fin](antenne.md#silences-au-début-et-à-la-fin)). Saisis à la main, ils s'appellent **Début** et **Fin**. Cochés, ils ont chacun un curseur sur la frise, un grand crochet rouge, « [ » pour le début et « ] » pour la fin : le glisser à la souris règle sa case, comme une saisie. Le début ne passe jamais après la fin, ni à la saisie, ni avec les curseurs ; et l'enregistrement refuse un début et une fin qui ne laissent plus de son.

@@ -146,6 +146,7 @@ LABELS: dict[str, str] = {
 """Nom à l'écran d'un champ de edited_fields."""
 STATE_CHOICE: dict[str, tuple[str, ...]] = {
 	"preview": ("preview",),
+	"scheduled": ("scheduled", "active", "disabled"),
 	"active": ("active", "disabled"),
 	"disabled": ("disabled", "active"),
 	"expired": ("expired", "active", "disabled"),
@@ -153,7 +154,8 @@ STATE_CHOICE: dict[str, tuple[str, ...]] = {
 	"unsupported": ("unsupported", "active", "disabled"),
 	"missing": ("missing", "active", "disabled"),
 }
-"""L'état du sonore, puis ceux que l'interface peut poser."""
+"""L'état du sonore, puis ceux que l'interface peut poser. Le choix de « actif » donne « programmé » à un sonore dont
+la date de début est ultérieure (https://github.com/dascritch/machincast/issues/962)."""
 HIDINGS: tuple[tuple[bool | None, str], ...] = (
 	(None, _("According to the configuration")),
 	(True, _("Hidden")),
@@ -920,8 +922,17 @@ class SoundCard(Card):
 			else:
 				inputs["feed_id"] = self.ui.feed.currentData()
 			inputs["fallback_event_id"] = self.ui.fallback.currentData()
-		inputs["state"] = self.ui.state.currentData()
+		inputs["state"] = self._enabled_state(str(self.ui.state.currentData()), inputs["broadcast_start"])
 		return inputs
+
+	def _enabled_state(self, state: str, start: object) -> str:
+		"""Un sonore activé dont la date de début est ultérieure est programmé, et un sonore programmé sans date de
+		début ultérieure est actif (https://github.com/dascritch/machincast/issues/962)."""
+		if state not in ("active", "scheduled"):
+			return state
+		if (isinstance(start, datetime)) and (start > self.clock.now()):
+			return "scheduled"
+		return "active"
 
 	def _refuse_invalid(self, inputs: dict[str, object]) -> None:
 		"""Lève Refusal pour une saisie que la fiche n'écrit pas : fin avant début, stream sans adresse, silences qui
