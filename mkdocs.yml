@@ -1,0 +1,39 @@
+# Site public de MachinCast, sur GitHub Pages (https://github.com/dascritch/machincast/issues/969).
+# Construction locale : pip install -r pages/requirements.txt && mkdocs serve ; publication : .github/workflows/pages.yml.
+site_name: MachinCast
+site_description: Système automatisé de diffusion sonore pour radio, sous Linux — Automated audio playout system for radio, on Linux
+site_url: https://dascritch.github.io/machincast/
+repo_url: https://github.com/dascritch/machincast
+repo_name: dascritch/machincast
+docs_dir: doc
+site_dir: _site
+theme:
+  name: material
+  language: fr
+  features:
+    - navigation.top
+    - navigation.indexes
+    - search.suggest
+    - content.code.copy
+hooks:
+  - harness/site_links.py
+plugins:
+  - search:
+      lang:
+        - fr
+        - en
+extra:
+  version:
+    provider: mike
+    default: latest
+markdown_extensions:
+  - tables
+  - toc:
+      permalink: true
+  - admonition
+  - attr_list
+validation:
+  links:
+    not_found: warn
+    anchors: info
+    absolute_links: info
