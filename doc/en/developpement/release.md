@@ -65,4 +65,5 @@ The links of the documentation that leave `doc/` point to the repository, at the
 - Before the first publication, a repository administrator chooses the `gh-pages` branch in « Settings », « Pages », « Deploy from a branch »: the branch is created by the first tag, or by the first manual run.
 - To add a version published before the site, for example `v0.9.3`, run the « Site public » workflow by hand with this tag: it publishes its documentation, without changing the current version.
 - To remove a version: `mike delete <version> --push` from a clone.
+- Diagrams are written as ```` ```mermaid ```` blocks: `mkdocs.yml` declares them to `pymdownx.superfences`, and the site draws them ([#973](https://github.com/dascritch/machincast/issues/973)).
 - Local build: `pip install -r pages/requirements.txt && mkdocs serve`.
