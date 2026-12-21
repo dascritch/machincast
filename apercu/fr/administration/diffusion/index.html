@@ -1,0 +1,4617 @@
+
+<!doctype html>
+<html lang="fr" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Système automatisé de diffusion sonore pour radio, sous Linux — Automated audio playout system for radio, on Linux">
+      
+      
+      
+        <link rel="canonical" href="https://dascritch.github.io/machincast/apercu/fr/administration/diffusion/">
+      
+      
+        <link rel="prev" href="../configuration/">
+      
+      
+        <link rel="next" href="../indexation/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Diffusion : Machin player - MachinCast</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#diffusion-machin-player" class="md-skip">
+          Aller au contenu
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="En-tête">
+    <a href="../../.." title="MachinCast" class="md-header__button md-logo" aria-label="MachinCast" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            MachinCast
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Diffusion : Machin player
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Rechercher" placeholder="Rechercher" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Recherche">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Effacer" aria-label="Effacer" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initialisation de la recherche
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/dascritch/machincast" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    dascritch/machincast
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="MachinCast" class="md-nav__button md-logo" aria-label="MachinCast" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    MachinCast
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/dascritch/machincast" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    dascritch/machincast
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MachinCast
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    En
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    En
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    arc42 architecture document
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MachinCast — Functional specification
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/utilisation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../en/administration/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Administration
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Administration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/administration/commandes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commands and messages
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/administration/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration and rights
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/administration/diffusion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Broadcast: Machin player
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/administration/indexation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Indexing: Machin indexer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/administration/securite/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security of the service and application accounts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../en/developpement/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developpement
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2_5" id="__nav_2_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Developpement
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/developpement/architecture-services/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture of the Services: Player and Monitor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/developpement/comparatif-bibliotheques-result/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparison of the candidate result-handling libraries for MachinCast
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/developpement/memo-decouplage-ports-adaptateurs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture memo: global decoupling, ports and adapters
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/developpement/metriques/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code metrics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/developpement/motif-port-adaptateur/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pattern: port, adapters and contract suite
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/developpement/plan-de-travail-refactorisation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Work plan of the refactoring
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/developpement/plugins-et-ports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plugins and ports: coupling and testability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/developpement/plugins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Writing a plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/developpement/poste/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development computer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/developpement/refactoring-evenements-et-tests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Refactoring: event-driven architecture, decoupling and testing strategy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/developpement/release/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Publishing a version
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_6" id="__nav_2_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Regles
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Regles
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/regles/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/regles/base-de-donnees/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rules — Database
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/regles/binaire-lecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rules — Playing binary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/regles/developpement/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rules — Development
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/regles/indexation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rules — Indexing binary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/regles/interface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rules — Graphical interface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/regles/tests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rules — Tests
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/regles/wrapper/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rules — Wrapper and deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../en/utilisateur/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Utilisateur
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2_7" id="__nav_2_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Utilisateur
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/utilisateur/antenne/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What goes on air
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/utilisateur/grille/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Programming the schedule
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/utilisateur/listes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lists and actions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/utilisateur/prise-en-main/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting to know the interface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/utilisateur/sonores/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sounds, banks and feeds
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_7_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_7_7" id="__nav_2_7_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Aide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_2_7_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_7_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Aide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/utilisateur/aide/airplay/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help on the Airplay tab
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/utilisateur/aide/antenne/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help on the On air tab
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/utilisateur/aide/api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help on the API tab
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/utilisateur/aide/fiche-banque/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help on the card of a bank
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/utilisateur/aide/fiche-evenement/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help on the card of an event
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/utilisateur/aide/fiche-feed/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help on the card of a feed
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/utilisateur/aide/fiche-sequence/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help on the card of a sequence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/utilisateur/aide/fiche-sonore/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help on the card of a sound
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/utilisateur/aide/grille/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help on the schedule
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/utilisateur/aide/incidents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help on the Incidents tab
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/utilisateur/aide/liste-banques/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help on the list of banks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/utilisateur/aide/liste-evenements/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help on the list of events
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/utilisateur/aide/liste-feeds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help on the list of feeds
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/utilisateur/aide/liste-sequences/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help on the list of sequences
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/utilisateur/aide/liste-sonores/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help on the list of sounds
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/utilisateur/aide/recherche/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help on the search
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../en/utilisateur/aide/simulation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help on the simulation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fr
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Fr
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Document d'architecture arc42
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MachinCast — Spécification fonctionnelle
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guide d'utilisation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Administration
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_4" id="__nav_3_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Administration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commandes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commandes et messages
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration et droits
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Diffusion : Machin player
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Diffusion : Machin player
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#ce-que-fait-machin-player" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ce que fait Machin player
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lancer-et-arreter-la-diffusion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lancer et arrêter la diffusion
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#simuler-la-diffusion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Simuler la diffusion
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#etat-de-la-diffusion-pour-linterface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        État de la diffusion pour l'interface
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sortie-audio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sortie audio
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#priorite-de-la-diffusion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Priorité de la diffusion
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fichiers-aiff-non-pris-en-charge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fichiers AIFF : non pris en charge
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#historique-de-diffusion-et-log" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Historique de diffusion et log
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verifier-le-service-sur-le-poste-de-lantenne" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vérifier le service sur le poste de l'antenne
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../indexation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Indexation : Machin indexer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../securite/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sécurité du service et comptes applicatifs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../developpement/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developpement
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_5" id="__nav_3_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Developpement
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developpement/architecture-services/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture des Services : Player et Moniteur
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developpement/comparatif-bibliotheques-result/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparatif des bibliothèques candidates de gestion des résultats pour MachinCast
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developpement/memo-decouplage-ports-adaptateurs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mémo d'Architecture : Découplage Global, Ports et Adaptateurs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developpement/metriques/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Métriques de code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developpement/motif-port-adaptateur/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Motif : port, adaptateurs et suite de contrat
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developpement/plan-de-travail-refactorisation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plan de travail de la refactorisation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developpement/plugins-et-ports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plugins et ports : couplage et testabilité
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developpement/plugins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Écrire un plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developpement/poste/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Poste de développement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developpement/refactoring-evenements-et-tests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Refactorisation : Architecture Événementielle, Découplage et Stratégie de Tests
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developpement/release/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Publier une version
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_6" id="__nav_3_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Regles
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Regles
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../regles/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Règles d'architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../regles/base-de-donnees/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Règles — Base de données
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../regles/binaire-lecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Règles — Binaire lecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../regles/developpement/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Règles — Développement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../regles/indexation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Règles — Binaire indexation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../regles/interface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Règles — Interface graphique
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../regles/tests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Règles — Tests
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../regles/wrapper/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Règles — Wrapper et déploiement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../utilisateur/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Utilisateur
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_7" id="__nav_3_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Utilisateur
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/antenne/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ce qui passe à l'antenne
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/grille/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Programmer la grille
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/listes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Listes et actions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/prise-en-main/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prendre en main l'interface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/sonores/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sonores, banques et feeds
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_7_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_7_7" id="__nav_3_7_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Aide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_7_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_7_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Aide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/aide/airplay/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Aide sur l'onglet Airplay
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/aide/antenne/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Aide sur l'onglet Antenne
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/aide/api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Aide sur l'onglet API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/aide/fiche-banque/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Aide sur la fiche d'une banque
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/aide/fiche-evenement/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Aide sur la fiche d'un événement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/aide/fiche-feed/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Aide sur la fiche d'un feed
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/aide/fiche-sequence/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Aide sur la fiche d'une séquence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/aide/fiche-sonore/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Aide sur la fiche d'un sonore
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/aide/grille/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Aide sur la grille horaire
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/aide/incidents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Aide sur l'onglet Incidents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/aide/liste-banques/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Aide sur la liste des banques
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/aide/liste-evenements/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Aide sur la liste des événements
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/aide/liste-feeds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Aide sur la liste des feeds
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/aide/liste-sequences/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Aide sur la liste des séquences
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/aide/liste-sonores/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Aide sur la liste des sonores
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/aide/recherche/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Aide sur la recherche
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/aide/simulation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Aide sur la simulation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#ce-que-fait-machin-player" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ce que fait Machin player
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lancer-et-arreter-la-diffusion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lancer et arrêter la diffusion
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#simuler-la-diffusion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Simuler la diffusion
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#etat-de-la-diffusion-pour-linterface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        État de la diffusion pour l'interface
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sortie-audio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sortie audio
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#priorite-de-la-diffusion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Priorité de la diffusion
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fichiers-aiff-non-pris-en-charge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fichiers AIFF : non pris en charge
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#historique-de-diffusion-et-log" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Historique de diffusion et log
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verifier-le-service-sur-le-poste-de-lantenne" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vérifier le service sur le poste de l'antenne
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="diffusion-machin-player">Diffusion : Machin player<a class="headerlink" href="#diffusion-machin-player" title="Permanent link">&para;</a></h1>
+<p><a href="../">Guide d'administration</a> › Diffusion</p>
+<ul>
+<li><a href="#ce-que-fait-machin-player">Ce que fait Machin player</a></li>
+<li><a href="#lancer-et-arrêter-la-diffusion">Lancer et arrêter la diffusion</a></li>
+<li><a href="#simuler-la-diffusion">Simuler la diffusion</a></li>
+<li><a href="#état-de-la-diffusion-pour-linterface">État de la diffusion pour l'interface</a></li>
+<li><a href="#sortie-audio">Sortie audio</a></li>
+<li><a href="#fichiers-aiff--non-pris-en-charge">Fichiers AIFF : non pris en charge</a></li>
+<li><a href="#historique-de-diffusion-et-log">Historique de diffusion et log</a></li>
+<li><a href="#vérifier-le-service-sur-le-poste-de-lantenne">Vérifier le service sur le poste de l'antenne</a></li>
+</ul>
+<h2 id="ce-que-fait-machin-player">Ce que fait Machin player<a class="headerlink" href="#ce-que-fait-machin-player" title="Permanent link">&para;</a></h2>
+<p><code>Machin player</code> diffuse la grille sur la sortie audio de la configuration, en continu, jusqu'à ce qu'on l'arrête (<a href="https://github.com/dascritch/machincast/issues/88">#88</a>), fichiers et streams. Il sait aussi simuler une période à l'avance, sans son ni écriture en base (voir <a href="#simuler-la-diffusion">Simuler la diffusion</a>). Sur un ordinateur dédié à l'antenne, il tourne comme service, <code>machincast.service</code> (<a href="https://github.com/dascritch/machincast/blob/preprod/INSTALL.fr.md#service-de-diffusion">INSTALL.md</a>), que l'interface démarre, arrête et redémarre (<a href="../../utilisateur/antenne/#piloter-la-diffusion">Piloter la diffusion depuis l'interface</a>).</p>
+<h2 id="lancer-et-arreter-la-diffusion">Lancer et arrêter la diffusion<a class="headerlink" href="#lancer-et-arreter-la-diffusion" title="Permanent link">&para;</a></h2>
+<pre><code class="language-bash">Machin player                   # avec le machincast.toml du répertoire de MachinCast
+Machin player --config &lt;fichier&gt;
+</code></pre>
+<ul>
+<li><strong>Base</strong> : <code>Machin player</code> diffuse la grille de la base de production (<code>database.production</code>), avec le rôle <code>machincast_player</code>. Si la base est injoignable, il s'arrête aussitôt avec le code 1 et le message <code>base de données injoignable</code>.</li>
+<li><strong>Sortie</strong> : il joue sur la sortie de <code>audio.output</code>, sur le périphérique de l'antenne, <code>audio.device</code>. Sans ce périphérique, il refuse de diffuser avec le code 2 et le message <code>périphérique de l'antenne non renseigné</code> : le périphérique par défaut pourrait être celui de la pré-écoute. Il se règle dans <code>machincast.toml</code> ou dans les <a href="../../utilisateur/prise-en-main/#préférences">préférences</a> de l'interface (<a href="https://github.com/dascritch/machincast/issues/116">#116</a>) ; seule la sortie <code>factice</code> des essais s'en passe. Si la sortie ne peut pas être créée, il s'arrête avec le code 1 et le message <code>sortie audio indisponible</code>. Le périphérique de l'antenne ne doit pas être la sortie par défaut du bureau, et les sons de notification doivent être coupés : sinon, ils passent à l'antenne (<a href="https://github.com/dascritch/machincast/issues/250">#250</a>, <a href="https://github.com/dascritch/machincast/blob/preprod/INSTALL.fr.md#préparer-le-poste-dantenne">Préparer le poste d'antenne</a>).</li>
+<li><strong>En marche</strong> : il affiche la sortie utilisée, note <code>démarrage</code> dans le log (sauf en simulation), puis enchaîne les sonores sans intervention. Chaque passage est écrit dans l'airplay au moment où il commence et où il finit.</li>
+<li><strong>Arrêt</strong> : <code>Ctrl-C</code> dans le terminal, ou le signal <code>SIGTERM</code> (arrêt d'un service). Le sonore en cours s'arrête, son passage est terminé dans l'airplay, sans incident, <code>arrêt</code> est noté dans le log, et le programme s'arrête avec le code 0.</li>
+<li><strong>Perte de la base en cours de diffusion</strong> : la sortie se coupe, et le programme s'arrête avec le code 1 et le message <code>erreur de base de données</code>.</li>
+<li><strong>Un seul <code>Machin player</code> à la fois</strong> : deux diffusions en même temps joueraient chacune leurs sonores et écriraient chacune leur airplay. Un second <code>Machin player</code> lancé sur la même socket d'état est refusé : il s'arrête avec le code 1 et le message <code>diffusion refusée : … un autre Machin player diffuse déjà</code>.</li>
+</ul>
+<h2 id="simuler-la-diffusion">Simuler la diffusion<a class="headerlink" href="#simuler-la-diffusion" title="Permanent link">&para;</a></h2>
+<p>Pour vérifier une grille avant sa mise à l'antenne, <code>Machin player</code> simule ce qu'il diffuserait entre deux dates et heures (<a href="https://github.com/dascritch/machincast/issues/21">#21</a>) :</p>
+<pre><code class="language-bash">Machin player --simulation &quot;2026-10-20 06:00&quot; &quot;2026-10-20 22:00&quot;
+Machin player --simulation &quot;2026-10-20 06:00&quot; &quot;2026-10-21 06:00&quot; --seed 42 --name essai-mardi
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--simulation DEBUT FIN</code></td>
+<td>Période simulée, en heure du poste : <code>2026-10-20 20:00</code>, ou <code>2026-10-20T20:00:00</code>. La fin doit suivre le début.</td>
+</tr>
+<tr>
+<td><code>--seed N</code></td>
+<td>Graine du hasard : la même graine donne la même simulation, tirages aléatoires compris. Sans graine, chaque simulation tire autrement.</td>
+</tr>
+<tr>
+<td><code>--name NOM</code></td>
+<td>Nom des fichiers produits, sans extension ni <code>/</code>. Par défaut, <code>simulation-</code> suivi des dates de début et de fin, par exemple <code>simulation-2026-10-20T0600-2026-10-20T2200</code>.</td>
+</tr>
+<tr>
+<td><code>--directory REPERTOIRE</code></td>
+<td>Répertoire où écrire les fichiers produits (<a href="https://github.com/dascritch/machincast/issues/37">#37</a>). Par défaut, celui de <code>outputs.csv</code> de la configuration. L'écran de simulation de l'interface s'en sert pour son répertoire temporaire.</td>
+</tr>
+<tr>
+<td><code>--temporary</code></td>
+<td>Fichiers produits temporaires : ils ne vont pas dans la <a href="../configuration/#fichiers-créés-par-machincast">liste des fichiers créés par MachinCast</a> (<a href="https://github.com/dascritch/machincast/issues/652">#652</a>). L'écran de simulation de l'interface s'en sert, avec <code>--directory</code>. Sans elle, les trois fichiers y sont inscrits, et un fichier du même nom qui n'y est pas n'est jamais remplacé : la simulation s'arrête avec le code 1.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Rien n'est écrit en base</strong>, au sens strict : la simulation lit la base de production dans une transaction en lecture seule, où PostgreSQL refuse toute écriture. Elle part de l'état réel, c'est-à-dire la position dans chaque liste, le cycle de chaque banque aléatoire et le nombre de lectures de chaque sonore, puis tient ses propres passages en mémoire. Un sonore qui atteindrait son maximum de lectures pendant la simulation est noté expiré dans la simulation seulement.</li>
+<li><strong>Aucun son n'est joué</strong>, et la sortie audio n'est pas ouverte : une simulation peut tourner pendant la diffusion, sur le même poste. Elle ne dure que quelques secondes pour une journée.</li>
+<li><strong>Durées</strong> : ce sont celles de la base, mesurées par l'indexation. Un stream n'est pas contacté : la simulation suppose qu'il tient jusqu'à la fin de son événement.</li>
+<li><strong>Mêmes règles que la diffusion</strong> : priorités, coupures nettes, crossfades, fichiers disparus (incident <code>fichier introuvable</code>), blancs (alerte <code>blanc</code>).</li>
+<li><strong>Résultat</strong> : trois fichiers dans le dossier des sorties (celui de <code>outputs.csv</code>, ou celui de <code>--directory</code>), pour toute la période :</li>
+<li>un CSV, avec les mêmes colonnes que l'airplay CSV ;</li>
+<li>une playlist <code>.pls</code> ;</li>
+<li>une page HTML, avec la liste des alertes et incidents simulés puis le tableau des passages.</li>
+</ul>
+<p>L'artiste et le titre y sont masqués comme sur la page publique (voir <a href="../configuration/#sorties-de-la-diffusion">Sorties de la diffusion</a>), et l'emplacement de chaque fichier, donné partout, permet de vérifier ce qui sera joué. Un fichier du même nom est remplacé.
+- <strong>Messages</strong> : les alertes et incidents simulés s'affichent aussi au fil de l'eau sur la sortie d'erreur, datés et préfixés de <code>simulation :</code>. Le bilan, avec le nombre de passages, d'alertes et d'incidents et les chemins des fichiers, s'affiche à la fin.
+- <strong>Codes de sortie</strong> : 0 une fois la simulation finie, même avec des alertes ; 1 si la base est injoignable ou si les fichiers ne peuvent pas être écrits ; 2 pour une période ou un nom invalides, ou pour <code>--seed</code>, <code>--name</code>, <code>--directory</code> ou <code>--temporary</code> sans <code>--simulation</code>.</p>
+<h2 id="etat-de-la-diffusion-pour-linterface">État de la diffusion pour l'interface<a class="headerlink" href="#etat-de-la-diffusion-pour-linterface" title="Permanent link">&para;</a></h2>
+<p><code>Machin player</code> publie son état sur une socket Unix, que l'interface lit pour afficher ce qui passe à l'antenne (<a href="https://github.com/dascritch/machincast/issues/20">#20</a>) :</p>
+<ul>
+<li><strong>Emplacement</strong> : <code>player.state_socket</code> dans la configuration, ou par défaut, avec le service de diffusion, <code>/run/machincast/lecture.sock</code>, que lisent le service et les comptes du groupe <code>machincast</code> (<a href="https://github.com/dascritch/machincast/issues/381">#381</a>) ; sans lui, <code>lecture.sock</code> dans le dossier <code>machincast</code> du répertoire d'exécution du compte (<code>$XDG_RUNTIME_DIR</code>, en général <code>/run/user/1000</code>), que seul le compte qui diffuse peut lire. Elle disparaît à l'arrêt de la diffusion et au redémarrage du poste.</li>
+<li><strong>Contenu</strong> : l'état de marche (diffusion, blanc ou arrêt), le sonore en cours (emplacement, début, durée, fin prévue, progression), le prochain sonore (emplacement, début et fin prévus, durée, s'il est sain), et les 5 sonores à venir après lui, avec les mêmes informations (<a href="https://github.com/dascritch/machincast/issues/228">#228</a>). Pour un stream, la durée est inconnue ; sa fin prévue est celle de son événement, où il s'éteint, et le prochain sonore est celui qui reprendra l'antenne à ce moment-là (<a href="https://github.com/dascritch/machincast/issues/242">#242</a>). Le format est décrit champ par champ dans la <a href="../../spec/#54-socket-détat">spécification, § 5.4</a>.</li>
+<li><strong>Le prochain sonore annoncé est celui qui passera</strong> : il est choisi dès le début du sonore en cours, même tiré au hasard dans une banque. Il ne change que si un événement coupe la diffusion, si son événement est fini, ou s'il est désactivé ou expiré entre-temps.</li>
+<li><strong>Les sonores à venir aussi</strong> (<a href="https://github.com/dascritch/machincast/issues/228">#228</a>) : chacun est choisi à l'heure où il serait demandé, coupures par les événements comprises, et ils passeront dans cet ordre. À chaque changement de sonore, la liste avance d'un cran, et <code>Machin player</code> prévoit le cinquième. Sur un imprévu (interruption depuis l'interface, coupure qui n'était pas prévue, grille modifiée, stream tombé, sonore qui n'est plus jouable), elle est recalculée en entier. La prévision n'écrit rien, ni dans l'airplay, ni dans le log.</li>
+<li><strong>Sain</strong> : un fichier présent, lisible, à l'état <code>actif</code>, dont la dernière lecture s'est terminée sans incident. Un stream n'est pas testé : son état sain est inconnu.</li>
+<li><strong>Demandes</strong> : dans l'autre sens, l'interface y envoie ses demandes d'interruption (<a href="../../utilisateur/antenne/#interrompre-lantenne">Interrompre l'antenne</a>, <a href="https://github.com/dascritch/machincast/issues/104">#104</a>).</li>
+<li>Pour voir l'état à la main : <code>socat - UNIX-CONNECT:/run/machincast/lecture.sock</code> avec le service, sinon <code>socat - UNIX-CONNECT:"${XDG_RUNTIME_DIR}/machincast/lecture.sock"</code> (paquet <code>socat</code>), une ligne JSON par changement ; <code>Ctrl-C</code> pour quitter.</li>
+</ul>
+<p>Une socket impossible à créer (dossier sans droit d'écriture, par exemple) est signalée dans le log par l'alerte <code>socket d'état indisponible</code> : la diffusion continue sans elle.</p>
+<p>La diffusion suit les règles ci-dessous.</p>
+<h2 id="sortie-audio">Sortie audio<a class="headerlink" href="#sortie-audio" title="Permanent link">&para;</a></h2>
+<p>La sortie audio de l'antenne se règle dans la configuration (<code>audio.output</code> : <code>pipewire</code>, <code>pulseaudio</code>, <code>alsa</code>, ou <code>dummy</code>, la sortie factice, pour un essai sans son), et <code>install.sh</code> vérifie qu'elle peut être créée. Les sonores s'y enchaînent ainsi (<a href="https://github.com/dascritch/machincast/issues/15">#15</a>) :</p>
+<ul>
+<li><strong>Crossfade de début</strong> d'un sonore : il monte progressivement, de silencieux à plein volume, pendant ce temps.</li>
+<li><strong>Crossfade de fin</strong> d'un sonore : le sonore suivant démarre autant avant la fin, et celui-ci s'éteint progressivement pendant ce temps. Les deux se superposent.</li>
+<li><strong>Les deux crossfades sont nécessaires</strong> : deux sonores ne se superposent que si le premier a un crossfade de fin <strong>et</strong> le second un crossfade de début. Si l'un des deux est à 0, le premier joue jusqu'au bout à plein volume, puis le second démarre aussitôt à plein volume, sans fondu.</li>
+<li><strong>D'où viennent les crossfades</strong> (<a href="https://github.com/dascritch/machincast/issues/145">#145</a>) : ceux qu'impose la banque qui a fourni le sonore ; sinon ceux de la fiche du sonore, s'ils y sont paramétrés (0 seconde en est un) ; sinon ceux que la banque applique à défaut ; sinon ceux des <a href="../../utilisateur/prise-en-main/#préférences">préférences</a>, section <code>[crossfades]</code> du <code>machincast.toml</code> ; sinon aucun. Pour un sonore joué sans ses silences, leur position autour du début et de la fin détectés vient des clés <code>fade_in_position</code> et <code>fade_out_position</code> de la même section, quelle que soit la banque (<a href="https://github.com/dascritch/machincast/issues/234">#234</a>).
+    Un fondu ne recouvre pas un pic de dynamique (<a href="https://github.com/dascritch/machincast/issues/823">#823</a>) : la crête de chacune des dix secondes qui suivent le silence du début, et qui précèdent celui de la fin, mesurée par l'audit complet, est comparée au seuil de la fiche du sonore, sinon de <code>crossfades.peak_limit</code> (−10 dB par défaut). Le seuil se compte après le gain que le plugin de normalisation du niveau range dans les propriétés du sonore (<code>applied_gain</code>). Le fade-in finit avant le premier pic et le fade-out commence après le dernier, sans changer de durée. Si le fondu déborde alors dans le silence, la lecture s'étend pour le jouer en entier quand le silence est détecté automatiquement ; réglé à la main, le silence n'est pas joué, et le fondu commence, ou finit, au volume qu'il aurait à cet instant. La fiche d'une banque peut forcer le fade-in ou le fade-out de ses sonores, sans tenir compte des pics, ou l'interdire. Un sonore dont la crête n'est pas mesurée n'a pas de pic.</li>
+<li><strong>Coupure nette</strong> : au début d'un événement, le sonore en cours s'arrête aussitôt, sans fondu.</li>
+<li><strong>Avant de jouer un fichier</strong>, sa date de modification et sa taille sont comparées à celles de l'indexation. Un écart est noté dans le log en alerte <code>fichier modifié</code>, et le fichier est quand même joué ; la prochaine indexation, même rapide, le revérifie et met la base à jour. Un fichier disparu n'est pas joué : l'incident <code>fichier introuvable</code> est noté dans le log, et la diffusion passe aussitôt au sonore suivant. Le sonore n'est plus proposé pendant une heure, pour ne pas noter le même incident à chaque tour de liste ; la prochaine indexation le passera à l'état <code>supprimé</code>.</li>
+<li><strong>Analyse au dernier moment</strong> (<a href="https://github.com/dascritch/machincast/issues/181">#181</a>) : pendant chaque sonore, si le <strong>prochain</strong> est un fichier sans audit complet depuis la dernière modification de son fichier (<a href="https://github.com/dascritch/machincast/issues/401">#401</a>) — jamais audité, même s'il a été vérifié par une indexation rapide, audité avant la dernière modification du fichier, ou dont le fichier a changé depuis —, <code>Machin player</code> lance <code>Machin indexer --full-audit --sound N</code> sur lui seul, en arrière-plan, sans fenêtre ; ses lignes s'ajoutent au journal de <code>Machin player</code>. La diffusion ne l'attend pas : si l'analyse plante, ou n'a pas fini, le sonore est joué à son heure. Elle est notée dans le log, en info <code>analyse du prochain sonore</code>. Cette analyse se fait même pendant une indexation rapide ou un audit complet. Un même sonore n'est pas redemandé avant une heure ; un stream n'est jamais analysé.</li>
+<li><strong>Dans le réglage du son du poste</strong> (<a href="https://github.com/dascritch/machincast/issues/296">#296</a>) : sous PipeWire ou PulseAudio, l'antenne apparaît comme <strong>MachinCast lecteur</strong>, flux « Antenne », la pré-écoute comme <strong>MachinCast interface</strong>, flux « Pré-écoute », l'écoute de l'antenne pour le vumètre de l'interface comme <strong>MachinCast interface</strong>, flux « Écoute de l'antenne » (<a href="https://github.com/dascritch/machincast/issues/343">#343</a>), et l'essai de la sortie d'<code>install.sh</code> comme <strong>MachinCast installation</strong>, flux « Son de test », avec l'icône de MachinCast, qu'<code>install.sh</code> installe dans le thème d'icônes du compte. Sans elle, le réglage du son de Plasma n'y montre qu'une icône générique. Les outils de PipeWire, comme <code>pw-top</code> ou <code>pw-cli ls Node</code>, nomment les flux de MachinCast de la même façon, plutôt que « python3.14 ». Pour tout autre client du serveur audio, comme celui qui liste les périphériques, <code>Machin_player</code> et <code>Machin_interface</code> se nomment aussi auprès de GLib, dès leur lancement.</li>
+<li><strong>L'antenne reste sur son périphérique</strong> (<a href="https://github.com/dascritch/machincast/issues/345">#345</a>) : sous PipeWire, avec un périphérique d'antenne renseigné (<code>audio.device</code>), l'antenne ne joue jamais ailleurs. Si ce périphérique disparaît, l'antenne n'est pas renvoyée sur la sortie par défaut du poste, souvent la pré-écoute : elle attend, et le sonore en cours se met en pause. Dès que le périphérique revient, le sonore reprend où il en était. Le réglage du son du poste ne peut pas non plus déplacer l'antenne vers une autre sortie : pour en changer, modifier <code>audio.device</code>. Le VU-mètre écoute de même toujours ce périphérique.</li>
+<li><strong>Avec le service de diffusion</strong> (<a href="https://github.com/dascritch/machincast/issues/381">#381</a>) : la carte de l'antenne est au PipeWire du service, cachée aux sessions du poste. Le réglage du son de la session ne la montre plus : son niveau et sa sourdine se règlent dans l'interface, <strong>Fichier → Paramètres du service…</strong>, page <strong>Audio</strong>. La sortie <code>pulseaudio</code> n'existe pas pour le service : <code>install.sh --service</code> la refuse.</li>
+<li><strong>Les entrées audio</strong> (<a href="https://github.com/dascritch/machincast/issues/622">#622</a>) : les entrées de carte son que MachinCast peut passer à l'antenne, <code>audio.inputs</code>, se choisissent et se nomment dans <strong>Fichier → Paramètres du service…</strong>, page <strong>Audio</strong>. Avec le service, elles sont à son PipeWire, comme la carte de l'antenne : enregistrées, elles lui sont réservées aussitôt, sans relancer <code>install.sh --service</code>. <code>pkexec</code> lance <code>python -m machincast.input_reservation --config &lt;configuration&gt;</code>, qui réécrit <code>/etc/wireplumber/wireplumber.conf.d/50-machincast.conf</code> et relance <code>machincast-wireplumber.service</code>, puis l'interface relance le WirePlumber de la session.</li>
+<li><strong>Superposition</strong> : pendant un crossfade, deux sonores jouent en même temps. PipeWire et PulseAudio les mélangent toujours. En <code>alsa</code>, il faut un périphérique qui mélange, comme <code>default</code> ; un périphérique matériel direct (<code>hw:…</code>) ne joue qu'un son à la fois.</li>
+</ul>
+<h2 id="priorite-de-la-diffusion">Priorité de la diffusion<a class="headerlink" href="#priorite-de-la-diffusion" title="Permanent link">&para;</a></h2>
+<p><code>Machin player</code> passe devant les autres applicatifs de MachinCast (<a href="https://github.com/dascritch/machincast/issues/514">#514</a>) : sur un poste de faible capacité, une indexation ou un audit complet ne doit jamais faire attendre l'antenne.</p>
+<ul>
+<li><strong>Avec le service de diffusion</strong>, son unité lui donne, ainsi qu'au PipeWire du service, par lequel passe son son, une gentillesse de -10 (<code>Nice</code>), la meilleure priorité d'entrées-sorties et un poids processeur et disque dix fois plus grand que celui d'un service ordinaire. L'indexation rapide et les tâches régulières, elles, ont une gentillesse de 10, un poids cinq fois plus petit, et ne lisent le disque que quand personne d'autre ne le demande (classe d'entrées-sorties <code>idle</code>). Rien n'est en temps réel : un <code>Machin player</code> bloqué ne bloque pas le poste.</li>
+<li><strong>Sans le service</strong>, une gentillesse négative demande des droits d'administrateur : c'est <code>Machin indexer</code> qui s'efface, en se mettant de lui-même à une gentillesse de 10 au moins, et en classe d'entrées-sorties <code>idle</code>, qu'il soit lancé à la main, depuis l'interface ou par <code>Machin player</code> pour l'<a href="#sortie-audio">analyse au dernier moment</a>, qui sinon hériterait de sa priorité.</li>
+</ul>
+<h2 id="fichiers-aiff-non-pris-en-charge">Fichiers AIFF : non pris en charge<a class="headerlink" href="#fichiers-aiff-non-pris-en-charge" title="Permanent link">&para;</a></h2>
+<p>MachinCast ne prend pas en charge l'AIFF (<code>.aiff</code>, <code>.aif</code>) (<a href="https://github.com/dascritch/machincast/issues/284">#284</a>) : l'indexation ignore ces fichiers, comme une extension inconnue, et le sélecteur de fichiers de l'interface ne les propose plus.</p>
+<p><strong>Pourquoi</strong> : GStreamer, qui décode les sonores, bloque de temps en temps le démarrage d'un fichier AIFF, sans erreur ni son. Ce défaut est déjà référencé et suivi par MachinCast : <a href="https://github.com/dascritch/machincast/issues/236">#236</a>, <a href="https://github.com/dascritch/machincast/issues/280">#280</a>, <a href="https://github.com/dascritch/machincast/issues/281">#281</a> et <a href="https://github.com/dascritch/machincast/issues/284">#284</a>. Il ne vient ni du fichier, ni de MachinCast : il se reproduit sans MachinCast, sur des AIFF sains, avec GStreamer 1.24 comme avec 1.28, celui d'Ubuntu 26.04. Il touche la vérification de l'indexation (<code>decodebin</code>, 44 démarrages bloqués sur 1 000) et l'ancien lecteur de l'antenne (<code>playbin</code>, 36 sur 300 en temps réel). Le décodeur de l'AIFF, <code>aiffparse</code>, fait partie des greffons « bad » de GStreamer, ceux qu'il juge encore peu éprouvés.</p>
+<p><strong>Les AIFF déjà en base</strong> y restent, dans leurs banques : ils se jouent, et l'audit complet les vérifie encore, mais sans garantie. Le lecteur de l'antenne, <code>playbin3</code>, ne s'est jamais bloqué sur eux dans les mesures ; un lecteur qui ne démarre pas quand même est remplacé après 10 secondes par le sonore suivant, avec l'incident <code>lecture bloquée</code> (<a href="https://github.com/dascritch/machincast/issues/281">#281</a>). La vérification reprend un décodage bloqué jusqu'à six fois (<a href="https://github.com/dascritch/machincast/issues/280">#280</a>). Pour les garder à l'antenne durablement, les convertir dans un format pris en charge, FLAC ou WAV, sans perte : MachinCast ne modifie jamais un fichier sonore, l'AIFF compris (<a href="https://github.com/dascritch/machincast/issues/96">#96</a>).</p>
+<p>Les mesures, et l'état des signalements chez GStreamer et ailleurs, sont dans <a href="../../developpement/poste/#mesurer-les-blocages-de-gstreamer">le guide du poste de développement</a>.</p>
+<h2 id="historique-de-diffusion-et-log">Historique de diffusion et log<a class="headerlink" href="#historique-de-diffusion-et-log" title="Permanent link">&para;</a></h2>
+<p>Chaque passage à l'antenne est noté dans l'historique de diffusion, l'<strong>airplay</strong> (<a href="https://github.com/dascritch/machincast/issues/17">#17</a>) :</p>
+<ul>
+<li>une ligne par passage, son début, puis sa fin, vide tant qu'il joue (<a href="https://github.com/dascritch/machincast/issues/674">#674</a>) ;</li>
+<li>l'emplacement, l'artiste et le titre du sonore, <strong>tels qu'ils étaient au moment du passage</strong>, même s'ils sont modifiés ensuite ou si le sonore est supprimé ;</li>
+<li>la banque qui a fourni le sonore, l'événement et l'élément de sa liste ;</li>
+<li>à la fin du passage, la durée effectivement diffusée, et si la lecture s'est déroulée sans incident. Un sonore coupé net par le début d'un événement n'est pas un incident.</li>
+</ul>
+<p>Un passage resté sans fin, Machin player arrêté brutalement (coupure de courant, processus tué), est fermé au démarrage suivant, avant toute autre action : il finit au plus tard à la fin de son sonore, et le log note l'incident <strong>player interrompu</strong>.</p>
+<p>Le <strong>log</strong> note les opérations du binaire lecture, avec leur heure, leur niveau et ce qu'elles concernent (sonore, banque, événement) :</p>
+<table>
+<thead>
+<tr>
+<th>Nature</th>
+<th>Niveau</th>
+<th>Quand</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>démarrage</code></td>
+<td>info</td>
+<td><code>Machin player</code> démarre la diffusion ; le message donne sa version, son numéro de processus et ses options (<a href="https://github.com/dascritch/machincast/issues/342">#342</a>).</td>
+</tr>
+<tr>
+<td><code>fin</code></td>
+<td>info ou incident</td>
+<td><code>Machin player</code> a fini, avec son code de sortie : info pour 0, incident pour 1 (une erreur l'a arrêté) ou 2 (configuration ou sortie son invalide).</td>
+</tr>
+<tr>
+<td><code>plantage probable</code></td>
+<td>incident</td>
+<td>Au démarrage : la diffusion précédente n'a pas noté sa fin (tuée, privée de courant) ; le message donne le chemin de son <a href="../commandes/#rapports-de-crash">rapport de crash</a>, s'il y en a un.</td>
+</tr>
+<tr>
+<td><code>arrêt</code></td>
+<td>info</td>
+<td><code>Machin player</code> arrête la diffusion, sur <code>Ctrl-C</code> ou <code>SIGTERM</code>.</td>
+</tr>
+<tr>
+<td><code>coupure nette</code></td>
+<td>info</td>
+<td>Un événement commence et coupe le sonore en cours.</td>
+</tr>
+<tr>
+<td><code>interruption manuelle</code></td>
+<td>info</td>
+<td>Depuis l'interface, le sonore en cours a été sauté, la séquence en cours sautée, ou l'événement en cours coupé par le fil musical (<a href="../../utilisateur/antenne/#interrompre-lantenne">Interrompre l'antenne</a>) ; le message dit lequel, par exemple <code>du sonore « Café à minuit »</code>. Le sonore coupé s'éteint pendant le crossfade de fin par défaut de la configuration, ou net sans lui.</td>
+</tr>
+<tr>
+<td><code>événement avancé</code></td>
+<td>info</td>
+<td>Depuis l'interface, l'événement suivant a été avancé : il a pris l'antenne aussitôt, jusqu'à sa fin prévue (<a href="https://github.com/dascritch/machincast/issues/257">#257</a>, <a href="../../utilisateur/antenne/#interrompre-lantenne">Interrompre l'antenne</a>). Le message dit lequel et quand il était prévu : <code>de l'événement « Journal », prévu le 14/10/2026 à 20:30</code>. Une demande ignorée ne laisse pas de ligne, mais le journal du binaire dit pourquoi : <code>avance ignorée : aucun événement suivant</code>, ou <code>avance ignorée : l'événement suivant est « Journal », pas « Concert »</code> quand la grille a changé depuis l'affichage.</td>
+</tr>
+<tr>
+<td><code>blanc</code></td>
+<td>alerte</td>
+<td>Rien à diffuser : un blanc à l'antenne. S'appelait <code>silence</code> : la mise à jour du schéma renomme les alertes déjà consignées (<a href="https://github.com/dascritch/machincast/issues/291">#291</a>).</td>
+</tr>
+<tr>
+<td><code>analyse du prochain sonore</code></td>
+<td>info</td>
+<td>Le prochain sonore n'a pas été vérifié en entier, ou son fichier a changé : <code>Machin indexer</code> l'analyse en arrière-plan (<a href="#sortie-audio">Sortie audio</a>).</td>
+</tr>
+<tr>
+<td><code>analyse impossible</code></td>
+<td>alerte</td>
+<td><code>Machin indexer</code> n'a pas pu être lancé pour le prochain sonore ; le message donne l'erreur. Le sonore est joué quand même.</td>
+</tr>
+<tr>
+<td><code>fichier modifié</code></td>
+<td>alerte</td>
+<td>Le fichier a changé depuis l'indexation ; il est quand même joué.</td>
+</tr>
+<tr>
+<td><code>fichier introuvable</code></td>
+<td>incident</td>
+<td>Le fichier a disparu ; il n'est pas joué.</td>
+</tr>
+<tr>
+<td><code>lecture interrompue</code></td>
+<td>incident</td>
+<td>La lecture d'un fichier s'est arrêtée sur une erreur, dont le message est noté.</td>
+</tr>
+<tr>
+<td><code>lecture bloquée</code></td>
+<td>incident</td>
+<td>Le lecteur d'un fichier n'a rien joué 10 secondes après son démarrage ; le sonore suivant est joué (<a href="https://github.com/dascritch/machincast/issues/281">#281</a>). Constaté sur des AIFF, qui ne sont plus pris en charge, avec l'ancien lecteur, <code>playbin</code> ; le lecteur actuel, <code>playbin3</code>, ne s'est jamais bloqué dans les mesures (voir <a href="#fichiers-aiff--non-pris-en-charge">Fichiers AIFF : non pris en charge</a>). Fortuit : le sonore rejoue normalement ensuite.</td>
+</tr>
+<tr>
+<td><code>blanc dans un sonore</code></td>
+<td>incident</td>
+<td>Le sonore en cours ne donne plus de son : il est resté 10 secondes sous -90 dB crête (<a href="https://github.com/dascritch/machincast/issues/122">#122</a>, section <code>[dead_air]</code> de <code>machincast.toml</code>, réglable dans les <a href="../../utilisateur/prise-en-main/#préférences">préférences</a>, page « Audio »). Le message donne l'emplacement, la durée, où commence le blanc dans le fichier et son niveau moyen : <code>…/jingle.flac : blanc de 10 s à 1:23,4 du sonore, niveau moyen -95,2 dB</code>, ou <code>silence numérique</code> pour un fichier vide de tout son. Sans passage au secours, le sonore continue. Avec, un fichier laisse aussitôt l'antenne au sonore suivant (<code>, le sonore suivant est joué</code>), son passage terminé en incident ; un stream la laisse à son événement de secours, ou à l'événement inférieur, et la reprend dès que son son revient, avec l'incident <code>reprise du flux</code>. À ne pas confondre avec l'alerte <code>blanc</code>, rien à diffuser.</td>
+</tr>
+<tr>
+<td><code>flux tombé</code></td>
+<td>incident</td>
+<td>Le flux d'un stream ne répond pas, s'est arrêté avant la fin de son événement, ou ne donne plus de son depuis 10 secondes, sa connexion ouverte (<a href="https://github.com/dascritch/machincast/issues/278">#278</a>) ; le message donne l'adresse et l'erreur, ou « plus de son depuis 10 secondes, sans erreur du lecteur ». Voir <a href="https://github.com/dascritch/machincast/blob/preprod/TROUBLESHOOTING.fr.md#un-stream-tombe-mais-lantenne-reste-sur-un-blanc">TROUBLESHOOTING.md</a>.</td>
+</tr>
+<tr>
+<td><code>reprise du flux</code></td>
+<td>incident</td>
+<td>Le flux d'un stream tombé, ou en blanc, est revenu, et le stream reprend l'antenne ; le message donne l'adresse et la durée de la panne.</td>
+</tr>
+<tr>
+<td><code>sonore expiré</code></td>
+<td>info</td>
+<td>Un sonore a atteint son maximum de lectures ou la fin de sa période de diffusion ; le message donne la cause.</td>
+</tr>
+<tr>
+<td><code>socket d'état indisponible</code></td>
+<td>alerte</td>
+<td>La socket d'état ne peut pas être créée ; la diffusion continue sans elle.</td>
+</tr>
+<tr>
+<td><code>sortie inaccessible</code></td>
+<td>alerte</td>
+<td>Une sortie (CSV, .pls ou page HTML) ne peut pas être écrite ; le message donne le chemin et l'erreur.</td>
+</tr>
+<tr>
+<td><code>élément sauté</code></td>
+<td>info</td>
+<td>Un élément rappelle la banque « ne pas répéter » qui vient de passer : il est sauté. Le message donne la banque et la position de l'élément.</td>
+</tr>
+<tr>
+<td><code>événement terminé plus tôt</code></td>
+<td>alerte</td>
+<td>Une émission ou un spécial n'a plus rien de jouable une fois la banque « ne pas répéter » sautée : il se termine, et l'événement en dessous reprend.</td>
+</tr>
+<tr>
+<td><code>début d'événement</code>, <code>fin d'événement</code></td>
+<td>info</td>
+<td>Un événement prend l'antenne, avec son premier sonore, ou la laisse, quand un sonore d'un autre événement commence, ou à l'arrêt de <code>Machin player</code> (<a href="https://github.com/dascritch/machincast/issues/153">#153</a>). Le message donne son nom, sa priorité et ses heures : « « Journal », émission, de 20:00 à 20:30 ». Un blanc ne termine pas l'événement. Une émission qui prête son nom au fil musical (<a href="https://github.com/dascritch/machincast/issues/399">#399</a>) prend l'antenne dès son heure, même pendant un sonore du fil musical : « « Matinale », émission, de 20:00 à 20:30, qui prête son nom à « Continue » » ; le fil musical, qui la reprend à sa fin, a de nouveau son début d'événement.</td>
+</tr>
+<tr>
+<td><code>début de séquence</code>, <code>fin de séquence</code></td>
+<td>info</td>
+<td>De même pour une séquence : « « Pub », dans « Continue » ». Une séquence qui revient aussitôt recommence.</td>
+</tr>
+<tr>
+<td><code>reconnexion abandonnée</code></td>
+<td>info</td>
+<td>L'événement d'un stream tombé n'est plus à l'antenne : plus de tentative de reconnexion.</td>
+</tr>
+</tbody>
+</table>
+<p>L'airplay et le log ne sont jamais modifiés ni effacés par le binaire lecture : il ne peut qu'y ajouter des lignes.</p>
+<h2 id="verifier-le-service-sur-le-poste-de-lantenne">Vérifier le service sur le poste de l'antenne<a class="headerlink" href="#verifier-le-service-sur-le-poste-de-lantenne" title="Permanent link">&para;</a></h2>
+<p>Le service de diffusion tourne sous son propre compte, <code>machincast</code>, avec son PipeWire (<a href="https://github.com/dascritch/machincast/issues/381">#381</a>, <a href="https://github.com/dascritch/machincast/blob/preprod/INSTALL.fr.md#service-de-diffusion">Service de diffusion</a>). Les scénarios éprouvent chaque morceau à part ; sur le poste, après <code>./install.sh --service</code>, ces vérifications se font à la main, dans l'ordre.</p>
+<ol>
+<li><strong>Avant</strong> : arrêter tout <code>Machin player</code> lancé à la main, puis <code>./install.sh --simulation --service</code>, qui montre les commandes sans les lancer. Puis <code>./install.sh --service</code> : il dit que le poste devient dédié à l'antenne et le demande ; depuis un répertoire personnel, il propose de déplacer MachinCast vers <code>/opt/machincast</code>, puis reprend depuis là ; il liste les sonores de la base dans un répertoire personnel, et propose de les déplacer dans <code>/home/machincast</code>. Vérifier ensuite <code>ls -ld ~</code> : ses droits n'ont pas changé, sans <code>+</code> ; <code>ls -l ~/machincast</code> est un lien vers <code>/opt/machincast</code>.</li>
+<li><strong>Groupe</strong> : fermer la session, puis la rouvrir. <code>id -nG</code> doit citer <code>machincast</code>.</li>
+<li>
+<p><strong>Redémarrer le poste</strong>, sans ouvrir de session : le service démarre seul. Puis, une session ouverte :</p>
+<p><code>bash
+systemctl status machincast-pipewire.service machincast-wireplumber.service machincast.service
+ls -l /run/machincast            # pipewire-0 et lecture.sock, au groupe machincast
+Machin logs                       # la diffusion, en direct
+tail /var/log/machincast/Machin_player.log</code></p>
+</li>
+<li>
+<p><strong>Carte de l'antenne</strong> : <code>PIPEWIRE_RUNTIME_DIR=/run/machincast wpctl status</code> liste les cartes du service, celle de l'antenne comprise ; <code>wpctl status</code>, celles de la session, sans elle. Le son de l'antenne sort de sa carte.</p>
+</li>
+<li><strong>Interface</strong> : <code>Machin interface</code> ; la barre d'état ne dit plus <code>Installation non définitive</code>. Le VU-mètre de l'antenne bouge, et son infobulle nomme « PipeWire du service de diffusion ». La pré-écoute de l'antenne s'entend sur la carte de pré-écoute. <strong>Fichier → Paramètres du service…</strong>, page <strong>Audio</strong> : la carte de l'antenne y est, grisée pendant la diffusion.</li>
+<li><strong>Pilotage</strong> : menu <strong>Diffusion</strong>, arrêter, puis redémarrer le service, avec le mot de passe d'un administrateur.</li>
+<li><strong>Protection du poste</strong> (<a href="https://github.com/dascritch/machincast/issues/448">#448</a>) : éteindre ou mettre en veille depuis le menu du bureau demande le mot de passe d'un administrateur, et l'écran de connexion ne propose plus de l'éteindre ; un appui bref sur le bouton d'alimentation ne fait rien. <code>systemctl is-enabled ctrl-alt-del.target</code> répond <code>masked</code>.</li>
+<li><strong>Lecture des sonores</strong> : <code>Machin grant-read</code> doit finir par le code 0 (<code>echo $?</code>). Ajouter à une banque un répertoire de <code>~</code> : l'interface le refuse. Un répertoire de <code>/home/machincast</code> : accepté sans question. <code>Machin grant-read ~/Musique</code> part en échec, sans rien changer.</li>
+<li><strong>Priorité</strong> (<a href="https://github.com/dascritch/machincast/issues/514">#514</a>) : <code>ps -o ni,cls,args -u machincast</code> donne <code>-10</code> à <code>Machin player</code> et à <code>pipewire</code> ; pendant une indexation, <code>ps -o ni,args -C Machin_indexer</code> donne <code>10</code>.</li>
+<li><strong>Plantage</strong> : <code>sudo systemctl kill --signal=SIGSEGV machincast.service</code> ; le service redémarre 5 secondes plus tard, et un rapport s'ajoute dans <code>/var/log/machincast/crash-dump</code>, lisible depuis la session.</li>
+<li><strong>Retrait</strong>, si besoin : <code>./install.sh --remove-service</code>, puis <code>wpctl status</code> montre de nouveau la carte de l'antenne dans la session ; <code>getent passwd machincast</code> ne répond plus rien ; le poste s'éteint de nouveau sans mot de passe ; les logs restent dans <code>/var/log/machincast</code>.</li>
+</ol>
+<p>Un échec à une étape : <code>journalctl --unit=machincast-pipewire.service --unit=machincast-wireplumber.service --unit=machincast.service --boot</code> dit pourquoi.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Retour en haut de la page
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.top", "navigation.indexes", "search.suggest", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": {"default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
