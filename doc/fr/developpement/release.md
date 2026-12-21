@@ -65,4 +65,5 @@ Les liens de la documentation qui sortent de `doc/` renvoient au dépôt, au tag
 - Avant la première publication, un administrateur du dépôt choisit dans « Settings », « Pages », « Deploy from a branch », la branche `gh-pages` : la branche est créée par le premier tag, ou par le premier lancement à la main.
 - Pour ajouter une version publiée avant le site, par exemple `v0.9.3`, lancer à la main le workflow « Site public » avec ce tag : il publie sa documentation, sans changer la version courante.
 - Pour retirer une version : `mike delete <version> --push` depuis un clone.
+- Les diagrammes s'écrivent en blocs ```` ```mermaid ```` : `mkdocs.yml` les déclare à `pymdownx.superfences`, et le site les dessine ([#973](https://github.com/dascritch/machincast/issues/973)).
 - Construction locale : `pip install -r pages/requirements.txt && mkdocs serve`.
