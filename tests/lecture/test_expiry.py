@@ -68,6 +68,21 @@ def sound_with_end(empty_database: Connection, name: str, end: str) -> None:
 	)
 
 
+@given(parsers.parse("le sonore programmé « {name} » diffusable à partir du « {start} »"))
+def scheduled_sound(empty_database: Connection, name: str, start: str) -> None:
+	empty_database.execute(
+		"INSERT INTO sounds (type, location, state, title, broadcast_start) VALUES ('file', %s, 'scheduled', %s, %s)",
+		(f"/annonces/{name}.flac", name, hour(start)),
+	)
+
+
+@given(parsers.parse("le sonore « {name} » est diffusable jusqu'au « {end} »"))
+def sound_ends(empty_database: Connection, name: str, end: str) -> None:
+	empty_database.execute(
+		"UPDATE sounds SET broadcast_end = %s WHERE id = %s", (hour(end), sound(empty_database, name))
+	)
+
+
 @given(parsers.parse("le sonore « {name} » est à l'état « {state} »"))
 def sound_state(empty_database: Connection, name: str, state: str) -> None:
 	empty_database.execute("UPDATE sounds SET state = %s WHERE id = %s", (state, sound(empty_database, name)))

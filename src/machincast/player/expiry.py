@@ -1,6 +1,7 @@
 """Expiration automatique des sonores (https://github.com/dascritch/machincast/issues/18, spec § 4.5).
 
-Le binaire lecture passe un sonore de l'état actif à l'état expire :
+Le binaire lecture passe d'abord à l'état actif les sonores programmés dont la date de début de diffusion est venue
+(https://github.com/dascritch/machincast/issues/962), puis un sonore de l'état actif à l'état expire :
 
 - quand il atteint son maximum de lectures, compté sur tout l'airplay (lignes de début), quels que soient
   l'événement et la banque ;
@@ -23,6 +24,7 @@ from machincast.player.airplay_repository import Expiry as Expiry
 from machincast.player.saving import record
 
 KIND = N_("expired sound")
+ACTIVATED = N_("activated sound")
 
 
 def _cause(maximum: int | None, plays: int, end: datetime | None, instant: datetime) -> str:
@@ -34,6 +36,23 @@ def _cause(maximum: int | None, plays: int, end: datetime | None, instant: datet
 	return "; ".join(causes)
 
 
+def _activate(connection: psycopg.Connection[TupleRow], instant: datetime, sound: int | None) -> None:
+	"""Passe à l'état actif les sonores programmés dont la date de début est venue, et le consigne
+	(https://github.com/dascritch/machincast/issues/962)."""
+	for identifier, name, start in queries.activate_scheduled(connection, instant, sound):
+		assert isinstance(start, datetime)
+		record(
+			connection,
+			"info",
+			ACTIVATED,
+			N_("{name}: broadcast started on {start:%Y-%m-%d %H:%M:%S}").format(
+				name=(name) or (N_("sound {sound}").format(sound=identifier)), start=start.astimezone()
+			),
+			instant,
+			sound=int(str(identifier)),
+		)
+
+
 def expire(connection: psycopg.Connection[TupleRow], instant: datetime, sound: int | None = None) -> list[Expiry]:
 	"""Passe à l'état expire les sonores actifs arrivés au bout, et le consigne ; sonore limite la vérification à un
 	seul sonore, par exemple celui dont un passage vient de commencer.
@@ -41,6 +60,7 @@ def expire(connection: psycopg.Connection[TupleRow], instant: datetime, sound: i
 	La connexion a endossé le rôle de la lecture (machincast.database.open_connection).
 	"""
 	with connection.transaction():
+		_activate(connection, instant, sound)
 		lines = queries.expire_sounds(connection, instant, sound)
 		expiries = []
 		for identifier, name, maximum, plays, end in lines:

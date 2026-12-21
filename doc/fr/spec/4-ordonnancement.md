@@ -106,7 +106,10 @@
 
 ## 4.5 Sonore jouable
 
-Un sonore est jouable s'il est à l'état `active` (jamais en `preview`, tant que son fichier n'a pas été décodé), si l'instant est dans sa période de diffusion (quand elle est renseignée), et si son maximum de lectures n'est pas atteint.
+Un sonore est jouable s'il est à l'état `active`, ou `scheduled` avec une date de début venue (jamais en `preview`, tant que son fichier n'a pas été décodé), si l'instant est dans sa période de diffusion (quand elle est renseignée), et si son maximum de lectures n'est pas atteint.
+
+Un sonore `scheduled` ([#962](https://github.com/dascritch/machincast/issues/962)) devient `active` à sa date de début de diffusion, début compris : le binaire lecture le vérifie en même temps que les expirations, avant elles, et le consigne dans le log (`sonore activé`, info, avec la date de début).
+La diffusion n'attend pas cette vérification pour le jouer : un sonore `scheduled` dont la date est venue est jouable.
 
 Passages automatiques à l'état `expired` par le binaire lecture, chacun consigné dans le log (`sonore expiré`, info, avec la cause) ([#18](https://github.com/dascritch/machincast/issues/18), `machincast.player.expiry`) :
 

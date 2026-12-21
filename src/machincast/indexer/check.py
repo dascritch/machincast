@@ -77,6 +77,8 @@ class SoundState(StrEnum):
 	"""Valeurs du type sound_state (migration 0001.initial-schema)."""
 
 	PREVIEW = "preview"
+	SCHEDULED = "scheduled"
+	"""Programmé : sa date de début de diffusion est ultérieure (https://github.com/dascritch/machincast/issues/962)."""
 	ACTIVE = "active"
 	DISABLED = "disabled"
 	EXPIRED = "expired"
@@ -88,6 +90,7 @@ class SoundState(StrEnum):
 
 LABELS = {
 	SoundState.PREVIEW: _("preview"),
+	SoundState.SCHEDULED: _("scheduled"),
 	SoundState.ACTIVE: _("active"),
 	SoundState.DISABLED: _("disabled"),
 	SoundState.EXPIRED: _("expired"),

@@ -255,6 +255,12 @@ def cancel_lasts(count: int) -> None:
 		backend.rollback_migrations(backend.to_rollback(read_migrations(str(MIGRATION_DIRECTORY)))[:count])
 
 
+@then(parsers.parse("le sonore « {location} » est à l'état « {state} »"))
+def sound_state(context: Context, location: str, state: str) -> None:
+	line = context.connection.execute("SELECT state::text FROM sounds WHERE location = %s", (location,)).fetchone()
+	assert (line is not None) and (line[0] == state)
+
+
 @then(parsers.re(r"les tables (?P<names>«.+») ont une colonne properties, vide par défaut"))
 def properties_columns(context: Context, names: str) -> None:
 	"""https://github.com/dascritch/machincast/issues/607"""

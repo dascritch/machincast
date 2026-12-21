@@ -79,6 +79,18 @@ def playing_parameters(connection: Connection, bank: int | None, sound: int) -> 
 	).fetchone()
 
 
+def activate_scheduled(connection: Connection, instant: datetime, sound: int | None) -> list[TupleRow]:
+	"""Passe à l'état actif les sonores programmés dont la date de début est venue, tous, ou ce seul sonore ; rend
+	chacun, son nom et sa date de début (https://github.com/dascritch/machincast/issues/962)."""
+	return connection.execute(
+		"UPDATE sounds SET state = 'active'"
+		" WHERE state = 'scheduled' AND deleted_at IS NULL AND broadcast_start <= %s"
+		" AND (%s::bigint IS NULL OR id = %s::bigint)"
+		" RETURNING id, COALESCE(title, location, stream_url), broadcast_start",
+		(instant, sound, sound),
+	).fetchall()
+
+
 def expire_sounds(connection: Connection, instant: datetime, sound: int | None) -> list[TupleRow]:
 	"""Passe à l'état expired les sonores actifs arrivés au bout, tous, ou ce seul sonore ; rend chacun, son nom, son
 	maximum de lectures, ses lectures et sa fin de diffusion."""

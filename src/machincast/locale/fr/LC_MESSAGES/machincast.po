@@ -1080,6 +1080,11 @@ msgid "preview"
 msgstr "aperçu"
 
 #: machincast/indexer/check.py
+#: machincast/indexer/check.py
+#: machincast/interface/lists.py
+msgid "scheduled"
+msgstr "programmé"
+
 #: machincast/interface/api_tab.py
 #: machincast/interface/lists.py
 msgid "active"
@@ -8563,6 +8568,15 @@ msgstr "aucun son en {delay:g} s"
 #: machincast/player/expiry.py
 msgid "expired sound"
 msgstr "sonore expiré"
+
+#: machincast/player/expiry.py
+msgid "activated sound"
+msgstr "sonore activé"
+
+#: machincast/player/expiry.py
+#, python-brace-format
+msgid "{name}: broadcast started on {start:%Y-%m-%d %H:%M:%S}"
+msgstr "{name} : diffusion commencée le {start:%Y-%m-%d %H:%M:%S}"
 
 #: machincast/player/expiry.py
 #, python-brace-format

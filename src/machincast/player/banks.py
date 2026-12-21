@@ -38,7 +38,9 @@ from machincast.player import queries
 from machincast.player.history import IN_DATABASE, History
 from machincast.randomness import Randomness
 
-PLAYABLE_STATE = "active"
+PLAYABLE_STATES = ("active", "scheduled")
+"""Un sonore programmé est jouable dès sa date de début, sans attendre qu'une vérification le passe à l'état actif
+(https://github.com/dascritch/machincast/issues/962)."""
 FILENAME_ORDERS = {"filename_ascending": False, "filename_descending": True}
 """Les modes dans l'ordre du nom de fichier, et s'il est décroissant (https://github.com/dascritch/machincast/issues/454)."""
 TABLE_ASCENDING = "sequential_ascending"
@@ -63,7 +65,9 @@ class Candidate:
 
 
 def playable(candidate: Candidate, instant: datetime) -> bool:
-	if candidate.state != PLAYABLE_STATE:
+	if candidate.state not in PLAYABLE_STATES:
+		return False
+	if (candidate.state == "scheduled") and (candidate.broadcast_start is None):
 		return False
 	if (candidate.broadcast_start is not None) and (instant < candidate.broadcast_start):
 		return False
