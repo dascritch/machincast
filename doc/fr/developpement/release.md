@@ -55,3 +55,14 @@ git archive --format=tar.gz --prefix=machincast-<version>/ --output=machincast-<
 ```
 
 Puis créer la release GitHub du tag, intitulée `MachinCast <version>`, en pré-version avant 1.0, avec la section de `RELEASE.md` pour notes et l'archive en pièce jointe.
+
+## Site public
+
+Le tag publie aussi le site public, sur GitHub Pages ([#969](https://github.com/dascritch/machincast/issues/969)) : le workflow `.github/workflows/pages.yml` construit `doc/` avec MkDocs (`mkdocs.yml`), l'ajoute à la branche `gh-pages` sous le numéro de la version avec `mike`, et en fait la version par défaut (`latest`).
+Les versions précédentes restent publiées, dans le sélecteur de version du site.
+Les liens de la documentation qui sortent de `doc/` renvoient au dépôt, au tag de la version (`harness/site_links.py`).
+
+- Avant la première publication, un administrateur du dépôt choisit dans « Settings », « Pages », « Deploy from a branch », la branche `gh-pages` : la branche est créée par le premier tag, ou par le premier lancement à la main.
+- Pour ajouter une version publiée avant le site, par exemple `v0.9.3`, lancer à la main le workflow « Site public » avec ce tag : il publie sa documentation, sans changer la version courante.
+- Pour retirer une version : `mike delete <version> --push` depuis un clone.
+- Construction locale : `pip install -r pages/requirements.txt && mkdocs serve`.

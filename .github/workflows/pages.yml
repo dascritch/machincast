@@ -1,0 +1,57 @@
+# Site public de MachinCast, sur GitHub Pages (https://github.com/dascritch/machincast/issues/969).
+#
+# Chaque tag `v*` publie sa version avec `mike`, sur la branche `gh-pages` (« Settings », « Pages », « Deploy from a
+# branch ») : la version du tag, et l'alias `latest`, que le site ouvre par défaut. Les versions précédentes restent
+# publiées, dans le sélecteur de version.
+#
+# Lancé à la main avec le tag d'une version déjà publiée, il (re)publie la documentation de ce tag, sans changer
+# `latest` : c'est ainsi que les versions antérieures au site sont ajoutées.
+name: Site public
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag à (re)publier, sans changer la version courante (par exemple v0.9.3)"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    env:
+      PAGES_REF: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r pages/requirements.txt
+      - name: Identité des commits de la branche gh-pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Documentation du tag demandé, avec la page d'accueil et la configuration du site d'aujourd'hui
+        if: ${{ inputs.tag != '' }}
+        run: |
+          git rm -r -q doc
+          git checkout "refs/tags/${PAGES_REF}" -- doc
+          git checkout "${GITHUB_SHA}" -- doc/index.md
+      - name: Publier la version du tag, et la déclarer courante
+        if: ${{ inputs.tag == '' }}
+        run: |
+          mike deploy --push --update-aliases "${PAGES_REF#v}" latest
+          mike set-default --push latest
+      - name: Publier la version demandée, sans changer la version courante
+        if: ${{ inputs.tag != '' }}
+        run: mike deploy --push "${PAGES_REF#v}"
