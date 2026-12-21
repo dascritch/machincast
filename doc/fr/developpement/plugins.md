@@ -115,7 +115,7 @@ Un plugin écarté l'est au journal du binaire, avec ses raisons ; le binaire d�
 
 ## L'activer
 
-Dans `machincast.toml`, et bientôt depuis l'interface ([#587](https://github.com/dascritch/machincast/issues/587)) :
+Dans `machincast.toml`, ou depuis l'onglet « Plugins » des « Paramètres du service… » ([#587](https://github.com/dascritch/machincast/issues/587)) :
 
 ```toml
 [plugins]
