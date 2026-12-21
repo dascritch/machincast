@@ -64,7 +64,7 @@ Supprimer ou déplacer un fichier reste une décision humaine, prise hors de Mac
 
 ## Ce qui n'existe pas encore
 
-Ce guide est celui de MachinCast 0.9.3, avant la 1.0 ; **Aide → Version** en donne les nouveautés. Ce qui manque encore pour l'antenne :
+Ce guide est celui de MachinCast 0.9.4, avant la 1.0 ; **Aide → Version** en donne les nouveautés. Ce qui manque encore pour l'antenne :
 
 | Manque | Ticket |
 | --- | --- |

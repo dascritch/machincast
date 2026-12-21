@@ -4,6 +4,79 @@
 
 Published versions, most recent first. Procedure: [doc/fr/developpement/release.md](doc/en/developpement/release.md).
 
+## 0.9.4 — 2026-12-21
+
+A release that polishes the broadcast: fades are fixed and shown, waveforms no longer freeze the interface, the grid is set by day and by week, the intranet calendar fits on a phone, and the first-steps assistant starts right after the installation.
+
+### To know before updating
+
+- **The backup of the database** is now a text SQL file, which `psql` replays and which can be edited; the old `.dump` backups are not taken back ([#922](https://github.com/dascritch/machincast/issues/922)).
+- **The database** gains a migration, which lets each binary read the applied migrations to check that a plugin is installed: `Machin maintenance-db`, or `./install.sh`, applies it, after a backup ([#759](https://github.com/dascritch/machincast/issues/759)).
+- **The waveforms** are kept in a cache on disk, in the XDG cache of the account, capped, and which no longer writes below 10 % of free space: « Maintenance → Disk space… » says where it is, what it takes and whether it is blocked ([#945](https://github.com/dascritch/machincast/issues/945), [#947](https://github.com/dascritch/machincast/issues/947)).
+- **The plugin of coloured waveforms** is called `spectrum_wave` ([#807](https://github.com/dascritch/machincast/issues/807), [#853](https://github.com/dascritch/machincast/issues/853)).
+- **`./install.sh`** starts `Machin prepare`, the first-steps assistant, at the end of a new installation, when a graphical display exists ([#372](https://github.com/dascritch/machincast/issues/372)).
+
+### Broadcast
+
+- The fades revised: a maximal peak level, global, per bank or per sound, beyond which a sound does not fade; the position of the fade, inside, middle or outside the reference point, set in the card of a sound; and crossfades that work again ([#823](https://github.com/dascritch/machincast/issues/823), [#816](https://github.com/dascritch/machincast/issues/816)).
+- During a crossfade, the Antenna tab keeps the outgoing sound on the left and shows the incoming one on the right, with its playhead ([#955](https://github.com/dascritch/machincast/issues/955)).
+- Machin player takes precedence over the other programs of MachinCast on a modest machine ([#514](https://github.com/dascritch/machincast/issues/514)).
+- A locale of its own for the broadcast and web server services, so that the intranet and the sendings of the player speak the language of the radio, and the identity « MachinCast » in PipeWire ([#855](https://github.com/dascritch/machincast/issues/855)).
+- The properties of plugins, such as the regular station ID, stay applied to the music stream that an event takes back under its name ([#824](https://github.com/dascritch/machincast/issues/824)).
+
+### Grid and calendar
+
+- The day of the grid starts at 0:00, 2:00, 4:00 or 6:00, as chosen, and the week on Sunday or Monday, following the preferences of the system ([#756](https://github.com/dascritch/machincast/issues/756), [#762](https://github.com/dascritch/machincast/issues/762), [#787](https://github.com/dascritch/machincast/issues/787)).
+- A « Typical week » view draws all the recurring events, even those that do not air that week: fortnightly, monthly ([#731](https://github.com/dascritch/machincast/issues/731), [#757](https://github.com/dascritch/machincast/issues/757)).
+- The calendar of the intranet is made for the phone first: a single day on a narrow screen, the week stacked day under day, and the switch to a single day for the standalone documents ([#758](https://github.com/dascritch/machincast/issues/758), [#887](https://github.com/dascritch/machincast/issues/887), [#889](https://github.com/dascritch/machincast/issues/889)).
+- The PDF exports of the calendar follow the start of the day, the alternations and the size of the font ([#817](https://github.com/dascritch/machincast/issues/817), [#856](https://github.com/dascritch/machincast/issues/856)).
+- The hour grid of the push plugin keeps the colours of the shows after a restart, draws whole weeks, from Monday to Sunday, and leads to the address that a metadata gives to a show ([#759](https://github.com/dascritch/machincast/issues/759), [#760](https://github.com/dascritch/machincast/issues/760), [#761](https://github.com/dascritch/machincast/issues/761)).
+
+### Plugins
+
+- **`spectrum_wave`** colours the waveform of the sounds from their spectrum, and the « Maintenance » menu exports the settings file ([#807](https://github.com/dascritch/machincast/issues/807), [#853](https://github.com/dascritch/machincast/issues/853), [#819](https://github.com/dascritch/machincast/issues/819)).
+- **Level normalization**: presets, among them EBU and maximum dynamics; saving its settings is done in the background, in batches, with its progress, without freezing the interface on a catalogue of tens of thousands of sounds ([#677](https://github.com/dascritch/machincast/issues/677), [#959](https://github.com/dascritch/machincast/issues/959)).
+- **Stream broadcast**: another window to add a stream, an output URL, a test of the broadcast, a sound that no longer chops when Machin player is loaded, and a dash that no longer arrives as `&#8211;` for the listeners of an MP3 stream ([#797](https://github.com/dascritch/machincast/issues/797), [#811](https://github.com/dascritch/machincast/issues/811), [#813](https://github.com/dascritch/machincast/issues/813), [#822](https://github.com/dascritch/machincast/issues/822)).
+- **Push**: the PHP implant checks its version number, and a new setting is taken by Machin player without restarting ([#781](https://github.com/dascritch/machincast/issues/781), [#788](https://github.com/dascritch/machincast/issues/788)).
+- **Simulation**: faster results, a period of one hour by default, and the artist and the title always filled, even when hidden from the public ([#878](https://github.com/dascritch/machincast/issues/878), [#879](https://github.com/dascritch/machincast/issues/879)).
+- **Virtual plugins**: the native functions, such as feeds, are turned off like plugins ([#374](https://github.com/dascritch/machincast/issues/374)).
+
+### Interface
+
+- The Antenna tab: the current and next sounds prefixed with their state, countdowns without a skipped second, refreshed every tenth of a second, the start time in red, the right upcoming names, refreshed metadata, the colours of upcoming sounds, the played bounds, the fades and the applied gain, and « Regenerate the next titles » ([#793](https://github.com/dascritch/machincast/issues/793), [#801](https://github.com/dascritch/machincast/issues/801), [#858](https://github.com/dascritch/machincast/issues/858), [#934](https://github.com/dascritch/machincast/issues/934), [#941](https://github.com/dascritch/machincast/issues/941)).
+- Waveforms no longer freeze the interface, whatever the length of the sound: rendering in cache, decoding one at a time, drawing in the background, duration read in the file, refresh at each minute of sound, image taken back from one timeline to the other, and measures kept on disk ([#943](https://github.com/dascritch/machincast/issues/943), [#945](https://github.com/dascritch/machincast/issues/945), [#947](https://github.com/dascritch/machincast/issues/947), [#949](https://github.com/dascritch/machincast/issues/949), [#951](https://github.com/dascritch/machincast/issues/951), [#953](https://github.com/dascritch/machincast/issues/953), [#957](https://github.com/dascritch/machincast/issues/957)).
+- The card of a sound moves the playback and fade cursors on the timeline, and the preview locks its settings during a new analysis of the sound ([#937](https://github.com/dascritch/machincast/issues/937), [#939](https://github.com/dascritch/machincast/issues/939)).
+- The preview window and the Antenna tab look alike: digital font for the countdowns, « Restart » button, shared VU meter ([#732](https://github.com/dascritch/machincast/issues/732), [#796](https://github.com/dascritch/machincast/issues/796)).
+- The card of a feed: backup addresses, authentication by account and password or by token, preview, buffer and connection errors ([#795](https://github.com/dascritch/machincast/issues/795), [#803](https://github.com/dascritch/machincast/issues/803), [#804](https://github.com/dascritch/machincast/issues/804), [#805](https://github.com/dascritch/machincast/issues/805)).
+- Ctrl+Q closes the interface, Ctrl+W the tab or the window, windows open at a readable size, the help cursor and the middle click on the tabs ([#854](https://github.com/dascritch/machincast/issues/854)).
+- Useless buttons are hidden; the « Sequence » column only appears when there are sequences, the « Event » column with at least two events; small appearance settings ([#737](https://github.com/dascritch/machincast/issues/737), [#819](https://github.com/dascritch/machincast/issues/819), [#898](https://github.com/dascritch/machincast/issues/898)).
+- The windows of plugins no longer have a « Close » button: « Save » is greyed until a field has changed ([#959](https://github.com/dascritch/machincast/issues/959)).
+- The search of the Sounds and Search tabs is paginated ([#857](https://github.com/dascritch/machincast/issues/857)).
+
+### First steps
+
+- The assistant opens at the end of a new installation and offers usage scenarios; it no longer creates again what it has already created, even renamed or in another language ([#372](https://github.com/dascritch/machincast/issues/372), [#825](https://github.com/dascritch/machincast/issues/825), [#882](https://github.com/dascritch/machincast/issues/882)).
+
+### Sounds and indexing
+
+- The texts of the metadata of a sound that are not in UTF-8 are read as ISO-8859-15, instead of showing up wrong ([#826](https://github.com/dascritch/machincast/issues/826)).
+
+### Installation and administration
+
+- The backup of the database in text SQL ([#922](https://github.com/dascritch/machincast/issues/922)), the locale of the services ([#855](https://github.com/dascritch/machincast/issues/855)), the cache of the waveforms in « Disk space » ([#947](https://github.com/dascritch/machincast/issues/947)).
+
+### Documentation and quality
+
+- All the documentation, plugins, development, rules and specification included, translated into English; help and documentation open in the language of the session, and the interface in English no longer shows texts or numbers the French way; the screenshots of the guide exist in English ([#764](https://github.com/dascritch/machincast/issues/764), [#766](https://github.com/dascritch/machincast/issues/766), [#768](https://github.com/dascritch/machincast/issues/768), [#769](https://github.com/dascritch/machincast/issues/769)).
+- Isolated GStreamer decoding tests, a scheduler tested with a simulated engine and a virtual clock, and its contract suite on a disposable PostgreSQL; the test report in JUnit format in the CI; simple comprehensions and a home-made `Result` in the code ([#771](https://github.com/dascritch/machincast/issues/771), [#772](https://github.com/dascritch/machincast/issues/772), [#773](https://github.com/dascritch/machincast/issues/773), [#845](https://github.com/dascritch/machincast/issues/845), [#846](https://github.com/dascritch/machincast/issues/846)).
+- Templates in place of the HTML inclusions in the code, and more reliable interface tests ([#736](https://github.com/dascritch/machincast/issues/736), [#883](https://github.com/dascritch/machincast/issues/883)).
+
+### Thanks
+
+To Xavier Mouton-Dubosc ([dascritch](https://github.com/dascritch)), *broadcasting manager* of [Radio &lt;FMR&gt; 89.1 Toulouse](https://radio-fmr.net), who asked for each of these improvements, reported each problem and reviewed each change.
+
+To Guillaume St Étienne ([guillaumeagile](https://github.com/guillaumeagile)), who consolidated the architecture and the tests: isolated decoding, simulated scheduler, contract suite, JUnit report, simple comprehensions.
+
 ## 0.9.3 — 2026-12-14
 
 An opening release: MachinCast welcomes plugins, and ships about fifteen of them, publishes its antenna on an intranet and an API, plays the audio inputs of the studio, and its interface is reorganised around the live broadcast.

@@ -7,6 +7,18 @@ version, most recent first, titled "## <version> — <YYYY-MM-DD>", the same as 
 precedes the first section is not shown. Procedure: doc/fr/developpement/release.md (French).
 -->
 
+## 0.9.4 — 2026-12-21
+
+- **The fades** are fixed: a sound too loud at its edge no longer fades, the position of the fade is set in its card, and during a crossfade the Antenna tab shows the outgoing sound on the left and the incoming one on the right.
+- **Waveforms** no longer freeze the interface, even for a sound longer than an hour: they are drawn in the background and kept from one opening to the next.
+- **The Antenna tab** shows the played bounds, the fades and the applied gain of the current and next sounds, its countdowns refresh every tenth of a second, and « Regenerate the next titles » is in the Broadcast menu.
+- **The card of a sound** moves the playback and fade cursors on its timeline.
+- **The grid** starts its day at 0:00, 2:00, 4:00 or 6:00, its week on Sunday or Monday, and a « Typical week » view shows all the recurrences; the calendar of the intranet reads on a phone.
+- **Level normalization** has its presets, and saves its settings without freezing the interface.
+- **The window of a plugin** no longer has a « Close » button: « Save » only lights up after a change.
+- **The first steps** start at the end of a new installation, and no longer create again what already exists.
+- **Ctrl+Q** closes the interface, and Ctrl+W the current tab or window.
+
 ## 0.9.3 — 2026-12-14
 
 - **The On air tab** gathers in a single table what has just played, what is playing and what is coming; the broadcast status is coloured, and the on-air monitor shows the waveform of the live output.

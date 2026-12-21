@@ -150,7 +150,8 @@ def _decibels(peak: float) -> float | None:
 
 def _lufs(power: numpy.ndarray) -> numpy.ndarray:
 	with numpy.errstate(divide="ignore"):
-		return OFFSET + 10 * numpy.log10(power)
+		level: numpy.ndarray = OFFSET + 10 * numpy.log10(power)
+	return level
 
 
 def integrated(powers: list[float]) -> float | None:
