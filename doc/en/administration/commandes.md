@@ -55,7 +55,7 @@ Machin --help                         # full help
 | Option | Effect |
 | --- | --- |
 | `-h`, `--help` | Help of the program, for instance `Machin indexer --help`. |
-| `--version` | Version of MachinCast, for instance `Machin_indexer (MachinCast) 0.9.3`. |
+| `--version` | Version of MachinCast, for instance `Machin_indexer (MachinCast) 0.9.4`. |
 | `--config FILE` | Configuration file to read. |
 
 **Completion.** In a bash terminal, the Tab key completes the names of the programs and `logs`, the options of `Machin`, the files after `--config`, the options of each program (read from its help) and the common options of `journalctl` after `logs`. It needs the `bash-completion` package, which `install.sh` installs. Without installation, `source bash-completion/Machin` loads it into the current terminal.
@@ -260,7 +260,7 @@ The common error messages and their solution are in the [When something goes wro
 `Machin player`, `Machin indexer`, `Machin maintenance-db` and `Machin purge` each note their launches in their journal and in the database log, which the interface shows ([#341](https://github.com/dascritch/machincast/issues/341), [#342](https://github.com/dascritch/machincast/issues/342) for `Machin player`, outside simulation). A wrong move or a crash can be found there, with the time:
 
 ```text
-2026-11-04T03:00:02+01:00 start: Machin_indexer 0.9.3, pid 4812: --full-audit
+2026-11-04T03:00:02+01:00 start: Machin_indexer 0.9.4, pid 4812: --full-audit
 2026-11-04T03:12:47+01:00 end: Machin_indexer, pid 4812: exit code 0
 ```
 

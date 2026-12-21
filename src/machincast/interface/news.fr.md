@@ -7,6 +7,18 @@ d'abord, titrée « ## <version> — <AAAA-MM-JJ> », la même que dans RELEASE.
 section n'est pas montré. Procédure : doc/fr/developpement/release.md.
 -->
 
+## 0.9.4 — 2026-12-21
+
+- **Les fondus** se corrigent : un sonore trop fort à son bord ne se fond plus, la position du fondu se règle dans sa fiche, et l'onglet Antenne montre, pendant un crossfade, le sonore sortant à gauche et l'entrant à droite.
+- **Les formes d'onde** ne figent plus l'interface, même pour un sonore de plus d'une heure : elles se dessinent en tâche de fond et se gardent d'une ouverture à l'autre.
+- **L'onglet Antenne** montre les bornes jouées, les fondus et le gain appliqué du sonore en cours et du suivant, ses décomptes se rafraîchissent au dixième de seconde, et « Régénérer les prochains titres » est dans le menu Diffusion.
+- **La fiche d'un sonore** déplace sur sa frise les curseurs de lecture et de fondu.
+- **La grille** commence son jour à 0 h, 2 h, 4 h ou 6 h, sa semaine le dimanche ou le lundi, et une vue « Semaine type » montre toutes les récurrences ; le calendrier de l'intranet se lit sur un téléphone.
+- **La normalisation du niveau** a ses préréglages, et enregistre ses réglages sans figer l'interface.
+- **La fenêtre d'un plugin** n'a plus de bouton « Fermer » : « Enregistrer » ne s'allume qu'après un changement.
+- **La prise en main** se lance à la fin d'une installation neuve, et ne recrée plus ce qui existe déjà.
+- **Ctrl+Q** ferme l'interface, et Ctrl+W l'onglet ou la fenêtre en cours.
+
 ## 0.9.3 — 2026-12-14
 
 - **L'onglet Antenne** rassemble en un seul tableau ce qui vient de passer, ce qui passe et ce qui va passer ; le statut de diffusion se colore, et le moniteur de l'antenne montre la forme d'onde du direct.

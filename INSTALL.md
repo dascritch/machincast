@@ -85,8 +85,8 @@ cd ~/machincast
 Each published version also has its archive, `machincast-<version>.tar.gz`, in the [releases of the repository](https://github.com/dascritch/machincast/releases) ([#41](https://github.com/dascritch/machincast/issues/41)). It is used the same way: unpack it in the chosen directory, then run `./install.sh` from that directory. Its notes are in [RELEASE.md](RELEASE.md).
 
 ```bash
-tar -xzf machincast-0.9.3.tar.gz -C ~
-mv ~/machincast-0.9.3 ~/machincast
+tar -xzf machincast-0.9.4.tar.gz -C ~
+mv ~/machincast-0.9.4 ~/machincast
 cd ~/machincast
 ```
 

@@ -65,7 +65,7 @@ Deleting or moving a file remains a human decision, taken outside MachinCast, fo
 
 ## What does not exist yet
 
-This guide is that of MachinCast 0.9.3, ahead of 1.0; **Help → Version** gives what is new. What is still missing for the air:
+This guide is that of MachinCast 0.9.4, ahead of 1.0; **Help → Version** gives what is new. What is still missing for the air:
 
 | Missing | Ticket |
 | --- | --- |
