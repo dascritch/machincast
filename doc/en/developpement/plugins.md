@@ -116,7 +116,7 @@ A plugin set aside is noted in the log of the binary, with its reasons; the bina
 
 ## Enabling it
 
-In `machincast.toml`, and soon from the interface ([#587](https://github.com/dascritch/machincast/issues/587)):
+In `machincast.toml`, or from the « Plugins » tab of the « Service settings… » ([#587](https://github.com/dascritch/machincast/issues/587)):
 
 ```toml
 [plugins]

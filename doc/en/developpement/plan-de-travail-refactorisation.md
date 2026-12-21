@@ -6,17 +6,17 @@ This plan orders the first wave of the epic [#738](https://github.com/dascritch/
 
 | Order | Slice | Ticket | Waits for | State on 14 December 2026 |
 |-------|---------|--------|--------|--------------------------|
-| 0 | Separate the tests playable in CI | to open | nothing | Merged, [PR #833](https://github.com/dascritch/machincast/pull/833) |
+| 0 | Separate the tests playable in CI | no ticket | nothing | Merged, [PR #833](https://github.com/dascritch/machincast/pull/833) |
 | 1 | GStreamer decoding DSL | [#771](https://github.com/dascritch/machincast/issues/771) | nothing | Ticket closed; smoke test on a computer and removal of the broad scenario in qualification |
 | 2 | First repository of the scheduler and contract tests | [#773](https://github.com/dascritch/machincast/issues/773) | slice 0 | Merged, [PR #836](https://github.com/dascritch/machincast/pull/836) |
 | 3 | Broadcast with a simulated engine and a virtual clock | [#772](https://github.com/dascritch/machincast/issues/772), then [#848](https://github.com/dascritch/machincast/issues/848) | [#773](https://github.com/dascritch/machincast/issues/773) | [#772](https://github.com/dascritch/machincast/issues/772) merged, [PR #862](https://github.com/dascritch/machincast/pull/862); [#848](https://github.com/dascritch/machincast/issues/848) to do from `preprod` |
 | 4 | First event-driven transition of the player | [#774](https://github.com/dascritch/machincast/issues/774) | [#848](https://github.com/dascritch/machincast/issues/848) | To do |
-| 5 | First Qt path decoupled from the business | [#775](https://github.com/dascritch/machincast/issues/775) | [#773](https://github.com/dascritch/machincast/issues/773) | Working file, draft [PR #838](https://github.com/dascritch/machincast/pull/838) |
+| 5 | First Qt path decoupled from the business | [#775](https://github.com/dascritch/machincast/issues/775) | [#773](https://github.com/dascritch/machincast/issues/773) | Merged, [PR #838](https://github.com/dascritch/machincast/pull/838); the ticket stays open |
 | 6 | Precision of the contract measured by mutation | [#842](https://github.com/dascritch/machincast/issues/842) | [#773](https://github.com/dascritch/machincast/issues/773) | To do |
 | 7 | Decoupling of the plugins and their tests | to open, one per batch | [#773](https://github.com/dascritch/machincast/issues/773); [#848](https://github.com/dascritch/machincast/issues/848) for the batches of the player | To do, [detailed plan](plugins-et-ports.md#work-plan-of-slice-7) |
 
 Each slice starts from `preprod` and comes back to it through a PR, checked by the CI.
-Slices 0 and 2 are merged: the following PRs start from `preprod`.
+Slices 0, 2 and 5 are merged, slice 3 in part: the following PRs start from `preprod`.
 The full suite does not play as long as the refactoring is not finished; each slice is checked by `tests/integration_ci/` and its targeted scenarios.
 Each slice moves into `tests/integration_ci/` the scenarios that no longer need the database once its port is set; the others stay in the full suite, which has PostgreSQL.
 No PostgreSQL service enters the jobs of the PRs: only the contract suite touches a real PostgreSQL, through Testcontainers.
@@ -91,8 +91,7 @@ The batches of the player wait for [#848](https://github.com/dascritch/machincas
 
 ## Points to settle
 
-1. **Ticket of slice 0.** It does not have one yet.
-2. **`result` library.** The [comparison](comparatif-bibliotheques-result.md) retains it. [#775](https://github.com/dascritch/machincast/issues/775) starts with a native union, and the repository of `result` is archived. The ticket prevails as long as the comparison is not reviewed.
+1. **`result` library.** The [comparison](comparatif-bibliotheques-result.md) retains it. [#775](https://github.com/dascritch/machincast/issues/775) starts with a native union, and the repository of `result` is archived. The ticket prevails as long as the comparison is not reviewed.
 
 ## Outside this wave
 
