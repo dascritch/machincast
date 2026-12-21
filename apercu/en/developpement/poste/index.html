@@ -4194,12 +4194,12 @@
 <p><strong>The development and test computer runs Ubuntu 26.04 LTS</strong>, the target of MachinCast, with its version of GStreamer, 1.28 (<a href="https://github.com/dascritch/machincast/issues/284">#284</a>). The defects of GStreamer depend on its version: a test result, or a measurement, obtained on another version does not hold for the target. A scenario of <code>installation.feature</code> fails on a computer whose GStreamer is older. A test report, a ticket or a PR gives the version of Ubuntu and that of GStreamer of the computer (<code>gst-inspect-1.0 --version</code>).</p>
 <p>A computer installed by <code>install.sh</code> is enough to run the tests: the account needs no particular PostgreSQL privilege, since it owns the test database and already takes on the four roles. The tests never create a PostgreSQL account and never grant a role.</p>
 <p>In addition, install the development tools and the test dependencies (<a href="https://github.com/dascritch/machincast/issues/77">#77</a>):</p>
-<pre><code class="language-bash">./install.sh --dev
-</code></pre>
+<div class="highlight"><pre><span></span><code>./install.sh<span class="w"> </span>--dev
+</code></pre></div>
 <p><code>--dev</code> does everything the installation does, then adds the apt packages <code>bats</code>, <code>shellcheck</code>, <code>desktop-file-utils</code> (for <code>desktop-file-validate</code>, which checks the shortcut of the interface), <code>pipewire</code> and <code>wireplumber</code> (for the scenarios of the output lock, on a separate PipeWire, <a href="https://github.com/dascritch/machincast/issues/345">#345</a>; already present on a desktop Ubuntu) and installs the test dependencies into the venv (<code>pip install --constraint constraints.txt --editable ".[dev]"</code>: pytest, pytest-bdd, pytest-qt, ruff, mypy, coverage; <code>constraints.txt</code> pins their versions, <a href="https://github.com/dascritch/machincast/issues/438">#438</a>). It can be run again, and <code>./install.sh --dev --simulation</code> shows what it will do. By hand, it is the equivalent of:</p>
-<pre><code class="language-bash">sudo apt install bats shellcheck desktop-file-utils pipewire wireplumber
-.venv/bin/pip install --constraint constraints.txt --editable &quot;.[dev]&quot;
-</code></pre>
+<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>bats<span class="w"> </span>shellcheck<span class="w"> </span>desktop-file-utils<span class="w"> </span>pipewire<span class="w"> </span>wireplumber
+.venv/bin/pip<span class="w"> </span>install<span class="w"> </span>--constraint<span class="w"> </span>constraints.txt<span class="w"> </span>--editable<span class="w"> </span><span class="s2">".[dev]"</span>
+</code></pre></div>
 <p>Two commands of the wrapper are then useful:</p>
 <ul>
 <li><strong><code>Machin dev</code></strong> opens a new shell in the MachinCast directory, with the virtual environment activated, and the <code>(MachinCast dev)</code> prompt. The <code>.bashrc</code> of the account is read. <code>exit</code> leaves it and brings back the starting shell. A program cannot activate the venv of the shell that launched it: that is why a new shell opens.</li>
@@ -4209,21 +4209,21 @@
 </ul>
 <p>Without <code>--dev</code>, these two commands remain available: a tool or the venv is then missing, and the message names what is missing and suggests <code>./install.sh --dev</code> (code 1 for <code>dev-test</code> when a tool is missing, 127 without venv).</p>
 <p>The tests can also be run one by one, from <code>Machin dev</code> or after activating the venv:</p>
-<pre><code class="language-bash">. .venv/bin/activate
+<div class="highlight"><pre><span></span><code>.<span class="w"> </span>.venv/bin/activate
 pytest
-bats tests/wrapper
-</code></pre>
+bats<span class="w"> </span>tests/wrapper
+</code></pre></div>
 <p>The tests read <code>tests/configuration-test.toml</code>, which designates the test database <code>machincast_test</code>, that of the configuration model. They never touch the production database. If <code>database.test</code> has another name in <code>machincast.toml</code>, copy <code>tests/configuration-test.toml</code> into the MachinCast directory, change <code>database.test</code> in it, and designate this copy by the <code>MACHINCAST_CONFIG_TEST</code> variable:</p>
-<pre><code class="language-bash">cp tests/configuration-test.toml configuration-test-locale.toml   # then change database.test in it
-MACHINCAST_CONFIG_TEST=configuration-test-locale.toml pytest
-</code></pre>
+<div class="highlight"><pre><span></span><code>cp<span class="w"> </span>tests/configuration-test.toml<span class="w"> </span>configuration-test-locale.toml<span class="w">   </span><span class="c1"># then change database.test in it</span>
+<span class="nv">MACHINCAST_CONFIG_TEST</span><span class="o">=</span>configuration-test-locale.toml<span class="w"> </span>pytest
+</code></pre></div>
 <p>If PostgreSQL is unreachable, or if the account does not take on the four roles, the database scenarios are skipped, with the command to run.</p>
 <p>Without <code>install.sh</code>, prepare the test database by hand with steps 2, 4 and 5 of <a href="https://github.com/dascritch/machincast/blob/preprod/INSTALL.md#installing-by-hand">Installing by hand</a>, creating only the <code>machincast_test</code> database. The development commands are summed up in <a href="https://github.com/dascritch/machincast/blob/preprod/AGENTS.md">AGENTS.md</a>, and the rules of the project in <a href="../../regles/developpement/">doc/en/regles</a>.</p>
 <h2 id="screenshots-of-the-on-air-guide">Screenshots of the on-air guide<a class="headerlink" href="#screenshots-of-the-on-air-guide" title="Permanent link">&para;</a></h2>
 <p>The <a href="../../utilisateur/">on-air guide</a> shows the screens of the interface (<a href="https://github.com/dascritch/machincast/issues/128">#128</a>). Its screenshots, in <code>doc/fr/captures</code> for the French guide and <code>doc/en/captures</code> for the English guide (<a href="https://github.com/dascritch/machincast/issues/766">#766</a>), are redone with one command, only when preparing a release, unless the project lead expressly asks for it (<a href="https://github.com/dascritch/machincast/issues/208">#208</a>, <a href="../release/">Publishing a version</a>):</p>
-<pre><code class="language-bash">Machin dev-screenshots                   # into doc/fr/captures and doc/en/captures
-Machin dev-screenshots /tmp/essai        # into /tmp/essai/fr and /tmp/essai/en, to compare
-</code></pre>
+<div class="highlight"><pre><span></span><code>Machin<span class="w"> </span>dev-screenshots<span class="w">                   </span><span class="c1"># into doc/fr/captures and doc/en/captures</span>
+Machin<span class="w"> </span>dev-screenshots<span class="w"> </span>/tmp/essai<span class="w">        </span><span class="c1"># into /tmp/essai/fr and /tmp/essai/en, to compare</span>
+</code></pre></div>
 <ul>
 <li><strong>Demonstration database</strong>: the command empties the <strong>test database</strong> of the test configuration, fills it with a demonstration radio, « Radio Exemple », then opens the interface off screen, with no visible window, on Wednesday 21 October 2026 at 09:41:30. It never opens the production database, and its sound files are copies of a test file, in the temporary directory <code>machincast-demonstration</code>.</li>
 <li><strong>Two languages</strong>: the command takes the screenshots in French, then in English, each language in its own process, since the language of MachinCast is set when it loads: it runs <code>tests/screenshots.py</code> again with <code>MACHINCAST_SCREENSHOTS_LANGUAGE</code>, which <code>tests/__init__.py</code> gives to <code>LANGUAGE</code> instead of the French of the scenarios. The demonstration has its English version, « Example Radio »: each text of the demonstration goes through <code>local()</code>, which takes its translation from <code>ENGLISH</code>. Its incidents are logged in English, as Machin player logs them, and the interface translates them when showing them.</li>
@@ -4235,10 +4235,10 @@ Machin dev-screenshots /tmp/essai        # into /tmp/essai/fr and /tmp/essai/en,
 </ul>
 <h2 id="measuring-the-hangs-of-gstreamer">Measuring the hangs of GStreamer<a class="headerlink" href="#measuring-the-hangs-of-gstreamer" title="Permanent link">&para;</a></h2>
 <p>Some defects of GStreamer, above all on AIFF, called for workarounds: decoding retried at start (<a href="https://github.com/dascritch/machincast/issues/280">#280</a>), stuck channel replaced (<a href="https://github.com/dascritch/machincast/issues/281">#281</a>), <code>playbin3</code> player (<a href="https://github.com/dascritch/machincast/issues/284">#284</a>). Their frequency is measured outside the code of MachinCast, to be redone at each update of GStreamer, before writing or removing a workaround:</p>
-<pre><code class="language-bash">.venv/bin/python -m tests.gstreamer_measures                  # 1,000 attempts per pipeline and per format
-.venv/bin/python -m tests.gstreamer_measures -n 200 -j 4      # four measurements at once, under load
-.venv/bin/python -m tests.gstreamer_measures --synchronous --pipelines playbin playbin3 --formats aiff   # in real time
-</code></pre>
+<div class="highlight"><pre><span></span><code>.venv/bin/python<span class="w"> </span>-m<span class="w"> </span>tests.gstreamer_measures<span class="w">                  </span><span class="c1"># 1,000 attempts per pipeline and per format</span>
+.venv/bin/python<span class="w"> </span>-m<span class="w"> </span>tests.gstreamer_measures<span class="w"> </span>-n<span class="w"> </span><span class="m">200</span><span class="w"> </span>-j<span class="w"> </span><span class="m">4</span><span class="w">      </span><span class="c1"># four measurements at once, under load</span>
+.venv/bin/python<span class="w"> </span>-m<span class="w"> </span>tests.gstreamer_measures<span class="w"> </span>--synchronous<span class="w"> </span>--pipelines<span class="w"> </span>playbin<span class="w"> </span>playbin3<span class="w"> </span>--formats<span class="w"> </span>aiff<span class="w">   </span><span class="c1"># in real time</span>
+</code></pre></div>
 <p>Each attempt decodes a file of <code>tests/fichiers-sonores</code>, through the pipeline of the check (<code>decodebin</code>), its variants (<code>queue ! decodebin</code>, <code>decodebin3</code>) or a player (<code>playbin</code>, <code>playbin3</code>). The summary gives the computer and the version of GStreamer, then a Markdown table of the attempts that were sound, stuck at start, stuck while running, in error, or that never return; then, for each pipeline, whether it returns on a file whose reading hangs (named pipe). The table can be copied as is into a ticket.</p>
 <p>Measurements on Ubuntu 26.04 LTS, GStreamer 1.28.2 (<a href="https://github.com/dascritch/machincast/issues/284">#284</a>), in AIFF, the other formats not hanging at start:</p>
 <table>
@@ -4295,11 +4295,11 @@ Machin dev-screenshots /tmp/essai        # into /tmp/essai/fr and /tmp/essai/en,
 <p>The defect remains to be reported to GStreamer, with <code>tests/gstreamer_measures.py</code> to reproduce it. A report opened since, at GStreamer or elsewhere, is added to this list.</p>
 <h2 id="measuring-the-rate-of-the-on-air-vu-meter">Measuring the rate of the on-air VU meter<a class="headerlink" href="#measuring-the-rate-of-the-on-air-vu-meter" title="Permanent link">&para;</a></h2>
 <p>After listening to the air on the pre-listen, the VU meter of the On air tab refreshed less often (<a href="https://github.com/dascritch/machincast/issues/627">#627</a>). On the computer, with its configuration, the measurement opens the on-air monitor, then listens to the air on the pre-listen, like the pre-listen window does, stops it and starts again. For each phase, it gives the readings of the monitor per second (20 expected), the delay of a 50 ms Qt timer, the threads of the process, the PipeWire nodes of MachinCast and the state of the monitor; nothing plays on air. The control runs the same phases without listening to the air: a rate that drops anyway comes from the monitor alone. Under PipeWire, <code>--facon</code> only does one part of the listening: the <code>pw-link</code> links alone (<code>lien</code>), the second capture of the monitoring port alone (<code>mesure</code>), or, without a link, the pipeline that plays this port on the pre-listen (<code>relais</code>); the dropouts column reads the ERR column of <code>pw-top</code>, and the monitor does not reopen a slowed port:</p>
-<pre><code class="language-bash">.venv/bin/python -m tests.vu_measures                        # machincast.toml, 3 listenings, phases of 5 seconds
-.venv/bin/python -m tests.vu_measures --config &lt;file&gt; --ecoutes 5 --duree 10
-.venv/bin/python -m tests.vu_measures --temoin               # the same phases, without listening: the control
-.venv/bin/python -m tests.vu_measures --facon lien          # a single part of the listening: lien, mesure or relais
-</code></pre>
+<div class="highlight"><pre><span></span><code>.venv/bin/python<span class="w"> </span>-m<span class="w"> </span>tests.vu_measures<span class="w">                        </span><span class="c1"># machincast.toml, 3 listenings, phases of 5 seconds</span>
+.venv/bin/python<span class="w"> </span>-m<span class="w"> </span>tests.vu_measures<span class="w"> </span>--config<span class="w"> </span>&lt;file&gt;<span class="w"> </span>--ecoutes<span class="w"> </span><span class="m">5</span><span class="w"> </span>--duree<span class="w"> </span><span class="m">10</span>
+.venv/bin/python<span class="w"> </span>-m<span class="w"> </span>tests.vu_measures<span class="w"> </span>--temoin<span class="w">               </span><span class="c1"># the same phases, without listening: the control</span>
+.venv/bin/python<span class="w"> </span>-m<span class="w"> </span>tests.vu_measures<span class="w"> </span>--facon<span class="w"> </span>lien<span class="w">          </span><span class="c1"># a single part of the listening: lien, mesure or relais</span>
+</code></pre></div>
 <h2 id="measuring-the-list-of-audio-devices">Measuring the list of audio devices<a class="headerlink" href="#measuring-the-list-of-audio-devices" title="Permanent link">&para;</a></h2>
 <p>With GStreamer 1.28.2, that of Ubuntu 26.04, listing the audio devices sometimes killed the process (<a href="https://github.com/dascritch/machincast/issues/289">#289</a>): the interface closed suddenly on opening the pre-listen or the audio preferences. The cause is in GStreamer:</p>
 <ul>
@@ -4308,10 +4308,10 @@ Machin dev-screenshots /tmp/essai        # into /tmp/essai/fr and /tmp/essai/en,
 <li>GStreamer 1.28.3 makes <code>gst_device_monitor_get_devices()</code> wait (<a href="https://gitlab.freedesktop.org/gstreamer/gstreamer/-/commit/85b37b18ba4d8a215d9bf5220110401c134128f4">commit 85b37b18</a>, <a href="https://gitlab.freedesktop.org/gstreamer/gstreamer/-/merge_requests/11554">MR !11554</a>, « devicemonitor: Wait for start thread to finish when listing devices »). The start thread interrupted by <code>stop()</code> keeps its defect, even in 1.28.8; it is no longer reached when the start is awaited.</li>
 </ul>
 <p><code>machincast.audio.appliances</code> therefore waited for the start message, at most 5 seconds (<code>MONITOR_STARTUP</code>), before reading and stopping the monitor. That was not enough: with PipeWire 1.6.2, stopping a monitor while outputs appear or disappear also kills the process, in a PipeWire thread (<a href="https://github.com/dascritch/machincast/issues/305">#305</a>), as when the session is locked or when a screen carrying an HDMI output goes to sleep. Since <a href="https://github.com/dascritch/machincast/issues/305">#305</a>, the process keeps <strong>a single monitor, never stopped</strong>: the first list starts it and waits for the start message; the following ones read it. Before GStreamer 1.28, without this message, there is nothing to wait for. The measurement, outside the code of MachinCast, compares the ways of listing; <code>--switch</code> makes an output appear and disappear during the measurement, through <code>pactl</code>:</p>
-<pre><code class="language-bash">.venv/bin/python -m tests.device_measures                    # 20 processes of 50 lists, each way
-.venv/bin/python -m tests.device_measures -n 40 --ways moniteur moniteur-attendu
-.venv/bin/python -m tests.device_measures -n 20 -r 300 --switch   # outputs come and go
-</code></pre>
+<div class="highlight"><pre><span></span><code>.venv/bin/python<span class="w"> </span>-m<span class="w"> </span>tests.device_measures<span class="w">                    </span><span class="c1"># 20 processes of 50 lists, each way</span>
+.venv/bin/python<span class="w"> </span>-m<span class="w"> </span>tests.device_measures<span class="w"> </span>-n<span class="w"> </span><span class="m">40</span><span class="w"> </span>--ways<span class="w"> </span>moniteur<span class="w"> </span>moniteur-attendu
+.venv/bin/python<span class="w"> </span>-m<span class="w"> </span>tests.device_measures<span class="w"> </span>-n<span class="w"> </span><span class="m">20</span><span class="w"> </span>-r<span class="w"> </span><span class="m">300</span><span class="w"> </span>--switch<span class="w">   </span><span class="c1"># outputs come and go</span>
+</code></pre></div>
 <p>Measurements of 28 October 2026:</p>
 <table>
 <thead>

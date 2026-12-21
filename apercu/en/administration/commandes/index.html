@@ -4416,10 +4416,10 @@
 </ul>
 <h2 id="launching-the-programs-machin">Launching the programs: Machin<a class="headerlink" href="#launching-the-programs-machin" title="Permanent link">&para;</a></h2>
 <p>All the MachinCast programs are launched by a single command, <code>Machin</code>, installed by <code>install.sh</code> for the whole system. It is used from any directory, without activating a Python environment.</p>
-<pre><code class="language-bash">Machin indexer                     # launches Machin_indexer
-Machin indexer --full-audit     # the options that follow the program are passed to it
-Machin --help                         # full help
-</code></pre>
+<div class="highlight"><pre><span></span><code>Machin<span class="w"> </span>indexer<span class="w">                     </span><span class="c1"># launches Machin_indexer</span>
+Machin<span class="w"> </span>indexer<span class="w"> </span>--full-audit<span class="w">     </span><span class="c1"># the options that follow the program are passed to it</span>
+Machin<span class="w"> </span>--help<span class="w">                         </span><span class="c1"># full help</span>
+</code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4547,9 +4547,9 @@ Machin --help                         # full help
 <li><strong>Optimisation</strong>: <code>VACUUM (ANALYZE)</code> recovers the space of erased rows and updates the statistics that guide PostgreSQL. The broadcast can go on meanwhile.</li>
 </ol>
 <p>The account that launches it must be that of MachinCast, owner of the database: it needs no particular right on the server. It is also launched from the interface, <strong>Maintenance → Database maintenance…</strong> menu. The interface first asks for confirmation, giving the directory where the backup will be saved (the backup directory of its configuration), which the « Choose the location… » button can change. It then opens it in a terminal window, with the configuration of the interface and this directory (<code>--backups</code>); the window stays open at the end, until it is closed.</p>
-<pre><code class="language-bash">Machin maintenance-db
-Machin maintenance-db --backups /srv/sauvegardes/machincast
-</code></pre>
+<div class="highlight"><pre><span></span><code>Machin<span class="w"> </span>maintenance-db
+Machin<span class="w"> </span>maintenance-db<span class="w"> </span>--backups<span class="w"> </span>/srv/sauvegardes/machincast
+</code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4570,19 +4570,19 @@ Machin maintenance-db --backups /srv/sauvegardes/machincast
 </table>
 <p>It ends with <code>maintenance finished</code> (code 0), or with <code>maintenance finished, with anomalies</code> (code 1) when a role is missing. An unreachable database, an impossible backup or a schema impossible to update also give code 1.</p>
 <p><strong>Restoring a backup.</strong> It is made by the <code>pg_dump</code> of the server's version, <code>/usr/lib/postgresql/&lt;version&gt;/bin/pg_dump</code> (<a href="https://github.com/dascritch/machincast/issues/384">#384</a>), otherwise by that of the <code>PATH</code>: the <code>pg_dump</code> of the <code>PATH</code> is the most recent installed, and its backup would not replay on an older server. On a new machine, <code>./install.sh</code> offers to reimport it into the database it creates; by hand, <code>Machin restore-db</code> (<a href="#database-export-and-reimport-machin-backup-db-machin-restore-db">Export and reimport</a>). To only look at it, it is replayed with <code>psql</code>, into a new database, to compare before replacing anything:</p>
-<pre><code class="language-bash">sudo -u postgres createdb --owner=&quot;$(id -un)&quot; machincast_restauree
-psql --dbname=machincast_restauree --single-transaction --set=ON_ERROR_STOP=1 --file=$HOME/machincast-2026-10-22T08-30-00.sql
-</code></pre>
+<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>-u<span class="w"> </span>postgres<span class="w"> </span>createdb<span class="w"> </span>--owner<span class="o">=</span><span class="s2">"</span><span class="k">$(</span>id<span class="w"> </span>-un<span class="k">)</span><span class="s2">"</span><span class="w"> </span>machincast_restauree
+psql<span class="w"> </span>--dbname<span class="o">=</span>machincast_restauree<span class="w"> </span>--single-transaction<span class="w"> </span>--set<span class="o">=</span><span class="nv">ON_ERROR_STOP</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>--file<span class="o">=</span><span class="nv">$HOME</span>/machincast-2026-10-22T08-30-00.sql
+</code></pre></div>
 <h2 id="database-export-and-reimport-machin-backup-db-machin-restore-db">Database export and reimport: Machin backup-db, Machin restore-db<a class="headerlink" href="#database-export-and-reimport-machin-backup-db-machin-restore-db" title="Permanent link">&para;</a></h2>
 <p>To start again quickly after a failure, on this machine or on another (<a href="https://github.com/dascritch/machincast/issues/347">#347</a>):</p>
 <ol>
 <li><strong>Export</strong>: <code>Machin backup-db</code> backs up the production database, like the first step of the maintenance, without changing anything else: <code>pg_dump</code> of the server's version, in text SQL, into a new dated file, <code>&lt;database&gt;-&lt;YYYY-MM-DDTHH-MM-SS&gt;.sql</code>, of the backup directory (<code>backup.directory</code>, the account's home directory by default; <code>--backups DIRECTORY</code> for another). The interface also launches it, without a terminal, <strong>Maintenance → Export the database…</strong> menu; the status bar says where the backup is saved, or why it could not be. The directory is set in <strong>File → Broadcast service settings…</strong>, <strong>Backup</strong> page, which also copies <code>machincast.toml</code>, under a dated name, where it is chosen, such as a USB key.</li>
 <li><strong>Reimport</strong>: on the new machine, <code>./install.sh</code> creates the production database, then offers to reimport a backup (<a href="https://github.com/dascritch/machincast/blob/preprod/INSTALL.md#reimporting-a-backup">Reimporting a backup</a>). By hand, into an empty database:</li>
 </ol>
-<pre><code class="language-bash">Machin backup-db
-Machin backup-db --backups /media/cle/radio
-Machin restore-db /media/cle/radio/machincast-2026-11-17T10-00-00.sql
-</code></pre>
+<div class="highlight"><pre><span></span><code>Machin<span class="w"> </span>backup-db
+Machin<span class="w"> </span>backup-db<span class="w"> </span>--backups<span class="w"> </span>/media/cle/radio
+Machin<span class="w"> </span>restore-db<span class="w"> </span>/media/cle/radio/machincast-2026-11-17T10-00-00.sql
+</code></pre></div>
 <p><code>Machin restore-db FILE</code> first checks the backup, and refuses:</p>
 <ul>
 <li>a file not found, or that is not a MachinCast backup: the MachinCast tables and the register of its migrations are missing from its script (an old <code>.dump</code> backup, in the PostgreSQL custom format, is no longer read);</li>
@@ -4600,11 +4600,11 @@ Machin restore-db /media/cle/radio/machincast-2026-11-17T10-00-00.sql
 <li>the <a href="../../utilisateur/grille/#calendar">skipped sessions</a> from before this limit (<a href="https://github.com/dascritch/machincast/issues/273">#273</a>), which no longer serve any purpose; the report does not count them.</li>
 </ul>
 <p>The more recent plays of an erased sound keep its location, its artist and its title, copied at the time of the play. <strong>Only rows of the database are erased</strong>: no sound file, no directory (<a href="../configuration/#sound-files-are-never-modified">Sound files are never modified</a>). A file still present in the directory of a bank is indexed again, as a new sound. Everything is erased at once, or nothing: an error leaves the database as it is.</p>
-<pre><code class="language-bash">Machin purge
-</code></pre>
+<div class="highlight"><pre><span></span><code>Machin<span class="w"> </span>purge
+</code></pre></div>
 <p>It says, and writes to the database log, <code>purge</code> row, what it has erased, for instance:</p>
-<pre><code class="language-text">2026-12-20T12:00:03+01:00 purge of database machincast, beyond 60 days (before 21/10/2026 12:00): 412 airplay plays, 37 log rows, 2 sounds, 1 bank, 0 sequences, 1 event erased
-</code></pre>
+<div class="highlight"><pre><span></span><code>2026-12-20T12:00:03+01:00 purge of database machincast, beyond 60 days (before 21/10/2026 12:00): 412 airplay plays, 37 log rows, 2 sounds, 1 bank, 0 sequences, 1 event erased
+</code></pre></div>
 <p>Code 0 when the purge is done; 1 if the database is unreachable, or on a database error: nothing is then erased. Like the maintenance, it is launched with the MachinCast account, owner of the database, which erases without assuming a role.</p>
 <p><strong>The duration</strong> is set in <code>machincast.toml</code> (<a href="../configuration/#expiry-duration">Configuration</a>), or in the interface, <strong>File → Interface preferences…</strong>, <strong>Database</strong> page. <strong>With the playout service</strong> (<code>./install.sh --service</code>), a systemd timer launches it every day at the hour of <code>schedule.daily</code>, 10:00 by default, set in <strong>File → Broadcast service settings…</strong>, <strong>Tasks</strong> page, then the full audit (<a href="https://github.com/dascritch/machincast/blob/preprod/INSTALL.md#playout-service">Playout service</a>, <a href="https://github.com/dascritch/machincast/issues/455">#455</a>); its messages are read with <code>journalctl --unit=machincast-tasks.service</code>. Without a service, or with <code>--no-timers</code>, it is launched by hand.</p>
 <h2 id="regular-tasks-machin-tasks">Regular tasks: Machin tasks<a class="headerlink" href="#regular-tasks-machin-tasks" title="Permanent link">&para;</a></h2>
@@ -4616,22 +4616,22 @@ Machin restore-db /media/cle/radio/machincast-2026-11-17T10-00-00.sql
 <p>Code 0 when nothing was due, or everything that was succeeded: a full audit already running, launched from the interface, is not a failure; otherwise, that of the first failed task, which stops the daily task (a failed purge is not followed by the audit); 127 without the MachinCast venv. Its messages are read with <code>journalctl --unit=machincast-tasks.service</code>.</p>
 <h2 id="reading-by-the-playout-service-machin-grant-read">Reading by the playout service: Machin grant-read<a class="headerlink" href="#reading-by-the-playout-service-machin-grant-read" title="Permanent link">&para;</a></h2>
 <p>The playout service runs under its own account, <code>machincast</code> (<a href="https://github.com/dascritch/machincast/issues/381">#381</a>, <a href="https://github.com/dascritch/machincast/blob/preprod/INSTALL.md#playout-service">Playout service</a>): it only reads the sounds if the machine's rights allow it. It <strong>never</strong> reads a home directory, and MachinCast never changes the rights of a home directory, nor of a system tree (<code>/etc</code>, <code>/bin</code>, <code>/sbin</code>, <code>/usr</code>, <code>/boot</code>, <code>/media</code>, <code>/mnt</code>…): the sounds are put in <code>/home/machincast</code>, which it already reads. A library can also be below <code>/home/machincast</code>, <code>/opt</code>, <code>/srv</code> or <code>/var</code>, provided their root can already be crossed: <code>Machin grant-read</code> never changes it, nor the system directories of <code>/var</code> (<code>lib</code>, <code>log</code>, <code>cache</code>, <code>spool</code>…). For these directories, and any other outside the sensitive trees, <code>Machin grant-read</code> gives it the reading:</p>
-<pre><code class="language-bash">Machin grant-read                          # the bank directories and the added files of the production database
-Machin grant-read /data/sonores/jingles    # only these paths
-</code></pre>
+<div class="highlight"><pre><span></span><code>Machin<span class="w"> </span>grant-read<span class="w">                          </span><span class="c1"># the bank directories and the added files of the production database</span>
+Machin<span class="w"> </span>grant-read<span class="w"> </span>/data/sonores/jingles<span class="w">    </span><span class="c1"># only these paths</span>
+</code></pre></div>
 <p>For each path, it gives the <code>machincast</code> account, through ACLs (<code>setfacl</code>, <code>acl</code> package):</p>
 <ul>
 <li>the <strong>crossing</strong> (<code>x</code>) of the parent directories that lack it, without the right to list their content;</li>
 <li>the <strong>reading</strong> (<code>r</code>, and <code>x</code> for directories) of the path, of everything it contains, and, through the default ACL of a directory, of the files that will be added to it.</li>
 </ul>
 <p>Nothing else changes: neither the owner, nor the rights of its group or of the others, nor the content or the date of any file (<a href="../configuration/#sound-files-are-never-modified">Sound files are never modified</a>). <code>ls -l</code> then shows a <code>+</code> after the rights, and <code>getfacl</code> details them. A path already readable is only announced. A change that would touch a sensitive tree is <strong>refused</strong>, and nothing is changed:</p>
-<pre><code class="language-text">/home/radio/sons: refused, it is in /home/radio, where MachinCast never changes any right
+<div class="highlight"><pre><span></span><code>/home/radio/sons: refused, it is in /home/radio, where MachinCast never changes any right
 put the sound files in /home/machincast, which the broadcast service reads
-</code></pre>
+</code></pre></div>
 <p><code>setfacl</code> only changes what belongs to the account that runs it. A directory of another account is reported, with the command an administrator runs, for instance:</p>
-<pre><code class="language-text">/data/partage: machincast cannot cross it, and it belongs to another account
+<div class="highlight"><pre><span></span><code>/data/partage: machincast cannot cross it, and it belongs to another account
 an administrator can run: sudo setfacl --modify=u:machincast:x /data/partage
-</code></pre>
+</code></pre></div>
 <p>Code 0 when the service reads everything; 1 otherwise, or without a <code>machincast</code> account: the service is not installed, and <code>Machin player</code> reads with the account that launches it. From the interface, <strong>Maintenance → Let the broadcast service read the sound files…</strong> launches it in a terminal, on the database of the interface; adding a directory to a bank, or files, always accepts what the service already reads, refuses what it does not read in a home directory, checks that the service reads the others, and otherwise offers to let it read them. During the broadcast, a file the service does not read is not played: the database log says so as a warning, <code>unreadable file</code>, with its path.</p>
 <h2 id="station-state-machin-status">Station state: Machin status<a class="headerlink" href="#station-state-machin-status" title="Permanent link">&para;</a></h2>
 <p><code>Machin status</code> (<a href="https://github.com/dascritch/machincast/issues/518">#518</a>) answers with one line on the standard output, for a script, a status bar or a monitoring. It only reads: the configuration, the running programs and the schedule of the production database.</p>
@@ -4677,8 +4677,8 @@ an administrator can run: sudo setfacl --modify=u:machincast:x /data/partage
 </tbody>
 </table>
 <p>A permanent background programming has neither start nor end: <code>Machin status event</code> gives the hour it took the air, at the end of the previous event, and the one when it will be interrupted, at the start of the next one, for instance <code>10:00 → 12:00 : Background programming</code>. These hours are looked for in the week before and the week after; <code>--:--</code> stands for the one not found there. The events are those of the schedule: a skipped session is skipped here too, but an event moved forward or ended by hand from the air, which only Machin player knows, is not. An incorrect call, such as <code>Machin status event --soon</code>, returns code 2.</p>
-<pre><code class="language-bash">Machin status &amp;&amp; echo &quot;on air: $(Machin status event)&quot;
-</code></pre>
+<div class="highlight"><pre><span></span><code>Machin<span class="w"> </span>status<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"on air: </span><span class="k">$(</span>Machin<span class="w"> </span>status<span class="w"> </span>event<span class="k">)</span><span class="s2">"</span>
+</code></pre></div>
 <h2 id="intranet-server-machin-webserver">Intranet server: Machin webserver<a class="headerlink" href="#intranet-server-machin-webserver" title="Permanent link">&para;</a></h2>
 <p><code>Machin webserver</code> (<a href="https://github.com/dascritch/machincast/issues/538">#538</a>) serves the intranet and its API to the other machines of the network, <strong>in HTTPS only</strong>. It is <strong>switched off by default</strong>: as long as the <code>[intranet]</code> section of <code>machincast.toml</code> does not have <code>enabled = true</code>, it refuses to start and says so, code 4. The simplest is to switch it on in the interface, <strong>File → Broadcast service settings…</strong>, <strong>Intranet</strong> page, which also gives the port, the delay to validate a connection at the desk, and the address to give to the other machines.</p>
 <ul>
@@ -4714,8 +4714,8 @@ an administrator can run: sudo setfacl --modify=u:machincast:x /data/partage
 <h2 id="following-the-journal-machin-logs">Following the journal: Machin logs<a class="headerlink" href="#following-the-journal-machin-logs" title="Permanent link">&para;</a></h2>
 <p>Each program also writes its messages to its file in <code>/var/log/machincast/</code>, <code>Machin_player.log</code>, <code>Machin_indexer.log</code>, <code>Machin_interface.log</code>…, each line preceded by its time and its level, <code>INFO</code>, <code>WARNING</code> or <code>ERROR</code> (<a href="https://github.com/dascritch/machincast/issues/381">#381</a>). An unexpected error, such as a page of the intranet answering 500, keeps its traceback under its line, on the error output as in this file, and so in <code>journalctl</code> for a service (<a href="https://github.com/dascritch/machincast/issues/574">#574</a>). <code>install.sh</code> creates this directory, owned by the <code>machincast</code> group, shared by the account of the playout service and yours: each reads what the other writes there. <code>logrotate</code> rotates these files every week.</p>
 <p><code>Machin logs</code> follows live the journal of the playout service, <code>machincast.service</code>. The options that follow are passed to <code>journalctl</code>, for instance:</p>
-<pre><code class="language-bash">Machin logs --since &quot;1 hour ago&quot; --priority=warning
-</code></pre>
+<div class="highlight"><pre><span></span><code>Machin<span class="w"> </span>logs<span class="w"> </span>--since<span class="w"> </span><span class="s2">"1 hour ago"</span><span class="w"> </span>--priority<span class="o">=</span>warning
+</code></pre></div>
 <p>Reading this journal requires belonging to the <code>systemd-journal</code> group, which <code>install.sh</code> does, effective after the machine restarts. As long as the playout service is not installed (<a href="https://github.com/dascritch/machincast/issues/22">#22</a>, <a href="https://github.com/dascritch/machincast/blob/preprod/INSTALL.md#playout-service">Playout service</a>), the journal is empty: <code>Machin player</code>, launched by hand, writes in its terminal. <code>Ctrl-C</code> stops the following.</p>
 <h2 id="messages-and-exit-codes">Messages and exit codes<a class="headerlink" href="#messages-and-exit-codes" title="Permanent link">&para;</a></h2>
 <p>Each message starts with its time, in ISO 8601, to the second, with the machine's time offset, for instance <code>2026-10-23T07:55:19+02:00 on air: Frédéric Galliano – Multiples Un (Fil musical)</code> (<a href="https://github.com/dascritch/machincast/issues/253">#253</a>); it replaces the name of the program, which preceded it. The service journal (<code>Machin logs</code>) adds its own time in front. Information, such as the summary of an indexing, goes to the standard output; anomalies and errors, to the error output. A script can thus keep them separately.</p>
@@ -4752,9 +4752,9 @@ an administrator can run: sudo setfacl --modify=u:machincast:x /data/partage
 <p>The common error messages and their solution are in the <a href="https://github.com/dascritch/machincast/blob/preprod/INSTALL.md#when-something-goes-wrong">When something goes wrong</a> table of <code>INSTALL.md</code>.</p>
 <h2 id="starts-and-ends-in-the-log">Starts and ends in the log<a class="headerlink" href="#starts-and-ends-in-the-log" title="Permanent link">&para;</a></h2>
 <p><code>Machin player</code>, <code>Machin indexer</code>, <code>Machin maintenance-db</code> and <code>Machin purge</code> each note their launches in their journal and in the database log, which the interface shows (<a href="https://github.com/dascritch/machincast/issues/341">#341</a>, <a href="https://github.com/dascritch/machincast/issues/342">#342</a> for <code>Machin player</code>, outside simulation). A wrong move or a crash can be found there, with the time:</p>
-<pre><code class="language-text">2026-11-04T03:00:02+01:00 start: Machin_indexer 0.9.4, pid 4812: --full-audit
+<div class="highlight"><pre><span></span><code>2026-11-04T03:00:02+01:00 start: Machin_indexer 0.9.4, pid 4812: --full-audit
 2026-11-04T03:12:47+01:00 end: Machin_indexer, pid 4812: exit code 0
-</code></pre>
+</code></pre></div>
 <ul>
 <li><strong>The start</strong>, nature <code>start</code>, at the information level: the program, its version, its process number (pid) and its options.</li>
 <li><strong>The end</strong>, nature <code>end</code>: the same pid, and the <a href="#messages-and-exit-codes">exit code</a>. It is at the information level for code 0, as an <strong>incident</strong> for any other code, such as the 2 of a refused option, and can then be read in the <strong>Incidents</strong> tab of the interface.</li>

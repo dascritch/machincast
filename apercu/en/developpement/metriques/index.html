@@ -4281,20 +4281,20 @@ The modules placed directly in <code>machincast/</code> have no layer: they are 
 </ul>
 <p>The comment puts in <strong>bold</strong> a layer whose D exceeds 0.3: it is stable and concrete, or unstable and abstract.</p>
 <h2 id="running-it-by-hand">Running it by hand<a class="headerlink" href="#running-it-by-hand" title="Permanent link">&para;</a></h2>
-<pre><code class="language-bash"># Dependencies of the harness, with the versions of the repository
-pip install -c constraints.txt tiktoken radon cognitive-complexity pytest ruff mypy
+<div class="highlight"><pre><span></span><code><span class="c1"># Dependencies of the harness, with the versions of the repository</span>
+pip<span class="w"> </span>install<span class="w"> </span>-c<span class="w"> </span>constraints.txt<span class="w"> </span>tiktoken<span class="w"> </span>radon<span class="w"> </span>cognitive-complexity<span class="w"> </span>pytest<span class="w"> </span>ruff<span class="w"> </span>mypy
 
-# The measures of the scope, and the detail per class in JSON
-python -m harness.metrics
-python -m harness.metrics --json rapport.json
+<span class="c1"># The measures of the scope, and the detail per class in JSON</span>
+python<span class="w"> </span>-m<span class="w"> </span>harness.metrics
+python<span class="w"> </span>-m<span class="w"> </span>harness.metrics<span class="w"> </span>--json<span class="w"> </span>rapport.json
 
-# The PR comment, compared with the base branch
-python -m harness.metrics_comment --base-ref origin/preprod --base-label preprod --output metriques.md
+<span class="c1"># The PR comment, compared with the base branch</span>
+python<span class="w"> </span>-m<span class="w"> </span>harness.metrics_comment<span class="w"> </span>--base-ref<span class="w"> </span>origin/preprod<span class="w"> </span>--base-label<span class="w"> </span>preprod<span class="w"> </span>--output<span class="w"> </span>metriques.md
 
-# The tests, the lint and the types of the harness
-python -m pytest --noconftest harness/tests
-ruff check harness &amp;&amp; ruff format --check harness &amp;&amp; mypy --strict harness
-</code></pre>
+<span class="c1"># The tests, the lint and the types of the harness</span>
+python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>--noconftest<span class="w"> </span>harness/tests
+ruff<span class="w"> </span>check<span class="w"> </span>harness<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ruff<span class="w"> </span>format<span class="w"> </span>--check<span class="w"> </span>harness<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>mypy<span class="w"> </span>--strict<span class="w"> </span>harness
+</code></pre></div>
 <p><code>--noconftest</code> avoids the fixtures of the scenarios, which need PostgreSQL, Qt and GStreamer.
 The harness is part neither of <code>src/</code> nor of the scenarios: it reads the code, it does not serve it.</p>
 <h2 id="the-ci">The CI<a class="headerlink" href="#the-ci" title="Permanent link">&para;</a></h2>

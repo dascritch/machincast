@@ -4367,8 +4367,8 @@
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
 <p>Chaque programme lit sa configuration dans le fichier <code>machincast.toml</code> <strong>du répertoire de MachinCast</strong>, quel que soit le répertoire d'où il est lancé (<a href="https://github.com/dascritch/machincast/issues/76">#76</a>). <code>Machin --help</code> affiche son chemin complet. Une autre configuration, placée elle aussi dans le répertoire de MachinCast, se désigne par <code>--config</code>.</p>
 <p>Le modèle commenté est <code>machincast.exemple.toml</code>, et le <a href="../../spec/#9-configuration">tableau des clés de la spécification</a> donne le type et le rôle de chacune. Toute clé inconnue est refusée, pour détecter les fautes de frappe : le programme s'arrête alors avec le code 2 et un message qui nomme le fichier et la clé, par exemple :</p>
-<pre><code class="language-text">2026-10-15T08:15:00+02:00 configuration invalide : /home/xavier/machincast/machincast.toml : clé audio.sortei inconnue
-</code></pre>
+<div class="highlight"><pre><span></span><code>2026-10-15T08:15:00+02:00 configuration invalide : /home/xavier/machincast/machincast.toml : clé audio.sortei inconnue
+</code></pre></div>
 <p>Les chemins relatifs du fichier (sorties CSV, HTML et .pls) se comprennent depuis le répertoire du fichier de configuration.</p>
 <h2 id="les-fichiers-sonores-ne-sont-jamais-modifies">Les fichiers sonores ne sont jamais modifiés<a class="headerlink" href="#les-fichiers-sonores-ne-sont-jamais-modifies" title="Permanent link">&para;</a></h2>
 <p>MachinCast ne fait que <strong>lire</strong> les fichiers sonores (<a href="https://github.com/dascritch/machincast/issues/96">#96</a>). Aucun de ses programmes ne les supprime, ne les renomme, ne les déplace, ne les remplace ni n'y écrit, quoi qu'il arrive à leur entrée dans la base :</p>
@@ -4379,8 +4379,8 @@
 </ul>
 <p>Supprimer un fichier sonore du disque reste une décision humaine, prise hors de MachinCast.</p>
 <p>Pour la même raison, une sortie ne peut pas être placée sur un fichier sonore. La configuration refuse un chemin de <code>outputs.csv</code>, <code>outputs.pls</code>, <code>outputs.html</code> ou <code>player.state_socket</code> qui se termine par l'extension d'un fichier sonore (<code>.mp3</code>, <code>.m4a</code>, <code>.aac</code>, <code>.ogg</code>, <code>.flac</code>, <code>.wav</code>, <code>.aiff</code>, <code>.aif</code>, en majuscules comme en minuscules), avec le code de sortie 2 :</p>
-<pre><code class="language-text">2026-10-15T08:15:00+02:00 configuration invalide : /home/xavier/machincast/machincast.toml : clé outputs.csv : « musique/airplay.mp3 » porte l'extension d'un fichier sonore, et MachinCast n'écrit jamais dans un fichier sonore
-</code></pre>
+<div class="highlight"><pre><span></span><code>2026-10-15T08:15:00+02:00 configuration invalide : /home/xavier/machincast/machincast.toml : clé outputs.csv : « musique/airplay.mp3 » porte l'extension d'un fichier sonore, et MachinCast n'écrit jamais dans un fichier sonore
+</code></pre></div>
 <p>Si une sortie devait malgré tout tomber sur un tel chemin, elle n'est pas écrite : elle est signalée dans le log par l'alerte <code>sortie inaccessible</code>, qui mentionne <code>fichier sonore protégé</code>, et la diffusion continue. De même, la socket d'état n'est alors pas ouverte : l'alerte <code>socket d'état indisponible</code> est notée, et la diffusion continue sans elle. Les fichiers d'une simulation finissent toujours par <code>.csv</code>, <code>.pls</code> ou <code>.html</code> : quel que soit leur nom, ils ne remplacent jamais un fichier sonore.</p>
 <h2 id="sorties-de-la-diffusion">Sorties de la diffusion<a class="headerlink" href="#sorties-de-la-diffusion" title="Permanent link">&para;</a></h2>
 <p><code>Machin player</code> publie ce qu'il diffuse sur plusieurs sorties (<a href="https://github.com/dascritch/machincast/issues/19">#19</a>), aux chemins de la section <code>[outputs]</code> de la configuration, compris depuis le répertoire du fichier de configuration (par défaut, le dossier <code>sorties</code> du répertoire de MachinCast, créé au besoin) :</p>
@@ -4438,19 +4438,19 @@ Une valeur inconnue, ou une durée négative, est refusée (code 2) ; <code>mach
 </ul>
 <p>N'y sont pas : les logs (<code>/var/log/machincast</code>), les fichiers d'exécution (sockets, PID, rapports de plantage, fichiers temporaires, fichiers de l'onglet Simulation), l'environnement virtuel et le dépôt.</p>
 <p><strong>Un fichier qui existe hors de la liste n'est jamais touché</strong>, même s'il porte le nom qu'attend MachinCast : une sortie posée sur un document de la radio, un export qui tomberait sur un fichier existant. L'écriture est refusée avec le message :</p>
-<pre><code class="language-text">/home/xavier/machincast/sorties/airplay.html : pas créé par MachinCast, il n'est pas dans /home/xavier/machincast/fichiers-machincast.txt : MachinCast n'y touche pas
-</code></pre>
+<div class="highlight"><pre><span></span><code>/home/xavier/machincast/sorties/airplay.html : pas créé par MachinCast, il n'est pas dans /home/xavier/machincast/fichiers-machincast.txt : MachinCast n'y touche pas
+</code></pre></div>
 <p>Pour une sortie de <code>Machin player</code>, c'est l'alerte <code>sortie inaccessible</code>, et la diffusion continue ; pour un export de l'interface, la barre d'état le dit ; pour <code>install.sh</code>, l'installation s'arrête en nommant le fichier. Des réglages des vues hors de la liste restent tels quels : les tableaux se règlent alors le temps de la session, et le journal le dit une fois. Pour que MachinCast reprenne un tel fichier, le déplacer, ou ajouter son chemin complet à la liste.</p>
 <p>À la mise à jour, <code>install.sh</code> ajoute à la liste les fichiers qu'une version d'avant la liste avait créés, s'ils existent, et les énumère : ceux que la configuration désigne, ceux qu'il installe. Avec le service de diffusion, la liste appartient au compte de MachinCast et au groupe <code>machincast</code>, en <code>0660</code> : le service y inscrit ses sorties. Le serveur intranet, sous son propre compte, ne peut que la lire : <code>./install.sh --service</code> y inscrit d'avance le certificat et la clé qu'il génère.</p>
 <h2 id="plugins">Plugins<a class="headerlink" href="#plugins" title="Permanent link">&para;</a></h2>
 <p>Un plugin ajoute une fonction à MachinCast (<a href="https://github.com/dascritch/machincast/issues/348">#348</a>) : c'est un répertoire de <code>plugins/</code>, dans le répertoire de MachinCast.
 Il s'active dans la section <code>[plugins]</code>, et ses réglages, s'il en a, vont dans sa propre section (<a href="https://github.com/dascritch/machincast/issues/585">#585</a>) :</p>
-<pre><code class="language-toml">[plugins]
-enabled = [&quot;cartwall&quot;]
+<div class="highlight"><pre><span></span><code><span class="k">[plugins]</span>
+<span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"cartwall"</span><span class="p">]</span>
 
-[plugins.cartwall]
-# Les réglages du plugin, que décrit son README.md.
-</code></pre>
+<span class="k">[plugins.cartwall]</span>
+<span class="c1"># Les réglages du plugin, que décrit son README.md.</span>
+</code></pre></div>
 <p>Sans éditer le fichier, l'onglet « Plugins » des « Paramètres du service… » (menu « Fichier ») liste chaque plugin, avec son nom et sa version ; déplié, sa description et, s'il ne peut pas être activé, pourquoi, par exemple sa table qui manque tant que son <code>install.sh</code> n'a pas été lancé ; sa case l'active ou le désactive, dans <code>[plugins] enabled</code>, sans toucher aux réglages des plugins (<a href="https://github.com/dascritch/machincast/issues/587">#587</a>).
 Le menu « Plugins » de la fenêtre principale ouvre la fenêtre de chaque plugin activé : son nom, sa version, sa description et les réglages qu'il apporte. Un plugin y signale ce qui demande d'agir dans sa fenêtre, après son nom, avec l'icône d'avertissement : « push… — 1 implant PHP à regénérer », par exemple (<a href="https://github.com/dascritch/machincast/issues/781">#781</a>).
 Un plugin dit « virtuel » n'apporte pas de code : il offre ou masque une fonction de MachinCast, pour simplifier l'interface (<a href="https://github.com/dascritch/machincast/issues/374">#374</a>). Il est désactivé tant que vous ne le cochez pas.
@@ -4472,16 +4472,16 @@ Ni l'un ni l'autre ne touche aux tables de MachinCast ni aux fichiers sonores.
 La clé qui les chiffre est <code>parameters.key</code>, 32 caractères au moins, dans <code>machincast.toml</code>, jamais en base : <code>./install.sh</code> en écrit une, au hasard, quand elle manque ; sans elle, l'interface refuse d'enregistrer un secret, en le disant.
 Une clé trop courte refuse la configuration (code 2).</p>
 <p>Pour déployer un poste sans saisir les secrets à la main, par Ansible par exemple, <code>machincast.toml</code> peut donner les paramètres, chacun dans sa section <code>[parameters.&lt;portée&gt;.&lt;nom&gt;]</code>, ses secrets dans sa sous-section <code>secret</code> :</p>
-<pre><code class="language-toml">[parameters]
-key = &quot;…&quot;
+<div class="highlight"><pre><span></span><code><span class="k">[parameters]</span>
+<span class="n">key</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"…"</span>
 
-[parameters.push_destination.rds]
-url = &quot;https://rds.example/push/{filename}&quot;
-authentication = &quot;bearer&quot;
+<span class="k">[parameters.push_destination.rds]</span>
+<span class="n">url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"https://rds.example/push/{filename}"</span>
+<span class="n">authentication</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"bearer"</span>
 
-[parameters.push_destination.rds.secret]
-token = &quot;…&quot;
-</code></pre>
+<span class="k">[parameters.push_destination.rds.secret]</span>
+<span class="n">token</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"…"</span>
+</code></pre></div>
 <p>L'étape « Paramètres » de <code>./install.sh</code> (<code>.venv/bin/python -m machincast.installation parameters --config machincast.toml</code>) les écrit en base de production, puis retire chaque secret du fichier, remplacé par un commentaire, <code># token : enregistré chiffré en base le 2026-12-01, retiré de ce fichier</code> ; les autres lignes et les commentaires restent.
 À chaque installation, et à chaque démarrage de Machin player et de Machin interface, un paramètre du fichier se relit s'il est absent de la base, ou si le fichier a été modifié après sa dernière modification en base : ses réglages en clair remplacent ceux de la base, ses secrets s'y ajoutent, et les secrets déjà importés restent en base.
 Un canal réglé dans l'interface après la dernière modification du fichier garde donc ses réglages.
@@ -4491,24 +4491,24 @@ Un échec, base injoignable ou clé qui ne déchiffre pas les secrets déjà en 
 Voir aussi <a href="../securite/#secrets-des-plugins">Sécurité, secrets des plugins</a>.</p>
 <h2 id="duree-de-peremption">Durée de péremption<a class="headerlink" href="#duree-de-peremption" title="Permanent link">&para;</a></h2>
 <p><code>database.retention</code> (<a href="https://github.com/dascritch/machincast/issues/268">#268</a>) est la durée, en jours entiers, 1 au moins, après laquelle <a href="../commandes/#purge-de-la-base--machin-purge"><code>Machin purge</code></a> efface de la base les passages de l'airplay, les lignes du log, et les éléments supprimés ou dont le fichier a disparu. 60 jours par défaut ; un nombre décimal, un texte ou 0 sont refusés (code 2). L'interface la règle aussi, <strong>Fichier → Préférences de l'interface…</strong>, page <strong>Base</strong>, qui l'écrit dans la section <code>[database]</code>, et la fiche d'un élément supprimé donne le jour où il sera effacé.</p>
-<pre><code class="language-toml">[database]
-retention = 90
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="k">[database]</span>
+<span class="n">retention</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">90</span>
+</code></pre></div>
 <h2 id="premier-jour-de-la-semaine">Premier jour de la semaine<a class="headerlink" href="#premier-jour-de-la-semaine" title="Permanent link">&para;</a></h2>
 <p><code>grid.first_day</code> (<a href="https://github.com/dascritch/machincast/issues/762">#762</a>) dit quand commence la semaine, pour tous les programmes : les calendriers de l'interface, l'ordre des jours dans la fiche d'un événement et dans les listes, l'agenda de l'intranet, et les documents que publient les plugins, comme la grille du plugin push ou le planning du plugin calendrier.
 <code>"system"</code>, par défaut, prend celui de la locale du poste (<code>LC_TIME</code>), et le lundi pour la locale <code>C</code> ou <code>POSIX</code>, celle d'un service lancé sans locale ; <code>"monday"</code> ou <code>"sunday"</code> l'imposent. Une autre valeur est refusée (code 2).
 L'interface le règle aussi, <strong>Fichier → Paramètres du service…</strong>, page <strong>Grille</strong>, qui l'écrit dans la section <code>[grid]</code> : l'interface le prend aussitôt, Machin player et Machin webserver à leur prochain démarrage.
 Les semaines paires et impaires du plugin des émissions en alternance restent celles de la norme ISO 8601, qui commencent le lundi, quel que soit ce réglage : il ne déplace aucun passage.</p>
-<pre><code class="language-toml">[grid]
-first_day = &quot;sunday&quot;
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="k">[grid]</span>
+<span class="n">first_day</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"sunday"</span>
+</code></pre></div>
 <p><code>grid.day_start</code> (<a href="https://github.com/dascritch/machincast/issues/787">#787</a>) dit à quelle heure commence un jour du calendrier affiché, dans l'interface et la page <code>/calendar</code> de l'intranet : <code>0</code> (minuit, par défaut), <code>2</code>, <code>4</code> ou <code>6</code> ; une autre valeur est refusée (code 2).
 Un jour va alors de cette heure à la même heure le lendemain : une nuit de programmation se lit d'un seul tenant, avec la soirée qui la précède.
 Ce n'est qu'un réglage d'affichage : une émission calée le lundi à 2 h, quand un jour commence à 4 h, commence bien le lundi à 2 h, et se dessine dans la colonne du dimanche. La grille, la diffusion, l'API et les documents des plugins n'en dépendent pas.
 L'interface le règle aussi, page <strong>Grille</strong> des paramètres du service, sous le premier jour de la semaine : elle le prend aussitôt, Machin webserver à son prochain démarrage.</p>
-<pre><code class="language-toml">[grid]
-day_start = 4
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="k">[grid]</span>
+<span class="n">day_start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">4</span>
+</code></pre></div>
 <h2 id="langue-des-services">Langue des services<a class="headerlink" href="#langue-des-services" title="Permanent link">&para;</a></h2>
 <p><code>service.language</code> (<a href="https://github.com/dascritch/machincast/issues/855">#855</a>) dit dans quelle langue parlent <code>Machin player</code> et <code>Machin webserver</code> : leurs journaux, leurs messages et le nom que leurs flux portent dans PipeWire.
 Un service tourne sous un compte dont la session n'est pas toujours dans la langue de la radio ; cette clé évite de la changer.
@@ -4516,9 +4516,9 @@ Un service tourne sous un compte dont la session n'est pas toujours dans la lang
 Une autre valeur est refusée (code 2).
 Le service la prend à son prochain démarrage : il se relance une fois de lui-même dans cette langue.
 L'interface la règle aussi, <strong>Fichier → Paramètres du service…</strong>, page <strong>Langue</strong>, qui l'écrit dans la section <code>[service]</code> et redémarre la diffusion.</p>
-<pre><code class="language-toml">[service]
-language = &quot;fr&quot;
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="k">[service]</span>
+<span class="n">language</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"fr"</span>
+</code></pre></div>
 <h2 id="droits-de-chaque-programme-dans-la-base">Droits de chaque programme dans la base<a class="headerlink" href="#droits-de-chaque-programme-dans-la-base" title="Permanent link">&para;</a></h2>
 <p>Chaque programme agit dans la base avec ses propres droits : le compte qui le lance n'a accès à rien par lui-même, et le programme endosse son rôle PostgreSQL dès la connexion. Un programme ne peut donc pas faire plus que ce qui suit, même lancé par un compte qui a les quatre rôles.</p>
 <table>

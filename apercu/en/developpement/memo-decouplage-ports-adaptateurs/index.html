@@ -4600,13 +4600,13 @@
 * The creation of real copies of audio files (<code>.flac</code>, <code>.aac</code>) while the tests run.</p>
 <h3 id="12-definition-of-the-audiostorageport-port">1.2 Definition of the <code>AudioStoragePort</code> port<a class="headerlink" href="#12-definition-of-the-audiostorageport-port" title="Permanent link">&para;</a></h3>
 <p>The <code>AudioStoragePort</code> port abstracts the operations that handle the sound files:</p>
-<pre><code class="language-python">class AudioStoragePort(Protocol):
-    def exists(self, location: str) -&gt; bool: ...
-    def open_read(self, location: str) -&gt; BinaryIO: ...
-    def get_size(self, location: str) -&gt; int: ...
-    def list_sounds(self, bank_prefix: str) -&gt; Iterator[str]: ...
-    def get_uri(self, location: str) -&gt; str: ...
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">AudioStoragePort</span><span class="p">(</span><span class="n">Protocol</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">exists</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">location</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span> <span class="o">...</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">open_read</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">location</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">BinaryIO</span><span class="p">:</span> <span class="o">...</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_size</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">location</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span> <span class="o">...</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">list_sounds</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">bank_prefix</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span> <span class="o">...</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_uri</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">location</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span> <span class="o">...</span>
+</code></pre></div>
 <h3 id="13-planned-adapters">1.3 Planned adapters<a class="headerlink" href="#13-planned-adapters" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>LocalStorageAdapter</code> (POSIX)</strong>: reads the files in the local tree of the radio computer.</li>
@@ -4618,10 +4618,10 @@
 <h3 id="21-context">2.1 Context<a class="headerlink" href="#21-context" title="Permanent link">&para;</a></h3>
 <p>The indexer extracts the metadata (duration, artist/title tag, peak level, silences) by combining <code>libmagic</code> and GStreamer C analysis pipelines.</p>
 <h3 id="22-definition-of-the-port">2.2 Definition of the port<a class="headerlink" href="#22-definition-of-the-port" title="Permanent link">&para;</a></h3>
-<pre><code class="language-python">class AudioMetadataExtractorPort(Protocol):
-    def inspect(self, sound_stream: BinaryIO) -&gt; AudioMetadata: ...
-    def detect_silences(self, sound_stream: BinaryIO, threshold_db: float) -&gt; SilenceIntervals: ...
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">AudioMetadataExtractorPort</span><span class="p">(</span><span class="n">Protocol</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">inspect</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">sound_stream</span><span class="p">:</span> <span class="n">BinaryIO</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AudioMetadata</span><span class="p">:</span> <span class="o">...</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">detect_silences</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">sound_stream</span><span class="p">:</span> <span class="n">BinaryIO</span><span class="p">,</span> <span class="n">threshold_db</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SilenceIntervals</span><span class="p">:</span> <span class="o">...</span>
+</code></pre></div>
 <h3 id="23-adapters">2.3 Adapters<a class="headerlink" href="#23-adapters" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>GstreamerExtractorAdapter</code></strong>: high-fidelity analysis in production.</li>
@@ -4646,9 +4646,9 @@
 <h3 id="41-context">4.1 Context<a class="headerlink" href="#41-context" title="Permanent link">&para;</a></h3>
 <p>At each change of track, the <code>outputs.py</code> module writes the on-air files (<code>airplay.csv</code>, <code>playlist.pls</code>, <code>airplay.html</code>) directly on the local disk.</p>
 <h3 id="42-definition-of-the-port">4.2 Definition of the port<a class="headerlink" href="#42-definition-of-the-port" title="Permanent link">&para;</a></h3>
-<pre><code class="language-python">class AirplayPublisherPort(Protocol):
-    def publish(self, play_info: PlayRecord) -&gt; None: ...
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">AirplayPublisherPort</span><span class="p">(</span><span class="n">Protocol</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">publish</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">play_info</span><span class="p">:</span> <span class="n">PlayRecord</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+</code></pre></div>
 <h3 id="43-adapters">4.3 Adapters<a class="headerlink" href="#43-adapters" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>LocalFilesPublisherAdapter</code></strong>: generation of the historical local files.</li>
@@ -4660,12 +4660,12 @@
 <h3 id="51-context">5.1 Context<a class="headerlink" href="#51-context" title="Permanent link">&para;</a></h3>
 <p>The administration scripts call infrastructure commands directly (<code>pg_dump</code>, <code>systemctl</code>, <code>setfacl</code>).</p>
 <h3 id="52-definition-of-the-port">5.2 Definition of the port<a class="headerlink" href="#52-definition-of-the-port" title="Permanent link">&para;</a></h3>
-<pre><code class="language-python">class SystemOperationsPort(Protocol):
-    def backup_database(self, destination: Path) -&gt; None: ...
-    def restore_database(self, source: Path) -&gt; None: ...
-    def get_service_status(self) -&gt; ServiceStatus: ...
-    def restart_service(self) -&gt; None: ...
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">SystemOperationsPort</span><span class="p">(</span><span class="n">Protocol</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">backup_database</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">destination</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">restore_database</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_service_status</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ServiceStatus</span><span class="p">:</span> <span class="o">...</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">restart_service</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+</code></pre></div>
 <h3 id="53-adapters">5.3 Adapters<a class="headerlink" href="#53-adapters" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>LinuxSystemAdapter</code></strong>: real execution of the system binaries on Ubuntu LTS.</li>
@@ -4673,7 +4673,7 @@
 </ul>
 <hr />
 <h2 id="6-global-map-of-the-hexagonal-architecture">6. Global map of the hexagonal architecture<a class="headerlink" href="#6-global-map-of-the-hexagonal-architecture" title="Permanent link">&para;</a></h2>
-<pre><code>                         DRIVING PORTS (inbound)
+<div class="highlight"><pre><span></span><code>                         DRIVING PORTS (inbound)
            ┌──────────────────────────────────────────────────┐
            │  • Qt Desktop UI (PySide6)                       │
            │  • Machin CLI (bin/Machin)                       │
@@ -4698,7 +4698,7 @@
   │ SoundRepository        │ PlayerStatePort        │                   │
   │ AirplayRepository      │ AirplayPublisherPort   │                   │
   └────────────────────────┴────────────────────────┴───────────────────┘
-</code></pre>
+</code></pre></div>
 
 
 

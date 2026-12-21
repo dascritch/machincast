@@ -4507,25 +4507,25 @@
 The account of the intranet server can only go through <code>/var/log/machincast</code>: it can neither list it, nor read the logs of Machin player and of the other programs.</p>
 <p>Each connection, accepted or refused, and each validation code leaves a line, the address of the remote computer in brackets at the head of the message; a refusal is a <code>WARNING</code>.
 The password and the code are never in it; the name typed is cut at 64 characters, without line breaks, and comes after the address: it cannot make another address look guilty.</p>
-<pre><code class="language-text">2026-11-21T18:52:01+01:00 WARNING [10.0.0.31] intranet connection refused, user “regie”: unknown user, disabled account or wrong password
+<div class="highlight"><pre><span></span><code>2026-11-21T18:52:01+01:00 WARNING [10.0.0.31] intranet connection refused, user “regie”: unknown user, disabled account or wrong password
 2026-11-21T18:52:02+01:00 INFO [10.0.0.31] intranet connection of “regie”, to validate at the desk
 2026-11-21T18:52:40+01:00 WARNING [10.0.0.31] wrong validation code, user “regie”
 2026-11-21T18:53:05+01:00 INFO [10.0.0.31] intranet connection of “regie” validated at the desk
-</code></pre>
+</code></pre></div>
 <p>For instance, for <strong>fail2ban</strong> to block an address after five refusals within a quarter of an hour, like the intranet itself, but for an hour and on every port, a filter <code>/etc/fail2ban/filter.d/machincast-webserver.conf</code>:</p>
-<pre><code class="language-ini">[Definition]
-failregex = ^\s*WARNING \[&lt;HOST&gt;\]
-ignoreregex =
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="k">[Definition]</span>
+<span class="na">failregex</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">^\s*WARNING \[&lt;HOST&gt;\]</span>
+<span class="na">ignoreregex</span><span class="w"> </span><span class="o">=</span>
+</code></pre></div>
 <p>and a jail <code>/etc/fail2ban/jail.d/machincast-webserver.conf</code>, the port being that of <code>intranet.port</code>:</p>
-<pre><code class="language-ini">[machincast-webserver]
-enabled  = true
-port     = 8443
-logpath  = /var/log/machincast/Machin_webserver.log
-maxretry = 5
-findtime = 15m
-bantime  = 1h
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="k">[machincast-webserver]</span>
+<span class="na">enabled</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s">true</span>
+<span class="na">port</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="s">8443</span>
+<span class="na">logpath</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s">/var/log/machincast/Machin_webserver.log</span>
+<span class="na">maxretry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">5</span>
+<span class="na">findtime</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">15m</span>
+<span class="na">bantime</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s">1h</span>
+</code></pre></div>
 <p><code>fail2ban-regex /var/log/machincast/Machin_webserver.log /etc/fail2ban/filter.d/machincast-webserver.conf</code> checks the filter against the log.
 The address heads the message in every language of MachinCast: the filter does not depend on the language of the computer.
 After <code>install.sh --remove-service</code>, the logs stay; the right of the intranet server account to go through <code>/var/log/machincast</code> goes with <code>sudo rm -r /var/log/machincast</code>.</p>

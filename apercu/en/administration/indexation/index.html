@@ -4508,7 +4508,7 @@ The Vorbis comments of FLAC and Ogg files are UTF-8 by standard, and are not gue
 </ul>
 <h2 id="what-the-indexing-shows">What the indexing shows<a class="headerlink" href="#what-the-indexing-shows" title="Permanent link">&para;</a></h2>
 <p>One line per sound indexed, as the indexing goes (<a href="https://github.com/dascritch/machincast/issues/120">#120</a>), with the path of the file and its status. On the standard output, the files found in the directories of the banks, then each file decoded healthy, with the name of the sound when its tags give one, and what its state becomes, then the new files of duration still unknown, once decoded, in only the banks whose durations they respect, or alone if they respect none (<a href="https://github.com/dascritch/machincast/issues/210">#210</a>), then each sound already a member of a bank, removed because it is outside its durations (<a href="https://github.com/dascritch/machincast/issues/195">#195</a>):</p>
-<pre><code class="language-text">2026-10-15T08:15:00+02:00 /musique/jingles/intro.flac: new sound, added to bank Jingles
+<div class="highlight"><pre><span></span><code>2026-10-15T08:15:00+02:00 /musique/jingles/intro.flac: new sound, added to bank Jingles
 2026-10-15T08:15:00+02:00 /musique/titres/cafe.flac: attached to bank Nuit
 2026-10-15T08:15:00+02:00 /musique/jingles/intro.flac: analysis…
 2026-10-15T08:15:00+02:00   healthy, Radio Machin – Générique; sound now active
@@ -4518,25 +4518,25 @@ The Vorbis comments of FLAC and Ogg files are UTF-8 by standard, and are not gue
 2026-10-15T08:15:00+02:00   healthy, Aube – Matin clair; sound now active
 2026-10-15T08:15:00+02:00 /musique/titres/aube.flac: new sound, added to bank Nuit
 2026-10-15T08:15:00+02:00 /musique/titres/mix.flac: removed from bank Nuit, duration 1:02:05 longer than its maximum, 8:00
-</code></pre>
+</code></pre></div>
 <p>Each analysis opens with the path of the file, <code>analysis…</code>, when it starts: if the indexing crashes in the decoder, the last of these lines says on which file (<a href="https://github.com/dascritch/machincast/issues/413">#413</a>). Its result follows, indented, without repeating the path. In quick indexing, a sound that is neither new nor in preview is not decoded, and therefore has no line, unless its file has disappeared. The result of a defective file, with the problem and its consequence, goes to the error output; in a terminal, it follows the line that opens its analysis:</p>
-<pre><code class="language-text">2026-10-15T08:15:00+02:00 /musique/jingles/intro.mp3: analysis…
+<div class="highlight"><pre><span></span><code>2026-10-15T08:15:00+02:00 /musique/jingles/intro.mp3: analysis…
 2026-10-15T08:15:00+02:00   damaged: 2 continuity break(s) while decoding, some data was lost; sound now corrupt
 2026-10-15T08:15:00+02:00 /musique/fond/nappe.flac: analysis…
 2026-10-15T08:15:00+02:00   not found: no file at this location; state disabled kept
-</code></pre>
+</code></pre></div>
 <p>An unexpected error during the check of a sound, or an examination that lasts more than <strong>10 minutes</strong> (file on a blocked network share, decoder that no longer gives control back), is an <strong>incident</strong> (<a href="https://github.com/dascritch/machincast/issues/401">#401</a>): the sound is left as it is, without changing state or check date, and the indexing moves on to the next. The incident is reported on the error output, and in the audit document, with the <code>incident</code> verdict:</p>
-<pre><code class="language-text">2026-10-15T08:15:00+02:00 /musique/titres/long.flac: analysis…
+<div class="highlight"><pre><span></span><code>2026-10-15T08:15:00+02:00 /musique/titres/long.flac: analysis…
 2026-10-15T08:15:00+02:00   incident, check abandoned after 10 minutes; sound left as it is
-</code></pre>
+</code></pre></div>
 <p>The report then ends with the number of incidents (<code>; 1 incident</code>). A sound in incident is taken up again at the next indexing; an incident that comes back on the same file is to be examined by hand. The sounds are to be kept on a local disk of the machine: a network share can block their reading, at indexing as on air.</p>
 <p>Then the report, on the standard output:</p>
-<pre><code class="language-text">2026-10-15T08:15:00+02:00 quick indexing: 3 new sounds, 1 attachment, 0 removals; 3 sounds checked; 1 corrupt, 0 unsupported, 1 missing, 0 reinstated, 3 out of preview
-</code></pre>
+<div class="highlight"><pre><span></span><code>2026-10-15T08:15:00+02:00 quick indexing: 3 new sounds, 1 attachment, 0 removals; 3 sounds checked; 1 corrupt, 0 unsupported, 1 missing, 0 reinstated, 3 out of preview
+</code></pre></div>
 <p>The new sounds are the files recorded for the first time; the attachments, the sounds already known added to a bank they were not a member of; the removals, the sounds already members of a bank, removed because they are outside its durations (<a href="#feeding-a-bank">Feeding a bank</a>). The sounds checked are those that were decoded; the other numbers count the changes of state.</p>
 <p>Finally, the path of the <strong>audit document</strong> of the run (<a href="https://github.com/dascritch/machincast/issues/11">#11</a>):</p>
-<pre><code class="language-text">2026-10-15T08:15:00+02:00 audit document: /tmp/machincast-audit-2026-10-15T08:15:00.csv, /tmp/machincast-audit-2026-10-15T08:15:00.html
-</code></pre>
+<div class="highlight"><pre><span></span><code>2026-10-15T08:15:00+02:00 audit document: /tmp/machincast-audit-2026-10-15T08:15:00.csv, /tmp/machincast-audit-2026-10-15T08:15:00.html
+</code></pre></div>
 <p>Each indexing, quick or full, launched from a terminal or the interface, writes this document in <code>/tmp</code>, in two formats: a <code>.csv</code> for a spreadsheet (separated by semicolons) and an <code>.html</code> for a browser. It is named with the local date and time of its launch. It only lists the <strong>anomalies</strong>, one line per defective file: date of the run, path of the file, verdict (<code>damaged</code>, <code>unreadable</code>, <code>not found</code>, <code>unsupported</code>, <code>incident</code>), problem and consequence for the sound. Normal operations do not appear. The last line of the CSV, with the <code>report</code> verdict, bears the report of the run; without anomaly, it is the only one. Bank directories not found stay on the error output. The document is not written when the indexing is interrupted (missing decoder, lost database, another indexing of the same mode running). If it cannot be written, the indexing reports it on the error output and still goes to its end. <code>/tmp</code> is emptied when the machine restarts: copy elsewhere the documents to keep.</p>
 <p>If GStreamer has no decoder for a format, the check stops and names the packages to install, without changing the state of the sounds: the file has nothing to do with it.</p>
 

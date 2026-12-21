@@ -4200,9 +4200,9 @@
 <li><strong>Le numéro</strong>, dans <code>pyproject.toml</code>. Avant 1.0 : <code>0.&lt;mineure&gt;.&lt;correctif&gt;</code>. Et <strong><code>constraints.txt</code></strong>, les versions exactes des dépendances (<a href="https://github.com/dascritch/machincast/issues/438">#438</a>) : dans un venv neuf, <code>pip install --editable ".[dev]"</code> sans contrainte, la suite complète, puis <code>pip freeze --exclude-editable | sort -f</code> en gardant l'en-tête du fichier. Le scénario « Chaque dépendance déclarée a sa version exacte dans constraints.txt » refuse une dépendance de <code>pyproject.toml</code> qui n'y serait pas.</li>
 <li><strong>Les tickets résolus</strong> depuis la release précédente (ou depuis le début du dépôt, pour la première) :</li>
 </ol>
-<p><code>bash
-   gh api --paginate "repos/dascritch/machincast/issues?state=closed&amp;since=&lt;date de la release précédente&gt;T00:00:00Z" \
-    --jq '.[] | select(.pull_request == null) | "\(.number)\t\(.closed_at)\t\(.user.login)\t\(.title)"'</code></p>
+<div class="highlight"><pre><span></span><code>gh<span class="w"> </span>api<span class="w"> </span>--paginate<span class="w"> </span><span class="s2">"repos/dascritch/machincast/issues?state=closed&amp;since=&lt;date de la release précédente&gt;T00:00:00Z"</span><span class="w"> </span><span class="se">\</span>
+<span class="w"> </span>--jq<span class="w"> </span><span class="s1">'.[] | select(.pull_request == null) | "\(.number)\t\(.closed_at)\t\(.user.login)\t\(.title)"'</span>
+</code></pre></div>
 <p>Garder ceux fermés depuis la release précédente comme résolus, pas ceux fermés comme doublons ou abandonnés (<code>state_reason</code> : <code>not_planned</code>). Les personnes qui ont ouvert un ticket ou l'ont commenté se lisent par <code>.user.login</code> et par les commentaires de chaque ticket.
 3. <strong><code>RELEASE.fr.md</code></strong>, à la racine, puis sa traduction anglaise, <code>RELEASE.md</code> : une nouvelle section en tête, avant celle de la version précédente, titrée <code>## &lt;version&gt; — &lt;AAAA-MM-JJ&gt;</code>. Les tickets résolus y sont classés par sujet (antenne, programmation, sonores et indexation, interface, installation et administration…), chacun avec son lien. Elle se termine par les remerciements à tous ceux qui ont signalé un problème, demandé une amélioration ou fait un retour. <strong>Pour la première release, avant 1.0</strong>, ne parler que des fonctionnalités créées : ni le design, ni les améliorations du code ou de la documentation.
 4. <strong>Les nouveautés de l'interface</strong>, <code>src/machincast/interface/news.fr.md</code>, puis sa traduction anglaise, <code>src/machincast/interface/news.md</code>, comme <code>RELEASE.fr.md</code> et <code>RELEASE.md</code> : la même section, <code>## &lt;version&gt; — &lt;AAAA-MM-JJ&gt;</code>, en tête, en quelques lignes pour l'équipe de l'antenne : ce qui change pour elle, sans numéro de ticket ni vocabulaire technique. Une langue qui a son catalogue de traduction peut avoir ses nouveautés, <code>news.&lt;langue&gt;.md</code> ; sans elles, sa session montre celles en anglais.
@@ -4214,11 +4214,11 @@
 <p>Le scénario « Les informations des versions publiées concordent », dans <code>tests/features/documentation.feature</code>, vérifie que les nouveautés, en anglais et en français, <code>RELEASE.md</code>, <code>README.md</code> et <code>pyproject.toml</code> donnent la même version, à la même date.</p>
 <h2 id="publier">Publier<a class="headerlink" href="#publier" title="Permanent link">&para;</a></h2>
 <p>Une fois la semaine de qualification passée, et la PR de <code>qualif</code> vers <code>main</code> mergée :</p>
-<pre><code class="language-bash">git checkout main &amp;&amp; git pull
-git tag -a v&lt;version&gt; -m &quot;MachinCast &lt;version&gt;&quot;
-git push origin v&lt;version&gt;
-git archive --format=tar.gz --prefix=machincast-&lt;version&gt;/ --output=machincast-&lt;version&gt;.tar.gz v&lt;version&gt;
-</code></pre>
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>checkout<span class="w"> </span>main<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>git<span class="w"> </span>pull
+git<span class="w"> </span>tag<span class="w"> </span>-a<span class="w"> </span>v&lt;version&gt;<span class="w"> </span>-m<span class="w"> </span><span class="s2">"MachinCast &lt;version&gt;"</span>
+git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>v&lt;version&gt;
+git<span class="w"> </span>archive<span class="w"> </span>--format<span class="o">=</span>tar.gz<span class="w"> </span>--prefix<span class="o">=</span>machincast-&lt;version&gt;/<span class="w"> </span>--output<span class="o">=</span>machincast-&lt;version&gt;.tar.gz<span class="w"> </span>v&lt;version&gt;
+</code></pre></div>
 <p>Puis créer la release GitHub du tag, intitulée <code>MachinCast &lt;version&gt;</code>, en pré-version avant 1.0, avec la section de <code>RELEASE.md</code> pour notes et l'archive en pièce jointe.</p>
 <h2 id="site-public">Site public<a class="headerlink" href="#site-public" title="Permanent link">&para;</a></h2>
 <p>Le tag publie aussi le site public, sur GitHub Pages (<a href="https://github.com/dascritch/machincast/issues/969">#969</a>) : le workflow <code>.github/workflows/pages.yml</code> construit <code>doc/</code> avec MkDocs (<code>mkdocs.yml</code>), l'ajoute à la branche <code>gh-pages</code> sous le numéro de la version avec <code>mike</code>, et en fait la version par défaut (<code>latest</code>).
@@ -4228,6 +4228,7 @@ Les liens de la documentation qui sortent de <code>doc/</code> renvoient au dép
 <li>Avant la première publication, un administrateur du dépôt choisit dans « Settings », « Pages », « Deploy from a branch », la branche <code>gh-pages</code> : la branche est créée par le premier tag, ou par le premier lancement à la main.</li>
 <li>Pour ajouter une version publiée avant le site, par exemple <code>v0.9.3</code>, lancer à la main le workflow « Site public » avec ce tag : il publie sa documentation, sans changer la version courante.</li>
 <li>Pour retirer une version : <code>mike delete &lt;version&gt; --push</code> depuis un clone.</li>
+<li>Les diagrammes s'écrivent en blocs <code>```mermaid</code> : <code>mkdocs.yml</code> les déclare à <code>pymdownx.superfences</code>, et le site les dessine (<a href="https://github.com/dascritch/machincast/issues/973">#973</a>).</li>
 <li>Construction locale : <code>pip install -r pages/requirements.txt &amp;&amp; mkdocs serve</code>.</li>
 </ul>
 

@@ -4280,9 +4280,9 @@
 <h2 id="what-machin-player-does">What Machin player does<a class="headerlink" href="#what-machin-player-does" title="Permanent link">&para;</a></h2>
 <p><code>Machin player</code> broadcasts the schedule on the audio output of the configuration, continuously, until it is stopped (<a href="https://github.com/dascritch/machincast/issues/88">#88</a>), files and streams. It can also simulate a period in advance, without sound or writing to the database (see <a href="#simulating-the-broadcast">Simulating the broadcast</a>). On a computer dedicated to the air, it runs as a service, <code>machincast.service</code> (<a href="https://github.com/dascritch/machincast/blob/preprod/INSTALL.md#playout-service">INSTALL.md</a>), which the interface starts, stops and restarts (<a href="../../utilisateur/antenne/#controlling-the-broadcast">Controlling the broadcast from the interface</a>).</p>
 <h2 id="starting-and-stopping-the-broadcast">Starting and stopping the broadcast<a class="headerlink" href="#starting-and-stopping-the-broadcast" title="Permanent link">&para;</a></h2>
-<pre><code class="language-bash">Machin player                   # with the machincast.toml of the MachinCast directory
-Machin player --config &lt;file&gt;
-</code></pre>
+<div class="highlight"><pre><span></span><code>Machin<span class="w"> </span>player<span class="w">                   </span><span class="c1"># with the machincast.toml of the MachinCast directory</span>
+Machin<span class="w"> </span>player<span class="w"> </span>--config<span class="w"> </span>&lt;file&gt;
+</code></pre></div>
 <ul>
 <li><strong>Database</strong>: <code>Machin player</code> broadcasts the schedule of the production database (<code>database.production</code>), with the <code>machincast_player</code> role. If the database is unreachable, it stops at once with code 1 and the message <code>database unreachable</code>.</li>
 <li><strong>Output</strong>: it plays on the output of <code>audio.output</code>, on the on-air device, <code>audio.device</code>. Without this device, it refuses to broadcast with code 2 and the message <code>on-air device not set</code>: the default device could be that of the pre-listen. It is set in <code>machincast.toml</code> or in the <a href="../../utilisateur/prise-en-main/#preferences">preferences</a> of the interface (<a href="https://github.com/dascritch/machincast/issues/116">#116</a>); only the <code>dummy</code> output of the trials does without it. If the output cannot be created, it stops with code 1 and the message <code>audio output unavailable</code>. The on-air device must not be the desktop's default output, and the notification sounds must be muted: otherwise, they go on air (<a href="https://github.com/dascritch/machincast/issues/250">#250</a>, <a href="https://github.com/dascritch/machincast/blob/preprod/INSTALL.md#preparing-the-on-air-machine">Preparing the on-air machine</a>).</li>
@@ -4293,9 +4293,9 @@ Machin player --config &lt;file&gt;
 </ul>
 <h2 id="simulating-the-broadcast">Simulating the broadcast<a class="headerlink" href="#simulating-the-broadcast" title="Permanent link">&para;</a></h2>
 <p>To check a schedule before it goes on air, <code>Machin player</code> simulates what it would broadcast between two dates and times (<a href="https://github.com/dascritch/machincast/issues/21">#21</a>):</p>
-<pre><code class="language-bash">Machin player --simulation &quot;2026-10-20 06:00&quot; &quot;2026-10-20 22:00&quot;
-Machin player --simulation &quot;2026-10-20 06:00&quot; &quot;2026-10-21 06:00&quot; --seed 42 --name essai-mardi
-</code></pre>
+<div class="highlight"><pre><span></span><code>Machin<span class="w"> </span>player<span class="w"> </span>--simulation<span class="w"> </span><span class="s2">"2026-10-20 06:00"</span><span class="w"> </span><span class="s2">"2026-10-20 22:00"</span>
+Machin<span class="w"> </span>player<span class="w"> </span>--simulation<span class="w"> </span><span class="s2">"2026-10-20 06:00"</span><span class="w"> </span><span class="s2">"2026-10-21 06:00"</span><span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--name<span class="w"> </span>essai-mardi
+</code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4534,11 +4534,11 @@ Machin player --simulation &quot;2026-10-20 06:00&quot; &quot;2026-10-21 06:00&q
 <li><strong>Group</strong>: log out, then log in again. <code>id -nG</code> must cite <code>machincast</code>.</li>
 <li>
 <p><strong>Restart the machine</strong>, without opening a session: the service starts on its own. Then, with a session open:</p>
-<p><code>bash
-systemctl status machincast-pipewire.service machincast-wireplumber.service machincast.service
-ls -l /run/machincast            # pipewire-0 and lecture.sock, owned by the machincast group
-Machin logs                       # the broadcast, live
-tail /var/log/machincast/Machin_player.log</code></p>
+<div class="highlight"><pre><span></span><code>systemctl<span class="w"> </span>status<span class="w"> </span>machincast-pipewire.service<span class="w"> </span>machincast-wireplumber.service<span class="w"> </span>machincast.service
+ls<span class="w"> </span>-l<span class="w"> </span>/run/machincast<span class="w">            </span><span class="c1"># pipewire-0 and lecture.sock, owned by the machincast group</span>
+Machin<span class="w"> </span>logs<span class="w">                       </span><span class="c1"># the broadcast, live</span>
+tail<span class="w"> </span>/var/log/machincast/Machin_player.log
+</code></pre></div>
 </li>
 <li>
 <p><strong>On-air card</strong>: <code>PIPEWIRE_RUNTIME_DIR=/run/machincast wpctl status</code> lists the cards of the service, the on-air one included; <code>wpctl status</code>, those of the session, without it. The sound of the air comes out of its card.</p>

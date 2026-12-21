@@ -4329,28 +4329,28 @@
 </ul>
 <hr />
 <h2 id="3-target-application-example-in-machincast">3. Target application example in MachinCast<a class="headerlink" href="#3-target-application-example-in-machincast" title="Permanent link">&para;</a></h2>
-<pre><code class="language-python">from result import Err, Ok, Result
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">result</span><span class="w"> </span><span class="kn">import</span> <span class="n">Err</span><span class="p">,</span> <span class="n">Ok</span><span class="p">,</span> <span class="n">Result</span>
 
 
-# Domain: explicit validation without exception
-def validate_event(entered: EnteredEvent) -&gt; Result[ValidEvent, ValidationError]:
-    if not entered.internal_name:
-        return Err(ValidationError(field=&quot;internal_name&quot;, message=&quot;The internal name is required.&quot;))
-    if entered.end &lt;= entered.start:
-        return Err(ValidationError(field=&quot;end&quot;, message=&quot;The end must follow the start.&quot;))
-    return Ok(ValidEvent.from_entered(entered))
+<span class="c1"># Domain: explicit validation without exception</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">validate_event</span><span class="p">(</span><span class="n">entered</span><span class="p">:</span> <span class="n">EnteredEvent</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Result</span><span class="p">[</span><span class="n">ValidEvent</span><span class="p">,</span> <span class="n">ValidationError</span><span class="p">]:</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">entered</span><span class="o">.</span><span class="n">internal_name</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">Err</span><span class="p">(</span><span class="n">ValidationError</span><span class="p">(</span><span class="n">field</span><span class="o">=</span><span class="s2">"internal_name"</span><span class="p">,</span> <span class="n">message</span><span class="o">=</span><span class="s2">"The internal name is required."</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">entered</span><span class="o">.</span><span class="n">end</span> <span class="o">&lt;=</span> <span class="n">entered</span><span class="o">.</span><span class="n">start</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">Err</span><span class="p">(</span><span class="n">ValidationError</span><span class="p">(</span><span class="n">field</span><span class="o">=</span><span class="s2">"end"</span><span class="p">,</span> <span class="n">message</span><span class="o">=</span><span class="s2">"The end must follow the start."</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">Ok</span><span class="p">(</span><span class="n">ValidEvent</span><span class="o">.</span><span class="n">from_entered</span><span class="p">(</span><span class="n">entered</span><span class="p">))</span>
 
 
-# Qt interface: consumption through pattern matching
-def save_card(self) -&gt; None:
-    match validate_event(self.read_form()):
-        case Ok(event):
-            self.repository.save(event)
-            self.close_tab()
-        case Err(error):
-            self.highlight(error.field)
-            self.show_message(error.message)
-</code></pre>
+<span class="c1"># Qt interface: consumption through pattern matching</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">save_card</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">match</span> <span class="n">validate_event</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">read_form</span><span class="p">()):</span>
+        <span class="k">case</span> <span class="n">Ok</span><span class="p">(</span><span class="n">event</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">repository</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">close_tab</span><span class="p">()</span>
+        <span class="k">case</span> <span class="n">Err</span><span class="p">(</span><span class="n">error</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">highlight</span><span class="p">(</span><span class="n">error</span><span class="o">.</span><span class="n">field</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">show_message</span><span class="p">(</span><span class="n">error</span><span class="o">.</span><span class="n">message</span><span class="p">)</span>
+</code></pre></div>
 
 
 

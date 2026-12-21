@@ -4699,7 +4699,7 @@ This guide describes the foundation (<a href="https://github.com/dascritch/machi
 </blockquote>
 <h2 id="the-directory-of-a-plugin">The directory of a plugin<a class="headerlink" href="#the-directory-of-a-plugin" title="Permanent link">&para;</a></h2>
 <p>A plugin is a directory of <code>plugins/</code>, at the root of the repository, whose name only contains letters, digits, <code>_</code> and <code>-</code>:</p>
-<pre><code class="language-text">plugins/horloge/
+<div class="highlight"><pre><span></span><code>plugins/horloge/
     README.md
     manifest.json
     check.py                       optional
@@ -4708,25 +4708,25 @@ This guide describes the foundation (<a href="https://github.com/dascritch/machi
     tests/
     bin/
     doc/
-</code></pre>
+</code></pre></div>
 <p>Its Python package is <code>machincast_&lt;name&gt;</code>, the <code>-</code> of the name turned into <code>_</code>: <code>src/machincast_horloge/</code>.
 MachinCast imports it from <code>src/</code> when it loads the plugin; it is not installed in the venv.</p>
 <h2 id="the-manifest">The manifest<a class="headerlink" href="#the-manifest" title="Permanent link">&para;</a></h2>
-<pre><code class="language-json">{
-    &quot;name&quot;: &quot;horloge&quot;,
-    &quot;version&quot;: &quot;1.2.0&quot;,
-    &quot;description&quot;: &quot;Speaks the time&quot;,
-    &quot;machincast&quot;: &quot;&gt;=0.9,&lt;2&quot;,
-    &quot;binaries&quot;: [&quot;Machin_player&quot;],
-    &quot;requires&quot;: {
-        &quot;plugins&quot;: {&quot;aiguille&quot;: &quot;&gt;=1.0&quot;},
-        &quot;python&quot;: [&quot;requests&quot;],
-        &quot;programs&quot;: [&quot;espeak-ng&quot;],
-        &quot;tables&quot;: [&quot;sounds&quot;]
-    },
-    &quot;l10n&quot;: {&quot;fr&quot;: {&quot;name&quot;: &quot;Horloge parlante&quot;, &quot;description&quot;: &quot;Dit l'heure&quot;}}
-}
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">    </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"horloge"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.2.0"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Speaks the time"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"machincast"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&gt;=0.9,&lt;2"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"binaries"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"Machin_player"</span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"requires"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"plugins"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"aiguille"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&gt;=1.0"</span><span class="p">},</span>
+<span class="w">        </span><span class="nt">"python"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"requests"</span><span class="p">],</span>
+<span class="w">        </span><span class="nt">"programs"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"espeak-ng"</span><span class="p">],</span>
+<span class="w">        </span><span class="nt">"tables"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"sounds"</span><span class="p">]</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"l10n"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"fr"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Horloge parlante"</span><span class="p">,</span><span class="w"> </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Dit l'heure"</span><span class="p">}}</span>
+<span class="p">}</span>
+</code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4780,14 +4780,14 @@ MachinCast imports it from <code>src/</code> when it loads the plugin; it is not
 The function stays in the core, which reads the state of the plugin before offering it: a radio technician can thus hide what their radio does not need, to simplify the interface.
 The structure of the database does not change, and the documentation of the function stays linked to the general documentation.</p>
 <p>Only the entry point of the binary reads the registry. It passes the state of the plugins on to what depends on it, and a window or a service receives it as a parameter (<a href="../../regles/architecture/">architecture rules</a>, rules 9 and 10):</p>
-<pre><code class="language-python"># __main__.py, the entry point: the only place that reads plugins.active()
-offered = frozenset(plugins.active().names())
-window = MainWindow(configuration, offered=offered)
+<div class="highlight"><pre><span></span><code><span class="c1"># __main__.py, the entry point: the only place that reads plugins.active()</span>
+<span class="n">offered</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span><span class="n">plugins</span><span class="o">.</span><span class="n">active</span><span class="p">()</span><span class="o">.</span><span class="n">names</span><span class="p">())</span>
+<span class="n">window</span> <span class="o">=</span> <span class="n">MainWindow</span><span class="p">(</span><span class="n">configuration</span><span class="p">,</span> <span class="n">offered</span><span class="o">=</span><span class="n">offered</span><span class="p">)</span>
 
-# window.py: the window receives the state, and a test gives it the set it wants
-if &quot;feed&quot; in self.offered:
-    ...  # the function is offered
-</code></pre>
+<span class="c1"># window.py: the window receives the state, and a test gives it the set it wants</span>
+<span class="k">if</span> <span class="s2">"feed"</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">offered</span><span class="p">:</span>
+    <span class="o">...</span>  <span class="c1"># the function is offered</span>
+</code></pre></div>
 <p>The virtual plugins already written (<code>feed</code>, <code>api</code>, <code>web_space</code>, <code>simulation</code>, <code>public_title</code>) still call <code>plugins.active().enabled("…")</code> where they are used. This is the existing code, not to be reproduced. Batch A2 of <a href="../plugins-et-ports/#work-plan-of-slice-7">slice 7</a> makes them move to the injected state.</p>
 <ul>
 <li>A virtual plugin is disabled by default; it is enabled like the others, in the « Plugins » tab or in <code>[plugins] enabled</code>.</li>
@@ -4805,29 +4805,29 @@ if &quot;feed&quot; in self.offered:
 <li>then its <code>check.py</code>, if it has one.</li>
 </ol>
 <p><code>check.py</code> defines <code>check(context)</code>, which returns the list of the reasons that prevent it from being enabled, empty if it can be enabled:</p>
-<pre><code class="language-python">def check(context):
-    if not context.configuration.intranet.enabled:
-        return [&quot;the intranet is off&quot;]
-    return []
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">check</span><span class="p">(</span><span class="n">context</span><span class="p">):</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">context</span><span class="o">.</span><span class="n">configuration</span><span class="o">.</span><span class="n">intranet</span><span class="o">.</span><span class="n">enabled</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[</span><span class="s2">"the intranet is off"</span><span class="p">]</span>
+    <span class="k">return</span> <span class="p">[]</span>
+</code></pre></div>
 <p>A plugin set aside is noted in the log of the binary, with its reasons; the binary starts anyway.</p>
 <h2 id="enabling-it">Enabling it<a class="headerlink" href="#enabling-it" title="Permanent link">&para;</a></h2>
-<p>In <code>machincast.toml</code>, and soon from the interface (<a href="https://github.com/dascritch/machincast/issues/587">#587</a>):</p>
-<pre><code class="language-toml">[plugins]
-enabled = [&quot;horloge&quot;]
+<p>In <code>machincast.toml</code>, or from the « Plugins » tab of the « Service settings… » (<a href="https://github.com/dascritch/machincast/issues/587">#587</a>):</p>
+<div class="highlight"><pre><span></span><code><span class="k">[plugins]</span>
+<span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"horloge"</span><span class="p">]</span>
 
-[plugins.horloge]
-# Its settings, which the plugin reads in context.settings.
-format = &quot;%H:%M&quot;
-</code></pre>
+<span class="k">[plugins.horloge]</span>
+<span class="c1"># Its settings, which the plugin reads in context.settings.</span>
+<span class="n">format</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"%H:%M"</span>
+</code></pre></div>
 <p>Enabling takes effect at the start of each binary: restart the broadcasting, the indexing and the interface.
 A plugin is loaded after those it requires; plugins that require each other in a circle are set aside.</p>
 <h2 id="registering-it">Registering it<a class="headerlink" href="#registering-it" title="Permanent link">&para;</a></h2>
 <p>On loading, MachinCast calls the <code>register</code> function of the package of the plugin, with a <code>machincast.plugins.Plugin</code> object:</p>
-<pre><code class="language-python">def register(plugin):
-    plugin.on(&quot;player.sound_start&quot;, lambda data: annoncer(plugin.context, data))
-    plugin.declare(&quot;horloge.sonnerie&quot;, &quot;rings: hour&quot;)
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">(</span><span class="n">plugin</span><span class="p">):</span>
+    <span class="n">plugin</span><span class="o">.</span><span class="n">on</span><span class="p">(</span><span class="s2">"player.sound_start"</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">data</span><span class="p">:</span> <span class="n">annoncer</span><span class="p">(</span><span class="n">plugin</span><span class="o">.</span><span class="n">context</span><span class="p">,</span> <span class="n">data</span><span class="p">))</span>
+    <span class="n">plugin</span><span class="o">.</span><span class="n">declare</span><span class="p">(</span><span class="s2">"horloge.sonnerie"</span><span class="p">,</span> <span class="s2">"rings: hour"</span><span class="p">)</span>
+</code></pre></div>
 <ul>
 <li><code>plugin.context</code>: the version of MachinCast, the binary, the configuration, the plugins loaded and their versions, its settings (<code>settings</code>), and what is playing (<code>playing</code>, the last state published by Machin player, when the binary knows it).</li>
 <li><code>plugin.on(point, function)</code>: subscribes to an extension point; the function receives the data of the point.</li>
@@ -4843,9 +4843,9 @@ A subscription to a point that nobody declares is refused: it is a typo, or a re
 <h2 id="being-notified-of-what-machin-player-plays">Being notified of what Machin player plays<a class="headerlink" href="#being-notified-of-what-machin-player-plays" title="Permanent link">&para;</a></h2>
 <p>(<a href="https://github.com/dascritch/machincast/issues/589">#589</a>, <code>machincast.player.plugin_points</code>)</p>
 <p>Machin player notifies its points, without waiting for the plugins: a slow plugin, or one that fails, neither delays nor stops the broadcast.</p>
-<pre><code class="language-python">def register(plugin):
-    plugin.on(&quot;player.sound_start&quot;, lambda data: publier(data[&quot;artist&quot;], data[&quot;title&quot;]))
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">(</span><span class="n">plugin</span><span class="p">):</span>
+    <span class="n">plugin</span><span class="o">.</span><span class="n">on</span><span class="p">(</span><span class="s2">"player.sound_start"</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">data</span><span class="p">:</span> <span class="n">publier</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"artist"</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="s2">"title"</span><span class="p">]))</span>
+</code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4910,12 +4910,12 @@ A plugin notified of a change reads it a moment later: Machin player publishes i
 <p>(<a href="https://github.com/dascritch/machincast/issues/123">#123</a>, <code>machincast.shared.parameters</code>)</p>
 <p>A plugin that talks to other services stores its settings in the <code>parameters</code> table of the core, under its scope, its name, one row per thing it sets: the plain settings, a JSON object, and the secrets, encrypted with the <code>parameters.key</code> key of <code>machincast.toml</code>, which the plugin reads in <code>plugin.context.configuration.parameters.key</code>.
 Machin player reads them; Machin interface writes them; the installation, Machin player and Machin interface, at their start, import those of <code>machincast.toml</code> that are more recent than the database.</p>
-<pre><code class="language-python">from machincast.shared import parameters
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">machincast.shared</span><span class="w"> </span><span class="kn">import</span> <span class="n">parameters</span>
 
-with connection.transaction():
-    destination = parameters.read(connection, &quot;push_destination&quot;, &quot;rds&quot;, cle)
-    parameters.write(connection, (&quot;push_destination&quot;, &quot;rds&quot;), {&quot;url&quot;: &quot;https://…&quot;}, {&quot;token&quot;: &quot;…&quot;}, cle)
-</code></pre>
+<span class="k">with</span> <span class="n">connection</span><span class="o">.</span><span class="n">transaction</span><span class="p">():</span>
+    <span class="n">destination</span> <span class="o">=</span> <span class="n">parameters</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">connection</span><span class="p">,</span> <span class="s2">"push_destination"</span><span class="p">,</span> <span class="s2">"rds"</span><span class="p">,</span> <span class="n">cle</span><span class="p">)</span>
+    <span class="n">parameters</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">connection</span><span class="p">,</span> <span class="p">(</span><span class="s2">"push_destination"</span><span class="p">,</span> <span class="s2">"rds"</span><span class="p">),</span> <span class="p">{</span><span class="s2">"url"</span><span class="p">:</span> <span class="s2">"https://…"</span><span class="p">},</span> <span class="p">{</span><span class="s2">"token"</span><span class="p">:</span> <span class="s2">"…"</span><span class="p">},</span> <span class="n">cle</span><span class="p">)</span>
+</code></pre></div>
 <p><code>write</code> replaces the plain settings and only changes the secrets given, <code>None</code> removing one; without a key, it refuses a secret (<code>MissingSecretKey</code>); a key that does not decrypt the secrets in the database raises <code>WrongSecretKey</code>.
 The plugin declares <code>"tables": ["parameters"]</code> in its manifest.</p>
 <h2 id="listening-to-the-air">Listening to the air<a class="headerlink" href="#listening-to-the-air" title="Permanent link">&para;</a></h2>
@@ -4929,20 +4929,20 @@ It raises <code>machincast.antenna_port.Unavailable</code> without a monitoring 
 Its data: <code>connection</code>, the connection of the broadcasting, <code>sound</code>, <code>bank</code> (or <code>None</code>), <code>event</code>, and <code>properties</code>, those of the sound, among which <code>loudness</code>, the integrated loudness and the peak measured by the full audit (<a href="https://github.com/dascritch/machincast/issues/642">#642</a>).
 The plugin answers a gain in dB: it applies to the channel of the sound, after the measurement of the silences and before its volume envelope (its fades); the first number answered wins, capped at +20 dB.
 Without a plugin, without an answer, or with an answer that is not a number: the sound plays as is.</p>
-<pre><code class="language-python">CIBLE = -23.0
+<div class="highlight"><pre><span></span><code><span class="n">CIBLE</span> <span class="o">=</span> <span class="o">-</span><span class="mf">23.0</span>
 
 
-def gain(data):
-    mesure = data[&quot;properties&quot;].get(&quot;loudness&quot;) or {}
-    sonie = mesure.get(&quot;integrated&quot;)
-    if sonie is None:
-        return None
-    return CIBLE - sonie
+<span class="k">def</span><span class="w"> </span><span class="nf">gain</span><span class="p">(</span><span class="n">data</span><span class="p">):</span>
+    <span class="n">mesure</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">"properties"</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"loudness"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+    <span class="n">sonie</span> <span class="o">=</span> <span class="n">mesure</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"integrated"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">sonie</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">return</span> <span class="n">CIBLE</span> <span class="o">-</span> <span class="n">sonie</span>
 
 
-def register(plugin):
-    plugin.on(&quot;player.sound_gain&quot;, gain)
-</code></pre>
+<span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">(</span><span class="n">plugin</span><span class="p">):</span>
+    <span class="n">plugin</span><span class="o">.</span><span class="n">on</span><span class="p">(</span><span class="s2">"player.sound_gain"</span><span class="p">,</span> <span class="n">gain</span><span class="p">)</span>
+</code></pre></div>
 <h2 id="inserting-an-effect-into-the-channel-of-a-sound">Inserting an effect into the channel of a sound<a class="headerlink" href="#inserting-an-effect-into-the-channel-of-a-sound" title="Permanent link">&para;</a></h2>
 <p>(<a href="https://github.com/dascritch/machincast/issues/644">#644</a>, <code>machincast.player.plugin_points.sound_effects</code>)</p>
 <p>The core point « player.sound_effects » is requested by Machin player before playing a sound, file or stream; the simulation does not request it.
@@ -4951,12 +4951,12 @@ The plugin answers a description of GStreamer elements, as for <code>gst-launch-
 The answers of several plugins are chained, in their loading order; an invalid description is noted in the log, and the sound plays without it.</p>
 <p>An LV2 plugin installed on the computer becomes a GStreamer element, thanks to <code>gstreamer1.0-plugins-bad</code>: <code>gst-inspect-1.0 lv2</code> lists them, under names such as <code>lv2-http---calf-sourceforge-net-plugins-Compressor</code>.
 GStreamer has no VST host.</p>
-<pre><code class="language-python">def register(plugin):
-    plugin.on(
-        &quot;player.sound_effects&quot;,
-        lambda data: &quot;audiodynamic mode=compressor characteristics=soft-knee threshold=0.5 ratio=0.25&quot;,
-    )
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">(</span><span class="n">plugin</span><span class="p">):</span>
+    <span class="n">plugin</span><span class="o">.</span><span class="n">on</span><span class="p">(</span>
+        <span class="s2">"player.sound_effects"</span><span class="p">,</span>
+        <span class="k">lambda</span> <span class="n">data</span><span class="p">:</span> <span class="s2">"audiodynamic mode=compressor characteristics=soft-knee threshold=0.5 ratio=0.25"</span><span class="p">,</span>
+    <span class="p">)</span>
+</code></pre></div>
 <h2 id="playing-a-sound-before-the-next-one">Playing a sound before the next one<a class="headerlink" href="#playing-a-sound-before-the-next-one" title="Permanent link">&para;</a></h2>
 <p>(<a href="https://github.com/dascritch/machincast/issues/640">#640</a>, <code>machincast.player.rundown</code>)</p>
 <p>The core point « player.before_choice » is requested before each sound chosen in the list of the active event, in Machin player, in the forecast of the upcoming sounds as on air, and in the simulation of Machin interface.
@@ -4971,21 +4971,21 @@ Its data:</p>
 </ul>
 <p>The plugin answers the identifier of a bank: one of its playable sounds goes before the candidate, like an inserted sound, without moving the list forward; the candidate is chosen again at the next turn.
 <code>None</code>, or a bank without a playable sound, lets the candidate through; the first bank that provides a sound wins.</p>
-<pre><code class="language-python">STATION = 12
-&quot;&quot;&quot;L'identifiant de la banque des station ID.&quot;&quot;&quot;
+<div class="highlight"><pre><span></span><code><span class="n">STATION</span> <span class="o">=</span> <span class="mi">12</span>
+<span class="sd">"""L'identifiant de la banque des station ID."""</span>
 
 
-def avant(data):
-    dernier_passage = data[&quot;last_play&quot;]
-    dernier = dernier_passage((STATION,))
-    if (dernier is None) or (data[&quot;instant&quot;] - dernier &gt; timedelta(minutes=15)):
-        return STATION
-    return None
+<span class="k">def</span><span class="w"> </span><span class="nf">avant</span><span class="p">(</span><span class="n">data</span><span class="p">):</span>
+    <span class="n">dernier_passage</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">"last_play"</span><span class="p">]</span>
+    <span class="n">dernier</span> <span class="o">=</span> <span class="n">dernier_passage</span><span class="p">((</span><span class="n">STATION</span><span class="p">,))</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">dernier</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"instant"</span><span class="p">]</span> <span class="o">-</span> <span class="n">dernier</span> <span class="o">&gt;</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">minutes</span><span class="o">=</span><span class="mi">15</span><span class="p">)):</span>
+        <span class="k">return</span> <span class="n">STATION</span>
+    <span class="k">return</span> <span class="kc">None</span>
 
 
-def register(plugin):
-    plugin.on(&quot;player.before_choice&quot;, avant)
-</code></pre>
+<span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">(</span><span class="n">plugin</span><span class="p">):</span>
+    <span class="n">plugin</span><span class="o">.</span><span class="n">on</span><span class="p">(</span><span class="s2">"player.before_choice"</span><span class="p">,</span> <span class="n">avant</span><span class="p">)</span>
+</code></pre></div>
 <h2 id="being-notified-of-what-machin-indexer-finds">Being notified of what Machin indexer finds<a class="headerlink" href="#being-notified-of-what-machin-indexer-finds" title="Permanent link">&para;</a></h2>
 <p>(<a href="https://github.com/dascritch/machincast/issues/590">#590</a>, <code>machincast.indexer.plugin_points</code>)</p>
 <table>
@@ -5014,21 +5014,21 @@ To complete the sound, the plugin opens its own connection: that of the indexing
 <h2 id="being-notified-of-a-serious-incident">Being notified of a serious incident<a class="headerlink" href="#being-notified-of-a-serious-incident" title="Permanent link">&para;</a></h2>
 <p>(<a href="https://github.com/dascritch/machincast/issues/592">#592</a>, <code>machincast.plugins.incidents</code>)</p>
 <p>The <code>log_incident</code> point is notified in each binary, for an entry of the log of level « incident » and for any error of its log (ERROR or CRITICAL):</p>
-<pre><code class="language-python">def register(plugin):
-    plugin.on(&quot;log_incident&quot;, lambda data: envoyer_un_courriel(data[&quot;executable&quot;], data[&quot;kind&quot;], data[&quot;message&quot;]))
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">(</span><span class="n">plugin</span><span class="p">):</span>
+    <span class="n">plugin</span><span class="o">.</span><span class="n">on</span><span class="p">(</span><span class="s2">"log_incident"</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">data</span><span class="p">:</span> <span class="n">envoyer_un_courriel</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"executable"</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="s2">"kind"</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="s2">"message"</span><span class="p">]))</span>
+</code></pre></div>
 <p>Its data: <code>executable</code>, <code>instant</code>, <code>level</code> (<code>incident</code>, <code>error</code> or <code>critical</code>), <code>kind</code>, <code>message</code>, <code>references</code> (<code>sound</code>, <code>bank</code> and <code>event</code>, or <code>None</code>) and <code>origin</code>.
 What the log notes during the call of a subscriber of <code>log_incident</code>, its failure included, is not an incident: a plugin that fails to notify does not notify itself in a loop.</p>
 <h2 id="having-an-occurrence-played-by-another-event">Having an occurrence played by another event<a class="headerlink" href="#having-an-occurrence-played-by-another-event" title="Permanent link">&para;</a></h2>
 <p>(<a href="https://github.com/dascritch/machincast/issues/608">#608</a>)</p>
 <p>The core point « grid.substitutions » is requested at each read of the grid, in each binary.
 The plugin answers it with a <code>machincast.shared.grid.Substitution</code>:</p>
-<pre><code class="language-python">from machincast.shared.grid import Substitution
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">machincast.shared.grid</span><span class="w"> </span><span class="kn">import</span> <span class="n">Substitution</span>
 
 
-def register(plugin):
-    plugin.on(&quot;grid.substitutions&quot;, lambda data: Substitution(cachés, jouant))
-</code></pre>
+<span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">(</span><span class="n">plugin</span><span class="p">):</span>
+    <span class="n">plugin</span><span class="o">.</span><span class="n">on</span><span class="p">(</span><span class="s2">"grid.substitutions"</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">data</span><span class="p">:</span> <span class="n">Substitution</span><span class="p">(</span><span class="n">cachés</span><span class="p">,</span> <span class="n">jouant</span><span class="p">))</span>
+</code></pre></div>
 <ul>
 <li><code>hidden(event)</code>: the identifiers of the events that this event plays; out of the grid, they only play through it;</li>
 <li><code>playing(event, day)</code>: the identifier of the event that plays its occurrence starting on that day, or <code>None</code> for it to play it itself;</li>
@@ -5046,9 +5046,9 @@ Called at each read of the grid, they do not read the database.</p>
 <p>The core point « grid.event_colour » is requested when a binary colours an event: the calendar of Machin interface (its blocks, and the boxes of its priorities), that of Machin webserver (its grid and its JSON) and the airplay tables, of the On air tab and of the Airplay tab.
 Its data: <code>event</code>, the identifier of the event, or <code>None</code> for the colour of a priority, and <code>priority</code>, its priority, or <code>None</code> when the caller does not know it, in an airplay table.
 The plugin answers a <code>#rrggbb</code> colour, or <code>None</code> to leave that of the core; the first valid colour wins, another answer is ignored.</p>
-<pre><code class="language-python">def register(plugin):
-    plugin.on(&quot;grid.event_colour&quot;, lambda data: {&quot;show&quot;: &quot;#8fd19e&quot;}.get(data[&quot;priority&quot;]))
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">(</span><span class="n">plugin</span><span class="p">):</span>
+    <span class="n">plugin</span><span class="o">.</span><span class="n">on</span><span class="p">(</span><span class="s2">"grid.event_colour"</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">data</span><span class="p">:</span> <span class="p">{</span><span class="s2">"show"</span><span class="p">:</span> <span class="s2">"#8fd19e"</span><span class="p">}</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"priority"</span><span class="p">]))</span>
+</code></pre></div>
 <ul>
 <li>In the calendar of the interface, the name of a block is written in black or in white, whichever contrasts most with what is under it (<code>readable_text</code>, WCAG 2 contrast); a priority box coloured by a plugin loses the name of its colour in its tooltip.</li>
 <li>In the intranet, the colour goes through the attributes of the SVG (<code>fill</code>, <code>stroke</code>) and the <code>colore</code> class, with no style written in the page; <code>texte-clair</code> puts the text in white on a background that is too dark; the JSON of the calendar gives it as <code>colour</code>.</li>
@@ -5062,9 +5062,9 @@ Its data: <code>event</code>, the identifier of the event, or <code>None</code> 
 The plugin answers an object: the value of each field by its name, as text, without the fields without value; for <code>None</code>, each field, with the value of the radio, empty without it.
 The first plugin that gives a field wins; an answer that is not an object, or a value that is not a text, is ignored.
 <code>event_metadata(event)</code> and <code>fields()</code> gather them, in an object where a missing field is empty (<code>Values</code>), so that a push model writes it without error.</p>
-<pre><code class="language-python">def register(plugin):
-    plugin.on(&quot;grid.event_metadata&quot;, lambda data: {&quot;podcast&quot;: &quot;https://radio.example/podcasts&quot;})
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">(</span><span class="n">plugin</span><span class="p">):</span>
+    <span class="n">plugin</span><span class="o">.</span><span class="n">on</span><span class="p">(</span><span class="s2">"grid.event_metadata"</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">data</span><span class="p">:</span> <span class="p">{</span><span class="s2">"podcast"</span><span class="p">:</span> <span class="s2">"https://radio.example/podcasts"</span><span class="p">})</span>
+</code></pre></div>
 <p>The point is requested at each publication: the plugin answers from memory, without reading the database each time.</p>
 <h2 id="its-section-in-a-card">Its section in a card<a class="headerlink" href="#its-section-in-a-card" title="Permanent link">&para;</a></h2>
 <p>(<a href="https://github.com/dascritch/machincast/issues/611">#611</a>, <a href="https://github.com/dascritch/machincast/issues/591">#591</a>)</p>
@@ -5109,9 +5109,9 @@ The plugin answers it with a <code>machincast.interface.card.CardSection</code>,
 </tbody>
 </table>
 <p>At <code>interface.presave_&lt;kind&gt;</code>, a non-empty string refuses the saving: the card reports it, and nothing is written.</p>
-<pre><code class="language-python">def register(plugin):
-    plugin.on(&quot;interface.presave_bank&quot;, lambda data: refuser_sans_majuscule(data[&quot;row&quot;][&quot;internal_name&quot;]))
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">(</span><span class="n">plugin</span><span class="p">):</span>
+    <span class="n">plugin</span><span class="o">.</span><span class="n">on</span><span class="p">(</span><span class="s2">"interface.presave_bank"</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">data</span><span class="p">:</span> <span class="n">refuser_sans_majuscule</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"row"</span><span class="p">][</span><span class="s2">"internal_name"</span><span class="p">]))</span>
+</code></pre></div>
 <p>The notified points are called in the plugins thread: they do not touch the screen, and open their own connection to read the database.</p>
 <h2 id="its-menus">Its menus<a class="headerlink" href="#its-menus" title="Permanent link">&para;</a></h2>
 <p>(<a href="https://github.com/dascritch/machincast/issues/591">#591</a>)</p>
@@ -5132,17 +5132,17 @@ The plugin answers it with a <code>machincast.interface.card.CardSection</code>,
 <p>(<a href="https://github.com/dascritch/machincast/issues/807">#807</a>, <code>machincast.interface.wave_tint</code>)</p>
 <p>The core point « interface.wave_tint » is requested by Machin interface, without data, at the building of each waveform, in the pre-listen, the card of a sound and the On air tab.
 The plugin answers a <code>machincast.interface.wave_tint.WaveTint</code>:</p>
-<pre><code class="language-python">from machincast.interface.wave_tint import WaveTint
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">machincast.interface.wave_tint</span><span class="w"> </span><span class="kn">import</span> <span class="n">WaveTint</span>
 
 
-def register(plugin):
-    plugin.on(&quot;interface.wave_tint&quot;, lambda data: WaveTint(((0.0, 250.0), (250.0, 4000.0)), colour))
+<span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">(</span><span class="n">plugin</span><span class="p">):</span>
+    <span class="n">plugin</span><span class="o">.</span><span class="n">on</span><span class="p">(</span><span class="s2">"interface.wave_tint"</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">data</span><span class="p">:</span> <span class="n">WaveTint</span><span class="p">(((</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">250.0</span><span class="p">),</span> <span class="p">(</span><span class="mf">250.0</span><span class="p">,</span> <span class="mf">4000.0</span><span class="p">)),</span> <span class="n">colour</span><span class="p">))</span>
 
 
-def colour(levels, text):
-    &quot;&quot;&quot;levels: that of each band; text: the colour of the drawing without a plugin. Returns a QColor.&quot;&quot;&quot;
-    return text
-</code></pre>
+<span class="k">def</span><span class="w"> </span><span class="nf">colour</span><span class="p">(</span><span class="n">levels</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""levels: that of each band; text: the colour of the drawing without a plugin. Returns a QColor."""</span>
+    <span class="k">return</span> <span class="n">text</span>
+</code></pre></div>
 <ul>
 <li><code>bands</code>: the frequency bands whose level the plugin wants, in hertz, from the lower bound included to the upper bound excluded; 24 kHz at most.</li>
 <li><code>colour(levels, text)</code>: the colour of a column of the timeline, from the mean level of each band, in the order of the bands, of the measures that fall in it, and the colour of the text, that of the drawing without a plugin.
@@ -5158,66 +5158,66 @@ A need that no point covers is a ticket of the core, which adds its point to <co
 <p>The « Plugins » menu of Machin interface opens the window of each enabled plugin, with its name, its version and its description (<a href="https://github.com/dascritch/machincast/issues/587">#587</a>).
 The window has no « Close » button: the cross and Escape close it, and a plugin that saves closes it at the end of its saving with <code>self.window().close()</code>, and its « Save » button is greyed until a field has changed (<a href="https://github.com/dascritch/machincast/issues/959">#959</a>).
 A plugin that hooks into <code>Machin_interface</code> adds its settings there by answering the requested point <code>interface.plugin_window</code> with a <code>QWidget</code>, whose parent is the window (<code>data["parent"]</code>):</p>
-<pre><code class="language-python">from PySide6.QtWidgets import QCheckBox
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtWidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">QCheckBox</span>
 
 
-def register(plugin):
-    plugin.on(&quot;interface.plugin_window&quot;, lambda data: QCheckBox(&quot;Sonner les heures&quot;, data[&quot;parent&quot;]))
-</code></pre>
+<span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">(</span><span class="n">plugin</span><span class="p">):</span>
+    <span class="n">plugin</span><span class="o">.</span><span class="n">on</span><span class="p">(</span><span class="s2">"interface.plugin_window"</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">data</span><span class="p">:</span> <span class="n">QCheckBox</span><span class="p">(</span><span class="s2">"Sonner les heures"</span><span class="p">,</span> <span class="n">data</span><span class="p">[</span><span class="s2">"parent"</span><span class="p">]))</span>
+</code></pre></div>
 <p>Only the plugin of the window is requested (<code>Points.collect_from</code>); its settings are saved where it decides, in its <code>[plugins.&lt;name&gt;]</code> section or its tables.</p>
 <h2 id="its-templates-in-the-intranet">Its templates in the intranet<a class="headerlink" href="#its-templates-in-the-intranet" title="Permanent link">&para;</a></h2>
 <p>The pages of Machin webserver come from Jinja2 templates, in <code>src/machincast/webserver/templates/</code> (<a href="https://github.com/dascritch/machincast/issues/597">#597</a>).
 A plugin that hooks into <code>Machin_webserver</code> overrides one by providing, in its <code>templates/</code>, a file of the same name; the first plugin, in the order of <code>[plugins] enabled</code>, wins.
 To add to the original rather than replace it, the template extends it under the name <code>machincast/&lt;name&gt;</code>:</p>
-<pre><code class="language-jinja">{# plugins/horloge/templates/documentation.html.jinja #}
-{% extends &quot;machincast/documentation.html.jinja&quot; %}
-{% block main %}{{ super() }}&lt;p&gt;{{ _(&quot;Next event&quot;) }}&lt;/p&gt;{% endblock %}
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="c">{# plugins/horloge/templates/documentation.html.jinja #}</span>
+<span class="cp">{%</span> <span class="k">extends</span> <span class="s2">"machincast/documentation.html.jinja"</span> <span class="cp">%}</span>
+<span class="cp">{%</span> <span class="k">block</span> <span class="nv">main</span> <span class="cp">%}{{</span> <span class="nb">super</span><span class="o">()</span> <span class="cp">}}</span><span class="x">&lt;p&gt;</span><span class="cp">{{</span> <span class="kp">_</span><span class="o">(</span><span class="s2">"Next event"</span><span class="o">)</span> <span class="cp">}}</span><span class="x">&lt;/p&gt;</span><span class="cp">{%</span> <span class="k">endblock</span> <span class="cp">%}</span>
+</code></pre></div>
 <p>Escaping is automatic; a missing variable is an error. A page of the plugin renders its own templates through <code>tools.render("horloge.html.jinja", nom=…)</code>.</p>
 <p>The hour grid of the calendar also comes from these templates (<a href="https://github.com/dascritch/machincast/issues/736">#736</a>): <code>hour_grid.html.jinja</code>, the week, <code>hour_grid_document.html.jinja</code>, the standalone document that the « calendar » and « push » plugins reuse, <code>hcalendar.html.jinja</code> and <code>vcalendar.html.jinja</code>, the hCalendar, and <code>metadata.html.jinja</code>, a metadata value; a plugin overrides them likewise.
 Outside the intranet, in the interface or Machin player, a plugin renders its own templates, those of its package, through <code>machincast.templating.Templates</code>:</p>
-<pre><code class="language-python">from machincast import templating
-from machincast_horloge.texts import t
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">machincast</span><span class="w"> </span><span class="kn">import</span> <span class="n">templating</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">machincast_horloge.texts</span><span class="w"> </span><span class="kn">import</span> <span class="n">t</span>
 
-TEMPLATES = templating.Templates(&quot;machincast_horloge&quot;, gettext=t)
-TEMPLATES.render(&quot;cadran.html.jinja&quot;, nom=&quot;Matinale&quot;)  # machincast_horloge/templates/cadran.html.jinja
-</code></pre>
+<span class="n">TEMPLATES</span> <span class="o">=</span> <span class="n">templating</span><span class="o">.</span><span class="n">Templates</span><span class="p">(</span><span class="s2">"machincast_horloge"</span><span class="p">,</span> <span class="n">gettext</span><span class="o">=</span><span class="n">t</span><span class="p">)</span>
+<span class="n">TEMPLATES</span><span class="o">.</span><span class="n">render</span><span class="p">(</span><span class="s2">"cadran.html.jinja"</span><span class="p">,</span> <span class="n">nom</span><span class="o">=</span><span class="s2">"Matinale"</span><span class="p">)</span>  <span class="c1"># machincast_horloge/templates/cadran.html.jinja</span>
+</code></pre></div>
 <p>Its texts are written there <code>_("…")</code>, which <code>t</code> translates.
 A translation is safe there: Jinja2 writes it as is, without escaping its apostrophe; the values it receives through <code>.format(…)</code> are escaped.
 The « calendar » (<code>days.html.jinja</code>) and « cartwall » (<code>section.html.jinja</code>, its section of the home page of the intranet) plugins do it this way.</p>
 <h2 id="its-pages-in-the-intranet">Its pages in the intranet<a class="headerlink" href="#its-pages-in-the-intranet" title="Permanent link">&para;</a></h2>
 <p>A plugin that hooks into <code>Machin_webserver</code> adds its pages, its API routes and its static files there (<a href="https://github.com/dascritch/machincast/issues/588">#588</a>), by answering the requested point <code>intranet.extensions</code> with a <code>machincast.webserver.extensions.Extension</code>:</p>
-<pre><code class="language-python">from pathlib import Path
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
-from machincast.webserver.extensions import Endpoint, Extension, HomeSection, Page
+<span class="kn">from</span><span class="w"> </span><span class="nn">machincast.webserver.extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Endpoint</span><span class="p">,</span> <span class="n">Extension</span><span class="p">,</span> <span class="n">HomeSection</span><span class="p">,</span> <span class="n">Page</span>
 
-STATIC = Path(__file__).parent / &quot;static&quot;
-
-
-async def cadran(tools, request):
-    return f'&lt;p id=&quot;horloge&quot;&gt;{tools.session.user}&lt;/p&gt;'
+<span class="n">STATIC</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="s2">"static"</span>
 
 
-async def cadran_accueil(tools, request):
-    return '&lt;section id=&quot;horloge&quot;&gt;&lt;h2&gt;Horloge&lt;/h2&gt;&lt;/section&gt;'
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">cadran</span><span class="p">(</span><span class="n">tools</span><span class="p">,</span> <span class="n">request</span><span class="p">):</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s1">'&lt;p id="horloge"&gt;</span><span class="si">{</span><span class="n">tools</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">user</span><span class="si">}</span><span class="s1">&lt;/p&gt;'</span>
 
 
-async def sonner(tools, request):
-    answer = await tools.ask({&quot;command&quot;: &quot;insert&quot;, &quot;sequence&quot;: 12})
-    return 200, {&quot;done&quot;: answer.done, &quot;reason&quot;: answer.reason}
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">cadran_accueil</span><span class="p">(</span><span class="n">tools</span><span class="p">,</span> <span class="n">request</span><span class="p">):</span>
+    <span class="k">return</span> <span class="s1">'&lt;section id="horloge"&gt;&lt;h2&gt;Horloge&lt;/h2&gt;&lt;/section&gt;'</span>
 
 
-def register(plugin):
-    plugin.on(
-        &quot;intranet.extensions&quot;,
-        lambda data: Extension(
-            pages=(Page(&quot;&quot;, &quot;Horloge&quot;, cadran, navigation=&quot;Horloge&quot;, assets=(&quot;horloge.css&quot;, &quot;horloge.js&quot;)),),
-            endpoints=(Endpoint(&quot;POST&quot;, &quot;sonner&quot;, sonner, role=&quot;actions&quot;, summary=&quot;Fait sonner l'horloge&quot;),),
-            static=STATIC,
-            home=(HomeSection(cadran_accueil, assets=(&quot;horloge.css&quot;,)),),
-        ),
-    )
-</code></pre>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">sonner</span><span class="p">(</span><span class="n">tools</span><span class="p">,</span> <span class="n">request</span><span class="p">):</span>
+    <span class="n">answer</span> <span class="o">=</span> <span class="k">await</span> <span class="n">tools</span><span class="o">.</span><span class="n">ask</span><span class="p">({</span><span class="s2">"command"</span><span class="p">:</span> <span class="s2">"insert"</span><span class="p">,</span> <span class="s2">"sequence"</span><span class="p">:</span> <span class="mi">12</span><span class="p">})</span>
+    <span class="k">return</span> <span class="mi">200</span><span class="p">,</span> <span class="p">{</span><span class="s2">"done"</span><span class="p">:</span> <span class="n">answer</span><span class="o">.</span><span class="n">done</span><span class="p">,</span> <span class="s2">"reason"</span><span class="p">:</span> <span class="n">answer</span><span class="o">.</span><span class="n">reason</span><span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">(</span><span class="n">plugin</span><span class="p">):</span>
+    <span class="n">plugin</span><span class="o">.</span><span class="n">on</span><span class="p">(</span>
+        <span class="s2">"intranet.extensions"</span><span class="p">,</span>
+        <span class="k">lambda</span> <span class="n">data</span><span class="p">:</span> <span class="n">Extension</span><span class="p">(</span>
+            <span class="n">pages</span><span class="o">=</span><span class="p">(</span><span class="n">Page</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="s2">"Horloge"</span><span class="p">,</span> <span class="n">cadran</span><span class="p">,</span> <span class="n">navigation</span><span class="o">=</span><span class="s2">"Horloge"</span><span class="p">,</span> <span class="n">assets</span><span class="o">=</span><span class="p">(</span><span class="s2">"horloge.css"</span><span class="p">,</span> <span class="s2">"horloge.js"</span><span class="p">)),),</span>
+            <span class="n">endpoints</span><span class="o">=</span><span class="p">(</span><span class="n">Endpoint</span><span class="p">(</span><span class="s2">"POST"</span><span class="p">,</span> <span class="s2">"sonner"</span><span class="p">,</span> <span class="n">sonner</span><span class="p">,</span> <span class="n">role</span><span class="o">=</span><span class="s2">"actions"</span><span class="p">,</span> <span class="n">summary</span><span class="o">=</span><span class="s2">"Fait sonner l'horloge"</span><span class="p">),),</span>
+            <span class="n">static</span><span class="o">=</span><span class="n">STATIC</span><span class="p">,</span>
+            <span class="n">home</span><span class="o">=</span><span class="p">(</span><span class="n">HomeSection</span><span class="p">(</span><span class="n">cadran_accueil</span><span class="p">,</span> <span class="n">assets</span><span class="o">=</span><span class="p">(</span><span class="s2">"horloge.css"</span><span class="p">,)),),</span>
+        <span class="p">),</span>
+    <span class="p">)</span>
+</code></pre></div>
 <ul>
 <li>A page is served in GET under <code>/plugins/&lt;name&gt;/&lt;path&gt;</code>, in the template of the intranet; with a label (<code>navigation</code>), it enters the banner.</li>
 <li>A section of the home page (<code>HomeSection</code>) is added under the live on-air block, without a page nor an entry in the banner, for an account of the requested role; empty, it adds nothing.</li>
@@ -5238,14 +5238,14 @@ It is the first choice, before a table of the plugin, whose creation is first as
 <p>(<a href="https://github.com/dascritch/machincast/issues/586">#586</a>, <code>machincast.plugins.schema</code>)</p>
 <p>The tables of a plugin come from its migrations, in <code>migrations/</code>, in the format of those of the core (<a href="../../regles/base-de-donnees/#migrations">database rules</a>): <code>&lt;name&gt;.NNNN.&lt;subject&gt;.sql</code> and its rollback <code>&lt;name&gt;.NNNN.&lt;subject&gt;.rollback.sql</code>.
 Prefixed by the name of the plugin, their identifiers never cross those of the core nor those of another plugin.</p>
-<pre><code class="language-sql">-- plugins/horloge/migrations/horloge.0001.sonneries.sql
-CREATE TABLE horloge__sonneries (
-    id bigserial PRIMARY KEY,
-    sound_id bigint REFERENCES sounds (id) ON DELETE CASCADE,
-    ring text NOT NULL
-);
-GRANT SELECT ON horloge__sonneries TO machincast_player;
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="c1">-- plugins/horloge/migrations/horloge.0001.sonneries.sql</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">horloge__sonneries</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">id</span><span class="w"> </span><span class="n">bigserial</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
+<span class="w">    </span><span class="n">sound_id</span><span class="w"> </span><span class="nb">bigint</span><span class="w"> </span><span class="k">REFERENCES</span><span class="w"> </span><span class="n">sounds</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="k">DELETE</span><span class="w"> </span><span class="k">CASCADE</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ring</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span>
+<span class="p">);</span>
+<span class="k">GRANT</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">horloge__sonneries</span><span class="w"> </span><span class="k">TO</span><span class="w"> </span><span class="n">machincast_player</span><span class="p">;</span>
+</code></pre></div>
 <ul>
 <li>A table of a plugin can refer to those of the core; never the reverse: the core ignores its plugins.
     A foreign key towards the core cascades (<code>ON DELETE CASCADE</code>) or is set to <code>NULL</code>, so that the deletion of an element of the core never depends on a plugin.</li>
@@ -5257,12 +5257,12 @@ GRANT SELECT ON horloge__sonneries TO machincast_player;
 - <code>./install.sh</code>, that of MachinCast, runs again that of each enabled plugin, with <code>--config</code> (and <code>--simulation</code> in simulation), for its updates.
 No need to declare its own tables in <code>requires.tables</code>: as long as its migrations are not applied, each binary sets it aside, and says how to install it.</p>
 <p>Its <code>install.sh</code> runs the common installation, with the Python of the venv of MachinCast, <code>MACHINCAST_PYTHON</code> when the interface runs it; it can do other preparations before:</p>
-<pre><code class="language-bash">#!/usr/bin/env bash
-# Installe ou met à jour le plugin (sans option), le désinstalle (--remove), ou dit ce qui serait fait (--simulation).
-set -euo pipefail
-plugin=&quot;$(cd &quot;$(dirname &quot;${BASH_SOURCE[0]}&quot;)&quot; &amp;&amp; pwd)&quot;
-exec &quot;${MACHINCAST_PYTHON:-${plugin}/../../.venv/bin/python}&quot; -m machincast.plugins.installation &quot;${plugin}&quot; &quot;$@&quot;
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="ch">#!/usr/bin/env bash</span>
+<span class="c1"># Installe ou met à jour le plugin (sans option), le désinstalle (--remove), ou dit ce qui serait fait (--simulation).</span>
+<span class="nb">set</span><span class="w"> </span>-euo<span class="w"> </span>pipefail
+<span class="nv">plugin</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>dirname<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">BASH_SOURCE</span><span class="p">[0]</span><span class="si">}</span><span class="s2">"</span><span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">pwd</span><span class="k">)</span><span class="s2">"</span>
+<span class="nb">exec</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">MACHINCAST_PYTHON</span><span class="k">:-</span><span class="si">${</span><span class="nv">plugin</span><span class="si">}</span><span class="p">/../../.venv/bin/python</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>-m<span class="w"> </span>machincast.plugins.installation<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">plugin</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$@</span><span class="s2">"</span>
+</code></pre></div>
 <ul>
 <li>Without an option, it applies the missing migrations, on the production database, after a backup (<code>pg_dump</code>, like <code>Machin maintenance-db</code>); nothing if there is nothing to do.</li>
 <li><code>--remove</code> rolls back its migrations, after a backup: its tables go, no table of the core nor of another plugin is touched.</li>

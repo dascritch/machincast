@@ -5562,24 +5562,23 @@ It produces a continuous sound stream on a sound card, while allowing another so
 <li>radio syndication;</li>
 <li>transmitter modulation.</li>
 </ul>
-<pre><code class="language-mermaid">flowchart LR
-    programmateur([&quot;Music programmer&quot;])
-    technicien([&quot;Radio technician&quot;])
-    coordinateur([&quot;Antenna coordinator&quot;])
-    machincast[&quot;MachinCast&lt;br/&gt;broadcast automation,&lt;br/&gt;on a dedicated PC&quot;]
-    console[&quot;Mixing desk&lt;br/&gt;and broadcasting chain&lt;br/&gt;FM, DAB+, stream&quot;]
-    sonores[(&quot;Sound files&lt;br/&gt;of the computer&quot;)]
-    streams[&quot;Remote streams&quot;]
-    publics[&quot;Tools of the radio&lt;br/&gt;website, RDS, DAB+&quot;]
+<pre class="mermaid"><code>flowchart LR
+    programmateur(["Music programmer"])
+    technicien(["Radio technician"])
+    coordinateur(["Antenna coordinator"])
+    machincast["MachinCast&lt;br/&gt;broadcast automation,&lt;br/&gt;on a dedicated PC"]
+    console["Mixing desk&lt;br/&gt;and broadcasting chain&lt;br/&gt;FM, DAB+, stream"]
+    sonores[("Sound files&lt;br/&gt;of the computer")]
+    streams["Remote streams"]
+    publics["Tools of the radio&lt;br/&gt;website, RDS, DAB+"]
 
-    programmateur --&gt;|&quot;composes banks, sequences and grid&quot;| machincast
-    technicien --&gt;|&quot;installs, supervises, pre-listens&quot;| machincast
-    coordinateur --&gt;|&quot;consults the airplay and its exports&quot;| machincast
-    sonores --&gt;|&quot;read, never modified&quot;| machincast
-    streams --&gt;|&quot;relayed at the given time&quot;| machincast
-    machincast --&gt;|&quot;audio, on the on-air sound card&quot;| console
-    machincast --&gt;|&quot;public page, CSV, .pls: files&quot;| publics
-</code></pre>
+    programmateur --&gt;|"composes banks, sequences and grid"| machincast
+    technicien --&gt;|"installs, supervises, pre-listens"| machincast
+    coordinateur --&gt;|"consults the airplay and its exports"| machincast
+    sonores --&gt;|"read, never modified"| machincast
+    streams --&gt;|"relayed at the given time"| machincast
+    machincast --&gt;|"audio, on the on-air sound card"| console
+    machincast --&gt;|"public page, CSV, .pls: files"| publics</code></pre>
 <p>MachinCast takes <strong>one input of the mixing desk</strong>: mixing, dynamics processing, encoding and transmission are downstream, out of its scope. What it is not is detailed in <a href="#91-what-machincast-is-not">§ 9.1</a>.</p>
 <h3 id="32-technical-context">3.2 Technical context<a class="headerlink" href="#32-technical-context" title="Permanent link">&para;</a></h3>
 <p>Several solutions were considered. Either they were too complex, or they became online SaaS solutions, like AirTime.</p>
@@ -5639,7 +5638,8 @@ The obligation of connectivity for a licence key or a SaaS service is absolutely
 </tr>
 </tbody>
 </table>
-<p>There is <strong>no incoming network interface</strong>: neither API, nor open port.</p>
+<p>There is <strong>no incoming network interface by default</strong>: neither API, nor open port.
+Machin webserver, off by default, is only switched on at the administrator's request, through the « API » plugin (<a href="../administration/securite/">security</a>).</p>
 <h2 id="4-solution-strategy">4. Solution strategy<a class="headerlink" href="#4-solution-strategy" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -5672,7 +5672,7 @@ The obligation of connectivity for a licence key or a SaaS service is absolutely
 <tr>
 <td>Isolated</td>
 <td>Host PC not reachable from outside the internal network, or even able to work offline. Reduction of the attack surface.</td>
-<td>Control interface as a native application. No API in the core of the code. All communications go through Unix sockets, database included, which excludes the IP layer.</td>
+<td>Control interface as a native application. No API in the core of the code: it is offered by the « API » plugin, off by default. All communications go through Unix sockets, database included, which excludes the IP layer.</td>
 <td><a href="#51-system-overview">§ 5.1</a>, <a href="../spec/#communication-between-components">spec § 2</a></td>
 </tr>
 <tr>
@@ -5696,7 +5696,7 @@ The obligation of connectivity for a licence key or a SaaS service is absolutely
 <tr>
 <td>Extensible by the user</td>
 <td>A radio can have a specific broadcasting infrastructure, notably for the metadata, and commission a developer so that MachinCast connects to it.</td>
-<td>Minimal development stack, hence an interpreted language: Python. <strong>Planned</strong>: a plug-in architecture, with call points; it is not in the code yet.</td>
+<td>Minimal development stack, hence an interpreted language: Python. A plug-in architecture, with call points, exists in the code (<a href="../developpement/plugins/">writing a plugin</a>).</td>
 <td><a href="#112-ease-of-adoption-and-modularity">§ 11.2</a>, <a href="https://github.com/dascritch/machincast/issues?q=is%3Aissue+label%3Aplugin"><code>plugin</code></a> tickets</td>
 </tr>
 <tr>
@@ -5722,38 +5722,37 @@ The obligation of connectivity for a licence key or a SaaS service is absolutely
 <h2 id="5-building-block-view">5. Building block view<a class="headerlink" href="#5-building-block-view" title="Permanent link">&para;</a></h2>
 <h3 id="51-system-overview">5.1 System overview<a class="headerlink" href="#51-system-overview" title="Permanent link">&para;</a></h3>
 <p>« Containers » level of the C4 model: what runs and what keeps the data, on the single on-air PC.</p>
-<pre><code class="language-mermaid">flowchart TB
-    equipe([&quot;Radio team&quot;])
-    admin([&quot;Radio technician&quot;])
+<pre class="mermaid"><code>flowchart TB
+    equipe(["Radio team"])
+    admin(["Radio technician"])
 
-    subgraph poste[&quot;on-air PC&quot;]
-        interface[&quot;Machin_interface&lt;br/&gt;Python, Qt 6&lt;br/&gt;supervision, editing, pre-listen&quot;]
-        wrapper[&quot;Machin and install.sh&lt;br/&gt;bash&lt;br/&gt;entry point, installation&quot;]
-        player[&quot;Machin_player&lt;br/&gt;Python, GStreamer&lt;br/&gt;systemd service: plays the grid&quot;]
-        indexer[&quot;Machin_indexer&lt;br/&gt;Python, GStreamer&lt;br/&gt;checks and indexes the sounds&quot;]
-        outils[&quot;Machin_maintenance-db&lt;br/&gt;Machin_backup-db&lt;br/&gt;Machin_restore-db&lt;br/&gt;Machin_purge&lt;br/&gt;Machin_grant-read&lt;br/&gt;Machin_status&lt;br/&gt;Machin_webserver&quot;]
-        base[(&quot;PostgreSQL&lt;br/&gt;machincast database&quot;)]
-        fichiers[(&quot;Sound files&quot;)]
-        sorties[/&quot;Public page,&lt;br/&gt;CSV, .pls&quot;/]
-        pipewire[&quot;PipeWire of the service&lt;br/&gt;on-air sound card&quot;]
+    subgraph poste["on-air PC"]
+        interface["Machin_interface&lt;br/&gt;Python, Qt 6&lt;br/&gt;supervision, editing, pre-listen"]
+        wrapper["Machin and install.sh&lt;br/&gt;bash&lt;br/&gt;entry point, installation"]
+        player["Machin_player&lt;br/&gt;Python, GStreamer&lt;br/&gt;systemd service: plays the grid"]
+        indexer["Machin_indexer&lt;br/&gt;Python, GStreamer&lt;br/&gt;checks and indexes the sounds"]
+        outils["Machin_maintenance-db&lt;br/&gt;Machin_backup-db&lt;br/&gt;Machin_restore-db&lt;br/&gt;Machin_purge&lt;br/&gt;Machin_grant-read&lt;br/&gt;Machin_status&lt;br/&gt;Machin_webserver"]
+        base[("PostgreSQL&lt;br/&gt;machincast database")]
+        fichiers[("Sound files")]
+        sorties[/"Public page,&lt;br/&gt;CSV, .pls"/]
+        pipewire["PipeWire of the service&lt;br/&gt;on-air sound card"]
     end
 
     equipe --&gt; interface
     admin --&gt; wrapper
-    wrapper --&gt;|&quot;launches&quot;| indexer
-    wrapper --&gt;|&quot;launches&quot;| outils
-    interface --&gt;|&quot;state, control&quot;| player
-    interface --&gt;|&quot;launches&quot;| indexer
-    interface --&gt;|&quot;monitoring&quot;| pipewire
+    wrapper --&gt;|"launches"| indexer
+    wrapper --&gt;|"launches"| outils
+    interface --&gt;|"state, control"| player
+    interface --&gt;|"launches"| indexer
+    interface --&gt;|"monitoring"| pipewire
     interface --&gt; base
     player --&gt; base
     indexer --&gt; base
     outils --&gt; base
-    player --&gt;|&quot;audio&quot;| pipewire
-    player --&gt;|&quot;reads&quot;| fichiers
-    indexer --&gt;|&quot;reads&quot;| fichiers
-    player --&gt;|&quot;writes&quot;| sorties
-</code></pre>
+    player --&gt;|"audio"| pipewire
+    player --&gt;|"reads"| fichiers
+    indexer --&gt;|"reads"| fichiers
+    player --&gt;|"writes"| sorties</code></pre>
 <p>Each binary reads <code>machincast.toml</code> at its launch and reaches the database through a Unix socket, with its own role. The interface follows the player through its state socket and controls it through systemd and polkit; on the command line, <code>Machin player</code> also launches the player, for a trial.</p>
 <table>
 <thead>
@@ -5814,17 +5813,17 @@ The obligation of connectivity for a licence key or a SaaS service is absolutely
 </ul>
 <h3 id="52-level-2">5.2 Level 2<a class="headerlink" href="#52-level-2" title="Permanent link">&para;</a></h3>
 <h4 id="machin_player">Machin_player<a class="headerlink" href="#machin_player" title="Permanent link">&para;</a></h4>
-<pre><code class="language-mermaid">flowchart LR
-    base[(&quot;PostgreSQL&quot;)]
-    grid[&quot;grid&lt;br/&gt;occurrences and priorities&quot;]
-    rundown[&quot;rundown&lt;br/&gt;scheduler: what to play&quot;]
-    broadcast[&quot;broadcast&lt;br/&gt;broadcasting loop, 50 ms&quot;]
-    engine[&quot;engine&lt;br/&gt;GStreamer channels, crossfades&quot;]
-    history[&quot;history, saving&lt;br/&gt;airplay and log&quot;]
-    outputs[&quot;outputs&lt;br/&gt;CSV, .pls, public page&quot;]
-    state[&quot;state&lt;br/&gt;state socket&quot;]
-    carte[&quot;On-air sound card&quot;]
-    interface[&quot;Machin_interface&quot;]
+<pre class="mermaid"><code>flowchart LR
+    base[("PostgreSQL")]
+    grid["grid&lt;br/&gt;occurrences and priorities"]
+    rundown["rundown&lt;br/&gt;scheduler: what to play"]
+    broadcast["broadcast&lt;br/&gt;broadcasting loop, 50 ms"]
+    engine["engine&lt;br/&gt;GStreamer channels, crossfades"]
+    history["history, saving&lt;br/&gt;airplay and log"]
+    outputs["outputs&lt;br/&gt;CSV, .pls, public page"]
+    state["state&lt;br/&gt;state socket"]
+    carte["On-air sound card"]
+    interface["Machin_interface"]
 
     base --&gt; grid
     grid --&gt; rundown
@@ -5835,8 +5834,7 @@ The obligation of connectivity for a licence key or a SaaS service is absolutely
     history --&gt; base
     broadcast --&gt; outputs
     broadcast --&gt; state
-    state &lt;--&gt; interface
-</code></pre>
+    state &lt;--&gt; interface</code></pre>
 <table>
 <thead>
 <tr>
@@ -5958,7 +5956,7 @@ The obligation of connectivity for a licence key or a SaaS service is absolutely
 <p>The interface reuses modules of the player (<code>grid</code>, <code>rundown</code>, <code>fades</code>, <code>simulation</code>) to compute like it does: it is a known dependency, to be moved into a common package (<a href="https://github.com/dascritch/machincast/issues/442">#442</a>).</p>
 <h2 id="6-runtime-view">6. Runtime view<a class="headerlink" href="#6-runtime-view" title="Permanent link">&para;</a></h2>
 <h3 id="61-restart-after-a-power-cut">6.1 Restart after a power cut<a class="headerlink" href="#61-restart-after-a-power-cut" title="Permanent link">&para;</a></h3>
-<pre><code class="language-mermaid">sequenceDiagram
+<pre class="mermaid"><code>sequenceDiagram
     participant systemd
     participant pipewire as PipeWire of the service
     participant player as Machin_player
@@ -5974,8 +5972,7 @@ The obligation of connectivity for a licence key or a SaaS service is absolutely
     player-&gt;&gt;base: reads the grid and the last play of the airplay
     player-&gt;&gt;pipewire: opens the on-air card
     player-&gt;&gt;carte: plays the sound that follows the last one played
-    Note over player: a crash: systemd restarts it after 5 seconds
-</code></pre>
+    Note over player: a crash: systemd restarts it after 5 seconds</code></pre>
 <p>Nothing is kept in memory from one launch to the next: the player finds its place again from the grid, the time and the airplay.</p>
 <h3 id="62-chaining-two-sounds">6.2 Chaining two sounds<a class="headerlink" href="#62-chaining-two-sounds" title="Permanent link">&para;</a></h3>
 <ol>
@@ -6004,21 +6001,20 @@ The obligation of connectivity for a licence key or a SaaS service is absolutely
 <h2 id="7-deployment-view">7. Deployment view<a class="headerlink" href="#7-deployment-view" title="Permanent link">&para;</a></h2>
 <h3 id="71-infrastructure-level-1">7.1 Infrastructure, level 1<a class="headerlink" href="#71-infrastructure-level-1" title="Permanent link">&para;</a></h3>
 <p>A single node: the on-air PC. Nothing is distributed.</p>
-<pre><code class="language-mermaid">flowchart LR
-    subgraph pc[&quot;on-air PC, Ubuntu 26.04 LTS&quot;]
-        machincast[&quot;MachinCast&lt;br/&gt;service and interface&quot;]
-        postgres[(&quot;PostgreSQL 16 or later&quot;)]
-        carte_antenne[&quot;On-air sound card&quot;]
-        carte_ecoute[&quot;Pre-listen sound card&quot;]
+<pre class="mermaid"><code>flowchart LR
+    subgraph pc["on-air PC, Ubuntu 26.04 LTS"]
+        machincast["MachinCast&lt;br/&gt;service and interface"]
+        postgres[("PostgreSQL 16 or later")]
+        carte_antenne["On-air sound card"]
+        carte_ecoute["Pre-listen sound card"]
     end
-    table[&quot;Mixing desk&quot;]
-    casque[&quot;Headphones or control room speakers&quot;]
-    reseau[&quot;Internal network&lt;br/&gt;optional: installation, streams&quot;]
+    table["Mixing desk"]
+    casque["Headphones or control room speakers"]
+    reseau["Internal network&lt;br/&gt;optional: installation, streams"]
 
     carte_antenne --&gt; table
     carte_ecoute --&gt; casque
-    pc -.- reseau
-</code></pre>
+    pc -.- reseau</code></pre>
 <p>Two ways to use the computer:</p>
 <ul>
 <li><strong>on trial</strong>: without the service, <code>Machin player</code> is launched by hand or from the interface, under the account of the user;</li>
@@ -6097,7 +6093,7 @@ The obligation of connectivity for a licence key or a SaaS service is absolutely
 <p>A sound file is never deleted, renamed, moved, replaced or written by MachinCast, whatever the changes to its entry in the database (<a href="https://github.com/dascritch/machincast/issues/96">#96</a>). Deleting a sound or a bank only deletes its entry (<a href="https://github.com/dascritch/machincast/issues/33">#33</a>). Only exception: the move out of a home directory, explicitly accepted at the installation of the service (<a href="https://github.com/dascritch/machincast/issues/381">#381</a>). In the code, every file deletion carries a comment that says why it does not target a sound, and a scenario checks it.</p>
 <h3 id="82-security-and-least-privilege">8.2 Security and least privilege<a class="headerlink" href="#82-security-and-least-privilege" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>No network surface</strong>: no API, no port; PostgreSQL through a Unix socket only. A plugin can send outward, like « push » towards the partners of the station (<a href="https://github.com/dascritch/machincast/issues/123">#123</a>), without listening to anything.</li>
+<li><strong>No network surface by default</strong>: no API, no port as long as the « API » plugin and Machin webserver are not switched on; PostgreSQL through a Unix socket only. A plugin can send outward, like « push » towards the partners of the station (<a href="https://github.com/dascritch/machincast/issues/123">#123</a>), without listening to anything.</li>
 <li><strong>One role per binary</strong>, taken on at connection, without inheritance: a compromised or faulty binary can only write what its trade requires.</li>
 <li><strong>A system account for the service</strong>, distinct from that of the user, which never reads a home directory.</li>
 <li><strong>Never <code>sudo</code> day to day</strong>: polkit allows three verbs on a single unit.</li>
@@ -6127,7 +6123,7 @@ The obligation of connectivity for a licence key or a SaaS service is absolutely
 <p><strong>MachinCast is not an airchecking tool nor a legal recorder.</strong> A legal recorder must be on another system, physically different, in order to guarantee its independence, and which can be sealed or seized during a legal procedure.</p>
 <p><strong>MachinCast is not an editing or DJing tool.</strong> Audacity and Mixxx, for example, do this job very well.</p>
 <p><strong>MachinCast is not a stream server.</strong> It is ideally isolated from the internet, in order to guarantee the control of the broadcast (in France, the radios licensed for terrestrial broadcasting are OIV, operators of vital importance).</p>
-<p><strong>MachinCast cannot be controlled remotely</strong>, precisely for reasons of security by design. It can only be controlled on the computer where it was installed, in order to reduce the number of people involved and the threat model. We keep this possibility for a future plug-in.</p>
+<p><strong>MachinCast cannot be controlled remotely</strong>, precisely for reasons of security by design. It can only be controlled on the computer where it was installed, in order to reduce the number of people involved and the threat model. Only the on-air state can be consulted from the radio's network, read-only, through the API (GET only) and the intranet of the « API » plugin, both off by default (<a href="../spec/#13-intranet-and-api">spec § 13</a>). We keep remote control for a future plug-in.</p>
 <p><strong>MachinCast does not accept an analogue audio source as input.</strong> Mixing is the job of a mixing desk, on which MachinCast takes an input. We keep the possibility for a future plug-in, but it would lose the ease of falling back to a fallback stream in case of an on-air incident.</p>
 <p><strong>MachinCast is not a documentary collection</strong>, a record library, and is not designed to ingest more than 30,000 sound extracts. We do it as load tests, in order to work on the performance of the service.</p>
 <p><strong>MachinCast is not designed to run under Windows.</strong> Reliability, predictability and simplicity of maintenance come first.</p>
@@ -6290,7 +6286,7 @@ The obligation of connectivity for a licence key or a SaaS service is absolutely
 <tr>
 <td>Security</td>
 <td>A computer of the internal network scans the on-air PC.</td>
-<td>No port opened by MachinCast.</td>
+<td>No port opened by MachinCast by default; Machin webserver, if switched on, listens in TLS only (<a href="../administration/securite/">security</a>).</td>
 </tr>
 </tbody>
 </table>

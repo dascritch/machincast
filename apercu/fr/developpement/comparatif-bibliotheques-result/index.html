@@ -4329,28 +4329,28 @@
 </ul>
 <hr />
 <h2 id="3-exemple-dapplication-cible-dans-machincast">3. Exemple d'application cible dans MachinCast<a class="headerlink" href="#3-exemple-dapplication-cible-dans-machincast" title="Permanent link">&para;</a></h2>
-<pre><code class="language-python">from result import Err, Ok, Result
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">result</span><span class="w"> </span><span class="kn">import</span> <span class="n">Err</span><span class="p">,</span> <span class="n">Ok</span><span class="p">,</span> <span class="n">Result</span>
 
 
-# Domaine : validation explicite sans exception
-def valider_evenement(donnees: EvenementSaisie) -&gt; Result[EvenementValide, ErreurValidation]:
-    if not donnees.nom_interne:
-        return Err(ErreurValidation(champ=&quot;nom_interne&quot;, message=&quot;Le nom interne est obligatoire.&quot;))
-    if donnees.fin &lt;= donnees.debut:
-        return Err(ErreurValidation(champ=&quot;fin&quot;, message=&quot;La fin doit suivre le début.&quot;))
-    return Ok(EvenementValide.depuis_saisie(donnees))
+<span class="c1"># Domaine : validation explicite sans exception</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">valider_evenement</span><span class="p">(</span><span class="n">donnees</span><span class="p">:</span> <span class="n">EvenementSaisie</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Result</span><span class="p">[</span><span class="n">EvenementValide</span><span class="p">,</span> <span class="n">ErreurValidation</span><span class="p">]:</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">donnees</span><span class="o">.</span><span class="n">nom_interne</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">Err</span><span class="p">(</span><span class="n">ErreurValidation</span><span class="p">(</span><span class="n">champ</span><span class="o">=</span><span class="s2">"nom_interne"</span><span class="p">,</span> <span class="n">message</span><span class="o">=</span><span class="s2">"Le nom interne est obligatoire."</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">donnees</span><span class="o">.</span><span class="n">fin</span> <span class="o">&lt;=</span> <span class="n">donnees</span><span class="o">.</span><span class="n">debut</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">Err</span><span class="p">(</span><span class="n">ErreurValidation</span><span class="p">(</span><span class="n">champ</span><span class="o">=</span><span class="s2">"fin"</span><span class="p">,</span> <span class="n">message</span><span class="o">=</span><span class="s2">"La fin doit suivre le début."</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">Ok</span><span class="p">(</span><span class="n">EvenementValide</span><span class="o">.</span><span class="n">depuis_saisie</span><span class="p">(</span><span class="n">donnees</span><span class="p">))</span>
 
 
-# Interface Qt : consommation via filtrage par motif
-def enregistrer_fiche(self) -&gt; None:
-    match valider_evenement(self.lire_formulaire()):
-        case Ok(evenement):
-            self.depot.enregistrer(evenement)
-            self.fermer_onglet()
-        case Err(erreur):
-            self.mettre_en_evidence(erreur.champ)
-            self.afficher_message(erreur.message)
-</code></pre>
+<span class="c1"># Interface Qt : consommation via filtrage par motif</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">enregistrer_fiche</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">match</span> <span class="n">valider_evenement</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">lire_formulaire</span><span class="p">()):</span>
+        <span class="k">case</span> <span class="n">Ok</span><span class="p">(</span><span class="n">evenement</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">depot</span><span class="o">.</span><span class="n">enregistrer</span><span class="p">(</span><span class="n">evenement</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">fermer_onglet</span><span class="p">()</span>
+        <span class="k">case</span> <span class="n">Err</span><span class="p">(</span><span class="n">erreur</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">mettre_en_evidence</span><span class="p">(</span><span class="n">erreur</span><span class="o">.</span><span class="n">champ</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">afficher_message</span><span class="p">(</span><span class="n">erreur</span><span class="o">.</span><span class="n">message</span><span class="p">)</span>
+</code></pre></div>
 
 
 

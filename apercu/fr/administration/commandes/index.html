@@ -4416,10 +4416,10 @@
 </ul>
 <h2 id="lancer-les-programmes-machin">Lancer les programmes : Machin<a class="headerlink" href="#lancer-les-programmes-machin" title="Permanent link">&para;</a></h2>
 <p>Tous les programmes de MachinCast se lancent par une seule commande, <code>Machin</code>, installée par <code>install.sh</code> pour tout le système. Elle s'utilise depuis n'importe quel répertoire, sans activer d'environnement Python.</p>
-<pre><code class="language-bash">Machin indexer                     # lance Machin_indexer
-Machin indexer --full-audit     # les options qui suivent le programme lui sont transmises
-Machin --help                         # aide complète
-</code></pre>
+<div class="highlight"><pre><span></span><code>Machin<span class="w"> </span>indexer<span class="w">                     </span><span class="c1"># lance Machin_indexer</span>
+Machin<span class="w"> </span>indexer<span class="w"> </span>--full-audit<span class="w">     </span><span class="c1"># les options qui suivent le programme lui sont transmises</span>
+Machin<span class="w"> </span>--help<span class="w">                         </span><span class="c1"># aide complète</span>
+</code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4547,9 +4547,9 @@ Machin --help                         # aide complète
 <li><strong>Optimisation</strong> : <code>VACUUM (ANALYZE)</code> récupère la place des lignes effacées et met à jour les statistiques qui guident PostgreSQL. La diffusion peut continuer pendant ce temps.</li>
 </ol>
 <p>Le compte qui la lance doit être celui de MachinCast, propriétaire de la base : il n'a besoin d'aucun droit particulier sur le serveur. Elle se lance aussi depuis l'interface, menu <strong>Maintenance → Maintenance de la base de données…</strong>. L'interface demande d'abord confirmation, en donnant le répertoire où la sauvegarde sera enregistrée (le répertoire des sauvegardes de sa configuration), que le bouton « Choisir l'emplacement… » permet de changer. Elle l'ouvre ensuite dans une fenêtre de terminal, avec la configuration de l'interface et ce répertoire (<code>--backups</code>) ; la fenêtre reste ouverte à la fin, jusqu'à ce qu'on la ferme.</p>
-<pre><code class="language-bash">Machin maintenance-db
-Machin maintenance-db --backups /srv/sauvegardes/machincast
-</code></pre>
+<div class="highlight"><pre><span></span><code>Machin<span class="w"> </span>maintenance-db
+Machin<span class="w"> </span>maintenance-db<span class="w"> </span>--backups<span class="w"> </span>/srv/sauvegardes/machincast
+</code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4570,19 +4570,19 @@ Machin maintenance-db --backups /srv/sauvegardes/machincast
 </table>
 <p>Elle se termine par <code>maintenance terminée</code> (code 0), ou par <code>maintenance terminée, avec des anomalies</code> (code 1) quand un rôle manque. Une base injoignable, une sauvegarde impossible ou un schéma impossible à mettre à jour donnent aussi le code 1.</p>
 <p><strong>Restaurer une sauvegarde.</strong> Elle est faite par le <code>pg_dump</code> de la version du serveur, <code>/usr/lib/postgresql/&lt;version&gt;/bin/pg_dump</code> (<a href="https://github.com/dascritch/machincast/issues/384">#384</a>), sinon par celui du <code>PATH</code> : le <code>pg_dump</code> du <code>PATH</code> est le plus récent installé, et sa sauvegarde ne se rejouerait pas sur un serveur plus ancien. Sur un poste neuf, <code>./install.sh</code> propose de la réimporter dans la base qu'il crée ; à la main, <code>Machin restore-db</code> (<a href="#export-et-réimportation-de-la-base--machin-backup-db-machin-restore-db">Export et réimportation</a>). Pour seulement la consulter, elle se rejoue avec <code>psql</code>, dans une base neuve, pour comparer avant de remplacer quoi que ce soit :</p>
-<pre><code class="language-bash">sudo -u postgres createdb --owner=&quot;$(id -un)&quot; machincast_restauree
-psql --dbname=machincast_restauree --single-transaction --set=ON_ERROR_STOP=1 --file=$HOME/machincast-2026-10-22T08-30-00.sql
-</code></pre>
+<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>-u<span class="w"> </span>postgres<span class="w"> </span>createdb<span class="w"> </span>--owner<span class="o">=</span><span class="s2">"</span><span class="k">$(</span>id<span class="w"> </span>-un<span class="k">)</span><span class="s2">"</span><span class="w"> </span>machincast_restauree
+psql<span class="w"> </span>--dbname<span class="o">=</span>machincast_restauree<span class="w"> </span>--single-transaction<span class="w"> </span>--set<span class="o">=</span><span class="nv">ON_ERROR_STOP</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>--file<span class="o">=</span><span class="nv">$HOME</span>/machincast-2026-10-22T08-30-00.sql
+</code></pre></div>
 <h2 id="export-et-reimportation-de-la-base-machin-backup-db-machin-restore-db">Export et réimportation de la base : Machin backup-db, Machin restore-db<a class="headerlink" href="#export-et-reimportation-de-la-base-machin-backup-db-machin-restore-db" title="Permanent link">&para;</a></h2>
 <p>Pour repartir vite après une panne, sur ce poste ou sur un autre (<a href="https://github.com/dascritch/machincast/issues/347">#347</a>) :</p>
 <ol>
 <li><strong>Exporter</strong> : <code>Machin backup-db</code> sauvegarde la base de production, comme la première étape de la maintenance, sans rien modifier d'autre : <code>pg_dump</code> de la version du serveur, en SQL texte, dans un nouveau fichier daté, <code>&lt;base&gt;-&lt;AAAA-MM-JJTHH-MM-SS&gt;.sql</code>, du répertoire des sauvegardes (<code>backup.directory</code>, le répertoire personnel du compte par défaut ; <code>--backups REPERTOIRE</code> pour un autre). L'interface le lance aussi, sans terminal, menu <strong>Maintenance → Exporter la base…</strong> ; la barre d'état dit où la sauvegarde est enregistrée, ou pourquoi elle n'a pas pu l'être. Le répertoire se règle dans <strong>Fichier → Paramètres du service…</strong>, page <strong>Sauvegarde</strong>, qui copie aussi <code>machincast.toml</code>, sous un nom daté, là où on le choisit, comme une clé USB.</li>
 <li><strong>Réimporter</strong> : sur le poste neuf, <code>./install.sh</code> crée la base de production, puis propose de réimporter une sauvegarde (<a href="https://github.com/dascritch/machincast/blob/preprod/INSTALL.fr.md#réimporter-une-sauvegarde">Réimporter une sauvegarde</a>). À la main, sur une base vide :</li>
 </ol>
-<pre><code class="language-bash">Machin backup-db
-Machin backup-db --backups /media/cle/radio
-Machin restore-db /media/cle/radio/machincast-2026-11-17T10-00-00.sql
-</code></pre>
+<div class="highlight"><pre><span></span><code>Machin<span class="w"> </span>backup-db
+Machin<span class="w"> </span>backup-db<span class="w"> </span>--backups<span class="w"> </span>/media/cle/radio
+Machin<span class="w"> </span>restore-db<span class="w"> </span>/media/cle/radio/machincast-2026-11-17T10-00-00.sql
+</code></pre></div>
 <p><code>Machin restore-db FICHIER</code> vérifie d'abord la sauvegarde, et refuse :</p>
 <ul>
 <li>un fichier introuvable, ou qui n'est pas une sauvegarde de MachinCast : les tables de MachinCast et le registre de ses migrations manquent à son script (une ancienne sauvegarde <code>.dump</code>, au format personnalisé de PostgreSQL, n'est plus lue) ;</li>
@@ -4600,11 +4600,11 @@ Machin restore-db /media/cle/radio/machincast-2026-11-17T10-00-00.sql
 <li>les <a href="../../utilisateur/grille/#calendrier">sessions sautées</a> d'avant cette limite (<a href="https://github.com/dascritch/machincast/issues/273">#273</a>), qui ne servent plus à rien ; le bilan ne les compte pas.</li>
 </ul>
 <p>Les passages plus récents d'un sonore effacé gardent son emplacement, son artiste et son titre, recopiés lors du passage. <strong>Seules des lignes de la base sont effacées</strong> : aucun fichier sonore, aucun répertoire (<a href="../configuration/#les-fichiers-sonores-ne-sont-jamais-modifiés">Les fichiers sonores ne sont jamais modifiés</a>). Un fichier toujours présent dans le répertoire d'une banque est de nouveau indexé, comme un nouveau sonore. Tout s'efface en une seule fois, ou rien : une erreur laisse la base telle quelle.</p>
-<pre><code class="language-bash">Machin purge
-</code></pre>
+<div class="highlight"><pre><span></span><code>Machin<span class="w"> </span>purge
+</code></pre></div>
 <p>Elle dit, et écrit dans le log de la base, ligne <code>purge</code>, ce qu'elle a effacé, par exemple :</p>
-<pre><code class="language-text">2026-12-20T12:00:03+01:00 purge de la base machincast, au-delà de 60 jours (avant le 21/10/2026 12:00) : 412 passages de l'airplay, 37 lignes du log, 2 sonores, 1 banque, 0 séquence, 1 événement effacés
-</code></pre>
+<div class="highlight"><pre><span></span><code>2026-12-20T12:00:03+01:00 purge de la base machincast, au-delà de 60 jours (avant le 21/10/2026 12:00) : 412 passages de l'airplay, 37 lignes du log, 2 sonores, 1 banque, 0 séquence, 1 événement effacés
+</code></pre></div>
 <p>Code 0 quand la purge est faite ; 1 si la base est injoignable, ou sur une erreur de la base : rien n'est alors effacé. Comme la maintenance, elle se lance avec le compte de MachinCast, propriétaire de la base, qui efface sans endosser de rôle.</p>
 <p><strong>La durée</strong> se règle dans <code>machincast.toml</code> (<a href="../configuration/#durée-de-péremption">Configuration</a>), ou dans l'interface, <strong>Fichier → Préférences de l'interface…</strong>, page <strong>Base</strong>. <strong>Avec le service de diffusion</strong> (<code>./install.sh --service</code>), un minuteur systemd la lance chaque jour à l'heure de <code>schedule.daily</code>, 10:00 par défaut, réglable dans <strong>Fichier → Paramètres du service…</strong>, page <strong>Tâches</strong>, puis l'audit complet (<a href="https://github.com/dascritch/machincast/blob/preprod/INSTALL.fr.md#service-de-diffusion">Service de diffusion</a>, <a href="https://github.com/dascritch/machincast/issues/455">#455</a>) ; ses messages se lisent par <code>journalctl --unit=machincast-tasks.service</code>. Sans service, ou avec <code>--no-timers</code>, elle se lance à la main.</p>
 <h2 id="taches-regulieres-machin-tasks">Tâches régulières : Machin tasks<a class="headerlink" href="#taches-regulieres-machin-tasks" title="Permanent link">&para;</a></h2>
@@ -4616,22 +4616,22 @@ Machin restore-db /media/cle/radio/machincast-2026-11-17T10-00-00.sql
 <p>Code 0 quand rien n'était dû, ou que tout ce qui l'était a réussi : un audit complet déjà en cours, lancé depuis l'interface, n'est pas un échec ; sinon, celui de la première tâche en échec, qui arrête la tâche quotidienne (une purge en échec n'est pas suivie de l'audit) ; 127 sans le venv de MachinCast. Ses messages se lisent par <code>journalctl --unit=machincast-tasks.service</code>.</p>
 <h2 id="lecture-par-le-service-de-diffusion-machin-grant-read">Lecture par le service de diffusion : Machin grant-read<a class="headerlink" href="#lecture-par-le-service-de-diffusion-machin-grant-read" title="Permanent link">&para;</a></h2>
 <p>Le service de diffusion tourne sous son propre compte, <code>machincast</code> (<a href="https://github.com/dascritch/machincast/issues/381">#381</a>, <a href="https://github.com/dascritch/machincast/blob/preprod/INSTALL.fr.md#service-de-diffusion">Service de diffusion</a>) : il ne lit les sonores que si les droits du poste le lui permettent. Il ne lit <strong>jamais</strong> un répertoire personnel, et MachinCast ne change jamais les droits d'un répertoire personnel, ni d'une arborescence du système (<code>/etc</code>, <code>/bin</code>, <code>/sbin</code>, <code>/usr</code>, <code>/boot</code>, <code>/media</code>, <code>/mnt</code>…) : les sonores se déposent dans <code>/home/machincast</code>, qu'il lit déjà. Une discothèque peut aussi être sous <code>/home/machincast</code>, <code>/opt</code>, <code>/srv</code> ou <code>/var</code>, à condition que leur racine se traverse déjà : <code>Machin grant-read</code> ne la change jamais, ni les répertoires du système de <code>/var</code> (<code>lib</code>, <code>log</code>, <code>cache</code>, <code>spool</code>…). Pour ces répertoires, et tout autre hors des arborescences sensibles, <code>Machin grant-read</code> lui en donne la lecture :</p>
-<pre><code class="language-bash">Machin grant-read                          # les répertoires des banques et les fichiers ajoutés de la base de production
-Machin grant-read /data/sonores/jingles    # seulement ces chemins
-</code></pre>
+<div class="highlight"><pre><span></span><code>Machin<span class="w"> </span>grant-read<span class="w">                          </span><span class="c1"># les répertoires des banques et les fichiers ajoutés de la base de production</span>
+Machin<span class="w"> </span>grant-read<span class="w"> </span>/data/sonores/jingles<span class="w">    </span><span class="c1"># seulement ces chemins</span>
+</code></pre></div>
 <p>Pour chaque chemin, il donne au compte <code>machincast</code>, par des ACL (<code>setfacl</code>, paquet <code>acl</code>) :</p>
 <ul>
 <li>la <strong>traversée</strong> (<code>x</code>) des répertoires parents qui en manquent, sans le droit d'en lister le contenu ;</li>
 <li>la <strong>lecture</strong> (<code>r</code>, et <code>x</code> des répertoires) du chemin, de tout ce qu'il contient, et, par l'ACL par défaut d'un répertoire, des fichiers qui s'y ajouteront.</li>
 </ul>
 <p>Rien d'autre ne change : ni le propriétaire, ni les droits de son groupe ou des autres, ni le contenu ou la date d'aucun fichier (<a href="../configuration/#les-fichiers-sonores-ne-sont-jamais-modifiés">Les fichiers sonores ne sont jamais modifiés</a>). <code>ls -l</code> montre alors un <code>+</code> après les droits, et <code>getfacl</code> les détaille. Un chemin déjà lisible est seulement annoncé. Un changement qui toucherait une arborescence sensible est <strong>refusé</strong>, et rien n'est changé :</p>
-<pre><code class="language-text">/home/radio/sons : refusé, il est dans /home/radio, où MachinCast ne change jamais aucun droit
+<div class="highlight"><pre><span></span><code>/home/radio/sons : refusé, il est dans /home/radio, où MachinCast ne change jamais aucun droit
 déposer les sonores dans /home/machincast, que le service de diffusion lit
-</code></pre>
+</code></pre></div>
 <p><code>setfacl</code> ne change que ce qui appartient au compte qui le lance. Un répertoire d'un autre compte est signalé, avec la commande qu'un administrateur lance, par exemple :</p>
-<pre><code class="language-text">/data/partage : machincast ne peut pas le traverser, et il appartient à un autre compte
+<div class="highlight"><pre><span></span><code>/data/partage : machincast ne peut pas le traverser, et il appartient à un autre compte
 un administrateur peut lancer : sudo setfacl --modify=u:machincast:x /data/partage
-</code></pre>
+</code></pre></div>
 <p>Code 0 quand le service lit tout ; 1 sinon, ou sans compte <code>machincast</code> : le service n'est pas installé, et <code>Machin player</code> lit avec le compte qui le lance. Depuis l'interface, <strong>Maintenance → Donner les droits de lecture des fichiers sonores au service de diffusion…</strong> le lance dans un terminal, sur la base de l'interface ; l'ajout d'un répertoire à une banque, ou de fichiers, accepte toujours ce que le service lit déjà, refuse ce qu'il ne lit pas dans un répertoire personnel, vérifie que le service lit les autres, et propose sinon de les lui faire lire. Pendant la diffusion, un fichier que le service ne lit pas n'est pas joué : le log de la base le dit en alerte, <code>fichier illisible</code>, avec son chemin.</p>
 <h2 id="etat-de-la-station-machin-status">État de la station : Machin status<a class="headerlink" href="#etat-de-la-station-machin-status" title="Permanent link">&para;</a></h2>
 <p><code>Machin status</code> (<a href="https://github.com/dascritch/machincast/issues/518">#518</a>) répond par une ligne sur la sortie standard, pour un script, une barre d'état ou une supervision. Il ne fait que lire : la configuration, les programmes en cours et la grille de la base de production.</p>
@@ -4677,8 +4677,8 @@ un administrateur peut lancer : sudo setfacl --modify=u:machincast:x /data/parta
 </tbody>
 </table>
 <p>Un fil musical permanent n'a ni début ni fin : <code>Machin status event</code> donne l'heure où il a pris l'antenne, à la fin de l'événement d'avant, et celle où il sera interrompu, au début du suivant, par exemple <code>10:00 → 12:00 : Fil musical</code>. Ces heures se cherchent dans la semaine d'avant et la semaine d'après ; <code>--:--</code> dit celle qui n'y est pas. Les événements sont ceux de la grille : une session sautée l'est aussi ici, mais un événement avancé ou terminé à la main depuis l'antenne, que seul Machin player connaît, ne l'est pas. Un appel incorrect, comme <code>Machin status event --soon</code>, rend le code 2.</p>
-<pre><code class="language-bash">Machin status &amp;&amp; echo &quot;à l'antenne : $(Machin status event)&quot;
-</code></pre>
+<div class="highlight"><pre><span></span><code>Machin<span class="w"> </span>status<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"à l'antenne : </span><span class="k">$(</span>Machin<span class="w"> </span>status<span class="w"> </span>event<span class="k">)</span><span class="s2">"</span>
+</code></pre></div>
 <h2 id="serveur-intranet-machin-webserver">Serveur intranet : Machin webserver<a class="headerlink" href="#serveur-intranet-machin-webserver" title="Permanent link">&para;</a></h2>
 <p><code>Machin webserver</code> (<a href="https://github.com/dascritch/machincast/issues/538">#538</a>) sert l'intranet et son API aux autres postes du réseau, <strong>en HTTPS seulement</strong>. Il est <strong>éteint par défaut</strong> : tant que la section <code>[intranet]</code> de <code>machincast.toml</code> n'a pas <code>enabled = true</code>, il refuse de démarrer et le dit, code 4. Le plus simple est de l'allumer dans l'interface, <strong>Fichier → Paramètres du service…</strong>, page <strong>Intranet</strong>, qui donne aussi le port, le délai pour valider une connexion au pupitre, et l'adresse à donner aux autres postes.</p>
 <ul>
@@ -4714,8 +4714,8 @@ un administrateur peut lancer : sudo setfacl --modify=u:machincast:x /data/parta
 <h2 id="suivre-le-journal-machin-logs">Suivre le journal : Machin logs<a class="headerlink" href="#suivre-le-journal-machin-logs" title="Permanent link">&para;</a></h2>
 <p>Chaque programme écrit aussi ses messages dans son fichier de <code>/var/log/machincast/</code>, <code>Machin_player.log</code>, <code>Machin_indexer.log</code>, <code>Machin_interface.log</code>…, chaque ligne précédée de son heure et de son niveau, <code>INFO</code>, <code>WARNING</code> ou <code>ERROR</code> (<a href="https://github.com/dascritch/machincast/issues/381">#381</a>). Une erreur imprévue, comme une page de l'intranet qui répond 500, garde son traceback sous sa ligne, sur la sortie d'erreur comme dans ce fichier, et donc dans <code>journalctl</code> pour un service (<a href="https://github.com/dascritch/machincast/issues/574">#574</a>). <code>install.sh</code> crée ce répertoire, au groupe <code>machincast</code>, que partagent le compte du service de diffusion et le vôtre : chacun lit ce que l'autre y écrit. <code>logrotate</code> fait tourner ces fichiers chaque semaine.</p>
 <p><code>Machin logs</code> suit en direct le journal du service de diffusion, <code>machincast.service</code>. Les options qui suivent sont transmises à <code>journalctl</code>, par exemple :</p>
-<pre><code class="language-bash">Machin logs --since &quot;1 hour ago&quot; --priority=warning
-</code></pre>
+<div class="highlight"><pre><span></span><code>Machin<span class="w"> </span>logs<span class="w"> </span>--since<span class="w"> </span><span class="s2">"1 hour ago"</span><span class="w"> </span>--priority<span class="o">=</span>warning
+</code></pre></div>
 <p>Lire ce journal demande d'appartenir au groupe <code>systemd-journal</code>, ce que fait <code>install.sh</code>, effectif après le redémarrage du poste. Tant que le service de diffusion n'est pas installé (<a href="https://github.com/dascritch/machincast/issues/22">#22</a>, <a href="https://github.com/dascritch/machincast/blob/preprod/INSTALL.fr.md#service-de-diffusion">Service de diffusion</a>), le journal est vide : <code>Machin player</code>, lancé à la main, écrit dans son terminal. <code>Ctrl-C</code> arrête le suivi.</p>
 <h2 id="messages-et-codes-de-sortie">Messages et codes de sortie<a class="headerlink" href="#messages-et-codes-de-sortie" title="Permanent link">&para;</a></h2>
 <p>Chaque message commence par son heure, en ISO 8601, à la seconde, avec le décalage horaire du poste, par exemple <code>2026-10-23T07:55:19+02:00 à l'antenne : Frédéric Galliano – Multiples Un (Fil musical)</code> (<a href="https://github.com/dascritch/machincast/issues/253">#253</a>) ; elle remplace le nom du programme, qui le précédait. Le journal du service (<code>Machin logs</code>) ajoute sa propre heure devant. Les informations, comme le bilan d'une indexation, vont sur la sortie standard ; les anomalies et les erreurs, sur la sortie d'erreur. Un script peut ainsi garder les unes et les autres séparément.</p>
@@ -4752,9 +4752,9 @@ un administrateur peut lancer : sudo setfacl --modify=u:machincast:x /data/parta
 <p>Les messages d'erreur courants et leur solution sont dans le tableau <a href="https://github.com/dascritch/machincast/blob/preprod/INSTALL.fr.md#en-cas-de-problème">En cas de problème</a> d'<code>INSTALL.md</code>.</p>
 <h2 id="demarrages-et-fins-dans-le-log">Démarrages et fins dans le log<a class="headerlink" href="#demarrages-et-fins-dans-le-log" title="Permanent link">&para;</a></h2>
 <p><code>Machin player</code>, <code>Machin indexer</code>, <code>Machin maintenance-db</code> et <code>Machin purge</code> notent chacun de leurs lancements dans leur journal et dans le log de la base, que l'interface montre (<a href="https://github.com/dascritch/machincast/issues/341">#341</a>, <a href="https://github.com/dascritch/machincast/issues/342">#342</a> pour <code>Machin player</code>, hors simulation). Une fausse manœuvre ou un plantage s'y retrouve, avec l'heure :</p>
-<pre><code class="language-text">2026-11-04T03:00:02+01:00 démarrage : Machin_indexer 0.9.4, pid 4812 : --full-audit
+<div class="highlight"><pre><span></span><code>2026-11-04T03:00:02+01:00 démarrage : Machin_indexer 0.9.4, pid 4812 : --full-audit
 2026-11-04T03:12:47+01:00 fin : Machin_indexer, pid 4812 : code de sortie 0
-</code></pre>
+</code></pre></div>
 <ul>
 <li><strong>Le démarrage</strong>, nature <code>démarrage</code>, au niveau information : le programme, sa version, son numéro de processus (pid) et ses options.</li>
 <li><strong>La fin</strong>, nature <code>fin</code> : le même pid, et le <a href="#messages-et-codes-de-sortie">code de sortie</a>. Elle est au niveau information pour le code 0, en <strong>incident</strong> pour tout autre code, comme le 2 d'une option refusée, et se lit alors dans l'onglet <strong>Incidents</strong> de l'interface.</li>

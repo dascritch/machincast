@@ -4294,9 +4294,10 @@
 <li>Each feature starts from a GitHub Issues ticket, on a branch taken from <code>preprod</code> (<a href="#branches">Branches</a>).</li>
 <li>
 <p>If no ticket exists, <strong>do not create it alone</strong>: propose a title and a description in the user story format, then wait for the ticket to be created together.</p>
-<p><code>En tant que &lt;rôle&gt;,
+<div class="highlight"><pre><span></span><code>En tant que &lt;rôle&gt;,
 je veux que &lt;comportement&gt;,
-afin que &lt;bénéfice&gt;.</code></p>
+afin que &lt;bénéfice&gt;.
+</code></pre></div>
 </li>
 <li>
 <p>Write the BDD scenario first (see <a href="../tests/">tests.md</a>), see it fail, then implement (TDD).</p>
@@ -4395,11 +4396,11 @@ A scenario of <a href="https://github.com/dascritch/machincast/blob/preprod/test
 <h2 id="commit-messages">Commit messages<a class="headerlink" href="#commit-messages" title="Permanent link">&para;</a></h2>
 <p>Conventional Commits format.
 Under the first line, after an empty line: the URL of the ticket, then on the next line the title of the ticket.</p>
-<pre><code>feat(lecture): bascule immédiate sur un événement prioritaire
+<div class="highlight"><pre><span></span><code>feat(lecture): bascule immédiate sur un événement prioritaire
 
 https://github.com/dascritch/machincast/issues/123
 Bascule sur un événement de priorité supérieure
-</code></pre>
+</code></pre></div>
 <p>Usual scopes: <code>lecture</code>, <code>indexation</code>, <code>interface</code>, <code>wrapper</code>, <code>db</code>, <code>install</code>, <code>doc</code>.</p>
 <h2 id="fixes-to-an-open-pr">Fixes to an open PR<a class="headerlink" href="#fixes-to-an-open-pr" title="Permanent link">&para;</a></h2>
 <p>A fix to an open PR, asked for in review or found afterwards, is a <strong>new commit</strong> (<a href="https://github.com/dascritch/machincast/issues/131">#131</a>).
@@ -4411,11 +4412,11 @@ The reviewer thus sees what changed since their last review.</p>
 <li>The message follows the format above, linked to the same ticket, with the fitting type: <code>fix</code> for a defect, <code>refactor</code>, <code>test</code> or <code>docs</code> for the rest.
     For example:</li>
 </ul>
-<pre><code>fix(interface): le dépôt d'un fichier sonore n'est accepté que comme une copie
+<div class="highlight"><pre><span></span><code>fix(interface): le dépôt d'un fichier sonore n'est accepté que comme une copie
 
 https://github.com/dascritch/machincast/issues/31
 Écran de détails d'une banque
-</code></pre>
+</code></pre></div>
 <h2 id="code-style">Code style<a class="headerlink" href="#code-style" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Python for the whole project, strictly typed: <code>mypy --strict</code> must pass.</li>

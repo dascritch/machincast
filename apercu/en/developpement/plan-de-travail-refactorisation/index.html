@@ -4370,7 +4370,7 @@
 <tr>
 <td>0</td>
 <td>Separate the tests playable in CI</td>
-<td>to open</td>
+<td>no ticket</td>
 <td>nothing</td>
 <td>Merged, <a href="https://github.com/dascritch/machincast/pull/833">PR #833</a></td>
 </tr>
@@ -4407,7 +4407,7 @@
 <td>First Qt path decoupled from the business</td>
 <td><a href="https://github.com/dascritch/machincast/issues/775">#775</a></td>
 <td><a href="https://github.com/dascritch/machincast/issues/773">#773</a></td>
-<td>Working file, draft <a href="https://github.com/dascritch/machincast/pull/838">PR #838</a></td>
+<td>Merged, <a href="https://github.com/dascritch/machincast/pull/838">PR #838</a>; the ticket stays open</td>
 </tr>
 <tr>
 <td>6</td>
@@ -4426,7 +4426,7 @@
 </tbody>
 </table>
 <p>Each slice starts from <code>preprod</code> and comes back to it through a PR, checked by the CI.
-Slices 0 and 2 are merged: the following PRs start from <code>preprod</code>.
+Slices 0, 2 and 5 are merged, slice 3 in part: the following PRs start from <code>preprod</code>.
 The full suite does not play as long as the refactoring is not finished; each slice is checked by <code>tests/integration_ci/</code> and its targeted scenarios.
 Each slice moves into <code>tests/integration_ci/</code> the scenarios that no longer need the database once its port is set; the others stay in the full suite, which has PostgreSQL.
 No PostgreSQL service enters the jobs of the PRs: only the contract suite touches a real PostgreSQL, through Testcontainers.</p>
@@ -4483,7 +4483,6 @@ The <a href="../plugins-et-ports/">report on plugins and ports</a> analyses it a
 </ul>
 <h2 id="points-to-settle">Points to settle<a class="headerlink" href="#points-to-settle" title="Permanent link">&para;</a></h2>
 <ol>
-<li><strong>Ticket of slice 0.</strong> It does not have one yet.</li>
 <li><strong><code>result</code> library.</strong> The <a href="../comparatif-bibliotheques-result/">comparison</a> retains it. <a href="https://github.com/dascritch/machincast/issues/775">#775</a> starts with a native union, and the repository of <code>result</code> is archived. The ticket prevails as long as the comparison is not reviewed.</li>
 </ol>
 <h2 id="outside-this-wave">Outside this wave<a class="headerlink" href="#outside-this-wave" title="Permanent link">&para;</a></h2>

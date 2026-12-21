@@ -4370,7 +4370,7 @@
 <tr>
 <td>0</td>
 <td>Séparer les tests jouables en CI</td>
-<td>à ouvrir</td>
+<td>sans ticket</td>
 <td>rien</td>
 <td>Fusionnée, <a href="https://github.com/dascritch/machincast/pull/833">PR #833</a></td>
 </tr>
@@ -4407,7 +4407,7 @@
 <td>Premier parcours Qt découplé du métier</td>
 <td><a href="https://github.com/dascritch/machincast/issues/775">#775</a></td>
 <td><a href="https://github.com/dascritch/machincast/issues/773">#773</a></td>
-<td>Fichier de travail, brouillon <a href="https://github.com/dascritch/machincast/pull/838">PR #838</a></td>
+<td>Fusionnée, <a href="https://github.com/dascritch/machincast/pull/838">PR #838</a> ; le ticket reste ouvert</td>
 </tr>
 <tr>
 <td>6</td>
@@ -4426,7 +4426,7 @@
 </tbody>
 </table>
 <p>Chaque tranche part de <code>preprod</code> et y revient par une PR, vérifiée par la CI.
-Les tranches 0 et 2 sont fusionnées : les PR suivantes partent de <code>preprod</code>.
+Les tranches 0, 2 et 5 sont fusionnées, la 3 en partie : les PR suivantes partent de <code>preprod</code>.
 La suite complète ne joue pas tant que la refactorisation n'est pas finie ; chaque tranche se vérifie par <code>tests/integration_ci/</code> et ses scénarios ciblés.
 Chaque tranche déplace dans <code>tests/integration_ci/</code> les scénarios qui n'ont plus besoin de la base une fois son port posé ; les autres restent dans la suite complète, qui a PostgreSQL.
 Aucun service PostgreSQL n'entre dans les jobs des PR : seule la suite de contrat touche un vrai PostgreSQL, par Testcontainers.</p>
@@ -4483,7 +4483,6 @@ Le <a href="../plugins-et-ports/">rapport sur les plugins et les ports</a> en fa
 </ul>
 <h2 id="points-a-trancher">Points à trancher<a class="headerlink" href="#points-a-trancher" title="Permanent link">&para;</a></h2>
 <ol>
-<li><strong>Ticket de la tranche 0.</strong> Elle n'en a pas encore.</li>
 <li><strong>Bibliothèque <code>result</code>.</strong> Le <a href="../comparatif-bibliotheques-result/">comparatif</a> la retient. <a href="https://github.com/dascritch/machincast/issues/775">#775</a> commence par une union native, et le dépôt de <code>result</code> est archivé. Le ticket prime tant que le comparatif n'est pas revu.</li>
 </ol>
 <h2 id="hors-de-cette-vague">Hors de cette vague<a class="headerlink" href="#hors-de-cette-vague" title="Permanent link">&para;</a></h2>

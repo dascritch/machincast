@@ -4281,20 +4281,20 @@ Les modules posés directement dans <code>machincast/</code> n'ont pas de couche
 </ul>
 <p>Le commentaire met en <strong>gras</strong> une couche dont D dépasse 0.3 : elle est stable et concrète, ou instable et abstraite.</p>
 <h2 id="le-lancer-a-la-main">Le lancer à la main<a class="headerlink" href="#le-lancer-a-la-main" title="Permanent link">&para;</a></h2>
-<pre><code class="language-bash"># Dépendances du harnais, avec les versions du dépôt
-pip install -c constraints.txt tiktoken radon cognitive-complexity pytest ruff mypy
+<div class="highlight"><pre><span></span><code><span class="c1"># Dépendances du harnais, avec les versions du dépôt</span>
+pip<span class="w"> </span>install<span class="w"> </span>-c<span class="w"> </span>constraints.txt<span class="w"> </span>tiktoken<span class="w"> </span>radon<span class="w"> </span>cognitive-complexity<span class="w"> </span>pytest<span class="w"> </span>ruff<span class="w"> </span>mypy
 
-# Les mesures du périmètre, et le détail par classe en JSON
-python -m harness.metrics
-python -m harness.metrics --json rapport.json
+<span class="c1"># Les mesures du périmètre, et le détail par classe en JSON</span>
+python<span class="w"> </span>-m<span class="w"> </span>harness.metrics
+python<span class="w"> </span>-m<span class="w"> </span>harness.metrics<span class="w"> </span>--json<span class="w"> </span>rapport.json
 
-# Le commentaire de PR, comparé à la branche de base
-python -m harness.metrics_comment --base-ref origin/preprod --base-label preprod --output metriques.md
+<span class="c1"># Le commentaire de PR, comparé à la branche de base</span>
+python<span class="w"> </span>-m<span class="w"> </span>harness.metrics_comment<span class="w"> </span>--base-ref<span class="w"> </span>origin/preprod<span class="w"> </span>--base-label<span class="w"> </span>preprod<span class="w"> </span>--output<span class="w"> </span>metriques.md
 
-# Les tests, le lint et les types du harnais
-python -m pytest --noconftest harness/tests
-ruff check harness &amp;&amp; ruff format --check harness &amp;&amp; mypy --strict harness
-</code></pre>
+<span class="c1"># Les tests, le lint et les types du harnais</span>
+python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>--noconftest<span class="w"> </span>harness/tests
+ruff<span class="w"> </span>check<span class="w"> </span>harness<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ruff<span class="w"> </span>format<span class="w"> </span>--check<span class="w"> </span>harness<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>mypy<span class="w"> </span>--strict<span class="w"> </span>harness
+</code></pre></div>
 <p><code>--noconftest</code> évite les fixtures des scénarios, qui demandent PostgreSQL, Qt et GStreamer.
 Le harnais ne fait partie ni de <code>src/</code> ni des scénarios : il lit le code, il ne le sert pas.</p>
 <h2 id="la-ci">La CI<a class="headerlink" href="#la-ci" title="Permanent link">&para;</a></h2>

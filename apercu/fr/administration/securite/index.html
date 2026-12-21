@@ -4507,25 +4507,25 @@
 Le compte du serveur intranet ne fait que traverser <code>/var/log/machincast</code> : il ne peut ni le lister, ni lire les journaux de Machin player et des autres programmes.</p>
 <p>Chaque connexion, acceptée ou refusée, et chaque code de validation laissent une ligne, l'adresse du poste distant entre crochets en tête du message ; un refus est un <code>WARNING</code>.
 Le mot de passe et le code n'y sont jamais ; le nom saisi y est coupé à 64 caractères, sans saut de ligne, et vient après l'adresse : il ne peut pas en faire passer une autre pour fautive.</p>
-<pre><code class="language-text">2026-11-21T18:52:01+01:00 WARNING [10.0.0.31] connexion à l'intranet refusée, compte « regie » : nom inconnu, compte désactivé ou mot de passe faux
+<div class="highlight"><pre><span></span><code>2026-11-21T18:52:01+01:00 WARNING [10.0.0.31] connexion à l'intranet refusée, compte « regie » : nom inconnu, compte désactivé ou mot de passe faux
 2026-11-21T18:52:02+01:00 INFO [10.0.0.31] connexion à l'intranet de « regie », à valider au pupitre
 2026-11-21T18:52:40+01:00 WARNING [10.0.0.31] code de validation faux, compte « regie »
 2026-11-21T18:53:05+01:00 INFO [10.0.0.31] connexion à l'intranet de « regie » validée au pupitre
-</code></pre>
+</code></pre></div>
 <p>Par exemple, pour que <strong>fail2ban</strong> bloque une adresse après cinq refus en un quart d'heure, comme l'intranet lui-même, mais pour une heure et sur tous les ports, un filtre <code>/etc/fail2ban/filter.d/machincast-webserver.conf</code> :</p>
-<pre><code class="language-ini">[Definition]
-failregex = ^\s*WARNING \[&lt;HOST&gt;\]
-ignoreregex =
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="k">[Definition]</span>
+<span class="na">failregex</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">^\s*WARNING \[&lt;HOST&gt;\]</span>
+<span class="na">ignoreregex</span><span class="w"> </span><span class="o">=</span>
+</code></pre></div>
 <p>et une prison <code>/etc/fail2ban/jail.d/machincast-webserver.conf</code>, le port étant celui de <code>intranet.port</code> :</p>
-<pre><code class="language-ini">[machincast-webserver]
-enabled  = true
-port     = 8443
-logpath  = /var/log/machincast/Machin_webserver.log
-maxretry = 5
-findtime = 15m
-bantime  = 1h
-</code></pre>
+<div class="highlight"><pre><span></span><code><span class="k">[machincast-webserver]</span>
+<span class="na">enabled</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s">true</span>
+<span class="na">port</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="s">8443</span>
+<span class="na">logpath</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s">/var/log/machincast/Machin_webserver.log</span>
+<span class="na">maxretry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">5</span>
+<span class="na">findtime</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">15m</span>
+<span class="na">bantime</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s">1h</span>
+</code></pre></div>
 <p><code>fail2ban-regex /var/log/machincast/Machin_webserver.log /etc/fail2ban/filter.d/machincast-webserver.conf</code> vérifie le filtre sur le journal.
 L'adresse est en tête du message dans toutes les langues de MachinCast : le filtre ne dépend pas de celle du poste.
 Après <code>install.sh --remove-service</code>, les journaux restent ; le droit de traverser <code>/var/log/machincast</code> qu'avait le compte du serveur intranet part avec <code>sudo rm -r /var/log/machincast</code>.</p>

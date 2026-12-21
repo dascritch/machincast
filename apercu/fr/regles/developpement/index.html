@@ -4294,9 +4294,10 @@
 <li>Chaque fonctionnalité part d'un ticket GitHub Issues, sur une branche tirée de <code>preprod</code> (<a href="#branches">Branches</a>).</li>
 <li>
 <p>Si aucun ticket n'existe, <strong>ne pas le créer seul</strong> : proposer un titre et une description au format user story, puis attendre que le ticket soit créé ensemble.</p>
-<p><code>En tant que &lt;rôle&gt;,
+<div class="highlight"><pre><span></span><code>En tant que &lt;rôle&gt;,
 je veux que &lt;comportement&gt;,
-afin que &lt;bénéfice&gt;.</code></p>
+afin que &lt;bénéfice&gt;.
+</code></pre></div>
 </li>
 <li>
 <p>Écrire d'abord le scénario BDD (voir <a href="../tests/">tests.md</a>), le voir échouer, puis implémenter (TDD).</p>
@@ -4395,11 +4396,11 @@ Un scénario de <a href="https://github.com/dascritch/machincast/blob/preprod/te
 <h2 id="messages-de-commit">Messages de commit<a class="headerlink" href="#messages-de-commit" title="Permanent link">&para;</a></h2>
 <p>Format Conventional Commits.
 Sous la première ligne, après une ligne vide : l'URL du ticket, puis à la ligne suivante le titre du ticket.</p>
-<pre><code>feat(lecture): bascule immédiate sur un événement prioritaire
+<div class="highlight"><pre><span></span><code>feat(lecture): bascule immédiate sur un événement prioritaire
 
 https://github.com/dascritch/machincast/issues/123
 Bascule sur un événement de priorité supérieure
-</code></pre>
+</code></pre></div>
 <p>Portées usuelles : <code>lecture</code>, <code>indexation</code>, <code>interface</code>, <code>wrapper</code>, <code>db</code>, <code>install</code>, <code>doc</code>.</p>
 <h2 id="corrections-dune-pr-ouverte">Corrections d'une PR ouverte<a class="headerlink" href="#corrections-dune-pr-ouverte" title="Permanent link">&para;</a></h2>
 <p>Une correction d'une PR ouverte, demandée en relecture ou trouvée ensuite, est un <strong>nouveau commit</strong> (<a href="https://github.com/dascritch/machincast/issues/131">#131</a>).
@@ -4411,11 +4412,11 @@ Le relecteur voit ainsi ce qui a changé depuis sa dernière relecture.</p>
 <li>Le message suit le format ci-dessus, lié au même ticket, avec le type qui convient : <code>fix</code> pour un défaut, <code>refactor</code>, <code>test</code> ou <code>docs</code> pour le reste.
     Par exemple :</li>
 </ul>
-<pre><code>fix(interface): le dépôt d'un fichier sonore n'est accepté que comme une copie
+<div class="highlight"><pre><span></span><code>fix(interface): le dépôt d'un fichier sonore n'est accepté que comme une copie
 
 https://github.com/dascritch/machincast/issues/31
 Écran de détails d'une banque
-</code></pre>
+</code></pre></div>
 <h2 id="style-de-code">Style de code<a class="headerlink" href="#style-de-code" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Python pour tout le projet, typé strictement : <code>mypy --strict</code> doit passer.</li>

@@ -4280,9 +4280,9 @@
 <h2 id="ce-que-fait-machin-player">Ce que fait Machin player<a class="headerlink" href="#ce-que-fait-machin-player" title="Permanent link">&para;</a></h2>
 <p><code>Machin player</code> diffuse la grille sur la sortie audio de la configuration, en continu, jusqu'à ce qu'on l'arrête (<a href="https://github.com/dascritch/machincast/issues/88">#88</a>), fichiers et streams. Il sait aussi simuler une période à l'avance, sans son ni écriture en base (voir <a href="#simuler-la-diffusion">Simuler la diffusion</a>). Sur un ordinateur dédié à l'antenne, il tourne comme service, <code>machincast.service</code> (<a href="https://github.com/dascritch/machincast/blob/preprod/INSTALL.fr.md#service-de-diffusion">INSTALL.md</a>), que l'interface démarre, arrête et redémarre (<a href="../../utilisateur/antenne/#piloter-la-diffusion">Piloter la diffusion depuis l'interface</a>).</p>
 <h2 id="lancer-et-arreter-la-diffusion">Lancer et arrêter la diffusion<a class="headerlink" href="#lancer-et-arreter-la-diffusion" title="Permanent link">&para;</a></h2>
-<pre><code class="language-bash">Machin player                   # avec le machincast.toml du répertoire de MachinCast
-Machin player --config &lt;fichier&gt;
-</code></pre>
+<div class="highlight"><pre><span></span><code>Machin<span class="w"> </span>player<span class="w">                   </span><span class="c1"># avec le machincast.toml du répertoire de MachinCast</span>
+Machin<span class="w"> </span>player<span class="w"> </span>--config<span class="w"> </span>&lt;fichier&gt;
+</code></pre></div>
 <ul>
 <li><strong>Base</strong> : <code>Machin player</code> diffuse la grille de la base de production (<code>database.production</code>), avec le rôle <code>machincast_player</code>. Si la base est injoignable, il s'arrête aussitôt avec le code 1 et le message <code>base de données injoignable</code>.</li>
 <li><strong>Sortie</strong> : il joue sur la sortie de <code>audio.output</code>, sur le périphérique de l'antenne, <code>audio.device</code>. Sans ce périphérique, il refuse de diffuser avec le code 2 et le message <code>périphérique de l'antenne non renseigné</code> : le périphérique par défaut pourrait être celui de la pré-écoute. Il se règle dans <code>machincast.toml</code> ou dans les <a href="../../utilisateur/prise-en-main/#préférences">préférences</a> de l'interface (<a href="https://github.com/dascritch/machincast/issues/116">#116</a>) ; seule la sortie <code>factice</code> des essais s'en passe. Si la sortie ne peut pas être créée, il s'arrête avec le code 1 et le message <code>sortie audio indisponible</code>. Le périphérique de l'antenne ne doit pas être la sortie par défaut du bureau, et les sons de notification doivent être coupés : sinon, ils passent à l'antenne (<a href="https://github.com/dascritch/machincast/issues/250">#250</a>, <a href="https://github.com/dascritch/machincast/blob/preprod/INSTALL.fr.md#préparer-le-poste-dantenne">Préparer le poste d'antenne</a>).</li>
@@ -4293,9 +4293,9 @@ Machin player --config &lt;fichier&gt;
 </ul>
 <h2 id="simuler-la-diffusion">Simuler la diffusion<a class="headerlink" href="#simuler-la-diffusion" title="Permanent link">&para;</a></h2>
 <p>Pour vérifier une grille avant sa mise à l'antenne, <code>Machin player</code> simule ce qu'il diffuserait entre deux dates et heures (<a href="https://github.com/dascritch/machincast/issues/21">#21</a>) :</p>
-<pre><code class="language-bash">Machin player --simulation &quot;2026-10-20 06:00&quot; &quot;2026-10-20 22:00&quot;
-Machin player --simulation &quot;2026-10-20 06:00&quot; &quot;2026-10-21 06:00&quot; --seed 42 --name essai-mardi
-</code></pre>
+<div class="highlight"><pre><span></span><code>Machin<span class="w"> </span>player<span class="w"> </span>--simulation<span class="w"> </span><span class="s2">"2026-10-20 06:00"</span><span class="w"> </span><span class="s2">"2026-10-20 22:00"</span>
+Machin<span class="w"> </span>player<span class="w"> </span>--simulation<span class="w"> </span><span class="s2">"2026-10-20 06:00"</span><span class="w"> </span><span class="s2">"2026-10-21 06:00"</span><span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--name<span class="w"> </span>essai-mardi
+</code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4534,11 +4534,11 @@ Machin player --simulation &quot;2026-10-20 06:00&quot; &quot;2026-10-21 06:00&q
 <li><strong>Groupe</strong> : fermer la session, puis la rouvrir. <code>id -nG</code> doit citer <code>machincast</code>.</li>
 <li>
 <p><strong>Redémarrer le poste</strong>, sans ouvrir de session : le service démarre seul. Puis, une session ouverte :</p>
-<p><code>bash
-systemctl status machincast-pipewire.service machincast-wireplumber.service machincast.service
-ls -l /run/machincast            # pipewire-0 et lecture.sock, au groupe machincast
-Machin logs                       # la diffusion, en direct
-tail /var/log/machincast/Machin_player.log</code></p>
+<div class="highlight"><pre><span></span><code>systemctl<span class="w"> </span>status<span class="w"> </span>machincast-pipewire.service<span class="w"> </span>machincast-wireplumber.service<span class="w"> </span>machincast.service
+ls<span class="w"> </span>-l<span class="w"> </span>/run/machincast<span class="w">            </span><span class="c1"># pipewire-0 et lecture.sock, au groupe machincast</span>
+Machin<span class="w"> </span>logs<span class="w">                       </span><span class="c1"># la diffusion, en direct</span>
+tail<span class="w"> </span>/var/log/machincast/Machin_player.log
+</code></pre></div>
 </li>
 <li>
 <p><strong>Carte de l'antenne</strong> : <code>PIPEWIRE_RUNTIME_DIR=/run/machincast wpctl status</code> liste les cartes du service, celle de l'antenne comprise ; <code>wpctl status</code>, celles de la session, sans elle. Le son de l'antenne sort de sa carte.</p>
