@@ -32,6 +32,16 @@ The modules of `tests/` are sorted by family, and three folders gather those tha
 
 A module that needs a sound card, or that lasts more than one minute, does not go into `integration_ci/`.
 
+Each job of the CI publishes a report of the tests in JUnit format ([#846](https://github.com/dascritch/machincast/issues/846)).
+On the PR, a « Report · <job> » check gives the number of tests passed, failed and skipped.
+For the `decodage` and `contrat` jobs, it annotates each test, by its title, at its file and its line; a failing test carries its message there.
+The full suite, thousands of tests, only annotates its failures.
+The summary of the run, Summary page of GitHub Actions, lists each test, grouped by file, with its result and its duration.
+Pytest writes the `xunit1` format for this (`-o junit_family=xunit1`): its default, `xunit2`, loses the file and the line of each test.
+A pytest-bdd scenario is located there in its `.feature` file, at the line of its title, and not in `pytest_bdd/scenario.py` where pytest-bdd generates its function: `tests/conftest.py` corrects this location at collection ([`tests/junit_location.py`](../../../tests/junit_location.py)).
+The XML files, one per run of pytest or bats, can be downloaded in the artifacts of the run, `rapports-<job>`.
+A new run of pytest or bats in the CI writes its report in `rapports/` (`--junitxml`, `--report-formatter junit`), which [`test_ci_reports.py`](../../../tests/integration_ci/test_ci_reports.py) checks.
+
 ## Which tests to run
 
 What runs depends on the moment ([#408](https://github.com/dascritch/machincast/issues/408)): the full suite lasts several minutes, and most of its scenarios are out of the reach of a ticket.

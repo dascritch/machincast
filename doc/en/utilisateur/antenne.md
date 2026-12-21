@@ -23,7 +23,7 @@ At any moment, the air follows **a single event**, chosen this way:
 - **Priority**: a `breaking` event ([#402](https://github.com/dascritch/machincast/issues/402)), such as a civil-protection alert, prevails over everything; a `special` prevails over a `show`, which prevails over a `background programming`. When the priority event ends, the one below resumes.
 - **Permanent background programming**: a background programming without a start or end date serves as a background; it covers all the time when nothing else is scheduled, not even another background programming.
 - **Background programmings by the hour**: several background programmings can take turns, for instance a night one from 00:00 to 06:00, every day, over a permanent day one.
-- **Always a background programming**: if none exists, the interface creates one, « Fil musical », permanent and empty ([Getting started](prise-en-main.md#getting-started)). Empty, it leaves dead air, with a warning.
+- **Always a background programming**: if none exists, the interface creates one, « Fil musical », permanent and empty ([First steps](prise-en-main.md#first-steps)). Empty, it leaves dead air, with a warning.
 - **Hours**: an event is on air from its start, included, to its end, excluded: a show from 20:00 to 22:00 gives way at 22:00 sharp. All hours are those of Paris, the machine's local time.
 - **Recurrence**: an event that repeats comes back on each of the checked days, at the same hour, from its first broadcast, without an end date. For holidays or a bank holiday, its sessions are skipped from the calendar ([Skipping a session](grille.md#skipping-a-session)).
 - **Past midnight**: an event can end the next day, for instance from 23:00 to 01:00; for a recurring event, the day of the start counts.
@@ -174,7 +174,7 @@ After **Start the broadcast**, the status bar says `Broadcast starting…` for a
 
 ## Interrupting the air
 
-The **Broadcast** menu also offers, after a line, to correct what is playing, without waiting ([#228](https://github.com/dascritch/machincast/issues/228)), in four submenus ([#530](https://github.com/dascritch/machincast/issues/530)): **Restart**, **Skip**, **Insert after this sound** and **Cut**. **Right-clicking the current sound** and the **next sound**, on the On air tab, offer the same:
+The **Broadcast** menu also offers, after a line, to correct what is playing, without waiting ([#228](https://github.com/dascritch/machincast/issues/228)), in four submenus ([#530](https://github.com/dascritch/machincast/issues/530)): **Restart**, **Skip**, **Insert after this sound** and **Cut**, then **Regenerate the next titles** ([#858](https://github.com/dascritch/machincast/issues/858)): the next sound and the upcoming sounds are drawn again, without stopping the current sound, even if nothing changed in the grid; useful after editing an event or a sequence, or for randomly drawn titles that do not please. **Right-clicking the current sound** and the **next sound**, on the On air tab, offer the four submenus:
 
 | Entry | Effect |
 | --- | --- |

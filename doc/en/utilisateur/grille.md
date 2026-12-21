@@ -96,7 +96,7 @@ The card of a [sequence](antenne.md#sequences) opens in a tab named « Sequence:
 
 ## Calendar
 
-The **Calendar**, second tab, always open right after the On air tab, without a cross to close it ([#307](https://github.com/dascritch/machincast/issues/307)), shows what is planned, and what has been broadcast; **View → Open the Time grid tab**, or <kbd>Shift</kbd>+<kbd>F2</kbd>, brings it to the front. It opens on the week of the day, from the first day of the week, Monday or Sunday, to the last ([#762](https://github.com/dascritch/machincast/issues/762)); a red line marks the current time.
+The **Calendar**, second tab, open right after the On air tab as soon as an event has a start or an end ([#882](https://github.com/dascritch/machincast/issues/882)), without a cross to close it ([#307](https://github.com/dascritch/machincast/issues/307)), shows what is planned, and what has been broadcast; **View → Open the Time grid tab**, or <kbd>Shift</kbd>+<kbd>F2</kbd>, brings it to the front. It opens on the week of the day, from the first day of the week, Monday or Sunday, to the last ([#762](https://github.com/dascritch/machincast/issues/762)); a red line marks the current time.
 
 ![The calendar of the week: the Morning Show and the News from Monday to Friday, Friday's Morning Show skipped and hatched, a special on Saturday, and to the right of each past day what was really broadcast](../captures/calendrier.png)
 
@@ -142,7 +142,7 @@ A skipped session stays in the calendar, **hatched**: in its place, the air play
 
 - **Period**: from the start to the end, to the minute. When opened, from the current time to the same time the next day.
 - **Simulate**: the broadcast replays the period according to its rules, from the real history: position in each list, cycle of each bank, number of plays of each sound. Nothing is written to the database, no sound is played, and the interface stays usable meanwhile. Each simulation draws at random.
-- **Result**: each simulated play, with its start, its end, its artist, its title, the location of its file, its event, its sequence and its bank; the artist and the title are hidden there as on the public page. Above, the summary, for instance « 68 plays, no warning or incident. Nothing was written to the database. »; below, the simulated warnings and incidents, such as dead air.
+- **Result**: each simulated play, with its start, its end, its artist, its title, the location of its file, its event, its sequence and its bank, then its broadcast public name ([#858](https://github.com/dascritch/machincast/issues/858)); the artist and the title always stay filled in there, even when the event hides them from the public ([#878](https://github.com/dascritch/machincast/issues/878)): only the broadcast public name shows what the listeners will read; the event takes the colour that a plugin gives it, if there is one. Above, the summary, for instance « 68 plays, no warning or incident. Nothing was written to the database. »; below, the simulated warnings and incidents, such as dead air.
 - **Export…** saves the result in the format chosen in the file selector: **CSV spreadsheet**, **PLS playlist** or **HTML page**. The file gets the extension of the format if it does not have it yet: an export never replaces a sound file.
 - **Failure**: an unreachable database is shown instead of the summary, after « Simulation impossible: ».
 - A new simulation replaces the previous one. Closing the tab during a simulation stops it.

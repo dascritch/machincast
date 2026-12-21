@@ -2,6 +2,26 @@
 
 To read before touching the schema, the queries or the privileges.
 Full model: [spec.md § 3](../spec.md#3-database).
+Where the code touches the database: only in the adapters (`queries.py`, `queries/`, `*_postgres.py`) and the entry points, behind a port ([architecture rules](architecture.md#database)).
+
+## Repositories and ports
+
+The existing repositories, `ScheduleRepository`, `SoundRepository` and `AirplayRepository` (`player/*_repository.py`), cover the needs of the tickets that created them ([#772](https://github.com/dascritch/machincast/issues/772), [#773](https://github.com/dascritch/machincast/issues/773)). They are incomplete, and may lack an operation for a new need.
+The `PrepareRepository` port (`prepare/prepare_repository.py`, [#372](https://github.com/dascritch/machincast/issues/372)) gives Machin prepare the production database: the plan of what the scenario creates, the resuming of an activity and the reset.
+
+- A need that no port covers allows extending an existing port or creating one. It never justifies a workaround through a `connection` or a direct query outside an adapter.
+- **Before coding, it is discussed with the author of the ticket**, in the ticket or in the PR, before writing the adapter. The proposal gives the name of the port, its operations and their signatures, the caller that uses it, and the answers to the questions below. An agent makes the proposal, then waits for the answer.
+- The questions to ask:
+  - **Decoupling.** The port exposes nothing of PostgreSQL: no connection, no cursor, no raw row, only typed values. It only holds the operations that its caller needs.
+  - **Consistency.** Does the operation belong in an existing port, of the same domain and the same caller? It takes up the naming, the return types and the way of reporting an absence (`None`, `Result`) of the neighbouring ports. A port answers the need of a caller; it does not copy a table.
+  - **SOLID.**
+    - Single responsibility: one port per role.
+    - Open-closed: a new adapter is added without touching the caller.
+    - Substitution: the fake and the PostgreSQL adapter pass the same contract suite.
+    - Interface segregation: several small ports are better than one big repository, and a caller depends on no operation it does not use, like `SequenceNames` that `ScheduleRepository` inherits.
+    - Dependency inversion: the port is declared next to its caller, and the adapter depends on it.
+  - **Clean Code.** An operation bears a business name (`last_play_of_banks`, `played_via_bank`) and does one thing. It takes no boolean argument that changes its behaviour. The SQL and the business rule stay in separate modules.
+- An extension or a new port comes with its three pieces: its PostgreSQL adapter, its fake in `tests/doubles/` and its contract suite in `tests/contrat/` ([pattern](../developpement/motif-port-adaptateur.md)).
 
 ## Principles
 
@@ -79,7 +99,7 @@ It is applied twice:
 Rules:
 
 - A binary always opens its connection with `machincast.database.open_connection(socket, database, Role.…)`, never with `psycopg.connect` directly: without `SET ROLE`, the user has no privilege.
-	Only exceptions, the operations of the owner of the database: the migrations (`machincast.installation`) and `Machin_maintenance-db` ([#127](https://github.com/dascritch/machincast/issues/127)), whose `VACUUM` and check of the roles require the account itself, and which neither read nor write any data of the tables, except their starts and their ends in the log ([#341](https://github.com/dascritch/machincast/issues/341)); `Machin_backup-db` and `Machin_restore-db` ([#347](https://github.com/dascritch/machincast/issues/347)), which back up and reimport the whole database, through `pg_dump` and `pg_restore --no-owner`, into an empty database only; and `Machin_purge` ([#268](https://github.com/dascritch/machincast/issues/268)), the only program that erases rows of `airplay` and `log`, which no role can do.
+	Only exceptions, the operations of the owner of the database: the migrations (`machincast.installation`) and `Machin_maintenance-db` ([#127](https://github.com/dascritch/machincast/issues/127)), whose `VACUUM` and check of the roles require the account itself, and which neither read nor write any data of the tables, except their starts and their ends in the log ([#341](https://github.com/dascritch/machincast/issues/341)); `Machin_backup-db` and `Machin_restore-db` ([#347](https://github.com/dascritch/machincast/issues/347)), which back up and reimport the whole database, through `pg_dump` in text SQL, which `psql` replays ([#922](https://github.com/dascritch/machincast/issues/922)), into an empty database only; and `Machin_purge` ([#268](https://github.com/dascritch/machincast/issues/268)), the only program that erases rows of `airplay` and `log`, which no role can do.
 - Every operation that modifies the database outside the on-air binaries (schema, optimisation) is preceded by a backup, and stops if it fails; a backup is never erased by MachinCast.
 - Every connection is closed explicitly, through a `with`, including that of a yoyo backend: left to the garbage collector, it can exhaust the connections of the server ([#78](https://github.com/dascritch/machincast/issues/78)).
 	Two scenarios of `schema.feature` check it for the migrations, with the garbage collector suspended.

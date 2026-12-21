@@ -8,14 +8,18 @@ This guide is meant for the developers of MachinCast. The use of the interface i
 - [Writing a plugin](plugins.md): its directory, its manifest, its check, its activation and its extension points ([#348](https://github.com/dascritch/machincast/issues/348)).
 - [Architecture document](../architecture.md): the overview following the arc42 template, with its C4 diagrams: context, building blocks, runtime, deployment, decisions and risks ([#446](https://github.com/dascritch/machincast/issues/446)).
 - [Functional specification](../spec.md): the intended behaviour, and its implementation, ticket by ticket.
-- Architecture memos, refactoring leads, not decisions yet:
+- Architecture: the decisions taken are rules, in the [architecture rules](../regles/architecture.md). These pages give their why, the examples and the leads to come:
   - [Event-driven architecture, decoupling and testing strategy](refactoring-evenements-et-tests.md);
   - [Global decoupling, ports and adapters](memo-decouplage-ports-adaptateurs.md);
   - [Pattern: port, adapters and contract suite](motif-port-adaptateur.md), applied to the scheduler ([#773](https://github.com/dascritch/machincast/issues/773));
-  - [Comparison of the result-handling libraries](comparatif-bibliotheques-result.md).
+  - [Comparison of the result-handling libraries](comparatif-bibliotheques-result.md);
+  - [Plugins and ports: coupling and testability](plugins-et-ports.md), the global registry, the connection in the extension points and the tests of the plugins ([#738](https://github.com/dascritch/machincast/issues/738)).
+- [Work plan of the refactoring](plan-de-travail-refactorisation.md): the slices, their order and the points to settle ([#738](https://github.com/dascritch/machincast/issues/738)).
+- [Architecture of the player/monitor services](architecture-services.md): decision [issue #738](https://github.com/dascritch/machincast/issues/738) on the separation of the broadcast and interface services.
 - **Rules of the project**, to read before modifying the code concerned:
   - [Development](../regles/developpement.md): tickets, commits, style, definition of done, and where the documentation goes;
   - [Tests](../regles/tests.md);
+  - [Architecture](../regles/architecture.md): database behind ports, injected dependencies, layers;
   - [Database](../regles/base-de-donnees.md);
   - [Machin player](../regles/binaire-lecture.md);
   - [Machin indexer](../regles/indexation.md);

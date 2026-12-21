@@ -102,6 +102,8 @@ enabled = ["cartwall"]
 
 Without editing the file, the “Plugins” tab of the “Broadcast service settings…” (menu “File”) lists each plugin, with its name and its version; unfolded, its description and, if it cannot be enabled, why, for instance its table missing until its `install.sh` has been run; its box enables or disables it, in `[plugins] enabled`, without touching the settings of the plugins ([#587](https://github.com/dascritch/machincast/issues/587)).
 The “Plugins” menu of the main window opens the window of each enabled plugin: its name, its version, its description and the settings it brings. A plugin reports there what asks for action in its window, after its name, with the warning icon: « push… — 1 PHP implant to generate again », for instance ([#781](https://github.com/dascritch/machincast/issues/781)).
+A « virtual » plugin brings no code: it offers or hides a function of MachinCast, to simplify the interface ([#374](https://github.com/dascritch/machincast/issues/374)). It is disabled as long as you do not tick it.
+Ticking a plugin also ticks those it requires, and unticking one unticks those that require it ([#374](https://github.com/dascritch/machincast/issues/374)).
 Enabling takes effect when each program starts: restart the broadcast, the indexing, the interface and the intranet server.
 Each program only loads the plugins that concern it, and only if they can be enabled: a version of MachinCast that suits them, the plugins they require, their libraries, their programs and their tables.
 A plugin set aside is so in the journal of the program (`Machin logs` for the broadcast), with its reasons, for instance `plugin “cartwall” not loaded: the program “ffmpeg” is missing`; the program starts anyway.
@@ -173,6 +175,20 @@ The interface sets it too, **Grille** page of the broadcast service settings, un
 ```toml
 [grid]
 day_start = 4
+```
+
+## Language of the services
+
+`service.language` ([#855](https://github.com/dascritch/machincast/issues/855)) says in which language `Machin player` and `Machin webserver` speak: their logs, their messages and the name their streams carry in PipeWire.
+A service runs under an account whose session is not always in the language of the radio; this key avoids changing it.
+`"system"`, the default, keeps the language of the session that starts the service; `"en"` or `"fr"` impose it, without touching the language of the machine or that of the interface.
+Any other value is refused (code 2).
+The service takes it at its next start: it restarts once by itself in this language.
+The interface also sets it, **File → Broadcast service settings…**, **Language** page, which writes it in the `[service]` section and restarts the broadcast.
+
+```toml
+[service]
+language = "en"
 ```
 
 ## Rights of each program in the database
