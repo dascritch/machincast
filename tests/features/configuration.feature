@@ -210,6 +210,20 @@ Fonctionnalité: Fichier de configuration
 		Quand je charge la configuration
 		Alors le fade-in est en cours au début détecté, et le fade-out se termine à la fin détectée
 
+	Scénario: Sans clé, un crossfade est permis tant que la crête du sonore reste sous −10 dB
+		https://github.com/dascritch/machincast/issues/823
+
+		Étant donné une configuration valide sans section "crossfades"
+		Quand je charge la configuration
+		Alors la crête au-delà de laquelle un sonore n'a pas de crossfade est de -10 dB
+
+	Scénario: La section [crossfades] règle la crête au-delà de laquelle un sonore n'a pas de crossfade
+		https://github.com/dascritch/machincast/issues/823
+
+		Étant donné une configuration valide où la clé "crossfades.peak_limit" vaut -6.5
+		Quand je charge la configuration
+		Alors la crête au-delà de laquelle un sonore n'a pas de crossfade est de -6,5 dB
+
 	Plan du scénario: Des réglages de crossfade invalides sont refusés
 		Étant donné une configuration valide où la clé "<cle>" vaut <valeur>
 		Quand je charge la configuration
@@ -226,6 +240,75 @@ Fonctionnalité: Fichier de configuration
 			| crossfades.start       | true       | nombre                     |
 			| crossfades.fade_in_position | "avant" | starts, ongoing, ends       |
 			| crossfades.fade_out_position | 2       | texte                       |
+			| crossfades.peak_limit  | 1          | 0 dB                       |
+			| crossfades.peak_limit  | -101       | -100 dB                    |
+			| crossfades.peak_limit  | "fort"     | nombre                     |
+
+	# ─── Premier jour de la semaine (https://github.com/dascritch/machincast/issues/762) ─────────────────
+
+	Scénario: Sans section [grid], la semaine commence au premier jour de la locale du poste
+		Étant donné une configuration valide sans section "grid"
+		Quand je charge la configuration
+		Alors le premier jour de la semaine est réglé sur « system »
+
+	Plan du scénario: La section [grid] impose le premier jour de la semaine, ou le refuse
+		Étant donné une configuration valide où la clé "grid.first_day" vaut <valeur>
+		Quand je charge la configuration
+		Alors <résultat>
+
+		Exemples:
+			| valeur    | résultat                                                                    |
+			| "monday"  | le premier jour de la semaine est réglé sur « monday »                      |
+			| "sunday"  | le premier jour de la semaine est réglé sur « sunday »                      |
+			| "system"  | le premier jour de la semaine est réglé sur « system »                      |
+			| "samedi"  | le chargement échoue avec un message qui mentionne "system, monday, sunday" |
+
+	# ─── Début d'un jour du calendrier (https://github.com/dascritch/machincast/issues/787) ─────────────────
+
+	Scénario: Sans clé grid.day_start, un jour du calendrier commence à 0 h
+		Étant donné une configuration valide où la clé "grid.day_start" est absente
+		Quand je charge la configuration
+		Alors un jour du calendrier commence à 0 h
+
+	Plan du scénario: La clé grid.day_start donne l'heure où commence un jour du calendrier, 0, 2, 4 ou 6
+		Étant donné une configuration valide où la clé "grid.day_start" vaut <valeur>
+		Quand je charge la configuration
+		Alors <résultat>
+
+		Exemples:
+			| valeur | résultat                                                       |
+			| 0      | un jour du calendrier commence à 0 h                           |
+			| 2      | un jour du calendrier commence à 2 h                           |
+			| 4      | un jour du calendrier commence à 4 h                           |
+			| 6      | un jour du calendrier commence à 6 h                           |
+			| 3      | le chargement échoue avec un message qui mentionne "0, 2, 4, 6" |
+			| "4"    | le chargement échoue avec un message qui mentionne "0, 2, 4, 6" |
+			| true   | le chargement échoue avec un message qui mentionne "0, 2, 4, 6" |
+
+	Scénario: Le début d'un jour n'est plus une clé de la section [interface]
+		Étant donné une configuration valide où la clé "interface.day_start" vaut 4
+		Quand je charge la configuration
+		Alors le chargement échoue avec un message qui mentionne "interface.day_start"
+
+	# ─── Langue des services (https://github.com/dascritch/machincast/issues/855) ─────────────────
+
+	Scénario: Sans clé service.language, les services parlent la langue de leur session
+		Étant donné une configuration valide où la clé "service.language" est absente
+		Quand je charge la configuration
+		Alors la langue des services est réglée sur « system »
+
+	Plan du scénario: La clé service.language donne la langue de Machin player et de Machin webserver
+		Étant donné une configuration valide où la clé "service.language" vaut <valeur>
+		Quand je charge la configuration
+		Alors <résultat>
+
+		Exemples:
+			| valeur   | résultat                                                              |
+			| "system" | la langue des services est réglée sur « system »                      |
+			| "fr"     | la langue des services est réglée sur « fr »                          |
+			| "en"     | la langue des services est réglée sur « en »                          |
+			| "de"     | le chargement échoue avec un message qui mentionne "system, en, fr"   |
+			| 3        | le chargement échoue avec un message qui mentionne "service.language" |
 
 	# ─── Détection de silence (https://github.com/dascritch/machincast/issues/146) ─────────────────
 
@@ -255,6 +338,59 @@ Fonctionnalité: Fichier de configuration
 		Étant donné une configuration valide où la clé "interface.table_rows" vaut 250
 		Quand je charge la configuration
 		Alors les fiches chargent 250 lignes à la fois
+
+	# ─── Cache disque des formes d'onde (https://github.com/dascritch/machincast/issues/945) ───
+
+	Plan du scénario: La clé interface.waveform_cache donne le plafond du cache des formes d'onde en Mo, 200 sans elle, 0 pour le désactiver
+		Étant donné une configuration valide où la clé "interface.waveform_cache" <clé>
+		Quand je charge la configuration
+		Alors le cache des formes d'onde est plafonné à <plafond> Mo
+
+		Exemples:
+			| clé         | plafond |
+			| est absente | 200     |
+			| vaut 0      | 0       |
+			| vaut 50     | 50      |
+
+	Plan du scénario: Un plafond du cache des formes d'onde invalide est refusé
+		Étant donné une configuration valide où la clé "interface.waveform_cache" vaut <valeur>
+		Quand je charge la configuration
+		Alors le chargement échoue avec un message qui mentionne "interface.waveform_cache"
+		Et le message mentionne "nombre entier de Mo, 0 au moins"
+
+		Exemples:
+			| valeur    |
+			| -1        |
+			| "beaucoup" |
+			| true      |
+
+	# ─── Décompte du prochain sonore (https://github.com/dascritch/machincast/issues/793) ───
+
+	Plan du scénario: La clé interface.next_countdown donne le décompte du prochain sonore, 10 secondes sans elle
+		Étant donné une configuration valide où la clé "interface.next_countdown" <clé>
+		Quand je charge la configuration
+		Alors l'onglet Antenne montre le décompte du prochain sonore <décompte>
+
+		Exemples:
+			| clé            | décompte                     |
+			| est absente    | les 10 dernières secondes    |
+			| vaut 0         | les 0 dernières secondes     |
+			| vaut 60        | les 60 dernières secondes    |
+			| vaut "always"  | toujours                     |
+
+	Plan du scénario: Un décompte du prochain sonore invalide est refusé
+		Étant donné une configuration valide où la clé "interface.next_countdown" vaut <valeur>
+		Quand je charge la configuration
+		Alors le chargement échoue avec un message qui mentionne "interface.next_countdown"
+		Et le message mentionne "ni un nombre de secondes de 0 à 60, ni « always »"
+
+		Exemples:
+			| valeur  |
+			| 61      |
+			| -1      |
+			| 2.5     |
+			| "10"    |
+			| true    |
 
 	Scénario: Sans clé database.retention, la durée de péremption est de 60 jours
 		Étant donné une configuration valide où la clé "database.retention" est absente
@@ -606,21 +742,7 @@ Fonctionnalité: Fichier de configuration
 			| cle                  | valeur |
 			| interface.clipping | "oui"  |
 			| interface.clipping | 1      |
-			| interface.suggestions | "non" |
 			| interface.blanc      | true   |
-
-	Plan du scénario: La clé interface.suggestions active ou éteint les suggestions au lancement, actives par défaut
-		https://github.com/dascritch/machincast/issues/119
-
-		Étant donné <configuration>
-		Quand je charge la configuration
-		Alors les suggestions au lancement sont <etat>
-
-		Exemples:
-			| configuration                                                     | etat     |
-			| une configuration valide sans section "interface"                 | actives  |
-			| une configuration valide où la clé "interface.suggestions" vaut true  | actives  |
-			| une configuration valide où la clé "interface.suggestions" vaut false | éteintes |
 
 	# ─── Icône de l'interface (https://github.com/dascritch/machincast/issues/111) ───────
 

@@ -1,0 +1,16 @@
+{#- L'export HTML de l'onglet Airplay (machincast.interface.export_airplay, https://github.com/dascritch/machincast/issues/244) :
+le tableau des passages, du plus récent au plus ancien, avec leur texte public et leurs incidents. -#}
+{% extends "document.html.jinja" %}
+{% from "tables.html.jinja" import table %}
+{% block style %}
+		body { font-family: system-ui, sans-serif; margin: 1rem; }
+		table { border-collapse: collapse; }
+		th, td { border-bottom: 1px solid #ccc; padding: 0.2rem 0.5rem; text-align: left; vertical-align: top; }
+		td:nth-child(-n+3) { font-variant-numeric: tabular-nums; white-space: nowrap; }
+{% endblock %}
+{% block body %}
+	<h1>{{ title }}</h1>
+{{ table(headers, rows, "passage") -}}
+	{% set time %}<time datetime="{{ exported.iso }}">{{ exported.hour }}</time>{% endset %}
+	<footer><p>{{ _("Exported on {time}").format(time=time) }}</p></footer>
+{% endblock %}

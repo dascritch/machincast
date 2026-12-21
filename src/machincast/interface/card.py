@@ -594,10 +594,7 @@ class Card(QWidget):
 
 	def _reported(self, label: QWidget) -> bool:
 		"""Le libellé signale déjà une erreur."""
-		for reports, _text in self._reported_list:
-			if reports is label:
-				return True
-		return False
+		return any(reports is label for reports, _text in self._reported_list)
 
 	def flag_error(self, text: str, fields: tuple[QWidget, ...] = ()) -> None:
 		"""L'erreur en haut de la fiche, et ⚠️ devant le libellé de chaque champ en cause."""

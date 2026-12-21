@@ -14,6 +14,7 @@ Fonctionnalité: Icônes des genres, uniformes dans toute l'interface
 
 	Contexte:
 		Étant donné l'horloge de l'interface au « 2026-10-21 09:00:00 »
+		Et la grille a un événement borné
 
 	Plan du scénario: Chaque icône est monochrome, de la couleur du texte du thème
 		Alors l'icône « <genre> », dessinée en <couleur>, n'a que cette couleur, et se voit à 16, 24, 32 et 48 pixels
@@ -45,6 +46,12 @@ Fonctionnalité: Icônes des genres, uniformes dans toute l'interface
 	Scénario: L'icône suit la couleur du texte du thème de l'application
 		Quand le thème de l'application écrit en #f0f0f0
 		Alors l'icône « banque » de l'application est dessinée en #f0f0f0
+
+	Scénario: Une icône inactive prend la couleur du texte inactif du thème, quel que soit le thème
+		https://github.com/dascritch/machincast/issues/793 : un bouton qui ne mène à rien, comme celui de la séquence d'un
+		sonore hors séquence, se voit grisé.
+		Quand le thème de l'application écrit en #202020, et en #a0a0a0 ce qui est inactif
+		Alors l'icône « séquence » inactive de l'application est dessinée en #a0a0a0
 
 	Scénario: Les onglets portent l'icône de leur genre
 		Étant donné les sonores :

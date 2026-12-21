@@ -6,6 +6,8 @@ s'en servent. Le banc tient l'horloge, le moteur sur la sortie factice et la dif
 la lecture.
 """
 
+import json
+import re
 import socket
 import time
 from collections.abc import Iterable, Iterator
@@ -27,12 +29,12 @@ from machincast.player.engine import AudioEngine, PlaybackTrack, Track, TrackOpt
 from machincast.player.outputs import Outputs
 from machincast.player.saving import LEVELS
 from machincast.player.simulation import SimulatedEngine
-from machincast.player.state import StateSocket, request_reread_grid
+from machincast.player.state import StateSocket, request_regenerate, request_reread_grid
 from machincast.plugins import Live
 from machincast.plugins.points import Points
 from machincast.randomness import create_randomness
 from tests.categories import inverted
-from tests.database_fixtures import configuration_test, sample_database_parameters
+from tests.database_fixtures import SECRETS_KEY, configuration_test, sample_database_parameters
 from tests.log_texts import shown, stored
 from tests.sounds import sample_copy
 from tests.stream import StreamServer
@@ -347,22 +349,33 @@ def temporary_socket(bench: Bench, tmp_path: Path) -> None:
 	bench.state = StateSocket(tmp_path / "run" / "machincast" / "lecture.sock")
 
 
-@when("l'interface demande à Machin player de relire la grille")
-def reread_grid(bench: Bench) -> None:
-	"""Comme après une session sautée (https://github.com/dascritch/machincast/issues/273) ou un événement enregistré
-	(https://github.com/dascritch/machincast/issues/266) : la demande est envoyée, puis la socket attend qu'elle
-	arrive."""
+def _send(bench: Bench, request: str) -> None:
+	"""La demande est envoyée à la socket d'état, qui attend qu'elle arrive."""
 	state = bench.state
 	assert state is not None
 	with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
 		client.connect(str(state.path))
-		client.sendall(request_reread_grid().encode())
+		client.sendall(request.encode())
 		client.settimeout(5.0)
 		client.recv(1)
 		limit = time.monotonic() + 5.0
 		while (state._requests.empty()) and (time.monotonic() < limit):
 			time.sleep(0.01)
 	assert not state._requests.empty()
+
+
+@when("l'interface demande à Machin player de relire la grille")
+def reread_grid(bench: Bench) -> None:
+	"""Comme après une session sautée (https://github.com/dascritch/machincast/issues/273) ou un événement enregistré
+	(https://github.com/dascritch/machincast/issues/266)."""
+	_send(bench, request_reread_grid())
+
+
+@when("l'interface demande à Machin player de régénérer les prochains titres")
+def regenerate(bench: Bench) -> None:
+	"""https://github.com/dascritch/machincast/issues/858 : l'entrée « Régénérer les prochains titres » du menu
+	« Diffusion »."""
+	_send(bench, request_regenerate())
 
 
 @given(parsers.parse("chaque sonore dure {duration:d} secondes"))
@@ -620,6 +633,7 @@ def start(bench: Bench, empty_database: Connection, rhythm: str) -> None:
 		analyser=bench.analyser,
 		dead_air=bench.dead_air,
 		points=bench.points,
+		secrets_key=SECRETS_KEY,
 	)
 	bench.broadcast.start()
 
@@ -730,10 +744,7 @@ def run(bench: Bench, count: str, duration: str | None) -> None:
 
 def _playing(tracks: Iterable[Track]) -> bool:
 	"""Une des voies joue encore."""
-	for track in tracks:
-		if track.state == "playing":
-			return True
-	return False
+	return any(track.state == "playing" for track in tracks)
 
 
 def wait_track_end(bench: Bench, delay: float = 5.0) -> None:
@@ -861,6 +872,14 @@ def noted_play(empty_database: Connection, notes: list[str], play: int, rank: in
 	for p in plays(empty_database):
 		played_list.append(p[0])
 	assert played_list[play - 1] == notes[rank - 1], (played_list, notes)
+
+
+@then("le prochain sonore et les sonores à venir ne sont plus les sonores notés")
+def noted_replaced(bench: Bench, empty_database: Connection, notes: list[str]) -> None:
+	reserve = broadcast(bench).reserve
+	assert reserve is not None
+	announcements_ = [title(empty_database, reserve.choice.sound), *announcements(bench, empty_database)]
+	assert announcements_ != notes, (announcements_, notes)
 
 
 @then(parsers.parse("le prochain sonore et les sonores à venir reprennent les sonores notés à partir du n°{rank:d}"))
@@ -1037,6 +1056,40 @@ def server() -> Iterator[StreamServer]:
 
 @given(parsers.parse("un serveur de flux local, avec le flux « {stream} » en ligne"))
 def stream_in_line(server: StreamServer, stream: str) -> None:
+	server.in_line[stream] = True
+
+
+@given(parsers.parse("le flux « {stream} » du serveur local exige l'en-tête « {header} » à « {value} »"))
+def required(server: StreamServer, stream: str, header: str, value: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/804"""
+	server.required[stream] = (header, value)
+
+
+@given(parsers.parse("le feed « {name} » qui s'authentifie par le compte « {user} » et le mot de passe « {password} »"))
+def authenticated_feed(empty_database: Connection, name: str, user: str, password: str) -> None:
+	"""Son mot de passe chiffré par la clé des scénarios, comme l'écrit la fiche d'un feed."""
+	empty_database.execute(
+		"UPDATE feeds SET properties = jsonb_set(properties, '{authentication}', jsonb_build_object('kind', 'basic',"
+		" 'user', %s::text, 'secret', armor(pgp_sym_encrypt(%s::text, %s, 'cipher-algo=aes256')))) WHERE name = %s",
+		(user, password, SECRETS_KEY, name),
+	)
+
+
+@given(parsers.re(r"le feed « (?P<name>[^»]+) » a pour adresses de secours les flux (?P<streams>«.+»)"))
+def fallback_feed(server: StreamServer, empty_database: Connection, name: str, streams: str) -> None:
+	"""Les adresses de flux du serveur local, dans l'ordre, comme les écrit la fiche d'un feed
+	(https://github.com/dascritch/machincast/issues/805)."""
+	urls = []
+	for stream in re.findall(r"« ([^»]+) »", streams):
+		urls.append(server.address(stream))
+	empty_database.execute(
+		"UPDATE feeds SET properties = jsonb_set(properties, '{fallback_urls}', %s::jsonb) WHERE name = %s",
+		(json.dumps(urls), name),
+	)
+
+
+@given(parsers.parse("le flux « {stream} » du serveur local est en ligne"))
+def other_stream_in_line(server: StreamServer, stream: str) -> None:
 	server.in_line[stream] = True
 
 

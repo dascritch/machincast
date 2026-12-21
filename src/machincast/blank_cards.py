@@ -14,7 +14,7 @@ Machin indexer prend celles des sonores. Une fiche existante, ou une copie, ne c
 	bank_silence_detection = false
 	bank_minimum_duration = 2.0         # secondes ; 0 : sans durée minimale
 	bank_maximum_duration = 0.0         # secondes ; 0 : sans durée maximale
-	sound_silence_detection = false     # « Jouer sans les silences détectés »
+	sound_silence_detection = false     # « Toujours jouer sans les silences en début et en fin »
 	sound_start_crossfade = 1.5         # secondes ; sans la clé : pas de crossfade de début
 	sound_end_crossfade = 1.5           # secondes ; sans la clé : pas de crossfade de fin
 

@@ -3,6 +3,16 @@
 Un plugin ajoute une fonction à MachinCast sans toucher au cœur, ni rejouer toute sa suite de tests ([#348](https://github.com/dascritch/machincast/issues/348)).
 Ce guide décrit le socle ([#585](https://github.com/dascritch/machincast/issues/585)) ; les points d'extension de chaque binaire viennent avec leurs tickets ([#588](https://github.com/dascritch/machincast/issues/588) à [#592](https://github.com/dascritch/machincast/issues/592)).
 
+> **Une refactorisation de l'architecture des plugins s'impose.** Trois choses couplent aujourd'hui les plugins au cœur et à la base : le registre global `plugins.active()`, que le code lit directement ; la connexion PostgreSQL passée dans la charge utile de plusieurs points d'extension ; et des tests de plugins qui exigent une vraie base. Le rapport [Plugins et ports : couplage et testabilité](plugins-et-ports.md) en fait l'analyse et donne le plan de travail détaillé. Ce plan forme la [tranche 7](plan-de-travail-refactorisation.md#tranche-7--découplage-des-plugins) de l'épopée [#738](https://github.com/dascritch/machincast/issues/738).
+>
+> Ce guide décrit l'architecture actuelle. En attendant la refactorisation, un plugin nouveau ou modifié :
+>
+> - range sa règle dans un module sans accès à la base, testé sans PostgreSQL, comme `machincast_loudness_normalization.rule` ;
+> - garde son SQL dans `queries.py`, appelé seulement par le code qui fait le lien entre l'interface ou le point d'extension et la règle ;
+> - lit la connexion de la charge utile seulement s'il y est obligé ;
+> - n'ajoute pas d'appel à `plugins.active()` dans le code d'une fenêtre ;
+> - ne charge pas le `src/` d'un autre plugin dans ses tests.
+
 ## Le répertoire d'un plugin
 
 Un plugin est un répertoire de `plugins/`, à la racine du dépôt, dont le nom ne contient que des lettres, des chiffres, `_` et `-` :
@@ -50,8 +60,36 @@ MachinCast l'importe depuis `src/` quand il charge le plugin ; il n'est pas inst
 | `binaries` | Les binaires où il s'accroche : `Machin_player`, `Machin_indexer`, `Machin_interface`, `Machin_webserver`. Il n'est chargé que dans ceux-là. |
 | `requires` | Tout est facultatif : les plugins demandés et leurs versions, les modules Python importables, les programmes du `PATH`, les tables de la base. |
 | `l10n` | Le nom et la description dans chaque langue de MachinCast. |
+| `virtual_output` | Facultatif, faux par défaut : vrai si le plugin fait quelque chose de l'antenne sans carte son, comme un stream. Activé, il autorise l'entrée « Sortie virtuelle (nom du plugin) » de l'antenne, même avec le service de diffusion ([#822](https://github.com/dascritch/machincast/issues/822)). |
+| `virtual` | Facultatif, faux par défaut : vrai pour un plugin virtuel, voir plus bas ([#374](https://github.com/dascritch/machincast/issues/374)). |
 
 Une clé inconnue est refusée, avec sa raison, comme dans `machincast.toml`.
+
+## Un plugin virtuel : une fonction du cœur
+
+([#374](https://github.com/dascritch/machincast/issues/374))
+
+Un plugin virtuel est un répertoire de `plugins/` dont le manifest dit `"virtual": true` : il n'a ni `src/` ni `register`.
+La fonction reste dans le cœur, qui lit l'état du plugin avant de l'offrir : un technicien radio peut ainsi masquer ce dont sa radio n'a pas besoin, pour simplifier l'interface.
+La structure de la base ne change pas, et la documentation de la fonction reste liée à la documentation générale.
+
+Seul le point d'entrée du binaire lit le registre. Il transmet l'état des plugins à ce qui en dépend, et une fenêtre ou un service le reçoit en paramètre ([règles d'architecture](../regles/architecture.md), règles 9 et 10) :
+
+```python
+# __main__.py, le point d'entrée : seul endroit qui lit plugins.active()
+offered = frozenset(plugins.active().names())
+window = MainWindow(configuration, offered=offered)
+
+# window.py : la fenêtre reçoit l'état, et un test lui donne l'ensemble qu'il veut
+if "feed" in self.offered:
+	...  # la fonction est offerte
+```
+
+Les plugins virtuels déjà écrits (`feed`, `api`, `web_space`, `simulation`, `public_title`) appellent encore `plugins.active().enabled("…")` là où ils servent. C'est l'existant, à ne pas reproduire. Le lot A2 de la [tranche 7](plugins-et-ports.md#plan-de-travail-de-la-tranche-7) les fait passer à l'état injecté.
+
+- Un plugin virtuel est désactivé par défaut ; il s'active comme les autres, dans l'onglet « Plugins » ou dans `[plugins] enabled`.
+- La fonction masque ses éléments d'interface tant qu'il n'est pas activé ; ses scénarios sont dans le répertoire du plugin, `plugins/<nom>/tests/`.
+- Les points d'extension qu'une fonction du cœur offre pour ces plugins ont un nom générique, pour servir à d'autres plugins.
 
 ## Vérifier qu'il est activable
 
@@ -376,12 +414,42 @@ Les points notifiés sont appelés dans le fil des plugins : ils ne touchent pas
 
 - « interface.menu » est demandé à l'ouverture de la fenêtre, avec `window`, `connection` et `parent` : le plugin répond un `QMenu`, une `QAction`, ou une liste d'entre eux, placés dans la barre de menus avant « Aide ».
 - « interface.events_list » est demandé à chaque lecture de l'onglet Événements, avec `connection` : le plugin répond, par identifiant d'événement, une `machincast.interface.lists.EventNote`, la récurrence à montrer à la place des jours (`recurrence`), et s'il joue le créneau à la place de la liste de lecture, qui, vide, n'est alors pas une anomalie (`replaces_items`) ([#661](https://github.com/dascritch/machincast/issues/661)).
+	Pour la semaine type, `share` dit la part de la largeur de son créneau que prend le bloc d'un événement quand il y est seul, 0.5 pour la moitié, et `slots_share` la même part pour une émission, par créneau où elle joue ([#856](https://github.com/dascritch/machincast/issues/856)) ; le cœur ne décide pas quand en laisser, c'est au plugin.
 - « interface.list_columns » est demandé à la construction d'une liste, avec `category`, son genre : le plugin répond une `machincast.interface.lists.ListColumn`, ou une liste d'entre elles, les colonnes qu'il ajoute après celles de la liste, chacune avec son titre (`title`) et ses valeurs (`values`, appelé avec la connexion, dans une transaction, à chaque lecture de la liste, qui rend le texte de chaque élément par identifiant) ; pas dans la liste des sonores, lue par pages ([#711](https://github.com/dascritch/machincast/issues/711)).
 - « interface.grid_check » est demandé à chaque lecture de la fenêtre « Vérifier la grille », du menu « Maintenance », avec `connection` et `now` : le plugin répond une liste de `machincast.interface.grid_check.Remnant`, les restes périmés qu'il garde pour la grille à venir, chacun avec son texte (`label`) et ce qui le retire (`remove`, appelé avec la connexion, dans la transaction de la fenêtre), après confirmation ([#703](https://github.com/dascritch/machincast/issues/703)).
 - « interface.context_menu » est demandé au clic droit sur une ligne d'une liste, hors d'un choix d'éléments, avec `menu`, `category`, `identifiers` (la sélection, ou la ligne cliquée), `clicked` et `parent` : le plugin ajoute ses entrées au menu.
-- « interface.on_air_outputs » est demandé à la construction du bloc des cartes son, dans la page « Audio » des Paramètres du service et la fenêtre « Pour bien démarrer », avec `parent` : le plugin répond une liste de `machincast.interface.sound_cards.OnAirOutput`, les sorties de l'antenne qu'il fait, comme un stream, chacune une ligne en lecture seule sous la carte de l'antenne et son niveau, avec son intitulé (`caption`), son texte (`text`) et son infobulle (`tooltip`), cachées avec la ligne de l'antenne ([#386](https://github.com/dascritch/machincast/issues/386)).
+- « interface.launched » est demandé une fois la fenêtre de Machin interface montrée, avec `parent`, cette fenêtre : le plugin peut y ouvrir sa propre fenêtre pour finir son réglage, comme le plugin `streaming`, qui ouvre la fiche d'une première destination s'il n'en existe aucune ([#372](https://github.com/dascritch/machincast/issues/372)).
+- « interface.on_air_outputs » est demandé à la construction du bloc des cartes son, dans la page « Audio » des Paramètres du service et l'assistant Machin prepare, avec `parent` : le plugin répond une liste de `machincast.interface.sound_cards.OnAirOutput`, les sorties de l'antenne qu'il fait, comme un stream, chacune une ligne en lecture seule sous la carte de l'antenne et son niveau, avec son intitulé (`caption`), son texte (`text`) et son infobulle (`tooltip`), cachées avec la ligne de l'antenne ([#386](https://github.com/dascritch/machincast/issues/386)).
+- « interface.banners » est demandé toutes les secondes, sans données, pour le bandeau au-dessus des onglets (`machincast.interface.plugin_banners`) : le plugin répond une liste de textes, une ligne chacun, pour ce qui ne peut pas attendre l'ouverture de sa fenêtre, comme un stream en échec ; le bandeau disparaît quand aucun plugin n'a rien à dire. Il répond vite, sans réseau, comme « interface.plugin_notice » ([#822](https://github.com/dascritch/machincast/issues/822)).
 - « interface.cut_menu » est demandé à chaque construction du sous-menu « Couper » de l'antenne, dans le menu « Diffusion » comme au clic droit sur un sonore de l'onglet Antenne, avec `menu`, `connection`, `parent`, `modified_grid()`, qui fait relire la grille à Machin player, `announce(texte)`, qui écrit dans la barre d'état, et `preview(sonore)`, qui ouvre la pré-écoute d'un sonore : le plugin ajoute ses entrées au menu ([#473](https://github.com/dascritch/machincast/issues/473)).
-- Le menu « Plugins » ouvre sa fenêtre et ses réglages (ci-dessous).
+- Le menu « Plugins » ouvre sa fenêtre et ses réglages (ci-dessous) ; « interface.plugin_notice » est demandé à chaque ouverture de ce menu, sans données : le plugin répond un court texte, ce qui demande d'agir dans sa fenêtre, que son entrée montre après son nom, avec l'icône d'avertissement, ou `None` ou un texte vide quand il n'a rien à signaler ([#781](https://github.com/dascritch/machincast/issues/781)). Il est demandé dans le fil de l'interface, à chaque ouverture du menu : il répond vite, sans réseau.
+
+## Teinter la forme d'onde d'un fichier
+
+([#807](https://github.com/dascritch/machincast/issues/807), `machincast.interface.wave_tint`)
+
+Le point du cœur « interface.wave_tint » est demandé par Machin interface, sans donnée, à la construction de chaque forme d'onde, dans la pré-écoute, la fiche d'un sonore et l'onglet Antenne.
+Le plugin répond une `machincast.interface.wave_tint.WaveTint` :
+
+```python
+from machincast.interface.wave_tint import WaveTint
+
+
+def register(plugin):
+	plugin.on("interface.wave_tint", lambda data: WaveTint(((0.0, 250.0), (250.0, 4000.0)), couleur))
+
+
+def couleur(niveaux, texte):
+	"""niveaux : celui de chaque bande ; texte : la couleur du dessin sans plugin. Rend une QColor."""
+	return texte
+```
+
+- `bands` : les bandes de fréquences dont le plugin veut le niveau, en hertz, de la borne basse comprise à la borne haute exclue ; au plus 24 kHz.
+- `colour(niveaux, texte)` : la couleur d'une colonne de la frise, d'après le niveau moyen de chaque bande, dans l'ordre des bandes, des mesures qui y tombent, et la couleur du texte, celle du dessin sans plugin.
+	La frise la dessine aux opacités de ses deux courbes, crêtes et niveau moyen : le plugin donne la teinte, non la luminosité.
+	Elle est appelée dans le fil de l'interface, une fois par colonne, puis gardée : elle répond vite, sans réseau ; son échec est consigné, et la forme d'onde redevient grise.
+- Le niveau d'une bande est mesuré par FFT, à 62,5 Hz par bande : une bande plus étroite est sans effet.
+- La première réponse valide l'emporte ; sans réponse, la forme d'onde est grise.
 
 ## Les points d'entrée d'un nouveau plugin
 
@@ -391,6 +459,7 @@ Un besoin qu'aucun point ne couvre est un ticket du cœur, qui ajoute son point 
 ## Ses réglages dans l'interface
 
 Le menu « Plugins » de Machin interface ouvre la fenêtre de chaque plugin activé, avec son nom, sa version et sa description ([#587](https://github.com/dascritch/machincast/issues/587)).
+La fenêtre n'a pas de bouton « Fermer » : la croix et Échap la ferment, et un plugin qui enregistre la ferme à la fin de son enregistrement par `self.window().close()`, et son bouton « Enregistrer » est grisé tant qu'un champ n'a pas changé ([#959](https://github.com/dascritch/machincast/issues/959)).
 Un plugin qui s'accroche à `Machin_interface` y ajoute ses réglages en répondant au point demandé `interface.plugin_window` un `QWidget`, dont le parent est la fenêtre (`data["parent"]`) :
 
 ```python
@@ -416,6 +485,21 @@ Pour ajouter à l'original plutôt que le remplacer, le gabarit l'étend sous le
 ```
 
 L'échappement est automatique ; une variable absente est une erreur. Une page du plugin rend ses propres gabarits par `tools.render("horloge.html.jinja", nom=…)`.
+
+La grille horaire du calendrier vient aussi de ces gabarits ([#736](https://github.com/dascritch/machincast/issues/736)) : `hour_grid.html.jinja`, la semaine, `hour_grid_document.html.jinja`, le document autonome que reprennent les plugins « calendar » et « push », `hcalendar.html.jinja` et `vcalendar.html.jinja`, l'hCalendar, et `metadata.html.jinja`, une valeur de métadonnées ; un plugin les surcharge de même.
+Hors de l'intranet, dans l'interface ou Machin player, un plugin rend ses propres gabarits, ceux de son paquet, par `machincast.templating.Templates` :
+
+```python
+from machincast import templating
+from machincast_horloge.texts import t
+
+TEMPLATES = templating.Templates("machincast_horloge", gettext=t)
+TEMPLATES.render("cadran.html.jinja", nom="Matinale")  # machincast_horloge/templates/cadran.html.jinja
+```
+
+Ses textes s'y écrivent `_("…")`, que `t` traduit.
+Une traduction y est sûre : Jinja2 l'écrit telle quelle, sans échapper son apostrophe ; les valeurs qu'elle reçoit par `.format(…)` sont échappées.
+Les plugins « calendar » (`days.html.jinja`) et « cartwall » (`section.html.jinja`, sa section de l'accueil de l'intranet) le font ainsi.
 
 ## Ses pages dans l'intranet
 

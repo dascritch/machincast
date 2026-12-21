@@ -29,6 +29,13 @@ class User(NamedTuple):
 	"""Ses navigateurs connus (https://github.com/dascritch/machincast/issues/601)."""
 
 
+def exist(connection: Connection) -> bool:
+	"""Un compte au moins est en base (https://github.com/dascritch/machincast/issues/374) ; dans une transaction."""
+	line = connection.execute("SELECT EXISTS (SELECT 1 FROM api_users)").fetchone()
+	assert line is not None
+	return bool(line[0])
+
+
 def users(connection: Connection) -> list[User]:
 	"""Les comptes, par nom."""
 	found = []

@@ -1,0 +1,14 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//MachinCast//push//FR
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:{{ channel | ics }}
+{% for show in grid() %}BEGIN:VEVENT
+UID:{{ show.uid }}
+DTSTAMP:{{ now | ics_date }}
+DTSTART:{{ show.start | ics_date }}
+DTEND:{{ show.end | ics_date }}
+SUMMARY:{{ show.name | ics }}{% if show.rerun %} (rediffusion du {{ show.rerun | short_date }}){% endif %}
+END:VEVENT
+{% endfor %}END:VCALENDAR

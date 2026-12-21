@@ -1,6 +1,6 @@
 # Help on the list of sequences
 
-![The Sequences tab, its elements numbered as below](../../../fr/captures/aide/liste-sequences.png)
+![The Sequences tab, its elements numbered as below](../../captures/aide/liste-sequences.png)
 
 The Sequences tab gives all the sequences, by name.
 The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>, gives each of these helps as a tooltip, on the element itself.

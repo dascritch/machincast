@@ -357,7 +357,7 @@ class Ui_EventCard(object):
 #if QT_CONFIG(tooltip)
         self.duplicate.setToolTip(QCoreApplication.translate("EventCard", u"Opens a copy of the element in a new card; nothing is saved before \u201cSave\u201d.", None))
 #endif // QT_CONFIG(tooltip)
-        self.cancel.setText(QCoreApplication.translate("EventCard", u"Cancel", None))
+        self.cancel.setText(QCoreApplication.translate("EventCard", u"Cancel the changes", None))
         self.save.setText(QCoreApplication.translate("EventCard", u"Save", None))
         pass
     # retranslateUi

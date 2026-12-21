@@ -47,7 +47,7 @@ Un ticket n'est terminé que si :
 - ses scénarios BDD ont été écrits d'abord, vus en échec, puis réussis ;
 - `bin/Machin dev-test --scenarios` passe, avec les fonctionnalités du ticket et celles qui utilisent ses modules, plus `wrapper` si le wrapper, `install.sh` ou la configuration change ; la PR dit lesquelles ont tourné ([Quels tests lancer](tests.md#quels-tests-lancer), [#408](https://github.com/dascritch/machincast/issues/408)).
 	La suite complète revient au ticket « Tests, revue de code et performances », tous les 10 tickets fermés, et à la PR de chaque release candidate, de `preprod` vers `qualif` ([Branches](#branches)) ;
-- ses fonctions et ses actions externes sont documentées pour les humains ([#71](https://github.com/dascritch/machincast/issues/71)) : tout ce qu'un utilisateur ou un administrateur voit ou déclenche, c'est-à-dire les commandes, options et codes de retour, les clés de configuration, les fichiers produits, les messages affichés et les effets sur le système (base, journal, sortie audio, fichiers sonores) ;
+- ses fonctions et ses actions externes sont documentées pour les humains ([#71](https://github.com/dascritch/machincast/issues/71)) : tout ce qu'un utilisateur ou un administrateur voit ou déclenche, c'est-à-dire les commandes, options et codes de retour, les clés de configuration, les fichiers produits, les messages affichés et les effets sur le système (base, journal, sortie audio, fichiers sonores) ; toute page ajoutée figure dans le sommaire `README.md` de son guide ([#74](https://github.com/dascritch/machincast/issues/74)) ;
 - la spécification et les règles de développement sont à jour.
 
 La documentation pour les humains va dans le guide de son public ([#128](https://github.com/dascritch/machincast/issues/128)), mise à jour dans le commit du ticket, distincte de la spécification et de ces règles :
@@ -60,10 +60,11 @@ La documentation pour les humains va dans le guide de son public ([#128](https:/
 **Langues** ([#352](https://github.com/dascritch/machincast/issues/352), [#355](https://github.com/dascritch/machincast/issues/355)) : la documentation française est la source, celle qu'un ticket met à jour.
 Les documents de premier niveau (`README.md`, `INSTALL.md`, `TROUBLESHOOTING.md`, `CONTRIBUTING.md`, `RELEASE.md`) sont en anglais, chacun avec sa source française, `*.fr.md` ; chacun mène à l'autre par un lien en tête.
 `doc/` a un répertoire par langue : `doc/fr/`, la source, et `doc/en/`, sa traduction.
-`doc/en/` ne traduit que les guides humains, le [guide de l'antenne](../utilisateur/README.md) (`utilisateur`) et le [guide d'administration](../administration/README.md) (`administration`), sous les mêmes noms de pages ; leurs captures et leurs images restent celles de `doc/fr/`.
-La spécification, l'architecture, ces règles et le guide du développement restent en français : un document anglais qui les cite mène à `doc/fr/`, avec la mention « (French) ».
-Un ticket ne met à jour que les sources françaises ; la traduction anglaise, des documents de premier niveau comme de `doc/en/`, ne se refait qu'à la préparation d'une release ([Publier une version](../developpement/release.md)).
-Un scénario de [`documentation.feature`](../../../tests/features/documentation.feature) vérifie les deux versions de chaque document de premier niveau, et les liens de `doc/fr`.
+`doc/en/` traduit toutes les pages de `doc/fr/`, sous les mêmes noms ([#764](https://github.com/dascritch/machincast/issues/764)) : le [guide de l'antenne](../utilisateur/README.md), le [guide d'administration](../administration/README.md), la spécification, l'architecture, ces règles et le guide du développement ; leurs captures d'écran sont celles de `doc/en/captures`, en anglais ([#766](https://github.com/dascritch/machincast/issues/766)), et leurs autres images restent celles de `doc/fr/`.
+Un plugin a de même son `README.en.md`, et un `<guide>.en.md` à côté de chaque guide de son répertoire `doc/`.
+Un document anglais mène aux pages anglaises, jamais aux pages françaises.
+Un ticket ne met à jour que les sources françaises ; la traduction anglaise, des documents de premier niveau, de `doc/en/` comme des plugins, ne se refait qu'à la préparation d'une release ([Publier une version](../developpement/release.md)).
+Un scénario de [`documentation.feature`](../../../tests/features/documentation.feature) vérifie les deux versions de chaque document de premier niveau, de chaque page de `doc/` et de chaque page d'un plugin, et leurs liens.
 `doc/` n'a que des répertoires de langue ; un fichier commun à toutes les langues, comme la bannière du README (`doc/banner.jpg`), reste à sa racine ([#461](https://github.com/dascritch/machincast/issues/461)).
 
 **Langue du code** ([#359](https://github.com/dascritch/machincast/issues/359)) : les noms du code et des tests sont en anglais — paquets, modules, classes, fonctions, variables, fichiers `.ui` et leurs `objectName`, noms des fichiers de test et des `.feature`, clés et valeurs des formats échangés entre programmes (socket d'état, `music_metadata`, configuration).
@@ -144,11 +145,16 @@ https://github.com/dascritch/machincast/issues/31
   - Pas d'expression conditionnelle, `a if b else c` : une valeur par défaut puis un `if`, `evenement = None` puis `if identifiant is not None: evenement = read_event(connexion, identifiant)`, ou un `if`/`else` développé.
   	Une valeur lue en base, qui peut être absente, se convertit par `machincast.conversion` : `text_or_none`, `integer_or_none`, `boolean_or_none`, `duration_or_none`, `list_or_none` ([#187](https://github.com/dascritch/machincast/issues/187)), jamais par une fonction `_text` réécrite dans le module.
   - Pas de `elif` : un `match`/`case`, un `return` qui sort de la fonction, ou un `if` dans le `else`.
-  - Pas de compréhension, de liste, d'ensemble ou de dictionnaire, ni d'expression génératrice, `[s.title for s in sonores if s.active]`, `any(…)` sur un générateur compris : une boucle `for` développée, qui remplit la liste ou décide d'un booléen.
+  - Compréhensions ([#845](https://github.com/dascritch/machincast/issues/845)) : une compréhension simple est permise, avec un seul `for` et au plus un `if`, par exemple `[s.title for s in sonores if s.active]`.
+  	Elle ne s'imbrique pas dans une autre, et ne porte ni plusieurs `for`, ni plusieurs `if`.
+  	Un `any()` ou un `all()` sur un générateur qui filtre, `any(v for v in w if v)`, reste interdit : une boucle `for` développée, qui décide d'un booléen.
+  	Un `any()` sans `if`, `any(v for v in w)`, est permis.
   	Un calcul qu'un `lambda` ou un `assert` faisait d'une traite devient une fonction nommée, qui dit ce qu'elle vérifie (`sound_shown()`, `_apart(cadre, autres)`), ou une boucle d'`assert`.
   - Pas de `continue` : une sous-fonction, dont un simple `return` dit qu'on passe à l'élément suivant, ou une condition développée autour de la suite de la boucle.
   	Une sous-fonction porte un nom qui dit ce qu'elle fait (`_readable_directory`, `_starts_on`), jamais un nom générique (`handle_x`).
   - Une variable porte un nom qui dit ce qu'elle contient (`kept_lines`, `skipped_days`), jamais un nom de passe (`chosen_2`, `p_list`).
+  - Un échec se lit dans le type de retour : `Result[T, E]` (`machincast.shared.result`), soit `Ok[T] | Err[E]`, se lit par `match`, et un cas oublié se signale par `assert_never` ([#845](https://github.com/dascritch/machincast/issues/845)).
+  	Pas de chaînage (`map`, `and_then`) avant un premier usage réel.
 - Complexité ([#439](https://github.com/dascritch/machincast/issues/439)) : ruff refuse une fonction de plus de 15 chemins (`C901`, `max-complexity` de `pyproject.toml`).
 	Les fonctions imbriquées comptent dans celle qui les contient : une fonction qui en déclare plusieurs se découpe en fonctions de module ou en méthodes, chacune avec un nom qui dit ce qu'elle fait et ses données en paramètres.
 	Ne pas relever le seuil pour faire passer une fonction : la découper.
@@ -163,7 +169,7 @@ https://github.com/dascritch/machincast/issues/31
 	`G004` reste inactive : les logs s'écrivent en f-string, jamais en notation `%`.
 	Le code mort, sans appelant, est retiré, pas gardé « au cas où ».
 - Ces règles valent pour tout le code Python de `src/` et de `tests/`, hors écrans compilés par `pyside6-uic`.
-	Deux scénarios de [`base.feature`](../../../tests/features/base.feature) les vérifient, avec des exemples de code accepté et refusé (`tests/style.py`, [#103](https://github.com/dascritch/machincast/issues/103), [#340](https://github.com/dascritch/machincast/issues/340)) ; les règles SIM108 et SIM110 de ruff, qui réclament une expression conditionnelle à la place d'un `if` ou un `any()` à la place d'une boucle, sont désactivées.
+	Deux scénarios de [`base.feature`](../../../tests/features/base.feature) les vérifient, avec des exemples de code accepté et refusé (`tests/style.py`, [#103](https://github.com/dascritch/machincast/issues/103), [#340](https://github.com/dascritch/machincast/issues/340)) ; la règle SIM108 de ruff, qui réclame une expression conditionnelle à la place d'un `if`, est désactivée ; les règles SIM110 et C4 de ruff sont actives.
 - **Indentation par tabulations**, pour des raisons d'accessibilité.
 	Ne jamais convertir en espaces.
 	Dans la configuration ruff : `indent-style = "tab"` pour le formateur, règle `W191` désactivée.
@@ -174,6 +180,11 @@ https://github.com/dascritch/machincast/issues/31
 	Une boucle qui s'arrête sur une erreur referme d'abord ce qu'elle a ouvert, comme la socket d'état de `Machin player`.
 - Commandes système (`subprocess.run`) : toujours avec un `timeout`, et une réponse inattendue (sortie vide, valeur illisible) rattrapée comme une absence, jamais par un plantage de l'écran qui l'a demandée.
 	Un processus lancé sans l'attendre (`Popen`) est relevé ensuite, pour ne pas laisser de zombie.
+- HTML ([#736](https://github.com/dascritch/machincast/issues/736)) : le code Python n'écrit pas de HTML ; il prépare les valeurs, et un gabarit Jinja2 écrit la page, échappée automatiquement.
+	Les documents autonomes (page publique de la diffusion, simulation, audit de l'indexation, export de l'onglet Airplay) viennent de `src/machincast/templates/`, étendent `document.html.jinja` et prennent leurs tableaux à la macro de `tables.html.jinja` ; les pages de l'intranet, la grille horaire et les feuilles de style et scripts des plugins (`assets.html.jinja`) compris, viennent de `src/machincast/webserver/templates/` ; un plugin rend les siens, ceux du répertoire `templates/` de son paquet, par `machincast.templating.Templates("<son paquet>", gettext=t)`, comme le planning par jour de « calendar » et la section de « cartwall » ; un modèle de document que l'utilisateur adapte, comme ceux de « push », est un fichier du plugin, pas une chaîne du code.
+	Tous ces environnements sont réglés par `machincast.templating.environment` : échappement automatique, variable absente refusée, textes par `_()` et `ngettext()`, que le catalogue relève dans les gabarits.
+	Seul le texte enrichi des écrans de Qt reste du HTML dans le code.
+	Un scénario de [`document_templates.feature`](../../../tests/features/document_templates.feature) vérifie les modules des documents.
 - Vocabulaire : « sonore », « banque », « événement ».
 	« Playlist » désigne uniquement la liste exportée en .pls, .csv ou .html, jamais un objet en base ou à l'écran.
 - Le nom du projet s'écrit toujours « MachinCast ».
@@ -181,6 +192,7 @@ https://github.com/dascritch/machincast/issues/31
 ## Messages et traductions
 
 MachinCast parle la langue de la session ([#360](https://github.com/dascritch/machincast/issues/360)) : celle de `LANGUAGE`, `LC_ALL`, `LC_MESSAGES` puis `LANG`, la première renseignée ; l'anglais pour une langue sans catalogue.
+Les deux binaires de service, `Machin_player` et `Machin_webserver`, suivent `service.language` de la configuration ([#855](https://github.com/dascritch/machincast/issues/855)) : les textes traduits des modules se fixent à l'import, avant que la configuration soit lue, donc `cli.launch` les relance une fois avec `LANGUAGE` (`machincast.service_language.relaunch`, qui ne se relance jamais deux fois : le service relancé trouve la langue dans `LANGUAGE`) ; `Machin_interface` garde la langue de sa session.
 Le code écrit ses messages en anglais, la langue source ; chaque autre langue a son catalogue gettext, [`src/machincast/locale/<langue>/LC_MESSAGES/machincast.po`](../../../src/machincast/locale/fr/LC_MESSAGES/machincast.po), versionné et lu tel quel par [`machincast.i18n`](../../../src/machincast/i18n.py) : il n'y a ni `.mo` ni `.qm` à compiler.
 
 - **Python** : un message montré s'écrit `_("…")`, importé de `machincast.i18n`.
@@ -221,6 +233,7 @@ Rien d'autre ne déplace jamais un sonore.
 - **Fichiers créés** ([#652](https://github.com/dascritch/machincast/issues/652)) : MachinCast ne modifie, ne remplace ni n'efface que les fichiers de sa liste, `fichiers-machincast.txt`, à côté de la configuration (`machincast.created_files`).
 	Un fichier de configuration, de réglages ou de données à sauvegarder s'écrit par `created_files.write_text`, ou par `created_files.check` avant et `created_files.record` après ; il s'efface par `created_files.delete`.
 	Les logs et les fichiers d'exécution (sockets, PID, rapports de plantage, fichiers temporaires) n'y vont pas.
+	Le cache disque des formes d'onde (`WaveformCache`, [#945](https://github.com/dascritch/machincast/issues/945)) n'est pas dans cette liste : des mesures qui se recalculent, sous `$XDG_CACHE_HOME`, que sa taille borne et qu'il élague lui-même.
 	`install.sh` passe par `verifier_le_fichier`, `inscrire` et `desinscrire`.
 	Les tests posent leur liste dans leur répertoire (fixture `created_files_list`, variable `MACHINCAST_CREATED_FILES` pour les binaires qu'ils lancent), jamais à côté d'une configuration du dépôt.
 - Tout fichier écrit par MachinCast passe d'abord par `machincast.protection.check_writing`, qui lève `ProtectedSoundFile` pour un chemin à l'extension d'un fichier sonore (`SOUND_EXTENSIONS`, celles que l'indexeur enregistre).

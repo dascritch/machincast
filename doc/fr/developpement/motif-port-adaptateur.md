@@ -1,0 +1,36 @@
+# Motif : port, adaptateurs et suite de contrat
+
+Ce motif décrit comment un morceau du code se découple de sa source de données, comme l'ordonnanceur le fait avec ses banques « ne pas répéter » ([#773](https://github.com/dascritch/machincast/issues/773)). Les tranches suivantes de [#738](https://github.com/dascritch/machincast/issues/738) le reprennent tel quel.
+
+## Les quatre pièces
+
+| Pièce | Où | Rôle |
+| --- | --- | --- |
+| **Port** | `src/machincast/player/schedule_repository.py` (`ScheduleRepository`) | Un `Protocol` typé. Il ne contient que les opérations dont le code a besoin, une par une. |
+| **Fake** | `tests/doubles/schedule.py` (`InMemoryRepository`) | L'adaptateur en mémoire, hors de `src/` : les tests de contrat et d'intégration l'utilisent. Il n'importe ni psycopg ni la base. |
+| **Adaptateur PostgreSQL** | `src/machincast/player/schedule_postgres.py` (`PostgresRepository`) | Une façade : il délègue aux fonctions existantes, sans changer le SQL. C'est le défaut en production. |
+| **Suite de contrat** | `tests/contrat/` | Une seule suite, paramétrée par adaptateur. Elle passe sur le fake et sur PostgreSQL. |
+
+Le code métier reçoit des valeurs, jamais une ligne de base : une lecture renvoie un nom, un entier ou un objet gelé.
+
+## Règles
+
+- **Un port par besoin.** Il s'étend opération par opération, sans CRUD générique par table.
+- **Le défaut reste la base.** Le constructeur prend le dépôt en paramètre optionnel ; sans lui, il utilise l'adaptateur PostgreSQL, et le binaire ne change pas de comportement.
+- **Une règle métier se teste sur le fake.** Une fonction pure, comme `repetition_of`, reçoit le dépôt et le dernier passage ; elle se teste sans serveur, dans le job `decodage`.
+- **Une lecture se vérifie sur les deux adaptateurs.** Chaque cas de la suite de contrat tourne sur le fake et sur PostgreSQL. Il comprend au moins un cas nominal et un cas limite.
+- **PostgreSQL se teste contre un vrai serveur.** Testcontainers lance un `postgres:18` jetable, avec les migrations yoyo et la lecture sous le rôle `machincast_player`, comme en production.
+- **Sans Docker, la partie PostgreSQL est ignorée** avec un message, jamais en échec.
+
+## Comment ajouter une opération
+
+1. Écrire le cas dans `tests/contrat/` (il échoue sur le fake et sur PostgreSQL).
+2. Ajouter la méthode au protocole, puis l'implémenter dans le fake.
+3. Ajouter la méthode à `PostgresRepository`, en déléguant à la fonction existante.
+4. Faire passer le code métier par le port, et tester la règle sur le fake.
+
+## Où en sont les autres lectures
+
+[#772](https://github.com/dascritch/machincast/issues/772) étend `ScheduleRepository` et ajoute `SoundRepository` et `AirplayRepository`, de même forme.
+
+Voir aussi le [mémo de découplage](memo-decouplage-ports-adaptateurs.md) et la [stratégie de tests](refactoring-evenements-et-tests.md), et les règles de [base de données](../regles/base-de-donnees.md) et de [tests](../regles/tests.md).

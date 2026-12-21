@@ -36,7 +36,7 @@ from gi.repository import Gst  # noqa: E402
 
 from machincast.i18n import N_, _, decimal  # noqa: E402
 from machincast.indexer import loudness as measures  # noqa: E402
-from machincast.indexer.tags import Tags, extract  # noqa: E402
+from machincast.indexer.tags import Tags, extract, prefer_fallback_charset  # noqa: E402
 
 DELAY_WITHOUT_PROGRESS = timedelta(seconds=30)
 """Un décodage qui ne produit plus aucun son pendant ce délai est abandonné (disque bloqué, fichier sur un
@@ -381,6 +381,16 @@ class _Decoding:
 		return Silences(_nanoseconds(start), _nanoseconds(end))
 
 
+def _seconds(silences: Silences | None) -> tuple[float, float]:
+	"""Les secondes du silence du début et de celui de la fin ; nulles sans silence mesuré."""
+	if silences is None:
+		return 0.0, 0.0
+	return (
+		(silences.start or timedelta(0)).total_seconds(),
+		(silences.end or timedelta(0)).total_seconds(),
+	)
+
+
 def check_file(
 	path: Path,
 	delay_without_progress: timedelta = DELAY_WITHOUT_PROGRESS,
@@ -398,6 +408,7 @@ def check_file(
 	if not path.exists():
 		return Check.defective(FileState.NOT_FOUND, _("no file at this location"))
 	Gst.init(None)
+	prefer_fallback_charset()
 	for _attempt_number in range(ATTEMPTS):
 		result = _attempt(path, startup_delay, delay_without_progress, silence_threshold)
 		if result is not None:
@@ -465,7 +476,8 @@ def _attempt(
 				).format(in_seconds=_in_seconds(duration), in_seconds2=_in_seconds(announced_duration)),
 				duration,
 			)
+	silences = decoding.silences()
 	measured = None
 	if decoding.meter is not None:
-		measured = decoding.meter.result()
-	return Check.healthy(duration, extract(decoding.tags), decoding.silences(), measured)
+		measured = decoding.meter.result(*_seconds(silences))
+	return Check.healthy(duration, extract(decoding.tags), silences, measured)

@@ -24,6 +24,12 @@ PLAYS = {
 }
 """Ce que montre la ligne d'un élément, lu par identifiants."""
 SOUNDS_PER_FILE = PLAYS["sound"].replace("s.id = ANY(%s)", "s.location = ANY(%s)")
+OFFERED = (
+	"SELECT EXISTS (SELECT 1 FROM sounds WHERE deleted_at IS NULL), EXISTS (SELECT 1 FROM banks WHERE deleted_at IS NULL),"
+	" EXISTS (SELECT 1 FROM sequences WHERE deleted_at IS NULL), EXISTS (SELECT 1 FROM feeds)"
+)
+"""Ce que les choix d'éléments proposeraient : des sonores, des banques, des séquences, des feeds, comme leurs listes
+(machincast.interface.lists, https://github.com/dascritch/machincast/issues/737)."""
 FEED_STREAM = "SELECT id FROM sounds WHERE feed_id = %s AND deleted_at IS NULL ORDER BY title, id LIMIT 1"
 
 
@@ -132,3 +138,13 @@ def plays(connection: Connection, category: str, identifiers: list[int]) -> list
 
 def sounds_per_file(connection: Connection, files: list[str]) -> list[TupleRow]:
 	return connection.execute(SOUNDS_PER_FILE, (files,)).fetchall()
+
+
+def offered(connection: Connection) -> dict[str, bool]:
+	"""Par genre d'élément, s'il y en a à ajouter à une liste ; dans une transaction."""
+	line = connection.execute(OFFERED).fetchone()
+	assert line is not None
+	found = {}
+	for category, exists in zip(("sound", "bank", "sequence", "feed"), line, strict=True):
+		found[category] = bool(exists)
+	return found

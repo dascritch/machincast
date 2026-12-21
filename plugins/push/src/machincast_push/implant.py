@@ -12,6 +12,12 @@ Unix, et X-MachinCast-Signature la signature Ed25519, en base64, de « heure\\nc
 WINDOW secondes d'écart avec son horloge, un corps de plus de LONGEST_BODY octets, et tout nom de fichier qui ne suit
 pas FILE_NAME ; il n'écrit rien tant que tout n'est pas valide, puis remplace chaque fichier d'un coup, dans son propre
 répertoire, jamais ailleurs. PHP 7.2 au moins, avec sodium, présent par défaut.
+
+Le script porte sa version, VERSION, qu'il donne dans l'en-tête VERSION_HEADER de sa réponse à un envoi authentifié et
+réussi, et à lui seul (https://github.com/dascritch/machincast/issues/781) : un implant d'avant ne la donne pas, il est
+de la version FIRST_VERSION. Une destination garde la version de l'implant généré pour elle ; un implant plus ancien
+que VERSION est à regénérer, puis à remplacer sur le serveur. VERSION ne change qu'avec le script, et CHANGES dit
+pourquoi : une faille corrigée, un autre algorithme de signature…
 """
 
 import base64
@@ -35,6 +41,25 @@ WINDOW = 300
 LONGEST_BODY = 10 * 1024 * 1024
 TIME_HEADER = "X-MachinCast-Time"
 SIGNATURE_HEADER = "X-MachinCast-Signature"
+VERSION_HEADER = "X-MachinCast-Implant-Version"
+"""L'en-tête de la réponse de l'implant qui donne sa version, à un envoi authentifié et réussi."""
+FIRST_VERSION = 1
+"""La version d'un implant qui ne donne pas la sienne, généré avant https://github.com/dascritch/machincast/issues/781."""
+VERSION = 2
+"""La version du script que le plugin génère : elle change avec lui."""
+CHANGES = {
+	2: "the implant tells its version, so that MachinCast knows when to replace it.",
+}
+"""Pourquoi remplacer un implant plus ancien : ce qu'apporte chaque version, en anglais, traduit par texts.t."""
+
+
+def changes_since(version: int) -> list[tuple[int, str]]:
+	"""Ce qu'apportent les versions venues après celle-ci, de la plus ancienne à la plus récente."""
+	found = []
+	for number in sorted(CHANGES):
+		if number > version:
+			found.append((number, CHANGES[number]))
+	return found
 
 
 @dataclass(frozen=True)
@@ -94,8 +119,10 @@ PHP = r"""<?php
 // (https://github.com/dascritch/machincast/issues/665). Généré pour une seule destination ; ne pas le modifier : sa clé publique
 // et son jeton n'ont de sens qu'avec ceux que MachinCast garde. Seuls POST, le jeton en argument et une signature
 // Ed25519 valide, de moins de 5 minutes, sont acceptés ; seuls les fichiers aux noms \w{4,16}.(xml|json|html|svg|csv|jpg|ics)
-// sont écrits, ici, jamais ailleurs.
+// sont écrits, ici, jamais ailleurs. Sa version, donnée à un envoi authentifié réussi, dit à MachinCast quand le
+// remplacer (https://github.com/dascritch/machincast/issues/781).
 
+const MACHINCAST_IMPLANT_VERSION = @VERSION@;
 const MACHINCAST_PUBLIC_KEY = '@PUBLIC_KEY@';
 const MACHINCAST_TOKEN = '@TOKEN@';
 const MACHINCAST_WINDOW = @WINDOW@;
@@ -161,6 +188,7 @@ foreach ($contents as $name => $content) {
 	}
 }
 header('Content-Type: text/plain; charset=utf-8');
+header('X-MachinCast-Implant-Version: ' . MACHINCAST_IMPLANT_VERSION);
 echo 'OK ', count($contents), "\n";
 """
 
@@ -169,6 +197,7 @@ def script(implant: Implant) -> str:
 	"""Le script PHP de l'implant, sa clé publique et son jeton embarqués."""
 	found = PHP
 	for marker, value in (
+		("@VERSION@", str(VERSION)),
 		("@PUBLIC_KEY@", implant.public_key),
 		("@TOKEN@", implant.token),
 		("@WINDOW@", str(WINDOW)),

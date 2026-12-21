@@ -47,7 +47,9 @@ from PySide6.QtWidgets import (
 
 from machincast.configuration import PLUGIN_NAME
 from machincast.shared import parameters
-from machincast_push import antenna, examples, implant, model, rendering, sending
+from machincast.shared import week as first_day
+from machincast.shared.grid import DAY_NAMES
+from machincast_push import antenna, charsets, examples, implant, model, rendering, sending
 from machincast_push.model import Destination, Document, Publication
 from machincast_push.rendering import Rendered
 from machincast_push.texts import t
@@ -63,6 +65,11 @@ EMPTY = "Empty document"
 SOURCE_LABELS = (
 	(model.TEMPLATE, "The document"),
 	(model.FILE, "The path of a file of the computer, sent as it is"),
+)
+ESCAPING_LABELS = (
+	(model.MINIMAL_ESCAPING, "Minimal"),
+	(model.NO_ESCAPING, "No escaping"),
+	(model.EXTENDED_ESCAPING, "Extended"),
 )
 CONTENT_TYPES = (
 	"application/xml",
@@ -85,6 +92,8 @@ class PublicationsTab(QWidget):
 		self.destinations: dict[str, Destination] = {}
 		self.drafts: list[Document] = []
 		self.document_row = -1
+		self.populating = 0
+		"""Le formulaire se remplit : ce n'est pas une modification (https://github.com/dascritch/machincast/issues/959)."""
 		self.sending_threads: list[threading.Thread] = []
 		self.watcher = QFileSystemWatcher(self)
 		self.watcher.fileChanged.connect(self._reread_template)
@@ -104,6 +113,7 @@ class PublicationsTab(QWidget):
 		left.addWidget(delete)
 		self.form = QFormLayout()
 		self._build_fields()
+		self.buttons: dict[str, QPushButton] = {}
 		buttons = QHBoxLayout()
 		for name, text, action in (
 			("test_file", "Test the documents", self.test_file),
@@ -115,6 +125,9 @@ class PublicationsTab(QWidget):
 			button.setObjectName(name)
 			button.clicked.connect(action)
 			buttons.addWidget(button)
+			self.buttons[name] = button
+		self.save_button = self.buttons["save_publication"]
+		self.save_button.setEnabled(False)
 		self.preview = QPlainTextEdit(self)
 		self.preview.setObjectName("preview")
 		self.preview.setReadOnly(True)
@@ -135,7 +148,26 @@ class PublicationsTab(QWidget):
 		columns.addLayout(left, 1)
 		columns.addWidget(self.editor, 3)
 		columns.addWidget(self.empty_hint, 3)
+		# « Enregistrer » n'est disponible qu'une fois un champ changé (https://github.com/dascritch/machincast/issues/959).
+		for signal in (
+			self.enabled.toggled,
+			self.trigger.currentIndexChanged,
+			self.days.valueChanged,
+			self.reruns.toggled,
+			self.destination_checks.itemChanged,
+			self.filename.textChanged,
+			self.source.currentIndexChanged,
+			self.content_type.editTextChanged,
+			self.encoding.currentIndexChanged,
+			self.escaping.currentIndexChanged,
+			self.template.textChanged,
+		):
+			signal.connect(self._modified)
 		self.reload()
+
+	def _modified(self, *_: object) -> None:
+		if self.populating == 0:
+			self.save_button.setEnabled(True)
 
 	def _build_fields(self) -> None:
 		self.enabled = QCheckBox(t("Enabled: Machin player sends at each trigger"), self)
@@ -149,8 +181,9 @@ class PublicationsTab(QWidget):
 		self.days.setObjectName("days")
 		self.days.setRange(1, model.MOST_GRID_DAYS)
 		self.days.setValue(model.GRID_DAYS)
-		self.days.setSuffix(t(" days, from the start of the day"))
-		self.reruns = QCheckBox(t("Mark the reruns: “(rediffusion du 02/12/2026)” in the models"), self)
+		# Le premier jour de la semaine réglé (https://github.com/dascritch/machincast/issues/762).
+		self.days.setSuffix(t(" days ahead, and the current week since {day}").format(day=DAY_NAMES[first_day.first()]))
+		self.reruns = QCheckBox(t("Mark the reruns: “(rerun of 02/12/2026)” in the models"), self)
 		self.reruns.setObjectName("reruns")
 		self.reruns.setToolTip(
 			t(
@@ -186,7 +219,18 @@ class PublicationsTab(QWidget):
 		self.content_type.addItems(list(CONTENT_TYPES))
 		self.encoding = QComboBox(self)
 		self.encoding.setObjectName("encoding")
-		self.encoding.addItems(list(model.ENCODINGS))
+		for encoding in model.ENCODINGS:
+			self.encoding.addItem(t(charsets.LABELS[encoding]), encoding)
+		self.escaping = QComboBox(self)
+		self.escaping.setObjectName("escaping")
+		self.escaping.setToolTip(
+			t(
+				'What the xml filter of the template escapes: nothing; minimal, only & < > and "; extended, also the'
+				" apostrophe and every character outside ASCII as a numeric entity, for a character set that lacks them."
+			)
+		)
+		for escaping, label in ESCAPING_LABELS:
+			self.escaping.addItem(t(label), escaping)
 		self.template = QPlainTextEdit(self)
 		self.template.setObjectName("template")
 		self.template.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
@@ -205,6 +249,7 @@ class PublicationsTab(QWidget):
 			("The template gives", self.source),
 			("Content type", self.content_type),
 			("Encoding", self.encoding),
+			("Escaping", self.escaping),
 			("Template", self.template),
 		):
 			self.form.addRow(t(label), field)
@@ -270,8 +315,10 @@ class PublicationsTab(QWidget):
 		self.stored[name] = Publication(name=name, documents=(DEFAULT_DOCUMENT,))
 		self.publication_list.addItem(name)
 		self.choose(name)
+		self.save_button.setEnabled(True)
 
 	def _fill_destinations(self, ticked: tuple[str, ...]) -> None:
+		self.populating += 1
 		self.destination_checks.clear()
 		shown = list(self.destinations.values())
 		shown.sort(key=Destination.display)
@@ -284,6 +331,7 @@ class PublicationsTab(QWidget):
 			if name in ticked:
 				state = Qt.CheckState.Checked
 			item.setCheckState(state)
+		self.populating -= 1
 
 	def tick_destination(self, shown: str, *, ticked: bool = True) -> None:
 		"""Coche la destination de ce nom."""
@@ -307,6 +355,7 @@ class PublicationsTab(QWidget):
 		self.empty_hint.setHidden(name != "")
 		self.delete_button.setEnabled(name != "")
 		publication = self.stored.get(name, Publication(name=""))
+		self.populating += 1
 		self.enabled.setChecked(publication.enabled)
 		self.trigger.setCurrentIndex(max(self.trigger.findData(publication.trigger), 0))
 		self.days.setValue(publication.days)
@@ -317,6 +366,8 @@ class PublicationsTab(QWidget):
 		self.document_row = -1
 		self._fill_documents(0)
 		self.preview.clear()
+		self.populating -= 1
+		self.save_button.setEnabled(False)
 
 	def _show_days(self) -> None:
 		"""Les jours publiés ne se montrent que pour une publication de la grille."""
@@ -346,7 +397,8 @@ class PublicationsTab(QWidget):
 			template=self.template.toPlainText(),
 			source=str(self.source.currentData()),
 			content_type=self.content_type.currentText().strip(),
-			encoding=self.encoding.currentText(),
+			encoding=str(self.encoding.currentData()),
+			escaping=str(self.escaping.currentData()),
 		)
 		item = self.document_list.item(self.document_row)
 		if item is not None:
@@ -359,15 +411,19 @@ class PublicationsTab(QWidget):
 			self._show_document(self.drafts[row])
 
 	def _allow(self) -> None:
-		"""L'encodage ne vaut que pour un template rendu en document : un fichier du poste part tel quel."""
+		"""L'encodage et l'échappement ne valent que pour un template rendu en document : un fichier du poste part tel quel."""
 		self.form.setRowVisible(self.encoding, self.source.currentData() == model.TEMPLATE)
+		self.form.setRowVisible(self.escaping, self.source.currentData() == model.TEMPLATE)
 
 	def _show_document(self, document: Document) -> None:
+		self.populating += 1
 		self.filename.setText(document.filename)
 		self.source.setCurrentIndex(max(self.source.findData(document.source), 0))
 		self.content_type.setCurrentText(document.content_type)
-		self.encoding.setCurrentText(document.encoding)
+		self.encoding.setCurrentIndex(max(self.encoding.findData(document.encoding), 0))
+		self.escaping.setCurrentIndex(max(self.escaping.findData(document.escaping), 0))
 		self.template.setPlainText(document.template)
+		self.populating -= 1
 		self._allow()
 
 	def choose_document(self, filename: str) -> None:
@@ -409,6 +465,7 @@ class PublicationsTab(QWidget):
 			document = replace(document, filename=filename)
 		self.drafts.append(document)
 		self._fill_documents(len(self.drafts) - 1)
+		self._modified()
 
 	def add_document(self, filename: str) -> None:
 		"""Un nouveau document, vide, sous ce nom de fichier."""
@@ -417,12 +474,14 @@ class PublicationsTab(QWidget):
 			return
 		self.drafts.append(Document(filename=filename))
 		self._fill_documents(len(self.drafts) - 1)
+		self._modified()
 
 	def remove_current_document(self) -> None:
 		self._store_document()
 		if 0 <= self.document_row < len(self.drafts):
 			del self.drafts[self.document_row]
 			self._fill_documents(self.document_row)
+			self._modified()
 
 	# ─── Enregistrement ─────────────────────────────────────
 
@@ -509,6 +568,9 @@ class PublicationsTab(QWidget):
 			found = replace(
 				found,
 				shows=antenna.within(found.shows, found.now, publication.days, reruns=publication.reruns),
+				week_shows=antenna.weeks_within(
+					found.week_shows, found.now, publication.days, reruns=publication.reruns
+				),
 				days=publication.days,
 			)
 		rendered = []
@@ -530,7 +592,7 @@ class PublicationsTab(QWidget):
 		if document.source == model.FILE:
 			self.preview.setPlainText(t("{count} bytes read from the file").format(count=len(content)))
 			return
-		self.preview.setPlainText(content.decode(document.encoding, errors="replace"))
+		self.preview.setPlainText(charsets.decode(content, document.encoding))
 
 	def test_file(self) -> None:
 		"""Rend les documents sur l'antenne d'exemple, et montre celui qui est choisi, ou l'erreur."""
@@ -552,7 +614,10 @@ class PublicationsTab(QWidget):
 				found = antenna.build(connection, state, configuration.metadata, now)
 				if self.trigger.currentData() == model.GRID:
 					found = replace(
-						found, shows=antenna.grid_shows(connection, now, self.days.value()), days=self.days.value()
+						found,
+						shows=antenna.grid_shows(connection, now, self.days.value()),
+						week_shows=antenna.week_shows(connection, now, self.days.value()),
+						days=self.days.value(),
 					)
 		except psycopg.Error as error:
 			self.shared.tell(t("The antenna cannot be read: {error}").format(error=error))

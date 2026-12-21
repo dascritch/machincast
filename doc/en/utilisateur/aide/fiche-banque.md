@@ -1,6 +1,6 @@
 # Help on the card of a bank
 
-![The card of a bank, its elements numbered as below](../../../fr/captures/aide/fiche-banque.png)
+![The card of a bank, its elements numbered as below](../../captures/aide/fiche-banque.png)
 
 A bank provides a sound at each call, according to its mode, among its active sounds.
 The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>, gives each of these helps as a tooltip, on the element itself.

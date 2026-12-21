@@ -171,6 +171,7 @@ class ItemList(QObject):
 			self._paging = False
 		self.modified = False
 		self._show_count()
+		self._show_add_buttons()
 		self._refresh_buttons()
 		self.loaded.emit()
 
@@ -438,6 +439,13 @@ class ItemList(QObject):
 		line.setData(0, OUTPUT, edges[1])
 		line.setFlags(LINE)
 		return line
+
+	def _show_add_buttons(self) -> None:
+		"""Un bouton d'ajout ne se montre que s'il y a de quoi ajouter : un sonore, une banque, une séquence ou un feed
+		en base (https://github.com/dascritch/machincast/issues/737). À appeler dans une transaction."""
+		found = queries.offered(self.card.connection)
+		for category, button in self.buttons.add.items():
+			button.setVisible(found[category])
 
 	def _refresh_buttons(self) -> None:
 		"""Les boutons d'une ligne ne servent qu'à des lignes choisies ; « ↥ Monter » et « ↧ Descendre », pas quand

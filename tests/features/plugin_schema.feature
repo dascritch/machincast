@@ -37,6 +37,18 @@ Fonctionnalité: Le schéma SQL d'un plugin et son installation
 		Et MachinCast vérifie si « horloge » peut être activé
 		Alors il peut l'être
 
+	Scénario: Un binaire vérifie les tables d'un plugin sous son seul rôle, comme le service de diffusion
+		https://github.com/dascritch/machincast/issues/759 : le compte du service de diffusion n'a d'autres droits que
+		ceux de son rôle. Machin player vérifiait les migrations d'un plugin sous le compte qui le lance : sous le
+		service, la lecture des migrations appliquées lui était refusée, et il écartait le plugin, comme les couleurs des
+		émissions de la grille que pousse le plugin « push ».
+		Étant donné le plugin « horloge » installé, et un sonore en base
+		Quand MachinCast vérifie si « horloge » peut être activé
+		Alors il peut l'être
+		Quand le rôle « machincast_player » ne peut plus lire les migrations appliquées
+		Et MachinCast vérifie si « horloge » peut être activé
+		Alors il ne peut pas l'être, ses tables ne pouvant pas être vérifiées
+
 	Scénario: L'onglet « Plugins », qui l'installe à sa validation, ne l'écarte pas pour ses tables à créer
 		Quand l'onglet « Plugins » vérifie si « horloge » peut être activé
 		Alors il peut l'être

@@ -8,15 +8,21 @@ certificat du relais vérifié.
 
 En MP3 et en AAC, le titre du flux passe par l'administration du relais, au même compte : GET
 /admin/metadata?mount=…&mode=updinfo&song=…&charset=UTF-8. En Ogg, il est dans le flux
-(machincast_streaming.encoding).
+(machincast_streaming.encoding). Icecast donne le titre d'un flux MP3 ou AAC aux auditeurs dans le jeu de caractères
+de son point de montage, ISO-8859-1 par défaut, et y remplace un caractère absent par une entité HTML : « – » devient
+« &#8211; ». Une destination peut translittérer ses titres en ISO-8859-1 (latin1,
+https://github.com/dascritch/machincast/issues/813) ; sinon, le point de montage se règle en UTF-8, <charset>.
 """
 
 import base64
 import contextlib
 import http.client
+import re
 import socket
 import ssl
-from urllib.parse import urlencode
+import unicodedata
+from dataclasses import dataclass
+from urllib.parse import urlencode, urlsplit
 
 from machincast_streaming.destinations import FORMATS, Destination
 from machincast_streaming.texts import t
@@ -28,8 +34,131 @@ ANSWER_LIMIT = 16384
 USER_AGENT = "MachinCast"
 
 
+LATIN1_REPLACEMENTS = {
+	"\u2010": "-",
+	"\u2011": "-",
+	"\u2012": "-",
+	"\u2013": "-",
+	"\u2014": "-",
+	"\u2015": "-",
+	"\u2212": "-",
+	"\u2018": "'",
+	"\u2019": "'",
+	"\u201a": "'",
+	"\u201b": "'",
+	"\u2032": "'",
+	"\u201c": '"',
+	"\u201d": '"',
+	"\u201e": '"',
+	"\u201f": '"',
+	"\u2033": '"',
+	"\u2039": "<",
+	"\u203a": ">",
+	"\u2026": "...",
+	"\u2022": "\u00b7",
+	"\u0152": "OE",
+	"\u0153": "oe",
+	"\u0141": "L",
+	"\u0142": "l",
+	"\u0110": "D",
+	"\u0111": "d",
+	"\u20ac": "EUR",
+	"\u2122": "(TM)",
+}
+"""Ce qui remplace un caractère sans équivalent en ISO-8859-1 par décomposition : tirets, guillemets, points de
+suspension, ligatures et lettres barrées."""
+LATIN1_UNKNOWN = "?"
+"""Un caractère sans aucun équivalent en ISO-8859-1, comme un idéogramme."""
+
+
+def _latin1_character(character: str) -> str:
+	if ord(character) < 256:
+		return character
+	replacement = LATIN1_REPLACEMENTS.get(character)
+	if replacement is not None:
+		return replacement
+	kept = ""
+	# Une lettre accentuée hors d'ISO-8859-1 perd son accent : « ň » devient « n ».
+	for part in unicodedata.normalize("NFKD", character):
+		if (ord(part) < 256) and (not unicodedata.combining(part)):
+			kept += part
+	return (kept) or (LATIN1_UNKNOWN)
+
+
+def latin1(title: str) -> str:
+	"""Le titre en caractères d'ISO-8859-1 : ceux qui y sont restent, accents compris ; les autres sont remplacés par
+	leur équivalent le plus proche (https://github.com/dascritch/machincast/issues/813)."""
+	result = ""
+	for character in title:
+		result += _latin1_character(character)
+	return result
+
+
+@dataclass(frozen=True)
+class Listening:
+	"""Ce qu'un auditeur trouve sur l'URL de sortie (https://github.com/dascritch/machincast/issues/822)."""
+
+	open: bool
+	"""Le flux répond, avec du son."""
+	title: str | None = None
+	"""Le titre du flux, que le relais donne aux auditeurs ; None s'il ne le dit pas (en Ogg, il est dans le flux)."""
+	status: int | None = None
+
+
+STREAM_TITLE = re.compile(rb"StreamTitle='(?P<title>.*?)';", re.DOTALL)
+
+
+def _title_of(block: bytes) -> str | None:
+	found = STREAM_TITLE.search(block)
+	if found is None:
+		return None
+	return found["title"].decode("utf-8", errors="replace")
+
+
+def listen(url: str, timeout: float = TIMEOUT) -> Listening:
+	"""Écoute l'URL de sortie comme le ferait un lecteur, puis la ferme : le relais répond 200 et donne du son, avec le
+	titre en cours (ICY), ou non. Une URL qui ne répond pas, ou refusée, est fermée sans lever d'erreur."""
+	parts = urlsplit(url)
+	connection: http.client.HTTPConnection
+	port = parts.port
+	if parts.scheme == "https":
+		connection = http.client.HTTPSConnection(parts.hostname or "", port, timeout=timeout)
+	else:
+		connection = http.client.HTTPConnection(parts.hostname or "", port, timeout=timeout)
+	path = (parts.path) or ("/")
+	try:
+		connection.request("GET", path, headers={"Icy-MetaData": "1", "User-Agent": USER_AGENT})
+		answer = connection.getresponse()
+		if answer.status != 200:
+			return Listening(False, None, answer.status)
+		interval = answer.getheader("icy-metaint")
+		if (interval is None) or (not interval.isdigit()):
+			return Listening(len(answer.read(1)) > 0, None, 200)
+		answer.read(int(interval))
+		length = answer.read(1)
+		if length == b"":
+			return Listening(False, None, 200)
+		return Listening(True, _title_of(answer.read(length[0] * 16)), 200)
+	except (OSError, http.client.HTTPException):
+		return Listening(False)
+	finally:
+		connection.close()
+
+
+def occupied(destination: Destination) -> bool:
+	"""Le point de diffusion est déjà pris : son URL de sortie donne du son (https://github.com/dascritch/machincast/issues/822),
+	ce que Machin player vérifie après un refus 403 ou 409."""
+	if destination.output_url == "":
+		return False
+	return listen(destination.output_url).open
+
+
 class Refused(Exception):
-	"""Le relais refuse la source, ou ne se joint pas : le message dit pourquoi."""
+	"""Le relais refuse la source, ou ne se joint pas : le message dit pourquoi ; status, le code de sa réponse."""
+
+	def __init__(self, message: str, status: int | None = None) -> None:
+		super().__init__(message)
+		self.status = status
 
 
 def _credentials(destination: Destination) -> str:
@@ -42,6 +171,12 @@ def _socket(destination: Destination, timeout: float) -> socket.socket:
 	if not destination.secure():
 		return connection
 	return ssl.create_default_context().wrap_socket(connection, server_hostname=destination.host())
+
+
+def trial(destination: Destination, stream_name: str, timeout: float = TIMEOUT) -> None:
+	"""Ouvre une source sur le relais, puis la ferme aussitôt, sans rien envoyer : le relais l'accepte, ou Refused dit
+	pourquoi (https://github.com/dascritch/machincast/issues/797)."""
+	Source(destination, stream_name, timeout).close()
 
 
 class Source:
@@ -72,7 +207,9 @@ class Source:
 			raise Refused(t("the relay does not answer: {error}").format(error=error)) from None
 		if status not in (100, 200):
 			self.close()
-			raise Refused(t("the relay refused the source: {status} {reason}").format(status=status, reason=reason))
+			raise Refused(
+				t("the relay refused the source: {status} {reason}").format(status=status, reason=reason), status
+			)
 
 	def _answer(self) -> tuple[int, str]:
 		"""Le code et la raison de la réponse du relais, lue jusqu'à la fin de ses en-têtes."""
@@ -103,8 +240,12 @@ class Source:
 
 
 def update_title(destination: Destination, title: str, timeout: float = TIMEOUT) -> None:
-	"""Le titre du flux, par l'administration du relais ; lève Refused si elle le refuse ou ne se joint pas."""
-	query = urlencode({"mount": destination.mount(), "mode": "updinfo", "song": title, "charset": "UTF-8"})
+	"""Le titre du flux, par l'administration du relais, translittéré en ISO-8859-1 si la destination le demande ;
+	lève Refused si elle le refuse ou ne se joint pas."""
+	song = title
+	if destination.latin1_titles:
+		song = latin1(title)
+	query = urlencode({"mount": destination.mount(), "mode": "updinfo", "song": song, "charset": "UTF-8"})
 	connection: http.client.HTTPConnection
 	if destination.secure():
 		connection = http.client.HTTPSConnection(destination.host(), destination.port(), timeout=timeout)

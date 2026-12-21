@@ -58,7 +58,7 @@ Fonctionnalité: Socket d'état du binaire lecture
 		Alors le sonore en cours vient de la banque « Titres », sans séquence, de l'événement « Continue », permanent
 		Et le prochain sonore vient de la banque « Titres », sans séquence, de l'événement « Continue », permanent
 		Et le texte public du sonore en cours est « f1 »
-		Et le prochain sonore n'a pas de texte public
+		Et le texte public du prochain sonore est « f2 »
 
 	Scénario: Un sonore joué par une séquence dit sa séquence
 		Étant donné la séquence « Pub » des sonores « s1 », « s2 », jouée par le fil musical permanent « Continue », avant le sonore « f3 »
@@ -100,6 +100,24 @@ Fonctionnalité: Socket d'état du binaire lecture
 		Et le texte public du sonore en cours est « La matinale »
 		Et le prochain sonore, de l'événement « Continue », est au nom de « Matinale »
 
+	Scénario: Le prochain sonore est annoncé au nom de l'émission qui commencera avant lui
+		https://github.com/dascritch/machincast/issues/858 : le prêt de nom se lit à l'heure où le sonore commencera, pas
+		à celle de l'annonce.
+
+		Étant donné l'horloge du binaire au « 2026-10-14 19:59:50 »
+		Et le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et le sonore « f1 » dure 60 secondes en base
+		Et le sonore « f2 » dure 600 secondes en base
+		Et l'émission « Matinale » de 20:00:00 à 20:30:00, sans élément
+		Et l'événement « Matinale » prête, à la fin de sa liste, son nom au fil musical
+		Et l'événement « Matinale » a pour nom public « La matinale », et masque ses sonores
+		Et la socket d'état dans un répertoire temporaire
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 5 secondes
+		Et un client lit la socket d'état
+		Alors le prochain sonore, de l'événement « Continue », est au nom de « Matinale »
+		Et le texte public du prochain sonore est « La matinale »
+
 	# ─── Prochain sonore ───────────────────────────────────────
 
 	Scénario: Le prochain sonore est annoncé avec son début et sa fin estimés
@@ -118,6 +136,24 @@ Fonctionnalité: Socket d'état du binaire lecture
 		Et la diffusion tourne 1 pas de 0,2 seconde
 		Et un client lit la socket d'état
 		Alors le prochain sonore commencera au « 2026-10-14 19:59:50.500 » et finira au « 2026-10-14 19:59:51.500 »
+
+	Scénario: Le sonore entrant reste annoncé comme suivant jusqu'à son démarrage, puis le sortant est donné à part pendant la superposition
+		https://github.com/dascritch/machincast/issues/955 : le fade-out de « f1 » dure 4 secondes, le fade-in de « f2 » 2 ;
+		« f2 » démarre à 58 secondes de « f1 », et ne disparaissait plus du prochain sonore entre-temps. Pendant la
+		superposition, « current » reste l'entrant, et « outgoing » donne le sortant encore audible.
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 », « f3 »
+		Et chaque sonore dure 60 secondes
+		Et le sonore « f1 » a 4 seconde de crossfade de fin
+		Et le sonore « f2 » a 2 seconde de crossfade de début
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 57 secondes
+		Et un client lit la socket d'état
+		Alors le prochain sonore est « f2 », sain
+		Et il n'y a pas de sonore sortant
+		Quand la diffusion avance de 2 secondes
+		Et un client lit la socket d'état
+		Alors le sonore sortant est « f1 », avec sa position
+		Et le prochain sonore est « f3 », sain
 
 	Plan du scénario: Une banque garde les crossfades de ses sonores, les applique à défaut, ou les impose
 		https://github.com/dascritch/machincast/issues/143 : chaque côté, début et fin, a sa règle. « À défaut » ne
@@ -143,7 +179,7 @@ Fonctionnalité: Socket d'état du binaire lecture
 			| de 0,5 seconde  | applique à défaut 0,25                  | applique à défaut 0,25                  | 2026-10-14 19:59:50.500 | 2026-10-14 19:59:51.500 |
 			| de 0,5 seconde  | impose 0,25                             | impose 0,25                             | 2026-10-14 19:59:50.750 | 2026-10-14 19:59:51.750 |
 			| de 0,5 seconde  | impose 0                                | impose 0,25                             | 2026-10-14 19:59:51     | 2026-10-14 19:59:52     |
-			| de 0,5 seconde  | impose 0,25                             | laisse ses sonores décider, malgré 0,25 | 2026-10-14 19:59:50.500 | 2026-10-14 19:59:51.500 |
+			| de 0,5 seconde  | impose 0,25                             | laisse ses sonores décider, malgré 0,25 | 2026-10-14 19:59:50.750 | 2026-10-14 19:59:51.750 |
 			| de 0 seconde    | impose 0,25                             | laisse ses sonores décider, malgré 0,25 | 2026-10-14 19:59:51     | 2026-10-14 19:59:52     |
 
 	Plan du scénario: Un sonore sans crossfade paramétré, que sa banque ne règle pas, prend celui de la configuration
@@ -165,7 +201,7 @@ Fonctionnalité: Socket d'état du binaire lecture
 			| non paramétrés | laisse ses sonores décider, malgré 0,5 | de 0,25 seconde au début et de 0,25 à la fin  | 2026-10-14 19:59:50.750 | 2026-10-14 19:59:51.750 |
 			| de 0 seconde   | laisse ses sonores décider, malgré 0,5 | de 0,25 seconde au début et de 0,25 à la fin  | 2026-10-14 19:59:51     | 2026-10-14 19:59:52     |
 			| non paramétrés | applique à défaut 0,5                  | de 0,25 seconde au début et de 0,25 à la fin  | 2026-10-14 19:59:50.500 | 2026-10-14 19:59:51.500 |
-			| non paramétrés | laisse ses sonores décider, malgré 0,5 | de 0,25 seconde au début et de 0,5 à la fin   | 2026-10-14 19:59:50.500 | 2026-10-14 19:59:51.500 |
+			| non paramétrés | laisse ses sonores décider, malgré 0,5 | de 0,25 seconde au début et de 0,5 à la fin   | 2026-10-14 19:59:50.750 | 2026-10-14 19:59:51.750 |
 			| non paramétrés | laisse ses sonores décider, malgré 0,5 | de 0,25 seconde au début, et absent à la fin  | 2026-10-14 19:59:51     | 2026-10-14 19:59:52     |
 			| non paramétrés | laisse ses sonores décider, malgré 0,5 | absent au début, et de 0,5 à la fin           | 2026-10-14 19:59:51     | 2026-10-14 19:59:52     |
 			| non paramétrés | laisse ses sonores décider, malgré 0,5 | absents                                       | 2026-10-14 19:59:51     | 2026-10-14 19:59:52     |

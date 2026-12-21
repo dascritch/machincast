@@ -101,7 +101,9 @@ enabled = ["cartwall"]
 ```
 
 Sans éditer le fichier, l'onglet « Plugins » des « Paramètres du service… » (menu « Fichier ») liste chaque plugin, avec son nom et sa version ; déplié, sa description et, s'il ne peut pas être activé, pourquoi, par exemple sa table qui manque tant que son `install.sh` n'a pas été lancé ; sa case l'active ou le désactive, dans `[plugins] enabled`, sans toucher aux réglages des plugins ([#587](https://github.com/dascritch/machincast/issues/587)).
-Le menu « Plugins » de la fenêtre principale ouvre la fenêtre de chaque plugin activé : son nom, sa version, sa description et les réglages qu'il apporte.
+Le menu « Plugins » de la fenêtre principale ouvre la fenêtre de chaque plugin activé : son nom, sa version, sa description et les réglages qu'il apporte. Un plugin y signale ce qui demande d'agir dans sa fenêtre, après son nom, avec l'icône d'avertissement : « push… — 1 implant PHP à regénérer », par exemple ([#781](https://github.com/dascritch/machincast/issues/781)).
+Un plugin dit « virtuel » n'apporte pas de code : il offre ou masque une fonction de MachinCast, pour simplifier l'interface ([#374](https://github.com/dascritch/machincast/issues/374)). Il est désactivé tant que vous ne le cochez pas.
+Cocher un plugin coche aussi ceux qu'il demande, et en décocher un décoche ceux qui le demandent ([#374](https://github.com/dascritch/machincast/issues/374)).
 L'activation vaut au démarrage de chaque programme : relancer la diffusion, l'indexation, l'interface et le serveur intranet.
 Chaque programme ne charge que les plugins qui le concernent, et seulement s'ils sont activables : une version de MachinCast qui leur convient, les plugins qu'ils demandent, leurs bibliothèques, leurs programmes et leurs tables.
 Un plugin écarté l'est dans le journal du programme (`Machin logs` pour la diffusion), avec ses raisons, par exemple `plugin « cartwall » pas chargé : le programme « ffmpeg » manque` ; le programme démarre quand même.
@@ -111,6 +113,8 @@ Les tables d'un plugin ne sont créées que par son `install.sh`, après une sau
 `./install.sh`, celui de MachinCast, relance aussi l'`install.sh` de chaque plugin activé, après la base et ses rôles, pour ses mises à jour ; `./install.sh --simulation` lui transmet `--simulation`.
 À la main, `plugins/cartwall/install.sh` crée ses tables, après une sauvegarde de la base, `--simulation` dit ce qu'il ferait, `--remove` les retire, toujours après une sauvegarde ; désactiver un plugin ne retire pas ses tables.
 Tant que ses tables ne sont pas créées, chaque programme l'écarte, et son journal dit comment l'installer.
+Chaque programme le vérifie sous son seul rôle, en lisant les migrations appliquées ([#759](https://github.com/dascritch/machincast/issues/759)) : sous le service de diffusion, Machin player charge ainsi un plugin qui a des tables, comme « color_the_shows » pour la grille que pousse « push ».
+Une base d'avant MachinCast 0.9.4 reçoit ce droit de lecture à `./install.sh` ou à `Machin maintenance-db` ; jusque-là, le journal du service dit `plugin « color_the_shows » pas chargé : ses tables ne peuvent pas être vérifiées : …`.
 Ni l'un ni l'autre ne touche aux tables de MachinCast ni aux fichiers sonores.
 `Machin maintenance-db` ne touche pas aux tables des plugins.
 
@@ -151,13 +155,49 @@ Voir aussi [Sécurité, secrets des plugins](securite.md#secrets-des-plugins).
 retention = 90
 ```
 
+## Premier jour de la semaine
+
+`grid.first_day` ([#762](https://github.com/dascritch/machincast/issues/762)) dit quand commence la semaine, pour tous les programmes : les calendriers de l'interface, l'ordre des jours dans la fiche d'un événement et dans les listes, l'agenda de l'intranet, et les documents que publient les plugins, comme la grille du plugin push ou le planning du plugin calendrier.
+`"system"`, par défaut, prend celui de la locale du poste (`LC_TIME`), et le lundi pour la locale `C` ou `POSIX`, celle d'un service lancé sans locale ; `"monday"` ou `"sunday"` l'imposent. Une autre valeur est refusée (code 2).
+L'interface le règle aussi, **Fichier → Paramètres du service…**, page **Grille**, qui l'écrit dans la section `[grid]` : l'interface le prend aussitôt, Machin player et Machin webserver à leur prochain démarrage.
+Les semaines paires et impaires du plugin des émissions en alternance restent celles de la norme ISO 8601, qui commencent le lundi, quel que soit ce réglage : il ne déplace aucun passage.
+
+```toml
+[grid]
+first_day = "sunday"
+```
+
+`grid.day_start` ([#787](https://github.com/dascritch/machincast/issues/787)) dit à quelle heure commence un jour du calendrier affiché, dans l'interface et la page `/calendar` de l'intranet : `0` (minuit, par défaut), `2`, `4` ou `6` ; une autre valeur est refusée (code 2).
+Un jour va alors de cette heure à la même heure le lendemain : une nuit de programmation se lit d'un seul tenant, avec la soirée qui la précède.
+Ce n'est qu'un réglage d'affichage : une émission calée le lundi à 2 h, quand un jour commence à 4 h, commence bien le lundi à 2 h, et se dessine dans la colonne du dimanche. La grille, la diffusion, l'API et les documents des plugins n'en dépendent pas.
+L'interface le règle aussi, page **Grille** des paramètres du service, sous le premier jour de la semaine : elle le prend aussitôt, Machin webserver à son prochain démarrage.
+
+```toml
+[grid]
+day_start = 4
+```
+
+## Langue des services
+
+`service.language` ([#855](https://github.com/dascritch/machincast/issues/855)) dit dans quelle langue parlent `Machin player` et `Machin webserver` : leurs journaux, leurs messages et le nom que leurs flux portent dans PipeWire.
+Un service tourne sous un compte dont la session n'est pas toujours dans la langue de la radio ; cette clé évite de la changer.
+`"system"`, par défaut, garde la langue de la session qui lance le service ; `"en"` ou `"fr"` l'imposent, sans toucher à la langue du poste ni à celle de l'interface.
+Une autre valeur est refusée (code 2).
+Le service la prend à son prochain démarrage : il se relance une fois de lui-même dans cette langue.
+L'interface la règle aussi, **Fichier → Paramètres du service…**, page **Langue**, qui l'écrit dans la section `[service]` et redémarre la diffusion.
+
+```toml
+[service]
+language = "fr"
+```
+
 ## Droits de chaque programme dans la base
 
 Chaque programme agit dans la base avec ses propres droits : le compte qui le lance n'a accès à rien par lui-même, et le programme endosse son rôle PostgreSQL dès la connexion. Un programme ne peut donc pas faire plus que ce qui suit, même lancé par un compte qui a les quatre rôles.
 
 | Programme | Rôle PostgreSQL | Ce qu'il peut faire |
 | --- | --- | --- |
-| `Machin player` | `machincast_player` | Lire la programmation, séquences comprises, et les paramètres des plugins, et y relire, à son démarrage, ceux de `machincast.toml` ; passer un sonore à `expiré` ; ajouter des lignes à l'airplay et au log, sans jamais les modifier ni les supprimer. |
+| `Machin player` | `machincast_player` | Lire la programmation, séquences comprises, les migrations appliquées, et les paramètres des plugins, et y relire, à son démarrage, ceux de `machincast.toml` ; passer un sonore à `expiré` ; ajouter des lignes à l'airplay et au log, sans jamais les modifier ni les supprimer. |
 | `Machin indexer` | `machincast_indexer` | Lire les banques et leurs répertoires ; ajouter et mettre à jour des sonores, les ranger dans les banques, et en retirer ceux qui sortent de leurs durées ; noter la fin du parcours de chaque répertoire. Il ne supprime aucun sonore, et n'ajoute au log que ses démarrages et ses fins ([Démarrages et fins dans le log](commandes.md#démarrages-et-fins-dans-le-log)). |
 | `Machin interface` | `machincast_interface` | Tout modifier dans les sonores, les banques, les séquences et les événements ; lire l'airplay et le log, sans les modifier ; gérer les comptes de l'intranet ([#537](https://github.com/dascritch/machincast/issues/537)), leur application d'authentification, et oublier leurs navigateurs connus ([#601](https://github.com/dascritch/machincast/issues/601)) ; régler les paramètres des plugins ([#123](https://github.com/dascritch/machincast/issues/123)). |
 | Serveur intranet | `machincast_webserver` | Lire les comptes de l'intranet, sans les modifier ([#537](https://github.com/dascritch/machincast/issues/537)) ; ouvrir, valider et fermer leurs sessions ([#539](https://github.com/dascritch/machincast/issues/539)) ; retenir leurs navigateurs connus, sans les oublier ([#601](https://github.com/dascritch/machincast/issues/601)) ; lire la programmation, l'airplay et le log pour l'API, sans rien en écrire ([#540](https://github.com/dascritch/machincast/issues/540)). |

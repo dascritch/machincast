@@ -1,0 +1,8 @@
+{#- Les occurrences du calendrier en une liste hCalendar, pour /api/v1/calendar?format=html
+(machincast.webserver.calendar, https://github.com/dascritch/machincast/issues/542). -#}
+{% from "hcalendar.html.jinja" import vevent %}
+<ol class="vcalendar">
+{% for event in events %}
+{{ vevent(event) }}
+{% endfor %}
+</ol>

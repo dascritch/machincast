@@ -1,6 +1,7 @@
 """L'aide propre à l'onglet affiché (https://github.com/dascritch/machincast/issues/534).
 
-Chaque genre d'onglet a sa page d'aide, en Markdown, dans doc/fr/utilisateur/aide : l'Antenne, chaque liste, chaque
+Chaque genre d'onglet a sa page d'aide, en Markdown, dans doc/<langue>/utilisateur/aide, celle de la session
+(https://github.com/dascritch/machincast/issues/769) : l'Antenne, chaque liste, chaque
 fiche, la grille horaire, la simulation, l'airplay, la recherche et les incidents. Elle s'ouvre par « Aide sur … »
 du menu « Aide », sur GitHub, à la version du code installé (machincast.interface.version.documentation), avec son
 image annotée.
@@ -15,15 +16,15 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QObject
-from PySide6.QtGui import QHelpEvent, QMouseEvent
+from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtGui import QCursor, QHelpEvent, QMouseEvent
 from PySide6.QtWidgets import QApplication, QToolTip, QWhatsThis, QWidget
 
-from machincast.i18n import _
+from machincast.i18n import _, documented
 
-PAGES = Path(__file__).resolve().parents[3] / "doc" / "fr" / "utilisateur" / "aide"
-"""Les pages d'aide, dans le dépôt de MachinCast installé."""
-FOLDER = "doc/fr/utilisateur/aide"
+PAGES = Path(__file__).resolve().parents[3] / "doc" / documented() / "utilisateur" / "aide"
+"""Les pages d'aide, dans le dépôt de MachinCast installé, dans la langue de la session."""
+FOLDER = f"doc/{documented()}/utilisateur/aide"
 """Les pages d'aide, dans le dépôt de MachinCast sur GitHub."""
 SHORTCUT = "F1"
 CONTEXTUAL = _("Contextual help")
@@ -162,6 +163,7 @@ class ContextualHelp(QObject):
 	def __init__(self, parent: QObject) -> None:
 		super().__init__(parent)
 		self.active = False
+		self._cursor_set = False
 		self.widgets: dict[QWidget, Entry] = {}
 		self.shown: Entry | None = None
 		"""L'aide montrée en dernier, pour les scénarios."""
@@ -178,10 +180,21 @@ class ContextualHelp(QObject):
 	def toggle(self) -> bool:
 		"""Active ou désactive l'aide contextuelle ; dit si elle est active."""
 		self.active = not self.active
-		if not self.active:
+		if self.active:
+			# Le curseur d'aide, avec son point d'interrogation (https://github.com/dascritch/machincast/issues/854).
+			QApplication.setOverrideCursor(QCursor(Qt.CursorShape.WhatsThisCursor))
+			self._cursor_set = True
+		else:
+			self.release()
 			QWhatsThis.hideText()
 			QToolTip.hideText()
 		return self.active
+
+	def release(self) -> None:
+		"""Rend à la souris son curseur standard ; sans effet quand l'aide n'a pas posé le sien."""
+		if self._cursor_set:
+			QApplication.restoreOverrideCursor()
+			self._cursor_set = False
 
 	def entry_of(self, widget: QObject | None) -> tuple[QWidget, Entry] | None:
 		"""L'élément décrit qui contient ce widget, s'il y en a un."""

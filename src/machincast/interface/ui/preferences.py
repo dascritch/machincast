@@ -18,8 +18,9 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
 from PySide6.QtWidgets import (QAbstractButton, QApplication, QCheckBox, QComboBox,
     QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
     QGroupBox, QHBoxLayout, QLabel, QLineEdit,
-    QPushButton, QSizePolicy, QSpacerItem, QSpinBox,
-    QTabWidget, QTimeEdit, QVBoxLayout, QWidget)
+    QPushButton, QSizePolicy, QSlider, QSpacerItem,
+    QSpinBox, QTabWidget, QTimeEdit, QVBoxLayout,
+    QWidget)
 
 class Ui_PreferencesWindow(object):
     def setupUi(self, PreferencesWindow):
@@ -125,6 +126,29 @@ class Ui_PreferencesWindow(object):
 
         self.crossfades_layout.addWidget(self.position_group)
 
+        self.peak_group = QGroupBox(self.page_crossfades)
+        self.peak_group.setObjectName(u"peak_group")
+        self.peak_form = QFormLayout(self.peak_group)
+        self.peak_form.setObjectName(u"peak_form")
+        self.peak_limit_caption = QLabel(self.peak_group)
+        self.peak_limit_caption.setObjectName(u"peak_limit_caption")
+
+        self.peak_form.setWidget(0, QFormLayout.ItemRole.LabelRole, self.peak_limit_caption)
+
+        self.peak_limit = QDoubleSpinBox(self.peak_group)
+        self.peak_limit.setObjectName(u"peak_limit")
+        self.peak_limit.setSuffix(u" dB")
+        self.peak_limit.setDecimals(1)
+        self.peak_limit.setMinimum(-100.000000000000000)
+        self.peak_limit.setMaximum(0.000000000000000)
+        self.peak_limit.setSingleStep(1.000000000000000)
+        self.peak_limit.setValue(-10.000000000000000)
+
+        self.peak_form.setWidget(0, QFormLayout.ItemRole.FieldRole, self.peak_limit)
+
+
+        self.crossfades_layout.addWidget(self.peak_group)
+
         self.silence_group = QGroupBox(self.page_crossfades)
         self.silence_group.setObjectName(u"silence_group")
         self.silence_form = QFormLayout(self.silence_group)
@@ -174,10 +198,32 @@ class Ui_PreferencesWindow(object):
 
         self.home_layout.addWidget(self.clipping)
 
-        self.suggestions = QCheckBox(self.home_group)
-        self.suggestions.setObjectName(u"suggestions")
+        self.next_countdown_layout = QHBoxLayout()
+        self.next_countdown_layout.setObjectName(u"next_countdown_layout")
+        self.next_countdown_label = QLabel(self.home_group)
+        self.next_countdown_label.setObjectName(u"next_countdown_label")
 
-        self.home_layout.addWidget(self.suggestions)
+        self.next_countdown_layout.addWidget(self.next_countdown_label)
+
+        self.next_countdown_always = QCheckBox(self.home_group)
+        self.next_countdown_always.setObjectName(u"next_countdown_always")
+
+        self.next_countdown_layout.addWidget(self.next_countdown_always)
+
+        self.next_countdown = QSlider(self.home_group)
+        self.next_countdown.setObjectName(u"next_countdown")
+        self.next_countdown.setOrientation(Qt.Orientation.Horizontal)
+
+        self.next_countdown_layout.addWidget(self.next_countdown)
+
+        self.next_countdown_value = QLabel(self.home_group)
+        self.next_countdown_value.setObjectName(u"next_countdown_value")
+        self.next_countdown_value.setMinimumSize(QSize(40, 0))
+
+        self.next_countdown_layout.addWidget(self.next_countdown_value)
+
+
+        self.home_layout.addLayout(self.next_countdown_layout)
 
 
         self.interface_layout.addWidget(self.home_group)
@@ -613,6 +659,7 @@ class Ui_PreferencesWindow(object):
         self.maximum_caption.setBuddy(self.maximum)
         self.entry_position_caption.setBuddy(self.entry_position)
         self.output_position_caption.setBuddy(self.output_position)
+        self.peak_limit_caption.setBuddy(self.peak_limit)
         self.silence_threshold_caption.setBuddy(self.silence_threshold)
         self.table_rows_caption.setBuddy(self.table_rows)
         self.notes_caption.setBuddy(self.notes)
@@ -662,6 +709,11 @@ class Ui_PreferencesWindow(object):
         self.place_demonstration.setToolTip(QCoreApplication.translate("PreferencesWindow", u"Demonstration: a sound of 30 s, with silences of 3 s at the start and 4 s at the end, removed on air, with the default crossfades entered", None))
 #endif // QT_CONFIG(tooltip)
         self.demonstration_legend.setText("")
+        self.peak_group.setTitle(QCoreApplication.translate("PreferencesWindow", u"Peak and crossfades", None))
+        self.peak_limit_caption.setText(QCoreApplication.translate("PreferencesWindow", u"Peak &limit", None))
+#if QT_CONFIG(tooltip)
+        self.peak_limit.setToolTip(QCoreApplication.translate("PreferencesWindow", u"Peak level above which the dynamics count as a peak, within 10 seconds of the sound's silences: a fade-in ends before the first one, a fade-out starts after the last one; 0 dB is the full scale. A sound can choose its own.", None))
+#endif // QT_CONFIG(tooltip)
         self.silence_group.setTitle(QCoreApplication.translate("PreferencesWindow", u"Silence detection", None))
         self.silence_threshold_caption.setText(QCoreApplication.translate("PreferencesWindow", u"&Silence threshold", None))
 #if QT_CONFIG(tooltip)
@@ -675,9 +727,13 @@ class Ui_PreferencesWindow(object):
 #if QT_CONFIG(tooltip)
         self.clipping.setToolTip(QCoreApplication.translate("PreferencesWindow", u"The \u201cClipping\u201d light of the On air column, above the VU meter; the VU meter always shows the peaks.", None))
 #endif // QT_CONFIG(tooltip)
-        self.suggestions.setText(QCoreApplication.translate("PreferencesWindow", u"Offer at launch what is missing to start", None))
+        self.next_countdown_label.setText(QCoreApplication.translate("PreferencesWindow", u"Countdown of the next sound", None))
 #if QT_CONFIG(tooltip)
-        self.suggestions.setToolTip(QCoreApplication.translate("PreferencesWindow", u"Background programming, basic banks and on-air device, in a window when the interface is launched.", None))
+        self.next_countdown_label.setToolTip(QCoreApplication.translate("PreferencesWindow", u"Seconds before the start of the next sound when the On air tab shows its countdown.", None))
+#endif // QT_CONFIG(tooltip)
+        self.next_countdown_always.setText(QCoreApplication.translate("PreferencesWindow", u"always", None))
+#if QT_CONFIG(tooltip)
+        self.next_countdown.setToolTip(QCoreApplication.translate("PreferencesWindow", u"From 1 minute to 0 seconds, by the second.", None))
 #endif // QT_CONFIG(tooltip)
         self.tables_group.setTitle(QCoreApplication.translate("PreferencesWindow", u"Tables of the cards", None))
         self.table_rows_caption.setText(QCoreApplication.translate("PreferencesWindow", u"&Rows loaded at a time", None))

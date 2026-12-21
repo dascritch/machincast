@@ -1,0 +1,13 @@
+{#- Le document d'audit d'une indexation (machincast.indexer.audit, https://github.com/dascritch/machincast/issues/11) :
+le bilan, puis le tableau des anomalies, ou « Aucune anomalie. ». -#}
+{% extends "document.html.jinja" %}
+{% from "tables.html.jinja" import table %}
+{% block body %}
+	<h1>{{ title }}</h1>
+	<p>{{ report }}</p>
+{% if rows %}
+{{ table((_("Path"), _("Verdict"), _("Problem"), _("Consequence")), rows) }}
+{%- else %}
+	<p>{{ _("No anomaly.") }}</p>
+{% endif %}
+{% endblock %}

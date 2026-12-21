@@ -1,5 +1,5 @@
 """Machin player --simulation sur la base de test, pour l'écran de simulation de l'interface
-(https://github.com/dascritch/machincast/issues/37, tests/test_simulation_interface.py).
+(https://github.com/dascritch/machincast/issues/37, tests/interface/test_simulation_interface.py).
 
 Machin player simule sur la base de production de sa configuration ; celle des tests est volontairement
 inexistante (tests/configuration-test.toml). Ce programme analyse les mêmes arguments que Machin player, et exécute

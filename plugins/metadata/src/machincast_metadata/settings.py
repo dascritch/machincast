@@ -128,6 +128,9 @@ class MetadataSettings(QWidget):
 		self._layout()
 		self.table.itemSelectionChanged.connect(self._enable)
 		self._read()
+		# « Enregistrer » n'est disponible qu'une fois un champ changé (https://github.com/dascritch/machincast/issues/959).
+		for signal in (self.table.itemChanged, self.directory.textChanged):
+			signal.connect(self._modified)
 
 	def _button(self, name: str, text: str, slot: Callable[[], Any]) -> QPushButton:
 		button = QPushButton(text, self)
@@ -167,6 +170,7 @@ class MetadataSettings(QWidget):
 		except psycopg.Error as error:
 			self.message.setText(t("Without database: {error}").format(error=error))
 			self._enable()
+			self.commands["save"].setEnabled(False)
 			return
 		self.table.setRowCount(0)
 		for field in fields:
@@ -174,6 +178,10 @@ class MetadataSettings(QWidget):
 		if directory is not None:
 			self.directory.setText(str(directory))
 		self._enable()
+		self.commands["save"].setEnabled(False)
+
+	def _modified(self, *_: object) -> None:
+		self.commands["save"].setEnabled(True)
 
 	def _append(self, field: Field) -> int:
 		row = self.table.rowCount()
@@ -184,9 +192,11 @@ class MetadataSettings(QWidget):
 			kind.addItem(t(text), value)
 		kind.setCurrentIndex(max(kind.findData(field.kind), 0))
 		kind.currentIndexChanged.connect(self._enable)
+		kind.currentIndexChanged.connect(self._modified)
 		self.table.setCellWidget(row, KIND_COLUMN, kind)
 		inherit = QCheckBox(self.table)
 		inherit.setChecked(field.inherit)
+		inherit.toggled.connect(self._modified)
 		self.table.setCellWidget(row, INHERIT_COLUMN, inherit)
 		self.table.setItem(row, VALUE_COLUMN, QTableWidgetItem(field.value))
 		return row
@@ -221,6 +231,7 @@ class MetadataSettings(QWidget):
 		current = self._current()
 		if current is not None:
 			self.table.removeRow(current)
+			self._modified()
 		self._enable()
 
 	def _choose_image(self) -> None:

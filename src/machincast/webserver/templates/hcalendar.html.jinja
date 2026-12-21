@@ -1,0 +1,16 @@
+{#- Les éléments hCalendar du calendrier de l'intranet (machincast.webserver.calendar,
+https://github.com/dascritch/machincast/issues/542, https://github.com/dascritch/machincast/issues/736) : des macros,
+que vcalendar.html.jinja et hour_grid.html.jinja importent. -#}
+{% macro remark(entry) -%}
+{% set remarks = [] %}
+{% if entry.covered %}{% do remarks.append(_("covered")) %}{% endif %}
+{% if entry.skipped %}{% do remarks.append(_("skipped")) %}{% endif %}
+{% if entry.deleted %}{% do remarks.append(_("deleted")) %}{% endif %}
+{% if remarks %} <span class="remarque">({{ remarks|join(", ") }})</span>{% endif %}
+{%- endmacro %}
+{% macro hours(moment) -%}
+<time class="dtstart dt-start" datetime="{{ moment.start_iso }}">{{ moment.start }}</time>–<time class="dtend dt-end" datetime="{{ moment.end_iso }}">{{ moment.end }}</time>
+{%- endmacro %}
+{% macro vevent(event) -%}
+<li class="{{ event.classes }}">{{ hours(event) }} <span class="summary p-name">{{ event.entry.name }}</span> <span class="category p-category">{{ event.label }}</span>{{ remark(event.entry) }}</li>
+{%- endmacro %}

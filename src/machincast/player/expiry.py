@@ -11,7 +11,6 @@ permettent pas d'en modifier d'autres. Chaque expiration est consignée dans le 
 sa cause. Le sonore ne revient à l'état actif que par l'interface.
 """
 
-from dataclasses import dataclass
 from datetime import datetime
 
 import psycopg
@@ -20,15 +19,10 @@ from psycopg.rows import TupleRow
 from machincast.conversion import integer_or_none
 from machincast.i18n import N_, N_counted
 from machincast.player import queries
+from machincast.player.airplay_repository import Expiry as Expiry
 from machincast.player.saving import record
 
 KIND = N_("expired sound")
-
-
-@dataclass(frozen=True)
-class Expiry:
-	sound: int
-	cause: str
 
 
 def _cause(maximum: int | None, plays: int, end: datetime | None, instant: datetime) -> str:

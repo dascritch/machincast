@@ -63,7 +63,100 @@ Fonctionnalité: Calendrier de l'intranet, en API, en hCalendar et en page, et l
 		Et le « vendredi 20/11 » est aujourd'hui, l'heure actuelle à 10:00
 		Et la page n'a aucun attribut style
 
+	Scénario: La semaine de la page et de l'API commence au premier jour réglé, le dimanche par exemple
+		https://github.com/dascritch/machincast/issues/762
+
+		Étant donné la semaine commence le dimanche
+		Quand je demande à l'API « GET /calendar?week=2026-11-18 »
+		Alors la page est titrée « Semaine du 15/11 au 21/11/2026 »
+		Et la page mène à la semaine précédente « /calendar?week=2026-11-08 » et à la suivante « /calendar?week=2026-11-22 »
+		Et la grille a pour jours « dimanche 15/11 », « lundi 16/11 », « mardi 17/11 », « mercredi 18/11 », « jeudi 19/11 », « vendredi 20/11 », « samedi 21/11 »
+		Quand je demande à l'API « GET /api/v1/calendar »
+		Alors l'API répond 200, avec le calendrier du « 2026-11-15 » au « 2026-11-22 » : « Fil de jour », « Matinale », « Spécial », « Chronique »
+
+	# ─── Le début d'un jour (https://github.com/dascritch/machincast/issues/787) ───
+
+	Scénario: Les jours de la page commencent à l'heure réglée, 4 h par exemple ; les émissions gardent leurs heures
+		Un réglage d'affichage seulement : une émission du mardi à 2 h se dessine dans la colonne du lundi, et commence
+		toujours le mardi à 2 h ; l'API garde des jours de minuit à minuit.
+
+		Étant donné un jour du calendrier commence à 4 h
+		Et les événements :
+			| name     | public_name | priority | starts_at        | ends_at          | days |
+			| Nocturne |             | show     | 2026-11-24 02:00 | 2026-11-24 03:00 |      |
+			| Veillée  |             | show     | 2026-11-24 23:00 | 2026-11-25 01:00 |      |
+		Quand je demande à l'API « GET /calendar?week=2026-11-23&details=1 »
+		Alors la grille a pour heures « 04:00 » à « 03:00 », et s'ouvre à 07:00
+		Et les heures du « lundi 23/11 » montrent « Nocturne »
+		Et les heures du « mardi 24/11 » montrent « Veillée »
+		Et le bloc « Nocturne » du « lundi 23/11 » commence le « 2026-11-24 02:00 », en hCalendar
+		Et le bloc « Veillée » du « mardi 24/11 » dit ses heures « 23:00–01:00 » et sa priorité « émission »
+		Quand je demande à l'API « GET /api/v1/calendar?from=2026-11-24&to=2026-11-25 »
+		Alors l'API répond 200, avec le calendrier du « 2026-11-24 » au « 2026-11-25 » : « Fil de jour », « Nocturne », « Veillée »
+
+	Scénario: À 2 h 30 un lundi, quand un jour commence à 4 h, la page montre encore la semaine du dimanche
+		Étant donné un jour du calendrier commence à 4 h
+		Quand l'horloge de l'intranet avance de 64 h 30
+		Et je demande à l'API « GET /calendar »
+		Alors la page est titrée « Semaine du 16/11 au 22/11/2026 »
+		Et le « dimanche 22/11 » est aujourd'hui, l'heure actuelle à 02:30
+
 	# ─── La lisibilité de la grille (https://github.com/dascritch/machincast/issues/717) ───
+
+	Scénario: Chaque jour est une colonne à lui, que l'adresse désigne, sans script ni attribut style
+		https://github.com/dascritch/machincast/issues/758 : une section par jour, que la feuille de style range côte à côte,
+		ou montre seule, d'après l'ancre de l'adresse, sans nouvelle requête.
+
+		Quand je demande à l'API « GET /calendar?week=2026-11-18 »
+		Alors la grille a pour colonnes « jour-1 », « jour-2 », « jour-3 », « jour-4 », « jour-5 », « jour-6 », « jour-7 »
+		Et le nom de chaque jour mène à l'ancre de sa colonne
+		Et la page n'a aucun attribut style
+
+	Scénario: Un écran étroit montre d'abord aujourd'hui
+		Quand je demande à l'API « GET /calendar?week=2026-11-18 »
+		Alors la colonne montrée d'abord sur un écran étroit est celle du « vendredi 20/11 »
+
+	Scénario: Sans aujourd'hui dans la semaine, un écran étroit montre d'abord son premier jour
+		Quand je demande à l'API « GET /calendar?week=2026-11-09 »
+		Alors la colonne montrée d'abord sur un écran étroit est celle du « lundi 09/11 »
+
+	Scénario: Le jour précédent et le suivant mènent à l'ancre de l'autre colonne, ou à la semaine voisine
+		Quand je demande à l'API « GET /calendar?week=2026-11-18 »
+		Alors la colonne du « mercredi 18/11 » mène au jour précédent « #jour-2 » et au suivant « #jour-4 »
+		Et la colonne du « lundi 16/11 » mène au jour précédent « /calendar?week=2026-11-09#jour-7 » et au suivant « #jour-2 »
+		Et la colonne du « dimanche 22/11 » mène au jour précédent « #jour-6 » et au suivant « /calendar?week=2026-11-23#jour-1 »
+
+	Scénario: Les liens de jour gardent le détail des blocs d'une semaine à l'autre
+		Quand je demande à l'API « GET /calendar?week=2026-11-18&details=1 »
+		Alors la colonne du « lundi 16/11 » mène au jour précédent « /calendar?week=2026-11-09&details=1#jour-7 » et au suivant « #jour-2 »
+
+	Scénario: La feuille de style n'en montre qu'un jour sous 40 rem, ou celui de l'adresse à toute largeur
+		Alors la feuille de style de l'intranet contient « @media screen and (max-width: 40rem) »
+		Et la feuille de style de l'intranet contient « .calendrier .colonne:not(.ouverture) { display: none; } »
+		Et la feuille de style de l'intranet contient « .calendrier:has(.colonne:is(:target, :has(:target))) .colonne:not(:target, :has(:target)) { display: none; } »
+
+	Scénario: Chaque jour a son ancre, chaque heure de chaque jour la sienne, et sa propre frise des heures
+		https://github.com/dascritch/machincast/issues/887 : « #jour-3 » et « #jour-3-heure-07 » montrent ce jour, la grille
+		défilant à cette heure.
+
+		Quand je demande à l'API « GET /calendar?week=2026-11-18 »
+		Alors la colonne du « mercredi 18/11 » a une ancre pour chacune de ses 24 heures, de « 00 » à « 23 »
+		Et la colonne du « mercredi 18/11 » a sa propre frise des heures
+		Et la colonne du « dimanche 22/11 » a sa propre frise des heures
+
+	Scénario: Sur un écran étroit, la page propose le jour montré d'abord et la semaine empilée
+		Quand je demande à l'API « GET /calendar?week=2026-11-18 »
+		Alors la page propose les vues « Aujourd'hui » et « Toute la semaine »
+		Et la vue « Aujourd'hui » mène à l'ancre de la colonne du « vendredi 20/11 »
+
+	Scénario: Sans aujourd'hui dans la semaine, la vue d'un jour s'appelle « Premier jour »
+		Quand je demande à l'API « GET /calendar?week=2026-11-09 »
+		Alors la page propose les vues « Premier jour » et « Toute la semaine »
+		Et la vue « Premier jour » mène à l'ancre de la colonne du « lundi 09/11 »
+
+	Scénario: La feuille de style empile les sept jours sur un écran étroit, avec « #semaine »
+		Alors la feuille de style de l'intranet contient « .calendrier:target { display: block; max-height: none; overflow: visible; } »
+		Et la feuille de style de l'intranet contient « .calendrier:target .corps { grid-column: 2; grid-row: 2; } »
 
 	Scénario: Le milieu du texte de chaque heure est sur la ligne de cette heure ; « 00:00 », en haut, sous la sienne
 		Quand je demande à l'API « GET /calendar?week=2026-11-18 »

@@ -15,6 +15,7 @@ Fonctionnalité: Listes filtrables des sonores, des banques, des séquences et d
 	# ─── Onglets ───────────────────────────────────────────────
 
 	Scénario: La fenêtre s'ouvre sur l'onglet Antenne, suivi d'un onglet par liste
+		Étant donné la grille a un événement borné
 		Quand la fenêtre de l'interface s'ouvre
 		Alors la fenêtre a les onglets « Antenne », « Calendrier », « Événements », « Séquences », « Banques », « Incidents »
 		Et l'onglet ouvert est « Antenne »
@@ -130,6 +131,22 @@ Fonctionnalité: Listes filtrables des sonores, des banques, des séquences et d
 			| ⚠️ | Continue  |                 | fil musical |                  |                  |                           | 2026-10-16 21:00 | événement vide |
 			| ⚠️ | Secours   |                 | secours     |                  |                  |                           |  | événement vide |
 		Et le compte de la liste est « 4 événements, dont 4 en anomalie »
+
+	Plan du scénario: La récurrence d'un événement se lit dans l'ordre de la semaine, du premier jour réglé
+		https://github.com/dascritch/machincast/issues/762
+
+		Étant donné la semaine commence le <premier>
+		Et les événements :
+			| name     | public_name | priority | starts_at        | ends_at          | days           |
+			| Week-end |             | show     | 2026-10-12 20:00 | 2026-10-12 21:00 | sunday, monday |
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Événements »
+		Alors la ligne « Week-end » de la liste montre « <récurrence> » dans la colonne « Récurrence »
+
+		Exemples:
+			| premier  | récurrence     |
+			| lundi    | lundi, dimanche |
+			| dimanche | dimanche, lundi |
 
 	Scénario: Un événement vide est signalé en anomalie dans la liste, avec ce que fait la diffusion selon sa priorité
 		https://github.com/dascritch/machincast/issues/140 : un événement vide s'enregistre, pour être complété plus tard.
@@ -342,18 +359,34 @@ Fonctionnalité: Listes filtrables des sonores, des banques, des séquences et d
 		Quand je descends au bas de la table de la liste
 		Alors la table de la liste a 250 lignes
 
+	Scénario: Une recherche dans la liste des sonores ne lit que les cinq cents premiers, puis la suite en descendant
+		https://github.com/dascritch/machincast/issues/857 : même quand les fiches chargent leurs tableaux par 2000 lignes,
+		un filtre ne remplit pas la table de milliers de lignes d'un coup.
+
+		Étant donné 1250 sonores sans artiste ni titre, de /srv/grande/1.flac à /srv/grande/1250.flac
+		Et les fiches chargent leurs tableaux par 2000 lignes
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Alors la table de la liste a 1250 lignes
+		Quand je tape « grande » dans le filtre de la liste
+		Alors la table de la liste a 500 lignes
+		Et le compte de la liste est « 1250 sonores sur 1250 »
+		Quand je descends au bas de la table de la liste
+		Alors la table de la liste a 1000 lignes
+		Quand je descends au bas de la table de la liste
+		Alors la table de la liste a 1250 lignes
+
 	Scénario: Un sonore retiré par l'indexeur pendant la lecture ne fait sauter aucune ligne à la page suivante
 		https://github.com/dascritch/machincast/issues/567 : la page suivante se lit après le dernier sonore montré,
 		pas au rang qu'il avait ; par OFFSET, un sonore retiré avant lui faisait sauter le premier de la page suivante.
-		Étant donné 250 sonores sans artiste ni titre, de /srv/grande/1.flac à /srv/grande/250.flac
-		Et les fiches chargent leurs tableaux par 100 lignes
+		Étant donné 1250 sonores sans artiste ni titre, de /srv/grande/1.flac à /srv/grande/1250.flac
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre l'onglet « Sonores »
 		Et je tape « grande » dans le filtre de la liste
 		Et je clique sur le titre de la colonne « État »
 		Et le sonore « /srv/grande/50.flac » est supprimé hors de l'interface
 		Et je descends au bas de la table de la liste
-		Alors la table de la liste a 200 lignes
+		Alors la table de la liste a 1000 lignes
 		Et la table de la liste montre les sonores dans l'ordre, sans doublon ni trou
 
 	Scénario: Le tri d'une colonne porte sur tous les sonores, pas seulement ceux déjà lus

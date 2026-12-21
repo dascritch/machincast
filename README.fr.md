@@ -2,7 +2,7 @@
 
 *[English version](README.md)*
 
-**Version 0.9.3**, publiée le 2026-12-14, avant la 1.0 : [ce qu'elle apporte](RELEASE.fr.md), et [son archive](https://github.com/dascritch/machincast/releases/tag/v0.9.3).
+**Version 0.9.4**, publiée le 2026-12-21, avant la 1.0 : [ce qu'elle apporte](RELEASE.fr.md), et [son archive](https://github.com/dascritch/machincast/releases/tag/v0.9.3).
 
 Système automatisé de diffusion sonore pour continuité d'antenne radio, sous Linux : il fournit un fil antenne en dehors des émissions en direct, à partir de banques de sonores, de *feeds* externes et d'événements horaires. Le service a des tolérances de sources, des scénarios de secours et sépare les services métiers. Les fichiers sonores sont immuables, les traitements sont faits sans les modifier.
 
@@ -71,6 +71,7 @@ Si en tant que radio, autre organisation ou particulier, vous avez décidé d'in
 ## Auteurs
 
 - [Xavier Mouton-Dubosc aka `dascritch`](https://dascritch.com)
+- [Guillaume St Étienne](https://fr.linkedin.com/in/guillaumese/fr)
 - Claude.AI
 
 La construction de code avec et par une IA est [dans le cadre d'une future émission de CPU et sera documenté en tant que tel](https://cpu.pm). Le code a été écrit par Claude.AI avec des contraintes fortes de qualité de code (TDD, BDD, E2E, tolérances d'échecs, reprise d'incidents, formatage).

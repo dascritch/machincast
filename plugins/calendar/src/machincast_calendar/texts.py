@@ -10,6 +10,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Metadata to show": "Métadonnées à montrer",
 		"By week": "Par semaine",
 		"By day": "Par jour",
+		"Typical week": "Semaine type",
 		"Public names": "Noms publics",
 		"Internal names": "Noms internes",
 		"Include the cancelled sessions, marked “(cancelled)”": "Inclure les sessions annulées, marquées « (annulée) »",
@@ -21,8 +22,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Export…": "Exporter…",
 		"Keep these settings for the next exports": "Garder ces réglages pour les prochains exports",
 		"The settings are not kept: {error}": "Les réglages ne sont pas gardés : {error}",
-		"Kept in the database, for every computer of the station: the period starts again on the Monday of its week": (
-			"Gardés en base, pour tous les postes de la station : la période repart du lundi de sa semaine"
+		"Kept in the database, for every computer of the station: the period starts again on the {day} of its week": (
+			"Gardés en base, pour tous les postes de la station : la période repart du {day} de sa semaine"
 		),
 		"From {lowest}, the oldest day the database keeps, to {highest}.": (
 			"Du {lowest}, le jour le plus ancien que garde la base, au {highest}."

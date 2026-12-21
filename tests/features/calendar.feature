@@ -50,6 +50,166 @@ Fonctionnalité: Calendrier de la grille
 		Et le calendrier montre « Semaine du lundi 19 au dimanche 25 octobre 2026 »
 		Et le calendrier a les jours « lundi 19 », « mardi 20 », « mercredi 21 », « jeudi 22 », « vendredi 23 », « samedi 24 », « dimanche 25 »
 
+	Scénario: Un titre trop long pour la barre se termine par « … », entier dans son infobulle, sans élargir la fenêtre
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
+		Et la fenêtre du calendrier est réduite à 1100 pixels de large
+		Alors la fenêtre a 1100 pixels de large
+		Et le titre du calendrier se termine par « … » à l'écran
+		Et l'infobulle du titre du calendrier est « Semaine du lundi 19 au dimanche 25 octobre 2026 »
+
+	Scénario: La semaine du calendrier commence au premier jour réglé, le dimanche par exemple
+		https://github.com/dascritch/machincast/issues/762 : le titre, les jours, et ceux où revient un événement, dans
+		l'ordre de la semaine.
+
+		Étant donné la semaine commence le dimanche
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
+		Alors le calendrier montre « Semaine du dimanche 18 au samedi 24 octobre 2026 »
+		Et le calendrier a les jours « dimanche 18 », « lundi 19 », « mardi 20 », « mercredi 21 », « jeudi 22 », « vendredi 23 », « samedi 24 »
+
+	Scénario: Le dimanche choisi dans les paramètres du service vaut aussitôt pour le calendrier, et va dans [grid]
+		https://github.com/dascritch/machincast/issues/762 : le calendrier ouvert repart du dimanche de la semaine qu'il
+		montrait.
+
+		Étant donné les paramètres du service seront réglés avec le premier jour de la semaine « sunday »
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
+		Alors le calendrier montre « Semaine du lundi 19 au dimanche 25 octobre 2026 »
+		Quand je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors le calendrier montre « Semaine du dimanche 18 au samedi 24 octobre 2026 »
+		Et le fichier de configuration contient la ligne « first_day = "sunday" »
+
+	# ─── Début du jour (https://github.com/dascritch/machincast/issues/756) ───
+
+	Scénario: Un jour qui commence à 4 h garde d'un seul bloc une émission de 23 h à 1 h, avec la soirée qui la précède
+		Étant donné un jour du calendrier commence à 4 h
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
+		Alors le calendrier montre les blocs :
+			| jour        | début | fin   | événement | état           |
+			| lundi 19    | 07:00 | 09:00 | Matinale  | joue           |
+			| mardi 20    | 07:00 | 09:00 | Matinale  | joue           |
+			| mercredi 21 | 07:00 | 09:00 | Matinale  | joue en partie |
+			| mercredi 21 | 08:00 | 10:00 | Concert   | joue           |
+			| mercredi 21 | 12:00 | 13:00 | Midi      | joue           |
+			| jeudi 22    | 07:00 | 09:00 | Matinale  | joue           |
+			| jeudi 22    | 14:00 | 20:00 | Direct    | joue           |
+			| jeudi 22    | 20:00 | 21:00 | Soirée    | joue           |
+			| vendredi 23 | 07:00 | 09:00 | Matinale  | estompé        |
+			| samedi 24   | 10:00 | 18:00 | Week-end  | joue en partie |
+			| samedi 24   | 12:00 | 13:00 | Flash     | joue           |
+			| samedi 24   | 17:30 | 19:00 | Rediff    | joue           |
+			| dimanche 25 | 23:00 | 01:00 | Nuit      | joue           |
+		Et la grille du calendrier a les heures de « 04:00 » à « 03:00 »
+		Et la grille du calendrier montre 12 heures, à partir de 07:00
+		Et le bloc « Nuit » du dimanche 25 a l'infobulle :
+			"""
+			Nuit — Émission
+			dimanche 25 octobre, 23:00 – lundi 26 octobre, 01:00
+			Revient le dimanche
+			Joue en entier
+			Double-clic : ouvrir l'événement
+			"""
+		Quand je choisis « Sauter cette session » au clic droit sur le bloc « Nuit » du dimanche 25
+		Alors les sessions sautées de « Nuit » sont « 2026-10-25 »
+		Et le bloc « Nuit » du dimanche 25 est « sauté »
+
+	Plan du scénario: Une émission sans fin se dessine au plus tard jusqu'à la fin de son jour du calendrier
+		Le soir, elle va jusqu'à la fin de la nuit quand le jour commence à 4 h ; commencée à 2 h, elle appartient à la
+		veille, et s'arrête à 4 h.
+		Étant donné un jour du calendrier commence à <début> h
+		Et les événements :
+			| name     | public_name | priority | starts_at        | ends_at | days |
+			| Veillée  |             | show     | 2026-10-24 22:00 |         |      |
+			| Nocturne |             | show     | 2026-10-20 02:00 |         |      |
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
+		Alors le bloc « Veillée » du samedi 24 va de « 22:00 » à « <fin du soir> »
+		Et le bloc « Nocturne » du <jour de la nuit> va de « 02:00 » à « <fin de la nuit> »
+		Et la session du bloc « Nocturne » du <jour de la nuit> commence le « 2026-10-20 02:00 »
+
+		Exemples:
+			| début | fin du soir | jour de la nuit | fin de la nuit |
+			| 0     | 24:00       | mardi 20        | 07:00          |
+			| 4     | 04:00       | lundi 19        | 04:00          |
+
+	Scénario: À 2 h 30, quand le jour commence à 4 h, le jour du calendrier est encore la veille
+		Étant donné un jour du calendrier commence à 4 h
+		Et l'horloge de l'interface au « 2026-10-21 02:30:00 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
+		Alors le jour en gras du calendrier est « mardi 20 »
+		Et le trait de l'heure actuelle est dans la colonne du « mardi 20 », 22,5 heures sous son début
+		Quand je choisis la vue « Jour » du calendrier
+		Alors le calendrier montre « mardi 20 octobre 2026 »
+
+	Scénario: Un clic sur une heure libre de la nuit propose un événement au lendemain du jour de sa colonne
+		Étant donné un jour du calendrier commence à 4 h
+		Et que je répondrai « Annuler » à la question de création
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
+		Et je clique dans la colonne du calendrier « mercredi 21 » à 02:30
+		Alors la question de création a dit « Créer un événement le jeudi 22 octobre 2026 de 02:00 à 03:00 ? »
+
+	Scénario: Le début du jour choisi dans les paramètres du service vaut aussitôt pour le calendrier, et va dans [grid]
+		Étant donné les paramètres du service seront réglés avec le début du jour à 4 h
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
+		Alors la grille du calendrier a les heures de « 00:00 » à « 23:00 »
+		Et la grille du calendrier montre 12 heures, à partir de 07:00
+		Quand je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors la grille du calendrier a les heures de « 04:00 » à « 03:00 »
+		Et la grille du calendrier montre 12 heures, à partir de 07:00
+		Et le fichier de configuration contient la ligne « day_start = 4 »
+
+	# ─── Semaine type (https://github.com/dascritch/machincast/issues/757) ───
+
+	Scénario: La semaine type dessine chaque événement récurrent à ses jours, avec sa récurrence, sans date ni airplay
+		Les événements ponctuels et le fil musical permanent n'y sont pas : c'est la grille, pas une semaine datée.
+		Étant donné les passages de l'airplay :
+			| événement | début               | fin                 |
+			| Matinale  | 2026-10-20 07:00:00 | 2026-10-20 09:00:00 |
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
+		Et je choisis la vue « Semaine type » du calendrier
+		Alors le calendrier montre « Semaine type : toute la grille, chaque événement récurrent à ses jours »
+		Et le calendrier a les jours « lundi », « mardi », « mercredi », « jeudi », « vendredi », « samedi », « dimanche »
+		Et le calendrier montre les blocs :
+			| jour     | début | fin   | événement | état |
+			| lundi    | 00:00 | 01:00 | Nuit      | joue |
+			| lundi    | 07:00 | 09:00 | Matinale  | joue |
+			| mardi    | 07:00 | 09:00 | Matinale  | joue |
+			| mercredi | 07:00 | 09:00 | Matinale  | joue |
+			| jeudi    | 07:00 | 09:00 | Matinale  | joue |
+			| vendredi | 07:00 | 09:00 | Matinale  | joue |
+			| dimanche | 23:00 | 24:00 | Nuit      | joue |
+		Et la bande de la journée entière montre :
+			| jour | événement | état |
+		Et le calendrier ne montre aucune bande d'airplay
+		Et le calendrier nomme le bloc « Matinale » du mardi « Matinale\nChaque semaine », et le bloc « Nuit » du dimanche « Nuit\nChaque semaine »
+		Et le bloc « Matinale » du mercredi a l'infobulle :
+			"""
+			Matinale (Le réveil) — Émission
+			07:00 – 09:00
+			Chaque semaine
+			Double-clic : ouvrir l'événement
+			"""
+		Et le bouton « Aujourd'hui » du calendrier est inactif
+		Et le bouton « ◀ Avant » du calendrier est inactif
+		Et le bouton « Après ▶ » du calendrier est inactif
+		Et le clic droit sur le bloc « Matinale » du jeudi ne propose rien
+		Quand je double-clique sur le bloc « Matinale » du mercredi
+		Alors l'onglet ouvert est « Événement : Matinale »
+
+	Scénario: De la semaine type, la vue « Semaine » revient à la semaine datée
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
+		Et je choisis la vue « Semaine type » du calendrier
+		Et je choisis la vue « Semaine » du calendrier
+		Alors le calendrier montre « Semaine du lundi 19 au dimanche 25 octobre 2026 »
+		Et le calendrier a les jours « lundi 19 », « mardi 20 », « mercredi 21 », « jeudi 22 », « vendredi 23 », « samedi 24 », « dimanche 25 »
+
 	Scénario: Le calendrier est un onglet fixe, juste après l'onglet Antenne, que le menu ramène au premier plan
 		https://github.com/dascritch/machincast/issues/307 : ouvert au lancement, il ne se ferme pas.
 
@@ -330,7 +490,7 @@ Fonctionnalité: Calendrier de la grille
 		Quand la fenêtre de l'interface s'ouvre
 		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
 		Alors la première ligne du calendrier commence par « Aujourd'hui », « ◀ Avant », « Après ▶ »
-		Et elle finit par la liste « Jour », « Semaine », sur « Semaine », puis « 🔍 » et la liste « vue 4h », « vue 8h », « vue 12h », « vue 24h », sur « vue 12h »
+		Et elle finit par la liste « Jour », « Semaine », « Semaine type », sur « Semaine », puis « 🔍 » et la liste « vue 4h », « vue 8h », « vue 12h », « vue 24h », sur « vue 12h »
 		Et le bouton « ◀ Avant » du calendrier a l'infobulle « Semaine précédente »
 		Et le bouton « Après ▶ » du calendrier a l'infobulle « Semaine suivante »
 		Quand je choisis la vue « Jour » du calendrier

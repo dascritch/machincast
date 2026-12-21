@@ -43,6 +43,26 @@ Tous les documents d'une publication partent dans un seul envoi à l'implant.
 Le script ne reconnaît que sa destination : MachinCast signe chaque envoi d'une clé que lui seul garde, chiffrée en base, et y joint un jeton de 8 caractères ; le script refuse tout le reste, une autre méthode que POST, un autre jeton, une signature fausse ou de plus de 5 minutes, un nom de fichier non permis.
 Générer de nouveau l'implant change la clé et le jeton : l'ancien script n'accepte plus rien, et le nouveau le remplace sur le serveur.
 
+Une destination enregistrée vaut aussitôt, sans redémarrer Machin player ([#788](https://github.com/dascritch/machincast/issues/788)) :
+
+- un envoi qui attendait sa tentative suivante part à la nouvelle adresse, avec la nouvelle clé : l'ancien script peut être retiré du serveur dès l'enregistrement, sans que le lecteur continue de l'appeler ;
+- au prochain changement de titre ou d'événement, tous les documents de ses publications repartent vers elle, même ceux qui n'ont pas changé : le nouvel implant les reçoit tout de suite ;
+- une destination supprimée ne reçoit plus rien, même un envoi qui attendait.
+
+Une destination qui échoue n'accumule pas d'envois : ceux d'une publication qui attendent sont remplacés par les plus récents.
+
+### Garder l'implant à jour
+
+L'implant porte un numéro de version ([#781](https://github.com/dascritch/machincast/issues/781)), qui change quand son script change : une faille corrigée, une autre façon de signer les envois.
+Après une mise à jour de MachinCast, une destination dont l'implant est plus ancien que celui du plugin le signale :
+
+- le menu **Plugins** le dit à côté de l'entrée du plugin, avec l'icône d'avertissement : « push… — implant PHP à regénérer : site web » ;
+- dans l'onglet **Destinations**, la note de l'implant dit sa version, celle du plugin, et ce qu'apportent les versions venues depuis ; le bouton devient **Regénérer l'implant PHP…**.
+
+Regénérer l'implant, puis remplacer l'ancien script par le nouveau sur le serveur, en corrigeant l'**Adresse** avec le nouveau nom du script ; **Tester la destination** confirme : « Envoyé : HTTP 200, implant PHP version 2 ».
+Si le serveur a gardé l'ancien script, le test le dit : « L'implant PHP posé sur le serveur est de la version 1, et le plugin en est à la version 2 : regénérez-le, puis remplacez-le sur le serveur web. »
+L'implant ne donne sa version qu'à un envoi de MachinCast qu'il a reconnu ; un implant d'avant cette version ne la donne pas, et compte comme la version 1.
+
 ## Créer une publication
 
 Onglet **Publications**.
@@ -53,7 +73,11 @@ Onglet **Publications**.
 4. **Documents** : **Ajouter un document…**, un **Document vide** ou un modèle à adapter (**Antenne, en XML**, **Grille, en iCalendar**, **Grille, en HTML**), son nom de fichier, puis, le document choisi dans la liste :
 	- **Le template donne** : **Le document**, rendu tel quel, ou **Le chemin d'un fichier du poste, envoyé tel quel**, par exemple l'image de l'émission en cours, `/srv/images/{{ event(0).internal_name }}.jpg` ;
 	- **Type de contenu**, par exemple `application/xml`, `application/json`, `text/html; charset=utf-8` ou `image/jpeg` ;
-	- **Encodage**, `utf-8`, ou `iso-8859-15` pour un équipement ancien ;
+	- **Encodage**, le jeu de caractères du document, `UTF-8` par défaut : `UTF-8 avec BOM`, `UCS-2`, `UCS-2 avec BOM`, `UTF-16`, `UTF-16 avec BOM`, `ISO-8859-15` pour un équipement ancien, `ISO-8859-1` et `Windows-1252` (gardés pour les publications déjà réglées avec eux), `US-ASCII` (7 bits) ou `MS-DOS CP437`.
+		Un caractère que le jeu n'a pas devient `?`, ou `�` (U+FFFD, le caractère de remplacement d'Unicode) en UCS-2, qui sait l'écrire.
+		Les jeux à deux octets s'écrivent dans l'ordre des octets du réseau (gros-boutiste) ; le BOM est la marque `U+FEFF` mise au début.
+		L'UCS-2 ne connaît que les caractères du plan de base : un emoji y devient `�`, alors que l'UTF-16 l'écrit en paire de substitution ;
+	- **Échappement**, ce que fait le filtre `xml` du template : **Minimal**, par défaut, n'échappe que `&`, `<`, `>` et `"` ; **Aucun** laisse le texte tel quel ; **Étendu** échappe aussi `'` et écrit chaque caractère hors de l'ASCII en entité numérique (le tiret cadratin devient `&#8211;`), pour un document dont le jeu de caractères ne les contient pas ;
 	- **Template** (ci-dessous).
 5. **Enregistrer**. Machin player prend la publication à son prochain envoi.
 
@@ -90,7 +114,7 @@ Un rang inconnu, ou un champ vide, s'écrit vide.
 
 | Filtre | Ce qu'il fait |
 | --- | --- |
-| `xml` | Échappe le texte pour XML et HTML : `Tom & Jerry` devient `Tom &amp; Jerry`. |
+| `xml` | Échappe le texte pour XML et HTML, selon l'**Échappement** du document : `Tom & Jerry` devient `Tom &amp; Jerry`. |
 | `json` | Écrit le texte en chaîne JSON, guillemets compris : `{"title": {{ title(0).name \| json }}}`. |
 | `charset("iso-8859-15")` | Réduit le texte à ce jeu de caractères : chaque caractère qu'il n'a pas devient `?`. |
 | `hour`, `iso`, `date` | Une heure, `07:00`, en ISO 8601, ou le jour, `2026-12-01`. |
@@ -103,7 +127,7 @@ La grille des émissions et des spéciaux se publie en calendrier, pour que les 
 
 1. Une destination qui dépose les fichiers là où un agenda peut les lire : l'implant PHP de notre site, par exemple.
 2. **Nouvelle publication…**, `grille`, au déclencheur **À chaque changement de la grille, et chaque heure**, cochée vers cette destination.
-	**Grille publiée** règle les jours qu'elle couvre, du début du jour : 14 par défaut, de 1 à 92.
+	**Grille publiée** règle jusqu'où va la grille, en jours à venir, du début du jour : 14 par défaut, de 1 à 92 ; elle part toujours du premier jour de la semaine en cours, lundi ou dimanche selon le réglage de la station ([#762](https://github.com/dascritch/machincast/issues/762)), pour garder ce qui a déjà été diffusé ; un jour commence à l'heure réglée par la station, minuit ou 2 h, 4 h ou 6 h ([#817](https://github.com/dascritch/machincast/issues/817)) : à 4 h, à 2 h 30 un lundi, la semaine en cours est encore celle qui s'achève, et une émission du lundi à 2 h est dans la colonne du dimanche de la grille horaire : dans une semaine du lundi, un calendrier demandé le jeudi garde le lundi, le mardi et le mercredi. La grille horaire, `hour_grid()`, va jusqu'au dernier jour de la semaine du dernier jour publié ([#760](https://github.com/dascritch/machincast/issues/760)).
 	**Signaler les rediffusions**, décochée par défaut, fait écrire aux modèles « (rediffusion du 02/12/2026) » après le nom d'une rediffusion (plugin « Rediffusions », [#664](https://github.com/dascritch/machincast/issues/664)) ; décochée, une rediffusion est une session comme une autre, sous le nom de l'émission rediffusée.
 3. **Ajouter un document…**, **Grille, en iCalendar** : le document `grille.ics`, de type `text/calendar`.
 	**Grille, en HTML** ajoute de même `grille.html`, un tableau à intégrer dans une page du site, chaque ligne à la couleur de son émission quand le plugin « Couleurs des émissions » est activé.
@@ -124,8 +148,8 @@ Elle couvre les jours réglés à partir du jour même, les émissions et les sp
 
 | Balise | Ce qu'elle donne |
 | --- | --- |
-| `grid()` | Les émissions et les spéciaux à venir, à parcourir : `{% for show in grid() %}…{% endfor %}`. |
-| `hour_grid()` | La grille en grille horaire, comme l'agenda de l'intranet ([#715](https://github.com/dascritch/machincast/issues/715)) : une page HTML autonome, aux couleurs des émissions, une semaine après l'autre ; `hour_grid("podcast")` écrit sous chaque nom la valeur de ce champ de métadonnées, et `hour_grid(details=True)` les heures et la priorité de chaque bloc, que l'infobulle donne toujours ([#717](https://github.com/dascritch/machincast/issues/717)). Le modèle **Grille, en grille horaire (HTML)** l'écrit dans `grille_horaire.html`. |
+| `grid()` | Les émissions et les spéciaux de la grille, du premier jour de la semaine en cours, ce qui a déjà été diffusé compris, au dernier jour publié ([#760](https://github.com/dascritch/machincast/issues/760)), à parcourir : `{% for show in grid() %}…{% endfor %}`. |
+| `hour_grid()` | La grille en grille horaire, comme l'agenda de l'intranet ([#715](https://github.com/dascritch/machincast/issues/715)) : une page HTML autonome, aux couleurs des émissions, des semaines entières, du premier jour de la semaine au dernier, de la semaine en cours à celle du dernier jour publié : les jours déjà passés de la semaine en cours gardent leurs émissions, et la dernière semaine va jusqu'à son dernier jour ([#760](https://github.com/dascritch/machincast/issues/760)) ; `hour_grid("podcast")` écrit sous chaque nom la valeur de ce champ de métadonnées, et `hour_grid(details=True)` les heures et la priorité de chaque bloc, que l'infobulle donne toujours ([#717](https://github.com/dascritch/machincast/issues/717)) ; `hour_grid(link="site")` fait du bloc d'une émission un lien vers l'adresse que donne ce champ de métadonnées, quand c'en est une, `http://` ou `https://`, que l'auditeur suit à la souris comme au clavier ([#761](https://github.com/dascritch/machincast/issues/761)) : une autre valeur est ignorée, et dans un bloc qui est un lien, les métadonnées s'écrivent en texte. Le modèle **Grille, en grille horaire (HTML)** l'écrit dans `grille_horaire.html`, avec `link="site"`, à remplacer par le champ qui donne l'adresse de l'émission. |
 | `show.name` | Le nom public de l'émission, sinon son nom interne ; `show.public_name`, `show.internal_name`. |
 | `show.priority` | `show` pour une émission, `special` pour un spécial. |
 | `show.start`, `show.end` | Le début et la fin de la session. |

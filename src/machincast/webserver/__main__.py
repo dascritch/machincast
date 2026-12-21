@@ -18,7 +18,7 @@ import ipaddress
 import logging
 import signal
 import ssl
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any
 
 import psycopg
@@ -33,7 +33,7 @@ from machincast.database import Role, open_connection
 from machincast.i18n import _
 from machincast.maintenance import stay_open
 from machincast.service import INTRANET_UNIT_FILE
-from machincast.webserver import certificate, network, process, rendering
+from machincast.webserver import certificate, network, process, queries, rendering
 from machincast.webserver.api import ApiV1
 from machincast.webserver.app import Intranet as Application
 from machincast.webserver.extensions import POINT, Extensions
@@ -96,6 +96,19 @@ def guarded(settings: Intranet, *, production: bool) -> Intranet:
 	return settings
 
 
+def _web_space(connect: Callable[[], psycopg.Connection[TupleRow]]) -> bool:
+	"""Les pages de l'espace web sont servies : le plugin virtuel « web_space » est activé, ou une connexion par le
+	navigateur a déjà eu lieu ; une base qui ne répond pas les sert (https://github.com/dascritch/machincast/issues/374)."""
+	if plugins.active().enabled("web_space"):
+		return True
+	try:
+		with connect() as connection, connection.transaction():
+			return queries.browser_logged_in(connection)
+	except psycopg.Error as error:
+		log.error(_("unreadable web space usage: {error}").format(error=error))
+		return True
+
+
 def application(configuration: Configuration) -> Application:
 	"""L'application de l'intranet, sur la base de production, au rôle machincast_webserver."""
 	database = configuration.database
@@ -128,7 +141,10 @@ def application(configuration: Configuration) -> Application:
 	for plugin in plugins.active().plugins:
 		directories.append(plugin.directory)
 	rendering.configure(rendering.plugin_directories(directories))
-	return Application({**portal.routes(), **api.routes(), **pages.routes(), **extensions.routes()})
+	routes = {**portal.routes(), **api.routes(), **pages.shared_routes(), **extensions.routes()}
+	if _web_space(connect):
+		routes.update(pages.routes())
+	return Application(routes)
 
 
 def own_options(analyser: argparse.ArgumentParser) -> None:

@@ -135,3 +135,16 @@ Fonctionnalité: Un événement modifié vaut aussitôt à l'antenne
 		Et l'interface demande à Machin player de relire la grille
 		Et la diffusion avance de 1 seconde
 		Alors les sonores à venir sont « f3 », « m1 », « m2 », « m1 », « m2 »
+
+	Scénario: Régénérer les prochains titres refait le tirage du prochain sonore et des sonores à venir
+		https://github.com/dascritch/machincast/issues/858 : l'entrée « Régénérer les prochains titres » du menu
+		« Diffusion » demande à Machin player de recalculer la liste future, même quand rien n'a changé dans la grille.
+
+		Étant donné le fil musical permanent « Continue », avec la banque aléatoire « Rotation » des sonores « a », « b », « c », « d », « e », « g », « h », « i »
+		Et chaque sonore dure 60 secondes
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 1 seconde
+		Et je note les sonores annoncés
+		Et l'interface demande à Machin player de régénérer les prochains titres
+		Et la diffusion avance de 1 seconde
+		Alors le prochain sonore et les sonores à venir ne sont plus les sonores notés

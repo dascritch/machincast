@@ -27,6 +27,26 @@ Fonctionnalité: La normalisation du niveau : chaque sonore porté à la sonie v
 			| inconnue | inconnue | 5     | 5    |
 			| -23     | -5      | -2,5   | -2,5 |
 
+	Plan du scénario: Au « maximum de dynamique », la crête de chaque sonore est portée au plafond, sans sonie visée
+		https://github.com/dascritch/machincast/issues/677 : chaque sonore joue le plus fort possible sans que sa
+		dynamique soit compressée ; l'ajustement manuel ne peut que le baisser.
+		Étant donné les réglages : maximum de dynamique, plafond -1 dBFS
+		Alors un sonore de sonie <sonie>, de crête <crête>, ajusté de <manuel> dB, reçoit un gain de <gain> dB
+
+		Exemples:
+			| sonie    | crête    | manuel | gain |
+			| -17      | -3       | 0      | 2    |
+			| -30      | -10      | 0      | 9    |
+			| -10      | -0,5     | 0      | -0,5 |
+			| -20      | -10      | 3      | 9    |
+			| -20      | -10      | -2     | 7    |
+			| inconnue | -6       | 0      | 5    |
+			| inconnue | inconnue | 2      | 2    |
+
+	Scénario: Au « maximum de dynamique », une banque qui a sa propre sonie visée la garde pour ses sonores
+		Étant donné les réglages : maximum de dynamique, plafond -1 dBFS
+		Alors dans une banque de sonie visée -16 LUFS, un sonore de sonie -20, de crête -10, reçoit un gain de 4 dB
+
 	Plan du scénario: Des réglages invalides sont refusés
 		Alors les réglages <réglages> sont refusés : « <raison> »
 
@@ -35,6 +55,7 @@ Fonctionnalité: La normalisation du niveau : chaque sonore porté à la sonie v
 			| cible -50      | target est une sonie en LUFS, de -40 à -5  |
 			| cible « fort » | target est une sonie en LUFS, de -40 à -5  |
 			| plafond 2      | ceiling est une crête en dBFS, de -12 à 0  |
+			| mode « fort »  | mode est « loudness » ou « peak »          |
 
 	# ─── Le plugin ─────────────────────────────────────────
 
@@ -87,7 +108,7 @@ Fonctionnalité: La normalisation du niveau : chaque sonore porté à la sonie v
 		Et le sonore « nouveau.flac », de propriétés {"loudness": {"integrated": -20.0, "peak": -2.0}, "loudness_normalization": {"gain": 6.0}}
 		Et le plugin de la normalisation du niveau, chargé dans Machin indexer
 		Quand l'audit complet de Machin indexer le mesure
-		Alors ses propriétés sont {"loudness": {"integrated": -20.0, "peak": -2.0}, "loudness_normalization": {"gain": 4.0}}
+		Alors ses propriétés sont {"loudness": {"integrated": -20.0, "peak": -2.0}, "loudness_normalization": {"gain": 4.0}, "applied_gain": 1.0}
 		Et le log a l'incident « niveau ajusté » : « « nouveau.flac » : sa crête de −2,0 dBFS dépasserait le plafond de −1,0 dBFS avec un gain de +3,0 dB : ajustement manuel ramené de +6,0 à +4,0 dB »
 
 	Scénario: Un ajustement manuel qui ne fait pas saturer reste tel quel, sans rien au log
@@ -95,7 +116,7 @@ Fonctionnalité: La normalisation du niveau : chaque sonore porté à la sonie v
 		Et le sonore « calme.flac », de propriétés {"loudness": {"integrated": -20.0, "peak": -10.0}, "loudness_normalization": {"gain": 4.0}}
 		Et le plugin de la normalisation du niveau, chargé dans Machin indexer
 		Quand l'audit complet de Machin indexer le mesure
-		Alors ses propriétés sont {"loudness": {"integrated": -20.0, "peak": -10.0}, "loudness_normalization": {"gain": 4.0}}
+		Alors ses propriétés sont {"loudness": {"integrated": -20.0, "peak": -10.0}, "loudness_normalization": {"gain": 4.0}, "applied_gain": 1.0}
 		Et le log n'a aucun incident
 
 	Scénario: Le plafond le plus bas, celui du plugin ou d'une banque qui contient le sonore, borne l'ajustement manuel
@@ -104,7 +125,7 @@ Fonctionnalité: La normalisation du niveau : chaque sonore porté à la sonie v
 		Et la banque « Pubs », de propriétés {"loudness_normalization": {"ceiling": -6.0}}, qui contient ce sonore
 		Et le plugin de la normalisation du niveau, chargé dans Machin indexer
 		Quand l'audit complet de Machin indexer le mesure
-		Alors ses propriétés sont {"loudness": {"integrated": -20.0, "peak": -10.0}, "loudness_normalization": {"gain": 6.0}}
+		Alors ses propriétés sont {"loudness": {"integrated": -20.0, "peak": -10.0}, "loudness_normalization": {"gain": 6.0}, "applied_gain": 3.0}
 		Et le log n'a aucun incident
 
 	Scénario: Le plafond d'une banque fait ramener un ajustement qui ferait saturer
@@ -113,8 +134,99 @@ Fonctionnalité: La normalisation du niveau : chaque sonore porté à la sonie v
 		Et la banque « Pubs », de propriétés {"loudness_normalization": {"ceiling": -6.0}}, qui contient ce sonore
 		Et le plugin de la normalisation du niveau, chargé dans Machin indexer
 		Quand l'audit complet de Machin indexer le mesure
-		Alors ses propriétés sont {"loudness": {"integrated": -20.0, "peak": -10.0}, "loudness_normalization": {"gain": 7.0}}
+		Alors ses propriétés sont {"loudness": {"integrated": -20.0, "peak": -10.0}, "loudness_normalization": {"gain": 7.0}, "applied_gain": 4.0}
 		Et le log a l'incident « niveau ajusté » : « « nouveau.flac » : sa crête de −10,0 dBFS dépasserait le plafond de −6,0 dBFS avec un gain de +5,0 dB : ajustement manuel ramené de +8,0 à +7,0 dB »
+
+	Scénario: Le gain appliqué est rangé dans les propriétés du sonore, pour que le seuil des pics du cœur le suive
+		https://github.com/dascritch/machincast/issues/823 : le seuil de pic, au-delà duquel un crossfade ne recouvre pas la
+		dynamique d'un sonore, se compte après le gain (properties → applied_gain, en dB) ; le plugin le range avec les
+		réglages du plugin, sans la cible ni le plafond propres à une banque. Sans gain, la clé n'y est pas.
+		Étant donné les réglages : cible -23 LUFS, plafond -1 dBFS
+		Et le sonore « neuf.flac », de propriétés {"loudness": {"integrated": -30.0, "peak": -12.0}}
+		Et le sonore « juste.flac », de propriétés {"loudness": {"integrated": -23.0, "peak": -12.0}}
+		Et le plugin de la normalisation du niveau, chargé dans Machin indexer
+		Quand l'audit complet de Machin indexer mesure « neuf.flac »
+		Et l'audit complet de Machin indexer mesure « juste.flac »
+		Alors les propriétés du sonore « neuf.flac » sont {"loudness": {"integrated": -30.0, "peak": -12.0}, "applied_gain": 7.0}
+		Et les propriétés du sonore « juste.flac » sont {"loudness": {"integrated": -23.0, "peak": -12.0}}
+
+	Scénario: Enregistrer les réglages du plugin recalcule le gain rangé de chaque sonore mesuré
+		Étant donné les réglages : cible -23 LUFS, plafond -1 dBFS
+		Et le sonore « a.flac », de propriétés {"loudness": {"integrated": -30.0, "peak": -12.0}, "applied_gain": 7.0}
+		Et le sonore « b.flac », de propriétés {"title": "pas mesuré"}
+		Et le plugin de la normalisation du niveau, chargé dans Machin interface
+		Quand j'ouvre la fenêtre du plugin
+		Et je règle la sonie visée à -16 LUFS et le plafond à -2 dBFS
+		Et j'enregistre les réglages du plugin
+		Alors les propriétés du sonore « a.flac » sont {"loudness": {"integrated": -30.0, "peak": -12.0}, "applied_gain": 10.0}
+		Et les propriétés du sonore « b.flac » sont {"title": "pas mesuré"}
+
+	Scénario: Le gain rangé se met à jour par lots, et la fenêtre montre l'avancée, puis se ferme
+		https://github.com/dascritch/machincast/issues/959 : sur un catalogue de plus de 10 000 sonores, l'enregistrement
+		figeait l'interface ; la mise à jour se fait dans un fil de travail, par lots courts.
+		Étant donné les réglages : cible -23 LUFS, plafond -1 dBFS
+		Et 5 sonores mesurés de sonie -30 et de crête -12, « m1.flac » à « m5.flac »
+		Et des lots de 2 sonores au plus
+		Et le plugin de la normalisation du niveau, chargé dans Machin interface
+		Quand j'ouvre la fenêtre du plugin
+		Et je règle la sonie visée à -16 LUFS et le plafond à -2 dBFS
+		Et j'enregistre les réglages du plugin
+		Alors la barre de progression de la fenêtre, sous « Changements dans les paramètres des Sonores », est passée par 2, 4, 5 sur 5
+		Et les propriétés du sonore « m5.flac » sont {"loudness": {"integrated": -30.0, "peak": -12.0}, "applied_gain": 10.0}
+		Et la fenêtre s'est fermée
+
+	Scénario: Un sonore dont le gain ne change pas n'est pas réécrit
+		https://github.com/dascritch/machincast/issues/959 : seuls les sonores dont le gain change sont écrits, pas toute la base.
+		Étant donné les réglages : cible -23 LUFS, plafond -1 dBFS
+		Et le sonore « change.flac », de propriétés {"loudness": {"integrated": -30.0, "peak": -12.0}, "applied_gain": 1.0}
+		Et le sonore « reste.flac », de propriétés {"loudness": {"integrated": -20.0, "peak": -12.0}, "applied_gain": -3.0}
+		Et je note la date de modification du sonore « reste.flac »
+		Et le plugin de la normalisation du niveau, chargé dans Machin interface
+		Quand j'ouvre la fenêtre du plugin
+		Et je règle la sonie visée à -23 LUFS et le plafond à -2 dBFS
+		Et j'enregistre les réglages du plugin
+		Alors les propriétés du sonore « change.flac » sont {"loudness": {"integrated": -30.0, "peak": -12.0}, "applied_gain": 7.0}
+		Et les propriétés du sonore « reste.flac » sont {"loudness": {"integrated": -20.0, "peak": -12.0}, "applied_gain": -3.0}
+		Et la date de modification du sonore « reste.flac » n'a pas changé
+
+	Scénario: Une base injoignable laisse la fenêtre ouverte avec le message, les réglages restant écrits
+		https://github.com/dascritch/machincast/issues/959
+		Étant donné les réglages : cible -23 LUFS, plafond -1 dBFS
+		Et le plugin de la normalisation du niveau, chargé dans Machin interface
+		Quand j'ouvre la fenêtre du plugin
+		Et la base de données est injoignable pour la fenêtre
+		Et je règle la sonie visée à -16 LUFS et le plafond à -2 dBFS
+		Et j'enregistre les réglages du plugin
+		Alors le message de la fenêtre commence par « Les gains ne peuvent être mis à jour : »
+		Et la fenêtre est restée ouverte, son bouton « Enregistrer » disponible
+		Et sa section [plugins.loudness_normalization] est target -16.0, ceiling -2.0
+
+	Scénario: Un sonore verrouillé par une autre transaction ne fait pas attendre l'enregistrement, les lots déjà faits restent
+		https://github.com/dascritch/machincast/issues/959 : la mise à jour ne retient jamais un verrou plus longtemps que le
+		délai donné, pour ne pas faire attendre l'antenne ; chaque lot s'écrit seul.
+		Étant donné les réglages : cible -23 LUFS, plafond -1 dBFS
+		Et 3 sonores mesurés de sonie -30 et de crête -12, « m1.flac » à « m3.flac »
+		Et des lots de 2 sonores au plus
+		Et un délai de verrou de 0,2 seconde
+		Et une autre transaction qui tient le sonore « m3.flac »
+		Et le plugin de la normalisation du niveau, chargé dans Machin interface
+		Quand j'ouvre la fenêtre du plugin
+		Et je règle la sonie visée à -16 LUFS et le plafond à -2 dBFS
+		Et j'enregistre les réglages du plugin
+		Alors le message de la fenêtre commence par « Les gains ne peuvent être mis à jour : »
+		Et les propriétés du sonore « m1.flac » sont {"loudness": {"integrated": -30.0, "peak": -12.0}, "applied_gain": 10.0}
+
+	Scénario: « Enregistrer » est grisé tant que les réglages n'ont pas changé, et la barre d'état garde le rappel du redémarrage
+		https://github.com/dascritch/machincast/issues/959
+		Étant donné les réglages : cible -23 LUFS, plafond -1 dBFS
+		Et le plugin de la normalisation du niveau, chargé dans Machin interface
+		Quand j'ouvre la fenêtre du plugin depuis la fenêtre principale
+		Alors le bouton « Enregistrer » de la fenêtre est grisé
+		Quand je règle la sonie visée à -16 LUFS et le plafond à -2 dBFS
+		Alors le bouton « Enregistrer » de la fenêtre est disponible
+		Quand j'enregistre les réglages du plugin
+		Alors la fenêtre s'est fermée
+		Et la barre d'état de la fenêtre principale dit « Enregistré. Relancez la diffusion et l'indexation pour qu'elles prennent ces réglages. »
 
 	# ─── La fiche d'un sonore ──────────────────────────────
 
@@ -141,11 +253,11 @@ Fonctionnalité: La normalisation du niveau : chaque sonore porté à la sonie v
 		Alors la fiche est modifiée
 		Et elle montre « Gain appliqué : −0,5 dB (automatique −3,0 dB, cible −23,0 LUFS, plafond −1,0 dBFS) »
 		Quand la section s'enregistre
-		Alors ses propriétés sont {"loudness": {"integrated": -20.0, "peak": -10.0}, "loudness_normalization": {"gain": 2.5}}
+		Alors ses propriétés sont {"loudness": {"integrated": -20.0, "peak": -10.0}, "loudness_normalization": {"gain": 2.5}, "applied_gain": -0.5}
 		Quand je décoche l'ajustement manuel
 		Alors elle montre « Gain appliqué : −3,0 dB (automatique −3,0 dB, cible −23,0 LUFS, plafond −1,0 dBFS) »
 		Quand la section s'enregistre
-		Alors ses propriétés sont {"loudness": {"integrated": -20.0, "peak": -10.0}}
+		Alors ses propriétés sont {"loudness": {"integrated": -20.0, "peak": -10.0}, "applied_gain": -3.0}
 
 	Scénario: Dans la fiche d'un sonore, l'encart « Niveau » est dépliable, sous l'encart « Fichier »
 		Étant donné les réglages : cible -23 LUFS, plafond -1 dBFS
@@ -214,3 +326,30 @@ Fonctionnalité: La normalisation du niveau : chaque sonore porté à la sonie v
 		Et le fichier de configuration a gardé son commentaire et ses autres sections
 		Et sa section [plugins.loudness_normalization] est target -16.0, ceiling -2.0
 		Et la fiche d'un sonore de sonie -20 montre aussitôt un gain automatique de +4,0 dB
+
+	Scénario: La fenêtre propose les préréglages UER/EBU R128 et « maximum de dynamique », et les écrit dans machincast.toml
+		https://github.com/dascritch/machincast/issues/677 : un préréglage remplit les réglages ; un réglage qui s'en
+		écarte est « Personnalisé ».
+		Étant donné les réglages : cible -23 LUFS, plafond -1 dBFS
+		Et le plugin de la normalisation du niveau, chargé dans Machin interface
+		Quand j'ouvre la fenêtre du plugin
+		Alors le préréglage est « UER/EBU R128 : sonie −23 LUFS, plafond −1 dBFS », parmi « UER/EBU R128 : sonie −23 LUFS, plafond −1 dBFS », « Maximum de dynamique : crête au plafond de −1 dBFS, sans sonie visée », « Personnalisé »
+		Et la sonie visée est cochée, à -23,0 LUFS
+		Quand je choisis le préréglage « Maximum de dynamique : crête au plafond de −1 dBFS, sans sonie visée »
+		Alors la sonie visée est décochée, son curseur grisé
+		Et la sonie visée et le plafond sont des curseurs, à -23,0 LUFS et -1,0 dBFS
+		Quand j'enregistre les réglages du plugin
+		Alors sa section [plugins.loudness_normalization] est mode "peak", ceiling -1.0
+		Et la fiche d'un sonore de sonie -20 montre aussitôt un gain automatique de +29,0 dB
+		Quand je règle la sonie visée à -16 LUFS et le plafond à -2 dBFS
+		Alors le préréglage est « Personnalisé »
+		Quand je choisis le préréglage « UER/EBU R128 : sonie −23 LUFS, plafond −1 dBFS »
+		Alors la sonie visée est cochée, à -23,0 LUFS
+		Et la sonie visée et le plafond sont des curseurs, à -23,0 LUFS et -1,0 dBFS
+
+	Scénario: Des réglages « maximum de dynamique » s'ouvrent sur leur préréglage
+		Étant donné les réglages : maximum de dynamique, plafond -1 dBFS
+		Et le plugin de la normalisation du niveau, chargé dans Machin interface
+		Quand j'ouvre la fenêtre du plugin
+		Alors le préréglage est « Maximum de dynamique : crête au plafond de −1 dBFS, sans sonie visée »
+		Et la sonie visée est décochée, son curseur grisé

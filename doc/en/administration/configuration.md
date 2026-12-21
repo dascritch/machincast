@@ -14,7 +14,7 @@
 
 Each program reads its configuration from the `machincast.toml` file **of the MachinCast directory**, whatever the directory it is launched from ([#76](https://github.com/dascritch/machincast/issues/76)). `Machin --help` shows its full path. Another configuration, also placed in the MachinCast directory, is designated with `--config`.
 
-The commented template is `machincast.exemple.toml`, and the [table of keys of the specification](../../fr/spec.md#9-configuration) (French) gives the type and the role of each one. Any unknown key is refused, to detect typing errors: the program then stops with code 2 and a message that names the file and the key, for instance:
+The commented template is `machincast.exemple.toml`, and the [table of keys of the specification](../spec.md#9-configuration) gives the type and the role of each one. Any unknown key is refused, to detect typing errors: the program then stops with code 2 and a message that names the file and the key, for instance:
 
 ```text
 2026-10-15T08:15:00+02:00 invalid configuration: /home/xavier/machincast/machincast.toml: unknown key audio.sortei
@@ -101,7 +101,9 @@ enabled = ["cartwall"]
 ```
 
 Without editing the file, the “Plugins” tab of the “Broadcast service settings…” (menu “File”) lists each plugin, with its name and its version; unfolded, its description and, if it cannot be enabled, why, for instance its table missing until its `install.sh` has been run; its box enables or disables it, in `[plugins] enabled`, without touching the settings of the plugins ([#587](https://github.com/dascritch/machincast/issues/587)).
-The “Plugins” menu of the main window opens the window of each enabled plugin: its name, its version, its description and the settings it brings.
+The “Plugins” menu of the main window opens the window of each enabled plugin: its name, its version, its description and the settings it brings. A plugin reports there what asks for action in its window, after its name, with the warning icon: « push… — 1 PHP implant to generate again », for instance ([#781](https://github.com/dascritch/machincast/issues/781)).
+A « virtual » plugin brings no code: it offers or hides a function of MachinCast, to simplify the interface ([#374](https://github.com/dascritch/machincast/issues/374)). It is disabled as long as you do not tick it.
+Ticking a plugin also ticks those it requires, and unticking one unticks those that require it ([#374](https://github.com/dascritch/machincast/issues/374)).
 Enabling takes effect when each program starts: restart the broadcast, the indexing, the interface and the intranet server.
 Each program only loads the plugins that concern it, and only if they can be enabled: a version of MachinCast that suits them, the plugins they require, their libraries, their programs and their tables.
 A plugin set aside is so in the journal of the program (`Machin logs` for the broadcast), with its reasons, for instance `plugin “cartwall” not loaded: the program “ffmpeg” is missing`; the program starts anyway.
@@ -111,6 +113,8 @@ The tables of a plugin are only created by its `install.sh`, after a backup of t
 `./install.sh`, the one of MachinCast, also runs again the `install.sh` of each enabled plugin, after the database and its roles, for its updates; `./install.sh --simulation` passes it `--simulation`.
 By hand, `plugins/cartwall/install.sh` creates its tables, after a backup of the database, `--simulation` says what it would do, `--remove` takes them away, always after a backup; disabling a plugin does not take its tables away.
 As long as its tables are not created, each program sets it aside, and its journal says how to install it.
+Each program checks it under its own role only, by reading the applied migrations ([#759](https://github.com/dascritch/machincast/issues/759)): under the playout service, Machin player thus loads a plugin that has tables, such as « color_the_shows » for the grid that « push » pushes.
+A database from before MachinCast 0.9.4 receives this read right at `./install.sh` or `Machin maintenance-db`; until then, the journal of the service says `plugin “color_the_shows” not loaded: its tables cannot be checked: …`.
 Neither touches the tables of MachinCast nor the sound files.
 `Machin maintenance-db` does not touch the tables of the plugins.
 
@@ -134,7 +138,7 @@ authentication = "bearer"
 token = "…"
 ```
 
-The « Parameters » step of `./install.sh` (`.venv/bin/python -m machincast.installation parameters --config machincast.toml`) writes them into the production database, then removes each secret from the file, replaced by a comment, `# token : enregistré chiffré en base le 2026-12-01, retiré de ce fichier`; the other lines and the comments stay.
+The « Parameters » step of `./install.sh` (`.venv/bin/python -m machincast.installation parameters --config machincast.toml`) writes them into the production database, then removes each secret from the file, replaced by a comment, `# token : stored encrypted in the database on 2026-12-01, removed from this file`; the other lines and the comments stay.
 At each installation, and at each start of Machin player and Machin interface, a parameter of the file is read again if it is missing from the database, or if the file has been modified after its last modification in the database: its plain settings replace those of the database, its secrets are added to it, and the secrets already imported stay in the database.
 A channel set in the interface after the last modification of the file therefore keeps its settings.
 The playout service, under its own account, cannot always rewrite the file: it then imports the secrets without removing them, and its journal says to run `./install.sh`, which removes them.
@@ -151,20 +155,56 @@ See also [Security, secrets of the plugins](securite.md#secrets-of-the-plugins).
 retention = 90
 ```
 
+## First day of the week
+
+`grid.first_day` ([#762](https://github.com/dascritch/machincast/issues/762)) says when the week begins, for all the programs: the calendars of the interface, the order of the days in the card of an event and in the lists, the agenda of the intranet, and the documents that the plugins publish, like the grid of the push plugin or the schedule of the calendar plugin.
+`"system"`, by default, takes that of the locale of the computer (`LC_TIME`), and Monday for the `C` or `POSIX` locale, that of a service launched without a locale; `"monday"` or `"sunday"` impose it. Another value is refused (code 2).
+The interface sets it too, **Fichier → Paramètres du service…**, **Grille** page, which writes it in the `[grid]` section: the interface takes it at once, Machin player and Machin webserver at their next start.
+The even and odd weeks of the plugin of the alternating shows remain those of the ISO 8601 standard, which begin on Monday, whatever this setting: it moves no play.
+
+```toml
+[grid]
+first_day = "sunday"
+```
+
+`grid.day_start` ([#787](https://github.com/dascritch/machincast/issues/787)) says at which hour a day of the displayed calendar starts, in the interface and on the `/calendar` page of the intranet: `0` (midnight, by default), `2`, `4` or `6`; another value is refused (code 2).
+A day then runs from this hour to the same hour the next day: a night of programming reads in one piece, with the evening before it.
+It is a display setting only: a show set on Monday at 2 h, when a day starts at 4 h, does start on Monday at 2 h, and is drawn in Sunday's column. The grid, the playout, the API and the documents of the plugins do not depend on it.
+The interface sets it too, **Grille** page of the broadcast service settings, under the first day of the week: it takes it at once, Machin webserver at its next start.
+
+```toml
+[grid]
+day_start = 4
+```
+
+## Language of the services
+
+`service.language` ([#855](https://github.com/dascritch/machincast/issues/855)) says in which language `Machin player` and `Machin webserver` speak: their logs, their messages and the name their streams carry in PipeWire.
+A service runs under an account whose session is not always in the language of the radio; this key avoids changing it.
+`"system"`, the default, keeps the language of the session that starts the service; `"en"` or `"fr"` impose it, without touching the language of the machine or that of the interface.
+Any other value is refused (code 2).
+The service takes it at its next start: it restarts once by itself in this language.
+The interface also sets it, **File → Broadcast service settings…**, **Language** page, which writes it in the `[service]` section and restarts the broadcast.
+
+```toml
+[service]
+language = "en"
+```
+
 ## Rights of each program in the database
 
 Each program acts in the database with its own rights: the account that launches it has access to nothing by itself, and the program assumes its PostgreSQL role from the connection. A program therefore cannot do more than what follows, even launched by an account that has the four roles.
 
 | Program | PostgreSQL role | What it can do |
 | --- | --- | --- |
-| `Machin player` | `machincast_player` | Read the programming, sequences included, and the parameters of the plugins, and read again there, at its start, those of `machincast.toml`; move a sound to `expired`; add rows to the airplay and the log, without ever modifying or deleting them. |
+| `Machin player` | `machincast_player` | Read the programming, sequences included, the applied migrations, and the parameters of the plugins, and read again there, at its start, those of `machincast.toml`; move a sound to `expired`; add rows to the airplay and the log, without ever modifying or deleting them. |
 | `Machin indexer` | `machincast_indexer` | Read the banks and their directories; add and update sounds, place them in the banks, and remove from them those outside their durations; note the end of the browsing of each directory. It deletes no sound, and only adds its starts and ends to the log ([Starts and ends in the log](commandes.md#starts-and-ends-in-the-log)). |
 | `Machin interface` | `machincast_interface` | Modify everything in the sounds, the banks, the sequences and the events; read the airplay and the log, without modifying them; manage the intranet accounts ([#537](https://github.com/dascritch/machincast/issues/537)), their authenticator app, and forget their known browsers ([#601](https://github.com/dascritch/machincast/issues/601)); set the parameters of the plugins ([#123](https://github.com/dascritch/machincast/issues/123)). |
 | Intranet server | `machincast_webserver` | Read the intranet accounts, without modifying them ([#537](https://github.com/dascritch/machincast/issues/537)); open, validate and close their sessions ([#539](https://github.com/dascritch/machincast/issues/539)); remember their known browsers, without forgetting them ([#601](https://github.com/dascritch/machincast/issues/601)); read the programming, the airplay and the log for the API, without writing anything to them ([#540](https://github.com/dascritch/machincast/issues/540)). |
 
 `Machin maintenance-db`, `Machin backup-db`, `Machin restore-db` and `Machin purge` assume no role: they act as owner of the database, which the MachinCast account is. Only the purge erases rows of the airplay and the log.
 
-The details, table by table, are in the [specification, § 3.2](../../fr/spec.md#32-rôles-et-droits) (French). Adding another account is described in [INSTALL.md](../../../INSTALL.md#adding-another-account).
+The details, table by table, are in the [specification, § 3.2](../spec.md#32-roles-and-privileges). Adding another account is described in [INSTALL.md](../../../INSTALL.md#adding-another-account).
 
 ## Intranet accounts
 

@@ -141,10 +141,7 @@ def _satisfied(requirement: Requirement) -> bool:
 	capabilities = Gst.Caps.from_string(requirement.capabilities)
 	assert capabilities is not None
 	factories = Gst.ElementFactory.list_get_elements(requirement.item_type, Gst.Rank.MARGINAL)
-	for factory in factories:
-		if factory.can_sink_any_caps(capabilities):
-			return True
-	return False
+	return any(factory.can_sink_any_caps(capabilities) for factory in factories)
 
 
 def check_decoders() -> list[Shortfall]:
@@ -349,7 +346,8 @@ def _on_air(configuration: Configuration) -> int:
 	l'entrée « Sortie factice » de l'antenne (https://github.com/dascritch/machincast/issues/339). Il joue par son
 	propre PipeWire, sans serveur PulseAudio (https://github.com/dascritch/machincast/issues/381)."""
 	audio = configuration.audio
-	if audio.dummy_on_air():
+	virtual = all([audio.virtual_on_air(), plugin_registry.virtual_outputs(configuration) != []])
+	if all([audio.dummy_on_air(), not virtual]):
 		log.error(DUMMY_ON_AIR)
 		return FAILURE_CODE
 	if audio.output == "pulseaudio":
@@ -411,6 +409,32 @@ SERVICE_GROUP_MODE = "2770"
 HEADER = """# Installed by install.sh --service; do not edit here, run install.sh --service again."""
 
 
+ON_AIR_PRIORITY = (
+	"Nice=-10",
+	"IOSchedulingClass=best-effort",
+	"IOSchedulingPriority=0",
+	"CPUWeight=1000",
+	"IOWeight=1000",
+)
+"""La priorité de Machin player et du PipeWire du service, qui joue son son
+(https://github.com/dascritch/machincast/issues/514) : devant les autres applicatifs de MachinCast et du poste, pour
+qu'une tâche de fond exigeante ne fasse jamais attendre l'antenne sur un poste de faible capacité. La gentillesse
+(Nice) départage les processus d'un même groupe de contrôle, les poids (CPUWeight, IOWeight) les services entre eux.
+Rien de temps réel : un processus bloqué ne bloque pas le poste."""
+BACKGROUND_PRIORITY = (
+	"Nice=10",
+	"IOSchedulingClass=idle",
+	"CPUWeight=20",
+	"IOWeight=20",
+)
+"""La priorité de l'indexation et des tâches régulières : derrière les autres, le disque lu seulement quand personne
+d'autre ne le demande (machincast.priority)."""
+
+
+def _priority(lines: tuple[str, ...]) -> str:
+	return "\n".join(lines)
+
+
 def _service_account() -> str:
 	"""Le compte du service, son groupe, et le même environnement pour PipeWire, WirePlumber et Machin player :
 	tout ce qu'ils créent est au groupe, que le compte de MachinCast rejoint."""
@@ -448,6 +472,8 @@ RestartSec=5
 RestartPreventExitStatus=2
 KillSignal=SIGTERM
 TimeoutStopSec=15
+# Devant les autres applicatifs (https://github.com/dascritch/machincast/issues/514).
+{_priority(ON_AIR_PRIORITY)}
 SyslogIdentifier=machincast
 
 [Install]
@@ -472,6 +498,9 @@ StateDirectory=machincast
 ExecStart=/usr/bin/pipewire
 Restart=on-failure
 RestartSec=2
+# Le son de l'antenne passe par lui : sa priorité est celle de Machin player
+# (https://github.com/dascritch/machincast/issues/514).
+{_priority(ON_AIR_PRIORITY)}
 SyslogIdentifier=machincast-pipewire
 
 [Install]
@@ -697,6 +726,8 @@ Group={account.group}
 WorkingDirectory={directory}
 StateDirectory={TASKS_STATE}
 ExecStart={directory}/bin/Machin tasks
+# Derrière Machin player (https://github.com/dascritch/machincast/issues/514).
+{_priority(BACKGROUND_PRIORITY)}
 SyslogIdentifier=machincast-tasks
 """
 
@@ -736,6 +767,8 @@ Group={account.group}
 WorkingDirectory={directory}
 ExecStart={directory}/bin/Machin indexer
 SuccessExitStatus={ONGOING_CODE}
+# Derrière Machin player (https://github.com/dascritch/machincast/issues/514).
+{_priority(BACKGROUND_PRIORITY)}
 SyslogIdentifier=machincast-indexing
 """
 
@@ -946,7 +979,8 @@ l'arborescence."""
 def polkit_policy() -> str:
 	"""La politique polkit de l'action des paramètres du service : le mot de passe d'un administrateur, gardé quelques
 	minutes, pour toute session ; la règle du service le rend propre à un administrateur
-	(https://github.com/dascritch/machincast/issues/603)."""
+	(https://github.com/dascritch/machincast/issues/603). Et celle qui révèle un secret : le mot de passe de la
+	session, à chaque fois (https://github.com/dascritch/machincast/issues/797)."""
 	return f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
@@ -961,6 +995,15 @@ def polkit_policy() -> str:
       <allow_any>auth_admin_keep</allow_any>
       <allow_inactive>auth_admin_keep</allow_inactive>
       <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+  <action id="{service.REVEAL_SECRET_ACTION}">
+    <description>Reveal a MachinCast secret, such as the password of a stream</description>
+    <message>Type the password of your session, not the password of the stream, to reveal it</message>
+    <defaults>
+      <allow_any>auth_self</allow_any>
+      <allow_inactive>auth_self</allow_inactive>
+      <allow_active>auth_self</allow_active>
     </defaults>
   </action>
 </policyconfig>
@@ -1049,7 +1092,7 @@ def designated(configuration: Configuration) -> list[Path]:
 	found = [configuration.path, outputs.pls, outputs.html, outputs.csv]
 	for daily in sorted(outputs.csv.parent.glob(f"{outputs.csv.stem}-*{outputs.csv.suffix}")):
 		found.append(daily)
-	for dump in sorted(configuration.backup.directory.glob(f"{configuration.database.production}-*.dump")):
+	for dump in sorted(configuration.backup.directory.glob(f"{configuration.database.production}-*.sql")):
 		found.append(dump)
 	found.append(notes.document(configuration.interface.notes))
 	found.append(columns.file())

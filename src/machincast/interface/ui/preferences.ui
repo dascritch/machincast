@@ -164,6 +164,50 @@
         </widget>
        </item>
        <item>
+        <widget class="QGroupBox" name="peak_group">
+         <property name="title">
+          <string>Peak and crossfades</string>
+         </property>
+         <layout class="QFormLayout" name="peak_form">
+          <item row="0" column="0">
+           <widget class="QLabel" name="peak_limit_caption">
+            <property name="text">
+             <string>Peak &amp;limit</string>
+            </property>
+            <property name="buddy">
+             <cstring>peak_limit</cstring>
+            </property>
+           </widget>
+          </item>
+          <item row="0" column="1">
+           <widget class="QDoubleSpinBox" name="peak_limit">
+            <property name="toolTip">
+             <string>Peak level above which the dynamics count as a peak, within 10 seconds of the sound's silences: a fade-in ends before the first one, a fade-out starts after the last one; 0 dB is the full scale. A sound can choose its own.</string>
+            </property>
+            <property name="suffix">
+             <string notr="true"> dB</string>
+            </property>
+            <property name="decimals">
+             <number>1</number>
+            </property>
+            <property name="minimum">
+             <double>-100.0</double>
+            </property>
+            <property name="maximum">
+             <double>0.0</double>
+            </property>
+            <property name="singleStep">
+             <double>1.0</double>
+            </property>
+            <property name="value">
+             <double>-10.0</double>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </widget>
+       </item>
+       <item>
         <widget class="QGroupBox" name="silence_group">
          <property name="title">
           <string>Silence detection</string>
@@ -251,14 +295,45 @@
            </widget>
           </item>
           <item>
-           <widget class="QCheckBox" name="suggestions">
-            <property name="text">
-             <string>Offer at launch what is missing to start</string>
-            </property>
-            <property name="toolTip">
-             <string>Background programming, basic banks and on-air device, in a window when the interface is launched.</string>
-            </property>
-           </widget>
+           <layout class="QHBoxLayout" name="next_countdown_layout">
+            <item>
+             <widget class="QLabel" name="next_countdown_label">
+              <property name="text">
+               <string>Countdown of the next sound</string>
+              </property>
+              <property name="toolTip">
+               <string>Seconds before the start of the next sound when the On air tab shows its countdown.</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QCheckBox" name="next_countdown_always">
+              <property name="text">
+               <string>always</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QSlider" name="next_countdown">
+              <property name="orientation">
+               <enum>Qt::Orientation::Horizontal</enum>
+              </property>
+              <property name="toolTip">
+               <string>From 1 minute to 0 seconds, by the second.</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLabel" name="next_countdown_value">
+              <property name="minimumSize">
+               <size>
+                <width>40</width>
+                <height>0</height>
+               </size>
+              </property>
+             </widget>
+            </item>
+           </layout>
           </item>
          </layout>
         </widget>

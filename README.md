@@ -2,7 +2,7 @@
 
 *[Version française](README.fr.md)*
 
-**Version 0.9.3**, released on 2026-12-14, ahead of 1.0: [what it brings](RELEASE.md), and [its archive](https://github.com/dascritch/machincast/releases/tag/v0.9.3).
+**Version 0.9.4**, released on 2026-12-21, ahead of 1.0: [what it brings](RELEASE.md), and [its archive](https://github.com/dascritch/machincast/releases/tag/v0.9.3).
 
 Automated audio playout system for radio continuity, on Linux: it keeps the station on air outside live shows, from banks of sounds, external *feeds* and scheduled events. The service tolerates failing sources, has fallback scenarios, and keeps its business services apart. Sound files are immutable, any treatment is done without modifying them.
 
@@ -12,10 +12,10 @@ MachinCast speaks English and French, following the language of the session: its
 
 - **On-air team**: the [on-air guide](doc/en/utilisateur/README.md), to schedule and follow the station from the graphical interface
 - **Station administrator**: [INSTALL.md](INSTALL.md) for the installation, then the [administration guide](doc/en/administration/README.md)
-- **Developer**: the [development guide](doc/fr/developpement/README.md) (French), with the [functional specification](doc/fr/spec.md), [its architecture](doc/fr/architecture.md), and the [project rules](doc/fr/regles/developpement.md); [CONTRIBUTING.md](CONTRIBUTING.md) for the screens and the translations
+- **Developer**: the [development guide](doc/en/developpement/README.md), with the [functional specification](doc/en/spec.md), [its architecture](doc/en/architecture.md), and the [project rules](doc/en/regles/developpement.md); [CONTRIBUTING.md](CONTRIBUTING.md) for the screens and the translations
 - **When something fails**: [TROUBLESHOOTING.md](TROUBLESHOOTING.md), the known failures, their causes and what to check
 
-![Screenshot of the MachinCast control interface](https://github.com/dascritch/machincast/raw/main/doc/fr/captures/accueil.png)
+![Screenshot of the MachinCast control interface](https://github.com/dascritch/machincast/raw/main/doc/en/captures/accueil.png)
 
 ## Use cases
 
@@ -25,7 +25,7 @@ MachinCast speaks English and French, following the language of the session: its
 - Inserting local programmes and advertising slots on a syndicated network
 - Sound for a space open to the public
 
-[What MachinCast does not do: see this chapter on its design](doc/fr/architecture.md#91-ce-que-nest-pas-machincast) (French)
+[What MachinCast does not do: see this chapter on its design](doc/en/architecture.md#91-what-machincast-is-not)
 
 ## Features
 
@@ -71,6 +71,7 @@ If, as a radio station, another organization or an individual, you have decided 
 ## Authors
 
 - [Xavier Mouton-Dubosc aka `dascritch`](https://dascritch.com)
+- [Guillaume St Étienne](https://fr.linkedin.com/in/guillaumese/fr)
 - Claude.AI
 
 Building code with and by an AI is [part of a future episode of CPU, and will be documented as such](https://cpu.pm). The code was written by Claude.AI under strong code quality constraints (TDD, BDD, E2E, failure tolerance, incident recovery, formatting).

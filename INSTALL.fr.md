@@ -85,8 +85,8 @@ cd ~/machincast
 Chaque version publiée a aussi son archive, `machincast-<version>.tar.gz`, dans les [releases du dépôt](https://github.com/dascritch/machincast/releases) ([#41](https://github.com/dascritch/machincast/issues/41)). Elle s'utilise de la même façon : la décompresser dans le répertoire choisi, puis lancer `./install.sh` depuis ce répertoire. Ses notes sont dans [RELEASE.md](RELEASE.fr.md).
 
 ```bash
-tar -xzf machincast-0.9.3.tar.gz -C ~
-mv ~/machincast-0.9.3 ~/machincast
+tar -xzf machincast-0.9.4.tar.gz -C ~
+mv ~/machincast-0.9.4 ~/machincast
 cd ~/machincast
 ```
 
@@ -383,7 +383,7 @@ Pour repartir vite après une panne, ou en changeant de poste ([#347](https://gi
 
 Sur le poste neuf, recopier les fichiers sonores aux mêmes chemins, et le `machincast.toml` copié, renommé en `machincast.toml`, dans le répertoire de MachinCast ; puis lancer `./install.sh`. **Quand il vient de créer la base de production**, et seulement alors, il demande s'il faut récupérer une base de données :
 
-- **sur un bureau graphique**, par une fenêtre de kdialog : **Oui, importer une sauvegarde** ouvre le sélecteur de fichiers, depuis le répertoire personnel, sur les sauvegardes `.dump` ; **Non, on repart de zéro** passe à la suite ;
+- **sur un bureau graphique**, par une fenêtre de kdialog : **Oui, importer une sauvegarde** ouvre le sélecteur de fichiers, depuis le répertoire personnel, sur les sauvegardes `.sql` ; **Non, on repart de zéro** passe à la suite ;
 - **sans affichage graphique**, comme par ssh, dans le terminal : `[o/N]`, puis le chemin du fichier, `~` compris ;
 - **sans terminal ni affichage**, rien n'est demandé, et rien n'est réimporté : `./install.sh --restore FICHIER` en réimporte une sans rien demander, et `--no-restore` ne la propose pas.
 

@@ -322,6 +322,11 @@ def gap(context: Context, minimum: str, maximum: str) -> None:
 	window.maximum.setValue(int(maximum))
 
 
+@then(parsers.parse("le bouton « Enregistrer » de la fenêtre est {state}"))
+def save_state(context: Context, state: str) -> None:
+	assert _window(context).save_button.isEnabled() == (state == "disponible")
+
+
 @when("j'enregistre les réglages du plugin")
 def save_window(context: Context) -> None:
 	_window(context).save_button.click()

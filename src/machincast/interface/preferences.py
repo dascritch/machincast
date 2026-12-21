@@ -44,23 +44,29 @@ from PySide6.QtGui import QIcon, QStandardItemModel
 from PySide6.QtWidgets import QCheckBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QLabel, QVBoxLayout, QWidget
 
 from machincast import blank_cards as blank_cards_module
-from machincast import created_files
+from machincast import created_files, i18n
 from machincast import notes as notes_module
 from machincast import service as service_module
 from machincast.blank_cards import BlankCards
 from machincast.clock import Clock, SystemClock
 from machincast.configuration import (
+	ALWAYS,
 	DAILY,
+	MAXIMUM_NEXT_COUNTDOWN,
 	MINIMUM_TABLE_ROWS,
+	NEXT_COUNTDOWN,
 	RETENTION,
 	SILENCE_THRESHOLD,
+	SYSTEM_LANGUAGE,
 	TABLE_ROWS,
+	WAVEFORM_CACHE,
 	AudioInput,
 	AudioOutput,
 	Crossfades,
 	DeadAirSettings,
 	FirstLogin,
 	Granularity,
+	Grid,
 	Intranet,
 	InvalidConfiguration,
 	SecondFactor,
@@ -71,18 +77,23 @@ from machincast.interface import intranet_switch
 from machincast.interface.application import ICON, readable
 from machincast.interface.audio_inputs import AudioInputs
 from machincast.interface.blank_cards_page import BlankCardsPage
+from machincast.interface.language_page import LanguagePage
 from machincast.interface.plugins_page import Offered, PluginsPage
 from machincast.interface.power_save_switch import PowerSaveSwitch
 from machincast.interface.sound_cards import SoundCards
 from machincast.interface.timeline import Plan, Timeline, demonstration_shape
 from machincast.interface.ui.preferences import Ui_PreferencesWindow
+from machincast.interface.waveform_cache import NO_CACHE, WaveformCache, default_directory
+from machincast.interface.week_page import WeekPage
 from machincast.protection import check_writing
 from machincast.service import ABSENT, ServiceState
+from machincast.shared import week
 from machincast.shared.fades import LABELS, POSITIONS, Position
 from machincast.webserver import network
 
-FRENCH = QLocale(QLocale.Language.French, QLocale.Country.France)
-"""Les durées s'écrivent avec une virgule."""
+NUMBERS = QLocale(i18n.current())
+"""Les nombres des champs s'écrivent à la façon de la langue de l'interface, pas à celle du poste : « 10,0 » en
+français, « 10.0 » en anglais (https://github.com/dascritch/machincast/issues/768)."""
 GRANULARITIES: tuple[tuple[Granularity, str], ...] = (
 	("tenth", _("To the tenth of a second")),
 	("second", _("To the second")),
@@ -140,9 +151,6 @@ class Settings:
 	clipping: bool = True
 	"""interface.clipping : le voyant « Saturation » de l'onglet Antenne est affiché
 	(https://github.com/dascritch/machincast/issues/191)."""
-	suggestions: bool = True
-	"""interface.suggestions : au lancement, l'interface propose ce qui manque pour démarrer
-	(https://github.com/dascritch/machincast/issues/119)."""
 	icon: Path | None = None
 	"""interface.icon : l'image choisie pour icône de l'application ; None : celle de MachinCast
 	(https://github.com/dascritch/machincast/issues/111)."""
@@ -174,6 +182,16 @@ class Settings:
 	"""audio.inputs : les entrées audio, dans l'ordre (https://github.com/dascritch/machincast/issues/622)."""
 	blank_cards: BlankCards = BlankCards()
 	"""La section [blank_cards] : les valeurs d'une nouvelle fiche (https://github.com/dascritch/machincast/issues/667)."""
+	first_day: str = week.SYSTEM
+	"""grid.first_day : le premier jour de la semaine (https://github.com/dascritch/machincast/issues/762)."""
+	day_start: int = 0
+	"""grid.day_start : l'heure où commence un jour du calendrier (https://github.com/dascritch/machincast/issues/787)."""
+	next_countdown: int | None = NEXT_COUNTDOWN
+	"""interface.next_countdown : les secondes avant le début du prochain sonore où l'onglet Antenne en montre le
+	décompte ; None : toujours (https://github.com/dascritch/machincast/issues/793)."""
+	language: str = SYSTEM_LANGUAGE
+	"""service.language : la langue de Machin player et de Machin webserver
+	(https://github.com/dascritch/machincast/issues/855)."""
 	"""backup.directory : où l'export et la maintenance écrivent leur sauvegarde
 	(https://github.com/dascritch/machincast/issues/347)."""
 
@@ -182,14 +200,16 @@ def service_changed(before: Settings, after: Settings) -> bool:
 	"""Vrai si un réglage que Machin player ne prend qu'à son redémarrage a changé : les durées et les positions des
 	crossfades, le type de sortie, la carte de l'antenne, le blanc dans un sonore
 	(https://github.com/dascritch/machincast/issues/389), les plugins activés
-	(https://github.com/dascritch/machincast/issues/587)."""
+	(https://github.com/dascritch/machincast/issues/587), la langue des services
+	(https://github.com/dascritch/machincast/issues/855)."""
 	first, second = before.crossfades, after.crossfades
-	crossfades = (first.start, first.end, first.maximum, first.entry, first.output) != (
+	crossfades = (first.start, first.end, first.maximum, first.entry, first.output, first.peak_limit) != (
 		second.start,
 		second.end,
 		second.maximum,
 		second.entry,
 		second.output,
+		second.peak_limit,
 	)
 	output = (after.output is not None) and (after.output != before.output)
 	return (
@@ -198,6 +218,7 @@ def service_changed(before: Settings, after: Settings) -> bool:
 		or (after.on_air != before.on_air)
 		or (after.dead_air != before.dead_air)
 		or (after.plugins != before.plugins)
+		or (after.language != before.language)
 	)
 
 
@@ -207,6 +228,7 @@ CLOCK: Clock = SystemClock()
 _current_list = Crossfades()
 _retention = RETENTION
 _table_rows = TABLE_ROWS
+_waveform_cache = WAVEFORM_CACHE
 _blank_cards = BlankCards()
 
 
@@ -245,6 +267,19 @@ def define_table_rows(rows: int) -> None:
 	_table_rows = rows
 
 
+def waveform_cache() -> WaveformCache:
+	"""Le cache disque des formes d'onde de la session, dans celui de l'utilisateur ; aucun avec un plafond de 0 Mo
+	(https://github.com/dascritch/machincast/issues/945)."""
+	if _waveform_cache <= 0:
+		return NO_CACHE
+	return WaveformCache(default_directory(), _waveform_cache)
+
+
+def define_waveform_cache(megabytes: int) -> None:
+	global _waveform_cache
+	_waveform_cache = megabytes
+
+
 def blank_cards() -> BlankCards:
 	"""Les valeurs d'une nouvelle fiche, dans la session (https://github.com/dascritch/machincast/issues/667)."""
 	return _blank_cards
@@ -253,6 +288,54 @@ def blank_cards() -> BlankCards:
 def define_blank_cards(blank: BlankCards) -> None:
 	global _blank_cards
 	_blank_cards = blank
+
+
+def _write_defaulted(
+	document: tomlkit.TOMLDocument, name: str, entries: tuple[tuple[str, str | int, str | int], ...]
+) -> None:
+	"""Les clés de la section name, chacune avec sa valeur et sa valeur par défaut : une valeur par défaut ne s'écrit pas
+	dans une section qui ne donne pas sa clé ; ni la section, si elle manque."""
+	section = document.get(name)
+	written = []
+	for key, value, default in entries:
+		if ((section is not None) and (key in section)) or (value != default):
+			written.append((key, value))
+	if written == []:
+		return
+	if section is None:
+		document.add(name, tomlkit.table())
+		section = document[name]
+	assert isinstance(section, tomlkit.items.Table)
+	for key, value in written:
+		section[key] = value
+
+
+def _write_grid(document: tomlkit.TOMLDocument, first_day: str, day_start: int) -> None:
+	"""grid.first_day (https://github.com/dascritch/machincast/issues/762) et grid.day_start
+	(https://github.com/dascritch/machincast/issues/787) : celui du système et minuit sont les valeurs par défaut."""
+	_write_defaulted(document, "grid", (("first_day", first_day, week.SYSTEM), ("day_start", day_start, 0)))
+
+
+def _write_service(document: tomlkit.TOMLDocument, language: str) -> None:
+	"""service.language (https://github.com/dascritch/machincast/issues/855) : celle du poste est la valeur par défaut."""
+	_write_defaulted(document, "service", (("language", language, SYSTEM_LANGUAGE),))
+
+
+def grid(path: Path) -> Grid:
+	"""La section [grid] du fichier ; ses valeurs par défaut s'il ne se lit pas."""
+	try:
+		return load(path).grid
+	except InvalidConfiguration:
+		return Grid()
+
+
+def service_language(path: Path) -> str:
+	"""service.language du fichier (https://github.com/dascritch/machincast/issues/855) ; celle du poste s'il ne se
+	lit pas."""
+	try:
+		return load(path).service.language
+	except InvalidConfiguration:
+		return SYSTEM_LANGUAGE
 
 
 def _write_blank_cards(document: tomlkit.TOMLDocument, blank: BlankCards) -> None:
@@ -276,7 +359,7 @@ def _write_blank_cards(document: tomlkit.TOMLDocument, blank: BlankCards) -> Non
 def set_(field: QDoubleSpinBox, granularity: Granularity, maximum: timedelta) -> None:
 	"""Le pas, les décimales et la durée maximale d'un champ de crossfade."""
 	decimals, step = STEPS[granularity]
-	field.setLocale(FRENCH)
+	field.setLocale(NUMBERS)
 	field.setDecimals(decimals)
 	field.setSingleStep(step)
 	field.setMaximum(maximum.total_seconds())
@@ -424,17 +507,27 @@ def copy_configuration(configuration: Path, directory: Path) -> Path:
 	check_writing(copy)
 	with copy.open("xb") as written:
 		written.write(configuration.read_bytes())
+	# Les paramètres peuvent porter des mots de passe de plugins : la copie n'est lisible que de son propriétaire, et
+	# elle s'inscrit dans la liste des fichiers de MachinCast (https://github.com/dascritch/machincast/issues/853).
+	copy.chmod(0o600)
+	created_files.record([copy])
 	return copy
 
 
 def _write_interface(document: tomlkit.TOMLDocument, settings: Settings) -> None:
-	"""La section [interface] : voyant, suggestions, lignes des tableaux, icône, document et lien de l'équipe."""
+	"""La section [interface] : voyant, lignes des tableaux, icône, document et lien de l'équipe."""
 	if "interface" not in document:
 		document.add("interface", tomlkit.table())
 	section_interface = document["interface"]
 	assert isinstance(section_interface, tomlkit.items.Table)
 	section_interface["clipping"] = settings.clipping
-	section_interface["suggestions"] = settings.suggestions
+	# Le décompte du prochain sonore (https://github.com/dascritch/machincast/issues/793) : par défaut, il ne s'écrit
+	# pas dans une section qui ne le donne pas.
+	countdown: int | str = ALWAYS
+	if settings.next_countdown is not None:
+		countdown = settings.next_countdown
+	if ("next_countdown" in section_interface) or (settings.next_countdown != NEXT_COUNTDOWN):
+		section_interface["next_countdown"] = countdown
 	# Le nombre par défaut ne s'écrit pas dans une section qui ne le donne pas.
 	if ("table_rows" in section_interface) or (settings.table_rows != TABLE_ROWS):
 		section_interface["table_rows"] = settings.table_rows
@@ -496,6 +589,7 @@ def write(path: Path, settings: Settings) -> None:
 	section["maximum"] = _seconds(crossfades.maximum)
 	section["fade_in_position"] = crossfades.entry
 	section["fade_out_position"] = crossfades.output
+	section["peak_limit"] = _count(crossfades.peak_limit)
 	write_audio(document, settings.output, settings.on_air, settings.preview)
 	write_inputs(document, settings.inputs)
 
@@ -522,6 +616,8 @@ def write(path: Path, settings: Settings) -> None:
 	dead_air["fallback"] = settings.dead_air.fallback
 	_write_interface(document, settings)
 	_write_blank_cards(document, settings.blank_cards)
+	_write_grid(document, settings.first_day, settings.day_start)
+	_write_service(document, settings.language)
 	created_files.write_text(path, tomlkit.dumps(document))
 
 
@@ -579,6 +675,7 @@ class PreferencesWindow(QDialog):
 		configuration: Path | None = None,
 		offered: Sequence[Offered] = (),
 		read_only: bool = False,
+		api_offered: bool = True,
 	) -> None:
 		super().__init__(parent)
 		self.ui = Ui_PreferencesWindow()
@@ -596,6 +693,8 @@ class PreferencesWindow(QDialog):
 			ui.granularity.addItem(text, value)
 		ui.granularity.setCurrentIndex(ui.granularity.findData(settings.granularity))
 		self._granularity()
+		ui.peak_limit.setLocale(NUMBERS)
+		ui.peak_limit.setValue(settings.peak_limit)
 		ui.maximum.setValue(settings.maximum.total_seconds())
 		self._maximum()
 		for box, field, duration in ((ui.has_start, ui.start, settings.start), (ui.has_end, ui.end, settings.end)):
@@ -603,12 +702,12 @@ class PreferencesWindow(QDialog):
 			box.setChecked(duration is not None)
 			if duration is not None:
 				field.setValue(duration.total_seconds())
-		ui.silence_threshold.setLocale(FRENCH)
+		ui.silence_threshold.setLocale(NUMBERS)
 		ui.silence_threshold.setValue(all_.silence_threshold)
 		ui.dead_air_fallback.setChecked(all_.dead_air.fallback)
-		ui.dead_air_duration.setLocale(FRENCH)
+		ui.dead_air_duration.setLocale(NUMBERS)
 		ui.dead_air_duration.setValue(all_.dead_air.duration.total_seconds())
-		ui.dead_air_threshold.setLocale(FRENCH)
+		ui.dead_air_threshold.setLocale(NUMBERS)
 		ui.dead_air_threshold.setValue(all_.dead_air.threshold)
 		ui.retention.setValue(all_.retention)
 		self._show_daily(all_.daily, timers=timers)
@@ -620,7 +719,7 @@ class PreferencesWindow(QDialog):
 		ui.copy_result.setVisible(False)
 		self._show_notes(all_)
 		ui.clipping.setChecked(all_.clipping)
-		ui.suggestions.setChecked(all_.suggestions)
+		self._show_countdown(all_.next_countdown)
 		ui.table_rows.setMinimum(MINIMUM_TABLE_ROWS)
 		ui.table_rows.setValue(all_.table_rows)
 		self.icon = all_.icon
@@ -664,6 +763,18 @@ class PreferencesWindow(QDialog):
 		if kind == INTERFACE:
 			self.blank_cards_page = BlankCardsPage(all_.blank_cards)
 			ui.pages.addTab(self.blank_cards_page, _("Blank cards"))
+		# Le premier jour de la semaine (https://github.com/dascritch/machincast/issues/762) et le début d'un jour
+		# (https://github.com/dascritch/machincast/issues/787), dans les paramètres du service.
+		self.given_first_day = all_.first_day
+		self.given_day_start = all_.day_start
+		self.week_page: WeekPage | None = None
+		if kind == SERVICE:
+			self.week_page = WeekPage(all_.first_day, all_.day_start)
+			ui.pages.addTab(self.week_page, _("Grid"))
+		# La langue des services (https://github.com/dascritch/machincast/issues/855), dans leurs paramètres.
+		self.language_page = LanguagePage(all_.language)
+		if kind == SERVICE:
+			ui.pages.addTab(self.language_page, _("Language"))
 		# Les plugins, dans les paramètres du service seulement (https://github.com/dascritch/machincast/issues/587).
 		self.enabled_plugins = all_.plugins
 		self.plugins_page: PluginsPage | None = None
@@ -680,7 +791,7 @@ class PreferencesWindow(QDialog):
 			)
 			ui.audio_layout.insertWidget(ui.audio_layout.indexOf(ui.device_group) + 1, self.inputs)
 			self.inputs.changed.connect(self._exclude)
-		self._keep_only(kind)
+		self._keep_only(kind, api_offered=api_offered)
 		self.read_only_banner: QLabel | None = None
 		if read_only:
 			self._read_only()
@@ -828,7 +939,7 @@ class PreferencesWindow(QDialog):
 		self.ui.copy_result.setText(text)
 		self.ui.copy_result.setVisible(True)
 
-	def _keep_only(self, kind: Kind) -> None:
+	def _keep_only(self, kind: Kind, *, api_offered: bool = True) -> None:
 		"""Les réglages de cette fenêtre seulement : les autres restent ceux du fichier, et settings() les rend tels
 		quels (https://github.com/dascritch/machincast/issues/389)."""
 		ui = self.ui
@@ -841,12 +952,17 @@ class PreferencesWindow(QDialog):
 			ui.silence_explanation.setVisible(False)
 			ui.explanation.setText(SERVICE_EXPLANATION)
 			self.cards.keep_rows(on_air=True, preview=False)
+			if not api_offered:
+				# Le plugin virtuel « api » (https://github.com/dascritch/machincast/issues/374) : les valeurs de la
+				# page restent celles du fichier.
+				ui.pages.removeTab(ui.pages.indexOf(ui.intranet_page))
 			return
 		for page in (ui.tasks_page, ui.backup_page, ui.intranet_page):
 			ui.pages.removeTab(ui.pages.indexOf(page))
 		for row in (1, 2, 3):
 			ui.crossfades_form.setRowVisible(row, False)
 		ui.position_group.setVisible(False)
+		ui.peak_group.setVisible(False)
 		ui.explanation.setVisible(False)
 		ui.dead_air_group.setVisible(False)
 		ui.pages.setTabText(ui.pages.indexOf(ui.page_crossfades), _("Crossfades and silences"))
@@ -898,7 +1014,7 @@ class PreferencesWindow(QDialog):
 		"""Les champs suivent la granularité choisie ; la durée maximale fait au moins un pas."""
 		ui = self.ui
 		decimals, step = STEPS[self._chosen()]
-		ui.maximum.setLocale(FRENCH)
+		ui.maximum.setLocale(NUMBERS)
 		ui.maximum.setDecimals(decimals)
 		ui.maximum.setSingleStep(step)
 		ui.maximum.setMinimum(step)
@@ -958,7 +1074,13 @@ class PreferencesWindow(QDialog):
 			durations.append(duration)
 		entry, output = self._positions()
 		crossfades = Crossfades(
-			durations[0], durations[1], timedelta(seconds=ui.maximum.value()), self._chosen(), entry, output
+			durations[0],
+			durations[1],
+			timedelta(seconds=ui.maximum.value()),
+			self._chosen(),
+			entry,
+			output,
+			round(ui.peak_limit.value(), 1),
 		)
 		return Settings(
 			crossfades,
@@ -966,7 +1088,6 @@ class PreferencesWindow(QDialog):
 			str(self.cards.chosen_preview()),
 			round(ui.silence_threshold.value(), 1),
 			ui.clipping.isChecked(),
-			ui.suggestions.isChecked(),
 			self.icon,
 			ui.retention.value(),
 			DeadAirSettings(
@@ -991,7 +1112,48 @@ class PreferencesWindow(QDialog):
 			self._plugins(),
 			self._inputs(),
 			self._blank_cards(),
+			self._first_day(),
+			self._day_start(),
+			self._next_countdown(),
+			self.language_page.chosen(),
 		)
+
+	def _show_countdown(self, countdown: int | None) -> None:
+		"""Le décompte du prochain sonore : « toujours », ou un curseur de 0 à 60 secondes, à la seconde
+		(https://github.com/dascritch/machincast/issues/793)."""
+		ui = self.ui
+		ui.next_countdown.setRange(0, MAXIMUM_NEXT_COUNTDOWN)
+		ui.next_countdown.setSingleStep(1)
+		ui.next_countdown.setPageStep(5)
+		ui.next_countdown_always.toggled.connect(self._follow_countdown)
+		ui.next_countdown.valueChanged.connect(self._follow_countdown)
+		ui.next_countdown.setValue(NEXT_COUNTDOWN)
+		if countdown is not None:
+			ui.next_countdown.setValue(countdown)
+		ui.next_countdown_always.setChecked(countdown is None)
+		self._follow_countdown()
+
+	def _follow_countdown(self) -> None:
+		ui = self.ui
+		always = ui.next_countdown_always.isChecked()
+		ui.next_countdown.setEnabled(not always)
+		ui.next_countdown_value.setEnabled(not always)
+		ui.next_countdown_value.setText(_("{seconds} s").format(seconds=ui.next_countdown.value()))
+
+	def _next_countdown(self) -> int | None:
+		if self.ui.next_countdown_always.isChecked():
+			return None
+		return int(self.ui.next_countdown.value())
+
+	def _first_day(self) -> str:
+		if self.week_page is None:
+			return self.given_first_day
+		return self.week_page.chosen()
+
+	def _day_start(self) -> int:
+		if self.week_page is None:
+			return self.given_day_start
+		return self.week_page.chosen_day_start()
 
 	def _blank_cards(self) -> BlankCards:
 		if self.blank_cards_page is None:

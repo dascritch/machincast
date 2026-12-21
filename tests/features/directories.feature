@@ -18,7 +18,7 @@ Fonctionnalité: Indexation récursive des répertoires de banques
 		Et le bilan indique « indexation rapide : 1 nouveau sonore, 0 rattachement, 0 retrait ; 1 sonore vérifié ; 0 erroné, 0 non supporté, 0 supprimé, 0 rétabli, 1 sorti d'aperçu »
 
 	Scénario: Un nouveau fichier prend les réglages des fiches vierges d'un sonore ; un sonore déjà indexé les garde
-		https://github.com/dascritch/machincast/issues/667 : « Jouer sans les silences détectés », « Crossfade de
+		https://github.com/dascritch/machincast/issues/667 : « Toujours jouer sans les silences en début et en fin », « Crossfade de
 		début » et « Crossfade de fin », section [blank_cards] de la configuration.
 
 		Étant donné une banque « Jingles » alimentée par le répertoire « jingles »

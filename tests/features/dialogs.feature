@@ -15,22 +15,22 @@ Fonctionnalité: Fenêtres de dialogue des fiches
 		Quand la question de fermeture de « Banque : Jingles » s'ouvre, et que j'y <geste>
 		Alors la question a dit « « Banque : Jingles » a des modifications qui ne sont pas enregistrées. »
 		Et la question a précisé « Les enregistrer avant de fermer la fiche ? »
-		Et la question a proposé « Enregistrer », « Abandonner », « Annuler »
+		Et la question a proposé « Enregistrer », « Abandonner », « Continuer l'édition »
 		Et la réponse est « <reponse> »
 
 		Exemples:
 			| geste                      | reponse     |
 			| clique sur « Enregistrer » | Enregistrer |
 			| clique sur « Abandonner »  | Abandonner  |
-			| clique sur « Annuler »     | Annuler     |
-			| tape Échap                 | Annuler     |
+			| clique sur « Continuer l'édition » | Continuer l'édition |
+			| tape Échap                 | Continuer l'édition |
 			| tape Entrée                | Enregistrer |
 
 	Scénario: Avant de rafraîchir une fiche modifiée, la même question le précise
 		Quand la question de rafraîchissement de « Banque : Jingles » s'ouvre, et que j'y tape Échap
 		Alors la question a dit « « Banque : Jingles » a des modifications qui ne sont pas enregistrées. »
 		Et la question a précisé « Les enregistrer avant de rafraîchir la fiche ? »
-		Et la réponse est « Annuler »
+		Et la réponse est « Continuer l'édition »
 
 	Plan du scénario: Fermer le journal d'une indexation en cours demande s'il faut l'arrêter
 		Quand la question d'arrêt de « Audit complet » s'ouvre, et que j'y <geste>
@@ -105,20 +105,20 @@ Fonctionnalité: Fenêtres de dialogue des fiches
 		# https://github.com/dascritch/machincast/issues/114
 		Quand la confirmation de l'action « Désactiver » s'ouvre, et que j'y <geste>
 		Alors la question a dit « Désactiver 2 sonores ? Un sonore en aperçu reste en aperçu. »
-		Et la question a proposé « Désactiver », « Annuler »
+		Et la question a proposé « Désactiver », « Annuler : Désactiver »
 		Et la réponse est « <reponse> »
 
 		Exemples:
 			| geste                     | reponse |
 			| clique sur « Désactiver » | True    |
-			| clique sur « Annuler »    | False   |
+			| clique sur « Annuler : Désactiver » | False |
 			| tape Échap                | False   |
 			| tape Entrée               | True    |
 
 	Scénario: Le bouton qui confirme une action peut porter son emoji, que son titre n'a pas
 		# https://github.com/dascritch/machincast/issues/294
 		Quand la confirmation de l'action « Ajouter à des banques », au bouton « ➕ Ajouter à des banques », s'ouvre, et que j'y clique sur « ➕ Ajouter à des banques »
-		Alors la question a proposé « ➕ Ajouter à des banques », « Annuler »
+		Alors la question a proposé « ➕ Ajouter à des banques », « Annuler : Ajouter à des banques »
 		Et la réponse est « True »
 
 	Plan du scénario: Après la vérification complète d'un sonore, rafraîchir sa fiche se propose

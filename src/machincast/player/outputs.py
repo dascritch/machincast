@@ -28,7 +28,6 @@ la diffusion ; elle est de nouveau signalée si elle redevient inaccessible apr�
 
 import csv
 import functools
-import html
 import io
 import logging
 import os
@@ -42,11 +41,11 @@ from pathlib import Path
 import psycopg
 from psycopg.rows import TupleRow
 
-from machincast import created_files
+from machincast import created_files, templating
 from machincast.configuration import Configuration, Metadata
 from machincast.configuration import Outputs as Paths
 from machincast.conversion import boolean_or_none, text_or_none
-from machincast.i18n import N_, _, current, logged
+from machincast.i18n import N_, _, logged
 from machincast.player import queries
 from machincast.player.saving import Play, record
 from machincast.protection import check_writing
@@ -73,6 +72,9 @@ CSV_COLUMNS = (
 )
 """L'en-tête du CSV de l'airplay et de la simulation : un format de données, en anglais, qui ne dépend pas de la langue
 (https://github.com/dascritch/machincast/issues/367)."""
+SIMULATION_COLUMNS = (*CSV_COLUMNS, "public_text")
+"""Le CSV de la simulation ajoute le texte que la page publique montre, masquage appliqué : l'artiste et le titre, eux,
+restent toujours les vrais, une information interne (https://github.com/dascritch/machincast/issues/878)."""
 YES_NO = {True: "yes", False: "no"}
 """Les valeurs de without_incident dans les CSV."""
 INACCESSIBLE_OUTPUT = N_("inaccessible output")
@@ -128,13 +130,24 @@ def artist_and_title(line: Line) -> str:
 	return " – ".join(part_list)
 
 
+def shown_text(
+	artist: str | None,
+	title: str | None,
+	public_name: str | None,
+	hidings: tuple[bool | None, ...],
+	metadata: Metadata,
+) -> str:
+	"""Ce que la sortie publique affiche d'un passage, passé ou à venir : l'artiste et le titre, sauf s'ils sont
+	masqués ; sinon le nom public, sinon le texte public de la configuration."""
+	text = " – ".join(filter(None, (artist, title)))
+	if (not hides(hidings, default=metadata.hide)) and (text):
+		return text
+	return (public_name) or (metadata.public_text)
+
+
 def public_text(line: Line, metadata: Metadata) -> str:
 	"""Ce que la sortie publique affiche du passage : l'artiste et le titre, sauf s'ils sont masqués."""
-	if not hides(line.hidings, default=metadata.hide):
-		visible = artist_and_title(line)
-		if visible:
-			return visible
-	return (line.public_name) or (metadata.public_text)
+	return shown_text(line.artist, line.title, line.public_name, line.hidings, metadata)
 
 
 def csv_path(model: Path, day: datetime) -> Path:
@@ -230,8 +243,22 @@ def read_plays(
 	return plays
 
 
+@dataclass(frozen=True)
+class Shown:
+	"""Un passage tel que la page publique le montre : son heure, et son texte public."""
+
+	iso: str
+	hour: str
+	text: str
+
+
+def _shown(line: Line, metadata: Metadata) -> Shown:
+	return Shown(line.start.isoformat(), f"{line.start.astimezone():%H:%M}", public_text(line, metadata))
+
+
 def public_page(lines: list[Line], metadata: Metadata, instant: datetime) -> str:
-	"""Page HTML publique : le sonore à l'antenne, puis les précédents, masquage appliqué."""
+	"""Page HTML publique : le sonore à l'antenne, puis les précédents, masquage appliqué ; du gabarit
+	public_page.html.jinja (https://github.com/dascritch/machincast/issues/736)."""
 	if (lines) and (lines[0].end is None):
 		ongoing = lines[0]
 	else:
@@ -240,52 +267,20 @@ def public_page(lines: list[Line], metadata: Metadata, instant: datetime) -> str
 		previous_list = lines[1:]
 	else:
 		previous_list = lines
-	name = html.escape(metadata.public_text)
-
-	def play(line: Line) -> str:
-		text = html.escape(public_text(line, metadata))
-		return f'<time datetime="{line.start.isoformat()}">{line.start.astimezone():%H:%M}</time> {text}'
-
-	on_air = name
+	on_air = None
 	if ongoing is not None:
-		on_air = play(ongoing)
-	line_list = []
+		on_air = _shown(ongoing, metadata)
+	shown_list = []
 	for previous in previous_list[:PREVIOUS_LIST]:
-		line_list.append(f"\t\t\t<li>{play(previous)}</li>")
-	items = "\n".join(line_list)
-	updated = _("Updated at {time}").format(
-		time=f'<time datetime="{instant.isoformat()}">{instant.astimezone():%H:%M:%S}</time>'
+		shown_list.append(_shown(previous, metadata))
+	return templating.DOCUMENTS.render(
+		"public_page.html.jinja",
+		name=metadata.public_text,
+		refresh=REFRESH,
+		on_air=on_air,
+		previous_list=shown_list,
+		updated=Shown(instant.isoformat(), f"{instant.astimezone():%H:%M:%S}", ""),
 	)
-	return f"""<!DOCTYPE html>
-<html lang="{current()}">
-<head>
-	<meta charset="utf-8">
-	<meta http-equiv="refresh" content="{REFRESH}">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>{_("{name}: on air").format(name=name)}</title>
-	<style>
-		body {{ font-family: system-ui, sans-serif; margin: 1rem auto; max-width: 40rem; padding: 0 1rem; }}
-		.en-cours p {{ font-size: 1.4rem; }}
-		ol {{ list-style: none; padding: 0; }}
-		time {{ font-variant-numeric: tabular-nums; margin-right: 0.5rem; opacity: 0.7; }}
-	</style>
-</head>
-<body>
-	<h1>{name}</h1>
-	<section class="en-cours">
-		<h2>{_("On air")}</h2>
-		<p>{on_air}</p>
-	</section>
-	<section>
-		<h2>{_("Previously")}</h2>
-		<ol class="precedents">
-{items}
-		</ol>
-	</section>
-	<footer><p>{updated}</p></footer>
-</body>
-</html>
-"""
 
 
 def playlist(lines: list[Line]) -> str:
@@ -305,27 +300,29 @@ def playlist(lines: list[Line]) -> str:
 	return "\n".join(["[playlist]", *entries, f"NumberOfEntries={len(played_list)}", "Version=2", ""])
 
 
-def csv_line(line: Line) -> str:
-	"""La ligne CSV d'un passage, séparée par des points-virgules et finie par un retour à la ligne de Windows."""
+def csv_line(line: Line, public_text: str | None = None) -> str:
+	"""La ligne CSV d'un passage, séparée par des points-virgules et finie par un retour à la ligne de Windows ; la
+	simulation y ajoute le texte public (https://github.com/dascritch/machincast/issues/878)."""
 	buffer = io.StringIO()
 	if line.without_incident is None:
 		without_incident = ""
 	else:
 		without_incident = YES_NO[line.without_incident]
-	csv.writer(buffer, delimiter=";", lineterminator="\r\n").writerow(
-		[
-			_hour(line.start),
-			_hour(line.end),
-			_duration(line.duration),
-			(line.artist) or (""),
-			(line.title) or (""),
-			(line.location) or (""),
-			(line.event) or (""),
-			(line.sequence) or (""),
-			(line.bank) or (""),
-			without_incident,
-		]
-	)
+	cells = [
+		_hour(line.start),
+		_hour(line.end),
+		_duration(line.duration),
+		(line.artist) or (""),
+		(line.title) or (""),
+		(line.location) or (""),
+		(line.event) or (""),
+		(line.sequence) or (""),
+		(line.bank) or (""),
+		without_incident,
+	]
+	if public_text is not None:
+		cells.append(public_text)
+	csv.writer(buffer, delimiter=";", lineterminator="\r\n").writerow(cells)
 	return buffer.getvalue()
 
 

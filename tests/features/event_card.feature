@@ -112,9 +112,14 @@ Fonctionnalité: Fiche d'un événement
 			| ⚠️ | Panne    |            | secours     |                  |                  |                                         |  | événement vide |
 
 	Scénario: Chaque liste propose de créer un élément
+		Étant donné le stream « Flux » sur le feed « Relais », à une adresse factice
+		Et la séquence « Générique », sans nom public, avec rien
 		Quand la fenêtre de l'interface s'ouvre
 		Et je choisis « Ouvrir l'onglet Sonores » dans le menu « Affichage »
 		Et je choisis « Ouvrir l'onglet Feeds » dans le menu « Affichage »
+		Et j'ouvre l'onglet « Événements »
+		Et j'ouvre l'onglet « Séquences »
+		Et j'ouvre l'onglet « Banques »
 		Alors les listes qui proposent de créer un élément sont « Sonores : Nouveau stream », « Feeds : Nouveau feed », « Événements : Nouvel événement », « Séquences : Nouvelle séquence », « Banques : Nouvelle banque »
 
 	# ─── Champs ────────────────────────────────────────────────
@@ -780,6 +785,42 @@ Fonctionnalité: Fiche d'un événement
 			| 21/10/2026 09:00 | 21/10/2026 09:30 | lundi    | monday    | 2026-10-26 09:00:00+01:00 | 2026-10-26 09:30:00+01:00 |
 			| 21/10/2026 20:00 | 21/10/2026 21:00 | lundi    | monday    | 2026-10-19 20:00:00+02:00 | 2026-10-19 21:00:00+02:00 |
 
+	Plan du scénario: Les cases des jours suivent l'ordre de la semaine, du premier jour réglé
+		https://github.com/dascritch/machincast/issues/762
+
+		Étant donné la semaine commence le <premier>
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Journal »
+		Alors la fiche de l'événement présente les jours dans l'ordre « <ordre> »
+
+		Exemples:
+			| premier  | ordre                                                   |
+			| lundi    | lundi mardi mercredi jeudi vendredi samedi dimanche     |
+			| dimanche | dimanche lundi mardi mercredi jeudi vendredi samedi     |
+
+	Plan du scénario: Un début déjà passé va au premier jour coché de sa semaine, qui commence au premier jour réglé
+		https://github.com/dascritch/machincast/issues/762 : le mercredi 14, coché le dimanche, va au dimanche 18 dans une
+		semaine du lundi au dimanche, au dimanche 11 dans une semaine du dimanche au samedi. Nous sommes le lundi 19.
+
+		Étant donné la semaine commence le <premier>
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Journal »
+		Et je saisis dans la fiche de l'événement :
+			| champ | valeur           |
+			| Début | 14/10/2026 09:00 |
+			| Fin   | 14/10/2026 09:30 |
+		Et je coche « dimanche » dans la fiche de l'événement
+		Et j'enregistre la fiche
+		Alors l'événement « Journal » a en base :
+			| champ           | valeur        |
+			| starts_at       | <premier jour> |
+			| recurrence_days | ['sunday']    |
+
+		Exemples:
+			| premier  | premier jour              |
+			| lundi    | 2026-10-18 09:00:00+02:00 |
+			| dimanche | 2026-10-11 09:00:00+02:00 |
+
 	Scénario: Un événement qui revient finit à « 00:00 le lendemain », et même plus tard, jusqu'à 24 heures après son début
 		https://github.com/dascritch/machincast/issues/671 : « Fin » ne montre que l'heure ; une heure de fin qui ne suit
 		pas celle du début est celle du lendemain, et la fiche le dit à côté.
@@ -872,6 +913,28 @@ Fonctionnalité: Fiche d'un événement
 		Et j'enregistre la fiche, puis je la rouvre
 		Alors la fiche ne signale rien
 		Et les éléments de l'événement « Continue » sont, dans l'ordre, la banque « Habillage »
+
+	# ─── Boutons d'ajout (https://github.com/dascritch/machincast/issues/737) ───
+
+	Scénario: Un bouton d'ajout ne se montre que s'il y a de quoi ajouter
+		Sans feed en base, « Ajouter des feeds… » n'aurait rien à proposer : il est caché.
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Matinale »
+		Alors les boutons d'ajout de la fiche de l'événement sont « ➕ Ajouter des sonores… », « ➕ Ajouter des banques… », « ➕ Ajouter des séquences… »
+
+	Scénario: Un bouton d'ajout caché revient dès qu'il y a de quoi ajouter
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Matinale »
+		Et un autre poste ajoute le feed « Studio mobile » « https://flux.exemple/direct »
+		Et j'appuie sur « F5 »
+		Alors les boutons d'ajout de la fiche de l'événement sont « ➕ Ajouter des sonores… », « ➕ Ajouter des banques… », « ➕ Ajouter des séquences… », « ➕ Ajouter des feeds… »
+
+	Scénario: Un bouton d'ajout se cache quand il n'y a plus rien à ajouter
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Continue »
+		Et un autre poste supprime la séquence « Passage pub »
+		Et j'appuie sur « F5 »
+		Alors les boutons d'ajout de la fiche de l'événement sont « ➕ Ajouter des sonores… », « ➕ Ajouter des banques… »
 
 	# ─── Banque « ne pas répéter » ─────────────────────────────
 

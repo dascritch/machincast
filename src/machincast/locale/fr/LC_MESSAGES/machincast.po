@@ -133,8 +133,8 @@ msgstr "Indisponible : {message}"
 #: machincast/audio.py
 #: machincast/interface/preview.py
 #: machincast/interface/tab_manager.py
-#: machincast/player/outputs.py
 #: machincast/interface/ui/default_screen.ui
+#: machincast/templates/public_page.html.jinja
 msgid "On air"
 msgstr "Antenne"
 
@@ -216,11 +216,6 @@ msgid "Restores a MachinCast backup into a new, empty database."
 msgstr "Réimporte une sauvegarde de MachinCast dans une base neuve, vide."
 
 #: machincast/backup.py
-#, python-brace-format
-msgid "{file} is not a MachinCast backup: {reason}"
-msgstr "{file} n'est pas une sauvegarde de MachinCast : {reason}"
-
-#: machincast/backup.py
 msgid "restoring done"
 msgstr "réimportation faite"
 
@@ -249,8 +244,8 @@ msgstr "{name} introuvable, installer postgresql-client"
 
 #: machincast/backup.py
 #, python-brace-format
-msgid "pg_restore or psql ended with codes {codes}"
-msgstr "pg_restore ou psql s'est terminé avec les codes {codes}"
+msgid "psql ended with code {code}"
+msgstr "psql s'est arrêté avec le code {code}"
 
 #: machincast/backup.py
 #, python-brace-format
@@ -286,6 +281,11 @@ msgid "backup impossible: {error}"
 msgstr "sauvegarde impossible : {error}"
 
 #: machincast/backup.py
+#, python-brace-format
+msgid "{file} is not a MachinCast backup: {reason}"
+msgstr "{file} n'est pas une sauvegarde de MachinCast : {reason}"
+
+#: machincast/backup.py
 #: machincast/maintenance.py
 #, python-brace-format
 msgid "database unreachable ({production}): {error}"
@@ -297,6 +297,7 @@ msgstr "base de données injoignable ({production}) : {error}"
 #: machincast/maintenance.py
 #: machincast/player/__main__.py
 #: machincast/plugins/installation.py
+#: machincast/prepare/__main__.py
 #, python-brace-format
 msgid "database error: {error}"
 msgstr "erreur de base de données : {error}"
@@ -325,6 +326,23 @@ msgstr "configuration invalide : {error}"
 #, python-brace-format
 msgid "time without a time zone: {instant}"
 msgstr "heure sans fuseau : {instant}"
+
+#: machincast/configuration.py
+#, python-brace-format
+msgid ""
+"key {section}.{key}: “{value}” is not a whole number of MB, 0 at least"
+msgstr ""
+"clé {section}.{key} : « {value} » n'est pas un nombre entier de Mo, 0 au "
+"moins"
+
+#: machincast/configuration.py
+#, python-brace-format
+msgid ""
+"key {section}.{key}: “{value}” is not a whole number of rows, at least "
+"{minimum}"
+msgstr ""
+"clé {section}.{key} : « {value} » n'est pas un nombre entier de lignes, au "
+"moins {minimum}"
 
 #: machincast/configuration.py
 msgid "boolean"
@@ -469,11 +487,11 @@ msgstr ""
 #: machincast/configuration.py
 #, python-brace-format
 msgid ""
-"key {section}.{key}: “{value}” is not a whole number of rows, at least "
-"{minimum}"
+"key {section}.{key}: “{value}” is neither a number of seconds from 0 to "
+"{maximum}, nor “{always}”"
 msgstr ""
-"clé {section}.{key} : « {value} » n'est pas un nombre entier de lignes, au "
-"moins {minimum}"
+"clé {section}.{key} : « {value} » n'est ni un nombre de secondes de 0 à "
+"{maximum}, ni « {always} »"
 
 #: machincast/configuration.py
 #, python-brace-format
@@ -487,6 +505,32 @@ msgid ""
 msgstr ""
 "clé crossfades.granularity : « {fetched} » inconnue, valeurs possibles : "
 "{list}"
+
+#: machincast/configuration.py
+#, python-brace-format
+msgid ""
+"key crossfades.peak_limit: a number of dB from {minimum:g} dB to 0 dB is "
+"expected, {limit:g} found"
+msgstr ""
+"clé crossfades.peak_limit : un nombre de dB de {minimum:g} dB à 0 dB est "
+"attendu, {limit:g} trouvé"
+
+#: machincast/configuration.py
+#, python-brace-format
+msgid "key grid.day_start: “{value}” is not one of the hours {hours}"
+msgstr "clé grid.day_start : « {value} » n'est pas l'une des heures {hours}"
+
+#: machincast/configuration.py
+#, python-brace-format
+msgid "key grid.first_day: unknown “{fetched}”, possible values: {list}"
+msgstr ""
+"clé grid.first_day : « {fetched} » inconnue, valeurs possibles : {list}"
+
+#: machincast/configuration.py
+#, python-brace-format
+msgid "key service.language: unknown “{fetched}”, possible values: {list}"
+msgstr ""
+"clé service.language : « {fetched} » inconnue, valeurs possibles : {list}"
 
 #: machincast/configuration.py
 #, python-brace-format
@@ -1005,27 +1049,6 @@ msgstr "problème"
 #: machincast/indexer/audit.py
 msgid "consequence"
 msgstr "conséquence"
-
-#: machincast/indexer/audit.py
-msgid "\t<p>No anomaly.</p>"
-msgstr "\t<p>Aucune anomalie.</p>"
-
-#: machincast/indexer/audit.py
-#, python-brace-format
-msgid ""
-"\t<table>\n"
-"\t\t<thead><tr><th>Path</th><th>Verdict</th><th>Problem</th><th>Consequence</th></tr></thead>\n"
-"\t\t<tbody>\n"
-"{rows}\n"
-"\t\t</tbody>\n"
-"\t</table>"
-msgstr ""
-"\t<table>\n"
-"\t\t<thead><tr><th>Chemin</th><th>Verdict</th><th>Problème</th><th>Conséquence</th></tr></thead>\n"
-"\t\t<tbody>\n"
-"{rows}\n"
-"\t\t</tbody>\n"
-"\t</table>"
 
 #: machincast/indexer/audit.py
 #, python-brace-format
@@ -2089,7 +2112,7 @@ msgstr "Pré-écoute arrêtée : {problem}"
 #: machincast/interface/background_programming.py
 #: machincast/interface/calendar.py
 #: machincast/interface/event_card.py
-#: machincast/interface/suggestions.py
+#: machincast/prepare/scenarios.py
 msgid "Background programming"
 msgstr "Fil musical"
 
@@ -2162,6 +2185,18 @@ msgstr "Appliquer si le sonore n'en a pas"
 #: machincast/interface/bank_card.py
 msgid "Impose on all sounds"
 msgstr "Imposer à tous les sonores"
+
+#: machincast/interface/bank_card.py
+msgid "Follow the sound's and global settings"
+msgstr "Selon les réglages du sonore et globaux"
+
+#: machincast/interface/bank_card.py
+msgid "Force"
+msgstr "Forcer"
+
+#: machincast/interface/bank_card.py
+msgid "Forbid"
+msgstr "Interdire"
 
 #: machincast/interface/bank_card.py
 #: machincast/interface/blank_cards_page.py
@@ -2357,9 +2392,10 @@ msgstr ""
 "Détection de &silence : les sonores sont joués sans leurs silences détectés"
 
 #: machincast/interface/blank_cards_page.py
+#: machincast/interface/fine_settings.py
 #: machincast/interface/ui/sound_card.ui
 msgid "Play without the detected silences"
-msgstr "Jouer sans les silences détectés"
+msgstr "Toujours jouer sans les silences en début et en fin"
 
 #: machincast/interface/blank_cards_page.py
 #: machincast/interface/default_screen.py
@@ -2367,9 +2403,9 @@ msgstr "Jouer sans les silences détectés"
 #: machincast/interface/incidents.py
 #: machincast/interface/search.py
 #: machincast/interface/simulation.py
-#: machincast/player/simulation.py
 #: machincast/interface/ui/default_screen.ui
 #: machincast/interface/ui/sound_card.ui
+#: machincast/templates/simulation.html.jinja
 msgid "Event"
 msgstr "Événement"
 
@@ -2390,9 +2426,9 @@ msgstr "Fin de la &liste"
 #: machincast/interface/export_airplay.py
 #: machincast/interface/search.py
 #: machincast/interface/simulation.py
-#: machincast/player/simulation.py
 #: machincast/interface/ui/default_screen.ui
 #: machincast/interface/ui/sound_card.ui
+#: machincast/templates/simulation.html.jinja
 msgid "Sequence"
 msgstr "Séquence"
 
@@ -2403,9 +2439,9 @@ msgstr "Séquence"
 #: machincast/interface/incidents.py
 #: machincast/interface/search.py
 #: machincast/interface/simulation.py
-#: machincast/player/simulation.py
 #: machincast/interface/ui/default_screen.ui
 #: machincast/interface/ui/sound_card.ui
+#: machincast/templates/simulation.html.jinja
 msgid "Bank"
 msgstr "Banque"
 
@@ -2438,6 +2474,10 @@ msgstr "Sonore"
 #: machincast/interface/ui/sound_card.ui
 msgid "End crossfade"
 msgstr "Crossfade de fin"
+
+#: machincast/interface/broadcast_control.py
+msgid "Next titles regenerated."
+msgstr "Prochains titres régénérés."
 
 #: machincast/interface/broadcast_control.py
 msgid "Without a service: Machin player in a terminal window"
@@ -2473,12 +2513,22 @@ msgstr ""
 "Diffusion non redémarrée, et les paramètres précédents n'ont pas pu être "
 "réécrits dans {configuration} : {error}"
 
+#: machincast/interface/buffer_gauge.py
+#, python-brace-format
+msgid "{level} s of {target} s"
+msgstr "{level} s sur {target} s"
+
 #: machincast/interface/calendar.py
 msgid ""
 "Hours shown in the height of the grid; also Shift + wheel in the grid"
 msgstr ""
 "Heures montrées dans la hauteur de la grille ; aussi Maj + molette dans la "
 "grille"
+
+#: machincast/interface/calendar.py
+msgid "Typical week: the whole grid, each recurring event on its days"
+msgstr ""
+"Semaine type : toute la grille, chaque événement récurrent à ses jours"
 
 #: machincast/interface/calendar.py
 msgid "◀ Before"
@@ -2576,6 +2626,10 @@ msgid "Week"
 msgstr "Semaine"
 
 #: machincast/interface/calendar.py
+msgid "Typical week"
+msgstr "Semaine type"
+
+#: machincast/interface/calendar.py
 msgid "Private view"
 msgstr "Vue privée"
 
@@ -2613,11 +2667,11 @@ msgstr "{date} {year}"
 
 #: machincast/interface/calendar.py
 #, python-brace-format
-msgid "Week from Monday {start} to Sunday {day} {month} {year}"
-msgstr "Semaine du lundi {start} au dimanche {day} {month} {year}"
+msgid "Week from {first_name} {start} to {last_name} {day} {month} {year}"
+msgstr "Semaine du {first_name} {start} au {last_name} {day} {month} {year}"
 
 #: machincast/interface/calendar.py
-#: machincast/webserver/calendar.py
+#: machincast/webserver/templates/hcalendar.html.jinja
 msgid "skipped"
 msgstr "sauté"
 
@@ -2639,12 +2693,13 @@ msgid "Plays in full"
 msgstr "Joue en entier"
 
 #: machincast/interface/calendar.py
+#: machincast/webserver/hour_grid.py
 msgid "Today"
 msgstr "Aujourd'hui"
 
 #: machincast/interface/calendar.py
-msgid "View of a day or a week"
-msgstr "Vue d'un jour ou d'une semaine"
+msgid "View of a day, a week, or the typical week, the whole grid"
+msgstr "Vue d'un jour, d'une semaine, ou de la semaine type, toute la grille"
 
 #: machincast/interface/calendar.py
 msgid ""
@@ -3016,6 +3071,30 @@ msgstr "export du tableau {name} impossible : {error}"
 msgid "unreadable column layout of view {name}: forgotten"
 msgstr "disposition des colonnes de la vue {name} illisible : oubliée"
 
+#: machincast/interface/connection_error.py
+msgid "invalid port in the address"
+msgstr "port invalide dans l'adresse"
+
+#: machincast/interface/connection_error.py
+#, python-brace-format
+msgid "server name not found: {host}"
+msgstr "nom de serveur introuvable : {host}"
+
+#: machincast/interface/connection_error.py
+#, python-brace-format
+msgid "connection refused by {host}:{port}"
+msgstr "connexion refusée par {host}:{port}"
+
+#: machincast/interface/connection_error.py
+#, python-brace-format
+msgid "no answer from {host}:{port} within {delay} s"
+msgstr "pas de réponse de {host}:{port} en {delay} s"
+
+#: machincast/interface/connection_error.py
+#, python-brace-format
+msgid "{host}:{port} unreachable: {error}"
+msgstr "{host}:{port} injoignable : {error}"
+
 #: machincast/interface/control.py
 msgid ""
 "No terminal found (konsole, x-terminal-emulator): run Machin player by hand."
@@ -3234,7 +3313,6 @@ msgid "Trial broadcast not stopped: {strerror}"
 msgstr "Diffusion d'essai non arrêtée : {strerror}"
 
 #: machincast/interface/default_screen.py
-#: machincast/interface/feed_card.py
 #: machincast/interface/sound_card.py
 msgid "Stream test running…"
 msgstr "Test du flux en cours…"
@@ -3271,7 +3349,6 @@ msgid "Dead air on air"
 msgstr "Blanc à l'antenne"
 
 #: machincast/interface/default_screen.py
-#: machincast/interface/preview.py
 #: machincast/webserver/template.py
 #: machincast/interface/ui/default_screen.ui
 msgid "Stopped"
@@ -3298,24 +3375,26 @@ msgstr "durée inconnue"
 
 #: machincast/interface/default_screen.py
 #: machincast/interface/export_airplay.py
+#: machincast/interface/fine_settings.py
 #: machincast/interface/lists.py
 #: machincast/interface/simulation.py
 #: machincast/interface/sound_card.py
 #: machincast/interface/timeline.py
-#: machincast/player/simulation.py
 #: machincast/interface/ui/sound_card.ui
+#: machincast/templates/simulation.html.jinja
 #: machincast/webserver/templates/live.html.jinja
 msgid "Start"
 msgstr "Début"
 
 #: machincast/interface/default_screen.py
 #: machincast/interface/export_airplay.py
+#: machincast/interface/fine_settings.py
 #: machincast/interface/lists.py
 #: machincast/interface/simulation.py
 #: machincast/interface/sound_card.py
 #: machincast/interface/timeline.py
-#: machincast/player/simulation.py
 #: machincast/interface/ui/sound_card.ui
+#: machincast/templates/simulation.html.jinja
 #: machincast/webserver/templates/live.html.jinja
 msgid "End"
 msgstr "Fin"
@@ -3333,7 +3412,7 @@ msgstr "Durée"
 #: machincast/interface/export_airplay.py
 #: machincast/interface/lists.py
 #: machincast/interface/simulation.py
-#: machincast/player/simulation.py
+#: machincast/templates/simulation.html.jinja
 msgid "Artist"
 msgstr "Artiste"
 
@@ -3341,9 +3420,14 @@ msgstr "Artiste"
 #: machincast/interface/export_airplay.py
 #: machincast/interface/lists.py
 #: machincast/interface/simulation.py
-#: machincast/player/simulation.py
+#: machincast/templates/simulation.html.jinja
 msgid "Title"
 msgstr "Titre"
+
+#: machincast/interface/default_screen.py
+#: machincast/interface/simulation.py
+msgid "Broadcast public name"
+msgstr "Nom public diffusé"
 
 #: machincast/interface/default_screen.py
 #: machincast/interface/export_airplay.py
@@ -3362,8 +3446,8 @@ msgstr "de {start:%H:%M} à {end:%H:%M}"
 
 #: machincast/interface/default_screen.py
 #, python-brace-format
-msgid "{level} s of {target} s"
-msgstr "{level} s sur {target} s"
+msgid "starts in {duration}"
+msgstr "début dans {duration}"
 
 #: machincast/interface/default_screen.py
 #, python-brace-format
@@ -3397,6 +3481,11 @@ msgid ""
 "pre-listen."
 msgstr ""
 "Port de monitoring : {port_name}. Clic : écouter l'antenne en pré-écoute."
+
+#: machincast/interface/default_screen.py
+#, python-brace-format
+msgid "Gain {gain} dB"
+msgstr "Gain {gain} dB"
 
 #: machincast/interface/default_screen.py
 #, python-brace-format
@@ -3778,7 +3867,6 @@ msgid "{removal};"
 msgstr "{removal} ;"
 
 #: machincast/interface/deletion.py
-#: machincast/interface/suggestions.py
 #, python-brace-format
 msgid "“{bank}”"
 msgstr "« {bank} »"
@@ -3788,7 +3876,6 @@ msgid "Choose the location…"
 msgstr "Choisir l'emplacement…"
 
 #: machincast/interface/dialogs.py
-#: machincast/interface/suggestions.py
 #: machincast/interface/ui/bank_card.ui
 #: machincast/interface/ui/event_card.ui
 #: machincast/interface/ui/feed_card.ui
@@ -3802,18 +3889,17 @@ msgid "Abandon"
 msgstr "Abandonner"
 
 #: machincast/interface/dialogs.py
-#: machincast/interface/ui/bank_card.ui
-#: machincast/interface/ui/event_card.ui
-#: machincast/interface/ui/feed_card.ui
-#: machincast/interface/ui/sequence_card.ui
-#: machincast/interface/ui/sound_card.ui
-msgid "Cancel"
-msgstr "Annuler"
+msgid "Keep editing"
+msgstr "Continuer l'édition"
 
 #: machincast/interface/dialogs.py
 #: machincast/interface/display.py
 msgid "Open the folder"
 msgstr "Ouvrir le dossier"
+
+#: machincast/interface/dialogs.py
+msgid "Cancel"
+msgstr "Annuler"
 
 #: machincast/interface/dialogs.py
 msgid "close the card"
@@ -3840,6 +3926,7 @@ msgid "Stop"
 msgstr "Arrêter"
 
 #: machincast/interface/dialogs.py
+#: machincast/interface/feed_card.py
 msgid "Continue"
 msgstr "Continuer"
 
@@ -3858,7 +3945,6 @@ msgid "Refresh"
 msgstr "Rafraîchir"
 
 #: machincast/interface/dialogs.py
-#: machincast/interface/suggestions.py
 msgid "Later"
 msgstr "Plus tard"
 
@@ -3869,7 +3955,6 @@ msgid "New event"
 msgstr "Nouvel événement"
 
 #: machincast/interface/dialogs.py
-#: machincast/interface/suggestions.py
 msgid "Create"
 msgstr "Créer"
 
@@ -3901,6 +3986,10 @@ msgstr "Code"
 #: machincast/interface/dialogs.py
 msgid "Author: DaScritch"
 msgstr "Auteur : DaScritch"
+
+#: machincast/interface/dialogs.py
+msgid "Co-author: Guillaume St Étienne"
+msgstr "Co-auteur : Guillaume St Étienne"
 
 #: machincast/interface/dialogs.py
 msgid "For: \\<FMR\\>"
@@ -4002,6 +4091,11 @@ msgstr ""
 
 #: machincast/interface/dialogs.py
 #, python-brace-format
+msgid "Cancel: {action}"
+msgstr "Annuler : {action}"
+
+#: machincast/interface/dialogs.py
+#, python-brace-format
 msgid "A backup of the database will be saved at {backups}."
 msgstr ""
 "Une sauvegarde de la base sera enregistrée à l'emplacement {backups}."
@@ -4021,6 +4115,11 @@ msgstr "inaccessible"
 #: machincast/interface/disk_space.py
 msgid "No mount point where the broadcast service reads a sound."
 msgstr "Aucun point de montage où le service de diffusion lit un sonore."
+
+#: machincast/interface/disk_space.py
+#, python-brace-format
+msgid "Waveform cache: {directory}"
+msgstr "Cache des formes d'onde : {directory}"
 
 #: machincast/interface/disk_space.py
 msgid "Mount point"
@@ -4045,12 +4144,25 @@ msgid "Used"
 msgstr "Occupé"
 
 #: machincast/interface/disk_space.py
+msgid "disabled: limit of 0 MB"
+msgstr "désactivé : plafond de 0 Mo"
+
+#: machincast/interface/disk_space.py
+msgid "not writing any more: under 10% of free space on this disk"
+msgstr "n'écrit plus : moins de 10 % d'espace libre sur ce disque"
+
+#: machincast/interface/disk_space.py
+msgid "not writing any more: directory not writable"
+msgstr "n'écrit plus : répertoire non inscriptible"
+
+#: machincast/interface/disk_space.py
 #, python-brace-format
 msgid "unreadable bank directories: {error}"
 msgstr "répertoires des banques illisibles : {error}"
 
 #: machincast/interface/display.py
 #: machincast/interface/window.py
+#: machincast/interface/ui/feed_card.ui
 #: machincast/interface/ui/sound_card.ui
 msgid "Pre-listen…"
 msgstr "Pré-écoute…"
@@ -4171,6 +4283,113 @@ msgstr "{duration} : plus court que le minimum de {name}, {duration2}."
 #, python-brace-format
 msgid "{duration}: longer than the maximum of {name}, {duration2}."
 msgstr "{duration} : plus long que le maximum de {name}, {duration2}."
+
+#: machincast/interface/empty_screen.py
+msgid ""
+"To start building your antenna, you need at least one continuous "
+"programming thread, and probably a bank of sounds."
+msgstr ""
+"Pour commencer à construire votre antenne, il vous faut au moins un fil de "
+"programmation continu, et probablement une banque de sonores."
+
+#: machincast/interface/empty_screen.py
+msgid "Where do you want to start?"
+msgstr "Par où souhaitez-vous commencer ?"
+
+#: machincast/interface/empty_screen.py
+msgid ""
+"Here, you manage the events of your antenna. Your programming outside "
+"shows, the regular shows, the special events and the handling of technical "
+"incidents."
+msgstr ""
+"Ici, vous gérez les événements de votre antenne. Votre programmation hors "
+"émissions, les émissions régulières, les événements spéciaux et les "
+"gestions d'incidents techniques."
+
+#: machincast/interface/empty_screen.py
+msgid "What do you want to create first?"
+msgstr "Que souhaitez-vous créer en premier ?"
+
+#: machincast/interface/empty_screen.py
+msgid ""
+"Here, you manage the banks of sounds. A bank draws, randomly or not, in a "
+"group of sounds, usually placed in a directory."
+msgstr ""
+"Ici, vous gérez les banques de sonores. Une banque permet de piocher "
+"aléatoirement ou non dans un groupe de sonores, en général placés dans un "
+"répertoire."
+
+#: machincast/interface/empty_screen.py
+msgid ""
+"When you call a bank in an event or a sequence, a single sound is broadcast."
+msgstr ""
+"Quand vous appelez une banque dans un événement ou une séquence, un seul "
+"sonore est diffusé."
+
+#: machincast/interface/empty_screen.py
+msgid "To start, create at least one bank for your continuous programming."
+msgstr ""
+"Pour commencer, créez au moins une banque pour votre programmation continue."
+
+#: machincast/interface/empty_screen.py
+msgid ""
+"Here, you manage the sequences, which build recurring and complex "
+"programming elements with sounds and banks. For example to chain a radio "
+"station identifier, then a partnership, then a show trailer."
+msgstr ""
+"Ici, vous gérez les séquences, qui permettent de construire des éléments de "
+"programmation récurrents et complexes avec des sonores et des banques. Par "
+"exemple pour enchaîner un identifiant de station radio, puis un "
+"partenariat, puis une bande-annonce d'émission."
+
+#: machincast/interface/empty_screen.py
+msgid "If the feature interests you, start by creating a sequence."
+msgstr ""
+"Si la fonctionnalité vous intéresse, commencez par créer une séquence."
+
+#: machincast/interface/empty_screen.py
+msgid ""
+"Here, you manage the insertion of external feeds, as streaming or as sound "
+"card inputs."
+msgstr ""
+"Ici, vous gérez l'insertion de feeds externes, sous forme de streaming ou "
+"d'entrées par la carte son."
+
+#: machincast/interface/empty_screen.py
+msgid "If the feature interests you, start by creating a feed."
+msgstr "Si la fonctionnalité vous intéresse, commencez par créer un feed."
+
+#: machincast/interface/empty_screen.py
+msgid "Create a first event for the continuous programming"
+msgstr "Créer un premier événement pour la programmation continue"
+
+#: machincast/interface/empty_screen.py
+msgid "Create a bank of sounds"
+msgstr "Créer une banque de sonores"
+
+#: machincast/interface/empty_screen.py
+msgid "The continuous programming"
+msgstr "La programmation continue"
+
+#: machincast/interface/empty_screen.py
+msgid "A regular show"
+msgstr "Une émission régulière"
+
+#: machincast/interface/empty_screen.py
+msgid "A blank event"
+msgstr "Un événement vierge"
+
+#: machincast/interface/empty_screen.py
+msgid "Create a bank"
+msgstr "Créer une banque"
+
+#: machincast/interface/empty_screen.py
+msgid "Create a sequence"
+msgstr "Créer une séquence"
+
+#: machincast/interface/empty_screen.py
+msgid "Create a feed"
+msgstr "Créer un feed"
 
 #: machincast/interface/error.py
 msgid "MachinCast: database unreachable"
@@ -4385,17 +4604,12 @@ msgstr "Texte public"
 #: machincast/interface/export_airplay.py
 #: machincast/interface/lists.py
 #: machincast/interface/simulation.py
-#: machincast/player/simulation.py
 #: machincast/interface/ui/bank_card.ui
 #: machincast/interface/ui/default_screen.ui
 #: machincast/interface/ui/sound_card.ui
+#: machincast/templates/simulation.html.jinja
 msgid "Location"
 msgstr "Emplacement"
-
-#: machincast/interface/export_airplay.py
-#, python-brace-format
-msgid "Exported on {time}"
-msgstr "Exporté le {time}"
 
 #: machincast/interface/export_airplay.py
 #, python-brace-format
@@ -4432,6 +4646,67 @@ msgstr ""
 "rien."
 
 #: machincast/interface/feed_card.py
+msgid "unchanged"
+msgstr "inchangé"
+
+#: machincast/interface/feed_card.py
+msgid ""
+"To reveal the secret of the feed, type the password of your session, the "
+"one you use to log in to this computer, in the window that opens next: not "
+"the password of the stream."
+msgstr ""
+"Pour révéler le secret du feed, tapez le mot de passe de votre session, "
+"celui qui ouvre ce poste, dans la fenêtre qui s'ouvre ensuite : pas le mot "
+"de passe du flux."
+
+#: machincast/interface/feed_card.py
+msgid "Secret not revealed: the password of the session was not given."
+msgstr "Secret non révélé : le mot de passe de la session n'a pas été donné."
+
+#: machincast/interface/feed_card.py
+#: machincast/interface/ui/feed_card.ui
+msgid ""
+"Listen to the stream of the feed as set here, even unsaved, on the "
+"pre-listen output, never on air"
+msgstr ""
+"Écouter le flux du feed tel que réglé ici, même non enregistré, sur la "
+"sortie de pré-écoute, jamais à l'antenne"
+
+#: machincast/interface/feed_card.py
+msgid "Type the address of the feed to pre-listen to it"
+msgstr "Saisissez l'adresse du feed pour le pré-écouter"
+
+#: machincast/interface/feed_card.py
+#: machincast/interface/ui/api_user.ui
+#: machincast/interface/ui/feed_card.ui
+msgid "&Password"
+msgstr "&Mot de passe"
+
+#: machincast/interface/feed_card.py
+msgid "&Value"
+msgstr "&Valeur"
+
+#: machincast/interface/feed_card.py
+msgid "The password of the account on the server of the stream"
+msgstr "Le mot de passe du compte sur le serveur du flux"
+
+#: machincast/interface/feed_card.py
+msgid "The value of the header, such as “Bearer” followed by the token"
+msgstr "La valeur de l'en-tête, comme « Bearer » suivi du jeton"
+
+#: machincast/interface/feed_card.py
+msgid "None"
+msgstr "Aucune"
+
+#: machincast/interface/feed_card.py
+msgid "Account and password"
+msgstr "Compte et mot de passe"
+
+#: machincast/interface/feed_card.py
+msgid "HTTP header with a token"
+msgstr "En-tête HTTP à jeton"
+
+#: machincast/interface/feed_card.py
 #: machincast/interface/lists.py
 msgid "New feed"
 msgstr "Nouveau feed"
@@ -4446,6 +4721,21 @@ msgid "The address is required."
 msgstr "L'adresse est obligatoire."
 
 #: machincast/interface/feed_card.py
+msgid "The account is required."
+msgstr "Le compte est obligatoire."
+
+#: machincast/interface/feed_card.py
+msgid "The secret is required."
+msgstr "Le secret est obligatoire."
+
+#: machincast/interface/feed_card.py
+#: machincast/interface/ui/feed_card.ui
+msgid "Reveal the secret"
+msgstr "Révéler le secret"
+
+#: machincast/interface/feed_card.py
+#: machincast/interface/fine_settings.py
+#: machincast/interface/preferences.py
 #, python-brace-format
 msgid "{seconds} s"
 msgstr "{seconds} s"
@@ -4454,6 +4744,79 @@ msgstr "{seconds} s"
 #, python-brace-format
 msgid "Another feed is already called “{name}”."
 msgstr "Un autre feed s'appelle déjà « {name} »."
+
+#: machincast/interface/fine_settings.py
+#: machincast/interface/sound_card.py
+msgid "According to the global settings"
+msgstr "Selon les réglages globaux"
+
+#: machincast/interface/fine_settings.py
+msgid "from "
+msgstr "de "
+
+#: machincast/interface/fine_settings.py
+msgid "Fade in"
+msgstr "Fade-in"
+
+#: machincast/interface/fine_settings.py
+msgid "to -"
+msgstr "à -"
+
+#: machincast/interface/fine_settings.py
+msgid "Fade out"
+msgstr "Fade-out"
+
+#: machincast/interface/fine_settings.py
+msgid "Auto"
+msgstr "Auto"
+
+#: machincast/interface/fine_settings.py
+msgid "Fine playback settings"
+msgstr "Paramètres fins de lecture"
+
+#: machincast/interface/fine_settings.py
+msgid "One moment, recalculations in progress"
+msgstr "Un instant, recalculs en cours"
+
+#: machincast/interface/fine_settings.py
+msgid "Playback"
+msgstr "Lecture"
+
+#: machincast/interface/fine_settings.py
+msgid "Fade"
+msgstr "Fade"
+
+#: machincast/interface/fine_settings.py
+msgid "Fade point"
+msgstr "Point de fade"
+
+#: machincast/interface/fine_settings.py
+msgid "Fade position"
+msgstr "Position du fade"
+
+#: machincast/interface/fine_settings.py
+msgid "Fade durations"
+msgstr "Durées de fade"
+
+#: machincast/interface/fine_settings.py
+msgid "Back to previous settings"
+msgstr "Revenir aux précédents réglages"
+
+#: machincast/interface/fine_settings.py
+msgid " s"
+msgstr " s"
+
+#: machincast/interface/fine_settings.py
+msgid "Auto check"
+msgstr "Check auto"
+
+#: machincast/interface/fine_settings.py
+msgid "Auto values"
+msgstr "Valeurs auto"
+
+#: machincast/interface/fine_settings.py
+msgid "Default values"
+msgstr "Valeurs défaut"
 
 #: machincast/interface/grid_check.py
 msgid "Check the grid"
@@ -4906,6 +5269,7 @@ msgid "Your installation: {path} not created: {error}."
 msgstr "Votre installation : {path} non créé : {error}."
 
 #: machincast/interface/interruption.py
+#: machincast/interface/ui/preview.ui
 msgid "Restart"
 msgstr "Recommencer"
 
@@ -5337,6 +5701,38 @@ msgstr ""
 msgid "{url}, new stream"
 msgstr "{url}, nouveau stream"
 
+#: machincast/interface/kinds.py
+#: machincast/interface/lists.py
+#: machincast/interface/window.py
+#, python-brace-format
+msgid "unreadable list of {plural}: {error}"
+msgstr "liste des {plural} illisible : {error}"
+
+#: machincast/interface/kinds.py
+msgid "kinds of elements"
+msgstr "genres d'éléments"
+
+#: machincast/interface/language_page.py
+msgid ""
+"The language of Machin player and Machin webserver: their logs, their "
+"messages and the names they give to their streams in PipeWire. The "
+"interface keeps the language of your session. The services take it at their "
+"next start."
+msgstr ""
+"La langue de Machin player et de Machin webserver : leurs journaux, leurs "
+"messages et les noms qu'ils donnent à leurs flux dans PipeWire. L'interface "
+"garde la langue de votre session. Les services la prennent à leur prochain "
+"démarrage."
+
+#: machincast/interface/language_page.py
+msgid "That of the system"
+msgstr "Celle du poste"
+
+#: machincast/interface/language_page.py
+#: machincast/prepare/wizard.py
+msgid "Language of the services"
+msgstr "Langue des services"
+
 #: machincast/interface/lists.py
 msgid ""
 "Empty sequence: it plays nothing, and an event that calls it moves on to "
@@ -5379,6 +5775,14 @@ msgid "on air"
 msgstr "à l'antenne"
 
 #: machincast/interface/lists.py
+msgid "file"
+msgstr "fichier"
+
+#: machincast/interface/lists.py
+msgid "stream"
+msgstr "stream"
+
+#: machincast/interface/lists.py
 #: machincast/player/broadcast_types.py
 #: machincast/webserver/calendar.py
 msgid "breaking"
@@ -5401,6 +5805,12 @@ msgstr "émission"
 #: machincast/webserver/calendar.py
 msgid "background programming"
 msgstr "fil musical"
+
+#: machincast/interface/lists.py
+#: machincast/player/broadcast_types.py
+#: machincast/webserver/calendar.py
+msgid "fallback"
+msgstr "secours"
 
 #: machincast/interface/lists.py
 msgid "descending order of the sounds table"
@@ -5470,7 +5880,6 @@ msgstr "Type"
 #: machincast/interface/lists.py
 #: machincast/interface/ui/api_tab.ui
 #: machincast/interface/ui/bank_card.ui
-#: machincast/interface/ui/preview.ui
 msgid "State"
 msgstr "État"
 
@@ -5530,6 +5939,7 @@ msgid "New sequence"
 msgstr "Nouvelle séquence"
 
 #: machincast/interface/lists.py
+#: machincast/interface/window.py
 msgid "events"
 msgstr "événements"
 
@@ -5538,6 +5948,7 @@ msgid "no event"
 msgstr "aucun événement"
 
 #: machincast/interface/lists.py
+#: machincast/interface/window.py
 msgid "feeds"
 msgstr "feeds"
 
@@ -5638,11 +6049,6 @@ msgstr "colonne « {title} » d'un plugin : valeurs illisibles"
 msgid "plugin “{plugin}”: notes on the events are expected"
 msgstr "plugin « {plugin} » : des notes sur les événements sont attendues"
 
-#: machincast/interface/lists.py
-#, python-brace-format
-msgid "unreadable list of {plural}: {error}"
-msgstr "liste des {plural} illisible : {error}"
-
 #: machincast/interface/lost.py
 #, python-brace-format
 msgid ""
@@ -5718,6 +6124,20 @@ msgstr "le port de monitoring s'est fermé."
 #, python-brace-format
 msgid "Unavailable: {text}"
 msgstr "Indisponible : {text}"
+
+#: machincast/interface/parameters_export.py
+msgid "Export the parameters file…"
+msgstr "Exporter le fichier de paramètres…"
+
+#: machincast/interface/parameters_export.py
+#, python-brace-format
+msgid "Parameters file exported into {copy}."
+msgstr "Fichier de paramètres exporté dans {copy}."
+
+#: machincast/interface/parameters_export.py
+#, python-brace-format
+msgid "Parameters file export impossible: {error}"
+msgstr "Export du fichier de paramètres impossible : {error}"
 
 #: machincast/interface/plugins_page.py
 msgid "can be enabled"
@@ -5927,6 +6347,14 @@ msgid "Blank cards"
 msgstr "Fiches vierges"
 
 #: machincast/interface/preferences.py
+msgid "Grid"
+msgstr "Grille"
+
+#: machincast/interface/preferences.py
+msgid "Language"
+msgstr "Langue"
+
+#: machincast/interface/preferences.py
 #: install.sh
 msgid "Plugins"
 msgstr "Plugins"
@@ -5964,12 +6392,22 @@ msgstr "Image illisible : {chosen}"
 
 #: machincast/interface/preview.py
 #, python-brace-format
-msgid "no sound {delay} s after its start, after {relaunches} relaunches"
-msgstr "aucun son {delay} s après son lancement, après {relaunches} relances"
+msgid "connection to {address} failed: {error}"
+msgstr "connexion à {address} impossible : {error}"
 
 #: machincast/interface/preview.py
-msgid "No sound"
-msgstr "Aucun sonore"
+#, python-brace-format
+msgid "Fallback address played: {address} ({failed}: {reason})"
+msgstr "Adresse de secours jouée : {address} ({failed} : {reason})"
+
+#: machincast/interface/preview.py
+msgid "looking for the cause…"
+msgstr "recherche de la cause…"
+
+#: machincast/interface/preview.py
+#, python-brace-format
+msgid "no sound {delay} s after its start, after {relaunches} relaunches"
+msgstr "aucun son {delay} s après son lancement, après {relaunches} relances"
 
 #: machincast/interface/preview.py
 msgid "(broadcast)"
@@ -5980,27 +6418,6 @@ msgid "ongoing: "
 msgstr "en cours : "
 
 #: machincast/interface/preview.py
-msgid "Playing"
-msgstr "En lecture"
-
-#: machincast/interface/preview.py
-msgid "Paused"
-msgstr "En pause"
-
-#: machincast/interface/preview.py
-msgid "stereo"
-msgstr "stéréo"
-
-#: machincast/interface/preview.py
-#: machincast/interface/ui/preview.ui
-msgid "Play"
-msgstr "Lecture"
-
-#: machincast/interface/preview.py
-msgid "Pause"
-msgstr "Pause"
-
-#: machincast/interface/preview.py
 #: machincast/interface/timeline.py
 msgid "install gstreamer1.0-plugins-base and -good"
 msgstr "installer gstreamer1.0-plugins-base et -good"
@@ -6008,6 +6425,11 @@ msgstr "installer gstreamer1.0-plugins-base et -good"
 #: machincast/interface/preview.py
 msgid "Pre-listen output changed for this session."
 msgstr "Sortie de pré-écoute changée pour cette session."
+
+#: machincast/interface/preview.py
+#, python-brace-format
+msgid "Audio input: {device}"
+msgstr "Entrée audio : {device}"
 
 #: machincast/interface/preview.py
 msgid "The broadcast device cannot be used for the pre-listen."
@@ -6029,6 +6451,11 @@ msgstr ""
 
 #: machincast/interface/preview.py
 #, python-brace-format
+msgid "Pre-listen: {title}"
+msgstr "Pré-écoute : {title}"
+
+#: machincast/interface/preview.py
+#, python-brace-format
 msgid "On air: {name}"
 msgstr "Antenne : {name}"
 
@@ -6044,11 +6471,6 @@ msgstr "pré-écoute : {error}"
 
 #: machincast/interface/preview.py
 #, python-brace-format
-msgid "Pre-listen: {title}"
-msgstr "Pré-écoute : {title}"
-
-#: machincast/interface/preview.py
-#, python-brace-format
 msgid "Pre-listen output saved in {configuration}."
 msgstr "Sortie de pré-écoute enregistrée dans {configuration}."
 
@@ -6061,11 +6483,6 @@ msgstr "Lecture impossible : {error}"
 #, python-brace-format
 msgid "Pre-listen output not saved in {configuration}: {error}"
 msgstr "Sortie de pré-écoute non enregistrée dans {configuration} : {error}"
-
-#: machincast/interface/preview.py
-#, python-brace-format
-msgid "{channels} channels"
-msgstr "{channels} canaux"
 
 #: machincast/interface/remote_connections.py
 msgid "Refuse"
@@ -6182,6 +6599,16 @@ msgstr "aucun résultat"
 
 #: machincast/interface/search.py
 #, python-brace-format
+msgid "search impossible: {error}"
+msgstr "recherche impossible : {error}"
+
+#: machincast/interface/search.py
+#, python-brace-format
+msgid "Search impossible: {error}"
+msgstr "Recherche impossible : {error}"
+
+#: machincast/interface/search.py
+#, python-brace-format
 msgid "{count} result"
 msgid_plural "{count} results"
 msgstr[0] "{count} résultat"
@@ -6191,16 +6618,6 @@ msgstr[1] "{count} résultats"
 #, python-brace-format
 msgid "first {count} results out of {total}"
 msgstr "{count} premiers résultats sur {total}"
-
-#: machincast/interface/search.py
-#, python-brace-format
-msgid "search impossible: {error}"
-msgstr "recherche impossible : {error}"
-
-#: machincast/interface/search.py
-#, python-brace-format
-msgid "Search impossible: {error}"
-msgstr "Recherche impossible : {error}"
 
 #: machincast/interface/sequence_card.py
 msgid "A sound or a bank may come back several times in a sequence."
@@ -6580,6 +6997,11 @@ msgid "Dummy output"
 msgstr "Sortie factice"
 
 #: machincast/interface/sound_cards.py
+#, python-brace-format
+msgid "Virtual output ({plugins})"
+msgstr "Sortie virtuelle ({plugins})"
+
+#: machincast/interface/sound_cards.py
 msgid "(to fill in)"
 msgstr "(à renseigner)"
 
@@ -6756,63 +7178,6 @@ msgstr "le son n'arrive pas en {delay} s."
 msgid "sound arrives, {describe}."
 msgstr "du son arrive, {describe}."
 
-#: machincast/interface/suggestions.py
-msgid "Station identifier"
-msgstr "Identifiant station"
-
-#: machincast/interface/suggestions.py
-msgid "Music heavy rotation"
-msgstr "Musique rotation lourde"
-
-#: machincast/interface/suggestions.py
-msgid "Music normal rotation"
-msgstr "Musique rotation normale"
-
-#: machincast/interface/suggestions.py
-msgid "Music rare rotation"
-msgstr "Musique rotation rare"
-
-#: machincast/interface/suggestions.py
-msgid "Music night rotation"
-msgstr "Musique rotation de nuit"
-
-#: machincast/interface/suggestions.py
-msgid "Partnerships"
-msgstr "Partenariats"
-
-#: machincast/interface/suggestions.py
-msgid "Advertisements"
-msgstr "Publicités"
-
-#: machincast/interface/suggestions.py
-msgid "Show trailers"
-msgstr "Bande-annonce émissions"
-
-#: machincast/interface/suggestions.py
-#, python-brace-format
-msgid "Bank “{bank}”"
-msgstr "Banque « {bank} »"
-
-#: machincast/interface/suggestions.py
-#, python-brace-format
-msgid "Created: {list}."
-msgstr "Créés : {list}."
-
-#: machincast/interface/suggestions.py
-#, python-brace-format
-msgid "the bank {new_list}"
-msgstr "la banque {new_list}"
-
-#: machincast/interface/suggestions.py
-#, python-brace-format
-msgid "the background programming “{name}”"
-msgstr "le fil musical « {name} »"
-
-#: machincast/interface/suggestions.py
-#, python-brace-format
-msgid "the banks {list}"
-msgstr "les banques {list}"
-
 #: machincast/interface/tab_help.py
 msgid "Contextual help"
 msgstr "Aide contextuelle"
@@ -6948,6 +7313,14 @@ msgid "Waveform unavailable:"
 msgstr "Forme d'onde indisponible :"
 
 #: machincast/interface/timeline.py
+msgid "Fade-in end"
+msgstr "Fin du fade-in"
+
+#: machincast/interface/timeline.py
+msgid "Fade-out start"
+msgstr "Début du fade-out"
+
+#: machincast/interface/timeline.py
 msgid "played on air"
 msgstr "joué à l'antenne"
 
@@ -6962,6 +7335,10 @@ msgstr "de la banque"
 #: machincast/interface/timeline.py
 msgid "default"
 msgstr "défaut"
+
+#: machincast/interface/timeline.py
+msgid "install gstreamer1.0-plugins-good"
+msgstr "installer gstreamer1.0-plugins-good"
 
 #: machincast/interface/timeline.py
 msgid "File timeline"
@@ -7030,6 +7407,11 @@ msgid "{text} · silences never measured"
 msgstr "{text} · silences jamais mesurés"
 
 #: machincast/interface/timeline.py
+msgid "the tint of the waveform failed: the waveform is drawn in grey"
+msgstr ""
+"la teinte de la forme d'onde a échoué : la forme d'onde est dessinée en gris"
+
+#: machincast/interface/timeline.py
 msgid "at the detected start"
 msgstr "au début détecté"
 
@@ -7037,6 +7419,10 @@ msgstr "au début détecté"
 #, python-brace-format
 msgid "file not found, {path}"
 msgstr "fichier introuvable, {path}"
+
+#: machincast/interface/typical_week.py
+msgid "Every week"
+msgstr "Chaque semaine"
 
 #: machincast/interface/version.py
 #, python-brace-format
@@ -7102,6 +7488,54 @@ msgstr "date du dernier commit illisible dans {drop} : {error}"
 msgid "Level of each channel, in decibels"
 msgstr "Niveau de chaque canal, en décibels"
 
+#: machincast/interface/wave_tint.py
+#, python-brace-format
+msgid "plugin “{plugin}”: a valid tint of the waveform is expected"
+msgstr ""
+"plugin « {plugin} » : une teinte valide de la forme d'onde est attendue"
+
+#: machincast/interface/week_page.py
+msgid ""
+"The calendars, the cards of the events, the intranet and the documents the "
+"plugins publish show the weeks from this day. Machin player and Machin "
+"webserver take it at their next start."
+msgstr ""
+"Les calendriers, les fiches des événements, l'intranet et les documents que "
+"publient les plugins montrent les semaines depuis ce jour. Machin player et "
+"Machin webserver le prennent à leur prochain démarrage."
+
+#: machincast/interface/week_page.py
+msgid ""
+"A day of the calendar, in the interface and on the intranet, runs from this "
+"hour to the same hour the next day: a night of programming reads in one "
+"piece, with the evening before it. Only the display changes: a show set on "
+"Monday at 2:00 still starts on Monday at 2:00, drawn in Sunday's column "
+"when a day starts at 4:00. Machin webserver takes it at its next start."
+msgstr ""
+"Un jour du calendrier, dans l'interface et sur l'intranet, va de cette "
+"heure à la même heure le lendemain : une nuit de programmation se lit d'un "
+"seul tenant, avec la soirée qui la précède. Seul l'affichage change : une "
+"émission calée le lundi à 02:00 commence toujours le lundi à 02:00, "
+"dessinée dans la colonne du dimanche quand un jour commence à 04:00. Machin "
+"webserver le prend à son prochain démarrage."
+
+#: machincast/interface/week_page.py
+msgid "00:00 (midnight)"
+msgstr "00:00 (minuit)"
+
+#: machincast/interface/week_page.py
+msgid "First day of the week"
+msgstr "Premier jour de la semaine"
+
+#: machincast/interface/week_page.py
+msgid "Start of a day"
+msgstr "Début d'un jour"
+
+#: machincast/interface/week_page.py
+#, python-brace-format
+msgid "That of the system ({day})"
+msgstr "Celui du système ({day})"
+
 #: machincast/interface/window.py
 msgid "🔇 Broadcast stopped"
 msgstr "🔇 Diffusion arrêtée"
@@ -7159,7 +7593,6 @@ msgstr ""
 
 #: machincast/interface/window.py
 #: machincast/interface/ui/preferences.ui
-#: machincast/interface/ui/suggestions.ui
 msgid "Sound cards"
 msgstr "Cartes son"
 
@@ -7263,16 +7696,8 @@ msgid "Open the Time grid tab"
 msgstr "Ouvrir l'onglet Grille horaire"
 
 #: machincast/interface/window.py
-msgid "Open the Simulation tab"
-msgstr "Ouvrir l'onglet Simulation"
-
-#: machincast/interface/window.py
 msgid "Open the Airplay tab"
 msgstr "Ouvrir l'onglet Airplay"
-
-#: machincast/interface/window.py
-msgid "Open the API tab"
-msgstr "Ouvrir l'onglet API"
 
 #: machincast/interface/window.py
 msgid "&Tabs"
@@ -7281,6 +7706,10 @@ msgstr "&Onglets"
 #: machincast/interface/window.py
 msgid "&Broadcast"
 msgstr "&Diffusion"
+
+#: machincast/interface/window.py
+msgid "Regenerate the next titles"
+msgstr "Régénérer les prochains titres"
 
 #: machincast/interface/window.py
 msgid "Pl&ugins"
@@ -7313,12 +7742,27 @@ msgid " Icon updated {places}."
 msgstr " Icône mise à jour {places}."
 
 #: machincast/interface/window.py
+msgid "Open the Simulation tab"
+msgstr "Ouvrir l'onglet Simulation"
+
+#: machincast/interface/window.py
+msgid "Open the API tab"
+msgstr "Ouvrir l'onglet API"
+
+#: machincast/interface/window.py
 msgid "Ta&ble"
 msgstr "Ta&bleau"
 
 #: machincast/interface/window.py
 msgid "Output monitor…"
 msgstr "Moniteur de la sortie…"
+
+#: machincast/interface/window.py
+msgid ""
+"Welcome to the time grid of your events. Click a time to create an event."
+msgstr ""
+"Bienvenue dans la grille horaire de vos événements. Cliquez un horaire pour "
+"créer un événement."
 
 #: machincast/interface/window.py
 msgid "Simulation"
@@ -7336,10 +7780,6 @@ msgstr "API"
 #, python-brace-format
 msgid "Create an event on {long_date} from {start:%H:%M} to {end:%H:%M}?"
 msgstr "Créer un événement le {long_date} de {start:%H:%M} à {end:%H:%M} ?"
-
-#: machincast/interface/window.py
-msgid "to fill in"
-msgstr "à renseigner"
 
 #: machincast/interface/window.py
 #, python-brace-format
@@ -7435,15 +7875,6 @@ msgstr "Version"
 
 #: machincast/interface/window.py
 #, python-brace-format
-msgid ""
-"Sound cards: on air {on_air}, pre-listen {preview}; Machin player will take "
-"the on-air output at its next start."
-msgstr ""
-"Cartes son : antenne {on_air}, pré-écoute {preview} ; Machin player prendra "
-"l'antenne à son prochain démarrage."
-
-#: machincast/interface/window.py
-#, python-brace-format
 msgid "indexing impossible to launch: {list}"
 msgstr "indexation impossible à lancer : {list}"
 
@@ -7485,16 +7916,6 @@ msgstr "Ajout impossible : {error}"
 
 #: machincast/interface/window.py
 #, python-brace-format
-msgid "suggestions impossible: {error}"
-msgstr "suggestions impossibles : {error}"
-
-#: machincast/interface/window.py
-#, python-brace-format
-msgid "Creation impossible: {error}"
-msgstr "Création impossible : {error}"
-
-#: machincast/interface/window.py
-#, python-brace-format
 msgid "check of the background programming impossible: {error}"
 msgstr "vérification du fil musical impossible : {error}"
 
@@ -7509,9 +7930,8 @@ msgid "Feeds of the audio inputs not saved: {error}"
 msgstr "Feeds des entrées audio non enregistrés : {error}"
 
 #: machincast/interface/window.py
-#, python-brace-format
-msgid "Settings not saved in {configuration}: {error}"
-msgstr "Réglages non enregistrés dans {configuration} : {error}"
+msgid "accounts"
+msgstr "comptes"
 
 #: machincast/interface/window.py
 #, python-brace-format
@@ -7821,6 +8241,10 @@ msgid "dropped stream"
 msgstr "flux tombé"
 
 #: machincast/player/broadcast.py
+msgid "stream address without sound"
+msgstr "adresse de flux sans son"
+
+#: machincast/player/broadcast.py
 msgid "stream resumption"
 msgstr "reprise du flux"
 
@@ -7934,6 +8358,13 @@ msgstr "{address} : l'événement du stream n'est plus à l'antenne"
 
 #: machincast/player/broadcast.py
 #, python-brace-format
+msgid ""
+"{address}: {reason}, the next address of the feed is tried, {following}"
+msgstr ""
+"{address} : {reason}, l'adresse suivante du feed est essayée, {following}"
+
+#: machincast/player/broadcast.py
+#, python-brace-format
 msgid "{message}, the next sound is played"
 msgstr "{message}, le sonore suivant est joué"
 
@@ -8004,11 +8435,6 @@ msgstr "niveau moyen {level:.1f} dB"
 msgid "Next {rank}"
 msgstr "Suivant {rank}"
 
-#: machincast/player/broadcast_types.py
-#: machincast/webserver/calendar.py
-msgid "fallback"
-msgstr "secours"
-
 #: machincast/player/engine.py
 msgid ""
 "audioconvert or audioresample not found, install gstreamer1.0-plugins-base"
@@ -8038,6 +8464,11 @@ msgstr ""
 #, python-brace-format
 msgid "audio input {device} not found"
 msgstr "entrée audio {device} introuvable"
+
+#: machincast/player/engine.py
+#, python-brace-format
+msgid "no sound within {delay:g} s"
+msgstr "aucun son en {delay:g} s"
 
 #: machincast/player/expiry.py
 msgid "expired sound"
@@ -8357,20 +8788,6 @@ msgid "inaccessible output"
 msgstr "sortie inaccessible"
 
 #: machincast/player/outputs.py
-#, python-brace-format
-msgid "Updated at {time}"
-msgstr "Mis à jour à {time}"
-
-#: machincast/player/outputs.py
-msgid "Previously"
-msgstr "Précédemment"
-
-#: machincast/player/outputs.py
-#, python-brace-format
-msgid "{name}: on air"
-msgstr "{name} : à l'antenne"
-
-#: machincast/player/outputs.py
 #: machincast/runs.py
 #, python-brace-format
 msgid "{kind}: {message}"
@@ -8390,12 +8807,20 @@ msgid "skipped element"
 msgstr "élément sauté"
 
 #: machincast/player/rundown.py
+msgid "event ended earlier"
+msgstr "événement terminé plus tôt"
+
+#: machincast/player/rundown.py
 msgid "dead air"
 msgstr "blanc"
 
 #: machincast/player/rundown.py
-msgid "event ended earlier"
-msgstr "événement terminé plus tôt"
+msgid "no active event"
+msgstr "aucun événement actif"
+
+#: machincast/player/rundown.py
+msgid "nothing to broadcast in the background programming"
+msgstr "rien à diffuser dans le fil musical"
 
 #: machincast/player/rundown.py
 #, python-brace-format
@@ -8411,24 +8836,16 @@ msgstr ""
 "est sauté"
 
 #: machincast/player/rundown.py
-msgid "no active event"
-msgstr "aucun événement actif"
-
-#: machincast/player/rundown.py
-msgid "nothing to broadcast in the background programming"
-msgstr "rien à diffuser dans le fil musical"
-
-#: machincast/player/rundown.py
-#, python-brace-format
-msgid "element {position} of “{name}”"
-msgstr "l'élément {position} de « {name} »"
-
-#: machincast/player/rundown.py
 #, python-brace-format
 msgid ""
 "“{name}”: nothing playable any more once the bank “{name2}” is skipped"
 msgstr ""
 "« {name} » : plus rien de jouable une fois la banque « {name2} » sautée"
+
+#: machincast/player/rundown.py
+#, python-brace-format
+msgid "element {position} of “{name}”"
+msgstr "l'élément {position} de « {name} »"
 
 #: machincast/player/saving.py
 msgid "player interrupted"
@@ -8475,21 +8892,6 @@ msgstr "la fin doit suivre le début"
 #, python-brace-format
 msgid "from {start:%Y-%m-%d %H:%M} to {end:%Y-%m-%d %H:%M}"
 msgstr "du {start:%Y-%m-%d %H:%M} au {end:%Y-%m-%d %H:%M}"
-
-#: machincast/player/simulation.py
-#, python-brace-format
-msgid "{count} play. Nothing was written to the database."
-msgid_plural "{count} plays. Nothing was written to the database."
-msgstr[0] "{count} passage. Rien n'a été écrit en base."
-msgstr[1] "{count} passages. Rien n'a été écrit en base."
-
-#: machincast/player/simulation.py
-msgid "Alerts and incidents"
-msgstr "Alertes et incidents"
-
-#: machincast/player/simulation.py
-msgid "Plays"
-msgstr "Passages"
 
 #: machincast/player/simulation.py
 #, python-brace-format
@@ -8783,6 +9185,14 @@ msgid "binaries: at least one binary is expected"
 msgstr "binaries : au moins un binaire est attendu"
 
 #: machincast/plugins/manifest.py
+msgid "virtual_output: true or false is expected"
+msgstr "virtual_output : true ou false est attendu"
+
+#: machincast/plugins/manifest.py
+msgid "virtual: true or false is expected"
+msgstr "virtual : true ou false est attendu"
+
+#: machincast/plugins/manifest.py
 #, python-brace-format
 msgid "{key}: a text is expected"
 msgstr "{key} : un texte est attendu"
@@ -8954,6 +9364,300 @@ msgstr "liste des fichiers créés par MachinCast"
 #, python-brace-format
 msgid "sound cards not set: {error}"
 msgstr "cartes son non réglées : {error}"
+
+#: machincast/prepare/__main__.py
+msgid ""
+"MachinCast preparation of a new installation: language, name of the radio "
+"and use case."
+msgstr ""
+"Prise en main d'une installation neuve de MachinCast : langue, nom de la "
+"radio et cas d'usage."
+
+#: machincast/prepare/__main__.py
+msgid ""
+"empty the database and machincast.toml before the questions (dangerous: "
+"nothing is kept)"
+msgstr ""
+"vide la base et machincast.toml avant les questions (dangereux : rien n'est "
+"conservé)"
+
+#: machincast/prepare/__main__.py
+msgid ""
+"do nothing, quietly, unless the installation is new (used by install.sh)"
+msgstr ""
+"ne rien faire, sans bruit, sauf si l'installation est neuve (utilisé par "
+"install.sh)"
+
+#: machincast/prepare/__main__.py
+msgid ""
+"try the questions without changing anything: neither the database nor "
+"machincast.toml is written"
+msgstr ""
+"essayer les questions sans rien changer : ni la base ni machincast.toml ne "
+"sont écrits"
+
+#: machincast/prepare/__main__.py
+msgid "reset refused: the password was not confirmed"
+msgstr "réinitialisation refusée : le mot de passe n'a pas été confirmé"
+
+#: machincast/prepare/__main__.py
+msgid "--test and --reset do not go together: --reset changes the database"
+msgstr "--test et --reset ne vont pas ensemble : --reset change la base"
+
+#: machincast/prepare/__main__.py
+msgid "no graphical display: Machin prepare cannot show its window"
+msgstr ""
+"pas d'affichage graphique : Machin prepare ne peut pas montrer sa fenêtre"
+
+#: machincast/prepare/__main__.py
+#, python-brace-format
+msgid "test: nothing written; banks: {banks}; events: {events}"
+msgstr "test : rien n'est écrit ; banques : {banks} ; événements : {events}"
+
+#: machincast/prepare/__main__.py
+#, python-brace-format
+msgid "reset failed: {error}"
+msgstr "échec de la réinitialisation : {error}"
+
+#: machincast/prepare/scenarios.py
+msgid "Night thread"
+msgstr "Fil de nuit"
+
+#: machincast/prepare/scenarios.py
+msgid "Station identifier"
+msgstr "Identifiant station"
+
+#: machincast/prepare/scenarios.py
+msgid "Antenna feed"
+msgstr "Flux antenne"
+
+#: machincast/prepare/scenarios.py
+msgid "Fallback feed when the first feed is lost"
+msgstr "Flux secours perte du premier flux"
+
+#: machincast/prepare/scenarios.py
+msgid "Fallback music when the second feed is lost"
+msgstr "Musiques secours perte du second flux"
+
+#: machincast/prepare/scenarios.py
+msgid "Music"
+msgstr "Musique"
+
+#: machincast/prepare/scenarios.py
+msgid ""
+"A different music thread at night, every day from 10:30 pm to 6:30 am, with "
+"its own bank of sounds"
+msgstr ""
+"Un fil musical différent la nuit, tous les jours de 22 h 30 à 6 h 30, avec "
+"sa propre banque de sonores"
+
+#: machincast/prepare/scenarios.py
+msgid ""
+"Insert the station identifiers automatically, about every quarter of an hour"
+msgstr ""
+"Insérer automatiquement les identifiants station, environ tous les quarts "
+"d'heure"
+
+#: machincast/prepare/scenarios.py
+msgid "Music night rotation"
+msgstr "Musique rotation de nuit"
+
+#: machincast/prepare/scenarios.py
+msgid "Music heavy rotation"
+msgstr "Musique rotation lourde"
+
+#: machincast/prepare/scenarios.py
+msgid "Musical mood"
+msgstr "Couleur musicale"
+
+#: machincast/prepare/scenarios.py
+msgid "Music to try"
+msgstr "Musiques à essayer"
+
+#: machincast/prepare/scenarios.py
+msgid "Announcements"
+msgstr "Annonces"
+
+#: machincast/prepare/scenarios.py
+msgid "Music normal rotation"
+msgstr "Musique rotation normale"
+
+#: machincast/prepare/scenarios.py
+msgid "Music rare rotation"
+msgstr "Musique rotation rare"
+
+#: machincast/prepare/scenarios.py
+msgid "Resumption of a previous installation"
+msgstr "Reprise d'une installation précédente"
+
+#: machincast/prepare/scenarios.py
+msgid "Skip the installation"
+msgstr "Sauter l'installation"
+
+#: machincast/prepare/scenarios.py
+msgid "Go straight to the application"
+msgstr "Aller directement à l'application"
+
+#: machincast/prepare/scenarios.py
+msgid "Minimal configuration"
+msgstr "Configuration minimale"
+
+#: machincast/prepare/scenarios.py
+msgid ""
+"To help you build a minimal antenna as fast as possible: a single event for "
+"the broadcast thread, and a single bank of sounds. It is up to you to "
+"architect it as you feel."
+msgstr ""
+"Pour vous aider à construire au plus vite une antenne minimale : un seul "
+"événement pour le fil de diffusion, et une seule banque de sonores. À vous "
+"d'architecturer comme vous le sentez."
+
+#: machincast/prepare/scenarios.py
+msgid "Radio with a music thread"
+msgstr "Radio avec fil musical"
+
+#: machincast/prepare/scenarios.py
+msgid ""
+"You are a radio with a music programming, and possibly shows and specials."
+msgstr ""
+"Vous êtes une radio qui a une programmation musicale, et éventuellement des "
+"émissions et des spéciales."
+
+#: machincast/prepare/scenarios.py
+msgid "Webradio"
+msgstr "Webradio"
+
+#: machincast/prepare/scenarios.py
+msgid ""
+"The same use case as a radio with a music thread, but meant to be broadcast "
+"as a stream."
+msgstr ""
+"Même cas d'usage qu'une radio à fil musical, mais prévue pour une diffusion "
+"en stream."
+
+#: machincast/prepare/scenarios.py
+msgid "Sound system for a venue"
+msgstr "Sonorisation d'un espace"
+
+#: machincast/prepare/scenarios.py
+msgid ""
+"You want to put sound in a venue, like a shop or a fair. You have a music "
+"selection to set the mood, with the possibility to play announcements."
+msgstr ""
+"Vous voulez sonoriser un espace, type commerce ou foire. Vous avez une "
+"sélection musicale pour ambiancer les lieux, avec la possibilité de faire "
+"entendre des annonces."
+
+#: machincast/prepare/scenarios.py
+msgid "Radio syndication or transmitter modulation"
+msgstr "Syndication de radio ou modulation d'émetteur"
+
+#: machincast/prepare/scenarios.py
+msgid ""
+"An external source feeds your antenna, and if the reception of the source "
+"fails or goes blank, you have a fallback programming."
+msgstr ""
+"Une source externe alimente votre antenne, et en cas de problème sur la "
+"réception de la source ou un blanc, vous avez une programmation de secours."
+
+#: machincast/prepare/scenarios.py
+msgid "Ambiance"
+msgstr "Ambiance"
+
+#: machincast/prepare/wizard.py
+msgid "Browse…"
+msgstr "Parcourir…"
+
+#: machincast/prepare/wizard.py
+msgid "Language of the installation"
+msgstr "Langue de l'installation"
+
+#: machincast/prepare/wizard.py
+msgid "Name of the radio"
+msgstr "Nom de la radio"
+
+#: machincast/prepare/wizard.py
+msgid "Default name of the radio"
+msgstr "Nom par défaut de la radio"
+
+#: machincast/prepare/wizard.py
+msgid "Use case"
+msgstr "Cas d'usage"
+
+#: machincast/prepare/wizard.py
+msgid "Options of the use case"
+msgstr "Options du cas d'usage"
+
+#: machincast/prepare/wizard.py
+msgid "Address of each feed"
+msgstr "Adresse de chaque feed"
+
+#: machincast/prepare/wizard.py
+msgid "Other plugins"
+msgstr "Autres plugins"
+
+#: machincast/prepare/wizard.py
+msgid "Sound outputs"
+msgstr "Sorties son"
+
+#: machincast/prepare/wizard.py
+msgid "Directory of the sounds of each bank"
+msgstr "Répertoire des sonores de chaque banque"
+
+#: machincast/prepare/wizard.py
+msgid "Resume a previous installation"
+msgstr "Reprendre une installation précédente"
+
+#: machincast/prepare/wizard.py
+msgid "Leave both empty to start a new installation."
+msgstr "Laissez les deux vides pour démarrer une installation neuve."
+
+#: machincast/prepare/wizard.py
+msgid "Directories with sounds not found"
+msgstr "Répertoires dont des sonores sont introuvables"
+
+#: machincast/prepare/wizard.py
+msgid "Machin prepare"
+msgstr "Machin prepare"
+
+#: machincast/prepare/wizard.py
+msgid "Directory of the sounds"
+msgstr "Répertoire des sonores"
+
+#: machincast/prepare/wizard.py
+msgid "File to resume"
+msgstr "Fichier à reprendre"
+
+#: machincast/prepare/wizard.py
+msgid "Configuration file (machincast.toml)"
+msgstr "Fichier de configuration (machincast.toml)"
+
+#: machincast/prepare/wizard.py
+msgid "Backup of the database (.sql)"
+msgstr "Sauvegarde de la base de données (.sql)"
+
+#: machincast/prepare/wizard.py
+#, python-brace-format
+msgid ""
+"The broadcast service never reads a personal directory: the sounds of "
+"{banks} would not be played on air. Move these directories elsewhere, for "
+"example in {welcome}, or let ./install.sh --service move them there, with "
+"your agreement."
+msgstr ""
+"Le service de diffusion ne lit jamais un répertoire personnel : les sonores "
+"de {banks} ne passeraient pas à l'antenne. Déplacez ces répertoires "
+"ailleurs, par exemple dans {welcome}, ou laissez ./install.sh --service les "
+"y déplacer, avec votre accord."
+
+#: machincast/prepare/wizard.py
+#, python-brace-format
+msgid "Preselected plugins: {list}"
+msgstr "Plugins présélectionnés : {list}"
+
+#: machincast/prepare/wizard.py
+#, python-brace-format
+msgid "{bank}: {directory}, {missing} sounds"
+msgstr "{bank} : {directory}, {missing} sonores"
 
 #: machincast/programs.py
 msgid "trial broadcast"
@@ -9175,6 +9879,10 @@ msgid "{program} failed"
 msgstr "{program} a échoué"
 
 #: machincast/shared/fades.py
+msgid "starts"
+msgstr "commence"
+
+#: machincast/shared/fades.py
 msgid "is ongoing"
 msgstr "est en cours"
 
@@ -9302,6 +10010,11 @@ msgstr "l'événement suivant"
 msgid "database unreachable: {error}"
 msgstr "base de données injoignable : {error}"
 
+#: machincast/stream_access.py
+#, python-brace-format
+msgid "HTTP {code} {reason}"
+msgstr "HTTP {code} {reason}"
+
 #: machincast/webserver/__main__.py
 msgid ""
 "Serves the intranet and its API of MachinCast, in HTTPS only, when it is "
@@ -9345,6 +10058,11 @@ msgstr ""
 #, python-brace-format
 msgid "intranet on {addresses}, certificate {fingerprint}"
 msgstr "intranet sur {addresses}, certificat {fingerprint}"
+
+#: machincast/webserver/__main__.py
+#, python-brace-format
+msgid "unreadable web space usage: {error}"
+msgstr "usage de l'espace web illisible : {error}"
 
 #: machincast/webserver/__main__.py
 #, python-brace-format
@@ -9402,14 +10120,6 @@ msgstr "Erreur interne."
 msgid "intranet: request {path} failed"
 msgstr "intranet : la requête {path} a échoué"
 
-#: machincast/webserver/calendar.py
-msgid "covered"
-msgstr "couvert"
-
-#: machincast/webserver/calendar.py
-msgid "deleted"
-msgstr "supprimé"
-
 #: machincast/webserver/certificate.py
 #, python-brace-format
 msgid "intranet certificate generated: {path}"
@@ -9449,9 +10159,25 @@ msgid "plugin “{name}”: an intranet extension is expected"
 msgstr "plugin « {name} » : une extension de l'intranet est attendue"
 
 #: machincast/webserver/hour_grid.py
+msgid "First day"
+msgstr "Premier jour"
+
+#: machincast/webserver/hour_grid.py
 #, python-brace-format
 msgid "{weekday}. {day:02d}/{month:02d}"
 msgstr "{weekday}. {day:02d}/{month:02d}"
+
+#: machincast/webserver/hour_grid.py
+msgid "← Previous day"
+msgstr "← Jour précédent"
+
+#: machincast/webserver/hour_grid.py
+msgid "Whole week"
+msgstr "Toute la semaine"
+
+#: machincast/webserver/hour_grid.py
+msgid "Next day →"
+msgstr "Jour suivant →"
 
 #: machincast/webserver/live.py
 msgid "Machin player did not answer"
@@ -9892,10 +10618,6 @@ msgid "Letters without accents, digits, dot, hyphen, underscore"
 msgstr "Lettres sans accent, chiffres, point, tiret, souligné"
 
 #: machincast/interface/ui/api_user.ui
-msgid "&Password"
-msgstr "&Mot de passe"
-
-#: machincast/interface/ui/api_user.ui
 msgid "&Confirmation"
 msgstr "&Confirmation"
 
@@ -9948,6 +10670,32 @@ msgid ""
 msgstr ""
 "Le crossfade de fin des sonores joués via cette banque : le leur, celui de "
 "la banque pour ceux qui n'en ont pas, ou celui de la banque pour tous"
+
+#: machincast/interface/ui/bank_card.ui
+msgid "Fade-in near a peak"
+msgstr "Fade-in près d'une crête"
+
+#: machincast/interface/ui/bank_card.ui
+msgid ""
+"Whether the sounds of this bank keep their start crossfade where they peak: "
+"force it, forbid it, or follow the sound's and the service's peak limit"
+msgstr ""
+"Si les sonores de cette banque gardent leur crossfade de début là où ils "
+"sont en crête : le forcer, l'interdire, ou suivre le seuil de crête du "
+"sonore et des réglages du service"
+
+#: machincast/interface/ui/bank_card.ui
+msgid "Fade-out near a peak"
+msgstr "Fade-out près d'une crête"
+
+#: machincast/interface/ui/bank_card.ui
+msgid ""
+"Whether the sounds of this bank keep their end crossfade where they peak: "
+"force it, forbid it, or follow the sound's and the service's peak limit"
+msgstr ""
+"Si les sonores de cette banque gardent leur crossfade de fin là où ils sont "
+"en crête : le forcer, l'interdire, ou suivre le seuil de crête du sonore et "
+"des réglages du service"
 
 #: machincast/interface/ui/bank_card.ui
 msgid ""
@@ -10027,6 +10775,14 @@ msgstr ""
 "Ouvre une copie de l'élément dans une nouvelle fiche ; rien n'est "
 "enregistré avant « Enregistrer »."
 
+#: machincast/interface/ui/bank_card.ui
+#: machincast/interface/ui/event_card.ui
+#: machincast/interface/ui/feed_card.ui
+#: machincast/interface/ui/sequence_card.ui
+#: machincast/interface/ui/sound_card.ui
+msgid "Cancel the changes"
+msgstr "Annuler les modifications"
+
 #: machincast/interface/ui/default_screen.ui
 msgid "What the public outputs show of the current sound"
 msgstr "Ce que les sorties publiques affichent du sonore en cours"
@@ -10052,6 +10808,10 @@ msgstr ""
 "le joue"
 
 #: machincast/interface/ui/default_screen.ui
+msgid "Time left to the current stream"
+msgstr "Temps qui reste au stream en cours"
+
+#: machincast/interface/ui/default_screen.ui
 msgid "Open the card of the sound"
 msgstr "Ouvrir la fiche du sonore"
 
@@ -10072,6 +10832,7 @@ msgid "Open the card of the bank"
 msgstr "Ouvrir la fiche de la banque"
 
 #: machincast/interface/ui/default_screen.ui
+#: machincast/interface/ui/preview.ui
 msgid "Buffer"
 msgstr "Mémoire tampon"
 
@@ -10103,6 +10864,10 @@ msgid ""
 msgstr ""
 "Forme d'onde, silences et fondus du prochain sonore, tels que la diffusion "
 "le jouera"
+
+#: machincast/interface/ui/default_screen.ui
+msgid "Countdown before the start of the next stream"
+msgstr "Décompte avant le début du prochain stream"
 
 #: machincast/interface/ui/default_screen.ui
 msgid "Estimated time"
@@ -10245,8 +11010,55 @@ msgstr ""
 "; longue, il tient mieux, mais met plus de temps à démarrer et à redémarrer."
 
 #: machincast/interface/ui/feed_card.ui
-msgid "Test the stream"
-msgstr "Tester le flux"
+msgid "Authentication"
+msgstr "Authentification"
+
+#: machincast/interface/ui/feed_card.ui
+msgid "&Kind"
+msgstr "&Sorte"
+
+#: machincast/interface/ui/feed_card.ui
+msgid "Acco&unt"
+msgstr "Co&mpte"
+
+#: machincast/interface/ui/feed_card.ui
+msgid "&Header"
+msgstr "&En-tête"
+
+#: machincast/interface/ui/feed_card.ui
+msgid ""
+"The name of the HTTP header sent with each request, most often Authorization"
+msgstr ""
+"Le nom de l'en-tête HTTP envoyé avec chaque requête, Authorization le plus "
+"souvent"
+
+#: machincast/interface/ui/feed_card.ui
+msgid "Fallback addresses"
+msgstr "Adresses de secours"
+
+#: machincast/interface/ui/feed_card.ui
+msgid ""
+"Addresses tried in this order when the address of the feed gives no sound; "
+"double-click one to change it"
+msgstr ""
+"Adresses essayées dans cet ordre quand l'adresse du feed ne donne aucun son "
+"; double-cliquer sur l'une pour la changer"
+
+#: machincast/interface/ui/feed_card.ui
+msgid "Add a fallback address"
+msgstr "Ajouter une adresse de secours"
+
+#: machincast/interface/ui/feed_card.ui
+msgid "Remove the selected fallback address"
+msgstr "Retirer l'adresse de secours choisie"
+
+#: machincast/interface/ui/feed_card.ui
+msgid "Try the selected fallback address earlier"
+msgstr "Essayer plus tôt l'adresse de secours choisie"
+
+#: machincast/interface/ui/feed_card.ui
+msgid "Try the selected fallback address later"
+msgstr "Essayer plus tard l'adresse de secours choisie"
 
 #: machincast/interface/ui/feed_card.ui
 msgid "Streams that follow it"
@@ -10373,10 +11185,12 @@ msgstr ""
 "joué sans ses silences, quelle que soit sa banque"
 
 #: machincast/interface/ui/preferences.ui
+#: machincast/interface/ui/sound_card.ui
 msgid "The fade-in, at the detected start"
 msgstr "Le fade-in, au début détecté"
 
 #: machincast/interface/ui/preferences.ui
+#: machincast/interface/ui/sound_card.ui
 msgid "The fade-out, at the detected end"
 msgstr "Le fade-out, à la fin détectée"
 
@@ -10387,6 +11201,26 @@ msgid ""
 msgstr ""
 "Démonstration : un sonore de 30 s, aux silences de 3 s au début et 4 s à la "
 "fin, retirés à l'antenne, avec les crossfades par défaut saisis"
+
+#: machincast/interface/ui/preferences.ui
+msgid "Peak and crossfades"
+msgstr "Crête et crossfades"
+
+#: machincast/interface/ui/preferences.ui
+msgid "Peak &limit"
+msgstr "Seuil de &crête"
+
+#: machincast/interface/ui/preferences.ui
+msgid ""
+"Peak level above which the dynamics count as a peak, within 10 seconds of "
+"the sound's silences: a fade-in ends before the first one, a fade-out "
+"starts after the last one; 0 dB is the full scale. A sound can choose its "
+"own."
+msgstr ""
+"Niveau de crête au-delà duquel la dynamique compte comme un pic, dans les "
+"10 secondes des silences du sonore : un fade-in finit avant le premier, un "
+"fade-out commence après le dernier ; 0 dB est la pleine échelle. Un sonore "
+"peut choisir le sien."
 
 #: machincast/interface/ui/preferences.ui
 msgid "Silence detection"
@@ -10439,16 +11273,24 @@ msgstr ""
 "VU-mètre montre toujours les crêtes."
 
 #: machincast/interface/ui/preferences.ui
-msgid "Offer at launch what is missing to start"
-msgstr "Proposer au lancement ce qui manque pour démarrer"
+msgid "Countdown of the next sound"
+msgstr "Décompte du prochain sonore"
 
 #: machincast/interface/ui/preferences.ui
 msgid ""
-"Background programming, basic banks and on-air device, in a window when the "
-"interface is launched."
+"Seconds before the start of the next sound when the On air tab shows its "
+"countdown."
 msgstr ""
-"Fil musical, banques de base et périphérique de l'antenne, dans une fenêtre "
-"au lancement de l'interface."
+"Secondes avant le début du prochain sonore où l'onglet Antenne en montre le "
+"décompte."
+
+#: machincast/interface/ui/preferences.ui
+msgid "always"
+msgstr "toujours"
+
+#: machincast/interface/ui/preferences.ui
+msgid "From 1 minute to 0 seconds, by the second."
+msgstr "De 1 minute à 0 seconde, à la seconde."
 
 #: machincast/interface/ui/preferences.ui
 msgid "Tables of the cards"
@@ -10730,9 +11572,21 @@ msgstr ""
 "réglé ici."
 
 #: machincast/interface/ui/preview.ui
+msgid "Play"
+msgstr "Lecture"
+
+#: machincast/interface/ui/preview.ui
 msgctxt "preview"
 msgid "Stop"
 msgstr "Arrêt"
+
+#: machincast/interface/ui/preview.ui
+msgid "Play again from the start"
+msgstr "Relancer la lecture depuis le début"
+
+#: machincast/interface/ui/preview.ui
+msgid "↺ Restart"
+msgstr "↺ Recommencer"
 
 #: machincast/interface/ui/preview.ui
 msgid ""
@@ -10770,24 +11624,12 @@ msgid "Format"
 msgstr "Format"
 
 #: machincast/interface/ui/preview.ui
-msgid "Bitrate"
-msgstr "Débit"
-
-#: machincast/interface/ui/preview.ui
-msgid "Sampling"
-msgstr "Échantillonnage"
-
-#: machincast/interface/ui/preview.ui
-msgid "Channels"
-msgstr "Canaux"
-
-#: machincast/interface/ui/preview.ui
-msgid "Pre-decoded"
-msgstr "Pré-décodé"
-
-#: machincast/interface/ui/preview.ui
-msgid "Sound received and decoded in advance, ready to be played"
-msgstr "Son reçu et décodé d'avance, prêt à être joué"
+msgid ""
+"Sound of the stream received in advance, ready to be played: a buffer that "
+"stays full keeps the stream going on an irregular network"
+msgstr ""
+"Son du flux reçu d'avance, prêt à être joué : une mémoire tampon qui reste "
+"pleine fait tenir le flux sur un réseau irrégulier"
 
 #: machincast/interface/ui/preview.ui
 msgid "Output"
@@ -10943,6 +11785,55 @@ msgstr ""
 "préférences. 0 seconde en est un."
 
 #: machincast/interface/ui/sound_card.ui
+msgid "Own peak limit"
+msgstr "Seuil de crête propre"
+
+#: machincast/interface/ui/sound_card.ui
+msgid ""
+"Peak level above which the dynamics of this sound count as a peak, which "
+"its fades do not cover. Unticked, the service settings decide."
+msgstr ""
+"Niveau de crête au-delà duquel la dynamique de ce sonore compte comme un "
+"pic, que ses fondus ne recouvrent pas. Décoché, les paramètres du service "
+"décident."
+
+#: machincast/interface/ui/sound_card.ui
+msgid ""
+"Where the fade falls compared to the detected silence of this sound played "
+"without its silences; by default, the service settings decide"
+msgstr ""
+"Où tombe le fondu par rapport au silence détecté de ce sonore joué sans ses "
+"silences ; par défaut, les paramètres du service décident"
+
+#: machincast/interface/ui/sound_card.ui
+msgid "Own fade-in point"
+msgstr "Point propre du fade-in"
+
+#: machincast/interface/ui/sound_card.ui
+msgid ""
+"The instant, from the start of the file, around which the fade-in is placed "
+"according to its position; also set by dragging the fade-in cursor of the "
+"timeline. Unticked, it is the detected start."
+msgstr ""
+"L'instant, depuis le début du fichier, autour duquel le fade-in se place "
+"selon sa position ; se règle aussi en glissant le curseur du fade-in de la "
+"frise. Décoché, c'est le début détecté."
+
+#: machincast/interface/ui/sound_card.ui
+msgid "Own fade-out point"
+msgstr "Point propre du fade-out"
+
+#: machincast/interface/ui/sound_card.ui
+msgid ""
+"The instant, from the end of the file, around which the fade-out is placed "
+"according to its position; also set by dragging the fade-out cursor of the "
+"timeline. Unticked, it is the detected end."
+msgstr ""
+"L'instant, depuis la fin du fichier, autour duquel le fade-out se place "
+"selon sa position ; se règle aussi en glissant le curseur du fade-out de la "
+"frise. Décoché, c'est la fin détectée."
+
+#: machincast/interface/ui/sound_card.ui
 msgid "Relations"
 msgstr "Relations"
 
@@ -11043,33 +11934,59 @@ msgid "The pre-listen sound card of the interface, never the on-air one"
 msgstr ""
 "La carte son de la pré-écoute de l'interface, jamais celle de l'antenne"
 
-#: machincast/interface/ui/suggestions.ui
-msgid "Getting started"
-msgstr "Pour bien démarrer"
+#: machincast/templates/airplay.html.jinja
+#, python-brace-format
+msgid "Exported on {time}"
+msgstr "Exporté le {time}"
 
-#: machincast/interface/ui/suggestions.ui
-msgid ""
-"First choose the on-air sound card, then the pre-listen one. “Test” plays 2 "
-"seconds of test sound on the card of its line: on the on-air one, it goes "
-"on air."
-msgstr ""
-"Choisissez d'abord la carte son de l'antenne, puis celle de la pré-écoute. "
-"« Tester » joue 2 secondes de son de test sur la carte de sa ligne : sur "
-"celle de l'antenne, il part à l'antenne."
+#: machincast/templates/audit.html.jinja
+msgid "Path"
+msgstr "Chemin"
 
-#: machincast/interface/ui/suggestions.ui
-msgid ""
-"Something is missing to start the on-air output. Tick what MachinCast must "
-"create: the banks remain to be filled, from their card or by the indexing "
-"of their directories."
-msgstr ""
-"Il manque de quoi démarrer l'antenne. Cochez ce que MachinCast doit créer : "
-"les banques restent à remplir, depuis leur fiche ou par l'indexation de "
-"leurs répertoires."
+#: machincast/templates/audit.html.jinja
+msgid "Verdict"
+msgstr "Verdict"
 
-#: machincast/interface/ui/suggestions.ui
-msgid "&Do not offer at launch again"
-msgstr "&Ne plus proposer au lancement"
+#: machincast/templates/audit.html.jinja
+msgid "Problem"
+msgstr "Problème"
+
+#: machincast/templates/audit.html.jinja
+msgid "Consequence"
+msgstr "Conséquence"
+
+#: machincast/templates/audit.html.jinja
+msgid "No anomaly."
+msgstr "Aucune anomalie."
+
+#: machincast/templates/public_page.html.jinja
+#, python-brace-format
+msgid "{name}: on air"
+msgstr "{name} : à l'antenne"
+
+#: machincast/templates/public_page.html.jinja
+msgid "Previously"
+msgstr "Précédemment"
+
+#: machincast/templates/public_page.html.jinja
+#, python-brace-format
+msgid "Updated at {time}"
+msgstr "Mis à jour à {time}"
+
+#: machincast/templates/simulation.html.jinja
+msgid "Alerts and incidents"
+msgstr "Alertes et incidents"
+
+#: machincast/templates/simulation.html.jinja
+msgid "Plays"
+msgstr "Passages"
+
+#: machincast/templates/simulation.html.jinja
+#, python-brace-format
+msgid "{count} play. Nothing was written to the database."
+msgid_plural "{count} plays. Nothing was written to the database."
+msgstr[0] "{count} passage. Rien n'a été écrit en base."
+msgstr[1] "{count} passages. Rien n'a été écrit en base."
 
 #: machincast/webserver/templates/banner.html.jinja
 #: machincast/webserver/templates/validation.html.jinja
@@ -11095,6 +12012,14 @@ msgstr "Schéma OpenAPI de l'API, plugins compris"
 #: machincast/webserver/templates/forbidden.html.jinja
 msgid "This page is for the accounts that can act on the antenna."
 msgstr "Cette page est réservée aux comptes qui peuvent agir sur l'antenne."
+
+#: machincast/webserver/templates/hcalendar.html.jinja
+msgid "covered"
+msgstr "couvert"
+
+#: machincast/webserver/templates/hcalendar.html.jinja
+msgid "deleted"
+msgstr "supprimé"
 
 #: machincast/webserver/templates/live.html.jinja
 msgid "Current event"
@@ -11253,11 +12178,13 @@ msgid ""
 "               started in subprocesses included, and the summary adds the "
 "coverage report:\n"
 "               the percentage of each module, with the lines never run.\n"
-"  dev-screenshots redoes the screenshots of the on-air guide, in "
-"doc/fr/captures\n"
-"               or in DIRECTORY: the interface off screen, on a "
-"demonstration\n"
-"               written in the test database, never in the production one.\n"
+"  dev-screenshots redoes the screenshots of the on-air guide, in each of "
+"its\n"
+"               languages: doc/fr/captures and doc/en/captures, or the fr "
+"and en\n"
+"               subdirectories of DIRECTORY; the interface off screen, on a\n"
+"               demonstration written in the test database, never in the "
+"production one.\n"
 "\n"
 "Wrapper options:\n"
 "  --config FILE, --config=FILE\n"
@@ -11407,9 +12334,11 @@ msgstr ""
 "pourcentage de chaque\n"
 "               module, avec les lignes jamais exécutées.\n"
 "  dev-screenshots refait les captures d'écran du guide de l'antenne, dans "
-"doc/fr/captures\n"
-"               ou dans REPERTOIRE : l'interface hors de l'écran, sur une "
-"démonstration\n"
+"chacune\n"
+"               de ses langues : doc/fr/captures et doc/en/captures, ou les "
+"sous-répertoires\n"
+"               fr et en de REPERTOIRE ; l'interface hors de l'écran, sur "
+"une démonstration\n"
 "               écrite dans la base de test, jamais dans celle de "
 "production.\n"
 "\n"
@@ -12376,8 +13305,8 @@ msgid "No, start from scratch"
 msgstr "Non, on repart de zéro"
 
 #: install.sh
-msgid "MachinCast backups (*.dump)"
-msgstr "Sauvegardes de MachinCast (*.dump)"
+msgid "MachinCast backups (*.sql)"
+msgstr "Sauvegardes de MachinCast (*.sql)"
 
 #: install.sh
 msgid "File of the backup (Machin backup-db): "
@@ -12689,6 +13618,10 @@ msgstr "Aide : Machin --help"
 msgid "Interface: MachinCast, in the applications menu, or Machin interface"
 msgstr ""
 "Interface : MachinCast, dans le menu des applications, ou Machin interface"
+
+#: install.sh
+msgid "First steps: Machin prepare (language, name of the radio, use case)"
+msgstr "Premiers pas : Machin prepare (langue, nom de la radio, cas d'usage)"
 
 #: install.sh
 msgid "First indexing: Machin indexer, then Machin indexer --full-audit"

@@ -46,6 +46,7 @@ from machincast.interface import sessions
 from machincast.interface.calendar import day_and_month
 from machincast.interface.card import CardSection, Refusal
 from machincast.shared import grid
+from machincast.shared import week as first_day
 from machincast_alternation import queries, rotation, sharing
 from machincast_alternation.labels import (
 	MODE_LABELS,
@@ -538,16 +539,17 @@ class AlternationSection(CardSection):
 		return self.weekday
 
 	def _coming_sessions(self) -> list[tuple[date, sessions.Session | None]]:
-		"""Chacune des COMING_WEEKS semaines à venir, de son lundi, avec sa session, ou None s'il n'en a pas, comme si
+		"""Chacune des COMING_WEEKS semaines à venir, de son premier jour, lundi ou dimanche selon [grid] first_day
+		(https://github.com/dascritch/machincast/issues/762), avec sa session, ou None s'il n'en a pas, comme si
 		l'événement jouait chaque semaine : la première de ses jours."""
 		if (self.saved_event is None) or (self.saved_event.start is None):
 			return []
 		weekly = replace(self.saved_event, occurs=None)
 		today = grid.wall_hour(self.clock.now()).date()
-		monday = today - timedelta(days=today.weekday())
+		week_start = first_day.start(today)
 		found: list[tuple[date, sessions.Session | None]] = []
 		for index in range(COMING_WEEKS):
-			first = monday + timedelta(weeks=index)
+			first = week_start + timedelta(weeks=index)
 			session = None
 			for start, end in grid.sessions(weekly, first, first + timedelta(weeks=1)):
 				if (session is None) and (start.date() >= today):
@@ -574,8 +576,8 @@ class AlternationSection(CardSection):
 		if (self.chosen_recurrence() in rotation.FREQUENCIES) and (not coming):
 			self.weeks_note.setText(t("Save the event to see its coming broadcasts."))
 		self.weeks.setRowCount(len(coming))
-		for row, (monday, session) in enumerate(coming):
-			when = t("week of {day}").format(day=day_and_month(monday))
+		for row, (week_start, session) in enumerate(coming):
+			when = t("week of {day}").format(day=day_and_month(week_start))
 			if session is not None:
 				when = f"{grid.DAY_NAMES[session.start.weekday()].lower()} {date_and_hour(session.start)}"
 			for column, text in enumerate((when, self._week_state(session))):
@@ -588,7 +590,7 @@ class AlternationSection(CardSection):
 
 	def _session_at(self, row: int) -> sessions.Session | None:
 		cell = self.weeks.item(row, 0)
-		for _monday, session in self._coming_sessions():
+		for _week_start, session in self._coming_sessions():
 			if (session is not None) and (cell is not None) and (cell.data(SESSION) == session.start):
 				return session
 		return None

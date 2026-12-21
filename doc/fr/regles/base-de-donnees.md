@@ -2,6 +2,26 @@
 
 À lire avant de toucher au schéma, aux requêtes ou aux droits.
 Modèle complet : [spec.md § 3](../spec.md#3-base-de-données).
+Où le code touche la base : seulement dans les adaptateurs (`queries.py`, `queries/`, `*_postgres.py`) et les points d'entrée, derrière un port ([règles d'architecture](architecture.md#base-de-données)).
+
+## Dépôts et ports
+
+Les dépôts existants, `ScheduleRepository`, `SoundRepository` et `AirplayRepository` (`player/*_repository.py`), couvrent les besoins des tickets qui les ont créés ([#772](https://github.com/dascritch/machincast/issues/772), [#773](https://github.com/dascritch/machincast/issues/773)). Ils sont incomplets, et peuvent manquer d'une opération pour un nouveau besoin.
+Le port `PrepareRepository` (`prepare/prepare_repository.py`, [#372](https://github.com/dascritch/machincast/issues/372)) donne à Machin prepare la base de production : le plan de ce que le scénario crée, la reprise d'activité et la remise à neuf.
+
+- Un besoin qu'aucun port ne couvre autorise à étendre un port existant ou à en créer un. Il ne justifie jamais un contournement par une `connection` ou une requête directe hors d'un adaptateur.
+- **Avant de coder, on en discute avec l'auteur du ticket**, dans le ticket ou dans la PR, avant d'écrire l'adaptateur. La proposition donne le nom du port, ses opérations et leurs signatures, l'appelant qui s'en sert, et les réponses aux questions ci-dessous. Un agent fait la proposition, puis attend la réponse.
+- Les questions à se poser :
+  - **Découplage.** Le port n'expose rien de PostgreSQL : ni connexion, ni curseur, ni ligne brute, seulement des valeurs typées. Il ne contient que les opérations dont son appelant a besoin.
+  - **Cohérence.** L'opération a-t-elle sa place dans un port existant, du même domaine et du même appelant ? Elle reprend le nommage, les types de retour et la façon de signaler une absence (`None`, `Result`) des ports voisins. Un port répond au besoin d'un appelant ; il ne recopie pas une table.
+  - **SOLID.**
+    - Responsabilité unique : un port par rôle.
+    - Ouvert-fermé : un nouvel adaptateur s'ajoute sans toucher à l'appelant.
+    - Substitution : le fake et l'adaptateur PostgreSQL passent la même suite de contrat.
+    - Ségrégation des interfaces : plusieurs petits ports valent mieux qu'un gros dépôt, et un appelant ne dépend d'aucune opération qu'il n'utilise pas, comme `SequenceNames` que `ScheduleRepository` hérite.
+    - Inversion des dépendances : le port est déclaré à côté de son appelant, et l'adaptateur en dépend.
+  - **Clean Code.** Une opération porte un nom du métier (`last_play_of_banks`, `played_via_bank`) et fait une seule chose. Elle ne prend pas d'argument booléen qui change son comportement. Le SQL et la règle métier restent dans des modules séparés.
+- Une extension ou un nouveau port vient avec ses trois pièces : son adaptateur PostgreSQL, son fake dans `tests/doubles/` et sa suite de contrat dans `tests/contrat/` ([motif](../developpement/motif-port-adaptateur.md)).
 
 ## Principes
 
@@ -46,6 +66,7 @@ Toutes les requêtes d'un binaire sont dans son module de requêtes : ce que cha
 - **Diffusion** : `broadcast` n'exécute rien lui-même, comme les autres modules du binaire.
 - **Partagé** : ce que l'interface et la diffusion calculent de la même façon, sans Qt ni GStreamer (`grid`, `fades`, `no_repeat`), et ce que l'interface et l'intranet dessinent de la même façon (`side_by_side`, [#580](https://github.com/dascritch/machincast/issues/580)), est dans `src/machincast/shared/`.
 	L'interface n'importe ni `broadcast`, ni `engine`, ni `rundown` (`base.feature`).
+- **Ordonnanceur** : il lit ses données par son port `ScheduleRepository` (`src/machincast/player/schedule_repository.py`), limité à l'opération qu'il appelle. `PostgresRepository` (`schedule_postgres.py`), l'adaptateur par défaut, délègue aux fonctions existantes sans changer le SQL. Une nouvelle lecture de l'ordonnanceur passe par le port, et la suite `tests/contrat/` la vérifie sur chaque adaptateur.
 - Un nom de table ou de colonne qui entre dans une requête est une constante du code, jamais une saisie ; une valeur passe toujours en paramètre.
 
 ## Migrations
@@ -78,7 +99,7 @@ Il est appliqué deux fois :
 Règles :
 
 - Un binaire ouvre toujours sa connexion avec `machincast.database.open_connection(socket, base, Role.…)`, jamais avec `psycopg.connect` directement : sans `SET ROLE`, l'utilisateur n'a aucun droit.
-	Seules exceptions, les opérations de propriétaire de la base : les migrations (`machincast.installation`) et `Machin_maintenance-db` ([#127](https://github.com/dascritch/machincast/issues/127)), dont `VACUUM` et la vérification des rôles demandent le compte lui-même, et qui ne lisent ni n'écrivent aucune donnée des tables, sauf leurs démarrages et leurs fins au log ([#341](https://github.com/dascritch/machincast/issues/341)) ; `Machin_backup-db` et `Machin_restore-db` ([#347](https://github.com/dascritch/machincast/issues/347)), qui sauvegardent et réimportent la base entière, par `pg_dump` et `pg_restore --no-owner`, dans une base vide seulement ; et `Machin_purge` ([#268](https://github.com/dascritch/machincast/issues/268)), seul programme qui efface des lignes de `airplay` et de `log`, ce qu'aucun rôle ne peut faire.
+	Seules exceptions, les opérations de propriétaire de la base : les migrations (`machincast.installation`) et `Machin_maintenance-db` ([#127](https://github.com/dascritch/machincast/issues/127)), dont `VACUUM` et la vérification des rôles demandent le compte lui-même, et qui ne lisent ni n'écrivent aucune donnée des tables, sauf leurs démarrages et leurs fins au log ([#341](https://github.com/dascritch/machincast/issues/341)) ; `Machin_backup-db` et `Machin_restore-db` ([#347](https://github.com/dascritch/machincast/issues/347)), qui sauvegardent et réimportent la base entière, par `pg_dump` en SQL texte, que `psql` rejoue ([#922](https://github.com/dascritch/machincast/issues/922)), dans une base vide seulement ; et `Machin_purge` ([#268](https://github.com/dascritch/machincast/issues/268)), seul programme qui efface des lignes de `airplay` et de `log`, ce qu'aucun rôle ne peut faire.
 - Toute opération qui modifie la base hors des binaires de l'antenne (schéma, optimisation) est précédée d'une sauvegarde, et s'arrête si elle échoue ; une sauvegarde n'est jamais effacée par MachinCast.
 - Toute connexion se ferme explicitement, par un `with`, y compris celle d'un backend yoyo : laissée au ramasse-miettes, elle peut épuiser les connexions du serveur ([#78](https://github.com/dascritch/machincast/issues/78)).
 	Deux scénarios de `schema.feature` le vérifient pour les migrations, ramasse-miettes suspendu.

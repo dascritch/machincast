@@ -21,7 +21,7 @@ from PySide6.QtGui import QIcon, QImageReader
 from PySide6.QtWidgets import QApplication
 
 from machincast import i18n, shortcut
-from machincast.interface import zebra
+from machincast.interface import display, zebra
 
 QT_CATALOG = "qtbase"
 """La traduction de Qt, qtbase_<langue>.qm, dans le répertoire des traductions de PySide6."""
@@ -75,12 +75,14 @@ def application(name: str) -> QApplication:
 	if isinstance(existing, QApplication):
 		identify(existing)
 		zebra.install(existing)
+		display.install_counter_font()
 		return existing
 	created = QApplication([name])
 	created.setApplicationName("MachinCast")
 	identify(created)
 	translate(created)
 	zebra.install(created)
+	display.install_counter_font()
 	return created
 
 

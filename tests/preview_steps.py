@@ -6,6 +6,7 @@ audio qui ne répondent plus (test_blocked_devices.py, https://github.com/dascri
 servent.
 """
 
+import re
 import shutil
 from datetime import timedelta
 
@@ -37,6 +38,10 @@ SIGNALS = {
 	"coupable": "audiotestsrc is-live=true wave=sine volume=0.316 ! valve name=robinet",
 }
 """Les signaux de test du port de monitoring de la sortie factice."""
+
+
+STATE_TEXTS = {"stopped": "À l'arrêt", "playing": "En lecture", "paused": "En pause"}
+"""Ce que dit chaque état du lecteur de la pré-écoute : la fenêtre ne l'affiche plus, ses commandes le montrent."""
 
 
 def preview_window(interface: Context) -> PreviewWindow:
@@ -97,20 +102,31 @@ def unavailable_soon(interface: Context, qtbot: QtBot, start: str) -> None:
 @when("je lance la pré-écoute")
 def launch(interface: Context, qtbot: QtBot) -> None:
 	button = preview_window(interface).ui.playback
-	assert (button.text(), button.toolTip()) == ("⏵", "Lecture")
+	assert (button.text(), button.toolTip(), button.isVisible()) == ("Lecture", "Lecture", True)
 	qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
 
 
 @when("je mets la pré-écoute en pause")
 def pause(interface: Context, qtbot: QtBot) -> None:
-	button = preview_window(interface).ui.playback
-	qtbot.waitUntil(lambda: (button.text(), button.toolTip()) == ("⏸", "Pause"), timeout=DELAY)
+	"""« Arrêt » d'un fichier garde sa position : c'est sa pause (https://github.com/dascritch/machincast/issues/732)."""
+	button = preview_window(interface).ui.stop
+	qtbot.waitUntil(button.isVisible, timeout=DELAY)
 	qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
 
 
 @when("j'arrête la pré-écoute")
 def halt(interface: Context, qtbot: QtBot) -> None:
-	qtbot.mouseClick(preview_window(interface).ui.stop, Qt.MouseButton.LeftButton)
+	button = preview_window(interface).ui.stop
+	qtbot.waitUntil(button.isVisible, timeout=DELAY)
+	qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
+
+
+@when("je recommence la pré-écoute")
+def restart(interface: Context, qtbot: QtBot) -> None:
+	"""https://github.com/dascritch/machincast/issues/732"""
+	button = preview_window(interface).ui.restart
+	assert (button.text(), button.isVisible()) == ("↺ Recommencer", True)
+	qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
 
 
 @when("je ferme la fenêtre de pré-écoute")
@@ -148,7 +164,10 @@ def state(interface: Context, qtbot: QtBot, soon: str | None, state: str, time: 
 	def reached() -> None:
 		"""À l'expiration du délai, l'échec dit ce que montrait la fenêtre
 		(https://github.com/dascritch/machincast/issues/504)."""
-		shown = (ui.state.text(), ui.time.text(), ui.message.text())
+		player = preview_window(interface).player
+		shown = (STATE_TEXTS[player.state], ui.time.text(), ui.message.text())
+		if player.source is None:
+			shown = ("Aucun sonore", ui.time.text(), ui.message.text())
 		assert (shown[0] == state) and ((time is None) or (shown[1] == time)), shown
 
 	if soon is not None:
@@ -158,16 +177,19 @@ def state(interface: Context, qtbot: QtBot, soon: str | None, state: str, time: 
 
 @then(parsers.re(r"les commandes de la pré-écoute sont : (?P<commands>.+)"))
 def commands(interface: Context, commands: str) -> None:
+	"""Les boutons montrés, « Lecture », « Arrêt » et « Recommencer », chacun actif ou non
+	(https://github.com/dascritch/machincast/issues/732), puis la position."""
 	ui = preview_window(interface).ui
 	opened = preview_window(interface)
 	fetched_list = []
-	assert (ui.stop.text(), ui.stop.toolTip()) == ("⏹", "Arrêt")
-	for name, active in (
-		(ui.playback.toolTip().lower(), ui.playback.isEnabled()),
-		("arrêt", ui.stop.isEnabled()),
-		# La position se règle sur la frise, que seul un fichier a (https://github.com/dascritch/machincast/issues/224).
-		("position", (ui.timeline_area.isVisibleTo(opened)) and (opened.timeline.isEnabled())),
-	):
+	assert (ui.stop.text(), ui.stop.toolTip()) == ("Arrêt", "Arrêt")
+	shown = []
+	for name, button in (("lecture", ui.playback), ("arrêt", ui.stop), ("recommencer", ui.restart)):
+		if button.isVisibleTo(opened):
+			shown.append((name, button.isEnabled()))
+	# La position se règle sur la frise, que seul un fichier a (https://github.com/dascritch/machincast/issues/224).
+	shown.append(("position", (ui.timeline_area.isVisibleTo(opened)) and (opened.timeline.isEnabled())))
+	for name, active in shown:
 		button_state = "inactif"
 		if active:
 			button_state = "actif"
@@ -178,24 +200,71 @@ def commands(interface: Context, commands: str) -> None:
 	assert fetched_list == expected_list
 
 
+@then("le VU-mètre de la pré-écoute montre bientôt une crête au-dessus du VU de chaque canal")
+def peaks_shown(interface: Context, qtbot: QtBot) -> None:
+	"""https://github.com/dascritch/machincast/issues/796"""
+	vu_meter = preview_window(interface).vu_meter
+
+	def above() -> bool:
+		if (vu_meter.levels == []) or (len(vu_meter.peaks) != len(vu_meter.levels)):
+			return False
+		for level, peak in zip(vu_meter.levels, vu_meter.peaks, strict=True):
+			if (level <= vu_meter.FLOOR) or (peak <= level):
+				return False
+		return len(vu_meter.maintained) == len(vu_meter.peaks)
+
+	qtbot.waitUntil(above, timeout=DELAY)
+
+
 @when("le VU-mètre de la pré-écoute montre bientôt du son")
 @then("le VU-mètre de la pré-écoute montre bientôt du son")
 def of_sound(interface: Context, qtbot: QtBot) -> None:
 	vu_meter = preview_window(interface).vu_meter
 
 	def sound_shown() -> bool:
-		for level in vu_meter.levels:
-			if level > vu_meter.FLOOR:
-				return True
-		return False
+		return any(level > vu_meter.FLOOR for level in vu_meter.levels)
 
 	qtbot.waitUntil(sound_shown, timeout=DELAY)
 
 
 @then(parsers.parse("la pré-écoute signale bientôt « {start} »"))
-def reports_soon(interface: Context, qtbot: QtBot, start: str) -> None:
+def reports_soon(interface: Context, qtbot: QtBot, request: pytest.FixtureRequest, start: str) -> None:
+	"""« {flux direct} » : l'adresse du flux « direct » du serveur local
+	(https://github.com/dascritch/machincast/issues/803)."""
+	for name in FLUX.findall(start):
+		server = request.getfixturevalue("server")
+		start = start.replace(f"{{flux {name}}}", server.address(name))
 	message = preview_window(interface).ui.message
 	qtbot.waitUntil(lambda: message.text().startswith(start), timeout=DELAY)
+
+
+FLUX = re.compile(r"\{flux ([^}]+)\}")
+
+
+# ─── Mémoire tampon (https://github.com/dascritch/machincast/issues/803) ───
+
+
+@then(parsers.parse("la mémoire tampon de la pré-écoute est « {text} »"))
+def buffer_shown(interface: Context, text: str) -> None:
+	ui = preview_window(interface).ui
+	assert (ui.buffer.isVisibleTo(ui.buffer.window()), ui.buffer_heading.isVisibleTo(ui.buffer.window())) == (
+		True,
+		True,
+	)
+	assert ui.buffer.format() == text
+
+
+@then(parsers.parse("la mémoire tampon de la pré-écoute se remplit bientôt, sur {seconds:d} s"))
+def buffer_filling(interface: Context, qtbot: QtBot, seconds: int) -> None:
+	gauge = preview_window(interface).ui.buffer
+	qtbot.waitUntil(lambda: (gauge.value() > 0) and (gauge.format().endswith(f" sur {seconds} s")), timeout=DELAY)
+
+
+@then("la pré-écoute ne montre pas de mémoire tampon")
+def no_buffer(interface: Context) -> None:
+	ui = preview_window(interface).ui
+	assert not ui.buffer.isVisibleTo(ui.buffer.window())
+	assert not ui.buffer_heading.isVisibleTo(ui.buffer.window())
 
 
 @then(parsers.parse("la pré-écoute signale « {text} »"))

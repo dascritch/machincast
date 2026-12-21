@@ -7,11 +7,13 @@ horloge fixe ; ses incidents s'écrivent au log, au rôle de la lecture. La fen�
 
 import base64
 import dataclasses
+import hashlib
 import json
 import re
 import shutil
 import socket
 import subprocess
+import threading
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
@@ -20,9 +22,10 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
+import machincast_push
 import psycopg
 import pytest
-from machincast_push import antenna, implant, model, rendering, sending
+from machincast_push import antenna, charsets, implant, model, rendering, sending
 from machincast_push.antenna import Antenna, Item, Show
 from machincast_push.model import Destination, Document, Publication
 from machincast_push.pushing import FAILED, Incidents, Pusher, incident_message
@@ -92,6 +95,8 @@ class Context:
 	directory: Path | None = None
 	implanted: implant.Implant | None = None
 	rendered: Rendered | None = None
+	rendered_document: Document = field(default_factory=lambda: Document(filename=""))
+	finished: threading.Event = field(default_factory=threading.Event)
 
 
 @pytest.fixture
@@ -134,6 +139,7 @@ def pusher(context: Context) -> Pusher:
 			clock=context.clock,
 			incidents=Incidents(_write_incident),
 			grid=lambda connection, days: antenna.grid_shows(connection, context.clock.now(), days),
+			weeks=lambda connection, days: antenna.week_shows(connection, context.clock.now(), days),
 			settle=0.0,
 		)
 	return context.pusher
@@ -434,6 +440,86 @@ def announced(context: Context) -> None:
 	pusher(context).push()
 
 
+# ─── Destination modifiée sans redémarrage (https://github.com/dascritch/machincast/issues/788) ───
+
+
+@given(parsers.parse("la destination « {name} », en HTTP, à l'adresse « {path} », {count:d} tentatives"))
+def http_destination_attempts(context: Context, receiver: Receiver, name: str, path: str, count: int) -> None:
+	url = receiver.address(path.removeprefix("/"))
+	destination = Destination(name, url=url, attempts=count, delay=0.0)
+	_save(context, model.DESTINATIONS, name, model.destination_public(destination), {})
+
+
+@when(parsers.parse("la destination « {name} » passe à l'adresse « {path} »"))
+def moved_destination(context: Context, receiver: Receiver, name: str, path: str) -> None:
+	http_destination(context, receiver, name, path)
+
+
+def _titled(name: str) -> Antenna:
+	return Antenna(now=NOW, titles={0: Item(name)})
+
+
+def _while_waiting(context: Context, action: Callable[[], None]) -> None:
+	"""L'attente avant la deuxième tentative d'un envoi fait d'abord l'action, une seule fois ; context.finished
+	s'arme quand la file de la destination a fini cet envoi."""
+	done: list[bool] = []
+
+	def wait(_delay: float) -> bool:
+		if done == []:
+			done.append(True)
+			action()
+		return False
+
+	found = pusher(context)
+	found.wait = wait
+	queued = found.deliver_queued
+
+	def deliver_queued(destination: Destination, publication: str, documents: tuple[Rendered, ...]) -> sending.Outcome:
+		try:
+			return queued(destination, publication, documents)
+		finally:
+			context.finished.set()
+
+	found.deliver_queued = deliver_queued  # type: ignore[method-assign]
+
+
+@given(
+	parsers.parse(
+		"pendant l'attente d'une deuxième tentative, la destination « {name} » passera à l'adresse « {path} »"
+	)
+)
+def moved_while_waiting(context: Context, receiver: Receiver, name: str, path: str) -> None:
+	_while_waiting(context, lambda: http_destination(context, receiver, name, path))
+
+
+@given(parsers.parse("pendant l'attente d'une deuxième tentative, la destination « {name} » sera supprimée"))
+def deleted_while_waiting(context: Context, name: str) -> None:
+	def delete() -> None:
+		with _interface() as connection, connection.transaction():
+			parameters.delete(connection, model.DESTINATIONS, name)
+
+	_while_waiting(context, delete)
+
+
+@given(
+	parsers.parse(
+		"pendant l'attente d'une deuxième tentative, Machin player annoncera les titres « {first} » et « {second} »"
+	)
+)
+def announced_while_waiting(context: Context, first: str, second: str) -> None:
+	def announce() -> None:
+		for name in (first, second):
+			context.antenna = _titled(name)
+			pusher(context).push()
+
+	_while_waiting(context, announce)
+
+
+@then("la file de la destination a fini son envoi")
+def finished_sending(context: Context) -> None:
+	assert context.finished.wait(PATIENCE)
+
+
 def _bodies(receiver: Receiver, path: str) -> list[bytes]:
 	found = []
 	for request in receiver.all():
@@ -636,6 +722,21 @@ def sets_destination(context: Context, datatable: list[list[str]]) -> None:
 			found.setText(value)
 
 
+@then(parsers.parse("le bouton « Enregistrer » de la destination est {state}"))
+def destination_save_state(context: Context, state: str) -> None:
+	assert window(context).destinations.save_button.isEnabled() == (state == "disponible")
+
+
+@then(parsers.parse("le bouton « Enregistrer » de la publication est {state}"))
+def publication_save_state(context: Context, state: str) -> None:
+	assert window(context).publications.save_button.isEnabled() == (state == "disponible")
+
+
+@when(parsers.parse("je choisis le document « {filename} » de la publication"))
+def chooses_document(context: Context, filename: str) -> None:
+	window(context).publications.choose_document(filename)
+
+
 @when("j'enregistre la destination")
 def saves_destination(context: Context) -> None:
 	window(context).destinations.save()
@@ -680,6 +781,25 @@ def sets_document(context: Context, label: str, value: str) -> None:
 @then(parsers.parse("le document montre les champs « {fields} »"))
 def document_fields(context: Context, fields: str) -> None:
 	assert _shown_fields(window(context).publications.form, "Nom du fichier", "Template") == fields
+
+
+@then(
+	parsers.parse(
+		"le document « {filename} » de la publication « {name} » est en base, en « {encoding} », échappé « {escaping} »"
+	)
+)
+def document_saved(context: Context, filename: str, name: str, encoding: str, escaping: str) -> None:
+	documents = _stored(context, model.PUBLICATIONS, name).public["documents"]
+	found = next(document for document in documents if document["filename"] == filename)
+	assert (found["encoding"], found["escaping"]) == (encoding, escaping)
+
+
+@then(parsers.parse("le document montre l'échappement « {escaping} » et l'encodage « {encoding} »"))
+def document_escaping(context: Context, escaping: str, encoding: str) -> None:
+	form = window(context).publications.form
+	shown_escaping, shown_encoding = _field(form, "Échappement"), _field(form, "Encodage")
+	assert isinstance(shown_escaping, QComboBox) and isinstance(shown_encoding, QComboBox)
+	assert (shown_escaping.currentText(), shown_encoding.currentText()) == (escaping, encoding)
 
 
 @then(
@@ -878,17 +998,25 @@ def script_keys(context: Context) -> None:
 
 @given(
 	parsers.re(
-		r"la destination « (?P<name>[^»]+) » envoyée par un implant PHP, servi par PHP"
+		r"la destination « (?P<name>[^»]+) » envoyée par un implant PHP(?P<old> de la version 1)?, servi par PHP"
 		r"(?P<directory>, à l'adresse de son répertoire)?$"
 	)
 )
 def served_implant(
-	context: Context, php_servers: list[subprocess.Popen[bytes]], tmp_path: Path, name: str, directory: str | None
+	context: Context,
+	php_servers: list[subprocess.Popen[bytes]],
+	tmp_path: Path,
+	name: str,
+	directory: str | None,
+	old: str | None,
 ) -> None:
 	context.implanted = implant.new_implant()
 	context.directory = tmp_path / "site"
 	context.directory.mkdir()
-	(context.directory / context.implanted.name).write_text(implant.script(context.implanted), encoding="utf-8")
+	text = implant.script(context.implanted)
+	if old is not None:
+		text = _first_version(text)
+	(context.directory / context.implanted.name).write_text(text, encoding="utf-8")
 	address = _serve(php_servers, context.directory)
 	secrets = {model.PRIVATE_KEY: context.implanted.private_key, model.IMPLANT_TOKEN: context.implanted.token}
 	context.destination = Destination(
@@ -902,6 +1030,95 @@ def served_implant(
 		secrets=secrets,
 	)
 	_save(context, model.DESTINATIONS, name, model.destination_public(context.destination), secrets)
+
+
+def _first_version(text: str) -> str:
+	"""Le script tel que l'écrivait le plugin avant https://github.com/dascritch/machincast/issues/781 : sans version, ni
+	l'en-tête qui la donne."""
+	kept = []
+	for line in text.splitlines(keepends=True):
+		if "MACHINCAST_IMPLANT_VERSION" not in line:
+			kept.append(line)
+	return "".join(kept)
+
+
+@given(
+	parsers.parse(
+		"la destination « {name} » envoyée par un implant PHP, généré avant que l'implant ne donne sa version"
+	)
+)
+def legacy_implant(context: Context, name: str) -> None:
+	"""Enregistrée sans la version de son implant (https://github.com/dascritch/machincast/issues/781)."""
+	generated = implant.new_implant()
+	secrets = {model.PRIVATE_KEY: generated.private_key, model.IMPLANT_TOKEN: generated.token}
+	destination = Destination(
+		name=name,
+		transport=model.IMPLANT,
+		url=f"https://exemple.test/{generated.name}",
+		implant=generated.name,
+		public_key=generated.public_key,
+		secrets=secrets,
+	)
+	public = model.destination_public(destination)
+	del public["implant_version"]
+	_save(context, model.DESTINATIONS, name, public, secrets)
+
+
+@then(parsers.parse("le plugin signale « {text} » dans le menu « Plugins »"))
+def plugin_notice(context: Context, text: str) -> None:
+	assert machincast_push.notice(_interface) == text
+
+
+@then("le plugin ne signale rien dans le menu « Plugins »")
+def no_plugin_notice(context: Context) -> None:
+	assert machincast_push.notice(_interface) == ""
+
+
+@then(parsers.parse("la fenêtre dit « {text} »"))
+def window_says(context: Context, text: str) -> None:
+	assert text in window(context).destinations.implant_note.text()
+
+
+@then(parsers.parse("le bouton « {text} » est proposé"))
+def button_offered(context: Context, text: str) -> None:
+	button = window(context).destinations.implant_button
+	assert (button.text(), button.isEnabled()) == (text, True)
+
+
+@then(parsers.parse("la destination « {name} » est en base, avec un implant de la version {version:d}"))
+def implant_version_saved(context: Context, name: str, version: int) -> None:
+	assert _stored(context, model.DESTINATIONS, name).public["implant_version"] == version
+
+
+@then(parsers.parse("le script embarque sa version, {version:d}"))
+def script_version(context: Context, version: int) -> None:
+	assert f"const MACHINCAST_IMPLANT_VERSION = {version};" in _script(context).read_text(encoding="utf-8")
+
+
+@then("le modèle du script de l'implant a l'empreinte SHA-256 de sa version :")
+def script_digest(datatable: list[list[str]]) -> None:
+	"""Un script changé sans changer de version ne serait pas signalé à remplacer : sa version, ce qui la justifie et
+	l'empreinte de son modèle vont ensemble (https://github.com/dascritch/machincast/issues/781)."""
+	digests = {}
+	for version, digest in datatable[1:]:
+		digests[int(version)] = digest
+	assert max(digests) == implant.VERSION
+	assert implant.VERSION in implant.CHANGES
+	assert hashlib.sha256(implant.PHP.encode("utf-8")).hexdigest() == digests[implant.VERSION], (
+		"le modèle du script a changé : augmenter implant.VERSION, le justifier dans implant.CHANGES, noter l'empreinte"
+	)
+
+
+@then(parsers.parse("l'implant répond {code:d}, et donne sa version, {version:d}"))
+def implant_gives_version(context: Context, code: int, version: int) -> None:
+	assert context.outcome is not None
+	assert (context.outcome.status, context.outcome.implant_version) == (code, version), context.outcome
+
+
+@then(parsers.parse("l'implant répond {code:d}, sans donner sa version"))
+def implant_hides_version(context: Context, code: int) -> None:
+	assert context.outcome is not None
+	assert (context.outcome.status, context.outcome.implant_version) == (code, None), context.outcome
 
 
 @then(parsers.parse("le répertoire de l'implant contient bientôt « {filename} » : « {content} »"))
@@ -1121,10 +1338,7 @@ def implant_trial(context: Context, filename: str) -> None:
 @then(parsers.parse("le serveur a reçu « {path} », le document d'essai"))
 def received_trial(receiver: Receiver, path: str) -> None:
 	def arrived() -> bool:
-		for body in _bodies(receiver, path):
-			if json.loads(body)["machincast"] == "test":
-				return True
-		return False
+		return any(json.loads(body)["machincast"] == "test" for body in _bodies(receiver, path))
 
 	eventually(arrived, f"{path} : {_bodies(receiver, path)}")
 
@@ -1187,6 +1401,34 @@ def grid(context: Context, datatable: list[list[str]]) -> None:
 def document_rendered(context: Context, filename: str, content_type: str, docstring: str) -> None:
 	document = Document(filename, docstring, content_type=content_type)
 	context.rendered = rendering.render_document(document, context.antenna)
+
+
+@when(parsers.parse("le template est rendu avec l'échappement « {mode} » :"))
+def rendered_escaped(context: Context, mode: str, docstring: str) -> None:
+	escaping = {"aucun": model.NO_ESCAPING, "minimal": model.MINIMAL_ESCAPING, "étendu": model.EXTENDED_ESCAPING}[mode]
+	try:
+		context.document = rendering.render(docstring, context.antenna, escaping=escaping)
+	except rendering.RenderingError as error:
+		context.error = error
+
+
+@when(parsers.parse("le document « {filename} » de type « {content_type} », en {encoding}, est rendu :"))
+def document_encoded(context: Context, filename: str, content_type: str, encoding: str, docstring: str) -> None:
+	document = Document(filename, docstring, content_type=content_type, encoding=encoding)
+	context.rendered = rendering.render_document(document, context.antenna)
+	context.rendered_document = document
+
+
+@then(parsers.parse("le contenu du document rendu est {octets}"))
+def rendered_bytes(context: Context, octets: str) -> None:
+	assert context.rendered is not None
+	assert context.rendered.content.hex() == octets
+
+
+@then(parsers.parse("le document rendu se relit « {text} »"))
+def rendered_reread(context: Context, text: str) -> None:
+	assert context.rendered is not None
+	assert charsets.decode(context.rendered.content, context.rendered_document.encoding) == text
 
 
 @then("le document rendu a ses lignes finies par CRLF, et aucune de plus de 75 octets")
@@ -1271,6 +1513,18 @@ def locally_written_parts(name: str, filename: str, datatable: list[list[str]]) 
 	text = path.read_text(encoding="utf-8")
 	for (part,) in datatable[1:]:
 		assert part.strip() in text, part
+
+
+@then(parsers.parse("« {filename} » de « {name} » contient {count:d} fois « {text} »"))
+def text_count(filename: str, name: str, count: int, text: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/761"""
+	assert (_local(name) / filename).read_text(encoding="utf-8").count(text) == count
+
+
+@then(parsers.parse("« {filename} » de « {name} » ne contient pas « {text} »"))
+def without_text(filename: str, name: str, text: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/760"""
+	assert text not in (_local(name) / filename).read_text(encoding="utf-8")
 
 
 @then(parsers.parse("« {filename} » de « {name} » n'a pas de script"))
@@ -1363,6 +1617,27 @@ def giving_metadata(name: str, value: str) -> None:
 			row = connection.execute("SELECT internal_name FROM events WHERE id = %s", (event,)).fetchone()
 		if (row is not None) and (str(row[0]) == name):
 			return {"podcast": value}
+		return {}
+
+	plugins.active().points.subscribe("metadata", EVENT_METADATA, answer)
+
+
+@given(parsers.parse("un plugin qui donne le champ de métadonnées « {field} » :"))
+def giving_field(field: str, datatable: list[list[str]]) -> None:
+	"""Le plugin des métadonnées, imité : la valeur du champ de chaque événement, par son nom interne
+	(https://github.com/dascritch/machincast/issues/761)."""
+	values = {}
+	for name, value in datatable[1:]:
+		values[name] = value
+
+	def answer(data: Any) -> dict[str, str]:
+		event = data.get("event")
+		if event is None:
+			return {field: ""}
+		with _player() as connection:
+			row = connection.execute("SELECT internal_name FROM events WHERE id = %s", (event,)).fetchone()
+		if (row is not None) and (str(row[0]) in values):
+			return {field: values[str(row[0])]}
 		return {}
 
 	plugins.active().points.subscribe("metadata", EVENT_METADATA, answer)

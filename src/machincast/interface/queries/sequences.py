@@ -31,15 +31,6 @@ def events_calling(connection: Connection, sequence: int) -> list[TupleRow]:
 	).fetchall()
 
 
-def name_taken(connection: Connection, name: str, identifier: int | None) -> bool:
-	"""Une autre séquence, non supprimée, porte ce nom interne."""
-	taken = connection.execute(
-		"SELECT 1 FROM sequences WHERE internal_name = %s AND id IS DISTINCT FROM %s AND deleted_at IS NULL",
-		(name, identifier),
-	).fetchone()
-	return taken is not None
-
-
 def insert(connection: Connection, values: tuple[object, ...]) -> int:
 	created = connection.execute(
 		"INSERT INTO sequences (internal_name, public_name, hide_metadata) VALUES (%s, %s, %s) RETURNING id",

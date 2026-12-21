@@ -44,10 +44,7 @@ def measure(source: SourceFile) -> list[FunctionComplexity]:
 
 
 def _is_empty(function: Function) -> bool:
-	for statement in function.body:
-		if not _is_placeholder(statement):
-			return False
-	return True
+	return all(_is_placeholder(statement) for statement in function.body)
 
 
 def _is_placeholder(statement: ast.stmt) -> bool:

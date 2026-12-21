@@ -138,12 +138,20 @@ class Loaded:
 	"""Le binaire qui les a chargés."""
 	refused: dict[str, list[str]] = field(default_factory=dict)
 	live: Live = field(default_factory=Live)
+	virtual_outputs: list[str] = field(default_factory=list)
+	"""Les plugins chargés qui font quelque chose de l'antenne sans carte son : l'entrée « Sortie virtuelle » de
+	l'antenne est alors permise (https://github.com/dascritch/machincast/issues/822)."""
 
 	def names(self) -> list[str]:
 		names = []
 		for plugin in self.plugins:
 			names.append(plugin.name)
 		return names
+
+	def enabled(self, name: str) -> bool:
+		"""Le plugin est-il chargé dans ce binaire ? Pour un plugin virtuel : la fonction du cœur est-elle offerte
+		(https://github.com/dascritch/machincast/issues/374) ?"""
+		return name in self.names()
 
 
 _active = Loaded()
@@ -152,6 +160,13 @@ _active = Loaded()
 def active() -> Loaded:
 	"""Les plugins du binaire, chargés par load ; aucun avant."""
 	return _active
+
+
+def virtual_outputs(configuration: Configuration) -> list[str]:
+	"""Les plugins activés dont le manifest déclare virtual_output, même non chargés : l'installation du service les
+	lit hors d'un binaire (https://github.com/dascritch/machincast/issues/822)."""
+	manifests = _all_manifests(configuration)
+	return [name for name in configuration.plugins.enabled if (name in manifests) and (manifests[name].virtual_output)]
 
 
 def directory(configuration: Configuration) -> Path:
@@ -263,18 +278,28 @@ def install_script(found: Found) -> Path:
 	return found.directory / "install.sh"
 
 
-def pending_migrations(configuration: Configuration, found: Found) -> list[str]:
+def pending_migrations(configuration: Configuration, found: Found, executable: str = "Machin_interface") -> list[str]:
 	"""Les migrations du plugin pas encore appliquées à la base de production : ses tables, que MachinCast crée à son
-	installation (https://github.com/dascritch/machincast/issues/586). Lève psycopg.Error."""
+	installation (https://github.com/dascritch/machincast/issues/586). Lues sous le rôle du binaire, le seul droit du
+	compte du service de diffusion ou du serveur intranet (https://github.com/dascritch/machincast/issues/759), jamais
+	par yoyo, qui demanderait ceux du propriétaire de la base. Lève psycopg.Error."""
 	from machincast.plugins import schema
 
-	if schema.files(found.directory) == []:
+	wanted = schema.identifiers(found.directory)
+	if wanted == []:
 		return []
 	settings = configuration.database
-	return schema.pending(database.url_yoyo(settings.socket, settings.production), found.directory)
+	role = ROLES.get(executable, database.Role.INTERFACE)
+	with database.open_connection(settings.socket, settings.production, role) as connection:
+		applied = queries.applied_migrations(connection, wanted)
+	pending = []
+	for identifier in wanted:
+		if identifier not in applied:
+			pending.append(identifier)
+	return pending
 
 
-def _uninstalled(configuration: Configuration, found: Found, *, installing: bool) -> list[str]:
+def _uninstalled(configuration: Configuration, found: Found, executable: str, *, installing: bool) -> list[str]:
 	"""Ses migrations fautives (schema.problems) ; ses tables pas encore créées, sauf pour l'onglet « Plugins », qui
 	l'installe à sa validation (installing)."""
 	from machincast.plugins import schema
@@ -284,7 +309,7 @@ def _uninstalled(configuration: Configuration, found: Found, *, installing: bool
 	if faults != []:
 		return faults
 	try:
-		pending = pending_migrations(configuration, found)
+		pending = pending_migrations(configuration, found, executable)
 	except psycopg.Error as error:
 		return [_("its tables cannot be checked: {error}").format(error=error)]
 	if (pending == []) or (installing):
@@ -311,7 +336,7 @@ def availability(
 	if found.manifest is None:
 		return [str(found.problem)]
 	reasons = _requirements(found.manifest, manifests, frozenset(configuration.plugins.enabled))
-	reasons += _uninstalled(configuration, found, installing=installing)
+	reasons += _uninstalled(configuration, found, executable, installing=installing)
 	reasons += _missing_tables(configuration, executable, found, found.manifest.requires.tables)
 	if reasons != []:
 		return reasons
@@ -361,6 +386,8 @@ def _ordered(manifests: dict[str, Manifest]) -> tuple[list[str], list[str]]:
 
 def _register(found: Found, manifest: Manifest, context: Context, points: Points) -> Plugin:
 	"""Importe le paquet du plugin, depuis son src/, et appelle son register."""
+	if manifest.virtual:
+		return Plugin(manifest, found.directory, context, points)
 	source = found.directory / "src"
 	if str(source) not in sys.path:
 		sys.path.insert(0, str(source))
@@ -474,4 +501,6 @@ def _load_one(
 		return
 	versions[found.name] = str(manifest.version)
 	loaded.plugins.append(plugin)
+	if manifest.virtual_output:
+		loaded.virtual_outputs.append(found.name)
 	log.info(_("plugin “{name}” {version} loaded").format(name=found.name, version=manifest.version))

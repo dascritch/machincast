@@ -26,7 +26,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from machincast import __version__, i18n
-from machincast.i18n import _, counted, pgettext
+from machincast.i18n import _, counted, documented, pgettext
 
 log = logging.getLogger(__name__)
 
@@ -40,8 +40,9 @@ SECTION = re.compile(r"^## (?P<version>\S+) — (?P<date>\d{4}-\d{2}-\d{2})[ \t]
 """Le titre d'une section des nouveautés : « ## 0.9.0 — 2026-10-28 »."""
 
 DROP_IN_LINE = "https://github.com/dascritch/machincast"
-DOCUMENTATION = "doc/fr/utilisateur/README.md"
-"""Le guide de l'antenne, dans le dépôt (https://github.com/dascritch/machincast/issues/128)."""
+DOCUMENTATION = f"doc/{documented()}/utilisateur/README.md"
+"""Le guide de l'antenne, dans le dépôt (https://github.com/dascritch/machincast/issues/128), dans la langue de la
+session (https://github.com/dascritch/machincast/issues/769)."""
 
 GIT_DELAY = 5
 """Secondes laissées à git pour répondre."""

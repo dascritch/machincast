@@ -17,6 +17,8 @@ pour une nouvelle séquence. Enregistrement, annulation et fermeture : machincas
   ne figure encore dans aucun événement.
 """
 
+from typing import assert_never
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QListWidgetItem, QWidget
 
@@ -24,12 +26,16 @@ from machincast import blank_cards
 from machincast.clock import Clock
 from machincast.conformation import conform
 from machincast.i18n import _
-from machincast.interface import preferences
+from machincast.interface import preferences, public_title
 from machincast.interface.card import Card, Connection, Refusal, rank_of
 from machincast.interface.items import Buttons, ItemList
 from machincast.interface.lists import EMPTY_SEQUENCE
 from machincast.interface.queries import sequences as queries
+from machincast.interface.sequence_name import NameGate
 from machincast.interface.ui.sequence_card import Ui_SequenceCard
+from machincast.player.schedule_postgres import PostgresRepository
+from machincast.shared.result import Err, Ok
+from machincast.shared.sequence_rules import FIELD, NameProblem, NameRefusal
 
 HIDINGS: tuple[tuple[bool | None, str], ...] = (
 	(None, _("According to the bank or the sound")),
@@ -53,6 +59,7 @@ class SequenceCard(Card):
 		super().__init__(connection, identifier, clock, parent)
 		self.ui = Ui_SequenceCard()
 		self.ui.setupUi(self)
+		public_title.conceal(self.ui.form, self.ui.public_name, self.ui.hiding)
 		self.plug(self.ui.save, self.ui.cancel, self.ui.delete, self.ui.message, self.ui.duplicate)
 		for _value, text in HIDINGS:
 			self.ui.hiding.addItem(text)
@@ -106,11 +113,7 @@ class SequenceCard(Card):
 		self._warn()
 
 	def _write(self) -> int:
-		name = conform(self.ui.internal_name.text())
-		if name == "":
-			raise Refusal(_("The internal name is required."), self.ui.internal_name)
-		if queries.name_taken(self.connection, name, self.identifier):
-			raise Refusal(_("Another sequence is already called “{name}”.").format(name=name), self.ui.internal_name)
+		name = self._checked_name()
 		values = (
 			name,
 			(conform(self.ui.public_name.text())) or (None),
@@ -123,6 +126,26 @@ class SequenceCard(Card):
 			queries.update(self.connection, identifier, values)
 		self.items.write(identifier)
 		return identifier
+
+	def _checked_name(self) -> str:
+		"""Le nom interne, accepté par la règle du nom (machincast.shared.sequence_rules) ; sinon le refus, traduit."""
+		gate = NameGate(PostgresRepository(self.connection), self)
+		match gate.check(self.ui.internal_name.text(), self.identifier):
+			case Ok(value=name):
+				return name
+			case Err(error=refusal):
+				raise self._refusal(refusal)
+
+	def _refusal(self, refusal: NameRefusal) -> Refusal:
+		"""Le refus du service, avec son message traduit et le champ de la fiche qu'il désigne."""
+		field = {FIELD: self.ui.internal_name}[refusal.field]
+		match refusal.reason:
+			case NameProblem.REQUIRED:
+				return Refusal(_("The internal name is required."), field)
+			case NameProblem.TAKEN:
+				return Refusal(_("Another sequence is already called “{name}”.").format(name=refusal.name), field)
+			case unreachable:
+				assert_never(unreachable)
 
 	def _warn(self) -> None:
 		"""Une séquence vide, ou une banque « ne pas répéter » appelée juste après elle-même : cet appel sera sauté."""

@@ -1,0 +1,6 @@
+<table class="grille">
+	<thead><tr><th>Jour</th><th>Début</th><th>Fin</th><th>Émission</th></tr></thead>
+	<tbody>
+{% for show in grid() %}		<tr{% if show.colour %} style="background-color: {{ show.colour }}; color: {{ show.text_colour }}"{% endif %}><td>{{ show.start | date }}</td><td>{{ show.start | hour }}</td><td>{{ show.end | hour }}</td><td>{{ show.name | xml }}{% if show.rerun %} (rediffusion du {{ show.rerun | short_date }}){% endif %}</td></tr>
+{% endfor %}	</tbody>
+</table>

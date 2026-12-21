@@ -11,15 +11,14 @@ L'heure vient de HORLOGE, que les scénarios fixent. Rien n'est écrit dans la t
 """
 
 import csv
-import html
 import logging
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from machincast import created_files
+from machincast import created_files, templating
 from machincast.clock import Clock, SystemClock
-from machincast.i18n import _, current
+from machincast.i18n import _
 
 log = logging.getLogger(__name__)
 
@@ -64,47 +63,13 @@ def write(anomalies: list[Anomaly], report: str, start: datetime, directory: Pat
 
 
 def page(anomalies: list[Anomaly], report: str, start: datetime) -> str:
-	"""La page HTML du document d'audit : le rapport, et le tableau des anomalies de l'indexation commencée à cet instant."""
-
-	def cell(text: str) -> str:
-		return f"<td>{html.escape(text)}</td>"
-
-	anomaly_list = []
+	"""La page HTML du document d'audit : le rapport, et le tableau des anomalies de l'indexation commencée à cet
+	instant ; du gabarit audit.html.jinja (https://github.com/dascritch/machincast/issues/736)."""
+	rows = []
 	for anomaly in anomalies:
-		anomaly_list.append(
-			"\t\t\t<tr>"
-			+ cell(anomaly.path)
-			+ cell(anomaly.verdict)
-			+ cell(anomaly.problem)
-			+ cell(anomaly.consequence)
-			+ "</tr>"
-		)
-	rows = "\n".join(anomaly_list)
-	content = _(
-		"\t<table>\n\t\t<thead><tr><th>Path</th><th>Verdict</th><th>Problem</th><th>Consequence</th></tr></thead>\n\t\t<tbody>\n{rows}\n\t\t</tbody>\n\t</table>"
-	).format(rows=rows)
-	if anomalies == []:
-		content = _("\t<p>No anomaly.</p>")
+		rows.append((anomaly.path, anomaly.verdict, anomaly.problem, anomaly.consequence))
 	title = _("Indexing audit of {date}").format(date=_date(start))
-	return f"""<!DOCTYPE html>
-<html lang="{current()}">
-<head>
-	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>{html.escape(title)}</title>
-	<style>
-		body {{ font-family: system-ui, sans-serif; margin: 1rem; }}
-		table {{ border-collapse: collapse; }}
-		th, td {{ border-bottom: 1px solid #ccc; padding: 0.2rem 0.6rem; text-align: left; }}
-	</style>
-</head>
-<body>
-	<h1>{html.escape(title)}</h1>
-	<p>{html.escape(report)}</p>
-{content}
-</body>
-</html>
-"""
+	return templating.DOCUMENTS.render("audit.html.jinja", title=title, report=report, rows=rows)
 
 
 def produce(anomalies: list[Anomaly], report: str, start: datetime) -> None:

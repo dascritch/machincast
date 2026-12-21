@@ -2,16 +2,21 @@
 
 Les réglages sont la section [plugins.loudness_normalization] de machincast.toml :
 
-- target : la sonie visée, en LUFS, −23 par défaut (EBU R128) ;
+- mode : « loudness », par défaut, vers une sonie visée, ou « peak », le « maximum de dynamique »
+  (https://github.com/dascritch/machincast/issues/677) : sans sonie visée, la crête de chaque sonore est portée au
+  plafond, le plus fort possible sans compresser sa dynamique ;
+- target : la sonie visée, en LUFS, −23 par défaut (EBU R128) ; sans effet en « peak » ;
 - ceiling : le plafond de crête, en dBFS, −1 par défaut : la crête d'un sonore, gain compris, ne le dépasse jamais.
 
 Une banque peut avoir sa propre cible, ou son propre plafond, rangés dans sa colonne properties, sous la clé du plugin :
-ils remplacent ceux du plugin pour les sonores qu'elle fournit (overridden).
+ils remplacent ceux du plugin pour les sonores qu'elle fournit (overridden) ; une banque qui a sa propre cible la
+garde, même au « maximum de dynamique ».
 
 Le gain d'un sonore est le gain automatique, la cible moins sa sonie intégrée mesurée par l'audit complet
-(https://github.com/dascritch/machincast/issues/642), plus son ajustement manuel, rangé dans sa colonne properties ;
-il est borné pour que sa crête mesurée, gain compris, reste sous le plafond. Sans sonie mesurée, seul l'ajustement
-manuel compte ; sans crête mesurée, rien ne le borne.
+(https://github.com/dascritch/machincast/issues/642), ou, sans cible, le plafond moins sa crête mesurée, plus son
+ajustement manuel, rangé dans sa colonne properties ; il est borné pour que sa crête mesurée, gain compris, reste
+sous le plafond. Sans la mesure qu'il lui faut, seul l'ajustement manuel compte ; sans crête mesurée, rien ne le
+borne.
 """
 
 import math
@@ -30,11 +35,16 @@ LOWEST_CEILING = -12.0
 HIGHEST_CEILING = 0.0
 MANUAL = 20.0
 """L'ajustement manuel le plus fort, en dB, dans un sens ou dans l'autre."""
+LOUDNESS, PEAK = "loudness", "peak"
+"""Les modes : vers une sonie visée, ou la crête portée au plafond (https://github.com/dascritch/machincast/issues/677)."""
+EBU_TARGET = -23.0
+"""La sonie visée de la recommandation UER/EBU R128."""
 
 
 @dataclass(frozen=True)
 class Settings:
-	target: float = -23.0
+	target: float | None = EBU_TARGET
+	"""La sonie visée ; None au « maximum de dynamique » : la crête de chaque sonore est portée au plafond."""
 	ceiling: float = -1.0
 
 
@@ -61,16 +71,26 @@ def _number(value: object) -> float | None:
 def read_settings(section: dict[str, Any]) -> Settings | str:
 	"""Les réglages de la section du plugin, ou pourquoi ils sont refusés."""
 	defaults = Settings()
+	mode = section.get("mode", LOUDNESS)
+	if mode not in (LOUDNESS, PEAK):
+		return t("mode is “loudness” or “peak”")
+	ceiling = _number(section.get("ceiling", defaults.ceiling))
+	if mode == PEAK:
+		if (ceiling is None) or (ceiling < LOWEST_CEILING) or (ceiling > HIGHEST_CEILING):
+			return t("ceiling is a peak in dBFS, from -12 to 0")
+		return Settings(None, ceiling)
 	target = _number(section.get("target", defaults.target))
 	if (target is None) or (target < LOWEST_TARGET) or (target > HIGHEST_TARGET):
 		return t("target is a loudness in LUFS, from -40 to -5")
-	ceiling = _number(section.get("ceiling", defaults.ceiling))
 	if (ceiling is None) or (ceiling < LOWEST_CEILING) or (ceiling > HIGHEST_CEILING):
 		return t("ceiling is a peak in dBFS, from -12 to 0")
 	return Settings(target, ceiling)
 
 
 def as_section(settings: Settings) -> dict[str, Any]:
+	"""La section du plugin : la sonie visée et le plafond, ou, au « maximum de dynamique », le mode et le plafond."""
+	if settings.target is None:
+		return {"mode": PEAK, "ceiling": settings.ceiling}
 	return {"target": settings.target, "ceiling": settings.ceiling}
 
 
@@ -91,7 +111,12 @@ def manual(properties: dict[str, Any]) -> float:
 
 
 def automatic(settings: Settings, measured: Measure) -> float:
-	"""Le gain qui porte la sonie mesurée à la cible ; 0 sans sonie mesurée."""
+	"""Le gain qui porte la sonie mesurée à la cible, ou, sans cible, la crête mesurée au plafond ; 0 sans la mesure
+	qu'il lui faut."""
+	if settings.target is None:
+		if measured.peak is None:
+			return 0.0
+		return settings.ceiling - measured.peak
 	if measured.integrated is None:
 		return 0.0
 	return settings.target - measured.integrated

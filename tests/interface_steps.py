@@ -13,7 +13,7 @@ import dataclasses
 import re
 import shutil
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
@@ -46,19 +46,34 @@ from PySide6.QtWidgets import (
 from pytest_bdd import given, parsers, then, when
 from pytestqt.qtbot import QtBot
 
+from machincast import plugins
 from machincast.clock import FixedClock
-from machincast.configuration import RETENTION, AudioOutput, Crossfades, DeadAirSettings, Interface, Intranet, load
+from machincast.configuration import (
+	RETENTION,
+	AudioOutput,
+	Crossfades,
+	DeadAirSettings,
+	Intranet,
+	Plugins,
+	load,
+)
 from machincast.database import Role, open_connection
 from machincast.interface import dialogs, indexer, version
 from machincast.interface.card import DELETE, REPORTED, Card
 from machincast.interface.dialogs import Closing, Removal
 from machincast.interface.lists import ANOMALY_COLUMN, IDENTIFIER, List
 from machincast.interface.preferences import Settings
-from machincast.interface.suggestions import Response, Shortfalls
 from machincast.interface.window import MainWindow
 from machincast.service import ABSENT, ServiceState
+from tests import adjusted_preferences
 from tests.categories import SCENARIO
-from tests.database_fixtures import blank_cards_of, close_checked, configuration_test, sample_database_parameters
+from tests.database_fixtures import (
+	SECRETS_KEY,
+	blank_cards_of,
+	close_checked,
+	configuration_test,
+	sample_database_parameters,
+)
 from tests.menu_entries import find_entry
 from tests.sounds import SOUND_FILES
 
@@ -85,6 +100,8 @@ class Context:
 	greyed: list[bool] = field(default_factory=list)
 	"""Si la fiche était grisée à chaque écriture en base (https://github.com/dascritch/machincast/issues/382)."""
 	clock: FixedClock | None = None
+	backups: Path = field(default_factory=Path)
+	"""Le répertoire des sauvegardes que le scénario impose, hors du dossier personnel."""
 	window: MainWindow | None = None
 	connection: Connection | None = None
 	requests: list[tuple[str, int]] = field(default_factory=list)
@@ -113,6 +130,18 @@ class Context:
 	action: bool = True
 	"""Réponse à la confirmation d'une action sur une sélection : True pour la faire
 	(https://github.com/dascritch/machincast/issues/114)."""
+	feed_plugin: bool = True
+	"""Le plugin virtuel « feed » est activé (https://github.com/dascritch/machincast/issues/374) : la plupart des
+	scénarios du cœur ouvrent l'onglet Feeds ; ceux du plugin, dans plugins/feed/tests, le désactivent."""
+	api_plugin: bool = True
+	"""Le plugin virtuel « api » est activé (https://github.com/dascritch/machincast/issues/374) ; ceux du plugin, dans
+	plugins/api/tests, le désactivent."""
+	public_title_plugin: bool = True
+	"""Le plugin virtuel « public_title » est activé (https://github.com/dascritch/machincast/issues/374) ; ceux du
+	plugin, dans plugins/public_title/tests, le désactivent."""
+	simulation_plugin: bool = True
+	"""Le plugin virtuel « simulation » est activé (https://github.com/dascritch/machincast/issues/374) ; ceux du plugin,
+	dans plugins/simulation/tests, le désactivent."""
 	offered_banks: list[list[int] | None] = field(default_factory=list)
 	"""Banques que chaque choix de banques a proposées ; None : toutes."""
 	audio: dict[str, object] = field(default_factory=dict)
@@ -197,13 +226,9 @@ class Context:
 	(https://github.com/dascritch/machincast/issues/273)."""
 	day_choice: list[tuple[str, date]] = field(default_factory=list)
 	"""Le texte et le premier jour possible de chaque choix d'un jour."""
-	active_suggestions: bool = False
-	"""Les scénarios n'ont pas de suggestions au lancement, sauf ceux qui les activent
-	(https://github.com/dascritch/machincast/issues/119) : sans elles, le fil musical est recréé comme avant."""
-	response_to_suggestions: Callable[[Shortfalls], Response] = lambda _gaps: Response(create=False)
-	"""Ce que donnera la fenêtre des suggestions, d'après ce qu'elle propose : « Plus tard » par défaut."""
-	done_suggestions: list[Shortfalls] = field(default_factory=list)
-	"""Ce que la fenêtre des suggestions a proposé, à chaque lancement."""
+	secrets_key: str | None = SECRETS_KEY
+	"""La clé parameters.key que reçoit la fenêtre : l'authentification des feeds
+	(https://github.com/dascritch/machincast/issues/804) ; None : sans clé."""
 	response_duration: float = 0.0
 	"""Temps qu'a pris la dernière action mesurée, en secondes (https://github.com/dascritch/machincast/issues/194)."""
 	readings: int = 0
@@ -212,6 +237,9 @@ class Context:
 	adjusted_clipping: bool | None = None
 	"""Le voyant « Saturation » que donnera la fenêtre des préférences ; None : inchangé
 	(https://github.com/dascritch/machincast/issues/191)."""
+	adjusted_countdown: tuple[int | None] | None = None
+	"""Le décompte du prochain sonore que donnent les préférences ; None : inchangé
+	(https://github.com/dascritch/machincast/issues/793)."""
 	shown_clippings: list[bool] = field(default_factory=list)
 	"""Le voyant « Saturation » montré par la fenêtre des préférences, à chaque ouverture."""
 	adjusted_icon: tuple[Path | None] | None = None
@@ -364,6 +392,9 @@ def _replace_choices(interface: Context) -> None:
 	monkeypatch.setattr(dialogs, "show_version", show_version)
 	monkeypatch.setattr(dialogs, "show_news", lambda _parent, news: interface.shown_news.append(news))
 	monkeypatch.setattr(
+		dialogs, "inform", lambda _parent, title, text: interface.questions.append(f"information : {title} : {text}")
+	)
+	monkeypatch.setattr(
 		dialogs, "warn_not_started", lambda _parent, text, journal: interface.not_started.append((text, journal))
 	)
 
@@ -394,60 +425,11 @@ def _replace_choices(interface: Context) -> None:
 		interface.shown_table_rows.append(shown_list.table_rows)
 		interface.shown_clippings.append(shown_list.clipping)
 		interface.shown_icons.append(shown_list.icon)
-		if (
-			(interface.adjusted_preferences is None)
-			and (interface.audio_settings is None)
-			and (interface.rule_threshold is None)
-			and (interface.rule_dead_air is None)
-			and (interface.adjusted_retention is None)
-			and (interface.adjusted_daily is None)
-			and (interface.adjusted_backups is None)
-			and (interface.adjusted_notes is None)
-			and (interface.adjusted_table_rows is None)
-			and (interface.adjusted_clipping is None)
-			and (interface.adjusted_icon is None)
-			and (interface.adjusted_intranet is None)
-		):
+		if adjusted_preferences.nothing_adjusted(interface):
 			return None
-		on_air, preview, output = (interface.audio_settings) or ((shown_list.on_air, shown_list.preview, None))
-		threshold = shown_list.silence_threshold
-		if interface.rule_threshold is not None:
-			threshold = interface.rule_threshold
-		clipping = shown_list.clipping
-		if interface.adjusted_clipping is not None:
-			clipping = interface.adjusted_clipping
-		icon = shown_list.icon
-		if interface.adjusted_icon is not None:
-			icon = interface.adjusted_icon[0]
-		retention = shown_list.retention
-		if interface.adjusted_retention is not None:
-			retention = interface.adjusted_retention
-		return Settings(
-			(interface.adjusted_preferences) or (shown_list.crossfades),
-			on_air,
-			preview,
-			threshold,
-			clipping,
-			shown_list.suggestions,
-			icon,
-			retention,
-			(interface.rule_dead_air) or (shown_list.dead_air),
-			output,
-			(interface.adjusted_table_rows) or (shown_list.table_rows),
-			(interface.adjusted_daily) or (shown_list.daily),
-			(interface.adjusted_backups) or (shown_list.backup_directory),
-			*((interface.adjusted_notes) or ((shown_list.notes, shown_list.team_link))),
-			(interface.adjusted_intranet) or (shown_list.intranet),
-			shown_list.plugins,
-		)
+		return adjusted_preferences.adjusted_settings(interface, shown_list)
 
 	monkeypatch.setattr(dialogs, "set_preferences", preferences)
-
-	def suggest(_parent: QWidget, gaps: Shortfalls, _service: ServiceState = ABSENT) -> Response:
-		interface.done_suggestions.append(gaps)
-		return interface.response_to_suggestions(gaps)
-
-	monkeypatch.setattr(dialogs, "suggest", suggest)
 
 
 def configuration_file(interface: Context) -> Path:
@@ -519,8 +501,9 @@ def type_(qtbot: QtBot, field: QLineEdit, text: str) -> None:
 			field.insert(letter)
 
 
-def open_in(qtbot: QtBot, table: QAbstractItemView, name: str) -> None:
-	"""Double-clic sur la ligne d'une table dont une cellule est le nom."""
+def open_in(qtbot: QtBot, table: QAbstractItemView, name: str, only_column: int | None = None) -> None:
+	"""Double-clic sur la ligne d'une table dont une cellule est le nom ; `only_column` limite la recherche à une
+	colonne, quand une autre en répète le texte, comme le nom public de l'airplay."""
 	model = table.model()
 	columns = 1
 	if not isinstance(table, QListView):
@@ -529,7 +512,7 @@ def open_in(qtbot: QtBot, table: QAbstractItemView, name: str) -> None:
 	found: QModelIndex | None = None
 	for row in range(model.rowCount()):
 		for column in range(columns):
-			if model.index(row, column).data() == name:
+			if (model.index(row, column).data() == name) and (only_column in (None, column)):
 				found = model.index(row, column)
 	assert found is not None, f"aucune ligne « {name} »"
 	table.scrollTo(found)
@@ -879,6 +862,16 @@ def events(empty_database: Connection, datatable: list[list[str]]) -> None:
 		)
 
 
+@given("la grille a un événement borné")
+def bounded_event(empty_database: Connection) -> None:
+	"""Un événement avec un début et une fin : l'onglet Calendrier existe dès l'ouverture de la fenêtre
+	(https://github.com/dascritch/machincast/issues/882)."""
+	empty_database.execute(
+		"INSERT INTO events (internal_name, priority, starts_at, ends_at) VALUES ('Grille de test', 'show', %s, %s)",
+		(date_or_none("2030-01-01 07:00"), date_or_none("2030-01-01 08:00")),
+	)
+
+
 HISTORY_CATEGORIES = {
 	"du sonore": "le sonore",
 	"de la banque": "la banque",
@@ -961,9 +954,22 @@ def open_window(interface: Context, qtbot: QtBot, with_configuration: bool = Tru
 		interface_settings = load(path).interface
 		audio = load(path).audio
 		station = load(path).metadata.public_text
-	if not interface.active_suggestions:
-		interface_settings = dataclasses.replace((interface_settings) or (Interface()), suggestions=False)
 	audio = dataclasses.replace(audio, **interface.audio)  # type: ignore[arg-type]
+	for name, active in (
+		("feed", interface.feed_plugin),
+		("api", interface.api_plugin),
+		("simulation", interface.simulation_plugin),
+		("public_title", interface.public_title_plugin),
+	):
+		if active:
+			# Dans les plugins déjà chargés du scénario, sans les remplacer.
+			plugins.load_late(
+				dataclasses.replace(
+					configuration_test(), plugins=Plugins(enabled=(name,), directory=None, settings={})
+				),
+				"Machin_interface",
+				name,
+			)
 	interface.window = MainWindow(
 		interface.connection,
 		interface.directory / "lecture.sock",
@@ -977,6 +983,7 @@ def open_window(interface: Context, qtbot: QtBot, with_configuration: bool = Tru
 		dead_air=dead_air,
 		station=station,
 		blank_cards=blank_cards_of(path),
+		secrets_key=interface.secrets_key,
 	)
 	interface.window.requested_detail.connect(
 		lambda category, number: interface.requests.append((SCENARIO.get(category, category), number))

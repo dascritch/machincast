@@ -8,13 +8,15 @@ https://github.com/dascritch/machincast/issues/348).
   diffusion, l'indexation et l'interface : chaque binaire ne charge ses plugins qu'à son démarrage.
 - Le menu « Plugins » de la fenêtre principale (fill_menu) : une entrée par plugin activé, qui ouvre sa fenêtre
   (PluginWindow), son nom, sa version, sa description et les réglages qu'il apporte, au point d'extension
-  « interface.plugin_window ».
+  « interface.plugin_window ». À chaque ouverture du menu, un plugin y signale ce qui demande d'agir dans sa fenêtre, au
+  point « interface.plugin_notice » : un court texte, après son nom, avec l'icône d'avertissement
+  (https://github.com/dascritch/machincast/issues/781).
 """
 
 import re
 import sys
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import psycopg
@@ -23,12 +25,12 @@ from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import (
 	QCheckBox,
 	QDialog,
-	QDialogButtonBox,
 	QFrame,
 	QHBoxLayout,
 	QLabel,
 	QMenu,
 	QScrollArea,
+	QStyle,
 	QToolButton,
 	QVBoxLayout,
 	QWidget,
@@ -40,6 +42,8 @@ from machincast.i18n import _
 from machincast.plugins.manifest import Manifest
 
 WINDOW_POINT = "interface.plugin_window"
+NOTICE_POINT = "interface.plugin_notice"
+"""Ce qu'un plugin signale sur son entrée du menu « Plugins » (https://github.com/dascritch/machincast/issues/781)."""
 WINDOW_WIDTH = 70
 """La largeur la plus petite de la fenêtre d'un plugin, en caractères : sa description et ses réglages s'y lisent sans
 se tasser (https://github.com/dascritch/machincast/issues/43)."""
@@ -84,6 +88,12 @@ def _executable(manifest: Manifest) -> str:
 def offered(configuration: Configuration) -> list[Offered]:
 	"""Les plugins du répertoire, puis ceux de [plugins] enabled qui n'y sont pas, pour qu'ils se désactivent."""
 	found_list = plugins.discover(plugins.directory(configuration))
+	# Un plugin qui en demande un autre n'est pas gêné par lui : le cocher coche aussi celui qu'il demande
+	# (https://github.com/dascritch/machincast/issues/374).
+	everything = replace(
+		configuration,
+		plugins=replace(configuration.plugins, enabled=tuple(found.name for found in found_list)),
+	)
 	manifests: dict[str, Manifest] = {}
 	for found in found_list:
 		if found.manifest is not None:
@@ -92,7 +102,7 @@ def offered(configuration: Configuration) -> list[Offered]:
 	names = []
 	for found in found_list:
 		names.append(found.name)
-		offered_list.append(_offered(found, manifests, configuration))
+		offered_list.append(_offered(found, manifests, everything))
 	for name in configuration.plugins.enabled:
 		if name not in names:
 			offered_list.append(Offered(name, name, "", "", (ABSENT,)))
@@ -224,6 +234,7 @@ class PluginsPage(QWidget):
 		self.entries: list[PluginEntry] = []
 		for plugin in self.offered_list:
 			entry = PluginEntry(plugin, enabled=plugin.name in self.initial, parent=inside)
+			entry.changed.connect(lambda entry=entry: self._follow(entry))
 			entry.changed.connect(self._changed)
 			entries.addWidget(entry)
 			self.entries.append(entry)
@@ -251,9 +262,28 @@ class PluginsPage(QWidget):
 				kept.append(name)
 		return tuple(kept)
 
+	def _follow(self, changed: PluginEntry) -> None:
+		"""Cocher un plugin coche ceux qu'il demande ; en décocher un décoche ceux qui le demandent
+		(https://github.com/dascritch/machincast/issues/374)."""
+		targets = _requires(changed.plugin)
+		if not changed.checked():
+			targets = tuple(
+				entry.plugin.name for entry in self.entries if changed.plugin.name in _requires(entry.plugin)
+			)
+		for entry in self.entries:
+			if (entry.box is not None) and (entry.plugin.name in targets):
+				entry.box.setChecked(changed.checked())
+
 	def _changed(self) -> None:
 		"""L'avertissement de la relance, dès que la liste diffère de celle du fichier."""
 		self.restart.setVisible(self.enabled() != self.initial)
+
+
+def _requires(plugin: Offered) -> tuple[str, ...]:
+	"""Les plugins que celui-ci demande."""
+	if plugin.manifest is None:
+		return ()
+	return tuple(plugin.manifest.requires.plugins)
 
 
 def _heading(plugin: Offered) -> list[str]:
@@ -285,7 +315,9 @@ def _state(plugin: Offered) -> str:
 
 
 class PluginWindow(QDialog):
-	"""La fenêtre d'un plugin activé : son nom, sa version, sa description, et les réglages qu'il apporte."""
+	"""La fenêtre d'un plugin activé : son nom, sa version, sa description, et les réglages qu'il apporte. Sans bouton
+	« Fermer » : la croix et Échap la ferment, et un plugin qui enregistre la ferme à la fin de son enregistrement
+	(https://github.com/dascritch/machincast/issues/959)."""
 
 	def __init__(
 		self, plugin: Offered, parent: QWidget | None = None, configuration: Configuration | None = None
@@ -315,9 +347,6 @@ class PluginWindow(QDialog):
 			none = QLabel(NO_SETTINGS, self)
 			none.setObjectName("no_settings")
 			layout.addWidget(none)
-		buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
-		buttons.rejected.connect(self.reject)
-		layout.addWidget(buttons)
 
 	def _not_loaded(self, layout: QVBoxLayout) -> None:
 		"""Pourquoi le plugin n'est pas chargé dans l'interface, une raison par ligne."""
@@ -331,9 +360,19 @@ class PluginWindow(QDialog):
 		layout.addWidget(label)
 
 
+def notice(name: str) -> str:
+	"""Ce que ce plugin signale sur son entrée du menu « Plugins », ses textes joints ; vide s'il n'a rien à signaler
+	(https://github.com/dascritch/machincast/issues/781)."""
+	texts = []
+	for answer in plugins.active().points.collect_from(name, NOTICE_POINT):
+		if (isinstance(answer, str)) and (answer.strip() != ""):
+			texts.append(answer.strip())
+	return " ; ".join(texts)
+
+
 def fill_menu(menu: QMenu, configuration: Configuration, open_window: Callable[[Offered], None]) -> None:
-	"""Le menu « Plugins » : une entrée par plugin activé, dans l'ordre de [plugins] enabled ; sans plugin activé, une
-	entrée grisée le dit."""
+	"""Le menu « Plugins » : une entrée par plugin activé, dans l'ordre de [plugins] enabled, avec ce qu'il signale ;
+	sans plugin activé, une entrée grisée le dit. L'entrée porte le nom du plugin dans ses données."""
 	menu.clear()
 	found: dict[str, Offered] = {}
 	for each in plugins.discover(plugins.directory(configuration)):
@@ -344,6 +383,12 @@ def fill_menu(menu: QMenu, configuration: Configuration, open_window: Callable[[
 		if (plugin is None) or (plugin.manifest is None):
 			plugin = Offered(name, name, "", "", (ABSENT,))
 		action = menu.addAction(plugin.label + "…")
+		action.setData(name)
+		signalled = notice(name)
+		if signalled != "":
+			action.setText(f"{plugin.label}… — {signalled}")
+			action.setIcon(menu.style().standardIcon(QStyle.StandardPixmap.SP_MessageBoxWarning))
+			action.setToolTip(signalled)
 		action.triggered.connect(lambda _ticked=False, chosen=plugin: open_window(chosen))
 		entries += 1
 	if entries == 0:

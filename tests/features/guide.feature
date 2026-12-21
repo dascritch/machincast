@@ -20,7 +20,7 @@ Fonctionnalité: Documentation par public
 		Et INSTALL.fr.md contient un lien vers doc/fr/administration/README.md
 		Et README.md contient un lien vers doc/en/utilisateur/README.md
 		Et README.md contient un lien vers doc/en/administration/README.md
-		Et README.md contient un lien vers doc/fr/developpement/README.md
+		Et README.md contient un lien vers doc/en/developpement/README.md
 		Et INSTALL.md contient un lien vers doc/en/administration/README.md
 
 	Scénario: L'ancien guide d'utilisation renvoie à chaque public

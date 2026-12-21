@@ -32,6 +32,11 @@ Fonctionnalité: Raccourcis des onglets
 		Et la séquence « Quatre », sans nom public, avec rien
 		Et la séquence « Cinq », sans nom public, avec rien
 		Et la séquence « Six », sans nom public, avec rien
+		Et la grille a un événement borné
+		Et les sonores :
+			| artist | title | type | state  | duration | location          |
+			|        | Spot  | file | active | 30       | /srv/pubs/spot.flac |
+		Et la banque « Pubs », aléatoire, sans nom public, avec « Spot »
 
 	Scénario: Maj+F1 ramène à l'onglet Antenne, Maj+F2 au calendrier, Maj+F6 aux incidents
 		Les onglets « Sonores » et « Feeds » ne s'ouvrent qu'à la demande
@@ -145,8 +150,28 @@ Fonctionnalité: Raccourcis des onglets
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche de la séquence « Un »
 		Et je saisis le nom interne « Un bis »
-		Et je réponds « Annuler » à la question de fermeture
+		Et je réponds « Continuer l'édition » à la question de fermeture
 		Et j'appuie sur « Ctrl+W »
+		Alors la question de fermeture a nommé « Séquence : Un »
+		Et l'onglet ouvert est « Séquence : Un »
+
+	Scénario: Le clic du milieu sur le label d'un onglet le ferme, comme son bouton de fermeture
+		Le ticket : https://github.com/dascritch/machincast/issues/854. Un onglet fixe reste ouvert, une fiche modifiée demande quoi faire de ses modifications.
+
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la séquence « Un »
+		Et je clique du milieu sur le label de l'onglet « Séquence : Un »
+		Alors aucune question n'a été posée
+		Et la fenêtre a les onglets « Antenne », « Calendrier », « Événements », « Séquences », « Banques », « Incidents »
+		Quand je clique du milieu sur le label de l'onglet « Séquences »
+		Alors la fenêtre a les onglets « Antenne », « Calendrier », « Événements », « Séquences », « Banques », « Incidents »
+
+	Scénario: Le clic du milieu sur le label d'une fiche modifiée demande quoi faire de ses modifications
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la séquence « Un »
+		Et je saisis le nom interne « Un bis »
+		Et je réponds « Continuer l'édition » à la question de fermeture
+		Et je clique du milieu sur le label de l'onglet « Séquence : Un »
 		Alors la question de fermeture a nommé « Séquence : Un »
 		Et l'onglet ouvert est « Séquence : Un »
 
@@ -266,7 +291,7 @@ Fonctionnalité: Raccourcis des onglets
 		Et j'ouvre la fiche de la séquence « Un »
 		Et je tiens la touche Ctrl
 		Alors les raccourcis en surimpression comptent « Ctrl+S · Ctrl+Return » sur « Enregistrer »
-		Et les raccourcis en surimpression comptent « Ctrl+Esc » sur « Annuler »
+		Et les raccourcis en surimpression comptent « Ctrl+Esc » sur « Annuler les modifications »
 		Et les raccourcis en surimpression comptent « Ctrl+F » pour « Rechercher… »
 		Et les raccourcis en surimpression ne comptent aucun raccourci d'Alt
 		Quand je relâche la touche Ctrl
@@ -275,7 +300,7 @@ Fonctionnalité: Raccourcis des onglets
 	Scénario: Alt tenue montre les raccourcis d'Alt, pas ceux de Ctrl
 		Quand la fenêtre de l'interface s'ouvre
 		Et je tiens la touche Alt
-		Alors les raccourcis en surimpression comptent « Alt+Q » pour « Quitter »
+		Alors les raccourcis en surimpression comptent « Alt+P » pour « Moniteur de l'antenne »
 		Et les raccourcis en surimpression ne comptent aucun raccourci de Ctrl
 
 	Scénario: Une autre touche pressée avant la fin de l'attente ne montre rien

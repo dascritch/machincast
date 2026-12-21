@@ -13,11 +13,12 @@ from datetime import time, timedelta
 from pathlib import Path
 from typing import Any, Literal, cast
 
-from machincast import blank_cards, service
+from machincast import blank_cards, i18n, service
 from machincast.blank_cards import BlankCards
 from machincast.database import SHORT_TEXT_LENGTH
 from machincast.i18n import _
 from machincast.protection import is_sound_file
+from machincast.shared import week
 from machincast.shared.fades import DEFAULT_ENTRY, DEFAULT_OUTPUT, POSITIONS, Position
 
 log = logging.getLogger(__name__)
@@ -178,6 +179,10 @@ def default_state_socket() -> Path:
 Granularity = Literal["second", "tenth"]
 GRANULARITIES: tuple[Granularity, ...] = ("second", "tenth")
 CROSSFADES_MAXIMUM = timedelta(seconds=10)
+PEAK_LIMIT = -10.0
+"""Crête, en dBFS, au-delà de laquelle un sonore n'a pas de crossfade dans la zone où il fond
+(https://github.com/dascritch/machincast/issues/823)."""
+MINIMUM_PEAK_LIMIT = -100.0
 """Le crossfade le plus long que l'interface propose, sans réglage : 10 s
 (https://github.com/dascritch/machincast/issues/223)."""
 
@@ -199,6 +204,9 @@ class Crossfades:
 	(https://github.com/dascritch/machincast/issues/234)."""
 	output: Position = DEFAULT_OUTPUT
 	"""Où le fade-out se place par rapport à sa fin détectée, de même."""
+	peak_limit: float = PEAK_LIMIT
+	"""Crête, en dBFS, au-delà de laquelle un sonore n'a pas de crossfade dans la zone où il fond, que ni sa fiche ni sa
+	banque ne règlent (https://github.com/dascritch/machincast/issues/823)."""
 
 
 SILENCE_THRESHOLD = -40.0
@@ -240,6 +248,15 @@ class DeadAirSettings:
 TABLE_ROWS = 1000
 """Les lignes qu'un tableau de fiche charge d'un coup, par défaut ; la suite se charge en descendant (https://github.com/dascritch/machincast/issues/383)."""
 MINIMUM_TABLE_ROWS = 100
+WAVEFORM_CACHE = 200
+"""Mo que le cache disque des formes d'onde peut prendre au plus, par défaut ; 0 : pas de cache
+(https://github.com/dascritch/machincast/issues/945)."""
+NEXT_COUNTDOWN = 10
+"""Secondes avant le début du prochain sonore où l'onglet Antenne en montre le décompte, par défaut
+(https://github.com/dascritch/machincast/issues/793)."""
+MAXIMUM_NEXT_COUNTDOWN = 60
+ALWAYS = "always"
+"""interface.next_countdown : le décompte du prochain sonore, toujours montré."""
 
 
 @dataclass(frozen=True)
@@ -248,9 +265,6 @@ class Interface:
 
 	clipping: bool = True
 	"""Le voyant « Saturation » de la colonne Antenne, dans l'onglet du même nom est affiché."""
-	suggestions: bool = True
-	"""Au lancement, l'interface propose de créer ce qui manque pour démarrer
-	(https://github.com/dascritch/machincast/issues/119)."""
 	icon: Path | None = None
 	"""L'image choisie pour icône de l'application, ses fenêtres et ses raccourcis ; None : celle de MachinCast
 	(https://github.com/dascritch/machincast/issues/111)."""
@@ -261,6 +275,43 @@ class Interface:
 	https://github.com/dascritch/machincast/issues/451)."""
 	team_link: str | None = None
 	"""L'adresse web de l'équipe, qu'ouvre Aide → « Lien de l'équipe… » ; None : aucune."""
+	next_countdown: int | None = NEXT_COUNTDOWN
+	"""Secondes avant le début du prochain sonore où l'onglet Antenne en montre le décompte, de 0 à 60 ; None : toujours
+	(https://github.com/dascritch/machincast/issues/793)."""
+	waveform_cache: int = WAVEFORM_CACHE
+	"""Mo que le cache disque des formes d'onde prend au plus ; 0 : pas de cache
+	(https://github.com/dascritch/machincast/issues/945)."""
+
+
+DAY_STARTS = week.DAY_STARTS
+
+
+@dataclass(frozen=True)
+class Grid:
+	"""La grille, section [grid] : le premier jour de la semaine, celui de la locale du poste (« system »), le lundi
+	(« monday ») ou le dimanche (« sunday ») (machincast.shared.week, https://github.com/dascritch/machincast/issues/762),
+	et l'heure où commence un jour du calendrier affiché, dans l'interface et l'intranet
+	(https://github.com/dascritch/machincast/issues/756, https://github.com/dascritch/machincast/issues/787)."""
+
+	first_day: str = week.SYSTEM
+	day_start: int = 0
+	"""0, 2, 4 ou 6 (DAY_STARTS) : un jour du calendrier va de cette heure à la même heure le lendemain. Un réglage
+	d'affichage seulement : la grille et la diffusion n'en dépendent pas."""
+
+
+SYSTEM_LANGUAGE = "system"
+"""La langue d'un service qui suit celle de sa session (https://github.com/dascritch/machincast/issues/855)."""
+SERVICE_LANGUAGES = (SYSTEM_LANGUAGE, *i18n.LANGUAGES)
+"""Les valeurs de service.language : celle de la session, puis chaque langue de MachinCast."""
+
+
+@dataclass(frozen=True)
+class Service:
+	"""Les services, section [service] : la langue de Machin player et de Machin webserver, pour leurs messages, les
+	pages de l'intranet et les textes des plugins qu'ils envoient (https://github.com/dascritch/machincast/issues/855).
+	La session de leurs comptes peut avoir été installée dans une autre langue que celle de la radio."""
+
+	language: str = SYSTEM_LANGUAGE
 
 
 DAILY = time(10, 0)
@@ -391,6 +442,10 @@ class Configuration:
 	dead_air: DeadAirSettings = field(default_factory=DeadAirSettings)
 	interface: Interface = field(default_factory=Interface)
 	schedule: Schedule = field(default_factory=Schedule)
+	grid: Grid = field(default_factory=Grid)
+	"""La grille, section [grid] : le premier jour de la semaine (https://github.com/dascritch/machincast/issues/762)."""
+	service: Service = field(default_factory=Service)
+	"""Les services, section [service] : leur langue (https://github.com/dascritch/machincast/issues/855)."""
 	backup: Backup = field(default_factory=Backup)
 	intranet: Intranet = field(default_factory=Intranet)
 	plugins: Plugins = field(default_factory=Plugins)
@@ -408,11 +463,17 @@ KEYS: dict[str, frozenset[str]] = {
 	"outputs": frozenset({"csv", "pls", "html"}),
 	"metadata": frozenset({"hide", "public_text"}),
 	"player": frozenset({"state_socket", "intranet_socket"}),
-	"crossfades": frozenset({"granularity", "maximum", "start", "end", "fade_in_position", "fade_out_position"}),
+	"crossfades": frozenset(
+		{"granularity", "maximum", "start", "end", "fade_in_position", "fade_out_position", "peak_limit"}
+	),
 	"silences": frozenset({"threshold"}),
 	"dead_air": frozenset({"duration", "threshold", "fallback"}),
-	"interface": frozenset({"clipping", "suggestions", "icon", "table_rows", "notes", "team_link"}),
+	"interface": frozenset(
+		{"clipping", "suggestions", "icon", "table_rows", "notes", "team_link", "next_countdown", "waveform_cache"}
+	),
 	"schedule": frozenset({"daily"}),
+	"grid": frozenset({"first_day", "day_start"}),
+	"service": frozenset({"language"}),
 	"backup": frozenset({"directory"}),
 	"intranet": frozenset(
 		{"enabled", "address", "port", "validation", "session", "certificate", "key", "first_login", "second_factor"}
@@ -589,15 +650,40 @@ class _Player:
 			)
 		return parsed
 
+	def countdown(self, section: str, key: str) -> int | None:
+		"""Des secondes, de 0 à MAXIMUM_NEXT_COUNTDOWN, ou « always » : None ; NEXT_COUNTDOWN sans la clé
+		(https://github.com/dascritch/machincast/issues/793)."""
+		value = self.document.get(section, {}).get(key, NEXT_COUNTDOWN)
+		if value == ALWAYS:
+			return None
+		if (isinstance(value, bool)) or (not isinstance(value, int)) or (value < 0) or (value > MAXIMUM_NEXT_COUNTDOWN):
+			raise self.error(
+				_(
+					"key {section}.{key}: “{value}” is neither a number of seconds from 0 to {maximum}, nor “{always}”"
+				).format(section=section, key=key, value=value, maximum=MAXIMUM_NEXT_COUNTDOWN, always=ALWAYS)
+			)
+		return value
+
+	def megabytes(self, section: str, key: str, default: int) -> int:
+		"""Un nombre entier de Mo, 0 au moins ; default sans la clé (https://github.com/dascritch/machincast/issues/945)."""
+		return self._whole(
+			section, key, default, 0, _("key {section}.{key}: “{value}” is not a whole number of MB, 0 at least")
+		)
+
 	def rows(self, section: str, key: str, default: int) -> int:
 		"""Un nombre entier de lignes, MINIMUM_TABLE_ROWS au moins ; defaut sans la clé."""
+		return self._whole(
+			section,
+			key,
+			default,
+			MINIMUM_TABLE_ROWS,
+			_("key {section}.{key}: “{value}” is not a whole number of rows, at least {minimum}"),
+		)
+
+	def _whole(self, section: str, key: str, default: int, minimum: int, message: str) -> int:
 		value = self.document.get(section, {}).get(key, default)
-		if (isinstance(value, bool)) or (not isinstance(value, int)) or (value < MINIMUM_TABLE_ROWS):
-			raise self.error(
-				_("key {section}.{key}: “{value}” is not a whole number of rows, at least {minimum}").format(
-					section=section, key=key, value=value, minimum=MINIMUM_TABLE_ROWS
-				)
-			)
+		if (isinstance(value, bool)) or (not isinstance(value, int)) or (value < minimum):
+			raise self.error(message.format(section=section, key=key, value=value, minimum=minimum))
 		return value
 
 	def optional_count(self, section: str, key: str) -> float | None:
@@ -685,7 +771,65 @@ class _Player:
 					)
 				)
 			positions.append(position)
-		return Crossfades(durations[0], durations[1], maximum, granularity, positions[0], positions[1])
+		return Crossfades(
+			start=durations[0],
+			end=durations[1],
+			maximum=maximum,
+			granularity=granularity,
+			entry=positions[0],
+			output=positions[1],
+			peak_limit=self._peak_limit(),
+		)
+
+	def _peak_limit(self) -> float:
+		"""crossfades.peak_limit, facultative : de −100 dB à 0 dB, compris (https://github.com/dascritch/machincast/issues/823)."""
+		limit = self.optional_count("crossfades", "peak_limit")
+		if limit is None:
+			return PEAK_LIMIT
+		if not (MINIMUM_PEAK_LIMIT <= limit <= 0):
+			raise self.error(
+				_(
+					"key crossfades.peak_limit: a number of dB from {minimum:g} dB to 0 dB is expected, {limit:g} found"
+				).format(minimum=MINIMUM_PEAK_LIMIT, limit=limit)
+			)
+		return limit
+
+	def day_start(self) -> int:
+		"""grid.day_start, facultative : 0, 2, 4 ou 6 (https://github.com/dascritch/machincast/issues/787)."""
+		value = self.document.get("grid", {}).get("day_start", 0)
+		if (isinstance(value, bool)) or (value not in DAY_STARTS):
+			hours = []
+			for hour in DAY_STARTS:
+				hours.append(str(hour))
+			raise self.error(
+				_("key grid.day_start: “{value}” is not one of the hours {hours}").format(
+					value=value, hours=", ".join(hours)
+				)
+			)
+		assert isinstance(value, int)
+		return value
+
+	def grid(self) -> Grid:
+		"""La section [grid], facultative, comme sa clé (https://github.com/dascritch/machincast/issues/762)."""
+		fetched = (self.optional_text("grid", "first_day")) or (week.SYSTEM)
+		if fetched not in week.FIRST_DAYS:
+			raise self.error(
+				_("key grid.first_day: unknown “{fetched}”, possible values: {list}").format(
+					fetched=fetched, list=", ".join(week.FIRST_DAYS)
+				)
+			)
+		return Grid(first_day=fetched, day_start=self.day_start())
+
+	def service(self) -> Service:
+		"""La section [service], facultative, comme sa clé (https://github.com/dascritch/machincast/issues/855)."""
+		fetched = (self.optional_text("service", "language")) or (SYSTEM_LANGUAGE)
+		if fetched not in SERVICE_LANGUAGES:
+			raise self.error(
+				_("key service.language: unknown “{fetched}”, possible values: {list}").format(
+					fetched=fetched, list=", ".join(SERVICE_LANGUAGES)
+				)
+			)
+		return Service(language=fetched)
 
 	def silences(self) -> Silences:
 		"""La section [silences], facultative, comme sa clé."""
@@ -1010,13 +1154,16 @@ def load(path: Path | None = None) -> Configuration:
 		dead_air=reader.dead_air(),
 		interface=Interface(
 			clipping=reader.optional_boolean("interface", "clipping", default=True),
-			suggestions=reader.optional_boolean("interface", "suggestions", default=True),
 			icon=reader.icon(),
 			table_rows=reader.rows("interface", "table_rows", TABLE_ROWS),
 			notes=reader.optional_path("interface", "notes"),
 			team_link=reader.web_address("interface", "team_link"),
+			next_countdown=reader.countdown("interface", "next_countdown"),
+			waveform_cache=reader.megabytes("interface", "waveform_cache", WAVEFORM_CACHE),
 		),
 		schedule=Schedule(daily=reader.hour("schedule", "daily", DAILY)),
+		grid=reader.grid(),
+		service=reader.service(),
 		backup=Backup(directory=(reader.optional_path("backup", "directory")) or (Path.home())),
 		intranet=reader.intranet(),
 		plugins=reader.plugins(),

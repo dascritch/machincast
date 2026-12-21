@@ -27,6 +27,9 @@ SCRIPTS = ("bin/Machin", "bin/i18n.bash", "install.sh")
 """Les scripts bash de MachinCast, dans le dépôt : leurs messages sont relevés aussi (bin/i18n.bash)."""
 TEMPLATE_MESSAGE = re.compile(r'\b_\(\s*"((?:[^"\\]|\\.)+)"\s*\)')
 """Un message d'un gabarit Jinja2 : _("…"), entre guillemets droits doubles."""
+TEMPLATE_PLURAL = re.compile(r'\bngettext\(\s*"((?:[^"\\]|\\.)+)"\s*,\s*"((?:[^"\\]|\\.)+)"')
+"""Un message au pluriel d'un gabarit Jinja2 : ngettext("…", "…", nombre)
+(https://github.com/dascritch/machincast/issues/736)."""
 BASH_MESSAGE = re.compile(r"\b(?:t|tf|etape|info|annonce|echec|avertissement|demander_oui) '([^']+)'")
 """Un message d'un script : le premier argument, entre apostrophes, d'une fonction qui le traduit."""
 SOURCE_LANGUAGE_HEADER = (
@@ -143,13 +146,16 @@ def code_messages(package: Path = PACKAGE) -> list[tuple[Message, str]]:
 
 
 def template_messages(package: Path = PACKAGE) -> list[tuple[Message, str]]:
-	"""Les _("…") des gabarits Jinja2 de l'intranet, et leur fichier
-	(https://github.com/dascritch/machincast/issues/597)."""
+	"""Les _("…") et ngettext("…", "…", …) des gabarits Jinja2 de MachinCast, et leur fichier
+	(https://github.com/dascritch/machincast/issues/597, https://github.com/dascritch/machincast/issues/736)."""
 	found = []
 	for path in sorted(package.rglob("*.jinja")):
 		relative = path.relative_to(package.parent).as_posix()
-		for match in TEMPLATE_MESSAGE.finditer(path.read_text(encoding="utf-8")):
+		text = path.read_text(encoding="utf-8")
+		for match in TEMPLATE_MESSAGE.finditer(text):
 			found.append((Message(match.group(1)), relative))
+		for match in TEMPLATE_PLURAL.finditer(text):
+			found.append((Message(match.group(1), plural=match.group(2)), relative))
 	return found
 
 

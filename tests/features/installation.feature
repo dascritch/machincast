@@ -137,6 +137,18 @@ Fonctionnalité: Vérifications de l'installation
 			| dummy      | « carte-1 »    | 1    | d'erreur mentionne | antenne sur la sortie factice : le service de diffusion ne jouerait aucun son ; choisir une autre carte son dans Machin interface, Fichier → Paramètres du service…, page Audio, puis relancer ./install.sh --service |
 			| pulseaudio | « carte-1 »    | 1    | d'erreur mentionne | antenne sur la sortie PulseAudio : le service de diffusion joue par son propre PipeWire ; choisir la sortie PipeWire dans Machin interface, Fichier → Paramètres du service…, page Audio, puis relancer ./install.sh --service |
 
+	Plan du scénario: install.sh --service accepte l'entrée « sortie factice » de PipeWire quand un plugin la permet, et refuse la sortie factice elle-même
+		https://github.com/dascritch/machincast/issues/822 : un plugin qui fait quelque chose de l'antenne sans carte son,
+		comme le stream, déclare virtual_output dans son manifest.
+
+		Quand je lance « python -m machincast.installation on-air » avec une configuration sur la sortie « <sortie> », l'antenne « dummy », avec le plugin « streaming » activé
+		Alors la commande se termine avec le code <code>
+
+		Exemples:
+			| sortie   | code |
+			| pipewire | 0    |
+			| dummy    | 1    |
+
 	Plan du scénario: Sans --service, un service déjà installé se met à jour comme avec --service, ses minuteurs comme ils étaient
 		https://github.com/dascritch/machincast/issues/557 : une mise à jour du poste par ./install.sh, sans
 		--service, mettait à jour le reste, mais laissait le service tel quel s'il semblait à jour, ou demandait de le
@@ -160,6 +172,8 @@ Fonctionnalité: Vérifications de l'installation
 		Alors install.sh vérifie l'antenne par « installation on-air » avant la première étape du service, et s'arrête si elle échoue
 
 	Scénario: L'unité du service lance Machin player sous le compte du service, par son PipeWire, et la relance après un plantage
+		https://github.com/dascritch/machincast/issues/514 : Machin player passe devant les autres applicatifs, en
+		processeur et en entrées-sorties, sans temps réel.
 		Quand je lance « python -m machincast.installation unit » avec la configuration de test
 		Alors la commande se termine sans erreur
 		Et l'unité a, dans la section « Unit » :
@@ -185,6 +199,11 @@ Fonctionnalité: Vérifications de l'installation
 			| RestartPreventExitStatus | 2                                       |
 			| KillSignal               | SIGTERM                                 |
 			| TimeoutStopSec           | 15                                      |
+			| Nice                     | -10                                     |
+			| IOSchedulingClass        | best-effort                             |
+			| IOSchedulingPriority     | 0                                       |
+			| CPUWeight                | 1000                                    |
+			| IOWeight                 | 1000                                    |
 			| SyslogIdentifier         | machincast                              |
 		Et l'unité a, dans la section « Install » :
 			| clé      | valeur            |
@@ -211,6 +230,11 @@ Fonctionnalité: Vérifications de l'installation
 			| ExecStart           | /usr/bin/pipewire                    |
 			| Restart             | on-failure                           |
 			| RestartSec          | 2                                    |
+			| Nice                | -10                                  |
+			| IOSchedulingClass   | best-effort                          |
+			| IOSchedulingPriority | 0                                   |
+			| CPUWeight           | 1000                                 |
+			| IOWeight            | 1000                                 |
 			| SyslogIdentifier    | machincast-pipewire                  |
 		Et l'unité a, dans la section « Install » :
 			| clé      | valeur            |
@@ -461,6 +485,12 @@ Fonctionnalité: Vérifications de l'installation
 		Quand je lance « python -m machincast.installation policy » avec la configuration de test
 		Alors la politique polkit déclare l'action « org.machincast.service-settings », « auth_admin_keep » pour toute session
 
+	Scénario: L'action polkit qui révèle un secret demande le mot de passe de la session, à chaque fois
+		https://github.com/dascritch/machincast/issues/797 : la fiche d'une destination de stream la vérifie par pkcheck
+		avant de montrer le mot de passe du relais ; c'est le mot de passe de la session, pas celui du stream.
+		Quand je lance « python -m machincast.installation policy » avec la configuration de test
+		Alors la politique polkit déclare l'action « org.machincast.reveal-secret », « auth_self » pour toute session
+
 	Scénario: Le service neutralise les touches d'alimentation, de redémarrage et de veille, et le capot
 		https://github.com/dascritch/machincast/issues/448 : logind éteint, redémarre ou met en veille sans passer par
 		polkit à l'appui d'une touche ou à la fermeture du capot. Le fragment de logind du service les ignore ; dans une
@@ -558,6 +588,10 @@ Fonctionnalité: Vérifications de l'installation
 			| WorkingDirectory | <répertoire>                  |
 			| StateDirectory   | machincast-tasks              |
 			| ExecStart        | <répertoire>/bin/Machin tasks |
+			| Nice             | 10                            |
+			| IOSchedulingClass | idle                         |
+			| CPUWeight        | 20                            |
+			| IOWeight         | 20                            |
 			| SyslogIdentifier | machincast-tasks              |
 		Et l'unité n'a pas de section « Install »
 
@@ -590,6 +624,10 @@ Fonctionnalité: Vérifications de l'installation
 			| WorkingDirectory  | <répertoire>                    |
 			| ExecStart         | <répertoire>/bin/Machin indexer |
 			| SuccessExitStatus | 3                               |
+			| Nice              | 10                              |
+			| IOSchedulingClass | idle                            |
+			| CPUWeight         | 20                              |
+			| IOWeight          | 20                              |
 			| SyslogIdentifier  | machincast-indexing             |
 		Et l'unité n'a pas de section « Install »
 
@@ -735,6 +773,12 @@ Fonctionnalité: Vérifications de l'installation
 		Quand install.sh retire ce répertoire
 		Alors le répertoire reste, et install.sh dit que c'est celui des sonores
 
+	Scénario: install.sh conclut en annonçant Machin prepare, la prise en main d'une installation neuve
+		Alors la conclusion d'install.sh annonce Machin prepare avant la première indexation
+
+	Scénario: install.sh lance Machin prepare dans la foulée, sauf en simulation ou sans affichage
+		Alors install.sh lance « Machin prepare --if-new » après le relancement des programmes, sauf en simulation ou sans affichage
+
 	Scénario: install.sh ne retire un répertoire que par retirer_repertoires
 		Alors install.sh ne lance « rm --recursive » que dans retirer_repertoires
 		Et les extensions des sonores d'install.sh sont celles de machincast.protection
@@ -785,31 +829,31 @@ Fonctionnalité: Vérifications de l'installation
 
 	Plan du scénario: Sur un poste graphique, kdialog demande s'il faut réimporter une sauvegarde, puis laquelle
 		Étant donné un poste graphique avec kdialog
-		Et kdialog répond <réponse>, puis choisit « /media/cle/machincast-2026-11-01T10-00-00.dump »
+		Et kdialog répond <réponse>, puis choisit « /media/cle/machincast-2026-11-01T10-00-00.sql »
 		Quand install.sh propose de réimporter une sauvegarde
 		Alors install.sh <résultat>
 
 		Exemples:
 			| réponse                           | résultat                                                                                    |
-			| « Oui, importer une sauvegarde »  | a réimporté « /media/cle/machincast-2026-11-01T10-00-00.dump » par Machin restore-db        |
+			| « Oui, importer une sauvegarde »  | a réimporté « /media/cle/machincast-2026-11-01T10-00-00.sql » par Machin restore-db        |
 			| « Non, on repart de zéro »        | n'a rien réimporté, et dit « nouvelle base : on repart de zéro »                            |
 
 	Scénario: kdialog pose la question du ticket, et cherche une sauvegarde de MachinCast dans le répertoire personnel
 		Étant donné un poste graphique avec kdialog
-		Et kdialog répond « Non, on repart de zéro », puis choisit « /media/cle/machincast-2026-11-01T10-00-00.dump »
+		Et kdialog répond « Non, on repart de zéro », puis choisit « /media/cle/machincast-2026-11-01T10-00-00.sql »
 		Quand install.sh propose de réimporter une sauvegarde
 		Alors kdialog a demandé « Vous semblez faire une installation neuve de MachinCast. L'aviez-vous déjà fait tourner sur ce poste ou sur un autre ? Faut-il récupérer sa base de données ? »
 
 	Scénario: Sans affichage graphique, comme par ssh, les questions se posent dans le terminal
 		Étant donné un poste sans affichage graphique, dans un terminal
-		Quand install.sh propose de réimporter une sauvegarde, et que je réponds « o » puis « ~/sauvegardes/machincast.dump »
-		Alors install.sh a réimporté « <personnel>/sauvegardes/machincast.dump » par Machin restore-db
+		Quand install.sh propose de réimporter une sauvegarde, et que je réponds « o » puis « ~/sauvegardes/machincast.sql »
+		Alors install.sh a réimporté « <personnel>/sauvegardes/machincast.sql » par Machin restore-db
 
 	Scénario: Une réimportation refusée repose la question
 		Étant donné un poste sans affichage graphique, dans un terminal
 		Et Machin restore-db qui refuse la sauvegarde
-		Quand install.sh propose de réimporter une sauvegarde, et que je réponds « o » puis « /tmp/ancienne.dump » puis « n »
-		Alors install.sh a tenté de réimporter « /tmp/ancienne.dump », a reposé la question, et dit « nouvelle base : on repart de zéro »
+		Quand install.sh propose de réimporter une sauvegarde, et que je réponds « o » puis « /tmp/ancienne.sql » puis « n »
+		Alors install.sh a tenté de réimporter « /tmp/ancienne.sql », a reposé la question, et dit « nouvelle base : on repart de zéro »
 
 	Scénario: Sans affichage graphique ni terminal, rien n'est réimporté, et install.sh dit comment le faire
 		Étant donné un poste sans affichage graphique ni terminal
@@ -825,15 +869,15 @@ Fonctionnalité: Vérifications de l'installation
 
 		Exemples:
 			| options                       | résultat                                                       |
-			| --restore /srv/base.dump      | a réimporté « /srv/base.dump » par Machin restore-db           |
+			| --restore /srv/base.sql      | a réimporté « /srv/base.sql » par Machin restore-db           |
 			| --no-restore                  | n'a rien réimporté                                             |
 
 	Scénario: Avec --restore, une sauvegarde refusée arrête install.sh, avant le schéma
 		Étant donné un poste graphique avec kdialog
-		Et install.sh lancé avec « --restore /srv/base.dump »
+		Et install.sh lancé avec « --restore /srv/base.sql »
 		Et Machin restore-db qui refuse la sauvegarde
 		Quand install.sh propose de réimporter une sauvegarde
-		Alors install.sh s'arrête avec le message « sauvegarde /srv/base.dump non réimportée : corriger, puis Machin restore-db FICHIER avant de relancer ./install.sh »
+		Alors install.sh s'arrête avec le message « sauvegarde /srv/base.sql non réimportée : corriger, puis Machin restore-db FICHIER avant de relancer ./install.sh »
 
 	# https://github.com/dascritch/machincast/issues/517 : un installateur plus simple et moins rebutant pour un technicien
 	# radio qui travaille dans un environnement graphique. La bannière est celle de « Machin banner » (wrapper.bats), lancée

@@ -57,7 +57,7 @@ html = "sorties/airplay.html"
 hide = false
 # Text shown on the public outputs instead of the hidden artist and title, when the current event has no public
 # name. 255 characters at most.
-public_text = "Radio FMR"
+public_text = "Radio operated with MachinCast"
 
 [player]
 # State socket of Machin player, read by the interface. Optional: by default /run/machincast/lecture.sock with
@@ -86,6 +86,10 @@ maximum = 10
 # start; the fade-out, at the detected end.
 fade_in_position = "ends"
 fade_out_position = "starts"
+# Peak level, in dBFS, above which the dynamics count as a peak (https://github.com/dascritch/machincast/issues/823):
+# within 10 seconds of the sound's silences, a fade-in ends before the first peak and a fade-out starts after the last
+# one. A sound can set its own, and a bank can force or forbid the fades of its sounds. From -100 to 0, -10 by default.
+# peak_limit = -10
 
 [silences]
 # Silence detection (https://github.com/dascritch/machincast/issues/146), which can be changed in the interface's
@@ -114,10 +118,9 @@ fallback = false
 # The « Saturation » (clipping) light of the on-air column, in the tab of the same name: true to show it (default),
 # false to hide it.
 # clipping = true
-# At start-up, the interface offers to create what is missing to start: music feed, basic banks, on-air device
-# (https://github.com/dascritch/machincast/issues/119). true by default; false turns it off, like the « Ne plus
-# proposer au lancement » box of its window.
-# suggestions = true
+# Seconds before the start of the next sound when the On air tab shows its countdown, from 0 to 60, 10 by default;
+# "always" to always show it (https://github.com/dascritch/machincast/issues/793).
+# next_countdown = 10
 # Application icon (https://github.com/dascritch/machincast/issues/111): an SVG, PNG or JPEG image, preferably square,
 # for MachinCast's windows, its shortcuts and the task bar. Without this key, or if the image is missing on the
 # machine, the MachinCast icon. Also chosen in the preferences, « Interface » page, which writes it here and updates
@@ -127,6 +130,11 @@ fallback = false
 # at a time (https://github.com/dascritch/machincast/issues/383): the rest is loaded as you scroll down. 1000 by default, at least 100. Also set in the preferences, « Interface » page; a
 # higher number can strongly slow down the interface for a bank with a very large number of sounds.
 # table_rows = 1000
+# Disk cache of the waveforms (https://github.com/dascritch/machincast/issues/945): the measurements of a sound already
+# decoded, kept in $XDG_CACHE_HOME/machincast/waveforms (~/.cache by default), so that its timeline shows at once the next
+# time. Size limit, in MB; the cache also always leaves 10% of free space on its mount point, the entries least recently
+# read going first. 0: no cache. 200 by default. Not in the preferences.
+# waveform_cache = 200
 # The « Your installation » document (https://github.com/dascritch/machincast/issues/451): an editable Markdown file,
 # created from its template if it is missing, that Help → Your installation… opens; a relative path starts from this
 # file. On the desktop of the account by default. Also set in the preferences, « Interface » page.
@@ -161,6 +169,27 @@ fallback = false
 # comes from the bank, or from [crossfades].
 # sound_start_crossfade = 1.5
 # sound_end_crossfade = 1.5
+
+[grid]
+# The first day of the week, in the calendars, the cards of the events, the intranet and the documents the plugins
+# publish (https://github.com/dascritch/machincast/issues/762). Optional section, like its key: "system", by default,
+# that of the locale of the computer (LC_TIME), Monday for the C or POSIX locale, which says nothing; "monday" or
+# "sunday" impose it. Also set in Machin interface, Fichier → Paramètres du service…, « Grille » page.
+# first_day = "system"
+# The hour at which a day of the calendar starts, in Machin interface and on the /calendar page of the intranet
+# (https://github.com/dascritch/machincast/issues/787): 0 (midnight, by default), 2, 4 or 6. A day then runs until the
+# same hour the next day: a night of programming reads in one piece, with the evening before it. Display only: a show
+# set on Monday at 2:00 still starts on Monday at 2:00, drawn in Sunday's column when a day starts at 4:00. Also set
+# in Machin interface, Fichier → Paramètres du service…, « Grille » page.
+# day_start = 0
+
+[service]
+# The language of Machin player and Machin webserver (https://github.com/dascritch/machincast/issues/855): their logs,
+# their messages and the names they give to their streams in PipeWire. Optional section, like its key: "system", by
+# default, the language of the session that starts them; "en" or "fr" impose it, whatever the global locale of the
+# computer. The interface keeps the language of the user's session. Taken at the next start of the services. Also set
+# in Machin interface, Fichier → Paramètres du service…, « Langue » page.
+# language = "system"
 
 [schedule]
 # The tasks that install.sh --service installs (https://github.com/dascritch/machincast/issues/455). Optional section,

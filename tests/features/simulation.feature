@@ -103,6 +103,7 @@ Fonctionnalité: Mode simulation de Machin player
 		Alors la simulation donne les titres « a », « b », « f », « a »
 		Et les sorties de la simulation montrent « f », mais pas « b », remplacé par « Vous écoutez Radio Thune »
 		Et le CSV de la simulation nomme la séquence « Pub » pour 3 passages
+		Et le CSV de la simulation garde le titre « b » et donne « Vous écoutez Radio Thune » comme texte public
 
 	# ─── Grille ────────────────────────────────────────────────
 
@@ -143,8 +144,8 @@ Fonctionnalité: Mode simulation de Machin player
 		Alors la simulation donne les passages :
 			| starts_at           | ends_at             | title |
 			| 2026-10-20 20:00:00 | 2026-10-20 20:01:00 | f1    |
-			| 2026-10-20 20:00:40 | 2026-10-20 20:01:40 | f2    |
-			| 2026-10-20 20:01:20 | 2026-10-20 20:02:00 | f1    |
+			| 2026-10-20 20:00:50 | 2026-10-20 20:01:50 | f2    |
+			| 2026-10-20 20:01:40 | 2026-10-20 20:02:00 | f1    |
 
 	Scénario: Les crossfades par défaut de la configuration sont simulés
 		https://github.com/dascritch/machincast/issues/145
@@ -213,7 +214,8 @@ Fonctionnalité: Mode simulation de Machin player
 	Scénario: Les crossfades se placent autour des silences détectés, selon les positions par défaut
 		Par défaut, le fade-in se termine au début détecté et le fade-out commence à la fin détectée
 		(https://github.com/dascritch/machincast/issues/234) : les fondus de 10 secondes débordent des silences de 5 et 10
-		secondes, et la lecture va d'un bout à l'autre du fichier. Les positions elles-mêmes sont essayées dans
+		secondes, et la lecture va d'un bout à l'autre du fichier. Le fade-in joué de « f2 » ne dure que 5 secondes : il
+		démarre 5 secondes avant la fin de « f1 » (https://github.com/dascritch/machincast/issues/823). Les positions elles-mêmes sont essayées dans
 		fade_position.feature.
 
 		Étant donné le fil musical permanent « Continue », avec la banque séquentielle « Titres » des sonores « f1 », « f2 »
@@ -225,8 +227,8 @@ Fonctionnalité: Mode simulation de Machin player
 		Alors la simulation donne les passages :
 			| starts_at           | ends_at             | title |
 			| 2026-10-20 20:00:00 | 2026-10-20 20:01:00 | f1    |
-			| 2026-10-20 20:00:50 | 2026-10-20 20:01:50 | f2    |
-			| 2026-10-20 20:01:40 | 2026-10-20 20:02:00 | f1    |
+			| 2026-10-20 20:00:55 | 2026-10-20 20:01:55 | f2    |
+			| 2026-10-20 20:01:50 | 2026-10-20 20:02:00 | f1    |
 
 	Plan du scénario: Un côté sans silence détecté n'est pas rogné, et des silences qui couvrent tout le sonore sont ignorés
 		Étant donné le fil musical permanent « Continue », avec la banque séquentielle « Titres » des sonores « f1 », « f2 »
@@ -278,6 +280,28 @@ Fonctionnalité: Mode simulation de Machin player
 		Quand je simule la diffusion du « 2026-10-20 20:00 » au « 2026-10-20 20:02 »
 		Alors les sorties de la simulation montrent « f1 », mais pas « f2 », remplacé par « Radio Exemple »
 		Et les sorties de la simulation donnent l'emplacement des fichiers de « f1 » et de « f2 »
+
+	Scénario: La simulation lit la grille une seule fois, sans la relire à chaque passage
+		https://github.com/dascritch/machincast/issues/879 : en lecture seule, la grille ne change pas pendant la
+		simulation ; la relire à chaque pas coûtait plusieurs milliers de requêtes pour une journée.
+
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et chaque sonore dure 1 minute
+		Quand je simule la diffusion du « 2026-10-20 20:00 » au « 2026-10-20 20:10 », en comptant les lectures de la grille
+		Alors la grille a été lue 1 fois
+		Et la simulation donne 10 passages
+
+	Scénario: Le CSV de la simulation garde l'artiste et le titre réels, même masqués, et donne à part le texte public
+		https://github.com/dascritch/machincast/issues/878 : l'artiste et le titre sont une information interne, que le
+		masquage ne retire qu'à ce que le public lit ; le CSV les garde, avec la colonne public_text, que la page publique
+		affiche, comme le .pls et le .html.
+
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et chaque sonore dure 1 minute
+		Et le masquage du sonore « f2 »
+		Quand je simule la diffusion du « 2026-10-20 20:00 » au « 2026-10-20 20:02 »
+		Alors le CSV de la simulation garde le titre « f2 » et donne « Radio Exemple » comme texte public
+		Et le CSV de la simulation garde le titre « f1 » et donne « f1 » comme texte public
 
 	Scénario: Le nom des sorties se change par paramètre
 		Étant donné le fil musical permanent « Continue », avec les sonores « f1 »

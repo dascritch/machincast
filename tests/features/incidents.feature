@@ -10,6 +10,7 @@ Fonctionnalité: Écran des incidents
 
 	Contexte:
 		Étant donné le poste à l'heure de Paris
+		Et la base justifie de montrer les événements, les séquences et les banques
 		Et l'horloge de l'interface au « 2026-10-19 21:00:00 »
 		Et les sonores :
 			| artist      | title | type | state  | duration | location            |

@@ -29,6 +29,8 @@ Fonctionnalité: Le socle des plugins
 			| la clé « auteur »                       | clé inconnue auteur                                                       |
 			| les versions de MachinCast « bientôt »  | machincast : « bientôt » n'est pas un spécificateur de versions, comme « >=1.0,<2 » |
 			| la langue « tlh »                       | l10n : langue inconnue « tlh »                                            |
+			| la sortie virtuelle « peut-être »       | virtual_output : true ou false est attendu                                |
+			| le plugin virtuel « peut-être »         | virtual : true ou false est attendu                                       |
 
 	Scénario: Un répertoire au nom invalide est refusé
 		Étant donné le répertoire de plugin « mon plugin »

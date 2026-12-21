@@ -70,10 +70,7 @@ def cycle_label(rank: int, period: int, following: date | None) -> str:
 def rule(alternation: rotation.Alternation, show: int, day: int | None) -> str:
 	"""Ce qui fait jouer cette émission : les rangs de la rotation où elle est, sinon un choix à la main, sinon
 	rien."""
-	ranks = []
-	for rank in rotation.RANKS[alternation.mode]:
-		if alternation.rotation.get(rank) == show:
-			ranks.append(rank)
+	ranks = rotation.ranks_of(alternation, show)
 	if ranks:
 		period = rotation.PERIODS.get(alternation.mode)
 		if period is None:

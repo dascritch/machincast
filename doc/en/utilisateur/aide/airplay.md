@@ -1,6 +1,6 @@
 # Help on the Airplay tab
 
-![The Airplay tab, its elements numbered as below](../../../fr/captures/aide/airplay.png)
+![The Airplay tab, its elements numbered as below](../../captures/aide/airplay.png)
 
 The Airplay tab gives the broadcast history of the last hours, to filter, sort and export.
 The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>, gives each of these helps as a tooltip, on the element itself.

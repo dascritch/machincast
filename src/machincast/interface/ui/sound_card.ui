@@ -523,6 +523,139 @@
               </property>
              </widget>
             </item>
+            <item row="5" column="0">
+             <widget class="QCheckBox" name="has_peak_limit">
+              <property name="text">
+               <string>Own peak limit</string>
+              </property>
+              <property name="toolTip">
+               <string>Peak level above which the dynamics of this sound count as a peak, which its fades do not cover. Unticked, the service settings decide.</string>
+              </property>
+             </widget>
+            </item>
+            <item row="5" column="1">
+             <widget class="QDoubleSpinBox" name="peak_limit">
+              <property name="enabled">
+               <bool>false</bool>
+              </property>
+              <property name="suffix">
+               <string notr="true"> dB</string>
+              </property>
+              <property name="decimals">
+               <number>1</number>
+              </property>
+              <property name="minimum">
+               <double>-100.0</double>
+              </property>
+              <property name="maximum">
+               <double>0.0</double>
+              </property>
+              <property name="singleStep">
+               <double>1.0</double>
+              </property>
+              <property name="value">
+               <double>-10.0</double>
+              </property>
+             </widget>
+            </item>
+            <item row="6" column="0">
+             <widget class="QLabel" name="fade_in_position_caption">
+              <property name="text">
+               <string>The fade-in, at the detected start</string>
+              </property>
+              <property name="buddy">
+               <cstring>fade_in_position</cstring>
+              </property>
+             </widget>
+            </item>
+            <item row="6" column="1">
+             <widget class="QComboBox" name="fade_in_position">
+              <property name="toolTip">
+               <string>Where the fade falls compared to the detected silence of this sound played without its silences; by default, the service settings decide</string>
+              </property>
+             </widget>
+            </item>
+            <item row="7" column="0">
+             <widget class="QLabel" name="fade_out_position_caption">
+              <property name="text">
+               <string>The fade-out, at the detected end</string>
+              </property>
+              <property name="buddy">
+               <cstring>fade_out_position</cstring>
+              </property>
+             </widget>
+            </item>
+            <item row="7" column="1">
+             <widget class="QComboBox" name="fade_out_position">
+              <property name="toolTip">
+               <string>Where the fade falls compared to the detected silence of this sound played without its silences; by default, the service settings decide</string>
+              </property>
+             </widget>
+            </item>
+            <item row="8" column="0">
+             <widget class="QCheckBox" name="has_fade_in_point">
+              <property name="text">
+               <string>Own fade-in point</string>
+              </property>
+              <property name="toolTip">
+               <string>The instant, from the start of the file, around which the fade-in is placed according to its position; also set by dragging the fade-in cursor of the timeline. Unticked, it is the detected start.</string>
+              </property>
+             </widget>
+            </item>
+            <item row="8" column="1">
+             <widget class="QDoubleSpinBox" name="fade_in_point">
+              <property name="enabled">
+               <bool>false</bool>
+              </property>
+              <property name="suffix">
+               <string notr="true"> s</string>
+              </property>
+              <property name="decimals">
+               <number>1</number>
+              </property>
+              <property name="minimum">
+               <double>0.0</double>
+              </property>
+              <property name="maximum">
+               <double>86400.0</double>
+              </property>
+              <property name="singleStep">
+               <double>0.1</double>
+              </property>
+             </widget>
+            </item>
+            <item row="9" column="0">
+             <widget class="QCheckBox" name="has_fade_out_point">
+              <property name="text">
+               <string>Own fade-out point</string>
+              </property>
+              <property name="toolTip">
+               <string>The instant, from the end of the file, around which the fade-out is placed according to its position; also set by dragging the fade-out cursor of the timeline. Unticked, it is the detected end.</string>
+              </property>
+             </widget>
+            </item>
+            <item row="9" column="1">
+             <widget class="QDoubleSpinBox" name="fade_out_point">
+              <property name="enabled">
+               <bool>false</bool>
+              </property>
+              <property name="suffix">
+               <string notr="true"> s</string>
+              </property>
+              <property name="decimals">
+               <number>1</number>
+              </property>
+              <property name="minimum">
+               <double>0.0</double>
+              </property>
+              <property name="maximum">
+               <double>86400.0</double>
+              </property>
+              <property name="singleStep">
+               <double>0.1</double>
+              </property>
+             </widget>
+            </item>
            </layout>
           </widget>
          </item>
@@ -813,7 +946,7 @@
      <item>
       <widget class="QPushButton" name="cancel">
        <property name="text">
-        <string>Cancel</string>
+        <string>Cancel the changes</string>
        </property>
       </widget>
      </item>

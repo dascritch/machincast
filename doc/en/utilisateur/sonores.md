@@ -19,14 +19,14 @@
 
 The list of **Sounds** (**View → Open the Sounds tab**) adds files and streams.
 
-![The list of sounds: artist, title, type, state, duration and location of each](../../fr/captures/liste-sonores.png)
+![The list of sounds: artist, title, type, state, duration and location of each](../captures/liste-sonores.png)
 
 **Files**: **➕ Add files…** opens the machine's file selector, where several files can be chosen at once; files can also be **dropped** on the list, dragged from the file manager.
 
 **On the on-air computer**, the playout service reads the sounds under its own account ([#381](https://github.com/dascritch/machincast/issues/381)). It never reads your home directory: your documents stay private there. Put the sounds in **/home/machincast**; a file or a directory of your home directory is refused, and the interface says so, unless it is already open to the service, such as a shared directory `/home/musiques` that the administrator opened to it. Elsewhere, when it cannot read what you add, the interface says so, and offers **Let it read them**: it receives the reading, without anything else changing on your files. Without this, these sounds would not go on air. **Maintenance → Let the broadcast service read the sound files…** does it for all the banks at once ([Commands](../administration/commandes.md#reading-by-the-playout-service-machin-grant-read)).
 
 - A file is **referenced where it is, without a copy**, and is never modified. It can thus be synchronised from another computer, and change content under the same name: a pre-recorded show, the rerun of a live show. Even with <kbd>Shift</kbd> held down, a drop is never a move.
-- It enters in the `preview` state, then it is **checked at once**, in the background: the interface stays usable. The status bar announces the addition, « 2 files added, being checked. », then the result, « Check finished: Les Gaufres – Café à minuit, active; faux.mp3, corrupt. ». The sound then takes its duration, its artist and its title, read from its tags.
+- It enters in the `preview` state, then it is **checked at once**, in the background: the interface stays usable. The status bar announces the addition, « 2 files added, being checked. », then the result, « Check finished: The Waffles – Midnight Coffee, active; fake.mp3, corrupt. ». The sound then takes its duration, its artist and its title, read from its tags.
 - A file already in the database is not added a second time. Folders and files that are not sounds are ignored; the status bar says so. The recognised formats: `.mp3`, `.m4a`, `.aac`, `.ogg`, `.flac`, `.wav`. AIFF (`.aiff`, `.aif`) is not supported, because of a GStreamer defect that sometimes blocks its playback ([#284](https://github.com/dascritch/machincast/issues/284)): convert it to FLAC or WAV.
 
 Only the files added from the list of sounds are checked at once: a file dropped on a bank, a sequence or an event waits for the next [indexing](#indexing-from-the-interface).
@@ -85,7 +85,7 @@ The fields follow the tags of the file: a tag removed empties the field at the n
 
 The card of a sound opens in a tab named « Sound: » followed by its title, the name of its file, or the address of a stream.
 
-![The card of the sound « Café à minuit »: its state, its metadata expanded, and its last plays on air](../../fr/captures/fiche-sonore.png)
+![The card of the sound « Midnight Coffee »: its state, its metadata expanded, and its last plays on air](../captures/fiche-sonore.png)
 
 **Timeline** ([#223](https://github.com/dascritch/machincast/issues/223)): at the top of the card of a file, across its whole width, the [timeline](#file-timeline) shows the file as the air will play it. It follows at once what is changed in the card, even before saving: crossfades, detected silences and **Play without the detected silences**.
 
@@ -98,9 +98,12 @@ The card of a sound opens in a tab named « Sound: » followed by its title, the
   - **Broadcast from**, **Broadcast until**: the broadcast period, each to be checked;
   - **Maximum of plays**: `unlimited` at 0 ([Expiry of sounds](antenne.md#expiry-of-sounds)).
 - **Transition**:
-  - for a file, **Play without the detected silences**, and the **detected start** and **end**, in seconds, measured by the full audit and correctable by hand ([Silences at the start and the end](antenne.md#silences-at-the-start-and-the-end)). Typed by hand, they are called **Start** and **End** ([#330](https://github.com/dascritch/machincast/issues/330)). Checked, they each have a cursor on the timeline, dotted: dragging it with the mouse sets its box, like typing. The start never goes after the end, neither when typing nor with the cursors; and saving refuses a start and an end that leave no sound.
+  - for a file, **Play without the detected silences**, and the **detected start** and **end**, in seconds, measured by the full audit and correctable by hand ([Silences at the start and the end](antenne.md#silences-at-the-start-and-the-end)). Typed by hand, they are called **Start** and **End** ([#330](https://github.com/dascritch/machincast/issues/330)). Checked, they each have a cursor on the timeline, a large red bracket, « [ » for the start and « ] » for the end: dragging it with the mouse sets its box, like typing. The start never goes after the end, neither when typing nor with the cursors; and saving refuses a start and an end that leave no sound.
     The panel also names the banks that play the sound without its detected silences, even with its box unticked ([#672](https://github.com/dascritch/machincast/issues/672)); only the banks have this setting;
   - **Start crossfade** and **End crossfade**, to be checked, each set with a slider from 0 to the maximum duration of the [preferences](prise-en-main.md#preferences), 10 seconds by default, its value written on the right: unchecked, they come from the bank or the preferences ([Transitions](antenne.md#transitions)); 0 second is a set crossfade.
+  - **Own peak limit** ([#823](https://github.com/dascritch/machincast/issues/823)), to be checked, in dB from -100 to 0: beyond this peak level, the dynamics count as a peak: the fade-in ends before the first one, the fade-out starts after the last one; unchecked, the threshold comes from the service settings (`crossfades.peak_limit`, −10 dB by default). It is counted after the gain stored by the loudness normalization plugin, if there is one.
+  - **The fade-in, at the detected start** and **The fade-out, at the detected end** ([#823](https://github.com/dascritch/machincast/issues/823)): « starts », « is ongoing » or « ends »; by default, « According to the global settings » follows the service settings. The timeline of the card follows them at once.
+  - **Own fade-in point** and **Own fade-out point** ([#937](https://github.com/dascritch/machincast/issues/937)), to tick, in seconds, from the start of the file for the fade-in and from its end for the fade-out: the instant around which the fade is placed, according to its position; unticked, it is the detected start or end. On the timeline of the card, the end of the fade-in and the start of the fade-out each have a cursor, as in the [pre-listen](#file-timeline): dragging it sets and ticks the point of its fade. When a fade cursor overlaps the played start or end, the mouse takes the fade one, less destructive.
 - **Stream**: the **direct address** or a **feed**, and the **fallback event** ([Streams](antenne.md#streams)). **Test the stream** connects to the typed address and says, for instance, `The stream answers: sound arrives, in MPEG-1 Layer 3 (MP3) at 128 kbit/s.`: the type of the stream and its bitrate ([#223](https://github.com/dascritch/machincast/issues/223)), or why it does not answer. Nothing is played on air.
 - **Relations**: the sequences, banks and events that cite the sound; a double-click opens their card. A bank whose durations the sound is outside of has the warning icon there, with a tooltip that says why. A **right-click** on a relation offers to remove the sound from this sequence, this bank or this event ([#331](https://github.com/dascritch/machincast/issues/331)): the relation disappears from the card, and **Save** removes the sound from their list, wherever it appears; **Cancel** reinstates it. The file stays where it is. If the bank indexes the directory of the file, the card first warns that the next indexing will put it back, as in the [card of the bank](#card-of-a-bank).
 - **File**: the real type of the file, its average encoding, its size, its dates and its last full check.
@@ -121,12 +124,24 @@ The **pre-listen window** plays a sound, or the air, on the control room headpho
 
 If the pre-listen sound card is **Dummy output**, in the [preferences](prise-en-main.md#preferences), **Audio** page, the pre-listen is disabled: its buttons and its menu entries are greyed out, and their tooltip reminds of it ([#339](https://github.com/dascritch/machincast/issues/339)).
 
-![The pre-listen window, stopped, loaded on the air, with its output: the control room headphones](../../fr/captures/preecoute.png)
+![The pre-listen window, stopped, loaded on the air, with its output: the control room headphones](../captures/preecoute.png)
 
-- **Player**: **⏵** starts the playback, **⏸** pauses it, **⏹** stops it.
-- **VU meter**: like that of the On air tab, lying down.
-- **Information**: the format, the bitrate, the sampling rate, the channels, and for a stream the sound already received in advance: a stream that has little of it risks cutting out.
+- **Player** ([#732](https://github.com/dascritch/machincast/issues/732)): **Play**, with its green triangle, starts the playback; during the playback, **Stop** takes its place. For a file, **Stop** is a pause: **Play** resumes where it stopped, and **↺ Restart**, beside it, starts again from the beginning. A stream, the air or an audio input, live, has no pause: **Stop** cuts, **Play** resumes at the present. The time shows in display digits, like the time of the On air tab.
+- **VU meter**: like that of the On air tab, lying down: the average level of each channel, and its peak on top, lighter, whose marker keeps the maximum for 2 seconds ([#796](https://github.com/dascritch/machincast/issues/796)).
+- **Information**: the format, the bitrate and the sampling rate on the same line, and for a stream the **buffer**, the same gauge as in the On air tab, « 1.2 s of 7 s »: the sound already received in advance, over the buffer of its feed; a gauge that does not stay full means a stream that risks cutting out ([#803](https://github.com/dascritch/machincast/issues/803)).
+- **Failed connection**: the pre-listen of a stream says the address and why: the HTTP code and its message, « HTTP 404 Not Found », « HTTP 401 Unauthorized », or, after a few seconds of searching, « server name not found », « connection refused », « no answer ».
 - **Output**: the pre-listen device; the on-air one is greyed out, and cannot be chosen.
+- **Fine playback settings** ([#823](https://github.com/dascritch/machincast/issues/823)): under the timeline of a file, a collapsed table that the **▸ Fine playback settings** button, on the left of **Listen as on air**, expands. Right above the table, the **Play without the detected silences** box is that of the card of the sound; the pre-listen as on air also removes the silences if it is checked on a bank that contains the sound. The card of the sound, if it is open, updates when the pre-listen closes or when you come back to the main window. The columns of the table are the **start** (fade-in) and the **end** (fade-out), its rows:
+
+![The fine playback settings, unfolded under the timeline: the table of the fades, the silences box and the large red brackets of the played bounds](../captures/preecoute-reglages.png)
+
+  - **Playback**: the detected start and end, those of the indexer unless they are typed by hand; **Auto values** forgets the typing, and starts the full check of the sound to read them again. During this recalculation ([#939](https://github.com/dascritch/machincast/issues/939)), the table is greyed out, a « One moment, recalculations in progress » pill appears above it and the cursors of the timeline can no longer be taken; at the end of the audit, only the values of the Playback row have changed.
+  - **Fade**: each cell has two boxes, « Fade in » or « Fade out », and « Auto ». With Fade checked, the sound has a crossfade; unchecked, it has none (0 second), and the cells below are greyed out, the Auto box with them.
+    With Auto checked, the crossfade is not set by hand, it is that of the bank or of the service settings, and the point, the position and the duration of the column are greyed out; unchecked, it is the duration of the slider of the last row.
+  - **Fade point**: the moment around which the fade is placed, from the start of the file for the fade-in, from its end for the fade-out; by default the detected silence, **Auto values** goes back to it.
+  - **Fade position**: the fade is placed before, around or after this point (« starts », « is ongoing », « ends »), as in the card of the sound; **Default values** follows the service settings.
+  - **Fade durations**: a slider from 0 to 10 seconds, no fade being longer on the radio; **Default values** goes back to the auto fade.
+  The timeline changes at once, without saving anything, and shows four cursors that can be dragged with the mouse: the played start and end, large red brackets « [ » and « ] », set the Playback row, the end of the fade-in and the start of the fade-out set the point on their side. There is no « Save » button: the changed settings are saved in the sound when the mouse leaves the table, when another sound is loaded and when the window closes, and the pre-listen as on air follows them at once. **Back to previous settings** puts back those of the opening of the window. A stream has no such settings.
 
 There is only one pre-listen window: pre-listening to another sound puts it in place of the previous one. Closing it stops the pre-listen. It is a separate window ([#325](https://github.com/dascritch/machincast/issues/325)): it has its own entry in the desktop's taskbar, and does not stay above the interface when going back to it. It closes with the interface.
 
@@ -138,7 +153,7 @@ There is only one pre-listen window: pre-listening to another sound puts it in p
 
 A file has a **timeline** ([#224](https://github.com/dascritch/machincast/issues/224)), which spans its whole duration. A stream, or the air, has none.
 
-![The pre-listen of a file, paused: its waveform, its silences hatched at both ends, its fade-in and fade-out, and the part played on air](../../fr/captures/preecoute-fichier.png)
+![The pre-listen of a file, paused: its waveform, its silences hatched at both ends, its fade-in and fade-out, and the part played on air](../captures/preecoute-fichier.png)
 
 - **Waveform**: it is drawn from the opening, as the file is decoded, without making the window wait. In light, the **peaks** of the signal; on top, darker, its **average level** ([#223](https://github.com/dascritch/machincast/issues/223)): a loud but sparse passage has high peaks and a low average level.
 - **Silences** at the start and the end, as the last full check measured them ([Silences at the start and the end](antenne.md#silences-at-the-start-and-the-end)): **dense hatching** if they are removed on air, **pale hatching** if they are played there. A file never checked says so, under the timeline: « silences never measured ».
@@ -149,15 +164,15 @@ Under the timeline:
 
 - **Played on air**: where what will go on air starts and ends, and its duration;
 - **⇤ Played start** starts the playback at the beginning of this part; **Played end ⇥**, 5 seconds before the fade-out, to hear the transition arrive;
-- **Listen as on air** only plays this part, with its fades.
+- **Listen as on air**, checked when the window opens ([#823](https://github.com/dascritch/machincast/issues/823)), only plays this part, with its fades; unchecked, the pre-listen plays the whole file at full volume. The **Fine playback settings** button is right on its left.
 
-The timeline shows what is saved: save the card before pre-listening to a setting. It does not know the bank through which the sound will play: a bank that imposes its crossfades, or removes the silences, does not appear there. On the On air tab, the same timeline shows the current sound and the next one, as the air plays them, rules of their bank included ([On air](prise-en-main.md#on-air)).
+The timeline follows the fine playback settings even before they are saved, but not those of the card: save the card before pre-listening to a setting. It does not know the bank through which the sound will play: a bank that imposes its crossfades does not appear there. A bank that removes the silences, if it contains the sound, removes them in the pre-listen as on air. On the On air tab, the same timeline shows the current sound and the next one, as the air plays them, rules of their bank included ([On air](prise-en-main.md#on-air)).
 
 ## Card of a bank
 
 The card of a bank opens in a tab named « Bank: » followed by its name; **New bank** opens an empty card.
 
-![The card of the bank « Musique rotation lourde »: its random mode, its crossfades, its indexed directory and its sounds](../../fr/captures/fiche-banque.png)
+![The card of the bank « Music heavy rotation »: its random mode, its crossfades, its indexed directory and its sounds](../captures/fiche-banque.png)
 
 | Field | Role |
 | --- | --- |
@@ -169,6 +184,7 @@ The card of a bank opens in a tab named « Bank: » followed by its name; **New 
 | Silence detection | Checked, the sounds played by the bank are played without their silences ([Silences at the start and the end](antenne.md#silences-at-the-start-and-the-end)). |
 | Minimum duration, maximum duration of the sounds | Optional: not to mix up a mix, a song and an advert. A sound outside them is marked in this card only, with a tooltip (« 3:20: shorter than the minimum of the bank, 3:30. »), and the next indexing removes it, even added by hand. A new file outside them never enters. |
 | Start crossfade, end crossfade | For the sounds played by the bank: `Keep the sounds' own`; `Apply if the sound has none`; `Impose on all sounds`. |
+| Fade-in near a peak, fade-out near a peak | Optional ([#823](https://github.com/dascritch/machincast/issues/823)): for the sounds played by the bank, `Force` keeps the crossfade without regard to the peaks, `Forbid` removes it, `Follow the sound's and global settings` (by default) lets the peak threshold of the sound decide, or that of the service settings (`crossfades.peak_limit`, −10 dB by default). |
 
 **Indexed directories**: the files of these directories, and of their subdirectories, join the bank at each indexing ([Feeding a bank from its directories](#feeding-a-bank-from-its-directories)). **➕ Add a directory…** opens the directory selector; folders can also be dropped there. **➖ Remove the directory** removes the chosen one. Nothing is indexed on saving: the files of a new directory arrive at the next indexing.
 
@@ -228,7 +244,9 @@ A **feed** is a reusable stream address, often online intermittently, such as th
 
 - **Name** and **Address**: mandatory. A new address applies at once to all the streams that follow the feed.
 - **Buffer**, from 2 to 10 seconds, 2 by default ([#351](https://github.com/dascritch/machincast/issues/351)): the stream waits for it to be full before playing. Short, it starts quickly, but it risks being insufficient if the network is irregular, and the stream cuts out; long, it holds better, but takes longer to start, and to restart after a cut. It applies at the next start of the streams of the feed. To take the air without dead air, the stream loads, muted, 30 seconds before its time: its buffer is already full when it starts. Only the first start of the broadcast and the resumption after a cut wait for it to fill. On air, the On air tab shows how full it is under the address of the stream.
-- **Test the stream**: as in the card of a sound, says whether sound arrives at the typed address, of which type and at which bitrate.
+- **Authentication** ([#804](https://github.com/dascritch/machincast/issues/804)): for a private stream, **Account and password**, or **HTTP header with a token**, the name of the header (Authorization by default) and its value, such as `Bearer` followed by the token. The secret is encrypted in the database with the key of `machincast.toml`; left empty, marked « unchanged », it keeps the saved one. The eye next to it reveals it: if the broadcast service is installed, a window first explains that the password of one's session must be typed, the one that opens the computer, not that of the stream. The broadcast and the pre-listen authenticate this way.
+- **Fallback addresses** ([#805](https://github.com/dascritch/machincast/issues/805)): other addresses of the same stream, tried in order when the address of the feed gives no sound, for instance a relay. **+** adds one, **−** removes the chosen one, the arrows change the order, and a double-click changes an address. The broadcast stays on the first one that gives sound, and the log notes each address left; the pre-listen tells the fallback address it plays.
+- **Pre-listen…** ([#803](https://github.com/dascritch/machincast/issues/803)): opens the [pre-listen](#pre-listen) on the stream as the card sets it, even not yet saved, with its buffer: its gauge shows whether it fills up, and a failed connection says why. It replaces **Test the stream**.
 - **Streams that follow it**: a double-click opens their card.
 - **Right-click on a feed**, in the list: **Pre-listen…** of its stream, and cutting the air by it ([Interrupting the air](antenne.md#interrupting-the-air), [#323](https://github.com/dascritch/machincast/issues/323)).
 - **❌ Delete…**: a feed that a stream follows cannot be deleted; the card names these streams, which must first choose another address.

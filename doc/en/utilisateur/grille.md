@@ -14,7 +14,7 @@ Cards open in their tab, from the lists ([Lists and actions](listes.md)), the On
 
 The card of an event opens in a tab named « Event: » followed by its name; **New event**, in the list of events, opens an empty card, with the `Show` priority.
 
-![The card of the show « Matinale »: its names, its priority, its schedule from Monday to Friday from 07:00 to 09:00, and its list](../../fr/captures/fiche-evenement.png)
+![The card of the show « Morning Show »: its names, its priority, its schedule from Monday to Friday from 07:00 to 09:00, and its list](../captures/fiche-evenement.png)
 
 | Field | Role |
 | --- | --- |
@@ -46,7 +46,7 @@ The choice is greyed out, on **Replay the list**, without a checked end, and for
 
 - an empty internal name, or that of another event;
 - a show or a special without a start, or an end that does not follow the start;
-- an **overlap** with another event of the same priority, recurring occurrences included: « Overlaps the event “Journal”, of the same priority, on 21/10/2026 at 09:00. ». Only what overlaps from now on counts: what the schedule has already broadcast blocks nothing, and a current overlap is dated at the present moment;
+- an **overlap** with another event of the same priority, recurring occurrences included: « Overlaps the event “News”, of the same priority, on 21/10/2026 at 09:00. ». Only what overlaps from now on counts: what the schedule has already broadcast blocks nothing, and a current overlap is dated at the present moment;
 - a priority changed for a fallback event that a stream or an event designates;
 - **Switch to a fallback** without a fallback chosen.
 
@@ -67,6 +67,7 @@ The choice is greyed out, on **Replay the list**, without a checked end, and for
 - **Order**: an element moves by drag and drop, or with **↥ Move up** and **↧ Move down**, which move all the chosen elements together. The same element can come back.
 - **➕ Add sounds…**, **➕ Add banks…**, **➕ Add sequences…** open the list of those already in the database, with its filter; several are chosen with <kbd>Ctrl</kbd> or <kbd>Shift</kbd>, then **➕ Add**.
 - **➕ Add feeds…** adds a stream from a [feed](sonores.md#feeds), to relay a show from outside: the stream that already follows this feed, otherwise a new stream, created on saving (the row says so: « new stream »).
+- An add button that would have nothing to offer, without a sound, a bank, a sequence or a feed in the database, is hidden ([#737](https://github.com/dascritch/machincast/issues/737)); it comes back as soon as there is something to add, at the next opening of the card or with <kbd>F5</kbd>.
 - **Dropping files** dragged from the file manager adds them at the end of the list ([Adding a sound](sonores.md#adding-a-sound)).
 - **➖ Remove the element** removes the chosen rows, without asking anything: the sound, the bank or the sequence stays in the database.
 - **Copy and paste** ([#129](https://github.com/dascritch/machincast/issues/129)): several rows can be chosen at once, with <kbd>Ctrl</kbd> (one by one) or <kbd>Shift</kbd> (from one row to another). <kbd>Ctrl</kbd>+<kbd>C</kbd>, or **Copy** on right-click, copies them; <kbd>Ctrl</kbd>+<kbd>V</kbd>, or **Paste**, adds them after the current row, or at the end of the list, in the same card or in that of another event, or of a sequence; the sounds of a [bank](sonores.md#card-of-a-bank) and the results of the [search](prise-en-main.md#searching) are copied and pasted likewise; an event copied from the search is left aside. The pasted rows stay chosen. A sequence is not pasted into a sequence: the card says what it has left aside. Copied, the rows also go as text, to paste into a spreadsheet or a message. Nothing is in the database before **Save**.
@@ -79,7 +80,7 @@ The choice is greyed out, on **Replay the list**, without a checked end, and for
 
 The card of a [sequence](antenne.md#sequences) opens in a tab named « Sequence: » followed by its name; **New sequence** opens an empty card.
 
-![The card of the sequence « Passage pub »: a jingle, two calls to the « Publicité » bank, the station ID](../../fr/captures/fiche-sequence.png)
+![The card of the sequence « Ad break »: a jingle, two calls to the « Advertising » bank, the station ID](../captures/fiche-sequence.png)
 
 | Field | Role |
 | --- | --- |
@@ -95,14 +96,20 @@ The card of a [sequence](antenne.md#sequences) opens in a tab named « Sequence:
 
 ## Calendar
 
-The **Calendar**, second tab, always open right after the On air tab, without a cross to close it ([#307](https://github.com/dascritch/machincast/issues/307)), shows what is planned, and what has been broadcast; **View → Open the Time grid tab**, or <kbd>Shift</kbd>+<kbd>F2</kbd>, brings it to the front. It opens on the week of the day, from Monday to Sunday; a red line marks the current time.
+The **Calendar**, second tab, open right after the On air tab as soon as an event has a start or an end ([#882](https://github.com/dascritch/machincast/issues/882)), without a cross to close it ([#307](https://github.com/dascritch/machincast/issues/307)), shows what is planned, and what has been broadcast; **View → Open the Time grid tab**, or <kbd>Shift</kbd>+<kbd>F2</kbd>, brings it to the front. It opens on the week of the day, from the first day of the week, Monday or Sunday, to the last ([#762](https://github.com/dascritch/machincast/issues/762)); a red line marks the current time.
 
-![The calendar of the week: the Matinale and the Journal from Monday to Friday, Friday's Matinale skipped and hatched, a special on Saturday, and to the right of each past day what was really broadcast](../../fr/captures/calendrier.png)
+![The calendar of the week: the Morning Show and the News from Monday to Friday, Friday's Morning Show skipped and hatched, a special on Saturday, and to the right of each past day what was really broadcast](../captures/calendrier.png)
 
-- **Navigating** ([#326](https://github.com/dascritch/machincast/issues/326)): at the start of the line, « Today » comes back to the week, or the day, of today; « ◀ Before » and « After ▶ » move to the week, or the day, before or after, up to 28 days after today. Towards the past, the calendar stops at the expiry duration, 60 days by default, set in the [preferences](prise-en-main.md#preferences), **Database** page: the database has nothing older ([#269](https://github.com/dascritch/machincast/issues/269)). In the week of this limit, the earlier days are greyed out and empty. The drop-down list at the end of the line chooses the view: « Day » shows a single day; « Week » goes back to the week.
+- **Navigating** ([#326](https://github.com/dascritch/machincast/issues/326)): at the start of the line, « Today » comes back to the week, or the day, of today; « ◀ Before » and « After ▶ » move to the week, or the day, before or after, up to 28 days after today. Towards the past, the calendar stops at the expiry duration, 60 days by default, set in the [preferences](prise-en-main.md#preferences), **Database** page: the database has nothing older ([#269](https://github.com/dascritch/machincast/issues/269)). In the week of this limit, the earlier days are greyed out and empty. The drop-down list at the end of the line chooses the view: « Day » shows a single day; « Week » goes back to the week; « Typical week » shows the whole grid (see below).
+- **Typical week** ([#757](https://github.com/dascritch/machincast/issues/757)): the third choice of the drop-down list shows the whole grid over an undated week.
+  Each recurring event appears on its days and hours, even if it only comes back every other week or once a month, with its recurrence under its name.
+  Shows sharing a slot in alternation are placed side by side, each with its rule, such as « 1st, 3rd and 5th Wednesday of the month ».
+  One-off events, skipped sessions, airplay and the permanent music stream do not appear.
+  The navigation buttons are inactive there; a double click on a block opens its card.
+- **Reading a night in one piece** ([#756](https://github.com/dascritch/machincast/issues/756), [#787](https://github.com/dascritch/machincast/issues/787)): a day of the calendar runs from midnight to midnight, or from 2 h, 4 h or 6 h to the same hour the next day, at the choice of the [broadcast service settings](prise-en-main.md#preferences), **Grille** page; the **Calendar** page of the intranet follows it too. When it starts at 4 h, a show from 23 h to 1 h stays a single block, following the evening; the hours, on the left, run from 04:00 to 03:00. At 2:30 in the morning, the day in bold and the red line are still those of the day before, and a click on 02:00 in Wednesday's column offers an event on Thursday at 2 h. Only the display changes: a show set on Monday at 2 h does start on Monday at 2 h, and is drawn in Sunday's column.
 - **Naming the blocks** ([#666](https://github.com/dascritch/machincast/issues/666)): the « Private view » / « Displayed titles » list names each block by the name of the event, the team's, or by its displayed title, its public name, the listeners'; an event without a public name keeps its name. The choice stays from one opening to the next.
 - **Zooming on the hours**: the **🔍** list, at the end of the line, shows 4, 8, 12 or 24 hours in the height of the grid (« 4h view » … « 24h view », 12 hours when opened). <kbd>Shift</kbd> + wheel, in the grid, moves to the neighbouring zoom: upwards, closer; downwards, further. The wheel alone scrolls the hours. The zoom keeps the hour at the top of the grid.
-- **What is planned**: each occurrence of an event is a block, in the colour of its priority. The block is **solid** where the event would go on air, **faded** where another, of higher priority, hides it. Permanent background programmings and occurrences of 24 hours or more are in the **all-day band**, under the name of the day. A show without an end is drawn until the next event of the same priority, at the latest until midnight. Fallback events are not shown. A [deleted](listes.md#deleting-an-element) event keeps its blocks from before its deletion, until it is erased from the database; its tooltip says when it was deleted.
+- **What is planned**: each occurrence of an event is a block, in the colour of its priority. The block is **solid** where the event would go on air, **faded** where another, of higher priority, hides it. Permanent background programmings and occurrences of 24 hours or more are in the **all-day band**, under the name of the day. A show without an end is drawn until the next event of the same priority, at the latest until the end of its day: midnight, or the hour at which a day of the calendar starts. Fallback events are not shown. A [deleted](listes.md#deleting-an-element) event keeps its blocks from before its deletion, until it is erased from the database; its tooltip says when it was deleted.
 - **What has been broadcast**: to the right of each past day, a narrow band per event really played. A gap between the block and the band shows a gap between the schedule and the air. A fallback event, played instead of a dropped stream, has its band in orange; it is always shown, since it has no box ([#413](https://github.com/dascritch/machincast/issues/413)).
 - **Special, Show, Background programming**: each box shows or hides the blocks of its priority. A square before its name gives their colour: red for the specials, blue for the shows, green for the background programmings ([#293](https://github.com/dascritch/machincast/issues/293)). A breaking event ([#402](https://github.com/dascritch/machincast/issues/402)) has no box: its blocks and its band, in purple, are always shown.
 - **Hovering** a block gives the event, its hours, its recurrence and what it plays; a band, its hours and its number of plays.
@@ -131,11 +138,11 @@ A skipped session stays in the calendar, **hatched**: in its place, the air play
 
 **View → Open the Simulation tab** checks a schedule before it goes on air: it shows what would be broadcast over a period, without playing or changing anything.
 
-![The simulation of the end of the morning: the planned plays, no warning or incident](../../fr/captures/simulation.png)
+![The simulation of the end of the morning: the planned plays, no warning or incident](../captures/simulation.png)
 
 - **Period**: from the start to the end, to the minute. When opened, from the current time to the same time the next day.
 - **Simulate**: the broadcast replays the period according to its rules, from the real history: position in each list, cycle of each bank, number of plays of each sound. Nothing is written to the database, no sound is played, and the interface stays usable meanwhile. Each simulation draws at random.
-- **Result**: each simulated play, with its start, its end, its artist, its title, the location of its file, its event, its sequence and its bank; the artist and the title are hidden there as on the public page. Above, the summary, for instance « 68 plays, no warning or incident. Nothing was written to the database. »; below, the simulated warnings and incidents, such as dead air.
+- **Result**: each simulated play, with its start, its end, its artist, its title, the location of its file, its event, its sequence and its bank, then its broadcast public name ([#858](https://github.com/dascritch/machincast/issues/858)); the artist and the title always stay filled in there, even when the event hides them from the public ([#878](https://github.com/dascritch/machincast/issues/878)): only the broadcast public name shows what the listeners will read; the event takes the colour that a plugin gives it, if there is one. Above, the summary, for instance « 68 plays, no warning or incident. Nothing was written to the database. »; below, the simulated warnings and incidents, such as dead air.
 - **Export…** saves the result in the format chosen in the file selector: **CSV spreadsheet**, **PLS playlist** or **HTML page**. The file gets the extension of the format if it does not have it yet: an export never replaces a sound file.
 - **Failure**: an unreachable database is shown instead of the summary, after « Simulation impossible: ».
 - A new simulation replaces the previous one. Closing the tab during a simulation stops it.

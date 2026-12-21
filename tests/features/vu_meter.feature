@@ -27,7 +27,7 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 	Scénario: Le VU-mètre de l'onglet Antenne montre le niveau de chaque canal de l'antenne
 		Étant donné le signal de test « sinusoïde à -10 dB » sur l'antenne factice
 		Quand la fenêtre de l'interface s'ouvre
-		Alors le VU-mètre de l'antenne est intitulé « Antenne », avec l'infobulle « Port de monitoring : sortie factice, signal de test. Clic : écouter l'antenne en pré-écoute. »
+		Alors le VU-mètre de l'antenne est intitulé « ⛶ Antenne », avec l'infobulle « Port de monitoring : sortie factice, signal de test. Clic : écouter l'antenne en pré-écoute. »
 		Et le VU-mètre de l'antenne montre bientôt 2 canaux, entre -15 et -5 dB
 		Et la crête de chaque canal est au moins au niveau du VU
 		Et le VU-mètre de l'antenne est disponible
@@ -81,6 +81,17 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 		Quand il reçoit le VU « -30, -20 » et la crête « nan, -12 »
 		Alors il montre le VU « -30, -20 » et la crête « -60, -12 »
 		Et il se dessine sans erreur
+
+	Plan du scénario: Le relevé d'un message de GStreamer, commun à tous les VU-mètres
+		https://github.com/dascritch/machincast/issues/796 : l'onglet Antenne, la pré-écoute, les entrées audio et
+		l'imprévu vers un flux lisent leurs niveaux par le même utilitaire, machincast.interface.vu_meter.reading.
+		Quand je lis le message GStreamer « <message> », de VU « -30, -20 » et de crête « -12, -6 »
+		Alors le relevé est <relevé>
+
+		Exemples:
+			| message | relevé                                    |
+			| level   | le VU « -30, -20 » et la crête « -12, -6 » |
+			| tag     | vide                                      |
 
 	# ─── Échelle ───────────────────────────────────────────────
 
@@ -157,7 +168,7 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 
 		Étant donné la configuration audio sortie « alsa », avec le périphérique d'antenne « dummy »
 		Quand la fenêtre de l'interface s'ouvre
-		Alors le VU-mètre de l'antenne est intitulé « Antenne », avec l'infobulle « Port de monitoring : sortie factice, signal de test. Clic : écouter l'antenne en pré-écoute. »
+		Alors le VU-mètre de l'antenne est intitulé « ⛶ Antenne », avec l'infobulle « Port de monitoring : sortie factice, signal de test. Clic : écouter l'antenne en pré-écoute. »
 		Et le VU-mètre de l'antenne montre bientôt 2 canaux, entre -25 et -15 dB
 
 	Scénario: Sur l'entrée « sortie factice » d'une sortie PipeWire, le VU-mètre de l'antenne écoute la carte virtuelle
@@ -165,7 +176,7 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 
 		Étant donné la configuration audio sortie « pipewire », avec le périphérique d'antenne « dummy »
 		Quand la fenêtre de l'interface s'ouvre
-		Alors le VU-mètre de l'antenne est intitulé « Antenne », avec l'infobulle « Port de monitoring : PipeWire, MachinCast antenne factice. Clic : écouter l'antenne en pré-écoute. »
+		Alors le VU-mètre de l'antenne est intitulé « ⛶ Antenne », avec l'infobulle « Port de monitoring : PipeWire, MachinCast antenne factice. Clic : écouter l'antenne en pré-écoute. »
 
 	Scénario: Les préférences qui règlent l'antenne changent aussitôt le port du VU-mètre
 		Étant donné la configuration audio sortie « pipewire », sans périphérique d'antenne
@@ -173,7 +184,7 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 		Quand la fenêtre de l'interface s'ouvre
 		Alors la zone du VU-mètre de l'antenne est grisée, avec l'infobulle « Indisponible : périphérique de l'antenne à renseigner. »
 		Quand je choisis « Paramètres du service… » dans le menu « Fichier »
-		Alors le VU-mètre de l'antenne est intitulé « Antenne », avec l'infobulle « Port de monitoring : PipeWire, carte-2. Clic : écouter l'antenne en pré-écoute. »
+		Alors le VU-mètre de l'antenne est intitulé « ⛶ Antenne », avec l'infobulle « Port de monitoring : PipeWire, carte-2. Clic : écouter l'antenne en pré-écoute. »
 		Et l'infobulle du VU-mètre de l'antenne ne dit plus « Indisponible : périphérique de l'antenne à renseigner. »
 
 	Scénario: Un port de monitoring qui ne s'ouvre pas est signalé, puis réessayé
@@ -230,10 +241,12 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 
 	# ─── Écouter l'antenne ─────────────────────────────────────
 
-	Scénario: Un clic sur le VU-mètre écoute aussitôt l'antenne dans le moniteur, sans lecture, pause ni temps
-		https://github.com/dascritch/machincast/issues/531 : le moniteur de l'antenne écoute dès qu'il s'ouvre ; ses
-		boutons de lecture et son temps, inutiles pour le direct, sont cachés, comme « Début joué », « Fin joué » et « Écouter
-		comme à l'antenne » (https://github.com/dascritch/machincast/issues/604), et sa frise est la forme d'onde du direct.
+	Scénario: Un clic sur le VU-mètre écoute aussitôt l'antenne dans le moniteur, avec « Arrêt », sans pause ni temps
+		https://github.com/dascritch/machincast/issues/531 : le moniteur de l'antenne écoute dès qu'il s'ouvre ; son
+		temps, inutile pour le direct, est caché, comme « Début joué », « Fin joué » et « Écouter comme à l'antenne »
+		(https://github.com/dascritch/machincast/issues/604), et sa frise est la forme d'onde du direct. Comme toute source
+		en direct, il a « Lecture » et « Arrêt », sans pause ni « Recommencer »
+		(https://github.com/dascritch/machincast/issues/732).
 
 		Étant donné le signal de test « sinusoïde à -10 dB » sur l'antenne factice
 		Quand la fenêtre de l'interface s'ouvre
@@ -242,7 +255,7 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 		Et la pré-écoute montre la source « — »
 		Et la pré-écoute est bientôt « En lecture »
 		Et le VU-mètre de la pré-écoute montre bientôt du son
-		Et le moniteur de l'antenne cache la lecture, la pause et le temps
+		Et le moniteur de l'antenne montre « Arrêt », sans « Recommencer », et cache le temps
 		Et le moniteur de l'antenne cache « Début joué », « Fin joué » et « Écouter comme à l'antenne »
 		Et la forme d'onde du direct avance bientôt, à la place de la frise
 

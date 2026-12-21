@@ -14,6 +14,7 @@ from machincast.interface import expandable
 from machincast.interface.card import CardSection
 from machincast_loudness_normalization import queries
 from machincast_loudness_normalization.rule import (
+	EBU_TARGET,
 	HIGHEST_CEILING,
 	HIGHEST_TARGET,
 	LOWEST_CEILING,
@@ -79,10 +80,9 @@ class BankLevelSection(CardSection):
 			target, ceiling = bank_values(queries.bank_properties(self.connection, identifier))
 		self.has_target.setChecked(target is not None)
 		self.target.setEnabled(target is not None)
-		if target is None:
-			target_shown = general.target
-		else:
-			target_shown = target
+		# Au « maximum de dynamique », le plugin n'a pas de sonie visée : le curseur grisé montre celle de l'UER
+		# (https://github.com/dascritch/machincast/issues/677).
+		target_shown = (target) or (general.target) or (EBU_TARGET)
 		self.target.setValue(target_shown)
 		self.has_ceiling.setChecked(ceiling is not None)
 		self.ceiling.setEnabled(ceiling is not None)

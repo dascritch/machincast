@@ -1,0 +1,20 @@
+{#- La page de la simulation (machincast.player.simulation, https://github.com/dascritch/machincast/issues/21) : la
+période, le nombre de passages, les alertes et incidents simulés, puis le tableau des passages. -#}
+{% extends "document.html.jinja" %}
+{% from "tables.html.jinja" import table %}
+{% block title %}Simulation {{ period }}{% endblock %}
+{% block style %}
+{{ super() }}		.incident { color: #a00; }
+{% endblock %}
+{% block body %}
+	<h1>Simulation {{ period }}</h1>
+	<p>{{ ngettext("{count} play. Nothing was written to the database.", "{count} plays. Nothing was written to the database.", count).format(count=count) }}</p>
+	<h2>{{ _("Alerts and incidents") }}</h2>
+	<ul>
+{% for level, text in anomalies %}
+		<li class="{{ level }}">{{ text }}</li>
+{% endfor %}
+	</ul>
+	<h2>{{ _("Plays") }}</h2>
+{{ table((_("Start"), _("End"), _("Artist"), _("Title"), _("Location"), _("Event"), _("Sequence"), _("Bank")), rows) }}
+{%- endblock %}

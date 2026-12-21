@@ -11,12 +11,14 @@ import psycopg
 import pytest
 from gi.repository import GLib
 from PySide6.QtGui import QPalette
+from pytest_bdd.scenario import scenario_wrapper_template_registry
 
 from machincast import crash, plugins
 from machincast.clock import FixedClock
 from machincast.indexer import audit
 from machincast.interface.application import translate_screens
 from tests.database_fixtures import check_authorisations, purge_database, reset_database, sample_connection
+from tests.junit_location import feature_location
 
 # Étapes partagées par plusieurs fonctionnalités : pytest-bdd les trouve comme celles de conftest.py.
 pytest_plugins = [
@@ -24,6 +26,7 @@ pytest_plugins = [
 	"tests.playback_steps",
 	"tests.broadcast_steps",
 	"tests.interface_steps",
+	"tests.kinds_steps",
 	"tests.menu_steps",
 	"tests.list_steps",
 	"tests.tab_steps",
@@ -34,11 +37,32 @@ pytest_plugins = [
 	"tests.end_of_list_steps",
 	"tests.intranet_steps",
 	"tests.plugin_steps",
+	"tests.week_steps",
+	"tests.wave_tint_steps",
 ]
 
 # Les écrans de l'interface s'affichent hors de l'écran du poste : aucune fenêtre ne s'ouvre pendant les tests
 # (https://github.com/dascritch/machincast/issues/23).
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+
+def _point_to_feature(item: pytest.Item, rootpath: Path) -> None:
+	"""Situe un scénario pytest-bdd dans son fichier .feature, à la ligne de son titre."""
+	emplacement = feature_location(getattr(item, "function", None), scenario_wrapper_template_registry, rootpath)
+	if emplacement is None:
+		return
+	nom = item.location[2]
+	# location est une propriété mise en cache par pytest : sa valeur se remplace dans le dictionnaire de l'item.
+	item.__dict__["location"] = (emplacement[0], emplacement[1], nom)
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+	"""Le rapport JUnit de la CI désigne le fichier .feature de chaque scénario, pas pytest_bdd/scenario.py.
+
+	https://github.com/dascritch/machincast/issues/846
+	"""
+	for item in items:
+		_point_to_feature(item, config.rootpath)
 
 
 @pytest.fixture(autouse=True, scope="session")
@@ -86,6 +110,15 @@ def audit_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 	directory.mkdir()
 	monkeypatch.setattr(audit, "DIRECTORY", directory)
 	monkeypatch.setattr(audit, "CLOCK", FixedClock(AUDIT_LAUNCHING))
+	return directory
+
+
+@pytest.fixture(autouse=True)
+def cache_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+	"""Le cache de l'utilisateur est celui du scénario : les formes d'onde ne vont jamais dans ~/.cache
+	(https://github.com/dascritch/machincast/issues/945)."""
+	directory = tmp_path / "xdg-cache"
+	monkeypatch.setenv("XDG_CACHE_HOME", str(directory))
 	return directory
 
 
@@ -201,11 +234,18 @@ SESSION_STATE = (
 	("machincast.interface.preferences", "_current_list"),
 	("machincast.interface.preferences", "_retention"),
 	("machincast.interface.preferences", "_table_rows"),
+	("machincast.interface.preferences", "_waveform_cache"),
 	("machincast.interface.preferences", "_blank_cards"),
 	("machincast.interface.lists", "CLOCK"),
 )
 """Les variables qu'un module de l'interface garde pour la session, que la fenêtre règle à son ouverture : la
 pré-écoute désactivée, les préférences. Un scénario de base.feature vérifie qu'aucune ne manque."""
+BINARY_STATE = (
+	("machincast.shared.week", "_first"),
+	("machincast.shared.week", "_day_start"),
+)
+"""Les réglages qu'un binaire prend de sa configuration à son démarrage, et que l'interface change avec les paramètres
+du service : le premier jour de la semaine et le début d'un jour (https://github.com/dascritch/machincast/issues/787)."""
 
 
 @pytest.fixture(autouse=True)
@@ -219,9 +259,10 @@ def no_plugin_left() -> Iterator[None]:
 
 @pytest.fixture(autouse=True)
 def session_state(monkeypatch: pytest.MonkeyPatch) -> None:
-	"""Chaque état de session de l'interface est remis à la fin du scénario : un scénario qui ouvre une fenêtre ne le
-	laisse pas aux suivants (https://github.com/dascritch/machincast/issues/346)."""
-	for name, variable in SESSION_STATE:
+	"""Chaque état de session de l'interface, et chaque réglage d'un binaire, est remis à la fin du scénario : un
+	scénario qui ouvre une fenêtre, ou lance un binaire, ne le laisse pas aux suivants
+	(https://github.com/dascritch/machincast/issues/346)."""
+	for name, variable in (*SESSION_STATE, *BINARY_STATE):
 		module = importlib.import_module(name)
 		monkeypatch.setattr(module, variable, getattr(module, variable))
 
@@ -229,8 +270,11 @@ def session_state(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture(autouse=True)
 def administrator_allows(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
 	"""Les paramètres du service s'ouvrent au réglage sans demander polkit, sauf dans les scénarios qui l'éprouvent
-	(https://github.com/dascritch/machincast/issues/603)."""
-	if request.module.__name__.endswith("test_service_settings_admin"):
+	(https://github.com/dascritch/machincast/issues/603), ou ceux d'un module qui déclare TESTS_POLKIT, comme l'œil
+	du mot de passe d'une destination de stream (https://github.com/dascritch/machincast/issues/797)."""
+	if (request.module.__name__.endswith("test_service_settings_admin")) or (
+		getattr(request.module, "TESTS_POLKIT", False)
+	):
 		return
 	from machincast.interface.administrator import Administrator
 

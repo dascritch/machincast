@@ -24,8 +24,6 @@ reproductibles.
 """
 
 import logging
-import uuid
-from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
@@ -35,6 +33,8 @@ from psycopg.rows import TupleRow
 from machincast.conversion import integer_or_none
 from machincast.i18n import N_, _, logged
 from machincast.player import queries
+from machincast.player.airplay_repository import Play as Play
+from machincast.player.airplay_repository import PlayStart as PlayStart
 from machincast.plugins import incidents
 
 Level = Literal["info", "warning", "incident"]
@@ -43,51 +43,6 @@ LEVELS = {"info": _("info"), "warning": _("warning"), "incident": _("incident")}
 (https://github.com/dascritch/machincast/issues/358)."""
 
 log = logging.getLogger(__name__)
-
-
-@dataclass(frozen=True)
-class Play:
-	id: uuid.UUID
-	sound: int
-	bank: int | None
-	event: int | None
-	item: int | None
-	start: datetime
-	sequence: int | None = None
-	"""Séquence qui a fait jouer le sonore (https://github.com/dascritch/machincast/issues/99)."""
-	item_sequence: int | None = None
-	"""Élément de cette séquence."""
-	lender: int | None = None
-	"""L'événement au nom de qui le passage est joué (https://github.com/dascritch/machincast/issues/399)."""
-
-	@classmethod
-	def of(cls, start: "PlayStart") -> "Play":
-		"""Le passage qui commence ainsi, sous un identifiant neuf."""
-		return cls(
-			uuid.uuid4(),
-			start.sound,
-			start.bank,
-			start.event,
-			start.item,
-			start.instant,
-			start.sequence,
-			start.item_sequence,
-			start.lender,
-		)
-
-
-@dataclass(frozen=True)
-class PlayStart:
-	"""Ce qui fait commencer un passage (https://github.com/dascritch/machincast/issues/441)."""
-
-	sound: int
-	bank: int | None
-	event: int | None
-	item: int | None
-	instant: datetime
-	sequence: int | None = None
-	item_sequence: int | None = None
-	lender: int | None = None
 
 
 def record(

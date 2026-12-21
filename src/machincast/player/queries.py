@@ -70,7 +70,8 @@ def playing_parameters(connection: Connection, bank: int | None, sound: int) -> 
 		" s.fallback_event_id, s.artist, s.title, COALESCE(s.location, s.stream_url, m.url),"
 		" s.silence_detection OR COALESCE(b.silence_detection, false), s.detected_start, s.detected_end,"
 		" b.crossfade_start_rule::text, b.crossfade_start, b.crossfade_end_rule::text, b.crossfade_end,"
-		" CASE WHEN NOT starts_with(m.url, 'input:') THEN m.buffer_duration END"
+		" CASE WHEN NOT starts_with(m.url, 'input:') THEN m.buffer_duration END, m.properties,"
+		" s.properties, b.properties, s.edited_fields"
 		" FROM sounds s LEFT JOIN feeds m ON m.id = s.feed_id"
 		" LEFT JOIN banks b ON b.id = %s"
 		" WHERE s.id = %s",
@@ -358,6 +359,21 @@ def plays(
 		" ORDER BY d.started_at DESC, d.id DESC LIMIT %s",
 		(override, event, play, play, since, since, until, until, count),
 	).fetchall()
+
+
+def public_context(
+	connection: Connection, event: int | None, sequence: int | None, bank: int | None, sound: int | None
+) -> TupleRow | None:
+	"""Ce qui décide du texte public d'un sonore pas encore joué : le nom public de l'événement, de la séquence et de la
+	banque, puis le masquage de l'événement, de la séquence, de la banque et du sonore
+	(https://github.com/dascritch/machincast/issues/858)."""
+	return connection.execute(
+		"SELECT e.public_name, q.public_name, b.public_name, e.hide_metadata, q.hide_metadata, b.hide_metadata,"
+		" s.hide_metadata FROM (SELECT 1) x"
+		" LEFT JOIN events e ON e.id = %s LEFT JOIN sequences q ON q.id = %s"
+		" LEFT JOIN banks b ON b.id = %s LEFT JOIN sounds s ON s.id = %s",
+		(event, sequence, bank, sound),
+	).fetchone()
 
 
 def insert_log(

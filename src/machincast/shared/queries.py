@@ -9,6 +9,16 @@ from psycopg.rows import TupleRow
 
 Connection = psycopg.Connection[TupleRow]
 
+
+def sequence_name_taken(connection: Connection, name: str, identifier: int | None) -> bool:
+	"""Une autre séquence, non supprimée, porte ce nom interne (https://github.com/dascritch/machincast/issues/775)."""
+	taken = connection.execute(
+		"SELECT 1 FROM sequences WHERE internal_name = %s AND id IS DISTINCT FROM %s AND deleted_at IS NULL",
+		(name, identifier),
+	).fetchone()
+	return taken is not None
+
+
 EVENT_COLUMNS = (
 	"id, internal_name, priority::text, starts_at, ends_at, recurrence_days::text[], modified_at, deleted_at,"
 	" ARRAY(SELECT s.day FROM event_skips s WHERE s.event_id = events.id), end_of_list::text,"
@@ -53,6 +63,17 @@ def parameters(connection: Connection, scope: str, name: str | None, key: str | 
 		" FROM parameters WHERE scope = %s AND (%s::text IS NULL OR name = %s) ORDER BY name",
 		(key, key, scope, name, name),
 	).fetchall()
+
+
+def seal(connection: Connection, text: str, key: str) -> TupleRow | None:
+	"""Un secret chiffré par la clé, en texte ASCII (armor) : celui de l'authentification d'un feed, rangé dans ses
+	propriétés JSON (https://github.com/dascritch/machincast/issues/804)."""
+	return connection.execute("SELECT armor(pgp_sym_encrypt(%s::text, %s, %s))", (text, key, CIPHER)).fetchone()
+
+
+def unseal(connection: Connection, sealed: str, key: str) -> TupleRow | None:
+	"""Le secret déchiffré ; une clé qui ne le déchiffre pas lève ExternalRoutineInvocationException."""
+	return connection.execute("SELECT pgp_sym_decrypt(dearmor(%s), %s)", (sealed, key)).fetchone()
 
 
 def save_parameter(

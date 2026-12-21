@@ -4,6 +4,79 @@
 
 Les versions publiées, la plus récente d'abord. Procédure : [doc/fr/developpement/release.md](doc/fr/developpement/release.md).
 
+## 0.9.4 — 2026-12-21
+
+Une version d'affinage de l'antenne : les fondus se corrigent et se montrent, les formes d'onde ne figent plus l'interface, la grille se règle par jour et par semaine, le calendrier de l'intranet tient sur un téléphone, et l'assistant de prise en main se lance dès l'installation.
+
+### À savoir avant de mettre à jour
+
+- **La sauvegarde de la base** est désormais un fichier SQL texte, que `psql` rejoue et qu'on peut éditer ; les anciennes sauvegardes `.dump` ne sont pas reprises ([#922](https://github.com/dascritch/machincast/issues/922)).
+- **La base** gagne une migration, qui laisse chaque binaire lire les migrations appliquées pour vérifier qu'un plugin est installé : `Machin maintenance-db`, ou `./install.sh`, l'applique, après une sauvegarde ([#759](https://github.com/dascritch/machincast/issues/759)).
+- **Les formes d'onde** se gardent dans un cache sur disque, dans le cache XDG du compte, plafonné, et qui n'écrit plus sous 10 % d'espace libre : « Maintenance → Espace disque… » dit où il est, ce qu'il occupe et s'il est bloqué ([#945](https://github.com/dascritch/machincast/issues/945), [#947](https://github.com/dascritch/machincast/issues/947)).
+- **Le plugin de formes d'onde en couleurs** s'appelle `spectrum_wave` ([#807](https://github.com/dascritch/machincast/issues/807), [#853](https://github.com/dascritch/machincast/issues/853)).
+- **`./install.sh`** lance `Machin prepare`, l'assistant de prise en main, à la fin d'une installation neuve, quand un affichage graphique existe ([#372](https://github.com/dascritch/machincast/issues/372)).
+
+### Diffusion à l'antenne
+
+- Les fondus revus : un niveau de pic maximal, global, par banque ou par sonore, au-delà duquel un sonore ne se fond pas ; la position du fondu, intérieure, médiane ou extérieure au point de référence, réglable dans la fiche d'un sonore ; et des crossfades qui reprennent ([#823](https://github.com/dascritch/machincast/issues/823), [#816](https://github.com/dascritch/machincast/issues/816)).
+- Pendant un crossfade, l'onglet Antenne garde le sonore sortant à gauche et montre l'entrant à droite, avec sa tête de lecture ([#955](https://github.com/dascritch/machincast/issues/955)).
+- Machin player passe avant les autres programmes de MachinCast sur un poste modeste ([#514](https://github.com/dascritch/machincast/issues/514)).
+- Une locale propre aux services de diffusion et du serveur web, pour que l'intranet et les envois du player parlent la langue de la radio, et l'identité « MachinCast » dans PipeWire ([#855](https://github.com/dascritch/machincast/issues/855)).
+- Les propriétés des plugins, comme le station ID régulier, restent appliquées au fil musical qu'un événement reprend sous son nom ([#824](https://github.com/dascritch/machincast/issues/824)).
+
+### Grille et calendrier
+
+- Le jour de la grille commence à 0 h, 2 h, 4 h ou 6 h, au choix, et la semaine à dimanche ou à lundi, selon les préférences du système ([#756](https://github.com/dascritch/machincast/issues/756), [#762](https://github.com/dascritch/machincast/issues/762), [#787](https://github.com/dascritch/machincast/issues/787)).
+- Une vue « Semaine type » dessine tous les événements récurrents, même ceux qui ne passent pas cette semaine-là : quinzomadaires, mensuels ([#731](https://github.com/dascritch/machincast/issues/731), [#757](https://github.com/dascritch/machincast/issues/757)).
+- Le calendrier de l'intranet pense d'abord au téléphone : un seul jour sur un écran étroit, la semaine empilée jour sous jour, et la bascule au jour seul des documents autonomes ([#758](https://github.com/dascritch/machincast/issues/758), [#887](https://github.com/dascritch/machincast/issues/887), [#889](https://github.com/dascritch/machincast/issues/889)).
+- Les exports PDF du calendrier suivent le début du jour, les alternances et la taille de la police ([#817](https://github.com/dascritch/machincast/issues/817), [#856](https://github.com/dascritch/machincast/issues/856)).
+- La grille horaire du plugin push garde les couleurs des émissions après un redémarrage, dessine des semaines entières, du lundi au dimanche, et mène à l'adresse qu'une métadonnée donne à une émission ([#759](https://github.com/dascritch/machincast/issues/759), [#760](https://github.com/dascritch/machincast/issues/760), [#761](https://github.com/dascritch/machincast/issues/761)).
+
+### Plugins
+
+- **`spectrum_wave`** colore la forme d'onde des sonores d'après leur spectre, et le menu « Maintenance » exporte le fichier de paramètres ([#807](https://github.com/dascritch/machincast/issues/807), [#853](https://github.com/dascritch/machincast/issues/853), [#819](https://github.com/dascritch/machincast/issues/819)).
+- **Normalisation du niveau** : des préréglages, dont l'UER/EBU et le maximum de dynamique ; l'enregistrement de ses réglages se fait en tâche de fond, par lots, avec sa progression, sans figer l'interface sur un catalogue de dizaines de milliers de sonores ([#677](https://github.com/dascritch/machincast/issues/677), [#959](https://github.com/dascritch/machincast/issues/959)).
+- **Diffusion en stream** : une autre fenêtre d'ajout de stream, une URL de sortie, un test de la diffusion, un son qui ne hache plus quand Machin player est chargé, et un tiret qui n'arrive plus en `&#8211;` chez les auditeurs d'un flux MP3 ([#797](https://github.com/dascritch/machincast/issues/797), [#811](https://github.com/dascritch/machincast/issues/811), [#813](https://github.com/dascritch/machincast/issues/813), [#822](https://github.com/dascritch/machincast/issues/822)).
+- **Push** : l'implant PHP vérifie son numéro de version, et un reparamétrage est pris par Machin player sans redémarrage ([#781](https://github.com/dascritch/machincast/issues/781), [#788](https://github.com/dascritch/machincast/issues/788)).
+- **Simulation** : des résultats plus rapides à construire, une période d'une heure par défaut, et l'artiste et le titre toujours renseignés, même masqués pour le public ([#878](https://github.com/dascritch/machincast/issues/878), [#879](https://github.com/dascritch/machincast/issues/879)).
+- **Plugins virtuels** : les fonctions natives, comme les feeds, se désactivent comme des plugins ([#374](https://github.com/dascritch/machincast/issues/374)).
+
+### Interface
+
+- L'onglet Antenne : le sonore en cours et le suivant préfixés de leur état, les décomptes sans saut de seconde, rafraîchis au dixième de seconde, l'heure de début en rouge, les noms à venir justes, les métadonnées rafraîchies, les couleurs des sonores à venir, les bornes jouées, les fondus et le gain appliqué, et « Régénérer les prochains titres » ([#793](https://github.com/dascritch/machincast/issues/793), [#801](https://github.com/dascritch/machincast/issues/801), [#858](https://github.com/dascritch/machincast/issues/858), [#934](https://github.com/dascritch/machincast/issues/934), [#941](https://github.com/dascritch/machincast/issues/941)).
+- Les formes d'onde ne figent plus l'interface, quelle que soit la durée du sonore : rendu en cache, décodages un par un, dessin en tâche de fond, durée lue dans le fichier, rafraîchissement chaque minute de sonore, image reprise d'une frise à l'autre, et mesures gardées sur disque ([#943](https://github.com/dascritch/machincast/issues/943), [#945](https://github.com/dascritch/machincast/issues/945), [#947](https://github.com/dascritch/machincast/issues/947), [#949](https://github.com/dascritch/machincast/issues/949), [#951](https://github.com/dascritch/machincast/issues/951), [#953](https://github.com/dascritch/machincast/issues/953), [#957](https://github.com/dascritch/machincast/issues/957)).
+- La fiche d'un sonore déplace les curseurs de lecture et de fondu sur la frise, et la pré-écoute verrouille ses réglages pendant une nouvelle analyse du sonore ([#937](https://github.com/dascritch/machincast/issues/937), [#939](https://github.com/dascritch/machincast/issues/939)).
+- La fenêtre de pré-écoute et l'onglet Antenne se ressemblent : police numérique des décomptes, bouton « Recommencer », VU-mètre commun ([#732](https://github.com/dascritch/machincast/issues/732), [#796](https://github.com/dascritch/machincast/issues/796)).
+- La fiche d'un feed : adresses de secours, authentification par compte et mot de passe ou par jeton, pré-écoute, mémoire tampon et erreurs de connexion ([#795](https://github.com/dascritch/machincast/issues/795), [#803](https://github.com/dascritch/machincast/issues/803), [#804](https://github.com/dascritch/machincast/issues/804), [#805](https://github.com/dascritch/machincast/issues/805)).
+- Ctrl+Q ferme l'interface, Ctrl+W l'onglet ou la fenêtre, les fenêtres s'ouvrent à une taille lisible, le curseur d'aide et le clic du milieu sur les onglets ([#854](https://github.com/dascritch/machincast/issues/854)).
+- Les boutons inutiles se masquent ; la colonne « Séquence » n'apparaît que s'il y a des séquences, la colonne « Événement » qu'avec au moins deux événements ; de petits réglages d'aspect ([#737](https://github.com/dascritch/machincast/issues/737), [#819](https://github.com/dascritch/machincast/issues/819), [#898](https://github.com/dascritch/machincast/issues/898)).
+- Les fenêtres des plugins n'ont plus de bouton « Fermer » : « Enregistrer » est grisé tant qu'un champ n'a pas changé ([#959](https://github.com/dascritch/machincast/issues/959)).
+- La recherche des onglets Sonores et Recherche est paginée ([#857](https://github.com/dascritch/machincast/issues/857)).
+
+### Prise en main
+
+- L'assistant s'ouvre à la fin d'une installation neuve et propose des scénarios d'usage ; il ne recrée plus ce qu'il a déjà créé, même renommé ou dans une autre langue ([#372](https://github.com/dascritch/machincast/issues/372), [#825](https://github.com/dascritch/machincast/issues/825), [#882](https://github.com/dascritch/machincast/issues/882)).
+
+### Sonores et indexation
+
+- Les textes des métadonnées d'un sonore qui ne sont pas en UTF-8 se lisent en ISO-8859-15, plutôt que de s'afficher de travers ([#826](https://github.com/dascritch/machincast/issues/826)).
+
+### Installation et administration
+
+- La sauvegarde de la base en SQL texte ([#922](https://github.com/dascritch/machincast/issues/922)), la locale des services ([#855](https://github.com/dascritch/machincast/issues/855)), le cache des formes d'onde dans « Espace disque » ([#947](https://github.com/dascritch/machincast/issues/947)).
+
+### Documentation et qualité
+
+- Toute la documentation, plugins, développement, règles et spécification comprises, traduite en anglais ; l'aide et la documentation s'ouvrent dans la langue de la session, et l'interface en anglais n'affiche plus ni texte ni nombre à la française ; les captures d'écran du guide existent en anglais ([#764](https://github.com/dascritch/machincast/issues/764), [#766](https://github.com/dascritch/machincast/issues/766), [#768](https://github.com/dascritch/machincast/issues/768), [#769](https://github.com/dascritch/machincast/issues/769)).
+- Des tests de décodage GStreamer isolés, un ordonnanceur testé avec un moteur simulé et une horloge virtuelle, et sa suite de contrat sur un PostgreSQL jetable ; le rapport de tests au format JUnit dans la CI ; des compréhensions simples et un `Result` maison dans le code ([#771](https://github.com/dascritch/machincast/issues/771), [#772](https://github.com/dascritch/machincast/issues/772), [#773](https://github.com/dascritch/machincast/issues/773), [#845](https://github.com/dascritch/machincast/issues/845), [#846](https://github.com/dascritch/machincast/issues/846)).
+- Des gabarits à la place des inclusions HTML du code, et des tests d'interface plus fiables ([#736](https://github.com/dascritch/machincast/issues/736), [#883](https://github.com/dascritch/machincast/issues/883)).
+
+### Merci
+
+À Xavier Mouton-Dubosc ([dascritch](https://github.com/dascritch)), *broadcasting manager* de [Radio &lt;FMR&gt; 89.1 Toulouse](https://radio-fmr.net), qui a demandé chacune de ces améliorations, signalé chaque problème et relu chaque changement.
+
+À Guillaume St Étienne ([guillaumeagile](https://github.com/guillaumeagile)), qui a consolidé l'architecture et les tests : décodage isolé, ordonnanceur simulé, suite de contrat, rapport JUnit, compréhensions simples.
+
 ## 0.9.3 — 2026-12-14
 
 Une version d'ouverture : MachinCast accueille des plugins, et en livre une quinzaine, publie son antenne sur un intranet et une API, joue les entrées audio du studio, et son interface se réorganise autour du direct.

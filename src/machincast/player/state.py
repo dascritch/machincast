@@ -24,6 +24,8 @@ de la banque N (https://github.com/dascritch/machincast/issues/530), avec, s'il 
 "both", un blanc de 5 secondes avant, après, ou avant et après ce qui est inséré
 (https://github.com/dascritch/machincast/issues/594) ; {"command": "reread_grid"}, après un changement de la
 grille qui doit valoir aussitôt, comme une session sautée (https://github.com/dascritch/machincast/issues/273) ;
+{"command": "regenerate"}, pour refaire le tirage du prochain sonore et des sonores à venir, même sans
+changement de la grille (https://github.com/dascritch/machincast/issues/858) ;
 {"command": "advance", "event": N}, pour que l'événement suivant annoncé, d'identifiant N, commence aussitôt
 (https://github.com/dascritch/machincast/issues/257) ; {"command": "cut_by_fallback", "event": N}, pour
 couper l'antenne par l'événement de secours N, et {"command": "cut_by_feed", "feed": N}, par le stream qui
@@ -46,19 +48,19 @@ import re
 import socket
 import stat
 import threading
+from _thread import LockType
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any
-
-import psycopg
-from psycopg.rows import TupleRow
+from typing import TYPE_CHECKING, Any
 
 from machincast import service
 from machincast.i18n import _
-from machincast.player import queries
 from machincast.protection import check_writing
+
+if TYPE_CHECKING:
+	from machincast.player.sound_repository import SoundHealth
 
 log = logging.getLogger(__name__)
 
@@ -70,6 +72,8 @@ CLIENTS_WAITING = 1.0
 """Délai laissé aux clients pour recevoir le dernier message, à la fermeture."""
 INTERRUPT = "interrupt"
 REREAD_GRID = "reread_grid"
+REGENERATE = "regenerate"
+"""Refaire le prochain sonore et les sonores à venir (https://github.com/dascritch/machincast/issues/858)."""
 ADVANCE = "advance"
 """Avancer l'événement suivant, nommé par son identifiant (https://github.com/dascritch/machincast/issues/257)."""
 CUT_BY_FALLBACK = "cut_by_fallback"
@@ -151,6 +155,12 @@ def interruption_request(item: str) -> str:
 def request_reread_grid() -> str:
 	"""La ligne qu'un client envoie après un changement de la grille qui doit valoir aussitôt."""
 	return json.dumps({"command": REREAD_GRID}) + "\n"
+
+
+def request_regenerate() -> str:
+	"""La ligne qu'un client envoie pour que Machin player refasse le tirage des prochains sonores, même sans
+	changement de la grille (https://github.com/dascritch/machincast/issues/858)."""
+	return json.dumps({"command": REGENERATE}) + "\n"
 
 
 def advance_request(event: int) -> str:
@@ -248,6 +258,8 @@ def _command(message: dict[str, Any]) -> Request:
 	item = message.get("item")
 	if (command == REREAD_GRID) and (set(message) == {"command"}):
 		return Request(command=REREAD_GRID)
+	if (command == REGENERATE) and (set(message) == {"command"}):
+		return Request(command=REGENERATE)
 	if command == ADVANCE:
 		event = message.get("event")
 		# Un booléen est un entier pour Python : il n'est pas un identifiant.
@@ -283,21 +295,18 @@ class BusyStateSocket(Exception):
 	"""Un autre Machin player diffuse déjà sur cette socket."""
 
 
-def is_healthy(connection: psycopg.Connection[TupleRow], sound: int) -> bool | None:
+def is_healthy(record: "SoundHealth | None") -> bool | None:
 	"""Indicateur « sain » (spec § 4.6) : fichier présent, actif, lisible, dernière lecture sans incident.
 
-	None pour un stream, qui n'est pas testé automatiquement.
+	L'état vient du dépôt des sons (SoundRepository.health). None pour un stream, qui n'est pas testé automatiquement.
 	"""
-	with connection.transaction():
-		line = queries.health(connection, sound)
-	if line is None:
+	if record is None:
 		return False
-	sound_type, state, location, last = line
-	if sound_type == "stream":
+	if record.sound_type == "stream":
 		return None
-	if (state != "active") or (location is None) or (last is False):
+	if (record.state != "active") or (record.location is None) or (record.last is False):
 		return False
-	path = Path(str(location))
+	path = Path(record.location)
 	return (path.is_file()) and (os.access(path, os.R_OK))
 
 
@@ -437,10 +446,7 @@ class StateSocket:
 
 	def _all_sent(self) -> bool:
 		"""Chaque client a reçu le dernier message."""
-		for sent in self._sent_list.values():
-			if sent < self._number:
-				return False
-		return True
+		return all(sent >= self._number for sent in self._sent_list.values())
 
 	def _to_send(self, sent: int) -> bool:
 		return (self._number > sent) or (self._closed)
@@ -476,7 +482,7 @@ class StateSocket:
 				self._sent_list.pop(key, None)
 				self._condition.notify_all()
 
-	def _listen(self, client: socket.socket, origin: str = INTERFACE, writing: threading.Lock | None = None) -> None:
+	def _listen(self, client: socket.socket, origin: str = INTERFACE, writing: LockType | None = None) -> None:
 		"""Les demandes du client, jusqu'à sa déconnexion ou la fermeture de la socket."""
 		answer = functools.partial(_answer, client, (writing) or (threading.Lock()))
 		buffer = b""

@@ -8,6 +8,20 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 	"fr": {
 		"target is a loudness in LUFS, from -40 to -5": "target est une sonie en LUFS, de -40 à -5",
 		"ceiling is a peak in dBFS, from -12 to 0": "ceiling est une crête en dBFS, de -12 à 0",
+		"mode is “loudness” or “peak”": "mode est « loudness » ou « peak »",
+		"Gain applied: {gain} dB (automatic {automatic} dB, peak brought to the ceiling of {ceiling} dBFS)": (
+			"Gain appliqué : {gain} dB (automatique {automatic} dB, crête portée au plafond de {ceiling} dBFS)"
+		),
+		"EBU R128: loudness −23 LUFS, ceiling −1 dBFS": "UER/EBU R128 : sonie −23 LUFS, plafond −1 dBFS",
+		"Maximum dynamics: peak at the ceiling of −1 dBFS, no target loudness": (
+			"Maximum de dynamique : crête au plafond de −1 dBFS, sans sonie visée"
+		),
+		"Custom": "Personnalisé",
+		"Changes in the settings of the Sounds": "Changements dans les paramètres des Sonores",
+		"Preset": "Préréglage",
+		"Unticked: the peak of each sound is brought to the ceiling, the maximum dynamics": (
+			"Décochée : la crête de chaque sonore est portée au plafond, le maximum de dynamique"
+		),
 		"loudness_normalization: settings refused, no gain applied: {reason}": (
 			"loudness_normalization : réglages refusés, aucun gain appliqué : {reason}"
 		),
@@ -55,6 +69,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 			"Cochée, elle remplace le réglage du plugin pour les sonores que fournit cette banque"
 		),
 		"The settings cannot be saved: {error}": "Les réglages ne peuvent être enregistrés : {error}",
+		"The gains cannot be updated: {error}": "Les gains ne peuvent être mis à jour : {error}",
 		"Saved. Restart the broadcast and the indexing for them to take these settings.": (
 			"Enregistré. Relancez la diffusion et l'indexation pour qu'elles prennent ces réglages."
 		),

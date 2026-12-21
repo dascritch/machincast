@@ -3,6 +3,7 @@
 	"version": "0.1.0",
 	"description": "Sends the on-air sound to Icecast relays, in MP3, Ogg Vorbis or AAC, with the public text of each sound as the title of the stream",
 	"machincast": ">=0.9",
+	"virtual_output": true,
 	"binaries": [
 		"Machin_player",
 		"Machin_interface"

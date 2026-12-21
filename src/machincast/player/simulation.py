@@ -17,7 +17,6 @@ La simulation rejoue la diffusion entre deux instants, avec la même logique que
   est joué.
 """
 
-import html
 import logging
 from collections.abc import Collection, Iterator
 from contextlib import contextmanager
@@ -28,21 +27,30 @@ from pathlib import Path
 import psycopg
 from psycopg.rows import TupleRow
 
-from machincast import created_files
+from machincast import created_files, templating
 from machincast.clock import FixedClock
 from machincast.configuration import Crossfades, Metadata
 from machincast.conversion import boolean_or_none, integer_or_none, text_or_none
-from machincast.i18n import N_, _, current, logged, ngettext
+from machincast.i18n import N_, _, logged
 from machincast.player import queries
+from machincast.player.audio import (
+	BlockedTrack as BlockedTrack,
+)
+from machincast.player.audio import (
+	InMemoryAudioStub as InMemoryAudioStub,
+)
+from machincast.player.audio import (
+	SimulatedTrack as SimulatedTrack,
+)
 from machincast.player.broadcast import Broadcast
-from machincast.player.engine import DeadAir, PlaybackTrack, TrackOptions, TrackState
 from machincast.player.expiry import KIND as EXPIRED_SOUND
 from machincast.player.expiry import Expiry, _cause
-from machincast.player.history import IN_DATABASE, LastPlay
-from machincast.player.outputs import CSV_COLUMNS, Line, csv_line, first_public_name, hides, playlist
+from machincast.player.history import IN_DATABASE, LastPlay, require_connection
+from machincast.player.outputs import SIMULATION_COLUMNS, Line, csv_line, first_public_name, hides, playlist
 from machincast.player.saving import LEVELS, Play, PlayStart
+from machincast.player.schedule_postgres import PostgresRepository
 from machincast.randomness import create_randomness
-from machincast.shared.grid import next_change, read_grid
+from machincast.shared.grid import Event, next_change
 
 log = logging.getLogger(__name__)
 
@@ -77,116 +85,8 @@ def read_only(connection: Connection) -> Iterator[None]:
 # ─── Voies simulées ────────────────────────────────────────
 
 
-class SimulatedTrack:
-	"""Une voie sans son : sa position suit l'horloge de la simulation."""
-
-	def __init__(self, clock: FixedClock, duration: timedelta | None) -> None:
-		self.clock = clock
-		self.start = clock.now()
-		self.duration = duration
-		self.state: TrackState = "playing"
-		self.error: str | None = None
-		self.planned_stop: timedelta | None = None
-
-	def position(self) -> timedelta:
-		elapsed = self.clock.now() - self.start
-		if self.duration is None:
-			return elapsed
-		return min(elapsed, self.duration)
-
-	def blocked(self) -> bool:
-		"""Une voie simulée démarre toujours."""
-		return False
-
-	def frozen(self) -> bool:
-		"""Une voie simulée avance toujours."""
-		return False
-
-	def dead_air(self) -> DeadAir | None:
-		"""Une voie simulée n'a pas de son, ni donc de blanc (https://github.com/dascritch/machincast/issues/122)."""
-		return None
-
-	def heard(self) -> bool:
-		return True
-
-	def buffer_level(self) -> timedelta | None:
-		"""Une voie simulée n'a pas de mémoire tampon (https://github.com/dascritch/machincast/issues/351)."""
-		return None
-
-	def take_air(self) -> None:
-		"""Une voie simulée préchargée repart de zéro en prenant l'antenne."""
-		self.start = self.clock.now()
-
-	def planned_end(self) -> datetime | None:
-		if self.planned_stop is not None:
-			return self.start + self.planned_stop
-		if self.duration is None:
-			return None
-		return self.start + self.duration
-
-	def handle(self) -> None:
-		end = self.planned_end()
-		if (self.state == "playing") and (end is not None) and (self.clock.now() >= end):
-			self.state = "finished"
-
-	def cut(self) -> None:
-		if self.state == "playing":
-			self.state = "cut"
-
-	def shut_down(self) -> None:
-		pass
-
-	def fade(self, target: float, duration: timedelta) -> None:
-		pass
-
-	def switch_off(self, duration: timedelta) -> None:
-		self.planned_stop = self.position() + max(duration, timedelta(0))
-		self.handle()
-
-	def delete_output_fade(self) -> None:
-		pass
-
-	def volume_to(self, instant: timedelta) -> float:
-		return 1.0
-
-
-class SimulatedEngine:
-	"""Moteur sans sortie audio : aucune voie GStreamer n'est créée."""
-
-	def __init__(self, clock: FixedClock) -> None:
-		self.clock = clock
-		self._tracks: list[SimulatedTrack] = []
-
-	def play(self, path: Path | str, duration: timedelta | None, options: TrackOptions | None = None) -> PlaybackTrack:
-		"""La durée d'un sonore rogné est déjà sans ses silences : le décalage ne change rien à la voie simulée."""
-		track = SimulatedTrack(self.clock, duration)
-		self._tracks.append(track)
-		return track
-
-	def handle_messages(self) -> None:
-		for track in self._tracks:
-			track.handle()
-		track_list = []
-		for track in self._tracks:
-			if track.state == "playing":
-				track_list.append(track)
-		self._tracks = track_list
-
-	def cut(self) -> None:
-		for track in self._tracks:
-			track.cut()
-		self._tracks = []
-
-	def shut_down(self) -> None:
-		self._tracks = []
-
-	def deadlines(self) -> list[datetime]:
-		"""Fins prévues des voies en cours."""
-		deadlines = []
-		for track in self._tracks:
-			if (end := track.planned_end()) is not None:
-				deadlines.append(end)
-		return deadlines
+SimulatedEngine = InMemoryAudioStub
+"""Alias de transition (https://github.com/dascritch/machincast/issues/772)."""
 
 
 # ─── Historique en mémoire ─────────────────────────────────
@@ -213,28 +113,30 @@ class SimulatedHistory:
 	"""Sonores expirés pendant la simulation, consignés une seule fois. Ils ne sont déjà plus jouables : leur maximum
 	de lectures, compté avec les passages simulés, ou leur fin de période est atteint."""
 
-	def plays(self, connection: Connection, sounds: Collection[int]) -> dict[int, int]:
+	def plays(self, connection: Connection | None, sounds: Collection[int]) -> dict[int, int]:
 		counts = IN_DATABASE.plays(connection, sounds)
 		for simulated in self.simulated_plays:
 			if simulated.play.sound in counts:
 				counts[simulated.play.sound] += 1
 		return counts
 
-	def played_via_bank(self, connection: Connection, bank: int) -> list[int]:
+	def played_via_bank(self, connection: Connection | None, bank: int) -> list[int]:
 		simulated_list = []
 		for s in reversed(self.simulated_plays):
 			if s.play.bank == bank:
 				simulated_list.append(s.play.sound)
 		return simulated_list + IN_DATABASE.played_via_bank(connection, bank)
 
-	def last_item(self, connection: Connection, event: int, since: datetime | None) -> int | None:
+	def last_item(self, connection: Connection | None, event: int, since: datetime | None) -> int | None:
 		for simulated in reversed(self.simulated_plays):
 			play = simulated.play
-			if (play.event == event) and ((since is None) or (play.start >= since)):
+			if (play.event == event) and (play.item is not None) and ((since is None) or (play.start >= since)):
 				return play.item
 		return IN_DATABASE.last_item(connection, event, since)
 
-	def played_files(self, connection: Connection, event: int, since: datetime, until: datetime | None) -> list[int]:
+	def played_files(
+		self, connection: Connection | None, event: int, since: datetime, until: datetime | None
+	) -> list[int]:
 		found = IN_DATABASE.played_files(connection, event, since, until)
 		for simulated in self.simulated_plays:
 			play = simulated.play
@@ -242,13 +144,13 @@ class SimulatedHistory:
 				found.append(play.sound)
 		return found
 
-	def last_play(self, connection: Connection) -> LastPlay | None:
+	def last_play(self, connection: Connection | None) -> LastPlay | None:
 		if self.simulated_plays:
 			play = self.simulated_plays[-1].play
 			return LastPlay(play.id, play.bank, play.start, play.event, play.item, play.item_sequence)
 		return IN_DATABASE.last_play(connection)
 
-	def last_play_of_banks(self, connection: Connection, banks: Collection[int]) -> datetime | None:
+	def last_play_of_banks(self, connection: Connection | None, banks: Collection[int]) -> datetime | None:
 		for simulated in reversed(self.simulated_plays):
 			if simulated.play.bank in banks:
 				return simulated.play.start
@@ -256,11 +158,11 @@ class SimulatedHistory:
 
 	def begin_play(
 		self,
-		connection: Connection,
+		connection: Connection | None,
 		start: PlayStart,
 	) -> Play:
 		"""Note le passage sans l'écrire en base, avec l'artiste, le titre et l'emplacement lus à cet instant."""
-		line = queries.sound_metadata(connection, start.sound)
+		line = queries.sound_metadata(require_connection(connection), start.sound)
 		if line is not None:
 			artist, title, location = line
 		else:
@@ -278,7 +180,7 @@ class SimulatedHistory:
 
 	def finish_play(
 		self,
-		connection: Connection,
+		connection: Connection | None,
 		play: Play,
 		instant: datetime,
 		*,
@@ -307,7 +209,7 @@ class SimulatedHistory:
 
 	def record(
 		self,
-		connection: Connection,
+		connection: Connection | None,
 		level: str,
 		kind: str,
 		message: str,
@@ -333,12 +235,12 @@ class SimulatedHistory:
 			log.warning(text)
 		self.log.append((level, kind, message))
 
-	def close_unfinished(self, connection: Connection, instant: datetime) -> None:
+	def close_unfinished(self, connection: Connection | None, instant: datetime) -> None:
 		"""La simulation ne ferme rien : elle n'écrit pas l'airplay."""
 
-	def expire(self, connection: Connection, instant: datetime, sound: int | None = None) -> list[Expiry]:
+	def expire(self, connection: Connection | None, instant: datetime, sound: int | None = None) -> list[Expiry]:
 		"""Les sonores que la simulation fait expirer à cet instant, sans écrire leur état ; ceux déjà expirés ne le sont pas deux fois."""
-		lines = queries.expiry_candidates(connection, instant, sound)
+		lines = queries.expiry_candidates(require_connection(connection), instant, sound)
 		candidates = {}
 		for i, m, f, n in lines:
 			if int(str(i)) not in self.expired_list:
@@ -448,15 +350,36 @@ class Result:
 	"""Sorties écrites : .csv, .pls, .html."""
 
 
-def _next_deadline(
-	connection: Connection, broadcast: Broadcast, engine: SimulatedEngine, instant: datetime, end: datetime
-) -> datetime:
+class FrozenSchedule(PostgresRepository):
+	"""La grille de la simulation, lue une fois : en lecture seule, rien ne la change pendant la simulation, et la
+	relire à chaque pas coûtait plusieurs milliers de requêtes par journée
+	(https://github.com/dascritch/machincast/issues/879)."""
+
+	def __init__(self, connection: Connection) -> None:
+		super().__init__(connection)
+		self._grid: list[Event] | None = None
+		self._fingerprint: str | None = None
+
+	def grid(self) -> list[Event]:
+		if self._grid is None:
+			self._grid = super().grid()
+		return list(self._grid)
+
+	def grid_fingerprint(self) -> str:
+		if self._fingerprint is None:
+			self._fingerprint = super().grid_fingerprint()
+		return self._fingerprint
+
+
+def _next_deadline(broadcast: Broadcast, engine: SimulatedEngine, instant: datetime, end: datetime) -> datetime:
 	"""Le prochain instant où la diffusion peut changer : fin de voie, début de crossfade de fin, grille, blanc."""
 	candidates = [end, *engine.deadlines()]
 	current = broadcast.current
 	if (current is not None) and (not current.following_requested) and (current.parameters.duration is not None):
 		candidates.append(current.play.start + current.parameters.duration - current.parameters.end_crossfade)
-	change = next_change(read_grid(connection), instant)
+	if (current is not None) and (current.entering is not None) and (current.parameters.duration is not None):
+		candidates.append(current.play.start + current.parameters.duration - current.entering[1].start_crossfade)
+	change = next_change(broadcast.schedule_port.grid(), instant)
 	if change is not None:
 		candidates.append(change)
 	if (current is None) and (not broadcast.outgoing_list):
@@ -498,6 +421,7 @@ def simulate(
 			clock,
 			create_randomness(seed),
 			history=history,
+			schedule_repository=FrozenSchedule(connection),
 			crossfades=(crossfades) or (Crossfades()),
 		)
 		broadcast.start()
@@ -507,13 +431,13 @@ def simulate(
 			if (broadcast.current is None) and (not broadcast.outgoing_list) and (broadcast.in_waiting is not None):
 				# Le sonore en attente démarre au même instant, sans laisser de blanc.
 				broadcast.step()
-			clock.advance(_next_deadline(connection, broadcast, engine, instant, end) - instant)
+			clock.advance(_next_deadline(broadcast, engine, instant, end) - instant)
 		broadcast.halt()
 		lines = history.lines(connection)
 	hidden_list = []
 	for line in lines:
 		hidden_list.append(hide(line, (metadata) or (Metadata(hide=False, public_text=""))))
-	files = export(hidden_list, history.log, directory, (name) or (default_name(start, end)), start, end)
+	files = export(hidden_list, history.log, directory, (name) or (default_name(start, end)), start, end, lines)
 	return Result(lines, history.log, files)
 
 
@@ -527,90 +451,39 @@ def _end_hour(end: datetime | None) -> str:
 
 
 def simulation_page(lines: list[Line], log: list[tuple[str, str, str]], start: datetime, end: datetime) -> str:
-	"""La page HTML de la simulation : la période, le tableau des passages simulés et le journal."""
+	"""La page HTML de la simulation : la période, le tableau des passages simulés et le journal ; du gabarit
+	simulation.html.jinja (https://github.com/dascritch/machincast/issues/736)."""
 	period = _("from {start:%Y-%m-%d %H:%M} to {end:%Y-%m-%d %H:%M}").format(
 		start=start.astimezone(), end=end.astimezone()
 	)
-
-	def cell(text: str | None) -> str:
-		return f"<td>{html.escape((text) or (''))}</td>"
-
-	line_list = []
+	rows = []
 	for line in lines:
-		line_list.append(
-			"\t\t\t<tr>"
-			+ cell(f"{line.start.astimezone():%Y-%m-%d %H:%M:%S}")
-			+ cell(_end_hour(line.end))
-			+ cell(line.artist)
-			+ cell(line.title)
-			+ cell(line.location)
-			+ cell(line.event)
-			+ cell(line.sequence)
-			+ cell(line.bank)
-			+ "</tr>"
+		rows.append(
+			(
+				f"{line.start.astimezone():%Y-%m-%d %H:%M:%S}",
+				_end_hour(line.end),
+				(line.artist) or (""),
+				(line.title) or (""),
+				(line.location) or (""),
+				(line.event) or (""),
+				(line.sequence) or (""),
+				(line.bank) or (""),
+			)
 		)
-	rows = "\n".join(line_list)
-	kind_list = []
+	anomalies = []
 	for level, kind, message in log:
 		if level != "info":
-			kind_list.append(
-				f'\t\t<li class="{html.escape(level)}">'
-				+ html.escape(
+			anomalies.append(
+				(
+					level,
 					_("{level}: {kind}: {message}").format(
 						level=LEVELS.get(level, level), kind=logged(kind), message=logged(message)
-					)
+					),
 				)
-				+ "</li>"
 			)
-	anomalies = "\n".join(kind_list)
-	plays = ngettext(
-		"{count} play. Nothing was written to the database.",
-		"{count} plays. Nothing was written to the database.",
-		len(lines),
-	).format(count=len(lines))
-	header_list = []
-	for header in (
-		_("Start"),
-		_("End"),
-		_("Artist"),
-		_("Title"),
-		_("Location"),
-		_("Event"),
-		_("Sequence"),
-		_("Bank"),
-	):
-		header_list.append(f"<th>{html.escape(header)}</th>")
-	headers = "".join(header_list)
-	return f"""<!DOCTYPE html>
-<html lang="{current()}">
-<head>
-	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Simulation {html.escape(period)}</title>
-	<style>
-		body {{ font-family: system-ui, sans-serif; margin: 1rem; }}
-		table {{ border-collapse: collapse; }}
-		th, td {{ border-bottom: 1px solid #ccc; padding: 0.2rem 0.6rem; text-align: left; }}
-		.incident {{ color: #a00; }}
-	</style>
-</head>
-<body>
-	<h1>Simulation {html.escape(period)}</h1>
-	<p>{plays}</p>
-	<h2>{_("Alerts and incidents")}</h2>
-	<ul>
-{anomalies}
-	</ul>
-	<h2>{_("Plays")}</h2>
-	<table>
-		<thead><tr>{headers}</tr></thead>
-		<tbody>
-{rows}
-		</tbody>
-	</table>
-</body>
-</html>
-"""
+	return templating.DOCUMENTS.render(
+		"simulation.html.jinja", period=period, count=len(lines), anomalies=anomalies, rows=rows
+	)
 
 
 def export(
@@ -620,8 +493,11 @@ def export(
 	name: str,
 	start: datetime,
 	end: datetime,
+	internal: list[Line] | None = None,
 ) -> tuple[Path, Path, Path]:
-	"""CSV, .pls et .html de la simulation, pour toute la période ; un fichier existant est remplacé."""
+	"""CSV, .pls et .html de la simulation, pour toute la période ; un fichier existant est remplacé. `lines` est ce
+	que la page publique montre (masquage appliqué), pour le .pls et le .html ; le CSV, interne, garde l'artiste et le
+	titre réels de `internal` (https://github.com/dascritch/machincast/issues/878) et y ajoute le texte public."""
 	directory.mkdir(parents=True, exist_ok=True)
 	extension_list = []
 	for extension in (".csv", ".pls", ".html"):
@@ -631,9 +507,9 @@ def export(
 	for path in extension_list:
 		created_files.check(path)
 	with csv_path.open("w", encoding="utf-8-sig", newline="") as file:
-		file.write(";".join(CSV_COLUMNS) + "\r\n")
-		for line in lines:
-			file.write(csv_line(line))
+		file.write(";".join(SIMULATION_COLUMNS) + "\r\n")
+		for real, shown in zip((internal) or (lines), lines, strict=True):
+			file.write(csv_line(real, " – ".join(part for part in (shown.artist, shown.title) if part)))
 	pls_path.write_text(playlist(list(reversed(lines))), encoding="utf-8")
 	html_path.write_text(simulation_page(lines, log, start, end), encoding="utf-8")
 	created_files.record(extension_list)

@@ -5,6 +5,9 @@ Le service installé, ouvrir « Paramètres du service… » demande à polkit l
 déclare la politique installée par install.sh --service : pkcheck, dans un QProcess, jamais attendu dans le fil de
 l'interface, fait demander par l'agent polkit du bureau le mot de passe d'un administrateur, celui du compte s'il l'est.
 Autorisée, la fenêtre se règle ; refusée, annulée, ou pkcheck absent, elle s'ouvre en consultation.
+
+La même demande vaut pour une autre action, comme org.machincast.reveal-secret, qui révèle un secret avec le mot de
+passe de la session (https://github.com/dascritch/machincast/issues/797).
 """
 
 import os
@@ -16,9 +19,9 @@ from machincast.service import SERVICE_SETTINGS_ACTION
 PROGRAM = "pkcheck"
 
 
-def arguments(pid: int) -> list[str]:
+def arguments(pid: int, action: str = SERVICE_SETTINGS_ACTION) -> list[str]:
 	"""Les arguments de pkcheck : l'action, pour ce processus, en laissant l'agent polkit demander le mot de passe."""
-	return ["--action-id", SERVICE_SETTINGS_ACTION, "--process", str(pid), "--allow-user-interaction"]
+	return ["--action-id", action, "--process", str(pid), "--allow-user-interaction"]
 
 
 class Administrator(QObject):
@@ -26,9 +29,10 @@ class Administrator(QObject):
 
 	decided = Signal(bool)
 
-	def __init__(self, parent: QObject | None = None) -> None:
+	def __init__(self, parent: QObject | None = None, action: str = SERVICE_SETTINGS_ACTION) -> None:
 		super().__init__(parent)
 		self.program = PROGRAM
+		self.action = action
 		self._process: QProcess | None = None
 
 	def ask(self) -> None:
@@ -39,7 +43,7 @@ class Administrator(QObject):
 		process.finished.connect(self._finished)
 		process.errorOccurred.connect(self._failed)
 		self._process = process
-		process.start(self.program, arguments(os.getpid()))
+		process.start(self.program, arguments(os.getpid(), self.action))
 
 	def _finished(self, code: int, status: QProcess.ExitStatus) -> None:
 		self._answer(allowed=(status == QProcess.ExitStatus.NormalExit) and (code == 0))

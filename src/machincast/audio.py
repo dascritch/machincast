@@ -10,7 +10,9 @@ Verrouillé, le flux attend son périphérique, sans son, et WirePlumber le reli
 """
 
 import logging
+import re
 import socket
+import unicodedata
 from dataclasses import dataclass
 from datetime import timedelta
 
@@ -320,10 +322,7 @@ LOCKABLE_FACTORIES = frozenset({"pipewiresink", "pipewiresrc"})
 def lock(item: Gst.Element) -> None:
 	"""Verrouille sur son périphérique (target-object) un élément PipeWire, en gardant ses autres propriétés de flux ;
 	un élément sans périphérique, ou d'une autre sortie, n'en a pas l'usage."""
-	factory = item.get_factory()
-	if (factory is None) or (factory.get_name() not in LOCKABLE_FACTORIES):
-		return
-	if not item.get_property("target-object"):
+	if (not _is_pipewire(item)) or (not item.get_property("target-object")):
 		return
 	properties = item.get_property("stream-properties")
 	if properties is None:
@@ -333,6 +332,22 @@ def lock(item: Gst.Element) -> None:
 	for key in LOCK:
 		properties.set_value(key, True)
 	item.set_property("stream-properties", properties)
+
+
+def _is_pipewire(item: Gst.Element) -> bool:
+	factory = item.get_factory()
+	return (factory is not None) and (factory.get_name() in LOCKABLE_FACTORIES)
+
+
+def _slug(text: str) -> str:
+	plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
+	return re.sub(r"[^A-Za-z0-9]+", "_", plain).strip("_")
+
+
+def node_name(presentation: Presentation) -> str:
+	"""Le nom du nœud PipeWire d'un flux : son programme et son flux, sans accent ni espace, « MachinCast_lecteur.Antenne »,
+	comme pw-link et les graphes de connexions le montrent (https://github.com/dascritch/machincast/issues/855)."""
+	return f"{_slug(presentation.program)}.{_slug(presentation.stream)}"
 
 
 def present(output: Gst.Element, presentation: Presentation) -> None:
@@ -357,6 +372,11 @@ def present(output: Gst.Element, presentation: Presentation) -> None:
 	for key in ICON_KEYS:
 		properties.set_value(key, ICON)
 	properties.set_value("media.name", presentation.stream)
+	if _is_pipewire(output):
+		# Sans node.name, PipeWire nomme le nœud du flux, et ses ports, d'après le processus : « python »
+		# (https://github.com/dascritch/machincast/issues/855).
+		properties.set_value("node.name", node_name(presentation))
+		properties.set_value("node.description", f"{presentation.program} : {presentation.stream}")
 	output.set_property("stream-properties", properties)
 
 
