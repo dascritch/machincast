@@ -117,7 +117,8 @@ The obligation of connectivity for a licence key or a SaaS service is absolutely
 | Administration | input | local shell, `Machin` wrapper and `install.sh` | Scriptable, for example with Ansible. |
 | Log | output | systemd journal and `/var/log/machincast` | Readable by the supervision tools of the computer. |
 
-There is **no incoming network interface**: neither API, nor open port.
+There is **no incoming network interface by default**: neither API, nor open port.
+Machin webserver, off by default, is only switched on at the administrator's request, through the « API » plugin ([security](administration/securite.md)).
 
 ## 4. Solution strategy
 
@@ -126,11 +127,11 @@ There is **no incoming network interface**: neither API, nor open port.
 | Ease of administration | The radio technician is often the only person able to manage the computers, and their knowledge of a PC is that of an informed user, not of a system administrator. | A single installer that can be run again, which does the software updates and the configuration of the system, and suggests the software configuration. Integration into the system and graphical environment. | [INSTALL](../../INSTALL.md), [spec § 10](spec.md#10-installation-and-deployment) |
 | Securing the audio output | A manipulation in the user desktop cannot disturb the broadcast. | The playing service cannot be stopped without a polkit check. It reserves an exclusive audio output on an application user. The sound setting can only be done through the graphical interface via polkit. | [§ 8.4](#84-audio), [spec § 5.1](spec.md#51-audio-playing) |
 | Stability | The host system must be frugal, with a minimal installation, restricted by default, widespread, with multilingual support; it must not require an antivirus, nor be tied to operations carried out remotely by a non-European company. | POSIX infrastructure. Linux environment. In LTS (Long Term Support). Ubuntu distribution. PostgreSQL database. Code in TDD, BDD and end-to-end tests. | [§ 7](#7-deployment-view), [test rules](regles/tests.md) |
-| Isolated | Host PC not reachable from outside the internal network, or even able to work offline. Reduction of the attack surface. | Control interface as a native application. No API in the core of the code. All communications go through Unix sockets, database included, which excludes the IP layer. | [§ 5.1](#51-system-overview), [spec § 2](spec.md#communication-between-components) |
+| Isolated | Host PC not reachable from outside the internal network, or even able to work offline. Reduction of the attack surface. | Control interface as a native application. No API in the core of the code: it is offered by the « API » plugin, off by default. All communications go through Unix sockets, database included, which excludes the IP layer. | [§ 5.1](#51-system-overview), [spec § 2](spec.md#communication-between-components) |
 | Fail-safe | In case of a power cut, the system must restart without human intervention. | Each trade is a binary independent of the others. The player is a system service, which starts on its own when the PC starts. Easy recovery from a backup of the settings. | [§ 6.1](#61-restart-after-a-power-cut), [broadcasting guide](administration/diffusion.md) |
 | Open | A radio keeps control, has neither licence to pay, nor dongle, nor serial number. The project must be transferable and maintainable by other people. | GPL licence. Code, documentation and ticket tracking on an open software forge. | <https://github.com/dascritch/machincast/> |
 | Observability | The installers and the services are commanded from a shell, for example with Ansible; the service is supervised with the tools of the computer. | A single shell command, the `Machin` wrapper. Logs in the systemd journal and in `/var/log/machincast`, crash reports. **Planned**: an exposure for Grafana and the like; today, only the logs and the state socket exist. | [commands](administration/commandes.md), [spec § 2](spec.md#crash-reports) |
-| Extensible by the user | A radio can have a specific broadcasting infrastructure, notably for the metadata, and commission a developer so that MachinCast connects to it. | Minimal development stack, hence an interpreted language: Python. **Planned**: a plug-in architecture, with call points; it is not in the code yet. | [§ 11.2](#112-ease-of-adoption-and-modularity), [`plugin`](https://github.com/dascritch/machincast/issues?q=is%3Aissue+label%3Aplugin) tickets |
+| Extensible by the user | A radio can have a specific broadcasting infrastructure, notably for the metadata, and commission a developer so that MachinCast connects to it. | Minimal development stack, hence an interpreted language: Python. A plug-in architecture, with call points, exists in the code ([writing a plugin](developpement/plugins.md)). | [§ 11.2](#112-ease-of-adoption-and-modularity), [`plugin`](https://github.com/dascritch/machincast/issues?q=is%3Aissue+label%3Aplugin) tickets |
 | Immutability of the sounds | The sounds installed on the PC must not be modified. | No audio preprocessing to conform the sources. The software is forbidden to write in the sounds. Audio processing after the source, before or after the mixing. | [§ 8.1](#81-immutability-of-the-sounds) |
 | Monitor of the live as exact as possible | The pre-listen of the live must not be a reconstruction of the stream, but a direct redirection/copy of the audio stream produced. | PipeWire as the preferred audio engine: the interface listens to the monitoring port of the on-air card. The crossfades are done by the GStreamer engine of `Machin_player`. | [§ 8.4](#84-audio), [spec § 5.1](spec.md#51-audio-playing) |
 | Plasticity of the on-air grid | A live show is planned to shake up the normal shows of the grid over half a day. | Events with priorities: a « special » event has priority over a normal « show » event. | [spec § 4.1](spec.md#41-choice-of-the-active-event) |
@@ -368,7 +369,7 @@ A sound file is never deleted, renamed, moved, replaced or written by MachinCast
 
 ### 8.2 Security and least privilege
 
-- **No network surface**: no API, no port; PostgreSQL through a Unix socket only. A plugin can send outward, like « push » towards the partners of the station ([#123](https://github.com/dascritch/machincast/issues/123)), without listening to anything.
+- **No network surface by default**: no API, no port as long as the « API » plugin and Machin webserver are not switched on; PostgreSQL through a Unix socket only. A plugin can send outward, like « push » towards the partners of the station ([#123](https://github.com/dascritch/machincast/issues/123)), without listening to anything.
 - **One role per binary**, taken on at connection, without inheritance: a compromised or faulty binary can only write what its trade requires.
 - **A system account for the service**, distinct from that of the user, which never reads a home directory.
 - **Never `sudo` day to day**: polkit allows three verbs on a single unit.
@@ -421,7 +422,7 @@ Keyboard shortcuts for the tabs and the common actions, monochrome icons in the 
 
 **MachinCast is not a stream server.** It is ideally isolated from the internet, in order to guarantee the control of the broadcast (in France, the radios licensed for terrestrial broadcasting are OIV, operators of vital importance).
 
-**MachinCast cannot be controlled remotely**, precisely for reasons of security by design. It can only be controlled on the computer where it was installed, in order to reduce the number of people involved and the threat model. We keep this possibility for a future plug-in.
+**MachinCast cannot be controlled remotely**, precisely for reasons of security by design. It can only be controlled on the computer where it was installed, in order to reduce the number of people involved and the threat model. Only the on-air state can be consulted from the radio's network, read-only, through the API (GET only) and the intranet of the « API » plugin, both off by default ([spec § 13](spec.md#13-intranet-and-api)). We keep remote control for a future plug-in.
 
 **MachinCast does not accept an analogue audio source as input.** Mixing is the job of a mixing desk, on which MachinCast takes an input. We keep the possibility for a future plug-in, but it would lose the ease of falling back to a fallback stream in case of an on-air incident.
 
@@ -471,7 +472,7 @@ Critical review of the code during sprints focused on quality and performance ([
 | Stability | A record library of 30,000 sounds. | Lists and cards remain usable; saving a bank of 30,000 sounds takes less than a second ([#383](https://github.com/dascritch/machincast/issues/383)). |
 | Adoption | A technician installs a new computer. | A command that can be run again, `./install.sh`; a second one, `./install.sh --service`, to dedicate the computer to broadcasting. |
 | Maintainability | A contributor modifies the code. | `ruff`, `mypy --strict`, `shellcheck` and the full suite pass: more than 2,500 tests in less than 10 minutes, 93 % coverage (November 2026). |
-| Security | A computer of the internal network scans the on-air PC. | No port opened by MachinCast. |
+| Security | A computer of the internal network scans the on-air PC. | No port opened by MachinCast by default; Machin webserver, if switched on, listens in TLS only ([security](administration/securite.md)). |
 
 ## 11. Risks and technical debt
 

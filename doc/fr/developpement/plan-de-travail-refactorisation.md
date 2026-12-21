@@ -6,17 +6,17 @@ Ce plan ordonne la première vague de l'épopée [#738](https://github.com/dascr
 
 | Ordre | Tranche | Ticket | Attend | État au 14 décembre 2026 |
 |-------|---------|--------|--------|--------------------------|
-| 0 | Séparer les tests jouables en CI | à ouvrir | rien | Fusionnée, [PR #833](https://github.com/dascritch/machincast/pull/833) |
+| 0 | Séparer les tests jouables en CI | sans ticket | rien | Fusionnée, [PR #833](https://github.com/dascritch/machincast/pull/833) |
 | 1 | DSL de décodage GStreamer | [#771](https://github.com/dascritch/machincast/issues/771) | rien | Ticket fermé ; smoke test sur poste et retrait du scénario large en qualification |
 | 2 | Premier dépôt de l'ordonnanceur et tests de contrat | [#773](https://github.com/dascritch/machincast/issues/773) | tranche 0 | Fusionnée, [PR #836](https://github.com/dascritch/machincast/pull/836) |
 | 3 | Diffusion avec moteur simulé et horloge virtuelle | [#772](https://github.com/dascritch/machincast/issues/772), puis [#848](https://github.com/dascritch/machincast/issues/848) | [#773](https://github.com/dascritch/machincast/issues/773) | [#772](https://github.com/dascritch/machincast/issues/772) fusionné, [PR #862](https://github.com/dascritch/machincast/pull/862) ; [#848](https://github.com/dascritch/machincast/issues/848) à faire depuis `preprod` |
 | 4 | Première transition événementielle du lecteur | [#774](https://github.com/dascritch/machincast/issues/774) | [#848](https://github.com/dascritch/machincast/issues/848) | À faire |
-| 5 | Premier parcours Qt découplé du métier | [#775](https://github.com/dascritch/machincast/issues/775) | [#773](https://github.com/dascritch/machincast/issues/773) | Fichier de travail, brouillon [PR #838](https://github.com/dascritch/machincast/pull/838) |
+| 5 | Premier parcours Qt découplé du métier | [#775](https://github.com/dascritch/machincast/issues/775) | [#773](https://github.com/dascritch/machincast/issues/773) | Fusionnée, [PR #838](https://github.com/dascritch/machincast/pull/838) ; le ticket reste ouvert |
 | 6 | Précision du contrat mesurée par mutation | [#842](https://github.com/dascritch/machincast/issues/842) | [#773](https://github.com/dascritch/machincast/issues/773) | À faire |
 | 7 | Découplage des plugins et de leurs tests | à ouvrir, un par lot | [#773](https://github.com/dascritch/machincast/issues/773) ; [#848](https://github.com/dascritch/machincast/issues/848) pour les lots du lecteur | À faire, [plan détaillé](plugins-et-ports.md#plan-de-travail-de-la-tranche-7) |
 
 Chaque tranche part de `preprod` et y revient par une PR, vérifiée par la CI.
-Les tranches 0 et 2 sont fusionnées : les PR suivantes partent de `preprod`.
+Les tranches 0, 2 et 5 sont fusionnées, la 3 en partie : les PR suivantes partent de `preprod`.
 La suite complète ne joue pas tant que la refactorisation n'est pas finie ; chaque tranche se vérifie par `tests/integration_ci/` et ses scénarios ciblés.
 Chaque tranche déplace dans `tests/integration_ci/` les scénarios qui n'ont plus besoin de la base une fois son port posé ; les autres restent dans la suite complète, qui a PostgreSQL.
 Aucun service PostgreSQL n'entre dans les jobs des PR : seule la suite de contrat touche un vrai PostgreSQL, par Testcontainers.
@@ -91,8 +91,7 @@ Les lots du lecteur attendent [#848](https://github.com/dascritch/machincast/iss
 
 ## Points à trancher
 
-1. **Ticket de la tranche 0.** Elle n'en a pas encore.
-2. **Bibliothèque `result`.** Le [comparatif](comparatif-bibliotheques-result.md) la retient. [#775](https://github.com/dascritch/machincast/issues/775) commence par une union native, et le dépôt de `result` est archivé. Le ticket prime tant que le comparatif n'est pas revu.
+1. **Bibliothèque `result`.** Le [comparatif](comparatif-bibliotheques-result.md) la retient. [#775](https://github.com/dascritch/machincast/issues/775) commence par une union native, et le dépôt de `result` est archivé. Le ticket prime tant que le comparatif n'est pas revu.
 
 ## Hors de cette vague
 
