@@ -18,7 +18,7 @@ Les numéros renvoient à l'image ; **Aide → Aide contextuelle**, ou <kbd>F1</
 11. **Pré-écoute…**<!-- preview --> : l'écoute au casque, avec sa frise, sans toucher à l'antenne.
 12. **Vérification complète**<!-- check --> : vérifie le fichier en entier et mesure ses silences, sans attendre la prochaine indexation.
 13. **❌ Supprimer…**<!-- delete --> : supprime l'élément, après confirmation ; il reste restaurable jusqu'à son effacement de la base.
-14. **Annuler**<!-- cancel --> : revient à ce qui est en base ; <kbd>Ctrl</kbd>+<kbd>Échap</kbd> annule et ferme l'onglet.
+14. **Annuler les modifications**<!-- cancel --> : revient à ce qui est en base ; <kbd>Ctrl</kbd>+<kbd>Échap</kbd> annule et ferme l'onglet.
 15. **Enregistrer**<!-- save --> : enregistre la fiche en base, <kbd>Ctrl</kbd>+<kbd>S</kbd> ; <kbd>Ctrl</kbd>+<kbd>Entrée</kbd> enregistre et ferme l'onglet. Un liseré vert le signale tant que la fiche a des modifications à enregistrer.
 
 Pour aller plus loin : [Fiche d'un sonore](../sonores.md#fiche-dun-sonore), [Pré-écoute](../sonores.md#pré-écoute) et [Tags et métadonnées](../sonores.md#tags-et-métadonnées).

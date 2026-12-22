@@ -8,6 +8,8 @@
 - Un bouton, une entrée de menu ou la réponse d'une question qui ajoute des lignes à un tableau commence par ➕, qui en retire par ➖, qui supprime une fiche ou le confirme par ❌, suivis d'une espace ([#294](https://github.com/dascritch/machincast/issues/294)) : dans un `.ui`, l'emoji s'écrit dans le texte ; dans le code, par `machincast.interface.intents.label`.
 	Jamais dans un titre de fenêtre ou de question.
 	Un nouveau bouton de ce genre s'ajoute aux exemples de `tests/features/intents.feature`.
+- Un bouton « Annuler » dit toujours ce qu'il annule, jamais « Annuler » seul ([#822](https://github.com/dascritch/machincast/issues/822), [#983](https://github.com/dascritch/machincast/issues/983)) : « Annuler la suppression », « Annuler les modifications », ou « Annuler : <action> » quand le titre de la question nomme l'action.
+	Le « Annuler » d'un `QDialogButtonBox`, d'un `QMessageBox` ou d'un `QWizard`, que Qt écrit seul, reçoit son texte dans le code ; une saisie passe par `dialogs.ask_text`, qui le demande, jamais par `QInputDialog.getText`.
 - **Un texte se lit en entier** ([#978](https://github.com/dascritch/machincast/issues/978)), en 1024 × 700 comme en 1280 × 800, en français et en anglais, avec la police du poste comme agrandie d'un tiers : `legibility.feature` ouvre chaque onglet, chaque fiche, les préférences, les fenêtres et chaque plugin, et échoue sur un texte ou un contrôle plus grand que sa place.
 	Un écran qui peut dépasser sa fenêtre défile par `machincast.interface.scrolling.Scrolling`, puis `scrolling.prepare` une fois construit : les pages des préférences, les fiches (`Card._scroll`), la fenêtre d'un plugin ; jamais une hauteur, une largeur ni une taille de police écrites en dur pour un texte.
 	Une nouvelle fenêtre s'ajoute au tour des écrans, `tests/legibility.py`, et s'ouvre à `scrolling.wanted_size` si elle peut dépasser l'écran.
@@ -29,7 +31,7 @@
 - Un filtre de liste ignore les majuscules et les accents (`lists.without_accents`) : « cafe » trouve « Café ».
 - Fiches ([#31](https://github.com/dascritch/machincast/issues/31), [#28](https://github.com/dascritch/machincast/issues/28), [#112](https://github.com/dascritch/machincast/issues/112), [#32](https://github.com/dascritch/machincast/issues/32)) : une fiche hérite de `machincast.interface.card.Card`, déclare son `genre` et s'inscrit dans `window.CARDS`.
 	Elle s'ouvre dans un onglet qui se ferme, une seule par élément.
-	Elle lit l'élément (`_read`) et l'écrit dans la transaction d'« Enregistrer » (`_write`, qui lève `Refusal` pour une fiche invalide) ; « Annuler » relit la base.
+	Elle lit l'élément (`_read`) et l'écrit dans la transaction d'« Enregistrer » (`_write`, qui lève `Refusal` pour une fiche invalide) ; « Annuler les modifications » relit la base.
 	La règle métier d'une fiche se trouve hors Qt, dans un service testable en Python pur : la fiche l'appelle, lit son résultat (`Ok` ou `Err` de `machincast.shared.result`) et traduit le refus en `Refusal`, avec le message traduit et le widget du champ nommé.
 	Un adaptateur Qt émet le résultat en signal ; la règle du nom d'une séquence en est l'exemple (`machincast.shared.sequence_rules`, `machincast.interface.sequence_name`, [#775](https://github.com/dascritch/machincast/issues/775)).
 	La fenêtre appelle `can_close()` avant de fermer l'onglet ou de se fermer, puis `shut_down()`, qui arrête ce que la fiche a lancé.

@@ -942,7 +942,7 @@ Fonctionnalité: Fiche d'un sonore
 		Et les répertoires « /srv/jingles » de la banque « Jingles »
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche du sonore « Café à minuit »
-		Et je réponds « Annuler » à l'avertissement de réintégration
+		Et je réponds « Annuler le retrait » à l'avertissement de réintégration
 		Et je choisis « ➖ Retirer de la banque « Jingles » » au clic droit sur la relation « Jingles » du sonore
 		Alors les relations du sonore sont :
 			| Genre  | Nom     |

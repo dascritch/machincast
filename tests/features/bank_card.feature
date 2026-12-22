@@ -847,7 +847,7 @@ Fonctionnalité: Fiche d'une banque
 			| reponse              | sonores                                                 | dossier                |
 			| ➖ Retirer quand même | « Aube – Matin clair »                                  | aucun dossier          |
 			| Ouvrir le dossier    | « Les Gaufres – Café à minuit », « Aube – Matin clair » | « /srv/jingles/hiver » |
-			| Annuler              | « Les Gaufres – Café à minuit », « Aube – Matin clair » | aucun dossier          |
+			| Annuler le retrait   | « Les Gaufres – Café à minuit », « Aube – Matin clair » | aucun dossier          |
 
 	Scénario: L'avertissement vaut aussi pour un sonore d'un sous-répertoire, et pour un répertoire pas encore enregistré
 		Étant donné les sonores :

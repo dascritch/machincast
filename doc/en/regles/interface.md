@@ -8,6 +8,8 @@ Full screens: [spec.md § 8](../spec.md#8-graphical-interface).
 - A button, a menu entry or the answer of a question that adds rows to a table starts with ➕, that removes some with ➖, that deletes a card or confirms it with ❌, followed by a space ([#294](https://github.com/dascritch/machincast/issues/294)): in a `.ui`, the emoji is written in the text; in the code, through `machincast.interface.intents.label`.
 	Never in a window or question title.
 	A new button of this kind is added to the examples of `tests/features/intents.feature`.
+- A « Cancel » button always says what it cancels, never « Cancel » alone ([#822](https://github.com/dascritch/machincast/issues/822), [#983](https://github.com/dascritch/machincast/issues/983)): « Cancel the deletion », « Cancel the changes », or « Cancel: <action> » when the title of the question names the action.
+	The « Cancel » of a `QDialogButtonBox`, a `QMessageBox` or a `QWizard`, which Qt writes alone, receives its text in the code; an input goes through `dialogs.ask_text`, which asks for it, never through `QInputDialog.getText`.
 - **A text is read whole** ([#978](https://github.com/dascritch/machincast/issues/978)), in 1024 × 700 as in 1280 × 800, in French and in English, with the font of the computer as enlarged by a third: `legibility.feature` opens each tab, each card, the preferences, the windows and each plugin, and fails on a text or a control larger than its place.
 	A screen that may exceed its window scrolls through `machincast.interface.scrolling.Scrolling`, then `scrolling.prepare` once built: the pages of the preferences, the cards (`Card._scroll`), the window of a plugin; never a height, a width nor a font size hard-coded for a text.
 	A new window is added to the tour of the screens, `tests/legibility.py`, and opens at `scrolling.wanted_size` if it may exceed the screen.
@@ -28,7 +30,7 @@ Full screens: [spec.md § 8](../spec.md#8-graphical-interface).
 - A list filter ignores capitals and accents (`lists.without_accents`): « cafe » finds « Café ».
 - Cards ([#31](https://github.com/dascritch/machincast/issues/31), [#28](https://github.com/dascritch/machincast/issues/28), [#112](https://github.com/dascritch/machincast/issues/112), [#32](https://github.com/dascritch/machincast/issues/32)): a card inherits from `machincast.interface.card.Card`, declares its `genre` and registers in `window.CARDS`.
 	It opens in a tab that closes, a single one per element.
-	It reads the element (`_read`) and writes it in the transaction of « Save » (`_write`, which raises `Refusal` for an invalid card); « Cancel » reads the database again.
+	It reads the element (`_read`) and writes it in the transaction of « Save » (`_write`, which raises `Refusal` for an invalid card); « Cancel the changes » reads the database again.
 	A card's business rule lives outside Qt, in a service testable in pure Python: the card calls it, reads its result (`Ok` or `Err` from `machincast.shared.result`) and turns a refusal into a `Refusal`, with the translated message and the widget of the field named.
 	A Qt adapter emits the result as a signal; the sequence name rule is the example (`machincast.shared.sequence_rules`, `machincast.interface.sequence_name`, [#775](https://github.com/dascritch/machincast/issues/775)).
 	The window calls `can_close()` before closing the tab or closing itself, then `shut_down()`, which stops what the card launched.

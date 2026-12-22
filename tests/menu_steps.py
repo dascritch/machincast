@@ -176,7 +176,9 @@ def announced_nothing(interface: Context) -> None:
 	assert interface.announcements == []
 
 
-@when(parsers.re(r"je supprime l'élément de la fiche, en répondant « (?P<response>❌ Supprimer|Annuler) »"))
+@when(
+	parsers.re(r"je supprime l'élément de la fiche, en répondant « (?P<response>❌ Supprimer|Annuler la suppression) »")
+)
 def delete(interface: Context, qtbot: QtBot, response: str) -> None:
 	interface.deletion = response == "❌ Supprimer"
 	qtbot.mouseClick(deletion_button(interface), Qt.MouseButton.LeftButton)

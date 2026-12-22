@@ -435,6 +435,7 @@ class PrepareWizard(QWizard):
 		self.outcome: Outcome | None = None
 		self.setWindowTitle(_("Machin prepare"))
 		self.setObjectName("prepare")
+		self.setButtonText(QWizard.WizardButton.CancelButton, _("Cancel the preparation"))
 		self.resize(640, 400)
 		self.language_page = LanguagePage(language)
 		self.name_page = NamePage(name)

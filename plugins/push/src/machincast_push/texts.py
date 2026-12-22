@@ -20,11 +20,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Nothing is sent: the documents are written in {directory}, to look at them.": (
 			"Rien n'est envoyé : les documents sont écrits dans {directory}, pour les regarder."
 		),
-		"Create a destination with “New destination…”, or choose one, to set it.": (
-			"Créez une destination par « Nouvelle destination… », ou choisissez-en une, pour la régler."
+		"Create a destination with “➕ New destination…”, or choose one, to set it.": (
+			"Créez une destination par « ➕ Nouvelle destination… », ou choisissez-en une, pour la régler."
 		),
-		"Create a publication with “New publication…”, or choose one, to set it.": (
-			"Créez une publication par « Nouvelle publication… », ou choisissez-en une, pour la régler."
+		"Create a publication with “➕ New publication…”, or choose one, to set it.": (
+			"Créez une publication par « ➕ Nouvelle publication… », ou choisissez-en une, pour la régler."
 		),
 		"site web": "site web",
 		"Name": "Nom",
@@ -52,6 +52,16 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Publications": "Publications",
 		"Destinations": "Destinations",
 		"Delete": "Supprimer",
+		"Delete the destination": "Supprimer la destination",
+		"Delete the destination “{name}”?\nIt will receive nothing more, not even a sending that is waiting.": (
+			"Supprimer la destination « {name} » ?\nElle ne recevra plus rien, même un envoi qui attend."
+		),
+		"Publications that send it their documents: {names}.": "Publications qui lui envoient leurs documents : {names}.",
+		"Delete the publication": "Supprimer la publication",
+		"Delete the publication “{name}”?\nIts documents and their templates are deleted with it, and are sent no more.": (
+			"Supprimer la publication « {name} » ?\nSes documents et leurs templates sont supprimés avec elle, et ne partent"
+			" plus."
+		),
 		"Save": "Enregistrer",
 		"Preview": "Aperçu",
 		"“{name}” is not a free name": "« {name} » n'est pas un nom libre",
@@ -100,6 +110,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Add a document…": "Ajouter un document…",
 		"Remove the document": "Retirer le document",
 		"New document": "Nouveau document",
+		"Cancel the addition": "Annuler l'ajout",
+		"Cancel the creation": "Annuler la création",
 		"File name of the document:": "Nom de fichier du document :",
 		"File name": "Nom du fichier",
 		"The template gives": "Le template donne",

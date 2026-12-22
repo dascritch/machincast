@@ -17,7 +17,7 @@ The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>
 9. **Events**<!-- events -->: the events that call the sequence; a double-click opens their card.
 10. **❌ Delete…**<!-- delete -->: deletes the element, after confirmation; it can be restored until it is erased from the database.
 11. **Duplicate**<!-- duplicate -->: opens the copy of the element in a new card, to save.
-12. **Cancel**<!-- cancel -->: goes back to what is in the database; <kbd>Ctrl</kbd>+<kbd>Esc</kbd> cancels and closes the tab.
+12. **Cancel the changes**<!-- cancel -->: goes back to what is in the database; <kbd>Ctrl</kbd>+<kbd>Esc</kbd> cancels and closes the tab.
 13. **Save**<!-- save -->: saves the card to the database, <kbd>Ctrl</kbd>+<kbd>S</kbd>; <kbd>Ctrl</kbd>+<kbd>Enter</kbd> saves and closes the tab. A green outline marks it while the card has changes to save.
 
 To go further: [Card of a sequence](../grille.md#card-of-a-sequence) and [Sequences](../antenne.md#sequences).

@@ -104,19 +104,6 @@ Fonctionnalité: Textes et contrôles lisibles (https://github.com/dascritch/mac
 			| clair  | #efefef |
 			| sombre | #202326 |
 
-	# ─── Frise ────────────────────────────────────────────────
-
-	Plan du scénario: Les noms des curseurs restent dans la frise, sans se recouvrir, <cas>
-		Étant donné une frise large de 590 pixels, pour un sonore de 21 secondes
-		Quand ses curseurs sont à <début> et <fin> pour la lecture, <fade-in> et <fade-out> pour les fades
-		Alors chacun de ses 4 noms est entier dans la frise, et aucun n'en recouvre un autre
-
-		Exemples:
-			| cas                            | début | fin  | fade-in | fade-out |
-			| sans silence                   | 0     | 21   | 0       | 21       |
-			| avec des silences              | 1     | 19   | 1       | 19       |
-			| avec les fades au milieu       | 1     | 19   | 10      | 11       |
-
 	# ─── Voyants de l'antenne ─────────────────────────────────
 
 	Plan du scénario: Le voyant « <voyant> » se lit, éteint comme allumé

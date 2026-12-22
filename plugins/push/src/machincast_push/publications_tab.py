@@ -33,7 +33,6 @@ from PySide6.QtWidgets import (
 	QComboBox,
 	QFormLayout,
 	QHBoxLayout,
-	QInputDialog,
 	QLabel,
 	QLineEdit,
 	QListWidget,
@@ -46,6 +45,7 @@ from PySide6.QtWidgets import (
 )
 
 from machincast.configuration import PLUGIN_NAME
+from machincast.interface import dialogs, intents
 from machincast.shared import parameters
 from machincast.shared import week as first_day
 from machincast.shared.grid import DAY_NAMES
@@ -101,10 +101,10 @@ class PublicationsTab(QWidget):
 		self.publication_list = QListWidget(self)
 		self.publication_list.setObjectName("publication_list")
 		self.publication_list.currentTextChanged.connect(self._show)
-		new = QPushButton(t("New publication…"), self)
+		new = QPushButton(intents.label(intents.ADD, t("New publication…")), self)
 		new.setObjectName("new_publication")
 		new.clicked.connect(self._ask_name)
-		delete = QPushButton(t("Delete"), self)
+		delete = QPushButton(intents.label(intents.DELETE, t("Delete")), self)
 		delete.setObjectName("delete_publication")
 		delete.clicked.connect(self.delete_current)
 		left = QVBoxLayout()
@@ -140,7 +140,7 @@ class PublicationsTab(QWidget):
 		self.editor = QWidget(self)
 		self.editor.setObjectName("publication_editor")
 		self.editor.setLayout(right)
-		self.empty_hint = QLabel(t("Create a publication with “New publication…”, or choose one, to set it."), self)
+		self.empty_hint = QLabel(t("Create a publication with “➕ New publication…”, or choose one, to set it."), self)
 		self.empty_hint.setObjectName("publication_hint")
 		self.empty_hint.setWordWrap(True)
 		self.delete_button = delete
@@ -197,10 +197,10 @@ class PublicationsTab(QWidget):
 		self.document_list.setObjectName("documents")
 		self.document_list.setMaximumHeight(90)
 		self.document_list.currentRowChanged.connect(self._document_chosen)
-		add = QPushButton(t("Add a document…"), self)
+		add = QPushButton(intents.label(intents.ADD, t("Add a document…")), self)
 		add.setObjectName("add_document")
 		add.clicked.connect(self._ask_document)
-		remove = QPushButton(t("Remove the document"), self)
+		remove = QPushButton(intents.label(intents.REMOVE, t("Remove the document")), self)
 		remove.setObjectName("remove_document")
 		remove.clicked.connect(self.remove_current_document)
 		document_buttons = QHBoxLayout()
@@ -301,10 +301,13 @@ class PublicationsTab(QWidget):
 		return item.text()
 
 	def _ask_name(self) -> None:
-		name, accepted = QInputDialog.getText(
-			self, t("New publication"), t("Name of the publication (letters, digits, _ and -):")
+		name = dialogs.ask_text(
+			self,
+			t("New publication"),
+			t("Name of the publication (letters, digits, _ and -):"),
+			t("Cancel the creation"),
 		)
-		if accepted:
+		if name is not None:
 			self.create_publication(name.strip())
 
 	def create_publication(self, name: str) -> None:
@@ -437,17 +440,16 @@ class PublicationsTab(QWidget):
 		labels = [t(EMPTY)]
 		for found in examples.EXAMPLES:
 			labels.append(t(found.label))
-		label, accepted = QInputDialog.getItem(self, t("New document"), t("Start from:"), labels, 0, False)
-		if not accepted:
+		title, cancel = t("New document"), t("Cancel the addition")
+		label = dialogs.ask_text(self, title, t("Start from:"), cancel, labels[0], labels)
+		if label is None:
 			return
 		chosen = examples.example(label)
 		proposed = ""
 		if chosen is not None:
 			proposed = chosen.document.filename
-		name, accepted = QInputDialog.getText(
-			self, t("New document"), t("File name of the document:"), QLineEdit.EchoMode.Normal, proposed
-		)
-		if not accepted:
+		name = dialogs.ask_text(self, title, t("File name of the document:"), cancel, proposed)
+		if name is None:
 			return
 		if chosen is None:
 			self.add_document(name.strip())
@@ -547,8 +549,14 @@ class PublicationsTab(QWidget):
 		return True
 
 	def delete_current(self) -> None:
+		"""Supprime la publication choisie, une fois confirmé."""
 		name = self.current_name()
 		if name == "":
+			return
+		question = t(
+			"Delete the publication “{name}”?\nIts documents and their templates are deleted with it, and are sent no more."
+		).format(name=name)
+		if not dialogs.confirm_deletion(self, t("Delete the publication"), question):
 			return
 		try:
 			with self.shared.open_base() as connection, connection.transaction():

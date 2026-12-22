@@ -243,7 +243,7 @@ Fonctionnalité: Sélection multiple dans les listes des sonores et des banques
 		Exemples:
 			| reponse              | sonores                                                                                            | dossier          |
 			| ➖ Retirer quand même | aucun                                                                                              | aucun dossier    |
-			| Annuler              | « Les Gaufres – Café à minuit » actif, « Les Gaufres – Gaufre royale » désactivé, « Jingle » actif | aucun dossier    |
+			| Annuler le retrait   | « Les Gaufres – Café à minuit » actif, « Les Gaufres – Gaufre royale » désactivé, « Jingle » actif | aucun dossier    |
 			| Ouvrir le dossier    | « Les Gaufres – Café à minuit » actif, « Les Gaufres – Gaufre royale » désactivé, « Jingle » actif | « /srv/musique » |
 
 	Scénario: Retirer un seul sonore d'un répertoire de la banque garde l'avertissement d'un sonore
@@ -251,7 +251,7 @@ Fonctionnalité: Sélection multiple dans les listes des sonores et des banques
 		Et les répertoires « /srv/musique » de la banque « Matin »
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche de la banque « Matin »
-		Et je réponds « Annuler » à l'avertissement de réintégration
+		Et je réponds « Annuler le retrait » à l'avertissement de réintégration
 		Et je sélectionne les sonores « Les Gaufres – Café à minuit » de la fiche
 		Et je clique sur « ➖ Retirer le sonore »
 		Alors l'avertissement de réintégration a dit « « Les Gaufres – Café à minuit » est un fichier du répertoire /srv/musique, indexé par cette banque : la prochaine indexation l'y remettra. Pour l'écarter pour de bon, déplacez son fichier hors de ce répertoire, en dehors de MachinCast. »

@@ -13,7 +13,7 @@ The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>
 6. **Pre-listen…**<!-- preview -->: listens to the stream as set here, even unsaved, on the pre-listen output, never on air; the pre-listen shows how its buffer fills up, and says why a connection fails.
 7. **Streams that follow it**<!-- streams -->: a double-click opens their card.
 8. **❌ Delete…**<!-- delete -->: a feed that a stream follows is not deleted; the card names these streams.
-9. **Cancel**<!-- cancel -->: goes back to what is in the database; <kbd>Ctrl</kbd>+<kbd>Esc</kbd> cancels and closes the tab.
+9. **Cancel the changes**<!-- cancel -->: goes back to what is in the database; <kbd>Ctrl</kbd>+<kbd>Esc</kbd> cancels and closes the tab.
 10. **Save**<!-- save -->: saves the card to the database, <kbd>Ctrl</kbd>+<kbd>S</kbd>; <kbd>Ctrl</kbd>+<kbd>Enter</kbd> saves and closes the tab. A green outline marks it while the card has changes to save.
 
 The feed of an **audio input** of the broadcast service settings shows the input instead of the address, without buffer: its name changes in **File → Broadcast service settings…**, **Audio** page. An input removed from these settings keeps its feed, and the card says so at the top.

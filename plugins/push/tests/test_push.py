@@ -48,12 +48,14 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from receiver import Receiver
 from tests.database_fixtures import configuration_test, sample_database_parameters
+from tests.modals import click_modal
 
 from conftest import PLUGIN
 from machincast import plugins
 from machincast.clock import FixedClock
 from machincast.configuration import Configuration, Metadata, Parameters, Player
 from machincast.database import Role, open_connection
+from machincast.interface import dialogs
 from machincast.player.saving import record
 from machincast.shared import parameters
 from machincast.shared.colours import EVENT_COLOUR
@@ -97,6 +99,7 @@ class Context:
 	rendered: Rendered | None = None
 	rendered_document: Document = field(default_factory=lambda: Document(filename=""))
 	finished: threading.Event = field(default_factory=threading.Event)
+	question: str = ""
 
 
 @pytest.fixture
@@ -876,6 +879,16 @@ def clicks(context: Context, text: str) -> None:
 	raise AssertionError(text)
 
 
+@then("la fenêtre a les boutons :")
+def buttons_shown(context: Context, datatable: list[list[str]]) -> None:
+	shown = []
+	for name, _label in datatable:
+		button = window(context).findChild(QPushButton, name)
+		assert button is not None, name
+		shown.append([name, button.text()])
+	assert shown == datatable
+
+
 @then(parsers.parse("l'aperçu montre « {text} »"))
 def preview_shows(context: Context, text: str) -> None:
 	assert window(context).publications.preview.toPlainText() == text
@@ -1269,6 +1282,62 @@ def form_hidden(context: Context, title: str, text: str) -> None:
 def form_shown(context: Context, title: str) -> None:
 	tab = _tab(context, title)
 	assert (tab.editor.isHidden(), tab.empty_hint.isHidden(), tab.delete_button.isEnabled()) == (False, True, True)
+
+
+@when(parsers.parse("j'appuie sur « {button} », puis j'abandonne la saisie par « {text} »"))
+def abandons(context: Context, button: str, text: str) -> None:
+	click_modal(text)
+	clicks(context, button)
+
+
+@then(parsers.parse("la fenêtre n'a que la publication « {name} », et son document « {filename} »"))
+def nothing_else(context: Context, name: str, filename: str) -> None:
+	tabs = window(context)
+	assert _texts(tabs.destinations.destination_list) == []
+	assert _texts(tabs.publications.publication_list) == [name]
+	assert _texts(tabs.publications.document_list) == [filename]
+
+
+# ─── Suppression ───
+
+
+@when(
+	parsers.re(r"je supprime la (?P<kind>destination|publication) choisie, (?P<answer>en confirmant|sans confirmer)$")
+)
+def deletes(context: Context, monkeypatch: pytest.MonkeyPatch, kind: str, answer: str) -> None:
+	def confirm_deletion(_parent: QWidget, _title: str, text: str) -> bool:
+		context.question = text
+		return answer == "en confirmant"
+
+	monkeypatch.setattr(dialogs, "confirm_deletion", confirm_deletion)
+	button = window(context).findChild(QPushButton, f"delete_{kind}")
+	assert button is not None
+	button.click()
+
+
+@then("la question posée est :")
+def question_asked(context: Context, docstring: str) -> None:
+	assert context.question == docstring
+
+
+def _stored_names(context: Context, scope: str) -> list[str]:
+	with _player() as connection, connection.transaction():
+		return sorted(parameter.name for parameter in parameters.read_scope(connection, scope, context.key))
+
+
+@then(parsers.re(r"les destinations en base sont (?P<names>«.+»)$"))
+def stored_destinations(context: Context, names: str) -> None:
+	assert _stored_names(context, model.DESTINATIONS) == re.findall(r"« ([^»]+) »", names)
+
+
+@then(parsers.re(r"les publications en base sont (?P<names>«.+»)$"))
+def stored_publications(context: Context, names: str) -> None:
+	assert _stored_names(context, model.PUBLICATIONS) == re.findall(r"« ([^»]+) »", names)
+
+
+@then("aucune publication n'est en base")
+def no_publication(context: Context) -> None:
+	assert _stored_names(context, model.PUBLICATIONS) == []
 
 
 # ─── Test local et « Tester la destination » ───

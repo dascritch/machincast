@@ -14,6 +14,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 			"Choix du {day} dans l'alternance de « {slot} », pour une émission qui n'y est plus"
 		),
 		"Create a show on this shared slot": "Créer une émission sur ce créneau partagé",
+		"Cancel the creation": "Annuler la création",
 		"A new show, created with the event, on its slot: fill in its play list in its own card afterwards": (
 			"Une nouvelle émission, créée avec l'événement, sur son créneau : remplissez ensuite sa liste de lecture"
 			" dans sa propre fiche"

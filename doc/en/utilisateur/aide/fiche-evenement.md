@@ -20,7 +20,7 @@ The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>
 13. **↥ Move up**<!-- raise_ -->: moves the chosen elements up one rank; **↧ Move down** moves them down.
 14. **❌ Delete…**<!-- delete -->: deletes the element, after confirmation; it can be restored until it is erased from the database.
 15. **Duplicate**<!-- duplicate -->: opens the copy of the element in a new card, to save.
-16. **Cancel**<!-- cancel -->: goes back to what is in the database; <kbd>Ctrl</kbd>+<kbd>Esc</kbd> cancels and closes the tab.
+16. **Cancel the changes**<!-- cancel -->: goes back to what is in the database; <kbd>Ctrl</kbd>+<kbd>Esc</kbd> cancels and closes the tab.
 17. **Save**<!-- save -->: saves the card to the database, <kbd>Ctrl</kbd>+<kbd>S</kbd>; <kbd>Ctrl</kbd>+<kbd>Enter</kbd> saves and closes the tab. A green outline marks it while the card has changes to save.
 
 To go further: [Card of an event](../grille.md#card-of-an-event) and [Which event is on air](../antenne.md#which-event-is-on-air).

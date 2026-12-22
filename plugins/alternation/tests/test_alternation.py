@@ -25,6 +25,7 @@ from pytestqt.qtbot import QtBot
 from tests.database_fixtures import sample_database_parameters
 from tests.interface_steps import Context as InterfaceContext
 from tests.interface_steps import date_or_none, opened_card
+from tests.modals import click_modal
 
 from conftest import PLUGIN
 from machincast import plugins
@@ -500,20 +501,17 @@ def create_button(context: Context, label: str, caption: str) -> None:
 	assert abs(section.creation.y() - section.candidates_caption.y()) < section.creation.height()
 
 
-def _create(context: Context, answer: str | None) -> None:
+@when(parsers.parse("je crée l'émission « {name} » sur ce créneau partagé"))
+def create(context: Context, name: str) -> None:
 	section = _section(context)
-	section.ask_name = lambda _parent: answer  # type: ignore[method-assign]
+	section.ask_name = lambda _parent: name  # type: ignore[method-assign]
 	section.creation.click()
 
 
-@when(parsers.parse("je crée l'émission « {name} » sur ce créneau partagé"))
-def create(context: Context, name: str) -> None:
-	_create(context, name)
-
-
-@when("j'abandonne la création d'une émission sur ce créneau partagé")
-def abandon(context: Context) -> None:
-	_create(context, None)
+@when(parsers.parse("j'abandonne la création d'une émission sur ce créneau partagé, par « {text} »"))
+def abandon(context: Context, text: str) -> None:
+	click_modal(text)
+	_section(context).creation.click()
 
 
 @then(parsers.re(r"elle dit, sous ses émissions, « (?P<text>.+) »$"))

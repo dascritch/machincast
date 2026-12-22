@@ -3,7 +3,7 @@
 Ce sont des paramètres de la table parameters du cœur (machincast.shared.parameters) : un par banque surveillée, de
 portée SCOPE, nommé « bank-<identifiant> », avec l'intervalle visé entre deux passages d'un même titre et sa marge, en
 heures ; et l'événement estimé, de portée SETTINGS, nommé EVENT. Sans lui, ou s'il n'a plus de liste, c'est le premier
-fil antenne. Le plugin n'a ni table ni colonne à lui.
+fil musical. Le plugin n'a ni table ni colonne à lui.
 """
 
 from datetime import UTC, datetime
@@ -62,7 +62,7 @@ def events(connection: Connection) -> list[tuple[int, str, str]]:
 
 
 def chosen_event(connection: Connection) -> tuple[int, str] | None:
-	"""L'événement estimé et son nom : celui choisi, s'il a encore une liste, sinon le premier fil antenne, sinon le
+	"""L'événement estimé et son nom : celui choisi, s'il a encore une liste, sinon le premier fil musical, sinon le
 	premier événement ; None sans événement qui ait une liste."""
 	found = events(connection)
 	if found == []:

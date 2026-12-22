@@ -22,7 +22,7 @@ from machincast_push.antenna import Show, grid_shows
 from machincast_rerun import notes, replay
 from machincast_rerun.section import RerunLine, RerunSection
 from PySide6.QtCore import QTime
-from PySide6.QtWidgets import QComboBox, QFormLayout, QLabel
+from PySide6.QtWidgets import QComboBox, QFormLayout, QLabel, QPushButton
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.database_fixtures import sample_database_parameters
@@ -312,6 +312,12 @@ def _set(line: RerunLine, offset: str, hour: str, mode: str, when_text: str) -> 
 )
 def add_set(context: Context, offset: str, hour: str, mode: str, when_text: str) -> None:
 	_set(_section(context).add_line(), offset, hour, mode, when_text)
+
+
+@then(parsers.re(r"les boutons de la section sont (?P<labels>«.+»)$"))
+def buttons(context: Context, labels: str) -> None:
+	shown = [button.text() for button in _section(context).findChildren(QPushButton)]
+	assert sorted(shown) == sorted(_names(labels))
 
 
 @then(parsers.re(r"ses jours sont (?P<labels>«.+»)$"))

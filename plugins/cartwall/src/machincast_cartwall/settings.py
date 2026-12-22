@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 
 from machincast.configuration import Configuration
 from machincast.database import Role, open_connection
+from machincast.interface import intents
 from machincast_cartwall import queries
 from machincast_cartwall.buttons import ACTIONS, BLANKS, DEFAULT_COLOUR, INSERTIONS, Button, action_label, target_kind
 from machincast_cartwall.texts import t
@@ -109,13 +110,13 @@ class ButtonsSettings(QWidget):
 		row = QHBoxLayout()
 		self.commands: dict[str, QPushButton] = {}
 		for name, text, slot in (
-			("add", "Add", self._add),
-			("replace", "Replace", self._replace),
-			("remove", "Remove", self._remove),
-			("up", "Up", lambda: self._move(-1)),
-			("down", "Down", lambda: self._move(1)),
+			("add", intents.label(intents.ADD, t("Add")), self._add),
+			("replace", t("Replace"), self._replace),
+			("remove", intents.label(intents.REMOVE, t("Remove")), self._remove),
+			("up", t("↥ Move up"), lambda: self._move(-1)),
+			("down", t("↧ Move down"), lambda: self._move(1)),
 		):
-			button = QPushButton(t(text), self)
+			button = QPushButton(text, self)
 			button.setObjectName(name)
 			button.clicked.connect(slot)
 			row.addWidget(button)

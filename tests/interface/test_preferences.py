@@ -271,7 +271,7 @@ def enter_default(opened: Opened, side: str, seconds: str) -> None:
 @when(parsers.parse("j'y clique sur « {button} »"))
 def click(opened: Opened, button: str) -> None:
 	preferences_window = the_window(opened)
-	roles = {"OK": QDialogButtonBox.StandardButton.Ok, "Annuler": QDialogButtonBox.StandardButton.Cancel}
+	roles = {"OK": QDialogButtonBox.StandardButton.Ok}
 	if button not in roles:
 		# Un bouton d'une page, comme « Choisir… » (https://github.com/dascritch/machincast/issues/347).
 		titled = []
@@ -293,7 +293,11 @@ def provided_list(opened: Opened, granularity: str, maximum: str, start: str | N
 	assert opened.provided_list.crossfades == settings(granularity, maximum, start, end)
 
 
-@when(parsers.re(rf"je réponds « (?P<button>OK|Annuler) » à la fenêtre des préférences ouverte sur : {SETTINGS}"))
+@when(
+	parsers.re(
+		rf"je réponds « (?P<button>OK|Annuler les modifications) » à la fenêtre des préférences ouverte sur : {SETTINGS}"
+	)
+)
 def answer(
 	opened: Opened,
 	parent: QWidget,
@@ -305,7 +309,10 @@ def answer(
 ) -> None:
 	def make(modal: QWidget) -> None:
 		assert isinstance(modal, PreferencesWindow), modal
-		role = {"OK": QDialogButtonBox.StandardButton.Ok, "Annuler": QDialogButtonBox.StandardButton.Cancel}[button]
+		assert modal.ui.buttons.button(QDialogButtonBox.StandardButton.Cancel).text() == "Annuler les modifications"
+		role = QDialogButtonBox.StandardButton.Cancel
+		if button == "OK":
+			role = QDialogButtonBox.StandardButton.Ok
 		modal.ui.buttons.button(role).click()
 
 	when_modal(make)

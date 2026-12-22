@@ -481,6 +481,11 @@ def refused(context: Context, reason: str) -> None:
 	assert _window(context).message.text() == reason
 
 
+@then(parsers.parse("le bouton qui l'abandonne dit « {text} »"))
+def cancel_says(context: Context, text: str) -> None:
+	assert _window(context).cancel.text() == text
+
+
 @then(parsers.parse("son bouton « {text} » est inactif"))
 def button_disabled(context: Context, text: str) -> None:
 	button = _window(context).confirm

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import psycopg
 import pytest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QWizard
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.database_fixtures import configuration_test
@@ -298,6 +298,12 @@ def banks_are_random(state: State, empty_database: psycopg.Connection[tuple[obje
 def opens_with_name(state: State, qtbot: QtBot, name: str) -> None:
 	state.wizard = PrepareWizard("system", name)
 	qtbot.addWidget(state.wizard)
+
+
+@then(parsers.parse("le bouton qui l'abandonne dit « {text} »"))
+def cancel_says(state: State, text: str) -> None:
+	assert state.wizard is not None
+	assert state.wizard.button(QWizard.WizardButton.CancelButton).text() == text
 
 
 @then("la page du nom de la radio est complète")

@@ -25,7 +25,7 @@ interval = 4.0   # un titre toutes les 4 heures
 margin = 1.0     # à une heure près
 
 [parameters.rotation_audit_settings.event]
-event = 3        # l'événement estimé ; sans lui, le premier fil antenne
+event = 3        # l'événement estimé ; sans lui, le premier fil musical
 ```
 
 ## Ce qu'il contient

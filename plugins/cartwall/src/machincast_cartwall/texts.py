@@ -43,8 +43,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Add": "Ajouter",
 		"Replace": "Remplacer",
 		"Remove": "Retirer",
-		"Up": "Monter",
-		"Down": "Descendre",
+		"↥ Move up": "↥ Monter",
+		"↧ Move down": "↧ Descendre",
 		"No account of the API: create one in the tab “API”.": "Aucun compte de l'API : créez-en un dans l'onglet « API ».",
 		"The buttons of each account of the API, in the cartwall of Machin webserver.": (
 			"Les boutons de chaque compte de l'API, dans le cartouchier de Machin webserver."

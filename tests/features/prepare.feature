@@ -20,6 +20,11 @@ Fonctionnalité: Machin prepare, la prise en main d'une installation neuve
 		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Webradio »
 		Alors l'assistant rend la langue « fr », le nom « Radio Thune » et le scénario « webradio »
 
+	Scénario: Le bouton qui abandonne l'assistant dit ce qu'il annule
+		https://github.com/dascritch/machincast/issues/983
+		Quand l'assistant s'ouvre avec le nom de radio « Radio Gaufre »
+		Alors le bouton qui l'abandonne dit « Annuler la préparation »
+
 	Scénario: Sans nom de radio, l'assistant n'avance pas
 		Quand l'installateur choisit la langue « fr », nomme la radio «  » et prend le scénario « Webradio »
 		Alors la page du nom de la radio n'est pas complète

@@ -3,7 +3,7 @@
 (https://github.com/dascritch/machincast/issues/591).
 
 La section, cachée, ne montre rien : à chaque lecture de la banque, elle estime sa rotation dans l'événement choisi
-dans la fenêtre du plugin, le premier fil antenne par défaut, et la compare à la rotation visée. Hors de la marge, son
+dans la fenêtre du plugin, le premier fil musical par défaut, et la compare à la rotation visée. Hors de la marge, son
 avertissement s'affiche en haut de la fiche, sur le liseré orange : il ne refuse rien, et la fiche s'enregistre. Une
 banque non surveillée, hors de la liste de l'événement, ou dont l'intervalle est inconnu, n'en a pas.
 """

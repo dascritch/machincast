@@ -318,6 +318,15 @@ def read_destinations(connection: Connection, key: str | None) -> dict[str, Dest
 	return found
 
 
+def senders(publications: Iterable[Publication], destination: str) -> list[str]:
+	"""Les noms des publications qui envoient à cette destination."""
+	found = []
+	for publication in publications:
+		if destination in publication.destinations:
+			found.append(publication.name)
+	return sorted(found)
+
+
 def outdated_destinations(destinations: Iterable[Destination]) -> list[Destination]:
 	"""Les destinations dont l'implant PHP est à regénérer, par leur nom
 	(https://github.com/dascritch/machincast/issues/781)."""

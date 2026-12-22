@@ -26,7 +26,6 @@ from PySide6.QtWidgets import (
 	QFileDialog,
 	QFormLayout,
 	QHBoxLayout,
-	QInputDialog,
 	QLabel,
 	QLineEdit,
 	QListWidget,
@@ -39,6 +38,7 @@ from PySide6.QtWidgets import (
 )
 
 from machincast import created_files
+from machincast.interface import dialogs, intents
 from machincast.interface.display import NUMBERS
 from machincast.shared import parameters
 from machincast_push import implant, model, sending
@@ -126,10 +126,10 @@ class DestinationsTab(QWidget):
 		self.destination_list = QListWidget(self)
 		self.destination_list.setObjectName("destination_list")
 		self.destination_list.currentItemChanged.connect(self._item_chosen)
-		new = QPushButton(t("New destination…"), self)
+		new = QPushButton(intents.label(intents.ADD, t("New destination…")), self)
 		new.setObjectName("new_destination")
 		new.clicked.connect(self._ask_name)
-		delete = QPushButton(t("Delete"), self)
+		delete = QPushButton(intents.label(intents.DELETE, t("Delete")), self)
 		delete.setObjectName("delete_destination")
 		delete.clicked.connect(self.delete_current)
 		left = QVBoxLayout()
@@ -158,7 +158,7 @@ class DestinationsTab(QWidget):
 		self.editor = QWidget(self)
 		self.editor.setObjectName("destination_editor")
 		self.editor.setLayout(right)
-		self.empty_hint = QLabel(t("Create a destination with “New destination…”, or choose one, to set it."), self)
+		self.empty_hint = QLabel(t("Create a destination with “➕ New destination…”, or choose one, to set it."), self)
 		self.empty_hint.setObjectName("destination_hint")
 		self.empty_hint.setWordWrap(True)
 		self.delete_button = delete
@@ -317,10 +317,13 @@ class DestinationsTab(QWidget):
 		return str(item.data(Qt.ItemDataRole.UserRole))
 
 	def _ask_name(self) -> None:
-		label, accepted = QInputDialog.getText(
-			self, t("New destination"), t("Name of the destination, to find it again, for instance “site web”:")
+		label = dialogs.ask_text(
+			self,
+			t("New destination"),
+			t("Name of the destination, to find it again, for instance “site web”:"),
+			t("Cancel the creation"),
 		)
-		if accepted:
+		if label is not None:
 			self.create_destination(label.strip())
 
 	def create_destination(self, label: str) -> None:
@@ -483,11 +486,25 @@ class DestinationsTab(QWidget):
 		)
 		return True
 
+	def _deletion_question(self, name: str) -> str:
+		"""La question de la suppression, qui dit les publications qui envoient à cette destination."""
+		with self.shared.open_base() as connection, connection.transaction():
+			senders = model.senders(model.read_publications(connection).values(), name)
+		question = t(
+			"Delete the destination “{name}”?\nIt will receive nothing more, not even a sending that is waiting."
+		).format(name=self.stored[name].display())
+		if senders != []:
+			question += "\n" + t("Publications that send it their documents: {names}.").format(names=", ".join(senders))
+		return question
+
 	def delete_current(self) -> None:
+		"""Supprime la destination choisie, une fois confirmé."""
 		name = self.current_name()
 		if name == "":
 			return
 		try:
+			if not dialogs.confirm_deletion(self, t("Delete the destination"), self._deletion_question(name)):
+				return
 			with self.shared.open_base() as connection, connection.transaction():
 				parameters.delete(connection, model.DESTINATIONS, name)
 		except psycopg.Error as error:

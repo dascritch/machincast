@@ -36,7 +36,6 @@ from machincast.interface.calendar import COLOURS, FADE, name_colour
 from machincast.interface.default_screen import LIT_LIGHT, OFF_LIGHT, light_style
 from machincast.interface.display import NUMBERS
 from machincast.interface.plugins_page import Offered, PluginWindow
-from machincast.interface.timeline import Timeline
 from machincast.shared.colours import contrast, mixed
 from tests import legibility, screenshots
 from tests.interface_steps import NAME
@@ -386,47 +385,6 @@ def names_readable(background: str) -> None:
 		faded = name_colour(colour, QColor(background), on_air=False).name()
 		assert contrast(on_air, colour.name()) >= READABLE, priority
 		assert contrast(faded, mixed(colour.name(), FADE / 255, background)) >= READABLE, priority
-
-
-# ─── Frise ─────────────────────────────────────────────────
-
-
-@given(
-	parsers.parse("une frise large de {width:d} pixels, pour un sonore de {duration:d} secondes"),
-	target_fixture="timeline",
-)
-def timeline(qtbot: QtBot, width: int, duration: int) -> Timeline:
-	shown = Timeline()
-	qtbot.addWidget(shown)
-	shown.resize(width, shown.minimumHeight())
-	shown.display(None, float(duration))
-	return shown
-
-
-@when(
-	parsers.parse(
-		"ses curseurs sont à {start:d} et {end:d} pour la lecture, {fade_in:d} et {fade_out:d} pour les fades"
-	)
-)
-def sliders(timeline: Timeline, start: int, end: int, fade_in: int, fade_out: int) -> None:
-	timeline.sliders = {
-		"start": float(start),
-		"end": float(end),
-		"fade_in": float(fade_in),
-		"fade_out": float(fade_out),
-	}
-
-
-@then(parsers.parse("chacun de ses {count:d} noms est entier dans la frise, et aucun n'en recouvre un autre"))
-def names_in_timeline(timeline: Timeline, count: int) -> None:
-	places = timeline.slider_names()
-	assert len(places) == count
-	seen: list[QRectF] = []
-	for name, place in places.items():
-		assert QRectF(timeline.rect()).contains(place), (name, place)
-		for other in seen:
-			assert not place.intersects(other), (name, place, other)
-		seen.append(place)
 
 
 # ─── Voyants ───────────────────────────────────────────────

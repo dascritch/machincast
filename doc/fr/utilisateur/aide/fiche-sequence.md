@@ -17,7 +17,7 @@ Les numéros renvoient à l'image ; **Aide → Aide contextuelle**, ou <kbd>F1</
 9. **Événements**<!-- events --> : les événements qui appellent la séquence ; un double-clic ouvre leur fiche.
 10. **❌ Supprimer…**<!-- delete --> : supprime l'élément, après confirmation ; il reste restaurable jusqu'à son effacement de la base.
 11. **Dupliquer**<!-- duplicate --> : ouvre la copie de l'élément dans une nouvelle fiche, à enregistrer.
-12. **Annuler**<!-- cancel --> : revient à ce qui est en base ; <kbd>Ctrl</kbd>+<kbd>Échap</kbd> annule et ferme l'onglet.
+12. **Annuler les modifications**<!-- cancel --> : revient à ce qui est en base ; <kbd>Ctrl</kbd>+<kbd>Échap</kbd> annule et ferme l'onglet.
 13. **Enregistrer**<!-- save --> : enregistre la fiche en base, <kbd>Ctrl</kbd>+<kbd>S</kbd> ; <kbd>Ctrl</kbd>+<kbd>Entrée</kbd> enregistre et ferme l'onglet. Un liseré vert le signale tant que la fiche a des modifications à enregistrer.
 
 Pour aller plus loin : [Fiche d'une séquence](../grille.md#fiche-dune-séquence) et [Séquences](../antenne.md#séquences).

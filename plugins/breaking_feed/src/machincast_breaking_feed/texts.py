@@ -14,7 +14,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 			"imprévu vers un feed : l'imprévu terminé reste : {error}"
 		),
 		"Pre-listen": "Pré-écoute",
-		"Cancel": "Annuler",
+		"Cancel the breaking event": "Annuler l'imprévu",
 		"Until the next show, “{name}”, on {moment}": "Jusqu'à la prochaine émission, « {name} », le {moment}",
 		"Buffer: {filling} % of {seconds} s": "Mémoire tampon : {filling} % de {seconds} s",
 		"The stream does not answer: {error}": "Le flux ne répond pas : {error}",

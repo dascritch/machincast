@@ -701,9 +701,73 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 		Alors l'onglet « <onglet> » montre son formulaire
 
 		Exemples:
-			| onglet       | genre       | phrase                                                                                |
-			| Destinations | destination | Créez une destination par « Nouvelle destination… », ou choisissez-en une, pour la régler. |
-			| Publications | publication | Créez une publication par « Nouvelle publication… », ou choisissez-en une, pour la régler. |
+			| onglet       | genre       | phrase                                                                                       |
+			| Destinations | destination | Créez une destination par « ➕ Nouvelle destination… », ou choisissez-en une, pour la régler. |
+			| Publications | publication | Créez une publication par « ➕ Nouvelle publication… », ou choisissez-en une, pour la régler. |
+
+	Scénario: Les boutons disent par leur signe s'ils ajoutent, retirent ou suppriment
+		Quand la fenêtre du plugin s'ouvre
+		Alors la fenêtre a les boutons :
+			| new_destination    | ➕ Nouvelle destination… |
+			| delete_destination | ❌ Supprimer             |
+			| new_publication    | ➕ Nouvelle publication… |
+			| delete_publication | ❌ Supprimer             |
+			| add_document       | ➕ Ajouter un document…  |
+			| remove_document    | ➖ Retirer le document   |
+
+	Plan du scénario: Abandonner la saisie d'un nom ne crée rien, et le bouton dit ce qu'il annule
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la publication « site »
+		Et j'appuie sur « <bouton> », puis j'abandonne la saisie par « <abandon> »
+		Alors la fenêtre n'a que la publication « site », et son document « onair.xml »
+
+		Exemples:
+			| bouton                   | abandon             |
+			| ➕ Nouvelle destination… | Annuler la création |
+			| ➕ Nouvelle publication… | Annuler la création |
+			| ➕ Ajouter un document…  | Annuler l'ajout     |
+
+	Scénario: Supprimer une destination demande confirmation, et dit les publications qui lui envoient
+		Étant donné la destination « site », en HTTP, à l'adresse « /site/{filename} »
+		Et la destination « dab », en HTTP, à l'adresse « /dab/{filename} »
+		Et la publication « emission », vers « site », « dab », avec le document « emission.txt » : « x »
+		Et la publication « titre », vers « site », avec le document « titre.txt » : « x »
+		Quand la fenêtre du plugin s'ouvre
+		Et je choisis la destination « site »
+		Et je supprime la destination choisie, sans confirmer
+		Alors la question posée est :
+			"""
+			Supprimer la destination « site » ?
+			Elle ne recevra plus rien, même un envoi qui attend.
+			Publications qui lui envoient leurs documents : emission, titre.
+			"""
+		Et les destinations en base sont « dab », « site »
+		Quand je supprime la destination choisie, en confirmant
+		Alors les destinations en base sont « dab »
+
+	Scénario: Une destination sans publication se supprime de même, sans rien lister
+		Étant donné la destination « site », en HTTP, à l'adresse « /site/{filename} »
+		Quand la fenêtre du plugin s'ouvre
+		Et je supprime la destination choisie, sans confirmer
+		Alors la question posée est :
+			"""
+			Supprimer la destination « site » ?
+			Elle ne recevra plus rien, même un envoi qui attend.
+			"""
+
+	Scénario: Supprimer une publication demande confirmation
+		Étant donné la destination « site », en HTTP, à l'adresse « /site/{filename} »
+		Et la publication « titre », vers « site », avec le document « titre.txt » : « x »
+		Quand la fenêtre du plugin s'ouvre
+		Et je supprime la publication choisie, sans confirmer
+		Alors la question posée est :
+			"""
+			Supprimer la publication « titre » ?
+			Ses documents et leurs templates sont supprimés avec elle, et ne partent plus.
+			"""
+		Et les publications en base sont « titre »
+		Quand je supprime la publication choisie, en confirmant
+		Alors aucune publication n'est en base
 
 	Scénario: Une destination a le nom que l'équipe lui donne, sa clé en base en est tirée
 		Quand la fenêtre du plugin s'ouvre

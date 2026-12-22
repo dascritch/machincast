@@ -27,7 +27,6 @@ from PySide6.QtWidgets import (
 	QFormLayout,
 	QGroupBox,
 	QHBoxLayout,
-	QInputDialog,
 	QLabel,
 	QListWidget,
 	QListWidgetItem,
@@ -42,7 +41,7 @@ from PySide6.QtWidgets import (
 from machincast.clock import Clock
 from machincast.conformation import conform
 from machincast.i18n import date_and_hour
-from machincast.interface import sessions
+from machincast.interface import dialogs, sessions
 from machincast.interface.calendar import day_and_month
 from machincast.interface.card import CardSection, Refusal
 from machincast.shared import grid
@@ -352,10 +351,9 @@ class AlternationSection(CardSection):
 
 	def ask_name(self, parent: QWidget) -> str | None:
 		"""Le nom de l'émission à créer ; None, abandonnée."""
-		text, accepted = QInputDialog.getText(parent, t("Create a show on this shared slot"), t("Name of the show"))
-		if not accepted:
-			return None
-		return text
+		return dialogs.ask_text(
+			parent, t("Create a show on this shared slot"), t("Name of the show"), t("Cancel the creation")
+		)
 
 	def _create(self) -> None:
 		"""Une émission à créer, cochée, enregistrée avec l'événement méta ; un nom vide ou pris est refusé."""

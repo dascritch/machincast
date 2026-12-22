@@ -128,6 +128,13 @@ Fonctionnalité: Comptes de l'intranet et de l'API, dans l'onglet « API »
 		Et l'onglet API dit, pour « regie », l'application d'authentification « réglée »
 		Et la barre d'état annonce « Application d'authentification de regie réglée : elle donne désormais ses codes. »
 
+	Scénario: Les fenêtres d'un compte disent ce que leur bouton annule
+		https://github.com/dascritch/machincast/issues/983
+		Quand la fenêtre de l'interface s'ouvre
+		Alors un nouveau compte s'abandonne par « Annuler la création »
+		Et le nouveau mot de passe de « regie » s'abandonne par « Annuler le nouveau mot de passe »
+		Et la nouvelle clé d'authentification de « regie » s'abandonne par « Annuler la nouvelle clé »
+
 	Scénario: Annuler le réglage de l'application d'authentification ne garde aucune clé
 		Étant donné les comptes de l'intranet :
 			| nom   | mot de passe    | rôle      | état  |
@@ -135,7 +142,7 @@ Fonctionnalité: Comptes de l'intranet et de l'API, dans l'onglet « API »
 		Quand la fenêtre de l'interface s'ouvre
 		Et je choisis « Ouvrir l'onglet API » dans le menu « Affichage »
 		Et je choisis le compte « regie » dans l'onglet API
-		Et je règle l'application d'authentification du compte, en répondant « Annuler »
+		Et je règle l'application d'authentification du compte, en répondant « Annuler la nouvelle clé »
 		Alors la base ne garde pas de clé de l'application d'authentification de « regie »
 		Et l'onglet API dit, pour « regie », l'application d'authentification « — »
 
@@ -219,7 +226,7 @@ Fonctionnalité: Comptes de l'intranet et de l'API, dans l'onglet « API »
 		Quand la fenêtre de l'interface s'ouvre
 		Et je choisis « Ouvrir l'onglet API » dans le menu « Affichage »
 		Et je choisis le compte « regie » dans l'onglet API
-		Et je supprime le compte, en répondant « Annuler »
+		Et je supprime le compte, en répondant « Annuler la suppression »
 		Alors les comptes de l'onglet API sont :
 			| utilisateur | rôle      | état  |
 			| regie       | consulter | actif |
