@@ -495,7 +495,7 @@
                <string>Start crossfade</string>
               </property>
               <property name="toolTip">
-               <string>Unticked, the crossfade is not set: it comes from the bank, or from the preferences. 0 second is one.</string>
+               <string>Unticked, the crossfade is not set: it comes from the bank, or from the broadcast service settings. 0 second is one.</string>
               </property>
              </widget>
             </item>
@@ -512,7 +512,7 @@
                <string>End crossfade</string>
               </property>
               <property name="toolTip">
-               <string>Unticked, the crossfade is not set: it comes from the bank, or from the preferences. 0 second is one.</string>
+               <string>Unticked, the crossfade is not set: it comes from the bank, or from the broadcast service settings. 0 second is one.</string>
               </property>
              </widget>
             </item>

@@ -435,7 +435,7 @@ Fonctionnalité: Fiche d'une banque
 		Et les champs signalés par ⚠️ sont « Durée minimale des sonores », « Durée maximale des sonores »
 		Et la banque « Jingles » a en base les durées des sonores d'aucune à aucune secondes
 
-	Scénario: Un sonore hors des durées de la banque est signalé dans sa liste, sans être refusé
+	Scénario: Un sonore hors des durées de la banque est signalé dans sa liste, avant que l'indexation l'en retire
 		https://github.com/dascritch/machincast/issues/147 : le signalement est permissif ; il suit les durées de la fiche, avant même
 		l'enregistrement. Un sonore de durée inconnue n'est pas signalé.
 
@@ -444,7 +444,8 @@ Fonctionnalité: Fiche d'une banque
 			|        | Inconnu | file | preview |          | /srv/jingles/hiver/inconnu.flac |
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche de la banque « Jingles »
-		Et j'ajoute les sonores « Inconnu »
+		Alors les durées de la banque ont pour infobulle « Facultative : un sonore de la banque qui en sort est signalé ici, et la prochaine indexation l'en retire. Son fichier n'est pas touché. »
+		Quand j'ajoute les sonores « Inconnu »
 		Alors la fiche ne marque aucun sonore hors des durées
 		Quand je fixe la durée minimale des sonores à « 0:03:20 »
 		Et je fixe la durée maximale des sonores à « 0:03:34 »

@@ -1327,7 +1327,7 @@ Mise en œuvre ([#23](https://github.com/dascritch/machincast/issues/23), `machi
 		Un clic sur le VU-mètre, disponible, écoute l'antenne dans la fenêtre de pré-écoute ([§ 8.3](#83-écran-de-détails-dun-sonore)).
 		La fermeture de l'interface arrête la capture.
 - **Lancement** : `Machin_interface` se connecte à la base avant d'ouvrir son écran.
-	Sans base, ou sans droit sur elle, il montre une fenêtre d'erreur (`machincast.interface.error.UnreachableDatabaseWindow`, demandée en relecture de [PR #106](https://github.com/dascritch/machincast/pull/106)) : l'interface n'est pas utilisable et pourquoi, une invitation à lire `INSTALL.md` du répertoire de MachinCast, section « En cas de problème », avec un bouton qui ouvre ce document, et l'erreur de PostgreSQL en détail.
+	Sans base, ou sans droit sur elle, il montre une fenêtre d'erreur (`machincast.interface.error.UnreachableDatabaseWindow`, demandée en relecture de [PR #106](https://github.com/dascritch/machincast/pull/106)) : l'interface n'est pas utilisable et pourquoi, une invitation à lire le document d'installation du répertoire de MachinCast, dans la langue de la session (`INSTALL.fr.md`, section « En cas de problème », en français), avec un bouton qui ouvre ce document, et l'erreur de PostgreSQL en détail.
 	Puis il s'arrête avec le code 1. La fenêtre n'est montrée que si un affichage graphique peut la montrer (`DISPLAY`, `WAYLAND_DISPLAY` ou `QT_QPA_PLATFORM`, sauf les plateformes invisibles `offscreen` et `minimal`) ; sinon, seul le message de la sortie d'erreur reste.
 	Les textes propres à Qt, comme « Montrer les détails… », sont en français (`machincast.interface.application`).
 

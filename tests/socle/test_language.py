@@ -324,3 +324,25 @@ def searched_names(message: str) -> set[str]:
 @then(parsers.parse("les noms trouvés sont « {english} » et « {french} »"))
 def found_names(names: set[str], english: str, french: str) -> None:
 	assert names == {english, french}
+
+
+MENUS = ("&File", "&View", "&Tabs", "&Broadcast", "Pl&ugins", "&Maintenance", "&Help")
+"""Les menus de Machin interface, tels que les messages les nomment, sans leur raccourci."""
+
+
+@then("chaque entrée de menu que cite un message existe, sous le même nom, dans chaque langue")
+def cited_entries() -> None:
+	messages = list(catalog.extract())
+	cited, unknown = [], []
+	for code in i18n.LANGUAGES:
+		texts = [i18n.load(code).gettext(message) for message in messages]
+		labels = {text.replace("&", "") for text in texts}
+		menus = [i18n.load(code).gettext(menu).replace("&", "") for menu in MENUS]
+		pattern = re.compile(rf"\b(?:{'|'.join(menus)}) → (?P<entry>[^…,.;:)\n]+…?)")
+		for text in texts:
+			for entry in pattern.findall(text):
+				cited.append((code, entry))
+				if entry not in labels:
+					unknown.append((code, entry, text))
+	assert len({code for code, _ in cited}) == len(i18n.LANGUAGES), cited
+	assert unknown == []

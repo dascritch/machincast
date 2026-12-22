@@ -206,6 +206,10 @@ SET_ON_AIR = _(
 	"Machin player refuses to broadcast without it: choose it in File → Broadcast service settings…, Audio "
 	"page, or give it in audio.device of the configuration file."
 )
+SETTINGS_SAVED = _("Settings saved in {configuration}.{icon}")
+SETTINGS_SAVED_FOR_PLAYER = _(
+	"Settings saved in {configuration}; Machin player will take them at its next start.{icon}"
+)
 RESTARTING_FOR_SETTINGS = _("Broadcast service settings saved: restarting the broadcast, which takes them…")
 LISTENING = {
 	False: (_("On-air monitor"), _("Listen to the on-air output on the pre-listen output, at once")),
@@ -1516,7 +1520,8 @@ class MainWindow(QMainWindow):
 				)
 			)
 			return
-		text = self.apply_preferences(settings)
+		changed = preferences.service_changed(shown_list, settings)
+		text = self.apply_preferences(settings, for_player=changed)
 		installed = plugins_page.newly_enabled(offered, shown_list.plugins, settings.plugins)
 		if installed != []:
 			# Les plugins activés s'installent, leurs tables créées après une sauvegarde : la barre d'état dira la fin.
@@ -1530,7 +1535,7 @@ class MainWindow(QMainWindow):
 			# Le serveur intranet prend ses réglages (https://github.com/dascritch/machincast/issues/538).
 			chosen = settings.intranet
 			self.intranet_switch.apply(enabled=chosen.enabled, addresses=network.to_give(chosen.address, chosen.port))
-		if not preferences.service_changed(shown_list, settings):
+		if not changed:
 			self.statusBar().showMessage(text)
 			return
 		self.broadcast.reread_service()
@@ -1619,8 +1624,9 @@ class MainWindow(QMainWindow):
 		"""La fenêtre du plugin : son nom, sa version, sa description et ses réglages."""
 		plugins_page.PluginWindow(plugin, self, self._plugins_configuration()).exec()
 
-	def apply_preferences(self, settings: preferences.Settings) -> str:
-		"""Les réglages valent dans l'interface ; ce qu'en dit la barre d'état."""
+	def apply_preferences(self, settings: preferences.Settings, *, for_player: bool = False) -> str:
+		"""Les réglages valent dans l'interface ; ce qu'en dit la barre d'état, et que Machin player en prendra à son
+		prochain démarrage s'il y en a pour lui (for_player)."""
 		assert self.configuration is not None
 		audio = self.audio
 		preferences.define(settings.crossfades)
@@ -1643,10 +1649,7 @@ class MainWindow(QMainWindow):
 		icon = ""
 		if settings.icon != self.icon:
 			icon = self._change_icon(settings.icon)
-		text = _("the default crossfades")
 		output = (settings.output) or (audio.output)
-		if (settings.on_air != audio.device) or (output != audio.output):
-			text = _("the default crossfades and the on-air device")
 		self.audio = dataclasses.replace(
 			audio, output=output, device=settings.on_air, preview=settings.preview, inputs=settings.inputs
 		)
@@ -1661,12 +1664,10 @@ class MainWindow(QMainWindow):
 		audit = ""
 		if new_threshold:
 			audit = f" {self._audit_new_threshold()}"
-		return (
-			_("Preferences saved in {configuration}; Machin player will take {text} at its next start.{icon}").format(
-				configuration=self.configuration, text=text, icon=icon
-			)
-			+ audit
-		)
+		saved = SETTINGS_SAVED
+		if for_player:
+			saved = SETTINGS_SAVED_FOR_PLAYER
+		return saved.format(configuration=self.configuration, icon=icon) + audit
 
 	def _audit_new_threshold(self) -> str:
 		"""Les silences mesurés au seuil précédent ne valent plus : l'audit complet est relancé, avec la configuration

@@ -648,6 +648,12 @@ def _marks(interface: Context) -> list[list[str]]:
 	return marks
 
 
+@then(parsers.parse("les durées de la banque ont pour infobulle « {tooltip} »"))
+def durations_tooltip(interface: Context, tooltip: str) -> None:
+	ui = card(interface).ui
+	assert [ui.has_min_duration.toolTip(), ui.has_max_duration.toolTip()] == [tooltip, tooltip]
+
+
 @then("la fiche ne marque aucun sonore hors des durées")
 def no_marked(interface: Context) -> None:
 	assert _marks(interface) == []

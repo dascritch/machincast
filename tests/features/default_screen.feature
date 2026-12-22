@@ -1023,7 +1023,7 @@ Fonctionnalité: Écran par défaut de l'interface
 		Quand Machin interface démarre avec une socket PostgreSQL inexistante
 		Alors il s'arrête avec le code 1, après une fenêtre d'erreur « MachinCast : base de données injoignable »
 		Et la fenêtre d'erreur explique que l'interface n'est pas utilisable sans sa base de données
-		Et la fenêtre d'erreur invite à lire le document INSTALL.md du répertoire de MachinCast
+		Et la fenêtre d'erreur invite à lire la section « En cas de problème » de INSTALL.fr.md, dans le répertoire de MachinCast
 		Et la fenêtre d'erreur détaille l'erreur de PostgreSQL
 		Et le message « base de données injoignable » est aussi sur la sortie d'erreur
 
@@ -1032,24 +1032,24 @@ Fonctionnalité: Écran par défaut de l'interface
 		Et un compte qui ne peut pas endosser le rôle de l'interface
 		Quand Machin interface démarre avec une socket PostgreSQL inexistante
 		Alors il s'arrête avec le code 1, après une fenêtre d'erreur « MachinCast : base de données injoignable »
-		Et la fenêtre d'erreur invite à lire le document INSTALL.md du répertoire de MachinCast
+		Et la fenêtre d'erreur invite à lire la section « En cas de problème » de INSTALL.fr.md, dans le répertoire de MachinCast
 		Et le message « erreur de base de données » est aussi sur la sortie d'erreur
 
 	Scénario: La fenêtre d'erreur parle français, boutons de Qt compris
 		Étant donné un affichage graphique disponible
 		Et la traduction française de Qt chargée
 		Quand Machin interface démarre avec une socket PostgreSQL inexistante
-		Alors la fenêtre d'erreur a les boutons « Montrer les détails… », « Ouvrir INSTALL.md » et « Fermer »
+		Alors la fenêtre d'erreur a les boutons « Montrer les détails… », « Ouvrir INSTALL.fr.md » et « Fermer »
 
 	Scénario: L'application Qt de l'interface est créée en français
 		Quand l'application Qt de l'interface est créée dans un processus neuf
 		Alors Qt y traduit « Show Details... » par « Montrer les détails… »
 
-	Scénario: Le bouton de la fenêtre d'erreur ouvre INSTALL.md
+	Scénario: Le bouton de la fenêtre d'erreur ouvre le document d'installation, dans la langue de la session
 		Étant donné un affichage graphique disponible
 		Quand Machin interface démarre avec une socket PostgreSQL inexistante
-		Et je clique sur « Ouvrir INSTALL.md » dans la fenêtre d'erreur
-		Alors le document INSTALL.md du répertoire de MachinCast est ouvert
+		Et je clique sur « Ouvrir INSTALL.fr.md » dans la fenêtre d'erreur
+		Alors le document INSTALL.fr.md du répertoire de MachinCast est ouvert
 
 	Scénario: Sans affichage graphique, Machin interface s'arrête avec le code 1, sans fenêtre
 		Quand je lance Machin_interface avec une socket PostgreSQL inexistante

@@ -116,10 +116,6 @@ ENTRIES: dict[Kind, str] = {
 	SERVICE: _("Broadcast service settings…"),
 }
 """Les entrées du menu « Fichier »."""
-SERVICE_EXPLANATION = _(
-	"Machin player takes these settings when it restarts: OK saves them, then restarts the broadcast, with the "
-	"password of an administrator if the broadcast service runs; refused, the former settings come back."
-)
 INTERFACE_AUDIO_EXPLANATION = _(
 	"The pre-listen applies at once, on a card of the output type of the broadcast service settings; it can never use "
 	"the on-air card. “Test” plays 2 seconds of test sound on it."
@@ -950,7 +946,6 @@ class PreferencesWindow(QDialog):
 			ui.crossfades_form.setRowVisible(0, False)
 			ui.silence_group.setVisible(False)
 			ui.silence_explanation.setVisible(False)
-			ui.explanation.setText(SERVICE_EXPLANATION)
 			self.cards.keep_rows(on_air=True, preview=False)
 			if not api_offered:
 				# Le plugin virtuel « api » (https://github.com/dascritch/machincast/issues/374) : les valeurs de la

@@ -254,7 +254,7 @@
        <item>
         <widget class="QLabel" name="silence_explanation">
          <property name="text">
-          <string>The full audit measures the silences at the start and at the end of each file at this threshold; a new threshold applies to the next audits. A bank, or a sound, chooses to be played without its silences.</string>
+          <string>The full audit measures the silences at the start and at the end of each file at this threshold; changing it launches a full audit. A bank, or a sound, chooses to be played without its silences.</string>
          </property>
          <property name="wordWrap">
           <bool>true</bool>
@@ -264,7 +264,7 @@
        <item>
         <widget class="QLabel" name="explanation">
          <property name="text">
-          <string>The cards opened afterwards follow these settings. Machin player takes the default durations at its next start.</string>
+          <string>OK saves the service settings. Machin player takes those of the Crossfades, Audio, Plugins and Language pages when it starts: if the broadcast service runs, OK then restarts it, with the password of an administrator; refused, the former settings come back.</string>
          </property>
          <property name="wordWrap">
           <bool>true</bool>
@@ -534,7 +534,7 @@
        <item>
         <widget class="QLabel" name="audio_explanation">
          <property name="text">
-          <string>Machin player takes the output type and the on-air card at its next start; without an on-air card, it refuses to broadcast. The pre-listen can never use the on-air card: each one is greyed out in the other choice. “Test” plays 2 seconds of test sound on the card of its line.</string>
+          <string>Machin player takes the output type and the on-air card at its next start; without an on-air card, it refuses to broadcast. The pre-listen can never use the on-air card: the one it uses, set in File → Interface preferences…, is greyed out here. “Test” plays 2 seconds of test sound on the card of its line.</string>
          </property>
          <property name="wordWrap">
           <bool>true</bool>
@@ -687,7 +687,7 @@
        <item>
         <widget class="QLabel" name="retention_explanation">
          <property name="text">
-          <string>Machin purge erases from the database the plays of the airplay and the lines of the log older than this duration, and the sounds, banks, sequences and events deleted for longer. It never touches the sound files.</string>
+          <string>Machin purge erases from the database the plays of the airplay and the lines of the log older than this duration, the sounds, banks, sequences and events deleted for longer, and the sounds whose file has been missing for longer. It never touches the sound files.</string>
          </property>
          <property name="wordWrap">
           <bool>true</bool>
@@ -938,7 +938,7 @@
        <item>
         <widget class="QLabel" name="intranet_explanation">
          <property name="text">
-          <string>Off by default. Switched on, Machin webserver serves the intranet and its API to the other computers of the network, in HTTPS only, even on a simple IP address; without a certificate given in machincast.toml, it generates a self-signed one. Only the accounts of the API tab connect, and each connection is accepted at the studio desk, which then gives a 6-digit code, within the time set here.</string>
+          <string>Off by default. Switched on, Machin webserver serves the intranet and its API to the other computers of the network, in HTTPS only, even on a simple IP address; without a certificate given in machincast.toml, it generates a self-signed one. Only the accounts of the API tab connect. The first connection of a browser goes through the validation chosen here: by default, it is accepted at the studio desk, which then gives a 6-digit code, within the time set here.</string>
          </property>
          <property name="wordWrap">
           <bool>true</bool>

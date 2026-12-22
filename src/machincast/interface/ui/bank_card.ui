@@ -224,7 +224,7 @@
         <string>Minimum duration of the sounds</string>
        </property>
        <property name="toolTip">
-        <string>Optional: a sound of the bank outside it is flagged, without being refused</string>
+        <string>Optional: a sound of the bank outside it is flagged here, and the next indexing removes it from the bank. Its file is not touched.</string>
        </property>
       </widget>
      </item>
@@ -255,7 +255,7 @@
         <string>Maximum duration of the sounds</string>
        </property>
        <property name="toolTip">
-        <string>Optional: a sound of the bank outside it is flagged, without being refused</string>
+        <string>Optional: a sound of the bank outside it is flagged here, and the next indexing removes it from the bank. Its file is not touched.</string>
        </property>
       </widget>
      </item>

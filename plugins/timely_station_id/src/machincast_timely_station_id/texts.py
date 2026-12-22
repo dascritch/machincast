@@ -21,8 +21,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 			"Un station ID de la banque « {bank} », toutes les {minimum} à {maximum} minutes, quelle que soit la durée"
 			" des morceaux"
 		),
-		"A station ID at regular intervals, once its settings are in machincast.toml": (
-			"Un station ID à intervalles réguliers, une fois ses réglages dans machincast.toml"
+		"A station ID at regular intervals, once set in its window, menu “Plugins”": (
+			"Un station ID à intervalles réguliers, une fois réglé dans sa fenêtre, menu « Plugins »"
 		),
 		"A station ID at regular intervals, in the events whose box “Regular station ID” is ticked. Machin player"
 		" takes these settings at its next start.": (

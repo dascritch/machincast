@@ -1701,7 +1701,7 @@ msgstr ""
 "moments du passé"
 
 #: machincast/interface/airplay_tab.py
-msgid "The plays started from this moment, within the retention period"
+msgid "The plays started from this moment, within the expiry duration"
 msgstr ""
 "Les passages commencés à partir de ce moment, dans la durée de péremption"
 
@@ -4392,12 +4392,12 @@ msgid "Create a feed"
 msgstr "Créer un feed"
 
 #: machincast/interface/error.py
-msgid "MachinCast: database unreachable"
-msgstr "MachinCast : base de données injoignable"
+msgid "INSTALL.md"
+msgstr "INSTALL.fr.md"
 
 #: machincast/interface/error.py
-msgid "Open INSTALL.md"
-msgstr "Ouvrir INSTALL.md"
+msgid "MachinCast: database unreachable"
+msgstr "MachinCast : base de données injoignable"
 
 #: machincast/interface/error.py
 #: machincast/interface/ui/indexing_log.ui
@@ -4421,11 +4421,16 @@ msgstr ""
 msgid ""
 "Check that PostgreSQL is started, that the database exists and that this "
 "account can connect to it, following the document {installation}, section "
-"“Troubleshooting”."
+"“When something goes wrong”."
 msgstr ""
 "Vérifiez que PostgreSQL est démarré, que la base existe et que ce compte "
 "peut s'y connecter, en suivant le document {installation}, section « En cas "
 "de problème »."
+
+#: machincast/interface/error.py
+#, python-brace-format
+msgid "Open {document}"
+msgstr "Ouvrir {document}"
 
 #: machincast/interface/event_card.py
 msgid "A breaking event is not scheduled: its priority is not chosen."
@@ -5503,7 +5508,7 @@ msgid ""
 "“{name}” plays until the planned end of the cut event; under the background "
 "programming, until the next event"
 msgstr ""
-"« {name} », joue jusqu'à la fin prévue de l'événement coupé ; sous le fil "
+"« {name} » joue jusqu'à la fin prévue de l'événement coupé ; sous le fil "
 "musical, jusqu'à l'événement suivant"
 
 #: machincast/interface/interruption.py
@@ -6157,11 +6162,11 @@ msgstr "absent du répertoire des plugins"
 
 #: machincast/interface/plugins_page.py
 msgid ""
-"The plugins change at the next start of the broadcast, of the indexing and "
-"of the interface: restart them."
+"The plugins change at the next start of the broadcast, of the indexing, of "
+"the intranet and of the interface: restart them."
 msgstr ""
-"Les plugins changent au prochain démarrage de la diffusion, de l'indexation "
-"et de l'interface : relancez-les."
+"Les plugins changent au prochain démarrage de la diffusion, de "
+"l'indexation, de l'intranet et de l'interface : relancez-les."
 
 #: machincast/interface/plugins_page.py
 msgid "No plugin enabled"
@@ -6231,16 +6236,6 @@ msgstr "Cartes son non réglées : pkexec absent, installer le paquet pkexec."
 #: machincast/interface/power_save_switch.py
 msgid "Set by install.sh --service, with the broadcast service."
 msgstr "Réglé par install.sh --service, avec le service de diffusion."
-
-#: machincast/interface/preferences.py
-msgid ""
-"Machin player takes these settings when it restarts: OK saves them, then "
-"restarts the broadcast, with the password of an administrator if the "
-"broadcast service runs; refused, the former settings come back."
-msgstr ""
-"Machin player prend ces paramètres à son redémarrage : OK les enregistre, "
-"puis redémarre la diffusion, avec le mot de passe d'un administrateur si le "
-"service de diffusion tourne ; refusé, les paramètres précédents reviennent."
 
 #: machincast/interface/preferences.py
 msgid ""
@@ -6653,11 +6648,12 @@ msgstr "Le service de diffusion peut maintenant les lire."
 
 #: machincast/interface/service_access.py
 msgid ""
-"The broadcast service cannot read them: Maintenance → Let the broadcast "
-"service read the sound files… gives it access later."
+"The broadcast service cannot read them: Maintenance → Give the broadcast "
+"service the right to read the sound files… gives it access later."
 msgstr ""
-"Le service de diffusion ne peut pas les lire : Maintenance → Faire lire les "
-"fichiers sonores au service de diffusion… les lui fera lire plus tard."
+"Le service de diffusion ne peut pas les lire : Maintenance → Donner les "
+"droits de lecture des fichiers sonores au service de diffusion… les lui "
+"fera lire plus tard."
 
 #: machincast/interface/service_access.py
 #, python-brace-format
@@ -6797,7 +6793,7 @@ msgstr ""
 
 #: machincast/interface/sound_card.py
 msgid ""
-"Never fully checked: its silences are not measured. « Full check » does it "
+"Never fully checked: its silences are not measured. “Full check” does it "
 "now."
 msgstr ""
 "Jamais vérifié en entier : ses silences ne sont pas mesurés. « Vérification "
@@ -6806,8 +6802,8 @@ msgstr ""
 #: machincast/interface/sound_card.py
 #, python-brace-format
 msgid ""
-"Entered by hand: {list}. « Back to the file values… » gives them back to "
-"the analysis of the file."
+"Entered by hand: {list}. “Back to the file values…” gives them back to the "
+"analysis of the file."
 msgstr ""
 "Saisis à la main : {list}. « Revenir aux valeurs du fichier… » les rend à "
 "l'analyse du fichier."
@@ -7568,7 +7564,7 @@ msgid ""
 msgstr ""
 "La diffusion ne démarre pas avec le poste, et ne redémarre pas seule après "
 "un plantage. Sur un ordinateur dédié à l'antenne, installer le service : "
-"./install.sh --service (INSTALL.md, Service de diffusion)."
+"./install.sh --service (INSTALL.fr.md, Service de diffusion)."
 
 #: machincast/interface/window.py
 msgid "On-air device to fill in"
@@ -7583,6 +7579,20 @@ msgstr ""
 "Machin player refuse de diffuser sans lui : le choisir dans Fichier → "
 "Paramètres du service…, page Audio, ou le donner dans audio.device du "
 "fichier de configuration."
+
+#: machincast/interface/window.py
+#, python-brace-format
+msgid "Settings saved in {configuration}.{icon}"
+msgstr "Réglages enregistrés dans {configuration}.{icon}"
+
+#: machincast/interface/window.py
+#, python-brace-format
+msgid ""
+"Settings saved in {configuration}; Machin player will take them at its next "
+"start.{icon}"
+msgstr ""
+"Réglages enregistrés dans {configuration} ; Machin player les prendra à son "
+"prochain démarrage.{icon}"
 
 #: machincast/interface/window.py
 msgid ""
@@ -7650,10 +7660,6 @@ msgstr "Arrêter l'écoute de l'antenne sur la sortie de pré-écoute"
 #: machincast/interface/window.py
 msgid "Tabs refreshed."
 msgstr "Onglets rafraîchis."
-
-#: machincast/interface/window.py
-msgid "the default crossfades"
-msgstr "les crossfades par défaut"
 
 #: machincast/interface/window.py
 msgid ""
@@ -7726,10 +7732,6 @@ msgstr "Statut des indexations…"
 #: machincast/interface/window.py
 msgid "&Help"
 msgstr "&Aide"
-
-#: machincast/interface/window.py
-msgid "the default crossfades and the on-air device"
-msgstr "les crossfades par défaut et le périphérique de l'antenne"
 
 #: machincast/interface/window.py
 msgid "Silence threshold changed: full audit launched, in its own window."
@@ -7818,15 +7820,6 @@ msgstr "{text} Fiches fermées, leur élément n'est plus en base : {titles}."
 #, python-brace-format
 msgid "{title} {launched}, in its own window."
 msgstr "{title} {launched}, dans sa propre fenêtre."
-
-#: machincast/interface/window.py
-#, python-brace-format
-msgid ""
-"Preferences saved in {configuration}; Machin player will take {text} at its "
-"next start.{icon}"
-msgstr ""
-"Préférences enregistrées dans {configuration} ; Machin player prendra "
-"{text} à son prochain démarrage.{icon}"
 
 #: machincast/interface/window.py
 #, python-brace-format
@@ -10699,10 +10692,11 @@ msgstr ""
 
 #: machincast/interface/ui/bank_card.ui
 msgid ""
-"Optional: a sound of the bank outside it is flagged, without being refused"
+"Optional: a sound of the bank outside it is flagged here, and the next "
+"indexing removes it from the bank. Its file is not touched."
 msgstr ""
-"Facultative : un sonore de la banque qui en sort est signalé, sans être "
-"refusé"
+"Facultative : un sonore de la banque qui en sort est signalé ici, et la "
+"prochaine indexation l'en retire. Son fichier n'est pas touché."
 
 #: machincast/interface/ui/bank_card.ui
 msgid "Indexed directories"
@@ -11241,20 +11235,24 @@ msgstr ""
 #: machincast/interface/ui/preferences.ui
 msgid ""
 "The full audit measures the silences at the start and at the end of each "
-"file at this threshold; a new threshold applies to the next audits. A bank, "
-"or a sound, chooses to be played without its silences."
+"file at this threshold; changing it launches a full audit. A bank, or a "
+"sound, chooses to be played without its silences."
 msgstr ""
 "L'audit complet mesure les silences au début et à la fin de chaque fichier "
-"à ce seuil ; un nouveau seuil vaut pour les audits suivants. Une banque, ou "
-"un sonore, choisit d'être joué sans ses silences."
+"à ce seuil ; le changer lance un audit complet. Une banque, ou un sonore, "
+"choisit d'être joué sans ses silences."
 
 #: machincast/interface/ui/preferences.ui
 msgid ""
-"The cards opened afterwards follow these settings. Machin player takes the "
-"default durations at its next start."
+"OK saves the service settings. Machin player takes those of the Crossfades, "
+"Audio, Plugins and Language pages when it starts: if the broadcast service "
+"runs, OK then restarts it, with the password of an administrator; refused, "
+"the former settings come back."
 msgstr ""
-"Les fiches ouvertes ensuite suivent ces réglages. Machin player prend les "
-"durées par défaut à son prochain démarrage."
+"OK enregistre les paramètres du service. Machin player prend ceux des pages "
+"Crossfades, Audio, Plugins et Langue à son démarrage : si le service de "
+"diffusion tourne, OK le redémarre ensuite, avec le mot de passe d'un "
+"administrateur ; refusé, les paramètres précédents reviennent."
 
 #: machincast/interface/ui/preferences.ui
 msgid "Interface"
@@ -11366,14 +11364,15 @@ msgstr "Audio"
 msgid ""
 "Machin player takes the output type and the on-air card at its next start; "
 "without an on-air card, it refuses to broadcast. The pre-listen can never "
-"use the on-air card: each one is greyed out in the other choice. “Test” "
-"plays 2 seconds of test sound on the card of its line."
+"use the on-air card: the one it uses, set in File → Interface preferences…, "
+"is greyed out here. “Test” plays 2 seconds of test sound on the card of its "
+"line."
 msgstr ""
 "Machin player prend le type de sortie et la carte de l'antenne à son "
 "prochain démarrage ; sans carte d'antenne, il refuse de diffuser. La "
-"pré-écoute ne peut jamais utiliser la carte de l'antenne : chacune est "
-"grisée dans l'autre choix. « Tester » joue 2 secondes de son de test sur la "
-"carte de sa ligne."
+"pré-écoute ne peut jamais utiliser la carte de l'antenne : la sienne, "
+"réglée dans Fichier → Préférences de l'interface…, est grisée ici. « Tester "
+"» joue 2 secondes de son de test sur la carte de sa ligne."
 
 #: machincast/interface/ui/preferences.ui
 msgid "Dead air in a sound, on air"
@@ -11443,13 +11442,14 @@ msgstr " jours"
 #: machincast/interface/ui/preferences.ui
 msgid ""
 "Machin purge erases from the database the plays of the airplay and the "
-"lines of the log older than this duration, and the sounds, banks, sequences "
-"and events deleted for longer. It never touches the sound files."
+"lines of the log older than this duration, the sounds, banks, sequences and "
+"events deleted for longer, and the sounds whose file has been missing for "
+"longer. It never touches the sound files."
 msgstr ""
 "Machin purge efface de la base les passages de l'airplay et les lignes du "
-"log plus vieux que cette durée, et les sonores, banques, séquences et "
-"événements supprimés depuis plus longtemps. Il ne touche jamais aux "
-"fichiers sonores."
+"log plus vieux que cette durée, les sonores, banques, séquences et "
+"événements supprimés depuis plus longtemps, et les sonores dont le fichier "
+"a disparu depuis plus longtemps. Il ne touche jamais aux fichiers sonores."
 
 #: machincast/interface/ui/preferences.ui
 msgid "Tasks"
@@ -11560,16 +11560,17 @@ msgid ""
 "Off by default. Switched on, Machin webserver serves the intranet and its "
 "API to the other computers of the network, in HTTPS only, even on a simple "
 "IP address; without a certificate given in machincast.toml, it generates a "
-"self-signed one. Only the accounts of the API tab connect, and each "
-"connection is accepted at the studio desk, which then gives a 6-digit code, "
-"within the time set here."
+"self-signed one. Only the accounts of the API tab connect. The first "
+"connection of a browser goes through the validation chosen here: by "
+"default, it is accepted at the studio desk, which then gives a 6-digit "
+"code, within the time set here."
 msgstr ""
 "Éteint par défaut. Allumé, Machin webserver sert l'intranet et son API aux "
 "autres postes du réseau, en HTTPS seulement, même sur une simple adresse IP "
 "; sans certificat donné dans machincast.toml, il en génère un auto-signé. "
-"Seuls les comptes de l'onglet API se connectent, et chaque connexion "
-"s'accepte au pupitre, qui donne alors un code à 6 chiffres, dans le délai "
-"réglé ici."
+"Seuls les comptes de l'onglet API se connectent. La première connexion d'un "
+"navigateur passe par la validation choisie ici : par défaut, elle s'accepte "
+"au pupitre, qui donne alors un code à 6 chiffres, dans le délai réglé ici."
 
 #: machincast/interface/ui/preview.ui
 msgid "Play"
@@ -11779,10 +11780,10 @@ msgstr ""
 #: machincast/interface/ui/sound_card.ui
 msgid ""
 "Unticked, the crossfade is not set: it comes from the bank, or from the "
-"preferences. 0 second is one."
+"broadcast service settings. 0 second is one."
 msgstr ""
 "Décoché, le crossfade n'est pas paramétré : il vient de la banque, ou des "
-"préférences. 0 seconde en est un."
+"paramètres du service. 0 seconde en est un."
 
 #: machincast/interface/ui/sound_card.ui
 msgid "Own peak limit"
