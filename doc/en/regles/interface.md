@@ -8,6 +8,8 @@ Full screens: [spec.md § 8](../spec.md#8-graphical-interface).
 - A screen is checked in both styles, Fusion and that of KDE: `MACHINCAST_SCREENSHOTS_STYLE=desktop` gives the second one to `tests.screenshots` and to `tests.legibility` ([Development computer](../developpement/poste.md)).
 	Never a height, a margin or a colour assumed from a style: they come from `QStyle`, from the palette or from the font.
 - A table chosen by rows tints the whole row when hovered: `Columns` sets `machincast.interface.row_hover` there; a table without `Columns` calls `row_hover.install`, after `setSelectionBehavior`; a delegate of its own inherits from `RowHover`.
+- A screen with forms (`QFormLayout`) calls `machincast.interface.forms.align` once built; `scrolling.prepare` and `scrolling.Fitted` do it.
+- Tabs are a `machincast.interface.tab_widget.TabWidget`, promoted in a `.ui`, never a `QTabWidget`.
 - Vocabulary on screen: « banque », never « playlist ».
 - A button, a menu entry or the answer of a question that adds rows to a table starts with ➕, that removes some with ➖, that deletes a card or confirms it with ❌, followed by a space ([#294](https://github.com/dascritch/machincast/issues/294)): in a `.ui`, the emoji is written in the text; in the code, through `machincast.interface.intents.label`.
 	Never in a window or question title.

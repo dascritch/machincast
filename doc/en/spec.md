@@ -1200,6 +1200,9 @@ The other desktops keep Fusion; `QT_STYLE_OVERRIDE=Fusion` forces it under KDE.
 **Hovering** (`machincast.interface.row_hover`): in a table chosen by rows, hovering tints the whole row, and not only the cell under the mouse; Fusion draws none.
 **Titles of the expandable areas** (`machincast.interface.expandable`): on the left, in the font of the other texts, expanded or collapsed; Breeze would centre them, and enlarge those that are collapsed.
 The other boxes keep the title of their style.
+**Forms** (`machincast.interface.forms`): a heading is level with the text of its field, even one that is higher or followed by a button; checkboxes as headings are aligned on the left, one below the other.
+The headings of the current sound and of the next sound are also aligned on the left; elsewhere, the style places them, on the right under KDE.
+**Tabs** (`machincast.interface.tab_widget`): the title of the open tab is only underlined if the tab bar received the focus from the keyboard.
 
 **Conformation of the texts** ([#108](https://github.com/dascritch/machincast/issues/108), `machincast.conformation.conform`): the names (internal and public) of the events, sequences, banks and feeds, the artist, the title and the music metadata of the sounds typed in a card are conformed at saving: every Unicode space (tab, line break, non-breaking space, thin space…) becomes a simple space, the leading and trailing spaces are removed and two never follow each other; the control characters, the variation selectors, the special characters (U+FFF0 to U+FFFF), the private-use characters, the unassigned characters and the zero-width spaces (U+200B, U+FEFF) are deleted.
 Nothing else is changed: accents, non-Latin scripts and emoji stay as they are.

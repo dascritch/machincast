@@ -61,3 +61,33 @@ Fonctionnalité: Le style du bureau KDE (https://github.com/dascritch/machincast
 	Scénario: Un style qui met les titres à gauche garde les siens
 		Étant donné une zone dépliable « Métadonnées », dépliée
 		Alors son titre est celui que dessine le style
+
+	Plan du scénario: L'onglet ouvert n'est souligné que pour qui navigue au clavier
+		Breeze souligne le titre de l'onglet qui a le focus, et la barre d'onglets le reçoit dès l'ouverture d'une fenêtre.
+
+		Étant donné une fenêtre aux onglets « Antenne », « Calendrier »
+		Quand sa barre d'onglets reçoit le focus <origine>
+		Alors son onglet ouvert <montre> le focus
+
+		Exemples:
+			| origine                     | montre        |
+			| à l'ouverture de la fenêtre | ne montre pas |
+			| par la touche Tab           | montre        |
+			| d'un onglet qui se ferme    | ne montre pas |
+
+	Plan du scénario: L'intitulé d'un champ est à la hauteur de son texte
+		Qt place un intitulé en haut de sa ligne quand le champ est plus haut que lui, et une case à cocher tout en haut.
+
+		Étant donné un formulaire dont <intitulé> précède <champ>
+		Alors l'intitulé est <place>
+
+		Exemples:
+			| intitulé          | champ                         | place                     |
+			| un texte          | un texte et un bouton         | à la hauteur du champ     |
+			| une case à cocher | un nombre                     | à la hauteur du champ     |
+			| un texte          | une liste de plusieurs lignes | en haut du champ          |
+
+	Scénario: Les cases à cocher d'un formulaire s'alignent à gauche, l'une sous l'autre
+		Étant donné un style qui cale les intitulés à droite, comme celui de KDE
+		Et un formulaire aux cases « Début détecté », « Fin »
+		Alors ses cases commencent à la même place

@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
 from machincast.clock import Clock
 from machincast.configuration import Audio
 from machincast.i18n import date_and_hour, decimal
+from machincast.interface import forms
 from machincast.interface.display import NUMBERS
 from machincast.interface.vu_meter import VuMeter
 from machincast.shared import grid
@@ -148,6 +149,7 @@ class BreakingWindow(QDialog):
 		buttons.addWidget(self.cancel)
 		buttons.addWidget(self.confirm)
 		layout.addLayout(buttons)
+		forms.align(self)
 
 	# ─── Lecture ───────────────────────────────────────────
 

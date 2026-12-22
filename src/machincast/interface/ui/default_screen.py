@@ -146,6 +146,7 @@ class Ui_DefaultScreen(object):
 
         self.ongoing_form = QFormLayout()
         self.ongoing_form.setObjectName(u"ongoing_form")
+        self.ongoing_form.setLabelAlignment(Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter)
         self.ongoing_form.setVerticalSpacing(2)
         self.ongoing_event_heading = QLabel(self.ongoing_frame)
         self.ongoing_event_heading.setObjectName(u"ongoing_event_heading")
@@ -357,6 +358,7 @@ class Ui_DefaultScreen(object):
 
         self.next_form = QFormLayout()
         self.next_form.setObjectName(u"next_form")
+        self.next_form.setLabelAlignment(Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter)
         self.next_form.setVerticalSpacing(2)
         self.next_event_heading = QLabel(self.next_frame)
         self.next_event_heading.setObjectName(u"next_event_heading")

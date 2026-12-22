@@ -3,7 +3,7 @@
 ################################################################################
 ## Form generated from reading UI file 'preferences.ui'
 ##
-## Created by: Qt User Interface Compiler version 6.10.3
+## Created by: Qt User Interface Compiler version 6.10.2
 ##
 ## WARNING! All changes made in this file will be lost when recompiling UI file!
 ################################################################################
@@ -19,8 +19,9 @@ from PySide6.QtWidgets import (QAbstractButton, QApplication, QCheckBox, QComboB
     QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
     QGroupBox, QHBoxLayout, QLabel, QLineEdit,
     QPushButton, QSizePolicy, QSlider, QSpacerItem,
-    QSpinBox, QTabWidget, QTimeEdit, QVBoxLayout,
-    QWidget)
+    QSpinBox, QTimeEdit, QVBoxLayout, QWidget)
+
+from machincast.interface.tab_widget import TabWidget
 
 class Ui_PreferencesWindow(object):
     def setupUi(self, PreferencesWindow):
@@ -28,7 +29,7 @@ class Ui_PreferencesWindow(object):
             PreferencesWindow.setObjectName(u"PreferencesWindow")
         self.arrangement = QVBoxLayout(PreferencesWindow)
         self.arrangement.setObjectName(u"arrangement")
-        self.pages = QTabWidget(PreferencesWindow)
+        self.pages = TabWidget(PreferencesWindow)
         self.pages.setObjectName(u"pages")
         self.page_crossfades = QWidget()
         self.page_crossfades.setObjectName(u"page_crossfades")

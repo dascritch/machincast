@@ -51,7 +51,7 @@ from PySide6.QtWidgets import (
 )
 
 from machincast import service
-from machincast.interface import dialogs
+from machincast.interface import dialogs, forms
 from machincast.interface.administrator import Administrator
 from machincast.service import REVEAL_SECRET_ACTION
 from machincast.shared import parameters
@@ -303,6 +303,7 @@ class DestinationCard(QDialog):
 		layout.addLayout(form)
 		layout.addWidget(self.message)
 		layout.addLayout(buttons)
+		forms.align(self)
 		self.trial = Trial(self)
 		self.trial.done.connect(self._tried)
 		self.broadcast_trial = BroadcastTrial(self)

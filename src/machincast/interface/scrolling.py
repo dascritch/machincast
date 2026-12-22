@@ -28,6 +28,8 @@ from PySide6.QtWidgets import (
 	QWidget,
 )
 
+from machincast.interface import forms
+
 SCREEN_SHARE = 0.95
 """La part de l'écran, au plus, que prend une fenêtre à son ouverture : le bureau garde ses barres."""
 TABLE_LINES = 6
@@ -118,7 +120,7 @@ def _turn(row: QHBoxLayout, room: int) -> None:
 
 
 def prepare(screen: QWidget) -> None:
-	"""Prépare les champs et les tableaux d'un écran qui défile, une fois qu'il est construit."""
+	"""Prépare les champs, les formulaires et les tableaux d'un écran qui défile, une fois qu'il est construit."""
 	for field in (
 		*screen.findChildren(QAbstractSpinBox),
 		*screen.findChildren(QComboBox),
@@ -128,6 +130,7 @@ def prepare(screen: QWidget) -> None:
 		field.installEventFilter(GUARD)
 	for table in (*screen.findChildren(QListView), *screen.findChildren(QTableView), *screen.findChildren(QTreeView)):
 		_shrink(table)
+	forms.align(screen)
 
 
 def _shrink(table: QWidget) -> None:

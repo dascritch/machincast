@@ -3,22 +3,32 @@
 import json
 import logging
 import os
+import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, qVersion
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, Qt, qVersion
 from PySide6.QtGui import QCursor, QEnterEvent, QImage, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
 	QAbstractItemView,
 	QApplication,
+	QCheckBox,
+	QDoubleSpinBox,
+	QFormLayout,
 	QGroupBox,
+	QHBoxLayout,
 	QLabel,
+	QListWidget,
 	QProxyStyle,
+	QPushButton,
 	QStyle,
+	QStyleHintReturn,
+	QStyleOption,
 	QStyleOptionComplex,
+	QStyleOptionTab,
 	QStyleOptionViewItem,
 	QTableView,
 	QVBoxLayout,
@@ -27,11 +37,14 @@ from PySide6.QtWidgets import (
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
-from machincast.interface import desktop_style, expandable
+from machincast.interface import desktop_style, expandable, forms
 from machincast.interface.columns import Columns
 from machincast.interface.default_screen import EventStripe
+from machincast.interface.tab_widget import TabWidget
 
 scenarios("desktop_style.feature")
+
+NAME = re.compile(r"« ([^»]+) »")
 
 
 @dataclass
@@ -268,3 +281,134 @@ def title_untouched(group: QGroupBox) -> None:
 	plain = QGroupBox(group.title())
 	plain.resize(group.size())
 	assert group.grab().toImage() == plain.grab().toImage()
+
+
+# ─── Onglets ───────────────────────────────────────────────
+
+
+@given(parsers.re(r"une fenêtre aux onglets (?P<names>«.+»)$"), target_fixture="tabs")
+def tabs(qtbot: QtBot, names: str) -> TabWidget:
+	shown = TabWidget()
+	qtbot.addWidget(shown)
+	for name in NAME.findall(names):
+		shown.addTab(QWidget(), name)
+	return shown
+
+
+@when(parsers.re(r"sa barre d'onglets reçoit le focus (?P<origin>.+)"))
+def focused(tabs: TabWidget, qtbot: QtBot, origin: str) -> None:
+	tabs.show()
+	tabs.activateWindow()
+	qtbot.waitUntil(tabs.tabBar().hasFocus, timeout=2000)
+	reasons = {
+		"par la touche Tab": Qt.FocusReason.TabFocusReason,
+		"d'un onglet qui se ferme": Qt.FocusReason.OtherFocusReason,
+	}
+	if origin in reasons:
+		tabs.tabBar().clearFocus()
+		tabs.tabBar().setFocus(reasons[origin])
+
+
+@then(parsers.re(r"son onglet ouvert (?P<shown>montre|ne montre pas) le focus"))
+def tab_focus(tabs: TabWidget, shown: str) -> None:
+	option = QStyleOptionTab()
+	bar = tabs.tabBar()
+	assert bar.hasFocus()
+	bar.initStyleOption(option, tabs.currentIndex())
+	assert bool(option.state & QStyle.StateFlag.State_HasFocus) is (shown == "montre")
+
+
+# ─── Formulaires ───────────────────────────────────────────
+
+
+class RightLabels(QProxyStyle):
+	"""Les intitulés des formulaires où Breeze les cale : à droite."""
+
+	def styleHint(
+		self,
+		hint: QStyle.StyleHint,
+		option: QStyleOption | None = None,
+		widget: QWidget | None = None,
+		returned: QStyleHintReturn | None = None,
+	) -> int:
+		if hint == QStyle.StyleHint.SH_FormLayoutLabelAlignment:
+			return int(Qt.AlignmentFlag.AlignRight)
+		return super().styleHint(hint, option, widget, returned)
+
+
+def _field(kind: str) -> QWidget | QHBoxLayout:
+	if kind == "un nombre":
+		field = QDoubleSpinBox()
+		field.setFixedHeight(38)
+		return field
+	if kind == "une liste de plusieurs lignes":
+		return QListWidget()
+	line = QHBoxLayout()
+	line.addWidget(QLabel("Fil musical"), 1)
+	button = QPushButton()
+	button.setFixedHeight(38)
+	line.addWidget(button)
+	return line
+
+
+def _form(qtbot: QtBot, rows: list[tuple[QWidget, QWidget | QHBoxLayout]], style: QStyle | None = None) -> QWidget:
+	screen = QWidget()
+	qtbot.addWidget(screen)
+	if style is not None:
+		screen.setStyle(style)
+	form = QFormLayout(screen)
+	for label, beside in rows:
+		form.addRow(label, beside)  # type: ignore[arg-type]
+	forms.align(screen)
+	screen.resize(500, 400)
+	screen.show()
+	return screen
+
+
+@given(
+	parsers.re(r"un formulaire dont (?P<label>un texte|une case à cocher) précède (?P<beside>.+)"),
+	target_fixture="screen",
+)
+def one_row(qtbot: QtBot, label: str, beside: str) -> QWidget:
+	labels = {"un texte": QLabel, "une case à cocher": QCheckBox}
+	return _form(qtbot, [(labels[label]("Événement"), _field(beside))])
+
+
+@given("un style qui cale les intitulés à droite, comme celui de KDE", target_fixture="style")
+def right_labels() -> QStyle:
+	return RightLabels("Fusion")
+
+
+@given(parsers.re(r"un formulaire aux cases (?P<names>«.+»)$"), target_fixture="screen")
+def ticked_form(qtbot: QtBot, style: QStyle, names: str) -> QWidget:
+	return _form(qtbot, [(QCheckBox(name), QDoubleSpinBox()) for name in NAME.findall(names)], style)
+
+
+def _place(screen: QWidget, row: int, role: QFormLayout.ItemRole) -> QRect:
+	form = screen.layout()
+	assert isinstance(form, QFormLayout)
+	return form.itemAt(row, role).geometry()
+
+
+def _centres(screen: QWidget) -> tuple[int, int]:
+	label = _place(screen, 0, QFormLayout.ItemRole.LabelRole)
+	beside = _place(screen, 0, QFormLayout.ItemRole.FieldRole)
+	return label.center().y(), beside.center().y()
+
+
+@then("l'intitulé est à la hauteur du champ")
+def level(screen: QWidget) -> None:
+	label, beside = _centres(screen)
+	assert abs(label - beside) <= 1
+
+
+@then("l'intitulé est en haut du champ")
+def on_top(screen: QWidget) -> None:
+	label, beside = _centres(screen)
+	assert label < beside / 2
+
+
+@then("ses cases commencent à la même place")
+def same_start(screen: QWidget) -> None:
+	starts = [_place(screen, row, QFormLayout.ItemRole.LabelRole).left() for row in (0, 1)]
+	assert starts[0] == starts[1], starts

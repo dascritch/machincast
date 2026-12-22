@@ -63,7 +63,7 @@ from machincast.audio import input_device
 from machincast.clock import Clock
 from machincast.configuration import NEXT_COUNTDOWN, Audio, Metadata
 from machincast.i18n import _, decimal, pgettext
-from machincast.interface import dialogs, display, expandable, icons, interruption, kinds, preferences
+from machincast.interface import dialogs, display, expandable, forms, icons, interruption, kinds, preferences
 from machincast.interface.airplay import LAST_LIST, WITHOUT_METADATA, DisplayedPlay, last_launch, read_airplay
 from machincast.interface.audio_inputs import InputLevel
 from machincast.interface.broadcast_status import NOT_BROADCASTING, ON_AIR_STATES
@@ -341,6 +341,7 @@ class DefaultScreen(QWidget):
 			level.hide()
 			self.input_levels[which] = level
 			self._input_headings[which] = heading
+		forms.align(self)
 		# Écouter le prochain sonore, et tester le flux d'un stream (https://github.com/dascritch/machincast/issues/223).
 		ui.preview_next.setIcon(icons.icon("preview"))
 		ui.preview_next.clicked.connect(self._preview_next)
