@@ -41,4 +41,4 @@ puis `plugins/color_the_shows/install.sh`.
 {"color_the_shows": {"genre": 2}}
 ```
 
-Les couleurs par défaut : fil antenne `#b4b4b4`, émissions `#8fd19e`, spéciales `#f08c8c` ; talk `#f2c14e`, jazz `#5b8def`, metal `#3d3d3d`, reggae `#e07b39`.
+Les couleurs par défaut : spéciaux `#f08c8c`, émissions `#8fd19e`, fil musical `#b4b4b4` ; talk `#f2c14e`, jazz `#5b8def`, metal `#3d3d3d`, reggae `#e07b39`.

@@ -24,7 +24,7 @@ from machincast_color_the_shows.section import SWATCH, GenreSection, field_row
 from machincast_color_the_shows.settings import COLOUR_COLUMN, NAME_COLUMN, ColoursSettings
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import QLabel
+from PySide6.QtWidgets import QFormLayout, QLabel
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.database_fixtures import configuration_test, sample_database_parameters
@@ -43,7 +43,7 @@ from machincast.webserver import hour_grid
 
 scenarios(str(PLUGIN / "tests" / "features" / "color_the_shows.feature"))
 
-FIELDS = {"Fil antenne": "background_programming", "Émission": "show", "Spéciale": "special"}
+FIELDS = {"Spécial": "special", "Émission": "show", "Fil musical": "background_programming"}
 """Les couleurs des priorités, par leur intitulé dans la fenêtre."""
 
 
@@ -403,6 +403,25 @@ def swap(context: Context, first: str, second: str, other: str, last: str) -> No
 	assert (first_item is not None) and (other_item is not None)
 	first_item.setText(second)
 	other_item.setText(last)
+
+
+@then(
+	parsers.re(r"les couleurs des événements sans genre sont celles de (?P<names>«.+»), comme les cases du calendrier")
+)
+def priority_names(context: Context, names: str) -> None:
+	shown = []
+	for shown_field in _window(context).priorities.values():
+		form = shown_field.parentWidget().layout()
+		assert isinstance(form, QFormLayout)
+		shown.append(form.itemAt(len(shown), QFormLayout.ItemRole.LabelRole).widget().text())
+	assert shown == re.findall(r"« ([^»]+) »", names)
+	assert shown == [name for _priority, name in calendar.PRIORITIES]
+
+
+@then(parsers.parse("les boutons sous le tableau des genres sont « {add} » et « {remove} »"))
+def genre_buttons(context: Context, add: str, remove: str) -> None:
+	commands = _window(context).commands
+	assert (commands["add"].text(), commands["remove"].text()) == (add, remove)
 
 
 @when(parsers.parse("j'appuie sur « {label} »"))

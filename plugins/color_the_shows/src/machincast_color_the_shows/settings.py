@@ -3,8 +3,9 @@
 « interface.plugin_window », https://github.com/dascritch/machincast/issues/587).
 
 Le tableau des genres, chacun avec son nom, qui s'écrit, et sa couleur, qui se choisit dans le sélecteur de couleur, d'un
-clic sur sa cellule, ou par Entrée ou Espace (https://github.com/dascritch/machincast/issues/628) ; puis la couleur du
-fil antenne, des émissions et des spéciales sans genre. « Enregistrer » vérifie les noms et les couleurs, puis écrit
+clic sur sa cellule, ou par Entrée ou Espace (https://github.com/dascritch/machincast/issues/628) ; puis la couleur de
+chaque priorité, pour les événements sans genre, sous les noms et dans l'ordre des cases du calendrier
+(https://github.com/dascritch/machincast/issues/981). « Enregistrer » vérifie les noms et les couleurs, puis écrit
 le tout dans une transaction, au rôle machincast_interface : un genre retiré quitte les événements qui l'avaient.
 """
 
@@ -33,6 +34,8 @@ from PySide6.QtWidgets import (
 
 from machincast.configuration import Configuration
 from machincast.database import Role, open_connection
+from machincast.interface import intents
+from machincast.interface.calendar import PRIORITIES
 from machincast.shared.colours import readable_text
 from machincast_color_the_shows import queries
 from machincast_color_the_shows.texts import t
@@ -46,11 +49,6 @@ IDENTIFIER = Qt.ItemDataRole.UserRole
 NEW_COLOUR = "#999999"
 CHOOSING_KEYS = (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space)
 """Les touches qui ouvrent le sélecteur de couleur, sur la cellule d'une couleur."""
-PRIORITIES = (
-	("background_programming", "Background programming"),
-	("show", "Show"),
-	("special", "Special"),
-)
 
 Connect = Callable[[], queries.Connection]
 
@@ -124,7 +122,7 @@ class ColoursSettings(QWidget):
 			field.textChanged.connect(self._modified)
 
 	def _button(self, name: str, text: str, slot: Callable[[], Any]) -> QPushButton:
-		button = QPushButton(t(text), self)
+		button = QPushButton(text, self)
 		button.setObjectName(name)
 		button.clicked.connect(slot)
 		self.commands[name] = button
@@ -137,8 +135,8 @@ class ColoursSettings(QWidget):
 		inner = QVBoxLayout(genres)
 		inner.addWidget(self.table)
 		row = QHBoxLayout()
-		row.addWidget(self._button("add", "Add", self._add))
-		row.addWidget(self._button("remove", "Remove", self._remove))
+		row.addWidget(self._button("add", intents.label(intents.ADD, t("Add a genre")), self._add))
+		row.addWidget(self._button("remove", intents.label(intents.REMOVE, t("Remove the genre")), self._remove))
 		row.addStretch()
 		inner.addLayout(row)
 		layout.addWidget(genres)
@@ -155,12 +153,12 @@ class ColoursSettings(QWidget):
 			line = QHBoxLayout()
 			line.addWidget(field)
 			line.addWidget(chooser)
-			form.addRow(t(text), line)
+			form.addRow(text, line)
 			self.priorities[priority] = field
 		layout.addWidget(box)
 		end = QHBoxLayout()
 		end.addStretch()
-		end.addWidget(self._button("save", "Save", self.save))
+		end.addWidget(self._button("save", t("Save"), self.save))
 		layout.addLayout(end)
 
 	# ─── Lecture ───────────────────────────────────────────
@@ -308,7 +306,7 @@ class ColoursSettings(QWidget):
 		for priority, text in PRIORITIES:
 			colour = normalised(self.priorities[priority].text())
 			if COLOUR.match(colour) is None:
-				return t("“{colour}” is not a colour #rrggbb, for “{name}”.").format(colour=colour, name=t(text))
+				return t("“{colour}” is not a colour #rrggbb, for “{name}”.").format(colour=colour, name=text)
 			colours[priority] = colour
 		return kept, colours
 

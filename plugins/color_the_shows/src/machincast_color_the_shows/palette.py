@@ -7,8 +7,8 @@ réponse qui suit, et aussitôt après un enregistrement dans l'interface (forge
 qu'elle avait.
 
 - Un événement qui a un genre : la couleur de son genre.
-- Sinon, la couleur de sa priorité, quand le plugin en a une : gris pour le fil antenne, vert pour les émissions,
-  rouge pour les spéciales, par défaut ; aucune pour un imprévu ou un secours, ni sans priorité connue, dans un
+- Sinon, la couleur de sa priorité, quand le plugin en a une : gris pour un fil musical, vert pour une émission,
+  rouge pour un spécial, par défaut ; aucune pour un imprévu ou un secours, ni sans priorité connue, dans un
   tableau d'airplay.
 """
 
