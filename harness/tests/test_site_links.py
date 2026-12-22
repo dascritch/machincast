@@ -1,7 +1,10 @@
 """Le site de la documentation (https://github.com/dascritch/machincast/issues/969) renvoie au dépôt les liens qui sortent de doc/."""
 
+import tomllib
+from pathlib import Path
+
 import pytest
-from harness.site_links import REPOSITORY, rewrite_links
+from harness.site_links import REPOSITORY, navigation, prepare, rewrite_links
 
 
 def _directory(path: str) -> bool:
@@ -58,3 +61,110 @@ def test_plusieurs_liens_dans_une_ligne() -> None:
 	text = "[a](../../../LICENSE) puis [b](autre.md) puis [c](../../../plugins/feed)"
 	expected = f"[a]({REPOSITORY}/blob/main/LICENSE) puis [b](autre.md) puis [c]({REPOSITORY}/tree/main/plugins/feed)"
 	assert _rewrite(text) == expected
+
+
+def _repository(root: Path) -> Path:
+	"""Un dépôt minimal : deux pages, une image, un plugin, et l'habillage du site."""
+	for name, content in {
+		"doc/index.md": "[licence](../LICENSE)",
+		"doc/fr/guide.md": "[feed](../../plugins/feed) et [accueil](../index.md)",
+		"doc/banner.jpg": "image",
+		"plugins/feed/README.md": "# Feed",
+		"pages/assets/site.css": "body {}",
+		"zensical.toml": '[project]\nsite_name = "MachinCast"\n',
+	}.items():
+		path = root / name
+		path.parent.mkdir(parents=True, exist_ok=True)
+		path.write_text(content, encoding="utf-8")
+	return root
+
+
+def test_la_preparation_copie_la_documentation_ses_liens_reecrits_sans_toucher_a_doc(tmp_path: Path) -> None:
+	root = _repository(tmp_path)
+	prepare(root, "v0.9.4")
+	prepared = root / "_doc"
+	assert (prepared / "index.md").read_text(encoding="utf-8") == f"[licence]({REPOSITORY}/blob/v0.9.4/LICENSE)"
+	assert (prepared / "fr" / "guide.md").read_text(
+		encoding="utf-8"
+	) == f"[feed]({REPOSITORY}/tree/v0.9.4/plugins/feed) et [accueil](../index.md)"
+	assert (prepared / "banner.jpg").read_text(encoding="utf-8") == "image"
+	assert (root / "doc" / "index.md").read_text(encoding="utf-8") == "[licence](../LICENSE)"
+
+
+def test_la_preparation_ajoute_l_habillage_du_site(tmp_path: Path) -> None:
+	root = _repository(tmp_path)
+	prepare(root, "main")
+	assert (root / "_doc" / "assets" / "site.css").is_file()
+
+
+def test_la_preparation_repart_de_zero(tmp_path: Path) -> None:
+	root = _repository(tmp_path)
+	prepare(root, "main")
+	(root / "doc" / "fr" / "guide.md").unlink()
+	prepare(root, "main")
+	assert not (root / "_doc" / "fr" / "guide.md").exists()
+
+
+def _documentation(root: Path) -> Path:
+	"""Deux guides et une page, en français : l'ordre du sommaire du guide n'est pas celui de l'alphabet."""
+	for name, content in {
+		"index.md": "# MachinCast",
+		"fr/spec.md": "# Spécification",
+		"fr/administration/README.md": "# Guide d'administration",
+		"fr/utilisateur/README.md": "# Guide de l'antenne\n\n1. [Prise en main](prise-en-main.md)\n2. [Antenne](antenne.md)",
+		"fr/utilisateur/antenne.md": "# Antenne",
+		"fr/utilisateur/oubliee.md": "# Oubliée du sommaire",
+		"fr/utilisateur/prise-en-main.md": "# Prise en main",
+		"fr/utilisateur/aide/api.md": "# Aide sur l'API",
+	}.items():
+		path = root / name
+		path.parent.mkdir(parents=True, exist_ok=True)
+		path.write_text(content, encoding="utf-8")
+	return root
+
+
+def test_le_menu_suit_les_publics_puis_le_sommaire_de_chaque_guide(tmp_path: Path) -> None:
+	assert navigation(_documentation(tmp_path)) == [
+		"index.md",
+		{
+			"Français": [
+				{
+					"Guide de l'antenne": [
+						"fr/utilisateur/README.md",
+						"fr/utilisateur/prise-en-main.md",
+						"fr/utilisateur/antenne.md",
+						"fr/utilisateur/oubliee.md",
+						{"Aide de chaque onglet": ["fr/utilisateur/aide/api.md"]},
+					]
+				},
+				{"Guide d'administration": ["fr/administration/README.md"]},
+				"fr/spec.md",
+			]
+		},
+	]
+
+
+def test_la_preparation_ecrit_la_configuration_avec_son_menu(tmp_path: Path) -> None:
+	root = _repository(tmp_path)
+	_documentation(root / "doc")
+	prepare(root, "main")
+	project = tomllib.loads((root / "_zensical.toml").read_text(encoding="utf-8"))["project"]
+	assert project["site_name"] == "MachinCast"
+	assert project["nav"] == navigation(root / "_doc")
+
+
+def test_le_menu_du_depot_a_toutes_les_pages_de_la_documentation() -> None:
+	documentation = Path(__file__).resolve().parents[2] / "doc"
+
+	def pages(entries: list[object]) -> list[str]:
+		found = []
+		for entry in entries:
+			if isinstance(entry, str):
+				found.append(entry)
+			elif isinstance(entry, dict):
+				for section in entry.values():
+					found.extend(pages(section))
+		return found
+
+	expected = sorted(page.relative_to(documentation).as_posix() for page in documentation.rglob("*.md"))
+	assert sorted(pages(list(navigation(documentation)))) == expected

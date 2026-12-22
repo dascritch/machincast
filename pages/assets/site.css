@@ -1,0 +1,31 @@
+/* Habillage du site de MachinCast (https://github.com/dascritch/machincast/issues/977).
+   Les couleurs sont celles de son pictogramme : l'orangé d'un panneau de chantier, et le noir. En clair, l'orangé est
+   foncé pour que les liens se lisent sur le blanc ; en sombre, il est éclairci. */
+[data-md-color-scheme="default"] {
+	--md-primary-fg-color: #b93200;
+	--md-accent-fg-color: #b93200;
+	--md-accent-fg-color--transparent: #b932001a;
+	--md-typeset-a-color: #b93200;
+}
+
+[data-md-color-scheme="slate"] {
+	--md-primary-fg-color: #ff7a45;
+	--md-accent-fg-color: #ff7a45;
+	--md-accent-fg-color--transparent: #ff7a4526;
+	--md-typeset-a-color: #ff7a45;
+}
+
+/* Le bandeau de l'accueil : une bande, pas une affiche. */
+.md-typeset img[src$="banner.jpg"] {
+	aspect-ratio: 4 / 1;
+	border-radius: 0.4rem;
+	object-fit: cover;
+	object-position: center 42%;
+	width: 100%;
+}
+
+/* Les captures sont claires : un liseré les détache du fond, clair comme sombre. */
+.md-typeset img[src*="captures/"] {
+	border: 1px solid var(--md-default-fg-color--lightest);
+	border-radius: 0.3rem;
+}

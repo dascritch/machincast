@@ -1,13 +1,17 @@
 """Les liens de la documentation qui sortent de doc/ renvoient au dépôt sur GitHub, dans la version publiée
 (https://github.com/dascritch/machincast/issues/969).
 
-Le site est construit par MkDocs à partir de doc/ : un lien vers un fichier du dépôt (INSTALL.md, un plugin, le code…) n'y
-mène nulle part. Ce module, déclaré dans `hooks` de mkdocs.yml, les réécrit vers GitHub avant la construction.
+Le site est construit par Zensical (https://github.com/dascritch/machincast/issues/977) : un lien vers un fichier du dépôt
+(INSTALL.md, un plugin, le code…) n'y mène nulle part. « python -m harness.site_links », lancé avant « zensical build »,
+prépare dans _doc/ une copie de doc/ où ces liens mènent à GitHub, à la version de PAGES_REF (`main` par défaut, un tag à
+la publication), et dans _zensical.toml la configuration du site avec son menu.
 """
 
+import json
 import os
 import posixpath
 import re
+import shutil
 from collections.abc import Callable
 from pathlib import Path
 
@@ -15,6 +19,21 @@ REPOSITORY = "https://github.com/dascritch/machincast"
 LINK = re.compile(r"\]\((?!(?:[a-z][a-z0-9+.-]*:|#|/))([^)\s#]+)(#[^)\s]*)?\)")
 """Le lien relatif d'un lien Markdown, sans ancre, puis son ancre ; ni adresse absolue, ni ancre seule."""
 DOCUMENTATION = "doc"
+PREPARED = "_doc"
+CONFIGURATION = "_zensical.toml"
+DRESSING = Path("pages") / "assets"
+"""La feuille de style et les images du site, qui ne sont pas de la documentation."""
+LANGUAGES = {"en": "English", "fr": "Français"}
+GUIDES = ("utilisateur", "administration", "developpement", "regles")
+"""Les répertoires de chaque langue, dans l'ordre du menu : l'antenne d'abord."""
+LABELS = {
+	"en/regles": "Development rules",
+	"en/utilisateur/aide": "Help on each tab",
+	"fr/regles": "Règles de développement",
+	"fr/utilisateur/aide": "Aide de chaque onglet",
+}
+"""Le nom des répertoires sans README.md ; les autres prennent son titre."""
+type Navigation = list[str | dict[str, Navigation]]
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -32,8 +51,76 @@ def rewrite_links(markdown: str, page: str, ref: str, is_directory: Callable[[st
 	return LINK.sub(rewrite, markdown)
 
 
-def on_page_markdown(markdown: str, page: object, **_: object) -> str:
-	"""Point d'entrée de MkDocs ; la version est dans PAGES_REF (`main` par défaut, un tag à la publication)."""
-	source = str(getattr(getattr(page, "file", None), "src_uri", ""))
-	ref = os.environ.get("PAGES_REF", "main")
-	return rewrite_links(markdown, source, ref, lambda path: (ROOT / path).is_dir())
+def _title(page: Path, default: str) -> str:
+	"""Le titre de la page, sa première ligne « # … »."""
+	if page.is_file():
+		for line in page.read_text(encoding="utf-8").splitlines():
+			if line.startswith("# "):
+				return line.removeprefix("# ").strip()
+	return default
+
+
+def _section(documentation: Path, folder: Path) -> dict[str, Navigation]:
+	"""Les pages d'un répertoire, dans l'ordre où son sommaire, README.md, les cite, puis ses sous-répertoires."""
+	name = folder.relative_to(documentation).as_posix()
+	contents = folder / "README.md"
+	summary = contents.read_text(encoding="utf-8") if contents.is_file() else ""
+
+	def rank(page: Path) -> tuple[bool, int, str]:
+		position = summary.find(f"]({page.name}")
+		return (page != contents, position if position >= 0 else len(summary), page.name)
+
+	entries: Navigation = [page.relative_to(documentation).as_posix() for page in sorted(folder.glob("*.md"), key=rank)]
+	for child in sorted(folder.iterdir()):
+		if any(child.rglob("*.md")):
+			entries.append(_section(documentation, child))
+	return {LABELS.get(name, _title(contents, folder.name)): entries}
+
+
+def _guides(documentation: Path, folder: Path) -> Navigation:
+	"""Les guides d'une langue, puis ses pages seules."""
+	entries: Navigation = []
+	for guide in GUIDES:
+		if (folder / guide).is_dir():
+			entries.append(_section(documentation, folder / guide))
+	entries.extend(page.relative_to(documentation).as_posix() for page in sorted(folder.glob("*.md")))
+	return entries
+
+
+def navigation(documentation: Path) -> Navigation:
+	"""Le menu du site, déduit des pages : une version publiée après coup a le sien."""
+	menu: Navigation = ["index.md"]
+	for language, label in LANGUAGES.items():
+		folder = documentation / language
+		if folder.is_dir():
+			menu.append({label: _guides(documentation, folder)})
+	return menu
+
+
+def _toml(value: object) -> str:
+	"""Le menu en TOML : des textes, des listes et des tables en ligne."""
+	if isinstance(value, dict):
+		return "{ " + ", ".join(f"{_toml(key)} = {_toml(entry)}" for key, entry in value.items()) + " }"
+	if isinstance(value, list):
+		return "[" + ", ".join(_toml(entry) for entry in value) + "]"
+	return json.dumps(value, ensure_ascii=False)
+
+
+def prepare(root: Path, ref: str) -> None:
+	"""Copie doc/ et l'habillage du site dans _doc/, les liens qui sortent de doc/ réécrits, et zensical.toml, avec le
+	menu, dans _zensical.toml : c'est ce que construit Zensical."""
+	target = root / PREPARED
+	shutil.rmtree(target, ignore_errors=True)
+	shutil.copytree(root / DOCUMENTATION, target)
+	shutil.copytree(root / DRESSING, target / DRESSING.name)
+	for page in sorted(target.rglob("*.md")):
+		markdown = page.read_text(encoding="utf-8")
+		source = page.relative_to(target).as_posix()
+		page.write_text(rewrite_links(markdown, source, ref, lambda path: (root / path).is_dir()), encoding="utf-8")
+	configuration = (root / "zensical.toml").read_text(encoding="utf-8")
+	menu = f"[project]\nnav = {_toml(navigation(target))}\n"
+	(root / CONFIGURATION).write_text(configuration.replace("[project]\n", menu, 1), encoding="utf-8")
+
+
+if __name__ == "__main__":
+	prepare(ROOT, os.environ.get("PAGES_REF", "main"))

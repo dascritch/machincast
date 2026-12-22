@@ -234,3 +234,7 @@ fichiers-machincast.txt
 /metriques.md
 /qualite.md
 _site/
+
+# Copie de la documentation préparée pour le site (harness/site_links.py)
+/_doc/
+/_zensical.toml
