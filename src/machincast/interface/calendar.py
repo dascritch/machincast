@@ -38,6 +38,7 @@ Le calendrier se relit à l'ouverture de son onglet, à chaque changement de pé
 jamais en boucle.
 """
 
+import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
@@ -201,10 +202,10 @@ def long_date(day: date) -> str:
 	return _("{date} {year}").format(date=day_and_month(day), year=day.year)
 
 
-def week_title(first: date, *, names: bool = True) -> str:
+def week_title(first: date) -> str:
 	"""« Semaine du lundi 19 au dimanche 25 octobre 2026 », ou « Semaine du dimanche 18 au samedi 24 octobre 2026 »
 	selon le premier jour de la semaine (https://github.com/dascritch/machincast/issues/762) ; le mois, ou l'année, du
-	premier jour quand ils changent. Sans les noms des jours, à l'étroit : « Semaine du 19 au 25 octobre 2026 »."""
+	premier jour quand ils changent."""
 	end = first + timedelta(days=6)
 	departure = number(first)
 	if first.year != end.year:
@@ -212,10 +213,6 @@ def week_title(first: date, *, names: bool = True) -> str:
 	else:
 		if first.month != end.month:
 			departure = _("{day} {month}").format(day=departure, month=MONTH[first.month - 1])
-	if not names:
-		return _("Week from {start} to {day} {month} {year}").format(
-			start=departure, day=number(end), month=MONTH[end.month - 1], year=end.year
-		)
 	return _("Week from {first_name} {start} to {last_name} {day} {month} {year}").format(
 		first_name=DAY_NAMES[first.weekday()],
 		start=departure,
@@ -525,34 +522,25 @@ def colour_square(colour: QColor) -> QIcon:
 	return QIcon(image)
 
 
+DAY_BEFORE = re.compile(rf"({'|'.join(DAY_NAMES)}) ")
+"""Le nom d'un jour, devant son numéro."""
+
+
 class Title(QLabel):
-	"""Le titre de la période : trop long pour la barre, il prend sa forme courte, puis se termine par « … » plutôt que
-	d'élargir la fenêtre ; en anglais, il la portait au-delà des 1280 pixels des captures. text() garde le titre entier,
-	que l'infobulle montre quand il ne s'affiche pas."""
-
-	def __init__(self) -> None:
-		super().__init__()
-		self.short = ""
-
-	def present(self, title: str, short: str = "") -> None:
-		"""Le titre entier, et sa forme courte s'il en a une."""
-		self.short = (short) or (title)
-		self.setText(title)
-
-	def sizeHint(self) -> QSize:
-		"""La place de la forme courte suffit : l'entière prend celle que la barre lui laisse."""
-		return QSize(self.fontMetrics().horizontalAdvance(self.short), super().sizeHint().height())
+	"""Le titre de la période : trop long pour la barre, il se passe des noms des jours, « Semaine du 19 au 25 octobre
+	2026 », puis se termine par « … » plutôt que d'élargir la fenêtre ; en anglais, il la portait au-delà des 1280 pixels
+	des captures. text() garde le titre entier, que l'infobulle montre quand il ne s'affiche pas."""
 
 	def minimumSizeHint(self) -> QSize:
 		hint = super().minimumSizeHint()
 		return QSize(self.fontMetrics().horizontalAdvance("…"), hint.height())
 
 	def shown(self) -> str:
-		"""Le titre tel qu'il s'affiche : entier, sinon court, coupé par « … » à la largeur du libellé."""
+		"""Le titre tel qu'il s'affiche : entier, sinon sans les noms des jours, coupé par « … » à la largeur du libellé."""
 		room = self.contentsRect().width()
 		fitting = self.text()
 		if self.fontMetrics().horizontalAdvance(fitting) > room:
-			fitting = self.short
+			fitting = DAY_BEFORE.sub("", fitting)
 		return self.fontMetrics().elidedText(fitting, Qt.TextElideMode.ElideRight, room)
 
 	def paintEvent(self, _event: QPaintEvent) -> None:
@@ -994,11 +982,11 @@ class Calendar(QWidget):
 	def _present(self) -> None:
 		period = timedelta(days=len(self.days()))
 		today = self._today()
-		self.title.present(long_date(self._start))
+		self.title.setText(long_date(self._start))
 		self.previous.setToolTip(_("Previous day"))
 		self.following.setToolTip(_("Next day"))
 		if self._week:
-			self.title.present(week_title(self._start), week_title(self._start, names=False))
+			self.title.setText(week_title(self._start))
 			self.previous.setToolTip(_("Previous week"))
 			self.following.setToolTip(_("Next week"))
 		# Une période se montre tant qu'elle touche les jours d'après le premier, et les PORTEE jours après aujourd'hui.
@@ -1007,7 +995,7 @@ class Calendar(QWidget):
 		self.today.setEnabled(True)
 		# La semaine type n'a pas de date : ni titre daté, ni navigation (https://github.com/dascritch/machincast/issues/757).
 		if self.typical():
-			self.title.present(TYPICAL_TITLE)
+			self.title.setText(TYPICAL_TITLE)
 			for button in (self.today, self.previous, self.following):
 				button.setEnabled(False)
 		self.view.setCurrentIndex(max(self.view.findData(self._view), 0))

@@ -52,6 +52,7 @@ from machincast.configuration import load as load_configuration
 from machincast.database import url_yoyo
 from machincast.interface import choice, expandable
 from machincast.interface.api_tab import ApiUserDialog
+from machincast.interface.calendar import Title
 from machincast.interface.deleted_elements import DeletedElementsWindow
 from machincast.interface.disk_space import DiskSpaceWindow
 from machincast.interface.display import NUMBERS
@@ -113,6 +114,12 @@ def _label(widget: QWidget) -> Iterator[tuple[str, int, int]]:
 	hint = widget.sizeHint()
 	yield widget.text(), widget.width(), hint.width()
 	yield widget.text(), widget.height(), hint.height()
+
+
+def _title(widget: QWidget) -> Iterator[tuple[str, int, int]]:
+	"""Le titre du calendrier a une forme courte : il n'est coupé que si elle l'est."""
+	assert isinstance(widget, Title)
+	yield widget.shown(), widget.width(), widget.width() + widget.shown().count("…")
 
 
 def _button(widget: QWidget) -> Iterator[tuple[str, int, int]]:
@@ -183,6 +190,7 @@ def _table(widget: QWidget) -> Iterator[tuple[str, int, int]]:
 
 
 MEASURES: tuple[tuple[type[QWidget], Measure], ...] = (
+	(Title, _title),
 	(QLabel, _label),
 	(QPushButton, _button),
 	(QCheckBox, _button),

@@ -2743,11 +2743,6 @@ msgid "{day} {month} {year}"
 msgstr "{day} {month} {year}"
 
 #: machincast/interface/calendar.py
-#, python-brace-format
-msgid "Week from {start} to {day} {month} {year}"
-msgstr "Semaine du {start} au {day} {month} {year}"
-
-#: machincast/interface/calendar.py
 #: machincast/interface/window.py
 #: machincast/webserver/hour_grid.py
 msgid " and "
@@ -3893,8 +3888,8 @@ msgstr "« {bank} »"
 
 #: machincast/interface/desktop_style.py
 #, python-brace-format
-msgid "KDE style not loaded: Qt {version} here, {system} in the system"
-msgstr "Style de KDE non chargé : Qt {version} ici, {system} dans le système"
+msgid "KDE style not loaded: the system does not have Qt {version}"
+msgstr "Style de KDE non chargé : le système n'a pas Qt {version}"
 
 #: machincast/interface/dialogs.py
 msgid "Choose the location…"

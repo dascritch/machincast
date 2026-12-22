@@ -26,34 +26,21 @@ from machincast.i18n import _
 log = logging.getLogger(__name__)
 LIBRARIES = Path(f"/usr/lib/{platform.machine()}-linux-gnu")
 """Les bibliothèques du système, dans Ubuntu et Debian."""
-CORE = "libQt6Core.so."
 PLUGINS = Path("qt6") / "plugins"
 
 
-def system_version(libraries: Path) -> str | None:
-	"""La version du Qt du système, d'après le nom du fichier que désigne sa bibliothèque ; None sans lui."""
-	core = libraries / f"{CORE}6"
-	if not core.exists():
-		return None
-	return core.resolve().name.removeprefix(CORE)
-
-
-def plugins(desktop: str, libraries: Path, version: str) -> Path | None:
-	"""Les greffons du système, pour ce bureau (XDG_CURRENT_DESKTOP) et cette version de Qt ; None s'ils ne servent pas."""
+def plugins(desktop: str, libraries: Path, version: str) -> list[str]:
+	"""Le répertoire des greffons du système, pour ce bureau (XDG_CURRENT_DESKTOP) et cette version de Qt ; aucun s'ils ne
+	servent pas."""
 	if "KDE" not in desktop.split(":"):
-		return None
-	found = system_version(libraries)
-	if found == version:
-		return libraries / PLUGINS
-	if found is not None:
-		log.info(
-			_("KDE style not loaded: Qt {version} here, {system} in the system").format(version=version, system=found)
-		)
-	return None
+		return []
+	if not (libraries / f"libQt6Core.so.{version}").exists():
+		log.info(_("KDE style not loaded: the system does not have Qt {version}").format(version=version))
+		return []
+	return [str(libraries / PLUGINS)]
 
 
 def install() -> None:
 	"""À appeler avant la création de l'application, qui charge alors son style et son thème."""
 	found = plugins(os.environ.get("XDG_CURRENT_DESKTOP", ""), LIBRARIES, qVersion())
-	if found is not None:
-		QCoreApplication.setLibraryPaths([*QCoreApplication.libraryPaths(), str(found)])
+	QCoreApplication.setLibraryPaths([*QCoreApplication.libraryPaths(), *found])

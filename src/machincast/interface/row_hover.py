@@ -18,23 +18,17 @@ class RowHover(QStyledItemDelegate):
 	"""Le délégué d'un tableau, son parent, qui se choisit par lignes."""
 
 	def initStyleOption(self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex) -> None:
+		"""La ligne sous la souris se relit à chaque dessin : le défilement en change aussi."""
 		super().initStyleOption(option, index)
-		if index.row() == self._hovered():
-			option.state |= QStyle.StateFlag.State_MouseOver
-
-	def _hovered(self) -> int:
-		"""La ligne sous la souris, relue à chaque dessin : le défilement en change aussi ; -1 sans elle."""
 		table = cast(QTableView, self.parent())
 		viewport = table.viewport()
-		if not viewport.underMouse():
-			return -1
-		return table.rowAt(viewport.mapFromGlobal(QCursor.pos()).y())
+		mouse = viewport.mapFromGlobal(QCursor.pos())
+		if (viewport.underMouse()) and (table.rowAt(mouse.y()) == index.row()):
+			option.state |= QStyle.StateFlag.State_MouseOver
 
 
 def install(view: QAbstractItemView) -> None:
 	"""Le survol par lignes d'un tableau qui se choisit par lignes ; toute autre vue garde celui de Qt."""
-	if not isinstance(view, QTableView):
-		return
 	by_rows = view.selectionBehavior() == QAbstractItemView.SelectionBehavior.SelectRows
-	if (by_rows) and (not isinstance(view.itemDelegate(), RowHover)):
+	if (isinstance(view, QTableView)) and (by_rows) and (not isinstance(view.itemDelegate(), RowHover)):
 		view.setItemDelegate(RowHover(view))

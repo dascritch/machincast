@@ -16,9 +16,7 @@ RETURNS = (Qt.FocusReason.ActiveWindowFocusReason, Qt.FocusReason.PopupFocusReas
 
 
 class TabBar(QTabBar):
-	def __init__(self, parent: QWidget | None = None) -> None:
-		super().__init__(parent)
-		self._by_keyboard = False
+	_by_keyboard = False
 
 	def focusInEvent(self, event: QFocusEvent) -> None:
 		if event.reason() not in RETURNS:

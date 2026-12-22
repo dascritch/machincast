@@ -8,8 +8,10 @@ KDE cale les intitulés à droite, contre leur champ. Des cases à cocher y fera
 pour intitulés s'aligne à gauche.
 """
 
-from PySide6.QtCore import QSize, Qt
-from PySide6.QtWidgets import QCheckBox, QFormLayout, QLayoutItem, QWidget
+from typing import cast
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QCheckBox, QFormLayout, QLayout, QLayoutItem, QWidget
 
 LINES = 3
 """Un champ plus haut que tant de lignes de texte en a plusieurs."""
@@ -19,28 +21,18 @@ LEFT = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
 def align(screen: QWidget) -> None:
 	"""Aligne les formulaires d'un écran, une fois qu'il est construit."""
 	for form in screen.findChildren(QFormLayout):
-		for row in range(form.rowCount()):
-			_level(form, row)
+		for index in range(form.count()):
+			item = cast(QLayoutItem, form.itemAt(index))
+			_level(form, cast(QWidget, (item.widget()) or (item.layout())))
 
 
-def _level(form: QFormLayout, row: int) -> None:
-	heading = form.itemAt(row, QFormLayout.ItemRole.LabelRole)
-	field = form.itemAt(row, QFormLayout.ItemRole.FieldRole)
-	if (heading is None) or (field is None):
-		return
-	label = heading.widget()
+def _level(form: QFormLayout, field: QWidget | QLayout) -> None:
+	"""L'intitulé de ce champ, s'il en a un, à sa hauteur ; un champ caché compte aussi, il se montrera."""
+	label = form.labelForField(field)
 	if label is None:
 		return
 	if isinstance(label, QCheckBox):
 		form.setLabelAlignment(LEFT)
-	height = _wanted(field).height()
+	height = max(field.sizeHint().height(), field.minimumSize().height())
 	if height <= LINES * label.fontMetrics().height():
 		label.setMinimumHeight(height)
-
-
-def _wanted(field: QLayoutItem) -> QSize:
-	"""La taille du champ, même caché."""
-	widget = field.widget()
-	if widget is None:
-		return field.sizeHint()
-	return widget.sizeHint().expandedTo(widget.minimumSize())

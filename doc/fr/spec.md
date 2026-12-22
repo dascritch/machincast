@@ -1197,8 +1197,8 @@ Python, PySide6 (Qt 6.10.2, version de Kubuntu 26.04 LTS).
 
 **Style du bureau** ([#728](https://github.com/dascritch/machincast/issues/728), `machincast.interface.desktop_style`) : sous KDE (`XDG_CURRENT_DESKTOP`), l'interface se dessine par les greffons de Qt du système, le style (Breeze, ou celui que choisit le compte) et le thème de Plasma, `plasma-integration` : menus, survols, espacements, police, icônes et sélecteur de fichiers sont ceux des applications de KDE.
 Le Qt de PySide6, installé par pip, ne les cherche pas dans le système : `desktop_style.install` ajoute leur répertoire aux siens (`/usr/lib/<architecture>-linux-gnu/qt6/plugins`), en dernier, avant la création de l'application.
-Ils se lient à l'ABI interne de Qt, qui change à chaque correctif : ils ne servent qu'à la version exacte du Qt de PySide6, que `pyproject.toml` fixe à celle de Kubuntu, lue du nom de `libQt6Core.so.6`.
-À une autre version, ils empêcheraient l'interface de s'ouvrir : elle garde alors Fusion, le style de Qt, et le journal le dit (« Style de KDE non chargé : Qt 6.10.2 ici, 6.10.4 dans le système »).
+Ils se lient à l'ABI interne de Qt, qui change à chaque correctif : ils ne servent qu'à la version exacte du Qt de PySide6, que `pyproject.toml` fixe à celle de Kubuntu : le système doit avoir `libQt6Core.so.6.10.2`.
+À une autre version, ils empêcheraient l'interface de s'ouvrir : elle garde alors Fusion, le style de Qt, et le journal le dit (« Style de KDE non chargé : le système n'a pas Qt 6.10.2 »).
 Les autres bureaux gardent Fusion ; `QT_STYLE_OVERRIDE=Fusion` le force sous KDE.
 **Survol** (`machincast.interface.row_hover`) : dans un tableau qui se choisit par lignes, le survol teinte la ligne entière, et non la seule cellule sous la souris ; Fusion n'en dessine aucun.
 **Titres des zones dépliables** (`machincast.interface.expandable`) : à gauche, dans la police des autres textes, dépliées comme repliées ; Breeze les centrerait, et grossirait celles qui sont repliées.

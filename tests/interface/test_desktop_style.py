@@ -8,6 +8,7 @@ import subprocess
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, Qt, qVersion
@@ -45,12 +46,13 @@ from machincast.interface.tab_widget import TabWidget
 scenarios("desktop_style.feature")
 
 NAME = re.compile(r"« ([^»]+) »")
+SCREENS = Path(desktop_style.__file__).parent / "ui"
 
 
 @dataclass
 class System:
 	libraries: Path
-	found: Path | None = None
+	found: list[str] = field(default_factory=list)
 	journal: list[str] = field(default_factory=list)
 	paths: list[str] = field(default_factory=list)
 
@@ -60,7 +62,6 @@ def _system(directory: Path, version: str) -> System:
 	if version != "absent":
 		(directory / "qt6" / "plugins").mkdir(parents=True)
 		(directory / f"libQt6Core.so.{version}").touch()
-		(directory / "libQt6Core.so.6").symlink_to(f"libQt6Core.so.{version}")
 	return System(directory)
 
 
@@ -85,17 +86,17 @@ def look_for(system: System, caplog: pytest.LogCaptureFixture, version: str, des
 
 @then("elle prend les greffons du système")
 def taken(system: System) -> None:
-	assert (system.found, system.journal) == (system.libraries / "qt6" / "plugins", [])
+	assert (system.found, system.journal) == ([str(system.libraries / "qt6" / "plugins")], [])
 
 
 @then("elle garde les siens")
 def kept(system: System) -> None:
-	assert (system.found, system.journal) == (None, [])
+	assert (system.found, system.journal) == ([], [])
 
 
 @then(parsers.parse("elle garde les siens, et le journal dit « {text} »"))
 def kept_and_said(system: System, text: str) -> None:
-	assert (system.found, system.journal) == (None, [text])
+	assert (system.found, system.journal) == ([], [text])
 
 
 CREATION = """
@@ -412,3 +413,18 @@ def on_top(screen: QWidget) -> None:
 def same_start(screen: QWidget) -> None:
 	starts = [_place(screen, row, QFormLayout.ItemRole.LabelRole).left() for row in (0, 1)]
 	assert starts[0] == starts[1], starts
+
+
+@then("aucun écran .ui n'a de champ sur toute la largeur derrière un intitulé")
+def no_wide_field() -> None:
+	forms_seen = 0
+	wide = []
+	for screen in sorted(SCREENS.glob("*.ui")):
+		for form in ElementTree.parse(screen).iterfind(".//layout[@class='QFormLayout']"):
+			forms_seen += 1
+			labelled = {item.get("row") for item in form.iterfind("item[@column='0']")}
+			for item in form.iterfind("item[@column='1'][@colspan='2']"):
+				if item.get("row") in labelled:
+					wide.append(f"{screen.name} : {item[0].get('name')}")
+	assert forms_seen >= 10
+	assert wide == []

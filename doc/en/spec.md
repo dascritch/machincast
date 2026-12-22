@@ -1194,8 +1194,8 @@ Python, PySide6 (Qt 6.10.2, version of Kubuntu 26.04 LTS).
 
 **Style of the desktop** ([#728](https://github.com/dascritch/machincast/issues/728), `machincast.interface.desktop_style`): under KDE (`XDG_CURRENT_DESKTOP`), the interface is drawn by the Qt plugins of the system, the style (Breeze, or the one that the account chooses) and the theme of Plasma, `plasma-integration`: menus, hovering, spacing, font, icons and file selector are those of the KDE applications.
 The Qt of PySide6, installed by pip, does not look for them in the system: `desktop_style.install` adds their directory to its own (`/usr/lib/<architecture>-linux-gnu/qt6/plugins`), last, before the application is created.
-They are linked to the internal ABI of Qt, which changes with each patch release: they are only used with the exact version of the Qt of PySide6, which `pyproject.toml` sets to that of Kubuntu, read from the name of `libQt6Core.so.6`.
-With another version, they would prevent the interface from opening: it then keeps Fusion, the style of Qt, and the journal says so (« KDE style not loaded: Qt 6.10.2 here, 6.10.4 in the system »).
+They are linked to the internal ABI of Qt, which changes with each patch release: they are only used with the exact version of the Qt of PySide6, which `pyproject.toml` sets to that of Kubuntu: the system must have `libQt6Core.so.6.10.2`.
+With another version, they would prevent the interface from opening: it then keeps Fusion, the style of Qt, and the journal says so (« KDE style not loaded: the system does not have Qt 6.10.2 »).
 The other desktops keep Fusion; `QT_STYLE_OVERRIDE=Fusion` forces it under KDE.
 **Hovering** (`machincast.interface.row_hover`): in a table chosen by rows, hovering tints the whole row, and not only the cell under the mouse; Fusion draws none.
 **Titles of the expandable areas** (`machincast.interface.expandable`): on the left, in the font of the other texts, expanded or collapsed; Breeze would centre them, and enlarge those that are collapsed.

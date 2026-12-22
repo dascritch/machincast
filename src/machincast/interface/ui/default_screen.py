@@ -504,7 +504,7 @@ class Ui_DefaultScreen(object):
         self.next_healthy_line.addWidget(self.preview_next)
 
 
-        self.next_form.setLayout(5, QFormLayout.ItemRole.SpanningRole, self.next_healthy_line)
+        self.next_form.setLayout(5, QFormLayout.ItemRole.FieldRole, self.next_healthy_line)
 
         self.next_stream = QLabel(self.next_frame)
         self.next_stream.setObjectName(u"next_stream")

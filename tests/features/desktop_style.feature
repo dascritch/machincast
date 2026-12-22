@@ -15,14 +15,14 @@ Fonctionnalité: Le style du bureau KDE (https://github.com/dascritch/machincast
 		Alors elle <résultat>
 
 		Exemples:
-			| système | bureau     | résultat                                                                                               |
-			| 6.10.2  | KDE        | prend les greffons du système                                                                          |
-			| 6.10.2  | ubuntu:KDE | prend les greffons du système                                                                          |
-			| 6.10.2  | GNOME      | garde les siens                                                                                        |
-			| 6.10.2  |            | garde les siens                                                                                        |
-			| 6.10.3  | KDE        | garde les siens, et le journal dit « Style de KDE non chargé : Qt 6.10.2 ici, 6.10.3 dans le système » |
-			| 6.9.2   | KDE        | garde les siens, et le journal dit « Style de KDE non chargé : Qt 6.10.2 ici, 6.9.2 dans le système »  |
-			| absent  | KDE        | garde les siens                                                                                        |
+			| système | bureau     | résultat                                                                                      |
+			| 6.10.2  | KDE        | prend les greffons du système                                                                 |
+			| 6.10.2  | ubuntu:KDE | prend les greffons du système                                                                 |
+			| 6.10.2  | GNOME      | garde les siens                                                                               |
+			| 6.10.2  |            | garde les siens                                                                               |
+			| 6.10.3  | KDE        | garde les siens, et le journal dit « Style de KDE non chargé : le système n'a pas Qt 6.10.2 » |
+			| 6.9.2   | KDE        | garde les siens, et le journal dit « Style de KDE non chargé : le système n'a pas Qt 6.10.2 » |
+			| absent  | KDE        | garde les siens, et le journal dit « Style de KDE non chargé : le système n'a pas Qt 6.10.2 » |
 
 	Scénario: L'interface connaît les greffons du système avant de créer son application, après les siens
 		Étant donné un système au Qt de l'interface
@@ -91,3 +91,8 @@ Fonctionnalité: Le style du bureau KDE (https://github.com/dascritch/machincast
 		Étant donné un style qui cale les intitulés à droite, comme celui de KDE
 		Et un formulaire aux cases « Début détecté », « Fin »
 		Alors ses cases commencent à la même place
+
+	Scénario: Un champ qui a un intitulé ne prend pas toute la largeur de sa ligne
+		Qt ne donne pas l'intitulé d'un champ déclaré sur toute la largeur : il ne serait pas mis à sa hauteur.
+
+		Alors aucun écran .ui n'a de champ sur toute la largeur derrière un intitulé

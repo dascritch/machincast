@@ -12,11 +12,11 @@ des encarts, et grossit ceux des encarts sans cadre, donc repliés, sans réglag
 dessine ici (https://github.com/dascritch/machincast/issues/728).
 """
 
-from typing import Protocol
+from typing import Protocol, cast
 
 from PySide6.QtCore import QEvent, QObject, QRect, Qt
-from PySide6.QtGui import QKeyEvent, QMouseEvent, QPainter, QPalette
-from PySide6.QtWidgets import QGroupBox, QStyle, QStyleOptionFocusRect, QStyleOptionGroupBox, QVBoxLayout, QWidget
+from PySide6.QtGui import QKeyEvent, QMouseEvent, QPainter
+from PySide6.QtWidgets import QGroupBox, QStyle, QStyleOptionFrame, QStyleOptionGroupBox, QVBoxLayout, QWidget
 
 from machincast.i18n import _
 from machincast.interface import columns
@@ -28,6 +28,8 @@ TITLE = "titre_depliable"
 """Propriété de l'encart qui garde son titre, sans flèche."""
 TITLE_MARGIN = 6
 """Pixels sous le texte du titre où un clic compte encore pour le titre."""
+KEYS = (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter)
+"""Les touches qui déplient ou replient l'encart qui a le focus."""
 TITLE_LEFT = 8
 """Pixels entre le bord de l'encart et son titre, sous un style qui le centrerait."""
 FREE_HEIGHT = 16777215
@@ -118,27 +120,20 @@ def switch(group: QGroupBox) -> None:
 
 
 def _draw(group: QGroupBox) -> bool:
-	"""Dessine l'encart, son titre à gauche, si son style le placerait ailleurs ; False : le style le dessine."""
+	"""Dessine l'encart, son titre à gauche, si son style le placerait ailleurs ; False : le style le dessine. Le style
+	dessine le cadre, puis le titre seul, comme celui d'un encart à cadre et à peine plus large que lui."""
 	option = QStyleOptionGroupBox()
 	group.initStyleOption(option)
 	style, control = group.style(), QStyle.ComplexControl.CC_GroupBox
-	place = style.subControlRect(control, option, QStyle.SubControl.SC_GroupBoxLabel, group)
-	if place.left() <= TITLE_LEFT:
+	if style.subControlRect(control, option, QStyle.SubControl.SC_GroupBoxLabel, group).left() <= TITLE_LEFT:
 		return False
-	size = group.fontMetrics().size(int(Qt.TextFlag.TextShowMnemonic), option.text)
-	title = QRect(TITLE_LEFT, place.top(), size.width(), place.height())
-	option.subControls = QStyle.SubControl.SC_GroupBoxFrame
 	with QPainter(group) as painter:
+		option.subControls = QStyle.SubControl.SC_GroupBoxFrame
 		style.drawComplexControl(control, option, painter, group)
-		flags = int(Qt.AlignmentFlag.AlignVCenter | Qt.TextFlag.TextHideMnemonic)
-		style.drawItemText(
-			painter, title, flags, option.palette, group.isEnabled(), option.text, QPalette.ColorRole.WindowText
-		)
-		if group.hasFocus():
-			focus = QStyleOptionFocusRect()
-			focus.initFrom(group)
-			focus.rect = title
-			style.drawPrimitive(QStyle.PrimitiveElement.PE_FrameFocusRect, focus, painter, group)
+		option.subControls = QStyle.SubControl.SC_GroupBoxLabel
+		option.features = QStyleOptionFrame.FrameFeature.None_
+		option.rect = QRect(0, 0, group.fontMetrics().horizontalAdvance(option.text) + 2 * TITLE_LEFT, group.height())
+		style.drawComplexControl(control, option, painter, group)
 	return True
 
 
@@ -155,18 +150,18 @@ class _Title(QObject):
 		if self.retain is not None:
 			self.retain(self.group, expanded=not is_collapsed(self.group))
 
+	def _asked(self, event: QEvent) -> bool:
+		"""Un clic gauche sur le titre, ou Espace et Entrée."""
+		if event.type() == QEvent.Type.MouseButtonPress:
+			click = cast(QMouseEvent, event)
+			height = self.group.fontMetrics().height() + TITLE_MARGIN
+			return (click.button() == Qt.MouseButton.LeftButton) and (click.position().y() <= height)
+		return (event.type() == QEvent.Type.KeyPress) and (cast(QKeyEvent, event).key() in KEYS)
+
 	def eventFilter(self, _object: QObject, event: QEvent) -> bool:
 		if event.type() == QEvent.Type.Paint:
 			return _draw(self.group)
-		if event.type() == QEvent.Type.MouseButtonPress:
-			assert isinstance(event, QMouseEvent)
-			height = self.group.fontMetrics().height() + TITLE_MARGIN
-			if (event.button() == Qt.MouseButton.LeftButton) and (event.position().y() <= height):
-				self._switch()
-				return True
-		if event.type() == QEvent.Type.KeyPress:
-			assert isinstance(event, QKeyEvent)
-			if event.key() in (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter):
-				self._switch()
-				return True
-		return False
+		asked = self._asked(event)
+		if asked:
+			self._switch()
+		return asked
