@@ -22,7 +22,7 @@ Fonctionnalité: Les couleurs des émissions, par genre, dans les calendriers et
 
 	# ─── Les valeurs par défaut ────────────────────────────
 
-	Scénario: À l'installation, quatre genres, et gris, vert et rouge pour le fil antenne, les émissions et les spéciales
+	Scénario: À l'installation, quatre genres, et gris, vert et rouge pour les fils musicaux, les émissions et les spéciaux
 		Alors les genres sont :
 			| nom    | couleur |
 			| jazz   | #5b8def |
@@ -167,10 +167,20 @@ Fonctionnalité: Les couleurs des émissions, par genre, dans les calendriers et
 		Et la cellule de « metal » est sur « #3d3d3d », en texte blanc
 		Et la couleur « Émission » est « #8fd19e »
 
+	Scénario: Les priorités ont les noms et l'ordre des cases du calendrier
+		https://github.com/dascritch/machincast/issues/981
+		Quand j'ouvre les réglages des couleurs
+		Alors les couleurs des événements sans genre sont celles de « Spécial », « Émission », « Fil musical », comme les cases du calendrier
+
+	Scénario: Les boutons du tableau des genres disent s'ils ajoutent ou retirent une ligne
+		https://github.com/dascritch/machincast/issues/981
+		Quand j'ouvre les réglages des couleurs
+		Alors les boutons sous le tableau des genres sont « ➕ Ajouter un genre » et « ➖ Retirer le genre »
+
 	Scénario: Ajouter un genre, changer une couleur de priorité, et enregistrer
 		Quand j'ouvre les réglages des couleurs
 		Et j'ajoute le genre « rock », « #aa0000 »
-		Et j'écris « #ffcc00 » pour « Spéciale »
+		Et j'écris « #ffcc00 » pour « Spécial »
 		Et j'enregistre les couleurs
 		Alors le message dit « Enregistré. »
 		Et les genres sont :
@@ -186,7 +196,7 @@ Fonctionnalité: Les couleurs des émissions, par genre, dans les calendriers et
 		https://github.com/dascritch/machincast/issues/959
 		Quand j'ouvre les réglages des couleurs
 		Alors le bouton « Enregistrer » des couleurs est grisé
-		Quand j'écris « #ffcc00 » pour « Spéciale »
+		Quand j'écris « #ffcc00 » pour « Spécial »
 		Alors le bouton « Enregistrer » des couleurs est disponible
 		Quand j'enregistre les couleurs
 		Alors le bouton « Enregistrer » des couleurs est grisé
@@ -234,14 +244,14 @@ Fonctionnalité: Les couleurs des émissions, par genre, dans les calendriers et
 			| j'ajoute le genre « jazz », « #000000 »    | Deux genres s'appellent « jazz ».                    |
 			| j'ajoute le genre « Jazz », « #000000 »    | Deux genres s'appellent « Jazz ».                    |
 			| j'ajoute le genre « », « #000000 »         | Un genre n'a pas de nom.                             |
-			| j'écris « #abcde » pour « Fil antenne »    | « #abcde » n'est pas une couleur #rrggbb, pour « Fil antenne ». |
+			| j'écris « #abcde » pour « Fil musical »    | « #abcde » n'est pas une couleur #rrggbb, pour « Fil musical ». |
 
 	Scénario: Retirer un genre le retire des événements qui l'avaient
 		Étant donné le genre « jazz » de « Jazz à FIP »
 		Et le genre « talk » de « Le débat »
 		Quand j'ouvre les réglages des couleurs
 		Et je choisis la ligne « jazz »
-		Et j'appuie sur « Retirer »
+		Et j'appuie sur « ➖ Retirer le genre »
 		Et j'enregistre les couleurs
 		Alors les propriétés de « Jazz à FIP » sont {}
 		Et « Le débat » a toujours le genre « talk »

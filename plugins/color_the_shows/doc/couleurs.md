@@ -1,7 +1,7 @@
 # Les couleurs des émissions
 
 Le plugin « Couleurs des émissions » colore chaque émission selon son genre, talk, jazz, metal, reggae…, dans le calendrier de l'interface, dans celui de l'intranet, et dans les tableaux d'airplay, par un trait épais à gauche de la cellule de l'événement.
-Un événement sans genre prend la couleur de sa priorité : gris pour le fil antenne, vert pour les émissions, rouge pour les spéciales.
+Un événement sans genre prend la couleur de sa priorité : rouge pour les spéciaux, vert pour les émissions, gris pour les fils musicaux.
 Le nom d'un bloc passe du noir au blanc quand sa couleur est sombre, pour rester lisible.
 
 ## Donner un genre à une émission
@@ -18,8 +18,8 @@ Dans l'onglet **Événements**, la dernière colonne, **Genre**, le donne pour c
 Menu **Plugins**, **Couleurs des émissions** :
 
 - le tableau des **Genres** : chaque nom, à écrire dans sa cellule, et sa couleur, à choisir dans le sélecteur de couleur, qu'ouvre un clic sur sa cellule, ou Entrée ou Espace ;
-- **Ajouter** crée la ligne « nouveau genre », à renommer ; **Retirer** enlève la ligne choisie ;
-- **Couleurs des événements sans genre** : celle du fil antenne, des émissions et des spéciales ;
+- **➕ Ajouter un genre** crée la ligne « nouveau genre », à renommer ; **➖ Retirer le genre** enlève la ligne choisie ;
+- **Couleurs des événements sans genre** : **Spécial**, **Émission** et **Fil musical**, comme les cases du calendrier ;
 - **Enregistrer** écrit le tout.
 
 Un nom vide ou déjà pris, même avec d'autres majuscules, est refusé : le message le dit, et rien n'est écrit.
