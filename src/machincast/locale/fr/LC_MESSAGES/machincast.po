@@ -3396,7 +3396,6 @@ msgstr "durée inconnue"
 #: machincast/interface/lists.py
 #: machincast/interface/simulation.py
 #: machincast/interface/sound_card.py
-#: machincast/interface/timeline.py
 #: machincast/interface/ui/sound_card.ui
 #: machincast/templates/simulation.html.jinja
 #: machincast/webserver/templates/live.html.jinja
@@ -3409,7 +3408,6 @@ msgstr "Début"
 #: machincast/interface/lists.py
 #: machincast/interface/simulation.py
 #: machincast/interface/sound_card.py
-#: machincast/interface/timeline.py
 #: machincast/interface/ui/sound_card.ui
 #: machincast/templates/simulation.html.jinja
 #: machincast/webserver/templates/live.html.jinja
@@ -7341,14 +7339,6 @@ msgstr "Exporter des lignes…"
 #: machincast/interface/timeline.py
 msgid "Waveform unavailable:"
 msgstr "Forme d'onde indisponible :"
-
-#: machincast/interface/timeline.py
-msgid "Fade-in end"
-msgstr "Fin du fade-in"
-
-#: machincast/interface/timeline.py
-msgid "Fade-out start"
-msgstr "Début du fade-out"
 
 #: machincast/interface/timeline.py
 msgid "played on air"
