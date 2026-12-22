@@ -715,6 +715,48 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			| add_document       | ➕ Ajouter un document…  |
 			| remove_document    | ➖ Retirer le document   |
 
+	Scénario: Supprimer une destination demande confirmation, et dit les publications qui lui envoient
+		Étant donné la destination « site », en HTTP, à l'adresse « /site/{filename} »
+		Et la destination « dab », en HTTP, à l'adresse « /dab/{filename} »
+		Et la publication « emission », vers « site », « dab », avec le document « emission.txt » : « x »
+		Et la publication « titre », vers « site », avec le document « titre.txt » : « x »
+		Quand la fenêtre du plugin s'ouvre
+		Et je choisis la destination « site »
+		Et je supprime la destination choisie, sans confirmer
+		Alors la question posée est :
+			"""
+			Supprimer la destination « site » ?
+			Elle ne recevra plus rien, même un envoi qui attend.
+			Publications qui lui envoient leurs documents : emission, titre.
+			"""
+		Et les destinations en base sont « dab », « site »
+		Quand je supprime la destination choisie, en confirmant
+		Alors les destinations en base sont « dab »
+
+	Scénario: Une destination sans publication se supprime de même, sans rien lister
+		Étant donné la destination « site », en HTTP, à l'adresse « /site/{filename} »
+		Quand la fenêtre du plugin s'ouvre
+		Et je supprime la destination choisie, sans confirmer
+		Alors la question posée est :
+			"""
+			Supprimer la destination « site » ?
+			Elle ne recevra plus rien, même un envoi qui attend.
+			"""
+
+	Scénario: Supprimer une publication demande confirmation
+		Étant donné la destination « site », en HTTP, à l'adresse « /site/{filename} »
+		Et la publication « titre », vers « site », avec le document « titre.txt » : « x »
+		Quand la fenêtre du plugin s'ouvre
+		Et je supprime la publication choisie, sans confirmer
+		Alors la question posée est :
+			"""
+			Supprimer la publication « titre » ?
+			Ses documents et leurs templates sont supprimés avec elle, et ne partent plus.
+			"""
+		Et les publications en base sont « titre »
+		Quand je supprime la publication choisie, en confirmant
+		Alors aucune publication n'est en base
+
 	Scénario: Une destination a le nom que l'équipe lui donne, sa clé en base en est tirée
 		Quand la fenêtre du plugin s'ouvre
 		Et je crée la destination « Site web »

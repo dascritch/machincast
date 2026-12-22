@@ -39,7 +39,7 @@ from PySide6.QtWidgets import (
 )
 
 from machincast import created_files
-from machincast.interface import intents
+from machincast.interface import dialogs, intents
 from machincast.interface.display import NUMBERS
 from machincast.shared import parameters
 from machincast_push import implant, model, sending
@@ -484,11 +484,25 @@ class DestinationsTab(QWidget):
 		)
 		return True
 
+	def _deletion_question(self, name: str) -> str:
+		"""La question de la suppression, qui dit les publications qui envoient à cette destination."""
+		with self.shared.open_base() as connection, connection.transaction():
+			senders = model.senders(model.read_publications(connection).values(), name)
+		question = t(
+			"Delete the destination “{name}”?\nIt will receive nothing more, not even a sending that is waiting."
+		).format(name=self.stored[name].display())
+		if senders != []:
+			question += "\n" + t("Publications that send it their documents: {names}.").format(names=", ".join(senders))
+		return question
+
 	def delete_current(self) -> None:
+		"""Supprime la destination choisie, une fois confirmé."""
 		name = self.current_name()
 		if name == "":
 			return
 		try:
+			if not dialogs.confirm_deletion(self, t("Delete the destination"), self._deletion_question(name)):
+				return
 			with self.shared.open_base() as connection, connection.transaction():
 				parameters.delete(connection, model.DESTINATIONS, name)
 		except psycopg.Error as error:

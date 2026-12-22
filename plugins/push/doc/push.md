@@ -47,7 +47,7 @@ Une destination enregistrée vaut aussitôt, sans redémarrer Machin player :
 
 - un envoi qui attendait sa tentative suivante part à la nouvelle adresse, avec la nouvelle clé : l'ancien script peut être retiré du serveur dès l'enregistrement, sans que le lecteur continue de l'appeler ;
 - au prochain changement de titre ou d'événement, tous les documents de ses publications repartent vers elle, même ceux qui n'ont pas changé : le nouvel implant les reçoit tout de suite ;
-- une destination supprimée, par **❌ Supprimer**, ne reçoit plus rien, même un envoi qui attendait.
+- une destination supprimée, par **❌ Supprimer**, ne reçoit plus rien, même un envoi qui attendait ; la question posée avant de la supprimer dit les publications qui lui envoient leurs documents.
 
 Une destination qui échoue n'accumule pas d'envois : ceux d'une publication qui attendent sont remplacés par les plus récents.
 
@@ -83,6 +83,7 @@ Onglet **Publications**.
 
 Pour une même publication, on peut ainsi pousser, à chaque émission, un XML, un JSON, un HTML et l'image de l'émission.
 Un nom de fichier que l'implant d'une destination cochée refuserait est refusé à l'enregistrement.
+**❌ Supprimer**, sous la liste des publications, supprime après confirmation la publication choisie, ses documents et leurs templates.
 
 ## Écrire le template
 

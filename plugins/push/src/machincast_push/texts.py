@@ -52,6 +52,16 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Publications": "Publications",
 		"Destinations": "Destinations",
 		"Delete": "Supprimer",
+		"Delete the destination": "Supprimer la destination",
+		"Delete the destination “{name}”?\nIt will receive nothing more, not even a sending that is waiting.": (
+			"Supprimer la destination « {name} » ?\nElle ne recevra plus rien, même un envoi qui attend."
+		),
+		"Publications that send it their documents: {names}.": "Publications qui lui envoient leurs documents : {names}.",
+		"Delete the publication": "Supprimer la publication",
+		"Delete the publication “{name}”?\nIts documents and their templates are deleted with it, and are sent no more.": (
+			"Supprimer la publication « {name} » ?\nSes documents et leurs templates sont supprimés avec elle, et ne partent"
+			" plus."
+		),
 		"Save": "Enregistrer",
 		"Preview": "Aperçu",
 		"“{name}” is not a free name": "« {name} » n'est pas un nom libre",

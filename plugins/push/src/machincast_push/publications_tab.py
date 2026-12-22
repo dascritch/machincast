@@ -46,7 +46,7 @@ from PySide6.QtWidgets import (
 )
 
 from machincast.configuration import PLUGIN_NAME
-from machincast.interface import intents
+from machincast.interface import dialogs, intents
 from machincast.shared import parameters
 from machincast.shared import week as first_day
 from machincast.shared.grid import DAY_NAMES
@@ -548,8 +548,14 @@ class PublicationsTab(QWidget):
 		return True
 
 	def delete_current(self) -> None:
+		"""Supprime la publication choisie, une fois confirmé."""
 		name = self.current_name()
 		if name == "":
+			return
+		question = t(
+			"Delete the publication “{name}”?\nIts documents and their templates are deleted with it, and are sent no more."
+		).format(name=name)
+		if not dialogs.confirm_deletion(self, t("Delete the publication"), question):
 			return
 		try:
 			with self.shared.open_base() as connection, connection.transaction():

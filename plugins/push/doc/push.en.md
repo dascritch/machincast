@@ -47,7 +47,7 @@ A saved destination applies at once, without restarting Machin player:
 
 - a sending that was waiting for its next attempt goes to the new address, with the new key: the old script can be removed from the server as soon as it is saved, without the player still calling it;
 - at the next change of title or event, all the documents of its publications leave again towards it, even those that did not change: the new implant receives them right away;
-- a destination deleted, with **❌ Delete**, receives nothing more, not even a sending that was waiting.
+- a destination deleted, with **❌ Delete**, receives nothing more, not even a sending that was waiting; the question asked before deleting it tells the publications that send it their documents.
 
 A failing destination does not pile up sendings: those of a publication that are waiting are replaced by the most recent ones.
 
@@ -83,6 +83,7 @@ The implant only gives its version to a sending of MachinCast that it recognised
 
 For a same publication, one can thus push, at each show, an XML, a JSON, an HTML and the image of the show.
 A file name that the implant of a ticked destination would refuse is refused when saving.
+**❌ Delete**, under the list of the publications, deletes the chosen publication, its documents and their templates, after a confirmation.
 
 ## Writing the template
 
