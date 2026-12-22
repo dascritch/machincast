@@ -6,6 +6,9 @@
 	"binaries": ["Machin_interface", "Machin_webserver"],
 	"virtual": true,
 	"l10n": {
+		"en": {
+			"name": "API"
+		},
 		"fr": {
 			"name": "API",
 			"description": "Ouvrir une API et un espace web privatif : l'onglet API et la page Intranet des paramètres du service"

@@ -7,6 +7,9 @@
 	"requires": {"plugins": {"api": ">=0.1"}},
 	"virtual": true,
 	"l10n": {
+		"en": {
+			"name": "Web space"
+		},
 		"fr": {
 			"name": "Espace web",
 			"description": "Ouvrir un espace web privatif : les pages de l'intranet (accueil, calendrier, documentation)"

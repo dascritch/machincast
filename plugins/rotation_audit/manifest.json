@@ -8,6 +8,9 @@
 		"tables": ["parameters"]
 	},
 	"l10n": {
+		"en": {
+			"name": "Rotation audit"
+		},
 		"fr": {
 			"name": "Audit des rotations",
 			"description": "Le temps estimé entre deux passages d'un même titre de chaque banque, comparé à la rotation visée, signalé dans la fiche de la banque"

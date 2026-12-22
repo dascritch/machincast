@@ -27,7 +27,7 @@ The list of **Sounds** (**View → Open the Sounds tab**) adds files and streams
 
 - A file is **referenced where it is, without a copy**, and is never modified. It can thus be synchronised from another computer, and change content under the same name: a pre-recorded show, the rerun of a live show. Even with <kbd>Shift</kbd> held down, a drop is never a move.
 - It enters in the `preview` state, then it is **checked at once**, in the background: the interface stays usable. The status bar announces the addition, « 2 files added, being checked. », then the result, « Check finished: The Waffles – Midnight Coffee, active; fake.mp3, corrupt. ». The sound then takes its duration, its artist and its title, read from its tags.
-- A file already in the database is not added a second time. Folders and files that are not sounds are ignored; the status bar says so. The recognised formats: `.mp3`, `.m4a`, `.aac`, `.ogg`, `.flac`, `.wav`. AIFF (`.aiff`, `.aif`) is not supported, because its playback sometimes blocks: convert it to FLAC or WAV.
+- A file already in the database is not added a second time. Folders and files that are not sounds are ignored; the status bar says so. The recognised formats: `.mp3`, `.m4a`, `.aac`, `.ogg`, `.flac`, `.wav`.
 
 Only the files added from the list of sounds are checked at once: a file dropped on a bank, a sequence or an event waits for the next [indexing](#indexing-from-the-interface).
 

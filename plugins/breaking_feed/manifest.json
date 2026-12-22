@@ -16,6 +16,9 @@
 		]
 	},
 	"l10n": {
+		"en": {
+			"name": "Breaking event towards a feed"
+		},
 		"fr": {
 			"name": "Imprévu vers un feed",
 			"description": "Coupe aussitôt l'antenne vers un feed, en imprévu, jusqu'à la prochaine émission, pendant quelques heures, ou jusqu'à la coupure du feed"

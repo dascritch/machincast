@@ -1,5 +1,6 @@
 """Étapes des scénarios de la documentation d'installation (https://github.com/dascritch/machincast/issues/71)."""
 
+import json
 import re
 import shlex
 import subprocess
@@ -257,6 +258,59 @@ def without_configuration_key() -> None:
 
 
 # ─── Releases (https://github.com/dascritch/machincast/issues/208) ───
+
+PLUGIN_NAMES = ("fr", "en")
+"""Les langues où un plugin a un nom : celles de la documentation."""
+
+
+def _plugin_names() -> list[tuple[Path, str, str]]:
+	"""Chaque plugin, chaque langue de la documentation, et le nom qu'y donne son manifest."""
+	names = []
+	for path in sorted((ROOT / "plugins").glob("*/manifest.json")):
+		l10n = json.loads(path.read_text(encoding="utf-8")).get("l10n", {})
+		for language in PLUGIN_NAMES:
+			names.append((path.parent, language, l10n.get(language, {}).get("name", "")))
+	return names
+
+
+def _plugin_guide(plugin: Path, language: str) -> Path:
+	"""Le guide du plugin dans cette langue."""
+	guides = []
+	for guide in sorted((plugin / "doc").glob("*.md")):
+		if guide.name.endswith(".en.md") == (language == "en"):
+			guides.append(guide)
+	assert len(guides) == 1, guides
+	return guides[0]
+
+
+@then("le manifest de chaque plugin lui donne un nom en français et en anglais")
+def plugins_named() -> None:
+	names = _plugin_names()
+	assert names != []
+	assert [(plugin.name, language) for plugin, language, name in names if name == ""] == []
+
+
+@then("le guide de l'antenne présente chaque plugin sous ce nom")
+def plugins_presented() -> None:
+	missing = []
+	for plugin, language, name in _plugin_names():
+		guide = _plugin_guide(plugin, language).relative_to(ROOT).as_posix()
+		if f"[{name}](../../../{guide})" not in (ROOT / "doc" / language / "utilisateur" / "README.md").read_text(
+			encoding="utf-8"
+		):
+			missing.append((guide, name))
+	assert missing == []
+
+
+@then("le guide de chaque plugin le cite sous ce nom")
+def plugins_quoted() -> None:
+	missing = []
+	for plugin, language, name in _plugin_names():
+		guide = _plugin_guide(plugin, language)
+		if f"« {name} »" not in guide.read_text(encoding="utf-8"):
+			missing.append((guide.relative_to(ROOT).as_posix(), name))
+	assert missing == []
+
 
 README_VERSION = {
 	"README.md": "**Version {version}**, released on {date}",

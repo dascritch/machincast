@@ -53,7 +53,7 @@ Each has its guide:
 | [Regular station ID](../../../plugins/timely_station_id/doc/station-id.en.md) | A station ID about every quarter of an hour. |
 | [Rotation audit](../../../plugins/rotation_audit/doc/rotations.en.md) | The time between two plays of the same title of each bank, compared to the aimed rotation. |
 | [Bank as an emoji](../../../plugins/bank_as_an_emoji/doc/banque-emoji.en.md) | An emoji at the start of the name of a bank. |
-| [Rainbow waveforms](../../../plugins/spectrum_wave/doc/arc-en-ciel.en.md) | The waveform coloured by the frequencies of the sound. |
+| [Spectrum wave](../../../plugins/spectrum_wave/doc/arc-en-ciel.en.md) | The waveform coloured by the frequencies of the sound. |
 
 Other plugins add nothing new: they show, or hide, a function of MachinCast, to keep the interface simple.
 **If a tab or a field this guide mentions does not appear**, most often its plugin is not enabled:
@@ -76,11 +76,8 @@ MachinCast only **reads** the sound files. It never deletes, renames, moves or r
 
 Deleting or moving a file remains a human decision, taken outside MachinCast, for instance in the machine's file manager.
 
-## What does not exist yet
+## An idea, a problem?
 
-This guide is that of MachinCast 0.9.4, ahead of 1.0; **Help → Version** gives what is new. What is still missing for the air:
+This guide is that of MachinCast 0.9.4, ahead of 1.0; **Help → Version** gives what is new.
 
-- extending a stream whose live show overruns;
-- the analysis screen of the audio output, « Output monitor… » in the **Maintenance** menu.
-
-An idea, a problem? **Help → Report a problem…** opens the MachinCast tickets.
+**Help → Report a problem…** opens the [MachinCast tickets](https://github.com/dascritch/machincast/issues).

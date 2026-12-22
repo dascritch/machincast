@@ -5,8 +5,11 @@
 	"machincast": ">=0.9",
 	"binaries": ["Machin_interface"],
 	"l10n": {
+		"en": {
+			"name": "Bank as an emoji"
+		},
 		"fr": {
-			"name": "Banque en emoji",
+			"name": "Un emoji pour une banque",
 			"description": "Un emoji au début du nom interne d'une banque, choisi dans sa fiche, pour la lire d'un coup d'œil dans les tableaux"
 		}
 	}

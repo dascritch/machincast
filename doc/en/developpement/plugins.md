@@ -48,7 +48,10 @@ MachinCast imports it from `src/` when it loads the plugin; it is not installed 
 		"programs": ["espeak-ng"],
 		"tables": ["sounds"]
 	},
-	"l10n": {"fr": {"name": "Horloge parlante", "description": "Dit l'heure"}}
+	"l10n": {
+		"en": {"name": "Speaking clock"},
+		"fr": {"name": "Horloge parlante", "description": "Dit l'heure"}
+	}
 }
 ```
 
@@ -62,7 +65,7 @@ MachinCast imports it from `src/` when it loads the plugin; it is not installed 
 | `requires` | Everything is optional: the plugins required and their versions, the importable Python modules, the programs of the `PATH`, the tables of the database. |
 | `virtual_output` | Optional, false by default: true if the plugin does something of the air without a sound card, like a stream. Enabled, it allows the « Virtual output (name of the plugin) » entry of the air, even with the playout service ([#822](https://github.com/dascritch/machincast/issues/822)). |
 | `virtual` | Optional, false by default: true for a virtual plugin, see below ([#374](https://github.com/dascritch/machincast/issues/374)). |
-| `l10n` | The name and the description in each language of MachinCast. |
+| `l10n` | The name and the description in each language of MachinCast. Without an English name, the interface in English shows the identifier, `name`. The guides call the plugin by this name. |
 
 An unknown key is refused, with its reason, as in `machincast.toml`.
 

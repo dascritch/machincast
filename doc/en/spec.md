@@ -2802,7 +2802,7 @@ Developer guide: [Writing a plugin](developpement/plugins.md).
 - The push ([§ 14.14](#1414-the-push-of-the-on-air-information)) writes them through `event(0).metadata.podcast` and `show.metadata.podcast`, the calendar ([§ 14.16](#1416-the-calendar)) exports them, field by field.
 - Its texts have their own translation (`machincast_metadata.texts`); its scenarios, in `plugins/metadata/tests/`, take up the fixtures of the core.
 
-### 14.18 The spectrum waveforms
+### 14.18 The spectrum wave
 
 ([#807](https://github.com/dascritch/machincast/issues/807), `plugins/spectrum_wave`, guide: [plugins/spectrum_wave/doc/arc-en-ciel.en.md](../../plugins/spectrum_wave/doc/arc-en-ciel.en.md))
 
@@ -2815,7 +2815,7 @@ Developer guide: [Writing a plugin](developpement/plugins.md).
 - The timeline colours each column with the colour of the plugin, from the mean of the levels of the measures that fall in it (`timeline.tinted_columns`), with the opacities of the two curves, peaks then mean level on top: the height and the brightness do not change.
 	A column without a band measure takes the colour of the text; a plugin whose colour fails is recorded, and the waveform becomes grey again.
 - The plugin hooks into `Machin_interface`, without a table, column or setting.
-	It asks for three bands, from 0 to 250 Hz, from 250 Hz to 4 kHz and from 4 to 20 kHz, whose levels are the red, the green and the blue of a colour, relative to the strongest (`machincast_spectrum_wave.colours`).
+	It asks for three bands, from 0 to 100 Hz, from 100 Hz to 1 kHz and from 1 to 20 kHz, whose levels are the red, the green and the blue of a colour, relative to the strongest (`machincast_spectrum_wave.colours`).
 	The hue is that of this colour; the saturation is what the weakest of the three leaves to the strongest; the column is the full colour of this hue, mixed with that of the text according to the saturation.
 	A silent column, or one with three equal levels, keeps the colour of the text.
 - Its scenarios, in `plugins/spectrum_wave/tests/`, take the fixtures of the core; those of the point, in `tests/features/wave_tint.feature`.

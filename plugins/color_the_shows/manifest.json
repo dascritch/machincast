@@ -5,6 +5,9 @@
 	"machincast": ">=0.9",
 	"binaries": ["Machin_interface", "Machin_webserver", "Machin_player"],
 	"l10n": {
+		"en": {
+			"name": "Show colours"
+		},
 		"fr": {
 			"name": "Couleurs des émissions",
 			"description": "Des couleurs d'émissions par genre, dans le calendrier de Machin interface et de Machin webserver, dans les tableaux d'airplay, et dans la grille que publie le plugin « push »"

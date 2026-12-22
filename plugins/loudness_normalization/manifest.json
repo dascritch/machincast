@@ -5,6 +5,9 @@
 	"machincast": ">=0.9",
 	"binaries": ["Machin_player", "Machin_indexer", "Machin_interface"],
 	"l10n": {
+		"en": {
+			"name": "Loudness normalisation"
+		},
 		"fr": {
 			"name": "Normalisation du niveau",
 			"description": "La normalisation logicielle du niveau des sonores, vers une cible EBU R128, sans jamais dépasser un plafond de crête, avec un ajustement manuel par sonore"

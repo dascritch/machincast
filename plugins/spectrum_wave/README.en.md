@@ -1,4 +1,4 @@
-# Rainbow waveforms (spectrum_wave)
+# Spectrum wave (spectrum_wave)
 
 Each column of the waveform of a sound takes the colour of its frequencies: bass in red, mids in green, treble in blue ([#807](https://github.com/dascritch/machincast/issues/807)).
 

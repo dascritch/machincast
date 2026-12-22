@@ -2665,7 +2665,7 @@ Guide du développeur : [Écrire un plugin](developpement/plugins.md).
 - La fenêtre du plugin, menu « Plugins », règle les genres, leur nom, qui s'écrit, et leur couleur, choisie dans le sélecteur de couleur qu'ouvre un clic sur sa cellule, ou Entrée ou Espace, et les couleurs des événements sans genre ; « Enregistrer » refuse un nom vide ou en double, sans tenir compte de la casse, et une couleur qui n'est pas `#rrggbb`, puis écrit tout dans une transaction : un genre retiré quitte les événements qui l'avaient.
 - Ses textes ont leur propre traduction (`machincast_color_the_shows.texts`) ; ses scénarios, dans `plugins/color_the_shows/tests/`, reprennent les fixtures du cœur, et appliquent ses migrations sur la base de test à chaque scénario qui les demande, pour repartir de ses valeurs par défaut.
 
-### 14.11 La banque en emoji
+### 14.11 Un emoji pour une banque
 
 ([#505](https://github.com/dascritch/machincast/issues/505), `plugins/bank_as_an_emoji`, guide : [plugins/bank_as_an_emoji/doc/banque-emoji.md](../../plugins/bank_as_an_emoji/doc/banque-emoji.md))
 
@@ -2815,7 +2815,7 @@ Guide du développeur : [Écrire un plugin](developpement/plugins.md).
 - Le push ([§ 14.14](#1414-le-push-des-informations-de-lantenne)) les écrit par `event(0).metadata.podcast` et `show.metadata.podcast`, le calendrier ([§ 14.16](#1416-le-calendrier)) les exporte, champ par champ.
 - Ses textes ont leur propre traduction (`machincast_metadata.texts`) ; ses scénarios, dans `plugins/metadata/tests/`, reprennent les fixtures du cœur.
 
-### 14.18 Les formes d'onde arc-en-ciel
+### 14.18 Le spectre coloré
 
 ([#807](https://github.com/dascritch/machincast/issues/807), `plugins/spectrum_wave`, guide : [plugins/spectrum_wave/doc/arc-en-ciel.md](../../plugins/spectrum_wave/doc/arc-en-ciel.md))
 
@@ -2828,7 +2828,7 @@ Guide du développeur : [Écrire un plugin](developpement/plugins.md).
 - La frise colore chaque colonne de la couleur du plugin, d'après la moyenne des niveaux des mesures qui y tombent (`timeline.tinted_columns`), avec les opacités des deux courbes, crêtes puis niveau moyen par-dessus : la hauteur et la luminosité ne changent pas.
 	Une colonne sans mesure de bande prend la couleur du texte ; un plugin dont la couleur échoue est consigné, et la forme d'onde redevient grise.
 - Le plugin s'accroche à `Machin_interface`, sans table, colonne ni réglage.
-	Il demande trois bandes, de 0 à 250 Hz, de 250 Hz à 4 kHz et de 4 à 20 kHz, dont les niveaux sont le rouge, le vert et le bleu d'une couleur, rapportés au plus fort (`machincast_spectrum_wave.colours`).
+	Il demande trois bandes, de 0 à 100 Hz, de 100 Hz à 1 kHz et de 1 à 20 kHz, dont les niveaux sont le rouge, le vert et le bleu d'une couleur, rapportés au plus fort (`machincast_spectrum_wave.colours`).
 	La teinte est celle de cette couleur ; la saturation est ce que le plus faible des trois laisse au plus fort ; la colonne est la couleur pleine de cette teinte, mêlée à celle du texte selon la saturation.
 	Une colonne silencieuse, ou aux trois niveaux égaux, garde la couleur du texte.
 - Ses scénarios, dans `plugins/spectrum_wave/tests/`, reprennent les fixtures du cœur ; ceux du point, dans `tests/features/wave_tint.feature`.

@@ -50,8 +50,8 @@ Chacun a son guide :
 | [Normalisation du niveau](../../../plugins/loudness_normalization/doc/normalisation.md) | Le niveau des sonores ramené à une même sonie. |
 | [Station ID régulier](../../../plugins/timely_station_id/doc/station-id.md) | Un station ID environ tous les quarts d'heure. |
 | [Audit des rotations](../../../plugins/rotation_audit/doc/rotations.md) | Le temps entre deux passages d'un même titre de chaque banque, comparé à la rotation visée. |
-| [Banque en emoji](../../../plugins/bank_as_an_emoji/doc/banque-emoji.md) | Un emoji au début du nom d'une banque. |
-| [Formes d'onde arc-en-ciel](../../../plugins/spectrum_wave/doc/arc-en-ciel.md) | La forme d'onde colorée par les fréquences du sonore. |
+| [Un emoji pour une banque](../../../plugins/bank_as_an_emoji/doc/banque-emoji.md) | Un emoji au début du nom d'une banque. |
+| [Spectre coloré](../../../plugins/spectrum_wave/doc/arc-en-ciel.md) | La forme d'onde colorée par les fréquences du sonore. |
 
 D'autres plugins n'ajoutent rien de nouveau : ils montrent, ou cachent, une fonction de MachinCast, pour garder une interface simple.
 **Si un onglet ou un champ dont parle ce guide n'apparaît pas**, c'est le plus souvent que le sien n'est pas activé :
@@ -74,11 +74,8 @@ MachinCast ne fait que **lire** les fichiers sonores. Il ne les supprime, ne les
 
 Supprimer ou déplacer un fichier reste une décision humaine, prise hors de MachinCast, par exemple dans le navigateur de fichiers du poste.
 
-## Ce qui n'existe pas encore
+## Une idée, un problème ?
 
-Ce guide est celui de MachinCast 0.9.4, avant la 1.0 ; **Aide → Version** en donne les nouveautés. Ce qui manque encore pour l'antenne :
+Ce guide est celui de MachinCast 0.9.4, avant la 1.0 ; **Aide → Version** en donne les nouveautés.
 
-- prolonger un stream dont le direct déborde ;
-- l'écran d'analyse de la sortie audio, « Moniteur de la sortie… » du menu **Maintenance**.
-
-Une idée, un problème ? **Aide → Signaler un problème…** ouvre les tickets de MachinCast.
+**Aide → Signaler un problème…** ouvre les [tickets de MachinCast](https://github.com/dascritch/machincast/issues).

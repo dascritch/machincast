@@ -1,8 +1,8 @@
-"""Les formes d'onde arc-en-ciel : chaque colonne de la forme d'onde d'un sonore prend la couleur de ses fréquences,
+"""Le spectre coloré : chaque colonne de la forme d'onde d'un sonore prend la couleur de ses fréquences,
 les graves en rouge, les médiums en vert et les aigus en bleu (https://github.com/dascritch/machincast/issues/807).
 
-Dans Machin interface, la réponse au point « interface.wave_tint » : trois bandes de fréquences, de 0 à 250 Hz, de
-250 Hz à 4 kHz et de 4 à 20 kHz, que la forme d'onde mesure par FFT, et la couleur de chaque colonne
+Dans Machin interface, la réponse au point « interface.wave_tint » : trois bandes de fréquences, de 0 à 100 Hz, de
+100 Hz à 1 kHz et de 1 à 20 kHz, que la forme d'onde mesure par FFT, et la couleur de chaque colonne
 (machincast_spectrum_wave.colours). Le plugin n'a ni table, ni colonne, ni réglage.
 """
 

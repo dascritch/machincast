@@ -47,7 +47,10 @@ MachinCast l'importe depuis `src/` quand il charge le plugin ; il n'est pas inst
 		"programs": ["espeak-ng"],
 		"tables": ["sounds"]
 	},
-	"l10n": {"fr": {"name": "Horloge parlante", "description": "Dit l'heure"}}
+	"l10n": {
+		"en": {"name": "Speaking clock"},
+		"fr": {"name": "Horloge parlante", "description": "Dit l'heure"}
+	}
 }
 ```
 
@@ -59,7 +62,7 @@ MachinCast l'importe depuis `src/` quand il charge le plugin ; il n'est pas inst
 | `machincast` | Les versions de MachinCast où il fonctionne, un spécificateur PEP 440 ; sans elle, toutes. |
 | `binaries` | Les binaires où il s'accroche : `Machin_player`, `Machin_indexer`, `Machin_interface`, `Machin_webserver`. Il n'est chargé que dans ceux-là. |
 | `requires` | Tout est facultatif : les plugins demandés et leurs versions, les modules Python importables, les programmes du `PATH`, les tables de la base. |
-| `l10n` | Le nom et la description dans chaque langue de MachinCast. |
+| `l10n` | Le nom et la description dans chaque langue de MachinCast. Sans nom anglais, l'interface en anglais montre l'identifiant, `name`. Les guides citent le plugin sous ce nom. |
 | `virtual_output` | Facultatif, faux par défaut : vrai si le plugin fait quelque chose de l'antenne sans carte son, comme un stream. Activé, il autorise l'entrée « Sortie virtuelle (nom du plugin) » de l'antenne, même avec le service de diffusion ([#822](https://github.com/dascritch/machincast/issues/822)). |
 | `virtual` | Facultatif, faux par défaut : vrai pour un plugin virtuel, voir plus bas ([#374](https://github.com/dascritch/machincast/issues/374)). |
 

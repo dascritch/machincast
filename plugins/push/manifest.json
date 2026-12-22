@@ -17,6 +17,9 @@
 		]
 	},
 	"l10n": {
+		"en": {
+			"name": "Push"
+		},
 		"fr": {
 			"name": "Push",
 			"description": "Pousse les informations de l'antenne, événement et titre, vers les partenaires de la station à chaque changement, d'après un template Jinja2, en HTTP ou vers un implant PHP"

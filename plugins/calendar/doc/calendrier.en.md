@@ -1,6 +1,6 @@
 # The calendar
 
-The schedule of the programmes of the coming weeks, to display it in the studio, hand it out to the team or publish it.
+The « Calendar » plugin exports the schedule of the programmes of the coming weeks, to display it in the studio, hand it out to the team or publish it.
 **Plugins** menu, **Calendar**.
 
 ## Exporting the schedule

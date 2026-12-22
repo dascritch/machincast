@@ -1,4 +1,4 @@
-# Banque en emoji (bank_as_an_emoji)
+# Un emoji pour une banque (bank_as_an_emoji)
 
 Un emoji au début du nom interne d'une banque, « 🌟 Publicités », choisi dans sa fiche, pour la reconnaître d'un coup d'œil dans les tableaux d'airplay et des sonores à venir ([#505](https://github.com/dascritch/machincast/issues/505)).
 

@@ -98,7 +98,7 @@ Sounds follow each other according to their **crossfades**:
 
 A file that has disappeared when it is time to play it is not played: the `file not found` incident is noted, the broadcast moves on to the next sound, and does not offer it again for an hour.
 
-A file whose playback does not start, without sound after 10 seconds, is replaced by the next sound: the `blocked playback` incident is noted. It is rare and random, and has only been seen with AIFF files, which are no longer supported: the sound plays normally at its next turn.
+A file whose playback does not start, without sound after 10 seconds, is replaced by the next sound: the `blocked playback` incident is noted. It is rare and random: the sound plays normally at its next turn.
 
 ## Dead air in a sound
 

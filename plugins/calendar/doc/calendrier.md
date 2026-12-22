@@ -1,6 +1,6 @@
 # Le calendrier
 
-Le planning des programmes des semaines à venir, pour l'afficher au studio, le distribuer à l'équipe ou le publier.
+Le plugin « Calendrier » exporte le planning des programmes des semaines à venir, pour l'afficher au studio, le distribuer à l'équipe ou le publier.
 Menu **Plugins**, **Calendrier**.
 
 ## Exporter le planning

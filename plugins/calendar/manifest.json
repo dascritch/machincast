@@ -5,6 +5,9 @@
 	"machincast": ">=0.9",
 	"binaries": ["Machin_interface"],
 	"l10n": {
+		"en": {
+			"name": "Calendar"
+		},
 		"fr": {
 			"name": "Calendrier",
 			"description": "Exporte le planning des semaines à venir, par semaine ou par jour, en PDF, HTML ou CSV, pour l'imprimer"
