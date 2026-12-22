@@ -317,7 +317,7 @@ The accounts of the intranet and of the API ([#537](https://github.com/dascritch
 | `id`, `created_at`, `modified_at` | |
 | `name` | Unique; letters without accent, digits, dot, hyphen and underscore, to be typed in an address, `https://name@address` (`CHECK`). |
 | `password_hash` | Salted scrypt hash of the password, `scrypt$n$r$p$salt$hash` (`machincast.shared.passwords`); never the password itself. |
-| `role` | `consult` (the intranet and the API read only) or `actions` (likewise, and the actions of the API to come), `api_role` type. |
+| `role` | `consult` (the intranet and the API read only) or `actions` (likewise, and the actions of the plugins, [§ 13](#13-intranet-and-api)), `api_role` type. |
 | `disabled_at` | Filled in, the account is disabled: it can no longer log in. |
 | `totp_secret` | The key of its authenticator application, in base32, 32 characters (`CHECK`), set by the « API » tab, read by the intranet; empty without an application ([#601](https://github.com/dascritch/machincast/issues/601), migration `0011.api-second-factor`). |
 
@@ -1343,7 +1343,7 @@ Implementation of the lists ([#26](https://github.com/dascritch/machincast/issue
 	Closing the open tab, with its cross, Ctrl+W, « Cancel » or a card that closes after « Save », goes back to the tab shown just before it, if it is still open, otherwise to the one before ([#632](https://github.com/dascritch/machincast/issues/632), `TabManager.visited`): a saved card gives control back to the list or the calendar from which it was opened; closing another tab does not change the open tab.
 	A middle click on the label of a tab closes it like its cross, a fixed tab staying open ([#854](https://github.com/dascritch/machincast/issues/854), `tab_manager.MiddleClose`).
 	During the construction of the window and the reopening of the remembered tabs, they are added at the end (`appending`), then take the remembered order again (`_order_tabs`): the remembered tabs swap their places among themselves, and a tab absent from the remembered order keeps its own.
-	The tabs are moved with the mouse (`QTabWidget.setMovable`), except the On air tab, which comes back to the head (`_moved_tab`); the shortcuts, the tooltips and the « Tabs » menu follow the new order, remembered with the tabs.
+	The tabs are moved with the mouse (`QTabWidget.setMovable`), except the On air tab, which comes back to the head (`TabManager.moved_tab`); the shortcuts, the tooltips and the « Tabs » menu follow the new order, remembered with the tabs.
 	The first 12 tabs have the shortcuts Shift+F1 to Shift+F12, according to their rank ([#192](https://github.com/dascritch/machincast/issues/192), `TabManager.create_shortcuts`): Shift+F1 is always the On air tab; opening or closing a tab shifts the following ones, and the tooltip of each tab gives its shortcut.
 	The shown title of a tab has at most 40 characters ([#398](https://github.com/dascritch/machincast/issues/398), `TAB_TITLE`, `short_title`): beyond, it is cut and ends with « … », and its tooltip gives the whole title above the shortcut; the whole title stays in the tab (`QTabBar.tabData`, `TabManager.full_title`).
 	The **Tabs** menu, between View and Broadcast, lists the open tabs in their order, with their icon, their whole title and their shortcut shown after a tab character (without being that of the entry); the open tab is checked there, and choosing an entry opens it.
@@ -2278,10 +2278,9 @@ The tab carries the key, `icons/api.svg`, closes, and reopens at the next launch
 | Subject | Content | Reason for postponement |
 | --- | --- | --- |
 | Multi-bank anomaly | Report as a non-blocking anomaly a sound present in several banks. | Non-blocking. |
-| Loudness normalisation | On the output or per file, for example EBU R128 measurement by the indexer through GStreamer, target -23 LUFS (EBU broadcast standard) or settable. | A hardware dynamics compressor is already plugged in before the on-air feeds. To be seen after the deployment. |
+| Processing of the sound at the on-air output | After the mix: normalisation, compression, limiting ([#647](https://github.com/dascritch/machincast/issues/647)). The level of each file is already normalised by the `loudness_normalization` plugin ([#43](https://github.com/dascritch/machincast/issues/43)). | A hardware dynamics compressor is already plugged in before the on-air feeds. |
 | SACEM declarations | ISRC, label, composer on the sounds. | Waiting for the legal team: the radio falls under a specific category with its own agreement with the SACEM. |
 | Quotas | « Francophone » and « new release » properties, assignable at the level of the sound or of the bank. The « new release » will have a maximum duration per sound, counted from its indexing. | The radio has specific agreements on the quotas. |
-| Scheduled indexing | Cron or systemd timer. | According to feedback from the field. |
 | Nested sequences | A sequence that contains another, with a refusal of the cyclic calls. | Set aside with the sequences ([#99](https://github.com/dascritch/machincast/issues/99)): a sequence only contains sounds and banks. |
 
 ## 12. Points to confirm
@@ -2807,7 +2806,7 @@ Developer guide: [Writing a plugin](developpement/plugins.md).
 - With a tint, the waveform measures, besides its peaks and its mean level, the level of each band of each measure, by FFT: the `spectrum` element of GStreamer, at 48 kHz and 385 bands, that is 62.5 Hz per band, in the same pipeline as the level, which is still measured before the resampling.
 	The level of a band is the root of the power of the bands of the spectrum whose central frequency falls in it, without that of the measurement threshold (`WaveShape.bands`).
 	Without an answer at the point, the waveform measures no band, and the timeline draws it as before, in grey.
-- The timeline colours each column with the colour of the plugin, from the mean of the levels of the measures that fall in it (`Timeline.tint_columns`), with the opacities of the two curves, peaks then mean level on top: the height and the brightness do not change.
+- The timeline colours each column with the colour of the plugin, from the mean of the levels of the measures that fall in it (`timeline.tinted_columns`), with the opacities of the two curves, peaks then mean level on top: the height and the brightness do not change.
 	A column without a band measure takes the colour of the text; a plugin whose colour fails is recorded, and the waveform becomes grey again.
 - The plugin hooks into `Machin_interface`, without a table, column or setting.
 	It asks for three bands, from 0 to 250 Hz, from 250 Hz to 4 kHz and from 4 to 20 kHz, whose levels are the red, the green and the blue of a colour, relative to the strongest (`machincast_spectrum_wave.colours`).

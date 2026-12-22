@@ -17,7 +17,7 @@ The **Events**, **Sequences**, **Banks**, **Sounds** and **Feeds** tabs each giv
 
 | Tab | Columns | Order |
 | --- | --- | --- |
-| Events | ⚠️, name, public name, priority, start, end (the hour alone for a recurring event), days, next broadcast, anomaly (`empty event`, `fallback not local`: a fallback that calls on a stream) | from the highest priority to the lowest, then by name |
+| Events | ⚠️, name, public name, priority, start, end (the hour alone for a recurring event), recurrence, next broadcast, anomaly (`empty event`, `fallback not local`: a fallback that calls on a stream) | from the highest priority to the lowest, then by name |
 | Sequences | ⚠️, name, public name, anomaly (`empty sequence`) | by name |
 | Banks | ⚠️, name, public name, mode, « do not repeat », first directory | by name |
 | Sounds | ⚠️, artist, title, type, state, duration, location | by artist, then by title |

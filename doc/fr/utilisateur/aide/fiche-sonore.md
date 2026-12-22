@@ -7,7 +7,7 @@ Les numéros renvoient à l'image ; **Aide → Aide contextuelle**, ou <kbd>F1</
 
 1. **Emplacement**<!-- location --> : le fichier, ou l'adresse du stream, qui ne se modifie pas ici.
 2. **Dossier…**<!-- open_folder --> : ouvre le dossier du fichier dans le navigateur de fichiers du poste.
-3. **État**<!-- state --> : `actif` ou `désactivé` ; un sonore `expiré`, `erroné` ou `supprimé` peut revenir à `actif`.
+3. **État**<!-- state --> : `actif` ou `désactivé` ; un sonore `expiré`, `erroné`, `non supporté` ou `introuvable` peut revenir à `actif`.
 4. **Stream**<!-- stream_group --> : l'adresse directe ou un feed, l'événement de secours, et **Tester le flux**.
 5. **Métadonnées**<!-- metadata_group --> : artiste, titre et autres tags ; un champ modifié est noté saisi à la main, et les tags ne l'écrasent plus.
 6. **Diffusion**<!-- broadcast_group --> : masquage de l'artiste et du titre, période de diffusion et maximum de lectures.

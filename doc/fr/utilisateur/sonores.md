@@ -120,7 +120,7 @@ La fiche d'un sonore s'ouvre dans un onglet nommé « Sonore : » suivi de son t
 
 ## Pré-écoute
 
-La **fenêtre de pré-écoute** fait écouter un sonore, ou l'antenne, sur le casque de la régie, **jamais sur l'antenne**. Le bouton **Pré-écoute…** d'une fiche de sonore, ou **Affichage → Pré-écoute…**, l'ouvre. Le **clic droit** sur la ligne d'un sonore propose aussi **Pré-écoute…**, en tête du menu : dans l'airplay de l'onglet Antenne, la liste des sonores, les éléments d'une séquence ou d'un événement, et les sonores d'une banque. Il pré-écoute le sonore de la ligne cliquée, même au milieu d'une sélection ; une ligne qui ne désigne pas de sonore enregistré (une banque, un fichier déposé pas encore enregistré, un sonore supprimé depuis son passage) ne le propose pas. Un clic sur le [VU-mètre de l'onglet Antenne](prise-en-main.md#vu-mètre-de-lantenne) y charge l'antenne ; **Diffusion → Pré-écoute de l'antenne** la charge et la lance aussitôt.
+La **fenêtre de pré-écoute** fait écouter un sonore, ou l'antenne, sur le casque de la régie, **jamais sur l'antenne**. Le bouton **Pré-écoute…** d'une fiche de sonore, ou **Affichage → Pré-écoute…**, l'ouvre. Le **clic droit** sur la ligne d'un sonore propose aussi **Pré-écoute…**, en tête du menu : dans l'airplay de l'onglet Antenne, la liste des sonores, les éléments d'une séquence ou d'un événement, et les sonores d'une banque. Il pré-écoute le sonore de la ligne cliquée, même au milieu d'une sélection ; une ligne qui ne désigne pas de sonore enregistré (une banque, un fichier déposé pas encore enregistré, un sonore supprimé depuis son passage) ne le propose pas. Un clic sur le [VU-mètre de l'onglet Antenne](prise-en-main.md#vu-mètre-de-lantenne) ouvre à sa place le **moniteur de l'antenne** et l'écoute aussitôt, comme **Diffusion → Moniteur de l'antenne**.
 
 Si la carte son de la pré-écoute est **Sortie factice**, dans les [préférences](prise-en-main.md#préférences), page **Audio**, la pré-écoute est désactivée : ses boutons et ses entrées de menu sont grisés, et leur infobulle le rappelle.
 
@@ -211,7 +211,7 @@ Alimenter une banque se limite à déposer des fichiers dans l'un de ses répert
 - **Fichier déjà connu** : il n'est jamais enregistré deux fois, même trouvé par plusieurs banques ; il rejoint chaque banque dont il n'est pas encore membre.
 - **Sonore retiré à la main** : tant que son fichier reste dans l'un des répertoires de la banque, l'indexation suivante l'y **remet**. Pour l'en retirer durablement, déplacer le fichier hors de ses répertoires.
 - **Durées de la banque** : un nouveau fichier n'entre dans la banque que s'il respecte sa durée minimale et sa durée maximale ; sinon, l'indexation n'en dit rien. Chaque indexation retire de la banque les sonores qui en sortent, même ajoutés à la main. Le sonore reste en base, dans ses autres banques et listes.
-- **Fichier déplacé** : à son nouvel emplacement, c'est un nouveau sonore ; l'ancien passe `supprimé`.
+- **Fichier déplacé** : à son nouvel emplacement, c'est un nouveau sonore ; l'ancien passe `introuvable`.
 
 ## Indexation depuis l'interface
 
@@ -222,7 +222,7 @@ L'**indexation** enregistre les fichiers déposés dans les répertoires des ban
 
 Pour ne vérifier que quelques sonores en entier, sans tout auditer, le clic droit dans les listes Sonores ou Banques propose **Demander un audit complet** : la prochaine indexation, même rapide, s'en charge ([Agir sur plusieurs sonores ou banques](listes.md#agir-sur-plusieurs-sonores-ou-banques)).
 
-L'indexation tourne dans sa propre fenêtre, qui montre ligne par ligne chaque sonore vérifié, les anomalies, puis le bilan : « Indexation rapide terminée : 2 nouveaux sonores, 0 rattachement, 0 retrait ; 2 sonores vérifiés ; 0 erroné, 0 non supporté, 0 supprimé, 0 rétabli, 2 sortis d'aperçu. ». L'interface reste utilisable, et peut même être fermée. Une indexation rapide et un audit complet peuvent tourner en même temps, mais pas deux du même genre : l'entrée du menu reste grisée tant que la sienne tourne. Un sonore dont la vérification plante ou dure plus de 10 minutes est signalé en **incident** dans la fenêtre, laissé tel quel, et l'indexation passe au suivant. Fermer sa fenêtre pendant l'indexation propose de l'arrêter après le fichier en cours : le travail fait est gardé. À la fin, **Affichage → Rafraîchir les onglets** (<kbd>F5</kbd>) montre ses changements.
+L'indexation tourne dans sa propre fenêtre, qui montre ligne par ligne chaque sonore vérifié, les anomalies, puis le bilan : « Indexation rapide terminée : 2 nouveaux sonores, 0 rattachement, 0 retrait ; 2 sonores vérifiés ; 0 erroné, 0 non supporté, 0 supprimé, 0 rétabli, 2 sortis d'aperçu. ». L'interface reste utilisable, et peut même être fermée. Une indexation rapide et un audit complet peuvent tourner en même temps, mais pas deux du même genre : l'entrée du menu reste grisée tant que la sienne tourne. Un sonore dont la vérification plante ou dure plus de 10 minutes est signalé en **incident** dans la fenêtre, laissé tel quel, et l'indexation passe au suivant. Fermer sa fenêtre pendant l'indexation propose de l'arrêter après le fichier en cours : le travail fait est gardé. À la fin, <kbd>F5</kbd> relit les onglets et montre ses changements.
 
 ### Statut des indexations
 
@@ -232,7 +232,7 @@ L'indexation tourne dans sa propre fenêtre, qui montre ligne par ligne chaque s
 | --- | --- |
 | Répertoires à scanner | Les répertoires des banques que l'indexation n'a pas encore parcourus depuis son dernier démarrage. Un répertoire qui alimente plusieurs banques compte une fois. |
 | Répertoires scannés | Ceux qu'elle a parcourus jusqu'au bout depuis son dernier démarrage. |
-| Sonores détectés | Tous les sonores fichiers qui ne sont pas supprimés. |
+| Sonores détectés | Tous les sonores fichiers qui ne sont pas introuvables. |
 | Sonores à l'indexation sommaire | Ceux qui ont été vérifiés (type et décodage), sans audit complet. |
 | Sonores à l'indexation complète | Ceux qui ont eu un audit complet, silences mesurés. |
 
@@ -246,7 +246,7 @@ Un **feed** est une adresse de flux réutilisable, souvent en ligne par intermit
 - **Mémoire tampon**, de 2 à 10 secondes, 2 par défaut : le stream attend qu'elle soit pleine pour jouer. Courte, il démarre vite, mais elle risque d'être insuffisante si le réseau est irrégulier, et le flux coupe ; longue, il tient mieux, mais met plus de temps à démarrer, et à redémarrer après une coupure. Elle vaut au prochain démarrage des streams du feed. Pour prendre l'antenne sans blanc, le stream se charge, muet, 30 secondes avant son heure : sa mémoire tampon est déjà pleine quand il commence. Seuls le premier démarrage de la diffusion et la reprise après une coupure attendent qu'elle se remplisse. À l'antenne, l'onglet Antenne montre son remplissage sous l'adresse du stream.
 - **Authentification** : pour un flux privé, **Compte et mot de passe**, ou **En-tête HTTP à jeton**, le nom de l'en-tête (Authorization par défaut) et sa valeur, comme `Bearer` suivi du jeton. Le secret est enregistré chiffré ; laissé vide, marqué « inchangé », il garde celui enregistré. L'œil à côté le révèle : si le service de diffusion est installé, une fenêtre explique d'abord qu'il faut taper le mot de passe de sa session, celui qui ouvre le poste, pas celui du flux. La diffusion et la pré-écoute s'authentifient ainsi.
 - **Adresses de secours** : d'autres adresses du même flux, essayées dans l'ordre quand l'adresse du feed ne donne aucun son, par exemple un relais. **+** en ajoute une, **−** retire celle choisie, les flèches changent l'ordre, et un double-clic change une adresse. La diffusion reste sur la première qui donne du son, et le journal note chaque adresse laissée ; la pré-écoute dit l'adresse de secours qu'elle joue.
-- **Pré-écoute…** : ouvre la [pré-écoute](#pré-écoute) sur le flux tel que la fiche le règle, même pas encore enregistré, avec sa mémoire tampon : sa jauge montre si elle se remplit, et une connexion ratée dit pourquoi. Elle remplace **Tester le flux**.
+- **Pré-écoute…** : ouvre la [pré-écoute](#pré-écoute) sur le flux tel que la fiche le règle, même pas encore enregistré, avec sa mémoire tampon : sa jauge montre si elle se remplit, et une connexion ratée dit pourquoi.
 - **Streams qui le suivent** : un double-clic ouvre leur fiche.
 - **Clic droit sur un feed**, dans la liste : **Pré-écoute…** de son stream, et la coupure de l'antenne par lui ([Interrompre l'antenne](antenne.md#interrompre-lantenne)).
 - **❌ Supprimer…** : un feed qu'un stream suit ne se supprime pas ; la fiche nomme ces streams, qui doivent d'abord choisir une autre adresse.

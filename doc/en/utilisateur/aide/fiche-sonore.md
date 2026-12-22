@@ -7,7 +7,7 @@ The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>
 
 1. **Location**<!-- location -->: the file, or the address of the stream, which is not changed here.
 2. **Folder…**<!-- open_folder -->: opens the folder of the file in the file browser of the workstation.
-3. **State**<!-- state -->: `active` or `disabled`; an `expired`, `erroneous` or `deleted` sound can go back to `active`.
+3. **State**<!-- state -->: `active` or `disabled`; an `expired`, `corrupt`, `unsupported` or `missing` sound can go back to `active`.
 4. **Stream**<!-- stream_group -->: the direct address or a feed, the fallback event, and **Test the stream**.
 5. **Metadata**<!-- metadata_group -->: artist, title and other tags; a changed field is noted as entered by hand, and the tags no longer overwrite it.
 6. **Broadcast**<!-- broadcast_group -->: hiding of the artist and title, broadcast period and maximum of plays.

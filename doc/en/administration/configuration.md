@@ -214,7 +214,7 @@ The [help of the tab](../utilisateur/aide/api.md) describes each of its elements
 - **➕ New account…** asks for a name, a password, its confirmation and a role.
 	The name is typed in the address of the intranet, `https://name@address`: letters without accents, digits, dot, hyphen and underscore.
 	The password has at least 12 characters.
-- **Role**: `consult` gives the intranet and the API read-only; `API actions` gives the same, and the actions the API will offer.
+- **Role**: `consult` gives the intranet and the API read-only; `API actions` gives the same, and the actions of the plugins, such as the buttons of the [cartwall](../../../plugins/cartwall/doc/cartouchier.en.md).
 - **Change the password…**, **Disable** (then **Enable**) and **❌ Delete…** act on the chosen account.
 	A disabled or deleted account no longer connects.
 - There is no password recovery: a forgotten password is changed here.

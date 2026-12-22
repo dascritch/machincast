@@ -6,7 +6,7 @@ Ce document décrit l'installation de MachinCast sur un poste de diffusion, sa v
 
 Le script `install.sh` fait tout le travail. La section [Installer à la main](#installer-à-la-main) détaille chacune de ses étapes, pour qui veut les faire soi-même ou comprendre ce qu'il fait.
 
-> **État du projet** : MachinCast 0.9.1 est sa deuxième version publiée, avant la 1.0 ([RELEASE.md](RELEASE.fr.md)). L'indexation vérifie les sonores, `Machin player` diffuse la grille, depuis un terminal ou comme service, et l'interface graphique (`Machin interface`) la programme et la suit. Ce qui manque encore est dans les [tickets ouverts](https://github.com/dascritch/machincast/issues).
+> **État du projet** : MachinCast 0.9.4 est la dernière version, avant la 1.0 ([RELEASE.md](RELEASE.fr.md)). L'indexation vérifie les sonores, `Machin player` diffuse la grille, depuis un terminal ou comme service, et l'interface graphique (`Machin interface`) la programme et la suit. Ce qui manque encore est dans les [tickets ouverts](https://github.com/dascritch/machincast/issues).
 
 ## Sommaire
 
@@ -174,7 +174,7 @@ LANGUAGE=en Machin interface      # interface en anglais, sur un poste en franç
 LANGUAGE=fr Machin indexer        # messages en français, sur un poste en anglais
 ```
 
-Le service de diffusion parle la langue du système (`localectl status`, `sudo localectl set-locale LANG=fr_FR.UTF-8`). Le log de la base, lui, est écrit en anglais et traduit à l'affichage : l'écran des incidents le montre dans la langue de l'interface, quelle que soit celle du service.
+Le service de diffusion et le serveur intranet parlent la langue du système (`localectl status`, `sudo localectl set-locale LANG=fr_FR.UTF-8`), sauf si `service.language` en impose une ([langue des services](doc/fr/administration/configuration.md#langue-des-services), [#855](https://github.com/dascritch/machincast/issues/855)). Le log de la base, lui, est écrit en anglais et traduit à l'affichage : l'écran des incidents le montre dans la langue de l'interface, quelle que soit celle du service.
 
 ## Préparer le poste d'antenne
 

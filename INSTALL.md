@@ -6,7 +6,7 @@ This document describes how to install MachinCast on a playout machine, check it
 
 The `install.sh` script does all the work. The [Installing by hand](#installing-by-hand) section details each of its steps, for those who want to do them themselves or understand what it does.
 
-> **Project status**: MachinCast 0.9.1 is its second published version, ahead of 1.0 ([RELEASE.md](RELEASE.md)). The indexing checks the sounds, `Machin player` broadcasts the schedule, from a terminal or as a service, and the graphical interface (`Machin interface`) programs it and follows it. What is still missing is in the [open tickets](https://github.com/dascritch/machincast/issues).
+> **Project status**: MachinCast 0.9.4 is the latest version, ahead of 1.0 ([RELEASE.md](RELEASE.md)). The indexing checks the sounds, `Machin player` broadcasts the schedule, from a terminal or as a service, and the graphical interface (`Machin interface`) programs it and follows it. What is still missing is in the [open tickets](https://github.com/dascritch/machincast/issues).
 
 ## Contents
 
@@ -174,7 +174,7 @@ LANGUAGE=en Machin interface      # interface in English, on a French machine
 LANGUAGE=fr Machin indexer        # messages in French, on an English machine
 ```
 
-The playout service speaks the language of the system (`localectl status`, `sudo localectl set-locale LANG=en_GB.UTF-8`). The database log is written in English and translated when shown: the incidents screen shows it in the language of the interface, whatever the language of the service.
+The playout service and the intranet server speak the language of the system (`localectl status`, `sudo localectl set-locale LANG=en_GB.UTF-8`), unless `service.language` imposes one ([language of the services](doc/en/administration/configuration.md#language-of-the-services), [#855](https://github.com/dascritch/machincast/issues/855)). The database log is written in English and translated when shown: the incidents screen shows it in the language of the interface, whatever the language of the service.
 
 ## Preparing the on-air machine
 

@@ -43,7 +43,7 @@
 Sur une installation neuve, l'assistant de prise en main, **Machin prepare**, s'ouvre à la fin de l'installation : une application à part, qui demande la langue, le nom de la radio et le cas d'usage, crée les banques et le fil musical du cas choisi, et propose les plugins et les cartes son.
 Elle est décrite dans la [prise en main d'une installation](../administration/commandes.md#prise-en-main-dune-installation--machin-prepare), qui dit aussi comment reprendre une installation sauvegardée.
 
-L'interface ne propose plus de fenêtre au lancement. Si aucun fil musical n'existe, elle en recrée un, permanent et vide, et le dit dans la barre d'état.
+Au lancement de l'interface, si aucun fil musical n'existe, elle en crée un, permanent et vide, et le dit dans la barre d'état.
 Elle en recrée aussi un après la suppression ou l'enregistrement d'un événement, s'il n'en reste aucun.
 
 ## Écrans vides
@@ -123,7 +123,7 @@ Le VU-mètre écoute le périphérique de l'antenne, quel que soit le programme 
 ![L'onglet Airplay : le réglage des dernières heures et le bouton d'export en haut, puis les passages, du plus récent au plus ancien](../captures/onglet-airplay.png)
 
 - **Dernières heures**, en haut : combien d'heures remonter, 12 par défaut, jusqu'à un mois. Le réglage est retenu pour les prochaines ouvertures.
-- **Aujourd'hui**, à gauche des dernières heures : coché au départ. Décoché, il remplace les dernières heures par deux moments du passé, **Du** et **Au**, pour retrouver et exporter ce qui est passé à l'antenne, par exemple pour justifier d'une diffusion. Le début ne remonte pas plus loin que la durée de conservation de l'airplay (**Préférences**, **Péremption**), la fin va du début à maintenant. Le début et la fin de chaque passage s'affichent alors avec leur date et leur heure : `2026-10-16 18:00:00`.
+- **Aujourd'hui**, à gauche des dernières heures : coché au départ. Décoché, il remplace les dernières heures par deux moments du passé, **Du** et **Au**, pour retrouver et exporter ce qui est passé à l'antenne, par exemple pour justifier d'une diffusion. Le début ne remonte pas plus loin que la durée de péremption ([Préférences](#préférences), page **Base**), la fin va du début à maintenant. Le début et la fin de chaque passage s'affichent alors avec leur date et leur heure : `2026-10-16 18:00:00`.
 - **La table** a les mêmes colonnes que l'airplay de l'onglet Antenne, et s'utilise de même : double-clic vers les fiches, clic droit pour la [pré-écoute](sonores.md#pré-écoute). Elle se met à jour à chaque nouveau sonore à l'antenne.
 - **Filtrer…**, en haut : ne garde que les passages dont une colonne contient le texte tapé, sans tenir compte des majuscules ni des accents : « cafe » trouve « Café à minuit ». Le compte, à côté, dit combien de passages sont montrés, sur combien. La croix du champ le vide.
 - **Trier** : un clic sur le titre d'une colonne trie la table selon elle, un second clic inverse l'ordre. Le début et la fin se trient dans l'ordre du temps, même d'un jour à l'autre, la durée dans l'ordre des durées, le passage en cours avant les autres. À l'ouverture, la table va du plus récent au plus ancien.
@@ -160,7 +160,7 @@ Ces fenêtres s'ouvrent à la taille de la fenêtre principale, moins 60 points 
 
 ## Menus
 
-Une fonction pas encore écrite a déjà son entrée, grisée : son infobulle donne le ticket qui l'apportera.
+Une fonction pas encore écrite a déjà son entrée, grisée.
 
 | Menu | Entrée | Rôle |
 | --- | --- | --- |

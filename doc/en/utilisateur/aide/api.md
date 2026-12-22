@@ -7,7 +7,7 @@ The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>
 
 1. **Accounts**<!-- users -->: each account, its role, its state, `active` or `disabled`, and its creation date; the actions that follow act on the chosen account.
 2. **➕ New user…**<!-- new_user -->: asks for a name, a password of at least 12 characters, its confirmation and a role; the name only takes letters without accents, digits, dot, hyphen and underscore.
-3. **Role**<!-- role -->: `consult` gives the intranet and the API in reading; `API actions` the same, and the actions to come; the change applies at once.
+3. **Role**<!-- role -->: `consult` gives the intranet and the API in reading; `API actions` the same, and pressing the buttons of the [cartwall](../../../../plugins/cartwall/doc/cartouchier.en.md); the change applies at once.
 4. **Change the password…**<!-- change_password -->: a new password, confirmed; the old one is not asked, and there is no other recovery.
 5. **Disable**<!-- disable -->: the account no longer connects; the button becomes **Enable**.
 6. **❌ Delete…**<!-- delete -->: deletes the account, after confirmation; its sessions end.

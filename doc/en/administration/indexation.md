@@ -91,14 +91,14 @@ A few defects escape the check: altered bytes in a WAV, which has neither checks
 | `expired` | Maximum of plays reached, or broadcast period over: set by `Machin player` ([#18](https://github.com/dascritch/machincast/issues/18)). | no | Through the interface only. |
 | `corrupt` | File `damaged` or `unreadable`. | no | Automatically, when the indexer finds the file healthy again: it becomes `active` again. |
 | `unsupported` | File whose type is not sound ([#121](https://github.com/dascritch/machincast/issues/121)). | no | Automatically, when the file is replaced by real sound: the next indexing decodes it, and it becomes `active` again. The interface can also move it to `active` or `disabled`. |
-| `missing` | File `not found`. | no | Through the interface only. A moved file is indexed again as a new sound. |
+| `missing` | File `not found`. | no | Automatically, when the indexer finds the file healthy again at its location: it goes back to `active` ([#563](https://github.com/dascritch/machincast/issues/563)). The interface can also set it `active` or `disabled`. A moved file is indexed again as a new sound. |
 
 The indexer only changes the state of a sound in `preview`, `active`, `corrupt` or `unsupported`:
 
 | State before | File `healthy` | File `damaged` or `unreadable` | File `unsupported` | File `not found` |
 | --- | --- | --- | --- | --- |
-| `preview`, `active`, `corrupt`, `unsupported` | `active` | `corrupt` | `unsupported` | `missing` |
-| `disabled`, `expired`, `missing` | unchanged | unchanged, anomaly reported | unchanged, anomaly reported | unchanged, anomaly reported |
+| `preview`, `active`, `corrupt`, `unsupported`, `missing` | `active` | `corrupt` | `unsupported` | `missing` |
+| `disabled`, `expired` | unchanged | unchanged, anomaly reported | unchanged, anomaly reported | unchanged, anomaly reported |
 
 The report counts separately the sounds moved to `unsupported`, and counts among the reinstated ones those that become `active` again.
 
@@ -177,7 +177,7 @@ The report then ends with the number of incidents (`; 1 incident`). A sound in i
 Then the report, on the standard output:
 
 ```text
-2026-10-15T08:15:00+02:00 quick indexing: 3 new sounds, 1 attachment, 0 removals; 3 sounds checked; 1 corrupt, 0 unsupported, 1 missing, 0 reinstated, 3 out of preview
+2026-10-15T08:15:00+02:00 quick indexing: 3 new sounds, 1 attachment, 0 removals; 3 sounds checked; 1 corrupt, 0 unsupported, 1 deleted, 0 restored, 3 out of preview
 ```
 
 The new sounds are the files recorded for the first time; the attachments, the sounds already known added to a bank they were not a member of; the removals, the sounds already members of a bank, removed because they are outside its durations ([Feeding a bank](#feeding-a-bank)). The sounds checked are those that were decoded; the other numbers count the changes of state.

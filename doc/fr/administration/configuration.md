@@ -26,7 +26,7 @@ Les chemins relatifs du fichier (sorties CSV, HTML et .pls) se comprennent depui
 
 MachinCast ne fait que **lire** les fichiers sonores ([#96](https://github.com/dascritch/machincast/issues/96)). Aucun de ses programmes ne les supprime, ne les renomme, ne les déplace, ne les remplace ni n'y écrit, quoi qu'il arrive à leur entrée dans la base :
 
-- un sonore passé à l'état `supprimé`, `désactivé`, `expiré` ou `erroné` garde son fichier tel quel ;
+- un sonore passé à l'état `introuvable`, `désactivé`, `expiré` ou `erroné` garde son fichier tel quel ;
 - un sonore dont l'emplacement, l'artiste ou le titre change garde son fichier tel quel ;
 - un sonore supprimé de la base, depuis [sa fiche](../utilisateur/listes.md#supprimer-un-élément), garde son fichier : s'il est encore dans le répertoire d'une banque, la prochaine indexation l'enregistre de nouveau, comme un nouveau sonore à l'état `aperçu`, puis `actif` une fois vérifié.
 
@@ -214,7 +214,7 @@ L'[aide de l'onglet](../utilisateur/aide/api.md) décrit chacun de ses élément
 - **➕ Nouveau compte…** demande un nom, un mot de passe, sa confirmation et un rôle.
 	Le nom se tape dans l'adresse de l'intranet, `https://nom@adresse` : lettres sans accent, chiffres, point, tiret et souligné.
 	Le mot de passe a au moins 12 caractères.
-- **Rôle** : `consulter` donne l'intranet et l'API en lecture ; `actions API` donne la même chose, et les actions que l'API proposera.
+- **Rôle** : `consulter` donne l'intranet et l'API en lecture ; `actions API` donne la même chose, et les actions des plugins, comme les boutons du [cartouchier](../../../plugins/cartwall/doc/cartouchier.md).
 - **Changer le mot de passe…**, **Désactiver** (puis **Réactiver**) et **❌ Supprimer…** agissent sur le compte choisi.
 	Un compte désactivé ou supprimé ne se connecte plus.
 - Il n'y a pas de récupération de mot de passe : un mot de passe oublié se change ici.

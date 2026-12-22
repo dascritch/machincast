@@ -110,6 +110,7 @@ L'obligation de connectivité d'une clé de licence ou d'un service SaaS n'est a
 | Interface externe | Sens | Canal | Remarque |
 | --- | --- | --- | --- |
 | Carte son de l'antenne | sortie | PipeWire (préféré) ou ALSA, par GStreamer | Réservée au service de diffusion quand il est installé. |
+| Entrées audio de l'antenne | entrée | PipeWire (préféré) ou ALSA | Un studio, par exemple, passé à l'antenne comme un stream ([#622](https://github.com/dascritch/machincast/issues/622)) ; réservées au service, comme la carte de l'antenne. |
 | Carte son de pré-écoute | sortie | PipeWire (préféré) ou PulseAudio de la session | Pré-écoute d'un sonore, et monitoring de l'antenne. |
 | Fichiers sonores | entrée | système de fichiers, lecture seule | Hors des répertoires personnels pour le service. |
 | Streams | entrée | HTTP(S), par GStreamer | Seul besoin de réseau pendant la diffusion. |
@@ -412,7 +413,7 @@ Raccourcis clavier pour les onglets et les actions courantes, icônes monochrome
 
 ### 9.1 Ce que n'est pas MachinCast
 
-**MachinCast n'est pas un cartouchier.** Il fournit en continu un flux musical qui ne doit pas s'arrêter, afin de garantir une source de secours en cas d'incident antenne.
+**MachinCast n'est pas un cartouchier.** Il fournit en continu un flux musical qui ne doit pas s'arrêter, afin de garantir une source de secours en cas d'incident antenne. Le plugin [Cartouchier](../../plugins/cartwall/doc/cartouchier.md) donne des boutons qui agissent sur cette continuité, sauter, insérer, couper ; il ne joue pas un son à la demande par-dessus elle.
 
 **MachinCast n'est pas un serveur d'espace publicitaire à la demande.** Pour exactement les mêmes raisons.
 
@@ -420,11 +421,11 @@ Raccourcis clavier pour les onglets et les actions courantes, icônes monochrome
 
 **MachinCast n'est pas un outil de montage ou de DJing.** Audacity et Mixxx, par exemple, font très bien ce travail.
 
-**MachinCast ne fait pas serveur de stream.** Il est idéalement isolé d'internet, afin de garantir la maîtrise d'antenne (en France, les radios conventionnées pour une diffusion hertzienne sont des OIV, opérateurs d'importance vitale).
+**MachinCast ne fait pas serveur de stream.** Le plugin [Diffusion en stream](../../plugins/streaming/doc/stream.md) envoie l'antenne à des relais Icecast, qui servent les auditeurs ; personne ne se connecte au poste. Il est idéalement isolé d'internet, afin de garantir la maîtrise d'antenne (en France, les radios conventionnées pour une diffusion hertzienne sont des OIV, opérateurs d'importance vitale).
 
-**MachinCast n'est pas pilotable à distance**, justement pour des raisons de sécurité par conception. Il n'est pilotable que sur l'ordinateur où il a été installé, afin de réduire le nombre d'intervenants et le modèle de menaces. Seule l'antenne se consulte du réseau de la radio, en lecture seule, par l'API (GET seulement) et l'intranet du plugin « API », éteints par défaut ([spec § 13](spec.md#13-intranet-et-api)). Nous réservons cette possibilité pour un plug-in à venir.
+**MachinCast n'est pas pilotable à distance par défaut**, justement pour des raisons de sécurité par conception. Il se programme et se règle sur l'ordinateur où il a été installé, afin de réduire le nombre d'intervenants et le modèle de menaces. L'intranet et l'API, éteints par défaut, se consultent en lecture seule depuis le réseau de la radio ([spec § 13](spec.md#13-intranet-et-api)). Un plugin peut y ajouter des actions : les boutons du [Cartouchier](../../plugins/cartwall/doc/cartouchier.md) agissent sur l'antenne, pour les seuls comptes « actions API », et chaque action est consignée avec son compte.
 
-**MachinCast n'accepte pas de source audio analogique en entrée.** Le travail de mixage est celui d'une table de mixage, sur laquelle MachinCast occupe une entrée. Nous réservons la possibilité pour un plug-in à venir, mais cela fera perdre la facilité de se retourner vers un flux de secours en cas d'incident antenne.
+**MachinCast n'est pas une table de mixage.** Le travail de mixage est celui d'une console, sur laquelle MachinCast occupe une entrée. Il sait passer à l'antenne une entrée de carte son, un studio par exemple, comme un stream, avec son événement de secours ([#622](https://github.com/dascritch/machincast/issues/622), [#623](https://github.com/dascritch/machincast/issues/623)) ; il ne la mélange pas à un autre sonore.
 
 **MachinCast n'est pas un fonds documentaire**, une discothèque et n'est pas prévu pour ingérer plus de 30 000 extraits sonores. Nous le faisons à titre de tests de montée en charge, afin de travailler sur les performances du service.
 
@@ -436,17 +437,17 @@ Les alternatives écartées et leurs raisons sont celles que le code et les tick
 
 | Décision | Raison | Alternative écartée | Conséquence |
 | --- | --- | --- | --- |
-| Interface native Qt, sur le poste | Aucune surface réseau ; intégration au bureau. | Une interface web, qui demande un serveur et un port. | Pas de pilotage à distance ; il viendra par un plug-in s'il vient. |
+| Interface native Qt, sur le poste | Aucune surface réseau ; intégration au bureau. | Une interface web, qui demande un serveur et un port. | La programmation se fait sur le poste ; l'intranet, éteint par défaut, ne fait que montrer l'antenne et le calendrier, sauf plugin. |
 | PostgreSQL par socket Unix, authentification peer | Rôles et droits par binaire, intégrité, pas de mot de passe à gérer. | MySQL/MariaDB sont trop instables et reconstruisent une logique filesystem redondants. | Un service de plus sur le poste ; PostgreSQL 16 au moins. |
 | Un binaire par métier | Un plantage de l'interface ou de l'indexation n'arrête pas l'antenne ; chacun a ses droits. | Un seul programme. | Les binaires ne se parlent que par la base et la socket d'état. |
 | La playlist n'existe pas en base | La grille reste la seule source ; un redémarrage retrouve sa place d'après l'airplay. | Une file d'attente enregistrée. | Le lecteur recalcule ; l'interface affiche une prévision, pas un engagement. |
 | GStreamer pour l'audio et le mixage | Décodage de tous les formats, fondus, streams. | un moteur audio ad-hoc. | Dépendance aux versions de la distribution : GStreamer 1.28 vérifié. |
 | PipeWire pour le transport audio | Monitoring par redirection directe du flux produit. | PulseAudio seul. | Dépendance aux versions de la distribution. |
 | Service sous son propre compte, avec son PipeWire ([#381](https://github.com/dascritch/machincast/issues/381)) | L'antenne démarre sans session ouverte ; la carte de l'antenne est à l'abri des autres applications. | Un service de la session de l'utilisateur. | Le poste est dédié ; les sonores vivent hors des répertoires personnels. |
-| Environnement Python isolé, jamais les paquets du système ([#51](https://github.com/dascritch/machincast/issues/51)) | Suivre les bibliothèques sans dépendre de la distribution, pouvoir monter ou figer leur version. | Les paquets apt de Python. | L'installation demande le réseau ; versions à figer à la release ([§ 11.4](#114-mise-à-jour-des-bibliothèques-externes)). |
+| Environnement Python isolé, jamais les paquets du système ([#51](https://github.com/dascritch/machincast/issues/51)) | Suivre les bibliothèques sans dépendre de la distribution, pouvoir monter ou figer leur version. | Les paquets apt de Python. | L'installation demande le réseau ; versions figées à chaque release ([§ 11.4](#114-mise-à-jour-des-bibliothèques-externes)). |
 | Pas de conformation des sonores | Immuabilité ; pas de copie de la discothèque. Économie d'espace disque utilisé. | Convertir chaque fichier à l'ingestion. | Les fichiers mal formés se découvrent à l'indexation ([§ 11.5](#115-immuabilité-des-sonores-non-réplication-des-fichiers-sources)). |
 | Secrets des plugins chiffrés par pgcrypto, la clé dans `machincast.toml` ([#123](https://github.com/dascritch/machincast/issues/123)) | Ni secret en clair en base, ni dans le fichier après l'installation ; une sauvegarde de la base seule ne les donne pas ; un déploiement par Ansible les pose dans le fichier, que l'installation vide. | Un coffre à secrets externe (Vault), ou les secrets en clair dans `machincast.toml`. | La clé se garde avec la configuration ; perdue, les secrets se saisissent de nouveau. |
-| Une seule migration, tant que le projet est en alpha | Repartir d'un schéma lisible. | Garder l'historique des migrations. | Pas de retour arrière vers l'ancien découpage. |
+| Premières migrations fondues en une seule, puis ajoutées une à une ; jusqu'à la fin de l'alpha, une autre fusion reste possible, sur demande | Partir d'un schéma lisible, puis mettre à jour les postes installés sans perdre leurs données. | Garder l'historique des premières migrations. | Pas de retour arrière vers l'ancien découpage. |
 | Code et messages en anglais, traduits ; scénarios et documentation en français ([#368](https://github.com/dascritch/machincast/issues/368), [#360](https://github.com/dascritch/machincast/issues/360)) | Code transmissible ; métier décrit dans la langue de l'équipe. | Tout en français. | Un catalogue de traduction à tenir. |
 | Style sans `elif`, expression conditionnelle ni compréhension ([#340](https://github.com/dascritch/machincast/issues/340)) ; tabulations | Lisibilité pour un relecteur occasionnel ; accessibilité. | Le style idiomatique de Python. | Des boucles plus longues, vérifiées par les tests et réutilisables. |
 
@@ -496,9 +497,9 @@ Nous faisons en sorte de faire des relectures critiques et d'endurcir notre harn
 
 ### 11.4 Mise à jour des bibliothèques externes
 
-Nous recourons à des bibliothèques Python de PyPI en rolling release.
+Les versions exactes des bibliothèques Python de PyPI sont figées dans `constraints.txt`, que l'installation passe à pip ([#438](https://github.com/dascritch/machincast/issues/438)). Elles se mettent à jour à chaque release, dans un environnement neuf, avec la suite complète.
 
-Ce choix n'est destiné à exister que durant le développement. Les versions seront figées au moment de la release d'une version ([#438](https://github.com/dascritch/machincast/issues/438)).
+Entre deux releases, une faille corrigée en amont n'arrive donc sur les postes qu'à la version suivante de MachinCast.
 
 ### 11.5 Immuabilité des sonores, non réplication des fichiers sources
 
@@ -518,11 +519,11 @@ Le pilotage, la relecture et les fusions reposent sur un seul mainteneur.
 
 Effectivement, notre indice bus factor est de `1`. Le projet a été lancé sur une initiative personnelle. La documentation par public, les règles écrites, les scénarios en français et ce document visent à rendre le projet transmissible. La situation est provisoire le temps d'asseoir le projet, qui de toutes façons est en licence ouverte.
 
-### 11.8 Pas d'intégration continue
+### 11.8 Intégration continue partielle
 
-La suite de test complète n'est lancée qu'occasionnellement. Les vérifications se lancent à la main, par `bin/Machin dev-test`, ciblées par ticket ; la suite complète ne tourne que tous les dix tickets. Une régression peut donc atteindre `main`, comme en novembre 2026 ([#436](https://github.com/dascritch/machincast/pull/436)). 
+À chaque PR, GitHub Actions vérifie le style, les types, la documentation et le harnais, et, si la PR y touche, le décodage GStreamer et la suite de contrat de l'ordonnanceur ([tests-ci.yml](../../.github/workflows/tests-ci.yml), [metriques.yml](../../.github/workflows/metriques.yml)). La suite complète, qui coûte des minutes d'exécuteur, n'y tourne qu'à la main : pour un ticket, ses vérifications se lancent par `bin/Machin dev-test`, ciblées ; la suite complète tourne tous les dix tickets et à chaque release candidate. Une régression peut donc atteindre `preprod`.
 
-Nous sommes au début du projet et pas encore réellement en production, l'intégration continue viendra avec la branche `preprod`, à sa fusion vers `main`.
+Une release candidate passe une semaine en qualification, sur un poste réel, avant `main` ([Branches](regles/developpement.md#branches)).
 
 ### 11.9 Points de concentration du code
 
@@ -542,11 +543,11 @@ Un seul PC porte la diffusion, la base et les sonores. La panne matérielle n'es
 
 La politique et procédure de reprise sur un second poste est à l'appréciation de l'utilisateur, en fonction de son budget (double PC source pilotée en régie, double PC branchés sur une commutation audio à monitoring auto, [un détecteur d'absence de modulation](https://www.comequip.eu/produit/db8008-detecteur-dabsence-de-modulation-avec-secours-ip-mp3/) ou service de secours au niveau émetteur).
 
-### 11.12 Mon prise en main à distance
+### 11.12 Prise en main à distance
 
-La politique de surface d'accès minimal bloque l possibilité de pilotage du service depuis un autre poste sécurisé.
+La politique de surface d'accès minimale bloque la possibilité de pilotage du service depuis un autre poste sécurisé.
 
-Il est possible de prendre en main à distance l'interface graphique depuis un autre PC sur le même sous-réseau intranet, via SSH en X Fowarding. La commande serait `ssh -X <compte utilisateur du PC de diffusion>@<IP du pc de diffusion> Machin interface`. Par exemple : `ssh -X antenne@192.168.0.57 Machin interface` . Autre possibilité, mais bien moins conseillée, serait un remote-access via des services en ligne comme TeamViewer ou AnyDesk, mais cela agrandi fortement les risques d'attaques.
+Il est possible de prendre en main à distance l'interface graphique depuis un autre PC sur le même sous-réseau intranet, via SSH en X Forwarding. La commande serait `ssh -X <compte utilisateur du PC de diffusion>@<IP du pc de diffusion> Machin interface`. Par exemple : `ssh -X antenne@192.168.0.57 Machin interface` . Autre possibilité, mais bien moins conseillée, serait un remote-access via des services en ligne comme TeamViewer ou AnyDesk, mais cela agrandit fortement les risques d'attaques.
 
 ## 12. Glossaire
 

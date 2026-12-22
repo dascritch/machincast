@@ -43,7 +43,7 @@
 On a new installation, the first-steps assistant, **Machin prepare**, opens at the end of the installation: a separate application, which asks for the language, the name of the radio and the use case, creates the banks and the background programming of the chosen case, and offers the plugins and the sound cards.
 It is described in the [first steps of an installation](../administration/commandes.md#first-steps-of-an-installation-machin-prepare), which also says how to resume a saved installation.
 
-The interface no longer offers a window at launch. If no background programming exists, it creates one again, permanent and empty, and says so in the status bar.
+At the launch of the interface, if no background programming exists, it creates one, permanent and empty, and says so in the status bar.
 It also creates one again after the deletion or the saving of an event, if none is left.
 
 ## Empty screens
@@ -123,7 +123,7 @@ The VU meter listens to the on-air device, whatever program plays on it. When it
 ![The Airplay tab: the setting of the last hours and the export button at the top, then the plays, from the most recent to the oldest](../captures/onglet-airplay.png)
 
 - **Last hours**, at the top: how many hours to go back, 12 by default, up to a month. The setting is remembered for the next openings.
-- **Today**, left of the last hours: ticked at first. Unticked, it replaces the last hours with two moments of the past, **From** and **To**, to find and export what went on air, for instance to prove a broadcast. The start goes no further back than the retention period of the airplay (**Preferences**, **Retention**), the end goes from the start to now. The start and the end of each play are then shown with their date and time: `2026-10-16 18:00:00`.
+- **Today**, left of the last hours: ticked at first. Unticked, it replaces the last hours with two moments of the past, **From** and **To**, to find and export what went on air, for instance to prove a broadcast. The start goes no further back than the retention period ([Preferences](#preferences), **Database** page), the end goes from the start to now. The start and the end of each play are then shown with their date and time: `2026-10-16 18:00:00`.
 - **The table** has the same columns as the airplay of the On air tab, and works the same way: double-click to the cards, right-click for the [pre-listen](sonores.md#pre-listen). It is updated at each new sound on air.
 - **Filter…**, at the top: keeps only the plays where a column contains the typed text, regardless of case and accents: « coffee » finds « Midnight Coffee ». The count, beside it, says how many plays are shown, out of how many. The field's cross empties it.
 - **Sorting**: a click on a column title sorts the table by it, a second click reverses the order. The start and the end sort in time order, even from one day to the next, the duration in order of durations, the current play before the others. When opened, the table goes from the most recent to the oldest.
@@ -160,7 +160,7 @@ These windows open at the size of the main window, minus 60 points in width and 
 
 ## Menus
 
-A function not written yet already has its entry, greyed out: its tooltip gives the ticket that will bring it.
+A function not written yet already has its entry, greyed out.
 
 | Menu | Entry | Role |
 | --- | --- | --- |
