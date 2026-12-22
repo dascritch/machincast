@@ -1201,6 +1201,8 @@ Ils se lient à l'ABI interne de Qt, qui change à chaque correctif : ils ne ser
 À une autre version, ils empêcheraient l'interface de s'ouvrir : elle garde alors Fusion, le style de Qt, et le journal le dit (« Style de KDE non chargé : Qt 6.10.2 ici, 6.10.4 dans le système »).
 Les autres bureaux gardent Fusion ; `QT_STYLE_OVERRIDE=Fusion` le force sous KDE.
 **Survol** (`machincast.interface.row_hover`) : dans un tableau qui se choisit par lignes, le survol teinte la ligne entière, et non la seule cellule sous la souris ; Fusion n'en dessine aucun.
+**Titres des zones dépliables** (`machincast.interface.expandable`) : à gauche, dans la police des autres textes, dépliées comme repliées ; Breeze les centrerait, et grossirait celles qui sont repliées.
+Les autres encarts gardent le titre de leur style.
 
 **Conformation des textes** ([#108](https://github.com/dascritch/machincast/issues/108), `machincast.conformation.conform`) : les noms (interne et public) des événements, séquences, banques et feeds, l'artiste, le titre et les métadonnées musicales des sonores saisis dans une fiche sont conformés à l'enregistrement : tout espace Unicode (tabulation, retour à la ligne, espace insécable, espace fine…) devient une espace simple, les espaces de début et de fin sont retirées et jamais deux ne se suivent ; les caractères de contrôle, les sélecteurs de variante, les caractères spéciaux (U+FFF0 à U+FFFF), les caractères à usage privé, les caractères non attribués et les espaces sans largeur (U+200B, U+FEFF) sont supprimés.
 Rien d'autre n'est changé : accents, écritures non latines et emoji restent tels quels.

@@ -345,6 +345,7 @@ class SoundCard(Card):
 			(self.ui.has_fade_out_point, self.ui.fade_out_point),
 		)
 		for box, slider in controls:
+			slider.setLocale(display.NUMBERS)
 			slider.valueChanged.connect(self._modify)
 			slider.valueChanged.connect(self._refresh_timeline)
 			box.toggled.connect(slider.setEnabled)
@@ -355,6 +356,7 @@ class SoundCard(Card):
 				selector.addItem(text, option)
 			selector.currentIndexChanged.connect(self._modify)
 			selector.currentIndexChanged.connect(self._refresh_timeline)
+		self.ui.peak_limit.setLocale(display.NUMBERS)
 		self.ui.has_peak_limit.toggled.connect(self.ui.peak_limit.setEnabled)
 		self.ui.has_peak_limit.toggled.connect(self._modify)
 		self.ui.has_peak_limit.toggled.connect(self._refresh_timeline)

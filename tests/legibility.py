@@ -142,8 +142,6 @@ def _combo(widget: QWidget) -> Iterator[tuple[str, int, int]]:
 def _spin_box(widget: QWidget) -> Iterator[tuple[str, int, int]]:
 	assert isinstance(widget, QAbstractSpinBox)
 	yield widget.text(), widget.lineEdit().width(), _advance(widget, widget.text())
-	if (isinstance(widget, QDoubleSpinBox)) and (widget.locale().decimalPoint() != NUMBERS.decimalPoint()):
-		yield f"{widget.text()}, sans le séparateur décimal de la langue", 0, 1
 
 
 def _placeholder(widget: QWidget) -> Iterator[tuple[str, int, int]]:
@@ -213,9 +211,16 @@ def _too_wide(root: QWidget) -> Iterator[str]:
 			yield f"{area.objectName()} : défile en largeur, de {area.horizontalScrollBar().maximum()} pixels"
 
 
+def _foreign_numbers(root: QWidget) -> Iterator[str]:
+	"""Les nombres sans le séparateur décimal de la langue, même hors de ce qui se voit sans défiler."""
+	for field in root.findChildren(QDoubleSpinBox):
+		if field.locale().decimalPoint() != NUMBERS.decimalPoint():
+			yield f"{field.objectName()} : « {field.text()} », sans le séparateur décimal de la langue"
+
+
 def cut(root: QWidget) -> list[str]:
 	"""Les textes et les contrôles visibles de la fenêtre qui n'ont pas la place qu'ils demandent."""
-	found = list(_too_wide(root))
+	found = [*_too_wide(root), *_foreign_numbers(root)]
 	for widget in (root, *root.findChildren(QWidget)):
 		for text, given, needed in _measured(widget):
 			if (text != "") and (given < needed):

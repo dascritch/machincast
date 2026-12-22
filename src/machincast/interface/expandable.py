@@ -6,13 +6,17 @@ que la fiche cache ou montre dans l'encart, selon le sonore, n'est pas touché :
 retenir, facultative, apprend chaque dépliage ou repliage fait à la main, pour que d'autres fiches s'en souviennent
 (https://github.com/dascritch/machincast/issues/223) ; retain_in en donne une qui les garde dans les réglages des
 vues du compte (machincast.interface.columns), et retenus les y relit.
+
+Le titre reste à gauche, dans la police des autres textes, déplié comme replié : Breeze, le style de KDE, centre les titres
+des encarts, et grossit ceux des encarts sans cadre, donc repliés, sans réglage pour s'en passer. Sous un tel style, il se
+dessine ici (https://github.com/dascritch/machincast/issues/728).
 """
 
 from typing import Protocol
 
-from PySide6.QtCore import QEvent, QObject, Qt
-from PySide6.QtGui import QKeyEvent, QMouseEvent
-from PySide6.QtWidgets import QGroupBox, QVBoxLayout, QWidget
+from PySide6.QtCore import QEvent, QObject, QRect, Qt
+from PySide6.QtGui import QKeyEvent, QMouseEvent, QPainter, QPalette
+from PySide6.QtWidgets import QGroupBox, QStyle, QStyleOptionFocusRect, QStyleOptionGroupBox, QVBoxLayout, QWidget
 
 from machincast.i18n import _
 from machincast.interface import columns
@@ -24,6 +28,8 @@ TITLE = "titre_depliable"
 """Propriété de l'encart qui garde son titre, sans flèche."""
 TITLE_MARGIN = 6
 """Pixels sous le texte du titre où un clic compte encore pour le titre."""
+TITLE_LEFT = 8
+"""Pixels entre le bord de l'encart et son titre, sous un style qui le centrerait."""
 FREE_HEIGHT = 16777215
 """La hauteur maximale d'un widget de Qt (QWIDGETSIZE_MAX) : celle d'un encart déplié."""
 
@@ -111,8 +117,33 @@ def switch(group: QGroupBox) -> None:
 	display(group, expanded=is_collapsed(group))
 
 
+def _draw(group: QGroupBox) -> bool:
+	"""Dessine l'encart, son titre à gauche, si son style le placerait ailleurs ; False : le style le dessine."""
+	option = QStyleOptionGroupBox()
+	group.initStyleOption(option)
+	style, control = group.style(), QStyle.ComplexControl.CC_GroupBox
+	place = style.subControlRect(control, option, QStyle.SubControl.SC_GroupBoxLabel, group)
+	if place.left() <= TITLE_LEFT:
+		return False
+	size = group.fontMetrics().size(int(Qt.TextFlag.TextShowMnemonic), option.text)
+	title = QRect(TITLE_LEFT, place.top(), size.width(), place.height())
+	option.subControls = QStyle.SubControl.SC_GroupBoxFrame
+	with QPainter(group) as painter:
+		style.drawComplexControl(control, option, painter, group)
+		flags = int(Qt.AlignmentFlag.AlignVCenter | Qt.TextFlag.TextHideMnemonic)
+		style.drawItemText(
+			painter, title, flags, option.palette, group.isEnabled(), option.text, QPalette.ColorRole.WindowText
+		)
+		if group.hasFocus():
+			focus = QStyleOptionFocusRect()
+			focus.initFrom(group)
+			focus.rect = title
+			style.drawPrimitive(QStyle.PrimitiveElement.PE_FrameFocusRect, focus, painter, group)
+	return True
+
+
 class _Title(QObject):
-	"""Le clic sur le titre de l'encart, ou Espace et Entrée, le déplie ou le replie."""
+	"""Le clic sur le titre de l'encart, ou Espace et Entrée, le déplie ou le replie ; et le dessin de ce titre."""
 
 	def __init__(self, group: QGroupBox, retain: Retain | None) -> None:
 		super().__init__(group)
@@ -125,6 +156,8 @@ class _Title(QObject):
 			self.retain(self.group, expanded=not is_collapsed(self.group))
 
 	def eventFilter(self, _object: QObject, event: QEvent) -> bool:
+		if event.type() == QEvent.Type.Paint:
+			return _draw(self.group)
 		if event.type() == QEvent.Type.MouseButtonPress:
 			assert isinstance(event, QMouseEvent)
 			height = self.group.fontMetrics().height() + TITLE_MARGIN

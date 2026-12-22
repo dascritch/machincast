@@ -9,13 +9,25 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QEvent, QPoint, QPointF, qVersion
-from PySide6.QtGui import QCursor, QEnterEvent, QStandardItem, QStandardItemModel
-from PySide6.QtWidgets import QAbstractItemView, QApplication, QStyle, QStyleOptionViewItem, QTableView
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, qVersion
+from PySide6.QtGui import QCursor, QEnterEvent, QImage, QStandardItem, QStandardItemModel
+from PySide6.QtWidgets import (
+	QAbstractItemView,
+	QApplication,
+	QGroupBox,
+	QLabel,
+	QProxyStyle,
+	QStyle,
+	QStyleOptionComplex,
+	QStyleOptionViewItem,
+	QTableView,
+	QVBoxLayout,
+	QWidget,
+)
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
-from machincast.interface import desktop_style
+from machincast.interface import desktop_style, expandable
 from machincast.interface.columns import Columns
 from machincast.interface.default_screen import EventStripe
 
@@ -189,3 +201,70 @@ def only_cell(table: QTableView, column: int, row: int) -> None:
 @then("aucune cellule n'est survolée")
 def none_hovered(table: QTableView) -> None:
 	assert _hovered(table) == []
+
+
+# ─── Zones dépliables ──────────────────────────────────────
+
+
+class Centred(QProxyStyle):
+	"""Les titres des encarts où Breeze les place : au centre."""
+
+	def subControlRect(
+		self,
+		control: QStyle.ComplexControl,
+		option: QStyleOptionComplex,
+		sub_control: QStyle.SubControl,
+		widget: QWidget | None = None,
+	) -> QRect:
+		found = super().subControlRect(control, option, sub_control, widget)
+		if sub_control == QStyle.SubControl.SC_GroupBoxLabel:
+			found.moveCenter(QPoint(option.rect.center().x(), found.center().y()))
+		return found
+
+
+@pytest.fixture
+def style() -> QStyle | None:
+	return None
+
+
+@given("un style qui centre les titres des encarts, comme celui de KDE", target_fixture="style")
+def centred() -> QStyle:
+	return Centred("Fusion")
+
+
+@given(parsers.parse("une zone dépliable « {title} », {state}"), target_fixture="group")
+def expandable_group(qtbot: QtBot, style: QStyle | None, title: str, state: str) -> QGroupBox:
+	group = QGroupBox(title)
+	qtbot.addWidget(group)
+	if style is not None:
+		group.setStyle(style)
+	arrangement = QVBoxLayout(group)
+	arrangement.addWidget(QLabel(""))
+	expandable.make_expandable(group, expanded=state == "dépliée")
+	group.resize(500, 120)
+	return group
+
+
+def _inked(image: QImage, height: int) -> tuple[int, int]:
+	"""La première et la dernière colonne où un texte se dessine, dans cette hauteur, bords du cadre à part."""
+	dark = []
+	for x in range(3, image.width() - 3):
+		lightness = [image.pixelColor(x, y).lightness() for y in range(4, height)]
+		if min(lightness) < 110:
+			dark.append(x)
+	return dark[0], dark[-1]
+
+
+@then("son titre se dessine à gauche, dans la police des autres textes")
+def title_left(group: QGroupBox) -> None:
+	metrics = group.fontMetrics()
+	first, last = _inked(group.grab().toImage(), metrics.height())
+	assert first < expandable.TITLE_LEFT + metrics.averageCharWidth()
+	assert abs((last - first) - metrics.horizontalAdvance(group.title())) <= metrics.averageCharWidth()
+
+
+@then("son titre est celui que dessine le style")
+def title_untouched(group: QGroupBox) -> None:
+	plain = QGroupBox(group.title())
+	plain.resize(group.size())
+	assert group.grab().toImage() == plain.grab().toImage()

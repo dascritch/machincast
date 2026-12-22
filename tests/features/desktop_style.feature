@@ -45,3 +45,19 @@ Fonctionnalité: Le style du bureau KDE (https://github.com/dascritch/machincast
 		Étant donné un tableau de 3 lignes et 4 colonnes, au trait de couleur des événements
 		Quand la souris survole la cellule 2 de la ligne 1
 		Alors les cellules survolées sont toutes celles de la ligne 1
+
+	Plan du scénario: Le titre d'une zone dépliable reste à gauche, de la même taille, dépliée ou repliée
+		Breeze centre les titres des encarts, et grossit ceux des encarts sans cadre, comme une zone repliée.
+
+		Étant donné un style qui centre les titres des encarts, comme celui de KDE
+		Et une zone dépliable « Métadonnées », <état>
+		Alors son titre se dessine à gauche, dans la police des autres textes
+
+		Exemples:
+			| état    |
+			| dépliée |
+			| repliée |
+
+	Scénario: Un style qui met les titres à gauche garde les siens
+		Étant donné une zone dépliable « Métadonnées », dépliée
+		Alors son titre est celui que dessine le style
