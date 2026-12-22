@@ -60,7 +60,7 @@ from machincast.configuration import Audio, Crossfades, Metadata  # noqa: E402
 from machincast.configuration import load as load_configuration  # noqa: E402
 from machincast.database import Role, open_connection  # noqa: E402
 from machincast.i18n import _  # noqa: E402
-from machincast.interface import columns, expandable, tab_help  # noqa: E402
+from machincast.interface import columns, desktop_style, expandable, tab_help  # noqa: E402
 from machincast.interface.application import translate  # noqa: E402
 from machincast.interface.calendar import Calendar  # noqa: E402
 from machincast.interface.event_card import EventCard  # noqa: E402
@@ -90,6 +90,9 @@ LANGUAGE_VARIABLE = "MACHINCAST_SCREENSHOTS_LANGUAGE"
 """La langue des captures d'un processus, que tests/__init__.py donne à LANGUAGE ; le français des scénarios sans
 elle."""
 GUIDE_LANGUAGES = ("fr", "en")
+STYLE_VARIABLE = "MACHINCAST_SCREENSHOTS_STYLE"
+"""« desktop » : le style du bureau KDE du poste (https://github.com/dascritch/machincast/issues/728), pour y vérifier
+les écrans ; sinon Fusion, le même sur tous les postes."""
 """Les langues du guide, chacune avec ses captures, dans doc/<langue>/captures."""
 LANGUAGE = i18n.current()
 
@@ -933,14 +936,18 @@ class Opened:
 
 def ready_application() -> QApplication:
 	"""L'application, dans la langue et le style des captures."""
+	desktop = os.environ.get(STYLE_VARIABLE) == "desktop"
 	application = QApplication.instance()
 	if application is None:
+		if desktop:
+			desktop_style.install()
 		application = QApplication(sys.argv[:1])
 		# Lancé seul, par Machin dev-screenshots, l'outil traduit lui-même ses écrans, comme tests/conftest.py pour les
 		# scénarios : sans quoi leurs titres restent en anglais (https://github.com/dascritch/machincast/issues/455).
 		translate(application)
 	assert isinstance(application, QApplication)
-	application.setStyle("Fusion")
+	if not desktop:
+		application.setStyle("Fusion")
 	return application
 
 

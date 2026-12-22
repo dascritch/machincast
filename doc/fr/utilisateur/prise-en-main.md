@@ -31,6 +31,8 @@
 
 **Lignes alternées** : dans chaque tableau et chaque liste, une ligne sur deux a un fond un peu plus foncé (un peu plus clair en thème sombre), pour suivre une ligne d'un bout à l'autre. L'écart entre les deux fonds reste discret, et le texte garde sur l'un comme sur l'autre le contraste demandé par le RGAA.
 
+**Style du bureau** : sous KDE, MachinCast se dessine comme les autres applications du bureau, dans le style, les couleurs et la police choisis dans la configuration du système : les menus, les boutons et les lignes des tableaux y réagissent de même au survol de la souris. Sous un autre bureau, il garde un style neutre.
+
 **Icônes** : une même icône désigne partout un même genre, dans les onglets, le menu **Affichage**, la recherche, les relations d'un sonore et les boutons **Fiche…** de l'onglet Antenne. Elles prennent la couleur du texte, en thème clair comme en thème sombre.
 
 | Icône | Genre |

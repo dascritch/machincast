@@ -14,6 +14,9 @@
    <string notr="true">MachinCast</string>
   </property>
   <layout class="QVBoxLayout" name="arrangement">
+   <property name="spacing">
+    <number>3</number>
+   </property>
    <item>
     <layout class="QHBoxLayout" name="banner" stretch="0,1,0">
      <item>
@@ -149,6 +152,9 @@
         <string>Current sound</string>
        </property>
        <layout class="QVBoxLayout" name="ongoing_layout">
+        <property name="spacing">
+         <number>3</number>
+        </property>
         <item>
          <widget class="QWidget" name="ongoing_timeline_place" native="true">
           <property name="toolTip">
@@ -206,6 +212,9 @@
         </item>
         <item>
          <layout class="QFormLayout" name="ongoing_form">
+          <property name="verticalSpacing">
+           <number>2</number>
+          </property>
           <item row="0" column="0">
            <widget class="QLabel" name="ongoing_event_heading">
             <property name="text">
@@ -475,6 +484,9 @@
         <string>Next sound</string>
        </property>
        <layout class="QVBoxLayout" name="next_layout">
+        <property name="spacing">
+         <number>3</number>
+        </property>
         <item>
          <widget class="QWidget" name="next_timeline_place" native="true">
           <property name="toolTip">
@@ -532,6 +544,9 @@
         </item>
         <item>
          <layout class="QFormLayout" name="next_form">
+          <property name="verticalSpacing">
+           <number>2</number>
+          </property>
           <item row="0" column="0">
            <widget class="QLabel" name="next_event_heading">
             <property name="text">

@@ -3,7 +3,7 @@
 ################################################################################
 ## Form generated from reading UI file 'default_screen.ui'
 ##
-## Created by: Qt User Interface Compiler version 6.10.3
+## Created by: Qt User Interface Compiler version 6.10.2
 ##
 ## WARNING! All changes made in this file will be lost when recompiling UI file!
 ################################################################################
@@ -29,6 +29,7 @@ class Ui_DefaultScreen(object):
         DefaultScreen.resize(1100, 760)
         DefaultScreen.setWindowTitle(u"MachinCast")
         self.arrangement = QVBoxLayout(DefaultScreen)
+        self.arrangement.setSpacing(3)
         self.arrangement.setObjectName(u"arrangement")
         self.banner = QHBoxLayout()
         self.banner.setObjectName(u"banner")
@@ -106,6 +107,7 @@ class Ui_DefaultScreen(object):
         self.ongoing_frame = QGroupBox(DefaultScreen)
         self.ongoing_frame.setObjectName(u"ongoing_frame")
         self.ongoing_layout = QVBoxLayout(self.ongoing_frame)
+        self.ongoing_layout.setSpacing(3)
         self.ongoing_layout.setObjectName(u"ongoing_layout")
         self.ongoing_timeline_place = QWidget(self.ongoing_frame)
         self.ongoing_timeline_place.setObjectName(u"ongoing_timeline_place")
@@ -144,6 +146,7 @@ class Ui_DefaultScreen(object):
 
         self.ongoing_form = QFormLayout()
         self.ongoing_form.setObjectName(u"ongoing_form")
+        self.ongoing_form.setVerticalSpacing(2)
         self.ongoing_event_heading = QLabel(self.ongoing_frame)
         self.ongoing_event_heading.setObjectName(u"ongoing_event_heading")
 
@@ -318,6 +321,7 @@ class Ui_DefaultScreen(object):
         self.next_frame = QGroupBox(DefaultScreen)
         self.next_frame.setObjectName(u"next_frame")
         self.next_layout = QVBoxLayout(self.next_frame)
+        self.next_layout.setSpacing(3)
         self.next_layout.setObjectName(u"next_layout")
         self.next_timeline_place = QWidget(self.next_frame)
         self.next_timeline_place.setObjectName(u"next_timeline_place")
@@ -353,6 +357,7 @@ class Ui_DefaultScreen(object):
 
         self.next_form = QFormLayout()
         self.next_form.setObjectName(u"next_form")
+        self.next_form.setVerticalSpacing(2)
         self.next_event_heading = QLabel(self.next_frame)
         self.next_event_heading.setObjectName(u"next_event_heading")
 

@@ -34,7 +34,7 @@ from PySide6.QtWidgets import (
 
 from machincast.configuration import Configuration
 from machincast.database import Role, open_connection
-from machincast.interface import intents
+from machincast.interface import intents, row_hover
 from machincast.interface.calendar import PRIORITIES
 from machincast.shared.colours import readable_text
 from machincast_color_the_shows import queries
@@ -106,6 +106,7 @@ class ColoursSettings(QWidget):
 		self.table.setHorizontalHeaderLabels([t("Name"), t("Colour")])
 		self.table.horizontalHeader().setSectionResizeMode(NAME_COLUMN, QHeaderView.ResizeMode.Stretch)
 		self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+		row_hover.install(self.table)
 		self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
 		self.table.verticalHeader().hide()
 		self.priorities: dict[str, QLineEdit] = {}

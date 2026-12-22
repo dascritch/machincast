@@ -24,7 +24,7 @@ Les PR entre ces branches se mergent par un commit de fusion, « Create a merge 
 
 Sur une branche `release/<version>`, tirée de `preprod`, en un seul commit, « Version <version> », lié aux tickets de la release, puis une PR vers `preprod` :
 
-1. **Le numéro**, dans `pyproject.toml`. Avant 1.0 : `0.<mineure>.<correctif>`. Et **`constraints.txt`**, les versions exactes des dépendances ([#438](https://github.com/dascritch/machincast/issues/438)) : dans un venv neuf, `pip install --editable ".[dev]"` sans contrainte, la suite complète, puis `pip freeze --exclude-editable | sort -f` en gardant l'en-tête du fichier. Le scénario « Chaque dépendance déclarée a sa version exacte dans constraints.txt » refuse une dépendance de `pyproject.toml` qui n'y serait pas.
+1. **Le numéro**, dans `pyproject.toml`. Avant 1.0 : `0.<mineure>.<correctif>`. Et **`constraints.txt`**, les versions exactes des dépendances ([#438](https://github.com/dascritch/machincast/issues/438)) : dans un venv neuf, `pip install --editable ".[dev]"` sans contrainte, la suite complète, puis `pip freeze --exclude-editable | sort -f` en gardant l'en-tête du fichier. PySide6 reste à la version de Qt de Kubuntu, que `pyproject.toml` fixe ([#728](https://github.com/dascritch/machincast/issues/728)) : la comparer à `apt-cache policy libqt6core6t64`. Le scénario « Chaque dépendance déclarée a sa version exacte dans constraints.txt » refuse une dépendance de `pyproject.toml` qui n'y serait pas.
 2. **Les tickets résolus** depuis la release précédente (ou depuis le début du dépôt, pour la première) :
 
    ```bash

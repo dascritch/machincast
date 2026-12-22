@@ -31,6 +31,8 @@
 
 **Alternating rows**: in every table and list, every other row has a slightly darker background (slightly lighter in a dark theme), to follow a row from one end to the other. The difference stays discreet, and the text keeps on both the contrast required by the RGAA, the French accessibility standard.
 
+**Style of the desktop**: under KDE, MachinCast is drawn like the other applications of the desktop, in the style, the colours and the font chosen in the system settings: the menus, the buttons and the rows of the tables react the same way when the mouse hovers over them. Under another desktop, it keeps a neutral style.
+
 **Icons**: the same icon means the same kind everywhere, in the tabs, the **View** menu, the search, the relations of a sound and the **Card…** buttons of the On air tab. They take the colour of the text, in a light theme as in a dark theme.
 
 | Icon | Kind |

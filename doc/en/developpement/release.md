@@ -24,7 +24,7 @@ The PRs between these branches are merged with a merge commit, « Create a merge
 
 On a `release/<version>` branch, taken from `preprod`, in a single commit, « Version <version> », linked to the tickets of the release, then a PR to `preprod`:
 
-1. **The number**, in `pyproject.toml`. Before 1.0: `0.<minor>.<patch>`. And **`constraints.txt`**, the exact versions of the dependencies ([#438](https://github.com/dascritch/machincast/issues/438)): in a fresh venv, `pip install --editable ".[dev]"` without constraints, the full suite, then `pip freeze --exclude-editable | sort -f` keeping the header of the file. The « Each declared dependency has its exact version in constraints.txt » scenario refuses a dependency of `pyproject.toml` that would not be in it.
+1. **The number**, in `pyproject.toml`. Before 1.0: `0.<minor>.<patch>`. And **`constraints.txt`**, the exact versions of the dependencies ([#438](https://github.com/dascritch/machincast/issues/438)): in a fresh venv, `pip install --editable ".[dev]"` without constraints, the full suite, then `pip freeze --exclude-editable | sort -f` keeping the header of the file. PySide6 stays at the version of the Qt of Kubuntu, which `pyproject.toml` sets ([#728](https://github.com/dascritch/machincast/issues/728)): compare it with `apt-cache policy libqt6core6t64`. The « Each declared dependency has its exact version in constraints.txt » scenario refuses a dependency of `pyproject.toml` that would not be in it.
 2. **The tickets resolved** since the previous release (or since the start of the repository, for the first one):
 
    ```bash

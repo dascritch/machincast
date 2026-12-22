@@ -41,7 +41,7 @@ from PySide6.QtWidgets import (
 from machincast.clock import Clock
 from machincast.conformation import conform
 from machincast.i18n import date_and_hour
-from machincast.interface import dialogs, sessions
+from machincast.interface import dialogs, row_hover, sessions
 from machincast.interface.calendar import day_and_month
 from machincast.interface.card import CardSection, Refusal
 from machincast.shared import grid
@@ -113,6 +113,7 @@ class AlternationSection(CardSection):
 		self.weeks.verticalHeader().hide()
 		self.weeks.horizontalHeader().setStretchLastSection(True)
 		self.weeks.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+		row_hover.install(self.weeks)
 		self.weeks.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
 		self.weeks.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
 		self.weeks.customContextMenuRequested.connect(self._weeks_menu)
@@ -196,6 +197,7 @@ class AlternationSection(CardSection):
 		self.shared_table.verticalHeader().hide()
 		self.shared_table.horizontalHeader().setStretchLastSection(True)
 		self.shared_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+		row_hover.install(self.shared_table)
 		self.shared_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
 		self.shared_table.cellDoubleClicked.connect(self._open_member)
 		shared_arrangement = QVBoxLayout(self.shared_box)

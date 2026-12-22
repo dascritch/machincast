@@ -54,7 +54,6 @@ from PySide6.QtWidgets import (
 	QLineEdit,
 	QMenu,
 	QSizePolicy,
-	QStyledItemDelegate,
 	QStyleOptionViewItem,
 	QVBoxLayout,
 	QWidget,
@@ -74,6 +73,7 @@ from machincast.interface.cartouche import Cartouche
 from machincast.interface.columns import Columns
 from machincast.interface.empty_screen import ANTENNA, EmptyScreen
 from machincast.interface.monitor import Monitor, port_name
+from machincast.interface.row_hover import RowHover
 from machincast.interface.state import STOP, DisplayedSound, PlaybackState, StateClient
 from machincast.interface.stream_trial import StreamTrial, trial_result
 from machincast.interface.timeline import Plan, Timeline, WaveShape, read_plan
@@ -1048,7 +1048,7 @@ def stripe_colour(index: QModelIndex | QPersistentModelIndex) -> QColor | None:
 	return QColor(found)
 
 
-class EventStripe(QStyledItemDelegate):
+class EventStripe(RowHover):
 	"""La couleur d'un événement, par un trait épais à gauche, à l'intérieur de sa cellule, le texte décalé d'autant
 	(https://github.com/dascritch/machincast/issues/635)."""
 

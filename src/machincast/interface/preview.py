@@ -77,7 +77,7 @@ from machincast.antenna_port import Unavailable, input_source, monitor_source  #
 from machincast.audio import PLAYER, PREVIEW, create_output  # noqa: E402
 from machincast.configuration import Audio, AudioOutput, Crossfades  # noqa: E402
 from machincast.i18n import _, decimal, whole  # noqa: E402
-from machincast.interface import binding, display, preferences, states, vu_meter  # noqa: E402
+from machincast.interface import binding, display, preferences, scrolling, states, vu_meter  # noqa: E402
 from machincast.interface.connection_error import Diagnosis  # noqa: E402
 from machincast.interface.fine_settings import FineSettings  # noqa: E402
 from machincast.interface.live_wave import LiveWave  # noqa: E402
@@ -842,6 +842,8 @@ class PreviewWindow(QWidget):
 		"""La fenêtre écoute l'antenne : son titre suit le texte public du sonore en cours."""
 		self._announced_listening = False
 		self.preview(None)
+		# Ses paramètres fins dépliés, elle peut dépasser un petit écran : elle défile alors.
+		scrolling.Fitted(self)
 
 	def on_air_listening(self) -> bool:
 		"""L'antenne est chargée, et sa lecture lancée, ou en pause."""
