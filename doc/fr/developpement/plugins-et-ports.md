@@ -39,9 +39,9 @@ Plusieurs points transmettent `connection` au plugin : `player.before_choice`, `
 
 - Pour préparer cette charge, `plugin_points.py` lit la base : `event_data` et `sequence_data` ouvrent une transaction, `_sound_data` lit `queries.sound_properties`.
 - `rundown.py` garde trois `assert connection is not None` (lignes 421, 432 et 518), et `_before_choice` exige une connexion pour lire `queries.playing_parameters`.
-- La relecture de la PR #862 sur [#848](https://github.com/dascritch/machincast/issues/848) relevait d'autres `assert connection is not None` dans `broadcast.py` (`_public_text`, `event_data`). Ils n'apparaissent plus dans `preprod` au 15 décembre ; je n'ai pas cherché quel commit les a retirés.
+- La relecture de la [PR #862](https://github.com/dascritch/machincast/pull/862) sur [#848](https://github.com/dascritch/machincast/issues/848) relevait d'autres `assert connection is not None` dans `broadcast.py` (`_public_text`, `event_data`). Ils n'apparaissent plus dans `preprod` au 15 décembre ; je n'ai pas cherché quel commit les a retirés.
 
-Le ticket #848 laisse la connexion relayée aux plugins. Le test sans PostgreSQL s'arrête donc là où un plugin est abonné à un point qui transmet la connexion. Les ports retirent la base du cœur, la charge utile des points l'y remet.
+Le ticket [#848](https://github.com/dascritch/machincast/issues/848) laisse la connexion relayée aux plugins. Le test sans PostgreSQL s'arrête donc là où un plugin est abonné à un point qui transmet la connexion. Les ports retirent la base du cœur, la charge utile des points l'y remet.
 
 ### 3. Des plugins arrimés au cœur et à la base
 
@@ -58,7 +58,7 @@ Un plugin virtuel garde sa fonction dans le cœur, qui lit l'état du plugin ava
 
 - Le test `plugins.active().enabled(nom)` se répète à chaque point d'usage : menu, réouverture d'onglet, démarrage.
 - Il n'existe aucun port pour ce test, donc aucun fake : le contexte de test simule l'état par un drapeau.
-- Le coût d'un plugin virtuel est faible en complexité (+1 pour la #896). Il croît avec leur nombre : feed, api, web, simulation, titrage public.
+- Le coût d'un plugin virtuel est faible en complexité (+1 pour la [PR #896](https://github.com/dascritch/machincast/pull/896)). Il croît avec leur nombre : feed, api, web, simulation, titrage public.
 
 ## Pourquoi cela rend les tests plus difficiles
 

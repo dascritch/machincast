@@ -6,21 +6,30 @@ Where the code touches the database: only in the adapters (`queries.py`, `querie
 
 ## Repositories and ports
 
-The existing repositories, `ScheduleRepository`, `SoundRepository` and `AirplayRepository` (`player/*_repository.py`), cover the needs of the tickets that created them ([#772](https://github.com/dascritch/machincast/issues/772), [#773](https://github.com/dascritch/machincast/issues/773)). They are incomplete, and may lack an operation for a new need.
+The existing repositories, `ScheduleRepository`, `SoundRepository` and `AirplayRepository` (`player/*_repository.py`), cover the needs of the tickets that created them ([#772](https://github.com/dascritch/machincast/issues/772), [#773](https://github.com/dascritch/machincast/issues/773)).
+They are incomplete, and may lack an operation for a new need.
 The `PrepareRepository` port (`prepare/prepare_repository.py`, [#372](https://github.com/dascritch/machincast/issues/372)) gives Machin prepare the production database: the plan of what the scenario creates, the resuming of an activity and the reset.
 
-- A need that no port covers allows extending an existing port or creating one. It never justifies a workaround through a `connection` or a direct query outside an adapter.
-- **Before coding, it is discussed with the author of the ticket**, in the ticket or in the PR, before writing the adapter. The proposal gives the name of the port, its operations and their signatures, the caller that uses it, and the answers to the questions below. An agent makes the proposal, then waits for the answer.
+- A need that no port covers allows extending an existing port or creating one.
+	It never justifies a workaround through a `connection` or a direct query outside an adapter.
+- **Before coding, it is discussed with the author of the ticket**, in the ticket or in the PR, before writing the adapter.
+	The proposal gives the name of the port, its operations and their signatures, the caller that uses it, and the answers to the questions below.
+	An agent makes the proposal, then waits for the answer.
 - The questions to ask:
-  - **Decoupling.** The port exposes nothing of PostgreSQL: no connection, no cursor, no raw row, only typed values. It only holds the operations that its caller needs.
-  - **Consistency.** Does the operation belong in an existing port, of the same domain and the same caller? It takes up the naming, the return types and the way of reporting an absence (`None`, `Result`) of the neighbouring ports. A port answers the need of a caller; it does not copy a table.
+  - **Decoupling.** The port exposes nothing of PostgreSQL: no connection, no cursor, no raw row, only typed values.
+	It only holds the operations that its caller needs.
+  - **Consistency.** Does the operation belong in an existing port, of the same domain and the same caller?
+	It takes up the naming, the return types and the way of reporting an absence (`None`, `Result`) of the neighbouring ports.
+	A port answers the need of a caller; it does not copy a table.
   - **SOLID.**
     - Single responsibility: one port per role.
     - Open-closed: a new adapter is added without touching the caller.
     - Substitution: the fake and the PostgreSQL adapter pass the same contract suite.
     - Interface segregation: several small ports are better than one big repository, and a caller depends on no operation it does not use, like `SequenceNames` that `ScheduleRepository` inherits.
     - Dependency inversion: the port is declared next to its caller, and the adapter depends on it.
-  - **Clean Code.** An operation bears a business name (`last_play_of_banks`, `played_via_bank`) and does one thing. It takes no boolean argument that changes its behaviour. The SQL and the business rule stay in separate modules.
+  - **Clean Code.** An operation bears a business name (`last_play_of_banks`, `played_via_bank`) and does one thing.
+	It takes no boolean argument that changes its behaviour.
+	The SQL and the business rule stay in separate modules.
 - An extension or a new port comes with its three pieces: its PostgreSQL adapter, its fake in `tests/doubles/` and its contract suite in `tests/contrat/` ([pattern](../developpement/motif-port-adaptateur.md)).
 
 ## Principles
@@ -66,7 +75,9 @@ All the queries of a binary are in its queries module: what each role reads and 
 - **Broadcasting**: `broadcast` runs nothing itself, like the other modules of the binary.
 - **Shared**: what the interface and the broadcasting compute the same way, without Qt nor GStreamer (`grid`, `fades`, `no_repeat`), and what the interface and the intranet draw the same way (`side_by_side`, [#580](https://github.com/dascritch/machincast/issues/580)), is in `src/machincast/shared/`.
 	The interface imports neither `broadcast`, nor `engine`, nor `rundown` (`base.feature`).
-- **Scheduler**: it reads its data through its port `ScheduleRepository` (`src/machincast/player/schedule_repository.py`), limited to the operation it calls. `PostgresRepository` (`schedule_postgres.py`), the default adapter, delegates to the existing functions without changing the SQL. A new read of the scheduler goes through the port, and the suite `tests/contrat/` checks it on each adapter.
+- **Scheduler**: it reads its data through its port `ScheduleRepository` (`src/machincast/player/schedule_repository.py`), limited to the operation it calls.
+	`PostgresRepository` (`schedule_postgres.py`), the default adapter, delegates to the existing functions without changing the SQL.
+	A new read of the scheduler goes through the port, and the suite `tests/contrat/` checks it on each adapter.
 - A table or column name that enters a query is a constant of the code, never an input; a value always goes as a parameter.
 
 ## Migrations

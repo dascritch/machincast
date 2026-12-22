@@ -39,9 +39,9 @@ Several points pass `connection` to the plugin: `player.before_choice`, `player.
 
 - To prepare this payload, `plugin_points.py` reads the database: `event_data` and `sequence_data` open a transaction, `_sound_data` reads `queries.sound_properties`.
 - `rundown.py` keeps three `assert connection is not None` (lines 421, 432 and 518), and `_before_choice` requires a connection to read `queries.playing_parameters`.
-- The review of PR #862 on [#848](https://github.com/dascritch/machincast/issues/848) noted other `assert connection is not None` in `broadcast.py` (`_public_text`, `event_data`). They no longer appear in `preprod` on 15 December; I did not look for which commit removed them.
+- The review of [PR #862](https://github.com/dascritch/machincast/pull/862) on [#848](https://github.com/dascritch/machincast/issues/848) noted other `assert connection is not None` in `broadcast.py` (`_public_text`, `event_data`). They no longer appear in `preprod` on 15 December; I did not look for which commit removed them.
 
-Ticket #848 leaves the connection relayed to the plugins. The test without PostgreSQL therefore stops where a plugin is subscribed to a point that passes the connection. The ports remove the database from the core, the payload of the points puts it back.
+Ticket [#848](https://github.com/dascritch/machincast/issues/848) leaves the connection relayed to the plugins. The test without PostgreSQL therefore stops where a plugin is subscribed to a point that passes the connection. The ports remove the database from the core, the payload of the points puts it back.
 
 ### 3. Plugins tied to the core and to the database
 
@@ -58,7 +58,7 @@ A virtual plugin keeps its function in the core, which reads the state of the pl
 
 - The `plugins.active().enabled(name)` test is repeated at each point of use: menu, tab reopening, startup.
 - There is no port for this test, hence no fake: the test context simulates the state with a flag.
-- The cost of a virtual plugin is low in complexity (+1 for #896). It grows with their number: feed, api, web, simulation, public titling.
+- The cost of a virtual plugin is low in complexity (+1 for [PR #896](https://github.com/dascritch/machincast/pull/896)). It grows with their number: feed, api, web, simulation, public titling.
 
 ## Why this makes tests harder
 
