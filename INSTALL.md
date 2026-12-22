@@ -18,7 +18,7 @@ The `install.sh` script does all the work. The [Installing by hand](#installing-
 - [Choosing the language](#choosing-the-language)
 - [Preparing the on-air machine](#preparing-the-on-air-machine)
 - [Checking the installation](#checking-the-installation)
-- [Playout service](#playout-service)
+- [Broadcast service](#broadcast-service)
 - [Adding another account](#adding-another-account)
 - [Updating](#updating)
 - [Reimporting a backup](#reimporting-a-backup)
@@ -45,7 +45,7 @@ Then: adapt `machincast.toml` if need be ([see below](#adapting-the-configuratio
 
 - **Ubuntu 26.04 LTS**. Other LTS versions (24.04…) are accepted, with a warning; non-LTS versions are refused. MachinCast is checked with the GStreamer version of Ubuntu 26.04, 1.28: with an older version, like 1.24 in Ubuntu 24.04, the installation warns, and nothing is guaranteed ([#284](https://github.com/dascritch/machincast/issues/284)).
 - **The account that will use MachinCast, with `sudo` rights**. The installation is single-user: a single Unix account uses MachinCast, the one that installs it. The script is run with that account, never with `sudo`: it asks for the password only for the steps that need it.
-- **A dedicated machine**, with a processor of 1 GHz at least, 2 GB of RAM and 50 GB of disk space for the sounds ([#338](https://github.com/dascritch/machincast/issues/338)). In production, the [playout service](#playout-service) is installed on it.
+- **A dedicated machine**, with a processor of 1 GHz at least, 2 GB of RAM and 50 GB of disk space for the sounds ([#338](https://github.com/dascritch/machincast/issues/338)). In production, the [broadcast service](#broadcast-service) is installed on it.
 - **Internet access**, for apt and pip.
 - **PostgreSQL 16 or newer**, installed by the script if missing. Ubuntu 26.04 provides a suitable version.
 
@@ -70,14 +70,14 @@ Packages installed by apt: only what pip cannot provide. All Python libraries co
 | `libmagic1t64` | Recognising the real type of the sound files, without trusting their extension ([#121](https://github.com/dascritch/machincast/issues/121)). |
 | `postgresql` | Database server. |
 | `bash-completion` | Loading the completion of `Machin`. Already present on a standard Ubuntu, missing from a minimal installation. |
-| `acl` | `setfacl`, which lets the playout service read MachinCast and the banks, without changing their owner or their mode ([#381](https://github.com/dascritch/machincast/issues/381)). |
-| `wireplumber` | Session manager of the playout service's own PipeWire ([#381](https://github.com/dascritch/machincast/issues/381)). Already present with PipeWire on a desktop Ubuntu. |
+| `acl` | `setfacl`, which lets the broadcast service read MachinCast and the banks, without changing their owner or their mode ([#381](https://github.com/dascritch/machincast/issues/381)). |
+| `wireplumber` | Session manager of the broadcast service's own PipeWire ([#381](https://github.com/dascritch/machincast/issues/381)). Already present with PipeWire on a desktop Ubuntu. |
 
 ## Getting MachinCast
 
 MachinCast is installed **in place**: the directory where it is becomes the installation directory, and `/opt/machincast` points to it. It must therefore no longer be moved after the installation.
 
-The installation is single-user: MachinCast goes in the home directory of the account that uses it, for instance `~/machincast`. Only the installation of the [playout service](#playout-service) moves it, with agreement, to `/opt/machincast`, which the service can read ([#381](https://github.com/dascritch/machincast/issues/381)).
+The installation is single-user: MachinCast goes in the home directory of the account that uses it, for instance `~/machincast`. Only the installation of the [broadcast service](#broadcast-service) moves it, with agreement, to `/opt/machincast`, which the service can read ([#381](https://github.com/dascritch/machincast/issues/381)).
 
 ```bash
 git clone https://github.com/dascritch/machincast.git ~/machincast
@@ -103,7 +103,7 @@ From the MachinCast directory, with your own account:
 ./install.sh --verbose      # installs, also showing the technical lines
 ./install.sh                # installs
 ./install.sh --dev          # installs, with the development machine's tools
-./install.sh --service      # installs, with the playout service: computer dedicated to the air only
+./install.sh --service      # installs, with the broadcast service: computer dedicated to the air only
 ./install.sh --desktop       # installs, and puts the interface shortcut on the desktop without asking
 ./install.sh --no-desktop  # installs, without a desktop shortcut or question
 ./install.sh --stop-programs  # stops the running MachinCast programs without asking
@@ -116,7 +116,7 @@ From the MachinCast directory, with your own account:
 
 **Can be run again**: each step already done is left as it is. On failure, fix what the message says, then run the script again. When run again, PostgreSQL reports with `NOTICE:  role … has already been granted membership …` lines that the account was already authorised: this is not an error.
 
-**What it asks for**: the `sudo` password, for apt, for the commands run as the `postgres` user, for adding the account to the `systemd-journal` group, for the links in `/opt`, `/usr/local/bin` and `/usr/share`, and, with `--service`, for the service account, its directories, its systemd units and the polkit rule. At most two questions, without `--service`; those of the service are described with it ([Playout service](#playout-service)). If MachinCast programs are running: « Stop them during the installation, then relaunch them? [y/N] »; Enter answers no. `--stop-programs` and `--leave-programs` answer it in advance; without a terminal, it is not asked, and they keep running. On the first installation: « Also put the MachinCast shortcut on the desktop? [Y/n] »; Enter answers yes. `--desktop` and `--no-desktop` answer it in advance; without a terminal, for instance in a script, it is not asked, and the shortcut does not go on the desktop. If the playout service is already installed, without `--service` or `--remove-service`, the installation updates it too, as `--service`, without asking again to dedicate the computer, its timers as they were ([#557](https://github.com/dascritch/machincast/issues/557)): an update of the computer does not forget the service. When it has just created the production database: « You seem to be making a new installation of MachinCast. Had you already run it on this computer or on another one? Should its database be recovered? » ([Reimporting a backup](#reimporting-a-backup)).
+**What it asks for**: the `sudo` password, for apt, for the commands run as the `postgres` user, for adding the account to the `systemd-journal` group, for the links in `/opt`, `/usr/local/bin` and `/usr/share`, and, with `--service`, for the service account, its directories, its systemd units and the polkit rule. At most two questions, without `--service`; those of the service are described with it ([Broadcast service](#broadcast-service)). If MachinCast programs are running: « Stop them during the installation, then relaunch them? [y/N] »; Enter answers no. `--stop-programs` and `--leave-programs` answer it in advance; without a terminal, it is not asked, and they keep running. On the first installation: « Also put the MachinCast shortcut on the desktop? [Y/n] »; Enter answers yes. `--desktop` and `--no-desktop` answer it in advance; without a terminal, for instance in a script, it is not asked, and the shortcut does not go on the desktop. If the broadcast service is already installed, without `--service` or `--remove-service`, the installation updates it too, as `--service`, without asking again to dedicate the computer, its timers as they were ([#557](https://github.com/dascritch/machincast/issues/557)): an update of the computer does not forget the service. When it has just created the production database: « You seem to be making a new installation of MachinCast. Had you already run it on this computer or on another one? Should its database be recovered? » ([Reimporting a backup](#reimporting-a-backup)).
 
 **What it does**, in order:
 
@@ -124,7 +124,7 @@ From the MachinCast directory, with your own account:
 | --- | --- | --- |
 | System | Checks that it is run without `sudo`, on an Ubuntu LTS. | Nothing. |
 | Network access | Checks that the machine reaches the Internet ([#376](https://github.com/dascritch/machincast/issues/376)): a single one of these addresses answering is enough, `https://dascritch.net/machincast_test_its_connection`, `https://cpu.pm/machincast_test_its_connection`, `https://google.com`, with `curl --head`, or the system's `python3` without `curl`. Without a network, a **first installation** stops: apt and pip need it. An **update** goes on, without updating the system packages or the Python dependencies: run it again once the network is back. | Nothing. |
-| Running MachinCast programs | Lists those running, under all the accounts of the machine: `Machin player` (the playout service, a trial broadcast, a simulation), `Machin indexer`, `Machin interface`. An update, and its database migrations, must not be done under them: according to the answer to the question, it stops them, the service with `systemctl stop`, the others with a signal, with `sudo` for those of another account ([#254](https://github.com/dascritch/machincast/issues/254)). **Stopped, the broadcast goes silent until the end of the installation**; the interface loses the cards that were not saved. | Nothing, or programs stopped. |
+| Running MachinCast programs | Lists those running, under all the accounts of the machine: `Machin player` (the broadcast service, a trial broadcast, a simulation), `Machin indexer`, `Machin interface`. An update, and its database migrations, must not be done under them: according to the answer to the question, it stops them, the service with `systemctl stop`, the others with a signal, with `sudo` for those of another account ([#254](https://github.com/dascritch/machincast/issues/254)). **Stopped, the broadcast goes silent until the end of the installation**; the interface loses the cards that were not saved. | Nothing, or programs stopped. |
 | System packages | Installs the packages of the [requirements table](#requirements). | apt packages. |
 | Python virtual environment | Creates `.venv` in the MachinCast directory, without access to the system's Python packages, and installs MachinCast and its dependencies in it. | `.venv` in the MachinCast directory. |
 | Configuration | Copies `machincast.exemple.toml` to `machincast.toml` if it does not exist. An existing `machincast.toml` is never changed. Adds to the [list of the files created by MachinCast](doc/en/administration/configuration.md#files-created-by-machincast), `fichiers-machincast.txt`, those that a version from before the list had created, if they exist, and lists them ([#652](https://github.com/dascritch/machincast/issues/652)): by hand, `python3 -m machincast.created_files --list fichiers-machincast.txt adopt FILE…`, with `PYTHONPATH=src`. Afterwards, `install.sh` replaces or removes no file outside the list, and writes into it those it installs. | `machincast.toml`, `fichiers-machincast.txt`. |
@@ -137,9 +137,9 @@ From the MachinCast directory, with your own account:
 | GStreamer version and plugins, audio output | Warns if GStreamer or its plugins are older than version 1.28, with which MachinCast is checked, naming the package to update ([#284](https://github.com/dascritch/machincast/issues/284)). Checks that GStreamer can decode MP3, M4A, AAC, Ogg, FLAC and WAV, read HTTP and HTTPS streams, and create the audio output of `machincast.toml`, without playing any sound. | Nothing. |
 | Interface shortcut | Installs the **MachinCast** shortcut, with its icon, in the account's applications menu, under Multimedia. Also puts on the Desktop the editable document **« Your MachinCast installation.md »** (« Votre installation MachinCast.md » in French), from its template, if it is not there: the team fills it in, and **Help → Your installation…** opens it ([#451](https://github.com/dascritch/machincast/issues/451), `python -m machincast.notes create`); it is never replaced. Depending on the answer to the question, or `--desktop`, also puts the shortcut on the account's desktop (the folder given by `xdg-user-dir DESKTOP`, « Desktop » in English), executable so that Plasma launches it without a warning. A shortcut already on the desktop is updated without a question; `--no-desktop` leaves it as it is ([#62](https://github.com/dascritch/machincast/issues/62)). | `~/.local/share/applications/machincast.desktop`, and `machincast.desktop` on the desktop; the MachinCast icon in the account's icon theme, `~/.local/share/icons/hicolor/512x512/apps/machincast.png`, which the sound settings show in front of the MachinCast programs ([#296](https://github.com/dascritch/machincast/issues/296)). |
 
-**Relaunching the MachinCast programs**: before showing `Installation finished`, and even after a failure, it relaunches those it stopped: the playout service (except with `--remove-service`), and, for its account, the trial broadcast in a terminal and the interface in the graphical session, with their arguments. It says what remains to be reopened: an interrupted indexing, the simulation of the interface, and the programs of the other accounts, which their account relaunches.
+**Relaunching the MachinCast programs**: before showing `Installation finished`, and even after a failure, it relaunches those it stopped: the broadcast service (except with `--remove-service`), and, for its account, the trial broadcast in a terminal and the interface in the graphical session, with their arguments. It says what remains to be reopened: an interrupted indexing, the simulation of the interface, and the programs of the other accounts, which their account relaunches.
 
-At the end, it shows `Installation finished`. The playout service is only installed on request: see [Playout service](#playout-service).
+At the end, it shows `Installation finished`. The broadcast service is only installed on request: see [Broadcast service](#broadcast-service).
 
 **PostgreSQL roles.** Each MachinCast program acts with its own rights: `machincast_player` for the broadcast, `machincast_indexer` for the indexing, `machincast_interface` for the graphical interface, `machincast_webserver` for the intranet server ([#537](https://github.com/dascritch/machincast/issues/537)). An account of the station connects with its own PostgreSQL role, which gives access to nothing by itself: each program assumes its role from the connection. The details are in the [specification, § 3.2](doc/en/spec.md#32-roles-and-privileges).
 
@@ -150,10 +150,10 @@ The configuration is the `machincast.toml` file, in the MachinCast directory. It
 To adapt at least:
 
 - `audio.output`: `pipewire` (value of the template), `pulseaudio`, `alsa`, or `dummy`, the dummy output, for a trial without any sound; with `alsa`, the VU meter of the interface is unavailable, for lack of a monitoring port ([#24](https://github.com/dascritch/machincast/issues/24));
-- `audio.device`: the on-air device, **mandatory to broadcast** (except with `dummy`); `"dummy"`, the « dummy output » entry, makes the air play without any sound, for an installation without a playout service ([#339](https://github.com/dascritch/machincast/issues/339)). Without it, `Machin player` refuses to start. It can also be chosen in the interface, **File → Broadcast service settings…**, **Audio** page, which writes it to `machincast.toml`. `.venv/bin/python -m machincast.installation devices` lists the devices of the configured output, with their identifier to copy; if it finds none, it says everything GStreamer sees, and `gst-device-monitor-1.0 Audio/Sink` gives the details;
+- `audio.device`: the on-air device, **mandatory to broadcast** (except with `dummy`); `"dummy"`, the « dummy output » entry, makes the air play without any sound, for an installation without a broadcast service ([#339](https://github.com/dascritch/machincast/issues/339)). Without it, `Machin player` refuses to start. It can also be chosen in the interface, **File → Broadcast service settings…**, **Audio** page, which writes it to `machincast.toml`. `.venv/bin/python -m machincast.installation devices` lists the devices of the configured output, with their identifier to copy; if it finds none, it says everything GStreamer sees, and `gst-device-monitor-1.0 Audio/Sink` gives the details;
 - `audio.preview`: the pre-listen device of the interface, different from the on-air one; it can also be chosen later in the pre-listen window of the interface; `"dummy"`, the « dummy output » entry, disables the pre-listen ([#339](https://github.com/dascritch/machincast/issues/339));
 - `metadata.public_text`: the name shown on the public page instead of a hidden title;
-- `player.state_socket`: optional, the state socket read by the interface; by default in the runtime directory of the playout service (`/run/machincast/lecture.sock`) when it is installed, otherwise in that of the account (`$XDG_RUNTIME_DIR/machincast/lecture.sock`);
+- `player.state_socket`: optional, the state socket read by the interface; by default in the runtime directory of the broadcast service (`/run/machincast/lecture.sock`) when it is installed, otherwise in that of the account (`$XDG_RUNTIME_DIR/machincast/lecture.sock`);
 - `[outputs]`: the paths of the CSV airplay (one file per day), of the playlist and of the public HTML page, in the `sorties` folder of the MachinCast directory by default. To publish the page on the station's website, copy it or serve it from this path.
 
 The names of the databases (`database.production` and `database.test`) are chosen **before** running `install.sh`, which creates the databases under these names. The test database must have another name than the production database: MachinCast otherwise refuses the configuration.
@@ -176,18 +176,18 @@ LANGUAGE=en Machin interface      # interface in English, on a French machine
 LANGUAGE=fr Machin indexer        # messages in French, on an English machine
 ```
 
-The playout service and the intranet server speak the language of the system (`localectl status`, `sudo localectl set-locale LANG=en_GB.UTF-8`), unless `service.language` imposes one ([language of the services](doc/en/administration/configuration.md#language-of-the-services), [#855](https://github.com/dascritch/machincast/issues/855)). The database log is written in English and translated when shown: the incidents screen shows it in the language of the interface, whatever the language of the service.
+The broadcast service and the intranet server speak the language of the system (`localectl status`, `sudo localectl set-locale LANG=en_GB.UTF-8`), unless `service.language` imposes one ([language of the services](doc/en/administration/configuration.md#language-of-the-services), [#855](https://github.com/dascritch/machincast/issues/855)). The database log is written in English and translated when shown: the incidents screen shows it in the language of the interface, whatever the language of the service.
 
 ## Preparing the on-air machine
 
-The machine that plays out is also a desktop computer: everything it plays on the on-air device goes on air. Two desktop settings prevent this ([#250](https://github.com/dascritch/machincast/issues/250)). Once the [playout service](#playout-service) is installed, they are no longer needed: the on-air card is reserved for it, hidden from the sessions of the machine, and no desktop program can play on it any more ([#381](https://github.com/dascritch/machincast/issues/381)). They apply to playout without the service, such as a trial broadcast. The paths below are those of the KDE Plasma system settings, the desktop of Ubuntu 26.04 LTS used on air; their names may vary from one version or desktop to another.
+The machine that plays out is also a desktop computer: everything it plays on the on-air device goes on air. Two desktop settings prevent this ([#250](https://github.com/dascritch/machincast/issues/250)). Once the [broadcast service](#broadcast-service) is installed, they are no longer needed: the on-air card is reserved for it, hidden from the sessions of the machine, and no desktop program can play on it any more ([#381](https://github.com/dascritch/machincast/issues/381)). They apply to playout without the service, such as a trial broadcast. The paths below are those of the KDE Plasma system settings, the desktop of Ubuntu 26.04 LTS used on air; their names may vary from one version or desktop to another.
 
 **1. The on-air device is not the desktop's default output.** The default output is that of every program that does not choose one: the browser, a video call, a video player, the system sounds. On the on-air device, they would go on air. MachinCast does not need it: `Machin player` always plays on `audio.device`, and the pre-listen on `audio.preview`, whether or not they are the default output.
 
 - In **System Settings → Sound**, playback devices page, choose as default output another device than the on-air one: the control room headphones, or the machine's speakers.
 - To check, on the command line: `wpctl status`, under PipeWire, marks the default output with a `*` among the « Sinks »; `pactl get-default-sink` gives its identifier, to compare with `audio.device`. `wpctl set-default <number>` chooses another, by the numbers of `wpctl status`.
 
-**2. Notification sounds are muted.** A notification, a received message, a plugged-in USB key, the volume set from the keyboard make a sound, on the default output, or on air if it still is. With the playout service, they are no longer active on air; without it:
+**2. Notification sounds are muted.** A notification, a received message, a plugged-in USB key, the volume set from the keyboard make a sound, on the default output, or on air if it still is. With the broadcast service, they are no longer active on air; without it:
 
 - in **Colours & Themes → Global Theme → System Sounds**, uncheck, top right, **Enable notification sounds**;
 
@@ -197,7 +197,7 @@ The machine that plays out is also a desktop computer: everything it plays on th
 
   ![KDE Plasma Sound page: the « Sons de notification » (notification sounds) line of the playback streams, muted, at 0 %](doc/fr/administration/images/kde-sons-de-notification.png)
 
-**The screen saver and the session lock can stay on.** The [VU meter](doc/en/utilisateur/prise-en-main.md#on-air-vu-meter) pauses during sleep, and resumes on return ([#346](https://github.com/dascritch/machincast/issues/346)); the broadcast itself goes on. Suspending the machine, which would cut the air, asks for an administrator's password once the service is installed ([protection of the machine](#playout-service), [#448](https://github.com/dascritch/machincast/issues/448)): it must not be scheduled in **System Settings → Power Management**.
+**The screen saver and the session lock can stay on.** The [VU meter](doc/en/utilisateur/prise-en-main.md#on-air-vu-meter) pauses during sleep, and resumes on return ([#346](https://github.com/dascritch/machincast/issues/346)); the broadcast itself goes on. Suspending the machine, which would cut the air, asks for an administrator's password once the service is installed ([protection of the machine](#broadcast-service), [#448](https://github.com/dascritch/machincast/issues/448)): it must not be scheduled in **System Settings → Power Management**.
 
 ## Checking the installation
 
@@ -221,9 +221,9 @@ Machin indexer --full-audit   # full, to launch once after the first indexing
 
 Anomalies (damaged, unreadable or missing file) are shown on the error output with the path of the file; they do not block the indexing.
 
-**Service journal.** `Machin logs` follows the journal of the playout service. As long as the service is not installed ([#22](https://github.com/dascritch/machincast/issues/22)), it shows nothing, which is normal.
+**Service journal.** `Machin logs` follows the journal of the broadcast service. As long as the service is not installed ([#22](https://github.com/dascritch/machincast/issues/22)), it shows nothing, which is normal.
 
-## Playout service
+## Broadcast service
 
 **For a computer dedicated to the air only** ([#22](https://github.com/dascritch/machincast/issues/22)). Without the service, `Machin player` is launched by hand, and stops with its terminal: this is what suits trying MachinCast. With the service, `machincast.service`, the broadcast starts with the machine, without anyone logging in, and restarts on its own after a crash.
 
@@ -260,7 +260,7 @@ Anomalies (damaged, unreadable or missing file) are shown on the error output wi
 
 **The intranet server**, when switched on, runs under another system account, `machincast-webserver` ([#549](https://github.com/dascritch/machincast/issues/549)), outside the `machincast` group: its role in the database is `machincast_webserver` alone, it reads neither the sound files nor the PipeWire of the service nor its logs, and it can write only in its state directory, `/var/lib/machincast-webserver`. It follows the on-air output through a socket that Machin player keeps for it. Its messages go to the system journal: `journalctl -u machincast-webserver`.
 
-**Reading the sound files.** The service never reads a home directory, and MachinCast never changes the rights of a home directory, nor of the system trees (`/etc`, `/usr`, `/media`, `/mnt`…). The sounds go in `/home/machincast`; a library can also be below `/home/machincast`, `/opt`, `/srv` or `/var`, whose root must already be crossable, never changed, and outside the system directories of `/var` (`lib`, `log`…): `Machin grant-read` gives the reading there. On a disk mounted elsewhere, a bank is accepted if the service already reads it; outside these trees, `Machin grant-read` gives it read access, through ACLs, without changing anything else ([Commands](doc/en/administration/commandes.md#reading-by-the-playout-service-machin-grant-read)). What the service already reads is always accepted, even below `/home` (a directory such as `/home/musiques`, opened to `machincast` by the administrator); the interface of the service refuses a sound of a home directory that it does not read, and elsewhere offers to grant the reading. A file it does not read is not played, and the log says so (`unreadable file`).
+**Reading the sound files.** The service never reads a home directory, and MachinCast never changes the rights of a home directory, nor of the system trees (`/etc`, `/usr`, `/media`, `/mnt`…). The sounds go in `/home/machincast`; a library can also be below `/home/machincast`, `/opt`, `/srv` or `/var`, whose root must already be crossable, never changed, and outside the system directories of `/var` (`lib`, `log`…): `Machin grant-read` gives the reading there. On a disk mounted elsewhere, a bank is accepted if the service already reads it; outside these trees, `Machin grant-read` gives it read access, through ACLs, without changing anything else ([Commands](doc/en/administration/commandes.md#reading-by-the-broadcast-service-machin-grant-read)). What the service already reads is always accepted, even below `/home` (a directory such as `/home/musiques`, opened to `machincast` by the administrator); the interface of the service refuses a sound of a home directory that it does not read, and elsewhere offers to grant the reading. A file it does not read is not played, and the log says so (`unreadable file`).
 
 **The tasks** ([#455](https://github.com/dascritch/machincast/issues/455)) run under the installing account, owner of the database:
 
@@ -343,7 +343,7 @@ git pull
 ./install.sh
 ```
 
-`install.sh` updates the Python dependencies and applies the new schema migrations to both databases. **With the playout service**, it updates the installed service too, even without `--service` ([#557](https://github.com/dascritch/machincast/issues/557)), and names what was no longer that of this version ([#376](https://github.com/dascritch/machincast/issues/376)): a former service can call a program that no longer exists, such as `Machin lecture`, which became `Machin player`; it then no longer starts, and stops with code 2, which the interface says. If MachinCast programs are running, it first offers to stop them, then relaunches them at the end ([Installing with install.sh](#installing-with-installsh)): so as not to silence the air at the wrong moment, run the update outside a show. `machincast.toml` is not changed: compare it with `machincast.exemple.toml` to add the new keys, which MachinCast otherwise reports as missing.
+`install.sh` updates the Python dependencies and applies the new schema migrations to both databases. **With the broadcast service**, it updates the installed service too, even without `--service` ([#557](https://github.com/dascritch/machincast/issues/557)), and names what was no longer that of this version ([#376](https://github.com/dascritch/machincast/issues/376)): a former service can call a program that no longer exists, such as `Machin lecture`, which became `Machin player`; it then no longer starts, and stops with code 2, which the interface says. If MachinCast programs are running, it first offers to stop them, then relaunches them at the end ([Installing with install.sh](#installing-with-installsh)): so as not to silence the air at the wrong moment, run the update outside a show. `machincast.toml` is not changed: compare it with `machincast.exemple.toml` to add the new keys, which MachinCast otherwise reports as missing.
 
 By hand, without running `install.sh` again:
 
@@ -361,7 +361,7 @@ git pull
 
 **Maintaining the database.** `Machin maintenance-db` ([#127](https://github.com/dascritch/machincast/issues/127)) backs up the production database with `pg_dump`, in the backup directory (the account's home directory by default, [#347](https://github.com/dascritch/machincast/issues/347)), applies the missing migrations, checks the roles, then optimises it (`VACUUM ANALYZE`). The interface also launches it, after confirmation, **Maintenance → Database maintenance…** menu. Details and restoring: [Database maintenance](doc/en/administration/commandes.md#database-maintenance-machin-maintenance-db).
 
-**Purging the database.** `Machin purge` ([#268](https://github.com/dascritch/machincast/issues/268)) erases from the production database the airplay and the log older than the expiry duration (`database.retention`, 60 days by default), and the elements deleted for longer; never a file. The playout service installs it with a timer, every day at the hour of `schedule.daily`, 10:00 by default, followed by the full audit; the quick indexing runs every hour ([#455](https://github.com/dascritch/machincast/issues/455)): an installation that already has the service gets them by running `./install.sh` again, which offers to update it and replaces the former noon timer. Details: [Database purge](doc/en/administration/commandes.md#database-purge-machin-purge).
+**Purging the database.** `Machin purge` ([#268](https://github.com/dascritch/machincast/issues/268)) erases from the production database the airplay and the log older than the expiry duration (`database.retention`, 60 days by default), and the elements deleted for longer; never a file. The broadcast service installs it with a timer, every day at the hour of `schedule.daily`, 10:00 by default, followed by the full audit; the quick indexing runs every hour ([#455](https://github.com/dascritch/machincast/issues/455)): an installation that already has the service gets them by running `./install.sh` again, which offers to update it and replaces the former noon timer. Details: [Database purge](doc/en/administration/commandes.md#database-purge-machin-purge).
 
 **Configuration in English** ([#357](https://github.com/dascritch/machincast/issues/357)). The sections, keys and values of `machincast.toml` are in English: `[database]`, `[outputs]`, `[metadata]`, `[player]`, `[dead_air]`, `audio.output`, `audio.device`, `audio.preview`, `dummy` for the dummy output… An old `machincast.toml` is refused, naming the new section: redo it from `machincast.exemple.toml`.
 
@@ -487,7 +487,7 @@ For each missing plugin, the command names the apt package to install.
 ## Uninstalling
 
 ```bash
-./install.sh --remove-service   # if the playout service is installed
+./install.sh --remove-service   # if the broadcast service is installed
 sudo rm /opt/machincast /usr/local/bin/Machin /usr/share/bash-completion/completions/Machin   # /opt/machincast: the link only
 rm --force ~/.local/share/applications/machincast.desktop "$(xdg-user-dir DESKTOP)/machincast.desktop"
 sudo -u postgres dropdb machincast

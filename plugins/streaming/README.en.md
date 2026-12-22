@@ -16,7 +16,7 @@ Then restart the broadcast and the interface, which load it at startup; a destin
 
 A destination also has an output URL, a delay and a number of reconnection attempts, and an alert in the banner of the interface ([#822](https://github.com/dascritch/machincast/issues/822)).
 
-The plugin declares `virtual_output` in its manifest: enabled, the « Virtual output (streaming) » entry of the air is allowed in the preferences, even with the playout service, for an air that only goes out as a stream, without a sound card ([#822](https://github.com/dascritch/machincast/issues/822)).
+The plugin declares `virtual_output` in its manifest: enabled, the « Virtual output (streaming) » entry of the air is allowed in the preferences, even with the broadcast service, for an air that only goes out as a stream, without a sound card ([#822](https://github.com/dascritch/machincast/issues/822)).
 
 The antenna must be on a PipeWire or PulseAudio output: the plugin captures the monitoring port of its card, like the VU-meter, and the ALSA output has none.
 

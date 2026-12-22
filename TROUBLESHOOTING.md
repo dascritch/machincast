@@ -44,7 +44,7 @@ The known failures of MachinCast, their causes, what to check, and the scenarios
 
 **To check**:
 
-- With the [playout service](INSTALL.md#playout-service) installed, the on-air card belongs to the PipeWire of the service, hidden from the sessions of the machine ([#381](https://github.com/dascritch/machincast/issues/381)): no desktop program can play on it any more. What follows applies to playout without the service.
+- With the [broadcast service](INSTALL.md#broadcast-service) installed, the on-air card belongs to the PipeWire of the service, hidden from the sessions of the machine ([#381](https://github.com/dascritch/machincast/issues/381)): no desktop program can play on it any more. What follows applies to playout without the service.
 - `pactl get-default-sink` must not give the identifier of `audio.device`. Otherwise, choose another default output, and mute notification sounds: see [Preparing the on-air machine](INSTALL.md#preparing-the-on-air-machine).
 - `wpctl status`, under PipeWire, lists in « Streams » the programs that are playing, and on which output.
 
@@ -56,7 +56,7 @@ The known failures of MachinCast, their causes, what to check, and the scenarios
 
 **To check**:
 
-- Restart the pre-listen once the sound is back. If the VU meter stays unavailable for more than 10 seconds, check that the sound server is running (`systemctl --user status pipewire` for that of the session; `systemctl status machincast-pipewire.service machincast-wireplumber.service` for that of the playout service, which carries the air), then open an issue with the console output of `Machin interface`.
+- Restart the pre-listen once the sound is back. If the VU meter stays unavailable for more than 10 seconds, check that the sound server is running (`systemctl --user status pipewire` for that of the session; `systemctl status machincast-pipewire.service machincast-wireplumber.service` for that of the broadcast service, which carries the air), then open an issue with the console output of `Machin interface`.
 
 ## The station switches to the pre-listen output when the session locks
 
@@ -69,7 +69,7 @@ The known failures of MachinCast, their causes, what to check, and the scenarios
 **To check**:
 
 - The MachinCast version: an installation from before [#345](https://github.com/dascritch/machincast/issues/345) is updated with `git pull`, then `./install.sh`.
-- With the playout service, the air is in the PipeWire of the service: `pw-dump`, `pw-top` and `pw-mon` reach it through its socket, from an account of the `machincast` group, for instance `PIPEWIRE_RUNTIME_DIR=/run/machincast pw-dump`.
+- With the broadcast service, the air is in the PipeWire of the service: `pw-dump`, `pw-top` and `pw-mon` reach it through its socket, from an account of the `machincast` group, for instance `PIPEWIRE_RUNTIME_DIR=/run/machincast pw-dump`.
 - The lock of the on-air stream, during playout: `pw-dump` must show, on the node whose `application.name` is « MachinCast lecteur » and which has a `target.object`, the on-air device and `true` for `node.dont-fallback`, `node.linger` and `node.dont-move`.
 - While locked, `pw-top`, from another machine over SSH: the **MachinCast lecteur** line must never appear under another output than the on-air one.
 - `pw-mon`, started before locking, shows whether the card's profile changes: in that case, the on-air output disappears then comes back, and the station is silent meanwhile.
@@ -82,7 +82,7 @@ The known failures of MachinCast, their causes, what to check, and the scenarios
 
 **Cause** ([#499](https://github.com/dascritch/machincast/issues/499)): Ubuntu puts the sound cards in **power saving** when they play nothing. The `snd_hda_intel` module, that of the cards built into the motherboard, turns their codec off after a few seconds of silence (`power_save`): the kernel documentation warns that a click may be heard at the change of state, and that waking up takes time ([Notes on Power-Saving Mode](https://docs.kernel.org/sound/designs/powersave.html)). The kernel likewise suspends idle USB devices (« autosuspend »): a suspended USB sound card reconnects when it wakes up. On an on-air machine, dead air, an empty event or a stop of the broadcast are enough to put a card to sleep.
 
-**What MachinCast does**: with the playout service, `install.sh --service` installs two settings, and applies them at once:
+**What MachinCast does**: with the broadcast service, `install.sh --service` installs two settings, and applies them at once:
 
 - `/etc/modprobe.d/machincast.conf`, `options snd_hda_intel power_save=0`: the built-in cards no longer turn off;
 - `/etc/udev/rules.d/50-machincast-usb.rules`: the USB devices, USB sound cards included, are no longer suspended. The machine being dedicated to the air, the rule applies to all USB.
@@ -108,7 +108,7 @@ The known failures of MachinCast, their causes, what to check, and the scenarios
 
 **What MachinCast does**: the monitor counts its readings; a port giving less than half of them over 2 seconds is reopened, without greying the VU meter, at most 3 times in a row. Relaying the sound through a pipeline, without a link, avoids the dropouts, but delays and sometimes distorts the pre-listen: the link stayed.
 
-**To do**: set **all the sound cards of the machine to the same sample rate**, preferably 48,000 Hz, PipeWire's default. The fragment `/etc/pipewire/pipewire.conf.d/50-frequence.conf` sets it, for the PipeWire of the session as for that of the playout service:
+**To do**: set **all the sound cards of the machine to the same sample rate**, preferably 48,000 Hz, PipeWire's default. The fragment `/etc/pipewire/pipewire.conf.d/50-frequence.conf` sets it, for the PipeWire of the session as for that of the broadcast service:
 
 ```
 context.properties = {

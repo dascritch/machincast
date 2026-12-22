@@ -21,7 +21,7 @@ Supprimer l'événement méta leur rend leurs propres dates, à partir de sa sup
 	Une émission qui n'existe pas encore se crée de là, par **Créer une émission sur ce créneau partagé**, à côté : son nom demandé, elle s'ajoute à la liste, « Clara (à créer) », cochée.
 	Elle prend le premier choix vide de la **Rotation**.
 	Elle n'est créée qu'à l'enregistrement de l'événement méta, sur son créneau, sans jour de récurrence : il reste à remplir sa liste de lecture dans sa propre fiche.
-	Son nom est aussi son nom public ; elle reprend de la fiche de l'événement méta, telle qu'elle est enregistrée, **Artiste et titre**, la **Fin de liste** et son secours, et le **Secours de stream tombé**.
+	Son nom est aussi son nom public ; elle reprend de la fiche de l'événement méta, telle qu'elle est enregistrée, **Artiste et titre**, la **Fin de la liste** et son secours, et le **Secours d'un stream tombé**.
 	Un nom déjà pris par un autre événement est refusé.
 4. Choisir le **Rythme** :
 	- **Par mois, selon la semaine du mois** : la **Rotation** a cinq lignes, « 1er mercredi du mois », « 2e mercredi du mois », jusqu'au « 5e mercredi du mois », qui ne revient que certains mois ;

@@ -125,7 +125,7 @@ Not in it: the logs (`/var/log/machincast`), the runtime files (sockets, PID, cr
 
 For an output of `Machin player`, it is the `inaccessible output` warning, and the broadcast goes on; for an export of the interface, the status bar says so; for `install.sh`, the installation stops, naming the file. View settings outside the list stay as they are: the tables are then set for the time of the session, and the journal says so once. For MachinCast to take such a file back, move it, or add its full path to the list.
 
-At the update, `install.sh` adds to the list the files that a version from before the list had created, if they exist, and lists them: those designated by the configuration, those it installs. With the playout service, the list belongs to the MachinCast account and to the `machincast` group, in `0660`: the service writes its outputs into it. The intranet server, under its own account, can only read it: `./install.sh --service` writes into it in advance the certificate and the key it generates.
+At the update, `install.sh` adds to the list the files that a version from before the list had created, if they exist, and lists them: those designated by the configuration, those it installs. With the broadcast service, the list belongs to the MachinCast account and to the `machincast` group, in `0660`: the service writes its outputs into it. The intranet server, under its own account, can only read it: `./install.sh --service` writes into it in advance the certificate and the key it generates.
 
 ## Plugins
 
@@ -153,7 +153,7 @@ The tables of a plugin are only created by its `install.sh`, after a backup of t
 `./install.sh`, the one of MachinCast, also runs again the `install.sh` of each enabled plugin, after the database and its roles, for its updates; `./install.sh --simulation` passes it `--simulation`.
 By hand, `plugins/cartwall/install.sh` creates its tables, after a backup of the database, `--simulation` says what it would do, `--remove` takes them away, always after a backup; disabling a plugin does not take its tables away.
 As long as its tables are not created, each program sets it aside, and its journal says how to install it.
-Each program checks it under its own role only, by reading the applied migrations ([#759](https://github.com/dascritch/machincast/issues/759)): under the playout service, Machin player thus loads a plugin that has tables, such as « color_the_shows » for the grid that « push » pushes.
+Each program checks it under its own role only, by reading the applied migrations ([#759](https://github.com/dascritch/machincast/issues/759)): under the broadcast service, Machin player thus loads a plugin that has tables, such as « color_the_shows » for the grid that « push » pushes.
 A database from before MachinCast 0.9.4 receives this read right at `./install.sh` or `Machin maintenance-db`; until then, the journal of the service says `plugin “color_the_shows” not loaded: its tables cannot be checked: …`.
 Neither touches the tables of MachinCast nor the sound files.
 `Machin maintenance-db` does not touch the tables of the plugins.
@@ -181,7 +181,7 @@ token = "…"
 The « Parameters » step of `./install.sh` (`.venv/bin/python -m machincast.installation parameters --config machincast.toml`) writes them into the production database, then removes each secret from the file, replaced by a comment, `# token : stored encrypted in the database on 2026-12-01, removed from this file`; the other lines and the comments stay.
 At each installation, and at each start of Machin player and Machin interface, a parameter of the file is read again if it is missing from the database, or if the file has been modified after its last modification in the database: its plain settings replace those of the database, its secrets are added to it, and the secrets already imported stay in the database.
 A channel set in the interface after the last modification of the file therefore keeps its settings.
-The playout service, under its own account, cannot always rewrite the file: it then imports the secrets without removing them, and its journal says to run `./install.sh`, which removes them.
+The broadcast service, under its own account, cannot always rewrite the file: it then imports the secrets without removing them, and its journal says to run `./install.sh`, which removes them.
 Without a key, at the start, only the plain settings are read again, and the journal says so.
 A failure, unreachable database or key that does not decrypt the secrets already in the database, stops the installation (code 1), without touching the file.
 See also [Security, secrets of the plugins](securite.md#secrets-of-the-plugins).

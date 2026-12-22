@@ -249,7 +249,7 @@ The broadcast also keeps a **log** of what it does. The **Incidents** tab shows 
 | `analysis impossible` | warning | The check of the next sound could not be started; it is played all the same. |
 | `inaccessible output` | warning | The public page, the playlist or the history file cannot be written. |
 | `state socket unavailable` | warning | The On air tab cannot follow the broadcast, which goes on without it. |
-| `unreadable file` | warning | On the on-air computer, the playout service is not allowed to read the file; it is not played ([Adding a sound](sonores.md#adding-a-sound)). |
+| `unreadable file` | warning | On the on-air computer, the broadcast service is not allowed to read the file; it is not played ([Adding a sound](sonores.md#adding-a-sound)). |
 | `file not found` | incident | The file has disappeared; it is not played. |
 | `blocked playback` | incident | The playback of a file has not started after 10 seconds; the next sound replaces it ([Transitions](#transitions)). |
 | `interrupted playback` | incident | The playback of a file stopped on an error. |

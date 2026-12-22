@@ -18,6 +18,6 @@ Les numéros renvoient à l'image ; **Aide → Aide contextuelle**, ou <kbd>F1</
 11. **Retirer l'application d'authentification**<!-- remove_authenticator --> : le compte n'a plus de clé ; si le second facteur est l'application d'authentification, il ne se connecte plus avant d'en avoir une nouvelle.
 12. **Oublier ses navigateurs**<!-- forget_browsers --> : la colonne **Navigateurs connus** compte les navigateurs qui ont déjà passé la première connexion du compte ; les oublier lui fait repasser la première connexion, de n'importe quel navigateur. Changer son mot de passe ou le désactiver les oublie aussi.
 
-Une connexion à distance à valider s'annonce au-dessus des onglets, dans un bandeau orange : le compte, l'adresse, le navigateur et l'heure limite ; **Accepter** montre le code à 6 chiffres à donner, **Refuser** la ferme.
+Une connexion à distance à valider s'annonce au-dessus des onglets, dans un bandeau orange : le compte, l'adresse, le navigateur et l'heure limite ; **Accepter** la laisse entrer, ou montre le code à 6 chiffres à donner, selon la validation réglée dans la [page Intranet](../prise-en-main.md#page-intranet) ; **Refuser** la ferme.
 
 Pour aller plus loin : [Comptes de l'intranet](../../administration/configuration.md#comptes-de-lintranet).

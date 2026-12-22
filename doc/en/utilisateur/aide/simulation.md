@@ -11,6 +11,6 @@ The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>
 4. **Export…**<!-- export -->: saves the result as a CSV spreadsheet, a PLS playlist or an HTML page.
 5. **Report**<!-- count -->: the number of plays, and that of the simulated warnings and incidents.
 6. **Simulated plays**<!-- table -->: each with its start, end, artist, title, file, event, sequence, bank and public name broadcast.
-7. **Warnings and incidents**<!-- anomalies -->: what the broadcast would have noted, such as a dead air.
+7. **Alerts and incidents**<!-- anomalies -->: what the broadcast would have noted, such as a dead air.
 
 To go further: [Simulation](../grille.md#simulation).

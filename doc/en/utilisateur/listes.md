@@ -55,7 +55,7 @@ All the cards, of an event, a sequence, a bank, a sound or a feed, behave the sa
 - **Refusal**: an empty internal name, or one already taken by an element of the same type, is not saved; the card says why, and keeps its changes. Likewise if the database does not answer: « Saving impossible: … ».
 - **Errors in plain sight**: the error is shown **at the top of the card**, framed by a red border, and each field at fault is preceded by ⚠️: the internal name for an empty or already taken name, the start and the end for an end that does not follow the start, the priority, the start and the end for an overlap. It stays until the next **Save**, **Cancel**, or the card is read again. An impossible deletion or restoration is shown the same way. The bottom of the card only keeps what informs: files ignored from a drop, element deleted.
 
-![The card of the show « Morning Show » refused: « The internal name is mandatory. » at the top, on a red border, and ⚠️ before « Internal name »](../captures/fiche-erreur.png)
+![The card of the show « Morning Show » refused: « The internal name is required. » at the top, on a red border, and ⚠️ before « Internal name »](../captures/fiche-erreur.png)
 
 - **Closing a modified card**, by its tab or by closing the window, asks what to do: **Save** (<kbd>Enter</kbd>), **Abandon**, or **Keep editing** (<kbd>Escape</kbd>), which keeps it open and modified.
 - **During the modification**, what an indexing or the broadcast changes in the database (a sound attached to a bank, a sound that expires) is kept on saving.

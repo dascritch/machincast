@@ -37,7 +37,7 @@ MachinCast speaks English and French, following the language of the session: its
 - Crossfade set globally and per sound
 - Sound banks played sequentially or in fair random order, with an option against back-to-back plays
 - Pre-listen of the live output, of the programmes and of the sounds
-- Graphical interface independent from the on-air playout service
+- Graphical interface independent from the on-air broadcast service
 - Audit of the sounds, and normalisation of their level
 - Streaming to Icecast relays, and on-air information pushed to the website, the RDS or the DAB+
 - Intranet and API, off by default, to follow the air from another computer, with a touch cartwall
@@ -51,7 +51,7 @@ A graphical Linux system, with the PipeWire sound server, ideally Debian or Ubun
 
 Technical requirements:
 
-- a dedicated machine, with the playout service installed in production mode ([INSTALL.md](INSTALL.md#playout-service));
+- a dedicated machine, with the broadcast service installed in production mode ([INSTALL.md](INSTALL.md#broadcast-service));
 - a processor of 1 GHz at least;
 - 2 GB of RAM;
 - 50 GB of disk space for the sounds.

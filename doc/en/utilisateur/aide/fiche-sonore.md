@@ -14,7 +14,7 @@ The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>
 7. **Transition**<!-- silence_group -->: play without the detected silences, the start and the end, and the crossfades of the sound.
 8. **Relations**<!-- relation_group -->: the sequences, banks and events that cite it; double-click for their card, right-click to remove the sound from them.
 9. **Last plays**<!-- plays -->: its last 50 plays on air, with their warnings and incidents.
-10. **Back to the values of the file…**<!-- back_to_file -->: gives back to the values entered by hand those of the file, after confirmation.
+10. **Back to the file values…**<!-- back_to_file -->: gives back to the values entered by hand those of the file, after confirmation.
 11. **Pre-listen…**<!-- preview -->: listening on headphones, with its timeline, without touching the air.
 12. **Full check**<!-- check -->: checks the whole file and measures its silences, without waiting for the next indexing.
 13. **❌ Delete…**<!-- delete -->: deletes the element, after confirmation; it can be restored until it is erased from the database.
