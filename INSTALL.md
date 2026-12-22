@@ -37,7 +37,9 @@ cd ~/machincast
 
 `install.sh` opens on the MachinCast banner and its version number ([#517](https://github.com/dascritch/machincast/issues/517)). It only shows the steps, the warnings (in yellow), the failures (in bright yellow on a dark red background) and what must be read; `--verbose` adds all the technical lines (links created, SQL operations, files already up to date), and `--simulation` shows them too. The colours only appear on a terminal, never with the `NO_COLOR` variable. Each question shows in bold white, or in a kdialog window on a graphical machine, when kdialog is installed and the script is not run through ssh.
 
-Then: adapt `machincast.toml` ([see below](#adapting-the-configuration)), then restart the machine to read the service journal.
+On a graphical computer, at the end of a new installation, a [first-steps](doc/en/administration/commandes.md#first-steps-of-an-installation-machin-prepare) window, **Machin prepare**, asks for the language, the name of the radio and the use case, creates the first banks and the background programming, and offers the plugins and the sound cards.
+
+Then: adapt `machincast.toml` if need be ([see below](#adapting-the-configuration)), then restart the machine to read the service journal.
 
 ## Requirements
 

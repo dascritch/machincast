@@ -67,19 +67,19 @@ Le sonore suit le verdict : `sain` le rend `actif`, `endommagé` ou `illisible` 
 
 Quand un fichier est sain, ses tags remplissent sa fiche :
 
-| Champ de la fiche | Nom technique | Tag lu |
-| --- | --- | --- |
-| Artiste | `artist` | artiste |
-| Titre | `title` | titre |
-| Année | `year` | année de sortie |
-| Album | `album` | album |
-| Artiste de l'album | `album_artist` | artiste de l'album |
-| Genre | `genre` | genre |
-| Compositeur | `composer` | compositeur |
-| Label | `label` | organisation ou éditeur |
-| Piste | `track` | numéro de piste |
+| Champ de la fiche | Tag lu |
+| --- | --- |
+| Artiste | artiste |
+| Titre | titre |
+| Année | année de sortie |
+| Album | album |
+| Artiste de l'album | artiste de l'album |
+| Genre | genre |
+| Compositeur | compositeur |
+| Label | organisation ou éditeur |
+| Piste | numéro de piste |
 
-Les champs suivent les tags du fichier : un tag retiré vide le champ à la vérification suivante. **Un champ modifié à la main dans la fiche n'est plus jamais écrasé** par les tags.
+Les champs suivent les tags du fichier : un tag retiré vide le champ à la vérification suivante. **Un champ modifié à la main dans la fiche n'est plus jamais écrasé** par les tags. Les accents des vieux tags de MP3 et de WAV, qui ne suivent pas la norme actuelle, sont lus comme du français.
 
 ## Fiche d'un sonore
 

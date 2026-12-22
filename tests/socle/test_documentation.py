@@ -492,9 +492,12 @@ PAGE_LINK = re.compile(r"\]\(([^)#\s]+\.md)[)#]")
 
 
 def _french(target: str) -> bool:
-	"""Une page française : de doc/fr, ou d'un plugin sans « .en.md »."""
+	"""Une page française : de doc/fr, ou d'un plugin sans « .en.md » ; plugins/README.md, comme un document de premier
+	niveau, est en anglais."""
 	if "doc/fr/" in target:
 		return True
+	if target.endswith("plugins/README.md"):
+		return False
 	return ("plugins/" in target) and (not target.endswith(".en.md"))
 
 

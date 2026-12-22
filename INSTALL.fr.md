@@ -37,7 +37,9 @@ cd ~/machincast
 
 `install.sh` ouvre sur la bannière de MachinCast et son numéro de version ([#517](https://github.com/dascritch/machincast/issues/517)). Il ne montre que les étapes, les avertissements (en jaune), les échecs (en jaune vif sur fond rouge sombre) et ce qu'il faut lire ; `--verbose` ajoute toutes les lignes techniques (liens créés, opérations SQL, fichiers déjà à jour), et `--simulation` les montre aussi. Les couleurs n'apparaissent que sur un terminal, jamais avec la variable `NO_COLOR`. Chaque question s'affiche en blanc et en gras, ou dans une fenêtre de kdialog sur un poste graphique, quand ce dernier est installé et que le script n'est pas lancé par ssh.
 
-Ensuite : adapter `machincast.toml` ([voir plus bas](#adapter-la-configuration)), puis redémarrer le poste pour lire le journal du service.
+Sur un poste graphique, à la fin d'une installation neuve, une fenêtre de [prise en main](doc/fr/administration/commandes.md#prise-en-main-dune-installation--machin-prepare), **Machin prepare**, demande la langue, le nom de la radio et le cas d'usage, crée les premières banques et le fil musical, et propose les plugins et les cartes son.
+
+Ensuite : adapter `machincast.toml` au besoin ([voir plus bas](#adapter-la-configuration)), puis redémarrer le poste pour lire le journal du service.
 
 ## Prérequis
 

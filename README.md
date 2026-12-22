@@ -29,16 +29,19 @@ MachinCast speaks English and French, following the language of the session: its
 
 ## Features
 
-- Management of a schedule
+- Management of a schedule, with a calendar, alternating shows, reruns and a simulation before going on air
 - Management of special editions and prioritisation of shows
 - Management of the number of rotations and of the broadcast periods of the sounds
-- Relaying an external stream, with incident and live-resumption scenarios
+- Relaying an external stream or an audio input, with fallback addresses, incident and live-resumption scenarios
 - Detection of the start and the end of a sound
 - Crossfade set globally and per sound
 - Sound banks played sequentially or in fair random order, with an option against back-to-back plays
 - Pre-listen of the live output, of the programmes and of the sounds
 - Graphical interface independent from the on-air playout service
-- Audit of the sounds
+- Audit of the sounds, and normalisation of their level
+- Streaming to Icecast relays, and on-air information pushed to the website, the RDS or the DAB+
+- Intranet and API, off by default, to follow the air from another computer, with a touch cartwall
+- [Plugins](plugins/README.md), to enable as needed
 - Handling of dead air, with a fallback programme
 - Immutable audio files, real-time treatments
 

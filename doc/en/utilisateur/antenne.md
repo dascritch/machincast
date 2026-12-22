@@ -145,6 +145,8 @@ The broadcast publishes a **public page**, for the station's website: the sound 
 
 The On air tab shows the public text of the current sound, as the public page shows it.
 
+In the cards, the public name and the **Artist and title** choice are only shown with the [Public titling](../../../plugins/public_title/doc/titrage-public.en.md) plugin; what was set there stays applied without it.
+
 ## Controlling the broadcast
 
 The **Broadcast** menu starts and stops the broadcast, without a terminal. To restart it, stop it then start it. Only the **Broadcast service settings…** restart it on their own, when validated ([Preferences](prise-en-main.md#preferences)). It only shows the entry that matters, **Start the broadcast** or **Stop the broadcast**, according to the state of the broadcast, read again at each opening of the menu. In this menu as in the right-clicks of the On air tab, each entry that controls or modifies the air bears its icon: a triangle to start, a square to stop, and an icon to restart, skip, insert or cut. As long as the broadcast is not running, the last line of the window shows **🔇 Broadcast stopped**.
@@ -227,17 +229,20 @@ The broadcast also keeps a **log** of what it does. The **Incidents** tab shows 
 
 | Nature | Level | When |
 | --- | --- | --- |
-| `start`, `stop` | info | The broadcast starts, or stops. |
+| `start`, `stop`, `end` | info | The broadcast starts, or stops; likewise for the indexing, the maintenance and the purge. An `end` in error is an incident. |
 | `event start`, `event end` | info | An event takes the air, or leaves it: « “News”, show, from 20:00 to 20:30 ». |
 | `sequence start`, `sequence end` | info | Likewise for a sequence: « “Ads”, in “Continue” ». |
 | `clean cut` | info | An event starts and cuts the current sound. |
-| `manual interruption` | info | The sound, the sequence or the event was interrupted from the interface. |
+| `manual interruption` | info | The sound, the sequence or the event was interrupted from the interface, or from the [cartwall](../../../plugins/cartwall/doc/cartouchier.en.md) of the intranet. |
+| `manual insertion` | info | A sequence, a sound or the sound of a bank was inserted after the one that was playing. |
 | `advanced event` | info | The next event was advanced from the interface: « of the event “News”, planned on 21/10/2026 at 12:00 ». |
 | `skipped element` | info | An element calls again the « do not repeat » bank that has just played. |
 | `expired sound` | info | A sound has reached its maximum of plays or the end of its period. |
 | `analysis of the next sound` | info | The next sound has never been checked in full: it is, in the background, before it plays. |
 | `reconnection abandoned` | info | The event of a dropped stream is no longer on air, or another stream, such as its fallback, dropped in turn. |
-| `dead air` | warning | Nothing to broadcast: dead air; older warnings, noted `silence`, are renamed. |
+| `manual interruption ignored`, `advance ignored`, `insertion ignored` | warning | A request of the cartwall could not be followed; the message says why, such as « no sequence on air ». |
+| `dead air` | warning | Nothing to broadcast: dead air. |
+| `stream address without sound` | warning | An address of a feed gives no sound; its next [fallback address](sonores.md#feeds) is tried. |
 | `event ended earlier` | warning | A show has nothing playable left once the « do not repeat » bank is skipped. |
 | `modified file` | warning | The file has changed since its last check; it is played all the same, and will be checked again. |
 | `analysis impossible` | warning | The check of the next sound could not be started; it is played all the same. |
@@ -250,5 +255,9 @@ The broadcast also keeps a **log** of what it does. The **Incidents** tab shows 
 | `dead air in a sound` | incident | The current sound gives no more sound ([Dead air in a sound](#dead-air-in-a-sound)); the message says where, in the file, and at which level. |
 | `dropped stream` | incident | The feed of a stream no longer answers. |
 | `stream resumption` | incident | The stream, dropped or in dead air, has come back; the message gives the duration of the failure. |
+| `player interrupted` | incident | The broadcast had stopped suddenly, by a power cut for example: the current play is closed at its restart. |
+| `probable crash` | incident | A program of MachinCast had not reached the end of its previous launch: report it to the administrator. |
+
+The plugins add theirs, described by their guides: `push failed`, a sending to a partner that fails ([Push](../../../plugins/push/doc/push.en.md)); `stream failed`, a relay that does not answer ([Streaming](../../../plugins/streaming/doc/stream.en.md)); `level adjusted`, an adjustment brought back under the ceiling ([Loudness normalisation](../../../plugins/loudness_normalization/doc/normalisation.en.md)).
 
 The history and the log are never modified: the broadcast can only add rows to them. Only the daily purge erases from them what is past the expiry duration, 60 days by default ([Preferences](prise-en-main.md#preferences), **Database** page).

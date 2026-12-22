@@ -3,12 +3,20 @@
 [Administration guide](README.md) › Configuration and rights
 
 - [Configuration](#configuration)
+- [Sections and pages of the interface](#sections-and-pages-of-the-interface)
+- [Waveform cache](#waveform-cache)
 - [Sound files are never modified](#sound-files-are-never-modified)
 - [Outputs of the broadcast](#outputs-of-the-broadcast)
+- [Blank cards](#blank-cards)
 - [Interface settings, per account](#interface-settings-per-account)
+- [Files created by MachinCast](#files-created-by-machincast)
+- [Plugins](#plugins)
 - [Plugin parameters, and their secrets](#plugin-parameters-and-their-secrets)
 - [Expiry duration](#expiry-duration)
+- [First day of the week](#first-day-of-the-week)
+- [Language of the services](#language-of-the-services)
 - [Rights of each program in the database](#rights-of-each-program-in-the-database)
+- [Intranet accounts](#intranet-accounts)
 
 ## Configuration
 
@@ -21,6 +29,38 @@ The commented template is `machincast.exemple.toml`, and the [table of keys of t
 ```
 
 The relative paths of the file (CSV, HTML and .pls outputs) are understood from the directory of the configuration file.
+
+## Sections and pages of the interface
+
+The interface sets almost everything, in **File → Interface preferences…** and **File → Broadcast service settings…**; the rest is set in the file.
+
+| Section | What it sets | Page of the interface |
+| --- | --- | --- |
+| `[database]` | The databases, their socket, the [expiry duration](#expiry-duration) | Preferences, « Database », for `retention` only |
+| `[audio]` | The output, the on-air and pre-listen cards, the audio inputs | Service settings and preferences, « Audio » |
+| `[outputs]` | The paths of the [outputs of the broadcast](#outputs-of-the-broadcast) | — |
+| `[metadata]` | The name of the radio and the default hiding | — (the name, by [Machin prepare](commandes.md#first-steps-of-an-installation-machin-prepare)) |
+| `[player]` | The [sockets](securite.md#the-sockets-of-machin-player) of Machin player | — |
+| `[crossfades]` | The fades: durations, position, peak limit, granularity | Service settings, « Crossfades »; the granularity, in the preferences |
+| `[silences]` | The threshold of the [silence detection](indexation.md#silence-detection) | Preferences, « Crossfades and silences » |
+| `[dead_air]` | Dead air in a sound, on air | Service settings, « Audio » |
+| `[interface]` | The On air tab, the icon, the document and the link of the team, the rows loaded; the [waveform cache](#waveform-cache), in the file only | Preferences, « Interface » |
+| `[blank_cards]` | The [blank cards](#blank-cards) | Preferences, « Blank cards » |
+| `[grid]` | The [first day of the week](#first-day-of-the-week) and the start of a day | Service settings, « Grid » |
+| `[service]` | The [language of the services](#language-of-the-services) | Service settings, « Language » |
+| `[schedule]` | The time of the [daily task](commandes.md#regular-tasks-machin-tasks) | Service settings, « Tasks » |
+| `[backup]` | The directory of the [backups](commandes.md#database-export-and-reimport-machin-backup-db-machin-restore-db) | Service settings, « Backup » |
+| `[intranet]` | The [intranet server](commandes.md#intranet-server-machin-webserver); the listening address, the certificate and the duration of a session, in the file only | Service settings, « Intranet » |
+| `[plugins]` | The enabled [plugins](#plugins), and their settings | Service settings, « Plugins », and the **Plugins** menu |
+| `[parameters]` | The key of the secrets, and the [parameters](#plugin-parameters-and-their-secrets) to import into the database | — |
+
+## Waveform cache
+
+The interface keeps on disk the waveforms already decoded ([#945](https://github.com/dascritch/machincast/issues/945)), to show the timeline of a sound at once: in `$XDG_CACHE_HOME/machincast/waveforms`, `~/.cache/machincast/waveforms` by default.
+`interface.waveform_cache` sets its size, 200 MB by default; `0` removes it.
+It always leaves 10% of free space on its disk: below that, it erases its least recently read entries, then no longer writes, and the files are decoded each time.
+**Maintenance → Disk space…** says whether it still writes ([#947](https://github.com/dascritch/machincast/issues/947)).
+It can be erased safely: it is rebuilt with use.
 
 ## Sound files are never modified
 

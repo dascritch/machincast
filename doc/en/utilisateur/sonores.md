@@ -67,19 +67,19 @@ The sound follows the verdict: `healthy` makes it `active`, `damaged` or `unread
 
 When a file is healthy, its tags fill its card:
 
-| Field of the card | Technical name | Tag read |
-| --- | --- | --- |
-| Artist | `artist` | artist |
-| Title | `title` | title |
-| Year | `year` | release year |
-| Album | `album` | album |
-| Album artist | `album_artist` | album artist |
-| Kind | `genre` | genre |
-| Composer | `composer` | composer |
-| Label | `label` | organisation or publisher |
-| Track | `track` | track number |
+| Field of the card | Tag read |
+| --- | --- |
+| Artist | artist |
+| Title | title |
+| Year | release year |
+| Album | album |
+| Album artist | album artist |
+| Kind | genre |
+| Composer | composer |
+| Label | organisation or publisher |
+| Track | track number |
 
-The fields follow the tags of the file: a tag removed empties the field at the next check. **A field changed by hand in the card is never overwritten again** by the tags.
+The fields follow the tags of the file: a tag removed empties the field at the next check. **A field changed by hand in the card is never overwritten again** by the tags. The accents of the old tags of MP3 and WAV files, which do not follow the current standard, are read as French ones.
 
 ## Card of a sound
 

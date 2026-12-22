@@ -29,16 +29,19 @@ MachinCast parle français et anglais, selon la langue de la session : son inter
 
 ## Fonctionnalités
 
-- Gestion d'une grille horaire
+- Gestion d'une grille horaire, avec calendrier, émissions en alternance, rediffusions et simulation avant l'antenne
 - Gestion d'éditions spéciales et priorisation des émissions
 - Gestion du nombre de rotations et des périodes de diffusion des sonores
-- Reprise d'un flux externe, avec scénarios d'incident et de reprise du direct
+- Reprise d'un flux externe ou d'une entrée audio, avec adresses de secours, scénarios d'incident et de reprise du direct
 - Détection du début et de la fin d'un sonore
 - Crossfade paramétrable globalement et par sonore
 - Banques de sonores à lecture séquentielle ou aléatoire équitable, avec option de non-accolement
 - Pré-écoute du direct, des programmes et des sonores
 - Interface graphique indépendante du service de diffusion de l'antenne
-- Audit des sonores
+- Audit des sonores, et normalisation de leur niveau
+- Diffusion en stream vers des relais Icecast, et informations de l'antenne poussées vers le site, le RDS ou le DAB+
+- Intranet et API, éteints par défaut, pour suivre l'antenne depuis un autre poste, avec un cartouchier tactile
+- [Plugins](plugins/README.fr.md), à activer selon ses besoins
 - Gestion du blanc d'antenne, avec repli sur un programme de secours
 - Fichiers audio immuables, traitements en temps réel
 

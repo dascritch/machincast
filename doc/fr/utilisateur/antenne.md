@@ -145,6 +145,8 @@ La diffusion publie une **page publique**, pour le site de la radio : le sonore 
 
 L'onglet Antenne montre le texte public du sonore en cours, tel que la page publique l'affiche.
 
+Dans les fiches, le nom public et le choix **Artiste et titre** ne se montrent qu'avec le plugin [Titrage public](../../../plugins/public_title/doc/titrage-public.md) ; ce qui y a été réglé reste appliqué sans lui.
+
 ## Piloter la diffusion
 
 Le menu **Diffusion** démarre et arrête la diffusion, sans terminal. Pour la redémarrer, l'arrêter puis la démarrer. Seuls les **Paramètres du service…** la redémarrent d'eux-mêmes, à leur validation ([Préférences](prise-en-main.md#préférences)). Il ne montre que l'entrée qui sert, **Démarrer la diffusion** ou **Arrêter la diffusion**, selon l'état de la diffusion, relu à chaque ouverture du menu. Dans ce menu comme dans les clics droits de l'onglet Antenne, chaque entrée qui pilote ou modifie l'antenne porte son icône : un triangle pour démarrer, un carré pour arrêter, et une icône pour recommencer, sauter, insérer ou couper. Tant que la diffusion ne tourne pas, la dernière ligne de la fenêtre affiche **🔇 Diffusion arrêtée**.
@@ -227,17 +229,20 @@ La diffusion tient aussi un **journal** de ce qu'elle fait. L'onglet **Incidents
 
 | Nature | Niveau | Quand |
 | --- | --- | --- |
-| `démarrage`, `arrêt` | info | La diffusion démarre, ou s'arrête. |
+| `démarrage`, `arrêt`, `fin` | info | La diffusion démarre, ou s'arrête ; de même pour l'indexation, la maintenance et la purge. Une `fin` en erreur est un incident. |
 | `début d'événement`, `fin d'événement` | info | Un événement prend l'antenne, ou la laisse : « « Journal », émission, de 20:00 à 20:30 ». |
 | `début de séquence`, `fin de séquence` | info | De même pour une séquence : « « Pub », dans « Continue » ». |
 | `coupure nette` | info | Un événement commence et coupe le sonore en cours. |
-| `interruption manuelle` | info | Le sonore, la séquence ou l'événement a été interrompu depuis l'interface. |
+| `interruption manuelle` | info | Le sonore, la séquence ou l'événement a été interrompu depuis l'interface, ou depuis le [cartouchier](../../../plugins/cartwall/doc/cartouchier.md) de l'intranet. |
+| `insertion manuelle` | info | Une séquence, un sonore ou le sonore d'une banque a été inséré après celui qui jouait. |
 | `événement avancé` | info | L'événement suivant a été avancé depuis l'interface : « de l'événement « Journal », prévu le 21/10/2026 à 12:00 ». |
 | `élément sauté` | info | Un élément rappelle la banque « ne pas répéter » qui vient de passer. |
 | `sonore expiré` | info | Un sonore a atteint son maximum de lectures ou la fin de sa période. |
 | `analyse du prochain sonore` | info | Le prochain sonore n'a jamais été vérifié en entier : il l'est en arrière-plan, avant de passer. |
 | `reconnexion abandonnée` | info | L'événement d'un stream tombé n'est plus à l'antenne, ou un autre stream, comme son secours, est tombé à son tour. |
-| `blanc` | alerte | Rien à diffuser : un blanc à l'antenne ; les alertes plus anciennes, notées `silence`, sont renommées. |
+| `interruption manuelle ignorée`, `avance ignorée`, `insertion ignorée` | alerte | Une demande du cartouchier n'a pas pu être suivie ; le message dit pourquoi, comme « aucune séquence à l'antenne ». |
+| `blanc` | alerte | Rien à diffuser : un blanc à l'antenne. |
+| `adresse de flux sans son` | alerte | Une adresse d'un feed ne donne pas de son ; son [adresse de secours](sonores.md#feeds) suivante est essayée. |
 | `événement terminé plus tôt` | alerte | Une émission n'a plus rien de jouable une fois la banque « ne pas répéter » sautée. |
 | `fichier modifié` | alerte | Le fichier a changé depuis sa dernière vérification ; il est quand même joué, et sera revérifié. |
 | `analyse impossible` | alerte | La vérification du prochain sonore n'a pas pu être lancée ; il est joué quand même. |
@@ -250,5 +255,9 @@ La diffusion tient aussi un **journal** de ce qu'elle fait. L'onglet **Incidents
 | `blanc dans un sonore` | incident | Le sonore en cours ne donne plus de son ([Blanc dans un sonore](#blanc-dans-un-sonore)) ; le message dit où, dans le fichier, et à quel niveau. |
 | `flux tombé` | incident | Le flux d'un stream ne répond plus. |
 | `reprise du flux` | incident | Le flux, tombé ou en blanc, est revenu ; le message donne la durée de la panne. |
+| `player interrompu` | incident | La diffusion s'était arrêtée d'un coup, par une coupure de courant par exemple : le passage en cours est fermé à son redémarrage. |
+| `plantage probable` | incident | Un programme de MachinCast n'était pas allé au bout de son lancement précédent : le signaler à l'administrateur. |
+
+Les plugins ajoutent les leurs, que décrivent leurs guides : `push failed`, un envoi à un partenaire qui échoue ([Push](../../../plugins/push/doc/push.md)) ; `stream failed`, un relais qui ne répond pas ([Diffusion en stream](../../../plugins/streaming/doc/stream.md)) ; `niveau ajusté`, un ajustement ramené sous le plafond ([Normalisation du niveau](../../../plugins/loudness_normalization/doc/normalisation.md)).
 
 L'historique et le journal ne sont jamais modifiés : la diffusion ne peut qu'y ajouter des lignes. Seule la purge quotidienne en efface ce qui dépasse la durée de péremption, 60 jours par défaut ([Préférences](prise-en-main.md#préférences), page **Base**).

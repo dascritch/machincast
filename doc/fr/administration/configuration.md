@@ -3,12 +3,20 @@
 [Guide d'administration](README.md) › Configuration et droits
 
 - [Configuration](#configuration)
+- [Sections et pages de l'interface](#sections-et-pages-de-linterface)
+- [Cache des formes d'onde](#cache-des-formes-donde)
 - [Les fichiers sonores ne sont jamais modifiés](#les-fichiers-sonores-ne-sont-jamais-modifiés)
 - [Sorties de la diffusion](#sorties-de-la-diffusion)
+- [Fiches vierges](#fiches-vierges)
 - [Réglages de l'interface, par compte](#réglages-de-linterface-par-compte)
+- [Fichiers créés par MachinCast](#fichiers-créés-par-machincast)
+- [Plugins](#plugins)
 - [Paramètres des plugins, et leurs secrets](#paramètres-des-plugins-et-leurs-secrets)
 - [Durée de péremption](#durée-de-péremption)
+- [Premier jour de la semaine](#premier-jour-de-la-semaine)
+- [Langue des services](#langue-des-services)
 - [Droits de chaque programme dans la base](#droits-de-chaque-programme-dans-la-base)
+- [Comptes de l'intranet](#comptes-de-lintranet)
 
 ## Configuration
 
@@ -21,6 +29,38 @@ Le modèle commenté est `machincast.exemple.toml`, et le [tableau des clés de 
 ```
 
 Les chemins relatifs du fichier (sorties CSV, HTML et .pls) se comprennent depuis le répertoire du fichier de configuration.
+
+## Sections et pages de l'interface
+
+L'interface règle presque tout, dans **Fichier → Préférences de l'interface…** et **Fichier → Paramètres du service…** ; le reste se règle dans le fichier.
+
+| Section | Ce qu'elle règle | Page de l'interface |
+| --- | --- | --- |
+| `[database]` | Les bases, leur socket, la [durée de péremption](#durée-de-péremption) | Préférences, « Base », pour `retention` seulement |
+| `[audio]` | La sortie, les cartes de l'antenne et de la pré-écoute, les entrées audio | Paramètres du service et préférences, « Audio » |
+| `[outputs]` | Les chemins des [sorties de la diffusion](#sorties-de-la-diffusion) | — |
+| `[metadata]` | Le nom de la radio et le masquage par défaut | — (le nom, par [Machin prepare](commandes.md#prise-en-main-dune-installation--machin-prepare)) |
+| `[player]` | Les [sockets](securite.md#les-sockets-de-machin-player) de Machin player | — |
+| `[crossfades]` | Les fondus : durées, position, seuil de crête, granularité | Paramètres du service, « Crossfades » ; la granularité, dans les préférences |
+| `[silences]` | Le seuil de la [détection de silence](indexation.md#détection-de-silence) | Préférences, « Crossfades et silences » |
+| `[dead_air]` | Le blanc dans un sonore, à l'antenne | Paramètres du service, « Audio » |
+| `[interface]` | L'onglet Antenne, l'icône, le document et le lien de l'équipe, les lignes chargées ; le [cache des formes d'onde](#cache-des-formes-donde), dans le fichier seulement | Préférences, « Interface » |
+| `[blank_cards]` | Les [fiches vierges](#fiches-vierges) | Préférences, « Fiches vierges » |
+| `[grid]` | Le [premier jour de la semaine](#premier-jour-de-la-semaine) et le début d'un jour | Paramètres du service, « Grille » |
+| `[service]` | La [langue des services](#langue-des-services) | Paramètres du service, « Langue » |
+| `[schedule]` | L'heure de la [tâche quotidienne](commandes.md#tâches-régulières--machin-tasks) | Paramètres du service, « Tâches » |
+| `[backup]` | Le répertoire des [sauvegardes](commandes.md#export-et-réimportation-de-la-base--machin-backup-db-machin-restore-db) | Paramètres du service, « Sauvegarde » |
+| `[intranet]` | Le [serveur intranet](commandes.md#serveur-intranet--machin-webserver) ; l'adresse d'écoute, le certificat et la durée d'une session, dans le fichier seulement | Paramètres du service, « Intranet » |
+| `[plugins]` | Les [plugins](#plugins) activés, et leurs réglages | Paramètres du service, « Plugins », et le menu **Plugins** |
+| `[parameters]` | La clé des secrets, et les [paramètres](#paramètres-des-plugins-et-leurs-secrets) à importer en base | — |
+
+## Cache des formes d'onde
+
+L'interface garde sur le disque les formes d'onde déjà décodées ([#945](https://github.com/dascritch/machincast/issues/945)), pour montrer aussitôt la frise d'un sonore : dans `$XDG_CACHE_HOME/machincast/waveforms`, `~/.cache/machincast/waveforms` par défaut.
+`interface.waveform_cache` en fixe la taille, 200 Mo par défaut ; `0` le supprime.
+Il laisse toujours 10 % d'espace libre sur son disque : en dessous, il efface ses entrées les moins récemment lues, puis n'écrit plus, et les fichiers se décodent à chaque fois.
+**Maintenance → Espace disque…** dit s'il écrit encore ([#947](https://github.com/dascritch/machincast/issues/947)).
+Il s'efface sans risque : il se refait à l'usage.
 
 ## Les fichiers sonores ne sont jamais modifiés
 

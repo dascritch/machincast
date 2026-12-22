@@ -10,6 +10,8 @@
 - [Regular tasks: Machin tasks](#regular-tasks-machin-tasks)
 - [Reading by the playout service: Machin grant-read](#reading-by-the-playout-service-machin-grant-read)
 - [Station state: Machin status](#station-state-machin-status)
+- [Intranet server: Machin webserver](#intranet-server-machin-webserver)
+- [First steps of an installation: Machin prepare](#first-steps-of-an-installation-machin-prepare)
 - [Banner: Machin banner](#banner-machin-banner)
 - [Following the journal: Machin logs](#following-the-journal-machin-logs)
 - [Messages and exit codes](#messages-and-exit-codes)
@@ -37,6 +39,8 @@ Machin --help                         # full help
 | `Machin purge` | [Purge of the production database](#database-purge-machin-purge): erases what is past the expiry duration, never a file. |
 | `Machin grant-read` | [Reading of the sounds by the playout service](#reading-by-the-playout-service-machin-grant-read), which runs under its own account. |
 | `Machin status` | [Station state](#station-state-machin-status) in one line, for a script: Machin player, server, radio, current and next event. |
+| `Machin webserver` | [Intranet server](#intranet-server-machin-webserver) and its API, for the other computers of the radio, over HTTPS only; off by default. |
+| `Machin prepare` | [First steps](#first-steps-of-an-installation-machin-prepare): the first settings of a new installation, in graphical windows. |
 | `Machin banner` | [MachinCast banner](#banner-machin-banner), with on its right the version and the state of the station. |
 | `Machin logs` | Live following of the journal of the playout service. |
 | `Machin tasks` | [Regular tasks](#regular-tasks-machin-tasks): what is due, launched every quarter of an hour by the service's timer. |
@@ -66,7 +70,7 @@ Machin --help                         # full help
 
 - **Database**: it connects to the production database (`database.production`), with the `machincast_interface` role ([Rights of each program in the database](configuration.md#rights-of-each-program-in-the-database)). Without a database, it opens an error window, « MachinCast: database unreachable », which leads to [When something goes wrong](../../../INSTALL.md#when-something-goes-wrong) and gives the PostgreSQL error in its details; when it closes, `Machin interface` stops with code 1. The message `database unreachable` (or `database error`, for an account without rights) is also shown on the error output. Without a graphical display, in an SSH session for instance, only this message is shown.
 - **Same account and same configuration as the broadcast**: the On air tab follows the broadcast through its state socket, which, with the playout service, only the accounts of the `machincast` group open, and, without it, only the account that broadcasts ([State of the broadcast for the interface](diffusion.md#state-of-the-broadcast-for-the-interface)). The **Broadcast** menu controls the playout service, with the authentication of the service's polkit rule ([Playout service](../../../INSTALL.md#playout-service)), or, without a service, a trial broadcast launched in a terminal.
-- **Settings**: **File → Interface preferences…** and **File → Broadcast service settings…** write to the `[crossfades]`, `[audio]`, `[silences]`, `[dead_air]`, `[interface]`, `[schedule]`, `[backup]` and `[database]` (the `retention` key only) sections of `machincast.toml`, which keeps its comments and its other settings; Machin prepare writes `service.language`, `metadata.public_text`, `plugins.enabled`, `audio.output`, `audio.device` and `audio.preview`. A file that cannot be written leaves the settings as they are, and the status bar says why. A new application icon (`interface.icon`, [#111](https://github.com/dascritch/machincast/issues/111)) also rewrites the `machincast.desktop` shortcuts already installed, in `~/.local/share/applications` and on the desktop, without creating any; the image itself is neither copied nor modified.
+- **Settings**: **File → Interface preferences…** and **File → Broadcast service settings…** write to `machincast.toml` ([what sets what](configuration.md#sections-and-pages-of-the-interface)), which keeps its comments and its other settings; Machin prepare writes `service.language`, `metadata.public_text`, `plugins.enabled`, `audio.output`, `audio.device` and `audio.preview`. A file that cannot be written leaves the settings as they are, and the status bar says why. A new application icon (`interface.icon`, [#111](https://github.com/dascritch/machincast/issues/111)) also rewrites the `machincast.desktop` shortcuts already installed, in `~/.local/share/applications` and on the desktop, without creating any; the image itself is neither copied nor modified.
 - **Your installation**: **Help → Your installation…** opens the team's document ([#451](https://github.com/dascritch/machincast/issues/451)) in the first text editor present among `kate`, `kwrite`, `gnome-text-editor`, `gedit`, `mousepad`, `xed`, `pluma` and `featherpad`; otherwise in the application the desktop associates with text files (`xdg-mime query default text/plain`), launched by `gio launch` (`libglib2.0-bin` package), never in that of `.md` files, often a viewer ([#491](https://github.com/dascritch/machincast/issues/491)). To impose another, associate it with text files: `xdg-mime default org.kde.kate.desktop text/plain`.
 - **Indexing**: the **Maintenance** menu launches `Machin indexer --window`, with the configuration of the interface, in its own program ([Indexing: Machin indexer](indexation.md)).
 - **Simulation**: the Simulation tab launches `Machin player --simulation`, with the configuration of the interface, its files in a temporary directory (`--directory`, `--temporary`) erased when the tab closes ([Simulating the broadcast](diffusion.md#simulating-the-broadcast)).
@@ -267,6 +271,7 @@ Each message starts with its time, in ISO 8601, to the second, with the machine'
 | 1 | Database unreachable or lost (for `Machin interface`, at launch), missing GStreamer decoder, `Machin indexer --window` without a graphical display, audio output unavailable, another `Machin player` already broadcasting, database maintenance unfinished or with a missing role, database purge impossible, or function not written yet. |
 | 2 | Invalid configuration, or incorrect call (unknown option, `--config` without a file, option refused with another). |
 | 3 | `Machin indexer`: another indexing of the same mode is already running on the database; this one stops at once, without touching anything. Not a failure for the timers of the tasks ([#455](https://github.com/dascritch/machincast/issues/455)). |
+| 4 | `Machin webserver`: the intranet is off, `intranet.enabled` is not true. |
 | 127 | Program or `journalctl` not found, reported by `Machin`. |
 
 The common error messages and their solution are in the [When something goes wrong](../../../INSTALL.md#when-something-goes-wrong) table of `INSTALL.md`.

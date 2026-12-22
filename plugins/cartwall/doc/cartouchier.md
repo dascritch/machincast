@@ -19,7 +19,7 @@ Un compte « consulter » voit l'antenne, et ses boutons grisés : seul un compt
 ## Appuyer
 
 Chaque bouton demande une action à Machin player, au nom du compte connecté, et la ligne sous les boutons dit la réponse : ✓ faite, ou ✗ refusée, avec sa raison (par exemple « aucune séquence à l'antenne »).
-Le log de MachinCast consigne chaque action avec le compte et son origine, l'intranet ; l'onglet Incidents les montre.
+Le log de MachinCast consigne chaque action avec le compte qui l'a demandée ; l'onglet Incidents montre l'action, ou la raison de son refus.
 
 Les actions possibles sont celles du menu « Diffusion » de l'interface, sauf démarrer et arrêter la diffusion :
 
