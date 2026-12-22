@@ -269,7 +269,7 @@ class EventCard(Card):
 		widget.setParent(self)
 		widget.hide()
 		top = self.ui.top
-		top.insertWidget(top.indexOf(self.ui.grid_group) + 1, widget, 1)
+		top.insertWidget(top.indexOf(self.ui.grid_group) + 1, widget)
 
 	def _replace_grid(self, widget: QWidget, replaced: bool) -> None:  # noqa: FBT001  # le booléen du signal
 		"""Vrai : le widget de la section prend la place de l'encadré de la grille, caché ; faux, l'encadré revient."""

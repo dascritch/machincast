@@ -1026,3 +1026,12 @@ Fonctionnalité: Fiche d'un sonore
 		Et j'ouvre la fiche du sonore « Machin soir »
 		Alors la fiche du sonore n'a ni encart « Fichier », ni bouton du dossier
 
+	# ─── Molette ───────────────────────────────────────────────
+
+	Scénario: La molette parcourt la fiche d'un sonore sans changer l'état qu'elle survole
+		https://github.com/dascritch/machincast/issues/978 : un tour de molette sur la fiche pouvait désactiver un sonore.
+
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Café à minuit »
+		Et je tourne la molette sur l'état du sonore
+		Alors l'état du sonore est resté « actif », et sa fiche n'est pas modifiée

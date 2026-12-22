@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
 from machincast.configuration import Configuration
 from machincast.database import Role, open_connection
 from machincast.interface.columns import Columns
+from machincast.interface.display import NUMBERS
 from machincast_rotation_audit import queries
 from machincast_rotation_audit.estimate import Rotation, Target, status
 from machincast_rotation_audit.targets import audit, chosen_event, events, read_targets, write_event, write_target
@@ -235,6 +236,7 @@ class RotationSettings(QWidget):
 
 	def _hours(self) -> QDoubleSpinBox:
 		field = QDoubleSpinBox(self.table)
+		field.setLocale(NUMBERS)
 		field.setDecimals(2)
 		field.setRange(0, 24 * 365)
 		field.setSingleStep(0.5)

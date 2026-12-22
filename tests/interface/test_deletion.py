@@ -153,6 +153,12 @@ def fields(interface: Context, no: str | None) -> None:
 		assert active_list == [], active_list
 
 
+@then("la fiche se parcourt encore : ses barres de défilement ne sont pas figées")
+def still_scrolls(interface: Context) -> None:
+	"""https://github.com/dascritch/machincast/issues/978."""
+	assert opened_card(interface).scrolling.verticalScrollBar().isEnabled()
+
+
 @then(parsers.re(r"la fiche propose « (?P<yes>[^»]+) », pas « (?P<no>[^»]+) »"))
 def offers(interface: Context, yes: str, no: str) -> None:
 	texts = {}

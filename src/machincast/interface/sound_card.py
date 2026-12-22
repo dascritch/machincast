@@ -54,6 +54,7 @@ from typing import Any
 from PySide6.QtCore import QDateTime, Qt, QTimer, Signal
 from PySide6.QtGui import QIntValidator, QStandardItemModel
 from PySide6.QtWidgets import (
+	QBoxLayout,
 	QCheckBox,
 	QDateTimeEdit,
 	QDoubleSpinBox,
@@ -367,7 +368,7 @@ class SoundCard(Card):
 			(self.ui.has_detected_start, self.ui.detected_start),
 			(self.ui.has_detected_end, self.ui.detected_end),
 		):
-			count.setLocale(preferences.NUMBERS)
+			count.setLocale(display.NUMBERS)
 			count.valueChanged.connect(self._modify)
 			count.valueChanged.connect(self._bound_silences)
 			count.valueChanged.connect(self._refresh_timeline)
@@ -392,6 +393,12 @@ class SoundCard(Card):
 		"""Les relations retirées dans la fiche, que « Enregistrer » retire en base : genre et identifiant."""
 		self.play_columns = Columns(self.ui.plays, "fiche-sonore-passages")
 		self.load()
+
+	def _scroll(self) -> QBoxLayout:
+		"""Ses encarts défilent déjà, à côté de ses passages et sous sa frise, qui restent en place."""
+		arrangement = self.ui.arrangement
+		arrangement.insertLayout(arrangement.count() - 1, self.section_area)
+		return arrangement
 
 	def title(self) -> str:
 		if self.identifier is None:

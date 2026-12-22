@@ -52,6 +52,8 @@ COLUMNS_VIEW = "api-utilisateurs"
 AUTHENTICATOR_SET = _("set")
 """L'application d'authentification d'un compte réglée ; display.EMPTY sinon."""
 ISSUER = "MachinCast"
+PLACEHOLDER_MARGIN = 16
+"""Pixels d'un champ autour de son indication."""
 
 
 @dataclass(frozen=True)
@@ -88,6 +90,9 @@ class ApiUserDialog(QDialog):
 		self.ui.setupUi(self)
 		for role in queries.ROLES:
 			self.ui.role.addItem(ROLE_NAMES[role], role)
+		# Le champ montre son indication entière, quelle que soit la police (https://github.com/dascritch/machincast/issues/978).
+		hint = self.ui.name.fontMetrics().horizontalAdvance(self.ui.name.placeholderText())
+		self.ui.name.setMinimumWidth(hint + PLACEHOLDER_MARGIN)
 		self.existing = name is not None
 		if name is not None:
 			self.setWindowTitle(_("Password of {name}").format(name=name))

@@ -32,7 +32,8 @@ import sys
 import tempfile
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -46,6 +47,7 @@ import gi  # noqa: E402
 gi.require_version("Gst", "1.0")
 import psycopg  # noqa: E402
 import pytest  # noqa: E402
+import tomlkit  # noqa: E402
 from gi.repository import Gst  # noqa: E402
 from PySide6.QtCore import QPoint, QRect, Qt  # noqa: E402
 from PySide6.QtGui import QColor, QFont, QPainter  # noqa: E402
@@ -54,7 +56,7 @@ from PySide6.QtWidgets import QApplication, QGroupBox, QWidget  # noqa: E402
 from machincast import audio as audio_outputs  # noqa: E402
 from machincast import i18n, plugins  # noqa: E402
 from machincast.clock import FixedClock  # noqa: E402
-from machincast.configuration import Crossfades, Metadata  # noqa: E402
+from machincast.configuration import Audio, Crossfades, Metadata  # noqa: E402
 from machincast.configuration import load as load_configuration  # noqa: E402
 from machincast.database import Role, open_connection  # noqa: E402
 from machincast.i18n import _  # noqa: E402
@@ -918,9 +920,19 @@ def _expand(window: MainWindow, title: str) -> None:
 	expandable.display(group, expanded=True)
 
 
-def produce(directory: Path) -> dict[str, Path]:
-	"""Les captures de CAPTURES, dans le répertoire, sur la base de test déjà migrée, qu'elles remplacent."""
-	(directory / "aide").mkdir(parents=True, exist_ok=True)
+@dataclass(frozen=True)
+class Opened:
+	"""La fenêtre principale, ouverte sur la démonstration, et de quoi ouvrir les autres fenêtres."""
+
+	window: MainWindow
+	connection: Connection
+	audio: Audio
+	configuration: Path
+	demonstration: Demonstration
+
+
+def ready_application() -> QApplication:
+	"""L'application, dans la langue et le style des captures."""
 	application = QApplication.instance()
 	if application is None:
 		application = QApplication(sys.argv[:1])
@@ -929,6 +941,28 @@ def produce(directory: Path) -> dict[str, Path]:
 		translate(application)
 	assert isinstance(application, QApplication)
 	application.setStyle("Fusion")
+	return application
+
+
+def _configuration(path: Path, enabled: Sequence[str]) -> None:
+	"""La configuration des tests, ses plugins activés ; sa « base de production » est la base de test, pour les plugins
+	qui s'y connectent eux-mêmes : jamais la vraie."""
+	database = configuration_test().database
+	text = (ROOT / "tests" / "configuration-test.toml").read_text(encoding="utf-8")
+	document = tomlkit.parse(text)
+	section = document["database"]
+	assert isinstance(section, tomlkit.items.Table)
+	section["socket"] = str(database.socket)
+	section["production"] = database.test
+	section["test"] = f"{database.test}-jamais"
+	document["plugins"] = {"enabled": list(enabled)}
+	path.write_text(tomlkit.dumps(document), encoding="utf-8")
+
+
+@contextmanager
+def opened_demonstration(enabled: Sequence[str]) -> Iterator[Opened]:
+	"""La fenêtre principale sur la démonstration, dans la base de test déjà migrée, qu'elle remplace, avec ces plugins
+	activés ; tout se referme et s'efface ensuite."""
 	with sample_connection() as owner:
 		purge_database(owner)
 		demonstration = fill(owner)
@@ -937,133 +971,18 @@ def produce(directory: Path) -> dict[str, Path]:
 	configuration = work / "machincast.toml"
 	# Les colonnes d'origine, ajustées au contenu : jamais la disposition gardée par le compte qui fait les captures.
 	views, columns.FILE = columns.FILE, work / "vues.ini"
-	shutil.copyfile(ROOT / "tests" / "configuration-test.toml", configuration)
-	# Les formes d'onde arc-en-ciel, que la documentation et le README montrent : le plugin spectrum_wave est activé
-	# pour les captures, comme chez un utilisateur qui l'a coché (https://github.com/dascritch/machincast/issues/807).
-	with configuration.open("a", encoding="utf-8") as file:
-		file.write('\n[plugins]\nenabled = ["spectrum_wave"]\n')
+	_configuration(configuration, enabled)
 	loaded, plugins._active = plugins._active, plugins.Loaded()
 	plugins.load(load_configuration(configuration), "Machin_interface")
 	socket = StateSocket(work / "lecture.sock")
 	socket.open_()
 	publish(socket, demonstration)
-	clock = FixedClock(NOW)
 	connection = open_connection(*sample_database_parameters(), Role.INTERFACE)
 	audio = dataclasses.replace(configuration_test().audio, device="antenne", preview="casque")
 	devices, audio_outputs.devices = audio_outputs.devices, lambda _output: list(DEVICES)
-	window = MainWindow(connection, socket.path, clock, configuration=configuration, audio=audio)
-	screenshots: dict[str, Path] = {}
-
-	def take(name: str, widget: QWidget) -> None:
-		screenshots[name] = save(widget, directory / f"{name}.png")
-
+	window = MainWindow(connection, socket.path, FixedClock(NOW), configuration=configuration, audio=audio)
 	try:
-		window.resize(WIDTH, HEIGHT)
-		window.show()
-		wait(lambda: window.home.ui.playback_state.text() == _("Broadcasting"))
-		timelines = (window.home.ongoing_timeline, window.home.next_timeline)
-
-		def drawn() -> bool:
-			return all(
-				(timeline.shape is not None) and (timeline.shape.finished) and (not timeline.is_drawing())
-				for timeline in timelines
-			)
-
-		wait(drawn)
-		take("accueil", window)
-		window.broadcast_menu.aboutToShow.emit()
-		window.broadcast_menu.popup(window.mapToGlobal(QPoint(200, 30)))
-		wait(lambda: window.broadcast_menu.isVisible())
-		take("menu-diffusion", window.broadcast_menu)
-		window.broadcast_menu.hide()
-		_tab(window, _("Events"))
-		take("liste-evenements", window)
-		window.tab_manager.open_list(_("Sounds"))
-		take("liste-sonores", window)
-		list__list = []
-		for list_ in window.tab_manager.lists:
-			if window.tab_manager.titles[list_] == _("Sounds"):
-				list__list.append(list_)
-		(sounds,) = list__list
-		menu = sounds.columns.menu()
-		menu.popup(window.mapToGlobal(QPoint(400, 110)))
-		wait(lambda: menu.isVisible())
-		take("menu-colonnes", menu)
-		menu.hide()
-		for name, category, identifier in (
-			("fiche-evenement", "event", demonstration.events["matinale"]),
-			("fiche-sequence", "sequence", demonstration.sequence),
-			("fiche-banque", "bank", demonstration.banks["lourde"]),
-			("fiche-sonore", "sound", demonstration.sounds["cafe"]),
-		):
-			window._open(category, identifier, "")
-			if category == "sound":
-				_expand(window, _("Metadata"))
-				card = window.ui.tabs.currentWidget()
-				assert isinstance(card, SoundCard)
-				wait(functools.partial(_finished_shape, card))
-			take(name, window)
-			_close_tab(window)
-		# Une erreur de fiche, en haut, sur son liseré rouge (https://github.com/dascritch/machincast/issues/270).
-		window._open("event", demonstration.events["matinale"], "")
-		corrupt = window.ui.tabs.currentWidget()
-		assert isinstance(corrupt, EventCard)
-		corrupt.ui.internal_name.setText("")
-		corrupt.save()
-		take("fiche-erreur", window)
-		corrupt.load()
-		_close_tab(window)
-		window._open_calendar()
-		wait(lambda: _screen(window, Calendar).isVisible())
-		take("calendrier", window)
-		_close_tab(window)
-		_simulate(window)
-		take("simulation", window)
-		_close_tab(window)
-		window._open_search()
-		_screen(window, SearchScreen).field.setText(SEARCHED)
-		take("recherche", window)
-		_close_tab(window)
-		window._open_airplay()
-		take("onglet-airplay", window)
-		_close_tab(window)
-		_tab(window, _("Incidents"))
-		take("incidents", window)
-		# Des crossfades par défaut, pour que la frise de démonstration montre ses fondus
-		# (https://github.com/dascritch/machincast/issues/234).
-		crossfades = Crossfades(start=timedelta(seconds=2), end=timedelta(seconds=4))
-		preferences = PreferencesWindow(
-			Settings(crossfades, audio.device, audio.preview), "pipewire", window, timers=True
-		)
-		preferences.show()
-		take("preferences", preferences)
-		# La page « Audio », et son bloc des cartes son (https://github.com/dascritch/machincast/issues/339).
-		preferences.ui.pages.setCurrentWidget(preferences.ui.page_audio)
-		take("preferences-audio", preferences)
-		# La page « Tâches », l'heure de la tâche quotidienne (https://github.com/dascritch/machincast/issues/455).
-		preferences.ui.pages.setCurrentWidget(preferences.ui.tasks_page)
-		take("preferences-taches", preferences)
-		preferences.close()
-		preview = PreviewWindow(connection, audio, configuration)
-		preview.listen_on_air(f"{SOUNDS['nuit'].artist} – {SOUNDS['nuit'].title}")
-		preview.show()
-		take("preecoute", preview)
-		preview.preview(demonstration.sounds["respiration"])
-		wait(lambda: (preview.shape is not None) and (preview.shape.finished) and (not preview.timeline.is_drawing()))
-		preview.player.read()
-		preview.player.put_to(14.2)
-		preview.player.pause()
-		wait(lambda: preview.timeline.head is not None)
-		take("preecoute-fichier", preview)
-		# Les paramètres fins de lecture, dépliés (https://github.com/dascritch/machincast/issues/823).
-		preview.fine.header.setChecked(True)
-		take("preecoute-reglages", preview)
-		preview.close()
-		for kind, name in HELP_SCREENSHOTS.items():
-			_show_kind(window, connection, kind)
-			screenshots[name] = annotate(window, kind, directory / f"{name}.png")
-			if (kind.startswith("card:")) or (kind in CLOSED):
-				_close_tab(window)
+		yield Opened(window, connection, audio, configuration, demonstration)
 	finally:
 		window.close()
 		connection.close()
@@ -1073,6 +992,130 @@ def produce(directory: Path) -> dict[str, Path]:
 		plugins._active = loaded
 		# fichier de MachinCast : le répertoire de travail des captures, sa configuration et sa socket.
 		shutil.rmtree(work, ignore_errors=True)
+
+
+def produce(directory: Path) -> dict[str, Path]:
+	"""Les captures de CAPTURES, dans le répertoire, sur la base de test déjà migrée, qu'elles remplacent."""
+	(directory / "aide").mkdir(parents=True, exist_ok=True)
+	ready_application()
+	# Les formes d'onde arc-en-ciel, que la documentation et le README montrent : le plugin spectrum_wave est activé
+	# pour les captures, comme chez un utilisateur qui l'a coché (https://github.com/dascritch/machincast/issues/807).
+	with opened_demonstration(["spectrum_wave"]) as opened:
+		return _take_all(opened, directory)
+
+
+def _take_all(shown: Opened, directory: Path) -> dict[str, Path]:
+	window, connection, audio, demonstration = shown.window, shown.connection, shown.audio, shown.demonstration
+	configuration = shown.configuration
+	screenshots: dict[str, Path] = {}
+
+	def take(name: str, widget: QWidget) -> None:
+		screenshots[name] = save(widget, directory / f"{name}.png")
+
+	window.resize(WIDTH, HEIGHT)
+	window.show()
+	wait(lambda: window.home.ui.playback_state.text() == _("Broadcasting"))
+	timelines = (window.home.ongoing_timeline, window.home.next_timeline)
+
+	def drawn() -> bool:
+		return all(
+			(timeline.shape is not None) and (timeline.shape.finished) and (not timeline.is_drawing())
+			for timeline in timelines
+		)
+
+	wait(drawn)
+	take("accueil", window)
+	window.broadcast_menu.aboutToShow.emit()
+	window.broadcast_menu.popup(window.mapToGlobal(QPoint(200, 30)))
+	wait(lambda: window.broadcast_menu.isVisible())
+	take("menu-diffusion", window.broadcast_menu)
+	window.broadcast_menu.hide()
+	_tab(window, _("Events"))
+	take("liste-evenements", window)
+	window.tab_manager.open_list(_("Sounds"))
+	take("liste-sonores", window)
+	list__list = []
+	for list_ in window.tab_manager.lists:
+		if window.tab_manager.titles[list_] == _("Sounds"):
+			list__list.append(list_)
+	(sounds,) = list__list
+	menu = sounds.columns.menu()
+	menu.popup(window.mapToGlobal(QPoint(400, 110)))
+	wait(lambda: menu.isVisible())
+	take("menu-colonnes", menu)
+	menu.hide()
+	for name, category, identifier in (
+		("fiche-evenement", "event", demonstration.events["matinale"]),
+		("fiche-sequence", "sequence", demonstration.sequence),
+		("fiche-banque", "bank", demonstration.banks["lourde"]),
+		("fiche-sonore", "sound", demonstration.sounds["cafe"]),
+	):
+		window._open(category, identifier, "")
+		if category == "sound":
+			_expand(window, _("Metadata"))
+			card = window.ui.tabs.currentWidget()
+			assert isinstance(card, SoundCard)
+			wait(functools.partial(_finished_shape, card))
+		take(name, window)
+		_close_tab(window)
+	# Une erreur de fiche, en haut, sur son liseré rouge (https://github.com/dascritch/machincast/issues/270).
+	window._open("event", demonstration.events["matinale"], "")
+	corrupt = window.ui.tabs.currentWidget()
+	assert isinstance(corrupt, EventCard)
+	corrupt.ui.internal_name.setText("")
+	corrupt.save()
+	take("fiche-erreur", window)
+	corrupt.load()
+	_close_tab(window)
+	window._open_calendar()
+	wait(lambda: _screen(window, Calendar).isVisible())
+	take("calendrier", window)
+	_close_tab(window)
+	_simulate(window)
+	take("simulation", window)
+	_close_tab(window)
+	window._open_search()
+	_screen(window, SearchScreen).field.setText(SEARCHED)
+	take("recherche", window)
+	_close_tab(window)
+	window._open_airplay()
+	take("onglet-airplay", window)
+	_close_tab(window)
+	_tab(window, _("Incidents"))
+	take("incidents", window)
+	# Des crossfades par défaut, pour que la frise de démonstration montre ses fondus
+	# (https://github.com/dascritch/machincast/issues/234).
+	crossfades = Crossfades(start=timedelta(seconds=2), end=timedelta(seconds=4))
+	preferences = PreferencesWindow(Settings(crossfades, audio.device, audio.preview), "pipewire", window, timers=True)
+	preferences.show()
+	take("preferences", preferences)
+	# La page « Audio », et son bloc des cartes son (https://github.com/dascritch/machincast/issues/339).
+	preferences.ui.pages.setCurrentWidget(preferences.ui.page_audio)
+	take("preferences-audio", preferences)
+	# La page « Tâches », l'heure de la tâche quotidienne (https://github.com/dascritch/machincast/issues/455).
+	preferences.ui.pages.setCurrentWidget(preferences.ui.tasks_page)
+	take("preferences-taches", preferences)
+	preferences.close()
+	preview = PreviewWindow(connection, audio, configuration)
+	preview.listen_on_air(f"{SOUNDS['nuit'].artist} – {SOUNDS['nuit'].title}")
+	preview.show()
+	take("preecoute", preview)
+	preview.preview(demonstration.sounds["respiration"])
+	wait(lambda: (preview.shape is not None) and (preview.shape.finished) and (not preview.timeline.is_drawing()))
+	preview.player.read()
+	preview.player.put_to(14.2)
+	preview.player.pause()
+	wait(lambda: preview.timeline.head is not None)
+	take("preecoute-fichier", preview)
+	# Les paramètres fins de lecture, dépliés (https://github.com/dascritch/machincast/issues/823).
+	preview.fine.header.setChecked(True)
+	take("preecoute-reglages", preview)
+	preview.close()
+	for kind, name in HELP_SCREENSHOTS.items():
+		show_kind(window, connection, kind)
+		screenshots[name] = annotate(window, kind, directory / f"{name}.png")
+		if (kind.startswith("card:")) or (kind in CLOSED):
+			_close_tab(window)
 	return screenshots
 
 
@@ -1081,7 +1124,7 @@ CLOSED = ("simulation", "airplay", "api", "search")
 LISTS = {"list:sound": _("Sounds"), "list:bank": _("Banks"), "list:sequence": _("Sequences"), "list:event": _("Events")}
 
 
-def _show_kind(window: MainWindow, connection: Connection, kind: str) -> None:
+def show_kind(window: MainWindow, connection: Connection, kind: str) -> None:
 	"""L'onglet d'un genre, tel que le montre sa page d'aide : une fiche de la démonstration, ou une liste."""
 	cards = {
 		"card:sound": ("SELECT id FROM sounds WHERE title = %s", (SOUNDS["cafe"].title,)),

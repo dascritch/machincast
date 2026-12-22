@@ -79,7 +79,7 @@ from machincast.interface.stream_trial import StreamTrial, trial_result
 from machincast.interface.timeline import Plan, Timeline, WaveShape, read_plan
 from machincast.interface.ui.default_screen import Ui_DefaultScreen
 from machincast.interface.vu_meter import VuMeter
-from machincast.shared.colours import event_colour
+from machincast.shared.colours import event_colour, readable_text
 
 log = logging.getLogger(__name__)
 
@@ -130,9 +130,20 @@ ITEM = Qt.ItemDataRole.UserRole
 LOCATION = Qt.ItemDataRole.UserRole + 1
 """Rôle qui porte, sur la première cellule d'une ligne de l'airplay ou des sonores à venir, l'emplacement du sonore et
 s'il est un stream (https://github.com/dascritch/machincast/issues/344)."""
-LIT_LIGHT = "QLabel {{ background: {tint}; color: white; border-radius: 3px; font-weight: bold; font-size: 7pt; }}"
-OFF_LIGHT = "QLabel { color: palette(mid); font-size: 7pt; }"
-"""Les voyants « Blanc » et « Saturation » de l'antenne, allumés de leur teinte, ou éteints, grisés."""
+LIT_LIGHT = (
+	"QLabel {{ background: {tint}; color: {text}; border-radius: 3px; font-weight: bold; font-size: {size}pt; }}"
+)
+OFF_LIGHT = "QLabel {{ font-size: {size}pt; }}"
+"""Les voyants « Blanc » et « Saturation » de l'antenne : allumés, pleins de leur teinte, leur texte en noir ou en blanc,
+le plus lisible sur elle ; éteints, sans fond, leur texte de la couleur de ceux de l'écran
+(https://github.com/dascritch/machincast/issues/978)."""
+LIGHT_SCALE = 0.8
+"""La taille du texte d'un voyant, par rapport à celle de l'écran."""
+
+
+def light_style(style: str, tint: str, points: float) -> str:
+	"""LIT_LIGHT ou OFF_LIGHT, pour un voyant de cette teinte, sur un écran à cette taille de police."""
+	return style.format(tint=tint, text=readable_text(tint), size=round(points * LIGHT_SCALE, 1))
 
 
 PREVIEW_NEXT = _("Listen to the next sound on the pre-listen output, never on air")
@@ -418,8 +429,8 @@ class DefaultScreen(QWidget):
 				light.setProperty("allume", lit)
 				style = OFF_LIGHT
 				if lit:
-					style = LIT_LIGHT.format(tint=tint)
-				light.setStyleSheet(style)
+					style = LIT_LIGHT
+				light.setStyleSheet(light_style(style, tint, self.font().pointSizeF()))
 
 	def announce_unavailable(self) -> None:
 		"""Annonce de nouveau la raison qui demande une action, pour la barre d'état qui vient de s'y abonner."""

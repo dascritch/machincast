@@ -60,7 +60,6 @@ from PySide6.QtCore import QEvent, QObject, Signal
 from PySide6.QtWidgets import (
 	QAbstractButton,
 	QAbstractItemView,
-	QAbstractSlider,
 	QAbstractSpinBox,
 	QBoxLayout,
 	QComboBox,
@@ -72,14 +71,16 @@ from PySide6.QtWidgets import (
 	QLineEdit,
 	QPlainTextEdit,
 	QPushButton,
+	QSlider,
 	QTextEdit,
+	QVBoxLayout,
 	QWidget,
 )
 
 from machincast import plugins
 from machincast.clock import Clock
 from machincast.i18n import _
-from machincast.interface import deletion, dialogs, intents, key_hints, preferences
+from machincast.interface import deletion, dialogs, intents, key_hints, preferences, scrolling
 from machincast.interface.dialogs import Closing
 from machincast.interface.queries import cards as queries
 from machincast.protection import is_sound_file
@@ -92,7 +93,7 @@ INPUTS = (
 	QComboBox,
 	QAbstractButton,
 	QAbstractItemView,
-	QAbstractSlider,
+	QSlider,
 	QTextEdit,
 	QPlainTextEdit,
 )
@@ -335,6 +336,8 @@ class Card(QWidget):
 		self.identifier = identifier
 		self.clock = clock
 		self.modified = False
+		self.section_area = QVBoxLayout()
+		"""La place des sections des plugins : sous le reste de la fiche, au-dessus de ses boutons."""
 		self.model: int | None = None
 		"""L'élément que copie une nouvelle fiche, jusqu'à son enregistrement ; None sinon."""
 		self.deleted_at: datetime | None = None
@@ -373,8 +376,7 @@ class Card(QWidget):
 		self.error.setStyleSheet(OUTLINE)
 		self.error.setAccessibleName(_("Error"))
 		self.error.hide()
-		arrangement = self.layout()
-		assert isinstance(arrangement, QBoxLayout)
+		arrangement = self._scroll()
 		arrangement.insertWidget(0, self.error)
 		self.warning = QLabel(self)
 		self.warning.setObjectName("avertissement_de_la_fiche")
@@ -388,6 +390,14 @@ class Card(QWidget):
 		delete.clicked.connect(self._delete_or_restore)
 		if duplicate is not None:
 			duplicate.clicked.connect(self._duplicate)
+
+	def _scroll(self) -> QBoxLayout:
+		"""Le contenu de la fiche défile, au-dessus de ses boutons (https://github.com/dascritch/machincast/issues/978) ;
+		rend la disposition où se placent ses annonces, en haut."""
+		self.scrolling = scrolling.Scrolling(self)
+		self.scrolling.leave_foot()
+		self.scrolling.arrangement.addLayout(self.section_area)
+		return self.scrolling.outer
 
 	def copy(self, model: int) -> None:
 		"""La fiche, nouvelle, devient la copie de cet élément ; rien n'est enregistré."""
@@ -511,13 +521,12 @@ class Card(QWidget):
 				answer.opens.connect(self.requested_opening)
 				answer.warned.connect(self._show_warnings)
 				found.append(answer)
+		scrolling.prepare(self)
 		return found
 
 	def place_section(self, section: CardSection) -> None:
 		"""Sous le reste de la fiche, au-dessus de ses boutons."""
-		arrangement = self.layout()
-		assert isinstance(arrangement, QBoxLayout)
-		arrangement.insertWidget(arrangement.count() - 1, section)
+		self.section_area.addWidget(section)
 
 	def _presave(self, identifier: int) -> dict[str, object] | None:
 		"""La ligne de l'élément écrit, dans la transaction de l'enregistrement, demandée aux plugins avant qu'elle ne

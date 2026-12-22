@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import QDateTime, QEvent, QPoint, QPointF, Qt
 from PySide6.QtGui import QMouseEvent
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QAbstractButton, QApplication, QComboBox, QMenu, QRadioButton
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
@@ -1025,3 +1026,25 @@ def silences_applied(interface: Context, text: str) -> None:
 @then("l'encart « Détection de silence » ne nomme aucune banque")
 def no_silence_applied(interface: Context) -> None:
 	assert card(interface).applied_silences.isHidden()
+
+
+# ─── Molette (https://github.com/dascritch/machincast/issues/978) ───
+
+
+@when("je tourne la molette sur l'état du sonore")
+def wheel_on_state(interface: Context) -> None:
+	opened, state = window(interface), card(interface).ui.state
+	state.clearFocus()
+	handle = opened.windowHandle()
+	assert handle is not None
+	for notch in (120, -120):
+		centre = QPointF(state.mapTo(opened, state.rect().center()))
+		QTest.wheelEvent(handle, centre, QPoint(0, notch))
+		QApplication.processEvents()
+		assert state.currentText().casefold() == "actif"
+
+
+@then(parsers.parse("l'état du sonore est resté « {state} », et sa fiche n'est pas modifiée"))
+def state_kept(interface: Context, state: str) -> None:
+	assert card(interface).ui.state.currentText().casefold() == state
+	assert not card(interface).modified

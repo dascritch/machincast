@@ -75,8 +75,8 @@ from PySide6.QtWidgets import (
 from machincast.clock import Clock
 from machincast.conversion import text_or_none
 from machincast.i18n import N_, _, ngettext, pgettext
+from machincast.interface import block_label, dialogs, preferences, typical_week
 from machincast.interface import columns as views_settings
-from machincast.interface import dialogs, preferences, typical_week
 from machincast.interface.display import MONTH
 from machincast.interface.lists import event_notes
 from machincast.interface.queries import calendar as queries
@@ -596,10 +596,16 @@ class Calendar(QWidget):
 		self.magnifier.setToolTip(ZOOM_TOOLTIP)
 		self.zoom.setToolTip(ZOOM_TOOLTIP)
 		self.boxes: dict[Priority, QCheckBox] = {}
+		# Sur deux lignes, le moment montré puis ce qui en est montré : sur une seule, le titre n'avait plus de place dans
+		# une fenêtre de 1024 pixels (https://github.com/dascritch/machincast/issues/978).
 		bar = QHBoxLayout()
 		for widget in (self.today, self.previous, self.following):
 			bar.addWidget(widget)
 		bar.addWidget(self.title, 1)
+		bar.addWidget(self.view)
+		bar.addWidget(self.magnifier)
+		bar.addWidget(self.zoom)
+		filters = QHBoxLayout()
 		for priority, name in PRIORITIES:
 			ticked = QCheckBox(name)
 			# La couleur de ses blocs, devant son nom (https://github.com/dascritch/machincast/issues/293).
@@ -614,11 +620,9 @@ class Calendar(QWidget):
 			ticked.setChecked(True)
 			ticked.toggled.connect(self._apply_filter)
 			self.boxes[priority] = ticked
-			bar.addWidget(ticked)
-		bar.addWidget(self.titles)
-		bar.addWidget(self.view)
-		bar.addWidget(self.magnifier)
-		bar.addWidget(self.zoom)
+			filters.addWidget(ticked)
+		filters.addStretch(1)
+		filters.addWidget(self.titles)
 		self.previous.clicked.connect(lambda: self._advance(-1))
 		self.following.clicked.connect(lambda: self._advance(1))
 		self.today.clicked.connect(self._come_back)
@@ -635,6 +639,7 @@ class Calendar(QWidget):
 		self.header.setContentsMargins(0, 0, scrolling_bar + 2 * self.scrolling.frameWidth(), 0)
 		arrangement = QVBoxLayout(self)
 		arrangement.addLayout(bar)
+		arrangement.addLayout(filters)
 		arrangement.addWidget(self.header)
 		arrangement.addWidget(self.scrolling, 1)
 		# La hauteur d'une heure suit celle de la grille visible : elle change avec la fenêtre.
@@ -1124,7 +1129,7 @@ class Header(QWidget):
 			font_face.setBold(False)
 			painter.setFont(font_face)
 			for block in self.calendar.whole_day():
-				_paint_block(painter, self.rectangle(block), block, _day_share, self.calendar.block_name(block))
+				_paint_block(painter, self, block, _day_share)
 
 
 def _day_share(frame: QRectF, block: Block, start: datetime, end: datetime) -> QRectF:
@@ -1275,12 +1280,13 @@ class Grid(QWidget):
 				painter.drawLine(QPointF(MARGIN, y), QPointF(x[-1], y))
 				if hour < 24:
 					painter.setPen(self.palette().text().color())
-					painter.drawText(QRectF(0, y, MARGIN - GAP, 16), Qt.AlignmentFlag.AlignRight, labels[hour])
+					place = QRectF(0, y, MARGIN - GAP, self.fontMetrics().height())
+					painter.drawText(place, Qt.AlignmentFlag.AlignRight, labels[hour])
 					painter.setPen(line)
 			for edge in x:
 				painter.drawLine(QPointF(edge, 0), QPointF(edge, 24 * hour_height))
 			for block in self.calendar.blocks():
-				_paint_block(painter, self.rectangle(block), block, self._hour_share, self.calendar.block_name(block))
+				_paint_block(painter, self, block, self._hour_share)
 			now = self.calendar.now()
 			for day in self.calendar.outdated_days():
 				index = days.index(day)
@@ -1334,36 +1340,42 @@ def block_colour(event: Event) -> QColor:
 	return QColor(found)
 
 
-def name_colour(colour: QColor, *, on_air: bool) -> QColor:
-	"""Le nom d'un bloc, en noir ou en blanc, selon ce qu'il y a sous lui : sa couleur pleine, à l'antenne, sinon
-	l'estompée, sur le fond blanc (https://github.com/dascritch/machincast/issues/635)."""
-	under = mixed(colour.name(), FADE / 255)
+def name_colour(colour: QColor, background: QColor, *, on_air: bool) -> QColor:
+	"""Le nom d'un bloc, en noir ou en blanc, selon ce qu'il y a sous lui : sa couleur pleine, à l'antenne
+	(https://github.com/dascritch/machincast/issues/635), sinon l'estompée, sur le fond de la grille, clair ou sombre
+	selon le thème (https://github.com/dascritch/machincast/issues/978)."""
+	under = mixed(colour.name(), FADE / 255, background.name())
 	if on_air:
 		under = colour.name()
 	return QColor(readable_text(under))
 
 
-def _paint_block(painter: QPainter, frame: QRectF, block: Block, share: Part, name: str) -> None:
-	"""Estompé là où il ne joue pas, plein là où il joue, avec son nom (Calendar.block_name), en noir ou en blanc selon
-	sa couleur ; hachuré pour une session sautée."""
+def _paint_block(painter: QPainter, drawn: "Header | Grid", block: Block, share: Part) -> None:
+	"""Estompé là où il ne joue pas, plein là où il joue ; hachuré pour une session sautée. Son nom (Calendar.block_name)
+	s'écrit d'abord sur l'estompé, puis sur chaque moment plein, qui recouvre le premier : il se lit sur l'un comme sur
+	l'autre, même à cheval sur les deux (https://github.com/dascritch/machincast/issues/978)."""
+	frame = drawn.rectangle(block)
+	background = drawn.palette().window().color()
 	colour = block_colour(block.event)
 	faded = QColor(colour)
 	faded.setAlpha(FADE)
 	painter.fillRect(frame, faded)
 	if block.skipped:
 		painter.fillRect(frame, QBrush(colour.darker(140), Qt.BrushStyle.BDiagPattern))
-	text_spot = frame.topLeft() + QPointF(3, 1 + painter.fontMetrics().height() / 2)
-	on_air = False
+	label = block_label.fitted(drawn.calendar.block_name(block), frame, painter.font())
+	painter.setPen(name_colour(colour, background, on_air=False))
+	label.paint(painter)
+	painter.setPen(name_colour(colour, background, on_air=True))
 	for start, end in block.plays:
 		played = share(frame, block, start, end)
+		painter.save()
+		painter.setClipRect(played, Qt.ClipOperation.IntersectClip)
 		painter.fillRect(played, colour)
-		if played.contains(text_spot):
-			on_air = True
+		label.paint(painter)
+		painter.restore()
 	painter.setPen(QPen(colour.darker(140)))
 	painter.setBrush(QBrush())
 	painter.drawRect(frame)
-	painter.setPen(name_colour(colour, on_air=on_air))
-	painter.drawText(frame.adjusted(3, 1, -2, -1), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop, name)
 
 
 def _retained_titles() -> bool:

@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 
 from machincast.blank_cards import BlankCards
 from machincast.i18n import _
+from machincast.interface.display import NUMBERS
 
 EVENT_HIDINGS = (
 	("inherited", _("According to the sequence, the bank or the sound")),
@@ -76,6 +77,7 @@ def _choice(values: tuple[tuple[str, str], ...], current: str, name: str) -> QCo
 def _seconds(value: float, longest: float, name: str) -> QDoubleSpinBox:
 	field = QDoubleSpinBox()
 	field.setObjectName(name)
+	field.setLocale(NUMBERS)
 	field.setDecimals(1)
 	field.setRange(0.0, longest)
 	field.setSingleStep(0.5)
