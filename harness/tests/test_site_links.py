@@ -45,6 +45,18 @@ def test_une_ancre_est_conservee() -> None:
 	)
 
 
+def test_une_image_en_html_hors_de_doc_est_servie_par_le_depot() -> None:
+	assert (
+		_rewrite('<img src="../../../src/machincast/interface/machincast.png" width="64">')
+		== f'<img src="{REPOSITORY}/raw/main/src/machincast/interface/machincast.png" width="64">'
+	)
+
+
+def test_une_image_en_html_de_doc_est_inchangee() -> None:
+	image = '<img src="../captures/antenne.png" width="64">'
+	assert _rewrite(image) == image
+
+
 def test_un_lien_du_niveau_de_doc_est_resolu_depuis_la_page() -> None:
 	assert _rewrite("[spec](../spec.md)", page="fr/regles/tests.md") == "[spec](../spec.md)"
 	assert _rewrite("[readme](../README.md)", page="index.md") == f"[readme]({REPOSITORY}/blob/main/README.md)"

@@ -18,6 +18,8 @@ from pathlib import Path
 REPOSITORY = "https://github.com/dascritch/machincast"
 LINK = re.compile(r"\]\((?!(?:[a-z][a-z0-9+.-]*:|#|/))([^)\s#]+)(#[^)\s]*)?\)")
 """Le lien relatif d'un lien Markdown, sans ancre, puis son ancre ; ni adresse absolue, ni ancre seule."""
+IMAGE = re.compile(r'(?<=<img src=")\.\./[^"]+')
+"""L'adresse relative d'une image posée en HTML, pour sa taille."""
 DOCUMENTATION = "doc"
 PREPARED = "_doc"
 CONFIGURATION = "_zensical.toml"
@@ -48,7 +50,13 @@ def rewrite_links(markdown: str, page: str, ref: str, is_directory: Callable[[st
 		kind = "tree" if is_directory(resolved) else "blob"
 		return f"]({REPOSITORY}/{kind}/{ref}/{resolved}{link.group(2) or ''})"
 
-	return LINK.sub(rewrite, markdown)
+	def rewrite_image(source: re.Match[str]) -> str:
+		resolved = posixpath.normpath(posixpath.join(DOCUMENTATION, folder, source.group()))
+		if resolved.startswith(DOCUMENTATION + "/"):
+			return source.group()
+		return f"{REPOSITORY}/raw/{ref}/{resolved}"
+
+	return IMAGE.sub(rewrite_image, LINK.sub(rewrite, markdown))
 
 
 def _title(page: Path, default: str) -> str:
