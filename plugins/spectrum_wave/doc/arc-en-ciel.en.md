@@ -1,6 +1,6 @@
 # Rainbow waveforms
 
-The « Rainbow waveforms » plugin colours the waveform of a sound from the frequencies it contains: a dull track, a shrill passage or a change of timbre can be seen without listening ([#807](https://github.com/dascritch/machincast/issues/807)).
+The « Rainbow waveforms » plugin colours the waveform of a sound from the frequencies it contains: a dull track, a shrill passage or a change of timbre can be seen without listening.
 
 ## What you see
 

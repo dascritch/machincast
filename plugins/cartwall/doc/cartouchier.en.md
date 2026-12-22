@@ -1,6 +1,6 @@
 # The cartwall
 
-The cartwall adds to the home page of Machin webserver, under the live on-air block, the buttons of the connected account, made for a touch screen in the studio ([#512](https://github.com/dascritch/machincast/issues/512)): no separate page, nor an entry in the banner.
+The cartwall adds to the home page of Machin webserver, under the live on-air block, the buttons of the connected account, made for a touch screen in the studio: no separate page, nor an entry in the banner.
 
 ## What the home page shows
 

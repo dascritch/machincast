@@ -27,7 +27,7 @@ MachinCast fait tourner l'antenne tout seul, en dehors des émissions en direct,
 4. [Sonores, banques et feeds](sonores.md) : ajouter des sonores, leurs états, leurs fiches, la pré-écoute, les banques et leur indexation.
 5. [Listes et actions](listes.md) : les listes, agir sur plusieurs éléments, dupliquer, supprimer.
 6. [Les plugins](#les-plugins) : ce qu'ils ajoutent, et leurs guides.
-7. Aide de chaque onglet ([#534](https://github.com/dascritch/machincast/issues/534)), que donne **Aide → Aide sur …** : [Antenne](aide/antenne.md), listes des [sonores](aide/liste-sonores.md), [banques](aide/liste-banques.md), [séquences](aide/liste-sequences.md), [événements](aide/liste-evenements.md) et [feeds](aide/liste-feeds.md), fiches d'un [sonore](aide/fiche-sonore.md), d'une [banque](aide/fiche-banque.md), d'une [séquence](aide/fiche-sequence.md), d'un [événement](aide/fiche-evenement.md) et d'un [feed](aide/fiche-feed.md), [grille horaire](aide/grille.md), [simulation](aide/simulation.md), [Airplay](aide/airplay.md), [API](aide/api.md), [recherche](aide/recherche.md) et [Incidents](aide/incidents.md).
+7. Aide de chaque onglet, que donne **Aide → Aide sur …** : [Antenne](aide/antenne.md), listes des [sonores](aide/liste-sonores.md), [banques](aide/liste-banques.md), [séquences](aide/liste-sequences.md), [événements](aide/liste-evenements.md) et [feeds](aide/liste-feeds.md), fiches d'un [sonore](aide/fiche-sonore.md), d'une [banque](aide/fiche-banque.md), d'une [séquence](aide/fiche-sequence.md), d'un [événement](aide/fiche-evenement.md) et d'un [feed](aide/fiche-feed.md), [grille horaire](aide/grille.md), [simulation](aide/simulation.md), [Airplay](aide/airplay.md), [API](aide/api.md), [recherche](aide/recherche.md) et [Incidents](aide/incidents.md).
 
 ## Les plugins
 
@@ -66,9 +66,7 @@ Supprimer ou déplacer un fichier reste une décision humaine, prise hors de Mac
 
 Ce guide est celui de MachinCast 0.9.4, avant la 1.0 ; **Aide → Version** en donne les nouveautés. Ce qui manque encore pour l'antenne :
 
-| Manque | Ticket |
-| --- | --- |
-| Prolonger un stream dont le direct déborde | [#47](https://github.com/dascritch/machincast/issues/47) |
-| Écran d'analyse de la sortie audio, « Moniteur de la sortie… » du menu Maintenance | [#85](https://github.com/dascritch/machincast/issues/85) |
+- prolonger un stream dont le direct déborde ;
+- l'écran d'analyse de la sortie audio, « Moniteur de la sortie… » du menu **Maintenance**.
 
 Une idée, un problème ? **Aide → Signaler un problème…** ouvre les tickets de MachinCast.

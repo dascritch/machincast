@@ -1,6 +1,6 @@
 # The rotation audit
 
-The « Rotation audit » plugin helps the music programmer keep their rotations: a title in « heavy rotation » must play more often than a title in « medium rotation » ([#433](https://github.com/dascritch/machincast/issues/433)).
+The « Rotation audit » plugin helps the music programmer keep their rotations: a title in « heavy rotation » must play more often than a title in « medium rotation ».
 It is only an indicator: it forces nothing, and a card it points out is saved all the same.
 
 ## What it estimates

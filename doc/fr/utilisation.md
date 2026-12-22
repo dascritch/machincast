@@ -1,6 +1,6 @@
 # Guide d'utilisation
 
-Ce guide a été découpé par public ([#128](https://github.com/dascritch/machincast/issues/128)) :
+Ce guide a été découpé par public :
 
 - **Équipe de l'antenne** : le [guide de l'antenne](utilisateur/README.md), le métier et l'interface graphique, que le menu **Aide → Documentation** ouvre.
 - **Administrateur du poste** : le [guide d'administration](administration/README.md), avec l'installation dans [INSTALL.md](../../INSTALL.fr.md).

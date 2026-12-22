@@ -1,6 +1,6 @@
 # Les métadonnées des émissions
 
-Le plugin « Métadonnées » donne à chaque émission, et à la radio, des liens, des textes, des adresses e-mail et des images : le podcast, la page Facebook, le partenaire, le logo… ([#649](https://github.com/dascritch/machincast/issues/649)).
+Le plugin « Métadonnées » donne à chaque émission, et à la radio, des liens, des textes, des adresses e-mail et des images : le podcast, la page Facebook, le partenaire, le logo….
 Le plugin « Push » les envoie aux partenaires de la station, et le plugin « Calendrier » les exporte dans le planning.
 
 ## Régler les champs
@@ -32,6 +32,6 @@ Sans répertoire des documents, une image est refusée.
 
 ## Dans les publications
 
-- Push ([plugins/push/doc/push.md](../../push/doc/push.md)) : `event(0).metadata.podcast` pour l'événement en cours, `show.metadata.podcast` pour une session de la grille.
+- [Push](../../push/doc/push.md) : `event(0).metadata.podcast` pour l'événement en cours, `show.metadata.podcast` pour une session de la grille.
 	Un champ sans valeur est vide ; une image donne le chemin de sa copie, qu'un document « lu d'un fichier du poste » envoie tel quel : `{{ event(0).metadata.logo }}`.
-- Calendrier ([plugins/calendar/doc/calendrier.md](../../calendar/doc/calendrier.md)) : cocher, dans **Métadonnées à montrer**, les champs à exporter.
+- [Calendrier](../../calendar/doc/calendrier.md) : cocher, dans **Métadonnées à montrer**, les champs à exporter.

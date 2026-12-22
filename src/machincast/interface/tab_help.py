@@ -6,7 +6,7 @@ fiche, la grille horaire, la simulation, l'airplay, la recherche et les incident
 du menu « Aide », sur GitHub, à la version du code installé (machincast.interface.version.documentation), avec son
 image annotée.
 
-Chaque élément de l'écran y est une ligne numérotée, « 1. **Nom** (`nom_qt`) : ce qu'il fait. », le numéro étant
+Chaque élément de l'écran y est une ligne numérotée, « 1. **Nom**<!-- nom_qt --> : ce qu'il fait. », le numéro étant
 celui de l'image annotée, et nom_qt le nom de l'objet Qt du widget, ou son attribut dans l'écran. L'aide
 contextuelle, F1, reprend ces lignes en infobulles : survoler un élément décrit montre son aide, cliquer dessus la
 garde ouverte, sans agir. F1 de nouveau la désactive.
@@ -30,8 +30,9 @@ SHORTCUT = "F1"
 CONTEXTUAL = _("Contextual help")
 DISABLE_CONTEXTUAL = _("Disable contextual help")
 ACTIVE = _("Contextual help: hover or click an element of the tab to read its help; F1 to leave it.")
-ENTRY = re.compile(r"^\d+\. \*\*(?P<name>[^*]+)\*\* \(`(?P<widget>\w+)`\) : (?P<text>.+)$")
-"""Une ligne d'une page d'aide : « 1. **Nom** (`nom_qt`) : ce qu'il fait. »"""
+ENTRY = re.compile(r"^\d+\. \*\*(?P<name>[^*]+)\*\*<!-- (?P<widget>\w+) --> ?: (?P<text>.+)$")
+"""Une ligne d'une page d'aide : « 1. **Nom**<!-- nom_qt --> : ce qu'il fait. », nom_qt restant invisible du lecteur
+(https://github.com/dascritch/machincast/issues/975)."""
 
 
 @dataclass(frozen=True)

@@ -1,6 +1,6 @@
 # L'espace web
 
-Le plugin « Espace web » offre les pages de l'intranet, accueil, calendrier et documentation ([#374](https://github.com/dascritch/machincast/issues/374)).
+Le plugin « Espace web » offre les pages de l'intranet, accueil, calendrier et documentation.
 
 Il demande le plugin « API » ([L'API et l'espace web](../../api/doc/api.md)) : le cocher coche aussi « API ».
 

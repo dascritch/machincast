@@ -221,6 +221,41 @@ def pr_model() -> None:
 	assert "- [ ] documentation humaine à jour" in text(model)
 
 
+# ─── Guide de l'antenne (https://github.com/dascritch/machincast/issues/975) ───
+
+TICKET = re.compile(r"dascritch/machincast/(?:issues|pull)/\d+|#\d+\b(?!;)")
+"""Un ticket ou une PR, en lien ou nu ; « &#8211; », une entité HTML, n'en est pas un."""
+
+
+def _on_air_pages() -> list[Path]:
+	"""Les pages de l'équipe de l'antenne, dans chaque langue : son guide, et les guides des plugins."""
+	return sorted(ROOT.glob("doc/*/utilisateur/**/*.md")) + sorted(ROOT.glob("plugins/*/doc/*.md"))
+
+
+def _citations(pattern: re.Pattern[str]) -> list[str]:
+	"""Les lignes des pages de l'équipe de l'antenne où se trouve le motif."""
+	found = []
+	for page in _on_air_pages():
+		for number, line in enumerate(text(page).splitlines(), start=1):
+			if pattern.search(line):
+				found.append(f"{page.relative_to(ROOT)}:{number}")
+	return found
+
+
+@then("aucune page du guide de l'antenne ni aucun guide de plugin ne cite un ticket ou une PR")
+def without_ticket() -> None:
+	assert _on_air_pages()
+	cited = _citations(TICKET)
+	assert not cited, cited
+
+
+@then("aucune page du guide de l'antenne ni aucun guide de plugin ne cite une clé de configuration")
+def without_configuration_key() -> None:
+	sections = tomllib.loads(text(ROOT / "machincast.exemple.toml"))
+	cited = _citations(re.compile(rf"`\[?(?:{'|'.join(sections)})\.\w+"))
+	assert not cited, cited
+
+
 # ─── Releases (https://github.com/dascritch/machincast/issues/208) ───
 
 README_VERSION = {

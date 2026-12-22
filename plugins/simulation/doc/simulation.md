@@ -1,6 +1,6 @@
 # La simulation
 
-Le plugin « Simulations » offre l'onglet « Simulation », pour simuler l'antenne et la programmation sur une période ([#374](https://github.com/dascritch/machincast/issues/374)).
+Le plugin « Simulations » offre l'onglet « Simulation », pour simuler l'antenne et la programmation sur une période.
 
 - L'aide : [La simulation](../../../doc/fr/utilisateur/aide/simulation.md).
 

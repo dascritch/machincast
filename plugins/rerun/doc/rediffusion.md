@@ -1,20 +1,20 @@
 # Les rediffusions
 
 Une émission du lundi matin repasse le mardi soir ; un spécial du samedi est rediffusé le dimanche.
-Le plugin « Rediffusions » rejoue la session précédente d'une émission ou d'un spécial, quelques jours plus tard, sans recopier sa liste ni ses réglages ([#664](https://github.com/dascritch/machincast/issues/664)).
+Le plugin « Rediffusions » rejoue la session précédente d'une émission ou d'un spécial, quelques jours plus tard, sans recopier sa liste ni ses réglages.
 À l'antenne, dans le calendrier de l'interface et de l'intranet, et dans l'affichage public, la rediffusion joue et se montre sous le nom de l'émission.
 
 ## Ajouter une rediffusion
 
 1. Ouvrir la fiche de l'émission ou du spécial à rediffuser.
-	La section **Rediffusions** ne se montre que pour une émission ou un spécial qui a une **Fin** : un fil musical, un secours, ou un événement sans fin, n'en a pas ([#721](https://github.com/dascritch/machincast/issues/721)).
+	La section **Rediffusions** ne se montre que pour une émission ou un spécial qui a une **Fin** : un fil musical, un secours, ou un événement sans fin, n'en a pas.
 2. Dans la section **Rediffusions**, **Ajouter une rediffusion**.
 3. Régler la ligne :
 	- le jour, de **Le même jour** à **J+15**, nommé d'après celui de l'émission : **J+1 (mardi)** pour une émission du lundi ;
 	- l'heure du début ; la rediffusion dure autant qu'une session de l'émission ;
 	- ce qu'elle rejoue : **Ses mêmes sonores**, ceux qui sont passés à la session, dans le même ordre, ou **Sa liste, tirée de nouveau** ;
 	- quand : **Après chaque session**, ou **Une seule fois, après la session du …**, l'une des huit prochaines sessions.
-4. Enregistrer la fiche de l'émission : chaque ligne devient un événement, « Matinale ® J+1 », toujours marqué « ® » ([#701](https://github.com/dascritch/machincast/issues/701)), de la priorité de l'émission.
+4. Enregistrer la fiche de l'émission : chaque ligne devient un événement, « Matinale ® J+1 », toujours marqué « ® », de la priorité de l'émission.
 
 Une émission a autant de rediffusions que de lignes.
 Retirer une ligne, puis enregistrer, supprime sa rediffusion ; changer les dates ou les jours de l'émission déplace ses rediffusions à l'enregistrement.
@@ -47,5 +47,5 @@ Dans l'onglet Événements, sa récurrence est « Rediffusion de « Matinale »,
 
 ## Le calendrier publié
 
-Le calendrier que publie le plugin « Push » ([#303](https://github.com/dascritch/machincast/issues/303)) montre une rediffusion sous le nom public de l'émission rediffusée, celle qu'un créneau en alternance a fait jouer.
+Le calendrier que publie le plugin « Push » montre une rediffusion sous le nom public de l'émission rediffusée, celle qu'un créneau en alternance a fait jouer.
 Cochée dans la publication, **Signaler les rediffusions** y ajoute « (rediffusion du 02/12/2026) » ; décochée, par défaut, rien ne la distingue d'une autre session.

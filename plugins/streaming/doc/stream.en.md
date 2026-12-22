@@ -1,6 +1,6 @@
 # Streaming
 
-The « Streaming » plugin sends the on-air sound to one or several Icecast relays, which broadcast it to the listeners ([#386](https://github.com/dascritch/machincast/issues/386)).
+The « Streaming » plugin sends the on-air sound to one or several Icecast relays, which broadcast it to the listeners.
 Nobody listens to the station directly on the playout machine: the relay takes care of it, and bears the load.
 
 ## What goes into the stream
@@ -16,11 +16,11 @@ The antenna must be on a PipeWire or PulseAudio output: the ALSA output has no m
 
 **Plugins** menu, **Streaming**.
 
-The window shows the destinations, one per row: **live**, its indicator, then name, active or not, address, format, bitrate and public name ([#822](https://github.com/dascritch/machincast/issues/822)).
+The window shows the destinations, one per row: **live**, its indicator, then name, active or not, address, format, bitrate and public name.
 The **live** indicator is that of the title of the window of the interface: 🟥 when the stream goes out, with the playout service installed, 🟩 without it, ⚠ when the connection fails, and nothing when the destination is not active.
 A right click on a row offers **Copy the output URL** and **Open the output URL**, which the application of the environment opens; greyed out without an output URL.
-As long as no destination exists, the card of a new one opens by itself at the launch of the interface (point `interface.launched`, [#372](https://github.com/dascritch/machincast/issues/372)); closed without saving, it comes back at the next launch.
-Each destination is set in its card ([#797](https://github.com/dascritch/machincast/issues/797)): **➕ Add a destination** opens a new one, **Edit the destination** or a double click on its row opens its own.
+As long as no destination exists, the card of a new one opens by itself at the launch of the interface; closed without saving, it comes back at the next launch.
+Each destination is set in its card: **➕ Add a destination** opens a new one, **Edit the destination** or a double click on its row opens its own.
 
 1. Fill in the card:
 	- its **Name**, letters without accents, digits, `-` and `_`: `principal`, `mobile`;
@@ -43,20 +43,20 @@ Each destination is set in its card ([#797](https://github.com/dascritch/machinc
 
 The password in the database is not shown: the empty field, marked « unchanged », keeps it, even if the destination is renamed.
 The eye next to the field reveals it.
-The broadcast service installed, a window first explains that the password of the session must be typed, the one that opens the computer, not the one of the stream; polkit then asks for it.
-Without the service installed, on a development computer, the password is revealed without asking anything.
-It is encrypted in the database by the `parameters.key` key of `machincast.toml`; without a key, it is not saved.
+The broadcast service installed, a window first explains that the password of the session must be typed, the one that opens the computer, not the one of the stream; the computer then asks for it.
+Without the service installed, on a trial computer, the password is revealed without asking anything.
+It is saved encrypted; without the key of the secrets, which the installation of MachinCast creates, it is not saved.
 
 A changed destination is read again by Machin player in less than a minute, without restarting the broadcast: it goes again with its new settings.
 **➖ Remove the destination**, once confirmed, removes it from the database, and stops it.
 
-A destination set outside the card, by Ansible in `machincast.toml`, may have another bitrate, or a bounded variable bitrate (VBR) in Ogg Vorbis: the card keeps its bitrate, but saves it as a constant bitrate.
+A destination set outside the card, by the administrator, may have another bitrate, or a bounded variable bitrate (VBR) in Ogg Vorbis: the card keeps its bitrate, but saves it as a constant bitrate.
 
 The active destinations show in the **Broadcast service settings**, **Audio** page, under the on-air card, one **Stream** row each: « relais.example (MP3, CBR 128 kb/s) ».
 
 ## The titles in MP3 and AAC
 
-MachinCast sends the title to the relay in UTF-8 ([#813](https://github.com/dascritch/machincast/issues/813)).
+MachinCast sends the title to the relay in UTF-8.
 Icecast gives it to the listeners of an MP3 or AAC stream in the character set of the mount, ISO-8859-1 by default, and replaces a missing character with an HTML entity: « Daft Punk – Around the World » becomes « Daft Punk &#8211; Around the World ».
 Two remedies, at choice:
 
@@ -85,5 +85,5 @@ When the attempts are exhausted, it gives up, and says so with a second incident
 When the relay refuses with a 403, Machin player checks on the output URL whether the mount is already taken by another source, and says so.
 Meanwhile, the antenna goes on: the stream is never waited for.
 
-The orange banner of the interface, above the tabs, shows the failure of each destination that ticks **Alert failures in the interface**: « Connection to the streaming server for principal refused: 401 Unauthorized. Reconnecting in 0:07 », « Trying to connect to the streaming server for principal », then « Unable to connect to the streaming server for principal: … » ([#822](https://github.com/dascritch/machincast/issues/822)).
+The orange banner of the interface, above the tabs, shows the failure of each destination that ticks **Alert failures in the interface**: « Connection to the streaming server for principal refused: 401 Unauthorized. Reconnecting in 0:07 », « Trying to connect to the streaming server for principal », then « Unable to connect to the streaming server for principal: … ».
 It disappears when the connection comes back; with no news from Machin player for 90 seconds, it shows nothing.

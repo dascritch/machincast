@@ -1,6 +1,6 @@
 # User guide
 
-This guide has been split by audience ([#128](https://github.com/dascritch/machincast/issues/128)):
+This guide has been split by audience:
 
 - **On-air team**: the [on-air guide](utilisateur/README.md), the trade and the graphical interface, which the **Help → Documentation** menu opens.
 - **Administrator of the computer**: the [administration guide](administration/README.md), with the installation in [INSTALL.md](../../INSTALL.md).

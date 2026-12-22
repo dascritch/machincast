@@ -1,6 +1,6 @@
 # La banque en emoji
 
-Le plugin « Banque en emoji » met un emoji au début du nom interne d'une banque, par exemple « 🌟 Publicités » : les tableaux d'airplay et des sonores à venir, qui montrent le nom interne, la font reconnaître d'un coup d'œil ([#505](https://github.com/dascritch/machincast/issues/505)).
+Le plugin « Banque en emoji » met un emoji au début du nom interne d'une banque, par exemple « 🌟 Publicités » : les tableaux d'airplay et des sonores à venir, qui montrent le nom interne, la font reconnaître d'un coup d'œil.
 
 ## Choisir l'emoji d'une banque
 

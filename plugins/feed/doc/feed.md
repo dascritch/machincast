@@ -1,6 +1,6 @@
 # Les feeds
 
-Le plugin « Feeds » offre l'onglet « Feeds » et la fiche d'un feed, pour utiliser un ou des flux externes comme source sonore ([#374](https://github.com/dascritch/machincast/issues/374)).
+Le plugin « Feeds » offre l'onglet « Feeds » et la fiche d'un feed, pour utiliser un ou des flux externes comme source sonore.
 
 - La liste : [Liste des feeds](../../../doc/fr/utilisateur/aide/liste-feeds.md).
 - La fiche : [Fiche d'un feed](../../../doc/fr/utilisateur/aide/fiche-feed.md).

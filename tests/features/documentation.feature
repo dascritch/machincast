@@ -55,6 +55,14 @@ Fonctionnalité: Documentation d'installation et definition of done
 			| INSTALL.md    |
 			| INSTALL.fr.md |
 
+	# ─── Guide de l'antenne ────────────────────────────────────
+
+	Scénario: Le guide de l'antenne et les guides des plugins se lisent sans connaître GitHub ni la configuration
+		https://github.com/dascritch/machincast/issues/975 : ces pages s'adressent à l'équipe de l'antenne, sans détail
+		technique ; les tickets et les clés de configuration sont dans les autres guides.
+		Alors aucune page du guide de l'antenne ni aucun guide de plugin ne cite un ticket ou une PR
+		Et aucune page du guide de l'antenne ni aucun guide de plugin ne cite une clé de configuration
+
 	# ─── Definition of done ────────────────────────────────────
 
 	Scénario: Un ticket n'est terminé qu'avec sa documentation pour les humains

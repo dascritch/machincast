@@ -1,6 +1,6 @@
 # Les formes d'onde arc-en-ciel
 
-Le plugin « Formes d'onde arc-en-ciel » colore la forme d'onde d'un sonore d'après les fréquences qu'il contient : un morceau sourd, un passage criard ou un changement de timbre se voient sans l'écouter ([#807](https://github.com/dascritch/machincast/issues/807)).
+Le plugin « Formes d'onde arc-en-ciel » colore la forme d'onde d'un sonore d'après les fréquences qu'il contient : un morceau sourd, un passage criard ou un changement de timbre se voient sans l'écouter.
 
 ## Ce qu'on voit
 

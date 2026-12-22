@@ -1,6 +1,6 @@
 # The metadata of the shows
 
-The « Metadata » plugin gives each show, and the station, links, texts, e-mail addresses and images: the podcast, the Facebook page, the partner, the logo… ([#649](https://github.com/dascritch/machincast/issues/649)).
+The « Metadata » plugin gives each show, and the station, links, texts, e-mail addresses and images: the podcast, the Facebook page, the partner, the logo….
 The « Push » plugin sends them to the partners of the station, and the « Calendar » plugin exports them in the schedule.
 
 ## Setting the fields
@@ -32,6 +32,6 @@ Without a directory of the documents, an image is refused.
 
 ## In the publications
 
-- Push ([plugins/push/doc/push.md](../../push/doc/push.en.md)): `event(0).metadata.podcast` for the current event, `show.metadata.podcast` for a session of the grid.
+- [Push](../../push/doc/push.en.md): `event(0).metadata.podcast` for the current event, `show.metadata.podcast` for a session of the grid.
 	A field without a value is empty; an image gives the path of its copy, which a document « read from a file of the computer » sends as it is: `{{ event(0).metadata.logo }}`.
-- Calendar ([plugins/calendar/doc/calendrier.md](../../calendar/doc/calendrier.en.md)): tick, in **Metadata to show**, the fields to export.
+- [Calendar](../../calendar/doc/calendrier.en.md): tick, in **Metadata to show**, the fields to export.

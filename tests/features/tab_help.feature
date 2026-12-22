@@ -7,8 +7,9 @@ Fonctionnalité: Aide propre à l'onglet affiché, en page et en infobulles
 	https://github.com/dascritch/machincast/issues/534. Chaque genre d'onglet a sa page d'aide, en Markdown, dans
 	doc/fr/utilisateur/aide, illustrée d'une image annotée, doc/fr/captures/aide, que refait Machin dev-screenshots, et sa
 	version anglaise, doc/en/utilisateur/aide, que l'interface ouvre et lit dans une session en anglais.
-	Chaque élément de l'écran y est une ligne numérotée, « 1. **Nom** (`nom_qt`) : ce qu'il fait. », le numéro étant
-	celui de l'image. Le menu « Aide » commence par « Aide sur … », qui ouvre la page de l'onglet affiché sur GitHub,
+	Chaque élément de l'écran y est une ligne numérotée, « 1. **Nom**<!-- nom_qt --> : ce qu'il fait. », le numéro
+	étant celui de l'image, et nom_qt, en commentaire, invisible du lecteur
+	(https://github.com/dascritch/machincast/issues/975). Le menu « Aide » commence par « Aide sur … », qui ouvre la page de l'onglet affiché sur GitHub,
 	puis « Aide contextuelle », F1, qui reprend ces lignes en infobulles : survoler un élément décrit montre son aide,
 	cliquer dessus la garde ouverte, sans agir.
 
