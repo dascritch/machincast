@@ -9514,7 +9514,7 @@ msgid ""
 "You are a radio with a music programming, and possibly shows and specials."
 msgstr ""
 "Vous êtes une radio qui a une programmation musicale, et éventuellement des "
-"émissions et des spéciales."
+"émissions et des spéciaux."
 
 #: machincast/prepare/scenarios.py
 msgid "Webradio"

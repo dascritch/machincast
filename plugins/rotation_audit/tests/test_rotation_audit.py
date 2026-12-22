@@ -44,7 +44,7 @@ from machincast.interface.bank_card import BankCard
 scenarios(str(PLUGIN / "tests" / "features" / "rotation_audit.feature"))
 
 Connection = Any
-PRIORITIES = {"émission": "show", "fil antenne": "background_programming"}
+PRIORITIES = {"émission": "show", "fil musical": "background_programming"}
 FIVE_MINUTES = "300 seconds"
 
 

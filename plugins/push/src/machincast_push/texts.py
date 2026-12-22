@@ -20,11 +20,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Nothing is sent: the documents are written in {directory}, to look at them.": (
 			"Rien n'est envoyé : les documents sont écrits dans {directory}, pour les regarder."
 		),
-		"Create a destination with “New destination…”, or choose one, to set it.": (
-			"Créez une destination par « Nouvelle destination… », ou choisissez-en une, pour la régler."
+		"Create a destination with “➕ New destination…”, or choose one, to set it.": (
+			"Créez une destination par « ➕ Nouvelle destination… », ou choisissez-en une, pour la régler."
 		),
-		"Create a publication with “New publication…”, or choose one, to set it.": (
-			"Créez une publication par « Nouvelle publication… », ou choisissez-en une, pour la régler."
+		"Create a publication with “➕ New publication…”, or choose one, to set it.": (
+			"Créez une publication par « ➕ Nouvelle publication… », ou choisissez-en une, pour la régler."
 		),
 		"site web": "site web",
 		"Name": "Nom",

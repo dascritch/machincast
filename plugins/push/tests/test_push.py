@@ -876,6 +876,16 @@ def clicks(context: Context, text: str) -> None:
 	raise AssertionError(text)
 
 
+@then("la fenêtre a les boutons :")
+def buttons_shown(context: Context, datatable: list[list[str]]) -> None:
+	shown = []
+	for name, _label in datatable:
+		button = window(context).findChild(QPushButton, name)
+		assert button is not None, name
+		shown.append([name, button.text()])
+	assert shown == datatable
+
+
 @then(parsers.parse("l'aperçu montre « {text} »"))
 def preview_shows(context: Context, text: str) -> None:
 	assert window(context).publications.preview.toPlainText() == text

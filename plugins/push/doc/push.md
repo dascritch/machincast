@@ -15,7 +15,7 @@ Une même destination sert à plusieurs publications : un seul implant reçoit l
 
 Onglet **Destinations**.
 
-1. **Nouvelle destination…**, puis le nom qu'on lui donne pour s'y retrouver, par exemple « site web » ou « RDS FM » ; il se change ensuite dans le champ **Nom**.
+1. **➕ Nouvelle destination…**, puis le nom qu'on lui donne pour s'y retrouver, par exemple « site web » ou « RDS FM » ; il se change ensuite dans le champ **Nom**.
 2. Régler :
 	- **Mode d'envoi** : **HTTP**, vers l'adresse d'un partenaire, **Implant PHP** (ci-dessous), ou **Test local**, pour essayer sans rien envoyer : les documents sont écrits dans `/tmp/machincast-push-<compte>/<destination>`, un répertoire par compte, celui du service de diffusion (`machincast`) ou le sien pour les essais depuis la fenêtre ;
 	- **Adresse** : celle que donne le partenaire, `https://…` ; `{filename}` y devient le nom du fichier de chaque document, `https://rds.example/push/{filename}`, car chaque document part dans sa propre demande ;
@@ -47,7 +47,7 @@ Une destination enregistrée vaut aussitôt, sans redémarrer Machin player :
 
 - un envoi qui attendait sa tentative suivante part à la nouvelle adresse, avec la nouvelle clé : l'ancien script peut être retiré du serveur dès l'enregistrement, sans que le lecteur continue de l'appeler ;
 - au prochain changement de titre ou d'événement, tous les documents de ses publications repartent vers elle, même ceux qui n'ont pas changé : le nouvel implant les reçoit tout de suite ;
-- une destination supprimée ne reçoit plus rien, même un envoi qui attendait.
+- une destination supprimée, par **❌ Supprimer**, ne reçoit plus rien, même un envoi qui attendait.
 
 Une destination qui échoue n'accumule pas d'envois : ceux d'une publication qui attendent sont remplacés par les plus récents.
 
@@ -67,10 +67,10 @@ L'implant ne donne sa version qu'à un envoi de MachinCast qu'il a reconnu ; un 
 
 Onglet **Publications**.
 
-1. **Nouvelle publication…**, puis son nom, par exemple `emission`. Elle commence avec un document d'exemple, `onair.xml`.
+1. **➕ Nouvelle publication…**, puis son nom, par exemple `emission`. Elle commence avec un document d'exemple, `onair.xml`.
 2. **Déclencheur** : **À chaque changement d'événement ou de titre**, pour l'antenne, ou **À chaque changement de la grille, et chaque heure**, pour la grille (ci-dessous).
 3. **Destinations** : cocher celles qui la reçoivent.
-4. **Documents** : **Ajouter un document…**, un **Document vide** ou un modèle à adapter (**Antenne, en XML**, **Grille, en iCalendar**, **Grille, en HTML**), son nom de fichier, puis, le document choisi dans la liste :
+4. **Documents** : **➕ Ajouter un document…**, un **Document vide** ou un modèle à adapter (**Antenne, en XML**, **Grille, en iCalendar**, **Grille, en HTML**), son nom de fichier, puis, le document choisi dans la liste :
 	- **Le template donne** : **Le document**, rendu tel quel, ou **Le chemin d'un fichier du poste, envoyé tel quel**, par exemple l'image de l'émission en cours, `/srv/images/{{ event(0).internal_name }}.jpg` ;
 	- **Type de contenu**, par exemple `application/xml`, `application/json`, `text/html; charset=utf-8` ou `image/jpeg` ;
 	- **Encodage**, le jeu de caractères du document, `UTF-8` par défaut : `UTF-8 avec BOM`, `UCS-2`, `UCS-2 avec BOM`, `UTF-16`, `UTF-16 avec BOM`, `ISO-8859-15` pour un équipement ancien, `ISO-8859-1` et `Windows-1252` (gardés pour les publications déjà réglées avec eux), `US-ASCII` (7 bits) ou `MS-DOS CP437`.
@@ -126,10 +126,10 @@ Les filtres de Jinja2 servent aussi : `default("…")`, `upper`, `truncate(64)`�
 La grille des émissions et des spéciaux se publie en calendrier, pour que les animateurs l'aient dans l'agenda de leur ordiphone, et en tableau, pour le site.
 
 1. Une destination qui dépose les fichiers là où un agenda peut les lire : l'implant PHP de notre site, par exemple.
-2. **Nouvelle publication…**, `grille`, au déclencheur **À chaque changement de la grille, et chaque heure**, cochée vers cette destination.
+2. **➕ Nouvelle publication…**, `grille`, au déclencheur **À chaque changement de la grille, et chaque heure**, cochée vers cette destination.
 	**Grille publiée** règle jusqu'où va la grille, en jours à venir, du début du jour : 14 par défaut, de 1 à 92 ; elle part toujours du premier jour de la semaine en cours, lundi ou dimanche selon le réglage de la station, pour garder ce qui a déjà été diffusé ; un jour commence à l'heure réglée par la station, minuit ou 2 h, 4 h ou 6 h : à 4 h, à 2 h 30 un lundi, la semaine en cours est encore celle qui s'achève, et une émission du lundi à 2 h est dans la colonne du dimanche de la grille horaire : dans une semaine du lundi, un calendrier demandé le jeudi garde le lundi, le mardi et le mercredi. La grille horaire, `hour_grid()`, va jusqu'au dernier jour de la semaine du dernier jour publié.
 	**Signaler les rediffusions**, décochée par défaut, fait écrire aux modèles « (rediffusion du 02/12/2026) » après le nom d'une rediffusion (plugin « Rediffusions ») ; décochée, une rediffusion est une session comme une autre, sous le nom de l'émission rediffusée.
-3. **Ajouter un document…**, **Grille, en iCalendar** : le document `grille.ics`, de type `text/calendar`.
+3. **➕ Ajouter un document…**, **Grille, en iCalendar** : le document `grille.ics`, de type `text/calendar`.
 	**Grille, en HTML** ajoute de même `grille.html`, un tableau à intégrer dans une page du site, chaque ligne à la couleur de son émission quand le plugin « Couleurs des émissions » est activé.
 	**Grille, en grille horaire (HTML)** ajoute `grille_horaire.html`, la grille horaire de l'agenda de l'intranet, une page autonome, aux mêmes couleurs.
 4. **Enregistrer**, puis **Refaire l'envoi** pour la première publication.

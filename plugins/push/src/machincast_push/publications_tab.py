@@ -46,6 +46,7 @@ from PySide6.QtWidgets import (
 )
 
 from machincast.configuration import PLUGIN_NAME
+from machincast.interface import intents
 from machincast.shared import parameters
 from machincast.shared import week as first_day
 from machincast.shared.grid import DAY_NAMES
@@ -101,10 +102,10 @@ class PublicationsTab(QWidget):
 		self.publication_list = QListWidget(self)
 		self.publication_list.setObjectName("publication_list")
 		self.publication_list.currentTextChanged.connect(self._show)
-		new = QPushButton(t("New publication…"), self)
+		new = QPushButton(intents.label(intents.ADD, t("New publication…")), self)
 		new.setObjectName("new_publication")
 		new.clicked.connect(self._ask_name)
-		delete = QPushButton(t("Delete"), self)
+		delete = QPushButton(intents.label(intents.DELETE, t("Delete")), self)
 		delete.setObjectName("delete_publication")
 		delete.clicked.connect(self.delete_current)
 		left = QVBoxLayout()
@@ -140,7 +141,7 @@ class PublicationsTab(QWidget):
 		self.editor = QWidget(self)
 		self.editor.setObjectName("publication_editor")
 		self.editor.setLayout(right)
-		self.empty_hint = QLabel(t("Create a publication with “New publication…”, or choose one, to set it."), self)
+		self.empty_hint = QLabel(t("Create a publication with “➕ New publication…”, or choose one, to set it."), self)
 		self.empty_hint.setObjectName("publication_hint")
 		self.empty_hint.setWordWrap(True)
 		self.delete_button = delete
@@ -197,10 +198,10 @@ class PublicationsTab(QWidget):
 		self.document_list.setObjectName("documents")
 		self.document_list.setMaximumHeight(90)
 		self.document_list.currentRowChanged.connect(self._document_chosen)
-		add = QPushButton(t("Add a document…"), self)
+		add = QPushButton(intents.label(intents.ADD, t("Add a document…")), self)
 		add.setObjectName("add_document")
 		add.clicked.connect(self._ask_document)
-		remove = QPushButton(t("Remove the document"), self)
+		remove = QPushButton(intents.label(intents.REMOVE, t("Remove the document")), self)
 		remove.setObjectName("remove_document")
 		remove.clicked.connect(self.remove_current_document)
 		document_buttons = QHBoxLayout()

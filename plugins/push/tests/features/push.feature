@@ -701,9 +701,19 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 		Alors l'onglet « <onglet> » montre son formulaire
 
 		Exemples:
-			| onglet       | genre       | phrase                                                                                |
-			| Destinations | destination | Créez une destination par « Nouvelle destination… », ou choisissez-en une, pour la régler. |
-			| Publications | publication | Créez une publication par « Nouvelle publication… », ou choisissez-en une, pour la régler. |
+			| onglet       | genre       | phrase                                                                                       |
+			| Destinations | destination | Créez une destination par « ➕ Nouvelle destination… », ou choisissez-en une, pour la régler. |
+			| Publications | publication | Créez une publication par « ➕ Nouvelle publication… », ou choisissez-en une, pour la régler. |
+
+	Scénario: Les boutons disent par leur signe s'ils ajoutent, retirent ou suppriment
+		Quand la fenêtre du plugin s'ouvre
+		Alors la fenêtre a les boutons :
+			| new_destination    | ➕ Nouvelle destination… |
+			| delete_destination | ❌ Supprimer             |
+			| new_publication    | ➕ Nouvelle publication… |
+			| delete_publication | ❌ Supprimer             |
+			| add_document       | ➕ Ajouter un document…  |
+			| remove_document    | ➖ Retirer le document   |
 
 	Scénario: Une destination a le nom que l'équipe lui donne, sa clé en base en est tirée
 		Quand la fenêtre du plugin s'ouvre

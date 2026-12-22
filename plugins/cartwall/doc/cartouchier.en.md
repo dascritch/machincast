@@ -37,7 +37,7 @@ The possible actions are those of the « Broadcast » menu of the interface, exc
 
 In Machin interface, « Plugins » menu, « Cartwall… »: choose the account, then, for each button, its label, its colour (`#rrggbb`), its action, what it targets (a sequence, a bank, a fallback or a feed) and, for an insertion, its blank.
 As long as the label is not written, it fills itself with the name of the action and its target, for example « Cut the antenna by a fallback “Attente” »; a written label, or that of a button already saved, is never replaced.
-« Add » puts it at the end, « Replace » changes the chosen button, « Up » and « Down » move it, « Remove » takes it away.
+« ➕ Add » puts it at the end, « Replace » changes the chosen button, « ↥ Move up » and « ↧ Move down » move it, « ➖ Remove » takes it away.
 Each change is saved at once; the home page shows it at its next load.
 
 For example, the « Infos » show will have « Cut the antenna » by the fallback, and insertions of the « Identifiant station court » bank, of the « Partenariats » sequence and of the « Chronique info » sequence; the « Les gaufres électriques » show will have insertions of the « Identifiant station court », « Identifiant station long » and « Musiques jazz » banks.

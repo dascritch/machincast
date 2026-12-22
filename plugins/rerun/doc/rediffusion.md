@@ -8,7 +8,7 @@ Le plugin « Rediffusions » rejoue la session précédente d'une émission ou d
 
 1. Ouvrir la fiche de l'émission ou du spécial à rediffuser.
 	La section **Rediffusions** ne se montre que pour une émission ou un spécial qui a une **Fin** : un fil musical, un secours, ou un événement sans fin, n'en a pas.
-2. Dans la section **Rediffusions**, **Ajouter une rediffusion**.
+2. Dans la section **Rediffusions**, **➕ Ajouter une rediffusion**.
 3. Régler la ligne :
 	- le jour, de **Le même jour** à **J+15**, nommé d'après celui de l'émission : **J+1 (mardi)** pour une émission du lundi ;
 	- l'heure du début ; la rediffusion dure autant qu'une session de l'émission ;
@@ -17,7 +17,7 @@ Le plugin « Rediffusions » rejoue la session précédente d'une émission ou d
 4. Enregistrer la fiche de l'émission : chaque ligne devient un événement, « Matinale ® J+1 », toujours marqué « ® », de la priorité de l'émission.
 
 Une émission a autant de rediffusions que de lignes.
-Retirer une ligne, puis enregistrer, supprime sa rediffusion ; changer les dates ou les jours de l'émission déplace ses rediffusions à l'enregistrement.
+Retirer une ligne, par **➖ Retirer**, puis enregistrer, supprime sa rediffusion ; changer les dates ou les jours de l'émission déplace ses rediffusions à l'enregistrement.
 Une émission qui a des rediffusions garde la section, même sans fin, pour pouvoir les retirer ; son enregistrement sans fin est refusé : « Donnez une fin à l'événement, pour rediffuser ses sessions. »
 
 L'enregistrement est refusé si une rediffusion chevauche, sur les douze semaines à venir, un événement de même priorité ou plus haute, l'émission elle-même ou une autre rediffusion comprises : « La rediffusion du 08/12/2026 à 21:00 chevauche « Journal », de même priorité ou plus haute. »

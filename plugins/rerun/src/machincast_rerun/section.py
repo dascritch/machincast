@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
 
 from machincast.clock import Clock
 from machincast.i18n import short_date
+from machincast.interface import intents
 from machincast.interface.card import CardSection, Refusal
 from machincast.interface.event_card import BREAKING, PRIORITIES, EventCard
 from machincast.shared import grid
@@ -115,7 +116,7 @@ class RerunLine(QWidget):
 		self.when.addItem(t("After each session"), None)
 		for day in coming:
 			self.when.addItem(t("Once, after the session of {day}").format(day=short_date(day)), day.isoformat())
-		remove = QPushButton(t("Remove"), self)
+		remove = QPushButton(intents.label(intents.REMOVE, t("Remove")), self)
 		remove.setObjectName("rerun_remove")
 		remove.clicked.connect(lambda: self.removed.emit(self))
 		arrangement = QHBoxLayout(self)
@@ -200,7 +201,7 @@ class RerunSection(CardSection):
 		self.box = QGroupBox(t("Reruns"), self)
 		self.box.setObjectName("reruns")
 		self.rows = QVBoxLayout()
-		self.add_button = QPushButton(t("Add a rerun"), self.box)
+		self.add_button = QPushButton(intents.label(intents.ADD, t("Add a rerun")), self.box)
 		self.add_button.setObjectName("rerun_add")
 		self.add_button.clicked.connect(self.add_line)
 		note = QLabel(

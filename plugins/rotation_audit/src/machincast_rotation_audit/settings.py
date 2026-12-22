@@ -1,7 +1,7 @@
 """La fenêtre de l'audit des rotations, dans Machin interface (https://github.com/dascritch/machincast/issues/433), menu
 « Plugins » (point « interface.plugin_window », https://github.com/dascritch/machincast/issues/587).
 
-En haut, l'événement estimé, le premier fil antenne par défaut. Puis une ligne par banque de sa liste : ses titres
+En haut, l'événement estimé, le premier fil musical par défaut. Puis une ligne par banque de sa liste : ses titres
 jouables, ses appels par cycle, le temps estimé entre deux passages d'un même titre, et les passages d'un titre par
 semaine, pour la liste diffusée 24/24 et 7/7 ; si elle est surveillée, l'intervalle visé et sa marge, en heures, et
 l'état de sa rotation, qui suit les valeurs saisies. « Enregistrer » écrit l'événement choisi, que lisent les fiches

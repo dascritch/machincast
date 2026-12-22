@@ -23,7 +23,7 @@ Une durée inconnue, celle d'un stream ou d'un sonore pas encore indexé, rend l
 
 Menu **Plugins**, **Audit des rotations**.
 
-1. Choisir l'**Événement** à estimer : le premier fil antenne est choisi par défaut.
+1. Choisir l'**Événement** à estimer : le premier fil musical est choisi par défaut.
 2. Cocher **Surveillée** pour chaque banque de rotation, puis écrire l'intervalle **Visé** entre deux passages d'un même titre, et sa **Marge**, en heures : 4 h à 1 h près pour une rotation lourde, 8 h à 2 h près pour une rotation moyenne.
 	L'**État** suit les valeurs saisies : **Trop courte**, un titre repasse trop tôt ; **Trop longue**, trop tard ; **Dans la marge**.
 3. **Enregistrer** : l'événement choisi et les rotations visées s'écrivent en base.

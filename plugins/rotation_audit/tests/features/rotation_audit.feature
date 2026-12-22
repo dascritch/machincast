@@ -20,7 +20,7 @@ Fonctionnalité: L'audit des rotations
 		Et le sonore « Jingle » de 5 minutes
 		Et la séquence « Enchaînement », avec « Rotation moyenne », « Rotation lourde »
 		Et l'événement « Matinale », émission, avec la liste « Rotation moyenne »
-		Et l'événement « Fil musical », fil antenne, avec la liste « Rotation lourde », « Enchaînement », « Jingle »
+		Et l'événement « Fil musical », fil musical, avec la liste « Rotation lourde », « Enchaînement », « Jingle »
 
 	Plan du scénario: Le plugin s'abonne aux points du binaire qui le charge
 		Quand le plugin de l'audit des rotations s'enregistre dans « <binaire> »

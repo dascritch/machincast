@@ -15,7 +15,7 @@ A same destination serves several publications: a single implant receives the on
 
 **Destinations** tab.
 
-1. **New destination…**, then the name one gives it to find one's way, for example « site web » or « RDS FM »; it is changed afterwards in the **Name** field.
+1. **➕ New destination…**, then the name one gives it to find one's way, for example « site web » or « RDS FM »; it is changed afterwards in the **Name** field.
 2. Set:
 	- **Sending mode**: **HTTP**, towards the address of a partner, **PHP implant** (below), or **Local test**, to try without sending anything: the documents are written in `/tmp/machincast-push-<account>/<destination>`, one directory per account, that of the broadcast service (`machincast`) or one's own for the trials from the window;
 	- **Address**: the one the partner gives, `https://…`; `{filename}` becomes in it the file name of each document, `https://rds.example/push/{filename}`, since each document goes in its own request;
@@ -47,7 +47,7 @@ A saved destination applies at once, without restarting Machin player:
 
 - a sending that was waiting for its next attempt goes to the new address, with the new key: the old script can be removed from the server as soon as it is saved, without the player still calling it;
 - at the next change of title or event, all the documents of its publications leave again towards it, even those that did not change: the new implant receives them right away;
-- a deleted destination receives nothing more, not even a sending that was waiting.
+- a destination deleted, with **❌ Delete**, receives nothing more, not even a sending that was waiting.
 
 A failing destination does not pile up sendings: those of a publication that are waiting are replaced by the most recent ones.
 
@@ -67,10 +67,10 @@ The implant only gives its version to a sending of MachinCast that it recognised
 
 **Publications** tab.
 
-1. **New publication…**, then its name, for example `emission`. It starts with an example document, `onair.xml`.
+1. **➕ New publication…**, then its name, for example `emission`. It starts with an example document, `onair.xml`.
 2. **Trigger**: **At each change of event or title**, for the air, or **At each change of the grid, and every hour**, for the grid (below).
 3. **Destinations**: tick those that receive it.
-4. **Documents**: **Add a document…**, an **Empty document** or a model to adapt (**On air, in XML**, **Grid, in iCalendar**, **Grid, in HTML**), its file name, then, with the document chosen in the list:
+4. **Documents**: **➕ Add a document…**, an **Empty document** or a model to adapt (**On air, in XML**, **Grid, in iCalendar**, **Grid, in HTML**), its file name, then, with the document chosen in the list:
 	- **The template gives**: **The document**, rendered as it is, or **The path of a file of the computer, sent as it is**, for example the image of the current show, `/srv/images/{{ event(0).internal_name }}.jpg`;
 	- **Content type**, for example `application/xml`, `application/json`, `text/html; charset=utf-8` or `image/jpeg`;
 	- **Encoding**, the character set of the document, `UTF-8` by default: `UTF-8 with BOM`, `UCS-2`, `UCS-2 with BOM`, `UTF-16`, `UTF-16 with BOM`, `ISO-8859-15` for an old piece of equipment, `ISO-8859-1` and `Windows-1252` (kept for the publications already set with them), `US-ASCII` (7 bits) or `MS-DOS CP437`.
@@ -126,10 +126,10 @@ The filters of Jinja2 work too: `default("…")`, `upper`, `truncate(64)`…
 The grid of the shows and the specials is published as a calendar, for the hosts to have it in the calendar of their smartphone, and as a table, for the website.
 
 1. A destination that drops the files where a calendar can read them: the PHP implant of our website, for example.
-2. **New publication…**, `grille`, with the **At each change of the grid, and every hour** trigger, ticked towards this destination.
+2. **➕ New publication…**, `grille`, with the **At each change of the grid, and every hour** trigger, ticked towards this destination.
 	**Grid published** sets how far the grid goes, in days ahead, from the start of the day: 14 by default, from 1 to 92; it always starts from the first day of the current week, Monday or Sunday according to the setting of the station, to keep what has already been broadcast; a day starts at the hour set by the station, midnight or 2 am, 4 am or 6 am: at 4 am, at 2:30 am on a Monday, the current week is still the one ending, and a show on Monday at 2 am is in the Sunday column of the hour grid: in a week from Monday, a calendar requested on Thursday keeps Monday, Tuesday and Wednesday. The hour grid, `hour_grid()`, goes until the last day of the week of the last published day.
 	**Mark the reruns**, unticked by default, has the models write « (rerun of 02/12/2026) » (« (rediffusion du 02/12/2026) » in French) after the name of a rerun (« Reruns » plugin); unticked, a rerun is a session like any other, under the name of the rerun show.
-3. **Add a document…**, **Grid, in iCalendar**: the `grille.ics` document, of type `text/calendar`.
+3. **➕ Add a document…**, **Grid, in iCalendar**: the `grille.ics` document, of type `text/calendar`.
 	**Grid, in HTML** likewise adds `grille.html`, a table to embed in a page of the website, each row in the colour of its show when the « Show colours » plugin is enabled.
 	**Grid, in hour grid (HTML)** adds `grille_horaire.html`, the hour grid of the agenda of the intranet, a self-contained page, in the same colours.
 4. **Save**, then **Send again** for the first publication.

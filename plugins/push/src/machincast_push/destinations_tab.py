@@ -39,6 +39,7 @@ from PySide6.QtWidgets import (
 )
 
 from machincast import created_files
+from machincast.interface import intents
 from machincast.interface.display import NUMBERS
 from machincast.shared import parameters
 from machincast_push import implant, model, sending
@@ -126,10 +127,10 @@ class DestinationsTab(QWidget):
 		self.destination_list = QListWidget(self)
 		self.destination_list.setObjectName("destination_list")
 		self.destination_list.currentItemChanged.connect(self._item_chosen)
-		new = QPushButton(t("New destination…"), self)
+		new = QPushButton(intents.label(intents.ADD, t("New destination…")), self)
 		new.setObjectName("new_destination")
 		new.clicked.connect(self._ask_name)
-		delete = QPushButton(t("Delete"), self)
+		delete = QPushButton(intents.label(intents.DELETE, t("Delete")), self)
 		delete.setObjectName("delete_destination")
 		delete.clicked.connect(self.delete_current)
 		left = QVBoxLayout()
@@ -158,7 +159,7 @@ class DestinationsTab(QWidget):
 		self.editor = QWidget(self)
 		self.editor.setObjectName("destination_editor")
 		self.editor.setLayout(right)
-		self.empty_hint = QLabel(t("Create a destination with “New destination…”, or choose one, to set it."), self)
+		self.empty_hint = QLabel(t("Create a destination with “➕ New destination…”, or choose one, to set it."), self)
 		self.empty_hint.setObjectName("destination_hint")
 		self.empty_hint.setWordWrap(True)
 		self.delete_button = delete

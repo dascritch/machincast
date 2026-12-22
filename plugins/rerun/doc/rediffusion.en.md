@@ -8,7 +8,7 @@ On air, in the calendar of the interface and of the intranet, and in the public 
 
 1. Open the card of the show or of the special to rerun.
 	The **Reruns** section only shows for a show or a special that has an **End**: a background programming, a fallback, or an event without an end, has none.
-2. In the **Reruns** section, **Add a rerun**.
+2. In the **Reruns** section, **➕ Add a rerun**.
 3. Set the row:
 	- the day, from **The same day** to **D+15**, named after that of the show: **D+1 (Tuesday)** for a Monday show;
 	- the start time; the rerun lasts as long as a session of the show;
@@ -17,7 +17,7 @@ On air, in the calendar of the interface and of the intranet, and in the public 
 4. Save the card of the show: each row becomes an event, « Matinale ® D+1 », always marked « ® », of the priority of the show.
 
 A show has as many reruns as rows.
-Removing a row, then saving, deletes its rerun; changing the dates or the days of the show moves its reruns when saving.
+Removing a row, with **➖ Remove**, then saving, deletes its rerun; changing the dates or the days of the show moves its reruns when saving.
 A show that has reruns keeps the section, even without an end, to be able to remove them; saving it without an end is refused: « Give the event an end, to rerun its sessions. »
 
 Saving is refused if a rerun overlaps, over the next twelve weeks, an event of the same priority or higher, the show itself or another rerun included: « The rerun of 08/12/2026 at 21:00 overlaps “Journal”, of the same priority or higher. »

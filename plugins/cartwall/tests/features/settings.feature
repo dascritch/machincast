@@ -34,7 +34,7 @@ Fonctionnalité: Les boutons du cartouchier, réglés par compte dans Machin int
 		Quand j'ouvre les réglages du cartouchier
 		Et je choisis le compte « gaufres »
 		Et je remplis le bouton « Jazz », « #335500 », « Insérer un sonore d'une banque après ce sonore », « Musiques jazz », « un blanc de 5 secondes après »
-		Et j'appuie sur « Ajouter »
+		Et j'appuie sur « ➕ Ajouter »
 		Alors les boutons de « gaufres » sont :
 			| intitulé | couleur | action      | cible         | blanc |
 			| Jazz     | #335500 | insert_bank | Musiques jazz | after |
@@ -72,7 +72,7 @@ Fonctionnalité: Les boutons du cartouchier, réglés par compte dans Machin int
 		Quand j'ouvre les réglages du cartouchier
 		Et je choisis le compte « infos »
 		Et je choisis le bouton « Suivant »
-		Et j'appuie sur « Monter »
+		Et j'appuie sur « ↥ Monter »
 		Alors les boutons de « infos » sont :
 			| intitulé | couleur | action          | cible   | blanc |
 			| Suivant  | #3a6ea5 | skip_sound      |         |       |
@@ -80,7 +80,7 @@ Fonctionnalité: Les boutons du cartouchier, réglés par compte dans Machin int
 		Quand je remplis le bouton « Après », « #123456 », « Sauter après la séquence », « », « »
 		Et j'appuie sur « Remplacer »
 		Et je choisis le bouton « Couper »
-		Et j'appuie sur « Retirer »
+		Et j'appuie sur « ➖ Retirer »
 		Alors les boutons de « infos » sont :
 			| intitulé | couleur | action        | cible | blanc |
 			| Après    | #123456 | skip_sequence |       |       |
@@ -89,7 +89,7 @@ Fonctionnalité: Les boutons du cartouchier, réglés par compte dans Machin int
 		Quand j'ouvre les réglages du cartouchier
 		Et je choisis le compte « gaufres »
 		Et je remplis le bouton « <intitulé> », « <couleur> », « Sauter au sonore suivant », « », « »
-		Et j'appuie sur « Ajouter »
+		Et j'appuie sur « ➕ Ajouter »
 		Alors la fenêtre dit « <message> »
 		Et les boutons de « gaufres » sont :
 			| intitulé | couleur | action | cible | blanc |
