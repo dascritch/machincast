@@ -11,6 +11,7 @@ from pathlib import Path
 
 from pytest_bdd import parsers, scenarios, then, when
 
+from machincast import catalog
 from machincast.installation import ACTIONS
 from machincast.interface import version
 from tests.markdown import broken_anchors, broken_links, prose_lines, sentence_ends
@@ -310,6 +311,35 @@ def plugins_quoted() -> None:
 		if f"« {name} »" not in guide.read_text(encoding="utf-8"):
 			missing.append((guide.relative_to(ROOT).as_posix(), name))
 	assert missing == []
+
+
+CODE = re.compile(r"`[^`]*`|\]\([^)]*\)")
+"""Ce qui n'est pas de la prose dans une ligne : le code et la cible d'un lien."""
+
+
+def _says(text: str, word: str) -> bool:
+	return re.search(rf"\b{re.escape(word)}s?\b", text, re.IGNORECASE) is not None
+
+
+@then(parsers.parse("l'interface en anglais dit « {word} », jamais « {other} »"))
+def interface_word(word: str, other: str) -> None:
+	messages = [m.msgid.replace("&", "") for m in catalog.extract().values()]
+	assert [message for message in messages if _says(message, word)] != []
+	assert [message for message in messages if _says(message, other)] == []
+
+
+@then(parsers.parse("aucun guide en anglais, de l'antenne, d'administration ni d'un plugin, ne dit « {other} »"))
+def guide_word(other: str) -> None:
+	pages = sorted((ROOT / "plugins").glob("*/doc/*.en.md"))
+	for guide in ("utilisateur", "administration"):
+		pages.extend(sorted((ROOT / "doc" / "en" / guide).rglob("*.md")))
+	assert len(pages) > len(PLUGIN_NAMES)
+	found = []
+	for page in pages:
+		for number, line in enumerate(page.read_text(encoding="utf-8").splitlines(), 1):
+			if _says(CODE.sub("", line), other):
+				found.append(f"{page.relative_to(ROOT)}:{number}")
+	assert found == []
 
 
 README_VERSION = {

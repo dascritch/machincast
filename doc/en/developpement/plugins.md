@@ -119,7 +119,7 @@ A plugin set aside is noted in the log of the binary, with its reasons; the bina
 
 ## Enabling it
 
-In `machincast.toml`, or from the « Plugins » tab of the « Service settings… » ([#587](https://github.com/dascritch/machincast/issues/587)):
+In `machincast.toml`, or from the « Plugins » tab of the « Broadcast service settings… » ([#587](https://github.com/dascritch/machincast/issues/587)):
 
 ```toml
 [plugins]
@@ -175,7 +175,7 @@ def register(plugin):
 | `player.event_stop` | it leaves it | those of its start, at the `instant` of its end |
 | `player.sequence_start` | a sequence begins | `instant`, `sequence`, `name`, `public_name`, `event`, `event_name` |
 | `player.sequence_stop` | it ends | those of its start, at the `instant` of its end |
-| `player.sound_start` | a sound begins | `instant`, `play`, `sound`, `artist`, `title`, `location`, `stream`, `duration`, `start_position`, `event`, `lender`, `sequence`, `bank`, `public_text` (what the public page shows, masking applied, [#123](https://github.com/dascritch/machincast/issues/123)) |
+| `player.sound_start` | a sound begins | `instant`, `play`, `sound`, `artist`, `title`, `location`, `stream`, `duration`, `start_position`, `event`, `lender`, `sequence`, `bank`, `public_text` (what the public page shows, hiding applied, [#123](https://github.com/dascritch/machincast/issues/123)) |
 | `player.sound_stop` | it ends | those of its start, `instant`, `start`, `played`, `end_position`, `cut`, `error` |
 
 Times are in ISO 8601, with their offset; durations and positions in the file in seconds, `None` for a stream.

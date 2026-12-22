@@ -37,21 +37,21 @@ The interface sets almost everything, in **File → Interface preferences…** a
 | Section | What it sets | Page of the interface |
 | --- | --- | --- |
 | `[database]` | The databases, their socket, the [expiry duration](#expiry-duration) | Preferences, « Database », for `retention` only |
-| `[audio]` | The output, the on-air and pre-listen cards, the audio inputs | Service settings and preferences, « Audio » |
+| `[audio]` | The output, the on-air and pre-listen cards, the audio inputs | Broadcast service settings and preferences, « Audio » |
 | `[outputs]` | The paths of the [outputs of the broadcast](#outputs-of-the-broadcast) | — |
 | `[metadata]` | The name of the radio and the default hiding | — (the name, by [Machin prepare](commandes.md#first-steps-of-an-installation-machin-prepare)) |
 | `[player]` | The [sockets](securite.md#the-sockets-of-machin-player) of Machin player | — |
-| `[crossfades]` | The fades: durations, position, peak limit, granularity | Service settings, « Crossfades »; the granularity, in the preferences |
+| `[crossfades]` | The fades: durations, position, peak limit, granularity | Broadcast service settings, « Crossfades »; the granularity, in the preferences |
 | `[silences]` | The threshold of the [silence detection](indexation.md#silence-detection) | Preferences, « Crossfades and silences » |
-| `[dead_air]` | Dead air in a sound, on air | Service settings, « Audio » |
+| `[dead_air]` | Dead air in a sound, on air | Broadcast service settings, « Audio » |
 | `[interface]` | The On air tab, the icon, the document and the link of the team, the rows loaded; the [waveform cache](#waveform-cache), in the file only | Preferences, « Interface » |
 | `[blank_cards]` | The [blank cards](#blank-cards) | Preferences, « Blank cards » |
-| `[grid]` | The [first day of the week](#first-day-of-the-week) and the start of a day | Service settings, « Grid » |
-| `[service]` | The [language of the services](#language-of-the-services) | Service settings, « Language » |
-| `[schedule]` | The time of the [daily task](commandes.md#regular-tasks-machin-tasks) | Service settings, « Tasks » |
-| `[backup]` | The directory of the [backups](commandes.md#database-export-and-reimport-machin-backup-db-machin-restore-db) | Service settings, « Backup » |
-| `[intranet]` | The [intranet server](commandes.md#intranet-server-machin-webserver); the listening address, the certificate and the duration of a session, in the file only | Service settings, « Intranet » |
-| `[plugins]` | The enabled [plugins](#plugins), and their settings | Service settings, « Plugins », and the **Plugins** menu |
+| `[grid]` | The [first day of the week](#first-day-of-the-week) and the start of a day | Broadcast service settings, « Grid » |
+| `[service]` | The [language of the services](#language-of-the-services) | Broadcast service settings, « Language » |
+| `[schedule]` | The time of the [daily task](commandes.md#regular-tasks-machin-tasks) | Broadcast service settings, « Tasks » |
+| `[backup]` | The directory of the [backups](commandes.md#database-export-and-reimport-machin-backup-db-machin-restore-db) | Broadcast service settings, « Backup » |
+| `[intranet]` | The [intranet server](commandes.md#intranet-server-machin-webserver); the listening address, the certificate and the duration of a session, in the file only | Broadcast service settings, « Intranet » |
+| `[plugins]` | The enabled [plugins](#plugins), and their settings | Broadcast service settings, « Plugins », and the **Plugins** menu |
 | `[parameters]` | The key of the secrets, and the [parameters](#plugin-parameters-and-their-secrets) to import into the database | — |
 
 ## Waveform cache
@@ -106,11 +106,11 @@ An unknown value, or a negative duration, is refused (code 2); `machincast.exemp
 
 ## Interface settings, per account
 
-The interface keeps, for each account, the layout of the columns of each of its tables: their order, the hidden columns and the chosen widths ([#207](https://github.com/dascritch/machincast/issues/207), [Table columns](../utilisateur/listes.md#table-columns)). It is not a setting of the machine: it is not in `machincast.toml`, but in `~/.config/machincast/vues.ini` (or `$XDG_CONFIG_HOME/machincast/vues.ini`), one section per table, such as `[liste-sonores]` or `[fiche-banque-sonores]`. Deleting this file gives all the tables of the account their original layout back; « Reset the columns », in the interface, does it for a single one. A layout kept for other columns, by a previous version of MachinCast, is forgotten.
+The interface keeps, for each account, the layout of the columns of each of its tables: their order, the hidden columns and the chosen widths ([#207](https://github.com/dascritch/machincast/issues/207), [Table columns](../utilisateur/listes.md#table-columns)). It is not a setting of the computer: it is not in `machincast.toml`, but in `~/.config/machincast/vues.ini` (or `$XDG_CONFIG_HOME/machincast/vues.ini`), one section per table, such as `[liste-sonores]` or `[fiche-banque-sonores]`. Deleting this file gives all the tables of the account their original layout back; « Reset the columns », in the interface, does it for a single one. A layout kept for other columns, by a previous version of MachinCast, is forgotten.
 
 ## Files created by MachinCast
 
-MachinCast keeps the list of the files it has created ([#652](https://github.com/dascritch/machincast/issues/652)): `fichiers-machincast.txt`, next to the configuration file, one full path per line, in alphabetical order. They are **the only files it modifies, replaces or erases**, and those to **back up to resume the activity** on another machine, with a backup of the database:
+MachinCast keeps the list of the files it has created ([#652](https://github.com/dascritch/machincast/issues/652)): `fichiers-machincast.txt`, next to the configuration file, one full path per line, in alphabetical order. They are **the only files it modifies, replaces or erases**, and those to **back up to resume the activity** on another computer, with a backup of the database:
 
 - the configuration and the settings: `machincast.toml`, the view settings of each account (`vues.ini`), the units, rules and fragments that `./install.sh --service` installs in `/etc` and `/usr/share/polkit-1`, the shortcut of the interface and its icon, the settings of the sound cards kept awake;
 - the data: the outputs of `Machin player` (the CSV of each day, the `.pls` playlist, the HTML page), the files of `Machin player --simulation`, the reports of the full audit, the exports of the interface (airplay, tables, simulation), the database backups of `Machin backup-db` and `Machin maintenance-db`, the « Your installation » document, and **the certificates and keys of the intranet**, those designated by `intranet.certificate` and `intranet.key` as well as those generated by `Machin webserver` (in `/var/lib/machincast-webserver` with the service, which the backup reads as administrator).
@@ -141,7 +141,7 @@ enabled = ["cartwall"]
 ```
 
 Without editing the file, the “Plugins” tab of the “Broadcast service settings…” (menu “File”) lists each plugin, with its name and its version; unfolded, its description and, if it cannot be enabled, why, for instance its table missing until its `install.sh` has been run; its box enables or disables it, in `[plugins] enabled`, without touching the settings of the plugins ([#587](https://github.com/dascritch/machincast/issues/587)).
-The “Plugins” menu of the main window opens the window of each enabled plugin: its name, its version, its description and the settings it brings. A plugin reports there what asks for action in its window, after its name, with the warning icon: « push… — 1 PHP implant to generate again », for instance ([#781](https://github.com/dascritch/machincast/issues/781)).
+The “Plugins” menu of the main window opens the window of each enabled plugin: its name, its version, its description and the settings it brings. A plugin reports there what asks for action in its window, after its name, with the warning icon: « Push… — PHP implant to generate again: site », for instance ([#781](https://github.com/dascritch/machincast/issues/781)).
 A « virtual » plugin brings no code: it offers or hides a function of MachinCast, to simplify the interface ([#374](https://github.com/dascritch/machincast/issues/374)). It is disabled as long as you do not tick it.
 Ticking a plugin also ticks those it requires, and unticking one unticks those that require it ([#374](https://github.com/dascritch/machincast/issues/374)).
 Enabling takes effect when each program starts: restart the broadcast, the indexing, the interface and the intranet server.
@@ -164,7 +164,7 @@ Some plugins, such as « push » and its destinations, keep their settings in th
 The key that encrypts them is `parameters.key`, 32 characters at least, in `machincast.toml`, never in the database: `./install.sh` writes one, at random, when it is missing; without it, the interface refuses to save a secret, saying so.
 A key too short refuses the configuration (code 2).
 
-To deploy a machine without typing the secrets by hand, with Ansible for instance, `machincast.toml` can give the parameters, each in its `[parameters.<scope>.<name>]` section, its secrets in its `secret` subsection:
+To deploy a computer without typing the secrets by hand, with Ansible for instance, `machincast.toml` can give the parameters, each in its `[parameters.<scope>.<name>]` section, its secrets in its `secret` subsection:
 
 ```toml
 [parameters]
@@ -199,7 +199,7 @@ retention = 90
 
 `grid.first_day` ([#762](https://github.com/dascritch/machincast/issues/762)) says when the week begins, for all the programs: the calendars of the interface, the order of the days in the card of an event and in the lists, the agenda of the intranet, and the documents that the plugins publish, like the grid of the push plugin or the schedule of the calendar plugin.
 `"system"`, by default, takes that of the locale of the computer (`LC_TIME`), and Monday for the `C` or `POSIX` locale, that of a service launched without a locale; `"monday"` or `"sunday"` impose it. Another value is refused (code 2).
-The interface sets it too, **Fichier → Paramètres du service…**, **Grille** page, which writes it in the `[grid]` section: the interface takes it at once, Machin player and Machin webserver at their next start.
+The interface sets it too, **File → Broadcast service settings…**, **Grid** page, which writes it in the `[grid]` section: the interface takes it at once, Machin player and Machin webserver at their next start.
 The even and odd weeks of the plugin of the alternating shows remain those of the ISO 8601 standard, which begin on Monday, whatever this setting: it moves no play.
 
 ```toml
@@ -209,8 +209,8 @@ first_day = "sunday"
 
 `grid.day_start` ([#787](https://github.com/dascritch/machincast/issues/787)) says at which hour a day of the displayed calendar starts, in the interface and on the `/calendar` page of the intranet: `0` (midnight, by default), `2`, `4` or `6`; another value is refused (code 2).
 A day then runs from this hour to the same hour the next day: a night of programming reads in one piece, with the evening before it.
-It is a display setting only: a show set on Monday at 2 h, when a day starts at 4 h, does start on Monday at 2 h, and is drawn in Sunday's column. The grid, the playout, the API and the documents of the plugins do not depend on it.
-The interface sets it too, **Grille** page of the broadcast service settings, under the first day of the week: it takes it at once, Machin webserver at its next start.
+It is a display setting only: a show set on Monday at 2 h, when a day starts at 4 h, does start on Monday at 2 h, and is drawn in Sunday's column. The grid, the broadcast, the API and the documents of the plugins do not depend on it.
+The interface sets it too, **Grid** page of the broadcast service settings, under the first day of the week: it takes it at once, Machin webserver at its next start.
 
 ```toml
 [grid]
@@ -221,7 +221,7 @@ day_start = 4
 
 `service.language` ([#855](https://github.com/dascritch/machincast/issues/855)) says in which language `Machin player` and `Machin webserver` speak: their logs, their messages and the name their streams carry in PipeWire.
 A service runs under an account whose session is not always in the language of the radio; this key avoids changing it.
-`"system"`, the default, keeps the language of the session that starts the service; `"en"` or `"fr"` impose it, without touching the language of the machine or that of the interface.
+`"system"`, the default, keeps the language of the session that starts the service; `"en"` or `"fr"` impose it, without touching the language of the computer or that of the interface.
 Any other value is refused (code 2).
 The service takes it at its next start: it restarts once by itself in this language.
 The interface also sets it, **File → Broadcast service settings…**, **Language** page, which writes it in the `[service]` section and restarts the broadcast.
@@ -251,7 +251,7 @@ The details, table by table, are in the [specification, § 3.2](../spec.md#32-ro
 The intranet and its API ([#524](https://github.com/dascritch/machincast/issues/524)) only let in the accounts created in the **API** tab of the interface, opened by **View → Open the API tab** ([#537](https://github.com/dascritch/machincast/issues/537)).
 The [help of the tab](../utilisateur/aide/api.md) describes each of its elements.
 
-- **➕ New account…** asks for a name, a password, its confirmation and a role.
+- **➕ New user…** asks for a name, a password, its confirmation and a role.
 	The name is typed in the address of the intranet, `https://name@address`: letters without accents, digits, dot, hyphen and underscore.
 	The password has at least 12 characters.
 - **Role**: `consult` gives the intranet and the API read-only; `API actions` gives the same, and the actions of the plugins, such as the buttons of the [cartwall](../../../plugins/cartwall/doc/cartouchier.en.md).

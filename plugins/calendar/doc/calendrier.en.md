@@ -18,7 +18,7 @@ The « Calendar » plugin exports the schedule of the programmes of the coming w
 5. **Colours of the shows, when a plugin gives them**: with the « Show colours » plugin, each session has the colour of its genre, or of its priority, its text in black or in white, the more readable.
 6. **Metadata to show**: with the « Metadata » plugin, one box per field; in HTML and in PDF, the value of each ticked field is written under the name, a clickable link, an e-mail address, an image or a text; in CSV, one column per ticked field.
 7. **From** and **To**: the four coming weeks, from the first day of this week, Monday or Sunday according to the setting of the station, are offered.
-	The dates go from the oldest day that the database keeps, the day after what the purge erases (the retention period), to as many days after today.
+	The dates go from the oldest day that the database keeps, the day after what the purge erases (the expiry duration), to as many days after today.
 8. **Format**: **PDF, to print**, in A4, **HTML, for a web page**, or **CSV, for a spreadsheet**, one session per row, separated by semicolons, without a layout to choose.
 9. **Keep these settings for the next exports**, ticked by default: at each export, the settings are kept in the database, for every computer of the station, and the window takes them back when it opens; the period keeps its duration, and starts again from the first day of the current week.
 	Unticked, the window offers the default settings again, with this box unticked.

@@ -19,7 +19,7 @@ La fiche d'un événement s'ouvre dans un onglet nommé « Événement : » suiv
 
 | Champ | Rôle |
 | --- | --- |
-| Nom interne | Obligatoire, et propre à l'événement : son nom dans les listes, l'historique et le journal. |
+| Nom interne | Obligatoire, et propre à l'événement : son nom dans les listes, l'historique et le log. |
 | Nom public | Facultatif. Affiché sur la page publique à la place de l'artiste et du titre masqués ([Page publique et masquage](antenne.md#page-publique-et-masquage)). |
 | Priorité | De la plus basse à la plus haute : `Secours`, qui ne joue qu'à la place d'un stream tombé ([Streams](antenne.md#streams)), puis `Fil musical`, `Émission` et `Spécial` ([Quel événement est à l'antenne](antenne.md#quel-événement-est-à-lantenne)). Au-dessus, l'`Imprévu`, pour une situation qu'on ne programme pas, comme une alerte de la sécurité civile, ne se choisit pas : la fiche d'un imprévu le montre grisé, et refuse un jour coché, puisqu'il ne se répète pas. |
 | Artiste et titre | `Masqué par le nom public de l'événement` ou `Affichés` sur la page publique, pour tout ce que l'événement fait jouer ; `Selon la séquence, la banque ou le sonore` laisse décider ceux-ci. |

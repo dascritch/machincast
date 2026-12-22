@@ -2536,7 +2536,7 @@ Guide du développeur : [Écrire un plugin](developpement/plugins.md).
 - `./install.sh` relance l'`install.sh` de chaque plugin activé qui en a un, dans l'ordre de `[plugins] enabled`, après la base et ses rôles (`python -m machincast.installation plugins`, étape « Plugins ») ; avec `--simulation`, il le lui transmet ; un `install.sh` en échec arrête l'installation.
 - `Machin maintenance-db` n'applique que les migrations du cœur, jamais celles d'un plugin.
 - Un plugin activé après le démarrage de Machin interface se charge à l'ouverture de sa fenêtre, menu « Plugins » (`plugins.load_late`) ; s'il ne le peut pas, sa fenêtre dit pourquoi, à la place de ses réglages.
-- À chaque ouverture du menu « Plugins », chaque plugin activé y signale ce qui demande d'agir dans sa fenêtre, au point « interface.plugin_notice » ([#781](https://github.com/dascritch/machincast/issues/781), `plugins_page.notice`) : son entrée montre ce court texte après son nom, « push… — 1 implant PHP à regénérer », avec l'icône d'avertissement, et ouvre toujours sa fenêtre.
+- À chaque ouverture du menu « Plugins », chaque plugin activé y signale ce qui demande d'agir dans sa fenêtre, au point « interface.plugin_notice » ([#781](https://github.com/dascritch/machincast/issues/781), `plugins_page.notice`) : son entrée montre ce court texte après son nom, « Push… — implant PHP à regénérer : site », avec l'icône d'avertissement, et ouvre toujours sa fenêtre.
 - Les scénarios du cœur ne comptent que ses migrations à lui, qui commencent par un chiffre (`database_fixtures.purge_database`).
 
 ### 14.3 Les pages et les routes d'un plugin dans l'intranet

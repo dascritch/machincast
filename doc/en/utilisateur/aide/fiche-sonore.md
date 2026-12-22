@@ -6,7 +6,7 @@ The card of a sound shows a file or a stream, its metadata, its broadcast and it
 The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>, gives each of these helps as a tooltip, on the element itself.
 
 1. **Location**<!-- location -->: the file, or the address of the stream, which is not changed here.
-2. **Folder…**<!-- open_folder -->: opens the folder of the file in the file browser of the workstation.
+2. **Folder…**<!-- open_folder -->: opens the folder of the file in the file browser of the computer.
 3. **State**<!-- state -->: `active` or `disabled`; an `expired`, `corrupt`, `unsupported` or `missing` sound can go back to `active`.
 4. **Stream**<!-- stream_group -->: the direct address or a feed, the fallback event, and **Test the stream**.
 5. **Metadata**<!-- metadata_group -->: artist, title and other tags; a changed field is noted as entered by hand, and the tags no longer overwrite it.

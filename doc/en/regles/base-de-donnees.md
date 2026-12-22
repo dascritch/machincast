@@ -129,7 +129,7 @@ Sensitive points:
 
 ## Integrity
 
-- The `airplay` rows are only deleted by `Machin_purge`, past the expiry period ([#268](https://github.com/dascritch/machincast/issues/268)), and always by whole play (start and end).
+- The `airplay` rows are only deleted by `Machin_purge`, past the expiry duration ([#268](https://github.com/dascritch/machincast/issues/268)), and always by whole play (start and end).
 	They copy location, artist and title at the moment of the play: a recent play of an erased sound can still be read.
 - The « exactly one of the two » constraints (stream: URL or feed; element of an event: bank or sound) are set in the database by `CHECK`s.
 - A constraint that bears on another table goes through a trigger that raises a `check_violation`, like the fallback of a stream, always an event of `fallback` priority ([#16](https://github.com/dascritch/machincast/issues/16)).

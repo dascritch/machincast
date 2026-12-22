@@ -21,7 +21,7 @@ The binary runs as a systemd service.
 - A bank marked « do not repeat » never plays twice in a row, even from one event to the next: the element is skipped, and the event ends if nothing else playable remains ([#63](https://github.com/dascritch/machincast/issues/63)).
 - Only the playable sounds are candidates: in the `active` state, within their broadcasting period, under their maximum of plays.
 - Artist and title are masked according to the priority Event > Sequence > Bank > Sound > configuration; masked, they give way to the first public name filled in, Event > Sequence > Bank (`outputs.first_public_name`), otherwise to the public text.
-	The private outputs show everything, the public outputs apply the masking.
+	The private outputs show everything, the public outputs apply the hiding.
 - Never broadcast on an implicit device: without `audio.device`, `Machin_player` refuses to broadcast (code 2), except on the dummy output, `dummy` ([#116](https://github.com/dascritch/machincast/issues/116)).
 - Never unreported dead air: if nothing is playable, leave dead air and raise an alert in the log.
 
@@ -132,7 +132,7 @@ The binary runs as a systemd service.
 
 - `machincast.player.outputs.Outputs` ([#19](https://github.com/dascritch/machincast/issues/19)): the broadcasting calls it at each play that begins (`started_play`) and that ends (`finished_play`).
 	The HTML page and the playlist are recomputed from the airplay, and so survive a restart; the CSV of the day receives one row per finished play.
-- Masking only applies to the public output: `hides(hidings, default)` takes the first level filled in, event, sequence, bank, sound, otherwise the configuration.
+- Hiding only applies to the public output: `hides(hidings, default)` takes the first level filled in, event, sequence, bank, sound, otherwise the configuration.
 - An output must never stop the broadcasting: any `OSError` when writing becomes a `sortie inaccessible` alert, once per path.
 - The tests write their outputs into their temporary directory, never to the paths of the test configuration.
 - `saving.record` copies the alerts and incidents into the journal of the binary (error output).

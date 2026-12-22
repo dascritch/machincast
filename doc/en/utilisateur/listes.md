@@ -43,7 +43,7 @@ All the tables of the interface are set the same way: the lists, the search, the
 - **Columns shown**: a right-click on the titles opens the menu of the columns. Each box shows or hides its column; the last column shown cannot be hidden.
 - **Reset the columns**, at the bottom of this menu, goes back to the original order and columns, fitted to the content.
 - **Export this table…**: a right-click in the table, on a row or beside, offers last to save the table as CSV, for a spreadsheet. The file is chosen in the selector; it gets the `.csv` extension if it does not have it. It contains the table as shown: the columns shown, in their order, and the rows the filter keeps, in the sorting order. The status bar says where it is saved.
-- **Kept from one session to the next**: each table keeps its layout for all the times it opens, for instance the table of sounds of all the bank cards. It is kept for your account: another account of the machine has its own.
+- **Kept from one session to the next**: each table keeps its layout for all the times it opens, for instance the table of sounds of all the bank cards. It is kept for your account: another account of the computer has its own.
 
 ## Save, cancel, close
 

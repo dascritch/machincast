@@ -1,7 +1,7 @@
 # La diffusion en stream
 
 Le plugin « Diffusion en stream » envoie le son de l'antenne à un ou plusieurs relais Icecast, qui le diffusent aux auditeurs.
-Personne n'écoute la radio directement sur la machine de diffusion : le relais s'en charge, et supporte la charge.
+Personne n'écoute la radio directement sur le poste d'antenne : le relais s'en charge, et supporte la charge.
 
 ## Ce qui part en stream
 

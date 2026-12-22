@@ -21,7 +21,7 @@ The list of **Sounds** (**View → Open the Sounds tab**) adds files and streams
 
 ![The list of sounds: artist, title, type, state, duration and location of each](../captures/liste-sonores.png)
 
-**Files**: **➕ Add files…** opens the machine's file selector, where several files can be chosen at once; files can also be **dropped** on the list, dragged from the file manager.
+**Files**: **➕ Add files…** opens the computer's file selector, where several files can be chosen at once; files can also be **dropped** on the list, dragged from the file manager.
 
 **On the on-air computer**, the broadcast service reads the sounds under its own account. It never reads your home directory: your documents stay private there. Put the sounds in **/home/machincast**; a file or a directory of your home directory is refused, and the interface says so, unless it is already open to the service, such as a shared directory `/home/musiques` that the administrator opened to it. Elsewhere, when it cannot read what you add, the interface says so, and offers **Let it read them**: it receives the reading, without anything else changing on your files. Without this, these sounds would not go on air. **Maintenance → Give the broadcast service the right to read the sound files…** does it for all the banks at once ([Commands](../administration/commandes.md#reading-by-the-broadcast-service-machin-grant-read)).
 
@@ -31,7 +31,7 @@ The list of **Sounds** (**View → Open the Sounds tab**) adds files and streams
 
 Only the files added from the list of sounds are checked at once: a file dropped on a bank, a sequence or an event waits for the next [indexing](#indexing-from-the-interface).
 
-**Stream**: **New stream** opens an empty [card of a sound](#card-of-a-sound). The address of the stream, or a feed, is mandatory. The stream enters in the `active` state.
+**Stream**: **New stream** opens an empty [card of a sound](#card-of-a-sound). The address of the stream, or a feed, is required. The stream enters in the `active` state.
 
 ## States of a sound
 
@@ -47,7 +47,7 @@ Only the files added from the list of sounds are checked at once: a file dropped
 
 The check never changes a `disabled` or `expired` sound: it only reports a problem with its file. It never deletes a sound.
 
-An absent bank directory, such as a disk or a network share not mounted yet, does not make its sounds `missing`: the check leaves them as they are, and says so in its log. They are checked again as soon as the directory is back.
+An absent bank directory, such as a disk or a network share not mounted yet, does not make its sounds `missing`: the check leaves them as they are, and says so in its journal. They are checked again as soon as the directory is back.
 
 ## Checking a file
 
@@ -91,17 +91,17 @@ The card of a sound opens in a tab named « Sound: » followed by its title, the
 
 **Panels**: to keep the essentials in sight, **Metadata**, **Broadcast**, **Transition**, **Relations** and **File** open collapsed, their title preceded by « ▸ ». A click on the title expands them (« ▾ »). The expanded panels are remembered: the next sound card shows them expanded likewise, even after launching the interface again.
 
-- **Sound**: the type, the location of the file and its duration, which cannot be changed, and the **state**: `active` or `disabled`; an `expired`, `corrupt` or `missing` sound can go back to `active`. The list shows all the states, those that cannot be chosen greyed out. A sound in `preview` waits for its check. The **Folder…** button opens the folder of the file in the machine's file manager.
+- **Sound**: the type, the location of the file and its duration, which cannot be changed, and the **state**: `active` or `disabled`; an `expired`, `corrupt` or `missing` sound can go back to `active`. The list shows all the states, those that cannot be chosen greyed out. A sound in `preview` waits for its check. The **Folder…** button opens the folder of the file in the computer's file manager.
 - **Metadata**: artist, title and the other fields of the [tags](#tags-and-metadata).
 - **Broadcast**:
   - **Artist and title**: `Hidden` or `Shown` on the public page, unless the event, the sequence or the bank decides ([Public page and hiding](antenne.md#public-page-and-hiding));
-  - **Broadcast from**, **Broadcast until**: the broadcast period, each to be checked;
+  - **Broadcast from**, **Broadcast until**: the broadcast period, each to tick;
   - **Maximum of plays**: `unlimited` at 0 ([Expiry of sounds](antenne.md#expiry-of-sounds)).
 - **Transition**:
-  - for a file, **Play without the detected silences**, and the **detected start** and **end**, in seconds, measured by the full audit and correctable by hand ([Silences at the start and the end](antenne.md#silences-at-the-start-and-the-end)). Typed by hand, they are called **Start** and **End**. Checked, they each have a cursor on the timeline, a large red bracket, « [ » for the start and « ] » for the end: dragging it with the mouse sets its box, like typing. The start never goes after the end, neither when typing nor with the cursors; and saving refuses a start and an end that leave no sound.
+  - for a file, **Play without the detected silences**, and the **detected start** and **end**, in seconds, measured by the full audit and correctable by hand ([Silences at the start and the end](antenne.md#silences-at-the-start-and-the-end)). Typed by hand, they are called **Start** and **End**. Ticked, they each have a cursor on the timeline, a large red bracket, « [ » for the start and « ] » for the end: dragging it with the mouse sets its box, like typing. The start never goes after the end, neither when typing nor with the cursors; and saving refuses a start and an end that leave no sound.
     The panel also names the banks that play the sound without its detected silences, even with its box unticked; only the banks have this setting;
-  - **Start crossfade** and **End crossfade**, to be checked, each set with a slider from 0 to the maximum duration of the [preferences](prise-en-main.md#preferences), 10 seconds by default, its value written on the right: unchecked, they come from the bank or the preferences ([Transitions](antenne.md#transitions)); 0 second is a set crossfade.
-  - **Own peak limit**, to be checked, in dB from -100 to 0: beyond this peak level, the dynamics count as a peak: the fade-in ends before the first one, the fade-out starts after the last one; unchecked, the threshold comes from the service settings, **Crossfades** page (−10 dB by default). It is counted after the gain stored by the loudness normalization plugin, if there is one.
+  - **Start crossfade** and **End crossfade**, to tick, each set with a slider from 0 to the maximum duration of the [preferences](prise-en-main.md#preferences), 10 seconds by default, its value written on the right: unticked, they come from the bank or the preferences ([Transitions](antenne.md#transitions)); 0 second is a set crossfade.
+  - **Own peak limit**, to tick, in dB from -100 to 0: beyond this peak level, the dynamics count as a peak: the fade-in ends before the first one, the fade-out starts after the last one; unticked, the threshold comes from the service settings, **Crossfades** page (−10 dB by default). It is counted after the gain stored by the loudness normalisation plugin, if there is one.
   - **The fade-in, at the detected start** and **The fade-out, at the detected end**: « starts », « is ongoing » or « ends »; by default, « According to the global settings » follows the service settings. The timeline of the card follows them at once.
   - **Own fade-in point** and **Own fade-out point**, to tick, in seconds, from the start of the file for the fade-in and from its end for the fade-out: the instant around which the fade is placed, according to its position; unticked, it is the detected start or end. On the timeline of the card, the end of the fade-in and the start of the fade-out each have a cursor, as in the [pre-listen](#file-timeline): dragging it sets and ticks the point of its fade. When a fade cursor overlaps the played start or end, the mouse takes the fade one, less destructive.
 - **Stream**: the **direct address** or a **feed**, and the **fallback event** ([Streams](antenne.md#streams)). **Test the stream** connects to the typed address and says, for instance, `The stream answers: sound arrives, in MPEG-1 Layer 3 (MP3) at 128 kbit/s.`: the type of the stream and its bitrate, or why it does not answer. Nothing is played on air.
@@ -131,13 +131,13 @@ If the pre-listen sound card is **Dummy output**, in the [preferences](prise-en-
 - **Information**: the format, the bitrate and the sampling rate on the same line, and for a stream the **buffer**, the same gauge as in the On air tab, « 1.2 s of 7 s »: the sound already received in advance, over the buffer of its feed; a gauge that does not stay full means a stream that risks cutting out.
 - **Failed connection**: the pre-listen of a stream says the address and why: the HTTP code and its message, « HTTP 404 Not Found », « HTTP 401 Unauthorized », or, after a few seconds of searching, « server name not found », « connection refused », « no answer ».
 - **Output**: the pre-listen device; the on-air one is greyed out, and cannot be chosen.
-- **Fine playback settings**: under the timeline of a file, a collapsed table that the **▸ Fine playback settings** button, on the left of **Listen as on air**, expands. Right above the table, the **Play without the detected silences** box is that of the card of the sound; the pre-listen as on air also removes the silences if it is checked on a bank that contains the sound. The card of the sound, if it is open, updates when the pre-listen closes or when you come back to the main window. The columns of the table are the **start** (fade-in) and the **end** (fade-out), its rows:
+- **Fine playback settings**: under the timeline of a file, a collapsed table that the **▸ Fine playback settings** button, on the left of **Listen as on air**, expands. Right above the table, the **Play without the detected silences** box is that of the card of the sound; the pre-listen as on air also removes the silences if it is ticked on a bank that contains the sound. The card of the sound, if it is open, updates when the pre-listen closes or when you come back to the main window. The columns of the table are the **start** (fade-in) and the **end** (fade-out), its rows:
 
 ![The fine playback settings, unfolded under the timeline: the table of the fades, the silences box and the large red brackets of the played bounds](../captures/preecoute-reglages.png)
 
   - **Playback**: the detected start and end, those of the indexer unless they are typed by hand; **Auto values** forgets the typing, and starts the full check of the sound to read them again. During this recalculation, the table is greyed out, a « One moment, recalculations in progress » pill appears above it and the cursors of the timeline can no longer be taken; at the end of the audit, only the values of the Playback row have changed.
-  - **Fade**: each cell has two boxes, « Fade in » or « Fade out », and « Auto ». With Fade checked, the sound has a crossfade; unchecked, it has none (0 second), and the cells below are greyed out, the Auto box with them.
-    With Auto checked, the crossfade is not set by hand, it is that of the bank or of the service settings, and the point, the position and the duration of the column are greyed out; unchecked, it is the duration of the slider of the last row.
+  - **Fade**: each cell has two boxes, « Fade in » or « Fade out », and « Auto ». With Fade ticked, the sound has a crossfade; unticked, it has none (0 second), and the cells below are greyed out, the Auto box with them.
+    With Auto ticked, the crossfade is not set by hand, it is that of the bank or of the service settings, and the point, the position and the duration of the column are greyed out; unticked, it is the duration of the slider of the last row.
   - **Fade point**: the moment around which the fade is placed, from the start of the file for the fade-in, from its end for the fade-out; by default the detected silence, **Auto values** goes back to it.
   - **Fade position**: the fade is placed before, around or after this point (« starts », « is ongoing », « ends »), as in the card of the sound; **Default values** follows the service settings.
   - **Fade durations**: a slider from 0 to 10 seconds, no fade being longer on the radio; **Default values** goes back to the auto fade.
@@ -145,7 +145,7 @@ If the pre-listen sound card is **Dummy output**, in the [preferences](prise-en-
 
 There is only one pre-listen window: pre-listening to another sound puts it in place of the previous one. Closing it stops the pre-listen. It is a separate window: it has its own entry in the desktop's taskbar, and does not stay above the interface when going back to it. It closes with the interface.
 
-**Headphones that no longer answer.** When coming back from a locked or sleeping screen, the machine's sound can stop for a while: the pre-listen then stops, and says why (« Playback impossible: … »). The interface stays usable; start the playback again once the sound is back. The screen saver and the session lock can nevertheless stay on: only a current pre-listen needs to be started again, and the broadcast is not affected ([Preparing the on-air machine](../../../INSTALL.md#preparing-the-on-air-machine)).
+**Headphones that no longer answer.** When coming back from a locked or sleeping screen, the computer's sound can stop for a while: the pre-listen then stops, and says why (« Playback impossible: … »). The interface stays usable; start the playback again once the sound is back. The screen saver and the session lock can nevertheless stay on: only a current pre-listen needs to be started again, and the broadcast is not affected ([Preparing the on-air computer](../../../INSTALL.md#preparing-the-on-air-computer)).
 
 **Playback that does not start**: it happens, rarely, that the playback of a file stays at `0:00` without starting. After 2 seconds, the pre-listen starts it again by itself, twice at most, without asking anything, keeping the pause and the position chosen on the timeline. If it still does not start, it stops and says why (« Playback impossible: no sound 2 s after its start, after 2 restarts »). Each restart is noted in the journal of the interface.
 
@@ -164,7 +164,7 @@ Under the timeline:
 
 - **Played on air**: where what will go on air starts and ends, and its duration;
 - **⇤ Played start** starts the playback at the beginning of this part; **Played end ⇥**, 5 seconds before the fade-out, to hear the transition arrive;
-- **Listen as on air**, checked when the window opens, only plays this part, with its fades; unchecked, the pre-listen plays the whole file at full volume. The **Fine playback settings** button is right on its left.
+- **Listen as on air**, ticked when the window opens, only plays this part, with its fades; unticked, the pre-listen plays the whole file at full volume. The **Fine playback settings** button is right on its left.
 
 The timeline follows the fine playback settings even before they are saved, but not those of the card: save the card before pre-listening to a setting. It does not know the bank through which the sound will play: a bank that imposes its crossfades does not appear there. A bank that removes the silences, if it contains the sound, removes them in the pre-listen as on air. On the On air tab, the same timeline shows the current sound and the next one, as the air plays them, rules of their bank included ([On air](prise-en-main.md#on-air)).
 
@@ -176,12 +176,12 @@ The card of a bank opens in a tab named « Bank: » followed by its name; **New 
 
 | Field | Role |
 | --- | --- |
-| Internal name | Mandatory, and unique to the bank. |
+| Internal name | Required, and unique to the bank. |
 | Public name | Optional. Shown on the public page instead of the hidden artist and title, if the event and the sequence have none. |
 | Mode | `Descending order of the sounds table`: the sounds play in the order of the list, from top to bottom. `Ascending order of the sounds table`: from bottom to top. `A→Z of the file name` and `Z→A of the file name`: in the order of the file names, or in reverse order. `Random`: at random ([Which sound a bank provides](antenne.md#which-sound-a-bank-provides)). |
 | Artist and title | `Hidden by the bank's public name` or `Shown` on the public page, unless the event or the sequence decides; `Inherited from the sound` lets the sound decide. |
 | Do not repeat | The bank never plays twice in a row. |
-| Silence detection | Checked, the sounds played by the bank are played without their silences ([Silences at the start and the end](antenne.md#silences-at-the-start-and-the-end)). |
+| Silence detection | Ticked, the sounds played by the bank are played without their silences ([Silences at the start and the end](antenne.md#silences-at-the-start-and-the-end)). |
 | Minimum duration, maximum duration of the sounds | Optional: not to mix up a mix, a song and an advert. A sound outside them is marked in this card only, with a tooltip (« 3:20: shorter than the minimum of the bank, 3:30. »), and the next indexing removes it, even added by hand. A new file outside them never enters. |
 | Start crossfade, end crossfade | For the sounds played by the bank: `Keep the sounds' own`; `Apply if the sound has none`; `Impose on all sounds`. |
 | Fade-in near a peak, fade-out near a peak | Optional: for the sounds played by the bank, `Force` keeps the crossfade without regard to the peaks, `Forbid` removes it, `Follow the sound's and global settings` (by default) lets the peak threshold of the sound decide, or that of the service settings, **Crossfades** page (−10 dB by default). |
@@ -242,7 +242,7 @@ Under the numbers, two pie charts: the directories, scanned or to scan; the soun
 
 A **feed** is a reusable stream address, often online intermittently, such as the station's mobile studio: several streams can follow it. **View → Open the Feeds tab** gives their list; **New feed** opens an empty card.
 
-- **Name** and **Address**: mandatory. A new address applies at once to all the streams that follow the feed.
+- **Name** and **Address**: required. A new address applies at once to all the streams that follow the feed.
 - **Buffer**, from 2 to 10 seconds, 2 by default: the stream waits for it to be full before playing. Short, it starts quickly, but it risks being insufficient if the network is irregular, and the stream cuts out; long, it holds better, but takes longer to start, and to restart after a cut. It applies at the next start of the streams of the feed. To take the air without dead air, the stream loads, muted, 30 seconds before its time: its buffer is already full when it starts. Only the first start of the broadcast and the resumption after a cut wait for it to fill. On air, the On air tab shows how full it is under the address of the stream.
 - **Authentication**: for a private stream, **Account and password**, or **HTTP header with a token**, the name of the header (Authorization by default) and its value, such as `Bearer` followed by the token. The secret is saved encrypted; left empty, marked « unchanged », it keeps the saved one. The eye next to it reveals it: if the broadcast service is installed, a window first explains that the password of one's session must be typed, the one that opens the computer, not that of the stream. The broadcast and the pre-listen authenticate this way.
 - **Fallback addresses**: other addresses of the same stream, tried in order when the address of the feed gives no sound, for instance a relay. **+** adds one, **−** removes the chosen one, the arrows change the order, and a double-click changes an address. The broadcast stays on the first one that gives sound, and the log notes each address left; the pre-listen tells the fallback address it plays.
@@ -251,4 +251,4 @@ A **feed** is a reusable stream address, often online intermittently, such as th
 - **Right-click on a feed**, in the list: **Pre-listen…** of its stream, and cutting the air by it ([Interrupting the air](antenne.md#interrupting-the-air)).
 - **❌ Delete…**: a feed that a stream follows cannot be deleted; the card names these streams, which must first choose another address.
 
-**Feed of an audio input**: each audio input of the **Broadcast service settings**, **Audio** page ([Preferences](prise-en-main.md#preferences)), has its feed, and a stream that follows it, under its name, created when they are saved. This stream goes into an event, or cuts the air, like any other: it makes the input heard, a studio for instance, until the end of its event. Its address cannot be typed: its card shows the **audio input** instead of the address, without buffer or test; its name changes in the broadcast service settings, and renames the feed. An input removed from the settings keeps its feed, and its card says so. An input the machine does not see, unplugged for instance, is a dropped stream: the fallback event of the stream plays.
+**Feed of an audio input**: each audio input of the **Broadcast service settings**, **Audio** page ([Preferences](prise-en-main.md#preferences)), has its feed, and a stream that follows it, under its name, created when they are saved. This stream goes into an event, or cuts the air, like any other: it makes the input heard, a studio for instance, until the end of its event. Its address cannot be typed: its card shows the **audio input** instead of the address, without buffer or test; its name changes in the broadcast service settings, and renames the feed. An input removed from the settings keeps its feed, and its card says so. An input the computer does not see, unplugged for instance, is a dropped stream: the fallback event of the stream plays.

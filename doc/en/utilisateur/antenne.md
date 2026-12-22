@@ -25,14 +25,14 @@ At any moment, the air follows **a single event**, chosen this way:
 - **Permanent background programming**: a background programming without a start or end date serves as a background; it covers all the time when nothing else is scheduled, not even another background programming.
 - **Background programmings by the hour**: several background programmings can take turns, for instance a night one from 00:00 to 06:00, every day, over a permanent day one.
 - **Always a background programming**: if none exists, the interface creates one, « Fil musical », permanent and empty ([First steps](prise-en-main.md#first-steps)). Empty, it leaves dead air, with a warning.
-- **Hours**: an event is on air from its start, included, to its end, excluded: a show from 20:00 to 22:00 gives way at 22:00 sharp. All hours are those of Paris, the machine's local time.
-- **Recurrence**: an event that repeats comes back on each of the checked days, at the same hour, from its first broadcast, without an end date. For holidays or a bank holiday, its sessions are skipped from the calendar ([Skipping a session](grille.md#skipping-a-session)).
+- **Hours**: an event is on air from its start, included, to its end, excluded: a show from 20:00 to 22:00 gives way at 22:00 sharp. All hours are those of Paris, the computer's local time.
+- **Recurrence**: an event that repeats comes back on each of the ticked days, at the same hour, from its first broadcast, without an end date. For holidays or a bank holiday, its sessions are skipped from the calendar ([Skipping a session](grille.md#skipping-a-session)).
 - **Past midnight**: an event can end the next day, for instance from 23:00 to 01:00; for a recurring event, the day of the start counts.
 - **Show or special without an end**: it stays on air until the end of its list, which does not loop; the event below then resumes. An event of the same priority that starts after it takes the air; it then resumes where it was, if its list is not exhausted.
 - **Overlap**: two events of the same priority do not overlap: the [card of an event](grille.md#card-of-an-event) refuses it.
 - **Change of time**: an event keeps its hour. A show at 21:00 stays at 21:00 after the change to summer or winter time; the hour skipped or repeated, the night of the change, falls into the night background programming. A show scheduled during that hour: at the change to summer time, a show at 02:30 starts at 03:00, when the clock jumps; at the change to winter time, a show from 02:30 to 03:30 plays from 02:30 to 03:00, gives way to the background programming during the first half of the repeated hour, then resumes from 02:30 to 03:30.
 
-The [calendar](grille.md#calendar) shows the resulting schedule, week by week.
+The [calendar](grille.md#calendar) shows the resulting grid, week by week.
 
 ## How a list plays
 
@@ -154,7 +154,7 @@ The **Broadcast** menu starts and stops the broadcast, without a terminal. To re
 
 ![The Broadcast menu: start, stop, then the interruptions](../captures/menu-diffusion.png)
 
-**On a machine installed for the air**, the broadcast runs as a service of the machine:
+**On a computer installed for the air**, the broadcast runs as a service of the computer:
 
 | State of the broadcast | Menu entry |
 | --- | --- |
@@ -162,17 +162,17 @@ The **Broadcast** menu starts and stops the broadcast, without a terminal. To re
 | Running | Stop the broadcast |
 | Failed (it crashed too often) | Start the broadcast |
 
-Each entry asks for the password of an administrator of the machine. The status bar then says how it went: `Broadcast started.`, `Broadcast stopped.`, or the failure and its reason, for instance when the password is refused.
+Each entry asks for the password of an administrator of the computer. The status bar then says how it went: `Broadcast started.`, `Broadcast stopped.`, or the failure and its reason, for instance when the password is refused.
 
-**The on-air machine does not get turned off by mistake**: turning it off, restarting it or putting it to sleep, from the desktop menu as from the login screen, also asks for an administrator's password. From the login screen, which cannot ask for it, it is not possible: open a session first. A short press on the power button, a sleep key, closing the lid or Ctrl+Alt+Delete no longer cut the air; only a long press on the power button turns the computer off, by force, in case it hangs.
+**The on-air computer does not get turned off by mistake**: turning it off, restarting it or putting it to sleep, from the desktop menu as from the login screen, also asks for an administrator's password. From the login screen, which cannot ask for it, it is not possible: open a session first. A short press on the power button, a sleep key, closing the lid or Ctrl+Alt+Delete no longer cut the air; only a long press on the power button turns the computer off, by force, in case it hangs.
 
-After **Start the broadcast**, the status bar says `Broadcast starting…` for a few seconds, the time to see whether the broadcast holds. If it stops at once, a **Broadcast not started** alert says so, with its code and what it means, and, in the details, the last lines of the broadcast's log. Code 2, an invalid configuration, is mostly seen after an update of MachinCast: the machine's administrator runs the installation again, which updates the service. Code 1: database unreachable, audio output unavailable, or another broadcast already running. In all cases, the administrator finds more in the [log of the broadcast](../administration/commandes.md#following-the-journal-machin-logs).
+After **Start the broadcast**, the status bar says `Broadcast starting…` for a few seconds, the time to see whether the broadcast holds. If it stops at once, a **Broadcast not started** alert says so, with its code and what it means, and, in the details, the last lines of the journal of the service. Code 2, an invalid configuration, is mostly seen after an update of MachinCast: the computer's administrator runs the installation again, which updates the service. Code 1: database unreachable, audio output unavailable, or another broadcast already running. In all cases, the administrator finds more in the [journal of the service](../administration/commandes.md#following-the-journal-machin-logs).
 
-**On a test machine**, without this service, the status bar permanently shows `Non-final installation: broadcast without a service`, the tab is called **🟩 On air** instead of **🟥 On air**, and the menu controls a **trial broadcast**, which does play on air:
+**On a test computer**, without this service, the status bar permanently shows `Non-final installation: broadcast without a service`, the tab is called **🟩 On air** instead of **🟥 On air**, and the menu controls a **trial broadcast**, which does play on air:
 
 | Entry | What it does |
 | --- | --- |
-| Start the trial broadcast | Opens the broadcast in a terminal window, which shows its log. Closing the interface does not stop it. |
+| Start the trial broadcast | Opens the broadcast in a terminal window, which shows its journal. Closing the interface does not stop it. |
 | Stop the trial broadcast | Stops it cleanly: the current play ends. The status bar announces `Trial broadcast stopped.` |
 
 ## Interrupting the air
@@ -208,18 +208,18 @@ On the On air tab, **right-clicking the frame of the next sound** offers:
 | Pre-listen… | Opens the next sound in the [pre-listen](sonores.md#pre-listen), on headphones. |
 | Skip to this sound | Like « Skip › to the next sound »: the current sound stops, and the next sound plays at once. |
 | Restart, Skip, Insert after this sound, Cut | The same submenus as in the **Broadcast** menu, active according to what is on air |
-| Advance “News”, planned on Wednesday 21 October at 12:00 | The next event of the schedule starts at once, before its time, and plays until its planned end, as if it had started earlier: the current sound stops, and its list starts. At its planned time, nothing changes. |
+| Advance “News”, planned on Wednesday 21 October at 12:00 | The next event of the grid starts at once, before its time, and plays until its planned end, as if it had started earlier: the current sound stops, and its list starts. At its planned time, nothing changes. |
 
-- The next event is the next one that will take the air according to the schedule, within seven days: a show, a special, or a dated background programming. It goes above everything, even a current special. A show that has an end starts its list again from the beginning when it has played it all, until its end.
+- The next event is the next one that will take the air according to the grid, within seven days: a show, a special, or a dated background programming. It goes above everything, even a current special. A show that has an end starts its list again from the beginning when it has played it all, until its end.
 - Without a next event within seven days, the entry is inactive. During dead air, the next event is advanced all the same; there is then nothing to skip.
-- As for the other interruptions, the request leaves at once, without a question, and the status bar announces it: `Advance of the event “News” requested.` If the schedule has changed in the meantime and another event has become the next one, the broadcast ignores the request: nothing changes on air.
-- An advance is only remembered by the running broadcast: if it restarts, the schedule resumes as planned.
+- As for the other interruptions, the request leaves at once, without a question, and the status bar announces it: `Advance of the event “News” requested.` If the grid has changed in the meantime and another event has become the next one, the broadcast ignores the request: nothing changes on air.
+- An advance is only remembered by the running broadcast: if it restarts, the grid resumes as planned.
 
 ## History and incidents
 
 Each play on air is noted in the **history**, the airplay: its start, its end, the duration broadcast, the artist and the title **as they were at the time of the play**, the event, the sequence and the bank, and whether it went without an incident. A sound cut short by an event, or interrupted by hand, is not an incident. The On air tab shows its last 10 plays, under the coming sounds and the one on air, the [Airplay tab](prise-en-main.md#airplay-tab) the last hours, adjustable and exportable, and the card of a sound its last 50 plays.
 
-The broadcast also keeps a **log** of what it does. The **Incidents** tab shows its warnings and incidents, from the most recent to the oldest: time, level, nature, message, and the sound, bank and event concerned. The indexing, the maintenance and the purge of the database also note there an end in error, and a `probable crash` when their previous launch did not go to its end: this is to be reported to the machine's administrator.
+The broadcast also keeps a **log** of what it does. The **Incidents** tab shows its warnings and incidents, from the most recent to the oldest: time, level, kind, message, and the sound, bank and event concerned. The indexing, the maintenance and the purge of the database also note there an end in error, and a `probable crash` when their previous launch did not go to its end: this is to be reported to the computer's administrator.
 
 ![The Incidents tab: a file not found, an event ended earlier, dead air](../captures/incidents.png)
 
@@ -228,7 +228,7 @@ The broadcast also keeps a **log** of what it does. The **Incidents** tab shows 
 - **Double-click** on the sound, the bank or the event of a row: its card.
 - The screen is read again when its tab opens; only the 500 most recent entries are read.
 
-| Nature | Level | When |
+| Kind | Level | When |
 | --- | --- | --- |
 | `start`, `stop`, `end` | info | The broadcast starts, or stops; likewise for the indexing, the maintenance and the purge. An `end` in error is an incident. |
 | `event start`, `event end` | info | An event takes the air, or leaves it: « “News”, show, from 20:00 to 20:30 ». |

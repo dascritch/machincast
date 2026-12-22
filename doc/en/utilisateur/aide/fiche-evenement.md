@@ -2,12 +2,12 @@
 
 ![The card of an event, its elements numbered as below](../../captures/aide/fiche-evenement.png)
 
-An event places a playlist in the schedule: a special, a show, a background programming, or a fallback.
+An event places a play list in the grid: a special, a show, a background programming, or a fallback.
 The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>, gives each of these helps as a tooltip, on the element itself.
 
 1. **Internal name**<!-- internal_name -->: required, and unique to the event.
 2. **Public name**<!-- public_name -->: optional; shown on the public page instead of the hidden artist and title.
-3. **Priority**<!-- priority -->: unforeseen, special, show, background programming or fallback; the highest takes the air.
+3. **Priority**<!-- priority -->: breaking, special, show, background programming or fallback; the highest takes the air.
 4. **Artist and title**<!-- hiding -->: hidden by the public name of the event, shown, or left to the choice of the elements.
 5. **End of the list**<!-- end_of_list -->: what a show or a special that has an end does when its list ends before it: replay the list, switch to the background programming, switch to a fallback, or lend its name to the background programming.
 6. **Fallback**<!-- end_fallback -->: the fallback that takes over, when the end of the list switches to a fallback.

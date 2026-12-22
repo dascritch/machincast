@@ -70,6 +70,22 @@ Fonctionnalité: Documentation d'installation et definition of done
 		Et le guide de l'antenne présente chaque plugin sous ce nom
 		Et le guide de chaque plugin le cite sous ce nom
 
+	Plan du scénario: Les guides en anglais emploient le mot de l'interface pour « <interface> »
+		https://github.com/dascritch/machincast/issues/975 : une traduction du guide et une traduction de l'interface qui
+		choisissent chacune leur mot font chercher dans l'interface ce qui n'y est pas.
+		Alors l'interface en anglais dit « <interface> », jamais « <écarté> »
+		Et aucun guide en anglais, de l'antenne, d'administration ni d'un plugin, ne dit « <écarté> »
+
+		Exemples:
+			| interface         | écarté           |
+			| computer          | machine          |
+			| computer          | workstation      |
+			| broadcast service | playout          |
+			| required          | mandatory        |
+			| unticked          | unchecked        |
+			| hiding            | masking          |
+			| expiry duration   | retention period |
+
 	# ─── Definition of done ────────────────────────────────────
 
 	Scénario: Un ticket n'est terminé qu'avec sa documentation pour les humains

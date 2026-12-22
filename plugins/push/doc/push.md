@@ -56,7 +56,7 @@ Une destination qui échoue n'accumule pas d'envois : ceux d'une publication qui
 L'implant porte un numéro de version, qui change quand son script change : une faille corrigée, une autre façon de signer les envois.
 Après une mise à jour de MachinCast, une destination dont l'implant est plus ancien que celui du plugin le signale :
 
-- le menu **Plugins** le dit à côté de l'entrée du plugin, avec l'icône d'avertissement : « push… — implant PHP à regénérer : site web » ;
+- le menu **Plugins** le dit à côté de l'entrée du plugin, avec l'icône d'avertissement : « Push… — implant PHP à regénérer : site web » ;
 - dans l'onglet **Destinations**, la note de l'implant dit sa version, celle du plugin, et ce qu'apportent les versions venues depuis ; le bouton devient **Regénérer l'implant PHP…**.
 
 Regénérer l'implant, puis remplacer l'ancien script par le nouveau sur le serveur, en corrigeant l'**Adresse** avec le nouveau nom du script ; **Tester la destination** confirme : « Envoyé : HTTP 200, implant PHP version 2 ».

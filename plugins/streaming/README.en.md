@@ -1,7 +1,7 @@
 # Streaming (streaming)
 
 The sound of the antenna sent to Icecast relays, in MP3, Ogg Vorbis or AAC, with the public text of each sound as the title of the stream ([#386](https://github.com/dascritch/machincast/issues/386)).
-The listeners listen to the station on the relay, never on the playout machine.
+The listeners listen to the station on the relay, never on the on-air computer.
 
 - User guide: [doc/stream.md](doc/stream.en.md).
 - Writing a plugin: [doc/fr/developpement/plugins.md](../../doc/en/developpement/plugins.md).

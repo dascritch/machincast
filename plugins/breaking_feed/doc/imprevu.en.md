@@ -18,7 +18,7 @@ Until the feed stops, it has no end: when the stream stops, the air goes back to
 
 The breaking event is an event, of the « breaking » priority.
 Once ended, it becomes erasable: when it leaves the air for another event, end reached, next show, feed stopped or cut by hand, Machin player marks it deleted.
-It then goes from the Events tab to « Deleted elements », where its card restores it, until Machin purge erases it, after the retention period.
+It then goes from the Events tab to « Deleted elements », where its card restores it, until Machin purge erases it, after the expiry duration.
 A stop of the broadcast does not mark it: when the broadcast resumes, it takes the air back if it is not over.
 A breaking event created from a card, in the Events tab, is never marked.
 

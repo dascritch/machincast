@@ -4,9 +4,7 @@
 
 This guide is for the on-air team: programmers, presenters, station managers. It explains what MachinCast puts on air, and how to use it from its graphical interface, **Machin interface**. It needs neither a terminal nor technical knowledge.
 
-Installing the machine, the commands and the configuration are in the [administration guide](../administration/README.md).
-
-The screenshots show the interface in French, the language of the demonstration station; in an English session, the interface shows the English names used in this guide.
+Installing the computer, the commands and the configuration are in the [administration guide](../administration/README.md).
 
 ![The On air tab of MachinCast: the time, the current sound, the next one, the on-air VU meter and the history of the last hours](../captures/accueil.png)
 
@@ -34,7 +32,7 @@ At any moment, a single event is on air; it plays its list, element after elemen
 
 ## Plugins
 
-A plugin adds a function to MachinCast; the administrator of the machine enables it in the **Broadcast service settings…**, « Plugins » tab ([ticking them](prise-en-main.md#plugins-page)).
+A plugin adds a function to MachinCast; the administrator of the computer enables it in the **Broadcast service settings…**, « Plugins » tab ([ticking them](prise-en-main.md#plugins-page)).
 Once enabled, it often has its window, in the **Plugins** menu, and adds its settings to the cards or its entries to the menus.
 Each has its guide:
 
@@ -74,7 +72,7 @@ MachinCast only **reads** the sound files. It never deletes, renames, moves or r
 - deleting a bank leaves its directories and their files;
 - a file dropped into the interface is only referenced, where it is, without a copy.
 
-Deleting or moving a file remains a human decision, taken outside MachinCast, for instance in the machine's file manager.
+Deleting or moving a file remains a human decision, taken outside MachinCast, for instance in the computer's file manager.
 
 ## An idea, a problem?
 

@@ -5,9 +5,9 @@
 The On air tab shows what is playing and what will play, live.
 The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>, gives each of these helps as a tooltip, on the element itself.
 
-1. **Time**<!-- hour -->: the time of the workstation, to the second, in display digits; its tooltip gives the date.
+1. **Time**<!-- hour -->: the time of the computer, to the second, in display digits; its tooltip gives the date.
 2. **Public text**<!-- public_text -->: the text of the current sound, as the public page of the radio shows it; `—` without text, for instance for a hidden sound.
-3. **Broadcast state**<!-- playback_state -->: `Broadcasting`, `Dead air on air` or `Stopped`; its outline is red when the broadcast service is installed, green on a trial workstation.
+3. **Broadcast state**<!-- playback_state -->: `Broadcasting`, `Dead air on air` or `Stopped`; its outline is red when the broadcast service is installed, green on a trial computer.
 4. **On-air monitor**<!-- monitor -->: the headphones, in the box of the broadcast state, only while it runs; listens to what goes on air, in the monitor window; while listening, it becomes **Stop the on-air monitor**.
 5. **Event on air**<!-- on_air_event -->: its name and hours, or “permanent” for a background programming.
 6. **Current sound**<!-- ongoing_frame -->: 🟥 when it plays, ⛶ otherwise; the artist, the title, the event, the sequence and the bank it comes from, its schedule and its timeline, or for a stream the cartouche of the time left; the right-click offers to go back to its start, to restart the sequence or the event, and to copy its location.

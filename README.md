@@ -29,7 +29,7 @@ MachinCast speaks English and French, following the language of the session: its
 
 ## Features
 
-- Management of a schedule, with a calendar, alternating shows, reruns and a simulation before going on air
+- Management of a time grid, with a calendar, alternating shows, reruns and a simulation before going on air
 - Management of special editions and prioritisation of shows
 - Management of the number of rotations and of the broadcast periods of the sounds
 - Relaying an external stream or an audio input, with fallback addresses, incident and live-resumption scenarios
@@ -51,7 +51,7 @@ A graphical Linux system, with the PipeWire sound server, ideally Debian or Ubun
 
 Technical requirements:
 
-- a dedicated machine, with the broadcast service installed in production mode ([INSTALL.md](INSTALL.md#broadcast-service));
+- a dedicated computer, with the broadcast service installed in production mode ([INSTALL.md](INSTALL.md#broadcast-service));
 - a processor of 1 GHz at least;
 - 2 GB of RAM;
 - 50 GB of disk space for the sounds.

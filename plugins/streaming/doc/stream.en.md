@@ -1,7 +1,7 @@
 # Streaming
 
 The « Streaming » plugin sends the on-air sound to one or several Icecast relays, which broadcast it to the listeners.
-Nobody listens to the station directly on the playout machine: the relay takes care of it, and bears the load.
+Nobody listens to the station directly on the on-air computer: the relay takes care of it, and bears the load.
 
 ## What goes into the stream
 

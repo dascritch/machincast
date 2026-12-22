@@ -20,8 +20,8 @@ The waveform reads as before; only its colour tells more.
 
 ## Where to see it
 
-Wherever the interface shows the waveform of a file: the preview, the card of a sound, and the On air tab.
-The VU meter and the live waveform of the preview do not change.
+Wherever the interface shows the waveform of a file: the pre-listen, the card of a sound, and the On air tab.
+The VU meter and the live waveform of the pre-listen do not change.
 
 ## Enabling it
 

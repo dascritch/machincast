@@ -1,6 +1,6 @@
-# Programming the schedule
+# Programming the grid
 
-[On-air guide](README.md) › Programming the schedule
+[On-air guide](README.md) › Programming the grid
 
 - [Card of an event](#card-of-an-event)
 - [Card of a sequence](#card-of-a-sequence)
@@ -15,21 +15,21 @@ Cards open in their tab, from the lists ([Lists and actions](listes.md)), the On
 
 The card of an event opens in a tab named « Event: » followed by its name; **New event**, in the list of events, opens an empty card, with the `Show` priority.
 
-![The card of the show « Morning Show »: its names, its priority, its schedule from Monday to Friday from 07:00 to 09:00, and its list](../captures/fiche-evenement.png)
+![The card of the show « Morning Show »: its names, its priority, its grid from Monday to Friday from 07:00 to 09:00, and its list](../captures/fiche-evenement.png)
 
 | Field | Role |
 | --- | --- |
-| Internal name | Mandatory, and unique to the event: its name in the lists, the history and the log. |
+| Internal name | Required, and unique to the event: its name in the lists, the history and the log. |
 | Public name | Optional. Shown on the public page instead of the hidden artist and title ([Public page and hiding](antenne.md#public-page-and-hiding)). |
-| Priority | From the lowest to the highest: `Fallback`, which only plays instead of a dropped stream ([Streams](antenne.md#streams)), then `Background programming`, `Show` and `Special` ([Which event is on air](antenne.md#which-event-is-on-air)). Above, `Breaking`, for a situation that is not scheduled, such as a civil-protection alert, cannot be chosen: the card of a breaking event shows it greyed out, and refuses a checked day, since it does not repeat. |
+| Priority | From the lowest to the highest: `Fallback`, which only plays instead of a dropped stream ([Streams](antenne.md#streams)), then `Background programming`, `Show` and `Special` ([Which event is on air](antenne.md#which-event-is-on-air)). Above, `Breaking`, for a situation that is not scheduled, such as a civil-protection alert, cannot be chosen: the card of a breaking event shows it greyed out, and refuses a ticked day, since it does not repeat. |
 | Artist and title | `Hidden by the public name of the event` or `Shown` on the public page, for everything the event plays; `According to the sequence, the bank or the sound` lets these decide. |
 
-**Grid**: the **Start** and the **End** of the first occurrence, each to be checked, then the **days** when it comes back every week, at the same hour. No day checked: a single occurrence. As soon as a day is checked, **Start** and **End** only show the hour of each occurrence; the date of the first occurrence is kept.
+**Grid**: the **Start** and the **End** of the first occurrence, each to tick, then the **days** when it comes back every week, at the same hour. No day ticked: a single occurrence. As soon as a day is ticked, **Start** and **End** only show the hour of each occurrence; the date of the first occurrence is kept.
 
-- A checked start begins at the current time, to the minute; a checked end, one hour after the start.
+- A ticked start begins at the current time, to the minute; a ticked end, one hour after the start.
 - A show that comes back can pass midnight: an end hour before the start hour is that of the next day, and the card shows « the next day » beside it. From 22:00 to « 00:00 the next day », or from 22:00 to 02:00.
-- A background programming without a start is permanent, and serves as a background. Unchecking the start also unchecks the end and the days.
-- A fallback event has no start, no end and no days: choosing `Fallback` unchecks them.
+- A background programming without a start is permanent, and serves as a background. Unticking the start also unticks the end and the days.
+- A fallback event has no start, no end and no days: choosing `Fallback` unticks them.
 - A show or a special has a start; without an end, it lasts until the end of its list.
 
 **End of the list**: what a show or a special that has an end does when its list finishes before it.
@@ -39,7 +39,7 @@ The card of an event opens in a tab named « Event: » followed by its name; **N
 - **Switch to a fallback**: the fallback chosen beside it plays its list, in a loop, until the end time. If it has nothing playable, the background programming resumes.
 - **Lend its name to the background programming**: the background programming plays until the end time, but **in the name of the show**: its public name is shown on the public page, and the artist and the title are hidden there if the show hides them. With an **empty list**, it is so from the start time, without cutting the current song: useful when the show is announced, but the team cannot take the air on time. With only a theme tune in the list, it plays first, then the background programming goes on in the name of the show. If another show is below, it is that one that plays its list, in the name of this one. **Broadcast → Cut › this event by the background programming** ends the loan. An empty list is then not an anomaly: neither the card nor the Events tab points it out.
 
-The choice is greyed out, on **Replay the list**, without a checked end, and for a background programming or a fallback, which always replay their list.
+The choice is greyed out, on **Replay the list**, without a ticked end, and for a background programming or a fallback, which always replay their list.
 
 **Fallback of a dropped stream**: the fallback that plays when a stream of the list drops ([Streams](antenne.md#streams)). It prevails over the one the stream's card gives; **The fallback of each stream** keeps the fallback of each stream. Greyed out as long as the list has no stream.
 
@@ -47,7 +47,7 @@ The choice is greyed out, on **Replay the list**, without a checked end, and for
 
 - an empty internal name, or that of another event;
 - a show or a special without a start, or an end that does not follow the start;
-- an **overlap** with another event of the same priority, recurring occurrences included: « Overlaps the event “News”, of the same priority, on 21/10/2026 at 09:00. ». Only what overlaps from now on counts: what the schedule has already broadcast blocks nothing, and a current overlap is dated at the present moment;
+- an **overlap** with another event of the same priority, recurring occurrences included: « Overlaps the event “News”, of the same priority, on 21/10/2026 at 09:00. ». Only what overlaps from now on counts: what the grid has already broadcast blocks nothing, and a current overlap is dated at the present moment;
 - a priority changed for a fallback event that a stream or an event designates;
 - **Switch to a fallback** without a fallback chosen.
 
@@ -59,11 +59,11 @@ The choice is greyed out, on **Replay the list**, without a checked end, and for
 
 **Empty event**: an event without an element saves, to be completed later. The card warns of what the broadcast will do with it, at the top, on an orange border: an empty show lets the event below take over, without cutting the current sound, and the On air tab announces no cut at its time; an empty background programming leaves dead air, with a warning. The list of events shows it as an anomaly.
 
-**Fallback not local**: a fallback serves when a stream drops, often on a network loss. If it calls on an external feed, a stream, directly, through a bank or through a sequence, it would drop with it: the card warns at the top, « A fallback that calls an external stream is not recommended: a network loss would silence it, like the stream it stands in for. », and the list of events shows it as an anomaly, « fallback not local ». Prefer files of the machine.
+**Fallback not local**: a fallback serves when a stream drops, often on a network loss. If it calls on an external feed, a stream, directly, through a bank or through a sequence, it would drop with it: the card warns at the top, « A fallback that calls an external stream is not recommended: a network loss would silence it, like the stream it stands in for. », and the list of events shows it as an anomaly, « fallback not local ». Prefer files of the computer.
 
 **On air, at once**: an event saved, deleted or restored applies right away, if the broadcast is running. A show moved earlier cuts the current sound at its new time; a show moved, shortened or removed changes the upcoming sounds of the On air tab. A name, a public name or a hiding changed do not remove the sounds already announced: they will play as planned.
 
-**List**: the sounds, banks and sequences the event plays, in order.
+**Play list**: the sounds, banks and sequences the event plays, in order.
 
 - **Order**: an element moves by drag and drop, or with **↥ Move up** and **↧ Move down**, which move all the chosen elements together. The same element can come back.
 - **➕ Add sounds…**, **➕ Add banks…**, **➕ Add sequences…** open the list of those already in the database, with its filter; several are chosen with <kbd>Ctrl</kbd> or <kbd>Shift</kbd>, then **➕ Add**.
@@ -85,7 +85,7 @@ The card of a [sequence](antenne.md#sequences) opens in a tab named « Sequence:
 
 | Field | Role |
 | --- | --- |
-| Internal name | Mandatory, and unique to the sequence. |
+| Internal name | Required, and unique to the sequence. |
 | Public name | Optional. Shown on the public page instead of the hidden artist and title, if the event has none. |
 | Artist and title | `Hidden by the public name of the sequence` or `Shown` on the public page, for the sounds the sequence plays, unless the event decides; `According to the bank or the sound` lets these decide. |
 
@@ -105,13 +105,13 @@ The **Calendar**, second tab, open right after the On air tab as soon as an even
 - **Typical week**: the third choice of the drop-down list shows the whole grid over an undated week.
   Each recurring event appears on its days and hours, even if it only comes back every other week or once a month, with its recurrence under its name.
   Shows sharing a slot in alternation are placed side by side, each with its rule, such as « 1st, 3rd and 5th Wednesday of the month ».
-  One-off events, skipped sessions, airplay and the permanent music stream do not appear.
+  One-off events, skipped sessions, airplay and the permanent background programming do not appear.
   The navigation buttons are inactive there; a double click on a block opens its card.
 - **Reading a night in one piece**: a day of the calendar runs from midnight to midnight, or from 2 h, 4 h or 6 h to the same hour the next day, at the choice of the [broadcast service settings](prise-en-main.md#preferences), **Grid** page; the **Calendar** page of the intranet follows it too. When it starts at 4 h, a show from 23 h to 1 h stays a single block, following the evening; the hours, on the left, run from 04:00 to 03:00. At 2:30 in the morning, the day in bold and the red line are still those of the day before, and a click on 02:00 in Wednesday's column offers an event on Thursday at 2 h. Only the display changes: a show set on Monday at 2 h does start on Monday at 2 h, and is drawn in Sunday's column.
 - **Naming the blocks**: the « Private view » / « Displayed titles » list names each block by the name of the event, the team's, or by its displayed title, its public name, the listeners'; an event without a public name keeps its name. The choice stays from one opening to the next.
 - **Zooming on the hours**: the **🔍** list, at the end of the line, shows 4, 8, 12 or 24 hours in the height of the grid (« 4h view » … « 24h view », 12 hours when opened). <kbd>Shift</kbd> + wheel, in the grid, moves to the neighbouring zoom: upwards, closer; downwards, further. The wheel alone scrolls the hours. The zoom keeps the hour at the top of the grid.
 - **What is planned**: each occurrence of an event is a block, in the colour of its priority. The block is **solid** where the event would go on air, **faded** where another, of higher priority, hides it. Permanent background programmings and occurrences of 24 hours or more are in the **all-day band**, under the name of the day. A show without an end is drawn until the next event of the same priority, at the latest until the end of its day: midnight, or the hour at which a day of the calendar starts. Fallback events are not shown. A [deleted](listes.md#deleting-an-element) event keeps its blocks from before its deletion, until it is erased from the database; its tooltip says when it was deleted.
-- **What has been broadcast**: to the right of each past day, a narrow band per event really played. A gap between the block and the band shows a gap between the schedule and the air. A fallback event, played instead of a dropped stream, has its band in orange; it is always shown, since it has no box.
+- **What has been broadcast**: to the right of each past day, a narrow band per event really played. A gap between the block and the band shows a gap between the grid and the air. A fallback event, played instead of a dropped stream, has its band in orange; it is always shown, since it has no box.
 - **Special, Show, Background programming**: each box shows or hides the blocks of its priority. A square before its name gives their colour: red for the specials, blue for the shows, green for the background programmings. A breaking event has no box: its blocks and its band, in purple, are always shown.
 - **Hovering** a block gives the event, its hours, its recurrence and what it plays; a band, its hours and its number of plays.
 - **Double-clicking** a block or a band opens the card of the event.
@@ -137,7 +137,7 @@ A skipped session stays in the calendar, **hatched**: in its place, the air play
 
 ## Simulation
 
-**View → Open the Simulation tab** checks a schedule before it goes on air: it shows what would be broadcast over a period, without playing or changing anything.
+**View → Open the Simulation tab** checks a grid before it goes on air: it shows what would be broadcast over a period, without playing or changing anything.
 
 ![The simulation of the end of the morning: the planned plays, no warning or incident](../captures/simulation.png)
 

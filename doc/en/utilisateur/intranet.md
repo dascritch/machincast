@@ -8,11 +8,11 @@
 - [The calendar](#the-calendar)
 - [The documentation](#the-documentation)
 
-The **intranet** shows the air and the calendar in a browser, on a computer, a tablet or a phone of the radio's network. It changes neither the schedule nor the sounds: only the [cartwall](../../../plugins/cartwall/doc/cartouchier.en.md), a plugin, adds buttons to it that act on the air.
+The **intranet** shows the air and the calendar in a browser, on a computer, a tablet or a phone of the radio's network. It changes neither the grid nor the sounds: only the [cartwall](../../../plugins/cartwall/doc/cartouchier.en.md), a plugin, adds buttons to it that act on the air.
 
 ## Before starting
 
-The intranet is **off by default**. The administrator of the machine:
+The intranet is **off by default**. The administrator of the computer:
 
 1. enables the **API** and **Web space** plugins, in **File → Broadcast service settings…**, **Plugins** page;
 2. switches it on, **Intranet** page, which also gives the address to open on the other computers ([Intranet server](../administration/commandes.md#intranet-server-machin-webserver));
@@ -42,7 +42,7 @@ The page updates by itself. With the [Cartwall](../../../plugins/cartwall/doc/ca
 
 ## The calendar
 
-The **Calendar** page shows a week of the schedule, like the [calendar](grille.md#calendar) of the interface: each block bears the internal name of the show, in its colour; a show covered by a special is faded and struck through.
+The **Calendar** page shows a week of the grid, like the [calendar](grille.md#calendar) of the interface: each block bears the internal name of the show, in its colour; a show covered by a special is faded and struck through.
 
 - **Previous week**, **This week** and **Next week** change the week.
 - **Show the hours and the priorities** adds them in each block.

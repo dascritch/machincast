@@ -18,12 +18,12 @@ The software was designed in the scenario of a community radio with an editorial
 | Requirement | What MachinCast does | Detail |
 | --- | --- | --- |
 | Continuous broadcast | A background programming runs as long as no event of higher priority is active; it is guaranteed by the interface. | [spec § 4.1](spec.md#41-choice-of-the-active-event), [§ 8.10](spec.md#810-guaranteed-background-programming) |
-| Schedule grid | Events, recurring or not, with five priorities: fallback, background programming, show, special, unforeseen. The highest priority holds the air. | [spec § 4](spec.md#4-scheduling-rules) |
+| Time grid | Events, recurring or not, with five priorities: fallback, background programming, show, special, breaking. The highest priority holds the air. | [spec § 4](spec.md#4-scheduling-rules) |
 | Editorialised programming | Banks, of which a single sound is drawn at each call, and reusable sequences, for example an advertising break. | [spec § 1](spec.md#1-vocabulary), [§ 4.4](spec.md#44-choice-of-a-sound-in-a-bank) |
 | Files and streams | A sound is an audio file or a stream; a source stream that falls is retried while it is replaced by a fallback programme. | [spec § 4.7](spec.md#47-streams) |
 | Transitions | Start and end crossfades, start and end silences detected by analysis or human editing, removed at broadcast. | [spec § 5.1](spec.md#51-audio-playing) |
 | Sounds checked before the antenna | The indexing checks each file, measures its duration and its silences, and sets aside what is not playable. | [spec § 6](spec.md#6-indexing-binary) |
-| Public metadata | Public page, airplay exports, RDS metadata, masking of the artist and of the title according to the configuration and the programme on air. | [spec § 4.8](spec.md#48-public-metadata-and-masking), [§ 5.3](spec.md#53-output-modules) |
+| Public metadata | Public page, airplay exports, RDS metadata, hiding of the artist and of the title according to the configuration and the programme on air. | [spec § 4.8](spec.md#48-public-metadata-and-hiding), [§ 5.3](spec.md#53-output-modules) |
 | Supervision and editing | A graphical interface on the computer: current on-air, grid, cards, incidents, simulation, pre-listen. | [spec § 8](spec.md#8-graphical-interface) |
 | Recovery without intervention | The service restarts on its own at the start of the computer or after a crash, and resumes the grid where it is. | [spec § 10](spec.md#10-installation-and-deployment) |
 | No vendor lock-in | The software is under the GPL licence, the system autonomous on an isolated PC | [licence of the software](../../LICENSE) |
@@ -188,7 +188,7 @@ Each binary reads `machincast.toml` at its launch and reaches the database throu
 | `install.sh` | Install, update, install or remove the service; can be run again. | `sudo` for the only steps that require it. |
 | Tools | `Machin_maintenance-db`: backup, schema and roles, optimisation. `Machin_backup-db` and `Machin_restore-db`: export of the database, and reimport into a new database ([#347](https://github.com/dascritch/machincast/issues/347)). `Machin_purge`: expiry of the airplay and of the log, every day at the time of `schedule.daily` with the service. `Machin_grant-read`: reading of the sounds by the service. `Machin_status`: state of the player, of the server, name of the radio, current and next event, on one line ([#518](https://github.com/dascritch/machincast/issues/518)). `Machin_webserver`: the intranet and its API, in HTTPS only, off by default ([#538](https://github.com/dascritch/machincast/issues/538)). | Database, ACLs of the sound directories. |
 | PostgreSQL | All the durable state: sounds, banks, sequences, events, airplay, log. | Unix socket, peer authentication. |
-| `machincast.toml` | Configuration of the computer: audio, outputs, masking, thresholds. Never versioned. | Read by each binary at its launch; written by the preferences of the interface. |
+| `machincast.toml` | Configuration of the computer: audio, outputs, hiding, thresholds. Never versioned. | Read by each binary at its launch; written by the preferences of the interface. |
 
 Three rules hold the whole together:
 
@@ -232,7 +232,7 @@ flowchart LR
 | `broadcast` | The broadcasting loop: one step about every 50 ms, which queries the scheduler and drives the engine. |
 | `engine`, `fades` | The GStreamer channels: two channels overlap during a crossfade; silences removed; dead air detected. |
 | `history`, `saving` | The writes: plays in the airplay, alerts and incidents in the log. |
-| `outputs` | The output modules, private (stdout, CSV, .pls) and public (HTML page, with masking). |
+| `outputs` | The output modules, private (stdout, CSV, .pls) and public (HTML page, with hiding). |
 | `state` | The state socket: what is playing, what is coming, and the interruption requests of the interface. |
 | `simulation` | The same grid and the same scheduler, on a simulated clock and without sound, for the simulation screen. |
 
@@ -379,7 +379,7 @@ A sound file is never deleted, renamed, moved, replaced or written by MachinCast
 
 ### 8.3 Persistence
 
-All the durable state is in PostgreSQL; the schema evolves through yoyo migrations. A deletion from the interface is deferred: the element stays in the database, marked `deleted_at`, restorable, until the purge erases it after the expiry period. The airplay is only written by the player, and the interface only reads the airplay and the log ([database rules](regles/base-de-donnees.md)).
+All the durable state is in PostgreSQL; the schema evolves through yoyo migrations. A deletion from the interface is deferred: the element stays in the database, marked `deleted_at`, restorable, until the purge erases it after the expiry duration. The airplay is only written by the player, and the interface only reads the airplay and the log ([database rules](regles/base-de-donnees.md)).
 
 ### 8.4 Audio
 
@@ -455,7 +455,7 @@ The discarded alternatives and their reasons are those that the code and the tic
 
 ### 10.1 Overview
 
-Code written in TDD and BDD. A set of end-to-end tests. Fail-safe application, immediate restart of the playing service. Stress tests on a physical machine for a week before each release.
+Code written in TDD and BDD. A set of end-to-end tests. Fail-safe application, immediate restart of the playing service. Stress tests on a physical computer for a week before each release.
 
 Critical review of the code during sprints focused on quality and performance ([#437](https://github.com/dascritch/machincast/issues/437)).
 
@@ -479,13 +479,13 @@ Critical review of the code during sprints focused on quality and performance ([
 
 ### 11.1 Performance of the code
 
-Interpreted code may not be fast enough for a light machine such as a Raspberry Pi 4.
+Interpreted code may not be fast enough for a light computer such as a Raspberry Pi 4.
 
 For now, on a mid-range no-brand laptop, sold more than 10 years ago, playing works without trouble. This platform serves as our long-duration usage test (one-week cycle). A Raspberry Pi 4 has been set aside for field experiments.
 
 ### 11.2 Ease of adoption and modularity
 
-Building with plug-ins will not simplify adoption, for writing the manual as for running several machines.
+Building with plug-ins will not simplify adoption, for writing the manual as for running several computers.
 
 It is a choice, but we think it will also allow the interface to be lightened according to the uses.
 
@@ -535,7 +535,7 @@ Tickets are open to that end, the project instructions are under continuous impr
 
 The behaviour depends on the versions of GStreamer, PipeWire and WirePlumber of Ubuntu: only 26.04 LTS is checked.
 
-For now, for the start, we have simplified the domain and set a target configuration. An upgrade of the distribution requires a test campaign on a physical machine.
+For now, for the start, we have simplified the domain and set a target configuration. An upgrade of the distribution requires a test campaign on a physical computer.
 
 ### 11.11 Single computer, without redundancy
 

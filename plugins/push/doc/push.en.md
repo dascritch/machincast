@@ -56,7 +56,7 @@ A failing destination does not pile up sendings: those of a publication that are
 The implant has a version number, which changes when its script changes: a fixed security flaw, another way of signing the sendings.
 After an update of MachinCast, a destination whose implant is older than that of the plugin reports it:
 
-- the **Plugins** menu says so next to the entry of the plugin, with the warning icon: « push… — PHP implant to generate again: website »;
+- the **Plugins** menu says so next to the entry of the plugin, with the warning icon: « Push… — PHP implant to generate again: website »;
 - in the **Destinations** tab, the note of the implant gives its version, that of the plugin, and what the versions since bring; the button becomes **Generate the PHP implant again…**.
 
 Generate the implant again, then replace the old script with the new one on the server, correcting the **Address** with the new name of the script; **Test the destination** confirms: « Sent: HTTP 200, PHP implant version 2 ».

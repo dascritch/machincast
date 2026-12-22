@@ -102,7 +102,7 @@ Un fichier dont la lecture ne démarre pas, faute de son au bout de 10 secondes,
 
 ## Blanc dans un sonore
 
-Un sonore qui ne donne plus de son pendant qu'il joue, 10 secondes sous -90 dB, présente un **blanc** : un fichier mal monté, ou un stream dont le studio ne transmet plus que du vide. L'incident `blanc dans un sonore` est noté dans le [journal](#historique-et-incidents), avec l'endroit du fichier où commence le blanc et son niveau moyen, pour retrouver le défaut dans un éditeur audio. Les fondus d'un sonore ne sont pas des blancs.
+Un sonore qui ne donne plus de son pendant qu'il joue, 10 secondes sous -90 dB, présente un **blanc** : un fichier mal monté, ou un stream dont le studio ne transmet plus que du vide. L'incident `blanc dans un sonore` est noté dans le [log](#historique-et-incidents), avec l'endroit du fichier où commence le blanc et son niveau moyen, pour retrouver le défaut dans un éditeur audio. Les fondus d'un sonore ne sont pas des blancs.
 
 Par défaut, le blanc est seulement noté, et le sonore continue. Avec **Passer au sonore suivant, ou au secours d'un stream**, dans les [préférences](prise-en-main.md#préférences), page « Audio » :
 
@@ -164,9 +164,9 @@ Le menu **Diffusion** démarre et arrête la diffusion, sans terminal. Pour la r
 
 Chaque entrée demande le mot de passe d'un administrateur du poste. La barre d'état dit ensuite ce qu'il en est : `Diffusion démarrée.`, `Diffusion arrêtée.`, ou l'échec et sa raison, par exemple quand le mot de passe est refusé.
 
-**Le poste d'antenne ne s'éteint pas par mégarde** : l'éteindre, le redémarrer ou le mettre en veille, depuis le menu du bureau comme depuis l'écran de connexion, demande aussi le mot de passe d'un administrateur. Depuis l'écran de connexion, qui ne sait pas le demander, ce n'est pas possible : ouvrir une session d'abord. Un appui bref sur le bouton d'alimentation, une touche de veille, la fermeture du capot ou Ctrl+Alt+Suppr ne coupent plus l'antenne ; seul un appui long sur le bouton d'alimentation éteint l'ordinateur, de force, en cas de blocage.
+**Le poste d'antenne ne s'éteint pas par mégarde** : l'éteindre, le redémarrer ou le mettre en veille, depuis le menu du bureau comme depuis l'écran de connexion, demande aussi le mot de passe d'un administrateur. Depuis l'écran de connexion, qui ne sait pas le demander, ce n'est pas possible : ouvrir une session d'abord. Un appui bref sur le bouton d'alimentation, une touche de veille, la fermeture du capot ou Ctrl+Alt+Suppr ne coupent plus l'antenne ; seul un appui long sur le bouton d'alimentation éteint le poste, de force, en cas de blocage.
 
-Après **Démarrer la diffusion**, la barre d'état dit `Démarrage de la diffusion…` pendant quelques secondes, le temps de voir si la diffusion tient. Si elle s'arrête aussitôt, une alerte **Diffusion non démarrée** le dit, avec son code et ce qu'il veut dire, et, en détails, les dernières lignes du journal de la diffusion. Le code 2, une configuration invalide, se voit surtout après une mise à jour de MachinCast : l'administrateur du poste relance l'installation, qui met le service à jour. Le code 1 : base de données injoignable, sortie audio indisponible, ou une autre diffusion déjà en cours. Dans tous les cas, l'administrateur en trouve plus dans le [journal de la diffusion](../administration/commandes.md#suivre-le-journal--machin-logs).
+Après **Démarrer la diffusion**, la barre d'état dit `Démarrage de la diffusion…` pendant quelques secondes, le temps de voir si la diffusion tient. Si elle s'arrête aussitôt, une alerte **Diffusion non démarrée** le dit, avec son code et ce qu'il veut dire, et, en détails, les dernières lignes du journal du service. Le code 2, une configuration invalide, se voit surtout après une mise à jour de MachinCast : l'administrateur du poste relance l'installation, qui met le service à jour. Le code 1 : base de données injoignable, sortie audio indisponible, ou une autre diffusion déjà en cours. Dans tous les cas, l'administrateur en trouve plus dans le [journal du service](../administration/commandes.md#suivre-le-journal--machin-logs).
 
 **Sur un poste d'essai**, sans ce service, la barre d'état affiche en permanence `Installation non définitive : diffusion sans service`, l'onglet s'appelle **🟩 Antenne** au lieu de **🟥 Antenne**, et le menu pilote une **diffusion d'essai**, qui joue bel et bien à l'antenne :
 
@@ -192,11 +192,11 @@ Le menu **Diffusion** propose aussi, après un trait, de corriger ce qui passe, 
 | Couper › par un secours | Comme la coupure par le fil musical, mais c'est un **événement de secours** qui joue sa liste, jusqu'à la fin prévue de l'événement coupé ; dans le fil musical, jusqu'au début de l'événement suivant. Inactive sans événement de secours. Avec plusieurs secours, un sous-menu les nomme. Si le secours n'a plus rien à jouer, le fil musical reprend. |
 
 - Chaque entrée n'est active que si son élément est à l'antenne ; son infobulle le nomme, ou dit pourquoi elle est inactive (« Rien à l'antenne », « Aucune séquence à l'antenne », « Le fil musical est déjà à l'antenne »).
-- La demande part **aussitôt, sans question** : l'antenne n'attend pas. La barre d'état l'annonce, par exemple `Saut au sonore suivant demandé.` Une insertion est notée dans le journal : `insertion manuelle`, `de la séquence « Annonce » après le sonore « … »`.
-- Le sonore coupé s'éteint pendant le crossfade de fin par défaut des [préférences](prise-en-main.md#préférences), et le suivant monte pendant le crossfade de début par défaut ; sans crossfade par défaut, la coupure est nette, quels que soient les crossfades du sonore. Son passage se termine sans incident, et le journal note `interruption manuelle`.
+- La demande part **aussitôt, sans question** : l'antenne n'attend pas. La barre d'état l'annonce, par exemple `Saut au sonore suivant demandé.` Une insertion est notée dans le log : `insertion manuelle`, `de la séquence « Annonce » après le sonore « … »`.
+- Le sonore coupé s'éteint pendant le crossfade de fin par défaut des [préférences](prise-en-main.md#préférences), et le suivant monte pendant le crossfade de début par défaut ; sans crossfade par défaut, la coupure est nette, quels que soient les crossfades du sonore. Son passage se termine sans incident, et le log note `interruption manuelle`.
 - Un événement coupé par le fil musical, par le secours ou par un feed ne revient pas avant sa prochaine diffusion, sauf si la diffusion redémarre entre-temps.
 - **Couper par un feed** : dans l'onglet **Feeds**, le clic droit sur un feed propose **Pré-écoute…** de son stream, et **Couper l'événement par ce feed**, ou, dans le fil musical, **Couper le fil musical par ce feed**. Le stream qui suit le feed passe aussitôt, jusqu'à la fin prévue de l'événement coupé, ou jusqu'au début de l'événement suivant ; s'il tombe, le fil musical prend le relais, sans retenter le feed. L'entrée est inactive sans stream actif qui suive le feed. La barre d'état l'annonce : `Coupure par le feed « Studio mobile » demandée.`
-- Chaque coupure est notée dans le journal, comme les autres interruptions : `interruption manuelle`, `de l'événement « Matinale » par le secours « Attente »`.
+- Chaque coupure est notée dans le log, comme les autres interruptions : `interruption manuelle`, `de l'événement « Matinale » par le secours « Attente »`.
 - Si le sonore annoncé n'est plus jouable, la diffusion en choisit un autre, et recalcule les sonores à venir.
 
 ### Depuis le prochain sonore
@@ -219,7 +219,7 @@ Sur l'onglet Antenne, le **clic droit sur le cadre du prochain sonore** propose 
 
 Chaque passage à l'antenne est noté dans l'**historique**, l'airplay : son début, sa fin, la durée diffusée, l'artiste et le titre **tels qu'ils étaient au moment du passage**, l'événement, la séquence et la banque, et s'il s'est déroulé sans incident. Un sonore coupé net par un événement, ou interrompu à la main, n'est pas un incident. L'onglet Antenne en montre les 10 derniers passages, sous les sonores à venir et celui à l'antenne, l'[onglet Airplay](prise-en-main.md#onglet-airplay) les dernières heures, réglables et exportables, et la fiche d'un sonore ses 50 derniers passages.
 
-La diffusion tient aussi un **journal** de ce qu'elle fait. L'onglet **Incidents** en montre les alertes et les incidents, du plus récent au plus ancien : horaire, niveau, nature, message, et le sonore, la banque et l'événement concernés. L'indexation, la maintenance et la purge de la base y notent aussi une fin en erreur, et un `plantage probable` quand leur lancement précédent n'est pas allé au bout : c'est à signaler à l'administrateur du poste.
+La diffusion tient aussi un **log** de ce qu'elle fait. L'onglet **Incidents** en montre les alertes et les incidents, du plus récent au plus ancien : horaire, niveau, nature, message, et le sonore, la banque et l'événement concernés. L'indexation, la maintenance et la purge de la base y notent aussi une fin en erreur, et un `plantage probable` quand leur lancement précédent n'est pas allé au bout : c'est à signaler à l'administrateur du poste.
 
 ![L'onglet Incidents : un fichier introuvable, un événement terminé plus tôt, un blanc](../captures/incidents.png)
 
@@ -249,7 +249,7 @@ La diffusion tient aussi un **journal** de ce qu'elle fait. L'onglet **Incidents
 | `analyse impossible` | alerte | La vérification du prochain sonore n'a pas pu être lancée ; il est joué quand même. |
 | `sortie inaccessible` | alerte | La page publique, la playlist ou le fichier de l'historique ne peut pas être écrit. |
 | `socket d'état indisponible` | alerte | L'onglet Antenne ne peut pas suivre la diffusion, qui continue sans lui. |
-| `fichier illisible` | alerte | Sur l'ordinateur de l'antenne, le service de diffusion n'a pas le droit de lire le fichier ; il n'est pas joué ([Ajouter un sonore](sonores.md#ajouter-un-sonore)). |
+| `fichier illisible` | alerte | Sur le poste d'antenne, le service de diffusion n'a pas le droit de lire le fichier ; il n'est pas joué ([Ajouter un sonore](sonores.md#ajouter-un-sonore)). |
 | `fichier introuvable` | incident | Le fichier a disparu ; il n'est pas joué. |
 | `lecture bloquée` | incident | La lecture d'un fichier n'a pas démarré au bout de 10 secondes ; le sonore suivant le remplace ([Enchaînements](#enchaînements)). |
 | `lecture interrompue` | incident | La lecture d'un fichier s'est arrêtée sur une erreur. |
@@ -261,4 +261,4 @@ La diffusion tient aussi un **journal** de ce qu'elle fait. L'onglet **Incidents
 
 Les plugins ajoutent les leurs, que décrivent leurs guides : `push failed`, un envoi à un partenaire qui échoue ([Push](../../../plugins/push/doc/push.md)) ; `stream failed`, un relais qui ne répond pas ([Diffusion en stream](../../../plugins/streaming/doc/stream.md)) ; `niveau ajusté`, un ajustement ramené sous le plafond ([Normalisation du niveau](../../../plugins/loudness_normalization/doc/normalisation.md)).
 
-L'historique et le journal ne sont jamais modifiés : la diffusion ne peut qu'y ajouter des lignes. Seule la purge quotidienne en efface ce qui dépasse la durée de péremption, 60 jours par défaut ([Préférences](prise-en-main.md#préférences), page **Base**).
+L'historique et le log ne sont jamais modifiés : la diffusion ne peut qu'y ajouter des lignes. Seule la purge quotidienne en efface ce qui dépasse la durée de péremption, 60 jours par défaut ([Préférences](prise-en-main.md#préférences), page **Base**).
