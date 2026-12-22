@@ -1855,6 +1855,11 @@ msgid "The password and its confirmation differ."
 msgstr "Le mot de passe et sa confirmation diffèrent."
 
 #: machincast/interface/api_tab.py
+#: machincast/interface/dialogs.py
+msgid "Cancel the creation"
+msgstr "Annuler la création"
+
+#: machincast/interface/api_tab.py
 msgid ""
 "Give this token to the tool that uses the API, in the header "
 "“Authorization: Bearer …”. It is shown only this once: MachinCast keeps "
@@ -1863,6 +1868,10 @@ msgstr ""
 "Donnez ce jeton à l'outil qui utilise l'API, dans l'en-tête « "
 "Authorization: Bearer … ». Il n'est montré que cette fois : MachinCast n'en "
 "garde que l'empreinte."
+
+#: machincast/interface/api_tab.py
+msgid "Cancel the new key"
+msgstr "Annuler la nouvelle clé"
 
 #: machincast/interface/api_tab.py
 #, python-brace-format
@@ -1875,6 +1884,10 @@ msgstr[1] "{count} sessions terminées."
 #, python-brace-format
 msgid "{name} enabled again."
 msgstr "{name} réactivé."
+
+#: machincast/interface/api_tab.py
+msgid "Cancel the new password"
+msgstr "Annuler le nouveau mot de passe"
 
 #: machincast/interface/api_tab.py
 #, python-brace-format
@@ -2997,6 +3010,10 @@ msgid "full check impossible: {error}"
 msgstr "vérification complète impossible : {error}"
 
 #: machincast/interface/choice.py
+msgid "Cancel the addition"
+msgstr "Annuler l'ajout"
+
+#: machincast/interface/choice.py
 #, python-brace-format
 msgid ""
 "Choose among the {plural} already in the database (Ctrl or Shift to take "
@@ -3898,8 +3915,8 @@ msgid "Open the folder"
 msgstr "Ouvrir le dossier"
 
 #: machincast/interface/dialogs.py
-msgid "Cancel"
-msgstr "Annuler"
+msgid "Cancel the removal"
+msgstr "Annuler le retrait"
 
 #: machincast/interface/dialogs.py
 msgid "close the card"
@@ -3957,6 +3974,10 @@ msgstr "Nouvel événement"
 #: machincast/interface/dialogs.py
 msgid "Create"
 msgstr "Créer"
+
+#: machincast/interface/dialogs.py
+msgid "Cancel the deletion"
+msgstr "Annuler la suppression"
 
 #: machincast/interface/dialogs.py
 msgid "Intranet server"
@@ -4025,6 +4046,10 @@ msgid "Launch the maintenance"
 msgstr "Lancer la maintenance"
 
 #: machincast/interface/dialogs.py
+msgid "Cancel the maintenance"
+msgstr "Annuler la maintenance"
+
+#: machincast/interface/dialogs.py
 msgid "Location of the database backup"
 msgstr "Emplacement de la sauvegarde de la base"
 
@@ -4047,6 +4072,11 @@ msgstr "L'indexation est en cours : « {title} »."
 #, python-brace-format
 msgid "{text} Refresh the card?"
 msgstr "{text} Rafraîchir la fiche ?"
+
+#: machincast/interface/dialogs.py
+#, python-brace-format
+msgid "Cancel: {action}"
+msgstr "Annuler : {action}"
 
 #: machincast/interface/dialogs.py
 #, python-brace-format
@@ -4088,11 +4118,6 @@ msgstr ""
 "### MachinCast {version}, publiée le {date}\n"
 "\n"
 "{text}"
-
-#: machincast/interface/dialogs.py
-#, python-brace-format
-msgid "Cancel: {action}"
-msgstr "Annuler : {action}"
 
 #: machincast/interface/dialogs.py
 #, python-brace-format
@@ -6324,6 +6349,15 @@ msgstr "À la seconde"
 msgid ""
 "Addresses to give to the other computers, for the intranet and its API:"
 msgstr "Adresses à donner aux autres postes, pour l'intranet et son API :"
+
+#: machincast/interface/preferences.py
+#: machincast/interface/ui/bank_card.ui
+#: machincast/interface/ui/event_card.ui
+#: machincast/interface/ui/feed_card.ui
+#: machincast/interface/ui/sequence_card.ui
+#: machincast/interface/ui/sound_card.ui
+msgid "Cancel the changes"
+msgstr "Annuler les modifications"
 
 #: machincast/interface/preferences.py
 msgid "Backup directory"
@@ -9614,6 +9648,10 @@ msgid "Machin prepare"
 msgstr "Machin prepare"
 
 #: machincast/prepare/wizard.py
+msgid "Cancel the preparation"
+msgstr "Annuler la préparation"
+
+#: machincast/prepare/wizard.py
 msgid "Directory of the sounds"
 msgstr "Répertoire des sonores"
 
@@ -10768,14 +10806,6 @@ msgid ""
 msgstr ""
 "Ouvre une copie de l'élément dans une nouvelle fiche ; rien n'est "
 "enregistré avant « Enregistrer »."
-
-#: machincast/interface/ui/bank_card.ui
-#: machincast/interface/ui/event_card.ui
-#: machincast/interface/ui/feed_card.ui
-#: machincast/interface/ui/sequence_card.ui
-#: machincast/interface/ui/sound_card.ui
-msgid "Cancel the changes"
-msgstr "Annuler les modifications"
 
 #: machincast/interface/ui/default_screen.ui
 msgid "What the public outputs show of the current sound"

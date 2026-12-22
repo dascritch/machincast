@@ -50,6 +50,10 @@ Fonctionnalité: Couper l'antenne vers un feed, en imprévu
 		Et elle propose de tenir l'antenne « Jusqu'à la prochaine émission, « Journal », à 13:00 »
 		Et elle ne demande pas de nom interne
 
+	Scénario: Le bouton qui ferme la fenêtre sans couper dit ce qu'il annule
+		Quand la fenêtre de l'imprévu vers un feed s'ouvre
+		Alors le bouton qui l'abandonne dit « Annuler l'imprévu »
+
 	Scénario: Jusqu'à la prochaine émission, l'imprévu prend aussitôt l'antenne, jusqu'à son début, sous son titre public
 		Quand la fenêtre de l'imprévu vers un feed s'ouvre
 		Et je choisis le feed « Studio mobile »

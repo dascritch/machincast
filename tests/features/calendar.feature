@@ -146,7 +146,7 @@ Fonctionnalité: Calendrier de la grille
 
 	Scénario: Un clic sur une heure libre de la nuit propose un événement au lendemain du jour de sa colonne
 		Étant donné un jour du calendrier commence à 4 h
-		Et que je répondrai « Annuler » à la question de création
+		Et que je répondrai « Annuler la création » à la question de création
 		Quand la fenêtre de l'interface s'ouvre
 		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
 		Et je clique dans la colonne du calendrier « mercredi 21 » à 02:30
@@ -524,7 +524,7 @@ Fonctionnalité: Calendrier de la grille
 		Et le zoom du calendrier est sur « vue 24h »
 
 	Scénario: Au zoom, un clic désigne toujours l'heure sous la souris
-		Étant donné que je répondrai « Annuler » à la question de création
+		Étant donné que je répondrai « Annuler la création » à la question de création
 		Quand la fenêtre de l'interface s'ouvre
 		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
 		Et je choisis le zoom « vue 4h » du calendrier
@@ -854,7 +854,7 @@ Fonctionnalité: Calendrier de la grille
 		Et la base a toujours 11 événements
 
 	Scénario: Refuser la création ne crée rien
-		Étant donné que je répondrai « Annuler » à la question de création
+		Étant donné que je répondrai « Annuler la création » à la question de création
 		Quand la fenêtre de l'interface s'ouvre
 		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
 		Et je clique dans le calendrier le samedi 24 à 20:10
@@ -869,7 +869,7 @@ Fonctionnalité: Calendrier de la grille
 		Et l'onglet ouvert est « Calendrier »
 
 	Scénario: L'heure en cours est libre jusqu'à sa fin
-		Étant donné que je répondrai « Annuler » à la question de création
+		Étant donné que je répondrai « Annuler la création » à la question de création
 		Quand la fenêtre de l'interface s'ouvre
 		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
 		Et je clique dans le calendrier le mardi 20 à 16:55

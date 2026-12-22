@@ -94,13 +94,16 @@ class ApiUserDialog(QDialog):
 		hint = self.ui.name.fontMetrics().horizontalAdvance(self.ui.name.placeholderText())
 		self.ui.name.setMinimumWidth(hint + PLACEHOLDER_MARGIN)
 		self.existing = name is not None
+		cancel = _("Cancel the creation")
 		if name is not None:
+			cancel = _("Cancel the new password")
 			self.setWindowTitle(_("Password of {name}").format(name=name))
 			self.ui.name.setText(name)
 			self.ui.name.setReadOnly(True)
 			self.ui.role.setVisible(False)
 			self.ui.role_label.setVisible(False)
 		self.ui.refusal.setVisible(False)
+		self.ui.buttons.button(QDialogButtonBox.StandardButton.Cancel).setText(cancel)
 		ok = self.ui.buttons.button(QDialogButtonBox.StandardButton.Ok)
 		ok.clicked.connect(self._check)
 		self.ui.buttons.rejected.connect(self.reject)
@@ -149,7 +152,7 @@ def grouped(secret: str) -> str:
 
 def show_authenticator(parent: QWidget, name: str, secret: str, uri: str) -> bool:
 	"""La nouvelle clé de l'application d'authentification du compte, montrée une seule fois, et son adresse
-	otpauth:// : « Enregistrer » la garde, « Annuler » garde l'ancienne, s'il y en a une."""
+	otpauth:// : « Enregistrer » la garde, « Annuler la nouvelle clé » garde l'ancienne, s'il y en a une."""
 	window = QMessageBox(parent)
 	window.setIcon(QMessageBox.Icon.Information)
 	window.setWindowTitle(_("Authentication app of {name}").format(name=name))
@@ -162,6 +165,7 @@ def show_authenticator(parent: QWidget, name: str, secret: str, uri: str) -> boo
 	window.setInformativeText(f"{grouped(secret)}\n\n{uri}")
 	window.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
 	window.setStandardButtons(QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Cancel)
+	window.button(QMessageBox.StandardButton.Cancel).setText(_("Cancel the new key"))
 	return window.exec() == QMessageBox.StandardButton.Save
 
 

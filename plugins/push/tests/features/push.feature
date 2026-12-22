@@ -715,6 +715,18 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			| add_document       | ➕ Ajouter un document…  |
 			| remove_document    | ➖ Retirer le document   |
 
+	Plan du scénario: Abandonner la saisie d'un nom ne crée rien, et le bouton dit ce qu'il annule
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la publication « site »
+		Et j'appuie sur « <bouton> », puis j'abandonne la saisie par « <abandon> »
+		Alors la fenêtre n'a que la publication « site », et son document « onair.xml »
+
+		Exemples:
+			| bouton                   | abandon             |
+			| ➕ Nouvelle destination… | Annuler la création |
+			| ➕ Nouvelle publication… | Annuler la création |
+			| ➕ Ajouter un document…  | Annuler l'ajout     |
+
 	Scénario: Supprimer une destination demande confirmation, et dit les publications qui lui envoient
 		Étant donné la destination « site », en HTTP, à l'adresse « /site/{filename} »
 		Et la destination « dab », en HTTP, à l'adresse « /dab/{filename} »

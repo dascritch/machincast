@@ -2,6 +2,9 @@
 
 Chaque question est une fonction de ce module, appelée par son nom (dialogs.confirm_closing(…)) : les scénarios
 la remplacent par la réponse attendue, et aucune fenêtre modale n'attend un clic pendant les tests.
+
+Un bouton « Annuler » dit toujours ce qu'il annule (https://github.com/dascritch/machincast/issues/822,
+https://github.com/dascritch/machincast/issues/983) : « Annuler la suppression », jamais « Annuler » seul.
 """
 
 import dataclasses
@@ -21,6 +24,7 @@ from PySide6.QtWidgets import (
 	QDialog,
 	QDialogButtonBox,
 	QFileDialog,
+	QInputDialog,
 	QLabel,
 	QMessageBox,
 	QVBoxLayout,
@@ -53,7 +57,7 @@ class Removal(StrEnum):
 
 	REMOVE = _("{remove} Remove anyway").format(remove=intents.REMOVE)
 	OPEN_FOLDER = _("Open the folder")
-	CANCEL = _("Cancel")
+	CANCEL = _("Cancel the removal")
 
 
 CHOOSE_LOCATION = _("Choose the location…")
@@ -141,10 +145,36 @@ def confirm_creation(parent: QWidget, text: str) -> bool:
 	question.setWindowTitle(_("New event"))
 	question.setText(text)
 	create = question.addButton(_("Create"), QMessageBox.ButtonRole.AcceptRole)
-	question.addButton(_("Cancel"), QMessageBox.ButtonRole.RejectRole)
+	question.addButton(_("Cancel the creation"), QMessageBox.ButtonRole.RejectRole)
 	question.setDefaultButton(create)
 	question.exec()
 	return question.clickedButton() is create
+
+
+def ask_text(
+	parent: QWidget, title: str, question: str, cancel: str, proposed: str = "", choices: Sequence[str] = ()
+) -> str | None:
+	"""Un texte tapé, ou l'un des choix s'il y en a (https://github.com/dascritch/machincast/issues/983) : Entrée le
+	donne, Échap abandonne, comme le bouton « cancel », qui dit ce qu'il annule ; None pour une saisie abandonnée."""
+	window = QInputDialog(parent)
+	window.setWindowTitle(title)
+	window.setLabelText(question)
+	if choices:
+		window.setComboBoxItems(list(choices))
+	window.setTextValue(proposed)
+	window.setCancelButtonText(cancel)
+	if window.exec() != QDialog.DialogCode.Accepted:
+		return None
+	return window.textValue()
+
+
+def _choice_buttons(window: QDialog, title: str) -> QDialogButtonBox:
+	"""« OK » et « Annuler : titre », au pied d'un choix."""
+	buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+	buttons.button(QDialogButtonBox.StandardButton.Cancel).setText(_("Cancel: {action}").format(action=title))
+	buttons.accepted.connect(window.accept)
+	buttons.rejected.connect(window.reject)
+	return buttons
 
 
 def choose_day(parent: QWidget, title: str, text: str, minimum: date) -> date | None:
@@ -160,10 +190,7 @@ def choose_day(parent: QWidget, title: str, text: str, minimum: date) -> date | 
 	calendar.setSelectedDate(departure)
 	calendar.setGridVisible(True)
 	arrangement.addWidget(calendar)
-	buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-	buttons.accepted.connect(window.accept)
-	buttons.rejected.connect(window.reject)
-	arrangement.addWidget(buttons)
+	arrangement.addWidget(_choice_buttons(window, title))
 	calendar.setFocus()
 	if window.exec() != QDialog.DialogCode.Accepted:
 		return None
@@ -194,10 +221,7 @@ def choose_moment(
 	field.setMinimumDateTime(_qt_moment(minimum))
 	field.setDateTime(_qt_moment(proposed))
 	arrangement.addWidget(field)
-	buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-	buttons.accepted.connect(window.accept)
-	buttons.rejected.connect(window.reject)
-	arrangement.addWidget(buttons)
+	arrangement.addWidget(_choice_buttons(window, title))
 	field.setFocus()
 	if window.exec() != QDialog.DialogCode.Accepted:
 		return None
@@ -216,7 +240,7 @@ def confirm_deletion(parent: QWidget, title: str, text: str) -> bool:
 	question.setWindowTitle(title)
 	question.setText(text)
 	delete = question.addButton(label(intents.DELETE, _("Delete")), QMessageBox.ButtonRole.DestructiveRole)
-	cancel = question.addButton(_("Cancel"), QMessageBox.ButtonRole.RejectRole)
+	cancel = question.addButton(_("Cancel the deletion"), QMessageBox.ButtonRole.RejectRole)
 	question.setDefaultButton(cancel)
 	question.exec()
 	return question.clickedButton() is delete
@@ -276,7 +300,7 @@ def confirm_maintenance(parent: QWidget, backups: Path) -> Path | None:
 		question.setInformativeText(_("A backup of the database will be saved at {backups}.").format(backups=backups))
 		launch = question.addButton(_("Launch the maintenance"), QMessageBox.ButtonRole.AcceptRole)
 		choose = question.addButton(CHOOSE_LOCATION, QMessageBox.ButtonRole.ActionRole)
-		cancel = question.addButton(_("Cancel"), QMessageBox.ButtonRole.RejectRole)
+		cancel = question.addButton(_("Cancel the maintenance"), QMessageBox.ButtonRole.RejectRole)
 		question.setDefaultButton(cancel)
 		question.exec()
 		if question.clickedButton() is launch:

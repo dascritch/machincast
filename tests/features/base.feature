@@ -87,6 +87,12 @@ Fonctionnalité: Socle de test
 
 		Alors aucun fichier de src/ ne crée de QPainter hors d'un bloc with
 
+	Scénario: Un bouton « Annuler » dit toujours ce qu'il annule
+		https://github.com/dascritch/machincast/issues/822, https://github.com/dascritch/machincast/issues/983 : « Annuler
+		la suppression », jamais « Annuler » seul ; les saisies passent par dialogs.ask_text, qui demande ce mot.
+
+		Alors aucun fichier de src/ ni des plugins n'a de bouton « Annuler » seul
+
 	Scénario: Les messages d'un exécutable vont sur la sortie qui convient, précédés de leur horodatage
 		https://github.com/dascritch/machincast/issues/253 : « [horodatage] » est l'heure du message, en ISO 8601, à la
 		seconde, avec le décalage horaire du poste, par exemple « 2026-10-23T07:55:19+02:00 ».

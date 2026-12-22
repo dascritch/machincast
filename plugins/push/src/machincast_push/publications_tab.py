@@ -33,7 +33,6 @@ from PySide6.QtWidgets import (
 	QComboBox,
 	QFormLayout,
 	QHBoxLayout,
-	QInputDialog,
 	QLabel,
 	QLineEdit,
 	QListWidget,
@@ -302,10 +301,13 @@ class PublicationsTab(QWidget):
 		return item.text()
 
 	def _ask_name(self) -> None:
-		name, accepted = QInputDialog.getText(
-			self, t("New publication"), t("Name of the publication (letters, digits, _ and -):")
+		name = dialogs.ask_text(
+			self,
+			t("New publication"),
+			t("Name of the publication (letters, digits, _ and -):"),
+			t("Cancel the creation"),
 		)
-		if accepted:
+		if name is not None:
 			self.create_publication(name.strip())
 
 	def create_publication(self, name: str) -> None:
@@ -438,17 +440,16 @@ class PublicationsTab(QWidget):
 		labels = [t(EMPTY)]
 		for found in examples.EXAMPLES:
 			labels.append(t(found.label))
-		label, accepted = QInputDialog.getItem(self, t("New document"), t("Start from:"), labels, 0, False)
-		if not accepted:
+		title, cancel = t("New document"), t("Cancel the addition")
+		label = dialogs.ask_text(self, title, t("Start from:"), cancel, labels[0], labels)
+		if label is None:
 			return
 		chosen = examples.example(label)
 		proposed = ""
 		if chosen is not None:
 			proposed = chosen.document.filename
-		name, accepted = QInputDialog.getText(
-			self, t("New document"), t("File name of the document:"), QLineEdit.EchoMode.Normal, proposed
-		)
-		if not accepted:
+		name = dialogs.ask_text(self, title, t("File name of the document:"), cancel, proposed)
+		if name is None:
 			return
 		if chosen is None:
 			self.add_document(name.strip())

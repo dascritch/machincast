@@ -26,7 +26,6 @@ from PySide6.QtWidgets import (
 	QFileDialog,
 	QFormLayout,
 	QHBoxLayout,
-	QInputDialog,
 	QLabel,
 	QLineEdit,
 	QListWidget,
@@ -318,10 +317,13 @@ class DestinationsTab(QWidget):
 		return str(item.data(Qt.ItemDataRole.UserRole))
 
 	def _ask_name(self) -> None:
-		label, accepted = QInputDialog.getText(
-			self, t("New destination"), t("Name of the destination, to find it again, for instance “site web”:")
+		label = dialogs.ask_text(
+			self,
+			t("New destination"),
+			t("Name of the destination, to find it again, for instance “site web”:"),
+			t("Cancel the creation"),
 		)
-		if accepted:
+		if label is not None:
 			self.create_destination(label.strip())
 
 	def create_destination(self, label: str) -> None:

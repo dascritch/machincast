@@ -383,14 +383,14 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Et j'y saisis le maximum 3
 		Alors elle montre : granularité « Au dixième de seconde », maximum « 3,0 s », début par défaut « 3,0 s », fin par défaut « 3,0 s »
 
-	Plan du scénario: La fenêtre des préférences, modale, donne ses réglages sur « OK », et rien sur « Annuler »
+	Plan du scénario: La fenêtre des préférences, modale, donne ses réglages sur « OK », et rien sur « Annuler les modifications »
 		Quand je réponds « <bouton> » à la fenêtre des préférences ouverte sur : granularité « second », maximum 8 s, début par défaut 2 s, fin par défaut aucune
 		Alors les réglages donnés sont <donnes>
 
 		Exemples:
-			| bouton  | donnes                                                                               |
-			| OK      | granularité « second », maximum 8 s, début par défaut 2 s, fin par défaut aucune |
-			| Annuler | aucun                                                                                |
+			| bouton                    | donnes                                                                           |
+			| OK                        | granularité « second », maximum 8 s, début par défaut 2 s, fin par défaut aucune |
+			| Annuler les modifications | aucun                                                                            |
 
 	Scénario: La page « Interface » montre le voyant « Saturation », et donne ce qui est coché
 		Quand la fenêtre des préférences s'ouvre sur le voyant « Saturation » affiché

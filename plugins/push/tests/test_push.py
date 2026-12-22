@@ -48,6 +48,7 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from receiver import Receiver
 from tests.database_fixtures import configuration_test, sample_database_parameters
+from tests.modals import click_modal
 
 from conftest import PLUGIN
 from machincast import plugins
@@ -1281,6 +1282,20 @@ def form_hidden(context: Context, title: str, text: str) -> None:
 def form_shown(context: Context, title: str) -> None:
 	tab = _tab(context, title)
 	assert (tab.editor.isHidden(), tab.empty_hint.isHidden(), tab.delete_button.isEnabled()) == (False, True, True)
+
+
+@when(parsers.parse("j'appuie sur « {button} », puis j'abandonne la saisie par « {text} »"))
+def abandons(context: Context, button: str, text: str) -> None:
+	click_modal(text)
+	clicks(context, button)
+
+
+@then(parsers.parse("la fenêtre n'a que la publication « {name} », et son document « {filename} »"))
+def nothing_else(context: Context, name: str, filename: str) -> None:
+	tabs = window(context)
+	assert _texts(tabs.destinations.destination_list) == []
+	assert _texts(tabs.publications.publication_list) == [name]
+	assert _texts(tabs.publications.document_list) == [filename]
 
 
 # ─── Suppression ───

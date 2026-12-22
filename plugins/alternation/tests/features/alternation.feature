@@ -246,7 +246,7 @@ Fonctionnalité: Les émissions en alternance : un événement méta joue, selon
 
 	Scénario: Abandonner la création ne change rien
 		Quand j'ouvre la section des émissions en alternance de « Mercredi soir », le « 2026-11-23 10:00 »
-		Et j'abandonne la création d'une émission sur ce créneau partagé
+		Et j'abandonne la création d'une émission sur ce créneau partagé, par « Annuler la création »
 		Alors elle propose les émissions « Les ahuris », « Matinale », « Sonia », « Zôtre », dont aucune n'est cochée
 		Et la section ne signale aucun changement
 

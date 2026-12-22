@@ -49,45 +49,45 @@ Fonctionnalité: Fenêtres de dialogue des fiches
 	Plan du scénario: L'avertissement de réintégration d'un sonore retiré propose trois réponses
 		Quand l'avertissement de réintégration « Café à minuit reviendra » s'ouvre, et que j'y <geste>
 		Alors la question a dit « Café à minuit reviendra »
-		Et la question a proposé « ➖ Retirer quand même », « Ouvrir le dossier », « Annuler »
+		Et la question a proposé « ➖ Retirer quand même », « Ouvrir le dossier », « Annuler le retrait »
 		Et la réponse est « <reponse> »
 
 		Exemples:
 			| geste                                | reponse               |
 			| clique sur « ➖ Retirer quand même » | ➖ Retirer quand même |
 			| clique sur « Ouvrir le dossier »     | Ouvrir le dossier     |
-			| clique sur « Annuler »               | Annuler               |
-			| tape Échap                           | Annuler               |
-			| tape Entrée                          | Annuler               |
+			| clique sur « Annuler le retrait »    | Annuler le retrait    |
+			| tape Échap                           | Annuler le retrait    |
+			| tape Entrée                          | Annuler le retrait    |
 
 	Plan du scénario: La confirmation d'une suppression ne supprime que sur « ❌ Supprimer »
 		# https://github.com/dascritch/machincast/issues/33
 		Quand la question de suppression « Supprimer le sonore » s'ouvre, et que j'y <geste>
 		Alors la question a dit « Supprimer le sonore « Spot » ? »
-		Et la question a proposé « ❌ Supprimer », « Annuler »
+		Et la question a proposé « ❌ Supprimer », « Annuler la suppression »
 		Et la réponse est « <reponse> »
 
 		Exemples:
-			| geste                       | reponse |
-			| clique sur « ❌ Supprimer » | True    |
-			| clique sur « Annuler »      | False   |
-			| tape Échap                  | False   |
-			| tape Entrée                 | False   |
+			| geste                                  | reponse |
+			| clique sur « ❌ Supprimer »            | True    |
+			| clique sur « Annuler la suppression » | False   |
+			| tape Échap                             | False   |
+			| tape Entrée                            | False   |
 
 	Plan du scénario: La maintenance de la base demande confirmation, en donnant l'emplacement de la sauvegarde
 		# https://github.com/dascritch/machincast/issues/127
 		Quand la confirmation de la maintenance, sauvegardes dans « /srv/radio/sauvegardes », s'ouvre, et que j'y <geste>
 		Alors la question a dit « Êtes-vous sûr de vouloir lancer cette opération ? »
 		Et la question a précisé « Une sauvegarde de la base sera enregistrée à l'emplacement /srv/radio/sauvegardes. »
-		Et la question a proposé « Lancer la maintenance », « Choisir l'emplacement… », « Annuler »
+		Et la question a proposé « Lancer la maintenance », « Choisir l'emplacement… », « Annuler la maintenance »
 		Et la réponse est « <reponse> »
 
 		Exemples:
-			| geste                                | reponse                |
-			| clique sur « Lancer la maintenance » | /srv/radio/sauvegardes |
-			| clique sur « Annuler »               | None                   |
-			| tape Échap                           | None                   |
-			| tape Entrée                          | None                   |
+			| geste                                 | reponse                |
+			| clique sur « Lancer la maintenance »  | /srv/radio/sauvegardes |
+			| clique sur « Annuler la maintenance » | None                   |
+			| tape Échap                            | None                   |
+			| tape Entrée                           | None                   |
 
 	Plan du scénario: L'emplacement de la sauvegarde se choisit depuis la confirmation de la maintenance
 		Quand la confirmation de la maintenance, sauvegardes dans « /srv/radio/sauvegardes », s'ouvre, que j'y choisis l'emplacement, que le sélecteur de répertoires donne « <selecteur> », puis que j'y clique sur « <bouton> »
@@ -96,10 +96,10 @@ Fonctionnalité: Fenêtres de dialogue des fiches
 		Et la réponse est « <reponse> »
 
 		Exemples:
-			| selecteur              | bouton                | emplacement            | reponse                |
-			| /media/cle/sauvegardes | Lancer la maintenance | /media/cle/sauvegardes | /media/cle/sauvegardes |
-			|                        | Lancer la maintenance | /srv/radio/sauvegardes | /srv/radio/sauvegardes |
-			| /media/cle/sauvegardes | Annuler               | /media/cle/sauvegardes | None                   |
+			| selecteur              | bouton                 | emplacement            | reponse                |
+			| /media/cle/sauvegardes | Lancer la maintenance  | /media/cle/sauvegardes | /media/cle/sauvegardes |
+			|                        | Lancer la maintenance  | /srv/radio/sauvegardes | /srv/radio/sauvegardes |
+			| /media/cle/sauvegardes | Annuler la maintenance | /media/cle/sauvegardes | None                   |
 
 	Plan du scénario: La confirmation d'une action sur une sélection ne la fait que sur son bouton, ou Entrée
 		# https://github.com/dascritch/machincast/issues/114
@@ -139,20 +139,21 @@ Fonctionnalité: Fenêtres de dialogue des fiches
 		# https://github.com/dascritch/machincast/issues/36 : rien n'est enregistré avant la fiche, Entrée crée.
 		Quand la question de création s'ouvre, et que j'y <geste>
 		Alors la question a dit « Créer un événement le dimanche 25 octobre 2026 de 13:00 à 14:00 ? »
-		Et la question a proposé « Créer », « Annuler »
+		Et la question a proposé « Créer », « Annuler la création »
 		Et la réponse est « <reponse> »
 
 		Exemples:
-			| geste                  | reponse |
-			| clique sur « Créer »   | True    |
-			| clique sur « Annuler » | False   |
-			| tape Échap             | False   |
-			| tape Entrée            | True    |
+			| geste                              | reponse |
+			| clique sur « Créer »               | True    |
+			| clique sur « Annuler la création » | False   |
+			| tape Échap                         | False   |
+			| tape Entrée                        | True    |
 
 	Plan du scénario: Le choix d'un moment propose le début de la session ; Entrée donne le moment choisi, Échap aucun
 		# https://github.com/dascritch/machincast/issues/631 : pas avant le minimum, maintenant.
 		Quand le choix d'un moment proposant le « 2026-10-22 07:00 », à partir du « 2026-10-20 16:40 », s'ouvre, et que j'y <geste>
 		Alors le choix d'un moment a dit « Décaler la session de « Matinale » du jeudi 22 octobre à 07:00 au : »
+		Et le bouton qui l'abandonne dit « Annuler : Décaler une session »
 		Et la réponse est « <reponse> »
 
 		Exemples:
@@ -189,13 +190,13 @@ Fonctionnalité: Fenêtres de dialogue des fiches
 		Et les <genre> choisis sont <choisis>
 
 		Exemples:
-			| genre     | remarque                   | bouton    | explication                                                                                                  | choisis                      |
-			| sonores   |                            | ➕ Ajouter | Choisir parmi les sonores déjà en base (Ctrl ou Maj pour en prendre plusieurs).                              | « Café à minuit », « Spot »  |
-			| sonores   |                            | Annuler   | Choisir parmi les sonores déjà en base (Ctrl ou Maj pour en prendre plusieurs).                              | aucun                        |
-			| banques   | Une banque peut revenir.   | ➕ Ajouter | Choisir parmi les banques déjà en base (Ctrl ou Maj pour en prendre plusieurs). Une banque peut revenir.     | « Habillage », « Publicité » |
-			| banques   | Une banque peut revenir.   | Annuler   | Choisir parmi les banques déjà en base (Ctrl ou Maj pour en prendre plusieurs). Une banque peut revenir.     | aucun                        |
-			| séquences | Une séquence peut revenir. | ➕ Ajouter | Choisir parmi les séquences déjà en base (Ctrl ou Maj pour en prendre plusieurs). Une séquence peut revenir. | « Passage pub »              |
-			| feeds     | Un élément peut revenir.   | ➕ Ajouter | Choisir parmi les feeds déjà en base (Ctrl ou Maj pour en prendre plusieurs). Un élément peut revenir.       | « Relais »                   |
+			| genre     | remarque                   | bouton          | explication                                                                                                  | choisis                      |
+			| sonores   |                            | ➕ Ajouter       | Choisir parmi les sonores déjà en base (Ctrl ou Maj pour en prendre plusieurs).                              | « Café à minuit », « Spot »  |
+			| sonores   |                            | Annuler l'ajout | Choisir parmi les sonores déjà en base (Ctrl ou Maj pour en prendre plusieurs).                              | aucun                        |
+			| banques   | Une banque peut revenir.   | ➕ Ajouter       | Choisir parmi les banques déjà en base (Ctrl ou Maj pour en prendre plusieurs). Une banque peut revenir.     | « Habillage », « Publicité » |
+			| banques   | Une banque peut revenir.   | Annuler l'ajout | Choisir parmi les banques déjà en base (Ctrl ou Maj pour en prendre plusieurs). Une banque peut revenir.     | aucun                        |
+			| séquences | Une séquence peut revenir. | ➕ Ajouter       | Choisir parmi les séquences déjà en base (Ctrl ou Maj pour en prendre plusieurs). Une séquence peut revenir. | « Passage pub »              |
+			| feeds     | Un élément peut revenir.   | ➕ Ajouter       | Choisir parmi les feeds déjà en base (Ctrl ou Maj pour en prendre plusieurs). Un élément peut revenir.       | « Relais »                   |
 
 	Scénario: Le choix des banques peut ne proposer que certaines d'entre elles
 		# https://github.com/dascritch/machincast/issues/114
@@ -208,6 +209,22 @@ Fonctionnalité: Fenêtres de dialogue des fiches
 		Quand le choix des banques s'ouvre, parmi « Publicité », « Nuit », et que j'y sélectionne tout, puis clique sur « ➕ Ajouter »
 		Alors les banques choisies sont « Nuit », « Publicité »
 
+	Plan du scénario: Une saisie donne le texte tapé, ou rien si elle est abandonnée
+		# https://github.com/dascritch/machincast/issues/983 : la saisie des plugins, dont le bouton dit ce qu'il annule.
+		Quand la saisie « Nouvelle destination », abandonnée par « Annuler la création », propose « site », et que j'y <geste>
+		Alors la saisie a dit « Nom de la destination : »
+		Et la réponse est « <reponse> »
+
+		Exemples:
+			| geste                              | reponse |
+			| tape Entrée                        | site    |
+			| tape Échap                         | None    |
+			| clique sur « Annuler la création » | None    |
+
+	Scénario: Une saisie peut proposer une liste
+		Quand la saisie d'un choix parmi « Document vide », « Antenne, en XML » propose « Antenne, en XML », et que j'y tape Entrée
+		Alors la réponse est « Antenne, en XML »
+
 	Scénario: Ouvrir un dossier le montre dans le navigateur de fichiers du poste
 		Quand j'ouvre le dossier « /srv/jingles/hiver »
 		Alors le poste a ouvert l'adresse « file:///srv/jingles/hiver »
@@ -216,6 +233,7 @@ Fonctionnalité: Fenêtres de dialogue des fiches
 		# https://github.com/dascritch/machincast/issues/273
 		Quand le choix d'un jour à partir du « 2026-10-22 » s'ouvre, et que j'y <geste>
 		Alors le choix d'un jour a dit « Sauter les sessions de « Matinale » à partir du jeudi 22 octobre, jusqu'au : »
+		Et le bouton qui l'abandonne dit « Annuler : Sauter des sessions »
 		Et la réponse est « <reponse> »
 
 		Exemples:

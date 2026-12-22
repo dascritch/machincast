@@ -53,7 +53,7 @@ Toutes les fiches, d'un événement, d'une séquence, d'une banque, d'un sonore 
 - **Un onglet par élément** : une fiche déjà ouverte revient au premier plan.
 - **Enregistrer** écrit toutes les modifications à la fois ; pendant ce temps, la fiche est grisée. Réussi, il **ferme l'onglet** de la fiche, sans autre annonce : la fiche se rouvre depuis sa liste. Refusé, la fiche se dégrise, reste ouverte, et dit pourquoi. **Annuler les modifications** remet la fiche telle qu'elle est en base. Les deux boutons ne servent que quand la fiche est modifiée.
 - **Refus** : un nom interne vide, ou déjà pris par un élément du même type, n'est pas enregistré ; la fiche dit pourquoi, et garde ses modifications. De même si la base ne répond pas : « Enregistrement impossible : … ».
-- **Erreurs en évidence** : l'erreur s'affiche **en haut de la fiche**, encadrée d'un liseré rouge, et chaque champ en cause est précédé de ⚠️ : le nom interne pour un nom vide ou déjà pris, le début et la fin pour une fin qui ne suit pas le début, la priorité, le début et la fin pour un chevauchement. Elle reste jusqu'au prochain **Enregistrer**, à **Annuler**, ou à la relecture de la fiche. Une suppression ou une restauration impossible s'y affiche de même. Le bas de la fiche ne garde que ce qui informe : fichiers ignorés d'un dépôt, élément supprimé.
+- **Erreurs en évidence** : l'erreur s'affiche **en haut de la fiche**, encadrée d'un liseré rouge, et chaque champ en cause est précédé de ⚠️ : le nom interne pour un nom vide ou déjà pris, le début et la fin pour une fin qui ne suit pas le début, la priorité, le début et la fin pour un chevauchement. Elle reste jusqu'au prochain **Enregistrer**, à **Annuler les modifications**, ou à la relecture de la fiche. Une suppression ou une restauration impossible s'y affiche de même. Le bas de la fiche ne garde que ce qui informe : fichiers ignorés d'un dépôt, élément supprimé.
 
 ![La fiche de l'émission « Matinale » refusée : « Le nom interne est obligatoire. » en haut, sur un liseré rouge, et ⚠️ devant « Nom interne »](../captures/fiche-erreur.png)
 
@@ -89,7 +89,7 @@ L'original n'est jamais modifié.
 
 ## Supprimer un élément
 
-Chaque fiche a un bouton **❌ Supprimer…**. Il demande toujours confirmation : **❌ Supprimer**, ou **Annuler** (<kbd>Entrée</kbd> et <kbd>Échap</kbd> annulent). La question dit où l'élément figure, et ce qui n'aurait plus rien après son retrait.
+Chaque fiche a un bouton **❌ Supprimer…**. Il demande toujours confirmation : **❌ Supprimer**, ou **Annuler la suppression** (<kbd>Entrée</kbd> et <kbd>Échap</kbd> annulent). La question dit où l'élément figure, et ce qui n'aurait plus rien après son retrait.
 
 **Seule l'entrée en base change.** Les fichiers sonores et les répertoires des banques restent à leur place, intacts. L'historique de diffusion garde ses passages.
 

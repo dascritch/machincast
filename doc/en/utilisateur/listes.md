@@ -53,7 +53,7 @@ All the cards, of an event, a sequence, a bank, a sound or a feed, behave the sa
 - **One tab per element**: a card already open comes back to the front.
 - **Save** writes all the changes at once; meanwhile, the card is greyed out. Successful, it **closes the tab** of the card, without any other announcement: the card reopens from its list. Refused, the card is no longer greyed out, stays open, and says why. **Cancel the changes** puts the card back as it is in the database. Both buttons only serve when the card is modified.
 - **Refusal**: an empty internal name, or one already taken by an element of the same type, is not saved; the card says why, and keeps its changes. Likewise if the database does not answer: « Saving impossible: … ».
-- **Errors in plain sight**: the error is shown **at the top of the card**, framed by a red border, and each field at fault is preceded by ⚠️: the internal name for an empty or already taken name, the start and the end for an end that does not follow the start, the priority, the start and the end for an overlap. It stays until the next **Save**, **Cancel**, or the card is read again. An impossible deletion or restoration is shown the same way. The bottom of the card only keeps what informs: files ignored from a drop, element deleted.
+- **Errors in plain sight**: the error is shown **at the top of the card**, framed by a red border, and each field at fault is preceded by ⚠️: the internal name for an empty or already taken name, the start and the end for an end that does not follow the start, the priority, the start and the end for an overlap. It stays until the next **Save**, **Cancel the changes**, or the card is read again. An impossible deletion or restoration is shown the same way. The bottom of the card only keeps what informs: files ignored from a drop, element deleted.
 
 ![The card of the show « Morning Show » refused: « The internal name is required. » at the top, on a red border, and ⚠️ before « Internal name »](../captures/fiche-erreur.png)
 
@@ -89,7 +89,7 @@ The original is never modified.
 
 ## Deleting an element
 
-Each card has a **❌ Delete…** button. It always asks for confirmation: **❌ Delete**, or **Cancel** (<kbd>Enter</kbd> and <kbd>Escape</kbd> cancel). The question says where the element appears, and what would have nothing left after its removal.
+Each card has a **❌ Delete…** button. It always asks for confirmation: **❌ Delete**, or **Cancel the deletion** (<kbd>Enter</kbd> and <kbd>Escape</kbd> cancel). The question says where the element appears, and what would have nothing left after its removal.
 
 **Only the entry in the database changes.** The sound files and the directories of the banks stay in place, intact. The broadcast history keeps its plays.
 

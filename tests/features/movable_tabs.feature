@@ -13,7 +13,7 @@ Fonctionnalité: Onglets déplaçables, ouverts à droite de leur onglet d'origi
 	fixes compris, est retenu d'un lancement à l'autre (retained_tabs.feature). Le menu « Onglets » finit par un
 	séparateur, puis « Fermer tous les onglets fermables » : les fiches, les listes à la demande, la recherche, la
 	simulation et l'airplay, jamais les onglets fixes ; une fiche modifiée pose la question de sa fermeture, et
-	« Annuler » arrête là. L'entrée est inactive sans onglet à fermer. Les scénarios déplacent un onglet comme le
+	« Continuer l'édition » arrête là. L'entrée est inactive sans onglet à fermer. Les scénarios déplacent un onglet comme le
 	ferait la souris, par la barre des onglets.
 
 	Contexte:
@@ -109,7 +109,7 @@ Fonctionnalité: Onglets déplaçables, ouverts à droite de leur onglet d'origi
 		Et aucune question n'a été posée
 		Et le menu « Onglets » finit par un séparateur, puis « Fermer tous les onglets fermables », inactive
 
-	Plan du scénario: Une fiche modifiée demande quoi faire de ses modifications ; « Annuler » arrête la fermeture
+	Plan du scénario: Une fiche modifiée demande quoi faire de ses modifications ; « Continuer l'édition » arrête la fermeture
 		Étant donné la banque « Jingles », séquentielle, sans nom public, avec aucun
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche de la banque « Jingles »

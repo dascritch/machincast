@@ -21,7 +21,7 @@ Les numéros renvoient à l'image ; **Aide → Aide contextuelle**, ou <kbd>F1</
 14. **↥ Monter**<!-- raise_ --> : monte les sonores choisis d'un rang ; **↧ Descendre** les descend.
 15. **❌ Supprimer…**<!-- delete --> : supprime l'élément, après confirmation ; il reste restaurable jusqu'à son effacement de la base.
 16. **Dupliquer**<!-- duplicate --> : ouvre la copie de l'élément dans une nouvelle fiche, à enregistrer.
-17. **Annuler**<!-- cancel --> : revient à ce qui est en base ; <kbd>Ctrl</kbd>+<kbd>Échap</kbd> annule et ferme l'onglet.
+17. **Annuler les modifications**<!-- cancel --> : revient à ce qui est en base ; <kbd>Ctrl</kbd>+<kbd>Échap</kbd> annule et ferme l'onglet.
 18. **Enregistrer**<!-- save --> : enregistre la fiche en base, <kbd>Ctrl</kbd>+<kbd>S</kbd> ; <kbd>Ctrl</kbd>+<kbd>Entrée</kbd> enregistre et ferme l'onglet. Un liseré vert le signale tant que la fiche a des modifications à enregistrer.
 
 Pour aller plus loin : [Fiche d'une banque](../sonores.md#fiche-dune-banque) et [Alimenter une banque par ses répertoires](../sonores.md#alimenter-une-banque-par-ses-répertoires).

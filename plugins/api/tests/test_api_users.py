@@ -4,11 +4,12 @@
 import re
 from pathlib import Path
 
-from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QTreeWidgetItem, QWidget
+from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QMessageBox, QTreeWidgetItem, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.interface_steps import NAME, Connection, Context, window
 from tests.intranet_steps import ROLES, screen
+from tests.modals import when_modal
 
 from machincast.interface import api_tab
 from machincast.interface.api_tab import Account, ApiUserDialog
@@ -45,7 +46,7 @@ def change_password(interface: Context, password: str) -> None:
 	opened.ui.change_password.click()
 
 
-@when(parsers.re(r"je supprime le compte, en répondant « (?P<response>❌ Supprimer|Annuler) »"))
+@when(parsers.re(r"je supprime le compte, en répondant « (?P<response>❌ Supprimer|Annuler la suppression) »"))
 def delete(interface: Context, response: str) -> None:
 	interface.deletion = response == "❌ Supprimer"
 	screen(interface).ui.delete.click()
@@ -68,6 +69,35 @@ def fill(interface: Context, qtbot: QtBot, name: str, password: str, confirmatio
 	dialog.ui.buttons.button(QDialogButtonBox.StandardButton.Ok).click()
 	QApplication.processEvents()
 	interface.dialog = dialog  # type: ignore[attr-defined]
+
+
+def _account_cancel(interface: Context, qtbot: QtBot, name: str | None) -> str:
+	assert interface.connection is not None
+	dialog = ApiUserDialog(window(interface), interface.connection, name)
+	qtbot.addWidget(dialog)
+	return dialog.ui.buttons.button(QDialogButtonBox.StandardButton.Cancel).text()
+
+
+@then(parsers.parse("un nouveau compte s'abandonne par « {text} »"))
+def creation_cancel(interface: Context, qtbot: QtBot, text: str) -> None:
+	assert _account_cancel(interface, qtbot, None) == text
+
+
+@then(parsers.parse("le nouveau mot de passe de « {name} » s'abandonne par « {text} »"))
+def password_cancel(interface: Context, qtbot: QtBot, name: str, text: str) -> None:
+	assert _account_cancel(interface, qtbot, name) == text
+
+
+@then(parsers.parse("la nouvelle clé d'authentification de « {name} » s'abandonne par « {text} »"))
+def key_cancel(interface: Context, name: str, text: str) -> None:
+	def make(modal: QWidget) -> None:
+		assert isinstance(modal, QMessageBox), modal
+		found = modal.button(QMessageBox.StandardButton.Cancel)
+		assert found.text() == text
+		found.click()
+
+	when_modal(make)
+	assert not api_tab.show_authenticator(window(interface), name, "JBSWY3DP", "otpauth://totp/essai")
 
 
 @then(parsers.parse("la fenêtre du compte reste ouverte, et dit « {text} »"))
@@ -170,7 +200,7 @@ def untouched(empty_database: Connection, name: str) -> None:
 
 @when(
 	parsers.re(
-		r"je règle l'application d'authentification du compte, en répondant « (?P<response>Enregistrer|Annuler) »"
+		r"je règle l'application d'authentification du compte, en répondant « (?P<response>Enregistrer|Annuler la nouvelle clé) »"
 	)
 )
 def set_up_authenticator(interface: Context, response: str) -> None:

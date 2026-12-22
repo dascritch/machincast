@@ -339,7 +339,7 @@ Page **Sauvegarde**, dans les **Paramètres du service** seulement :
 | Répertoire des sauvegardes | Où **Maintenance → Exporter la base…** et la maintenance de la base enregistrent leur sauvegarde, un fichier nommé d'après sa date et son heure : le dossier personnel, par défaut. **Choisir…** en désigne un autre, comme une clé USB ou un disque de sauvegarde. |
 | Copier machincast.toml… | Copie le réglage complet de MachinCast dans le dossier choisi, sous un nom daté comme les sauvegardes ; la page dit où, ou pourquoi elle n'a pas pu. Avec une sauvegarde de la base, c'est tout ce qu'il faut pour repartir sur un poste neuf, où l'installation propose de reprendre la base sauvegardée. Grisé quand l'interface n'a pas de fichier de réglages. |
 
-**OK** les enregistre ; la barre d'état le dit. **Annuler** ne change rien.
+**OK** les enregistre ; la barre d'état le dit. **Annuler les modifications** ne change rien.
 
 ## Fiches
 

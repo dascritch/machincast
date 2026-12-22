@@ -3,7 +3,17 @@
 from collections.abc import Callable
 
 from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtWidgets import QAbstractButton, QApplication, QWidget
+
+
+def click_modal(text: str) -> None:
+	"""Un clic sur le bouton de ce texte, dès que la fenêtre modale est ouverte."""
+
+	def click(modal: QWidget) -> None:
+		(button,) = [found for found in modal.findChildren(QAbstractButton) if found.text() == text]
+		button.click()
+
+	when_modal(click)
 
 
 def when_modal(gesture: Callable[[QWidget], None]) -> None:

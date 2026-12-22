@@ -37,6 +37,7 @@ class Choice(QDialog):
 		self.list_.table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
 		self.ui.arrangement.insertWidget(1, self.list_)
 		self.ui.buttons.button(QDialogButtonBox.StandardButton.Ok).setText(label(ADD, _("Add")))
+		self.ui.buttons.button(QDialogButtonBox.StandardButton.Cancel).setText(_("Cancel the addition"))
 		self.ui.buttons.accepted.connect(self.accept)
 		self.ui.buttons.rejected.connect(self.reject)
 		self.list_.opened.connect(self.accept)

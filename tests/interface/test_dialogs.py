@@ -15,11 +15,13 @@ import pytest
 from PySide6.QtCore import QDate, QDateTime, Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
+	QAbstractButton,
 	QApplication,
 	QCalendarWidget,
 	QDateTimeEdit,
 	QDialogButtonBox,
 	QFileDialog,
+	QInputDialog,
 	QLabel,
 	QMessageBox,
 	QWidget,
@@ -48,6 +50,8 @@ class Dialog:
 	menus: list[object] = field(default_factory=list)
 	"""Le menu du clic droit sur la première ligne d'un choix ; None sans menu."""
 	buttons: list[str] = field(default_factory=list)
+	cancel: str = ""
+	"""Le bouton qui abandonne un choix."""
 	response: object = None
 	addresses: list[QUrl] = field(default_factory=list)
 	departure: str = ""
@@ -191,12 +195,64 @@ def creation(dialog: Dialog, qtbot: QtBot, gesture: str) -> None:
 	)
 
 
+def _cancel(modal: QWidget) -> QAbstractButton:
+	(buttons,) = modal.findChildren(QDialogButtonBox)
+	return buttons.button(QDialogButtonBox.StandardButton.Cancel)
+
+
+@when(parsers.parse("la saisie « {title} », abandonnée par « {cancel} », propose « {proposed} », et que j'y {gesture}"))
+def typed(dialog: Dialog, qtbot: QtBot, title: str, cancel: str, proposed: str, gesture: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/983"""
+
+	def make(modal: QWidget) -> None:
+		assert isinstance(modal, QInputDialog), modal
+		dialog.text = modal.labelText()
+		dialog.cancel = _cancel(modal).text()
+		assert (modal.windowTitle(), dialog.cancel) == (title, cancel)
+		if gesture.startswith("clique"):
+			_cancel(modal).click()
+			return
+		key = Qt.Key.Key_Return
+		if gesture == "tape Échap":
+			key = Qt.Key.Key_Escape
+		qtbot.keyClick(modal, key)
+
+	when_modal(make)
+	dialog.response = str(dialogs.ask_text(dialog.parent, title, "Nom de la destination :", cancel, proposed))
+
+
+@when(
+	parsers.re(r"la saisie d'un choix parmi (?P<choices>«.+») propose « (?P<proposed>[^»]+) », et que j'y tape Entrée")
+)
+def picked(dialog: Dialog, qtbot: QtBot, choices: str, proposed: str) -> None:
+	def make(modal: QWidget) -> None:
+		assert isinstance(modal, QInputDialog), modal
+		assert modal.comboBoxItems() == NAME.findall(choices)
+		qtbot.keyClick(modal, Qt.Key.Key_Return)
+
+	when_modal(make)
+	dialog.response = dialogs.ask_text(
+		dialog.parent, "Nouveau document", "Partir de :", "Annuler l'ajout", proposed, NAME.findall(choices)
+	)
+
+
+@then(parsers.parse("la saisie a dit « {text} »"))
+def typed_says(dialog: Dialog, text: str) -> None:
+	assert dialog.text == text
+
+
+@then(parsers.parse("le bouton qui l'abandonne dit « {text} »"))
+def cancel_says(dialog: Dialog, text: str) -> None:
+	assert dialog.cancel == text
+
+
 @when(parsers.parse("le choix d'un jour à partir du « {minimum} » s'ouvre, et que j'y {gesture}"))
 def day_choice(dialog: Dialog, qtbot: QtBot, minimum: str, gesture: str) -> None:
 	def make(modal: QWidget) -> None:
 		(calendar,) = modal.findChildren(QCalendarWidget)
 		(text,) = modal.findChildren(QLabel)
 		dialog.text = text.text()
+		dialog.cancel = _cancel(modal).text()
 		chosen = re.search(r"choisis le « ([^»]+) »", gesture)
 		if chosen is not None:
 			day = date.fromisoformat(chosen.group(1))
@@ -232,6 +288,7 @@ def moment_choice(dialog: Dialog, qtbot: QtBot, proposed: str, minimum: str, ges
 		(field,) = modal.findChildren(QDateTimeEdit)
 		(text,) = modal.findChildren(QLabel)
 		dialog.text = text.text()
+		dialog.cancel = _cancel(modal).text()
 		chosen = re.search(r"choisis le « ([^»]+) »", gesture)
 		if chosen is not None:
 			field.setDateTime(QDateTime.fromString(chosen.group(1), "yyyy-MM-dd HH:mm"))
@@ -295,12 +352,9 @@ def choice(dialog: Dialog, empty_database: Connection, category: str, remark: st
 		dialog.menus = [modal.list_.line_menu(modal.list_.proxy.index(0, 0))]
 		dialog.text = modal.ui.explanation.text()
 		modal.list_.table.selectAll()
-		# « Annuler » est la traduction de Qt (qtbase_fr), que les tests ne chargent pas : le bouton se trouve par son
-		# rôle.
-		ok, cancel = QDialogButtonBox.StandardButton.Ok, QDialogButtonBox.StandardButton.Cancel
-		standards = {"➕ Ajouter": ok, "Annuler": cancel}
-		assert modal.ui.buttons.button(QDialogButtonBox.StandardButton.Ok).text() == "➕ Ajouter"
-		modal.ui.buttons.button(standards[button]).click()
+		shown = {found.text(): found for found in modal.ui.buttons.buttons()}
+		assert sorted(shown) == ["Annuler l'ajout", "➕ Ajouter"]
+		shown[button].click()
 
 	when_modal(make)
 	choose = {

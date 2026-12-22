@@ -339,7 +339,7 @@ Under these settings, a **demonstration timeline** shows an invented 30-second s
 | Backup directory | Where **Maintenance → Export the database…** and the database maintenance save their backup, a file named after its date and time: the home folder, by default. **Choose…** designates another, such as a USB key or a backup disk. |
 | Copy machincast.toml… | Copies the full settings of MachinCast into the chosen folder, under a dated name like the backups; the page says where, or why it could not. With a backup of the database, it is all that is needed to start again on a new computer, where the installation offers to take back the saved database. Greyed out when the interface has no settings file. |
 
-**OK** saves them; the status bar says so. **Cancel** changes nothing.
+**OK** saves them; the status bar says so. **Cancel the changes** changes nothing.
 
 ## Typed texts
 

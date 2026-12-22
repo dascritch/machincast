@@ -96,7 +96,7 @@ Fonctionnalité: Suppression d'un élément, après confirmation qui rappelle o�
 	Scénario: Un sonore d'une séquence la laisse vide, et un stream n'a pas de fichier
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche du sonore « Isolé »
-		Et je supprime l'élément de la fiche, en répondant « Annuler »
+		Et je supprime l'élément de la fiche, en répondant « Annuler la suppression »
 		Alors la question de suppression, intitulée « Supprimer le sonore », a dit :
 			| texte                                                         |
 			| Supprimer le sonore « Isolé » ?                               |
@@ -106,7 +106,7 @@ Fonctionnalité: Suppression d'un élément, après confirmation qui rappelle o�
 			| L'historique de diffusion garde ses passages.                 |
 			| Marqué « supprimé », il se restaure depuis sa fiche.          |
 		Quand j'ouvre la fiche du sonore « Jingle début »
-		Et je supprime l'élément de la fiche, en répondant « Annuler »
+		Et je supprime l'élément de la fiche, en répondant « Annuler la suppression »
 		Alors la dernière question de suppression a dit :
 			| texte                                                                                                                                                                                             |
 			| Supprimer le sonore « Jingle début » ?                                                                                                                                                            |
@@ -117,7 +117,7 @@ Fonctionnalité: Suppression d'un élément, après confirmation qui rappelle o�
 			| L'historique de diffusion garde ses passages.                                                                                                                                                     |
 			| Marqué « supprimé », il se restaure depuis sa fiche.                                                                                                                                              |
 		Quand j'ouvre la fiche du sonore « Radio Thune »
-		Et je supprime l'élément de la fiche, en répondant « Annuler »
+		Et je supprime l'élément de la fiche, en répondant « Annuler la suppression »
 		Alors la dernière question de suppression a dit :
 			| texte                                                                |
 			| Supprimer le sonore « Radio Thune » ?                                |
@@ -128,7 +128,7 @@ Fonctionnalité: Suppression d'un élément, après confirmation qui rappelle o�
 	Scénario: Renoncer à la suppression ne change rien, et la fiche reste ouverte
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche du sonore « Spot »
-		Et je supprime l'élément de la fiche, en répondant « Annuler »
+		Et je supprime l'élément de la fiche, en répondant « Annuler la suppression »
 		Alors la liste en base de la banque « Publicité » est « Spot »
 		Et l'onglet ouvert est « Sonore : Spot »
 
@@ -207,7 +207,7 @@ Fonctionnalité: Suppression d'un élément, après confirmation qui rappelle o�
 		Et le stream « Radio Machin » n'a plus d'événement de secours
 		Et le sonore « Isolé » est toujours en base
 		Quand j'ouvre la fiche de l'événement « Coupure »
-		Et je supprime l'élément de la fiche, en répondant « Annuler »
+		Et je supprime l'élément de la fiche, en répondant « Annuler la suppression »
 		Alors la dernière question de suppression a dit :
 			| texte                                                                                                    |
 			| Supprimer l'événement « Coupure » ?                                                                      |

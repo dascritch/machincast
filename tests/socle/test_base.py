@@ -297,6 +297,20 @@ def painter_in_with() -> None:
 PRINT = re.compile(r"(?<![\w.])print\s*\(")
 
 
+# Un bouton d'abandon nomme ce qu'il annule (https://github.com/dascritch/machincast/issues/983). Les saisies toutes
+# faites de Qt (QInputDialog.getText…) ont un « Annuler » seul.
+BARE_CANCEL = re.compile(r"""\(\s*["']Cancel["']\s*\)|\bQInputDialog\.get\w+""")
+
+
+@then("aucun fichier de src/ ni des plugins n'a de bouton « Annuler » seul")
+def named_cancel() -> None:
+	faults = []
+	for path in sorted(SOURCES.rglob("*.py")) + sorted((ROOT / "plugins").glob("*/src/**/*.py")):
+		for m in BARE_CANCEL.finditer(path.read_text(encoding="utf-8")):
+			faults.append(f"{path.relative_to(ROOT)} : {m.group(0)}")
+	assert not faults, "dire ce que le bouton annule, dialogs.ask_text pour une saisie :\n" + "\n".join(faults)
+
+
 @then("aucun fichier de src/ n'appelle print")
 def without_print() -> None:
 	faults = []

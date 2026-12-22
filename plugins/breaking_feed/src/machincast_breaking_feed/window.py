@@ -111,7 +111,7 @@ class BreakingWindow(QDialog):
 		self.message.setWordWrap(True)
 		self.confirm = QPushButton(t("Cut towards the feed"), self)
 		self.confirm.setObjectName("confirm")
-		self.cancel = QPushButton(t("Cancel"), self)
+		self.cancel = QPushButton(t("Cancel the breaking event"), self)
 		self.probe = Probe(self)
 		self._layout()
 		self.feed.currentIndexChanged.connect(self._follow_feed)

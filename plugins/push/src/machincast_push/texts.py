@@ -110,6 +110,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Add a document…": "Ajouter un document…",
 		"Remove the document": "Retirer le document",
 		"New document": "Nouveau document",
+		"Cancel the addition": "Annuler l'ajout",
+		"Cancel the creation": "Annuler la création",
 		"File name of the document:": "Nom de fichier du document :",
 		"File name": "Nom du fichier",
 		"The template gives": "Le template donne",

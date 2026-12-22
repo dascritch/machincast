@@ -18,7 +18,7 @@ The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>
 11. **Pre-listen…**<!-- preview -->: listening on headphones, with its timeline, without touching the air.
 12. **Full check**<!-- check -->: checks the whole file and measures its silences, without waiting for the next indexing.
 13. **❌ Delete…**<!-- delete -->: deletes the element, after confirmation; it can be restored until it is erased from the database.
-14. **Cancel**<!-- cancel -->: goes back to what is in the database; <kbd>Ctrl</kbd>+<kbd>Esc</kbd> cancels and closes the tab.
+14. **Cancel the changes**<!-- cancel -->: goes back to what is in the database; <kbd>Ctrl</kbd>+<kbd>Esc</kbd> cancels and closes the tab.
 15. **Save**<!-- save -->: saves the card to the database, <kbd>Ctrl</kbd>+<kbd>S</kbd>; <kbd>Ctrl</kbd>+<kbd>Enter</kbd> saves and closes the tab. A green outline marks it while the card has changes to save.
 
 To go further: [Card of a sound](../sonores.md#card-of-a-sound), [Pre-listen](../sonores.md#pre-listen) and [Tags and metadata](../sonores.md#tags-and-metadata).

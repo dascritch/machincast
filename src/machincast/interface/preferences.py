@@ -747,6 +747,7 @@ class PreferencesWindow(QDialog):
 		for field in (ui.start, ui.end):
 			field.valueChanged.connect(self._demonstrate)
 		self._demonstrate()
+		ui.buttons.button(QDialogButtonBox.StandardButton.Cancel).setText(_("Cancel the changes"))
 		ui.buttons.accepted.connect(self.accept)
 		ui.buttons.rejected.connect(self.reject)
 		self.intranet = all_.intranet
