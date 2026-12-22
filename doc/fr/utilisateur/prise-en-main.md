@@ -4,13 +4,19 @@
 
 - [La fenêtre](#la-fenêtre)
 - [Les premiers pas](#les-premiers-pas)
+- [Écrans vides](#écrans-vides)
+- [Connexions à distance](#connexions-à-distance)
 - [Antenne](#antenne)
+	- [VU-mètre de l'antenne](#vu-mètre-de-lantenne)
 - [Onglet Airplay](#onglet-airplay)
 - [Passer d'un onglet à l'autre](#passer-dun-onglet-à-lautre)
 - [Menus](#menus)
 - [Rafraîchir les onglets](#rafraîchir-les-onglets)
 - [Rechercher](#rechercher)
 - [Préférences](#préférences)
+	- [Page Plugins](#page-plugins)
+	- [Page Intranet](#page-intranet)
+- [Fiches](#fiches)
 - [Textes saisis](#textes-saisis)
 
 ## La fenêtre

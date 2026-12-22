@@ -5,6 +5,7 @@
 - [Fiche d'un événement](#fiche-dun-événement)
 - [Fiche d'une séquence](#fiche-dune-séquence)
 - [Calendrier](#calendrier)
+	- [Prochaine diffusion](#prochaine-diffusion)
 	- [Sauter une session](#sauter-une-session)
 - [Simulation](#simulation)
 

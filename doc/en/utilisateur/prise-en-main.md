@@ -4,14 +4,20 @@
 
 - [The window](#the-window)
 - [First steps](#first-steps)
+- [Empty screens](#empty-screens)
+- [Remote connections](#remote-connections)
 - [On air](#on-air)
+	- [On-air VU meter](#on-air-vu-meter)
 - [Airplay tab](#airplay-tab)
 - [Moving between tabs](#moving-between-tabs)
 - [Menus](#menus)
 - [Refreshing the tabs](#refreshing-the-tabs)
 - [Searching](#searching)
 - [Preferences](#preferences)
+	- [Plugins page](#plugins-page)
+	- [Intranet page](#intranet-page)
 - [Typed texts](#typed-texts)
+- [Cards](#cards)
 
 ## The window
 

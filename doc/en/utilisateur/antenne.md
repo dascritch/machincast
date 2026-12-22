@@ -14,6 +14,7 @@
 - [Public page and hiding](#public-page-and-hiding)
 - [Controlling the broadcast](#controlling-the-broadcast)
 - [Interrupting the air](#interrupting-the-air)
+	- [From the next sound](#from-the-next-sound)
 - [History and incidents](#history-and-incidents)
 
 ## Which event is on air
