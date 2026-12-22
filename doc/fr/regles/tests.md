@@ -103,6 +103,7 @@ Les échecs qu'il trouve deviennent des tickets, ou des corrections dans le sien
 - `tests/wrapper/dev.bats` vérifie `Machin dev` et `Machin dev-test` avec des bouchons des outils, qui notent leurs appels ; `Machin dev` y reçoit ses commandes sur l'entrée standard, avec un `HOME` temporaire ([#77](https://github.com/dascritch/machincast/issues/77)).
 - `tests/screenshots.py` ([#128](https://github.com/dascritch/machincast/issues/128)) est l'outil de `Machin dev-screenshots`, pas un test : il remplit la base de test d'une démonstration et capture l'interface hors de l'écran.
 	`screenshots.feature` vérifie qu'il produit une image par capture, dans chaque langue, et que `doc/fr/captures`, `doc/en/captures` et le guide de l'antenne de leur langue les ont toutes, et seulement elles.
+- `tests/legibility.py` ([#978](https://github.com/dascritch/machincast/issues/978)) est l'outil de `legibility.feature`, pas un test : il ouvre chaque écran sur la même démonstration, avec tous les plugins, et mesure la place de chaque texte ; il dure moins d'une minute par langue.
 - La couverture : `Machin dev-test --coverage`, sous-processus compris ([#438](https://github.com/dascritch/machincast/issues/438), [poste de développement](../developpement/poste.md)).
 - Toutes les vérifications d'un coup : `Machin dev-test`, qui lance ruff sans cache (un cache peut masquer un import mal rangé quand un module est créé après coup) ; celles d'un ticket : `Machin dev-test --scenarios …` ([Quels tests lancer](#quels-tests-lancer)).
 
