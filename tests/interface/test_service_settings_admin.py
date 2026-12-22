@@ -10,7 +10,14 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from PySide6.QtWidgets import QDialogButtonBox, QWidget
+from PySide6.QtWidgets import (
+	QAbstractButton,
+	QAbstractSpinBox,
+	QComboBox,
+	QDialogButtonBox,
+	QLineEdit,
+	QWidget,
+)
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
@@ -145,7 +152,11 @@ def read_only_pages(noted: Noted) -> None:
 	assert pages.isEnabled()
 	for index in range(pages.count()):
 		page = pages.widget(index)
-		assert not page.isEnabled(), pages.tabText(index)
+		assert page is not None
+		# Grisée sous sa zone défilante, qui se parcourt encore (https://github.com/dascritch/machincast/issues/978).
+		for field in page.findChildren(QWidget):
+			if isinstance(field, QAbstractButton | QAbstractSpinBox | QComboBox | QLineEdit):
+				assert not field.isEnabled(), (pages.tabText(index), field.objectName())
 		assert pages.isTabEnabled(index)
 
 

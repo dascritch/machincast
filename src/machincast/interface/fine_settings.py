@@ -30,7 +30,8 @@ from PySide6.QtWidgets import (
 )
 
 from machincast.configuration import Crossfades
-from machincast.i18n import _
+from machincast.i18n import _, decimal
+from machincast.interface import display
 from machincast.interface.card import rank_of
 from machincast.interface.queries import sounds as queries
 from machincast.interface.timeline import Plan, sound_plan
@@ -97,6 +98,7 @@ class Side:
 		self.duration = QSlider(Qt.Orientation.Horizontal)
 		self.shown = QLabel()
 		for box in (self.silence, self.point):
+			box.setLocale(display.NUMBERS)
 			box.setDecimals(1)
 			box.setRange(0.0, 36000.0)
 			box.setSuffix(_(" s"))
@@ -107,7 +109,7 @@ class Side:
 		self.duration.valueChanged.connect(self._show_duration)
 
 	def _show_duration(self, value: int) -> None:
-		self.shown.setText(_("{seconds} s").format(seconds=f"{value / TENTHS:.1f}"))
+		self.shown.setText(_("{seconds} s").format(seconds=decimal(f"{value / TENTHS:.1f}")))
 
 	def put_duration(self, seconds: float) -> None:
 		self.duration.setValue(round(seconds * TENTHS))

@@ -39,6 +39,7 @@ from PySide6.QtWidgets import (
 )
 
 from machincast import created_files
+from machincast.interface.display import NUMBERS
 from machincast.shared import parameters
 from machincast_push import implant, model, sending
 from machincast_push.model import Destination
@@ -222,6 +223,7 @@ class DestinationsTab(QWidget):
 		self.attempts.setObjectName("attempts")
 		self.attempts.setRange(1, model.MOST_ATTEMPTS)
 		self.delay = QDoubleSpinBox(self)
+		self.delay.setLocale(NUMBERS)
 		self.delay.setObjectName("delay")
 		self.delay.setRange(0.0, model.LONGEST_DELAY)
 		self.delay.setSuffix(" s")

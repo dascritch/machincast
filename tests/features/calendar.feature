@@ -53,8 +53,8 @@ Fonctionnalité: Calendrier de la grille
 	Scénario: Un titre trop long pour la barre se termine par « … », entier dans son infobulle, sans élargir la fenêtre
 		Quand la fenêtre de l'interface s'ouvre
 		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
-		Et la fenêtre du calendrier est réduite à 1100 pixels de large
-		Alors la fenêtre a 1100 pixels de large
+		Et la fenêtre du calendrier est réduite à 640 pixels de large
+		Alors la fenêtre a 640 pixels de large
 		Et le titre du calendrier se termine par « … » à l'écran
 		Et l'infobulle du titre du calendrier est « Semaine du lundi 19 au dimanche 25 octobre 2026 »
 

@@ -39,12 +39,12 @@ from pathlib import Path
 from typing import Literal
 
 import tomlkit
-from PySide6.QtCore import QLocale, QTime
+from PySide6.QtCore import QTime
 from PySide6.QtGui import QIcon, QStandardItemModel
 from PySide6.QtWidgets import QCheckBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QLabel, QVBoxLayout, QWidget
 
 from machincast import blank_cards as blank_cards_module
-from machincast import created_files, i18n
+from machincast import created_files
 from machincast import notes as notes_module
 from machincast import service as service_module
 from machincast.blank_cards import BlankCards
@@ -73,10 +73,11 @@ from machincast.configuration import (
 	load,
 )
 from machincast.i18n import _, pgettext
-from machincast.interface import intranet_switch
+from machincast.interface import intranet_switch, scrolling
 from machincast.interface.application import ICON, readable
 from machincast.interface.audio_inputs import AudioInputs
 from machincast.interface.blank_cards_page import BlankCardsPage
+from machincast.interface.display import NUMBERS
 from machincast.interface.language_page import LanguagePage
 from machincast.interface.plugins_page import Offered, PluginsPage
 from machincast.interface.power_save_switch import PowerSaveSwitch
@@ -91,9 +92,6 @@ from machincast.shared import week
 from machincast.shared.fades import LABELS, POSITIONS, Position
 from machincast.webserver import network
 
-NUMBERS = QLocale(i18n.current())
-"""Les nombres des champs s'écrivent à la façon de la langue de l'interface, pas à celle du poste : « 10,0 » en
-français, « 10.0 » en anglais (https://github.com/dascritch/machincast/issues/768)."""
 GRANULARITIES: tuple[tuple[Granularity, str], ...] = (
 	("tenth", _("To the tenth of a second")),
 	("second", _("To the second")),
@@ -788,9 +786,26 @@ class PreferencesWindow(QDialog):
 			ui.audio_layout.insertWidget(ui.audio_layout.indexOf(ui.device_group) + 1, self.inputs)
 			self.inputs.changed.connect(self._exclude)
 		self._keep_only(kind, api_offered=api_offered)
+		self._scroll_pages()
 		self.read_only_banner: QLabel | None = None
 		if read_only:
 			self._read_only()
+		self.resize(scrolling.opening_size(self))
+
+	def _scroll_pages(self) -> None:
+		"""Une page plus haute que la fenêtre défile, ses textes entiers (https://github.com/dascritch/machincast/issues/978) ;
+		celle des plugins le fait déjà."""
+		for page in self._pages():
+			if page is not self.plugins_page:
+				scrolling.scroll(page).arrangement.addStretch(1)
+
+	def _pages(self) -> list[QWidget]:
+		pages = []
+		for index in range(self.ui.pages.count()):
+			page = self.ui.pages.widget(index)
+			assert page is not None
+			pages.append(page)
+		return pages
 
 	def _read_only(self) -> None:
 		"""En consultation, sans administrateur (https://github.com/dascritch/machincast/issues/603) : chaque page se
@@ -801,10 +816,8 @@ class PreferencesWindow(QDialog):
 		banner.setWordWrap(True)
 		ui.arrangement.insertWidget(0, banner)
 		self.read_only_banner = banner
-		for index in range(ui.pages.count()):
-			page = ui.pages.widget(index)
-			if page is not None:
-				page.setEnabled(False)
+		for page in self._pages():
+			scrolling.freeze(page)
 		ui.buttons.setStandardButtons(QDialogButtonBox.StandardButton.Close)
 
 	def _offer_first_logins(self, chosen: FirstLogin) -> None:

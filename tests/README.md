@@ -47,7 +47,7 @@ Les trois dépassent l'attente de 20 s de pytest-qt (`waitUntil timed out in 200
 
 ## Ce qui reste à la racine
 
-- `conftest.py` et les fichiers d'étapes partagées (`*_steps.py`), fixtures et mesures (`screenshots.py`, `sounds.py`, `waiting.py`…).
+- `conftest.py` et les fichiers d'étapes partagées (`*_steps.py`), fixtures et mesures (`screenshots.py`, `legibility.py`, `sounds.py`, `waiting.py`…).
 - `features/` : les scénarios Gherkin, lus par les modules.
 - `wrapper/` : les tests bats du wrapper `Machin`.
 - `configuration-test.toml` : la configuration des tests.

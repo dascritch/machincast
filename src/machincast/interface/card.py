@@ -60,7 +60,6 @@ from PySide6.QtCore import QEvent, QObject, Signal
 from PySide6.QtWidgets import (
 	QAbstractButton,
 	QAbstractItemView,
-	QAbstractSlider,
 	QAbstractSpinBox,
 	QBoxLayout,
 	QComboBox,
@@ -72,6 +71,8 @@ from PySide6.QtWidgets import (
 	QLineEdit,
 	QPlainTextEdit,
 	QPushButton,
+	QScrollArea,
+	QSlider,
 	QTextEdit,
 	QWidget,
 )
@@ -79,7 +80,7 @@ from PySide6.QtWidgets import (
 from machincast import plugins
 from machincast.clock import Clock
 from machincast.i18n import _
-from machincast.interface import deletion, dialogs, intents, key_hints, preferences
+from machincast.interface import deletion, dialogs, intents, key_hints, preferences, scrolling
 from machincast.interface.dialogs import Closing
 from machincast.interface.queries import cards as queries
 from machincast.protection import is_sound_file
@@ -92,7 +93,7 @@ INPUTS = (
 	QComboBox,
 	QAbstractButton,
 	QAbstractItemView,
-	QAbstractSlider,
+	QSlider,
 	QTextEdit,
 	QPlainTextEdit,
 )
@@ -335,6 +336,8 @@ class Card(QWidget):
 		self.identifier = identifier
 		self.clock = clock
 		self.modified = False
+		self.scrolling: scrolling.Scrolling | None = None
+		"""Ce qui défile dans la fiche, si elle ne le fait pas elle-même."""
 		self.model: int | None = None
 		"""L'élément que copie une nouvelle fiche, jusqu'à son enregistrement ; None sinon."""
 		self.deleted_at: datetime | None = None
@@ -373,8 +376,7 @@ class Card(QWidget):
 		self.error.setStyleSheet(OUTLINE)
 		self.error.setAccessibleName(_("Error"))
 		self.error.hide()
-		arrangement = self.layout()
-		assert isinstance(arrangement, QBoxLayout)
+		arrangement = self._make_scrollable()
 		arrangement.insertWidget(0, self.error)
 		self.warning = QLabel(self)
 		self.warning.setObjectName("avertissement_de_la_fiche")
@@ -388,6 +390,18 @@ class Card(QWidget):
 		delete.clicked.connect(self._delete_or_restore)
 		if duplicate is not None:
 			duplicate.clicked.connect(self._duplicate)
+
+	def _make_scrollable(self) -> QBoxLayout:
+		"""Le contenu de la fiche défile, entre ses annonces, en haut, et ses boutons, en bas
+		(https://github.com/dascritch/machincast/issues/978) ; celle d'un sonore défile déjà, il ne lui manque que de garder
+		ses champs de la molette."""
+		if self.findChild(QScrollArea) is None:
+			self.scrolling = scrolling.scroll(self, foot=True)
+		else:
+			scrolling.WheelGuard(self)
+		arrangement = self.layout()
+		assert isinstance(arrangement, QBoxLayout)
+		return arrangement
 
 	def copy(self, model: int) -> None:
 		"""La fiche, nouvelle, devient la copie de cet élément ; rien n'est enregistré."""
@@ -515,6 +529,9 @@ class Card(QWidget):
 
 	def place_section(self, section: CardSection) -> None:
 		"""Sous le reste de la fiche, au-dessus de ses boutons."""
+		if self.scrolling is not None:
+			self.scrolling.arrangement.addWidget(section)
+			return
 		arrangement = self.layout()
 		assert isinstance(arrangement, QBoxLayout)
 		arrangement.insertWidget(arrangement.count() - 1, section)

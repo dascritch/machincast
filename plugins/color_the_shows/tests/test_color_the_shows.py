@@ -23,6 +23,7 @@ from machincast_color_the_shows.palette import LIFETIME, Palette
 from machincast_color_the_shows.section import SWATCH, GenreSection, field_row
 from machincast_color_the_shows.settings import COLOUR_COLUMN, NAME_COLUMN, ColoursSettings
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QLabel
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
@@ -468,7 +469,7 @@ def block(base: Connection, name: str, colour: str) -> None:
 	event = SimpleNamespace(id=identifier, priority=Priority(priority))
 	found = calendar.block_colour(event)  # type: ignore[arg-type]
 	assert found.name() == colour
-	assert calendar.name_colour(found, on_air=True).name() == "#000000"
+	assert calendar.name_colour(found, QColor("#ffffff"), on_air=True).name() == "#000000"
 
 
 @then(parsers.parse("sans sa priorité, la couleur de « {name} » est « {colour} »"))

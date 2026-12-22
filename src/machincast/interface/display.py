@@ -9,14 +9,18 @@ from collections.abc import Callable
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from PySide6.QtCore import QLocale
 from PySide6.QtGui import QAction, QFont, QFontDatabase, QGuiApplication, QIcon
 from PySide6.QtWidgets import QAbstractButton, QCheckBox, QDateTimeEdit, QMenu, QStyle, QWidget
 
-from machincast import counter_font
+from machincast import counter_font, i18n
 from machincast.conversion import text_or_none
 from machincast.i18n import _, decimal
 from machincast.interface import icons
 
+NUMBERS = QLocale(i18n.current())
+"""Les nombres des champs s'écrivent à la façon de la langue de l'interface, pas à celle du poste : « 10,0 » en
+français, « 10.0 » en anglais (https://github.com/dascritch/machincast/issues/768)."""
 MONTH = (
 	_("January"),
 	_("February"),

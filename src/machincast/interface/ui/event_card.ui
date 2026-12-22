@@ -12,7 +12,7 @@
   </property>
   <layout class="QVBoxLayout" name="arrangement" stretch="0,1,0">
    <item>
-    <layout class="QHBoxLayout" name="top" stretch="1,1">
+    <layout class="QHBoxLayout" name="top">
      <item>
     <layout class="QFormLayout" name="form">
      <item row="0" column="0">
@@ -92,7 +92,7 @@
       </widget>
      </item>
      <item row="4" column="1">
-      <layout class="QHBoxLayout" name="end_of_list_layout" stretch="1,1">
+      <layout class="QHBoxLayout" name="end_of_list_layout">
        <item>
         <widget class="QComboBox" name="end_of_list" />
        </item>
@@ -309,6 +309,17 @@
             </property>
            </widget>
           </item>
+          <item>
+           <spacer name="add_space">
+            <property name="orientation">
+             <enum>Qt::Orientation::Horizontal</enum>
+            </property>
+           </spacer>
+          </item>
+         </layout>
+        </item>
+        <item>
+         <layout class="QHBoxLayout" name="order_buttons">
           <item>
            <widget class="QPushButton" name="remove_item">
             <property name="text">

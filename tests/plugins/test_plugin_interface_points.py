@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QBoxLayout, QLineEdit, QMenu, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QLineEdit, QMenu, QVBoxLayout, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast import plugins
@@ -170,9 +170,11 @@ def section_shown(interface: Context, text: str) -> None:
 	card = opened_card(interface)
 	section = _section(interface)
 	assert section.text.text() == text
-	arrangement = card.layout()
-	assert isinstance(arrangement, QBoxLayout)
-	assert arrangement.indexOf(section) == arrangement.count() - 2
+	# Au bout de ce qui défile, les boutons restant dessous (https://github.com/dascritch/machincast/issues/978).
+	assert card.scrolling is not None
+	arrangement = card.scrolling.arrangement
+	assert arrangement.indexOf(section) == arrangement.count() - 1
+	assert not card.scrolling.isAncestorOf(card.button_save)
 
 
 @then("la fiche n'est pas modifiée")

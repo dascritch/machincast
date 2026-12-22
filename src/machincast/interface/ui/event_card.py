@@ -91,8 +91,6 @@ class Ui_EventCard(object):
 
         self.end_of_list_layout.addWidget(self.end_fallback)
 
-        self.end_of_list_layout.setStretch(0, 1)
-        self.end_of_list_layout.setStretch(1, 1)
 
         self.form.setLayout(4, QFormLayout.ItemRole.FieldRole, self.end_of_list_layout)
 
@@ -188,8 +186,6 @@ class Ui_EventCard(object):
 
         self.top.addWidget(self.grid_group)
 
-        self.top.setStretch(0, 1)
-        self.top.setStretch(1, 1)
 
         self.arrangement.addLayout(self.top)
 
@@ -236,27 +232,36 @@ class Ui_EventCard(object):
 
         self.item_buttons.addWidget(self.add_feeds)
 
+        self.add_space = QSpacerItem(0, 0, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+
+        self.item_buttons.addItem(self.add_space)
+
+
+        self.item_layout.addLayout(self.item_buttons)
+
+        self.order_buttons = QHBoxLayout()
+        self.order_buttons.setObjectName(u"order_buttons")
         self.remove_item = QPushButton(self.item_group)
         self.remove_item.setObjectName(u"remove_item")
 
-        self.item_buttons.addWidget(self.remove_item)
+        self.order_buttons.addWidget(self.remove_item)
 
         self.item_space = QSpacerItem(0, 0, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
 
-        self.item_buttons.addItem(self.item_space)
+        self.order_buttons.addItem(self.item_space)
 
         self.raise_ = QPushButton(self.item_group)
         self.raise_.setObjectName(u"raise_")
 
-        self.item_buttons.addWidget(self.raise_)
+        self.order_buttons.addWidget(self.raise_)
 
         self.go_down = QPushButton(self.item_group)
         self.go_down.setObjectName(u"go_down")
 
-        self.item_buttons.addWidget(self.go_down)
+        self.order_buttons.addWidget(self.go_down)
 
 
-        self.item_layout.addLayout(self.item_buttons)
+        self.item_layout.addLayout(self.order_buttons)
 
 
         self.lists.addWidget(self.item_group)

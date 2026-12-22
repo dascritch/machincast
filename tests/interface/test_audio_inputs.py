@@ -332,7 +332,7 @@ def block_rows(system: System, title: str, datatable: list[list[str]]) -> None:
 	block = _block(system)
 	assert block.title() == title
 	assert system.window is not None
-	assert block.parentWidget() is system.window.ui.page_audio
+	assert system.window.ui.page_audio.isAncestorOf(block)
 	rows = []
 	for row in range(block.table.rowCount()):
 		cells = []

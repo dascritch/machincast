@@ -39,6 +39,7 @@ from PySide6.QtWidgets import (
 from machincast import plugins
 from machincast.configuration import Configuration
 from machincast.i18n import _
+from machincast.interface import scrolling
 from machincast.plugins.manifest import Manifest
 
 WINDOW_POINT = "interface.plugin_window"
@@ -241,6 +242,8 @@ class PluginsPage(QWidget):
 			self.entries.append(entry)
 		entries.addStretch(1)
 		scroll.setWidget(inside)
+		inside.setAutoFillBackground(False)
+		scroll.viewport().setAutoFillBackground(False)
 		layout.addWidget(scroll)
 		self.restart = QLabel(RESTART, self)
 		self.restart.setObjectName("restart")
@@ -348,6 +351,18 @@ class PluginWindow(QDialog):
 			none = QLabel(NO_SETTINGS, self)
 			none.setObjectName("no_settings")
 			layout.addWidget(none)
+		# Des réglages plus grands que l'écran défilent, entiers (https://github.com/dascritch/machincast/issues/978).
+		scrolling.scroll(self).rearranged.connect(self._grow)
+		self.resize(scrolling.opening_size(self))
+		self._wanted = scrolling.wanted_size(self)
+
+	def _grow(self) -> None:
+		"""Un formulaire que le plugin montre agrandit la fenêtre, tant que l'écran le permet ; elle ne reprend pas ce
+		que l'utilisateur en a réduit sans que son contenu ait grandi."""
+		wanted = scrolling.wanted_size(self)
+		if wanted.expandedTo(self._wanted) != self._wanted:
+			self.resize(self.size().expandedTo(wanted))
+		self._wanted = wanted
 
 	def _not_loaded(self, layout: QVBoxLayout) -> None:
 		"""Pourquoi le plugin n'est pas chargé dans l'interface, une raison par ligne."""

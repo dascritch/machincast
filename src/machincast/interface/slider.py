@@ -9,6 +9,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QSlider, QWidget
 
 from machincast.interface import preferences
+from machincast.interface.display import NUMBERS
 
 
 class DurationSlider(QWidget):
@@ -83,4 +84,4 @@ class DurationSlider(QWidget):
 		self.value_label.setText(self._write(self.value()))
 
 	def _write(self, seconds: float) -> str:
-		return f"{preferences.NUMBERS.toString(seconds, 'f', self._decimals)} s"
+		return f"{NUMBERS.toString(seconds, 'f', self._decimals)} s"

@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
 from machincast.clock import Clock
 from machincast.configuration import Audio
 from machincast.i18n import date_and_hour, decimal
+from machincast.interface.display import NUMBERS
 from machincast.interface.vu_meter import VuMeter
 from machincast.shared import grid
 from machincast.shared.grid import Priority
@@ -90,6 +91,7 @@ class BreakingWindow(QDialog):
 		self.until_show = QRadioButton(t("Until the next show"), self)
 		self.during = QRadioButton(t("For"), self)
 		self.hours = QDoubleSpinBox(self)
+		self.hours.setLocale(NUMBERS)
 		self.hours.setRange(0.25, 24)
 		self.hours.setSingleStep(0.25)
 		self.hours.setSuffix(t(" hours"))

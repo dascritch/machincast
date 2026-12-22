@@ -269,6 +269,7 @@ Fonctionnalité: Suppression d'un élément, après confirmation qui rappelle o�
 		Et je supprime l'élément de la fiche, en répondant « ❌ Supprimer »
 		Et j'ouvre depuis l'historique la fiche <de> « <nom> »
 		Alors la fiche signale « <marque> le 19/10/2026 à 15:30, <effacement> de la base après le 18/12/2026 : « Restaurer » <pronom> remet en service. »
+		Et la fiche se parcourt encore : ses barres de défilement ne sont pas figées
 		Quand je clique sur « Restaurer »
 		Alors <genre> « <nom> » est toujours en base
 

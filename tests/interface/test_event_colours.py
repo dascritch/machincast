@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from PySide6.QtGui import QStandardItem, QStandardItemModel
+from PySide6.QtGui import QColor, QStandardItem, QStandardItemModel
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast import plugins
@@ -121,7 +121,7 @@ def readable(background: str, text: str) -> None:
 )
 def block_name(empty_database: Connection, name: str, state: str, colour: str) -> None:
 	shown = calendar.block_colour(_grid_event(empty_database, name))
-	assert calendar.name_colour(shown, on_air=state == "à l'antenne").name() == colour
+	assert calendar.name_colour(shown, QColor("#ffffff"), on_air=state == "à l'antenne").name() == colour
 
 
 def _intranet(day: str) -> tuple[list[dict[str, Any]], date]:
