@@ -133,9 +133,9 @@ LEFT_NAMES = ("end", "fade_in")
 """Les curseurs dont le nom se lit à gauche du trait."""
 BRACKET_NAMES = ("start", "end")
 """Les bornes de la lecture se dessinent en grands crochets rouges, pour les distinguer des curseurs des fades."""
-SLIDER_ROWS = (BRACKET_NAMES, ("fade_in", "fade_out"))
-"""Les noms des curseurs sur deux rangs, les bornes au-dessus : au même endroit, comme sans silence détecté, ils ne se
-recouvrent pas (https://github.com/dascritch/machincast/issues/978)."""
+SLIDER_ROWS = {"start": 1, "end": 1, "fade_in": 0, "fade_out": 0}
+"""Le rang du nom de chaque curseur, depuis le bas, les bornes au-dessus : au même endroit, comme sans silence détecté,
+les noms ne se recouvrent pas (https://github.com/dascritch/machincast/issues/978)."""
 SLIDER_NAME_BOTTOM = 12
 """Points sous le rang du bas, la place des poignées."""
 BRACKET_COLOUR = QColor("#d32f2f")
@@ -1446,43 +1446,36 @@ class Timeline(QWidget):
 				painter.setPen(Qt.PenStyle.NoPen)
 				painter.setBrush(colour)
 				painter.drawRect(QRectF(x - SLIDER_SOCKET_JACK / 2, bottom - 10, SLIDER_SOCKET_JACK, 10))
-		for name, place in self.slider_names().items():
-			tint = colour
-			if name in BRACKET_NAMES:
-				tint = BRACKET_COLOUR
-			self._draw_name(painter, SLIDER_NAMES[name], place, tint)
+		self._draw_names(painter, colour)
 
 	def slider_names(self) -> dict[str, QRectF]:
-		"""La place du nom de chaque curseur : à côté de son trait, vers l'intérieur de la partie jouée, sans sortir de
-		la frise, ni recouvrir l'autre nom de son rang."""
-		metrics = self.fontMetrics()
-		height = float(metrics.height())
-		lowest = self.height() - SLIDER_NAME_BOTTOM - height
-		places: dict[str, QRectF] = {}
-		for row, names in enumerate(reversed(SLIDER_ROWS)):
-			taken = 1.0
-			for name in [name for name in names if name in self.sliders]:
-				width = metrics.horizontalAdvance(SLIDER_NAMES[name]) + 2.0 * SLIDER_NAME_MARGIN
-				x = self.seconds_to_x(self.sliders[name])
-				left = x + SLIDER_NAME_GAP
-				if name in LEFT_NAMES:
-					left = x - SLIDER_NAME_GAP - width
-				left = max(taken, min(left, self.width() - 1 - width))
-				places[name] = QRectF(left, lowest - row * (height + 1), width, height)
-				taken = left + width + 1
-		return places
+		"""La place du nom de chaque curseur montré."""
+		return {name: self._name_place(name, self.seconds_to_x(at)) for name, at in self.sliders.items()}
 
-	def _draw_name(self, painter: QPainter, text: str, place: QRectF, tint: QColor) -> None:
-		"""Un nom sur son fond presque opaque, celui des cartouches, bordé de la couleur de son trait : il se lit sur la
-		forme d'onde, en thème clair comme sombre (https://github.com/dascritch/machincast/issues/978)."""
-		palette = self.palette()
-		background = palette.color(QPalette.ColorGroup.Normal, QPalette.ColorRole.Base)
+	def _name_place(self, name: str, x: float) -> QRectF:
+		"""À côté du trait, vers l'intérieur de la partie jouée, sans sortir de la frise."""
+		height = float(self.fontMetrics().height())
+		width = self.fontMetrics().horizontalAdvance(SLIDER_NAMES[name]) + 2.0 * SLIDER_NAME_MARGIN
+		left = x + SLIDER_NAME_GAP
+		if name in LEFT_NAMES:
+			left = x - SLIDER_NAME_GAP - width
+		left = max(1.0, min(left, self.width() - 1 - width))
+		bottom = self.height() - SLIDER_NAME_BOTTOM - SLIDER_ROWS[name] * (height + 1)
+		return QRectF(left, bottom - height, width, height)
+
+	def _draw_names(self, painter: QPainter, colour: QColor) -> None:
+		"""Chaque nom sur un fond presque opaque, celui des cartouches, bordé de la couleur de son trait : il se lit sur
+		la forme d'onde, en thème clair comme sombre (https://github.com/dascritch/machincast/issues/978)."""
+		tints = dict.fromkeys(SLIDER_NAMES, colour) | dict.fromkeys(BRACKET_NAMES, BRACKET_COLOUR)
+		text = self.palette().color(QPalette.ColorGroup.Normal, QPalette.ColorRole.Text)
+		background = self.palette().color(QPalette.ColorGroup.Normal, QPalette.ColorRole.Base)
 		background.setAlpha(cartouche.VEIL)
-		painter.setPen(QPen(tint, 1))
 		painter.setBrush(background)
-		painter.drawRoundedRect(place, 2, 2)
-		painter.setPen(palette.color(QPalette.ColorGroup.Normal, QPalette.ColorRole.Text))
-		painter.drawText(place, Qt.AlignmentFlag.AlignCenter, text)
+		for name, place in self.slider_names().items():
+			painter.setPen(QPen(tints[name], 1))
+			painter.drawRoundedRect(place, 2, 2)
+			painter.setPen(text)
+			painter.drawText(place, Qt.AlignmentFlag.AlignCenter, SLIDER_NAMES[name])
 
 	def _draw_bracket(self, painter: QPainter, x: float, *, left: bool) -> None:
 		"""Une borne de la lecture : un grand crochet rouge, « ] » pour la fin et « [ » pour le début, dont les

@@ -71,9 +71,9 @@ from PySide6.QtWidgets import (
 	QLineEdit,
 	QPlainTextEdit,
 	QPushButton,
-	QScrollArea,
 	QSlider,
 	QTextEdit,
+	QVBoxLayout,
 	QWidget,
 )
 
@@ -336,8 +336,8 @@ class Card(QWidget):
 		self.identifier = identifier
 		self.clock = clock
 		self.modified = False
-		self.scrolling: scrolling.Scrolling | None = None
-		"""Ce qui défile dans la fiche, si elle ne le fait pas elle-même."""
+		self.section_area = QVBoxLayout()
+		"""La place des sections des plugins : sous le reste de la fiche, au-dessus de ses boutons."""
 		self.model: int | None = None
 		"""L'élément que copie une nouvelle fiche, jusqu'à son enregistrement ; None sinon."""
 		self.deleted_at: datetime | None = None
@@ -376,7 +376,7 @@ class Card(QWidget):
 		self.error.setStyleSheet(OUTLINE)
 		self.error.setAccessibleName(_("Error"))
 		self.error.hide()
-		arrangement = self._make_scrollable()
+		arrangement = self._scroll()
 		arrangement.insertWidget(0, self.error)
 		self.warning = QLabel(self)
 		self.warning.setObjectName("avertissement_de_la_fiche")
@@ -391,17 +391,13 @@ class Card(QWidget):
 		if duplicate is not None:
 			duplicate.clicked.connect(self._duplicate)
 
-	def _make_scrollable(self) -> QBoxLayout:
-		"""Le contenu de la fiche défile, entre ses annonces, en haut, et ses boutons, en bas
-		(https://github.com/dascritch/machincast/issues/978) ; celle d'un sonore défile déjà, il ne lui manque que de garder
-		ses champs de la molette."""
-		if self.findChild(QScrollArea) is None:
-			self.scrolling = scrolling.scroll(self, foot=True)
-		else:
-			scrolling.WheelGuard(self)
-		arrangement = self.layout()
-		assert isinstance(arrangement, QBoxLayout)
-		return arrangement
+	def _scroll(self) -> QBoxLayout:
+		"""Le contenu de la fiche défile, au-dessus de ses boutons (https://github.com/dascritch/machincast/issues/978) ;
+		rend la disposition où se placent ses annonces, en haut."""
+		self.scrolling = scrolling.Scrolling(self)
+		self.scrolling.leave_foot()
+		self.scrolling.arrangement.addLayout(self.section_area)
+		return self.scrolling.outer
 
 	def copy(self, model: int) -> None:
 		"""La fiche, nouvelle, devient la copie de cet élément ; rien n'est enregistré."""
@@ -525,16 +521,12 @@ class Card(QWidget):
 				answer.opens.connect(self.requested_opening)
 				answer.warned.connect(self._show_warnings)
 				found.append(answer)
+		scrolling.prepare(self)
 		return found
 
 	def place_section(self, section: CardSection) -> None:
 		"""Sous le reste de la fiche, au-dessus de ses boutons."""
-		if self.scrolling is not None:
-			self.scrolling.arrangement.addWidget(section)
-			return
-		arrangement = self.layout()
-		assert isinstance(arrangement, QBoxLayout)
-		arrangement.insertWidget(arrangement.count() - 1, section)
+		self.section_area.addWidget(section)
 
 	def _presave(self, identifier: int) -> dict[str, object] | None:
 		"""La ligne de l'élément écrit, dans la transaction de l'enregistrement, demandée aux plugins avant qu'elle ne

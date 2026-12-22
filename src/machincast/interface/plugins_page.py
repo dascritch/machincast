@@ -352,8 +352,9 @@ class PluginWindow(QDialog):
 			none.setObjectName("no_settings")
 			layout.addWidget(none)
 		# Des réglages plus grands que l'écran défilent, entiers (https://github.com/dascritch/machincast/issues/978).
-		scrolling.scroll(self).rearranged.connect(self._grow)
-		self.resize(scrolling.opening_size(self))
+		scrolling.Scrolling(self).rearranged.connect(self._grow)
+		scrolling.prepare(self)
+		self.resize(scrolling.wanted_size(self))
 		self._wanted = scrolling.wanted_size(self)
 
 	def _grow(self) -> None:

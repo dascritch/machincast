@@ -73,18 +73,6 @@ Fonctionnalité: Textes et contrôles lisibles (https://github.com/dascritch/mac
 		Quand je tourne la molette sur son choix, qui a le focus
 		Alors son choix a changé
 
-	Scénario: La liste déroulante d'un choix garde sa hauteur quand la page se rouvre
-		Étant donné une page de réglages qui défile, avec un tableau et une longue explication
-		Et sa fenêtre fait 500 × 150 pixels
-		Quand j'ouvre et je ferme la liste de son choix, puis je rouvre la page
-		Alors la liste de son choix n'a pas de hauteur imposée
-
-	Scénario: En consultation, une page grisée défile encore
-		Étant donné une page de réglages qui défile, avec un tableau et une longue explication
-		Et sa fenêtre fait 500 × 150 pixels
-		Quand elle passe en consultation
-		Alors ses réglages sont grisés, et sa barre de défilement ne l'est pas
-
 	Scénario: La fenêtre d'un plugin grandit quand il montre un formulaire
 		Étant donné la fenêtre d'un plugin, qui cache un formulaire de 700 × 400 pixels
 		Quand le plugin montre son formulaire

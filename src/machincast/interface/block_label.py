@@ -24,34 +24,29 @@ class Label:
 	"""Le bloc."""
 
 	def paint(self, painter: QPainter) -> None:
-		"""Écrit le nom, sans déborder du bloc ; sa couleur est celle du peintre."""
+		"""Écrit le nom en haut du bloc, ou à mi-hauteur d'un bloc plus bas que lui, sans en déborder ; sa couleur est
+		celle du peintre."""
+		top = min(self.frame.top() + 1, self.frame.center().y() - QFontMetricsF(self.font).height() / 2)
 		painter.save()
 		painter.setClipRect(self.frame, Qt.ClipOperation.IntersectClip)
 		painter.setFont(self.font)
-		place = self.frame.adjusted(MARGIN, 1, -2, -1)
-		vertical = Qt.AlignmentFlag.AlignTop
-		if place.height() < QFontMetricsF(self.font).height():
-			place = self.frame.adjusted(MARGIN, 0, -2, 0)
-			vertical = Qt.AlignmentFlag.AlignVCenter
-		painter.drawText(place, int(Qt.AlignmentFlag.AlignLeft | vertical | Qt.TextFlag.TextDontClip), self.text)
+		painter.drawText(
+			QRectF(self.frame.left() + MARGIN, top, self.frame.width(), self.frame.height()),
+			int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextDontClip),
+			self.text,
+		)
 		painter.restore()
 
 
 def fitted(name: str, frame: QRectF, font: QFont) -> Label:
-	"""Ce que le bloc montre de son nom ; un texte vide s'il n'en a pas la place."""
-	place = frame.adjusted(MARGIN, 1, -2, -1)
-	lines = name.split("\n")
-	count = int(place.height() // QFontMetricsF(font).height())
-	if count == 0:
-		size = int(frame.height())
-		if size < SMALLEST:
-			return Label("", font, frame)
-		size = min(size, QFontInfo(font).pixelSize())
-		font = QFont(font)
-		font.setPixelSize(size)
-		count = 1
+	"""Ce que le bloc montre de son nom, un texte vide s'il n'en a pas la place."""
+	size = min(QFontInfo(font).pixelSize(), int(frame.height()))
+	if size < SMALLEST:
+		return Label("", font, frame)
+	font = QFont(font)
+	font.setPixelSize(size)
 	metrics = QFontMetricsF(font)
-	shown = []
-	for line in lines[:count]:
-		shown.append(metrics.elidedText(line, Qt.TextElideMode.ElideRight, place.width()))
+	count = max(1, int((frame.height() - 2) // metrics.height()))
+	width = frame.width() - MARGIN - 2
+	shown = [metrics.elidedText(line, Qt.TextElideMode.ElideRight, width) for line in name.split("\n")[:count]]
 	return Label("\n".join(shown), font, frame)

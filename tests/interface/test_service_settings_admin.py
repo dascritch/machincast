@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 	QComboBox,
 	QDialogButtonBox,
 	QLineEdit,
+	QScrollArea,
 	QWidget,
 )
 from pytest_bdd import given, parsers, scenarios, then, when
@@ -157,6 +158,9 @@ def read_only_pages(noted: Noted) -> None:
 		for field in page.findChildren(QWidget):
 			if isinstance(field, QAbstractButton | QAbstractSpinBox | QComboBox | QLineEdit):
 				assert not field.isEnabled(), (pages.tabText(index), field.objectName())
+		area = page.findChild(QScrollArea)
+		assert isinstance(area, QScrollArea)
+		assert area.verticalScrollBar().isEnabled(), pages.tabText(index)
 		assert pages.isTabEnabled(index)
 
 

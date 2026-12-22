@@ -171,9 +171,10 @@ def section_shown(interface: Context, text: str) -> None:
 	section = _section(interface)
 	assert section.text.text() == text
 	# Au bout de ce qui défile, les boutons restant dessous (https://github.com/dascritch/machincast/issues/978).
-	assert card.scrolling is not None
 	arrangement = card.scrolling.arrangement
-	assert arrangement.indexOf(section) == arrangement.count() - 1
+	last = arrangement.itemAt(arrangement.count() - 1)
+	assert (last is not None) and (last.layout() is card.section_area)
+	assert card.section_area.indexOf(section) == 0
 	assert not card.scrolling.isAncestorOf(card.button_save)
 
 

@@ -41,7 +41,16 @@ from typing import Literal
 import tomlkit
 from PySide6.QtCore import QTime
 from PySide6.QtGui import QIcon, QStandardItemModel
-from PySide6.QtWidgets import QCheckBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+	QCheckBox,
+	QDialog,
+	QDialogButtonBox,
+	QDoubleSpinBox,
+	QLabel,
+	QScrollArea,
+	QVBoxLayout,
+	QWidget,
+)
 
 from machincast import blank_cards as blank_cards_module
 from machincast import created_files
@@ -769,6 +778,8 @@ class PreferencesWindow(QDialog):
 		self.language_page = LanguagePage(all_.language)
 		if kind == SERVICE:
 			ui.pages.addTab(self.language_page, _("Language"))
+		# Toutes les pages d'avant : celle des plugins, ensuite, défile d'elle-même.
+		self._scroll_pages()
 		# Les plugins, dans les paramètres du service seulement (https://github.com/dascritch/machincast/issues/587).
 		self.enabled_plugins = all_.plugins
 		self.plugins_page: PluginsPage | None = None
@@ -786,26 +797,18 @@ class PreferencesWindow(QDialog):
 			ui.audio_layout.insertWidget(ui.audio_layout.indexOf(ui.device_group) + 1, self.inputs)
 			self.inputs.changed.connect(self._exclude)
 		self._keep_only(kind, api_offered=api_offered)
-		self._scroll_pages()
 		self.read_only_banner: QLabel | None = None
 		if read_only:
 			self._read_only()
-		self.resize(scrolling.opening_size(self))
+		self.resize(scrolling.wanted_size(self))
+		scrolling.prepare(self)
 
 	def _scroll_pages(self) -> None:
-		"""Une page plus haute que la fenêtre défile, ses textes entiers (https://github.com/dascritch/machincast/issues/978) ;
-		celle des plugins le fait déjà."""
-		for page in self._pages():
-			if page is not self.plugins_page:
-				scrolling.scroll(page).arrangement.addStretch(1)
-
-	def _pages(self) -> list[QWidget]:
-		pages = []
-		for index in range(self.ui.pages.count()):
-			page = self.ui.pages.widget(index)
-			assert page is not None
-			pages.append(page)
-		return pages
+		"""Une page plus haute que la fenêtre défile, ses textes entiers
+		(https://github.com/dascritch/machincast/issues/978)."""
+		pages = self.ui.pages
+		for page in filter(None, map(pages.widget, range(pages.count()))):
+			scrolling.Scrolling(page).arrangement.addStretch(1)
 
 	def _read_only(self) -> None:
 		"""En consultation, sans administrateur (https://github.com/dascritch/machincast/issues/603) : chaque page se
@@ -816,8 +819,9 @@ class PreferencesWindow(QDialog):
 		banner.setWordWrap(True)
 		ui.arrangement.insertWidget(0, banner)
 		self.read_only_banner = banner
-		for page in self._pages():
-			scrolling.freeze(page)
+		# Sous sa zone défilante, qui se parcourt encore (https://github.com/dascritch/machincast/issues/978).
+		for area in ui.pages.findChildren(QScrollArea):
+			area.viewport().setEnabled(False)
 		ui.buttons.setStandardButtons(QDialogButtonBox.StandardButton.Close)
 
 	def _offer_first_logins(self, chosen: FirstLogin) -> None:

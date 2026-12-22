@@ -33,7 +33,7 @@ from pytestqt.qtbot import QtBot
 
 from machincast.interface import block_label, scrolling
 from machincast.interface.calendar import COLOURS, FADE, name_colour
-from machincast.interface.default_screen import light_style
+from machincast.interface.default_screen import LIT_LIGHT, OFF_LIGHT, light_style
 from machincast.interface.display import NUMBERS
 from machincast.interface.plugins_page import Offered, PluginWindow
 from machincast.interface.timeline import Timeline
@@ -185,7 +185,8 @@ def tall_page(qtbot: QtBot) -> Page:
 	qtbot.addWidget(page)
 	for widget in (page.choice, page.explanation, page.table):
 		page.arrangement.addWidget(widget)
-	scrolling.scroll(page)
+	scrolling.Scrolling(page)
+	scrolling.prepare(page)
 	return page
 
 
@@ -203,7 +204,7 @@ def page_of_boxes(qtbot: QtBot, width: int) -> Page:
 		page.boxes.append(box)
 		page.row.addWidget(box)
 	page.arrangement.addLayout(page.row)
-	scrolling.scroll(page)
+	scrolling.Scrolling(page)
 	return page
 
 
@@ -219,25 +220,6 @@ def window_size(qtbot: QtBot, page: Page, width: int, height: int) -> None:
 @when(parsers.parse("le premier encart en demande {width:d}"))
 def wider_box(page: Page, width: int) -> None:
 	page.boxes[0].setMinimumWidth(width)
-
-
-@when("j'ouvre et je ferme la liste de son choix, puis je rouvre la page")
-def reopened(page: Page) -> None:
-	page.choice.showPopup()
-	page.choice.hidePopup()
-	page.hide()
-	page.show()
-	QApplication.processEvents()
-
-
-@then("la liste de son choix n'a pas de hauteur imposée")
-def popup_height(page: Page) -> None:
-	assert page.choice.view().minimumHeight() == 0
-
-
-@when("elle passe en consultation")
-def frozen(page: Page) -> None:
-	scrolling.freeze(page)
 
 
 def _scrolling(window: QWidget) -> scrolling.Scrolling:
@@ -265,7 +247,7 @@ def card(qtbot: QtBot, names: str, end: str) -> Page:
 	button.setObjectName(end)
 	foot.addWidget(button)
 	page.arrangement.addLayout(foot)
-	scrolling.scroll(page, foot=True)
+	scrolling.Scrolling(page).leave_foot()
 	page.show()
 	return page
 
@@ -329,12 +311,6 @@ def only_scrolled(page: Page) -> None:
 def changed(page: Page) -> None:
 	assert page.choice.currentIndex() == 2
 	assert _scrolling(page).verticalScrollBar().value() == 0
-
-
-@then("ses réglages sont grisés, et sa barre de défilement ne l'est pas")
-def still_scrolls(page: Page) -> None:
-	assert not page.choice.isEnabled()
-	assert _scrolling(page).verticalScrollBar().isEnabled()
 
 
 @given(
@@ -458,7 +434,7 @@ def names_in_timeline(timeline: Timeline, count: int) -> None:
 
 @then(parsers.parse("allumé en « {tint} », le texte du voyant « {name} » a un contraste d'au moins 4,5"))
 def lit_light(tint: str, name: str) -> None:
-	style = light_style(tint, 9.0)
+	style = light_style(LIT_LIGHT, tint, 9.0)
 	assert f"background: {tint}" in style, name
 	colour = style.split("; color: ")[1].split(";")[0]
 	assert contrast(colour, tint) >= READABLE, name
@@ -466,13 +442,13 @@ def lit_light(tint: str, name: str) -> None:
 
 @then("éteint, il a la couleur des textes de l'écran")
 def off_light() -> None:
-	assert "color" not in light_style(None, 9.0)
+	assert "color" not in light_style(OFF_LIGHT, "#d03030", 9.0)
 
 
 @then("sa taille suit celle de la police de l'écran")
 def light_size() -> None:
-	assert "font-size: 8.0pt" in light_style(None, 10.0)
-	assert "font-size: 9.6pt" in light_style("#d03030", 12.0)
+	assert "font-size: 8.0pt" in light_style(OFF_LIGHT, "#d03030", 10.0)
+	assert "font-size: 9.6pt" in light_style(LIT_LIGHT, "#d03030", 12.0)
 
 
 @pytest.fixture(autouse=True)

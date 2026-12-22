@@ -141,12 +141,9 @@ LIGHT_SCALE = 0.8
 """La taille du texte d'un voyant, par rapport à celle de l'écran."""
 
 
-def light_style(tint: str | None, points: float) -> str:
-	"""La feuille de style d'un voyant allumé de sa teinte, ou éteint sans elle, sur un écran à cette taille de police."""
-	size = round(points * LIGHT_SCALE, 1)
-	if tint is None:
-		return OFF_LIGHT.format(size=size)
-	return LIT_LIGHT.format(tint=tint, text=readable_text(tint), size=size)
+def light_style(style: str, tint: str, points: float) -> str:
+	"""LIT_LIGHT ou OFF_LIGHT, pour un voyant de cette teinte, sur un écran à cette taille de police."""
+	return style.format(tint=tint, text=readable_text(tint), size=round(points * LIGHT_SCALE, 1))
 
 
 PREVIEW_NEXT = _("Listen to the next sound on the pre-listen output, never on air")
@@ -430,10 +427,10 @@ class DefaultScreen(QWidget):
 		):
 			if light.property("allume") != lit:
 				light.setProperty("allume", lit)
-				shown = None
+				style = OFF_LIGHT
 				if lit:
-					shown = tint
-				light.setStyleSheet(light_style(shown, self.font().pointSizeF()))
+					style = LIT_LIGHT
+				light.setStyleSheet(light_style(style, tint, self.font().pointSizeF()))
 
 	def announce_unavailable(self) -> None:
 		"""Annonce de nouveau la raison qui demande une action, pour la barre d'état qui vient de s'y abonner."""
