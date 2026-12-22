@@ -1,15 +1,15 @@
 # Pushing the information of the antenna
 
 Our partners display what the station broadcasts: the RDS provider on FM and DAB+ receivers, a website, an app.
-The « Push » plugin sends them, at each change of event or title, the documents that one writes oneself, XML, JSON, HTML or text, and files of the computer, such as the image of the current show ([#123](https://github.com/dascritch/machincast/issues/123)).
-It also publishes the grid of the shows, as a calendar or as an HTML table, at each change of the grid ([#303](https://github.com/dascritch/machincast/issues/303)).
+The « Push » plugin sends them, at each change of event or title, the documents that one writes oneself, XML, JSON, HTML or text, and files of the computer, such as the image of the current show.
+It also publishes the grid of the shows, as a calendar or as an HTML table, at each change of the grid.
 
 **Plugins** menu, **Push**. Two tabs, two notions, to set in this order; in each, the form only appears once a destination or a publication is created, or chosen in the list:
 
 - a **destination** says where and how to send: an address at a partner's, or a PHP implant placed on our website;
 - a **publication** says what to send, and when: its documents, its trigger, and the destinations that receive them.
 
-A same destination serves several publications: a single implant receives the on-air document, and the calendar of the grid ([#303](https://github.com/dascritch/machincast/issues/303)).
+A same destination serves several publications: a single implant receives the on-air document, and the calendar of the grid.
 
 ## Creating a destination
 
@@ -27,11 +27,11 @@ A same destination serves several publications: a single implant receives the on
 
 The tab only shows the useful fields: the username and the password for **Username and password**, the token for **Token**, the headers for **Free headers**; in **PHP implant**, neither method nor authentication, only the address, the attempts and **Generate the PHP implant…**.
 The password, the token and the value of the headers are saved encrypted, and are never shown again: a field left empty keeps what is saved.
-Without the key of the secrets, which `./install.sh` writes into `machincast.toml`, the window refuses to save them, and says so.
+Without the key of the secrets, which the installation of MachinCast creates, the window refuses to save them, and says so.
 
 ## Dropping onto a website, through the PHP implant
 
-Without a sending address at the partner's, the plugin itself drops the files onto a website, through a small PHP script to place there, the implant ([#665](https://github.com/dascritch/machincast/issues/665)): the partner, or a device, then only has to read the files, for example `https://radio.example/direct/onair.xml`.
+Without a sending address at the partner's, the plugin itself drops the files onto a website, through a small PHP script to place there, the implant: the partner, or a device, then only has to read the files, for example `https://radio.example/direct/onair.xml`.
 
 1. Create the destination, then choose **Sending mode**: **PHP implant**.
 2. **Generate the PHP implant…**, then choose where to write it on the computer: the script `implant_machincast_XXXX.php` is written there, and the destination saved with its key; a window says where it is written, or why it is not (no destination chosen, no key of the secrets, directory where one cannot write).
@@ -43,7 +43,7 @@ All the documents of a publication go in a single sending to the implant.
 The script only recognises its destination: MachinCast signs each sending with a key that it alone keeps, encrypted in the database, and joins an 8-character token to it; the script refuses everything else, another method than POST, another token, a false signature or one older than 5 minutes, a file name not allowed.
 Generating the implant again changes the key and the token: the old script no longer accepts anything, and the new one replaces it on the server.
 
-A saved destination applies at once, without restarting Machin player ([#788](https://github.com/dascritch/machincast/issues/788)):
+A saved destination applies at once, without restarting Machin player:
 
 - a sending that was waiting for its next attempt goes to the new address, with the new key: the old script can be removed from the server as soon as it is saved, without the player still calling it;
 - at the next change of title or event, all the documents of its publications leave again towards it, even those that did not change: the new implant receives them right away;
@@ -53,10 +53,10 @@ A failing destination does not pile up sendings: those of a publication that are
 
 ### Keeping the implant up to date
 
-The implant has a version number ([#781](https://github.com/dascritch/machincast/issues/781)), which changes when its script changes: a fixed security flaw, another way of signing the sendings.
+The implant has a version number, which changes when its script changes: a fixed security flaw, another way of signing the sendings.
 After an update of MachinCast, a destination whose implant is older than that of the plugin reports it:
 
-- the **Plugins** menu says so next to the entry of the plugin, with the warning icon: « push… — PHP implant to generate again: website »;
+- the **Plugins** menu says so next to the entry of the plugin, with the warning icon: « Push… — PHP implant to generate again: website »;
 - in the **Destinations** tab, the note of the implant gives its version, that of the plugin, and what the versions since bring; the button becomes **Generate the PHP implant again…**.
 
 Generate the implant again, then replace the old script with the new one on the server, correcting the **Address** with the new name of the script; **Test the destination** confirms: « Sent: HTTP 200, PHP implant version 2 ».
@@ -123,15 +123,15 @@ The filters of Jinja2 work too: `default("…")`, `upper`, `truncate(64)`…
 
 ## Publishing the grid in a calendar
 
-The grid of the shows and the specials is published as a calendar, for the hosts to have it in the calendar of their smartphone, and as a table, for the website ([#303](https://github.com/dascritch/machincast/issues/303)).
+The grid of the shows and the specials is published as a calendar, for the hosts to have it in the calendar of their smartphone, and as a table, for the website.
 
 1. A destination that drops the files where a calendar can read them: the PHP implant of our website, for example.
 2. **New publication…**, `grille`, with the **At each change of the grid, and every hour** trigger, ticked towards this destination.
-	**Grid published** sets how far the grid goes, in days ahead, from the start of the day: 14 by default, from 1 to 92; it always starts from the first day of the current week, Monday or Sunday according to the setting of the station ([#762](https://github.com/dascritch/machincast/issues/762)), to keep what has already been broadcast; a day starts at the hour set by the station, midnight or 2 am, 4 am or 6 am ([#817](https://github.com/dascritch/machincast/issues/817)): at 4 am, at 2:30 am on a Monday, the current week is still the one ending, and a show on Monday at 2 am is in the Sunday column of the hour grid: in a week from Monday, a calendar requested on Thursday keeps Monday, Tuesday and Wednesday. The hour grid, `hour_grid()`, goes until the last day of the week of the last published day ([#760](https://github.com/dascritch/machincast/issues/760)).
-	**Mark the reruns**, unticked by default, has the models write « (rerun of 02/12/2026) » (« (rediffusion du 02/12/2026) » in French) after the name of a rerun (« Reruns » plugin, [#664](https://github.com/dascritch/machincast/issues/664)); unticked, a rerun is a session like any other, under the name of the rerun show.
+	**Grid published** sets how far the grid goes, in days ahead, from the start of the day: 14 by default, from 1 to 92; it always starts from the first day of the current week, Monday or Sunday according to the setting of the station, to keep what has already been broadcast; a day starts at the hour set by the station, midnight or 2 am, 4 am or 6 am: at 4 am, at 2:30 am on a Monday, the current week is still the one ending, and a show on Monday at 2 am is in the Sunday column of the hour grid: in a week from Monday, a calendar requested on Thursday keeps Monday, Tuesday and Wednesday. The hour grid, `hour_grid()`, goes until the last day of the week of the last published day.
+	**Mark the reruns**, unticked by default, has the models write « (rerun of 02/12/2026) » (« (rediffusion du 02/12/2026) » in French) after the name of a rerun (« Reruns » plugin); unticked, a rerun is a session like any other, under the name of the rerun show.
 3. **Add a document…**, **Grid, in iCalendar**: the `grille.ics` document, of type `text/calendar`.
 	**Grid, in HTML** likewise adds `grille.html`, a table to embed in a page of the website, each row in the colour of its show when the « Show colours » plugin is enabled.
-	**Grid, in hour grid (HTML)** adds `grille_horaire.html`, the hour grid of the agenda of the intranet, a self-contained page, in the same colours ([#715](https://github.com/dascritch/machincast/issues/715)).
+	**Grid, in hour grid (HTML)** adds `grille_horaire.html`, the hour grid of the agenda of the intranet, a self-contained page, in the same colours.
 4. **Save**, then **Send again** for the first publication.
 
 The calendar is then at the address of the file, for example `https://radio.example/grille.ics`, to which one subscribes:
@@ -148,15 +148,15 @@ It covers the set days from the same day on, the shows and the specials only, wi
 
 | Tag | What it gives |
 | --- | --- |
-| `grid()` | The shows and specials of the grid, from the first day of the current week, what has already been broadcast included, to the last published day ([#760](https://github.com/dascritch/machincast/issues/760)), to go through: `{% for show in grid() %}…{% endfor %}`. |
-| `hour_grid()` | The grid as an hour grid, like the agenda of the intranet ([#715](https://github.com/dascritch/machincast/issues/715)): a self-contained HTML page, in the colours of the shows, whole weeks, from the first day of the week to the last, from the current week to that of the last published day: the days already past of the current week keep their shows, and the last week goes until its last day ([#760](https://github.com/dascritch/machincast/issues/760)); `hour_grid("podcast")` writes under each name the value of this metadata field, and `hour_grid(details=True)` the hours and the priority of each block, which the tooltip always gives ([#717](https://github.com/dascritch/machincast/issues/717)); `hour_grid(link="site")` makes the block of a show a link to the address that this metadata field gives, when it is one, `http://` or `https://`, which the listener follows with the mouse as with the keyboard ([#761](https://github.com/dascritch/machincast/issues/761)): another value is ignored, and in a block that is a link, the metadata are written as text. The **Grid, in hour grid (HTML)** model writes it in `grille_horaire.html`, with `link="site"`, to replace with the field that gives the address of the show. |
+| `grid()` | The shows and specials of the grid, from the first day of the current week, what has already been broadcast included, to the last published day, to go through: `{% for show in grid() %}…{% endfor %}`. |
+| `hour_grid()` | The grid as an hour grid, like the agenda of the intranet: a self-contained HTML page, in the colours of the shows, whole weeks, from the first day of the week to the last, from the current week to that of the last published day: the days already past of the current week keep their shows, and the last week goes until its last day; `hour_grid("podcast")` writes under each name the value of this metadata field, and `hour_grid(details=True)` the hours and the priority of each block, which the tooltip always gives; `hour_grid(link="site")` makes the block of a show a link to the address that this metadata field gives, when it is one, `http://` or `https://`, which the listener follows with the mouse as with the keyboard: another value is ignored, and in a block that is a link, the metadata are written as text. The **Grid, in hour grid (HTML)** model writes it in `grille_horaire.html`, with `link="site"`, to replace with the field that gives the address of the show. |
 | `show.name` | The public name of the show, otherwise its internal name; `show.public_name`, `show.internal_name`. |
 | `show.priority` | `show` for a show, `special` for a special. |
 | `show.start`, `show.end` | The start and the end of the session. |
 | `show.uid` | The identifier of the session, for a calendar. |
 | `show.rerun` | For a rerun, when the publication marks the reruns, the start of the replayed session: `{% if show.rerun %} (rerun of {{ show.rerun \| short_date }}){% endif %}`; empty otherwise. |
-| `show.colour`, `show.text_colour` | The colour of the show, `#5b8def`, which the « Show colours » plugin gives ([#628](https://github.com/dascritch/machincast/issues/628)), and the text, black or white, the more readable on it; empty without this plugin. |
-| `show.metadata.podcast` | A metadata of the show, which the « Metadata » plugin gives ([#649](https://github.com/dascritch/machincast/issues/649)), by the internal name of the field; empty without a value or the plugin. Likewise `event(0).metadata.podcast` for an event on air. An image gives the path of its copy. The example on-air state of « Test the documents » has the values of the station. |
+| `show.colour`, `show.text_colour` | The colour of the show, `#5b8def`, which the « Show colours » plugin gives, and the text, black or white, the more readable on it; empty without this plugin. |
+| `show.metadata.podcast` | A metadata of the show, which the « Metadata » plugin gives, by the internal name of the field; empty without a value or the plugin. Likewise `event(0).metadata.podcast` for an event on air. An image gives the path of its copy. The example on-air state of « Test the documents » has the values of the station. |
 
 | Filter | What it does |
 | --- | --- |

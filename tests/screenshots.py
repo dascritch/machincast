@@ -3,7 +3,7 @@
 « bin/Machin dev-screenshots [REPERTOIRE] » lance ce module, depuis le répertoire de MachinCast, avec le Python du
 venv : il remplit la base de TEST d'une démonstration, « Radio Exemple », ouvre l'interface hors de l'écran
 (QT_QPA_PLATFORM=offscreen), à une heure fixe, le mercredi 21 octobre 2026 à 09:41:30, et enregistre chaque écran de
-CAPTURES en PNG.
+SCREENSHOTS en PNG.
 
 Il les fait dans chaque langue du guide (https://github.com/dascritch/machincast/issues/766) : doc/fr/captures en
 français, doc/en/captures en anglais, ou les sous-répertoires fr et en du répertoire donné. La langue de machincast se
@@ -137,7 +137,6 @@ ENGLISH = {
 	"Musique rotation de nuit": "Music night rotation",
 	"La nuit de Radio Exemple": "Example Radio by night",
 	"Publicité": "Advertising",
-	"Publicités": "Advertisements",
 	"Passage pub": "Ad break",
 	"Les partenaires de Radio Exemple": "Example Radio's partners",
 	"Studio mobile": "Mobile studio",
@@ -177,8 +176,9 @@ DEMONSTRATION = Path(tempfile.gettempdir()) / "machincast-demonstration"
 NOW = datetime.fromisoformat("2026-10-21T09:41:30").astimezone()
 HISTORY_START = datetime.fromisoformat("2026-10-19T00:00:00").astimezone()
 WIDTH, HEIGHT = 1280, 800
-WAITING = 5.0
-"""Secondes qu'un écran a pour se remplir."""
+WAITING = 60.0
+"""Secondes qu'un écran a pour se remplir : un poste lent met du temps à calculer les formes d'onde, l'une après
+l'autre."""
 DEVICES = (
 	audio_outputs.Device("antenne", local("Carte son de l'antenne")),
 	audio_outputs.Device("casque", local("Casque de la régie")),
@@ -853,8 +853,21 @@ def publish(socket: StateSocket, demonstration: Demonstration) -> None:
 
 
 def wait(condition: Callable[[], bool], delay: float = WAITING) -> None:
+	"""Attend qu'un écran soit rempli ; lève TimeoutError s'il ne l'est pas à temps : une capture incomplète ne se livre
+	pas (https://github.com/dascritch/machincast/issues/975)."""
 	limit = time.monotonic() + delay
-	while (not condition()) and (time.monotonic() < limit):
+	while not condition():
+		if time.monotonic() >= limit:
+			raise TimeoutError(f"écran pas rempli en {delay:g} s")
+		QApplication.processEvents()
+		time.sleep(0.02)
+	pause(0)
+
+
+def pause(delay: float) -> None:
+	"""Laisse Qt finir ce qu'il a à dessiner."""
+	limit = time.monotonic() + delay
+	while time.monotonic() < limit:
 		QApplication.processEvents()
 		time.sleep(0.02)
 	for _turn in range(5):
@@ -862,7 +875,7 @@ def wait(condition: Callable[[], bool], delay: float = WAITING) -> None:
 
 
 def save(widget: QWidget, path: Path) -> Path:
-	wait(lambda: False, 0.2)
+	pause(0.2)
 	assert widget.grab().save(str(path), "PNG"), path
 	log.info(f"capture : {path}")
 	return path
@@ -891,7 +904,7 @@ def _screen[T](window: MainWindow, category: type[T]) -> T:
 def _close_tab(window: MainWindow) -> None:
 	"""L'onglet capturé se ferme : la barre d'onglets ne déborde pas dans les captures suivantes."""
 	window._close(window.ui.tabs.currentIndex())
-	wait(lambda: False, 0.1)
+	pause(0.1)
 
 
 def _expand(window: MainWindow, title: str) -> None:
@@ -1119,7 +1132,7 @@ def _mark(corner: QPoint, height: int) -> QRect:
 
 def annotate(window: MainWindow, kind: str, path: Path) -> Path:
 	"""La fenêtre, et, sur chaque élément visible que décrit la page d'aide du genre, son numéro dans la page."""
-	wait(lambda: False, 0.3)
+	pause(0.3)
 	screen = window.ui.tabs.currentWidget()
 	assert screen is not None
 	picture = window.grab()

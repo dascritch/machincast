@@ -1,6 +1,6 @@
 """La couleur d'une colonne de la forme d'onde d'après ses fréquences (https://github.com/dascritch/machincast/issues/807).
 
-Les niveaux de trois bandes, graves jusqu'à 250 Hz, médiums jusqu'à 4 kHz, aigus jusqu'à 20 kHz, sont le rouge, le
+Les niveaux de trois bandes, graves jusqu'à 100 Hz, médiums jusqu'à 1 kHz, aigus jusqu'à 20 kHz, sont le rouge, le
 vert et le bleu d'une couleur, rapportés au plus fort des trois :
 
 - la teinte est celle de cette couleur : les graves seuls en rouge, les médiums seuls en vert, les aigus seuls en bleu,

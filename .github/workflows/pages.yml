@@ -1,8 +1,8 @@
 # Site public de MachinCast, sur GitHub Pages (https://github.com/dascritch/machincast/issues/969).
 #
-# Chaque tag `v*` publie sa version avec `mike`, sur la branche `gh-pages` (« Settings », « Pages », « Deploy from a
-# branch ») : la version du tag, et l'alias `latest`, que le site ouvre par défaut. Les versions précédentes restent
-# publiées, dans le sélecteur de version.
+# Zensical construit le site (zensical.toml). Chaque tag `v*` publie sa version avec `mike`, sur la branche `gh-pages`
+# (« Settings », « Pages », « Deploy from a branch ») : la version du tag, et l'alias `latest`, que le site ouvre par
+# défaut. Les versions précédentes restent publiées, dans le sélecteur de version.
 #
 # Lancé à la main avec le tag d'une version déjà publiée, il (re)publie la documentation de ce tag, sans changer
 # `latest` : c'est ainsi que les versions antérieures au site sont ajoutées.
@@ -47,11 +47,13 @@ jobs:
           git rm -r -q doc
           git checkout "refs/tags/${PAGES_REF}" -- doc
           git checkout "${GITHUB_SHA}" -- doc/index.md
+      - name: Préparer la documentation, ses liens vers le dépôt à la version publiée, et le menu du site
+        run: python -m harness.site_links
       - name: Publier la version du tag, et la déclarer courante
         if: ${{ inputs.tag == '' }}
         run: |
-          mike deploy --push --update-aliases "${PAGES_REF#v}" latest
-          mike set-default --push latest
+          mike deploy --config-file _zensical.toml --push --update-aliases "${PAGES_REF#v}" latest
+          mike set-default --config-file _zensical.toml --push latest
       - name: Publier la version demandée, sans changer la version courante
         if: ${{ inputs.tag != '' }}
-        run: mike deploy --push "${PAGES_REF#v}"
+        run: mike deploy --config-file _zensical.toml --push "${PAGES_REF#v}"

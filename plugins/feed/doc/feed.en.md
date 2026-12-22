@@ -1,6 +1,6 @@
 # Feeds
 
-The « Feeds » plugin offers the « Feeds » tab and the card of a feed, to use one or several external feeds as a sound source ([#374](https://github.com/dascritch/machincast/issues/374)).
+The « Feeds » plugin offers the « Feeds » tab and the card of a feed, to use one or several external feeds as a sound source.
 
 - The list: [List of feeds](../../../doc/en/utilisateur/aide/liste-feeds.md).
 - The card: [Card of a feed](../../../doc/en/utilisateur/aide/fiche-feed.md).

@@ -52,7 +52,8 @@ UNAVAILABLE = _("cannot be enabled")
 NOT_AVAILABLE = _("It cannot be enabled:")
 ABSENT = _("absent from the directory of the plugins")
 RESTART = _(
-	"The plugins change at the next start of the broadcast, of the indexing and of the interface: restart them."
+	"The plugins change at the next start of the broadcast, of the indexing, of the intranet and of the interface: "
+	"restart them."
 )
 NONE_ENABLED = _("No plugin enabled")
 NO_SETTINGS = _("This plugin brings no settings here.")

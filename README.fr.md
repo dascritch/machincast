@@ -2,7 +2,7 @@
 
 *[English version](README.md)*
 
-**Version 0.9.4**, publiée le 2026-12-21, avant la 1.0 : [ce qu'elle apporte](RELEASE.fr.md), et [son archive](https://github.com/dascritch/machincast/releases/tag/v0.9.3).
+**Version 0.9.4**, publiée le 2026-12-21, avant la 1.0 : [ce qu'elle apporte](RELEASE.fr.md), et [son archive](https://github.com/dascritch/machincast/releases/tag/v0.9.4).
 
 Système automatisé de diffusion sonore pour continuité d'antenne radio, sous Linux : il fournit un fil antenne en dehors des émissions en direct, à partir de banques de sonores, de *feeds* externes et d'événements horaires. Le service a des tolérances de sources, des scénarios de secours et sépare les services métiers. Les fichiers sonores sont immuables, les traitements sont faits sans les modifier.
 
@@ -29,16 +29,19 @@ MachinCast parle français et anglais, selon la langue de la session : son inter
 
 ## Fonctionnalités
 
-- Gestion d'une grille horaire
+- Gestion d'une grille horaire, avec calendrier, émissions en alternance, rediffusions et simulation avant l'antenne
 - Gestion d'éditions spéciales et priorisation des émissions
 - Gestion du nombre de rotations et des périodes de diffusion des sonores
-- Reprise d'un flux externe, avec scénarios d'incident et de reprise du direct
+- Reprise d'un flux externe ou d'une entrée audio, avec adresses de secours, scénarios d'incident et de reprise du direct
 - Détection du début et de la fin d'un sonore
 - Crossfade paramétrable globalement et par sonore
 - Banques de sonores à lecture séquentielle ou aléatoire équitable, avec option de non-accolement
 - Pré-écoute du direct, des programmes et des sonores
 - Interface graphique indépendante du service de diffusion de l'antenne
-- Audit des sonores
+- Audit des sonores, et normalisation de leur niveau
+- Diffusion en stream vers des relais Icecast, et informations de l'antenne poussées vers le site, le RDS ou le DAB+
+- Intranet et API, éteints par défaut, pour suivre l'antenne depuis un autre poste, avec un cartouchier tactile
+- [Plugins](plugins/README.fr.md), à activer selon ses besoins
 - Gestion du blanc d'antenne, avec repli sur un programme de secours
 - Fichiers audio immuables, traitements en temps réel
 
@@ -64,7 +67,7 @@ Notre radio utilise un logiciel d'automatisation d'antenne minimal pour gérer s
 
 Cela fait plus de 15 années que nous avons successivement tenté de migrer vers différents outils. Soit ils étaient trop compliqués, soit les outils supposés libres se sont refermés et sont devenus des solutions en SaaS.
 
-J'ai estimé qu'il était plus simple de recoder de zéro un tel outil, en connaissant parfaitement nos usages, nos équipements, les fonctions manquantes et les erreurs de manipulation les plus classiques de ceux qui le gèrent. L'outil ne sert pas à produire une diffusion en stream directement, la sortie sonore d'une carte son professionnelle (XLR analogique symétrique, SPDIF ou AES3) est envoyée vers une régie finale, et des outils techniques pour les affichages DAB+ et RDS.
+J'ai estimé qu'il était plus simple de recoder de zéro un tel outil, en connaissant parfaitement nos usages, nos équipements, les fonctions manquantes et les erreurs de manipulation les plus classiques de ceux qui le gèrent. L'outil ne sert pas d'abord à produire une diffusion en stream, même si un plugin sait envoyer l'antenne à un relais Icecast : la sortie sonore d'une carte son professionnelle (XLR analogique symétrique, SPDIF ou AES3) est envoyée vers une régie finale, et des outils techniques pour les affichages DAB+ et RDS.
 
 Si en tant que radio, autre organisation ou particulier, vous avez décidé d'installer ce logiciel, n'hésitez absolument pas à prendre contact pour parler de votre expérience, parler de votre cas d'usage et dans quelle installation vous l'avez inséré.
 

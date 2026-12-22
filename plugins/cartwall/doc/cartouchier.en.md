@@ -1,6 +1,6 @@
 # The cartwall
 
-The cartwall adds to the home page of Machin webserver, under the live on-air block, the buttons of the connected account, made for a touch screen in the studio ([#512](https://github.com/dascritch/machincast/issues/512)): no separate page, nor an entry in the banner.
+The cartwall adds to the home page of Machin webserver, under the live on-air block, the buttons of the connected account, made for a touch screen in the studio: no separate page, nor an entry in the banner.
 
 ## What the home page shows
 
@@ -19,7 +19,7 @@ A « consult » account sees the antenna, and its buttons greyed out: only an «
 ## Pressing
 
 Each button asks Machin player for an action, on behalf of the connected account, and the line under the buttons tells the answer: ✓ done, or ✗ refused, with its reason (for example « no sequence on air »).
-The log of MachinCast records each action with the account and its origin, the intranet; the Incidents tab shows them.
+The log of MachinCast records each action with the account that asked for it; the Incidents tab shows the action, or the reason of its refusal.
 
 The possible actions are those of the « Broadcast » menu of the interface, except starting and stopping the broadcast:
 

@@ -48,7 +48,10 @@ MachinCast imports it from `src/` when it loads the plugin; it is not installed 
 		"programs": ["espeak-ng"],
 		"tables": ["sounds"]
 	},
-	"l10n": {"fr": {"name": "Horloge parlante", "description": "Dit l'heure"}}
+	"l10n": {
+		"en": {"name": "Speaking clock"},
+		"fr": {"name": "Horloge parlante", "description": "Dit l'heure"}
+	}
 }
 ```
 
@@ -60,9 +63,9 @@ MachinCast imports it from `src/` when it loads the plugin; it is not installed 
 | `machincast` | The versions of MachinCast where it works, a PEP 440 specifier; without it, all of them. |
 | `binaries` | The binaries it hooks into: `Machin_player`, `Machin_indexer`, `Machin_interface`, `Machin_webserver`. It is only loaded in those. |
 | `requires` | Everything is optional: the plugins required and their versions, the importable Python modules, the programs of the `PATH`, the tables of the database. |
-| `virtual_output` | Optional, false by default: true if the plugin does something of the air without a sound card, like a stream. Enabled, it allows the « Virtual output (name of the plugin) » entry of the air, even with the playout service ([#822](https://github.com/dascritch/machincast/issues/822)). |
+| `virtual_output` | Optional, false by default: true if the plugin does something of the air without a sound card, like a stream. Enabled, it allows the « Virtual output (name of the plugin) » entry of the air, even with the broadcast service ([#822](https://github.com/dascritch/machincast/issues/822)). |
 | `virtual` | Optional, false by default: true for a virtual plugin, see below ([#374](https://github.com/dascritch/machincast/issues/374)). |
-| `l10n` | The name and the description in each language of MachinCast. |
+| `l10n` | The name and the description in each language of MachinCast. Without an English name, the interface in English shows the identifier, `name`. The guides call the plugin by this name. |
 
 An unknown key is refused, with its reason, as in `machincast.toml`.
 
@@ -116,7 +119,7 @@ A plugin set aside is noted in the log of the binary, with its reasons; the bina
 
 ## Enabling it
 
-In `machincast.toml`, or from the « Plugins » tab of the « Service settings… » ([#587](https://github.com/dascritch/machincast/issues/587)):
+In `machincast.toml`, or from the « Plugins » tab of the « Broadcast service settings… » ([#587](https://github.com/dascritch/machincast/issues/587)):
 
 ```toml
 [plugins]
@@ -172,7 +175,7 @@ def register(plugin):
 | `player.event_stop` | it leaves it | those of its start, at the `instant` of its end |
 | `player.sequence_start` | a sequence begins | `instant`, `sequence`, `name`, `public_name`, `event`, `event_name` |
 | `player.sequence_stop` | it ends | those of its start, at the `instant` of its end |
-| `player.sound_start` | a sound begins | `instant`, `play`, `sound`, `artist`, `title`, `location`, `stream`, `duration`, `start_position`, `event`, `lender`, `sequence`, `bank`, `public_text` (what the public page shows, masking applied, [#123](https://github.com/dascritch/machincast/issues/123)) |
+| `player.sound_start` | a sound begins | `instant`, `play`, `sound`, `artist`, `title`, `location`, `stream`, `duration`, `start_position`, `event`, `lender`, `sequence`, `bank`, `public_text` (what the public page shows, hiding applied, [#123](https://github.com/dascritch/machincast/issues/123)) |
 | `player.sound_stop` | it ends | those of its start, `instant`, `start`, `played`, `end_position`, `cut`, `error` |
 
 Times are in ISO 8601, with their offset; durations and positions in the file in seconds, `None` for a stream.

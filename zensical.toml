@@ -1,0 +1,71 @@
+# Site public de MachinCast, sur GitHub Pages (https://github.com/dascritch/machincast/issues/969), construit par Zensical
+# (https://github.com/dascritch/machincast/issues/977).
+# Construction locale : pip install -r pages/requirements.txt, puis python -m harness.site_links && zensical serve -f _zensical.toml.
+# Publication : .github/workflows/pages.yml.
+[project]
+site_name = "MachinCast"
+site_description = "Système automatisé de diffusion sonore pour radio, sous Linux — Automated audio playout system for radio, on Linux"
+site_url = "https://dascritch.github.io/machincast/"
+repo_url = "https://github.com/dascritch/machincast"
+repo_name = "dascritch/machincast"
+# Une copie de doc/, préparée par harness/site_links.py : les liens qui en sortent mènent au dépôt.
+docs_dir = "_doc"
+site_dir = "_site"
+extra_css = ["assets/site.css"]
+
+[project.theme]
+variant = "modern"
+language = "fr"
+# Aucune police demandée à un serveur tiers.
+font = false
+logo = "assets/machincast.png"
+favicon = "assets/machincast.png"
+features = [
+	"content.code.copy",
+	"navigation.indexes",
+	"navigation.path",
+	"navigation.sections",
+	"navigation.tabs",
+	"navigation.top",
+	"search.highlight",
+	"toc.follow",
+]
+
+# Trois positions : celle du système, claire, sombre. Le choix du lecteur est retenu.
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Thème du système — System theme"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun"
+toggle.name = "Thème clair — Light theme"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/moon"
+toggle.name = "Thème sombre — Dark theme"
+
+[project.extra.version]
+provider = "mike"
+default = "latest"
+
+[project.markdown_extensions.admonition]
+[project.markdown_extensions.attr_list]
+[project.markdown_extensions.md_in_html]
+[project.markdown_extensions.tables]
+
+[project.markdown_extensions.toc]
+permalink = true
+# Les ancres de GitHub, accents compris : les liens de doc/ valent sur les deux.
+slugify = { object = "pymdownx.slugs.slugify", kwds = { case = "lower" } }
+
+[project.markdown_extensions.pymdownx.superfences]
+custom_fences = [{ name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" }]

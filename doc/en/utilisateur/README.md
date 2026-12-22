@@ -4,9 +4,7 @@
 
 This guide is for the on-air team: programmers, presenters, station managers. It explains what MachinCast puts on air, and how to use it from its graphical interface, **Machin interface**. It needs neither a terminal nor technical knowledge.
 
-Installing the machine, the commands and the configuration are in the [administration guide](../administration/README.md).
-
-The screenshots show the interface in French, the language of the demonstration station; in an English session, the interface shows the English names used in this guide.
+Installing the computer, the commands and the configuration are in the [administration guide](../administration/README.md).
 
 ![The On air tab of MachinCast: the time, the current sound, the next one, the on-air VU meter and the history of the last hours](../captures/accueil.png)
 
@@ -28,12 +26,13 @@ At any moment, a single event is on air; it plays its list, element after elemen
 3. [Programming the schedule](grille.md): the events, the sequences, the calendar and the simulation.
 4. [Sounds, banks and feeds](sonores.md): adding sounds, their states, their cards, the pre-listen, the banks and their indexing.
 5. [Lists and actions](listes.md): the lists, acting on several elements, duplicating, deleting.
-6. [Plugins](#plugins): what they add, and their guides.
-7. Help of each tab ([#534](https://github.com/dascritch/machincast/issues/534)), given by **Help → Help on …**: [On air](aide/antenne.md), lists of the [sounds](aide/liste-sonores.md), [banks](aide/liste-banques.md), [sequences](aide/liste-sequences.md), [events](aide/liste-evenements.md) and [feeds](aide/liste-feeds.md), cards of a [sound](aide/fiche-sonore.md), a [bank](aide/fiche-banque.md), a [sequence](aide/fiche-sequence.md), an [event](aide/fiche-evenement.md) and a [feed](aide/fiche-feed.md), [hour grid](aide/grille.md), [simulation](aide/simulation.md), [Airplay](aide/airplay.md), [API](aide/api.md), [search](aide/recherche.md) and [Incidents](aide/incidents.md).
+6. [Following the air from another computer](intranet.md): the intranet, on a computer, a tablet or a phone.
+7. [Plugins](#plugins): what they add, and their guides.
+8. Help of each tab, given by **Help → Help on …**: [On air](aide/antenne.md), lists of the [sounds](aide/liste-sonores.md), [banks](aide/liste-banques.md), [sequences](aide/liste-sequences.md), [events](aide/liste-evenements.md) and [feeds](aide/liste-feeds.md), cards of a [sound](aide/fiche-sonore.md), a [bank](aide/fiche-banque.md), a [sequence](aide/fiche-sequence.md), an [event](aide/fiche-evenement.md) and a [feed](aide/fiche-feed.md), [hour grid](aide/grille.md), [simulation](aide/simulation.md), [Airplay](aide/airplay.md), [API](aide/api.md), [search](aide/recherche.md) and [Incidents](aide/incidents.md).
 
 ## Plugins
 
-A plugin adds a function to MachinCast; the administrator of the machine enables it in the **Broadcast service settings…**, « Plugins » tab ([Plugin parameters](../administration/configuration.md#plugin-parameters-and-their-secrets)).
+A plugin adds a function to MachinCast; the administrator of the computer enables it in the **Broadcast service settings…**, « Plugins » tab ([ticking them](prise-en-main.md#plugins-page)).
 Once enabled, it often has its window, in the **Plugins** menu, and adds its settings to the cards or its entries to the menus.
 Each has its guide:
 
@@ -52,6 +51,18 @@ Each has its guide:
 | [Regular station ID](../../../plugins/timely_station_id/doc/station-id.en.md) | A station ID about every quarter of an hour. |
 | [Rotation audit](../../../plugins/rotation_audit/doc/rotations.en.md) | The time between two plays of the same title of each bank, compared to the aimed rotation. |
 | [Bank as an emoji](../../../plugins/bank_as_an_emoji/doc/banque-emoji.en.md) | An emoji at the start of the name of a bank. |
+| [Spectrum wave](../../../plugins/spectrum_wave/doc/arc-en-ciel.en.md) | The waveform coloured by the frequencies of the sound. |
+
+Other plugins add nothing new: they show, or hide, a function of MachinCast, to keep the interface simple.
+**If a tab or a field this guide mentions does not appear**, most often its plugin is not enabled:
+
+| Plugin | What it shows |
+| --- | --- |
+| [Feeds](../../../plugins/feed/doc/feed.en.md) | The **Feeds** tab and the cards of the feeds. They stay shown if a feed already exists. |
+| [Simulations](../../../plugins/simulation/doc/simulation.en.md) | The **Simulation** tab. |
+| [Public titling](../../../plugins/public_title/doc/titrage-public.en.md) | The **Public name** and **Artist and title** fields of the cards. |
+| [API](../../../plugins/api/doc/api.en.md) | The **API** tab, and the **Intranet** page of the service settings. |
+| [Web space](../../../plugins/web_space/doc/web-space.en.md) | The pages of the [intranet](intranet.md). |
 
 ## One rule to remember: files are never touched
 
@@ -61,15 +72,10 @@ MachinCast only **reads** the sound files. It never deletes, renames, moves or r
 - deleting a bank leaves its directories and their files;
 - a file dropped into the interface is only referenced, where it is, without a copy.
 
-Deleting or moving a file remains a human decision, taken outside MachinCast, for instance in the machine's file manager.
+Deleting or moving a file remains a human decision, taken outside MachinCast, for instance in the computer's file manager.
 
-## What does not exist yet
+## An idea, a problem?
 
-This guide is that of MachinCast 0.9.4, ahead of 1.0; **Help → Version** gives what is new. What is still missing for the air:
+This guide is that of MachinCast 0.9.4, ahead of 1.0; **Help → Version** gives what is new.
 
-| Missing | Ticket |
-| --- | --- |
-| Extending a stream whose live show overruns | [#47](https://github.com/dascritch/machincast/issues/47) |
-| Analysis screen of the audio output, « Output monitor… » in the Maintenance menu | [#85](https://github.com/dascritch/machincast/issues/85) |
-
-An idea, a problem? **Help → Report a problem…** opens the MachinCast tickets.
+**Help → Report a problem…** opens the [MachinCast tickets](https://github.com/dascritch/machincast/issues).

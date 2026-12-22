@@ -6,6 +6,9 @@
 	"binaries": ["Machin_interface"],
 	"virtual": true,
 	"l10n": {
+		"en": {
+			"name": "Public titling"
+		},
 		"fr": {
 			"name": "Titrage public",
 			"description": "Modifier les indications d'artiste et de titre d'émission selon la situation : le masquage et le nom public"

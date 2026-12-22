@@ -2,9 +2,9 @@
 
 *[Version française](../../fr/administration/README.md)*
 
-This guide is for the administrator of the playout machine: it describes the MachinCast command-line programs, their configuration, their messages and their rights. It does not require knowing the code.
+This guide is for the administrator of the on-air computer: it describes the MachinCast command-line programs, their configuration, their messages and their rights. It does not require knowing the code.
 
-- **Installing, updating, uninstalling**: [INSTALL.md](../../../INSTALL.md), with the playout service and [When something goes wrong](../../../INSTALL.md#when-something-goes-wrong).
+- **Installing, updating, uninstalling**: [INSTALL.md](../../../INSTALL.md), with the broadcast service and [When something goes wrong](../../../INSTALL.md#when-something-goes-wrong).
 - **Using the graphical interface**, for the on-air team: the [on-air guide](../utilisateur/README.md).
 
 The messages of the programs are shown in the language of the session; this guide quotes them in English, as an English session shows them.

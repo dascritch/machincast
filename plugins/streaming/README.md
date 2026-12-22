@@ -1,7 +1,7 @@
 # Diffusion en stream (streaming)
 
 Le son de l'antenne envoyé à des relais Icecast, en MP3, Ogg Vorbis ou AAC, avec le texte public de chaque sonore pour titre du flux ([#386](https://github.com/dascritch/machincast/issues/386)).
-Les auditeurs écoutent la radio sur le relais, jamais sur la machine de diffusion.
+Les auditeurs écoutent la radio sur le relais, jamais sur le poste d'antenne.
 
 - Guide d'utilisation : [doc/stream.md](doc/stream.md).
 - Écrire un plugin : [doc/fr/developpement/plugins.md](../../doc/fr/developpement/plugins.md).

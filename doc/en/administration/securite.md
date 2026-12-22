@@ -60,7 +60,7 @@ Machin player publishes its state and receives requests (cutting the on-air outp
 | Socket | Directory, rights | Who connects | The requests |
 | --- | --- | --- | --- |
 | `/run/machincast/lecture.sock`, the state socket | `2770`, group `machincast`; the socket in `0660` | Machin player, the interface of the MachinCast account | Without an account: a request that names an API account is ignored |
-| `/run/machincast-webserver/intranet.sock`, the socket of the intranet | `2750`, owned by `machincast` and the `machincast-webserver` group; the socket in `0660` | The intranet server only | Each request names the API account that makes it, mandatory |
+| `/run/machincast-webserver/intranet.sock`, the socket of the intranet | `2750`, owned by `machincast` and the `machincast-webserver` group; the socket in `0660` | The intranet server only | Each request names the API account that makes it, required |
 
 - A socket does not separate reading from writing: whoever can connect can also send requests. That is why the intranet server has a socket of its own, rather than a place in the `machincast` group.
 - Machin player believes the account of a request only on the socket of the intranet, where nobody else connects. The intranet server takes it from the session of the person logged in.
@@ -68,7 +68,7 @@ Machin player publishes its state and receives requests (cutting the on-air outp
 
 ## For the network of the radio, never for the Internet
 
-**MachinCast must never be reachable directly from the Internet.** The playout computer makes the on-air output: it is protected like a control room, not like a web server.
+**MachinCast must never be reachable directly from the Internet.** The on-air computer makes the on-air output: it is protected like a control room, not like a web server.
 
 - **No port forwarding** to the computer from the box or the router of the radio, neither to the port of the intranet (8443 by default) nor to any other.
 - **To work remotely, go through the VPN of the radio**: first join its network, then the intranet, as from a computer of the radio.
@@ -97,7 +97,7 @@ Why even on the network of the radio: the Wi-Fi of shared premises, a guest comp
 
 ## The intranet server, open to the network
 
-Machin webserver is the only MachinCast program that listens to the network. It is **switched off by default**, and is switched on in **File → Service settings…**, **Intranet** page ([Intranet server](commandes.md#intranet-server-machin-webserver)).
+Machin webserver is the only MachinCast program that listens to the network. It is **switched off by default**, and is switched on in **File → Broadcast service settings…**, **Intranet** page ([Intranet server](commandes.md#intranet-server-machin-webserver)).
 
 **The transport**: HTTPS only ([above](#https-only-even-through-a-plain-ip-address)). Each answer also forbids the browser to show the page in a frame, to load a resource from elsewhere or to keep the page in cache, and a form sent from another site is refused: the intranet relies first on what the browser says of where the form comes from, which a page cannot forge ([#571](https://github.com/dascritch/machincast/issues/571)).
 
@@ -109,7 +109,7 @@ Machin webserver is the only MachinCast program that listens to the network. It 
 - **The service settings ask for an administrator** ([#603](https://github.com/dascritch/machincast/issues/603)): with the service installed, **File → Broadcast service settings…** asks, through polkit, for an administrator's password, the account's own if it is one; without it, the window opens for consultation only. The on-air level, the sound card or the intranet are thus not changed by mistake in the studio.
 - **A validated browser is kept** ([#601](https://github.com/dascritch/machincast/issues/601)): the first connection only applies once per browser and per account. The **API** tab counts the known browsers of each account and forgets them; changing the password of an account, or disabling it, forgets them too.
 - **The second factor is set** ([#601](https://github.com/dascritch/machincast/issues/601)), **Intranet** page, **Second factor**, for each connection, even from a known browser: **None**, by default, the password is enough; **Authentication app**, the 6-digit code of an app such as FreeOTP, Aegis or Google Authenticator, whose key is set in the **API** tab; **Validation at the desk**, at each connection.
-- **The first connection is set** ([#600](https://github.com/dascritch/machincast/issues/600)), **Intranet** page of the service settings, **First connection**: **Validation at the desk, with a code**, by default, the safest; **Validation at the desk**, without a code, when the studio surely knows who connects; **No validation**, for a trial workstation only. In production, the intranet server installed as a service, **No validation** is greyed out, and Machin webserver asks for the desk and its code anyway.
+- **The first connection is set** ([#600](https://github.com/dascritch/machincast/issues/600)), **Intranet** page of the service settings, **First connection**: **Validation at the desk, with a code**, by default, the safest; **Validation at the desk**, without a code, when the studio surely knows who connects; **No validation**, for a trial computer only. In production, the intranet server installed as a service, **No validation** is greyed out, and Machin webserver asks for the desk and its code anyway.
 - Five wrong codes from the same address or the same account make it wait a quarter of an hour, and an account has only two connections waiting at a time: a stolen password is not enough to force the code.
 - A session lasts 12 hours by default. Changing the password of an account, or disabling it, ends all its sessions, which enabling it again does not revive ([#548](https://github.com/dascritch/machincast/issues/548)).
 - The session cookie is never sent in clear, nor read by a script of the page, nor sent from another site; the database keeps only its hash.
@@ -183,7 +183,7 @@ The settings of the plugins that talk to other services, such as the destination
 - **The PHP implant** of the « push » plugin ([#665](https://github.com/dascritch/machincast/issues/665)), put on a website, only accepts the sendings signed with the Ed25519 private key of its destination, kept encrypted in the database, with its token, within 5 minutes of its clock, and only writes in its directory, files named `\w{4,16}` with the extensions `xml`, `json`, `html`, `svg`, `csv`, `jpg` and `ics`. An intercepted sending can be replayed during these 5 minutes: it only drops the same document again. Serve the site in HTTPS, so that the token does not travel in clear.
 - **Deployment by Ansible**: the Ansible role writes `machincast.toml` with the secrets, in the `[parameters.<scope>.<name>.secret]` subsections, then runs `./install.sh`. The « Parameters » step encrypts them in the database, then removes them from the file, each replaced by a dated comment (`# password : stored encrypted in the database on 2026-12-01, removed from this file`).
 	A new import, at the installation or at the start of Machin player and Machin interface, takes up a parameter of the file modified after its row in the database, and keeps the secrets already in the database; to change a secret, the Ansible role rewrites it in the file, and runs `./install.sh` again, or restarts the service.
-	The playout service, under the `machincast` account, cannot always rewrite the file: it then encrypts the secrets in the database without removing them, and its journal says to run `./install.sh`.
+	The broadcast service, under the `machincast` account, cannot always rewrite the file: it then encrypts the secrets in the database without removing them, and its journal says to run `./install.sh`.
 	An Ansible that compares the file to its template will see it change after each installation: make it ignore these subsections, or do not replay the task once the secrets are imported.
 
 ## The sound files
@@ -205,7 +205,7 @@ Without `./install.sh --service`, on a trial computer, all programs run under th
 | Sockets of Machin player | In `/run/machincast` and `/run/machincast-webserver`, to their groups | In `$XDG_RUNTIME_DIR/machincast`, private to your account |
 | Messages | System journal, and `/var/log/machincast` for Machin player and Machin webserver | The terminal, and `/var/log/machincast` if your account can write there |
 
-The protocol of the sockets is the same: the API account stays mandatory on the socket of the intranet, and the log tells where each action comes from. Test mode is for trying MachinCast and the intranet, **not for opening the computer to the network of the radio**.
+The protocol of the sockets is the same: the API account stays required on the socket of the intranet, and the log tells where each action comes from. Test mode is for trying MachinCast and the intranet, **not for opening the computer to the network of the radio**.
 
 ## Known limits
 

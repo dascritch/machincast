@@ -55,6 +55,37 @@ Fonctionnalité: Documentation d'installation et definition of done
 			| INSTALL.md    |
 			| INSTALL.fr.md |
 
+	# ─── Guide de l'antenne ────────────────────────────────────
+
+	Scénario: Le guide de l'antenne et les guides des plugins se lisent sans connaître GitHub ni la configuration
+		https://github.com/dascritch/machincast/issues/975 : ces pages s'adressent à l'équipe de l'antenne, sans détail
+		technique ; les tickets et les clés de configuration sont dans les autres guides.
+		Alors aucune page du guide de l'antenne ni aucun guide de plugin ne cite un ticket ou une PR
+		Et aucune page du guide de l'antenne ni aucun guide de plugin ne cite une clé de configuration
+
+	Scénario: L'interface, le guide de l'antenne et le guide de chaque plugin lui donnent le même nom, en français comme en anglais
+		https://github.com/dascritch/machincast/issues/975 : l'onglet « Plugins » des paramètres du service montre le nom que
+		donne le manifest dans la langue de la session ; un guide qui en donne un autre envoie cocher une case introuvable.
+		Alors le manifest de chaque plugin lui donne un nom en français et en anglais
+		Et le guide de l'antenne présente chaque plugin sous ce nom
+		Et le guide de chaque plugin le cite sous ce nom
+
+	Plan du scénario: Les guides en anglais emploient le mot de l'interface pour « <interface> »
+		https://github.com/dascritch/machincast/issues/975 : une traduction du guide et une traduction de l'interface qui
+		choisissent chacune leur mot font chercher dans l'interface ce qui n'y est pas.
+		Alors l'interface en anglais dit « <interface> », jamais « <écarté> »
+		Et aucun guide en anglais, de l'antenne, d'administration ni d'un plugin, ne dit « <écarté> »
+
+		Exemples:
+			| interface         | écarté           |
+			| computer          | machine          |
+			| computer          | workstation      |
+			| broadcast service | playout          |
+			| required          | mandatory        |
+			| unticked          | unchecked        |
+			| hiding            | masking          |
+			| expiry duration   | retention period |
+
 	# ─── Definition of done ────────────────────────────────────
 
 	Scénario: Un ticket n'est terminé qu'avec sa documentation pour les humains

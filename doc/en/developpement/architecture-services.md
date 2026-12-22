@@ -13,7 +13,7 @@ The discussion _"Separate or not the player and monitor services?"_ asks whether
 | Factor | Player | Monitor |
 |---|---|---|
 | **Responsibility** | Sound broadcast, management of the stream, hourly events | User interface, administration, configuration |
-| **Deployment** | Can run on a dedicated, minimal machine | On an administration machine, with an interface |
+| **Deployment** | Can run on a dedicated, minimal computer | On an administration computer, with an interface |
 | **Resources** | CPU/memory consumption for the audio | Light, mainly UI |
 | **Security** | Access to the audio outputs, sound files | Access to the configuration, database |
 | **Update** | Risks linked to the audio (GStreamer, drivers) | Risks linked to the interface (Qt, Python) |

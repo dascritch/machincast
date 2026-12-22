@@ -282,7 +282,7 @@ def restart(opened: Opened) -> None:
 	label = _page(opened).restart
 	assert not label.isHidden()
 	assert label.text() == (
-		"Les plugins changent au prochain démarrage de la diffusion, de l'indexation et de l'interface : relancez-les."
+		"Les plugins changent au prochain démarrage de la diffusion, de l'indexation, de l'intranet et de l'interface : relancez-les."
 	)
 
 

@@ -18,12 +18,12 @@ The software was designed in the scenario of a community radio with an editorial
 | Requirement | What MachinCast does | Detail |
 | --- | --- | --- |
 | Continuous broadcast | A background programming runs as long as no event of higher priority is active; it is guaranteed by the interface. | [spec § 4.1](spec.md#41-choice-of-the-active-event), [§ 8.10](spec.md#810-guaranteed-background-programming) |
-| Schedule grid | Events, recurring or not, with five priorities: fallback, background programming, show, special, unforeseen. The highest priority holds the air. | [spec § 4](spec.md#4-scheduling-rules) |
+| Time grid | Events, recurring or not, with five priorities: fallback, background programming, show, special, breaking. The highest priority holds the air. | [spec § 4](spec.md#4-scheduling-rules) |
 | Editorialised programming | Banks, of which a single sound is drawn at each call, and reusable sequences, for example an advertising break. | [spec § 1](spec.md#1-vocabulary), [§ 4.4](spec.md#44-choice-of-a-sound-in-a-bank) |
 | Files and streams | A sound is an audio file or a stream; a source stream that falls is retried while it is replaced by a fallback programme. | [spec § 4.7](spec.md#47-streams) |
 | Transitions | Start and end crossfades, start and end silences detected by analysis or human editing, removed at broadcast. | [spec § 5.1](spec.md#51-audio-playing) |
 | Sounds checked before the antenna | The indexing checks each file, measures its duration and its silences, and sets aside what is not playable. | [spec § 6](spec.md#6-indexing-binary) |
-| Public metadata | Public page, airplay exports, RDS metadata, masking of the artist and of the title according to the configuration and the programme on air. | [spec § 4.8](spec.md#48-public-metadata-and-masking), [§ 5.3](spec.md#53-output-modules) |
+| Public metadata | Public page, airplay exports, RDS metadata, hiding of the artist and of the title according to the configuration and the programme on air. | [spec § 4.8](spec.md#48-public-metadata-and-hiding), [§ 5.3](spec.md#53-output-modules) |
 | Supervision and editing | A graphical interface on the computer: current on-air, grid, cards, incidents, simulation, pre-listen. | [spec § 8](spec.md#8-graphical-interface) |
 | Recovery without intervention | The service restarts on its own at the start of the computer or after a crash, and resumes the grid where it is. | [spec § 10](spec.md#10-installation-and-deployment) |
 | No vendor lock-in | The software is under the GPL licence, the system autonomous on an isolated PC | [licence of the software](../../LICENSE) |
@@ -110,6 +110,7 @@ The obligation of connectivity for a licence key or a SaaS service is absolutely
 | External interface | Direction | Channel | Remark |
 | --- | --- | --- | --- |
 | On-air sound card | output | PipeWire (preferred) or ALSA, through GStreamer | Reserved for the broadcasting service when it is installed. |
+| On-air audio inputs | input | PipeWire (preferred) or ALSA | A studio, for example, put on air like a stream ([#622](https://github.com/dascritch/machincast/issues/622)); reserved for the service, like the on-air card. |
 | Pre-listen sound card | output | PipeWire (preferred) or PulseAudio of the session | Pre-listen of a sound, and monitoring of the antenna. |
 | Sound files | input | file system, read only | Outside the home directories for the service. |
 | Streams | input | HTTP(S), through GStreamer | Only need for the network during broadcasting. |
@@ -187,7 +188,7 @@ Each binary reads `machincast.toml` at its launch and reaches the database throu
 | `install.sh` | Install, update, install or remove the service; can be run again. | `sudo` for the only steps that require it. |
 | Tools | `Machin_maintenance-db`: backup, schema and roles, optimisation. `Machin_backup-db` and `Machin_restore-db`: export of the database, and reimport into a new database ([#347](https://github.com/dascritch/machincast/issues/347)). `Machin_purge`: expiry of the airplay and of the log, every day at the time of `schedule.daily` with the service. `Machin_grant-read`: reading of the sounds by the service. `Machin_status`: state of the player, of the server, name of the radio, current and next event, on one line ([#518](https://github.com/dascritch/machincast/issues/518)). `Machin_webserver`: the intranet and its API, in HTTPS only, off by default ([#538](https://github.com/dascritch/machincast/issues/538)). | Database, ACLs of the sound directories. |
 | PostgreSQL | All the durable state: sounds, banks, sequences, events, airplay, log. | Unix socket, peer authentication. |
-| `machincast.toml` | Configuration of the computer: audio, outputs, masking, thresholds. Never versioned. | Read by each binary at its launch; written by the preferences of the interface. |
+| `machincast.toml` | Configuration of the computer: audio, outputs, hiding, thresholds. Never versioned. | Read by each binary at its launch; written by the preferences of the interface. |
 
 Three rules hold the whole together:
 
@@ -231,7 +232,7 @@ flowchart LR
 | `broadcast` | The broadcasting loop: one step about every 50 ms, which queries the scheduler and drives the engine. |
 | `engine`, `fades` | The GStreamer channels: two channels overlap during a crossfade; silences removed; dead air detected. |
 | `history`, `saving` | The writes: plays in the airplay, alerts and incidents in the log. |
-| `outputs` | The output modules, private (stdout, CSV, .pls) and public (HTML page, with masking). |
+| `outputs` | The output modules, private (stdout, CSV, .pls) and public (HTML page, with hiding). |
 | `state` | The state socket: what is playing, what is coming, and the interruption requests of the interface. |
 | `simulation` | The same grid and the same scheduler, on a simulated clock and without sound, for the simulation screen. |
 
@@ -378,7 +379,7 @@ A sound file is never deleted, renamed, moved, replaced or written by MachinCast
 
 ### 8.3 Persistence
 
-All the durable state is in PostgreSQL; the schema evolves through yoyo migrations. A deletion from the interface is deferred: the element stays in the database, marked `deleted_at`, restorable, until the purge erases it after the expiry period. The airplay is only written by the player, and the interface only reads the airplay and the log ([database rules](regles/base-de-donnees.md)).
+All the durable state is in PostgreSQL; the schema evolves through yoyo migrations. A deletion from the interface is deferred: the element stays in the database, marked `deleted_at`, restorable, until the purge erases it after the expiry duration. The airplay is only written by the player, and the interface only reads the airplay and the log ([database rules](regles/base-de-donnees.md)).
 
 ### 8.4 Audio
 
@@ -412,7 +413,7 @@ Keyboard shortcuts for the tabs and the common actions, monochrome icons in the 
 
 ### 9.1 What MachinCast is not
 
-**MachinCast is not a cartwall.** It continuously provides a musical stream that must not stop, in order to guarantee a fallback source in case of an on-air incident.
+**MachinCast is not a cartwall.** It continuously provides a musical stream that must not stop, in order to guarantee a fallback source in case of an on-air incident. The [Cartwall](../../plugins/cartwall/doc/cartouchier.en.md) plugin gives buttons that act on this continuity, skipping, inserting, cutting; it does not play a sound on demand over it.
 
 **MachinCast is not an on-demand advertising space server.** For exactly the same reasons.
 
@@ -420,11 +421,11 @@ Keyboard shortcuts for the tabs and the common actions, monochrome icons in the 
 
 **MachinCast is not an editing or DJing tool.** Audacity and Mixxx, for example, do this job very well.
 
-**MachinCast is not a stream server.** It is ideally isolated from the internet, in order to guarantee the control of the broadcast (in France, the radios licensed for terrestrial broadcasting are OIV, operators of vital importance).
+**MachinCast is not a stream server.** The [Stream broadcast](../../plugins/streaming/doc/stream.en.md) plugin sends the air to Icecast relays, which serve the listeners; nobody connects to the computer. It is ideally isolated from the internet, in order to guarantee the control of the broadcast (in France, the radios licensed for terrestrial broadcasting are OIV, operators of vital importance).
 
-**MachinCast cannot be controlled remotely**, precisely for reasons of security by design. It can only be controlled on the computer where it was installed, in order to reduce the number of people involved and the threat model. Only the on-air state can be consulted from the radio's network, read-only, through the API (GET only) and the intranet of the « API » plugin, both off by default ([spec § 13](spec.md#13-intranet-and-api)). We keep remote control for a future plug-in.
+**MachinCast cannot be controlled remotely by default**, precisely for reasons of security by design. It is programmed and set on the computer where it was installed, in order to reduce the number of people involved and the threat model. The intranet and the API, off by default, are consulted read-only from the radio's network ([spec § 13](spec.md#13-intranet-and-api)). A plugin can add actions to them: the buttons of the [Cartwall](../../plugins/cartwall/doc/cartouchier.en.md) act on the air, for the « API actions » accounts only, and each action is logged with its account.
 
-**MachinCast does not accept an analogue audio source as input.** Mixing is the job of a mixing desk, on which MachinCast takes an input. We keep the possibility for a future plug-in, but it would lose the ease of falling back to a fallback stream in case of an on-air incident.
+**MachinCast is not a mixing desk.** Mixing is the job of a console, on which MachinCast takes an input. It can put a sound card input on air, a studio for example, like a stream, with its fallback event ([#622](https://github.com/dascritch/machincast/issues/622), [#623](https://github.com/dascritch/machincast/issues/623)); it does not mix it with another sound.
 
 **MachinCast is not a documentary collection**, a record library, and is not designed to ingest more than 30,000 sound extracts. We do it as load tests, in order to work on the performance of the service.
 
@@ -436,17 +437,17 @@ The discarded alternatives and their reasons are those that the code and the tic
 
 | Decision | Reason | Discarded alternative | Consequence |
 | --- | --- | --- | --- |
-| Native Qt interface, on the computer | No network surface; integration into the desktop. | A web interface, which requires a server and a port. | No remote control; it will come through a plug-in if it comes. |
+| Native Qt interface, on the computer | No network surface; integration into the desktop. | A web interface, which requires a server and a port. | The programming is done on the computer; the intranet, off by default, only shows the air and the calendar, except with a plugin. |
 | PostgreSQL through a Unix socket, peer authentication | Roles and privileges per binary, integrity, no password to manage. | MySQL/MariaDB are too unstable and rebuild a redundant filesystem logic. | One more service on the computer; PostgreSQL 16 at least. |
 | One binary per trade | A crash of the interface or of the indexing does not stop the broadcast; each has its privileges. | A single program. | The binaries only talk through the database and the state socket. |
 | The playlist does not exist in the database | The grid remains the only source; a restart finds its place from the airplay. | A recorded queue. | The player recomputes; the interface shows a forecast, not a commitment. |
 | GStreamer for audio and mixing | Decoding of all formats, fades, streams. | An ad-hoc audio engine. | Dependence on the versions of the distribution: GStreamer 1.28 checked. |
 | PipeWire for audio transport | Monitoring by direct redirection of the stream produced. | PulseAudio alone. | Dependence on the versions of the distribution. |
 | Service under its own account, with its PipeWire ([#381](https://github.com/dascritch/machincast/issues/381)) | The broadcast starts without an open session; the on-air card is sheltered from the other applications. | A service of the session of the user. | The computer is dedicated; the sounds live outside the home directories. |
-| Isolated Python environment, never the packages of the system ([#51](https://github.com/dascritch/machincast/issues/51)) | Follow the libraries without depending on the distribution, be able to raise or pin their version. | The apt packages of Python. | The installation requires the network; versions to pin at release ([§ 11.4](#114-updating-the-external-libraries)). |
+| Isolated Python environment, never the packages of the system ([#51](https://github.com/dascritch/machincast/issues/51)) | Follow the libraries without depending on the distribution, be able to raise or pin their version. | The apt packages of Python. | The installation requires the network; versions pinned at each release ([§ 11.4](#114-updating-the-external-libraries)). |
 | No conformation of the sounds | Immutability; no copy of the record library. Saving of the disk space used. | Convert each file at ingestion. | Malformed files are discovered at indexing ([§ 11.5](#115-immutability-of-the-sounds-no-replication-of-the-source-files)). |
 | Secrets of the plugins encrypted by pgcrypto, the key in `machincast.toml` ([#123](https://github.com/dascritch/machincast/issues/123)) | No plain secret in the database, nor in the file after the installation; a backup of the database alone does not give them; a deployment by Ansible puts them in the file, which the installation empties. | An external secrets vault (Vault), or the secrets in plain text in `machincast.toml`. | The key is kept with the configuration; lost, the secrets are entered again. |
-| A single migration, as long as the project is in alpha | Start again from a readable schema. | Keep the history of the migrations. | No going back to the old split. |
+| First migrations merged into a single one, then added one by one; until the end of the alpha, another merge remains possible, on request | Start from a readable schema, then update the installed computers without losing their data. | Keep the history of the first migrations. | No going back to the old split. |
 | Code and messages in English, translated; scenarios and documentation in French ([#368](https://github.com/dascritch/machincast/issues/368), [#360](https://github.com/dascritch/machincast/issues/360)) | Transferable code; business described in the language of the team. | Everything in French. | A translation catalogue to maintain. |
 | Style without `elif`, conditional expression nor comprehension ([#340](https://github.com/dascritch/machincast/issues/340)); tabs | Readability for an occasional reviewer; accessibility. | The idiomatic style of Python. | Longer loops, checked by the tests and reusable. |
 
@@ -454,7 +455,7 @@ The discarded alternatives and their reasons are those that the code and the tic
 
 ### 10.1 Overview
 
-Code written in TDD and BDD. A set of end-to-end tests. Fail-safe application, immediate restart of the playing service. Stress tests on a physical machine for a week before each release.
+Code written in TDD and BDD. A set of end-to-end tests. Fail-safe application, immediate restart of the playing service. Stress tests on a physical computer for a week before each release.
 
 Critical review of the code during sprints focused on quality and performance ([#437](https://github.com/dascritch/machincast/issues/437)).
 
@@ -478,13 +479,13 @@ Critical review of the code during sprints focused on quality and performance ([
 
 ### 11.1 Performance of the code
 
-Interpreted code may not be fast enough for a light machine such as a Raspberry Pi 4.
+Interpreted code may not be fast enough for a light computer such as a Raspberry Pi 4.
 
 For now, on a mid-range no-brand laptop, sold more than 10 years ago, playing works without trouble. This platform serves as our long-duration usage test (one-week cycle). A Raspberry Pi 4 has been set aside for field experiments.
 
 ### 11.2 Ease of adoption and modularity
 
-Building with plug-ins will not simplify adoption, for writing the manual as for running several machines.
+Building with plug-ins will not simplify adoption, for writing the manual as for running several computers.
 
 It is a choice, but we think it will also allow the interface to be lightened according to the uses.
 
@@ -496,9 +497,9 @@ We make sure to do critical reviews and to harden our harness. This project was 
 
 ### 11.4 Updating the external libraries
 
-We rely on Python libraries from PyPI in rolling release.
+The exact versions of the Python libraries from PyPI are pinned in `constraints.txt`, which the installation passes to pip ([#438](https://github.com/dascritch/machincast/issues/438)). They are updated at each release, in a new environment, with the full suite.
 
-This choice is only meant to exist during development. The versions will be pinned at the release of a version ([#438](https://github.com/dascritch/machincast/issues/438)).
+Between two releases, a flaw fixed upstream therefore only reaches the computers with the next version of MachinCast.
 
 ### 11.5 Immutability of the sounds, no replication of the source files
 
@@ -518,11 +519,11 @@ Lead, review and merges rest on a single maintainer.
 
 Indeed, our bus factor is `1`. The project was started as a personal initiative. The documentation by audience, the written rules, the scenarios in French and this document aim to make the project transferable. The situation is temporary while the project settles, and it is under an open licence anyway.
 
-### 11.8 No continuous integration
+### 11.8 Partial continuous integration
 
-The full test suite is only run occasionally. The checks are run by hand, through `bin/Machin dev-test`, targeted per ticket; the full suite only runs every ten tickets. A regression can therefore reach `main`, as in November 2026 ([#436](https://github.com/dascritch/machincast/pull/436)).
+At each PR, GitHub Actions checks the style, the types, the documentation and the harness, and, if the PR touches them, the GStreamer decoding and the contract suite of the scheduler ([tests-ci.yml](../../.github/workflows/tests-ci.yml), [metriques.yml](../../.github/workflows/metriques.yml)). The full suite, which costs runner minutes, only runs there by hand: for a ticket, its checks are run through `bin/Machin dev-test`, targeted; the full suite runs every ten tickets and at each release candidate. A regression can therefore reach `preprod`.
 
-We are at the start of the project and not yet really in production, continuous integration will come with the `preprod` branch, at its merge into `main`.
+A release candidate spends a week in qualification, on a real computer, before `main` ([Branches](regles/developpement.md#branches)).
 
 ### 11.9 Concentration points of the code
 
@@ -534,7 +535,7 @@ Tickets are open to that end, the project instructions are under continuous impr
 
 The behaviour depends on the versions of GStreamer, PipeWire and WirePlumber of Ubuntu: only 26.04 LTS is checked.
 
-For now, for the start, we have simplified the domain and set a target configuration. An upgrade of the distribution requires a test campaign on a physical machine.
+For now, for the start, we have simplified the domain and set a target configuration. An upgrade of the distribution requires a test campaign on a physical computer.
 
 ### 11.11 Single computer, without redundancy
 
@@ -542,7 +543,7 @@ A single PC carries the broadcasting, the database and the sounds. A hardware fa
 
 The policy and procedure for recovery on a second computer is up to the user, according to their budget (double source PC controlled in the control room, double PC plugged into an audio switch with automatic monitoring, [a modulation absence detector](https://www.comequip.eu/produit/db8008-detecteur-dabsence-de-modulation-avec-secours-ip-mp3/) or fallback service at the transmitter level).
 
-### 11.12 No remote control
+### 11.12 Remote control
 
 The policy of a minimal access surface blocks the possibility of controlling the service from another secured computer.
 

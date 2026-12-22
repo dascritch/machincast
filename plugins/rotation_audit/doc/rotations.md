@@ -1,6 +1,6 @@
 # L'audit des rotations
 
-Le plugin « Audit des rotations » aide le programmateur musical à tenir ses rotations : un titre en « rotation lourde » doit passer plus souvent qu'un titre en « rotation moyenne » ([#433](https://github.com/dascritch/machincast/issues/433)).
+Le plugin « Audit des rotations » aide le programmateur musical à tenir ses rotations : un titre en « rotation lourde » doit passer plus souvent qu'un titre en « rotation moyenne ».
 Il n'est qu'un indicateur : il ne force rien, et une fiche qu'il signale s'enregistre quand même.
 
 ## Ce qu'il estime

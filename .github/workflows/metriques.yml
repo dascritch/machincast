@@ -54,6 +54,9 @@ jobs:
           python-version: "3.12"
       - run: pip install -c constraints.txt pytest
       - run: python -m pytest --noconftest harness/tests/test_documentation_integrity.py
+      - run: pip install -r pages/requirements.txt
+      - name: Construire le site, en échec sur un lien ou une ancre qui ne mène nulle part
+        run: python -m harness.site_links && zensical build --config-file _zensical.toml --strict
 
   harnais:
     name: Harnais (lint, types, tests)

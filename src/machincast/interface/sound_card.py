@@ -227,10 +227,8 @@ AUTOMATIC = ("artist", "title", "duration", "detected_start", "detected_end")
 """Les champs de edited_fields que l'indexeur remplit, avec les clés des métadonnées musicales
 (« music_metadata.<clé> ») : ceux auxquels « Revenir aux valeurs du fichier… » rend la main
 (https://github.com/dascritch/machincast/issues/388)."""
-NEVER_AUDITED = _("Never fully checked: its silences are not measured. « Full check » does it now.")
-ENTERED_BY_HAND = _(
-	"Entered by hand: {list}. « Back to the file values… » gives them back to the analysis of the file."
-)
+NEVER_AUDITED = _("Never fully checked: its silences are not measured. “Full check” does it now.")
+ENTERED_BY_HAND = _("Entered by hand: {list}. “Back to the file values…” gives them back to the analysis of the file.")
 BACK_TO_FILE = _("Back to the file values")
 BACK_TO_FILE_QUESTION = _(
 	"These values, entered by hand, will be replaced by what the full check finds in the file: {list}."

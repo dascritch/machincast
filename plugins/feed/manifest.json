@@ -6,6 +6,9 @@
 	"binaries": ["Machin_interface"],
 	"virtual": true,
 	"l10n": {
+		"en": {
+			"name": "Feeds"
+		},
 		"fr": {
 			"name": "Feeds",
 			"description": "Utiliser un ou des flux externes comme source sonore : l'onglet Feeds et sa fiche"

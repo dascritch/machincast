@@ -1,6 +1,6 @@
 # Alternating shows
 
-Some shows share the same time slot according to the week of the month: for example, on Wednesday from 8 pm to 9 pm, « Sonia » on the first Wednesday, « Les ahuris » on the second and the fourth, « Zôtre » on the third ([#609](https://github.com/dascritch/machincast/issues/609)).
+Some shows share the same time slot according to the week of the month: for example, on Wednesday from 8 pm to 9 pm, « Sonia » on the first Wednesday, « Les ahuris » on the second and the fourth, « Zôtre » on the third.
 Others simply alternate every other week, fortnightly, every third week or every fourth week.
 The « Alternating shows » plugin plays the right show each week, and shows it under its name everywhere: on air, in the calendar of the interface and of the intranet, and in the public display.
 
@@ -8,12 +8,12 @@ The « Alternating shows » plugin plays the right show each week, and shows it 
 
 Each show has its event card, a show or a special, with its play list, its public name, its end of the list and its fallbacks, like any show.
 Their dates no longer count as soon as they are chosen for an alternation: they then only play on the slot of the meta event.
-Deleting the meta event gives them back their own dates, from its deletion on, on air as in the calendar ([#705](https://github.com/dascritch/machincast/issues/705)).
+Deleting the meta event gives them back their own dates, from its deletion on, on air as in the calendar.
 
 ## The meta event
 
 1. Create the event of the slot, for example « Wednesday evening », a show on Wednesday from 8 pm to 9 pm, and save it.
-2. In its card, choose **Alternating slot** in the list of the rhythm, under the days of the recurrence: the play list disappears, replaced by the section of the plugin ([#661](https://github.com/dascritch/machincast/issues/661)).
+2. In its card, choose **Alternating slot** in the list of the rhythm, under the days of the recurrence: the play list disappears, replaced by the section of the plugin.
 	The rhythm can only be chosen once a day of the week is ticked: the shows alternate on the days of the recurrence; without a day, it goes back to **Weekly**, and an alternation is not saved.
 	The empty play list of the slot is not an anomaly: neither the card nor the Events tab points it out.
 3. Tick, in **Shows that share the slot**, those that alternate.
@@ -35,7 +35,7 @@ An event that comes back several days a week speaks of the « 1st week of the mo
 Going back to **Weekly**, then saving, removes the alternation: the event gets its list back, and the shows their own dates.
 
 A broadcast chosen by hand for a day that is no longer a session of the slot, or for a show that is no longer in the alternation, no longer plays.
-**Check the grid…**, in the **Maintenance** menu, points them out, and removes them after confirmation ([#703](https://github.com/dascritch/machincast/issues/703)).
+**Check the grid…**, in the **Maintenance** menu, points them out, and removes them after confirmation.
 
 ## The card of a show of the alternation
 
@@ -49,7 +49,7 @@ In the **Events** tab, the **Recurrence** column of a show of the alternation te
 
 ## A show that does not come back every week
 
-A show alone on its slot, but which only comes back every other week, every third, every fourth week, or once a month, does not need a meta event ([#661](https://github.com/dascritch/machincast/issues/661)).
+A show alone on its slot, but which only comes back every other week, every third, every fourth week, or once a month, does not need a meta event.
 
 1. In its card, tick its days of the recurrence, then choose the rhythm: **Fortnightly**, **Every 3 weeks**, **Every 4 weeks** or **Monthly**.
 2. Choose, in the second list, the week when it plays:
@@ -60,7 +60,7 @@ A show alone on its slot, but which only comes back every other week, every thir
 3. Save.
 
 The other weeks, the show does not play: its slot goes back to the background programming, or to what is scheduled below.
-Two shows can thus share a slot without a meta event, even of different durations: one in **Even week**, the other in **Odd week**; they do not overlap ([#712](https://github.com/dascritch/machincast/issues/712)).
+Two shows can thus share a slot without a meta event, even of different durations: one in **Even week**, the other in **Odd week**; they do not overlap.
 A show of every week on the same slot, however, overlaps the one that is spaced out, and its card refuses it.
 Some years, such as 2026, have 53 weeks: week 53 and the week 1 that follows it are then both odd, and the show plays, or does not play, two weeks in a row.
 
@@ -73,9 +73,9 @@ A right-click on a week offers:
 The change applies at once, without saving the card, and the status bar announces it.
 In the **Events** tab, the **Recurrence** column tells the rhythm: « Tuesday, 1st Tuesday of the month ».
 
-In the typical week exported by the calendar plugin ([#856](https://github.com/dascritch/machincast/issues/856)), a show that only plays once every 4 weeks, alone in its slot, takes only half of it, to show the alternation: an event of a « One week in four » rhythm, or a show with a single rank of a 4-week rotation.
+In the typical week exported by the calendar plugin, a show that only plays once every 4 weeks, alone in its slot, takes only half of it, to show the alternation: an event of a « Every fourth week » rhythm, or a show with a single rank of a 4-week rotation.
 
 ## Rerunning an alternating slot
 
-With the « Reruns » plugin ([#664](https://github.com/dascritch/machincast/issues/664)), the reruns are set in the card of the meta event: each plays again the show that the rotation played there, under its name, « Sonia » on Thursday after the Wednesday of « Sonia », « Les ahuris » after that of « Les ahuris ».
-A spaced-out slot, every other week, is only rerun after the weeks when it plays; guide: [plugins/rerun/doc/rediffusion.md](../../rerun/doc/rediffusion.en.md).
+With the « Reruns » plugin, the reruns are set in the card of the meta event: each plays again the show that the rotation played there, under its name, « Sonia » on Thursday after the Wednesday of « Sonia », « Les ahuris » after that of « Les ahuris ».
+A spaced-out slot, every other week, is only rerun after the weeks when it plays; guide: [The reruns](../../rerun/doc/rediffusion.en.md).

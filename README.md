@@ -2,7 +2,7 @@
 
 *[Version française](README.fr.md)*
 
-**Version 0.9.4**, released on 2026-12-21, ahead of 1.0: [what it brings](RELEASE.md), and [its archive](https://github.com/dascritch/machincast/releases/tag/v0.9.3).
+**Version 0.9.4**, released on 2026-12-21, ahead of 1.0: [what it brings](RELEASE.md), and [its archive](https://github.com/dascritch/machincast/releases/tag/v0.9.4).
 
 Automated audio playout system for radio continuity, on Linux: it keeps the station on air outside live shows, from banks of sounds, external *feeds* and scheduled events. The service tolerates failing sources, has fallback scenarios, and keeps its business services apart. Sound files are immutable, any treatment is done without modifying them.
 
@@ -29,16 +29,19 @@ MachinCast speaks English and French, following the language of the session: its
 
 ## Features
 
-- Management of a schedule
+- Management of a time grid, with a calendar, alternating shows, reruns and a simulation before going on air
 - Management of special editions and prioritisation of shows
 - Management of the number of rotations and of the broadcast periods of the sounds
-- Relaying an external stream, with incident and live-resumption scenarios
+- Relaying an external stream or an audio input, with fallback addresses, incident and live-resumption scenarios
 - Detection of the start and the end of a sound
 - Crossfade set globally and per sound
 - Sound banks played sequentially or in fair random order, with an option against back-to-back plays
 - Pre-listen of the live output, of the programmes and of the sounds
-- Graphical interface independent from the on-air playout service
-- Audit of the sounds
+- Graphical interface independent from the on-air broadcast service
+- Audit of the sounds, and normalisation of their level
+- Streaming to Icecast relays, and on-air information pushed to the website, the RDS or the DAB+
+- Intranet and API, off by default, to follow the air from another computer, with a touch cartwall
+- [Plugins](plugins/README.md), to enable as needed
 - Handling of dead air, with a fallback programme
 - Immutable audio files, real-time treatments
 
@@ -48,7 +51,7 @@ A graphical Linux system, with the PipeWire sound server, ideally Debian or Ubun
 
 Technical requirements:
 
-- a dedicated machine, with the playout service installed in production mode ([INSTALL.md](INSTALL.md#playout-service));
+- a dedicated computer, with the broadcast service installed in production mode ([INSTALL.md](INSTALL.md#broadcast-service));
 - a processor of 1 GHz at least;
 - 2 GB of RAM;
 - 50 GB of disk space for the sounds.
@@ -64,7 +67,7 @@ Our station uses minimal radio automation software to run its continuous music f
 
 For more than 15 years we have tried to move to one tool after another. Either they were too complicated, or the supposedly free tools closed up and became SaaS offerings.
 
-I thought it simpler to write such a tool from scratch, knowing our practices, our equipment, the missing features and the most common handling mistakes of the people who run it perfectly well. The tool does not produce a stream directly: the audio output of a professional sound card (balanced analog XLR, SPDIF or AES3) goes to a final control room, and to technical tools for the DAB+ and RDS displays.
+I thought it simpler to write such a tool from scratch, knowing our practices, our equipment, the missing features and the most common handling mistakes of the people who run it perfectly well. The tool is not primarily meant to produce a stream, even if a plugin can send the air to an Icecast relay: the audio output of a professional sound card (balanced analog XLR, SPDIF or AES3) goes to a final control room, and to technical tools for the DAB+ and RDS displays.
 
 If, as a radio station, another organization or an individual, you have decided to install this software, please do get in touch to talk about your experience, your use case, and the setup you fitted it into.
 

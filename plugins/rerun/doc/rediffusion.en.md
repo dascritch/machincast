@@ -1,20 +1,20 @@
 # The reruns
 
 A Monday morning show airs again on Tuesday evening; a Saturday special is rerun on Sunday.
-The « Reruns » plugin plays again the previous session of a show or of a special, a few days later, without copying its list or its settings ([#664](https://github.com/dascritch/machincast/issues/664)).
+The « Reruns » plugin plays again the previous session of a show or of a special, a few days later, without copying its list or its settings.
 On air, in the calendar of the interface and of the intranet, and in the public display, the rerun plays and shows itself under the name of the show.
 
 ## Adding a rerun
 
 1. Open the card of the show or of the special to rerun.
-	The **Reruns** section only shows for a show or a special that has an **End**: a background programming, a fallback, or an event without an end, has none ([#721](https://github.com/dascritch/machincast/issues/721)).
+	The **Reruns** section only shows for a show or a special that has an **End**: a background programming, a fallback, or an event without an end, has none.
 2. In the **Reruns** section, **Add a rerun**.
 3. Set the row:
 	- the day, from **The same day** to **D+15**, named after that of the show: **D+1 (Tuesday)** for a Monday show;
 	- the start time; the rerun lasts as long as a session of the show;
 	- what it plays again: **Its same sounds**, those that played at the session, in the same order, or **Its list, drawn again**;
 	- when: **After each session**, or **Once, after the session of …**, one of the next eight sessions.
-4. Save the card of the show: each row becomes an event, « Matinale ® D+1 », always marked « ® » ([#701](https://github.com/dascritch/machincast/issues/701)), of the priority of the show.
+4. Save the card of the show: each row becomes an event, « Matinale ® D+1 », always marked « ® », of the priority of the show.
 
 A show has as many reruns as rows.
 Removing a row, then saving, deletes its rerun; changing the dates or the days of the show moves its reruns when saving.
@@ -47,5 +47,5 @@ In the Events tab, its recurrence is « Rerun of “Matinale”, D+1 », and its
 
 ## The published calendar
 
-The calendar that the « Push » plugin publishes ([#303](https://github.com/dascritch/machincast/issues/303)) shows a rerun under the public name of the rerun show, the one that an alternating slot played.
+The calendar that the « Push » plugin publishes shows a rerun under the public name of the rerun show, the one that an alternating slot played.
 Ticked in the publication, **Mark the reruns** adds « (rerun of 02/12/2026) » (« (rediffusion du 02/12/2026) » in French) to it; unticked, by default, nothing tells it apart from another session.

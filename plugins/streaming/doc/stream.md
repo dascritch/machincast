@@ -1,7 +1,7 @@
 # La diffusion en stream
 
-Le plugin « Diffusion en stream » envoie le son de l'antenne à un ou plusieurs relais Icecast, qui le diffusent aux auditeurs ([#386](https://github.com/dascritch/machincast/issues/386)).
-Personne n'écoute la radio directement sur la machine de diffusion : le relais s'en charge, et supporte la charge.
+Le plugin « Diffusion en stream » envoie le son de l'antenne à un ou plusieurs relais Icecast, qui le diffusent aux auditeurs.
+Personne n'écoute la radio directement sur le poste d'antenne : le relais s'en charge, et supporte la charge.
 
 ## Ce qui part en stream
 
@@ -16,11 +16,11 @@ L'antenne doit être sur une sortie PipeWire ou PulseAudio : la sortie ALSA n'a 
 
 Menu **Plugins**, **Diffusion en stream**.
 
-La fenêtre montre les destinations, une par ligne : **live**, son témoin, puis nom, active ou non, adresse, format, débit et nom public ([#822](https://github.com/dascritch/machincast/issues/822)).
+La fenêtre montre les destinations, une par ligne : **live**, son témoin, puis nom, active ou non, adresse, format, débit et nom public.
 Le témoin **live** est celui du titre de la fenêtre de l'interface : 🟥 quand le flux part, avec le service de diffusion installé, 🟩 sans lui, ⚠ quand la connexion échoue, et rien quand la destination n'est pas active.
 Un clic droit sur une ligne propose **Copier l'URL de sortie** et **Ouvrir l'URL de sortie**, que l'application de l'environnement ouvre ; grisés sans URL de sortie.
-Tant qu'aucune destination n'existe, la fiche d'une nouvelle s'ouvre d'elle-même au lancement de l'interface (point `interface.launched`, [#372](https://github.com/dascritch/machincast/issues/372)) ; fermée sans enregistrer, elle revient au lancement suivant.
-Chaque destination se règle dans sa fiche ([#797](https://github.com/dascritch/machincast/issues/797)) : **➕ Ajouter une destination** en ouvre une nouvelle, **Modifier la destination** ou un double-clic sur sa ligne ouvre la sienne.
+Tant qu'aucune destination n'existe, la fiche d'une nouvelle s'ouvre d'elle-même au lancement de l'interface ; fermée sans enregistrer, elle revient au lancement suivant.
+Chaque destination se règle dans sa fiche : **➕ Ajouter une destination** en ouvre une nouvelle, **Modifier la destination** ou un double-clic sur sa ligne ouvre la sienne.
 
 1. Remplir la fiche :
 	- son **Nom**, des lettres sans accent, des chiffres, `-` et `_` : `principal`, `mobile` ;
@@ -43,20 +43,20 @@ Chaque destination se règle dans sa fiche ([#797](https://github.com/dascritch/
 
 Le mot de passe en base ne se montre pas : le champ vide, marqué « inchangé », le garde, même si la destination est renommée.
 L'œil à côté du champ le révèle.
-Le service de diffusion installé, une fenêtre explique d'abord qu'il faut taper le mot de passe de la session, celui qui ouvre le poste, et pas celui du stream ; polkit le demande ensuite.
-Sans le service installé, sur un poste de développement, le mot de passe se révèle sans rien demander.
-Il est chiffré en base par la clé `parameters.key` de `machincast.toml` ; sans clé, il ne s'enregistre pas.
+Le service de diffusion installé, une fenêtre explique d'abord qu'il faut taper le mot de passe de la session, celui qui ouvre le poste, et pas celui du stream ; le poste le demande ensuite.
+Sans le service installé, sur un poste d'essai, le mot de passe se révèle sans rien demander.
+Il est enregistré chiffré ; sans la clé des secrets, que l'installation de MachinCast crée, il ne s'enregistre pas.
 
 Une destination changée est relue par Machin player en moins d'une minute, sans relancer la diffusion : elle repart avec ses nouveaux réglages.
 **➖ Retirer la destination**, une fois confirmé, la retire de la base, et l'arrête.
 
-Une destination réglée hors de la fiche, par Ansible dans `machincast.toml`, peut avoir un autre débit, ou un débit variable borné (VBR) en Ogg Vorbis : la fiche garde son débit, mais l'enregistre en débit constant.
+Une destination réglée hors de la fiche, par l'administrateur, peut avoir un autre débit, ou un débit variable borné (VBR) en Ogg Vorbis : la fiche garde son débit, mais l'enregistre en débit constant.
 
 Les destinations actives se montrent dans les **Paramètres du service**, page **Audio**, sous la carte de l'antenne, une ligne **Stream** chacune : « relais.example (MP3, CBR 128 kb/s) ».
 
 ## Les titres en MP3 et en AAC
 
-MachinCast envoie le titre au relais en UTF-8 ([#813](https://github.com/dascritch/machincast/issues/813)).
+MachinCast envoie le titre au relais en UTF-8.
 Icecast le donne aux auditeurs d'un flux MP3 ou AAC dans le jeu de caractères du point de montage, ISO-8859-1 par défaut, et y remplace un caractère absent par une entité HTML : « Daft Punk – Around the World » devient « Daft Punk &#8211; Around the World ».
 Deux remèdes, au choix :
 
@@ -85,5 +85,5 @@ Les tentatives épuisées, il renonce, et le dit par un second incident, « Impo
 Quand le relais refuse en 403, Machin player vérifie sur l'URL de sortie si le point est déjà occupé par une autre source, et le dit.
 Pendant ce temps, l'antenne continue : le stream n'est jamais attendu.
 
-Le bandeau orange de l'interface, au-dessus des onglets, montre l'échec de chaque destination qui coche **Alerter les échecs dans l'interface** : « Connexion au serveur de streaming pour principal refusé : 401 Unauthorized. Reconnexion dans 0:07 », « Tentative de connexion au serveur de streaming pour principal », puis « Impossible de se connecter au serveur de streaming pour principal : … » ([#822](https://github.com/dascritch/machincast/issues/822)).
+Le bandeau orange de l'interface, au-dessus des onglets, montre l'échec de chaque destination qui coche **Alerter les échecs dans l'interface** : « Connexion au serveur de streaming pour principal refusé : 401 Unauthorized. Reconnexion dans 0:07 », « Tentative de connexion au serveur de streaming pour principal », puis « Impossible de se connecter au serveur de streaming pour principal : … ».
 Il disparaît quand la connexion revient ; sans nouvelle de Machin player depuis 90 secondes, il ne montre rien.

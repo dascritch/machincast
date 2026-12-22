@@ -1,4 +1,4 @@
-# Formes d'onde arc-en-ciel (spectrum_wave)
+# Spectre coloré (spectrum_wave)
 
 Chaque colonne de la forme d'onde d'un sonore prend la couleur de ses fréquences : les graves en rouge, les médiums en vert, les aigus en bleu ([#807](https://github.com/dascritch/machincast/issues/807)).
 

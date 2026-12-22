@@ -5,6 +5,9 @@
 	"machincast": ">=0.9",
 	"binaries": ["Machin_webserver", "Machin_interface"],
 	"l10n": {
+		"en": {
+			"name": "Cartwall"
+		},
 		"fr": {
 			"name": "Cartouchier",
 			"description": "Des boutons tactiles dans Machin webserver qui agissent sur l'antenne, réglés par compte de l'API"

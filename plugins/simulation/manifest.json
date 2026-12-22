@@ -6,6 +6,9 @@
 	"binaries": ["Machin_interface"],
 	"virtual": true,
 	"l10n": {
+		"en": {
+			"name": "Simulations"
+		},
 		"fr": {
 			"name": "Simulations",
 			"description": "Simuler l'antenne et la programmation sur une période temporelle : l'onglet Simulation"

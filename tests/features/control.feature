@@ -150,7 +150,7 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 	Scénario: Sans service, la barre d'état dit que l'installation n'est pas définitive, et le menu pilote une diffusion d'essai
 		Étant donné le service de diffusion non installé
 		Quand la fenêtre de l'interface s'ouvre
-		Alors la barre d'état signale « Installation non définitive : diffusion sans service », avec l'infobulle « La diffusion ne démarre pas avec le poste, et ne redémarre pas seule après un plantage. Sur un ordinateur dédié à l'antenne, installer le service : ./install.sh --service (INSTALL.md, Service de diffusion). »
+		Alors la barre d'état signale « Installation non définitive : diffusion sans service », avec l'infobulle « La diffusion ne démarre pas avec le poste, et ne redémarre pas seule après un plantage. Sur un ordinateur dédié à l'antenne, installer le service : ./install.sh --service (INSTALL.fr.md, Service de diffusion). »
 		Et la barre de menus a les menus « Fichier », « Affichage », « Onglets », « Tableau », « Diffusion », « Plugins », « Maintenance », « Aide »
 		Et le menu « Diffusion » a les entrées :
 			| entrée                                | état     | raccourci | infobulle                                                  |
@@ -429,6 +429,7 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 		Alors la fenêtre ouverte est celle des préférences de l'interface
 		Et systemctl n'a reçu que des demandes d'état
 		Et le fichier de configuration donne la pré-écoute « casque-usb »
+		Et la barre d'état annonce « Réglages enregistrés dans …/machincast.toml. »
 
 	# ─── Serveur intranet (https://github.com/dascritch/machincast/issues/538) ───
 

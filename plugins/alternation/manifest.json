@@ -5,6 +5,9 @@
 	"machincast": ">=0.9",
 	"binaries": ["Machin_player", "Machin_interface", "Machin_webserver"],
 	"l10n": {
+		"en": {
+			"name": "Alternating shows"
+		},
 		"fr": {
 			"name": "Émissions en alternance",
 			"description": "Des émissions qui se partagent le même créneau, une par semaine du mois : un événement joue, chaque semaine, celle qui est choisie"

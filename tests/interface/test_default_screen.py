@@ -1347,10 +1347,15 @@ def explanation(context: Context) -> None:
 	assert "base de données" in text, text
 
 
-@then("la fenêtre d'erreur invite à lire le document INSTALL.md du répertoire de MachinCast")
-def prompt(context: Context) -> None:
+@then(
+	parsers.parse(
+		"la fenêtre d'erreur invite à lire la section « {section} » de {document}, dans le répertoire de MachinCast"
+	)
+)
+def prompt(context: Context, section: str, document: str) -> None:
 	text = error_window(context).informativeText()
-	assert str(PROJECT_DIRECTORY / "INSTALL.md") in text, text
+	assert f"{PROJECT_DIRECTORY / document}, section « {section} »" in text, text
+	assert f"\n## {section}\n" in (PROJECT_DIRECTORY / document).read_text(encoding="utf-8")
 
 
 @then("la fenêtre d'erreur détaille l'erreur de PostgreSQL")
@@ -1372,9 +1377,9 @@ def buttons(context: Context, first: str, second: str, third: str) -> None:
 	assert texts == sorted([first, second, third]), texts
 
 
-@then("le document INSTALL.md du répertoire de MachinCast est ouvert")
-def opened_installation(context: Context) -> None:
-	assert context.opened_list == [f"file://{PROJECT_DIRECTORY / 'INSTALL.md'}"], context.opened_list
+@then(parsers.parse("le document {document} du répertoire de MachinCast est ouvert"))
+def opened_installation(context: Context, document: str) -> None:
+	assert context.opened_list == [f"file://{PROJECT_DIRECTORY / document}"], context.opened_list
 
 
 @then(parsers.re(r"une fenêtre d'erreur (?P<verdict>peut|ne peut pas) s'ouvrir"))

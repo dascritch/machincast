@@ -1,6 +1,6 @@
 # The web space
 
-The « Web space » plugin offers the intranet pages, home, calendar and documentation ([#374](https://github.com/dascritch/machincast/issues/374)).
+The « Web space » plugin offers the intranet pages, home, calendar and documentation.
 
 It requires the « API » plugin ([The API and the web space](../../api/doc/api.en.md)): ticking it also ticks « API ».
 

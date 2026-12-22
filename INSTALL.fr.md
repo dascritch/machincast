@@ -6,7 +6,7 @@ Ce document décrit l'installation de MachinCast sur un poste de diffusion, sa v
 
 Le script `install.sh` fait tout le travail. La section [Installer à la main](#installer-à-la-main) détaille chacune de ses étapes, pour qui veut les faire soi-même ou comprendre ce qu'il fait.
 
-> **État du projet** : MachinCast 0.9.1 est sa deuxième version publiée, avant la 1.0 ([RELEASE.md](RELEASE.fr.md)). L'indexation vérifie les sonores, `Machin player` diffuse la grille, depuis un terminal ou comme service, et l'interface graphique (`Machin interface`) la programme et la suit. Ce qui manque encore est dans les [tickets ouverts](https://github.com/dascritch/machincast/issues).
+> **État du projet** : MachinCast 0.9.4 est la dernière version, avant la 1.0 ([RELEASE.md](RELEASE.fr.md)). L'indexation vérifie les sonores, `Machin player` diffuse la grille, depuis un terminal ou comme service, et l'interface graphique (`Machin interface`) la programme et la suit. Ce qui manque encore est dans les [tickets ouverts](https://github.com/dascritch/machincast/issues).
 
 ## Sommaire
 
@@ -37,7 +37,9 @@ cd ~/machincast
 
 `install.sh` ouvre sur la bannière de MachinCast et son numéro de version ([#517](https://github.com/dascritch/machincast/issues/517)). Il ne montre que les étapes, les avertissements (en jaune), les échecs (en jaune vif sur fond rouge sombre) et ce qu'il faut lire ; `--verbose` ajoute toutes les lignes techniques (liens créés, opérations SQL, fichiers déjà à jour), et `--simulation` les montre aussi. Les couleurs n'apparaissent que sur un terminal, jamais avec la variable `NO_COLOR`. Chaque question s'affiche en blanc et en gras, ou dans une fenêtre de kdialog sur un poste graphique, quand ce dernier est installé et que le script n'est pas lancé par ssh.
 
-Ensuite : adapter `machincast.toml` ([voir plus bas](#adapter-la-configuration)), puis redémarrer le poste pour lire le journal du service.
+Sur un poste graphique, à la fin d'une installation neuve, une fenêtre de [prise en main](doc/fr/administration/commandes.md#prise-en-main-dune-installation--machin-prepare), **Machin prepare**, demande la langue, le nom de la radio et le cas d'usage, crée les premières banques et le fil musical, et propose les plugins et les cartes son.
+
+Ensuite : adapter `machincast.toml` au besoin ([voir plus bas](#adapter-la-configuration)), puis redémarrer le poste pour lire le journal du service.
 
 ## Prérequis
 
@@ -174,7 +176,7 @@ LANGUAGE=en Machin interface      # interface en anglais, sur un poste en franç
 LANGUAGE=fr Machin indexer        # messages en français, sur un poste en anglais
 ```
 
-Le service de diffusion parle la langue du système (`localectl status`, `sudo localectl set-locale LANG=fr_FR.UTF-8`). Le log de la base, lui, est écrit en anglais et traduit à l'affichage : l'écran des incidents le montre dans la langue de l'interface, quelle que soit celle du service.
+Le service de diffusion et le serveur intranet parlent la langue du système (`localectl status`, `sudo localectl set-locale LANG=fr_FR.UTF-8`), sauf si `service.language` en impose une ([langue des services](doc/fr/administration/configuration.md#langue-des-services), [#855](https://github.com/dascritch/machincast/issues/855)). Le log de la base, lui, est écrit en anglais et traduit à l'affichage : l'écran des incidents le montre dans la langue de l'interface, quelle que soit celle du service.
 
 ## Préparer le poste d'antenne
 

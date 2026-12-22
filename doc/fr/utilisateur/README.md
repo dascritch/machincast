@@ -26,12 +26,13 @@ MachinCast fait tourner l'antenne tout seul, en dehors des émissions en direct,
 3. [Programmer la grille](grille.md) : les événements, les séquences, le calendrier et la simulation.
 4. [Sonores, banques et feeds](sonores.md) : ajouter des sonores, leurs états, leurs fiches, la pré-écoute, les banques et leur indexation.
 5. [Listes et actions](listes.md) : les listes, agir sur plusieurs éléments, dupliquer, supprimer.
-6. [Les plugins](#les-plugins) : ce qu'ils ajoutent, et leurs guides.
-7. Aide de chaque onglet ([#534](https://github.com/dascritch/machincast/issues/534)), que donne **Aide → Aide sur …** : [Antenne](aide/antenne.md), listes des [sonores](aide/liste-sonores.md), [banques](aide/liste-banques.md), [séquences](aide/liste-sequences.md), [événements](aide/liste-evenements.md) et [feeds](aide/liste-feeds.md), fiches d'un [sonore](aide/fiche-sonore.md), d'une [banque](aide/fiche-banque.md), d'une [séquence](aide/fiche-sequence.md), d'un [événement](aide/fiche-evenement.md) et d'un [feed](aide/fiche-feed.md), [grille horaire](aide/grille.md), [simulation](aide/simulation.md), [Airplay](aide/airplay.md), [API](aide/api.md), [recherche](aide/recherche.md) et [Incidents](aide/incidents.md).
+6. [Suivre l'antenne depuis un autre poste](intranet.md) : l'intranet, sur un ordinateur, une tablette ou un téléphone.
+7. [Les plugins](#les-plugins) : ce qu'ils ajoutent, et leurs guides.
+8. Aide de chaque onglet, que donne **Aide → Aide sur …** : [Antenne](aide/antenne.md), listes des [sonores](aide/liste-sonores.md), [banques](aide/liste-banques.md), [séquences](aide/liste-sequences.md), [événements](aide/liste-evenements.md) et [feeds](aide/liste-feeds.md), fiches d'un [sonore](aide/fiche-sonore.md), d'une [banque](aide/fiche-banque.md), d'une [séquence](aide/fiche-sequence.md), d'un [événement](aide/fiche-evenement.md) et d'un [feed](aide/fiche-feed.md), [grille horaire](aide/grille.md), [simulation](aide/simulation.md), [Airplay](aide/airplay.md), [API](aide/api.md), [recherche](aide/recherche.md) et [Incidents](aide/incidents.md).
 
 ## Les plugins
 
-Un plugin ajoute une fonction à MachinCast ; l'administrateur du poste l'active dans les **Paramètres du service…**, onglet « Plugins » ([Paramètres des plugins](../administration/configuration.md#paramètres-des-plugins-et-leurs-secrets)).
+Un plugin ajoute une fonction à MachinCast ; l'administrateur du poste l'active dans les **Paramètres du service…**, onglet « Plugins » ([les cocher](prise-en-main.md#page-plugins)).
 Une fois activé, il a souvent sa fenêtre, dans le menu **Plugins**, et ajoute ses réglages aux fiches ou ses entrées aux menus.
 Chacun a son guide :
 
@@ -47,10 +48,21 @@ Chacun a son guide :
 | [Push](../../../plugins/push/doc/push.md) | Les informations de l'antenne, poussées vers les partenaires de la radio. |
 | [Cartouchier](../../../plugins/cartwall/doc/cartouchier.md) | Des boutons tactiles, dans l'intranet, qui agissent sur l'antenne. |
 | [Normalisation du niveau](../../../plugins/loudness_normalization/doc/normalisation.md) | Le niveau des sonores ramené à une même sonie. |
-| [Station ID](../../../plugins/timely_station_id/doc/station-id.md) | Un station ID environ tous les quarts d'heure. |
+| [Station ID régulier](../../../plugins/timely_station_id/doc/station-id.md) | Un station ID environ tous les quarts d'heure. |
 | [Audit des rotations](../../../plugins/rotation_audit/doc/rotations.md) | Le temps entre deux passages d'un même titre de chaque banque, comparé à la rotation visée. |
 | [Un emoji pour une banque](../../../plugins/bank_as_an_emoji/doc/banque-emoji.md) | Un emoji au début du nom d'une banque. |
-| [Formes d'onde arc-en-ciel](../../../plugins/spectrum_wave/doc/arc-en-ciel.md) | La forme d'onde colorée par les fréquences du sonore. |
+| [Spectre coloré](../../../plugins/spectrum_wave/doc/arc-en-ciel.md) | La forme d'onde colorée par les fréquences du sonore. |
+
+D'autres plugins n'ajoutent rien de nouveau : ils montrent, ou cachent, une fonction de MachinCast, pour garder une interface simple.
+**Si un onglet ou un champ dont parle ce guide n'apparaît pas**, c'est le plus souvent que le sien n'est pas activé :
+
+| Plugin | Ce qu'il montre |
+| --- | --- |
+| [Feeds](../../../plugins/feed/doc/feed.md) | L'onglet **Feeds** et les fiches des feeds. Ils restent montrés si un feed existe déjà. |
+| [Simulations](../../../plugins/simulation/doc/simulation.md) | L'onglet **Simulation**. |
+| [Titrage public](../../../plugins/public_title/doc/titrage-public.md) | Les champs **Nom public** et **Artiste et titre** des fiches. |
+| [API](../../../plugins/api/doc/api.md) | L'onglet **API**, et la page **Intranet** des paramètres du service. |
+| [Espace web](../../../plugins/web_space/doc/web-space.md) | Les pages de l'[intranet](intranet.md). |
 
 ## Une règle à retenir : les fichiers ne sont jamais touchés
 
@@ -62,13 +74,8 @@ MachinCast ne fait que **lire** les fichiers sonores. Il ne les supprime, ne les
 
 Supprimer ou déplacer un fichier reste une décision humaine, prise hors de MachinCast, par exemple dans le navigateur de fichiers du poste.
 
-## Ce qui n'existe pas encore
+## Une idée, un problème ?
 
-Ce guide est celui de MachinCast 0.9.4, avant la 1.0 ; **Aide → Version** en donne les nouveautés. Ce qui manque encore pour l'antenne :
+Ce guide est celui de MachinCast 0.9.4, avant la 1.0 ; **Aide → Version** en donne les nouveautés.
 
-| Manque | Ticket |
-| --- | --- |
-| Prolonger un stream dont le direct déborde | [#47](https://github.com/dascritch/machincast/issues/47) |
-| Écran d'analyse de la sortie audio, « Moniteur de la sortie… » du menu Maintenance | [#85](https://github.com/dascritch/machincast/issues/85) |
-
-Une idée, un problème ? **Aide → Signaler un problème…** ouvre les tickets de MachinCast.
+**Aide → Signaler un problème…** ouvre les [tickets de MachinCast](https://github.com/dascritch/machincast/issues).

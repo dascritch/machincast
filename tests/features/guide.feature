@@ -62,8 +62,10 @@ Fonctionnalité: Documentation par public
 		Alors chaque état d'un sonore est documenté dans le guide utilisateur
 		Et chaque verdict de la vérification d'un fichier est documenté dans le guide utilisateur
 
-	Scénario: Les métadonnées lues dans les tags sont documentées dans le guide utilisateur
-		Alors chaque clé de métadonnées musicales tenue par l'indexeur est documentée dans le guide utilisateur
+	Scénario: Les métadonnées lues dans les tags sont documentées dans le guide d'administration
+		Le guide de l'antenne nomme les champs de la fiche, sans leur nom technique
+		(https://github.com/dascritch/machincast/issues/975).
+		Alors chaque clé de métadonnées musicales tenue par l'indexeur est documentée dans le guide d'administration
 
 	# ─── Liens ─────────────────────────────────────────────────
 

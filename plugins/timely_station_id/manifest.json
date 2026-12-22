@@ -5,6 +5,9 @@
 	"machincast": ">=0.9",
 	"binaries": ["Machin_player", "Machin_interface"],
 	"l10n": {
+		"en": {
+			"name": "Regular station ID"
+		},
 		"fr": {
 			"name": "Station ID régulier",
 			"description": "Un station ID environ tous les quarts d'heure, quelle que soit la durée des morceaux, dans les événements choisis"

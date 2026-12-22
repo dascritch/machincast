@@ -29,8 +29,8 @@ TITLE = _("Reading by the broadcast service")
 BUTTON = _("Let it read them")
 GRANTED = _("The broadcast service can now read them.")
 REFUSED = _(
-	"The broadcast service cannot read them: Maintenance → Let the broadcast service read the sound files… gives "
-	"it access later."
+	"The broadcast service cannot read them: Maintenance → Give the broadcast service the right to read the sound files… "
+	"gives it access later."
 )
 PERSONAL = _(
 	"Not added, unreadable by the broadcast service, in a personal directory whose rights MachinCast never changes: "

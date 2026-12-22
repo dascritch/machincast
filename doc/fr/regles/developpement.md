@@ -52,7 +52,9 @@ Un ticket n'est terminé que si :
 
 La documentation pour les humains va dans le guide de son public ([#128](https://github.com/dascritch/machincast/issues/128)), mise à jour dans le commit du ticket, distincte de la spécification et de ces règles :
 
-- **Équipe de l'antenne** : le [guide de l'antenne](../utilisateur/README.md), `doc/fr/utilisateur` : le métier de l'antenne et l'interface graphique, en mots simples, sans commande à taper ni détail technique (clé de configuration, socket, chemin de fichier produit).
+- **Équipe de l'antenne** : le [guide de l'antenne](../utilisateur/README.md), `doc/fr/utilisateur` : le métier de l'antenne et l'interface graphique, en mots simples, sans commande à taper, ni détail technique (clé de configuration, socket, chemin de fichier produit), ni ticket ou PR ([#975](https://github.com/dascritch/machincast/issues/975)).
+	Le guide d'un plugin, `plugins/<nom>/doc`, suit la même règle ; ses détails techniques vont dans son `README.md`.
+	Un scénario de [`documentation.feature`](../../../tests/features/documentation.feature) le vérifie.
 	Un écran nouveau ou changé a sa capture, refaite par `Machin dev-screenshots` ([Poste de développement](../developpement/poste.md#captures-décran-du-guide-de-lantenne)) et relue avant d'être livrée.
 - **Administrateur du poste** : [`INSTALL.md`](../../../INSTALL.fr.md) pour l'installation, et le [guide d'administration](../administration/README.md), `doc/fr/administration`, pour les commandes, leurs options et codes de sortie, la configuration, les fichiers produits, les messages et les droits.
 - **Développeur** : le [guide du développement](../developpement/README.md), `doc/fr/developpement`, la spécification et ces règles.
@@ -92,6 +94,7 @@ Toute référence à un ticket ou à une PR est un lien, jamais un numéro nu :
 - en Markdown : `[#51](https://github.com/dascritch/machincast/issues/51)` ou `[PR #56](https://github.com/dascritch/machincast/pull/56)` ;
 - dans un commentaire de code, une docstring ou un message : l'URL complète, par exemple `https://github.com/dascritch/machincast/issues/51`.
 
+Le [guide de l'antenne](#definition-of-done) et les guides des plugins n'en citent aucun.
 Un scénario ([`tests/features/references.feature`](../../../tests/features/references.feature)) refuse les références nues, partout, migrations comprises.
 
 ## Messages de commit

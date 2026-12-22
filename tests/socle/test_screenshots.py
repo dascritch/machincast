@@ -10,6 +10,7 @@ from pathlib import Path
 import psycopg
 import pytest
 from PySide6.QtGui import QImage
+from PySide6.QtWidgets import QApplication
 from pytest_bdd import parsers, scenarios, then, when
 
 from tests import screenshots
@@ -133,6 +134,18 @@ def size(products: dict[str, Path], name: str, width: int, height: int) -> None:
 @then(parsers.parse("la capture « {name} » en anglais n'est pas celle en français"))
 def translated(products: dict[str, Path], name: str) -> None:
 	assert products[f"en/{name}"].read_bytes() != products[f"fr/{name}"].read_bytes()
+
+
+@when("une capture attend un écran qui ne se remplit jamais", target_fixture="expired")
+def never_filled(qapp: QApplication) -> pytest.ExceptionInfo[TimeoutError]:
+	with pytest.raises(TimeoutError) as expired:
+		screenshots.wait(lambda: False, 0.05)
+	return expired
+
+
+@then(parsers.parse("l'attente échoue en disant « {message} »"))
+def expired_wait(expired: pytest.ExceptionInfo[TimeoutError], message: str) -> None:
+	assert message in str(expired.value)
 
 
 @then("chaque texte de la démonstration a sa traduction anglaise")

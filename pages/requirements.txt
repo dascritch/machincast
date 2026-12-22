@@ -1,3 +1,5 @@
 # Dépendances du site public (https://github.com/dascritch/machincast/issues/969), hors de celles de MachinCast.
-mkdocs-material==9.8.3
-mike==2.2.0
+zensical==0.1.7
+# mike, adapté à Zensical par ses auteurs jusqu'à ce que Zensical publie lui-même plusieurs versions : sans version sur
+# PyPI, figé à un commit.
+mike @ git+https://github.com/squidfunk/mike.git@c6935e99fd13a3a4e752393febf08f69940e337c

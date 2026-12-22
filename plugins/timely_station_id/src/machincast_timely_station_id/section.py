@@ -27,7 +27,7 @@ def field_row(form: QFormLayout, widget: QWidget) -> int:
 
 def explanation(settings: Settings | None) -> str:
 	if settings is None:
-		return t("A station ID at regular intervals, once its settings are in machincast.toml")
+		return t("A station ID at regular intervals, once set in its window, menu “Plugins”")
 	return t(
 		"A station ID of the bank “{bank}”, every {minimum} to {maximum} minutes, whatever the length of the songs"
 	).format(

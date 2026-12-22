@@ -28,6 +28,12 @@ Fonctionnalité: Captures d'écran du guide utilisateur
 		Et aucune capture n'est d'une couleur unie
 		Et la capture « accueil » en anglais n'est pas celle en français
 
+	Scénario: Un écran qui ne finit pas de se remplir arrête les captures, plutôt que d'en donner une incomplète
+		https://github.com/dascritch/machincast/issues/975 : les formes d'onde se calculent l'une après l'autre ; sur un poste
+		lent, la capture de l'onglet Antenne partait avec une forme d'onde coupée, sans rien dire.
+		Quand une capture attend un écran qui ne se remplit jamais
+		Alors l'attente échoue en disant « écran pas rempli »
+
 	Scénario: La démonstration a sa version anglaise
 		Alors chaque texte de la démonstration a sa traduction anglaise
 		Et la démonstration en anglais n'a aucun nom de sonore, de banque ni d'événement de la démonstration en français, sauf « Garonne »

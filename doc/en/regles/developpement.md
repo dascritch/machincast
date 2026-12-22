@@ -52,7 +52,9 @@ A ticket is only finished if:
 
 The documentation for humans goes into the guide of its audience ([#128](https://github.com/dascritch/machincast/issues/128)), updated in the commit of the ticket, distinct from the specification and from these rules:
 
-- **On-air team**: the [on-air guide](../utilisateur/README.md), `doc/fr/utilisateur`: the on-air trade and the graphical interface, in simple words, without a command to type nor technical detail (configuration key, socket, path of a produced file).
+- **On-air team**: the [on-air guide](../utilisateur/README.md), `doc/fr/utilisateur`: the on-air trade and the graphical interface, in simple words, without a command to type, nor technical detail (configuration key, socket, path of a produced file), nor ticket or PR ([#975](https://github.com/dascritch/machincast/issues/975)).
+	The guide of a plugin, `plugins/<name>/doc`, follows the same rule; its technical details go into its `README.md`.
+	A scenario of [`documentation.feature`](../../../tests/features/documentation.feature) checks it.
 	A new or changed screen has its screenshot, redone by `Machin dev-screenshots` ([Development computer](../developpement/poste.md#screenshots-of-the-on-air-guide)) and reviewed before being delivered.
 - **Administrator of the computer**: [`INSTALL.md`](../../../INSTALL.md) for the installation, and the [administration guide](../administration/README.md), `doc/fr/administration`, for the commands, their options and exit codes, the configuration, the files produced, the messages and the permissions.
 - **Developer**: the [development guide](../developpement/README.md), `doc/fr/developpement`, the specification and these rules.
@@ -92,6 +94,7 @@ Every reference to a ticket or to a PR is a link, never a bare number:
 - in Markdown: `[#51](https://github.com/dascritch/machincast/issues/51)` or `[PR #56](https://github.com/dascritch/machincast/pull/56)`;
 - in a code comment, a docstring or a message: the full URL, for example `https://github.com/dascritch/machincast/issues/51`.
 
+The [on-air guide](#definition-of-done) and the guides of the plugins cite none.
 A scenario ([`tests/features/references.feature`](../../../tests/features/references.feature)) refuses bare references, everywhere, migrations included.
 
 ## Commit messages

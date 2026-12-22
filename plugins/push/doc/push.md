@@ -1,15 +1,15 @@
 # Pousser les informations de l'antenne
 
 Nos partenaires affichent ce que diffuse la radio : le prestataire du RDS sur les postes FM et DAB+, un site, une application.
-Le plugin « Push » leur envoie, à chaque changement d'événement ou de titre, les documents que l'on écrit soi-même, XML, JSON, HTML ou texte, et des fichiers du poste, comme l'image de l'émission en cours ([#123](https://github.com/dascritch/machincast/issues/123)).
-Il publie aussi la grille des émissions, en calendrier ou en tableau HTML, à chaque changement de la grille ([#303](https://github.com/dascritch/machincast/issues/303)).
+Le plugin « Push » leur envoie, à chaque changement d'événement ou de titre, les documents que l'on écrit soi-même, XML, JSON, HTML ou texte, et des fichiers du poste, comme l'image de l'émission en cours.
+Il publie aussi la grille des émissions, en calendrier ou en tableau HTML, à chaque changement de la grille.
 
 Menu **Plugins**, **Push**. Deux onglets, deux notions, à régler dans cet ordre ; dans chacun, le formulaire n'apparaît qu'une fois une destination ou une publication créée, ou choisie dans la liste :
 
 - une **destination** dit où et comment envoyer : une adresse chez un partenaire, ou un implant PHP posé sur notre site ;
 - une **publication** dit quoi envoyer, et quand : ses documents, son déclencheur, et les destinations qui les reçoivent.
 
-Une même destination sert à plusieurs publications : un seul implant reçoit le document de l'antenne, et le calendrier de la grille ([#303](https://github.com/dascritch/machincast/issues/303)).
+Une même destination sert à plusieurs publications : un seul implant reçoit le document de l'antenne, et le calendrier de la grille.
 
 ## Créer une destination
 
@@ -27,11 +27,11 @@ Onglet **Destinations**.
 
 L'onglet ne montre que les champs utiles : l'identifiant et le mot de passe pour **Identifiant et mot de passe**, le jeton pour **Jeton**, les en-têtes pour **En-têtes libres** ; en **Implant PHP**, ni méthode ni authentification, seulement l'adresse, les tentatives et **Générer l'implant PHP…**.
 Le mot de passe, le jeton et la valeur des en-têtes sont enregistrés chiffrés, et ne sont jamais réaffichés : un champ laissé vide garde ce qui est enregistré.
-Sans la clé des secrets, que `./install.sh` écrit dans `machincast.toml`, la fenêtre refuse de les enregistrer, et le dit.
+Sans la clé des secrets, que l'installation de MachinCast crée, la fenêtre refuse de les enregistrer, et le dit.
 
 ## Déposer sur un site, par l'implant PHP
 
-Sans adresse d'envoi chez le partenaire, le plugin dépose lui-même les fichiers sur un site web, par un petit script PHP à y placer, l'implant ([#665](https://github.com/dascritch/machincast/issues/665)) : le partenaire, ou un appareil, n'a plus qu'à lire les fichiers, par exemple `https://radio.example/direct/onair.xml`.
+Sans adresse d'envoi chez le partenaire, le plugin dépose lui-même les fichiers sur un site web, par un petit script PHP à y placer, l'implant : le partenaire, ou un appareil, n'a plus qu'à lire les fichiers, par exemple `https://radio.example/direct/onair.xml`.
 
 1. Créer la destination, puis choisir **Mode d'envoi** : **Implant PHP**.
 2. **Générer l'implant PHP…**, puis choisir où l'écrire sur le poste : le script `implant_machincast_XXXX.php` y est écrit, et la destination enregistrée avec sa clé ; une fenêtre dit où il est écrit, ou pourquoi il ne l'est pas (aucune destination choisie, pas de clé des secrets, répertoire où l'on ne peut pas écrire).
@@ -43,7 +43,7 @@ Tous les documents d'une publication partent dans un seul envoi à l'implant.
 Le script ne reconnaît que sa destination : MachinCast signe chaque envoi d'une clé que lui seul garde, chiffrée en base, et y joint un jeton de 8 caractères ; le script refuse tout le reste, une autre méthode que POST, un autre jeton, une signature fausse ou de plus de 5 minutes, un nom de fichier non permis.
 Générer de nouveau l'implant change la clé et le jeton : l'ancien script n'accepte plus rien, et le nouveau le remplace sur le serveur.
 
-Une destination enregistrée vaut aussitôt, sans redémarrer Machin player ([#788](https://github.com/dascritch/machincast/issues/788)) :
+Une destination enregistrée vaut aussitôt, sans redémarrer Machin player :
 
 - un envoi qui attendait sa tentative suivante part à la nouvelle adresse, avec la nouvelle clé : l'ancien script peut être retiré du serveur dès l'enregistrement, sans que le lecteur continue de l'appeler ;
 - au prochain changement de titre ou d'événement, tous les documents de ses publications repartent vers elle, même ceux qui n'ont pas changé : le nouvel implant les reçoit tout de suite ;
@@ -53,10 +53,10 @@ Une destination qui échoue n'accumule pas d'envois : ceux d'une publication qui
 
 ### Garder l'implant à jour
 
-L'implant porte un numéro de version ([#781](https://github.com/dascritch/machincast/issues/781)), qui change quand son script change : une faille corrigée, une autre façon de signer les envois.
+L'implant porte un numéro de version, qui change quand son script change : une faille corrigée, une autre façon de signer les envois.
 Après une mise à jour de MachinCast, une destination dont l'implant est plus ancien que celui du plugin le signale :
 
-- le menu **Plugins** le dit à côté de l'entrée du plugin, avec l'icône d'avertissement : « push… — implant PHP à regénérer : site web » ;
+- le menu **Plugins** le dit à côté de l'entrée du plugin, avec l'icône d'avertissement : « Push… — implant PHP à regénérer : site web » ;
 - dans l'onglet **Destinations**, la note de l'implant dit sa version, celle du plugin, et ce qu'apportent les versions venues depuis ; le bouton devient **Regénérer l'implant PHP…**.
 
 Regénérer l'implant, puis remplacer l'ancien script par le nouveau sur le serveur, en corrigeant l'**Adresse** avec le nouveau nom du script ; **Tester la destination** confirme : « Envoyé : HTTP 200, implant PHP version 2 ».
@@ -123,15 +123,15 @@ Les filtres de Jinja2 servent aussi : `default("…")`, `upper`, `truncate(64)`�
 
 ## Publier la grille dans un agenda
 
-La grille des émissions et des spéciaux se publie en calendrier, pour que les animateurs l'aient dans l'agenda de leur ordiphone, et en tableau, pour le site ([#303](https://github.com/dascritch/machincast/issues/303)).
+La grille des émissions et des spéciaux se publie en calendrier, pour que les animateurs l'aient dans l'agenda de leur ordiphone, et en tableau, pour le site.
 
 1. Une destination qui dépose les fichiers là où un agenda peut les lire : l'implant PHP de notre site, par exemple.
 2. **Nouvelle publication…**, `grille`, au déclencheur **À chaque changement de la grille, et chaque heure**, cochée vers cette destination.
-	**Grille publiée** règle jusqu'où va la grille, en jours à venir, du début du jour : 14 par défaut, de 1 à 92 ; elle part toujours du premier jour de la semaine en cours, lundi ou dimanche selon le réglage de la station ([#762](https://github.com/dascritch/machincast/issues/762)), pour garder ce qui a déjà été diffusé ; un jour commence à l'heure réglée par la station, minuit ou 2 h, 4 h ou 6 h ([#817](https://github.com/dascritch/machincast/issues/817)) : à 4 h, à 2 h 30 un lundi, la semaine en cours est encore celle qui s'achève, et une émission du lundi à 2 h est dans la colonne du dimanche de la grille horaire : dans une semaine du lundi, un calendrier demandé le jeudi garde le lundi, le mardi et le mercredi. La grille horaire, `hour_grid()`, va jusqu'au dernier jour de la semaine du dernier jour publié ([#760](https://github.com/dascritch/machincast/issues/760)).
-	**Signaler les rediffusions**, décochée par défaut, fait écrire aux modèles « (rediffusion du 02/12/2026) » après le nom d'une rediffusion (plugin « Rediffusions », [#664](https://github.com/dascritch/machincast/issues/664)) ; décochée, une rediffusion est une session comme une autre, sous le nom de l'émission rediffusée.
+	**Grille publiée** règle jusqu'où va la grille, en jours à venir, du début du jour : 14 par défaut, de 1 à 92 ; elle part toujours du premier jour de la semaine en cours, lundi ou dimanche selon le réglage de la station, pour garder ce qui a déjà été diffusé ; un jour commence à l'heure réglée par la station, minuit ou 2 h, 4 h ou 6 h : à 4 h, à 2 h 30 un lundi, la semaine en cours est encore celle qui s'achève, et une émission du lundi à 2 h est dans la colonne du dimanche de la grille horaire : dans une semaine du lundi, un calendrier demandé le jeudi garde le lundi, le mardi et le mercredi. La grille horaire, `hour_grid()`, va jusqu'au dernier jour de la semaine du dernier jour publié.
+	**Signaler les rediffusions**, décochée par défaut, fait écrire aux modèles « (rediffusion du 02/12/2026) » après le nom d'une rediffusion (plugin « Rediffusions ») ; décochée, une rediffusion est une session comme une autre, sous le nom de l'émission rediffusée.
 3. **Ajouter un document…**, **Grille, en iCalendar** : le document `grille.ics`, de type `text/calendar`.
 	**Grille, en HTML** ajoute de même `grille.html`, un tableau à intégrer dans une page du site, chaque ligne à la couleur de son émission quand le plugin « Couleurs des émissions » est activé.
-	**Grille, en grille horaire (HTML)** ajoute `grille_horaire.html`, la grille horaire de l'agenda de l'intranet, une page autonome, aux mêmes couleurs ([#715](https://github.com/dascritch/machincast/issues/715)).
+	**Grille, en grille horaire (HTML)** ajoute `grille_horaire.html`, la grille horaire de l'agenda de l'intranet, une page autonome, aux mêmes couleurs.
 4. **Enregistrer**, puis **Refaire l'envoi** pour la première publication.
 
 Le calendrier est alors à l'adresse du fichier, par exemple `https://radio.example/grille.ics`, à laquelle on s'abonne :
@@ -148,15 +148,15 @@ Elle couvre les jours réglés à partir du jour même, les émissions et les sp
 
 | Balise | Ce qu'elle donne |
 | --- | --- |
-| `grid()` | Les émissions et les spéciaux de la grille, du premier jour de la semaine en cours, ce qui a déjà été diffusé compris, au dernier jour publié ([#760](https://github.com/dascritch/machincast/issues/760)), à parcourir : `{% for show in grid() %}…{% endfor %}`. |
-| `hour_grid()` | La grille en grille horaire, comme l'agenda de l'intranet ([#715](https://github.com/dascritch/machincast/issues/715)) : une page HTML autonome, aux couleurs des émissions, des semaines entières, du premier jour de la semaine au dernier, de la semaine en cours à celle du dernier jour publié : les jours déjà passés de la semaine en cours gardent leurs émissions, et la dernière semaine va jusqu'à son dernier jour ([#760](https://github.com/dascritch/machincast/issues/760)) ; `hour_grid("podcast")` écrit sous chaque nom la valeur de ce champ de métadonnées, et `hour_grid(details=True)` les heures et la priorité de chaque bloc, que l'infobulle donne toujours ([#717](https://github.com/dascritch/machincast/issues/717)) ; `hour_grid(link="site")` fait du bloc d'une émission un lien vers l'adresse que donne ce champ de métadonnées, quand c'en est une, `http://` ou `https://`, que l'auditeur suit à la souris comme au clavier ([#761](https://github.com/dascritch/machincast/issues/761)) : une autre valeur est ignorée, et dans un bloc qui est un lien, les métadonnées s'écrivent en texte. Le modèle **Grille, en grille horaire (HTML)** l'écrit dans `grille_horaire.html`, avec `link="site"`, à remplacer par le champ qui donne l'adresse de l'émission. |
+| `grid()` | Les émissions et les spéciaux de la grille, du premier jour de la semaine en cours, ce qui a déjà été diffusé compris, au dernier jour publié, à parcourir : `{% for show in grid() %}…{% endfor %}`. |
+| `hour_grid()` | La grille en grille horaire, comme l'agenda de l'intranet : une page HTML autonome, aux couleurs des émissions, des semaines entières, du premier jour de la semaine au dernier, de la semaine en cours à celle du dernier jour publié : les jours déjà passés de la semaine en cours gardent leurs émissions, et la dernière semaine va jusqu'à son dernier jour ; `hour_grid("podcast")` écrit sous chaque nom la valeur de ce champ de métadonnées, et `hour_grid(details=True)` les heures et la priorité de chaque bloc, que l'infobulle donne toujours ; `hour_grid(link="site")` fait du bloc d'une émission un lien vers l'adresse que donne ce champ de métadonnées, quand c'en est une, `http://` ou `https://`, que l'auditeur suit à la souris comme au clavier : une autre valeur est ignorée, et dans un bloc qui est un lien, les métadonnées s'écrivent en texte. Le modèle **Grille, en grille horaire (HTML)** l'écrit dans `grille_horaire.html`, avec `link="site"`, à remplacer par le champ qui donne l'adresse de l'émission. |
 | `show.name` | Le nom public de l'émission, sinon son nom interne ; `show.public_name`, `show.internal_name`. |
 | `show.priority` | `show` pour une émission, `special` pour un spécial. |
 | `show.start`, `show.end` | Le début et la fin de la session. |
 | `show.uid` | L'identifiant de la session, pour un agenda. |
 | `show.rerun` | Pour une rediffusion, quand la publication signale les rediffusions, le début de la session rejouée : `{% if show.rerun %} (rediffusion du {{ show.rerun \| short_date }}){% endif %}` ; vide sinon. |
-| `show.colour`, `show.text_colour` | La couleur de l'émission, `#5b8def`, que donne le plugin « Couleurs des émissions » ([#628](https://github.com/dascritch/machincast/issues/628)), et le texte, noir ou blanc, le plus lisible dessus ; vides sans ce plugin. |
-| `show.metadata.podcast` | Une métadonnée de l'émission, que donne le plugin « Métadonnées » ([#649](https://github.com/dascritch/machincast/issues/649)), par le nom interne du champ ; vide sans valeur ni plugin. De même `event(0).metadata.podcast` pour un événement de l'antenne. Une image donne le chemin de sa copie. L'antenne d'exemple de « Tester les documents » a les valeurs de la radio. |
+| `show.colour`, `show.text_colour` | La couleur de l'émission, `#5b8def`, que donne le plugin « Couleurs des émissions », et le texte, noir ou blanc, le plus lisible dessus ; vides sans ce plugin. |
+| `show.metadata.podcast` | Une métadonnée de l'émission, que donne le plugin « Métadonnées », par le nom interne du champ ; vide sans valeur ni plugin. De même `event(0).metadata.podcast` pour un événement de l'antenne. Une image donne le chemin de sa copie. L'antenne d'exemple de « Tester les documents » a les valeurs de la radio. |
 
 | Filtre | Ce qu'il fait |
 | --- | --- |

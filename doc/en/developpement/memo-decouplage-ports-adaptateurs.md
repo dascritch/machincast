@@ -8,7 +8,7 @@ This memo lists all the peripheral dependencies of the MachinCast system and def
 
 ### 1.1 Context and current limits
 The code handles the paths of the local file system directly, through `pathlib.Path` and the `os` primitives. This organisation imposes:
-* The mandatory presence of the sound files on the hard disk of the local machine.
+* The required presence of the sound files on the hard disk of the local computer.
 * The impossibility of hosting the sound banks on a distributed object storage or a remote share.
 * The creation of real copies of audio files (`.flac`, `.aac`) while the tests run.
 

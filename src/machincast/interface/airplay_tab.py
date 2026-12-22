@@ -143,7 +143,7 @@ class AirplayScreen(QWidget):
 		self.today.setObjectName("today")
 		self.today.setChecked(True)
 		self.today.setToolTip(_("Ticked: the last hours; unticked: the plays started between two moments of the past"))
-		self.since = self._moment("since", _("The plays started from this moment, within the retention period"))
+		self.since = self._moment("since", _("The plays started from this moment, within the expiry duration"))
 		self.until = self._moment("until", _("The plays started until this moment, between the start and now"))
 		self.since_caption = QLabel(_("&From"), self)
 		self.since_caption.setBuddy(self.since)

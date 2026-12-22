@@ -58,12 +58,15 @@ Then create the GitHub release of the tag, titled `MachinCast <version>`, as a p
 
 ## Public site
 
-The tag also publishes the public site, on GitHub Pages ([#969](https://github.com/dascritch/machincast/issues/969)): the `.github/workflows/pages.yml` workflow builds `doc/` with MkDocs (`mkdocs.yml`), adds it to the `gh-pages` branch under the version number with `mike`, and makes it the default version (`latest`).
+The tag also publishes the public site, on GitHub Pages ([#969](https://github.com/dascritch/machincast/issues/969)): the `.github/workflows/pages.yml` workflow builds `doc/` with [Zensical](https://zensical.org/) (`zensical.toml`, [#977](https://github.com/dascritch/machincast/issues/977)), adds it to the `gh-pages` branch under the version number with `mike`, and makes it the default version (`latest`).
 Previous versions stay published, in the version selector of the site.
-The links of the documentation that leave `doc/` point to the repository, at the tag of the version (`harness/site_links.py`).
+Before the build, `python -m harness.site_links` prepares in `_doc/` a copy of `doc/` and of the dressing of the site (`pages/assets/`), and in `_zensical.toml` the configuration with its menu.
+The links of the documentation that leave `doc/` point there to the repository, at the tag of the version, and the menu is deduced from the pages: an added page enters it by itself, at the place the contents of its guide give it.
+The site shows in a light theme, a dark one, or that of the reader's system; its colours are in `pages/assets/site.css`.
 
 - Before the first publication, a repository administrator chooses the `gh-pages` branch in « Settings », « Pages », « Deploy from a branch »: the branch is created by the first tag, or by the first manual run.
 - To add a version published before the site, for example `v0.9.3`, run the « Site public » workflow by hand with this tag: it publishes its documentation, without changing the current version.
-- To remove a version: `mike delete <version> --push` from a clone.
-- Diagrams are written as ```` ```mermaid ```` blocks: `mkdocs.yml` declares them to `pymdownx.superfences`, and the site draws them ([#973](https://github.com/dascritch/machincast/issues/973)).
-- Local build: `pip install -r pages/requirements.txt && mkdocs serve`.
+- To remove a version: `mike delete --config-file _zensical.toml --push <version>` from a clone, once the documentation is prepared.
+- Diagrams are written as ```` ```mermaid ```` blocks: `zensical.toml` declares them to `pymdownx.superfences`, and the site draws them ([#973](https://github.com/dascritch/machincast/issues/973)).
+- Local build: `pip install -r pages/requirements.txt`, then `python -m harness.site_links && zensical serve --config-file _zensical.toml`, to run again after a change in `doc/`.
+- The CI builds the site at each PR, with `--strict`: a link or an anchor that leads nowhere makes it fail.

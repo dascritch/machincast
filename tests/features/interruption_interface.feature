@@ -224,7 +224,7 @@ Fonctionnalité: Interrompre l'antenne depuis l'interface
 		Quand la fenêtre de l'interface s'ouvre
 		Et l'interface a reçu l'état de Machin player
 		Et j'ouvre le menu « Diffusion »
-		Alors la coupure par le secours du menu « Diffusion » est active, sans sous-menu, avec l'infobulle « « Coupure studio », joue jusqu'à la fin prévue de l'événement coupé ; sous le fil musical, jusqu'à l'événement suivant »
+		Alors la coupure par le secours du menu « Diffusion » est active, sans sous-menu, avec l'infobulle « « Coupure studio » joue jusqu'à la fin prévue de l'événement coupé ; sous le fil musical, jusqu'à l'événement suivant »
 		Quand je choisis « Couper › par un secours » dans le menu « Diffusion »
 		Alors Machin player a reçu la demande de couper l'antenne par le secours « Coupure studio »
 		Et la barre d'état a annoncé « Coupure par le secours « Coupure studio » demandée. »

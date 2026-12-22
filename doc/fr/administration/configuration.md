@@ -3,12 +3,20 @@
 [Guide d'administration](README.md) › Configuration et droits
 
 - [Configuration](#configuration)
+- [Sections et pages de l'interface](#sections-et-pages-de-linterface)
+- [Cache des formes d'onde](#cache-des-formes-donde)
 - [Les fichiers sonores ne sont jamais modifiés](#les-fichiers-sonores-ne-sont-jamais-modifiés)
 - [Sorties de la diffusion](#sorties-de-la-diffusion)
+- [Fiches vierges](#fiches-vierges)
 - [Réglages de l'interface, par compte](#réglages-de-linterface-par-compte)
+- [Fichiers créés par MachinCast](#fichiers-créés-par-machincast)
+- [Plugins](#plugins)
 - [Paramètres des plugins, et leurs secrets](#paramètres-des-plugins-et-leurs-secrets)
 - [Durée de péremption](#durée-de-péremption)
+- [Premier jour de la semaine](#premier-jour-de-la-semaine)
+- [Langue des services](#langue-des-services)
 - [Droits de chaque programme dans la base](#droits-de-chaque-programme-dans-la-base)
+- [Comptes de l'intranet](#comptes-de-lintranet)
 
 ## Configuration
 
@@ -22,11 +30,43 @@ Le modèle commenté est `machincast.exemple.toml`, et le [tableau des clés de 
 
 Les chemins relatifs du fichier (sorties CSV, HTML et .pls) se comprennent depuis le répertoire du fichier de configuration.
 
+## Sections et pages de l'interface
+
+L'interface règle presque tout, dans **Fichier → Préférences de l'interface…** et **Fichier → Paramètres du service…** ; le reste se règle dans le fichier.
+
+| Section | Ce qu'elle règle | Page de l'interface |
+| --- | --- | --- |
+| `[database]` | Les bases, leur socket, la [durée de péremption](#durée-de-péremption) | Préférences, « Base », pour `retention` seulement |
+| `[audio]` | La sortie, les cartes de l'antenne et de la pré-écoute, les entrées audio | Paramètres du service et préférences, « Audio » |
+| `[outputs]` | Les chemins des [sorties de la diffusion](#sorties-de-la-diffusion) | — |
+| `[metadata]` | Le nom de la radio et le masquage par défaut | — (le nom, par [Machin prepare](commandes.md#prise-en-main-dune-installation--machin-prepare)) |
+| `[player]` | Les [sockets](securite.md#les-sockets-de-machin-player) de Machin player | — |
+| `[crossfades]` | Les fondus : durées, position, seuil de crête, granularité | Paramètres du service, « Crossfades » ; la granularité, dans les préférences |
+| `[silences]` | Le seuil de la [détection de silence](indexation.md#détection-de-silence) | Préférences, « Crossfades et silences » |
+| `[dead_air]` | Le blanc dans un sonore, à l'antenne | Paramètres du service, « Audio » |
+| `[interface]` | L'onglet Antenne, l'icône, le document et le lien de l'équipe, les lignes chargées ; le [cache des formes d'onde](#cache-des-formes-donde), dans le fichier seulement | Préférences, « Interface » |
+| `[blank_cards]` | Les [fiches vierges](#fiches-vierges) | Préférences, « Fiches vierges » |
+| `[grid]` | Le [premier jour de la semaine](#premier-jour-de-la-semaine) et le début d'un jour | Paramètres du service, « Grille » |
+| `[service]` | La [langue des services](#langue-des-services) | Paramètres du service, « Langue » |
+| `[schedule]` | L'heure de la [tâche quotidienne](commandes.md#tâches-régulières--machin-tasks) | Paramètres du service, « Tâches » |
+| `[backup]` | Le répertoire des [sauvegardes](commandes.md#export-et-réimportation-de-la-base--machin-backup-db-machin-restore-db) | Paramètres du service, « Sauvegarde » |
+| `[intranet]` | Le [serveur intranet](commandes.md#serveur-intranet--machin-webserver) ; l'adresse d'écoute, le certificat et la durée d'une session, dans le fichier seulement | Paramètres du service, « Intranet » |
+| `[plugins]` | Les [plugins](#plugins) activés, et leurs réglages | Paramètres du service, « Plugins », et le menu **Plugins** |
+| `[parameters]` | La clé des secrets, et les [paramètres](#paramètres-des-plugins-et-leurs-secrets) à importer en base | — |
+
+## Cache des formes d'onde
+
+L'interface garde sur le disque les formes d'onde déjà décodées ([#945](https://github.com/dascritch/machincast/issues/945)), pour montrer aussitôt la frise d'un sonore : dans `$XDG_CACHE_HOME/machincast/waveforms`, `~/.cache/machincast/waveforms` par défaut.
+`interface.waveform_cache` en fixe la taille, 200 Mo par défaut ; `0` le supprime.
+Il laisse toujours 10 % d'espace libre sur son disque : en dessous, il efface ses entrées les moins récemment lues, puis n'écrit plus, et les fichiers se décodent à chaque fois.
+**Maintenance → Espace disque…** dit s'il écrit encore ([#947](https://github.com/dascritch/machincast/issues/947)).
+Il s'efface sans risque : il se refait à l'usage.
+
 ## Les fichiers sonores ne sont jamais modifiés
 
 MachinCast ne fait que **lire** les fichiers sonores ([#96](https://github.com/dascritch/machincast/issues/96)). Aucun de ses programmes ne les supprime, ne les renomme, ne les déplace, ne les remplace ni n'y écrit, quoi qu'il arrive à leur entrée dans la base :
 
-- un sonore passé à l'état `supprimé`, `désactivé`, `expiré` ou `erroné` garde son fichier tel quel ;
+- un sonore passé à l'état `introuvable`, `désactivé`, `expiré` ou `erroné` garde son fichier tel quel ;
 - un sonore dont l'emplacement, l'artiste ou le titre change garde son fichier tel quel ;
 - un sonore supprimé de la base, depuis [sa fiche](../utilisateur/listes.md#supprimer-un-élément), garde son fichier : s'il est encore dans le répertoire d'une banque, la prochaine indexation l'enregistre de nouveau, comme un nouveau sonore à l'état `aperçu`, puis `actif` une fois vérifié.
 
@@ -101,7 +141,7 @@ enabled = ["cartwall"]
 ```
 
 Sans éditer le fichier, l'onglet « Plugins » des « Paramètres du service… » (menu « Fichier ») liste chaque plugin, avec son nom et sa version ; déplié, sa description et, s'il ne peut pas être activé, pourquoi, par exemple sa table qui manque tant que son `install.sh` n'a pas été lancé ; sa case l'active ou le désactive, dans `[plugins] enabled`, sans toucher aux réglages des plugins ([#587](https://github.com/dascritch/machincast/issues/587)).
-Le menu « Plugins » de la fenêtre principale ouvre la fenêtre de chaque plugin activé : son nom, sa version, sa description et les réglages qu'il apporte. Un plugin y signale ce qui demande d'agir dans sa fenêtre, après son nom, avec l'icône d'avertissement : « push… — 1 implant PHP à regénérer », par exemple ([#781](https://github.com/dascritch/machincast/issues/781)).
+Le menu « Plugins » de la fenêtre principale ouvre la fenêtre de chaque plugin activé : son nom, sa version, sa description et les réglages qu'il apporte. Un plugin y signale ce qui demande d'agir dans sa fenêtre, après son nom, avec l'icône d'avertissement : « Push… — implant PHP à regénérer : site », par exemple ([#781](https://github.com/dascritch/machincast/issues/781)).
 Un plugin dit « virtuel » n'apporte pas de code : il offre ou masque une fonction de MachinCast, pour simplifier l'interface ([#374](https://github.com/dascritch/machincast/issues/374)). Il est désactivé tant que vous ne le cochez pas.
 Cocher un plugin coche aussi ceux qu'il demande, et en décocher un décoche ceux qui le demandent ([#374](https://github.com/dascritch/machincast/issues/374)).
 L'activation vaut au démarrage de chaque programme : relancer la diffusion, l'indexation, l'interface et le serveur intranet.
@@ -214,7 +254,7 @@ L'[aide de l'onglet](../utilisateur/aide/api.md) décrit chacun de ses élément
 - **➕ Nouveau compte…** demande un nom, un mot de passe, sa confirmation et un rôle.
 	Le nom se tape dans l'adresse de l'intranet, `https://nom@adresse` : lettres sans accent, chiffres, point, tiret et souligné.
 	Le mot de passe a au moins 12 caractères.
-- **Rôle** : `consulter` donne l'intranet et l'API en lecture ; `actions API` donne la même chose, et les actions que l'API proposera.
+- **Rôle** : `consulter` donne l'intranet et l'API en lecture ; `actions API` donne la même chose, et les actions des plugins, comme les boutons du [cartouchier](../../../plugins/cartwall/doc/cartouchier.md).
 - **Changer le mot de passe…**, **Désactiver** (puis **Réactiver**) et **❌ Supprimer…** agissent sur le compte choisi.
 	Un compte désactivé ou supprimé ne se connecte plus.
 - Il n'y a pas de récupération de mot de passe : un mot de passe oublié se change ici.

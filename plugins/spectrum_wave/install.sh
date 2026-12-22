@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installe ou met à jour les formes d'onde arc-en-ciel (sans option), les désinstalle (--remove), ou dit ce qui serait
+# Installe ou met à jour le spectre coloré (sans option), le désinstalle (--remove), ou dit ce qui serait
 # fait (--simulation) : https://github.com/dascritch/machincast/issues/807. Le plugin n'a ni table, ni colonne, ni
 # réglage : désactivé, la forme d'onde redevient grise.
 set -euo pipefail

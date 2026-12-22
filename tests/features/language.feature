@@ -88,6 +88,11 @@ Fonctionnalité: Langue des messages
 		Et le message « purge of database radio, beyond 30 days (before 2026-10-20 12:00): 2 plays of the airplay, 1 line of the log, 0 sound erased » du log s'affiche « purge de la base radio, au-delà de 30 jours (avant le 20/10/2026 à 12:00) : 2 passages de l'airplay, 1 ligne du log, 0 sonore effacés »
 		Et le message « a message that no catalogue knows » du log s'affiche « a message that no catalogue knows »
 
+	Scénario: Un message qui envoie vers une entrée de menu cite une entrée qui existe
+		https://github.com/dascritch/machincast/issues/975 : « Maintenance → Exporter la base… » cite l'entrée telle que le menu
+		l'écrit, dans chaque langue ; sinon, qui lit le message cherche une entrée introuvable.
+		Alors chaque entrée de menu que cite un message existe, sous le même nom, dans chaque langue
+
 	Scénario: Le catalogue français est à jour et complet
 		Quand je vérifie les catalogues de traduction
 		Alors la vérification réussit

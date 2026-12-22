@@ -1,5 +1,6 @@
 """Étapes des scénarios de la documentation d'installation (https://github.com/dascritch/machincast/issues/71)."""
 
+import json
 import re
 import shlex
 import subprocess
@@ -10,6 +11,7 @@ from pathlib import Path
 
 from pytest_bdd import parsers, scenarios, then, when
 
+from machincast import catalog
 from machincast.installation import ACTIONS
 from machincast.interface import version
 from tests.markdown import broken_anchors, broken_links, prose_lines, sentence_ends
@@ -221,7 +223,124 @@ def pr_model() -> None:
 	assert "- [ ] documentation humaine à jour" in text(model)
 
 
+# ─── Guide de l'antenne (https://github.com/dascritch/machincast/issues/975) ───
+
+TICKET = re.compile(r"dascritch/machincast/(?:issues|pull)/\d+|#\d+\b(?!;)")
+"""Un ticket ou une PR, en lien ou nu ; « &#8211; », une entité HTML, n'en est pas un."""
+
+
+def _on_air_pages() -> list[Path]:
+	"""Les pages de l'équipe de l'antenne, dans chaque langue : son guide, et les guides des plugins."""
+	return sorted(ROOT.glob("doc/*/utilisateur/**/*.md")) + sorted(ROOT.glob("plugins/*/doc/*.md"))
+
+
+def _citations(pattern: re.Pattern[str]) -> list[str]:
+	"""Les lignes des pages de l'équipe de l'antenne où se trouve le motif."""
+	found = []
+	for page in _on_air_pages():
+		for number, line in enumerate(text(page).splitlines(), start=1):
+			if pattern.search(line):
+				found.append(f"{page.relative_to(ROOT)}:{number}")
+	return found
+
+
+@then("aucune page du guide de l'antenne ni aucun guide de plugin ne cite un ticket ou une PR")
+def without_ticket() -> None:
+	assert _on_air_pages()
+	cited = _citations(TICKET)
+	assert not cited, cited
+
+
+@then("aucune page du guide de l'antenne ni aucun guide de plugin ne cite une clé de configuration")
+def without_configuration_key() -> None:
+	sections = tomllib.loads(text(ROOT / "machincast.exemple.toml"))
+	cited = _citations(re.compile(rf"`\[?(?:{'|'.join(sections)})\.\w+"))
+	assert not cited, cited
+
+
 # ─── Releases (https://github.com/dascritch/machincast/issues/208) ───
+
+PLUGIN_NAMES = ("fr", "en")
+"""Les langues où un plugin a un nom : celles de la documentation."""
+
+
+def _plugin_names() -> list[tuple[Path, str, str]]:
+	"""Chaque plugin, chaque langue de la documentation, et le nom qu'y donne son manifest."""
+	names = []
+	for path in sorted((ROOT / "plugins").glob("*/manifest.json")):
+		l10n = json.loads(path.read_text(encoding="utf-8")).get("l10n", {})
+		for language in PLUGIN_NAMES:
+			names.append((path.parent, language, l10n.get(language, {}).get("name", "")))
+	return names
+
+
+def _plugin_guide(plugin: Path, language: str) -> Path:
+	"""Le guide du plugin dans cette langue."""
+	guides = []
+	for guide in sorted((plugin / "doc").glob("*.md")):
+		if guide.name.endswith(".en.md") == (language == "en"):
+			guides.append(guide)
+	assert len(guides) == 1, guides
+	return guides[0]
+
+
+@then("le manifest de chaque plugin lui donne un nom en français et en anglais")
+def plugins_named() -> None:
+	names = _plugin_names()
+	assert names != []
+	assert [(plugin.name, language) for plugin, language, name in names if name == ""] == []
+
+
+@then("le guide de l'antenne présente chaque plugin sous ce nom")
+def plugins_presented() -> None:
+	missing = []
+	for plugin, language, name in _plugin_names():
+		guide = _plugin_guide(plugin, language).relative_to(ROOT).as_posix()
+		if f"[{name}](../../../{guide})" not in (ROOT / "doc" / language / "utilisateur" / "README.md").read_text(
+			encoding="utf-8"
+		):
+			missing.append((guide, name))
+	assert missing == []
+
+
+@then("le guide de chaque plugin le cite sous ce nom")
+def plugins_quoted() -> None:
+	missing = []
+	for plugin, language, name in _plugin_names():
+		guide = _plugin_guide(plugin, language)
+		if f"« {name} »" not in guide.read_text(encoding="utf-8"):
+			missing.append((guide.relative_to(ROOT).as_posix(), name))
+	assert missing == []
+
+
+CODE = re.compile(r"`[^`]*`|\]\([^)]*\)")
+"""Ce qui n'est pas de la prose dans une ligne : le code et la cible d'un lien."""
+
+
+def _says(text: str, word: str) -> bool:
+	return re.search(rf"\b{re.escape(word)}s?\b", text, re.IGNORECASE) is not None
+
+
+@then(parsers.parse("l'interface en anglais dit « {word} », jamais « {other} »"))
+def interface_word(word: str, other: str) -> None:
+	messages = [m.msgid.replace("&", "") for m in catalog.extract().values()]
+	assert [message for message in messages if _says(message, word)] != []
+	assert [message for message in messages if _says(message, other)] == []
+
+
+@then(parsers.parse("aucun guide en anglais, de l'antenne, d'administration ni d'un plugin, ne dit « {other} »"))
+def guide_word(other: str) -> None:
+	pages = sorted((ROOT / "plugins").glob("*/doc/*.en.md"))
+	for guide in ("utilisateur", "administration"):
+		pages.extend(sorted((ROOT / "doc" / "en" / guide).rglob("*.md")))
+	assert len(pages) > len(PLUGIN_NAMES)
+	found = []
+	for page in pages:
+		for number, line in enumerate(page.read_text(encoding="utf-8").splitlines(), 1):
+			if _says(CODE.sub("", line), other):
+				found.append(f"{page.relative_to(ROOT)}:{number}")
+	assert found == []
+
 
 README_VERSION = {
 	"README.md": "**Version {version}**, released on {date}",
@@ -457,9 +576,12 @@ PAGE_LINK = re.compile(r"\]\(([^)#\s]+\.md)[)#]")
 
 
 def _french(target: str) -> bool:
-	"""Une page française : de doc/fr, ou d'un plugin sans « .en.md »."""
+	"""Une page française : de doc/fr, ou d'un plugin sans « .en.md » ; plugins/README.md, comme un document de premier
+	niveau, est en anglais."""
 	if "doc/fr/" in target:
 		return True
+	if target.endswith("plugins/README.md"):
+		return False
 	return ("plugins/" in target) and (not target.endswith(".en.md"))
 
 

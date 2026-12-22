@@ -14,8 +14,6 @@ Chaque job de la CI publie un rapport JUnit sur la PR, un check « Rapport · <j
 | `contrat/` | suites de contrat des dépôts (ordonnanceur, sonores, airplay) : dépôts en mémoire et PostgreSQL, par Testcontainers (sans Docker, la partie PostgreSQL est ignorée) | en CI, à chaque push d'une PR (job `contrat`) |
 | `interface/` | fiches, menus, onglets, fenêtres | par la suite complète, en CI et sur un poste |
 | `lecture/` | `Machin player` : diffusion, sorties, moteur audio, PipeWire | par la suite complète, en CI et sur un poste |
-
-Les modules de `lecture/` qui ne sont pas listés dans `integration_ci/lecture/` restent dans `tests/lecture/`, joués par la suite complète.
 | `indexation/` | `Machin indexer` : sonores, audit, décodage, tags | par la suite complète, en CI et sur un poste |
 | `intranet/` | serveur web, API, connexion | par la suite complète, en CI et sur un poste |
 | `plugins/` | points d'extension, schéma des plugins | par la suite complète, en CI et sur un poste |
@@ -23,6 +21,8 @@ Les modules de `lecture/` qui ne sont pas listés dans `integration_ci/lecture/`
 | `poste/` | calendrier et indexation depuis l'interface : des tests y échouent sur l'exécuteur GitHub | sur un poste de développement |
 | `long/` | `test_streams.py` : 85 s sur l'exécuteur GitHub, au-delà de la minute admise en CI | sur un poste |
 | `release/` | flux HTTP/2 qui gèle : `pytest -m release` | à la release candidate |
+
+Les modules de `lecture/` qui ne sont pas listés dans `integration_ci/lecture/` restent dans `tests/lecture/`, joués par la suite complète.
 
 ## Échecs connus
 
@@ -44,13 +44,6 @@ Les trois dépassent l'attente de 20 s de pytest-qt (`waitUntil timed out in 200
 
 - `test_machin_indexer_est_lancé_dans_son_propre_processus_avec_sa_fenêtre`, avec ses deux exemples, indexation rapide et audit complet ;
 - `test_un_audit_complet_se_lance_pendant_une_indexation_rapide_et_la_maintenance_de_la_base_attend_les_deux`.
-
-### `socle/` : 2 tests en échec sur `preprod`
-
-Ces deux tests restent dans la CI : ils signalent un défaut de la documentation de `preprod`, qui se corrige dans les fichiers en cause.
-
-- `test_references.py::test_aucune_référence_nue_à_un_ticket_ou_une_pr_dans_le_dépôt` : le ticket [#738](https://github.com/dascritch/machincast/issues/738) est cité sans lien dans `PR_body.md`, `doc/fr/developpement/README.md` et `doc/fr/developpement/architecture-services.md`.
-- `test_documentation.py::test_docen_traduit_toutes_les_pages_de_docfr_et_chaque_plugin_a_son_guide_et_son_readme_en_anglais` : `doc/en` n'a pas la traduction de `developpement/architecture-services.md` ni de `developpement/plan-de-travail-refactorisation.md`.
 
 ## Ce qui reste à la racine
 

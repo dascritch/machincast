@@ -2,7 +2,7 @@
 
 Se connecte à la base de production avec le rôle de l'interface, puis ouvre sa fenêtre à onglets, sur l'écran par
 défaut (https://github.com/dascritch/machincast/issues/26). Sans base joignable, s'arrête avec le code 1, après une
-fenêtre d'erreur qui renvoie à INSTALL.md quand un affichage graphique peut la montrer.
+fenêtre d'erreur qui renvoie au document d'installation quand un affichage graphique peut la montrer.
 """
 
 import argparse
@@ -46,13 +46,13 @@ def flag_database(configuration: Configuration, error: psycopg.Error) -> None:
 	if not available_display():
 		return
 	from machincast.interface.application import application
-	from machincast.interface.error import UnreachableDatabaseWindow
+	from machincast.interface.error import INSTALLATION, UnreachableDatabaseWindow
 
 	# L'application doit exister tant que la fenêtre est montrée.
 	qt = application(EXECUTABLE)
 	database = configuration.database
 	window = UnreachableDatabaseWindow(
-		database.production, database.socket, str(error), PROJECT_DIRECTORY / "INSTALL.md"
+		database.production, database.socket, str(error), PROJECT_DIRECTORY / INSTALLATION
 	)
 	window.display()
 	qt.processEvents()

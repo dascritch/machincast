@@ -8,6 +8,9 @@
 		"tables": ["parameters"]
 	},
 	"l10n": {
+		"en": {
+			"name": "Metadata"
+		},
 		"fr": {
 			"name": "Métadonnées",
 			"description": "Les métadonnées des émissions et de la radio, liens, textes, adresses e-mail et images, publiées par le push et dans les calendriers exportés"

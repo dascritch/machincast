@@ -169,6 +169,14 @@ setup() {
 	done
 }
 
+@test "Machin --help décrit chaque binaire (https://github.com/dascritch/machincast/issues/975)" {
+	local aide binaire
+	aide="$("${MACHIN}" --help)"
+	for binaire in $("${MACHIN}" --binaries); do
+		grep --quiet --extended-regexp "^  ${binaire}( |$)" <<<"${aide}" || { echo "absent de l'aide complète : ${binaire}"; return 1; }
+	done
+}
+
 @test "Machin --help indique le machincast.toml du projet, lu par défaut, même appelé par un lien" {
 	# https://github.com/dascritch/machincast/issues/76
 	local reel lien

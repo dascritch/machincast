@@ -1,6 +1,6 @@
 # The colours of the shows
 
-The « Show colours » plugin colours each show according to its genre, talk, jazz, metal, reggae…, in the calendar of the interface, in that of the intranet, and in the airplay tables, with a thick line on the left of the cell of the event ([#628](https://github.com/dascritch/machincast/issues/628)).
+The « Show colours » plugin colours each show according to its genre, talk, jazz, metal, reggae…, in the calendar of the interface, in that of the intranet, and in the airplay tables, with a thick line on the left of the cell of the event.
 An event without a genre takes the colour of its priority: grey for the background programming, green for the shows, red for the specials.
 The name of a block turns from black to white when its colour is dark, to stay readable.
 
@@ -11,7 +11,7 @@ The name of a block turns from black to white when its colour is dark, to stay r
 3. Save: the calendar takes the colour at once.
 
 An event has one genre at most.
-In the **Events** tab, the last column, **Genre**, gives it for each show, empty without a genre ([#711](https://github.com/dascritch/machincast/issues/711)): a click on its title sorts the shows by genre, and the filter finds them by their genre.
+In the **Events** tab, the last column, **Genre**, gives it for each show, empty without a genre: a click on its title sorts the shows by genre, and the filter finds them by their genre.
 
 ## Setting the genres and the colours
 
@@ -26,4 +26,4 @@ An empty name or one already taken, even with other capitals, is refused: the me
 A removed genre leaves the events that had it: they take the colour of their priority again.
 
 Machin webserver reads the colours again at most every 30 seconds.
-So does Machin player, for the grid that the « Push » plugin publishes, as a calendar or as an HTML table ([#303](https://github.com/dascritch/machincast/issues/303)): each row of the table takes the colour of its show.
+So does Machin player, for the grid that the « Push » plugin publishes, as a calendar or as an HTML table: each row of the table takes the colour of its show.
