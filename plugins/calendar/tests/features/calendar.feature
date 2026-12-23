@@ -103,8 +103,8 @@ Fonctionnalité: Le calendrier : le planning des semaines à venir, exporté pou
 		Alors le fichier « planning.html » contient « La matinale<br><a href="https://radio.example/matinale">https://radio.example/matinale</a><br><a href="mailto:matinale@radio.example">matinale@radio.example</a><br><img src="file:///srv/images/logo.png" height="32"><br>Boulangerie &amp; fils</td> »
 
 	Scénario: En HTML, par semaine, la grille horaire de l'agenda de l'intranet, une semaine après l'autre, autonome
-		https://github.com/dascritch/machincast/issues/715 : la vue de /calendar (machincast.webserver.hour_grid), la
-		feuille de style de l'intranet incluse, sans script ; une semaine par page à l'impression.
+		https://github.com/dascritch/machincast/issues/715 : la vue de /calendar (machincast.webserver.hour_grid), sa
+		feuille de style incluse, sans script ; une semaine par page à l'impression.
 
 		Quand je choisis le format « HTML, pour une page web », du « 30/11/2026 » au « 13/12/2026 »
 		Et j'exporte le planning dans « planning.html »

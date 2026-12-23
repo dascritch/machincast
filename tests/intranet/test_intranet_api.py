@@ -39,6 +39,9 @@ from tests.interface_steps import NAME, Connection, identifier
 
 scenarios("intranet_api.feature", "intranet_home.feature", "intranet_calendar.feature")
 
+STATIC = PROJECT_DIRECTORY / "src" / "machincast" / "webserver" / "static"
+"""Les feuilles de style et le script de l'intranet."""
+
 
 @dataclass
 class Api:
@@ -758,9 +761,14 @@ def own_ruler(api: Api, day: str) -> None:
 	assert '<svg class="heures"' in _column(api, day)["inside"]
 
 
-@then(parsers.parse("la feuille de style de l'intranet contient « {text} »"))
+@then("la page charge la feuille de style de la grille horaire")
+def loads_grid_sheet(api: Api) -> None:
+	assert '<link rel="stylesheet" href="/static/grille.css">' in _page(api)
+
+
+@then(parsers.parse("la feuille de style de la grille horaire contient « {text} »"))
 def stylesheet_has(text: str) -> None:
-	assert text in hour_grid.stylesheet()
+	assert text in (STATIC / "grille.css").read_text(encoding="utf-8")
 
 
 @then(
@@ -904,9 +912,7 @@ def clock_line(api: Api) -> None:
 
 @then("la feuille de style écrit le temps restant des sonores aussi grand que l'horloge")
 def large_countdowns() -> None:
-	sheet = (PROJECT_DIRECTORY / "src" / "machincast" / "webserver" / "static" / "intranet.css").read_text(
-		encoding="utf-8"
-	)
+	sheet = (STATIC / "intranet.css").read_text(encoding="utf-8")
 	clock = re.search(r"^\.heure \{[^}]*font-size: ([0-9.]+rem)", sheet, re.MULTILINE)
 	countdowns = re.search(
 		r"^\.sonore \.decompte, \.prochain \.decompte \{[^}]*font-size: ([0-9.]+rem)", sheet, re.MULTILINE
@@ -923,15 +929,14 @@ def large_countdowns() -> None:
 )
 def counter_font_sheet(api: Api, family: str) -> None:
 	"""https://github.com/dascritch/machincast/issues/732 : une feuille à part, compteurs.css, que les documents des
-	plugins, qui reprennent intranet.css, ne chargent pas."""
+	plugins, qui reprennent grille.css, ne chargent pas."""
 	assert '<link rel="stylesheet" href="/static/compteurs.css">' in _page(api)
-	static = PROJECT_DIRECTORY / "src" / "machincast" / "webserver" / "static"
-	sheet = (static / "compteurs.css").read_text(encoding="utf-8")
+	sheet = (STATIC / "compteurs.css").read_text(encoding="utf-8")
 	assert f'font-family: "{family}"' in sheet
 	assert 'src: url("DSEG7Classic-Italic.woff2") format("woff2")' in sheet
 	assert 'src: url("DSEG7Classic-BoldItalic.woff2") format("woff2")' in sheet
 	assert re.search(r"#heure, \.decompte \{[^}]*font-style: italic;[^}]*font-weight: bold", sheet)
-	assert "@font-face" not in (static / "intranet.css").read_text(encoding="utf-8")
+	assert "@font-face" not in hour_grid.stylesheet()
 
 
 @then(parsers.parse("la page déclare l'icône « {address} »"))

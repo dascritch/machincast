@@ -464,7 +464,7 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 
 	Scénario: La grille se pousse en grille horaire, comme l'agenda de l'intranet, aux couleurs et avec les métadonnées
 		https://github.com/dascritch/machincast/issues/715 : hour_grid("podcast"), un document HTML autonome, une semaine
-		après l'autre, la feuille de style de l'intranet incluse, sans script.
+		après l'autre, sa feuille de style incluse, sans script.
 
 		Étant donné le répertoire des tests locaux dans le répertoire du scénario
 		Et la destination « agenda », en test local
