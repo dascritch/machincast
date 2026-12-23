@@ -34,6 +34,12 @@ Fonctionnalité: Fiches vierges
 		Quand les paramètres du service s'ouvrent
 		Alors ils n'ont pas d'onglet « Fiches vierges »
 
+	Scénario: Un trait vertical sépare les deux colonnes de l'onglet « Fiches vierges »
+		https://github.com/dascritch/machincast/issues/996
+
+		Quand les préférences de l'interface s'ouvrent sur les fiches vierges par défaut
+		Alors un trait vertical sépare « Événement », « Séquence » et « Sonore » de « Banque »
+
 	Scénario: L'onglet « Fiches vierges » donne les valeurs choisies
 		Quand les préférences de l'interface s'ouvrent sur les fiches vierges par défaut
 		Et je règle dans l'onglet « Fiches vierges » :

@@ -9,6 +9,7 @@
 	Jamais une hauteur, une marge ou une couleur supposée d'un style : elles viennent de `QStyle`, de la palette ou de la police.
 - Un tableau qui se choisit par lignes teinte la ligne entière au survol : `Columns` y pose `machincast.interface.row_hover` ; un tableau sans `Columns` appelle `row_hover.install`, après `setSelectionBehavior` ; un délégué propre à un tableau hérite de `RowHover`.
 - Un écran à formulaires (`QFormLayout`) ou à blocs titrés (`QGroupBox`) appelle `machincast.interface.forms.align` une fois construit ; `scrolling.prepare` et `scrolling.Fitted` le font.
+- Deux colonnes côte à côte ont un trait vertical entre elles ([#996](https://github.com/dascritch/machincast/issues/996)) : `scrolling.separate(ligne)` dans un écran qui défile, où elles peuvent se cacher ou passer l'une sous l'autre ; `sections.vertical_line` là où elles restent côte à côte.
 - Des onglets sont un `machincast.interface.tab_widget.TabWidget`, promu dans un `.ui`, jamais un `QTabWidget`.
 - Vocabulaire à l'écran : « banque », jamais « playlist ».
 - Un bouton, une entrée de menu ou la réponse d'une question qui ajoute des lignes à un tableau commence par ➕, qui en retire par ➖, qui supprime une fiche ou le confirme par ❌, suivis d'une espace ([#294](https://github.com/dascritch/machincast/issues/294)) : dans un `.ui`, l'emoji s'écrit dans le texte ; dans le code, par `machincast.interface.intents.label`.

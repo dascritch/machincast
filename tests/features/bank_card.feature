@@ -36,6 +36,7 @@ Fonctionnalité: Fiche d'une banque
 			| Sonore                      | Durée | État  | Emplacement                   |
 			| Les Gaufres – Café à minuit | 3:34  | actif | /srv/jingles/hiver/cafe.flac  |
 			| Aube – Matin clair          | 3:20  | actif | /srv/jingles/hiver/matin.flac |
+		Et les encarts de la fiche précédés d'un trait vertical sont « Sonores »
 		Et l'écran de détail de banque « Jingles » est demandé
 
 	Scénario: Le masquage dit ce qui remplace l'artiste et le titre

@@ -16,7 +16,7 @@ from pytestqt.qtbot import QtBot
 
 from machincast.blank_cards import BlankCards
 from machincast.configuration import Crossfades
-from machincast.interface import preferences
+from machincast.interface import preferences, scrolling
 from machincast.interface.bank_card import BankCard
 from machincast.interface.blank_cards_page import BlankCardsPage
 from machincast.interface.event_card import EventCard
@@ -25,6 +25,7 @@ from machincast.interface.sequence_card import SequenceCard
 from machincast.interface.sound_card import SoundCard
 from tests.database_fixtures import configuration_test
 from tests.interface_steps import Context, configuration_file, window
+from tests.panel_steps import after_line
 
 scenarios("blank_cards.feature")
 
@@ -149,6 +150,16 @@ def has_no_tab(opened: Opened) -> None:
 	assert "Fiches vierges" not in _tabs(opened), _tabs(opened)
 	assert opened.window is not None
 	assert opened.window.blank_cards_page is None
+
+
+@then(parsers.re(r"un trait vertical sépare (?:«.+») de « (?P<right>[^»]+) »"))
+def columns_separated(opened: Opened, right: str) -> None:
+	assert opened.window is not None
+	opened.window.resize(1400, 800)
+	opened.window.ui.pages.setCurrentWidget(page(opened))
+	found = page(opened).findChild(scrolling.Scrolling)
+	assert isinstance(found, scrolling.Scrolling)
+	assert after_line(found.content) == [right]
 
 
 @then("l'onglet « Fiches vierges » montre :")

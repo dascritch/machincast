@@ -8,10 +8,11 @@ import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import psycopg
 import pytest
-from PySide6.QtCore import QLocale, QPoint, QPointF, QRectF, Qt
+from PySide6.QtCore import QLocale, QPoint, QPointF, QRect, QRectF, Qt
 from PySide6.QtGui import QColor, QFontInfo, QFontMetricsF
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
@@ -205,6 +206,68 @@ def page_of_boxes(qtbot: QtBot, width: int) -> Page:
 	page.arrangement.addLayout(page.row)
 	scrolling.Scrolling(page)
 	return page
+
+
+@given(parsers.parse("une page de réglages qui défile, avec deux colonnes de {width:d} pixels"), target_fixture="page")
+def page_of_columns(qtbot: QtBot, width: int) -> Page:
+	"""Des colonnes vides : seul le trait se dessine sur la page."""
+	page = Page()
+	qtbot.addWidget(page)
+	page.arrangement.addLayout(page.row)
+	for _index in range(2):
+		box = QWidget()
+		box.setMinimumSize(width, 100)
+		page.boxes.append(box)
+		column = QVBoxLayout()
+		column.addWidget(box)
+		page.row.addLayout(column)
+	scrolling.separate(page.row)
+	scrolling.Scrolling(page)
+	return page
+
+
+@when(parsers.re(r"la première colonne est (?P<state>montrée|cachée)"))
+def first_column(page: Page, state: str) -> None:
+	page.boxes[0].setVisible(state == "montrée")
+	QApplication.processEvents()
+
+
+def _drawn_places(page: Page) -> QRect:
+	"""Ce qui se dessine sur la page, dans son fond."""
+	image = _scrolling(page).content.grab().toImage()
+	background = image.pixel(0, 0)
+	found = QRect()
+	for x in range(image.width()):
+		for y in range(image.height()):
+			if image.pixel(x, y) != background:
+				found |= QRect(x, y, 1, 1)
+	return found
+
+
+@then("un trait vertical, de leur hauteur, est entre ses colonnes")
+def line_between(page: Page) -> None:
+	left, right = (column.geometry() for column in page.boxes)
+	line = _drawn_places(page)
+	assert left.right() < line.left() <= line.right() < right.left()
+	assert abs((line.left() - left.right()) - (right.left() - line.right())) <= 1
+	assert line.width() <= 2
+	assert (line.top(), line.bottom()) == (left.top(), left.bottom())
+
+
+@then("ses colonnes ont l'espacement du style")
+def style_spacing(page: Page) -> None:
+	columns = page.row.findChildren(QVBoxLayout)
+	assert [column.spacing() for column in columns] == [page.arrangement.spacing()] * 2
+
+
+@then("Qt n'a signalé aucun dessin hors de propos")
+def painted_in_order(qtlog: Any) -> None:
+	assert [record.message for record in qtlog.records if "aint" in record.message] == []
+
+
+@then("la page n'a aucun trait")
+def no_line(page: Page) -> None:
+	assert _drawn_places(page).isNull()
 
 
 @given(parsers.parse("sa fenêtre fait {width:d} × {height:d} pixels"))

@@ -45,6 +45,7 @@ Fonctionnalité: Fiche d'une séquence
 			| banque | Publicité    | aléatoire, ne pas répéter    |
 			| sonore | Jingle fin   | /srv/habillage/fin.flac      |
 		Et la fiche de la séquence montre les événements « Continue », « Matinale »
+		Et les encarts de la fiche précédés d'un trait vertical sont « Événements où elle figure »
 		Et la fiche de la séquence n'avertit de rien
 		Quand je saisis le nom public « Radio Thune »
 		Et j'enregistre la fiche, puis je la rouvre

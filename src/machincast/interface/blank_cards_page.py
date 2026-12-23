@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 
 from machincast.blank_cards import BlankCards
 from machincast.i18n import _
+from machincast.interface import scrolling
 from machincast.interface.display import NUMBERS
 
 EVENT_HIDINGS = (
@@ -145,6 +146,7 @@ class BlankCardsPage(QWidget):
 		left.addStretch()
 		columns.addLayout(left)
 		columns.addWidget(bank)
+		scrolling.separate(columns)
 		arrangement.addLayout(columns)
 		arrangement.addStretch()
 

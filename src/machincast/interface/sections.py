@@ -128,12 +128,25 @@ def _draw_arrow(group: QGroupBox, painter: QPainter) -> None:
 
 def _draw_line(group: QGroupBox, painter: QPainter, heading: QRect) -> None:
 	if not group.property(UNTRACED):
-		line = QStyleOptionFrame()
-		line.initFrom(group)
-		# Le trait discret des séparateurs de Qt : sans State_Sunken, Fusion le tracerait en noir.
-		line.state |= QStyle.StateFlag.State_Sunken
-		line.frameShape = QFrame.Shape.HLine
-		line.lineWidth = 1
 		left = heading.right() + LINE_GAP
-		line.rect = QRect(left, heading.center().y(), group.width() - left, 1)
-		group.style().drawControl(QStyle.ControlElement.CE_ShapedFrame, line, painter, group)
+		draw_line(group, painter, QFrame.Shape.HLine, QRect(left, heading.center().y(), group.width() - left, 1))
+
+
+def vertical_line(parent: QWidget) -> QFrame:
+	"""Le même trait que draw_line, entre deux colonnes qui restent côte à côte."""
+	line = QFrame(parent)
+	line.setFrameShape(QFrame.Shape.VLine)
+	line.setFrameShadow(QFrame.Shadow.Sunken)
+	return line
+
+
+def draw_line(widget: QWidget, painter: QPainter, shape: QFrame.Shape, place: QRect) -> None:
+	"""Le trait discret des séparateurs du style, horizontal ou vertical."""
+	line = QStyleOptionFrame()
+	line.initFrom(widget)
+	# Sans State_Sunken, Fusion le tracerait en noir.
+	line.state |= QStyle.StateFlag.State_Sunken
+	line.frameShape = shape
+	line.lineWidth = 1
+	line.rect = place
+	widget.style().drawControl(QStyle.ControlElement.CE_ShapedFrame, line, painter, widget)

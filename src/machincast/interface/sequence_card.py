@@ -26,7 +26,7 @@ from machincast import blank_cards
 from machincast.clock import Clock
 from machincast.conformation import conform
 from machincast.i18n import _
-from machincast.interface import preferences, public_title
+from machincast.interface import preferences, public_title, scrolling
 from machincast.interface.card import Card, Connection, Refusal, rank_of
 from machincast.interface.items import Buttons, ItemList
 from machincast.interface.lists import EMPTY_SEQUENCE
@@ -61,6 +61,7 @@ class SequenceCard(Card):
 		self.ui.setupUi(self)
 		public_title.conceal(self.ui.form, self.ui.public_name, self.ui.hiding)
 		self.plug(self.ui.save, self.ui.cancel, self.ui.delete, self.ui.message, self.ui.duplicate)
+		scrolling.separate(self.ui.lists)
 		for _value, text in HIDINGS:
 			self.ui.hiding.addItem(text)
 		self._name = ""

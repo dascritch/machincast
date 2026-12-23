@@ -4,14 +4,18 @@
 Qt écrase les textes sur plusieurs lignes et les tableaux d'une fenêtre trop basse, et refuse une fenêtre plus étroite
 que ses contrôles, qui sort alors d'un petit écran. Scrolling fait défiler le contenu d'une page, ou d'une fiche au-dessus
 de ses boutons : il a toujours la hauteur de ses textes entiers, et ses encarts côte à côte passent l'un sous l'autre dans
-une fenêtre trop étroite pour eux.
+une fenêtre trop étroite pour eux. separate() met un trait vertical entre ceux d'une ligne, tant qu'ils sont côte à côte
+(https://github.com/dascritch/machincast/issues/996).
 
 prepare(), une fois l'écran construit, y garde les champs de la molette et laisse aux textes la place des tableaux.
 wanted_size() est la taille où ouvrir une fenêtre, celle de son contenu dans les limites de l'écran. Fitted l'y ouvre, et
 l'agrandit avec son contenu.
 """
 
-from PySide6.QtCore import QEvent, QObject, QSize, Qt, Signal
+from itertools import pairwise
+
+from PySide6.QtCore import QEvent, QObject, QRect, QSize, Qt, Signal
+from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import (
 	QAbstractSpinBox,
 	QApplication,
@@ -19,6 +23,8 @@ from PySide6.QtWidgets import (
 	QComboBox,
 	QFrame,
 	QHBoxLayout,
+	QLayout,
+	QLayoutItem,
 	QListView,
 	QScrollArea,
 	QSlider,
@@ -28,7 +34,7 @@ from PySide6.QtWidgets import (
 	QWidget,
 )
 
-from machincast.interface import forms
+from machincast.interface import forms, sections
 
 SCREEN_SHARE = 0.95
 """La part de l'écran, au plus, que prend une fenêtre à son ouverture : le bureau garde ses barres."""
@@ -36,6 +42,10 @@ TABLE_LINES = 6
 """Les lignes d'un tableau, au moins, titres compris."""
 DIRECT = Qt.FindChildOption.FindDirectChildrenOnly
 """Les lignes du contenu, sans celles de ses encarts."""
+COLUMN_GAP = 2 * sections.LINE_GAP + 1
+"""Pixels entre deux colonnes, leur trait au milieu."""
+SEPARATED = "separated"
+"""Propriété d'une ligne dont un trait vertical sépare les encarts."""
 REARRANGING = (QEvent.Type.Resize, QEvent.Type.LayoutRequest)
 """Ce que Qt envoie au contenu quand sa largeur change, ou un de ses textes ou encarts."""
 
@@ -99,6 +109,9 @@ class Scrolling(QScrollArea):
 			self._turn_rows()
 			self.updateGeometry()
 			self.rearranged.emit()
+		# La zone voit aussi passer les dessins de ses barres de défilement.
+		if (event.type() == QEvent.Type.Paint) and (watched is self.content):
+			self._draw_separators()
 		return super().eventFilter(watched, event)
 
 	def _turn_rows(self) -> None:
@@ -108,11 +121,41 @@ class Scrolling(QScrollArea):
 		for row in self.arrangement.findChildren(QHBoxLayout, options=DIRECT):
 			_turn(row, room)
 
+	def _draw_separators(self) -> None:
+		with QPainter(self.content) as painter:
+			for row in self.arrangement.findChildren(QHBoxLayout, options=DIRECT):
+				for place in _separators(row):
+					sections.draw_line(self.content, painter, QFrame.Shape.VLine, place)
+
+
+def separate(*rows: QHBoxLayout) -> None:
+	"""Un trait vertical entre les encarts de ces lignes, tant qu'ils sont côte à côte."""
+	for row in rows:
+		for column in row.findChildren(QLayout, options=DIRECT):
+			# Sans espacement à elle, une disposition prendrait celui de sa ligne.
+			column.setSpacing(column.spacing())
+		row.setSpacing(COLUMN_GAP)
+		row.setProperty(SEPARATED, True)
+
+
+def _separators(row: QHBoxLayout) -> list[QRect]:
+	"""La place du trait entre chaque encart montré et le suivant, de la hauteur de la ligne."""
+	places = []
+	if (row.property(SEPARATED)) and (row.direction() == QBoxLayout.Direction.LeftToRight):
+		for left, right in pairwise(_shown(row)):
+			gap = QRect(left.geometry().topRight(), right.geometry().bottomLeft())
+			places.append(QRect(gap.center().x(), row.geometry().top(), 1, row.geometry().height()))
+	return places
+
+
+def _shown(row: QHBoxLayout) -> list[QLayoutItem]:
+	"""Les encarts de la ligne, sans ceux qui sont cachés."""
+	return [item for item in filter(None, map(row.itemAt, range(row.count()))) if not item.isEmpty()]
+
 
 def _turn(row: QHBoxLayout, room: int) -> None:
 	"""Met les encarts de la ligne côte à côte si cette largeur suffit à tous, l'un sous l'autre sinon."""
-	items = filter(None, map(row.itemAt, range(row.count())))
-	widths = [item.sizeHint().width() for item in items if not item.isEmpty()]
+	widths = [item.sizeHint().width() for item in _shown(row)]
 	direction = QBoxLayout.Direction.LeftToRight
 	if sum(widths) + (len(widths) - 1) * row.spacing() > room:
 		direction = QBoxLayout.Direction.TopToBottom

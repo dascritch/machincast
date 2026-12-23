@@ -1205,6 +1205,8 @@ Les autres bureaux gardent Fusion ; `QT_STYLE_OVERRIDE=Fusion` le force sous KDE
 Celui qui a le focus est souligné, dans la couleur de mise en évidence du thème.
 Un bloc dépliable a devant son titre la flèche du style, vers le bas déplié, vers la droite replié ; replié, son résumé suit son titre, en maigre, et se coupe par « … », sans élargir l'écran, s'il est plus long que le bloc.
 Sur l'onglet Antenne, des lignes verticales séparent « Sonore en cours », « Antenne » et « Prochain sonore », et leurs titres n'ont pas de trait (propriété `untraced` de l'écran .ui).
+Ailleurs, un trait vertical sépare deux colonnes tant qu'elles sont côte à côte ([#996](https://github.com/dascritch/machincast/issues/996), `scrolling.separate`) : fiches d'un événement, d'un sonore, d'une banque et d'une séquence, réglages par défaut des préférences, fenêtre du plugin « Push ».
+Il disparaît dans une fenêtre trop étroite, où elles passent l'une sous l'autre.
 Les autres encarts gardent le titre de leur style.
 **Formulaires** (`machincast.interface.forms`) : un intitulé est à la hauteur du texte de son champ, même plus haut que lui ou suivi d'un bouton ; des cases à cocher en intitulés s'alignent à gauche, l'une sous l'autre.
 Les intitulés du sonore en cours et du prochain sonore s'alignent aussi à gauche ; ailleurs, le style les place, à droite sous KDE.

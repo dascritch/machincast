@@ -91,6 +91,7 @@ from machincast.interface import (
 	preferences,
 	public_title,
 	reorder,
+	scrolling,
 	service_access,
 )
 from machincast.interface.card import Card, Connection, Refusal, rank_of, sound_files
@@ -253,6 +254,7 @@ class BankCard(Card):
 		public_title.conceal(self.ui.form, self.ui.public_name, self.ui.hiding)
 		expandable.make_expandable(self.ui.transition_group, EXPANDED_PANELS)
 		self.plug(self.ui.save, self.ui.cancel, self.ui.delete, self.ui.message, self.ui.duplicate)
+		scrolling.separate(self.ui.lists)
 		for value, text in MODES:
 			self.ui.mode.addItem(text, value)
 		for _value, text in HIDINGS:

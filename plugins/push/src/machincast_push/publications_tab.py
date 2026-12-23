@@ -45,7 +45,7 @@ from PySide6.QtWidgets import (
 )
 
 from machincast.configuration import PLUGIN_NAME
-from machincast.interface import dialogs, intents
+from machincast.interface import dialogs, intents, sections
 from machincast.shared import parameters
 from machincast.shared import week as first_day
 from machincast.shared.grid import DAY_NAMES
@@ -146,6 +146,7 @@ class PublicationsTab(QWidget):
 		self.delete_button = delete
 		columns = QHBoxLayout(self)
 		columns.addLayout(left, 1)
+		columns.addWidget(sections.vertical_line(self))
 		columns.addWidget(self.editor, 3)
 		columns.addWidget(self.empty_hint, 3)
 		# « Enregistrer » n'est disponible qu'une fois un champ changé (https://github.com/dascritch/machincast/issues/959).
