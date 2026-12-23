@@ -14,8 +14,8 @@ from pathlib import Path
 
 import psycopg
 import pytest
-from PySide6.QtCore import QPoint, Qt
-from PySide6.QtWidgets import QPushButton, QSlider
+from PySide6.QtCore import QPoint, QRect, Qt
+from PySide6.QtWidgets import QGroupBox, QPushButton, QSlider
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
@@ -26,8 +26,8 @@ from machincast.indexer.indexer import LOCKS
 from machincast.interface import check, preferences
 from machincast.interface.sound_card import SoundCard
 from tests.database_fixtures import sample_connection
-from tests.interface_steps import Context, window
-from tests.panel_steps import panel
+from tests.interface_steps import NAME, Context, window
+from tests.panel_steps import panel, panels, title
 from tests.waiting import settle
 
 scenarios("sound_card_panels.feature")
@@ -151,6 +151,48 @@ def choose_positions(interface: Context, entry: str, output: str) -> None:
 
 
 # ─── Alors ─────────────────────────────────────────────────
+
+
+def place(interface: Context, group: QGroupBox) -> QRect:
+	"""La place de l'encart dans la fiche."""
+	return QRect(group.mapTo(card(interface), QPoint(0, 0)), group.size())
+
+
+def side(interface: Context, group: QGroupBox) -> str:
+	"""La colonne de la fiche où est l'encart ; « largeur » s'il est aussi large que les deux."""
+	found, width = place(interface, group), card(interface).width()
+	if found.width() > 0.75 * width:
+		return "largeur"
+	if found.center().x() > width / 2:
+		return "droite"
+	return "gauche"
+
+
+@then(parsers.re(r"la colonne de (?P<column>gauche|droite) de la fiche a les encarts (?P<names>«.+)"))
+def column_panels(interface: Context, column: str, names: str) -> None:
+	found_list = []
+	for group in panels(interface):
+		if side(interface, group) == column:
+			found_list.append(title(group))
+	assert found_list == NAME.findall(names)
+
+
+@then("l'encart « Derniers passages » est sous les deux colonnes, aussi large qu'elles")
+def plays_below(interface: Context) -> None:
+	plays = panel(interface, "Derniers passages")
+	assert side(interface, plays) == "largeur"
+	*others, last = panels(interface)
+	assert last is plays
+	for group in others:
+		assert place(interface, group).bottom() < place(interface, plays).top(), group.title()
+
+
+@then("l'encart « Derniers passages » replié est juste sous les deux colonnes")
+def folded_plays(interface: Context) -> None:
+	"""Il ne descend pas au bas de la fiche : la place libre reste sous lui."""
+	*others, plays = panels(interface)
+	bottoms = [place(interface, group).bottom() for group in others]
+	assert 0 < place(interface, plays).top() - max(bottoms) < 2 * plays.fontMetrics().height()
 
 
 @then(parsers.parse("la fiche montre la dernière vérification complète « {text} »"))

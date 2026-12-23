@@ -1518,7 +1518,10 @@ Mise en œuvre ([#28](https://github.com/dascritch/machincast/issues/28), `machi
 
 - **Encarts** ([#190](https://github.com/dascritch/machincast/issues/190), [#223](https://github.com/dascritch/machincast/issues/223), `machincast.interface.expandable`) : « Métadonnées », « Diffusion », « Enchainement », « Relations » et « Fichier » sont repliés à la première ouverture d'une fiche ; un clic sur leur titre, précédé de « ▸ » replié et « ▾ » déplié, ou Espace et Entrée quand l'encart a le focus, les déplie ou les replie.
 	Seul un conteneur intérieur se cache : ce que la fiche montre ou cache dans l'encart selon le sonore n'est pas touché.
-	« Sonore », « Stream » et « Derniers passages » restent dépliés.
+	« Sonore » et « Stream » restent dépliés.
+	Ils sont sur deux colonnes ([#728](https://github.com/dascritch/machincast/issues/728)) : à gauche, ce qu'est le sonore, « Sonore », « Stream », « Métadonnées » et « Fichier » ; à droite, comment il passe à l'antenne, « Diffusion », « Enchainement » et « Relations ».
+	Dans une fenêtre trop étroite pour elles, les deux colonnes passent l'une sous l'autre (`scrolling.Scrolling`) ; elles défilent sous la frise, qui reste en place.
+	« Derniers passages », dessous, sur toute la largeur, prend la place libre ; déplié par défaut, il se replie de même, et reste replié pour le compte (`fiche-sonore/encarts-replies`).
 	Les encarts dépliés ou repliés à la main sont retenus pour le compte, dans les réglages des vues (`fiche-sonore/encarts-deplies`, `expandable.retain_in`) : les fiches de sonore ouvertes ensuite, même après un redémarrage de l'interface, les déplient de même.
 - **Frise** ([#223](https://github.com/dascritch/machincast/issues/223), `SoundCard._refresh_timeline`) : pour un fichier, la frise de la pré-écoute, non interactive, sur toute la largeur de la fiche, au-dessus des encarts.
 	Sa forme d'onde se calcule en tâche de fond, une fois par fichier.

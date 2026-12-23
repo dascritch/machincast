@@ -1511,7 +1511,10 @@ Implementation ([#28](https://github.com/dascritch/machincast/issues/28), `machi
 
 - **Frames** ([#190](https://github.com/dascritch/machincast/issues/190), [#223](https://github.com/dascritch/machincast/issues/223), `machincast.interface.expandable`): « Metadata », « Broadcasting », « Transition », « Relations » and « File » are collapsed at the first opening of a card; a click on their title, preceded by « ▸ » collapsed and « ▾ » expanded, or Space and Enter when the frame has the focus, expands or collapses them.
 	Only an inner container hides: what the card shows or hides in the frame according to the sound is not touched.
-	« Sound », « Stream » and « Last plays » stay expanded.
+	« Sound » and « Stream » stay expanded.
+	They are on two columns ([#728](https://github.com/dascritch/machincast/issues/728)): on the left, what the sound is, « Sound », « Stream », « Metadata » and « File »; on the right, how it goes on air, « Broadcasting », « Transition » and « Relations ».
+	In a window too narrow for them, the two columns go one below the other (`scrolling.Scrolling`); they scroll under the timeline, which stays in place.
+	« Last plays », below, over the whole width, takes the free room; expanded by default, it collapses likewise, and stays collapsed for the account (`fiche-sonore/encarts-replies`).
 	The frames expanded or collapsed by hand are remembered for the account, in the settings of the views (`fiche-sonore/encarts-deplies`, `expandable.retain_in`): the sound cards opened afterwards, even after a restart of the interface, expand them likewise.
 - **Timeline** ([#223](https://github.com/dascritch/machincast/issues/223), `SoundCard._refresh_timeline`): for a file, the timeline of the pre-listen, not interactive, over the whole width of the card, above the frames.
 	Its waveform is computed in the background, once per file.

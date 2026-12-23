@@ -13,7 +13,7 @@ The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>
 6. **Broadcast**<!-- broadcast_group -->: hiding of the artist and title, broadcast period and maximum of plays.
 7. **Transition**<!-- silence_group -->: play without the detected silences, the start and the end, and the crossfades of the sound.
 8. **Relations**<!-- relation_group -->: the sequences, banks and events that cite it; double-click for their card, right-click to remove the sound from them.
-9. **Last plays**<!-- plays -->: its last 50 plays on air, with their warnings and incidents.
+9. **Last plays**<!-- play_group -->: its last 50 plays on air, with their warnings and incidents; a click on the title collapses them.
 10. **Back to the file values…**<!-- back_to_file -->: gives back to the values entered by hand those of the file, after confirmation.
 11. **Pre-listen…**<!-- preview -->: listening on headphones, with its timeline, without touching the air.
 12. **Full check**<!-- check -->: checks the whole file and measures its silences, without waiting for the next indexing.

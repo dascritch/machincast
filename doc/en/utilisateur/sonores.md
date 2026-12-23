@@ -89,7 +89,7 @@ The card of a sound opens in a tab named « Sound: » followed by its title, the
 
 **Timeline**: at the top of the card of a file, across its whole width, the [timeline](#file-timeline) shows the file as the air will play it. It follows at once what is changed in the card, even before saving: crossfades, detected silences and **Play without the detected silences**.
 
-**Panels**: to keep the essentials in sight, **Metadata**, **Broadcast**, **Transition**, **Relations** and **File** open collapsed, their title preceded by « ▸ ». A click on the title expands them (« ▾ »). The expanded panels are remembered: the next sound card shows them expanded likewise, even after launching the interface again.
+**Panels**: to keep the essentials in sight, **Metadata**, **Broadcast**, **Transition**, **Relations** and **File** open collapsed, their title preceded by « ▸ ». A click on the title expands them (« ▾ »). The expanded panels are remembered: the next sound card shows them expanded likewise, even after launching the interface again. On the left, what the sound is; on the right, how it goes on air; below, its **last plays**, expanded, which collapse likewise.
 
 - **Sound**: the type, the location of the file and its duration, which cannot be changed, and the **state**: `active` or `disabled`; an `expired`, `corrupt` or `missing` sound can go back to `active`. The list shows all the states, those that cannot be chosen greyed out. A sound in `preview` waits for its check. The **Folder…** button opens the folder of the file in the computer's file manager.
 - **Metadata**: artist, title and the other fields of the [tags](#tags-and-metadata).

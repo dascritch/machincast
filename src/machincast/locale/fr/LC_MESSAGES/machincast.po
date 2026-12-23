@@ -11801,6 +11801,26 @@ msgid "Others"
 msgstr "Autres"
 
 #: machincast/interface/ui/sound_card.ui
+msgid "File"
+msgstr "Fichier"
+
+#: machincast/interface/ui/sound_card.ui
+msgid "Average encoding"
+msgstr "Encodage moyen"
+
+#: machincast/interface/ui/sound_card.ui
+msgid "Created on"
+msgstr "Créé le"
+
+#: machincast/interface/ui/sound_card.ui
+msgid "Modified on"
+msgstr "Modifié le"
+
+#: machincast/interface/ui/sound_card.ui
+msgid "Last full check"
+msgstr "Dernière vérification complète"
+
+#: machincast/interface/ui/sound_card.ui
 msgid "Broadcast"
 msgstr "Diffusion"
 
@@ -11916,26 +11936,6 @@ msgstr "Double-clic : ouvrir la fiche"
 #: machincast/interface/ui/sound_card.ui
 msgid "No sequence, bank or event mentions this sound."
 msgstr "Aucune séquence, banque ni événement ne cite ce sonore."
-
-#: machincast/interface/ui/sound_card.ui
-msgid "File"
-msgstr "Fichier"
-
-#: machincast/interface/ui/sound_card.ui
-msgid "Average encoding"
-msgstr "Encodage moyen"
-
-#: machincast/interface/ui/sound_card.ui
-msgid "Created on"
-msgstr "Créé le"
-
-#: machincast/interface/ui/sound_card.ui
-msgid "Modified on"
-msgstr "Modifié le"
-
-#: machincast/interface/ui/sound_card.ui
-msgid "Last full check"
-msgstr "Dernière vérification complète"
 
 #: machincast/interface/ui/sound_card.ui
 msgid "Last plays"
