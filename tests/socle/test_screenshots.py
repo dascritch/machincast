@@ -221,7 +221,7 @@ def not_united(products: dict[str, Path]) -> None:
 @then("le numéro est juste après le titre du bloc, à sa hauteur")
 def after_title(annotated: tuple[QWidget, QGroupBox, QRect]) -> None:
 	_window, group, disc = annotated
-	end = sections.title_left(group) + group.fontMetrics().horizontalAdvance(group.title())
+	end = sections.title_left(group) + sections.title_width(group)
 	assert end < disc.left() <= end + sections.LINE_GAP
 	assert abs(disc.center().y() - sections.title_height(group) // 2) <= 1
 

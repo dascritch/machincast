@@ -1201,9 +1201,9 @@ Ils se lient à l'ABI interne de Qt, qui change à chaque correctif : ils ne ser
 À une autre version, ils empêcheraient l'interface de s'ouvrir : elle garde alors Fusion, le style de Qt, et le journal le dit (« Style de KDE non chargé : le système n'a pas Qt 6.10.2 »).
 Les autres bureaux gardent Fusion ; `QT_STYLE_OVERRIDE=Fusion` le force sous KDE.
 **Survol** (`machincast.interface.row_hover`) : dans un tableau qui se choisit par lignes, le survol teinte la ligne entière, et non la seule cellule sous la souris ; Fusion n'en dessine aucun.
-**Blocs titrés** (`machincast.interface.sections`, qu'appelle `forms.align`), dépliables ou non, sous tout style : sans cadre ; leur titre, à gauche, dans la police des autres textes, puis un trait jusqu'au bord, comme les sections des applications de KDE ; Breeze centrerait ce titre, et le grossirait.
+**Blocs titrés** (`machincast.interface.sections`, qu'appelle `forms.align`), dépliables ou non, sous tout style : sans cadre ; leur titre, à gauche, en gras ([#996](https://github.com/dascritch/machincast/issues/996)), à la taille des autres textes, puis un trait jusqu'au bord, comme les sections des applications de KDE ; Breeze centrerait ce titre, et le grossirait.
 Celui qui a le focus est souligné, dans la couleur de mise en évidence du thème.
-Un bloc dépliable a devant son titre la flèche du style, vers le bas déplié, vers la droite replié ; un résumé plus long que le bloc se coupe par « … », sans élargir l'écran.
+Un bloc dépliable a devant son titre la flèche du style, vers le bas déplié, vers la droite replié ; replié, son résumé suit son titre, en maigre, et se coupe par « … », sans élargir l'écran, s'il est plus long que le bloc.
 Sur l'onglet Antenne, des lignes verticales séparent « Sonore en cours », « Antenne » et « Prochain sonore », et leurs titres n'ont pas de trait (propriété `untraced` de l'écran .ui).
 Les autres encarts gardent le titre de leur style.
 **Formulaires** (`machincast.interface.forms`) : un intitulé est à la hauteur du texte de son champ, même plus haut que lui ou suivi d'un bouton ; des cases à cocher en intitulés s'alignent à gauche, l'une sous l'autre.

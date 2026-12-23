@@ -1,15 +1,16 @@
 """Les blocs titrés des écrans (QGroupBox), comme les sections des applications de KDE
 (https://github.com/dascritch/machincast/issues/728).
 
-Un bloc n'a pas de cadre : son titre, à gauche, dans la police des autres textes, puis un trait jusqu'au bord. Breeze, le
-style de KDE, centrerait ce titre, et le grossirait sans cadre, sans réglage pour s'en passer : il se dessine donc ici, sous
-tout style. Le trait et la flèche d'un bloc dépliable restent ceux du style, et les couleurs, celles du thème.
+Un bloc n'a pas de cadre : son titre, à gauche, en gras (https://github.com/dascritch/machincast/issues/996), puis un trait
+jusqu'au bord ; replié, le résumé d'un bloc dépliable suit son titre, en maigre. Breeze, le style de KDE, centrerait ce
+titre, et le grossirait sans cadre, sans réglage pour s'en passer : il se dessine donc ici, sous tout style. Le trait et la
+flèche d'un bloc dépliable restent ceux du style, et les couleurs, celles du thème.
 """
 
 from typing import cast
 
 from PySide6.QtCore import QEvent, QObject, QRect, Qt
-from PySide6.QtGui import QPainter, QPalette
+from PySide6.QtGui import QFont, QFontMetrics, QPainter, QPalette
 from PySide6.QtWidgets import QFrame, QGroupBox, QStyle, QStyleOption, QStyleOptionFrame, QWidget
 
 from machincast.i18n import _
@@ -68,18 +69,29 @@ def title_left(group: QGroupBox) -> int:
 	return TITLE_LEFT + ARROW + ARROW_GAP
 
 
-def heading(group: QGroupBox) -> str:
-	"""Le titre, puis, replié, le résumé du bloc s'il en a un."""
+def title_font(group: QGroupBox) -> QFont:
+	"""Celle des autres textes, en gras."""
+	font = QFont(group.font())
+	font.setBold(True)
+	return font
+
+
+def title_width(group: QGroupBox) -> int:
+	return QFontMetrics(title_font(group)).horizontalAdvance(group.title())
+
+
+def heading_end(group: QGroupBox) -> str:
+	"""Ce qui suit le titre d'un bloc replié : son résumé, s'il en a un."""
 	summary = group.property(SUMMARY)
 	if (summary) and (group.property(EXPANDED) is False):
-		return _("{title}: {summary}").format(title=group.title(), summary=summary)
-	return group.title()
+		return _(": {summary}").format(summary=summary)
+	return ""
 
 
-def shown_heading(group: QGroupBox) -> str:
+def shown_end(group: QGroupBox) -> str:
 	"""Un long résumé se coupe à la largeur du bloc, sans élargir l'écran."""
-	room = group.width() - title_left(group)
-	return group.fontMetrics().elidedText(heading(group), Qt.TextElideMode.ElideRight, room)
+	room = group.width() - title_left(group) - title_width(group)
+	return group.fontMetrics().elidedText(heading_end(group), Qt.TextElideMode.ElideRight, room)
 
 
 def make_section(group: QGroupBox) -> None:
@@ -89,17 +101,20 @@ def make_section(group: QGroupBox) -> None:
 
 
 def _draw(group: QGroupBox) -> None:
-	"""La flèche d'un bloc dépliable, le titre, souligné s'il a le focus, puis un trait jusqu'au bord."""
-	metrics, left, text = group.fontMetrics(), title_left(group), shown_heading(group)
-	title = QRect(left, 0, metrics.horizontalAdvance(text), title_height(group))
+	"""La flèche d'un bloc dépliable, le titre et son résumé, soulignés s'il a le focus, puis un trait jusqu'au bord."""
+	metrics, left, width, end = group.fontMetrics(), title_left(group), title_width(group), shown_end(group)
+	heading = QRect(left, 0, width + metrics.horizontalAdvance(end), title_height(group))
+	# Par sa ligne de base : un emoji, d'une autre police, ne coupe pas le titre, et ne le décale pas de ses voisins.
+	baseline = TITLE_MARGIN // 2 + metrics.ascent()
 	with QPainter(group) as painter:
 		painter.setPen(group.palette().color(QPalette.ColorRole.WindowText))
-		# Par sa ligne de base : un emoji, d'une autre police, ne coupe pas le titre, et ne le décale pas de ses voisins.
-		painter.drawText(left, TITLE_MARGIN // 2 + metrics.ascent(), text)
+		painter.drawText(left + width, baseline, end)
+		painter.setFont(title_font(group))
+		painter.drawText(left, baseline, group.title())
 		if group.hasFocus():
-			painter.fillRect(title.left(), title.bottom(), title.width(), 1, group.palette().highlight())
+			painter.fillRect(heading.left(), heading.bottom(), heading.width(), 1, group.palette().highlight())
 		_draw_arrow(group, painter)
-		_draw_line(group, painter, title)
+		_draw_line(group, painter, heading)
 
 
 def _draw_arrow(group: QGroupBox, painter: QPainter) -> None:
@@ -111,7 +126,7 @@ def _draw_arrow(group: QGroupBox, painter: QPainter) -> None:
 		group.style().drawPrimitive(arrow, option, painter, group)
 
 
-def _draw_line(group: QGroupBox, painter: QPainter, title: QRect) -> None:
+def _draw_line(group: QGroupBox, painter: QPainter, heading: QRect) -> None:
 	if not group.property(UNTRACED):
 		line = QStyleOptionFrame()
 		line.initFrom(group)
@@ -119,6 +134,6 @@ def _draw_line(group: QGroupBox, painter: QPainter, title: QRect) -> None:
 		line.state |= QStyle.StateFlag.State_Sunken
 		line.frameShape = QFrame.Shape.HLine
 		line.lineWidth = 1
-		left = title.right() + LINE_GAP
-		line.rect = QRect(left, title.center().y(), group.width() - left, 1)
+		left = heading.right() + LINE_GAP
+		line.rect = QRect(left, heading.center().y(), group.width() - left, 1)
 		group.style().drawControl(QStyle.ControlElement.CE_ShapedFrame, line, painter, group)

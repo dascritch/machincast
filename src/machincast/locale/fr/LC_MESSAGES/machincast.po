@@ -6693,8 +6693,8 @@ msgstr "{count} premiers résultats sur {total}"
 
 #: machincast/interface/sections.py
 #, python-brace-format
-msgid "{title}: {summary}"
-msgstr "{title} : {summary}"
+msgid ": {summary}"
+msgstr " : {summary}"
 
 #: machincast/interface/sequence_card.py
 msgid "A sound or a bank may come back several times in a sequence."

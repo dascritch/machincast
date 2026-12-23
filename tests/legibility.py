@@ -164,7 +164,7 @@ def _placeholder(widget: QWidget) -> Iterator[tuple[str, int, int]]:
 
 def _group(widget: QWidget) -> Iterator[tuple[str, int, int]]:
 	assert isinstance(widget, QGroupBox)
-	yield widget.title(), widget.width() - sections.title_left(widget), _advance(widget, widget.title())
+	yield widget.title(), widget.width() - sections.title_left(widget), sections.title_width(widget)
 
 
 def _header(widget: QWidget) -> Iterator[tuple[str, int, int]]:

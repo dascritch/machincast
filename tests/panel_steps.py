@@ -76,4 +76,5 @@ def panel_fields(interface: Context, name: str, names: str) -> None:
 
 @then(parsers.re(r"l'encart « (?P<name>[^»]+) » a pour titre « (?P<text>[^»]+) »$"))
 def panel_title(interface: Context, name: str, text: str) -> None:
-	assert sections.heading(panel(interface, name)) == text
+	group = panel(interface, name)
+	assert group.title() + sections.heading_end(group) == text

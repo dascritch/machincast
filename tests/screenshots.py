@@ -1175,7 +1175,7 @@ def _mark(widget: QWidget, window: QWidget) -> QRect:
 	corner = widget.mapTo(window, QPoint(0, 0))
 	centre = corner
 	if isinstance(widget, QGroupBox):
-		width = widget.fontMetrics().horizontalAdvance(sections.shown_heading(widget))
+		width = sections.title_width(widget) + widget.fontMetrics().horizontalAdvance(sections.shown_end(widget))
 		centre = corner + QPoint(
 			sections.title_left(widget) + width + 4 + MARK_RADIUS, sections.title_height(widget) // 2
 		)
