@@ -529,7 +529,7 @@ def bank_show_then_sound(
 	event(bench, empty_database, tmp_path, name, "show", hour(f"2026-10-14 {start}"), hour(f"2026-10-14 {end}"), [])
 	empty_database.execute(
 		"INSERT INTO event_items (event_id, position, bank_id)"
-		" SELECT e.id, 1, b.id FROM events e, banks b WHERE e.internal_name = %s AND b.internal_name = %s",
+		" SELECT e.id, 1, b.id FROM events e CROSS JOIN banks b WHERE e.internal_name = %s AND b.internal_name = %s",
 		(name, bank),
 	)
 	empty_database.execute(

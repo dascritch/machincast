@@ -24,6 +24,7 @@ from machincast.configuration import AudioOutput, InvalidConfiguration, load
 from machincast.log import configure as configure_log
 from machincast.randomness import create_randomness
 from tests.database_fixtures import CONFIGURATION_TEST, configuration_test, purge_database, sample_configuration_path
+from tests.joins import implicit_joins, joins_of
 from tests.style import faults as style_faults
 from tests.timestamp import without_timestamp
 
@@ -732,6 +733,30 @@ def queries_in_their_modules() -> None:
 			lines = _queries_outside(path)
 			if lines:
 				faults.append(f"{name}:{lines[0]}")
+	assert not faults, faults
+
+
+@then(
+	parsers.re(
+		r"la requête « (?P<query>[^»]+) » (?:a pour jointure implicite « (?P<form>[^»]+) »|n'a que des jointures explicites)$"
+	)
+)
+def query_joins(query: str, form: str | None) -> None:
+	expected = []
+	if form is not None:
+		expected.append(form)
+	assert implicit_joins(query) == expected
+
+
+@then("aucune requête de src/, de plugins/, de tests/ ni de harness/ n'a de jointure implicite")
+def repository_joins() -> None:
+	"""https://github.com/dascritch/machincast/issues/780"""
+	faults = []
+	for folder in ("src", "plugins", "tests", "harness"):
+		for path in sorted((ROOT / folder).rglob("*")):
+			if path.suffix in (".py", ".sql"):
+				for fault in joins_of(path):
+					faults.append(f"{path.relative_to(ROOT)}:{fault}")
 	assert not faults, faults
 
 

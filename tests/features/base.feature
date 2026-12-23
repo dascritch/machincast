@@ -232,6 +232,31 @@ Fonctionnalité: Socle de test
 		shared/queries.py ; database.open_connection endosse le rôle. Ailleurs, ni execute, ni chaîne SQL.
 		Alors aucune requête SQL n'est écrite ni exécutée hors des modules de requêtes
 
+	Plan du scénario: Une jointure implicite se reconnaît
+		https://github.com/dascritch/machincast/issues/780 : une jointure s'écrit JOIN … ON, ou CROSS JOIN. NATURAL et USING
+		joignent sur le nom des colonnes : une colonne ajoutée plus tard change la requête sans qu'on y ait touché. La
+		virgule entre deux tables perd sa condition dans WHERE.
+		Alors la requête « <requête> » <verdict>
+
+		Exemples:
+			| requête                                                         | verdict                                |
+			| SELECT 1 FROM sounds NATURAL JOIN feeds                         | a pour jointure implicite « NATURAL »  |
+			| SELECT 1 FROM sounds NATURAL LEFT OUTER JOIN feeds              | a pour jointure implicite « NATURAL »  |
+			| SELECT 1 FROM sounds JOIN feeds USING (id)                      | a pour jointure implicite « USING »    |
+			| SELECT 1 FROM sounds s LEFT JOIN feeds AS f USING ( id, name )  | a pour jointure implicite « USING »    |
+			| SELECT 1 FROM sounds s JOIN (SELECT id FROM feeds) f USING (id) | a pour jointure implicite « USING »    |
+			| SELECT 1 FROM sounds, feeds WHERE feeds.id = sounds.feed_id     | a pour jointure implicite « virgule »  |
+			| SELECT 1 FROM sounds s, feeds f WHERE f.id = s.feed_id          | a pour jointure implicite « virgule »  |
+			| SELECT 1 FROM sounds s JOIN feeds f ON f.id = s.feed_id         | n'a que des jointures explicites       |
+			| SELECT 1 FROM sounds s CROSS JOIN feeds f                       | n'a que des jointures explicites       |
+			| SELECT extract(epoch FROM duration), title FROM sounds          | n'a que des jointures explicites       |
+			| DELETE FROM bank_sounds b USING sounds s WHERE b.sound_id = s.id | n'a que des jointures explicites      |
+			| ALTER TABLE banks ALTER COLUMN mode TYPE m USING mode::text::m  | n'a que des jointures explicites       |
+			| REVOKE SELECT ON sounds FROM machincast_player, public;         | n'a que des jointures explicites       |
+
+	Scénario: Toutes les jointures du dépôt sont explicites
+		Alors aucune requête de src/, de plugins/, de tests/ ni de harness/ n'a de jointure implicite
+
 	Scénario: Une fonction publique longue est documentée, sans affectation à soi-même ni subprocess sans check
 		Alors la configuration de ruff active les règles PLW0127 et PLW1510 sur le code de src
 		Et chaque fonction publique de plus de 15 lignes a une docstring

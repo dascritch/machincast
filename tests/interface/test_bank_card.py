@@ -703,7 +703,7 @@ def large_bank(empty_database: Connection, count: int, name: str) -> None:
 		" SELECT 'file', '/srv/grande/' || n || '.flac', 'active', '3 min' FROM generate_series(1, %s) n"
 		" RETURNING id)"
 		" INSERT INTO bank_sounds (bank_id, sound_id, position)"
-		" SELECT b.id, nouveaux.id, 1000 + nouveaux.id FROM nouveaux, banks b WHERE b.internal_name = %s",
+		" SELECT b.id, nouveaux.id, 1000 + nouveaux.id FROM nouveaux CROSS JOIN banks b WHERE b.internal_name = %s",
 		(count, name),
 	)
 
