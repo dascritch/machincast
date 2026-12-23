@@ -205,6 +205,7 @@ class Context:
 	adjusted_backups: Path | None = None
 	adjusted_notes: tuple[Path | None, str | None] | None = None
 	adjusted_intranet: Intranet | None = None  # https://github.com/dascritch/machincast/issues/538
+	adjusted_plugins: tuple[str, ...] | None = None  # https://github.com/dascritch/machincast/issues/999
 	"""Le document et le lien de l'équipe que règlent les préférences (https://github.com/dascritch/machincast/issues/451)."""
 	"""Le répertoire des sauvegardes que règlent les préférences (https://github.com/dascritch/machincast/issues/347)."""
 	shown_backups: list[Path] = field(default_factory=list)

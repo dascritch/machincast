@@ -148,6 +148,28 @@ Fonctionnalité: Serveur intranet en HTTPS, éteint par défaut, et son certific
 		Alors Machin webserver s'arrête avec le code 4
 		Et son journal dit « l'intranet est éteint : intranet.enabled, ou la page « Intranet » des paramètres du service »
 
+	Plan du scénario: Allumé sans le plugin « api », Machin webserver refuse de démarrer, et dit quels plugins activer
+		https://github.com/dascritch/machincast/issues/999 : la connexion et l'API s'ouvraient sans lui. « web_space » le
+		demande : seul, il est écarté.
+		Quand je lance Machin webserver avec l'intranet allumé, et les plugins <plugins>
+		Alors Machin webserver s'arrête avec le code 4
+		Et son journal dit « l'intranet ne démarre pas sans le plugin « api », et n'a pas de pages sans le plugin « web_space » : plugins.enabled, ou la page « Plugins » des paramètres du service »
+		Et son PID n'est plus noté
+
+		Exemples:
+			| plugins       |
+			| aucun         |
+			| « web_space » |
+			| « feed »      |
+
+	Scénario: Allumé avec le plugin « api » seul, Machin webserver ouvre la connexion et l'API, sans aucune page
+		https://github.com/dascritch/machincast/issues/999
+		Quand je lance Machin webserver avec l'intranet allumé, et les plugins « api »
+		Alors une requête HTTPS « GET /login » reçoit 200, une page « Machin webserver »
+		Et une requête HTTPS « GET /api/v1/live » reçoit 401
+		Et une requête HTTPS « GET / » reçoit 404
+		Et une requête HTTPS « GET /calendar » reçoit 404
+
 	Plan du scénario: Une connexion TLS que le navigateur a déjà fermée ne laisse pas de traceback au journal
 		https://github.com/dascritch/machincast/issues/572 : le navigateur envoie encore des données après sa
 		fermeture TLS ; Hypercorn ne rattrape pas l'erreur de wait_closed, qu'asyncio écrivait en exception non gérée.

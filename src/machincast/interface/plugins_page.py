@@ -409,6 +409,15 @@ def installation_command(plugin: Offered, configuration: Path | None, backups: P
 	return [str(plugin.directory / "install.sh"), *options]
 
 
+def loaded_by(executable: str, offered_list: Sequence[Offered]) -> set[str]:
+	"""Les plugins qui s'accrochent à ce binaire, activés ou non."""
+	return {
+		plugin.name
+		for plugin in offered_list
+		if (plugin.manifest is not None) and (executable in plugin.manifest.binaries)
+	}
+
+
 def newly_enabled(offered_list: Sequence[Offered], before: Sequence[str], after: Sequence[str]) -> list[Offered]:
 	"""Les plugins que la validation active, dans l'ordre de [plugins] enabled, qui ont un install.sh : chacun
 	s'installe, ses tables créées s'il en a ; un plugin désactivé ne perd rien."""

@@ -2,15 +2,15 @@
 
 Ouvrir un espace web privatif : les pages de l'intranet, accueil, calendrier et documentation ([#374](https://github.com/dascritch/machincast/issues/374)).
 
-C'est un plugin virtuel : il n'a pas de code, la fonction reste dans le cœur et le plugin ne fait que l'offrir ou la masquer ([Écrire un plugin](../../doc/fr/developpement/plugins.md#un-plugin-virtuel--une-fonction-du-cœur)).
+C'est un plugin virtuel : il n'a pas de code, la fonction reste dans le cœur, et le plugin l'ouvre ou la ferme ([Écrire un plugin](../../doc/fr/developpement/plugins.md#un-plugin-virtuel--une-fonction-du-cœur)).
 Il demande le plugin « api » : le cocher coche aussi « API ».
 
 - Guide d'utilisation : [doc/web-space.md](doc/web-space.md).
 
 ## Activer
 
-Le cocher dans l'onglet « Plugins » des « Paramètres du service… », puis relancer Machin webserver.
-Il est désactivé par défaut, sauf si un navigateur s'est déjà connecté à l'intranet : les pages sont alors servies sans rien cocher.
+Le cocher dans l'onglet « Plugins » des « Paramètres du service… » : l'intranet, s'il est allumé, se relance de lui-même.
+Il est désactivé par défaut.
 Il n'a ni fenêtre de réglages, ni table, ni colonne : la base ne change pas.
 
 À la main, dans `machincast.toml` :
@@ -20,9 +20,10 @@ Il n'a ni fenêtre de réglages, ni table, ni colonne : la base ne change pas.
 enabled = ["api", "web_space"]
 ```
 
-## Ce qu'il masque
+## Ce qu'il ouvre
 
-Désactivé, sans connexion de navigateur en base, Machin webserver ne sert plus l'accueil, le calendrier ni la documentation ; la connexion, ses fichiers statiques et l'API restent servis.
+Désactivé, Machin webserver ne sert ni l'accueil, ni le calendrier, ni la documentation, ni les pages des plugins ; la connexion, ses fichiers statiques et l'API restent servis.
+Rien d'autre n'ouvre ces pages, ni une connexion passée, ni une base qui ne répond pas ([#999](https://github.com/dascritch/machincast/issues/999)).
 
 ## Ses tests
 

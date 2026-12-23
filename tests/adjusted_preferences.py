@@ -28,6 +28,9 @@ def adjusted_settings(interface: "Context", shown_list: Settings) -> Settings:
 	retention = shown_list.retention
 	if interface.adjusted_retention is not None:
 		retention = interface.adjusted_retention
+	plugins = shown_list.plugins
+	if interface.adjusted_plugins is not None:
+		plugins = interface.adjusted_plugins
 	return Settings(
 		(interface.adjusted_preferences) or (shown_list.crossfades),
 		on_air,
@@ -43,7 +46,7 @@ def adjusted_settings(interface: "Context", shown_list: Settings) -> Settings:
 		(interface.adjusted_backups) or (shown_list.backup_directory),
 		*((interface.adjusted_notes) or ((shown_list.notes, shown_list.team_link))),
 		(interface.adjusted_intranet) or (shown_list.intranet),
-		shown_list.plugins,
+		plugins,
 		next_countdown=countdown,
 	)
 
@@ -65,6 +68,7 @@ def nothing_adjusted(interface: "Context") -> bool:
 		interface.adjusted_countdown,
 		interface.adjusted_icon,
 		interface.adjusted_intranet,
+		interface.adjusted_plugins,
 	):
 		adjusted.append(value is not None)
 	return not any(adjusted)
