@@ -1327,12 +1327,12 @@ class MainWindow(QMainWindow):
 			return None
 		enabled = sorted(set(sounds) - set(waiting))
 		with self.connection.transaction():
-			group_queries.change_state(self.connection, "scheduled", waiting)
+			group_queries.start_later(self.connection, waiting, now)
 			group_queries.start_now(self.connection, enabled, now)
 			return action.run(self.connection, enabled, [])
 
 	def _offer_undoing(self, list_: List, menu: QMenu, sound: int, name: str) -> None:
-		"""Au clic droit sur un sonore qu'« Activer maintenant » a activé, « Annuler l'activation »
+		"""Au clic droit sur un sonore qu'« Activer maintenant » a activé, ou laissé en attente, « Annuler l'activation »
 		(https://github.com/dascritch/machincast/issues/962)."""
 		with self.connection.transaction():
 			enabling = group_queries.enabling(self.connection, sound)

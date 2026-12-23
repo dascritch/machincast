@@ -13,7 +13,7 @@ import dataclasses
 import re
 import shutil
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
@@ -136,6 +136,8 @@ class Context:
 	(https://github.com/dascritch/machincast/issues/962)."""
 	undoing: str = "Annuler toute l'activation"
 	"""Réponse à la question sur l'annulation d'une activation."""
+	meanwhile: Callable[[], None] = lambda: None
+	"""Ce qui arrive pendant que cette question attend sa réponse."""
 	feed_plugin: bool = True
 	"""Le plugin virtuel « feed » est activé (https://github.com/dascritch/machincast/issues/374) : la plupart des
 	scénarios du cœur ouvrent l'onglet Feeds ; ceux du plugin, dans plugins/feed/tests, le désactivent."""
@@ -345,6 +347,7 @@ def _replace_confirmations(interface: Context) -> None:
 
 	def undoing(_parent: QWidget, sound: int, name: str, instant: datetime, together: list[int]) -> list[int]:
 		interface.questions.append(f"annulation : {name}, {len(together)}, {date_and_hour(instant.astimezone())}")
+		interface.meanwhile()
 		return {"Annuler toute l'activation": together, "Seulement ce sonore": [sound]}.get(interface.undoing, [])
 
 	monkeypatch.setattr(dialogs, "ask_enabling", enabling)

@@ -171,6 +171,32 @@ Fonctionnalité: Sélection multiple dans les listes des sonores et des banques
 			| Seulement ce sonore        | active   | scheduled | 2026-11-02 08:00 | 1 activation annulée.   |
 			| Garder l'activation        | active   | active    | 2026-10-21 09:00 | 2 sonores activés.      |
 
+	Plan du scénario: Un sonore laissé en attente fait partie de l'activation qui s'annule
+		« Gaufre royale », désactivé, devient programmé ; « Jingle », déjà programmé, ne change pas, et n'en fait pas partie.
+
+		Étant donné le sonore « Gaufre royale » n'est diffusable qu'à partir du « 2026-11-02 08:00 »
+		Et le sonore « Jingle » est programmé au « 2026-11-02 08:00 »
+		Et le sonore « Café à minuit » est expiré
+		Et je réponds « Laisser en attente » à la question sur les dates de début
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je sélectionne les lignes « Café à minuit », « Gaufre royale », « Jingle » de la liste
+		Et je choisis « Activer maintenant » au clic droit sur la sélection
+		Alors le sonore « Gaufre royale » est à l'état « scheduled » en base
+		Et le clic droit sur la ligne « Jingle » ne propose pas « Annuler l'activation »
+		Quand je choisis « Annuler l'activation » au clic droit sur la ligne « <ligne> »
+		Alors la question sur l'annulation a nommé « <ligne> », 2 sonores et le « 21/10/2026 à 09:00 »
+		Et le sonore « Café à minuit » est à l'état « expired » en base
+		Et le sonore « Gaufre royale » est à l'état « disabled » en base
+		Et la diffusion des sonores « Gaufre royale », « Jingle » commence au « 2026-11-02 08:00 » en base
+		Et le sonore « Jingle » est à l'état « scheduled » en base
+		Et la barre d'état annonce « 2 activations annulées. »
+
+		Exemples:
+			| ligne         |
+			| Café à minuit |
+			| Gaufre royale |
+
 	Scénario: Un sonore activé seul retrouve son état et sa date de début, après confirmation
 		Étant donné le sonore « Jingle » est programmé au « 2026-11-02 08:00 »
 		Quand la fenêtre de l'interface s'ouvre
@@ -183,6 +209,19 @@ Fonctionnalité: Sélection multiple dans les listes des sonores et des banques
 		Et la barre d'état annonce « 1 activation annulée. »
 		Et le clic droit sur la ligne « Jingle » ne propose pas « Annuler l'activation »
 		Et le sonore « Jingle » ne garde rien de cette activation en base
+
+	Scénario: Un sonore qui expire pendant la question sur l'annulation garde son nouvel état
+		Étant donné le sonore « Jingle » est programmé au « 2026-11-02 08:00 »
+		Et le sonore « Gaufre royale » expire pendant la question sur l'annulation
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je sélectionne les lignes « Gaufre royale », « Jingle » de la liste
+		Et je choisis « Activer maintenant » au clic droit sur la sélection
+		Et je choisis « Annuler l'activation » au clic droit sur la ligne « Jingle »
+		Alors la question sur l'annulation a nommé « Jingle », 2 sonores et le « 21/10/2026 à 09:00 »
+		Et le sonore « Gaufre royale » est à l'état « expired » en base
+		Et le sonore « Jingle » est à l'état « scheduled » en base
+		Et la barre d'état annonce « 1 activation annulée. »
 
 	Scénario: Une annulation refusée garde l'activation
 		Étant donné le sonore « Jingle » est programmé au « 2026-11-02 08:00 »
@@ -219,6 +258,19 @@ Fonctionnalité: Sélection multiple dans les listes des sonores et des banques
 		Alors le clic droit sur la ligne « Gaufre royale » ne propose pas « Annuler l'activation »
 		Quand je choisis « Annuler l'activation » au clic droit sur la ligne « Jingle »
 		Alors la question sur l'annulation a nommé « Jingle », 1 sonore et le « 21/10/2026 à 09:00 »
+
+	Scénario: Un sonore laissé en attente dans la fiche d'une banque retrouve aussi son état
+		Étant donné le sonore « Gaufre royale » n'est diffusable qu'à partir du « 2026-11-02 08:00 »
+		Et je réponds « Laisser en attente » à la question sur les dates de début
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Titres »
+		Et je sélectionne les sonores « Les Gaufres – Café à minuit », « Les Gaufres – Gaufre royale » de la fiche
+		Et je choisis « Activer maintenant » au clic droit sur les sonores choisis de la fiche
+		Et j'enregistre la fiche
+		Alors le sonore « Gaufre royale » est à l'état « scheduled » en base
+		Quand j'ouvre l'onglet « Sonores »
+		Et je choisis « Annuler l'activation » au clic droit sur la ligne « Gaufre royale »
+		Alors le sonore « Gaufre royale » est à l'état « disabled » en base
 
 	Scénario: Une activation enregistrée dans la fiche d'une banque s'annule depuis la liste des sonores
 		Étant donné le sonore « Gaufre royale » n'est diffusable qu'à partir du « 2026-11-02 08:00 »
@@ -389,6 +441,23 @@ Fonctionnalité: Sélection multiple dans les listes des sonores et des banques
 			| reponse                | montre    | etat      | debut            |
 			| Activer dès maintenant | actif     | active    | 2026-10-21 09:00 |
 			| Laisser en attente     | programmé | scheduled | 2026-11-02 08:00 |
+
+	Plan du scénario: Dans la fiche d'une banque, un sonore en attente dont la date est venue, ou retirée, avant l'enregistrement est actif
+		Étant donné le sonore « Gaufre royale » n'est diffusable qu'à partir du « 2026-10-21 09:03 »
+		Et je réponds « Laisser en attente » à la question sur les dates de début
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Titres »
+		Et je sélectionne les sonores « Les Gaufres – Café à minuit », « Les Gaufres – Gaufre royale » de la fiche
+		Et je choisis « Activer maintenant » au clic droit sur les sonores choisis de la fiche
+		Et <changement>
+		Et j'enregistre la fiche
+		Alors le sonore « Gaufre royale » est à l'état « <etat> » en base
+
+		Exemples:
+			| changement                                                       | etat      |
+			| l'horloge de l'interface avance de 2 minutes                     | scheduled |
+			| l'horloge de l'interface avance de 5 minutes                     | active    |
+			| la date de début du sonore « Gaufre royale » est retirée en base | active    |
 
 	Scénario: Dans la fiche d'une banque, annuler l'activation ne change rien
 		Étant donné le sonore « Café à minuit » est programmé au « 2026-11-02 08:00 »

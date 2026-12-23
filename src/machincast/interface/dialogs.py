@@ -64,7 +64,7 @@ class Removal(StrEnum):
 CHOOSE_LOCATION = _("Choose the location…")
 """Le bouton de la confirmation de la maintenance qui ouvre le sélecteur de répertoires."""
 UNDO_ENABLING = _("Undo the enabling")
-"""L'entrée du clic droit et le titre de sa question, pour un sonore qu'« Activer maintenant » a activé
+"""L'entrée du clic droit et le titre de sa question, pour un sonore qu'« Activer maintenant » a changé
 (https://github.com/dascritch/machincast/issues/962)."""
 
 

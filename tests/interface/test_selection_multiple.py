@@ -92,6 +92,11 @@ def later_start(empty_database: Connection, title: str, start: str) -> None:
 	empty_database.execute("UPDATE sounds SET broadcast_start = %s WHERE title = %s", (date_or_none(start), title))
 
 
+@given(parsers.parse("le sonore « {title} » est expiré"))
+def expired(empty_database: Connection, title: str) -> None:
+	empty_database.execute("UPDATE sounds SET state = 'expired' WHERE title = %s", (title,))
+
+
 @given(parsers.parse("je réponds « {answer} » à la question sur les dates de début"))
 def start_answer(interface: Context, answer: str) -> None:
 	interface.enabling = answer
@@ -100,6 +105,11 @@ def start_answer(interface: Context, answer: str) -> None:
 @given(parsers.parse("je réponds « {answer} » à la question sur l'annulation"))
 def undoing_answer(interface: Context, answer: str) -> None:
 	interface.undoing = answer
+
+
+@given(parsers.parse("le sonore « {title} » expire pendant la question sur l'annulation"))
+def expires_meanwhile(interface: Context, empty_database: Connection, title: str) -> None:
+	interface.meanwhile = lambda: expired(empty_database, title)
 
 
 @given("les confirmations d'action refusées")
@@ -385,6 +395,11 @@ def only_remove(interface: Context) -> None:
 @then(parsers.parse("l'avertissement de réintégration a dit « {text} »"))
 def warning(interface: Context, text: str) -> None:
 	assert interface.questions == [f"retrait : {text}"]
+
+
+@when(parsers.parse("la date de début du sonore « {title} » est retirée en base"))
+def removed_start(empty_database: Connection, title: str) -> None:
+	empty_database.execute("UPDATE sounds SET broadcast_start = NULL WHERE title = %s", (title,))
 
 
 @when(parsers.parse("le sonore « {title} » repasse en aperçu en base"))

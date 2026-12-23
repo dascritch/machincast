@@ -82,9 +82,9 @@ Quand **Activer maintenant** porte à la fois sur des sonores dont la diffusion 
 
 Si tous les sonores choisis commencent plus tard, la confirmation habituelle suffit : **Activer maintenant** les active tous.
 
-Une activation faite par erreur s'annule, même enregistrée dans la fiche d'une banque. Dans la liste des sonores, le clic droit sur l'un des sonores ainsi activés propose **Annuler l'activation** : il retrouve l'état et la date de début qu'il avait. S'il a été activé avec d'autres, une question propose d'annuler toute l'activation, ou seulement la sienne.
+Une activation faite par erreur s'annule, même enregistrée dans la fiche d'une banque. Dans la liste des sonores, le clic droit sur l'un des sonores ainsi activés, ou laissés en attente, propose **Annuler l'activation** : il retrouve l'état et la date de début qu'il avait. S'il a été activé avec d'autres, une question propose d'annuler toute l'activation, ou seulement la sienne.
 
-C'est possible tant que le sonore est `actif`. Changer son état ou sa période de diffusion dans sa fiche y met fin.
+C'est possible tant que le sonore est `actif` ou `programmé`. Changer son état ou sa période de diffusion dans sa fiche y met fin.
 
 ## Dupliquer un élément
 

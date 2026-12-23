@@ -30,13 +30,18 @@ def later_among(connection: Connection, sounds: list[int], instant: datetime) ->
 	return list(line[0])
 
 
+KEEP_BEFORE_ENABLING = (
+	"properties = properties || jsonb_build_object('before_enabling',"
+	" jsonb_build_object('at', instant, 'state', state, 'broadcast_start', broadcast_start))"
+)
+"""« Activer maintenant » garde dans les propriétés d'un sonore qu'il change ce qu'il était, et l'instant de l'action,
+pour undo_enabling (https://github.com/dascritch/machincast/issues/962)."""
+
+
 def start_now(connection: Connection, sounds: list[int], instant: datetime) -> None:
-	"""La diffusion de ces sonores à activer, si elle devait commencer plus tard, commence à cet instant
-	(https://github.com/dascritch/machincast/issues/962). L'état et la date de début de ceux qui changent sont gardés
-	dans leurs propriétés, avec l'instant, pour undo_enabling."""
+	"""La diffusion de ces sonores à activer, si elle devait commencer plus tard, commence à cet instant."""
 	connection.execute(
-		"UPDATE sounds SET properties = properties || jsonb_build_object('before_enabling',"
-		" jsonb_build_object('at', instant, 'state', state, 'broadcast_start', broadcast_start)),"
+		f"UPDATE sounds SET {KEEP_BEFORE_ENABLING},"
 		" broadcast_start = CASE WHEN broadcast_start > instant THEN instant ELSE broadcast_start END"
 		" FROM (SELECT %s::timestamptz AS instant) AS action"
 		" WHERE id = ANY(%s) AND state <> 'preview' AND (state <> 'active' OR broadcast_start > instant)",
@@ -44,15 +49,27 @@ def start_now(connection: Connection, sounds: list[int], instant: datetime) -> N
 	)
 
 
+def start_later(connection: Connection, sounds: list[int], instant: datetime) -> None:
+	"""Ces sonores à activer attendent leur date de début, programmés jusqu'à elle ; actifs si, depuis que la question a
+	été posée, elle est venue ou a été retirée."""
+	connection.execute(
+		f"UPDATE sounds SET {KEEP_BEFORE_ENABLING},"
+		" state = CASE WHEN broadcast_start > instant THEN 'scheduled'::sound_state ELSE 'active' END"
+		" FROM (SELECT %s::timestamptz AS instant) AS action"
+		" WHERE id = ANY(%s) AND state NOT IN ('preview', 'scheduled')",
+		(instant, sounds),
+	)
+
+
 def enabling(connection: Connection, sound: int) -> TupleRow | None:
-	"""L'instant où « Activer maintenant » a activé ce sonore, et les sonores activés à cet instant, lui compris, qui le
-	sont toujours ; None pour un sonore qui n'a pas été activé ainsi, ou n'est plus actif."""
+	"""L'instant où « Activer maintenant » a changé ce sonore, et ceux changés à cet instant, lui compris, qui sont
+	toujours actifs ou programmés ; None s'il ne l'a pas été ainsi, ou n'est plus ni l'un ni l'autre."""
 	return connection.execute(
 		"SELECT (c.properties #>> '{before_enabling,at}')::timestamptz, array_agg(s.id ORDER BY s.id)"
 		" FROM sounds c JOIN sounds s"
 		" ON s.properties #> '{before_enabling,at}' = c.properties #> '{before_enabling,at}'"
-		" WHERE c.id = %s AND c.properties ? 'before_enabling' AND c.state = 'active' AND s.state = 'active'"
-		" AND s.deleted_at IS NULL GROUP BY 1",
+		" WHERE c.id = %s AND c.properties ? 'before_enabling' AND c.state IN ('active', 'scheduled')"
+		" AND s.state IN ('active', 'scheduled') AND s.deleted_at IS NULL GROUP BY 1",
 		(sound,),
 	).fetchone()
 
@@ -64,7 +81,7 @@ def undo_enabling(connection: Connection, sounds: list[int]) -> list[TupleRow]:
 		"UPDATE sounds SET state = (properties #>> '{before_enabling,state}')::sound_state,"
 		" broadcast_start = (properties #>> '{before_enabling,broadcast_start}')::timestamptz,"
 		" properties = properties - 'before_enabling'"
-		" WHERE id = ANY(%s) AND state = 'active' AND properties ? 'before_enabling' RETURNING id",
+		" WHERE id = ANY(%s) AND state IN ('active', 'scheduled') AND properties ? 'before_enabling' RETURNING id",
 		(sounds,),
 	).fetchall()
 

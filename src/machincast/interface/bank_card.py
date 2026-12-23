@@ -538,9 +538,10 @@ class BankCard(Card):
 		sounds = defaultdict(list)
 		for line in self._lines():
 			sounds[line.data(0, CHOSEN_STATE)].append(line.data(0, SOUND))
-		group_queries.start_now(self.connection, sounds["active"], self.clock.now())
+		now = self.clock.now()
+		group_queries.start_later(self.connection, sounds["scheduled"], now)
+		group_queries.start_now(self.connection, sounds["active"], now)
 		group_queries.change_state(self.connection, "active", sounds["active"])
-		group_queries.change_state(self.connection, "scheduled", sounds["scheduled"])
 		group_queries.change_state(self.connection, "disabled", sounds["disabled"])
 
 	def sound_menu(self, line: QTreeWidgetItem | None) -> QMenu:
