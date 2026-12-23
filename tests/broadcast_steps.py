@@ -1022,6 +1022,14 @@ def state(empty_database: Connection, name: str, state: str) -> None:
 	empty_database.execute("UPDATE sounds SET state = %s WHERE id = %s", (state, sound(empty_database, name)))
 
 
+@given(parsers.parse("le sonore « {name} » est programmé au « {start} »"))
+def scheduled(empty_database: Connection, name: str, start: str) -> None:
+	empty_database.execute(
+		"UPDATE sounds SET state = 'scheduled', broadcast_start = %s WHERE id = %s",
+		(hour(start), sound(empty_database, name)),
+	)
+
+
 @given(parsers.parse("le fil musical « {name} » est supprimé"))
 def deleted_feed(empty_database: Connection, name: str) -> None:
 	empty_database.execute("DELETE FROM events WHERE internal_name = %s", (name,))

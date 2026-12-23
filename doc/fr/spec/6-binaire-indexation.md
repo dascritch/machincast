@@ -35,7 +35,7 @@ Deux modes ([#69](https://github.com/dascritch/machincast/issues/69)).
 - Type du fichier, avant tout décodage ([#121](https://github.com/dascritch/machincast/issues/121), `machincast.indexer.file_type`) : libmagic lit ses premiers octets, et le type est enregistré dans `mime_type`.
 	Un type `audio/…`, ou un conteneur sonore (`video/mp4`, `application/ogg`), est décodé.
 	Un type indéterminé (`application/octet-stream`, `inode/x-empty`) aussi : le décodage tranche.
-	Tout autre type donne le verdict **non supporté**, sans décodage : sonore `preview`, `active`, `corrupt` ou `unsupported` passé `unsupported`, les autres états conservés.
+	Tout autre type donne le verdict **non supporté**, sans décodage : sonore `preview`, `scheduled`, `active`, `corrupt` ou `unsupported` passé `unsupported`, les autres états conservés.
 	Un fichier non supporté qui devient sain repasse `active`, compté parmi les rétablis.
 - Décodage complet du fichier (GStreamer), pour s'assurer qu'il n'est pas endommagé ([#7](https://github.com/dascritch/machincast/issues/7)).
 	Le fichier est décodé sans être joué, bien plus vite que le temps réel (une dizaine de minutes de son en moins d'une seconde).
@@ -47,7 +47,7 @@ Deux modes ([#69](https://github.com/dascritch/machincast/issues/69)).
 	- **endommagé** : rupture de continuité dans le son décodé, signe que le décodeur a sauté des données (constaté en MP3, Ogg, M4A et AAC brut) ;
 	- **endommagé** : durée décodée plus courte que la durée annoncée par l'en-tête, au-delà de 75 ms ou de 0,1 % (fichier tronqué ou trames perdues, constaté en FLAC et M4A).
 - Limites propres aux formats : des octets altérés dans un WAV passent inaperçus (ni somme de contrôle ni trames) ; un WAV, un Ogg, un MP3 sans en-tête de durée ou un AAC brut (`.aac`, sans durée annoncée) tronqué se décode comme un fichier plus court et sain.
-- Fichier sain : la durée décodée, la date de modification et la taille du fichier sont enregistrées ; un sonore `preview` ou `corrupt` devient `active`.
+- Fichier sain : la durée décodée, la date de modification et la taille du fichier sont enregistrées ; un sonore `preview` ou `corrupt` devient `active`, ou `scheduled` avant sa date de début de diffusion ([#962](https://github.com/dascritch/machincast/issues/962)).
 - Le verdict s'écrit sur la ligne du sonore telle qu'elle est à la fin de l'examen, pas telle qu'elle était lue avant ([#561](https://github.com/dascritch/machincast/issues/561)) : un titre saisi ou un sonore désactivé dans l'interface pendant l'examen le restent, et un sonore supprimé ou déplacé entre-temps n'est pas réécrit.
 - Silences, en audit complet seulement ([#146](https://github.com/dascritch/machincast/issues/146), `machincast.indexer.decoding`) : un élément `level` de GStreamer, entre `audioconvert` et `fakesink`, relève le niveau crête de chaque tranche de 10 ms, par canal.
 	Le début détecté va du début du son décodé à la première tranche dont le canal le plus fort atteint le seuil (`silences.threshold`, -40 dB par défaut) ; la fin détectée, de la fin de la dernière tranche qui l'atteint à la fin du son décodé.
@@ -61,9 +61,9 @@ Deux modes ([#69](https://github.com/dascritch/machincast/issues/69)).
 	La crête de chacune des dix secondes qui suivent le silence du début, et qui précèdent celui de la fin, l'accompagne, `start_peaks` et `end_peaks`, avec `start_from` et `end_from` ([#823](https://github.com/dascritch/machincast/issues/823)) : un sonore dont la mesure date d'avant elles compte comme jamais audité, et l'audit complet suivant les mesure.
 	Un fichier défectueux, ou décodé par l'indexation rapide, garde sa mesure.
 	Un fichier sain audité sans mesure, par une version d'avant elle, compte comme jamais audité : l'audit complet suivant le décode et le mesure, son fichier inchangé ([#646](https://github.com/dascritch/machincast/issues/646)).
-- Fichier illisible ou endommagé : signalé sur STDERR, sonore `preview` ou `active` passé `corrupt`.
-- Fichier introuvable (supprimé ou déplacé) : signalé sur STDERR, sonore `preview`, `active` ou `corrupt` passé `missing`.
-	Un fichier déplacé sera réindexé comme nouveau sonore ; un fichier revenu sain rend son sonore `missing` actif, endommagé, `corrupt`.
+- Fichier illisible ou endommagé : signalé sur STDERR, sonore `preview`, `scheduled` ou `active` passé `corrupt`.
+- Fichier introuvable (supprimé ou déplacé) : signalé sur STDERR, sonore `preview`, `scheduled`, `active` ou `corrupt` passé `missing`.
+	Un fichier déplacé sera réindexé comme nouveau sonore ; un fichier revenu sain rend son sonore `missing` actif, ou `scheduled` avant sa date de début de diffusion ; endommagé, `corrupt`.
 - Un sonore `disabled` ou `expired` garde son état ; son fichier défectueux est quand même signalé ([§ 3.1](3-base-de-donnees.md#sounds), [#66](https://github.com/dascritch/machincast/issues/66)).
 - Chaque décodage libère tout ce qu'il a ouvert : une indexation de milliers de fichiers ne garde aucun descripteur de fichier ouvert ([#149](https://github.com/dascritch/machincast/issues/149)).
 - Décodeur GStreamer absent pour un format : la vérification s'arrête et indique les paquets à installer, sans changer l'état du sonore, car le fichier n'y est pour rien.

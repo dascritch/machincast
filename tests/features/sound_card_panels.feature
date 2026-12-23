@@ -119,6 +119,7 @@ Fonctionnalité: Encarts dépliables et vérification complète dans la fiche d'
 		Alors l'état de la fiche propose :
 			| état        | choix     |
 			| aperçu      | grisé     |
+			| programmé   | grisé     |
 			| actif       | choisi    |
 			| désactivé   | possible  |
 			| expiré      | grisé     |
@@ -279,6 +280,17 @@ Fonctionnalité: Encarts dépliables et vérification complète dans la fiche d'
 		Et la fiche ne propose rien
 		Quand la vérification complète se termine
 		Alors l'artiste, le titre, la durée et le début et la fin détectés de la fiche ne disent plus rien de la vérification
+
+	Scénario: Un sonore erroné, réparé avant sa date de début, redevient programmé à sa vérification complète
+		https://github.com/dascritch/machincast/issues/962 : à l'heure de l'interface, sa diffusion n'a pas commencé.
+
+		Étant donné le sonore « Neige » est erroné, et sa diffusion commence le « 2026-11-02 08:00 »
+		Et la vérification complète retenue par le scénario
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Neige »
+		Et je clique sur « Vérification complète »
+		Et la vérification complète se termine
+		Alors la question après la vérification a dit « Vérification terminée : neige.flac, programmé. Rafraîchir la fiche ? »
 
 	Scénario: Des valeurs du fichier saisies à la main proposent d'y revenir, par une vérification complète
 		Étant donné le sonore « Neige » déjà audité au seuil de -40 dB, son fichier inchangé depuis

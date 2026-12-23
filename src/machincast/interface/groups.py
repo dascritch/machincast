@@ -5,8 +5,10 @@ Les listes des sonores et des banques (machincast.interface.lists) proposent ces
 sélection ; la fenêtre (machincast.interface.window) fait choisir des banques s'il le faut, demande confirmation
 (dialogs.confirm_action), puis exécute l'action dans une transaction, avec le rôle de l'interface.
 
-- Activer, désactiver : l'état des sonores choisis, comme dans leur fiche ; un sonore en aperçu reste en aperçu,
-  jusqu'à sa vérification.
+- Activer maintenant, désactiver : l'état des sonores choisis ; un sonore en aperçu reste en aperçu, jusqu'à sa
+  vérification. La diffusion d'un sonore activé qui devait commencer plus tard commence aussitôt, sauf s'il est laissé
+  en attente de sa date (dialogs.left_waiting, https://github.com/dascritch/machincast/issues/962). Ce qu'il était est
+  gardé, et la fenêtre propose d'annuler l'activation au clic droit (MainWindow._offer_undoing).
 - Ajouter à des banques : chaque sonore à la fin de chaque banque choisie, sauf s'il y est déjà.
 - Retirer de banques : parmi les banques où figure l'un des sonores ; les positions restantes se resserrent. Un
   sonore dont le fichier est dans un répertoire de la banque y reviendra à la prochaine indexation.
@@ -101,9 +103,9 @@ def _change_state(state: str, done: Callable[[int], str]) -> Callable[[Connectio
 	return run
 
 
-def _state_question(verb: str) -> Callable[[int, list[str]], str]:
+def _state_question(text: str) -> Callable[[int, list[str]], str]:
 	def question(quantity: int, _bank_names: list[str]) -> str:
-		return _("{verb} {sounds}? A sound in preview stays in preview.").format(verb=verb, sounds=_sounds(quantity))
+		return text.format(sounds=_sounds(quantity))
 
 	return question
 
@@ -174,14 +176,19 @@ def _audit_question(quantity: int, _bank_names: list[str]) -> str:
 SOUNDS: tuple[Action, ...] = (
 	Action(
 		"activer",
-		_("Enable"),
-		_state_question(_("Enable")),
+		_("Enable now"),
+		_state_question(
+			_(
+				"Enable {sounds} now? A sound in preview stays in preview; a scheduled sound starts its broadcast "
+				"at once."
+			)
+		),
 		_change_state("active", lambda n: counted("{count} sound enabled.", "{count} sounds enabled.", n)),
 	),
 	Action(
 		"desactiver",
 		_("Disable"),
-		_state_question(_("Disable")),
+		_state_question(_("Disable {sounds}? A sound in preview stays in preview.")),
 		_change_state("disabled", lambda n: counted("{count} sound disabled.", "{count} sounds disabled.", n)),
 	),
 	Action(

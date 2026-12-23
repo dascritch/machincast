@@ -66,12 +66,25 @@ Dans les listes **Sonores** et **Banques**, plusieurs lignes se sélectionnent �
 
 | Liste | Action | Effet |
 | --- | --- | --- |
-| Sonores | **Activer**, **Désactiver** | L'état des sonores choisis. Un sonore en aperçu le reste, jusqu'à sa vérification. |
+| Sonores | **Activer maintenant** | Les sonores choisis deviennent `actif`. La diffusion d'un sonore `programmé` commence aussitôt : sa date de début devient l'heure de l'action. Un sonore en aperçu le reste, jusqu'à sa vérification. |
+| Sonores | **Désactiver** | Les sonores choisis deviennent `désactivé`, et ne passent plus. Un sonore en aperçu le reste. |
 | Sonores | **➕ Ajouter à des banques…** | Chaque sonore s'ajoute à la fin de chaque banque choisie, s'il n'y est pas déjà. |
 | Sonores | **➖ Retirer de banques…** | Les sonores sont retirés des banques choisies. Un sonore dont le fichier est dans un répertoire de la banque y reviendra à la prochaine indexation. |
 | Sonores | **Demander un audit complet** | La prochaine indexation, même rapide, vérifie ces fichiers en entier et mesure leurs silences, sauf ceux déjà vérifiés ainsi et inchangés depuis. La colonne État dit « actif, audit demandé » en attendant. |
 | Banques | **Demander l'audit complet de leurs sonores** | La même demande, pour tous les sonores des banques choisies. |
 | Banques | **Masquer l'artiste et le titre**, **Afficher l'artiste et le titre**, **Artiste et titre hérités du sonore** | Le réglage « Artiste et titre » de chaque banque choisie. |
+
+Quand **Activer maintenant** porte à la fois sur des sonores dont la diffusion ne commence qu'à une date ultérieure et sur d'autres, une question remplace la confirmation :
+
+- **Activer dès maintenant** : leur diffusion commence aussitôt, comme celle des autres ;
+- **Laisser en attente** : ils gardent leur date de début, `programmé` jusque-là, et les autres deviennent `actif` ;
+- **Annuler l'activation** : aucun sonore ne change.
+
+Si tous les sonores choisis commencent plus tard, la confirmation habituelle suffit : **Activer maintenant** les active tous.
+
+Une activation faite par erreur s'annule, même enregistrée dans la fiche d'une banque. Dans la liste des sonores, le clic droit sur l'un des sonores ainsi activés, ou laissés en attente, propose **Annuler l'activation** : il retrouve l'état et la date de début qu'il avait. S'il a été activé avec d'autres, une question propose d'annuler toute l'activation, ou seulement la sienne.
+
+C'est possible tant que le sonore est `actif` ou `programmé`. Changer son état ou sa période de diffusion dans sa fiche y met fin.
 
 ## Dupliquer un élément
 

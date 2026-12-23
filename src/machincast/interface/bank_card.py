@@ -60,7 +60,8 @@ Les fenêtres de dialogue sont celles de machincast.interface.dialogs.
 """
 
 import os
-from collections.abc import Iterator
+from collections import defaultdict
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from datetime import timedelta
 from pathlib import Path
@@ -106,6 +107,7 @@ from machincast.interface.lists import (
 	without_accents,
 )
 from machincast.interface.queries import banks
+from machincast.interface.queries import groups as group_queries
 from machincast.interface.ui.bank_card import Ui_BankCard
 from machincast.shared.crossfade_peak import FORBID, FORCE, RULES
 
@@ -165,8 +167,6 @@ ORDER = Qt.ItemDataRole.UserRole + 5
 (https://github.com/dascritch/machincast/issues/393)."""
 DURATION_COLUMN = 1
 STATE_COLUMN = 2
-CHOSEN_STATES = (("active", _("Enable")), ("disabled", _("Disable")))
-"""Les états qui se choisissent au clic droit sur les sonores, et leur entrée de menu."""
 LINE = Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsDragEnabled
 """Une ligne de sonore se glisse, mais rien ne se dépose dedans : la liste reste à plat."""
 FILTERED_SOUNDS = _("Sounds: {shown} shown out of {total}")
@@ -191,6 +191,11 @@ class SoundLine(QTreeWidgetItem):
 		if column == DURATION_COLUMN:
 			return _seconds(self) < _seconds(other)
 		return without_accents(self.text(column)) < without_accents(other.text(column))
+
+
+def _saved_sounds(lines: list[QTreeWidgetItem]) -> list[int]:
+	"""Les sonores de ces lignes déjà en base ; un fichier déposé n'y est pas avant l'enregistrement."""
+	return [int(line.data(0, SOUND)) for line in lines if line.data(0, SOUND) is not None]
 
 
 def _key(sound: tuple[object, ...]) -> object:
@@ -528,12 +533,16 @@ class BankCard(Card):
 		return identifier
 
 	def _write_states(self) -> None:
-		"""Les états choisis au clic droit ; un sonore passé en aperçu entre-temps y reste."""
+		"""Les états choisis au clic droit ; un sonore passé en aperçu entre-temps y reste. La diffusion d'un sonore
+		activé commence à l'enregistrement, même si elle devait commencer plus tard."""
+		sounds = defaultdict(list)
 		for line in self._lines():
-			chosen = line.data(0, CHOSEN_STATE)
-			sound = line.data(0, SOUND)
-			if (chosen is not None) and (sound is not None):
-				banks.set_sound_state(self.connection, int(sound), chosen)
+			sounds[line.data(0, CHOSEN_STATE)].append(line.data(0, SOUND))
+		now = self.clock.now()
+		group_queries.start_later(self.connection, sounds["scheduled"], now)
+		group_queries.start_now(self.connection, sounds["active"], now)
+		group_queries.change_state(self.connection, "active", sounds["active"])
+		group_queries.change_state(self.connection, "disabled", sounds["disabled"])
 
 	def sound_menu(self, line: QTreeWidgetItem | None) -> QMenu:
 		"""Le menu du clic droit sur cette ligne : « Pré-écoute… » de son sonore, puis l'état des sonores choisis si
@@ -557,9 +566,8 @@ class BankCard(Card):
 		lines = self.ui.sounds.selectedItems()
 		if line not in lines:
 			lines = [line]
-		for state, text in CHOSEN_STATES:
-			entry = menu.addAction(text)
-			entry.triggered.connect(lambda _ticked=False, state=state: self._choose_state(lines, state))
+		menu.addAction(_("Enable now")).triggered.connect(lambda: self._enable(lines))
+		menu.addAction(_("Disable")).triggered.connect(lambda: self._choose_state(lines, "disabled"))
 		# La ligne cliquée seule, si son sonore est en base : un fichier déposé ne l'est pas avant l'enregistrement
 		# (https://github.com/dascritch/machincast/issues/226).
 		sound = line.data(0, SOUND)
@@ -666,14 +674,27 @@ class BankCard(Card):
 				lines.append(self._line(sound))
 		return lines, aside, already
 
-	def _choose_state(self, lines: list[QTreeWidgetItem], state: str) -> None:
-		"""L'état choisi se montre aussitôt ; un sonore en aperçu, ou pas encore en base, garde le sien."""
+	def _enable(self, lines: list[QTreeWidgetItem]) -> None:
+		"""« Activer maintenant », comme dans la liste des sonores (https://github.com/dascritch/machincast/issues/962) :
+		un sonore laissé en attente de sa date de début se montre programmé."""
+		with self.connection.transaction():
+			later = group_queries.later_among(self.connection, _saved_sounds(lines), self.clock.now())
+		waiting = dialogs.left_waiting(self, later)
+		if waiting is None:
+			return
+		self._choose_state(lines, "active", waiting)
+
+	def _choose_state(self, lines: list[QTreeWidgetItem], state: str, waiting: Sequence[int] = ()) -> None:
+		"""L'état choisi se montre aussitôt, ou « programmé » pour les sonores en attente de leur date de début ; un sonore
+		en aperçu, ou pas encore en base, garde le sien."""
+		scheduled = dict.fromkeys(waiting, "scheduled")
 
 		def choose_line(line: QTreeWidgetItem) -> None:
 			if line.data(0, STATE) == "preview":
 				return
-			line.setData(0, CHOSEN_STATE, state)
-			line.setText(STATE_COLUMN, STATES[state])
+			chosen = scheduled.get(line.data(0, SOUND), state)
+			line.setData(0, CHOSEN_STATE, chosen)
+			line.setText(STATE_COLUMN, STATES[chosen])
 
 		for line in lines:
 			choose_line(line)
@@ -856,14 +877,7 @@ class BankCard(Card):
 
 	def _sounds(self) -> list[int]:
 		"""Les sonores de la fiche déjà en base."""
-		identifiers = []
-		for line in self._lines():
-			identifiers.append(line.data(0, SOUND))
-		sounds = []
-		for identifier in identifiers:
-			if identifier is not None:
-				sounds.append(int(identifier))
-		return sounds
+		return _saved_sounds(self._lines())
 
 	def _directories(self) -> list[str]:
 		list_ = self.ui.directories

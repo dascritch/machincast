@@ -169,13 +169,16 @@ def sounds_to_check(
 	).fetchall()
 
 
-def locked_sound(connection: Connection, sound: object, location: str) -> TupleRow | None:
+def locked_sound(connection: Connection, sound: object, location: str, instant: datetime) -> TupleRow | None:
 	"""Relit, verrouillé jusqu'à la fin de la transaction, ce que le verdict d'un examen change dans la ligne du
-	sonore ; None s'il a été supprimé ou son fichier déplacé."""
+	sonore ; None s'il a été supprimé ou son fichier déplacé. Après son état, celui que lui donne un fichier sain à cet
+	instant : programmé avant sa date de début de diffusion, actif ensuite
+	(https://github.com/dascritch/machincast/issues/962)."""
 	return connection.execute(
-		"SELECT state::text, edited_fields, artist, title, music_metadata, detected_start, detected_end"
+		"SELECT state::text, CASE WHEN broadcast_start > %s THEN 'scheduled' ELSE 'active' END,"
+		" edited_fields, artist, title, music_metadata, detected_start, detected_end"
 		" FROM sounds WHERE id = %s AND type = 'file' AND deleted_at IS NULL AND location = %s FOR UPDATE",
-		(sound, location),
+		(instant, sound, location),
 	).fetchone()
 
 

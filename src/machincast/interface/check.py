@@ -21,6 +21,7 @@ import psycopg
 from psycopg.rows import TupleRow
 from PySide6.QtCore import QObject, Signal
 
+from machincast.clock import Clock
 from machincast.database import Role, open_connection
 from machincast.i18n import _
 from machincast.indexer.check import check_sounds, threshold_text
@@ -128,10 +129,11 @@ class FullCheck(QObject):
 	"""Le sonore vérifié, et ce que la vérification en dit. Émis dans le fil de l'interface."""
 	_finished = Signal(int, str)
 
-	def __init__(self, connection: psycopg.Connection[TupleRow], parent: QObject | None = None) -> None:
+	def __init__(self, connection: psycopg.Connection[TupleRow], clock: Clock, parent: QObject | None = None) -> None:
 		super().__init__(parent)
 		self.socket = Path(str(connection.info.host))
 		self.database = connection.info.dbname
+		self.clock = clock
 		self._feeds: list[threading.Thread] = []
 		self._remaining_list = 0
 		"""Vérifications lancées dont la fin n'est pas encore annoncée ; tenu dans le fil de l'interface."""
@@ -177,6 +179,7 @@ class FullCheck(QObject):
 					identifiers=[sound],
 					silence_threshold=silence_threshold,
 					force=force,
+					clock=self.clock,
 				)
 				states = sound_states(connection, [sound])
 		except (UnavailableDecoder, psycopg.Error) as error:

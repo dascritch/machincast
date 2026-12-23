@@ -13,7 +13,7 @@ import dataclasses
 import re
 import shutil
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
@@ -58,6 +58,7 @@ from machincast.configuration import (
 	load,
 )
 from machincast.database import Role, open_connection
+from machincast.i18n import date_and_hour
 from machincast.interface import dialogs, indexer, version
 from machincast.interface.card import DELETE, REPORTED, Card
 from machincast.interface.dialogs import Closing, Removal
@@ -130,6 +131,13 @@ class Context:
 	action: bool = True
 	"""Réponse à la confirmation d'une action sur une sélection : True pour la faire
 	(https://github.com/dascritch/machincast/issues/114)."""
+	enabling: str = "Activer dès maintenant"
+	"""Réponse à la question sur les dates de début des sonores à activer
+	(https://github.com/dascritch/machincast/issues/962)."""
+	undoing: str = "Annuler toute l'activation"
+	"""Réponse à la question sur l'annulation d'une activation."""
+	meanwhile: Callable[[], None] = lambda: None
+	"""Ce qui arrive pendant que cette question attend sa réponse."""
 	feed_plugin: bool = True
 	"""Le plugin virtuel « feed » est activé (https://github.com/dascritch/machincast/issues/374) : la plupart des
 	scénarios du cœur ouvrent l'onglet Feeds ; ceux du plugin, dans plugins/feed/tests, le désactivent."""
@@ -295,6 +303,9 @@ def interface(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Conte
 	QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
+START_QUESTION = "dates de début"
+"""La question sur les sonores dont la diffusion ne commence que plus tard
+(https://github.com/dascritch/machincast/issues/962)."""
 CHANGE_QUESTIONS = {"fermer la fiche": "fermeture", "rafraîchir la fiche": "rafraîchissement"}
 """La question sur les modifications d'une fiche, selon ce qui l'a posée."""
 
@@ -330,6 +341,17 @@ def _replace_confirmations(interface: Context) -> None:
 		interface.action_buttons.append(button)
 		return interface.action
 
+	def enabling(_parent: QWidget, later: list[int]) -> list[int] | None:
+		interface.questions.append(START_QUESTION)
+		return {"Activer dès maintenant": [], "Laisser en attente": later}.get(interface.enabling)
+
+	def undoing(_parent: QWidget, sound: int, name: str, instant: datetime, together: list[int]) -> list[int]:
+		interface.questions.append(f"annulation : {name}, {len(together)}, {date_and_hour(instant.astimezone())}")
+		interface.meanwhile()
+		return {"Annuler toute l'activation": together, "Seulement ce sonore": [sound]}.get(interface.undoing, [])
+
+	monkeypatch.setattr(dialogs, "ask_enabling", enabling)
+	monkeypatch.setattr(dialogs, "ask_undoing", undoing)
 	monkeypatch.setattr(dialogs, "confirm_closing", closing)
 	monkeypatch.setattr(dialogs, "confirm_removal", removal)
 	monkeypatch.setattr(dialogs, "confirm_deletion", deletion)

@@ -33,7 +33,7 @@ Fonctionnalité: Sélection multiple dans les listes des sonores et des banques
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre l'onglet « Sonores »
 		Et je sélectionne les lignes « Café à minuit », « Gaufre royale » de la liste
-		Alors le clic droit sur la sélection propose « Pré-écoute… », « Activer », « Désactiver », « ➕ Ajouter à des banques… », « ➖ Retirer de banques… », « Demander un audit complet »
+		Alors le clic droit sur la sélection propose « Pré-écoute… », « Activer maintenant », « Désactiver », « ➕ Ajouter à des banques… », « ➖ Retirer de banques… », « Demander un audit complet »
 
 	Scénario: Désactiver plusieurs sonores, après confirmation
 		Quand la fenêtre de l'interface s'ouvre
@@ -51,18 +51,238 @@ Fonctionnalité: Sélection multiple dans les listes des sonores et des banques
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre l'onglet « Sonores »
 		Et je sélectionne les lignes « Café à minuit », « Gaufre royale » de la liste
-		Et je choisis « Activer » au clic droit sur la sélection
-		Alors les sonores « Café à minuit », « Gaufre royale » sont à l'état « active » en base
+		Et je choisis « Activer maintenant » au clic droit sur la sélection
+		Alors la dernière question, intitulée « Activer maintenant », a dit « Activer maintenant 2 sonores ? Un sonore en aperçu reste en aperçu ; un sonore programmé commence aussitôt sa diffusion. »
+		Et les sonores « Café à minuit », « Gaufre royale » sont à l'état « active » en base
 		Et la barre d'état annonce « 1 sonore activé. »
 
-	Scénario: Une confirmation refusée ne change rien
+	Scénario: Activer maintenant des sonores programmés commence aussitôt leur diffusion
+		https://github.com/dascritch/machincast/issues/962 : un sonore en aperçu ne s'active pas, il n'y a donc rien à demander.
+
+		Étant donné le sonore « Gaufre royale » est programmé au « 2026-11-02 08:00 »
+		Et le sonore « Jingle » est programmé au « 2026-10-21 09:01 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je sélectionne les lignes « Gaufre royale », « Jingle », « Nouveauté » de la liste
+		Et je choisis « Activer maintenant » au clic droit sur la sélection
+		Alors la question sur les dates de début n'a pas été posée
+		Et les sonores « Gaufre royale », « Jingle » sont à l'état « active » en base
+		Et la diffusion des sonores « Gaufre royale », « Jingle » commence au « 2026-10-21 09:00 » en base
+		Et le sonore « Nouveauté » est à l'état « preview » en base
+		Et la barre d'état annonce « 2 sonores activés. »
+
+	Plan du scénario: Des sonores programmés au milieu d'autres : une seule question, les activer dès maintenant ou à leur date
+		https://github.com/dascritch/machincast/issues/962
+
+		Étant donné le sonore « Jingle » est programmé au « 2026-11-02 08:00 »
+		Et je réponds « <reponse> » à la question sur les dates de début
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je sélectionne les lignes « Gaufre royale », « Jingle » de la liste
+		Et je choisis « Activer maintenant » au clic droit sur la sélection
+		Alors la question sur les dates de début a été la seule posée
+		Et le sonore « Gaufre royale » est à l'état « active » en base
+		Et le sonore « Jingle » est à l'état « <etat> » en base
+		Et la diffusion des sonores « Jingle » commence au « <debut> » en base
+		Et la barre d'état annonce « <annonce> »
+
+		Exemples:
+			| reponse                | etat      | debut            | annonce            |
+			| Activer dès maintenant | active    | 2026-10-21 09:00 | 2 sonores activés. |
+			| Laisser en attente     | scheduled | 2026-11-02 08:00 | 1 sonore activé.   |
+
+	Scénario: Annuler l'activation à la question sur les dates de début ne change rien
+		Étant donné le sonore « Jingle » est programmé au « 2026-11-02 08:00 »
+		Et je réponds « Annuler l'activation » à la question sur les dates de début
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je sélectionne les lignes « Gaufre royale », « Jingle » de la liste
+		Et je choisis « Activer maintenant » au clic droit sur la sélection
+		Alors la question sur les dates de début a été la seule posée
+		Et le sonore « Gaufre royale » est à l'état « disabled » en base
+		Et le sonore « Jingle » est à l'état « scheduled » en base
+		Et la diffusion des sonores « Jingle » commence au « 2026-11-02 08:00 » en base
+		Et la barre d'état n'a rien annoncé
+
+	Scénario: Un sonore désactivé, laissé en attente de sa date de début, devient programmé
+		Étant donné le sonore « Gaufre royale » n'est diffusable qu'à partir du « 2026-11-02 08:00 »
+		Et je réponds « Laisser en attente » à la question sur les dates de début
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je sélectionne les lignes « Café à minuit », « Gaufre royale » de la liste
+		Et je choisis « Activer maintenant » au clic droit sur la sélection
+		Alors la question sur les dates de début a été la seule posée
+		Et le sonore « Café à minuit » est à l'état « active » en base
+		Et le sonore « Gaufre royale » est à l'état « scheduled » en base
+		Et la diffusion des sonores « Gaufre royale » commence au « 2026-11-02 08:00 » en base
+
+	Plan du scénario: Un sonore dont la date de début est venue la garde, et ne fait pas poser la question
+		Étant donné le sonore « Gaufre royale » n'est diffusable qu'à partir du « <debut> »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je sélectionne les lignes « Café à minuit », « Gaufre royale » de la liste
+		Et je choisis « Activer maintenant » au clic droit sur la sélection
+		Alors la question sur les dates de début n'a pas été posée
+		Et le sonore « Gaufre royale » est à l'état « active » en base
+		Et la diffusion des sonores « Gaufre royale » commence au « <debut> » en base
+
+		Exemples:
+			| debut            |
+			| 2026-10-01 00:00 |
+			| 2026-10-21 09:00 |
+
+	Plan du scénario: Une confirmation refusée ne change rien
 		Étant donné les confirmations d'action refusées
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre l'onglet « Sonores »
-		Et je sélectionne les lignes « Café à minuit », « Jingle » de la liste
-		Et je choisis « Désactiver » au clic droit sur la sélection
-		Alors les sonores « Café à minuit », « Jingle » sont à l'état « active » en base
+		Et je sélectionne les lignes « Café à minuit », « Gaufre royale » de la liste
+		Et je choisis « <action> » au clic droit sur la sélection
+		Alors le sonore « Café à minuit » est à l'état « active » en base
+		Et le sonore « Gaufre royale » est à l'état « disabled » en base
 		Et la barre d'état n'a rien annoncé
+
+		Exemples:
+			| action             |
+			| Activer maintenant |
+			| Désactiver         |
+
+	# ─── Annuler une activation (https://github.com/dascritch/machincast/issues/962) ───
+
+	Plan du scénario: Un sonore activé avec d'autres : annuler toute l'activation, ou seulement la sienne
+		« Café à minuit », déjà actif, ne fait pas partie de l'activation.
+
+		Étant donné le sonore « Jingle » est programmé au « 2026-11-02 08:00 »
+		Et je réponds « <reponse> » à la question sur l'annulation
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je sélectionne les lignes « Café à minuit », « Gaufre royale », « Jingle » de la liste
+		Et je choisis « Activer maintenant » au clic droit sur la sélection
+		Et je choisis « Annuler l'activation » au clic droit sur la ligne « Jingle »
+		Alors la question sur l'annulation a nommé « Jingle », 2 sonores et le « 21/10/2026 à 09:00 »
+		Et le sonore « Gaufre royale » est à l'état « <royale> » en base
+		Et le sonore « Jingle » est à l'état « <jingle> » en base
+		Et la diffusion des sonores « Jingle » commence au « <debut> » en base
+		Et le sonore « Café à minuit » est à l'état « active » en base
+		Et la barre d'état annonce « <annonce> »
+
+		Exemples:
+			| reponse                    | royale   | jingle    | debut            | annonce                 |
+			| Annuler toute l'activation | disabled | scheduled | 2026-11-02 08:00 | 2 activations annulées. |
+			| Seulement ce sonore        | active   | scheduled | 2026-11-02 08:00 | 1 activation annulée.   |
+			| Garder l'activation        | active   | active    | 2026-10-21 09:00 | 2 sonores activés.      |
+
+	Plan du scénario: Un sonore laissé en attente fait partie de l'activation qui s'annule
+		« Gaufre royale », désactivé, devient programmé ; « Jingle », déjà programmé, ne change pas, et n'en fait pas partie.
+
+		Étant donné le sonore « Gaufre royale » n'est diffusable qu'à partir du « 2026-11-02 08:00 »
+		Et le sonore « Jingle » est programmé au « 2026-11-02 08:00 »
+		Et le sonore « Café à minuit » est expiré
+		Et je réponds « Laisser en attente » à la question sur les dates de début
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je sélectionne les lignes « Café à minuit », « Gaufre royale », « Jingle » de la liste
+		Et je choisis « Activer maintenant » au clic droit sur la sélection
+		Alors le sonore « Gaufre royale » est à l'état « scheduled » en base
+		Et le clic droit sur la ligne « Jingle » ne propose pas « Annuler l'activation »
+		Quand je choisis « Annuler l'activation » au clic droit sur la ligne « <ligne> »
+		Alors la question sur l'annulation a nommé « <ligne> », 2 sonores et le « 21/10/2026 à 09:00 »
+		Et le sonore « Café à minuit » est à l'état « expired » en base
+		Et le sonore « Gaufre royale » est à l'état « disabled » en base
+		Et la diffusion des sonores « Gaufre royale », « Jingle » commence au « 2026-11-02 08:00 » en base
+		Et le sonore « Jingle » est à l'état « scheduled » en base
+		Et la barre d'état annonce « 2 activations annulées. »
+
+		Exemples:
+			| ligne         |
+			| Café à minuit |
+			| Gaufre royale |
+
+	Scénario: Un sonore activé seul retrouve son état et sa date de début, après confirmation
+		Étant donné le sonore « Jingle » est programmé au « 2026-11-02 08:00 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je choisis « Activer maintenant » au clic droit sur la ligne « Jingle »
+		Et je choisis « Annuler l'activation » au clic droit sur la ligne « Jingle »
+		Alors la question sur l'annulation a nommé « Jingle », 1 sonore et le « 21/10/2026 à 09:00 »
+		Et le sonore « Jingle » est à l'état « scheduled » en base
+		Et la diffusion des sonores « Jingle » commence au « 2026-11-02 08:00 » en base
+		Et la barre d'état annonce « 1 activation annulée. »
+		Et le clic droit sur la ligne « Jingle » ne propose pas « Annuler l'activation »
+		Et le sonore « Jingle » ne garde rien de cette activation en base
+
+	Scénario: Un sonore qui expire pendant la question sur l'annulation garde son nouvel état
+		Étant donné le sonore « Jingle » est programmé au « 2026-11-02 08:00 »
+		Et le sonore « Gaufre royale » expire pendant la question sur l'annulation
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je sélectionne les lignes « Gaufre royale », « Jingle » de la liste
+		Et je choisis « Activer maintenant » au clic droit sur la sélection
+		Et je choisis « Annuler l'activation » au clic droit sur la ligne « Jingle »
+		Alors la question sur l'annulation a nommé « Jingle », 2 sonores et le « 21/10/2026 à 09:00 »
+		Et le sonore « Gaufre royale » est à l'état « expired » en base
+		Et le sonore « Jingle » est à l'état « scheduled » en base
+		Et la barre d'état annonce « 1 activation annulée. »
+
+	Scénario: Une annulation refusée garde l'activation
+		Étant donné le sonore « Jingle » est programmé au « 2026-11-02 08:00 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je choisis « Activer maintenant » au clic droit sur la ligne « Jingle »
+		Étant donné je réponds « Garder l'activation » à la question sur l'annulation
+		Quand je choisis « Annuler l'activation » au clic droit sur la ligne « Jingle »
+		Alors le sonore « Jingle » est à l'état « active » en base
+		Et le clic droit sur la ligne « Jingle » propose « Annuler l'activation »
+
+	Scénario: Deux activations ne s'annulent pas l'une avec l'autre
+		Étant donné le sonore « Jingle » est programmé au « 2026-11-02 08:00 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je choisis « Activer maintenant » au clic droit sur la ligne « Gaufre royale »
+		Et l'horloge de l'interface avance de 5 minutes
+		Et je choisis « Activer maintenant » au clic droit sur la ligne « Jingle »
+		Et je choisis « Annuler l'activation » au clic droit sur la ligne « Gaufre royale »
+		Alors la question sur l'annulation a nommé « Gaufre royale », 1 sonore et le « 21/10/2026 à 09:00 »
+		Et le sonore « Gaufre royale » est à l'état « disabled » en base
+		Et les sonores « Gaufre royale » n'ont pas de date de début en base
+		Et le sonore « Jingle » est à l'état « active » en base
+
+	Scénario: Une activation ne s'annule que pour les sonores activés ainsi, et toujours actifs
+		Étant donné le sonore « Jingle » est programmé au « 2026-11-02 08:00 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Alors le clic droit sur la ligne « Café à minuit » ne propose pas « Annuler l'activation »
+		Quand je sélectionne les lignes « Gaufre royale », « Jingle » de la liste
+		Et je choisis « Activer maintenant » au clic droit sur la sélection
+		Alors le clic droit sur la ligne « Gaufre royale » propose « Annuler l'activation »
+		Quand je choisis « Désactiver » au clic droit sur la ligne « Gaufre royale »
+		Alors le clic droit sur la ligne « Gaufre royale » ne propose pas « Annuler l'activation »
+		Quand je choisis « Annuler l'activation » au clic droit sur la ligne « Jingle »
+		Alors la question sur l'annulation a nommé « Jingle », 1 sonore et le « 21/10/2026 à 09:00 »
+
+	Scénario: Un sonore laissé en attente dans la fiche d'une banque retrouve aussi son état
+		Étant donné le sonore « Gaufre royale » n'est diffusable qu'à partir du « 2026-11-02 08:00 »
+		Et je réponds « Laisser en attente » à la question sur les dates de début
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Titres »
+		Et je sélectionne les sonores « Les Gaufres – Café à minuit », « Les Gaufres – Gaufre royale » de la fiche
+		Et je choisis « Activer maintenant » au clic droit sur les sonores choisis de la fiche
+		Et j'enregistre la fiche
+		Alors le sonore « Gaufre royale » est à l'état « scheduled » en base
+		Quand j'ouvre l'onglet « Sonores »
+		Et je choisis « Annuler l'activation » au clic droit sur la ligne « Gaufre royale »
+		Alors le sonore « Gaufre royale » est à l'état « disabled » en base
+
+	Scénario: Une activation enregistrée dans la fiche d'une banque s'annule depuis la liste des sonores
+		Étant donné le sonore « Gaufre royale » n'est diffusable qu'à partir du « 2026-11-02 08:00 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Titres »
+		Et je choisis « Activer maintenant » au clic droit sur le sonore « Les Gaufres – Gaufre royale » de la fiche
+		Et j'enregistre la fiche
+		Alors le sonore « Gaufre royale » est à l'état « active » en base
+		Quand j'ouvre l'onglet « Sonores »
+		Et je choisis « Annuler l'activation » au clic droit sur la ligne « Gaufre royale »
+		Alors le sonore « Gaufre royale » est à l'état « disabled » en base
+		Et la diffusion des sonores « Gaufre royale » commence au « 2026-11-02 08:00 » en base
 
 	Scénario: Le clic droit hors de la sélection agit sur la seule ligne cliquée
 		Quand la fenêtre de l'interface s'ouvre
@@ -194,11 +414,70 @@ Fonctionnalité: Sélection multiple dans les listes des sonores et des banques
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche de la banque « Titres »
 		Et je sélectionne les sonores « Les Gaufres – Café à minuit », « Les Gaufres – Gaufre royale » de la fiche
-		Et je choisis « Activer » au clic droit sur les sonores choisis de la fiche
+		Et je choisis « Activer maintenant » au clic droit sur les sonores choisis de la fiche
 		Alors les sonores de la fiche sont, avec leur état, « Les Gaufres – Café à minuit » actif, « Les Gaufres – Gaufre royale » actif
 		Quand j'annule les modifications de la fiche
 		Alors les sonores de la fiche sont, avec leur état, « Les Gaufres – Café à minuit » actif, « Les Gaufres – Gaufre royale » désactivé
 		Et le sonore « Gaufre royale » est à l'état « disabled » en base
+
+	Plan du scénario: Dans la fiche d'une banque, la même question se pose, et sa réponse s'écrit à l'enregistrement
+		https://github.com/dascritch/machincast/issues/962
+
+		Étant donné le sonore « Gaufre royale » n'est diffusable qu'à partir du « 2026-11-02 08:00 »
+		Et je réponds « <reponse> » à la question sur les dates de début
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Titres »
+		Et je sélectionne les sonores « Les Gaufres – Café à minuit », « Les Gaufres – Gaufre royale » de la fiche
+		Et je choisis « Activer maintenant » au clic droit sur les sonores choisis de la fiche
+		Alors la question sur les dates de début a été la seule posée
+		Et les sonores de la fiche sont, avec leur état, « Les Gaufres – Café à minuit » actif, « Les Gaufres – Gaufre royale » <montre>
+		Et le sonore « Gaufre royale » est à l'état « disabled » en base
+		Quand j'enregistre la fiche
+		Alors le sonore « Gaufre royale » est à l'état « <etat> » en base
+		Et la diffusion des sonores « Gaufre royale » commence au « <debut> » en base
+		Et le sonore « Café à minuit » est à l'état « active » en base
+
+		Exemples:
+			| reponse                | montre    | etat      | debut            |
+			| Activer dès maintenant | actif     | active    | 2026-10-21 09:00 |
+			| Laisser en attente     | programmé | scheduled | 2026-11-02 08:00 |
+
+	Plan du scénario: Dans la fiche d'une banque, un sonore en attente dont la date est venue, ou retirée, avant l'enregistrement est actif
+		Étant donné le sonore « Gaufre royale » n'est diffusable qu'à partir du « 2026-10-21 09:03 »
+		Et je réponds « Laisser en attente » à la question sur les dates de début
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Titres »
+		Et je sélectionne les sonores « Les Gaufres – Café à minuit », « Les Gaufres – Gaufre royale » de la fiche
+		Et je choisis « Activer maintenant » au clic droit sur les sonores choisis de la fiche
+		Et <changement>
+		Et j'enregistre la fiche
+		Alors le sonore « Gaufre royale » est à l'état « <etat> » en base
+
+		Exemples:
+			| changement                                                       | etat      |
+			| l'horloge de l'interface avance de 2 minutes                     | scheduled |
+			| l'horloge de l'interface avance de 5 minutes                     | active    |
+			| la date de début du sonore « Gaufre royale » est retirée en base | active    |
+
+	Scénario: Dans la fiche d'une banque, annuler l'activation ne change rien
+		Étant donné le sonore « Café à minuit » est programmé au « 2026-11-02 08:00 »
+		Et je réponds « Annuler l'activation » à la question sur les dates de début
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Titres »
+		Et je sélectionne les sonores « Les Gaufres – Café à minuit », « Les Gaufres – Gaufre royale » de la fiche
+		Et je choisis « Activer maintenant » au clic droit sur les sonores choisis de la fiche
+		Alors les sonores de la fiche sont, avec leur état, « Les Gaufres – Café à minuit » programmé, « Les Gaufres – Gaufre royale » désactivé
+		Et les boutons « Enregistrer » et « Annuler » de la fiche sont inactifs
+
+	Scénario: Dans la fiche d'une banque, un sonore programmé choisi seul s'active sans question
+		Étant donné le sonore « Café à minuit » est programmé au « 2026-11-02 08:00 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Titres »
+		Et je choisis « Activer maintenant » au clic droit sur le sonore « Les Gaufres – Café à minuit » de la fiche
+		Et j'enregistre la fiche
+		Alors aucune question n'a été posée
+		Et le sonore « Café à minuit » est à l'état « active » en base
+		Et la diffusion des sonores « Café à minuit » commence au « 2026-10-21 09:00 » en base
 
 	Scénario: Un sonore repassé en aperçu entre-temps y reste, malgré l'état choisi dans la fiche
 		Quand la fenêtre de l'interface s'ouvre

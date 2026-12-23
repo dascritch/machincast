@@ -148,6 +148,7 @@ Le **log** note les opérations du binaire lecture, avec leur heure, leur niveau
 | `flux tombé` | incident | Le flux d'un stream ne répond pas, s'est arrêté avant la fin de son événement, ou ne donne plus de son depuis 10 secondes, sa connexion ouverte ([#278](https://github.com/dascritch/machincast/issues/278)) ; le message donne l'adresse et l'erreur, ou « plus de son depuis 10 secondes, sans erreur du lecteur ». Voir [TROUBLESHOOTING.md](../../../TROUBLESHOOTING.fr.md#un-stream-tombe-mais-lantenne-reste-sur-un-blanc). |
 | `adresse de flux sans son` | alerte | Une adresse d'un feed ne donne aucun son : l'adresse de secours suivante est essayée ([#805](https://github.com/dascritch/machincast/issues/805)) ; le message donne les deux. |
 | `reprise du flux` | incident | Le flux d'un stream tombé, ou en blanc, est revenu, et le stream reprend l'antenne ; le message donne l'adresse et la durée de la panne. |
+| `sonore activé` | info | La date de début de diffusion d'un sonore `programmé` est venue : il devient `actif` ([#962](https://github.com/dascritch/machincast/issues/962)) ; le message donne cette date. |
 | `sonore expiré` | info | Un sonore a atteint son maximum de lectures ou la fin de sa période de diffusion ; le message donne la cause. |
 | `socket d'état indisponible` | alerte | La socket d'état ne peut pas être créée ; la diffusion continue sans elle. |
 | `sortie inaccessible` | alerte | Une sortie (CSV, .pls ou page HTML) ne peut pas être écrite ; le message donne le chemin et l'erreur. |

@@ -139,6 +139,7 @@ Fonctionnalité: Choix d'un sonore dans une banque
 			| mode        | condition                                         |
 			| séquentielle | est à l'état « preview »                          |
 			| séquentielle | est à l'état « expired »                          |
+			| aléatoire   | est à l'état « scheduled »                        |
 			| séquentielle | est à l'état « corrupt »                          |
 			| séquentielle | est à l'état « missing »                        |
 			| aléatoire   | est à l'état « disabled »                        |
@@ -146,6 +147,13 @@ Fonctionnalité: Choix d'un sonore dans une banque
 			| aléatoire   | n'est plus diffusable depuis le « 2026-10-15 12:00 » |
 			| séquentielle | a atteint son maximum de 2 lectures              |
 			| aléatoire   | a atteint son maximum de 2 lectures               |
+
+	Scénario: Un sonore programmé dont la date de début est venue est jouable, avant même de passer à l'état actif
+		Étant donné une banque séquentielle « Jingles » contenant « a », « b »
+		Et le sonore « a » est à l'état « scheduled »
+		Et le sonore « a » est diffusable du « 2026-10-01 00:00 » au « 2026-12-31 00:00 »
+		Quand je joue 2 sonores de la banque « Jingles »
+		Alors les sonores joués sont « a », « b »
 
 	Scénario: Un sonore sous son maximum de lectures reste jouable
 		Étant donné une banque séquentielle « Jingles » contenant « a », « b »

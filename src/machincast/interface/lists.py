@@ -65,6 +65,7 @@ SORT = IDENTIFIER + 2
 (Ligne.tris)."""
 STATES = {
 	"preview": _("preview"),
+	"scheduled": _("scheduled"),
 	"active": _("active"),
 	"disabled": _("disabled"),
 	"expired": _("expired"),

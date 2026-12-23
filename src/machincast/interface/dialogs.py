@@ -8,7 +8,7 @@ https://github.com/dascritch/machincast/issues/983) : « Annuler la suppression 
 """
 
 import dataclasses
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import date, datetime
 from enum import StrEnum
 from pathlib import Path
@@ -19,6 +19,7 @@ from psycopg.rows import TupleRow
 from PySide6.QtCore import QDate, QDateTime, Qt, QTime, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
+	QAbstractButton,
 	QCalendarWidget,
 	QDateTimeEdit,
 	QDialog,
@@ -32,7 +33,7 @@ from PySide6.QtWidgets import (
 )
 
 from machincast.configuration import ICON_EXTENSIONS, AudioOutput
-from machincast.i18n import _, short_date
+from machincast.i18n import _, date_and_hour, ngettext, short_date
 from machincast.interface import intents
 from machincast.interface.choice import Choice
 from machincast.interface.intents import label
@@ -62,6 +63,9 @@ class Removal(StrEnum):
 
 CHOOSE_LOCATION = _("Choose the location…")
 """Le bouton de la confirmation de la maintenance qui ouvre le sélecteur de répertoires."""
+UNDO_ENABLING = _("Undo the enabling")
+"""L'entrée du clic droit et le titre de sa question, pour un sonore qu'« Activer maintenant » a changé
+(https://github.com/dascritch/machincast/issues/962)."""
 
 
 def confirm_closing(parent: QWidget, title: str, before: str = _("close the card")) -> Closing:
@@ -262,6 +266,73 @@ def confirm_action(
 	question.setDefaultButton(make)
 	question.exec()
 	return question.clickedButton() is make
+
+
+def ask_enabling(parent: QWidget, later: list[int]) -> list[int] | None:
+	"""Ces sonores à activer ne commencent leur diffusion que plus tard
+	(https://github.com/dascritch/machincast/issues/962) : dès maintenant, ou à leur date ? Rend ceux qui l'attendront ;
+	None si l'activation est abandonnée. Entrée les laisse en attente, pour n'avancer aucune diffusion par mégarde ;
+	Échap n'active aucun sonore."""
+	question = QMessageBox(parent)
+	question.setIcon(QMessageBox.Icon.Question)
+	question.setWindowTitle(_("Enable now"))
+	question.setText(_("Some sounds only start their broadcast at a later date."))
+	question.setInformativeText(_("Enable them right now, or leave them waiting for their broadcast start date?"))
+	now = question.addButton(_("Enable right now"), QMessageBox.ButtonRole.AcceptRole)
+	wait = question.addButton(_("Leave waiting"), QMessageBox.ButtonRole.AcceptRole)
+	question.addButton(_("Cancel the enabling"), QMessageBox.ButtonRole.RejectRole)
+	question.setDefaultButton(wait)
+	question.exec()
+	waiting: dict[QAbstractButton, list[int]] = {now: [], wait: later}
+	return waiting.get(question.clickedButton())
+
+
+def left_waiting(parent: QWidget, later: list[int], confirm: Callable[[], bool] = lambda: True) -> list[int] | None:
+	"""Parmi des sonores à activer, ceux qui attendront leur date de début
+	(https://github.com/dascritch/machincast/issues/962) ; None si l'activation est abandonnée.
+
+	later, ceux qui ne commencent que plus tard au milieu d'autres (queries.groups.later_among), font seuls poser la
+	question ; sans eux, la confirmation ordinaire suffit."""
+	if later != []:
+		return ask_enabling(parent, later)
+	if confirm():
+		return []
+	return None
+
+
+def ask_undoing(parent: QWidget, sound: int, name: str, instant: datetime, together: list[int]) -> list[int]:
+	"""Annuler l'activation de ce sonore, à cet instant (https://github.com/dascritch/machincast/issues/962) ? together
+	donne tous les sonores activés alors, lui compris : s'il y en a d'autres, la question propose toute l'activation, ou
+	la sienne seule. Rend ceux dont l'activation s'annule, aucun si elle est gardée. Entrée l'annule toute, Échap la
+	garde."""
+	quantity = len(together)
+	question = QMessageBox(parent)
+	question.setIcon(QMessageBox.Icon.Question)
+	question.setWindowTitle(UNDO_ENABLING)
+	question.setText(
+		ngettext(
+			"Undo the enabling of “{name}”, on {date}?",
+			"“{name}” was enabled with others, {count} sounds in all, on {date}.",
+			quantity,
+		).format(name=name, count=quantity, date=date_and_hour(instant.astimezone()))
+	)
+	question.setInformativeText(
+		ngettext(
+			"It gets back the state and start date it had before.",
+			"Undo the whole enabling, or only that of this sound? A sound gets back the state and start date it had before.",
+			quantity,
+		)
+	)
+	whole = question.addButton(
+		ngettext("Undo its enabling", "Undo the whole enabling", quantity), QMessageBox.ButtonRole.AcceptRole
+	)
+	one = question.addButton(_("Only this sound"), QMessageBox.ButtonRole.AcceptRole)
+	question.addButton(_("Keep the enabling"), QMessageBox.ButtonRole.RejectRole)
+	one.setVisible(quantity > 1)
+	question.setDefaultButton(whole)
+	question.exec()
+	undone: dict[QAbstractButton, list[int]] = {whole: together, one: [sound]}
+	return undone.get(question.clickedButton(), [])
 
 
 def warn_not_started(parent: QWidget, text: str, journal: list[str]) -> None:

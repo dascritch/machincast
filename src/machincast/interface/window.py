@@ -47,8 +47,9 @@ barre d'état annonce l'un et l'autre.
 import contextlib
 import dataclasses
 import logging
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import datetime, time
+from functools import partial
 from pathlib import Path
 
 import psycopg
@@ -75,7 +76,7 @@ from machincast.configuration import (
 	Silences,
 	load,
 )
-from machincast.i18n import _
+from machincast.i18n import _, counted
 from machincast.interface import (
 	broadcast_status,
 	columns,
@@ -138,6 +139,7 @@ from machincast.interface.queries import api_users as api_queries
 from machincast.interface.queries import cards as cards_queries
 from machincast.interface.queries import events as event_queries
 from machincast.interface.queries import feeds as feed_queries
+from machincast.interface.queries import groups as group_queries
 from machincast.interface.remote_connections import RemoteConnections
 from machincast.interface.screen_saver import ScreenSaver
 from machincast.interface.search import SearchScreen
@@ -375,7 +377,7 @@ class MainWindow(QMainWindow):
 		self.home.ui.monitor.clicked.connect(self._switch_listening)
 		self.checker = Checker(connection, self)
 		self.checker.finished.connect(self._finished_check)
-		self.full_check = FullCheck(connection, self)
+		self.full_check = FullCheck(connection, clock, self)
 		"""L'audit complet d'un sonore, demandé depuis sa fiche (https://github.com/dascritch/machincast/issues/190)."""
 		self.full_check.finished.connect(self._full_finished_check)
 		if indexing_command is None:
@@ -426,12 +428,16 @@ class MainWindow(QMainWindow):
 			list_.requested_first.connect(self._create_first)
 			list_.requested_duplication.connect(self._duplicate)
 			list_.requested_preview.connect(self._preview)
-			if source.category == "feed":
+			item_menus: dict[str, Callable[[QMenu, int, str], None]] = {
 				# https://github.com/dascritch/machincast/issues/323
-				list_.item_menu = self.broadcast.feed_menu
-			if source.category == "event":
+				"feed": self.broadcast.feed_menu,
 				# https://github.com/dascritch/machincast/issues/670
-				list_.item_menu = self._next_broadcast_menu
+				"event": self._next_broadcast_menu,
+				# https://github.com/dascritch/machincast/issues/962
+				"sound": partial(self._offer_undoing, list_),
+			}
+			list_.item_menu = item_menus.get(source.category)
+			if source.category == "event":
 				list_.item_menu_column = NEXT_BROADCAST_POSITION
 			list_.requested_action.connect(lambda key, items, list_=list_: self._act(list_, key, items))
 			list_.requested_addition.connect(lambda list_=list_: self._add_files(list_, dialogs.choose_files(self)))
@@ -1270,33 +1276,81 @@ class MainWindow(QMainWindow):
 		card.deleteLater()
 
 	def _act(self, list_: List, key: str, items: list[int]) -> None:
-		"""Une action sur la sélection d'une liste (https://github.com/dascritch/machincast/issues/114) : le choix des
-		banques s'il en faut, la confirmation, puis l'action en une transaction ; la liste se relit et la barre d'état
-		annonce ce qui a changé. Un choix abandonné, ou une confirmation refusée, ne change rien."""
+		"""Une action sur la sélection d'une liste (https://github.com/dascritch/machincast/issues/114)."""
 		action = groups.action(list_.source.category, key)
-		banks: list[int] = []
+		make = {"activer": self._enable}.get(key, self._make)
+		self._announce(list_, action.title, partial(make, action, items))
+
+	def _announce(self, list_: List, title: str, make: Callable[[], str | None]) -> None:
+		"""Fait l'action de ce titre : la liste se relit et la barre d'état annonce ce qui a changé. Une action
+		abandonnée, qui rend None, ne change rien."""
 		try:
-			match action.choice:
-				case "toutes":
-					banks = dialogs.choose_banks(self, self.connection, ADDITION_TO_BANKS)
-				case "leurs":
-					with self.connection.transaction():
-						among = groups.sound_banks(self.connection, items)
-					banks = dialogs.choose_banks(self, self.connection, BANK_REMOVAL, among)
-			if (action.choice != "") and (banks == []):
-				return
-			with self.connection.transaction():
-				names = groups.bank_names(self.connection, banks)
-			if not dialogs.confirm_action(self, action.title, action.question(len(items), names), action.button):
-				return
-			with self.connection.transaction():
-				announces = action.run(self.connection, items, banks)
+			announces = make()
 		except psycopg.Error as error:
-			log.error(_("{title}: impossible: {error}").format(title=action.title, error=error))
-			self.ui.state_bar.showMessage(_("{title}: impossible: {error}").format(title=action.title, error=error))
+			log.error(_("{title}: impossible: {error}").format(title=title, error=error))
+			self.ui.state_bar.showMessage(_("{title}: impossible: {error}").format(title=title, error=error))
+			return
+		if announces is None:
 			return
 		self.ui.state_bar.showMessage(announces)
 		list_.refresh()
+
+	def _make(self, action: groups.Action, items: list[int]) -> str | None:
+		"""Le choix des banques s'il en faut, la confirmation, puis l'action en une transaction, et son annonce ; None si
+		le choix est abandonné, ou la confirmation refusée."""
+		banks: list[int] = []
+		match action.choice:
+			case "toutes":
+				banks = dialogs.choose_banks(self, self.connection, ADDITION_TO_BANKS)
+			case "leurs":
+				with self.connection.transaction():
+					among = groups.sound_banks(self.connection, items)
+				banks = dialogs.choose_banks(self, self.connection, BANK_REMOVAL, among)
+		if (action.choice != "") and (banks == []):
+			return None
+		with self.connection.transaction():
+			names = groups.bank_names(self.connection, banks)
+		if not dialogs.confirm_action(self, action.title, action.question(len(items), names), action.button):
+			return None
+		with self.connection.transaction():
+			return action.run(self.connection, items, banks)
+
+	def _enable(self, action: groups.Action, sounds: list[int]) -> str | None:
+		"""« Activer maintenant » (https://github.com/dascritch/machincast/issues/962) : la diffusion d'un sonore qui
+		devait commencer plus tard commence aussitôt, sauf s'il est laissé en attente de sa date, et alors programmé."""
+		now = self.clock.now()
+		with self.connection.transaction():
+			later = group_queries.later_among(self.connection, sounds, now)
+		confirm = partial(dialogs.confirm_action, self, action.title, action.question(len(sounds), []), action.button)
+		waiting = dialogs.left_waiting(self, later, confirm)
+		if waiting is None:
+			return None
+		enabled = sorted(set(sounds) - set(waiting))
+		with self.connection.transaction():
+			group_queries.start_later(self.connection, waiting, now)
+			group_queries.start_now(self.connection, enabled, now)
+			return action.run(self.connection, enabled, [])
+
+	def _offer_undoing(self, list_: List, menu: QMenu, sound: int, name: str) -> None:
+		"""Au clic droit sur un sonore qu'« Activer maintenant » a activé, ou laissé en attente, « Annuler l'activation »
+		(https://github.com/dascritch/machincast/issues/962)."""
+		with self.connection.transaction():
+			enabling = group_queries.enabling(self.connection, sound)
+		if enabling is None:
+			return
+		undo = partial(self._undo_enabling, sound, name, *enabling)
+		menu.addAction(dialogs.UNDO_ENABLING).triggered.connect(
+			lambda: self._announce(list_, dialogs.UNDO_ENABLING, undo)
+		)
+
+	def _undo_enabling(self, sound: int, name: str, instant: datetime, together: list[int]) -> str | None:
+		"""Le sonore, ou tous ceux activés avec lui, retrouvent l'état et la date de début qu'ils avaient."""
+		undone = dialogs.ask_undoing(self, sound, name, instant, together)
+		if undone == []:
+			return None
+		with self.connection.transaction():
+			changed = group_queries.undo_enabling(self.connection, undone)
+		return counted("{count} enabling undone.", "{count} enablings undone.", len(changed))
 
 	def _add_files(self, list_: List, paths: list[Path]) -> None:
 		"""Les fichiers entrent en base à l'état aperçu, puis l'indexeur les vérifie, en tâche de fond."""

@@ -82,7 +82,7 @@ Une banque appelée par une liste fait jouer **un seul** de ses sonores, selon s
 La diffusion passe un sonore `actif` à l'état `expiré` :
 
 - **Maximum de lectures** : dès le passage qui l'atteint, compté sur toute la diffusion. Le sonore finit de jouer ce passage.
-- **Période de diffusion** : dès que sa date de fin est atteinte.
+- **Période de diffusion** : dès que sa date de fin est atteinte. Avant sa date de début, un sonore est `programmé` : il passe `actif`, et se joue, à cette date.
 
 Un sonore expiré garde son fichier, ses banques et ses listes ; seul son état change. Pour le remettre à l'antenne, sa [fiche](sonores.md#fiche-dun-sonore) le repasse à `actif`, après avoir relevé son maximum ou repoussé sa période ; sinon il expire de nouveau.
 
@@ -238,6 +238,7 @@ La diffusion tient aussi un **log** de ce qu'elle fait. L'onglet **Incidents** e
 | `insertion manuelle` | info | Une séquence, un sonore ou le sonore d'une banque a été inséré après celui qui jouait. |
 | `événement avancé` | info | L'événement suivant a été avancé depuis l'interface : « de l'événement « Journal », prévu le 21/10/2026 à 12:00 ». |
 | `élément sauté` | info | Un élément rappelle la banque « ne pas répéter » qui vient de passer. |
+| `sonore activé` | info | La date de début d'un sonore `programmé` est venue : il devient `actif`. |
 | `sonore expiré` | info | Un sonore a atteint son maximum de lectures ou la fin de sa période. |
 | `analyse du prochain sonore` | info | Le prochain sonore n'a jamais été vérifié en entier : il l'est en arrière-plan, avant de passer. |
 | `reconnexion abandonnée` | info | L'événement d'un stream tombé n'est plus à l'antenne, ou un autre stream, comme son secours, est tombé à son tour. |

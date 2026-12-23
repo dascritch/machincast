@@ -48,9 +48,9 @@ Fonctionnalité: Langue des messages
 		Alors l'indexeur et la liste des sonores les nomment <noms>
 
 		Exemples:
-			| variables        | noms                                                                                     |
-			| LANG=en_US.UTF-8 | « preview », « active », « disabled », « expired », « corrupt », « unsupported », « missing » |
-			| LANG=fr_FR.UTF-8 | « aperçu », « actif », « désactivé », « expiré », « erroné », « non supporté », « introuvable » |
+			| variables        | noms                                                                                                           |
+			| LANG=en_US.UTF-8 | « preview », « scheduled », « active », « disabled », « expired », « corrupt », « unsupported », « missing »   |
+			| LANG=fr_FR.UTF-8 | « aperçu », « programmé », « actif », « désactivé », « expiré », « erroné », « non supporté », « introuvable » |
 
 	Plan du scénario: Les libellés et les nombres de l'interface suivent la langue de la session
 		https://github.com/dascritch/machincast/issues/768 : « fichier », « secours », « commence » et les nombres à la

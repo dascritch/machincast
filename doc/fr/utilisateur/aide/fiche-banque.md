@@ -14,7 +14,7 @@ Les numéros renvoient à l'image ; **Aide → Aide contextuelle**, ou <kbd>F1</
 7. **Enchainement**<!-- transition_group --> : un clic sur le titre déplie l'encart ; replié, il résume ce que la banque règle elle-même ; jouer les sonores sans leurs silences du début et de la fin, garder leurs crossfades, en donner à ceux qui n'en ont pas ou en imposer à tous, et leur fade-in et leur fade-out près d'une crête.
 8. **Répertoires indexés**<!-- directory_group --> : les fichiers de ces répertoires, et de leurs sous-répertoires, rejoignent la banque à chaque indexation.
 9. **Filtrer…**<!-- sound_filter --> : ne montre que les sonores qui contiennent le texte tapé.
-10. **Sonores**<!-- sounds --> : chaque sonore, avec sa durée, son état et son emplacement ; double-clic pour sa fiche, clic droit pour la pré-écoute, activer, désactiver, couper, copier, coller et tout sélectionner.
+10. **Sonores**<!-- sounds --> : chaque sonore, avec sa durée, son état et son emplacement ; double-clic pour sa fiche, clic droit pour la pré-écoute, activer maintenant, désactiver, couper, copier, coller et tout sélectionner.
 11. **➕ Ajouter des sonores…**<!-- add_sounds --> : choisit des sonores en base ; on peut aussi déposer des fichiers sur la liste.
 12. **➖ Retirer le sonore**<!-- remove_sound --> : retire les sonores choisis de la banque, sans toucher à leur fichier.
 13. **↥ Monter**<!-- raise_ --> : monte les sonores choisis d'un rang ; **↧ Descendre** les descend.

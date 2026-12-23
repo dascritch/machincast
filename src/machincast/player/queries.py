@@ -4,7 +4,8 @@ Chaque fonction prend la connexion, au rôle machincast_player (machincast.datab
 paramètres, exécute une requête, et rend ses lignes telles quelles ; l'appelant ouvre la transaction et en tire ses
 objets. Ce que la lecture lit et écrit en base se relit ici d'un coup, à comparer à la matrice des droits
 (tests/features/roles.feature) : elle écrit dans `log` par des insertions seulement, dans `airplay` des insertions et
-la fin d'un passage (https://github.com/dascritch/machincast/issues/674), et dans `sounds` le seul état `expired`.
+la fin d'un passage (https://github.com/dascritch/machincast/issues/674), et dans `sounds` le seul `state`, pour les passages
+de `scheduled` à `active` et d'`active` à `expired`.
 """
 
 import uuid
@@ -79,6 +80,18 @@ def playing_parameters(connection: Connection, bank: int | None, sound: int) -> 
 	).fetchone()
 
 
+def activate_scheduled(connection: Connection, instant: datetime, sound: int | None) -> list[TupleRow]:
+	"""Passe à l'état actif les sonores programmés dont la date de début est venue, tous, ou ce seul sonore ; rend
+	chacun, son nom et sa date de début (https://github.com/dascritch/machincast/issues/962)."""
+	return connection.execute(
+		"UPDATE sounds SET state = 'active'"
+		" WHERE state = 'scheduled' AND deleted_at IS NULL AND broadcast_start <= %s"
+		" AND (%s::bigint IS NULL OR id = %s::bigint)"
+		" RETURNING id, COALESCE(title, location, stream_url), broadcast_start",
+		(instant, sound, sound),
+	).fetchall()
+
+
 def expire_sounds(connection: Connection, instant: datetime, sound: int | None) -> list[TupleRow]:
 	"""Passe à l'état expired les sonores actifs arrivés au bout, tous, ou ce seul sonore ; rend chacun, son nom, son
 	maximum de lectures, ses lectures et sa fin de diffusion."""
@@ -115,8 +128,11 @@ def sound_hidings(connection: Connection, sounds: list[int]) -> list[TupleRow]:
 # ─── Banques ───
 
 CANDIDATE = (
-	"SELECT s.id, s.state::text, s.broadcast_start, s.broadcast_end, s.max_plays, COALESCE(s.location, s.stream_url)"
+	"SELECT s.id, CASE WHEN s.state = 'scheduled' AND s.broadcast_start IS NOT NULL THEN 'active' ELSE s.state::text END,"
+	" s.broadcast_start, s.broadcast_end, s.max_plays, COALESCE(s.location, s.stream_url)"
 )
+"""Un sonore programmé y est actif (https://github.com/dascritch/machincast/issues/962) : comme pour tout sonore actif,
+sa date de début décide, et il se joue dès qu'elle est venue, sans attendre qu'activate_scheduled change son état."""
 
 
 def bank_candidates(connection: Connection, bank: int) -> list[TupleRow]:

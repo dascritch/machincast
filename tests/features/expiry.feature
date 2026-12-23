@@ -52,6 +52,35 @@ Fonctionnalité: Expiration automatique des sonores
 		Quand le binaire lecture vérifie les expirations au « 2026-10-14 20:00:30 »
 		Alors le log contient 1 info « sonore expiré », pour ce sonore, qui mentionne « période de diffusion terminée le 2026-10-14 20:00:00 »
 
+	# ─── Sonores programmés ────────────────────────────────────
+
+	Plan du scénario: Un sonore programmé devient actif dès sa date de début de diffusion, début compris
+		Étant donné le sonore programmé « Promo salon » diffusable à partir du « 2026-10-14 20:00:00 »
+		Quand le binaire lecture vérifie les expirations au « <instant> »
+		Alors le sonore « Promo salon » est à l'état « <etat> »
+
+		Exemples:
+			| instant             | etat      |
+			| 2026-10-14 19:59:59 | scheduled |
+			| 2026-10-14 20:00:00 | active    |
+			| 2026-10-15 08:00:00 | active    |
+
+	Scénario: Le passage à l'état actif est consigné avec la date de début
+		Étant donné le sonore programmé « Promo salon » diffusable à partir du « 2026-10-14 20:00:00 »
+		Quand le binaire lecture vérifie les expirations au « 2026-10-14 20:00:30 »
+		Alors le log contient 1 info « sonore activé », pour ce sonore, qui mentionne « diffusion commencée le 2026-10-14 20:00:00 »
+
+	Scénario: Un sonore programmé dont la période est déjà terminée passe par actif, puis expire
+		Étant donné le sonore programmé « Promo salon » diffusable à partir du « 2026-10-14 20:00:00 »
+		Et le sonore « Promo salon » est diffusable jusqu'au « 2026-10-14 21:00:00 »
+		Quand le binaire lecture vérifie les expirations au « 2026-10-15 08:00:00 »
+		Alors le sonore « Promo salon » est à l'état « expired »
+
+	Scénario: Le stream d'un feed, sans titre ni adresse, est nommé par son numéro dans le log
+		Étant donné le stream d'un feed, sans titre, programmé du « 2026-10-14 20:00:00 » au « 2026-10-14 21:00:00 »
+		Quand le binaire lecture vérifie les expirations au « 2026-10-15 08:00:00 »
+		Alors le log dit de ce sonore, nommé par son numéro, « diffusion commencée le 2026-10-14 20:00:00 », puis « période de diffusion terminée le 2026-10-14 21:00:00 »
+
 	# ─── Ce qui ne change pas ──────────────────────────────────
 
 	Plan du scénario: Seul un sonore actif expire ; un sonore à un autre état garde le sien

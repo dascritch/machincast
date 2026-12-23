@@ -12,8 +12,9 @@ machincast.interface.card.
 - Seuls les champs modifiés depuis la lecture de la fiche sont écrits : ce que l'indexation ou la diffusion change
   entre-temps est gardé. Chacun est ajouté à edited_fields, sauf l'état, que l'indexeur peut encore changer
   (fichier défectueux, puis de nouveau sain) : l'indexeur ne modifie plus un champ édité.
-- État : l'interface pose « actif » ou « désactivé » ; un sonore expiré, erroné ou supprimé peut y revenir. Un sonore
-  en aperçu attend sa première indexation.
+- État : l'interface pose « actif » ou « désactivé », et « programmé » au lieu d'« actif » quand la date de début est
+  ultérieure (https://github.com/dascritch/machincast/issues/962) ; un sonore expiré, erroné ou supprimé peut redevenir
+  actif. Un sonore en aperçu attend sa première indexation.
 - Stream : adresse directe ou feed, événement de secours parmi les événements de priorité secours, et test du
   flux à la demande (machincast.interface.stream_trial), sur l'adresse saisie, même pas encore enregistrée.
 - Derniers passages : les 50 derniers, du plus récent au plus ancien, avec les alertes et incidents du log pendant
@@ -146,6 +147,7 @@ LABELS: dict[str, str] = {
 """Nom à l'écran d'un champ de edited_fields."""
 STATE_CHOICE: dict[str, tuple[str, ...]] = {
 	"preview": ("preview",),
+	"scheduled": ("scheduled", "active", "disabled"),
 	"active": ("active", "disabled"),
 	"disabled": ("disabled", "active"),
 	"expired": ("expired", "active", "disabled"),
@@ -153,7 +155,8 @@ STATE_CHOICE: dict[str, tuple[str, ...]] = {
 	"unsupported": ("unsupported", "active", "disabled"),
 	"missing": ("missing", "active", "disabled"),
 }
-"""L'état du sonore, puis ceux que l'interface peut poser."""
+"""L'état du sonore, puis ceux que l'interface peut poser. Le choix de « actif » donne « programmé » à un sonore dont
+la date de début est ultérieure (https://github.com/dascritch/machincast/issues/962)."""
 HIDINGS: tuple[tuple[bool | None, str], ...] = (
 	(None, _("According to the configuration")),
 	(True, _("Hidden")),
@@ -997,6 +1000,7 @@ class SoundCard(Card):
 			if value != self._initial_list[field]:
 				modified_list.append(field)
 		self._update_fields(identifier, inputs, modified_list)
+		queries.schedule(self.connection, identifier, self.clock.now())
 		self._write_own_settings(identifier)
 		self._remove_relations(identifier)
 		return identifier

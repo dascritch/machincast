@@ -93,7 +93,7 @@ Fonctionnalité: Pré-écoute d'un sonore depuis le menu contextuel de sa ligne
 		Et j'ouvre la fiche de la banque « Habillage »
 		Et j'ouvre le menu contextuel de la ligne « Café à minuit » des sonores de la banque
 		Alors le menu contextuel commence par « Pré-écoute… », puis un séparateur
-		Et le menu contextuel propose toujours « Activer »
+		Et le menu contextuel propose toujours « Activer maintenant »
 		Quand je choisis « Pré-écoute… » dans le menu contextuel
 		Alors la fenêtre de pré-écoute est ouverte, titrée « Pré-écoute : Les Gaufres – Café à minuit »
 

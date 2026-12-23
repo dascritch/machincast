@@ -1080,6 +1080,11 @@ msgid "preview"
 msgstr "aperçu"
 
 #: machincast/indexer/check.py
+#: machincast/interface/lists.py
+msgid "scheduled"
+msgstr "programmé"
+
+#: machincast/indexer/check.py
 #: machincast/interface/api_tab.py
 #: machincast/interface/lists.py
 msgid "active"
@@ -2266,11 +2271,6 @@ msgid "Shown"
 msgstr "Affichés"
 
 #: machincast/interface/bank_card.py
-#: machincast/interface/groups.py
-msgid "Enable"
-msgstr "Activer"
-
-#: machincast/interface/bank_card.py
 #: machincast/interface/indexing_status.py
 #: machincast/interface/window.py
 #: machincast/interface/ui/bank_card.ui
@@ -2356,6 +2356,12 @@ msgstr "Nouvelle banque, copie de {name}"
 #, python-brace-format
 msgid "Another bank is already called “{name}”."
 msgstr "Une autre banque s'appelle déjà « {name} »."
+
+#: machincast/interface/bank_card.py
+#: machincast/interface/dialogs.py
+#: machincast/interface/groups.py
+msgid "Enable now"
+msgstr "Activer maintenant"
 
 #: machincast/interface/binding.py
 msgid "pw-link not found; install pipewire-bin."
@@ -3936,6 +3942,10 @@ msgid "Choose the location…"
 msgstr "Choisir l'emplacement…"
 
 #: machincast/interface/dialogs.py
+msgid "Undo the enabling"
+msgstr "Annuler l'activation"
+
+#: machincast/interface/dialogs.py
 #: machincast/interface/ui/bank_card.ui
 #: machincast/interface/ui/event_card.ui
 #: machincast/interface/ui/feed_card.ui
@@ -4021,6 +4031,54 @@ msgstr "Créer"
 #: machincast/interface/dialogs.py
 msgid "Cancel the deletion"
 msgstr "Annuler la suppression"
+
+#: machincast/interface/dialogs.py
+msgid "Some sounds only start their broadcast at a later date."
+msgstr ""
+"Certains sonores ne commencent leur diffusion qu'à une date ultérieure."
+
+#: machincast/interface/dialogs.py
+msgid ""
+"Enable them right now, or leave them waiting for their broadcast start date?"
+msgstr ""
+"Les activer dès maintenant, ou les laisser en attente de la date de leur "
+"début de diffusion ?"
+
+#: machincast/interface/dialogs.py
+msgid "Enable right now"
+msgstr "Activer dès maintenant"
+
+#: machincast/interface/dialogs.py
+msgid "Leave waiting"
+msgstr "Laisser en attente"
+
+#: machincast/interface/dialogs.py
+msgid "Cancel the enabling"
+msgstr "Annuler l'activation"
+
+#: machincast/interface/dialogs.py
+msgid "It gets back the state and start date it had before."
+msgid_plural ""
+"Undo the whole enabling, or only that of this sound? A sound gets back the "
+"state and start date it had before."
+msgstr[0] "Il retrouve l'état et la date de début qu'il avait avant."
+msgstr[1] ""
+"Annuler toute l'activation, ou seulement celle de ce sonore ? Un sonore "
+"retrouve l'état et la date de début qu'il avait avant."
+
+#: machincast/interface/dialogs.py
+msgid "Undo its enabling"
+msgid_plural "Undo the whole enabling"
+msgstr[0] "Annuler l'activation"
+msgstr[1] "Annuler toute l'activation"
+
+#: machincast/interface/dialogs.py
+msgid "Only this sound"
+msgstr "Seulement ce sonore"
+
+#: machincast/interface/dialogs.py
+msgid "Keep the enabling"
+msgstr "Garder l'activation"
 
 #: machincast/interface/dialogs.py
 msgid "Intranet server"
@@ -4120,6 +4178,14 @@ msgstr "{text} Rafraîchir la fiche ?"
 #, python-brace-format
 msgid "Cancel: {action}"
 msgstr "Annuler : {action}"
+
+#: machincast/interface/dialogs.py
+#, python-brace-format
+msgid "Undo the enabling of “{name}”, on {date}?"
+msgid_plural "“{name}” was enabled with others, {count} sounds in all, on {date}."
+msgstr[0] "Annuler l'activation de « {name} », du {date} ?"
+msgstr[1] ""
+"« {name} » a été activé avec d'autres, {count} sonores en tout, le {date}."
 
 #: machincast/interface/dialogs.py
 #, python-brace-format
@@ -5050,6 +5116,20 @@ msgid "Request the full audit of {sounds}? {recheck}"
 msgstr "Demander l'audit complet de {sounds} ? {recheck}"
 
 #: machincast/interface/groups.py
+#, python-brace-format
+msgid ""
+"Enable {sounds} now? A sound in preview stays in preview; a scheduled sound "
+"starts its broadcast at once."
+msgstr ""
+"Activer maintenant {sounds} ? Un sonore en aperçu reste en aperçu ; un "
+"sonore programmé commence aussitôt sa diffusion."
+
+#: machincast/interface/groups.py
+#, python-brace-format
+msgid "Disable {sounds}? A sound in preview stays in preview."
+msgstr "Désactiver {sounds} ? Un sonore en aperçu reste en aperçu."
+
+#: machincast/interface/groups.py
 msgid "Add to banks…"
 msgstr "Ajouter à des banques…"
 
@@ -5066,11 +5146,6 @@ msgstr "à la banque {names}"
 #, python-brace-format
 msgid "from bank {names}"
 msgstr "de la banque {names}"
-
-#: machincast/interface/groups.py
-#, python-brace-format
-msgid "{verb} {sounds}? A sound in preview stays in preview."
-msgstr "{verb} {sounds} ? Un sonore en aperçu reste en aperçu."
 
 #: machincast/interface/groups.py
 #, python-brace-format
@@ -7750,6 +7825,13 @@ msgid "Tabs refreshed."
 msgstr "Onglets rafraîchis."
 
 #: machincast/interface/window.py
+#, python-brace-format
+msgid "{count} enabling undone."
+msgid_plural "{count} enablings undone."
+msgstr[0] "{count} activation annulée."
+msgstr[1] "{count} activations annulées."
+
+#: machincast/interface/window.py
 msgid ""
 "Silence threshold changed: full audit impossible, Machin indexer could not "
 "be launched."
@@ -8565,6 +8647,10 @@ msgid "expired sound"
 msgstr "sonore expiré"
 
 #: machincast/player/expiry.py
+msgid "activated sound"
+msgstr "sonore activé"
+
+#: machincast/player/expiry.py
 #, python-brace-format
 msgid "maximum of {count} play reached"
 msgid_plural "maximum of {count} plays reached"
@@ -8573,19 +8659,24 @@ msgstr[1] "maximum de {count} lectures atteint"
 
 #: machincast/player/expiry.py
 #, python-brace-format
+msgid "sound {sound}"
+msgstr "sonore {sound}"
+
+#: machincast/player/expiry.py
+#, python-brace-format
 msgid "broadcast period ended on {end:%Y-%m-%d %H:%M:%S}"
 msgstr "période de diffusion terminée le {end:%Y-%m-%d %H:%M:%S}"
+
+#: machincast/player/expiry.py
+#, python-brace-format
+msgid "{name}: broadcast started on {start:%Y-%m-%d %H:%M:%S}"
+msgstr "{name} : diffusion commencée le {start:%Y-%m-%d %H:%M:%S}"
 
 #: machincast/player/expiry.py
 #: machincast/player/simulation.py
 #, python-brace-format
 msgid "{name}: {cause}"
 msgstr "{name} : {cause}"
-
-#: machincast/player/expiry.py
-#, python-brace-format
-msgid "sound {sound}"
-msgstr "sonore {sound}"
 
 #: machincast/player/files.py
 msgid "unreadable file"
