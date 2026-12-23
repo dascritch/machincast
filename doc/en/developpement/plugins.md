@@ -181,7 +181,7 @@ def register(plugin):
 Times are in ISO 8601, with their offset; durations and positions in the file in seconds, `None` for a stream.
 In simulation, none of these points is called.
 
-In Machin player, `plugin.context.playing` is the last published state, as the state socket gives it ([specification, § 5.4](../spec.md#54-state-socket)): the current sound, the next one, the upcoming sounds and the next event ([#123](https://github.com/dascritch/machincast/issues/123)).
+In Machin player, `plugin.context.playing` is the last published state, as the state socket gives it ([specification, § 5.4](../spec/5-binaire-lecture.md#54-state-socket)): the current sound, the next one, the upcoming sounds and the next event ([#123](https://github.com/dascritch/machincast/issues/123)).
 A plugin notified of a change reads it a moment later: Machin player publishes its new state at the next step.
 
 ## Its parameters and its secrets in the database
@@ -551,7 +551,7 @@ def register(plugin):
 	The intranet refuses the styles and the scripts written in the page: they go into these files, which the page loads through `assets`.
 - `tools` gives the session (`tools.session.user`, `tools.session.role`), the database under the `machincast_webserver` role (`await tools.database(function)`), the last on-air state (`await tools.state()`) and the requests to Machin player, in the name of the account, with their answer (`await tools.ask(request)`).
 
-Details: [specification, § 14.3](../spec.md#143-the-pages-and-the-routes-of-a-plugin-in-the-intranet).
+Details: [specification, § 14.3](../spec/14-plugins/14.3-pages-et-routes-intranet.md).
 
 ## Its properties, in the properties column
 

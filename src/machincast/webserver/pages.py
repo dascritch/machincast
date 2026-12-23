@@ -34,8 +34,8 @@ from machincast.webserver.sessions import Session
 
 log = logging.getLogger(__name__)
 
-SPECIFICATIONS = {"fr": "doc/fr/spec.md#13-intranet-et-api"}
-SPECIFICATION = SPECIFICATIONS.get(documented(), "doc/en/spec.md#13-intranet-and-api")
+SPECIFICATIONS = {"fr": "doc/fr/spec/13-intranet-et-api.md"}
+SPECIFICATION = SPECIFICATIONS.get(documented(), "doc/en/spec/13-intranet-et-api.md")
 """L'intranet et son API, dans la spécification de la langue de la session
 (https://github.com/dascritch/machincast/issues/769)."""
 

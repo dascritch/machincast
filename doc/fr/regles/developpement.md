@@ -75,10 +75,16 @@ Restent en français les commentaires et les docstrings, rédigés comme la docu
 Les textes montrés à l'utilisateur sont écrits en anglais et traduits ([messages et traductions](#messages-et-traductions)).
 Un nom qui commence par `test` est réservé aux tests, que pytest ramasse : un outil des tests s'appelle `sample_…`.
 
-**Une phrase par ligne** ([#445](https://github.com/dascritch/machincast/issues/445)) : la spécification, `doc/fr/spec.md`, et ces règles, `doc/fr/regles/*.md`, s'écrivent une phrase par ligne, pour qu'un diff ne montre que la phrase changée.
+**Spécification, page par page** ([#987](https://github.com/dascritch/machincast/issues/987)) : [`doc/fr/spec.md`](../spec.md) en est le sommaire, et `doc/fr/spec/` a une page par chapitre.
+Les chapitres 8, l'interface graphique, et 14, les plugins, ont une page par sous-section, que liste le `README.md` de leur répertoire.
+N'ouvrir que la page du sujet : le numéro d'un renvoi, « § 8.3 », commence le nom de sa page, `8.3-ecran-sonore.md` ; « § 4.7 » est une section de la page du chapitre 4.
+Une sous-section nouvelle de ces deux chapitres, comme celle d'un nouveau plugin, est une page nouvelle, ajoutée à ce `README.md` ; sa version anglaise l'accompagne aussitôt, sous le même nom, puisque `doc/en/` a les mêmes pages que `doc/fr/`.
+Une page ne dépasse pas 64 Ko : au-delà, elle se découpe par sous-section.
+Un scénario de [`documentation.feature`](../../../tests/features/documentation.feature) le vérifie.
+
+**Une phrase par ligne** ([#445](https://github.com/dascritch/machincast/issues/445)) : la spécification, `doc/fr/spec.md` et `doc/fr/spec/`, et ces règles, `doc/fr/regles/*.md`, s'écrivent une phrase par ligne, pour qu'un diff ne montre que la phrase changée.
 La suite d'un élément de liste s'indente d'une tabulation de plus que son tiret ; un saut de ligne simple ne change pas le rendu.
 Un titre, une ligne de tableau et un bloc de code restent d'un seul tenant.
-Les fichiers, leurs titres et leurs ancres ne changent pas.
 Un scénario de [`documentation.feature`](../../../tests/features/documentation.feature) le vérifie (`tests.markdown.sentence_ends`, qui ne coupe ni dans le code, ni dans un lien, des parenthèses ou des guillemets, ni après une abréviation ou un numéro), et qu'aucune ligne ne dépasse 2 000 caractères.
 
 Une même fonction peut paraître dans deux guides, chacun pour son public : l'onglet Simulation dans le guide de l'antenne, `Machin player --simulation` dans le guide d'administration.

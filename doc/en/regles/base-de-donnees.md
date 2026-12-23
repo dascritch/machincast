@@ -1,7 +1,7 @@
 # Rules — Database
 
 To read before touching the schema, the queries or the privileges.
-Full model: [spec.md § 3](../spec.md#3-database).
+Full model: [spec § 3](../spec/3-base-de-donnees.md).
 Where the code touches the database: only in the adapters (`queries.py`, `queries/`, `*_postgres.py`) and the entry points, behind a port ([architecture rules](architecture.md#database)).
 
 ## Repositories and ports
@@ -101,7 +101,7 @@ All the queries of a binary are in its queries module: what each role reads and 
 
 ## Privileges
 
-The table of the privileges per binary is in [spec.md § 3.2](../spec.md#32-roles-and-privileges).
+The table of the privileges per binary is in [spec § 3.2](../spec/3-base-de-donnees.md#32-roles-and-privileges).
 It is applied twice:
 
 1. in the database, by the `GRANT`s of the migrations, `0001.initial-schema` first, to the roles `machincast_player`, `machincast_indexer` and `machincast_interface`, then `0005.api-users` to `machincast_webserver`, the intranet server ([#537](https://github.com/dascritch/machincast/issues/537));

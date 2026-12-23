@@ -540,7 +540,7 @@ preparer_configuration() {
 	else
 		executer cp "${RACINE}/machincast.exemple.toml" "${CONFIGURATION}"
 		inscrire "${CONFIGURATION}"
-		annonce 'to adapt: audio output, devices, outputs (see doc/fr/spec.md § 9)'
+		annonce 'to adapt: audio output, devices, outputs (see doc/en/spec/9-configuration.md)'
 	fi
 	adopter_les_fichiers
 }
@@ -642,7 +642,7 @@ preparer_postgresql() {
 
 	# Le compte courant n'a aucun droit particulier sur le serveur (ni CREATEDB ni CREATEROLE) : tout ce qui en
 	# demande est fait par l'utilisateur postgres. Le compte reçoit seulement la propriété des deux bases, qui lui
-	# permet d'y appliquer le schéma (doc/fr/spec.md § 3.2).
+	# permet d'y appliquer le schéma (doc/fr/spec/3-base-de-donnees.md § 3.2).
 	if existe_en_base "SELECT 1 FROM pg_roles WHERE rolname = :'nom'" "${UTILISATEUR}"; then
 		info 'PostgreSQL role %s exists' "${UTILISATEUR}"
 	else
@@ -688,7 +688,7 @@ preparer_postgresql() {
 	etape 'Roles'
 	# Les rôles appartiennent au serveur : une seule autorisation vaut pour les deux bases. Elle est donnée par
 	# l'utilisateur postgres, qui peut attribuer les rôles quel que soit le compte qui les a créés. Sans héritage
-	# des droits : chaque binaire endosse son rôle par SET ROLE (doc/fr/spec.md § 3.2).
+	# des droits : chaque binaire endosse son rôle par SET ROLE (doc/fr/spec/3-base-de-donnees.md § 3.2).
 	if "${SIMULATION}"; then
 		info '[simulation] sudo -u postgres psql: GRANT machincast_player, machincast_indexer, machincast_interface, machincast_webserver TO %s WITH INHERIT FALSE, SET TRUE' "${UTILISATEUR}"
 	else
@@ -698,7 +698,7 @@ preparer_postgresql() {
 		info '%s can assume the roles %s' "${UTILISATEUR}" "${ROLES[*]}"
 	fi
 	# Un superutilisateur endosse tous les rôles sans autorisation, et peut tout faire sur le serveur : l'installation
-	# voulue ne donne au compte aucun droit particulier (doc/fr/spec.md § 3.2). install.sh ne retire pas ce droit, qui peut
+	# voulue ne donne au compte aucun droit particulier (doc/fr/spec/3-base-de-donnees.md § 3.2). install.sh ne retire pas ce droit, qui peut
 	# servir à autre chose sur le poste : il le signale.
 	if existe_en_base "SELECT 1 FROM pg_roles WHERE rolname = :'nom' AND rolsuper" "${UTILISATEUR}"; then
 		avertissement 'warning: %s is a PostgreSQL superuser, which MachinCast does not require; to' "${UTILISATEUR}"
@@ -1055,7 +1055,7 @@ creer_le_compte_de_l_intranet() {
 }
 
 # Le rôle PostgreSQL du compte du serveur intranet : il se connecte par authentification peer, et n'endosse que le
-# rôle machincast_webserver, sans en hériter les droits (doc/fr/spec.md § 3.2).
+# rôle machincast_webserver, sans en hériter les droits (doc/fr/spec/3-base-de-donnees.md § 3.2).
 autoriser_l_intranet_en_base() {
 	if "${SIMULATION}"; then
 		info '[simulation] sudo -u postgres psql: CREATE ROLE "%s" LOGIN; GRANT machincast_webserver TO "%s" WITH INHERIT FALSE, SET TRUE' \
@@ -1076,7 +1076,7 @@ autoriser_l_intranet_en_base() {
 }
 
 # Le rôle PostgreSQL du compte du service : il se connecte par authentification peer, et n'endosse que le rôle de
-# Machin player, sans en hériter les droits (doc/fr/spec.md § 3.2).
+# Machin player, sans en hériter les droits (doc/fr/spec/3-base-de-donnees.md § 3.2).
 autoriser_le_service_en_base() {
 	if "${SIMULATION}"; then
 		info '[simulation] sudo -u postgres psql: CREATE ROLE %s LOGIN; GRANT machincast_player TO %s WITH INHERIT FALSE, SET TRUE' \

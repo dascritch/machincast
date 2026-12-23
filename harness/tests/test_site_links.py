@@ -156,6 +156,50 @@ def test_le_menu_suit_les_publics_puis_le_sommaire_de_chaque_guide(tmp_path: Pat
 	]
 
 
+def test_la_specification_se_range_sous_son_sommaire_chapitres_divises_compris(tmp_path: Path) -> None:
+	"""https://github.com/dascritch/machincast/issues/987 : son sommaire, spec.md, est à côté de son répertoire, et le 10
+	ne passe pas avant le 2."""
+	for name, content in {
+		"index.md": "# MachinCast",
+		"fr/architecture.md": "# Architecture",
+		"fr/spec.md": "# Spécification fonctionnelle\n\n[1](spec/1-vocabulaire.md), [2](spec/2-ecrans/README.md), [10](spec/10-suite.md)",
+		"fr/spec/1-vocabulaire.md": "# 1. Vocabulaire",
+		"fr/spec/2-ecrans/README.md": "# 2. Écrans\n\n- [2.1](2.1-antenne.md)\n- [2.2](2.2-banque.md)\n- [2.10](2.10-menu.md)",
+		"fr/spec/2-ecrans/2.1-antenne.md": "# 2.1 Antenne",
+		"fr/spec/2-ecrans/2.2-banque.md": "# 2.2 Banque",
+		"fr/spec/2-ecrans/2.10-menu.md": "# 2.10 Menu",
+		"fr/spec/10-suite.md": "# 10. Suite",
+		"fr/utilisation.md": "# Utilisation",
+	}.items():
+		path = tmp_path / name
+		path.parent.mkdir(parents=True, exist_ok=True)
+		path.write_text(content, encoding="utf-8")
+	assert navigation(tmp_path) == [
+		"index.md",
+		{
+			"Français": [
+				"fr/architecture.md",
+				{
+					"Spécification": [
+						"fr/spec.md",
+						"fr/spec/1-vocabulaire.md",
+						{
+							"2. Écrans": [
+								"fr/spec/2-ecrans/README.md",
+								"fr/spec/2-ecrans/2.1-antenne.md",
+								"fr/spec/2-ecrans/2.2-banque.md",
+								"fr/spec/2-ecrans/2.10-menu.md",
+							]
+						},
+						"fr/spec/10-suite.md",
+					]
+				},
+				"fr/utilisation.md",
+			]
+		},
+	]
+
+
 def test_la_preparation_ecrit_la_configuration_avec_son_menu(tmp_path: Path) -> None:
 	root = _repository(tmp_path)
 	_documentation(root / "doc")

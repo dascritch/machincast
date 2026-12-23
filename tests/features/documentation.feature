@@ -13,6 +13,7 @@ Fonctionnalité: Documentation d'installation et definition of done
 		Alors chaque document de premier niveau est en anglais, avec sa source française, et chacun mène à l'autre
 		Et doc ne contient que des répertoires de langue, dont la source française doc/fr
 		Et chaque lien relatif des documents de premier niveau et de doc/fr mène à un fichier du dépôt
+		Et les ancres citées par les documents de premier niveau et de doc/fr mènent toutes à un titre du fichier visé
 
 	Scénario: doc/en traduit toutes les pages de doc/fr, et chaque plugin a son guide et son README en anglais
 		https://github.com/dascritch/machincast/issues/764 : les guides humains, la spécification, l'architecture, les
@@ -21,7 +22,7 @@ Fonctionnalité: Documentation d'installation et definition of done
 		Alors doc/en a les mêmes pages que doc/fr, et rien d'autre
 		Et chaque guide et chaque README d'un plugin a sa version anglaise, « .en.md », à côté de lui
 		Et chaque lien relatif des documents de premier niveau et de doc/en mène à un fichier du dépôt
-		Et les ancres citées par les pages de doc/en mènent toutes à un titre du fichier visé
+		Et les ancres citées par les documents de premier niveau et de doc/en mènent toutes à un titre du fichier visé
 		Et chaque document en anglais mène aux pages anglaises, jamais aux pages françaises de doc/fr ni des plugins
 
 	# ─── INSTALL.md ────────────────────────────────────────────
@@ -85,6 +86,21 @@ Fonctionnalité: Documentation d'installation et definition of done
 			| unticked          | unchecked        |
 			| hiding            | masking          |
 			| expiry duration   | retention period |
+
+	# ─── Spécification ─────────────────────────────────────────
+
+	Scénario: La spécification se lit page par page, depuis son sommaire
+		https://github.com/dascritch/machincast/issues/987 : d'un seul tenant, elle coûtait environ 140 000 tokens à un agent
+		qui n'y cherchait qu'une règle. Chaque chapitre a sa page, et chaque sous-section de l'interface graphique et des
+		plugins, les deux plus longs, que liste le README.md de leur chapitre. Le numéro d'un renvoi, « § 8.3 », commence le
+		nom de sa page et son titre. Le sommaire, spec.md, garde le titre de chaque chapitre, que visent les adresses déjà
+		publiées, dont celle de Machin --help.
+		Alors le sommaire de la spécification mène à chaque chapitre, et celui d'un chapitre divisé à chacune de ses pages
+		Et le titre de chaque page de la spécification porte le numéro de son nom
+		Et le sommaire de la spécification a le titre de chaque chapitre
+		Et aucune page de la spécification ne dépasse 64 Ko
+		Et chaque ligne de prose des pages de la spécification ne porte qu'une phrase
+		Et aucune ligne des pages de la spécification ne dépasse 2000 caractères
 
 	# ─── Definition of done ────────────────────────────────────
 

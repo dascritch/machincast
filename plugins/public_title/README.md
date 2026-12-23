@@ -22,7 +22,7 @@ enabled = ["public_title"]
 ## Ce qu'il masque
 
 Désactivé, les fiches de sonore, de banque, de séquence et d'événement n'ont plus le choix « Artiste et titre » (le masquage), et celles de banque, de séquence et d'événement, plus le « Nom public ».
-Les valeurs déjà saisies sont conservées, et la diffusion continue de les appliquer ([§ 4.8](../../doc/fr/spec.md#48-métadonnées-publiques-et-masquage)) ; le texte public par défaut de la configuration ne change pas.
+Les valeurs déjà saisies sont conservées, et la diffusion continue de les appliquer ([§ 4.8](../../doc/fr/spec/4-ordonnancement.md#48-métadonnées-publiques-et-masquage)) ; le texte public par défaut de la configuration ne change pas.
 
 ## Ses tests
 

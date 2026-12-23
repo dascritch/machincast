@@ -1,7 +1,7 @@
 # Rules — Indexing binary
 
 To read before touching `Machin_indexer`.
-Full behaviour: [spec.md § 6](../spec.md#6-indexing-binary).
+Full behaviour: [spec § 6](../spec/6-binaire-indexation.md).
 
 - Two modes ([#69](https://github.com/dascritch/machincast/issues/69)): quick indexing by default, which only decodes the `preview` sounds and those whose file has changed (modification date or size different from those recorded, [#10](https://github.com/dascritch/machincast/issues/10)), and only checks the presence of the other files; full audit (`--full-audit`), which decodes everything except the sounds already audited at the same silence threshold and unchanged since (`already_audited`, `audited_at`, `audit_threshold`, [#206](https://github.com/dascritch/machincast/issues/206)); `--force`, with `--full-audit` only, decodes everything.
 	The rule holds for any full audit: general, requested (`audit_requested`, whose mark is dropped anyway) or of a single sound; a vanished file is always spotted.
@@ -12,7 +12,7 @@ Full behaviour: [spec.md § 6](../spec.md#6-indexing-binary).
 - A tag text is read as UTF-8 if it is valid, otherwise as ISO-8859-15 ([#826](https://github.com/dascritch/machincast/issues/826)): `machincast.indexer.tags.prefer_fallback_charset` sets `GST_TAG_ENCODING` before the decoding, without overwriting that of the operator.
 	Vorbis comments are never guessed; the scenarios of `tests/features/tags.feature` write these tags byte by byte (`tests/tag_files.py`).
 - Check each file by **full decoding** (GStreamer), not only by its extension or its header: `machincast.indexer.decoding.check_file`.
-	Do not trust the absence of a GStreamer error: also examine the breaks in continuity and the announced duration ([spec.md § 6.1](../spec.md#61-check-of-the-existing-sounds-except-streams)).
+	Do not trust the absence of a GStreamer error: also examine the breaks in continuity and the announced duration ([spec § 6.1](../spec/6-binaire-indexation.md#61-check-of-the-existing-sounds-except-streams)).
 - The type of a file is read by libmagic (`machincast.indexer.file_type`), never by its extension alone ([#121](https://github.com/dascritch/machincast/issues/121)): a non-sound type gives `unsupported` without decoding; an undetermined type lets the decoding decide, so that a real sound badly recognised is never set aside.
 - A missing GStreamer decoder is never the fault of the file: raise `UnavailableDecoder` and stop, without changing the state of any sound.
 - Each decoding releases its pipeline (`_Decoding.release`): NULL state, then disconnection of its signal handlers.

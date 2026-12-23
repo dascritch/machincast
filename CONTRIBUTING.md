@@ -18,7 +18,7 @@ pyside6-designer src/machincast/interface/ui/bank_card.ui
 - One screen = one `.ui` file in `src/machincast/interface/ui/`, named in English and in `snake_case` ([#368](https://github.com/dascritch/machincast/issues/368)), like the module it will produce: `bank_card.ui`, `event_card.ui`.
 - Widget `objectName`s are in French and in `snake_case` (`internal_name`, `public_name`, `sound_list`), since they become Python attributes: `self.ui.internal_name`.
 - The texts of the screen are in English; they are translated by the MachinCast catalogue ([translating MachinCast](#translating-machincast)). A text that is not translated (a symbol, a format) is ticked “not translatable” (`notr`); a same English word with different translations gets a comment (`comment`), which becomes its context.
-- On-screen vocabulary: that of the specification ([§ 1](doc/en/spec.md#1-vocabulary)) and of the [interface rules](doc/en/regles/interface.md), « banque » (bank) and never « playlist ».
+- On-screen vocabulary: that of the specification ([§ 1](doc/en/spec/1-vocabulaire.md)) and of the [interface rules](doc/en/regles/interface.md), « banque » (bank) and never « playlist ».
 - Short text fields are limited to 255 characters (`maxLength`), as in the database.
 - The `.ui` file only holds the layout. The behaviour (signals, queries, validation, drag and drop) is written in Python, in the screen's class, where it is tested with pytest-qt.
 

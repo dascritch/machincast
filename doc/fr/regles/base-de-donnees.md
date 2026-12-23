@@ -1,7 +1,7 @@
 # Règles — Base de données
 
 À lire avant de toucher au schéma, aux requêtes ou aux droits.
-Modèle complet : [spec.md § 3](../spec.md#3-base-de-données).
+Modèle complet : [spec § 3](../spec/3-base-de-donnees.md).
 Où le code touche la base : seulement dans les adaptateurs (`queries.py`, `queries/`, `*_postgres.py`) et les points d'entrée, derrière un port ([règles d'architecture](architecture.md#base-de-données)).
 
 ## Dépôts et ports
@@ -101,7 +101,7 @@ Toutes les requêtes d'un binaire sont dans son module de requêtes : ce que cha
 
 ## Droits
 
-Le tableau des droits par binaire est dans [spec.md § 3.2](../spec.md#32-rôles-et-droits).
+Le tableau des droits par binaire est dans [spec § 3.2](../spec/3-base-de-donnees.md#32-rôles-et-droits).
 Il est appliqué deux fois :
 
 1. en base, par les `GRANT` des migrations, `0001.initial-schema` d'abord, aux rôles `machincast_player`, `machincast_indexer` et `machincast_interface`, puis `0005.api-users` à `machincast_webserver`, le serveur intranet ([#537](https://github.com/dascritch/machincast/issues/537)) ;
