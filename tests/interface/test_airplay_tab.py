@@ -7,16 +7,19 @@ l'export est remplacé par le choix du scénario ; les exports s'écrivent dans 
 import csv
 import re
 from pathlib import Path
+from typing import Any
 
 import psycopg
 import pytest
 from PySide6.QtCore import QDateTime, QPoint, Qt
 from PySide6.QtWidgets import QDateTimeEdit, QWidget
-from pytest_bdd import parsers, scenarios, then, when
+from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
-from machincast.interface import dialogs
+from machincast.interface import airplay_tab, dialogs, plays_table
+from machincast.interface.airplay import DisplayedPlay
 from machincast.interface.airplay_tab import AirplayScreen
+from tests.airplay_steps import a
 from tests.categories import AIRPLAY_KEYS
 from tests.interface_steps import NAME, Context, open_in, window
 
@@ -109,7 +112,7 @@ def table(interface: Context) -> list[dict[str, str]]:
 	for row in range(model.rowCount()):
 		item_dict = {}
 		for column, (key, _) in enumerate(opened.COLUMNS):
-			item_dict[AIRPLAY_KEYS.get(key, key)] = model.item(row, column).text()
+			item_dict[AIRPLAY_KEYS.get(key, key)] = model.index(row, column).data()
 		table.append(item_dict)
 	return table
 
@@ -124,6 +127,58 @@ def expected_table(interface: Context, datatable: list[list[str]]) -> None:
 			cells.append(v.strip())
 		expected_list.append(dict(zip(headers, cells, strict=True)))
 	assert table(interface) == expected_list, table(interface)
+
+
+@when("je compte les relectures de l'onglet Airplay", target_fixture="readings")
+def count_readings(monkeypatch: pytest.MonkeyPatch) -> list[object]:
+	"""Chaque relecture de l'onglet lit une fois ses passages (https://github.com/dascritch/machincast/issues/780)."""
+	readings: list[object] = []
+	original = airplay_tab.read_airplay
+
+	def counted(*arguments: Any, **options: Any) -> list[DisplayedPlay]:
+		readings.append(options)
+		return original(*arguments, **options)
+
+	monkeypatch.setattr(airplay_tab, "read_airplay", counted)
+	return readings
+
+
+@given(parsers.parse("{count:d} passages de plus dans l'airplay, un par seconde depuis {hour}"))
+def more_plays(empty_database: Connection, count: int, hour: str) -> None:
+	empty_database.execute(
+		"INSERT INTO airplay (play_id, started_at, ended_at, played_duration, title, without_incident)"
+		" SELECT gen_random_uuid(), m, m + interval '1 second', interval '1 second', 'Numéro ' || n, true"
+		" FROM generate_series(1, %s) n CROSS JOIN LATERAL (SELECT %s + n * interval '1 second' AS m) moment",
+		(count, a(hour)),
+	)
+
+
+@given("je compte les passages dont l'onglet Airplay écrit les cellules", target_fixture="written")
+def count_written(monkeypatch: pytest.MonkeyPatch) -> list[DisplayedPlay]:
+	written: list[DisplayedPlay] = []
+	original = plays_table.play_cells
+
+	def counted(play: DisplayedPlay, *, dated: bool = False) -> list[str]:
+		written.append(play)
+		return original(play, dated=dated)
+
+	monkeypatch.setattr(plays_table, "play_cells", counted)
+	return written
+
+
+@then(parsers.parse("l'onglet Airplay a écrit les cellules d'au plus {count:d} passages"))
+def written_at_most(written: list[DisplayedPlay], count: int) -> None:
+	assert len(written) <= count
+
+
+@then(parsers.parse("l'onglet Airplay a écrit une fois les cellules de chacun de ses {count:d} passages"))
+def written_once(written: list[DisplayedPlay], count: int) -> None:
+	assert len(written) == count
+
+
+@then(parsers.parse("l'onglet Airplay s'est relu {count:d} fois"))
+def reread(readings: list[object], count: int) -> None:
+	assert len(readings) == count
 
 
 @then(parsers.re(r"la table de l'onglet Airplay a (?P<count>\d+) lignes?"))
@@ -145,7 +200,7 @@ def menu(interface: Context, title: str, entry: str) -> None:
 		if found:
 			row_list.append(candidate_row)
 	(row,) = row_list
-	line_menu = opened.line_menu(opened.proxy.mapFromSource(model.index(row, 0)))
+	line_menu = opened.line_menu(model.index(row, 0))
 	assert line_menu is not None
 	action_list = []
 	for action in line_menu.actions():
@@ -276,8 +331,8 @@ def sort_column(interface: Context, qtbot: QtBot, title: str) -> None:
 def shown_titles(interface: Context, titles: str) -> None:
 	opened = screen(interface)
 	shown = []
-	for row in range(opened.proxy.rowCount()):
-		shown.append(str(opened.proxy.index(row, 4).data()))
+	for row in range(opened.model.rowCount()):
+		shown.append(str(opened.model.index(row, 4).data()))
 	assert shown == NAME.findall(titles)
 
 

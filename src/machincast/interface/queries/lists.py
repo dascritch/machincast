@@ -15,12 +15,12 @@ STREAMS_CALLED = (
 """Un stream parmi des sonores, des banques et des séquences, en une requête : les sonores, les banques, et deux fois
 les séquences."""
 EVENT_CALLS_STREAM = (
-	"EXISTS (SELECT 1 FROM event_items x LEFT JOIN sequence_items q ON q.sequence_id = x.sequence_id"
-	" LEFT JOIN bank_sounds b ON b.bank_id IN (x.bank_id, q.bank_id)"
-	" JOIN sounds s ON s.id IN (x.sound_id, q.sound_id, b.sound_id)"
+	"EXISTS (SELECT 1 FROM unfolded_items x JOIN sounds s ON s.id = x.sound_id"
+	" OR EXISTS (SELECT 1 FROM bank_sounds b WHERE b.sound_id = s.id AND b.bank_id = x.bank_id)"
 	" WHERE x.event_id = e.id AND s.type = 'stream' AND s.deleted_at IS NULL)"
 )
-"""L'événement e fait appel à un stream, directement, par une banque ou par une séquence."""
+"""L'événement e fait appel à un stream, directement, par une banque ou par une séquence. Il se cherche depuis les
+streams, peu nombreux, et non depuis les sonores des banques (https://github.com/dascritch/machincast/issues/780)."""
 SOUND_FIELDS = "s.id, s.artist, s.title, s.type::text, s.state::text, s.audit_requested, s.duration, s.address"
 SOUND_TABLES = "FROM located_sounds s WHERE s.deleted_at IS NULL"
 SOUND_ORDER = "s.artist NULLS LAST, s.title, s.id"
@@ -39,11 +39,12 @@ def sounds(connection: Connection) -> list[TupleRow]:
 
 
 def sound_counts(connection: Connection, where: str, values: list[object], anomalies: list[str]) -> TupleRow:
-	"""Les sonores qui passent le filtre, ceux d'entre eux en anomalie, et tous ; where et ses values sont du code."""
+	"""Les sonores qui passent le filtre, ceux d'entre eux en anomalie, et tous ; where et ses values sont du code. L'état
+	se teste avant le filtre, plus long à calculer (https://github.com/dascritch/machincast/issues/780)."""
 	counts = connection.execute(
-		f"SELECT count(*) FILTER (WHERE {where}), count(*) FILTER (WHERE ({where}) AND s.state::text = ANY(%s)),"
+		f"SELECT count(*) FILTER (WHERE {where}), count(*) FILTER (WHERE s.state::text = ANY(%s) AND ({where})),"
 		f" count(*) {SOUND_TABLES}",
-		[*values, *values, anomalies],
+		[*values, anomalies, *values],
 	).fetchone()
 	assert counts is not None
 	return counts
@@ -76,15 +77,17 @@ def sound_page_after(
 
 
 def banks(connection: Connection) -> list[TupleRow]:
-	"""Les banques non supprimées, par nom, avec leur premier répertoire et leurs sonores en anomalie."""
+	"""Les banques non supprimées, par nom, avec leur premier répertoire et leurs sonores en anomalie, comptés une seule
+	fois pour toutes les banques (https://github.com/dascritch/machincast/issues/780)."""
 	return connection.execute(
 		"SELECT b.id, b.internal_name, b.public_name, b.mode::text, b.no_repeat,"
 		" (SELECT min(r.directory) FROM bank_directories r WHERE r.bank_id = b.id),"
 		" NOT EXISTS (SELECT 1 FROM bank_sounds x JOIN sounds s ON s.id = x.sound_id"
 		" WHERE x.bank_id = b.id AND s.state = 'active' AND s.deleted_at IS NULL),"
-		" (SELECT count(*) FROM bank_sounds x JOIN sounds s ON s.id = x.sound_id"
-		" WHERE x.bank_id = b.id AND s.state IN ('corrupt', 'unsupported') AND s.deleted_at IS NULL)"
-		" FROM banks b WHERE b.deleted_at IS NULL ORDER BY b.internal_name, b.id"
+		" COALESCE(a.sounds, 0) FROM banks b LEFT JOIN ("
+		"SELECT x.bank_id, count(*) AS sounds FROM sounds s JOIN bank_sounds x ON x.sound_id = s.id"
+		" WHERE s.state IN ('corrupt', 'unsupported') AND s.deleted_at IS NULL GROUP BY x.bank_id"
+		") a ON a.bank_id = b.id WHERE b.deleted_at IS NULL ORDER BY b.internal_name, b.id"
 	).fetchall()
 
 

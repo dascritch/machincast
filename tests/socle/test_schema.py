@@ -477,7 +477,7 @@ def views_as_invoker(context: Context) -> None:
 	assert [name for name, as_invoker in views if not as_invoker] == []
 
 
-@then(parsers.parse("chercher « {condition} » dans \"{table}\" passe par l'index « {index} »"))
+@then(parsers.parse('chercher « {condition} » dans "{table}" passe par l\'index « {index} »'))
 def search_by_index(context: Context, condition: str, table: str, index: str) -> None:
 	"""https://github.com/dascritch/machincast/issues/780 : la table de test est presque vide, et PostgreSQL la lirait
 	entière ; il s'en abstient ici quand un index convient."""
@@ -486,7 +486,8 @@ def search_by_index(context: Context, condition: str, table: str, index: str) ->
 		plan = context.connection.execute(
 			sql.SQL("EXPLAIN SELECT 1 FROM {} WHERE " + condition).format(sql.Identifier(table))
 		).fetchall()
-	assert any(f"using {index} on {table}" in str(line) or f"on {index} " in str(line) for (line,) in plan), plan
+	text = str(plan)
+	assert (f"using {index} on {table}" in text) or (f"on {index} " in text), text
 
 
 @then(parsers.parse("la vue « {view} » contient :"))

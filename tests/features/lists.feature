@@ -331,6 +331,9 @@ Fonctionnalité: Listes filtrables des sonores, des banques, des séquences et d
 			| les gauf | « Café à minuit »                         | 1 sonore sur 3  |
 			| stream  | « Direct studio »                          | 1 sonore sur 3  |
 			| /srv/   | « Café à minuit », « Été indien »          | 2 sonores sur 3 |
+			| 3:3     | « Café à minuit »                          | 1 sonore sur 3  |
+			| :       | « Café à minuit », « Été indien », « Direct studio » | 3 sonores sur 3 |
+			| inconnue | « Direct studio »                         | 1 sonore sur 3  |
 			| xyz     | aucun                                      | 0 sonore sur 3  |
 
 	Scénario: Un clic sur le titre d'une colonne trie la liste

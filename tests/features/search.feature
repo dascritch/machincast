@@ -78,6 +78,18 @@ Fonctionnalité: Recherche globale
 		Et le champ de recherche contient « croissant »
 		Et les résultats nommés sont « Café-croissant »
 
+	Scénario: Une recherche qui se rouvre n'interroge la base qu'une fois
+		https://github.com/dascritch/machincast/issues/780 : son texte reposé la lançait, puis l'arrivée de l'onglet au
+		premier plan la relançait.
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'appuie sur « Ctrl+F »
+		Et je tape « croissant » dans le champ de recherche
+		Et je ferme l'onglet « Recherche : croissant »
+		Et je compte les recherches dans la base
+		Et j'appuie sur « Ctrl+Shift+T »
+		Alors les résultats nommés sont « Café-croissant »
+		Et la base a été interrogée par 1 recherche
+
 	Scénario: Les recherches ouvertes se rouvrent au lancement suivant, avec leur texte
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'appuie sur « Ctrl+F »

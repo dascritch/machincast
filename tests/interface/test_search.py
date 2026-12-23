@@ -5,12 +5,15 @@ Les étapes de la fenêtre, des onglets et des éléments en base sont dans test
 """
 
 import psycopg
+import pytest
+from psycopg.rows import TupleRow
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QCompleter
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast.interface import columns
+from machincast.interface.queries import search as queries
 from machincast.interface.search import SearchScreen
 from machincast.interface.tab_manager import ACTIVE_TAB_KEY, TAB_KEY
 from tests.interface_steps import NAME, Context, window
@@ -124,6 +127,24 @@ def has_focus_and_selected(interface: Context, text: str) -> None:
 @then(parsers.parse("le champ de recherche contient « {text} »"))
 def contains(interface: Context, text: str) -> None:
 	assert screen(interface).field.text() == text
+
+
+@when("je compte les recherches dans la base", target_fixture="searches")
+def count_searches(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+	searches: list[str] = []
+	original = queries.found
+
+	def counted(connection: queries.Connection, pattern: str, limit: int, offset: int) -> list[TupleRow]:
+		searches.append(pattern)
+		return original(connection, pattern, limit, offset)
+
+	monkeypatch.setattr(queries, "found", counted)
+	return searches
+
+
+@then(parsers.parse("la base a été interrogée par {count:d} recherche"))
+def counted_searches(searches: list[str], count: int) -> None:
+	assert len(searches) == count
 
 
 @then("le champ de recherche ne propose pas de suggestions")

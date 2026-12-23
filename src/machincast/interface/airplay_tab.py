@@ -20,13 +20,13 @@ laquelle Machin purge efface l'airplay, et une fin, entre le début et maintenan
 passages commencés entre eux, le début et la fin de chaque passage en ISO 8601, date et heure
 (https://github.com/dascritch/machincast/issues/629).
 
-L'onglet se relit à son ouverture, à chaque réglage, et quand l'onglet Antenne voit un nouveau sonore (actualiser) :
-jamais en boucle.
+La fenêtre lit l'onglet quand il passe au premier plan ; il se relit à chaque réglage, et, tant qu'il y est, quand
+l'onglet Antenne voit un nouveau sonore (follow) : jamais en boucle.
 
 Un filtre, comme celui de l'onglet Incidents, garde les passages dont une colonne contient le texte tapé, sans tenir
-compte des majuscules ni des accents (FilterWithoutAccents) ; un clic sur un titre de colonne trie les passages,
-le début et la fin dans l'ordre du temps, même sur plusieurs jours, la durée dans l'ordre des durées ; avant, ils
-gardent l'ordre de la base, le plus récent en tête (https://github.com/dascritch/machincast/issues/393).
+compte des majuscules ni des accents ; un clic sur un titre de colonne trie les passages, le début et la fin dans
+l'ordre du temps, même sur plusieurs jours, la durée dans l'ordre des durées ; avant, ils gardent l'ordre de la base,
+le plus récent en tête (https://github.com/dascritch/machincast/issues/393, machincast.interface.plays_table).
 """
 
 import logging
@@ -36,7 +36,6 @@ from typing import cast
 import psycopg
 from psycopg.rows import TupleRow
 from PySide6.QtCore import QDate, QDateTime, QModelIndex, Qt, QTime, Signal
-from PySide6.QtGui import QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
 	QAbstractItemView,
 	QCheckBox,
@@ -57,20 +56,16 @@ from machincast.clock import Clock
 from machincast.configuration import Metadata
 from machincast.i18n import _, counted, ngettext
 from machincast.interface import columns, dialogs, kinds, preferences
-from machincast.interface.airplay import HOURS, WITHOUT_METADATA, DisplayedPlay, read_airplay
+from machincast.interface.airplay import HOURS, WITHOUT_METADATA, read_airplay
 from machincast.interface.columns import Columns
 from machincast.interface.default_screen import (
 	ITEM,
-	LOCATION,
 	DefaultScreen,
 	EventStripe,
 	line_menu,
-	play_cells,
-	play_items,
-	play_location,
 )
 from machincast.interface.export_airplay import FORMATS, in_csv, in_html, in_m3u
-from machincast.interface.lists import SORT, FilterWithoutAccents, without_accents
+from machincast.interface.plays_table import PlaysTable
 from machincast.interface.simulation import with_extension
 from machincast.player.outputs import read_plays
 from machincast.protection import check_writing
@@ -92,21 +87,6 @@ def retained_hours() -> int:
 	except ValueError:
 		return HOURS
 	return min(HOURS_AT_MOST, max(1, hours))
-
-
-def _sort_keys(play: DisplayedPlay) -> list[object]:
-	"""Ce qui trie chaque colonne : le début et la fin par leur instant, le passage en cours après les autres, la durée
-	en secondes, le reste par son texte, sans majuscules ni accents."""
-	end: float = float("inf")
-	if play.end is not None:
-		end = play.end.timestamp()
-	duration = -1.0
-	if play.duration is not None:
-		duration = play.duration.total_seconds()
-	keys: list[object] = [play.start.timestamp(), end, duration]
-	for text in play_cells(play)[3:]:
-		keys.append(without_accents(text))
-	return keys
 
 
 class AirplayScreen(QWidget):
@@ -159,15 +139,8 @@ class AirplayScreen(QWidget):
 		self.table.verticalHeader().setVisible(False)
 		self.table.horizontalHeader().setStretchLastSection(True)
 		self.table.setToolTip(_("Double-click on a sound, an event, a sequence or a bank: open its card"))
-		self.model = QStandardItemModel(0, len(self.COLUMNS), self)
-		item_list = []
-		for _key, title in self.COLUMNS:
-			item_list.append(title)
-		self.model.setHorizontalHeaderLabels(item_list)
-		self.proxy = FilterWithoutAccents(self)
-		self.proxy.setSourceModel(self.model)
-		self.proxy.setSortRole(SORT)
-		self.table.setModel(self.proxy)
+		self.model = PlaysTable([title for _key, title in self.COLUMNS], self)
+		self.table.setModel(self.model)
 		# La couleur d'un événement, d'un plugin, par un trait dans sa cellule (https://github.com/dascritch/machincast/issues/635).
 		self.table.setItemDelegate(EventStripe(self.table))
 		self.columns = Columns(self.table, "onglet-airplay")
@@ -196,6 +169,7 @@ class AirplayScreen(QWidget):
 		arrangement.addWidget(self.table, 1)
 		self.hours.valueChanged.connect(self._set)
 		self.today.toggled.connect(self._show_period)
+		self.today.toggled.connect(self.refresh)
 		self.since.dateTimeChanged.connect(self._bound_until)
 		self.until.dateTimeChanged.connect(self.refresh)
 		self._show_period(checked=True)
@@ -203,7 +177,6 @@ class AirplayScreen(QWidget):
 		self.export.clicked.connect(self._export)
 		self.table.activated.connect(self._open_cell)
 		self.columns.line_menu = lambda position: self.line_menu(self.table.indexAt(position))
-		self.refresh()
 
 	def _moment(self, name: str, tooltip: str) -> QDateTimeEdit:
 		field = QDateTimeEdit(self)
@@ -232,7 +205,6 @@ class AirplayScreen(QWidget):
 			self.until.setDateTime(_qt_moment(now))
 			for field in (self.since, self.until):
 				field.blockSignals(False)
-		self.refresh()
 
 	def _bound_until(self) -> None:
 		"""La fin ne précède jamais le début : elle le suit au besoin."""
@@ -254,27 +226,23 @@ class AirplayScreen(QWidget):
 		except psycopg.Error as error:
 			log.error(_("unreadable airplay: {error}").format(error=error))
 			return
-		self.model.setRowCount(0)
-		for play in plays:
-			cells = []
-			for text, key in zip(play_cells(play, dated=until is not None), _sort_keys(play), strict=True):
-				cell = QStandardItem(text)
-				cell.setData(key, SORT)
-				cells.append(cell)
-			for column, item in play_items(play).items():
-				cells[column].setData(item, ITEM)
-			cells[0].setData(play_location(play), LOCATION)
-			self.model.appendRow(cells)
+		self.model.show(plays, dated=until is not None)
 		self._count()
 
+	def follow(self) -> None:
+		"""L'onglet Antenne a vu un nouveau sonore. Sous un autre onglet, celui-ci attend sa réouverture, qui le relit
+		(https://github.com/dascritch/machincast/issues/780)."""
+		if self.isVisible():
+			self.refresh()
+
 	def _apply_filter(self, text: str) -> None:
-		self.proxy.apply_filter(text)
+		self.model.apply_filter(text)
 		self._count()
 
 	def _count(self) -> None:
 		"""Combien de passages l'onglet montre ; avec un filtre, sur combien."""
-		total = self.model.rowCount()
-		shown = self.proxy.rowCount()
+		total = self.model.overall
+		shown = self.model.rowCount()
 		text = counted("{count} play", "{count} plays", total)
 		if self.filter_.text() != "":
 			text = ngettext("{count} play out of {total}", "{count} plays out of {total}", shown).format(
@@ -295,7 +263,7 @@ class AirplayScreen(QWidget):
 	def line_menu(self, index: QModelIndex) -> QMenu | None:
 		"""« Pré-écoute… » du sonore de la ligne, puis son emplacement, comme l'airplay de l'onglet Antenne ; aucun
 		menu hors d'une ligne."""
-		return line_menu(self, self.model, self.proxy.mapToSource(index), self.requested_preview.emit)
+		return line_menu(self, self.model, index, self.requested_preview.emit)
 
 	def _export(self) -> None:
 		now = self.clock.now()

@@ -3,6 +3,8 @@
 import psycopg
 from psycopg.rows import TupleRow
 
+from machincast.interface.queries.folding import folded
+
 Connection = psycopg.Connection[TupleRow]
 
 ACCENTED = "àâäáãåçéèêëíìîïñóòôöõúùûüýÿÀÂÄÁÃÅÇÉÈÊËÍÌÎÏÑÓÒÔÖÕÚÙÛÜÝ"
@@ -11,29 +13,27 @@ WITHOUT_ACCENT = "aaaaaaceeeeiiiinooooouuuuyyaaaaaaceeeeiiiinooooouuuuy"
 avant lower(), qui ne sait pas toujours abaisser une majuscule accentuée, selon la locale de la base."""
 
 
-def _normalised(column: str) -> str:
-	return f"lower(translate(COALESCE({column}, ''), '{ACCENTED}', '{WITHOUT_ACCENT}'))"
-
-
 def _finds(*columns: str) -> str:
 	column_list = []
 	for column in columns:
-		column_list.append(f"{_normalised(column)} LIKE query.pattern")
+		text = folded(f"COALESCE({column}, '')", ACCENTED, WITHOUT_ACCENT)
+		column_list.append(f"{text} LIKE query.pattern")
 	return " OR ".join(column_list)
 
 
 FOUND_LIST = f"""
 	WITH query AS (SELECT %s::text AS pattern)
-	SELECT 1 AS rank, 'event' AS category, id, internal_name AS name, public_name, NULL AS state FROM events, query
+	SELECT 1 AS rank, 'event' AS category, id, internal_name AS name, public_name, NULL AS state
+		FROM events CROSS JOIN query
 		WHERE (deleted_at IS NULL) AND ({_finds("internal_name", "public_name")})
 	UNION ALL
-	SELECT 2, 'sequence', id, internal_name, public_name, NULL FROM sequences, query
+	SELECT 2, 'sequence', id, internal_name, public_name, NULL FROM sequences CROSS JOIN query
 		WHERE (deleted_at IS NULL) AND ({_finds("internal_name", "public_name")})
 	UNION ALL
-	SELECT 3, 'bank', id, internal_name, public_name, NULL FROM banks, query
+	SELECT 3, 'bank', id, internal_name, public_name, NULL FROM banks CROSS JOIN query
 		WHERE (deleted_at IS NULL) AND ({_finds("internal_name", "public_name")})
 	UNION ALL
-	SELECT 4, 'sound', id, concat_ws(' – ', artist, title), NULL, state::text FROM sounds, query
+	SELECT 4, 'sound', id, concat_ws(' – ', artist, title), NULL, state::text FROM sounds CROSS JOIN query
 		WHERE (deleted_at IS NULL) AND ({_finds("artist", "title")})
 """
 """Les éléments où se trouve le motif, lié une seule fois (query.pattern), avec le rang de leur type (rank) ; jamais un

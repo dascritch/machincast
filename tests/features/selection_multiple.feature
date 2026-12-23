@@ -304,6 +304,17 @@ Fonctionnalité: Sélection multiple dans les listes des sonores et des banques
 		Et les sonores de la banque « Habillage » sont, dans l'ordre, « Jingle », « Gaufre royale »
 		Et la barre d'état annonce « 2 sonores ajoutés à 2 banques. »
 
+	Scénario: Ajouter des centaines de sonores à une banque ne coûte pas une requête par sonore
+		https://github.com/dascritch/machincast/issues/780
+		Étant donné les banques choisies « Titres »
+		Et 300 sonores sans artiste ni titre, de /srv/grande/1.flac à /srv/grande/300.flac
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je sélectionne toutes les lignes de la liste
+		Et je compte les écritures dans les listes de sonores des banques
+		Et je choisis « ➕ Ajouter à des banques… » au clic droit sur la sélection
+		Alors 1 requête a écrit dans les listes de sonores des banques
+
 	Scénario: Retirer plusieurs sonores des banques choisies parmi les leurs
 		Étant donné les banques choisies « Titres », « Nuit »
 		Quand la fenêtre de l'interface s'ouvre

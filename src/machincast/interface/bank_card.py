@@ -207,6 +207,8 @@ def _key(sound: tuple[object, ...]) -> object:
 
 def _matches(line: QTreeWidgetItem, text: str) -> bool:
 	"""Une colonne de la ligne contient le texte, déjà sans majuscules ni accents."""
+	if text == "":
+		return True
 	return any(text in without_accents(line.text(column)) for column in range(line.columnCount()))
 
 
@@ -407,7 +409,8 @@ class BankCard(Card):
 		self._paging = True
 		try:
 			with self._in_bulk():
-				self.ui.sounds.clear()
+				# D'un bloc : clear() retire les lignes une à une (https://github.com/dascritch/machincast/issues/780).
+				self.ui.sounds.invisibleRootItem().takeChildren()
 			sound_list = []
 			for sound in sounds:
 				sound_list.append(self._line(sound))
@@ -727,7 +730,10 @@ class BankCard(Card):
 		lignes, ne passe qu'une fois, à la fin. Le vider ligne à ligne relisait toutes les lignes restantes à chaque
 		retrait : l'enregistrement d'une banque de 30 000 sonores, qui relit la fiche, prenait 472 s
 		(https://github.com/dascritch/machincast/issues/383). Les signaux du modèle ne sont pas bloqués : la vue ne
-		saurait plus quelles lignes existent."""
+		saurait plus quelles lignes existent. Aucune ligne ne reste choisie : sinon, chacune, retirée, changeait la
+		sélection, et refaisait les boutons, que l'appelant refait à la fin
+		(https://github.com/dascritch/machincast/issues/780)."""
+		self.ui.sounds.clearSelection()
 		self._bulk = True
 		try:
 			yield
@@ -831,7 +837,8 @@ class BankCard(Card):
 			if sound in existing_list:
 				sound_list.append(sound)
 		order = sound_list + attached_list
-		banks.replace_sounds(self.connection, bank, order)
+		banks.keep_sounds(self.connection, bank, order)
+		banks.place_sounds(self.connection, bank, order, 0)
 
 	def _line(self, sound: tuple[object, ...]) -> QTreeWidgetItem:
 		"""Une ligne de sonore ; un fichier déposé, pas encore en base, n'a pas d'identifiant."""
@@ -945,8 +952,7 @@ class BankCard(Card):
 		self._paging = True
 		try:
 			with self._in_bulk():
-				while tree.topLevelItemCount() > 0:
-					tree.takeTopLevelItem(0)
+				tree.invisibleRootItem().takeChildren()
 				tree.addTopLevelItems(lines)
 		finally:
 			self._paging = False

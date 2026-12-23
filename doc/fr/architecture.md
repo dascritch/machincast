@@ -252,7 +252,7 @@ Deux modes ([spec § 6.0](spec/6-binaire-indexation.md#60-modes-dindexation)) : 
 | Famille (`machincast.interface`) | Modules | Rôle |
 | --- | --- | --- |
 | Fenêtre | `window`, `application` | Les onglets, les menus, le pilotage du service, les préférences. |
-| Antenne | `default_screen`, `vu_meter`, `airplay_tab`, `incidents` | Ce qui joue, ce qui vient, les niveaux, l'historique, les incidents. |
+| Antenne | `default_screen`, `vu_meter`, `airplay_tab`, `plays_table`, `incidents` | Ce qui joue, ce qui vient, les niveaux, l'historique, les incidents. |
 | Grille | `calendar`, `event_card`, `sessions` | Le calendrier, la fiche d'un événement, ses sessions sautées. |
 | Catalogue | `lists`, `sound_card`, `bank_card`, `sequence_card`, `feed_card`, `items`, `search` | Les listes, les fiches, les éléments d'une liste de lecture, la recherche. |
 | Écoute | `preview`, `timeline` | La pré-écoute d'un sonore, sa forme d'onde, ses fondus. |
