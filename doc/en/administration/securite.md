@@ -99,6 +99,8 @@ Why even on the network of the radio: the Wi-Fi of shared premises, a guest comp
 
 Machin webserver is the only MachinCast program that listens to the network. It is **switched off by default**, and is switched on in **File → Broadcast service settings…**, **Intranet** page ([Intranet server](commandes.md#intranet-server-machin-webserver)).
 
+**The plugins** ([#999](https://github.com/dascritch/machincast/issues/999)): switched on, it does not start without the **API** plugin, to tick in the **Plugins** page of the same settings, and then only opens the login and the API; its pages also need the **Web space** plugin. Nothing else opens them, neither an existing account nor a past connection. Unticking one of these plugins restarts the server, which closes at once what it opened.
+
 **The transport**: HTTPS only ([above](#https-only-even-through-a-plain-ip-address)). Each answer also forbids the browser to show the page in a frame, to load a resource from elsewhere or to keep the page in cache, and a form sent from another site is refused: the intranet relies first on what the browser says of where the form comes from, which a page cannot forge ([#571](https://github.com/dascritch/machincast/issues/571)).
 
 **The connections**

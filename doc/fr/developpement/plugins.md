@@ -75,6 +75,7 @@ Une clé inconnue est refusée, avec sa raison, comme dans `machincast.toml`.
 Un plugin virtuel est un répertoire de `plugins/` dont le manifest dit `"virtual": true` : il n'a ni `src/` ni `register`.
 La fonction reste dans le cœur, qui lit l'état du plugin avant de l'offrir : un technicien radio peut ainsi masquer ce dont sa radio n'a pas besoin, pour simplifier l'interface.
 La structure de la base ne change pas, et la documentation de la fonction reste liée à la documentation générale.
+Une fonction ouverte au réseau, comme l'API et les pages de l'intranet, ne s'ouvre que par son plugin : rien ne la rouvre parce qu'elle a déjà servi ([#999](https://github.com/dascritch/machincast/issues/999)).
 
 Seul le point d'entrée du binaire lit le registre. Il transmet l'état des plugins à ce qui en dépend, et une fenêtre ou un service le reçoit en paramètre ([règles d'architecture](../regles/architecture.md), règles 9 et 10) :
 
@@ -88,7 +89,7 @@ if "feed" in self.offered:
 	...  # la fonction est offerte
 ```
 
-Les plugins virtuels déjà écrits (`feed`, `api`, `web_space`, `simulation`, `public_title`) appellent encore `plugins.active().enabled("…")` là où ils servent. C'est l'existant, à ne pas reproduire. Le lot A2 de la [tranche 7](plugins-et-ports.md#plan-de-travail-de-la-tranche-7) les fait passer à l'état injecté.
+Machin webserver reçoit ainsi l'état de « api » et de « web_space ». Dans l'interface, les plugins virtuels déjà écrits (`feed`, `api`, `simulation`, `public_title`) appellent encore `plugins.active().enabled("…")` là où ils servent. C'est l'existant, à ne pas reproduire. Le lot A2 de la [tranche 7](plugins-et-ports.md#plan-de-travail-de-la-tranche-7) les fait passer à l'état injecté.
 
 - Un plugin virtuel est désactivé par défaut ; il s'active comme les autres, dans l'onglet « Plugins » ou dans `[plugins] enabled`.
 - La fonction masque ses éléments d'interface tant qu'il n'est pas activé ; ses scénarios sont dans le répertoire du plugin, `plugins/<nom>/tests/`.
@@ -543,6 +544,7 @@ def register(plugin):
 ```
 
 - Une page est servie en GET sous `/plugins/<nom>/<chemin>`, dans le gabarit de l'intranet ; avec un libellé (`navigation`), elle entre au bandeau.
+- Les pages, les sections de l'accueil et les fichiers statiques ne sont servis qu'avec le plugin « web_space » ; les routes d'API, avec « api » seul ([#999](https://github.com/dascritch/machincast/issues/999)).
 - Une section de l'accueil (`HomeSection`) s'ajoute sous l'antenne en direct, sans page ni entrée au bandeau, pour un compte du rôle demandé ; vide, elle n'ajoute rien.
 - Une route d'API est servie sous `/api/v1/plugins/<nom>/<chemin>`, en GET ou en POST, et rend un statut et une valeur JSON.
 	Le schéma OpenAPI de l'API, `/api/v1/openapi.json`, la décrit avec son plugin, son rôle et son résumé, `summary` ([#602](https://github.com/dascritch/machincast/issues/602)).

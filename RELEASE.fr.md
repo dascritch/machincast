@@ -11,6 +11,7 @@ Une version d'affinage de l'antenne : les fondus se corrigent et se montrent, le
 ### À savoir avant de mettre à jour
 
 - **La sauvegarde de la base** est désormais un fichier SQL texte, que `psql` rejoue et qu'on peut éditer ; les anciennes sauvegardes `.dump` ne sont pas reprises ([#922](https://github.com/dascritch/machincast/issues/922)).
+- **L'intranet et son API** ne s'ouvrent qu'avec leurs plugins : sur un poste où l'intranet est allumé, cochez « API », et « Espace web » pour ses pages, dans l'onglet « Plugins » des Paramètres du service ; jusque-là, Machin webserver ne démarre pas, et dit pourquoi ([#999](https://github.com/dascritch/machincast/issues/999)).
 - **La base** gagne une migration, qui laisse chaque binaire lire les migrations appliquées pour vérifier qu'un plugin est installé : `Machin maintenance-db`, ou `./install.sh`, l'applique, après une sauvegarde ([#759](https://github.com/dascritch/machincast/issues/759)).
 - **Les formes d'onde** se gardent dans un cache sur disque, dans le cache XDG du compte, plafonné, et qui n'écrit plus sous 10 % d'espace libre : « Maintenance → Espace disque… » dit où il est, ce qu'il occupe et s'il est bloqué ([#945](https://github.com/dascritch/machincast/issues/945), [#947](https://github.com/dascritch/machincast/issues/947)).
 - **Le plugin de formes d'onde en couleurs** s'appelle `spectrum_wave` ([#807](https://github.com/dascritch/machincast/issues/807), [#853](https://github.com/dascritch/machincast/issues/853)).

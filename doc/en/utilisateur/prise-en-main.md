@@ -260,7 +260,7 @@ On the **Plugins** page of the **Broadcast service settings…**, each plugin ha
 
 - Ticking a plugin also ticks those it needs; unticking one unticks those that need it. Its settings are kept.
 - A plugin that stores its data in the database is installed when the settings are validated, after a backup of the database; the status bar says when it is done, or why not.
-- The change applies at the next start of the broadcast, of the indexing, of the intranet and of the interface: restart them.
+- The change applies at the next start of the broadcast, of the indexing and of the interface: restart them. The intranet, if switched on, restarts by itself; restart it too after the installation of a plugin that stores its data in the database, like the cartwall.
 
 What each one does is in [Plugins](README.md#plugins).
 

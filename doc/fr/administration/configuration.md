@@ -143,8 +143,10 @@ enabled = ["cartwall"]
 Sans éditer le fichier, l'onglet « Plugins » des « Paramètres du service… » (menu « Fichier ») liste chaque plugin, avec son nom et sa version ; déplié, sa description et, s'il ne peut pas être activé, pourquoi, par exemple sa table qui manque tant que son `install.sh` n'a pas été lancé ; sa case l'active ou le désactive, dans `[plugins] enabled`, sans toucher aux réglages des plugins ([#587](https://github.com/dascritch/machincast/issues/587)).
 Le menu « Plugins » de la fenêtre principale ouvre la fenêtre de chaque plugin activé : son nom, sa version, sa description et les réglages qu'il apporte. Un plugin y signale ce qui demande d'agir dans sa fenêtre, après son nom, avec l'icône d'avertissement : « Push… — implant PHP à regénérer : site », par exemple ([#781](https://github.com/dascritch/machincast/issues/781)).
 Un plugin dit « virtuel » n'apporte pas de code : il offre ou masque une fonction de MachinCast, pour simplifier l'interface ([#374](https://github.com/dascritch/machincast/issues/374)). Il est désactivé tant que vous ne le cochez pas.
+L'intranet et son API ne s'ouvrent au réseau qu'avec les leurs, « API » et « Espace web », même allumés ([#999](https://github.com/dascritch/machincast/issues/999)).
 Cocher un plugin coche aussi ceux qu'il demande, et en décocher un décoche ceux qui le demandent ([#374](https://github.com/dascritch/machincast/issues/374)).
 L'activation vaut au démarrage de chaque programme : relancer la diffusion, l'indexation, l'interface et le serveur intranet.
+À la validation des « Paramètres du service… », l'intranet allumé se relance de lui-même si un plugin qui le concerne est coché ou décoché ([#999](https://github.com/dascritch/machincast/issues/999)).
 Chaque programme ne charge que les plugins qui le concernent, et seulement s'ils sont activables : une version de MachinCast qui leur convient, les plugins qu'ils demandent, leurs bibliothèques, leurs programmes et leurs tables.
 Un plugin écarté l'est dans le journal du programme (`Machin logs` pour la diffusion), avec ses raisons, par exemple `plugin « cartwall » pas chargé : le programme « ffmpeg » manque` ; le programme démarre quand même.
 Un nom de plugin mal écrit, ou donné deux fois, refuse la configuration (code 2).
@@ -259,4 +261,4 @@ L'[aide de l'onglet](../utilisateur/aide/api.md) décrit chacun de ses élément
 	Un compte désactivé ou supprimé ne se connecte plus.
 - Il n'y a pas de récupération de mot de passe : un mot de passe oublié se change ici.
 - MachinCast ne garde jamais un mot de passe, seulement son empreinte scrypt salée : même la base ne permet pas de le retrouver.
-- Les comptes ne servent qu'une fois le serveur intranet allumé ([#538](https://github.com/dascritch/machincast/issues/538)) : voir [Serveur intranet](commandes.md#serveur-intranet--machin-webserver).
+- Les comptes ne servent qu'une fois le serveur intranet allumé ([#538](https://github.com/dascritch/machincast/issues/538)) et le plugin « API » activé ([#999](https://github.com/dascritch/machincast/issues/999)) : voir [Serveur intranet](commandes.md#serveur-intranet--machin-webserver).

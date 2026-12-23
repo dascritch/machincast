@@ -7,7 +7,7 @@ Pour en écrire un : [doc/fr/developpement/plugins.md](../doc/fr/developpement/p
 ## Plugins
 
 - [alternation](alternation/README.md) : les émissions en alternance, qui se partagent le même créneau, une par semaine du mois ([#609](https://github.com/dascritch/machincast/issues/609)).
-- [api](api/README.md) : l'onglet « API » des comptes et la page « Intranet » des paramètres du service ; plugin virtuel ([#374](https://github.com/dascritch/machincast/issues/374)).
+- [api](api/README.md) : l'intranet et son API, l'onglet « API » des comptes et la page « Intranet » des paramètres du service ; sans lui, Machin webserver ne démarre pas ; plugin virtuel ([#374](https://github.com/dascritch/machincast/issues/374)).
 - [bank_as_an_emoji](bank_as_an_emoji/README.md) : un emoji au début du nom interne d'une banque, choisi dans sa fiche ([#505](https://github.com/dascritch/machincast/issues/505)).
 - [breaking_feed](breaking_feed/README.md) : couper aussitôt l'antenne vers un feed, en imprévu, jusqu'à la prochaine émission, pendant quelques heures, ou jusqu'à la coupure du feed ([#473](https://github.com/dascritch/machincast/issues/473)).
 - [calendar](calendar/README.md) : le planning des semaines à venir, exporté pour l'imprimer, par semaine ou par jour, en PDF, HTML ou CSV ([#662](https://github.com/dascritch/machincast/issues/662)).

@@ -1,6 +1,7 @@
 # The cartwall
 
 The cartwall adds to the home page of Machin webserver, under the live on-air block, the buttons of the connected account, made for a touch screen in the studio: no separate page, nor an entry in the banner.
+This home page opens with the « API » and « Web space » plugins: tick them too, in the « Plugins » tab of the « Broadcast service settings… ».
 
 ## What the home page shows
 

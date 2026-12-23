@@ -4,5 +4,7 @@ The « API » plugin offers the « API » tab of the accounts and the « Intrane
 
 - The accounts: [The API tab](../../../doc/en/utilisateur/aide/api.md).
 
-Without the plugin, with no API account and no intranet turned on, the tab and the page are hidden; as soon as an account exists or the intranet is turned on, they stay offered.
+Without the plugin, the intranet and its API stay closed, even switched on in the « Intranet » page: Machin webserver does not start.
+The tab and the page are then hidden, unless an account exists or the intranet is switched on: they stay in the interface to manage these accounts or switch the intranet off.
+With this plugin alone, only the login and the API open; the pages also need the [« Web space »](../../web_space/doc/web-space.en.md) plugin.
 To enable it, tick « API » in the « Plugins » tab of the « Broadcast service settings… ».

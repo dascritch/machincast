@@ -364,7 +364,7 @@ Chaque plugin a sa ligne : une case, son nom, sa version, et `activable` ou `pas
 
 - Cocher un plugin coche aussi ceux dont il a besoin ; en décocher un décoche ceux qui en ont besoin. Ses réglages sont gardés.
 - Un plugin qui range ses données dans la base s'installe à la validation, après une sauvegarde de la base ; la barre d'état dit quand c'est fait, ou pourquoi non.
-- Le changement vaut au prochain démarrage de la diffusion, de l'indexation, de l'intranet et de l'interface : les relancer.
+- Le changement vaut au prochain démarrage de la diffusion, de l'indexation et de l'interface : les relancer. L'intranet, s'il est allumé, se relance de lui-même ; le relancer aussi après l'installation d'un plugin qui range ses données dans la base, comme le cartouchier.
 
 Ce que fait chacun est dans [Les plugins](README.md#les-plugins).
 

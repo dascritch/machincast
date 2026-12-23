@@ -3,6 +3,7 @@
 
 import asyncio
 import http.client
+import json
 import logging
 import os
 import re
@@ -289,13 +290,25 @@ def _free_port() -> int:
 		return int(probe.getsockname()[1])
 
 
-@when(parsers.re(r"je lance Machin webserver avec l'intranet (?P<state>allumé|éteint)"))
+@when(parsers.re(r"je lance Machin webserver avec l'intranet (?P<state>allumé|éteint)$"))
 def launch(context: Context, state: str) -> None:
+	"""Avec les plugins virtuels qu'il demande (https://github.com/dascritch/machincast/issues/999)."""
+	_launch(context, ["api", "web_space"], enabled=state == "allumé")
+
+
+@when(parsers.re(r"je lance Machin webserver avec l'intranet allumé, et les plugins (?P<names>aucun|«.+)"))
+def launch_with(context: Context, names: str) -> None:
+	_launch(context, _marks(names), enabled=True)
+
+
+def _launch(context: Context, plugins: list[str], *, enabled: bool) -> None:
+	"""Machin webserver, lancé pour de vrai ; attend qu'il écoute, s'il doit démarrer."""
 	context.port = _free_port()
-	enabled = "true"
-	if state == "éteint":
-		enabled = "false"
-	path = _write(context, f'[intranet]\nenabled = {enabled}\naddress = "127.0.0.1"\nport = {context.port}\n')
+	path = _write(
+		context,
+		f"[plugins]\nenabled = {json.dumps(plugins)}\n"
+		f'[intranet]\nenabled = {json.dumps(enabled)}\naddress = "127.0.0.1"\nport = {context.port}\n',
+	)
 	environment = dict(os.environ, STATE_DIRECTORY=str(context.directory / "etat"))
 	context.process = subprocess.Popen(
 		[str(EXECUTABLE), "--config", str(path)],
@@ -304,7 +317,7 @@ def launch(context: Context, state: str) -> None:
 		text=True,
 		env=environment,
 	)
-	if state == "éteint":
+	if (not enabled) or ("api" not in plugins):
 		return
 	deadline = time.monotonic() + STARTUP
 	while time.monotonic() < deadline:

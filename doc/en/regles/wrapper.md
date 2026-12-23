@@ -19,7 +19,7 @@ Details: [spec § 7](../spec/7-wrapper.md) and [§ 10](../spec/10-installation.m
 - A new `Machin_<name>` binary is also added to the `BINAIRES` array of the wrapper and to its full help: a bats test checks that `BINAIRES` matches `[project.scripts]` of `pyproject.toml`.
 	A name can contain a hyphen, like `Machin_maintenance-db` ([#127](https://github.com/dascritch/machincast/issues/127)).
 - `Machin status` ([#518](https://github.com/dascritch/machincast/issues/518)) is a binary like the others, `Machin_status`: the wrapper only calls it.
-- `Machin webserver` ([#538](https://github.com/dascritch/machincast/issues/538)) too, `Machin_webserver`; `install.sh --service` installs and enables its unit, `machincast-webserver.service`, which stops at once, code 4, as long as the intranet is off.
+- `Machin webserver` ([#538](https://github.com/dascritch/machincast/issues/538)) too, `Machin_webserver`; `install.sh --service` installs and enables its unit, `machincast-webserver.service`, which stops at once, code 4, as long as the intranet is off or the « api » plugin is not enabled ([#999](https://github.com/dascritch/machincast/issues/999)).
 	It runs under the `machincast-webserver` account, outside the group of the service, which `install.sh --service` creates with its PostgreSQL role, and which `--remove-service` removes ([#549](https://github.com/dascritch/machincast/issues/549)).
 	Its answers go to the standard output, one line each, so that a script reads them: any other message goes through the log.
 	A new answer is added to `machincast.status`, with its scenarios (`status.feature`), without touching the wrapper.

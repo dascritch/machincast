@@ -11,6 +11,7 @@ A release that polishes the broadcast: fades are fixed and shown, waveforms no l
 ### To know before updating
 
 - **The backup of the database** is now a text SQL file, which `psql` replays and which can be edited; the old `.dump` backups are not taken back ([#922](https://github.com/dascritch/machincast/issues/922)).
+- **The intranet and its API** only open with their plugins: on a machine where the intranet is switched on, tick « API », and « Web space » for its pages, in the « Plugins » tab of the service settings; until then, Machin webserver does not start, and says why ([#999](https://github.com/dascritch/machincast/issues/999)).
 - **The database** gains a migration, which lets each binary read the applied migrations to check that a plugin is installed: `Machin maintenance-db`, or `./install.sh`, applies it, after a backup ([#759](https://github.com/dascritch/machincast/issues/759)).
 - **The waveforms** are kept in a cache on disk, in the XDG cache of the account, capped, and which no longer writes below 10 % of free space: « Maintenance → Disk space… » says where it is, what it takes and whether it is blocked ([#945](https://github.com/dascritch/machincast/issues/945), [#947](https://github.com/dascritch/machincast/issues/947)).
 - **The plugin of coloured waveforms** is called `spectrum_wave` ([#807](https://github.com/dascritch/machincast/issues/807), [#853](https://github.com/dascritch/machincast/issues/853)).

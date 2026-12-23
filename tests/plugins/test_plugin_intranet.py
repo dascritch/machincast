@@ -147,7 +147,8 @@ def _routes(socket_path: Path, points: Points) -> tuple[Extensions, dict[Any, An
 		**portal.routes(),
 		**api.routes(),
 		**pages.routes(),
-		**extensions.routes(),
+		**extensions.api_routes(),
+		**extensions.page_routes(),
 	}
 	return extensions, routes
 
@@ -174,7 +175,8 @@ def lopsided(points: Points, name: str, path: str) -> None:
 @when("Machin webserver rassemble les extensions des plugins", target_fixture="gathered")
 def gather(api: Api, points: Points, caplog: pytest.LogCaptureFixture) -> dict[Any, Any]:
 	caplog.set_level(logging.ERROR, logger="machincast.webserver.extensions")
-	return _routes(api.socket_path, points)[0].routes()
+	extensions = _routes(api.socket_path, points)[0]
+	return {**extensions.api_routes(), **extensions.page_routes()}
 
 
 @when(parsers.parse("le compte « {name} » envoie « {request} » depuis « {origin} »"))

@@ -5789,11 +5789,11 @@ msgstr "Sa configuration est invalide."
 
 #: machincast/interface/intranet_switch.py
 msgid ""
-"It is switched off in machincast.toml of the MachinCast directory, which "
-"the service reads."
+"It is switched off, or its “API” plugin is not enabled, in machincast.toml "
+"of the MachinCast directory, which the service reads."
 msgstr ""
-"Il est éteint dans le machincast.toml du répertoire de MachinCast, que lit "
-"le service."
+"Il est éteint, ou son plugin « API » n'est pas activé, dans le "
+"machincast.toml du répertoire de MachinCast, que lit le service."
 
 #: machincast/interface/items.py
 #, python-brace-format
@@ -10240,14 +10240,19 @@ msgstr ""
 "paramètres du service"
 
 #: machincast/webserver/__main__.py
-#, python-brace-format
-msgid "intranet on {addresses}, certificate {fingerprint}"
-msgstr "intranet sur {addresses}, certificat {fingerprint}"
+msgid ""
+"the intranet does not start without the plugin “api”, and has no pages "
+"without the plugin “web_space”: plugins.enabled, or the “Plugins” page of "
+"the service settings"
+msgstr ""
+"l'intranet ne démarre pas sans le plugin « api », et n'a pas de pages sans "
+"le plugin « web_space » : plugins.enabled, ou la page « Plugins » des "
+"paramètres du service"
 
 #: machincast/webserver/__main__.py
 #, python-brace-format
-msgid "unreadable web space usage: {error}"
-msgstr "usage de l'espace web illisible : {error}"
+msgid "intranet on {addresses}, certificate {fingerprint}"
+msgstr "intranet sur {addresses}, certificat {fingerprint}"
 
 #: machincast/webserver/__main__.py
 #, python-brace-format

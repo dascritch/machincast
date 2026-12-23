@@ -1,6 +1,7 @@
 # Le cartouchier
 
 Le cartouchier ajoute à l'accueil de Machin webserver, sous l'antenne en direct, les boutons du compte connecté, faits pour un écran tactile au studio : pas de page à part, ni d'entrée dans le bandeau.
+Cet accueil s'ouvre avec les plugins « API » et « Espace web » : cochez-les aussi, dans l'onglet « Plugins » des « Paramètres du service… ».
 
 ## Ce que montre l'accueil
 

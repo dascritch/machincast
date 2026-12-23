@@ -293,11 +293,3 @@ def end(connection: Connection, token_hash: str) -> None:
 		" WHERE token_hash = %s AND state <> 'invalid'",
 		(token_hash,),
 	)
-
-
-def browser_logged_in(connection: Connection) -> bool:
-	"""Une connexion par le navigateur, à l'intranet, a déjà eu lieu : l'espace web a servi
-	(https://github.com/dascritch/machincast/issues/374)."""
-	line = connection.execute("SELECT EXISTS (SELECT 1 FROM api_sessions WHERE origin = 'intranet')").fetchone()
-	assert line is not None
-	return bool(line[0])
