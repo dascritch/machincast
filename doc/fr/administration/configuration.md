@@ -22,7 +22,7 @@
 
 Chaque programme lit sa configuration dans le fichier `machincast.toml` **du répertoire de MachinCast**, quel que soit le répertoire d'où il est lancé ([#76](https://github.com/dascritch/machincast/issues/76)). `Machin --help` affiche son chemin complet. Une autre configuration, placée elle aussi dans le répertoire de MachinCast, se désigne par `--config`.
 
-Le modèle commenté est `machincast.exemple.toml`, et le [tableau des clés de la spécification](../spec.md#9-configuration) donne le type et le rôle de chacune. Toute clé inconnue est refusée, pour détecter les fautes de frappe : le programme s'arrête alors avec le code 2 et un message qui nomme le fichier et la clé, par exemple :
+Le modèle commenté est `machincast.exemple.toml`, et le [tableau des clés de la spécification](../spec/9-configuration.md) donne le type et le rôle de chacune. Toute clé inconnue est refusée, pour détecter les fautes de frappe : le programme s'arrête alors avec le code 2 et un message qui nomme le fichier et la clé, par exemple :
 
 ```text
 2026-10-15T08:15:00+02:00 configuration invalide : /home/xavier/machincast/machincast.toml : clé audio.sortei inconnue
@@ -244,7 +244,7 @@ Chaque programme agit dans la base avec ses propres droits : le compte qui le la
 
 `Machin maintenance-db`, `Machin backup-db`, `Machin restore-db` et `Machin purge` n'endossent aucun rôle : ils agissent en propriétaire de la base, ce qu'est le compte de MachinCast. Seule la purge efface des lignes de l'airplay et du log.
 
-Le détail, table par table, est dans la [spécification, § 3.2](../spec.md#32-rôles-et-droits). Ajouter un autre compte est décrit dans [INSTALL.md](../../../INSTALL.fr.md#ajouter-un-autre-compte).
+Le détail, table par table, est dans la [spécification, § 3.2](../spec/3-base-de-donnees.md#32-rôles-et-droits). Ajouter un autre compte est décrit dans [INSTALL.md](../../../INSTALL.fr.md#ajouter-un-autre-compte).
 
 ## Comptes de l'intranet
 

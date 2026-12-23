@@ -22,7 +22,7 @@
 
 Each program reads its configuration from the `machincast.toml` file **of the MachinCast directory**, whatever the directory it is launched from ([#76](https://github.com/dascritch/machincast/issues/76)). `Machin --help` shows its full path. Another configuration, also placed in the MachinCast directory, is designated with `--config`.
 
-The commented template is `machincast.exemple.toml`, and the [table of keys of the specification](../spec.md#9-configuration) gives the type and the role of each one. Any unknown key is refused, to detect typing errors: the program then stops with code 2 and a message that names the file and the key, for instance:
+The commented template is `machincast.exemple.toml`, and the [table of keys of the specification](../spec/9-configuration.md) gives the type and the role of each one. Any unknown key is refused, to detect typing errors: the program then stops with code 2 and a message that names the file and the key, for instance:
 
 ```text
 2026-10-15T08:15:00+02:00 invalid configuration: /home/xavier/machincast/machincast.toml: unknown key audio.sortei
@@ -244,7 +244,7 @@ Each program acts in the database with its own rights: the account that launches
 
 `Machin maintenance-db`, `Machin backup-db`, `Machin restore-db` and `Machin purge` assume no role: they act as owner of the database, which the MachinCast account is. Only the purge erases rows of the airplay and the log.
 
-The details, table by table, are in the [specification, § 3.2](../spec.md#32-roles-and-privileges). Adding another account is described in [INSTALL.md](../../../INSTALL.md#adding-another-account).
+The details, table by table, are in the [specification, § 3.2](../spec/3-base-de-donnees.md#32-roles-and-privileges). Adding another account is described in [INSTALL.md](../../../INSTALL.md#adding-another-account).
 
 ## Intranet accounts
 

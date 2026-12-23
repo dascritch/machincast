@@ -1,7 +1,7 @@
 # Règles — Binaire lecture
 
 À lire avant de toucher à `Machin_player`.
-Comportement complet : [spec.md § 4](../spec.md#4-règles-dordonnancement) et [§ 5](../spec.md#5-binaire-lecture).
+Comportement complet : [spec § 4](../spec/4-ordonnancement.md) et [§ 5](../spec/5-binaire-lecture.md).
 
 ## Rôle
 
@@ -113,7 +113,7 @@ Le binaire tourne comme service systemd.
 
 ## Streams
 
-- Spec [§ 4.7](../spec.md#47-streams), [#16](https://github.com/dascritch/machincast/issues/16).
+- Spec [§ 4.7](../spec/4-ordonnancement.md#47-streams), [#16](https://github.com/dascritch/machincast/issues/16).
 	Un stream n'a pas de fin : une voie de stream finie ou en erreur avant son extinction (`Playback.off`) est un flux tombé, jamais une fin normale.
 - `Scheduler.suspend` remplace l'occurrence du stream tombé par son événement de secours, ou par l'événement inférieur ; toute autre occurrence active lève la suspension.
 	`Decision.switch_off` demande d'éteindre un stream à la fin de son événement.
@@ -140,7 +140,7 @@ Le binaire tourne comme service systemd.
 ## Écritures autorisées
 
 Connexion par `machincast.database.open_connection(…, Role.PLAYBACK)`.
-Ces écritures sont garanties par les droits PostgreSQL ([spec.md § 3.2](../spec.md#32-rôles-et-droits)).
+Ces écritures sont garanties par les droits PostgreSQL ([spec § 3.2](../spec/3-base-de-donnees.md#32-rôles-et-droits)).
 L'airplay et le log ne s'écrivent que par `machincast.player.saving` (`begin_play`, `finish_play`, `close_unfinished`, `record`), qui appelle `machincast.player.queries` : un scénario d'`saving.feature` refuse tout autre `INSERT INTO log` dans le binaire lecture ([#17](https://github.com/dascritch/machincast/issues/17)), et tout autre appel de `queries.insert_log` ([#583](https://github.com/dascritch/machincast/issues/583)).
 
 - `airplay` : une ligne par passage, insérée à son début ; seule sa fin (`ended_at`, `played_duration`, `without_incident`) se modifie ensuite, et une fois ([#674](https://github.com/dascritch/machincast/issues/674)).
@@ -150,7 +150,7 @@ L'airplay et le log ne s'écrivent que par `machincast.player.saving` (`begin_pl
 
 ## Mode simulation
 
-Aucune écriture en base, aucune sortie sonore, état tenu en mémoire, graine reproductible, sorties .csv, .pls et .html nommées à part ([#21](https://github.com/dascritch/machincast/issues/21), [spec.md § 5.5](../spec.md#55-mode-simulation)).
+Aucune écriture en base, aucune sortie sonore, état tenu en mémoire, graine reproductible, sorties .csv, .pls et .html nommées à part ([#21](https://github.com/dascritch/machincast/issues/21), [spec § 5.5](../spec/5-binaire-lecture.md#55-mode-simulation)).
 
 - La simulation rejoue la vraie `Broadcast` : toute règle de lecture vaut donc pour les deux.
 	Un nouvel accès à l'airplay ou au log passe par l'historique, `History` (`machincast.player.history`), jamais par une requête directe dans un autre module : sinon la simulation ne verrait pas ses propres passages.
@@ -160,7 +160,7 @@ Aucune écriture en base, aucune sortie sonore, état tenu en mémoire, graine r
 
 ## Interfaces exposées
 
-- Socket Unix d'état pour l'interface graphique ([#20](https://github.com/dascritch/machincast/issues/20), `machincast.player.state.StateSocket`) : format décrit dans [spec.md § 5.4](../spec.md#54-socket-détat).
+- Socket Unix d'état pour l'interface graphique ([#20](https://github.com/dascritch/machincast/issues/20), `machincast.player.state.StateSocket`) : format décrit dans [spec § 5.4](../spec/5-binaire-lecture.md#54-socket-détat).
 	Tout champ ajouté au message s'y ajoute : un scénario d'`state.feature` vérifie que chaque champ y figure.
 	Changer le sens d'un champ ou en retirer un augmente `VERSION`.
 - La socket ne doit jamais bloquer la diffusion : un fil par client, et `publish` ne fait que déposer le dernier message.

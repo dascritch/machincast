@@ -887,7 +887,7 @@ def documentation(api: Api) -> None:
 		r"https://github.com/dascritch/machincast/blob/(main|v[\d.]+)/doc/fr/utilisateur/README.md", guide["address"]
 	)
 	assert specification["address"] == guide["address"].replace(
-		"doc/fr/utilisateur/README.md", "doc/fr/spec.md#13-intranet-et-api"
+		"doc/fr/utilisateur/README.md", "doc/fr/spec/13-intranet-et-api.md"
 	)
 
 

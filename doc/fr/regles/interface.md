@@ -1,7 +1,7 @@
 # Règles — Interface graphique
 
 À lire avant de toucher à `Machin_interface`.
-Écrans complets : [spec.md § 8](../spec.md#8-interface-graphique).
+Écrans complets : [spec § 8](../spec/8-interface-graphique/README.md).
 
 - PySide6, à la version exacte du Qt de Kubuntu 26.04 LTS, correctif compris, dans `pyproject.toml` et `constraints.txt` ([#728](https://github.com/dascritch/machincast/issues/728)) : les greffons de KDE ne se chargent que dans la même (`machincast.interface.desktop_style`).
 	Elle ne monte que si celle de Kubuntu monte, ce que donne `apt-cache policy libqt6core6t64`.
@@ -140,7 +140,7 @@
 	Dans la fiche d'une banque, un état choisi n'est qu'un changement de la fiche, écrit à l'enregistrement.
 - Duplication ([#130](https://github.com/dascritch/machincast/issues/130)) : une copie est une fiche nouvelle (`identifier` à `None`) qui lit l'élément copié (`Card.model`, par `Card.lu`) ; elle n'écrit jamais l'original.
 	Ses éléments se chargent en lignes nouvelles (`ItemList.load(…, copies=True)`), et `ItemList.write` ne déplace qu'une ligne de l'élément qu'il enregistre.
-	Ce que chaque fiche copie est dit dans sa docstring et au [§ 8.14](../spec.md#814-duplication) de la spec.
+	Ce que chaque fiche copie est dit dans sa docstring et au [§ 8.14](../spec/8-interface-graphique/8.14-duplication.md) de la spec.
 - Toute suppression d'un élément passe par une confirmation qui liste les listes où il figure (`deletion.question`).
 - Une fiche enregistrée, supprimée ou restaurée demande à Machin player de relire la grille ([#266](https://github.com/dascritch/machincast/issues/266)) : `BroadcastControl.modified_grid` (`window.broadcast`), reliée à `Card.saved` et `Card.deleted` de chaque fiche ; c'est la diffusion qui décide, par son empreinte de la grille, si l'antenne en est changée.
 	Toute nouvelle écriture de la grille hors d'une fiche envoie la même demande, comme le calendrier pour une session sautée.

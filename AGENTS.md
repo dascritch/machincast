@@ -2,7 +2,7 @@
 
 Système automatisé de diffusion sonore pour radio, sous Linux : il fournit un fil antenne en dehors des émissions en direct, à partir de banques de sonores et d'événements horaires.
 
-Spécification fonctionnelle : [doc/fr/spec.md](doc/fr/spec.md).
+Spécification fonctionnelle : [doc/fr/spec.md](doc/fr/spec.md), le sommaire de ses pages. N'ouvrir que celle du sujet : « spec § 8.3 » est `doc/fr/spec/8-interface-graphique/8.3-*.md`, « § 4.7 » une section de `doc/fr/spec/4-*.md`.
 
 ## Stack
 

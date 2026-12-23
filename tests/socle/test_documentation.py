@@ -495,19 +495,23 @@ def doc_by_language() -> None:
 	assert set(content) <= {"fr", "en"}, content
 
 
+def _documents(language: str) -> list[Path]:
+	"""AGENTS.md, les documents de premier niveau dans les deux langues, et les pages de doc/ dans la langue donnée."""
+	documents = [CLAUDE]
+	for name in FIRST_LEVEL:
+		for suffix in ("", ".fr"):
+			documents.append(ROOT / f"{name}{suffix}.md")
+	return documents + sorted((ROOT / "doc" / language).rglob("*.md"))
+
+
 @then(
 	parsers.parse("chaque lien relatif des documents de premier niveau et de doc/{language} mène à un fichier du dépôt")
 )
 def documentation_links(language: str) -> None:
-	documents = []
-	for name in FIRST_LEVEL:
-		for suffix in ("", ".fr"):
-			documents.append(ROOT / f"{name}{suffix}.md")
-	documents += sorted((ROOT / "doc" / language).rglob("*.md"))
 	broken_list = []
-	for document in documents:
+	for document in _documents(language):
 		for link in broken_links(document):
-			broken_list.append(link)
+			broken_list.append(f"{document.relative_to(ROOT)}: {link}")
 	assert not broken_list, broken_list
 
 
@@ -551,10 +555,14 @@ def english_plugin_pages() -> None:
 	assert not missing, missing
 
 
-@then("les ancres citées par les pages de doc/en mènent toutes à un titre du fichier visé")
-def english_anchors() -> None:
+@then(
+	parsers.parse(
+		"les ancres citées par les documents de premier niveau et de doc/{language} mènent toutes à un titre du fichier visé"
+	)
+)
+def documentation_anchors(language: str) -> None:
 	broken_list = []
-	for document in sorted((ROOT / "doc" / "en").rglob("*.md")):
+	for document in _documents(language):
 		for anchor in broken_anchors(document):
 			broken_list.append(f"{document.relative_to(ROOT)}: {anchor}")
 	assert not broken_list, broken_list
@@ -582,7 +590,7 @@ def _french(target: str) -> bool:
 		return True
 	if target.endswith("plugins/README.md"):
 		return False
-	return ("plugins/" in target) and (not target.endswith(".en.md"))
+	return ("/plugins/" in f"/{target}") and (not target.endswith(".en.md"))
 
 
 @then("chaque document en anglais mène aux pages anglaises, jamais aux pages françaises de doc/fr ni des plugins")
@@ -598,21 +606,121 @@ def english_links() -> None:
 	assert "doc/en/administration/README.md" in text(ROOT / "README.md")
 
 
-@then(parsers.parse("chaque ligne de prose de « {document} » ne porte qu'une phrase"))
-def one_sentence_per_line(document: str) -> None:
+def _lines_of_two_sentences(document: Path) -> list[str]:
 	"""https://github.com/dascritch/machincast/issues/445 : tests.markdown.sentence_ends dit où une ligne en porte
 	deux ; la coupure se fait là, la suite indentée sous son élément de liste."""
 	faults = []
-	for number, line in prose_lines(ROOT / document):
+	for number, line in prose_lines(document):
 		if sentence_ends(line):
-			faults.append(f"{document}:{number} : {line[:80]}…")
+			faults.append(f"{document.relative_to(ROOT)}:{number} : {line[:80]}…")
+	return faults
+
+
+def _long_lines(document: Path, limit: int) -> list[str]:
+	faults = []
+	for number, line in enumerate(text(document).split("\n"), start=1):
+		if len(line) > limit:
+			faults.append(f"{document.relative_to(ROOT)}:{number} : {len(line)} caractères")
+	return faults
+
+
+@then(parsers.parse("chaque ligne de prose de « {document} » ne porte qu'une phrase"))
+def one_sentence_per_line(document: str) -> None:
+	faults = _lines_of_two_sentences(ROOT / document)
 	assert not faults, faults
 
 
 @then(parsers.parse("aucune ligne de « {document} » ne dépasse {limit:d} caractères"))
 def short_lines(document: str, limit: int) -> None:
+	faults = _long_lines(ROOT / document, limit)
+	assert not faults, faults
+
+
+# ─── Spécification, page par page (https://github.com/dascritch/machincast/issues/987) ───
+
+
+def _specification_number(page: Path) -> tuple[int, ...]:
+	"""Le numéro en tête du nom de la page, 8.3 → (8, 3) ; un README.md, l'introduction d'un chapitre, a celui de son
+	répertoire."""
+	name = page.name
+	if name == "README.md":
+		name = page.parent.name
+	return number(name.split("-", 1)[0])
+
+
+def _specification_pages(language: str) -> list[Path]:
+	"""Les pages de la spécification, dans l'ordre de leurs numéros, sans son sommaire, spec.md."""
+	pages = sorted((ROOT / "doc" / language / "spec").rglob("*.md"), key=_specification_number)
+	assert pages, f"doc/{language}/spec n'a aucune page"
+	return pages
+
+
+def _specification() -> list[Path]:
+	"""Toutes les pages de la spécification, dans les deux langues."""
+	return _specification_pages("fr") + _specification_pages("en")
+
+
+def _title(page: Path) -> str:
+	return text(page).split("\n", 1)[0].removeprefix("# ")
+
+
+def _contents(page: Path) -> Path:
+	"""Le sommaire où figure une page : spec.md pour un chapitre, le README.md de son chapitre pour une sous-section."""
+	if len(_specification_number(page)) > 1:
+		return page.parent / "README.md"
+	return ROOT / "doc" / page.relative_to(ROOT / "doc").parts[0] / "spec.md"
+
+
+@then("le sommaire de la spécification mène à chaque chapitre, et celui d'un chapitre divisé à chacune de ses pages")
+def specification_contents() -> None:
+	expected: dict[Path, list[Path]] = {}
+	for page in _specification():
+		expected.setdefault(_contents(page), []).append(page)
+	for contents, pages in expected.items():
+		linked = [(contents.parent / target).resolve() for target in PAGE_LINK.findall(text(contents))]
+		assert [page for page in linked if page in pages] == pages, contents
+
+
+@then("le titre de chaque page de la spécification porte le numéro de son nom")
+def specification_titles() -> None:
 	faults = []
-	for number, line in enumerate((ROOT / document).read_text(encoding="utf-8").split("\n"), start=1):
-		if len(line) > limit:
-			faults.append(f"{document}:{number} : {len(line)} caractères")
+	for page in _specification():
+		if number(_title(page).split(" ", 1)[0]) != _specification_number(page):
+			faults.append(f"{page.relative_to(ROOT)} : {_title(page)}")
+	assert not faults, faults
+
+
+@then("le sommaire de la spécification a le titre de chaque chapitre")
+def specification_chapters() -> None:
+	missing = []
+	for page in _specification():
+		contents = _contents(page)
+		if (contents.name == "spec.md") and (f"\n## {_title(page)}\n" not in text(contents)):
+			missing.append(f"{page.relative_to(ROOT)} : {_title(page)}")
+	assert not missing, missing
+
+
+@then(parsers.parse("aucune page de la spécification ne dépasse {limit:d} Ko"))
+def specification_sizes(limit: int) -> None:
+	faults = []
+	for page in _specification():
+		size = page.stat().st_size / 1024
+		if size > limit:
+			faults.append(f"{page.relative_to(ROOT)} : {size:.0f} Ko, à découper")
+	assert not faults, faults
+
+
+@then("chaque ligne de prose des pages de la spécification ne porte qu'une phrase")
+def specification_sentences() -> None:
+	faults = []
+	for page in _specification():
+		faults.extend(_lines_of_two_sentences(page))
+	assert not faults, faults
+
+
+@then(parsers.parse("aucune ligne des pages de la spécification ne dépasse {limit:d} caractères"))
+def specification_lines(limit: int) -> None:
+	faults = []
+	for page in _specification():
+		faults.extend(_long_lines(page, limit))
 	assert not faults, faults

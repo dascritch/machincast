@@ -1,7 +1,7 @@
 # Rules — Graphical interface
 
 To read before touching `Machin_interface`.
-Full screens: [spec.md § 8](../spec.md#8-graphical-interface).
+Full screens: [spec § 8](../spec/8-interface-graphique/README.md).
 
 - PySide6, at the exact version of the Qt of Kubuntu 26.04 LTS, patch release included, in `pyproject.toml` and `constraints.txt` ([#728](https://github.com/dascritch/machincast/issues/728)): the KDE plugins only load in the same one (`machincast.interface.desktop_style`).
 	It only goes up if that of Kubuntu does, which `apt-cache policy libqt6core6t64` gives.
@@ -138,7 +138,7 @@ Full screens: [spec.md § 8](../spec.md#8-graphical-interface).
 	In the card of a bank, a chosen state is only a change of the card, written at saving.
 - Duplication ([#130](https://github.com/dascritch/machincast/issues/130)): a copy is a new card (`identifier` at `None`) that reads the copied element (`Card.model`, through `Card.lu`); it never writes the original.
 	Its elements are loaded as new rows (`ItemList.load(…, copies=True)`), and `ItemList.write` only moves a row of the element it saves.
-	What each card copies is said in its docstring and in [§ 8.14](../spec.md#814-duplication) of the spec.
+	What each card copies is said in its docstring and in [§ 8.14](../spec/8-interface-graphique/8.14-duplication.md) of the spec.
 - Every deletion of an element goes through a confirmation that lists the lists where it appears (`deletion.question`).
 - A card saved, deleted or restored asks Machin player to read the grid again ([#266](https://github.com/dascritch/machincast/issues/266)): `BroadcastControl.modified_grid` (`window.broadcast`), connected to `Card.saved` and `Card.deleted` of each card; it is the broadcasting that decides, through its fingerprint of the grid, whether the air is changed by it.
 	Every new write of the grid outside a card sends the same request, like the calendar for a skipped session.

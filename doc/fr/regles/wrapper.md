@@ -1,7 +1,7 @@
 # Règles — Wrapper et déploiement
 
 À lire avant de toucher au wrapper `Machin`, à `install.sh` ou au packaging.
-Détails : [spec.md § 7](../spec.md#7-wrapper-machin) et [§ 10](../spec.md#10-installation-et-déploiement).
+Détails : [spec § 7](../spec/7-wrapper.md) et [§ 10](../spec/10-installation.md).
 
 ## Wrapper `Machin`
 
@@ -45,7 +45,7 @@ Détails : [spec.md § 7](../spec.md#7-wrapper-machin) et [§ 10](../spec.md#10-
 	Le wrapper n'ajoute pas de `--config` : il appelle les binaires du `.venv` de ce même répertoire, et son aide affiche ce chemin ([#76](https://github.com/dascritch/machincast/issues/76)).
 - Un fichier de configuration se trouve toujours dans le répertoire du dépôt : la documentation, l'aide et les exemples n'en désignent jamais un ailleurs (revue de [PR #65](https://github.com/dascritch/machincast/pull/65)).
 - Le modèle versionné est `machincast.exemple.toml`.
-	Toute nouvelle clé y est ajoutée et commentée, dans `src/machincast/configuration.py` (clés connues et validation) et dans le tableau de [spec.md § 9](../spec.md#9-configuration).
+	Toute nouvelle clé y est ajoutée et commentée, dans `src/machincast/configuration.py` (clés connues et validation) et dans le tableau de [spec § 9](../spec/9-configuration.md).
 - Les clés inconnues sont refusées : ne jamais assouplir cette règle.
 
 ## Déploiement

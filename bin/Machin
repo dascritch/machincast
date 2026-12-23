@@ -144,7 +144,7 @@ Exit codes:
   %s            incorrect call of the wrapper (unknown binary or option);
   %s          binary, journalctl or venv not found.
 
-Documentation: https://github.com/dascritch/machincast/blob/main/doc/fr/spec.md#7-wrapper-machin
+Documentation: https://github.com/dascritch/machincast/blob/main/doc/en/spec/7-wrapper.md
 ' "${UNITE_LECTURE}" "$(projet)" "${CODE_USAGE}" "${CODE_INTROUVABLE}"
 }
 

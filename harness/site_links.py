@@ -30,8 +30,10 @@ GUIDES = ("utilisateur", "administration", "developpement", "regles")
 """Les répertoires de chaque langue, dans l'ordre du menu : l'antenne d'abord."""
 LABELS = {
 	"en/regles": "Development rules",
+	"en/spec": "Specification",
 	"en/utilisateur/aide": "Help on each tab",
 	"fr/regles": "Règles de développement",
+	"fr/spec": "Spécification",
 	"fr/utilisateur/aide": "Aide de chaque onglet",
 }
 """Le nom des répertoires sans README.md ; les autres prennent son titre."""
@@ -68,30 +70,37 @@ def _title(page: Path, default: str) -> str:
 	return default
 
 
-def _section(documentation: Path, folder: Path) -> dict[str, Navigation]:
-	"""Les pages d'un répertoire, dans l'ordre où son sommaire, README.md, les cite, puis ses sous-répertoires."""
+def _section(documentation: Path, folder: Path, contents: Path) -> dict[str, Navigation]:
+	"""Le sommaire d'un répertoire, puis ses pages et ses sous-répertoires dans l'ordre où il les cite ; ceux qu'il ne
+	cite pas viennent à la fin."""
 	name = folder.relative_to(documentation).as_posix()
-	contents = folder / "README.md"
 	summary = contents.read_text(encoding="utf-8") if contents.is_file() else ""
 
-	def rank(page: Path) -> tuple[bool, int, str]:
-		position = summary.find(f"]({page.name}")
-		return (page != contents, position if position >= 0 else len(summary), page.name)
+	def rank(entry: Path) -> tuple[int, bool, str]:
+		position = summary.find(f"]({entry.relative_to(contents.parent).as_posix()}")
+		return (position if position >= 0 else len(summary), entry.is_dir(), entry.name)
 
-	entries: Navigation = [page.relative_to(documentation).as_posix() for page in sorted(folder.glob("*.md"), key=rank)]
-	for child in sorted(folder.iterdir()):
-		if any(child.rglob("*.md")):
-			entries.append(_section(documentation, child))
+	entries: Navigation = [contents.relative_to(documentation).as_posix()] if contents.is_file() else []
+	for entry in sorted(folder.iterdir(), key=rank):
+		if entry.is_dir() and any(entry.rglob("*.md")):
+			entries.append(_section(documentation, entry, entry / "README.md"))
+		if entry.suffix == ".md" and entry != contents:
+			entries.append(entry.relative_to(documentation).as_posix())
 	return {LABELS.get(name, _title(contents, folder.name)): entries}
 
 
 def _guides(documentation: Path, folder: Path) -> Navigation:
-	"""Les guides d'une langue, puis ses pages seules."""
+	"""Les guides d'une langue, puis ses pages seules ; celle qui a un répertoire à son nom, spec.md, en est le sommaire
+	(https://github.com/dascritch/machincast/issues/987)."""
 	entries: Navigation = []
 	for guide in GUIDES:
 		if (folder / guide).is_dir():
-			entries.append(_section(documentation, folder / guide))
-	entries.extend(page.relative_to(documentation).as_posix() for page in sorted(folder.glob("*.md")))
+			entries.append(_section(documentation, folder / guide, folder / guide / "README.md"))
+	for page in sorted(folder.glob("*.md")):
+		if (folder / page.stem).is_dir():
+			entries.append(_section(documentation, folder / page.stem, page))
+		else:
+			entries.append(page.relative_to(documentation).as_posix())
 	return entries
 
 

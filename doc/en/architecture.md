@@ -17,15 +17,15 @@ The software was designed in the scenario of a community radio with an editorial
 
 | Requirement | What MachinCast does | Detail |
 | --- | --- | --- |
-| Continuous broadcast | A background programming runs as long as no event of higher priority is active; it is guaranteed by the interface. | [spec § 4.1](spec.md#41-choice-of-the-active-event), [§ 8.10](spec.md#810-guaranteed-background-programming) |
-| Time grid | Events, recurring or not, with five priorities: fallback, background programming, show, special, breaking. The highest priority holds the air. | [spec § 4](spec.md#4-scheduling-rules) |
-| Editorialised programming | Banks, of which a single sound is drawn at each call, and reusable sequences, for example an advertising break. | [spec § 1](spec.md#1-vocabulary), [§ 4.4](spec.md#44-choice-of-a-sound-in-a-bank) |
-| Files and streams | A sound is an audio file or a stream; a source stream that falls is retried while it is replaced by a fallback programme. | [spec § 4.7](spec.md#47-streams) |
-| Transitions | Start and end crossfades, start and end silences detected by analysis or human editing, removed at broadcast. | [spec § 5.1](spec.md#51-audio-playing) |
-| Sounds checked before the antenna | The indexing checks each file, measures its duration and its silences, and sets aside what is not playable. | [spec § 6](spec.md#6-indexing-binary) |
-| Public metadata | Public page, airplay exports, RDS metadata, hiding of the artist and of the title according to the configuration and the programme on air. | [spec § 4.8](spec.md#48-public-metadata-and-hiding), [§ 5.3](spec.md#53-output-modules) |
-| Supervision and editing | A graphical interface on the computer: current on-air, grid, cards, incidents, simulation, pre-listen. | [spec § 8](spec.md#8-graphical-interface) |
-| Recovery without intervention | The service restarts on its own at the start of the computer or after a crash, and resumes the grid where it is. | [spec § 10](spec.md#10-installation-and-deployment) |
+| Continuous broadcast | A background programming runs as long as no event of higher priority is active; it is guaranteed by the interface. | [spec § 4.1](spec/4-ordonnancement.md#41-choice-of-the-active-event), [§ 8.10](spec/8-interface-graphique/8.10-fil-musical-garanti.md) |
+| Time grid | Events, recurring or not, with five priorities: fallback, background programming, show, special, breaking. The highest priority holds the air. | [spec § 4](spec/4-ordonnancement.md) |
+| Editorialised programming | Banks, of which a single sound is drawn at each call, and reusable sequences, for example an advertising break. | [spec § 1](spec/1-vocabulaire.md), [§ 4.4](spec/4-ordonnancement.md#44-choice-of-a-sound-in-a-bank) |
+| Files and streams | A sound is an audio file or a stream; a source stream that falls is retried while it is replaced by a fallback programme. | [spec § 4.7](spec/4-ordonnancement.md#47-streams) |
+| Transitions | Start and end crossfades, start and end silences detected by analysis or human editing, removed at broadcast. | [spec § 5.1](spec/5-binaire-lecture.md#51-audio-playing) |
+| Sounds checked before the antenna | The indexing checks each file, measures its duration and its silences, and sets aside what is not playable. | [spec § 6](spec/6-binaire-indexation.md) |
+| Public metadata | Public page, airplay exports, RDS metadata, hiding of the artist and of the title according to the configuration and the programme on air. | [spec § 4.8](spec/4-ordonnancement.md#48-public-metadata-and-hiding), [§ 5.3](spec/5-binaire-lecture.md#53-output-modules) |
+| Supervision and editing | A graphical interface on the computer: current on-air, grid, cards, incidents, simulation, pre-listen. | [spec § 8](spec/8-interface-graphique/README.md) |
+| Recovery without intervention | The service restarts on its own at the start of the computer or after a crash, and resumes the grid where it is. | [spec § 10](spec/10-installation.md) |
 | No vendor lock-in | The software is under the GPL licence, the system autonomous on an isolated PC | [licence of the software](../../LICENSE) |
 
 ### 1.2 Quality goals
@@ -125,17 +125,17 @@ Machin webserver, off by default, is only switched on at the administrator's req
 
 | Quality goal | Scenario | Approach | Detail |
 | --- | --- | --- | --- |
-| Ease of administration | The radio technician is often the only person able to manage the computers, and their knowledge of a PC is that of an informed user, not of a system administrator. | A single installer that can be run again, which does the software updates and the configuration of the system, and suggests the software configuration. Integration into the system and graphical environment. | [INSTALL](../../INSTALL.md), [spec § 10](spec.md#10-installation-and-deployment) |
-| Securing the audio output | A manipulation in the user desktop cannot disturb the broadcast. | The playing service cannot be stopped without a polkit check. It reserves an exclusive audio output on an application user. The sound setting can only be done through the graphical interface via polkit. | [§ 8.4](#84-audio), [spec § 5.1](spec.md#51-audio-playing) |
+| Ease of administration | The radio technician is often the only person able to manage the computers, and their knowledge of a PC is that of an informed user, not of a system administrator. | A single installer that can be run again, which does the software updates and the configuration of the system, and suggests the software configuration. Integration into the system and graphical environment. | [INSTALL](../../INSTALL.md), [spec § 10](spec/10-installation.md) |
+| Securing the audio output | A manipulation in the user desktop cannot disturb the broadcast. | The playing service cannot be stopped without a polkit check. It reserves an exclusive audio output on an application user. The sound setting can only be done through the graphical interface via polkit. | [§ 8.4](#84-audio), [spec § 5.1](spec/5-binaire-lecture.md#51-audio-playing) |
 | Stability | The host system must be frugal, with a minimal installation, restricted by default, widespread, with multilingual support; it must not require an antivirus, nor be tied to operations carried out remotely by a non-European company. | POSIX infrastructure. Linux environment. In LTS (Long Term Support). Ubuntu distribution. PostgreSQL database. Code in TDD, BDD and end-to-end tests. | [§ 7](#7-deployment-view), [test rules](regles/tests.md) |
-| Isolated | Host PC not reachable from outside the internal network, or even able to work offline. Reduction of the attack surface. | Control interface as a native application. No API in the core of the code: it is offered by the « API » plugin, off by default. All communications go through Unix sockets, database included, which excludes the IP layer. | [§ 5.1](#51-system-overview), [spec § 2](spec.md#communication-between-components) |
+| Isolated | Host PC not reachable from outside the internal network, or even able to work offline. Reduction of the attack surface. | Control interface as a native application. No API in the core of the code: it is offered by the « API » plugin, off by default. All communications go through Unix sockets, database included, which excludes the IP layer. | [§ 5.1](#51-system-overview), [spec § 2](spec/2-composants.md#communication-between-components) |
 | Fail-safe | In case of a power cut, the system must restart without human intervention. | Each trade is a binary independent of the others. The player is a system service, which starts on its own when the PC starts. Easy recovery from a backup of the settings. | [§ 6.1](#61-restart-after-a-power-cut), [broadcasting guide](administration/diffusion.md) |
 | Open | A radio keeps control, has neither licence to pay, nor dongle, nor serial number. The project must be transferable and maintainable by other people. | GPL licence. Code, documentation and ticket tracking on an open software forge. | <https://github.com/dascritch/machincast/> |
-| Observability | The installers and the services are commanded from a shell, for example with Ansible; the service is supervised with the tools of the computer. | A single shell command, the `Machin` wrapper. Logs in the systemd journal and in `/var/log/machincast`, crash reports. **Planned**: an exposure for Grafana and the like; today, only the logs and the state socket exist. | [commands](administration/commandes.md), [spec § 2](spec.md#crash-reports) |
+| Observability | The installers and the services are commanded from a shell, for example with Ansible; the service is supervised with the tools of the computer. | A single shell command, the `Machin` wrapper. Logs in the systemd journal and in `/var/log/machincast`, crash reports. **Planned**: an exposure for Grafana and the like; today, only the logs and the state socket exist. | [commands](administration/commandes.md), [spec § 2](spec/2-composants.md#crash-reports) |
 | Extensible by the user | A radio can have a specific broadcasting infrastructure, notably for the metadata, and commission a developer so that MachinCast connects to it. | Minimal development stack, hence an interpreted language: Python. A plug-in architecture, with call points, exists in the code ([writing a plugin](developpement/plugins.md)). | [§ 11.2](#112-ease-of-adoption-and-modularity), [`plugin`](https://github.com/dascritch/machincast/issues?q=is%3Aissue+label%3Aplugin) tickets |
 | Immutability of the sounds | The sounds installed on the PC must not be modified. | No audio preprocessing to conform the sources. The software is forbidden to write in the sounds. Audio processing after the source, before or after the mixing. | [§ 8.1](#81-immutability-of-the-sounds) |
-| Monitor of the live as exact as possible | The pre-listen of the live must not be a reconstruction of the stream, but a direct redirection/copy of the audio stream produced. | PipeWire as the preferred audio engine: the interface listens to the monitoring port of the on-air card. The crossfades are done by the GStreamer engine of `Machin_player`. | [§ 8.4](#84-audio), [spec § 5.1](spec.md#51-audio-playing) |
-| Plasticity of the on-air grid | A live show is planned to shake up the normal shows of the grid over half a day. | Events with priorities: a « special » event has priority over a normal « show » event. | [spec § 4.1](spec.md#41-choice-of-the-active-event) |
+| Monitor of the live as exact as possible | The pre-listen of the live must not be a reconstruction of the stream, but a direct redirection/copy of the audio stream produced. | PipeWire as the preferred audio engine: the interface listens to the monitoring port of the on-air card. The crossfades are done by the GStreamer engine of `Machin_player`. | [§ 8.4](#84-audio), [spec § 5.1](spec/5-binaire-lecture.md#51-audio-playing) |
+| Plasticity of the on-air grid | A live show is planned to shake up the normal shows of the grid over half a day. | Events with priorities: a « special » event has priority over a normal « show » event. | [spec § 4.1](spec/4-ordonnancement.md#41-choice-of-the-active-event) |
 
 ## 5. Building block view
 
@@ -193,7 +193,7 @@ Each binary reads `machincast.toml` at its launch and reaches the database throu
 Three rules hold the whole together:
 
 - **the binaries do not talk directly to each other**, except the interface to the player, through the state socket: everything else goes through the database;
-- **one PostgreSQL role per binary**, with minimal privileges ([spec § 3.2](spec.md#32-roles-and-privileges)): the player cannot modify the grid, the indexing cannot touch the events;
+- **one PostgreSQL role per binary**, with minimal privileges ([spec § 3.2](spec/3-base-de-donnees.md#32-roles-and-privileges)): the player cannot modify the grid, the indexing cannot touch the events;
 - **the playlist does not exist in the database**: the player computes it on the fly, from the grid and the airplay.
 
 ### 5.2 Level 2
@@ -245,7 +245,7 @@ flowchart LR
 | `decoding` | Decodes through GStreamer, within a limited time; measures the start and end silences. |
 | `audit` | The audit document of a full indexing. |
 
-Two modes ([spec § 6.0](spec.md#60-indexing-modes)): the quick indexing, where only the sounds in preview are decoded, and the full audit.
+Two modes ([spec § 6.0](spec/6-binaire-indexation.md#60-indexing-modes)): the quick indexing, where only the sounds in preview are decoded, and the full audit.
 
 #### Machin_interface
 
@@ -303,14 +303,14 @@ Nothing is kept in memory from one launch to the next: the player finds its plac
 3. A show with nothing playable cuts nothing: the event below keeps the air.
 4. At the end of the show, its last sound goes to the end if nothing follows, then the background programming resumes at the element that follows its last one played.
 
-The interface can also request a manual interruption through the state socket ([spec § 4.9](spec.md#49-manual-interruption)).
+The interface can also request a manual interruption through the state socket ([spec § 4.9](spec/4-ordonnancement.md#49-manual-interruption)).
 
 ### 6.4 Indexing a directory
 
 1. The programmer adds a directory to a bank, in its card; the interface checks that the service will be able to read it.
 2. The indexing, launched from the interface or by `Machin indexer`, scans the directory and creates a sound in preview per file.
 3. Each preview is decoded: duration, tags, silences. Sound, it becomes active; otherwise, it carries its anomaly, and will not go on air.
-4. The player only draws playable sounds from the bank ([spec § 4.5](spec.md#45-playable-sound)).
+4. The player only draws playable sounds from the bank ([spec § 4.5](spec/4-ordonnancement.md#45-playable-sound)).
 
 ### 6.5 Nothing to broadcast
 
@@ -360,7 +360,7 @@ Two ways to use the computer:
 | Control | polkit rule: start, stop, restart `machincast.service` | The only MachinCast account, with the authentication of an administrator; never `sudo` |
 | Database | Local PostgreSQL, Unix socket, peer authentication | `machincast` role of the service, which only takes on `machincast_player` |
 
-`./install.sh --remove-service` removes all that, except the logs and any directory that contains sounds ([#430](https://github.com/dascritch/machincast/issues/430)). The detail is in [spec § 10](spec.md#10-installation-and-deployment) and the [broadcasting guide](administration/diffusion.md).
+`./install.sh --remove-service` removes all that, except the logs and any directory that contains sounds ([#430](https://github.com/dascritch/machincast/issues/430)). The detail is in [spec § 10](spec/10-installation.md) and the [broadcasting guide](administration/diffusion.md).
 
 ## 8. Crosscutting concepts
 
@@ -391,7 +391,7 @@ The computer works in local time. The grid is computed in wall-clock time: an ev
 
 ### 8.6 Log, incidents and crash reports
 
-Three levels in the log in the database: information, alert, incident; the interface shows them in its incidents tab. The messages also go to the systemd journal and into `/var/log/machincast`. Any crash of a binary leaves a timestamped report, with the stack, the versions and the business context ([spec § 2](spec.md#crash-reports)).
+Three levels in the log in the database: information, alert, incident; the interface shows them in its incidents tab. The messages also go to the systemd journal and into `/var/log/machincast`. Any crash of a binary leaves a timestamped report, with the stack, the versions and the business context ([spec § 2](spec/2-composants.md#crash-reports)).
 
 ### 8.7 Language
 
@@ -423,7 +423,7 @@ Keyboard shortcuts for the tabs and the common actions, monochrome icons in the 
 
 **MachinCast is not a stream server.** The [Stream broadcast](../../plugins/streaming/doc/stream.en.md) plugin sends the air to Icecast relays, which serve the listeners; nobody connects to the computer. It is ideally isolated from the internet, in order to guarantee the control of the broadcast (in France, the radios licensed for terrestrial broadcasting are OIV, operators of vital importance).
 
-**MachinCast cannot be controlled remotely by default**, precisely for reasons of security by design. It is programmed and set on the computer where it was installed, in order to reduce the number of people involved and the threat model. The intranet and the API, off by default, are consulted read-only from the radio's network ([spec § 13](spec.md#13-intranet-and-api)). A plugin can add actions to them: the buttons of the [Cartwall](../../plugins/cartwall/doc/cartouchier.en.md) act on the air, for the « API actions » accounts only, and each action is logged with its account.
+**MachinCast cannot be controlled remotely by default**, precisely for reasons of security by design. It is programmed and set on the computer where it was installed, in order to reduce the number of people involved and the threat model. The intranet and the API, off by default, are consulted read-only from the radio's network ([spec § 13](spec/13-intranet-et-api.md)). A plugin can add actions to them: the buttons of the [Cartwall](../../plugins/cartwall/doc/cartouchier.en.md) act on the air, for the « API actions » accounts only, and each action is logged with its account.
 
 **MachinCast is not a mixing desk.** Mixing is the job of a console, on which MachinCast takes an input. It can put a sound card input on air, a studio for example, like a stream, with its fallback event ([#622](https://github.com/dascritch/machincast/issues/622), [#623](https://github.com/dascritch/machincast/issues/623)); it does not mix it with another sound.
 
@@ -551,7 +551,7 @@ It is possible to take control of the graphical interface remotely from another 
 
 ## 12. Glossary
 
-The business vocabulary is defined in the [specification, § 1](spec.md#1-vocabulary). The essentials:
+The business vocabulary is defined in the [specification, § 1](spec/1-vocabulaire.md). The essentials:
 
 | Term | Meaning |
 | --- | --- |

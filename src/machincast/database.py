@@ -40,7 +40,7 @@ TABLES: tuple[str, ...] = (
 	"api_sessions",
 	"parameters",
 )
-"""Tables créées par les migrations, dans l'ordre de doc/fr/spec.md § 3.1 ; api_users depuis
+"""Tables créées par les migrations, dans l'ordre de doc/fr/spec/3-base-de-donnees.md § 3.1 ; api_users depuis
 https://github.com/dascritch/machincast/issues/537, api_browsers depuis https://github.com/dascritch/machincast/issues/601,
 parameters depuis https://github.com/dascritch/machincast/issues/123."""
 
@@ -63,7 +63,7 @@ airplay_line_type n'existe plus depuis https://github.com/dascritch/machincast/i
 
 
 class Role(StrEnum):
-	"""Rôles de groupe PostgreSQL, un par binaire. Droits : doc/fr/spec.md § 3.2 et migrations."""
+	"""Rôles de groupe PostgreSQL, un par binaire. Droits : doc/fr/spec/3-base-de-donnees.md § 3.2 et migrations."""
 
 	PLAYBACK = "machincast_player"
 	INDEXING = "machincast_indexer"
@@ -101,7 +101,7 @@ def cancel_migrations(url: str) -> None:
 def open_connection(socket: Path, database: str, role: Role) -> psycopg.Connection[TupleRow]:
 	"""Ouvre une connexion par socket Unix (authentification peer) et endosse le rôle du binaire.
 
-	L'utilisateur système doit avoir été autorisé par l'utilisateur postgres (doc/fr/spec.md § 3.2) : il n'hérite pas
+	L'utilisateur système doit avoir été autorisé par l'utilisateur postgres (doc/fr/spec/3-base-de-donnees.md § 3.2) : il n'hérite pas
 	des droits de ses rôles, il doit les endosser. Chaque binaire n'agit ainsi qu'avec ses propres droits.
 	"""
 	connection = psycopg.connect(host=str(socket), dbname=database)

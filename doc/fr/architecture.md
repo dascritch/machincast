@@ -17,15 +17,15 @@ Le logiciel a été conçu dans un scénario de radio associative avec un flux m
 
 | Exigence | Ce que fait MachinCast | Détail |
 | --- | --- | --- |
-| Antenne continue | Un fil musical tourne tant qu'aucun événement de priorité supérieure n'est actif ; il est garanti par l'interface. | [spec § 4.1](spec.md#41-choix-de-lévénement-actif), [§ 8.10](spec.md#810-fil-musical-garanti) |
-| Grille horaire | Des événements, récurrents ou non, à cinq priorités : secours, fil musical, émission, spécial, imprévu. Le plus prioritaire tient l'antenne. | [spec § 4](spec.md#4-règles-dordonnancement) |
-| Programmation éditorialisée | Des banques, dont un seul sonore est tiré à chaque appel, et des séquences réutilisables, par exemple un passage publicitaire. | [spec § 1](spec.md#1-vocabulaire), [§ 4.4](spec.md#44-choix-dun-sonore-dans-une-banque) |
-| Fichiers et streams | Un sonore est un fichier audio ou un stream ; un stream source qui tombe est tenté d'être récupéré tandis qu'il est remplacé par un programme de secours. | [spec § 4.7](spec.md#47-streams) |
-| Enchaînements | Crossfades de début et de fin, silences de début et de fin détectés par analyse ou édition humaine, retirés à la diffusion. | [spec § 5.1](spec.md#51-lecture-audio) |
-| Sonores vérifiés avant l'antenne | L'indexation vérifie chaque fichier, mesure sa durée et ses silences, et écarte ce qui n'est pas jouable. | [spec § 6](spec.md#6-binaire-indexation) |
-| Métadonnées publiques | Page publique, exports de l'airplay, métadonnées RDS, masquage de l'artiste et du titre selon la configuration et le programme à l'antenne. | [spec § 4.8](spec.md#48-métadonnées-publiques-et-masquage), [§ 5.3](spec.md#53-modules-de-sortie) |
-| Supervision et édition | Une interface graphique sur le poste : antenne en cours, grille, fiches, incidents, simulation, pré-écoute. | [spec § 8](spec.md#8-interface-graphique) |
-| Reprise sans intervention | Le service redémarre seul au démarrage du poste ou après un plantage, et reprend la grille là où elle en est. | [spec § 10](spec.md#10-installation-et-déploiement) |
+| Antenne continue | Un fil musical tourne tant qu'aucun événement de priorité supérieure n'est actif ; il est garanti par l'interface. | [spec § 4.1](spec/4-ordonnancement.md#41-choix-de-lévénement-actif), [§ 8.10](spec/8-interface-graphique/8.10-fil-musical-garanti.md) |
+| Grille horaire | Des événements, récurrents ou non, à cinq priorités : secours, fil musical, émission, spécial, imprévu. Le plus prioritaire tient l'antenne. | [spec § 4](spec/4-ordonnancement.md) |
+| Programmation éditorialisée | Des banques, dont un seul sonore est tiré à chaque appel, et des séquences réutilisables, par exemple un passage publicitaire. | [spec § 1](spec/1-vocabulaire.md), [§ 4.4](spec/4-ordonnancement.md#44-choix-dun-sonore-dans-une-banque) |
+| Fichiers et streams | Un sonore est un fichier audio ou un stream ; un stream source qui tombe est tenté d'être récupéré tandis qu'il est remplacé par un programme de secours. | [spec § 4.7](spec/4-ordonnancement.md#47-streams) |
+| Enchaînements | Crossfades de début et de fin, silences de début et de fin détectés par analyse ou édition humaine, retirés à la diffusion. | [spec § 5.1](spec/5-binaire-lecture.md#51-lecture-audio) |
+| Sonores vérifiés avant l'antenne | L'indexation vérifie chaque fichier, mesure sa durée et ses silences, et écarte ce qui n'est pas jouable. | [spec § 6](spec/6-binaire-indexation.md) |
+| Métadonnées publiques | Page publique, exports de l'airplay, métadonnées RDS, masquage de l'artiste et du titre selon la configuration et le programme à l'antenne. | [spec § 4.8](spec/4-ordonnancement.md#48-métadonnées-publiques-et-masquage), [§ 5.3](spec/5-binaire-lecture.md#53-modules-de-sortie) |
+| Supervision et édition | Une interface graphique sur le poste : antenne en cours, grille, fiches, incidents, simulation, pré-écoute. | [spec § 8](spec/8-interface-graphique/README.md) |
+| Reprise sans intervention | Le service redémarre seul au démarrage du poste ou après un plantage, et reprend la grille là où elle en est. | [spec § 10](spec/10-installation.md) |
 | Pas de lock-in vendeur | Le logiciel est en licence GPL, le système autonome sur un PC isolé | [licence du logiciel](../../LICENSE) |
 
 ### 1.2 Objectifs de qualité
@@ -125,17 +125,17 @@ Machin webserver, éteint par défaut, ne s'allume que sur demande de l'administ
 
 | Objectif de qualité | Scénario | Approche | Détail |
 | --- | --- | --- | --- |
-| Facilité d'administration | Le technicien radio est souvent l'unique personne capable de gérer l'informatique, et sa connaissance d'un PC est celle d'un utilisateur éclairé, pas d'un administrateur système. | Installateur unique et relançable, qui fait les mises à jour logicielles et la configuration du système, et suggère la configuration logicielle. Intégration dans l'environnement système et graphique. | [INSTALL](../../INSTALL.fr.md), [spec § 10](spec.md#10-installation-et-déploiement) |
-| Sécurisation de la sortie audio | Une manipulation dans le bureau utilisateur ne peut perturber l'antenne. | Le service lecture ne peut être arrêté sans vérification polkit. Il réserve une sortie audio exclusive sur un utilisateur applicatif. Le réglage son ne peut se faire que via l'interface graphique via polkit. | [§ 8.4](#84-audio), [spec § 5.1](spec.md#51-lecture-audio) |
+| Facilité d'administration | Le technicien radio est souvent l'unique personne capable de gérer l'informatique, et sa connaissance d'un PC est celle d'un utilisateur éclairé, pas d'un administrateur système. | Installateur unique et relançable, qui fait les mises à jour logicielles et la configuration du système, et suggère la configuration logicielle. Intégration dans l'environnement système et graphique. | [INSTALL](../../INSTALL.fr.md), [spec § 10](spec/10-installation.md) |
+| Sécurisation de la sortie audio | Une manipulation dans le bureau utilisateur ne peut perturber l'antenne. | Le service lecture ne peut être arrêté sans vérification polkit. Il réserve une sortie audio exclusive sur un utilisateur applicatif. Le réglage son ne peut se faire que via l'interface graphique via polkit. | [§ 8.4](#84-audio), [spec § 5.1](spec/5-binaire-lecture.md#51-lecture-audio) |
 | Stabilité | Le système hôte doit être frugal, à installation minimale, restreint par défaut, répandu, avec un support multilingue ; il ne doit pas exiger d'antivirus, ni être lié à des opérations effectuées à distance par une entreprise non-européenne. | Infrastructure POSIX. Environnement Linux. En LTS (Long Term Support). Distribution Ubuntu. Base de données PostgreSQL. Code en TDD, BDD et tests de bout en bout. | [§ 7](#7-vue-de-déploiement), [règles des tests](regles/tests.md) |
-| Isolé | PC hôte non accessible de l'extérieur du réseau interne, voire pouvant fonctionner hors ligne. Réduction de la surface d'attaque. | Interface de contrôle en application native. Pas d'API dans le cœur du code : elle est offerte par le plugin « API », éteint par défaut. Toutes les communications passent par des sockets Unix, base de données comprise, ce qui exclut la couche IP. | [§ 5.1](#51-vue-densemble-du-système), [spec § 2](spec.md#communication-entre-composants) |
+| Isolé | PC hôte non accessible de l'extérieur du réseau interne, voire pouvant fonctionner hors ligne. Réduction de la surface d'attaque. | Interface de contrôle en application native. Pas d'API dans le cœur du code : elle est offerte par le plugin « API », éteint par défaut. Toutes les communications passent par des sockets Unix, base de données comprise, ce qui exclut la couche IP. | [§ 5.1](#51-vue-densemble-du-système), [spec § 2](spec/2-composants.md#communication-entre-composants) |
 | Fail-safe | En cas de coupure de courant, le système doit redémarrer sans intervention humaine. | Chaque métier est un binaire indépendant des autres. Le lecteur est un service système, qui démarre seul au démarrage du PC. Reprise facile à partir d'une sauvegarde des paramètres. | [§ 6.1](#61-redémarrage-après-une-coupure-de-courant), [guide de la diffusion](administration/diffusion.md) |
 | Ouvert | Une radio garde le contrôle, n'a ni licence à payer, ni dongle, ni numéro de série. Le projet doit être transmissible et maintenable par d'autres personnes. | Licence GPL. Code, documentation et suivi des tickets sur une forge logicielle ouverte. | <https://github.com/dascritch/machincast/> |
-| Observabilité | Les installateurs et les services se commandent depuis un shell, par exemple par Ansible ; le service se surveille avec les outils du poste. | Commande shell unique, le wrapper `Machin`. Logs dans le journal de systemd et dans `/var/log/machincast`, rapports de crash. **Prévu** : une exposition pour Grafana et consorts ; aujourd'hui, seuls les logs et la socket d'état existent. | [commandes](administration/commandes.md), [spec § 2](spec.md#rapports-de-crash) |
+| Observabilité | Les installateurs et les services se commandent depuis un shell, par exemple par Ansible ; le service se surveille avec les outils du poste. | Commande shell unique, le wrapper `Machin`. Logs dans le journal de systemd et dans `/var/log/machincast`, rapports de crash. **Prévu** : une exposition pour Grafana et consorts ; aujourd'hui, seuls les logs et la socket d'état existent. | [commandes](administration/commandes.md), [spec § 2](spec/2-composants.md#rapports-de-crash) |
 | Extensible par l'utilisateur | Une radio peut avoir une infrastructure de diffusion spécifique, notamment pour les métadonnées, et commissionner un développeur pour que MachinCast s'y connecte. | Pile de développement minimale, donc langage interprété : Python. Une architecture à plug-ins, avec des points d'appel, existe dans le code ([écrire un plugin](developpement/plugins.md)). | [§ 11.2](#112-aide-à-la-prise-en-main-et-modularité), tickets [`plugin`](https://github.com/dascritch/machincast/issues?q=is%3Aissue+label%3Aplugin) |
 | Immuabilité des sonores | Les sonores installés sur le PC ne doivent pas être modifiés. | Pas de pré-traitement audio de conformation des sources. Interdiction au logiciel d'écrire dans les sonores. Traitements audio après la source, avant ou après le mixage. | [§ 8.1](#81-immuabilité-des-sonores) |
-| Moniteur du direct au plus exact | La pré-écoute du direct ne doit pas être une reconstitution du flux, mais une redirection/recopie directe du flux audio produit. | PipeWire comme moteur audio préférentiel : l'interface écoute le port de monitoring de la carte de l'antenne. Les crossfades, eux, sont faits par le moteur GStreamer de `Machin_player`. | [§ 8.4](#84-audio), [spec § 5.1](spec.md#51-lecture-audio) |
-| Plasticité de la grille antenne | Une émission en direct est prévue pour bousculer les émissions normales de la grille sur une demi-journée. | Événements à priorités : un événement « spécial » a priorité sur un événement « émission » normal. | [spec § 4.1](spec.md#41-choix-de-lévénement-actif) |
+| Moniteur du direct au plus exact | La pré-écoute du direct ne doit pas être une reconstitution du flux, mais une redirection/recopie directe du flux audio produit. | PipeWire comme moteur audio préférentiel : l'interface écoute le port de monitoring de la carte de l'antenne. Les crossfades, eux, sont faits par le moteur GStreamer de `Machin_player`. | [§ 8.4](#84-audio), [spec § 5.1](spec/5-binaire-lecture.md#51-lecture-audio) |
+| Plasticité de la grille antenne | Une émission en direct est prévue pour bousculer les émissions normales de la grille sur une demi-journée. | Événements à priorités : un événement « spécial » a priorité sur un événement « émission » normal. | [spec § 4.1](spec/4-ordonnancement.md#41-choix-de-lévénement-actif) |
 
 ## 5. Vue des briques
 
@@ -193,7 +193,7 @@ Chaque binaire lit `machincast.toml` à son lancement et joint la base par socke
 Trois règles tiennent l'ensemble :
 
 - **les binaires ne se parlent pas directement**, sauf l'interface au lecteur, par la socket d'état : tout le reste passe par la base ;
-- **un rôle PostgreSQL par binaire**, aux droits minimaux ([spec § 3.2](spec.md#32-rôles-et-droits)) : le lecteur ne peut pas modifier la grille, l'indexation ne peut pas toucher aux événements ;
+- **un rôle PostgreSQL par binaire**, aux droits minimaux ([spec § 3.2](spec/3-base-de-donnees.md#32-rôles-et-droits)) : le lecteur ne peut pas modifier la grille, l'indexation ne peut pas toucher aux événements ;
 - **la playlist n'existe pas en base** : le lecteur la calcule à la volée, d'après la grille et l'airplay.
 
 ### 5.2 Niveau 2
@@ -245,7 +245,7 @@ flowchart LR
 | `decoding` | Décode par GStreamer, dans un temps limité ; mesure les silences de début et de fin. |
 | `audit` | Le document d'audit d'une indexation complète. |
 
-Deux modes ([spec § 6.0](spec.md#60-modes-dindexation)) : l'indexation rapide, où seuls les sonores en aperçu sont décodés, et l'audit complet.
+Deux modes ([spec § 6.0](spec/6-binaire-indexation.md#60-modes-dindexation)) : l'indexation rapide, où seuls les sonores en aperçu sont décodés, et l'audit complet.
 
 #### Machin_interface
 
@@ -303,14 +303,14 @@ Rien n'est gardé en mémoire d'un lancement à l'autre : le lecteur retrouve sa
 3. Une émission sans rien de jouable ne coupe rien : l'événement en dessous garde l'antenne.
 4. À la fin de l'émission, son dernier sonore va jusqu'au bout si rien ne suit, puis le fil musical reprend à l'élément qui suit son dernier joué.
 
-L'interface peut aussi demander une interruption manuelle par la socket d'état ([spec § 4.9](spec.md#49-interruption-manuelle)).
+L'interface peut aussi demander une interruption manuelle par la socket d'état ([spec § 4.9](spec/4-ordonnancement.md#49-interruption-manuelle)).
 
 ### 6.4 Indexation d'un répertoire
 
 1. Le programmateur ajoute un répertoire à une banque, dans sa fiche ; l'interface vérifie que le service pourra le lire.
 2. L'indexation, lancée depuis l'interface ou par `Machin indexer`, parcourt le répertoire et crée un sonore en aperçu par fichier.
 3. Chaque aperçu est décodé : durée, tags, silences. Sain, il devient actif ; sinon, il porte son anomalie, et ne passera pas à l'antenne.
-4. Le lecteur ne tire dans la banque que des sonores jouables ([spec § 4.5](spec.md#45-sonore-jouable)).
+4. Le lecteur ne tire dans la banque que des sonores jouables ([spec § 4.5](spec/4-ordonnancement.md#45-sonore-jouable)).
 
 ### 6.5 Rien à diffuser
 
@@ -360,7 +360,7 @@ Deux façons d'utiliser le poste :
 | Pilotage | règle polkit : démarrer, arrêter, redémarrer `machincast.service` | Le seul compte de MachinCast, avec l'authentification d'un administrateur ; jamais de `sudo` |
 | Base de données | PostgreSQL local, socket Unix, authentification peer | Rôle `machincast` du service, qui n'endosse que `machincast_player` |
 
-`./install.sh --remove-service` retire tout cela, sauf les logs et tout répertoire qui contient des sonores ([#430](https://github.com/dascritch/machincast/issues/430)). Le détail est dans la [spec § 10](spec.md#10-installation-et-déploiement) et le [guide de la diffusion](administration/diffusion.md).
+`./install.sh --remove-service` retire tout cela, sauf les logs et tout répertoire qui contient des sonores ([#430](https://github.com/dascritch/machincast/issues/430)). Le détail est dans la [spec § 10](spec/10-installation.md) et le [guide de la diffusion](administration/diffusion.md).
 
 ## 8. Concepts transversaux
 
@@ -391,7 +391,7 @@ Le poste travaille en heure locale. La grille se calcule en heure murale : un é
 
 ### 8.6 Journal, incidents et rapports de crash
 
-Trois niveaux dans le log en base : information, alerte, incident ; l'interface les montre dans son onglet des incidents. Les messages vont aussi au journal de systemd et dans `/var/log/machincast`. Tout plantage d'un binaire laisse un rapport horodaté, avec la pile, les versions et le contexte métier ([spec § 2](spec.md#rapports-de-crash)).
+Trois niveaux dans le log en base : information, alerte, incident ; l'interface les montre dans son onglet des incidents. Les messages vont aussi au journal de systemd et dans `/var/log/machincast`. Tout plantage d'un binaire laisse un rapport horodaté, avec la pile, les versions et le contexte métier ([spec § 2](spec/2-composants.md#rapports-de-crash)).
 
 ### 8.7 Langue
 
@@ -423,7 +423,7 @@ Raccourcis clavier pour les onglets et les actions courantes, icônes monochrome
 
 **MachinCast ne fait pas serveur de stream.** Le plugin [Diffusion en stream](../../plugins/streaming/doc/stream.md) envoie l'antenne à des relais Icecast, qui servent les auditeurs ; personne ne se connecte au poste. Il est idéalement isolé d'internet, afin de garantir la maîtrise d'antenne (en France, les radios conventionnées pour une diffusion hertzienne sont des OIV, opérateurs d'importance vitale).
 
-**MachinCast n'est pas pilotable à distance par défaut**, justement pour des raisons de sécurité par conception. Il se programme et se règle sur l'ordinateur où il a été installé, afin de réduire le nombre d'intervenants et le modèle de menaces. L'intranet et l'API, éteints par défaut, se consultent en lecture seule depuis le réseau de la radio ([spec § 13](spec.md#13-intranet-et-api)). Un plugin peut y ajouter des actions : les boutons du [Cartouchier](../../plugins/cartwall/doc/cartouchier.md) agissent sur l'antenne, pour les seuls comptes « actions API », et chaque action est consignée avec son compte.
+**MachinCast n'est pas pilotable à distance par défaut**, justement pour des raisons de sécurité par conception. Il se programme et se règle sur l'ordinateur où il a été installé, afin de réduire le nombre d'intervenants et le modèle de menaces. L'intranet et l'API, éteints par défaut, se consultent en lecture seule depuis le réseau de la radio ([spec § 13](spec/13-intranet-et-api.md)). Un plugin peut y ajouter des actions : les boutons du [Cartouchier](../../plugins/cartwall/doc/cartouchier.md) agissent sur l'antenne, pour les seuls comptes « actions API », et chaque action est consignée avec son compte.
 
 **MachinCast n'est pas une table de mixage.** Le travail de mixage est celui d'une console, sur laquelle MachinCast occupe une entrée. Il sait passer à l'antenne une entrée de carte son, un studio par exemple, comme un stream, avec son événement de secours ([#622](https://github.com/dascritch/machincast/issues/622), [#623](https://github.com/dascritch/machincast/issues/623)) ; il ne la mélange pas à un autre sonore.
 
@@ -551,7 +551,7 @@ Il est possible de prendre en main à distance l'interface graphique depuis un a
 
 ## 12. Glossaire
 
-Le vocabulaire du métier est défini dans la [spécification, § 1](spec.md#1-vocabulaire). L'essentiel :
+Le vocabulaire du métier est défini dans la [spécification, § 1](spec/1-vocabulaire.md). L'essentiel :
 
 | Terme | Sens |
 | --- | --- |

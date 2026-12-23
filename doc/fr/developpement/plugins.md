@@ -180,7 +180,7 @@ def register(plugin):
 Les heures sont en ISO 8601, avec leur décalage ; les durées et les positions dans le fichier en secondes, `None` pour un stream.
 En simulation, aucun de ces points n'est appelé.
 
-Dans Machin player, `plugin.context.playing` est le dernier état publié, tel que la socket d'état le donne ([spécification, § 5.4](../spec.md#54-socket-détat)) : le sonore en cours, le prochain, les sonores à venir et l'événement suivant ([#123](https://github.com/dascritch/machincast/issues/123)).
+Dans Machin player, `plugin.context.playing` est le dernier état publié, tel que la socket d'état le donne ([spécification, § 5.4](../spec/5-binaire-lecture.md#54-socket-détat)) : le sonore en cours, le prochain, les sonores à venir et l'événement suivant ([#123](https://github.com/dascritch/machincast/issues/123)).
 Un plugin prévenu d'un changement le lit un instant plus tard : Machin player publie son nouvel état au pas suivant.
 
 ## Ses paramètres et ses secrets en base
@@ -550,7 +550,7 @@ def register(plugin):
 	L'intranet refuse les styles et les scripts écrits dans la page : ils vont dans ces fichiers, que la page charge par `assets`.
 - `tools` donne la session (`tools.session.user`, `tools.session.role`), la base au rôle `machincast_webserver` (`await tools.database(fonction)`), le dernier état de l'antenne (`await tools.state()`) et les demandes à Machin player, au nom du compte, avec leur réponse (`await tools.ask(demande)`).
 
-Détails : [spécification, § 14.3](../spec.md#143-les-pages-et-les-routes-dun-plugin-dans-lintranet).
+Détails : [spécification, § 14.3](../spec/14-plugins/14.3-pages-et-routes-intranet.md).
 
 ### Le style d'une page
 

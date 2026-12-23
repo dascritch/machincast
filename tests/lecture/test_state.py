@@ -23,7 +23,7 @@ from tests.broadcast_steps import Bench, Connection, create_sound, event, hour, 
 
 scenarios("state.feature")
 
-SPEC = Path(__file__).resolve().parents[2] / "doc" / "fr" / "spec.md"
+SPEC = Path(__file__).resolve().parents[2] / "doc" / "fr" / "spec" / "5-binaire-lecture.md"
 DELAY = 3.0
 
 
@@ -339,7 +339,7 @@ def fields(value: object) -> set[str]:
 @then("chaque champ du message figure dans la spécification, § 5.4")
 def documented_fields(client: Client) -> None:
 	text = SPEC.read_text(encoding="utf-8")
-	section = re.search(r"### 5\.4 Socket d'état\n(.*?)\n### ", text, re.DOTALL)
+	section = re.search(r"## 5\.4 Socket d'état\n(.*?)\n## ", text, re.DOTALL)
 	assert section is not None
 	absent_list = set()
 	for key in fields(message(client)):

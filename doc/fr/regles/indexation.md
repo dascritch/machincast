@@ -1,7 +1,7 @@
 # Règles — Binaire indexation
 
 À lire avant de toucher à `Machin_indexer`.
-Comportement complet : [spec.md § 6](../spec.md#6-binaire-indexation).
+Comportement complet : [spec § 6](../spec/6-binaire-indexation.md).
 
 - Deux modes ([#69](https://github.com/dascritch/machincast/issues/69)) : indexation rapide par défaut, qui ne décode que les sonores `preview` et ceux dont le fichier a changé (date de modification ou taille différente de celles enregistrées, [#10](https://github.com/dascritch/machincast/issues/10)), et contrôle seulement la présence des autres fichiers ; audit complet (`--full-audit`), qui décode tout sauf les sonores déjà audités au même seuil de silence et inchangés depuis (`already_audited`, `audited_at`, `audit_threshold`, [#206](https://github.com/dascritch/machincast/issues/206)) ; `--force`, avec `--full-audit` seulement, décode tout.
 	La règle vaut pour tout audit complet : général, demandé (`audit_requested`, dont la marque tombe quand même) ou d'un seul sonore ; un fichier disparu est toujours repéré.
@@ -10,7 +10,7 @@ Comportement complet : [spec.md § 6](../spec.md#6-binaire-indexation).
 - `Machin indexer` lancé en commande passe en tâche de fond (`machincast.priority.to_background`, [#514](https://github.com/dascritch/machincast/issues/514)) : gentillesse 10 au moins, entrées-sorties en classe `idle`, avant tout fil.
 	Appelé depuis Python avec ses arguments, comme dans les scénarios, il ne touche pas à la priorité de son processus.
 - Vérifier chaque fichier par **décodage complet** (GStreamer), pas seulement par son extension ou son en-tête : `machincast.indexer.decoding.check_file`.
-	Ne pas se fier à l'absence d'erreur de GStreamer : examiner aussi les ruptures de continuité et la durée annoncée ([spec.md § 6.1](../spec.md#61-vérification-des-sonores-existants-hors-streams)).
+	Ne pas se fier à l'absence d'erreur de GStreamer : examiner aussi les ruptures de continuité et la durée annoncée ([spec § 6.1](../spec/6-binaire-indexation.md#61-vérification-des-sonores-existants-hors-streams)).
 - Le type d'un fichier se lit par libmagic (`machincast.indexer.file_type`), jamais par son extension seule ([#121](https://github.com/dascritch/machincast/issues/121)) : un type non sonore donne `unsupported` sans décodage ; un type indéterminé laisse décider le décodage, pour qu'un vrai son mal reconnu ne soit jamais écarté.
 - Un décodeur GStreamer absent n'est jamais la faute du fichier : lever `UnavailableDecoder` et arrêter, sans changer l'état d'aucun sonore.
 - Chaque décodage libère son pipeline (`_Decoding.release`) : état NULL, puis déconnexion de ses gestionnaires de signaux.

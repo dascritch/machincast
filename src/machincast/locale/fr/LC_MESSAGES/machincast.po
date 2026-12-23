@@ -12330,7 +12330,7 @@ msgid ""
 "  %s          binary, journalctl or venv not found.\n"
 "\n"
 "Documentation: "
-"https://github.com/dascritch/machincast/blob/main/doc/fr/spec.md#7-wrapper-machin\n"
+"https://github.com/dascritch/machincast/blob/main/doc/en/spec/7-wrapper.md\n"
 msgstr ""
 "Machin — commande unique d'accès aux binaires de MachinCast.\n"
 "\n"
@@ -12494,7 +12494,7 @@ msgstr ""
 "  %s          binaire, journalctl ou venv introuvable.\n"
 "\n"
 "Documentation : "
-"https://github.com/dascritch/machincast/blob/main/doc/fr/spec.md#7-wrapper-machin\n"
+"https://github.com/dascritch/machincast/blob/main/doc/fr/spec/7-wrapper.md\n"
 
 #: bin/Machin
 msgid "Machin: %s\\n"
@@ -13053,9 +13053,12 @@ msgid "%s already exists: kept"
 msgstr "%s existe déjà : conservé"
 
 #: install.sh
-msgid "to adapt: audio output, devices, outputs (see doc/fr/spec.md § 9)"
+msgid ""
+"to adapt: audio output, devices, outputs (see "
+"doc/en/spec/9-configuration.md)"
 msgstr ""
-"à adapter : sortie audio, périphériques, sorties (voir doc/fr/spec.md § 9)"
+"à adapter : sortie audio, périphériques, sorties (voir "
+"doc/fr/spec/9-configuration.md)"
 
 #: install.sh
 msgid "[simulation] %s added to %s"
