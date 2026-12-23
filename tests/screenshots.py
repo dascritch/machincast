@@ -51,7 +51,7 @@ import tomlkit  # noqa: E402
 from gi.repository import Gst  # noqa: E402
 from PySide6.QtCore import QPoint, QRect, Qt  # noqa: E402
 from PySide6.QtGui import QColor, QFont, QPainter  # noqa: E402
-from PySide6.QtWidgets import QApplication, QGroupBox, QWidget  # noqa: E402
+from PySide6.QtWidgets import QApplication, QCheckBox, QGroupBox, QLabel, QWidget  # noqa: E402
 
 from machincast import audio as audio_outputs  # noqa: E402
 from machincast import i18n, plugins  # noqa: E402
@@ -60,7 +60,7 @@ from machincast.configuration import Audio, Crossfades, Metadata  # noqa: E402
 from machincast.configuration import load as load_configuration  # noqa: E402
 from machincast.database import Role, open_connection  # noqa: E402
 from machincast.i18n import _  # noqa: E402
-from machincast.interface import columns, desktop_style, expandable, tab_help  # noqa: E402
+from machincast.interface import columns, desktop_style, expandable, sections, tab_help  # noqa: E402
 from machincast.interface.application import translate  # noqa: E402
 from machincast.interface.calendar import Calendar  # noqa: E402
 from machincast.interface.event_card import EventCard  # noqa: E402
@@ -1059,7 +1059,7 @@ def _take_all(shown: Opened, directory: Path) -> dict[str, Path]:
 	):
 		window._open(category, identifier, "")
 		if category == "sound":
-			_expand(window, _("Metadata"))
+			_expand(window, _("Broadcast"))
 			card = window.ui.tabs.currentWidget()
 			assert isinstance(card, SoundCard)
 			wait(functools.partial(_finished_shape, card))
@@ -1169,15 +1169,20 @@ def show_kind(window: MainWindow, connection: Connection, kind: str) -> None:
 	window.ui.tabs.setCurrentWidget(fixed[kind])
 
 
-def _mark(corner: QPoint, height: int) -> QRect:
-	"""Le disque d'un numéro : à gauche de l'élément, à mi-hauteur de sa première ligne ; sur son coin, contre le bord
-	de la fenêtre."""
-	diameter = 2 * MARK_RADIUS
-	top = corner.y() + (min(height, 2 * diameter) - diameter) // 2
-	left = corner.x() - diameter - 2
-	if left < 0:
-		left, top = max(corner.x() - 4, 0), corner.y() - 4
-	return QRect(left, top, diameter, diameter)
+def _mark(widget: QWidget, window: QWidget) -> QRect:
+	"""Le disque d'un numéro, dans la fenêtre, là où il ne couvre pas de texte : après le titre d'un bloc ; à gauche
+	d'une case à cocher ou d'un texte, si la place y est ; sinon sur le coin de l'élément."""
+	corner = widget.mapTo(window, QPoint(0, 0))
+	centre = corner
+	if isinstance(widget, QGroupBox):
+		width = widget.fontMetrics().horizontalAdvance(sections.shown_heading(widget))
+		centre = corner + QPoint(
+			sections.title_left(widget) + width + 4 + MARK_RADIUS, sections.title_height(widget) // 2
+		)
+	if (isinstance(widget, (QCheckBox, QLabel))) and (corner.x() > 2 * MARK_RADIUS):
+		centre = corner + QPoint(-MARK_RADIUS - 2, min(widget.height() // 2, MARK_RADIUS))
+	left = max(centre.x() - MARK_RADIUS, 0)
+	return QRect(left, centre.y() - MARK_RADIUS, 2 * MARK_RADIUS, 2 * MARK_RADIUS)
 
 
 def annotate(window: MainWindow, kind: str, path: Path) -> Path:
@@ -1195,7 +1200,7 @@ def annotate(window: MainWindow, kind: str, path: Path) -> Path:
 		for entry in tab_help.read(kind):
 			widget = tab_help.widget_of(screen, entry.widget)
 			if (widget is not None) and (widget.isVisible()) and (not widget.visibleRegion().isEmpty()):
-				disc = _mark(widget.mapTo(window, QPoint(0, 0)), widget.height())
+				disc = _mark(widget, window)
 				painter.setPen(QColor("white"))
 				painter.setBrush(QColor(MARK_COLOUR))
 				painter.drawEllipse(disc)

@@ -9,10 +9,13 @@ from pathlib import Path
 
 import psycopg
 import pytest
+from PySide6.QtCore import QRect
 from PySide6.QtGui import QImage
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QCheckBox, QGroupBox, QLineEdit, QWidget
 from pytest_bdd import parsers, scenarios, then, when
+from pytestqt.qtbot import QtBot
 
+from machincast.interface import sections
 from tests import screenshots
 
 scenarios("screenshots.feature")
@@ -76,6 +79,35 @@ def produce(empty_database: Connection, tmp_path: Path, products: dict[str, Path
 	for language in screenshots.GUIDE_LANGUAGES:
 		for name in screenshots.SCREENSHOTS:
 			products[f"{language}/{name}"] = tmp_path / "captures" / language / f"{name}.png"
+
+
+@when(
+	parsers.parse("une image annote un bloc « {title} », contre le bord gauche de sa fenêtre"),
+	target_fixture="annotated",
+)
+def annotate_section(qtbot: QtBot, title: str) -> tuple[QWidget, QGroupBox, QRect]:
+	"""La fenêtre, le bloc, et la place de son numéro."""
+	window = QWidget()
+	qtbot.addWidget(window)
+	window.resize(400, 200)
+	group = QGroupBox(title, window)
+	group.resize(400, 100)
+	sections.make_section(group)
+	window.show()
+	return window, group, screenshots._mark(group, window)
+
+
+@when("une image annote un champ et une case à cocher", target_fixture="fields")
+def annotate_fields(qtbot: QtBot) -> dict[str, tuple[QRect, QRect]]:
+	"""La place de chacun dans la fenêtre, et celle de son numéro."""
+	window = QWidget()
+	qtbot.addWidget(window)
+	places = {}
+	for widget in (QLineEdit(window), QCheckBox("Ne pas répéter", window)):
+		widget.move(120, 60)
+		widget.adjustSize()
+		places[type(widget).__name__] = (widget.geometry(), screenshots._mark(widget, window))
+	return places
 
 
 # ─── Alors ─────────────────────────────────────────────────
@@ -184,3 +216,24 @@ def not_united(products: dict[str, Path]) -> None:
 			for y in range(0, image.height(), 7):
 				colours.add(image.pixel(x, y))
 		assert len(colours) >= MINIMAL_COLOURS, f"{name} : {len(colours)} couleurs"
+
+
+@then("le numéro est juste après le titre du bloc, à sa hauteur")
+def after_title(annotated: tuple[QWidget, QGroupBox, QRect]) -> None:
+	_window, group, disc = annotated
+	end = sections.title_left(group) + group.fontMetrics().horizontalAdvance(group.title())
+	assert end < disc.left() <= end + sections.LINE_GAP
+	assert abs(disc.center().y() - sections.title_height(group) // 2) <= 1
+
+
+@then("le numéro du champ est centré sur son coin, en haut à gauche")
+def on_corner(fields: dict[str, tuple[QRect, QRect]]) -> None:
+	field, disc = fields["QLineEdit"]
+	assert (disc.center() - field.topLeft()).manhattanLength() <= 2
+
+
+@then("le numéro de la case à cocher est à sa gauche, sans la couvrir")
+def beside_box(fields: dict[str, tuple[QRect, QRect]]) -> None:
+	box, disc = fields["QCheckBox"]
+	assert disc.right() < box.left()
+	assert abs(disc.center().y() - box.center().y()) <= 1

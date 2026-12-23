@@ -85,7 +85,7 @@ Les champs suivent les tags du fichier : un tag retiré vide le champ à la vér
 
 La fiche d'un sonore s'ouvre dans un onglet nommé « Sonore : » suivi de son titre, du nom de son fichier, ou de l'adresse d'un stream.
 
-![La fiche du sonore « Café à minuit » : son état, ses métadonnées dépliées, et ses derniers passages à l'antenne](../captures/fiche-sonore.png)
+![La fiche du sonore « Café à minuit » : son état, sa diffusion dépliée, et ses derniers passages à l'antenne](../captures/fiche-sonore.png)
 
 **Frise** : en haut de la fiche d'un fichier, sur toute sa largeur, la [frise](#frise-dun-fichier) montre le fichier tel que l'antenne le jouera. Elle suit aussitôt ce qu'on change dans la fiche, avant même d'enregistrer : crossfades, silences détectés et **Toujours jouer sans les silences en début et en fin**.
 

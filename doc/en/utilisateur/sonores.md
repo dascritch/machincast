@@ -85,7 +85,7 @@ The fields follow the tags of the file: a tag removed empties the field at the n
 
 The card of a sound opens in a tab named « Sound: » followed by its title, the name of its file, or the address of a stream.
 
-![The card of the sound « Midnight Coffee »: its state, its metadata expanded, and its last plays on air](../captures/fiche-sonore.png)
+![The card of the sound « Midnight Coffee »: its state, its broadcast expanded, and its last plays on air](../captures/fiche-sonore.png)
 
 **Timeline**: at the top of the card of a file, across its whole width, the [timeline](#file-timeline) shows the file as the air will play it. It follows at once what is changed in the card, even before saving: crossfades, detected silences and **Play without the detected silences**.
 
