@@ -106,6 +106,16 @@ Fonctionnalité: Rôles PostgreSQL et droits par binaire
 			| api_browsers     | oui  | non     | non      | oui       |
 			| parameters       | oui  | oui     | oui      | oui       |
 
+	Scénario: Une vue se lit par les rôles qui lisent toutes ses tables, et ne s'écrit par aucun
+		https://github.com/dascritch/machincast/issues/780
+		Alors les vues se lisent par ces rôles seulement, et aucun n'y écrit :
+			| vue                 | machincast_player | machincast_indexer | machincast_interface | machincast_webserver |
+			| targets             | oui               | non                | oui                  | oui                  |
+			| located_sounds      | oui               | non                | oui                  | oui                  |
+			| indexed_directories | non               | oui                | oui                  | oui                  |
+			| unfolded_items      | oui               | non                | oui                  | oui                  |
+			| named_plays         | oui               | non                | oui                  | oui                  |
+
 	Plan du scénario: Le binaire lecture ne modifie que le champ « etat » des sonores
 		Alors le rôle "machincast_player" <verdict> modifier la colonne "<colonne>" des sonores
 

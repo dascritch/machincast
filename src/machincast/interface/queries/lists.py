@@ -21,14 +21,10 @@ EVENT_CALLS_STREAM = (
 	" WHERE x.event_id = e.id AND s.type = 'stream' AND s.deleted_at IS NULL)"
 )
 """L'événement e fait appel à un stream, directement, par une banque ou par une séquence."""
-SOUND_FIELDS = (
-	"s.id, s.artist, s.title, s.type::text, s.state::text, s.audit_requested, s.duration,"
-	" COALESCE(s.location, s.stream_url, m.url)"
-)
-SOUND_TABLES = "FROM sounds s LEFT JOIN feeds m ON m.id = s.feed_id WHERE s.deleted_at IS NULL"
+SOUND_FIELDS = "s.id, s.artist, s.title, s.type::text, s.state::text, s.audit_requested, s.duration, s.address"
+SOUND_TABLES = "FROM located_sounds s WHERE s.deleted_at IS NULL"
 SOUND_ORDER = "s.artist NULLS LAST, s.title, s.id"
 """L'ordre de la base, avant tout clic sur un titre de colonne."""
-SOUND_LOCATION = "COALESCE(s.location, s.stream_url, m.url)"
 
 
 def streams_called(connection: Connection, sounds: list[int], banks: list[int], sequences: list[int]) -> bool:

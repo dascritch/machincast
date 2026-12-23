@@ -93,10 +93,7 @@ def public_relations(connection: Connection) -> int | None:
 
 def bank_directories(connection: Connection) -> list[tuple[object, ...]]:
 	"""Les répertoires des banques qui ne sont pas supprimées, une fois chacun."""
-	return connection.execute(
-		"SELECT DISTINCT d.directory FROM bank_directories d JOIN banks b ON b.id = d.bank_id"
-		" WHERE b.deleted_at IS NULL ORDER BY 1"
-	).fetchall()
+	return connection.execute("SELECT DISTINCT directory FROM indexed_directories ORDER BY 1").fetchall()
 
 
 def files_outside_directories(connection: Connection) -> list[tuple[object, ...]]:

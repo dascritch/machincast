@@ -8,15 +8,10 @@ from machincast.shared.crossfade_peak import ENTRY_RULE_KEY, OUTPUT_RULE_KEY
 
 Connection = psycopg.Connection[TupleRow]
 
-FETCHED_SOUNDS = (
-	"SELECT s.id, s.artist, s.title, s.duration, s.location, COALESCE(s.location, s.stream_url, m.url),"
-	" s.state::text"
-	" FROM sounds s LEFT JOIN feeds m ON m.id = s.feed_id"
-)
+SOUND = "s.id, s.artist, s.title, s.duration, s.location, s.address, s.state::text"
+FETCHED_SOUNDS = f"SELECT {SOUND} FROM located_sounds s"
 PAGE = (
-	"SELECT s.id, s.artist, s.title, s.duration, s.location, COALESCE(s.location, s.stream_url, m.url),"
-	" s.state::text, bs.position"
-	" FROM bank_sounds bs JOIN sounds s ON s.id = bs.sound_id LEFT JOIN feeds m ON m.id = s.feed_id"
+	f"SELECT {SOUND}, bs.position FROM bank_sounds bs JOIN located_sounds s ON s.id = bs.sound_id"
 	" WHERE bs.bank_id = %s AND bs.position > %s ORDER BY bs.position LIMIT %s"
 )
 """Les sonores de la banque qui suivent une position, dans l'ordre de la banque, au plus un nombre : la fiche les lit
@@ -28,20 +23,11 @@ TAIL_STATES = (
 """Les états des sonores de la banque qui ne sont pas encore lus, et leur nombre, pour l'avertissement de la fiche."""
 
 
-def named(connection: Connection) -> list[TupleRow]:
-	"""Les banques en base, non supprimées, par nom : identifiant et nom
-	(https://github.com/dascritch/machincast/issues/530)."""
-	return connection.execute(
-		"SELECT id, internal_name FROM banks WHERE deleted_at IS NULL ORDER BY lower(internal_name), id"
-	).fetchall()
-
-
 def all_directories(connection: Connection) -> list[TupleRow]:
 	"""Chaque répertoire indexé par une banque non supprimée, avec le nom de la banque, par répertoire
 	(https://github.com/dascritch/machincast/issues/533)."""
 	return connection.execute(
-		"SELECT d.directory, b.internal_name FROM bank_directories d JOIN banks b ON b.id = d.bank_id"
-		" WHERE b.deleted_at IS NULL ORDER BY d.directory, lower(b.internal_name)"
+		"SELECT directory, bank FROM indexed_directories ORDER BY directory, lower(bank)"
 	).fetchall()
 
 

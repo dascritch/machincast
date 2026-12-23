@@ -33,11 +33,9 @@ def items(connection: Connection, event: int) -> list[tuple[int | None, int | No
 	"""Les éléments de la liste de l'événement, ses séquences dépliées, dans leur ordre : la banque, ou le sonore. Une
 	séquence supprimée ne fournit rien."""
 	return connection.execute(
-		"SELECT COALESCE(si.bank_id, i.bank_id), COALESCE(si.sound_id, i.sound_id) FROM event_items i"
-		" LEFT JOIN sequences q ON q.id = i.sequence_id"
-		" LEFT JOIN sequence_items si ON si.sequence_id = q.id AND q.deleted_at IS NULL"
-		" WHERE i.event_id = %s AND (i.sequence_id IS NULL OR si.id IS NOT NULL)"
-		" ORDER BY i.position, si.position",
+		"SELECT i.bank_id, i.sound_id FROM unfolded_items i LEFT JOIN sequences q ON q.id = i.sequence_id"
+		" WHERE i.event_id = %s AND q.deleted_at IS NULL AND num_nonnulls(i.bank_id, i.sound_id) = 1"
+		" ORDER BY i.position, i.sequence_position",
 		(event,),
 	).fetchall()
 

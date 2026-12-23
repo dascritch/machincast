@@ -47,7 +47,7 @@ from machincast.interface.empty_screen import INVITATIONS, EmptyScreen
 from machincast.interface.intents import ADD, label
 from machincast.interface.next_broadcast import Broadcast, next_broadcasts
 from machincast.interface.queries import lists as queries
-from machincast.interface.queries.lists import SOUND_LOCATION, SOUND_ORDER
+from machincast.interface.queries.lists import SOUND_ORDER
 from machincast.interface.ui.list_view import Ui_List
 from machincast.shared import week
 from machincast.shared.grid import DAY_NAMES, DAYS, ranks
@@ -826,7 +826,7 @@ class PagedSounds(QAbstractTableModel):
 		pattern = f"%{escaped}%"
 		parts: list[str] = []
 		values: list[object] = []
-		for expression in ("COALESCE(s.artist, '')", "COALESCE(s.title, '')", f"COALESCE({SOUND_LOCATION}, '')"):
+		for expression in ("COALESCE(s.artist, '')", "COALESCE(s.title, '')", "COALESCE(s.address, '')"):
 			parts.append(f"{_fold(expression)} LIKE %s ESCAPE '\\'")
 			values += [ACCENTED, PLAIN, pattern]
 		parts.append(f"{_fold(DURATION_TEXT)} LIKE %s ESCAPE '\\'")
@@ -871,7 +871,7 @@ class PagedSounds(QAbstractTableModel):
 				keys = [f"(s.state::text = ANY(%s)) {direction}"]
 				values = [list(SOUND_IN_ANOMALY)]
 			case _ if column in (1, 2, len(self.titles) - 1):
-				expression = {1: "s.artist", 2: "s.title"}.get(column, SOUND_LOCATION)
+				expression = {1: "s.artist", 2: "s.title"}.get(column, "s.address")
 				keys = [f"lower(COALESCE({expression}, '')) COLLATE \"C\" {direction}"]
 			case 3:
 				expression, values = _type_expression()

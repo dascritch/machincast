@@ -63,35 +63,35 @@ Fonctionnalité: Schéma de la base de données
 		(https://github.com/dascritch/machincast/issues/392).
 		Quand j'annule toutes les migrations
 		Et j'applique les migrations
-		Alors 18 migrations ont été appliquées
-		Et les migrations appliquées à la base de test sont « 0001.initial-schema, 0002.bank-directories-scanned-at, 0003.bank-filename-modes, 0004.bank-table-ascending, 0005.api-users, 0006.api-sessions, 0007.intranet-reading, 0008.api-sessions-acceptance, 0009.log-request-origin, 0010.api-sessions-without-code, 0011.api-second-factor, 0012.properties, 0013.airplay-started-ended, 0014.parameters, 0015.parameters-player-import, 0016.migrations-read, 0017.sound-scheduled, 0018.sound-scheduled-data »
+		Alors 19 migrations ont été appliquées
+		Et les migrations appliquées à la base de test sont « 0001.initial-schema, 0002.bank-directories-scanned-at, 0003.bank-filename-modes, 0004.bank-table-ascending, 0005.api-users, 0006.api-sessions, 0007.intranet-reading, 0008.api-sessions-acceptance, 0009.log-request-origin, 0010.api-sessions-without-code, 0011.api-second-factor, 0012.properties, 0013.airplay-started-ended, 0014.parameters, 0015.parameters-player-import, 0016.migrations-read, 0017.sound-scheduled, 0018.sound-scheduled-data, 0019.views »
 
 	Scénario: Annuler les modes dans l'ordre du nom de fichier ramène ces banques au mode séquentiel
 		https://github.com/dascritch/machincast/issues/454
 		Quand j'enregistre dans "banks" : internal_name = 'Chroniques', mode = 'filename_ascending'
 		Et j'enregistre dans "banks" : internal_name = 'Rappels', mode = 'filename_descending'
 		Et j'enregistre dans "banks" : internal_name = 'Tubes', mode = 'random'
-		Et j'annule les 16 dernières migrations
+		Et j'annule les 17 dernières migrations
 		Alors les banques « Chroniques », « Rappels », « Tubes » sont en modes « sequential », « sequential », « random »
 
 	Scénario: Annuler l'ordre ascendant du tableau ramène ces banques à l'ordre descendant, le mode séquentiel
 		https://github.com/dascritch/machincast/issues/535
 		Quand j'enregistre dans "banks" : internal_name = 'Jingles', mode = 'sequential_ascending'
 		Et j'enregistre dans "banks" : internal_name = 'Chroniques', mode = 'filename_ascending'
-		Et j'annule les 15 dernières migrations
+		Et j'annule les 16 dernières migrations
 		Alors les banques « Jingles », « Chroniques » sont en modes « sequential », « filename_ascending »
 
 	Scénario: Annuler le statut programmé rend ces sonores actifs
 		https://github.com/dascritch/machincast/issues/962
 		Quand j'enregistre dans "sounds" : type = 'file', location = '/a.flac', state = 'scheduled', broadcast_start = '2999-01-01'
-		Et j'annule les 2 dernières migrations
+		Et j'annule les 3 dernières migrations
 		Alors le sonore « /a.flac » est à l'état « active »
 
 	Scénario: Un passage de l'airplay, début et fin, devient une ligne, started_at et ended_at
 		https://github.com/dascritch/machincast/issues/674 : la fin rejoint son début ; un début sans fin reste un
 		passage sans fin ; une fin sans début, son début purgé, devient le passage, commencé à sa fin moins sa durée.
 
-		Quand j'annule les 6 dernières migrations
+		Quand j'annule les 7 dernières migrations
 		Et j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000001', line_type = 'start', logged_at = '2026-10-15 20:00', title = 'Fini'
 		Et j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000001', line_type = 'end', logged_at = '2026-10-15 20:03', title = 'Fini', played_duration = '3 min', without_incident = true
 		Et j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000002', line_type = 'start', logged_at = '2026-10-15 20:03', title = 'En cours'
@@ -106,7 +106,7 @@ Fonctionnalité: Schéma de la base de données
 	Scénario: Annuler un passage par ligne rend à chaque passage fini sa ligne de fin
 		Quand j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000001', started_at = '2026-10-15 20:00', ended_at = '2026-10-15 20:03', title = 'Fini', played_duration = '3 min', without_incident = true
 		Et j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000002', started_at = '2026-10-15 20:03', title = 'En cours'
-		Et j'annule les 6 dernières migrations
+		Et j'annule les 7 dernières migrations
 		Alors l'airplay d'avant a les lignes :
 			| title    | line_type | logged_at        | played_duration |
 			| Fini     | start     | 2026-10-15 20:00 |                 |
@@ -230,7 +230,7 @@ Fonctionnalité: Schéma de la base de données
 		Étant donné les éléments de référence en base
 		Quand j'enregistre dans "api_users" : name = 'regie', password_hash = 'scrypt$1'
 		Et j'enregistre dans "api_sessions" : user_id = 1, token_hash = repeat('b', 64), validate_before = now()
-		Et j'annule les 9 dernières migrations
+		Et j'annule les 10 dernières migrations
 		Alors la session de l'intranet sans code est invalide
 
 	Plan du scénario: La clé de l'application d'authentification d'un compte est en base32, de 32 caractères
@@ -491,7 +491,7 @@ Fonctionnalité: Schéma de la base de données
 		Étant donné les éléments de référence en base
 		Et un événement de secours en base
 		Et une émission dont le secours de fin de liste est cet événement
-		Quand j'annule les 7 dernières migrations
+		Quand j'annule les 8 dernières migrations
 		Alors l'émission a, en colonne end_fallback_event_id, l'événement de secours
 
 	Plan du scénario: La mémoire tampon d'un feed va de 2 à 10 secondes, 2 par défaut
@@ -653,6 +653,90 @@ Fonctionnalité: Schéma de la base de données
 			| debug    | refuse  |
 
 	# ─── Longueur des textes courts ────────────────────────
+
+	# ─── Les vues (https://github.com/dascritch/machincast/issues/780) ───
+	# Une jointure qui revient dans trois requêtes ou plus est une vue, créée par une migration.
+
+	Scénario: Une vue lit ses tables avec les droits de qui l'interroge
+		Alors chaque vue de la base lit ses tables avec les droits de qui l'interroge
+
+	Scénario: La vue « targets » réunit ce qu'une action peut viser, supprimé compris
+		Étant donné les éléments de référence en base
+		Quand j'enregistre dans "banks" : internal_name = 'Ancienne', mode = 'random', deleted_at = '2026-12-01 12:00+00'
+		Alors la vue « targets » contient :
+			| kind     | id         | name                 | deleted_at             |
+			| sequence | {sequence} | Passage publicitaire |                        |
+			| bank     | {banque}   | Jingles              |                        |
+			| bank     | 2          | Ancienne             | 2026-12-01 12:00:00+00 |
+			| event    | {evenement} | Fil                 |                        |
+			| feed     | {feed}     | Studio mobile        |                        |
+
+	Scénario: La vue « located_sounds » donne l'adresse d'un sonore : son fichier, son stream, ou le feed qu'il suit
+		Étant donné les éléments de référence en base
+		Quand j'enregistre dans "sounds" : type = 'stream', title = 'Direct', stream_url = 'https://direct.exemple'
+		Et j'enregistre dans "sounds" : type = 'stream', title = 'Mobile', feed_id = {feed}
+		Alors la vue « located_sounds » contient :
+			| title              | location                | stream                 | address                 |
+			| Titre de référence | /jingles/reference.flac |                        | /jingles/reference.flac |
+			| Direct             |                         | https://direct.exemple | https://direct.exemple  |
+			| Mobile             |                         | https://flux.exemple   | https://flux.exemple    |
+
+	Scénario: La vue « indexed_directories » laisse les répertoires d'une banque supprimée
+		Étant donné les éléments de référence en base
+		Quand j'enregistre dans "banks" : internal_name = 'Ancienne', mode = 'random', deleted_at = '2026-12-01 12:00+00'
+		Et j'enregistre dans "bank_directories" : bank_id = {banque}, directory = '/jingles'
+		Et j'enregistre dans "bank_directories" : bank_id = 2, directory = '/ancienne'
+		Alors la vue « indexed_directories » contient :
+			| directory | bank_id  | bank    |
+			| /jingles  | {banque} | Jingles |
+
+	Scénario: La vue « unfolded_items » déplie les séquences de la liste d'un événement
+		Une séquence vide y garde sa ligne, sans banque ni sonore.
+		Étant donné les éléments de référence en base
+		Quand j'enregistre dans "sequences" : internal_name = 'Vide'
+		Et j'enregistre dans "sequence_items" : sequence_id = {sequence}, position = 1, sound_id = {sonore}
+		Et j'enregistre dans "sequence_items" : sequence_id = {sequence}, position = 2, bank_id = {banque}
+		Et j'enregistre dans "event_items" : event_id = {evenement}, position = 1, bank_id = {banque}
+		Et j'enregistre dans "event_items" : event_id = {evenement}, position = 2, sequence_id = {sequence}
+		Et j'enregistre dans "event_items" : event_id = {evenement}, position = 3, sound_id = {sonore}
+		Et j'enregistre dans "event_items" : event_id = {evenement}, position = 4, sequence_id = 2
+		Alors la vue « unfolded_items » contient :
+			| event_id    | position | sequence_id | sequence_position | bank_id  | sound_id |
+			| {evenement} | 1        |             |                   | {banque} |          |
+			| {evenement} | 2        | {sequence}  | 1                 |          | {sonore} |
+			| {evenement} | 2        | {sequence}  | 2                 | {banque} |          |
+			| {evenement} | 3        |             |                   |          | {sonore} |
+			| {evenement} | 4        | 2           |                   |          |          |
+
+	Scénario: La vue « named_plays » nomme ce qui a fait jouer un passage, et l'événement qui lui prête son nom
+		https://github.com/dascritch/machincast/issues/399
+		Étant donné les éléments de référence en base
+		Et un événement de secours en base
+		Quand j'enregistre dans "airplay" : play_id = gen_random_uuid(), title = 'Seul'
+		Et j'enregistre dans "airplay" : play_id = gen_random_uuid(), title = 'Nommé', event_id = {evenement}, sequence_id = {sequence}, bank_id = {banque}
+		Et j'enregistre dans "airplay" : play_id = gen_random_uuid(), title = 'Prêté', event_id = {evenement}, lender_event_id = {secours}
+		Alors la vue « named_plays » contient :
+			| title | event_id    | named_event_id | event             | event_priority         | sequence             | bank    |
+			| Seul  |             |                |                   |                        |                      |         |
+			| Nommé | {evenement} | {evenement}    | Fil               | background_programming | Passage publicitaire | Jingles |
+			| Prêté | {evenement} | {secours}      | Secours du direct | fallback               |                      |         |
+
+	Plan du scénario: Le nom public d'un passage est celui de l'événement, sinon de la séquence, sinon de la banque
+		https://github.com/dascritch/machincast/issues/99
+		Quand j'enregistre dans "events" : internal_name = 'E', priority = 'fallback', public_name = <événement>
+		Et j'enregistre dans "sequences" : internal_name = 'S', public_name = <séquence>
+		Et j'enregistre dans "banks" : internal_name = 'B', mode = 'random', public_name = <banque>
+		Et j'enregistre dans "airplay" : play_id = gen_random_uuid(), event_id = 1, sequence_id = 1, bank_id = 1
+		Alors la vue « named_plays » contient :
+			| public_name |
+			| <public>    |
+
+		Exemples:
+			| événement | séquence | banque | public |
+			| 'Un'      | 'Deux'   | 'Trois' | Un    |
+			| ''        | 'Deux'   | 'Trois' | Deux  |
+			| NULL      | ''       | 'Trois' | Trois |
+			| NULL      | NULL     | NULL    |       |
 
 	Plan du scénario: Les textes saisis à la main sont limités à 255 caractères
 		Étant donné les éléments de référence en base
