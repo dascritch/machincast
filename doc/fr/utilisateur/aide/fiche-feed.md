@@ -14,7 +14,7 @@ Les numéros renvoient à l'image ; **Aide → Aide contextuelle**, ou <kbd>F1</
 7. **Streams qui le suivent**<!-- streams --> : un double-clic ouvre leur fiche.
 8. **❌ Supprimer…**<!-- delete --> : un feed qu'un stream suit ne se supprime pas ; la fiche nomme ces streams.
 9. **Annuler les modifications**<!-- cancel --> : revient à ce qui est en base ; <kbd>Ctrl</kbd>+<kbd>Échap</kbd> annule et ferme l'onglet.
-10. **Enregistrer**<!-- save --> : enregistre la fiche en base, <kbd>Ctrl</kbd>+<kbd>S</kbd> ; <kbd>Ctrl</kbd>+<kbd>Entrée</kbd> enregistre et ferme l'onglet. Un liseré vert le signale tant que la fiche a des modifications à enregistrer.
+10. **Enregistrer**<!-- save --> : enregistre la fiche en base, <kbd>Ctrl</kbd>+<kbd>S</kbd> ; <kbd>Ctrl</kbd>+<kbd>Entrée</kbd> enregistre et ferme l'onglet. Il est actif tant que la fiche a des modifications à enregistrer.
 
 Le feed d'une **entrée audio** des Paramètres du service montre l'entrée à la place de l'adresse, sans mémoire tampon : son nom se change dans **Fichier → Paramètres du service…**, page **Audio**. Une entrée retirée de ces paramètres garde son feed, et la fiche le signale en haut.
 

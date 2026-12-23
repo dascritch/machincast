@@ -345,7 +345,7 @@ Page **Sauvegarde**, dans les **Paramètres du service** seulement :
 
 ## Fiches
 
-Dans une fiche, le bouton **Enregistrer** prend un liseré vert dès qu'il y a une modification à enregistrer.
+Dans une fiche, le bouton **Enregistrer**, en gras, devient actif dès qu'il y a une modification à enregistrer.
 
 ## Textes saisis
 
