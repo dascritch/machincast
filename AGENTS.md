@@ -44,7 +44,11 @@ Lire le bloc correspondant **avant** de modifier le code concerné, et lui seul 
 
 | Contexte | À lire |
 | --- | --- |
-| Toute modification (tickets, commits, style, tabulations) | [développement](doc/fr/regles/developpement.md) |
+| Toute modification (tickets, branches, commits, PR) | [développement](doc/fr/regles/developpement.md) |
+| Écrire du Python ou du bash, ajouter une dépendance | [code](doc/fr/regles/code.md) |
+| Un texte montré, un message de log | [messages](doc/fr/regles/messages.md) |
+| Créer, changer, déplacer ou effacer un fichier | [fichiers](doc/fr/regles/fichiers.md) |
+| Une page de documentation | [documentation](doc/fr/regles/documentation.md) |
 | Écrire ou lancer des tests | [tests](doc/fr/regles/tests.md) |
 | Toute modification de `src/` ou de `plugins/` (base de données, dépendances, couches) | [architecture](doc/fr/regles/architecture.md) |
 | Schéma, requêtes, droits | [base de données](doc/fr/regles/base-de-donnees.md) |
@@ -69,9 +73,9 @@ Lire le bloc correspondant **avant** de modifier le code concerné, et lui seul 
 - Un ticket part de `preprod`, une correction de la qualification de `qualif`, et y revient par une PR ; sa branche, `dev/<n>-<sujet>`, se pousse sur le dépôt amont, jamais sur un fork. Aucun commit direct sur `preprod`, `qualif` ou `main` ([branches](doc/fr/regles/developpement.md#branches)).
 - Une correction d'une PR ouverte est un nouveau commit, jamais un amend. Une branche se remet à jour par `git rebase`, puis `git push --force-with-lease` ([corrections](doc/fr/regles/developpement.md#corrections-dune-pr-ouverte)).
 - **Architecture** : seuls les adaptateurs et les points d'entrée touchent la base ; le code métier reçoit un port, jamais une `connection`, et ses dépendances sont injectées. Un écart déjà présent ne vaut pas exemple ([règles](doc/fr/regles/architecture.md)).
-- Indentation par **tabulations** ([style](doc/fr/regles/developpement.md#style-de-code)).
+- Indentation par **tabulations** ([style](doc/fr/regles/code.md#style-de-code)).
 - **Jamais la base de production pendant les tests** : un binaire se lance avec `--config`, sans quoi il l'ouvre ([base de test](doc/fr/regles/tests.md#base-de-test)).
-- **Un fichier sonore n'est jamais supprimé, renommé, déplacé, remplacé ni écrit** par MachinCast, un répertoire de banque non plus ([fichiers sonores](doc/fr/regles/developpement.md#fichiers-sonores), avec la seule exception).
-- **MachinCast ne modifie, ne remplace ni n'efface que les fichiers de sa liste**, `fichiers-machincast.txt` ([fichiers créés](doc/fr/regles/developpement.md#fichiers-sonores)).
-- **Les droits d'un répertoire personnel ou du système** (`~`, `/etc`, `/usr`, `/media`, `/mnt`…) **ne changent jamais** ([droits](doc/fr/regles/developpement.md#fichiers-sonores)).
+- **Un fichier sonore n'est jamais supprimé, renommé, déplacé, remplacé ni écrit** par MachinCast, un répertoire de banque non plus ([fichiers sonores](doc/fr/regles/fichiers.md#fichiers-sonores), avec la seule exception).
+- **MachinCast ne modifie, ne remplace ni n'efface que les fichiers de sa liste**, `fichiers-machincast.txt` ([fichiers écrits](doc/fr/regles/fichiers.md#fichiers-écrits-par-machincast)).
+- **Les droits d'un répertoire personnel ou du système** (`~`, `/etc`, `/usr`, `/media`, `/mnt`…) **ne changent jamais** ([droits](doc/fr/regles/fichiers.md#droits)).
 - Un ticket n'est terminé qu'avec sa documentation pour les humains, chaque page au sommaire de son guide ([definition of done](doc/fr/regles/developpement.md#definition-of-done)).

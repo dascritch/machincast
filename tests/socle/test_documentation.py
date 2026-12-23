@@ -232,10 +232,13 @@ def pr_model() -> None:
 AGENT_PAGE = ROOT / "doc" / "fr" / "developpement" / "agent.md"
 
 
-@then(parsers.parse("AGENTS.md ne dépasse pas {limit:d} Ko"))
-def agents_size(limit: int) -> None:
-	size = AGENTS.stat().st_size / 1024
-	assert size <= limit, f"{size:.1f} Ko : le texte d'une règle va dans doc/fr/regles, AGENTS.md en garde une ligne"
+@then(parsers.parse("{document} ne dépasse pas {limit:d} Ko"))
+def instructions_size(document: str, limit: int) -> None:
+	"""Le texte d'une règle va dans la page de son sujet, qu'un agent n'ouvre que pour le code concerné."""
+	size = (ROOT / document).stat().st_size / 1024
+	assert size <= limit, (
+		f"{document} : {size:.1f} Ko, le texte d'une règle va dans la page de son sujet, doc/fr/regles"
+	)
 
 
 @then("AGENTS.md mène à chaque page de doc/fr/regles")

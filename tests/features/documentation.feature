@@ -58,8 +58,10 @@ Fonctionnalité: Documentation d'installation et definition of done
 	Scénario: AGENTS.md, qu'un agent charge à chaque session, reste court et mène à chaque règle
 		https://github.com/dascritch/machincast/issues/988 : le texte d'une règle est dans doc/fr/regles, que l'agent ouvre pour
 		le code concerné ; AGENTS.md n'en garde qu'une ligne et un lien. Ce dont l'oubli abîmerait un poste ou une radio y est
-		toujours dit.
+		toujours dit. La page à lire avant toute modification n'a que ce qui sert à tout ticket
+		(https://github.com/dascritch/machincast/issues/994).
 		Alors AGENTS.md ne dépasse pas 6 Ko
+		Et doc/fr/regles/developpement.md ne dépasse pas 12 Ko
 		Et AGENTS.md mène à chaque page de doc/fr/regles
 		Et un impératif de AGENTS.md, avec un lien vers sa règle, dit ce qui ne se touche pas :
 			| base de production                 |
@@ -175,15 +177,23 @@ Fonctionnalité: Documentation d'installation et definition of done
 			| doc/fr/spec.md                    |
 			| doc/fr/regles/base-de-donnees.md  |
 			| doc/fr/regles/binaire-lecture.md  |
+			| doc/fr/regles/code.md             |
 			| doc/fr/regles/developpement.md    |
+			| doc/fr/regles/documentation.md    |
+			| doc/fr/regles/fichiers.md         |
 			| doc/fr/regles/indexation.md       |
 			| doc/fr/regles/interface.md        |
+			| doc/fr/regles/messages.md         |
 			| doc/fr/regles/tests.md            |
 			| doc/en/spec.md                       |
 			| doc/en/regles/base-de-donnees.md     |
 			| doc/en/regles/binaire-lecture.md     |
+			| doc/en/regles/code.md                |
 			| doc/en/regles/developpement.md       |
+			| doc/en/regles/documentation.md       |
+			| doc/en/regles/fichiers.md            |
 			| doc/en/regles/indexation.md          |
 			| doc/en/regles/interface.md           |
+			| doc/en/regles/messages.md            |
 			| doc/en/regles/tests.md               |
 			| doc/fr/regles/wrapper.md          |

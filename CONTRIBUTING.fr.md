@@ -2,7 +2,7 @@
 
 *[English version](CONTRIBUTING.md)*
 
-Avant toute modification, lire [AGENTS.md](AGENTS.md) et les [règles de développement](doc/fr/regles/developpement.md) : ticket, scénarios BDD d'abord, un commit par fonctionnalité, indentation par tabulations, [definition of done](doc/fr/regles/developpement.md#definition-of-done). Le poste de développement s'installe avec `./install.sh --dev` ([INSTALL.md](INSTALL.fr.md)), qui installe les versions exactes de `constraints.txt` : une nouvelle dépendance se déclare dans `pyproject.toml` **et** s'ajoute, avec sa version, à `constraints.txt` ([#438](https://github.com/dascritch/machincast/issues/438)). `bin/Machin dev-test --coverage` mesure la couverture des tests, sous-processus compris ([poste de développement](doc/fr/developpement/poste.md)).
+Avant toute modification, lire [AGENTS.md](AGENTS.md) et les [règles de développement](doc/fr/regles/developpement.md) : ticket, scénarios BDD d'abord, un commit par fonctionnalité, [definition of done](doc/fr/regles/developpement.md#definition-of-done) ; puis celles du [code](doc/fr/regles/code.md), dont l'indentation par tabulations. Le poste de développement s'installe avec `./install.sh --dev` ([INSTALL.md](INSTALL.fr.md)), qui installe les versions exactes de `constraints.txt` : une nouvelle dépendance se déclare dans `pyproject.toml` **et** s'ajoute, avec sa version, à `constraints.txt` ([#438](https://github.com/dascritch/machincast/issues/438)). `bin/Machin dev-test --coverage` mesure la couverture des tests, sous-processus compris ([poste de développement](doc/fr/developpement/poste.md)).
 
 ## Écrans de l'interface
 
@@ -77,7 +77,7 @@ Garder `src/machincast/interface/ui/__init__.py`, sans quoi les modules génér�
 
 ## Traduire MachinCast
 
-MachinCast écrit ses messages en anglais et les traduit par des catalogues gettext, un par langue : [`src/machincast/locale/fr/LC_MESSAGES/machincast.po`](src/machincast/locale/fr/LC_MESSAGES/machincast.po) pour le français ([#360](https://github.com/dascritch/machincast/issues/360)). Le catalogue couvre le code Python, les écrans `.ui`, le wrapper `Machin` et `install.sh` ; les règles d'écriture des messages sont dans les [règles de développement](doc/fr/regles/developpement.md#messages-et-traductions).
+MachinCast écrit ses messages en anglais et les traduit par des catalogues gettext, un par langue : [`src/machincast/locale/fr/LC_MESSAGES/machincast.po`](src/machincast/locale/fr/LC_MESSAGES/machincast.po) pour le français ([#360](https://github.com/dascritch/machincast/issues/360)). Le catalogue couvre le code Python, les écrans `.ui`, le wrapper `Machin` et `install.sh` ; les règles d'écriture des messages sont dans les [règles de développement](doc/fr/regles/messages.md).
 
 ```bash
 bin/Machin dev                          # sous-shell dans le dépôt, venv activé

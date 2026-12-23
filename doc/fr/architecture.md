@@ -404,7 +404,7 @@ Un seul fichier, `machincast.toml`, lu au lancement de chaque binaire. Les préf
 
 ### 8.9 Tests et style
 
-Pas de fonctionnalité sans scénario : pytest-bdd en français pour Python et Qt, bats pour bash. Les scénarios tournent sur une base de test, jamais sur la base de production. Le style est vérifié par les tests eux-mêmes : tabulations, ni `elif`, ni expression conditionnelle, ni compréhension, conditions parenthésées ([règles de développement](regles/developpement.md), [règles des tests](regles/tests.md)).
+Pas de fonctionnalité sans scénario : pytest-bdd en français pour Python et Qt, bats pour bash. Les scénarios tournent sur une base de test, jamais sur la base de production. Le style est vérifié par les tests eux-mêmes : tabulations, ni `elif`, ni expression conditionnelle, ni compréhension imbriquée, conditions parenthésées ([règles du code](regles/code.md), [règles des tests](regles/tests.md)).
 
 ### 8.10 Accessibilité de l'interface
 

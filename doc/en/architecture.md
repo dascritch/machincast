@@ -403,7 +403,7 @@ A single file, `machincast.toml`, read at the launch of each binary. The prefere
 
 ### 8.9 Tests and style
 
-No feature without a scenario: pytest-bdd in French for Python and Qt, bats for bash. The scenarios run on a test database, never on the production database. The style is checked by the tests themselves: tabs, neither `elif`, nor conditional expression, nor comprehension, parenthesised conditions ([development rules](regles/developpement.md), [test rules](regles/tests.md)).
+No feature without a scenario: pytest-bdd in French for Python and Qt, bats for bash. The scenarios run on a test database, never on the production database. The style is checked by the tests themselves: tabs, neither `elif`, nor conditional expression, nor comprehension, parenthesised conditions ([code rules](regles/code.md), [test rules](regles/tests.md)).
 
 ### 8.10 Accessibility of the interface
 
