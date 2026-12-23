@@ -119,6 +119,7 @@ Fonctionnalité: Encarts dépliables et vérification complète dans la fiche d'
 		Alors l'état de la fiche propose :
 			| état        | choix     |
 			| aperçu      | grisé     |
+			| programmé   | grisé     |
 			| actif       | choisi    |
 			| désactivé   | possible  |
 			| expiré      | grisé     |
