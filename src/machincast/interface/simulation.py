@@ -2,10 +2,12 @@
 
 L'onglet « Simulation » (SimulationScreen), qui se ferme, s'ouvre par « Affichage → Ouvrir l'onglet Simulation »
 (machincast.interface.window). On y règle le début et la fin de la période, d'abord de l'heure qu'il est, à la
-minute, à un jour plus tard. « Simuler » lance Machin player --simulation (simulation_command), par le Python de
+minute, à une heure plus tard. « Simuler » lance Machin player --simulation (simulation_command), par le Python de
 l'interface et avec sa configuration, dans un processus à part (QProcess) : l'interface reste utilisable, et la
 simulation garde le rôle de la lecture en base, où elle n'écrit rien (spec § 5.5). Ses sorties vont dans un répertoire
-temporaire, propre à l'onglet et effacé à sa fermeture : jamais dans les sorties de la configuration.
+temporaire, propre à l'onglet et effacé à sa fermeture : jamais dans les sorties de la configuration. Pendant ce temps, la
+table est grisée, sous un encadré (Computation) qui montre où en est la simulation, d'après la sortie standard du
+processus (--progress, https://github.com/dascritch/machincast/issues/996).
 
 À la fin du processus, la table montre les passages de son CSV, avec l'artiste et le titre masqués comme sur la page
 publique ; la liste, les alertes et incidents qu'il a signalés sur sa sortie d'erreur (« simulation : … »). Un échec
@@ -25,14 +27,17 @@ from pathlib import Path
 
 import psycopg
 from psycopg.rows import TupleRow
-from PySide6.QtCore import QDate, QDateTime, QProcess, QTime, Signal
+from PySide6.QtCore import QDate, QDateTime, QProcess, Qt, QTime, Signal
 from PySide6.QtGui import QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
 	QAbstractItemView,
 	QDateTimeEdit,
+	QFrame,
+	QGridLayout,
 	QHBoxLayout,
 	QLabel,
 	QListWidget,
+	QProgressBar,
 	QPushButton,
 	QTableView,
 	QVBoxLayout,
@@ -79,7 +84,13 @@ FORMATS = {
 """Filtres du sélecteur d'export, et l'extension de la sortie que chacun enregistre."""
 ANOMALY_PREFIX = _("simulation: ")
 PROMPTS = _("Set the period, then click on “Simulate”.")
-ONGOING = _("Simulation running…")
+ONGOING = _("Computation in progress")
+COMPUTATION_FRAME = (
+	"QFrame#computation { background: palette(base); border: 1px solid palette(mid); border-radius: 4px; }"
+)
+"""Le style de KDE ne dessine pas les cadres simples : celui de l'encadré vient d'ici, aux couleurs du thème."""
+BAR_CHARACTERS = 40
+"""Largeur de la barre de progression, en caractères moyens."""
 INVALID_PERIOD = _("The end must follow the start.")
 
 
@@ -116,6 +127,32 @@ def _instant(editing: QDateTimeEdit) -> datetime:
 	moment = editing.dateTime().toPython()
 	assert isinstance(moment, datetime)
 	return moment.astimezone()
+
+
+class Computation(QFrame):
+	"""L'encadré posé sur la table pendant une simulation, et la barre qui en montre la progression."""
+
+	def __init__(self, parent: QWidget) -> None:
+		super().__init__(parent)
+		self.setObjectName("computation")
+		self.setStyleSheet(COMPUTATION_FRAME)
+		self.bar = QProgressBar(self)
+		# « 42 % », et non « 42% ».
+		self.bar.setFormat(self.bar.format().replace("p", "p "))
+		self.bar.setMinimumWidth(BAR_CHARACTERS * self.fontMetrics().averageCharWidth())
+		arrangement = QVBoxLayout(self)
+		margin = self.fontMetrics().height()
+		arrangement.setContentsMargins(margin, margin, margin, margin)
+		arrangement.addWidget(QLabel(ONGOING, self), alignment=Qt.AlignmentFlag.AlignHCenter)
+		arrangement.addWidget(self.bar)
+		self.hide()
+
+	def follow(self, process: QProcess) -> None:
+		"""Machin player écrit la part simulée de la période, en pour cent, une ligne à chaque changement."""
+		while process.canReadLine():
+			percent = bytes(process.readLine().data()).strip()
+			if percent.isdigit():
+				self.bar.setValue(int(percent))
 
 
 class SimulationScreen(QWidget):
@@ -178,7 +215,11 @@ class SimulationScreen(QWidget):
 		self.table.verticalHeader().hide()
 		self.table.horizontalHeader().setStretchLastSection(True)
 		self.columns = Columns(self.table, "simulation")
-		arrangement.addWidget(self.table, 1)
+		self.computation = Computation(self)
+		results = QGridLayout()
+		results.addWidget(self.table, 0, 0)
+		results.addWidget(self.computation, 0, 0, Qt.AlignmentFlag.AlignCenter)
+		arrangement.addLayout(results, 1)
 		self.anomalies = QListWidget(self)
 		self.anomalies.setAlternatingRowColors(True)
 		self.anomalies.setToolTip(_("Alerts and incidents of the simulation"))
@@ -220,14 +261,17 @@ class SimulationScreen(QWidget):
 			"--name",
 			NAME,
 			"--temporary",
+			"--progress",
 		]
 		process = QProcess(self)
+		process.readyReadStandardOutput.connect(lambda: self.computation.follow(process))
 		process.finished.connect(lambda code, _status: self._finish(process, code, (start, end)))
 		process.errorOccurred.connect(lambda error: self._fail(process, error))
 		self.process = process
 		self.launched_list += 1
-		self.simulate.setEnabled(False)
-		self.count.setText(ONGOING)
+		self.count.clear()
+		self.computation.bar.setValue(0)
+		self._show_computation(shown=True)
 		log.info(
 			_("simulation from {start} to {end}").format(
 				start=start.isoformat(timespec="minutes"), end=end.isoformat(timespec="minutes")
@@ -251,9 +295,15 @@ class SimulationScreen(QWidget):
 			self._end(process)
 			self.count.setText(_("Simulation impossible: {errorstring}").format(errorstring=process.errorString()))
 
+	def _show_computation(self, *, shown: bool) -> None:
+		"""Tant que la simulation tourne, la table est grisée sous l'encadré, et une autre ne se lance pas."""
+		self.simulate.setEnabled(not shown)
+		self.table.setEnabled(not shown)
+		self.computation.setVisible(shown)
+
 	def _end(self, process: QProcess) -> None:
 		self.process = None
-		self.simulate.setEnabled(True)
+		self._show_computation(shown=False)
 		process.deleteLater()
 		self.finished.emit()
 

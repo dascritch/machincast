@@ -9,7 +9,7 @@ from collections.abc import Iterator
 from datetime import timedelta
 
 import pytest
-from PySide6.QtCore import QItemSelectionModel, QPoint, Qt, QTime
+from PySide6.QtCore import QItemSelectionModel, QPoint, QSize, Qt, QTime
 from PySide6.QtWidgets import (
 	QAbstractItemView,
 	QCheckBox,
@@ -24,7 +24,6 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast.database import Role, open_connection
-from machincast.interface import card as card_module
 from machincast.interface.bank_card import SOUND, BankCard
 from machincast.interface.choice import Choice
 from machincast.interface.lists import IDENTIFIER, SOUNDS
@@ -878,28 +877,26 @@ def offered_modes(interface: Context, texts: str) -> None:
 	assert text_list == NAME.findall(texts)
 
 
-@then(parsers.re(r"« Enregistrer » de la fiche (?P<has>a un|n'a pas de) liseré vert"))
-def save_outline(interface: Context, has: str) -> None:
-	"""Le liseré vert n'est que celui d'« Enregistrer » actif ; inactif, il est transparent, de même épaisseur."""
+@then(
+	parsers.re(r"« Enregistrer » de la fiche est (?P<state>grisé|actif), son texte en gras et en entier"),
+	target_fixture="save_size",
+)
+def bold_save(interface: Context, state: str) -> QSize:
+	"""https://github.com/dascritch/machincast/issues/527 : le mot n'est pas mangé."""
 	opened = card(interface)
 	button = opened.button_save
-	assert button.parentWidget() is opened.save_outline
-	assert (card_module.GREEN in opened.save_outline.styleSheet()) == (has == "a un")
-	# Le liseré se voit vraiment : le bord gauche du cadre, à mi-hauteur, est vert, ou ne l'est pas.
-	outline = opened.save_outline
-	outline.ensurePolished()
-	edge = outline.grab().toImage().pixelColor(0, outline.height() // 2)
-	assert (edge.name() == card_module.GREEN) == (has == "a un"), edge.name()
-	assert button.isEnabled() == (has == "a un")
-
-
-@then("« Enregistrer » de la fiche montre son texte en entier, sans changer de taille")
-def save_text_shown(interface: Context) -> None:
-	"""https://github.com/dascritch/machincast/issues/527 : le liseré ne doit pas manger le mot."""
-	button = card(interface).button_save
 	button.ensurePolished()
-	assert button.width() >= button.sizeHint().width()
-	assert button.sizeHint().width() > button.fontMetrics().horizontalAdvance(button.text())
+	assert (button.isEnabled(), button.font().bold()) == (state == "actif", True)
+	assert button.parentWidget() is opened
+	assert button.width() >= button.sizeHint().width() > button.fontMetrics().horizontalAdvance(button.text())
+	return button.sizeHint()
+
+
+@then("« Enregistrer » de la fiche a la taille qu'il a grisé")
+def same_size(interface: Context, save_size: QSize) -> None:
+	button = card(interface).button_save
+	button.setEnabled(False)
+	assert button.sizeHint() == save_size
 
 
 @then(parsers.parse("une autre connexion voit la banque « {name} » de nom public « {public_name} »"))

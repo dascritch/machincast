@@ -93,7 +93,7 @@ Les sonores s'enchaînent selon leurs **crossfades** :
 - le **crossfade de début** d'un sonore : il monte, de silencieux à plein volume, pendant ce temps ;
 - le **crossfade de fin** : le sonore suivant démarre autant avant la fin, et celui-ci s'éteint pendant ce temps. Les deux se superposent ;
 - **les deux sont nécessaires** : deux sonores ne se superposent que si le premier a un crossfade de fin **et** le second un crossfade de début. Sinon, le premier joue jusqu'au bout, puis le second démarre aussitôt, à plein volume ;
-- **d'où viennent les crossfades** : ceux qu'impose la banque qui a fourni le sonore ; sinon ceux de la fiche du sonore, s'ils y sont paramétrés (0 seconde en est un) ; sinon ceux que la banque applique à défaut ; sinon ceux des [préférences](prise-en-main.md#préférences) ; sinon aucun ;
+- **d'où viennent les crossfades** : ceux qu'impose la banque qui a fourni le sonore ; sinon ceux de la fiche du sonore, s'ils y sont paramétrés (0 seconde en est un) ; sinon ceux que la banque applique à défaut ; sinon ceux des [paramètres du service](prise-en-main.md#page-ajustements-de-sonores) ; sinon aucun ;
 - **coupure nette** : au début d'un événement, le sonore en cours s'arrête aussitôt, sans fondu.
 
 Un fichier disparu au moment de le jouer n'est pas joué : l'incident `fichier introuvable` est noté, la diffusion passe au sonore suivant, et ne le repropose pas pendant une heure.
@@ -104,7 +104,7 @@ Un fichier dont la lecture ne démarre pas, faute de son au bout de 10 secondes,
 
 Un sonore qui ne donne plus de son pendant qu'il joue, 10 secondes sous -90 dB, présente un **blanc** : un fichier mal monté, ou un stream dont le studio ne transmet plus que du vide. L'incident `blanc dans un sonore` est noté dans le [log](#historique-et-incidents), avec l'endroit du fichier où commence le blanc et son niveau moyen, pour retrouver le défaut dans un éditeur audio. Les fondus d'un sonore ne sont pas des blancs.
 
-Par défaut, le blanc est seulement noté, et le sonore continue. Avec **Passer au sonore suivant, ou au secours d'un stream**, dans les [préférences](prise-en-main.md#préférences), page « Audio » :
+Par défaut, le blanc est seulement noté, et le sonore continue. Avec **Passer au sonore suivant, ou au secours d'un stream**, dans les [paramètres du service](prise-en-main.md#page-audio), page **Audio** :
 
 - un fichier laisse aussitôt l'antenne au sonore suivant ;
 - un stream la laisse à son événement de secours, ou à l'événement en dessous, comme un flux tombé ; il reste à l'écoute, et reprend l'antenne en fondu dès que son son revient.
@@ -115,10 +115,10 @@ La durée et le niveau d'un blanc se règlent sur la même page. Ce n'est pas un
 
 Un fichier peut commencer ou finir par un silence : un passage sous le seuil, un souffle, une fin de réverbération. Pour ne pas les entendre, la diffusion peut jouer un sonore **sans ses silences**. Le fichier n'est pas modifié : seule la durée de ses silences est notée.
 
-- **Mesure** : l'**audit complet** mesure les silences de chaque fichier ([Indexation depuis l'interface](sonores.md#indexation-depuis-linterface)), sous le seuil des [préférences](prise-en-main.md#préférences), -40 dB par défaut. L'indexation rapide ne les mesure pas.
+- **Mesure** : l'**audit complet** mesure les silences de chaque fichier ([Indexation depuis l'interface](sonores.md#indexation-depuis-linterface)), sous le seuil des [paramètres du service](prise-en-main.md#page-ajustements-de-sonores), -40 dB par défaut. L'indexation rapide ne les mesure pas.
 - **Quand** : jamais par défaut. Un sonore est joué sans ses silences si sa [fiche](sonores.md#fiche-dun-sonore) le demande, ou si la [banque](sonores.md#fiche-dune-banque) qui l'a fourni le demande.
 - **Jeu** : ses fondus se placent autour de son début et de sa fin détectés. Par défaut, le **fade-in se termine** au début détecté : le son arrive à plein volume ; le **fade-out commence** à la fin détectée : le son va à plein volume jusqu'à sa fin, et s'éteint sur le silence qui suit. Chacun peut aussi « commencer » ou « être en cours » à sa borne. La lecture s'étend dans les silences d'autant que les fondus y débordent, sans jamais sortir du fichier : un fondu plus long que le silence commence, ou finit, en cours de route.
-- **Réglage** : dans les [préférences](prise-en-main.md#préférences), page **Crossfades**, pour tous les sonores ; une [banque](sonores.md#fiche-dune-banque) ne règle que la présence et la durée de leurs crossfades. La [frise](sonores.md#frise-dun-fichier) de la pré-écoute et de l'onglet Antenne les montre.
+- **Réglage** : dans les [paramètres du service](prise-en-main.md#page-ajustements-de-sonores), page **Ajustements de sonores**, pour tous les sonores ; une [banque](sonores.md#fiche-dune-banque) ne règle que la présence et la durée de leurs crossfades. La [frise](sonores.md#frise-dun-fichier) de la pré-écoute et de l'onglet Antenne les montre.
 - **Jamais audité** : un sonore dont les silences n'ont pas été mesurés est joué en entier. Après avoir ajouté des sonores ou activé la détection, demander un audit complet.
 - **Correction** : le début et la fin détectés se corrigent à la main dans la fiche du sonore ; l'audit ne les modifie plus ensuite.
 
@@ -150,7 +150,7 @@ Dans les fiches, le nom public et le choix **Artiste et titre** ne se montrent q
 
 ## Piloter la diffusion
 
-Le menu **Diffusion** démarre et arrête la diffusion, sans terminal. Pour la redémarrer, l'arrêter puis la démarrer. Seuls les **Paramètres du service…** la redémarrent d'eux-mêmes, à leur validation ([Préférences](prise-en-main.md#préférences)). Il ne montre que l'entrée qui sert, **Démarrer la diffusion** ou **Arrêter la diffusion**, selon l'état de la diffusion, relu à chaque ouverture du menu. Dans ce menu comme dans les clics droits de l'onglet Antenne, chaque entrée qui pilote ou modifie l'antenne porte son icône : un triangle pour démarrer, un carré pour arrêter, et une icône pour recommencer, sauter, insérer ou couper. Tant que la diffusion ne tourne pas, la dernière ligne de la fenêtre affiche **🔇 Diffusion arrêtée**.
+Le menu **Diffusion** démarre et arrête la diffusion, sans terminal. Pour la redémarrer, l'arrêter puis la démarrer. Seuls les **Paramètres du service…** la redémarrent d'eux-mêmes, à leur validation ([Paramètres du service](prise-en-main.md#paramètres-du-service)). Il ne montre que l'entrée qui sert, **Démarrer la diffusion** ou **Arrêter la diffusion**, selon l'état de la diffusion, relu à chaque ouverture du menu. Dans ce menu comme dans les clics droits de l'onglet Antenne, chaque entrée qui pilote ou modifie l'antenne porte son icône : un triangle pour démarrer, un carré pour arrêter, et une icône pour recommencer, sauter, insérer ou couper. Tant que la diffusion ne tourne pas, la dernière ligne de la fenêtre affiche **🔇 Diffusion arrêtée**.
 
 ![Le menu Diffusion : démarrer, arrêter, puis les interruptions](../captures/menu-diffusion.png)
 
@@ -193,7 +193,7 @@ Le menu **Diffusion** propose aussi, après un trait, de corriger ce qui passe, 
 
 - Chaque entrée n'est active que si son élément est à l'antenne ; son infobulle le nomme, ou dit pourquoi elle est inactive (« Rien à l'antenne », « Aucune séquence à l'antenne », « Le fil musical est déjà à l'antenne »).
 - La demande part **aussitôt, sans question** : l'antenne n'attend pas. La barre d'état l'annonce, par exemple `Saut au sonore suivant demandé.` Une insertion est notée dans le log : `insertion manuelle`, `de la séquence « Annonce » après le sonore « … »`.
-- Le sonore coupé s'éteint pendant le crossfade de fin par défaut des [préférences](prise-en-main.md#préférences), et le suivant monte pendant le crossfade de début par défaut ; sans crossfade par défaut, la coupure est nette, quels que soient les crossfades du sonore. Son passage se termine sans incident, et le log note `interruption manuelle`.
+- Le sonore coupé s'éteint pendant le crossfade de fin par défaut des [paramètres du service](prise-en-main.md#page-ajustements-de-sonores), et le suivant monte pendant le crossfade de début par défaut ; sans crossfade par défaut, la coupure est nette, quels que soient les crossfades du sonore. Son passage se termine sans incident, et le log note `interruption manuelle`.
 - Un événement coupé par le fil musical, par le secours ou par un feed ne revient pas avant sa prochaine diffusion, sauf si la diffusion redémarre entre-temps.
 - **Couper par un feed** : dans l'onglet **Feeds**, le clic droit sur un feed propose **Pré-écoute…** de son stream, et **Couper l'événement par ce feed**, ou, dans le fil musical, **Couper le fil musical par ce feed**. Le stream qui suit le feed passe aussitôt, jusqu'à la fin prévue de l'événement coupé, ou jusqu'au début de l'événement suivant ; s'il tombe, le fil musical prend le relais, sans retenter le feed. L'entrée est inactive sans stream actif qui suive le feed. La barre d'état l'annonce : `Coupure par le feed « Studio mobile » demandée.`
 - Chaque coupure est notée dans le log, comme les autres interruptions : `interruption manuelle`, `de l'événement « Matinale » par le secours « Attente »`.
@@ -261,4 +261,4 @@ La diffusion tient aussi un **log** de ce qu'elle fait. L'onglet **Incidents** e
 
 Les plugins ajoutent les leurs, que décrivent leurs guides : `push failed`, un envoi à un partenaire qui échoue ([Push](../../../plugins/push/doc/push.md)) ; `stream failed`, un relais qui ne répond pas ([Diffusion en stream](../../../plugins/streaming/doc/stream.md)) ; `niveau ajusté`, un ajustement ramené sous le plafond ([Normalisation du niveau](../../../plugins/loudness_normalization/doc/normalisation.md)).
 
-L'historique et le log ne sont jamais modifiés : la diffusion ne peut qu'y ajouter des lignes. Seule la purge quotidienne en efface ce qui dépasse la durée de péremption, 60 jours par défaut ([Préférences](prise-en-main.md#préférences), page **Base**).
+L'historique et le log ne sont jamais modifiés : la diffusion ne peut qu'y ajouter des lignes. Seule la purge quotidienne en efface ce qui dépasse la durée de péremption, 60 jours par défaut ([Paramètres du service](prise-en-main.md#page-tâches), page **Tâches**).

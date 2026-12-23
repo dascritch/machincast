@@ -37,6 +37,7 @@ from PySide6.QtWidgets import (
 	QCheckBox,
 	QComboBox,
 	QFormLayout,
+	QFrame,
 	QLabel,
 	QLineEdit,
 	QListWidget,
@@ -1269,6 +1270,16 @@ def _tab(context: Context, title: str) -> Any:
 	if title == "Destinations":
 		return window(context).destinations
 	return window(context).publications
+
+
+@then(parsers.re(r"un trait vertical y sépare la liste (?:de la phrase|du formulaire)$"))
+def line_shown(context: Context) -> None:
+	"""Dans les deux onglets de la fenêtre (https://github.com/dascritch/machincast/issues/996)."""
+	for title in ("Destinations", "Publications"):
+		row = _tab(context, title).layout()
+		line = row.itemAt(1).widget()
+		assert (line.frameShape(), line.isHidden()) == (QFrame.Shape.VLine, False)
+		assert row.count() == 4
 
 
 @then(parsers.re(r"l'onglet « (?P<title>[^»]+) » cache son formulaire, et dit « (?P<text>.+) »$"))

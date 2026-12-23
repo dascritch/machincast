@@ -76,6 +76,7 @@ Fonctionnalité: Encarts dépliables et vérification complète dans la fiche d'
 		Alors la colonne de gauche de la fiche a les encarts « Sonore », « Métadonnées », « Fichier »
 		Et la colonne de droite de la fiche a les encarts « Diffusion », « Enchainement », « Relations »
 		Et l'encart « Derniers passages » est sous les deux colonnes, aussi large qu'elles
+		Et les encarts de la fiche précédés d'un trait vertical sont « Diffusion », « Enchainement » et « Relations »
 
 	Scénario: Les derniers passages se replient, et le restent sur les fiches de sonore suivantes
 		Quand la fenêtre de l'interface s'ouvre

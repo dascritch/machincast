@@ -4,15 +4,19 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 	je veux un écran de préférences sur les réglages de crossfade,
 	pour me faciliter l'utilisation de l'outil.
 
-	https://github.com/dascritch/machincast/issues/145, spec § 8.11. « Préférences… », dans le menu « Fichier », ouvre
-	une fenêtre dont la page « Interface » règle les crossfades : leur granularité (à la seconde ou au dixième de
-	seconde), leur durée maximale, et leurs durées par défaut, pour un sonore sans crossfade paramétré que sa banque ne
-	règle pas. Les préférences s'enregistrent dans la section [crossfades] du fichier de configuration, qui garde ses
-	commentaires ; les fiches ouvertes ensuite les suivent, et Machin player les prend à son prochain démarrage.
-	Sa page « Audio » règle les périphériques de l'antenne (audio.device) et de la pré-écoute (audio.preview,
-	https://github.com/dascritch/machincast/issues/116) : chacun est grisé dans l'autre choix, et Machin player refuse
-	de diffuser sans périphérique d'antenne. La fenêtre de l'interface s'ouvre sur une copie du fichier de configuration
-	des tests, dans le répertoire du scénario ; sa sortie est factice, et sans périphérique d'antenne.
+	https://github.com/dascritch/machincast/issues/145, spec § 8.11. Le menu « Fichier » ouvre deux fenêtres
+	(https://github.com/dascritch/machincast/issues/389) : les préférences de l'interface, qui valent aussitôt, et les
+	paramètres du service, que Machin player ne prend qu'à son démarrage. Leurs pages, et ce que chacune règle, viennent de
+	https://github.com/dascritch/machincast/issues/996.
+
+	Les réglages s'enregistrent dans le fichier de configuration, qui garde ses commentaires. Sa section [crossfades] donne
+	la granularité des réglages (à la seconde ou au dixième de seconde), la durée maximale, et les durées par défaut, pour
+	un sonore sans crossfade paramétré que sa banque ne règle pas ; les fiches ouvertes ensuite les suivent.
+	Les pages « Audio » règlent le périphérique de l'antenne (audio.device) dans une fenêtre, celui de la pré-écoute
+	(audio.preview, https://github.com/dascritch/machincast/issues/116) dans l'autre : chacun est grisé dans l'autre choix,
+	et Machin player refuse de diffuser sans périphérique d'antenne. La fenêtre de l'interface s'ouvre sur une copie du
+	fichier de configuration des tests, dans le répertoire du scénario ; sa sortie est factice, et sans périphérique
+	d'antenne.
 
 	Contexte:
 		Étant donné le poste à l'heure de Paris
@@ -308,11 +312,9 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 
 	# ─── Fenêtre des préférences ───────────────────────────────
 
-	Scénario: La page « Crossfades » montre les réglages, et donne ceux qui sont saisis
-		Les crossfades ont leur propre page, la première (https://github.com/dascritch/machincast/issues/234).
-
+	Scénario: Les réglages des crossfades se montrent, et la fenêtre donne ceux qui sont saisis
 		Quand la fenêtre des préférences s'ouvre sur : granularité « tenth », maximum 5 s, début par défaut 1,5 s, fin par défaut aucune
-		Alors elle s'intitule « Paramètres du service », avec les pages « Crossfades », « Audio », « Tâches », « Sauvegarde », « Intranet », « Grille », « Langue », « Plugins »
+		Alors elle s'intitule « Paramètres du service », avec les pages « Ajustements de sonores », « Audio », « Tâches », « Intranet », « Préférences locales », « Plugins »
 		Et elle montre : granularité « Au dixième de seconde », maximum « 5,0 s », début par défaut « 1,5 s », fin par défaut aucune
 		Et son maximum se règle par pas de 0,1 s, à partir de 0,1 s
 		Quand j'y choisis la granularité « À la seconde »
@@ -324,7 +326,7 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Quand j'y clique sur « OK »
 		Alors elle a donné : granularité « second », maximum 3 s, début par défaut aucune, fin par défaut 2 s
 
-	Scénario: La page « Crossfades » montre les positions des fondus, et donne celles qui sont choisies
+	Scénario: La page « Ajustements de sonores » montre les positions des fondus, et donne celles qui sont choisies
 		Quand la fenêtre des préférences s'ouvre sur : granularité « tenth », maximum 5 s, début par défaut 2 s, fin par défaut 4 s
 		Alors le fade-in se propose « commence », « est en cours », « se termine » au début détecté, et « se termine » est choisi
 		Et le fade-out se propose « commence », « est en cours », « se termine » à la fin détectée, et « commence » est choisi
@@ -356,11 +358,11 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Et le fichier de configuration contient la ligne « fade_out_position = "ends" »
 		Et le fichier de configuration donne les positions des fondus : fade-in « ongoing », fade-out « ends »
 
-	Scénario: La page « Crossfades » montre le seuil de pic des crossfades, et donne celui qui est saisi
+	Scénario: La page « Ajustements de sonores » montre le seuil de pic des crossfades, et donne celui qui est saisi
 		https://github.com/dascritch/machincast/issues/823
 		Quand la fenêtre des préférences s'ouvre sur le seuil de pic des crossfades -10 dB
 		Alors elle montre le seuil de pic « -10,0 dB », réglable de -100,0 à 0,0 dB
-		Et le champ « peak_limit » est à la page « Crossfades »
+		Et le champ « peak_limit » est à la page « Ajustements de sonores »
 		Quand j'y saisis le seuil de pic -6,5
 		Et j'y clique sur « OK »
 		Alors elle a donné le seuil de pic -6,5 dB
@@ -392,7 +394,7 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 			| OK                        | granularité « second », maximum 8 s, début par défaut 2 s, fin par défaut aucune |
 			| Annuler les modifications | aucun                                                                            |
 
-	Scénario: La page « Interface » montre le voyant « Saturation », et donne ce qui est coché
+	Scénario: La page « Audio » des préférences de l'interface montre le voyant « Saturation », et donne ce qui est coché
 		Quand la fenêtre des préférences s'ouvre sur le voyant « Saturation » affiché
 		Alors elle montre la case « Afficher le voyant de saturation de l'onglet Antenne », cochée
 		Quand j'y décoche la case du voyant « Saturation »
@@ -412,14 +414,14 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Quand j'y clique sur « OK »
 		Alors elle a donné le décompte du prochain sonore toujours
 
-	Scénario: Le seuil de silence est à la page « Crossfades », avec les fondus qu'il place ; le blanc reste à la page « Audio »
+	Scénario: Le seuil de silence est à la page « Ajustements de sonores », avec les fondus qu'il place ; le blanc reste à la page « Audio »
 		https://github.com/dascritch/machincast/issues/324
 		Quand la fenêtre des préférences s'ouvre sur le seuil de silence -40 dB
-		Alors le champ « silence_threshold » est à la page « Crossfades »
+		Alors le champ « silence_threshold » est à la page « Ajustements de sonores »
 		Et le champ « dead_air_duration » est à la page « Audio »
 		Et le champ « dead_air_threshold » est à la page « Audio »
 
-	Scénario: La page « Crossfades » montre le seuil de silence, et donne celui qui est saisi
+	Scénario: La page « Ajustements de sonores » montre le seuil de silence, et donne celui qui est saisi
 		Quand la fenêtre des préférences s'ouvre sur le seuil de silence -40 dB
 		Alors elle montre le seuil de silence « -40,0 dB », réglable de -100,0 à -0,1 dB
 		Quand j'y saisis le seuil de silence -55,5
@@ -445,8 +447,9 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Et j'y clique sur « OK »
 		Alors elle a donné 2500 lignes chargées à la fois
 
-	Scénario: La page « Base » montre la durée de péremption, et donne celle qui est saisie
+	Scénario: La page « Tâches » montre la durée de péremption, et donne celle qui est saisie
 		Quand la fenêtre des préférences s'ouvre sur la durée de péremption de 60 jours
+		Alors le champ « retention » est à la page « Tâches »
 		Alors elle montre la durée de péremption « 60 jours », réglable de 1 à 3650 jours
 		Quand j'y saisis la durée de péremption de 90 jours
 		Et j'y clique sur « OK »
@@ -459,7 +462,7 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 			| casque-usb        | Casque USB    |
 			| preecoute-factice | Haut-parleurs |
 		Quand la fenêtre des préférences s'ouvre sur l'antenne « carte-1 » et la pré-écoute « preecoute-factice »
-		Alors elle s'intitule « Paramètres du service », avec les pages « Crossfades », « Audio », « Tâches », « Sauvegarde », « Intranet », « Grille », « Langue », « Plugins »
+		Alors elle s'intitule « Paramètres du service », avec les pages « Ajustements de sonores », « Audio », « Tâches », « Intranet », « Préférences locales », « Plugins »
 		Et le choix de l'antenne propose :
 			| sortie         | état     |
 			| Carte 1        | active   |
@@ -626,17 +629,13 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 
 	# ─── Premier jour de la semaine (https://github.com/dascritch/machincast/issues/762) ───
 
-	Scénario: La page « Grille » des paramètres du service montre le premier jour de la semaine, et donne celui qui est choisi
+	Scénario: La page « Préférences locales » montre le premier jour de la semaine, et donne celui qui est choisi
 		Celui du système dit le jour qu'il donne sur ce poste : le lundi pour la locale C des scénarios.
 		Quand la fenêtre des paramètres du service s'ouvre sur le premier jour de la semaine « system »
-		Alors la page « Grille » propose « Celui du système (lundi) », « lundi » et « dimanche », et montre « Celui du système (lundi) »
+		Alors le premier jour de la semaine se choisit parmi « Celui du système (lundi) », « lundi » et « dimanche », et montre « Celui du système (lundi) »
 		Quand j'y choisis le premier jour de la semaine « dimanche »
 		Et j'y clique sur « OK »
 		Alors elle a donné le premier jour de la semaine « sunday »
-
-	Scénario: Les préférences de l'interface n'ont pas de page « Grille »
-		Quand la fenêtre des préférences de l'interface s'ouvre
-		Alors elle n'a pas de page « Grille »
 
 	Plan du scénario: Le premier jour choisi va dans la section [grid] ; celui du système n'en crée pas
 		Étant donné un fichier de configuration sans section [grid]
@@ -651,7 +650,7 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 
 	# ─── Début d'un jour du calendrier (https://github.com/dascritch/machincast/issues/787) ───
 
-	Scénario: La page « Grille » des paramètres du service montre le début d'un jour, et donne celui qui est choisi
+	Scénario: La page « Préférences locales » montre le début d'un jour, et donne celui qui est choisi
 		Quand la fenêtre des paramètres du service s'ouvre sur le début du jour à 4 h
 		Alors le début d'un jour se choisit parmi « 00:00 (minuit) », « 02:00 », « 04:00 » et « 06:00 », et montre « 04:00 »
 		Quand j'y choisis le début d'un jour « 06:00 »
@@ -676,10 +675,11 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 
 	# ─── Sauvegarde (https://github.com/dascritch/machincast/issues/347) ───
 
-	Scénario: La page « Sauvegarde » des paramètres du service montre le répertoire des sauvegardes, et donne celui qui est choisi
+	Scénario: La page « Tâches » des paramètres du service montre le répertoire des sauvegardes, et donne celui qui est choisi
 		Étant donné le sélecteur de répertoires qui donnera « /media/cle/radio »
 		Quand la fenêtre des paramètres du service s'ouvre sur le répertoire des sauvegardes « /home/radio »
 		Alors elle montre le répertoire des sauvegardes « /home/radio »
+		Et le champ « backup_directory » est à la page « Tâches »
 		Quand j'y clique sur « Choisir… »
 		Et j'y clique sur « OK »
 		Alors elle a donné le répertoire des sauvegardes « /media/cle/radio »
@@ -718,14 +718,35 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Et elle cache <cachés>
 
 		Exemples:
-			| fenêtre                    | titre                       | pages                                       | montrés                                                        | cachés                                                                 |
-			| préférences de l'interface | Préférences de l'interface  | Crossfades et silences, Interface, Audio, Base, Fiches vierges | la granularité, le seuil de silence, la pré-écoute              | le maximum, les durées par défaut, les positions, le blanc, l'antenne, le type de sortie |
-			| paramètres du service      | Paramètres du service       | Crossfades, Audio, Tâches, Sauvegarde, Intranet, Grille, Langue, Plugins | le maximum, les durées par défaut, les positions, le blanc, l'antenne, le type de sortie | la granularité, le seuil de silence, la pré-écoute              |
+			| fenêtre                    | titre                      | pages                                                                         | montrés                                                                                                                                                                   | cachés                                                                                                                                                                    |
+			| préférences de l'interface | Préférences de l'interface | Audio, Interface, Réglages par défaut                                         | la précision des réglages, le voyant, le décompte, la pré-écoute                                                                                                          | le maximum, les durées par défaut, les positions, le seuil de silence, le blanc, l'antenne, le type de sortie, la péremption, les sauvegardes, la langue, le premier jour |
+			| paramètres du service      | Paramètres du service      | Ajustements de sonores, Audio, Tâches, Intranet, Préférences locales, Plugins | le maximum, les durées par défaut, les positions, le seuil de silence, le blanc, l'antenne, le type de sortie, la péremption, les sauvegardes, la langue, le premier jour | la précision des réglages, le voyant, le décompte, la pré-écoute                                                                                                          |
 
-	Scénario: Les paramètres du service rendent tels quels les réglages de l'interface qu'ils ne montrent pas
-		Quand j'ouvre la fenêtre des paramètres du service, sur une granularité « second », un seuil de silence de -55 dB et la pré-écoute « casque-usb »
+	Plan du scénario: Chaque page range ses réglages en groupes, dans cet ordre
+		https://github.com/dascritch/machincast/issues/996
+
+		Quand j'ouvre la fenêtre des <fenêtre>
+		Alors les groupes de la page « <page> » sont « <groupes> »
+
+		Exemples:
+			| fenêtre                    | page                   | groupes                                                                                                          |
+			| paramètres du service      | Ajustements de sonores | Détection de silence ; Durées ; Position des fondus, pour un sonore joué sans ses silences ; Crête et crossfades |
+			| paramètres du service      | Audio                  | Cartes son ; Entrées audio ; Blanc dans un sonore, à l'antenne                                                   |
+			| paramètres du service      | Tâches                 | Tâche quotidienne ; Base ; Sauvegarde                                                                            |
+			| paramètres du service      | Préférences locales    | Langue ; Grille                                                                                                  |
+			| préférences de l'interface | Audio                  | Saturation ; Cartes son                                                                                          |
+			| préférences de l'interface | Interface              | Réglages de durées ; Tableaux des fiches ; Icône de l'application ; Votre installation                           |
+			| préférences de l'interface | Réglages par défaut    | Événement ; Séquence ; Sonore ; Banque                                                                           |
+
+	Plan du scénario: Chaque fenêtre rend tels quels les réglages de l'autre
+		Quand j'ouvre la fenêtre des <fenêtre>, sur une granularité « second », un seuil de silence de -55 dB, une péremption de 90 jours et la pré-écoute « casque-usb »
 		Et je clique sur « OK » des préférences ouvertes
-		Alors les réglages rendus gardent la granularité « second », le seuil de silence de -55 dB et la pré-écoute « casque-usb »
+		Alors les réglages rendus gardent la granularité « second », le seuil de silence de -55 dB, la péremption de 90 jours et la pré-écoute « casque-usb »
+
+		Exemples:
+			| fenêtre                    |
+			| préférences de l'interface |
+			| paramètres du service      |
 
 	# ─── Intranet (https://github.com/dascritch/machincast/issues/538) ───
 
@@ -743,6 +764,23 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Quand la fenêtre des paramètres du service s'ouvre sur l'intranet éteint
 		Et j'allume l'intranet sur le port 9443, avec 15 minutes pour valider une connexion
 		Alors la page « Intranet » donne aux autres postes, pour l'intranet et son API, les liens « https://studio.radio.example:9443/ », « https://10.0.0.12:9443/ », « https://[fd00::12]:9443/ »
+
+	Plan du scénario: La page « Intranet » rappelle les plugins que l'intranet demande
+		https://github.com/dascritch/machincast/issues/996 : « API » pour ses comptes, « Espace web » pour ses pages.
+
+		Quand la fenêtre des paramètres du service s'ouvre avec les plugins <activés>
+		Alors la page « Intranet » dit « <rappel> »
+
+		Exemples:
+			| activés         | rappel                                                                                                                                                |
+			| API, Espace web | L'intranet ne fonctionne pas sans les plugins « API », pour ses comptes, et « Espace web », pour ses pages : ils se cochent à la page « Plugins ».    |
+			| API             | ⚠️ L'intranet ne fonctionne pas sans les plugins « API », pour ses comptes, et « Espace web », pour ses pages : ils se cochent à la page « Plugins ». |
+			| aucun           | ⚠️ L'intranet ne fonctionne pas sans les plugins « API », pour ses comptes, et « Espace web », pour ses pages : ils se cochent à la page « Plugins ». |
+
+	Scénario: Cocher le plugin qui manque lève l'avertissement de la page « Intranet », avant même « OK »
+		Quand la fenêtre des paramètres du service s'ouvre avec les plugins API
+		Et je coche le plugin « Espace web », puis j'ouvre la page « Intranet »
+		Alors la page « Intranet » dit « L'intranet ne fonctionne pas sans les plugins « API », pour ses comptes, et « Espace web », pour ses pages : ils se cochent à la page « Plugins ». »
 
 	Plan du scénario: Sans le service, la page « Intranet » prévient que Machin webserver tourne en mode test, sous le compte
 		https://github.com/dascritch/machincast/issues/549 : sans son compte, ni le cloisonnement de son unité.
@@ -811,16 +849,12 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 
 	# ─── Langue des services (https://github.com/dascritch/machincast/issues/855) ───
 
-	Scénario: La page « Langue » des paramètres du service propose la langue du poste, l'anglais et le français, et donne celle qui est choisie
+	Scénario: La page « Préférences locales » propose la langue du poste, l'anglais et le français, et donne celle qui est choisie
 		Quand la fenêtre des paramètres du service s'ouvre sur la langue des services « system »
-		Alors la page « Langue » propose « Celle du poste », « English » et « Français », et montre « Celle du poste »
+		Alors la langue des services se choisit parmi « Celle du poste », « English » et « Français », et montre « Celle du poste »
 		Quand j'y choisis la langue des services « Français »
 		Et j'y clique sur « OK »
 		Alors elle a donné la langue des services « fr »
-
-	Scénario: Les préférences de l'interface n'ont pas de page « Langue »
-		Quand la fenêtre des préférences de l'interface s'ouvre
-		Alors elle n'a pas de page « Langue »
 
 	Scénario: Les préférences de l'interface gardent la langue des services, sans la montrer
 		Quand la fenêtre des préférences de l'interface s'ouvre sur la langue des services « fr »

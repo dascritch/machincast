@@ -42,6 +42,15 @@ Fonctionnalité: Un plugin ajoute sa section à la fiche d'un événement
 		Et je coche « Sans liste » dans la section du plugin « note »
 		Alors la fiche de l'événement ne montre plus sa liste
 
+	Scénario: Un trait vertical sépare ce qui est côte à côte dans la fiche, et suit ce que la section cache
+		https://github.com/dascritch/machincast/issues/996
+
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Journal »
+		Alors les encarts de la fiche précédés d'un trait vertical sont « Grille : première occurrence, et jours où elle revient » et « Liste de lecture, dans l'ordre de passage »
+		Quand je coche « Sans liste » dans la section du plugin « note »
+		Alors les encarts de la fiche précédés d'un trait vertical sont « Grille : première occurrence, et jours où elle revient »
+
 	Scénario: La section peut placer sa case sous les jours de la récurrence
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche de l'événement « Journal »

@@ -438,7 +438,7 @@ def set_preferences(
 	(https://github.com/dascritch/machincast/issues/145). Le service de diffusion en marche verrouille la carte de
 	l'antenne (https://github.com/dascritch/machincast/issues/339). kind : les préférences de l'interface, ou les
 	paramètres du service (https://github.com/dascritch/machincast/issues/389). configuration : le fichier que la
-	page « Sauvegarde » copie (https://github.com/dascritch/machincast/issues/347). offered : les plugins de l'onglet
+	page « Tâches » copie (https://github.com/dascritch/machincast/issues/347). offered : les plugins de l'onglet
 	« Plugins » (https://github.com/dascritch/machincast/issues/587). read_only : en consultation, sans administrateur,
 	elle se ferme sans rien régler (https://github.com/dascritch/machincast/issues/603). api_offered : sans le plugin
 	virtuel « api », la page « Intranet » est masquée (https://github.com/dascritch/machincast/issues/374)."""

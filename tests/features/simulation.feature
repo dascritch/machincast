@@ -328,9 +328,20 @@ Fonctionnalité: Mode simulation de Machin player
 			| "hier"              | "2026-10-20 20:00"  | date invalide                 |
 			| "2026-10-20 20:00"  | "2026-10-20 20:00"  | la fin doit suivre le début   |
 
+	Scénario: Avec --progress, la sortie standard compte la part simulée de la période, en pour cent
+		https://github.com/dascritch/machincast/issues/996 : l'onglet Simulation de l'interface en tire sa barre de
+		progression.
+
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et chaque sonore dure 1 minute
+		Quand je lance Machin_player sur la base de test avec « --simulation "2026-10-20 10:00" "2026-10-20 15:00" --progress »
+		Alors sa sortie standard compte de 0 à 100, un nombre par ligne, avant son bilan
+		Quand je lance Machin_player sur la base de test avec « --simulation "2026-10-20 10:00" "2026-10-20 10:05" »
+		Alors sa sortie standard n'a que son bilan
+
 	Plan du scénario: Les options de la simulation ne s'emploient qu'avec --simulation
 		Quand je lance Machin_player avec « <option> »
-		Alors il s'arrête avec le code 2, en signalant « --seed, --name, --directory et --temporary ne s'emploient qu'avec --simulation »
+		Alors il s'arrête avec le code 2, en signalant « --seed, --name, --directory, --temporary et --progress ne s'emploient qu'avec --simulation »
 
 		Exemples:
 			| option                       |
@@ -338,6 +349,7 @@ Fonctionnalité: Mode simulation de Machin player
 			| --name essai                  |
 			| --directory /tmp/simulation |
 			| --temporary                 |
+			| --progress                  |
 
 	Scénario: Sans base de données joignable, la simulation s'arrête avec le code 1
 		Quand je lance Machin_player avec « --simulation "2026-10-20 20:00" "2026-10-20 21:00" » et une socket inexistante

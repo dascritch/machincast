@@ -38,7 +38,7 @@ from PySide6.QtWidgets import (
 )
 
 from machincast import created_files
-from machincast.interface import dialogs, intents
+from machincast.interface import dialogs, intents, sections
 from machincast.interface.display import NUMBERS
 from machincast.shared import parameters
 from machincast_push import implant, model, sending
@@ -164,6 +164,7 @@ class DestinationsTab(QWidget):
 		self.delete_button = delete
 		columns = QHBoxLayout(self)
 		columns.addLayout(left, 1)
+		columns.addWidget(sections.vertical_line(self))
 		columns.addWidget(self.editor, 3)
 		columns.addWidget(self.empty_hint, 3)
 		# « Enregistrer » n'est disponible qu'une fois un champ changé (https://github.com/dascritch/machincast/issues/959).

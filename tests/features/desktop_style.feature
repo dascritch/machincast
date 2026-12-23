@@ -51,7 +51,7 @@ Fonctionnalité: Le style du bureau KDE (https://github.com/dascritch/machincast
 		sans cadre.
 
 		Étant donné un bloc « Métadonnées », <état>
-		Alors son titre se dessine à gauche, dans la police des autres textes
+		Alors son titre se dessine à gauche, en gras, à la taille des autres textes
 		Et un trait va de son titre à son bord droit
 		Et il n'a pas de cadre
 
@@ -72,11 +72,19 @@ Fonctionnalité: Le style du bureau KDE (https://github.com/dascritch/machincast
 			| déplié | vers le bas    |
 			| replié | vers la droite |
 
+	Scénario: Replié, un bloc dit son résumé à la suite de son titre, en maigre
+		https://github.com/dascritch/machincast/issues/996
+
+		Étant donné un bloc « Enchainement », replié
+		Quand son résumé est « crossfade de fin 2,0 s »
+		Alors « Enchainement » se dessine en gras, puis « : crossfade de fin 2,0 s » en maigre
+		Et un trait va de son résumé à son bord droit
+
 	Scénario: Le long résumé d'un bloc replié se coupe à sa largeur, sans élargir son écran
 		Étant donné un bloc « Métadonnées », replié
 		Quand son résumé est plus long que lui
 		Alors sa largeur minimale ne change pas
-		Et son titre finit par « … », dans sa largeur
+		Et son résumé finit par « … », dans sa largeur
 
 	Scénario: Un bloc dépliable qui a le focus se voit, pour qui navigue au clavier
 		Étant donné un bloc « Métadonnées », replié

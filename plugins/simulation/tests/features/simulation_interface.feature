@@ -131,6 +131,23 @@ Fonctionnalité: Écran de simulation
 		Et je lance la simulation
 		Alors la simulation ne signale rien
 
+	Scénario: Pendant une simulation, le tableau est grisé, sous un encadré qui en montre la progression
+		https://github.com/dascritch/machincast/issues/996 : une longue simulation ne donnait aucun signe de vie.
+
+		Étant donné un Machin player qui attend après le premier de ses trois sonores
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Simulation » dans le menu « Affichage »
+		Et je règle la simulation du « 2026-10-21 09:00 » au « 2026-10-21 09:03 »
+		Alors le tableau de la simulation n'est pas grisé, et n'a pas d'encadré
+		Quand je lance la simulation, sans attendre sa fin
+		Alors le tableau de la simulation est grisé, sous un encadré « Calcul en cours », en son milieu
+		Et la barre de progression de l'encadré arrive à 33 %
+		Et le compte de la simulation est vide
+		Quand Machin player reprend, et finit la simulation
+		Alors la barre de progression de l'encadré est arrivée à 100 %
+		Et le tableau de la simulation n'est pas grisé, et n'a pas d'encadré
+		Et la simulation montre les titres « Café à minuit », « Jingle », « Café à minuit »
+
 	Scénario: Pendant une simulation, on ne relance ni n'exporte ; fermer l'onglet l'arrête
 		Quand la fenêtre de l'interface s'ouvre
 		Et je choisis « Ouvrir l'onglet Simulation » dans le menu « Affichage »
@@ -138,8 +155,7 @@ Fonctionnalité: Écran de simulation
 		Et je lance la simulation
 		Et Machin player attend avant de simuler
 		Et je lance la simulation, sans attendre sa fin
-		Alors le compte de la simulation est « Simulation en cours… »
-		Et le bouton « Simuler » de la simulation est inactif
+		Alors le bouton « Simuler » de la simulation est inactif
 		Et le bouton « Exporter… » de la simulation est inactif
 		Quand je ferme l'onglet « Simulation »
 		Alors le Machin player de la simulation est arrêté
@@ -153,6 +169,7 @@ Fonctionnalité: Écran de simulation
 		Et je lance la simulation
 		Alors le compte de la simulation est « Simulation impossible : dernier échec »
 		Et la simulation montre aucun passage
+		Et le tableau de la simulation n'est pas grisé, et n'a pas d'encadré
 		Et le bouton « Exporter… » de la simulation est inactif
 		Et le bouton « Simuler » de la simulation est actif
 

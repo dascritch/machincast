@@ -57,6 +57,34 @@ Fonctionnalité: Textes et contrôles lisibles (https://github.com/dascritch/mac
 		Quand le premier encart en demande 600
 		Alors ses encarts sont l'un sous l'autre
 
+	Plan du scénario: Un trait vertical sépare deux colonnes, tant qu'elles sont côte à côte
+		https://github.com/dascritch/machincast/issues/996 : l'une sous l'autre, le trait de leurs titres suffit.
+
+		Étant donné une page de réglages qui défile, avec deux colonnes de 300 pixels
+		Et sa fenêtre fait <largeur> × 400 pixels
+		Quand la première colonne <état>
+		Alors <trait>
+
+		Exemples:
+			| largeur | état        | trait                                                     |
+			| 800     | est montrée | un trait vertical, de leur hauteur, est entre ses colonnes |
+			| 500     | est montrée | la page n'a aucun trait                                   |
+			| 800     | est cachée  | la page n'a aucun trait                                   |
+
+	Scénario: Le trait entre deux colonnes n'écarte pas ce qu'elles contiennent
+		Qt donne à une disposition l'espacement de la ligne où elle est, plus grand pour y loger le trait.
+
+		Étant donné une page de réglages qui défile, avec deux colonnes de 300 pixels
+		Alors ses colonnes ont l'espacement du style
+
+	Scénario: La barre de défilement se dessine sans que Qt signale un dessin hors de propos
+		La zone qui défile voit aussi passer les dessins de sa barre : le trait n'est que pour ceux de son contenu.
+
+		Étant donné une page de réglages qui défile, avec deux colonnes de 300 pixels
+		Quand sa fenêtre fait 800 × 100 pixels
+		Alors la page défile en hauteur
+		Et Qt n'a signalé aucun dessin hors de propos
+
 	Scénario: Tab parcourt les champs qui défilent, dans leur ordre, puis les boutons du bas
 		Étant donné une fiche qui défile au-dessus de ses boutons, avec les champs « Nom », « Mode » et « Durée », et le bouton « Enregistrer »
 		Alors Tab passe par « Nom », « Mode », « Durée » et « Enregistrer »

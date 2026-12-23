@@ -268,6 +268,7 @@ class SoundCard(Card):
 		self.ui.setupUi(self)
 		public_title.conceal(self.ui.broadcast_form, self.ui.hiding)
 		self.plug(self.ui.save, self.ui.cancel, self.ui.delete, self.ui.message)
+		scrolling.separate(self.ui.columns)
 		name_dict = {}
 		for key, _name in METADATA:
 			name_dict[key] = getattr(self.ui, key)

@@ -56,7 +56,7 @@ from pathlib import Path
 
 import psycopg
 from psycopg.rows import TupleRow
-from PySide6.QtCore import QEvent, QObject, Signal
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
 	QAbstractButton,
 	QAbstractItemView,
@@ -64,9 +64,7 @@ from PySide6.QtWidgets import (
 	QBoxLayout,
 	QComboBox,
 	QFormLayout,
-	QFrame,
 	QGroupBox,
-	QHBoxLayout,
 	QLabel,
 	QLineEdit,
 	QPlainTextEdit,
@@ -108,12 +106,6 @@ OUTLINE = f"QLabel#erreur_de_la_fiche {{ border: 4px solid {RED}; padding: 6px; 
 ORANGE = "#ef6c00"
 """Orange d'un avertissement, qui ne refuse rien : lisible sur un fond clair comme sur un fond sombre."""
 WARNING_OUTLINE = f"QLabel#avertissement_de_la_fiche {{ border: 4px solid {ORANGE}; padding: 6px; }}"
-GREEN = "#2e7d32"
-"""Vert du liseré d'« Enregistrer » actif : lisible sur un fond clair comme sur un fond sombre."""
-OUTLINE_WIDTH = 2
-SAVE_OUTLINE = "QFrame#save_outline {{ border: {width}px solid {colour}; border-radius: 4px; }}"
-"""Le liseré d'« Enregistrer », quand il y a quelque chose à enregistrer (https://github.com/dascritch/machincast/issues/527) :
-autour du bouton, qui garde son dessin et sa taille, et transparent quand il est inactif, pour que rien ne bouge."""
 WARNED = "⚠️ "
 """Ce qui précède l'avertissement en haut de la fiche (https://github.com/dascritch/machincast/issues/328)."""
 
@@ -159,44 +151,6 @@ def copy_name(connection: Connection, table: str, name: str) -> str:
 		if not queries.name_in_use(connection, table, candidate):
 			return candidate
 		number += 1
-
-
-class SaveOutline(QFrame):
-	"""Le cadre du bouton « Enregistrer », qui porte son liseré vert tant qu'il est actif. Le bouton y garde le dessin
-	du thème et sa taille : une feuille de style sur le bouton lui-même le redessinerait sans recalculer sa largeur,
-	et son texte serait mangé."""
-
-	def __init__(self, save: QPushButton) -> None:
-		super().__init__(save.parentWidget())
-		self.setObjectName("save_outline")
-		self.save = save
-		self._place(save)
-		save.installEventFilter(self)
-		self.follow()
-
-	def _place(self, save: QPushButton) -> None:
-		"""Le cadre prend la place du bouton dans son layout, et le bouton se met dedans."""
-		owner = save.parentWidget()
-		if owner is not None:
-			replaced = owner.layout()
-			if replaced is not None:
-				replaced.replaceWidget(save, self)
-		layout = QHBoxLayout(self)
-		layout.setContentsMargins(OUTLINE_WIDTH, OUTLINE_WIDTH, OUTLINE_WIDTH, OUTLINE_WIDTH)
-		layout.addWidget(save)
-
-	def follow(self) -> None:
-		"""Vert, le bouton actif ; transparent, inactif."""
-		colour = "transparent"
-		if self.save.isEnabled():
-			colour = GREEN
-		self.setStyleSheet(SAVE_OUTLINE.format(width=OUTLINE_WIDTH, colour=colour))
-
-	def eventFilter(self, object_: QObject, event: QEvent) -> bool:
-		"""Le bouton qui devient actif ou inactif change la couleur du liseré."""
-		if event.type() == QEvent.Type.EnabledChange:
-			self.follow()
-		return False
 
 
 class Refreshed(Enum):
@@ -362,7 +316,10 @@ class Card(QWidget):
 	) -> None:
 		"""Les boutons et le message de la fiche ; à appeler une fois son écran construit, avant charger()."""
 		self.button_save = save
-		self.save_outline = SaveOutline(save)
+		# En gras même grisé (https://github.com/dascritch/machincast/issues/996) : il garde sa taille en devenant actif.
+		font = save.font()
+		font.setBold(True)
+		save.setFont(font)
 		# Montrés en surimpression, Ctrl tenue (https://github.com/dascritch/machincast/issues/529).
 		key_hints.attach(save, key_hints.SAVE, key_hints.SAVE_AND_CLOSE)
 		key_hints.attach(cancel, key_hints.CANCEL_AND_CLOSE)

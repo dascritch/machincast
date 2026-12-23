@@ -12,7 +12,17 @@ from xml.etree import ElementTree
 
 import pytest
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, Qt, qVersion
-from PySide6.QtGui import QCursor, QEnterEvent, QImage, QPainter, QStandardItem, QStandardItemModel
+from PySide6.QtGui import (
+	QCursor,
+	QEnterEvent,
+	QFont,
+	QFontMetrics,
+	QImage,
+	QPainter,
+	QPalette,
+	QStandardItem,
+	QStandardItemModel,
+)
 from PySide6.QtWidgets import (
 	QAbstractItemView,
 	QApplication,
@@ -242,7 +252,7 @@ def _drawn(group: QGroupBox) -> QImage:
 def _title(group: QGroupBox) -> range:
 	"""Les colonnes du texte du titre."""
 	left = sections.title_left(group)
-	return range(left, left + group.fontMetrics().horizontalAdvance(group.title()))
+	return range(left, left + sections.title_width(group))
 
 
 def _marked(image: QImage, column: int, rows: range) -> bool:
@@ -251,13 +261,43 @@ def _marked(image: QImage, column: int, rows: range) -> bool:
 	return any(image.pixel(column, row) != background for row in rows)
 
 
-@then("son titre se dessine à gauche, dans la police des autres textes")
+def _written(group: QGroupBox, left: int, text: str, *, bold: bool) -> bool:
+	"""Ce texte se dessine à cette place dans la ligne du titre, en gras ou en maigre, à la taille des autres textes."""
+	font = QFont(group.font())
+	font.setBold(bold)
+	expected = QImage(group.size(), QImage.Format.Format_RGB32)
+	expected.fill(group.palette().window().color())
+	with QPainter(expected) as painter:
+		painter.setPen(group.palette().color(QPalette.ColorRole.WindowText))
+		painter.setFont(font)
+		painter.drawText(left, sections.TITLE_MARGIN // 2 + group.fontMetrics().ascent(), text)
+	place = QRect(left, 0, QFontMetrics(font).horizontalAdvance(text), group.fontMetrics().height())
+	return _drawn(group).convertToFormat(QImage.Format.Format_RGB32).copy(place) == expected.copy(place)
+
+
+@then("son titre se dessine à gauche, en gras, à la taille des autres textes")
 def title_left(group: QGroupBox) -> None:
-	image, metrics, title = _drawn(group), group.fontMetrics(), _title(group)
-	assert title.start <= sections.ARROW + 2 * sections.LINE_GAP
-	columns = range(title.start, title.stop + sections.LINE_GAP - 1)
-	inked = [column for column in columns if _marked(image, column, range(metrics.height()))]
-	assert abs((inked[-1] - inked[0]) - len(title)) <= metrics.averageCharWidth()
+	left = sections.title_left(group)
+	assert left <= sections.ARROW + 2 * sections.LINE_GAP
+	assert _written(group, left, group.title(), bold=True)
+
+
+@when(parsers.parse("son résumé est « {summary} »"))
+def summarized(group: QGroupBox, summary: str) -> None:
+	expandable.summarize(group, summary)
+
+
+@then(parsers.parse("« {title} » se dessine en gras, puis « {summary} » en maigre"))
+def two_weights(group: QGroupBox, title: str, summary: str) -> None:
+	assert _written(group, _title(group).start, title, bold=True)
+	assert _written(group, _title(group).stop, f" {summary}", bold=False)
+
+
+@then("un trait va de son résumé à son bord droit")
+def line_after_summary(group: QGroupBox) -> None:
+	image, metrics = _drawn(group), group.fontMetrics()
+	start = _title(group).stop + metrics.horizontalAdvance(sections.shown_end(group)) + sections.LINE_GAP
+	assert all(_marked(image, column, range(metrics.height())) for column in range(start, image.width()))
 
 
 @then("un trait va de son titre à son bord droit")
@@ -308,13 +348,12 @@ def same_width(group: QGroupBox, narrowest: int) -> None:
 	assert group.minimumSizeHint().width() == narrowest
 
 
-@then("son titre finit par « … », dans sa largeur")
-def elided_title(group: QGroupBox) -> None:
-	room = group.width() - sections.title_left(group)
-	shown = sections.shown_heading(group)
-	assert shown.startswith("Métadonnées : crossfade")
+@then("son résumé finit par « … », dans sa largeur")
+def elided_summary(group: QGroupBox) -> None:
+	shown = sections.shown_end(group)
+	assert shown.strip().startswith(": crossfade")
 	assert shown.endswith("…")
-	assert group.fontMetrics().horizontalAdvance(shown) <= room
+	assert _title(group).stop + group.fontMetrics().horizontalAdvance(shown) <= group.width()
 
 
 @when("la touche Tab donne le focus au bloc", target_fixture="titles")

@@ -18,7 +18,7 @@ La simulation rejoue la diffusion entre deux instants, avec la même logique que
 """
 
 import logging
-from collections.abc import Collection, Iterator
+from collections.abc import Callable, Collection, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
@@ -395,6 +395,10 @@ def _next_deadline(broadcast: Broadcast, engine: SimulatedEngine, instant: datet
 	return min(after)
 
 
+def unfollowed(_instant: datetime) -> None:
+	"""La progression d'une simulation que personne ne suit."""
+
+
 def simulate(
 	connection: Connection,
 	directory: Path,
@@ -404,8 +408,10 @@ def simulate(
 	name: str | None = None,
 	metadata: Metadata | None = None,
 	crossfades: Crossfades | None = None,
+	progress: Callable[[datetime], None] = unfollowed,
 ) -> Result:
-	"""Simule la diffusion de debut à fin, puis écrit les sorties de la simulation dans le répertoire.
+	"""Simule la diffusion de debut à fin, puis écrit les sorties de la simulation dans le répertoire. À chaque pas, progress
+	reçoit l'instant où elle est arrivée.
 
 	La connexion a endossé le rôle de la lecture (machincast.database.open_connection) ; rien n'est écrit en base.
 	"""
@@ -432,6 +438,7 @@ def simulate(
 				# Le sonore en attente démarre au même instant, sans laisser de blanc.
 				broadcast.step()
 			clock.advance(_next_deadline(broadcast, engine, instant, end) - instant)
+			progress(clock.now())
 		broadcast.halt()
 		lines = history.lines(connection)
 	hidden_list = []

@@ -5785,7 +5785,7 @@ msgstr "liste des {plural} illisible : {error}"
 msgid "kinds of elements"
 msgstr "genres d'éléments"
 
-#: machincast/interface/language_page.py
+#: machincast/interface/language_group.py
 msgid ""
 "The language of Machin player and Machin webserver: their logs, their "
 "messages and the names they give to their streams in PipeWire. The "
@@ -5797,11 +5797,15 @@ msgstr ""
 "garde la langue de votre session. Les services la prennent à leur prochain "
 "démarrage."
 
-#: machincast/interface/language_page.py
+#: machincast/interface/language_group.py
 msgid "That of the system"
 msgstr "Celle du poste"
 
-#: machincast/interface/language_page.py
+#: machincast/interface/language_group.py
+msgid "Language"
+msgstr "Langue"
+
+#: machincast/interface/language_group.py
 #: machincast/prepare/wizard.py
 msgid "Language of the services"
 msgstr "Langue des services"
@@ -6322,6 +6326,14 @@ msgstr "Icône de MachinCast"
 
 #: machincast/interface/preferences.py
 msgid ""
+"The intranet does not work without the “API” plugin, for its accounts, and "
+"the “Web space” plugin, for its pages: they are ticked on the Plugins page."
+msgstr ""
+"L'intranet ne fonctionne pas sans les plugins « API », pour ses comptes, et "
+"« Espace web », pour ses pages : ils se cochent à la page « Plugins »."
+
+#: machincast/interface/preferences.py
+msgid ""
 "The timers of the tasks are not installed: ./install.sh --service installs "
 "them, except with --no-timers. Without them, this hour is not used."
 msgstr ""
@@ -6411,20 +6423,8 @@ msgid "Where to copy machincast.toml"
 msgstr "Où copier machincast.toml"
 
 #: machincast/interface/preferences.py
-msgid "Crossfades and silences"
-msgstr "Crossfades et silences"
-
-#: machincast/interface/preferences.py
-msgid "Blank cards"
-msgstr "Fiches vierges"
-
-#: machincast/interface/preferences.py
-msgid "Grid"
-msgstr "Grille"
-
-#: machincast/interface/preferences.py
-msgid "Language"
-msgstr "Langue"
+msgid "Default settings"
+msgstr "Réglages par défaut"
 
 #: machincast/interface/preferences.py
 #: install.sh
@@ -6693,8 +6693,8 @@ msgstr "{count} premiers résultats sur {total}"
 
 #: machincast/interface/sections.py
 #, python-brace-format
-msgid "{title}: {summary}"
-msgstr "{title} : {summary}"
+msgid ": {summary}"
+msgstr " : {summary}"
 
 #: machincast/interface/sequence_card.py
 msgid "A sound or a bank may come back several times in a sequence."
@@ -6780,8 +6780,8 @@ msgid "Set the period, then click on “Simulate”."
 msgstr "Réglez la période, puis cliquez sur « Simuler »."
 
 #: machincast/interface/simulation.py
-msgid "Simulation running…"
-msgstr "Simulation en cours…"
+msgid "Computation in progress"
+msgstr "Calcul en cours"
 
 #: machincast/interface/simulation.py
 msgid "PLS playlist (*.pls)"
@@ -7574,7 +7574,7 @@ msgid "plugin “{plugin}”: a valid tint of the waveform is expected"
 msgstr ""
 "plugin « {plugin} » : une teinte valide de la forme d'onde est attendue"
 
-#: machincast/interface/week_page.py
+#: machincast/interface/week_group.py
 msgid ""
 "The calendars, the cards of the events, the intranet and the documents the "
 "plugins publish show the weeks from this day. Machin player and Machin "
@@ -7584,7 +7584,7 @@ msgstr ""
 "publient les plugins montrent les semaines depuis ce jour. Machin player et "
 "Machin webserver le prennent à leur prochain démarrage."
 
-#: machincast/interface/week_page.py
+#: machincast/interface/week_group.py
 msgid ""
 "A day of the calendar, in the interface and on the intranet, runs from this "
 "hour to the same hour the next day: a night of programming reads in one "
@@ -7599,19 +7599,23 @@ msgstr ""
 "dessinée dans la colonne du dimanche quand un jour commence à 04:00. Machin "
 "webserver le prend à son prochain démarrage."
 
-#: machincast/interface/week_page.py
+#: machincast/interface/week_group.py
 msgid "00:00 (midnight)"
 msgstr "00:00 (minuit)"
 
-#: machincast/interface/week_page.py
+#: machincast/interface/week_group.py
+msgid "Grid"
+msgstr "Grille"
+
+#: machincast/interface/week_group.py
 msgid "First day of the week"
 msgstr "Premier jour de la semaine"
 
-#: machincast/interface/week_page.py
+#: machincast/interface/week_group.py
 msgid "Start of a day"
 msgstr "Début d'un jour"
 
-#: machincast/interface/week_page.py
+#: machincast/interface/week_group.py
 #, python-brace-format
 msgid "That of the system ({day})"
 msgstr "Celui du système ({day})"
@@ -8235,10 +8239,19 @@ msgstr ""
 
 #: machincast/player/__main__.py
 msgid ""
-"--seed, --name, --directory and --temporary are only used with --simulation"
+"writes the simulated share of the period to the standard output, in "
+"percent, one line per change"
 msgstr ""
-"--seed, --name, --directory et --temporary ne s'emploient qu'avec "
+"écrit sur la sortie standard la part simulée de la période, en pour cent, "
+"une ligne à chaque changement"
+
+#: machincast/player/__main__.py
+msgid ""
+"--seed, --name, --directory, --temporary and --progress are only used with "
 "--simulation"
+msgstr ""
+"--seed, --name, --directory, --temporary et --progress ne s'emploient "
+"qu'avec --simulation"
 
 #: machincast/player/__main__.py
 msgid "invalid simulation period: the end must follow the start"
@@ -10357,7 +10370,6 @@ msgstr "Cacher les heures et les priorités"
 
 #: machincast/webserver/pages.py
 #: machincast/webserver/template.py
-#: machincast/interface/ui/preferences.ui
 msgid "Home"
 msgstr "Accueil"
 
@@ -10920,6 +10932,7 @@ msgid "A peak at -1 dBFS or more, in the last 3 seconds"
 msgstr "Une crête à -1 dBFS ou plus, dans les 3 dernières secondes"
 
 #: machincast/interface/ui/default_screen.ui
+#: machincast/interface/ui/preferences.ui
 msgid "Clipping"
 msgstr "Saturation"
 
@@ -11204,20 +11217,38 @@ msgid "Preferences"
 msgstr "Préférences"
 
 #: machincast/interface/ui/preferences.ui
-msgid "Crossfades"
-msgstr "Crossfades"
+msgid "Sound adjustments"
+msgstr "Ajustements de sonores"
+
+#: machincast/interface/ui/preferences.ui
+msgid "Silence detection"
+msgstr "Détection de silence"
+
+#: machincast/interface/ui/preferences.ui
+msgid "&Silence threshold"
+msgstr "&Seuil de silence"
+
+#: machincast/interface/ui/preferences.ui
+msgid ""
+"Peak level below which the start and the end of a sound are a silence; 0 dB "
+"is the full scale"
+msgstr ""
+"Niveau crête sous lequel le début et la fin d'un sonore sont un silence ; 0 "
+"dB est la pleine échelle"
+
+#: machincast/interface/ui/preferences.ui
+msgid ""
+"The full audit measures the silences at the start and at the end of each "
+"file at this threshold; changing it launches a full audit. A bank, or a "
+"sound, chooses to be played without its silences."
+msgstr ""
+"L'audit complet mesure les silences au début et à la fin de chaque fichier "
+"à ce seuil ; le changer lance un audit complet. Une banque, ou un sonore, "
+"choisit d'être joué sans ses silences."
 
 #: machincast/interface/ui/preferences.ui
 msgid "Durations"
 msgstr "Durées"
-
-#: machincast/interface/ui/preferences.ui
-msgid "&Granularity"
-msgstr "&Granularité"
-
-#: machincast/interface/ui/preferences.ui
-msgid "The step of all the crossfades of the interface"
-msgstr "Le pas de tous les crossfades de l'interface"
 
 #: machincast/interface/ui/preferences.ui
 msgid "&Maximum duration"
@@ -11302,46 +11333,21 @@ msgstr ""
 "peut choisir le sien."
 
 #: machincast/interface/ui/preferences.ui
-msgid "Silence detection"
-msgstr "Détection de silence"
-
-#: machincast/interface/ui/preferences.ui
-msgid "&Silence threshold"
-msgstr "&Seuil de silence"
-
-#: machincast/interface/ui/preferences.ui
 msgid ""
-"Peak level below which the start and the end of a sound are a silence; 0 dB "
-"is the full scale"
+"OK saves the service settings. Machin player takes the crossfades, the "
+"language of the services and the settings of the Audio and Plugins pages "
+"when it starts: if the broadcast service runs, OK then restarts it, with "
+"the password of an administrator; refused, the former settings come back."
 msgstr ""
-"Niveau crête sous lequel le début et la fin d'un sonore sont un silence ; 0 "
-"dB est la pleine échelle"
+"OK enregistre les paramètres du service. Machin player prend les "
+"crossfades, la langue des services et les réglages des pages « Audio » et « "
+"Plugins » à son démarrage : si le service de diffusion tourne, OK le "
+"redémarre ensuite, avec le mot de passe d'un administrateur ; refusé, les "
+"paramètres précédents reviennent."
 
 #: machincast/interface/ui/preferences.ui
-msgid ""
-"The full audit measures the silences at the start and at the end of each "
-"file at this threshold; changing it launches a full audit. A bank, or a "
-"sound, chooses to be played without its silences."
-msgstr ""
-"L'audit complet mesure les silences au début et à la fin de chaque fichier "
-"à ce seuil ; le changer lance un audit complet. Une banque, ou un sonore, "
-"choisit d'être joué sans ses silences."
-
-#: machincast/interface/ui/preferences.ui
-msgid ""
-"OK saves the service settings. Machin player takes those of the Crossfades, "
-"Audio, Plugins and Language pages when it starts: if the broadcast service "
-"runs, OK then restarts it, with the password of an administrator; refused, "
-"the former settings come back."
-msgstr ""
-"OK enregistre les paramètres du service. Machin player prend ceux des pages "
-"Crossfades, Audio, Plugins et Langue à son démarrage : si le service de "
-"diffusion tourne, OK le redémarre ensuite, avec le mot de passe d'un "
-"administrateur ; refusé, les paramètres précédents reviennent."
-
-#: machincast/interface/ui/preferences.ui
-msgid "Interface"
-msgstr "Interface"
+msgid "Audio"
+msgstr "Audio"
 
 #: machincast/interface/ui/preferences.ui
 msgid "Show the clipping light of the On air tab"
@@ -11354,96 +11360,6 @@ msgid ""
 msgstr ""
 "Le voyant « Saturation » de la colonne Antenne, au-dessus du VU-mètre ; le "
 "VU-mètre montre toujours les crêtes."
-
-#: machincast/interface/ui/preferences.ui
-msgid "Countdown of the next sound"
-msgstr "Décompte du prochain sonore"
-
-#: machincast/interface/ui/preferences.ui
-msgid ""
-"Seconds before the start of the next sound when the On air tab shows its "
-"countdown."
-msgstr ""
-"Secondes avant le début du prochain sonore où l'onglet Antenne en montre le "
-"décompte."
-
-#: machincast/interface/ui/preferences.ui
-msgid "always"
-msgstr "toujours"
-
-#: machincast/interface/ui/preferences.ui
-msgid "From 1 minute to 0 seconds, by the second."
-msgstr "De 1 minute à 0 seconde, à la seconde."
-
-#: machincast/interface/ui/preferences.ui
-msgid "Tables of the cards"
-msgstr "Tableaux des fiches"
-
-#: machincast/interface/ui/preferences.ui
-msgid "&Rows loaded at a time"
-msgstr "&Lignes chargées à la fois"
-
-#: machincast/interface/ui/preferences.ui
-msgid ""
-"The sounds of a bank, the items of a sequence or an event, and the Sounds "
-"list are loaded this many at a time: the rest comes as you scroll down. A "
-"higher number can strongly slow down the interface with a very large number "
-"of sounds."
-msgstr ""
-"Les sonores d'une banque, les éléments d'une séquence ou d'un événement, et "
-"la liste des sonores se chargent par ce nombre de lignes à la fois : la "
-"suite vient en descendant dans la liste. Un nombre plus grand peut "
-"fortement ralentir l'interface avec un très grand nombre de sonores."
-
-#: machincast/interface/ui/preferences.ui
-msgid ""
-"The icon of the MachinCast windows, of its shortcut in the applications "
-"menu and on the desktop, and of the taskbar."
-msgstr ""
-"L'icône des fenêtres de MachinCast, de son raccourci dans le menu des "
-"applications et sur le bureau, et de la barre des tâches."
-
-#: machincast/interface/ui/preferences.ui
-msgid "&Choose an image…"
-msgstr "&Choisir une image…"
-
-#: machincast/interface/ui/preferences.ui
-msgid "An SVG, PNG or JPEG image, preferably square"
-msgstr "Une image SVG, PNG ou JPEG, de préférence carrée"
-
-#: machincast/interface/ui/preferences.ui
-msgid "Go back to the MachinCast icon"
-msgstr "Revenir à l'icône de MachinCast"
-
-#: machincast/interface/ui/preferences.ui
-msgid "Your installation"
-msgstr "Votre installation"
-
-#: machincast/interface/ui/preferences.ui
-msgid "&Document"
-msgstr "&Document"
-
-#: machincast/interface/ui/preferences.ui
-msgid "Choose the document…"
-msgstr "Choisir le document…"
-
-#: machincast/interface/ui/preferences.ui
-msgid "&Team link"
-msgstr "&Lien de l'équipe"
-
-#: machincast/interface/ui/preferences.ui
-msgid ""
-"Help → Your installation… opens this editable document, created from a "
-"template if it is missing; empty, the one on the desktop. Help → Team link… "
-"opens this address in the web browser: a local cloud, a Gitlab, a Jira…"
-msgstr ""
-"Aide → Votre installation… ouvre ce document éditable, créé depuis un "
-"modèle s'il manque ; vide, celui du Bureau. Aide → Lien de l'équipe… ouvre "
-"cette adresse dans le navigateur web : un cloud local, un Gitlab, un Jira…"
-
-#: machincast/interface/ui/preferences.ui
-msgid "Audio"
-msgstr "Audio"
 
 #: machincast/interface/ui/preferences.ui
 msgid ""
@@ -11513,6 +11429,32 @@ msgstr ""
 "réglages à son prochain démarrage."
 
 #: machincast/interface/ui/preferences.ui
+msgid "Tasks"
+msgstr "Tâches"
+
+#: machincast/interface/ui/preferences.ui
+msgid "Daily task"
+msgstr "Tâche quotidienne"
+
+#: machincast/interface/ui/preferences.ui
+msgid "&Starting at"
+msgstr "À &partir de"
+
+#: machincast/interface/ui/preferences.ui
+msgid ""
+"Every day from this hour, Machin purge erases from the database what "
+"exceeds the expiry duration, then the full audit checks the sounds; a task "
+"missed, computer off, runs as soon as it starts again. The quick indexing "
+"runs every hour. Nothing to restart, and no password: the timers read this "
+"hour each time."
+msgstr ""
+"Chaque jour à partir de cette heure, Machin purge efface de la base ce qui "
+"dépasse la durée de péremption, puis l'audit complet vérifie les sonores ; "
+"une tâche manquée, poste éteint, passe dès qu'il redémarre. L'indexation "
+"rapide passe toutes les heures. Rien à redémarrer, et aucun mot de passe : "
+"les minuteurs lisent cette heure à chaque fois."
+
+#: machincast/interface/ui/preferences.ui
 msgid "Database"
 msgstr "Base"
 
@@ -11535,28 +11477,6 @@ msgstr ""
 "log plus vieux que cette durée, les sonores, banques, séquences et "
 "événements supprimés depuis plus longtemps, et les sonores dont le fichier "
 "a disparu depuis plus longtemps. Il ne touche jamais aux fichiers sonores."
-
-#: machincast/interface/ui/preferences.ui
-msgid "Tasks"
-msgstr "Tâches"
-
-#: machincast/interface/ui/preferences.ui
-msgid "&Daily task at"
-msgstr "Tâche &quotidienne à"
-
-#: machincast/interface/ui/preferences.ui
-msgid ""
-"Every day from this hour, Machin purge erases from the database what "
-"exceeds the expiry duration, then the full audit checks the sounds; a task "
-"missed, computer off, runs as soon as it starts again. The quick indexing "
-"runs every hour. Nothing to restart, and no password: the timers read this "
-"hour each time."
-msgstr ""
-"Chaque jour à partir de cette heure, Machin purge efface de la base ce qui "
-"dépasse la durée de péremption, puis l'audit complet vérifie les sonores ; "
-"une tâche manquée, poste éteint, passe dès qu'il redémarre. L'indexation "
-"rapide passe toutes les heures. Rien à redémarrer, et aucun mot de passe : "
-"les minuteurs lisent cette heure à chaque fois."
 
 #: machincast/interface/ui/preferences.ui
 msgid "Backup"
@@ -11656,6 +11576,112 @@ msgstr ""
 "Seuls les comptes de l'onglet API se connectent. La première connexion d'un "
 "navigateur passe par la validation choisie ici : par défaut, elle s'accepte "
 "au pupitre, qui donne alors un code à 6 chiffres, dans le délai réglé ici."
+
+#: machincast/interface/ui/preferences.ui
+msgid "Local preferences"
+msgstr "Préférences locales"
+
+#: machincast/interface/ui/preferences.ui
+msgid "Interface"
+msgstr "Interface"
+
+#: machincast/interface/ui/preferences.ui
+msgid "Duration settings"
+msgstr "Réglages de durées"
+
+#: machincast/interface/ui/preferences.ui
+msgid "&Precision of the settings"
+msgstr "&Précision des réglages"
+
+#: machincast/interface/ui/preferences.ui
+msgid "The step of all the crossfades of the interface"
+msgstr "Le pas de tous les crossfades de l'interface"
+
+#: machincast/interface/ui/preferences.ui
+msgid "Countdown of the next sound"
+msgstr "Décompte du prochain sonore"
+
+#: machincast/interface/ui/preferences.ui
+msgid ""
+"Seconds before the start of the next sound when the On air tab shows its "
+"countdown."
+msgstr ""
+"Secondes avant le début du prochain sonore où l'onglet Antenne en montre le "
+"décompte."
+
+#: machincast/interface/ui/preferences.ui
+msgid "always"
+msgstr "toujours"
+
+#: machincast/interface/ui/preferences.ui
+msgid "From 1 minute to 0 seconds, by the second."
+msgstr "De 1 minute à 0 seconde, à la seconde."
+
+#: machincast/interface/ui/preferences.ui
+msgid "Tables of the cards"
+msgstr "Tableaux des fiches"
+
+#: machincast/interface/ui/preferences.ui
+msgid "&Rows loaded at a time"
+msgstr "&Lignes chargées à la fois"
+
+#: machincast/interface/ui/preferences.ui
+msgid ""
+"The sounds of a bank, the items of a sequence or an event, and the Sounds "
+"list are loaded this many at a time: the rest comes as you scroll down. A "
+"higher number can strongly slow down the interface with a very large number "
+"of sounds."
+msgstr ""
+"Les sonores d'une banque, les éléments d'une séquence ou d'un événement, et "
+"la liste des sonores se chargent par ce nombre de lignes à la fois : la "
+"suite vient en descendant dans la liste. Un nombre plus grand peut "
+"fortement ralentir l'interface avec un très grand nombre de sonores."
+
+#: machincast/interface/ui/preferences.ui
+msgid ""
+"The icon of the MachinCast windows, of its shortcut in the applications "
+"menu and on the desktop, and of the taskbar."
+msgstr ""
+"L'icône des fenêtres de MachinCast, de son raccourci dans le menu des "
+"applications et sur le bureau, et de la barre des tâches."
+
+#: machincast/interface/ui/preferences.ui
+msgid "&Choose an image…"
+msgstr "&Choisir une image…"
+
+#: machincast/interface/ui/preferences.ui
+msgid "An SVG, PNG or JPEG image, preferably square"
+msgstr "Une image SVG, PNG ou JPEG, de préférence carrée"
+
+#: machincast/interface/ui/preferences.ui
+msgid "Go back to the MachinCast icon"
+msgstr "Revenir à l'icône de MachinCast"
+
+#: machincast/interface/ui/preferences.ui
+msgid "Your installation"
+msgstr "Votre installation"
+
+#: machincast/interface/ui/preferences.ui
+msgid "&Document"
+msgstr "&Document"
+
+#: machincast/interface/ui/preferences.ui
+msgid "Choose the document…"
+msgstr "Choisir le document…"
+
+#: machincast/interface/ui/preferences.ui
+msgid "&Team link"
+msgstr "&Lien de l'équipe"
+
+#: machincast/interface/ui/preferences.ui
+msgid ""
+"Help → Your installation… opens this editable document, created from a "
+"template if it is missing; empty, the one on the desktop. Help → Team link… "
+"opens this address in the web browser: a local cloud, a Gitlab, a Jira…"
+msgstr ""
+"Aide → Votre installation… ouvre ce document éditable, créé depuis un "
+"modèle s'il manque ; vide, celui du Bureau. Aide → Lien de l'équipe… ouvre "
+"cette adresse dans le navigateur web : un cloud local, un Gitlab, un Jira…"
 
 #: machincast/interface/ui/preview.ui
 msgid "Play"

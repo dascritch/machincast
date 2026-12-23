@@ -209,7 +209,7 @@ class Context:
 	"""Le répertoire des sauvegardes que règlent les préférences (https://github.com/dascritch/machincast/issues/347)."""
 	shown_backups: list[Path] = field(default_factory=list)
 	preferences_configurations: list[Path | None] = field(default_factory=list)
-	"""Le fichier de configuration donné à chaque fenêtre des préférences, que copie sa page « Sauvegarde »."""
+	"""Le fichier de configuration donné à chaque fenêtre des préférences, que copie sa page « Tâches »."""
 	"""La durée de péremption, en jours, que donnera la fenêtre des préférences
 	(https://github.com/dascritch/machincast/issues/268) ; None : celle qu'elle a montrée."""
 	shown_retentions: list[int] = field(default_factory=list)

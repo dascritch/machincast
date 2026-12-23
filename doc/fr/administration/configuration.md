@@ -36,20 +36,20 @@ L'interface règle presque tout, dans **Fichier → Préférences de l'interface
 
 | Section | Ce qu'elle règle | Page de l'interface |
 | --- | --- | --- |
-| `[database]` | Les bases, leur socket, la [durée de péremption](#durée-de-péremption) | Préférences, « Base », pour `retention` seulement |
-| `[audio]` | La sortie, les cartes de l'antenne et de la pré-écoute, les entrées audio | Paramètres du service et préférences, « Audio » |
+| `[database]` | Les bases, leur socket, la [durée de péremption](#durée-de-péremption) | Paramètres du service, « Tâches », pour `retention` seulement |
+| `[audio]` | La sortie, les cartes de l'antenne et de la pré-écoute, les entrées audio | Paramètres du service, « Audio » ; la carte de la pré-écoute, dans la page « Audio » des préférences |
 | `[outputs]` | Les chemins des [sorties de la diffusion](#sorties-de-la-diffusion) | — |
 | `[metadata]` | Le nom de la radio et le masquage par défaut | — (le nom, par [Machin prepare](commandes.md#prise-en-main-dune-installation--machin-prepare)) |
 | `[player]` | Les [sockets](securite.md#les-sockets-de-machin-player) de Machin player | — |
-| `[crossfades]` | Les fondus : durées, position, seuil de crête, granularité | Paramètres du service, « Crossfades » ; la granularité, dans les préférences |
-| `[silences]` | Le seuil de la [détection de silence](indexation.md#détection-de-silence) | Préférences, « Crossfades et silences » |
+| `[crossfades]` | Les fondus : durées, position, seuil de crête, granularité | Paramètres du service, « Ajustements de sonores » ; la granularité, « Précision des réglages » des préférences, « Interface » |
+| `[silences]` | Le seuil de la [détection de silence](indexation.md#détection-de-silence) | Paramètres du service, « Ajustements de sonores » |
 | `[dead_air]` | Le blanc dans un sonore, à l'antenne | Paramètres du service, « Audio » |
-| `[interface]` | L'onglet Antenne, l'icône, le document et le lien de l'équipe, les lignes chargées ; le [cache des formes d'onde](#cache-des-formes-donde), dans le fichier seulement | Préférences, « Interface » |
-| `[blank_cards]` | Les [fiches vierges](#fiches-vierges) | Préférences, « Fiches vierges » |
-| `[grid]` | Le [premier jour de la semaine](#premier-jour-de-la-semaine) et le début d'un jour | Paramètres du service, « Grille » |
-| `[service]` | La [langue des services](#langue-des-services) | Paramètres du service, « Langue » |
+| `[interface]` | L'onglet Antenne (voyant de saturation, décompte), l'icône, le document et le lien de l'équipe, les lignes chargées ; le [cache des formes d'onde](#cache-des-formes-donde), dans le fichier seulement | Préférences, « Interface » ; le voyant de saturation, « Audio » |
+| `[blank_cards]` | Les [fiches vierges](#fiches-vierges) | Préférences, « Réglages par défaut » |
+| `[grid]` | Le [premier jour de la semaine](#premier-jour-de-la-semaine) et le début d'un jour | Paramètres du service, « Préférences locales » |
+| `[service]` | La [langue des services](#langue-des-services) | Paramètres du service, « Préférences locales » |
 | `[schedule]` | L'heure de la [tâche quotidienne](commandes.md#tâches-régulières--machin-tasks) | Paramètres du service, « Tâches » |
-| `[backup]` | Le répertoire des [sauvegardes](commandes.md#export-et-réimportation-de-la-base--machin-backup-db-machin-restore-db) | Paramètres du service, « Sauvegarde » |
+| `[backup]` | Le répertoire des [sauvegardes](commandes.md#export-et-réimportation-de-la-base--machin-backup-db-machin-restore-db) | Paramètres du service, « Tâches » |
 | `[intranet]` | Le [serveur intranet](commandes.md#serveur-intranet--machin-webserver) ; l'adresse d'écoute, le certificat et la durée d'une session, dans le fichier seulement | Paramètres du service, « Intranet » |
 | `[plugins]` | Les [plugins](#plugins) activés, et leurs réglages | Paramètres du service, « Plugins », et le menu **Plugins** |
 | `[parameters]` | La clé des secrets, et les [paramètres](#paramètres-des-plugins-et-leurs-secrets) à importer en base | — |
@@ -98,7 +98,7 @@ Une sortie impossible à écrire (dossier sans droit d'écriture, disque plein) 
 
 ## Fiches vierges
 
-La section `[blank_cards]` ([#667](https://github.com/dascritch/machincast/issues/667)) donne ce dont part une nouvelle fiche ; l'interface la règle aussi, **Fichier → Préférences de l'interface…**, page **Fiches vierges**.
+La section `[blank_cards]` ([#667](https://github.com/dascritch/machincast/issues/667)) donne ce dont part une nouvelle fiche ; l'interface la règle aussi, **Fichier → Préférences de l'interface…**, page **Réglages par défaut**.
 Une nouvelle fiche d'événement, de séquence, de banque ou de stream en prend les valeurs ; une fiche déjà enregistrée, ou une copie, garde les siennes.
 Un nouveau fichier que trouve `Machin indexer` prend celles d'un sonore : `sound_silence_detection`, `sound_start_crossfade` et `sound_end_crossfade`.
 Une nouvelle banque a par défaut 2 secondes de durée minimale des sonores : un sonore plus court est souvent un fichier raté.
@@ -188,7 +188,7 @@ Voir aussi [Sécurité, secrets des plugins](securite.md#secrets-des-plugins).
 
 ## Durée de péremption
 
-`database.retention` ([#268](https://github.com/dascritch/machincast/issues/268)) est la durée, en jours entiers, 1 au moins, après laquelle [`Machin purge`](commandes.md#purge-de-la-base--machin-purge) efface de la base les passages de l'airplay, les lignes du log, et les éléments supprimés ou dont le fichier a disparu. 60 jours par défaut ; un nombre décimal, un texte ou 0 sont refusés (code 2). L'interface la règle aussi, **Fichier → Préférences de l'interface…**, page **Base**, qui l'écrit dans la section `[database]`, et la fiche d'un élément supprimé donne le jour où il sera effacé.
+`database.retention` ([#268](https://github.com/dascritch/machincast/issues/268)) est la durée, en jours entiers, 1 au moins, après laquelle [`Machin purge`](commandes.md#purge-de-la-base--machin-purge) efface de la base les passages de l'airplay, les lignes du log, et les éléments supprimés ou dont le fichier a disparu. 60 jours par défaut ; un nombre décimal, un texte ou 0 sont refusés (code 2). L'interface la règle aussi, **Fichier → Paramètres du service…**, page **Tâches**, qui l'écrit dans la section `[database]`, et la fiche d'un élément supprimé donne le jour où il sera effacé.
 
 ```toml
 [database]
@@ -199,7 +199,7 @@ retention = 90
 
 `grid.first_day` ([#762](https://github.com/dascritch/machincast/issues/762)) dit quand commence la semaine, pour tous les programmes : les calendriers de l'interface, l'ordre des jours dans la fiche d'un événement et dans les listes, l'agenda de l'intranet, et les documents que publient les plugins, comme la grille du plugin push ou le planning du plugin calendrier.
 `"system"`, par défaut, prend celui de la locale du poste (`LC_TIME`), et le lundi pour la locale `C` ou `POSIX`, celle d'un service lancé sans locale ; `"monday"` ou `"sunday"` l'imposent. Une autre valeur est refusée (code 2).
-L'interface le règle aussi, **Fichier → Paramètres du service…**, page **Grille**, qui l'écrit dans la section `[grid]` : l'interface le prend aussitôt, Machin player et Machin webserver à leur prochain démarrage.
+L'interface le règle aussi, **Fichier → Paramètres du service…**, page **Préférences locales**, qui l'écrit dans la section `[grid]` : l'interface le prend aussitôt, Machin player et Machin webserver à leur prochain démarrage.
 Les semaines paires et impaires du plugin des émissions en alternance restent celles de la norme ISO 8601, qui commencent le lundi, quel que soit ce réglage : il ne déplace aucun passage.
 
 ```toml
@@ -210,7 +210,7 @@ first_day = "sunday"
 `grid.day_start` ([#787](https://github.com/dascritch/machincast/issues/787)) dit à quelle heure commence un jour du calendrier affiché, dans l'interface et la page `/calendar` de l'intranet : `0` (minuit, par défaut), `2`, `4` ou `6` ; une autre valeur est refusée (code 2).
 Un jour va alors de cette heure à la même heure le lendemain : une nuit de programmation se lit d'un seul tenant, avec la soirée qui la précède.
 Ce n'est qu'un réglage d'affichage : une émission calée le lundi à 2 h, quand un jour commence à 4 h, commence bien le lundi à 2 h, et se dessine dans la colonne du dimanche. La grille, la diffusion, l'API et les documents des plugins n'en dépendent pas.
-L'interface le règle aussi, page **Grille** des paramètres du service, sous le premier jour de la semaine : elle le prend aussitôt, Machin webserver à son prochain démarrage.
+L'interface le règle aussi, page **Préférences locales** des paramètres du service, sous le premier jour de la semaine : elle le prend aussitôt, Machin webserver à son prochain démarrage.
 
 ```toml
 [grid]
@@ -224,7 +224,7 @@ Un service tourne sous un compte dont la session n'est pas toujours dans la lang
 `"system"`, par défaut, garde la langue de la session qui lance le service ; `"en"` ou `"fr"` l'imposent, sans toucher à la langue du poste ni à celle de l'interface.
 Une autre valeur est refusée (code 2).
 Le service la prend à son prochain démarrage : il se relance une fois de lui-même dans cette langue.
-L'interface la règle aussi, **Fichier → Paramètres du service…**, page **Langue**, qui l'écrit dans la section `[service]` et redémarre la diffusion.
+L'interface la règle aussi, **Fichier → Paramètres du service…**, page **Préférences locales**, qui l'écrit dans la section `[service]` et redémarre la diffusion.
 
 ```toml
 [service]

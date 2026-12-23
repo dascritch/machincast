@@ -4,11 +4,12 @@ https://github.com/dascritch/machincast/issues/118, spec § 8.2).
 Un onglet de la fenêtre, ouvert depuis le menu « Affichage », qui montre à la fois ce qui est prévu et ce qui a été
 diffusé, en vue semaine (du premier jour de la semaine, https://github.com/dascritch/machincast/issues/762) ou en vue
 jour, jusqu'à 28 jours après aujourd'hui. Un jour va de 0 h à 24 h, ou de l'heure réglée dans les paramètres du
-service, page « Grille », 2 h, 4 h ou 6 h, à la même heure le lendemain ([grid] day_start, machincast.shared.week,
-https://github.com/dascritch/machincast/issues/756, https://github.com/dascritch/machincast/issues/787) : une nuit de
-programmation se lit d'un seul tenant, avec la soirée qui la précède ; le nom du jour, le trait de l'heure actuelle et
-les clics suivent ce décalage. Il n'est que d'affichage : une émission du lundi à 2 h, dessinée dans la colonne du
-dimanche quand un jour commence à 4 h, commence toujours le lundi à 2 h.
+service, page « Préférences locales », 2 h, 4 h ou 6 h, à la même heure le lendemain ([grid] day_start,
+machincast.shared.week, https://github.com/dascritch/machincast/issues/756,
+https://github.com/dascritch/machincast/issues/787) : une nuit de programmation se lit d'un seul tenant, avec la soirée
+qui la précède ; le nom du jour, le trait de l'heure actuelle et les clics suivent ce décalage. Il n'est que d'affichage :
+une émission du lundi à 2 h, dessinée dans la colonne du dimanche quand un jour commence à 4 h, commence toujours le lundi
+à 2 h.
 Il ne remonte pas avant la durée de péremption des préférences (https://github.com/dascritch/machincast/issues/269) :
 Machin purge efface de la base ce qui est plus vieux (https://github.com/dascritch/machincast/issues/268). En vue
 semaine, les jours d'avant sont grisés, vides.

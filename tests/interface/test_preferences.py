@@ -15,22 +15,29 @@ from pathlib import Path
 
 import pytest
 import tomlkit
-from PySide6.QtCore import Qt, QTime
+from PySide6.QtCore import QPoint, Qt, QTime
 from PySide6.QtGui import QColor, QIcon, QImage, QStandardItemModel
-from PySide6.QtWidgets import QApplication, QComboBox, QDialogButtonBox, QDoubleSpinBox, QPushButton, QWidget
+from PySide6.QtWidgets import (
+	QApplication,
+	QComboBox,
+	QDialogButtonBox,
+	QDoubleSpinBox,
+	QGroupBox,
+	QPushButton,
+	QWidget,
+)
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast import shortcut
-from machincast.configuration import Crossfades, DeadAirSettings, FirstLogin, Intranet, SecondFactor, load
+from machincast.configuration import Crossfades, DeadAirSettings, FirstLogin, Granularity, Intranet, SecondFactor, load
 from machincast.interface import __main__ as module_interface
 from machincast.interface import application as module_application
 from machincast.interface import dialogs, intranet_switch, preferences
 from machincast.interface.bank_card import BankCard
-from machincast.interface.language_page import LanguagePage
+from machincast.interface.plugins_page import Offered
 from machincast.interface.preferences import PreferencesWindow, Settings
 from machincast.interface.sound_card import SoundCard
-from machincast.interface.week_page import WeekPage
 from machincast.interface.window import MainWindow
 from machincast.shortcut import ICON
 from machincast.webserver import network
@@ -1223,15 +1230,7 @@ def open_on_first_day(opened: Opened, parent: QWidget, value: str) -> None:
 	opened.window = PreferencesWindow(all_, "dummy", parent)
 
 
-def _week_page(opened: Opened) -> WeekPage:
-	page = the_window(opened).week_page
-	assert page is not None
-	return page
-
-
-@then(parsers.re(r"la page « Grille » propose (?P<offered>.+), et montre « (?P<shown>[^»]+) »$"))
-def week_choices(opened: Opened, offered: str, shown: str) -> None:
-	field = _week_page(opened).first_day
+def shows_choices(field: QComboBox, offered: str, shown: str) -> None:
 	texts = []
 	for index in range(field.count()):
 		texts.append(field.itemText(index))
@@ -1239,9 +1238,14 @@ def week_choices(opened: Opened, offered: str, shown: str) -> None:
 	assert field.currentText() == shown
 
 
+@then(parsers.re(r"le premier jour de la semaine se choisit parmi (?P<offered>.+), et montre « (?P<shown>[^»]+) »$"))
+def week_choices(opened: Opened, offered: str, shown: str) -> None:
+	shows_choices(the_window(opened).week_group.first_day, offered, shown)
+
+
 @when(parsers.parse("j'y choisis le premier jour de la semaine « {text} »"))
 def choose_first_day(opened: Opened, text: str) -> None:
-	field = _week_page(opened).first_day
+	field = the_window(opened).week_group.first_day
 	index = field.findText(text)
 	assert index >= 0, text
 	field.setCurrentIndex(index)
@@ -1251,23 +1255,6 @@ def choose_first_day(opened: Opened, text: str) -> None:
 def given_first_day(opened: Opened, value: str) -> None:
 	assert opened.provided_list is not None
 	assert opened.provided_list.first_day == value
-
-
-@when("la fenêtre des préférences de l'interface s'ouvre")
-def open_interface_preferences(opened: Opened, parent: QWidget) -> None:
-	opened.window = PreferencesWindow(
-		Settings(Crossfades(), None, TEST_PREVIEW), "dummy", parent, kind=preferences.INTERFACE
-	)
-
-
-@then("elle n'a pas de page « Grille »")
-def without_week_page(opened: Opened) -> None:
-	ui = the_window(opened).ui
-	titles = []
-	for index in range(ui.pages.count()):
-		titles.append(ui.pages.tabText(index))
-	assert "Grille" not in titles
-	assert the_window(opened).week_page is None
 
 
 @given("un fichier de configuration sans section [grid]", target_fixture="written_configuration")
@@ -1319,17 +1306,12 @@ def open_on_day_start(opened: Opened, parent: QWidget, kind: str, hour: str) -> 
 
 @then(parsers.re(r"le début d'un jour se choisit parmi (?P<offered>.+), et montre « (?P<shown>[^»]+) »$"))
 def day_start_choices(opened: Opened, offered: str, shown: str) -> None:
-	field = _week_page(opened).day_start
-	texts = []
-	for index in range(field.count()):
-		texts.append(field.itemText(index))
-	assert texts == re.findall(r"« ([^»]+) »", offered)
-	assert field.currentText() == shown
+	shows_choices(the_window(opened).week_group.day_start, offered, shown)
 
 
 @when(parsers.parse("j'y choisis le début d'un jour « {text} »"))
 def choose_day_start(opened: Opened, text: str) -> None:
-	field = _week_page(opened).day_start
+	field = the_window(opened).week_group.day_start
 	index = field.findText(text)
 	assert index >= 0, text
 	field.setCurrentIndex(index)
@@ -1431,16 +1413,31 @@ def _widgets(window: PreferencesWindow) -> dict[str, list[QWidget]]:
 	ui = window.ui
 	cards = window.cards.ui
 	return {
-		"la granularité": [ui.granularity, ui.granularity_caption],
+		"la précision des réglages": [ui.granularity, ui.granularity_caption],
+		"le voyant": [ui.clipping],
+		"le décompte": [ui.next_countdown, ui.next_countdown_always, ui.next_countdown_caption],
 		"le maximum": [ui.maximum, ui.maximum_caption],
 		"les durées par défaut": [ui.has_start, ui.start, ui.has_end, ui.end],
 		"les positions": [ui.position_group],
-		"le seuil de silence": [ui.silence_group],
-		"le blanc": [ui.dead_air_group],
+		"le seuil de silence": [ui.silence_threshold, ui.silence_explanation],
+		"le blanc": [ui.dead_air_group, ui.dead_air_explanation],
 		"l'antenne": [cards.on_air, cards.test_on_air],
 		"le type de sortie": [cards.output],
 		"la pré-écoute": [cards.preview, cards.test_preview],
+		"la péremption": [ui.retention, ui.retention_explanation],
+		"les sauvegardes": [ui.backup_directory, ui.copy_configuration],
+		"la langue": [window.language_group.language],
+		"le premier jour": [window.week_group.first_day],
 	}
+
+
+def _shows(window: PreferencesWindow, widget: QWidget) -> bool:
+	"""Le champ est sur une page de la fenêtre, qui ne le cache pas."""
+	pages = window.ui.pages
+	for index in range(pages.count()):
+		if pages.widget(index).isAncestorOf(widget):
+			return widget.isVisibleTo(pages.widget(index))
+	return False
 
 
 @pytest.fixture
@@ -1486,18 +1483,45 @@ def kind_widgets(kinds: dict[str, object], verdict: str, names: str) -> None:
 	widgets = _widgets(window)
 	for name in _names(names):
 		for widget in widgets[name]:
-			assert widget.isHidden() is (verdict == "cache"), (name, widget.objectName())
+			assert _shows(window, widget) is (verdict == "montre"), (name, widget.objectName())
+
+
+@then(parsers.re(r"les groupes de la page « (?P<page>[^»]+) » sont « (?P<groups>.+) »$"))
+def page_groups(kinds: dict[str, object], page: str, groups: str) -> None:
+	"""De haut en bas, colonne par colonne."""
+	window = kinds["window"]
+	assert isinstance(window, PreferencesWindow)
+	window.resize(1400, 1000)
+	pages = window.ui.pages
+	(shown,) = [pages.widget(index) for index in range(pages.count()) if pages.tabText(index) == page]
+	pages.setCurrentWidget(shown)
+	window.show()
+	QApplication.processEvents()
+	placed = []
+	for group in shown.findChildren(QGroupBox):
+		if group.isVisible():
+			corner = group.mapTo(shown, QPoint(0, 0))
+			placed.append((corner.x(), corner.y(), group.title()))
+	assert " ; ".join(title for _x, _y, title in sorted(placed)) == groups
 
 
 @when(
 	parsers.parse(
-		"j'ouvre la fenêtre des paramètres du service, sur une granularité « {granularity} », un seuil de silence de "
-		"{threshold:g} dB et la pré-écoute « {preview} »"
+		"j'ouvre la fenêtre des {name}, sur une granularité « {granularity} », un seuil de silence de {threshold:g} dB, une "
+		"péremption de {retention:d} jours et la pré-écoute « {preview} »"
 	)
 )
-def open_service_with(qtbot: QtBot, kinds: dict[str, object], granularity: str, threshold: float, preview: str) -> None:
-	shown = Settings(Crossfades(granularity=granularity), None, preview, threshold)  # type: ignore[arg-type]
-	window = PreferencesWindow(shown, "dummy", None, kind=preferences.SERVICE)
+def open_kind_with(
+	qtbot: QtBot,
+	kinds: dict[str, object],
+	name: str,
+	granularity: Granularity,
+	threshold: float,
+	retention: int,
+	preview: str,
+) -> None:
+	shown = Settings(Crossfades(granularity=granularity), None, preview, threshold, retention=retention)
+	window = PreferencesWindow(shown, "dummy", None, kind=KINDS[name])
 	qtbot.addWidget(window)
 	kinds["window"] = window
 
@@ -1512,18 +1536,15 @@ def ok_kind(kinds: dict[str, object]) -> None:
 
 @then(
 	parsers.parse(
-		"les réglages rendus gardent la granularité « {granularity} », le seuil de silence de {threshold:g} dB et la "
-		"pré-écoute « {preview} »"
+		"les réglages rendus gardent la granularité « {granularity} », le seuil de silence de {threshold:g} dB, la "
+		"péremption de {retention:d} jours et la pré-écoute « {preview} »"
 	)
 )
-def kept_settings(kinds: dict[str, object], granularity: str, threshold: float, preview: str) -> None:
-	settings_ = kinds["settings"]
-	assert isinstance(settings_, Settings)
-	assert (settings_.crossfades.granularity, settings_.silence_threshold, settings_.preview) == (
-		granularity,
-		threshold,
-		preview,
-	)
+def kept_settings(kinds: dict[str, object], granularity: str, threshold: float, retention: int, preview: str) -> None:
+	kept = kinds["settings"]
+	assert isinstance(kept, Settings)
+	found = (kept.crossfades.granularity, kept.silence_threshold, kept.retention, kept.preview)
+	assert found == (granularity, threshold, retention, preview)
 
 
 # ─── Intranet (https://github.com/dascritch/machincast/issues/538) ───
@@ -1753,6 +1774,32 @@ def second_factor_restarts() -> None:
 	assert preferences.intranet_changed(before, after)
 
 
+@when(parsers.parse("la fenêtre des paramètres du service s'ouvre avec les plugins {names}"))
+def open_with_plugins(opened: Opened, parent: QWidget, names: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/996"""
+	offered = (Offered("api", "API", "0.1.0", "", ()), Offered("web_space", "Espace web", "0.1.0", "", ()))
+	enabled = tuple(plugin.name for plugin in offered if plugin.label in names.split(", "))
+	all_ = Settings(Crossfades(), None, TEST_PREVIEW, plugins=enabled)
+	opened.window = PreferencesWindow(all_, "dummy", parent, offered=offered)
+
+
+@when(parsers.parse("je coche le plugin « {label} », puis j'ouvre la page « Intranet »"))
+def tick_plugin(opened: Opened, label: str) -> None:
+	window = the_window(opened)
+	assert window.plugins_page is not None
+	(entry,) = [entry for entry in window.plugins_page.entries if entry.plugin.label == label]
+	assert entry.box is not None
+	entry.box.setChecked(True)
+	window.ui.pages.setCurrentWidget(window.plugins_page)
+	window.ui.pages.setCurrentWidget(window.ui.intranet_page)
+
+
+@then(parsers.re(r"la page « Intranet » dit « (?P<text>.+) »$"))
+def intranet_reminder(opened: Opened, text: str) -> None:
+	label = the_window(opened).ui.intranet_plugins
+	assert (label.text(), label.isHidden()) == (text, False)
+
+
 @given(parsers.re(r"l'unité du serveur intranet (?P<state>installée|non installée)"))
 def intranet_unit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, state: str) -> None:
 	"""https://github.com/dascritch/machincast/issues/549"""
@@ -1789,23 +1836,14 @@ def open_on_language(opened: Opened, parent: QWidget, value: str) -> None:
 	opened.window = PreferencesWindow(all_, "dummy", parent)
 
 
-def _language_page(opened: Opened) -> LanguagePage:
-	return the_window(opened).language_page
-
-
-@then(parsers.re(r"la page « Langue » propose (?P<offered>.+), et montre « (?P<shown>[^»]+) »$"))
+@then(parsers.re(r"la langue des services se choisit parmi (?P<offered>.+), et montre « (?P<shown>[^»]+) »$"))
 def language_choices(opened: Opened, offered: str, shown: str) -> None:
-	field = _language_page(opened).language
-	texts = []
-	for index in range(field.count()):
-		texts.append(field.itemText(index))
-	assert texts == re.findall(r"« ([^»]+) »", offered)
-	assert field.currentText() == shown
+	shows_choices(the_window(opened).language_group.language, offered, shown)
 
 
 @when(parsers.parse("j'y choisis la langue des services « {text} »"))
 def choose_language(opened: Opened, text: str) -> None:
-	field = _language_page(opened).language
+	field = the_window(opened).language_group.language
 	index = field.findText(text)
 	assert index >= 0, text
 	field.setCurrentIndex(index)
@@ -1821,15 +1859,6 @@ def open_interface_on_language(opened: Opened, parent: QWidget, value: str) -> N
 def given_language(opened: Opened, value: str) -> None:
 	assert opened.provided_list is not None
 	assert opened.provided_list.language == value
-
-
-@then("elle n'a pas de page « Langue »")
-def without_language_page(opened: Opened) -> None:
-	ui = the_window(opened).ui
-	titles = []
-	for index in range(ui.pages.count()):
-		titles.append(ui.pages.tabText(index))
-	assert "Langue" not in titles
 
 
 @given("un fichier de configuration sans section [service]", target_fixture="written_configuration")

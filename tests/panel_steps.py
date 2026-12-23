@@ -5,11 +5,11 @@ Chargé comme greffon pytest par tests/conftest.py.
 """
 
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtWidgets import QCheckBox, QFormLayout, QGroupBox, QLabel
+from PySide6.QtWidgets import QCheckBox, QFormLayout, QGroupBox, QLabel, QWidget
 from pytest_bdd import parsers, then, when
 from pytestqt.qtbot import QtBot
 
-from machincast.interface import expandable, sections
+from machincast.interface import expandable, scrolling, sections
 from tests.interface_steps import NAME, Context, opened_card
 
 
@@ -76,4 +76,30 @@ def panel_fields(interface: Context, name: str, names: str) -> None:
 
 @then(parsers.re(r"l'encart « (?P<name>[^»]+) » a pour titre « (?P<text>[^»]+) »$"))
 def panel_title(interface: Context, name: str, text: str) -> None:
-	assert sections.heading(panel(interface, name)) == text
+	group = panel(interface, name)
+	assert group.title() + sections.heading_end(group) == text
+
+
+def after_line(content: QWidget) -> list[str]:
+	"""Les titres des encarts de ce contenu précédés d'un trait vertical, au milieu de ce qui sépare deux colonnes : une
+	même colonne de pixels, à toute la hauteur du titre."""
+	image = content.grab().toImage()
+	background = image.pixel(0, 0)
+
+	def lined(group: QGroupBox) -> bool:
+		corner = group.mapTo(content, QPoint(0, 0))
+		heights = range(corner.y(), corner.y() + sections.title_height(group))
+
+		def inked(column: int) -> bool:
+			return all(image.pixel(column, row) != background for row in heights)
+
+		return any(map(inked, range(max(corner.x() - scrolling.COLUMN_GAP, 0), corner.x())))
+
+	return [group.title() for group in content.findChildren(QGroupBox) if (not group.isHidden()) and (lined(group))]
+
+
+@then(parsers.re(r"les encarts de la fiche précédés d'un trait vertical sont (?P<names>«.+)"))
+def panels_after_line(interface: Context, names: str) -> None:
+	opened = opened_card(interface)
+	opened.resize(1400, 1000)
+	assert after_line(opened.scrolling.content) == NAME.findall(names)

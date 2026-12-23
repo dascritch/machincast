@@ -1,4 +1,4 @@
-"""L'onglet « Fiches vierges » des préférences de l'interface (https://github.com/dascritch/machincast/issues/667).
+"""L'onglet « Réglages par défaut » des préférences de l'interface (https://github.com/dascritch/machincast/issues/667).
 
 Les valeurs que prend une nouvelle fiche, section [blank_cards] de la configuration (machincast.blank_cards) :
 - un événement, « Artiste et titre » et « Fin de la liste » ;
@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 
 from machincast.blank_cards import BlankCards
 from machincast.i18n import _
+from machincast.interface import scrolling
 from machincast.interface.display import NUMBERS
 
 EVENT_HIDINGS = (
@@ -145,6 +146,7 @@ class BlankCardsPage(QWidget):
 		left.addStretch()
 		columns.addLayout(left)
 		columns.addWidget(bank)
+		scrolling.separate(columns)
 		arrangement.addLayout(columns)
 		arrangement.addStretch()
 

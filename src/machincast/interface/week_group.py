@@ -1,4 +1,4 @@
-"""La page « Grille » des paramètres du service : le premier jour de la semaine
+"""Le groupe « Grille » des paramètres du service, page « Préférences locales » : le premier jour de la semaine
 (https://github.com/dascritch/machincast/issues/762) et le début d'un jour du calendrier
 (https://github.com/dascritch/machincast/issues/787).
 
@@ -10,7 +10,7 @@ Les réglages first_day et day_start de la section [grid] de machincast.toml (ma
   émissions gardent leurs jours et leurs heures.
 """
 
-from PySide6.QtWidgets import QComboBox, QFormLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QComboBox, QFormLayout, QGroupBox, QLabel, QVBoxLayout, QWidget
 
 from machincast.i18n import _
 from machincast.shared import week
@@ -44,10 +44,10 @@ def hour_text(hour: int) -> str:
 	return f"{hour:02d}:00"
 
 
-class WeekPage(QWidget):
+class WeekGroup(QGroupBox):
 	def __init__(self, first_day: str, day_start: int = 0, parent: QWidget | None = None) -> None:
-		super().__init__(parent)
-		self.setObjectName("week_page")
+		super().__init__(_("Grid"), parent)
+		self.setObjectName("week_group")
 		self.first_day = QComboBox(self)
 		self.first_day.setObjectName("first_day")
 		for value, text in choices():
@@ -73,7 +73,6 @@ class WeekPage(QWidget):
 		layout.addWidget(explanation)
 		layout.addLayout(day_form)
 		layout.addWidget(day_explanation)
-		layout.addStretch()
 
 	def chosen(self) -> str:
 		"""La valeur de first_day choisie."""

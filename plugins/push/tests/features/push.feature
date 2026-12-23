@@ -697,8 +697,10 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 	Plan du scénario: Rien ne se règle avant d'avoir créé ou choisi une destination, ou une publication
 		Quand la fenêtre du plugin s'ouvre
 		Alors l'onglet « <onglet> » cache son formulaire, et dit « <phrase> »
+		Et un trait vertical y sépare la liste de la phrase
 		Quand je crée la <genre> « site »
 		Alors l'onglet « <onglet> » montre son formulaire
+		Et un trait vertical y sépare la liste du formulaire
 
 		Exemples:
 			| onglet       | genre       | phrase                                                                                       |

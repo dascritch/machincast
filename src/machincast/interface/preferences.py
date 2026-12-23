@@ -1,33 +1,43 @@
-"""Préférences de l'interface (https://github.com/dascritch/machincast/issues/145, spec § 8.11).
+"""Préférences de l'interface et paramètres du service (https://github.com/dascritch/machincast/issues/145,
+spec § 8.11).
 
-« Préférences… », dans le menu « Fichier », ouvre PreferencesWindow. Sa page « Crossfades », la première
-(https://github.com/dascritch/machincast/issues/234), règle les crossfades : leur granularité (à la seconde ou au
-dixième de seconde), leur durée maximale, leurs durées par défaut, celles d'un sonore sans crossfade paramétré que sa
-banque ne règle pas (machincast.shared.fades.crossfade), et la position des fondus par rapport aux silences
-détectés d'un sonore joué sans eux (crossfades.fade_in_position et fade_out_position, machincast.shared.fades). Une
-frise de démonstration (machincast.interface.timeline) montre où tombent les fondus, sur un sonore inventé, et suit les
-réglages. Elle règle aussi le seuil de silence (silences.threshold, https://github.com/dascritch/machincast/issues/146),
-que l'audit complet prend à son prochain passage, à côté des fondus qu'il place
-(https://github.com/dascritch/machincast/issues/324). Sa page « Audio » règle, par le bloc des cartes son
-(machincast.interface.sound_cards, https://github.com/dascritch/machincast/issues/339), le type de sortie (audio.output)
-et les cartes son de l'antenne (audio.device), que Machin player prend à son prochain démarrage, et de la pré-écoute
-(audio.preview, https://github.com/dascritch/machincast/issues/116) : chacune est grisée dans l'autre choix, et se teste
-; service de diffusion en marche, celle de l'antenne ne se choisit pas ; elle règle aussi le blanc dans un sonore
-(section [dead_air], https://github.com/dascritch/machincast/issues/122) : sa durée, son niveau, et le passage au
-secours, que Machin player prend à son prochain démarrage. La page « Base » règle la durée de péremption
-(database.retention, https://github.com/dascritch/machincast/issues/268), que Machin purge prend à son prochain passage,
-et que suit la fiche d'un élément supprimé. La page « Interface » règle l'onglet Antenne, et choisit l'icône de
-l'application (interface.icon, https://github.com/dascritch/machincast/issues/111) : une image lisible, ou celle de
-MachinCast ; la fenêtre principale la donne aussitôt à ses fenêtres et aux raccourcis déjà installés
-(machincast.shortcut.rewrite).
+Le menu « Fichier » ouvre deux fenêtres (https://github.com/dascritch/machincast/issues/389), toutes deux des
+PreferencesWindow, selon kind ; leurs pages, dans cet ordre, sont celles de
+https://github.com/dascritch/machincast/issues/996.
 
-- Les préférences s'enregistrent dans la section [crossfades] du fichier de configuration (ecrire), qui garde ses
-  commentaires et ses autres sections : tomlkit le réécrit tel qu'il l'a lu, sauf les clés réglées. Une durée par
-  défaut retirée en disparaît.
-- Les préférences de la session (crossfades, definir) valent pour les fiches ouvertes ensuite ; Machin player prend
-  les durées par défaut à son prochain démarrage.
-- Les champs de crossfade des fiches les suivent (regler) : un pas d'une seconde ou d'un dixième, et la durée
-  maximale, sauf pour une valeur déjà plus longue, qui reste telle quelle.
+Les paramètres du service, que Machin player prend à son prochain démarrage :
+
+- « Ajustements de sonores » : le seuil de silence (silences.threshold, https://github.com/dascritch/machincast/issues/146),
+  que l'audit complet prend à son prochain passage ; la durée maximale des crossfades et leurs durées par défaut, celles
+  d'un sonore sans crossfade paramétré que sa banque ne règle pas (machincast.shared.fades.crossfade) ; la position des
+  fondus par rapport aux silences détectés d'un sonore joué sans eux (crossfades.fade_in_position et fade_out_position),
+  qu'une frise de démonstration (machincast.interface.timeline) montre sur un sonore inventé ; le seuil de crête ;
+- « Audio » : par le bloc des cartes son (machincast.interface.sound_cards,
+  https://github.com/dascritch/machincast/issues/339), le type de sortie (audio.output) et la carte de l'antenne
+  (audio.device), qui ne se choisit pas service de diffusion en marche ; les entrées audio ; le blanc dans un sonore
+  (section [dead_air], https://github.com/dascritch/machincast/issues/122) ;
+- « Tâches » : l'heure de la tâche quotidienne, la durée de péremption (database.retention,
+  https://github.com/dascritch/machincast/issues/268), que Machin purge prend à son prochain passage et que suit la fiche
+  d'un élément supprimé, et les sauvegardes ;
+- « Intranet », « Préférences locales » (machincast.interface.language_group, machincast.interface.week_group) et
+  « Plugins » (machincast.interface.plugins_page).
+
+Les préférences de l'interface, qui valent aussitôt :
+
+- « Audio » : le voyant « Saturation », et la carte de la pré-écoute (audio.preview,
+  https://github.com/dascritch/machincast/issues/116), grisée si l'antenne l'a déjà ;
+- « Interface » : la précision des réglages de crossfade (à la seconde ou au dixième de seconde), le décompte du prochain
+  sonore, les tableaux des fiches, le document de l'installation, et l'icône de l'application (interface.icon,
+  https://github.com/dascritch/machincast/issues/111) : une image lisible, ou celle de MachinCast ; la fenêtre principale
+  la donne aussitôt à ses fenêtres et aux raccourcis déjà installés (machincast.shortcut.rewrite) ;
+- « Réglages par défaut » : les valeurs d'une nouvelle fiche (machincast.interface.blank_cards_page).
+
+Les deux enregistrent leurs réglages dans le fichier de configuration (write), qui garde ses commentaires et ses autres
+sections : tomlkit le réécrit tel qu'il l'a lu, sauf les clés réglées. Une durée par défaut retirée en disparaît.
+
+Les crossfades de la session (crossfades, define) valent pour les fiches ouvertes ensuite, dont les champs les suivent
+(set_) : un pas d'une seconde ou d'un dixième, et la durée maximale, sauf pour une valeur déjà plus longue, qui reste
+telle quelle.
 """
 
 import dataclasses
@@ -87,14 +97,14 @@ from machincast.interface.application import ICON, readable
 from machincast.interface.audio_inputs import AudioInputs
 from machincast.interface.blank_cards_page import BlankCardsPage
 from machincast.interface.display import NUMBERS
-from machincast.interface.language_page import LanguagePage
+from machincast.interface.language_group import LanguageGroup
 from machincast.interface.plugins_page import Offered, PluginsPage
 from machincast.interface.power_save_switch import PowerSaveSwitch
 from machincast.interface.sound_cards import SoundCards
 from machincast.interface.timeline import Plan, Timeline, demonstration_shape
 from machincast.interface.ui.preferences import Ui_PreferencesWindow
 from machincast.interface.waveform_cache import NO_CACHE, WaveformCache, default_directory
-from machincast.interface.week_page import WeekPage
+from machincast.interface.week_group import WeekGroup
 from machincast.protection import check_writing
 from machincast.service import ABSENT, ServiceState
 from machincast.shared import week
@@ -131,6 +141,14 @@ INTERFACE_AUDIO_EXPLANATION = _(
 DEFAULT_ICON = _("MachinCast icon")
 """Ce que montre la page « Interface » quand aucune image n'est choisie."""
 PREVIEW_SIZE = 48
+
+
+INTRANET_PLUGINS = {"api", "web_space"}
+"""Les plugins que l'intranet demande (https://github.com/dascritch/machincast/issues/996)."""
+INTRANET_REMINDER = _(
+	"The intranet does not work without the “API” plugin, for its accounts, and the “Web space” plugin, for its pages: "
+	"they are ticked on the Plugins page."
+)
 
 
 TIMERS_MISSING = _(
@@ -663,8 +681,8 @@ def inputs_changed(before: Settings, after: Settings) -> bool:
 
 
 class PreferencesWindow(QDialog):
-	"""La fenêtre des préférences de l'interface, ou celle des paramètres du service, selon kind : les mêmes pages,
-	chacune réduite à ce que règle sa fenêtre."""
+	"""La fenêtre des préférences de l'interface, ou celle des paramètres du service, selon kind : chacune a ses pages, et la
+	page « Audio » des deux n'y montre que ce que règle sa fenêtre."""
 
 	def __init__(
 		self,
@@ -766,19 +784,11 @@ class PreferencesWindow(QDialog):
 		self.blank_cards_page: BlankCardsPage | None = None
 		if kind == INTERFACE:
 			self.blank_cards_page = BlankCardsPage(all_.blank_cards)
-			ui.pages.addTab(self.blank_cards_page, _("Blank cards"))
-		# Le premier jour de la semaine (https://github.com/dascritch/machincast/issues/762) et le début d'un jour
-		# (https://github.com/dascritch/machincast/issues/787), dans les paramètres du service.
-		self.given_first_day = all_.first_day
-		self.given_day_start = all_.day_start
-		self.week_page: WeekPage | None = None
-		if kind == SERVICE:
-			self.week_page = WeekPage(all_.first_day, all_.day_start)
-			ui.pages.addTab(self.week_page, _("Grid"))
-		# La langue des services (https://github.com/dascritch/machincast/issues/855), dans leurs paramètres.
-		self.language_page = LanguagePage(all_.language)
-		if kind == SERVICE:
-			ui.pages.addTab(self.language_page, _("Language"))
+			ui.pages.addTab(self.blank_cards_page, _("Default settings"))
+		self.language_group = LanguageGroup(all_.language)
+		ui.local_layout.addWidget(self.language_group)
+		self.week_group = WeekGroup(all_.first_day, all_.day_start)
+		ui.local_layout.addWidget(self.week_group)
 		# Toutes les pages d'avant : celle des plugins, ensuite, défile d'elle-même.
 		self._scroll_pages()
 		# Les plugins, dans les paramètres du service seulement (https://github.com/dascritch/machincast/issues/587).
@@ -798,6 +808,8 @@ class PreferencesWindow(QDialog):
 			ui.audio_layout.insertWidget(ui.audio_layout.indexOf(ui.device_group) + 1, self.inputs)
 			self.inputs.changed.connect(self._exclude)
 		self._keep_only(kind, api_offered=api_offered)
+		self._remind_plugins()
+		ui.pages.currentChanged.connect(self._remind_plugins)
 		self.read_only_banner: QLabel | None = None
 		if read_only:
 			self._read_only()
@@ -953,34 +965,30 @@ class PreferencesWindow(QDialog):
 		self.ui.copy_result.setText(text)
 		self.ui.copy_result.setVisible(True)
 
-	def _keep_only(self, kind: Kind, *, api_offered: bool = True) -> None:
+	def _remind_plugins(self) -> None:
+		"""La page « Intranet » rappelle les plugins que l'intranet demande, et avertit s'il en manque un."""
+		mark = ""
+		if not INTRANET_PLUGINS.issubset(self._plugins()):
+			mark = "⚠️ "
+		self.ui.intranet_plugins.setText(mark + INTRANET_REMINDER)
+
+	def _keep_only(self, kind: Kind, *, api_offered: bool) -> None:
 		"""Les réglages de cette fenêtre seulement : les autres restent ceux du fichier, et settings() les rend tels
 		quels (https://github.com/dascritch/machincast/issues/389)."""
 		ui = self.ui
 		self.setWindowTitle(TITLES[kind])
-		if kind == SERVICE:
-			for page in (ui.page_interface, ui.database_page):
-				ui.pages.removeTab(ui.pages.indexOf(page))
-			ui.crossfades_form.setRowVisible(0, False)
-			ui.silence_group.setVisible(False)
-			ui.silence_explanation.setVisible(False)
-			self.cards.keep_rows(on_air=True, preview=False)
-			if not api_offered:
-				# Le plugin virtuel « api » (https://github.com/dascritch/machincast/issues/374) : les valeurs de la
-				# page restent celles du fichier.
-				ui.pages.removeTab(ui.pages.indexOf(ui.intranet_page))
-			return
-		for page in (ui.tasks_page, ui.backup_page, ui.intranet_page):
+		self.cards.keep_rows(on_air=kind == SERVICE, preview=kind == INTERFACE)
+		ui.clipping_group.setVisible(kind == INTERFACE)
+		ui.dead_air_group.setVisible(kind == SERVICE)
+		removed = [ui.page_interface]
+		if kind == INTERFACE:
+			ui.audio_explanation.setText(INTERFACE_AUDIO_EXPLANATION)
+			removed = [ui.page_crossfades, ui.tasks_page, ui.intranet_page, ui.local_page]
+		if not api_offered:
+			# Le plugin virtuel « api » (https://github.com/dascritch/machincast/issues/374).
+			removed.append(ui.intranet_page)
+		for page in removed:
 			ui.pages.removeTab(ui.pages.indexOf(page))
-		for row in (1, 2, 3):
-			ui.crossfades_form.setRowVisible(row, False)
-		ui.position_group.setVisible(False)
-		ui.peak_group.setVisible(False)
-		ui.explanation.setVisible(False)
-		ui.dead_air_group.setVisible(False)
-		ui.pages.setTabText(ui.pages.indexOf(ui.page_crossfades), _("Crossfades and silences"))
-		ui.audio_explanation.setText(INTERFACE_AUDIO_EXPLANATION)
-		self.cards.keep_rows(on_air=False, preview=True)
 
 	def _show_icon(self) -> None:
 		"""L'aperçu et le chemin de l'icône ; « Icône de MachinCast » ne sert que pour une autre icône."""
@@ -1125,10 +1133,10 @@ class PreferencesWindow(QDialog):
 			self._plugins(),
 			self._inputs(),
 			self._blank_cards(),
-			self._first_day(),
-			self._day_start(),
+			self.week_group.chosen(),
+			self.week_group.chosen_day_start(),
 			self._next_countdown(),
-			self.language_page.chosen(),
+			self.language_group.chosen(),
 		)
 
 	def _show_countdown(self, countdown: int | None) -> None:
@@ -1157,16 +1165,6 @@ class PreferencesWindow(QDialog):
 		if self.ui.next_countdown_always.isChecked():
 			return None
 		return int(self.ui.next_countdown.value())
-
-	def _first_day(self) -> str:
-		if self.week_page is None:
-			return self.given_first_day
-		return self.week_page.chosen()
-
-	def _day_start(self) -> int:
-		if self.week_page is None:
-			return self.given_day_start
-		return self.week_page.chosen_day_start()
 
 	def _blank_cards(self) -> BlankCards:
 		if self.blank_cards_page is None:
