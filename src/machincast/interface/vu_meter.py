@@ -25,7 +25,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QMouseEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QWidget
 
-from machincast.i18n import _
+from machincast.i18n import _, pgettext
 
 FLOOR = -60.0
 PEAK_HOLD = 2.0
@@ -36,8 +36,8 @@ TICKS = (0, -6, -12, -20, -30, -40, -50, -60)
 IMPORTANCE = (0, -60, -20, -6, -12, -40, -30, -50)
 """Les nombres de l'échelle, du plus important au moins important : 0 et le plancher sont toujours écrits, un
 autre seulement s'il ne chevauche pas un nombre plus important."""
-CHANNEL_NAMES = ("G", "D")
-"""Les noms des canaux d'un son stéréo, sous le VU-mètre vertical."""
+CHANNEL_NAMES = (pgettext("left channel", "L"), pgettext("right channel", "R"))
+"""Les noms des canaux d'un son stéréo, sous le VU-mètre vertical : « G » et « D » en français."""
 SCALE_SIZE = 7.0
 """Points de la police de l'échelle et des noms des canaux."""
 LINE = 3.0

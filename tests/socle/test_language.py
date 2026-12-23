@@ -123,7 +123,7 @@ def interface_texts(variables: str) -> Context:
 		"from datetime import timedelta\n"
 		"from PySide6.QtWidgets import QDoubleSpinBox\n"
 		"from machincast.i18n import whole\n"
-		"from machincast.interface import preferences, timeline\n"
+		"from machincast.interface import preferences, timeline, vu_meter\n"
 		"from machincast.interface.application import application\n"
 		"from machincast.interface.lists import PRIORITIES, TYPES\n"
 		"from machincast.shared.fades import LABELS\n"
@@ -137,6 +137,7 @@ def interface_texts(variables: str) -> Context:
 		"print(field.text())\n"
 		"print(timeline.instant(40.0))\n"
 		"print(f'{whole(44100)} Hz')\n"
+		"print(', '.join(vu_meter.CHANNEL_NAMES))\n"
 	)
 	environment = _session(variables) | {"QT_QPA_PLATFORM": "offscreen"}
 	process = subprocess.run(
@@ -179,6 +180,11 @@ def timeline_text(context: Context, text: str) -> None:
 @then(parsers.parse("44100 Hz s'écrivent « {text} » dans la pré-écoute"))
 def frequency_text(context: Context, text: str) -> None:
 	assert _line(context, 5) == text
+
+
+@then(parsers.parse("les canaux du VU-mètre se nomment « {names} »"))
+def channel_names(context: Context, names: str) -> None:
+	assert _line(context, 6) == names
 
 
 @when(

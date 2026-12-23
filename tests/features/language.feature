@@ -54,7 +54,7 @@ Fonctionnalité: Langue des messages
 
 	Plan du scénario: Les libellés et les nombres de l'interface suivent la langue de la session
 		https://github.com/dascritch/machincast/issues/768 : « fichier », « secours », « commence » et les nombres à la
-		française restaient tels quels dans l'interface en anglais.
+		française restaient tels quels dans l'interface en anglais, comme « G » et « D » sous le VU-mètre.
 		Quand je demande les libellés et les nombres de l'interface dans une session « <variables> »
 		Alors les types d'un sonore se nomment <types>
 		Et la priorité de secours se nomme « <secours> »
@@ -62,11 +62,12 @@ Fonctionnalité: Langue des messages
 		Et 10 secondes s'écrivent « <champ> » dans un champ de durée
 		Et 40 secondes s'écrivent « <frise> » sur une frise
 		Et 44100 Hz s'écrivent « <fréquence> » dans la pré-écoute
+		Et les canaux du VU-mètre se nomment « <canaux> »
 
 		Exemples:
-			| variables        | types                  | secours  | commence | champ | frise   | fréquence |
-			| LANG=en_US.UTF-8 | « file », « stream »    | fallback | starts   | 10.0  | 0:40.00 | 44,100 Hz |
-			| LANG=fr_FR.UTF-8 | « fichier », « stream » | secours  | commence | 10,0  | 0:40,00 | 44 100 Hz |
+			| variables        | types                  | secours  | commence | champ | frise   | fréquence | canaux |
+			| LANG=en_US.UTF-8 | « file », « stream »    | fallback | starts   | 10.0  | 0:40.00 | 44,100 Hz | L, R   |
+			| LANG=fr_FR.UTF-8 | « fichier », « stream » | secours  | commence | 10,0  | 0:40,00 | 44 100 Hz | G, D   |
 
 	Plan du scénario: L'aide et la documentation que MachinCast ouvre sont dans la langue de la session
 		https://github.com/dascritch/machincast/issues/769 : l'interface ouvrait toujours la documentation française.

@@ -7555,6 +7555,16 @@ msgid "unreadable date of the last commit in {drop}: {error}"
 msgstr "date du dernier commit illisible dans {drop} : {error}"
 
 #: machincast/interface/vu_meter.py
+msgctxt "left channel"
+msgid "L"
+msgstr "G"
+
+#: machincast/interface/vu_meter.py
+msgctxt "right channel"
+msgid "R"
+msgstr "D"
+
+#: machincast/interface/vu_meter.py
 msgid "Level of each channel, in decibels"
 msgstr "Niveau de chaque canal, en décibels"
 
