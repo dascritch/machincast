@@ -46,9 +46,10 @@ Machin player --simulation "2026-10-20 06:00" "2026-10-21 06:00" --seed 42 --nam
 | `--name NOM` | Nom des fichiers produits, sans extension ni `/`. Par défaut, `simulation-` suivi des dates de début et de fin, par exemple `simulation-2026-10-20T0600-2026-10-20T2200`. |
 | `--directory REPERTOIRE` | Répertoire où écrire les fichiers produits ([#37](https://github.com/dascritch/machincast/issues/37)). Par défaut, celui de `outputs.csv` de la configuration. L'écran de simulation de l'interface s'en sert pour son répertoire temporaire. |
 | `--temporary` | Fichiers produits temporaires : ils ne vont pas dans la [liste des fichiers créés par MachinCast](configuration.md#fichiers-créés-par-machincast) ([#652](https://github.com/dascritch/machincast/issues/652)). L'écran de simulation de l'interface s'en sert, avec `--directory`. Sans elle, les trois fichiers y sont inscrits, et un fichier du même nom qui n'y est pas n'est jamais remplacé : la simulation s'arrête avec le code 1. |
+| `--progress` | Compte sur la sortie standard la part simulée de la période, de 0 à 100, un nombre par ligne ([#996](https://github.com/dascritch/machincast/issues/996)). L'écran de simulation de l'interface en tire sa barre de progression. |
 
 - **Rien n'est écrit en base**, au sens strict : la simulation lit la base de production dans une transaction en lecture seule, où PostgreSQL refuse toute écriture. Elle part de l'état réel, c'est-à-dire la position dans chaque liste, le cycle de chaque banque aléatoire et le nombre de lectures de chaque sonore, puis tient ses propres passages en mémoire. Un sonore qui atteindrait son maximum de lectures pendant la simulation est noté expiré dans la simulation seulement.
-- **Aucun son n'est joué**, et la sortie audio n'est pas ouverte : une simulation peut tourner pendant la diffusion, sur le même poste. Elle ne dure que quelques secondes pour une journée.
+- **Aucun son n'est joué**, et la sortie audio n'est pas ouverte : une simulation peut tourner pendant la diffusion, sur le même poste. Elle dure d'autant plus que la période est longue et les sonores courts : quelques secondes au moins pour une journée.
 - **Durées** : ce sont celles de la base, mesurées par l'indexation. Un stream n'est pas contacté : la simulation suppose qu'il tient jusqu'à la fin de son événement.
 - **Mêmes règles que la diffusion** : priorités, coupures nettes, crossfades, fichiers disparus (incident `fichier introuvable`), blancs (alerte `blanc`).
 - **Résultat** : trois fichiers dans le dossier des sorties (celui de `outputs.csv`, ou celui de `--directory`), pour toute la période :
@@ -58,7 +59,7 @@ Machin player --simulation "2026-10-20 06:00" "2026-10-21 06:00" --seed 42 --nam
 
   Dans la playlist et la page HTML, l'artiste et le titre sont masqués comme sur la page publique (voir [Sorties de la diffusion](configuration.md#sorties-de-la-diffusion)) ; le CSV garde les vrais, et ajoute la colonne du texte que le public lirait ([#878](https://github.com/dascritch/machincast/issues/878)). L'emplacement de chaque fichier, donné partout, permet de vérifier ce qui sera joué. Un fichier du même nom n'est remplacé que s'il est dans la [liste des fichiers créés par MachinCast](configuration.md#fichiers-créés-par-machincast).
 - **Messages** : les alertes et incidents simulés s'affichent aussi au fil de l'eau sur la sortie d'erreur, datés et préfixés de `simulation :`. Le bilan, avec le nombre de passages, d'alertes et d'incidents et les chemins des fichiers, s'affiche à la fin.
-- **Codes de sortie** : 0 une fois la simulation finie, même avec des alertes ; 1 si la base est injoignable ou si les fichiers ne peuvent pas être écrits ; 2 pour une période ou un nom invalides, ou pour `--seed`, `--name`, `--directory` ou `--temporary` sans `--simulation`.
+- **Codes de sortie** : 0 une fois la simulation finie, même avec des alertes ; 1 si la base est injoignable ou si les fichiers ne peuvent pas être écrits ; 2 pour une période ou un nom invalides, ou pour `--seed`, `--name`, `--directory`, `--temporary` ou `--progress` sans `--simulation`.
 
 ## État de la diffusion pour l'interface
 

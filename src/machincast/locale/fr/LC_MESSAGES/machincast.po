@@ -6780,8 +6780,8 @@ msgid "Set the period, then click on “Simulate”."
 msgstr "Réglez la période, puis cliquez sur « Simuler »."
 
 #: machincast/interface/simulation.py
-msgid "Simulation running…"
-msgstr "Simulation en cours…"
+msgid "Computation in progress"
+msgstr "Calcul en cours"
 
 #: machincast/interface/simulation.py
 msgid "PLS playlist (*.pls)"
@@ -8235,10 +8235,19 @@ msgstr ""
 
 #: machincast/player/__main__.py
 msgid ""
-"--seed, --name, --directory and --temporary are only used with --simulation"
+"writes the simulated share of the period to the standard output, in "
+"percent, one line per change"
 msgstr ""
-"--seed, --name, --directory et --temporary ne s'emploient qu'avec "
+"écrit sur la sortie standard la part simulée de la période, en pour cent, "
+"une ligne à chaque changement"
+
+#: machincast/player/__main__.py
+msgid ""
+"--seed, --name, --directory, --temporary and --progress are only used with "
 "--simulation"
+msgstr ""
+"--seed, --name, --directory, --temporary et --progress ne s'emploient "
+"qu'avec --simulation"
 
 #: machincast/player/__main__.py
 msgid "invalid simulation period: the end must follow the start"

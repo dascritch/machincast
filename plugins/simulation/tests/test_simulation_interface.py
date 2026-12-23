@@ -14,7 +14,7 @@ from pathlib import Path
 import psycopg
 import pytest
 from PySide6.QtCore import QDate, QDateTime, QTime
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QLabel, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.interface_steps import NAME, Context, window
@@ -88,6 +88,11 @@ def who_failed(interface: Context) -> None:
 	simulator(interface, "--echoue")
 
 
+@given("un Machin player qui attend après le premier de ses trois sonores")
+def who_pauses(interface: Context, waiting_end: Path) -> None:
+	simulator(interface, "--pause", str(waiting_end))
+
+
 @given(parsers.parse("le sonore « {title} » est à l'état « {state} » en base"))
 @when(parsers.parse("le sonore « {title} » est à l'état « {state} » en base"))
 def sound_state(empty_database: Connection, title: str, state: str) -> None:
@@ -136,6 +141,16 @@ def launch_without_wait(interface: Context, qtbot: QtBot, tracking: dict[str, ob
 	tracking["pid"] = process.processId()
 
 
+@when("Machin player reprend, et finit la simulation")
+def resumes(interface: Context, qtbot: QtBot, tracking: dict[str, object], waiting_end: Path) -> None:
+	opened = screen(interface)
+	percents: list[int] = []
+	opened.computation.bar.valueChanged.connect(percents.append)
+	waiting_end.touch()
+	qtbot.waitUntil(lambda: not opened.ongoing(), timeout=MAXIMAL_DURATION)
+	tracking["pourcentages"] = percents
+
+
 @when(parsers.parse("j'exporte la simulation sous « {name} », avec le filtre « {filter_} »"))
 def export(interface: Context, tracking: dict[str, object], name: str, filter_: str) -> None:
 	exports(interface).mkdir(exist_ok=True)
@@ -165,6 +180,43 @@ def abandon(interface: Context) -> None:
 def adjusted(interface: Context, start: str, end: str) -> None:
 	opened = screen(interface)
 	assert (shows(opened.start.dateTime()), shows(opened.end.dateTime())) == (start, end)
+
+
+@then("le tableau de la simulation n'est pas grisé, et n'a pas d'encadré")
+def usable_table(interface: Context) -> None:
+	opened = screen(interface)
+	assert (opened.table.isEnabled(), opened.computation.isHidden()) == (True, True)
+
+
+@then(parsers.parse("le tableau de la simulation est grisé, sous un encadré « {text} », en son milieu"))
+def covered_table(interface: Context, qtbot: QtBot, text: str) -> None:
+	opened = screen(interface)
+	window(interface).show()
+	qtbot.waitUntil(opened.computation.isVisible)
+	label = opened.computation.findChild(QLabel)
+	assert isinstance(label, QLabel)
+	assert (opened.table.isEnabled(), opened.computation.isEnabled(), label.text()) == (False, True, text)
+	centre = opened.table.geometry().center()
+	assert (opened.computation.geometry().center() - centre).manhattanLength() <= 2
+	above = opened.childAt(centre)
+	assert (above is opened.computation) or (opened.computation.isAncestorOf(above)), above
+
+
+@then(parsers.parse("la barre de progression de l'encadré arrive à {percent:d} %"))
+def progress(interface: Context, qtbot: QtBot, percent: int) -> None:
+	bar = screen(interface).computation.bar
+	qtbot.waitUntil(lambda: bar.value() == percent, timeout=MAXIMAL_DURATION)
+	assert (bar.minimum(), bar.maximum()) == (0, 100)
+
+
+@then(parsers.parse("la barre de progression de l'encadré est arrivée à {percent:d} %"))
+def progressed(tracking: dict[str, object], percent: int) -> None:
+	assert tracking["pourcentages"] == [66, percent]
+
+
+@then("le compte de la simulation est vide")
+def empty_count(interface: Context) -> None:
+	assert screen(interface).count.text() == ""
 
 
 @then(parsers.parse("le compte de la simulation est « {text} »"))

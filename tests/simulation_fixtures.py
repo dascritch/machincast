@@ -5,14 +5,16 @@ Machin player simule sur la base de production de sa configuration ; celle des t
 inexistante (tests/configuration-test.toml). Ce programme analyse les mêmes arguments que Machin player, et exécute
 la même simulation, mais sur la base de test : jamais sur une base de production. Avec --sans-base en premier
 argument, la socket de PostgreSQL est inexistante : la base est injoignable. Avec --attend FICHIER, le programme
-attend que le fichier existe avant de simuler : la simulation est en cours tant qu'il n'existe pas. Avec --echoue, il
-signale deux erreurs après avoir simulé et écrit ses sorties, puis s'arrête avec le code 1.
+attend que le fichier existe avant de simuler : la simulation est en cours tant qu'il n'existe pas ; avec --pause
+FICHIER, il l'attend une fois sa première progression écrite. Avec --echoue, il signale deux erreurs après avoir simulé et
+écrit ses sorties, puis s'arrête avec le code 1.
 """
 
 import argparse
 import dataclasses
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
 from machincast.cli import launch
@@ -21,8 +23,25 @@ from machincast.player import __main__ as playback
 
 WITHOUT_DATABASE = "--sans-base"
 WAITING = "--attend"
+PAUSE = "--pause"
 FAILED = "--echoue"
 NO_SOCKET = Path("/nonexistent/machincast-aucune-socket")
+
+
+def wait(end: Path) -> None:
+	while not end.exists():
+		time.sleep(0.05)
+
+
+def pause(end: Path) -> None:
+	"""Machin player attend ce fichier après chaque progression écrite."""
+	write = playback.Progress.__call__
+
+	def write_then_wait(progress: playback.Progress, instant: datetime) -> None:
+		write(progress, instant)
+		wait(end)
+
+	playback.Progress.__call__ = write_then_wait  # type: ignore[method-assign]
 
 
 def main(arguments: list[str]) -> int:
@@ -30,10 +49,11 @@ def main(arguments: list[str]) -> int:
 	if without_database:
 		arguments = arguments[1:]
 	if WAITING in arguments[:1]:
-		end = Path(arguments[1])
+		wait(Path(arguments[1]))
 		arguments = arguments[2:]
-		while not end.exists():
-			time.sleep(0.05)
+	if PAUSE in arguments[:1]:
+		pause(Path(arguments[1]))
+		arguments = arguments[2:]
 	failed = FAILED in arguments[:1]
 	if failed:
 		arguments = arguments[1:]

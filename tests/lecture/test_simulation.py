@@ -342,6 +342,22 @@ def launch(context: Context, tmp_path: Path, arguments: str, without_database: s
 	)
 
 
+@when(parsers.parse("je lance Machin_player sur la base de test avec « {arguments} »"))
+def launch_on_test_database(context: Context, arguments: str) -> None:
+	"""Dans un autre processus, comme l'interface."""
+	context.process = subprocess.run(
+		[
+			*(sys.executable, "-m", "tests.simulation_fixtures"),
+			*("--config", str(CONFIGURATION_TEST), "--directory", str(context.directory)),
+			*shlex.split(arguments),
+		],
+		capture_output=True,
+		text=True,
+		timeout=60,
+	)
+	assert context.process.returncode == 0, context.process.stderr
+
+
 # ─── Alors ─────────────────────────────────────────────────
 
 
@@ -551,6 +567,20 @@ def stop(context: Context, code: int, pattern: str) -> None:
 	assert context.process is not None
 	assert context.process.returncode == code, context.process.stderr
 	assert pattern in context.process.stderr, context.process.stderr
+
+
+@then("sa sortie standard compte de 0 à 100, un nombre par ligne, avant son bilan")
+def counted(context: Context) -> None:
+	assert context.process is not None
+	lines = context.process.stdout.splitlines()
+	assert lines[:101] == [str(percent) for percent in range(101)]
+	assert "300 passages" in lines[101]
+
+
+@then("sa sortie standard n'a que son bilan")
+def only_report(context: Context) -> None:
+	assert context.process is not None
+	assert "5 passages" in context.process.stdout.splitlines()[0]
 
 
 @then(parsers.parse("le journal du binaire a signalé « {text} »"))

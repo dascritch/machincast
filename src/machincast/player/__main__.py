@@ -9,7 +9,8 @@ des sorties de la configuration, comme le fait l'écran de simulation de l'inter
 
 import argparse
 import logging
-from collections.abc import Sequence
+import sys
+from collections.abc import Callable, Sequence
 from datetime import datetime
 from pathlib import Path
 
@@ -27,7 +28,7 @@ from machincast.player.analysis import Analyser, analysis_command
 from machincast.player.broadcast import Broadcast, air, install_stop
 from machincast.player.engine import AudioEngine
 from machincast.player.outputs import Outputs
-from machincast.player.simulation import default_name, simulate
+from machincast.player.simulation import default_name, simulate, unfollowed
 from machincast.player.state import BusyStateSocket, StateSocket
 from machincast.randomness import create_randomness
 from machincast.runs import Recording
@@ -101,19 +102,37 @@ def own_options(analyser: argparse.ArgumentParser) -> None:
 			" the interface"
 		),
 	)
+	simulation.add_argument(
+		"--progress",
+		action="store_true",
+		help=_("writes the simulated share of the period to the standard output, in percent, one line per change"),
+	)
+
+
+class Progress:
+	"""Compte sur la sortie standard la part simulée de la période, en pour cent, une ligne à chaque changement : l'onglet
+	Simulation de l'interface en tire sa barre de progression (https://github.com/dascritch/machincast/issues/996)."""
+
+	def __init__(self, start: datetime, end: datetime) -> None:
+		self.start = start
+		self.period = end - start
+		self.percent = -1
+
+	def __call__(self, instant: datetime) -> None:
+		percent = 100 * (instant - self.start) // self.period
+		if percent > self.percent:
+			self.percent = percent
+			sys.stdout.write(f"{percent}\n")
+			sys.stdout.flush()
 
 
 def run(configuration: Configuration, options: argparse.Namespace) -> int:
 	audio.identify(audio.ON_AIR, EXECUTABLE)
 	if options.simulation is not None:
 		return run_simulation(configuration, options)
-	if (
-		(options.seed is not None)
-		or (options.name is not None)
-		or (options.directory is not None)
-		or (options.temporary)
-	):
-		log.error(_("--seed, --name, --directory and --temporary are only used with --simulation"))
+	given = (options.seed, options.name, options.directory, options.temporary, options.progress)
+	if given != (None, None, None, False, False):
+		log.error(_("--seed, --name, --directory, --temporary and --progress are only used with --simulation"))
 		return INVALID_CONFIGURATION_CODE
 	return run_broadcast(configuration)
 
@@ -131,6 +150,9 @@ def run_simulation(configuration: Configuration, options: argparse.Namespace) ->
 	directory = configuration.outputs.csv.parent
 	if options.directory is not None:
 		directory = options.directory
+	progress: Callable[[datetime], None] = unfollowed
+	if options.progress:
+		progress = Progress(start, end)
 	try:
 		with open_connection(database.socket, database.production, Role.PLAYBACK) as connection:
 			result = simulate(
@@ -142,6 +164,7 @@ def run_simulation(configuration: Configuration, options: argparse.Namespace) ->
 				options.name,
 				configuration.metadata,
 				configuration.crossfades,
+				progress,
 			)
 	except psycopg.OperationalError as error:
 		log.error(

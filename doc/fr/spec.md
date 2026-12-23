@@ -922,10 +922,11 @@ Sur option de lancement, le binaire simule la diffusion entre deux dates et heur
 
 Mise en œuvre ([#21](https://github.com/dascritch/machincast/issues/21), `machincast.player.simulation`, choix notés sur le [ticket](https://github.com/dascritch/machincast/issues/21#issuecomment-6199262518)) :
 
-- **Commande** : `Machin_player --simulation DEBUT FIN [--seed N] [--name NOM] [--directory REPERTOIRE] [--temporary]`.
+- **Commande** : `Machin_player --simulation DEBUT FIN [--seed N] [--name NOM] [--directory REPERTOIRE] [--temporary] [--progress]`.
 	Les dates sont en ISO 8601, en heure du poste, et la fin suit le début.
-	Code de sortie 2 sinon, et pour `--seed`, `--name`, `--directory` ou `--temporary` sans `--simulation`.
+	Code de sortie 2 sinon, et pour `--seed`, `--name`, `--directory`, `--temporary` ou `--progress` sans `--simulation`.
 	`--temporary`, que passe l'onglet Simulation de l'interface, laisse ses sorties hors de la liste des fichiers créés ([§ 10](#10-installation-et-déploiement), [#652](https://github.com/dascritch/machincast/issues/652)) : des fichiers d'exécution, dans le répertoire temporaire de l'onglet.
+	`--progress`, qu'il passe aussi, compte sur la sortie standard la part simulée de la période, en pour cent, une ligne à chaque changement ([#996](https://github.com/dascritch/machincast/issues/996), `player.__main__.Progress`).
 - **Aucune écriture en base**, au sens du cahier des charges (« pas une seule entrée ») : la simulation ouvre une seule transaction `REPEATABLE READ, READ ONLY` (`read_only`), annulée à la fin.
 	PostgreSQL y refuse toute écriture, et l'état de départ est celui de son ouverture.
 - **État en mémoire** : la logique de lecture lit et écrit l'historique par un `Historique` (`machincast.player.history`), la base en diffusion (`IN_DATABASE`) ou la mémoire en simulation (`SimulatedHistory`).
@@ -1800,6 +1801,7 @@ Mise en œuvre ([#37](https://github.com/dascritch/machincast/issues/37), `machi
 	Pas de graine : chaque simulation tire au hasard (décision du ticket).
 - **Lancement** : « Simuler » lance `Machin_player --simulation DEBUT FIN --directory R --name simulation` (`simulation_command`), par le Python de l'interface et avec sa configuration, dans un processus enfant (`QProcess`), sans attendre : l'interface reste utilisable, et la simulation garde le rôle de la lecture, sans rien écrire en base ([§ 5.5](#55-mode-simulation)).
 	`R` est un répertoire temporaire, propre à l'onglet, jamais celui des sorties de la configuration ; il est effacé à la fermeture de l'onglet ou de la fenêtre, qui arrête une simulation en cours.
+- **Pendant la simulation** ([#996](https://github.com/dascritch/machincast/issues/996)) : la table est grisée, sous un encadré « Calcul en cours » en son milieu, dont la barre de progression suit ce que compte `--progress` (`Computation`).
 - **Résultat** : à la fin du processus, la table montre les passages de son CSV : Début, Fin, Artiste, Titre (toujours les vrais, même masqués au public : une information interne, [#878](https://github.com/dascritch/machincast/issues/878)), Emplacement, Événement, Séquence, Banque, puis Nom public diffusé ([#858](https://github.com/dascritch/machincast/issues/858)) : ce que les auditeurs liront, lu dans la colonne `public_text` du CSV.
 	La cellule de l'événement prend le trait de la couleur que lui donne un plugin, comme dans les tableaux d'airplay (`grid.event_colour`).
 	Le bilan compte les passages et les alertes ou incidents ; la liste sous la table donne ces derniers, lus sur la sortie d'erreur du binaire (les lignes `simulation : …`).
