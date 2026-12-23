@@ -10719,6 +10719,14 @@ msgid "Do not &repeat: the bank never plays twice in a row"
 msgstr "Ne pas &répéter : la banque ne passe jamais deux fois de suite"
 
 #: machincast/interface/ui/bank_card.ui
+msgid ""
+"Optional: a sound of the bank outside it is flagged here, and the next "
+"indexing removes it from the bank. Its file is not touched."
+msgstr ""
+"Facultative : un sonore de la banque qui en sort est signalé ici, et la "
+"prochaine indexation l'en retire. Son fichier n'est pas touché."
+
+#: machincast/interface/ui/bank_card.ui
 #: machincast/interface/ui/sound_card.ui
 msgid "Transition"
 msgstr "Enchainement"
@@ -10772,14 +10780,6 @@ msgstr ""
 "Si les sonores de cette banque gardent leur crossfade de fin là où ils sont "
 "en crête : le forcer, l'interdire, ou suivre le seuil de crête du sonore et "
 "des réglages du service"
-
-#: machincast/interface/ui/bank_card.ui
-msgid ""
-"Optional: a sound of the bank outside it is flagged here, and the next "
-"indexing removes it from the bank. Its file is not touched."
-msgstr ""
-"Facultative : un sonore de la banque qui en sort est signalé ici, et la "
-"prochaine indexation l'en retire. Son fichier n'est pas touché."
 
 #: machincast/interface/ui/bank_card.ui
 msgid "Indexed directories"

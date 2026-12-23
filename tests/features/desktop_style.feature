@@ -46,21 +46,27 @@ Fonctionnalité: Le style du bureau KDE (https://github.com/dascritch/machincast
 		Quand la souris survole la cellule 2 de la ligne 1
 		Alors les cellules survolées sont toutes celles de la ligne 1
 
-	Plan du scénario: Le titre d'une zone dépliable reste à gauche, de la même taille, dépliée ou repliée
-		Breeze centre les titres des encarts, et grossit ceux des encarts sans cadre, comme une zone repliée.
+	Plan du scénario: Une zone dépliable n'a pas de cadre : son titre, à gauche, puis un trait jusqu'au bord
+		Comme les sections des applications de KDE. Breeze centrerait les titres des encarts, et grossirait ceux des
+		encarts sans cadre.
 
-		Étant donné un style qui centre les titres des encarts, comme celui de KDE
+		Étant donné <style>
 		Et une zone dépliable « Métadonnées », <état>
 		Alors son titre se dessine à gauche, dans la police des autres textes
+		Et un trait va de son titre à son bord droit
+		Et elle n'a pas de cadre
 
 		Exemples:
-			| état    |
-			| dépliée |
-			| repliée |
+			| style                                                               | état    |
+			| un style qui centre les titres des encarts, comme celui de KDE      | dépliée |
+			| un style qui centre les titres des encarts, comme celui de KDE      | repliée |
+			| le style des autres bureaux                                         | dépliée |
+			| le style des autres bureaux                                         | repliée |
 
-	Scénario: Un style qui met les titres à gauche garde les siens
-		Étant donné une zone dépliable « Métadonnées », dépliée
-		Alors son titre est celui que dessine le style
+	Scénario: Une zone dépliable qui a le focus se voit, pour qui navigue au clavier
+		Étant donné une zone dépliable « Métadonnées », repliée
+		Quand la touche Tab donne le focus à la zone dépliable
+		Alors son titre montre le focus
 
 	Plan du scénario: L'onglet ouvert n'est souligné que pour qui navigue au clavier
 		Breeze souligne le titre de l'onglet qui a le focus, et la barre d'onglets le reçoit dès l'ouverture d'une fenêtre.

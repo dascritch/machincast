@@ -78,6 +78,50 @@ class Ui_BankCard(object):
 
         self.form.setWidget(4, QFormLayout.ItemRole.FieldRole, self.no_repeat)
 
+        self.has_min_duration = QCheckBox(BankCard)
+        self.has_min_duration.setObjectName(u"has_min_duration")
+
+        self.form.setWidget(5, QFormLayout.ItemRole.LabelRole, self.has_min_duration)
+
+        self.min_duration_layout = QHBoxLayout()
+        self.min_duration_layout.setObjectName(u"min_duration_layout")
+        self.min_duration = QTimeEdit(BankCard)
+        self.min_duration.setObjectName(u"min_duration")
+        self.min_duration.setEnabled(False)
+        self.min_duration.setDisplayFormat(u"H:mm:ss")
+
+        self.min_duration_layout.addWidget(self.min_duration)
+
+        self.min_duration_space = QSpacerItem(0, 0, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+
+        self.min_duration_layout.addItem(self.min_duration_space)
+
+        self.min_duration_layout.setStretch(1, 1)
+
+        self.form.setLayout(5, QFormLayout.ItemRole.FieldRole, self.min_duration_layout)
+
+        self.has_max_duration = QCheckBox(BankCard)
+        self.has_max_duration.setObjectName(u"has_max_duration")
+
+        self.form.setWidget(6, QFormLayout.ItemRole.LabelRole, self.has_max_duration)
+
+        self.max_duration_layout = QHBoxLayout()
+        self.max_duration_layout.setObjectName(u"max_duration_layout")
+        self.max_duration = QTimeEdit(BankCard)
+        self.max_duration.setObjectName(u"max_duration")
+        self.max_duration.setEnabled(False)
+        self.max_duration.setDisplayFormat(u"H:mm:ss")
+
+        self.max_duration_layout.addWidget(self.max_duration)
+
+        self.max_duration_space = QSpacerItem(0, 0, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+
+        self.max_duration_layout.addItem(self.max_duration_space)
+
+        self.max_duration_layout.setStretch(1, 1)
+
+        self.form.setLayout(6, QFormLayout.ItemRole.FieldRole, self.max_duration_layout)
+
         self.transition_group = QGroupBox(BankCard)
         self.transition_group.setObjectName(u"transition_group")
         self.transition_form = QFormLayout(self.transition_group)
@@ -167,51 +211,7 @@ class Ui_BankCard(object):
         self.transition_form.setWidget(4, QFormLayout.ItemRole.FieldRole, self.fade_out_rule)
 
 
-        self.form.setWidget(5, QFormLayout.ItemRole.SpanningRole, self.transition_group)
-
-        self.has_min_duration = QCheckBox(BankCard)
-        self.has_min_duration.setObjectName(u"has_min_duration")
-
-        self.form.setWidget(6, QFormLayout.ItemRole.LabelRole, self.has_min_duration)
-
-        self.min_duration_layout = QHBoxLayout()
-        self.min_duration_layout.setObjectName(u"min_duration_layout")
-        self.min_duration = QTimeEdit(BankCard)
-        self.min_duration.setObjectName(u"min_duration")
-        self.min_duration.setEnabled(False)
-        self.min_duration.setDisplayFormat(u"H:mm:ss")
-
-        self.min_duration_layout.addWidget(self.min_duration)
-
-        self.min_duration_space = QSpacerItem(0, 0, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
-
-        self.min_duration_layout.addItem(self.min_duration_space)
-
-        self.min_duration_layout.setStretch(1, 1)
-
-        self.form.setLayout(6, QFormLayout.ItemRole.FieldRole, self.min_duration_layout)
-
-        self.has_max_duration = QCheckBox(BankCard)
-        self.has_max_duration.setObjectName(u"has_max_duration")
-
-        self.form.setWidget(7, QFormLayout.ItemRole.LabelRole, self.has_max_duration)
-
-        self.max_duration_layout = QHBoxLayout()
-        self.max_duration_layout.setObjectName(u"max_duration_layout")
-        self.max_duration = QTimeEdit(BankCard)
-        self.max_duration.setObjectName(u"max_duration")
-        self.max_duration.setEnabled(False)
-        self.max_duration.setDisplayFormat(u"H:mm:ss")
-
-        self.max_duration_layout.addWidget(self.max_duration)
-
-        self.max_duration_space = QSpacerItem(0, 0, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
-
-        self.max_duration_layout.addItem(self.max_duration_space)
-
-        self.max_duration_layout.setStretch(1, 1)
-
-        self.form.setLayout(7, QFormLayout.ItemRole.FieldRole, self.max_duration_layout)
+        self.form.setWidget(7, QFormLayout.ItemRole.SpanningRole, self.transition_group)
 
 
         self.arrangement.addLayout(self.form)
@@ -368,6 +368,14 @@ class Ui_BankCard(object):
         self.mode_caption.setText(QCoreApplication.translate("BankCard", u"&Mode", None))
         self.hiding_caption.setText(QCoreApplication.translate("BankCard", u"&Artist and title", None))
         self.no_repeat.setText(QCoreApplication.translate("BankCard", u"Do not &repeat: the bank never plays twice in a row", None))
+        self.has_min_duration.setText(QCoreApplication.translate("BankCard", u"Minimum duration of the sounds", None))
+#if QT_CONFIG(tooltip)
+        self.has_min_duration.setToolTip(QCoreApplication.translate("BankCard", u"Optional: a sound of the bank outside it is flagged here, and the next indexing removes it from the bank. Its file is not touched.", None))
+#endif // QT_CONFIG(tooltip)
+        self.has_max_duration.setText(QCoreApplication.translate("BankCard", u"Maximum duration of the sounds", None))
+#if QT_CONFIG(tooltip)
+        self.has_max_duration.setToolTip(QCoreApplication.translate("BankCard", u"Optional: a sound of the bank outside it is flagged here, and the next indexing removes it from the bank. Its file is not touched.", None))
+#endif // QT_CONFIG(tooltip)
         self.transition_group.setTitle(QCoreApplication.translate("BankCard", u"Transition", None))
         self.detection_silences.setText(QCoreApplication.translate("BankCard", u"&Silence detection: the sounds are played without their detected silences", None))
 #if QT_CONFIG(tooltip)
@@ -388,14 +396,6 @@ class Ui_BankCard(object):
         self.fade_out_rule_caption.setText(QCoreApplication.translate("BankCard", u"Fade-out near a peak", None))
 #if QT_CONFIG(tooltip)
         self.fade_out_rule.setToolTip(QCoreApplication.translate("BankCard", u"Whether the sounds of this bank keep their end crossfade where they peak: force it, forbid it, or follow the sound's and the service's peak limit", None))
-#endif // QT_CONFIG(tooltip)
-        self.has_min_duration.setText(QCoreApplication.translate("BankCard", u"Minimum duration of the sounds", None))
-#if QT_CONFIG(tooltip)
-        self.has_min_duration.setToolTip(QCoreApplication.translate("BankCard", u"Optional: a sound of the bank outside it is flagged here, and the next indexing removes it from the bank. Its file is not touched.", None))
-#endif // QT_CONFIG(tooltip)
-        self.has_max_duration.setText(QCoreApplication.translate("BankCard", u"Maximum duration of the sounds", None))
-#if QT_CONFIG(tooltip)
-        self.has_max_duration.setToolTip(QCoreApplication.translate("BankCard", u"Optional: a sound of the bank outside it is flagged here, and the next indexing removes it from the bank. Its file is not touched.", None))
 #endif // QT_CONFIG(tooltip)
         self.directory_group.setTitle(QCoreApplication.translate("BankCard", u"Indexed directories", None))
         self.directory_explanation.setText(QCoreApplication.translate("BankCard", u"Machin indexer attaches to the bank the sound files of these directories and of their subdirectories.", None))

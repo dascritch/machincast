@@ -47,6 +47,11 @@ class Ui_SoundCard(object):
         self.left_column.setObjectName(u"left_column")
         self.sound_group = QGroupBox(self.body)
         self.sound_group.setObjectName(u"sound_group")
+        sizePolicy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        sizePolicy.setHorizontalStretch(0)
+        sizePolicy.setVerticalStretch(0)
+        sizePolicy.setHeightForWidth(self.sound_group.sizePolicy().hasHeightForWidth())
+        self.sound_group.setSizePolicy(sizePolicy)
         self.sound_form = QFormLayout(self.sound_group)
         self.sound_form.setObjectName(u"sound_form")
         self.type_caption = QLabel(self.sound_group)
@@ -354,6 +359,8 @@ class Ui_SoundCard(object):
         self.right_column.setObjectName(u"right_column")
         self.broadcast_group = QGroupBox(self.body)
         self.broadcast_group.setObjectName(u"broadcast_group")
+        sizePolicy.setHeightForWidth(self.broadcast_group.sizePolicy().hasHeightForWidth())
+        self.broadcast_group.setSizePolicy(sizePolicy)
         self.broadcast_form = QFormLayout(self.broadcast_group)
         self.broadcast_form.setObjectName(u"broadcast_form")
         self.hiding_caption = QLabel(self.broadcast_group)
@@ -574,8 +581,6 @@ class Ui_SoundCard(object):
 
         self.columns.addLayout(self.right_column)
 
-        self.columns.setStretch(0, 1)
-        self.columns.setStretch(1, 1)
 
         self.body_layout.addLayout(self.columns)
 

@@ -407,8 +407,9 @@ class SoundCard(Card):
 		self.load()
 
 	def _scroll(self) -> QBoxLayout:
-		"""Seuls ses encarts défilent, sous sa frise, qui reste en place. Dans une fenêtre étroite, leurs deux colonnes passent
-		l'une sous l'autre ; la place libre va aux derniers passages, ou, repliés, reste sous eux (body_layout)."""
+		"""Seuls ses encarts défilent, sous sa frise, qui reste en place. Leurs deux colonnes ont chacune la moitié de la
+		largeur, ou celle que demandent leurs champs ; dans une fenêtre trop étroite, elles passent l'une sous l'autre. La
+		place libre va aux derniers passages, ou, repliés, reste sous eux (body_layout)."""
 		self.scrolling = scrolling.Scrolling(self.ui.body)
 		arrangement = self.ui.arrangement
 		arrangement.insertLayout(arrangement.count() - 1, self.section_area)

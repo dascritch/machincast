@@ -8,16 +8,16 @@ retenir, facultative, apprend chaque dépliage ou repliage fait à la main, pour
 vues du compte (machincast.interface.columns), et retenus les y relit. summarize donne à un encart ce que son titre dit de
 lui quand il est replié (https://github.com/dascritch/machincast/issues/728).
 
-Le titre reste à gauche, dans la police des autres textes, déplié comme replié : Breeze, le style de KDE, centre les titres
-des encarts, et grossit ceux des encarts sans cadre, donc repliés, sans réglage pour s'en passer. Sous un tel style, il se
-dessine ici (https://github.com/dascritch/machincast/issues/728).
+Un encart dépliable n'a pas de cadre : son titre, à gauche, dans la police des autres textes, puis un trait jusqu'au bord,
+comme les sections des applications de KDE, déplié comme replié. Breeze, le style de KDE, centrerait ce titre et le
+grossirait, sans réglage pour s'en passer : il se dessine donc ici (https://github.com/dascritch/machincast/issues/728).
 """
 
 from typing import Protocol, cast
 
 from PySide6.QtCore import QEvent, QObject, QRect, Qt
 from PySide6.QtGui import QKeyEvent, QMouseEvent, QPainter
-from PySide6.QtWidgets import QGroupBox, QStyle, QStyleOptionFrame, QStyleOptionGroupBox, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QGroupBox, QStyle, QStyleOptionFrame, QStyleOptionGroupBox, QVBoxLayout, QWidget
 
 from machincast.i18n import _
 from machincast.interface import columns
@@ -33,8 +33,10 @@ TITLE_MARGIN = 6
 """Pixels sous le texte du titre où un clic compte encore pour le titre."""
 KEYS = (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter)
 """Les touches qui déplient ou replient l'encart qui a le focus."""
-TITLE_LEFT = 8
-"""Pixels entre le bord de l'encart et son titre, sous un style qui le centrerait."""
+TITLE_LEFT = 2
+"""Pixels entre le bord de l'encart et son titre."""
+LINE_GAP = 6
+"""Pixels entre le titre et son trait."""
 FREE_HEIGHT = 16777215
 """La hauteur maximale d'un widget de Qt (QWIDGETSIZE_MAX) : celle d'un encart déplié."""
 
@@ -86,6 +88,8 @@ def make_expandable(group: QGroupBox, *, expanded: bool = False, retain: Retain 
 	external.setContentsMargins(0, 0, 0, 0)
 	external.addWidget(content)
 	group.setProperty(TITLE, group.title())
+	# Sans cadre, le contenu n'en a pas les marges.
+	group.setFlat(True)
 	group.setFocusPolicy(Qt.FocusPolicy.TabFocus)
 	group.setToolTip(_("Click on the title to expand or collapse"))
 	group.installEventFilter(_Title(group, retain))
@@ -105,9 +109,8 @@ def is_collapsed(group: QGroupBox) -> bool:
 
 
 def display(group: QGroupBox, *, expanded: bool) -> None:
-	"""Replié, l'encart n'a plus de cadre : il ne reste que son titre."""
+	"""Replié, il ne reste de l'encart que son titre."""
 	_content(group).setVisible(expanded)
-	group.setFlat(not expanded)
 	height = FREE_HEIGHT
 	if not expanded:
 		height = group.fontMetrics().height() + TITLE_MARGIN
@@ -135,22 +138,26 @@ def switch(group: QGroupBox) -> None:
 	display(group, expanded=is_collapsed(group))
 
 
-def _draw(group: QGroupBox) -> bool:
-	"""Dessine l'encart, son titre à gauche, si son style le placerait ailleurs ; False : le style le dessine. Le style
-	dessine le cadre, puis le titre seul, comme celui d'un encart à cadre et à peine plus large que lui."""
+def _draw(group: QGroupBox) -> None:
+	"""Le titre, comme le style dessine celui d'un encart à cadre à peine plus large que lui, puis un trait jusqu'au bord."""
 	option = QStyleOptionGroupBox()
 	group.initStyleOption(option)
+	option.subControls = QStyle.SubControl.SC_GroupBoxLabel
+	option.features = QStyleOptionFrame.FrameFeature.None_
+	option.rect = QRect(0, 0, group.fontMetrics().horizontalAdvance(option.text) + 2 * TITLE_LEFT, group.height())
 	style, control = group.style(), QStyle.ComplexControl.CC_GroupBox
-	if style.subControlRect(control, option, QStyle.SubControl.SC_GroupBoxLabel, group).left() <= TITLE_LEFT:
-		return False
+	title = style.subControlRect(control, option, QStyle.SubControl.SC_GroupBoxLabel, group)
+	line = QStyleOptionFrame()
+	line.initFrom(group)
+	# Le trait discret des séparateurs de Qt : sans State_Sunken, Fusion le tracerait en noir.
+	line.state |= QStyle.StateFlag.State_Sunken
+	line.frameShape = QFrame.Shape.HLine
+	line.lineWidth = 1
+	left = option.rect.right() + LINE_GAP
+	line.rect = QRect(left, title.center().y(), group.width() - left, 1)
 	with QPainter(group) as painter:
-		option.subControls = QStyle.SubControl.SC_GroupBoxFrame
 		style.drawComplexControl(control, option, painter, group)
-		option.subControls = QStyle.SubControl.SC_GroupBoxLabel
-		option.features = QStyleOptionFrame.FrameFeature.None_
-		option.rect = QRect(0, 0, group.fontMetrics().horizontalAdvance(option.text) + 2 * TITLE_LEFT, group.height())
-		style.drawComplexControl(control, option, painter, group)
-	return True
+		style.drawControl(QStyle.ControlElement.CE_ShapedFrame, line, painter, group)
 
 
 class _Title(QObject):
@@ -176,7 +183,8 @@ class _Title(QObject):
 
 	def eventFilter(self, _object: QObject, event: QEvent) -> bool:
 		if event.type() == QEvent.Type.Paint:
-			return _draw(self.group)
+			_draw(self.group)
+			return True
 		asked = self._asked(event)
 		if asked:
 			self._switch()

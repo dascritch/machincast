@@ -34,11 +34,17 @@
        <number>0</number>
       </property>
       <item>
-       <layout class="QHBoxLayout" name="columns" stretch="1,1">
+       <layout class="QHBoxLayout" name="columns">
         <item>
          <layout class="QVBoxLayout" name="left_column">
           <item>
            <widget class="QGroupBox" name="sound_group">
+            <property name="sizePolicy">
+             <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+              <horstretch>0</horstretch>
+              <verstretch>0</verstretch>
+             </sizepolicy>
+            </property>
             <property name="title">
              <string>Sound</string>
             </property>
@@ -448,6 +454,12 @@
          <layout class="QVBoxLayout" name="right_column">
           <item>
            <widget class="QGroupBox" name="broadcast_group">
+            <property name="sizePolicy">
+             <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+              <horstretch>0</horstretch>
+              <verstretch>0</verstretch>
+             </sizepolicy>
+            </property>
             <property name="title">
              <string>Broadcast</string>
             </property>

@@ -86,7 +86,69 @@
        </property>
       </widget>
      </item>
-     <item row="5" column="0" colspan="2">
+     <item row="5" column="0">
+      <widget class="QCheckBox" name="has_min_duration">
+       <property name="text">
+        <string>Minimum duration of the sounds</string>
+       </property>
+       <property name="toolTip">
+        <string>Optional: a sound of the bank outside it is flagged here, and the next indexing removes it from the bank. Its file is not touched.</string>
+       </property>
+      </widget>
+     </item>
+     <item row="5" column="1">
+      <layout class="QHBoxLayout" name="min_duration_layout" stretch="0,1">
+       <item>
+        <widget class="QTimeEdit" name="min_duration">
+         <property name="enabled">
+          <bool>false</bool>
+         </property>
+         <property name="displayFormat">
+          <string notr="true">H:mm:ss</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <spacer name="min_duration_space">
+         <property name="orientation">
+          <enum>Qt::Orientation::Horizontal</enum>
+         </property>
+        </spacer>
+       </item>
+      </layout>
+     </item>
+     <item row="6" column="0">
+      <widget class="QCheckBox" name="has_max_duration">
+       <property name="text">
+        <string>Maximum duration of the sounds</string>
+       </property>
+       <property name="toolTip">
+        <string>Optional: a sound of the bank outside it is flagged here, and the next indexing removes it from the bank. Its file is not touched.</string>
+       </property>
+      </widget>
+     </item>
+     <item row="6" column="1">
+      <layout class="QHBoxLayout" name="max_duration_layout" stretch="0,1">
+       <item>
+        <widget class="QTimeEdit" name="max_duration">
+         <property name="enabled">
+          <bool>false</bool>
+         </property>
+         <property name="displayFormat">
+          <string notr="true">H:mm:ss</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <spacer name="max_duration_space">
+         <property name="orientation">
+          <enum>Qt::Orientation::Horizontal</enum>
+         </property>
+        </spacer>
+       </item>
+      </layout>
+     </item>
+     <item row="7" column="0" colspan="2">
       <widget class="QGroupBox" name="transition_group">
        <property name="title">
         <string>Transition</string>
@@ -229,68 +291,6 @@
         </item>
        </layout>
       </widget>
-     </item>
-     <item row="6" column="0">
-      <widget class="QCheckBox" name="has_min_duration">
-       <property name="text">
-        <string>Minimum duration of the sounds</string>
-       </property>
-       <property name="toolTip">
-        <string>Optional: a sound of the bank outside it is flagged here, and the next indexing removes it from the bank. Its file is not touched.</string>
-       </property>
-      </widget>
-     </item>
-     <item row="6" column="1">
-      <layout class="QHBoxLayout" name="min_duration_layout" stretch="0,1">
-       <item>
-        <widget class="QTimeEdit" name="min_duration">
-         <property name="enabled">
-          <bool>false</bool>
-         </property>
-         <property name="displayFormat">
-          <string notr="true">H:mm:ss</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <spacer name="min_duration_space">
-         <property name="orientation">
-          <enum>Qt::Orientation::Horizontal</enum>
-         </property>
-        </spacer>
-       </item>
-      </layout>
-     </item>
-     <item row="7" column="0">
-      <widget class="QCheckBox" name="has_max_duration">
-       <property name="text">
-        <string>Maximum duration of the sounds</string>
-       </property>
-       <property name="toolTip">
-        <string>Optional: a sound of the bank outside it is flagged here, and the next indexing removes it from the bank. Its file is not touched.</string>
-       </property>
-      </widget>
-     </item>
-     <item row="7" column="1">
-      <layout class="QHBoxLayout" name="max_duration_layout" stretch="0,1">
-       <item>
-        <widget class="QTimeEdit" name="max_duration">
-         <property name="enabled">
-          <bool>false</bool>
-         </property>
-         <property name="displayFormat">
-          <string notr="true">H:mm:ss</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <spacer name="max_duration_space">
-         <property name="orientation">
-          <enum>Qt::Orientation::Horizontal</enum>
-         </property>
-        </spacer>
-       </item>
-      </layout>
      </item>
     </layout>
    </item>

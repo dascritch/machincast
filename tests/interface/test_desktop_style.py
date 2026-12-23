@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 	QGroupBox,
 	QHBoxLayout,
 	QLabel,
+	QLineEdit,
 	QListWidget,
 	QProxyStyle,
 	QPushButton,
@@ -241,6 +242,11 @@ def style() -> QStyle | None:
 	return None
 
 
+@given("le style des autres bureaux", target_fixture="style")
+def fusion() -> None:
+	"""Celui des tests, Fusion."""
+
+
 @given("un style qui centre les titres des encarts, comme celui de KDE", target_fixture="style")
 def centred() -> QStyle:
 	return Centred("Fusion")
@@ -259,29 +265,71 @@ def expandable_group(qtbot: QtBot, style: QStyle | None, title: str, state: str)
 	return group
 
 
-def _inked(image: QImage, height: int) -> tuple[int, int]:
-	"""La première et la dernière colonne où un texte se dessine, dans cette hauteur, bords du cadre à part."""
-	dark = []
-	for x in range(3, image.width() - 3):
-		lightness = [image.pixelColor(x, y).lightness() for y in range(4, height)]
-		if min(lightness) < 110:
-			dark.append(x)
-	return dark[0], dark[-1]
+def _drawn(group: QGroupBox) -> QImage:
+	return group.grab().toImage()
+
+
+def _title_width(group: QGroupBox) -> int:
+	return group.fontMetrics().horizontalAdvance(group.title())
+
+
+def _marked(image: QImage, column: int, rows: range) -> bool:
+	"""Dans ces lignes, la colonne n'est pas que du fond."""
+	background = image.pixel(0, image.height() - 1)
+	return any(image.pixel(column, row) != background for row in rows)
 
 
 @then("son titre se dessine à gauche, dans la police des autres textes")
 def title_left(group: QGroupBox) -> None:
-	metrics = group.fontMetrics()
-	first, last = _inked(group.grab().toImage(), metrics.height())
-	assert first < expandable.TITLE_LEFT + metrics.averageCharWidth()
-	assert abs((last - first) - metrics.horizontalAdvance(group.title())) <= metrics.averageCharWidth()
+	image, metrics = _drawn(group), group.fontMetrics()
+	end = expandable.TITLE_LEFT + _title_width(group) + expandable.LINE_GAP
+	inked = [column for column in range(end) if _marked(image, column, range(metrics.height()))]
+	assert inked[0] < expandable.TITLE_LEFT + metrics.averageCharWidth()
+	assert abs((inked[-1] - inked[0]) - _title_width(group)) <= metrics.averageCharWidth()
 
 
-@then("son titre est celui que dessine le style")
-def title_untouched(group: QGroupBox) -> None:
-	plain = QGroupBox(group.title())
-	plain.resize(group.size())
-	assert group.grab().toImage() == plain.grab().toImage()
+@then("un trait va de son titre à son bord droit")
+def line_to_edge(group: QGroupBox) -> None:
+	image, height = _drawn(group), group.fontMetrics().height()
+	start = 2 * expandable.TITLE_LEFT + _title_width(group) + expandable.LINE_GAP
+	columns = range(start, image.width())
+	assert all(_marked(image, column, range(height)) for column in columns)
+
+
+@then("elle n'a pas de cadre")
+def frameless(group: QGroupBox) -> None:
+	image = _drawn(group)
+	below = range(group.fontMetrics().height() + expandable.TITLE_MARGIN, image.height())
+	for column in (0, image.width() // 2, image.width() - 1):
+		assert not _marked(image, column, below)
+
+
+@when("la touche Tab donne le focus à la zone dépliable", target_fixture="titles")
+def focused_group(group: QGroupBox, qtbot: QtBot) -> tuple[QImage, QImage]:
+	"""Le titre de la zone, avant et après."""
+	window, field = QWidget(), QLineEdit()
+	qtbot.addWidget(window)
+	arrangement = QVBoxLayout(window)
+	arrangement.addWidget(field)
+	arrangement.addWidget(group)
+	window.show()
+	window.activateWindow()
+	field.setFocus()
+	qtbot.waitUntil(field.hasFocus)
+	title = QRect(0, 0, _title_width(group), group.height())
+	before = _drawn(group).copy(title)
+	qtbot.keyClick(field, Qt.Key.Key_Tab)
+	assert group.hasFocus()
+	after = _drawn(group).copy(title)
+	# La fenêtre s'efface à la fin de l'étape, sans la zone.
+	group.setParent(None)
+	return before, after
+
+
+@then("son titre montre le focus")
+def title_focused(titles: tuple[QImage, QImage]) -> None:
+	before, after = titles
+	assert before != after
 
 
 # ─── Onglets ───────────────────────────────────────────────

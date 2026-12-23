@@ -10,8 +10,8 @@ The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>
 3. **Mode**<!-- mode -->: the order in which the bank provides its sounds: going down or up the sounds table, in the order of the file names, or at random.
 4. **Artist and title**<!-- hiding -->: hidden by the public name of the bank, shown, or left to the choice of the sound.
 5. **Do not repeat**<!-- no_repeat -->: the bank never plays twice in a row.
-6. **Transition**<!-- transition_group -->: a click on the title expands the panel; collapsed, it sums up what the bank sets itself; play the sounds without their silences at the start and at the end, keep their crossfades, give some to those that have none or impose some on all, and their fade-in and fade-out near a peak.
-7. **Minimum duration**<!-- has_min_duration -->: optional, like the maximum duration; a sound outside them is marked, and the next indexing removes it from the bank.
+6. **Minimum duration**<!-- has_min_duration -->: optional, like the maximum duration; a sound outside them is marked, and the next indexing removes it from the bank.
+7. **Transition**<!-- transition_group -->: a click on the title expands the panel; collapsed, it sums up what the bank sets itself; play the sounds without their silences at the start and at the end, keep their crossfades, give some to those that have none or impose some on all, and their fade-in and fade-out near a peak.
 8. **Indexed directories**<!-- directory_group -->: the files of these directories, and of their subdirectories, join the bank at each indexing.
 9. **Filter…**<!-- sound_filter -->: shows only the sounds that contain the typed text.
 10. **Sounds**<!-- sounds -->: each sound, with its duration, state and location; double-click for its card, right-click for the pre-listen, enable, disable, cut, copy, paste and select all.
