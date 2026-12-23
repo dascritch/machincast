@@ -4813,12 +4813,12 @@
 <tr>
 <td><code>[database]</code></td>
 <td>Les bases, leur socket, la <a href="#durée-de-péremption">durée de péremption</a></td>
-<td>Préférences, « Base », pour <code>retention</code> seulement</td>
+<td>Paramètres du service, « Tâches », pour <code>retention</code> seulement</td>
 </tr>
 <tr>
 <td><code>[audio]</code></td>
 <td>La sortie, les cartes de l'antenne et de la pré-écoute, les entrées audio</td>
-<td>Paramètres du service et préférences, « Audio »</td>
+<td>Paramètres du service, « Audio » ; la carte de la pré-écoute, dans la page « Audio » des préférences</td>
 </tr>
 <tr>
 <td><code>[outputs]</code></td>
@@ -4838,12 +4838,12 @@
 <tr>
 <td><code>[crossfades]</code></td>
 <td>Les fondus : durées, position, seuil de crête, granularité</td>
-<td>Paramètres du service, « Crossfades » ; la granularité, dans les préférences</td>
+<td>Paramètres du service, « Ajustements de sonores » ; la granularité, « Précision des réglages » des préférences, « Interface »</td>
 </tr>
 <tr>
 <td><code>[silences]</code></td>
 <td>Le seuil de la <a href="../indexation/#détection-de-silence">détection de silence</a></td>
-<td>Préférences, « Crossfades et silences »</td>
+<td>Paramètres du service, « Ajustements de sonores »</td>
 </tr>
 <tr>
 <td><code>[dead_air]</code></td>
@@ -4852,23 +4852,23 @@
 </tr>
 <tr>
 <td><code>[interface]</code></td>
-<td>L'onglet Antenne, l'icône, le document et le lien de l'équipe, les lignes chargées ; le <a href="#cache-des-formes-donde">cache des formes d'onde</a>, dans le fichier seulement</td>
-<td>Préférences, « Interface »</td>
+<td>L'onglet Antenne (voyant de saturation, décompte), l'icône, le document et le lien de l'équipe, les lignes chargées ; le <a href="#cache-des-formes-donde">cache des formes d'onde</a>, dans le fichier seulement</td>
+<td>Préférences, « Interface » ; le voyant de saturation, « Audio »</td>
 </tr>
 <tr>
 <td><code>[blank_cards]</code></td>
 <td>Les <a href="#fiches-vierges">fiches vierges</a></td>
-<td>Préférences, « Fiches vierges »</td>
+<td>Préférences, « Réglages par défaut »</td>
 </tr>
 <tr>
 <td><code>[grid]</code></td>
 <td>Le <a href="#premier-jour-de-la-semaine">premier jour de la semaine</a> et le début d'un jour</td>
-<td>Paramètres du service, « Grille »</td>
+<td>Paramètres du service, « Préférences locales »</td>
 </tr>
 <tr>
 <td><code>[service]</code></td>
 <td>La <a href="#langue-des-services">langue des services</a></td>
-<td>Paramètres du service, « Langue »</td>
+<td>Paramètres du service, « Préférences locales »</td>
 </tr>
 <tr>
 <td><code>[schedule]</code></td>
@@ -4878,7 +4878,7 @@
 <tr>
 <td><code>[backup]</code></td>
 <td>Le répertoire des <a href="../commandes/#export-et-réimportation-de-la-base--machin-backup-db-machin-restore-db">sauvegardes</a></td>
-<td>Paramètres du service, « Sauvegarde »</td>
+<td>Paramètres du service, « Tâches »</td>
 </tr>
 <tr>
 <td><code>[intranet]</code></td>
@@ -4956,7 +4956,7 @@ Il s'efface sans risque : il se refait à l'usage.</p>
 <p><strong>Masquage de l'artiste et du titre.</strong> Sur la page publique seulement, l'artiste et le titre d'un passage peuvent être masqués. Le choix se fait à cinq niveaux : l'événement, puis la séquence qui a fait jouer le sonore (<a href="https://github.com/dascritch/machincast/issues/99">#99</a>), puis la banque qui l'a fourni, puis le sonore, puis <code>metadata.hide</code> dans la configuration. C'est le premier niveau renseigné qui décide : un événement qui dit « afficher » l'emporte sur un sonore qui dit « masquer ». Masqués, l'artiste et le titre laissent la place au premier nom public renseigné, dans le même ordre : celui de l'événement, puis de la séquence, puis de la banque ; s'il n'y en a aucun, à <code>metadata.public_text</code>. Les autres sorties disent toujours tout.</p>
 <p>Une sortie impossible à écrire (dossier sans droit d'écriture, disque plein) est signalée une fois dans le log par l'alerte <code>sortie inaccessible</code>, avec le chemin et l'erreur. La diffusion continue.</p>
 <h2 id="fiches-vierges">Fiches vierges<a class="headerlink" href="#fiches-vierges" title="Permanent link">&para;</a></h2>
-<p>La section <code>[blank_cards]</code> (<a href="https://github.com/dascritch/machincast/issues/667">#667</a>) donne ce dont part une nouvelle fiche ; l'interface la règle aussi, <strong>Fichier → Préférences de l'interface…</strong>, page <strong>Fiches vierges</strong>.
+<p>La section <code>[blank_cards]</code> (<a href="https://github.com/dascritch/machincast/issues/667">#667</a>) donne ce dont part une nouvelle fiche ; l'interface la règle aussi, <strong>Fichier → Préférences de l'interface…</strong>, page <strong>Réglages par défaut</strong>.
 Une nouvelle fiche d'événement, de séquence, de banque ou de stream en prend les valeurs ; une fiche déjà enregistrée, ou une copie, garde les siennes.
 Un nouveau fichier que trouve <code>Machin indexer</code> prend celles d'un sonore : <code>sound_silence_detection</code>, <code>sound_start_crossfade</code> et <code>sound_end_crossfade</code>.
 Une nouvelle banque a par défaut 2 secondes de durée minimale des sonores : un sonore plus court est souvent un fichier raté.
@@ -5023,14 +5023,14 @@ Sans clé, au démarrage, seuls les réglages en clair se relisent, et le journa
 Un échec, base injoignable ou clé qui ne déchiffre pas les secrets déjà en base, arrête l'installation (code 1), sans toucher le fichier.
 Voir aussi <a href="../securite/#secrets-des-plugins">Sécurité, secrets des plugins</a>.</p>
 <h2 id="durée-de-péremption">Durée de péremption<a class="headerlink" href="#durée-de-péremption" title="Permanent link">&para;</a></h2>
-<p><code>database.retention</code> (<a href="https://github.com/dascritch/machincast/issues/268">#268</a>) est la durée, en jours entiers, 1 au moins, après laquelle <a href="../commandes/#purge-de-la-base--machin-purge"><code>Machin purge</code></a> efface de la base les passages de l'airplay, les lignes du log, et les éléments supprimés ou dont le fichier a disparu. 60 jours par défaut ; un nombre décimal, un texte ou 0 sont refusés (code 2). L'interface la règle aussi, <strong>Fichier → Préférences de l'interface…</strong>, page <strong>Base</strong>, qui l'écrit dans la section <code>[database]</code>, et la fiche d'un élément supprimé donne le jour où il sera effacé.</p>
+<p><code>database.retention</code> (<a href="https://github.com/dascritch/machincast/issues/268">#268</a>) est la durée, en jours entiers, 1 au moins, après laquelle <a href="../commandes/#purge-de-la-base--machin-purge"><code>Machin purge</code></a> efface de la base les passages de l'airplay, les lignes du log, et les éléments supprimés ou dont le fichier a disparu. 60 jours par défaut ; un nombre décimal, un texte ou 0 sont refusés (code 2). L'interface la règle aussi, <strong>Fichier → Paramètres du service…</strong>, page <strong>Tâches</strong>, qui l'écrit dans la section <code>[database]</code>, et la fiche d'un élément supprimé donne le jour où il sera effacé.</p>
 <div class="highlight"><pre><span></span><code><span class="k">[database]</span>
 <span class="n">retention</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">90</span>
 </code></pre></div>
 <h2 id="premier-jour-de-la-semaine">Premier jour de la semaine<a class="headerlink" href="#premier-jour-de-la-semaine" title="Permanent link">&para;</a></h2>
 <p><code>grid.first_day</code> (<a href="https://github.com/dascritch/machincast/issues/762">#762</a>) dit quand commence la semaine, pour tous les programmes : les calendriers de l'interface, l'ordre des jours dans la fiche d'un événement et dans les listes, l'agenda de l'intranet, et les documents que publient les plugins, comme la grille du plugin push ou le planning du plugin calendrier.
 <code>"system"</code>, par défaut, prend celui de la locale du poste (<code>LC_TIME</code>), et le lundi pour la locale <code>C</code> ou <code>POSIX</code>, celle d'un service lancé sans locale ; <code>"monday"</code> ou <code>"sunday"</code> l'imposent. Une autre valeur est refusée (code 2).
-L'interface le règle aussi, <strong>Fichier → Paramètres du service…</strong>, page <strong>Grille</strong>, qui l'écrit dans la section <code>[grid]</code> : l'interface le prend aussitôt, Machin player et Machin webserver à leur prochain démarrage.
+L'interface le règle aussi, <strong>Fichier → Paramètres du service…</strong>, page <strong>Préférences locales</strong>, qui l'écrit dans la section <code>[grid]</code> : l'interface le prend aussitôt, Machin player et Machin webserver à leur prochain démarrage.
 Les semaines paires et impaires du plugin des émissions en alternance restent celles de la norme ISO 8601, qui commencent le lundi, quel que soit ce réglage : il ne déplace aucun passage.</p>
 <div class="highlight"><pre><span></span><code><span class="k">[grid]</span>
 <span class="n">first_day</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"sunday"</span>
@@ -5038,7 +5038,7 @@ Les semaines paires et impaires du plugin des émissions en alternance restent c
 <p><code>grid.day_start</code> (<a href="https://github.com/dascritch/machincast/issues/787">#787</a>) dit à quelle heure commence un jour du calendrier affiché, dans l'interface et la page <code>/calendar</code> de l'intranet : <code>0</code> (minuit, par défaut), <code>2</code>, <code>4</code> ou <code>6</code> ; une autre valeur est refusée (code 2).
 Un jour va alors de cette heure à la même heure le lendemain : une nuit de programmation se lit d'un seul tenant, avec la soirée qui la précède.
 Ce n'est qu'un réglage d'affichage : une émission calée le lundi à 2 h, quand un jour commence à 4 h, commence bien le lundi à 2 h, et se dessine dans la colonne du dimanche. La grille, la diffusion, l'API et les documents des plugins n'en dépendent pas.
-L'interface le règle aussi, page <strong>Grille</strong> des paramètres du service, sous le premier jour de la semaine : elle le prend aussitôt, Machin webserver à son prochain démarrage.</p>
+L'interface le règle aussi, page <strong>Préférences locales</strong> des paramètres du service, sous le premier jour de la semaine : elle le prend aussitôt, Machin webserver à son prochain démarrage.</p>
 <div class="highlight"><pre><span></span><code><span class="k">[grid]</span>
 <span class="n">day_start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">4</span>
 </code></pre></div>
@@ -5048,7 +5048,7 @@ Un service tourne sous un compte dont la session n'est pas toujours dans la lang
 <code>"system"</code>, par défaut, garde la langue de la session qui lance le service ; <code>"en"</code> ou <code>"fr"</code> l'imposent, sans toucher à la langue du poste ni à celle de l'interface.
 Une autre valeur est refusée (code 2).
 Le service la prend à son prochain démarrage : il se relance une fois de lui-même dans cette langue.
-L'interface la règle aussi, <strong>Fichier → Paramètres du service…</strong>, page <strong>Langue</strong>, qui l'écrit dans la section <code>[service]</code> et redémarre la diffusion.</p>
+L'interface la règle aussi, <strong>Fichier → Paramètres du service…</strong>, page <strong>Préférences locales</strong>, qui l'écrit dans la section <code>[service]</code> et redémarre la diffusion.</p>
 <div class="highlight"><pre><span></span><code><span class="k">[service]</span>
 <span class="n">language</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"fr"</span>
 </code></pre></div>

@@ -3926,6 +3926,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Ses pages dans l&#x27;intranet">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#le-style-dune-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Le style d'une page
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -4867,6 +4884,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Ses pages dans l&#x27;intranet">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#le-style-dune-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Le style d'une page
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -5621,6 +5655,83 @@ Les plugins « calendar » (<code>days.html.jinja</code>) et « cartwall » (<co
 <li><code>tools</code> donne la session (<code>tools.session.user</code>, <code>tools.session.role</code>), la base au rôle <code>machincast_webserver</code> (<code>await tools.database(fonction)</code>), le dernier état de l'antenne (<code>await tools.state()</code>) et les demandes à Machin player, au nom du compte, avec leur réponse (<code>await tools.ask(demande)</code>).</li>
 </ul>
 <p>Détails : <a href="../../spec/#143-les-pages-et-les-routes-dun-plugin-dans-lintranet">spécification, § 14.3</a>.</p>
+<h3 id="le-style-dune-page">Le style d'une page<a class="headerlink" href="#le-style-dune-page" title="Permanent link">&para;</a></h3>
+<p>Une page ou une section a le style de l'intranet sans rien charger de plus (<a href="https://github.com/dascritch/machincast/issues/727">#727</a>). Les éléments courants prennent les classes de <a href="https://github.com/pure-css/pure">Pure</a>, que l'intranet met aux couleurs de l'interface, en thème clair comme en thème sombre :</p>
+<table>
+<thead>
+<tr>
+<th>Élément</th>
+<th>Comment l'écrire</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bouton, ou lien qui en a l'aspect</td>
+<td><code>class="pure-button"</code> ; celui qui valide la page, <code>class="pure-button pure-button-primary"</code> ; grisé, <code>disabled</code>, sa raison dans <code>title</code></td>
+</tr>
+<tr>
+<td>Formulaire</td>
+<td><code>class="pure-form pure-form-stacked"</code>, chaque champ dans son <code>&lt;label&gt;</code></td>
+</tr>
+<tr>
+<td>Tableau</td>
+<td><code>class="pure-table pure-table-striped"</code>, ses titres de colonnes dans un <code>&lt;thead&gt;</code></td>
+</tr>
+<tr>
+<td>Menu</td>
+<td><code>class="pure-menu"</code>, sa liste <code>pure-menu-list</code>, chaque entrée <code>pure-menu-item</code> et son lien <code>pure-menu-link</code></td>
+</tr>
+<tr>
+<td>Partie d'une page</td>
+<td>une <code>&lt;section&gt;</code> qui commence par un <code>&lt;h2&gt;</code></td>
+</tr>
+<tr>
+<td>Message d'erreur</td>
+<td><code>role="alert"</code></td>
+</tr>
+<tr>
+<td>Texte secondaire</td>
+<td><code>class="discret"</code></td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">section</span> <span class="na">id</span><span class="o">=</span><span class="s">"horloge"</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">h2</span><span class="p">&gt;</span>Horloge<span class="p">&lt;/</span><span class="nt">h2</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">p</span> <span class="na">class</span><span class="o">=</span><span class="s">"discret"</span><span class="p">&gt;</span>Elle sonne toutes les heures.<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">button</span> <span class="na">type</span><span class="o">=</span><span class="s">"button"</span> <span class="na">class</span><span class="o">=</span><span class="s">"pure-button"</span><span class="p">&gt;</span>Sonner maintenant<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">section</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>La feuille de style du plugin ne garde que ce qui lui est propre. Elle prend ses couleurs aux variables de l'intranet, sans quoi la page se lit mal dans un des deux thèmes :</p>
+<table>
+<thead>
+<tr>
+<th>Variables</th>
+<th>Ce qu'elles colorent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--fond</code></td>
+<td>la page</td>
+</tr>
+<tr>
+<td><code>--vue</code>, <code>--vue-alternee</code></td>
+<td>un tableau, une liste ou un champ ; une ligne sur deux</td>
+</tr>
+<tr>
+<td><code>--bouton</code>, <code>--selection</code></td>
+<td>un bouton ; ce qui est choisi, enfoncé ou survolé</td>
+</tr>
+<tr>
+<td><code>--texte</code>, <code>--discret</code>, <code>--lien</code>, <code>--alerte</code></td>
+<td>un texte, un texte secondaire, un lien, une erreur</td>
+</tr>
+<tr>
+<td><code>--cadre</code>, <code>--accent</code></td>
+<td>un trait ou un contour ; le contour de ce qui est actif</td>
+</tr>
+</tbody>
+</table>
 <h2 id="ses-propriétés-dans-la-colonne-properties">Ses propriétés, dans la colonne properties<a class="headerlink" href="#ses-propriétés-dans-la-colonne-properties" title="Permanent link">&para;</a></h2>
 <p>(<a href="https://github.com/dascritch/machincast/issues/607">#607</a>)</p>
 <p>Les éléments, <code>events</code>, <code>banks</code>, <code>sounds</code>, <code>sequences</code> et <code>feeds</code>, comme <code>api_users</code> et <code>api_sessions</code>, ont une colonne <code>properties</code>, un objet JSON.
