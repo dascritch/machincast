@@ -21,6 +21,16 @@ Fonctionnalité: Indexation d'un seul sonore
 		Et le deuxième sonore n'a pas de date de vérification complète
 		Et aucun document d'audit n'est écrit
 
+	Scénario: La vérification d'un seul sonore dit son verdict, sans le bilan que garde celle de toute la base
+		https://github.com/dascritch/machincast/issues/1000 : Machin player en lance une par sonore à venir, et ses lignes
+		vont dans son journal.
+		Étant donné un fichier flac sain
+		Et un sonore à l'état « active » pour ce fichier
+		Quand Machin indexer est lancé sur la base de test, en audit complet, pour ce sonore seulement
+		Alors Machin indexer ne dit que le verdict du sonore, « sain ; état actif conservé »
+		Quand Machin indexer est lancé sur la base de test, en audit complet, pour toute la base
+		Alors Machin indexer dit « audit complet : 0 nouveau sonore, 0 rattachement, 0 retrait ; 0 sonore vérifié ; 0 erroné, 0 non supporté, 0 supprimé, 0 rétabli, 0 sorti d'aperçu »
+
 	Plan du scénario: Un audit complet d'un seul sonore se fait même pendant une indexation générale
 		Étant donné un fichier flac sain
 		Et un sonore à l'état « active » pour ce fichier
