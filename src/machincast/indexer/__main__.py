@@ -130,7 +130,8 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 
 def check_sound(configuration: Configuration, sound: int, *, full_audit: bool, force: bool = False) -> int:
 	"""Ce sonore seulement, s'il est un fichier : sans verrou, comme la vérification des fichiers ajoutés depuis
-	l'interface, car une indexation en cours peut le vérifier aussi sans dommage."""
+	l'interface, car une indexation en cours peut le vérifier aussi sans dommage. Sans bilan non plus : le verdict du
+	sonore a déjà sa ligne (https://github.com/dascritch/machincast/issues/1000)."""
 	database = configuration.database
 	try:
 		with open_connection(database.socket, database.production, Role.INDEXING) as connection:
@@ -139,7 +140,7 @@ def check_sound(configuration: Configuration, sound: int, *, full_audit: bool, f
 			if not file:
 				log.error(_("sound {sound}: unknown, or not a file").format(sound=sound))
 				return FAILURE_CODE
-			report = index_sound(
+			index_sound(
 				connection,
 				sound,
 				full_audit=full_audit,
@@ -159,7 +160,6 @@ def check_sound(configuration: Configuration, sound: int, *, full_audit: bool, f
 	except UnavailableDecoder as error:
 		log.error(_("check interrupted: {error}").format(error=error))
 		return FAILURE_CODE
-	log.info(report_text(report))
 	return 0
 
 

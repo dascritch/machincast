@@ -261,6 +261,19 @@ Machin logs --since "1 hour ago" --priority=warning
 
 Lire ce journal demande d'appartenir au groupe `systemd-journal`, ce que fait `install.sh`, effectif après le redémarrage du poste. Tant que le service de diffusion n'est pas installé ([#22](https://github.com/dascritch/machincast/issues/22), [Service de diffusion](../../../INSTALL.fr.md#service-de-diffusion)), le journal est vide : `Machin player`, lancé à la main, écrit dans son terminal. `Ctrl-C` arrête le suivi.
 
+**Chercher une panne** ([#1000](https://github.com/dascritch/machincast/issues/1000)) : la variable d'environnement `MACHINCAST_LOG_LEVEL=DEBUG` ajoute les détails, de niveau `DEBUG`, comme chaque plugin chargé et sa version. Elle vaut pour le programme lancé, et pour ceux qu'il lance, comme l'indexeur de `Machin player` :
+
+```bash
+MACHINCAST_LOG_LEVEL=DEBUG Machin indexer
+```
+
+Pour le service de diffusion, `sudo systemctl edit machincast` ouvre un fichier où écrire ces deux lignes, et où les retirer ensuite ; elles valent au prochain démarrage de la diffusion.
+
+```ini
+[Service]
+Environment=MACHINCAST_LOG_LEVEL=DEBUG
+```
+
 ## Messages et codes de sortie
 
 Chaque message commence par son heure, en ISO 8601, à la seconde, avec le décalage horaire du poste, par exemple `2026-10-23T07:55:19+02:00 à l'antenne : Frédéric Galliano – Multiples Un (Fil musical)` ([#253](https://github.com/dascritch/machincast/issues/253)) ; elle remplace le nom du programme, qui le précédait. Le journal du service (`Machin logs`) ajoute sa propre heure devant. Les informations, comme le bilan d'une indexation, vont sur la sortie standard ; les anomalies et les erreurs, sur la sortie d'erreur. Un script peut ainsi garder les unes et les autres séparément.

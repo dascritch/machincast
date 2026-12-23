@@ -503,4 +503,6 @@ def _load_one(
 	loaded.plugins.append(plugin)
 	if manifest.virtual_output:
 		loaded.virtual_outputs.append(found.name)
-	log.info(_("plugin “{name}” {version} loaded").format(name=found.name, version=manifest.version))
+	# En DEBUG : chaque binaire le dirait à chaque lancement, et Machin player à chaque sonore qu'il fait analyser
+	# (https://github.com/dascritch/machincast/issues/1000).
+	log.debug(_("plugin “{name}” {version} loaded").format(name=found.name, version=manifest.version))

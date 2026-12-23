@@ -2,9 +2,12 @@
 
 Le code n'appelle jamais print : il obtient un journal par logging.getLogger(__name__), sous « machincast ».
 Les informations (INFO) vont sur la sortie standard ; les anomalies (WARNING) et les erreurs (ERROR) sur la
-sortie d'erreur. Chaque ligne commence par l'heure de son message, en ISO 8601, à la seconde, avec le décalage horaire
-du poste, par exemple « 2026-10-23T07:55:19+02:00 à l'antenne : … » ; elle remplace le nom de l'exécutable, qui la
-précédait (https://github.com/dascritch/machincast/issues/253).
+sortie d'erreur. Les détails (DEBUG), qui ne servent qu'à chercher une panne, ne s'écrivent qu'à la demande, par la
+variable d'environnement LEVEL_ENVIRONMENT (https://github.com/dascritch/machincast/issues/1000).
+
+Chaque ligne commence par l'heure de son message, en ISO 8601, à la seconde, avec le décalage horaire du poste, par
+exemple « 2026-10-23T07:55:19+02:00 à l'antenne : … » ; elle remplace le nom de l'exécutable, qui la précédait
+(https://github.com/dascritch/machincast/issues/253).
 
 Les mêmes lignes vont aussi, quand il existe et s'écrit, dans le fichier « <exécutable>.log » de /var/log/machincast
 (DIRECTORY, ou celui de la variable d'environnement MACHINCAST_LOG_DIRECTORY), précédées de leur niveau
@@ -30,6 +33,9 @@ DIRECTORY = Path("/var/log/machincast")
 """Le répertoire des logs et des rapports de crash de MachinCast, qu'install.sh crée."""
 ENVIRONMENT = "MACHINCAST_LOG_DIRECTORY"
 """Variable d'environnement qui désigne un autre répertoire des logs : celui d'un scénario."""
+LEVEL_ENVIRONMENT = "MACHINCAST_LOG_LEVEL"
+"""Variable d'environnement qui demande la verbosité « DEBUG » : les programmes que lance un exécutable en héritent, comme
+Machin indexer de Machin player."""
 FILE_MODE = 0o660
 """Un fichier de log se lit et s'écrit par son compte et le groupe machincast."""
 
@@ -40,6 +46,13 @@ def directory() -> Path:
 	if from_environment:
 		return Path(from_environment)
 	return DIRECTORY
+
+
+def level() -> int:
+	"""Le niveau à partir duquel un message s'écrit : INFO, ou DEBUG si LEVEL_ENVIRONMENT le demande."""
+	if os.environ.get(LEVEL_ENVIRONMENT, "").upper() == "DEBUG":
+		return logging.DEBUG
+	return logging.INFO
 
 
 TIMESTAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2} ")
@@ -145,5 +158,5 @@ def configure(executable: str) -> logging.Logger:
 	file = _file_handler(executable)
 	if file is not None:
 		log.addHandler(file)
-	log.setLevel(logging.INFO)
+	log.setLevel(level())
 	return log

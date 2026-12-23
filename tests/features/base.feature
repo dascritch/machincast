@@ -102,6 +102,23 @@ Fonctionnalité: Socle de test
 		Alors la sortie standard contient seulement « [horodatage] 3 sonores vérifiés »
 		Et la sortie d'erreur contient seulement « [horodatage] fichier endommagé »
 
+	Plan du scénario: Un message de débogage ne s'écrit qu'en verbosité DEBUG
+		https://github.com/dascritch/machincast/issues/1000 : la variable d'environnement MACHINCAST_LOG_LEVEL la demande ;
+		les programmes que lance un exécutable en héritent.
+		Étant donné le répertoire des logs créé
+		Et la verbosité demandée par l'environnement : <verbosité>
+		Et les messages configurés pour l'exécutable "Machin_essai"
+		Quand le code émet un message de débogage « horloge chargée » et une information « 3 sonores vérifiés »
+		Alors la sortie standard contient, ligne par ligne, <sortie>
+		Et le fichier « Machin_essai.log » du répertoire des logs contient <fichier>
+
+		Exemples:
+			| verbosité | sortie                                                              | fichier                                                                         |
+			| aucune    | « [horodatage] 3 sonores vérifiés »                                 | « [horodatage] INFO 3 sonores vérifiés »                                        |
+			| « INFO »  | « [horodatage] 3 sonores vérifiés »                                 | « [horodatage] INFO 3 sonores vérifiés »                                        |
+			| « DEBUG » | « [horodatage] horloge chargée », « [horodatage] 3 sonores vérifiés » | « [horodatage] DEBUG horloge chargée », « [horodatage] INFO 3 sonores vérifiés » |
+			| « debug » | « [horodatage] horloge chargée », « [horodatage] 3 sonores vérifiés » | « [horodatage] DEBUG horloge chargée », « [horodatage] INFO 3 sonores vérifiés » |
+
 	Scénario: Les messages d'un exécutable vont aussi dans son fichier de /var/log/machincast, précédés de leur niveau
 		https://github.com/dascritch/machincast/issues/381 : quand le répertoire des logs existe, qu'install.sh crée au
 		groupe machincast ; le fichier se lit et s'écrit par ce groupe.
