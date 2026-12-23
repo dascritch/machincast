@@ -29,7 +29,7 @@ Comportement complet : [spec § 6](../spec/6-binaire-indexation.md).
 - L'indexeur ne fait que lire les fichiers sonores ([#96](https://github.com/dascritch/machincast/issues/96)) : un fichier introuvable, endommagé ou déplacé change l'état de son sonore, jamais le fichier.
 	Voir [developpement.md](developpement.md#fichiers-sonores).
 - États ([#66](https://github.com/dascritch/machincast/issues/66), [#121](https://github.com/dascritch/machincast/issues/121)) : fichier illisible ou endommagé → `corrupt` ; type non sonore → `unsupported` ; fichier introuvable → `missing` ; fichier sain d'un sonore `preview`, `corrupt` ou `unsupported` → `active`.
-	Seul un sonore `preview`, `active`, `corrupt` ou `unsupported` change d'état : `disabled`, `expired` et `missing` sont conservés, le fichier défectueux est quand même signalé sur STDERR.
+	Seul un sonore `preview`, `active`, `corrupt`, `unsupported` ou `missing` change d'état : `scheduled`, `disabled` et `expired` sont conservés, le fichier défectueux est quand même signalé sur STDERR.
 - Audit demandé ([#114](https://github.com/dascritch/machincast/issues/114)) : un sonore marqué `audit_requested` est audité en entier, silences compris, même en indexation rapide (`check_sounds`) ; la marque tombe dans la même écriture que `checked_at`, seulement si le fichier a été trouvé.
 - Chaque fichier vérifié en entier (type, puis décodage) reçoit la date de sa vérification, `sounds.checked_at` ([#125](https://github.com/dascritch/machincast/issues/125)) ; un fichier introuvable garde la sienne.
 - Fichier dont la date de modification ou la taille a changé : revérifier, mettre à jour durée et tags, en indexation rapide comme en audit complet ([#10](https://github.com/dascritch/machincast/issues/10)).

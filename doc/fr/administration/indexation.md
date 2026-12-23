@@ -86,6 +86,7 @@ Quelques défauts échappent à la vérification : des octets altérés dans un 
 | État | Sens | Jouable | Comment il en sort |
 | --- | --- | --- | --- |
 | `aperçu` | Fichier nouvellement trouvé, pas encore décodé. | non | Par l'indexeur, au premier décodage sain : il devient `actif`. |
+| `programmé` | Date de début de diffusion ultérieure : posé par l'interface ([#962](https://github.com/dascritch/machincast/issues/962)). | non, pas avant cette date | Automatiquement, à cette date : `Machin player` le passe `actif`. L'interface peut aussi le passer `désactivé`, ou `actif` si la date est décochée. |
 | `actif` | Sonore en service. | oui, dans sa période de diffusion et sous son maximum de lectures | — |
 | `désactivé` | Retiré de l'antenne par un choix humain, dans l'interface. | non | Par l'interface seulement. |
 | `expiré` | Maximum de lectures atteint, ou période de diffusion terminée : posé par `Machin player` ([#18](https://github.com/dascritch/machincast/issues/18)). | non | Par l'interface seulement. |
@@ -93,12 +94,12 @@ Quelques défauts échappent à la vérification : des octets altérés dans un 
 | `non supporté` | Fichier dont le type n'est pas sonore ([#121](https://github.com/dascritch/machincast/issues/121)). | non | Automatiquement, quand le fichier est remplacé par un vrai son : l'indexation suivante le décode, et il redevient `actif`. L'interface peut aussi le passer `actif` ou `désactivé`. |
 | `introuvable` | Fichier `introuvable`. | non | Automatiquement, quand l'indexeur retrouve le fichier sain à son emplacement : il redevient `actif` ([#563](https://github.com/dascritch/machincast/issues/563)). L'interface peut aussi le passer `actif` ou `désactivé`. Un fichier déplacé est réindexé comme un nouveau sonore. |
 
-L'indexeur ne change jamais l'état d'un sonore `désactivé` ou `expiré` :
+L'indexeur ne change jamais l'état d'un sonore `programmé`, `désactivé` ou `expiré` :
 
 | État avant | Fichier `sain` | Fichier `endommagé` ou `illisible` | Fichier `non supporté` | Fichier `introuvable` |
 | --- | --- | --- | --- | --- |
 | `aperçu`, `actif`, `erroné`, `non supporté`, `introuvable` | `actif` | `erroné` | `non supporté` | `introuvable` |
-| `désactivé`, `expiré` | inchangé | inchangé, anomalie signalée | inchangé, anomalie signalée | inchangé, anomalie signalée |
+| `programmé`, `désactivé`, `expiré` | inchangé | inchangé, anomalie signalée | inchangé, anomalie signalée | inchangé, anomalie signalée |
 
 Le bilan compte à part les sonores passés `non supporté`, et compte parmi les rétablis ceux qui redeviennent `actif`.
 

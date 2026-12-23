@@ -238,6 +238,7 @@ La diffusion tient aussi un **log** de ce qu'elle fait. L'onglet **Incidents** e
 | `insertion manuelle` | info | Une séquence, un sonore ou le sonore d'une banque a été inséré après celui qui jouait. |
 | `événement avancé` | info | L'événement suivant a été avancé depuis l'interface : « de l'événement « Journal », prévu le 21/10/2026 à 12:00 ». |
 | `élément sauté` | info | Un élément rappelle la banque « ne pas répéter » qui vient de passer. |
+| `sonore activé` | info | La date de début d'un sonore `programmé` est venue : il devient `actif`. |
 | `sonore expiré` | info | Un sonore a atteint son maximum de lectures ou la fin de sa période. |
 | `analyse du prochain sonore` | info | Le prochain sonore n'a jamais été vérifié en entier : il l'est en arrière-plan, avant de passer. |
 | `reconnexion abandonnée` | info | L'événement d'un stream tombé n'est plus à l'antenne, ou un autre stream, comme son secours, est tombé à son tour. |

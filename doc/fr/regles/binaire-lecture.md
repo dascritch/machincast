@@ -124,7 +124,7 @@ Le binaire tourne comme service systemd.
 
 ## Expiration
 
-- `machincast.player.expiry.expire(connexion, instant, sonore=None)` ([#18](https://github.com/dascritch/machincast/issues/18)) : une seule requête `UPDATE … RETURNING` passe à `expired` les sonores `active` arrivés au bout, puis consigne chacun.
+- `machincast.player.expiry.expire(connexion, instant, sonore=None)` ([#18](https://github.com/dascritch/machincast/issues/18)) : une requête `UPDATE … RETURNING` passe d'abord à `active` les sonores `scheduled` dont la date de début est venue ([#962](https://github.com/dascritch/machincast/issues/962)), une autre passe à `expired` les sonores `active` arrivés au bout ; chacun est consigné.
 	Le `RETURNING` est permis sur `sounds`, que la lecture peut lire, jamais sur `log`.
 - La diffusion vérifie le sonore de chaque passage qui commence, et tous les sonores au démarrage puis toutes les `EXPIRY_CHECK`.
 
@@ -146,7 +146,7 @@ L'airplay et le log ne s'écrivent que par `machincast.player.saving` (`begin_pl
 - `airplay` : une ligne par passage, insérée à son début ; seule sa fin (`ended_at`, `played_duration`, `without_incident`) se modifie ensuite, et une fois ([#674](https://github.com/dascritch/machincast/issues/674)).
 - `log` : toutes les opérations, normales et incidents.
 	Le rôle ne peut pas lire cette table : pas de `RETURNING` sur une insertion dans `log`.
-- `sounds.state` : passage à `expired` au maximum de lectures ou à la fin de la période de diffusion, toujours consigné dans le log ; jamais un autre état ([#66](https://github.com/dascritch/machincast/issues/66)).
+- `sounds.state` : passage de `scheduled` à `active` à la date de début ([#962](https://github.com/dascritch/machincast/issues/962)), et à `expired` au maximum de lectures ou à la fin de la période de diffusion, toujours consignés dans le log ; jamais un autre état ([#66](https://github.com/dascritch/machincast/issues/66)).
 
 ## Mode simulation
 

@@ -7,9 +7,10 @@ Le binaire lecture passe d'abord à l'état actif les sonores programmés dont l
   l'événement et la banque ;
 - quand sa période de diffusion est terminée : broadcast_end atteinte, fin comprise (la période s'entend fin exclue).
 
-Seule la colonne etat change, et seulement d'actif à expire : les droits PostgreSQL du binaire lecture ne lui
-permettent pas d'en modifier d'autres. Chaque expiration est consignée dans le log (info, « sonore expiré »), avec
-sa cause. Le sonore ne revient à l'état actif que par l'interface.
+Seule la colonne etat change, et seulement de programmé à actif, ou d'actif à expire : les droits PostgreSQL du
+binaire lecture ne lui permettent pas d'en modifier d'autres. Chaque changement est consigné dans le log, en info :
+« sonore activé », avec la date de début, ou « sonore expiré », avec sa cause. Un sonore expiré ne revient à l'état
+actif que par l'interface.
 """
 
 from datetime import datetime

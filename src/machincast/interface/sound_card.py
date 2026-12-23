@@ -12,8 +12,9 @@ machincast.interface.card.
 - Seuls les champs modifiés depuis la lecture de la fiche sont écrits : ce que l'indexation ou la diffusion change
   entre-temps est gardé. Chacun est ajouté à edited_fields, sauf l'état, que l'indexeur peut encore changer
   (fichier défectueux, puis de nouveau sain) : l'indexeur ne modifie plus un champ édité.
-- État : l'interface pose « actif » ou « désactivé » ; un sonore expiré, erroné ou supprimé peut y revenir. Un sonore
-  en aperçu attend sa première indexation.
+- État : l'interface pose « actif » ou « désactivé », et « programmé » au lieu d'« actif » quand la date de début est
+  ultérieure (https://github.com/dascritch/machincast/issues/962) ; un sonore expiré, erroné ou supprimé peut redevenir
+  actif. Un sonore en aperçu attend sa première indexation.
 - Stream : adresse directe ou feed, événement de secours parmi les événements de priorité secours, et test du
   flux à la demande (machincast.interface.stream_trial), sur l'adresse saisie, même pas encore enregistrée.
 - Derniers passages : les 50 derniers, du plus récent au plus ancien, avec les alertes et incidents du log pendant
