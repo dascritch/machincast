@@ -1200,6 +1200,7 @@ The other desktops keep Fusion; `QT_STYLE_OVERRIDE=Fusion` forces it under KDE.
 **Hovering** (`machincast.interface.row_hover`): in a table chosen by rows, hovering tints the whole row, and not only the cell under the mouse; Fusion draws none.
 **Titled blocks** (`machincast.interface.sections`, which `forms.align` calls), expandable or not, under any style: without a frame; their title, on the left, in the font of the other texts, then a line up to the edge, like the sections of the KDE applications; Breeze would centre this title, and enlarge it.
 The one that has the focus is underlined, in the highlight colour of the theme.
+On the On air tab, vertical lines separate « Current sound », « On air » and « Next sound », and their titles have no line (`untraced` property of the .ui screen).
 The other boxes keep the title of their style.
 **Forms** (`machincast.interface.forms`): a heading is level with the text of its field, even one that is higher or followed by a button; checkboxes as headings are aligned on the left, one below the other.
 The headings of the current sound and of the next sound are also aligned on the left; elsewhere, the style places them, on the right under KDE.

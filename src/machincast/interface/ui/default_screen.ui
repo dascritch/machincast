@@ -145,9 +145,12 @@
     </layout>
    </item>
    <item>
-    <layout class="QHBoxLayout" name="sounds" stretch="1,0,1">
+    <layout class="QHBoxLayout" name="sounds" stretch="1,0,0,0,1">
      <item>
       <widget class="QGroupBox" name="ongoing_frame">
+       <property name="untraced" stdset="0">
+        <bool>true</bool>
+       </property>
        <property name="title">
         <string>Current sound</string>
        </property>
@@ -415,7 +418,17 @@
       </widget>
      </item>
      <item>
+      <widget class="Line" name="ongoing_line">
+       <property name="orientation">
+        <enum>Qt::Orientation::Vertical</enum>
+       </property>
+      </widget>
+     </item>
+     <item>
       <widget class="QGroupBox" name="on_air_column">
+       <property name="untraced" stdset="0">
+        <bool>true</bool>
+       </property>
        <property name="maximumSize">
         <size>
          <width>140</width>
@@ -482,7 +495,17 @@
       </widget>
      </item>
      <item>
+      <widget class="Line" name="next_line">
+       <property name="orientation">
+        <enum>Qt::Orientation::Vertical</enum>
+       </property>
+      </widget>
+     </item>
+     <item>
       <widget class="QGroupBox" name="next_frame">
+       <property name="untraced" stdset="0">
+        <bool>true</bool>
+       </property>
        <property name="title">
         <string>Next sound</string>
        </property>

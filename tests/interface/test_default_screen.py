@@ -20,7 +20,7 @@ import pytest
 from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtGui import QColor, QFontInfo, QGuiApplication, QImage, QPalette, QStandardItemModel
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QGroupBox, QLabel, QMenu, QWidget
+from PySide6.QtWidgets import QFrame, QGroupBox, QLabel, QMenu, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
@@ -33,7 +33,7 @@ from machincast.audio import Device
 from machincast.clock import FixedClock
 from machincast.configuration import PROJECT_DIRECTORY, Audio, Metadata
 from machincast.database import Role, open_connection
-from machincast.interface import cartouche, dialogs, expandable
+from machincast.interface import cartouche, dialogs, expandable, sections
 from machincast.interface.airplay import WITHOUT_METADATA
 from machincast.interface.application import translate
 from machincast.interface.default_screen import DefaultScreen
@@ -858,15 +858,15 @@ def airplay_cards(context: Context, empty_database: Connection, datatable: list[
 
 @then("le sonore en cours et le prochain sonore ont la même largeur, de part et d'autre de la colonne de l'antenne")
 def halves(context: Context, qtbot: QtBot) -> None:
-	"""La colonne de l'antenne est entre eux (https://github.com/dascritch/machincast/issues/24) : ils se partagent
-	le reste de la largeur."""
+	"""La colonne de l'antenne est entre eux (https://github.com/dascritch/machincast/issues/24), avec une ligne
+	verticale de chaque côté : ils se partagent le reste de la largeur."""
 	ui = screen(context).ui
 	settle(qtbot)
 	left, column, right = ui.ongoing_frame.width(), ui.on_air_column.width(), ui.next_frame.width()
 	assert abs(left - right) <= 1, (left, right)
-	space = ui.sounds.spacing()
+	lines = ui.ongoing_line.width() + ui.next_line.width() + 4 * ui.sounds.spacing()
 	available = ui.sounds.geometry().width()
-	assert abs((left + column + right + 2 * space) - available) <= 1, (left, column, right, available)
+	assert abs((left + column + right + lines) - available) <= 1, (left, column, right, available)
 	assert ui.ongoing_frame.geometry().right() < ui.on_air_column.geometry().left()
 	assert ui.on_air_column.geometry().right() < ui.next_frame.geometry().left()
 
@@ -1279,6 +1279,33 @@ def panel(context: Context, title: str) -> QGroupBox:
 			group_list.append(candidate)
 	(group,) = group_list
 	return group
+
+
+def zones(context: Context) -> tuple[QGroupBox, QGroupBox, QGroupBox]:
+	ui = screen(context).ui
+	return ui.ongoing_frame, ui.on_air_column, ui.next_frame
+
+
+@then("une ligne verticale sépare le sonore en cours de l'antenne, et une autre l'antenne du prochain sonore")
+def vertical_lines(context: Context) -> None:
+	ongoing, on_air, next_ = zones(context)
+	lines = []
+	for frame in screen(context).findChildren(QFrame):
+		if (frame.frameShape() == QFrame.Shape.VLine) and (frame.isVisible()):
+			lines.append(frame.geometry())
+	first, second = sorted(lines, key=lambda line: line.x())
+	assert ongoing.geometry().right() < first.left() <= first.right() < on_air.geometry().left()
+	assert on_air.geometry().right() < second.left() <= second.right() < next_.geometry().left()
+	assert first.height() == second.height() == ongoing.height()
+
+
+@then("les titres de ces trois zones n'ont pas de trait")
+def titles_without_line(context: Context) -> None:
+	for zone in zones(context):
+		image = zone.grab(QRect(0, 0, zone.width(), sections.title_height(zone))).toImage()
+		end = image.width() - 1
+		column = {image.pixel(end, row) for row in range(image.height())}
+		assert column == {image.pixel(0, 0)}, zone.title()
 
 
 @then(parsers.parse("l'encart des sonores de l'onglet Antenne s'intitule « {title} »"))

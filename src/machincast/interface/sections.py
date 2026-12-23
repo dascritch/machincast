@@ -16,6 +16,8 @@ LINE_GAP = 6
 """Pixels entre le titre et son trait."""
 TITLE_MARGIN = 6
 """Pixels au-dessus et au-dessous du texte du titre, à eux deux."""
+UNTRACED = "untraced"
+"""Propriété, dans un écran .ui, d'un bloc au titre sans trait : des lignes verticales le séparent de ses voisins."""
 
 
 class _Painter(QObject):
@@ -49,7 +51,7 @@ def make_section(group: QGroupBox) -> None:
 
 
 def _draw(group: QGroupBox) -> None:
-	"""Le titre, souligné s'il a le focus, puis un trait jusqu'au bord."""
+	"""Le titre, souligné s'il a le focus, puis un trait jusqu'au bord, sauf pour un bloc UNTRACED."""
 	metrics = group.fontMetrics()
 	title = QRect(TITLE_LEFT, 0, metrics.horizontalAdvance(group.title()), title_height(group))
 	line = QStyleOptionFrame()
@@ -63,6 +65,7 @@ def _draw(group: QGroupBox) -> None:
 		painter.setPen(group.palette().color(QPalette.ColorRole.WindowText))
 		# Par sa ligne de base : un emoji, d'une autre police, ne coupe pas le titre, et ne le décale pas de ses voisins.
 		painter.drawText(TITLE_LEFT, TITLE_MARGIN // 2 + metrics.ascent(), group.title())
-		group.style().drawControl(QStyle.ControlElement.CE_ShapedFrame, line, painter, group)
+		if not group.property(UNTRACED):
+			group.style().drawControl(QStyle.ControlElement.CE_ShapedFrame, line, painter, group)
 		if group.hasFocus():
 			painter.fillRect(title.left(), title.bottom(), title.width(), 1, group.palette().highlight())

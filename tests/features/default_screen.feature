@@ -966,6 +966,15 @@ Fonctionnalité: Écran par défaut de l'interface
 		Quand l'écran par défaut s'ouvre
 		Alors la table de l'airplay a 11 lignes, de « Passage 12 » à « Passage 2 »
 
+	Scénario: Des lignes verticales séparent les trois zones de l'onglet Antenne
+		https://github.com/dascritch/machincast/issues/728 : côte à côte, elles se distinguent mieux ainsi que par un
+		trait à la suite de leur titre.
+
+		Étant donné la socket d'état du binaire lecture ouverte
+		Quand l'écran par défaut s'ouvre
+		Alors une ligne verticale sépare le sonore en cours de l'antenne, et une autre l'antenne du prochain sonore
+		Et les titres de ces trois zones n'ont pas de trait
+
 	Scénario: Le tableau des sonores de l'onglet Antenne se replie, et son repli est retenu pour le compte
 		Étant donné la socket d'état du binaire lecture ouverte
 		Quand l'écran par défaut s'ouvre

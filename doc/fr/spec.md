@@ -1203,6 +1203,7 @@ Les autres bureaux gardent Fusion ; `QT_STYLE_OVERRIDE=Fusion` le force sous KDE
 **Survol** (`machincast.interface.row_hover`) : dans un tableau qui se choisit par lignes, le survol teinte la ligne entière, et non la seule cellule sous la souris ; Fusion n'en dessine aucun.
 **Blocs titrés** (`machincast.interface.sections`, qu'appelle `forms.align`), dépliables ou non, sous tout style : sans cadre ; leur titre, à gauche, dans la police des autres textes, puis un trait jusqu'au bord, comme les sections des applications de KDE ; Breeze centrerait ce titre, et le grossirait.
 Celui qui a le focus est souligné, dans la couleur de mise en évidence du thème.
+Sur l'onglet Antenne, des lignes verticales séparent « Sonore en cours », « Antenne » et « Prochain sonore », et leurs titres n'ont pas de trait (propriété `untraced` de l'écran .ui).
 Les autres encarts gardent le titre de leur style.
 **Formulaires** (`machincast.interface.forms`) : un intitulé est à la hauteur du texte de son champ, même plus haut que lui ou suivi d'un bouton ; des cases à cocher en intitulés s'alignent à gauche, l'une sous l'autre.
 Les intitulés du sonore en cours et du prochain sonore s'alignent aussi à gauche ; ailleurs, le style les place, à droite sous KDE.
