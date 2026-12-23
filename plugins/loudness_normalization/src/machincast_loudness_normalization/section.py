@@ -83,11 +83,7 @@ class LevelSection(CardSection):
 		else:
 			self.hide()
 			_below_file(card, self.group)
-			expandable.make_expandable(
-				self.group,
-				expanded=GROUP in expandable.retained(EXPANDED_PANELS),
-				retain=expandable.retain_in(EXPANDED_PANELS),
-			)
+			expandable.make_expandable(self.group, EXPANDED_PANELS)
 		self.adjustment.valueChanged.connect(self._changed)
 		self.has_adjustment.toggled.connect(self.adjustment.setEnabled)
 		self.has_adjustment.toggled.connect(self._changed)

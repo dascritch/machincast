@@ -1242,7 +1242,7 @@ Implementation ([#23](https://github.com/dascritch/machincast/issues/23), `machi
 	Never in a loop.
 	Each reread says so (`DefaultScreen.reread_airplay`), and the open Airplay tab is read again too.
 	Artist and title always shown: the interface is private.
-- **Collapsible frame** ([#244](https://github.com/dascritch/machincast/issues/244), `machincast.interface.expandable`): « Sounds: the next 5, on air, and the last 10 » collapses with a click on its title, like the frames of the cards; expanded by default, collapsed it stays so for the account, in the settings of the views (`accueil/encarts-replies`, `expandable.retain_in`).
+- **Collapsible frame** ([#244](https://github.com/dascritch/machincast/issues/244), `machincast.interface.expandable`): « Sounds: the next 5, on air, and the last 10 » collapses with a click on its title, like the frames of the cards; expanded by default, collapsed it stays so for the account, in the settings of the views (`accueil/encarts-replies`).
 - **Airplay tab** ([#244](https://github.com/dascritch/machincast/issues/244), `machincast.interface.airplay_tab.AirplayScreen`): closed at launch, unique, it opens through « View → Open the Airplay tab » and closes with its cross; its icon is that of the airplay.
 	At the top, « Last hours », from 1 to 744 (a month), 12 by default: the number of hours shown, remembered for the account (`onglet-airplay/heures`).
 	**Archives** ([#629](https://github.com/dascritch/machincast/issues/629)): on the left, « Today », checked at first; unchecked, it replaces « Last hours » by two moments, « From » and « To » (`since`, `until`, `AirplayScreen.period`), shown in ISO 8601 (`yyyy-MM-ddTHH:mm`), first the last hours until now.
@@ -1518,7 +1518,7 @@ Implementation ([#28](https://github.com/dascritch/machincast/issues/28), `machi
 	They are on two columns ([#728](https://github.com/dascritch/machincast/issues/728)): on the left, what the sound is, « Sound », « Stream », « Metadata » and « File »; on the right, how it goes on air, « Broadcasting », « Transition » and « Relations ».
 	In a window too narrow for them, the two columns go one below the other (`scrolling.Scrolling`); they scroll under the timeline, which stays in place.
 	« Last plays », below, over the whole width, takes the free room; expanded by default, it collapses likewise, and stays collapsed for the account (`fiche-sonore/encarts-replies`).
-	The frames expanded or collapsed by hand are remembered for the account, in the settings of the views (`fiche-sonore/encarts-deplies`, `expandable.retain_in`): the sound cards opened afterwards, even after a restart of the interface, expand them likewise.
+	The frames expanded or collapsed by hand are remembered for the account, in the settings of the views (`fiche-sonore/encarts-deplies`): the sound cards opened afterwards, even after a restart of the interface, expand them likewise.
 - **Timeline** ([#223](https://github.com/dascritch/machincast/issues/223), `SoundCard._refresh_timeline`): for a file, the timeline of the pre-listen, not interactive, over the whole width of the card, above the frames.
 	Its waveform is computed in the background, once per file.
 	Its plan follows at once the fields of the card, even not yet saved: crossfades, detected start and end, « Play without the detected silences », with the default crossfades and the positions of the fades of the preferences; its tooltip gives the summary of the plan; this plan is that of the pre-listen and of the broadcast ([#937](https://github.com/dascritch/machincast/issues/937)): all the properties of the sound, applied gain included, its own fade positions, and the removal of the silences that a bank containing it asks for.
@@ -1661,7 +1661,7 @@ While it is computed, the timeline is only refreshed for each minute of sound me
 	The next indexing removes it from the bank ([#195](https://github.com/dascritch/machincast/issues/195)).
 - Start and end crossfades ([#143](https://github.com/dascritch/machincast/issues/143)): for each, a rule, « Keep the sounds' own », « Apply if the sound has none » or « Impose on all sounds », and a duration, which cannot be changed as long as the bank keeps those of the sounds.
 - « Transition » frame ([#728](https://github.com/dascritch/machincast/issues/728), `machincast.interface.expandable`): the silence detection, the crossfades, and the fade-in and the fade-out near a peak, under the name of the frame of the card of a sound.
-	It is collapsed at the first opening of a card; expanded or collapsed by hand, it stays so for the account, in the settings of the views (`fiche-banque/encarts-deplies`, `expandable.retain_in`).
+	It is collapsed at the first opening of a card; expanded or collapsed by hand, it stays so for the account, in the settings of the views (`fiche-banque/encarts-deplies`).
 	Collapsed, its title sums up what the bank sets itself (`BankCard._summarize`, `expandable.summarize`), according to the fields, even before the saving: « Transition: without the silences · imposed start crossfade 2.5 s · end crossfade 1.0 s · forced fade-in · forbidden fade-out »; what the bank leaves to its sounds is not said there.
 - List of the indexed directories: addition and removal.
 - List of the linked sounds, reorderable by drag and drop in the order of the table, descending or ascending.

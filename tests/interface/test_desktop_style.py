@@ -227,7 +227,7 @@ def section(qtbot: QtBot, title: str, state: str) -> QGroupBox:
 	arrangement = QVBoxLayout(group)
 	arrangement.addWidget(QLabel(""))
 	if state != "non dépliable":
-		expandable.make_expandable(group, expanded=state == "déplié")
+		expandable.make_expandable(group, "essai/encarts", expanded=state == "déplié")
 	forms.align(screen)
 	group.setParent(None)
 	qtbot.addWidget(group)

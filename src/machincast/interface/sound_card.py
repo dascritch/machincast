@@ -315,7 +315,6 @@ class SoundCard(Card):
 		self.applied_silences.hide()
 		self.ui.silence_form.addRow(self.applied_silences)
 		# Les encarts dépliés sont retenus pour le compte (https://github.com/dascritch/machincast/issues/223).
-		expanded_list = expandable.retained(EXPANDED_PANELS)
 		for group in (
 			self.ui.metadata_group,
 			self.ui.broadcast_group,
@@ -323,15 +322,8 @@ class SoundCard(Card):
 			self.ui.relation_group,
 			self.ui.file_group,
 		):
-			expandable.make_expandable(
-				group, expanded=group.objectName() in expanded_list, retain=expandable.retain_in(EXPANDED_PANELS)
-			)
-		plays = self.ui.play_group
-		expandable.make_expandable(
-			plays,
-			expanded=plays.objectName() not in expandable.retained(COLLAPSED_PANELS),
-			retain=expandable.retain_in(COLLAPSED_PANELS, expanded_list=False),
-		)
+			expandable.make_expandable(group, EXPANDED_PANELS)
+		expandable.make_expandable(self.ui.play_group, COLLAPSED_PANELS, expanded=True)
 		self.trial.finished.connect(self._finished_trial)
 		self._name = ""
 		self._banked = False

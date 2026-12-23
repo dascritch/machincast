@@ -132,7 +132,7 @@
 	L'avertissement n'empêche pas d'enregistrer ([#63](https://github.com/dascritch/machincast/issues/63), [#32](https://github.com/dascritch/machincast/issues/32)).
 - La liste ordonnée des éléments d'une séquence ou d'un événement est `machincast.interface.items.ItemList`, commune aux deux fiches.
 - Encarts dépliables ([#190](https://github.com/dascritch/machincast/issues/190)) : `machincast.interface.expandable.make_expandable` déplace la disposition de l'encart dans un conteneur intérieur, seul à se cacher ; ce que la fiche cache elle-même se vérifie par `isHidden()`, pas par `isVisible()`, qui dépend du repli.
-	Un encart retenu pour le compte passe une fonction `retain`, appelée seulement quand l'utilisateur le déplie ou le replie, jamais à l'ouverture ([#223](https://github.com/dascritch/machincast/issues/223)).
+	Sa clé des réglages des vues garde l'encart déplié ou replié pour le compte ; elle ne s'écrit que quand l'utilisateur le déplie ou le replie, jamais à l'ouverture ([#223](https://github.com/dascritch/machincast/issues/223)).
 	Une vérification en tâche de fond se fait dans un fil, avec le rôle de l'indexation, et s'annonce par un signal relayé dans le fil de l'interface (`FullCheck`, comme `Checker`).
 - Actions sur une sélection ([#114](https://github.com/dascritch/machincast/issues/114)) : `machincast.interface.groups` tient chaque action (texte, question, exécution en SQL) ; la liste construit le menu et émet `requested_action`, la fenêtre fait choisir les banques, confirme et exécute, pour éviter que `lists` dépende de `dialogs`.
 	Une action rend la phrase de la barre d'état d'après ce qui a réellement changé (`RETURNING`), jamais d'après la sélection.

@@ -251,12 +251,7 @@ class BankCard(Card):
 		self.ui = Ui_BankCard()
 		self.ui.setupUi(self)
 		public_title.conceal(self.ui.form, self.ui.public_name, self.ui.hiding)
-		transition = self.ui.transition_group
-		expandable.make_expandable(
-			transition,
-			expanded=transition.objectName() in expandable.retained(EXPANDED_PANELS),
-			retain=expandable.retain_in(EXPANDED_PANELS),
-		)
+		expandable.make_expandable(self.ui.transition_group, EXPANDED_PANELS)
 		self.plug(self.ui.save, self.ui.cancel, self.ui.delete, self.ui.message, self.ui.duplicate)
 		for value, text in MODES:
 			self.ui.mode.addItem(text, value)

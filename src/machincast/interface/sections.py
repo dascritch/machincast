@@ -6,6 +6,8 @@ style de KDE, centrerait ce titre, et le grossirait sans cadre, sans réglage po
 tout style. Le trait et la flèche d'un bloc dépliable restent ceux du style, et les couleurs, celles du thème.
 """
 
+from typing import cast
+
 from PySide6.QtCore import QEvent, QObject, QRect, Qt
 from PySide6.QtGui import QPainter, QPalette
 from PySide6.QtWidgets import QFrame, QGroupBox, QStyle, QStyleOption, QStyleOptionFrame, QWidget
@@ -39,10 +41,10 @@ class _Painter(QObject):
 	"""Dessine les blocs à la place de leur style."""
 
 	def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-		if (event.type() == QEvent.Type.Paint) and (isinstance(watched, QGroupBox)):
-			_draw(watched)
-			return True
-		return False
+		if event.type() != QEvent.Type.Paint:
+			return False
+		_draw(cast(QGroupBox, watched))
+		return True
 
 
 PAINTER = _Painter()

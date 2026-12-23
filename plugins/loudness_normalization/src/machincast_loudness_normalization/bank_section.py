@@ -57,11 +57,7 @@ class BankLevelSection(CardSection):
 		layout.setContentsMargins(0, 0, 0, 0)
 		layout.addWidget(group)
 		# Repliable, ouvert par défaut : la fiche retient seulement qu'on l'a replié.
-		expandable.make_expandable(
-			group,
-			expanded=GROUP not in expandable.retained(COLLAPSED_PANELS),
-			retain=expandable.retain_in(COLLAPSED_PANELS, expanded_list=False),
-		)
+		expandable.make_expandable(group, COLLAPSED_PANELS, expanded=True)
 		self.group = group
 		for box, slider in ((self.has_target, self.target), (self.has_ceiling, self.ceiling)):
 			box.toggled.connect(slider.setEnabled)

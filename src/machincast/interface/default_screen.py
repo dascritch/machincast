@@ -247,12 +247,7 @@ class DefaultScreen(QWidget):
 		screen_layout.setStretchFactor(self.ui.sounds_frame, 1)
 		# L'encart se replie d'un clic sur son titre ; replié, il le reste pour le compte
 		# (https://github.com/dascritch/machincast/issues/244).
-		collapsed_list = expandable.retained(COLLAPSED_PANELS)
-		expandable.make_expandable(
-			self.ui.sounds_frame,
-			expanded=self.ui.sounds_frame.objectName() not in collapsed_list,
-			retain=expandable.retain_in(COLLAPSED_PANELS, expanded_list=False),
-		)
+		expandable.make_expandable(self.ui.sounds_frame, COLLAPSED_PANELS, expanded=True)
 		self.kinds = kinds.Kinds()
 		"""Les genres que la base justifie de montrer (show_kinds)."""
 		self.empty = EmptyScreen(ANTENNA, self)

@@ -131,7 +131,7 @@ Full screens: [spec.md § 8](../spec.md#8-graphical-interface).
 	The warning does not prevent saving ([#63](https://github.com/dascritch/machincast/issues/63), [#32](https://github.com/dascritch/machincast/issues/32)).
 - The ordered list of the elements of a sequence or of an event is `machincast.interface.items.ItemList`, common to both cards.
 - Collapsible frames ([#190](https://github.com/dascritch/machincast/issues/190)): `machincast.interface.expandable.make_expandable` moves the layout of the frame into an inner container, the only one that hides; what the card itself hides is checked through `isHidden()`, not through `isVisible()`, which depends on the folding.
-	A frame remembered for the account passes a `retain` function, called only when the user expands or collapses it, never at opening ([#223](https://github.com/dascritch/machincast/issues/223)).
+	Its key in the settings of the views keeps the frame expanded or collapsed for the account; it is only written when the user expands or collapses it, never at the opening ([#223](https://github.com/dascritch/machincast/issues/223)).
 	A background check is done in a thread, with the role of the indexing, and is announced by a signal relayed into the thread of the interface (`FullCheck`, like `Checker`).
 - Actions on a selection ([#114](https://github.com/dascritch/machincast/issues/114)): `machincast.interface.groups` holds each action (text, question, execution in SQL); the list builds the menu and emits `requested_action`, the window has the banks chosen, confirms and executes, to avoid `lists` depending on `dialogs`.
 	An action returns the sentence of the status bar according to what really changed (`RETURNING`), never according to the selection.
