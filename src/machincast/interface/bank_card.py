@@ -61,7 +61,7 @@ Les fenêtres de dialogue sont celles de machincast.interface.dialogs.
 
 import os
 from collections import defaultdict
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from datetime import timedelta
 from pathlib import Path
@@ -195,12 +195,7 @@ class SoundLine(QTreeWidgetItem):
 
 def _saved_sounds(lines: list[QTreeWidgetItem]) -> list[int]:
 	"""Les sonores de ces lignes déjà en base ; un fichier déposé n'y est pas avant l'enregistrement."""
-	sounds = []
-	for line in lines:
-		sound = line.data(0, SOUND)
-		if sound is not None:
-			sounds.append(int(sound))
-	return sounds
+	return [int(line.data(0, SOUND)) for line in lines if line.data(0, SOUND) is not None]
 
 
 def _key(sound: tuple[object, ...]) -> object:
@@ -540,12 +535,13 @@ class BankCard(Card):
 	def _write_states(self) -> None:
 		"""Les états choisis au clic droit ; un sonore passé en aperçu entre-temps y reste. La diffusion d'un sonore
 		activé commence à l'enregistrement, même si elle devait commencer plus tard."""
-		lines = defaultdict(list)
+		sounds = defaultdict(list)
 		for line in self._lines():
-			lines[line.data(0, CHOSEN_STATE)].append(line)
-		group_queries.start_now(self.connection, _saved_sounds(lines["active"]), self.clock.now())
-		for state in ("active", "scheduled", "disabled"):
-			group_queries.change_state(self.connection, state, _saved_sounds(lines[state]))
+			sounds[line.data(0, CHOSEN_STATE)].append(line.data(0, SOUND))
+		group_queries.start_now(self.connection, sounds["active"], self.clock.now())
+		group_queries.change_state(self.connection, "active", sounds["active"])
+		group_queries.change_state(self.connection, "scheduled", sounds["scheduled"])
+		group_queries.change_state(self.connection, "disabled", sounds["disabled"])
 
 	def sound_menu(self, line: QTreeWidgetItem | None) -> QMenu:
 		"""Le menu du clic droit sur cette ligne : « Pré-écoute… » de son sonore, puis l'état des sonores choisis si
@@ -681,22 +677,23 @@ class BankCard(Card):
 		"""« Activer maintenant », comme dans la liste des sonores (https://github.com/dascritch/machincast/issues/962) :
 		un sonore laissé en attente de sa date de début se montre programmé."""
 		with self.connection.transaction():
-			starts = group_queries.later_starts(self.connection, _saved_sounds(lines), self.clock.now())
-		waiting = dialogs.left_waiting(self, starts)
+			later = group_queries.later_among(self.connection, _saved_sounds(lines), self.clock.now())
+		waiting = dialogs.left_waiting(self, later)
 		if waiting is None:
 			return
-		with self._in_bulk():
-			self._choose_state(lines, "active")
-			self._choose_state([line for line in lines if line.data(0, SOUND) in waiting], "scheduled")
+		self._choose_state(lines, "active", waiting)
 
-	def _choose_state(self, lines: list[QTreeWidgetItem], state: str) -> None:
-		"""L'état choisi se montre aussitôt ; un sonore en aperçu, ou pas encore en base, garde le sien."""
+	def _choose_state(self, lines: list[QTreeWidgetItem], state: str, waiting: Sequence[int] = ()) -> None:
+		"""L'état choisi se montre aussitôt, ou « programmé » pour les sonores en attente de leur date de début ; un sonore
+		en aperçu, ou pas encore en base, garde le sien."""
+		scheduled = dict.fromkeys(waiting, "scheduled")
 
 		def choose_line(line: QTreeWidgetItem) -> None:
 			if line.data(0, STATE) == "preview":
 				return
-			line.setData(0, CHOSEN_STATE, state)
-			line.setText(STATE_COLUMN, STATES[state])
+			chosen = scheduled.get(line.data(0, SOUND), state)
+			line.setData(0, CHOSEN_STATE, chosen)
+			line.setText(STATE_COLUMN, STATES[chosen])
 
 		for line in lines:
 			choose_line(line)
@@ -725,9 +722,9 @@ class BankCard(Card):
 
 	@contextmanager
 	def _in_bulk(self) -> Iterator[None]:
-		"""Change ou retire des lignes en masse : la liste prévient la vue de chaque changement, mais _warn, qui relit
-		toutes les lignes, ne passe qu'une fois, à la fin. Le vider ligne à ligne relisait toutes les lignes restantes à
-		chaque retrait : l'enregistrement d'une banque de 30 000 sonores, qui relit la fiche, prenait 472 s
+		"""Retire des lignes en masse : la liste prévient la vue de chaque retrait, mais _warn, qui relit toutes les
+		lignes, ne passe qu'une fois, à la fin. Le vider ligne à ligne relisait toutes les lignes restantes à chaque
+		retrait : l'enregistrement d'une banque de 30 000 sonores, qui relit la fiche, prenait 472 s
 		(https://github.com/dascritch/machincast/issues/383). Les signaux du modèle ne sont pas bloqués : la vue ne
 		saurait plus quelles lignes existent."""
 		self._bulk = True

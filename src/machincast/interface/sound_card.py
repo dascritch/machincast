@@ -923,17 +923,8 @@ class SoundCard(Card):
 			else:
 				inputs["feed_id"] = self.ui.feed.currentData()
 			inputs["fallback_event_id"] = self.ui.fallback.currentData()
-		inputs["state"] = self._enabled_state(str(self.ui.state.currentData()), inputs["broadcast_start"])
+		inputs["state"] = self.ui.state.currentData()
 		return inputs
-
-	def _enabled_state(self, state: str, start: object) -> str:
-		"""Un sonore activé dont la date de début est ultérieure est programmé, et un sonore programmé sans date de
-		début ultérieure est actif (https://github.com/dascritch/machincast/issues/962)."""
-		if state not in ("active", "scheduled"):
-			return state
-		if (isinstance(start, datetime)) and (start > self.clock.now()):
-			return "scheduled"
-		return "active"
 
 	def _refuse_invalid(self, inputs: dict[str, object]) -> None:
 		"""Lève Refusal pour une saisie que la fiche n'écrit pas : fin avant début, stream sans adresse, silences qui
@@ -1009,6 +1000,7 @@ class SoundCard(Card):
 			if value != self._initial_list[field]:
 				modified_list.append(field)
 		self._update_fields(identifier, inputs, modified_list)
+		queries.schedule(self.connection, identifier, self.clock.now())
 		self._write_own_settings(identifier)
 		self._remove_relations(identifier)
 		return identifier

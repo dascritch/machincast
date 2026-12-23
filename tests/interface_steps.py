@@ -58,9 +58,10 @@ from machincast.configuration import (
 	load,
 )
 from machincast.database import Role, open_connection
+from machincast.i18n import date_and_hour
 from machincast.interface import dialogs, indexer, version
 from machincast.interface.card import DELETE, REPORTED, Card
-from machincast.interface.dialogs import Closing, Enabling, Removal, Undoing
+from machincast.interface.dialogs import Closing, Removal
 from machincast.interface.lists import ANOMALY_COLUMN, IDENTIFIER, List
 from machincast.interface.preferences import Settings
 from machincast.interface.window import MainWindow
@@ -130,13 +131,11 @@ class Context:
 	action: bool = True
 	"""Réponse à la confirmation d'une action sur une sélection : True pour la faire
 	(https://github.com/dascritch/machincast/issues/114)."""
-	enabling: Enabling = Enabling.NOW
+	enabling: str = "Activer dès maintenant"
 	"""Réponse à la question sur les dates de début des sonores à activer
 	(https://github.com/dascritch/machincast/issues/962)."""
-	undoing: Undoing = Undoing.ALL
-	"""Réponse à la question sur l'annulation d'une activation de plusieurs sonores."""
-	refusal_buttons: list[str | None] = field(default_factory=list)
-	"""Le bouton qui refuse chaque action, s'il n'est pas « Annuler : titre »."""
+	undoing: str = "Annuler toute l'activation"
+	"""Réponse à la question sur l'annulation d'une activation."""
 	feed_plugin: bool = True
 	"""Le plugin virtuel « feed » est activé (https://github.com/dascritch/machincast/issues/374) : la plupart des
 	scénarios du cœur ouvrent l'onglet Feeds ; ceux du plugin, dans plugins/feed/tests, le désactivent."""
@@ -335,19 +334,18 @@ def _replace_confirmations(interface: Context) -> None:
 		interface.questions.append(f"création : {text}")
 		return interface.creation
 
-	def action(_parent: QWidget, title: str, text: str, button: str | None = None, cancel: str | None = None) -> bool:
+	def action(_parent: QWidget, title: str, text: str, button: str | None = None) -> bool:
 		interface.questions.append(f"action : {title}\n{text}")
 		interface.action_buttons.append(button)
-		interface.refusal_buttons.append(cancel)
 		return interface.action
 
-	def enabling(_parent: QWidget) -> Enabling:
+	def enabling(_parent: QWidget, later: list[int]) -> list[int] | None:
 		interface.questions.append(START_QUESTION)
-		return interface.enabling
+		return {"Activer dès maintenant": [], "Laisser en attente": later}.get(interface.enabling)
 
-	def undoing(_parent: QWidget, name: str, date: str, quantity: int) -> Undoing:
-		interface.questions.append(f"annulation : {name}, {quantity}, {date}")
-		return interface.undoing
+	def undoing(_parent: QWidget, sound: int, name: str, instant: datetime, together: list[int]) -> list[int]:
+		interface.questions.append(f"annulation : {name}, {len(together)}, {date_and_hour(instant.astimezone())}")
+		return {"Annuler toute l'activation": together, "Seulement ce sonore": [sound]}.get(interface.undoing, [])
 
 	monkeypatch.setattr(dialogs, "ask_enabling", enabling)
 	monkeypatch.setattr(dialogs, "ask_undoing", undoing)

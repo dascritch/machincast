@@ -117,35 +117,50 @@ Fonctionnalité: Fenêtres de dialogue des fiches
 
 	Plan du scénario: Activer des sonores dont certains ne commencent que plus tard : dès maintenant, ou à leur date
 		# https://github.com/dascritch/machincast/issues/962 : Entrée n'avance aucune diffusion.
-		Quand la question sur les dates de début s'ouvre, et que j'y <geste>
+		Quand la question sur les dates de début des sonores 3 et 5 s'ouvre, et que j'y <geste>
 		Alors la question a dit « Certains sonores ne commencent leur diffusion qu'à une date ultérieure. »
 		Et la question a précisé « Les activer dès maintenant, ou les laisser en attente de la date de leur début de diffusion ? »
 		Et la question a proposé « Activer dès maintenant », « Laisser en attente », « Annuler l'activation »
 		Et la réponse est « <reponse> »
 
 		Exemples:
-			| geste                                 | reponse                |
-			| clique sur « Activer dès maintenant » | Activer dès maintenant |
-			| clique sur « Laisser en attente »     | Laisser en attente     |
-			| clique sur « Annuler l'activation »   | Annuler l'activation   |
-			| tape Échap                            | Annuler l'activation   |
-			| tape Entrée                           | Laisser en attente     |
+			| geste                                 | reponse |
+			| clique sur « Activer dès maintenant » | []      |
+			| clique sur « Laisser en attente »     | [3, 5]  |
+			| clique sur « Annuler l'activation »   | None    |
+			| tape Échap                            | None    |
+			| tape Entrée                           | [3, 5]  |
 
 	Plan du scénario: Annuler l'activation d'un sonore activé avec d'autres : toute l'activation, ou la sienne
 		# https://github.com/dascritch/machincast/issues/962
-		Quand la question sur l'annulation de l'activation de « Jingle », avec 12 sonores en tout, le « 21/10/2026 à 09:00 », s'ouvre, et que j'y <geste>
-		Alors la question a dit « « Jingle » a été activé avec d'autres, 12 sonores en tout, le 21/10/2026 à 09:00. »
+		Quand la question sur l'annulation de l'activation des sonores « 3, 5, 8 », à partir du sonore 5, « Jingle », s'ouvre, et que j'y <geste>
+		Alors la question, intitulée « Annuler l'activation », a dit « « Jingle » a été activé avec d'autres, 3 sonores en tout, le 21/10/2026 à 09:00. »
 		Et la question a précisé « Annuler toute l'activation, ou seulement celle de ce sonore ? Un sonore retrouve l'état et la date de début qu'il avait avant. »
 		Et la question a proposé « Annuler toute l'activation », « Seulement ce sonore », « Garder l'activation »
 		Et la réponse est « <reponse> »
 
 		Exemples:
-			| geste                                     | reponse                    |
-			| clique sur « Annuler toute l'activation » | Annuler toute l'activation |
-			| clique sur « Seulement ce sonore »        | Seulement ce sonore        |
-			| clique sur « Garder l'activation »        | Garder l'activation        |
-			| tape Échap                                | Garder l'activation        |
-			| tape Entrée                               | Annuler toute l'activation |
+			| geste                                     | reponse   |
+			| clique sur « Annuler toute l'activation » | [3, 5, 8] |
+			| clique sur « Seulement ce sonore »        | [5]       |
+			| clique sur « Garder l'activation »        | []        |
+			| tape Échap                                | []        |
+			| tape Entrée                               | [3, 5, 8] |
+
+	Plan du scénario: Annuler l'activation d'un sonore activé seul
+		# https://github.com/dascritch/machincast/issues/962
+		Quand la question sur l'annulation de l'activation des sonores « 5 », à partir du sonore 5, « Jingle », s'ouvre, et que j'y <geste>
+		Alors la question, intitulée « Annuler l'activation », a dit « Annuler l'activation de « Jingle », du 21/10/2026 à 09:00 ? »
+		Et la question a précisé « Il retrouve l'état et la date de début qu'il avait avant. »
+		Et la question a proposé « Annuler l'activation », « Garder l'activation »
+		Et la réponse est « <reponse> »
+
+		Exemples:
+			| geste                               | reponse |
+			| clique sur « Annuler l'activation » | [5]     |
+			| clique sur « Garder l'activation »  | []      |
+			| tape Échap                          | []      |
+			| tape Entrée                         | [5]     |
 
 	Scénario: Le bouton qui confirme une action peut porter son emoji, que son titre n'a pas
 		# https://github.com/dascritch/machincast/issues/294

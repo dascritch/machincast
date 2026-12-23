@@ -1,6 +1,7 @@
 """Requêtes de la fiche d'un sonore (https://github.com/dascritch/machincast/issues/442)."""
 
 from collections.abc import Mapping
+from datetime import datetime
 from typing import Any
 
 import psycopg
@@ -111,6 +112,16 @@ def update_fields(
 		assignments.append(sql.SQL("properties = properties - 'before_enabling'"))
 	query = sql.SQL("UPDATE sounds SET {} WHERE id = %s").format(sql.SQL(", ").join(assignments))
 	connection.execute(query, [*values, list(musical), Jsonb(key_dict), edited, sound])
+
+
+def schedule(connection: Connection, sound: int, instant: datetime) -> None:
+	"""Un sonore activé dont la date de début est ultérieure à cet instant est programmé, et un sonore programmé sans date
+	de début ultérieure est actif (https://github.com/dascritch/machincast/issues/962)."""
+	connection.execute(
+		"UPDATE sounds SET state = CASE WHEN broadcast_start > %s THEN 'scheduled'::sound_state ELSE 'active' END"
+		" WHERE id = %s AND state IN ('active', 'scheduled')",
+		(instant, sound),
+	)
 
 
 def remove_relation(connection: Connection, category: str, item: int, sound: int) -> None:

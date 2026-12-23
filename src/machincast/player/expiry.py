@@ -37,12 +37,9 @@ def _cause(maximum: int | None, plays: int, end: datetime | None, instant: datet
 	return "; ".join(causes)
 
 
-def _started(sound: int, name: object, start: object) -> str:
-	"""Ce que dit le log d'un sonore programmé dont la date de début est venue."""
-	assert isinstance(start, datetime)
-	return N_("{name}: broadcast started on {start:%Y-%m-%d %H:%M:%S}").format(
-		name=(name) or (N_("sound {sound}").format(sound=sound)), start=start.astimezone()
-	)
+def _name(sound: int, name: str | None) -> str:
+	"""Le nom d'un sonore dans le log, ou son numéro : le stream d'un feed peut n'avoir ni titre ni adresse."""
+	return (name) or (N_("sound {sound}").format(sound=sound))
 
 
 def expire(connection: psycopg.Connection[TupleRow], instant: datetime, sound: int | None = None) -> list[Expiry]:
@@ -53,9 +50,11 @@ def expire(connection: psycopg.Connection[TupleRow], instant: datetime, sound: i
 	La connexion a endossé le rôle de la lecture (machincast.database.open_connection).
 	"""
 	with connection.transaction():
-		for identifier, name, start in queries.activate_scheduled(connection, instant, sound):
-			started = int(str(identifier))
-			record(connection, "info", ACTIVATED, _started(started, name, start), instant, sound=started)
+		for started, name, start in queries.activate_scheduled(connection, instant, sound):
+			message = N_("{name}: broadcast started on {start:%Y-%m-%d %H:%M:%S}").format(
+				name=_name(started, name), start=start.astimezone()
+			)
+			record(connection, "info", ACTIVATED, message, instant, sound=started)
 		lines = queries.expire_sounds(connection, instant, sound)
 		expiries = []
 		for identifier, name, maximum, plays, end in lines:
@@ -76,9 +75,7 @@ def expire(connection: psycopg.Connection[TupleRow], instant: datetime, sound: i
 				connection,
 				"info",
 				KIND,
-				N_("{name}: {cause}").format(
-					name=(name) or (N_("sound {sound}").format(sound=expiry.sound)), cause=expiry.cause
-				),
+				N_("{name}: {cause}").format(name=_name(expiry.sound, name), cause=expiry.cause),
 				instant,
 				sound=expiry.sound,
 			)

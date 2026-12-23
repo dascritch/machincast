@@ -1,5 +1,6 @@
 """Étapes des scénarios de la langue des messages (https://github.com/dascritch/machincast/issues/360)."""
 
+import itertools
 import os
 import re
 import subprocess
@@ -271,7 +272,8 @@ def check_succeeds(context: Context) -> None:
 
 @then("chaque traduction garde les champs de son message")
 def same_fields() -> None:
-	"""Une traduction qui perdrait, ajouterait ou renommerait un champ {nom} ferait échouer son str.format."""
+	"""Une traduction qui perdrait, ajouterait ou renommerait un champ {nom} ferait échouer son str.format. Le singulier
+	peut se passer du nombre que donne le pluriel : chaque forme garde les champs de la sienne."""
 	fields = re.compile(r"(?<!\{)\{([A-Za-z_]\w*)")
 	messages = catalog.extract()
 
@@ -285,8 +287,9 @@ def same_fields() -> None:
 				forms = translated
 			else:
 				forms = (translated,)
-			for form in forms:
-				assert set(fields.findall(form)) == set(fields.findall(message.msgid)), (code, message.msgid, form)
+			sources = itertools.chain([message.msgid], itertools.repeat(str(message.plural)))
+			for source, form in zip(sources, forms, strict=False):
+				assert set(fields.findall(form)) == set(fields.findall(source)), (code, source, form)
 
 	for code in i18n.LANGUAGES:
 		same_code(code)

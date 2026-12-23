@@ -14,7 +14,6 @@ from PySide6.QtWidgets import QTreeWidgetItem
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast.interface.bank_card import STATE_COLUMN, BankCard
-from machincast.interface.dialogs import Enabling, Undoing
 from machincast.interface.lists import List
 from tests.interface_steps import NAME, START_QUESTION, Context, date_or_none, identifier, list_, tab_title, window
 
@@ -95,12 +94,12 @@ def later_start(empty_database: Connection, title: str, start: str) -> None:
 
 @given(parsers.parse("je réponds « {answer} » à la question sur les dates de début"))
 def start_answer(interface: Context, answer: str) -> None:
-	interface.enabling = Enabling(answer)
+	interface.enabling = answer
 
 
 @given(parsers.parse("je réponds « {answer} » à la question sur l'annulation"))
 def undoing_answer(interface: Context, answer: str) -> None:
-	interface.undoing = Undoing(answer)
+	interface.undoing = answer
 
 
 @given("les confirmations d'action refusées")
@@ -182,15 +181,12 @@ def question_button(interface: Context, button: str) -> None:
 	assert interface.action_buttons[-1] == button, interface.action_buttons
 
 
-@then(parsers.parse("le bouton qui la refuse était « {button} »"))
-def refusal_button(interface: Context, button: str) -> None:
-	assert interface.refusal_buttons[-1] == button, interface.refusal_buttons
-
-
 @then(
-	parsers.parse("la question sur l'annulation a nommé « {name} », {quantity:d} sonores et le « {date} »"),
+	parsers.re(
+		r"la question sur l'annulation a nommé « (?P<name>[^»]+) », (?P<quantity>\d+) sonores? et le « (?P<date>[^»]+) »"
+	)
 )
-def undoing_question(interface: Context, name: str, quantity: int, date: str) -> None:
+def undoing_question(interface: Context, name: str, quantity: str, date: str) -> None:
 	assert interface.questions[-1] == f"annulation : {name}, {quantity}, {date}", interface.questions
 
 

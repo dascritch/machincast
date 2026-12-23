@@ -45,6 +45,8 @@ class Dialog:
 	text: str = ""
 	precision: str = ""
 	"""Le texte qui suit celui de la question."""
+	heading: str = ""
+	"""Le titre de la question."""
 	title: str = ""
 	actions: list[str] = field(default_factory=list)
 	menus: list[object] = field(default_factory=list)
@@ -68,12 +70,10 @@ def dialog(qtbot: QtBot) -> Iterator[Dialog]:
 def answer(dialog: Dialog, qtbot: QtBot, gesture: str) -> None:
 	def make(modal: QWidget) -> None:
 		assert isinstance(modal, QMessageBox), modal
+		dialog.heading = modal.windowTitle()
 		dialog.text = modal.text()
 		dialog.precision = modal.informativeText()
-		button_list = []
-		for shown in modal.buttons():
-			button_list.append(shown.text())
-		dialog.buttons = button_list
+		dialog.buttons = [shown.text() for shown in modal.buttons() if shown.isVisible()]
 		keys = {"tape Échap": Qt.Key.Key_Escape, "tape Entrée": Qt.Key.Key_Return}
 		if gesture in keys:
 			qtbot.keyClick(modal, keys[gesture])
@@ -113,21 +113,23 @@ def removal(dialog: Dialog, qtbot: QtBot, text: str, gesture: str) -> None:
 	dialog.response = dialogs.confirm_removal(dialog.parent, text)
 
 
-@when(parsers.parse("la question sur les dates de début s'ouvre, et que j'y {gesture}"))
+@when(parsers.parse("la question sur les dates de début des sonores 3 et 5 s'ouvre, et que j'y {gesture}"))
 def enabling(dialog: Dialog, qtbot: QtBot, gesture: str) -> None:
 	answer(dialog, qtbot, gesture)
-	dialog.response = dialogs.ask_enabling(dialog.parent)
+	dialog.response = dialogs.ask_enabling(dialog.parent, [3, 5])
 
 
 @when(
 	parsers.parse(
-		"la question sur l'annulation de l'activation de « {name} », avec {quantity:d} sonores en tout, le « {date} »,"
+		"la question sur l'annulation de l'activation des sonores « {together} », à partir du sonore {sound:d}, « {name} »,"
 		" s'ouvre, et que j'y {gesture}"
 	)
 )
-def undoing(dialog: Dialog, qtbot: QtBot, name: str, quantity: int, date: str, gesture: str) -> None:
+def undoing(dialog: Dialog, qtbot: QtBot, together: str, sound: int, name: str, gesture: str) -> None:
 	answer(dialog, qtbot, gesture)
-	dialog.response = dialogs.ask_undoing(dialog.parent, name, date, quantity)
+	sounds = [int(enabled) for enabled in together.split(", ")]
+	instant = datetime(2026, 10, 21, 9, 0).astimezone()
+	dialog.response = dialogs.ask_undoing(dialog.parent, sound, name, instant, sounds)
 
 
 @when(parsers.parse("la question de suppression « {title} » s'ouvre, et que j'y {gesture}"))
@@ -429,6 +431,11 @@ def precision(dialog: Dialog, text: str) -> None:
 @then(parsers.parse("la question a dit « {text} »"))
 def question(dialog: Dialog, text: str) -> None:
 	assert dialog.text == text
+
+
+@then(parsers.parse("la question, intitulée « {title} », a dit « {text} »"))
+def titled_question(dialog: Dialog, title: str, text: str) -> None:
+	assert (dialog.heading, dialog.text) == (title, text)
 
 
 @then(parsers.re(r"la question a proposé (?P<buttons>.+)"))

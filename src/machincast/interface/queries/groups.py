@@ -18,16 +18,16 @@ def change_state(connection: Connection, state: str, sounds: list[int]) -> list[
 	).fetchall()
 
 
-def later_starts(connection: Connection, sounds: list[int], instant: datetime) -> dict[int, bool]:
-	"""Les sonores qui peuvent s'activer, donc pas ceux en aperçu, et si leur diffusion ne commence qu'après cet instant
-	(https://github.com/dascritch/machincast/issues/962)."""
-	starts = {}
-	for sound, later in connection.execute(
-		"SELECT id, COALESCE(broadcast_start > %s, false) FROM sounds WHERE id = ANY(%s) AND state <> 'preview'",
+def later_among(connection: Connection, sounds: list[int], instant: datetime) -> list[int]:
+	"""Parmi ces sonores à activer, donc sans ceux en aperçu, ceux dont la diffusion ne commence qu'après cet instant,
+	s'ils sont au milieu d'autres (https://github.com/dascritch/machincast/issues/962) ; aucun sinon."""
+	(line,) = connection.execute(
+		"WITH enabled AS (SELECT id, COALESCE(broadcast_start > %s, false) AS later FROM sounds"
+		" WHERE id = ANY(%s) AND state <> 'preview')"
+		" SELECT ARRAY(SELECT id FROM enabled WHERE later AND EXISTS (SELECT 1 FROM enabled WHERE NOT later) ORDER BY id)",
 		(instant, sounds),
-	):
-		starts[int(str(sound))] = bool(later)
-	return starts
+	).fetchall()
+	return list(line[0])
 
 
 def start_now(connection: Connection, sounds: list[int], instant: datetime) -> None:

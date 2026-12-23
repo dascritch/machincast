@@ -177,8 +177,7 @@ Fonctionnalité: Sélection multiple dans les listes des sonores et des banques
 		Et j'ouvre l'onglet « Sonores »
 		Et je choisis « Activer maintenant » au clic droit sur la ligne « Jingle »
 		Et je choisis « Annuler l'activation » au clic droit sur la ligne « Jingle »
-		Alors la dernière question, intitulée « Annuler l'activation », a dit « Annuler l'activation de « Jingle », du 21/10/2026 à 09:00 ? Il retrouve l'état et la date de début qu'il avait avant. »
-		Et le bouton qui la refuse était « Garder l'activation »
+		Alors la question sur l'annulation a nommé « Jingle », 1 sonore et le « 21/10/2026 à 09:00 »
 		Et le sonore « Jingle » est à l'état « scheduled » en base
 		Et la diffusion des sonores « Jingle » commence au « 2026-11-02 08:00 » en base
 		Et la barre d'état annonce « 1 activation annulée. »
@@ -190,7 +189,7 @@ Fonctionnalité: Sélection multiple dans les listes des sonores et des banques
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre l'onglet « Sonores »
 		Et je choisis « Activer maintenant » au clic droit sur la ligne « Jingle »
-		Étant donné les confirmations d'action refusées
+		Étant donné je réponds « Garder l'activation » à la question sur l'annulation
 		Quand je choisis « Annuler l'activation » au clic droit sur la ligne « Jingle »
 		Alors le sonore « Jingle » est à l'état « active » en base
 		Et le clic droit sur la ligne « Jingle » propose « Annuler l'activation »
@@ -203,7 +202,7 @@ Fonctionnalité: Sélection multiple dans les listes des sonores et des banques
 		Et l'horloge de l'interface avance de 5 minutes
 		Et je choisis « Activer maintenant » au clic droit sur la ligne « Jingle »
 		Et je choisis « Annuler l'activation » au clic droit sur la ligne « Gaufre royale »
-		Alors la dernière question, intitulée « Annuler l'activation », a dit « Annuler l'activation de « Gaufre royale », du 21/10/2026 à 09:00 ? Il retrouve l'état et la date de début qu'il avait avant. »
+		Alors la question sur l'annulation a nommé « Gaufre royale », 1 sonore et le « 21/10/2026 à 09:00 »
 		Et le sonore « Gaufre royale » est à l'état « disabled » en base
 		Et les sonores « Gaufre royale » n'ont pas de date de début en base
 		Et le sonore « Jingle » est à l'état « active » en base
@@ -219,7 +218,7 @@ Fonctionnalité: Sélection multiple dans les listes des sonores et des banques
 		Quand je choisis « Désactiver » au clic droit sur la ligne « Gaufre royale »
 		Alors le clic droit sur la ligne « Gaufre royale » ne propose pas « Annuler l'activation »
 		Quand je choisis « Annuler l'activation » au clic droit sur la ligne « Jingle »
-		Alors la dernière question, intitulée « Annuler l'activation », a dit « Annuler l'activation de « Jingle », du 21/10/2026 à 09:00 ? Il retrouve l'état et la date de début qu'il avait avant. »
+		Alors la question sur l'annulation a nommé « Jingle », 1 sonore et le « 21/10/2026 à 09:00 »
 
 	Scénario: Une activation enregistrée dans la fiche d'une banque s'annule depuis la liste des sonores
 		Étant donné le sonore « Gaufre royale » n'est diffusable qu'à partir du « 2026-11-02 08:00 »

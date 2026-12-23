@@ -76,6 +76,16 @@ def scheduled_sound(empty_database: Connection, name: str, start: str) -> None:
 	)
 
 
+@given(parsers.parse("le stream d'un feed, sans titre, programmé du « {start} » au « {end} »"))
+def scheduled_feed(empty_database: Connection, start: str, end: str) -> None:
+	empty_database.execute(
+		"WITH feed AS (INSERT INTO feeds (name, url) VALUES ('Partenaire', 'https://exemple.test/live') RETURNING id)"
+		" INSERT INTO sounds (type, feed_id, state, broadcast_start, broadcast_end)"
+		" SELECT 'stream', id, 'scheduled', %s, %s FROM feed",
+		(hour(start), hour(end)),
+	)
+
+
 @given(parsers.parse("le sonore « {name} » est diffusable jusqu'au « {end} »"))
 def sound_ends(empty_database: Connection, name: str, end: str) -> None:
 	empty_database.execute(
@@ -122,7 +132,7 @@ def plays_without_nothing(empty_database: Connection, name: str, count: int) -> 
 
 @when(parsers.parse("le binaire lecture vérifie les expirations au « {instant} »"))
 def check(empty_database: Connection, before: Before, instant: str) -> None:
-	for (title,) in empty_database.execute("SELECT title FROM sounds").fetchall():
+	for (title,) in empty_database.execute("SELECT title FROM sounds WHERE title IS NOT NULL").fetchall():
 		before.lines.setdefault(str(title), sound_line(empty_database, str(title)))
 	with open_connection(*sample_database_parameters(), Role.PLAYBACK) as connection:
 		expire(connection, hour(instant))
@@ -147,6 +157,14 @@ def log_line(empty_database: Connection, count: int, kind: str, mention: str) ->
 		identifiers.add(int(str(i)))
 	for level, message, id_sound in lines:
 		assert (level == "info") and (mention in shown(message)) and (id_sound in identifiers), lines
+
+
+@then(parsers.parse("le log dit de ce sonore, nommé par son numéro, « {first} », puis « {second} »"))
+def nameless_log(empty_database: Connection, first: str, second: str) -> None:
+	(unique,) = empty_database.execute("SELECT id FROM sounds").fetchall()
+	expected = [f"sonore {unique[0]} : {first}", f"sonore {unique[0]} : {second}"]
+	lines = empty_database.execute("SELECT message FROM log ORDER BY id").fetchall()
+	assert [shown(message) for (message,) in lines] == expected
 
 
 @then("le log est vide")

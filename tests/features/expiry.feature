@@ -76,6 +76,11 @@ Fonctionnalité: Expiration automatique des sonores
 		Quand le binaire lecture vérifie les expirations au « 2026-10-15 08:00:00 »
 		Alors le sonore « Promo salon » est à l'état « expired »
 
+	Scénario: Le stream d'un feed, sans titre ni adresse, est nommé par son numéro dans le log
+		Étant donné le stream d'un feed, sans titre, programmé du « 2026-10-14 20:00:00 » au « 2026-10-14 21:00:00 »
+		Quand le binaire lecture vérifie les expirations au « 2026-10-15 08:00:00 »
+		Alors le log dit de ce sonore, nommé par son numéro, « diffusion commencée le 2026-10-14 20:00:00 », puis « période de diffusion terminée le 2026-10-14 21:00:00 »
+
 	# ─── Ce qui ne change pas ──────────────────────────────────
 
 	Plan du scénario: Seul un sonore actif expire ; un sonore à un autre état garde le sien

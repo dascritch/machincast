@@ -3972,41 +3972,8 @@ msgid "Cancel the removal"
 msgstr "Annuler le retrait"
 
 #: machincast/interface/dialogs.py
-msgid "Enable right now"
-msgstr "Activer dès maintenant"
-
-#: machincast/interface/dialogs.py
-msgid "Leave waiting"
-msgstr "Laisser en attente"
-
-#: machincast/interface/dialogs.py
-msgid "Cancel the enabling"
-msgstr "Annuler l'activation"
-
-#: machincast/interface/dialogs.py
-msgid "Undo the whole enabling"
-msgstr "Annuler toute l'activation"
-
-#: machincast/interface/dialogs.py
-msgid "Only this sound"
-msgstr "Seulement ce sonore"
-
-#: machincast/interface/dialogs.py
-msgid "Keep the enabling"
-msgstr "Garder l'activation"
-
-#: machincast/interface/dialogs.py
 msgid "close the card"
 msgstr "fermer la fiche"
-
-#: machincast/interface/dialogs.py
-#, python-brace-format
-msgid ""
-"Undo the enabling of “{name}”, on {date}? It gets back the state and start "
-"date it had before."
-msgstr ""
-"Annuler l'activation de « {name} », du {date} ? Il retrouve l'état et la "
-"date de début qu'il avait avant."
 
 #: machincast/interface/dialogs.py
 msgid "Export the simulation"
@@ -4078,12 +4045,40 @@ msgstr ""
 "début de diffusion ?"
 
 #: machincast/interface/dialogs.py
-msgid ""
+msgid "Enable right now"
+msgstr "Activer dès maintenant"
+
+#: machincast/interface/dialogs.py
+msgid "Leave waiting"
+msgstr "Laisser en attente"
+
+#: machincast/interface/dialogs.py
+msgid "Cancel the enabling"
+msgstr "Annuler l'activation"
+
+#: machincast/interface/dialogs.py
+msgid "It gets back the state and start date it had before."
+msgid_plural ""
 "Undo the whole enabling, or only that of this sound? A sound gets back the "
 "state and start date it had before."
-msgstr ""
+msgstr[0] "Il retrouve l'état et la date de début qu'il avait avant."
+msgstr[1] ""
 "Annuler toute l'activation, ou seulement celle de ce sonore ? Un sonore "
 "retrouve l'état et la date de début qu'il avait avant."
+
+#: machincast/interface/dialogs.py
+msgid "Undo its enabling"
+msgid_plural "Undo the whole enabling"
+msgstr[0] "Annuler l'activation"
+msgstr[1] "Annuler toute l'activation"
+
+#: machincast/interface/dialogs.py
+msgid "Only this sound"
+msgstr "Seulement ce sonore"
+
+#: machincast/interface/dialogs.py
+msgid "Keep the enabling"
+msgstr "Garder l'activation"
 
 #: machincast/interface/dialogs.py
 msgid "Intranet server"
@@ -4186,8 +4181,10 @@ msgstr "Annuler : {action}"
 
 #: machincast/interface/dialogs.py
 #, python-brace-format
-msgid "“{name}” was enabled with others, {count} sounds in all, on {date}."
-msgstr ""
+msgid "Undo the enabling of “{name}”, on {date}?"
+msgid_plural "“{name}” was enabled with others, {count} sounds in all, on {date}."
+msgstr[0] "Annuler l'activation de « {name} », du {date} ?"
+msgstr[1] ""
 "« {name} » a été activé avec d'autres, {count} sonores en tout, le {date}."
 
 #: machincast/interface/dialogs.py
@@ -8662,8 +8659,8 @@ msgstr[1] "maximum de {count} lectures atteint"
 
 #: machincast/player/expiry.py
 #, python-brace-format
-msgid "{name}: broadcast started on {start:%Y-%m-%d %H:%M:%S}"
-msgstr "{name} : diffusion commencée le {start:%Y-%m-%d %H:%M:%S}"
+msgid "sound {sound}"
+msgstr "sonore {sound}"
 
 #: machincast/player/expiry.py
 #, python-brace-format
@@ -8672,8 +8669,8 @@ msgstr "période de diffusion terminée le {end:%Y-%m-%d %H:%M:%S}"
 
 #: machincast/player/expiry.py
 #, python-brace-format
-msgid "sound {sound}"
-msgstr "sonore {sound}"
+msgid "{name}: broadcast started on {start:%Y-%m-%d %H:%M:%S}"
+msgstr "{name} : diffusion commencée le {start:%Y-%m-%d %H:%M:%S}"
 
 #: machincast/player/expiry.py
 #: machincast/player/simulation.py

@@ -428,15 +428,16 @@ class MainWindow(QMainWindow):
 			list_.requested_first.connect(self._create_first)
 			list_.requested_duplication.connect(self._duplicate)
 			list_.requested_preview.connect(self._preview)
-			if source.category == "feed":
+			item_menus: dict[str, Callable[[QMenu, int, str], None]] = {
 				# https://github.com/dascritch/machincast/issues/323
-				list_.item_menu = self.broadcast.feed_menu
-			if source.category == "sound":
-				# https://github.com/dascritch/machincast/issues/962
-				list_.item_menu = partial(self._offer_undoing, list_)
-			if source.category == "event":
+				"feed": self.broadcast.feed_menu,
 				# https://github.com/dascritch/machincast/issues/670
-				list_.item_menu = self._next_broadcast_menu
+				"event": self._next_broadcast_menu,
+				# https://github.com/dascritch/machincast/issues/962
+				"sound": partial(self._offer_undoing, list_),
+			}
+			list_.item_menu = item_menus.get(source.category)
+			if source.category == "event":
 				list_.item_menu_column = NEXT_BROADCAST_POSITION
 			list_.requested_action.connect(lambda key, items, list_=list_: self._act(list_, key, items))
 			list_.requested_addition.connect(lambda list_=list_: self._add_files(list_, dialogs.choose_files(self)))
@@ -1319,17 +1320,14 @@ class MainWindow(QMainWindow):
 		devait commencer plus tard commence aussitôt, sauf s'il est laissé en attente de sa date, et alors programmé."""
 		now = self.clock.now()
 		with self.connection.transaction():
-			starts = group_queries.later_starts(self.connection, sounds, now)
-
-		def confirm() -> bool:
-			return dialogs.confirm_action(self, action.title, action.question(len(sounds), []), action.button)
-
-		waiting = dialogs.left_waiting(self, starts, confirm)
+			later = group_queries.later_among(self.connection, sounds, now)
+		confirm = partial(dialogs.confirm_action, self, action.title, action.question(len(sounds), []), action.button)
+		waiting = dialogs.left_waiting(self, later, confirm)
 		if waiting is None:
 			return None
-		enabled = sorted(set(sounds) - waiting)
+		enabled = sorted(set(sounds) - set(waiting))
 		with self.connection.transaction():
-			group_queries.change_state(self.connection, "scheduled", sorted(waiting))
+			group_queries.change_state(self.connection, "scheduled", waiting)
 			group_queries.start_now(self.connection, enabled, now)
 			return action.run(self.connection, enabled, [])
 
@@ -1347,7 +1345,7 @@ class MainWindow(QMainWindow):
 
 	def _undo_enabling(self, sound: int, name: str, instant: datetime, together: list[int]) -> str | None:
 		"""Le sonore, ou tous ceux activés avec lui, retrouvent l'état et la date de début qu'ils avaient."""
-		undone = dialogs.undone(self, sound, name, instant, together)
+		undone = dialogs.ask_undoing(self, sound, name, instant, together)
 		if undone == []:
 			return None
 		with self.connection.transaction():
