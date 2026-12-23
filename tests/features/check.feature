@@ -113,7 +113,7 @@ Fonctionnalité: Vérification d'un fichier par décodage complet
 		Et rien n'est signalé sur la sortie d'erreur
 		Et le bilan indique « audit complet : 0 nouveau sonore, 0 rattachement, 0 retrait ; 1 sonore vérifié ; 0 erroné, 0 non supporté, 0 supprimé, 0 rétabli, 0 sorti d'aperçu »
 
-	Plan du scénario: L'indexeur ne change l'état que des sonores en aperçu, actifs ou erronés
+	Plan du scénario: L'état du sonore suit le verdict, sauf s'il est désactivé ou expiré
 		Étant donné un fichier <fichier>
 		Et un sonore à l'état « <avant> » pour ce fichier
 		Quand l'indexeur fait un audit complet
@@ -152,6 +152,46 @@ Fonctionnalité: Vérification d'un fichier par décodage complet
 			| mp3 endommagé | corrupt    | endommagé   | sonore toujours erroné  |
 			| mp3 endommagé | disabled | endommagé   | état désactivé conservé |
 			| mp3 endommagé | expired    | endommagé   | état expiré conservé    |
+
+	# ─── Sonores programmés (https://github.com/dascritch/machincast/issues/962) ───
+
+	Plan du scénario: Un fichier sain rend son sonore programmé avant sa date de début de diffusion, actif ensuite
+		Un sonore désactivé est un choix humain, un sonore expiré a fini sa diffusion : ils restent ce qu'ils sont.
+
+		Étant donné l'horloge de l'indexeur au « 2026-10-21 09:00 »
+		Et un fichier mp3 sain
+		Et un sonore à l'état « <avant> » pour ce fichier, diffusable à partir du « <debut> »
+		Quand l'indexeur fait un audit complet
+		Alors le sonore est à l'état « <apres> »
+
+		Exemples:
+			| avant       | debut            | apres     |
+			| corrupt     | 2026-10-21 09:01 | scheduled |
+			| corrupt     | 2026-10-21 09:00 | active    |
+			| unsupported | 2026-10-21 09:01 | scheduled |
+			| missing     | 2026-10-21 09:01 | scheduled |
+			| missing     | 2026-10-20 09:00 | active    |
+			| preview     | 2026-10-21 09:01 | scheduled |
+			| scheduled   | 2026-10-21 09:01 | scheduled |
+			| scheduled   | 2026-10-21 09:00 | active    |
+			| active      | 2026-10-21 09:01 | scheduled |
+			| disabled    | 2026-10-21 09:01 | disabled  |
+			| expired     | 2026-10-21 09:01 | expired   |
+
+	Plan du scénario: Un sonore programmé dont le fichier est défectueux prend l'état de son défaut, et garde sa date
+		Étant donné l'horloge de l'indexeur au « 2026-10-21 09:00 »
+		Et un fichier <fichier>
+		Et un sonore à l'état « scheduled » pour ce fichier, diffusable à partir du « 2026-11-02 08:00 »
+		Quand l'indexeur fait un audit complet
+		Alors le sonore est à l'état « <apres> »
+		Et la sortie d'erreur signale ce fichier comme « <verdict> », avec « <consequence> »
+		Et la diffusion de ce sonore commence toujours au « 2026-11-02 08:00 »
+
+		Exemples:
+			| fichier                             | apres       | verdict      | consequence               |
+			| mp3 endommagé                       | corrupt     | endommagé    | sonore passé erroné       |
+			| « notes.mp3 » qui contient du texte | unsupported | non supporté | sonore passé non supporté |
+			| introuvable                         | missing     | introuvable  | sonore passé introuvable  |
 
 	Scénario: Le bilan compte les sonores passés erronés, supprimés et rétablis
 		Étant donné un fichier mp3 endommagé

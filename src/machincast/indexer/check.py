@@ -11,13 +11,14 @@ Deux modes (https://github.com/dascritch/machincast/issues/69) :
 Les streams ne sont jamais vérifiés. Un fichier sain enregistre sa durée, la date de modification et la taille
 du fichier. L'état du sonore suit le verdict (https://github.com/dascritch/machincast/issues/66) :
 
-	apercu    + sain         →  actif
-	apercu, actif + défectueux  →  errone, ou introuvable si le fichier est introuvable
-	errone, introuvable + sain  →  actif : l'indexeur rétablit ce qu'il a lui-même posé
-	errone    + introuvable  →  introuvable
+	sain         →  actif, ou programmé avant sa date de début de diffusion
+	défectueux   →  errone, non supporté si ce n'est pas du son, introuvable si le fichier est introuvable
 	desactive, expire : jamais modifiés par l'indexeur, qui signale quand même le fichier défectueux
 
-Un fichier revenu rend son sonore introuvable actif, et les sonores d'un répertoire de banque absent, comme un disque
+L'indexeur rétablit donc ce qu'il a lui-même posé : un sonore programmé dont le fichier est défectueux ne l'est plus, et
+le redevient si son fichier est réparé avant sa date (https://github.com/dascritch/machincast/issues/962).
+
+Un fichier revenu rétablit son sonore introuvable, et les sonores d'un répertoire de banque absent, comme un disque
 pas encore monté, ne sont pas vérifiés : ils restent dans leur état (https://github.com/dascritch/machincast/issues/563).
 
 Un fichier sain met aussi à jour l'artiste, le titre et les clés de music_metadata tenues par l'indexeur,
@@ -48,6 +49,7 @@ import psycopg
 from psycopg.rows import TupleRow
 
 from machincast import crash
+from machincast.clock import Clock, SystemClock
 from machincast.configuration import SILENCE_THRESHOLD
 from machincast.conversion import duration_or_none
 from machincast.fingerprint import audited_since_modification, file_state, modified
@@ -67,6 +69,8 @@ AUDIT_LIMIT = timedelta(minutes=10)
 (https://github.com/dascritch/machincast/issues/401)."""
 INCIDENT = _("incident")
 """Le verdict d'un incident, dans le document d'audit."""
+SYSTEM_CLOCK = SystemClock()
+"""L'horloge d'une indexation qui n'en reçoit pas : l'heure réelle."""
 
 
 class Expired(Exception):
@@ -117,7 +121,7 @@ class Report:
 	"""Sonores passés non supportés : leur fichier n'est pas du son."""
 	deleted_list: int = 0
 	restored: int = 0
-	"""Sonores erronés redevenus actifs."""
+	"""Sonores erronés, non supportés ou introuvables redevenus actifs, ou programmés."""
 	exited_preview: int = 0
 	already_audited: list[int] = field(default_factory=list)
 	"""Sonores dont l'audit complet est sauté : déjà audités au même seuil, fichier inchangé
@@ -180,23 +184,16 @@ def report_detail(report: Report) -> str:
 	)
 
 
-def new_state(state: SoundState, verdict: FileState) -> SoundState:
-	"""État du sonore après la vérification de son fichier."""
-	if state not in (
-		SoundState.PREVIEW,
-		SoundState.ACTIVE,
-		SoundState.CORRUPT,
-		SoundState.UNSUPPORTED,
-		SoundState.DELETED,
-	):
+def new_state(state: SoundState, verdict: FileState, healthy: SoundState) -> SoundState:
+	"""État du sonore après la vérification de son fichier ; healthy : celui que lui donne un fichier sain."""
+	if state in (SoundState.DISABLED, SoundState.EXPIRED):
 		return state
-	if verdict is FileState.HEALTHY:
-		return SoundState.ACTIVE
-	if verdict is FileState.NOT_FOUND:
-		return SoundState.DELETED
-	if verdict is FileState.UNSUPPORTED:
-		return SoundState.UNSUPPORTED
-	return SoundState.CORRUPT
+	states = {
+		FileState.HEALTHY: healthy,
+		FileState.NOT_FOUND: SoundState.DELETED,
+		FileState.UNSUPPORTED: SoundState.UNSUPPORTED,
+	}
+	return states.get(verdict, SoundState.CORRUPT)
 
 
 def _consequence(before: SoundState, after: SoundState) -> str:
@@ -217,6 +214,7 @@ def check_sounds(
 	stop: threading.Event | None = None,
 	silence_threshold: float = SILENCE_THRESHOLD,
 	force: bool = False,
+	clock: Clock = SYSTEM_CLOCK,
 ) -> Report:
 	"""Vérifie les sonores de type fichier ; chaque sonore est enregistré dans sa propre transaction.
 
@@ -243,6 +241,9 @@ def check_sounds(
 	n'a pas changé depuis (already_audited, https://github.com/dascritch/machincast/issues/206) ; sa demande tombe. Une
 	ligne compte les sonores sautés. forcer : tous sont audités.
 
+	clock : l'heure qui dit si la diffusion d'un sonore sain a commencé
+	(https://github.com/dascritch/machincast/issues/962).
+
 	La connexion doit avoir endossé le rôle de l'indexation (machincast.database.open_connection). Lève
 	UnavailableDecoder si GStreamer ne sait pas décoder un format : les sonores déjà vérifiés le restent.
 	"""
@@ -261,6 +262,7 @@ def check_sounds(
 				report=report,
 				silence_threshold=silence_threshold,
 				force=force,
+				clock=clock,
 			)
 		except (UnavailableDecoder, psycopg.OperationalError):
 			# Un décodeur absent n'est la faute d'aucun fichier, et une base injoignable arrête tout.
@@ -379,6 +381,7 @@ def _write_check(
 	*,
 	audited: bool,
 	silence_threshold: float,
+	instant: datetime,
 ) -> _Written | None:
 	"""Écrit le verdict de l'examen dans la ligne du sonore, dans une transaction.
 
@@ -390,12 +393,12 @@ def _write_check(
 	if file is not None:
 		modified_at, size = file
 	with connection.transaction():
-		row = queries.locked_sound(connection, identifier, str(location))
+		row = queries.locked_sound(connection, identifier, str(location), instant)
 		if row is None:
 			return None
-		text_state, edited_fields, artist, title, metadata, detected_start, detected_end = row
+		text_state, healthy, edited_fields, artist, title, metadata, detected_start, detected_end = row
 		before = SoundState(str(text_state))
-		after = new_state(before, result.state)
+		after = new_state(before, result.state, SoundState(str(healthy)))
 		merged = _merge_result(result, edited_fields, artist, title, metadata, detected_start, detected_end)
 		found = file is not None
 		queries.write_check(
@@ -441,7 +444,9 @@ def _count_change(report: Report, before: SoundState, after: SoundState) -> None
 		report.not_supported += 1
 	if after is SoundState.DELETED:
 		report.deleted_list += 1
-	if (after is SoundState.ACTIVE) and (before in (SoundState.CORRUPT, SoundState.UNSUPPORTED, SoundState.DELETED)):
+	if (after in (SoundState.ACTIVE, SoundState.SCHEDULED)) and (
+		before in (SoundState.CORRUPT, SoundState.UNSUPPORTED, SoundState.DELETED)
+	):
 		report.restored += 1
 
 
@@ -468,6 +473,7 @@ def _check_sound(
 	report: Report,
 	silence_threshold: float,
 	force: bool,
+	clock: Clock,
 ) -> None:
 	"""Vérifie un sonore, dans sa propre transaction, et complète le bilan. Lève Expired si l'examen de son fichier
 	dépasse AUDIT_LIMIT, UnavailableDecoder si GStreamer ne sait pas décoder son format."""
@@ -514,6 +520,7 @@ def _check_sound(
 		file_type,
 		audited=audited,
 		silence_threshold=silence_threshold,
+		instant=clock.now(),
 	)
 	if written is None:
 		log.info(_("  sound deleted or moved during its check; left unchanged"))

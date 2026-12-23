@@ -37,7 +37,7 @@ Seuls les fichiers ajoutés depuis la liste des sonores sont vérifiés aussitô
 
 | État | Sens | Jouable | Comment il en sort |
 | --- | --- | --- | --- |
-| `aperçu` | Fichier nouvellement trouvé, pas encore vérifié. | non | À sa première vérification réussie, il devient `actif`. |
+| `aperçu` | Fichier nouvellement trouvé, pas encore vérifié. | non | À sa première vérification réussie, il devient `actif`, ou `programmé` si sa date de début est ultérieure. |
 | `programmé` | Sonore dont la date de début de diffusion est ultérieure : il n'est pas encore diffusé, mais le sera. | non, pas avant sa date | Tout seul, à sa date de début : il devient `actif`. **Activer maintenant**, au clic droit dans la [liste des sonores](listes.md#agir-sur-plusieurs-sonores-ou-banques), le rend `actif` sans attendre ; sa fiche aussi, si la date est décochée. L'interface peut aussi le passer `désactivé`. |
 | `actif` | Sonore en service. | oui, dans sa période de diffusion et sous son maximum de lectures | — |
 | `désactivé` | Retiré de l'antenne par l'équipe, dans sa fiche ou la liste. | non | Par l'interface seulement. |
@@ -46,7 +46,9 @@ Seuls les fichiers ajoutés depuis la liste des sonores sont vérifiés aussitô
 | `non supporté` | Fichier qui n'est pas du son, quelle que soit son extension. | non | Tout seul, quand le fichier est remplacé par un vrai son. L'interface peut aussi le passer `actif` ou `désactivé`. |
 | `introuvable` | Fichier `introuvable` : effacé, déplacé, ou sur un disque débranché. | non | Tout seul, quand une vérification retrouve le fichier sain ; au-delà de la durée de péremption, 60 jours par défaut, la purge quotidienne efface le sonore de la base. L'interface peut aussi le passer `actif` ou `désactivé`. Un fichier déplacé dans le répertoire d'une banque revient comme un nouveau sonore. |
 
-La vérification ne change jamais un sonore `programmé`, `désactivé` ou `expiré` : elle signale seulement un problème de son fichier. Elle ne supprime jamais un sonore.
+Un sonore `programmé` dont le fichier est défectueux le montre aussi : il devient `erroné`, `non supporté` ou `introuvable`, et garde sa date de début. Si son fichier est réparé avant elle, il redevient `programmé` ; après, il devient `actif`.
+
+La vérification ne change jamais un sonore `désactivé` ou `expiré` : elle signale seulement un problème de son fichier. Elle ne supprime jamais un sonore.
 
 Un répertoire de banque absent, comme un disque ou un partage réseau pas encore monté, ne fait pas passer ses sonores `introuvable` : la vérification les laisse tels quels, et le dit dans son journal. Ils sont vérifiés de nouveau dès que le répertoire revient.
 

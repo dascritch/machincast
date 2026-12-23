@@ -44,7 +44,7 @@ Le schéma est géré par migrations **yoyo-migrations**, appliquées aux deux b
 | État | Affiché | Posé par | Sens | Retour à `active` |
 | --- | --- | --- | --- | --- |
 | `preview` | aperçu | indexeur, interface | nouveau fichier, enregistré sans être décodé ([#69](https://github.com/dascritch/machincast/issues/69)) ; pas jouable | par l'indexeur, au premier décodage d'un fichier sain |
-| `scheduled` | programmé | interface | sa date de début de diffusion est ultérieure ([#962](https://github.com/dascritch/machincast/issues/962)) ; pas jouable avant sa date | automatique, par le binaire lecture, à sa date de début, ou par l'interface |
+| `scheduled` | programmé | interface, indexeur | sa date de début de diffusion est ultérieure ([#962](https://github.com/dascritch/machincast/issues/962)) ; pas jouable avant sa date | automatique, par le binaire lecture, à sa date de début, ou par l'interface |
 | `active` | actif | interface, indexeur | jouable, sous réserve de sa période de diffusion et de son maximum de lectures | — |
 | `disabled` | désactivé | interface | choix humain | par l'interface seulement |
 | `expired` | expiré | binaire lecture | maximum de lectures atteint ou fin de la période de diffusion ([§ 4.5](4-ordonnancement.md#45-sonore-jouable)) | par l'interface seulement |
@@ -55,9 +55,10 @@ Le schéma est géré par migrations **yoyo-migrations**, appliquées aux deux b
 L'état `missing` constate qu'un fichier a disparu, il ne le fait pas disparaître.
 Aucune sortie (CSV, .pls, HTML, socket d'état, fichiers de simulation) ne peut être placée sur un chemin à l'extension d'un fichier sonore.
 
-L'indexeur ne change l'état que d'un sonore `preview`, `active`, `corrupt`, `unsupported` ou `missing`.
+L'indexeur ne change l'état que d'un sonore `preview`, `scheduled`, `active`, `corrupt`, `unsupported` ou `missing`.
+Un fichier sain rend son sonore `scheduled` avant sa date de début de diffusion, `active` ensuite : un sonore programmé dont le fichier est défectueux prend l'état de son défaut, garde sa date, et redevient `scheduled` si son fichier est réparé avant elle ([#962](https://github.com/dascritch/machincast/issues/962)).
 Un fichier ajouté à la main depuis l'interface commence aussi à l'état `preview` ; un stream, jamais vérifié, commence à l'état `active`.
-Un sonore `scheduled`, `disabled` ou `expired` garde son état, même si son fichier est défectueux ; l'anomalie est quand même signalée.
+Un sonore `disabled` ou `expired` garde son état, même si son fichier est défectueux ; l'anomalie est quand même signalée.
 Les sonores d'un répertoire de banque absent, comme un disque ou un partage pas encore monté, ne sont pas vérifiés : ils gardent leur état, et le journal le dit une fois par répertoire ([#563](https://github.com/dascritch/machincast/issues/563)).
 
 Contraintes :

@@ -26,7 +26,7 @@ from machincast.indexer.indexer import LOCKS
 from machincast.interface import check, preferences
 from machincast.interface.sound_card import SoundCard
 from tests.database_fixtures import sample_connection
-from tests.interface_steps import NAME, Context, window
+from tests.interface_steps import NAME, Context, date_or_none, window
 from tests.panel_steps import panel, panels
 from tests.waiting import settle
 
@@ -99,6 +99,14 @@ def refuse(interface: Context) -> None:
 def finish(interface: Context, qtbot: QtBot, retained: threading.Event) -> None:
 	retained.set()
 	qtbot.waitUntil(lambda: not window(interface).full_check.ongoing(), timeout=DELAY)
+
+
+@given(parsers.parse("le sonore « {title} » est erroné, et sa diffusion commence le « {start} »"))
+def corrupt_with_start(empty_database: Connection, title: str, start: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/962"""
+	empty_database.execute(
+		"UPDATE sounds SET state = 'corrupt', broadcast_start = %s WHERE title = %s", (date_or_none(start), title)
+	)
 
 
 @given(parsers.parse("les crossfades des préférences au dixième de seconde, jusqu'à {maximum:d} secondes"))

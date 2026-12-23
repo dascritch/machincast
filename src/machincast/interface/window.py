@@ -377,7 +377,7 @@ class MainWindow(QMainWindow):
 		self.home.ui.monitor.clicked.connect(self._switch_listening)
 		self.checker = Checker(connection, self)
 		self.checker.finished.connect(self._finished_check)
-		self.full_check = FullCheck(connection, self)
+		self.full_check = FullCheck(connection, clock, self)
 		"""L'audit complet d'un sonore, demandé depuis sa fiche (https://github.com/dascritch/machincast/issues/190)."""
 		self.full_check.finished.connect(self._full_finished_check)
 		if indexing_command is None:

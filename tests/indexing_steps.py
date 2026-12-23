@@ -19,10 +19,11 @@ import psycopg
 import pytest
 from pytest_bdd import given, parsers, then, when
 
+from machincast.clock import Clock, FixedClock
 from machincast.configuration import SILENCE_THRESHOLD
 from machincast.database import Role, open_connection
 from machincast.indexer.__main__ import run
-from machincast.indexer.check import Report, report_text
+from machincast.indexer.check import SYSTEM_CLOCK, Report, report_text
 from machincast.indexer.decoding import Check, Silences, UnavailableDecoder, check_file
 from machincast.indexer.indexer import FULL_LOCK, LOCKS, QUICK_LOCK, index_sound
 from machincast.indexer.indexer import index as index_full
@@ -180,6 +181,16 @@ def sound_in_state(empty_database: Connection, file: Path, state: str) -> int:
 
 
 @given(
+	parsers.parse("un sonore à l'état « {state} » pour ce fichier, diffusable à partir du « {start} »"),
+	target_fixture="sound",
+)
+def sound_with_start(empty_database: Connection, file: Path, state: str, start: str) -> int:
+	sound = insert_sound(empty_database, str(file), state)
+	empty_database.execute("UPDATE sounds SET broadcast_start = %s WHERE id = %s", (local_time(start), sound))
+	return sound
+
+
+@given(
 	parsers.re(
 		r"un sonore à l'état « active » pour ce fichier, dont la durée a été saisie à la main"
 		rf" à (?P<seconds>{DECIMAL}) secondes"
@@ -201,6 +212,22 @@ def edited_title_sound(empty_database: Connection, file: Path, state: str, title
 	sound = insert_sound(empty_database, str(file), state, ["title"])
 	empty_database.execute("UPDATE sounds SET title = %s WHERE id = %s", (title, sound))
 	return sound
+
+
+def local_time(text: str) -> datetime:
+	"""« 2026-10-21 09:00 », à l'heure du poste."""
+	return datetime.fromisoformat(text).astimezone()
+
+
+@pytest.fixture
+def indexing_clock() -> list[Clock]:
+	"""L'horloge que reçoit l'indexeur : la dernière de la liste, celle du poste tant qu'un scénario n'en fixe pas."""
+	return [SYSTEM_CLOCK]
+
+
+@given(parsers.parse("l'horloge de l'indexeur au « {instant} »"))
+def fixed_clock(indexing_clock: list[Clock], instant: str) -> None:
+	indexing_clock.append(FixedClock(local_time(instant)))
 
 
 @pytest.fixture
@@ -330,6 +357,7 @@ def index(
 	indexings: list[tuple[datetime, datetime]] | None = None,
 	silence_threshold: list[float] | None = None,
 	force: bool = False,
+	clock: Clock = SYSTEM_CLOCK,
 ) -> Execution:
 	# Le compte qui lance les tests endosse déjà le rôle de l'indexation (vérifié par empty_database).
 	caplog.clear()
@@ -341,7 +369,7 @@ def index(
 		threshold = SILENCE_THRESHOLD
 		if silence_threshold:
 			threshold = silence_threshold[-1]
-		report = index_full(c, full_audit=full_audit, stop=stop, silence_threshold=threshold, force=force)
+		report = index_full(c, full_audit=full_audit, stop=stop, silence_threshold=threshold, force=force, clock=clock)
 		if indexings is not None:
 			indexings.append((start, now_in_database(empty_database)))
 		rendering_lock = free_lock(LOCKS[full_audit])
@@ -364,8 +392,16 @@ def full_audit(
 	caplog: pytest.LogCaptureFixture,
 	indexings: list[tuple[datetime, datetime]],
 	silence_threshold: list[float],
+	indexing_clock: list[Clock],
 ) -> Execution:
-	return index(empty_database, caplog, full_audit=True, indexings=indexings, silence_threshold=silence_threshold)
+	return index(
+		empty_database,
+		caplog,
+		full_audit=True,
+		indexings=indexings,
+		silence_threshold=silence_threshold,
+		clock=indexing_clock[-1],
+	)
 
 
 @when("l'indexeur fait une indexation rapide, dont l'arrêt est déjà demandé", target_fixture="execution")
@@ -381,10 +417,18 @@ def quick_indexing(
 	caplog: pytest.LogCaptureFixture,
 	indexings: list[tuple[datetime, datetime]],
 	silence_threshold: list[float],
+	indexing_clock: list[Clock],
 ) -> Execution:
 	"""Le seuil de silence sert aux sonores dont l'audit complet est demandé
 	(https://github.com/dascritch/machincast/issues/114)."""
-	return index(empty_database, caplog, full_audit=False, indexings=indexings, silence_threshold=silence_threshold)
+	return index(
+		empty_database,
+		caplog,
+		full_audit=False,
+		indexings=indexings,
+		silence_threshold=silence_threshold,
+		clock=indexing_clock[-1],
+	)
 
 
 def read_sound(database: Connection, sound: int) -> tuple[object, ...]:
@@ -399,6 +443,12 @@ def read_sound(database: Connection, sound: int) -> tuple[object, ...]:
 @then(parsers.parse("le sonore est à l'état « {state} »"))
 def state_sound(empty_database: Connection, sound: int, state: str) -> None:
 	assert read_sound(empty_database, sound)[0] == state
+
+
+@then(parsers.parse("la diffusion de ce sonore commence toujours au « {start} »"))
+def start_in_database(empty_database: Connection, sound: int, start: str) -> None:
+	line = empty_database.execute("SELECT broadcast_start FROM sounds WHERE id = %s", (sound,)).fetchone()
+	assert line == (local_time(start),)
 
 
 @then(parsers.re(rf"sa durée en base est de (?P<expected>{DECIMAL}) secondes? à (?P<margin>{DECIMAL}) seconde près"))

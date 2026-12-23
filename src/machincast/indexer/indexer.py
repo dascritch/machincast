@@ -20,10 +20,11 @@ import psycopg
 from psycopg.rows import TupleRow
 
 from machincast.blank_cards import BlankCards
+from machincast.clock import Clock
 from machincast.configuration import SILENCE_THRESHOLD
 from machincast.i18n import _
 from machincast.indexer import queries
-from machincast.indexer.check import Report, check_sounds
+from machincast.indexer.check import SYSTEM_CLOCK, Report, check_sounds
 from machincast.indexer.decoding import Checker, check_file
 from machincast.indexer.directories import attach_in_waiting, index_directories, remove_outside_durations
 
@@ -57,6 +58,7 @@ def index(
 	silence_threshold: float = SILENCE_THRESHOLD,
 	force: bool = False,
 	blank: BlankCards | None = None,
+	clock: Clock = SYSTEM_CLOCK,
 ) -> Report:
 	"""Parcourt les répertoires des banques, puis vérifie les sonores ; renvoie le bilan des deux étapes.
 
@@ -85,6 +87,7 @@ def index(
 			stop=stop,
 			silence_threshold=silence_threshold,
 			force=force,
+			clock=clock,
 		)
 		# Les durées vérifiées, les sonores en attente n'entrent que dans les banques dont ils sont dans les durées,
 		# même après un arrêt (https://github.com/dascritch/machincast/issues/210) ; puis chaque banque ne garde que les

@@ -53,6 +53,7 @@ Fonctionnalité: Indexation rapide
 			| avant     | apres     | consequence             |
 			| active     | missing  | sonore passé introuvable |
 			| corrupt    | missing  | sonore passé introuvable |
+			| scheduled  | missing  | sonore passé introuvable |
 			| disabled | disabled | état désactivé conservé |
 			| expired    | expired    | état expiré conservé    |
 
@@ -67,6 +68,20 @@ Fonctionnalité: Indexation rapide
 		Et ce fichier remis en place
 		Quand l'indexeur fait une indexation rapide
 		Alors le sonore est à l'état « active »
+		Et le bilan indique « indexation rapide : 0 nouveau sonore, 0 rattachement, 0 retrait ; 1 sonore vérifié ; 0 erroné, 0 non supporté, 0 supprimé, 1 rétabli, 0 sorti d'aperçu »
+
+	Scénario: Un sonore programmé dont le fichier disparaît, puis revient avant sa date, redevient programmé
+		https://github.com/dascritch/machincast/issues/962 : il compte parmi les rétablis, comme un sonore redevenu actif.
+
+		Étant donné l'horloge de l'indexeur au « 2026-10-21 09:00 »
+		Et un fichier mp3 sain
+		Et un sonore à l'état « scheduled » pour ce fichier, diffusable à partir du « 2026-11-02 08:00 »
+		Et ce fichier mis de côté
+		Quand l'indexeur fait une indexation rapide
+		Alors le sonore est à l'état « missing »
+		Étant donné ce fichier remis en place
+		Quand l'indexeur fait une indexation rapide
+		Alors le sonore est à l'état « scheduled »
 		Et le bilan indique « indexation rapide : 0 nouveau sonore, 0 rattachement, 0 retrait ; 1 sonore vérifié ; 0 erroné, 0 non supporté, 0 supprimé, 1 rétabli, 0 sorti d'aperçu »
 
 	Scénario: L'audit complet fait aussi sortir les sonores de l'aperçu
