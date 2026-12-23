@@ -67,6 +67,16 @@ Fonctionnalité: Documentation d'installation et definition of done
 			| fichiers-machincast.txt            |
 			| droits d'un répertoire personnel   |
 
+	Scénario: AGENTS.md dit ce qu'un agent n'ouvre pas pour écrire du code
+		https://github.com/dascritch/machincast/issues/989 : la documentation des humains, sa traduction et les catalogues sont les
+		plus gros fichiers du dépôt, et ne disent rien d'une règle que le code devrait suivre.
+		Alors AGENTS.md écarte de la lecture, par des noms qui existent dans le dépôt :
+			| INSTALL*.md              |
+			| prise-en-main.md         |
+			| commandes.md             |
+			| src/machincast/locale/   |
+			| doc/en/                  |
+
 	Scénario: La base de test se prépare à la main sans droit particulier sur le serveur
 		https://github.com/dascritch/machincast/issues/988 : ces commandes étaient dans AGENTS.md.
 		Alors doc/fr/developpement/poste.md et install.sh accordent les quatre rôles par le même GRANT

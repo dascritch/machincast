@@ -11,14 +11,14 @@ Installer un poste, ses outils ou sa base de test : [poste de développement](do
 ```bash
 bin/Machin dev                                                # sous-shell dans le dépôt, venv activé
 bin/Machin dev-test --scenarios <fonctionnalités…> [wrapper]  # toutes les vérifications d'un ticket, bilan à la fin
-pytest tests/<famille>/test_<sujet>.py                        # un module ; un plugin, à part : plugins/<nom>/tests
+pytest -q --tb=short tests/<famille>/test_<sujet>.py          # un module ; un plugin, à part : plugins/<nom>/tests
 bats tests/wrapper                                            # wrapper, install.sh, autocomplétion
 ruff check . && ruff format --check . && mypy --strict src/
 shellcheck -x install.sh bin/Machin bin/i18n.bash bash-completion/Machin tests/wrapper/*.bash tests/wrapper/*.bats
 python -m machincast.catalog                                  # après tout message ajouté ou changé, puis le traduire
 ```
 
-La PR d'un ticket ne lance jamais la suite complète ([quels tests lancer](doc/fr/regles/tests.md#quels-tests-lancer)).
+La PR d'un ticket ne lance jamais la suite complète ([quels tests lancer](doc/fr/regles/tests.md#quels-tests-lancer)), et une longue sortie va dans un fichier, dont on ne lit que la fin et les échecs ([sortie des tests](doc/fr/regles/tests.md#sortie-des-tests)).
 
 ## Règles selon le contexte
 
@@ -37,6 +37,12 @@ Lire le bloc correspondant **avant** de modifier le code concerné, et lui seul 
 | Plugins | [plugins](doc/fr/developpement/plugins.md) |
 | Métriques de code et harnais | [métriques](doc/fr/developpement/metriques.md) |
 | Comportement attendu, « spec § 8.3 » | [le sommaire de la spécification](doc/fr/spec.md), puis la seule page du sujet : `doc/fr/spec/8-interface-graphique/8.3-*.md` ; « § 4.7 » est une section de `doc/fr/spec/4-*.md` |
+
+**À ne pas ouvrir pour écrire du code.** Si le ticket met une de ces pages à jour, chercher le passage et ne lire que lui :
+
+- la documentation pour les humains : `INSTALL*.md`, `RELEASE*.md`, `doc/fr/utilisateur/` (dont `prise-en-main.md`), `doc/fr/administration/` (dont `commandes.md`) ;
+- les fichiers générés ou immenses : `src/machincast/locale/`, `src/machincast/interface/ui/*.py` ;
+- l'anglais, `doc/en/` et `*.en.md` : il traduit le français, qui est la source. Il ne s'ouvre que pour traduire, à la préparation d'une release ou pour une page nouvelle.
 
 ## Impératifs
 

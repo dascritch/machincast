@@ -254,6 +254,20 @@ def agents_protections(datatable: list[list[str]]) -> None:
 	assert not missing, missing
 
 
+def _found(pattern: str) -> bool:
+	"""Vrai si un fichier du dépôt répond au motif, cherché partout quand il ne donne pas de répertoire."""
+	if "/" not in pattern:
+		pattern = f"**/{pattern}"
+	return next(ROOT.glob(pattern), None) is not None
+
+
+@then("AGENTS.md écarte de la lecture, par des noms qui existent dans le dépôt :")
+def agents_not_read(datatable: list[list[str]]) -> None:
+	avoided = re.findall(r"`([^`]+)`", text(AGENTS).split("**À ne pas ouvrir", 1)[1].split("\n## ", 1)[0])
+	assert [name for (name,) in datatable if name not in avoided] == []
+	assert [name for name in avoided if not _found(name)] == []
+
+
 # ─── Guide de l'antenne (https://github.com/dascritch/machincast/issues/975) ───
 
 TICKET = re.compile(r"dascritch/machincast/(?:issues|pull)/\d+|#\d+\b(?!;)")

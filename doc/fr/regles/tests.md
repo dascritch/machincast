@@ -59,6 +59,22 @@ La PR d'un ticket, vers `preprod`, ne lance jamais la suite complète ; celle d'
 Les tickets se comptent depuis le précédent ticket de ce type ; ce ticket se crée à la fermeture du dixième, et avant de commencer la [préparation d'une version](../developpement/release.md).
 Les échecs qu'il trouve deviennent des tickets, ou des corrections dans le sien quand elles sont petites.
 
+## Sortie des tests
+
+Un agent de code garde en contexte chaque ligne qu'il lit ([#989](https://github.com/dascritch/machincast/issues/989)) : il ne lit que le bilan et les échecs.
+
+- En direct, `pytest -q --tb=short tests/<famille>/test_<sujet>.py` : un point par test réussi, et quelques lignes par échec.
+	Jamais `-v`, qui nomme chaque test réussi.
+- La sortie de `bin/Machin dev-test`, avec ou sans `--scenarios`, et celle d'une suite complète vont dans un fichier :
+
+```bash
+bin/Machin dev-test --scenarios streams >/tmp/dev-test.txt 2>&1
+grep -E '^(FAILED|ERROR|not ok)' /tmp/dev-test.txt   # les tests en échec
+tail -12 /tmp/dev-test.txt                           # le bilan, un résultat par outil
+```
+
+- Un échec se lit ensuite en relançant son seul module, par `pytest -q --tb=short`.
+
 ## Base de test
 
 - Les tests lisent `tests/configuration-test.toml`, ou le fichier désigné par la variable d'environnement `MACHINCAST_CONFIG_TEST` ([#5](https://github.com/dascritch/machincast/issues/5)).
