@@ -118,6 +118,39 @@ Fonctionnalité: Socket d'état du binaire lecture
 		Alors le prochain sonore, de l'événement « Continue », est au nom de « Matinale »
 		Et le texte public du prochain sonore est « La matinale »
 
+	Plan du scénario: Annoncer les sonores à venir ne relit ni la grille ni les banques à chaque pas
+		https://github.com/dascritch/machincast/issues/780 : vingt fois par seconde, et pour chacun des sonores annoncés,
+		la grille était relue ; dès qu'un événement prêtait son nom, la banque du fil musical l'était aussi, et un pas de
+		Machin player durait 400 ms avec une banque de 50 000 sonores.
+
+		Étant donné le fil musical permanent « Continue », avec la banque aléatoire « Titres » des sonores « f1 », « f2 », « f3 »
+		Et chaque sonore dure 60 secondes
+		Et l'émission « Matinale » de <début> à 21:30:00, sans élément
+		Et l'événement « Matinale » <à la fin>
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 5 secondes
+		Et je compte les lectures de la grille et des banques
+		Et la diffusion avance de 10 secondes
+		Alors la grille a été lue 10 fois, et les banques 0 fois
+
+		Exemples:
+			| début    | à la fin                                            |
+			| 21:00:00 | passe, à la fin de sa liste, au fil musical         |
+			| 21:00:00 | prête, à la fin de sa liste, son nom au fil musical |
+			| 19:30:00 | prête, à la fin de sa liste, son nom au fil musical |
+
+	Scénario: Un prêt de nom réglé pendant un sonore vaut aussitôt pour le prochain sonore annoncé
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et chaque sonore dure 60 secondes
+		Et l'émission « Matinale » de 19:30:00 à 21:30:00, sans élément
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 5 secondes
+		Et l'événement « Matinale » prête, à la fin de sa liste, son nom au fil musical
+		Et l'interface demande à Machin player de relire la grille
+		Et la diffusion avance de 1 seconde
+		Et un client lit la socket d'état
+		Alors le prochain sonore, de l'événement « Continue », est au nom de « Matinale »
+
 	# ─── Prochain sonore ───────────────────────────────────────
 
 	Scénario: Le prochain sonore est annoncé avec son début et sa fin estimés

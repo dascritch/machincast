@@ -15,9 +15,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from psycopg.rows import TupleRow
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast import service
+from machincast.player import queries
+from machincast.player.rundown import Event
+from machincast.player.schedule_postgres import PostgresRepository
 from machincast.player.state import BusyStateSocket, StateSocket
 from tests.broadcast_steps import Bench, Connection, create_sound, event, hour, plays, quoted_names, sound
 
@@ -92,6 +96,31 @@ def last_playback_in_incident(empty_database: Connection, name: str) -> None:
 def read(bench: Bench, client: Client) -> None:
 	with open_connection(bench) as connection, connection.makefile("r", encoding="utf-8") as playback:
 		client.message = json.loads(playback.readline())
+
+
+@when("je compte les lectures de la grille et des banques", target_fixture="reads")
+def count_reads(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+	"""Une décision de Machin player lit la grille par son port, puis les sonores de la banque qui joue
+	(https://github.com/dascritch/machincast/issues/780)."""
+	reads: list[str] = []
+	original_grid, original_bank = PostgresRepository.grid, queries.bank_candidates
+
+	def grid(repository: PostgresRepository) -> list[Event]:
+		reads.append("grille")
+		return original_grid(repository)
+
+	def bank_candidates(connection: Connection, bank: int) -> list[TupleRow]:
+		reads.append("banque")
+		return original_bank(connection, bank)
+
+	monkeypatch.setattr(PostgresRepository, "grid", grid)
+	monkeypatch.setattr(queries, "bank_candidates", bank_candidates)
+	return reads
+
+
+@then(parsers.parse("la grille a été lue {grid:d} fois, et les banques {banks:d} fois"))
+def were_read(reads: list[str], grid: int, banks: int) -> None:
+	assert (reads.count("grille"), reads.count("banque")) == (grid, banks)
 
 
 @when("un client reste connecté à la socket d'état")

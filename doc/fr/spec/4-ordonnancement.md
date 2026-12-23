@@ -259,4 +259,5 @@ La socket d'état les publie ([§ 5.4](5-binaire-lecture.md#54-socket-détat)), 
 	Une fiche de sonore, de banque ou d'événement enregistrée vaut ainsi pour les sonores déjà tirés, dans le player comme dans l'interface, qui suit ce que le player publie.
 	La demande `regenerate` refait en plus leur tirage (`Broadcast.regenerate`), même sans changement.
 	Le prêt de nom est lu à l'heure où chaque sonore annoncé commencera (`Scheduler.lender_at`) : l'émission qui prêtera le sien au fil musical le donne déjà à ses sonores à venir.
+	Il se cherche au début de chaque sonore, après une demande, au début de l'événement suivant, et au moins chaque minute ([#780](https://github.com/dascritch/machincast/issues/780)), et non à chaque pas de la diffusion.
 - **Coupure** : à la coupure par un événement, ou quand le sonore coupé finit plus tôt, le sonore annoncé pour cet événement est joué, même tiré au hasard, s'il est encore valable.
