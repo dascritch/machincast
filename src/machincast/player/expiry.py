@@ -37,31 +37,25 @@ def _cause(maximum: int | None, plays: int, end: datetime | None, instant: datet
 	return "; ".join(causes)
 
 
-def _activate(connection: psycopg.Connection[TupleRow], instant: datetime, sound: int | None) -> None:
-	"""Passe à l'état actif les sonores programmés dont la date de début est venue, et le consigne
-	(https://github.com/dascritch/machincast/issues/962)."""
-	for identifier, name, start in queries.activate_scheduled(connection, instant, sound):
-		assert isinstance(start, datetime)
-		record(
-			connection,
-			"info",
-			ACTIVATED,
-			N_("{name}: broadcast started on {start:%Y-%m-%d %H:%M:%S}").format(
-				name=(name) or (N_("sound {sound}").format(sound=identifier)), start=start.astimezone()
-			),
-			instant,
-			sound=int(str(identifier)),
-		)
+def _started(sound: int, name: object, start: object) -> str:
+	"""Ce que dit le log d'un sonore programmé dont la date de début est venue."""
+	assert isinstance(start, datetime)
+	return N_("{name}: broadcast started on {start:%Y-%m-%d %H:%M:%S}").format(
+		name=(name) or (N_("sound {sound}").format(sound=sound)), start=start.astimezone()
+	)
 
 
 def expire(connection: psycopg.Connection[TupleRow], instant: datetime, sound: int | None = None) -> list[Expiry]:
-	"""Passe à l'état expire les sonores actifs arrivés au bout, et le consigne ; sonore limite la vérification à un
-	seul sonore, par exemple celui dont un passage vient de commencer.
+	"""Passe d'abord à l'état actif les sonores programmés dont la date de début est venue
+	(https://github.com/dascritch/machincast/issues/962), puis à l'état expire les sonores actifs arrivés au bout, et le
+	consigne ; sonore limite la vérification à un seul sonore, par exemple celui dont un passage vient de commencer.
 
 	La connexion a endossé le rôle de la lecture (machincast.database.open_connection).
 	"""
 	with connection.transaction():
-		_activate(connection, instant, sound)
+		for identifier, name, start in queries.activate_scheduled(connection, instant, sound):
+			started = int(str(identifier))
+			record(connection, "info", ACTIVATED, _started(started, name, start), instant, sound=started)
 		lines = queries.expire_sounds(connection, instant, sound)
 		expiries = []
 		for identifier, name, maximum, plays, end in lines:

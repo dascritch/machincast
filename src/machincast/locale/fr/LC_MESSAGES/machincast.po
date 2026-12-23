@@ -8616,24 +8616,24 @@ msgstr[1] "maximum de {count} lectures atteint"
 
 #: machincast/player/expiry.py
 #, python-brace-format
+msgid "{name}: broadcast started on {start:%Y-%m-%d %H:%M:%S}"
+msgstr "{name} : diffusion commencée le {start:%Y-%m-%d %H:%M:%S}"
+
+#: machincast/player/expiry.py
+#, python-brace-format
 msgid "broadcast period ended on {end:%Y-%m-%d %H:%M:%S}"
 msgstr "période de diffusion terminée le {end:%Y-%m-%d %H:%M:%S}"
 
 #: machincast/player/expiry.py
 #, python-brace-format
-msgid "{name}: broadcast started on {start:%Y-%m-%d %H:%M:%S}"
-msgstr "{name} : diffusion commencée le {start:%Y-%m-%d %H:%M:%S}"
+msgid "sound {sound}"
+msgstr "sonore {sound}"
 
 #: machincast/player/expiry.py
 #: machincast/player/simulation.py
 #, python-brace-format
 msgid "{name}: {cause}"
 msgstr "{name} : {cause}"
-
-#: machincast/player/expiry.py
-#, python-brace-format
-msgid "sound {sound}"
-msgstr "sonore {sound}"
 
 #: machincast/player/files.py
 msgid "unreadable file"
