@@ -78,7 +78,7 @@ https://github.com/dascritch/machincast/issues/123
 Bascule sur un événement de priorité supérieure
 ```
 
-Portées usuelles : `lecture`, `indexation`, `interface`, `wrapper`, `db`, `install`, `doc`.
+Portées usuelles : `interface`, `lecture`, `indexation`, `intranet`, `prepare`, `plugins` ou le nom du plugin, `wrapper`, `install`, `db`, `doc`, `tests`.
 
 ## Corrections d'une PR ouverte
 

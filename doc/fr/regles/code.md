@@ -18,22 +18,23 @@ Un nom qui commence par `test` est réservé aux tests, que pytest ramasse : un 
 	Une erreur imprévue rattrapée se journalise par `log.exception`, qui garde son traceback : les formateurs de `machincast.log` l'écrivent sous la ligne ([#574](https://github.com/dascritch/machincast/issues/574)).
 	`machincast.log.configured` envoie les informations sur la sortie standard, les anomalies (`warning`) et les erreurs (`error`) sur la sortie d'erreur ; chaque ligne commence par l'heure de son message, en ISO 8601 à la seconde, avec le décalage horaire du poste ([#253](https://github.com/dascritch/machincast/issues/253)), au lieu du nom de l'exécutable.
 	Un scénario de [`code_rules.feature`](../../../tests/features/code_rules.feature) refuse tout `print` dans `src/` (revue de [PR #65](https://github.com/dascritch/machincast/pull/65)).
-- Chaînes Python : f-strings (ou t-strings), jamais la notation `str % valeur`, même indirectement : un message de journal est une f-string (`log.error(f"base {nom} injoignable : {erreur}")`), un format de `logging` s'écrit avec `style="{"` ([#73](https://github.com/dascritch/machincast/issues/73)).
+- Chaînes Python : f-strings (ou t-strings), jamais la notation `str % valeur`, même indirectement : un format de `logging` s'écrit avec `style="{"` ([#73](https://github.com/dascritch/machincast/issues/73)).
 	Seule exception : les `%s` des requêtes SQL, qui sont des valeurs liées par psycopg et non du formatage de chaîne.
+	Un texte montré, message de log compris, se traduit au lieu d'être une f-string, que le catalogue ne relèverait pas : `log.error(_("database error: {error}").format(error=error))` ([messages et traductions](messages.md)).
 - Scripts bash (wrapper, autocomplétion, `install.sh`, tests bats) : `set -euo pipefail` pour un exécutable, et shellcheck doit passer.
 	Une variable s'écrit toujours avec accolades, `"${RACINE}"` et jamais `"$RACINE"` ([#73](https://github.com/dascritch/machincast/issues/73)).
 - Deux scénarios de [`code_rules.feature`](../../../tests/features/code_rules.feature) refusent la notation `%` dans le Python du dépôt et les variables bash sans accolades.
-- Conditions (revue de [PR #100](https://github.com/dascritch/machincast/pull/100)) : dans une condition qui enchaîne `and` ou `or`, chaque opérande est entre parenthèses, par exemple `if (actif is not None) and (last.start is not None) and (self._has_started(actif, last.start)):`.
+- Conditions (revue de [PR #100](https://github.com/dascritch/machincast/pull/100)) : dans une condition qui enchaîne `and` ou `or`, chaque opérande est entre parenthèses, par exemple `if (active is not None) and (last.start is not None) and (self._has_started(active, last.start)):`.
 	Une longue condition se coupe avant chaque `and` ou `or`, une parenthèse par ligne.
 - Code développé ([#340](https://github.com/dascritch/machincast/issues/340)) : le code se lit de haut en bas, une instruction à la fois, sans forme compacte à déplier de tête.
-  - Pas d'expression conditionnelle, `a if b else c` : une valeur par défaut puis un `if`, `evenement = None` puis `if identifiant is not None: evenement = read_event(connexion, identifiant)`, ou un `if`/`else` développé.
+  - Pas d'expression conditionnelle, `a if b else c` : une valeur par défaut puis un `if`, `feature = None` puis `if factory is not None: feature = factory.load()`, ou un `if`/`else` développé.
   	Une valeur lue en base, qui peut être absente, se convertit par `machincast.conversion` : `text_or_none`, `integer_or_none`, `boolean_or_none`, `duration_or_none`, `list_or_none` ([#187](https://github.com/dascritch/machincast/issues/187)), jamais par une fonction `_text` réécrite dans le module.
   - Pas de `elif` : un `match`/`case`, un `return` qui sort de la fonction, ou un `if` dans le `else`.
-  - Compréhensions ([#845](https://github.com/dascritch/machincast/issues/845)) : une compréhension simple est permise, avec un seul `for` et au plus un `if`, par exemple `[s.title for s in sonores if s.active]`.
+  - Compréhensions ([#845](https://github.com/dascritch/machincast/issues/845)) : une compréhension simple est permise, avec un seul `for` et au plus un `if`, par exemple `[name for name in plugin_names if name not in enabled]`.
   	Elle ne s'imbrique pas dans une autre, et ne porte ni plusieurs `for`, ni plusieurs `if`.
   	Un `any()` ou un `all()` sur un générateur qui filtre, `any(v for v in w if v)`, reste interdit : une boucle `for` développée, qui décide d'un booléen.
   	Un `any()` sans `if`, `any(v for v in w)`, est permis.
-  	Un calcul qu'un `lambda` ou un `assert` faisait d'une traite devient une fonction nommée, qui dit ce qu'elle vérifie (`sound_shown()`, `_apart(cadre, autres)`), ou une boucle d'`assert`.
+  	Un calcul qu'un `lambda` ou un `assert` faisait d'une traite devient une fonction nommée, qui dit ce qu'elle vérifie (`sound_shown()`, `_apart(frame, others)`), ou une boucle d'`assert`.
   - Pas de `continue` : une sous-fonction, dont un simple `return` dit qu'on passe à l'élément suivant, ou une condition développée autour de la suite de la boucle.
   	Une sous-fonction porte un nom qui dit ce qu'elle fait (`_readable_directory`, `_starts_on`), jamais un nom générique (`handle_x`).
   - Une variable porte un nom qui dit ce qu'elle contient (`kept_lines`, `skipped_days`), jamais un nom de passe (`chosen_2`, `p_list`).
@@ -43,14 +44,14 @@ Un nom qui commence par `test` est réservé aux tests, que pytest ramasse : un 
 	Les fonctions imbriquées comptent dans celle qui les contient : une fonction qui en déclare plusieurs se découpe en fonctions de module ou en méthodes, chacune avec un nom qui dit ce qu'elle fait et ses données en paramètres.
 	Ne pas relever le seuil pour faire passer une fonction : la découper.
 - Signatures ([#441](https://github.com/dascritch/machincast/issues/441)) : un appel se lit sans ouvrir la définition.
-	Un paramètre booléen est nommé obligatoire (`*,` avant lui) : `finish_play(connection, play, instant, cut=True)`, jamais `…, True`.
+	Un paramètre booléen est nommé obligatoire (`*,` avant lui) : `finish_play(play, instant, cut=True)`, jamais `…, True`.
 	Ruff le refuse dans `src/` (`FBT001`, `FBT002`).
 	Seule exception, le paramètre d'un signal de Qt, que Qt passe par sa position (un slot connecté) : `# noqa: FBT001  # signal de Qt…`.
 	Un `threading.Thread` passe ses arguments par `kwargs`, un signal ne se connecte jamais à une fonction à booléen nommé.
 	Une fonction qui reçoit plus d'une poignée de paramètres de lecture reçoit un objet : `PlayStart` pour `begin_play`, `TrackOptions` pour `Engine.play` et `Track`.
 - Docstrings et petits nettoyages ([#443](https://github.com/dascritch/machincast/issues/443)) : une fonction ou une méthode publique (sans `_` initial) de plus de 15 lignes a une docstring en français qui dit ce qu'elle fait, hors du code généré de `interface/ui/` ; un scénario de `code_rules.feature` le vérifie.
 	Ruff refuse une affectation à soi-même (`PLW0127`) et un `subprocess.run` sans `check` explicite (`PLW1510`, `check=False` quand le code de retour est lu à la main).
-	`G004` reste inactive : les logs s'écrivent en f-string, jamais en notation `%`.
+	Les règles `G` de ruff restent inactives : elles réclament des logs en `%s`, que le projet n'écrit pas.
 	Le code mort, sans appelant, est retiré, pas gardé « au cas où ».
 - Ces règles valent pour tout le code Python de `src/` et de `tests/`, hors écrans compilés par `pyside6-uic`.
 	Deux scénarios de [`code_rules.feature`](../../../tests/features/code_rules.feature) les vérifient, avec des exemples de code accepté et refusé (`tests/style.py`, [#103](https://github.com/dascritch/machincast/issues/103), [#340](https://github.com/dascritch/machincast/issues/340)) ; la règle SIM108 de ruff, qui réclame une expression conditionnelle à la place d'un `if`, est désactivée ; les règles SIM110 et C4 de ruff sont actives.

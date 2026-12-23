@@ -76,7 +76,7 @@ https://github.com/dascritch/machincast/issues/123
 Bascule sur un événement de priorité supérieure
 ```
 
-Usual scopes: `lecture`, `indexation`, `interface`, `wrapper`, `db`, `install`, `doc`.
+Usual scopes: `interface`, `lecture`, `indexation`, `intranet`, `prepare`, `plugins` or the name of the plugin, `wrapper`, `install`, `db`, `doc`, `tests`.
 
 ## Fixes to an open PR
 
