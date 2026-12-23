@@ -193,6 +193,9 @@
 	De même pour `itemSelectionChanged` : chaque ligne choisie qui part change la sélection ; `_in_bulk` la vide donc d'abord.
 	Un `QTreeWidget` se vide par `invisibleRootItem().takeChildren()`, qui prévient la vue une fois, et non par `clear()`, qui retire les lignes une à une.
 	Enregistrer une banque après y avoir désactivé 12 000 sonores d'un coup prenait 34 s ([#780](https://github.com/dascritch/machincast/issues/780)).
+- Un enregistrement qui peut durer ([#780](https://github.com/dascritch/machincast/issues/780)) : une écriture de milliers de lignes se fait par tranches, `for some in self.progress.slices(<traitement>, lignes)`, et la barre de progression de la fiche se montre au-delà d'une seconde ; une étape qui n'a pas de lignes à compter s'annonce par `self.progress.follow(<traitement>)`.
+	Jamais au milieu d'une requête, et jamais par `QApplication.processEvents` sans les exclusions de `progress.DRAWING` : une minuterie ou un message de `Machin_player` lirait la base au milieu de la transaction.
+	`repaint()` ne suffit pas : sous Wayland, il ne se voit qu'au retour à la boucle d'événements.
 - L'icône de l'application ([#111](https://github.com/dascritch/machincast/issues/111)) passe toujours par `machincast.interface.application.identify`, qui retombe sur l'icône de MachinCast pour une image illisible ou introuvable.
 	Une icône changée réécrit les raccourcis déjà installés par `machincast.shortcut.rewrite`, qui n'en crée jamais ; l'image choisie n'est ni copiée ni modifiée.
 	Les tests isolent le menu des applications et le bureau (fixture `sample_shortcuts`).

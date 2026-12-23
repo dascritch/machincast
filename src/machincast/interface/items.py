@@ -314,6 +314,7 @@ class ItemList(QObject):
 			return
 		self.load_all()
 		connection = self.card.connection
+		created = self._save_files()
 		items: list[tuple[int | None, str, int]] = []
 		"""Ligne en base, genre et identifiant de l'élément."""
 		for item in self.lines():
@@ -322,7 +323,7 @@ class ItemList(QObject):
 				identifier = self._save_stream(int(item.data(0, FEED)), item.text(1))
 			else:
 				if identifier is None:
-					identifier = self.card.save_file(str(item.data(0, FILE)))
+					identifier = created[str(item.data(0, FILE))]
 			if identifier is not None:
 				items.append((item.data(0, LINE_IN_DATABASE), str(item.data(0, CATEGORY)), int(identifier)))
 		existing_list: set[tuple[str, int]] = set()
@@ -365,6 +366,14 @@ class ItemList(QObject):
 		queries.insert_new(
 			self.card.connection, self.table, self.column_parent, column, parent, new_positions, new_items
 		)
+
+	def _save_files(self) -> dict[str, int]:
+		"""Le sonore de chaque fichier déposé dans la liste."""
+		files = []
+		for item in self.lines():
+			if (item.data(0, ITEM) is None) and (item.data(0, FEED) is None):
+				files.append(str(item.data(0, FILE)))
+		return self.card.save_files(files)
 
 	def _save_stream(self, feed: int, name: str) -> int | None:
 		"""Dans la transaction d'« Enregistrer » : le stream qui suit le feed, créé s'il n'y en a pas, actif et

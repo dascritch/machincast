@@ -131,6 +131,19 @@ Fonctionnalité: Fiche d'un événement
 		Et j'ouvre la fiche de l'événement « Matinale »
 		Alors le choix du masquage de la fiche propose « Selon la séquence, la banque ou le sonore », « Masqué par le nom public de l'événement », « Affichés »
 
+	Scénario: L'enregistrement d'un événement qui dure plus d'une seconde dit aussi ce qu'il fait
+		https://github.com/dascritch/machincast/issues/780
+		Étant donné un événement s'écrit en 1,5 seconde
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Matinale »
+		Et je saisis le nom public « Bonjour »
+		Et j'enregistre la fiche
+		Alors la barre de progression a montré, au milieu de la fiche :
+			| traitement                | part  |
+			| Vérification de la fiche… | 100 % |
+			| Relecture de la fiche…    | 100 % |
+		Et la barre de progression n'est plus là
+
 	Scénario: Les champs modifiés partent en base à l'enregistrement
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche de l'événement « Matinale »

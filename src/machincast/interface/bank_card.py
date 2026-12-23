@@ -111,6 +111,9 @@ from machincast.interface.queries import groups as group_queries
 from machincast.interface.ui.bank_card import Ui_BankCard
 from machincast.shared.crossfade_peak import FORBID, FORCE, RULES
 
+SAVING_LIST = _("Saving the list of sounds…")
+SAVING_STATES = _("Saving the state of the sounds…")
+"""Les traitements qu'un enregistrement long annonce (https://github.com/dascritch/machincast/issues/780)."""
 MODES = (
 	# L'ordre du tableau des sonores, en le descendant ou en le remontant (https://github.com/dascritch/machincast/issues/535).
 	("sequential", _("Descending order of the sounds table")),
@@ -538,14 +541,18 @@ class BankCard(Card):
 	def _write_states(self) -> None:
 		"""Les états choisis au clic droit ; un sonore passé en aperçu entre-temps y reste. La diffusion d'un sonore
 		activé commence à l'enregistrement, même si elle devait commencer plus tard."""
+		connection = self.connection
 		sounds = defaultdict(list)
 		for line in self._lines():
 			sounds[line.data(0, CHOSEN_STATE)].append(line.data(0, SOUND))
 		now = self.clock.now()
-		group_queries.start_later(self.connection, sounds["scheduled"], now)
-		group_queries.start_now(self.connection, sounds["active"], now)
-		group_queries.change_state(self.connection, "active", sounds["active"])
-		group_queries.change_state(self.connection, "disabled", sounds["disabled"])
+		for some in self.progress.slices(SAVING_STATES, sounds["scheduled"]):
+			group_queries.start_later(connection, some, now)
+		for some in self.progress.slices(SAVING_STATES, sounds["active"]):
+			group_queries.start_now(connection, some, now)
+			group_queries.change_state(connection, "active", some)
+		for some in self.progress.slices(SAVING_STATES, sounds["disabled"]):
+			group_queries.change_state(connection, "disabled", some)
 
 	def sound_menu(self, line: QTreeWidgetItem | None) -> QMenu:
 		"""Le menu du clic droit sur cette ligne : « Pré-écoute… » de son sonore, puis l'état des sonores choisis si
@@ -815,30 +822,32 @@ class BankCard(Card):
 		for rule, duration in self._crossfades():
 			duration.setEnabled(rule.currentData() != "sound")
 
+	def _saved_sounds(self) -> list[int]:
+		"""Les sonores de la liste, dans son ordre, ceux des fichiers déposés créés au besoin."""
+		lines = self._lines()
+		created = self.save_files([str(line.data(0, FILE)) for line in lines if line.data(0, SOUND) is None])
+		sounds = []
+		for line in lines:
+			sound = line.data(0, SOUND)
+			if sound is None:
+				sound = created[str(line.data(0, FILE))]
+			sounds.append(int(sound))
+		return sounds
+
 	def _write_sounds(self, bank: int) -> None:
-		wanted = []
-		for line in self._lines():
-			identifier = line.data(0, SOUND)
-			if identifier is None:
-				identifier = self.save_file(str(line.data(0, FILE)))
-			wanted.append(int(identifier))
-		in_database = banks.locked_sounds(self.connection, bank)
+		wanted = self._saved_sounds()
 		# Rattachés par une indexation depuis la lecture de la fiche : gardés, en fin de liste. Un ensemble, et non la
 		# liste voulue, pour qu'une banque de milliers de sonores s'enregistre en un temps linéaire
 		# (https://github.com/dascritch/machincast/issues/187).
-		kept_list = set(wanted)
-		attached_list = []
-		for sound in in_database:
-			if (sound not in self._loaded_list) and (sound not in kept_list):
-				attached_list.append(sound)
-		existing_list = banks.existing_sounds(self.connection, wanted)
-		sound_list = []
-		for sound in wanted:
-			if sound in existing_list:
-				sound_list.append(sound)
-		order = sound_list + attached_list
+		known = self._loaded_list | set(wanted)
+		attached = [sound for sound in banks.locked_sounds(self.connection, bank) if sound not in known]
+		existing = banks.existing_sounds(self.connection, wanted)
+		order = [sound for sound in wanted if sound in existing] + attached
 		banks.keep_sounds(self.connection, bank, order)
-		banks.place_sounds(self.connection, bank, order, 0)
+		placed = 0
+		for some in self.progress.slices(SAVING_LIST, order):
+			banks.place_sounds(self.connection, bank, some, placed)
+			placed += len(some)
 
 	def _line(self, sound: tuple[object, ...]) -> QTreeWidgetItem:
 		"""Une ligne de sonore ; un fichier déposé, pas encore en base, n'a pas d'identifiant."""

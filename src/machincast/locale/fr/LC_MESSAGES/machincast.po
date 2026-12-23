@@ -2135,6 +2135,14 @@ msgid "Background programming"
 msgstr "Fil musical"
 
 #: machincast/interface/bank_card.py
+msgid "Saving the list of sounds…"
+msgstr "Enregistrement de la liste des sonores…"
+
+#: machincast/interface/bank_card.py
+msgid "Saving the state of the sounds…"
+msgstr "Enregistrement de l'état des sonores…"
+
+#: machincast/interface/bank_card.py
 #, python-brace-format
 msgid "Sounds: {shown} shown out of {total}"
 msgstr "Sonores : {shown} affichés sur {total}"
@@ -2934,6 +2942,18 @@ msgstr "{name} (session décalée du {day_and_month})"
 #: machincast/interface/card.py
 msgid "Restore"
 msgstr "Restaurer"
+
+#: machincast/interface/card.py
+msgid "Adding the files to the database…"
+msgstr "Ajout des fichiers à la base…"
+
+#: machincast/interface/card.py
+msgid "Checking the card…"
+msgstr "Vérification de la fiche…"
+
+#: machincast/interface/card.py
+msgid "Reading the card again…"
+msgstr "Relecture de la fiche…"
 
 #: machincast/interface/card.py
 msgid "Delete…"
