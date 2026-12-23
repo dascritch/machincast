@@ -82,6 +82,10 @@ Fonctionnalité: Documentation d'installation et definition of done
 		Alors doc/fr/developpement/poste.md et install.sh accordent les quatre rôles par le même GRANT
 		Et aucune commande createuser de doc/fr/developpement/poste.md ne donne de droit particulier
 
+	Scénario: Ce qu'un agent garde sur un poste n'entre pas dans un commit
+		https://github.com/dascritch/machincast/issues/991 : la page des agents en donne la liste, et git les ignore.
+		Alors git ignore chaque fichier du dépôt que doc/fr/developpement/agent.md dit propre au poste
+
 	# ─── Guide de l'antenne ────────────────────────────────────
 
 	Scénario: Le guide de l'antenne et les guides des plugins se lisent sans connaître GitHub ni la configuration

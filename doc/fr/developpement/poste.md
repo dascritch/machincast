@@ -45,7 +45,7 @@ MACHINCAST_CONFIG_TEST=configuration-test-locale.toml pytest
 
 Si PostgreSQL est injoignable, ou si le compte n'endosse pas les quatre rôles, les scénarios de base de données sont ignorés avec la commande à lancer.
 
-Les règles du projet sont dans [doc/fr/regles](../regles/developpement.md), et les commandes du quotidien dans [AGENTS.md](../../../AGENTS.md).
+Les règles du projet sont dans [doc/fr/regles](../regles/developpement.md), et les commandes du quotidien dans [AGENTS.md](../../../AGENTS.md). Pour travailler avec un agent de code : [Agent de code](agent.md).
 
 ## Préparer la base de test à la main
 

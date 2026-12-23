@@ -229,6 +229,8 @@ def pr_model() -> None:
 
 # ─── Agents de code (https://github.com/dascritch/machincast/issues/988) ───
 
+AGENT_PAGE = ROOT / "doc" / "fr" / "developpement" / "agent.md"
+
 
 @then(parsers.parse("AGENTS.md ne dépasse pas {limit:d} Ko"))
 def agents_size(limit: int) -> None:
@@ -266,6 +268,20 @@ def agents_not_read(datatable: list[list[str]]) -> None:
 	avoided = re.findall(r"`([^`]+)`", text(AGENTS).split("**À ne pas ouvrir", 1)[1].split("\n## ", 1)[0])
 	assert [name for (name,) in datatable if name not in avoided] == []
 	assert [name for name in avoided if not _found(name)] == []
+
+
+@then("git ignore chaque fichier du dépôt que doc/fr/developpement/agent.md dit propre au poste")
+def agent_files_ignored() -> None:
+	section = text(AGENT_PAGE).split("## Ce qui reste sur chaque poste", 1)[1].split("\n## ", 1)[0]
+	local = re.findall(r"^\| `([^~`][^`]*)` \|", section, re.MULTILINE)
+	assert local, "aucun fichier propre au poste"
+	for name in local:
+		path = name
+		if name.endswith("/"):
+			# Un répertoire s'ignore avec ce qu'il contient.
+			path = f"{name}essai"
+		ignored = subprocess.run(["git", "-C", str(ROOT), "check-ignore", "--quiet", "--no-index", path], check=False)
+		assert ignored.returncode == 0, f"{name} : à ajouter à .gitignore"
 
 
 # ─── Guide de l'antenne (https://github.com/dascritch/machincast/issues/975) ───
