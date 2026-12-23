@@ -27,7 +27,7 @@ from machincast.interface import check, preferences
 from machincast.interface.sound_card import SoundCard
 from tests.database_fixtures import sample_connection
 from tests.interface_steps import NAME, Context, window
-from tests.panel_steps import panel, panels, title
+from tests.panel_steps import panel, panels
 from tests.waiting import settle
 
 scenarios("sound_card_panels.feature")
@@ -173,7 +173,7 @@ def column_panels(interface: Context, column: str, names: str) -> None:
 	found_list = []
 	for group in panels(interface):
 		if side(interface, group) == column:
-			found_list.append(title(group))
+			found_list.append(group.title())
 	assert found_list == NAME.findall(names)
 
 

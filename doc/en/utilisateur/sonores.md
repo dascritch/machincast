@@ -89,7 +89,7 @@ The card of a sound opens in a tab named « Sound: » followed by its title, the
 
 **Timeline**: at the top of the card of a file, across its whole width, the [timeline](#file-timeline) shows the file as the air will play it. It follows at once what is changed in the card, even before saving: crossfades, detected silences and **Play without the detected silences**.
 
-**Panels**: to keep the essentials in sight, **Metadata**, **Broadcast**, **Transition**, **Relations** and **File** open collapsed, their title preceded by « ▸ ». A click on the title expands them (« ▾ »). The expanded panels are remembered: the next sound card shows them expanded likewise, even after launching the interface again. On the left, what the sound is; on the right, how it goes on air; below, its **last plays**, expanded, which collapse likewise.
+**Panels**: to keep the essentials in sight, **Metadata**, **Broadcast**, **Transition**, **Relations** and **File** open collapsed, an arrow to the right before their title. A click on the title expands them, and the arrow turns downwards. The expanded panels are remembered: the next sound card shows them expanded likewise, even after launching the interface again. On the left, what the sound is; on the right, how it goes on air; below, its **last plays**, expanded, which collapse likewise.
 
 - **Sound**: the type, the location of the file and its duration, which cannot be changed, and the **state**: `active` or `disabled`; an `expired`, `corrupt` or `missing` sound can go back to `active`. The list shows all the states, those that cannot be chosen greyed out. A sound in `preview` waits for its check. The **Folder…** button opens the folder of the file in the computer's file manager.
 - **Metadata**: artist, title and the other fields of the [tags](#tags-and-metadata).
@@ -131,7 +131,7 @@ If the pre-listen sound card is **Dummy output**, in the [preferences](prise-en-
 - **Information**: the format, the bitrate and the sampling rate on the same line, and for a stream the **buffer**, the same gauge as in the On air tab, « 1.2 s of 7 s »: the sound already received in advance, over the buffer of its feed; a gauge that does not stay full means a stream that risks cutting out.
 - **Failed connection**: the pre-listen of a stream says the address and why: the HTTP code and its message, « HTTP 404 Not Found », « HTTP 401 Unauthorized », or, after a few seconds of searching, « server name not found », « connection refused », « no answer ».
 - **Output**: the pre-listen device; the on-air one is greyed out, and cannot be chosen.
-- **Fine playback settings**: under the timeline of a file, a collapsed table that the **▸ Fine playback settings** button, on the left of **Listen as on air**, expands. Right above the table, the **Play without the detected silences** box is that of the card of the sound; the pre-listen as on air also removes the silences if it is ticked on a bank that contains the sound. The card of the sound, if it is open, updates when the pre-listen closes or when you come back to the main window. The columns of the table are the **start** (fade-in) and the **end** (fade-out), its rows:
+- **Fine playback settings**: under the timeline of a file, a collapsed table that the **Fine playback settings** button, on the left of **Listen as on air**, expands. Right above the table, the **Play without the detected silences** box is that of the card of the sound; the pre-listen as on air also removes the silences if it is ticked on a bank that contains the sound. The card of the sound, if it is open, updates when the pre-listen closes or when you come back to the main window. The columns of the table are the **start** (fade-in) and the **end** (fade-out), its rows:
 
 ![The fine playback settings, unfolded under the timeline: the table of the fades, the silences box and the large red brackets of the played bounds](../captures/preecoute-reglages.png)
 
@@ -183,7 +183,7 @@ The card of a bank opens in a tab named « Bank: » followed by its name; **New 
 | Do not repeat | The bank never plays twice in a row. |
 | Minimum duration, maximum duration of the sounds | Optional: not to mix up a mix, a song and an advert. A sound outside them is marked in this card only, with a tooltip (« 3:20: shorter than the minimum of the bank, 3:30. »), and the next indexing removes it, even added by hand. A new file outside them never enters. |
 
-**Transition**: how to go from one sound of the bank to the next. The panel opens collapsed, its title preceded by « ▸ »; a click on the title expands it (« ▾ »). Expanded, it stays so on the next bank cards, even after launching the interface again. Collapsed, its title sums up what the bank sets itself, for example « Transition: end crossfade 2.0 s »; without a summary, it lets its sounds decide.
+**Transition**: how to go from one sound of the bank to the next. The panel opens collapsed; a click on the title expands it. Expanded, it stays so on the next bank cards, even after launching the interface again. Collapsed, its title sums up what the bank sets itself, for example « Transition: end crossfade 2.0 s »; without a summary, it lets its sounds decide.
 
 | Field | Role |
 | --- | --- |

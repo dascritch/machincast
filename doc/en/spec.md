@@ -1200,6 +1200,7 @@ The other desktops keep Fusion; `QT_STYLE_OVERRIDE=Fusion` forces it under KDE.
 **Hovering** (`machincast.interface.row_hover`): in a table chosen by rows, hovering tints the whole row, and not only the cell under the mouse; Fusion draws none.
 **Titled blocks** (`machincast.interface.sections`, which `forms.align` calls), expandable or not, under any style: without a frame; their title, on the left, in the font of the other texts, then a line up to the edge, like the sections of the KDE applications; Breeze would centre this title, and enlarge it.
 The one that has the focus is underlined, in the highlight colour of the theme.
+An expandable block has the arrow of the style before its title, downwards expanded, to the right collapsed; a summary longer than the block is cut with « … », without widening the screen.
 On the On air tab, vertical lines separate « Current sound », « On air » and « Next sound », and their titles have no line (`untraced` property of the .ui screen).
 The other boxes keep the title of their style.
 **Forms** (`machincast.interface.forms`): a heading is level with the text of its field, even one that is higher or followed by a button; checkboxes as headings are aligned on the left, one below the other.
@@ -1511,7 +1512,7 @@ Implementation of the calendar ([#36](https://github.com/dascritch/machincast/is
 
 Implementation ([#28](https://github.com/dascritch/machincast/issues/28), `machincast.interface.sound_card`, `machincast.interface.stream_trial`), with what is common to the cards (`machincast.interface.card`, [§ 8.4](#84-details-screen-of-a-bank)):
 
-- **Frames** ([#190](https://github.com/dascritch/machincast/issues/190), [#223](https://github.com/dascritch/machincast/issues/223), `machincast.interface.expandable`): « Metadata », « Broadcasting », « Transition », « Relations » and « File » are collapsed at the first opening of a card; a click on their title, preceded by « ▸ » collapsed and « ▾ » expanded, or Space and Enter when the frame has the focus, expands or collapses them.
+- **Frames** ([#190](https://github.com/dascritch/machincast/issues/190), [#223](https://github.com/dascritch/machincast/issues/223), `machincast.interface.expandable`): « Metadata », « Broadcasting », « Transition », « Relations » and « File » are collapsed at the first opening of a card; a click on their title, or Space and Enter when the frame has the focus, expands or collapses them.
 	Only an inner container hides: what the card shows or hides in the frame according to the sound is not touched.
 	« Sound » and « Stream » stay expanded.
 	They are on two columns ([#728](https://github.com/dascritch/machincast/issues/728)): on the left, what the sound is, « Sound », « Stream », « Metadata » and « File »; on the right, how it goes on air, « Broadcasting », « Transition » and « Relations ».

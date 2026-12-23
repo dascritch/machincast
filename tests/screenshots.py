@@ -917,7 +917,7 @@ def _expand(window: MainWindow, title: str) -> None:
 	assert opened is not None
 	group_list = []
 	for candidate in opened.findChildren(QGroupBox):
-		if candidate.property(expandable.TITLE) == title:
+		if candidate.title() == title:
 			group_list.append(candidate)
 	(group,) = group_list
 	expandable.display(group, expanded=True)

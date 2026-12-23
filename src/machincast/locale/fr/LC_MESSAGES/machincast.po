@@ -4661,11 +4661,6 @@ msgstr "« {stream} »"
 msgid "Click on the title to expand or collapse"
 msgstr "Cliquer sur le titre pour déplier ou replier"
 
-#: machincast/interface/expandable.py
-#, python-brace-format
-msgid "{title}: {summary}"
-msgstr "{title} : {summary}"
-
 #: machincast/interface/export_airplay.py
 #: machincast/interface/simulation.py
 msgid "HTML page (*.html)"
@@ -6695,6 +6690,11 @@ msgstr[1] "{count} résultats"
 #, python-brace-format
 msgid "first {count} results out of {total}"
 msgstr "{count} premiers résultats sur {total}"
+
+#: machincast/interface/sections.py
+#, python-brace-format
+msgid "{title}: {summary}"
+msgstr "{title} : {summary}"
 
 #: machincast/interface/sequence_card.py
 msgid "A sound or a bank may come back several times in a sequence."

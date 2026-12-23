@@ -34,14 +34,14 @@ Fonctionnalité: Encarts dépliables et vérification complète dans la fiche d'
 		Et j'ouvre la fiche du sonore « Neige »
 		Alors les encarts repliés de la fiche sont « Métadonnées », « Fichier », « Diffusion », « Enchainement », « Relations »
 		Et les encarts dépliés de la fiche sont « Sonore », « Derniers passages »
-		Et l'encart « Fichier » a pour titre « ▸ Fichier », et cache la dernière vérification complète
+		Et l'encart « Fichier » a pour titre « Fichier », et cache la dernière vérification complète
 
 	Scénario: Un clic sur le titre d'un encart le déplie, un autre le replie
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche du sonore « Neige »
 		Et je clique sur le titre de l'encart « Fichier »
 		Alors les encarts repliés de la fiche sont « Métadonnées », « Diffusion », « Enchainement », « Relations »
-		Et l'encart « Fichier » a pour titre « ▾ Fichier », et montre la dernière vérification complète
+		Et l'encart « Fichier » a pour titre « Fichier », et montre la dernière vérification complète
 		Et la fiche montre la dernière vérification complète « jamais »
 		Quand je clique dans l'encart « Fichier », sous son titre
 		Alors les encarts repliés de la fiche sont « Métadonnées », « Diffusion », « Enchainement », « Relations »

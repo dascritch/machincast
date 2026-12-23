@@ -1203,6 +1203,7 @@ Les autres bureaux gardent Fusion ; `QT_STYLE_OVERRIDE=Fusion` le force sous KDE
 **Survol** (`machincast.interface.row_hover`) : dans un tableau qui se choisit par lignes, le survol teinte la ligne entière, et non la seule cellule sous la souris ; Fusion n'en dessine aucun.
 **Blocs titrés** (`machincast.interface.sections`, qu'appelle `forms.align`), dépliables ou non, sous tout style : sans cadre ; leur titre, à gauche, dans la police des autres textes, puis un trait jusqu'au bord, comme les sections des applications de KDE ; Breeze centrerait ce titre, et le grossirait.
 Celui qui a le focus est souligné, dans la couleur de mise en évidence du thème.
+Un bloc dépliable a devant son titre la flèche du style, vers le bas déplié, vers la droite replié ; un résumé plus long que le bloc se coupe par « … », sans élargir l'écran.
 Sur l'onglet Antenne, des lignes verticales séparent « Sonore en cours », « Antenne » et « Prochain sonore », et leurs titres n'ont pas de trait (propriété `untraced` de l'écran .ui).
 Les autres encarts gardent le titre de leur style.
 **Formulaires** (`machincast.interface.forms`) : un intitulé est à la hauteur du texte de son champ, même plus haut que lui ou suivi d'un bouton ; des cases à cocher en intitulés s'alignent à gauche, l'une sous l'autre.
@@ -1518,7 +1519,7 @@ Mise en œuvre du calendrier ([#36](https://github.com/dascritch/machincast/issu
 
 Mise en œuvre ([#28](https://github.com/dascritch/machincast/issues/28), `machincast.interface.sound_card`, `machincast.interface.stream_trial`), avec ce qui est commun aux fiches (`machincast.interface.card`, [§ 8.4](#84-écran-de-détails-dune-banque)) :
 
-- **Encarts** ([#190](https://github.com/dascritch/machincast/issues/190), [#223](https://github.com/dascritch/machincast/issues/223), `machincast.interface.expandable`) : « Métadonnées », « Diffusion », « Enchainement », « Relations » et « Fichier » sont repliés à la première ouverture d'une fiche ; un clic sur leur titre, précédé de « ▸ » replié et « ▾ » déplié, ou Espace et Entrée quand l'encart a le focus, les déplie ou les replie.
+- **Encarts** ([#190](https://github.com/dascritch/machincast/issues/190), [#223](https://github.com/dascritch/machincast/issues/223), `machincast.interface.expandable`) : « Métadonnées », « Diffusion », « Enchainement », « Relations » et « Fichier » sont repliés à la première ouverture d'une fiche ; un clic sur leur titre, ou Espace et Entrée quand l'encart a le focus, les déplie ou les replie.
 	Seul un conteneur intérieur se cache : ce que la fiche montre ou cache dans l'encart selon le sonore n'est pas touché.
 	« Sonore » et « Stream » restent dépliés.
 	Ils sont sur deux colonnes ([#728](https://github.com/dascritch/machincast/issues/728)) : à gauche, ce qu'est le sonore, « Sonore », « Stream », « Métadonnées » et « Fichier » ; à droite, comment il passe à l'antenne, « Diffusion », « Enchainement » et « Relations ».

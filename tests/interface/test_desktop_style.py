@@ -12,7 +12,7 @@ from xml.etree import ElementTree
 
 import pytest
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, Qt, qVersion
-from PySide6.QtGui import QCursor, QEnterEvent, QImage, QStandardItem, QStandardItemModel
+from PySide6.QtGui import QCursor, QEnterEvent, QImage, QPainter, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
 	QAbstractItemView,
 	QApplication,
@@ -239,8 +239,10 @@ def _drawn(group: QGroupBox) -> QImage:
 	return group.grab().toImage()
 
 
-def _title_width(group: QGroupBox) -> int:
-	return group.fontMetrics().horizontalAdvance(group.title())
+def _title(group: QGroupBox) -> range:
+	"""Les colonnes du texte du titre."""
+	left = sections.title_left(group)
+	return range(left, left + group.fontMetrics().horizontalAdvance(group.title()))
 
 
 def _marked(image: QImage, column: int, rows: range) -> bool:
@@ -251,19 +253,38 @@ def _marked(image: QImage, column: int, rows: range) -> bool:
 
 @then("son titre se dessine à gauche, dans la police des autres textes")
 def title_left(group: QGroupBox) -> None:
-	image, metrics = _drawn(group), group.fontMetrics()
-	end = sections.TITLE_LEFT + _title_width(group) + sections.LINE_GAP
-	inked = [column for column in range(end) if _marked(image, column, range(metrics.height()))]
-	assert inked[0] < sections.TITLE_LEFT + metrics.averageCharWidth()
-	assert abs((inked[-1] - inked[0]) - _title_width(group)) <= metrics.averageCharWidth()
+	image, metrics, title = _drawn(group), group.fontMetrics(), _title(group)
+	assert title.start <= sections.ARROW + 2 * sections.LINE_GAP
+	columns = range(title.start, title.stop + sections.LINE_GAP - 1)
+	inked = [column for column in columns if _marked(image, column, range(metrics.height()))]
+	assert abs((inked[-1] - inked[0]) - len(title)) <= metrics.averageCharWidth()
 
 
 @then("un trait va de son titre à son bord droit")
 def line_to_edge(group: QGroupBox) -> None:
 	image, height = _drawn(group), group.fontMetrics().height()
-	start = sections.TITLE_LEFT + _title_width(group) + sections.LINE_GAP
-	columns = range(start, image.width())
+	columns = range(_title(group).stop + sections.LINE_GAP, image.width())
 	assert all(_marked(image, column, range(height)) for column in columns)
+
+
+ARROWS = {
+	"vers le bas": QStyle.PrimitiveElement.PE_IndicatorArrowDown,
+	"vers la droite": QStyle.PrimitiveElement.PE_IndicatorArrowRight,
+}
+
+
+@then(parsers.parse("la flèche du style, {direction}, est devant son titre"))
+def style_arrow(group: QGroupBox, direction: str) -> None:
+	place = QRect(sections.TITLE_LEFT, 0, sections.ARROW, sections.title_height(group))
+	expected = QImage(group.size(), QImage.Format.Format_RGB32)
+	expected.fill(group.palette().window().color())
+	option = QStyleOption()
+	option.initFrom(group)
+	option.rect = place
+	with QPainter(expected) as painter:
+		group.style().drawPrimitive(ARROWS[direction], option, painter, group)
+	assert _drawn(group).convertToFormat(QImage.Format.Format_RGB32).copy(place) == expected.copy(place)
+	assert place.right() < _title(group).start
 
 
 @then("il n'a pas de cadre")
@@ -272,6 +293,28 @@ def frameless(group: QGroupBox) -> None:
 	below = range(sections.title_height(group), image.height())
 	for column in (0, image.width() // 2, image.width() - 1):
 		assert not _marked(image, column, below)
+
+
+@when("son résumé est plus long que lui", target_fixture="narrowest")
+def long_summary(group: QGroupBox) -> int:
+	"""La largeur minimale du bloc, avant son résumé."""
+	before = group.minimumSizeHint().width()
+	expandable.summarize(group, "crossfade " * 50)
+	return before
+
+
+@then("sa largeur minimale ne change pas")
+def same_width(group: QGroupBox, narrowest: int) -> None:
+	assert group.minimumSizeHint().width() == narrowest
+
+
+@then("son titre finit par « … », dans sa largeur")
+def elided_title(group: QGroupBox) -> None:
+	room = group.width() - sections.title_left(group)
+	shown = sections.shown_heading(group)
+	assert shown.startswith("Métadonnées : crossfade")
+	assert shown.endswith("…")
+	assert group.fontMetrics().horizontalAdvance(shown) <= room
 
 
 @when("la touche Tab donne le focus au bloc", target_fixture="titles")
@@ -286,7 +329,7 @@ def focused_group(group: QGroupBox, qtbot: QtBot) -> tuple[QImage, QImage]:
 	window.activateWindow()
 	field.setFocus()
 	qtbot.waitUntil(field.hasFocus)
-	title = QRect(0, 0, _title_width(group), group.height())
+	title = QRect(0, 0, _title(group).stop, group.height())
 	before = _drawn(group).copy(title)
 	qtbot.keyClick(field, Qt.Key.Key_Tab)
 	assert group.hasFocus()

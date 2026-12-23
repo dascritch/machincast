@@ -50,7 +50,7 @@ from machincast.clock import FixedClock
 from machincast.configuration import Crossfades
 from machincast.configuration import load as load_configuration
 from machincast.database import url_yoyo
-from machincast.interface import choice, expandable
+from machincast.interface import choice, expandable, sections
 from machincast.interface.api_tab import ApiUserDialog
 from machincast.interface.calendar import Title
 from machincast.interface.deleted_elements import DeletedElementsWindow
@@ -164,7 +164,7 @@ def _placeholder(widget: QWidget) -> Iterator[tuple[str, int, int]]:
 
 def _group(widget: QWidget) -> Iterator[tuple[str, int, int]]:
 	assert isinstance(widget, QGroupBox)
-	yield widget.title(), widget.width(), _advance(widget, widget.title())
+	yield widget.title(), widget.width() - sections.title_left(widget), _advance(widget, widget.title())
 
 
 def _header(widget: QWidget) -> Iterator[tuple[str, int, int]]:
@@ -339,7 +339,7 @@ class Tour:
 			shown = self.window.ui.tabs.currentWidget()
 			assert shown is not None
 			for group in shown.findChildren(QGroupBox):
-				if group.property(expandable.TITLE) is not None:
+				if group.property(sections.EXPANDED) is not None:
 					expandable.display(group, expanded=True)
 			self.look_in_each_size(kind)
 			if (kind.startswith("card:")) or (kind in screenshots.CLOSED):

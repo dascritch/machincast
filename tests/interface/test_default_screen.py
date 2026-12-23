@@ -1275,7 +1275,7 @@ def airplay_lines(context: Context, count: int, first: str, last: str) -> None:
 def panel(context: Context, title: str) -> QGroupBox:
 	group_list = []
 	for candidate in (screen(context).ui.sounds_frame,):
-		if candidate.property(expandable.TITLE) == title:
+		if candidate.title() == title:
 			group_list.append(candidate)
 	(group,) = group_list
 	return group
@@ -1310,7 +1310,7 @@ def titles_without_line(context: Context) -> None:
 
 @then(parsers.parse("l'encart des sonores de l'onglet Antenne s'intitule « {title} »"))
 def sounds_title(context: Context, title: str) -> None:
-	assert screen(context).ui.sounds_frame.property(expandable.TITLE) == title
+	assert screen(context).ui.sounds_frame.title() == title
 
 
 @then(parsers.re(r"l'encart « (?P<title>[^»]+) » de l'onglet Antenne est (?P<state>déplié|replié)"))

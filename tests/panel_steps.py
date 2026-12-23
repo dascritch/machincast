@@ -9,7 +9,7 @@ from PySide6.QtWidgets import QCheckBox, QFormLayout, QGroupBox, QLabel
 from pytest_bdd import parsers, then, when
 from pytestqt.qtbot import QtBot
 
-from machincast.interface import expandable
+from machincast.interface import expandable, sections
 from tests.interface_steps import NAME, Context, opened_card
 
 
@@ -22,14 +22,9 @@ def panels(interface: Context) -> list[QGroupBox]:
 	return panels
 
 
-def title(group: QGroupBox) -> str:
-	"""Le titre de l'encart, sans la flèche ni le résumé d'un encart dépliable."""
-	return str((group.property(expandable.TITLE)) or (group.title()))
-
-
 def panel(interface: Context, name: str) -> QGroupBox:
 	"""L'encart de ce titre, montré par la fiche."""
-	(group,) = [candidate for candidate in panels(interface) if title(candidate) == name]
+	(group,) = [candidate for candidate in panels(interface) if candidate.title() == name]
 	return group
 
 
@@ -45,7 +40,7 @@ def panels_according_to_state(interface: Context, state: str, names: str) -> Non
 	found_list = []
 	for group in panels(interface):
 		if expandable.is_collapsed(group) is (state == "repliés"):
-			found_list.append(title(group))
+			found_list.append(group.title())
 	assert found_list == NAME.findall(names)
 
 
@@ -81,4 +76,4 @@ def panel_fields(interface: Context, name: str, names: str) -> None:
 
 @then(parsers.re(r"l'encart « (?P<name>[^»]+) » a pour titre « (?P<text>[^»]+) »$"))
 def panel_title(interface: Context, name: str, text: str) -> None:
-	assert panel(interface, name).title() == text
+	assert sections.heading(panel(interface, name)) == text

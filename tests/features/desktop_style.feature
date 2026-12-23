@@ -61,6 +61,23 @@ Fonctionnalité: Le style du bureau KDE (https://github.com/dascritch/machincast
 			| déplié         |
 			| replié         |
 
+	Plan du scénario: Un bloc dépliable a la flèche du style devant son titre
+		Celle des arbres et des listes de KDE, plus visible qu'un caractère de texte.
+
+		Étant donné un bloc « Métadonnées », <état>
+		Alors la flèche du style, <sens>, est devant son titre
+
+		Exemples:
+			| état   | sens           |
+			| déplié | vers le bas    |
+			| replié | vers la droite |
+
+	Scénario: Le long résumé d'un bloc replié se coupe à sa largeur, sans élargir son écran
+		Étant donné un bloc « Métadonnées », replié
+		Quand son résumé est plus long que lui
+		Alors sa largeur minimale ne change pas
+		Et son titre finit par « … », dans sa largeur
+
 	Scénario: Un bloc dépliable qui a le focus se voit, pour qui navigue au clavier
 		Étant donné un bloc « Métadonnées », replié
 		Quand la touche Tab donne le focus au bloc
