@@ -465,9 +465,57 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 		Et la barre d'état annonce bientôt « Serveur intranet non démarré : Machin webserver s'est arrêté, code de sortie <code>. <suite> »
 
 		Exemples:
-			| code | ligne                                            | suite                                                                                                                         |
-			| 1    | ModuleNotFoundError: No module named 'hypercorn' | ModuleNotFoundError: No module named 'hypercorn'                                                                              |
-			| 4    | l'intranet est éteint                            | Il est éteint dans le machincast.toml du répertoire de MachinCast, que lit le service. l'intranet est éteint                  |
+			| code | ligne                                            | suite                                                                                                                                                       |
+			| 1    | ModuleNotFoundError: No module named 'hypercorn' | ModuleNotFoundError: No module named 'hypercorn'                                                                                                            |
+			| 4    | l'intranet est éteint                            | Il est éteint, ou son plugin « API » n'est pas activé, dans le machincast.toml du répertoire de MachinCast, que lit le service. l'intranet est éteint       |
+
+	Plan du scénario: L'alerte ne promet pas que le serveur intranet démarrera avec le poste quand son réglage l'en empêche
+		https://github.com/dascritch/machincast/issues/999
+		Étant donné le service de diffusion installé, arrêté
+		Et l'unité du serveur intranet installée
+		Et Machin webserver qui s'arrête aussitôt lancé par son unité, avec le code <code>
+		Et le journal de l'unité du serveur intranet qui finit par « <ligne> »
+		Et les paramètres du service allumeront l'intranet sur « 127.0.0.1 », port 9443
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors une alerte de l'intranet finit bientôt par « <fin> »
+
+		Exemples:
+			| code | ligne                                          | fin                                                                                  |
+			| 1    | certificat illisible                           | Le réglage est enregistré : le serveur intranet démarrera avec le poste.             |
+			| 4    | l'intranet ne démarre pas sans le plugin « api » | que lit le service. l'intranet ne démarre pas sans le plugin « api »               |
+
+	# Machin webserver ne charge ses plugins qu'à son démarrage : décoché, un plugin y restait ouvert jusqu'au suivant
+	# (https://github.com/dascritch/machincast/issues/999).
+
+	Plan du scénario: Cocher ou décocher un plugin de Machin webserver, l'intranet allumé, redémarre son unité
+		Étant donné le service de diffusion installé, arrêté
+		Et l'unité du serveur intranet installée
+		Et le fichier de configuration de l'interface allume l'intranet, et active les plugins <avant>
+		Et les paramètres du service activeront les plugins <après>
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors systemctl a reçu bientôt « restart machincast-webserver.service »
+
+		Exemples:
+			| avant                  | après                  |
+			| « api »                | aucun                  |
+			| « api », « web_space » | « api »                |
+			| aucun                  | « api », « web_space » |
+
+	Plan du scénario: Son unité ne redémarre ni pour un plugin que Machin webserver ne charge pas, ni l'intranet éteint
+		Étant donné le service de diffusion installé, arrêté
+		Et l'unité du serveur intranet installée
+		Et le fichier de configuration de l'interface <réglage> l'intranet, et active les plugins « api »
+		Et les paramètres du service activeront les plugins <après>
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors systemctl n'a reçu que des demandes d'état
+
+		Exemples:
+			| réglage | après             |
+			| allume  | « api », « feed » |
+			| éteint  | aucun             |
 
 	# ─── Sans le service (https://github.com/dascritch/machincast/issues/544) ───
 

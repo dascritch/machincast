@@ -779,7 +779,7 @@ INTRANET_LOG = log_directory.DIRECTORY / "Machin_webserver.log"
 """Le journal du serveur intranet (machincast.webserver.__main__.EXECUTABLE), préparé par tmpfiles à son compte : il ne
 peut ni lister ni écrire /var/log/machincast (https://github.com/dascritch/machincast/issues/578)."""
 INTRANET_DISABLED = 4
-"""Le code de Machin webserver éteint (machincast.webserver.__main__.DISABLED_CODE)."""
+"""Le code de Machin webserver éteint, ou sans le plugin API (machincast.webserver.__main__.DISABLED_CODE)."""
 
 
 INTRANET_HARDENING = (
@@ -825,10 +825,10 @@ def intranet_unit(directory: Path = PROJECT_DIRECTORY) -> str:
 	"""L'unité du serveur intranet (https://github.com/dascritch/machincast/issues/538), sous son propre compte,
 	machincast-webserver, hors du groupe du service de diffusion, dont le rôle PostgreSQL n'endosse que
 	machincast_webserver (https://github.com/dascritch/machincast/issues/549). Elle démarre avec le poste ; Machin webserver
-	s'arrête aussitôt, code 4, tant que intranet.enabled n'est pas vrai, sans que systemd le relance. La page
-	« Intranet » des paramètres du service la redémarre ou l'arrête, ce que permet la règle polkit. Son répertoire
-	d'état garde le certificat généré ; elle ne peut écrire nulle part ailleurs (INTRANET_HARDENING), sauf son journal
-	(INTRANET_LOG)."""
+	s'arrête aussitôt, code 4, tant que intranet.enabled n'est pas vrai ou que le plugin « api » n'est pas activé
+	(https://github.com/dascritch/machincast/issues/999), sans que systemd le relance. La page « Intranet » des
+	paramètres du service la redémarre ou l'arrête, ce que permet la règle polkit. Son répertoire d'état garde le
+	certificat généré ; elle ne peut écrire nulle part ailleurs (INTRANET_HARDENING), sauf son journal (INTRANET_LOG)."""
 	hardening = "\n".join(INTRANET_HARDENING)
 	return f"""# MachinCast intranet server (https://github.com/dascritch/machincast/issues/538).
 # Installed by install.sh --service; do not edit here, run install.sh --service again. It is switched on by

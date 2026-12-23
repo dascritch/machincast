@@ -32,7 +32,7 @@ MachinCast ; la fenêtre principale la donne aussitôt à ses fenêtres et aux r
 
 import dataclasses
 import html
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import time, timedelta
 from pathlib import Path
@@ -472,10 +472,14 @@ def intranet(path: Path) -> Intranet:
 		return Intranet()
 
 
-def intranet_changed(before: Settings, after: Settings) -> bool:
+def intranet_changed(before: Settings, after: Settings, plugins: Collection[str] = ()) -> bool:
 	"""Le serveur intranet est à rallumer ou à éteindre : allumé, éteint, port, durée de validation, sécurité de la
-	première connexion ou second facteur changés."""
+	première connexion ou second facteur changés ; ou, allumé, un de ses plugins (plugins) coché ou décoché, qu'il ne
+	charge ou n'oublie qu'à son démarrage (https://github.com/dascritch/machincast/issues/999)."""
 	first, second = before.intranet, after.intranet
+	switched = set(before.plugins).symmetric_difference(after.plugins)
+	if (second.enabled) and (not switched.isdisjoint(plugins)):
+		return True
 	return (first.enabled, first.port, first.validation, first.first_login, first.second_factor) != (
 		second.enabled,
 		second.port,

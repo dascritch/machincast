@@ -1,9 +1,11 @@
 """Machin_webserver : le serveur intranet et son API, en HTTPS seulement (https://github.com/dascritch/machincast/issues/538).
 
 Éteint par défaut : il refuse de démarrer tant que intranet.enabled n'est pas vrai, ce que règle la page « Intranet »
-des paramètres du service. Il écoute sur intranet.address et intranet.port, en TLS ; une connexion en clair n'obtient
-aucune réponse HTTP. Sans certificat donné, il utilise celui qu'il génère dans son répertoire d'état
-(machincast.webserver.certificate) : STATE_DIRECTORY sous systemd, ~/.local/state/machincast/webserver sinon.
+des paramètres du service, ou que le plugin virtuel « api » n'est pas activé
+(https://github.com/dascritch/machincast/issues/999) ; ses pages, elles, demandent aussi « web_space ». Il écoute sur
+intranet.address et intranet.port, en TLS ; une connexion en clair n'obtient aucune réponse HTTP. Sans certificat
+donné, il utilise celui qu'il génère dans son répertoire d'état (machincast.webserver.certificate) : STATE_DIRECTORY
+sous systemd, ~/.local/state/machincast/webserver sinon.
 
 Il s'arrête proprement sur SIGTERM ou SIGINT. Tant qu'il sert, son PID est noté dans son répertoire d'état
 (machincast.webserver.process), où l'interface le retrouve pour l'arrêter. Avec --keep-open, pour le terminal que
@@ -18,7 +20,7 @@ import ipaddress
 import logging
 import signal
 import ssl
-from collections.abc import Callable, Sequence
+from collections.abc import Collection, Sequence
 from typing import Any
 
 import psycopg
@@ -33,7 +35,7 @@ from machincast.database import Role, open_connection
 from machincast.i18n import _
 from machincast.maintenance import stay_open
 from machincast.service import INTRANET_UNIT_FILE
-from machincast.webserver import certificate, network, process, queries, rendering
+from machincast.webserver import certificate, network, process, rendering
 from machincast.webserver.api import ApiV1
 from machincast.webserver.app import Intranet as Application
 from machincast.webserver.extensions import POINT, Extensions
@@ -45,8 +47,12 @@ log = logging.getLogger(__name__)
 EXECUTABLE = "Machin_webserver"
 DESCRIPTION = _("Serves the intranet and its API of MachinCast, in HTTPS only, when it is switched on.")
 DISABLED_CODE = 4
-"""Éteint dans la configuration : un autre code que celui d'une configuration invalide, 2, que systemd ne doit pas
-prendre pour un arrêt voulu."""
+"""Éteint dans la configuration, ou sans le plugin API : un autre code que celui d'une configuration invalide, 2, que
+systemd ne doit pas prendre pour un arrêt voulu."""
+API = "api"
+"""Le plugin virtuel sans lequel rien n'est servi (https://github.com/dascritch/machincast/issues/999)."""
+WEB_SPACE = "web_space"
+"""Le plugin virtuel qui ouvre les pages, celles des plugins comprises : sans lui, il n'y a que la connexion et l'API."""
 FAILURE_CODE = 1
 STOPPED_ON_ERROR = _("Machin webserver stopped on an error: this window stays open, close it whenever you want.")
 
@@ -96,21 +102,10 @@ def guarded(settings: Intranet, *, production: bool) -> Intranet:
 	return settings
 
 
-def _web_space(connect: Callable[[], psycopg.Connection[TupleRow]]) -> bool:
-	"""Les pages de l'espace web sont servies : le plugin virtuel « web_space » est activé, ou une connexion par le
-	navigateur a déjà eu lieu ; une base qui ne répond pas les sert (https://github.com/dascritch/machincast/issues/374)."""
-	if plugins.active().enabled("web_space"):
-		return True
-	try:
-		with connect() as connection, connection.transaction():
-			return queries.browser_logged_in(connection)
-	except psycopg.Error as error:
-		log.error(_("unreadable web space usage: {error}").format(error=error))
-		return True
-
-
-def application(configuration: Configuration) -> Application:
-	"""L'application de l'intranet, sur la base de production, au rôle machincast_webserver."""
+def application(configuration: Configuration, offered: Collection[str]) -> Application:
+	"""L'application de l'intranet, sur la base de production, au rôle machincast_webserver. offered : les plugins chargés,
+	qui disent si ses pages sont servies ; rien d'autre ne les ouvre
+	(https://github.com/dascritch/machincast/issues/999)."""
 	database = configuration.database
 
 	def connect() -> psycopg.Connection[TupleRow]:
@@ -141,9 +136,9 @@ def application(configuration: Configuration) -> Application:
 	for plugin in plugins.active().plugins:
 		directories.append(plugin.directory)
 	rendering.configure(rendering.plugin_directories(directories))
-	routes = {**portal.routes(), **api.routes(), **pages.shared_routes(), **extensions.routes()}
-	if _web_space(connect):
-		routes.update(pages.routes())
+	routes = {**portal.routes(), **api.routes(), **pages.shared_routes(), **extensions.api_routes()}
+	if WEB_SPACE in offered:
+		routes.update({**pages.routes(), **extensions.page_routes()})
 	return Application(routes)
 
 
@@ -157,18 +152,27 @@ def own_options(analyser: argparse.ArgumentParser) -> None:
 
 def run(configuration: Configuration, options: argparse.Namespace) -> int:
 	"""serve, et, avec --keep-open, le terminal gardé ouvert sur l'erreur qui l'arrête."""
-	code = serve_intranet(configuration)
+	code = serve_intranet(configuration, plugins.active().names())
 	if (code != 0) and (options.keep_open):
 		stay_open(STOPPED_ON_ERROR)
 	return code
 
 
-def serve_intranet(configuration: Configuration) -> int:
-	"""Éteint, s'arrête aussitôt ; allumé, prend son certificat, dit l'adresse à donner et l'empreinte du certificat,
-	puis sert jusqu'à SIGTERM ou SIGINT, son PID noté. Le code de sortie."""
+def serve_intranet(configuration: Configuration, offered: Collection[str]) -> int:
+	"""Éteint, ou sans le plugin API parmi les plugins chargés (offered), s'arrête aussitôt ; allumé, prend son
+	certificat, dit l'adresse à donner et l'empreinte du certificat, puis sert jusqu'à SIGTERM ou SIGINT, son PID noté.
+	Le code de sortie."""
 	settings = configuration.intranet
 	if not settings.enabled:
 		log.error(_("the intranet is switched off: intranet.enabled, or the « Intranet » page of the service settings"))
+		return DISABLED_CODE
+	if API not in offered:
+		log.error(
+			_(
+				"the intranet does not start without the plugin “api”, and has no pages without the plugin “web_space”: "
+				"plugins.enabled, or the “Plugins” page of the service settings"
+			)
+		)
 		return DISABLED_CODE
 	try:
 		chosen = pair(settings)
@@ -182,7 +186,7 @@ def serve_intranet(configuration: Configuration) -> int:
 		)
 	)
 	with process.recorded():
-		asyncio.run(_serve(application(configuration), server_configuration(settings, chosen)))
+		asyncio.run(_serve(application(configuration, offered), server_configuration(settings, chosen)))
 	return 0
 
 

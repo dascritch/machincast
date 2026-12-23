@@ -2318,6 +2318,8 @@ MachinCast fonctionne hors ligne ; un serveur intranet et son API s'ouvrent à l
 `Machin_webserver` ([#538](https://github.com/dascritch/machincast/issues/538), `machincast.webserver`) sert une application ASGI, sans framework (`machincast.webserver.app`), par Hypercorn, dépendance d'exécution.
 
 - **Éteint par défaut**, pour d'évidentes raisons de sécurité : tant que `intranet.enabled` n'est pas vrai, il refuse de démarrer, code 4 (`DISABLED_CODE`), qui n'est pas celui d'une configuration invalide, 2.
+- **Fermé sans ses plugins** ([#999](https://github.com/dascritch/machincast/issues/999)) : même allumé, il refuse de démarrer, code 4 aussi, si le plugin virtuel « api » n'est pas parmi ceux qu'il a chargés, et son journal dit quels plugins activer.
+	Avec « api » seul, il ouvre la connexion, ses fichiers statiques et l'API ; « web_space » y ajoute les pages ([§ 14.21](#1421-le-plugin-virtuel--api-), [§ 14.22](#1422-le-plugin-virtuel--web_space-)).
 - **HTTPS seulement**, même joint par une simple adresse IP de sous-réseau : Hypercorn n'a aucune adresse en clair, et une connexion en clair n'obtient aucune réponse HTTP.
 	Chaque réponse porte `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin` (pas `no-referrer`, sous lequel le navigateur envoie « Origin: null » même vers l'intranet lui-même, [#571](https://github.com/dascritch/machincast/issues/571)), une `Content-Security-Policy` qui n'accepte que l'intranet lui-même, et `Cache-Control: no-store` ; aucun en-tête `Server`.
 	Un autre chemin donne 404, une autre méthode que GET et HEAD 405.
@@ -2348,9 +2350,11 @@ MachinCast fonctionne hors ligne ; un serveur intranet et son API s'ouvrent à l
 - **Paramètres du service**, page « Intranet » (`preferences.ui`, `PreferencesWindow._show_intranet`) : « Allumer le serveur intranet, en HTTPS seulement », le port et le délai de validation, grisés serveur éteint, et les adresses à donner aux autres postes, pour l'intranet et son API : une liste à puces, chacune en lien, qui s'ouvre dans le navigateur (`preferences.address_list`, [#604](https://github.com/dascritch/machincast/issues/604)).
 	« OK » écrit `enabled`, `port` et `validation` (`preferences._write_intranet` ; une section absente ne reçoit pas les valeurs par défaut) ; l'adresse d'écoute et le certificat restent ceux du fichier.
 	Un réglage changé redémarre l'unité, ou l'arrête, l'intranet éteint (`machincast.interface.intranet_switch`) ; la barre d'état et une alerte (`dialogs.warn_intranet`) disent la réponse de systemctl s'il refuse, avec ce que devient le réglage enregistré : le serveur démarrera, ou non, avec le poste ([#558](https://github.com/dascritch/machincast/issues/558)).
+	Un plugin de Machin webserver coché ou décoché, l'intranet allumé, redémarre aussi l'unité (`preferences.intranet_changed`, [#999](https://github.com/dascritch/machincast/issues/999)) : il ne charge ses plugins qu'à son démarrage, et un plugin décoché y resterait ouvert.
 	L'authentification se demande comme pour le service de diffusion ([§ 8.11](#811-menu)) : systemctl dans sa propre session, sinon dans une fenêtre de terminal, sinon une alerte donne la commande `sudo systemctl …` à lancer.
 	Sous la case, la page dit l'état réel du serveur, « Serveur intranet : en marche. » ou « arrêté. » (`intranet_switch.running` : l'unité avec le service, le PID noté sans lui), quel que soit le réglage.
 	systemctl réussit dès que Machin webserver est lancé : l'unité est suivie quelques secondes, comme celle de Machin player ([§ 8.11](#811-menu)), et « Serveur intranet allumé » ne s'annonce, avec l'adresse, que si elle tourne encore ; sinon, son code de sortie, ce qu'il veut dire, et la dernière ligne de son journal ([#544](https://github.com/dascritch/machincast/issues/544)), dans la barre d'état et dans une alerte.
+	Avec le code 4, que ses réglages lui font rendre, l'alerte ne promet pas qu'il démarrera avec le poste.
 	Sans le service, un réglage changé arrête le Machin webserver qui tourne, par SIGTERM comme <kbd>Ctrl</kbd>+<kbd>C</kbd>, retrouvé par son PID ; puis, l'intranet allumé, le relance dans un terminal, comme la diffusion d'essai : `bin/Machin --config <configuration de l'interface> webserver --keep-open`.
 	La barre d'état dit l'adresse à donner, ou qu'aucun terminal n'est trouvé, ou que Machin webserver tourne encore après 10 secondes.
 
@@ -2539,6 +2543,7 @@ Guide du développeur : [Écrire un plugin](developpement/plugins.md).
 ([#588](https://github.com/dascritch/machincast/issues/588), `machincast.webserver.extensions`)
 
 - Au démarrage, Machin webserver demande le point `intranet.extensions` : chaque plugin abonné répond une `Extension`, ses pages, ses routes d'API et le répertoire de ses fichiers statiques ; une autre réponse est consignée au journal et ignorée.
+- Ses routes d'API sont servies avec celle de l'intranet (`Extensions.api_routes`) ; ses pages, ses fichiers statiques et ses sections de l'accueil, avec les pages de l'intranet seulement, celles du plugin « web_space » (`Extensions.page_routes`, [#999](https://github.com/dascritch/machincast/issues/999)).
 - **Pages** (`Page`) : en GET, sous `/plugins/<nom>/<chemin>` (`/plugins/<nom>` pour un chemin vide), dans le gabarit « Machin webserver » (§ 13.4) ; leur fonction rend le corps HTML.
 	Une page qui a un libellé (`navigation`) entre au bandeau, après les pages de l'intranet, sur toutes les pages.
 	Ses feuilles de style et ses scripts (`assets`) sont pris parmi ses fichiers statiques : la politique de contenu (`default-src 'self'`) refuse les styles et les scripts écrits dans la page.
@@ -2836,6 +2841,7 @@ Guide du développeur : [Écrire un plugin](developpement/plugins.md).
 	La fonction reste dans le cœur ; la structure de la base ne change pas, et la documentation de la fonction reste liée à la documentation générale.
 - Il est désactivé par défaut, et s'active comme les autres : onglet « Plugins » des paramètres du service, ou `[plugins] enabled`.
 	La fonction masque ses éléments d'interface tant qu'il n'est pas activé.
+- Une fonction déjà utilisée peut rester dans l'interface sans son plugin, pour qu'une installation existante ne perde rien ; une fonction ouverte au réseau, elle, ne s'ouvre que par son plugin ([#999](https://github.com/dascritch/machincast/issues/999)).
 
 ### 14.20 Le plugin virtuel « feed »
 
@@ -2851,11 +2857,13 @@ Guide du développeur : [Écrire un plugin](developpement/plugins.md).
 
 ([#374](https://github.com/dascritch/machincast/issues/374), `plugins/api`, guide : [plugins/api/doc/api.md](../../plugins/api/doc/api.md))
 
-- Le plugin « api » est un plugin virtuel ([§ 14.19](#1419-les-plugins-virtuels)) qui s'accroche à `Machin_interface` ; il n'a ni fenêtre de réglages, ni table, ni colonne.
+- Le plugin « api » est un plugin virtuel ([§ 14.19](#1419-les-plugins-virtuels)) qui s'accroche à `Machin_interface` et à `Machin_webserver` ; il n'a ni fenêtre de réglages, ni table, ni colonne.
+- Sans lui, Machin webserver ne démarre pas, même l'intranet allumé ([#999](https://github.com/dascritch/machincast/issues/999), [§ 13.1](#131-serveur-https)) : ni connexion, ni API, ni page.
 - Sans lui, sans compte API en base et sans `intranet.enabled` vrai dans `machincast.toml`, Machin interface n'a ni l'entrée « Ouvrir l'onglet API » du menu « Affichage » (`MainWindow.api_offered`), ni la page « Intranet » des paramètres du service ; un onglet « API » retenu d'un lancement à l'autre n'est pas rouvert.
 	Les valeurs de la page masquée restent celles du fichier.
-- L'API, Machin webserver et l'espace web ne changent pas : ils restent dans le cœur.
-- Avec lui, avec un compte en base ou avec l'intranet déjà allumé, la fonction est offerte comme avant : une installation qui l'utilise ne perd rien, sans rien cocher ni écrire dans `machincast.toml`.
+- Un compte en base, ou l'intranet déjà allumé, gardent l'onglet et la page dans l'interface, pour gérer ces comptes ou éteindre l'intranet ; ils n'ouvrent rien au réseau.
+- L'API et Machin webserver restent dans le cœur.
+	Un poste qui se servait de l'intranet avant ce plugin le coche, avec « web_space » pour ses pages : MachinCast ne l'active pas à sa place.
 - Ses scénarios, dans `plugins/api/tests/`, reprennent les fixtures du cœur ; ceux des comptes, déplacés du cœur, activent le plugin dans leur contexte (`Context.api_plugin`).
 
 ### 14.22 Le plugin virtuel « web_space »
@@ -2863,10 +2871,9 @@ Guide du développeur : [Écrire un plugin](developpement/plugins.md).
 ([#374](https://github.com/dascritch/machincast/issues/374), `plugins/web_space`, guide : [plugins/web_space/doc/web-space.md](../../plugins/web_space/doc/web-space.md))
 
 - Le plugin « web_space » est un plugin virtuel ([§ 14.19](#1419-les-plugins-virtuels)) qui s'accroche à `Machin_webserver` ; il demande le plugin « api », qui s'y accroche donc aussi, et le cocher coche « api » ([§ 14.1](#141-le-socle)).
-- Sans lui et sans navigateur déjà connecté (une session d'origine `intranet` dans `api_sessions`), Machin webserver ne sert ni l'accueil, ni le calendrier, ni la documentation de l'intranet.
-	La connexion, ses fichiers statiques et l'API restent servis.
-- Avec lui, ou avec un navigateur déjà connecté, les pages sont servies comme avant : une installation qui l'utilise ne perd rien, sans rien cocher ni écrire dans `machincast.toml`.
-- Si la base est illisible, les pages sont servies et l'erreur est journalisée.
+- Sans lui, Machin webserver ne sert ni l'accueil, ni le calendrier, ni la documentation de l'intranet, ni les pages des plugins et leurs fichiers statiques (`webserver.__main__.application`).
+	La connexion, ses fichiers statiques et l'API, celle des plugins comprise, restent servis.
+- Rien d'autre n'ouvre ces pages ([#999](https://github.com/dascritch/machincast/issues/999)) : ni une session d'origine `intranet` dans `api_sessions`, ni une base qui ne répond pas.
 - Ses scénarios sont dans `plugins/web_space/tests/`.
 
 ### 14.23 Le plugin virtuel « simulation »

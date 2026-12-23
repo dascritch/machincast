@@ -5,7 +5,9 @@ remplacés par des imitations, en tête du PATH : un script qui note ses argumen
 d'environnement que règle le scénario.
 """
 
+import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -634,8 +636,34 @@ def switch_off(interface: Context) -> None:
 
 @given("le fichier de configuration de l'interface allume l'intranet")
 def configured_on(interface: Context) -> None:
+	_configure(interface, "[intranet]\nenabled = true\n")
+
+
+def _configure(interface: Context, sections: str) -> None:
+	"""Ajoute ces sections au fichier de configuration de l'interface."""
 	path = configuration_file(interface)
-	path.write_text(path.read_text(encoding="utf-8") + "\n[intranet]\nenabled = true\n", encoding="utf-8")
+	path.write_text(f"{path.read_text(encoding='utf-8')}\n{sections}", encoding="utf-8")
+
+
+@given(
+	parsers.re(
+		r"le fichier de configuration de l'interface (?P<state>allume|éteint) l'intranet, et active les plugins"
+		r" (?P<names>aucun|«.+)"
+	)
+)
+def configured_with_plugins(interface: Context, state: str, names: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/999"""
+	enabled = json.dumps(state == "allume")
+	_configure(interface, f"[intranet]\nenabled = {enabled}\n[plugins]\nenabled = {json.dumps(_plugins(names))}\n")
+
+
+@given(parsers.re(r"les paramètres du service activeront les plugins (?P<names>aucun|«.+)"))
+def switch_plugins(interface: Context, names: str) -> None:
+	interface.adjusted_plugins = tuple(_plugins(names))
+
+
+def _plugins(names: str) -> list[str]:
+	return re.findall(r"« ([^»]+) »", names)
 
 
 @then(parsers.parse("le fichier de configuration allume l'intranet, sur le port {port:d}"))
@@ -737,6 +765,12 @@ def still_running(station: Station) -> None:
 @then(parsers.parse("une alerte de l'intranet dit bientôt « {said} » et « {saved} »"))
 def intranet_alert(intranet_alerts: list[str], qtbot: QtBot, said: str, saved: str) -> None:
 	qtbot.waitUntil(lambda: intranet_alerts == [f"{said}\n\n{saved}"], timeout=5000)
+
+
+@then(parsers.parse("une alerte de l'intranet finit bientôt par « {end} »"))
+def intranet_alert_end(intranet_alerts: list[str], qtbot: QtBot, end: str) -> None:
+	qtbot.waitUntil(lambda: len(intranet_alerts) == 1, timeout=5000)
+	assert intranet_alerts[0].endswith(end), intranet_alerts
 
 
 @then("aucune alerte de l'intranet")
