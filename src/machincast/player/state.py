@@ -295,8 +295,13 @@ class BusyStateSocket(Exception):
 	"""Un autre Machin player diffuse déjà sur cette socket."""
 
 
+HEALTHY_STATES = ("active", "scheduled")
+"""Un sonore encore programmé peut être annoncé avant sa date de début : il passera à partir d'elle
+(https://github.com/dascritch/machincast/issues/962)."""
+
+
 def is_healthy(record: "SoundHealth | None") -> bool | None:
-	"""Indicateur « sain » (spec § 4.6) : fichier présent, actif, lisible, dernière lecture sans incident.
+	"""Indicateur « sain » (spec § 4.6) : fichier présent, actif ou programmé, lisible, dernière lecture sans incident.
 
 	L'état vient du dépôt des sons (SoundRepository.health). None pour un stream, qui n'est pas testé automatiquement.
 	"""
@@ -304,7 +309,7 @@ def is_healthy(record: "SoundHealth | None") -> bool | None:
 		return False
 	if record.sound_type == "stream":
 		return None
-	if (record.state != "active") or (record.location is None) or (record.last is False):
+	if (record.state not in HEALTHY_STATES) or (record.location is None) or (record.last is False):
 		return False
 	path = Path(record.location)
 	return (path.is_file()) and (os.access(path, os.R_OK))

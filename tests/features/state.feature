@@ -383,6 +383,16 @@ Fonctionnalité: Socket d'état du binaire lecture
 		Et le dernier sonore à venir commencera au « 2026-10-14 19:59:56 » et finira au « 2026-10-14 19:59:57 »
 		Et le premier sonore à venir vient de l'événement « Continue », permanent
 
+	Scénario: Un sonore à venir encore programmé, qui passera à partir de sa date de début, est sain
+		https://github.com/dascritch/machincast/issues/962
+
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 », « f3 »
+		Et le sonore « f3 » est programmé au « 2026-10-14 19:59:52 »
+		Quand la diffusion démarre en temps réel
+		Et la diffusion tourne 1 pas de 0,4 seconde
+		Et un client lit la socket d'état
+		Alors la socket annonce les sonores à venir « f3 », « f1 », « f2 », « f3 », « f1 », sains
+
 	Scénario: Les sonores à venir se chevauchent comme le prochain, chacun pendant son crossfade
 		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 », « f3 »
 		Et chaque sonore a 0,5 seconde de crossfade de début et de fin

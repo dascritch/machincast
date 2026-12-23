@@ -121,7 +121,8 @@ Un état unique couvre les deux causes : l'interface retrouve la cause en compar
 
 ## 4.6 Sonore « sain »
 
-Indicateur affiché pour le prochain sonore : fichier présent, actif, lisible, dernière lecture sans incident.
+Indicateur affiché pour le prochain sonore et les sonores à venir : fichier présent, actif, lisible, dernière lecture sans incident.
+Un sonore encore `scheduled` compte comme actif ([#962](https://github.com/dascritch/machincast/issues/962)) : un sonore à venir est annoncé avant sa date de début, quand il passera à partir d'elle.
 Un stream n'est pas testé automatiquement ; l'interface permet de le tester à la demande.
 
 ## 4.7 Streams
