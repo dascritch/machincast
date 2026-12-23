@@ -110,8 +110,6 @@ AIRPLAY_RECHECK = 2000
 """Millisecondes entre deux relectures de l'airplay, tant qu'un passage à l'antenne n'est plus le sonore en cours."""
 AIRPLAY_RECHECKS = 15
 """Ces relectures, au plus, après chaque changement : le tableau ne se relit jamais en boucle."""
-TITLE_ROOM = "QGroupBox::title { padding-right: 6px; }"
-"""La place que Qt ne compte pas à l'emoji d'un titre de zone : sans elle, sa fin est coupée."""
 PLAYING_MARK = "🟥"
 """Le témoin d'un sonore en lecture ; NOT_BROADCASTING, ⛶, sinon (https://github.com/dascritch/machincast/issues/793)."""
 COLLAPSED_PANELS = "accueil/encarts-replies"
@@ -286,8 +284,6 @@ class DefaultScreen(QWidget):
 			"on_air": ui.on_air_column.title(),
 		}
 		"""Les titres des zones, sans leur témoin."""
-		for frame in (ui.ongoing_frame, ui.next_frame, ui.on_air_column):
-			frame.setStyleSheet(TITLE_ROOM)
 		self.ongoing_cartouche = _set_cartouche(ui.ongoing_cartouche_place)
 		self.next_cartouche = _set_cartouche(ui.next_cartouche_place)
 		self._rechecks = 0

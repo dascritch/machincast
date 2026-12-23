@@ -13,6 +13,8 @@ from typing import cast
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QCheckBox, QFormLayout, QLayout, QLayoutItem, QWidget
 
+from machincast.interface import sections
+
 LINES = 3
 """Un champ plus haut que tant de lignes de texte en a plusieurs."""
 LEFT = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
@@ -20,6 +22,7 @@ LEFT = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
 
 def align(screen: QWidget) -> None:
 	"""Aligne les formulaires d'un écran, une fois qu'il est construit."""
+	sections.install(screen)
 	for form in screen.findChildren(QFormLayout):
 		for index in range(form.count()):
 			item = cast(QLayoutItem, form.itemAt(index))

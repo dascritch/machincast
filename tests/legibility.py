@@ -258,6 +258,13 @@ def _plain_tabs(root: QWidget) -> Iterator[str]:
 			yield f"{tabs.objectName()} : des onglets sans machincast.interface.tab_widget"
 
 
+def _framed(root: QWidget) -> Iterator[str]:
+	"""Les blocs titrés gardés dans leur cadre."""
+	for group in root.findChildren(QGroupBox):
+		if not group.isFlat():
+			yield f"{group.objectName()} : « {group.title()} », dans un cadre, sans machincast.interface.sections"
+
+
 def _foreign_numbers(root: QWidget) -> Iterator[str]:
 	"""Les nombres sans le séparateur décimal de la langue, même hors de ce qui se voit sans défiler."""
 	for field in root.findChildren(QDoubleSpinBox):
@@ -267,7 +274,7 @@ def _foreign_numbers(root: QWidget) -> Iterator[str]:
 
 def cut(root: QWidget) -> list[str]:
 	"""Les textes et les contrôles visibles de la fenêtre qui n'ont pas la place qu'ils demandent."""
-	found = [*_too_wide(root), *_foreign_numbers(root), *_uneven_forms(root), *_plain_tabs(root)]
+	found = [*_too_wide(root), *_foreign_numbers(root), *_uneven_forms(root), *_plain_tabs(root), *_framed(root)]
 	for widget in (root, *root.findChildren(QWidget)):
 		for text, given, needed in _measured(widget):
 			if (text != "") and (given < needed):

@@ -8,19 +8,17 @@ retenir, facultative, apprend chaque dépliage ou repliage fait à la main, pour
 vues du compte (machincast.interface.columns), et retenus les y relit. summarize donne à un encart ce que son titre dit de
 lui quand il est replié (https://github.com/dascritch/machincast/issues/728).
 
-Un encart dépliable n'a pas de cadre : son titre, à gauche, dans la police des autres textes, puis un trait jusqu'au bord,
-comme les sections des applications de KDE, déplié comme replié. Breeze, le style de KDE, centrerait ce titre et le
-grossirait, sans réglage pour s'en passer : il se dessine donc ici (https://github.com/dascritch/machincast/issues/728).
+Déplié comme replié, il a l'aspect des autres blocs titrés, un titre puis un trait (machincast.interface.sections).
 """
 
 from typing import Protocol, cast
 
-from PySide6.QtCore import QEvent, QObject, QRect, Qt
-from PySide6.QtGui import QKeyEvent, QMouseEvent, QPainter
-from PySide6.QtWidgets import QFrame, QGroupBox, QStyle, QStyleOptionFrame, QStyleOptionGroupBox, QVBoxLayout, QWidget
+from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtGui import QKeyEvent, QMouseEvent
+from PySide6.QtWidgets import QGroupBox, QVBoxLayout, QWidget
 
 from machincast.i18n import _
-from machincast.interface import columns
+from machincast.interface import columns, sections
 
 EXPANDED, COLLAPSED = "▾", "▸"
 CONTENT = "expandable_content"
@@ -29,14 +27,8 @@ TITLE = "titre_depliable"
 """Propriété de l'encart qui garde son titre, sans flèche."""
 SUMMARY = "resume_depliable"
 """Propriété de l'encart qui garde ce qu'il dit, replié, à la suite de son titre."""
-TITLE_MARGIN = 6
-"""Pixels sous le texte du titre où un clic compte encore pour le titre."""
 KEYS = (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter)
 """Les touches qui déplient ou replient l'encart qui a le focus."""
-TITLE_LEFT = 2
-"""Pixels entre le bord de l'encart et son titre."""
-LINE_GAP = 6
-"""Pixels entre le titre et son trait."""
 FREE_HEIGHT = 16777215
 """La hauteur maximale d'un widget de Qt (QWIDGETSIZE_MAX) : celle d'un encart déplié."""
 
@@ -88,11 +80,10 @@ def make_expandable(group: QGroupBox, *, expanded: bool = False, retain: Retain 
 	external.setContentsMargins(0, 0, 0, 0)
 	external.addWidget(content)
 	group.setProperty(TITLE, group.title())
-	# Sans cadre, le contenu n'en a pas les marges.
-	group.setFlat(True)
 	group.setFocusPolicy(Qt.FocusPolicy.TabFocus)
 	group.setToolTip(_("Click on the title to expand or collapse"))
 	group.installEventFilter(_Title(group, retain))
+	sections.make_section(group)
 	display(group, expanded=expanded)
 
 
@@ -113,7 +104,7 @@ def display(group: QGroupBox, *, expanded: bool) -> None:
 	_content(group).setVisible(expanded)
 	height = FREE_HEIGHT
 	if not expanded:
-		height = group.fontMetrics().height() + TITLE_MARGIN
+		height = sections.title_height(group)
 	group.setMaximumHeight(height)
 	group.setTitle(_heading(group, expanded=expanded))
 
@@ -138,30 +129,8 @@ def switch(group: QGroupBox) -> None:
 	display(group, expanded=is_collapsed(group))
 
 
-def _draw(group: QGroupBox) -> None:
-	"""Le titre, comme le style dessine celui d'un encart à cadre à peine plus large que lui, puis un trait jusqu'au bord."""
-	option = QStyleOptionGroupBox()
-	group.initStyleOption(option)
-	option.subControls = QStyle.SubControl.SC_GroupBoxLabel
-	option.features = QStyleOptionFrame.FrameFeature.None_
-	option.rect = QRect(0, 0, group.fontMetrics().horizontalAdvance(option.text) + 2 * TITLE_LEFT, group.height())
-	style, control = group.style(), QStyle.ComplexControl.CC_GroupBox
-	title = style.subControlRect(control, option, QStyle.SubControl.SC_GroupBoxLabel, group)
-	line = QStyleOptionFrame()
-	line.initFrom(group)
-	# Le trait discret des séparateurs de Qt : sans State_Sunken, Fusion le tracerait en noir.
-	line.state |= QStyle.StateFlag.State_Sunken
-	line.frameShape = QFrame.Shape.HLine
-	line.lineWidth = 1
-	left = option.rect.right() + LINE_GAP
-	line.rect = QRect(left, title.center().y(), group.width() - left, 1)
-	with QPainter(group) as painter:
-		style.drawComplexControl(control, option, painter, group)
-		style.drawControl(QStyle.ControlElement.CE_ShapedFrame, line, painter, group)
-
-
 class _Title(QObject):
-	"""Le clic sur le titre de l'encart, ou Espace et Entrée, le déplie ou le replie ; et le dessin de ce titre."""
+	"""Le clic sur le titre de l'encart, ou Espace et Entrée, le déplie ou le replie."""
 
 	def __init__(self, group: QGroupBox, retain: Retain | None) -> None:
 		super().__init__(group)
@@ -177,14 +146,11 @@ class _Title(QObject):
 		"""Un clic gauche sur le titre, ou Espace et Entrée."""
 		if event.type() == QEvent.Type.MouseButtonPress:
 			click = cast(QMouseEvent, event)
-			height = self.group.fontMetrics().height() + TITLE_MARGIN
-			return (click.button() == Qt.MouseButton.LeftButton) and (click.position().y() <= height)
+			on_title = click.position().y() <= sections.title_height(self.group)
+			return (click.button() == Qt.MouseButton.LeftButton) and (on_title)
 		return (event.type() == QEvent.Type.KeyPress) and (cast(QKeyEvent, event).key() in KEYS)
 
 	def eventFilter(self, _object: QObject, event: QEvent) -> bool:
-		if event.type() == QEvent.Type.Paint:
-			_draw(self.group)
-			return True
 		asked = self._asked(event)
 		if asked:
 			self._switch()

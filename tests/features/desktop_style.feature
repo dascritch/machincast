@@ -46,27 +46,25 @@ Fonctionnalité: Le style du bureau KDE (https://github.com/dascritch/machincast
 		Quand la souris survole la cellule 2 de la ligne 1
 		Alors les cellules survolées sont toutes celles de la ligne 1
 
-	Plan du scénario: Une zone dépliable n'a pas de cadre : son titre, à gauche, puis un trait jusqu'au bord
-		Comme les sections des applications de KDE. Breeze centrerait les titres des encarts, et grossirait ceux des
-		encarts sans cadre.
+	Plan du scénario: Un bloc titré n'a pas de cadre : son titre, à gauche, puis un trait jusqu'au bord
+		Comme les sections des applications de KDE. Breeze centrerait les titres des blocs, et grossirait ceux des blocs
+		sans cadre.
 
-		Étant donné <style>
-		Et une zone dépliable « Métadonnées », <état>
+		Étant donné un bloc « Métadonnées », <état>
 		Alors son titre se dessine à gauche, dans la police des autres textes
 		Et un trait va de son titre à son bord droit
-		Et elle n'a pas de cadre
+		Et il n'a pas de cadre
 
 		Exemples:
-			| style                                                               | état    |
-			| un style qui centre les titres des encarts, comme celui de KDE      | dépliée |
-			| un style qui centre les titres des encarts, comme celui de KDE      | repliée |
-			| le style des autres bureaux                                         | dépliée |
-			| le style des autres bureaux                                         | repliée |
+			| état           |
+			| non dépliable  |
+			| déplié         |
+			| replié         |
 
-	Scénario: Une zone dépliable qui a le focus se voit, pour qui navigue au clavier
-		Étant donné une zone dépliable « Métadonnées », repliée
-		Quand la touche Tab donne le focus à la zone dépliable
-		Alors son titre montre le focus
+	Scénario: Un bloc dépliable qui a le focus se voit, pour qui navigue au clavier
+		Étant donné un bloc « Métadonnées », replié
+		Quand la touche Tab donne le focus au bloc
+		Alors son titre est souligné
 
 	Plan du scénario: L'onglet ouvert n'est souligné que pour qui navigue au clavier
 		Breeze souligne le titre de l'onglet qui a le focus, et la barre d'onglets le reçoit dès l'ouverture d'une fenêtre.

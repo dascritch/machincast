@@ -29,7 +29,6 @@ from PySide6.QtWidgets import (
 	QStyle,
 	QStyleHintReturn,
 	QStyleOption,
-	QStyleOptionComplex,
 	QStyleOptionTab,
 	QStyleOptionViewItem,
 	QTableView,
@@ -39,7 +38,7 @@ from PySide6.QtWidgets import (
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
-from machincast.interface import desktop_style, expandable, forms
+from machincast.interface import desktop_style, expandable, forms, sections
 from machincast.interface.columns import Columns
 from machincast.interface.default_screen import EventStripe
 from machincast.interface.tab_widget import TabWidget
@@ -218,49 +217,20 @@ def none_hovered(table: QTableView) -> None:
 	assert _hovered(table) == []
 
 
-# ─── Zones dépliables ──────────────────────────────────────
+# ─── Blocs titrés ──────────────────────────────────────────
 
 
-class Centred(QProxyStyle):
-	"""Les titres des encarts où Breeze les place : au centre."""
-
-	def subControlRect(
-		self,
-		control: QStyle.ComplexControl,
-		option: QStyleOptionComplex,
-		sub_control: QStyle.SubControl,
-		widget: QWidget | None = None,
-	) -> QRect:
-		found = super().subControlRect(control, option, sub_control, widget)
-		if sub_control == QStyle.SubControl.SC_GroupBoxLabel:
-			found.moveCenter(QPoint(option.rect.center().x(), found.center().y()))
-		return found
-
-
-@pytest.fixture
-def style() -> QStyle | None:
-	return None
-
-
-@given("le style des autres bureaux", target_fixture="style")
-def fusion() -> None:
-	"""Celui des tests, Fusion."""
-
-
-@given("un style qui centre les titres des encarts, comme celui de KDE", target_fixture="style")
-def centred() -> QStyle:
-	return Centred("Fusion")
-
-
-@given(parsers.parse("une zone dépliable « {title} », {state}"), target_fixture="group")
-def expandable_group(qtbot: QtBot, style: QStyle | None, title: str, state: str) -> QGroupBox:
-	group = QGroupBox(title)
-	qtbot.addWidget(group)
-	if style is not None:
-		group.setStyle(style)
+@given(parsers.parse("un bloc « {title} », {state}"), target_fixture="group")
+def section(qtbot: QtBot, title: str, state: str) -> QGroupBox:
+	screen = QWidget()
+	group = QGroupBox(title, screen)
 	arrangement = QVBoxLayout(group)
 	arrangement.addWidget(QLabel(""))
-	expandable.make_expandable(group, expanded=state == "dépliée")
+	if state != "non dépliable":
+		expandable.make_expandable(group, expanded=state == "déplié")
+	forms.align(screen)
+	group.setParent(None)
+	qtbot.addWidget(group)
 	group.resize(500, 120)
 	return group
 
@@ -282,31 +252,31 @@ def _marked(image: QImage, column: int, rows: range) -> bool:
 @then("son titre se dessine à gauche, dans la police des autres textes")
 def title_left(group: QGroupBox) -> None:
 	image, metrics = _drawn(group), group.fontMetrics()
-	end = expandable.TITLE_LEFT + _title_width(group) + expandable.LINE_GAP
+	end = sections.TITLE_LEFT + _title_width(group) + sections.LINE_GAP
 	inked = [column for column in range(end) if _marked(image, column, range(metrics.height()))]
-	assert inked[0] < expandable.TITLE_LEFT + metrics.averageCharWidth()
+	assert inked[0] < sections.TITLE_LEFT + metrics.averageCharWidth()
 	assert abs((inked[-1] - inked[0]) - _title_width(group)) <= metrics.averageCharWidth()
 
 
 @then("un trait va de son titre à son bord droit")
 def line_to_edge(group: QGroupBox) -> None:
 	image, height = _drawn(group), group.fontMetrics().height()
-	start = 2 * expandable.TITLE_LEFT + _title_width(group) + expandable.LINE_GAP
+	start = sections.TITLE_LEFT + _title_width(group) + sections.LINE_GAP
 	columns = range(start, image.width())
 	assert all(_marked(image, column, range(height)) for column in columns)
 
 
-@then("elle n'a pas de cadre")
+@then("il n'a pas de cadre")
 def frameless(group: QGroupBox) -> None:
 	image = _drawn(group)
-	below = range(group.fontMetrics().height() + expandable.TITLE_MARGIN, image.height())
+	below = range(sections.title_height(group), image.height())
 	for column in (0, image.width() // 2, image.width() - 1):
 		assert not _marked(image, column, below)
 
 
-@when("la touche Tab donne le focus à la zone dépliable", target_fixture="titles")
+@when("la touche Tab donne le focus au bloc", target_fixture="titles")
 def focused_group(group: QGroupBox, qtbot: QtBot) -> tuple[QImage, QImage]:
-	"""Le titre de la zone, avant et après."""
+	"""Le titre du bloc, avant et après."""
 	window, field = QWidget(), QLineEdit()
 	qtbot.addWidget(window)
 	arrangement = QVBoxLayout(window)
@@ -321,13 +291,13 @@ def focused_group(group: QGroupBox, qtbot: QtBot) -> tuple[QImage, QImage]:
 	qtbot.keyClick(field, Qt.Key.Key_Tab)
 	assert group.hasFocus()
 	after = _drawn(group).copy(title)
-	# La fenêtre s'efface à la fin de l'étape, sans la zone.
+	# La fenêtre s'efface à la fin de l'étape, sans le bloc.
 	group.setParent(None)
 	return before, after
 
 
-@then("son titre montre le focus")
-def title_focused(titles: tuple[QImage, QImage]) -> None:
+@then("son titre est souligné")
+def title_underlined(titles: tuple[QImage, QImage]) -> None:
 	before, after = titles
 	assert before != after
 
