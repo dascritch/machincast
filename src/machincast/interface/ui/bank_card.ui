@@ -86,139 +86,151 @@
        </property>
       </widget>
      </item>
-     <item row="5" column="1">
-      <widget class="QCheckBox" name="detection_silences">
-       <property name="text">
-        <string>&amp;Silence detection: the sounds are played without their detected silences</string>
+     <item row="5" column="0" colspan="2">
+      <widget class="QGroupBox" name="transition_group">
+       <property name="title">
+        <string>Transition</string>
        </property>
-       <property name="toolTip">
-        <string>Each sound played through the bank starts at its detected start and stops at its detected end, measured by the full audit.</string>
-       </property>
+       <layout class="QFormLayout" name="transition_form">
+        <property name="labelAlignment">
+         <set>Qt::AlignmentFlag::AlignLeading|Qt::AlignmentFlag::AlignLeft|Qt::AlignmentFlag::AlignVCenter</set>
+        </property>
+        <item row="0" column="0" colspan="2">
+         <widget class="QCheckBox" name="detection_silences">
+          <property name="text">
+           <string>&amp;Silence detection: the sounds are played without their detected silences</string>
+          </property>
+          <property name="toolTip">
+           <string>Each sound played through the bank starts at its detected start and stops at its detected end, measured by the full audit.</string>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="0">
+         <widget class="QLabel" name="start_crossfade_caption">
+          <property name="text">
+           <string>Start crossfade</string>
+          </property>
+          <property name="buddy">
+           <cstring>start_crossfade_rule</cstring>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="1">
+         <layout class="QHBoxLayout" name="start_crossfade_layout" stretch="0,0,1">
+          <item>
+           <widget class="QComboBox" name="start_crossfade_rule">
+            <property name="toolTip">
+             <string>The start crossfade of the sounds played through this bank: their own, the bank's for those that have none, or the bank's for all</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QDoubleSpinBox" name="start_crossfade">
+            <property name="suffix">
+             <string notr="true"> s</string>
+            </property>
+            <property name="decimals">
+             <number>2</number>
+            </property>
+            <property name="maximum">
+             <double>600.0</double>
+            </property>
+            <property name="singleStep">
+             <double>0.5</double>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <spacer name="start_crossfade_space">
+            <property name="orientation">
+             <enum>Qt::Orientation::Horizontal</enum>
+            </property>
+           </spacer>
+          </item>
+         </layout>
+        </item>
+        <item row="2" column="0">
+         <widget class="QLabel" name="end_crossfade_caption">
+          <property name="text">
+           <string>End crossfade</string>
+          </property>
+          <property name="buddy">
+           <cstring>end_crossfade_rule</cstring>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="1">
+         <layout class="QHBoxLayout" name="end_crossfade_layout" stretch="0,0,1">
+          <item>
+           <widget class="QComboBox" name="end_crossfade_rule">
+            <property name="toolTip">
+             <string>The end crossfade of the sounds played through this bank: their own, the bank's for those that have none, or the bank's for all</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QDoubleSpinBox" name="end_crossfade">
+            <property name="suffix">
+             <string notr="true"> s</string>
+            </property>
+            <property name="decimals">
+             <number>2</number>
+            </property>
+            <property name="maximum">
+             <double>600.0</double>
+            </property>
+            <property name="singleStep">
+             <double>0.5</double>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <spacer name="end_crossfade_space">
+            <property name="orientation">
+             <enum>Qt::Orientation::Horizontal</enum>
+            </property>
+           </spacer>
+          </item>
+         </layout>
+        </item>
+        <item row="3" column="0">
+         <widget class="QLabel" name="fade_in_rule_caption">
+          <property name="text">
+           <string>Fade-in near a peak</string>
+          </property>
+          <property name="buddy">
+           <cstring>fade_in_rule</cstring>
+          </property>
+         </widget>
+        </item>
+        <item row="3" column="1">
+         <widget class="QComboBox" name="fade_in_rule">
+          <property name="toolTip">
+           <string>Whether the sounds of this bank keep their start crossfade where they peak: force it, forbid it, or follow the sound's and the service's peak limit</string>
+          </property>
+         </widget>
+        </item>
+        <item row="4" column="0">
+         <widget class="QLabel" name="fade_out_rule_caption">
+          <property name="text">
+           <string>Fade-out near a peak</string>
+          </property>
+          <property name="buddy">
+           <cstring>fade_out_rule</cstring>
+          </property>
+         </widget>
+        </item>
+        <item row="4" column="1">
+         <widget class="QComboBox" name="fade_out_rule">
+          <property name="toolTip">
+           <string>Whether the sounds of this bank keep their end crossfade where they peak: force it, forbid it, or follow the sound's and the service's peak limit</string>
+          </property>
+         </widget>
+        </item>
+       </layout>
       </widget>
      </item>
      <item row="6" column="0">
-      <widget class="QLabel" name="start_crossfade_caption">
-       <property name="text">
-        <string>Start crossfade</string>
-       </property>
-       <property name="buddy">
-        <cstring>start_crossfade_rule</cstring>
-       </property>
-      </widget>
-     </item>
-     <item row="6" column="1">
-      <layout class="QHBoxLayout" name="start_crossfade_layout" stretch="0,0,1">
-       <item>
-        <widget class="QComboBox" name="start_crossfade_rule">
-         <property name="toolTip">
-          <string>The start crossfade of the sounds played through this bank: their own, the bank's for those that have none, or the bank's for all</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QDoubleSpinBox" name="start_crossfade">
-         <property name="suffix">
-          <string notr="true"> s</string>
-         </property>
-         <property name="decimals">
-          <number>2</number>
-         </property>
-         <property name="maximum">
-          <double>600.0</double>
-         </property>
-         <property name="singleStep">
-          <double>0.5</double>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <spacer name="start_crossfade_space">
-         <property name="orientation">
-          <enum>Qt::Orientation::Horizontal</enum>
-         </property>
-        </spacer>
-       </item>
-      </layout>
-     </item>
-     <item row="7" column="0">
-      <widget class="QLabel" name="end_crossfade_caption">
-       <property name="text">
-        <string>End crossfade</string>
-       </property>
-       <property name="buddy">
-        <cstring>end_crossfade_rule</cstring>
-       </property>
-      </widget>
-     </item>
-     <item row="7" column="1">
-      <layout class="QHBoxLayout" name="end_crossfade_layout" stretch="0,0,1">
-       <item>
-        <widget class="QComboBox" name="end_crossfade_rule">
-         <property name="toolTip">
-          <string>The end crossfade of the sounds played through this bank: their own, the bank's for those that have none, or the bank's for all</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QDoubleSpinBox" name="end_crossfade">
-         <property name="suffix">
-          <string notr="true"> s</string>
-         </property>
-         <property name="decimals">
-          <number>2</number>
-         </property>
-         <property name="maximum">
-          <double>600.0</double>
-         </property>
-         <property name="singleStep">
-          <double>0.5</double>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <spacer name="end_crossfade_space">
-         <property name="orientation">
-          <enum>Qt::Orientation::Horizontal</enum>
-         </property>
-        </spacer>
-       </item>
-      </layout>
-     </item>
-     <item row="8" column="0">
-      <widget class="QLabel" name="fade_in_rule_caption">
-       <property name="text">
-        <string>Fade-in near a peak</string>
-       </property>
-       <property name="buddy">
-        <cstring>fade_in_rule</cstring>
-       </property>
-      </widget>
-     </item>
-     <item row="8" column="1">
-      <widget class="QComboBox" name="fade_in_rule">
-       <property name="toolTip">
-        <string>Whether the sounds of this bank keep their start crossfade where they peak: force it, forbid it, or follow the sound's and the service's peak limit</string>
-       </property>
-      </widget>
-     </item>
-     <item row="9" column="0">
-      <widget class="QLabel" name="fade_out_rule_caption">
-       <property name="text">
-        <string>Fade-out near a peak</string>
-       </property>
-       <property name="buddy">
-        <cstring>fade_out_rule</cstring>
-       </property>
-      </widget>
-     </item>
-     <item row="9" column="1">
-      <widget class="QComboBox" name="fade_out_rule">
-       <property name="toolTip">
-        <string>Whether the sounds of this bank keep their end crossfade where they peak: force it, forbid it, or follow the sound's and the service's peak limit</string>
-       </property>
-      </widget>
-     </item>
-     <item row="10" column="0">
       <widget class="QCheckBox" name="has_min_duration">
        <property name="text">
         <string>Minimum duration of the sounds</string>
@@ -228,7 +240,7 @@
        </property>
       </widget>
      </item>
-     <item row="10" column="1">
+     <item row="6" column="1">
       <layout class="QHBoxLayout" name="min_duration_layout" stretch="0,1">
        <item>
         <widget class="QTimeEdit" name="min_duration">
@@ -249,7 +261,7 @@
        </item>
       </layout>
      </item>
-     <item row="11" column="0">
+     <item row="7" column="0">
       <widget class="QCheckBox" name="has_max_duration">
        <property name="text">
         <string>Maximum duration of the sounds</string>
@@ -259,7 +271,7 @@
        </property>
       </widget>
      </item>
-     <item row="11" column="1">
+     <item row="7" column="1">
       <layout class="QHBoxLayout" name="max_duration_layout" stretch="0,1">
        <item>
         <widget class="QTimeEdit" name="max_duration">

@@ -10674,6 +10674,11 @@ msgid "Do not &repeat: the bank never plays twice in a row"
 msgstr "Ne pas &répéter : la banque ne passe jamais deux fois de suite"
 
 #: machincast/interface/ui/bank_card.ui
+#: machincast/interface/ui/sound_card.ui
+msgid "Transition"
+msgstr "Enchainement"
+
+#: machincast/interface/ui/bank_card.ui
 msgid ""
 "Each sound played through the bank starts at its detected start and stops "
 "at its detected end, measured by the full audit."
@@ -11773,10 +11778,6 @@ msgstr "Maximum de lectures"
 #: machincast/interface/ui/sound_card.ui
 msgid "unlimited"
 msgstr "illimité"
-
-#: machincast/interface/ui/sound_card.ui
-msgid "Transition"
-msgstr "Enchainement"
 
 #: machincast/interface/ui/sound_card.ui
 msgid ""

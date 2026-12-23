@@ -26,6 +26,7 @@ pytest_plugins = [
 	"tests.playback_steps",
 	"tests.broadcast_steps",
 	"tests.interface_steps",
+	"tests.panel_steps",
 	"tests.kinds_steps",
 	"tests.menu_steps",
 	"tests.list_steps",

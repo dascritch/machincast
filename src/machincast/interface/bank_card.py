@@ -12,6 +12,9 @@ une nouvelle banque. Enregistrement, annulation et fermeture : machincast.interf
   plus tard, ne se modifie pas ; « Appliquer si le sonore n'en a pas » la donne aux sonores sans crossfade
   (0 seconde) ; « Imposer à tous les sonores », à tous. La diffusion l'applique aux sonores joués via la banque
   (machincast.shared.fades.crossfade).
+- Encart « Enchainement » (https://github.com/dascritch/machincast/issues/728) : la détection de silence, les crossfades
+  et leurs règles près d'une crête, sous le même titre que dans la fiche d'un sonore. Il est replié à la première
+  ouverture d'une fiche ; déplié ou replié à la main, il le reste pour le compte (machincast.interface.expandable).
 - Durées des sonores (https://github.com/dascritch/machincast/issues/147) : une durée minimale et une durée maximale,
   facultatives, à cocher. Un sonore qui en sort est marqué dans la liste, d'après les durées de la fiche, avant même
   l'enregistrement ; rien n'est refusé, la diffusion n'en tient pas compte. Une minimale qui dépasse la maximale
@@ -79,7 +82,16 @@ from machincast.clock import Clock
 from machincast.conformation import conform
 from machincast.conversion import text_or_none
 from machincast.i18n import _
-from machincast.interface import clipboard, dialogs, display, preferences, public_title, reorder, service_access
+from machincast.interface import (
+	clipboard,
+	dialogs,
+	display,
+	expandable,
+	preferences,
+	public_title,
+	reorder,
+	service_access,
+)
 from machincast.interface.card import Card, Connection, Refusal, rank_of, sound_files
 from machincast.interface.columns import Columns
 from machincast.interface.dialogs import Removal
@@ -124,6 +136,8 @@ HIDINGS: tuple[tuple[bool | None, str], ...] = (
 	(False, _("Shown")),
 )
 """Valeurs de banks.hide_metadata, dans l'ordre du choix de la fiche."""
+EXPANDED_PANELS = "fiche-banque/encarts-deplies"
+"""Dans les réglages des vues du compte (machincast.interface.columns) : les encarts dépliés des fiches de banque."""
 SOUND = Qt.ItemDataRole.UserRole
 """Rôle qui porte, sur la première colonne d'une ligne de sonore, son identifiant en base."""
 FILE = Qt.ItemDataRole.UserRole + 1
@@ -226,6 +240,12 @@ class BankCard(Card):
 		self.ui = Ui_BankCard()
 		self.ui.setupUi(self)
 		public_title.conceal(self.ui.form, self.ui.public_name, self.ui.hiding)
+		transition = self.ui.transition_group
+		expandable.make_expandable(
+			transition,
+			expanded=transition.objectName() in expandable.retained(EXPANDED_PANELS),
+			retain=expandable.retain_in(EXPANDED_PANELS),
+		)
 		self.plug(self.ui.save, self.ui.cancel, self.ui.delete, self.ui.message, self.ui.duplicate)
 		for value, text in MODES:
 			self.ui.mode.addItem(text, value)

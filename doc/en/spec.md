@@ -1654,6 +1654,8 @@ While it is computed, the timeline is only refreshed for each minute of sound me
 	Only the durations of this bank mark its sounds: a sound outside the durations of another bank is not marked there ([#210](https://github.com/dascritch/machincast/issues/210)); nothing is refused, except a minimum that exceeds the maximum.
 	The next indexing removes it from the bank ([#195](https://github.com/dascritch/machincast/issues/195)).
 - Start and end crossfades ([#143](https://github.com/dascritch/machincast/issues/143)): for each, a rule, « Keep the sounds' own », « Apply if the sound has none » or « Impose on all sounds », and a duration, which cannot be changed as long as the bank keeps those of the sounds.
+- « Transition » frame ([#728](https://github.com/dascritch/machincast/issues/728), `machincast.interface.expandable`): the silence detection, the crossfades, and the fade-in and the fade-out near a peak, under the name of the frame of the card of a sound.
+	It is collapsed at the first opening of a card; expanded or collapsed by hand, it stays so for the account, in the settings of the views (`fiche-banque/encarts-deplies`, `expandable.retain_in`).
 - List of the indexed directories: addition and removal.
 - List of the linked sounds, reorderable by drag and drop in the order of the table, descending or ascending.
 	Addition of sounds, including outside the directories of the bank.

@@ -387,6 +387,26 @@ Fonctionnalité: Fiche d'une banque
 			| début | Garder ceux des sonores           | 1,5 s  | non              |
 			| fin   | Appliquer si le sonore n'en a pas | 2,2 s  | oui              |
 
+	Scénario: L'enchainement des sonores est dans un encart replié à l'ouverture de la fiche
+		https://github.com/dascritch/machincast/issues/728 : la fiche s'allège de cinq lignes ;
+		l'encart a le nom de celui de la fiche d'un sonore.
+
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Jingles »
+		Alors les encarts repliés de la fiche sont « Enchainement »
+		Et les encarts dépliés de la fiche sont « Répertoires indexés », « Sonores »
+		Et l'encart « Enchainement » a les champs « Détection de silence : les sonores sont joués sans leurs silences détectés », « Crossfade de début », « Crossfade de fin », « Fade-in près d'une crête », « Fade-out près d'une crête »
+
+	Scénario: L'encart « Enchainement » déplié le reste sur les fiches de banque suivantes
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Jingles »
+		Et je clique sur le titre de l'encart « Enchainement »
+		Alors les encarts dépliés de la fiche sont « Enchainement », « Répertoires indexés », « Sonores »
+		Et les boutons « Enregistrer » et « Annuler » de la fiche sont inactifs
+		Quand la fenêtre de l'interface se ferme, puis s'ouvre de nouveau
+		Et j'ouvre la fiche de la banque « Jingles »
+		Alors les encarts dépliés de la fiche sont « Enchainement », « Répertoires indexés », « Sonores »
+
 	# ─── Fade-in et fade-out près d'une crête (https://github.com/dascritch/machincast/issues/823) ───────────────
 
 	Scénario: Une banque force, interdit, ou laisse au sonore et aux réglages globaux son fade-in et son fade-out ; les règles partent dans ses propriétés

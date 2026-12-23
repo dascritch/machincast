@@ -172,7 +172,7 @@ The timeline follows the fine playback settings even before they are saved, but 
 
 The card of a bank opens in a tab named « Bank: » followed by its name; **New bank** opens an empty card.
 
-![The card of the bank « Music heavy rotation »: its random mode, its crossfades, its indexed directory and its sounds](../captures/fiche-banque.png)
+![The card of the bank « Music heavy rotation »: its random mode, its collapsed « Transition » panel, its indexed directory and its sounds](../captures/fiche-banque.png)
 
 | Field | Role |
 | --- | --- |
@@ -181,8 +181,13 @@ The card of a bank opens in a tab named « Bank: » followed by its name; **New 
 | Mode | `Descending order of the sounds table`: the sounds play in the order of the list, from top to bottom. `Ascending order of the sounds table`: from bottom to top. `A→Z of the file name` and `Z→A of the file name`: in the order of the file names, or in reverse order. `Random`: at random ([Which sound a bank provides](antenne.md#which-sound-a-bank-provides)). |
 | Artist and title | `Hidden by the bank's public name` or `Shown` on the public page, unless the event or the sequence decides; `Inherited from the sound` lets the sound decide. |
 | Do not repeat | The bank never plays twice in a row. |
-| Silence detection | Ticked, the sounds played by the bank are played without their silences ([Silences at the start and the end](antenne.md#silences-at-the-start-and-the-end)). |
 | Minimum duration, maximum duration of the sounds | Optional: not to mix up a mix, a song and an advert. A sound outside them is marked in this card only, with a tooltip (« 3:20: shorter than the minimum of the bank, 3:30. »), and the next indexing removes it, even added by hand. A new file outside them never enters. |
+
+**Transition**: how to go from one sound of the bank to the next. The panel opens collapsed, its title preceded by « ▸ »; a click on the title expands it (« ▾ »). Expanded, it stays so on the next bank cards, even after launching the interface again.
+
+| Field | Role |
+| --- | --- |
+| Silence detection | Ticked, the sounds played by the bank are played without their silences ([Silences at the start and the end](antenne.md#silences-at-the-start-and-the-end)). |
 | Start crossfade, end crossfade | For the sounds played by the bank: `Keep the sounds' own`; `Apply if the sound has none`; `Impose on all sounds`. |
 | Fade-in near a peak, fade-out near a peak | Optional: for the sounds played by the bank, `Force` keeps the crossfade without regard to the peaks, `Forbid` removes it, `Follow the sound's and global settings` (by default) lets the peak threshold of the sound decide, or that of the service settings, **Crossfades** page (−10 dB by default). |
 

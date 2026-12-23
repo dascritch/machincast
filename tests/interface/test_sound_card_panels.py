@@ -1,7 +1,8 @@
 """Scénarios des encarts dépliables et de la vérification complète de la fiche d'un sonore
 (https://github.com/dascritch/machincast/issues/190).
 
-Les étapes de la fenêtre, des fiches et des sonores en base sont dans tests/interface_steps.py. Le décodage de la
+Les étapes de la fenêtre, des fiches et des sonores en base sont dans tests/interface_steps.py, celles des encarts dans
+tests/panel_steps.py. Le décodage de la
 vérification complète passe par machincast.interface.check._check_full_file, que le scénario peut
 retenir jusqu'à ce qu'il le laisse finir.
 """
@@ -14,7 +15,7 @@ from pathlib import Path
 import psycopg
 import pytest
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtWidgets import QCheckBox, QFormLayout, QGroupBox, QLabel, QPushButton, QSlider
+from PySide6.QtWidgets import QPushButton, QSlider
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
@@ -23,10 +24,10 @@ from machincast.fingerprint import file_state
 from machincast.indexer.decoding import Check
 from machincast.indexer.indexer import LOCKS
 from machincast.interface import check, preferences
-from machincast.interface.expandable import is_collapsed
 from machincast.interface.sound_card import SoundCard
 from tests.database_fixtures import sample_connection
-from tests.interface_steps import NAME, Context, window
+from tests.interface_steps import Context, window
+from tests.panel_steps import panel
 from tests.waiting import settle
 
 scenarios("sound_card_panels.feature")
@@ -40,20 +41,6 @@ def card(interface: Context) -> SoundCard:
 	opened = window(interface).ui.tabs.currentWidget()
 	assert isinstance(opened, SoundCard), opened
 	return opened
-
-
-def panels(interface: Context) -> list[QGroupBox]:
-	"""Les encarts montrés par la fiche, dans l'ordre de leur création."""
-	panels = []
-	for group in card(interface).findChildren(QGroupBox):
-		if not group.isHidden():
-			panels.append(group)
-	return panels
-
-
-def title(group: QGroupBox) -> str:
-	"""Le titre de l'encart, sans la flèche d'un encart dépliable."""
-	return group.title().removeprefix("▸ ").removeprefix("▾ ")
 
 
 # ─── Étant donné ───────────────────────────────────────────
@@ -106,17 +93,6 @@ def refuse(interface: Context) -> None:
 
 
 # ─── Quand ─────────────────────────────────────────────────
-
-
-@when(parsers.parse("je clique sur le titre de l'encart « {name} »"))
-def click_title(interface: Context, qtbot: QtBot, name: str) -> None:
-	group_list = []
-	for candidate in panels(interface):
-		if title(candidate) == name:
-			group_list.append(candidate)
-	(group,) = group_list
-	# Le titre est en haut de l'encart, à gauche.
-	qtbot.mouseClick(group, Qt.MouseButton.LeftButton, pos=QPoint(12, 6))
 
 
 @when("la vérification complète se termine")
@@ -177,15 +153,6 @@ def choose_positions(interface: Context, entry: str, output: str) -> None:
 # ─── Alors ─────────────────────────────────────────────────
 
 
-@then(parsers.re(r"les encarts (?P<state>repliés|dépliés) de la fiche sont (?P<names>«.+)"))
-def panels_according_to_state(interface: Context, state: str, names: str) -> None:
-	found_list = []
-	for group in panels(interface):
-		if is_collapsed(group) is (state == "repliés"):
-			found_list.append(title(group))
-	assert found_list == NAME.findall(names)
-
-
 @then(parsers.parse("la fiche montre la dernière vérification complète « {text} »"))
 def last_check(interface: Context, text: str) -> None:
 	assert card(interface).ui.checks_at.text() == text
@@ -225,11 +192,7 @@ def checks_in_integer(interface: Context, empty_database: Connection, qtbot: QtB
 
 @when(parsers.parse("je clique dans l'encart « {name} », sous son titre"))
 def click_content(interface: Context, qtbot: QtBot, name: str) -> None:
-	group_list = []
-	for candidate in panels(interface):
-		if title(candidate) == name:
-			group_list.append(candidate)
-	(group,) = group_list
+	group = panel(interface, name)
 	# Déplié, l'encart grandit quand sa disposition s'applique.
 	qtbot.waitUntil(lambda: group.height() > 4 * group.fontMetrics().height(), timeout=1000)
 	qtbot.mouseClick(group, Qt.MouseButton.LeftButton, pos=QPoint(12, group.height() - 4))
@@ -242,48 +205,9 @@ def click_content(interface: Context, qtbot: QtBot, name: str) -> None:
 	)
 )
 def title_and_content(interface: Context, name: str, text: str, gesture: str) -> None:
-	group_list = []
-	for candidate in panels(interface):
-		if title(candidate) == name:
-			group_list.append(candidate)
-	(group,) = group_list
+	group = panel(interface, name)
 	assert group.title() == text
 	assert card(interface).ui.checks_at.isVisible() is (gesture == "montre")
-
-
-def labels(group: QGroupBox) -> list[str]:
-	"""Les libellés des lignes du formulaire de l'encart, dans l'ordre : l'étiquette, la case, ou la case seule. Une
-	ligne d'information masquée, sur toute la largeur, n'est pas un champ (applied_silences,
-	https://github.com/dascritch/machincast/issues/672)."""
-	form = group.findChild(QFormLayout)
-	assert form is not None
-	found_list: list[str] = []
-	for line in range(form.rowCount()):
-
-		def add_text(role, line) -> None:
-			item = form.itemAt(line, role)
-			if item is None:
-				return
-			widget = item.widget()
-			information = (role == QFormLayout.ItemRole.SpanningRole) and (isinstance(widget, QLabel))
-			if (information) and (widget.isHidden()):
-				return
-			if isinstance(widget, (QLabel, QCheckBox)):
-				found_list.append(widget.text())
-
-		for role in (QFormLayout.ItemRole.LabelRole, QFormLayout.ItemRole.SpanningRole):
-			add_text(role, line)
-	return found_list
-
-
-@then(parsers.re(r"l'encart « (?P<name>[^»]+) » a les champs (?P<names>«.+)"))
-def panel_fields(interface: Context, name: str, names: str) -> None:
-	group_list = []
-	for candidate in panels(interface):
-		if title(candidate) == name:
-			group_list.append(candidate)
-	(group,) = group_list
-	assert labels(group) == NAME.findall(names)
 
 
 @then(

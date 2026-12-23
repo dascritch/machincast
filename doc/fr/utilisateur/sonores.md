@@ -172,7 +172,7 @@ La frise suit les réglages fins de lecture avant même de les enregistrer, mais
 
 La fiche d'une banque s'ouvre dans un onglet nommé « Banque : » suivi de son nom ; **Nouvelle banque** ouvre une fiche vide.
 
-![La fiche de la banque « Musique rotation lourde » : son mode aléatoire, ses crossfades, son répertoire indexé et ses sonores](../captures/fiche-banque.png)
+![La fiche de la banque « Musique rotation lourde » : son mode aléatoire, son encart « Enchainement » replié, son répertoire indexé et ses sonores](../captures/fiche-banque.png)
 
 | Champ | Rôle |
 | --- | --- |
@@ -181,8 +181,13 @@ La fiche d'une banque s'ouvre dans un onglet nommé « Banque : » suivi de son 
 | Mode | `Ordre descendant du tableau des sonores` : les sonores passent dans l'ordre de la liste, de haut en bas. `Ordre ascendant du tableau des sonores` : de bas en haut. `A→Z du nom de fichier` et `Z→A du nom de fichier` : dans l'ordre du nom des fichiers, ou dans l'ordre inverse. `Aléatoire` : au hasard ([Quel sonore une banque fournit](antenne.md#quel-sonore-une-banque-fournit)). |
 | Artiste et titre | `Masqué par le nom public de la banque` ou `Affichés` sur la page publique, sauf si l'événement ou la séquence en décide ; `Hérité du sonore` laisse décider le sonore. |
 | Ne pas répéter | La banque ne passe jamais deux fois de suite. |
-| Détection de silence | Cochée, les sonores joués par la banque le sont sans leurs silences ([Silences au début et à la fin](antenne.md#silences-au-début-et-à-la-fin)). |
 | Durée minimale, durée maximale des sonores | Facultatives : pour ne pas confondre un mix, une chanson et une publicité. Un sonore qui en sort est marqué dans cette fiche seulement, avec une infobulle (« 3:20 : plus court que le minimum de la banque, 3:30. »), et la prochaine indexation l'en retire, même ajouté à la main. Un nouveau fichier qui en sort n'y entre jamais. |
+
+**Enchainement** : comment passer d'un sonore de la banque au suivant. L'encart s'ouvre replié, son titre précédé de « ▸ » ; un clic sur le titre le déplie (« ▾ »). Déplié, il le reste sur les fiches de banque suivantes, même après avoir relancé l'interface.
+
+| Champ | Rôle |
+| --- | --- |
+| Détection de silence | Cochée, les sonores joués par la banque le sont sans leurs silences ([Silences au début et à la fin](antenne.md#silences-au-début-et-à-la-fin)). |
 | Crossfade de début, crossfade de fin | Pour les sonores joués par la banque : `Garder ceux des sonores` ; `Appliquer si le sonore n'en a pas` ; `Imposer à tous les sonores`. |
 | Fade-in près d'une crête, fade-out près d'une crête | Facultatifs : pour les sonores joués par la banque, `Forcer` garde le crossfade sans tenir compte des pics, `Interdire` le supprime, `Selon les réglages du sonore et globaux` (par défaut) laisse décider le seuil de crête du sonore, ou celui des paramètres du service, page **Crossfades** (−10 dB par défaut). |
 

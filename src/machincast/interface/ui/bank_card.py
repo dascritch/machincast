@@ -3,7 +3,7 @@
 ################################################################################
 ## Form generated from reading UI file 'bank_card.ui'
 ##
-## Created by: Qt User Interface Compiler version 6.10.3
+## Created by: Qt User Interface Compiler version 6.10.2
 ##
 ## WARNING! All changes made in this file will be lost when recompiling UI file!
 ################################################################################
@@ -78,24 +78,29 @@ class Ui_BankCard(object):
 
         self.form.setWidget(4, QFormLayout.ItemRole.FieldRole, self.no_repeat)
 
-        self.detection_silences = QCheckBox(BankCard)
+        self.transition_group = QGroupBox(BankCard)
+        self.transition_group.setObjectName(u"transition_group")
+        self.transition_form = QFormLayout(self.transition_group)
+        self.transition_form.setObjectName(u"transition_form")
+        self.transition_form.setLabelAlignment(Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter)
+        self.detection_silences = QCheckBox(self.transition_group)
         self.detection_silences.setObjectName(u"detection_silences")
 
-        self.form.setWidget(5, QFormLayout.ItemRole.FieldRole, self.detection_silences)
+        self.transition_form.setWidget(0, QFormLayout.ItemRole.SpanningRole, self.detection_silences)
 
-        self.start_crossfade_caption = QLabel(BankCard)
+        self.start_crossfade_caption = QLabel(self.transition_group)
         self.start_crossfade_caption.setObjectName(u"start_crossfade_caption")
 
-        self.form.setWidget(6, QFormLayout.ItemRole.LabelRole, self.start_crossfade_caption)
+        self.transition_form.setWidget(1, QFormLayout.ItemRole.LabelRole, self.start_crossfade_caption)
 
         self.start_crossfade_layout = QHBoxLayout()
         self.start_crossfade_layout.setObjectName(u"start_crossfade_layout")
-        self.start_crossfade_rule = QComboBox(BankCard)
+        self.start_crossfade_rule = QComboBox(self.transition_group)
         self.start_crossfade_rule.setObjectName(u"start_crossfade_rule")
 
         self.start_crossfade_layout.addWidget(self.start_crossfade_rule)
 
-        self.start_crossfade = QDoubleSpinBox(BankCard)
+        self.start_crossfade = QDoubleSpinBox(self.transition_group)
         self.start_crossfade.setObjectName(u"start_crossfade")
         self.start_crossfade.setSuffix(u" s")
         self.start_crossfade.setDecimals(2)
@@ -110,21 +115,21 @@ class Ui_BankCard(object):
 
         self.start_crossfade_layout.setStretch(2, 1)
 
-        self.form.setLayout(6, QFormLayout.ItemRole.FieldRole, self.start_crossfade_layout)
+        self.transition_form.setLayout(1, QFormLayout.ItemRole.FieldRole, self.start_crossfade_layout)
 
-        self.end_crossfade_caption = QLabel(BankCard)
+        self.end_crossfade_caption = QLabel(self.transition_group)
         self.end_crossfade_caption.setObjectName(u"end_crossfade_caption")
 
-        self.form.setWidget(7, QFormLayout.ItemRole.LabelRole, self.end_crossfade_caption)
+        self.transition_form.setWidget(2, QFormLayout.ItemRole.LabelRole, self.end_crossfade_caption)
 
         self.end_crossfade_layout = QHBoxLayout()
         self.end_crossfade_layout.setObjectName(u"end_crossfade_layout")
-        self.end_crossfade_rule = QComboBox(BankCard)
+        self.end_crossfade_rule = QComboBox(self.transition_group)
         self.end_crossfade_rule.setObjectName(u"end_crossfade_rule")
 
         self.end_crossfade_layout.addWidget(self.end_crossfade_rule)
 
-        self.end_crossfade = QDoubleSpinBox(BankCard)
+        self.end_crossfade = QDoubleSpinBox(self.transition_group)
         self.end_crossfade.setObjectName(u"end_crossfade")
         self.end_crossfade.setSuffix(u" s")
         self.end_crossfade.setDecimals(2)
@@ -139,32 +144,35 @@ class Ui_BankCard(object):
 
         self.end_crossfade_layout.setStretch(2, 1)
 
-        self.form.setLayout(7, QFormLayout.ItemRole.FieldRole, self.end_crossfade_layout)
+        self.transition_form.setLayout(2, QFormLayout.ItemRole.FieldRole, self.end_crossfade_layout)
 
-        self.fade_in_rule_caption = QLabel(BankCard)
+        self.fade_in_rule_caption = QLabel(self.transition_group)
         self.fade_in_rule_caption.setObjectName(u"fade_in_rule_caption")
 
-        self.form.setWidget(8, QFormLayout.ItemRole.LabelRole, self.fade_in_rule_caption)
+        self.transition_form.setWidget(3, QFormLayout.ItemRole.LabelRole, self.fade_in_rule_caption)
 
-        self.fade_in_rule = QComboBox(BankCard)
+        self.fade_in_rule = QComboBox(self.transition_group)
         self.fade_in_rule.setObjectName(u"fade_in_rule")
 
-        self.form.setWidget(8, QFormLayout.ItemRole.FieldRole, self.fade_in_rule)
+        self.transition_form.setWidget(3, QFormLayout.ItemRole.FieldRole, self.fade_in_rule)
 
-        self.fade_out_rule_caption = QLabel(BankCard)
+        self.fade_out_rule_caption = QLabel(self.transition_group)
         self.fade_out_rule_caption.setObjectName(u"fade_out_rule_caption")
 
-        self.form.setWidget(9, QFormLayout.ItemRole.LabelRole, self.fade_out_rule_caption)
+        self.transition_form.setWidget(4, QFormLayout.ItemRole.LabelRole, self.fade_out_rule_caption)
 
-        self.fade_out_rule = QComboBox(BankCard)
+        self.fade_out_rule = QComboBox(self.transition_group)
         self.fade_out_rule.setObjectName(u"fade_out_rule")
 
-        self.form.setWidget(9, QFormLayout.ItemRole.FieldRole, self.fade_out_rule)
+        self.transition_form.setWidget(4, QFormLayout.ItemRole.FieldRole, self.fade_out_rule)
+
+
+        self.form.setWidget(5, QFormLayout.ItemRole.SpanningRole, self.transition_group)
 
         self.has_min_duration = QCheckBox(BankCard)
         self.has_min_duration.setObjectName(u"has_min_duration")
 
-        self.form.setWidget(10, QFormLayout.ItemRole.LabelRole, self.has_min_duration)
+        self.form.setWidget(6, QFormLayout.ItemRole.LabelRole, self.has_min_duration)
 
         self.min_duration_layout = QHBoxLayout()
         self.min_duration_layout.setObjectName(u"min_duration_layout")
@@ -181,12 +189,12 @@ class Ui_BankCard(object):
 
         self.min_duration_layout.setStretch(1, 1)
 
-        self.form.setLayout(10, QFormLayout.ItemRole.FieldRole, self.min_duration_layout)
+        self.form.setLayout(6, QFormLayout.ItemRole.FieldRole, self.min_duration_layout)
 
         self.has_max_duration = QCheckBox(BankCard)
         self.has_max_duration.setObjectName(u"has_max_duration")
 
-        self.form.setWidget(11, QFormLayout.ItemRole.LabelRole, self.has_max_duration)
+        self.form.setWidget(7, QFormLayout.ItemRole.LabelRole, self.has_max_duration)
 
         self.max_duration_layout = QHBoxLayout()
         self.max_duration_layout.setObjectName(u"max_duration_layout")
@@ -203,7 +211,7 @@ class Ui_BankCard(object):
 
         self.max_duration_layout.setStretch(1, 1)
 
-        self.form.setLayout(11, QFormLayout.ItemRole.FieldRole, self.max_duration_layout)
+        self.form.setLayout(7, QFormLayout.ItemRole.FieldRole, self.max_duration_layout)
 
 
         self.arrangement.addLayout(self.form)
@@ -360,6 +368,7 @@ class Ui_BankCard(object):
         self.mode_caption.setText(QCoreApplication.translate("BankCard", u"&Mode", None))
         self.hiding_caption.setText(QCoreApplication.translate("BankCard", u"&Artist and title", None))
         self.no_repeat.setText(QCoreApplication.translate("BankCard", u"Do not &repeat: the bank never plays twice in a row", None))
+        self.transition_group.setTitle(QCoreApplication.translate("BankCard", u"Transition", None))
         self.detection_silences.setText(QCoreApplication.translate("BankCard", u"&Silence detection: the sounds are played without their detected silences", None))
 #if QT_CONFIG(tooltip)
         self.detection_silences.setToolTip(QCoreApplication.translate("BankCard", u"Each sound played through the bank starts at its detected start and stops at its detected end, measured by the full audit.", None))
@@ -398,10 +407,10 @@ class Ui_BankCard(object):
 #endif // QT_CONFIG(tooltip)
         self.sound_filter.setPlaceholderText(QCoreApplication.translate("BankCard", u"Filter\u2026", None))
         ___qtreewidgetitem = self.sounds.headerItem()
-        ___qtreewidgetitem.setText(3, QCoreApplication.translate("BankCard", u"Location", None))
-        ___qtreewidgetitem.setText(2, QCoreApplication.translate("BankCard", u"State", None))
-        ___qtreewidgetitem.setText(1, QCoreApplication.translate("BankCard", u"Duration", None))
-        ___qtreewidgetitem.setText(0, QCoreApplication.translate("BankCard", u"Sound", None))
+        ___qtreewidgetitem.setText(3, QCoreApplication.translate("BankCard", u"Location", None));
+        ___qtreewidgetitem.setText(2, QCoreApplication.translate("BankCard", u"State", None));
+        ___qtreewidgetitem.setText(1, QCoreApplication.translate("BankCard", u"Duration", None));
+        ___qtreewidgetitem.setText(0, QCoreApplication.translate("BankCard", u"Sound", None));
         self.add_sounds.setText(QCoreApplication.translate("BankCard", u"\u2795 Add sounds\u2026", None))
         self.remove_sound.setText(QCoreApplication.translate("BankCard", u"\u2796 Remove the sound", None))
         self.raise_.setText(QCoreApplication.translate("BankCard", u"\u21a5 Move up", None))
