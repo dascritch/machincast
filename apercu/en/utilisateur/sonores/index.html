@@ -4909,9 +4909,9 @@
 <p>The fields follow the tags of the file: a tag removed empties the field at the next check. <strong>A field changed by hand in the card is never overwritten again</strong> by the tags. The accents of the old tags of MP3 and WAV files, which do not follow the current standard, are read as French ones.</p>
 <h2 id="card-of-a-sound">Card of a sound<a class="headerlink" href="#card-of-a-sound" title="Permanent link">&para;</a></h2>
 <p>The card of a sound opens in a tab named « Sound: » followed by its title, the name of its file, or the address of a stream.</p>
-<p><img alt="The card of the sound « Midnight Coffee »: its state, its metadata expanded, and its last plays on air" src="../../captures/fiche-sonore.png" /></p>
+<p><img alt="The card of the sound « Midnight Coffee »: its state, its broadcast expanded, and its last plays on air" src="../../captures/fiche-sonore.png" /></p>
 <p><strong>Timeline</strong>: at the top of the card of a file, across its whole width, the <a href="#file-timeline">timeline</a> shows the file as the air will play it. It follows at once what is changed in the card, even before saving: crossfades, detected silences and <strong>Play without the detected silences</strong>.</p>
-<p><strong>Panels</strong>: to keep the essentials in sight, <strong>Metadata</strong>, <strong>Broadcast</strong>, <strong>Transition</strong>, <strong>Relations</strong> and <strong>File</strong> open collapsed, their title preceded by « ▸ ». A click on the title expands them (« ▾ »). The expanded panels are remembered: the next sound card shows them expanded likewise, even after launching the interface again.</p>
+<p><strong>Panels</strong>: to keep the essentials in sight, <strong>Metadata</strong>, <strong>Broadcast</strong>, <strong>Transition</strong>, <strong>Relations</strong> and <strong>File</strong> open collapsed, an arrow to the right before their title. A click on the title expands them, and the arrow turns downwards. The expanded panels are remembered: the next sound card shows them expanded likewise, even after launching the interface again. On the left, what the sound is; on the right, how it goes on air; below, its <strong>last plays</strong>, expanded, which collapse likewise.</p>
 <ul>
 <li><strong>Sound</strong>: the type, the location of the file and its duration, which cannot be changed, and the <strong>state</strong>: <code>active</code> or <code>disabled</code>; an <code>expired</code>, <code>corrupt</code> or <code>missing</code> sound can go back to <code>active</code>. The list shows all the states, those that cannot be chosen greyed out. A sound in <code>preview</code> waits for its check. The <strong>Folder…</strong> button opens the folder of the file in the computer's file manager.</li>
 <li><strong>Metadata</strong>: artist, title and the other fields of the <a href="#tags-and-metadata">tags</a>.</li>
@@ -4948,7 +4948,7 @@
 <li><strong>Information</strong>: the format, the bitrate and the sampling rate on the same line, and for a stream the <strong>buffer</strong>, the same gauge as in the On air tab, « 1.2 s of 7 s »: the sound already received in advance, over the buffer of its feed; a gauge that does not stay full means a stream that risks cutting out.</li>
 <li><strong>Failed connection</strong>: the pre-listen of a stream says the address and why: the HTTP code and its message, « HTTP 404 Not Found », « HTTP 401 Unauthorized », or, after a few seconds of searching, « server name not found », « connection refused », « no answer ».</li>
 <li><strong>Output</strong>: the pre-listen device; the on-air one is greyed out, and cannot be chosen.</li>
-<li><strong>Fine playback settings</strong>: under the timeline of a file, a collapsed table that the <strong>▸ Fine playback settings</strong> button, on the left of <strong>Listen as on air</strong>, expands. Right above the table, the <strong>Play without the detected silences</strong> box is that of the card of the sound; the pre-listen as on air also removes the silences if it is ticked on a bank that contains the sound. The card of the sound, if it is open, updates when the pre-listen closes or when you come back to the main window. The columns of the table are the <strong>start</strong> (fade-in) and the <strong>end</strong> (fade-out), its rows:</li>
+<li><strong>Fine playback settings</strong>: under the timeline of a file, a collapsed table that the <strong>Fine playback settings</strong> button, on the left of <strong>Listen as on air</strong>, expands. Right above the table, the <strong>Play without the detected silences</strong> box is that of the card of the sound; the pre-listen as on air also removes the silences if it is ticked on a bank that contains the sound. The card of the sound, if it is open, updates when the pre-listen closes or when you come back to the main window. The columns of the table are the <strong>start</strong> (fade-in) and the <strong>end</strong> (fade-out), its rows:</li>
 </ul>
 <p><img alt="The fine playback settings, unfolded under the timeline: the table of the fades, the silences box and the large red brackets of the played bounds" src="../../captures/preecoute-reglages.png" /></p>
 <ul>
@@ -4981,7 +4981,7 @@
 <p>The timeline follows the fine playback settings even before they are saved, but not those of the card: save the card before pre-listening to a setting. It does not know the bank through which the sound will play: a bank that imposes its crossfades does not appear there. A bank that removes the silences, if it contains the sound, removes them in the pre-listen as on air. On the On air tab, the same timeline shows the current sound and the next one, as the air plays them, rules of their bank included (<a href="../prise-en-main/#on-air">On air</a>).</p>
 <h2 id="card-of-a-bank">Card of a bank<a class="headerlink" href="#card-of-a-bank" title="Permanent link">&para;</a></h2>
 <p>The card of a bank opens in a tab named « Bank: » followed by its name; <strong>New bank</strong> opens an empty card.</p>
-<p><img alt="The card of the bank « Music heavy rotation »: its random mode, its crossfades, its indexed directory and its sounds" src="../../captures/fiche-banque.png" /></p>
+<p><img alt="The card of the bank « Music heavy rotation »: its random mode, its collapsed « Transition » panel, its indexed directory and its sounds" src="../../captures/fiche-banque.png" /></p>
 <table>
 <thead>
 <tr>
@@ -5011,12 +5011,23 @@
 <td>The bank never plays twice in a row.</td>
 </tr>
 <tr>
-<td>Silence detection</td>
-<td>Ticked, the sounds played by the bank are played without their silences (<a href="../antenne/#silences-at-the-start-and-the-end">Silences at the start and the end</a>).</td>
-</tr>
-<tr>
 <td>Minimum duration, maximum duration of the sounds</td>
 <td>Optional: not to mix up a mix, a song and an advert. A sound outside them is marked in this card only, with a tooltip (« 3:20: shorter than the minimum of the bank, 3:30. »), and the next indexing removes it, even added by hand. A new file outside them never enters.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Transition</strong>: how to go from one sound of the bank to the next. The panel opens collapsed; a click on the title expands it. Expanded, it stays so on the next bank cards, even after launching the interface again. Collapsed, its title sums up what the bank sets itself, for example « Transition: end crossfade 2.0 s »; without a summary, it lets its sounds decide.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Silence detection</td>
+<td>Ticked, the sounds played by the bank are played without their silences (<a href="../antenne/#silences-at-the-start-and-the-end">Silences at the start and the end</a>).</td>
 </tr>
 <tr>
 <td>Start crossfade, end crossfade</td>
