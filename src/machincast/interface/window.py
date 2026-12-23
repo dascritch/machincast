@@ -47,8 +47,9 @@ barre d'état annonce l'un et l'autre.
 import contextlib
 import dataclasses
 import logging
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import datetime, time
+from functools import partial
 from pathlib import Path
 
 import psycopg
@@ -75,7 +76,7 @@ from machincast.configuration import (
 	Silences,
 	load,
 )
-from machincast.i18n import _
+from machincast.i18n import _, counted
 from machincast.interface import (
 	broadcast_status,
 	columns,
@@ -430,6 +431,9 @@ class MainWindow(QMainWindow):
 			if source.category == "feed":
 				# https://github.com/dascritch/machincast/issues/323
 				list_.item_menu = self.broadcast.feed_menu
+			if source.category == "sound":
+				# https://github.com/dascritch/machincast/issues/962
+				list_.item_menu = partial(self._offer_undoing, list_)
 			if source.category == "event":
 				# https://github.com/dascritch/machincast/issues/670
 				list_.item_menu = self._next_broadcast_menu
@@ -1271,15 +1275,19 @@ class MainWindow(QMainWindow):
 		card.deleteLater()
 
 	def _act(self, list_: List, key: str, items: list[int]) -> None:
-		"""Une action sur la sélection d'une liste (https://github.com/dascritch/machincast/issues/114) ; la liste se
-		relit et la barre d'état annonce ce qui a changé. Une action abandonnée ne change rien."""
+		"""Une action sur la sélection d'une liste (https://github.com/dascritch/machincast/issues/114)."""
 		action = groups.action(list_.source.category, key)
 		make = {"activer": self._enable}.get(key, self._make)
+		self._announce(list_, action.title, partial(make, action, items))
+
+	def _announce(self, list_: List, title: str, make: Callable[[], str | None]) -> None:
+		"""Fait l'action de ce titre : la liste se relit et la barre d'état annonce ce qui a changé. Une action
+		abandonnée, qui rend None, ne change rien."""
 		try:
-			announces = make(action, items)
+			announces = make()
 		except psycopg.Error as error:
-			log.error(_("{title}: impossible: {error}").format(title=action.title, error=error))
-			self.ui.state_bar.showMessage(_("{title}: impossible: {error}").format(title=action.title, error=error))
+			log.error(_("{title}: impossible: {error}").format(title=title, error=error))
+			self.ui.state_bar.showMessage(_("{title}: impossible: {error}").format(title=title, error=error))
 			return
 		if announces is None:
 			return
@@ -1324,6 +1332,27 @@ class MainWindow(QMainWindow):
 			group_queries.change_state(self.connection, "scheduled", sorted(waiting))
 			group_queries.start_now(self.connection, enabled, now)
 			return action.run(self.connection, enabled, [])
+
+	def _offer_undoing(self, list_: List, menu: QMenu, sound: int, name: str) -> None:
+		"""Au clic droit sur un sonore qu'« Activer maintenant » a activé, « Annuler l'activation »
+		(https://github.com/dascritch/machincast/issues/962)."""
+		with self.connection.transaction():
+			enabling = group_queries.enabling(self.connection, sound)
+		if enabling is None:
+			return
+		undo = partial(self._undo_enabling, sound, name, *enabling)
+		menu.addAction(dialogs.UNDO_ENABLING).triggered.connect(
+			lambda: self._announce(list_, dialogs.UNDO_ENABLING, undo)
+		)
+
+	def _undo_enabling(self, sound: int, name: str, instant: datetime, together: list[int]) -> str | None:
+		"""Le sonore, ou tous ceux activés avec lui, retrouvent l'état et la date de début qu'ils avaient."""
+		undone = dialogs.undone(self, sound, name, instant, together)
+		if undone == []:
+			return None
+		with self.connection.transaction():
+			changed = group_queries.undo_enabling(self.connection, undone)
+		return counted("{count} enabling undone.", "{count} enablings undone.", len(changed))
 
 	def _add_files(self, list_: List, paths: list[Path]) -> None:
 		"""Les fichiers entrent en base à l'état aperçu, puis l'indexeur les vérifie, en tâche de fond."""

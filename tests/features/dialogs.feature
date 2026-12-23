@@ -131,6 +131,22 @@ Fonctionnalité: Fenêtres de dialogue des fiches
 			| tape Échap                            | Annuler l'activation   |
 			| tape Entrée                           | Laisser en attente     |
 
+	Plan du scénario: Annuler l'activation d'un sonore activé avec d'autres : toute l'activation, ou la sienne
+		# https://github.com/dascritch/machincast/issues/962
+		Quand la question sur l'annulation de l'activation de « Jingle », avec 12 sonores en tout, le « 21/10/2026 à 09:00 », s'ouvre, et que j'y <geste>
+		Alors la question a dit « « Jingle » a été activé avec d'autres, 12 sonores en tout, le 21/10/2026 à 09:00. »
+		Et la question a précisé « Annuler toute l'activation, ou seulement celle de ce sonore ? Un sonore retrouve l'état et la date de début qu'il avait avant. »
+		Et la question a proposé « Annuler toute l'activation », « Seulement ce sonore », « Garder l'activation »
+		Et la réponse est « <reponse> »
+
+		Exemples:
+			| geste                                     | reponse                    |
+			| clique sur « Annuler toute l'activation » | Annuler toute l'activation |
+			| clique sur « Seulement ce sonore »        | Seulement ce sonore        |
+			| clique sur « Garder l'activation »        | Garder l'activation        |
+			| tape Échap                                | Garder l'activation        |
+			| tape Entrée                               | Annuler toute l'activation |
+
 	Scénario: Le bouton qui confirme une action peut porter son emoji, que son titre n'a pas
 		# https://github.com/dascritch/machincast/issues/294
 		Quand la confirmation de l'action « Ajouter à des banques », au bouton « ➕ Ajouter à des banques », s'ouvre, et que j'y clique sur « ➕ Ajouter à des banques »

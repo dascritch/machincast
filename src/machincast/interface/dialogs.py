@@ -33,7 +33,7 @@ from PySide6.QtWidgets import (
 )
 
 from machincast.configuration import ICON_EXTENSIONS, AudioOutput
-from machincast.i18n import _, short_date
+from machincast.i18n import _, date_and_hour, short_date
 from machincast.interface import intents
 from machincast.interface.choice import Choice
 from machincast.interface.intents import label
@@ -63,6 +63,9 @@ class Removal(StrEnum):
 
 CHOOSE_LOCATION = _("Choose the location…")
 """Le bouton de la confirmation de la maintenance qui ouvre le sélecteur de répertoires."""
+UNDO_ENABLING = _("Undo the enabling")
+"""L'entrée du clic droit et le titre de sa question, pour un sonore qu'« Activer maintenant » a activé
+(https://github.com/dascritch/machincast/issues/962)."""
 
 
 class Enabling(StrEnum):
@@ -72,6 +75,14 @@ class Enabling(StrEnum):
 	NOW = _("Enable right now")
 	WAIT = _("Leave waiting")
 	CANCEL = _("Cancel the enabling")
+
+
+class Undoing(StrEnum):
+	"""Ce qui s'annule d'une activation de plusieurs sonores (https://github.com/dascritch/machincast/issues/962)."""
+
+	ALL = _("Undo the whole enabling")
+	ONE = _("Only this sound")
+	CANCEL = _("Keep the enabling")
 
 
 def confirm_closing(parent: QWidget, title: str, before: str = _("close the card")) -> Closing:
@@ -307,6 +318,44 @@ def left_waiting(
 	if confirm():
 		return set()
 	return None
+
+
+def ask_undoing(parent: QWidget, name: str, date: str, quantity: int) -> Undoing:
+	"""Un sonore a été activé avec d'autres (https://github.com/dascritch/machincast/issues/962) : annuler toute
+	l'activation, ou seulement la sienne ? Entrée l'annule toute, Échap la garde."""
+	question = QMessageBox(parent)
+	question.setIcon(QMessageBox.Icon.Question)
+	question.setWindowTitle(UNDO_ENABLING)
+	question.setText(
+		_("“{name}” was enabled with others, {count} sounds in all, on {date}.").format(
+			name=name, count=quantity, date=date
+		)
+	)
+	question.setInformativeText(
+		_(
+			"Undo the whole enabling, or only that of this sound? A sound gets back the state and start date it had before."
+		)
+	)
+	whole = question.addButton(Undoing.ALL.value, QMessageBox.ButtonRole.AcceptRole)
+	one = question.addButton(Undoing.ONE.value, QMessageBox.ButtonRole.AcceptRole)
+	question.addButton(Undoing.CANCEL.value, QMessageBox.ButtonRole.RejectRole)
+	question.setDefaultButton(whole)
+	question.exec()
+	answers: dict[QAbstractButton, Undoing] = {whole: Undoing.ALL, one: Undoing.ONE}
+	return answers.get(question.clickedButton(), Undoing.CANCEL)
+
+
+def undone(parent: QWidget, sound: int, name: str, instant: datetime, together: list[int]) -> list[int]:
+	"""Les sonores dont l'activation s'annule (https://github.com/dascritch/machincast/issues/962) : celui-ci, ou tous
+	ceux activés au même instant ; aucun si elle est gardée."""
+	date = date_and_hour(instant.astimezone())
+	if len(together) > 1:
+		answers = {Undoing.ALL: together, Undoing.ONE: [sound]}
+		return answers.get(ask_undoing(parent, name, date, len(together)), [])
+	text = _("Undo the enabling of “{name}”, on {date}? It gets back the state and start date it had before.")
+	if confirm_action(parent, UNDO_ENABLING, text.format(name=name, date=date), None, Undoing.CANCEL.value):
+		return [sound]
+	return []
 
 
 def warn_not_started(parent: QWidget, text: str, journal: list[str]) -> None:

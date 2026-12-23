@@ -6,6 +6,7 @@ dialogue y sont remplacées par les réponses du scénario.
 """
 
 import re
+from datetime import timedelta
 
 import psycopg
 from PySide6.QtCore import QItemSelection, QItemSelectionModel, QModelIndex, Qt
@@ -13,7 +14,7 @@ from PySide6.QtWidgets import QTreeWidgetItem
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast.interface.bank_card import STATE_COLUMN, BankCard
-from machincast.interface.dialogs import Enabling
+from machincast.interface.dialogs import Enabling, Undoing
 from machincast.interface.lists import List
 from tests.interface_steps import NAME, START_QUESTION, Context, date_or_none, identifier, list_, tab_title, window
 
@@ -97,6 +98,11 @@ def start_answer(interface: Context, answer: str) -> None:
 	interface.enabling = Enabling(answer)
 
 
+@given(parsers.parse("je réponds « {answer} » à la question sur l'annulation"))
+def undoing_answer(interface: Context, answer: str) -> None:
+	interface.undoing = Undoing(answer)
+
+
 @given("les confirmations d'action refusées")
 def refused_confirmations(interface: Context) -> None:
 	interface.action = False
@@ -141,7 +147,21 @@ def act_on_line(interface: Context, text: str, name: str) -> None:
 	trigger(opened, index_of(opened, name), text)
 
 
+@when(parsers.parse("l'horloge de l'interface avance de {minutes:d} minutes"))
+def advance(interface: Context, minutes: int) -> None:
+	assert interface.clock is not None
+	interface.clock.advance(timedelta(minutes=minutes))
+
+
 # ─── Alors ─────────────────────────────────────────────────
+
+
+@then(
+	parsers.re(r"le clic droit sur la ligne « (?P<name>[^»]+) » (?P<offer>propose|ne propose pas) « (?P<text>[^»]+) »")
+)
+def line_offer(interface: Context, name: str, offer: str, text: str) -> None:
+	opened = list_(interface)
+	assert (text in menu(opened, index_of(opened, name))) is (offer == "propose")
 
 
 @then(parsers.re(r"le clic droit sur la sélection propose (?P<texts>«.+)"))
@@ -162,6 +182,18 @@ def question_button(interface: Context, button: str) -> None:
 	assert interface.action_buttons[-1] == button, interface.action_buttons
 
 
+@then(parsers.parse("le bouton qui la refuse était « {button} »"))
+def refusal_button(interface: Context, button: str) -> None:
+	assert interface.refusal_buttons[-1] == button, interface.refusal_buttons
+
+
+@then(
+	parsers.parse("la question sur l'annulation a nommé « {name} », {quantity:d} sonores et le « {date} »"),
+)
+def undoing_question(interface: Context, name: str, quantity: int, date: str) -> None:
+	assert interface.questions[-1] == f"annulation : {name}, {quantity}, {date}", interface.questions
+
+
 @then(parsers.re(r"les sonores (?P<titles>«.+) sont à l'état « (?P<state>[^»]+) » en base"))
 @then(parsers.re(r"le sonore (?P<titles>« [^»]+ ») est à l'état « (?P<state>[^»]+) » en base"))
 def states_in_database(empty_database: Connection, titles: str, state: str) -> None:
@@ -176,6 +208,19 @@ def starts_in_database(empty_database: Connection, titles: str, start: str) -> N
 		assert (
 			empty_database.execute("SELECT broadcast_start FROM sounds WHERE id = %s", (sound,)).fetchone() == expected
 		)
+
+
+@then(parsers.re(r"les sonores (?P<titles>«.+) n'ont pas de date de début en base"))
+def no_start_in_database(empty_database: Connection, titles: str) -> None:
+	for sound in sounds_by_title(empty_database, titles):
+		assert empty_database.execute("SELECT broadcast_start FROM sounds WHERE id = %s", (sound,)).fetchone() == (
+			None,
+		)
+
+
+@then(parsers.parse("le sonore « {title} » ne garde rien de cette activation en base"))
+def nothing_kept(empty_database: Connection, title: str) -> None:
+	assert empty_database.execute("SELECT properties FROM sounds WHERE title = %s", (title,)).fetchone() == ({},)
 
 
 @then("la question sur les dates de début a été la seule posée")

@@ -60,7 +60,7 @@ from machincast.configuration import (
 from machincast.database import Role, open_connection
 from machincast.interface import dialogs, indexer, version
 from machincast.interface.card import DELETE, REPORTED, Card
-from machincast.interface.dialogs import Closing, Enabling, Removal
+from machincast.interface.dialogs import Closing, Enabling, Removal, Undoing
 from machincast.interface.lists import ANOMALY_COLUMN, IDENTIFIER, List
 from machincast.interface.preferences import Settings
 from machincast.interface.window import MainWindow
@@ -133,6 +133,10 @@ class Context:
 	enabling: Enabling = Enabling.NOW
 	"""Réponse à la question sur les dates de début des sonores à activer
 	(https://github.com/dascritch/machincast/issues/962)."""
+	undoing: Undoing = Undoing.ALL
+	"""Réponse à la question sur l'annulation d'une activation de plusieurs sonores."""
+	refusal_buttons: list[str | None] = field(default_factory=list)
+	"""Le bouton qui refuse chaque action, s'il n'est pas « Annuler : titre »."""
 	feed_plugin: bool = True
 	"""Le plugin virtuel « feed » est activé (https://github.com/dascritch/machincast/issues/374) : la plupart des
 	scénarios du cœur ouvrent l'onglet Feeds ; ceux du plugin, dans plugins/feed/tests, le désactivent."""
@@ -331,16 +335,22 @@ def _replace_confirmations(interface: Context) -> None:
 		interface.questions.append(f"création : {text}")
 		return interface.creation
 
-	def action(_parent: QWidget, title: str, text: str, button: str | None = None) -> bool:
+	def action(_parent: QWidget, title: str, text: str, button: str | None = None, cancel: str | None = None) -> bool:
 		interface.questions.append(f"action : {title}\n{text}")
 		interface.action_buttons.append(button)
+		interface.refusal_buttons.append(cancel)
 		return interface.action
 
 	def enabling(_parent: QWidget) -> Enabling:
 		interface.questions.append(START_QUESTION)
 		return interface.enabling
 
+	def undoing(_parent: QWidget, name: str, date: str, quantity: int) -> Undoing:
+		interface.questions.append(f"annulation : {name}, {quantity}, {date}")
+		return interface.undoing
+
 	monkeypatch.setattr(dialogs, "ask_enabling", enabling)
+	monkeypatch.setattr(dialogs, "ask_undoing", undoing)
 	monkeypatch.setattr(dialogs, "confirm_closing", closing)
 	monkeypatch.setattr(dialogs, "confirm_removal", removal)
 	monkeypatch.setattr(dialogs, "confirm_deletion", deletion)

@@ -119,6 +119,17 @@ def enabling(dialog: Dialog, qtbot: QtBot, gesture: str) -> None:
 	dialog.response = dialogs.ask_enabling(dialog.parent)
 
 
+@when(
+	parsers.parse(
+		"la question sur l'annulation de l'activation de « {name} », avec {quantity:d} sonores en tout, le « {date} »,"
+		" s'ouvre, et que j'y {gesture}"
+	)
+)
+def undoing(dialog: Dialog, qtbot: QtBot, name: str, quantity: int, date: str, gesture: str) -> None:
+	answer(dialog, qtbot, gesture)
+	dialog.response = dialogs.ask_undoing(dialog.parent, name, date, quantity)
+
+
 @when(parsers.parse("la question de suppression « {title} » s'ouvre, et que j'y {gesture}"))
 def deletion(dialog: Dialog, qtbot: QtBot, title: str, gesture: str) -> None:
 	answer(dialog, qtbot, gesture)

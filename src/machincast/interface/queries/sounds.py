@@ -105,6 +105,10 @@ def update_fields(
 		if value is not None:
 			key_dict[key] = value
 	assignments.append(sql.SQL("edited_fields = %s"))
+	if not {"state", "broadcast_start", "broadcast_end"}.isdisjoint(columns):
+		# Ce que le sonore était avant « Activer maintenant » ne vaut plus
+		# (https://github.com/dascritch/machincast/issues/962).
+		assignments.append(sql.SQL("properties = properties - 'before_enabling'"))
 	query = sql.SQL("UPDATE sounds SET {} WHERE id = %s").format(sql.SQL(", ").join(assignments))
 	connection.execute(query, [*values, list(musical), Jsonb(key_dict), edited, sound])
 

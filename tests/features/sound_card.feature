@@ -233,6 +233,30 @@ Fonctionnalité: Fiche d'un sonore
 			| champ | valeur   |
 			| state | disabled |
 
+	Plan du scénario: Changer l'état ou la période de diffusion d'un sonore oublie ce qu'il était avant « Activer maintenant »
+		https://github.com/dascritch/machincast/issues/962 : annuler l'activation rendrait une date que la fiche vient de changer.
+
+		Étant donné le sonore « Café à minuit » a en base :
+			| champ      | valeur                                                         |
+			| properties | {"before_enabling": {"state": "disabled"}, "applied_gain": -2} |
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Café à minuit »
+		Et je saisis dans la fiche du sonore :
+			| champ   | valeur   |
+			| <champ> | <valeur> |
+		Et j'enregistre la fiche
+		Alors le sonore « Café à minuit » a en base :
+			| champ                          | valeur   |
+			| properties ? 'before_enabling' | <retenu> |
+			| properties -> 'applied_gain'   | -2       |
+
+		Exemples:
+			| champ                 | valeur           | retenu |
+			| Artiste               | Les Crêpes       | True   |
+			| État                  | désactivé        | False  |
+			| Diffusion à partir du | 02/10/2026 08:00 | False  |
+			| Diffusion jusqu'au    | 31/12/2026 23:30 | False  |
+
 	Scénario: Un crossfade se paramètre en le cochant, et 0 seconde en est un
 		https://github.com/dascritch/machincast/issues/145 : décoché, le crossfade n'est pas paramétré ; il vient alors de la banque ou de la
 		configuration (spec § 4).

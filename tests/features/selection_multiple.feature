@@ -146,6 +146,93 @@ Fonctionnalité: Sélection multiple dans les listes des sonores et des banques
 			| Activer maintenant |
 			| Désactiver         |
 
+	# ─── Annuler une activation (https://github.com/dascritch/machincast/issues/962) ───
+
+	Plan du scénario: Un sonore activé avec d'autres : annuler toute l'activation, ou seulement la sienne
+		« Café à minuit », déjà actif, ne fait pas partie de l'activation.
+
+		Étant donné le sonore « Jingle » est programmé au « 2026-11-02 08:00 »
+		Et je réponds « <reponse> » à la question sur l'annulation
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je sélectionne les lignes « Café à minuit », « Gaufre royale », « Jingle » de la liste
+		Et je choisis « Activer maintenant » au clic droit sur la sélection
+		Et je choisis « Annuler l'activation » au clic droit sur la ligne « Jingle »
+		Alors la question sur l'annulation a nommé « Jingle », 2 sonores et le « 21/10/2026 à 09:00 »
+		Et le sonore « Gaufre royale » est à l'état « <royale> » en base
+		Et le sonore « Jingle » est à l'état « <jingle> » en base
+		Et la diffusion des sonores « Jingle » commence au « <debut> » en base
+		Et le sonore « Café à minuit » est à l'état « active » en base
+		Et la barre d'état annonce « <annonce> »
+
+		Exemples:
+			| reponse                    | royale   | jingle    | debut            | annonce                 |
+			| Annuler toute l'activation | disabled | scheduled | 2026-11-02 08:00 | 2 activations annulées. |
+			| Seulement ce sonore        | active   | scheduled | 2026-11-02 08:00 | 1 activation annulée.   |
+			| Garder l'activation        | active   | active    | 2026-10-21 09:00 | 2 sonores activés.      |
+
+	Scénario: Un sonore activé seul retrouve son état et sa date de début, après confirmation
+		Étant donné le sonore « Jingle » est programmé au « 2026-11-02 08:00 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je choisis « Activer maintenant » au clic droit sur la ligne « Jingle »
+		Et je choisis « Annuler l'activation » au clic droit sur la ligne « Jingle »
+		Alors la dernière question, intitulée « Annuler l'activation », a dit « Annuler l'activation de « Jingle », du 21/10/2026 à 09:00 ? Il retrouve l'état et la date de début qu'il avait avant. »
+		Et le bouton qui la refuse était « Garder l'activation »
+		Et le sonore « Jingle » est à l'état « scheduled » en base
+		Et la diffusion des sonores « Jingle » commence au « 2026-11-02 08:00 » en base
+		Et la barre d'état annonce « 1 activation annulée. »
+		Et le clic droit sur la ligne « Jingle » ne propose pas « Annuler l'activation »
+		Et le sonore « Jingle » ne garde rien de cette activation en base
+
+	Scénario: Une annulation refusée garde l'activation
+		Étant donné le sonore « Jingle » est programmé au « 2026-11-02 08:00 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je choisis « Activer maintenant » au clic droit sur la ligne « Jingle »
+		Étant donné les confirmations d'action refusées
+		Quand je choisis « Annuler l'activation » au clic droit sur la ligne « Jingle »
+		Alors le sonore « Jingle » est à l'état « active » en base
+		Et le clic droit sur la ligne « Jingle » propose « Annuler l'activation »
+
+	Scénario: Deux activations ne s'annulent pas l'une avec l'autre
+		Étant donné le sonore « Jingle » est programmé au « 2026-11-02 08:00 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je choisis « Activer maintenant » au clic droit sur la ligne « Gaufre royale »
+		Et l'horloge de l'interface avance de 5 minutes
+		Et je choisis « Activer maintenant » au clic droit sur la ligne « Jingle »
+		Et je choisis « Annuler l'activation » au clic droit sur la ligne « Gaufre royale »
+		Alors la dernière question, intitulée « Annuler l'activation », a dit « Annuler l'activation de « Gaufre royale », du 21/10/2026 à 09:00 ? Il retrouve l'état et la date de début qu'il avait avant. »
+		Et le sonore « Gaufre royale » est à l'état « disabled » en base
+		Et les sonores « Gaufre royale » n'ont pas de date de début en base
+		Et le sonore « Jingle » est à l'état « active » en base
+
+	Scénario: Une activation ne s'annule que pour les sonores activés ainsi, et toujours actifs
+		Étant donné le sonore « Jingle » est programmé au « 2026-11-02 08:00 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Alors le clic droit sur la ligne « Café à minuit » ne propose pas « Annuler l'activation »
+		Quand je sélectionne les lignes « Gaufre royale », « Jingle » de la liste
+		Et je choisis « Activer maintenant » au clic droit sur la sélection
+		Alors le clic droit sur la ligne « Gaufre royale » propose « Annuler l'activation »
+		Quand je choisis « Désactiver » au clic droit sur la ligne « Gaufre royale »
+		Alors le clic droit sur la ligne « Gaufre royale » ne propose pas « Annuler l'activation »
+		Quand je choisis « Annuler l'activation » au clic droit sur la ligne « Jingle »
+		Alors la dernière question, intitulée « Annuler l'activation », a dit « Annuler l'activation de « Jingle », du 21/10/2026 à 09:00 ? Il retrouve l'état et la date de début qu'il avait avant. »
+
+	Scénario: Une activation enregistrée dans la fiche d'une banque s'annule depuis la liste des sonores
+		Étant donné le sonore « Gaufre royale » n'est diffusable qu'à partir du « 2026-11-02 08:00 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Titres »
+		Et je choisis « Activer maintenant » au clic droit sur le sonore « Les Gaufres – Gaufre royale » de la fiche
+		Et j'enregistre la fiche
+		Alors le sonore « Gaufre royale » est à l'état « active » en base
+		Quand j'ouvre l'onglet « Sonores »
+		Et je choisis « Annuler l'activation » au clic droit sur la ligne « Gaufre royale »
+		Alors le sonore « Gaufre royale » est à l'état « disabled » en base
+		Et la diffusion des sonores « Gaufre royale » commence au « 2026-11-02 08:00 » en base
+
 	Scénario: Le clic droit hors de la sélection agit sur la seule ligne cliquée
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre l'onglet « Sonores »

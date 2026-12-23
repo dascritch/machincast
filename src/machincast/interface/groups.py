@@ -7,7 +7,8 @@ sélection ; la fenêtre (machincast.interface.window) fait choisir des banques 
 
 - Activer maintenant, désactiver : l'état des sonores choisis ; un sonore en aperçu reste en aperçu, jusqu'à sa
   vérification. La diffusion d'un sonore activé qui devait commencer plus tard commence aussitôt, sauf s'il est laissé
-  en attente de sa date (dialogs.left_waiting, https://github.com/dascritch/machincast/issues/962).
+  en attente de sa date (dialogs.left_waiting, https://github.com/dascritch/machincast/issues/962). Ce qu'il était est
+  gardé, et la fenêtre propose d'annuler l'activation au clic droit (MainWindow._offer_undoing).
 - Ajouter à des banques : chaque sonore à la fin de chaque banque choisie, sauf s'il y est déjà.
 - Retirer de banques : parmi les banques où figure l'un des sonores ; les positions restantes se resserrent. Un
   sonore dont le fichier est dans un répertoire de la banque y reviendra à la prochaine indexation.

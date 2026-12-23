@@ -3942,6 +3942,10 @@ msgid "Choose the location…"
 msgstr "Choisir l'emplacement…"
 
 #: machincast/interface/dialogs.py
+msgid "Undo the enabling"
+msgstr "Annuler l'activation"
+
+#: machincast/interface/dialogs.py
 #: machincast/interface/ui/bank_card.ui
 #: machincast/interface/ui/event_card.ui
 #: machincast/interface/ui/feed_card.ui
@@ -3980,8 +3984,29 @@ msgid "Cancel the enabling"
 msgstr "Annuler l'activation"
 
 #: machincast/interface/dialogs.py
+msgid "Undo the whole enabling"
+msgstr "Annuler toute l'activation"
+
+#: machincast/interface/dialogs.py
+msgid "Only this sound"
+msgstr "Seulement ce sonore"
+
+#: machincast/interface/dialogs.py
+msgid "Keep the enabling"
+msgstr "Garder l'activation"
+
+#: machincast/interface/dialogs.py
 msgid "close the card"
 msgstr "fermer la fiche"
+
+#: machincast/interface/dialogs.py
+#, python-brace-format
+msgid ""
+"Undo the enabling of “{name}”, on {date}? It gets back the state and start "
+"date it had before."
+msgstr ""
+"Annuler l'activation de « {name} », du {date} ? Il retrouve l'état et la "
+"date de début qu'il avait avant."
 
 #: machincast/interface/dialogs.py
 msgid "Export the simulation"
@@ -4051,6 +4076,14 @@ msgid ""
 msgstr ""
 "Les activer dès maintenant, ou les laisser en attente de la date de leur "
 "début de diffusion ?"
+
+#: machincast/interface/dialogs.py
+msgid ""
+"Undo the whole enabling, or only that of this sound? A sound gets back the "
+"state and start date it had before."
+msgstr ""
+"Annuler toute l'activation, ou seulement celle de ce sonore ? Un sonore "
+"retrouve l'état et la date de début qu'il avait avant."
 
 #: machincast/interface/dialogs.py
 msgid "Intranet server"
@@ -4150,6 +4183,12 @@ msgstr "{text} Rafraîchir la fiche ?"
 #, python-brace-format
 msgid "Cancel: {action}"
 msgstr "Annuler : {action}"
+
+#: machincast/interface/dialogs.py
+#, python-brace-format
+msgid "“{name}” was enabled with others, {count} sounds in all, on {date}."
+msgstr ""
+"« {name} » a été activé avec d'autres, {count} sonores en tout, le {date}."
 
 #: machincast/interface/dialogs.py
 #, python-brace-format
@@ -7787,6 +7826,13 @@ msgstr "Arrêter l'écoute de l'antenne sur la sortie de pré-écoute"
 #: machincast/interface/window.py
 msgid "Tabs refreshed."
 msgstr "Onglets rafraîchis."
+
+#: machincast/interface/window.py
+#, python-brace-format
+msgid "{count} enabling undone."
+msgid_plural "{count} enablings undone."
+msgstr[0] "{count} activation annulée."
+msgstr[1] "{count} activations annulées."
 
 #: machincast/interface/window.py
 msgid ""
