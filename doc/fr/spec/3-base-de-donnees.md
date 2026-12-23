@@ -308,6 +308,11 @@ Les migrations `0002` à `0007` l'ont rejointe, MachinCast étant encore en alph
 	La fiche d'un événement de l'API garde `end_fallback_event_id` et `stream_fallback_event_id`, et ajoute `properties`.
 - `music_metadata` : objet JSON (`jsonb`), jamais un tableau ni une valeur nulle.
 - Un événement ne peut pas avoir de fin sans début.
+- Index nés d'une mesure, sur une base de 100 000 sonores et d'un an d'airplay ([#780](https://github.com/dascritch/machincast/issues/780), migration `0020.indexes`) :
+	les passages par élément d'événement et par élément de séquence, que cherche le retrait d'un élément d'une liste ;
+	les lignes du log par sonore, que cherche la purge ;
+	les sonores par feed ;
+	et les sonores qui ont une date de début, de fin, ou un maximum de lectures, que Machin player active ou fait expirer.
 - Positions dans `bank_sounds`, `event_items` et `sequence_items` : uniques par banque, par événement ou par séquence, vérifiées en fin de transaction pour permettre de réordonner.
 - Suppressions : un lien de banque, un élément d'événement ou un élément de séquence disparaît avec la banque, le sonore, la séquence ou l'événement qu'il référence, et quand l'interface le marque supprimé ([§ 8.9](8-interface-graphique/8.9-suppression.md)) ; `airplay` et `log` gardent leurs lignes, avec la référence passée à vide.
 	Un feed utilisé par un sonore ne peut pas être supprimé.

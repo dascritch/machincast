@@ -477,6 +477,18 @@ def views_as_invoker(context: Context) -> None:
 	assert [name for name, as_invoker in views if not as_invoker] == []
 
 
+@then(parsers.parse("chercher « {condition} » dans \"{table}\" passe par l'index « {index} »"))
+def search_by_index(context: Context, condition: str, table: str, index: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/780 : la table de test est presque vide, et PostgreSQL la lirait
+	entière ; il s'en abstient ici quand un index convient."""
+	with context.connection.transaction(force_rollback=True):
+		context.connection.execute("SET LOCAL enable_seqscan = off")
+		plan = context.connection.execute(
+			sql.SQL("EXPLAIN SELECT 1 FROM {} WHERE " + condition).format(sql.Identifier(table))
+		).fetchall()
+	assert any(f"using {index} on {table}" in str(line) or f"on {index} " in str(line) for (line,) in plan), plan
+
+
 @then(parsers.parse("la vue « {view} » contient :"))
 def view_lines(context: Context, view: str, datatable: list[list[str]]) -> None:
 	"""Les colonnes que nomme la première ligne, en texte, vide pour NULL ; dans n'importe quel ordre."""
