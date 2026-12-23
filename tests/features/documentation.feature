@@ -5,7 +5,7 @@ Fonctionnalité: Documentation d'installation et definition of done
 	afin d'installer et de mettre à jour un poste sans connaître le code.
 
 	INSTALL.md n'est pas exécuté par ces scénarios : ils vérifient que ce qu'il cite existe et reste cohérent
-	avec install.sh et AGENTS.md (https://github.com/dascritch/machincast/issues/71).
+	avec install.sh (https://github.com/dascritch/machincast/issues/71).
 
 	# ─── Documentation par langue (https://github.com/dascritch/machincast/issues/355) ───
 
@@ -35,15 +35,12 @@ Fonctionnalité: Documentation d'installation et definition of done
 			| README.md    | INSTALL.md    |
 			| README.fr.md | INSTALL.fr.md |
 
-	Scénario: AGENTS.md et install.sh demandent les mêmes paquets apt
-		Alors la première commande apt de AGENTS.md installe les paquets d'install.sh
-
 	Plan du scénario: <install> est fidèle à install.sh et aux commandes de MachinCast
 		INSTALL.md, en anglais, et INSTALL.fr.md, sa source française, citent les mêmes commandes.
 
 		Alors la première commande apt de <install> installe les paquets d'install.sh
 		Et chaque paquet apt d'install.sh figure dans un tableau de <install>
-		Et <install>, install.sh et AGENTS.md accordent les trois rôles par le même GRANT
+		Et <install> et install.sh accordent les quatre rôles par le même GRANT
 		Et aucune commande createuser de <install> ne donne de droit particulier
 		Et chaque option d'install.sh citée dans <install> figure dans son aide
 		Et chaque commande Machin citée dans <install> appelle un binaire et des options qui existent
@@ -55,6 +52,25 @@ Fonctionnalité: Documentation d'installation et definition of done
 			| install       |
 			| INSTALL.md    |
 			| INSTALL.fr.md |
+
+	# ─── Agents de code ────────────────────────────────────────
+
+	Scénario: AGENTS.md, qu'un agent charge à chaque session, reste court et mène à chaque règle
+		https://github.com/dascritch/machincast/issues/988 : le texte d'une règle est dans doc/fr/regles, que l'agent ouvre pour
+		le code concerné ; AGENTS.md n'en garde qu'une ligne et un lien. Ce dont l'oubli abîmerait un poste ou une radio y est
+		toujours dit.
+		Alors AGENTS.md ne dépasse pas 6 Ko
+		Et AGENTS.md mène à chaque page de doc/fr/regles
+		Et un impératif de AGENTS.md, avec un lien vers sa règle, dit ce qui ne se touche pas :
+			| base de production                 |
+			| fichier sonore                     |
+			| fichiers-machincast.txt            |
+			| droits d'un répertoire personnel   |
+
+	Scénario: La base de test se prépare à la main sans droit particulier sur le serveur
+		https://github.com/dascritch/machincast/issues/988 : ces commandes étaient dans AGENTS.md.
+		Alors doc/fr/developpement/poste.md et install.sh accordent les quatre rôles par le même GRANT
+		Et aucune commande createuser de doc/fr/developpement/poste.md ne donne de droit particulier
 
 	# ─── Guide de l'antenne ────────────────────────────────────
 

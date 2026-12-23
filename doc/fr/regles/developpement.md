@@ -30,6 +30,8 @@ Trois branches protégées, sans commit direct ([#480](https://github.com/dascri
 
 - **Un ticket** part de `preprod`, sur une branche `dev/<numéro>-<sujet>`, et y revient par une PR.
 	Sa PR ne lance que les scénarios du ticket, jamais la suite complète ([Quels tests lancer](tests.md#quels-tests-lancer)).
+- **Une branche se pousse toujours sur le dépôt amont**, `https://github.com/dascritch/machincast.git`, jamais sur un fork personnel, et sa PR s'ouvre depuis ce dépôt vers sa branche de base.
+	Depuis un fork, la PR vient d'un autre dépôt : les jobs de la CI (métriques, qualité) n'y publient pas leurs commentaires, et les vérifications avant le merge sont dégradées.
 - **Une release candidate** passe de `preprod` à `qualif` par une PR, qui s'accompagne de la suite complète, de la documentation à jour, de sa traduction anglaise et de ses captures d'écran refaites ([Publier une version](../developpement/release.md)).
 - **La qualification** dure une semaine : la release candidate tourne à l'antenne depuis `qualif`.
 	Un défaut trouvé pendant cette semaine se corrige par un ticket dont la branche part de `qualif` et y revient : la release candidate n'embarque aucune nouvelle fonctionnalité de `preprod`.
@@ -47,8 +49,8 @@ Un ticket n'est terminé que si :
 - ses scénarios BDD ont été écrits d'abord, vus en échec, puis réussis ;
 - `bin/Machin dev-test --scenarios` passe, avec les fonctionnalités du ticket et celles qui utilisent ses modules, plus `wrapper` si le wrapper, `install.sh` ou la configuration change ; la PR dit lesquelles ont tourné ([Quels tests lancer](tests.md#quels-tests-lancer), [#408](https://github.com/dascritch/machincast/issues/408)).
 	La suite complète revient au ticket « Tests, revue de code et performances », tous les 10 tickets fermés, et à la PR de chaque release candidate, de `preprod` vers `qualif` ([Branches](#branches)) ;
-- ses fonctions et ses actions externes sont documentées pour les humains ([#71](https://github.com/dascritch/machincast/issues/71)) : tout ce qu'un utilisateur ou un administrateur voit ou déclenche, c'est-à-dire les commandes, options et codes de retour, les clés de configuration, les fichiers produits, les messages affichés et les effets sur le système (base, journal, sortie audio, fichiers sonores) ; toute page ajoutée figure dans le sommaire `README.md` de son guide ([#74](https://github.com/dascritch/machincast/issues/74)) ;
-- la spécification et les règles de développement sont à jour.
+- ses fonctions et ses actions externes sont documentées pour les humains ([#71](https://github.com/dascritch/machincast/issues/71)) : tout ce qu'un utilisateur ou un administrateur voit ou déclenche, c'est-à-dire les commandes, options et codes de retour, les clés de configuration, les fichiers produits, les messages affichés et les effets sur le système (base, journal, sortie audio, fichiers sonores) ; toute page ajoutée ou modifiée figure dans le sommaire `README.md` de son guide ([#74](https://github.com/dascritch/machincast/issues/74)) ;
+- la spécification et les règles de développement sont à jour ; une règle nouvelle s'écrit dans la page de son sujet, et [`AGENTS.md`](../../../AGENTS.md), qu'un agent de code charge à chaque session, n'en garde qu'une ligne et un lien, si l'oublier coûte cher ([#988](https://github.com/dascritch/machincast/issues/988)).
 
 La documentation pour les humains va dans le guide de son public ([#128](https://github.com/dascritch/machincast/issues/128)), mise à jour dans le commit du ticket, distincte de la spécification et de ces règles :
 
@@ -233,7 +235,7 @@ Supprimer un sonore, c'est supprimer sa ligne en base, jamais son fichier ; supp
 Chaque ligne qui les déplace porte le commentaire `sonore déplacé avec accord :` (`protection.CONSENT_MARK`).
 Rien d'autre ne déplace jamais un sonore.
 
-**Droits** ([#381](https://github.com/dascritch/machincast/issues/381)) : MachinCast ne change jamais les droits d'un répertoire personnel, ni d'une arborescence du système (`machincast.access.sensitive_tree`) ; `install.sh` ne lance jamais `setfacl`, `chmod` ni `chown`.
+**Droits** ([#381](https://github.com/dascritch/machincast/issues/381)) : MachinCast ne change jamais les droits d'un répertoire personnel (`~`), ni d'une arborescence du système (`/etc`, `/usr`, `/media`, `/mnt`…, `machincast.access.sensitive_tree`) ; `install.sh` ne lance jamais `setfacl`, `chmod` ni `chown`.
 
 **Désinstallation** ([#430](https://github.com/dascritch/machincast/issues/430)) : `install.sh` ne retire un répertoire que par `retirer_repertoires`, qui garde le répertoire d'accueil des sonores, `/home/machincast`, même vide, et tout répertoire qui contient un fichier sonore (`EXTENSIONS_SONORES`, celles de `protection.SOUND_EXTENSIONS`, quelle que soit la casse) ; il dit ceux qu'il garde.
 

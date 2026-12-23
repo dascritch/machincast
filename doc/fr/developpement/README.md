@@ -25,7 +25,7 @@ Ce guide s'adresse aux développeurs de MachinCast. L'usage de l'interface est d
   - [Machin indexer](../regles/indexation.md) ;
   - [Machin interface](../regles/interface.md) ;
   - [Wrapper Machin, configuration, install.sh](../regles/wrapper.md).
-- [AGENTS.md](../../../AGENTS.md) : les commandes du dépôt, en résumé.
+- [AGENTS.md](../../../AGENTS.md) : les commandes du quotidien, la règle à lire selon le code modifié, et les impératifs, en une page que les agents de code chargent à chaque session.
 - Les tickets : [GitHub Issues](https://github.com/dascritch/machincast/issues).
 
 ## Où va la documentation

@@ -140,14 +140,14 @@ ANCIEN_ETAT_DU_COMPTE="${XDG_STATE_HOME:-${HOME}/.local/state}/machincast/intran
 ETAT_DU_COMPTE="${XDG_STATE_HOME:-${HOME}/.local/state}/machincast/webserver"
 
 # Prérequis système : ce que pip ne peut pas fournir (https://github.com/dascritch/machincast/issues/51).
-# Même liste que AGENTS.md, sans les outils de développement.
+# Même liste que les prérequis d'INSTALL.md, sans les outils de développement.
 PAQUETS=(
 	python3-venv python3-dev build-essential pkg-config libgirepository-2.0-dev libcairo2-dev
 	gir1.2-gstreamer-1.0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad
 	gstreamer1.0-alsa gstreamer1.0-pulseaudio gstreamer1.0-pipewire pipewire-bin libmagic1t64 postgresql bash-completion
 	acl wireplumber
 )
-# Outils du poste de développement, installés par --dev : ceux de AGENTS.md.
+# Outils du poste de développement, installés par --dev : ceux de doc/fr/developpement/poste.md.
 PAQUETS_DEV=(bats shellcheck desktop-file-utils pipewire wireplumber)
 
 SIMULATION=false

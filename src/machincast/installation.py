@@ -94,7 +94,7 @@ class Requirement:
 class SoundFormat:
 	requirements: tuple[Requirement, ...]
 	package: str
-	"""Paquet Ubuntu qui fournit les éléments, parmi les prérequis de AGENTS.md."""
+	"""Paquet Ubuntu qui fournit les éléments, parmi les prérequis d'INSTALL.md."""
 
 
 _DECODER = Gst.ELEMENT_FACTORY_TYPE_DECODER

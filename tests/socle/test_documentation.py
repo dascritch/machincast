@@ -22,7 +22,8 @@ ROOT = Path(__file__).resolve().parents[2]
 INSTALLS = {"INSTALL.md": ROOT / "INSTALL.md", "INSTALL.fr.md": ROOT / "INSTALL.fr.md"}
 """INSTALL.md, en anglais, et sa source française (https://github.com/dascritch/machincast/issues/355)."""
 SCRIPT = ROOT / "install.sh"
-CLAUDE = ROOT / "AGENTS.md"
+AGENTS = ROOT / "AGENTS.md"
+"""Les consignes des agents de code, que CLAUDE.md importe."""
 
 GRANT = re.compile(
 	r"GRANT machincast_player, machincast_indexer, machincast_interface, machincast_webserver TO .+? WITH INHERIT FALSE, SET TRUE"
@@ -101,10 +102,10 @@ def explained_packages(document: str) -> None:
 	assert not absent_list, absent_list
 
 
-@then(parsers.parse("{document}, install.sh et AGENTS.md accordent les trois rôles par le même GRANT"))
+@then(parsers.parse("{document} et install.sh accordent les quatre rôles par le même GRANT"))
 def same_grant(document: str) -> None:
 	absent_list = []
-	for path in (INSTALLS[document], SCRIPT, CLAUDE):
+	for path in (ROOT / document, SCRIPT):
 		if not GRANT.search(text(path)):
 			absent_list.append(path.name)
 	assert not absent_list, absent_list
@@ -113,7 +114,7 @@ def same_grant(document: str) -> None:
 @then(parsers.parse("aucune commande createuser de {document} ne donne de droit particulier"))
 def createuser_without_right(document: str) -> None:
 	createuser = []
-	for words in commands(INSTALLS[document]):
+	for words in commands(ROOT / document):
 		if "createuser" in words:
 			createuser.append(words)
 	assert createuser, f"{document} ne cite pas createuser"
@@ -210,10 +211,13 @@ def section_definition_of_done() -> None:
 	assert "documentées pour les humains" in section.group(1)
 
 
+def _imperatives() -> str:
+	return text(AGENTS).split("## Impératifs", 1)[1]
+
+
 @then("les impératifs de AGENTS.md renvoient à la definition of done")
 def imperatives() -> None:
-	imperatives = text(CLAUDE).split("## Impératifs", 1)[1]
-	assert "doc/fr/regles/developpement.md#definition-of-done" in imperatives
+	assert "doc/fr/regles/developpement.md#definition-of-done" in _imperatives()
 
 
 @then("le modèle de description de PR comporte la case « documentation humaine à jour »")
@@ -221,6 +225,33 @@ def pr_model() -> None:
 	model = ROOT / ".github" / "pull_request_template.md"
 	assert model.exists(), "modèle de PR absent"
 	assert "- [ ] documentation humaine à jour" in text(model)
+
+
+# ─── Agents de code (https://github.com/dascritch/machincast/issues/988) ───
+
+
+@then(parsers.parse("AGENTS.md ne dépasse pas {limit:d} Ko"))
+def agents_size(limit: int) -> None:
+	size = AGENTS.stat().st_size / 1024
+	assert size <= limit, f"{size:.1f} Ko : le texte d'une règle va dans doc/fr/regles, AGENTS.md en garde une ligne"
+
+
+@then("AGENTS.md mène à chaque page de doc/fr/regles")
+def agents_rules() -> None:
+	missing = []
+	for page in sorted((ROOT / "doc" / "fr" / "regles").glob("*.md")):
+		if f"]({page.relative_to(ROOT).as_posix()}" not in text(AGENTS):
+			missing.append(page.name)
+	assert not missing, missing
+
+
+@then("un impératif de AGENTS.md, avec un lien vers sa règle, dit ce qui ne se touche pas :")
+def agents_protections(datatable: list[list[str]]) -> None:
+	missing = []
+	for (protected,) in datatable:
+		if re.search(rf"^- .*{re.escape(protected)}.*\]\(doc/fr/regles/", _imperatives(), re.MULTILINE) is None:
+			missing.append(protected)
+	assert not missing, missing
 
 
 # ─── Guide de l'antenne (https://github.com/dascritch/machincast/issues/975) ───
@@ -497,7 +528,7 @@ def doc_by_language() -> None:
 
 def _documents(language: str) -> list[Path]:
 	"""AGENTS.md, les documents de premier niveau dans les deux langues, et les pages de doc/ dans la langue donnée."""
-	documents = [CLAUDE]
+	documents = [AGENTS]
 	for name in FIRST_LEVEL:
 		for suffix in ("", ".fr"):
 			documents.append(ROOT / f"{name}{suffix}.md")
