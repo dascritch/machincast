@@ -6,7 +6,7 @@
   machincast.webserver.hour_grid, https://github.com/dascritch/machincast/issues/580) ;
 - GET /documentation : les liens vers la documentation de la version installée
   (https://github.com/dascritch/machincast/issues/542) ;
-- GET /static/* : la feuille de style et le script du gabarit, sans session.
+- GET /static/* : les feuilles de style et le script du gabarit, sans session.
 
 Sans session, une page mène à la mire ; une session à valider, à la page de validation.
 """

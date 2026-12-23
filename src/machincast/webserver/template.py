@@ -1,7 +1,7 @@
 """Le gabarit « Machin webserver » (https://github.com/dascritch/machincast/issues/541).
 
 Minimaliste : en haut, le nom de la radio, l'état de la diffusion, les liens vers les pages de l'intranet et « Se
-déconnecter » ; dessous, la page. Sa feuille de style et son script sont servis par l'intranet lui-même
+déconnecter » ; dessous, la page. Ses feuilles de style et son script sont servis par l'intranet lui-même
 (/static/), la Content-Security-Policy n'acceptant aucune ressource d'ailleurs, ni script dans la page.
 
 Le gabarit et les pages sont des fichiers Jinja2, surchargeables par un plugin (machincast.webserver.rendering,
@@ -25,12 +25,17 @@ STATIC = {
 	"intranet.css": "text/css; charset=utf-8",
 	"intranet.js": "text/javascript; charset=utf-8",
 	"compteurs.css": "text/css; charset=utf-8",
+	"grille.css": "text/css; charset=utf-8",
+	"pure-min.css": "text/css; charset=utf-8",
+	"PURE-LICENSE.txt": "text/plain; charset=utf-8",
 	counter_font.FILE_NAME: "font/woff2",
 	counter_font.BOLD_FILE_NAME: "font/woff2",
 	counter_font.LICENSE_NAME: "text/plain; charset=utf-8",
 }
-"""Les seuls fichiers servis sous /static/, et leur type ; la police des horloges et sa licence viennent de
-machincast/fonts (machincast.counter_font, https://github.com/dascritch/machincast/issues/732)."""
+"""Les seuls fichiers servis sous /static/, et leur type ; pure-min.css est celui de Pure, version 3.1.0 du paquet npm
+« purecss », sous licence BSD, jamais modifié (https://github.com/dascritch/machincast/issues/727) ; la police des
+horloges et sa licence viennent de machincast/fonts (machincast.counter_font,
+https://github.com/dascritch/machincast/issues/732)."""
 FONTS = (*counter_font.FILE_NAMES, counter_font.LICENSE_NAME)
 
 

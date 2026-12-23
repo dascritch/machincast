@@ -462,33 +462,6 @@ def week(
 	).rstrip("\n")
 
 
-EXPORTED = """
-/* Un document autonome (https://github.com/dascritch/machincast/issues/715) : la journée entière, sans défilement. */
-body { margin: 1rem; }
-.calendrier { max-height: none; overflow: visible; }
-.semaine { margin: 0 0 1.5rem; }
-.bloc .vevent .details { font-size: 0.72rem; overflow-wrap: anywhere; }
-.bloc .vevent .details img { max-height: 32px; }
-.bloc .vevent .details a { color: inherit; }
-/* Le bloc d'une émission qui a une adresse en est le lien (https://github.com/dascritch/machincast/issues/761) : la
-main au survol, et son cadre épaissi au survol comme au clavier. */
-a.lien { cursor: pointer; }
-a.lien:hover .bloc .cadre, a.lien:focus-visible .bloc .cadre { stroke: var(--texte); stroke-width: 4; }
-a.lien:focus-visible { outline: none; }
-@page { size: A4 landscape; margin: 10mm; }
-@media print {
-	:root { --fond: #ffffff; --texte: #1f1f1f; --discret: #5f5f5f; --cadre: #d0d0d0; }
-	body { margin: 0; }
-	h1 { margin: 0 0 3mm; font-size: 14pt; }
-	.semaine { break-after: page; break-inside: avoid; margin: 0; }
-	.semaine:last-child { break-after: auto; }
-	.semaine h2 { margin: 0 0 4mm; }
-	.bloc .vevent { font-size: 0.62rem; }
-	.bloc .vevent .category, .bloc .vevent .remarque, .bloc .vevent .details { font-size: 0.56rem; }
-	.calendrier svg.heures, .calendrier svg.jours { height: 135mm; }
-}
-"""
-"""Ce qu'un document autonome ajoute à la feuille de style de l'intranet."""
 OUTSIDE = datetime(1970, 1, 1, tzinfo=UTC)
 """L'heure d'un document autonome : hors de toute semaine, sans jour en gras ni trait de l'heure actuelle."""
 
@@ -625,9 +598,10 @@ def metadata_html(value: str) -> Markup:
 
 
 def stylesheet() -> str:
-	"""La feuille de style de l'intranet, et ce qu'y ajoute un document autonome."""
-	css = resources.files("machincast.webserver").joinpath("static", "intranet.css").read_text(encoding="utf-8")
-	return css + EXPORTED
+	"""La feuille de style d'un document autonome : la grille horaire, et ce que le document y ajoute."""
+	static = resources.files("machincast.webserver").joinpath("static")
+	grid = static.joinpath("grille.css").read_text(encoding="utf-8")
+	return grid + static.joinpath("document.css").read_text(encoding="utf-8")
 
 
 def document(title: str, weeks: list[tuple[str, str]], language: str) -> str:

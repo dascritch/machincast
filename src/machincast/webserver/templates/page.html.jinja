@@ -1,4 +1,4 @@
-{#- La page HTML de l'intranet (https://github.com/dascritch/machincast/issues/597) : son titre, son en-tête, son corps. -#}
+{#- La page HTML de l'intranet (https://github.com/dascritch/machincast/issues/597) : son titre, son en-tête, son corps ; sa feuille de style est celle de toutes les pages, la connexion comprise (https://github.com/dascritch/machincast/issues/727). -#}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{{ title }} — {{ machin }}{% endblock %}</title>
 <link rel="icon" href="/favicon">
+<link rel="stylesheet" href="/static/intranet.css">
 {% block head %}{{ head }}{% endblock %}
 </head>
 <body>

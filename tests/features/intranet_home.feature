@@ -98,6 +98,10 @@ Fonctionnalité: Gabarit « Machin webserver » et accueil en direct
 			| intranet.css        | 200    | text/css; charset=utf-8         |
 			| intranet.js         | 200    | text/javascript; charset=utf-8  |
 			| compteurs.css       | 200    | text/css; charset=utf-8         |
+			| grille.css          | 200    | text/css; charset=utf-8         |
+			| pure-min.css        | 200    | text/css; charset=utf-8         |
+			| PURE-LICENSE.txt    | 200    | text/plain; charset=utf-8       |
+			| document.css        | 404    | text/plain; charset=utf-8       |
 			| DSEG7Classic-Italic.woff2 | 200 | font/woff2                    |
 			| DSEG7Classic-BoldItalic.woff2 | 200 | font/woff2                |
 			| DSEG-LICENSE.txt    | 200    | text/plain; charset=utf-8       |

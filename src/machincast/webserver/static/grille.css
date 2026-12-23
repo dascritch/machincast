@@ -1,0 +1,115 @@
+/* La semaine en grille horaire, comme le calendrier de l'interface (https://github.com/dascritch/machincast/issues/580,
+   machincast.webserver.hour_grid) : les couleurs des priorités de machincast.interface.calendar.COLOURS. Les blocs se
+   placent par les attributs de leur SVG ; la feuille ne donne que leur aspect. Les pages de l'intranet la chargent, et un
+   document autonome l'inclut (https://github.com/dascritch/machincast/issues/727) : les couleurs --fond, --texte,
+   --discret et --cadre viennent de la feuille qui l'accompagne, intranet.css ou document.css. */
+/* Une colonne par jour (https://github.com/dascritch/machincast/issues/758) : les sept jours côte à côte, leur nom et leur
+   bande de la journée entière en haut, qui reste en place quand la grille défile, la frise des heures à gauche. Chaque colonne
+   est une section, dont la feuille de style retire la boîte (display: contents) pour que son nom et sa grille se placent dans
+   la grille de la semaine. L'ancre de l'adresse choisit la vue (https://github.com/dascritch/machincast/issues/887) :
+   « #jour-3 », ou l'une de ses heures, « #jour-3-heure-07 », un seul jour à toute largeur ; « #semaine », les sept jours,
+   côte à côte, ou l'un sous l'autre sur un écran étroit, chacun avec sa frise des heures ; sans ancre, la semaine, ou
+   aujourd'hui sur un écran étroit. */
+.calendrier {
+	display: grid;
+	grid-template-columns: 3.5rem repeat(7, minmax(0, 1fr));
+	max-height: 36rem;
+	overflow-y: auto;
+	border: 1px solid var(--cadre);
+	border-radius: 6px;
+}
+.calendrier .coin, .calendrier .entete { grid-row: 1; position: sticky; top: 0; z-index: 2; background: var(--fond); border-bottom: 1px solid var(--cadre); }
+.calendrier .heures, .calendrier .corps { grid-row: 2; }
+.calendrier .colonne { display: contents; }
+.calendrier .entete, .calendrier .corps { border-left: 1px solid var(--cadre); }
+.calendrier .j1 > * { grid-column: 2; }
+.calendrier .j2 > * { grid-column: 3; }
+.calendrier .j3 > * { grid-column: 4; }
+.calendrier .j4 > * { grid-column: 5; }
+.calendrier .j5 > * { grid-column: 6; }
+.calendrier .j6 > * { grid-column: 7; }
+.calendrier .j7 > * { grid-column: 8; }
+.calendrier .colonne .heures { grid-column: 1; }
+/* Côte à côte, une seule frise des heures, celle du premier jour. */
+@media (min-width: 40.0625rem), print {
+	.calendrier:not(:has(.colonne:is(:target, :has(:target)))) .colonne:not(.j1) .heures { display: none; }
+}
+.calendrier svg { display: block; overflow: hidden; }
+.calendrier svg.bloc { overflow: hidden; }
+.calendrier text { fill: var(--texte); font-size: 0.85rem; }
+.calendrier text.heure { fill: var(--discret); font-size: 0.75rem; font-variant-numeric: tabular-nums; font-weight: 600; }
+.calendrier .nom { display: block; padding: 0.15rem 0.3rem; text-align: center; font-size: 0.85rem; color: inherit; text-decoration: none; }
+.calendrier .nom.aujourdhui { font-weight: 700; }
+.calendrier .nom-court { display: none; }
+/* La navigation d'un jour à l'autre n'a de sens que pour un seul jour, et les vues, que sur un écran étroit. */
+.calendrier .nav-jour { display: none; justify-content: space-between; gap: 0.5rem; padding: 0.2rem 0.4rem; font-size: 0.9rem; }
+.calendrier .nav-jour a { padding: 0.6rem 0.3rem; }
+nav.vues { display: none; gap: 0.5rem; margin: 0 0 0.5rem; }
+nav.vues a { flex: 1; min-height: 2.75rem; display: flex; align-items: center; justify-content: center; border: 1px solid var(--cadre); border-radius: 6px; text-align: center; }
+.calendrier line.trait { stroke: var(--cadre); }
+.calendrier line.maintenant { stroke: #d03030; stroke-width: 2; }
+@media screen {
+	/* Un jour désigné par l'adresse, à toute largeur. */
+	.calendrier:has(.colonne:is(:target, :has(:target))) { grid-template-columns: 3.5rem minmax(0, 1fr); }
+	.calendrier:has(.colonne:is(:target, :has(:target))) .colonne:not(:target, :has(:target)) { display: none; }
+	.calendrier:has(.colonne:is(:target, :has(:target))) .colonne > :not(.heures) { grid-column: 2; }
+	.calendrier:has(.colonne:is(:target, :has(:target))) .nav-jour { display: flex; }
+	.calendrier:has(.colonne:is(:target, :has(:target))) .nom { font-size: 1.05rem; }
+}
+/* Entre 40 et 60 rem, les sept colonnes sont étroites : le nom court des jours. */
+@media screen and (min-width: 40.0625rem) and (max-width: 60rem) {
+	.calendrier:not(:has(.colonne:is(:target, :has(:target)))) .nom-du-jour { display: none; }
+	.calendrier:not(:has(.colonne:is(:target, :has(:target)))) .nom-court { display: inline; }
+}
+/* Sur un écran étroit : un seul jour, aujourd'hui par défaut, ou celui que désigne l'adresse ; « #semaine » les empile. */
+@media screen and (max-width: 40rem) {
+	nav.vues { display: flex; }
+	.calendrier { grid-template-columns: 3.5rem minmax(0, 1fr); }
+	.calendrier .colonne > :not(.heures) { grid-column: 2; }
+	.calendrier .colonne:not(.ouverture) { display: none; }
+	.calendrier:has(.colonne:is(:target, :has(:target))) .colonne.ouverture:not(:target, :has(:target)) { display: none; }
+	.calendrier .colonne:is(:target, :has(:target)):not(.ouverture) { display: contents; }
+	.calendrier .nav-jour { display: flex; }
+	.calendrier .vers-semaine { display: none; }
+	.calendrier .nom { font-size: 1.05rem; }
+	/* Les sept jours l'un sous l'autre, chacun sa grille, la page défilant (https://github.com/dascritch/machincast/issues/887). */
+	.calendrier:target { display: block; max-height: none; overflow: visible; }
+	.calendrier:target .colonne, .calendrier:target .colonne.ouverture { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); }
+	.calendrier:target .coin { display: none; }
+	.calendrier:target .entete { grid-column: 2; grid-row: 1; }
+	.calendrier:target .nav-jour { display: none; }
+	.calendrier:target .colonne .heures { grid-column: 1; grid-row: 2; }
+	.calendrier:target .corps { grid-column: 2; grid-row: 2; }
+}
+.bloc { --bloc: #8cb4f0; }
+.bloc.breaking { --bloc: #c48cf0; }
+.bloc.special { --bloc: #f08c8c; }
+.bloc.show { --bloc: #8cb4f0; }
+.bloc.background_programming { --bloc: #8fd19e; }
+.bloc.fallback { --bloc: #e8b45c; }
+/* Estompé : une teinte claire, opaque, sur laquelle le texte sombre se lit aussi en thème sombre. */
+.bloc:not(.colore) .fond { fill: color-mix(in srgb, var(--bloc) 30%, #ffffff); }
+.bloc:not(.colore) .antenne { fill: var(--bloc); }
+.bloc .cadre { fill: none; stroke-width: 2; }
+.bloc:not(.colore) .cadre { stroke: color-mix(in srgb, var(--bloc), #000000 30%); }
+/* Un bloc coloré par un plugin a ses couleurs dans ses attributs, le texte blanc sur un fond trop sombre (#635). */
+.bloc.texte-clair .vevent { color: #ffffff; }
+.bloc.texte-clair .vevent .category, .bloc.texte-clair .vevent .remarque { color: #e0e0e0; }
+.bloc .vevent {
+	height: 100%;
+	padding: 1px 4px;
+	overflow: hidden;
+	color: #202020;
+	font-size: 0.78rem;
+	line-height: 1.2;
+	font-variant-numeric: tabular-nums;
+}
+.bloc .vevent .summary { font-weight: 600; }
+.bande .vevent { white-space: nowrap; text-overflow: ellipsis; }
+.bloc .vevent .category, .bloc .vevent .remarque { color: #404040; font-size: 0.72rem; }
+.bloc .vevent.couvert .summary, .bloc .vevent.saute .summary { text-decoration: line-through; }
+ol.vcalendar { list-style: none; margin: 0; padding: 0; }
+ol.vcalendar li { padding: 0.15rem 0; font-variant-numeric: tabular-nums; }
+ol.vcalendar .vevent .category, ol.vcalendar .vevent .remarque { color: var(--discret); font-size: 0.9rem; }
+ol.vcalendar .vevent.couvert, ol.vcalendar .vevent.saute { color: var(--discret); }
+ol.vcalendar .vevent.couvert .summary, ol.vcalendar .vevent.saute .summary { text-decoration: line-through; }

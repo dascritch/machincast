@@ -62,6 +62,7 @@ Fonctionnalité: Calendrier de l'intranet, en API, en hCalendar et en page, et l
 		Et la grille a pour heures « 00:00 » à « 23:00 », et s'ouvre à 07:00
 		Et le « vendredi 20/11 » est aujourd'hui, l'heure actuelle à 10:00
 		Et la page n'a aucun attribut style
+		Et la page charge la feuille de style de la grille horaire
 
 	Scénario: La semaine de la page et de l'API commence au premier jour réglé, le dimanche par exemple
 		https://github.com/dascritch/machincast/issues/762
@@ -131,9 +132,9 @@ Fonctionnalité: Calendrier de l'intranet, en API, en hCalendar et en page, et l
 		Alors la colonne du « lundi 16/11 » mène au jour précédent « /calendar?week=2026-11-09&details=1#jour-7 » et au suivant « #jour-2 »
 
 	Scénario: La feuille de style n'en montre qu'un jour sous 40 rem, ou celui de l'adresse à toute largeur
-		Alors la feuille de style de l'intranet contient « @media screen and (max-width: 40rem) »
-		Et la feuille de style de l'intranet contient « .calendrier .colonne:not(.ouverture) { display: none; } »
-		Et la feuille de style de l'intranet contient « .calendrier:has(.colonne:is(:target, :has(:target))) .colonne:not(:target, :has(:target)) { display: none; } »
+		Alors la feuille de style de la grille horaire contient « @media screen and (max-width: 40rem) »
+		Et la feuille de style de la grille horaire contient « .calendrier .colonne:not(.ouverture) { display: none; } »
+		Et la feuille de style de la grille horaire contient « .calendrier:has(.colonne:is(:target, :has(:target))) .colonne:not(:target, :has(:target)) { display: none; } »
 
 	Scénario: Chaque jour a son ancre, chaque heure de chaque jour la sienne, et sa propre frise des heures
 		https://github.com/dascritch/machincast/issues/887 : « #jour-3 » et « #jour-3-heure-07 » montrent ce jour, la grille
@@ -155,8 +156,8 @@ Fonctionnalité: Calendrier de l'intranet, en API, en hCalendar et en page, et l
 		Et la vue « Premier jour » mène à l'ancre de la colonne du « lundi 09/11 »
 
 	Scénario: La feuille de style empile les sept jours sur un écran étroit, avec « #semaine »
-		Alors la feuille de style de l'intranet contient « .calendrier:target { display: block; max-height: none; overflow: visible; } »
-		Et la feuille de style de l'intranet contient « .calendrier:target .corps { grid-column: 2; grid-row: 2; } »
+		Alors la feuille de style de la grille horaire contient « .calendrier:target { display: block; max-height: none; overflow: visible; } »
+		Et la feuille de style de la grille horaire contient « .calendrier:target .corps { grid-column: 2; grid-row: 2; } »
 
 	Scénario: Le milieu du texte de chaque heure est sur la ligne de cette heure ; « 00:00 », en haut, sous la sienne
 		Quand je demande à l'API « GET /calendar?week=2026-11-18 »
