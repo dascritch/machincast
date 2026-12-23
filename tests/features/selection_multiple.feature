@@ -285,19 +285,19 @@ Fonctionnalité: Sélection multiple dans les listes des sonores et des banques
 	Plan du scénario: Dans la fiche d'une banque, la même question se pose, et sa réponse s'écrit à l'enregistrement
 		https://github.com/dascritch/machincast/issues/962
 
-		Étant donné le sonore « Café à minuit » est programmé au « 2026-11-02 08:00 »
+		Étant donné le sonore « Gaufre royale » n'est diffusable qu'à partir du « 2026-11-02 08:00 »
 		Et je réponds « <reponse> » à la question sur les dates de début
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche de la banque « Titres »
 		Et je sélectionne les sonores « Les Gaufres – Café à minuit », « Les Gaufres – Gaufre royale » de la fiche
 		Et je choisis « Activer maintenant » au clic droit sur les sonores choisis de la fiche
 		Alors la question sur les dates de début a été la seule posée
-		Et les sonores de la fiche sont, avec leur état, « Les Gaufres – Café à minuit » <montre>, « Les Gaufres – Gaufre royale » actif
-		Et le sonore « Café à minuit » est à l'état « scheduled » en base
+		Et les sonores de la fiche sont, avec leur état, « Les Gaufres – Café à minuit » actif, « Les Gaufres – Gaufre royale » <montre>
+		Et le sonore « Gaufre royale » est à l'état « disabled » en base
 		Quand j'enregistre la fiche
-		Alors le sonore « Café à minuit » est à l'état « <etat> » en base
-		Et la diffusion des sonores « Café à minuit » commence au « <debut> » en base
-		Et le sonore « Gaufre royale » est à l'état « active » en base
+		Alors le sonore « Gaufre royale » est à l'état « <etat> » en base
+		Et la diffusion des sonores « Gaufre royale » commence au « <debut> » en base
+		Et le sonore « Café à minuit » est à l'état « active » en base
 
 		Exemples:
 			| reponse                | montre    | etat      | debut            |

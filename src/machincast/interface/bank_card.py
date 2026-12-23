@@ -60,6 +60,7 @@ Les fenêtres de dialogue sont celles de machincast.interface.dialogs.
 """
 
 import os
+from collections import defaultdict
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import timedelta
@@ -539,15 +540,12 @@ class BankCard(Card):
 	def _write_states(self) -> None:
 		"""Les états choisis au clic droit ; un sonore passé en aperçu entre-temps y reste. La diffusion d'un sonore
 		activé commence à l'enregistrement, même si elle devait commencer plus tard."""
-		chosen: dict[str, list[int]] = {"active": [], "scheduled": [], "disabled": []}
+		lines = defaultdict(list)
 		for line in self._lines():
-			state = line.data(0, CHOSEN_STATE)
-			sound = line.data(0, SOUND)
-			if (state is not None) and (sound is not None):
-				chosen[state].append(int(sound))
-		group_queries.start_now(self.connection, chosen["active"], self.clock.now())
-		for state, sounds in chosen.items():
-			group_queries.change_state(self.connection, state, sounds)
+			lines[line.data(0, CHOSEN_STATE)].append(line)
+		group_queries.start_now(self.connection, _saved_sounds(lines["active"]), self.clock.now())
+		for state in ("active", "scheduled", "disabled"):
+			group_queries.change_state(self.connection, state, _saved_sounds(lines[state]))
 
 	def sound_menu(self, line: QTreeWidgetItem | None) -> QMenu:
 		"""Le menu du clic droit sur cette ligne : « Pré-écoute… » de son sonore, puis l'état des sonores choisis si

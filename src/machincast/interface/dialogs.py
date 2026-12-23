@@ -19,6 +19,7 @@ from psycopg.rows import TupleRow
 from PySide6.QtCore import QDate, QDateTime, Qt, QTime, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
+	QAbstractButton,
 	QCalendarWidget,
 	QDateTimeEdit,
 	QDialog,
@@ -287,11 +288,8 @@ def ask_enabling(parent: QWidget) -> Enabling:
 	question.addButton(Enabling.CANCEL.value, QMessageBox.ButtonRole.RejectRole)
 	question.setDefaultButton(wait)
 	question.exec()
-	if question.clickedButton() is now:
-		return Enabling.NOW
-	if question.clickedButton() is wait:
-		return Enabling.WAIT
-	return Enabling.CANCEL
+	answers: dict[QAbstractButton, Enabling] = {now: Enabling.NOW, wait: Enabling.WAIT}
+	return answers.get(question.clickedButton(), Enabling.CANCEL)
 
 
 def left_waiting(
@@ -303,15 +301,11 @@ def left_waiting(
 	starts dit de chaque sonore si sa diffusion ne commence que plus tard. La question ne se pose que si de tels sonores
 	sont au milieu d'autres ; sinon, la confirmation ordinaire suffit, et ils s'activent aussitôt."""
 	later = {sound for sound, is_later in starts.items() if is_later}
-	if len(later) in (0, len(starts)):
-		if confirm():
-			return set()
-		return None
-	match ask_enabling(parent):
-		case Enabling.NOW:
-			return set()
-		case Enabling.WAIT:
-			return later
+	waiting: dict[Enabling, set[int]] = {Enabling.NOW: set(), Enabling.WAIT: later}
+	if 0 < len(later) < len(starts):
+		return waiting.get(ask_enabling(parent))
+	if confirm():
+		return set()
 	return None
 
 
