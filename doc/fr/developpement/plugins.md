@@ -552,6 +552,38 @@ def register(plugin):
 
 Détails : [spécification, § 14.3](../spec.md#143-les-pages-et-les-routes-dun-plugin-dans-lintranet).
 
+### Le style d'une page
+
+Une page ou une section a le style de l'intranet sans rien charger de plus ([#727](https://github.com/dascritch/machincast/issues/727)). Les éléments courants prennent les classes de [Pure](https://github.com/pure-css/pure), que l'intranet met aux couleurs de l'interface, en thème clair comme en thème sombre :
+
+| Élément | Comment l'écrire |
+| --- | --- |
+| Bouton, ou lien qui en a l'aspect | `class="pure-button"` ; celui qui valide la page, `class="pure-button pure-button-primary"` ; grisé, `disabled`, sa raison dans `title` |
+| Formulaire | `class="pure-form pure-form-stacked"`, chaque champ dans son `<label>` |
+| Tableau | `class="pure-table pure-table-striped"`, ses titres de colonnes dans un `<thead>` |
+| Menu | `class="pure-menu"`, sa liste `pure-menu-list`, chaque entrée `pure-menu-item` et son lien `pure-menu-link` |
+| Partie d'une page | une `<section>` qui commence par un `<h2>` |
+| Message d'erreur | `role="alert"` |
+| Texte secondaire | `class="discret"` |
+
+```html
+<section id="horloge">
+	<h2>Horloge</h2>
+	<p class="discret">Elle sonne toutes les heures.</p>
+	<button type="button" class="pure-button">Sonner maintenant</button>
+</section>
+```
+
+La feuille de style du plugin ne garde que ce qui lui est propre. Elle prend ses couleurs aux variables de l'intranet, sans quoi la page se lit mal dans un des deux thèmes :
+
+| Variables | Ce qu'elles colorent |
+| --- | --- |
+| `--fond` | la page |
+| `--vue`, `--vue-alternee` | un tableau, une liste ou un champ ; une ligne sur deux |
+| `--bouton`, `--selection` | un bouton ; ce qui est choisi, enfoncé ou survolé |
+| `--texte`, `--discret`, `--lien`, `--alerte` | un texte, un texte secondaire, un lien, une erreur |
+| `--cadre`, `--accent` | un trait ou un contour ; le contour de ce qui est actif |
+
 ## Ses propriétés, dans la colonne properties
 
 ([#607](https://github.com/dascritch/machincast/issues/607))

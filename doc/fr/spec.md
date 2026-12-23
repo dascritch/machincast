@@ -2455,6 +2455,14 @@ Sous `/static/`, seuls les fichiers de `template.STATIC` sont servis ; tout autr
 L'icône de l'intranet, `GET /favicon`, sans session, est celle de l'application, choisie dans l'interface (`interface.icon`), ou celle de MachinCast sans elle, ou si elle ne se lit pas ([#598](https://github.com/dascritch/machincast/issues/598)) ; chaque page la déclare.
 Les décomptes des sonores, le temps restant du sonore en cours et l'attente du prochain, s'écrivent aussi grand que l'heure.
 
+**Style** ([#727](https://github.com/dascritch/machincast/issues/727)) : les pages, la connexion et sa validation comprises, ressemblent à l'interface sous KDE : la navigation en onglets, un titre suivi d'un trait pour chaque partie, et les couleurs de Breeze, claires ou sombres selon le thème de l'appareil qui les montre.
+- La structure des boutons, des champs, des menus et des tableaux vient de [Pure](https://github.com/pure-css/pure) 3.1.0, un framework CSS sous licence BSD : le fichier `pure-min.css` du paquet npm `purecss`, livré sans aucune modification avec sa licence, `PURE-LICENSE.txt`.
+- `intranet.css` charge Pure dans une couche CSS à part (`@import … layer(pure)`) : une règle de MachinCast l'emporte toujours sur les siennes, quel que soit leur sélecteur.
+	La feuille lui ajoute ce qu'il n'a pas : le thème sombre, un contour visible sur l'élément qui a le focus, et des boutons plus hauts sur un écran tactile.
+- Les couleurs sont des variables, au début d'`intranet.css` : une page ou un plugin n'en écrit pas d'autre, sauf celle que l'utilisateur choisit, comme celle d'un bouton du cartouchier.
+	Chaque couleur de texte a un contraste d'au moins 4,5 sur les fonds où elle s'écrit, dans les deux thèmes.
+- La grille horaire a sa feuille, `grille.css`, que toutes les pages chargent, et que reprend un document autonome ([§ 13.5](#135-calendrier-et-documentation)).
+
 **Gabarits** ([#597](https://github.com/dascritch/machincast/issues/597), `machincast.webserver.rendering`) : chaque page vient d'un gabarit Jinja2 de `machincast/webserver/templates/` : `page.html.jinja`, la page HTML ; `layout.html.jinja`, qui l'étend du bandeau (`banner.html.jinja`) ; puis `home.html.jinja` et l'antenne en direct (`live.html.jinja`), `calendar.html.jinja`, `documentation.html.jinja`, `login.html.jinja`, `validation.html.jinja`, `forbidden.html.jinja`.
 - Un plugin chargé par Machin webserver surcharge un gabarit en fournissant, dans son `templates/`, un fichier du même nom ; le premier plugin, dans l'ordre de `[plugins] enabled`, l'emporte ; l'original reste joignable sous `machincast/<nom>`, pour l'étendre.
 - L'échappement HTML est automatique ; une variable absente est une erreur (`StrictUndefined`).

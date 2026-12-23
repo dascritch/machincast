@@ -8,7 +8,7 @@
 - [Le calendrier](#le-calendrier)
 - [La documentation](#la-documentation)
 
-L'**intranet** montre l'antenne et le calendrier dans un navigateur, sur un ordinateur, une tablette ou un téléphone du réseau de la radio. Il ne modifie ni la grille, ni les sonores : seul le [cartouchier](../../../plugins/cartwall/doc/cartouchier.md), un plugin, y ajoute des boutons qui agissent sur l'antenne.
+L'**intranet** montre l'antenne et le calendrier dans un navigateur, sur un ordinateur, une tablette ou un téléphone du réseau de la radio. Il ne modifie ni la grille, ni les sonores : seul le [cartouchier](../../../plugins/cartwall/doc/cartouchier.md), un plugin, y ajoute des boutons qui agissent sur l'antenne. Ses pages ressemblent à l'interface du studio, en clair ou en sombre selon le thème de l'appareil.
 
 ## Avant de commencer
 
@@ -31,7 +31,7 @@ Une session dure 12 heures par défaut ; **Se déconnecter**, en haut de chaque 
 
 ## L'accueil
 
-Sous un bandeau au nom de la radio, qui dit si la diffusion tourne, l'accueil montre l'antenne en direct, comme l'[onglet Antenne](prise-en-main.md#antenne) :
+Sous un bandeau au nom de la radio, qui dit si la diffusion tourne et dont les onglets mènent aux autres pages, l'accueil montre l'antenne en direct, comme l'[onglet Antenne](prise-en-main.md#antenne) :
 
 - l'heure et le **texte public** du sonore en cours ;
 - l'**événement en cours** et le **suivant**, avec leur début, leur fin et le temps qui reste ;

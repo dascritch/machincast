@@ -400,7 +400,10 @@ def templated(api: Api, title: str, radio: str, state: str, user: str) -> None:
 def navigation(api: Api, address: str, label: str) -> None:
 	text = _page(api)
 	assert f'<a href="{address}" aria-current="page">{label}</a>' in text
-	assert '<form method="post" action="/logout"><button type="submit">Se déconnecter</button></form>' in text
+	assert (
+		re.search(r'<form method="post" action="/logout"><button [^>]*>Se déconnecter</button></form>', text)
+		is not None
+	)
 
 
 @then("la page charge /static/intranet.css et /static/intranet.js, sans script dans la page")
@@ -823,7 +826,7 @@ def block_with_details(api: Api, name: str, day: str, hours: str, category: str)
 
 @then(parsers.parse("la page mène aux heures et priorités par « {address} », « {text} »"))
 def details_link(api: Api, address: str, text: str) -> None:
-	assert f'<a id="details" href="{html.escape(address)}">{text}</a>' in _page(api), _page(api)
+	assert f' id="details" href="{html.escape(address)}">{text}</a>' in _page(api), _page(api)
 
 
 @then(parsers.parse("les heures du « {day} » ont pour blocs :"))
