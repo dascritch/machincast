@@ -14,8 +14,14 @@
 - [Rafraîchir les onglets](#rafraîchir-les-onglets)
 - [Rechercher](#rechercher)
 - [Préférences](#préférences)
-	- [Page Plugins](#page-plugins)
+	- [Préférences de l'interface](#préférences-de-linterface)
+	- [Paramètres du service](#paramètres-du-service)
+	- [Page Ajustements de sonores](#page-ajustements-de-sonores)
+	- [Page Audio](#page-audio)
+	- [Page Tâches](#page-tâches)
 	- [Page Intranet](#page-intranet)
+	- [Page Préférences locales](#page-préférences-locales)
+	- [Page Plugins](#page-plugins)
 - [Fiches](#fiches)
 - [Textes saisis](#textes-saisis)
 
@@ -91,7 +97,7 @@ L'onglet **Antenne** montre en un coup d'œil ce qui passe et ce qui va passer.
 - **En haut** : l'heure du poste, à la seconde (la date est dans son infobulle) ; le **texte public** du sonore en cours, tel que l'affiche la page publique de la radio (`—` sans texte, par exemple pour un sonore masqué) ; et l'état de la diffusion : `En diffusion`, `Blanc à l'antenne` (rien à diffuser) ou `À l'arrêt`.
 - **Événement à l'antenne** : son nom et ses heures, « de 20:00 à 22:00 », « depuis 19:00 » pour une occurrence sans fin, ou « permanent » pour un fil musical.
 - **Sonore en cours**, à gauche : l'artiste et le titre, l'événement qui le joue (« Continue, au nom de « Matinale » » quand le fil musical joue au nom d'une émission, [Fin de la liste](grille.md#fiche-dun-événement)), la séquence et la banque d'où il vient (`—` s'il n'en vient pas), l'horaire (début, fin prévue et durée, « 20:00:00 → 20:03:34 (3:34) »), et, pour un fichier, à droite de cette ligne, sous les boutons à icônes, le gain que le plugin de normalisation du niveau lui applique s'il n'est pas nul, « Gain +2,3 dB », et, pour un stream, son adresse. Pour un fichier, sa **frise**, en tête, au-dessus du titre, à la hauteur de celle du prochain sonore : la forme d'onde, ses silences hachurés et ses fondus, tels que l'antenne les joue, règles de sa banque comprises, la tête de lecture, et les curseurs de la pré-écoute, en lecture seule : les grands crochets rouges du début et de la fin joués, et la fin du fade-in et le début du fade-out ; au milieu, le temps qui reste, « reste 3:05 », dans un cartouche, ses chiffres dans la police des horloges. C'est la frise de la [pré-écoute](sonores.md#frise-dun-fichier), qui ne fait ici que se regarder : un clic n'y déplace rien. Un stream n'a pas de frise : le même cartouche dit le temps qui lui reste, s'il est connu.
-- **Prochain sonore**, à droite : les mêmes informations, avec l'horaire prévu et, pour un fichier, sa frise sans tête de lecture ; les dernières secondes avant son début, 10 par défaut, un cartouche en fait le décompte, « début dans 0:08 », au milieu de sa frise, ou seul pour un stream (réglable dans les [préférences](#préférences)) ; et **Sain** : `oui` si son fichier est présent, actif, lisible, et que sa dernière lecture s'est passée sans incident ; `non` sinon. Sur la ligne **Sain**, **Pré-écoute** l'ouvre dans la [pré-écoute](sonores.md#pré-écoute), comme un clic sur sa frise ; pour un stream, **Tester la connexion du flux** dit dessous si du son arrive, de quel type et à quel débit. Le prochain sonore annoncé est bien celui qui passera, même tiré au hasard : il ne change que si un événement coupe la diffusion, si son événement est fini, ou s'il est désactivé ou expiré entre-temps. Le clic droit sur son cadre propose sa pré-écoute, d'y sauter aussitôt, ou d'avancer l'événement suivant ([Depuis le prochain sonore](antenne.md#depuis-le-prochain-sonore)), puis son emplacement.
+- **Prochain sonore**, à droite : les mêmes informations, avec l'horaire prévu et, pour un fichier, sa frise sans tête de lecture ; les dernières secondes avant son début, 10 par défaut, un cartouche en fait le décompte, « début dans 0:08 », au milieu de sa frise, ou seul pour un stream (réglable dans les [préférences](#préférences-de-linterface)) ; et **Sain** : `oui` si son fichier est présent, actif, lisible, et que sa dernière lecture s'est passée sans incident ; `non` sinon. Sur la ligne **Sain**, **Pré-écoute** l'ouvre dans la [pré-écoute](sonores.md#pré-écoute), comme un clic sur sa frise ; pour un stream, **Tester la connexion du flux** dit dessous si du son arrive, de quel type et à quel débit. Le prochain sonore annoncé est bien celui qui passera, même tiré au hasard : il ne change que si un événement coupe la diffusion, si son événement est fini, ou s'il est désactivé ou expiré entre-temps. Le clic droit sur son cadre propose sa pré-écoute, d'y sauter aussitôt, ou d'avancer l'événement suivant ([Depuis le prochain sonore](antenne.md#depuis-le-prochain-sonore)), puis son emplacement.
 - **Pendant un fondu** : le sonore qui finit reste à gauche, et celui qui commence joue déjà à droite, avec sa tête de lecture ; il ne passe à gauche qu'une fois le fondu fini.
 - **Coupure annoncée** : quand un événement commencera pendant le sonore en cours, il le coupera net. L'horaire finit alors à la coupure et nomme l'événement, « 20:00:00 → 20:02:00 (coupé par « Journal », sur 3:34) », le temps qui reste dit « reste 1:30 avant « Journal » », et le prochain sonore est celui que jouera cet événement.
 - **Stream** : il passe jusqu'à la fin de son événement ; son horaire est « 19:00:00 → 20:00:00 (fin de l'événement) », avec le temps qui lui reste, et le prochain sonore est celui qui reprendra l'antenne à cette fin. Sans fin d'événement, son horaire est « 20:00:00, durée inconnue ». Il n'est pas testé à l'avance : `non testé`.
@@ -109,7 +115,7 @@ L'onglet Antenne suit la diffusion en direct. Quand elle s'arrête, il affiche `
 
 Entre les deux sonores, la colonne **Antenne** montre ce qui sort réellement à l'antenne :
 
-- **Saturation**, au-dessus : ce voyant s'allume, rouge, dès qu'une crête atteint -1 dB, et le reste 3 secondes. Il se cache dans les [préférences](#préférences).
+- **Saturation**, au-dessus : ce voyant s'allume, rouge, dès qu'une crête atteint -1 dB, et le reste 3 secondes. Il se cache dans les [préférences](#préférences-de-linterface), page **Audio**.
 - **VU-mètre** : une barre par canal, « G » et « D », de -60 dB en bas à 0 dB en haut, séparées par l'échelle. La partie pleine est le niveau moyen ; la partie plus claire au-dessus, la crête du moment ; un trait garde la plus haute crête pendant 2 secondes. Vert, orange au-delà de -12 dB, rouge au-delà de -3 dB.
 - **Blanc**, en dessous : ce voyant s'allume, orange, quand le son reste à -50 dB ou moins pendant 5 secondes : un blanc à l'antenne. Il s'éteint dès que le son revient.
 - **Écouter l'antenne** : un clic sur le VU-mètre, le bouton du casque, dans le cartouche **En diffusion**, absent quand la diffusion est à l'arrêt, **Diffusion → Moniteur de l'antenne**, ou <kbd>Alt</kbd>+<kbd>P</kbd>, ouvrent le **moniteur de l'antenne** et l'écoutent aussitôt ; pendant l'écoute, l'entrée et le bouton deviennent **Arrêter le moniteur de l'antenne**, et <kbd>Alt</kbd>+<kbd>P</kbd> l'arrête aussi. Le titre de la fenêtre, et sa ligne **Antenne**, donnent le texte public du sonore à l'antenne, et le suivent d'un sonore à l'autre. Le moniteur n'a ni lecture, ni pause, ni temps, ni **⇤ Début joué**, **Fin jouée ⇥** et **Écouter comme à l'antenne** : à la place de la frise d'un sonore, il dessine à la volée la forme d'onde du direct, sur les trente dernières secondes.
@@ -133,7 +139,7 @@ Le VU-mètre écoute le périphérique de l'antenne, quel que soit le programme 
 ![L'onglet Airplay : le réglage des dernières heures et le bouton d'export en haut, puis les passages, du plus récent au plus ancien](../captures/onglet-airplay.png)
 
 - **Dernières heures**, en haut : combien d'heures remonter, 12 par défaut, jusqu'à un mois. Le réglage est retenu pour les prochaines ouvertures.
-- **Aujourd'hui**, à gauche des dernières heures : coché au départ. Décoché, il remplace les dernières heures par deux moments du passé, **Du** et **Au**, pour retrouver et exporter ce qui est passé à l'antenne, par exemple pour justifier d'une diffusion. Le début ne remonte pas plus loin que la durée de péremption ([Préférences](#préférences), page **Base**), la fin va du début à maintenant. Le début et la fin de chaque passage s'affichent alors avec leur date et leur heure : `2026-10-16 18:00:00`.
+- **Aujourd'hui**, à gauche des dernières heures : coché au départ. Décoché, il remplace les dernières heures par deux moments du passé, **Du** et **Au**, pour retrouver et exporter ce qui est passé à l'antenne, par exemple pour justifier d'une diffusion. Le début ne remonte pas plus loin que la durée de péremption ([Paramètres du service](#page-tâches), page **Tâches**), la fin va du début à maintenant. Le début et la fin de chaque passage s'affichent alors avec leur date et leur heure : `2026-10-16 18:00:00`.
 - **La table** a les mêmes colonnes que l'airplay de l'onglet Antenne, et s'utilise de même : double-clic vers les fiches, clic droit pour la [pré-écoute](sonores.md#pré-écoute). Elle se met à jour à chaque nouveau sonore à l'antenne.
 - **Filtrer…**, en haut : ne garde que les passages dont une colonne contient le texte tapé, sans tenir compte des majuscules ni des accents : « cafe » trouve « Café à minuit ». Le compte, à côté, dit combien de passages sont montrés, sur combien. La croix du champ le vide.
 - **Trier** : un clic sur le titre d'une colonne trie la table selon elle, un second clic inverse l'ordre. Le début et la fin se trient dans l'ordre du temps, même d'un jour à l'autre, la durée dans l'ordre des durées, le passage en cours avant les autres. À l'ouverture, la table va du plus récent au plus ancien.
@@ -174,8 +180,8 @@ Une fonction pas encore écrite a déjà son entrée, grisée.
 
 | Menu | Entrée | Rôle |
 | --- | --- | --- |
-| Fichier | Préférences de l'interface… | Ce qui vaut aussitôt, sans toucher la diffusion ([Préférences](#préférences)). |
-| Fichier | Paramètres du service… | Ce que Machin player prend à son redémarrage : OK redémarre la diffusion ([Préférences](#préférences)). |
+| Fichier | Préférences de l'interface… | Ce qui vaut aussitôt, sans toucher la diffusion ([Préférences de l'interface](#préférences-de-linterface)). |
+| Fichier | Paramètres du service… | La diffusion, l'indexation, l'intranet et les plugins ; OK redémarre la diffusion si ses réglages ont changé ([Paramètres du service](#paramètres-du-service)). |
 | Fichier | Quitter | Ferme l'interface, aussi par <kbd>Ctrl</kbd>+<kbd>Q</kbd>, le raccourci standard du bureau. Demande d'abord quoi faire des fiches modifiées. La diffusion, elle, continue. |
 | Affichage | Rechercher… | Ouvre une nouvelle recherche, aussi par <kbd>Ctrl</kbd>+<kbd>F</kbd> ([Rechercher](#rechercher)). |
 | Affichage | Ouvrir l'onglet Sonores, Ouvrir l'onglet Feeds | Ouvrent ces listes, ou les ramènent au premier plan ([Listes](listes.md#listes)). Celle des feeds est montrée avec le plugin **Feeds**, ou si un feed existe déjà. |
@@ -201,7 +207,7 @@ Une fonction pas encore écrite a déjà son entrée, grisée.
 | Maintenance | Indexation rapide, Audit complet | Vérifient les sonores ([Indexation depuis l'interface](sonores.md#indexation-depuis-linterface)). Les deux peuvent tourner ensemble ; chacune est inactive tant qu'elle tourne. |
 | Maintenance | Statut des indexations… | Où en sont les indexations : répertoires scannés et à scanner, sonores détectés, indexés sommairement ou complètement, en nombres et en camemberts ([Statut des indexations](sonores.md#statut-des-indexations)). |
 | Maintenance | Maintenance de la base de données… | Après confirmation, sauvegarde, vérifie et optimise la base, dans une fenêtre de terminal, qui reste ouverte à la fin : la fermer une fois le compte rendu lu. La question donne le répertoire où la sauvegarde sera enregistrée, et « Choisir l'emplacement… » en propose un autre ; Entrée ou Échap l'annulent. Inactive pendant une indexation. Voir le [guide d'administration](../administration/commandes.md#maintenance-de-la-base--machin-maintenance-db). |
-| Maintenance | Exporter la base… | Enregistre une sauvegarde de la base, sans rien demander ni rien changer, dans le répertoire des sauvegardes (page **Sauvegarde** des paramètres du service) ; la barre d'état dit où, ou pourquoi elle n'a pas pu. Inactive le temps de l'export. Sur un poste neuf, l'installation propose de reprendre cette sauvegarde ([guide d'administration](../administration/commandes.md#export-et-réimportation-de-la-base--machin-backup-db-machin-restore-db)). |
+| Maintenance | Exporter la base… | Enregistre une sauvegarde de la base, sans rien demander ni rien changer, dans le répertoire des sauvegardes (page **Tâches** des [paramètres du service](#page-tâches)) ; la barre d'état dit où, ou pourquoi elle n'a pas pu. Inactive le temps de l'export. Sur un poste neuf, l'installation propose de reprendre cette sauvegarde ([guide d'administration](../administration/commandes.md#export-et-réimportation-de-la-base--machin-backup-db-machin-restore-db)). |
 | Maintenance | Exporter le fichier de paramètres… | Copie le fichier de réglages de MachinCast dans le répertoire des sauvegardes, sous un nom daté comme celui des sauvegardes de la base, sans rien demander : la barre d'état dit où, ou pourquoi elle n'a pas pu. La copie n'est lisible que par son compte, et ne remplace jamais un autre fichier. C'est la même copie que **Copier machincast.toml…** des paramètres du service, sans choix du répertoire. |
 | Maintenance | Donner les droits de lecture des fichiers sonores au service de diffusion… | Donne au service la lecture des sonores de toutes les banques, sans rien changer d'autre sur les fichiers ([Ajouter un sonore](sonores.md#ajouter-un-sonore)). Inactive tant que le service de diffusion n'est pas installé. |
 | Maintenance | Espace disque… | Ouvre une fenêtre qui dit où il reste de la place pour déposer des sonores : les disques où la diffusion peut lire un sonore, avec leur espace libre et leur taille, une ligne « Cache des formes d'onde » pour le disque où MachinCast garde les formes d'onde déjà décodées, qui dit s'il n'écrit plus faute de place, puis chaque répertoire indexé par une banque, avec sa banque, ce qu'il occupe, compté pendant que la fenêtre est ouverte, et l'espace libre de son disque. Un double-clic sur un répertoire l'ouvre dans le gestionnaire de fichiers. |
@@ -248,21 +254,87 @@ Dès 2 caractères, sans tenir compte des majuscules ni des accents, le texte ta
 
 Le menu **Fichier** ouvre deux fenêtres :
 
-- **Préférences de l'interface…** : ce qui vaut aussitôt, sans toucher la diffusion. La granularité des crossfades et le seuil de silence (page **Crossfades et silences**), la carte de pré-écoute (page **Audio**), la durée de péremption (page **Base**), la page **Interface** et la page **Fiches vierges**.
-  La page **Fiches vierges** règle ce dont part une nouvelle fiche : **Artiste et titre** et **Fin de la liste** d'un événement, **Artiste et titre** d'une séquence, le **Mode**, **Artiste et titre**, la **Détection de silence** et les durées des sonores d'une banque (2 secondes au moins, par défaut), et, pour un sonore, **Toujours jouer sans les silences en début et en fin** et ses crossfades.
-  Une fiche déjà enregistrée, ou une copie, garde ses valeurs.
-  Un nouveau fichier trouvé par l'indexation prend celles d'un sonore.
-- **Paramètres du service…** : ce que Machin player ne prend qu'à son redémarrage. Avec le service de diffusion installé, la fenêtre demande d'abord le mot de passe d'un administrateur, le vôtre si vous l'êtes ; sans lui, elle s'ouvre en consultation : tout s'y lit, rien ne s'y règle, et seul **Fermer** reste. Les durées des crossfades et la position des fondus (page **Crossfades**), le type de sortie, la carte de l'antenne et le blanc dans un sonore (page **Audio**), et, sans redémarrage, l'heure de la tâche quotidienne (page **Tâches**), les sauvegardes (page **Sauvegarde**) et le premier jour de la semaine, celui du système, le lundi ou le dimanche, que suivent les calendriers, la fiche d'un événement et les listes dès **OK**, avec l'heure où commence un jour du [calendrier](grille.md#calendrier), minuit, 2 h, 4 h ou 6 h, pour lire une nuit d'un seul tenant (page **Grille**). La page **Langue** règle celle des services, Machin player et Machin webserver : celle du poste, l'anglais ou le français, pour leurs journaux, leurs messages et le nom de leurs flux dans PipeWire, sans changer la langue de l'interface ; ils la prennent à leur redémarrage, et **OK** redémarre la diffusion. Page **Audio**, sous les cartes, la case **Cartes son toujours éveillées** agit aussitôt, sans attendre **OK** : cochée, les cartes son du poste ne passent plus en économie d'énergie, qui coupe ou fait claquer l'antenne à leur réveil, les cartes intégrées comme les cartes USB. Sur un poste d'essai, la cocher les règle, ou la décocher défait ces réglages, avec le mot de passe d'un administrateur ; l'économie d'énergie revient au prochain redémarrage. Ce qui est fait s'écrit sous la case. Avec le service de diffusion, l'installation du service les règle : la case est alors inactive. **OK** les enregistre, puis, si les crossfades, la sortie, la carte de l'antenne ou le blanc ont changé, redémarre la diffusion : avec le service de diffusion en marche, le poste demande le mot de passe d'un administrateur. S'il est refusé, ou si le redémarrage échoue, les paramètres précédents reviennent, dans le fichier comme dans l'interface, et la barre d'état le dit. Service arrêté, ou sans service, ils valent au prochain démarrage de Machin player.
+- **Préférences de l'interface…** : ce qui vaut aussitôt, sans toucher la diffusion.
+- **Paramètres du service…** : la diffusion, l'indexation, l'intranet et les plugins, pour tout le poste.
 
-### Page Plugins
+Dans les deux, **OK** enregistre les réglages, et la barre d'état le dit. **Annuler les modifications** ne change rien.
 
-Page **Plugins** des **Paramètres du service…**, chaque plugin a sa ligne : une case, son nom, sa version, et `activable` ou `pas activable`. Un clic sur la ligne la déplie : ce que fait le plugin, ou ce qui l'empêche d'être activé.
+### Préférences de l'interface
 
-- Cocher un plugin coche aussi ceux dont il a besoin ; en décocher un décoche ceux qui en ont besoin. Ses réglages sont gardés.
-- Un plugin qui range ses données dans la base s'installe à la validation, après une sauvegarde de la base ; la barre d'état dit quand c'est fait, ou pourquoi non.
-- Le changement vaut au prochain démarrage de la diffusion, de l'indexation, de l'intranet et de l'interface : les relancer.
+Page **Audio** :
 
-Ce que fait chacun est dans [Les plugins](README.md#les-plugins).
+| Réglage | Rôle |
+| --- | --- |
+| Afficher le voyant de saturation de l'onglet Antenne | Cochée par défaut ; décochée, le voyant « Saturation » disparaît du [VU-mètre](#vu-mètre-de-lantenne). |
+| Pré-écoute | La carte son de la [pré-écoute](sonores.md#pré-écoute), le casque de la régie par exemple. L'antenne et la pré-écoute n'utilisent jamais la même : celle de l'une est grisée dans l'autre. **Sortie factice** désactive la pré-écoute : ses boutons et ses menus sont alors grisés partout. |
+| Tester | À côté de la carte : 2 secondes d'un son continu, aigu, pour vérifier qu'elle est la bonne. Sous la carte, une ligne dit si le son a été joué. |
+
+Page **Interface** :
+
+| Réglage | Rôle |
+| --- | --- |
+| Précision des réglages | `Au dixième de seconde` (par défaut) ou `À la seconde` : le pas des crossfades dans les fiches. |
+| Décompte du prochain sonore | Les secondes avant le début du prochain sonore où l'onglet Antenne en montre le décompte : un curseur de 0 à 60 secondes, 10 par défaut, ou **toujours**. |
+| Lignes chargées à la fois | 1 000 par défaut, 100 au moins : les sonores qu'une fiche de banque, les éléments qu'une fiche de séquence ou d'événement, ou les lignes que la liste des Sonores, montre d'abord, et ceux qu'elle charge de plus chaque fois qu'on arrive au bas de sa liste. Un nombre plus grand peut fortement ralentir l'interface pour une banque qui a un très grand nombre de sonores. Vaut pour les fiches ouvertes ensuite. |
+| Icône de l'application | L'icône des fenêtres de MachinCast, de son raccourci dans le menu des applications et sur le bureau, et de la barre des tâches. **Choisir une image…** en prend une autre, SVG, PNG ou JPEG, de préférence carrée, le logo de la radio par exemple ; **Icône de MachinCast** revient à celle d'origine. Une image illisible n'est pas prise : `Image illisible : …`. La nouvelle icône vaut dès **OK**. |
+| Document | Sous **Votre installation** : celui que **Aide → Votre installation…** ouvre, sur le Bureau quand le champ est vide, ou un autre choisi par **Choisir le document…**. |
+| Lien de l'équipe | L'adresse que **Aide → Lien de l'équipe…** ouvre ; elle commence par `http://` ou `https://`. **OK** reste grisé tant que ce n'est pas une adresse web. |
+
+Page **Réglages par défaut**, ce dont part une nouvelle fiche :
+
+- d'un événement : **Artiste et titre**, et **Fin de la liste** ;
+- d'une séquence : **Artiste et titre** ;
+- d'un sonore : **Toujours jouer sans les silences en début et en fin**, et ses crossfades ;
+- d'une banque : son **Mode**, **Artiste et titre**, la **Détection de silence**, et les durées de ses sonores, 2 secondes au moins par défaut.
+
+Une fiche déjà enregistrée, ou une copie, garde ses valeurs. Un nouveau fichier trouvé par l'indexation prend celles d'un sonore.
+
+### Paramètres du service
+
+Avec le service de diffusion installé, la fenêtre demande d'abord le mot de passe d'un administrateur, le vôtre si vous l'êtes. Sans lui, elle s'ouvre en consultation : tout s'y lit, rien ne s'y règle, et seul **Fermer** reste.
+
+La diffusion ne prend ses réglages qu'à son démarrage : les crossfades, la langue des services, et ceux des pages **Audio** et **Plugins**. S'ils ont changé, **OK** la redémarre : avec le service de diffusion en marche, le poste demande le mot de passe d'un administrateur. S'il est refusé, ou si le redémarrage échoue, les paramètres précédents reviennent, et la barre d'état le dit. Service arrêté, ou sans service, ils valent au prochain démarrage de la diffusion.
+
+### Page Ajustements de sonores
+
+![Les paramètres du service, page « Ajustements de sonores » : le seuil de silence, les durées, la position des fondus et leur frise de démonstration](../captures/preferences.png)
+
+| Réglage | Rôle |
+| --- | --- |
+| Seuil de silence | De -100 à -0,1 dB, -40 dB par défaut : le niveau sous lequel le début et la fin d'un sonore sont un silence, mesuré par l'audit complet, et autour duquel se placent les fondus ([Silences au début et à la fin](antenne.md#silences-au-début-et-à-la-fin)). Le changer lance aussitôt un **audit complet**, dans sa propre fenêtre, pour remesurer les silences ; si un audit complet tourne déjà, la barre d'état demande de le relancer à sa fin. |
+| Durée maximale | Le crossfade le plus long que proposent les fiches, 10 secondes par défaut. |
+| Début par défaut, fin par défaut | Le crossfade d'un sonore qui n'en a pas, et que sa banque ne règle pas ([Enchaînements](antenne.md#enchaînements)). |
+| Le fade-in, au début détecté | Pour un sonore joué sans ses silences : le fade-in `commence`, `est en cours` ou `se termine` (par défaut) au début détecté ([Silences au début et à la fin](antenne.md#silences-au-début-et-à-la-fin)). |
+| Le fade-out, à la fin détectée | De même, à la fin détectée : `commence` (par défaut), `est en cours` ou `se termine`. |
+| Seuil de crête | De -100 à 0 dB, -10 dB par défaut : au-delà, la dynamique d'un sonore compte comme un pic, qu'un fondu ne recouvre pas. Le fade-in finit avant le premier pic des 10 secondes qui suivent le début, le fade-out commence après le dernier des 10 secondes qui précèdent la fin. Une fiche de [sonore](sonores.md#fiche-dun-sonore) peut avoir le sien, et une [banque](sonores.md#fiche-dune-banque) forcer ou interdire les fondus près d'une crête. |
+
+Sous ces positions, une **frise de démonstration** montre un sonore inventé de 30 secondes, aux silences de 3 et 4 secondes : ses fondus s'y placent selon les durées par défaut saisies et les positions choisies, à chaque changement.
+
+### Page Audio
+
+![Les paramètres du service, page « Audio » : le type de sortie, la carte son de l'antenne avec son bouton « Tester », et les entrées audio](../captures/preferences-audio.png)
+
+| Réglage | Rôle |
+| --- | --- |
+| Type de sortie | Le système de son du poste : PipeWire, celui d'Ubuntu, sauf avis contraire de l'administrateur. En changer refait la liste des cartes son : la carte de l'antenne est alors à choisir de nouveau. |
+| Antenne | La carte son de la diffusion. Tant qu'elle n'est pas choisie, la barre d'état affiche `Périphérique de l'antenne à renseigner`, et la diffusion refuse de démarrer. La nouvelle carte vaut au prochain démarrage de la diffusion. **Sortie factice** ne joue aucun son : pour essayer MachinCast sur un poste qui n'est pas encore celui de l'antenne ; elle est grisée sur le poste d'antenne, sauf si un plugin qui diffuse l'antenne sans carte son, comme la [diffusion en stream](../../../plugins/streaming/doc/stream.md), est activé : l'entrée s'appelle alors **Sortie virtuelle (streaming)** et reste permise. Pendant la diffusion du poste d'antenne, la carte de l'antenne ne se change pas : son choix est grisé, et son infobulle dit d'arrêter d'abord la diffusion, par le menu **Diffusion**. Sur le poste d'antenne, la liste est celle des cartes du service de diffusion, qui joue sous son propre compte : sa carte n'apparaît plus dans le réglage du son de votre session, ni dans la liste de la pré-écoute. Après un changement de carte, l'administrateur relance l'[installation du service](../../../INSTALL.fr.md#service-de-diffusion). |
+| **Niveau de l'antenne** et **Muet** | Sur le poste d'antenne seulement : le niveau de sortie de la carte de l'antenne, de 0 à 100 %, et sa sourdine, réglés dans le PipeWire du service de diffusion, comme si vous étiez son compte ; le réglage du son de votre session ne voit plus cette carte. Ils changent aussitôt, sans attendre **OK**. Indisponibles, leur infobulle dit pourquoi, par exemple quand le service est arrêté. |
+| Tester | À côté de la carte : 2 secondes d'un son continu, aigu, pour vérifier qu'elle est la bonne. **Attention** : ce son part à l'antenne. Sous la carte, une ligne dit s'il a été joué. |
+| Cartes son toujours éveillées | Agit aussitôt, sans attendre **OK** : cochée, les cartes son du poste ne passent plus en économie d'énergie, qui coupe ou fait claquer l'antenne à leur réveil, les cartes intégrées comme les cartes USB. Sur un poste d'essai, la cocher les règle, ou la décocher défait ces réglages, avec le mot de passe d'un administrateur ; l'économie d'énergie revient au prochain redémarrage. Ce qui est fait s'écrit sous la case. Avec le service de diffusion, l'installation du service les règle : la case est alors inactive. |
+| Blanc dans un sonore, à l'antenne | Un sonore qui reste la **durée d'un blanc** (de 1 à 300 s, 10 s par défaut) sous le **niveau d'un blanc** (de -100 à -0,1 dB, -90 dB par défaut), pendant qu'il joue, est noté ([Blanc dans un sonore](antenne.md#blanc-dans-un-sonore)). **Passer au sonore suivant, ou au secours d'un stream**, décochée par défaut, le remplace aussitôt. La diffusion prend ces réglages à son prochain démarrage. |
+
+Le bloc **Entrées audio** liste les entrées de carte son que MachinCast peut passer à l'antenne, un studio de production par exemple. Choisir une entrée du poste, **Ajouter cette entrée**, puis la nommer dans la colonne **Nom** ; **Retirer l'entrée** la retire. Chaque entrée demande un nom, différent des autres : sinon, **OK** reste inactif et le bloc dit pourquoi. Une entrée que le poste ne voit plus reste dans la liste, marquée « (introuvable) ». Chaque entrée a son VU-mètre, dans la colonne **Niveau**, qui montre si le studio envoie du son tant que la fenêtre est ouverte, ou dit qu'elle est introuvable ; **🎧 Pré-écoute** écoute l'entrée choisie sur la sortie de pré-écoute, jamais à l'antenne, jusqu'à **⏹ Arrêter la pré-écoute**. Avec le service de diffusion installé, **OK** réserve aussitôt les entrées au service, avec le mot de passe d'un administrateur : le réglage du son de la session ne les montre plus, comme la carte de l'antenne. La barre d'état dit si elles sont réservées.
+
+### Page Tâches
+
+![Les paramètres du service, page « Tâches » : l'heure de la tâche quotidienne, la durée de péremption et les sauvegardes](../captures/preferences-taches.png)
+
+| Réglage | Rôle |
+| --- | --- |
+| Tâche quotidienne, à partir de | 10:00 par défaut : chaque jour à partir de cette heure, la base est purgée de ce qui dépasse la durée de péremption, puis tous les sonores sont vérifiés en entier, comme **Maintenance → Audit complet**. À 10 heures, il y a souvent quelqu'un au studio pour voir un souci. Une tâche manquée, poste éteint, passe dès qu'il redémarre. L'indexation rapide, elle, passe toutes les heures. La nouvelle heure vaut aussitôt, sans redémarrer la diffusion ni mot de passe. Grisé quand le poste n'a pas ses minuteurs : la page dit comment les installer. |
+| Durée de péremption | De 1 à 3650 jours, 60 par défaut : l'airplay et le log plus anciens s'effacent de la base, comme les éléments [supprimés](listes.md#supprimer-un-élément) depuis plus longtemps, qui ne se restaurent plus, et les sonores dont le fichier a disparu depuis plus longtemps. Les fichiers sonores ne sont jamais touchés. L'effacement se fait chaque jour, à l'heure de la tâche quotidienne, sur le poste d'antenne ; la fiche d'un élément supprimé donne le jour où il sera effacé, et le [calendrier](grille.md#calendrier) ne remonte pas plus loin. |
+| Répertoire des sauvegardes | Où **Maintenance → Exporter la base…** et la maintenance de la base enregistrent leur sauvegarde, un fichier nommé d'après sa date et son heure : le dossier personnel, par défaut. **Choisir…** en désigne un autre, comme une clé USB ou un disque de sauvegarde. |
+| Copier machincast.toml… | Copie le réglage complet de MachinCast dans le dossier choisi, sous un nom daté comme les sauvegardes ; la page dit où, ou pourquoi elle n'a pas pu. Avec une sauvegarde de la base, c'est tout ce qu'il faut pour repartir sur un poste neuf, où l'installation propose de reprendre la base sauvegardée. Grisé quand l'interface n'a pas de fichier de réglages. |
 
 ### Page Intranet
 
@@ -276,72 +348,25 @@ Montrée avec le plugin **API**, cette page allume l'[intranet](intranet.md), qu
 | Première connexion | Ce que passe un navigateur jamais vu : `Validation au pupitre, avec un code` (par défaut), `Validation au pupitre`, ou `Aucune validation`, impossible sur le poste d'antenne. |
 | Second facteur | Ce que passe ensuite chaque connexion : `Aucun` (par défaut), `Application d'authentification`, réglée pour chaque compte dans l'[onglet API](aide/api.md), ou `Validation au pupitre`. |
 
-### Autres pages
+L'intranet ne fonctionne pas sans les plugins **API**, pour ses comptes, et **Espace web**, pour ses pages : la page le rappelle, avec un ⚠️ tant qu'il en manque un, à cocher à la [page **Plugins**](#page-plugins).
 
-Page **Audio** des **Paramètres du service**, le bloc **Entrées audio** liste les entrées de carte son que MachinCast peut passer à l'antenne, un studio de production par exemple. Choisir une entrée du poste, **Ajouter cette entrée**, puis la nommer dans la colonne **Nom** ; **Retirer l'entrée** la retire. Chaque entrée demande un nom, différent des autres : sinon, **OK** reste inactif et le bloc dit pourquoi. Une entrée que le poste ne voit plus reste dans la liste, marquée « (introuvable) ». Chaque entrée a son VU-mètre, dans la colonne **Niveau**, qui montre si le studio envoie du son tant que la fenêtre est ouverte, ou dit qu'elle est introuvable ; **🎧 Pré-écoute** écoute l'entrée choisie sur la sortie de pré-écoute, jamais à l'antenne, jusqu'à **⏹ Arrêter la pré-écoute**. Avec le service de diffusion installé, **OK** réserve aussitôt les entrées au service, avec le mot de passe d'un administrateur : le réglage du son de la session ne les montre plus, comme la carte de l'antenne. La barre d'état dit si elles sont réservées.
-
-![Les préférences, page « Crossfades » : les durées, la position des fondus et leur frise de démonstration](../captures/preferences.png)
-
-Page **Crossfades** des **Paramètres du service…**, et page **Crossfades et silences** des **Préférences de l'interface…** pour la granularité et le seuil de silence :
+### Page Préférences locales
 
 | Réglage | Rôle |
 | --- | --- |
-| Granularité | `Au dixième de seconde` (par défaut) ou `À la seconde` : le pas des crossfades dans les fiches. |
-| Durée maximale | Le crossfade le plus long que proposent les fiches, 10 secondes par défaut. |
-| Début par défaut, fin par défaut | Le crossfade d'un sonore qui n'en a pas, et que sa banque ne règle pas ([Enchaînements](antenne.md#enchaînements)). |
-| Le fade-in, au début détecté | Pour un sonore joué sans ses silences : le fade-in `commence`, `est en cours` ou `se termine` (par défaut) au début détecté ([Silences au début et à la fin](antenne.md#silences-au-début-et-à-la-fin)). |
-| Le fade-out, à la fin détectée | De même, à la fin détectée : `commence` (par défaut), `est en cours` ou `se termine`. |
-| Seuil de crête | De -100 à 0 dB, -10 dB par défaut : au-delà, la dynamique d'un sonore compte comme un pic, qu'un fondu ne recouvre pas. Le fade-in finit avant le premier pic des 10 secondes qui suivent le début, le fade-out commence après le dernier des 10 secondes qui précèdent la fin. Une fiche de [sonore](sonores.md#fiche-dun-sonore) peut avoir le sien, et une [banque](sonores.md#fiche-dune-banque) forcer ou interdire les fondus près d'une crête. |
-| Seuil de silence | De -100 à -0,1 dB, -40 dB par défaut : le niveau sous lequel le début et la fin d'un sonore sont un silence, mesuré par l'audit complet, et autour duquel se placent les fondus ([Silences au début et à la fin](antenne.md#silences-au-début-et-à-la-fin)). Le changer lance aussitôt un **audit complet**, dans sa propre fenêtre, pour remesurer les silences ; si un audit complet tourne déjà, la barre d'état demande de le relancer à sa fin. |
+| Langue des services | Celle du poste, par défaut, l'anglais ou le français : la langue de la diffusion et de l'intranet, pour leurs journaux, leurs messages et le nom de leurs flux dans PipeWire. L'interface garde celle de votre session. |
+| Premier jour de la semaine | Celui du système, par défaut, le lundi ou le dimanche : les calendriers, la fiche d'un événement et les listes le suivent dès **OK**. |
+| Début d'un jour | Minuit, par défaut, 2 h, 4 h ou 6 h : l'heure où commence un jour du [calendrier](grille.md#calendrier), pour lire une nuit d'un seul tenant. |
 
-Sous ces réglages, une **frise de démonstration** montre un sonore inventé de 30 secondes, aux silences de 3 et 4 secondes : ses fondus s'y placent selon les durées par défaut saisies et les positions choisies, à chaque changement.
+### Page Plugins
 
-Page **Interface** :
+Chaque plugin a sa ligne : une case, son nom, sa version, et `activable` ou `pas activable`. Un clic sur la ligne la déplie : ce que fait le plugin, ou ce qui l'empêche d'être activé.
 
-| Réglage | Rôle |
-| --- | --- |
-| Afficher le voyant de saturation de l'onglet Antenne | Cochée par défaut ; décochée, le voyant « Saturation » disparaît du [VU-mètre](#vu-mètre-de-lantenne). |
-| Décompte du prochain sonore | Les secondes avant le début du prochain sonore où l'onglet Antenne en montre le décompte : un curseur de 0 à 60 secondes, 10 par défaut, ou **toujours**. |
-| Icône de l'application | L'icône des fenêtres de MachinCast, de son raccourci dans le menu des applications et sur le bureau, et de la barre des tâches. **Choisir une image…** en prend une autre, SVG, PNG ou JPEG, de préférence carrée, le logo de la radio par exemple ; **Icône de MachinCast** revient à celle d'origine. Une image illisible n'est pas prise : `Image illisible : …`. La nouvelle icône vaut dès **OK**. |
-| Lignes chargées à la fois | 1 000 par défaut, 100 au moins : les sonores qu'une fiche de banque, les éléments qu'une fiche de séquence ou d'événement, ou les lignes que la liste des Sonores, montre d'abord, et ceux qu'elle charge de plus chaque fois qu'on arrive au bas de sa liste. Un nombre plus grand peut fortement ralentir l'interface pour une banque qui a un très grand nombre de sonores. Vaut pour les fiches ouvertes ensuite. |
+- Cocher un plugin coche aussi ceux dont il a besoin ; en décocher un décoche ceux qui en ont besoin. Ses réglages sont gardés.
+- Un plugin qui range ses données dans la base s'installe à la validation, après une sauvegarde de la base ; la barre d'état dit quand c'est fait, ou pourquoi non.
+- Le changement vaut au prochain démarrage de la diffusion, de l'indexation, de l'intranet et de l'interface : les relancer.
 
-**Votre installation**, sur la même page : le **document** que **Aide → Votre installation…** ouvre, celui du Bureau quand le champ est vide, ou un autre choisi par **Choisir le document…** ; et le **lien de l'équipe**, une adresse qui commence par `http://` ou `https://`, que **Aide → Lien de l'équipe…** ouvre. **OK** reste grisé tant que le lien n'est pas une adresse web.
-
-Page **Audio** :
-
-![Les préférences, page « Audio » : le type de sortie, les cartes son de l'antenne et de la pré-écoute avec leur bouton « Tester », et le blanc dans un sonore](../captures/preferences-audio.png)
-
-| Réglage | Rôle |
-| --- | --- |
-| Type de sortie | Le système de son du poste : PipeWire, celui d'Ubuntu, sauf avis contraire de l'administrateur. En changer refait la liste des cartes son : la carte de l'antenne est alors à choisir de nouveau. |
-| Antenne | La carte son de la diffusion. Tant qu'elle n'est pas choisie, la barre d'état affiche `Périphérique de l'antenne à renseigner`, et la diffusion refuse de démarrer. La nouvelle carte vaut au prochain démarrage de la diffusion. **Sortie factice** ne joue aucun son : pour essayer MachinCast sur un poste qui n'est pas encore celui de l'antenne ; elle est grisée sur le poste d'antenne, sauf si un plugin qui diffuse l'antenne sans carte son, comme la [diffusion en stream](../../../plugins/streaming/doc/stream.md), est activé : l'entrée s'appelle alors **Sortie virtuelle (streaming)** et reste permise. Pendant la diffusion du poste d'antenne, la carte de l'antenne ne se change pas : son choix est grisé, et son infobulle dit d'arrêter d'abord la diffusion, par le menu **Diffusion**. Sur le poste d'antenne, la liste est celle des cartes du service de diffusion, qui joue sous son propre compte : sa carte n'apparaît plus dans le réglage du son de votre session, ni dans la liste de la pré-écoute. Après un changement de carte, l'administrateur relance l'[installation du service](../../../INSTALL.fr.md#service-de-diffusion). |
-| **Niveau de l'antenne** et **Muet** | Sur le poste d'antenne seulement : le niveau de sortie de la carte de l'antenne, de 0 à 100 %, et sa sourdine, réglés dans le PipeWire du service de diffusion, comme si vous étiez son compte ; le réglage du son de votre session ne voit plus cette carte. Ils changent aussitôt, sans attendre **OK**. Indisponibles, leur infobulle dit pourquoi, par exemple quand le service est arrêté. |
-| Pré-écoute | La carte son de la [pré-écoute](sonores.md#pré-écoute), le casque de la régie par exemple. L'antenne et la pré-écoute n'utilisent jamais la même : celle de l'une est grisée dans l'autre. **Sortie factice** désactive la pré-écoute : ses boutons et ses menus sont alors grisés partout. |
-| Tester | À côté de chaque carte : 2 secondes d'un son continu, aigu, sur cette carte, pour vérifier qu'elle est la bonne. **Attention** : sur la carte de l'antenne, le son de test part à l'antenne. Sous les cartes, une ligne dit si le son a été joué. |
-| Blanc dans un sonore, à l'antenne | Un sonore qui reste la **durée d'un blanc** (de 1 à 300 s, 10 s par défaut) sous le **niveau d'un blanc** (de -100 à -0,1 dB, -90 dB par défaut), pendant qu'il joue, est noté ([Blanc dans un sonore](antenne.md#blanc-dans-un-sonore)). **Passer au sonore suivant, ou au secours d'un stream**, décochée par défaut, le remplace aussitôt. La diffusion prend ces réglages à son prochain démarrage. |
-
-Page **Base** :
-
-| Réglage | Rôle |
-| --- | --- |
-| Durée de péremption | De 1 à 3650 jours, 60 par défaut : l'airplay et le log plus anciens s'effacent de la base, comme les éléments [supprimés](listes.md#supprimer-un-élément) depuis plus longtemps, qui ne se restaurent plus, et les sonores dont le fichier a disparu depuis plus longtemps. Les fichiers sonores ne sont jamais touchés. L'effacement se fait chaque jour, à l'heure de la tâche quotidienne (page **Tâches**), sur le poste d'antenne ; la fiche d'un élément supprimé donne le jour où il sera effacé, et le [calendrier](grille.md#calendrier) ne remonte pas plus loin. |
-
-Page **Tâches**, dans les **Paramètres du service** seulement :
-
-![Les paramètres du service, page « Tâches » : l'heure de la tâche quotidienne](../captures/preferences-taches.png)
-
-| Réglage | Rôle |
-| --- | --- |
-| Tâche quotidienne à | 10:00 par défaut : chaque jour à partir de cette heure, la base est purgée de ce qui dépasse la durée de péremption, puis tous les sonores sont vérifiés en entier, comme **Maintenance → Audit complet**. À 10 heures, il y a souvent quelqu'un au studio pour voir un souci. Une tâche manquée, poste éteint, passe dès qu'il redémarre. L'indexation rapide, elle, passe toutes les heures. La nouvelle heure vaut aussitôt, sans redémarrer la diffusion ni mot de passe. Grisé quand le poste n'a pas ses minuteurs : la page dit comment les installer. |
-
-Page **Sauvegarde**, dans les **Paramètres du service** seulement :
-
-| Réglage | Rôle |
-| --- | --- |
-| Répertoire des sauvegardes | Où **Maintenance → Exporter la base…** et la maintenance de la base enregistrent leur sauvegarde, un fichier nommé d'après sa date et son heure : le dossier personnel, par défaut. **Choisir…** en désigne un autre, comme une clé USB ou un disque de sauvegarde. |
-| Copier machincast.toml… | Copie le réglage complet de MachinCast dans le dossier choisi, sous un nom daté comme les sauvegardes ; la page dit où, ou pourquoi elle n'a pas pu. Avec une sauvegarde de la base, c'est tout ce qu'il faut pour repartir sur un poste neuf, où l'installation propose de reprendre la base sauvegardée. Grisé quand l'interface n'a pas de fichier de réglages. |
-
-**OK** les enregistre ; la barre d'état le dit. **Annuler les modifications** ne change rien.
+Ce que fait chacun est dans [Les plugins](README.md#les-plugins).
 
 ## Fiches
 

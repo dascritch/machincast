@@ -1,4 +1,4 @@
-"""L'onglet « Fiches vierges » des préférences de l'interface (https://github.com/dascritch/machincast/issues/667).
+"""L'onglet « Réglages par défaut » des préférences de l'interface (https://github.com/dascritch/machincast/issues/667).
 
 Les valeurs que prend une nouvelle fiche, section [blank_cards] de la configuration (machincast.blank_cards) :
 - un événement, « Artiste et titre » et « Fin de la liste » ;

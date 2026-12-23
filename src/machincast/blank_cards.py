@@ -1,7 +1,7 @@
 """Les fiches vierges : les valeurs que prend une nouvelle fiche, section [blank_cards] de la configuration
 (https://github.com/dascritch/machincast/issues/667).
 
-Réglées dans l'onglet « Fiches vierges » des préférences de l'interface (machincast.interface.blank_cards_page).
+Réglées dans l'onglet « Réglages par défaut » des préférences de l'interface (machincast.interface.blank_cards_page).
 Une nouvelle fiche d'événement, de séquence, de banque ou de stream les prend ; un nouveau fichier indexé par
 Machin indexer prend celles des sonores. Une fiche existante, ou une copie, ne change pas.
 

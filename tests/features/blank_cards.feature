@@ -4,7 +4,7 @@ Fonctionnalité: Fiches vierges
 	je veux régler, dans les préférences de l'interface, les valeurs par défaut des fiches vierges,
 	afin que chaque nouvel élément parte des réglages de la station.
 
-	https://github.com/dascritch/machincast/issues/667. L'onglet « Fiches vierges » des préférences de l'interface
+	https://github.com/dascritch/machincast/issues/667. L'onglet « Réglages par défaut » des préférences de l'interface
 	règle la section [blank_cards] de machincast.toml (configuration.feature la lit). Une nouvelle fiche
 	d'événement, de séquence, de banque ou de stream en prend les valeurs ; une fiche existante ne change pas. Un
 	nouveau fichier qu'indexe Machin indexer prend celles des sonores (directories.feature).
@@ -15,10 +15,10 @@ Fonctionnalité: Fiches vierges
 
 	# ─── Onglet des préférences ─────────────────────────────────
 
-	Scénario: Les préférences de l'interface ont un onglet « Fiches vierges », pas les paramètres du service
+	Scénario: Les préférences de l'interface ont un onglet « Réglages par défaut », pas les paramètres du service
 		Quand les préférences de l'interface s'ouvrent sur les fiches vierges par défaut
-		Alors elles ont un onglet « Fiches vierges »
-		Et l'onglet « Fiches vierges » montre :
+		Alors elles ont un onglet « Réglages par défaut »
+		Et l'onglet « Réglages par défaut » montre :
 			| champ                                     | valeur                                    |
 			| Événement : Artiste et titre              | Selon la séquence, la banque ou le sonore |
 			| Événement : Fin de la liste               | Rejouer la liste de lecture               |
@@ -32,17 +32,17 @@ Fonctionnalité: Fiches vierges
 			| Sonore : Crossfade de début               | décoché                                   |
 			| Sonore : Crossfade de fin                 | décoché                                   |
 		Quand les paramètres du service s'ouvrent
-		Alors ils n'ont pas d'onglet « Fiches vierges »
+		Alors ils n'ont pas d'onglet « Réglages par défaut »
 
-	Scénario: Un trait vertical sépare les deux colonnes de l'onglet « Fiches vierges »
+	Scénario: Un trait vertical sépare les deux colonnes de l'onglet « Réglages par défaut »
 		https://github.com/dascritch/machincast/issues/996
 
 		Quand les préférences de l'interface s'ouvrent sur les fiches vierges par défaut
 		Alors un trait vertical sépare « Événement », « Séquence » et « Sonore » de « Banque »
 
-	Scénario: L'onglet « Fiches vierges » donne les valeurs choisies
+	Scénario: L'onglet « Réglages par défaut » donne les valeurs choisies
 		Quand les préférences de l'interface s'ouvrent sur les fiches vierges par défaut
-		Et je règle dans l'onglet « Fiches vierges » :
+		Et je règle dans l'onglet « Réglages par défaut » :
 			| champ                                     | valeur                                  |
 			| Événement : Artiste et titre              | Masqué par le nom public de l'événement |
 			| Événement : Fin de la liste               | Prêter son nom au fil musical           |

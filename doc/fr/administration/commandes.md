@@ -149,7 +149,7 @@ Elle dit, et écrit dans le log de la base, ligne `purge`, ce qu'elle a effacé,
 
 Code 0 quand la purge est faite ; 1 si la base est injoignable, ou sur une erreur de la base : rien n'est alors effacé. Comme la maintenance, elle se lance avec le compte de MachinCast, propriétaire de la base, qui efface sans endosser de rôle.
 
-**La durée** se règle dans `machincast.toml` ([Configuration](configuration.md#durée-de-péremption)), ou dans l'interface, **Fichier → Préférences de l'interface…**, page **Base**. **Avec le service de diffusion** (`./install.sh --service`), un minuteur systemd la lance chaque jour à l'heure de `schedule.daily`, 10:00 par défaut, réglable dans **Fichier → Paramètres du service…**, page **Tâches**, puis l'audit complet ([Service de diffusion](../../../INSTALL.fr.md#service-de-diffusion), [#455](https://github.com/dascritch/machincast/issues/455)) ; ses messages se lisent par `journalctl --unit=machincast-tasks.service`. Sans service, ou avec `--no-timers`, elle se lance à la main.
+**La durée** se règle dans `machincast.toml` ([Configuration](configuration.md#durée-de-péremption)), ou dans l'interface, **Fichier → Paramètres du service…**, page **Tâches**. **Avec le service de diffusion** (`./install.sh --service`), un minuteur systemd la lance chaque jour à l'heure de `schedule.daily`, 10:00 par défaut, réglable sur la même page, puis l'audit complet ([Service de diffusion](../../../INSTALL.fr.md#service-de-diffusion), [#455](https://github.com/dascritch/machincast/issues/455)) ; ses messages se lisent par `journalctl --unit=machincast-tasks.service`. Sans service, ou avec `--no-timers`, elle se lance à la main.
 
 ## Tâches régulières : Machin tasks
 

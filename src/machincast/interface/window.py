@@ -492,8 +492,6 @@ class MainWindow(QMainWindow):
 		son ticket."""
 		lost.forget()
 		file = self.menuBar().addMenu(_("&File"))
-		# La page « Interface » : https://github.com/dascritch/machincast/issues/145 ; l'icône viendra avec
-		# https://github.com/dascritch/machincast/issues/111.
 		# Deux fenêtres : ce qui vaut aussitôt dans l'interface, et ce que Machin player prend à son redémarrage
 		# (https://github.com/dascritch/machincast/issues/389).
 		for kind in (preferences.INTERFACE, preferences.SERVICE):

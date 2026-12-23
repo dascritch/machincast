@@ -32,7 +32,7 @@ from machincast.access import personal_home, welcome
 from machincast.configuration import DUMMY, AudioOutput
 from machincast.i18n import _
 from machincast.interface import forms
-from machincast.interface.language_page import choices as language_choices
+from machincast.interface.language_group import choices as language_choices
 from machincast.interface.plugins_page import Offered, PluginEntry
 from machincast.interface.sound_cards import SoundCards
 from machincast.prepare.choices import Choices, selected

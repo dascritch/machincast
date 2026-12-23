@@ -122,7 +122,7 @@ def open_service(opened: Opened, parent: QWidget) -> None:
 	opened.window = PreferencesWindow(_settings(), "dummy", parent, kind=SERVICE)
 
 
-@when("je règle dans l'onglet « Fiches vierges » :")
+@when("je règle dans l'onglet « Réglages par défaut » :")
 def rule(opened: Opened, datatable: list[list[str]]) -> None:
 	for name, value in datatable[1:]:
 		_rule(opened, name, value)
@@ -140,14 +140,14 @@ def _tabs(opened: Opened) -> list[str]:
 	return texts
 
 
-@then("elles ont un onglet « Fiches vierges »")
+@then("elles ont un onglet « Réglages par défaut »")
 def has_tab(opened: Opened) -> None:
-	assert "Fiches vierges" in _tabs(opened), _tabs(opened)
+	assert "Réglages par défaut" in _tabs(opened), _tabs(opened)
 
 
-@then("ils n'ont pas d'onglet « Fiches vierges »")
+@then("ils n'ont pas d'onglet « Réglages par défaut »")
 def has_no_tab(opened: Opened) -> None:
-	assert "Fiches vierges" not in _tabs(opened), _tabs(opened)
+	assert "Réglages par défaut" not in _tabs(opened), _tabs(opened)
 	assert opened.window is not None
 	assert opened.window.blank_cards_page is None
 
@@ -162,7 +162,7 @@ def columns_separated(opened: Opened, right: str) -> None:
 	assert after_line(found.content) == [right]
 
 
-@then("l'onglet « Fiches vierges » montre :")
+@then("l'onglet « Réglages par défaut » montre :")
 def shows(opened: Opened, datatable: list[list[str]]) -> None:
 	found = []
 	for name, _value in datatable[1:]:

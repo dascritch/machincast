@@ -1093,13 +1093,15 @@ def _take_all(shown: Opened, directory: Path) -> dict[str, Path]:
 	# Des crossfades par défaut, pour que la frise de démonstration montre ses fondus
 	# (https://github.com/dascritch/machincast/issues/234).
 	crossfades = Crossfades(start=timedelta(seconds=2), end=timedelta(seconds=4))
-	preferences = PreferencesWindow(Settings(crossfades, audio.device, audio.preview), "pipewire", window, timers=True)
+	settings = Settings(crossfades, audio.device, audio.preview, backup_directory=Path("/srv/radio/backup"))
+	preferences = PreferencesWindow(settings, "pipewire", window, timers=True, configuration=configuration)
 	preferences.show()
 	take("preferences", preferences)
 	# La page « Audio », et son bloc des cartes son (https://github.com/dascritch/machincast/issues/339).
 	preferences.ui.pages.setCurrentWidget(preferences.ui.page_audio)
 	take("preferences-audio", preferences)
-	# La page « Tâches », l'heure de la tâche quotidienne (https://github.com/dascritch/machincast/issues/455).
+	# La page « Tâches » : la tâche quotidienne (https://github.com/dascritch/machincast/issues/455), la base, les
+	# sauvegardes.
 	preferences.ui.pages.setCurrentWidget(preferences.ui.tasks_page)
 	take("preferences-taches", preferences)
 	preferences.close()
