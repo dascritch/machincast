@@ -13,8 +13,9 @@ from PySide6.QtWidgets import QTreeWidgetItem
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast.interface.bank_card import STATE_COLUMN, BankCard
+from machincast.interface.dialogs import Enabling
 from machincast.interface.lists import List
-from tests.interface_steps import NAME, Context, identifier, list_, tab_title, window
+from tests.interface_steps import NAME, START_QUESTION, Context, date_or_none, identifier, list_, tab_title, window
 
 scenarios("selection_multiple.feature")
 
@@ -77,6 +78,23 @@ def chosen_banks(interface: Context, empty_database: Connection, names: str) -> 
 	for name in NAME.findall(names):
 		name_list.append(identifier(empty_database, "banks", "internal_name", name))
 	interface.chosen_banks = name_list
+
+
+@given(parsers.parse("le sonore « {title} » est programmé au « {start} »"))
+def scheduled(empty_database: Connection, title: str, start: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/962"""
+	later_start(empty_database, title, start)
+	empty_database.execute("UPDATE sounds SET state = 'scheduled' WHERE title = %s", (title,))
+
+
+@given(parsers.parse("le sonore « {title} » n'est diffusable qu'à partir du « {start} »"))
+def later_start(empty_database: Connection, title: str, start: str) -> None:
+	empty_database.execute("UPDATE sounds SET broadcast_start = %s WHERE title = %s", (date_or_none(start), title))
+
+
+@given(parsers.parse("je réponds « {answer} » à la question sur les dates de début"))
+def start_answer(interface: Context, answer: str) -> None:
+	interface.enabling = Enabling(answer)
 
 
 @given("les confirmations d'action refusées")
@@ -149,6 +167,25 @@ def question_button(interface: Context, button: str) -> None:
 def states_in_database(empty_database: Connection, titles: str, state: str) -> None:
 	for sound in sounds_by_title(empty_database, titles):
 		assert empty_database.execute("SELECT state::text FROM sounds WHERE id = %s", (sound,)).fetchone() == (state,)
+
+
+@then(parsers.re(r"la diffusion des sonores (?P<titles>«.+) commence au « (?P<start>[^»]+) » en base"))
+def starts_in_database(empty_database: Connection, titles: str, start: str) -> None:
+	expected = (date_or_none(start),)
+	for sound in sounds_by_title(empty_database, titles):
+		assert (
+			empty_database.execute("SELECT broadcast_start FROM sounds WHERE id = %s", (sound,)).fetchone() == expected
+		)
+
+
+@then("la question sur les dates de début a été la seule posée")
+def only_start_question(interface: Context) -> None:
+	assert interface.questions == [START_QUESTION]
+
+
+@then("la question sur les dates de début n'a pas été posée")
+def no_start_question(interface: Context) -> None:
+	assert START_QUESTION not in interface.questions
 
 
 @then(parsers.re(r"la liste montre l'état « (?P<state>[^»]+) » pour (?P<titles>«.+)"))

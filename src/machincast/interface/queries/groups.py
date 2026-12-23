@@ -2,6 +2,8 @@
 https://github.com/dascritch/machincast/issues/583). Sans transaction : l'appelant l'ouvre.
 """
 
+from datetime import datetime
+
 import psycopg
 from psycopg.rows import TupleRow
 
@@ -14,6 +16,27 @@ def change_state(connection: Connection, state: str, sounds: list[int]) -> list[
 		"UPDATE sounds SET state = %s WHERE id = ANY(%s) AND state NOT IN ('preview', %s) RETURNING id",
 		(state, sounds, state),
 	).fetchall()
+
+
+def later_starts(connection: Connection, sounds: list[int], instant: datetime) -> dict[int, bool]:
+	"""Les sonores qui peuvent s'activer, donc pas ceux en aperçu, et si leur diffusion ne commence qu'après cet instant
+	(https://github.com/dascritch/machincast/issues/962)."""
+	starts = {}
+	for sound, later in connection.execute(
+		"SELECT id, COALESCE(broadcast_start > %s, false) FROM sounds WHERE id = ANY(%s) AND state <> 'preview'",
+		(instant, sounds),
+	):
+		starts[int(str(sound))] = bool(later)
+	return starts
+
+
+def start_now(connection: Connection, sounds: list[int], instant: datetime) -> None:
+	"""La diffusion de ces sonores, si elle devait commencer plus tard, commence à cet instant
+	(https://github.com/dascritch/machincast/issues/962)."""
+	connection.execute(
+		"UPDATE sounds SET broadcast_start = %s WHERE id = ANY(%s) AND broadcast_start > %s AND state <> 'preview'",
+		(instant, sounds, instant),
+	)
 
 
 def bank_sounds_locked(connection: Connection, bank: int) -> list[TupleRow]:

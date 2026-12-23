@@ -115,6 +115,22 @@ Fonctionnalité: Fenêtres de dialogue des fiches
 			| tape Échap                | False   |
 			| tape Entrée               | True    |
 
+	Plan du scénario: Activer des sonores dont certains ne commencent que plus tard : dès maintenant, ou à leur date
+		# https://github.com/dascritch/machincast/issues/962 : Entrée n'avance aucune diffusion.
+		Quand la question sur les dates de début s'ouvre, et que j'y <geste>
+		Alors la question a dit « Certains sonores ne commencent leur diffusion qu'à une date ultérieure. »
+		Et la question a précisé « Les activer dès maintenant, ou les laisser en attente de la date de leur début de diffusion ? »
+		Et la question a proposé « Activer dès maintenant », « Laisser en attente », « Annuler l'activation »
+		Et la réponse est « <reponse> »
+
+		Exemples:
+			| geste                                 | reponse                |
+			| clique sur « Activer dès maintenant » | Activer dès maintenant |
+			| clique sur « Laisser en attente »     | Laisser en attente     |
+			| clique sur « Annuler l'activation »   | Annuler l'activation   |
+			| tape Échap                            | Annuler l'activation   |
+			| tape Entrée                           | Laisser en attente     |
+
 	Scénario: Le bouton qui confirme une action peut porter son emoji, que son titre n'a pas
 		# https://github.com/dascritch/machincast/issues/294
 		Quand la confirmation de l'action « Ajouter à des banques », au bouton « ➕ Ajouter à des banques », s'ouvre, et que j'y clique sur « ➕ Ajouter à des banques »

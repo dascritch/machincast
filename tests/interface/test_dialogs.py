@@ -113,6 +113,12 @@ def removal(dialog: Dialog, qtbot: QtBot, text: str, gesture: str) -> None:
 	dialog.response = dialogs.confirm_removal(dialog.parent, text)
 
 
+@when(parsers.parse("la question sur les dates de début s'ouvre, et que j'y {gesture}"))
+def enabling(dialog: Dialog, qtbot: QtBot, gesture: str) -> None:
+	answer(dialog, qtbot, gesture)
+	dialog.response = dialogs.ask_enabling(dialog.parent)
+
+
 @when(parsers.parse("la question de suppression « {title} » s'ouvre, et que j'y {gesture}"))
 def deletion(dialog: Dialog, qtbot: QtBot, title: str, gesture: str) -> None:
 	answer(dialog, qtbot, gesture)

@@ -2271,11 +2271,6 @@ msgid "Shown"
 msgstr "Affichés"
 
 #: machincast/interface/bank_card.py
-#: machincast/interface/groups.py
-msgid "Enable"
-msgstr "Activer"
-
-#: machincast/interface/bank_card.py
 #: machincast/interface/indexing_status.py
 #: machincast/interface/window.py
 #: machincast/interface/ui/bank_card.ui
@@ -2361,6 +2356,12 @@ msgstr "Nouvelle banque, copie de {name}"
 #, python-brace-format
 msgid "Another bank is already called “{name}”."
 msgstr "Une autre banque s'appelle déjà « {name} »."
+
+#: machincast/interface/bank_card.py
+#: machincast/interface/dialogs.py
+#: machincast/interface/groups.py
+msgid "Enable now"
+msgstr "Activer maintenant"
 
 #: machincast/interface/binding.py
 msgid "pw-link not found; install pipewire-bin."
@@ -3967,6 +3968,18 @@ msgid "Cancel the removal"
 msgstr "Annuler le retrait"
 
 #: machincast/interface/dialogs.py
+msgid "Enable right now"
+msgstr "Activer dès maintenant"
+
+#: machincast/interface/dialogs.py
+msgid "Leave waiting"
+msgstr "Laisser en attente"
+
+#: machincast/interface/dialogs.py
+msgid "Cancel the enabling"
+msgstr "Annuler l'activation"
+
+#: machincast/interface/dialogs.py
 msgid "close the card"
 msgstr "fermer la fiche"
 
@@ -4026,6 +4039,18 @@ msgstr "Créer"
 #: machincast/interface/dialogs.py
 msgid "Cancel the deletion"
 msgstr "Annuler la suppression"
+
+#: machincast/interface/dialogs.py
+msgid "Some sounds only start their broadcast at a later date."
+msgstr ""
+"Certains sonores ne commencent leur diffusion qu'à une date ultérieure."
+
+#: machincast/interface/dialogs.py
+msgid ""
+"Enable them right now, or leave them waiting for their broadcast start date?"
+msgstr ""
+"Les activer dès maintenant, ou les laisser en attente de la date de leur "
+"début de diffusion ?"
 
 #: machincast/interface/dialogs.py
 msgid "Intranet server"
@@ -5055,6 +5080,20 @@ msgid "Request the full audit of {sounds}? {recheck}"
 msgstr "Demander l'audit complet de {sounds} ? {recheck}"
 
 #: machincast/interface/groups.py
+#, python-brace-format
+msgid ""
+"Enable {sounds} now? A sound in preview stays in preview; a scheduled sound "
+"starts its broadcast at once."
+msgstr ""
+"Activer maintenant {sounds} ? Un sonore en aperçu reste en aperçu ; un "
+"sonore programmé commence aussitôt sa diffusion."
+
+#: machincast/interface/groups.py
+#, python-brace-format
+msgid "Disable {sounds}? A sound in preview stays in preview."
+msgstr "Désactiver {sounds} ? Un sonore en aperçu reste en aperçu."
+
+#: machincast/interface/groups.py
 msgid "Add to banks…"
 msgstr "Ajouter à des banques…"
 
@@ -5071,11 +5110,6 @@ msgstr "à la banque {names}"
 #, python-brace-format
 msgid "from bank {names}"
 msgstr "de la banque {names}"
-
-#: machincast/interface/groups.py
-#, python-brace-format
-msgid "{verb} {sounds}? A sound in preview stays in preview."
-msgstr "{verb} {sounds} ? Un sonore en aperçu reste en aperçu."
 
 #: machincast/interface/groups.py
 #, python-brace-format

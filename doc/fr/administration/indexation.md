@@ -86,7 +86,7 @@ Quelques défauts échappent à la vérification : des octets altérés dans un 
 | État | Sens | Jouable | Comment il en sort |
 | --- | --- | --- | --- |
 | `aperçu` | Fichier nouvellement trouvé, pas encore décodé. | non | Par l'indexeur, au premier décodage sain : il devient `actif`. |
-| `programmé` | Date de début de diffusion ultérieure : posé par l'interface ([#962](https://github.com/dascritch/machincast/issues/962)). | non, pas avant cette date | Automatiquement, à cette date : `Machin player` le passe `actif`. L'interface peut aussi le passer `désactivé`, ou `actif` si la date est décochée. |
+| `programmé` | Date de début de diffusion ultérieure : posé par l'interface ([#962](https://github.com/dascritch/machincast/issues/962)). | non, pas avant cette date | Automatiquement, à cette date : `Machin player` le passe `actif`. L'interface peut aussi le passer `désactivé`, ou `actif` sans attendre cette date. |
 | `actif` | Sonore en service. | oui, dans sa période de diffusion et sous son maximum de lectures | — |
 | `désactivé` | Retiré de l'antenne par un choix humain, dans l'interface. | non | Par l'interface seulement. |
 | `expiré` | Maximum de lectures atteint, ou période de diffusion terminée : posé par `Machin player` ([#18](https://github.com/dascritch/machincast/issues/18)). | non | Par l'interface seulement. |

@@ -8,7 +8,7 @@ https://github.com/dascritch/machincast/issues/983) : « Annuler la suppression 
 """
 
 import dataclasses
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import date, datetime
 from enum import StrEnum
 from pathlib import Path
@@ -62,6 +62,15 @@ class Removal(StrEnum):
 
 CHOOSE_LOCATION = _("Choose the location…")
 """Le bouton de la confirmation de la maintenance qui ouvre le sélecteur de répertoires."""
+
+
+class Enabling(StrEnum):
+	"""Ce que deviennent, parmi des sonores à activer, ceux dont la diffusion ne commence que plus tard
+	(https://github.com/dascritch/machincast/issues/962)."""
+
+	NOW = _("Enable right now")
+	WAIT = _("Leave waiting")
+	CANCEL = _("Cancel the enabling")
 
 
 def confirm_closing(parent: QWidget, title: str, before: str = _("close the card")) -> Closing:
@@ -262,6 +271,48 @@ def confirm_action(
 	question.setDefaultButton(make)
 	question.exec()
 	return question.clickedButton() is make
+
+
+def ask_enabling(parent: QWidget) -> Enabling:
+	"""Des sonores à activer ne commencent leur diffusion que plus tard
+	(https://github.com/dascritch/machincast/issues/962) : dès maintenant, ou à leur date ? Entrée les laisse en attente,
+	pour n'avancer aucune diffusion par mégarde ; Échap n'active aucun sonore."""
+	question = QMessageBox(parent)
+	question.setIcon(QMessageBox.Icon.Question)
+	question.setWindowTitle(_("Enable now"))
+	question.setText(_("Some sounds only start their broadcast at a later date."))
+	question.setInformativeText(_("Enable them right now, or leave them waiting for their broadcast start date?"))
+	now = question.addButton(Enabling.NOW.value, QMessageBox.ButtonRole.AcceptRole)
+	wait = question.addButton(Enabling.WAIT.value, QMessageBox.ButtonRole.AcceptRole)
+	question.addButton(Enabling.CANCEL.value, QMessageBox.ButtonRole.RejectRole)
+	question.setDefaultButton(wait)
+	question.exec()
+	if question.clickedButton() is now:
+		return Enabling.NOW
+	if question.clickedButton() is wait:
+		return Enabling.WAIT
+	return Enabling.CANCEL
+
+
+def left_waiting(
+	parent: QWidget, starts: dict[int, bool], confirm: Callable[[], bool] = lambda: True
+) -> set[int] | None:
+	"""Parmi des sonores à activer, ceux qui attendront leur date de début
+	(https://github.com/dascritch/machincast/issues/962) ; None si l'activation est abandonnée.
+
+	starts dit de chaque sonore si sa diffusion ne commence que plus tard. La question ne se pose que si de tels sonores
+	sont au milieu d'autres ; sinon, la confirmation ordinaire suffit, et ils s'activent aussitôt."""
+	later = {sound for sound, is_later in starts.items() if is_later}
+	if len(later) in (0, len(starts)):
+		if confirm():
+			return set()
+		return None
+	match ask_enabling(parent):
+		case Enabling.NOW:
+			return set()
+		case Enabling.WAIT:
+			return later
+	return None
 
 
 def warn_not_started(parent: QWidget, text: str, journal: list[str]) -> None:

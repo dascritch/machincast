@@ -60,7 +60,7 @@ from machincast.configuration import (
 from machincast.database import Role, open_connection
 from machincast.interface import dialogs, indexer, version
 from machincast.interface.card import DELETE, REPORTED, Card
-from machincast.interface.dialogs import Closing, Removal
+from machincast.interface.dialogs import Closing, Enabling, Removal
 from machincast.interface.lists import ANOMALY_COLUMN, IDENTIFIER, List
 from machincast.interface.preferences import Settings
 from machincast.interface.window import MainWindow
@@ -130,6 +130,9 @@ class Context:
 	action: bool = True
 	"""Réponse à la confirmation d'une action sur une sélection : True pour la faire
 	(https://github.com/dascritch/machincast/issues/114)."""
+	enabling: Enabling = Enabling.NOW
+	"""Réponse à la question sur les dates de début des sonores à activer
+	(https://github.com/dascritch/machincast/issues/962)."""
 	feed_plugin: bool = True
 	"""Le plugin virtuel « feed » est activé (https://github.com/dascritch/machincast/issues/374) : la plupart des
 	scénarios du cœur ouvrent l'onglet Feeds ; ceux du plugin, dans plugins/feed/tests, le désactivent."""
@@ -295,6 +298,9 @@ def interface(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Conte
 	QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
+START_QUESTION = "dates de début"
+"""La question sur les sonores dont la diffusion ne commence que plus tard
+(https://github.com/dascritch/machincast/issues/962)."""
 CHANGE_QUESTIONS = {"fermer la fiche": "fermeture", "rafraîchir la fiche": "rafraîchissement"}
 """La question sur les modifications d'une fiche, selon ce qui l'a posée."""
 
@@ -330,6 +336,11 @@ def _replace_confirmations(interface: Context) -> None:
 		interface.action_buttons.append(button)
 		return interface.action
 
+	def enabling(_parent: QWidget) -> Enabling:
+		interface.questions.append(START_QUESTION)
+		return interface.enabling
+
+	monkeypatch.setattr(dialogs, "ask_enabling", enabling)
 	monkeypatch.setattr(dialogs, "confirm_closing", closing)
 	monkeypatch.setattr(dialogs, "confirm_removal", removal)
 	monkeypatch.setattr(dialogs, "confirm_deletion", deletion)

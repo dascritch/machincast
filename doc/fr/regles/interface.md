@@ -138,6 +138,7 @@
 - Actions sur une sélection ([#114](https://github.com/dascritch/machincast/issues/114)) : `machincast.interface.groups` tient chaque action (texte, question, exécution en SQL) ; la liste construit le menu et émet `requested_action`, la fenêtre fait choisir les banques, confirme et exécute, pour éviter que `lists` dépende de `dialogs`.
 	Une action rend la phrase de la barre d'état d'après ce qui a réellement changé (`RETURNING`), jamais d'après la sélection.
 	Dans la fiche d'une banque, un état choisi n'est qu'un changement de la fiche, écrit à l'enregistrement.
+	« Activer maintenant » ([#962](https://github.com/dascritch/machincast/issues/962)) a sa propre suite, `MainWindow._enable` : sa question dépend des dates de début des sonores choisis (`dialogs.left_waiting`), pour la liste des sonores comme pour la fiche d'une banque.
 - Duplication ([#130](https://github.com/dascritch/machincast/issues/130)) : une copie est une fiche nouvelle (`identifier` à `None`) qui lit l'élément copié (`Card.model`, par `Card.lu`) ; elle n'écrit jamais l'original.
 	Ses éléments se chargent en lignes nouvelles (`ItemList.load(…, copies=True)`), et `ItemList.write` ne déplace qu'une ligne de l'élément qu'il enregistre.
 	Ce que chaque fiche copie est dit dans sa docstring et au [§ 8.14](../spec/8-interface-graphique/8.14-duplication.md) de la spec.

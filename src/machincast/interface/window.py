@@ -138,6 +138,7 @@ from machincast.interface.queries import api_users as api_queries
 from machincast.interface.queries import cards as cards_queries
 from machincast.interface.queries import events as event_queries
 from machincast.interface.queries import feeds as feed_queries
+from machincast.interface.queries import groups as group_queries
 from machincast.interface.remote_connections import RemoteConnections
 from machincast.interface.screen_saver import ScreenSaver
 from machincast.interface.search import SearchScreen
@@ -1270,33 +1271,59 @@ class MainWindow(QMainWindow):
 		card.deleteLater()
 
 	def _act(self, list_: List, key: str, items: list[int]) -> None:
-		"""Une action sur la sélection d'une liste (https://github.com/dascritch/machincast/issues/114) : le choix des
-		banques s'il en faut, la confirmation, puis l'action en une transaction ; la liste se relit et la barre d'état
-		annonce ce qui a changé. Un choix abandonné, ou une confirmation refusée, ne change rien."""
+		"""Une action sur la sélection d'une liste (https://github.com/dascritch/machincast/issues/114) ; la liste se
+		relit et la barre d'état annonce ce qui a changé. Une action abandonnée ne change rien."""
 		action = groups.action(list_.source.category, key)
-		banks: list[int] = []
+		make = {"activer": self._enable}.get(key, self._make)
 		try:
-			match action.choice:
-				case "toutes":
-					banks = dialogs.choose_banks(self, self.connection, ADDITION_TO_BANKS)
-				case "leurs":
-					with self.connection.transaction():
-						among = groups.sound_banks(self.connection, items)
-					banks = dialogs.choose_banks(self, self.connection, BANK_REMOVAL, among)
-			if (action.choice != "") and (banks == []):
-				return
-			with self.connection.transaction():
-				names = groups.bank_names(self.connection, banks)
-			if not dialogs.confirm_action(self, action.title, action.question(len(items), names), action.button):
-				return
-			with self.connection.transaction():
-				announces = action.run(self.connection, items, banks)
+			announces = make(action, items)
 		except psycopg.Error as error:
 			log.error(_("{title}: impossible: {error}").format(title=action.title, error=error))
 			self.ui.state_bar.showMessage(_("{title}: impossible: {error}").format(title=action.title, error=error))
 			return
+		if announces is None:
+			return
 		self.ui.state_bar.showMessage(announces)
 		list_.refresh()
+
+	def _make(self, action: groups.Action, items: list[int]) -> str | None:
+		"""Le choix des banques s'il en faut, la confirmation, puis l'action en une transaction, et son annonce ; None si
+		le choix est abandonné, ou la confirmation refusée."""
+		banks: list[int] = []
+		match action.choice:
+			case "toutes":
+				banks = dialogs.choose_banks(self, self.connection, ADDITION_TO_BANKS)
+			case "leurs":
+				with self.connection.transaction():
+					among = groups.sound_banks(self.connection, items)
+				banks = dialogs.choose_banks(self, self.connection, BANK_REMOVAL, among)
+		if (action.choice != "") and (banks == []):
+			return None
+		with self.connection.transaction():
+			names = groups.bank_names(self.connection, banks)
+		if not dialogs.confirm_action(self, action.title, action.question(len(items), names), action.button):
+			return None
+		with self.connection.transaction():
+			return action.run(self.connection, items, banks)
+
+	def _enable(self, action: groups.Action, sounds: list[int]) -> str | None:
+		"""« Activer maintenant » (https://github.com/dascritch/machincast/issues/962) : la diffusion d'un sonore qui
+		devait commencer plus tard commence aussitôt, sauf s'il est laissé en attente de sa date, et alors programmé."""
+		now = self.clock.now()
+		with self.connection.transaction():
+			starts = group_queries.later_starts(self.connection, sounds, now)
+
+		def confirm() -> bool:
+			return dialogs.confirm_action(self, action.title, action.question(len(sounds), []), action.button)
+
+		waiting = dialogs.left_waiting(self, starts, confirm)
+		if waiting is None:
+			return None
+		enabled = sorted(set(sounds) - waiting)
+		with self.connection.transaction():
+			group_queries.change_state(self.connection, "scheduled", sorted(waiting))
+			group_queries.start_now(self.connection, enabled, now)
+			return action.run(self.connection, enabled, [])
 
 	def _add_files(self, list_: List, paths: list[Path]) -> None:
 		"""Les fichiers entrent en base à l'état aperçu, puis l'indexeur les vérifie, en tâche de fond."""
