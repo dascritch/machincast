@@ -42,7 +42,7 @@ Fonctionnalité: Le socle des plugins
 		Et les plugins activés « horloge »
 		Quand « Machin_player » charge ses plugins
 		Alors les plugins chargés sont « horloge »
-		Et le journal dit « plugin « horloge » 1.2.0 chargé »
+		Et le journal ne dit qu'en verbosité DEBUG « plugin « horloge » 1.2.0 chargé »
 		Quand « Machin_indexer » charge ses plugins
 		Alors aucun plugin n'est chargé
 

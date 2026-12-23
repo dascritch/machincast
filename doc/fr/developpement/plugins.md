@@ -115,6 +115,7 @@ def check(context):
 ```
 
 Un plugin écarté l'est au journal du binaire, avec ses raisons ; le binaire démarre quand même.
+Un plugin chargé, avec sa version, ne s'y dit qu'avec `MACHINCAST_LOG_LEVEL=DEBUG` ([#1000](https://github.com/dascritch/machincast/issues/1000)).
 
 ## L'activer
 

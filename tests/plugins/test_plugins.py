@@ -223,7 +223,7 @@ def found_invalid(found: list[plugins.Found], name: str, reason: str) -> None:
 
 @when(parsers.parse("« {binary} » charge ses plugins"), target_fixture="loaded")
 def load_plugins(configuration: Configuration, binary: str, caplog: pytest.LogCaptureFixture) -> plugins.Loaded:
-	caplog.set_level(logging.INFO, logger="machincast.plugins")
+	caplog.set_level(logging.DEBUG, logger="machincast.plugins")
 	return plugins.load(configuration, binary)
 
 
@@ -252,6 +252,13 @@ def journal_says(caplog: pytest.LogCaptureFixture, message: str) -> None:
 	for record in caplog.records:
 		messages.append(record.getMessage())
 	assert message in messages, messages
+
+
+@then(parsers.parse("le journal ne dit qu'en verbosité DEBUG « {message} »"))
+def journal_says_in_debug(caplog: pytest.LogCaptureFixture, message: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/1000"""
+	levels = [record.levelname for record in caplog.records if record.getMessage() == message]
+	assert levels == ["DEBUG"]
 
 
 def _plugin(loaded: plugins.Loaded, name: str) -> plugins.Plugin:

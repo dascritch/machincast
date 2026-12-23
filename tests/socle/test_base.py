@@ -439,6 +439,27 @@ def standard_output(capsys: pytest.CaptureFixture[str], context: Context, text: 
 	assert without_timestamp(screenshot.out) == text + "\n", screenshot.out
 
 
+@given(parsers.re(r"la verbosité demandée par l'environnement : (?P<level>aucune|« [^»]+ »)"))
+def requested_level(monkeypatch: pytest.MonkeyPatch, level: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/1000"""
+	monkeypatch.delenv(log.LEVEL_ENVIRONMENT, raising=False)
+	if level != "aucune":
+		monkeypatch.setenv(log.LEVEL_ENVIRONMENT, level.strip("« »"))
+
+
+@when(parsers.parse("le code émet un message de débogage « {detail} » et une information « {information} »"))
+def emit_detail(detail: str, information: str) -> None:
+	trial = logging.getLogger("machincast.trial")
+	trial.debug(detail)
+	trial.info(information)
+
+
+@then(parsers.re(r"la sortie standard contient, ligne par ligne, (?P<lines>«.+»)$"))
+def standard_output_lines(capsys: pytest.CaptureFixture[str], lines: str) -> None:
+	output = capsys.readouterr().out
+	assert without_timestamp(output).splitlines() == re.findall(r"« ([^»]+) »", lines), output
+
+
 @then(parsers.parse("la sortie d'erreur contient seulement « {text} »"))
 def error_output(context: Context, text: str) -> None:
 	assert context.screenshot is not None
