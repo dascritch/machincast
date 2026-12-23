@@ -15,6 +15,7 @@ une nouvelle banque. Enregistrement, annulation et fermeture : machincast.interf
 - Encart « Enchainement » (https://github.com/dascritch/machincast/issues/728) : la détection de silence, les crossfades
   et leurs règles près d'une crête, sous le même titre que dans la fiche d'un sonore. Il est replié à la première
   ouverture d'une fiche ; déplié ou replié à la main, il le reste pour le compte (machincast.interface.expandable).
+  Replié, son titre résume ce que la banque règle elle-même, d'après les champs, avant même l'enregistrement.
 - Durées des sonores (https://github.com/dascritch/machincast/issues/147) : une durée minimale et une durée maximale,
   facultatives, à cocher. Un sonore qui en sort est marqué dans la liste, d'après les durées de la fiche, avant même
   l'enregistrement ; rien n'est refusé, la diffusion n'en tient pas compte. Une minimale qui dépasse la maximale
@@ -130,6 +131,16 @@ FADE_RULES: tuple[tuple[str | None, str], ...] = (
 )
 """Les règles d'une banque pour son fade-in et son fade-out près d'une crête
 (https://github.com/dascritch/machincast/issues/823) ; sans règle, le sonore et les réglages globaux décident."""
+CROSSFADE_SUMMARY = (
+	{"default": _("start crossfade {duration}"), "forced": _("imposed start crossfade {duration}")},
+	{"default": _("end crossfade {duration}"), "forced": _("imposed end crossfade {duration}")},
+)
+FADE_SUMMARY = (
+	{FORCE: _("forced fade-in"), FORBID: _("forbidden fade-in")},
+	{FORCE: _("forced fade-out"), FORBID: _("forbidden fade-out")},
+)
+"""Ce que l'encart « Enchainement », replié, dit des règles de la banque : au début, puis à la fin. Une règle absente laisse
+décider le sonore, et ne se dit pas."""
 HIDINGS: tuple[tuple[bool | None, str], ...] = (
 	(None, _("Inherited from the sound")),
 	(True, _("Hidden by the bank's public name")),
@@ -280,10 +291,12 @@ class BankCard(Card):
 		self.ui.hiding.currentIndexChanged.connect(self._modify)
 		self.ui.no_repeat.toggled.connect(self._modify)
 		self.ui.detection_silences.toggled.connect(self._modify)
+		self.ui.detection_silences.toggled.connect(self._summarize)
 		for selector in (self.ui.fade_in_rule, self.ui.fade_out_rule):
 			for option, text in FADE_RULES:
 				selector.addItem(text, option)
 			selector.currentIndexChanged.connect(self._modify)
+			selector.currentIndexChanged.connect(self._summarize)
 		for rule, duration in self._crossfades():
 			for value, text in CROSSFADE_RULES:
 				rule.addItem(text, value)
@@ -291,7 +304,9 @@ class BankCard(Card):
 			preferences.set_according_to_preferences(duration)
 			rule.currentIndexChanged.connect(self._modify)
 			rule.currentIndexChanged.connect(self._refresh_crossfades)
+			rule.currentIndexChanged.connect(self._summarize)
 			duration.valueChanged.connect(self._modify)
+			duration.valueChanged.connect(self._summarize)
 		for box, field in self._durations():
 			box.toggled.connect(field.setEnabled)
 			box.toggled.connect(self._modify)
@@ -759,6 +774,17 @@ class BankCard(Card):
 			model.blockSignals(blocked)
 		if changed_list:
 			model.dataChanged.emit(model.index(min(changed_list), 0), model.index(max(changed_list), 0))
+
+	def _summarize(self) -> None:
+		"""Ce que la banque règle elle-même de l'enchainement de ses sonores, au titre de l'encart replié."""
+		parts = []
+		if self.ui.detection_silences.isChecked():
+			parts.append(_("without the silences"))
+		for (rule, duration), texts in zip(self._crossfades(), CROSSFADE_SUMMARY, strict=True):
+			parts.append(texts.get(rule.currentData(), "").format(duration=duration.text()))
+		for selector, texts in zip((self.ui.fade_in_rule, self.ui.fade_out_rule), FADE_SUMMARY, strict=True):
+			parts.append(texts.get(selector.currentData(), ""))
+		expandable.summarize(self.ui.transition_group, " · ".join(filter(None, parts)))
 
 	def _refresh_crossfades(self) -> None:
 		"""La durée d'une banque qui garde les crossfades de ses sonores ne sert pas : elle ne se modifie pas."""

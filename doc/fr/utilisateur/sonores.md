@@ -183,7 +183,7 @@ La fiche d'une banque s'ouvre dans un onglet nommé « Banque : » suivi de son 
 | Ne pas répéter | La banque ne passe jamais deux fois de suite. |
 | Durée minimale, durée maximale des sonores | Facultatives : pour ne pas confondre un mix, une chanson et une publicité. Un sonore qui en sort est marqué dans cette fiche seulement, avec une infobulle (« 3:20 : plus court que le minimum de la banque, 3:30. »), et la prochaine indexation l'en retire, même ajouté à la main. Un nouveau fichier qui en sort n'y entre jamais. |
 
-**Enchainement** : comment passer d'un sonore de la banque au suivant. L'encart s'ouvre replié, son titre précédé de « ▸ » ; un clic sur le titre le déplie (« ▾ »). Déplié, il le reste sur les fiches de banque suivantes, même après avoir relancé l'interface.
+**Enchainement** : comment passer d'un sonore de la banque au suivant. L'encart s'ouvre replié, son titre précédé de « ▸ » ; un clic sur le titre le déplie (« ▾ »). Déplié, il le reste sur les fiches de banque suivantes, même après avoir relancé l'interface. Replié, son titre résume ce que la banque règle elle-même, par exemple « Enchainement : crossfade de fin 2,0 s » ; sans résumé, elle laisse décider ses sonores.
 
 | Champ | Rôle |
 | --- | --- |

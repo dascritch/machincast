@@ -407,6 +407,28 @@ Fonctionnalité: Fiche d'une banque
 		Et j'ouvre la fiche de la banque « Jingles »
 		Alors les encarts dépliés de la fiche sont « Enchainement », « Répertoires indexés », « Sonores »
 
+	Scénario: Replié, l'encart « Enchainement » résume ce que la banque règle elle-même
+		https://github.com/dascritch/machincast/issues/728 : la fiche dit d'un coup d'œil si la banque change
+		l'enchainement de ses sonores ; déplié, l'encart montre ses champs, et son titre seul.
+
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Jingles »
+		Alors l'encart « Enchainement » a pour titre « ▸ Enchainement : crossfade de fin 1,0 s »
+		Quand je clique sur le titre de l'encart « Enchainement »
+		Alors l'encart « Enchainement » a pour titre « ▾ Enchainement »
+		Quand je choisis pour le crossfade de début la règle « Imposer à tous les sonores »
+		Et je saisis 2,5 seconde de crossfade de début dans la fiche
+		Et je choisis le fade-in « Forcer » et le fade-out « Interdire » de la fiche
+		Et je coche « détection de silence »
+		Et je clique sur le titre de l'encart « Enchainement »
+		Alors l'encart « Enchainement » a pour titre « ▸ Enchainement : sans les silences · crossfade de début imposé 2,5 s · crossfade de fin 1,0 s · fade-in forcé · fade-out interdit »
+
+	Scénario: Sans réglage propre à la banque, l'encart « Enchainement » replié n'a que son titre
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Banques »
+		Et je clique sur « Nouvelle banque »
+		Alors l'encart « Enchainement » a pour titre « ▸ Enchainement »
+
 	# ─── Fade-in et fade-out près d'une crête (https://github.com/dascritch/machincast/issues/823) ───────────────
 
 	Scénario: Une banque force, interdit, ou laisse au sonore et aux réglages globaux son fade-in et son fade-out ; les règles partent dans ses propriétés

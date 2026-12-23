@@ -183,7 +183,7 @@ The card of a bank opens in a tab named « Bank: » followed by its name; **New 
 | Do not repeat | The bank never plays twice in a row. |
 | Minimum duration, maximum duration of the sounds | Optional: not to mix up a mix, a song and an advert. A sound outside them is marked in this card only, with a tooltip (« 3:20: shorter than the minimum of the bank, 3:30. »), and the next indexing removes it, even added by hand. A new file outside them never enters. |
 
-**Transition**: how to go from one sound of the bank to the next. The panel opens collapsed, its title preceded by « ▸ »; a click on the title expands it (« ▾ »). Expanded, it stays so on the next bank cards, even after launching the interface again.
+**Transition**: how to go from one sound of the bank to the next. The panel opens collapsed, its title preceded by « ▸ »; a click on the title expands it (« ▾ »). Expanded, it stays so on the next bank cards, even after launching the interface again. Collapsed, its title sums up what the bank sets itself, for example « Transition: end crossfade 2.0 s »; without a summary, it lets its sounds decide.
 
 | Field | Role |
 | --- | --- |

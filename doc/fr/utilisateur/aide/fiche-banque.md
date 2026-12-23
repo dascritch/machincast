@@ -10,7 +10,7 @@ Les numéros renvoient à l'image ; **Aide → Aide contextuelle**, ou <kbd>F1</
 3. **Mode**<!-- mode --> : l'ordre dans lequel la banque fournit ses sonores : en descendant ou en remontant le tableau des sonores, dans l'ordre du nom des fichiers, ou au hasard.
 4. **Artiste et titre**<!-- hiding --> : masqués par le nom public de la banque, affichés, ou laissés au choix du sonore.
 5. **Ne pas répéter**<!-- no_repeat --> : la banque ne passe jamais deux fois de suite.
-6. **Enchainement**<!-- transition_group --> : un clic sur le titre déplie l'encart ; jouer les sonores sans leurs silences du début et de la fin, garder leurs crossfades, en donner à ceux qui n'en ont pas ou en imposer à tous, et leur fade-in et leur fade-out près d'une crête.
+6. **Enchainement**<!-- transition_group --> : un clic sur le titre déplie l'encart ; replié, il résume ce que la banque règle elle-même ; jouer les sonores sans leurs silences du début et de la fin, garder leurs crossfades, en donner à ceux qui n'en ont pas ou en imposer à tous, et leur fade-in et leur fade-out près d'une crête.
 7. **Durée minimale**<!-- has_min_duration --> : facultative, comme la durée maximale ; un sonore qui en sort est marqué, et la prochaine indexation le retire de la banque.
 8. **Répertoires indexés**<!-- directory_group --> : les fichiers de ces répertoires, et de leurs sous-répertoires, rejoignent la banque à chaque indexation.
 9. **Filtrer…**<!-- sound_filter --> : ne montre que les sonores qui contiennent le texte tapé.

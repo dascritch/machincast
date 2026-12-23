@@ -1663,6 +1663,7 @@ Pendant son calcul, la frise ne se rafraîchit que toutes les minutes de sonore 
 - Crossfades de début et de fin ([#143](https://github.com/dascritch/machincast/issues/143)) : pour chacun, une règle, « Garder ceux des sonores », « Appliquer si le sonore n'en a pas » ou « Imposer à tous les sonores », et une durée, qui ne se modifie pas tant que la banque garde ceux des sonores.
 - Encart « Enchainement » ([#728](https://github.com/dascritch/machincast/issues/728), `machincast.interface.expandable`) : la détection de silence, les crossfades et le fade-in et le fade-out près d'une crête, sous le nom de l'encart de la fiche d'un sonore.
 	Il est replié à la première ouverture d'une fiche ; déplié ou replié à la main, il le reste pour le compte, dans les réglages des vues (`fiche-banque/encarts-deplies`, `expandable.retain_in`).
+	Replié, son titre résume ce que la banque règle elle-même (`BankCard._summarize`, `expandable.summarize`), d'après les champs, avant même l'enregistrement : « Enchainement : sans les silences · crossfade de début imposé 2,5 s · crossfade de fin 1,0 s · fade-in forcé · fade-out interdit » ; ce que la banque laisse décider aux sonores ne s'y dit pas.
 - Liste des répertoires indexés : ajout et retrait.
 - Liste des sonores liés, réordonnable par glisser-déposer dans l'ordre du tableau, descendant ou ascendant.
 	Ajout de sonores, y compris hors des répertoires de la banque.

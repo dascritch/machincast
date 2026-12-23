@@ -2212,6 +2212,42 @@ msgid "Forbid"
 msgstr "Interdire"
 
 #: machincast/interface/bank_card.py
+#, python-brace-format
+msgid "start crossfade {duration}"
+msgstr "crossfade de début {duration}"
+
+#: machincast/interface/bank_card.py
+#, python-brace-format
+msgid "imposed start crossfade {duration}"
+msgstr "crossfade de début imposé {duration}"
+
+#: machincast/interface/bank_card.py
+#, python-brace-format
+msgid "end crossfade {duration}"
+msgstr "crossfade de fin {duration}"
+
+#: machincast/interface/bank_card.py
+#, python-brace-format
+msgid "imposed end crossfade {duration}"
+msgstr "crossfade de fin imposé {duration}"
+
+#: machincast/interface/bank_card.py
+msgid "forced fade-in"
+msgstr "fade-in forcé"
+
+#: machincast/interface/bank_card.py
+msgid "forbidden fade-in"
+msgstr "fade-in interdit"
+
+#: machincast/interface/bank_card.py
+msgid "forced fade-out"
+msgstr "fade-out forcé"
+
+#: machincast/interface/bank_card.py
+msgid "forbidden fade-out"
+msgstr "fade-out interdit"
+
+#: machincast/interface/bank_card.py
 #: machincast/interface/blank_cards_page.py
 msgid "Inherited from the sound"
 msgstr "Hérité du sonore"
@@ -2301,6 +2337,10 @@ msgstr "Le nom interne est obligatoire."
 #: machincast/interface/bank_card.py
 msgid "The minimum duration of the sounds exceeds the maximum duration."
 msgstr "La durée minimale des sonores dépasse la durée maximale."
+
+#: machincast/interface/bank_card.py
+msgid "without the silences"
+msgstr "sans les silences"
 
 #: machincast/interface/bank_card.py
 #, python-brace-format
@@ -4620,6 +4660,11 @@ msgstr "« {stream} »"
 #: machincast/interface/expandable.py
 msgid "Click on the title to expand or collapse"
 msgstr "Cliquer sur le titre pour déplier ou replier"
+
+#: machincast/interface/expandable.py
+#, python-brace-format
+msgid "{title}: {summary}"
+msgstr "{title} : {summary}"
 
 #: machincast/interface/export_airplay.py
 #: machincast/interface/simulation.py

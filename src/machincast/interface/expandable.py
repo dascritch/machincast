@@ -5,7 +5,8 @@ Espace et Entrée quand l'encart a le focus, montre ou cache. Le titre commence 
 que la fiche cache ou montre dans l'encart, selon le sonore, n'est pas touché : seul le conteneur l'est. Une fonction
 retenir, facultative, apprend chaque dépliage ou repliage fait à la main, pour que d'autres fiches s'en souviennent
 (https://github.com/dascritch/machincast/issues/223) ; retain_in en donne une qui les garde dans les réglages des
-vues du compte (machincast.interface.columns), et retenus les y relit.
+vues du compte (machincast.interface.columns), et retenus les y relit. summarize donne à un encart ce que son titre dit de
+lui quand il est replié (https://github.com/dascritch/machincast/issues/728).
 
 Le titre reste à gauche, dans la police des autres textes, déplié comme replié : Breeze, le style de KDE, centre les titres
 des encarts, et grossit ceux des encarts sans cadre, donc repliés, sans réglage pour s'en passer. Sous un tel style, il se
@@ -26,6 +27,8 @@ CONTENT = "expandable_content"
 """Nom du conteneur intérieur d'un encart dépliable."""
 TITLE = "titre_depliable"
 """Propriété de l'encart qui garde son titre, sans flèche."""
+SUMMARY = "resume_depliable"
+"""Propriété de l'encart qui garde ce qu'il dit, replié, à la suite de son titre."""
 TITLE_MARGIN = 6
 """Pixels sous le texte du titre où un clic compte encore pour le titre."""
 KEYS = (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter)
@@ -109,10 +112,23 @@ def display(group: QGroupBox, *, expanded: bool) -> None:
 	if not expanded:
 		height = group.fontMetrics().height() + TITLE_MARGIN
 	group.setMaximumHeight(height)
-	arrow = COLLAPSED
+	group.setTitle(_heading(group, expanded=expanded))
+
+
+def _heading(group: QGroupBox, *, expanded: bool) -> str:
+	"""Le titre et sa flèche, puis, replié, le résumé de l'encart s'il en a un."""
+	title, summary = group.property(TITLE), group.property(SUMMARY)
 	if expanded:
-		arrow = EXPANDED
-	group.setTitle(f"{arrow} {group.property(TITLE)}")
+		return f"{EXPANDED} {title}"
+	if summary:
+		title = _("{title}: {summary}").format(title=title, summary=summary)
+	return f"{COLLAPSED} {title}"
+
+
+def summarize(group: QGroupBox, summary: str) -> None:
+	"""Ce que l'encart, replié, dit à la suite de son titre ; vide, il n'a que son titre."""
+	group.setProperty(SUMMARY, summary)
+	display(group, expanded=not is_collapsed(group))
 
 
 def switch(group: QGroupBox) -> None:
