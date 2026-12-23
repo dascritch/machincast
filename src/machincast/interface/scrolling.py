@@ -7,7 +7,8 @@ de ses boutons : il a toujours la hauteur de ses textes entiers, et ses encarts 
 une fenêtre trop étroite pour eux.
 
 prepare(), une fois l'écran construit, y garde les champs de la molette et laisse aux textes la place des tableaux.
-wanted_size() est la taille où ouvrir une fenêtre, celle de son contenu dans les limites de l'écran.
+wanted_size() est la taille où ouvrir une fenêtre, celle de son contenu dans les limites de l'écran. Fitted l'y ouvre, et
+l'agrandit avec son contenu.
 """
 
 from PySide6.QtCore import QEvent, QObject, QSize, Qt, Signal
@@ -26,6 +27,8 @@ from PySide6.QtWidgets import (
 	QVBoxLayout,
 	QWidget,
 )
+
+from machincast.interface import forms
 
 SCREEN_SHARE = 0.95
 """La part de l'écran, au plus, que prend une fenêtre à son ouverture : le bureau garde ses barres."""
@@ -117,7 +120,7 @@ def _turn(row: QHBoxLayout, room: int) -> None:
 
 
 def prepare(screen: QWidget) -> None:
-	"""Prépare les champs et les tableaux d'un écran qui défile, une fois qu'il est construit."""
+	"""Prépare les champs, les formulaires et les tableaux d'un écran qui défile, une fois qu'il est construit."""
 	for field in (
 		*screen.findChildren(QAbstractSpinBox),
 		*screen.findChildren(QComboBox),
@@ -127,6 +130,7 @@ def prepare(screen: QWidget) -> None:
 		field.installEventFilter(GUARD)
 	for table in (*screen.findChildren(QListView), *screen.findChildren(QTableView), *screen.findChildren(QTreeView)):
 		_shrink(table)
+	forms.align(screen)
 
 
 def _shrink(table: QWidget) -> None:
@@ -142,3 +146,23 @@ def _shrink(table: QWidget) -> None:
 def wanted_size(window: QWidget) -> QSize:
 	"""La taille que demande le contenu entier de la fenêtre, sans déborder de l'écran."""
 	return window.sizeHint().boundedTo(window.screen().availableSize() * SCREEN_SHARE)
+
+
+class Fitted(QObject):
+	"""Fait défiler toute une fenêtre, une fois construite, ouverte à la taille de son contenu. Un contenu qui grandit
+	l'agrandit, tant que l'écran le permet ; elle ne reprend pas ce que l'utilisateur en a réduit sans que son contenu ait
+	grandi."""
+
+	def __init__(self, window: QWidget) -> None:
+		super().__init__(window)
+		self.window = window
+		Scrolling(window).rearranged.connect(self._grow)
+		prepare(window)
+		self._wanted = wanted_size(window)
+		window.resize(self._wanted)
+
+	def _grow(self) -> None:
+		wanted = wanted_size(self.window)
+		if wanted.expandedTo(self._wanted) != self._wanted:
+			self.window.resize(self.window.size().expandedTo(wanted))
+		self._wanted = wanted

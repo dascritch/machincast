@@ -33,9 +33,11 @@ machincast.interface.card.
   durée, pochette et tags compris), taille, dates de création et de modification lues sur le fichier, qui n'est que lu,
   et date de sa dernière vérification complète par l'indexeur. Le bouton du dossier ouvre le dossier du fichier dans
   le navigateur de fichiers du poste.
-- Encarts (https://github.com/dascritch/machincast/issues/190) : « Métadonnées », « Diffusion », « Détection de
-  silence », « Relations » et « Fichier » sont repliés à l'ouverture de la fiche, et se déplient d'un clic sur leur
-  titre (machincast.interface.expandable).
+- Encarts (https://github.com/dascritch/machincast/issues/190) : « Métadonnées », « Diffusion », « Enchainement »,
+  « Relations » et « Fichier » sont repliés à l'ouverture de la fiche, et se déplient d'un clic sur leur titre
+  (machincast.interface.expandable). Ils sont sur deux colonnes : à gauche, ce qu'est le sonore ; à droite, comment il
+  passe à l'antenne. « Derniers passages », dessous, sur toute la largeur, est déplié, et se replie
+  (https://github.com/dascritch/machincast/issues/728).
 - « Vérification complète », pour un fichier enregistré, demande l'audit complet de ce seul sonore
   (requested_check) ; le bouton attend sa fin (wait_check), puis une question propose de
   rafraîchir la fiche (finished_check).
@@ -71,7 +73,7 @@ from machincast.clock import Clock
 from machincast.conformation import conform
 from machincast.conversion import duration_or_none, text_or_none
 from machincast.i18n import _, logged, ngettext, pgettext
-from machincast.interface import dialogs, display, expandable, icons, preferences, public_title
+from machincast.interface import dialogs, display, expandable, icons, preferences, public_title, scrolling
 from machincast.interface.bank_card import removal_warning
 from machincast.interface.card import Card, Connection, Refusal, rank_of
 from machincast.interface.columns import Columns
@@ -214,6 +216,8 @@ URL = Qt.ItemDataRole.UserRole + 1
 
 EXPANDED_PANELS = "fiche-sonore/encarts-deplies"
 """Dans les réglages des vues du compte (machincast.interface.columns) : les encarts dépliés des fiches de sonore."""
+COLLAPSED_PANELS = "fiche-sonore/encarts-replies"
+"""De même, celui des derniers passages, déplié par défaut, quand on l'a replié."""
 SHAPE_READING = 100
 """Millisecondes entre deux relèves de la forme d'onde en cours de calcul."""
 TIMELINE_TITLE = _(
@@ -311,7 +315,6 @@ class SoundCard(Card):
 		self.applied_silences.hide()
 		self.ui.silence_form.addRow(self.applied_silences)
 		# Les encarts dépliés sont retenus pour le compte (https://github.com/dascritch/machincast/issues/223).
-		expanded_list = expandable.retained(EXPANDED_PANELS)
 		for group in (
 			self.ui.metadata_group,
 			self.ui.broadcast_group,
@@ -319,9 +322,8 @@ class SoundCard(Card):
 			self.ui.relation_group,
 			self.ui.file_group,
 		):
-			expandable.make_expandable(
-				group, expanded=group.objectName() in expanded_list, retain=expandable.retain_in(EXPANDED_PANELS)
-			)
+			expandable.make_expandable(group, EXPANDED_PANELS)
+		expandable.make_expandable(self.ui.play_group, COLLAPSED_PANELS, expanded=True)
 		self.trial.finished.connect(self._finished_trial)
 		self._name = ""
 		self._banked = False
@@ -345,6 +347,7 @@ class SoundCard(Card):
 			(self.ui.has_fade_out_point, self.ui.fade_out_point),
 		)
 		for box, slider in controls:
+			slider.setLocale(display.NUMBERS)
 			slider.valueChanged.connect(self._modify)
 			slider.valueChanged.connect(self._refresh_timeline)
 			box.toggled.connect(slider.setEnabled)
@@ -355,6 +358,7 @@ class SoundCard(Card):
 				selector.addItem(text, option)
 			selector.currentIndexChanged.connect(self._modify)
 			selector.currentIndexChanged.connect(self._refresh_timeline)
+		self.ui.peak_limit.setLocale(display.NUMBERS)
 		self.ui.has_peak_limit.toggled.connect(self.ui.peak_limit.setEnabled)
 		self.ui.has_peak_limit.toggled.connect(self._modify)
 		self.ui.has_peak_limit.toggled.connect(self._refresh_timeline)
@@ -395,7 +399,10 @@ class SoundCard(Card):
 		self.load()
 
 	def _scroll(self) -> QBoxLayout:
-		"""Ses encarts défilent déjà, à côté de ses passages et sous sa frise, qui restent en place."""
+		"""Seuls ses encarts défilent, sous sa frise, qui reste en place. Leurs deux colonnes ont chacune la moitié de la
+		largeur, ou celle que demandent leurs champs ; dans une fenêtre trop étroite, elles passent l'une sous l'autre. La
+		place libre va aux derniers passages, ou, repliés, reste sous eux (body_layout)."""
+		self.scrolling = scrolling.Scrolling(self.ui.body)
 		arrangement = self.ui.arrangement
 		arrangement.insertLayout(arrangement.count() - 1, self.section_area)
 		return arrangement
@@ -867,6 +874,7 @@ class SoundCard(Card):
 				list=", ".join(edited_list)
 			)
 		self.ui.edited_fields.setText(edited_text)
+		self.ui.edited_fields.setVisible(edited_text != "")
 		self._refresh_check()
 
 	def _show_date(self, box: QCheckBox, date: QDateTimeEdit, value: object) -> None:

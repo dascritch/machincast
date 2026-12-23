@@ -7,6 +7,8 @@ Fonctionnalité: Encarts dépliables et vérification complète dans la fiche d'
 	https://github.com/dascritch/machincast/issues/190 et https://github.com/dascritch/machincast/issues/223, spec § 8.3.
 	Les encarts « Métadonnées », « Diffusion », « Enchainement », « Relations » et « Fichier » sont repliés à la première
 	ouverture d'une fiche ; un clic sur leur titre les déplie, et les fiches de sonore suivantes les déplient de même.
+	« Derniers passages », sous les autres encarts, est déplié, et se replie de même
+	(https://github.com/dascritch/machincast/issues/728).
 	« Vérification complète », à côté de « Pré-écoute… », fait l'audit complet du fichier du sonore, en tâche de fond :
 	le bouton attend la fin, puis une question propose de rafraîchir la fiche. Le décodage peut être retenu par le
 	scénario, pour observer l'attente. Le fichier de test n'a pas de tags : l'audit complet efface le titre « Neige », que
@@ -30,21 +32,21 @@ Fonctionnalité: Encarts dépliables et vérification complète dans la fiche d'
 	Scénario: Les encarts secondaires d'un fichier sont repliés à l'ouverture de sa fiche
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche du sonore « Neige »
-		Alors les encarts repliés de la fiche sont « Métadonnées », « Diffusion », « Enchainement », « Relations », « Fichier »
+		Alors les encarts repliés de la fiche sont « Métadonnées », « Fichier », « Diffusion », « Enchainement », « Relations »
 		Et les encarts dépliés de la fiche sont « Sonore », « Derniers passages »
-		Et l'encart « Fichier » a pour titre « ▸ Fichier », et cache la dernière vérification complète
+		Et l'encart « Fichier » a pour titre « Fichier », et cache la dernière vérification complète
 
 	Scénario: Un clic sur le titre d'un encart le déplie, un autre le replie
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche du sonore « Neige »
 		Et je clique sur le titre de l'encart « Fichier »
 		Alors les encarts repliés de la fiche sont « Métadonnées », « Diffusion », « Enchainement », « Relations »
-		Et l'encart « Fichier » a pour titre « ▾ Fichier », et montre la dernière vérification complète
+		Et l'encart « Fichier » a pour titre « Fichier », et montre la dernière vérification complète
 		Et la fiche montre la dernière vérification complète « jamais »
 		Quand je clique dans l'encart « Fichier », sous son titre
 		Alors les encarts repliés de la fiche sont « Métadonnées », « Diffusion », « Enchainement », « Relations »
 		Quand je clique sur le titre de l'encart « Fichier »
-		Alors les encarts repliés de la fiche sont « Métadonnées », « Diffusion », « Enchainement », « Relations », « Fichier »
+		Alors les encarts repliés de la fiche sont « Métadonnées », « Fichier », « Diffusion », « Enchainement », « Relations »
 		Et les boutons « Enregistrer » et « Annuler » de la fiche sont inactifs
 
 	Scénario: La fiche d'un stream n'a ni « Fichier » ni « Enchainement », et replie les autres
@@ -64,6 +66,26 @@ Fonctionnalité: Encarts dépliables et vérification complète dans la fiche d'
 		Et la fenêtre de l'interface se ferme, puis s'ouvre de nouveau
 		Et j'ouvre la fiche du sonore « Neige »
 		Alors les encarts dépliés de la fiche sont « Sonore », « Enchainement », « Derniers passages »
+
+	Scénario: Les encarts sont sur deux colonnes, au-dessus des derniers passages, sur toute la largeur
+		https://github.com/dascritch/machincast/issues/728 : à gauche, ce qu'est le sonore ; à droite, comment il passe à
+		l'antenne.
+
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Neige »
+		Alors la colonne de gauche de la fiche a les encarts « Sonore », « Métadonnées », « Fichier »
+		Et la colonne de droite de la fiche a les encarts « Diffusion », « Enchainement », « Relations »
+		Et l'encart « Derniers passages » est sous les deux colonnes, aussi large qu'elles
+
+	Scénario: Les derniers passages se replient, et le restent sur les fiches de sonore suivantes
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Neige »
+		Et je clique sur le titre de l'encart « Derniers passages »
+		Alors les encarts dépliés de la fiche sont « Sonore »
+		Et l'encart « Derniers passages » replié est juste sous les deux colonnes
+		Quand la fenêtre de l'interface se ferme, puis s'ouvre de nouveau
+		Et j'ouvre la fiche du sonore « Direct »
+		Alors les encarts dépliés de la fiche sont « Sonore », « Stream »
 
 	# ─── Contenu des encarts (https://github.com/dascritch/machincast/issues/223) ─────
 

@@ -54,7 +54,6 @@ from PySide6.QtWidgets import (
 	QLineEdit,
 	QMenu,
 	QSizePolicy,
-	QStyledItemDelegate,
 	QStyleOptionViewItem,
 	QVBoxLayout,
 	QWidget,
@@ -64,7 +63,7 @@ from machincast.audio import input_device
 from machincast.clock import Clock
 from machincast.configuration import NEXT_COUNTDOWN, Audio, Metadata
 from machincast.i18n import _, decimal, pgettext
-from machincast.interface import dialogs, display, expandable, icons, interruption, kinds, preferences
+from machincast.interface import dialogs, display, expandable, forms, icons, interruption, kinds, preferences
 from machincast.interface.airplay import LAST_LIST, WITHOUT_METADATA, DisplayedPlay, last_launch, read_airplay
 from machincast.interface.audio_inputs import InputLevel
 from machincast.interface.broadcast_status import NOT_BROADCASTING, ON_AIR_STATES
@@ -74,6 +73,7 @@ from machincast.interface.cartouche import Cartouche
 from machincast.interface.columns import Columns
 from machincast.interface.empty_screen import ANTENNA, EmptyScreen
 from machincast.interface.monitor import Monitor, port_name
+from machincast.interface.row_hover import RowHover
 from machincast.interface.state import STOP, DisplayedSound, PlaybackState, StateClient
 from machincast.interface.stream_trial import StreamTrial, trial_result
 from machincast.interface.timeline import Plan, Timeline, WaveShape, read_plan
@@ -110,8 +110,6 @@ AIRPLAY_RECHECK = 2000
 """Millisecondes entre deux relectures de l'airplay, tant qu'un passage à l'antenne n'est plus le sonore en cours."""
 AIRPLAY_RECHECKS = 15
 """Ces relectures, au plus, après chaque changement : le tableau ne se relit jamais en boucle."""
-TITLE_ROOM = "QGroupBox::title { padding-right: 6px; }"
-"""La place que Qt ne compte pas à l'emoji d'un titre de zone : sans elle, sa fin est coupée."""
 PLAYING_MARK = "🟥"
 """Le témoin d'un sonore en lecture ; NOT_BROADCASTING, ⛶, sinon (https://github.com/dascritch/machincast/issues/793)."""
 COLLAPSED_PANELS = "accueil/encarts-replies"
@@ -249,12 +247,7 @@ class DefaultScreen(QWidget):
 		screen_layout.setStretchFactor(self.ui.sounds_frame, 1)
 		# L'encart se replie d'un clic sur son titre ; replié, il le reste pour le compte
 		# (https://github.com/dascritch/machincast/issues/244).
-		collapsed_list = expandable.retained(COLLAPSED_PANELS)
-		expandable.make_expandable(
-			self.ui.sounds_frame,
-			expanded=self.ui.sounds_frame.objectName() not in collapsed_list,
-			retain=expandable.retain_in(COLLAPSED_PANELS, expanded_list=False),
-		)
+		expandable.make_expandable(self.ui.sounds_frame, COLLAPSED_PANELS, expanded=True)
 		self.kinds = kinds.Kinds()
 		"""Les genres que la base justifie de montrer (show_kinds)."""
 		self.empty = EmptyScreen(ANTENNA, self)
@@ -286,8 +279,6 @@ class DefaultScreen(QWidget):
 			"on_air": ui.on_air_column.title(),
 		}
 		"""Les titres des zones, sans leur témoin."""
-		for frame in (ui.ongoing_frame, ui.next_frame, ui.on_air_column):
-			frame.setStyleSheet(TITLE_ROOM)
 		self.ongoing_cartouche = _set_cartouche(ui.ongoing_cartouche_place)
 		self.next_cartouche = _set_cartouche(ui.next_cartouche_place)
 		self._rechecks = 0
@@ -341,6 +332,7 @@ class DefaultScreen(QWidget):
 			level.hide()
 			self.input_levels[which] = level
 			self._input_headings[which] = heading
+		forms.align(self)
 		# Écouter le prochain sonore, et tester le flux d'un stream (https://github.com/dascritch/machincast/issues/223).
 		ui.preview_next.setIcon(icons.icon("preview"))
 		ui.preview_next.clicked.connect(self._preview_next)
@@ -1048,7 +1040,7 @@ def stripe_colour(index: QModelIndex | QPersistentModelIndex) -> QColor | None:
 	return QColor(found)
 
 
-class EventStripe(QStyledItemDelegate):
+class EventStripe(RowHover):
 	"""La couleur d'un événement, par un trait épais à gauche, à l'intérieur de sa cellule, le texte décalé d'autant
 	(https://github.com/dascritch/machincast/issues/635)."""
 

@@ -34,6 +34,18 @@ Fonctionnalité: Captures d'écran du guide utilisateur
 		Quand une capture attend un écran qui ne se remplit jamais
 		Alors l'attente échoue en disant « écran pas rempli »
 
+	Scénario: Dans une image annotée, le numéro d'un bloc titré suit son titre, sans le couvrir
+		https://github.com/dascritch/machincast/issues/728 : son titre est au bord gauche de la fenêtre.
+		Quand une image annote un bloc « Répertoires indexés », contre le bord gauche de sa fenêtre
+		Alors le numéro est juste après le titre du bloc, à sa hauteur
+
+	Scénario: Dans une image annotée, le numéro d'un champ est sur son coin, sans couvrir son intitulé
+		https://github.com/dascritch/machincast/issues/728 : KDE cale les intitulés contre leur champ, et une case à
+		cocher n'a pas de coin libre.
+		Quand une image annote un champ et une case à cocher
+		Alors le numéro du champ est centré sur son coin, en haut à gauche
+		Et le numéro de la case à cocher est à sa gauche, sans la couvrir
+
 	Scénario: La démonstration a sa version anglaise
 		Alors chaque texte de la démonstration a sa traduction anglaise
 		Et la démonstration en anglais n'a aucun nom de sonore, de banque ni d'événement de la démonstration en français, sauf « Garonne »

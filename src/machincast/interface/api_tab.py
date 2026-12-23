@@ -23,7 +23,7 @@ from PySide6.QtWidgets import QDialog, QDialogButtonBox, QMessageBox, QTreeWidge
 
 from machincast.configuration import SESSION
 from machincast.i18n import _, counted, ngettext, pgettext
-from machincast.interface import dialogs, display
+from machincast.interface import dialogs, display, forms
 from machincast.interface.columns import Columns
 from machincast.interface.queries import api_users as queries
 from machincast.interface.ui.api_tab import Ui_ApiScreen
@@ -107,6 +107,7 @@ class ApiUserDialog(QDialog):
 		ok = self.ui.buttons.button(QDialogButtonBox.StandardButton.Ok)
 		ok.clicked.connect(self._check)
 		self.ui.buttons.rejected.connect(self.reject)
+		forms.align(self)
 
 	def account(self) -> Account:
 		return Account(self.ui.name.text(), self.ui.password.text(), str(self.ui.role.currentData()))

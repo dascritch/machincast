@@ -28,7 +28,7 @@ from machincast_loudness_normalization.section import GROUP, LevelSection
 from machincast_loudness_normalization.settings import LevelSettings
 from machincast_loudness_normalization.slider import LevelSlider
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtWidgets import QBoxLayout, QDialog, QGroupBox, QMainWindow, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QDialog, QGroupBox, QMainWindow, QVBoxLayout, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.broadcast_steps import Bench, sound
@@ -624,12 +624,8 @@ def _group(context: Context) -> QGroupBox:
 def below_file(context: Context, qtbot: QtBot) -> None:
 	assert context.card is not None
 	group = _group(context)
-	file_group = context.card.ui.file_group
-	holder = file_group.parentWidget()
-	assert holder is not None
-	arrangement = holder.layout()
-	assert isinstance(arrangement, QBoxLayout)
-	assert arrangement.indexOf(group) == arrangement.indexOf(file_group) + 1
+	ui = context.card.ui
+	assert ui.left_column.indexOf(group) == ui.left_column.indexOf(ui.file_group) + 1
 	content = group.findChild(QWidget, expandable.CONTENT)
 	assert content is not None
 	assert not content.isVisible()

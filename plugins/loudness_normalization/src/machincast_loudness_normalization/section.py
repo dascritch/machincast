@@ -9,7 +9,7 @@ contient ; le gain que Machin player appliquera, et celui des banques qui ont le
 plugin, la fiche n'en montre rien, et Machin player joue le sonore tel quel.
 """
 
-from PySide6.QtWidgets import QBoxLayout, QCheckBox, QFormLayout, QGroupBox, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QCheckBox, QFormLayout, QGroupBox, QLabel, QVBoxLayout, QWidget
 
 from machincast.interface import expandable
 from machincast.interface.card import CardSection
@@ -83,11 +83,7 @@ class LevelSection(CardSection):
 		else:
 			self.hide()
 			_below_file(card, self.group)
-			expandable.make_expandable(
-				self.group,
-				expanded=GROUP in expandable.retained(EXPANDED_PANELS),
-				retain=expandable.retain_in(EXPANDED_PANELS),
-			)
+			expandable.make_expandable(self.group, EXPANDED_PANELS)
 		self.adjustment.valueChanged.connect(self._changed)
 		self.has_adjustment.toggled.connect(self.adjustment.setEnabled)
 		self.has_adjustment.toggled.connect(self._changed)
@@ -168,14 +164,8 @@ class LevelSection(CardSection):
 
 def _below_file(card: SoundCard, group: QGroupBox) -> None:
 	"""L'encart, juste sous l'encart « Fichier » de la fiche."""
-	file_group = card.ui.file_group
-	holder = file_group.parentWidget()
-	arrangement = None
-	if holder is not None:
-		arrangement = holder.layout()
-	if not isinstance(arrangement, QBoxLayout):
-		raise LookupError(file_group.objectName())
-	arrangement.insertWidget(arrangement.indexOf(file_group) + 1, group)
+	column = card.ui.left_column
+	column.insertWidget(column.indexOf(card.ui.file_group) + 1, group)
 
 
 def _gain_line(settings: Settings, measured: Measure, adjustment: float) -> str:

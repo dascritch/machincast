@@ -140,6 +140,8 @@ class StationSettings(QWidget):
 		layout = QVBoxLayout(self)
 		layout.addWidget(self.message)
 		form = QFormLayout()
+		# Une ligne trop large pour la fenêtre passe sous son intitulé.
+		form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
 		form.addRow(t("Bank of the station IDs"), self.bank)
 		form.addRow(t("Other identifiers of the station"), self.watched)
 		form.addRow(t("Minimum between two station IDs"), self.minimum)

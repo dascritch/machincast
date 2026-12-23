@@ -16,7 +16,7 @@
   <widget class="QWidget" name="centre">
    <layout class="QVBoxLayout" name="arrangement">
     <item>
-     <widget class="QTabWidget" name="tabs">
+     <widget class="TabWidget" name="tabs">
       <property name="documentMode">
        <bool>true</bool>
       </property>
@@ -26,6 +26,14 @@
   </widget>
   <widget class="QStatusBar" name="state_bar"/>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>TabWidget</class>
+   <extends>QTabWidget</extends>
+   <header>machincast/interface/tab_widget.h</header>
+   <container>1</container>
+  </customwidget>
+ </customwidgets>
  <resources/>
  <connections/>
 </ui>

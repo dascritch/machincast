@@ -3,7 +3,13 @@
 À lire avant de toucher à `Machin_interface`.
 Écrans complets : [spec.md § 8](../spec.md#8-interface-graphique).
 
-- PySide6, version alignée sur Qt 6.10 (Kubuntu 26.04 LTS).
+- PySide6, à la version exacte du Qt de Kubuntu 26.04 LTS, correctif compris, dans `pyproject.toml` et `constraints.txt` ([#728](https://github.com/dascritch/machincast/issues/728)) : les greffons de KDE ne se chargent que dans la même (`machincast.interface.desktop_style`).
+	Elle ne monte que si celle de Kubuntu monte, ce que donne `apt-cache policy libqt6core6t64`.
+- Un écran se vérifie dans les deux styles, Fusion et celui de KDE : `MACHINCAST_SCREENSHOTS_STYLE=desktop` donne le second à `tests.screenshots` et à `tests.legibility` ([Poste de développement](../developpement/poste.md#captures-décran-du-guide-de-lantenne)).
+	Jamais une hauteur, une marge ou une couleur supposée d'un style : elles viennent de `QStyle`, de la palette ou de la police.
+- Un tableau qui se choisit par lignes teinte la ligne entière au survol : `Columns` y pose `machincast.interface.row_hover` ; un tableau sans `Columns` appelle `row_hover.install`, après `setSelectionBehavior` ; un délégué propre à un tableau hérite de `RowHover`.
+- Un écran à formulaires (`QFormLayout`) ou à blocs titrés (`QGroupBox`) appelle `machincast.interface.forms.align` une fois construit ; `scrolling.prepare` et `scrolling.Fitted` le font.
+- Des onglets sont un `machincast.interface.tab_widget.TabWidget`, promu dans un `.ui`, jamais un `QTabWidget`.
 - Vocabulaire à l'écran : « banque », jamais « playlist ».
 - Un bouton, une entrée de menu ou la réponse d'une question qui ajoute des lignes à un tableau commence par ➕, qui en retire par ➖, qui supprime une fiche ou le confirme par ❌, suivis d'une espace ([#294](https://github.com/dascritch/machincast/issues/294)) : dans un `.ui`, l'emoji s'écrit dans le texte ; dans le code, par `machincast.interface.intents.label`.
 	Jamais dans un titre de fenêtre ou de question.
@@ -12,7 +18,7 @@
 	Le « Annuler » d'un `QDialogButtonBox`, d'un `QMessageBox` ou d'un `QWizard`, que Qt écrit seul, reçoit son texte dans le code ; une saisie passe par `dialogs.ask_text`, qui le demande, jamais par `QInputDialog.getText`.
 - **Un texte se lit en entier** ([#978](https://github.com/dascritch/machincast/issues/978)), en 1024 × 700 comme en 1280 × 800, en français et en anglais, avec la police du poste comme agrandie d'un tiers : `legibility.feature` ouvre chaque onglet, chaque fiche, les préférences, les fenêtres et chaque plugin, et échoue sur un texte ou un contrôle plus grand que sa place.
 	Un écran qui peut dépasser sa fenêtre défile par `machincast.interface.scrolling.Scrolling`, puis `scrolling.prepare` une fois construit : les pages des préférences, les fiches (`Card._scroll`), la fenêtre d'un plugin ; jamais une hauteur, une largeur ni une taille de police écrites en dur pour un texte.
-	Une nouvelle fenêtre s'ajoute au tour des écrans, `tests/legibility.py`, et s'ouvre à `scrolling.wanted_size` si elle peut dépasser l'écran.
+	Une nouvelle fenêtre s'ajoute au tour des écrans, `tests/legibility.py`, et s'ouvre par `scrolling.Fitted` si elle peut dépasser l'écran.
 	Un texte dessiné par un `paintEvent` finit par « … » ou passe à la ligne ; son contraste avec ce qu'il y a sous lui est d'au moins 4,5 (`machincast.shared.colours.contrast`), en thème clair comme sombre : la couleur du fond vient de la palette, jamais du blanc supposé.
 	Un `QDoubleSpinBox` prend `display.NUMBERS` pour locale : la virgule est celle de la langue de l'interface.
 - L'interface parle la langue de la session, y compris les textes propres à Qt (boutons des fenêtres de dialogue) ([#360](https://github.com/dascritch/machincast/issues/360), [messages et traductions](developpement.md#messages-et-traductions)) : l'application se crée par `machincast.interface.application.application`, qui traduit ses écrans par le catalogue de MachinCast et charge la traduction de Qt de cette langue, `qtbase_<langue>`, livrée avec PySide6 (`application.translate`) ; sans elle, les textes de Qt restent en anglais.
@@ -126,7 +132,7 @@
 	L'avertissement n'empêche pas d'enregistrer ([#63](https://github.com/dascritch/machincast/issues/63), [#32](https://github.com/dascritch/machincast/issues/32)).
 - La liste ordonnée des éléments d'une séquence ou d'un événement est `machincast.interface.items.ItemList`, commune aux deux fiches.
 - Encarts dépliables ([#190](https://github.com/dascritch/machincast/issues/190)) : `machincast.interface.expandable.make_expandable` déplace la disposition de l'encart dans un conteneur intérieur, seul à se cacher ; ce que la fiche cache elle-même se vérifie par `isHidden()`, pas par `isVisible()`, qui dépend du repli.
-	Un encart retenu pour le compte passe une fonction `retain`, appelée seulement quand l'utilisateur le déplie ou le replie, jamais à l'ouverture ([#223](https://github.com/dascritch/machincast/issues/223)).
+	Sa clé des réglages des vues garde l'encart déplié ou replié pour le compte ; elle ne s'écrit que quand l'utilisateur le déplie ou le replie, jamais à l'ouverture ([#223](https://github.com/dascritch/machincast/issues/223)).
 	Une vérification en tâche de fond se fait dans un fil, avec le rôle de l'indexation, et s'annonce par un signal relayé dans le fil de l'interface (`FullCheck`, comme `Checker`).
 - Actions sur une sélection ([#114](https://github.com/dascritch/machincast/issues/114)) : `machincast.interface.groups` tient chaque action (texte, question, exécution en SQL) ; la liste construit le menu et émet `requested_action`, la fenêtre fait choisir les banques, confirme et exécute, pour éviter que `lists` dépende de `dialogs`.
 	Une action rend la phrase de la barre d'état d'après ce qui a réellement changé (`RETURNING`), jamais d'après la sélection.

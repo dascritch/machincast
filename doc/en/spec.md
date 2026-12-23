@@ -1190,7 +1190,22 @@ The wrapper is not copied into the venv: in development, it is called through `b
 
 ## 8. Graphical interface
 
-Python, PySide6 (Qt 6.10, version of Kubuntu 26.04 LTS).
+Python, PySide6 (Qt 6.10.2, version of Kubuntu 26.04 LTS).
+
+**Style of the desktop** ([#728](https://github.com/dascritch/machincast/issues/728), `machincast.interface.desktop_style`): under KDE (`XDG_CURRENT_DESKTOP`), the interface is drawn by the Qt plugins of the system, the style (Breeze, or the one that the account chooses) and the theme of Plasma, `plasma-integration`: menus, hovering, spacing, font, icons and file selector are those of the KDE applications.
+The Qt of PySide6, installed by pip, does not look for them in the system: `desktop_style.install` adds their directory to its own (`/usr/lib/<architecture>-linux-gnu/qt6/plugins`), last, before the application is created.
+They are linked to the internal ABI of Qt, which changes with each patch release: they are only used with the exact version of the Qt of PySide6, which `pyproject.toml` sets to that of Kubuntu: the system must have `libQt6Core.so.6.10.2`.
+With another version, they would prevent the interface from opening: it then keeps Fusion, the style of Qt, and the journal says so (« KDE style not loaded: the system does not have Qt 6.10.2 »).
+The other desktops keep Fusion; `QT_STYLE_OVERRIDE=Fusion` forces it under KDE.
+**Hovering** (`machincast.interface.row_hover`): in a table chosen by rows, hovering tints the whole row, and not only the cell under the mouse; Fusion draws none.
+**Titled blocks** (`machincast.interface.sections`, which `forms.align` calls), expandable or not, under any style: without a frame; their title, on the left, in the font of the other texts, then a line up to the edge, like the sections of the KDE applications; Breeze would centre this title, and enlarge it.
+The one that has the focus is underlined, in the highlight colour of the theme.
+An expandable block has the arrow of the style before its title, downwards expanded, to the right collapsed; a summary longer than the block is cut with « … », without widening the screen.
+On the On air tab, vertical lines separate « Current sound », « On air » and « Next sound », and their titles have no line (`untraced` property of the .ui screen).
+The other boxes keep the title of their style.
+**Forms** (`machincast.interface.forms`): a heading is level with the text of its field, even one that is higher or followed by a button; checkboxes as headings are aligned on the left, one below the other.
+The headings of the current sound and of the next sound are also aligned on the left; elsewhere, the style places them, on the right under KDE.
+**Tabs** (`machincast.interface.tab_widget`): the title of the open tab is only underlined if the tab bar received the focus from the keyboard.
 
 **Conformation of the texts** ([#108](https://github.com/dascritch/machincast/issues/108), `machincast.conformation.conform`): the names (internal and public) of the events, sequences, banks and feeds, the artist, the title and the music metadata of the sounds typed in a card are conformed at saving: every Unicode space (tab, line break, non-breaking space, thin space…) becomes a simple space, the leading and trailing spaces are removed and two never follow each other; the control characters, the variation selectors, the special characters (U+FFF0 to U+FFFF), the private-use characters, the unassigned characters and the zero-width spaces (U+200B, U+FEFF) are deleted.
 Nothing else is changed: accents, non-Latin scripts and emoji stay as they are.
@@ -1227,7 +1242,7 @@ Implementation ([#23](https://github.com/dascritch/machincast/issues/23), `machi
 	Never in a loop.
 	Each reread says so (`DefaultScreen.reread_airplay`), and the open Airplay tab is read again too.
 	Artist and title always shown: the interface is private.
-- **Collapsible frame** ([#244](https://github.com/dascritch/machincast/issues/244), `machincast.interface.expandable`): « Sounds: the next 5, on air, and the last 10 » collapses with a click on its title, like the frames of the cards; expanded by default, collapsed it stays so for the account, in the settings of the views (`accueil/encarts-replies`, `expandable.retain_in`).
+- **Collapsible frame** ([#244](https://github.com/dascritch/machincast/issues/244), `machincast.interface.expandable`): « Sounds: the next 5, on air, and the last 10 » collapses with a click on its title, like the frames of the cards; expanded by default, collapsed it stays so for the account, in the settings of the views (`accueil/encarts-replies`).
 - **Airplay tab** ([#244](https://github.com/dascritch/machincast/issues/244), `machincast.interface.airplay_tab.AirplayScreen`): closed at launch, unique, it opens through « View → Open the Airplay tab » and closes with its cross; its icon is that of the airplay.
 	At the top, « Last hours », from 1 to 744 (a month), 12 by default: the number of hours shown, remembered for the account (`onglet-airplay/heures`).
 	**Archives** ([#629](https://github.com/dascritch/machincast/issues/629)): on the left, « Today », checked at first; unchecked, it replaces « Last hours » by two moments, « From » and « To » (`since`, `until`, `AirplayScreen.period`), shown in ISO 8601 (`yyyy-MM-ddTHH:mm`), first the last hours until now.
@@ -1445,6 +1460,7 @@ Implementation of the calendar ([#36](https://github.com/dascritch/machincast/is
 - **Views**: week, from the first day of the week to the last, Monday or Sunday according to `grid.first_day` ([#762](https://github.com/dascritch/machincast/issues/762), `Calendar.realign` when it changes), or day, at the choice of a drop-down list, « Day » or « Week » ([#326](https://github.com/dascritch/machincast/issues/326), `Calendar.view`); at the top left, « Today », then « ◀ Before » and « After ▶ », whose tooltip says « Previous week », « Next week » (or « Day … »), up to 28 days after today, and not before the first day of the expiry duration of the preferences, today minus `database.retention` days ([#269](https://github.com/dascritch/machincast/issues/269)): a period is shown as long as it touches this range.
 - **Title of the period** (`calendar.Title`): next to « After ▶ », too long for the bar, it ends with « … » rather than widening the window, and its tooltip gives it whole.
 	The bar has two rows ([#978](https://github.com/dascritch/machincast/issues/978)): the moment shown (navigation, title, view, zoom), then what is shown of it (boxes of the priorities, names of the blocks); the title is thus whole in a window of 1024 pixels.
+	When there is little room, that of a week does without the names of the days, « Week from 19 to 25 October 2026 », before being cut (`calendar.Title`, [#728](https://github.com/dascritch/machincast/issues/728)).
 - **Typical week** ([#757](https://github.com/dascritch/machincast/issues/757), `machincast.interface.typical_week`, `calendar.typical_blocks`): a third view, « Typical week », shows the whole grid over an undated week, each recurring event on its days and hours, even fortnightly or monthly, with its recurrence under its name (« Every week » otherwise); a slot in alternation gives way to its shows, side by side, each with its rule; no airplay, no skipped sessions, no one-off events, nor the permanent background programming; « Today », « ◀ Before » and « After ▶ » are inactive there, as are the context menu and the click on a free hour; a double click opens the card.
 - **Names of the blocks** ([#666](https://github.com/dascritch/machincast/issues/666), `Calendar.titles`, `block_name`): a drop-down list, at the end of the second row, « Private view » (by default), the name of the event, or « Displayed titles », its public name, or its name without a public name; the choice is remembered for the account, with the settings of the views (`calendrier/titres-affiches`).
 	A name stays within its block, never sliced ([#978](https://github.com/dascritch/machincast/issues/978), `machincast.interface.block_label`): too long, it ends with « … »; in a block lower than a line, it shrinks down to 8 pixels, and disappears below; the tooltip gives it whole.
@@ -1496,10 +1512,13 @@ Implementation of the calendar ([#36](https://github.com/dascritch/machincast/is
 
 Implementation ([#28](https://github.com/dascritch/machincast/issues/28), `machincast.interface.sound_card`, `machincast.interface.stream_trial`), with what is common to the cards (`machincast.interface.card`, [§ 8.4](#84-details-screen-of-a-bank)):
 
-- **Frames** ([#190](https://github.com/dascritch/machincast/issues/190), [#223](https://github.com/dascritch/machincast/issues/223), `machincast.interface.expandable`): « Metadata », « Broadcasting », « Transition », « Relations » and « File » are collapsed at the first opening of a card; a click on their title, preceded by « ▸ » collapsed and « ▾ » expanded, or Space and Enter when the frame has the focus, expands or collapses them.
+- **Frames** ([#190](https://github.com/dascritch/machincast/issues/190), [#223](https://github.com/dascritch/machincast/issues/223), `machincast.interface.expandable`): « Metadata », « Broadcasting », « Transition », « Relations » and « File » are collapsed at the first opening of a card; a click on their title, or Space and Enter when the frame has the focus, expands or collapses them.
 	Only an inner container hides: what the card shows or hides in the frame according to the sound is not touched.
-	« Sound », « Stream » and « Last plays » stay expanded.
-	The frames expanded or collapsed by hand are remembered for the account, in the settings of the views (`fiche-sonore/encarts-deplies`, `expandable.retain_in`): the sound cards opened afterwards, even after a restart of the interface, expand them likewise.
+	« Sound » and « Stream » stay expanded.
+	They are on two columns ([#728](https://github.com/dascritch/machincast/issues/728)): on the left, what the sound is, « Sound », « Stream », « Metadata » and « File »; on the right, how it goes on air, « Broadcasting », « Transition » and « Relations ».
+	In a window too narrow for them, the two columns go one below the other (`scrolling.Scrolling`); they scroll under the timeline, which stays in place.
+	« Last plays », below, over the whole width, takes the free room; expanded by default, it collapses likewise, and stays collapsed for the account (`fiche-sonore/encarts-replies`).
+	The frames expanded or collapsed by hand are remembered for the account, in the settings of the views (`fiche-sonore/encarts-deplies`): the sound cards opened afterwards, even after a restart of the interface, expand them likewise.
 - **Timeline** ([#223](https://github.com/dascritch/machincast/issues/223), `SoundCard._refresh_timeline`): for a file, the timeline of the pre-listen, not interactive, over the whole width of the card, above the frames.
 	Its waveform is computed in the background, once per file.
 	Its plan follows at once the fields of the card, even not yet saved: crossfades, detected start and end, « Play without the detected silences », with the default crossfades and the positions of the fades of the preferences; its tooltip gives the summary of the plan; this plan is that of the pre-listen and of the broadcast ([#937](https://github.com/dascritch/machincast/issues/937)): all the properties of the sound, applied gain included, its own fade positions, and the removal of the silences that a bank containing it asks for.
@@ -1641,6 +1660,9 @@ While it is computed, the timeline is only refreshed for each minute of sound me
 	Only the durations of this bank mark its sounds: a sound outside the durations of another bank is not marked there ([#210](https://github.com/dascritch/machincast/issues/210)); nothing is refused, except a minimum that exceeds the maximum.
 	The next indexing removes it from the bank ([#195](https://github.com/dascritch/machincast/issues/195)).
 - Start and end crossfades ([#143](https://github.com/dascritch/machincast/issues/143)): for each, a rule, « Keep the sounds' own », « Apply if the sound has none » or « Impose on all sounds », and a duration, which cannot be changed as long as the bank keeps those of the sounds.
+- « Transition » frame ([#728](https://github.com/dascritch/machincast/issues/728), `machincast.interface.expandable`): the silence detection, the crossfades, and the fade-in and the fade-out near a peak, under the name of the frame of the card of a sound.
+	It is collapsed at the first opening of a card; expanded or collapsed by hand, it stays so for the account, in the settings of the views (`fiche-banque/encarts-deplies`).
+	Collapsed, its title sums up what the bank sets itself (`BankCard._summarize`, `expandable.summarize`), according to the fields, even before the saving: « Transition: without the silences · imposed start crossfade 2.5 s · end crossfade 1.0 s · forced fade-in · forbidden fade-out »; what the bank leaves to its sounds is not said there.
 - List of the indexed directories: addition and removal.
 - List of the linked sounds, reorderable by drag and drop in the order of the table, descending or ascending.
 	Addition of sounds, including outside the directories of the bank.

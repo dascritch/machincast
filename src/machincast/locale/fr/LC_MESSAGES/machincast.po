@@ -2212,6 +2212,42 @@ msgid "Forbid"
 msgstr "Interdire"
 
 #: machincast/interface/bank_card.py
+#, python-brace-format
+msgid "start crossfade {duration}"
+msgstr "crossfade de début {duration}"
+
+#: machincast/interface/bank_card.py
+#, python-brace-format
+msgid "imposed start crossfade {duration}"
+msgstr "crossfade de début imposé {duration}"
+
+#: machincast/interface/bank_card.py
+#, python-brace-format
+msgid "end crossfade {duration}"
+msgstr "crossfade de fin {duration}"
+
+#: machincast/interface/bank_card.py
+#, python-brace-format
+msgid "imposed end crossfade {duration}"
+msgstr "crossfade de fin imposé {duration}"
+
+#: machincast/interface/bank_card.py
+msgid "forced fade-in"
+msgstr "fade-in forcé"
+
+#: machincast/interface/bank_card.py
+msgid "forbidden fade-in"
+msgstr "fade-in interdit"
+
+#: machincast/interface/bank_card.py
+msgid "forced fade-out"
+msgstr "fade-out forcé"
+
+#: machincast/interface/bank_card.py
+msgid "forbidden fade-out"
+msgstr "fade-out interdit"
+
+#: machincast/interface/bank_card.py
 #: machincast/interface/blank_cards_page.py
 msgid "Inherited from the sound"
 msgstr "Hérité du sonore"
@@ -2301,6 +2337,10 @@ msgstr "Le nom interne est obligatoire."
 #: machincast/interface/bank_card.py
 msgid "The minimum duration of the sounds exceeds the maximum duration."
 msgstr "La durée minimale des sonores dépasse la durée maximale."
+
+#: machincast/interface/bank_card.py
+msgid "without the silences"
+msgstr "sans les silences"
 
 #: machincast/interface/bank_card.py
 #, python-brace-format
@@ -3885,6 +3925,11 @@ msgstr "{removal} ;"
 #, python-brace-format
 msgid "“{bank}”"
 msgstr "« {bank} »"
+
+#: machincast/interface/desktop_style.py
+#, python-brace-format
+msgid "KDE style not loaded: the system does not have Qt {version}"
+msgstr "Style de KDE non chargé : le système n'a pas Qt {version}"
 
 #: machincast/interface/dialogs.py
 msgid "Choose the location…"
@@ -6646,6 +6691,11 @@ msgstr[1] "{count} résultats"
 msgid "first {count} results out of {total}"
 msgstr "{count} premiers résultats sur {total}"
 
+#: machincast/interface/sections.py
+#, python-brace-format
+msgid "{title}: {summary}"
+msgstr "{title} : {summary}"
+
 #: machincast/interface/sequence_card.py
 msgid "A sound or a bank may come back several times in a sequence."
 msgstr ""
@@ -7503,6 +7553,16 @@ msgstr "git {list} impossible dans {drop} : {error}"
 #, python-brace-format
 msgid "unreadable date of the last commit in {drop}: {error}"
 msgstr "date du dernier commit illisible dans {drop} : {error}"
+
+#: machincast/interface/vu_meter.py
+msgctxt "left channel"
+msgid "L"
+msgstr "G"
+
+#: machincast/interface/vu_meter.py
+msgctxt "right channel"
+msgid "R"
+msgstr "D"
 
 #: machincast/interface/vu_meter.py
 msgid "Level of each channel, in decibels"
@@ -10670,6 +10730,19 @@ msgstr "Ne pas &répéter : la banque ne passe jamais deux fois de suite"
 
 #: machincast/interface/ui/bank_card.ui
 msgid ""
+"Optional: a sound of the bank outside it is flagged here, and the next "
+"indexing removes it from the bank. Its file is not touched."
+msgstr ""
+"Facultative : un sonore de la banque qui en sort est signalé ici, et la "
+"prochaine indexation l'en retire. Son fichier n'est pas touché."
+
+#: machincast/interface/ui/bank_card.ui
+#: machincast/interface/ui/sound_card.ui
+msgid "Transition"
+msgstr "Enchainement"
+
+#: machincast/interface/ui/bank_card.ui
+msgid ""
 "Each sound played through the bank starts at its detected start and stops "
 "at its detected end, measured by the full audit."
 msgstr ""
@@ -10717,14 +10790,6 @@ msgstr ""
 "Si les sonores de cette banque gardent leur crossfade de fin là où ils sont "
 "en crête : le forcer, l'interdire, ou suivre le seuil de crête du sonore et "
 "des réglages du service"
-
-#: machincast/interface/ui/bank_card.ui
-msgid ""
-"Optional: a sound of the bank outside it is flagged here, and the next "
-"indexing removes it from the bank. Its file is not touched."
-msgstr ""
-"Facultative : un sonore de la banque qui en sort est signalé ici, et la "
-"prochaine indexation l'en retire. Son fichier n'est pas touché."
 
 #: machincast/interface/ui/bank_card.ui
 msgid "Indexed directories"
@@ -11746,6 +11811,26 @@ msgid "Others"
 msgstr "Autres"
 
 #: machincast/interface/ui/sound_card.ui
+msgid "File"
+msgstr "Fichier"
+
+#: machincast/interface/ui/sound_card.ui
+msgid "Average encoding"
+msgstr "Encodage moyen"
+
+#: machincast/interface/ui/sound_card.ui
+msgid "Created on"
+msgstr "Créé le"
+
+#: machincast/interface/ui/sound_card.ui
+msgid "Modified on"
+msgstr "Modifié le"
+
+#: machincast/interface/ui/sound_card.ui
+msgid "Last full check"
+msgstr "Dernière vérification complète"
+
+#: machincast/interface/ui/sound_card.ui
 msgid "Broadcast"
 msgstr "Diffusion"
 
@@ -11768,10 +11853,6 @@ msgstr "Maximum de lectures"
 #: machincast/interface/ui/sound_card.ui
 msgid "unlimited"
 msgstr "illimité"
-
-#: machincast/interface/ui/sound_card.ui
-msgid "Transition"
-msgstr "Enchainement"
 
 #: machincast/interface/ui/sound_card.ui
 msgid ""
@@ -11865,26 +11946,6 @@ msgstr "Double-clic : ouvrir la fiche"
 #: machincast/interface/ui/sound_card.ui
 msgid "No sequence, bank or event mentions this sound."
 msgstr "Aucune séquence, banque ni événement ne cite ce sonore."
-
-#: machincast/interface/ui/sound_card.ui
-msgid "File"
-msgstr "Fichier"
-
-#: machincast/interface/ui/sound_card.ui
-msgid "Average encoding"
-msgstr "Encodage moyen"
-
-#: machincast/interface/ui/sound_card.ui
-msgid "Created on"
-msgstr "Créé le"
-
-#: machincast/interface/ui/sound_card.ui
-msgid "Modified on"
-msgstr "Modifié le"
-
-#: machincast/interface/ui/sound_card.ui
-msgid "Last full check"
-msgstr "Dernière vérification complète"
 
 #: machincast/interface/ui/sound_card.ui
 msgid "Last plays"

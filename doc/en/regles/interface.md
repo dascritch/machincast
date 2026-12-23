@@ -3,7 +3,13 @@
 To read before touching `Machin_interface`.
 Full screens: [spec.md § 8](../spec.md#8-graphical-interface).
 
-- PySide6, version aligned on Qt 6.10 (Kubuntu 26.04 LTS).
+- PySide6, at the exact version of the Qt of Kubuntu 26.04 LTS, patch release included, in `pyproject.toml` and `constraints.txt` ([#728](https://github.com/dascritch/machincast/issues/728)): the KDE plugins only load in the same one (`machincast.interface.desktop_style`).
+	It only goes up if that of Kubuntu does, which `apt-cache policy libqt6core6t64` gives.
+- A screen is checked in both styles, Fusion and that of KDE: `MACHINCAST_SCREENSHOTS_STYLE=desktop` gives the second one to `tests.screenshots` and to `tests.legibility` ([Development computer](../developpement/poste.md)).
+	Never a height, a margin or a colour assumed from a style: they come from `QStyle`, from the palette or from the font.
+- A table chosen by rows tints the whole row when hovered: `Columns` sets `machincast.interface.row_hover` there; a table without `Columns` calls `row_hover.install`, after `setSelectionBehavior`; a delegate of its own inherits from `RowHover`.
+- A screen with forms (`QFormLayout`) or with titled blocks (`QGroupBox`) calls `machincast.interface.forms.align` once built; `scrolling.prepare` and `scrolling.Fitted` do it.
+- Tabs are a `machincast.interface.tab_widget.TabWidget`, promoted in a `.ui`, never a `QTabWidget`.
 - Vocabulary on screen: « banque », never « playlist ».
 - A button, a menu entry or the answer of a question that adds rows to a table starts with ➕, that removes some with ➖, that deletes a card or confirms it with ❌, followed by a space ([#294](https://github.com/dascritch/machincast/issues/294)): in a `.ui`, the emoji is written in the text; in the code, through `machincast.interface.intents.label`.
 	Never in a window or question title.
@@ -12,7 +18,7 @@ Full screens: [spec.md § 8](../spec.md#8-graphical-interface).
 	The « Cancel » of a `QDialogButtonBox`, a `QMessageBox` or a `QWizard`, which Qt writes alone, receives its text in the code; an input goes through `dialogs.ask_text`, which asks for it, never through `QInputDialog.getText`.
 - **A text is read whole** ([#978](https://github.com/dascritch/machincast/issues/978)), in 1024 × 700 as in 1280 × 800, in French and in English, with the font of the computer as enlarged by a third: `legibility.feature` opens each tab, each card, the preferences, the windows and each plugin, and fails on a text or a control larger than its place.
 	A screen that may exceed its window scrolls through `machincast.interface.scrolling.Scrolling`, then `scrolling.prepare` once built: the pages of the preferences, the cards (`Card._scroll`), the window of a plugin; never a height, a width nor a font size hard-coded for a text.
-	A new window is added to the tour of the screens, `tests/legibility.py`, and opens at `scrolling.wanted_size` if it may exceed the screen.
+	A new window is added to the tour of the screens, `tests/legibility.py`, and opens through `scrolling.Fitted` if it may exceed the screen.
 	A text drawn by a `paintEvent` ends with « … » or wraps; its contrast with what lies under it is at least 4.5 (`machincast.shared.colours.contrast`), in a light or a dark theme: the background colour comes from the palette, never from an assumed white.
 	A `QDoubleSpinBox` takes `display.NUMBERS` as its locale: the decimal separator is that of the language of the interface.
 - The interface speaks the language of the session, including the texts specific to Qt (buttons of the dialog windows) ([#360](https://github.com/dascritch/machincast/issues/360), [messages and translations](developpement.md#messages-and-translations)): the application is created through `machincast.interface.application.application`, which translates its screens through the MachinCast catalogue and loads the Qt translation of this language, `qtbase_<language>`, shipped with PySide6 (`application.translate`); without it, the texts of Qt stay in English.
@@ -125,7 +131,7 @@ Full screens: [spec.md § 8](../spec.md#8-graphical-interface).
 	The warning does not prevent saving ([#63](https://github.com/dascritch/machincast/issues/63), [#32](https://github.com/dascritch/machincast/issues/32)).
 - The ordered list of the elements of a sequence or of an event is `machincast.interface.items.ItemList`, common to both cards.
 - Collapsible frames ([#190](https://github.com/dascritch/machincast/issues/190)): `machincast.interface.expandable.make_expandable` moves the layout of the frame into an inner container, the only one that hides; what the card itself hides is checked through `isHidden()`, not through `isVisible()`, which depends on the folding.
-	A frame remembered for the account passes a `retain` function, called only when the user expands or collapses it, never at opening ([#223](https://github.com/dascritch/machincast/issues/223)).
+	Its key in the settings of the views keeps the frame expanded or collapsed for the account; it is only written when the user expands or collapses it, never at the opening ([#223](https://github.com/dascritch/machincast/issues/223)).
 	A background check is done in a thread, with the role of the indexing, and is announced by a signal relayed into the thread of the interface (`FullCheck`, like `Checker`).
 - Actions on a selection ([#114](https://github.com/dascritch/machincast/issues/114)): `machincast.interface.groups` holds each action (text, question, execution in SQL); the list builds the menu and emits `requested_action`, the window has the banks chosen, confirms and executes, to avoid `lists` depending on `dialogs`.
 	An action returns the sentence of the status bar according to what really changed (`RETURNING`), never according to the selection.

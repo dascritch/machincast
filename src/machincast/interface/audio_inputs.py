@@ -44,7 +44,7 @@ from machincast import audio  # noqa: E402
 from machincast.antenna_port import Unavailable, input_source  # noqa: E402
 from machincast.configuration import DUMMY, Audio, AudioInput, AudioOutput  # noqa: E402
 from machincast.i18n import _  # noqa: E402
-from machincast.interface import intents, states  # noqa: E402
+from machincast.interface import intents, row_hover, states  # noqa: E402
 from machincast.interface.monitor import InputMonitor  # noqa: E402
 from machincast.interface.vu_meter import VuMeter  # noqa: E402
 
@@ -119,6 +119,7 @@ class AudioInputs(QGroupBox):
 		self.table.horizontalHeader().setSectionResizeMode(DEVICE, QHeaderView.ResizeMode.Stretch)
 		self.table.horizontalHeader().setSectionResizeMode(LEVEL, QHeaderView.ResizeMode.Stretch)
 		self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+		row_hover.install(self.table)
 		self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
 		self.choice = QComboBox(self)
 		self.choice.setObjectName("input_choice")
@@ -134,15 +135,20 @@ class AudioInputs(QGroupBox):
 		self.error.setObjectName("inputs_error")
 		self.error.setWordWrap(True)
 		self.error.setStyleSheet("color: palette(highlight);")
+		# Ce qui agit sur l'entrée choisie, puis ce qui en ajoute une : sur une seule ligne, une police agrandie la portait
+		# au-delà de la page (https://github.com/dascritch/machincast/issues/728).
 		actions = QHBoxLayout()
-		actions.addWidget(self.choice, 1)
-		actions.addWidget(self.add)
+		actions.addStretch(1)
 		actions.addWidget(self.remove)
 		actions.addWidget(self.pre_listen)
+		additions = QHBoxLayout()
+		additions.addWidget(self.choice, 1)
+		additions.addWidget(self.add)
 		arrangement = QVBoxLayout(self)
 		arrangement.addWidget(explanation)
 		arrangement.addWidget(self.table)
 		arrangement.addLayout(actions)
+		arrangement.addLayout(additions)
 		arrangement.addWidget(self.error)
 		self.names: dict[str, str] = {}
 		"""Ce que le poste montre de chaque entrée qu'il voit, par périphérique."""

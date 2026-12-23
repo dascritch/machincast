@@ -19,869 +19,910 @@
     </widget>
    </item>
    <item>
-    <layout class="QHBoxLayout" name="body" stretch="1,1">
-     <item>
-      <widget class="QScrollArea" name="scrolling">
-       <property name="widgetResizable">
-        <bool>true</bool>
-       </property>
-       <widget class="QWidget" name="content">
-        <layout class="QVBoxLayout" name="content_layout">
-         <item>
-          <widget class="QGroupBox" name="sound_group">
-           <property name="title">
-            <string>Sound</string>
-           </property>
-           <layout class="QFormLayout" name="sound_form">
-            <item row="0" column="0">
-             <widget class="QLabel" name="type_caption">
-              <property name="text">
-               <string>Type</string>
-              </property>
-             </widget>
-            </item>
-            <item row="0" column="1">
-             <widget class="QLabel" name="sound_type" />
-            </item>
-            <item row="1" column="0">
-             <widget class="QLabel" name="location_caption">
-              <property name="text">
-               <string>Location</string>
-              </property>
-             </widget>
-            </item>
-            <item row="1" column="1">
-             <layout class="QHBoxLayout" name="location_line">
-              <item>
-               <widget class="QLineEdit" name="location">
-                <property name="readOnly">
-                 <bool>true</bool>
-                </property>
-               </widget>
-              </item>
-              <item>
-               <widget class="QToolButton" name="open_folder">
-                <property name="toolTip">
-                 <string>Open the folder of the file in the file browser</string>
-                </property>
-                <property name="text">
-                 <string>Folder…</string>
-                </property>
-                <property name="icon">
-                 <iconset theme="folder-open"/>
-                </property>
-               </widget>
-              </item>
-             </layout>
-            </item>
-            <item row="2" column="0">
-             <widget class="QLabel" name="duration_caption">
-              <property name="text">
-               <string>Duration</string>
-              </property>
-             </widget>
-            </item>
-            <item row="2" column="1">
-             <widget class="QLabel" name="duration" />
-            </item>
-            <item row="3" column="0">
-             <widget class="QLabel" name="state_caption">
-              <property name="text">
-               <string>S&amp;tate</string>
-              </property>
-              <property name="buddy">
-               <cstring>state</cstring>
-              </property>
-             </widget>
-            </item>
-            <item row="3" column="1">
-             <widget class="QComboBox" name="state" />
-            </item>
-           </layout>
-          </widget>
-         </item>
-         <item>
-          <widget class="QGroupBox" name="stream_group">
-           <property name="title">
-            <string>Stream</string>
-           </property>
-           <layout class="QGridLayout" name="stream_grid">
-            <item row="0" column="0">
-             <widget class="QRadioButton" name="by_address">
-              <property name="text">
-               <string>&amp;Direct address</string>
-              </property>
-             </widget>
-            </item>
-            <item row="0" column="1">
-             <widget class="QLineEdit" name="url_stream" />
-            </item>
-            <item row="1" column="0">
-             <widget class="QRadioButton" name="by_feed">
-              <property name="text">
-               <string>&amp;Feed</string>
-              </property>
-             </widget>
-            </item>
-            <item row="1" column="1">
-             <widget class="QComboBox" name="feed" />
-            </item>
-            <item row="2" column="0">
-             <widget class="QLabel" name="fallback_caption">
-              <property name="text">
-               <string>&amp;Fallback event</string>
-              </property>
-              <property name="buddy">
-               <cstring>fallback</cstring>
-              </property>
-             </widget>
-            </item>
-            <item row="2" column="1">
-             <widget class="QComboBox" name="fallback" />
-            </item>
-            <item row="3" column="0">
-             <widget class="QPushButton" name="test">
-              <property name="text">
-               <string>&amp;Test the stream</string>
-              </property>
-             </widget>
-            </item>
-            <item row="3" column="1">
-             <widget class="QLabel" name="trial_result">
-              <property name="wordWrap">
-               <bool>true</bool>
-              </property>
-             </widget>
-            </item>
-           </layout>
-          </widget>
-         </item>
-         <item>
-          <widget class="QGroupBox" name="metadata_group">
-           <property name="title">
-            <string>Metadata</string>
-           </property>
-           <layout class="QFormLayout" name="metadata_form">
-            <item row="0" column="0">
-             <widget class="QLabel" name="artist_caption">
-              <property name="text">
-               <string>&amp;Artist</string>
-              </property>
-              <property name="buddy">
-               <cstring>artist</cstring>
-              </property>
-             </widget>
-            </item>
-            <item row="0" column="1">
-             <widget class="QLineEdit" name="artist">
-              <property name="maxLength">
-               <number>255</number>
-              </property>
-             </widget>
-            </item>
-            <item row="1" column="0">
-             <widget class="QLabel" name="title_caption">
-              <property name="text">
-               <string>Tit&amp;le</string>
-              </property>
-              <property name="buddy">
-               <cstring>title</cstring>
-              </property>
-             </widget>
-            </item>
-            <item row="1" column="1">
-             <widget class="QLineEdit" name="title">
-              <property name="maxLength">
-               <number>255</number>
-              </property>
-             </widget>
-            </item>
-            <item row="2" column="0">
-             <widget class="QLabel" name="year_caption">
-              <property name="text">
-               <string>Year</string>
-              </property>
-              <property name="buddy">
-               <cstring>year</cstring>
-              </property>
-             </widget>
-            </item>
-            <item row="2" column="1">
-             <widget class="QLineEdit" name="year">
-              <property name="maxLength">
-               <number>4</number>
-              </property>
-             </widget>
-            </item>
-            <item row="3" column="0">
-             <widget class="QLabel" name="album_caption">
-              <property name="text">
-               <string>Album</string>
-              </property>
-              <property name="buddy">
-               <cstring>album</cstring>
-              </property>
-             </widget>
-            </item>
-            <item row="3" column="1">
-             <widget class="QLineEdit" name="album">
-              <property name="maxLength">
-               <number>255</number>
-              </property>
-             </widget>
-            </item>
-            <item row="4" column="0">
-             <widget class="QLabel" name="album_artist_caption">
-              <property name="text">
-               <string>Album artist</string>
-              </property>
-              <property name="buddy">
-               <cstring>album_artist</cstring>
-              </property>
-             </widget>
-            </item>
-            <item row="4" column="1">
-             <widget class="QLineEdit" name="album_artist">
-              <property name="maxLength">
-               <number>255</number>
-              </property>
-             </widget>
-            </item>
-            <item row="5" column="0">
-             <widget class="QLabel" name="category_caption">
-              <property name="text">
-               <string comment="category">Kind</string>
-              </property>
-              <property name="buddy">
-               <cstring>genre</cstring>
-              </property>
-             </widget>
-            </item>
-            <item row="5" column="1">
-             <widget class="QLineEdit" name="genre">
-              <property name="maxLength">
-               <number>255</number>
-              </property>
-             </widget>
-            </item>
-            <item row="6" column="0">
-             <widget class="QLabel" name="composer_caption">
-              <property name="text">
-               <string>Composer</string>
-              </property>
-              <property name="buddy">
-               <cstring>composer</cstring>
-              </property>
-             </widget>
-            </item>
-            <item row="6" column="1">
-             <widget class="QLineEdit" name="composer">
-              <property name="maxLength">
-               <number>255</number>
-              </property>
-             </widget>
-            </item>
-            <item row="7" column="0">
-             <widget class="QLabel" name="label_caption">
-              <property name="text">
-               <string>Label</string>
-              </property>
-              <property name="buddy">
-               <cstring>label</cstring>
-              </property>
-             </widget>
-            </item>
-            <item row="7" column="1">
-             <widget class="QLineEdit" name="label">
-              <property name="maxLength">
-               <number>255</number>
-              </property>
-             </widget>
-            </item>
-            <item row="8" column="0">
-             <widget class="QLabel" name="track_caption">
-              <property name="text">
-               <string>Track</string>
-              </property>
-              <property name="buddy">
-               <cstring>track</cstring>
-              </property>
-             </widget>
-            </item>
-            <item row="8" column="1">
-             <widget class="QLineEdit" name="track">
-              <property name="maxLength">
-               <number>4</number>
-              </property>
-             </widget>
-            </item>
-            <item row="9" column="0">
-             <widget class="QLabel" name="other_caption">
-              <property name="text">
-               <string>Others</string>
-              </property>
-             </widget>
-            </item>
-            <item row="9" column="1">
-             <widget class="QLabel" name="other_metadata">
-              <property name="wordWrap">
-               <bool>true</bool>
-              </property>
-             </widget>
-            </item>
-           </layout>
-          </widget>
-         </item>
-         <item>
-          <widget class="QGroupBox" name="broadcast_group">
-           <property name="title">
-            <string>Broadcast</string>
-           </property>
-           <layout class="QFormLayout" name="broadcast_form">
-            <item row="0" column="0">
-             <widget class="QLabel" name="hiding_caption">
-              <property name="text">
-               <string>Artist and title</string>
-              </property>
-              <property name="buddy">
-               <cstring>hiding</cstring>
-              </property>
-             </widget>
-            </item>
-            <item row="0" column="1">
-             <widget class="QComboBox" name="hiding" />
-            </item>
-            <item row="1" column="0">
-             <widget class="QCheckBox" name="has_start">
-              <property name="text">
-               <string>Broadcast from</string>
-              </property>
-             </widget>
-            </item>
-            <item row="1" column="1">
-             <widget class="QDateTimeEdit" name="broadcast_start">
-              <property name="displayFormat">
-               <string notr="true">dd/MM/yyyy HH:mm</string>
-              </property>
-              <property name="calendarPopup">
-               <bool>true</bool>
-              </property>
-              <property name="enabled">
-               <bool>false</bool>
-              </property>
-             </widget>
-            </item>
-            <item row="2" column="0">
-             <widget class="QCheckBox" name="has_end">
-              <property name="text">
-               <string>Broadcast until</string>
-              </property>
-             </widget>
-            </item>
-            <item row="2" column="1">
-             <widget class="QDateTimeEdit" name="broadcast_end">
-              <property name="displayFormat">
-               <string notr="true">dd/MM/yyyy HH:mm</string>
-              </property>
-              <property name="calendarPopup">
-               <bool>true</bool>
-              </property>
-              <property name="enabled">
-               <bool>false</bool>
-              </property>
-             </widget>
-            </item>
-            <item row="3" column="0">
-             <widget class="QLabel" name="playback_max_caption">
-              <property name="text">
-               <string>Maximum of plays</string>
-              </property>
-              <property name="buddy">
-               <cstring>playback_max</cstring>
-              </property>
-             </widget>
-            </item>
-            <item row="3" column="1">
-             <widget class="QSpinBox" name="playback_max">
-              <property name="maximum">
-               <number>1000000</number>
-              </property>
-              <property name="specialValueText">
-               <string>unlimited</string>
-              </property>
-             </widget>
-            </item>
-           </layout>
-          </widget>
-         </item>
-         <item>
-          <widget class="QGroupBox" name="silence_group">
-           <property name="title">
-            <string>Transition</string>
-           </property>
-           <layout class="QFormLayout" name="silence_form">
-            <item row="0" column="0" colspan="2">
-             <widget class="QCheckBox" name="detection_silences">
-              <property name="text">
-               <string>Play without the detected silences</string>
-              </property>
-              <property name="toolTip">
-               <string>Ticked, the sound is played from its detected start to its detected end, even outside a bank that removes the silences.</string>
-              </property>
-             </widget>
-            </item>
-            <item row="1" column="0">
-             <widget class="QCheckBox" name="has_detected_start">
-              <property name="text">
-               <string>Detected start</string>
-              </property>
-              <property name="toolTip">
-               <string>Silence at the start of the file, measured by the full audit. Unticked, no silence is detected: the start is not trimmed.</string>
-              </property>
-             </widget>
-            </item>
-            <item row="1" column="1">
-             <widget class="QDoubleSpinBox" name="detected_start">
-              <property name="enabled">
-               <bool>false</bool>
-              </property>
-              <property name="suffix">
-               <string notr="true"> s</string>
-              </property>
-              <property name="decimals">
-               <number>2</number>
-              </property>
-              <property name="maximum">
-               <double>86400.0</double>
-              </property>
-              <property name="singleStep">
-               <double>0.01</double>
-              </property>
-             </widget>
-            </item>
-            <item row="2" column="0">
-             <widget class="QCheckBox" name="has_detected_end">
-              <property name="text">
-               <string>Detected end</string>
-              </property>
-              <property name="toolTip">
-               <string>Silence at the end of the file, counted from its end, measured by the full audit. Unticked, no silence is detected: the end is not trimmed.</string>
-              </property>
-             </widget>
-            </item>
-            <item row="2" column="1">
-             <widget class="QDoubleSpinBox" name="detected_end">
-              <property name="enabled">
-               <bool>false</bool>
-              </property>
-              <property name="suffix">
-               <string notr="true"> s</string>
-              </property>
-              <property name="decimals">
-               <number>2</number>
-              </property>
-              <property name="maximum">
-               <double>86400.0</double>
-              </property>
-              <property name="singleStep">
-               <double>0.01</double>
-              </property>
-             </widget>
-            </item>
-
-            <item row="3" column="0">
-             <widget class="QCheckBox" name="has_start_crossfade">
-              <property name="text">
-               <string>Start crossfade</string>
-              </property>
-              <property name="toolTip">
-               <string>Unticked, the crossfade is not set: it comes from the bank, or from the broadcast service settings. 0 second is one.</string>
-              </property>
-             </widget>
-            </item>
-            <item row="3" column="1">
-             <widget class="DurationSlider" name="start_crossfade">
-              <property name="enabled">
-               <bool>false</bool>
-              </property>
-             </widget>
-            </item>
-            <item row="4" column="0">
-             <widget class="QCheckBox" name="has_end_crossfade">
-              <property name="text">
-               <string>End crossfade</string>
-              </property>
-              <property name="toolTip">
-               <string>Unticked, the crossfade is not set: it comes from the bank, or from the broadcast service settings. 0 second is one.</string>
-              </property>
-             </widget>
-            </item>
-            <item row="4" column="1">
-             <widget class="DurationSlider" name="end_crossfade">
-              <property name="enabled">
-               <bool>false</bool>
-              </property>
-             </widget>
-            </item>
-            <item row="5" column="0">
-             <widget class="QCheckBox" name="has_peak_limit">
-              <property name="text">
-               <string>Own peak limit</string>
-              </property>
-              <property name="toolTip">
-               <string>Peak level above which the dynamics of this sound count as a peak, which its fades do not cover. Unticked, the service settings decide.</string>
-              </property>
-             </widget>
-            </item>
-            <item row="5" column="1">
-             <widget class="QDoubleSpinBox" name="peak_limit">
-              <property name="enabled">
-               <bool>false</bool>
-              </property>
-              <property name="suffix">
-               <string notr="true"> dB</string>
-              </property>
-              <property name="decimals">
-               <number>1</number>
-              </property>
-              <property name="minimum">
-               <double>-100.0</double>
-              </property>
-              <property name="maximum">
-               <double>0.0</double>
-              </property>
-              <property name="singleStep">
-               <double>1.0</double>
-              </property>
-              <property name="value">
-               <double>-10.0</double>
-              </property>
-             </widget>
-            </item>
-            <item row="6" column="0">
-             <widget class="QLabel" name="fade_in_position_caption">
-              <property name="text">
-               <string>The fade-in, at the detected start</string>
-              </property>
-              <property name="buddy">
-               <cstring>fade_in_position</cstring>
-              </property>
-             </widget>
-            </item>
-            <item row="6" column="1">
-             <widget class="QComboBox" name="fade_in_position">
-              <property name="toolTip">
-               <string>Where the fade falls compared to the detected silence of this sound played without its silences; by default, the service settings decide</string>
-              </property>
-             </widget>
-            </item>
-            <item row="7" column="0">
-             <widget class="QLabel" name="fade_out_position_caption">
-              <property name="text">
-               <string>The fade-out, at the detected end</string>
-              </property>
-              <property name="buddy">
-               <cstring>fade_out_position</cstring>
-              </property>
-             </widget>
-            </item>
-            <item row="7" column="1">
-             <widget class="QComboBox" name="fade_out_position">
-              <property name="toolTip">
-               <string>Where the fade falls compared to the detected silence of this sound played without its silences; by default, the service settings decide</string>
-              </property>
-             </widget>
-            </item>
-            <item row="8" column="0">
-             <widget class="QCheckBox" name="has_fade_in_point">
-              <property name="text">
-               <string>Own fade-in point</string>
-              </property>
-              <property name="toolTip">
-               <string>The instant, from the start of the file, around which the fade-in is placed according to its position; also set by dragging the fade-in cursor of the timeline. Unticked, it is the detected start.</string>
-              </property>
-             </widget>
-            </item>
-            <item row="8" column="1">
-             <widget class="QDoubleSpinBox" name="fade_in_point">
-              <property name="enabled">
-               <bool>false</bool>
-              </property>
-              <property name="suffix">
-               <string notr="true"> s</string>
-              </property>
-              <property name="decimals">
-               <number>1</number>
-              </property>
-              <property name="minimum">
-               <double>0.0</double>
-              </property>
-              <property name="maximum">
-               <double>86400.0</double>
-              </property>
-              <property name="singleStep">
-               <double>0.1</double>
-              </property>
-             </widget>
-            </item>
-            <item row="9" column="0">
-             <widget class="QCheckBox" name="has_fade_out_point">
-              <property name="text">
-               <string>Own fade-out point</string>
-              </property>
-              <property name="toolTip">
-               <string>The instant, from the end of the file, around which the fade-out is placed according to its position; also set by dragging the fade-out cursor of the timeline. Unticked, it is the detected end.</string>
-              </property>
-             </widget>
-            </item>
-            <item row="9" column="1">
-             <widget class="QDoubleSpinBox" name="fade_out_point">
-              <property name="enabled">
-               <bool>false</bool>
-              </property>
-              <property name="suffix">
-               <string notr="true"> s</string>
-              </property>
-              <property name="decimals">
-               <number>1</number>
-              </property>
-              <property name="minimum">
-               <double>0.0</double>
-              </property>
-              <property name="maximum">
-               <double>86400.0</double>
-              </property>
-              <property name="singleStep">
-               <double>0.1</double>
-              </property>
-             </widget>
-            </item>
-           </layout>
-          </widget>
-         </item>
-         <item>
-          <widget class="QGroupBox" name="relation_group">
-           <property name="title">
-            <string>Relations</string>
-           </property>
-           <layout class="QVBoxLayout" name="relation_layout">
-            <item>
-             <widget class="QTableWidget" name="relations">
-              <property name="toolTip">
-               <string>Double-click: open the card</string>
-              </property>
-              <property name="editTriggers">
-               <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
-              </property>
-              <property name="alternatingRowColors">
-               <bool>true</bool>
-              </property>
-              <property name="selectionBehavior">
-               <enum>QAbstractItemView::SelectionBehavior::SelectRows</enum>
-              </property>
-              <attribute name="verticalHeaderVisible">
-               <bool>false</bool>
-              </attribute>
-              <attribute name="horizontalHeaderStretchLastSection">
-               <bool>true</bool>
-              </attribute>
-              <column>
+    <widget class="QWidget" name="body">
+     <layout class="QVBoxLayout" name="body_layout" stretch="0,0,1000,1">
+      <property name="leftMargin">
+       <number>0</number>
+      </property>
+      <property name="topMargin">
+       <number>0</number>
+      </property>
+      <property name="rightMargin">
+       <number>0</number>
+      </property>
+      <property name="bottomMargin">
+       <number>0</number>
+      </property>
+      <item>
+       <layout class="QHBoxLayout" name="columns">
+        <item>
+         <layout class="QVBoxLayout" name="left_column">
+          <item>
+           <widget class="QGroupBox" name="sound_group">
+            <property name="sizePolicy">
+             <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+              <horstretch>0</horstretch>
+              <verstretch>0</verstretch>
+             </sizepolicy>
+            </property>
+            <property name="title">
+             <string>Sound</string>
+            </property>
+            <layout class="QFormLayout" name="sound_form">
+             <item row="0" column="0">
+              <widget class="QLabel" name="type_caption">
+               <property name="text">
+                <string>Type</string>
+               </property>
+              </widget>
+             </item>
+             <item row="0" column="1">
+              <widget class="QLabel" name="sound_type" />
+             </item>
+             <item row="1" column="0">
+              <widget class="QLabel" name="location_caption">
+               <property name="text">
+                <string>Location</string>
+               </property>
+              </widget>
+             </item>
+             <item row="1" column="1">
+              <layout class="QHBoxLayout" name="location_line">
+               <item>
+                <widget class="QLineEdit" name="location">
+                 <property name="readOnly">
+                  <bool>true</bool>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QToolButton" name="open_folder">
+                 <property name="toolTip">
+                  <string>Open the folder of the file in the file browser</string>
+                 </property>
+                 <property name="text">
+                  <string>Folder…</string>
+                 </property>
+                 <property name="icon">
+                  <iconset theme="folder-open"/>
+                 </property>
+                </widget>
+               </item>
+              </layout>
+             </item>
+             <item row="2" column="0">
+              <widget class="QLabel" name="duration_caption">
+               <property name="text">
+                <string>Duration</string>
+               </property>
+              </widget>
+             </item>
+             <item row="2" column="1">
+              <widget class="QLabel" name="duration" />
+             </item>
+             <item row="3" column="0">
+              <widget class="QLabel" name="state_caption">
+               <property name="text">
+                <string>S&amp;tate</string>
+               </property>
+               <property name="buddy">
+                <cstring>state</cstring>
+               </property>
+              </widget>
+             </item>
+             <item row="3" column="1">
+              <widget class="QComboBox" name="state" />
+             </item>
+            </layout>
+           </widget>
+          </item>
+          <item>
+           <widget class="QGroupBox" name="stream_group">
+            <property name="title">
+             <string>Stream</string>
+            </property>
+            <layout class="QGridLayout" name="stream_grid">
+             <item row="0" column="0">
+              <widget class="QRadioButton" name="by_address">
+               <property name="text">
+                <string>&amp;Direct address</string>
+               </property>
+              </widget>
+             </item>
+             <item row="0" column="1">
+              <widget class="QLineEdit" name="url_stream" />
+             </item>
+             <item row="1" column="0">
+              <widget class="QRadioButton" name="by_feed">
+               <property name="text">
+                <string>&amp;Feed</string>
+               </property>
+              </widget>
+             </item>
+             <item row="1" column="1">
+              <widget class="QComboBox" name="feed" />
+             </item>
+             <item row="2" column="0">
+              <widget class="QLabel" name="fallback_caption">
+               <property name="text">
+                <string>&amp;Fallback event</string>
+               </property>
+               <property name="buddy">
+                <cstring>fallback</cstring>
+               </property>
+              </widget>
+             </item>
+             <item row="2" column="1">
+              <widget class="QComboBox" name="fallback" />
+             </item>
+             <item row="3" column="0">
+              <widget class="QPushButton" name="test">
+               <property name="text">
+                <string>&amp;Test the stream</string>
+               </property>
+              </widget>
+             </item>
+             <item row="3" column="1">
+              <widget class="QLabel" name="trial_result">
+               <property name="wordWrap">
+                <bool>true</bool>
+               </property>
+              </widget>
+             </item>
+            </layout>
+           </widget>
+          </item>
+          <item>
+           <widget class="QGroupBox" name="metadata_group">
+            <property name="title">
+             <string>Metadata</string>
+            </property>
+            <layout class="QFormLayout" name="metadata_form">
+             <item row="0" column="0">
+              <widget class="QLabel" name="artist_caption">
+               <property name="text">
+                <string>&amp;Artist</string>
+               </property>
+               <property name="buddy">
+                <cstring>artist</cstring>
+               </property>
+              </widget>
+             </item>
+             <item row="0" column="1">
+              <widget class="QLineEdit" name="artist">
+               <property name="maxLength">
+                <number>255</number>
+               </property>
+              </widget>
+             </item>
+             <item row="1" column="0">
+              <widget class="QLabel" name="title_caption">
+               <property name="text">
+                <string>Tit&amp;le</string>
+               </property>
+               <property name="buddy">
+                <cstring>title</cstring>
+               </property>
+              </widget>
+             </item>
+             <item row="1" column="1">
+              <widget class="QLineEdit" name="title">
+               <property name="maxLength">
+                <number>255</number>
+               </property>
+              </widget>
+             </item>
+             <item row="2" column="0">
+              <widget class="QLabel" name="year_caption">
+               <property name="text">
+                <string>Year</string>
+               </property>
+               <property name="buddy">
+                <cstring>year</cstring>
+               </property>
+              </widget>
+             </item>
+             <item row="2" column="1">
+              <widget class="QLineEdit" name="year">
+               <property name="maxLength">
+                <number>4</number>
+               </property>
+              </widget>
+             </item>
+             <item row="3" column="0">
+              <widget class="QLabel" name="album_caption">
+               <property name="text">
+                <string>Album</string>
+               </property>
+               <property name="buddy">
+                <cstring>album</cstring>
+               </property>
+              </widget>
+             </item>
+             <item row="3" column="1">
+              <widget class="QLineEdit" name="album">
+               <property name="maxLength">
+                <number>255</number>
+               </property>
+              </widget>
+             </item>
+             <item row="4" column="0">
+              <widget class="QLabel" name="album_artist_caption">
+               <property name="text">
+                <string>Album artist</string>
+               </property>
+               <property name="buddy">
+                <cstring>album_artist</cstring>
+               </property>
+              </widget>
+             </item>
+             <item row="4" column="1">
+              <widget class="QLineEdit" name="album_artist">
+               <property name="maxLength">
+                <number>255</number>
+               </property>
+              </widget>
+             </item>
+             <item row="5" column="0">
+              <widget class="QLabel" name="category_caption">
                <property name="text">
                 <string comment="category">Kind</string>
                </property>
-              </column>
-              <column>
-               <property name="text">
-                <string>Name</string>
+               <property name="buddy">
+                <cstring>genre</cstring>
                </property>
-              </column>
-             </widget>
-            </item>
-            <item>
-             <widget class="QLabel" name="no_relation">
-              <property name="text">
-               <string>No sequence, bank or event mentions this sound.</string>
-              </property>
-             </widget>
-            </item>
-           </layout>
-          </widget>
-         </item>
+              </widget>
+             </item>
+             <item row="5" column="1">
+              <widget class="QLineEdit" name="genre">
+               <property name="maxLength">
+                <number>255</number>
+               </property>
+              </widget>
+             </item>
+             <item row="6" column="0">
+              <widget class="QLabel" name="composer_caption">
+               <property name="text">
+                <string>Composer</string>
+               </property>
+               <property name="buddy">
+                <cstring>composer</cstring>
+               </property>
+              </widget>
+             </item>
+             <item row="6" column="1">
+              <widget class="QLineEdit" name="composer">
+               <property name="maxLength">
+                <number>255</number>
+               </property>
+              </widget>
+             </item>
+             <item row="7" column="0">
+              <widget class="QLabel" name="label_caption">
+               <property name="text">
+                <string>Label</string>
+               </property>
+               <property name="buddy">
+                <cstring>label</cstring>
+               </property>
+              </widget>
+             </item>
+             <item row="7" column="1">
+              <widget class="QLineEdit" name="label">
+               <property name="maxLength">
+                <number>255</number>
+               </property>
+              </widget>
+             </item>
+             <item row="8" column="0">
+              <widget class="QLabel" name="track_caption">
+               <property name="text">
+                <string>Track</string>
+               </property>
+               <property name="buddy">
+                <cstring>track</cstring>
+               </property>
+              </widget>
+             </item>
+             <item row="8" column="1">
+              <widget class="QLineEdit" name="track">
+               <property name="maxLength">
+                <number>4</number>
+               </property>
+              </widget>
+             </item>
+             <item row="9" column="0">
+              <widget class="QLabel" name="other_caption">
+               <property name="text">
+                <string>Others</string>
+               </property>
+              </widget>
+             </item>
+             <item row="9" column="1">
+              <widget class="QLabel" name="other_metadata">
+               <property name="wordWrap">
+                <bool>true</bool>
+               </property>
+              </widget>
+             </item>
+            </layout>
+           </widget>
+          </item>
+          <item>
+           <widget class="QGroupBox" name="file_group">
+            <property name="title">
+             <string>File</string>
+            </property>
+            <layout class="QFormLayout" name="file_form">
+             <item row="0" column="0">
+              <widget class="QLabel" name="mime_type_caption">
+               <property name="text">
+                <string>Type</string>
+               </property>
+              </widget>
+             </item>
+             <item row="0" column="1">
+              <widget class="QLabel" name="type_mime">
+               <property name="textInteractionFlags">
+                <set>Qt::TextInteractionFlag::TextSelectableByMouse</set>
+               </property>
+              </widget>
+             </item>
+             <item row="1" column="0">
+              <widget class="QLabel" name="encoding_caption">
+               <property name="text">
+                <string>Average encoding</string>
+               </property>
+              </widget>
+             </item>
+             <item row="1" column="1">
+              <widget class="QLabel" name="encoding">
+               <property name="textInteractionFlags">
+                <set>Qt::TextInteractionFlag::TextSelectableByMouse</set>
+               </property>
+              </widget>
+             </item>
+             <item row="2" column="0">
+              <widget class="QLabel" name="size_caption">
+               <property name="text">
+                <string>Size</string>
+               </property>
+              </widget>
+             </item>
+             <item row="2" column="1">
+              <widget class="QLabel" name="size">
+               <property name="textInteractionFlags">
+                <set>Qt::TextInteractionFlag::TextSelectableByMouse</set>
+               </property>
+              </widget>
+             </item>
+             <item row="3" column="0">
+              <widget class="QLabel" name="created_caption_at">
+               <property name="text">
+                <string>Created on</string>
+               </property>
+              </widget>
+             </item>
+             <item row="3" column="1">
+              <widget class="QLabel" name="created_at">
+               <property name="textInteractionFlags">
+                <set>Qt::TextInteractionFlag::TextSelectableByMouse</set>
+               </property>
+              </widget>
+             </item>
+             <item row="4" column="0">
+              <widget class="QLabel" name="modified_caption_at">
+               <property name="text">
+                <string>Modified on</string>
+               </property>
+              </widget>
+             </item>
+             <item row="4" column="1">
+              <widget class="QLabel" name="modified_at">
+               <property name="textInteractionFlags">
+                <set>Qt::TextInteractionFlag::TextSelectableByMouse</set>
+               </property>
+              </widget>
+             </item>
+             <item row="5" column="0">
+              <widget class="QLabel" name="checked_caption_at">
+               <property name="text">
+                <string>Last full check</string>
+               </property>
+              </widget>
+             </item>
+             <item row="5" column="1">
+              <widget class="QLabel" name="checks_at">
+               <property name="textInteractionFlags">
+                <set>Qt::TextInteractionFlag::TextSelectableByMouse</set>
+               </property>
+              </widget>
+             </item>
+            </layout>
+           </widget>
+          </item>
+          <item>
+           <spacer name="left_space">
+            <property name="orientation">
+             <enum>Qt::Orientation::Vertical</enum>
+            </property>
+           </spacer>
+          </item>
+         </layout>
+        </item>
+        <item>
+         <layout class="QVBoxLayout" name="right_column">
+          <item>
+           <widget class="QGroupBox" name="broadcast_group">
+            <property name="sizePolicy">
+             <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+              <horstretch>0</horstretch>
+              <verstretch>0</verstretch>
+             </sizepolicy>
+            </property>
+            <property name="title">
+             <string>Broadcast</string>
+            </property>
+            <layout class="QFormLayout" name="broadcast_form">
+             <item row="0" column="0">
+              <widget class="QLabel" name="hiding_caption">
+               <property name="text">
+                <string>Artist and title</string>
+               </property>
+               <property name="buddy">
+                <cstring>hiding</cstring>
+               </property>
+              </widget>
+             </item>
+             <item row="0" column="1">
+              <widget class="QComboBox" name="hiding" />
+             </item>
+             <item row="1" column="0">
+              <widget class="QCheckBox" name="has_start">
+               <property name="text">
+                <string>Broadcast from</string>
+               </property>
+              </widget>
+             </item>
+             <item row="1" column="1">
+              <widget class="QDateTimeEdit" name="broadcast_start">
+               <property name="displayFormat">
+                <string notr="true">dd/MM/yyyy HH:mm</string>
+               </property>
+               <property name="calendarPopup">
+                <bool>true</bool>
+               </property>
+               <property name="enabled">
+                <bool>false</bool>
+               </property>
+              </widget>
+             </item>
+             <item row="2" column="0">
+              <widget class="QCheckBox" name="has_end">
+               <property name="text">
+                <string>Broadcast until</string>
+               </property>
+              </widget>
+             </item>
+             <item row="2" column="1">
+              <widget class="QDateTimeEdit" name="broadcast_end">
+               <property name="displayFormat">
+                <string notr="true">dd/MM/yyyy HH:mm</string>
+               </property>
+               <property name="calendarPopup">
+                <bool>true</bool>
+               </property>
+               <property name="enabled">
+                <bool>false</bool>
+               </property>
+              </widget>
+             </item>
+             <item row="3" column="0">
+              <widget class="QLabel" name="playback_max_caption">
+               <property name="text">
+                <string>Maximum of plays</string>
+               </property>
+               <property name="buddy">
+                <cstring>playback_max</cstring>
+               </property>
+              </widget>
+             </item>
+             <item row="3" column="1">
+              <widget class="QSpinBox" name="playback_max">
+               <property name="maximum">
+                <number>1000000</number>
+               </property>
+               <property name="specialValueText">
+                <string>unlimited</string>
+               </property>
+              </widget>
+             </item>
+            </layout>
+           </widget>
+          </item>
+          <item>
+           <widget class="QGroupBox" name="silence_group">
+            <property name="title">
+             <string>Transition</string>
+            </property>
+            <layout class="QFormLayout" name="silence_form">
+             <item row="0" column="0" colspan="2">
+              <widget class="QCheckBox" name="detection_silences">
+               <property name="text">
+                <string>Play without the detected silences</string>
+               </property>
+               <property name="toolTip">
+                <string>Ticked, the sound is played from its detected start to its detected end, even outside a bank that removes the silences.</string>
+               </property>
+              </widget>
+             </item>
+             <item row="1" column="0">
+              <widget class="QCheckBox" name="has_detected_start">
+               <property name="text">
+                <string>Detected start</string>
+               </property>
+               <property name="toolTip">
+                <string>Silence at the start of the file, measured by the full audit. Unticked, no silence is detected: the start is not trimmed.</string>
+               </property>
+              </widget>
+             </item>
+             <item row="1" column="1">
+              <widget class="QDoubleSpinBox" name="detected_start">
+               <property name="enabled">
+                <bool>false</bool>
+               </property>
+               <property name="suffix">
+                <string notr="true"> s</string>
+               </property>
+               <property name="decimals">
+                <number>2</number>
+               </property>
+               <property name="maximum">
+                <double>86400.0</double>
+               </property>
+               <property name="singleStep">
+                <double>0.01</double>
+               </property>
+              </widget>
+             </item>
+             <item row="2" column="0">
+              <widget class="QCheckBox" name="has_detected_end">
+               <property name="text">
+                <string>Detected end</string>
+               </property>
+               <property name="toolTip">
+                <string>Silence at the end of the file, counted from its end, measured by the full audit. Unticked, no silence is detected: the end is not trimmed.</string>
+               </property>
+              </widget>
+             </item>
+             <item row="2" column="1">
+              <widget class="QDoubleSpinBox" name="detected_end">
+               <property name="enabled">
+                <bool>false</bool>
+               </property>
+               <property name="suffix">
+                <string notr="true"> s</string>
+               </property>
+               <property name="decimals">
+                <number>2</number>
+               </property>
+               <property name="maximum">
+                <double>86400.0</double>
+               </property>
+               <property name="singleStep">
+                <double>0.01</double>
+               </property>
+              </widget>
+             </item>
+ 
+             <item row="3" column="0">
+              <widget class="QCheckBox" name="has_start_crossfade">
+               <property name="text">
+                <string>Start crossfade</string>
+               </property>
+               <property name="toolTip">
+                <string>Unticked, the crossfade is not set: it comes from the bank, or from the broadcast service settings. 0 second is one.</string>
+               </property>
+              </widget>
+             </item>
+             <item row="3" column="1">
+              <widget class="DurationSlider" name="start_crossfade">
+               <property name="enabled">
+                <bool>false</bool>
+               </property>
+              </widget>
+             </item>
+             <item row="4" column="0">
+              <widget class="QCheckBox" name="has_end_crossfade">
+               <property name="text">
+                <string>End crossfade</string>
+               </property>
+               <property name="toolTip">
+                <string>Unticked, the crossfade is not set: it comes from the bank, or from the broadcast service settings. 0 second is one.</string>
+               </property>
+              </widget>
+             </item>
+             <item row="4" column="1">
+              <widget class="DurationSlider" name="end_crossfade">
+               <property name="enabled">
+                <bool>false</bool>
+               </property>
+              </widget>
+             </item>
+             <item row="5" column="0">
+              <widget class="QCheckBox" name="has_peak_limit">
+               <property name="text">
+                <string>Own peak limit</string>
+               </property>
+               <property name="toolTip">
+                <string>Peak level above which the dynamics of this sound count as a peak, which its fades do not cover. Unticked, the service settings decide.</string>
+               </property>
+              </widget>
+             </item>
+             <item row="5" column="1">
+              <widget class="QDoubleSpinBox" name="peak_limit">
+               <property name="enabled">
+                <bool>false</bool>
+               </property>
+               <property name="suffix">
+                <string notr="true"> dB</string>
+               </property>
+               <property name="decimals">
+                <number>1</number>
+               </property>
+               <property name="minimum">
+                <double>-100.0</double>
+               </property>
+               <property name="maximum">
+                <double>0.0</double>
+               </property>
+               <property name="singleStep">
+                <double>1.0</double>
+               </property>
+               <property name="value">
+                <double>-10.0</double>
+               </property>
+              </widget>
+             </item>
+             <item row="6" column="0">
+              <widget class="QLabel" name="fade_in_position_caption">
+               <property name="text">
+                <string>The fade-in, at the detected start</string>
+               </property>
+               <property name="buddy">
+                <cstring>fade_in_position</cstring>
+               </property>
+              </widget>
+             </item>
+             <item row="6" column="1">
+              <widget class="QComboBox" name="fade_in_position">
+               <property name="toolTip">
+                <string>Where the fade falls compared to the detected silence of this sound played without its silences; by default, the service settings decide</string>
+               </property>
+              </widget>
+             </item>
+             <item row="7" column="0">
+              <widget class="QLabel" name="fade_out_position_caption">
+               <property name="text">
+                <string>The fade-out, at the detected end</string>
+               </property>
+               <property name="buddy">
+                <cstring>fade_out_position</cstring>
+               </property>
+              </widget>
+             </item>
+             <item row="7" column="1">
+              <widget class="QComboBox" name="fade_out_position">
+               <property name="toolTip">
+                <string>Where the fade falls compared to the detected silence of this sound played without its silences; by default, the service settings decide</string>
+               </property>
+              </widget>
+             </item>
+             <item row="8" column="0">
+              <widget class="QCheckBox" name="has_fade_in_point">
+               <property name="text">
+                <string>Own fade-in point</string>
+               </property>
+               <property name="toolTip">
+                <string>The instant, from the start of the file, around which the fade-in is placed according to its position; also set by dragging the fade-in cursor of the timeline. Unticked, it is the detected start.</string>
+               </property>
+              </widget>
+             </item>
+             <item row="8" column="1">
+              <widget class="QDoubleSpinBox" name="fade_in_point">
+               <property name="enabled">
+                <bool>false</bool>
+               </property>
+               <property name="suffix">
+                <string notr="true"> s</string>
+               </property>
+               <property name="decimals">
+                <number>1</number>
+               </property>
+               <property name="minimum">
+                <double>0.0</double>
+               </property>
+               <property name="maximum">
+                <double>86400.0</double>
+               </property>
+               <property name="singleStep">
+                <double>0.1</double>
+               </property>
+              </widget>
+             </item>
+             <item row="9" column="0">
+              <widget class="QCheckBox" name="has_fade_out_point">
+               <property name="text">
+                <string>Own fade-out point</string>
+               </property>
+               <property name="toolTip">
+                <string>The instant, from the end of the file, around which the fade-out is placed according to its position; also set by dragging the fade-out cursor of the timeline. Unticked, it is the detected end.</string>
+               </property>
+              </widget>
+             </item>
+             <item row="9" column="1">
+              <widget class="QDoubleSpinBox" name="fade_out_point">
+               <property name="enabled">
+                <bool>false</bool>
+               </property>
+               <property name="suffix">
+                <string notr="true"> s</string>
+               </property>
+               <property name="decimals">
+                <number>1</number>
+               </property>
+               <property name="minimum">
+                <double>0.0</double>
+               </property>
+               <property name="maximum">
+                <double>86400.0</double>
+               </property>
+               <property name="singleStep">
+                <double>0.1</double>
+               </property>
+              </widget>
+             </item>
+            </layout>
+           </widget>
+          </item>
+          <item>
+           <widget class="QGroupBox" name="relation_group">
+            <property name="title">
+             <string>Relations</string>
+            </property>
+            <layout class="QVBoxLayout" name="relation_layout">
+             <item>
+              <widget class="QTableWidget" name="relations">
+               <property name="toolTip">
+                <string>Double-click: open the card</string>
+               </property>
+               <property name="editTriggers">
+                <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
+               </property>
+               <property name="alternatingRowColors">
+                <bool>true</bool>
+               </property>
+               <property name="selectionBehavior">
+                <enum>QAbstractItemView::SelectionBehavior::SelectRows</enum>
+               </property>
+               <attribute name="verticalHeaderVisible">
+                <bool>false</bool>
+               </attribute>
+               <attribute name="horizontalHeaderStretchLastSection">
+                <bool>true</bool>
+               </attribute>
+               <column>
+                <property name="text">
+                 <string comment="category">Kind</string>
+                </property>
+               </column>
+               <column>
+                <property name="text">
+                 <string>Name</string>
+                </property>
+               </column>
+              </widget>
+             </item>
+             <item>
+              <widget class="QLabel" name="no_relation">
+               <property name="text">
+                <string>No sequence, bank or event mentions this sound.</string>
+               </property>
+              </widget>
+             </item>
+            </layout>
+           </widget>
+          </item>
+          <item>
+           <spacer name="right_space">
+            <property name="orientation">
+             <enum>Qt::Orientation::Vertical</enum>
+            </property>
+           </spacer>
+          </item>
+         </layout>
+        </item>
+       </layout>
+      </item>
+      <item>
+       <widget class="QLabel" name="edited_fields">
+        <property name="wordWrap">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QGroupBox" name="play_group">
+        <property name="title">
+         <string>Last plays</string>
+        </property>
+        <layout class="QVBoxLayout" name="play_layout">
          <item>
-          <widget class="QGroupBox" name="file_group">
-           <property name="title">
-            <string>File</string>
+          <widget class="QTableWidget" name="plays">
+           <property name="editTriggers">
+            <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
            </property>
-           <layout class="QFormLayout" name="file_form">
-            <item row="0" column="0">
-             <widget class="QLabel" name="mime_type_caption">
-              <property name="text">
-               <string>Type</string>
-              </property>
-             </widget>
-            </item>
-            <item row="0" column="1">
-             <widget class="QLabel" name="type_mime">
-              <property name="textInteractionFlags">
-               <set>Qt::TextInteractionFlag::TextSelectableByMouse</set>
-              </property>
-             </widget>
-            </item>
-            <item row="1" column="0">
-             <widget class="QLabel" name="encoding_caption">
-              <property name="text">
-               <string>Average encoding</string>
-              </property>
-             </widget>
-            </item>
-            <item row="1" column="1">
-             <widget class="QLabel" name="encoding">
-              <property name="textInteractionFlags">
-               <set>Qt::TextInteractionFlag::TextSelectableByMouse</set>
-              </property>
-             </widget>
-            </item>
-            <item row="2" column="0">
-             <widget class="QLabel" name="size_caption">
-              <property name="text">
-               <string>Size</string>
-              </property>
-             </widget>
-            </item>
-            <item row="2" column="1">
-             <widget class="QLabel" name="size">
-              <property name="textInteractionFlags">
-               <set>Qt::TextInteractionFlag::TextSelectableByMouse</set>
-              </property>
-             </widget>
-            </item>
-            <item row="3" column="0">
-             <widget class="QLabel" name="created_caption_at">
-              <property name="text">
-               <string>Created on</string>
-              </property>
-             </widget>
-            </item>
-            <item row="3" column="1">
-             <widget class="QLabel" name="created_at">
-              <property name="textInteractionFlags">
-               <set>Qt::TextInteractionFlag::TextSelectableByMouse</set>
-              </property>
-             </widget>
-            </item>
-            <item row="4" column="0">
-             <widget class="QLabel" name="modified_caption_at">
-              <property name="text">
-               <string>Modified on</string>
-              </property>
-             </widget>
-            </item>
-            <item row="4" column="1">
-             <widget class="QLabel" name="modified_at">
-              <property name="textInteractionFlags">
-               <set>Qt::TextInteractionFlag::TextSelectableByMouse</set>
-              </property>
-             </widget>
-            </item>
-            <item row="5" column="0">
-             <widget class="QLabel" name="checked_caption_at">
-              <property name="text">
-               <string>Last full check</string>
-              </property>
-             </widget>
-            </item>
-            <item row="5" column="1">
-             <widget class="QLabel" name="checks_at">
-              <property name="textInteractionFlags">
-               <set>Qt::TextInteractionFlag::TextSelectableByMouse</set>
-              </property>
-             </widget>
-            </item>
-           </layout>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="edited_fields">
-           <property name="wordWrap">
+           <property name="alternatingRowColors">
             <bool>true</bool>
            </property>
-          </widget>
-         </item>
-         <item>
-          <spacer name="content_space">
-           <property name="orientation">
-            <enum>Qt::Orientation::Vertical</enum>
+           <property name="selectionBehavior">
+            <enum>QAbstractItemView::SelectionBehavior::SelectRows</enum>
            </property>
-          </spacer>
+           <attribute name="verticalHeaderVisible">
+            <bool>false</bool>
+           </attribute>
+           <attribute name="horizontalHeaderStretchLastSection">
+            <bool>true</bool>
+           </attribute>
+           <column>
+            <property name="text">
+             <string>Start</string>
+            </property>
+           </column>
+           <column>
+            <property name="text">
+             <string>End</string>
+            </property>
+           </column>
+           <column>
+            <property name="text">
+             <string>Duration</string>
+            </property>
+           </column>
+           <column>
+            <property name="text">
+             <string>Event</string>
+            </property>
+           </column>
+           <column>
+            <property name="text">
+             <string>Sequence</string>
+            </property>
+           </column>
+           <column>
+            <property name="text">
+             <string>Bank</string>
+            </property>
+           </column>
+           <column>
+            <property name="text">
+             <string>Incidents</string>
+            </property>
+           </column>
+          </widget>
          </item>
         </layout>
        </widget>
-      </widget>
-     </item>
-     <item>
-      <widget class="QGroupBox" name="play_group">
-       <property name="title">
-        <string>Last plays</string>
-       </property>
-       <layout class="QVBoxLayout" name="play_layout">
-        <item>
-         <widget class="QTableWidget" name="plays">
-          <property name="editTriggers">
-           <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
-          </property>
-          <property name="alternatingRowColors">
-           <bool>true</bool>
-          </property>
-          <property name="selectionBehavior">
-           <enum>QAbstractItemView::SelectionBehavior::SelectRows</enum>
-          </property>
-          <attribute name="verticalHeaderVisible">
-           <bool>false</bool>
-          </attribute>
-          <attribute name="horizontalHeaderStretchLastSection">
-           <bool>true</bool>
-          </attribute>
-          <column>
-           <property name="text">
-            <string>Start</string>
-           </property>
-          </column>
-          <column>
-           <property name="text">
-            <string>End</string>
-           </property>
-          </column>
-          <column>
-           <property name="text">
-            <string>Duration</string>
-           </property>
-          </column>
-          <column>
-           <property name="text">
-            <string>Event</string>
-           </property>
-          </column>
-          <column>
-           <property name="text">
-            <string>Sequence</string>
-           </property>
-          </column>
-          <column>
-           <property name="text">
-            <string>Bank</string>
-           </property>
-          </column>
-          <column>
-           <property name="text">
-            <string>Incidents</string>
-           </property>
-          </column>
-         </widget>
-        </item>
-       </layout>
-      </widget>
-     </item>
-    </layout>
+      </item>
+      <item>
+       <spacer name="body_space">
+        <property name="orientation">
+         <enum>Qt::Orientation::Vertical</enum>
+        </property>
+       </spacer>
+      </item>
+     </layout>
+    </widget>
    </item>
    <item>
     <layout class="QHBoxLayout" name="analysis" stretch="1,0">

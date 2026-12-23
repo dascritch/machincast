@@ -38,6 +38,7 @@ Le calendrier se relit à l'ouverture de son onglet, à chaque changement de pé
 jamais en boucle.
 """
 
+import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
@@ -521,18 +522,26 @@ def colour_square(colour: QColor) -> QIcon:
 	return QIcon(image)
 
 
+DAY_BEFORE = re.compile(rf"({'|'.join(DAY_NAMES)}) ")
+"""Le nom d'un jour, devant son numéro."""
+
+
 class Title(QLabel):
-	"""Le titre de la période : trop long pour la barre, il se termine par « … » plutôt que d'élargir la fenêtre ; en
-	anglais, il la portait au-delà des 1280 pixels des captures. text() garde le titre entier, que l'infobulle montre
-	quand il est coupé."""
+	"""Le titre de la période : trop long pour la barre, il se passe des noms des jours, « Semaine du 19 au 25 octobre
+	2026 », puis se termine par « … » plutôt que d'élargir la fenêtre ; en anglais, il la portait au-delà des 1280 pixels
+	des captures. text() garde le titre entier, que l'infobulle montre quand il ne s'affiche pas."""
 
 	def minimumSizeHint(self) -> QSize:
 		hint = super().minimumSizeHint()
 		return QSize(self.fontMetrics().horizontalAdvance("…"), hint.height())
 
 	def shown(self) -> str:
-		"""Le titre tel qu'il s'affiche : entier, ou coupé par « … » à la largeur du libellé."""
-		return self.fontMetrics().elidedText(self.text(), Qt.TextElideMode.ElideRight, self.contentsRect().width())
+		"""Le titre tel qu'il s'affiche : entier, sinon sans les noms des jours, coupé par « … » à la largeur du libellé."""
+		room = self.contentsRect().width()
+		fitting = self.text()
+		if self.fontMetrics().horizontalAdvance(fitting) > room:
+			fitting = DAY_BEFORE.sub("", fitting)
+		return self.fontMetrics().elidedText(fitting, Qt.TextElideMode.ElideRight, room)
 
 	def paintEvent(self, _event: QPaintEvent) -> None:
 		shown = self.shown()

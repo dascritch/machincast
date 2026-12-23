@@ -7,7 +7,7 @@
   </property>
   <layout class="QVBoxLayout" name="arrangement">
    <item>
-    <widget class="QTabWidget" name="pages">
+    <widget class="TabWidget" name="pages">
      <widget class="QWidget" name="page_crossfades">
       <attribute name="title">
        <string>Crossfades</string>
@@ -991,6 +991,14 @@
    </item>
   </layout>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>TabWidget</class>
+   <extends>QTabWidget</extends>
+   <header>machincast/interface/tab_widget.h</header>
+   <container>1</container>
+  </customwidget>
+ </customwidgets>
  <resources/>
  <connections/>
 </ui>

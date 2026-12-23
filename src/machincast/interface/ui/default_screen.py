@@ -3,7 +3,7 @@
 ################################################################################
 ## Form generated from reading UI file 'default_screen.ui'
 ##
-## Created by: Qt User Interface Compiler version 6.10.3
+## Created by: Qt User Interface Compiler version 6.10.2
 ##
 ## WARNING! All changes made in this file will be lost when recompiling UI file!
 ################################################################################
@@ -29,6 +29,7 @@ class Ui_DefaultScreen(object):
         DefaultScreen.resize(1100, 760)
         DefaultScreen.setWindowTitle(u"MachinCast")
         self.arrangement = QVBoxLayout(DefaultScreen)
+        self.arrangement.setSpacing(3)
         self.arrangement.setObjectName(u"arrangement")
         self.banner = QHBoxLayout()
         self.banner.setObjectName(u"banner")
@@ -105,7 +106,9 @@ class Ui_DefaultScreen(object):
         self.sounds.setObjectName(u"sounds")
         self.ongoing_frame = QGroupBox(DefaultScreen)
         self.ongoing_frame.setObjectName(u"ongoing_frame")
+        self.ongoing_frame.setProperty(u"untraced", True)
         self.ongoing_layout = QVBoxLayout(self.ongoing_frame)
+        self.ongoing_layout.setSpacing(3)
         self.ongoing_layout.setObjectName(u"ongoing_layout")
         self.ongoing_timeline_place = QWidget(self.ongoing_frame)
         self.ongoing_timeline_place.setObjectName(u"ongoing_timeline_place")
@@ -144,6 +147,8 @@ class Ui_DefaultScreen(object):
 
         self.ongoing_form = QFormLayout()
         self.ongoing_form.setObjectName(u"ongoing_form")
+        self.ongoing_form.setLabelAlignment(Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter)
+        self.ongoing_form.setVerticalSpacing(2)
         self.ongoing_event_heading = QLabel(self.ongoing_frame)
         self.ongoing_event_heading.setObjectName(u"ongoing_event_heading")
 
@@ -279,8 +284,16 @@ class Ui_DefaultScreen(object):
 
         self.sounds.addWidget(self.ongoing_frame)
 
+        self.ongoing_line = QFrame(DefaultScreen)
+        self.ongoing_line.setObjectName(u"ongoing_line")
+        self.ongoing_line.setFrameShape(QFrame.Shape.VLine)
+        self.ongoing_line.setFrameShadow(QFrame.Shadow.Sunken)
+
+        self.sounds.addWidget(self.ongoing_line)
+
         self.on_air_column = QGroupBox(DefaultScreen)
         self.on_air_column.setObjectName(u"on_air_column")
+        self.on_air_column.setProperty(u"untraced", True)
         self.on_air_column.setMaximumSize(QSize(140, 16777215))
         self.on_air_layout = QVBoxLayout(self.on_air_column)
         self.on_air_layout.setObjectName(u"on_air_layout")
@@ -315,9 +328,18 @@ class Ui_DefaultScreen(object):
 
         self.sounds.addWidget(self.on_air_column)
 
+        self.next_line = QFrame(DefaultScreen)
+        self.next_line.setObjectName(u"next_line")
+        self.next_line.setFrameShape(QFrame.Shape.VLine)
+        self.next_line.setFrameShadow(QFrame.Shadow.Sunken)
+
+        self.sounds.addWidget(self.next_line)
+
         self.next_frame = QGroupBox(DefaultScreen)
         self.next_frame.setObjectName(u"next_frame")
+        self.next_frame.setProperty(u"untraced", True)
         self.next_layout = QVBoxLayout(self.next_frame)
+        self.next_layout.setSpacing(3)
         self.next_layout.setObjectName(u"next_layout")
         self.next_timeline_place = QWidget(self.next_frame)
         self.next_timeline_place.setObjectName(u"next_timeline_place")
@@ -353,6 +375,8 @@ class Ui_DefaultScreen(object):
 
         self.next_form = QFormLayout()
         self.next_form.setObjectName(u"next_form")
+        self.next_form.setLabelAlignment(Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter)
+        self.next_form.setVerticalSpacing(2)
         self.next_event_heading = QLabel(self.next_frame)
         self.next_event_heading.setObjectName(u"next_event_heading")
 
@@ -497,7 +521,7 @@ class Ui_DefaultScreen(object):
         self.next_healthy_line.addWidget(self.preview_next)
 
 
-        self.next_form.setLayout(5, QFormLayout.ItemRole.SpanningRole, self.next_healthy_line)
+        self.next_form.setLayout(5, QFormLayout.ItemRole.FieldRole, self.next_healthy_line)
 
         self.next_stream = QLabel(self.next_frame)
         self.next_stream.setObjectName(u"next_stream")
@@ -517,7 +541,7 @@ class Ui_DefaultScreen(object):
         self.sounds.addWidget(self.next_frame)
 
         self.sounds.setStretch(0, 1)
-        self.sounds.setStretch(2, 1)
+        self.sounds.setStretch(4, 1)
 
         self.arrangement.addLayout(self.sounds)
 

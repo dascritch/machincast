@@ -12,6 +12,9 @@ met dans le menu des applications : sous Wayland, la barre des tâches y trouve 
 
 Les lignes de ses tableaux alternent deux fonds, peu contrastés entre eux, recalculés d'après le thème
 (machincast.interface.zebra, https://github.com/dascritch/machincast/issues/412).
+
+Sous KDE, elle se dessine par le style et le thème de KDE (machincast.interface.desktop_style,
+https://github.com/dascritch/machincast/issues/728).
 """
 
 from pathlib import Path
@@ -21,7 +24,7 @@ from PySide6.QtGui import QIcon, QImageReader
 from PySide6.QtWidgets import QApplication
 
 from machincast import i18n, shortcut
-from machincast.interface import display, zebra
+from machincast.interface import desktop_style, display, zebra
 
 QT_CATALOG = "qtbase"
 """La traduction de Qt, qtbase_<langue>.qm, dans le répertoire des traductions de PySide6."""
@@ -77,6 +80,7 @@ def application(name: str) -> QApplication:
 		zebra.install(existing)
 		display.install_counter_font()
 		return existing
+	desktop_style.install()
 	created = QApplication([name])
 	created.setApplicationName("MachinCast")
 	identify(created)

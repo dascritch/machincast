@@ -3,7 +3,7 @@
 ################################################################################
 ## Form generated from reading UI file 'sound_card.ui'
 ##
-## Created by: Qt User Interface Compiler version 6.10.3
+## Created by: Qt User Interface Compiler version 6.10.2
 ##
 ## WARNING! All changes made in this file will be lost when recompiling UI file!
 ################################################################################
@@ -18,9 +18,9 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox,
     QDateTimeEdit, QDoubleSpinBox, QFormLayout, QGridLayout,
     QGroupBox, QHBoxLayout, QHeaderView, QLabel,
-    QLineEdit, QPushButton, QRadioButton, QScrollArea,
-    QSizePolicy, QSpacerItem, QSpinBox, QTableWidget,
-    QTableWidgetItem, QToolButton, QVBoxLayout, QWidget)
+    QLineEdit, QPushButton, QRadioButton, QSizePolicy,
+    QSpacerItem, QSpinBox, QTableWidget, QTableWidgetItem,
+    QToolButton, QVBoxLayout, QWidget)
 
 from machincast.interface.slider import DurationSlider
 
@@ -36,17 +36,22 @@ class Ui_SoundCard(object):
 
         self.arrangement.addWidget(self.timeline_place)
 
-        self.body = QHBoxLayout()
+        self.body = QWidget(SoundCard)
         self.body.setObjectName(u"body")
-        self.scrolling = QScrollArea(SoundCard)
-        self.scrolling.setObjectName(u"scrolling")
-        self.scrolling.setWidgetResizable(True)
-        self.content = QWidget()
-        self.content.setObjectName(u"content")
-        self.content_layout = QVBoxLayout(self.content)
-        self.content_layout.setObjectName(u"content_layout")
-        self.sound_group = QGroupBox(self.content)
+        self.body_layout = QVBoxLayout(self.body)
+        self.body_layout.setObjectName(u"body_layout")
+        self.body_layout.setContentsMargins(0, 0, 0, 0)
+        self.columns = QHBoxLayout()
+        self.columns.setObjectName(u"columns")
+        self.left_column = QVBoxLayout()
+        self.left_column.setObjectName(u"left_column")
+        self.sound_group = QGroupBox(self.body)
         self.sound_group.setObjectName(u"sound_group")
+        sizePolicy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        sizePolicy.setHorizontalStretch(0)
+        sizePolicy.setVerticalStretch(0)
+        sizePolicy.setHeightForWidth(self.sound_group.sizePolicy().hasHeightForWidth())
+        self.sound_group.setSizePolicy(sizePolicy)
         self.sound_form = QFormLayout(self.sound_group)
         self.sound_form.setObjectName(u"sound_form")
         self.type_caption = QLabel(self.sound_group)
@@ -103,9 +108,9 @@ class Ui_SoundCard(object):
         self.sound_form.setWidget(3, QFormLayout.ItemRole.FieldRole, self.state)
 
 
-        self.content_layout.addWidget(self.sound_group)
+        self.left_column.addWidget(self.sound_group)
 
-        self.stream_group = QGroupBox(self.content)
+        self.stream_group = QGroupBox(self.body)
         self.stream_group.setObjectName(u"stream_group")
         self.stream_grid = QGridLayout(self.stream_group)
         self.stream_grid.setObjectName(u"stream_grid")
@@ -151,9 +156,9 @@ class Ui_SoundCard(object):
         self.stream_grid.addWidget(self.trial_result, 3, 1, 1, 1)
 
 
-        self.content_layout.addWidget(self.stream_group)
+        self.left_column.addWidget(self.stream_group)
 
-        self.metadata_group = QGroupBox(self.content)
+        self.metadata_group = QGroupBox(self.body)
         self.metadata_group.setObjectName(u"metadata_group")
         self.metadata_form = QFormLayout(self.metadata_group)
         self.metadata_form.setObjectName(u"metadata_form")
@@ -268,10 +273,94 @@ class Ui_SoundCard(object):
         self.metadata_form.setWidget(9, QFormLayout.ItemRole.FieldRole, self.other_metadata)
 
 
-        self.content_layout.addWidget(self.metadata_group)
+        self.left_column.addWidget(self.metadata_group)
 
-        self.broadcast_group = QGroupBox(self.content)
+        self.file_group = QGroupBox(self.body)
+        self.file_group.setObjectName(u"file_group")
+        self.file_form = QFormLayout(self.file_group)
+        self.file_form.setObjectName(u"file_form")
+        self.mime_type_caption = QLabel(self.file_group)
+        self.mime_type_caption.setObjectName(u"mime_type_caption")
+
+        self.file_form.setWidget(0, QFormLayout.ItemRole.LabelRole, self.mime_type_caption)
+
+        self.type_mime = QLabel(self.file_group)
+        self.type_mime.setObjectName(u"type_mime")
+        self.type_mime.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+
+        self.file_form.setWidget(0, QFormLayout.ItemRole.FieldRole, self.type_mime)
+
+        self.encoding_caption = QLabel(self.file_group)
+        self.encoding_caption.setObjectName(u"encoding_caption")
+
+        self.file_form.setWidget(1, QFormLayout.ItemRole.LabelRole, self.encoding_caption)
+
+        self.encoding = QLabel(self.file_group)
+        self.encoding.setObjectName(u"encoding")
+        self.encoding.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+
+        self.file_form.setWidget(1, QFormLayout.ItemRole.FieldRole, self.encoding)
+
+        self.size_caption = QLabel(self.file_group)
+        self.size_caption.setObjectName(u"size_caption")
+
+        self.file_form.setWidget(2, QFormLayout.ItemRole.LabelRole, self.size_caption)
+
+        self.size = QLabel(self.file_group)
+        self.size.setObjectName(u"size")
+        self.size.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+
+        self.file_form.setWidget(2, QFormLayout.ItemRole.FieldRole, self.size)
+
+        self.created_caption_at = QLabel(self.file_group)
+        self.created_caption_at.setObjectName(u"created_caption_at")
+
+        self.file_form.setWidget(3, QFormLayout.ItemRole.LabelRole, self.created_caption_at)
+
+        self.created_at = QLabel(self.file_group)
+        self.created_at.setObjectName(u"created_at")
+        self.created_at.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+
+        self.file_form.setWidget(3, QFormLayout.ItemRole.FieldRole, self.created_at)
+
+        self.modified_caption_at = QLabel(self.file_group)
+        self.modified_caption_at.setObjectName(u"modified_caption_at")
+
+        self.file_form.setWidget(4, QFormLayout.ItemRole.LabelRole, self.modified_caption_at)
+
+        self.modified_at = QLabel(self.file_group)
+        self.modified_at.setObjectName(u"modified_at")
+        self.modified_at.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+
+        self.file_form.setWidget(4, QFormLayout.ItemRole.FieldRole, self.modified_at)
+
+        self.checked_caption_at = QLabel(self.file_group)
+        self.checked_caption_at.setObjectName(u"checked_caption_at")
+
+        self.file_form.setWidget(5, QFormLayout.ItemRole.LabelRole, self.checked_caption_at)
+
+        self.checks_at = QLabel(self.file_group)
+        self.checks_at.setObjectName(u"checks_at")
+        self.checks_at.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+
+        self.file_form.setWidget(5, QFormLayout.ItemRole.FieldRole, self.checks_at)
+
+
+        self.left_column.addWidget(self.file_group)
+
+        self.left_space = QSpacerItem(0, 0, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
+
+        self.left_column.addItem(self.left_space)
+
+
+        self.columns.addLayout(self.left_column)
+
+        self.right_column = QVBoxLayout()
+        self.right_column.setObjectName(u"right_column")
+        self.broadcast_group = QGroupBox(self.body)
         self.broadcast_group.setObjectName(u"broadcast_group")
+        sizePolicy.setHeightForWidth(self.broadcast_group.sizePolicy().hasHeightForWidth())
+        self.broadcast_group.setSizePolicy(sizePolicy)
         self.broadcast_form = QFormLayout(self.broadcast_group)
         self.broadcast_form.setObjectName(u"broadcast_form")
         self.hiding_caption = QLabel(self.broadcast_group)
@@ -322,9 +411,9 @@ class Ui_SoundCard(object):
         self.broadcast_form.setWidget(3, QFormLayout.ItemRole.FieldRole, self.playback_max)
 
 
-        self.content_layout.addWidget(self.broadcast_group)
+        self.right_column.addWidget(self.broadcast_group)
 
-        self.silence_group = QGroupBox(self.content)
+        self.silence_group = QGroupBox(self.body)
         self.silence_group.setObjectName(u"silence_group")
         self.silence_form = QFormLayout(self.silence_group)
         self.silence_form.setObjectName(u"silence_form")
@@ -455,9 +544,9 @@ class Ui_SoundCard(object):
         self.silence_form.setWidget(9, QFormLayout.ItemRole.FieldRole, self.fade_out_point)
 
 
-        self.content_layout.addWidget(self.silence_group)
+        self.right_column.addWidget(self.silence_group)
 
-        self.relation_group = QGroupBox(self.content)
+        self.relation_group = QGroupBox(self.body)
         self.relation_group.setObjectName(u"relation_group")
         self.relation_layout = QVBoxLayout(self.relation_group)
         self.relation_layout.setObjectName(u"relation_layout")
@@ -483,96 +572,25 @@ class Ui_SoundCard(object):
         self.relation_layout.addWidget(self.no_relation)
 
 
-        self.content_layout.addWidget(self.relation_group)
+        self.right_column.addWidget(self.relation_group)
 
-        self.file_group = QGroupBox(self.content)
-        self.file_group.setObjectName(u"file_group")
-        self.file_form = QFormLayout(self.file_group)
-        self.file_form.setObjectName(u"file_form")
-        self.mime_type_caption = QLabel(self.file_group)
-        self.mime_type_caption.setObjectName(u"mime_type_caption")
+        self.right_space = QSpacerItem(0, 0, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
 
-        self.file_form.setWidget(0, QFormLayout.ItemRole.LabelRole, self.mime_type_caption)
-
-        self.type_mime = QLabel(self.file_group)
-        self.type_mime.setObjectName(u"type_mime")
-        self.type_mime.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-
-        self.file_form.setWidget(0, QFormLayout.ItemRole.FieldRole, self.type_mime)
-
-        self.encoding_caption = QLabel(self.file_group)
-        self.encoding_caption.setObjectName(u"encoding_caption")
-
-        self.file_form.setWidget(1, QFormLayout.ItemRole.LabelRole, self.encoding_caption)
-
-        self.encoding = QLabel(self.file_group)
-        self.encoding.setObjectName(u"encoding")
-        self.encoding.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-
-        self.file_form.setWidget(1, QFormLayout.ItemRole.FieldRole, self.encoding)
-
-        self.size_caption = QLabel(self.file_group)
-        self.size_caption.setObjectName(u"size_caption")
-
-        self.file_form.setWidget(2, QFormLayout.ItemRole.LabelRole, self.size_caption)
-
-        self.size = QLabel(self.file_group)
-        self.size.setObjectName(u"size")
-        self.size.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-
-        self.file_form.setWidget(2, QFormLayout.ItemRole.FieldRole, self.size)
-
-        self.created_caption_at = QLabel(self.file_group)
-        self.created_caption_at.setObjectName(u"created_caption_at")
-
-        self.file_form.setWidget(3, QFormLayout.ItemRole.LabelRole, self.created_caption_at)
-
-        self.created_at = QLabel(self.file_group)
-        self.created_at.setObjectName(u"created_at")
-        self.created_at.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-
-        self.file_form.setWidget(3, QFormLayout.ItemRole.FieldRole, self.created_at)
-
-        self.modified_caption_at = QLabel(self.file_group)
-        self.modified_caption_at.setObjectName(u"modified_caption_at")
-
-        self.file_form.setWidget(4, QFormLayout.ItemRole.LabelRole, self.modified_caption_at)
-
-        self.modified_at = QLabel(self.file_group)
-        self.modified_at.setObjectName(u"modified_at")
-        self.modified_at.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-
-        self.file_form.setWidget(4, QFormLayout.ItemRole.FieldRole, self.modified_at)
-
-        self.checked_caption_at = QLabel(self.file_group)
-        self.checked_caption_at.setObjectName(u"checked_caption_at")
-
-        self.file_form.setWidget(5, QFormLayout.ItemRole.LabelRole, self.checked_caption_at)
-
-        self.checks_at = QLabel(self.file_group)
-        self.checks_at.setObjectName(u"checks_at")
-        self.checks_at.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-
-        self.file_form.setWidget(5, QFormLayout.ItemRole.FieldRole, self.checks_at)
+        self.right_column.addItem(self.right_space)
 
 
-        self.content_layout.addWidget(self.file_group)
+        self.columns.addLayout(self.right_column)
 
-        self.edited_fields = QLabel(self.content)
+
+        self.body_layout.addLayout(self.columns)
+
+        self.edited_fields = QLabel(self.body)
         self.edited_fields.setObjectName(u"edited_fields")
         self.edited_fields.setWordWrap(True)
 
-        self.content_layout.addWidget(self.edited_fields)
+        self.body_layout.addWidget(self.edited_fields)
 
-        self.content_space = QSpacerItem(0, 0, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
-
-        self.content_layout.addItem(self.content_space)
-
-        self.scrolling.setWidget(self.content)
-
-        self.body.addWidget(self.scrolling)
-
-        self.play_group = QGroupBox(SoundCard)
+        self.play_group = QGroupBox(self.body)
         self.play_group.setObjectName(u"play_group")
         self.play_layout = QVBoxLayout(self.play_group)
         self.play_layout.setObjectName(u"play_layout")
@@ -603,12 +621,16 @@ class Ui_SoundCard(object):
         self.play_layout.addWidget(self.plays)
 
 
-        self.body.addWidget(self.play_group)
+        self.body_layout.addWidget(self.play_group)
 
-        self.body.setStretch(0, 1)
-        self.body.setStretch(1, 1)
+        self.body_space = QSpacerItem(0, 0, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
 
-        self.arrangement.addLayout(self.body)
+        self.body_layout.addItem(self.body_space)
+
+        self.body_layout.setStretch(2, 1000)
+        self.body_layout.setStretch(3, 1)
+
+        self.arrangement.addWidget(self.body)
 
         self.analysis = QHBoxLayout()
         self.analysis.setObjectName(u"analysis")
@@ -720,6 +742,13 @@ class Ui_SoundCard(object):
         self.label_caption.setText(QCoreApplication.translate("SoundCard", u"Label", None))
         self.track_caption.setText(QCoreApplication.translate("SoundCard", u"Track", None))
         self.other_caption.setText(QCoreApplication.translate("SoundCard", u"Others", None))
+        self.file_group.setTitle(QCoreApplication.translate("SoundCard", u"File", None))
+        self.mime_type_caption.setText(QCoreApplication.translate("SoundCard", u"Type", None))
+        self.encoding_caption.setText(QCoreApplication.translate("SoundCard", u"Average encoding", None))
+        self.size_caption.setText(QCoreApplication.translate("SoundCard", u"Size", None))
+        self.created_caption_at.setText(QCoreApplication.translate("SoundCard", u"Created on", None))
+        self.modified_caption_at.setText(QCoreApplication.translate("SoundCard", u"Modified on", None))
+        self.checked_caption_at.setText(QCoreApplication.translate("SoundCard", u"Last full check", None))
         self.broadcast_group.setTitle(QCoreApplication.translate("SoundCard", u"Broadcast", None))
         self.hiding_caption.setText(QCoreApplication.translate("SoundCard", u"Artist and title", None))
         self.has_start.setText(QCoreApplication.translate("SoundCard", u"Broadcast from", None))
@@ -769,35 +798,28 @@ class Ui_SoundCard(object):
 #endif // QT_CONFIG(tooltip)
         self.relation_group.setTitle(QCoreApplication.translate("SoundCard", u"Relations", None))
         ___qtablewidgetitem = self.relations.horizontalHeaderItem(0)
-        ___qtablewidgetitem.setText(QCoreApplication.translate("SoundCard", u"Kind", u"category"))
+        ___qtablewidgetitem.setText(QCoreApplication.translate("SoundCard", u"Kind", u"category"));
         ___qtablewidgetitem1 = self.relations.horizontalHeaderItem(1)
-        ___qtablewidgetitem1.setText(QCoreApplication.translate("SoundCard", u"Name", None))
+        ___qtablewidgetitem1.setText(QCoreApplication.translate("SoundCard", u"Name", None));
 #if QT_CONFIG(tooltip)
         self.relations.setToolTip(QCoreApplication.translate("SoundCard", u"Double-click: open the card", None))
 #endif // QT_CONFIG(tooltip)
         self.no_relation.setText(QCoreApplication.translate("SoundCard", u"No sequence, bank or event mentions this sound.", None))
-        self.file_group.setTitle(QCoreApplication.translate("SoundCard", u"File", None))
-        self.mime_type_caption.setText(QCoreApplication.translate("SoundCard", u"Type", None))
-        self.encoding_caption.setText(QCoreApplication.translate("SoundCard", u"Average encoding", None))
-        self.size_caption.setText(QCoreApplication.translate("SoundCard", u"Size", None))
-        self.created_caption_at.setText(QCoreApplication.translate("SoundCard", u"Created on", None))
-        self.modified_caption_at.setText(QCoreApplication.translate("SoundCard", u"Modified on", None))
-        self.checked_caption_at.setText(QCoreApplication.translate("SoundCard", u"Last full check", None))
         self.play_group.setTitle(QCoreApplication.translate("SoundCard", u"Last plays", None))
         ___qtablewidgetitem2 = self.plays.horizontalHeaderItem(0)
-        ___qtablewidgetitem2.setText(QCoreApplication.translate("SoundCard", u"Start", None))
+        ___qtablewidgetitem2.setText(QCoreApplication.translate("SoundCard", u"Start", None));
         ___qtablewidgetitem3 = self.plays.horizontalHeaderItem(1)
-        ___qtablewidgetitem3.setText(QCoreApplication.translate("SoundCard", u"End", None))
+        ___qtablewidgetitem3.setText(QCoreApplication.translate("SoundCard", u"End", None));
         ___qtablewidgetitem4 = self.plays.horizontalHeaderItem(2)
-        ___qtablewidgetitem4.setText(QCoreApplication.translate("SoundCard", u"Duration", None))
+        ___qtablewidgetitem4.setText(QCoreApplication.translate("SoundCard", u"Duration", None));
         ___qtablewidgetitem5 = self.plays.horizontalHeaderItem(3)
-        ___qtablewidgetitem5.setText(QCoreApplication.translate("SoundCard", u"Event", None))
+        ___qtablewidgetitem5.setText(QCoreApplication.translate("SoundCard", u"Event", None));
         ___qtablewidgetitem6 = self.plays.horizontalHeaderItem(4)
-        ___qtablewidgetitem6.setText(QCoreApplication.translate("SoundCard", u"Sequence", None))
+        ___qtablewidgetitem6.setText(QCoreApplication.translate("SoundCard", u"Sequence", None));
         ___qtablewidgetitem7 = self.plays.horizontalHeaderItem(5)
-        ___qtablewidgetitem7.setText(QCoreApplication.translate("SoundCard", u"Bank", None))
+        ___qtablewidgetitem7.setText(QCoreApplication.translate("SoundCard", u"Bank", None));
         ___qtablewidgetitem8 = self.plays.horizontalHeaderItem(6)
-        ___qtablewidgetitem8.setText(QCoreApplication.translate("SoundCard", u"Incidents", None))
+        ___qtablewidgetitem8.setText(QCoreApplication.translate("SoundCard", u"Incidents", None));
 #if QT_CONFIG(tooltip)
         self.back_to_file.setToolTip(QCoreApplication.translate("SoundCard", u"The values entered by hand are given back to the indexer, then the full check reads the file again", None))
 #endif // QT_CONFIG(tooltip)

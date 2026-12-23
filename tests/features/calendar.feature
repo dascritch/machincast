@@ -50,6 +50,15 @@ Fonctionnalité: Calendrier de la grille
 		Et le calendrier montre « Semaine du lundi 19 au dimanche 25 octobre 2026 »
 		Et le calendrier a les jours « lundi 19 », « mardi 20 », « mercredi 21 », « jeudi 22 », « vendredi 23 », « samedi 24 », « dimanche 25 »
 
+	Scénario: À l'étroit, le titre d'une semaine se passe des noms des jours, plutôt que d'être coupé
+		https://github.com/dascritch/machincast/issues/728 : les boutons du style de KDE sont plus larges.
+
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »
+		Et le titre du calendrier n'a que la place de « Semaine du 19 au 25 octobre 2026 »
+		Alors le titre du calendrier affiche « Semaine du 19 au 25 octobre 2026 »
+		Et l'infobulle du titre du calendrier est « Semaine du lundi 19 au dimanche 25 octobre 2026 »
+
 	Scénario: Un titre trop long pour la barre se termine par « … », entier dans son infobulle, sans élargir la fenêtre
 		Quand la fenêtre de l'interface s'ouvre
 		Et je choisis « Ouvrir l'onglet Grille horaire » dans le menu « Affichage »

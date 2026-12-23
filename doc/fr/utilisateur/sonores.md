@@ -85,11 +85,11 @@ Les champs suivent les tags du fichier : un tag retiré vide le champ à la vér
 
 La fiche d'un sonore s'ouvre dans un onglet nommé « Sonore : » suivi de son titre, du nom de son fichier, ou de l'adresse d'un stream.
 
-![La fiche du sonore « Café à minuit » : son état, ses métadonnées dépliées, et ses derniers passages à l'antenne](../captures/fiche-sonore.png)
+![La fiche du sonore « Café à minuit » : son état, sa diffusion dépliée, et ses derniers passages à l'antenne](../captures/fiche-sonore.png)
 
 **Frise** : en haut de la fiche d'un fichier, sur toute sa largeur, la [frise](#frise-dun-fichier) montre le fichier tel que l'antenne le jouera. Elle suit aussitôt ce qu'on change dans la fiche, avant même d'enregistrer : crossfades, silences détectés et **Toujours jouer sans les silences en début et en fin**.
 
-**Encarts** : pour garder l'essentiel en vue, **Métadonnées**, **Diffusion**, **Enchainement**, **Relations** et **Fichier** s'ouvrent repliés, leur titre précédé de « ▸ ». Un clic sur le titre les déplie (« ▾ »). Les encarts dépliés sont retenus : la fiche de sonore suivante les montre dépliés de même, même après avoir relancé l'interface.
+**Encarts** : pour garder l'essentiel en vue, **Métadonnées**, **Diffusion**, **Enchainement**, **Relations** et **Fichier** s'ouvrent repliés, une flèche vers la droite devant leur titre. Un clic sur le titre les déplie, et la flèche passe vers le bas. Les encarts dépliés sont retenus : la fiche de sonore suivante les montre dépliés de même, même après avoir relancé l'interface. À gauche, ce qu'est le sonore ; à droite, comment il passe à l'antenne ; dessous, ses **derniers passages**, dépliés, qui se replient de même.
 
 - **Sonore** : le type, l'emplacement du fichier et sa durée, qui ne se modifient pas, et l'**état** : `actif` ou `désactivé` ; un sonore `expiré`, `erroné` ou `introuvable` peut revenir à `actif`. La liste montre tous les états, ceux qu'on ne peut pas choisir grisés. Un sonore en `aperçu` attend sa vérification. Le bouton **Dossier…** ouvre le dossier du fichier dans le navigateur de fichiers du poste.
 - **Métadonnées** : artiste, titre et les autres champs des [tags](#tags-et-métadonnées).
@@ -131,7 +131,7 @@ Si la carte son de la pré-écoute est **Sortie factice**, dans les [préférenc
 - **Informations** : le format, le débit et l'échantillonnage sur une même ligne, et pour un stream la **mémoire tampon**, la même jauge que dans l'onglet Antenne, « 1,2 s sur 7 s » : le son déjà reçu d'avance, sur la mémoire tampon de son feed ; une jauge qui ne reste pas pleine dit un flux qui risque de couper.
 - **Connexion ratée** : la pré-écoute d'un stream dit l'adresse et pourquoi : le code HTTP et son message, « HTTP 404 Not Found », « HTTP 401 Unauthorized », ou, après quelques secondes de recherche, « nom de serveur introuvable », « connexion refusée », « pas de réponse ».
 - **Sortie** : le périphérique de pré-écoute ; celui de l'antenne est grisé, et ne peut pas être choisi.
-- **Paramètres fins de lecture** : sous la frise d'un fichier, un tableau replié que le bouton **▸ Paramètres fins de lecture**, à gauche de **Écouter comme à l'antenne**, déplie. Juste au-dessus du tableau, la case **Toujours jouer sans les silences en début et en fin** est celle de la fiche du sonore ; la pré-écoute comme à l'antenne retire aussi les silences si elle est cochée sur une banque qui contient le sonore. La fiche du sonore, si elle est ouverte, se met à jour à la fermeture de la pré-écoute ou quand vous revenez sur la fenêtre principale. Les colonnes du tableau sont le **début** (fade-in) et la **fin** (fade-out), ses lignes :
+- **Paramètres fins de lecture** : sous la frise d'un fichier, un tableau replié que le bouton **Paramètres fins de lecture**, à gauche de **Écouter comme à l'antenne**, déplie. Juste au-dessus du tableau, la case **Toujours jouer sans les silences en début et en fin** est celle de la fiche du sonore ; la pré-écoute comme à l'antenne retire aussi les silences si elle est cochée sur une banque qui contient le sonore. La fiche du sonore, si elle est ouverte, se met à jour à la fermeture de la pré-écoute ou quand vous revenez sur la fenêtre principale. Les colonnes du tableau sont le **début** (fade-in) et la **fin** (fade-out), ses lignes :
 
 ![Les paramètres fins de lecture, dépliés sous la frise : le tableau des fondus, la case des silences et les grands crochets rouges des bornes jouées](../captures/preecoute-reglages.png)
 
@@ -172,7 +172,7 @@ La frise suit les réglages fins de lecture avant même de les enregistrer, mais
 
 La fiche d'une banque s'ouvre dans un onglet nommé « Banque : » suivi de son nom ; **Nouvelle banque** ouvre une fiche vide.
 
-![La fiche de la banque « Musique rotation lourde » : son mode aléatoire, ses crossfades, son répertoire indexé et ses sonores](../captures/fiche-banque.png)
+![La fiche de la banque « Musique rotation lourde » : son mode aléatoire, son encart « Enchainement » replié, son répertoire indexé et ses sonores](../captures/fiche-banque.png)
 
 | Champ | Rôle |
 | --- | --- |
@@ -181,8 +181,13 @@ La fiche d'une banque s'ouvre dans un onglet nommé « Banque : » suivi de son 
 | Mode | `Ordre descendant du tableau des sonores` : les sonores passent dans l'ordre de la liste, de haut en bas. `Ordre ascendant du tableau des sonores` : de bas en haut. `A→Z du nom de fichier` et `Z→A du nom de fichier` : dans l'ordre du nom des fichiers, ou dans l'ordre inverse. `Aléatoire` : au hasard ([Quel sonore une banque fournit](antenne.md#quel-sonore-une-banque-fournit)). |
 | Artiste et titre | `Masqué par le nom public de la banque` ou `Affichés` sur la page publique, sauf si l'événement ou la séquence en décide ; `Hérité du sonore` laisse décider le sonore. |
 | Ne pas répéter | La banque ne passe jamais deux fois de suite. |
-| Détection de silence | Cochée, les sonores joués par la banque le sont sans leurs silences ([Silences au début et à la fin](antenne.md#silences-au-début-et-à-la-fin)). |
 | Durée minimale, durée maximale des sonores | Facultatives : pour ne pas confondre un mix, une chanson et une publicité. Un sonore qui en sort est marqué dans cette fiche seulement, avec une infobulle (« 3:20 : plus court que le minimum de la banque, 3:30. »), et la prochaine indexation l'en retire, même ajouté à la main. Un nouveau fichier qui en sort n'y entre jamais. |
+
+**Enchainement** : comment passer d'un sonore de la banque au suivant. L'encart s'ouvre replié ; un clic sur le titre le déplie. Déplié, il le reste sur les fiches de banque suivantes, même après avoir relancé l'interface. Replié, son titre résume ce que la banque règle elle-même, par exemple « Enchainement : crossfade de fin 2,0 s » ; sans résumé, elle laisse décider ses sonores.
+
+| Champ | Rôle |
+| --- | --- |
+| Détection de silence | Cochée, les sonores joués par la banque le sont sans leurs silences ([Silences au début et à la fin](antenne.md#silences-au-début-et-à-la-fin)). |
 | Crossfade de début, crossfade de fin | Pour les sonores joués par la banque : `Garder ceux des sonores` ; `Appliquer si le sonore n'en a pas` ; `Imposer à tous les sonores`. |
 | Fade-in près d'une crête, fade-out près d'une crête | Facultatifs : pour les sonores joués par la banque, `Forcer` garde le crossfade sans tenir compte des pics, `Interdire` le supprime, `Selon les réglages du sonore et globaux` (par défaut) laisse décider le seuil de crête du sonore, ou celui des paramètres du service, page **Crossfades** (−10 dB par défaut). |
 

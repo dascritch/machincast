@@ -31,6 +31,7 @@ from machincast import plugins
 from machincast.access import personal_home, welcome
 from machincast.configuration import DUMMY, AudioOutput
 from machincast.i18n import _
+from machincast.interface import forms
 from machincast.interface.language_page import choices as language_choices
 from machincast.interface.plugins_page import Offered, PluginEntry
 from machincast.interface.sound_cards import SoundCards
@@ -461,6 +462,7 @@ class PrepareWizard(QWizard):
 		if self.setup.resumption is not None:
 			self.setPage(PAGE_RESUME, ResumePage(self.setup.resumption))
 			self.setPage(PAGE_GAPS, GapsPage())
+		forms.align(self)
 
 	def scenario(self) -> Scenario:
 		"""Le scénario choisi ; celui de la reprise une fois la base reprise."""

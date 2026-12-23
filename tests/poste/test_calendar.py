@@ -802,6 +802,17 @@ def narrowed(interface: Context, qtbot: QtBot, width: int) -> None:
 	QApplication.processEvents()
 
 
+@when(parsers.parse("le titre du calendrier n'a que la place de « {text} »"))
+def narrow_title(interface: Context, text: str) -> None:
+	title = calendar(interface).title
+	title.resize(title.fontMetrics().horizontalAdvance(text) + 2, title.height())
+
+
+@then(parsers.parse("le titre du calendrier affiche « {text} »"))
+def title_shown(interface: Context, text: str) -> None:
+	assert calendar(interface).title.shown() == text
+
+
 @then(parsers.parse("la fenêtre a {width:d} pixels de large"))
 def window_width(interface: Context, width: int) -> None:
 	assert window(interface).width() == width

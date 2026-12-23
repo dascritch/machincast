@@ -29,9 +29,11 @@ from PySide6.QtWidgets import (
 	QCheckBox,
 	QComboBox,
 	QDoubleSpinBox,
+	QFormLayout,
 	QGroupBox,
 	QHeaderView,
 	QLabel,
+	QLayoutItem,
 	QLineEdit,
 	QPushButton,
 	QRadioButton,
@@ -48,8 +50,9 @@ from machincast.clock import FixedClock
 from machincast.configuration import Crossfades
 from machincast.configuration import load as load_configuration
 from machincast.database import url_yoyo
-from machincast.interface import choice, expandable
+from machincast.interface import choice, expandable, sections
 from machincast.interface.api_tab import ApiUserDialog
+from machincast.interface.calendar import Title
 from machincast.interface.deleted_elements import DeletedElementsWindow
 from machincast.interface.disk_space import DiskSpaceWindow
 from machincast.interface.display import NUMBERS
@@ -58,6 +61,7 @@ from machincast.interface.indexing_status import StatusWindow
 from machincast.interface.plugins_page import PluginWindow
 from machincast.interface.preferences import INTERFACE, SERVICE, Kind, PreferencesWindow, Settings
 from machincast.interface.preview import PreviewWindow
+from machincast.interface.tab_widget import TabWidget
 from machincast.plugins import schema
 from tests import screenshots
 from tests.database_fixtures import sample_database_parameters
@@ -79,6 +83,7 @@ SCREEN = {
 FONTS = (1.0, 4 / 3)
 """La police du poste, puis agrandie d'un tiers, comme de 9 à 12 points."""
 MARKUP = re.compile(r"<(b|p|a|ul|li|br|i|span)\b")
+LABEL, FIELD = QFormLayout.ItemRole.LabelRole, QFormLayout.ItemRole.FieldRole
 MINIMAL_LINES = 3
 """Hauteurs de texte d'un tableau, au moins : ses titres et deux lignes."""
 Measure = Callable[[QWidget], Iterator[tuple[str, int, int]]]
@@ -109,6 +114,12 @@ def _label(widget: QWidget) -> Iterator[tuple[str, int, int]]:
 	hint = widget.sizeHint()
 	yield widget.text(), widget.width(), hint.width()
 	yield widget.text(), widget.height(), hint.height()
+
+
+def _title(widget: QWidget) -> Iterator[tuple[str, int, int]]:
+	"""Le titre du calendrier a une forme courte : il n'est coupé que si elle l'est."""
+	assert isinstance(widget, Title)
+	yield widget.shown(), widget.width(), widget.width() + widget.shown().count("…")
 
 
 def _button(widget: QWidget) -> Iterator[tuple[str, int, int]]:
@@ -142,8 +153,6 @@ def _combo(widget: QWidget) -> Iterator[tuple[str, int, int]]:
 def _spin_box(widget: QWidget) -> Iterator[tuple[str, int, int]]:
 	assert isinstance(widget, QAbstractSpinBox)
 	yield widget.text(), widget.lineEdit().width(), _advance(widget, widget.text())
-	if (isinstance(widget, QDoubleSpinBox)) and (widget.locale().decimalPoint() != NUMBERS.decimalPoint()):
-		yield f"{widget.text()}, sans le séparateur décimal de la langue", 0, 1
 
 
 def _placeholder(widget: QWidget) -> Iterator[tuple[str, int, int]]:
@@ -155,7 +164,7 @@ def _placeholder(widget: QWidget) -> Iterator[tuple[str, int, int]]:
 
 def _group(widget: QWidget) -> Iterator[tuple[str, int, int]]:
 	assert isinstance(widget, QGroupBox)
-	yield widget.title(), widget.width(), _advance(widget, widget.title())
+	yield widget.title(), widget.width() - sections.title_left(widget), _advance(widget, widget.title())
 
 
 def _header(widget: QWidget) -> Iterator[tuple[str, int, int]]:
@@ -181,6 +190,7 @@ def _table(widget: QWidget) -> Iterator[tuple[str, int, int]]:
 
 
 MEASURES: tuple[tuple[type[QWidget], Measure], ...] = (
+	(Title, _title),
 	(QLabel, _label),
 	(QPushButton, _button),
 	(QCheckBox, _button),
@@ -213,9 +223,58 @@ def _too_wide(root: QWidget) -> Iterator[str]:
 			yield f"{area.objectName()} : défile en largeur, de {area.horizontalScrollBar().maximum()} pixels"
 
 
+def _one_line(beside: QLayoutItem, line: int) -> bool:
+	"""Le champ n'a qu'une ligne : ni liste, ni texte passé à la ligne."""
+	widgets = [beside.widget()]
+	inner = beside.layout()
+	if inner is not None:
+		widgets = [inner.itemAt(index).widget() for index in range(inner.count())]
+	wrapped = [
+		found for found in widgets if (isinstance(found, QLabel)) and (found.heightForWidth(found.width()) > 1.5 * line)
+	]
+	return (wrapped == []) and (beside.geometry().height() <= 2.5 * line)
+
+
+def _uneven_forms(root: QWidget) -> Iterator[str]:
+	"""Les intitulés qui ne sont pas à la hauteur du texte de leur champ, sur une ligne."""
+	for form in root.findChildren(QFormLayout):
+		for row in range(form.rowCount()):
+			heading, beside = form.itemAt(row, LABEL), form.itemAt(row, FIELD)
+			label = None
+			if (heading is not None) and (beside is not None):
+				label = heading.widget()
+			if (label is not None) and (label.isVisible()):
+				place = beside.geometry()
+				gap = heading.geometry().center().y() - place.center().y()
+				beneath = heading.geometry().bottom() < place.top()
+				if (_one_line(beside, label.fontMetrics().height())) and (not beneath) and (abs(gap) > 1):
+					yield f"{plain(label.text())} : décalé de {gap} pixels de son champ"
+
+
+def _plain_tabs(root: QWidget) -> Iterator[str]:
+	"""Les onglets que le style soulignerait hors du clavier."""
+	for tabs in root.findChildren(QTabWidget):
+		if not isinstance(tabs, TabWidget):
+			yield f"{tabs.objectName()} : des onglets sans machincast.interface.tab_widget"
+
+
+def _framed(root: QWidget) -> Iterator[str]:
+	"""Les blocs titrés gardés dans leur cadre."""
+	for group in root.findChildren(QGroupBox):
+		if not group.isFlat():
+			yield f"{group.objectName()} : « {group.title()} », dans un cadre, sans machincast.interface.sections"
+
+
+def _foreign_numbers(root: QWidget) -> Iterator[str]:
+	"""Les nombres sans le séparateur décimal de la langue, même hors de ce qui se voit sans défiler."""
+	for field in root.findChildren(QDoubleSpinBox):
+		if field.locale().decimalPoint() != NUMBERS.decimalPoint():
+			yield f"{field.objectName()} : « {field.text()} », sans le séparateur décimal de la langue"
+
+
 def cut(root: QWidget) -> list[str]:
 	"""Les textes et les contrôles visibles de la fenêtre qui n'ont pas la place qu'ils demandent."""
-	found = list(_too_wide(root))
+	found = [*_too_wide(root), *_foreign_numbers(root), *_uneven_forms(root), *_plain_tabs(root), *_framed(root)]
 	for widget in (root, *root.findChildren(QWidget)):
 		for text, given, needed in _measured(widget):
 			if (text != "") and (given < needed):
@@ -280,7 +339,7 @@ class Tour:
 			shown = self.window.ui.tabs.currentWidget()
 			assert shown is not None
 			for group in shown.findChildren(QGroupBox):
-				if group.property(expandable.TITLE) is not None:
+				if group.property(sections.EXPANDED) is not None:
 					expandable.display(group, expanded=True)
 			self.look_in_each_size(kind)
 			if (kind.startswith("card:")) or (kind in screenshots.CLOSED):
