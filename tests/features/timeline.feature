@@ -203,6 +203,34 @@ Fonctionnalité: Frise de la pré-écoute d'un fichier
 		dernier à la fin du calcul.
 		Alors la frise d'une forme d'onde de 3600 secondes en cours de calcul n'est redessinée qu'à chaque minute de sonore mesurée, et une dernière fois à la fin
 
+	Scénario: Tant que la forme d'onde se calcule, un quadrillage tient la place de ce qui manque
+		https://github.com/dascritch/machincast/issues/1010 : sans lui, la frise d'un sonore pas encore décodé se lisait
+		comme celle d'un sonore de silence. Il recule au fil du calcul.
+
+		Étant donné une forme d'onde de silence, de 10 secondes, en cours de calcul
+		Alors le quadrillage de la frise la couvre de 0 à 400 points
+		Et l'infobulle de cette frise à 200 points finit par « Forme d'onde en cours de calcul »
+		Quand la moitié de la forme d'onde est mesurée
+		Alors le quadrillage de la frise la couvre de 200 à 400 points
+		Et l'infobulle de cette frise à 100 points est « 0:02,50 »
+		Et l'infobulle de cette frise à 300 points finit par « Forme d'onde en cours de calcul »
+		Quand toute la forme d'onde est mesurée, et son calcul fini
+		Alors la frise n'a pas de quadrillage
+		Et l'infobulle de cette frise à 300 points est « 0:07,50 »
+
+	Scénario: Un calcul arrêté par une erreur ne laisse pas de quadrillage
+		Étant donné la forme d'onde d'un fichier qui n'est pas un sonore, en cours de calcul
+		Alors la forme d'onde est bientôt indisponible
+		Et la frise n'a pas de quadrillage
+
+	Plan du scénario: Le quadrillage se voit sur un thème <thème>, sans couvrir ce qui est dessus
+		Étant donné une forme d'onde de silence, de 10 secondes, en cours de calcul
+		Alors sur un fond <fond> et un texte <texte>, le quadrillage de la frise se distingue du fond, et ses croix de ses lignes
+
+		Exemples:
+			| thème  | fond    | texte   |
+			| clair  | #ffffff | #232629 |
+			| sombre | #141618 | #fcfcfc |
 
 	Scénario: La tête de lecture au tout début de la frise reste visible, à l'intérieur du cadre
 		https://github.com/dascritch/machincast/issues/955 : à 0 seconde, le cadre recouvrait la tête de lecture.
