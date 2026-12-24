@@ -184,7 +184,7 @@ class Interruptions:
 
 	def the_following_event(self, instant: datetime) -> Occurrence | None:
 		"""L'événement suivant à publier, cherché de nouveau quand il a pu changer : au début d'un sonore, après une
-		demande, quand il commence, et au moins chaque minute."""
+		demande, quand il commence, et au moins chaque minute ; ceux qui prêteront leur nom aux sonores annoncés aussi."""
 		following = self.broadcast._following
 		if (
 			(following is None)
@@ -197,6 +197,7 @@ class Interruptions:
 		):
 			following = (instant, self.broadcast.scheduler.following_event(instant))
 			self.broadcast._following = following
+			self.broadcast._lenders.clear()
 		return following[1]
 
 	def interrupt(self, item: str) -> bool:

@@ -284,6 +284,27 @@ Fonctionnalité: Sélection multiple dans les listes des sonores et des banques
 		Alors le sonore « Gaufre royale » est à l'état « disabled » en base
 		Et la diffusion des sonores « Gaufre royale » commence au « 2026-11-02 08:00 » en base
 
+	Plan du scénario: Changer l'état de nombreux sonores dans la fiche d'une banque montre la progression de l'enregistrement
+		https://github.com/dascritch/machincast/issues/780
+		Étant donné la banque « Tubes », séquentielle, sans nom public, avec « Café à minuit », « Gaufre royale », « Jingle »
+		Et l'état des sonores s'écrit par 1 sonore à la fois, en 0,6 seconde
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Tubes »
+		Et je sélectionne les sonores « Les Gaufres – Café à minuit », « Les Gaufres – Gaufre royale », « Jingle » de la fiche
+		Et je choisis « <action> » au clic droit sur les sonores choisis de la fiche
+		Et j'enregistre la fiche
+		Alors la barre de progression a montré, au milieu de la fiche :
+			| traitement                            | part  |
+			| Enregistrement de l'état des sonores… | 66 %  |
+			| Vérification de la fiche…             | 100 % |
+			| Relecture de la fiche…                | 100 % |
+		Et les sonores « Café à minuit », « Gaufre royale », « Jingle » sont à l'état « <état> » en base
+
+		Exemples:
+			| action             | état     |
+			| Désactiver         | disabled |
+			| Activer maintenant | active   |
+
 	Scénario: Le clic droit hors de la sélection agit sur la seule ligne cliquée
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre l'onglet « Sonores »
@@ -303,6 +324,17 @@ Fonctionnalité: Sélection multiple dans les listes des sonores et des banques
 		Et les sonores de la banque « Titres » sont, dans l'ordre, « Café à minuit », « Gaufre royale », « Jingle »
 		Et les sonores de la banque « Habillage » sont, dans l'ordre, « Jingle », « Gaufre royale »
 		Et la barre d'état annonce « 2 sonores ajoutés à 2 banques. »
+
+	Scénario: Ajouter des centaines de sonores à une banque ne coûte pas une requête par sonore
+		https://github.com/dascritch/machincast/issues/780
+		Étant donné les banques choisies « Titres »
+		Et 300 sonores sans artiste ni titre, de /srv/grande/1.flac à /srv/grande/300.flac
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je sélectionne toutes les lignes de la liste
+		Et je compte les écritures dans les listes de sonores des banques
+		Et je choisis « ➕ Ajouter à des banques… » au clic droit sur la sélection
+		Alors 1 requête a écrit dans les listes de sonores des banques
 
 	Scénario: Retirer plusieurs sonores des banques choisies parmi les leurs
 		Étant donné les banques choisies « Titres », « Nuit »

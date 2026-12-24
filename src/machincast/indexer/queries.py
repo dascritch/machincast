@@ -58,17 +58,13 @@ def take_directories_lock(connection: Connection) -> None:
 def bank_directories(connection: Connection) -> list[TupleRow]:
 	"""Chaque répertoire des banques qui ne sont pas supprimées, avec sa banque et son nom."""
 	return connection.execute(
-		"SELECT b.id, b.internal_name, r.directory FROM bank_directories r JOIN banks b ON b.id = r.bank_id"
-		" WHERE b.deleted_at IS NULL ORDER BY b.id, r.directory"
+		"SELECT bank_id, bank, directory FROM indexed_directories ORDER BY bank_id, directory"
 	).fetchall()
 
 
 def directories(connection: Connection) -> list[TupleRow]:
 	"""Les répertoires des banques qui ne sont pas supprimées, une fois chacun."""
-	return connection.execute(
-		"SELECT DISTINCT d.directory FROM bank_directories d JOIN banks b ON b.id = d.bank_id"
-		" WHERE b.deleted_at IS NULL ORDER BY 1"
-	).fetchall()
+	return connection.execute("SELECT DISTINCT directory FROM indexed_directories ORDER BY 1").fetchall()
 
 
 def attached_files(connection: Connection, bank: int) -> list[TupleRow]:
@@ -85,7 +81,7 @@ def known_file(connection: Connection, location: str, bank: int) -> TupleRow | N
 	a des durées."""
 	return connection.execute(
 		"SELECT s.id, s.duration IS NULL AND (b.min_duration IS NOT NULL OR b.max_duration IS NOT NULL)"
-		" FROM sounds s, banks b WHERE s.location = %s AND s.deleted_at IS NULL AND b.id = %s",
+		" FROM sounds s CROSS JOIN banks b WHERE s.location = %s AND s.deleted_at IS NULL AND b.id = %s",
 		(location, bank),
 	).fetchone()
 
@@ -117,7 +113,8 @@ def attach(connection: Connection, bank: int, sound: int) -> bool:
 		connection.execute(
 			"INSERT INTO bank_sounds (bank_id, sound_id, position)"
 			" SELECT %s, %s, (SELECT COALESCE(MAX(position), 0) + 1 FROM bank_sounds WHERE bank_id = %s)"
-			f" WHERE NOT EXISTS (SELECT 1 FROM sounds s, banks b WHERE s.id = %s AND b.id = %s AND {OUTSIDE_DURATIONS})"
+			" WHERE NOT EXISTS (SELECT 1 FROM sounds s CROSS JOIN banks b"
+			f" WHERE s.id = %s AND b.id = %s AND {OUTSIDE_DURATIONS})"
 			" ON CONFLICT (bank_id, sound_id) DO NOTHING",
 			(bank, sound, bank, sound, bank),
 		).rowcount

@@ -763,8 +763,9 @@ class MainWindow(QMainWindow):
 
 	def refresh(self) -> None:
 		"""Relit l'onglet ouvert, l'airplay de l'onglet Antenne et les fiches ; une liste se relit déjà à son
-		ouverture."""
-		self._opened_tab(self.ui.tabs.currentIndex())
+		ouverture. L'onglet Airplay ouvert suit celui de l'onglet Antenne."""
+		if not isinstance(self.ui.tabs.currentWidget(), AirplayScreen):
+			self._opened_tab(self.ui.tabs.currentIndex())
 		self.home.refresh_airplay()
 		left_list: list[str] = []
 		erased_list: list[str] = []
@@ -1158,9 +1159,10 @@ class MainWindow(QMainWindow):
 		search.on_air = self.broadcast.on_air
 		search.field.textChanged.connect(lambda _text: self._title_search(search))
 		self.tab_manager.add_tab(search, search.title())
+		tabs.setCurrentWidget(search)
+		# L'onglet au premier plan se relit (_opened_tab) : encore vide, il ne cherche rien.
 		if text is not None:
 			search.field.setText(text)
-		tabs.setCurrentWidget(search)
 		search.focus()
 
 	def _title_search(self, search: SearchScreen) -> None:
@@ -1203,7 +1205,7 @@ class MainWindow(QMainWindow):
 			airplay.opened.connect(self._open)
 			airplay.requested_preview.connect(self._preview)
 			airplay.announces.connect(self.ui.state_bar.showMessage)
-			self.home.reread_airplay.connect(airplay.refresh)
+			self.home.reread_airplay.connect(airplay.follow)
 			self.tab_manager.add_tab(airplay, _("Airplay"))
 		tabs.setCurrentWidget(airplay)
 
@@ -1255,7 +1257,7 @@ class MainWindow(QMainWindow):
 			return
 		if isinstance(card, (SearchScreen, SimulationScreen, AirplayScreen, ApiScreen)):
 			if isinstance(card, AirplayScreen):
-				self.home.reread_airplay.disconnect(card.refresh)
+				self.home.reread_airplay.disconnect(card.follow)
 			if isinstance(card, SimulationScreen):
 				card.shut_down()
 			self.tab_manager.remove_tab(index)

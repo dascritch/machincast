@@ -103,7 +103,7 @@ def is_fresh(connection: Connection) -> bool:
 def active_files(connection: Connection) -> list[tuple[str, str, str]]:
 	"""Pour chaque sonore actif d'un répertoire de banque : la banque, le répertoire et le fichier."""
 	return connection.execute(
-		"SELECT b.internal_name, d.directory, s.location FROM banks b JOIN bank_directories d ON d.bank_id = b.id"
+		"SELECT d.bank, d.directory, s.location FROM indexed_directories d"
 		" JOIN sounds s ON starts_with(s.location, d.directory || '/')"
-		" WHERE b.deleted_at IS NULL AND s.state = 'active' AND s.type = 'file' ORDER BY 1, 2, 3"
+		" WHERE s.state = 'active' AND s.type = 'file' ORDER BY 1, 2, 3"
 	).fetchall()

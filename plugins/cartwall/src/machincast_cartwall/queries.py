@@ -12,18 +12,15 @@ from machincast_cartwall.texts import t
 Connection = psycopg.Connection[Any]
 
 _BUTTONS = """
-SELECT b.id, b.label, b.colour, b.action, COALESCE(b.sequence_id, b.bank_id, b.event_id, b.feed_id), b.blank,
-	COALESCE(s.internal_name, k.internal_name, e.internal_name, f.name),
-	COALESCE(s.deleted_at, k.deleted_at, e.deleted_at) IS NOT NULL,
-	COALESCE(k.no_repeat AND k.id = (
+SELECT b.id, b.label, b.colour, b.action, t.id, b.blank, t.name, t.deleted_at IS NOT NULL,
+	EXISTS (SELECT 1 FROM banks k WHERE k.id = b.bank_id AND k.no_repeat AND k.id = (
 		SELECT a.bank_id FROM airplay a ORDER BY a.id DESC LIMIT 1
-	), false)
+	))
 FROM cartwall__buttons b
 JOIN api_users u ON u.id = b.api_user_id
-LEFT JOIN sequences s ON s.id = b.sequence_id
-LEFT JOIN banks k ON k.id = b.bank_id
-LEFT JOIN events e ON e.id = b.event_id
-LEFT JOIN feeds f ON f.id = b.feed_id
+LEFT JOIN targets t ON (t.kind, t.id) IN (
+	('sequence', b.sequence_id), ('bank', b.bank_id), ('event', b.event_id), ('feed', b.feed_id)
+)
 """
 
 
@@ -87,20 +84,19 @@ def accounts(connection: Connection) -> list[tuple[int, str]]:
 	return found
 
 
-_TARGETS = {
-	"sequence": "SELECT id, internal_name FROM sequences WHERE deleted_at IS NULL ORDER BY internal_name",
-	"bank": "SELECT id, internal_name FROM banks WHERE deleted_at IS NULL ORDER BY internal_name",
-	"fallback": (
-		"SELECT id, internal_name FROM events WHERE priority = 'fallback' AND deleted_at IS NULL ORDER BY internal_name"
-	),
-	"feed": "SELECT id, name FROM feeds ORDER BY name",
-}
+_TARGETS = "SELECT id, name FROM targets WHERE kind = %s AND deleted_at IS NULL ORDER BY name"
+_FALLBACKS = (
+	"SELECT id, internal_name FROM events WHERE priority = 'fallback' AND deleted_at IS NULL ORDER BY internal_name"
+)
 
 
 def targets(connection: Connection, kind: str) -> list[tuple[int, str]]:
 	"""Ce qu'une action peut viser : les séquences, les banques, les secours ou les feeds, par nom."""
 	with connection.transaction():
-		lines = connection.execute(_TARGETS[kind]).fetchall()
+		if kind == "fallback":
+			lines = connection.execute(_FALLBACKS).fetchall()
+		else:
+			lines = connection.execute(_TARGETS, (kind,)).fetchall()
 	found = []
 	for identifier, name in lines:
 		found.append((int(identifier), str(name)))

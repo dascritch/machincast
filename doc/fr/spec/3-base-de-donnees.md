@@ -275,6 +275,18 @@ Un enregistrement remplace les réglages en clair, et ne change que les secrets 
 À leur démarrage, Machin player et Machin interface relisent les paramètres de `machincast.toml` plus récents que leur ligne en base, comme l'installation ([§ 9](9-configuration.md), `machincast.parameters_file.reread`).
 Sans clé, les réglages en clair se lisent et s'écrivent, et un secret à écrire est refusé (`MissingSecretKey`) ; une clé qui ne déchiffre pas les secrets en base est refusée (`WrongSecretKey`), sans rien lire ni écrire.
 
+### Vues
+
+Les jointures qui reviennent dans trois requêtes ou plus ([#780](https://github.com/dascritch/machincast/issues/780), migration `0019.views`) : chacune ne fait que lire, et ne garde aucune donnée.
+
+| Vue | Ce qu'elle donne | Champs |
+| --- | --- | --- |
+| `targets` | Ce qu'une action peut viser : séquences, banques, événements et feeds, supprimés compris. | `kind` (`sequence`, `bank`, `event` ou `feed`), `id`, `name`, `deleted_at` (vide pour un feed) |
+| `located_sounds` | Un sonore avec son adresse. | `id`, `type`, `state`, `artist`, `title`, `duration`, `audit_requested`, `deleted_at`, `location` ; `stream`, l'URL directe d'un stream, ou celle du feed qu'il suit ; `address`, son fichier, sinon `stream` |
+| `indexed_directories` | Les répertoires des banques qui ne sont pas supprimées. | `directory`, `scanned_at`, `bank_id`, `bank` |
+| `unfolded_items` | La liste d'un événement, ses séquences dépliées ; une séquence vide garde sa ligne, sans banque ni sonore. | `event_id`, `position`, `sequence_id`, `sequence_position`, `bank_id`, `sound_id` |
+| `named_plays` | Un passage de `airplay` avec le nom de ce qui l'a fait jouer. | ceux du passage ; `named_event_id`, l'événement qui lui prête son nom, sinon le sien ; `event`, `event_priority`, `sequence`, `bank` ; `public_name`, le premier nom public parmi l'événement, la séquence et la banque ; `event_hides`, `sequence_hides`, `bank_hides`, leur masquage |
+
 ### Choix de modélisation
 
 Le schéma, les rôles et les droits sont créés par une seule migration, `src/machincast/migrations/0001.initial-schema.sql`, fusion de toutes les migrations écrites avant que le projet serve réellement ([PR #70](https://github.com/dascritch/machincast/pull/70), [PR #90](https://github.com/dascritch/machincast/pull/90), [PR #100](https://github.com/dascritch/machincast/pull/100), puis [#314](https://github.com/dascritch/machincast/issues/314) pour les quatorze suivantes), réécrite avec des noms anglais ([#358](https://github.com/dascritch/machincast/issues/358)).
@@ -296,6 +308,11 @@ Les migrations `0002` à `0007` l'ont rejointe, MachinCast étant encore en alph
 	La fiche d'un événement de l'API garde `end_fallback_event_id` et `stream_fallback_event_id`, et ajoute `properties`.
 - `music_metadata` : objet JSON (`jsonb`), jamais un tableau ni une valeur nulle.
 - Un événement ne peut pas avoir de fin sans début.
+- Index nés d'une mesure, sur une base de 100 000 sonores et d'un an d'airplay ([#780](https://github.com/dascritch/machincast/issues/780), migration `0020.indexes`) :
+	les passages par élément d'événement et par élément de séquence, que cherche le retrait d'un élément d'une liste ;
+	les lignes du log par sonore, que cherche la purge ;
+	les sonores par feed ;
+	et les sonores qui ont une date de début, de fin, ou un maximum de lectures, que Machin player active ou fait expirer.
 - Positions dans `bank_sounds`, `event_items` et `sequence_items` : uniques par banque, par événement ou par séquence, vérifiées en fin de transaction pour permettre de réordonner.
 - Suppressions : un lien de banque, un élément d'événement ou un élément de séquence disparaît avec la banque, le sonore, la séquence ou l'événement qu'il référence, et quand l'interface le marque supprimé ([§ 8.9](8-interface-graphique/8.9-suppression.md)) ; `airplay` et `log` gardent leurs lignes, avec la référence passée à vide.
 	Un feed utilisé par un sonore ne peut pas être supprimé.
@@ -337,6 +354,8 @@ Ils sont créés par la migration `0001.initial-schema` ([#4](https://github.com
 | `api_browsers` | — | — | lire, supprimer | lire, insérer, modifier `used_at` |
 | `parameters` | lire ; insérer, modifier, à son démarrage ([#123](https://github.com/dascritch/machincast/issues/123), migration `0015.parameters-player-import`) | — | lire, insérer, modifier, supprimer | — |
 | `_yoyo_migration`, les migrations appliquées | lire, pour vérifier qu'un plugin est installé ([#759](https://github.com/dascritch/machincast/issues/759), migration `0016.migrations-read`) | lire | lire | lire |
+
+Une vue lit ses tables avec les droits de qui l'interroge (`security_invoker`), et n'est ouverte, en lecture seule, qu'aux rôles qui lisent toutes ses tables ([#780](https://github.com/dascritch/machincast/issues/780)) : la lecture, l'interface et l'intranet pour `targets`, `located_sounds`, `unfolded_items` et `named_plays` ; l'indexation, l'interface et l'intranet pour `indexed_directories`.
 
 L'indexation ne supprime aucun sonore : un fichier disparu fait passer son sonore à l'état `missing`.
 Elle ne supprime que des lignes de `bank_sounds`, pour retirer d'une banque les sonores hors de ses durées ([#195](https://github.com/dascritch/machincast/issues/195), [§ 6.2](6-binaire-indexation.md#62-indexation-des-répertoires-de-banques)).

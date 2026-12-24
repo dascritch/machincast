@@ -37,7 +37,7 @@ from typing import cast
 
 import psycopg
 from psycopg.rows import TupleRow
-from PySide6.QtCore import QModelIndex, QPersistentModelIndex, QPoint, QRect, Qt, QTimer, Signal
+from PySide6.QtCore import QAbstractItemModel, QModelIndex, QPersistentModelIndex, QPoint, QRect, Qt, QTimer, Signal
 from PySide6.QtGui import (
 	QBrush,
 	QCloseEvent,
@@ -1082,7 +1082,7 @@ def play_location(play: DisplayedPlay) -> tuple[str | None, bool]:
 
 
 def line_menu(
-	parent: QWidget, model: QStandardItemModel, index: QModelIndex, ask_preview: Callable[[int], None]
+	parent: QWidget, model: QAbstractItemModel, index: QModelIndex, ask_preview: Callable[[int], None]
 ) -> QMenu | None:
 	"""Le menu du clic droit sur une ligne de l'airplay ou des sonores à venir : « Pré-écoute… » de son sonore, puis
 	son emplacement (https://github.com/dascritch/machincast/issues/344) ; aucun hors d'une ligne, ni pour une ligne

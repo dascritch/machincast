@@ -32,12 +32,10 @@ from PySide6.QtGui import QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
 	QAbstractItemView,
 	QDateTimeEdit,
-	QFrame,
 	QGridLayout,
 	QHBoxLayout,
 	QLabel,
 	QListWidget,
-	QProgressBar,
 	QPushButton,
 	QTableView,
 	QVBoxLayout,
@@ -50,6 +48,7 @@ from machincast.i18n import _, counted
 from machincast.interface import dialogs, kinds
 from machincast.interface.columns import Columns
 from machincast.interface.default_screen import EVENT_COLUMN, ITEM, EventStripe
+from machincast.interface.progress import ProgressFrame
 from machincast.interface.queries import events as queries
 from machincast.log import TIMESTAMP
 from machincast.player.simulation import default_name
@@ -85,12 +84,6 @@ FORMATS = {
 ANOMALY_PREFIX = _("simulation: ")
 PROMPTS = _("Set the period, then click on “Simulate”.")
 ONGOING = _("Computation in progress")
-COMPUTATION_FRAME = (
-	"QFrame#computation { background: palette(base); border: 1px solid palette(mid); border-radius: 4px; }"
-)
-"""Le style de KDE ne dessine pas les cadres simples : celui de l'encadré vient d'ici, aux couleurs du thème."""
-BAR_CHARACTERS = 40
-"""Largeur de la barre de progression, en caractères moyens."""
 INVALID_PERIOD = _("The end must follow the start.")
 
 
@@ -129,23 +122,11 @@ def _instant(editing: QDateTimeEdit) -> datetime:
 	return moment.astimezone()
 
 
-class Computation(QFrame):
+class Computation(ProgressFrame):
 	"""L'encadré posé sur la table pendant une simulation, et la barre qui en montre la progression."""
 
 	def __init__(self, parent: QWidget) -> None:
-		super().__init__(parent)
-		self.setObjectName("computation")
-		self.setStyleSheet(COMPUTATION_FRAME)
-		self.bar = QProgressBar(self)
-		# « 42 % », et non « 42% ».
-		self.bar.setFormat(self.bar.format().replace("p", "p "))
-		self.bar.setMinimumWidth(BAR_CHARACTERS * self.fontMetrics().averageCharWidth())
-		arrangement = QVBoxLayout(self)
-		margin = self.fontMetrics().height()
-		arrangement.setContentsMargins(margin, margin, margin, margin)
-		arrangement.addWidget(QLabel(ONGOING, self), alignment=Qt.AlignmentFlag.AlignHCenter)
-		arrangement.addWidget(self.bar)
-		self.hide()
+		super().__init__(ONGOING, parent)
 
 	def follow(self, process: QProcess) -> None:
 		"""Machin player écrit la part simulée de la période, en pour cent, une ligne à chaque changement."""

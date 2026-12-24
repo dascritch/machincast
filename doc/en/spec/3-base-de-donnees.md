@@ -272,6 +272,18 @@ A saving replaces the plain settings, and only changes the secrets it gives, an 
 At their start, Machin player and Machin interface read again the parameters of `machincast.toml` more recent than their row in the database, like the installation ([§ 9](9-configuration.md), `machincast.parameters_file.reread`).
 Without a key, the plain settings are read and written, and a secret to write is refused (`MissingSecretKey`); a key that does not decrypt the secrets in the database is refused (`WrongSecretKey`), without reading nor writing anything.
 
+### Views
+
+The joins that come back in three queries or more ([#780](https://github.com/dascritch/machincast/issues/780), migration `0019.views`): each one only reads, and keeps no data.
+
+| View | What it gives | Fields |
+| --- | --- | --- |
+| `targets` | What an action can aim at: sequences, banks, events and feeds, deleted ones included. | `kind` (`sequence`, `bank`, `event` or `feed`), `id`, `name`, `deleted_at` (empty for a feed) |
+| `located_sounds` | A sound with its address. | `id`, `type`, `state`, `artist`, `title`, `duration`, `audit_requested`, `deleted_at`, `location`; `stream`, the direct URL of a stream, or that of the feed it follows; `address`, its file, otherwise `stream` |
+| `indexed_directories` | The directories of the banks that are not deleted. | `directory`, `scanned_at`, `bank_id`, `bank` |
+| `unfolded_items` | The list of an event, its sequences unfolded; an empty sequence keeps its row, with neither bank nor sound. | `event_id`, `position`, `sequence_id`, `sequence_position`, `bank_id`, `sound_id` |
+| `named_plays` | A play of `airplay` with the name of what had it played. | those of the play; `named_event_id`, the event that lends it its name, otherwise its own; `event`, `event_priority`, `sequence`, `bank`; `public_name`, the first public name among the event, the sequence and the bank; `event_hides`, `sequence_hides`, `bank_hides`, their masking |
+
 ### Modelling choices
 
 The schema, the roles and the privileges are created by a single migration, `src/machincast/migrations/0001.initial-schema.sql`, merge of all the migrations written before the project was really in use ([PR #70](https://github.com/dascritch/machincast/pull/70), [PR #90](https://github.com/dascritch/machincast/pull/90), [PR #100](https://github.com/dascritch/machincast/pull/100), then [#314](https://github.com/dascritch/machincast/issues/314) for the next fourteen), rewritten with English names ([#358](https://github.com/dascritch/machincast/issues/358)).

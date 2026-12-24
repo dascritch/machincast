@@ -36,9 +36,10 @@ l'original ; s'il a été effacé entre-temps, la copie reste telle quelle. Ce q
 module.
 
 Pendant l'enregistrement, toute la fiche est grisée, pour montrer que l'application y travaille ; elle se dégrise à la
-fin, réussie ou refusée (https://github.com/dascritch/machincast/issues/382). Réussi par « Enregistrer », l'enregistrement
-d'une banque, d'un événement, d'une séquence, d'un sonore ou d'un feed ferme son onglet (CLOSES_AFTER_SAVE, finished) ;
-refusé, la fiche reste ouverte, et dit pourquoi.
+fin, réussie ou refusée (https://github.com/dascritch/machincast/issues/382). Au-delà d'une seconde, un encadré dit le
+traitement en cours et sa progression (progress, https://github.com/dascritch/machincast/issues/780). Réussi par
+« Enregistrer », l'enregistrement d'une banque, d'un événement, d'une séquence, d'un sonore ou d'un feed ferme son onglet
+(CLOSES_AFTER_SAVE, finished) ; refusé, la fiche reste ouverte, et dit pourquoi.
 
 Les plugins (https://github.com/dascritch/machincast/issues/591) : à sa première lecture, la fiche demande leurs
 sections (CardSection, point « interface.<genre>_card »), lues après elle, écrites dans la transaction de son
@@ -80,6 +81,7 @@ from machincast.clock import Clock
 from machincast.i18n import _
 from machincast.interface import deletion, dialogs, intents, key_hints, preferences, scrolling
 from machincast.interface.dialogs import Closing
+from machincast.interface.progress import SavingProgress
 from machincast.interface.queries import cards as queries
 from machincast.protection import is_sound_file
 
@@ -108,6 +110,10 @@ ORANGE = "#ef6c00"
 WARNING_OUTLINE = f"QLabel#avertissement_de_la_fiche {{ border: 4px solid {ORANGE}; padding: 6px; }}"
 WARNED = "⚠️ "
 """Ce qui précède l'avertissement en haut de la fiche (https://github.com/dascritch/machincast/issues/328)."""
+ADDING_FILES = _("Adding the files to the database…")
+CHECKING = _("Checking the card…")
+READING_AGAIN = _("Reading the card again…")
+"""Les traitements qu'un enregistrement long annonce, avec ceux de chaque fiche (https://github.com/dascritch/machincast/issues/780)."""
 
 Connection = psycopg.Connection[TupleRow]
 NAME_LENGTH = 255
@@ -126,17 +132,13 @@ def rank_of(choices: Sequence[tuple[object, str]], wanted: object) -> int:
 def sound_files(paths: list[Path]) -> tuple[list[str], list[Path]]:
 	"""Les fichiers sonores d'un dépôt, sous leur forme normale et dans l'ordre ; puis ce qui n'en est pas."""
 	sounds = []
-	for path in paths:
-		if (path.is_file()) and (is_sound_file(path)):
-			sounds.append(path)
-	path_list = []
-	for path in sounds:
-		path_list.append(os.path.normpath(path))
 	others = []
 	for path in paths:
-		if path not in sounds:
+		if (path.is_file()) and (is_sound_file(path)):
+			sounds.append(os.path.normpath(path))
+		else:
 			others.append(path)
-	return path_list, others
+	return sounds, others
 
 
 def copy_name(connection: Connection, table: str, name: str) -> str:
@@ -290,6 +292,7 @@ class Card(QWidget):
 		self.identifier = identifier
 		self.clock = clock
 		self.modified = False
+		self.progress = SavingProgress(self, clock)
 		self.section_area = QVBoxLayout()
 		"""La place des sections des plugins : sous le reste de la fiche, au-dessus de ses boutons."""
 		self.model: int | None = None
@@ -433,7 +436,8 @@ class Card(QWidget):
 		# Le gris se dessine avant l'enregistrement, qui tient le fil de l'interface, sans traiter d'autre événement.
 		self.repaint()
 		try:
-			return self._save()
+			with self.progress.saving():
+				return self._save()
 		finally:
 			self.setEnabled(True)
 
@@ -441,6 +445,7 @@ class Card(QWidget):
 		try:
 			with self.connection.transaction():
 				identifier = self._write()
+				self.progress.follow(CHECKING)
 				for section in self.writing_sections():
 					section.write(identifier)
 				self._check_written(identifier)
@@ -458,6 +463,7 @@ class Card(QWidget):
 			plugins.active().points.notify(
 				save_point(self.category), {"category": self.category, "identifier": identifier, "row": row}
 			)
+		self.progress.follow(READING_AGAIN)
 		self.load()
 		self.saved.emit(identifier)
 		return True
@@ -630,7 +636,11 @@ class Card(QWidget):
 		return None
 
 	def can_close(self) -> bool:
-		"""Une fiche modifiée demande quoi faire de ses modifications avant de se fermer."""
+		"""Une fiche modifiée demande quoi faire de ses modifications avant de se fermer. Pendant son enregistrement,
+		elle reste : le gestionnaire de fenêtres peut le demander quand la barre de progression se dessine
+		(https://github.com/dascritch/machincast/issues/780)."""
+		if self.progress.ongoing:
+			return False
 		if not self.modified:
 			return True
 		response = dialogs.confirm_closing(self, self.title())
@@ -670,13 +680,15 @@ class Card(QWidget):
 		if self.identifier is not None:
 			self.requested_duplication.emit(self.category, self.identifier)
 
-	def save_file(self, file: str) -> int:
-		"""Dans la transaction d'« Enregistrer » : un fichier déposé devient un sonore à l'état aperçu, que Machin
-		indexation décodera ; s'il a été enregistré entre-temps, le sonore est repris."""
-		sound = queries.sound_of_file(self.connection, file)
-		if sound is None:
-			sound = queries.create_preview_sound(self.connection, file)
-		return sound
+	def save_files(self, files: list[str]) -> dict[str, int]:
+		"""Dans la transaction d'« Enregistrer », le sonore de chacun de ces fichiers déposés : créé à l'état aperçu, que
+		Machin indexation décodera, ou repris, si le fichier a été enregistré entre-temps."""
+		sounds: dict[str, int] = {}
+		for some in self.progress.slices(ADDING_FILES, list(dict.fromkeys(files))):
+			known = queries.sounds_of_files(self.connection, some)
+			new = [file for file in some if file not in known]
+			sounds |= known | queries.create_preview_sounds(self.connection, new)
+		return sounds
 
 	def flag_ignored(self, ignored: list[Path], reason: str, advice: str = "") -> None:
 		"""Ce que la fiche n'a pas pris d'un dépôt, et pourquoi."""

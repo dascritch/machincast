@@ -80,6 +80,24 @@ All the queries of a binary are in its queries module: what each role reads and 
 	A new read of the scheduler goes through the port, and the suite `tests/contrat/` checks it on each adapter.
 - A table or column name that enters a query is a constant of the code, never an input; a value always goes as a parameter.
 
+## Joins, views and indexes
+
+([#780](https://github.com/dascritch/machincast/issues/780))
+
+- A join is explicit: its condition is always written, in an `ON`, and a join without a condition is a `CROSS JOIN`, never a comma in `FROM`.
+	Neither `NATURAL JOIN`, nor `JOIN … USING`: the join then depends on the names of the columns, and a column added or renamed later can change it without the query having been touched.
+	A scenario of `base.feature` checks it in the whole repository, tests and migrations included.
+- A join that comes back in three queries or more becomes a view, created by a migration.
+	Look at the [views of the specification](../spec/3-base-de-donnees.md#views) before writing a join.
+	What comes back is a rule: where the address of a sound is, what the list of an event plays, which event lends its name to a play.
+	Following a foreign key for a few columns (`JOIN sounds s ON s.id = x.sound_id`) is not one, even written often: the view would be as long to call.
+- A view is written `WITH (security_invoker = true)`, to read its tables with the privileges of whoever queries it, and its migration opens it to the roles that read all of its tables.
+	A migration that drops a column read by a view, or changes its type, first drops the view, then creates it again, with its privileges.
+- An index answers a measure: the PR gives the plan of the query (`EXPLAIN (ANALYZE, BUFFERS)`) before and after it, on a database with the volumes of a radio station, 100,000 sounds and a year of airplay.
+	The condition of a partial index does not name `sounds.state`, which changes often: each change of state would rewrite every index of the sound.
+- Thousands of rows are compared with a long list of identifiers by `= ANY(%s::bigint[])`.
+	Without this type, psycopg sends shorter integers, which PostgreSQL compares one by one with each row instead of hashing them: saving a bank of 50,000 sounds took 5 seconds instead of a quarter of a second.
+
 ## Migrations
 
 - Every change of schema goes through a **yoyo-migrations** migration versioned in `src/machincast/migrations/` (`NNNN.name.sql` and its rollback `NNNN.name.rollback.sql`).

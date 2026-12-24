@@ -131,6 +131,11 @@ def hidings(empty_database: Connection, first: str, bank: str, second: str, othe
 # ─── Quand ─────────────────────────────────────────────────
 
 
+@when("je sélectionne toutes les lignes de la liste")
+def select_all(interface: Context) -> None:
+	list_(interface).table.selectAll()
+
+
 @when(parsers.re(r"je sélectionne les lignes (?P<names>«.+) de la liste"))
 def select(interface: Context, names: str) -> None:
 	opened = list_(interface)

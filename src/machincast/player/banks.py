@@ -58,8 +58,9 @@ class Candidate:
 	broadcast_start: datetime | None
 	broadcast_end: datetime | None
 	playback_max: int | None
-	plays: int
-	"""Passages du sonore dans tout l'airplay, quelle que soit la banque."""
+	plays: int = 0
+	"""Passages du sonore dans tout l'airplay, quelle que soit la banque ; comptés pour un sonore qui a un maximum de
+	lectures (https://github.com/dascritch/machincast/issues/780)."""
 
 
 def playable(candidate: Candidate, instant: datetime) -> bool:
@@ -108,10 +109,10 @@ def cycle_rest(playable_list: set[int], history: list[int]) -> set[int]:
 def _read_candidates(
 	connection: psycopg.Connection[TupleRow], lines: list[TupleRow], history: History
 ) -> list[Candidate]:
-	line_list = []
-	for line in lines:
-		line_list.append(int(str(line[0])))
-	plays = history.plays(connection, line_list)
+	limited = [int(str(sound)) for sound, _state, _start, _end, maximum, _location in lines if maximum is not None]
+	plays: dict[int, int] = {}
+	if limited != []:
+		plays = history.plays(connection, limited)
 	candidates = []
 	for sound, state, start, end, maximum, location in lines:
 		if isinstance(start, datetime):
@@ -130,7 +131,7 @@ def _read_candidates(
 				broadcast_start=known_start,
 				broadcast_end=known_end,
 				playback_max=integer_or_none(maximum),
-				plays=plays[int(str(sound))],
+				plays=plays.get(int(str(sound)), 0),
 			)
 		)
 	return candidates

@@ -46,10 +46,9 @@ from machincast.i18n import _
 from machincast.interface import display, icons, lost
 from machincast.interface.calendar import day_and_month
 from machincast.interface.kinds import Kinds
-from machincast.interface.queries import banks as banks_queries
 from machincast.interface.queries import events as events_queries
 from machincast.interface.queries import feeds as feeds_queries
-from machincast.interface.queries import sequences as sequences_queries
+from machincast.interface.queries import targets as targets_queries
 from machincast.interface.state import FollowingEvent, PlaybackState
 
 log = logging.getLogger(__name__)
@@ -375,10 +374,7 @@ def _named_list(connection: psycopg.Connection[TupleRow], category: str) -> list
 	"""Les séquences ou les banques, par nom ; aucune si la base est injoignable."""
 	try:
 		with connection.transaction():
-			if category == "sequence":
-				lines = sequences_queries.named(connection)
-			else:
-				lines = banks_queries.named(connection)
+			lines = targets_queries.named(connection, category)
 	except psycopg.Error as error:
 		log.error(_("unreadable {category} list: {error}").format(category=category, error=error))
 		return []

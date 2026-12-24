@@ -161,6 +161,26 @@ Fonctionnalité: Choix d'un sonore dans une banque
 		Quand je joue 1 sonore de la banque « Jingles »
 		Alors les sonores joués sont « a »
 
+	Plan du scénario: Un choix ne compte les passages que des sonores qui ont un maximum de lectures
+		https://github.com/dascritch/machincast/issues/780 : ceux de toute la banque étaient comptés à chaque choix.
+
+		Étant donné une banque <mode> « Jingles » contenant « a », « b », « c »
+		Et le sonore « b » a été lu 1 fois sur un maximum de 2 lectures
+		Quand je joue 3 sonores de la banque « Jingles », en notant les sonores dont les passages sont comptés
+		Alors chaque tranche de 3 sonores joués contient « a », « b », « c », une fois chacun
+		Et seuls les passages de « b » ont été comptés
+
+		Exemples:
+			| mode         |
+			| séquentielle |
+			| aléatoire    |
+
+	Scénario: Une banque sans maximum de lectures ne compte aucun passage
+		Étant donné une banque séquentielle « Jingles » contenant « a », « b », « c »
+		Quand je joue 3 sonores de la banque « Jingles », en notant les sonores dont les passages sont comptés
+		Alors les sonores joués sont « a », « b », « c »
+		Et aucun passage n'a été compté
+
 	Scénario: Un sonore dans sa période de diffusion est jouable
 		Étant donné une banque séquentielle « Jingles » contenant « a »
 		Et le sonore « a » est diffusable du « 2026-10-15 00:00 » au « 2026-10-16 00:00 »

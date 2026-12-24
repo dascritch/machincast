@@ -57,11 +57,7 @@ def sound_name(connection: Connection, sound: int) -> TupleRow | None:
 
 def sound_metadata(connection: Connection, sound: int) -> TupleRow | None:
 	"""L'artiste, le titre et l'emplacement d'un sonore, comme les recopie l'airplay."""
-	return connection.execute(
-		"SELECT s.artist, s.title, COALESCE(s.location, s.stream_url, m.url) FROM sounds s"
-		" LEFT JOIN feeds m ON m.id = s.feed_id WHERE s.id = %s",
-		(sound,),
-	).fetchone()
+	return connection.execute("SELECT artist, title, address FROM located_sounds WHERE id = %s", (sound,)).fetchone()
 
 
 def playing_parameters(connection: Connection, bank: int | None, sound: int) -> TupleRow | None:
@@ -319,11 +315,9 @@ def listed_files(connection: Connection, events: list[int]) -> list[TupleRow]:
 	"""Les fichiers placés dans la liste de ces événements, ou dans leurs séquences, avec leur emplacement, par
 	événement et dans l'ordre de leur liste (https://github.com/dascritch/machincast/issues/646)."""
 	return connection.execute(
-		"SELECT ei.event_id, s.id, s.location FROM event_items ei"
-		" LEFT JOIN sequence_items si ON si.sequence_id = ei.sequence_id"
-		" JOIN sounds s ON s.id = COALESCE(ei.sound_id, si.sound_id)"
-		" WHERE ei.event_id = ANY(%s) AND s.type = 'file' AND s.deleted_at IS NULL"
-		" ORDER BY ei.event_id, ei.position, si.position",
+		"SELECT i.event_id, s.id, s.location FROM unfolded_items i JOIN sounds s ON s.id = i.sound_id"
+		" WHERE i.event_id = ANY(%s) AND s.type = 'file' AND s.deleted_at IS NULL"
+		" ORDER BY i.event_id, i.position, i.sequence_position",
 		(events,),
 	).fetchall()
 
@@ -423,8 +417,7 @@ def insert_play_start(
 	connection.execute(
 		"INSERT INTO airplay (play_id, started_at, sound_id, bank_id, event_id, event_item_id,"
 		" sequence_id, sequence_item_id, lender_event_id, location, artist, title)"
-		" SELECT %s, %s, s.id, %s, %s, %s, %s, %s, %s, COALESCE(s.location, s.stream_url, m.url),"
-		" s.artist, s.title FROM sounds s LEFT JOIN feeds m ON m.id = s.feed_id WHERE s.id = %s",
+		" SELECT %s, %s, id, %s, %s, %s, %s, %s, %s, address, artist, title FROM located_sounds WHERE id = %s",
 		(play, start, bank, event, item, sequence, item_sequence, lender, sound),
 	)
 

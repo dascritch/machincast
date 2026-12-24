@@ -465,6 +465,46 @@ def contains_tables(context: Context, datatable: list[list[str]]) -> None:
 	assert expected_list <= present_tables(context)
 
 
+@then("chaque vue de la base lit ses tables avec les droits de qui l'interroge")
+def views_as_invoker(context: Context) -> None:
+	"""https://github.com/dascritch/machincast/issues/780 : sans security_invoker, elle les lirait avec ceux du
+	propriétaire de la base."""
+	views = context.connection.execute(
+		"SELECT relname, 'security_invoker=true' = ANY(COALESCE(reloptions, '{}')) FROM pg_class"
+		" WHERE relkind = 'v' AND relnamespace = 'public'::regnamespace"
+	).fetchall()
+	assert views != []
+	assert [name for name, as_invoker in views if not as_invoker] == []
+
+
+@then(parsers.parse('chercher « {condition} » dans "{table}" passe par l\'index « {index} »'))
+def search_by_index(context: Context, condition: str, table: str, index: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/780 : la table de test est presque vide, et PostgreSQL la lirait
+	entière ; il s'en abstient ici quand un index convient."""
+	with context.connection.transaction(force_rollback=True):
+		context.connection.execute("SET LOCAL enable_seqscan = off")
+		plan = context.connection.execute(
+			sql.SQL("EXPLAIN SELECT 1 FROM {} WHERE " + condition).format(sql.Identifier(table))
+		).fetchall()
+	text = str(plan)
+	assert (f"using {index} on {table}" in text) or (f"on {index} " in text), text
+
+
+@then(parsers.parse("la vue « {view} » contient :"))
+def view_lines(context: Context, view: str, datatable: list[list[str]]) -> None:
+	"""Les colonnes que nomme la première ligne, en texte, vide pour NULL ; dans n'importe quel ordre."""
+	columns, *expected = datatable
+	context.connection.execute("SET TIME ZONE 'UTC'")
+	selected = sql.SQL(", ").join(
+		sql.SQL("COALESCE({}::text, '')").format(sql.Identifier(column)) for column in columns
+	)
+	lines = context.connection.execute(sql.SQL("SELECT {} FROM {}").format(selected, sql.Identifier(view))).fetchall()
+	wanted = []
+	for line in expected:
+		wanted.append(tuple(REFERENCE.sub(lambda m: str(context.references[m.group(1)]), cell) for cell in line))
+	assert sorted(lines) == sorted(wanted)
+
+
 @then("la base ne contient plus aucune table ni aucun type de MachinCast")
 def more_tables(context: Context) -> None:
 	assert not set(TABLES) & present_tables(context)

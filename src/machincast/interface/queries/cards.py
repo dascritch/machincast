@@ -24,21 +24,22 @@ def exists(connection: Connection, table: str, identifier: int | None, *, not_de
 	return connection.execute(f"SELECT 1 FROM {table} WHERE id = %s{condition}", (identifier,)).fetchone() is not None
 
 
-def sound_of_file(connection: Connection, file: str) -> int | None:
-	"""Le sonore non supprimé de ce fichier ; None s'il n'est pas en base."""
-	line = connection.execute("SELECT id FROM sounds WHERE location = %s AND deleted_at IS NULL", (file,)).fetchone()
-	if line is None:
-		return None
-	return int(str(line[0]))
+def sounds_of_files(connection: Connection, files: list[str]) -> dict[str, int]:
+	"""Le sonore non supprimé de chacun de ces fichiers, sauf ceux qui ne sont pas en base."""
+	lines = connection.execute(
+		"SELECT location, id FROM sounds WHERE location = ANY(%s) AND deleted_at IS NULL", (files,)
+	).fetchall()
+	return {str(file): int(str(sound)) for file, sound in lines}
 
 
-def create_preview_sound(connection: Connection, file: str) -> int:
-	"""Un fichier déposé entre en base à l'état aperçu."""
-	line = connection.execute(
-		"INSERT INTO sounds (type, location, state) VALUES ('file', %s, 'preview') RETURNING id", (file,)
-	).fetchone()
-	assert line is not None
-	return int(str(line[0]))
+def create_preview_sounds(connection: Connection, files: list[str]) -> dict[str, int]:
+	"""Des fichiers déposés entrent en base à l'état aperçu ; leurs sonores."""
+	lines = connection.execute(
+		"INSERT INTO sounds (type, location, state) SELECT 'file', file, 'preview' FROM unnest(%s::text[]) AS file"
+		" RETURNING location, id",
+		(files,),
+	).fetchall()
+	return {str(file): int(str(sound)) for file, sound in lines}
 
 
 def row(connection: Connection, table: str, identifier: int) -> dict[str, object]:

@@ -8,15 +8,10 @@ from machincast.shared.crossfade_peak import ENTRY_RULE_KEY, OUTPUT_RULE_KEY
 
 Connection = psycopg.Connection[TupleRow]
 
-FETCHED_SOUNDS = (
-	"SELECT s.id, s.artist, s.title, s.duration, s.location, COALESCE(s.location, s.stream_url, m.url),"
-	" s.state::text"
-	" FROM sounds s LEFT JOIN feeds m ON m.id = s.feed_id"
-)
+SOUND = "s.id, s.artist, s.title, s.duration, s.location, s.address, s.state::text"
+FETCHED_SOUNDS = f"SELECT {SOUND} FROM located_sounds s"
 PAGE = (
-	"SELECT s.id, s.artist, s.title, s.duration, s.location, COALESCE(s.location, s.stream_url, m.url),"
-	" s.state::text, bs.position"
-	" FROM bank_sounds bs JOIN sounds s ON s.id = bs.sound_id LEFT JOIN feeds m ON m.id = s.feed_id"
+	f"SELECT {SOUND}, bs.position FROM bank_sounds bs JOIN located_sounds s ON s.id = bs.sound_id"
 	" WHERE bs.bank_id = %s AND bs.position > %s ORDER BY bs.position LIMIT %s"
 )
 """Les sonores de la banque qui suivent une position, dans l'ordre de la banque, au plus un nombre : la fiche les lit
@@ -28,20 +23,11 @@ TAIL_STATES = (
 """Les états des sonores de la banque qui ne sont pas encore lus, et leur nombre, pour l'avertissement de la fiche."""
 
 
-def named(connection: Connection) -> list[TupleRow]:
-	"""Les banques en base, non supprimées, par nom : identifiant et nom
-	(https://github.com/dascritch/machincast/issues/530)."""
-	return connection.execute(
-		"SELECT id, internal_name FROM banks WHERE deleted_at IS NULL ORDER BY lower(internal_name), id"
-	).fetchall()
-
-
 def all_directories(connection: Connection) -> list[TupleRow]:
 	"""Chaque répertoire indexé par une banque non supprimée, avec le nom de la banque, par répertoire
 	(https://github.com/dascritch/machincast/issues/533)."""
 	return connection.execute(
-		"SELECT d.directory, b.internal_name FROM bank_directories d JOIN banks b ON b.id = d.bank_id"
-		" WHERE b.deleted_at IS NULL ORDER BY d.directory, lower(b.internal_name)"
+		"SELECT directory, bank FROM indexed_directories ORDER BY directory, lower(bank)"
 	).fetchall()
 
 
@@ -135,30 +121,36 @@ def replace_directories(connection: Connection, bank: int, directories: list[str
 
 def locked_sounds(connection: Connection, bank: int) -> list[int]:
 	"""Les sonores de la banque, dans son ordre, verrouillés pour la réécriture de la liste."""
-	found = []
-	for (sound,) in connection.execute(
+	lines = connection.execute(
 		"SELECT sound_id FROM bank_sounds WHERE bank_id = %s ORDER BY position FOR UPDATE", (bank,)
-	):
-		found.append(int(str(sound)))
-	return found
+	).fetchall()
+	return [int(str(sound)) for (sound,) in lines]
 
 
 def existing_sounds(connection: Connection, sounds: list[int]) -> set[int]:
 	"""Ceux de ces sonores qui sont en base."""
-	existing = set()
-	for (sound,) in connection.execute("SELECT id FROM sounds WHERE id = ANY(%s)", (sounds,)):
-		existing.add(int(str(sound)))
-	return existing
+	lines = connection.execute("SELECT id FROM sounds WHERE id = ANY(%s)", (sounds,)).fetchall()
+	return {int(str(sound)) for (sound,) in lines}
 
 
-def replace_sounds(connection: Connection, bank: int, order: list[int]) -> None:
-	"""La liste de la banque devient celle-ci, numérotée dès 1."""
-	connection.execute("DELETE FROM bank_sounds WHERE bank_id = %s", (bank,))
-	with connection.cursor() as slider:
-		position_list = []
-		for position, sound in enumerate(order, start=1):
-			position_list.append((bank, sound, position))
-		slider.executemany("INSERT INTO bank_sounds (bank_id, sound_id, position) VALUES (%s, %s, %s)", position_list)
+def keep_sounds(connection: Connection, bank: int, sounds: list[int]) -> None:
+	"""La banque ne garde que ces sonores."""
+	connection.execute(
+		"DELETE FROM bank_sounds WHERE bank_id = %s AND NOT sound_id = ANY(%s::bigint[])", (bank, sounds)
+	)
+
+
+def place_sounds(connection: Connection, bank: int, sounds: list[int], after: int) -> None:
+	"""Ces sonores prennent, dans leur ordre, les positions qui suivent celle-ci : ajoutés à la banque s'ils n'y sont pas,
+	déplacés sinon. Un sonore déjà à sa place n'est pas réécrit (https://github.com/dascritch/machincast/issues/780)."""
+	connection.execute(
+		"INSERT INTO bank_sounds AS b (bank_id, sound_id, position)"
+		" SELECT %s, placed.sound, %s + placed.rank"
+		" FROM unnest(%s::bigint[]) WITH ORDINALITY AS placed (sound, rank)"
+		" ON CONFLICT (bank_id, sound_id) DO UPDATE SET position = EXCLUDED.position"
+		" WHERE b.position <> EXCLUDED.position",
+		(bank, after, sounds),
+	)
 
 
 def sounds_by_location(connection: Connection, files: list[str]) -> list[TupleRow]:

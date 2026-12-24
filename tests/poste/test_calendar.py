@@ -726,7 +726,7 @@ def moved_copy(empty_database: Connection, name: str, start: str, end: str, orig
 	"""https://github.com/dascritch/machincast/issues/631"""
 	line = empty_database.execute(
 		"SELECT c.starts_at, c.ends_at, c.recurrence_days::text[], c.public_name = o.public_name,"
-		" c.priority = o.priority FROM events c, events o WHERE c.internal_name = %s AND o.internal_name = %s",
+		" c.priority = o.priority FROM events c CROSS JOIN events o WHERE c.internal_name = %s AND o.internal_name = %s",
 		(name, original),
 	).fetchone()
 	assert line is not None, f"« {name} » absent de la base"

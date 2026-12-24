@@ -49,7 +49,7 @@
 	Leurs boutons ont un rôle Qt, pour qu'Entrée et Échap y répondent.
 - Un dépôt de fichiers depuis le navigateur de fichiers passe par `machincast.interface.drop.FileDrop` : il est toujours accepté comme une **copie**, jamais comme un déplacement, que le navigateur achèverait en supprimant l'original ([#96](https://github.com/dascritch/machincast/issues/96)).
 	Un changement de mode de glisser-déposer d'une liste coupe ses dépôts : rappeler `accept()`.
-	Les fichiers sonores d'un dépôt se trient par `card.sound_files`, et un fichier pas encore en base devient un sonore `preview` par `Card.save_file`, dans la transaction d'« Enregistrer » seulement.
+	Les fichiers sonores d'un dépôt se trient par `card.sound_files`, et un fichier pas encore en base devient un sonore `preview` par `Card.save_files`, dans la transaction d'« Enregistrer » seulement.
 - Une liste à l'ordre réglable (banque séquentielle, séquence) se réordonne par glisser-déposer **et** par des boutons « ↥ Monter » et « ↧ Descendre », pour le clavier.
 	Ces boutons bougent ensemble toutes les lignes choisies, d'un rang, en gardant leur ordre, par `machincast.interface.reorder` ([#527](https://github.com/dascritch/machincast/issues/527)) ; ils sont inactifs quand l'une d'elles est déjà au bord.
 	« Enregistrer » d'une fiche a son texte en gras, même grisé, pour garder sa taille ([#996](https://github.com/dascritch/machincast/issues/996), `Card.plug`) : par sa police, car une feuille de style sur le bouton le redessine sans recalculer sa largeur, et son texte est mangé.
@@ -98,7 +98,7 @@
 	Celle du direct, dans le moniteur de l'antenne ([#531](https://github.com/dascritch/machincast/issues/531)), se dessine à la volée à partir des niveaux que relève la lecture (`LiveWave.add`), sans autre pipeline ; ses colonnes (`LiveWave.columns`) se vérifient sans lire de pixels.
 	Ce qui est calculé (`Plan.areas`, `Timeline.columns`, `Timeline.tooltip_to`) se calcule à part du dessin, pour que les scénarios le vérifient sans lire de pixels.
 - Airplay ([#244](https://github.com/dascritch/machincast/issues/244)) : l'onglet Antenne et l'onglet Airplay lisent l'airplay par `read_airplay`, et en font les cellules par `play_cells` et `play_items` : une colonne ajoutée l'est aux deux, et aux exports (`export_airplay`).
-	L'onglet se relit sur le signal `reread_airplay` de l'onglet Antenne, jamais en boucle ; il s'en déconnecte à sa fermeture.
+	L'onglet se relit sur le signal `reread_airplay` de l'onglet Antenne, seulement s'il est au premier plan, et jamais en boucle ; il s'en déconnecte à sa fermeture.
 	Un export passe par `protection.check_writing`.
 - Tableau des sonores de l'onglet Antenne ([#228](https://github.com/dascritch/machincast/issues/228), [#617](https://github.com/dascritch/machincast/issues/617)) : un seul `sounds_table`, sur `AIRPLAY_COLUMNS`, réunit les sonores à venir et l'airplay ; le rôle `ITEM` de ses cellules et `LOCATION` de sa première colonne font passer double-clic et menu contextuel par les mêmes chemins pour toutes ses lignes (`_open_cell`, `sounds_menu`), et `KIND` dit la sorte de chaque ligne ; les cellules d'un sonore à l'antenne portent leurs couleurs de lecture dans leurs rôles `BackgroundRole` et `ForegroundRole` (`_on_air_colours`, [#793](https://github.com/dascritch/machincast/issues/793)), pas dans un délégué.
 - Un temps restant ou un décompte de l'interface s'écrit dans un cartouche (`machincast.interface.cartouche`, [#793](https://github.com/dascritch/machincast/issues/793)) : sur une frise, `cartouche.paint` ; seul, le widget `Cartouche`.
@@ -190,6 +190,12 @@
 - Une fonction reliée à `rowsInserted` ou `rowsRemoved` qui relit toutes les lignes ne passe pas à chaque ligne d'un retrait en masse (vider la liste, retirer une sélection) : `BankCard._in_bulk` la suspend et l'appelle une fois à la fin.
 	Vider une liste de 30 000 lignes la relançait 30 000 fois, et l'enregistrement d'une banque, qui relit sa fiche, prenait 472 s ([#383](https://github.com/dascritch/machincast/issues/383)).
 	Ne pas bloquer les signaux du modèle pour un retrait ou un vidage : la vue ne saurait plus quelles lignes existent.
+	De même pour `itemSelectionChanged` : chaque ligne choisie qui part change la sélection ; `_in_bulk` la vide donc d'abord.
+	Un `QTreeWidget` se vide par `invisibleRootItem().takeChildren()`, qui prévient la vue une fois, et non par `clear()`, qui retire les lignes une à une.
+	Enregistrer une banque après y avoir désactivé 12 000 sonores d'un coup prenait 34 s ([#780](https://github.com/dascritch/machincast/issues/780)).
+- Un enregistrement qui peut durer ([#780](https://github.com/dascritch/machincast/issues/780)) : une écriture de milliers de lignes se fait par tranches, `for some in self.progress.slices(<traitement>, lignes)`, et la barre de progression de la fiche se montre au-delà d'une seconde ; une étape qui n'a pas de lignes à compter s'annonce par `self.progress.follow(<traitement>)`.
+	Jamais au milieu d'une requête, et jamais par `QApplication.processEvents` sans les exclusions de `progress.DRAWING` : une minuterie ou un message de `Machin_player` lirait la base au milieu de la transaction.
+	`repaint()` ne suffit pas : sous Wayland, il ne se voit qu'au retour à la boucle d'événements.
 - L'icône de l'application ([#111](https://github.com/dascritch/machincast/issues/111)) passe toujours par `machincast.interface.application.identify`, qui retombe sur l'icône de MachinCast pour une image illisible ou introuvable.
 	Une icône changée réécrit les raccourcis déjà installés par `machincast.shortcut.rewrite`, qui n'en crée jamais ; l'image choisie n'est ni copiée ni modifiée.
 	Les tests isolent le menu des applications et le bureau (fixture `sample_shortcuts`).

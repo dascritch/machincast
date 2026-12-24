@@ -9,7 +9,7 @@ from collections.abc import Iterator
 from datetime import timedelta
 
 import pytest
-from PySide6.QtCore import QItemSelectionModel, QPoint, QSize, Qt, QTime
+from PySide6.QtCore import QItemSelection, QItemSelectionModel, QPoint, QSize, Qt, QTime
 from PySide6.QtWidgets import (
 	QAbstractItemView,
 	QCheckBox,
@@ -703,7 +703,7 @@ def large_bank(empty_database: Connection, count: int, name: str) -> None:
 		" SELECT 'file', '/srv/grande/' || n || '.flac', 'active', '3 min' FROM generate_series(1, %s) n"
 		" RETURNING id)"
 		" INSERT INTO bank_sounds (bank_id, sound_id, position)"
-		" SELECT b.id, nouveaux.id, 1000 + nouveaux.id FROM nouveaux, banks b WHERE b.internal_name = %s",
+		" SELECT b.id, nouveaux.id, 1000 + nouveaux.id FROM nouveaux CROSS JOIN banks b WHERE b.internal_name = %s",
 		(count, name),
 	)
 
@@ -736,6 +736,36 @@ def choose_last(interface: Context, count: int) -> None:
 	total = lines.topLevelItemCount()
 	for row in range(total - count, total):
 		lines.topLevelItem(row).setSelected(True)
+
+
+@when(parsers.parse("je choisis d'un coup les {count:d} derniers sonores de la fiche"))
+def choose_last_at_once(interface: Context, count: int) -> None:
+	"""Comme Maj + clic : la sélection change une seule fois (https://github.com/dascritch/machincast/issues/780)."""
+	lines = card(interface).ui.sounds
+	total = lines.topLevelItemCount()
+	first, last = lines.topLevelItem(total - count), lines.topLevelItem(total - 1)
+	lines.selectionModel().select(
+		QItemSelection(lines.indexFromItem(first), lines.indexFromItem(last)),
+		QItemSelectionModel.SelectionFlag.ClearAndSelect | QItemSelectionModel.SelectionFlag.Rows,
+	)
+
+
+@when("je compte les mises à jour des boutons de la fiche")
+def count_refreshes(interface: Context, monkeypatch: pytest.MonkeyPatch) -> None:
+	"""Chaque mise à jour des boutons suit une fois le mode de la banque (BankCard._follow_mode)."""
+	interface.readings = 0
+	original = BankCard._follow_mode
+
+	def counted(self: BankCard, *, sequential: bool) -> None:
+		interface.readings += 1
+		original(self, sequential=sequential)
+
+	monkeypatch.setattr(BankCard, "_follow_mode", counted)
+
+
+@then(parsers.parse("la fiche a mis à jour ses boutons au plus {count:d} fois"))
+def refreshes_at_most(interface: Context, count: int) -> None:
+	assert interface.readings <= count, interface.readings
 
 
 @when("je retire les sonores choisis")

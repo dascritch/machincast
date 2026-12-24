@@ -3,15 +3,18 @@
 import random
 import re
 import uuid
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import datetime
 
 import psycopg
 import pytest
+from psycopg.rows import TupleRow
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
+from machincast.player import queries
 from machincast.player.banks import choose_sound, remaining_list
 from machincast.randomness import create_randomness
 from tests.database_fixtures import sample_database_parameters
@@ -223,7 +226,40 @@ def play_sounds(context: Context, empty_database: Connection, count: str, name: 
 	context.played_list = play(context, empty_database, int(count), name)
 
 
+@when(
+	parsers.parse(
+		"je joue {count:d} sonores de la banque « {name} », en notant les sonores dont les passages sont comptés"
+	),
+	target_fixture="counted_plays",
+)
+def play_noting_counts(
+	context: Context, empty_database: Connection, monkeypatch: pytest.MonkeyPatch, count: int, name: str
+) -> list[list[str]]:
+	"""Les sonores de chaque requête qui compte des passages (https://github.com/dascritch/machincast/issues/780)."""
+	counted: list[list[str]] = []
+	original = queries.play_counts
+
+	def play_counts(connection: Connection, sounds: Collection[int]) -> list[TupleRow]:
+		counted.append([sound_name(empty_database, sound) for sound in sounds])
+		return original(connection, sounds)
+
+	monkeypatch.setattr(queries, "play_counts", play_counts)
+	context.played_list = play(context, empty_database, count, name)
+	return counted
+
+
 # ─── Alors ─────────────────────────────────────────────────
+
+
+@then(parsers.parse("seuls les passages de « {name} » ont été comptés"))
+def only_counted(counted_plays: list[list[str]], name: str) -> None:
+	assert counted_plays != []
+	assert all(sounds == [name] for sounds in counted_plays), counted_plays
+
+
+@then("aucun passage n'a été compté")
+def nothing_counted(counted_plays: list[list[str]]) -> None:
+	assert counted_plays == []
 
 
 @then(parsers.parse("les sonores joués sont {list_}"))

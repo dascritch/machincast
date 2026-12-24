@@ -10,12 +10,11 @@ WITH latest AS (
 	SELECT max(logged_at) AS started_at FROM log WHERE kind = 'start' AND starts_with(message, %s || ' ')
 ),
 directories AS (
-	SELECT r.directory,
-		bool_and((r.scanned_at IS NOT NULL) AND (r.scanned_at >= COALESCE((SELECT started_at FROM latest), '-infinity')))
+	SELECT directory,
+		bool_and((scanned_at IS NOT NULL) AND (scanned_at >= COALESCE((SELECT started_at FROM latest), '-infinity')))
 			AS scanned
-	FROM bank_directories r JOIN banks b ON b.id = r.bank_id
-	WHERE b.deleted_at IS NULL
-	GROUP BY r.directory
+	FROM indexed_directories
+	GROUP BY directory
 )
 SELECT
 	(SELECT started_at FROM latest),

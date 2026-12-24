@@ -40,6 +40,8 @@ pytest_plugins = [
 	"tests.plugin_steps",
 	"tests.week_steps",
 	"tests.wave_tint_steps",
+	"tests.bank_writes_steps",
+	"tests.saving_progress_steps",
 ]
 
 # Les écrans de l'interface s'affichent hors de l'écran du poste : aucune fenêtre ne s'ouvre pendant les tests

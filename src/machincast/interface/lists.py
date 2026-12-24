@@ -47,7 +47,8 @@ from machincast.interface.empty_screen import INVITATIONS, EmptyScreen
 from machincast.interface.intents import ADD, label
 from machincast.interface.next_broadcast import Broadcast, next_broadcasts
 from machincast.interface.queries import lists as queries
-from machincast.interface.queries.lists import SOUND_LOCATION, SOUND_ORDER
+from machincast.interface.queries.folding import folded
+from machincast.interface.queries.lists import SOUND_ORDER
 from machincast.interface.ui.list_view import Ui_List
 from machincast.shared import week
 from machincast.shared.grid import DAY_NAMES, DAYS, ranks
@@ -587,13 +588,12 @@ def view_name(text: str) -> str:
 
 
 def without_accents(text: str) -> str:
-	"""Le texte en minuscules, sans accents ni cédilles : « Été » donne « ete »."""
-	breaks_down = unicodedata.normalize("NFKD", text.casefold())
-	letter_list = []
-	for letter in breaks_down:
-		if not unicodedata.combining(letter):
-			letter_list.append(letter)
-	return "".join(letter_list)
+	"""Le texte en minuscules, sans accents ni cédilles : « Été » donne « ete ». Un texte en ASCII n'en a aucun, et un
+	filtre en parcourt des dizaines de milliers (https://github.com/dascritch/machincast/issues/780)."""
+	lowered = text.casefold()
+	if lowered.isascii():
+		return lowered
+	return "".join(letter for letter in unicodedata.normalize("NFKD", lowered) if not unicodedata.combining(letter))
 
 
 class FilterWithoutAccents(QSortFilterProxyModel):
@@ -609,6 +609,8 @@ class FilterWithoutAccents(QSortFilterProxyModel):
 		self.endFilterChange(QSortFilterProxyModel.Direction.Rows)
 
 	def filterAcceptsRow(self, row: int, parent: QModelIndex | QPersistentModelIndex) -> bool:
+		if self._text == "":
+			return True
 		model = self.sourceModel()
 		for column in range(model.columnCount()):
 			value = model.index(row, column, parent).data()
@@ -623,29 +625,26 @@ def _folding() -> tuple[str, str]:
 	accented, plain = "", ""
 	for code in range(0xC0, 0x250):
 		letter = chr(code)
-		folded = without_accents(letter)
-		if (len(folded) == 1) and (folded.isascii()) and (folded.isalpha()) and (folded != letter):
+		base = without_accents(letter)
+		if (len(base) == 1) and (base.isascii()) and (base.isalpha()) and (base != letter):
 			accented += letter
-			plain += folded
+			plain += base
 	return accented, plain
 
 
 ACCENTED, PLAIN = _folding()
 
 
-def _fold(expression: str) -> str:
-	"""L'expression SQL en minuscules, sans accents latins : à comparer à un texte passé par without_accents."""
-	return f"lower(translate({expression}, %s, %s))"
-
-
 DURATION_SECONDS = "floor(extract(epoch FROM s.duration))::bigint"
 DURATION_TEXT = (
-	"CASE WHEN s.type = 'stream' THEN %s WHEN s.duration IS NULL THEN ''"
+	"CASE WHEN s.duration IS NULL THEN ''"
 	f" WHEN {DURATION_SECONDS} >= 3600 THEN ({DURATION_SECONDS} / 3600)::text || ':'"
 	f" || lpad((mod({DURATION_SECONDS}, 3600) / 60)::text, 2, '0') || ':' || lpad(mod({DURATION_SECONDS}, 60)::text, 2, '0')"
 	f" ELSE ({DURATION_SECONDS} / 60)::text || ':' || lpad(mod({DURATION_SECONDS}, 60)::text, 2, '0') END"
 )
-"""La durée comme display.duration : « 3:34 », « 1:02:05 », « inconnue » pour un stream, rien sans durée mesurée."""
+"""La durée comme display.duration : « 3:34 », « 1:02:05 », rien sans durée mesurée ; un stream n'en a pas."""
+DURATION_CHARACTERS = frozenset("0123456789:")
+"""Ce dont est faite une durée : un filtre qui a un autre caractère n'en trouve aucune."""
 
 
 def _state_expression() -> tuple[str, list[object]]:
@@ -826,12 +825,16 @@ class PagedSounds(QAbstractTableModel):
 		pattern = f"%{escaped}%"
 		parts: list[str] = []
 		values: list[object] = []
-		for expression in ("COALESCE(s.artist, '')", "COALESCE(s.title, '')", f"COALESCE({SOUND_LOCATION}, '')"):
-			parts.append(f"{_fold(expression)} LIKE %s ESCAPE '\\'")
-			values += [ACCENTED, PLAIN, pattern]
-		parts.append(f"{_fold(DURATION_TEXT)} LIKE %s ESCAPE '\\'")
-		values += [display.duration(None), ACCENTED, PLAIN, pattern]
+		for expression in ("COALESCE(s.artist, '')", "COALESCE(s.title, '')", "COALESCE(s.address, '')"):
+			parts.append(f"{folded(expression, ACCENTED, PLAIN)} LIKE %s ESCAPE '\\'")
+			values.append(pattern)
+		if DURATION_CHARACTERS.issuperset(text):
+			parts.append(f"{DURATION_TEXT} LIKE %s")
+			values.append(pattern)
 		types = []
+		if text in without_accents(display.duration(None)):
+			# La durée montrée d'un stream.
+			types.append("stream")
 		for sound_type, label_ in TYPES.items():
 			if text in without_accents(label_):
 				types.append(sound_type)
@@ -871,7 +874,7 @@ class PagedSounds(QAbstractTableModel):
 				keys = [f"(s.state::text = ANY(%s)) {direction}"]
 				values = [list(SOUND_IN_ANOMALY)]
 			case _ if column in (1, 2, len(self.titles) - 1):
-				expression = {1: "s.artist", 2: "s.title"}.get(column, SOUND_LOCATION)
+				expression = {1: "s.artist", 2: "s.title"}.get(column, "s.address")
 				keys = [f"lower(COALESCE({expression}, '')) COLLATE \"C\" {direction}"]
 			case 3:
 				expression, values = _type_expression()
