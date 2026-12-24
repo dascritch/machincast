@@ -7489,6 +7489,10 @@ msgid "Waveform unavailable:"
 msgstr "Forme d'onde indisponible :"
 
 #: machincast/interface/timeline.py
+msgid "Waveform being computed"
+msgstr "Forme d'onde en cours de calcul"
+
+#: machincast/interface/timeline.py
 msgid "played on air"
 msgstr "joué à l'antenne"
 
