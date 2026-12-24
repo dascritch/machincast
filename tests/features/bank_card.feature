@@ -1202,6 +1202,15 @@ Fonctionnalité: Fiche d'une banque
 		Alors le choix des sonores est validé
 		Et le choix des sonores donne « Spot »
 
+	Scénario: Le choix des sonores abandonné arrête la lecture de sa liste
+		https://github.com/dascritch/machincast/issues/1005 : la liste se lit hors du fil de l'interface.
+
+		Quand la base fait attendre les recherches
+		Et j'ouvre le choix des sonores, sans attendre sa liste
+		Alors la base a 1 recherche en cours
+		Quand j'abandonne le choix des sonores
+		Alors la base a 0 recherche en cours
+
 	# ─── Filtre et tri des sonores (https://github.com/dascritch/machincast/issues/393) ───
 
 	Scénario: Le filtre ne montre que les sonores dont une colonne contient le texte, sans majuscules ni accents

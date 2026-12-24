@@ -302,6 +302,7 @@ class Tour:
 			self.found.append(f"{screen}, police × {self.scale:.2f} : {line}")
 
 	def look_in_each_size(self, screen: str) -> None:
+		screenshots.searched()
 		for width, height in SIZES:
 			self.window.resize(width, height)
 			screenshots.pause(0.1)
@@ -313,6 +314,7 @@ class Tour:
 	def look_at_window(self, screen: str, window: QWidget) -> None:
 		"""La fenêtre à son ouverture, chacun de ses onglets."""
 		window.show()
+		screenshots.searched()
 		screenshots.pause(0.1)
 		if not window.screen().availableGeometry().contains(window.rect()):
 			self.found.append(f"{screen}, police × {self.scale:.2f} : sort de l'écran, {window.size().toTuple()}")

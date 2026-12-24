@@ -4977,6 +4977,20 @@ msgstr "Valeurs auto"
 msgid "Default values"
 msgstr "Valeurs défaut"
 
+#: machincast/interface/found_table.py
+msgid "Search in progress…"
+msgstr "Recherche en cours…"
+
+#: machincast/interface/found_table.py
+#, python-brace-format
+msgid "Search impossible: {error}"
+msgstr "Recherche impossible : {error}"
+
+#: machincast/interface/found_table.py
+#, python-brace-format
+msgid "search impossible: {error}"
+msgstr "recherche impossible : {error}"
+
 #: machincast/interface/grid_check.py
 msgid "Check the grid"
 msgstr "Vérifier la grille"
@@ -6736,17 +6750,24 @@ msgid "Search: {text}"
 msgstr "Recherche : {text}"
 
 #: machincast/interface/search.py
+#, python-brace-format
+msgid "Type at least {minimum} characters."
+msgstr "Tapez au moins {minimum} caractères."
+
+#: machincast/interface/search.py
+#, python-brace-format
+msgid "{count} result"
+msgid_plural "{count} results"
+msgstr[0] "{count} résultat"
+msgstr[1] "{count} résultats"
+
+#: machincast/interface/search.py
 msgid "Internal name"
 msgstr "Nom interne"
 
 #: machincast/interface/search.py
 msgid "Status"
 msgstr "Statut"
-
-#: machincast/interface/search.py
-#, python-brace-format
-msgid "Type at least {minimum} characters."
-msgstr "Tapez au moins {minimum} caractères."
 
 #: machincast/interface/search.py
 msgid "Search an event, a sequence, a bank or a sound…"
@@ -6763,23 +6784,6 @@ msgstr ""
 #: machincast/interface/search.py
 msgid "no result"
 msgstr "aucun résultat"
-
-#: machincast/interface/search.py
-#, python-brace-format
-msgid "search impossible: {error}"
-msgstr "recherche impossible : {error}"
-
-#: machincast/interface/search.py
-#, python-brace-format
-msgid "Search impossible: {error}"
-msgstr "Recherche impossible : {error}"
-
-#: machincast/interface/search.py
-#, python-brace-format
-msgid "{count} result"
-msgid_plural "{count} results"
-msgstr[0] "{count} résultat"
-msgstr[1] "{count} résultats"
 
 #: machincast/interface/search.py
 #, python-brace-format

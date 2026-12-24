@@ -436,6 +436,87 @@ Fonctionnalité: Listes filtrables des sonores, des banques, des séquences et d
 		Alors la liste montre les titres « Avril »
 		Et le compte de la liste est « 1 sonore sur 251, dont 1 en anomalie »
 
+	# ─── La liste des sonores est une recherche (https://github.com/dascritch/machincast/issues/1005) ───
+
+	Scénario: La liste des sonores se lit hors du fil de l'interface, et se dit en cours quand elle dure
+		Étant donné les sonores :
+			| artist      | title         | type | state  | duration | location                 |
+			| Les Gaufres | Café à minuit | file | active | 214      | /srv/musique/minuit.flac |
+			| Aube        | Matin clair   | file | active | 200      | /srv/musique/matin.flac  |
+		Quand la fenêtre de l'interface s'ouvre
+		Et la base fait attendre les recherches
+		Et j'ouvre l'onglet « Sonores »
+		Alors le compte de la liste est « — »
+		Et le compte de la liste devient « Recherche en cours… »
+		Et la base a 1 recherche en cours
+		Quand la base répond de nouveau
+		Alors la liste montre les titres « Matin clair », « Café à minuit »
+		Et le compte de la liste est « 2 sonores »
+
+	Plan du scénario: Filtrer ou trier la liste des sonores arrête dans la base la lecture en cours, et n'en lance qu'une autre
+		Étant donné les sonores :
+			| artist      | title         | type | state  | duration | location                 |
+			| Les Gaufres | Café à minuit | file | active | 214      | /srv/musique/minuit.flac |
+			| Aube        | Matin clair   | file | active | 200      | /srv/musique/matin.flac  |
+			| Zébulon     | Avril         | file | active | 100      | /srv/musique/avril.flac  |
+		Quand la fenêtre de l'interface s'ouvre
+		Et la base fait attendre les recherches
+		Et j'ouvre l'onglet « Sonores »
+		Alors la base a 1 recherche en cours
+		Quand <changement>
+		Alors la base a 1 recherche en cours, une autre que la précédente
+		Quand la base répond de nouveau
+		Alors la liste montre les titres <titres>
+
+		Exemples:
+			| changement                                       | titres                                    |
+			| je tape « m » dans le filtre de la liste         | « Matin clair », « Café à minuit », « Avril » |
+			| je clique sur le titre de la colonne « Titre »   | « Avril », « Café à minuit », « Matin clair » |
+
+	Plan du scénario: Filtrer ou trier ramène au début de la liste des sonores
+		Étant donné 250 sonores sans artiste ni titre, de /srv/grande/1.flac à /srv/grande/250.flac
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je descends au bas de la table de la liste
+		Et <changement>
+		Alors la table de la liste montre sa première ligne
+
+		Exemples:
+			| changement                                        |
+			| je tape « grande » dans le filtre de la liste     |
+			| je clique sur le titre de la colonne « Durée »    |
+
+	Scénario: La liste des sonores fermée arrête sa lecture dans la base
+		Quand la fenêtre de l'interface s'ouvre
+		Et la base fait attendre les recherches
+		Et j'ouvre l'onglet « Sonores »
+		Alors la base a 1 recherche en cours
+		Quand je ferme l'onglet « Sonores »
+		Alors la base a 0 recherche en cours
+
+	Scénario: Une base qui ne répond pas laisse la liste des sonores telle qu'elle était, et le dit
+		Étant donné les sonores :
+			| artist | title  | type | state  | duration | location         |
+			|        | Jingle | file | active | 8        | /srv/jingle.flac |
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Alors la liste montre les titres « Jingle »
+		Quand la base refuse les recherches
+		Et je tape « abc » dans le filtre de la liste
+		Alors le compte de la liste commence par « Recherche impossible : »
+		Et la liste montre les titres « Jingle »
+
+	Scénario: Relue sans changement, la liste des sonores garde les lignes sélectionnées
+		Étant donné les sonores :
+			| artist | title | type | state  | duration | location     |
+			| A      | j1    | file | active | 8        | /srv/j1.flac |
+			| B      | j2    | file | active | 8        | /srv/j2.flac |
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je sélectionne toutes les lignes de la liste
+		Et j'appuie sur « F5 »
+		Alors 2 lignes de la liste sont sélectionnées
+
 	Scénario: Un clic sur le titre « Priorité » classe les événements par importance, pas par ordre alphabétique
 		https://github.com/dascritch/machincast/issues/272 : imprévu (https://github.com/dascritch/machincast/issues/402),
 		spécial, émission, fil musical, secours ; un second clic inverse l'ordre.

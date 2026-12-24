@@ -16,6 +16,10 @@ Fonctionnalité: Recherche globale
 	texte, « Recherche : jingle ». Une recherche fermée se rouvre avec son texte et ses résultats, par Ctrl+Maj+T ou le
 	menu des onglets fermés, comme les recherches ouvertes au lancement suivant.
 
+	https://github.com/dascritch/machincast/issues/1005. La base cherche hors du fil de l'interface, qui ne gèle plus :
+	chaque onglet a au plus une recherche en cours, et changer son texte ou son tri l'arrête dans la base avant d'en
+	lancer une autre.
+
 	Contexte:
 		Étant donné le poste à l'heure de Paris
 		Et l'horloge de l'interface au « 2026-10-21 09:00:00 »
@@ -187,6 +191,152 @@ Fonctionnalité: Recherche globale
 		Alors la table des résultats a 500 lignes
 		Et le compte des résultats est « 500 premiers résultats sur 1250 »
 
+	Plan du scénario: Une nouvelle frappe ou un tri ramène au début des résultats
+		Étant donné 1250 sonores titrés « Spot 01 » à « Spot 1250 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'appuie sur « Ctrl+F »
+		Et je tape « spot » dans le champ de recherche
+		Et je descends au bas de la table des résultats
+		Et <changement>
+		Alors la table des résultats montre sa première ligne
+
+		Exemples:
+			| changement                                       |
+			| je tape « spot 1 » dans le champ de recherche    |
+			| je clique sur le titre « Statut » des résultats  |
+
+	# ─── Tri (https://github.com/dascritch/machincast/issues/1005) ───
+
+	Plan du scénario: Un clic sur le titre d'une colonne trie les résultats, un second clic inverse le tri
+		Les éléments sans nom public, ou sans statut, restent à la fin.
+
+		Étant donné les sonores :
+			| artist | title       | type | state    | duration | location            |
+			| Cora   | Jazz d'été  | file | active   | 214      | /srv/jazz/cora.flac |
+			| Archie | Jazz nu     | file | disabled | 180      | /srv/jazz/nu.flac   |
+			|        | Essai jazz  | file | preview  | 60       | /srv/jazz/e.flac    |
+		Et la banque « Dixie jazz », aléatoire, sans nom public, avec « Jazz nu »
+		Et la séquence « Nuit jazz », de nom public « Au bar », avec le sonore « Jazz nu »
+		Et les événements :
+			| name     | public_name | priority | starts_at           | ends_at             | days |
+			| Bal jazz | Le club     | show     | 2026-10-21 20:00:00 | 2026-10-21 21:00:00 |      |
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'appuie sur « Ctrl+F »
+		Et je tape « jazz » dans le champ de recherche
+		Alors les résultats nommés sont « Bal jazz », « Nuit jazz », « Dixie jazz », « Archie – Jazz nu », « Cora – Jazz d'été », « Essai jazz »
+		Quand je clique sur le titre « <colonne> » des résultats
+		Alors les résultats nommés sont <croissant>
+		Quand je clique sur le titre « <colonne> » des résultats
+		Alors les résultats nommés sont <décroissant>
+
+		Exemples:
+			| colonne     | croissant                                                                                                     | décroissant                                                                                                   |
+			| Type        | « Bal jazz », « Nuit jazz », « Dixie jazz », « Archie – Jazz nu », « Cora – Jazz d'été », « Essai jazz »      | « Archie – Jazz nu », « Cora – Jazz d'été », « Essai jazz », « Dixie jazz », « Nuit jazz », « Bal jazz »      |
+			| Nom interne | « Archie – Jazz nu », « Bal jazz », « Cora – Jazz d'été », « Dixie jazz », « Essai jazz », « Nuit jazz »      | « Nuit jazz », « Essai jazz », « Dixie jazz », « Cora – Jazz d'été », « Bal jazz », « Archie – Jazz nu »      |
+			| Nom public  | « Nuit jazz », « Bal jazz », « Dixie jazz », « Archie – Jazz nu », « Cora – Jazz d'été », « Essai jazz »      | « Bal jazz », « Nuit jazz », « Dixie jazz », « Archie – Jazz nu », « Cora – Jazz d'été », « Essai jazz »      |
+			| Statut      | « Cora – Jazz d'été », « Essai jazz », « Archie – Jazz nu », « Bal jazz », « Nuit jazz », « Dixie jazz »      | « Archie – Jazz nu », « Essai jazz », « Cora – Jazz d'été », « Bal jazz », « Nuit jazz », « Dixie jazz »      |
+
+	Scénario: Le tri porte sur tous les résultats, pas seulement sur ceux déjà lus, et vaut pour les recherches suivantes
+		Étant donné 1250 sonores titrés « Spot 01 » à « Spot 1250 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'appuie sur « Ctrl+F »
+		Et je tape « spot » dans le champ de recherche
+		Et je clique sur le titre « Nom interne » des résultats
+		Et je clique sur le titre « Nom interne » des résultats
+		Alors le premier résultat est « Spot 999 »
+		Et la table des résultats a 500 lignes
+		Quand je descends au bas de la table des résultats
+		Alors la table des résultats a 1000 lignes, sans doublon
+		Quand je tape « spot 12 » dans le champ de recherche
+		Alors le premier résultat est « Spot 129 »
+
+	# ─── Hors du fil de l'interface (https://github.com/dascritch/machincast/issues/1005) ───
+
+	Scénario: Une recherche qui dure laisse l'interface répondre, garde les résultats d'avant, et se dit en cours
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'appuie sur « Ctrl+F »
+		Et je tape « croissant » dans le champ de recherche
+		Alors les résultats nommés sont « Café-croissant »
+		Quand la base fait attendre les recherches
+		Et je tape « jingle » dans le champ de recherche
+		Alors le compte des résultats devient « Recherche en cours… »
+		Et les résultats nommés sont « Café-croissant »
+		Et la base a 1 recherche en cours
+		Quand la base répond de nouveau
+		Alors les résultats nommés sont « Jingle »
+		Et le compte des résultats est « 1 résultat »
+
+	Plan du scénario: Changer la recherche arrête dans la base celle en cours, et n'en lance qu'une autre
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'appuie sur « Ctrl+F »
+		Et la base fait attendre les recherches
+		Et je tape « caf » dans le champ de recherche
+		Alors la base a 1 recherche en cours
+		Quand <changement>
+		Alors la base a 1 recherche en cours, une autre que la précédente
+		Quand la base répond de nouveau
+		Alors les résultats nommés sont <noms>
+
+		Exemples:
+			| changement                                          | noms                                                                                                                                                           |
+			| je tape « café n » dans le champ de recherche       | « Café Noir – Nuit blanche »                                                                                                                                   |
+			| je tape « ca » dans le champ de recherche           | « Café du matin », « Matinale », « Café-croissant », « Cafés chantants », « Habillage », « Café Noir – Nuit blanche », « Les Gaufres – Café à minuit »         |
+			| je tape « gau » dans le champ de recherche          | « Les Gaufres – Café à minuit »                                                                                                                                |
+			| je clique sur le titre « Type » des résultats       | « Café du matin », « Matinale », « Café-croissant », « Cafés chantants », « Habillage », « Café Noir – Nuit blanche », « Les Gaufres – Café à minuit »         |
+
+	Scénario: Deux onglets cherchent en même temps, chacun sa recherche
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'appuie sur « Ctrl+F »
+		Et la base fait attendre les recherches
+		Et je tape « jingle » dans le champ de recherche
+		Et j'appuie sur « Ctrl+F »
+		Et je tape « croissant » dans le champ de recherche
+		Alors la base a 2 recherches en cours
+		Quand la base répond de nouveau
+		Alors les résultats nommés sont « Café-croissant »
+		Quand j'ouvre l'onglet « Recherche : jingle »
+		Alors les résultats nommés sont « Jingle »
+
+	Plan du scénario: Une recherche que personne n'attend plus s'arrête dans la base
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'appuie sur « Ctrl+F »
+		Et la base fait attendre les recherches
+		Et je tape « jingle » dans le champ de recherche
+		Alors la base a 1 recherche en cours
+		Quand <fin>
+		Alors la base a 0 recherche en cours
+
+		Exemples:
+			| fin                                         |
+			| je tape « j » dans le champ de recherche    |
+			| je ferme l'onglet « Recherche : jingle »    |
+			| je ferme la fenêtre de l'interface          |
+
+	Scénario: Un texte devenu trop court vide la table sans attendre la base
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'appuie sur « Ctrl+F »
+		Et je tape « croissant » dans le champ de recherche
+		Alors les résultats nommés sont « Café-croissant »
+		Quand la base fait attendre les recherches
+		Et je tape « jingle » dans le champ de recherche
+		Et je tape « j » dans le champ de recherche
+		Alors les résultats nommés sont aucun
+		Et le compte des résultats est « Tapez au moins 2 caractères. »
+
+	Scénario: Une base qui ne répond pas se dit à la place du compte, et la recherche reprend avec elle
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'appuie sur « Ctrl+F »
+		Et je tape « croissant » dans le champ de recherche
+		Alors les résultats nommés sont « Café-croissant »
+		Quand la base refuse les recherches
+		Et je tape « jingle » dans le champ de recherche
+		Alors le compte des résultats commence par « Recherche impossible : »
+		Et les résultats nommés sont « Café-croissant »
+		Quand la base accepte de nouveau les recherches
+		Et j'appuie sur « F5 »
+		Alors les résultats nommés sont « Jingle »
+		Et le compte des résultats est « 1 résultat »
+
 	# ─── Fiches ────────────────────────────────────────────────
 
 	Plan du scénario: Ouvrir une ligne de la table ouvre la fiche de l'élément, et garde le texte cherché
@@ -216,3 +366,19 @@ Fonctionnalité: Recherche globale
 		Alors le compte des résultats est « 7 résultats »
 		Quand j'appuie sur « F5 »
 		Alors le compte des résultats est « 8 résultats »
+
+	Scénario: Relue sans changement, la recherche garde les lignes choisies
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'appuie sur « Ctrl+F »
+		Et je tape « cafe » dans le champ de recherche
+		Et je choisis le résultat « Matinale »
+		Et j'appuie sur « F5 »
+		Alors le résultat choisi est « Matinale »
+
+	Scénario: « Exporter ce tableau… » écrit tous les résultats, dans l'ordre du tri, pas seulement ceux déjà lus
+		Étant donné 1250 sonores titrés « Spot 01 » à « Spot 1250 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'appuie sur « Ctrl+F »
+		Et je tape « spot » dans le champ de recherche
+		Et je clique sur le titre « Nom interne » des résultats
+		Alors les résultats exportés sont 1250, de « Spot 01 » à « Spot 999 »

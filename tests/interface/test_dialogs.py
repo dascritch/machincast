@@ -35,6 +35,7 @@ from machincast.interface.choice import Choice
 from tests.database_fixtures import sample_database_parameters
 from tests.interface_steps import NAME, Connection, identifier
 from tests.modals import when_modal
+from tests.waiting import searched
 
 scenarios("dialogs.feature")
 
@@ -368,6 +369,7 @@ def choice(dialog: Dialog, empty_database: Connection, category: str, remark: st
 				button_list.append(shown.text())
 		dialog.actions = button_list
 		dialog.actions += ["dépôt"] * modal.list_.table.acceptDrops()
+		searched(modal)
 		dialog.menus = [modal.list_.line_menu(modal.list_.proxy.index(0, 0))]
 		dialog.text = modal.ui.explanation.text()
 		modal.list_.table.selectAll()
