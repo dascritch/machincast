@@ -336,25 +336,6 @@ Fonctionnalité: Listes filtrables des sonores, des banques, des séquences et d
 			| inconnue | « Direct studio »                         | 1 sonore sur 3  |
 			| xyz     | aucun                                      | 0 sonore sur 3  |
 
-	Plan du scénario: Le filtre trouve un sonore par son état, un audit demandé, et le signe d'une anomalie
-		Étant donné les sonores :
-			| artist | title | type | state   | duration | location            |
-			|        | Abîmé | file | corrupt | 214      | /srv/musique/1.flac |
-			|        | Essai | file | preview | 214      | /srv/musique/2.flac |
-			|        | Revue | file | active  | 214      | /srv/musique/3.flac |
-		Et l'audit du sonore « Revue » est demandé
-		Quand la fenêtre de l'interface s'ouvre
-		Et j'ouvre l'onglet « Sonores »
-		Et je tape « <filtre> » dans le filtre de la liste
-		Alors la liste montre les titres <titres>
-
-		Exemples:
-			| filtre       | titres    |
-			| ERRONE       | « Abîmé » |
-			| ⚠️           | « Abîmé » |
-			| aperçu       | « Essai » |
-			| actif, audit | « Revue » |
-
 	Scénario: Un clic sur le titre d'une colonne trie la liste
 		Étant donné les sonores :
 			| artist      | title         | type | state  | duration | location                 |

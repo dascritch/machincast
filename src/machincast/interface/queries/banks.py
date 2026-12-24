@@ -127,14 +127,10 @@ def locked_sounds(connection: Connection, bank: int) -> list[int]:
 	return [int(str(sound)) for (sound,) in lines]
 
 
-def existing_sounds(connection: Connection, sounds: list[int]) -> list[int]:
-	"""Ceux de ces sonores qui sont en base, dans le même ordre."""
-	lines = connection.execute(
-		"SELECT s.id FROM unnest(%s::bigint[]) WITH ORDINALITY AS wanted (id, position)"
-		" JOIN sounds s ON s.id = wanted.id ORDER BY wanted.position",
-		(sounds,),
-	).fetchall()
-	return [int(str(sound)) for (sound,) in lines]
+def existing_sounds(connection: Connection, sounds: list[int]) -> set[int]:
+	"""Ceux de ces sonores qui sont en base."""
+	lines = connection.execute("SELECT id FROM sounds WHERE id = ANY(%s)", (sounds,)).fetchall()
+	return {int(str(sound)) for (sound,) in lines}
 
 
 def keep_sounds(connection: Connection, bank: int, sounds: list[int]) -> None:

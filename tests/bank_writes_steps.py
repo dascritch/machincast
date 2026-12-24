@@ -29,7 +29,7 @@ class BankWrites:
 	def note(self, query: object, times: int) -> None:
 		if WRITES.match(str(query)):
 			self.count += times
-		if BY_FILE.search(str(query)):
+		if BY_FILE.match(str(query)):
 			self.by_file += times
 
 
@@ -73,9 +73,9 @@ def written_in(bank_writes: BankWrites, count: int) -> None:
 	assert bank_writes.count == count
 
 
-@then("une seule requête a cherché et créé les sonores par leur fichier")
-def queried_by_file(bank_writes: BankWrites) -> None:
-	assert bank_writes.by_file == 1
+@then(parsers.parse("{count:d} requêtes ont cherché ou créé des sonores par leur fichier"))
+def queried_by_file(bank_writes: BankWrites, count: int) -> None:
+	assert bank_writes.by_file == count
 
 
 @when(parsers.parse("je note les lignes des sonores de la banque « {name} » en base"))

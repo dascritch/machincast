@@ -29,11 +29,6 @@ def many_sounds(empty_database: Connection, count: int, last: int) -> None:
 	)
 
 
-@given(parsers.parse("l'audit du sonore « {title} » est demandé"))
-def requested_audit(empty_database: Connection, title: str) -> None:
-	empty_database.execute("UPDATE sounds SET audit_requested = true WHERE title = %s", (title,))
-
-
 @then(parsers.parse("la table de la liste a {count:d} lignes"))
 def table_lines(interface: Context, count: int) -> None:
 	assert list_(interface).table.model().rowCount() == count

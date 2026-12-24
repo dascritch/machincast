@@ -9,43 +9,31 @@ chaque comparaison. Ils suivent FilterWithoutAccents : sans tenir compte des maj
 """
 
 from collections.abc import Callable
-from dataclasses import dataclass
 from functools import cached_property
-from typing import Any
 
-from PySide6.QtCore import QObject, Qt
+from PySide6.QtCore import QAbstractTableModel, QModelIndex, QObject, QPersistentModelIndex, Qt
 
 from machincast.interface.airplay import DisplayedPlay
 from machincast.interface.default_screen import ITEM, LOCATION, play_cells, play_items, play_location
-from machincast.interface.lists import LinesTable, Roles, without_accents
+from machincast.interface.lists import without_accents
 
 
-@dataclass(eq=False)
 class PlayLine:
-	"""Un passage, et ce que la table en montre, écrit à sa première lecture."""
+	"""Un passage, et ses cellules, écrites à leur première lecture."""
 
-	play: DisplayedPlay
-	dated: bool
-	"""Le début et la fin avec leur date, pour les archives."""
+	def __init__(self, play: DisplayedPlay, *, dated: bool) -> None:
+		"""dated : le début et la fin avec leur date, pour les archives."""
+		self.play = play
+		self.dated = dated
 
 	@cached_property
 	def cells(self) -> list[str]:
 		return play_cells(self.play, dated=self.dated)
 
 	@cached_property
-	def folded(self) -> str:
-		"""Les cellules sans majuscules ni accents, pour le filtre, relu à chaque lettre tapée ; entre elles, un
-		caractère qui ne se tape pas."""
-		return without_accents("\0".join(self.cells))
-
-	@cached_property
-	def roles(self) -> Roles:
-		"""Le texte de chaque cellule, l'élément qu'elle désigne (ITEM), et l'emplacement du sonore (LOCATION)."""
-		return {
-			Qt.ItemDataRole.DisplayRole: dict(enumerate(self.cells)),
-			ITEM: dict(play_items(self.play)),
-			LOCATION: {0: play_location(self.play)},
-		}
+	def folded(self) -> list[str]:
+		"""Les cellules sans majuscules ni accents, pour le filtre, relu à chaque lettre tapée."""
+		return [without_accents(cell) for cell in self.cells]
 
 
 def _start(line: PlayLine) -> float:
@@ -59,32 +47,37 @@ def _end(line: PlayLine) -> float:
 	return line.play.end.timestamp()
 
 
-def _duration(line: PlayLine) -> tuple[object, ...]:
+def _duration(line: PlayLine) -> float:
 	"""Le passage en cours, sans durée, avant les autres."""
-	return line.play.duration is not None, line.play.duration
+	if line.play.duration is None:
+		return -1.0
+	return line.play.duration.total_seconds()
 
 
-MEASURED: dict[int, Callable[[PlayLine], Any]] = {0: _start, 1: _end, 2: _duration}
+MEASURED: dict[int, Callable[[PlayLine], float | str]] = {0: _start, 1: _end, 2: _duration}
 """Les colonnes qui se trient par leur valeur ; les autres, par leur texte."""
 
 
-class PlaysTable(LinesTable):
+class PlaysTable(QAbstractTableModel):
 	def __init__(self, titles: list[str], parent: QObject | None = None) -> None:
-		super().__init__(titles, parent)
+		super().__init__(parent)
+		self.titles = titles
 		self._lines: list[PlayLine] = []
-		"""Les passages que garde le filtre."""
-		self._all: list[PlayLine] = []
 		"""Tous les passages lus, dans l'ordre de la base, puis dans celui des colonnes triées."""
-		self.overall = 0
-		"""Leur nombre."""
+		self._shown: list[PlayLine] = []
+		"""Ceux que garde le filtre."""
 		self._text = ""
 		self._column = -1
 		self._order = Qt.SortOrder.AscendingOrder
 
+	@property
+	def overall(self) -> int:
+		"""Le nombre de passages lus, filtre compris."""
+		return len(self._lines)
+
 	def show(self, plays: list[DisplayedPlay], *, dated: bool) -> None:
 		"""Montre ces passages, à la place des précédents, sous le filtre et dans l'ordre en cours."""
-		self._all = [PlayLine(play, dated) for play in plays]
-		self.overall = len(plays)
+		self._lines = [PlayLine(play, dated=dated) for play in plays]
 		self.sort(self._column, self._order)
 
 	def sort(self, column: int, order: Qt.SortOrder = Qt.SortOrder.AscendingOrder) -> None:
@@ -94,17 +87,46 @@ class PlaysTable(LinesTable):
 		self._order = order
 		if column >= 0:
 			key = MEASURED.get(column, lambda line: without_accents(line.cells[column]))
-			self._all.sort(key=key, reverse=order == Qt.SortOrder.DescendingOrder)
+			self._lines.sort(key=key, reverse=order == Qt.SortOrder.DescendingOrder)
 		self._filter()
 
 	def apply_filter(self, text: str) -> None:
 		self._text = without_accents(text)
 		self._filter()
 
+	def _keeps(self, line: PlayLine) -> bool:
+		return (self._text == "") or (any(self._text in cell for cell in line.folded))
+
 	def _filter(self) -> None:
-		"""Sans filtre, aucune cellule n'est lue."""
 		self.beginResetModel()
-		self._lines = self._all
-		if self._text != "":
-			self._lines = [line for line in self._all if self._text in line.folded]
+		self._shown = [line for line in self._lines if self._keeps(line)]
 		self.endResetModel()
+
+	def rowCount(self, parent: QModelIndex | QPersistentModelIndex = QModelIndex()) -> int:  # noqa: B008
+		if parent.isValid():
+			return 0
+		return len(self._shown)
+
+	def columnCount(self, parent: QModelIndex | QPersistentModelIndex = QModelIndex()) -> int:  # noqa: B008
+		if parent.isValid():
+			return 0
+		return len(self.titles)
+
+	def headerData(self, section: int, orientation: Qt.Orientation, role: int = Qt.ItemDataRole.DisplayRole) -> object:
+		if (orientation == Qt.Orientation.Horizontal) and (role == Qt.ItemDataRole.DisplayRole):
+			return self.titles[section]
+		return None
+
+	def data(self, index: QModelIndex | QPersistentModelIndex, role: int = Qt.ItemDataRole.DisplayRole) -> object:
+		"""Le texte de la cellule, l'élément qu'elle désigne (ITEM), et, pour la première, l'emplacement du sonore
+		(LOCATION)."""
+		if (not index.isValid()) or (index.row() >= len(self._shown)):
+			return None
+		line = self._shown[index.row()]
+		if role == Qt.ItemDataRole.DisplayRole:
+			return line.cells[index.column()]
+		if role == ITEM:
+			return play_items(line.play).get(index.column())
+		if (role == LOCATION) and (index.column() == 0):
+			return play_location(line.play)
+		return None

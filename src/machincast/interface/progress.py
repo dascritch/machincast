@@ -69,27 +69,37 @@ class SavingProgress:
 	def __init__(self, card: QWidget, clock: Clock) -> None:
 		self.card = card
 		self.clock = clock
-		self._since: datetime
-		self._frame: ProgressFrame
+		self._since: datetime | None = None
+		self._frame: ProgressFrame | None = None
+
+	@property
+	def ongoing(self) -> bool:
+		"""Un enregistrement est en cours."""
+		return self._since is not None
 
 	@contextmanager
 	def saving(self) -> Iterator[None]:
 		"""Le temps d'un enregistrement, réussi ou refusé."""
 		self._since = self.clock.now()
-		# Sur la fenêtre, et non dans la fiche, qui le griserait avec elle ; caché d'ici PATIENCE.
-		self._frame = ProgressFrame("", self.card.window())
 		try:
 			yield
 		finally:
-			self._frame.hide()
-			self._frame.deleteLater()
+			self._since = None
+			if self._frame is not None:
+				self._frame.hide()
+				self._frame.deleteLater()
+				self._frame = None
 
 	def follow(self, text: str, done: int = 1, total: int = 1) -> None:
-		"""Pendant l'enregistrement, le traitement qui commence, et les lignes qu'il a déjà écrites. Jamais au milieu d'une
-		requête : la connexion sert à d'autres écrans, que le dessin de la fenêtre peut réveiller."""
-		if self.clock.now() - self._since > PATIENCE:
-			self._frame.show_over(self.card, text, done, total)
-			QApplication.processEvents(DRAWING)
+		"""Le traitement qui commence, et les lignes qu'il a déjà écrites. Jamais au milieu d'une requête : la connexion
+		sert à d'autres écrans, que le dessin de la fenêtre peut réveiller."""
+		if (self._since is None) or (self.clock.now() - self._since <= PATIENCE):
+			return
+		if self._frame is None:
+			# Sur la fenêtre, et non dans la fiche, qui le griserait avec elle.
+			self._frame = ProgressFrame(text, self.card.window())
+		self._frame.show_over(self.card, text, done, total)
+		QApplication.processEvents(DRAWING)
 
 	def slices[Item](self, text: str, items: list[Item]) -> Iterator[list[Item]]:
 		"""Ces éléments par tranches de SLICE ; avant chacune, la barre dit la part déjà faite du traitement."""

@@ -49,7 +49,7 @@
 	Leurs boutons ont un rôle Qt, pour qu'Entrée et Échap y répondent.
 - Un dépôt de fichiers depuis le navigateur de fichiers passe par `machincast.interface.drop.FileDrop` : il est toujours accepté comme une **copie**, jamais comme un déplacement, que le navigateur achèverait en supprimant l'original ([#96](https://github.com/dascritch/machincast/issues/96)).
 	Un changement de mode de glisser-déposer d'une liste coupe ses dépôts : rappeler `accept()`.
-	Les fichiers sonores d'un dépôt se trient par `card.sound_files`, et un fichier pas encore en base devient un sonore `preview` par `Card.save_files`, dans la transaction d'« Enregistrer » seulement.
+	Les fichiers sonores d'un dépôt se trient par `card.sound_files`, et un fichier pas encore en base devient un sonore `preview` par `Card.save_file`, dans la transaction d'« Enregistrer » seulement.
 - Une liste à l'ordre réglable (banque séquentielle, séquence) se réordonne par glisser-déposer **et** par des boutons « ↥ Monter » et « ↧ Descendre », pour le clavier.
 	Ces boutons bougent ensemble toutes les lignes choisies, d'un rang, en gardant leur ordre, par `machincast.interface.reorder` ([#527](https://github.com/dascritch/machincast/issues/527)) ; ils sont inactifs quand l'une d'elles est déjà au bord.
 	« Enregistrer » d'une fiche a son texte en gras, même grisé, pour garder sa taille ([#996](https://github.com/dascritch/machincast/issues/996), `Card.plug`) : par sa police, car une feuille de style sur le bouton le redessine sans recalculer sa largeur, et son texte est mangé.
@@ -193,8 +193,6 @@
 	De même pour `itemSelectionChanged` : chaque ligne choisie qui part change la sélection ; `_in_bulk` la vide donc d'abord.
 	Un `QTreeWidget` se vide par `invisibleRootItem().takeChildren()`, qui prévient la vue une fois, et non par `clear()`, qui retire les lignes une à une.
 	Enregistrer une banque après y avoir désactivé 12 000 sonores d'un coup prenait 34 s ([#780](https://github.com/dascritch/machincast/issues/780)).
-- Une table qui peut avoir des milliers de lignes hérite de `lists.LinesTable`, comme les sonores et l'airplay ([#780](https://github.com/dascritch/machincast/issues/780)) : chaque ligne donne ses cellules par rôle (`roles`), écrites la première fois que la vue les lit.
-	Un `QStandardItemModel` les écrit toutes d'avance.
 - Un enregistrement qui peut durer ([#780](https://github.com/dascritch/machincast/issues/780)) : une écriture de milliers de lignes se fait par tranches, `for some in self.progress.slices(<traitement>, lignes)`, et la barre de progression de la fiche se montre au-delà d'une seconde ; une étape qui n'a pas de lignes à compter s'annonce par `self.progress.follow(<traitement>)`.
 	Jamais au milieu d'une requête, et jamais par `QApplication.processEvents` sans les exclusions de `progress.DRAWING` : une minuterie ou un message de `Machin_player` lirait la base au milieu de la transaction.
 	`repaint()` ne suffit pas : sous Wayland, il ne se voit qu'au retour à la boucle d'événements.
