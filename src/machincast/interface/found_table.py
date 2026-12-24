@@ -1,5 +1,5 @@
-"""Le tableau d'une recherche, celui de l'onglet Recherche et celui des sonores
-(https://github.com/dascritch/machincast/issues/1005, spec § 8.2).
+"""Le tableau d'une recherche, celui de l'onglet Recherche et ceux des listes
+(https://github.com/dascritch/machincast/issues/1005, https://github.com/dascritch/machincast/issues/1009, spec § 8.2).
 
 FoundTable demande ses lignes au port de la recherche, hors du fil de l'interface (SearchJob) et par pages : la vue réclame
 la suivante en arrivant au bas de la table (https://github.com/dascritch/machincast/issues/383). La base cherche, trie et
@@ -9,10 +9,10 @@ l'arrivée des siennes. Ce que chaque tableau montre d'un élément trouvé, et 
 
 import logging
 import threading
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from functools import partial
-from typing import assert_never
+from typing import Any, assert_never
 
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, QPersistentModelIndex, Qt, Signal
 from PySide6.QtWidgets import QWidget
@@ -51,13 +51,24 @@ class Layout:
 	"""Ce qu'un tableau montre d'une recherche."""
 
 	titles: tuple[str, ...]
-	sorts: tuple[Column, ...]
-	"""Ce qui trie chaque colonne."""
-	row: Callable[[Found], Row]
+	sorts: tuple[Column | int, ...]
+	"""Ce qui trie chaque colonne ; un nombre, celle d'un plugin, par son rang."""
+	row: Callable[[Any], Row]
+	"""La ligne d'un élément trouvé, de la sorte que rend la recherche de ce genre."""
 	category: str | None = None
 	"""Le seul genre que le tableau cherche."""
 	hint: str = ""
 	"""L'infobulle du premier titre."""
+
+	def with_added(self, titles: Sequence[str]) -> "Layout":
+		"""Le même tableau, avec après les siennes les colonnes des plugins, vides pour un élément dont ils ne disent rien."""
+
+		def row(found: Found) -> Row:
+			shown = self.row(found)
+			return replace(shown, cells=[*shown.cells, *((found.columns) or ([""] * len(titles)))])
+
+		sorts = (*self.sorts, *range(len(titles)))
+		return replace(self, titles=(*self.titles, *titles), sorts=sorts, row=row)
 
 
 def show_in(columns: Columns, model: "FoundTable") -> None:
@@ -76,10 +87,18 @@ class FoundTable(QAbstractTableModel):
 	changed = Signal()
 	"""Le compte est à redire : une page est arrivée, la recherche a échoué, elle dure, ou il n'y a plus rien à chercher."""
 
-	def __init__(self, repository: SearchRepository, layout: Layout, parent: QWidget | None = None) -> None:
+	def __init__(
+		self,
+		repository: SearchRepository,
+		layout: Layout,
+		parent: QWidget | None = None,
+		among: Sequence[int] | None = None,
+	) -> None:
+		"""among : les seuls éléments où chercher ; None, tous."""
 		super().__init__(parent)
 		self.repository = repository
 		self.layout = layout
+		self.among = among
 		self.criteria: Criteria | None = None
 		"""La dernière recherche demandée ; None : il n'y a rien à chercher."""
 		self.rows: list[Row] = []
@@ -87,8 +106,9 @@ class FoundTable(QAbstractTableModel):
 		"""La dernière page arrivée, pour ses comptes."""
 		self.hindrance = ""
 		"""Ce qui se dit à la place du compte : la recherche dure, ou la base n'a pas répondu ; rien sinon."""
-		self._sort: Column | None = None
+		self._sort: Column | int | None = None
 		self._descending = False
+		self._reading = 0
 		self._job = SearchJob(self)
 		self._job.late.connect(partial(self._hinder, SEARCHING))
 
@@ -126,9 +146,14 @@ class FoundTable(QAbstractTableModel):
 	def searching(self) -> bool:
 		return self._job.running()
 
+	def refresh(self, text: str) -> None:
+		"""Relit la liste où chercher ce texte : ce que la base ne sait pas se relit aussi (Criteria.reading)."""
+		self._reading += 1
+		self.search(text)
+
 	def search(self, text: str) -> None:
 		"""Cherche ce texte, ou le relit, depuis la première page."""
-		self.criteria = Criteria(text, self.layout.category, self._sort, self._descending)
+		self.criteria = Criteria(text, self.layout.category, self._sort, self._descending, self.among, self._reading)
 		self._launch(self.criteria, None)
 
 	def clear(self) -> None:

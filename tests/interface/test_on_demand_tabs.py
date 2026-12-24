@@ -20,7 +20,7 @@ scenarios("on_demand_tabs.feature")
 def unread_list(interface: Context, title: str) -> None:
 	opened = window(interface).ui.tabs.widget(tab(interface, title))
 	assert isinstance(opened, List)
-	assert opened.table.model().rowCount() == 0
+	assert opened.model.criteria is None, "elle a été demandée à la base"
 
 
 # ─── Libération (https://github.com/dascritch/machincast/issues/262) ───

@@ -10,7 +10,7 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast.interface.found_table import FoundTable
-from machincast.interface.lists import SOUND_WORDS
+from machincast.interface.lists import WORDS
 from machincast.interface.search import LAYOUT
 from machincast.interface.search_repository import After, Criteria, Found, FoundPage
 from machincast.shared.result import Result
@@ -40,10 +40,10 @@ class Bench:
 )
 def bench(qtbot: QtBot, count: int, last: str) -> Bench:
 	assert last == f"{count:04d}"
-	repository = InMemorySearch(SOUND_WORDS)
+	repository = InMemorySearch(WORDS)
 	for number in range(1, count + 1):
 		name = f"Spot {number:04d}"
-		repository.elements.append(Found("sound", number, name, title=name, sound_type="file", state="active"))
+		repository.elements.append(Found("sound", number, name, state="active"))
 	widget = QWidget()
 	qtbot.addWidget(widget)
 	opened = Bench(widget, FoundTable(repository, LAYOUT, widget), repository)
@@ -114,7 +114,7 @@ def close(bench: Bench) -> None:
 def rename(bench: Bench, name: str, other: str) -> None:
 	elements = bench.repository.elements
 	(rank,) = [rank for rank, found in enumerate(elements) if found.name == name]
-	elements[rank] = replace(elements[rank], name=other, title=other)
+	elements[rank] = replace(elements[rank], name=other)
 
 
 @when(parsers.parse("les sonores après « {name} » sont retirés"))

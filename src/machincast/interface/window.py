@@ -96,6 +96,7 @@ from machincast.interface import (
 	key_hints,
 	kinds,
 	lists,
+	lists_postgres,
 	lost,
 	parameters_export,
 	plugins_page,
@@ -131,7 +132,7 @@ from machincast.interface.feed_card import FeedCard
 from machincast.interface.incidents import IncidentScreen
 from machincast.interface.indexer import FINISHED, LAUNCHED, TITLES
 from machincast.interface.intranet_switch import IntranetSwitch
-from machincast.interface.lists import BANKS, EVENTS, FEEDS, NEXT_BROADCAST_POSITION, SEQUENCES, SOUNDS, List, Source
+from machincast.interface.lists import BANKS, EVENTS, FEEDS, SEQUENCES, SOUNDS, List, Source
 from machincast.interface.next_broadcast import Broadcast, movable, next_broadcasts
 from machincast.interface.plugin_banners import PluginBanners
 from machincast.interface.preview import PreviewWindow
@@ -144,6 +145,7 @@ from machincast.interface.queries import groups as group_queries
 from machincast.interface.remote_connections import RemoteConnections
 from machincast.interface.screen_saver import ScreenSaver
 from machincast.interface.search import SearchScreen
+from machincast.interface.search_repository import Column
 from machincast.interface.sequence_card import SequenceCard
 from machincast.interface.simulation import SimulationScreen
 from machincast.interface.sound_card import SoundCard
@@ -286,7 +288,6 @@ class MainWindow(QMainWindow):
 		crash.provide(SHOWN_TAB, self._shown_tab)
 		preferences.define((crossfades) or (Crossfades()))
 		preferences.define_retention(retention)
-		lists.define_clock(clock)
 		preferences.define_blank_cards((blank_cards) or (BlankCards()))
 		self.daily = daily
 		"""L'heure de la tâche quotidienne, que règlent les paramètres du service
@@ -305,9 +306,9 @@ class MainWindow(QMainWindow):
 		"""Au lancement, proposer ce qui manque pour démarrer (https://github.com/dascritch/machincast/issues/119)."""
 		"""Seuil de silence du fichier de configuration, que montrent les préférences."""
 		self.connection = connection
-		self.searches = search_postgres.in_database_of(connection, lists.SOUND_WORDS)
-		"""La recherche des onglets Recherche et de la liste des sonores, hors du fil de l'interface
-		(https://github.com/dascritch/machincast/issues/1005)."""
+		self.searches = search_postgres.in_database_of(connection, lists.WORDS)
+		"""La recherche des onglets Recherche, hors du fil de l'interface (https://github.com/dascritch/machincast/issues/1005) ;
+		chaque liste a la sienne."""
 		self.feeds_offered = self._feeds_offered()
 		self.api_offered = self._api_offered()
 		self.simulation_offered = plugins.active().enabled("simulation")
@@ -426,7 +427,7 @@ class MainWindow(QMainWindow):
 		"""La fiche qui vient de s'ouvrir, et de se lire : son passage au premier plan ne la relit pas."""
 
 		def create_list(source: Source, title: str) -> None:
-			list_ = lists.create(source, connection, searches=self.searches)
+			list_ = lists_postgres.create(source, connection, clock=clock)
 			list_.opened.connect(self._open)
 			list_.requested_creation.connect(lambda category: self._open_card(category, None))
 			list_.requested_first.connect(self._create_first)
@@ -442,7 +443,7 @@ class MainWindow(QMainWindow):
 			}
 			list_.item_menu = item_menus.get(source.category)
 			if source.category == "event":
-				list_.item_menu_column = NEXT_BROADCAST_POSITION
+				list_.item_menu_column = Column.NEXT_BROADCAST
 			list_.requested_action.connect(lambda key, items, list_=list_: self._act(list_, key, items))
 			list_.requested_addition.connect(lambda list_=list_: self._add_files(list_, dialogs.choose_files(self)))
 			list_.dropped_files.connect(lambda paths, list_=list_: self._add_files(list_, paths))

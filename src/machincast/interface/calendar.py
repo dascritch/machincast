@@ -80,7 +80,7 @@ from machincast.i18n import N_, _, ngettext, pgettext
 from machincast.interface import block_label, dialogs, preferences, typical_week
 from machincast.interface import columns as views_settings
 from machincast.interface.display import MONTH
-from machincast.interface.lists import event_notes
+from machincast.interface.lists_postgres import event_notes
 from machincast.interface.queries import calendar as queries
 from machincast.interface.sessions import Session, move, moved_name, moved_overlap, overlapped, reinstate
 from machincast.shared import week as weeks

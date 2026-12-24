@@ -28,6 +28,7 @@ from PySide6.QtWidgets import QFormLayout, QLabel
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.database_fixtures import configuration_test, sample_database_parameters
+from tests.waiting import searched
 
 from conftest import PLUGIN, Connection
 from machincast import plugins
@@ -36,6 +37,7 @@ from machincast.database import Role, open_connection
 from machincast.interface import calendar
 from machincast.interface.event_card import EventCard
 from machincast.interface.lists import BANKS, EVENTS, FEEDS, IDENTIFIER, SEQUENCES, List, Source
+from machincast.interface.lists_postgres import create
 from machincast.shared.colours import event_colour, mixed
 from machincast.shared.grid import Priority
 from machincast.webserver import calendar as intranet_calendar
@@ -643,9 +645,10 @@ def message(context: Context, partly: str | None, text: str) -> None:
 def _list(context: Context, qtbot: QtBot, source: Source) -> List:
 	if context.connection is None:
 		context.connection = _connect()
-	opened = List(source, context.connection)
+	opened = create(source, context.connection)
 	qtbot.addWidget(opened)
 	opened.refresh()
+	searched(opened)
 	return opened
 
 
@@ -658,6 +661,7 @@ def open_event_list(base: Connection, context: Context, qtbot: QtBot) -> None:
 def reread_event_list(context: Context) -> None:
 	assert context.event_list is not None
 	context.event_list.refresh()
+	searched(context.event_list)
 
 
 def _titles(shown: List) -> list[str]:

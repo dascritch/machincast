@@ -33,7 +33,7 @@ Le code métier reçoit des valeurs, jamais une ligne de base : une lecture renv
 
 [#772](https://github.com/dascritch/machincast/issues/772) étend `ScheduleRepository` et ajoute `SoundRepository` et `AirplayRepository`, de même forme.
 
-[#1005](https://github.com/dascritch/machincast/issues/1005) ajoute le premier port de l'interface, `SearchRepository` (`src/machincast/interface/search_repository.py`), pour l'onglet Recherche et la liste des sonores. Il diffère des autres sur deux points :
+[#1005](https://github.com/dascritch/machincast/issues/1005) ajoute le premier port de l'interface, `SearchRepository` (`src/machincast/interface/search_repository.py`), pour l'onglet Recherche et la liste des sonores ; [#1009](https://github.com/dascritch/machincast/issues/1009) l'étend aux autres listes. Il diffère des autres sur deux points :
 
 - son adaptateur reçoit de quoi **ouvrir** une connexion, pas une connexion : chaque recherche court dans son fil, et a la sienne ;
 - sa suite de contrat (`tests/contrat/test_search_repository.py`) lit la base de test du poste, et ne lance Testcontainers que sans elle, en CI : ses deux moitiés passent aussi sur un poste sans Docker.

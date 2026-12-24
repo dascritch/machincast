@@ -1,61 +1,56 @@
-"""Listes filtrables des sonores, des banques, des séquences et des événements
+"""Listes filtrables des sonores, des banques, des séquences, des événements et des feeds
 (https://github.com/dascritch/machincast/issues/26, spec § 8.2).
 
-Chaque liste est un onglet de la fenêtre (machincast.interface.window). Elle se lit en base avec le rôle de
-l'interface, chaque fois que son onglet s'ouvre : jamais en boucle. Le filtre garde les lignes dont une colonne contient
-le texte tapé, sans tenir compte des majuscules ni des accents. Ouvrir une ligne (double-clic ou Entrée) demande
-l'écran de détail de l'élément (signal ouverte). Une liste peut avoir un bouton qui crée un élément
-(signal requested_creation) : « Nouvelle banque » (https://github.com/dascritch/machincast/issues/31). Une ligne en
-anomalie a une infobulle qui l'explique, et le compte les dénombre (https://github.com/dascritch/machincast/issues/138,
-https://github.com/dascritch/machincast/issues/140) : une séquence ou un événement vide, une banque sans sonore actif,
-une banque qui contient un sonore erroné ou non supporté, et ce sonore. Les listes des événements, des séquences, des
-banques et des sonores la marquent de ⚠️ dans leur première colonne, ANOMALY_COLUMN
-(https://github.com/dascritch/machincast/issues/327).
+Chaque liste est un onglet de la fenêtre (machincast.interface.window), et une recherche parmi les éléments d'un genre :
+le tableau de l'onglet Recherche (machincast.interface.found_table), que la base filtre, trie et rend par pages, hors du
+fil de l'interface (https://github.com/dascritch/machincast/issues/1009). Elle se lit chaque fois que son onglet s'ouvre :
+jamais en boucle. Le filtre garde les lignes dont une colonne contient le texte tapé, sans tenir compte des majuscules ni
+des accents. Une liste se décrit par sa Source, et reçoit le port de la recherche ; lists_postgres.create la fait sur la
+base. Ouvrir une ligne (double-clic ou Entrée) demande l'écran de détail de l'élément (signal opened). Une liste peut
+avoir un bouton qui crée un élément (signal requested_creation) : « Nouvelle banque »
+(https://github.com/dascritch/machincast/issues/31).
+Une ligne en anomalie a une infobulle qui l'explique, et le compte les dénombre
+(https://github.com/dascritch/machincast/issues/138, https://github.com/dascritch/machincast/issues/140) : une séquence
+ou un événement vide, une banque sans sonore actif, une banque qui contient un sonore erroné ou non supporté, et ce
+sonore. Les listes des événements, des séquences, des banques et des sonores la marquent de ⚠️ dans leur première colonne,
+ANOMALY_COLUMN (https://github.com/dascritch/machincast/issues/327).
 Le clic droit sur une ligne d'événement, de séquence ou de banque propose « Dupliquer » (signal requested_duplication,
 https://github.com/dascritch/machincast/issues/130). Les listes des sonores et des banques sélectionnent plusieurs
 lignes (Ctrl, Maj) ; leur clic droit propose les actions sur la sélection, ou sur la seule ligne cliquée hors de la
 sélection (signal requested_action, machincast.interface.groups, https://github.com/dascritch/machincast/issues/114).
-La liste des sonores (SoundList) est une recherche, comme l'onglet Recherche : la base la filtre et la trie
-(machincast.interface.found_table, https://github.com/dascritch/machincast/issues/1005) ; les autres sont entières en
-mémoire. create donne la liste d'un genre d'éléments.
 """
 
 import logging
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from typing import Any
 
 import psycopg
 from psycopg.rows import TupleRow
-from PySide6.QtCore import (
-	QAbstractItemModel,
-	QAbstractProxyModel,
-	QIdentityProxyModel,
-	QModelIndex,
-	QPersistentModelIndex,
-	QSortFilterProxyModel,
-	Qt,
-	Signal,
-)
-from PySide6.QtGui import QStandardItem, QStandardItemModel
+from PySide6.QtCore import QModelIndex, Qt, Signal
 from PySide6.QtWidgets import QAbstractItemView, QLabel, QLineEdit, QMenu, QTableView, QWidget
 
 from machincast import plugins
-from machincast.clock import Clock, SystemClock
 from machincast.i18n import _, counted, pgettext
-from machincast.interface import display, groups, search_postgres
+from machincast.interface import display, groups
 from machincast.interface.columns import Columns
 from machincast.interface.drop import FileDrop
 from machincast.interface.empty_screen import INVITATIONS, EmptyScreen
 from machincast.interface.found_table import FoundTable, Layout, Row, show_in
 from machincast.interface.intents import ADD, label
-from machincast.interface.next_broadcast import Broadcast, next_broadcasts
-from machincast.interface.queries import lists as queries
 from machincast.interface.queries.folding import without_accents
-from machincast.interface.search_repository import Column, Found, SearchRepository, Words
+from machincast.interface.search_repository import (
+	Column,
+	Found,
+	FoundBank,
+	FoundEvent,
+	FoundFeed,
+	FoundPage,
+	FoundSound,
+	SearchRepository,
+	Words,
+)
 from machincast.interface.ui.list_view import Ui_List
-from machincast.shared import week
-from machincast.shared.grid import DAY_NAMES, DAYS, ranks
 
 log = logging.getLogger(__name__)
 
@@ -64,10 +59,8 @@ CONTEXT_MENU_POINT = "interface.context_menu"
 
 Connection = psycopg.Connection[TupleRow]
 IDENTIFIER = Qt.ItemDataRole.UserRole
-"""Rôle qui porte, sur la première cellule d'une ligne, l'identifiant de l'élément en base."""
-SORT = IDENTIFIER + 2
-"""Rôle de chaque cellule par lequel la liste se trie : son texte, sauf quand la ligne en donne un autre
-(Ligne.tris)."""
+"""Rôle qui porte, sur la première cellule d'une ligne, l'identifiant de l'élément en base ; le suivant, son nom, pour
+l'annoncer."""
 STATES = {
 	"preview": _("preview"),
 	"scheduled": _("scheduled"),
@@ -89,13 +82,6 @@ PRIORITIES = {
 	"background_programming": _("background programming"),
 	"fallback": _("fallback"),
 }
-IMPORTANCE = ranks(PRIORITIES)
-AFTER_ALL = float("inf")
-"""Clé de tri d'une date inconnue : après les autres (https://github.com/dascritch/machincast/issues/302)."""
-WITHOUT_DAY = "~"
-"""Clé de tri d'un événement sans récurrence : après les jours, que leurs chiffres classent."""
-"""Le tri de la colonne « Priorité » : du plus important au moins important, jamais par ordre alphabétique
-(https://github.com/dascritch/machincast/issues/272)."""
 MODES = {
 	# https://github.com/dascritch/machincast/issues/535
 	"sequential": _("descending order of the sounds table"),
@@ -123,12 +109,6 @@ FALLBACK_NOT_LOCAL = _(
 )
 """Un secours qui fait appel à un stream, directement, par une banque ou par une séquence
 (https://github.com/dascritch/machincast/issues/403) : il sert quand un flux tombe, souvent à une perte du réseau."""
-
-
-def calls_stream(connection: Connection, sounds: list[int], banks: list[int], sequences: list[int]) -> bool:
-	"""Un stream parmi ces sonores, dans ces banques, ou dans ces séquences et leurs banques."""
-	with connection.transaction():
-		return queries.streams_called(connection, sounds, banks, sequences)
 
 
 BANK_WITHOUT_ACTIVE_SOUND = _(
@@ -159,23 +139,10 @@ NOT_READ = "—"
 
 
 @dataclass(frozen=True)
-class Line:
-	identifier: int
-	name: str
-	"""Nom de l'élément, pour l'annoncer."""
-	cells: list[str]
-	anomaly: str = ""
-	"""Ce qui ne va pas, en une phrase, pour l'infobulle de la ligne ; rien pour une ligne saine."""
-	sorts: dict[int, int | float | str] = field(default_factory=dict)
-	"""Par colonne, la clé de tri d'une cellule qui ne se trie pas par son texte (TRI)."""
-
-
-@dataclass(frozen=True)
 class Source:
-	"""Un type d'élément : ses colonnes, sa lecture en base, et les mots pour le compter."""
+	"""La liste d'un genre : ce qu'elle montre, et les mots pour le compter."""
 
-	category: str
-	columns: tuple[str, ...]
+	layout: Layout
 	counting: Callable[[int], str]
 	"""« 1 sonore », « 2 sonores » : le nombre d'éléments, accordé et traduit."""
 	plural: str
@@ -187,28 +154,14 @@ class Source:
 	"""Texte du bouton qui ajoute des fichiers, qui se déposent aussi sur la liste ; ni bouton ni dépôt sans texte."""
 	duplicable: bool = False
 	"""Le clic droit sur une ligne propose « Dupliquer »."""
-	anomalies: bool = False
-	"""Une première colonne, COLONNE_D_ANOMALIE, marque les lignes en anomalie."""
 	views: str = ""
 	"""La clé des réglages de ses vues, qui ne dépend pas de la langue : le pluriel français d'avant
 	https://github.com/dascritch/machincast/issues/360, pour garder les dispositions de colonnes déjà retenues."""
-	read: Callable[[Connection], list[Line]] = lambda _connection: []
-	"""La lecture en base de toute la liste ; celle des sonores se lit par pages (SoundList)."""
 
-
-def _text(value: object) -> str:
-	if value is None:
-		return ""
-	return str(value)
-
-
-def _date(value: object) -> str:
-	if not isinstance(value, datetime):
-		return ""
-	return f"{value.astimezone():%Y-%m-%d %H:%M}"
-
-
-SOUND_COLUMNS = (_("Artist"), _("Title"), _("Type"), _("State"), _("Duration"), _("Location"))
+	@property
+	def category(self) -> str:
+		assert self.layout.category is not None
+		return self.layout.category
 
 
 def _state_text(state: str, *, requested_audit: bool) -> str:
@@ -219,131 +172,96 @@ def _state_text(state: str, *, requested_audit: bool) -> str:
 	return state_text
 
 
-def _state_words() -> dict[tuple[str, bool], tuple[str, ...]]:
-	"""Ce que le tableau des sonores montre de chaque état, un audit demandé ou non : son texte, et le signe d'une
-	anomalie."""
-	words: dict[tuple[str, bool], tuple[str, ...]] = {}
+PROBLEMS = {
+	"empty_sequence": _("empty sequence"),
+	"empty_event": _("empty event"),
+	"fallback_not_local": _("fallback not local"),
+}
+"""Ce que dit la colonne « Anomalie » des séquences et des événements, par le code de l'anomalie (Found.problem)."""
+
+
+def _words() -> Words:
+	"""Les textes que les listes montrent des valeurs de la base, par code. Une ligne en anomalie montre aussi
+	ANOMALY_COLUMN."""
+	words: dict[str, tuple[str, ...]] = {f"mode {mode}": (text,) for mode, text in MODES.items()}
+	words |= {f"priority {priority}": (text,) for priority, text in PRIORITIES.items()}
+	words |= {f"problem {problem}": (text, ANOMALY_COLUMN) for problem, text in PROBLEMS.items()}
+	words |= {f"problem {problem}": (ANOMALY_COLUMN,) for problem in ("without_active_sound", "refused_sounds")}
+	words |= {"no_repeat true": (display.yes_no(value=True),), "no_repeat false": (display.yes_no(value=False),)}
+	words |= {"type file": (TYPES["file"],), "type stream": (TYPES["stream"], display.duration(None))}
 	for state in STATES:
 		sign: tuple[str, ...] = ()
 		if state in SOUND_IN_ANOMALY:
 			sign = (ANOMALY_COLUMN,)
-		for requested in (False, True):
-			words[(state, requested)] = (_state_text(state, requested_audit=requested), *sign)
+		words[f"state {state} false"] = (_state_text(state, requested_audit=False), *sign)
+		words[f"state {state} true"] = (_state_text(state, requested_audit=True), *sign)
 	return words
 
 
-SOUND_WORDS = Words(
-	types={"file": (TYPES["file"],), "stream": (TYPES["stream"], display.duration(None))}, states=_state_words()
-)
-"""Les textes montrés du tableau des sonores : la base cherche et trie sur ce qui s'y lit."""
+WORDS = _words()
 
 
-def sound_row(found: Found) -> Row:
-	"""La ligne d'un sonore ; en anomalie, son infobulle l'explique. Un fichier pas encore mesuré n'a pas de durée, celle
-	d'un stream est inconnue. Les durées d'une banque ne se signalent que dans sa fiche, et parmi les relations du sonore,
-	jamais ici (https://github.com/dascritch/machincast/issues/210)."""
-	anomaly = SOUND_IN_ANOMALY.get(found.state, "")
+def _row(found: Found, name: str, cells: list[str], anomaly: str) -> Row:
+	"""La ligne d'un élément, qui s'annonce sous ce nom. En anomalie, sa première colonne montre ANOMALY_COLUMN, et son
+	infobulle dit ce qui ne va pas."""
 	mark = ""
 	if anomaly != "":
 		mark = ANOMALY_COLUMN
+	first = {
+		IDENTIFIER: found.identifier,
+		IDENTIFIER + 1: name,
+		Qt.ItemDataRole.TextAlignmentRole: Qt.AlignmentFlag.AlignCenter,
+	}
+	return Row(found, [mark, *cells], first, anomaly)
+
+
+def sound_row(found: FoundSound) -> Row:
+	"""Un fichier pas encore mesuré n'a pas de durée, celle d'un stream est inconnue. Les durées d'une banque ne se signalent
+	que dans sa fiche, et parmi les relations du sonore, jamais ici (https://github.com/dascritch/machincast/issues/210)."""
 	duration = ""
 	if (found.sound_type == "stream") or (found.duration is not None):
 		duration = display.duration(found.duration)
 	state = _state_text(found.state, requested_audit=found.audit_requested)
-	cells = [mark, found.artist, found.title, TYPES[found.sound_type], state, duration, found.address]
-	first = {
-		IDENTIFIER: found.identifier,
-		IDENTIFIER + 1: (found.title) or (found.address),
-		Qt.ItemDataRole.TextAlignmentRole: Qt.AlignmentFlag.AlignCenter,
+	cells = [found.artist, found.title, TYPES[found.sound_type], state, duration, found.address]
+	return _row(found, (found.title) or (found.address), cells, SOUND_IN_ANOMALY.get(found.problem, ""))
+
+
+def bank_row(found: FoundBank) -> Row:
+	anomalies = {
+		"without_active_sound": BANK_WITHOUT_ACTIVE_SOUND,
+		"refused_sounds": bank_to_sounds_in_anomaly(found.refused),
 	}
-	return Row(found, cells, first, anomaly)
+	cells = [found.name, found.public_name, MODES[found.mode], display.yes_no(value=found.no_repeat), found.directory]
+	return _row(found, found.name, cells, anomalies.get(found.problem, ""))
 
 
-SOUND_LAYOUT = Layout(
-	titles=(ANOMALY_COLUMN, *SOUND_COLUMNS),
-	sorts=(
-		Column.ANOMALY,
-		Column.ARTIST,
-		Column.TITLE,
-		Column.TYPE,
-		Column.STATE,
-		Column.DURATION,
-		Column.ADDRESS,
-	),
-	row=sound_row,
-	category="sound",
-	hint=ANOMALY_TOOLTIP,
-)
+def sequence_row(found: Found) -> Row:
+	anomalies = {"empty_sequence": EMPTY_SEQUENCE}
+	cells = [found.name, found.public_name, PROBLEMS.get(found.problem, "")]
+	return _row(found, found.name, cells, anomalies.get(found.problem, ""))
 
 
-def read_banks(connection: Connection) -> list[Line]:
-	with connection.transaction():
-		rows = queries.banks(connection)
-	lines = []
-	for identifier, name, public_name, mode, marked, directory, without_active_sound, in_anomaly in rows:
-		cells = [str(name), _text(public_name), MODES.get(str(mode), str(mode))]
-		cells += [display.yes_no(value=bool(marked)), _text(directory)]
-		anomaly = ""
-		if without_active_sound:
-			anomaly = BANK_WITHOUT_ACTIVE_SOUND
-		else:
-			if int(str(in_anomaly)) > 0:
-				anomaly = bank_to_sounds_in_anomaly(int(str(in_anomaly)))
-		lines.append(Line(int(str(identifier)), str(name), cells, anomaly))
-	return lines
+def event_row(found: FoundEvent) -> Row:
+	anomalies = {"empty_event": EMPTY_EVENT[found.priority], "fallback_not_local": FALLBACK_NOT_LOCAL}
+	cells = [found.name, found.public_name, PRIORITIES[found.priority], found.start, found.end, found.recurrence]
+	cells += [found.next_broadcast, PROBLEMS.get(found.problem, "")]
+	return _row(found, found.name, cells, anomalies.get(found.problem, ""))
 
 
-def read_sequences(connection: Connection) -> list[Line]:
-	with connection.transaction():
-		rows = queries.sequences(connection)
-	lines = []
-	for identifier, name, public_name, empty in rows:
-		cells = [str(name), _text(public_name), ""]
-		anomaly = ""
-		if empty:
-			cells[2] = _("empty sequence")
-			anomaly = EMPTY_SEQUENCE
-		lines.append(Line(int(str(identifier)), str(name), cells, anomaly))
-	return lines
+def feed_row(found: FoundFeed) -> Row:
+	"""Sans la colonne des anomalies : un feed n'en a pas."""
+	first = {IDENTIFIER: found.identifier, IDENTIFIER + 1: found.name}
+	return Row(found, [found.name, found.address, str(found.streams)], first)
 
 
-def read_feeds(connection: Connection) -> list[Line]:
-	"""Par nom, avec le nombre de streams qui suivent chacun (https://github.com/dascritch/machincast/issues/34)."""
-	with connection.transaction():
-		rows = queries.feeds(connection)
-	feeds = []
-	for identifier, name, url, streams in rows:
-		feeds.append(Line(int(str(identifier)), str(name), [str(name), str(url), str(streams)]))
-	return feeds
+def _with_anomalies(category: str, row: Callable[[Any], Row], *columns: tuple[str, Column]) -> Layout:
+	"""Une liste dont la première colonne marque les lignes en anomalie, avant celles-ci : un titre, et ce qui le trie."""
+	titles, sorts = zip(*columns, strict=True)
+	return Layout((ANOMALY_COLUMN, *titles), (Column.ANOMALY, *sorts), row, category, ANOMALY_TOOLTIP)
 
 
-EVENT_COLUMNS = (
-	_("Name"),
-	_("Public name"),
-	_("Priority"),
-	_("Start"),
-	_("End"),
-	_("Recurrence"),
-	_("Next broadcast"),
-	_("Anomaly"),
-)
-PRIORITY_POSITION = EVENT_COLUMNS.index(_("Priority"))
-START_POSITION = EVENT_COLUMNS.index(_("Start"))
-END_POSITION = EVENT_COLUMNS.index(_("End"))
-RECURRENCE_POSITION = EVENT_COLUMNS.index(_("Recurrence"))
-NEXT_BROADCAST_POSITION = EVENT_COLUMNS.index(_("Next broadcast"))
 ON_AIR = pgettext("next broadcast", "on air")
 """La prochaine diffusion d'un événement déjà à l'antenne (https://github.com/dascritch/machincast/issues/670)."""
-CLOCK: Clock = SystemClock()
-"""L'horloge de la prochaine diffusion des événements : celle de la fenêtre (define_clock)."""
-
-
-def define_clock(clock: Clock) -> None:
-	# L'horloge de la session, comme les préférences (machincast.interface.preferences).
-	global CLOCK
-	CLOCK = clock
-
-
 EVENTS_LIST_POINT = "interface.events_list"
 """Le point d'extension des lignes de l'onglet Événements (machincast.plugins.points.CORE)."""
 
@@ -352,7 +270,7 @@ EVENTS_LIST_POINT = "interface.events_list"
 class ListColumn:
 	"""Une colonne qu'un plugin ajoute à une liste, au point LIST_COLUMNS_POINT
 	(https://github.com/dascritch/machincast/issues/711) : son titre, et ses valeurs par identifiant d'élément, lues à
-	chaque lecture de la liste, dans sa transaction ; vide pour un élément absent."""
+	chaque lecture de la liste, dans une transaction et hors du fil de l'interface ; vide pour un élément absent."""
 
 	title: str
 	values: Callable[[Connection], Mapping[int, str]]
@@ -379,16 +297,6 @@ def plugin_columns(category: str) -> list[ListColumn]:
 	return found
 
 
-def _plugin_values(connection: Connection, column: ListColumn) -> Mapping[int, str]:
-	"""Les valeurs d'une colonne d'un plugin ; son erreur est consignée, et la colonne reste vide."""
-	try:
-		with connection.transaction():
-			return column.values(connection)
-	except Exception:  # la colonne d'un plugin n'empêche pas la liste de se lire
-		log.exception(_("plugin column “{title}”: unreadable values").format(title=column.title))
-		return {}
-
-
 @dataclass(frozen=True)
 class EventNote:
 	"""Ce qu'un plugin dit d'un événement de l'onglet Événements (https://github.com/dascritch/machincast/issues/661)."""
@@ -411,218 +319,89 @@ class EventNote:
 	share (https://github.com/dascritch/machincast/issues/856)."""
 
 
-def event_notes(connection: Connection) -> dict[int, EventNote]:
-	"""Ce que les plugins disent des événements ; une réponse d'un autre type est consignée, et laissée."""
-	found: dict[int, EventNote] = {}
-	for plugin, answer in plugins.active().points.collect(EVENTS_LIST_POINT, {"connection": connection}):
-		if not isinstance(answer, Mapping):
-			log.warning(_("plugin “{plugin}”: notes on the events are expected").format(plugin=plugin))
-			answer = {}
-		for identifier, note in answer.items():
-			if (isinstance(identifier, int)) and (isinstance(note, EventNote)):
-				found[identifier] = note
-	return found
-
-
-def _next_broadcast(broadcast: Broadcast | None, now: datetime) -> tuple[str, float]:
-	"""Le texte et la clé de tri de la prochaine diffusion : « à l'antenne », la date et l'heure, ou rien."""
-	if broadcast is None:
-		return "", AFTER_ALL
-	if broadcast.on_air(now):
-		return ON_AIR, 0.0
-	return f"{broadcast.start:%Y-%m-%d %H:%M}", broadcast.start.timestamp()
-
-
-def _instant(value: object) -> float:
-	"""Clé de tri d'une date : son instant ; sans date, après les autres."""
-	if not isinstance(value, datetime):
-		return AFTER_ALL
-	return value.timestamp()
-
-
-def _moment(value: object, *, recurring: bool) -> str:
-	"""Le début ou la fin d'un événement : l'heure seule pour un événement récurrent, dont la date ne dit rien
-	(https://github.com/dascritch/machincast/issues/668) ; la date et l'heure sinon."""
-	if (recurring) and (isinstance(value, datetime)):
-		return f"{value.astimezone():%H:%M}"
-	return _date(value)
-
-
-def _moment_key(value: object, *, recurring: bool) -> float:
-	"""Clé de tri d'un début ou d'une fin : un événement récurrent par l'heure, sa date ne départageant que les heures
-	égales, avant les événements ponctuels, par leur instant ; sans date, après les autres."""
-	if not isinstance(value, datetime):
-		return AFTER_ALL
-	if recurring:
-		local = value.astimezone()
-		seconds = (local.hour * 3600) + (local.minute * 60) + local.second
-		return seconds + (value.timestamp() / DAY_KEY)
-	return DAY_KEY + value.timestamp()
-
-
-DAY_KEY = 86400 * 1e6
-"""Au-delà des heures des événements récurrents : la clé d'un événement ponctuel, et le diviseur de la date qui
-départage deux heures égales."""
-
-
-def _days(value: object) -> str:
-	"""Clé de tri d'une récurrence : le rang de ses jours dans la semaine, du premier jour réglé au dernier
-	(https://github.com/dascritch/machincast/issues/762), « 01 » pour lundi et mardi dans une semaine du lundi ; sans
-	jour, après les autres."""
-	if (not isinstance(value, list)) or (value == []):
-		return WITHOUT_DAY
-	order = week.ordered_days()
-	day_list = []
-	for day in value:
-		day_list.append(str(order.index(DAYS.index(str(day)))))
-	return "".join(sorted(day_list))
-
-
-def _recurrence_key(days: object, note: EventNote) -> str:
-	"""Clé de tri de la récurrence : ses jours ; celle que dit un plugin, sans jour, après les jours, dans l'ordre de son
-	texte."""
-	if (note.recurrence is not None) and (_days(days) == WITHOUT_DAY):
-		return f"{WITHOUT_DAY}{note.recurrence}"
-	return _days(days)
-
-
-def read_events(connection: Connection) -> list[Line]:
-	"""Du plus prioritaire au moins prioritaire, puis par nom ; avec la prochaine diffusion de chacun
-	(https://github.com/dascritch/machincast/issues/670)."""
-	now = CLOCK.now()
-	with connection.transaction():
-		rows = queries.events(connection)
-		broadcasts = next_broadcasts(connection, now)
-		notes = event_notes(connection)
-	lines = []
-	for identifier, name, public_name, priority, start, end, days, empty, not_local in rows:
-		recurrence = ""
-		if isinstance(days, list):
-			given = set()
-			for day in days:
-				given.add(DAYS.index(str(day)))
-			# Dans l'ordre de la semaine, du premier jour réglé (https://github.com/dascritch/machincast/issues/762).
-			day_list = []
-			for index in week.ordered_days():
-				if index in given:
-					day_list.append(DAY_NAMES[index])
-			recurrence = ", ".join(day_list)
-		recurring = (isinstance(days, list)) and (days != [])
-		cells = [
-			str(name),
-			_text(public_name),
-			PRIORITIES.get(str(priority), str(priority)),
-			_moment(start, recurring=recurring),
-			_moment(end, recurring=recurring),
-		]
-		note = notes.get(int(str(identifier)), EventNote())
-		if note.recurrence is not None:
-			recurrence = note.recurrence
-		next_text, next_key = _next_broadcast(broadcasts.get(int(str(identifier))), now)
-		cells += [recurrence, next_text, ""]
-		anomaly = ""
-		if (empty) and (not note.replaces_items):
-			cells[-1] = _("empty event")
-			anomaly = EMPTY_EVENT[str(priority)]
-		if not_local:
-			cells[-1] = _("fallback not local")
-			anomaly = FALLBACK_NOT_LOCAL
-		sorts: dict[int, int | float | str] = {
-			PRIORITY_POSITION: IMPORTANCE.get(str(priority), len(IMPORTANCE)),
-			START_POSITION: _moment_key(start, recurring=recurring),
-			END_POSITION: _moment_key(end, recurring=recurring),
-			RECURRENCE_POSITION: _recurrence_key(days, note),
-			NEXT_BROADCAST_POSITION: next_key,
-		}
-		lines.append(Line(int(str(identifier)), str(name), cells, anomaly, sorts))
-	return lines
-
-
 SOUNDS = Source(
-	"sound",
-	SOUND_COLUMNS,
+	_with_anomalies(
+		"sound",
+		sound_row,
+		(_("Artist"), Column.ARTIST),
+		(_("Title"), Column.TITLE),
+		(_("Type"), Column.TYPE),
+		(_("State"), Column.STATE),
+		(_("Duration"), Column.DURATION),
+		(_("Location"), Column.ADDRESS),
+	),
 	lambda n: counted("{count} sound", "{count} sounds", n),
 	_("sounds"),
 	_("no sound"),
 	_("New stream"),
 	label(ADD, _("Add files…")),
-	anomalies=True,
 	views="sonores",
 )
 BANKS = Source(
-	"bank",
-	(_("Name"), _("Public name"), _("Mode"), _("Do not repeat"), _("Directory")),
+	_with_anomalies(
+		"bank",
+		bank_row,
+		(_("Name"), Column.NAME),
+		(_("Public name"), Column.PUBLIC_NAME),
+		(_("Mode"), Column.MODE),
+		(_("Do not repeat"), Column.NO_REPEAT),
+		(_("Directory"), Column.DIRECTORY),
+	),
 	lambda n: counted("{count} bank", "{count} banks", n),
 	_("banks"),
 	_("no bank"),
 	_("New bank"),
 	duplicable=True,
-	anomalies=True,
 	views="banques",
-	read=read_banks,
 )
 SEQUENCES = Source(
-	"sequence",
-	(_("Name"), _("Public name"), _("Anomaly")),
+	_with_anomalies(
+		"sequence",
+		sequence_row,
+		(_("Name"), Column.NAME),
+		(_("Public name"), Column.PUBLIC_NAME),
+		(_("Anomaly"), Column.PROBLEM),
+	),
 	lambda n: counted("{count} sequence", "{count} sequences", n),
 	_("sequences"),
 	_("no sequence"),
 	_("New sequence"),
 	duplicable=True,
-	anomalies=True,
 	views="séquences",
-	read=read_sequences,
 )
 EVENTS = Source(
-	"event",
-	EVENT_COLUMNS,
+	_with_anomalies(
+		"event",
+		event_row,
+		(_("Name"), Column.NAME),
+		(_("Public name"), Column.PUBLIC_NAME),
+		(_("Priority"), Column.PRIORITY),
+		(_("Start"), Column.START),
+		(_("End"), Column.END),
+		(_("Recurrence"), Column.RECURRENCE),
+		(_("Next broadcast"), Column.NEXT_BROADCAST),
+		(_("Anomaly"), Column.PROBLEM),
+	),
 	lambda n: counted("{count} event", "{count} events", n),
 	_("events"),
 	_("no event"),
 	_("New event"),
 	duplicable=True,
-	anomalies=True,
 	views="événements",
-	read=read_events,
 )
 FEEDS = Source(
-	"feed",
-	(_("Name"), _("Address"), _("Streams")),
+	Layout((_("Name"), _("Address"), _("Streams")), (Column.NAME, Column.ADDRESS, Column.STREAMS), feed_row, "feed"),
 	lambda n: counted("{count} feed", "{count} feeds", n),
 	_("feeds"),
 	_("no feed"),
 	_("New feed"),
 	views="feeds",
-	read=read_feeds,
 )
 
 
 def view_name(text: str) -> str:
 	"""« feeds », « evenements » : sans accents, ni majuscules, ni espaces."""
 	return without_accents(text).replace(" ", "-")
-
-
-class FilterWithoutAccents(QSortFilterProxyModel):
-	"""Garde les lignes dont une colonne contient le texte, sans tenir compte des majuscules ni des accents."""
-
-	def __init__(self, parent: QWidget | None = None) -> None:
-		super().__init__(parent)
-		self._text = ""
-
-	def apply_filter(self, text: str) -> None:
-		self.beginFilterChange()
-		self._text = without_accents(text)
-		self.endFilterChange(QSortFilterProxyModel.Direction.Rows)
-
-	def filterAcceptsRow(self, row: int, parent: QModelIndex | QPersistentModelIndex) -> bool:
-		if self._text == "":
-			return True
-		model = self.sourceModel()
-		for column in range(model.columnCount()):
-			value = model.index(row, column, parent).data()
-			if self._text in without_accents(str((value) or (""))):
-				return True
-		return False
 
 
 class List(QWidget):
@@ -648,32 +427,30 @@ class List(QWidget):
 	def __init__(
 		self,
 		source: Source,
-		connection: Connection,
+		searches: SearchRepository,
 		parent: QWidget | None = None,
 		*,
 		actions: bool = True,
 		view: str | None = None,
+		added: Sequence[str] = (),
+		among: Sequence[int] | None = None,
 	) -> None:
-		"""vue : le nom sous lequel ses colonnes sont gardées ; par défaut, « liste- » suivi du pluriel du genre
-		({I})."""
-		"""actions : les boutons de création et d'ajout, et le dépôt de fichiers ; pas dans un choix d'éléments."""
+		"""actions : les boutons de création et d'ajout, et le dépôt de fichiers ; pas dans un choix d'éléments. view : le
+		nom sous lequel ses colonnes sont gardées ; par défaut, « liste- » suivi du pluriel du genre. added : les titres des
+		colonnes des plugins, après celles de la liste. among : les seuls éléments de la liste ; None, tous."""
 		super().__init__(parent)
 		self.source = source
 		self.with_actions = actions
-		self.connection = connection
 		self.ui = Ui_List()
 		self.ui.setupUi(self)
-		self.plugin_columns: list[ListColumn] = []
-		"""Les colonnes des plugins, après celles de la liste ; aucune dans celle des sonores."""
-		self.model: QAbstractItemModel
-		self.proxy: QAbstractProxyModel
-		self._create_model()
-		self.table.setModel(self.proxy)
+		self.model = FoundTable(searches, source.layout.with_added(added), self, among)
+		self.table.setModel(self.model)
 		header = self.table.horizontalHeader()
 		if view is None:
 			view = f"liste-{view_name(source.views)}"
 		self.columns = Columns(self.table, view)
-		# Un clic sur un titre de colonne trie la liste ; avant, elle garde l'ordre de la base.
+		show_in(self.columns, self.model)
+		# Un clic sur un titre de colonne trie la liste ; avant, elle garde l'ordre de son genre (queries.search.NATURAL).
 		self.table.setSortingEnabled(True)
 		header.setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
 		self.filter_.textChanged.connect(self._apply_filter)
@@ -697,10 +474,10 @@ class List(QWidget):
 		self.previewable = (actions) and (source.category == "sound")
 		"""La liste des sonores, hors d'un choix : le clic droit sur une ligne en propose la pré-écoute."""
 		self.item_menu: Callable[[QMenu, int, str], None] | None = None
-		self.item_menu_column: int | None = None
-		"""La seule colonne de la liste, sans celle des anomalies, où item_menu complète le menu ; None : toutes."""
 		"""Des entrées que la fenêtre ajoute au clic droit sur une ligne : le menu, l'élément et son nom. Celles
 		d'un feed, sa pré-écoute et la coupure de l'antenne par lui (https://github.com/dascritch/machincast/issues/323)."""
+		self.item_menu_column: Column | None = None
+		"""La seule colonne de la liste où item_menu complète le menu ; None : toutes."""
 		self.columns.line_menu = lambda position: self.line_menu(self.table.indexAt(position))
 		self.empty: EmptyScreen | None = None
 		"""L'invitation d'une liste vide, qui remplace son tableau ; aucune dans un choix d'éléments ni pour les sonores."""
@@ -708,22 +485,9 @@ class List(QWidget):
 			self.empty = EmptyScreen(INVITATIONS[source.category], self)
 			self.empty.requested.connect(self.requested_first)
 			self.ui.arrangement.addWidget(self.empty)
-		self._count()
-
-	def _create_model(self) -> None:
-		"""Toute la liste, en mémoire, que Qt filtre et trie."""
-		self.plugin_columns = plugin_columns(self.source.category)
-		titles = [*self.source.columns, *(column.title for column in self.plugin_columns)]
-		if self.source.anomalies:
-			titles.insert(0, ANOMALY_COLUMN)
-		self.model = QStandardItemModel(0, len(titles), self)
-		self.model.setHorizontalHeaderLabels(titles)
-		if self.source.anomalies:
-			self.model.setHeaderData(0, Qt.Orientation.Horizontal, ANOMALY_TOOLTIP, Qt.ItemDataRole.ToolTipRole)
-		self.proxy = FilterWithoutAccents(self)
-		self.proxy.setSourceModel(self.model)
-		self.proxy.setSortCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
-		self.proxy.setSortRole(SORT)
+			self.empty.hide()
+		self.count.setText(NOT_READ)
+		self.model.changed.connect(self._count)
 
 	@property
 	def filter_(self) -> QLineEdit:
@@ -738,58 +502,24 @@ class List(QWidget):
 		return self.ui.table
 
 	def refresh(self) -> None:
-		"""Relit la liste en base ; une base injoignable laisse la liste telle qu'elle était."""
-		try:
-			lines = self.source.read(self.connection)
-		except psycopg.Error as error:
-			log.error(_("unreadable list of {plural}: {error}").format(plural=self.source.plural, error=error))
-			return
-		value_list = []
-		for plugin_column in self.plugin_columns:
-			value_list.append(_plugin_values(self.connection, plugin_column))
-		assert isinstance(self.model, QStandardItemModel)
-		self.model.setRowCount(0)
-		for line in lines:
-			cells = []
-			for text in line.cells:
-				cells.append(QStandardItem(text))
-			for values in value_list:
-				cells.append(QStandardItem(str(values.get(line.identifier, ""))))
-			for column, cell in enumerate(cells):
-				cell.setData(line.sorts.get(column, cell.text()), SORT)
-			if self.source.anomalies:
-				marks = ""
-				if line.anomaly:
-					marks = ANOMALY_COLUMN
-				cells.insert(0, QStandardItem(marks))
-				cells[0].setData(marks, SORT)
-				cells[0].setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-			cells[0].setData(line.identifier, IDENTIFIER)
-			cells[0].setData(line.name, IDENTIFIER + 1)
-			if line.anomaly:
-				for cell in cells:
-					cell.setToolTip(line.anomaly)
-			self.model.appendRow(cells)
-		self._count()
+		"""Relit la liste ; une base injoignable la laisse telle qu'elle était, et le compte le dit."""
+		self.model.refresh(self.filter_.text())
 
 	def shut_down(self) -> None:
-		"""L'onglet se ferme ; sa liste, gardée, n'a rien à arrêter."""
+		"""La liste se ferme : la base n'a plus à chercher pour elle."""
+		self.model.halt()
 
 	def _apply_filter(self, text: str) -> None:
-		assert isinstance(self.proxy, FilterWithoutAccents)
-		self.proxy.apply_filter(text)
-		self._count()
+		self.table.scrollToTop()
+		self.model.search(text)
 
 	def _count(self) -> None:
-		total = self.model.rowCount()
-		self._show_invitation(empty=(total == 0) and (self.filter_.text() == ""))
-		visible_list = self.proxy.rowCount()
-		# Les lignes en anomalie parmi celles que montre le filtre.
-		anomalies = 0
-		for row in range(visible_list):
-			if self.proxy.index(row, 0).data(Qt.ItemDataRole.ToolTipRole):
-				anomalies += 1
-		self.count.setText(self._counted(total, visible_list, anomalies))
+		"""Le compte de ce qui est trouvé, ou ce qui l'empêche ; une fois lue, une liste sans élément montre son
+		invitation."""
+		page = self.model.page
+		self.count.setText((self.model.hindrance) or (self._counted(page)))
+		if self.model.hindrance == "":
+			self._show_invitation(empty=(page.overall == 0) and (self.filter_.text() == ""))
 
 	def _show_invitation(self, *, empty: bool) -> None:
 		"""Une liste sans aucun élément montre son invitation, et rien de son tableau
@@ -800,32 +530,29 @@ class List(QWidget):
 		for widget in (self.filter_, self.count, self.table, self.ui.new):
 			widget.setVisible(not empty)
 
-	def _counted(self, total: int, visible_list: int, anomalies: int) -> str:
+	def _counted(self, page: FoundPage) -> str:
 		if self.filter_.text() != "":
-			text = _("{elements} out of {total}").format(elements=self.source.counting(visible_list), total=total)
+			text = _("{elements} out of {total}").format(elements=self.source.counting(page.total), total=page.overall)
 		else:
-			if total == 0:
+			if page.overall == 0:
 				text = self.source.no
 			else:
-				text = self.source.counting(total)
-		if anomalies > 0:
-			text = _("{text}, of which {anomalies} in anomaly").format(text=text, anomalies=anomalies)
+				text = self.source.counting(page.overall)
+		if page.anomalies > 0:
+			text = _("{text}, of which {anomalies} in anomaly").format(text=text, anomalies=page.anomalies)
 		return text
 
 	def selection(self) -> list[int]:
 		"""Les éléments des lignes sélectionnées, dans l'ordre de la liste affichée."""
-		index_list = []
-		for index in self.table.selectionModel().selectedRows():
-			index_list.append(index.row())
-		rows = sorted(index_list)
-		selection = []
-		for row in rows:
-			selection.append(self._item(self.proxy.index(row, 0)))
-		return selection
+		rows = sorted(index.row() for index in self.table.selectionModel().selectedRows())
+		return [self._item(row) for row in rows]
 
-	def _item(self, index: QModelIndex) -> int:
-		first = self.model.index(self.proxy.mapToSource(index).row(), 0)
-		return int(first.data(IDENTIFIER))
+	def _item(self, row: int) -> int:
+		return self.model.rows[row].found.identifier
+
+	def _name(self, row: int) -> str:
+		"""Le nom sous lequel s'annonce l'élément de cette ligne."""
+		return str(self.model.index(row, 0).data(IDENTIFIER + 1))
 
 	def line_menu(self, index: QModelIndex) -> QMenu | None:
 		"""Le menu du clic droit sur cette ligne de la table : sur la sélection si elle en fait partie, sur elle seule
@@ -840,7 +567,7 @@ class List(QWidget):
 		)
 		if (not index.isValid()) or (without_actions):
 			return None
-		clicked = self._item(index)
+		clicked = self._item(index.row())
 		items = self.selection()
 		if clicked not in items:
 			items = [clicked]
@@ -854,8 +581,7 @@ class List(QWidget):
 		if self.previewable:
 			display.offer_preview(menu, clicked, self.requested_preview.emit)
 		if (self.item_menu is not None) and (self._in_item_menu_column(index)):
-			first = self.model.index(self.proxy.mapToSource(index).row(), 0)
-			self.item_menu(menu, clicked, str(first.data(IDENTIFIER + 1)))
+			self.item_menu(menu, clicked, self._name(index.row()))
 		if self._plugin_entries():
 			data = {
 				"menu": menu,
@@ -868,12 +594,7 @@ class List(QWidget):
 		return menu
 
 	def _in_item_menu_column(self, index: QModelIndex) -> bool:
-		if self.item_menu_column is None:
-			return True
-		column = self.proxy.mapToSource(index).column()
-		if self.source.anomalies:
-			column -= 1
-		return column == self.item_menu_column
+		return self.item_menu_column in (None, self.model.layout.sorts[index.column()])
 
 	def _plugin_entries(self) -> bool:
 		"""Des plugins ajoutent leurs entrées au clic droit d'une ligne, hors d'un choix d'éléments
@@ -881,63 +602,4 @@ class List(QWidget):
 		return (self.with_actions) and (plugins.active().points.subscribers(CONTEXT_MENU_POINT) != [])
 
 	def _open(self, index: QModelIndex) -> None:
-		first = self.model.index(self.proxy.mapToSource(index).row(), 0)
-		self.opened.emit(self.source.category, int(first.data(IDENTIFIER)), str(first.data(IDENTIFIER + 1)))
-
-
-class SoundList(List):
-	"""La liste des sonores : une recherche parmi les seuls sonores, que la base filtre, trie et rend par pages, hors du
-	fil de l'interface (https://github.com/dascritch/machincast/issues/383,
-	https://github.com/dascritch/machincast/issues/1005)."""
-
-	def __init__(
-		self,
-		searches: SearchRepository,
-		connection: Connection,
-		parent: QWidget | None = None,
-		*,
-		actions: bool = True,
-		view: str | None = None,
-	) -> None:
-		self.searches = searches
-		super().__init__(SOUNDS, connection, parent, actions=actions, view=view)
-		show_in(self.columns, self.found)
-		self.found.changed.connect(self._count)
-		self.count.setText(NOT_READ)
-
-	def _create_model(self) -> None:
-		self.found = FoundTable(self.searches, SOUND_LAYOUT, self)
-		self.model = self.found
-		self.proxy = QIdentityProxyModel(self)
-		self.proxy.setSourceModel(self.model)
-
-	def refresh(self) -> None:
-		self.found.search(self.filter_.text())
-
-	def shut_down(self) -> None:
-		"""L'onglet se ferme : la base n'a plus à chercher pour lui."""
-		self.found.halt()
-
-	def _apply_filter(self, text: str) -> None:
-		self.table.scrollToTop()
-		self.found.search(text)
-
-	def _count(self) -> None:
-		page = self.found.page
-		self.count.setText((self.found.hindrance) or (self._counted(page.overall, page.total, page.anomalies)))
-
-
-def create(
-	source: Source,
-	connection: Connection,
-	parent: QWidget | None = None,
-	*,
-	actions: bool = True,
-	view: str | None = None,
-	searches: SearchRepository | None = None,
-) -> List:
-	"""La liste de ces éléments ; celle des sonores les cherche, à défaut de searches, dans la base de la connexion."""
-	if source.category != "sound":
-		return List(source, connection, parent, actions=actions, view=view)
-	repository = (searches) or (search_postgres.in_database_of(connection, SOUND_WORDS))
-	return SoundList(repository, connection, parent, actions=actions, view=view)
+		self.opened.emit(self.source.category, self._item(index.row()), self._name(index.row()))

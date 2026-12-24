@@ -111,6 +111,8 @@ class Context:
 	held: Connection | None = None
 	"""La connexion qui fait attendre les recherches dans la base ; tant qu'elle est là, aucune étape n'attend leur fin
 	(https://github.com/dascritch/machincast/issues/1005)."""
+	schedules: int = 0
+	"""Les calculs de la prochaine diffusion, depuis que le scénario les compte."""
 	requests: list[tuple[str, int]] = field(default_factory=list)
 	"""Écrans de détail demandés : genre et identifiant."""
 	offered_list: list[str] = field(default_factory=list)
@@ -476,7 +478,7 @@ def window(interface: Context) -> MainWindow:
 
 
 def list_(interface: Context) -> List:
-	"""La liste ouverte, une fois lue : celle des sonores l'est hors du fil de l'interface."""
+	"""La liste ouverte, une fois lue, hors du fil de l'interface."""
 	opened = window(interface).ui.tabs.currentWidget()
 	assert isinstance(opened, List), opened
 	found_in_tab(interface)

@@ -54,12 +54,16 @@ MODES = {
 
 
 @pytest.fixture
-def choice() -> Iterator[list[Choice]]:
+def choice() -> list[Choice]:
 	"""Le choix des sonores ouvert par le scénario, hors de la fenêtre."""
-	opened_list: list[Choice] = []
-	yield opened_list
-	for opened in opened_list:
-		opened.list_.connection.close()
+	return []
+
+
+@pytest.fixture
+def as_interface(empty_database: Connection) -> Iterator[Connection]:
+	"""La connexion de la fenêtre, d'où s'ouvrirait le choix des sonores."""
+	with open_connection(*sample_database_parameters(), Role.INTERFACE) as connection:
+		yield connection
 
 
 def card(interface: Context) -> BankCard:
@@ -229,14 +233,14 @@ def leave_choice(choice: list[Choice]) -> None:
 
 
 @when("j'ouvre le choix des sonores")
-def open_choice(choice: list[Choice], empty_database: Connection, qtbot: QtBot) -> None:
-	start_choice(choice, empty_database, qtbot)
+def open_choice(choice: list[Choice], as_interface: Connection, qtbot: QtBot) -> None:
+	start_choice(choice, as_interface, qtbot)
 	searched(choice[0])
 
 
 @when("j'ouvre le choix des sonores, sans attendre sa liste")
-def start_choice(choice: list[Choice], empty_database: Connection, qtbot: QtBot) -> None:
-	opened = Choice(SOUNDS, open_connection(*sample_database_parameters(), Role.INTERFACE))
+def start_choice(choice: list[Choice], as_interface: Connection, qtbot: QtBot) -> None:
+	opened = Choice(SOUNDS, as_interface)
 	choice.append(opened)
 	qtbot.addWidget(opened)
 	opened.show()

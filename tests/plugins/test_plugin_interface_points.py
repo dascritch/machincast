@@ -7,6 +7,7 @@ lues.
 """
 
 import json
+import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -17,8 +18,8 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from machincast import plugins
 from machincast.interface.bank_card import SOUND
 from machincast.interface.card import Card, CardSection
-from machincast.interface.lists import IDENTIFIER, List, ListColumn
-from tests.interface_steps import Connection, Context, open_tab, opened_card, window
+from machincast.interface.lists import IDENTIFIER, EventNote, ListColumn
+from tests.interface_steps import Connection, Context, list_, open_tab, opened_card
 from tests.plugin_steps import Recorder
 
 scenarios("plugin_interface_points.feature")
@@ -63,8 +64,19 @@ def _section(interface: Context) -> Remark:
 	return found
 
 
+LISTED = {
+	"événements": ("event", "SELECT id FROM events WHERE internal_name = %s"),
+	"séquences": ("sequence", "SELECT id FROM sequences WHERE internal_name = %s"),
+	"banques": ("bank", "SELECT id FROM banks WHERE internal_name = %s"),
+	"sonores": ("sound", "SELECT id FROM sounds WHERE title = %s"),
+	"feeds": ("feed", "SELECT id FROM feeds WHERE name = %s"),
+}
+"""Le genre de chaque liste, et de quoi retrouver un de ses éléments par son nom."""
+
+
 def _bank(database: Connection, name: str) -> int | None:
-	line = database.execute("SELECT id FROM banks WHERE internal_name = %s", (name,)).fetchone()
+	_category, query = LISTED["banques"]
+	line = database.execute(query, (name,)).fetchone()
 	if line is None:
 		return None
 	return int(str(line[0]))
@@ -118,22 +130,48 @@ def context_plugin(recorder: Recorder, entry: str) -> None:
 
 
 @given(
-	parsers.parse("un plugin qui ajoute la colonne « {title} » à la liste des banques, « {value} » pour « {name} »"),
+	parsers.re(
+		r"un plugin qui ajoute la colonne « (?P<title>[^»]+) » à la liste des (?P<elements>\w+), (?P<given>«.+»)$"
+	),
 	target_fixture="column_values",
 )
-def column_plugin(empty_database: Connection, title: str, value: str, name: str) -> dict[int, str]:
+def column_plugin(empty_database: Connection, title: str, elements: str, given: str) -> dict[int, str]:
 	"""https://github.com/dascritch/machincast/issues/711 : les valeurs se lisent à chaque lecture de la liste."""
-	identifier = _bank(empty_database, name)
-	assert identifier is not None
-	values = {identifier: value}
+	category, query = LISTED[elements]
+	values = {}
+	for value, name in re.findall(r"« ([^»]+) » pour « ([^»]+) »", given):
+		((identifier,),) = empty_database.execute(query, (name,)).fetchall()
+		values[int(str(identifier))] = value
 
 	def columns(data: dict[str, object]) -> list[ListColumn]:
-		if data["category"] != "bank":
+		if data["category"] != category:
 			return []
 		return [ListColumn(title, lambda _connection: dict(values))]
 
 	plugins.active().points.subscribe("couleur", "interface.list_columns", columns)
 	return values
+
+
+@given(parsers.parse("un plugin dont la colonne « {title} » de la liste des banques échoue dans la base"))
+def failing_column(title: str) -> None:
+	"""Sa seule colonne, sans liste autour, comme le point le permet."""
+
+	def fail(connection: Connection) -> dict[int, str]:
+		connection.execute("SELECT 1 FROM table_du_plugin_absente")
+		return {}
+
+	plugins.active().points.subscribe("couleur", "interface.list_columns", lambda _data: ListColumn(title, fail))
+
+
+@given(parsers.re(r"un plugin qui dit la récurrence (?P<given>«.+»)$"))
+def recurrence_plugin(empty_database: Connection, given: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/661"""
+	_category, query = LISTED["événements"]
+	notes = {}
+	for recurrence, name in re.findall(r"« ([^»]+) » de « ([^»]+) »", given):
+		((identifier,),) = empty_database.execute(query, (name,)).fetchall()
+		notes[int(str(identifier))] = EventNote(recurrence)
+	plugins.active().points.subscribe("rythme", "interface.events_list", lambda _data: notes)
 
 
 @when(parsers.parse("le plugin donne « {value} » à « {name} »"))
@@ -151,11 +189,10 @@ def enter(interface: Context, text: str) -> None:
 @when(parsers.parse("je choisis « {entry} » au clic droit sur la ligne « {name} » de l'onglet « {tab} »"))
 def right_click(interface: Context, entry: str, name: str, tab: str) -> None:
 	open_tab(interface, tab)
-	list_ = window(interface).ui.tabs.currentWidget()
-	assert isinstance(list_, List)
-	found = list_.proxy.match(list_.proxy.index(0, 0), IDENTIFIER + 1, name, -1, Qt.MatchFlag.MatchExactly)
+	opened = list_(interface)
+	found = opened.model.match(opened.model.index(0, 0), IDENTIFIER + 1, name, -1, Qt.MatchFlag.MatchExactly)
 	assert len(found) == 1, name
-	menu = list_.line_menu(found[0])
+	menu = opened.line_menu(found[0])
 	assert menu is not None
 	chosen = []
 	for action in menu.actions():

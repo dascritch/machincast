@@ -370,7 +370,7 @@ def choice(dialog: Dialog, empty_database: Connection, category: str, remark: st
 		dialog.actions = button_list
 		dialog.actions += ["dépôt"] * modal.list_.table.acceptDrops()
 		searched(modal)
-		dialog.menus = [modal.list_.line_menu(modal.list_.proxy.index(0, 0))]
+		dialog.menus = [modal.list_.line_menu(modal.list_.model.index(0, 0))]
 		dialog.text = modal.ui.explanation.text()
 		modal.list_.table.selectAll()
 		shown = {found.text(): found for found in modal.ui.buttons.buttons()}
@@ -400,6 +400,7 @@ def choice(dialog: Dialog, empty_database: Connection, category: str, remark: st
 def choice_among(dialog: Dialog, empty_database: Connection, names: str) -> None:
 	def make(modal: QWidget) -> None:
 		assert isinstance(modal, Choice), modal
+		searched(modal)
 		modal.list_.table.selectAll()
 		modal.ui.buttons.button(QDialogButtonBox.StandardButton.Ok).click()
 

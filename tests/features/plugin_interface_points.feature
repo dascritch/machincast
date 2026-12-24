@@ -86,3 +86,67 @@ Fonctionnalité: Les points d'extension des fiches et des menus de l'interface
 		Alors la colonne « Couleur » de la liste montre « bleu »
 		Quand j'ouvre l'onglet « Séquences »
 		Alors la liste n'a pas de colonne « Couleur »
+
+	Scénario: La colonne d'un plugin qui échoue reste vide, sans empêcher la liste de se lire
+		Étant donné un plugin dont la colonne « Couleur » de la liste des banques échoue dans la base
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Banques »
+		Alors la liste montre :
+			| ⚠️ | Nom       | Nom public | Mode                                    | Ne pas répéter | Répertoire | Couleur |
+			|    | Habillage |            | ordre descendant du tableau des sonores | non            |            |         |
+		Et le journal dit « colonne « Couleur » d'un plugin : valeurs illisibles »
+
+	Plan du scénario: Une réponse d'un autre type est laissée au point « <point> », et le journal le dit
+		Étant donné le plugin « bavard » qui répond « bonjour » au point « <point> »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Événements »
+		Alors la colonne « Nom » de la liste montre « Fil musical »
+		Et le journal dit « plugin « bavard » : <message> »
+
+		Exemples:
+			| point                  | message                                     |
+			| interface.list_columns | des colonnes de liste sont attendues        |
+			| interface.events_list  | des notes sur les événements sont attendues |
+
+	Scénario: Ce qu'un plugin dit de la récurrence d'un événement se cherche, et se trie après les jours
+		https://github.com/dascritch/machincast/issues/661, https://github.com/dascritch/machincast/issues/1009 : un
+		événement qui revient garde la place de ses jours, quoi qu'en dise le plugin.
+
+		Étant donné les événements :
+			| name      | public_name | priority | starts_at        | ends_at          | days      |
+			| Magazine  |             | show     | 2026-10-14 20:00 | 2026-10-14 21:00 | wednesday |
+			| Matinale  |             | show     | 2026-10-12 07:00 | 2026-10-12 09:00 | monday    |
+			| Quinzaine |             | show     | 2026-10-13 20:00 | 2026-10-13 21:00 | tuesday   |
+			| Reprise   |             | show     | 2026-10-20 22:00 | 2026-10-20 23:00 |           |
+			| Unique    |             | show     | 2026-10-21 12:00 | 2026-10-21 12:30 |           |
+		Et un plugin qui dit la récurrence « semaine paire » de « Quinzaine », « 1er mardi du mois » de « Reprise »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Événements »
+		Et je clique sur le titre de la colonne « Récurrence »
+		Alors la colonne « Nom » de la liste montre « Matinale », « Quinzaine », « Magazine », « Reprise », « Unique », « Fil musical »
+		Quand je tape « paire » dans le filtre de la liste
+		Alors la colonne « Récurrence » de la liste montre « semaine paire »
+
+	Plan du scénario: La colonne d'un plugin se filtre et se trie comme les autres, dans la liste des <éléments>
+		https://github.com/dascritch/machincast/issues/1009 : ce que le plugin répond passe dans la recherche de la liste ;
+		une cellule vide reste à la fin, dans les deux sens.
+
+		Étant donné 3 <éléments>, de « Élément 001 » à « Élément 003 »
+		Et un plugin qui ajoute la colonne « Genre » à la liste des <éléments>, « Rock » pour « Élément 001 », « chanson » pour « Élément 003 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « <onglet> »
+		Et je tape « élément » dans le filtre de la liste
+		Et je clique sur le titre de la colonne « Genre »
+		Alors la colonne « <nom> » de la liste montre « Élément 003 », « Élément 001 », « Élément 002 »
+		Quand je clique sur le titre de la colonne « Genre »
+		Alors la colonne « <nom> » de la liste montre « Élément 001 », « Élément 003 », « Élément 002 »
+		Quand je tape « CHANSON » dans le filtre de la liste
+		Alors la colonne « Genre » de la liste montre « chanson »
+
+		Exemples:
+			| onglet     | éléments   | nom   |
+			| Événements | événements | Nom   |
+			| Séquences  | séquences  | Nom   |
+			| Banques    | banques    | Nom   |
+			| Sonores    | sonores    | Titre |
+			| Feeds      | feeds      | Nom   |

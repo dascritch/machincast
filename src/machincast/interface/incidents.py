@@ -15,15 +15,15 @@ from datetime import datetime
 
 import psycopg
 from psycopg.rows import TupleRow
-from PySide6.QtCore import QModelIndex, Qt, Signal
+from PySide6.QtCore import QModelIndex, QPersistentModelIndex, QSortFilterProxyModel, Qt, Signal
 from PySide6.QtGui import QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import QTableView, QWidget
 
 from machincast.i18n import _, counted, logged, ngettext
 from machincast.interface import display, kinds
 from machincast.interface.columns import Columns
-from machincast.interface.lists import FilterWithoutAccents
 from machincast.interface.queries import incidents as queries
+from machincast.interface.queries.folding import without_accents
 from machincast.interface.ui.incidents import Ui_IncidentScreen
 from machincast.player.saving import LEVELS
 
@@ -38,6 +38,29 @@ LINKS = {4: "sound", 5: "bank", 6: "event"}
 """Colonnes qui désignent un élément, et son genre."""
 ITEM = Qt.ItemDataRole.UserRole
 """Rôle qui porte l'identifiant de l'élément d'une cellule de lien."""
+
+
+class FilterWithoutAccents(QSortFilterProxyModel):
+	"""Garde les lignes dont une colonne contient le texte, sans tenir compte des majuscules ni des accents."""
+
+	def __init__(self, parent: QWidget | None = None) -> None:
+		super().__init__(parent)
+		self._text = ""
+
+	def apply_filter(self, text: str) -> None:
+		self.beginFilterChange()
+		self._text = without_accents(text)
+		self.endFilterChange(QSortFilterProxyModel.Direction.Rows)
+
+	def filterAcceptsRow(self, row: int, parent: QModelIndex | QPersistentModelIndex) -> bool:
+		if self._text == "":
+			return True
+		model = self.sourceModel()
+		for column in range(model.columnCount()):
+			value = model.index(row, column, parent).data()
+			if self._text in without_accents(str((value) or (""))):
+				return True
+		return False
 
 
 class IncidentScreen(QWidget):

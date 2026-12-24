@@ -23,19 +23,19 @@ from PySide6.QtWidgets import QComboBox, QLabel
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.database_fixtures import sample_database_parameters
+from tests.event_lines import event_lines
 from tests.interface_steps import Context as InterfaceContext
 from tests.interface_steps import date_or_none, opened_card
 from tests.modals import click_modal
 
 from conftest import PLUGIN
 from machincast import plugins
-from machincast.clock import FixedClock
+from machincast.clock import FixedClock, SystemClock
 from machincast.database import Role, open_connection
 from machincast.interface import grid_check, next_broadcast
 from machincast.interface.calendar import Block, typical_blocks
 from machincast.interface.card import Refusal
 from machincast.interface.event_card import EventCard
-from machincast.interface.lists import Line, read_events
 from machincast.shared import grid
 
 scenarios(str(PLUGIN / "tests" / "features" / "alternation.feature"))
@@ -54,7 +54,7 @@ class Context:
 	grid_replaced: list[bool] = field(default_factory=list)
 	announced: list[str] = field(default_factory=list)
 	"""Ce que la section a annoncé de la grille changée (https://github.com/dascritch/machincast/issues/661)."""
-	lines: list[Line] = field(default_factory=list)
+	lines: dict[str, dict[str, str]] = field(default_factory=dict)
 	slot: str = ""
 	"""Ce que dit un créneau partagé (https://github.com/dascritch/machincast/issues/762)."""
 	blocks: list[Block] = field(default_factory=list)
@@ -954,7 +954,7 @@ def events_notes() -> None:
 
 @when("l'onglet Événements est lu")
 def events_tab(empty_database: Connection, context: Context) -> None:
-	context.lines = read_events(empty_database)
+	context.lines = event_lines(empty_database, SystemClock())
 
 
 @when(parsers.parse("la semaine type est lue, du lundi « {first} » au dimanche « {last} »"))
@@ -985,13 +985,8 @@ def typical_share(context: Context, datatable: list[list[str]]) -> None:
 
 @then("il montre :")
 def events_shown(context: Context, datatable: list[list[str]]) -> None:
-	shown = {}
-	for line in context.lines:
-		shown[line.name] = [line.name, line.cells[5], line.cells[-1]]
-	found = []
-	for name, _recurrence, _anomaly in datatable[1:]:
-		found.append(shown[name])
-	assert found == datatable[1:]
+	titles, *lines = datatable
+	assert [[context.lines[line[0]][title] for title in titles] for line in lines] == lines
 
 
 @when(parsers.parse("je clique sur le lien « {name} » de l'encadré « Créneau partagé »"))

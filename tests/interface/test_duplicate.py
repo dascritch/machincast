@@ -17,6 +17,8 @@ from machincast.interface.card import Card
 from machincast.interface.event_card import EventCard
 from machincast.interface.lists import IDENTIFIER, List
 from tests.interface_steps import ITEM, NAME, Context, identifier, tab_title, window
+from tests.interface_steps import list_ as opened_list
+from tests.waiting import searched
 
 scenarios("duplicate.feature")
 
@@ -99,9 +101,8 @@ def duplicate_long_name(interface: Context, length: int, letter: str) -> None:
 
 @when(parsers.parse("je choisis « Dupliquer » au clic droit sur la ligne « {name} »"))
 def duplicate_to_right_click(interface: Context, name: str) -> None:
-	list_ = window(interface).ui.tabs.currentWidget()
-	assert isinstance(list_, List)
-	found_list = list_.proxy.match(list_.proxy.index(0, 0), IDENTIFIER + 1, name, -1, Qt.MatchFlag.MatchExactly)
+	list_ = opened_list(interface)
+	found_list = list_.model.match(list_.model.index(0, 0), IDENTIFIER + 1, name, -1, Qt.MatchFlag.MatchExactly)
 	assert len(found_list) == 1, name
 	menu = list_.line_menu(found_list[0])
 	assert menu is not None
@@ -306,8 +307,9 @@ def lists_who_duplicate(interface: Context, tabs: str) -> None:
 		if not isinstance(list_, List):
 			return
 		list_.refresh()
-		assert list_.proxy.rowCount() > 0, tab_title(ui.tabs, row)
-		menu = list_.line_menu(list_.proxy.index(0, 0))
+		searched(list_)
+		assert list_.model.rowCount() > 0, tab_title(ui.tabs, row)
+		menu = list_.line_menu(list_.model.index(0, 0))
 		if menu is not None:
 			for action in menu.actions():
 				if action.text() == "Dupliquer":

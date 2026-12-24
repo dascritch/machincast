@@ -6,13 +6,16 @@ ouvrir une ligne (double-clic ou Entrée) la choisit et valide. L'ajout de nouve
 https://github.com/dascritch/machincast/issues/30.
 """
 
+from collections.abc import Sequence
+
 import psycopg
 from psycopg.rows import TupleRow
 from PySide6.QtWidgets import QAbstractItemView, QDialog, QDialogButtonBox, QWidget
 
 from machincast.i18n import _
 from machincast.interface.intents import ADD, label
-from machincast.interface.lists import IDENTIFIER, Source, create, view_name
+from machincast.interface.lists import Source, view_name
+from machincast.interface.lists_postgres import create
 from machincast.interface.ui.choice import Ui_Choice
 
 
@@ -23,8 +26,10 @@ class Choice(QDialog):
 		connection: psycopg.Connection[TupleRow],
 		remark: str = "",
 		parent: QWidget | None = None,
+		among: Sequence[int] | None = None,
 	) -> None:
-		"""remarque : ce que la fiche fait d'un élément qu'elle a déjà, à la suite de l'explication."""
+		"""remarque : ce que la fiche fait d'un élément qu'elle a déjà, à la suite de l'explication. among : les seuls
+		éléments proposés ; None, tous."""
 		super().__init__(parent)
 		self.ui = Ui_Choice()
 		self.ui.setupUi(self)
@@ -33,7 +38,8 @@ class Choice(QDialog):
 			plural=source.plural
 		)
 		self.ui.explanation.setText(f"{explanation} {remark}".strip())
-		self.list_ = create(source, connection, self, actions=False, view=f"choix-{view_name(source.views)}")
+		view = f"choix-{view_name(source.views)}"
+		self.list_ = create(source, connection, self, actions=False, view=view, among=among)
 		self.list_.table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
 		self.ui.arrangement.insertWidget(1, self.list_)
 		self.ui.buttons.button(QDialogButtonBox.StandardButton.Ok).setText(label(ADD, _("Add")))
@@ -45,13 +51,4 @@ class Choice(QDialog):
 		self.list_.refresh()
 
 	def selection(self) -> list[int]:
-		"""Les éléments sélectionnés, dans l'ordre de la liste affichée."""
-		index_list = []
-		for index in self.list_.table.selectionModel().selectedRows():
-			index_list.append(index.row())
-		rows = sorted(index_list)
-		model = self.list_.table.model()
-		selection = []
-		for row in rows:
-			selection.append(int(model.index(row, 0).data(IDENTIFIER)))
-		return selection
+		return self.list_.selection()

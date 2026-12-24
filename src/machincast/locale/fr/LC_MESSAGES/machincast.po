@@ -5884,7 +5884,6 @@ msgid "{url}, new stream"
 msgstr "{url}, nouveau stream"
 
 #: machincast/interface/kinds.py
-#: machincast/interface/lists.py
 #: machincast/interface/window.py
 #, python-brace-format
 msgid "unreadable list of {plural}: {error}"
@@ -6058,37 +6057,16 @@ msgstr ""
 "ne le joue pas."
 
 #: machincast/interface/lists.py
-#: machincast/interface/search.py
-#: machincast/interface/ui/sound_card.ui
-msgid "Type"
-msgstr "Type"
+msgid "empty sequence"
+msgstr "séquence vide"
 
 #: machincast/interface/lists.py
-#: machincast/interface/ui/api_tab.ui
-#: machincast/interface/ui/bank_card.ui
-msgid "State"
-msgstr "État"
+msgid "empty event"
+msgstr "événement vide"
 
 #: machincast/interface/lists.py
-#: machincast/interface/search.py
-msgid "Public name"
-msgstr "Nom public"
-
-#: machincast/interface/lists.py
-msgid "Priority"
-msgstr "Priorité"
-
-#: machincast/interface/lists.py
-msgid "Recurrence"
-msgstr "Récurrence"
-
-#: machincast/interface/lists.py
-msgid "Next broadcast"
-msgstr "Prochaine diffusion"
-
-#: machincast/interface/lists.py
-msgid "Anomaly"
-msgstr "Anomalie"
+msgid "fallback not local"
+msgstr "secours non local"
 
 #: machincast/interface/lists.py
 msgid "sounds"
@@ -6147,14 +6125,6 @@ msgid "Add files…"
 msgstr "Ajouter des fichiers…"
 
 #: machincast/interface/lists.py
-msgid "Mode"
-msgstr "Mode"
-
-#: machincast/interface/lists.py
-msgid "Do not repeat"
-msgstr "Ne pas répéter"
-
-#: machincast/interface/lists.py
 #: machincast/purge.py
 #, python-brace-format
 msgid "{count} sequence"
@@ -6171,15 +6141,6 @@ msgstr[0] "{count} événement"
 msgstr[1] "{count} événements"
 
 #: machincast/interface/lists.py
-#: machincast/interface/ui/api_tab.ui
-msgid "Address"
-msgstr "Adresse"
-
-#: machincast/interface/lists.py
-msgid "Streams"
-msgstr "Streams"
-
-#: machincast/interface/lists.py
 #, python-brace-format
 msgid "{count} feed"
 msgid_plural "{count} feeds"
@@ -6187,16 +6148,54 @@ msgstr[0] "{count} feed"
 msgstr[1] "{count} feeds"
 
 #: machincast/interface/lists.py
-msgid "empty sequence"
-msgstr "séquence vide"
+#: machincast/interface/search.py
+#: machincast/interface/ui/sound_card.ui
+msgid "Type"
+msgstr "Type"
 
 #: machincast/interface/lists.py
-msgid "empty event"
-msgstr "événement vide"
+#: machincast/interface/ui/api_tab.ui
+#: machincast/interface/ui/bank_card.ui
+msgid "State"
+msgstr "État"
 
 #: machincast/interface/lists.py
-msgid "fallback not local"
-msgstr "secours non local"
+#: machincast/interface/search.py
+msgid "Public name"
+msgstr "Nom public"
+
+#: machincast/interface/lists.py
+msgid "Mode"
+msgstr "Mode"
+
+#: machincast/interface/lists.py
+msgid "Do not repeat"
+msgstr "Ne pas répéter"
+
+#: machincast/interface/lists.py
+msgid "Anomaly"
+msgstr "Anomalie"
+
+#: machincast/interface/lists.py
+msgid "Priority"
+msgstr "Priorité"
+
+#: machincast/interface/lists.py
+msgid "Recurrence"
+msgstr "Récurrence"
+
+#: machincast/interface/lists.py
+msgid "Next broadcast"
+msgstr "Prochaine diffusion"
+
+#: machincast/interface/lists.py
+#: machincast/interface/ui/api_tab.ui
+msgid "Address"
+msgstr "Adresse"
+
+#: machincast/interface/lists.py
+msgid "Streams"
+msgstr "Streams"
 
 #: machincast/interface/lists.py
 #, python-brace-format
@@ -6225,12 +6224,12 @@ msgstr "{text}, dont {anomalies} en anomalie"
 msgid "plugin “{plugin}”: columns of a list are expected"
 msgstr "plugin « {plugin} » : des colonnes de liste sont attendues"
 
-#: machincast/interface/lists.py
+#: machincast/interface/lists_postgres.py
 #, python-brace-format
 msgid "plugin column “{title}”: unreadable values"
 msgstr "colonne « {title} » d'un plugin : valeurs illisibles"
 
-#: machincast/interface/lists.py
+#: machincast/interface/lists_postgres.py
 #, python-brace-format
 msgid "plugin “{plugin}”: notes on the events are expected"
 msgstr "plugin « {plugin} » : des notes sur les événements sont attendues"
