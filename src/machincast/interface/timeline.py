@@ -1260,13 +1260,14 @@ class Timeline(QWidget):
 		for tint, opacity in zip(tints, GRID_OPACITIES, strict=True):
 			tint.setAlpha(opacity)
 		line, major, cross = tints
-		# Les lignes marquées à mi-pas : deux rangées de croix tiennent dans la hauteur de la frise.
-		columns, rows = (range(GRID_MAJOR // 2, size, GRID_MAJOR) for size in (width, height))
+		# Une rangée de croix au milieu de la hauteur, où la forme d'onde se centre.
+		middle = height // 2
+		columns, rows = range(GRID_MAJOR // 2, width, GRID_MAJOR), range(middle % GRID_MAJOR, height, GRID_MAJOR)
 		painter.save()
 		painter.setClipRect(start, 0, width - start, height)
 		for x in range(0, width, GRID_STEP):
 			painter.fillRect(x, 0, 1, height, {True: major, False: line}[x in columns])
-		for y in range(0, height, GRID_STEP):
+		for y in range(middle % GRID_STEP, height, GRID_STEP):
 			painter.fillRect(0, y, width, 1, {True: major, False: line}[y in rows])
 		for x, y in itertools.product(columns, rows):
 			painter.fillRect(x - GRID_CROSS, y, 2 * GRID_CROSS + 1, 1, cross)

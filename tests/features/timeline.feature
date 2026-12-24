@@ -223,6 +223,15 @@ Fonctionnalité: Frise de la pré-écoute d'un fichier
 		Alors la forme d'onde est bientôt indisponible
 		Et la frise n'a pas de quadrillage
 
+	Plan du scénario: Une ligne de croix du quadrillage passe au milieu de la frise, là où la forme d'onde se centre
+		Étant donné une forme d'onde de silence, de 10 secondes, en cours de calcul
+		Alors sur une frise haute de <hauteur> points, la rangée de croix du milieu est à <milieu> points du haut
+
+		Exemples:
+			| hauteur | milieu |
+			| 72      | 36     |
+			| 101     | 50     |
+
 	Plan du scénario: Le quadrillage se voit sur un thème <thème>, sans couvrir ce qui est dessus
 		Étant donné une forme d'onde de silence, de 10 secondes, en cours de calcul
 		Alors sur un fond <fond> et un texte <texte>, le quadrillage de la frise se distingue du fond, et ses croix de ses lignes

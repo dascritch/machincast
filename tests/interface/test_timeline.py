@@ -868,7 +868,26 @@ def legible_grid(trial: Trial, base: str, text: str) -> None:
 	timeline.setPalette(palette)
 	image = timeline.grab().toImage()
 	crossing = timeline_module.GRID_MAJOR // 2
-	ground, line, cross = (image.pixelColor(x, y) for x, y in ((3, 3), (crossing, 13), (crossing, crossing)))
+	ground, line, cross = (
+		image.pixelColor(x, y) for x, y in ((3, 3), (crossing, 13), (crossing, timeline.height() // 2))
+	)
 	assert ground.name() == base
 	assert contrast(line, ground) >= VISIBLE
 	assert contrast(cross, ground) >= 3 > contrast(line, ground)
+
+
+@then(
+	parsers.parse(
+		"sur une frise haute de {height:d} points, la rangée de croix du milieu est à {middle:d} points du haut"
+	)
+)
+def centred_grid(trial: Trial, height: int, middle: int) -> None:
+	timeline = _computed(trial)
+	timeline.resize(400, height)
+	image = timeline.grab().toImage()
+	# À deux points de la ligne marquée verticale, seules les branches des croix sont aussi foncées.
+	beside = timeline_module.GRID_MAJOR // 2 + 2
+	darkness = {y: 255 - image.pixelColor(beside, y).lightness() for y in range(2, height - 2)}
+	rows = [y for y, dark in darkness.items() if dark == max(darkness.values())]
+	assert middle in rows, rows
+	assert all((y - middle) % timeline_module.GRID_MAJOR == 0 for y in rows), rows
