@@ -105,6 +105,15 @@ Fonctionnalité: Colonnes des tableaux, ajustées, réordonnables, masquables et
 		Et j'ouvre l'onglet « Sonores »
 		Alors les colonnes de l'onglet « Sonores » sont « ⚠️ », « Artiste », « Titre », « Type », « État », « Durée », « Emplacement »
 
+	Scénario: « Rétablir les colonnes » garde le tri du tableau, et la flèche qui le montre
+		https://github.com/dascritch/machincast/issues/1005 : le tableau se triait par sa première colonne, sans flèche.
+
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je clique sur le titre de la colonne « Titre »
+		Et je choisis « Rétablir les colonnes » dans le menu des colonnes de l'onglet « Sonores »
+		Alors l'onglet « Sonores » montre qu'il est trié par « Titre »
+
 	# ─── Par vue, par compte ───────────────────────────────────
 
 	Scénario: Chaque vue a sa disposition, gardée dans les réglages du compte, pas dans la configuration du poste

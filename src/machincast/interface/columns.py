@@ -242,10 +242,16 @@ class Columns(QObject):
 		self.save()
 
 	def reinstate(self) -> None:
-		"""L'ordre et les colonnes d'origine, les largeurs ajustées au contenu ; la disposition gardée est oubliée."""
+		"""L'ordre et les colonnes d'origine, les largeurs ajustées au contenu ; la disposition gardée est oubliée. Le tri du
+		tableau et sa flèche restent, que l'en-tête d'origine n'avait pas encore."""
+		header = self.header
+		sort = (header.sortIndicatorSection(), header.sortIndicatorOrder())
+		shown = header.isSortIndicatorShown()
 		self._loading = True
 		try:
-			self.header.restoreState(self._origin)
+			header.restoreState(self._origin)
+			header.setSortIndicatorShown(shown)
+			header.setSortIndicator(*sort)
 		finally:
 			self._loading = False
 		self.adjusted_list = False
