@@ -12,6 +12,7 @@ import threading
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from functools import partial
+from heapq import nlargest
 from typing import Any, assert_never
 
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, QPersistentModelIndex, Qt, Signal
@@ -30,9 +31,9 @@ SEARCH_ROWS = 500
 """Les lignes qu'une recherche lit d'un coup : les suivantes se lisent en descendant
 (https://github.com/dascritch/machincast/issues/857)."""
 SEARCHING = _("Search in progress…")
-FITTED_ROWS = 200
-"""Les lignes que mesurent les colonnes d'une recherche, qui s'ajustent à chaque page : les mille des autres tableaux
-gelaient l'interface."""
+MEASURED = 200
+"""Les textes parmi lesquels une colonne cherche le plus large pour s'ajuster, à chaque page : ceux de toutes les lignes lues
+qui ont le plus de caractères. Les mesurer tous gelait l'interface."""
 
 
 @dataclass(frozen=True)
@@ -75,7 +76,7 @@ def show_in(columns: Columns, model: "FoundTable") -> None:
 	"""Ce que les vues d'une recherche ont de commun : un export lit tout, un tri ramène au début, et les colonnes
 	s'ajustent vite."""
 	columns.before_export = model.read_all
-	columns.fitted_rows = FITTED_ROWS
+	columns.longest = model.longest
 	columns.header.sortIndicatorChanged.connect(columns.view.scrollToTop)
 
 
@@ -142,6 +143,10 @@ class FoundTable(QAbstractTableModel):
 		if index.column() == 0:
 			return row.first.get(role)
 		return None
+
+	def longest(self, column: int) -> list[int]:
+		"""Les lignes où cette colonne a ses plus longs textes, en nombre de caractères."""
+		return nlargest(MEASURED, range(len(self.rows)), key=lambda row: len(self.rows[row].cells[column]))
 
 	def searching(self) -> bool:
 		return self._job.running()

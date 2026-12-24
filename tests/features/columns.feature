@@ -31,6 +31,16 @@ Fonctionnalité: Colonnes des tableaux, ajustées, réordonnables, masquables et
 		Et la colonne « Nom interne » de l'onglet « Recherche : cafe » montre « Les Gaufres – Café à minuit » en entier
 		Et la dernière colonne de l'onglet « Recherche : cafe » s'étire jusqu'au bord du tableau
 
+	Scénario: Les colonnes d'une liste s'ajustent sur toutes ses lignes lues, pas seulement les premières
+		https://github.com/dascritch/machincast/issues/1009 : mesurer chaque ligne gèlerait l'interface, et n'en mesurer que
+		les premières couperait les textes plus bas ; seuls les plus longs textes de chaque colonne se mesurent.
+
+		Étant donné 300 banques, de « Élément 001 » à « Élément 300 »
+		Et la banque « Élément d'un nom bien plus long que tous les autres noms », aléatoire, sans nom public, avec rien
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Banques »
+		Alors la colonne « Nom » de l'onglet « Banques » montre « Élément d'un nom bien plus long que tous les autres noms » en entier
+
 	Scénario: Les colonnes d'une liste montrent leur contenu en entier, et suivent une nouvelle lecture
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre l'onglet « Sonores »
