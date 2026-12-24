@@ -765,6 +765,16 @@ Fonctionnalité: Fiche d'une banque
 		Alors 2 requêtes ont cherché ou créé des sonores par leur fichier
 		Et les sonores de la banque « Tubes » sont, dans l'ordre, « Spot », le fichier « …/a.ogg », le fichier « …/b.ogg », le fichier « …/c.ogg »
 
+	Scénario: Des fichiers déposés qui entrent en base en plusieurs fois gardent leur ordre
+		Étant donné les fichiers « …/a.ogg », « …/b.ogg », « …/c.ogg » du scénario
+		Et la banque « Tubes », séquentielle, sans nom public, avec « Spot »
+		Et la liste d'une banque s'écrit par 1 sonore à la fois, en 0,1 seconde
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Tubes »
+		Et je dépose sur les sonores de la fiche « …/a.ogg », « …/b.ogg », « …/c.ogg »
+		Et j'enregistre la fiche
+		Alors les sonores de la banque « Tubes » sont, dans l'ordre, « Spot », le fichier « …/a.ogg », le fichier « …/b.ogg », le fichier « …/c.ogg »
+
 	# ─── Nouvelle banque ───────────────────────────────────────
 
 	Scénario: Une nouvelle banque se crée depuis la liste des banques

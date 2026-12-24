@@ -49,7 +49,7 @@
 	Leurs boutons ont un rôle Qt, pour qu'Entrée et Échap y répondent.
 - Un dépôt de fichiers depuis le navigateur de fichiers passe par `machincast.interface.drop.FileDrop` : il est toujours accepté comme une **copie**, jamais comme un déplacement, que le navigateur achèverait en supprimant l'original ([#96](https://github.com/dascritch/machincast/issues/96)).
 	Un changement de mode de glisser-déposer d'une liste coupe ses dépôts : rappeler `accept()`.
-	Les fichiers sonores d'un dépôt se trient par `card.sound_files`, et un fichier pas encore en base devient un sonore `preview` par `Card.save_file`, dans la transaction d'« Enregistrer » seulement.
+	Les fichiers sonores d'un dépôt se trient par `card.sound_files`, et un fichier pas encore en base devient un sonore `preview` par `Card.save_files`, dans la transaction d'« Enregistrer » seulement.
 - Une liste à l'ordre réglable (banque séquentielle, séquence) se réordonne par glisser-déposer **et** par des boutons « ↥ Monter » et « ↧ Descendre », pour le clavier.
 	Ces boutons bougent ensemble toutes les lignes choisies, d'un rang, en gardant leur ordre, par `machincast.interface.reorder` ([#527](https://github.com/dascritch/machincast/issues/527)) ; ils sont inactifs quand l'une d'elles est déjà au bord.
 	« Enregistrer » d'une fiche a son texte en gras, même grisé, pour garder sa taille ([#996](https://github.com/dascritch/machincast/issues/996), `Card.plug`) : par sa police, car une feuille de style sur le bouton le redessine sans recalculer sa largeur, et son texte est mangé.
