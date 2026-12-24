@@ -7,12 +7,20 @@ import pytest
 import shiboken6
 from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtWidgets import QWidget
-from pytest_bdd import scenarios, then, when
+from pytest_bdd import parsers, scenarios, then, when
 
+from machincast.interface.lists import List
 from machincast.interface.window import TABS
-from tests.interface_steps import Context, window
+from tests.interface_steps import Context, tab, window
 
 scenarios("on_demand_tabs.feature")
+
+
+@then(parsers.parse("la liste de l'onglet « {title} » n'a pas été lue"))
+def unread_list(interface: Context, title: str) -> None:
+	opened = window(interface).ui.tabs.widget(tab(interface, title))
+	assert isinstance(opened, List)
+	assert opened.table.model().rowCount() == 0
 
 
 # ─── Libération (https://github.com/dascritch/machincast/issues/262) ───

@@ -501,7 +501,8 @@ class TabManager:
 				last_dict[origin] = last
 		self.last_opened = last_dict
 		# L'onglet ouvert qui se ferme ramène à celui qu'on a montré juste avant lui, plutôt qu'à son voisin de droite,
-		# que choisirait Qt (https://github.com/dascritch/machincast/issues/632).
+		# que choisirait Qt (https://github.com/dascritch/machincast/issues/632) ; avant de se retirer, sans quoi ce voisin
+		# passerait au premier plan et se relirait pour rien (https://github.com/dascritch/machincast/issues/1009).
 		returning: QWidget | None = None
 		if screen is self.tabs.currentWidget():
 			for visited in self.visited:
@@ -509,9 +510,9 @@ class TabManager:
 					returning = visited
 		if screen in self.visited:
 			self.visited.remove(screen)
-		self.tabs.removeTab(index)
 		if returning is not None:
 			self.tabs.setCurrentWidget(returning)
+		self.tabs.removeTab(index)
 		self._number_tabs()
 
 	def create_shortcuts(self) -> None:
