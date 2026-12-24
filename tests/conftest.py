@@ -239,7 +239,6 @@ SESSION_STATE = (
 	("machincast.interface.preferences", "_table_rows"),
 	("machincast.interface.preferences", "_waveform_cache"),
 	("machincast.interface.preferences", "_blank_cards"),
-	("machincast.interface.lists", "CLOCK"),
 )
 """Les variables qu'un module de l'interface garde pour la session, que la fenêtre règle à son ouverture : la
 pré-écoute désactivée, les préférences. Un scénario de base.feature vérifie qu'aucune ne manque."""

@@ -31,6 +31,16 @@ Fonctionnalité: Colonnes des tableaux, ajustées, réordonnables, masquables et
 		Et la colonne « Nom interne » de l'onglet « Recherche : cafe » montre « Les Gaufres – Café à minuit » en entier
 		Et la dernière colonne de l'onglet « Recherche : cafe » s'étire jusqu'au bord du tableau
 
+	Scénario: Les colonnes d'une liste s'ajustent sur toutes ses lignes lues, pas seulement les premières
+		https://github.com/dascritch/machincast/issues/1009 : mesurer chaque ligne gèlerait l'interface, et n'en mesurer que
+		les premières couperait les textes plus bas ; seuls les plus longs textes de chaque colonne se mesurent.
+
+		Étant donné 300 banques, de « Élément 001 » à « Élément 300 »
+		Et la banque « Élément d'un nom bien plus long que tous les autres noms », aléatoire, sans nom public, avec rien
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Banques »
+		Alors la colonne « Nom » de l'onglet « Banques » montre « Élément d'un nom bien plus long que tous les autres noms » en entier
+
 	Scénario: Les colonnes d'une liste montrent leur contenu en entier, et suivent une nouvelle lecture
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre l'onglet « Sonores »
@@ -189,15 +199,24 @@ Fonctionnalité: Colonnes des tableaux, ajustées, réordonnables, masquables et
 			"""
 		Et la barre d'état annonce que le tableau est exporté dans « sonores.csv »
 
-	Scénario: Un tableau lu par pages s'exporte en entier, pas seulement les lignes déjà lues
-		https://github.com/dascritch/machincast/issues/383
+	Plan du scénario: La liste des <éléments>, lue par pages, s'exporte en entier, pas seulement les lignes déjà lues
+		https://github.com/dascritch/machincast/issues/383, https://github.com/dascritch/machincast/issues/1009
 
-		Étant donné 250 sonores sans artiste ni titre, de /srv/grande/1.flac à /srv/grande/250.flac
+		Étant donné 250 <éléments>, de « Élément 001 » à « Élément 250 »
 		Et les fiches chargent leurs tableaux par 100 lignes
 		Quand la fenêtre de l'interface s'ouvre
-		Et j'ouvre l'onglet « Sonores »
-		Et je choisis « Exporter ce tableau… » au clic droit dans le tableau de l'onglet « Sonores », vers « sonores.csv »
-		Alors le fichier « sonores.csv » a 253 lignes, titres compris
+		Et j'ouvre l'onglet « <onglet> »
+		Alors la table de la liste a 100 lignes
+		Quand je choisis « Exporter ce tableau… » au clic droit dans le tableau de l'onglet « <onglet> », vers « tableau.csv »
+		Alors le fichier « tableau.csv » a <lignes> lignes, titres compris
+
+		Exemples:
+			| onglet     | éléments   | lignes |
+			| Sonores    | sonores    | 253    |
+			| Banques    | banques    | 253    |
+			| Séquences  | séquences  | 251    |
+			| Événements | événements | 252    |
+			| Feeds      | feeds      | 251    |
 
 	Scénario: Seules les lignes que garde le filtre sont exportées
 		Quand la fenêtre de l'interface s'ouvre

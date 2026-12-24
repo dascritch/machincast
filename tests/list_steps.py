@@ -4,13 +4,17 @@ Chargé comme greffon pytest par tests/conftest.py (https://github.com/dascritch
 tests/interface_steps.py, par domaine).
 """
 
+from datetime import datetime
+
 import psycopg
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtWidgets import QTableView
 from pytest_bdd import given, parsers, then, when
 from pytestqt.qtbot import QtBot
 
+from machincast.interface import lists_postgres
 from machincast.interface.lists import ANOMALY_COLUMN, IDENTIFIER, List
+from machincast.interface.next_broadcast import Broadcast
 from tests.database_fixtures import sample_database_parameters
 from tests.interface_steps import (
 	NAME,
@@ -29,6 +33,8 @@ from tests.waiting import settle
 HOLDING = 10
 """Secondes pendant lesquelles la base fait attendre les recherches ; PostgreSQL coupe alors la connexion qui les retient :
 un fil de l'interface qui attendrait avec elles échoue, au lieu de bloquer le test."""
+READ_ONLY_BY_SEARCHES = ("bank_directories", "sequence_items", "event_items")
+"""Les tables que lisent les listes des banques, des séquences et des événements, et rien d'autre dans ces scénarios."""
 SEARCHES = (
 	"SELECT pid FROM pg_stat_activity WHERE datname = current_database() AND state = 'active'"
 	" AND wait_event_type = 'Lock' AND query LIKE 'WITH query AS%'"
@@ -53,14 +59,61 @@ def many_sounds(empty_database: Connection, count: int, last: int) -> None:
 	)
 
 
+@given("un élément de chaque genre")
+def one_of_each(empty_database: Connection) -> None:
+	"""Aucun n'est en anomalie (https://github.com/dascritch/machincast/issues/1009)."""
+	empty_database.execute(
+		"WITH sound AS (INSERT INTO sounds (type, location, title, state) VALUES ('file', '/srv/j1.flac', 'j1', 'active')"
+		" RETURNING id), bank AS (INSERT INTO banks (internal_name, mode) VALUES ('Musique', 'random') RETURNING id),"
+		" sequence AS (INSERT INTO sequences (internal_name) VALUES ('Passage musical') RETURNING id),"
+		" event AS (INSERT INTO events (internal_name, priority) VALUES ('Fil musical', 'background_programming')"
+		" RETURNING id), feed AS (INSERT INTO feeds (name, url) VALUES ('Musicale', 'https://flux.exemple/m')),"
+		" drawn AS (INSERT INTO bank_sounds (bank_id, sound_id, position) SELECT bank.id, sound.id, 1"
+		" FROM bank CROSS JOIN sound),"
+		" chained AS (INSERT INTO sequence_items (sequence_id, sound_id, position)"
+		" SELECT sequence.id, sound.id, 1 FROM sequence CROSS JOIN sound)"
+		" INSERT INTO event_items (event_id, sound_id, position) SELECT event.id, sound.id, 1 FROM event CROSS JOIN sound"
+	)
+
+
+NAMED = {
+	"événements": ("INSERT INTO events (internal_name, priority)", "'background_programming'"),
+	"séquences": ("INSERT INTO sequences (internal_name, public_name)", "NULL"),
+	"banques": ("INSERT INTO banks (internal_name, mode)", "'random'"),
+	"sonores": ("INSERT INTO sounds (title, type, location, state)", "'file', '/srv/' || n || '.flac', 'active'"),
+	"feeds": ("INSERT INTO feeds (name, url)", "'https://flux.exemple/' || n"),
+}
+"""De quoi créer un élément de chaque genre, par son nom, ou son titre, et ce qu'il lui faut d'autre."""
+
+
+@given(parsers.re(r"(?P<count>\d+) (?P<elements>\w+), de « Élément 001 » à « Élément (?P<last>\d+) »"))
+def many_elements(empty_database: Connection, count: str, elements: str, last: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/1009"""
+	assert int(last) == int(count)
+	insertion, other = NAMED[elements]
+	empty_database.execute(
+		f"{insertion} SELECT 'Élément ' || lpad(n::text, 3, '0'), {other} FROM generate_series(1, %s) n", (int(count),)
+	)
+
+
+@given(parsers.parse("un feed « {name} », suivi par {count:d} streams"))
+def followed_feed(empty_database: Connection, name: str, count: int) -> None:
+	empty_database.execute(
+		"WITH feed AS (INSERT INTO feeds (name, url) VALUES (%s, %s) RETURNING id)"
+		" INSERT INTO sounds (type, feed_id, title) SELECT 'stream', feed.id, 'Direct ' || n"
+		" FROM feed CROSS JOIN generate_series(1, %s) n",
+		(name, f"https://flux.exemple/{name}", count),
+	)
+
+
 @given(parsers.parse("l'audit du sonore « {title} » est demandé"))
 def requested_audit(empty_database: Connection, title: str) -> None:
 	empty_database.execute("UPDATE sounds SET audit_requested = true WHERE title = %s", (title,))
 
 
-@then(parsers.parse("la table de la liste a {count:d} lignes"))
-def table_lines(interface: Context, count: int) -> None:
-	assert list_(interface).table.model().rowCount() == count
+@then(parsers.re(r"la table de la liste a (?P<count>\d+) lignes?$"))
+def table_lines(interface: Context, count: str) -> None:
+	assert list_(interface).table.model().rowCount() == int(count)
 
 
 @when("je descends au bas de la table de la liste")
@@ -108,12 +161,14 @@ def select_all(interface: Context) -> None:
 
 @when("la base fait attendre les recherches")
 def hold_searches(interface: Context) -> None:
-	"""Une autre connexion verrouille, sans y rien changer, la vue où toute recherche lit les sonores, que l'interface ne lit
-	pas ailleurs dans ces scénarios."""
+	"""Une autre connexion verrouille, sans y rien changer, la vue où une recherche lit les sonores, et les tables des autres
+	listes : l'interface ne les lit pas ailleurs dans ces scénarios."""
 	socket, database = sample_database_parameters()
 	interface.held = psycopg.connect(host=str(socket), dbname=database)
 	interface.held.execute(f"SET idle_in_transaction_session_timeout = '{HOLDING}s'")
 	interface.held.execute("ALTER VIEW located_sounds SET (security_invoker = true)")
+	for table in READ_ONLY_BY_SEARCHES:
+		interface.held.execute(f"LOCK TABLE {table} IN ACCESS EXCLUSIVE MODE")
 
 
 @when("la base répond de nouveau")
@@ -143,7 +198,46 @@ def refuse_searches(interface: Context) -> None:
 	def refused() -> Connection:
 		raise psycopg.OperationalError("connexion refusée")
 
-	interface.monkeypatch.setattr(window(interface).searches, "connect", refused)
+	repositories = [
+		window(interface).searches,
+		*(opened.model.repository for opened in window(interface).tab_manager.lists),
+	]
+	for repository in repositories:
+		interface.monkeypatch.setattr(repository, "connect", refused)
+
+
+@then("la liste n'invite pas à créer un premier élément")
+def without_invitation(interface: Context) -> None:
+	opened = list_(interface)
+	assert (opened.empty is not None) and (not opened.empty.isVisible()) and (opened.table.isVisible())
+
+
+@then("la liste invite à créer un premier élément")
+def with_invitation(interface: Context) -> None:
+	opened = list_(interface)
+	assert (opened.empty is not None) and (opened.empty.isVisible()) and (not opened.table.isVisible())
+
+
+@when("la fenêtre de l'interface se ferme")
+def close_window(interface: Context) -> None:
+	window(interface).close()
+
+
+@when("je compte les calculs de la prochaine diffusion")
+def count_schedules(interface: Context) -> None:
+	real = lists_postgres.next_broadcasts
+
+	def counted(connection: Connection, now: datetime) -> dict[int, Broadcast]:
+		interface.schedules += 1
+		return real(connection, now)
+
+	interface.monkeypatch.setattr(lists_postgres, "next_broadcasts", counted)
+
+
+@then(parsers.parse("la prochaine diffusion s'est calculée {count:d} fois"))
+def counted_schedules(interface: Context, count: int) -> None:
+	found_in_tab(interface)
+	assert interface.schedules == count
 
 
 @when("j'efface le filtre de la liste")
@@ -175,7 +269,7 @@ def expected_entries(interface: Context, datatable: list[list[str]]) -> None:
 	assert lines(interface) == expected_list, lines(interface)
 
 
-@then(parsers.re(r"la colonne « (?P<column>[^»]+) » de la liste montre (?P<values>«.+)"))
+@then(parsers.re(r"la colonne « (?P<column>[^»]+) » de la liste montre (?P<values>«.+|rien)$"))
 def displayed_column(interface: Context, column: str, values: str) -> None:
 	line_list = []
 	for line in lines(interface):

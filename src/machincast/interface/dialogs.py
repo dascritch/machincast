@@ -7,7 +7,6 @@ Un bouton « Annuler » dit toujours ce qu'il annule (https://github.com/dascrit
 https://github.com/dascritch/machincast/issues/983) : « Annuler la suppression », jamais « Annuler » seul.
 """
 
-import dataclasses
 from collections.abc import Callable, Sequence
 from datetime import date, datetime
 from enum import StrEnum
@@ -37,7 +36,7 @@ from machincast.i18n import _, date_and_hour, ngettext, short_date
 from machincast.interface import intents
 from machincast.interface.choice import Choice
 from machincast.interface.intents import label
-from machincast.interface.lists import BANKS, FEEDS, SEQUENCES, SOUNDS, Line
+from machincast.interface.lists import BANKS, FEEDS, SEQUENCES, SOUNDS
 from machincast.interface.plugins_page import Offered
 from machincast.interface.preferences import SERVICE, Kind, PreferencesWindow, Settings
 from machincast.interface.version import News
@@ -456,24 +455,14 @@ def choose_sounds(parent: QWidget, connection: psycopg.Connection[TupleRow], rem
 
 
 def choose_banks(
-	parent: QWidget, connection: psycopg.Connection[TupleRow], remark: str = "", among: list[int] | None = None
+	parent: QWidget,
+	connection: psycopg.Connection[TupleRow],
+	remark: str = "",
+	among: Sequence[int] | None = None,
 ) -> list[int]:
 	"""Les banques choisies dans la liste des banques en base, ou parmi celles-ci seulement ; aucune si le choix est
 	abandonné."""
-	source = BANKS
-	if among is not None:
-		offered_list = set(among)
-
-		def read_offered(fetched: psycopg.Connection[TupleRow]) -> list[Line]:
-			"""Les banques en base qui sont parmi celles offertes."""
-			offered = []
-			for line in BANKS.read(fetched):
-				if line.identifier in offered_list:
-					offered.append(line)
-			return offered
-
-		source = dataclasses.replace(BANKS, read=read_offered)
-	return _choose(Choice(source, connection, remark, parent))
+	return _choose(Choice(BANKS, connection, remark, parent, among))
 
 
 def choose_sequences(parent: QWidget, connection: psycopg.Connection[TupleRow], remark: str = "") -> list[int]:

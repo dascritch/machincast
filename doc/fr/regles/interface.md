@@ -70,8 +70,10 @@
 - Tout tableau de l'interface (QTableView, QTreeView et leurs variantes) a ses `Columns` ([#207](https://github.com/dascritch/machincast/issues/207)), sous un nom de vue propre, ajouté à `VIEWS` de `tests/interface/test_columns.py` : jamais le mode `ResizeToContents`, qui ignore le contenu sous un en-tête vertical masqué et interdit d'élargir une colonne.
 	`Columns` ne compte comme manuel qu'un redimensionnement fait bouton de la souris enfoncé sur les titres : Qt redimensionne aussi de lui-même.
 	Les tests et `Machin dev-screenshots` gardent les vues dans leur propre fichier (`columns.FILE`), jamais dans celui du compte.
-- La recherche globale (`machincast.interface.search`, [#27](https://github.com/dascritch/machincast/issues/27)) et la liste des sonores (`lists.SoundList`) sont une même recherche, par un même tableau, `found_table.FoundTable` ([#1005](https://github.com/dascritch/machincast/issues/1005)).
+- La recherche globale (`machincast.interface.search`, [#27](https://github.com/dascritch/machincast/issues/27)) et les listes (`lists.List`) sont une même recherche, par un même tableau, `found_table.FoundTable` ([#1005](https://github.com/dascritch/machincast/issues/1005), [#1009](https://github.com/dascritch/machincast/issues/1009)).
+	Une nouvelle liste est une `Source`, la description de ses éléments dans `queries.search.ELEMENTS`, et ses éléments dans la suite de contrat.
 	Un nouveau critère s'ajoute à `search_repository.Criteria`, puis à la requête (`queries.search`) et à la doublure, avec son cas dans la suite de contrat ; jamais par un filtre de Qt, qui ne verrait que les lignes déjà lues.
+	Ce que la base ne sait pas d'un élément est une note (`search_repository.Note`), que `lists_postgres.read_notes` lit dans le fil de la recherche ; un long calcul en Python y arrête l'interface autant que dans le sien.
 	Un texte se compare par `queries.folding.searched`, jamais par `translate()`, qui rendait la recherche trois fois plus longue.
 	Les valeurs de la requête se lient une seule fois, en tête, par un `WITH` : la notation `%(nom)s` est refusée par le socle.
 	Un onglet de recherche demande une fiche par son signal `opened(kind, identifier, name)`, comme l'onglet Antenne.

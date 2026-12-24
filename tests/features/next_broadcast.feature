@@ -40,6 +40,34 @@ Fonctionnalité: Prochaine diffusion des événements, et sa reprogrammation
 			| Continue  | à l'antenne         |
 			| Panne     |                     |
 
+	Scénario: La prochaine diffusion se cherche sur huit semaines, pas au-delà
+		Étant donné les événements :
+			| name     | public_name | priority | starts_at        | ends_at          | days |
+			| Dernier  |             | show     | 2026-12-16 08:00 | 2026-12-16 08:30 |      |
+			| Lointain |             | show     | 2026-12-16 10:00 | 2026-12-16 11:00 |      |
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Événements »
+		Alors la prochaine diffusion des événements est :
+			| Nom      | Prochaine diffusion |
+			| Dernier  | 2026-12-16 08:00    |
+			| Lointain |                     |
+
+	Scénario: Un événement sans fin s'arrête au début de celui qui l'a suivi, même terminé, comme sur le calendrier
+		https://github.com/dascritch/machincast/issues/1009 : la prochaine diffusion ne lit des événements passés que ceux des
+		deux derniers jours.
+
+		Étant donné les événements :
+			| name   | public_name | priority | starts_at        | ends_at          | days |
+			| Direct |             | show     | 2026-10-21 08:00 |                  |      |
+			| Flash  |             | special  | 2026-10-21 08:30 | 2026-10-21 08:40 |      |
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Événements »
+		Alors la prochaine diffusion des événements est :
+			| Nom      | Prochaine diffusion |
+			| Direct   |                     |
+			| Flash    |                     |
+			| Continue | à l'antenne         |
+
 	Scénario: Reprogrammer la prochaine diffusion la décale, choisie à côté d'un calendrier réduit à sa semaine
 		Étant donné le choix du moment donnera « 2026-10-21 15:00 »
 		Quand la fenêtre de l'interface s'ouvre

@@ -18,11 +18,8 @@ from machincast.plugins.points import CORE
 from machincast.shared import grid
 from machincast.shared.grid import Event, Replay, Substitution
 from tests.interface_steps import Connection, date_or_none
-from tests.plugins.test_plugins import journal_says
 
 scenarios("grid_substitution.feature")
-
-then(parsers.parse("le journal dit « {message} »"))(journal_says)
 
 POINT = "grid.substitutions"
 
@@ -144,9 +141,17 @@ def nothing_chosen(context: Context) -> None:
 	context.choosing = False
 
 
-@given(parsers.parse("le plugin « {name} » qui répond « {value} » au point « {point} »"))
-def chatty(name: str, value: str, point: str) -> None:
-	plugins.active().points.subscribe(name, point, lambda _data: value)
+@given(parsers.parse("« {name} » a les propriétés « {properties} »"))
+def with_properties(empty_database: Connection, context: Context, name: str, properties: str) -> None:
+	"""{Invité} y désigne cet événement, par son identifiant."""
+	for named, identifier in context.names.items():
+		properties = properties.replace(f"{{{named}}}", str(identifier))
+	empty_database.execute("UPDATE events SET properties = %s::jsonb WHERE internal_name = %s", (properties, name))
+
+
+@when(parsers.parse("la grille est lue à partir du « {instant} »"))
+def read_since(empty_database: Connection, context: Context, instant: str) -> None:
+	context.read = grid.read_grid(empty_database, since=_moment(instant).astimezone())
 
 
 @when("la grille est lue")

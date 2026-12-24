@@ -517,6 +517,323 @@ Fonctionnalité: Listes filtrables des sonores, des banques, des séquences et d
 		Et j'appuie sur « F5 »
 		Alors 2 lignes de la liste sont sélectionnées
 
+	# ─── Chaque liste est une recherche (https://github.com/dascritch/machincast/issues/1009) ───
+
+	Plan du scénario: La liste des <onglet> se lit hors du fil de l'interface, et se dit en cours quand elle dure
+		Étant donné un élément de chaque genre
+		Quand la fenêtre de l'interface s'ouvre
+		Et la base fait attendre les recherches
+		Et j'ouvre l'onglet « <onglet> »
+		Alors le compte de la liste est « — »
+		Et le compte de la liste devient « Recherche en cours… »
+		Et la base a 1 recherche en cours
+		Quand la base répond de nouveau
+		Alors le compte de la liste est « <compte> »
+
+		Exemples:
+			| onglet     | compte      |
+			| Événements | 1 événement |
+			| Séquences  | 1 séquence  |
+			| Banques    | 1 banque    |
+
+	Plan du scénario: Filtrer ou trier la liste des <onglet> arrête dans la base la lecture en cours, et n'en lance qu'une autre
+		Étant donné un élément de chaque genre
+		Quand la fenêtre de l'interface s'ouvre
+		Et la base fait attendre les recherches
+		Et j'ouvre l'onglet « <onglet> »
+		Alors la base a 1 recherche en cours
+		Quand <changement>
+		Alors la base a 1 recherche en cours, une autre que la précédente
+
+		Exemples:
+			| onglet     | changement                                   |
+			| Événements | je tape « m » dans le filtre de la liste     |
+			| Événements | je clique sur le titre de la colonne « Nom » |
+			| Séquences  | je tape « m » dans le filtre de la liste     |
+			| Séquences  | je clique sur le titre de la colonne « Nom » |
+			| Banques    | je tape « m » dans le filtre de la liste     |
+			| Banques    | je clique sur le titre de la colonne « Nom » |
+
+	Plan du scénario: La liste des <onglet> ne lit d'abord que sa première page, et la suite en descendant
+		Étant donné 250 <éléments>, de « Élément 001 » à « Élément 250 »
+		Et les fiches chargent leurs tableaux par 100 lignes
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « <onglet> »
+		Alors la table de la liste a 100 lignes
+		Et le compte de la liste est « 250 <éléments>, dont 250 en anomalie »
+		Quand je descends au bas de la table de la liste
+		Alors la table de la liste a 200 lignes
+		Quand je descends au bas de la table de la liste
+		Alors la table de la liste a 250 lignes
+
+		Exemples:
+			| onglet     | éléments   |
+			| Événements | événements |
+			| Séquences  | séquences  |
+			| Banques    | banques    |
+
+	Scénario: Une liste ne dit qu'elle est vide, et n'invite à créer, qu'une fois lue
+		https://github.com/dascritch/machincast/issues/882 : tant que la base cherche, rien ne dit que la liste est vide.
+
+		Quand la fenêtre de l'interface s'ouvre
+		Et la base fait attendre les recherches
+		Et j'ouvre l'onglet « Séquences »
+		Alors le compte de la liste devient « Recherche en cours… »
+		Et la liste n'invite pas à créer un premier élément
+		Quand la base répond de nouveau
+		Alors la liste invite à créer un premier élément
+
+	Plan du scénario: Une base qui ne répond pas laisse la liste des <onglet> telle qu'elle était, et le dit
+		Étant donné un élément de chaque genre
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « <onglet> »
+		Alors la table de la liste a 1 lignes
+		Quand la base refuse les recherches
+		Et je tape « abc » dans le filtre de la liste
+		Alors le compte de la liste commence par « Recherche impossible : »
+		Et la table de la liste a 1 lignes
+
+		Exemples:
+			| onglet     |
+			| Événements |
+			| Séquences  |
+			| Banques    |
+			| Feeds      |
+
+	Scénario: La fenêtre fermée arrête dans la base la lecture d'une liste
+		Étant donné un élément de chaque genre
+		Quand la fenêtre de l'interface s'ouvre
+		Et la base fait attendre les recherches
+		Et j'ouvre l'onglet « Banques »
+		Alors la base a 1 recherche en cours
+		Quand la fenêtre de l'interface se ferme
+		Alors la base a 0 recherche en cours
+
+	Scénario: La prochaine diffusion se calcule une fois par lecture de la liste des événements, pas à chaque lettre du filtre
+		Étant donné les événements :
+			| name     | public_name | priority | starts_at        | ends_at          | days   |
+			| Magazine |             | show     | 2026-10-12 20:00 | 2026-10-12 21:00 | monday |
+			| Matinale |             | show     | 2026-10-12 07:00 | 2026-10-12 09:00 | monday |
+		Quand la fenêtre de l'interface s'ouvre
+		Et je compte les calculs de la prochaine diffusion
+		Et j'ouvre l'onglet « Événements »
+		Et je tape « m » dans le filtre de la liste
+		Et je tape « magazine » dans le filtre de la liste
+		Et je clique sur le titre de la colonne « Prochaine diffusion »
+		Alors la prochaine diffusion s'est calculée 1 fois
+		Et la ligne « Magazine » de la liste montre « 2026-10-19 20:00 » dans la colonne « Prochaine diffusion »
+		Quand j'appuie sur « F5 »
+		Alors la prochaine diffusion s'est calculée 2 fois
+
+	Plan du scénario: Le filtre trouve une banque par tout ce que montre sa ligne
+		Étant donné les sonores :
+			| artist | title | type | state  | duration | location     |
+			|        | j1    | file | active | 8        | /srv/j1.flac |
+		Et la banque « Automne », aléatoire, sans nom public, avec « j1 »
+		Et la banque « Jingles », séquentielle, de nom public « Radio Thune », marquée « ne pas répéter », avec « j1 »
+		Et la banque « Projets d'été », aléatoire, sans nom public, avec rien
+		Et les répertoires « /srv/hiver », « /srv/habillage » de la banque « Jingles »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Banques »
+		Et je tape « <filtre> » dans le filtre de la liste
+		Alors la colonne « Nom » de la liste montre <noms>
+		Et le compte de la liste est « <compte> »
+
+		Exemples:
+			| filtre        | noms                         | compte                              |
+			| ETE           | « Projets d'été »            | 1 banque sur 3, dont 1 en anomalie  |
+			| thune         | « Jingles »                  | 1 banque sur 3                      |
+			| aléa          | « Automne », « Projets d'été » | 2 banques sur 3, dont 1 en anomalie |
+			| descendant    | « Jingles »                  | 1 banque sur 3                      |
+			| oui           | « Jingles »                  | 1 banque sur 3                      |
+			| habillage     | « Jingles »                  | 1 banque sur 3                      |
+			| hiver         | rien                         | 0 banque sur 3                      |
+			| ⚠️            | « Projets d'été »            | 1 banque sur 3, dont 1 en anomalie  |
+
+	Plan du scénario: Le filtre trouve une séquence par tout ce que montre sa ligne
+		Étant donné les sonores :
+			| artist | title | type | state  | duration | location     |
+			|        | j1    | file | active | 8        | /srv/j1.flac |
+		Et la séquence « Brouillon », sans nom public, avec rien
+		Et la séquence « Passage pub », de nom public « Vous écoutez Radio Thune », avec le sonore « j1 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Séquences »
+		Et je tape « <filtre> » dans le filtre de la liste
+		Alors la colonne « Nom » de la liste montre <noms>
+
+		Exemples:
+			| filtre  | noms            |
+			| PUB     | « Passage pub » |
+			| ecoutez | « Passage pub » |
+			| vide    | « Brouillon »   |
+			| ⚠️      | « Brouillon »   |
+			| xyz     | rien            |
+
+	Plan du scénario: Le filtre trouve un événement par tout ce que montre sa ligne
+		Étant donné les sonores :
+			| artist | title | type | state  | duration | location     |
+			|        | j1    | file | active | 8        | /srv/j1.flac |
+		Et les événements :
+			| name      | public_name       | priority               | starts_at        | ends_at          | days              |
+			| Continue  |                   | background_programming |                  |                  |                   |
+			| Élections | Soirée électorale | special                | 2026-10-18 20:00 | 2026-10-18 23:30 |                   |
+			| Magazine  | Le magazine       | show                   | 2026-10-12 20:00 | 2026-10-12 21:00 | monday, wednesday |
+		Et l'événement « Continue » joue le sonore « j1 »
+		Et l'événement « Magazine » joue le sonore « j1 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Événements »
+		Et je tape « <filtre> » dans le filtre de la liste
+		Alors la colonne « Nom » de la liste montre <noms>
+
+		Exemples:
+			| filtre          | noms                       |
+			| ELECTIONS       | « Élections »              |
+			| le mag          | « Magazine »               |
+			| spécial         | « Élections »              |
+			| fil musical     | « Continue »               |
+			| 20:00           | « Élections », « Magazine » |
+			| 18 23:30        | « Élections »              |
+			| 21:00           | « Magazine »               |
+			| lundi, mercredi | « Magazine »               |
+			| 2026-10-19      | « Magazine »               |
+			| antenne         | « Continue »               |
+			| vide            | « Élections »              |
+			| ⚠️              | « Élections »              |
+			| 2026-10-12      | rien                       |
+
+	Plan du scénario: Le filtre trouve un feed par tout ce que montre sa ligne
+		Étant donné les sonores :
+			| artist | title | type   | state  | duration | location               |
+			|        | d1    | stream | active |          | https://flux.exemple/1 |
+			|        | d2    | stream | active |          | https://flux.exemple/2 |
+		Et les feeds « Relais », « https://flux.exemple/relais », « Studio B », « https://direct.exemple/été »
+		Et les streams « d1 », « d2 » suivent le feed « Studio B »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Feeds »
+		Et je tape « <filtre> » dans le filtre de la liste
+		Alors la colonne « Nom » de la liste montre <noms>
+
+		Exemples:
+			| filtre | noms         |
+			| STUDIO | « Studio B » |
+			| flux.  | « Relais »   |
+			| ete    | « Studio B » |
+			| 2      | « Studio B » |
+			| 0      | « Relais »   |
+			| xyz    | rien         |
+
+	Scénario: Un sonore supprimé ne compte plus, ni dans sa banque, ni dans un secours
+		https://github.com/dascritch/machincast/issues/267 : gardé en base un temps, il ne joue plus.
+
+		Étant donné les sonores :
+			| artist | title  | type   | state  | duration | location                    |
+			|        | j1     | file   | active | 8        | /srv/j1.flac                |
+			|        | j2     | file   | active | 8        | /srv/j2.flac                |
+			|        | Direct | stream | active |          | https://flux.exemple/direct |
+		Et la banque « Jingles », séquentielle, sans nom public, avec « j1 »
+		Et les événements :
+			| name     | public_name | priority               | starts_at | ends_at | days |
+			| Continue |             | background_programming |           |         |      |
+			| Secours  |             | fallback               |           |         |      |
+		Et l'événement « Continue » joue le sonore « j2 »
+		Et l'événement « Secours » joue le sonore « Direct »
+		Et le sonore « j1 » est supprimé depuis l'interface
+		Et le sonore « Direct » est supprimé depuis l'interface
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Banques »
+		Alors le compte de la liste est « 1 banque, dont 1 en anomalie »
+		Quand j'ouvre l'onglet « Événements »
+		Alors le compte de la liste est « 2 événements »
+
+	Plan du scénario: Chaque colonne de la liste des banques se trie, une cellule vide restant à la fin
+		Étant donné les sonores :
+			| artist | title | type | state  | duration | location     |
+			|        | j1    | file | active | 8        | /srv/j1.flac |
+		Et la banque « Automne », aléatoire, sans nom public, avec « j1 »
+		Et la banque « Jingles », séquentielle, de nom public « Radio Thune », marquée « ne pas répéter », avec « j1 »
+		Et la banque « Projets », aléatoire, de nom public « Bientôt », avec rien
+		Et les répertoires « /srv/jingles » de la banque « Jingles »
+		Et les répertoires « /srv/projets » de la banque « Projets »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Banques »
+		Et je clique sur le titre de la colonne « <colonne> »
+		Alors la colonne « Nom » de la liste montre <un clic>
+		Quand je clique sur le titre de la colonne « <colonne> »
+		Alors la colonne « Nom » de la liste montre <deux clics>
+
+		Exemples:
+			| colonne        | un clic                             | deux clics                          |
+			| ⚠️             | « Automne », « Jingles », « Projets » | « Projets », « Automne », « Jingles » |
+			| Nom            | « Automne », « Jingles », « Projets » | « Projets », « Jingles », « Automne » |
+			| Nom public     | « Projets », « Jingles », « Automne » | « Jingles », « Projets », « Automne » |
+			| Mode           | « Automne », « Projets », « Jingles » | « Jingles », « Automne », « Projets » |
+			| Ne pas répéter | « Automne », « Projets », « Jingles » | « Jingles », « Automne », « Projets » |
+			| Répertoire     | « Jingles », « Projets », « Automne » | « Projets », « Jingles », « Automne » |
+
+	Plan du scénario: Chaque colonne de la liste des événements se trie, une cellule vide restant à la fin
+		Étant donné les sonores :
+			| artist | title  | type   | state  | duration | location                    |
+			|        | j1     | file   | active | 8        | /srv/j1.flac                |
+			|        | Direct | stream | active |          | https://flux.exemple/direct |
+		Et les événements :
+			| name     | public_name | priority               | starts_at        | ends_at          | days              |
+			| Continue |             | background_programming |                  |                  |                   |
+			| Journal  | Infos       | show                   | 2026-10-21 12:00 | 2026-10-21 12:30 |                   |
+			| Magazine |             | show                   | 2026-10-12 20:00 | 2026-10-12 21:00 | monday, wednesday |
+			| Nocturne | Nuit        | show                   | 2026-10-13 05:00 | 2026-10-13 06:00 | tuesday           |
+			| Secours  |             | fallback               |                  |                  |                   |
+		Et l'événement « Continue » joue le sonore « j1 »
+		Et l'événement « Magazine » joue le sonore « j1 »
+		Et l'événement « Secours » joue le sonore « Direct »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Événements »
+		Et je clique sur le titre de la colonne « <colonne> »
+		Alors la colonne « Nom » de la liste montre <un clic>
+		Quand je clique sur le titre de la colonne « <colonne> »
+		Alors la colonne « Nom » de la liste montre <deux clics>
+
+		Exemples:
+			| colonne             | un clic                                                       | deux clics                                                    |
+			| ⚠️                  | « Magazine », « Continue », « Journal », « Nocturne », « Secours » | « Journal », « Nocturne », « Secours », « Magazine », « Continue » |
+			| Nom                 | « Continue », « Journal », « Magazine », « Nocturne », « Secours » | « Secours », « Nocturne », « Magazine », « Journal », « Continue » |
+			| Nom public          | « Journal », « Nocturne », « Magazine », « Continue », « Secours » | « Nocturne », « Journal », « Magazine », « Continue », « Secours » |
+			| Priorité            | « Journal », « Magazine », « Nocturne », « Continue », « Secours » | « Secours », « Continue », « Journal », « Magazine », « Nocturne » |
+			| Début               | « Nocturne », « Magazine », « Journal », « Continue », « Secours » | « Journal », « Magazine », « Nocturne », « Continue », « Secours » |
+			| Fin                 | « Nocturne », « Magazine », « Journal », « Continue », « Secours » | « Journal », « Magazine », « Nocturne », « Continue », « Secours » |
+			| Récurrence          | « Magazine », « Nocturne », « Journal », « Continue », « Secours » | « Nocturne », « Magazine », « Journal », « Continue », « Secours » |
+			| Prochaine diffusion | « Continue », « Magazine », « Nocturne », « Journal », « Secours » | « Journal », « Nocturne », « Magazine », « Continue », « Secours » |
+			| Anomalie            | « Journal », « Nocturne », « Secours », « Magazine », « Continue » | « Secours », « Journal », « Nocturne », « Magazine », « Continue » |
+
+	Plan du scénario: Chaque colonne de la liste des séquences se trie, une cellule vide restant à la fin
+		Étant donné les sonores :
+			| artist | title | type | state  | duration | location     |
+			|        | j1    | file | active | 8        | /srv/j1.flac |
+		Et la séquence « Brouillon », sans nom public, avec rien
+		Et la séquence « Habillage », de nom public « Entre deux », avec le sonore « j1 »
+		Et la séquence « Passage pub », de nom public « Vous écoutez Radio Thune », avec le sonore « j1 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Séquences »
+		Et je clique sur le titre de la colonne « <colonne> »
+		Alors la colonne « Nom » de la liste montre <un clic>
+		Quand je clique sur le titre de la colonne « <colonne> »
+		Alors la colonne « Nom » de la liste montre <deux clics>
+
+		Exemples:
+			| colonne    | un clic                                     | deux clics                                  |
+			| Nom        | « Brouillon », « Habillage », « Passage pub » | « Passage pub », « Habillage », « Brouillon » |
+			| Nom public | « Habillage », « Passage pub », « Brouillon » | « Passage pub », « Habillage », « Brouillon » |
+			| Anomalie   | « Brouillon », « Habillage », « Passage pub » | « Brouillon », « Habillage », « Passage pub » |
+
+	Scénario: Les feeds se trient par leur nombre de streams, comme des nombres
+		Étant donné un feed « Peu », suivi par 2 streams
+		Et un feed « Beaucoup », suivi par 10 streams
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Feeds »
+		Et je clique sur le titre de la colonne « Streams »
+		Alors la colonne « Nom » de la liste montre « Peu », « Beaucoup »
+		Quand je clique sur le titre de la colonne « Adresse »
+		Alors la colonne « Nom » de la liste montre « Beaucoup », « Peu »
+
 	Scénario: Un clic sur le titre « Priorité » classe les événements par importance, pas par ordre alphabétique
 		https://github.com/dascritch/machincast/issues/272 : imprévu (https://github.com/dascritch/machincast/issues/402),
 		spécial, émission, fil musical, secours ; un second clic inverse l'ordre.

@@ -13,12 +13,16 @@ from machincast.interface import window as main_window
 from machincast.interface.empty_screen import EmptyScreen
 from machincast.interface.event_card import EventCard
 from tests.interface_steps import NAME, Connection, Context, tab, window
+from tests.waiting import searched
 
 scenarios("empty_screens.feature")
 
 
 def _screen(interface: Context, title: str) -> QWidget:
-	return window(interface).ui.tabs.widget(tab(interface, title))
+	"""L'onglet, une fois lu : une liste se lit hors du fil de l'interface."""
+	screen = window(interface).ui.tabs.widget(tab(interface, title))
+	searched(screen)
+	return screen
 
 
 def _invitation(interface: Context, title: str) -> EmptyScreen | None:

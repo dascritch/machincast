@@ -63,7 +63,8 @@ from machincast.interface import background_programming, display, preferences, p
 from machincast.interface.calendar import day_and_month, long_date
 from machincast.interface.card import ORANGE, Card, CardSection, Connection, Refusal, card_point, rank_of
 from machincast.interface.items import CATEGORY, FEED, ITEM, Buttons, ItemList
-from machincast.interface.lists import EMPTY_EVENT, FALLBACK_NOT_LOCAL, calls_stream
+from machincast.interface.lists import EMPTY_EVENT, FALLBACK_NOT_LOCAL
+from machincast.interface.lists_postgres import calls_stream
 from machincast.interface.queries import events as queries
 from machincast.interface.sessions import Session, next_skipped, overlapped, reinstate, started
 from machincast.interface.ui.event_card import Ui_EventCard
