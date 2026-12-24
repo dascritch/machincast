@@ -822,27 +822,16 @@ class BankCard(Card):
 		for rule, duration in self._crossfades():
 			duration.setEnabled(rule.currentData() != "sound")
 
-	def _saved_sounds(self) -> list[int]:
-		"""Les sonores de la liste, dans son ordre, ceux des fichiers déposés créés au besoin."""
-		lines = self._lines()
-		created = self.save_files([str(line.data(0, FILE)) for line in lines if line.data(0, SOUND) is None])
-		sounds = []
-		for line in lines:
-			sound = line.data(0, SOUND)
-			if sound is None:
-				sound = created[str(line.data(0, FILE))]
-			sounds.append(int(sound))
-		return sounds
-
 	def _write_sounds(self, bank: int) -> None:
-		wanted = self._saved_sounds()
+		lines = self._lines()
+		created = self.save_files([line.data(0, FILE) for line in lines if line.data(0, SOUND) is None])
+		wanted = [(line.data(0, SOUND)) or (created[line.data(0, FILE)]) for line in lines]
 		# Rattachés par une indexation depuis la lecture de la fiche : gardés, en fin de liste. Un ensemble, et non la
 		# liste voulue, pour qu'une banque de milliers de sonores s'enregistre en un temps linéaire
 		# (https://github.com/dascritch/machincast/issues/187).
 		known = self._loaded_list | set(wanted)
 		attached = [sound for sound in banks.locked_sounds(self.connection, bank) if sound not in known]
-		existing = banks.existing_sounds(self.connection, wanted)
-		order = [sound for sound in wanted if sound in existing] + attached
+		order = banks.existing_sounds(self.connection, wanted) + attached
 		banks.keep_sounds(self.connection, bank, order)
 		placed = 0
 		for some in self.progress.slices(SAVING_LIST, order):

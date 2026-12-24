@@ -84,7 +84,7 @@ def accounts(connection: Connection) -> list[tuple[int, str]]:
 	return found
 
 
-_TARGETS = "SELECT id, name FROM targets WHERE kind = %s AND deleted_at IS NULL ORDER BY name"
+_TARGETS = "SELECT id, name FROM targets WHERE kind = %(kind)s AND deleted_at IS NULL ORDER BY name"
 _FALLBACKS = (
 	"SELECT id, internal_name FROM events WHERE priority = 'fallback' AND deleted_at IS NULL ORDER BY internal_name"
 )
@@ -92,11 +92,9 @@ _FALLBACKS = (
 
 def targets(connection: Connection, kind: str) -> list[tuple[int, str]]:
 	"""Ce qu'une action peut viser : les séquences, les banques, les secours ou les feeds, par nom."""
+	query = {"fallback": _FALLBACKS}.get(kind, _TARGETS)
 	with connection.transaction():
-		if kind == "fallback":
-			lines = connection.execute(_FALLBACKS).fetchall()
-		else:
-			lines = connection.execute(_TARGETS, (kind,)).fetchall()
+		lines = connection.execute(query, {"kind": kind}).fetchall()
 	found = []
 	for identifier, name in lines:
 		found.append((int(identifier), str(name)))

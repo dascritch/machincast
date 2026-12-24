@@ -71,7 +71,7 @@ Le binaire tourne comme service systemd.
 	`GRID_FINGERPRINT` ne prend que ce qui règle l'antenne ([#266](https://github.com/dascritch/machincast/issues/266)) : une colonne qui ne change ni les occurrences, ni les listes, n'y entre pas, sinon chaque enregistrement d'une fiche retirerait les sonores déjà tirés ; `Broadcast.reread_grid` ne recalcule que si elle a changé.
 
 - Requêtes de la diffusion ([#780](https://github.com/dascritch/machincast/issues/780)) : un pas revient vingt fois par seconde, et ne lit en base que la grille, une fois, pour sa décision.
-	Une décision prise à blanc pour plus tard lit toute une banque : son résultat se garde jusqu'à ce qu'il ait pu changer, comme l'événement suivant et ceux qui prêteront leur nom aux sonores annoncés (`Interruptions.the_following_event`, `Broadcast._lenders`).
+	Une décision prise à blanc pour plus tard lit toute une banque : son résultat se garde jusqu'à ce qu'il ait pu changer, comme l'événement suivant et ceux qui prêteront leur nom aux sonores annoncés (`Interruptions.the_following_event`, `Broadcast.announced_lender_at`).
 	Le choix d'un sonore ne compte les passages que des sonores qui ont un maximum de lectures.
 
 ## Moteur audio

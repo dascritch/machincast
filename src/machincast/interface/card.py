@@ -636,10 +636,10 @@ class Card(QWidget):
 		return None
 
 	def can_close(self) -> bool:
-		"""Une fiche modifiée demande quoi faire de ses modifications avant de se fermer. Pendant son enregistrement,
-		elle reste : le gestionnaire de fenêtres peut le demander quand la barre de progression se dessine
+		"""Une fiche modifiée demande quoi faire de ses modifications avant de se fermer. Grisée, elle s'enregistre, et
+		reste : le gestionnaire de fenêtres peut le demander quand la barre de progression se dessine
 		(https://github.com/dascritch/machincast/issues/780)."""
-		if self.progress.ongoing:
+		if not self.isEnabled():
 			return False
 		if not self.modified:
 			return True
@@ -685,9 +685,7 @@ class Card(QWidget):
 		Machin indexation décodera, ou repris, si le fichier a été enregistré entre-temps."""
 		sounds: dict[str, int] = {}
 		for some in self.progress.slices(ADDING_FILES, list(dict.fromkeys(files))):
-			known = queries.sounds_of_files(self.connection, some)
-			new = [file for file in some if file not in known]
-			sounds |= known | queries.create_preview_sounds(self.connection, new)
+			sounds |= queries.sounds_of_files(self.connection, some)
 		return sounds
 
 	def flag_ignored(self, ignored: list[Path], reason: str, advice: str = "") -> None:

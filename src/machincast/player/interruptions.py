@@ -197,7 +197,7 @@ class Interruptions:
 		):
 			following = (instant, self.broadcast.scheduler.following_event(instant))
 			self.broadcast._following = following
-			self.broadcast._lenders.clear()
+			self.broadcast.announced_lender_at.cache_clear()
 		return following[1]
 
 	def interrupt(self, item: str) -> bool:

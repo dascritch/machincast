@@ -19,9 +19,12 @@ sélection (signal requested_action, machincast.interface.groups, https://github
 
 import logging
 import unicodedata
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from functools import cached_property
+from itertools import filterfalse
+from typing import Protocol
 
 import psycopg
 from psycopg.rows import TupleRow
@@ -29,6 +32,7 @@ from PySide6.QtCore import (
 	QAbstractTableModel,
 	QIdentityProxyModel,
 	QModelIndex,
+	QObject,
 	QPersistentModelIndex,
 	QSortFilterProxyModel,
 	Qt,
@@ -154,6 +158,10 @@ ANOMALY_COLUMN = "⚠️"
 ANOMALY_TOOLTIP = _("Anomaly: the line has a problem, which its tooltip tells")
 
 
+Roles = dict[int, dict[int, object]]
+"""Pour chaque rôle, la donnée des colonnes qui en ont une."""
+
+
 @dataclass(frozen=True)
 class Line:
 	identifier: int
@@ -164,6 +172,20 @@ class Line:
 	"""Ce qui ne va pas, en une phrase, pour l'infobulle de la ligne ; rien pour une ligne saine."""
 	sorts: dict[int, int | float | str] = field(default_factory=dict)
 	"""Par colonne, la clé de tri d'une cellule qui ne se trie pas par son texte (TRI)."""
+
+	@cached_property
+	def roles(self) -> Roles:
+		"""Ce que montre une table en mémoire, dont la première colonne marque les anomalies."""
+		roles: Roles = {
+			Qt.ItemDataRole.DisplayRole: dict(enumerate(["", *self.cells])),
+			Qt.ItemDataRole.TextAlignmentRole: {0: Qt.AlignmentFlag.AlignCenter},
+			IDENTIFIER: {0: self.identifier},
+			IDENTIFIER + 1: {0: self.name},
+		}
+		if self.anomaly != "":
+			roles[Qt.ItemDataRole.DisplayRole][0] = ANOMALY_COLUMN
+			roles[Qt.ItemDataRole.ToolTipRole] = dict.fromkeys(range(len(self.cells) + 1), self.anomaly)
+		return roles
 
 
 @dataclass(frozen=True)
@@ -593,7 +615,7 @@ def without_accents(text: str) -> str:
 	lowered = text.casefold()
 	if lowered.isascii():
 		return lowered
-	return "".join(letter for letter in unicodedata.normalize("NFKD", lowered) if not unicodedata.combining(letter))
+	return "".join(filterfalse(unicodedata.combining, unicodedata.normalize("NFKD", lowered)))
 
 
 class FilterWithoutAccents(QSortFilterProxyModel):
@@ -612,11 +634,10 @@ class FilterWithoutAccents(QSortFilterProxyModel):
 		if self._text == "":
 			return True
 		model = self.sourceModel()
-		for column in range(model.columnCount()):
-			value = model.index(row, column, parent).data()
-			if self._text in without_accents(str((value) or (""))):
-				return True
-		return False
+		return any(
+			self._text in without_accents(str((model.index(row, column, parent).data()) or ("")))
+			for column in range(model.columnCount())
+		)
 
 
 def _folding() -> tuple[str, str]:
@@ -645,6 +666,30 @@ DURATION_TEXT = (
 """La durée comme display.duration : « 3:34 », « 1:02:05 », rien sans durée mesurée ; un stream n'en a pas."""
 DURATION_CHARACTERS = frozenset("0123456789:")
 """Ce dont est faite une durée : un filtre qui a un autre caractère n'en trouve aucune."""
+SHOWN_TYPES = {sound_type: without_accents(text) for sound_type, text in TYPES.items()}
+SHOWN_TYPES["stream"] += f"\0{without_accents(display.duration(None))}"
+SHOWN_STATES = {state: without_accents(_state_text(state, requested_audit=False)) for state in STATES}
+SHOWN_AUDITED = {state: without_accents(_state_text(state, requested_audit=True)) for state in STATES}
+SHOWN_ANOMALIES = dict.fromkeys(SOUND_IN_ANOMALY, without_accents(ANOMALY_COLUMN))
+"""Ce que la table montre d'un sonore, pour le filtre : son type, et la durée inconnue d'un stream ; son état, sans et
+avec un audit demandé ; le signe d'une anomalie."""
+SOUND_FILTER = " OR ".join(
+	(
+		f"({folded("COALESCE(s.artist, '')", ACCENTED, PLAIN)} LIKE %s ESCAPE '\\')",
+		f"({folded("COALESCE(s.title, '')", ACCENTED, PLAIN)} LIKE %s ESCAPE '\\')",
+		f"({folded("COALESCE(s.address, '')", ACCENTED, PLAIN)} LIKE %s ESCAPE '\\')",
+		f"(%s AND {DURATION_TEXT} LIKE %s)",
+		"(s.type::text = ANY(%s))",
+		"(s.state::text = ANY(%s))",
+		"(s.audit_requested AND s.state::text = ANY(%s))",
+	)
+)
+"""La condition du filtre des sonores, sur chaque colonne montrée (PagedSounds._filter donne ses paramètres)."""
+
+
+def _showing(text: str, shown: Mapping[str, str]) -> list[str]:
+	"""Les valeurs dont ce que montre la table contient ce texte."""
+	return [value for value, label_ in shown.items() if text in label_]
 
 
 def _state_expression() -> tuple[str, list[object]]:
@@ -671,27 +716,18 @@ SEARCH_ROWS = 500
 suivantes se lisent en descendant (https://github.com/dascritch/machincast/issues/857)."""
 
 
-class PagedSounds(QAbstractTableModel):
-	"""Les sonores de la liste, lus par pages de preferences.table_rows, triés et filtrés par la base : la vue lit la
-	page suivante en arrivant au bas de la table (canFetchMore, fetchMore). Trier ou filtrer relit la première page.
-	Les tris et le filtre suivent ceux de FilterWithoutAccents et du tri par SORT, sur les textes montrés
-	(https://github.com/dascritch/machincast/issues/383)."""
+class ShownLine(Protocol):
+	@property
+	def roles(self) -> Roles: ...
 
-	def __init__(self, connection: Connection, titles: list[str], parent: QWidget | None = None) -> None:
+
+class LinesTable(QAbstractTableModel):
+	"""Une table dont la sous-classe tient les lignes en mémoire ; chacune donne ses cellules à la vue qui la montre."""
+
+	def __init__(self, titles: list[str], parent: QObject | None = None) -> None:
 		super().__init__(parent)
-		self.connection = connection
 		self.titles = titles
-		self._lines: list[Line] = []
-		self.total = 0
-		"""Les sonores qui passent le filtre."""
-		self.overall = 0
-		"""Tous les sonores."""
-		self.anomalies = 0
-		"""Les sonores en anomalie qui passent le filtre."""
-		self._text = ""
-		self._column = -1
-		self._order = Qt.SortOrder.AscendingOrder
-		self._read = False
+		self._lines: Sequence[ShownLine] = []
 
 	def rowCount(self, parent: QModelIndex | QPersistentModelIndex = QModelIndex()) -> int:  # noqa: B008
 		if parent.isValid():
@@ -704,35 +740,41 @@ class PagedSounds(QAbstractTableModel):
 		return len(self.titles)
 
 	def headerData(self, section: int, orientation: Qt.Orientation, role: int = Qt.ItemDataRole.DisplayRole) -> object:
-		if orientation != Qt.Orientation.Horizontal:
-			return None
-		if role == Qt.ItemDataRole.DisplayRole:
+		if (orientation == Qt.Orientation.Horizontal) and (role == Qt.ItemDataRole.DisplayRole):
 			return self.titles[section]
-		if (role == Qt.ItemDataRole.ToolTipRole) and (section == 0):
-			return ANOMALY_TOOLTIP
 		return None
 
 	def data(self, index: QModelIndex | QPersistentModelIndex, role: int = Qt.ItemDataRole.DisplayRole) -> object:
-		"""La donnée de la cellule pour le rôle demandé : le texte, l'anomalie en infobulle, l'alignement et l'identifiant du sonore."""
-		if (not index.isValid()) or (index.row() >= len(self._lines)):
+		if not index.isValid():
 			return None
-		line = self._lines[index.row()]
-		column = index.column()
-		if role == Qt.ItemDataRole.DisplayRole:
-			if column == 0:
-				if line.anomaly:
-					return ANOMALY_COLUMN
-				return ""
-			return line.cells[column - 1]
-		if role == Qt.ItemDataRole.ToolTipRole:
-			return (line.anomaly) or (None)
-		if (role == Qt.ItemDataRole.TextAlignmentRole) and (column == 0):
-			return Qt.AlignmentFlag.AlignCenter
-		if (role == IDENTIFIER) and (column == 0):
-			return line.identifier
-		if (role == IDENTIFIER + 1) and (column == 0):
-			return line.name
-		return None
+		return self._lines[index.row()].roles.get(role, {}).get(index.column())
+
+
+class PagedSounds(LinesTable):
+	"""Les sonores de la liste, lus par pages de preferences.table_rows, triés et filtrés par la base : la vue lit la
+	page suivante en arrivant au bas de la table (canFetchMore, fetchMore). Trier ou filtrer relit la première page.
+	Les tris et le filtre suivent ceux de FilterWithoutAccents et du tri par SORT, sur les textes montrés
+	(https://github.com/dascritch/machincast/issues/383)."""
+
+	def __init__(self, connection: Connection, titles: list[str], parent: QWidget | None = None) -> None:
+		super().__init__(titles, parent)
+		self.connection = connection
+		self._lines: list[Line] = []
+		self.total = 0
+		"""Les sonores qui passent le filtre."""
+		self.overall = 0
+		"""Tous les sonores."""
+		self.anomalies = 0
+		"""Les sonores en anomalie qui passent le filtre."""
+		self._text = ""
+		self._column = -1
+		self._order = Qt.SortOrder.AscendingOrder
+		self._read = False
+
+	def headerData(self, section: int, orientation: Qt.Orientation, role: int = Qt.ItemDataRole.DisplayRole) -> object:
+		if (orientation, section, role) == (Qt.Orientation.Horizontal, 0, Qt.ItemDataRole.ToolTipRole):
+			return ANOMALY_TOOLTIP
+		return super().headerData(section, orientation, role)
 
 	def canFetchMore(self, parent: QModelIndex | QPersistentModelIndex) -> bool:
 		return (not parent.isValid()) and (len(self._lines) < self.total)
@@ -818,47 +860,21 @@ class PagedSounds(QAbstractTableModel):
 
 	def _filter(self) -> tuple[str, list[object]]:
 		"""La condition du filtre, sur chaque colonne montrée, et ses paramètres ; vraie sans filtre."""
-		if self._text == "":
-			return "true", []
 		text = self._text
+		if text == "":
+			return "true", []
 		escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 		pattern = f"%{escaped}%"
-		parts: list[str] = []
-		values: list[object] = []
-		for expression in ("COALESCE(s.artist, '')", "COALESCE(s.title, '')", "COALESCE(s.address, '')"):
-			parts.append(f"{folded(expression, ACCENTED, PLAIN)} LIKE %s ESCAPE '\\'")
-			values.append(pattern)
-		if DURATION_CHARACTERS.issuperset(text):
-			parts.append(f"{DURATION_TEXT} LIKE %s")
-			values.append(pattern)
-		types = []
-		if text in without_accents(display.duration(None)):
-			# La durée montrée d'un stream.
-			types.append("stream")
-		for sound_type, label_ in TYPES.items():
-			if text in without_accents(label_):
-				types.append(sound_type)
-		plain = []
-		for state in STATES:
-			if text in without_accents(_state_text(state, requested_audit=False)):
-				plain.append(state)
-		audited = []
-		for state in STATES:
-			if text in without_accents(_state_text(state, requested_audit=True)):
-				audited.append(state)
-		parts += [
-			"s.type::text = ANY(%s)",
-			"s.state::text = ANY(%s)",
-			"(s.audit_requested AND s.state::text = ANY(%s))",
+		return SOUND_FILTER, [
+			pattern,
+			pattern,
+			pattern,
+			DURATION_CHARACTERS.issuperset(text),
+			pattern,
+			_showing(text, SHOWN_TYPES),
+			_showing(text, SHOWN_STATES) + _showing(text, SHOWN_ANOMALIES),
+			_showing(text, SHOWN_AUDITED),
 		]
-		values += [types, plain, audited]
-		if text in without_accents(ANOMALY_COLUMN):
-			parts.append("s.state::text = ANY(%s)")
-			values.append(list(SOUND_IN_ANOMALY))
-		part_list = []
-		for part in parts:
-			part_list.append(f"({part})")
-		return " OR ".join(part_list), values
 
 	def _ordering(self) -> tuple[str, list[object]]:
 		"""L'ordre de la colonne choisie, comme le tri de la table par SORT, puis l'ordre de la base ; celui de la

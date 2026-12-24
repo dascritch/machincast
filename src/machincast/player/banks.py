@@ -115,21 +115,13 @@ def _read_candidates(
 		plays = history.plays(connection, limited)
 	candidates = []
 	for sound, state, start, end, maximum, location in lines:
-		if isinstance(start, datetime):
-			known_start = start
-		else:
-			known_start = None
-		if isinstance(end, datetime):
-			known_end = end
-		else:
-			known_end = None
 		candidates.append(
 			Candidate(
 				sound=int(str(sound)),
 				state=str(state),
 				location=str((location) or ("")),
-				broadcast_start=known_start,
-				broadcast_end=known_end,
+				broadcast_start=start,
+				broadcast_end=end,
 				playback_max=integer_or_none(maximum),
 				plays=plays.get(int(str(sound)), 0),
 			)

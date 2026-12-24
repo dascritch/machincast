@@ -25,19 +25,14 @@ def exists(connection: Connection, table: str, identifier: int | None, *, not_de
 
 
 def sounds_of_files(connection: Connection, files: list[str]) -> dict[str, int]:
-	"""Le sonore non supprimé de chacun de ces fichiers, sauf ceux qui ne sont pas en base."""
+	"""Le sonore de chacun de ces fichiers ; celui qui n'est pas en base, ou supprimé, y entre à l'état aperçu."""
 	lines = connection.execute(
-		"SELECT location, id FROM sounds WHERE location = ANY(%s) AND deleted_at IS NULL", (files,)
-	).fetchall()
-	return {str(file): int(str(sound)) for file, sound in lines}
-
-
-def create_preview_sounds(connection: Connection, files: list[str]) -> dict[str, int]:
-	"""Des fichiers déposés entrent en base à l'état aperçu ; leurs sonores."""
-	lines = connection.execute(
-		"INSERT INTO sounds (type, location, state) SELECT 'file', file, 'preview' FROM unnest(%s::text[]) AS file"
-		" RETURNING location, id",
-		(files,),
+		"WITH known AS (SELECT location, id FROM sounds WHERE location = ANY(%s) AND deleted_at IS NULL),"
+		" created AS (INSERT INTO sounds (type, location, state)"
+		"  SELECT 'file', file, 'preview' FROM unnest(%s::text[]) AS file WHERE file NOT IN (SELECT location FROM known)"
+		"  RETURNING location, id)"
+		" SELECT location, id FROM known UNION ALL SELECT location, id FROM created",
+		(files, files),
 	).fetchall()
 	return {str(file): int(str(sound)) for file, sound in lines}
 
