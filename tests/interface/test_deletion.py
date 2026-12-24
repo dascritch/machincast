@@ -4,6 +4,7 @@ Les étapes de la fenêtre, des listes, des fiches et des fenêtres de dialogue 
 celles-ci suppriment, et lisent la base de test et le répertoire du scénario.
 """
 
+import threading
 from pathlib import Path
 
 from PySide6.QtCore import Qt
@@ -11,10 +12,11 @@ from PySide6.QtWidgets import QLineEdit, QPushButton
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
-from machincast.interface import search
 from machincast.interface.choice import Choice
 from machincast.interface.deleted_elements import DeletedElementsWindow
 from machincast.interface.lists import SOUNDS
+from machincast.interface.search_repository import Criteria, FoundPage
+from machincast.shared.result import Ok
 from tests.interface_steps import (
 	NAME,
 	Connection,
@@ -26,6 +28,7 @@ from tests.interface_steps import (
 	opened_card,
 	window,
 )
+from tests.waiting import searched
 
 scenarios("deletion.feature")
 
@@ -178,9 +181,8 @@ def shown_names(interface: Context, names: str) -> None:
 
 @then(parsers.parse("la recherche de « {text} » ne trouve rien"))
 def empty_search(interface: Context, text: str) -> None:
-	assert interface.connection is not None
-	found_list, count = search.find(interface.connection, text, 50)
-	assert (found_list, count) == ([], 0), found_list
+	answer = window(interface).searches.page(Criteria(text), 50, None, threading.Event())
+	assert answer == Ok(FoundPage([]))
 
 
 @then(parsers.parse("le choix des sonores d'une banque ne propose pas « {title} »"))
@@ -188,6 +190,7 @@ def choice_without(interface: Context, qtbot: QtBot, title: str) -> None:
 	assert interface.connection is not None
 	choice = Choice(SOUNDS, interface.connection)
 	qtbot.addWidget(choice)
+	searched(choice)
 	model = choice.list_.table.model()
 	headers = []
 	for rank in range(model.columnCount()):

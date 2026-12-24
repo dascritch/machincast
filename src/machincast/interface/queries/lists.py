@@ -1,4 +1,6 @@
-"""Requêtes des listes de l'interface : sonores, banques, séquences, événements et feeds (https://github.com/dascritch/machincast/issues/442)."""
+"""Requêtes des listes de l'interface : banques, séquences, événements et feeds (https://github.com/dascritch/machincast/issues/442).
+
+Celle des sonores est une recherche (machincast.interface.queries.search)."""
 
 import psycopg
 from psycopg.rows import TupleRow
@@ -21,59 +23,12 @@ EVENT_CALLS_STREAM = (
 )
 """L'événement e fait appel à un stream, directement, par une banque ou par une séquence. Il se cherche depuis les
 streams, peu nombreux, et non depuis les sonores des banques (https://github.com/dascritch/machincast/issues/780)."""
-SOUND_FIELDS = "s.id, s.artist, s.title, s.type::text, s.state::text, s.audit_requested, s.duration, s.address"
-SOUND_TABLES = "FROM located_sounds s WHERE s.deleted_at IS NULL"
-SOUND_ORDER = "s.artist NULLS LAST, s.title, s.id"
-"""L'ordre de la base, avant tout clic sur un titre de colonne."""
 
 
 def streams_called(connection: Connection, sounds: list[int], banks: list[int], sequences: list[int]) -> bool:
 	"""Un stream parmi ces sonores, dans ces banques, ou dans ces séquences et leurs banques ; dans une transaction."""
 	line = connection.execute(STREAMS_CALLED, (sounds, banks, sequences, sequences)).fetchone()
 	return (line is not None) and (bool(line[0]))
-
-
-def sounds(connection: Connection) -> list[TupleRow]:
-	"""Les sonores non supprimés, dans l'ordre de la base."""
-	return connection.execute(f"SELECT {SOUND_FIELDS} {SOUND_TABLES} ORDER BY {SOUND_ORDER}").fetchall()
-
-
-def sound_counts(connection: Connection, where: str, values: list[object], anomalies: list[str]) -> TupleRow:
-	"""Les sonores qui passent le filtre, ceux d'entre eux en anomalie, et tous ; where et ses values sont du code. L'état
-	se teste avant le filtre, plus long à calculer (https://github.com/dascritch/machincast/issues/780)."""
-	counts = connection.execute(
-		f"SELECT count(*) FILTER (WHERE {where}), count(*) FILTER (WHERE s.state::text = ANY(%s) AND ({where})),"
-		f" count(*) {SOUND_TABLES}",
-		[*values, anomalies, *values],
-	).fetchone()
-	assert counts is not None
-	return counts
-
-
-def sound_page(
-	connection: Connection, where: str, values: list[object], order: str, limit: int, offset: int
-) -> list[TupleRow]:
-	"""Une page des sonores qui passent le filtre ; where, order et leurs values sont du code, jamais une saisie."""
-	return connection.execute(
-		f"SELECT {SOUND_FIELDS} {SOUND_TABLES} AND ({where}) ORDER BY {order} LIMIT %s OFFSET %s",
-		[*values, limit, offset],
-	).fetchall()
-
-
-def sound_page_after(
-	connection: Connection, where: str, values: list[object], order: str, limit: int, after: int, offset: int
-) -> list[TupleRow]:
-	"""La page des sonores qui suivent le sonore after dans l'ordre et le filtre d'aujourd'hui, pas au rang qu'il avait
-	(https://github.com/dascritch/machincast/issues/567) : un sonore ajouté ou retiré avant lui ne fait ni répéter ni
-	sauter de ligne. Sorti du filtre ou supprimé, la page commence à offset, comme sound_page. where, order et leurs
-	values sont du code, jamais une saisie, ceux de l'ordre avant ceux du filtre ; chaque ligne finit par son rang, à
-	retirer."""
-	return connection.execute(
-		f"WITH ordered AS (SELECT {SOUND_FIELDS}, row_number() OVER (ORDER BY {order}) AS rank {SOUND_TABLES}"
-		f" AND ({where})) SELECT * FROM ordered"
-		" WHERE rank > COALESCE((SELECT rank FROM ordered WHERE id = %s), %s) ORDER BY rank LIMIT %s",
-		[*values, after, offset, limit],
-	).fetchall()
 
 
 def banks(connection: Connection) -> list[TupleRow]:

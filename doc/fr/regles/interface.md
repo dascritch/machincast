@@ -35,7 +35,7 @@
 	Une fiche fermée ne doit tenir à rien : tout signal vers elle part avec elle (`interface_stability.feature`).
 	La base se lit par l'implémentation compilée de psycopg (`psycopg[binary]`).
 	Un écran de détail se demande par le signal `requested_detail(kind, identifier)` ; la fenêtre ouvre la fiche de l'élément.
-- Un filtre de liste ignore les majuscules et les accents (`lists.without_accents`) : « cafe » trouve « Café ».
+- Un filtre de liste ignore les majuscules et les accents (`queries.folding.without_accents`) : « cafe » trouve « Café ».
 - Fiches ([#31](https://github.com/dascritch/machincast/issues/31), [#28](https://github.com/dascritch/machincast/issues/28), [#112](https://github.com/dascritch/machincast/issues/112), [#32](https://github.com/dascritch/machincast/issues/32)) : une fiche hérite de `machincast.interface.card.Card`, déclare son `genre` et s'inscrit dans `window.CARDS`.
 	Elle s'ouvre dans un onglet qui se ferme, une seule par élément.
 	Elle lit l'élément (`_read`) et l'écrit dans la transaction d'« Enregistrer » (`_write`, qui lève `Refusal` pour une fiche invalide) ; « Annuler les modifications » relit la base.
@@ -70,9 +70,15 @@
 - Tout tableau de l'interface (QTableView, QTreeView et leurs variantes) a ses `Columns` ([#207](https://github.com/dascritch/machincast/issues/207)), sous un nom de vue propre, ajouté à `VIEWS` de `tests/interface/test_columns.py` : jamais le mode `ResizeToContents`, qui ignore le contenu sous un en-tête vertical masqué et interdit d'élargir une colonne.
 	`Columns` ne compte comme manuel qu'un redimensionnement fait bouton de la souris enfoncé sur les titres : Qt redimensionne aussi de lui-même.
 	Les tests et `Machin dev-screenshots` gardent les vues dans leur propre fichier (`columns.FILE`), jamais dans celui du compte.
-- La recherche globale (`machincast.interface.search`, [#27](https://github.com/dascritch/machincast/issues/27)) cherche en une seule requête (`queries.search.FOUND_LIST`), son motif lié une seule fois par un `WITH` : la notation `%(nom)s` est refusée par le socle.
-	Les accents sont retirés en base par `translate()` avant `lower()`, qui ne sait pas toujours abaisser une majuscule accentuée ; toute lettre ajoutée à `ACCENTED` l'est aussi, au même rang, à `WITHOUT_ACCENT`.
-	Son onglet est unique et se ferme, comme le calendrier ; il demande une fiche par son signal `opened(kind, identifier, name)`, comme l'onglet Antenne.
+- La recherche globale (`machincast.interface.search`, [#27](https://github.com/dascritch/machincast/issues/27)) et la liste des sonores (`lists.SoundList`) sont une même recherche, par un même tableau, `found_table.FoundTable` ([#1005](https://github.com/dascritch/machincast/issues/1005)).
+	Un nouveau critère s'ajoute à `search_repository.Criteria`, puis à la requête (`queries.search`) et à la doublure, avec son cas dans la suite de contrat ; jamais par un filtre de Qt, qui ne verrait que les lignes déjà lues.
+	Un texte se compare par `queries.folding.searched`, jamais par `translate()`, qui rendait la recherche trois fois plus longue.
+	Les valeurs de la requête se lient une seule fois, en tête, par un `WITH` : la notation `%(nom)s` est refusée par le socle.
+	Un onglet de recherche demande une fiche par son signal `opened(kind, identifier, name)`, comme l'onglet Antenne.
+- Une lecture de la base qui suit la frappe se fait hors du fil de l'interface, par `search_job.SearchJob` ([#1005](https://github.com/dascritch/machincast/issues/1005)) : une seule à la fois par onglet, et la suivante arrête la précédente jusque dans PostgreSQL.
+	Elle a sa propre connexion : celle de l'interface ne sert que dans son fil.
+	Sa fin se guette depuis le fil de l'interface ; un écran qui se ferme l'arrête (`shut_down`).
+	Un scénario fait attendre la base (« la base fait attendre les recherches ») plutôt que de compter sur la vitesse d'une recherche.
 - L'écran de simulation (`machincast.interface.simulation`, [#37](https://github.com/dascritch/machincast/issues/37)) ne simule rien lui-même : il lance `Machin_player --simulation` dans un processus enfant, avec `--directory` sur son répertoire temporaire, relit son CSV, et suit sa progression sur sa sortie standard (`--progress`, [#996](https://github.com/dascritch/machincast/issues/996)).
 	Les scénarios remplacent `simulation_command` par `tests/simulation_fixtures.py`, qui simule sur la base de test : la base de production de la configuration des tests n'existe pas, et ne doit jamais être atteinte.
 	Un répertoire temporaire qu'il efface porte la justification de `machincast.protection.MARK`.

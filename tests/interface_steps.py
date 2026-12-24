@@ -62,7 +62,7 @@ from machincast.i18n import date_and_hour
 from machincast.interface import dialogs, indexer, version
 from machincast.interface.card import DELETE, REPORTED, Card
 from machincast.interface.dialogs import Closing, Removal
-from machincast.interface.lists import ANOMALY_COLUMN, IDENTIFIER, List
+from machincast.interface.lists import List
 from machincast.interface.preferences import Settings
 from machincast.interface.window import MainWindow
 from machincast.service import ABSENT, ServiceState
@@ -77,6 +77,7 @@ from tests.database_fixtures import (
 )
 from tests.menu_entries import find_entry
 from tests.sounds import SOUND_FILES
+from tests.waiting import searched
 
 Connection = psycopg.Connection[tuple[object, ...]]
 NAME = re.compile(r"« ([^»]+) »")
@@ -105,6 +106,11 @@ class Context:
 	"""Le répertoire des sauvegardes que le scénario impose, hors du dossier personnel."""
 	window: MainWindow | None = None
 	connection: Connection | None = None
+	searches: list[int] = field(default_factory=list)
+	"""Les recherches en cours dans la base à la dernière vérification, par leur processus."""
+	held: Connection | None = None
+	"""La connexion qui fait attendre les recherches dans la base ; tant qu'elle est là, aucune étape n'attend leur fin
+	(https://github.com/dascritch/machincast/issues/1005)."""
 	requests: list[tuple[str, int]] = field(default_factory=list)
 	"""Écrans de détail demandés : genre et identifiant."""
 	offered_list: list[str] = field(default_factory=list)
@@ -292,6 +298,8 @@ def interface(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Conte
 	monkeypatch.setattr(indexer, "indexing_command", lambda _configuration: command)
 	yield interface
 	end.touch()
+	if interface.held is not None:
+		interface.held.close()
 	if interface.window is not None:
 		interface.window.close()
 	if interface.connection is not None:
@@ -468,9 +476,19 @@ def window(interface: Context) -> MainWindow:
 
 
 def list_(interface: Context) -> List:
+	"""La liste ouverte, une fois lue : celle des sonores l'est hors du fil de l'interface."""
 	opened = window(interface).ui.tabs.currentWidget()
 	assert isinstance(opened, List), opened
+	found_in_tab(interface)
 	return opened
+
+
+def found_in_tab(interface: Context) -> None:
+	"""L'utilisateur attend ce que cherche l'onglet ouvert, sauf quand le scénario le fait attendre dans la base."""
+	opened = window(interface).ui.tabs.currentWidget()
+	assert opened is not None
+	if interface.held is None:
+		searched(opened)
 
 
 def lines(interface: Context) -> list[dict[str, str]]:
@@ -1383,45 +1401,6 @@ def buttons(interface: Context, state: str) -> None:
 	assert active_list == (state == "actifs", state == "actifs")
 
 
-def marked_list(interface: Context) -> list[list[str]]:
-	"""Les lignes en anomalie de la liste ouverte, son nom et son infobulle : ⚠️ dans la première colonne, l'infobulle
-	sur toutes ses cellules, et aucune icône, ni sur le nom ni ailleurs. Les autres n'ont ni ⚠️ ni infobulle
-	(https://github.com/dascritch/machincast/issues/138, https://github.com/dascritch/machincast/issues/327)."""
-	model = list_(interface).table.model()
-	assert model.headerData(0, Qt.Orientation.Horizontal) == ANOMALY_COLUMN
-	found_list = []
-	for row in range(model.rowCount()):
-		cells = []
-		for column in range(model.columnCount()):
-			cells.append(model.index(row, column))
-		cell_set = set()
-		for cell in cells:
-			cell_set.add(cell.data(Qt.ItemDataRole.DecorationRole))
-		assert cell_set == {None}
-		bubbles = set()
-		for cell in cells:
-			bubbles.add(cell.data(Qt.ItemDataRole.ToolTipRole))
-		if cells[0].data() == ANOMALY_COLUMN:
-			assert len(bubbles) == 1, bubbles
-			found_list.append([str(cells[0].data(IDENTIFIER + 1)), str(bubbles.pop())])
-		else:
-			assert (cells[0].data(), bubbles) == ("", {None}), bubbles
-	return found_list
-
-
-@then(parsers.parse("l'écran de détail de {category} « {name} » est demandé"))
-def detail(interface: Context, empty_database: Connection, category: str, name: str) -> None:
-	tables = {
-		"sonore": ("sounds", "title"),
-		"banque": ("banks", "internal_name"),
-		"séquence": ("sequences", "internal_name"),
-		"événement": ("events", "internal_name"),
-		"feed": ("feeds", "name"),
-	}
-	table, column = tables[category]
-	assert interface.requests == [(category, identifier(empty_database, table, column, name))], interface.requests
-
-
 @then(parsers.re(r"(?:le choix a|les choix ont) précisé « (?P<remark>[^»]+) »"))
 def remark(interface: Context, remark: str) -> None:
 	"""Chaque choix ouvert par la fiche a donné cette remarque."""
@@ -1440,22 +1419,6 @@ def refused_drop(interface: Context) -> None:
 	for accepts, _action in interface.drops:
 		action_list.append(accepts)
 	assert action_list == [False]
-
-
-@then(parsers.parse("le fichier « {path} » est en base, à l'état aperçu, sans artiste ni titre"))
-def file_in_preview(interface: Context, empty_database: Connection, path: str) -> None:
-	lines = empty_database.execute(
-		"SELECT type::text, state::text, artist, title FROM sounds WHERE location = %s", (interface.path(path),)
-	).fetchall()
-	assert lines == [("file", "preview", None, None)]
-
-
-@then("les fichiers déposés sont intacts")
-def intact_list(interface: Context) -> None:
-	file_dict = {}
-	for file in interface.files:
-		file_dict[file] = file.read_bytes()
-	assert file_dict == interface.files
 
 
 @then(parsers.re(r"le bouton « ❌ Supprimer… » de la fiche est (?P<state>actif|inactif)"))
@@ -1525,5 +1488,6 @@ def open_tab(interface: Context, title: str) -> None:
 		titles.append(tab_title(tabs, index))
 	if (title in ON_DEMAND) and (title not in titles):
 		choose_in_menu(interface, ON_DEMAND[title], "Affichage")
-		return
-	tabs.setCurrentIndex(tab(interface, title))
+	else:
+		tabs.setCurrentIndex(tab(interface, title))
+	found_in_tab(interface)

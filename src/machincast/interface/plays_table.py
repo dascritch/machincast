@@ -15,7 +15,7 @@ from PySide6.QtCore import QAbstractTableModel, QModelIndex, QObject, QPersisten
 
 from machincast.interface.airplay import DisplayedPlay
 from machincast.interface.default_screen import ITEM, LOCATION, play_cells, play_items, play_location
-from machincast.interface.lists import without_accents
+from machincast.interface.queries.folding import without_accents
 
 
 class PlayLine:

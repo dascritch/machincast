@@ -15,18 +15,21 @@ Le clic droit sur une ligne d'événement, de séquence ou de banque propose « 
 https://github.com/dascritch/machincast/issues/130). Les listes des sonores et des banques sélectionnent plusieurs
 lignes (Ctrl, Maj) ; leur clic droit propose les actions sur la sélection, ou sur la seule ligne cliquée hors de la
 sélection (signal requested_action, machincast.interface.groups, https://github.com/dascritch/machincast/issues/114).
+La liste des sonores (SoundList) est une recherche, comme l'onglet Recherche : la base la filtre et la trie
+(machincast.interface.found_table, https://github.com/dascritch/machincast/issues/1005) ; les autres sont entières en
+mémoire. create donne la liste d'un genre d'éléments.
 """
 
 import logging
-import unicodedata
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime
 
 import psycopg
 from psycopg.rows import TupleRow
 from PySide6.QtCore import (
-	QAbstractTableModel,
+	QAbstractItemModel,
+	QAbstractProxyModel,
 	QIdentityProxyModel,
 	QModelIndex,
 	QPersistentModelIndex,
@@ -40,15 +43,16 @@ from PySide6.QtWidgets import QAbstractItemView, QLabel, QLineEdit, QMenu, QTabl
 from machincast import plugins
 from machincast.clock import Clock, SystemClock
 from machincast.i18n import _, counted, pgettext
-from machincast.interface import display, groups, preferences
+from machincast.interface import display, groups, search_postgres
 from machincast.interface.columns import Columns
 from machincast.interface.drop import FileDrop
 from machincast.interface.empty_screen import INVITATIONS, EmptyScreen
+from machincast.interface.found_table import FoundTable, Layout, Row, show_in
 from machincast.interface.intents import ADD, label
 from machincast.interface.next_broadcast import Broadcast, next_broadcasts
 from machincast.interface.queries import lists as queries
-from machincast.interface.queries.folding import folded
-from machincast.interface.queries.lists import SOUND_ORDER
+from machincast.interface.queries.folding import without_accents
+from machincast.interface.search_repository import Column, Found, SearchRepository, Words
 from machincast.interface.ui.list_view import Ui_List
 from machincast.shared import week
 from machincast.shared.grid import DAY_NAMES, DAYS, ranks
@@ -87,9 +91,7 @@ PRIORITIES = {
 }
 IMPORTANCE = ranks(PRIORITIES)
 AFTER_ALL = float("inf")
-"""Clé de tri d'une durée ou d'une date inconnue : après les autres (https://github.com/dascritch/machincast/issues/302)."""
-WITHOUT_DURATION = 1e12
-"""Clé de tri d'un fichier dont la durée n'est pas encore mesurée : après les durées connues, avant les streams."""
+"""Clé de tri d'une date inconnue : après les autres (https://github.com/dascritch/machincast/issues/302)."""
 WITHOUT_DAY = "~"
 """Clé de tri d'un événement sans récurrence : après les jours, que leurs chiffres classent."""
 """Le tri de la colonne « Priorité » : du plus important au moins important, jamais par ordre alphabétique
@@ -152,6 +154,8 @@ ANOMALY_COLUMN = "⚠️"
 """Titre de la première colonne des listes en anomalie, et ce qu'elle montre sur une ligne en anomalie
 (https://github.com/dascritch/machincast/issues/327)."""
 ANOMALY_TOOLTIP = _("Anomaly: the line has a problem, which its tooltip tells")
+NOT_READ = "—"
+"""Le compte d'une liste qui n'est pas encore lue."""
 
 
 @dataclass(frozen=True)
@@ -172,7 +176,6 @@ class Source:
 
 	category: str
 	columns: tuple[str, ...]
-	read: Callable[[Connection], list[Line]]
 	counting: Callable[[int], str]
 	"""« 1 sonore », « 2 sonores » : le nombre d'éléments, accordé et traduit."""
 	plural: str
@@ -189,8 +192,8 @@ class Source:
 	views: str = ""
 	"""La clé des réglages de ses vues, qui ne dépend pas de la langue : le pluriel français d'avant
 	https://github.com/dascritch/machincast/issues/360, pour garder les dispositions de colonnes déjà retenues."""
-	paged: bool = False
-	"""La liste se lit par pages, triée et filtrée par la base, la suite en descendant (PagedSounds, https://github.com/dascritch/machincast/issues/383)."""
+	read: Callable[[Connection], list[Line]] = lambda _connection: []
+	"""La lecture en base de toute la liste ; celle des sonores se lit par pages (SoundList)."""
 
 
 def _text(value: object) -> str:
@@ -206,16 +209,6 @@ def _date(value: object) -> str:
 
 
 SOUND_COLUMNS = (_("Artist"), _("Title"), _("Type"), _("State"), _("Duration"), _("Location"))
-DURATION_POSITION = SOUND_COLUMNS.index(_("Duration"))
-
-
-def read_sounds(connection: Connection) -> list[Line]:
-	with connection.transaction():
-		rows = queries.sounds(connection)
-	sounds = []
-	for row in rows:
-		sounds.append(sound_line(row))
-	return sounds
 
 
 def _state_text(state: str, *, requested_audit: bool) -> str:
@@ -226,37 +219,61 @@ def _state_text(state: str, *, requested_audit: bool) -> str:
 	return state_text
 
 
-def sound_line(row: tuple[object, ...]) -> Line:
-	"""La ligne d'un sonore, lu par SOUND_FIELDS."""
-	identifier, artist, title, sound_type, state, requested_audit, duration, location = row
-	duration_text = ""
-	if sound_type == "stream":
-		duration_text = display.duration(None)
-	else:
-		if isinstance(duration, timedelta):
-			duration_text = display.duration(duration)
-	# Les durées d'une banque ne se signalent que dans sa fiche, et parmi les relations du sonore, jamais ici
-	# (https://github.com/dascritch/machincast/issues/210).
-	cells = [
-		_text(artist),
-		_text(title),
-		TYPES.get(str(sound_type), str(sound_type)),
-		_state_text(str(state), requested_audit=requested_audit is True),
-		duration_text,
-	]
-	cells.append(_text(location))
-	# https://github.com/dascritch/machincast/issues/302 : par les secondes ; sans durée mesurée, après les durées
-	# connues ; un stream, sans fin, en dernier.
-	duration_sort: float = WITHOUT_DURATION
-	if sound_type == "stream":
-		duration_sort = AFTER_ALL
-	else:
-		if isinstance(duration, timedelta):
-			duration_sort = duration.total_seconds()
-	sound_name = (_text(title)) or (_text(location))
-	anomaly = SOUND_IN_ANOMALY.get(str(state), "")
-	sorts: dict[int, int | float | str] = {DURATION_POSITION: duration_sort}
-	return Line(int(str(identifier)), sound_name, cells, anomaly, sorts)
+def _state_words() -> dict[tuple[str, bool], tuple[str, ...]]:
+	"""Ce que le tableau des sonores montre de chaque état, un audit demandé ou non : son texte, et le signe d'une
+	anomalie."""
+	words: dict[tuple[str, bool], tuple[str, ...]] = {}
+	for state in STATES:
+		sign: tuple[str, ...] = ()
+		if state in SOUND_IN_ANOMALY:
+			sign = (ANOMALY_COLUMN,)
+		for requested in (False, True):
+			words[(state, requested)] = (_state_text(state, requested_audit=requested), *sign)
+	return words
+
+
+SOUND_WORDS = Words(
+	types={"file": (TYPES["file"],), "stream": (TYPES["stream"], display.duration(None))}, states=_state_words()
+)
+"""Les textes montrés du tableau des sonores : la base cherche et trie sur ce qui s'y lit."""
+
+
+def sound_row(found: Found) -> Row:
+	"""La ligne d'un sonore ; en anomalie, son infobulle l'explique. Un fichier pas encore mesuré n'a pas de durée, celle
+	d'un stream est inconnue. Les durées d'une banque ne se signalent que dans sa fiche, et parmi les relations du sonore,
+	jamais ici (https://github.com/dascritch/machincast/issues/210)."""
+	anomaly = SOUND_IN_ANOMALY.get(found.state, "")
+	mark = ""
+	if anomaly != "":
+		mark = ANOMALY_COLUMN
+	duration = ""
+	if (found.sound_type == "stream") or (found.duration is not None):
+		duration = display.duration(found.duration)
+	state = _state_text(found.state, requested_audit=found.audit_requested)
+	cells = [mark, found.artist, found.title, TYPES[found.sound_type], state, duration, found.address]
+	first = {
+		IDENTIFIER: found.identifier,
+		IDENTIFIER + 1: (found.title) or (found.address),
+		Qt.ItemDataRole.TextAlignmentRole: Qt.AlignmentFlag.AlignCenter,
+	}
+	return Row(found, cells, first, anomaly)
+
+
+SOUND_LAYOUT = Layout(
+	titles=(ANOMALY_COLUMN, *SOUND_COLUMNS),
+	sorts=(
+		Column.ANOMALY,
+		Column.ARTIST,
+		Column.TITLE,
+		Column.TYPE,
+		Column.STATE,
+		Column.DURATION,
+		Column.ADDRESS,
+	),
+	row=sound_row,
+	category="sound",
+	hint=ANOMALY_TOOLTIP,
+)
 
 
 def read_banks(connection: Connection) -> list[Line]:
@@ -524,7 +541,6 @@ def read_events(connection: Connection) -> list[Line]:
 SOUNDS = Source(
 	"sound",
 	SOUND_COLUMNS,
-	read_sounds,
 	lambda n: counted("{count} sound", "{count} sounds", n),
 	_("sounds"),
 	_("no sound"),
@@ -532,12 +548,10 @@ SOUNDS = Source(
 	label(ADD, _("Add files…")),
 	anomalies=True,
 	views="sonores",
-	paged=True,
 )
 BANKS = Source(
 	"bank",
 	(_("Name"), _("Public name"), _("Mode"), _("Do not repeat"), _("Directory")),
-	read_banks,
 	lambda n: counted("{count} bank", "{count} banks", n),
 	_("banks"),
 	_("no bank"),
@@ -545,11 +559,11 @@ BANKS = Source(
 	duplicable=True,
 	anomalies=True,
 	views="banques",
+	read=read_banks,
 )
 SEQUENCES = Source(
 	"sequence",
 	(_("Name"), _("Public name"), _("Anomaly")),
-	read_sequences,
 	lambda n: counted("{count} sequence", "{count} sequences", n),
 	_("sequences"),
 	_("no sequence"),
@@ -557,11 +571,11 @@ SEQUENCES = Source(
 	duplicable=True,
 	anomalies=True,
 	views="séquences",
+	read=read_sequences,
 )
 EVENTS = Source(
 	"event",
 	EVENT_COLUMNS,
-	read_events,
 	lambda n: counted("{count} event", "{count} events", n),
 	_("events"),
 	_("no event"),
@@ -569,31 +583,23 @@ EVENTS = Source(
 	duplicable=True,
 	anomalies=True,
 	views="événements",
+	read=read_events,
 )
 FEEDS = Source(
 	"feed",
 	(_("Name"), _("Address"), _("Streams")),
-	read_feeds,
 	lambda n: counted("{count} feed", "{count} feeds", n),
 	_("feeds"),
 	_("no feed"),
 	_("New feed"),
 	views="feeds",
+	read=read_feeds,
 )
 
 
 def view_name(text: str) -> str:
 	"""« feeds », « evenements » : sans accents, ni majuscules, ni espaces."""
 	return without_accents(text).replace(" ", "-")
-
-
-def without_accents(text: str) -> str:
-	"""Le texte en minuscules, sans accents ni cédilles : « Été » donne « ete ». Un texte en ASCII n'en a aucun, et un
-	filtre en parcourt des dizaines de milliers (https://github.com/dascritch/machincast/issues/780)."""
-	lowered = text.casefold()
-	if lowered.isascii():
-		return lowered
-	return "".join(letter for letter in unicodedata.normalize("NFKD", lowered) if not unicodedata.combining(letter))
 
 
 class FilterWithoutAccents(QSortFilterProxyModel):
@@ -617,275 +623,6 @@ class FilterWithoutAccents(QSortFilterProxyModel):
 			if self._text in without_accents(str((value) or (""))):
 				return True
 		return False
-
-
-def _folding() -> tuple[str, str]:
-	"""Les lettres accentuées latines, et leur lettre sans accent en minuscule, comme les donne without_accents :
-	pour que la base filtre comme FilterWithoutAccents (https://github.com/dascritch/machincast/issues/383)."""
-	accented, plain = "", ""
-	for code in range(0xC0, 0x250):
-		letter = chr(code)
-		base = without_accents(letter)
-		if (len(base) == 1) and (base.isascii()) and (base.isalpha()) and (base != letter):
-			accented += letter
-			plain += base
-	return accented, plain
-
-
-ACCENTED, PLAIN = _folding()
-
-
-DURATION_SECONDS = "floor(extract(epoch FROM s.duration))::bigint"
-DURATION_TEXT = (
-	"CASE WHEN s.duration IS NULL THEN ''"
-	f" WHEN {DURATION_SECONDS} >= 3600 THEN ({DURATION_SECONDS} / 3600)::text || ':'"
-	f" || lpad((mod({DURATION_SECONDS}, 3600) / 60)::text, 2, '0') || ':' || lpad(mod({DURATION_SECONDS}, 60)::text, 2, '0')"
-	f" ELSE ({DURATION_SECONDS} / 60)::text || ':' || lpad(mod({DURATION_SECONDS}, 60)::text, 2, '0') END"
-)
-"""La durée comme display.duration : « 3:34 », « 1:02:05 », rien sans durée mesurée ; un stream n'en a pas."""
-DURATION_CHARACTERS = frozenset("0123456789:")
-"""Ce dont est faite une durée : un filtre qui a un autre caractère n'en trouve aucune."""
-
-
-def _state_expression() -> tuple[str, list[object]]:
-	"""Le texte de l'état d'un sonore, comme _state_text, en SQL, et ses paramètres."""
-	parts: list[str] = []
-	values: list[object] = []
-	for state, text in STATES.items():
-		parts.append("WHEN s.state::text = %s AND s.audit_requested THEN %s WHEN s.state::text = %s THEN %s")
-		values += [state, _state_text(state, requested_audit=True), state, text]
-	return f"CASE {' '.join(parts)} ELSE s.state::text END", values
-
-
-def _type_expression() -> tuple[str, list[object]]:
-	parts: list[str] = []
-	values: list[object] = []
-	for sound_type, text in TYPES.items():
-		parts.append("WHEN s.type::text = %s THEN %s")
-		values += [sound_type, text]
-	return f"CASE {' '.join(parts)} ELSE s.type::text END", values
-
-
-SEARCH_ROWS = 500
-"""Les lignes qu'une recherche lit d'un coup, dans l'onglet Sonores avec un filtre comme dans l'onglet Recherche : les
-suivantes se lisent en descendant (https://github.com/dascritch/machincast/issues/857)."""
-
-
-class PagedSounds(QAbstractTableModel):
-	"""Les sonores de la liste, lus par pages de preferences.table_rows, triés et filtrés par la base : la vue lit la
-	page suivante en arrivant au bas de la table (canFetchMore, fetchMore). Trier ou filtrer relit la première page.
-	Les tris et le filtre suivent ceux de FilterWithoutAccents et du tri par SORT, sur les textes montrés
-	(https://github.com/dascritch/machincast/issues/383)."""
-
-	def __init__(self, connection: Connection, titles: list[str], parent: QWidget | None = None) -> None:
-		super().__init__(parent)
-		self.connection = connection
-		self.titles = titles
-		self._lines: list[Line] = []
-		self.total = 0
-		"""Les sonores qui passent le filtre."""
-		self.overall = 0
-		"""Tous les sonores."""
-		self.anomalies = 0
-		"""Les sonores en anomalie qui passent le filtre."""
-		self._text = ""
-		self._column = -1
-		self._order = Qt.SortOrder.AscendingOrder
-		self._read = False
-
-	def rowCount(self, parent: QModelIndex | QPersistentModelIndex = QModelIndex()) -> int:  # noqa: B008
-		if parent.isValid():
-			return 0
-		return len(self._lines)
-
-	def columnCount(self, parent: QModelIndex | QPersistentModelIndex = QModelIndex()) -> int:  # noqa: B008
-		if parent.isValid():
-			return 0
-		return len(self.titles)
-
-	def headerData(self, section: int, orientation: Qt.Orientation, role: int = Qt.ItemDataRole.DisplayRole) -> object:
-		if orientation != Qt.Orientation.Horizontal:
-			return None
-		if role == Qt.ItemDataRole.DisplayRole:
-			return self.titles[section]
-		if (role == Qt.ItemDataRole.ToolTipRole) and (section == 0):
-			return ANOMALY_TOOLTIP
-		return None
-
-	def data(self, index: QModelIndex | QPersistentModelIndex, role: int = Qt.ItemDataRole.DisplayRole) -> object:
-		"""La donnée de la cellule pour le rôle demandé : le texte, l'anomalie en infobulle, l'alignement et l'identifiant du sonore."""
-		if (not index.isValid()) or (index.row() >= len(self._lines)):
-			return None
-		line = self._lines[index.row()]
-		column = index.column()
-		if role == Qt.ItemDataRole.DisplayRole:
-			if column == 0:
-				if line.anomaly:
-					return ANOMALY_COLUMN
-				return ""
-			return line.cells[column - 1]
-		if role == Qt.ItemDataRole.ToolTipRole:
-			return (line.anomaly) or (None)
-		if (role == Qt.ItemDataRole.TextAlignmentRole) and (column == 0):
-			return Qt.AlignmentFlag.AlignCenter
-		if (role == IDENTIFIER) and (column == 0):
-			return line.identifier
-		if (role == IDENTIFIER + 1) and (column == 0):
-			return line.name
-		return None
-
-	def canFetchMore(self, parent: QModelIndex | QPersistentModelIndex) -> bool:
-		return (not parent.isValid()) and (len(self._lines) < self.total)
-
-	def fetchMore(self, parent: QModelIndex | QPersistentModelIndex) -> None:
-		if not self.canFetchMore(parent):
-			return
-		# Dans une transaction, comme toute requête de l'interface : hors d'un bloc, psycopg en ouvrirait une, qui
-		# resterait ouverte, et ce que l'interface écrit ensuite ne serait validé qu'à sa fermeture
-		# (https://github.com/dascritch/machincast/issues/560).
-		with self.connection.transaction():
-			lines = self._following()
-		if lines == []:
-			self.total = len(self._lines)
-			return
-		self.beginInsertRows(QModelIndex(), len(self._lines), len(self._lines) + len(lines) - 1)
-		self._lines += lines
-		self.endInsertRows()
-
-	def sort(self, column: int, order: Qt.SortOrder = Qt.SortOrder.AscendingOrder) -> None:
-		self._column, self._order = column, order
-		if self._read:
-			self.reload()
-
-	def set_filter(self, text: str) -> None:
-		self._text = without_accents(text)
-		self.reload()
-
-	def reload(self) -> None:
-		"""Les comptes, et la première page ; psycopg.Error laisse la liste telle qu'elle était."""
-		where, values = self._filter()
-		with self.connection.transaction():
-			counts = queries.sound_counts(self.connection, where, values, list(SOUND_IN_ANOMALY))
-			count_list = []
-			for count in counts:
-				count_list.append(int(str(count)))
-			self.total, self.anomalies, self.overall = count_list
-			lines = self._page(0)
-		self.beginResetModel()
-		self._lines = lines
-		self._read = True
-		self.endResetModel()
-
-	def _rows(self) -> int:
-		"""Les lignes d'une page : celles des fiches, ou, avec un filtre, SEARCH_ROWS."""
-		if self._text != "":
-			return SEARCH_ROWS
-		return preferences.table_rows()
-
-	def _page(self, offset: int) -> list[Line]:
-		where, values = self._filter()
-		order, order_values = self._ordering()
-		rows = queries.sound_page(self.connection, where, [*values, *order_values], order, self._rows(), offset)
-		page = []
-		for row in rows:
-			page.append(sound_line(row))
-		return page
-
-	def _following(self) -> list[Line]:
-		"""La page qui suit le dernier sonore montré, sans ceux déjà montrés : un sonore renommé entre-temps peut s'être
-		placé plus loin (https://github.com/dascritch/machincast/issues/567)."""
-		where, values = self._filter()
-		order, order_values = self._ordering()
-		rows = queries.sound_page_after(
-			self.connection,
-			where,
-			# L'ordre est avant le filtre dans la requête, et ses paramètres aussi.
-			[*order_values, *values],
-			order,
-			self._rows(),
-			self._lines[-1].identifier,
-			len(self._lines),
-		)
-		shown = set()
-		for line in self._lines:
-			shown.add(line.identifier)
-		page = []
-		for row in rows:
-			line = sound_line(row[:-1])
-			if line.identifier not in shown:
-				page.append(line)
-		return page
-
-	def _filter(self) -> tuple[str, list[object]]:
-		"""La condition du filtre, sur chaque colonne montrée, et ses paramètres ; vraie sans filtre."""
-		if self._text == "":
-			return "true", []
-		text = self._text
-		escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-		pattern = f"%{escaped}%"
-		parts: list[str] = []
-		values: list[object] = []
-		for expression in ("COALESCE(s.artist, '')", "COALESCE(s.title, '')", "COALESCE(s.address, '')"):
-			parts.append(f"{folded(expression, ACCENTED, PLAIN)} LIKE %s ESCAPE '\\'")
-			values.append(pattern)
-		if DURATION_CHARACTERS.issuperset(text):
-			parts.append(f"{DURATION_TEXT} LIKE %s")
-			values.append(pattern)
-		types = []
-		if text in without_accents(display.duration(None)):
-			# La durée montrée d'un stream.
-			types.append("stream")
-		for sound_type, label_ in TYPES.items():
-			if text in without_accents(label_):
-				types.append(sound_type)
-		plain = []
-		for state in STATES:
-			if text in without_accents(_state_text(state, requested_audit=False)):
-				plain.append(state)
-		audited = []
-		for state in STATES:
-			if text in without_accents(_state_text(state, requested_audit=True)):
-				audited.append(state)
-		parts += [
-			"s.type::text = ANY(%s)",
-			"s.state::text = ANY(%s)",
-			"(s.audit_requested AND s.state::text = ANY(%s))",
-		]
-		values += [types, plain, audited]
-		if text in without_accents(ANOMALY_COLUMN):
-			parts.append("s.state::text = ANY(%s)")
-			values.append(list(SOUND_IN_ANOMALY))
-		part_list = []
-		for part in parts:
-			part_list.append(f"({part})")
-		return " OR ".join(part_list), values
-
-	def _ordering(self) -> tuple[str, list[object]]:
-		"""L'ordre de la colonne choisie, comme le tri de la table par SORT, puis l'ordre de la base ; celui de la
-		base seul sans colonne choisie."""
-		direction = "ASC"
-		if self._order == Qt.SortOrder.DescendingOrder:
-			direction = "DESC"
-		column = self._column
-		keys: list[str] = []
-		values: list[object] = []
-		match column:
-			case 0:
-				keys = [f"(s.state::text = ANY(%s)) {direction}"]
-				values = [list(SOUND_IN_ANOMALY)]
-			case _ if column in (1, 2, len(self.titles) - 1):
-				expression = {1: "s.artist", 2: "s.title"}.get(column, "s.address")
-				keys = [f"lower(COALESCE({expression}, '')) COLLATE \"C\" {direction}"]
-			case 3:
-				expression, values = _type_expression()
-				keys = [f'lower({expression}) COLLATE "C" {direction}']
-			case 4:
-				expression, values = _state_expression()
-				keys = [f'lower({expression}) COLLATE "C" {direction}']
-			case 5:
-				rank = "CASE WHEN s.type = 'stream' THEN 2 WHEN s.duration IS NULL THEN 1 ELSE 0 END"
-				keys = [f"{rank} {direction}", f"s.duration {direction}"]
-		return ", ".join([*keys, SOUND_ORDER]), values
 
 
 class List(QWidget):
@@ -926,36 +663,11 @@ class List(QWidget):
 		self.connection = connection
 		self.ui = Ui_List()
 		self.ui.setupUi(self)
-		titles = list(source.columns)
 		self.plugin_columns: list[ListColumn] = []
-		"""Les colonnes des plugins, après celles de la liste ; pas dans une liste lue par pages."""
-		if not source.paged:
-			self.plugin_columns = plugin_columns(source.category)
-		for column in self.plugin_columns:
-			titles.append(column.title)
-		if source.anomalies:
-			titles.insert(0, ANOMALY_COLUMN)
-		self.model: QStandardItemModel | PagedSounds
-		self.proxy: FilterWithoutAccents | QIdentityProxyModel
-		self.paged: PagedSounds | None = None
-		if source.paged:
-			# Triée et filtrée par la base, par pages (https://github.com/dascritch/machincast/issues/383) : la vue
-			# passe le tri à PagedSounds à travers le proxy, et lui demande la page suivante en descendant.
-			self.paged = PagedSounds(connection, titles, self)
-			self.model = self.paged
-			self.proxy = QIdentityProxyModel(self)
-			self.proxy.setSourceModel(self.model)
-		else:
-			standard = QStandardItemModel(0, len(titles), self)
-			standard.setHorizontalHeaderLabels(titles)
-			if source.anomalies:
-				standard.setHeaderData(0, Qt.Orientation.Horizontal, ANOMALY_TOOLTIP, Qt.ItemDataRole.ToolTipRole)
-			self.model = standard
-			filtering = FilterWithoutAccents(self)
-			filtering.setSourceModel(standard)
-			filtering.setSortCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
-			filtering.setSortRole(SORT)
-			self.proxy = filtering
+		"""Les colonnes des plugins, après celles de la liste ; aucune dans celle des sonores."""
+		self.model: QAbstractItemModel
+		self.proxy: QAbstractProxyModel
+		self._create_model()
 		self.table.setModel(self.proxy)
 		header = self.table.horizontalHeader()
 		if view is None:
@@ -998,6 +710,21 @@ class List(QWidget):
 			self.ui.arrangement.addWidget(self.empty)
 		self._count()
 
+	def _create_model(self) -> None:
+		"""Toute la liste, en mémoire, que Qt filtre et trie."""
+		self.plugin_columns = plugin_columns(self.source.category)
+		titles = [*self.source.columns, *(column.title for column in self.plugin_columns)]
+		if self.source.anomalies:
+			titles.insert(0, ANOMALY_COLUMN)
+		self.model = QStandardItemModel(0, len(titles), self)
+		self.model.setHorizontalHeaderLabels(titles)
+		if self.source.anomalies:
+			self.model.setHeaderData(0, Qt.Orientation.Horizontal, ANOMALY_TOOLTIP, Qt.ItemDataRole.ToolTipRole)
+		self.proxy = FilterWithoutAccents(self)
+		self.proxy.setSourceModel(self.model)
+		self.proxy.setSortCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+		self.proxy.setSortRole(SORT)
+
 	@property
 	def filter_(self) -> QLineEdit:
 		return self.ui.filter_
@@ -1013,10 +740,6 @@ class List(QWidget):
 	def refresh(self) -> None:
 		"""Relit la liste en base ; une base injoignable laisse la liste telle qu'elle était."""
 		try:
-			if self.paged is not None:
-				self.paged.reload()
-				self._count()
-				return
 			lines = self.source.read(self.connection)
 		except psycopg.Error as error:
 			log.error(_("unreadable list of {plural}: {error}").format(plural=self.source.plural, error=error))
@@ -1049,21 +772,15 @@ class List(QWidget):
 			self.model.appendRow(cells)
 		self._count()
 
+	def shut_down(self) -> None:
+		"""L'onglet se ferme ; sa liste, gardée, n'a rien à arrêter."""
+
 	def _apply_filter(self, text: str) -> None:
-		if isinstance(self.proxy, FilterWithoutAccents):
-			self.proxy.apply_filter(text)
-		else:
-			if self.paged is not None:
-				try:
-					self.paged.set_filter(text)
-				except psycopg.Error as error:
-					log.error(_("unreadable list of {plural}: {error}").format(plural=self.source.plural, error=error))
+		assert isinstance(self.proxy, FilterWithoutAccents)
+		self.proxy.apply_filter(text)
 		self._count()
 
 	def _count(self) -> None:
-		if self.paged is not None:
-			self._show_count(self.paged.overall, self.paged.total, self.paged.anomalies)
-			return
 		total = self.model.rowCount()
 		self._show_invitation(empty=(total == 0) and (self.filter_.text() == ""))
 		visible_list = self.proxy.rowCount()
@@ -1072,7 +789,7 @@ class List(QWidget):
 		for row in range(visible_list):
 			if self.proxy.index(row, 0).data(Qt.ItemDataRole.ToolTipRole):
 				anomalies += 1
-		self._show_count(total, visible_list, anomalies)
+		self.count.setText(self._counted(total, visible_list, anomalies))
 
 	def _show_invitation(self, *, empty: bool) -> None:
 		"""Une liste sans aucun élément montre son invitation, et rien de son tableau
@@ -1083,7 +800,7 @@ class List(QWidget):
 		for widget in (self.filter_, self.count, self.table, self.ui.new):
 			widget.setVisible(not empty)
 
-	def _show_count(self, total: int, visible_list: int, anomalies: int) -> None:
+	def _counted(self, total: int, visible_list: int, anomalies: int) -> str:
 		if self.filter_.text() != "":
 			text = _("{elements} out of {total}").format(elements=self.source.counting(visible_list), total=total)
 		else:
@@ -1093,7 +810,7 @@ class List(QWidget):
 				text = self.source.counting(total)
 		if anomalies > 0:
 			text = _("{text}, of which {anomalies} in anomaly").format(text=text, anomalies=anomalies)
-		self.count.setText(text)
+		return text
 
 	def selection(self) -> list[int]:
 		"""Les éléments des lignes sélectionnées, dans l'ordre de la liste affichée."""
@@ -1166,3 +883,61 @@ class List(QWidget):
 	def _open(self, index: QModelIndex) -> None:
 		first = self.model.index(self.proxy.mapToSource(index).row(), 0)
 		self.opened.emit(self.source.category, int(first.data(IDENTIFIER)), str(first.data(IDENTIFIER + 1)))
+
+
+class SoundList(List):
+	"""La liste des sonores : une recherche parmi les seuls sonores, que la base filtre, trie et rend par pages, hors du
+	fil de l'interface (https://github.com/dascritch/machincast/issues/383,
+	https://github.com/dascritch/machincast/issues/1005)."""
+
+	def __init__(
+		self,
+		searches: SearchRepository,
+		connection: Connection,
+		parent: QWidget | None = None,
+		*,
+		actions: bool = True,
+		view: str | None = None,
+	) -> None:
+		self.searches = searches
+		super().__init__(SOUNDS, connection, parent, actions=actions, view=view)
+		show_in(self.columns, self.found)
+		self.found.changed.connect(self._count)
+		self.count.setText(NOT_READ)
+
+	def _create_model(self) -> None:
+		self.found = FoundTable(self.searches, SOUND_LAYOUT, self)
+		self.model = self.found
+		self.proxy = QIdentityProxyModel(self)
+		self.proxy.setSourceModel(self.model)
+
+	def refresh(self) -> None:
+		self.found.search(self.filter_.text())
+
+	def shut_down(self) -> None:
+		"""L'onglet se ferme : la base n'a plus à chercher pour lui."""
+		self.found.halt()
+
+	def _apply_filter(self, text: str) -> None:
+		self.table.scrollToTop()
+		self.found.search(text)
+
+	def _count(self) -> None:
+		page = self.found.page
+		self.count.setText((self.found.hindrance) or (self._counted(page.overall, page.total, page.anomalies)))
+
+
+def create(
+	source: Source,
+	connection: Connection,
+	parent: QWidget | None = None,
+	*,
+	actions: bool = True,
+	view: str | None = None,
+	searches: SearchRepository | None = None,
+) -> List:
+	"""La liste de ces éléments ; celle des sonores les cherche, à défaut de searches, dans la base de la connexion."""
+	if source.category != "sound":
+		return List(source, connection, parent, actions=actions, view=view)
+	repository = (searches) or (search_postgres.in_database_of(connection, SOUND_WORDS))
+	return SoundList(repository, connection, parent, actions=actions, view=view)

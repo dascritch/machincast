@@ -268,6 +268,13 @@ def stretched(interface: Context, qtbot: QtBot, place: str) -> None:
 	qtbot.waitUntil(until_edge, timeout=WAITING)
 
 
+@then(parsers.parse("l'onglet « {tab} » montre qu'il est trié par « {title} »"))
+def sorted_by(interface: Context, tab: str, title: str) -> None:
+	columns = of_the_tab(interface, tab)
+	header = columns.header
+	assert (header.isSortIndicatorShown(), header.sortIndicatorSection()) == (True, index(columns, title))
+
+
 @then(parsers.re(rf"les colonnes {PLACE} sont (?P<titles>«.+)"))
 def shown_list(interface: Context, place: str, titles: str) -> None:
 	assert columns_of(interface, place).shown_list() == NAME.findall(titles)

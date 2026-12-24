@@ -100,6 +100,7 @@ from machincast.interface import (
 	parameters_export,
 	plugins_page,
 	preferences,
+	search_postgres,
 	secondary_windows,
 	service_access,
 	tab_help,
@@ -304,6 +305,9 @@ class MainWindow(QMainWindow):
 		"""Au lancement, proposer ce qui manque pour démarrer (https://github.com/dascritch/machincast/issues/119)."""
 		"""Seuil de silence du fichier de configuration, que montrent les préférences."""
 		self.connection = connection
+		self.searches = search_postgres.in_database_of(connection, lists.SOUND_WORDS)
+		"""La recherche des onglets Recherche et de la liste des sonores, hors du fil de l'interface
+		(https://github.com/dascritch/machincast/issues/1005)."""
 		self.feeds_offered = self._feeds_offered()
 		self.api_offered = self._api_offered()
 		self.simulation_offered = plugins.active().enabled("simulation")
@@ -422,7 +426,7 @@ class MainWindow(QMainWindow):
 		"""La fiche qui vient de s'ouvrir, et de se lire : son passage au premier plan ne la relit pas."""
 
 		def create_list(source: Source, title: str) -> None:
-			list_ = List(source, connection)
+			list_ = lists.create(source, connection, searches=self.searches)
 			list_.opened.connect(self._open)
 			list_.requested_creation.connect(lambda category: self._open_card(category, None))
 			list_.requested_first.connect(self._create_first)
@@ -845,9 +849,9 @@ class MainWindow(QMainWindow):
 			card.shut_down()
 		tabs = self.ui.tabs
 		for index in range(tabs.count()):
-			simulation = tabs.widget(index)
-			if isinstance(simulation, SimulationScreen):
-				simulation.shut_down()
+			screen = tabs.widget(index)
+			if isinstance(screen, (List, SearchScreen, SimulationScreen)):
+				screen.shut_down()
 		self.checker.halt()
 		self.full_check.halt()
 		self.home.close()
@@ -1153,7 +1157,7 @@ class MainWindow(QMainWindow):
 		if (text is None) and (isinstance(current, SearchScreen)) and (current.field.text().strip() == ""):
 			current.focus()
 			return
-		search = SearchScreen(self.connection)
+		search = SearchScreen(self.searches)
 		search.opened.connect(self._open)
 		search.insertion.connect(self.broadcast.insert)
 		search.on_air = self.broadcast.on_air
@@ -1258,13 +1262,14 @@ class MainWindow(QMainWindow):
 		if isinstance(card, (SearchScreen, SimulationScreen, AirplayScreen, ApiScreen)):
 			if isinstance(card, AirplayScreen):
 				self.home.reread_airplay.disconnect(card.follow)
-			if isinstance(card, SimulationScreen):
+			if isinstance(card, (SearchScreen, SimulationScreen)):
 				card.shut_down()
 			self.tab_manager.remove_tab(index)
 			card.deleteLater()
 			return
 		if isinstance(card, List):
 			# Une liste à la demande est gardée : rouverte, elle retrouve son filtre et son tri.
+			card.shut_down()
 			self.tab_manager.remove_tab(index)
 			return
 		assert isinstance(card, Card), card
@@ -1284,8 +1289,8 @@ class MainWindow(QMainWindow):
 		self._announce(list_, action.title, partial(make, action, items))
 
 	def _announce(self, list_: List, title: str, make: Callable[[], str | None]) -> None:
-		"""Fait l'action de ce titre : la liste se relit et la barre d'état annonce ce qui a changé. Une action
-		abandonnée, qui rend None, ne change rien."""
+		"""Fait l'action de ce titre : la liste se relit, sans plus rien de sélectionné, et la barre d'état annonce ce qui a
+		changé. Une action abandonnée, qui rend None, ne change rien."""
 		try:
 			announces = make()
 		except psycopg.Error as error:
@@ -1295,6 +1300,7 @@ class MainWindow(QMainWindow):
 		if announces is None:
 			return
 		self.ui.state_bar.showMessage(announces)
+		list_.table.clearSelection()
 		list_.refresh()
 
 	def _make(self, action: groups.Action, items: list[int]) -> str | None:

@@ -11,7 +11,7 @@ Chaque job de la CI publie un rapport JUnit sur la PR, un check « Rapport · <j
 | Dossier | Contenu | Joué |
 | --- | --- | --- |
 | `integration_ci/` | décodage GStreamer, tests d'intégration en mémoire (dont la diffusion avec moteur simulé), règles métier en Python pur (la règle du nom d'une séquence, [#775](https://github.com/dascritch/machincast/issues/775)), et `lecture/` : les scénarios du lecteur qui n'ont besoin ni base, ni Qt | en CI, à chaque push d'une PR |
-| `contrat/` | suites de contrat des dépôts (ordonnanceur, sonores, airplay) : dépôts en mémoire et PostgreSQL, par Testcontainers (sans Docker, la partie PostgreSQL est ignorée) | en CI, à chaque push d'une PR (job `contrat`) |
+| `contrat/` | suites de contrat des dépôts (ordonnanceur, sonores, airplay, recherche) : dépôts en mémoire et PostgreSQL, par Testcontainers (sans Docker, la partie PostgreSQL est ignorée) | en CI, à chaque push d'une PR (job `contrat`) |
 | `interface/` | fiches, menus, onglets, fenêtres | par la suite complète, en CI et sur un poste |
 | `lecture/` | `Machin player` : diffusion, sorties, moteur audio, PipeWire | par la suite complète, en CI et sur un poste |
 | `indexation/` | `Machin indexer` : sonores, audit, décodage, tags | par la suite complète, en CI et sur un poste |

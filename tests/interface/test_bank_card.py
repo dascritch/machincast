@@ -39,7 +39,7 @@ from tests.interface_steps import (
 	type_,
 	window,
 )
-from tests.waiting import settle
+from tests.waiting import searched, settle
 
 scenarios("bank_card.feature")
 
@@ -223,8 +223,19 @@ def index_file(interface: Context, empty_database: Connection, path: str) -> Non
 	)
 
 
+@when("j'abandonne le choix des sonores")
+def leave_choice(choice: list[Choice]) -> None:
+	choice[0].reject()
+
+
 @when("j'ouvre le choix des sonores")
 def open_choice(choice: list[Choice], empty_database: Connection, qtbot: QtBot) -> None:
+	start_choice(choice, empty_database, qtbot)
+	searched(choice[0])
+
+
+@when("j'ouvre le choix des sonores, sans attendre sa liste")
+def start_choice(choice: list[Choice], empty_database: Connection, qtbot: QtBot) -> None:
 	opened = Choice(SOUNDS, open_connection(*sample_database_parameters(), Role.INTERFACE))
 	choice.append(opened)
 	qtbot.addWidget(opened)
@@ -235,6 +246,7 @@ def open_choice(choice: list[Choice], empty_database: Connection, qtbot: QtBot) 
 @when(parsers.parse("je tape « {text} » dans le filtre du choix des sonores"))
 def apply_filter_choice(choice: list[Choice], qtbot: QtBot, text: str) -> None:
 	type_(qtbot, choice[0].list_.filter_, text)
+	searched(choice[0])
 
 
 @when("je sélectionne toutes les lignes du choix des sonores")

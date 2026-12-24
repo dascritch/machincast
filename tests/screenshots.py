@@ -64,6 +64,7 @@ from machincast.interface import columns, desktop_style, expandable, sections, t
 from machincast.interface.application import translate  # noqa: E402
 from machincast.interface.calendar import Calendar  # noqa: E402
 from machincast.interface.event_card import EventCard  # noqa: E402
+from machincast.interface.found_table import FoundTable  # noqa: E402
 from machincast.interface.preferences import PreferencesWindow, Settings  # noqa: E402
 from machincast.interface.preview import PreviewWindow  # noqa: E402
 from machincast.interface.search import SearchScreen  # noqa: E402
@@ -879,7 +880,17 @@ def pause(delay: float) -> None:
 		QApplication.processEvents()
 
 
+def searched() -> None:
+	"""Attend les lignes que l'interface cherche encore, hors de son fil
+	(https://github.com/dascritch/machincast/issues/1005)."""
+	tables: list[FoundTable] = []
+	for window in QApplication.topLevelWidgets():
+		tables += window.findChildren(FoundTable)
+	wait(lambda: not any(table.searching() for table in tables))
+
+
 def save(widget: QWidget, path: Path) -> Path:
+	searched()
 	pause(0.2)
 	assert widget.grab().save(str(path), "PNG"), path
 	log.info(f"capture : {path}")
@@ -1189,6 +1200,7 @@ def _mark(widget: QWidget, window: QWidget) -> QRect:
 
 def annotate(window: MainWindow, kind: str, path: Path) -> Path:
 	"""La fenêtre, et, sur chaque élément visible que décrit la page d'aide du genre, son numéro dans la page."""
+	searched()
 	pause(0.3)
 	screen = window.ui.tabs.currentWidget()
 	assert screen is not None

@@ -104,10 +104,10 @@ from machincast.interface.lists import (
 	SOUND_IN_ANOMALY,
 	STATES,
 	bank_to_sounds_in_anomaly,
-	without_accents,
 )
 from machincast.interface.queries import banks
 from machincast.interface.queries import groups as group_queries
+from machincast.interface.queries.folding import without_accents
 from machincast.interface.ui.bank_card import Ui_BankCard
 from machincast.shared.crossfade_peak import FORBID, FORCE, RULES
 

@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QAbstractItemView, QDialog, QDialogButtonBox, QWid
 
 from machincast.i18n import _
 from machincast.interface.intents import ADD, label
-from machincast.interface.lists import IDENTIFIER, List, Source, view_name
+from machincast.interface.lists import IDENTIFIER, Source, create, view_name
 from machincast.interface.ui.choice import Ui_Choice
 
 
@@ -33,7 +33,7 @@ class Choice(QDialog):
 			plural=source.plural
 		)
 		self.ui.explanation.setText(f"{explanation} {remark}".strip())
-		self.list_ = List(source, connection, self, actions=False, view=f"choix-{view_name(source.views)}")
+		self.list_ = create(source, connection, self, actions=False, view=f"choix-{view_name(source.views)}")
 		self.list_.table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
 		self.ui.arrangement.insertWidget(1, self.list_)
 		self.ui.buttons.button(QDialogButtonBox.StandardButton.Ok).setText(label(ADD, _("Add")))
@@ -41,6 +41,7 @@ class Choice(QDialog):
 		self.ui.buttons.accepted.connect(self.accept)
 		self.ui.buttons.rejected.connect(self.reject)
 		self.list_.opened.connect(self.accept)
+		self.finished.connect(self.list_.shut_down)
 		self.list_.refresh()
 
 	def selection(self) -> list[int]:

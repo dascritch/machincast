@@ -21,7 +21,7 @@ from machincast.interface import interruption
 from machincast.interface.search import SearchScreen
 from machincast.interface.state import read_message
 from machincast.player.state import ADVANCE, CUT_BY_FALLBACK, CUT_BY_FEED, INSERT, Request
-from tests.interface_steps import Connection, Context, identifier, list_, window
+from tests.interface_steps import Connection, Context, found_in_tab, identifier, list_, window
 from tests.menu_entries import SUBMENU, find_entry
 from tests.player_socket_steps import Player, publish
 from tests.waiting import quiet
@@ -553,9 +553,10 @@ def search_for(interface: Context, text: str) -> None:
 def _result_menu(interface: Context, name: str) -> QMenu:
 	opened = window(interface).ui.tabs.currentWidget()
 	assert isinstance(opened, SearchScreen), opened
+	found_in_tab(interface)
 	rows = []
-	for row, result in enumerate(opened.results):
-		if result.name == name:
+	for row, shown in enumerate(opened.model.rows):
+		if shown.found.name == name:
 			rows.append(row)
 	(row,) = rows
 	opened.table.selectRow(row)

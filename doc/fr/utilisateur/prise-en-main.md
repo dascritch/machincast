@@ -248,6 +248,10 @@ La barre d'état l'annonce ; sans rien à l'antenne, l'entrée est inactive.
 
 Dès 2 caractères, sans tenir compte des majuscules ni des accents, le texte tapé est cherché dans le nom interne et le nom public des **événements**, des **séquences** et des **banques**, et dans l'artiste et le titre des **sonores**. La table suit la frappe : 500 résultats à la fois, la suite se charge en descendant, avec leur type, nom interne, nom public et statut (l'état d'un sonore), dans l'ordre événements, séquences, banques, puis sonores. Un double-clic ou <kbd>Entrée</kbd> sur une ligne ouvre sa fiche. Le compte dit combien il y a de résultats, ou « 500 premiers résultats sur … » tant que la suite n'est pas chargée.
 
+Un clic sur le titre d'une colonne trie tous les résultats, pas seulement ceux déjà chargés ; un second clic inverse l'ordre. Les éléments sans nom public, ou sans statut, restent à la fin.
+
+La recherche n'empêche pas de continuer à taper : chaque lettre abandonne la recherche en cours et en lance une autre. Dans une grande base, les résultats d'avant restent affichés en attendant, et le compte dit « Recherche en cours… ».
+
 **Copier des résultats** : plusieurs résultats se choisissent avec <kbd>Ctrl</kbd> ou <kbd>Maj</kbd> ; <kbd>Ctrl</kbd>+<kbd>C</kbd>, ou **Copier** au clic droit, les copie, puis <kbd>Ctrl</kbd>+<kbd>V</kbd> les colle dans une [banque](sonores.md#fiche-dune-banque), un [événement](grille.md#fiche-dun-événement) ou une [séquence](grille.md#fiche-dune-séquence). Chacune ne prend que ce qu'elle peut contenir parmi les résultats choisis : une banque, seulement les sonores ; un événement, les sonores, banques et séquences. Ce qui est laissé de côté, un événement par exemple, est dit en haut de la fiche.
 
 ## Préférences
