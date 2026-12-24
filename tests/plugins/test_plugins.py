@@ -246,14 +246,6 @@ def refused(loaded: plugins.Loaded, name: str, reason: str) -> None:
 	assert reason.replace("{machincast}", __version__) in loaded.refused[name], loaded.refused
 
 
-@then(parsers.parse("le journal dit « {message} »"))
-def journal_says(caplog: pytest.LogCaptureFixture, message: str) -> None:
-	messages = []
-	for record in caplog.records:
-		messages.append(record.getMessage())
-	assert message in messages, messages
-
-
 @then(parsers.parse("le journal ne dit qu'en verbosité DEBUG « {message} »"))
 def journal_says_in_debug(caplog: pytest.LogCaptureFixture, message: str) -> None:
 	"""https://github.com/dascritch/machincast/issues/1000"""

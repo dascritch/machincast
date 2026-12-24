@@ -43,7 +43,6 @@ from tests.intranet.test_intranet_api import (
 	typed,
 	valid_session,
 )
-from tests.plugins.test_plugins import journal_says
 
 scenarios("plugin_intranet.feature")
 
@@ -60,7 +59,6 @@ then(parsers.parse("l'API répond 200, une page « {title} » du gabarit de « {
 then(parsers.parse("le bandeau mène à « {address} » « {label} », la page en cours, et permet de se déconnecter"))(
 	navigation
 )
-then(parsers.parse("le journal dit « {message} »"))(journal_says)
 then(parsers.parse("l'API répond 200, un schéma OpenAPI 3.1 « {title} », de la version installée"))(openapi_schema)
 
 TOKENS = {"regie": "jeton-de-regie", "invite": "jeton-d-invite"}

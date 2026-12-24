@@ -22,8 +22,9 @@ from machincast.interface.sessions import Session
 from machincast.shared.grid import plan, read_grid, wall_hour
 
 Connection = psycopg.Connection[TupleRow]
-HORIZON = timedelta(weeks=8)
-"""Jusqu'où chercher la prochaine diffusion : une alternance mensuelle y passe deux fois."""
+WEEK = timedelta(weeks=1)
+HORIZON = 8
+"""Les semaines où chercher la prochaine diffusion : une alternance mensuelle y passe deux fois."""
 
 
 @dataclass(frozen=True)
@@ -41,20 +42,20 @@ class Broadcast:
 
 def next_broadcasts(connection: Connection, now: datetime) -> dict[int, Broadcast]:
 	"""La prochaine diffusion de chaque événement qui en a une avant HORIZON, par identifiant. À appeler dans une
-	transaction."""
+	transaction. Le planning se fait semaine par semaine : son temps croît comme le carré des occurrences
+	(https://github.com/dascritch/machincast/issues/1009)."""
 	moment = wall_hour(now)
+	events = read_grid(connection, since=now)
 	found: dict[int, Broadcast] = {}
-	for planned in plan(read_grid(connection), moment, moment + HORIZON):
-		occurrence = planned.occurrence
-		first = None
-		for start, end in planned.plays:
-			if (first is None) and (end > moment):
-				first = start
-		known = found.get(occurrence.event.id)
-		if (first is not None) and ((known is None) or (first < known.start)):
-			found[occurrence.event.id] = Broadcast(
-				first, Session(occurrence.event, (occurrence.start) or (first), occurrence.end)
-			)
+	for week in range(HORIZON):
+		since = moment + (week * WEEK)
+		for planned in plan(events, since, since + WEEK):
+			occurrence = planned.occurrence
+			known = found.get(occurrence.event.id)
+			first = next((start for start, _end in planned.plays), None)
+			if (first is not None) and ((known is None) or (first < known.start)):
+				session = Session(occurrence.event, (occurrence.start) or (first), occurrence.end)
+				found[occurrence.event.id] = Broadcast(first, session)
 	return found
 
 

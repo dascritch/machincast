@@ -337,6 +337,7 @@ def register(plugin):
 - `replaying(event, day)`, facultatif : la session passée d'un autre événement que rejoue son occurrence qui commence ce jour, une rediffusion, `Replay(événement, jour où cette session a commencé)`, ou `None` ([#691](https://github.com/dascritch/machincast/issues/691)), avec `sounds=True` pour en rejouer les mêmes sonores, dans le même ordre, plutôt que la liste ([#692](https://github.com/dascritch/machincast/issues/692)) ; elle est jouée par ce qui l'a jouée, l'émission qu'un créneau en alternance y a fait jouer, sur le créneau de l'occurrence, et l'événement joué en garde la session, `Event.replaying`.
 
 Ils lisent l'événement, ses `properties` comprises : c'est là qu'un plugin range ses choix.
+Il y désigne un autre événement par son identifiant, un nombre : pour la prochaine diffusion, l'onglet Événements ne lit, parmi les événements finis depuis deux jours, que ceux qui sont désignés ainsi ([#1009](https://github.com/dascritch/machincast/issues/1009)).
 Appelés à chaque lecture de la grille, ils ne lisent pas la base.
 
 ## Colorer un événement

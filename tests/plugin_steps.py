@@ -1,7 +1,7 @@
 """Étapes partagées des points d'extension des plugins (https://github.com/dascritch/machincast/issues/348).
 
 Chargé comme greffon pytest par tests/conftest.py. Recorder imite un plugin qui garde ce qu'il reçoit ; le journal du
-binaire dit l'échec d'un plugin (machincast.plugins.points.FAILED).
+binaire dit l'échec d'un plugin (machincast.plugins.points.FAILED), et une réponse qui n'est pas ce que le point attend.
 """
 
 import logging
@@ -10,8 +10,9 @@ from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
 import pytest
-from pytest_bdd import parsers, then
+from pytest_bdd import given, parsers, then
 
+from machincast import plugins
 from machincast.i18n import _
 from machincast.plugins.points import CORE, FAILED, Points
 
@@ -66,6 +67,17 @@ def subscribe_failing(points: Points, plugin: str, names: Iterable[str]) -> None
 @pytest.fixture
 def recorder() -> Recorder:
 	return Recorder()
+
+
+@given(parsers.parse("le plugin « {name} » qui répond « {value} » au point « {point} »"))
+def chatty(name: str, value: str, point: str) -> None:
+	plugins.active().points.subscribe(name, point, lambda _data: value)
+
+
+@then(parsers.parse("le journal dit « {message} »"))
+def journal_says(caplog: pytest.LogCaptureFixture, message: str) -> None:
+	messages = [record.getMessage() for record in caplog.records]
+	assert message in messages, messages
 
 
 @then(parsers.parse("le journal du binaire dit que le plugin « {name} » a échoué au point « {point} »"))

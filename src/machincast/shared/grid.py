@@ -795,12 +795,16 @@ def _winning(covering: list[Occurrence]) -> Occurrence | None:
 	return max(kept_list, key=lambda o: (o.event.modified_at, o.event.id))
 
 
-def read_grid(connection: psycopg.Connection[TupleRow], *, deleted_list: bool = False) -> list[Event]:
+def read_grid(
+	connection: psycopg.Connection[TupleRow], *, deleted_list: bool = False, since: datetime | None = None
+) -> list[Event]:
 	"""Événements de la grille, sans les événements de secours ; la connexion a endossé le rôle de la lecture
 	(machincast.database.open_connection). Un événement supprimé ne joue plus
 	(https://github.com/dascritch/machincast/issues/267) : seul le calendrier les demande (deleted_list), pour leurs
-	occurrences d'avant leur suppression."""
-	return substitute(_events(queries.grid_events(connection, deleted_list=deleted_list)), _substitutions())
+	occurrences d'avant leur suppression. since laisse ceux qui ne comptent plus dans le planning (plan) après cet instant :
+	une grille garde des années d'événements passés (https://github.com/dascritch/machincast/issues/1009)."""
+	lines = queries.grid_events(connection, deleted_list=deleted_list, since=since)
+	return substitute(_events(lines), _substitutions())
 
 
 def own_events(connection: psycopg.Connection[TupleRow]) -> list[Event]:
