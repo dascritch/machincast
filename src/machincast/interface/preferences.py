@@ -101,6 +101,7 @@ from machincast.interface.language_group import LanguageGroup
 from machincast.interface.plugins_page import Offered, PluginsPage
 from machincast.interface.power_save_switch import PowerSaveSwitch
 from machincast.interface.sound_cards import SoundCards
+from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.timeline import Plan, Timeline, demonstration_shape
 from machincast.interface.ui.preferences import Ui_PreferencesWindow
 from machincast.interface.waveform_cache import NO_CACHE, WaveformCache, default_directory
@@ -697,6 +698,7 @@ class PreferencesWindow(QDialog):
 		offered: Sequence[Offered] = (),
 		read_only: bool = False,
 		api_offered: bool = True,
+		sound_ports: SoundPorts,
 	) -> None:
 		super().__init__(parent)
 		self.ui = Ui_PreferencesWindow()
@@ -803,7 +805,12 @@ class PreferencesWindow(QDialog):
 		# Les entrées audio, dans les paramètres du service seulement (https://github.com/dascritch/machincast/issues/622).
 		if kind == SERVICE:
 			self.inputs = AudioInputs(
-				output, all_.inputs, (all_.on_air, all_.preview), ui.page_audio, preview=all_.preview
+				output,
+				all_.inputs,
+				(all_.on_air, all_.preview),
+				ui.page_audio,
+				preview=all_.preview,
+				level_port=sound_ports.levels,
 			)
 			ui.audio_layout.insertWidget(ui.audio_layout.indexOf(ui.device_group) + 1, self.inputs)
 			self.inputs.changed.connect(self._exclude)

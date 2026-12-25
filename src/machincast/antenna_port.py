@@ -28,34 +28,16 @@ from machincast import service  # noqa: E402
 from machincast.audio import Presentation  # noqa: E402
 from machincast.configuration import Audio  # noqa: E402
 from machincast.i18n import _  # noqa: E402
+from machincast.unavailable import INPUT_NOT_FOUND, Unavailable, check  # noqa: E402
 
 DUMMY_SIGNAL = "audiotestsrc is-live=true wave=sine volume=0.1"
 """Le port de monitoring de la sortie factice : un signal de test, que les scénarios choisissent."""
 CHANNELS = "audio/x-raw,channels=2"
 """Ce que donne le port de monitoring : les deux canaux de l'antenne."""
-WITHOUT_ALSA = _("Unavailable with the ALSA output, which has no monitoring port.")
-WITHOUT_ON_AIR = _("Unavailable: on-air device to fill in.")
 NO_SERVICE_ACCESS = _(
 	"Unavailable: the PipeWire of the broadcast service does not answer ({error}); the account must belong to the "
 	"machincast group, from a session opened after ./install.sh --service."
 )
-
-
-class Unavailable(Exception):
-	"""Le port de monitoring ne peut pas s'ouvrir : le message dit pourquoi. action : la raison demande une action de
-	l'équipe ou de l'administrateur, que la barre d'état annonce (https://github.com/dascritch/machincast/issues/497)."""
-
-	def __init__(self, message: str, *, action: bool = False) -> None:
-		super().__init__(message)
-		self.action = action
-
-
-def check(audio: Audio) -> None:
-	"""Lève Indisponible si l'antenne n'a pas de port de monitoring."""
-	if audio.on_air()[0] == "alsa":
-		raise Unavailable(WITHOUT_ALSA, action=True)
-	if audio.to_fill_in_on_air():
-		raise Unavailable(WITHOUT_ON_AIR, action=True)
 
 
 def monitor_source(audio: Audio, presentation: Presentation = outputs.MONITORING) -> Gst.Element:
@@ -87,10 +69,6 @@ def monitor_source(audio: Audio, presentation: Presentation = outputs.MONITORING
 	# Jamais l'écoute d'un autre périphérique que l'antenne (https://github.com/dascritch/machincast/issues/345).
 	outputs.lock(source)
 	return _in_stereo(source, connection)
-
-
-INPUT_NOT_FOUND = _("Not found: this computer does not see this audio input.")
-"""Une entrée audio que le poste ne voit pas (https://github.com/dascritch/machincast/issues/624)."""
 
 
 def input_source(audio: Audio, device: str) -> Gst.Element:

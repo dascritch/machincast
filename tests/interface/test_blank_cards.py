@@ -24,6 +24,7 @@ from machincast.interface.preferences import INTERFACE, SERVICE, PreferencesWind
 from machincast.interface.sequence_card import SequenceCard
 from machincast.interface.sound_card import SoundCard
 from tests.database_fixtures import configuration_test
+from tests.doubles.sound_ports import in_memory_sound_ports
 from tests.interface_steps import Context, configuration_file, window
 from tests.panel_steps import after_line
 
@@ -114,12 +115,12 @@ def _settings(blank: BlankCards | None = None) -> Settings:
 
 @when("les préférences de l'interface s'ouvrent sur les fiches vierges par défaut")
 def open_interface(opened: Opened, parent: QWidget) -> None:
-	opened.window = PreferencesWindow(_settings(), "dummy", parent, kind=INTERFACE)
+	opened.window = PreferencesWindow(_settings(), "dummy", parent, kind=INTERFACE, sound_ports=in_memory_sound_ports())
 
 
 @when("les paramètres du service s'ouvrent")
 def open_service(opened: Opened, parent: QWidget) -> None:
-	opened.window = PreferencesWindow(_settings(), "dummy", parent, kind=SERVICE)
+	opened.window = PreferencesWindow(_settings(), "dummy", parent, kind=SERVICE, sound_ports=in_memory_sound_ports())
 
 
 @when("je règle dans l'onglet « Réglages par défaut » :")

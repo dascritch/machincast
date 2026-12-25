@@ -54,11 +54,13 @@ Gst.init(None)
 from PySide6.QtCore import QEventLoop, QTimer  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
+from machincast.antenna_port import monitor_source  # noqa: E402
 from machincast.audio import PREVIEW, create_output  # noqa: E402
 from machincast.configuration import Audio, load  # noqa: E402
 from machincast.interface import binding, states  # noqa: E402
 from machincast.interface import monitor as monitor_module  # noqa: E402
-from machincast.interface.monitor import Monitor, monitor_source  # noqa: E402
+from machincast.interface.level_gstreamer import GStreamerLevels  # noqa: E402
+from machincast.interface.monitor import Monitor  # noqa: E402
 from machincast.interface.preview import Player, Source  # noqa: E402
 
 WAYS = ("actuelle", "lien", "mesure", "relais")
@@ -71,7 +73,7 @@ class Counted(Monitor):
 	"""Le moniteur de l'antenne, qui compte ses relevés."""
 
 	def __init__(self, audio: Audio) -> None:
-		super().__init__(audio)
+		super().__init__(audio, level_port=GStreamerLevels())
 		self.readings = 0
 		self.changes = 0
 		self._previous: list[float] = []

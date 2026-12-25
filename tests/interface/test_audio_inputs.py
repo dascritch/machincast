@@ -28,6 +28,7 @@ from machincast.interface import dialogs
 from machincast.interface.audio_inputs import DEVICE, NAME, AudioInputs, InputReservation
 from machincast.interface.preferences import INTERFACE, SERVICE, PreferencesWindow, Settings, write
 from tests.database_fixtures import configuration_test
+from tests.doubles.sound_ports import in_memory_sound_ports
 from tests.interface_steps import Context, configuration_file, window
 
 scenarios("audio_inputs.feature")
@@ -198,13 +199,13 @@ def open_service(system: System, parent: QWidget, name: str | None, device: str 
 	if (name is not None) and (device is not None):
 		inputs = (AudioInput(device, name),)
 	settings = Settings(Crossfades(), "alsa_output.usb-antenne", PREVIEW, inputs=inputs)
-	system.window = PreferencesWindow(settings, "pipewire", parent, kind=SERVICE)
+	system.window = PreferencesWindow(settings, "pipewire", parent, kind=SERVICE, sound_ports=in_memory_sound_ports())
 
 
 @when("la fenêtre des préférences de l'interface s'ouvre")
 def open_interface(system: System, parent: QWidget) -> None:
 	settings = Settings(Crossfades(), "alsa_output.usb-antenne", PREVIEW)
-	system.window = PreferencesWindow(settings, "pipewire", parent, kind=INTERFACE)
+	system.window = PreferencesWindow(settings, "pipewire", parent, kind=INTERFACE, sound_ports=in_memory_sound_ports())
 
 
 def _block(system: System) -> AudioInputs:

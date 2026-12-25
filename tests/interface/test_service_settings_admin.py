@@ -26,6 +26,7 @@ from machincast.configuration import Crossfades
 from machincast.interface import dialogs
 from machincast.interface.preferences import PreferencesWindow, Settings
 from machincast.service import SERVICE_SETTINGS_ACTION
+from tests.doubles.sound_ports import in_memory_sound_ports
 from tests.interface_steps import Connection, Context, open_window, window
 from tests.socle.test_status import service_installed, service_missing
 
@@ -128,7 +129,13 @@ def opened(noted: Noted, qtbot: QtBot, kind: str, mode: str) -> None:
 
 @when("la fenêtre des paramètres du service s'ouvre en consultation")
 def read_only_window(noted: Noted, parent: QWidget) -> None:
-	noted.window = PreferencesWindow(Settings(Crossfades(), None, "preecoute-factice"), "dummy", parent, read_only=True)
+	noted.window = PreferencesWindow(
+		Settings(Crossfades(), None, "preecoute-factice"),
+		"dummy",
+		parent,
+		read_only=True,
+		sound_ports=in_memory_sound_ports(),
+	)
 
 
 def _window(noted: Noted) -> PreferencesWindow:

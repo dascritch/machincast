@@ -15,7 +15,7 @@ from pathlib import Path
 
 import psycopg
 import pytest
-from PySide6.QtCore import QRectF, Qt, QTimer
+from PySide6.QtCore import QRectF, Qt
 from PySide6.QtDBus import QDBusConnection, QDBusMessage
 from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import QLabel
@@ -23,11 +23,15 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast import antenna_port
+from machincast.antenna_port import monitor_source
 from machincast.configuration import Audio
-from machincast.interface import binding, icons, monitor, preview, screen_saver, states
-from machincast.interface import vu_meter as vu_meter_module
-from machincast.interface.monitor import Monitor, monitor_source
-from machincast.interface.vu_meter import Reading, VuMeter
+from machincast.interface import binding, icons, level_gstreamer, monitor, preview, screen_saver, states
+from machincast.interface.level_gstreamer import GStreamerLevels, GStreamerListening
+from machincast.interface.level_reading import Reading, reading
+from machincast.interface.monitor import Monitor
+from machincast.interface.sound_ports import SoundPorts
+from machincast.interface.vu_meter import VuMeter
+from tests.doubles.levels import InMemoryLevels
 from tests.interface_steps import Context, actions, window
 from tests.menu_steps import same_icon
 from tests.preview_steps import SIGNALS, home
@@ -38,6 +42,12 @@ scenarios("vu_meter.feature")
 Connection = psycopg.Connection[tuple[object, ...]]
 
 DELAY = 5000
+
+
+@pytest.fixture
+def sound_ports() -> SoundPorts:
+	"""Ces scénarios écoutent le signal de test, par GStreamer."""
+	return SoundPorts(levels=GStreamerLevels())
 
 
 class Pendulum:
@@ -86,7 +96,7 @@ def station_with_event(empty_database: Connection) -> None:
 @given("un moniteur de l'antenne, à l'horloge fictive", target_fixture="pendulum")
 def fictitious_monitor(qtbot: QtBot) -> tuple[Pendulum, Monitor]:
 	pendulum = Pendulum()
-	return pendulum, Monitor(None, clock=pendulum)
+	return pendulum, Monitor(None, clock=pendulum, level_port=InMemoryLevels())
 
 
 @given("un VU-mètre, à l'horloge fictive", target_fixture="pendulum")
@@ -160,62 +170,19 @@ def channels(interface: Context, qtbot: QtBot, count: str, bottom: str, top: str
 	qtbot.waitUntil(shown_list, timeout=DELAY)
 
 
+def _listening(interface: Context) -> GStreamerListening:
+	listening = home(interface).monitor.listening
+	assert isinstance(listening, GStreamerListening)
+	return listening
+
+
 @when("le port de monitoring de l'antenne cesse de donner du son, sans erreur ni fin")
 def cut_port(interface: Context) -> None:
 	"""Le signal « coupable » passe par une valve : fermée, plus rien n'en sort, comme d'un flux PipeWire mis en pause
 	(https://github.com/dascritch/machincast/issues/311)."""
-	pipeline = home(interface).monitor._pipeline
-	assert pipeline is not None
-	tap = pipeline.get_by_name("robinet")
+	tap = _listening(interface).pipeline.get_by_name("robinet")
 	assert tap is not None
 	tap.set_property("drop", True)
-
-
-class Trickle:
-	"""Le minuteur qui ouvre et ferme la valve du signal « coupable », et le pipeline ralenti."""
-
-	def __init__(self) -> None:
-		self.timer = QTimer()
-		self.pipeline: object = None
-
-
-@pytest.fixture
-def trickle() -> Iterator[Trickle]:
-	found = Trickle()
-	yield found
-	found.timer.stop()
-
-
-@when("le port de monitoring de l'antenne ne donne plus qu'un quart du son")
-def slow_port(interface: Context, trickle: Trickle) -> None:
-	"""La valve du signal « coupable » ne laisse passer qu'un tour sur quatre de 100 ms, comme un flux PipeWire qui
-	décroche (https://github.com/dascritch/machincast/issues/627)."""
-	monitor_ = home(interface).monitor
-	pipeline = monitor_._pipeline
-	assert pipeline is not None
-	tap = pipeline.get_by_name("robinet")
-	assert tap is not None
-	ticks = [0]
-
-	def turn() -> None:
-		ticks[0] += 1
-		tap.set_property("drop", ticks[0] % 4 != 0)
-
-	trickle.timer.setInterval(100)
-	trickle.timer.timeout.connect(turn)
-	trickle.timer.start()
-	trickle.pipeline = pipeline
-
-
-@then("le port de monitoring de l'antenne est bientôt rouvert, sans être dit indisponible")
-def reopened(interface: Context, qtbot: QtBot, trickle: Trickle) -> None:
-	monitor_ = home(interface).monitor
-	slowed = trickle.pipeline
-	limit = time.monotonic() + 8
-	while (monitor_._pipeline is None) or (monitor_._pipeline is slowed):
-		assert time.monotonic() < limit, "port jamais rouvert"
-		assert monitor_.unavailable is None, monitor_.unavailable
-		qtbot.wait(50)
 
 
 @then(parsers.parse("le VU-mètre de l'antenne reste disponible pendant {seconds:d} secondes"))
@@ -410,7 +377,9 @@ def port_channels(port: object, count: int) -> None:
 @when("l'onglet Antenne rouvre le port de monitoring de la même antenne", target_fixture="previous_screenshot")
 def reopen(interface: Context) -> object:
 	screen = home(interface)
-	previous = screen.monitor._pipeline
+	previous = None
+	if screen.monitor.active():
+		previous = _listening(interface).pipeline
 	screen.change_on_air(screen.monitor.audio)
 	return previous
 
@@ -590,7 +559,7 @@ def simulate_monitoring_port(monkeypatch: pytest.MonkeyPatch) -> None:
 	def sample_signal(_audio: Audio) -> object:
 		return monitor_source(Audio("dummy", None, "casque"))  # type: ignore[arg-type]
 
-	monkeypatch.setattr(monitor, "monitor_source", sample_signal)
+	monkeypatch.setattr(level_gstreamer, "monitor_source", sample_signal)
 	monkeypatch.setattr(preview, "monitor_source", sample_signal)
 
 
@@ -901,7 +870,7 @@ def read_off() -> list[Reading | None]:
 
 @when(parsers.parse("je lis le message GStreamer « {name} », de VU « {levels} » et de crête « {peaks} »"))
 def read_message(read_off: list[Reading | None], name: str, levels: str, peaks: str) -> None:
-	read_off.append(vu_meter_module.reading(_Structure(name, {"rms": decibels(levels), "peak": decibels(peaks)})))
+	read_off.append(reading(_Structure(name, {"rms": decibels(levels), "peak": decibels(peaks)})))
 
 
 @then(parsers.re(r"le relevé est (?:le VU « (?P<levels>[^»]+) » et la crête « (?P<peaks>[^»]+) »|(?P<empty>vide))$"))

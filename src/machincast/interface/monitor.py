@@ -17,7 +17,8 @@ rien demander à Machin player :
 Le port est capté en stéréo (CANAUX) : sans contrainte, pipewiresrc et pulsesrc se contentent d'un canal, et le
 VU-mètre n'en montrerait qu'un.
 
-Le pipeline (port ! audioconvert ! level ! fakesink) ne joue rien ; son bus est relevé par un minuteur de Qt. Le
+L'écoute vient d'un port (machincast.interface.level_port), relevé par un minuteur de Qt ; ce module n'en garde que les
+règles, sans GStreamer (https://github.com/dascritch/machincast/issues/1015). Le
 moniteur donne le VU (RMS) et la crête de chaque canal, et deux voyants : le blanc, après DEAD_AIR_DURATION secondes
 sous DEAD_AIR_THRESHOLD, et la saturation, dès qu'une crête atteint CLIPPING_THRESHOLD, gardée CLIPPING_HOLD
 secondes. Un port qui ne s'ouvre pas est réessayé toutes les REESSAI millisecondes. La pré-écoute écoute le même port
@@ -39,28 +40,13 @@ import logging
 import time
 from collections.abc import Callable
 
-import gi
+from PySide6.QtCore import QObject, QTimer, Signal
 
-gi.require_version("Gst", "1.0")
-from gi.repository import Gst  # noqa: E402
-
-# Avant machincast.antenna_port, qui déclare un type dérivé de Gst.Bin
-# (https://github.com/dascritch/machincast/issues/650).
-Gst.init(None)
-
-from PySide6.QtCore import QObject, QTimer, Signal  # noqa: E402
-
-from machincast import service  # noqa: E402
-from machincast.antenna_port import (  # noqa: E402
-	WITHOUT_ALSA,
-	WITHOUT_ON_AIR,
-	Unavailable,
-	input_source,
-	monitor_source,
-)
-from machincast.configuration import VIRTUAL_CARD, VIRTUAL_CARD_DESCRIPTION, Audio  # noqa: E402
-from machincast.i18n import _  # noqa: E402
-from machincast.interface import states, vu_meter  # noqa: E402
+from machincast import service
+from machincast.configuration import VIRTUAL_CARD, VIRTUAL_CARD_DESCRIPTION, Audio
+from machincast.i18n import _
+from machincast.interface.level_port import INTERVAL, LevelPort, Listening
+from machincast.unavailable import WITHOUT_ALSA, WITHOUT_ON_AIR, Unavailable
 
 log = logging.getLogger(__name__)
 
@@ -69,10 +55,9 @@ DEAD_AIR_DURATION = 5.0
 CLIPPING_THRESHOLD = -1.0
 CLIPPING_HOLD = 3.0
 READING = 50
-"""Millisecondes entre deux relèves du bus."""
+"""Millisecondes entre deux relèves du port."""
 RETRY = 5000
 """Millisecondes avant de rouvrir un port de monitoring qui ne s'est pas ouvert, ou qui s'est fermé."""
-LEVEL_INTERVAL = 50 * Gst.MSECOND
 RELEASE = 0.5
 """Secondes qu'un port arrêté a pour libérer son périphérique avant qu'un autre s'ouvre
 (https://github.com/dascritch/machincast/issues/346)."""
@@ -122,19 +107,23 @@ class Monitor(QObject):
 	"""Nouveaux niveaux, voyants, ou disponibilité."""
 
 	def __init__(
-		self, audio: Audio | None, parent: QObject | None = None, clock: Callable[[], float] = time.monotonic
+		self,
+		audio: Audio | None,
+		parent: QObject | None = None,
+		clock: Callable[[], float] = time.monotonic,
+		*,
+		level_port: LevelPort,
 	) -> None:
 		super().__init__(parent)
 		self.audio = audio
+		self.level_port = level_port
 		self.clock = clock
-		self._pipeline: Gst.Pipeline | None = None
-		self._piloted: states.Pilot | None = None
-		"""Les changements d'état du port, hors du fil de l'interface (https://github.com/dascritch/machincast/issues/259)."""
-		self._closing: states.Pilot | None = None
-		"""Le pilote du port arrêté en dernier, tant qu'il n'a pas libéré son périphérique."""
+		self.listening: Listening | None = None
+		"""L'écoute ouverte."""
+		self._closing: Listening | None = None
+		"""L'écoute fermée en dernier, tant qu'elle n'a pas libéré son périphérique."""
 		self.paused = False
 		"""La session est en veille : le port reste fermé (https://github.com/dascritch/machincast/issues/346)."""
-		self._level: Gst.Element | None = None
 		self.levels: list[float] = []
 		self.peaks: list[float] = []
 		self.unavailable: str | None = None
@@ -154,13 +143,13 @@ class Monitor(QObject):
 		"""Instant de l'ouverture du port, puis de son dernier relevé : pour constater un port gelé."""
 		self._reading = QTimer(self)
 		self._reading.setInterval(READING)
-		self._reading.timeout.connect(self._read_off)
+		self._reading.timeout.connect(self.read_off)
 		self._retry = QTimer(self)
 		self._retry.setSingleShot(True)
 		self._retry.timeout.connect(self.start)
 
 	def active(self) -> bool:
-		return self._pipeline is not None
+		return self.listening is not None
 
 	def planned_retry(self) -> bool:
 		"""Un port indisponible sera rouvert ; jamais avec ALSA ni sans périphérique d'antenne."""
@@ -183,36 +172,19 @@ class Monitor(QObject):
 			self.changed.emit()
 			return
 		try:
-			source = self.source(self.audio)
+			self.listening = self._listen(self.audio)
 		except Unavailable as error:
 			self._unavailable(str(error), action=error.action)
 			return
-		pipeline = Gst.Pipeline.new("moniteur-antenne")
-		conversion = Gst.ElementFactory.make("audioconvert", None)
-		level = Gst.ElementFactory.make("level", None)
-		sink = Gst.ElementFactory.make("fakesink", None)
-		assert (conversion is not None) and (level is not None) and (sink is not None)
-		level.set_property("interval", LEVEL_INTERVAL)
-		level.set_property("post-messages", True)
-		sink.set_property("sync", False)
-		for item in (source, conversion, level, sink):
-			pipeline.add(item)
-		source.link(conversion)
-		conversion.link(level)
-		level.link(sink)
-		self._pipeline, self._level = pipeline, level
-		self._piloted = states.Pilot(pipeline)
 		self.unavailable, self.action = None, False
 		self._sound_since = self._read_off_levels = self.clock()
 		self._window_start, self._window_readings = None, 0
-		# Ouvrir le port peut attendre le serveur audio : son pilote l'ouvre, et la relève dit s'il ne s'ouvre pas.
-		self._piloted.to(Gst.State.PLAYING)
 		self._reading.start()
 		self.changed.emit()
 
-	def source(self, audio: Audio) -> Gst.Element:
+	def _listen(self, audio: Audio) -> Listening:
 		"""Ce que le moniteur écoute : le port de monitoring de l'antenne."""
-		return monitor_source(audio)
+		return self.level_port.on_air(audio)
 
 	def pause(self) -> None:
 		"""Ferme le port le temps de la veille de la session, sans le rouvrir."""
@@ -236,10 +208,10 @@ class Monitor(QObject):
 	def halt(self) -> None:
 		self._reading.stop()
 		self._retry.stop()
-		if self._piloted is not None:
-			self._piloted.switch_off()
-			self._closing = self._piloted
-		self._pipeline, self._piloted, self._level = None, None, None
+		if self.listening is not None:
+			self.listening.close()
+			self._closing = self.listening
+		self.listening = None
 		self.levels, self.peaks = [], []
 		self.dead_air, self.clipping = False, False
 
@@ -250,28 +222,19 @@ class Monitor(QObject):
 			self._retry.start(RETRY)
 		self.changed.emit()
 
-	def _read_off(self) -> None:
-		pipeline = self._pipeline
-		if pipeline is None:
+	def read_off(self) -> None:
+		"""Les relevés arrivés, puis ce que leur absence ou leur lenteur dit du port ; appelé par le minuteur."""
+		if self.listening is None:
 			return
-		if (self._piloted is not None) and (self._piloted.has_failed()):
-			self._unavailable(_("Unavailable: the monitoring port does not open."))
+		try:
+			readings = self.listening.read()
+		except Unavailable as error:
+			self._unavailable(str(error))
 			return
-		bus = pipeline.get_bus()
-		assert bus is not None
-		while (message := bus.pop()) is not None:
-			if message.type in (Gst.MessageType.ERROR, Gst.MessageType.EOS):
-				text = _("the monitoring port has closed.")
-				if message.type == Gst.MessageType.ERROR:
-					error, _detail = message.parse_error()
-					text = str(error.message)
-				self._unavailable(_("Unavailable: {text}").format(text=text))
-				return
-			found = vu_meter.reading(message.get_structure())
-			if (message.src == self._level) and (found is not None):
-				self._read_off_levels = self.clock()
-				self._count_reading()
-				self.note(found.levels, found.peaks)
+		for found in readings:
+			self._read_off_levels = self.clock()
+			self._count_reading()
+			self.note(found.levels, found.peaks)
 		if (self._read_off_levels is not None) and (self.clock() - self._read_off_levels >= FREEZE_DELAY):
 			self._unavailable(FROZEN)
 			return
@@ -290,7 +253,7 @@ class Monitor(QObject):
 		il y a moins de SLOW_SILENCE secondes ; une fenêtre au bon rythme remet à zéro les réouvertures d'affilée."""
 		if (self._window_start is None) or (self.clock() - self._window_start < SLOW_WINDOW):
 			return False
-		expected = SLOW_WINDOW / (LEVEL_INTERVAL / Gst.SECOND)
+		expected = SLOW_WINDOW / INTERVAL
 		# Un port qui ne donne plus rien depuis un moment se fige : le gel le dit (FREEZE_DELAY), pas la lenteur.
 		still_giving = (self._read_off_levels is not None) and (self.clock() - self._read_off_levels < SLOW_SILENCE)
 		slowed = (still_giving) and (self._window_readings < SLOW_RATIO * expected)
@@ -349,9 +312,11 @@ class InputMonitor(Monitor):
 		device: str,
 		parent: QObject | None = None,
 		clock: Callable[[], float] = time.monotonic,
+		*,
+		level_port: LevelPort,
 	) -> None:
-		super().__init__(audio, parent, clock)
+		super().__init__(audio, parent, clock, level_port=level_port)
 		self.device = device
 
-	def source(self, audio: Audio) -> Gst.Element:
-		return input_source(audio, self.device)
+	def _listen(self, audio: Audio) -> Listening:
+		return self.level_port.input(audio, self.device)

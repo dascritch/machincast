@@ -149,6 +149,7 @@ from machincast.interface.search_repository import Column
 from machincast.interface.sequence_card import SequenceCard
 from machincast.interface.simulation import SimulationScreen
 from machincast.interface.sound_card import SoundCard
+from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.state import STOP, PlaybackState
 from machincast.interface.tab_manager import ON_AIR, ON_DEMAND, TabManager
 from machincast.interface.ui.main_window import Ui_MainWindow
@@ -259,6 +260,7 @@ class MainWindow(QMainWindow):
 		station: str = "",
 		blank_cards: BlankCards | None = None,
 		repository: GridRepository,
+		sound_ports: SoundPorts,
 		secrets_key: str | None = None,
 	) -> None:
 		"""indexing_command : Machin indexer, avec la configuration de l'interface
@@ -270,10 +272,12 @@ class MainWindow(QMainWindow):
 		blanc dans un sonore qu'il donne, pour Machin player (https://github.com/dascritch/machincast/issues/122).
 		blank_cards : les valeurs d'une nouvelle fiche (https://github.com/dascritch/machincast/issues/667).
 		repository : la grille, pour les écrans qui la montrent ou la vérifient
-		(https://github.com/dascritch/machincast/issues/1014)."""
+		(https://github.com/dascritch/machincast/issues/1014).
+		sound_ports : le son, pour les écrans qui l'écoutent (https://github.com/dascritch/machincast/issues/1015)."""
 		super().__init__(parent)
 		self.configuration = configuration
 		self.repository = repository
+		self.sound_ports = sound_ports
 		self._cards: dict[str, Callable[..., Card]] = {**CARDS, "event": partial(EventCard, repository=repository)}
 		self.secrets_key = secrets_key
 		"""La clé parameters.key de machincast.toml : l'authentification des feeds
@@ -353,7 +357,9 @@ class MainWindow(QMainWindow):
 		# Les messages des plugins (https://github.com/dascritch/machincast/issues/822).
 		self.plugin_banners = PluginBanners(self)
 		self.ui.arrangement.insertWidget(1, self.plugin_banners)
-		self.home = DefaultScreen(connection, state_socket, clock, audio=audio, metadata=self._metadata())
+		self.home = DefaultScreen(
+			connection, state_socket, clock, audio=audio, metadata=self._metadata(), level_port=sound_ports.levels
+		)
 		self.home.show_clipping(poster=self.clipping)
 		self.home.next_countdown = ((interface) or (Interface())).next_countdown
 		# Le moniteur de l'antenne n'a ni lecture ni pause : il écoute aussitôt (https://github.com/dascritch/machincast/issues/531).
@@ -1576,6 +1582,7 @@ class MainWindow(QMainWindow):
 			offered=offered,
 			read_only=read_only,
 			api_offered=self.api_offered,
+			sound_ports=self.sound_ports,
 		)
 		if settings is None:
 			return

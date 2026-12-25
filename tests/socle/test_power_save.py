@@ -21,6 +21,7 @@ from machincast import power_save, service
 from machincast.configuration import PROJECT_DIRECTORY, Crossfades
 from machincast.interface.preferences import INTERFACE, SERVICE, PreferencesWindow, Settings
 from tests.database_fixtures import configuration_test
+from tests.doubles.sound_ports import in_memory_sound_ports
 
 scenarios("power_save.feature")
 
@@ -205,7 +206,9 @@ def settings_window(qtbot: QtBot) -> dict[str, PreferencesWindow]:
 
 
 def _open(qtbot: QtBot, opened: dict[str, PreferencesWindow], kind: str) -> PreferencesWindow:
-	window = PreferencesWindow(Settings(Crossfades(), None, None), "dummy", None, kind=kind)
+	window = PreferencesWindow(
+		Settings(Crossfades(), None, None), "dummy", None, kind=kind, sound_ports=in_memory_sound_ports()
+	)
 	qtbot.addWidget(window)
 	opened["window"] = window
 	return window

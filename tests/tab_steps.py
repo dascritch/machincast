@@ -12,7 +12,17 @@ from pytestqt.qtbot import QtBot
 
 from machincast.interface.card import Card
 from machincast.interface.dialogs import Closing
-from tests.interface_steps import NAME, Connection, Context, closable_list, closing_button, tab, tab_title, window
+from tests.interface_steps import (
+	NAME,
+	Connection,
+	Context,
+	closable_list,
+	closing_button,
+	opened_card,
+	tab,
+	tab_title,
+	window,
+)
 
 
 @then(parsers.parse("l'onglet « {title} » est fermé"))
@@ -119,3 +129,16 @@ def card_tab(interface: Context, verdict: str) -> None:
 @then("l'onglet « Antenne » montre l'écran par défaut")
 def home(interface: Context) -> None:
 	assert window(interface).ui.tabs.widget(0) is window(interface).home
+
+
+@when("j'enregistre la fiche, puis je la rouvre")
+def save_and_reopen(interface: Context, qtbot: QtBot) -> None:
+	"""Réussi, « Enregistrer » ferme l'onglet d'une banque, d'un événement, d'une séquence ou d'un sonore
+	(https://github.com/dascritch/machincast/issues/382) : la fiche se rouvre, comme depuis sa liste, pour voir ce
+	qu'elle a enregistré."""
+	card = opened_card(interface)
+	qtbot.mouseClick(card.button_save, Qt.MouseButton.LeftButton)
+	opened = window(interface)
+	assert opened.ui.tabs.indexOf(card) == -1, "la fiche enregistrée ne s'est pas fermée"
+	assert card.identifier is not None
+	opened._open_card(card.category, card.identifier)

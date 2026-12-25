@@ -64,6 +64,7 @@ from machincast.interface.card import DELETE, REPORTED, Card
 from machincast.interface.dialogs import Closing, Removal
 from machincast.interface.lists import List
 from machincast.interface.preferences import Settings
+from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.window import MainWindow
 from machincast.service import ABSENT, ServiceState
 from machincast.shared.grid_postgres import PostgresGrid
@@ -100,6 +101,7 @@ def tab_title(tabs: QTabWidget, index: int) -> str:
 class Context:
 	directory: Path
 	monkeypatch: pytest.MonkeyPatch
+	sound_ports: SoundPorts
 	greyed: list[bool] = field(default_factory=list)
 	"""Si la fiche était grisée à chaque écriture en base (https://github.com/dascritch/machincast/issues/382)."""
 	clock: FixedClock | None = None
@@ -295,9 +297,9 @@ LAUNCHED_INDEXERS = "indexeurs-lances"
 
 
 @pytest.fixture
-def interface(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Context]:
+def interface(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sound_ports: SoundPorts) -> Iterator[Context]:
 	# monkeypatch est demandé ici, avant qtbot : la fenêtre se ferme en fin de scénario, dialogues encore remplacés.
-	interface = Context(tmp_path, monkeypatch)
+	interface = Context(tmp_path, monkeypatch, sound_ports)
 	end = tmp_path / "fin-des-indexeurs"
 	command = [sys.executable, "-c", IMITATED_INDEXER, str(tmp_path / LAUNCHED_INDEXERS), str(end)]
 	monkeypatch.setattr(indexer, "indexing_command", lambda _configuration: command)
@@ -1030,6 +1032,7 @@ def open_window(interface: Context, qtbot: QtBot, with_configuration: bool = Tru
 		blank_cards=blank_cards_of(path),
 		secrets_key=interface.secrets_key,
 		repository=PostgresGrid(interface.connection, plugins.active().points),
+		sound_ports=interface.sound_ports,
 	)
 	interface.window.requested_detail.connect(
 		lambda category, number: interface.requests.append((SCENARIO.get(category, category), number))
@@ -1144,19 +1147,6 @@ def was_greyed(interface: Context) -> None:
 @then("la fiche n'est plus grisée")
 def no_longer_greyed(interface: Context) -> None:
 	assert opened_card(interface).isEnabled()
-
-
-@when("j'enregistre la fiche, puis je la rouvre")
-def save_and_reopen(interface: Context, qtbot: QtBot) -> None:
-	"""Réussi, « Enregistrer » ferme l'onglet d'une banque, d'un événement, d'une séquence ou d'un sonore
-	(https://github.com/dascritch/machincast/issues/382) : la fiche se rouvre, comme depuis sa liste, pour voir ce
-	qu'elle a enregistré."""
-	card = opened_card(interface)
-	qtbot.mouseClick(card.button_save, Qt.MouseButton.LeftButton)
-	opened = window(interface)
-	assert opened.ui.tabs.indexOf(card) == -1, "la fiche enregistrée ne s'est pas fermée"
-	assert card.identifier is not None
-	opened._open_card(card.category, card.identifier)
 
 
 @when("j'annule les modifications de la fiche")

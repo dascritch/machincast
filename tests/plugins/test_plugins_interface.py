@@ -38,6 +38,7 @@ from machincast.interface.plugins_page import (
 from machincast.interface.preferences import INTERFACE, SERVICE, Kind, PreferencesWindow, Settings, service_changed
 from machincast.plugins import schema
 from tests.database_fixtures import configuration_test, sample_configuration_path, sample_database_parameters
+from tests.doubles.sound_ports import in_memory_sound_ports
 from tests.plugins.test_plugin_schema import INSTALL
 from tests.plugins.test_plugins import (
 	NAME,
@@ -123,7 +124,9 @@ def _page(opened: Opened) -> PluginsPage:
 
 def _open(opened: Opened, parent: QWidget, configuration: Configuration, kind: Kind) -> None:
 	shown = Settings(Crossfades(), None, TEST_PREVIEW, plugins=configuration.plugins.enabled)
-	opened.window = PreferencesWindow(shown, "dummy", parent, kind=kind, offered=offered(configuration))
+	opened.window = PreferencesWindow(
+		shown, "dummy", parent, kind=kind, offered=offered(configuration), sound_ports=in_memory_sound_ports()
+	)
 
 
 @when("j'ouvre les paramètres du service")

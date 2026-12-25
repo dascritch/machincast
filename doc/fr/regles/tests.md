@@ -139,6 +139,8 @@ Les scénarios qui ont besoin de la base appellent les fonctions Python avec une
 
 ## Interface graphique
 
+- Un écran s'ouvre avec le son en mémoire ([#1015](https://github.com/dascritch/machincast/issues/1015)) : la fixture `sound_ports` de `tests/conftest.py` donne les doublures ; un module dont les scénarios vérifient le vrai son la redéfinit avec les adaptateurs de GStreamer, comme `test_vu_meter.py`.
+	Une règle du son se vérifie sur la doublure, l'horloge fictive, sans attendre (`antenna_monitor.feature`).
 - Les écrans s'ouvrent avec pytest-qt (fixture `qtbot`), hors de l'écran du poste : `tests/conftest.py` règle `QT_QPA_PLATFORM=offscreen` avant toute création d'application Qt ([#23](https://github.com/dascritch/machincast/issues/23)).
 	Aucune fenêtre ne s'ouvre pendant les tests, même sur un poste avec affichage.
 - `QTest` ne sait taper que l'ASCII : une étape qui tape du texte insère les lettres accentuées directement dans le champ (`insert`), comme une méthode de saisie.

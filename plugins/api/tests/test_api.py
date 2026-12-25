@@ -7,6 +7,7 @@ from pathlib import Path
 
 from pytest_bdd import given, parsers, scenarios, then
 from pytestqt.qtbot import QtBot
+from tests.doubles.sound_ports import in_memory_sound_ports
 from tests.interface_steps import Connection, Context, configuration_file, named_menu, window
 
 from machincast.configuration import Crossfades
@@ -57,6 +58,7 @@ def _titles(interface: Context, qtbot: QtBot) -> list[str]:
 		window(interface),
 		kind=SERVICE,
 		api_offered=window(interface).api_offered,
+		sound_ports=in_memory_sound_ports(),
 	)
 	qtbot.addWidget(shown)
 	pages = shown.ui.pages

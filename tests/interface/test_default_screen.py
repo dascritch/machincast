@@ -28,8 +28,6 @@ import machincast.interface.__main__ as module_interface
 import machincast.interface.application as module_application
 import machincast.interface.default_screen as screen_module
 import machincast.interface.error as error_module
-from machincast import audio as audio_module
-from machincast.audio import Device
 from machincast.clock import FixedClock
 from machincast.configuration import PROJECT_DIRECTORY, Audio, Metadata
 from machincast.database import Role, open_connection
@@ -45,6 +43,7 @@ from tests.airplay_steps import insert_play
 from tests.categories import AIRPLAY_KEYS as KEYS
 from tests.categories import HATCHINGS, SCENARIO
 from tests.database_fixtures import CONFIGURATION_TEST, sample_database_parameters
+from tests.doubles.levels import InMemoryLevels
 from tests.interface_steps import open_in
 from tests.menu_entries import find_entry, submenu_of
 from tests.sounds import SOUND_FILES
@@ -72,6 +71,7 @@ class Context:
 	"""Le sonore sortant d'un crossfade, encore audible (https://github.com/dascritch/machincast/issues/955)."""
 	upcoming: list[dict[str, Any]] = field(default_factory=list)
 	"""Les sonores à venir après le prochain (https://github.com/dascritch/machincast/issues/228)."""
+	level_port: InMemoryLevels = field(default_factory=InMemoryLevels)
 	screen: DefaultScreen | None = None
 	connection: Connection | None = None
 	plays: list[datetime] = field(default_factory=list)
@@ -462,6 +462,7 @@ def open_(context: Context, empty_database: Connection, qtbot: QtBot, monkeypatc
 		context.clock,
 		audio=context.audio,
 		metadata=getattr(context, "metadata", WITHOUT_METADATA),
+		level_port=context.level_port,
 	)
 	context.screen.opened.connect(
 		lambda category, number, name: context.cards.append((SCENARIO.get(category, category), number, name))
@@ -2047,12 +2048,9 @@ def buffer_shown(context: Context, qtbot: QtBot, text: str, percent: int) -> Non
 
 
 @given(parsers.parse("l'onglet Antenne écoute la sortie « {output} », le poste voyant les entrées « {devices} »"))
-def listened_output(context: Context, monkeypatch: pytest.MonkeyPatch, output: str, devices: str) -> None:
+def listened_output(context: Context, output: str, devices: str) -> None:
 	context.audio = Audio(output=output, device=None, preview="preecoute-factice")  # type: ignore[arg-type]
-	seen = []
-	for device in re.findall(r"[^ ,]+", devices):
-		seen.append(Device(device, device))
-	monkeypatch.setattr(audio_module, "input_devices", lambda _output: seen)
+	context.level_port = InMemoryLevels(re.findall(r"[^ ,]+", devices))
 
 
 @given(

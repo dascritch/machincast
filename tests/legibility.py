@@ -66,6 +66,7 @@ from machincast.interface.tab_widget import TabWidget
 from machincast.plugins import schema
 from tests import screenshots
 from tests.database_fixtures import sample_database_parameters
+from tests.doubles.sound_ports import in_memory_sound_ports
 from tests.screenshots import Opened
 
 SIZES = ((1280, 800), (1024, 700))
@@ -364,7 +365,13 @@ class Tour:
 			crossfades, self.opened.audio.device, self.opened.audio.preview, plugins=tuple(self.plugins)
 		)
 		window = PreferencesWindow(
-			settings, "pipewire", self.window, timers=False, kind=kind, offered=self.window._offered_plugins()
+			settings,
+			"pipewire",
+			self.window,
+			timers=False,
+			kind=kind,
+			offered=self.window._offered_plugins(),
+			sound_ports=in_memory_sound_ports(),
 		)
 		self.visit(window.windowTitle(), window)
 

@@ -98,14 +98,6 @@ msgid "{path}: not found"
 msgstr "{path} : introuvable"
 
 #: machincast/antenna_port.py
-msgid "Unavailable with the ALSA output, which has no monitoring port."
-msgstr "Indisponible avec la sortie ALSA, qui n'a pas de port de monitoring."
-
-#: machincast/antenna_port.py
-msgid "Unavailable: on-air device to fill in."
-msgstr "Indisponible : périphérique de l'antenne à renseigner."
-
-#: machincast/antenna_port.py
 #, python-brace-format
 msgid ""
 "Unavailable: the PipeWire of the broadcast service does not answer "
@@ -115,10 +107,6 @@ msgstr ""
 "Indisponible : le PipeWire du service de diffusion ne répond pas ({error}) "
 "; le compte doit être du groupe machincast, dans une session ouverte après "
 "./install.sh --service."
-
-#: machincast/antenna_port.py
-msgid "Not found: this computer does not see this audio input."
-msgstr "Introuvable : le poste ne voit pas cette entrée audio."
 
 #: machincast/antenna_port.py
 #, python-brace-format
@@ -5933,6 +5921,19 @@ msgstr "Langue"
 msgid "Language of the services"
 msgstr "Langue des services"
 
+#: machincast/interface/level_gstreamer.py
+msgid "Unavailable: the monitoring port does not open."
+msgstr "Indisponible : le port de monitoring ne s'ouvre pas."
+
+#: machincast/interface/level_gstreamer.py
+#, python-brace-format
+msgid "Unavailable: {text}"
+msgstr "Indisponible : {text}"
+
+#: machincast/interface/level_gstreamer.py
+msgid "the monitoring port has closed."
+msgstr "le port de monitoring s'est fermé."
+
 #: machincast/interface/lists.py
 msgid ""
 "Empty sequence: it plays nothing, and an event that calls it moves on to "
@@ -6311,19 +6312,6 @@ msgstr "PipeWire du service de diffusion, {name}"
 #, python-brace-format
 msgid "PipeWire, {name}"
 msgstr "PipeWire, {name}"
-
-#: machincast/interface/monitor.py
-msgid "Unavailable: the monitoring port does not open."
-msgstr "Indisponible : le port de monitoring ne s'ouvre pas."
-
-#: machincast/interface/monitor.py
-msgid "the monitoring port has closed."
-msgstr "le port de monitoring s'est fermé."
-
-#: machincast/interface/monitor.py
-#, python-brace-format
-msgid "Unavailable: {text}"
-msgstr "Indisponible : {text}"
 
 #: machincast/interface/parameters_export.py
 msgid "Export the parameters file…"
@@ -10250,6 +10238,18 @@ msgstr "base de données injoignable : {error}"
 #, python-brace-format
 msgid "HTTP {code} {reason}"
 msgstr "HTTP {code} {reason}"
+
+#: machincast/unavailable.py
+msgid "Unavailable with the ALSA output, which has no monitoring port."
+msgstr "Indisponible avec la sortie ALSA, qui n'a pas de port de monitoring."
+
+#: machincast/unavailable.py
+msgid "Unavailable: on-air device to fill in."
+msgstr "Indisponible : périphérique de l'antenne à renseigner."
+
+#: machincast/unavailable.py
+msgid "Not found: this computer does not see this audio input."
+msgstr "Introuvable : le poste ne voit pas cette entrée audio."
 
 #: machincast/webserver/__main__.py
 msgid ""

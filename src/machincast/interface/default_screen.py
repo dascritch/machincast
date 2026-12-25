@@ -72,6 +72,7 @@ from machincast.interface.calendar import long_date
 from machincast.interface.cartouche import Cartouche
 from machincast.interface.columns import Columns
 from machincast.interface.empty_screen import ANTENNA, EmptyScreen
+from machincast.interface.level_port import LevelPort
 from machincast.interface.monitor import Monitor, port_name
 from machincast.interface.row_hover import RowHover
 from machincast.interface.state import STOP, DisplayedSound, PlaybackState, StateClient
@@ -214,6 +215,8 @@ class DefaultScreen(QWidget):
 		parent: QWidget | None = None,
 		audio: Audio | None = None,
 		metadata: Metadata = WITHOUT_METADATA,
+		*,
+		level_port: LevelPort,
 	) -> None:
 		"""metadata : la configuration du masquage, pour le nom public diffusé des passages
 		(https://github.com/dascritch/machincast/issues/858). audio : la sortie et le périphérique de l'antenne, dont le VU-mètre lit le port de monitoring
@@ -323,7 +326,7 @@ class DefaultScreen(QWidget):
 		):
 			heading = QLabel(INPUT_HEADING, self)
 			heading.setObjectName(f"{which}_input_heading")
-			level = InputLevel(audio, "", self)
+			level = InputLevel(audio, "", self, level_port=level_port)
 			level.setObjectName(f"{which}_input_level")
 			# PySide6 type getWidgetPosition comme un objet : un couple (ligne, rôle).
 			position = cast(tuple[int, QFormLayout.ItemRole], form.getWidgetPosition(anchor))
@@ -382,7 +385,7 @@ class DefaultScreen(QWidget):
 		arrangement.setContentsMargins(0, 0, 0, 0)
 		arrangement.addWidget(self.vu_meter)
 		self.vu_meter.double_clicked.connect(self._listen)
-		self.monitor = Monitor(audio, self)
+		self.monitor = Monitor(audio, self, level_port=level_port)
 		self.monitor.changed.connect(self._display_on_air)
 		self.change_on_air(audio)
 

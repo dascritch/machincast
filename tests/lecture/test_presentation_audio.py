@@ -15,7 +15,6 @@ from pytest_bdd import parsers, scenarios, then, when
 
 from machincast import antenna_port, audio
 from machincast.configuration import PROJECT_DIRECTORY, Audio, AudioOutput
-from machincast.interface import monitor
 
 scenarios("presentation_audio.feature")
 
@@ -56,7 +55,7 @@ def _factory(item: audio.Gst.Element) -> str:
 
 @when(parsers.parse("je crée l'écoute de l'antenne « {output} »"))
 def create_monitoring(context: SimpleNamespace, output: AudioOutput) -> None:
-	block = monitor.monitor_source(Audio(output=output, device="casque", preview="casque"))
+	block = antenna_port.monitor_source(Audio(output=output, device="casque", preview="casque"))
 	elements = block.iterate_elements()
 	result, item = elements.next()
 	while result == audio.Gst.IteratorResult.OK:

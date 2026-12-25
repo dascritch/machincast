@@ -34,7 +34,7 @@ TESTS_WORKFLOW = ".github/workflows/tests-ci.yml"
 METRICS_WORKFLOW = ".github/workflows/metriques.yml"
 
 TEST_ENTRIES: dict[str, tuple[str, ...]] = {
-	"decodage": ("tests/integration_ci", "tests/playback_steps.py"),
+	"decodage": ("tests/integration_ci", "tests/playback_steps.py", "tests/contrat/test_level_port.py"),
 	"contrat": ("tests/contrat",),
 }
 """Les tests de chaque job de tests, d'où partent les imports. `tests/playback_steps.py` est chargé par `-p`."""
