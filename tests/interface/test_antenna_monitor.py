@@ -21,7 +21,8 @@ RHYTHMS: dict[str, Callable[[int], bool]] = {
 	"tous ses relevés": lambda _turn: True,
 	"aucun relevé": lambda _turn: False,
 	"un relevé sur quatre": lambda turn: turn % 4 == 0,
-	"deux relevés sur trois": lambda turn: turn % 3 != 0,
+	"trois relevés sur cinq": lambda turn: turn % 5 < 3,
+	"neuf relevés sur dix": lambda turn: turn % 10 != 0,
 }
 """Les relèves où le port donne un relevé."""
 
@@ -73,7 +74,7 @@ def stuck_server(bench: Bench) -> None:
 
 @when(
 	parsers.re(
-		r"le port (?:ne )?donne (?P<rhythm>tous ses relevés|aucun relevé|un relevé sur quatre|deux relevés sur trois)"
+		r"le port (?:ne )?donne (?P<rhythm>tous ses relevés|aucun relevé|\w+ relevés? sur \w+)"
 		r" pendant (?P<seconds>[\d,]+) secondes?"
 	)
 )

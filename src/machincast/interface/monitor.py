@@ -69,10 +69,10 @@ FROZEN = _("Unavailable: the monitoring port has given nothing for {freeze_delay
 )
 SLOW_WINDOW = 2.0
 """Secondes sur lesquelles se compte le rythme des relevés (https://github.com/dascritch/machincast/issues/627)."""
-SLOW_RATIO = 0.5
+SLOW_RATIO = 0.8
 """Part des relevés attendus en deçà de laquelle le port est tenu pour ralenti : sous PipeWire, l'écoute de l'antenne
-qui s'ouvre et se ferme sur sa carte fait des décrochages (colonne ERR de pw-top) sur le port du moniteur, qui ne
-donne plus ensuite qu'une part du son, de moins en moins grande."""
+qui s'ouvre et se ferme sur sa carte fait perdre du son au port du moniteur, jusqu'à sa réouverture : il en donne 60 %
+après une écoute, 37 % après deux, 28 % après trois (https://github.com/dascritch/machincast/issues/1054)."""
 SLOW_SILENCE = 0.5
 """Secondes sans relevé au-delà desquelles un port n'est plus ralenti, mais en train de se figer."""
 REOPENING = 600

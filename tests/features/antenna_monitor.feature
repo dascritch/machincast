@@ -25,17 +25,24 @@ Fonctionnalité: Règles du moniteur de l'antenne
 		Alors le moniteur est disponible, avec 2 canaux
 		Et 2 écoutes ont été ouvertes, une seule l'est encore
 
-	Scénario: Un port ralenti est rouvert, sans être dit indisponible
-		https://github.com/dascritch/machincast/issues/627 : moins de la moitié des relevés attendus en 2 secondes.
+	Plan du scénario: Un port ralenti est rouvert, sans être dit indisponible
+		https://github.com/dascritch/machincast/issues/627, https://github.com/dascritch/machincast/issues/1054 : moins de
+		80 % des relevés attendus en 2 secondes. Trois sur cinq, c'est ce qui reste après une pré-écoute de l'antenne.
 
-		Quand le port donne un relevé sur quatre pendant 2,2 secondes
+		Quand le port donne <rythme> pendant 2,2 secondes
 		Alors le moniteur ne dit rien, et rouvrira le port
 		Quand le moniteur rouvre le port
 		Et le port donne tous ses relevés pendant 3 secondes
 		Alors le moniteur est disponible, avec 2 canaux
+		Et 2 écoutes ont été ouvertes, une seule l'est encore
 
-	Scénario: Un port à plus de la moitié de son rythme n'est pas rouvert
-		Quand le port donne deux relevés sur trois pendant 10 secondes
+		Exemples:
+			| rythme                 |
+			| un relevé sur quatre   |
+			| trois relevés sur cinq |
+
+	Scénario: Un port presque à son rythme n'est pas rouvert
+		Quand le port donne neuf relevés sur dix pendant 10 secondes
 		Alors le moniteur est disponible, avec 2 canaux
 		Et 1 écoute a été ouverte
 
