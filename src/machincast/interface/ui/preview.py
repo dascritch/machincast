@@ -3,7 +3,7 @@
 ################################################################################
 ## Form generated from reading UI file 'preview.ui'
 ##
-## Created by: Qt User Interface Compiler version 6.10.3
+## Created by: Qt User Interface Compiler version 6.10.2
 ##
 ## WARNING! All changes made in this file will be lost when recompiling UI file!
 ################################################################################
@@ -15,11 +15,12 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QFont, QFontDatabase, QGradient, QIcon,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
-from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFormLayout,
-    QHBoxLayout, QLabel, QPushButton, QSizePolicy,
-    QSpacerItem, QToolButton, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QCheckBox, QFormLayout, QHBoxLayout,
+    QLabel, QPushButton, QSizePolicy, QSpacerItem,
+    QToolButton, QVBoxLayout, QWidget)
 
 from machincast.interface.buffer_gauge import BufferGauge
+from machincast.interface.device_choice import DeviceChoice
 
 class Ui_PreviewWindow(object):
     def setupUi(self, PreviewWindow):
@@ -179,7 +180,7 @@ class Ui_PreviewWindow(object):
 
         self.information.setWidget(2, QFormLayout.ItemRole.LabelRole, self.output_heading)
 
-        self.output = QComboBox(PreviewWindow)
+        self.output = DeviceChoice(PreviewWindow)
         self.output.setObjectName(u"output")
 
         self.information.setWidget(2, QFormLayout.ItemRole.FieldRole, self.output)

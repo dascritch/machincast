@@ -3,7 +3,7 @@
 ################################################################################
 ## Form generated from reading UI file 'sound_cards.ui'
 ##
-## Created by: Qt User Interface Compiler version 6.10.3
+## Created by: Qt User Interface Compiler version 6.10.2
 ##
 ## WARNING! All changes made in this file will be lost when recompiling UI file!
 ################################################################################
@@ -18,6 +18,8 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFormLayout,
     QHBoxLayout, QLabel, QPushButton, QSizePolicy,
     QSlider, QWidget)
+
+from machincast.interface.device_choice import DeviceChoice
 
 class Ui_SoundCards(object):
     def setupUi(self, SoundCards):
@@ -43,7 +45,7 @@ class Ui_SoundCards(object):
 
         self.on_air_line = QHBoxLayout()
         self.on_air_line.setObjectName(u"on_air_line")
-        self.on_air = QComboBox(SoundCards)
+        self.on_air = DeviceChoice(SoundCards)
         self.on_air.setObjectName(u"on_air")
         sizePolicy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         sizePolicy.setHorizontalStretch(0)
@@ -96,7 +98,7 @@ class Ui_SoundCards(object):
 
         self.preview_line = QHBoxLayout()
         self.preview_line.setObjectName(u"preview_line")
-        self.preview = QComboBox(SoundCards)
+        self.preview = DeviceChoice(SoundCards)
         self.preview.setObjectName(u"preview")
         sizePolicy.setHeightForWidth(self.preview.sizePolicy().hasHeightForWidth())
         self.preview.setSizePolicy(sizePolicy)

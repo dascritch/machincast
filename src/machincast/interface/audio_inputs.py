@@ -27,7 +27,6 @@ from PySide6.QtCore import QObject, QProcess, Qt, QTimer, Signal  # noqa: E402
 from PySide6.QtGui import QHideEvent, QShowEvent  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
 	QAbstractItemView,
-	QComboBox,
 	QGroupBox,
 	QHBoxLayout,
 	QHeaderView,
@@ -45,6 +44,7 @@ from machincast.antenna_port import Unavailable, input_source  # noqa: E402
 from machincast.configuration import DUMMY, Audio, AudioInput, AudioOutput  # noqa: E402
 from machincast.i18n import _  # noqa: E402
 from machincast.interface import intents, row_hover, states  # noqa: E402
+from machincast.interface.device_choice import DeviceChoice  # noqa: E402
 from machincast.interface.monitor import InputMonitor  # noqa: E402
 from machincast.interface.vu_meter import VuMeter  # noqa: E402
 
@@ -121,7 +121,7 @@ class AudioInputs(QGroupBox):
 		self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
 		row_hover.install(self.table)
 		self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-		self.choice = QComboBox(self)
+		self.choice = DeviceChoice(self)
 		self.choice.setObjectName("input_choice")
 		self.add = QPushButton(intents.label(intents.ADD, _("Add this input")), self)
 		self.add.setObjectName("add_input")
@@ -171,7 +171,7 @@ class AudioInputs(QGroupBox):
 		named.setData(DEVICE_ROLE, device)
 		shown = QTableWidgetItem(self.names.get(device, NOT_FOUND.format(device=device)))
 		shown.setFlags(shown.flags() & ~Qt.ItemFlag.ItemIsEditable)
-		shown.setToolTip(device)
+		shown.setToolTip(f"{shown.text()}\n{device}")
 		self.table.blockSignals(True)
 		self.table.setItem(row, NAME, named)
 		self.table.setItem(row, DEVICE, shown)
