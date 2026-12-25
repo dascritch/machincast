@@ -34,6 +34,10 @@ from tests.waiting import quiet
 scenarios("control.feature")
 
 SYSTEMCTL = """#!/bin/sh
+if [ "$1" != show ]; then
+	# Sa session et son terminal, de /proc, sans autre commande que le shell : « session tty_nr pid ».
+	( read -r stat < /proc/$$/stat; set -- ${stat}; echo "$6 $7 $$" ) >> "${MACHINCAST_TEST_SYSTEMCTL}.session"
+fi
 echo "$*" >> "${MACHINCAST_TEST_SYSTEMCTL}"
 if [ "$1" = show ]; then
 	case "$*" in *LoadState*) echo "LoadState=$(cat "${MACHINCAST_TEST_SERVICE}/charge")" ;; esac
@@ -43,8 +47,6 @@ if [ "$1" = show ]; then
 	case "$*" in *InvocationID*) echo "InvocationID=$(cat "${MACHINCAST_TEST_SERVICE}/lancement" 2>/dev/null)" ;; esac
 	exit 0
 fi
-# Sa session et son terminal, de /proc, sans autre commande que le shell : « session tty_nr pid ».
-( read -r stat < /proc/$$/stat; set -- ${stat}; echo "$6 $7 $$" ) >> "${MACHINCAST_TEST_SYSTEMCTL}.session"
 if [ -n "${MACHINCAST_TEST_ERREUR}" ]; then
 	echo "${MACHINCAST_TEST_ERREUR}" >&2
 	exit 4
@@ -68,7 +70,8 @@ esac
 """systemctl imité : « show » donne les propriétés demandées de l'état du service, noté dans deux fichiers ; les
 autres verbes le changent, chaque démarrage avec un nouvel InvocationID, ou échouent avec l'erreur et le code de
 systemctl pour une autorisation refusée (4) ; ils notent leur session et leur terminal
-(https://github.com/dascritch/machincast/issues/558)."""
+(https://github.com/dascritch/machincast/issues/558), avant leur appel, que les étapes attendent
+(https://github.com/dascritch/machincast/issues/1045)."""
 JOURNALCTL = """#!/bin/sh
 echo "$*" >> "${MACHINCAST_TEST_JOURNALCTL}.log"
 cat "${MACHINCAST_TEST_JOURNALCTL}" 2>/dev/null
@@ -78,9 +81,12 @@ TERMINAL = """#!/bin/sh
 if [ -e "${MACHINCAST_TEST_ESSAI}" ]; then echo arrêtée; else echo aucune; fi > "${MACHINCAST_TEST_TERMINAL}.essai"
 for argument in "$@"; do
 	echo "${argument}"
-done > "${MACHINCAST_TEST_TERMINAL}"
+done > "${MACHINCAST_TEST_TERMINAL}.en-cours"
+mv "${MACHINCAST_TEST_TERMINAL}.en-cours" "${MACHINCAST_TEST_TERMINAL}"
 """
-"""Un terminal imité : il note ses arguments, un par ligne, et si une diffusion d'essai s'était arrêtée avant."""
+"""Un terminal imité : il note ses arguments, un par ligne, et si une diffusion d'essai s'était arrêtée avant. Son
+fichier, dont les étapes attendent l'existence, n'apparaît qu'entier
+(https://github.com/dascritch/machincast/issues/1045)."""
 TRIAL_PLAYER = """
 import signal, sys, time
 from pathlib import Path

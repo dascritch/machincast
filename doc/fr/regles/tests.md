@@ -147,6 +147,7 @@ Les scénarios qui ont besoin de la base appellent les fonctions Python avec une
 - Une attente attend un signal, pas la fin d'un délai ([#280](https://github.com/dascritch/machincast/issues/280)) : une demande ignorée sur la socket se voit dans le journal du binaire (`caplog`), un tube nommé se ferme quand la vérification abandonne le décodage.
 	Seule l'absence d'un événement (« reste », « toujours », « aucun ») se vérifie après un court délai fixe.
 	Un scénario ne dure que le temps de ce qu'il vérifie : une simulation de quelques minutes suffit à montrer qu'aucun fichier n'est touché.
+	Un fichier dont un test attend l'existence n'apparaît qu'entier ([#1045](https://github.com/dascritch/machincast/issues/1045)) : le faux programme qui l'écrit le remplit sous un autre nom, puis le renomme (`mv`) ; s'il en écrit deux, celui que le test attend vient en dernier.
 - Une fenêtre se libère à la fin de son scénario : pytest-qt la ferme et demande sa suppression (`deleteLater`), que la fixture `interface` fait aussitôt (`QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)`).
 	Sans elle, les fenêtres des scénarios qui n'attendent rien s'accumulent, et le premier scénario qui attend les supprime toutes, au détriment de son délai ([#262](https://github.com/dascritch/machincast/issues/262)).
 	Un widget de l'interface sans onglet ni fenêtre appartient à la fenêtre, caché, pour ne pas lui survivre.

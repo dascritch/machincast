@@ -72,7 +72,8 @@ def polkit(noted: Noted, tmp_path: Path, answer: str) -> None:
 		return
 	script = tmp_path / "pkcheck"
 	script.write_text(
-		f'#!/bin/sh\nfor given in "$@"; do echo "$given"; done > "{noted.arguments}"\nexit {POLKIT[answer]}\n',
+		f'#!/bin/sh\nfor given in "$@"; do echo "$given"; done > "{noted.arguments}.en-cours"\n'
+		f'mv "{noted.arguments}.en-cours" "{noted.arguments}"\nexit {POLKIT[answer]}\n',
 		encoding="utf-8",
 	)
 	script.chmod(0o755)

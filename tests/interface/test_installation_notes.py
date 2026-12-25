@@ -68,8 +68,14 @@ def station(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Station:
 	station = Station(tmp_path, commands, home)
 	# Jamais les associations ni les applications du poste des tests : sans étape, le bureau n'en a aucune.
 	imitate(station, "xdg-mime", "exit 4")
-	imitate(station, "gio", f'echo "$*" >"{tmp_path}/gio.ouvert"')
+	imitate(station, "gio", _noting(tmp_path / "gio.ouvert"))
 	return station
+
+
+def _noting(file: Path) -> str:
+	"""Le script qui note ses arguments ; son fichier, dont les étapes attendent l'existence, n'apparaît qu'entier
+	(https://github.com/dascritch/machincast/issues/1045)."""
+	return f'echo "$*" >"{file}.en-cours"\nmv "{file}.en-cours" "{file}"'
 
 
 def imitate(station: Station, name: str, script: str) -> None:
@@ -128,7 +134,7 @@ def configured_link(interface: Context, address: str) -> None:
 @given(parsers.re(r"les éditeurs (?P<names>«.+») sur le poste"))
 def editors(station: Station, names: str) -> None:
 	for name in re.findall(r"« ([^»]+) »", names):
-		imitate(station, name, f'echo "$*" >"{station.directory}/{name}.ouvert"')
+		imitate(station, name, _noting(station.directory / f"{name}.ouvert"))
 
 
 @given(parsers.parse("le bureau associe les fichiers texte à « {application} », et les .md à Okular"))
