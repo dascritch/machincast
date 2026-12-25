@@ -46,6 +46,7 @@ from PySide6.QtWidgets import (
 	QWidget,
 )
 
+from machincast.audio import Device
 from machincast.clock import FixedClock
 from machincast.configuration import Crossfades
 from machincast.configuration import load as load_configuration
@@ -69,6 +70,15 @@ from tests.screenshots import Opened
 
 SIZES = ((1280, 800), (1024, 700))
 """Les tailles de la fenêtre principale : celle des captures, et celle d'un petit écran."""
+CONTROLLER = "500 Series Chipset Family On-Package High Definition Audio (HD Audio)"
+"""Le nom d'un contrôleur de carte mère, que ses sorties et ses entrées portent toutes
+(https://github.com/dascritch/machincast/issues/1033)."""
+OUTPUTS = (
+	Device("antenne", f"{CONTROLLER} HDMI / DisplayPort 1 Output"),
+	Device("casque", f"{CONTROLLER} HDMI / DisplayPort 2 Output"),
+)
+INPUTS = (Device("micro", f"{CONTROLLER} Stereo Microphone"), Device("micro-2", f"{CONTROLLER} Digital Microphone"))
+"""Les périphériques du tour, aux noms longs, jamais ceux du poste."""
 SCREEN = {
 	"name": "petit",
 	"x": 0,
@@ -147,7 +157,8 @@ def _combo(widget: QWidget) -> Iterator[tuple[str, int, int]]:
 	field = widget.style().subControlRect(
 		QStyle.ComplexControl.CC_ComboBox, option, QStyle.SubControl.SC_ComboBoxEditField, widget
 	)
-	yield widget.currentText(), field.width(), _advance(widget, widget.currentText())
+	# Le nom abrégé d'une DeviceChoice : l'entier est dans son infobulle.
+	yield option.currentText, field.width(), _advance(widget, option.currentText)
 
 
 def _spin_box(widget: QWidget) -> Iterator[tuple[str, int, int]]:
@@ -401,7 +412,7 @@ def every_screen() -> list[str]:
 	for scale in FONTS:
 		font.setPointSizeF(points * scale)
 		QApplication.setFont(font)
-		with screenshots.opened_demonstration(list(plugins)) as opened:
+		with screenshots.opened_demonstration(list(plugins), outputs=OUTPUTS, inputs=INPUTS) as opened:
 			opened.window.show()
 			tour = Tour(opened, scale, list(plugins))
 			steps = (tour.tabs, *(functools.partial(tour.preferences, kind) for kind in (INTERFACE, SERVICE)))

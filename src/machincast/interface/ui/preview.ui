@@ -256,7 +256,7 @@
       </widget>
      </item>
      <item row="2" column="1">
-      <widget class="QComboBox" name="output">
+      <widget class="DeviceChoice" name="output">
        <property name="toolTip">
         <string>Pre-listen device, never the on-air one</string>
        </property>
@@ -281,6 +281,11 @@
    <class>BufferGauge</class>
    <extends>QProgressBar</extends>
    <header>machincast/interface/buffer_gauge.h</header>
+  </customwidget>
+  <customwidget>
+   <class>DeviceChoice</class>
+   <extends>QComboBox</extends>
+   <header>machincast/interface/device_choice.h</header>
   </customwidget>
  </customwidgets>
  <resources/>

@@ -161,6 +161,7 @@ ENGLISH = {
 	"En direct du marché": "Live from the market",
 	"Carte son de l'antenne": "On-air sound card",
 	"Casque de la régie": "Control room headphones",
+	"Micro du plateau": "Studio microphone",
 	"café": "coffee",
 }
 """La démonstration en anglais : chaque texte français de la démonstration, et le sien."""
@@ -191,6 +192,8 @@ DEVICES = (
 	audio_outputs.Device("casque", local("Casque de la régie")),
 )
 """Les périphériques de sortie que montre la démonstration, à la place de ceux du poste."""
+INPUTS = (audio_outputs.Device("plateau", local("Micro du plateau")),)
+"""Ses entrées audio, à la place de celles du poste."""
 WEEK = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 OPENED_LIST = WEEK[:5]
 
@@ -980,10 +983,14 @@ def _configuration(path: Path, enabled: Sequence[str]) -> None:
 
 @contextmanager
 def opened_demonstration(
-	enabled: Sequence[str], complete: Callable[[Connection, Demonstration], None] | None = None
+	enabled: Sequence[str],
+	complete: Callable[[Connection, Demonstration], None] | None = None,
+	outputs: Sequence[audio_outputs.Device] = DEVICES,
+	inputs: Sequence[audio_outputs.Device] = INPUTS,
 ) -> Iterator[Opened]:
 	"""La fenêtre principale sur la démonstration, dans la base de test déjà migrée, qu'elle remplace, avec ces plugins
-	activés ; « complete » y ajoute les réglages des plugins, avant l'ouverture. Tout se referme et s'efface ensuite."""
+	activés ; « complete » y ajoute les réglages des plugins, avant l'ouverture ; outputs et inputs y sont les
+	périphériques audio du poste. Tout se referme et s'efface ensuite."""
 	with sample_connection() as owner:
 		purge_database(owner)
 		demonstration = fill(owner)
@@ -1002,7 +1009,8 @@ def opened_demonstration(
 	if complete is not None:
 		complete(connection, demonstration)
 	audio = dataclasses.replace(configuration_test().audio, device="antenne", preview="casque")
-	devices, audio_outputs.devices = audio_outputs.devices, lambda _output: list(DEVICES)
+	devices, audio_outputs.devices = audio_outputs.devices, lambda _output: list(outputs)
+	input_devices, audio_outputs.input_devices = audio_outputs.input_devices, lambda _output: list(inputs)
 	window = MainWindow(connection, socket.path, FixedClock(NOW), configuration=configuration, audio=audio)
 	try:
 		yield Opened(window, connection, audio, configuration, demonstration)
@@ -1011,6 +1019,7 @@ def opened_demonstration(
 		connection.close()
 		socket.shut_down()
 		audio_outputs.devices = devices
+		audio_outputs.input_devices = input_devices
 		columns.FILE = views
 		plugins._active = loaded
 		# fichier de MachinCast : le répertoire de travail des captures, sa configuration et sa socket.

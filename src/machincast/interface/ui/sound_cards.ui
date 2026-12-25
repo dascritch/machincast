@@ -45,7 +45,7 @@
    <item row="1" column="1">
     <layout class="QHBoxLayout" name="on_air_line">
      <item>
-      <widget class="QComboBox" name="on_air">
+      <widget class="DeviceChoice" name="on_air">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
          <horstretch>0</horstretch>
@@ -126,7 +126,7 @@
    <item row="3" column="1">
     <layout class="QHBoxLayout" name="preview_line">
      <item>
-      <widget class="QComboBox" name="preview">
+      <widget class="DeviceChoice" name="preview">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
          <horstretch>0</horstretch>
@@ -156,6 +156,13 @@
    </item>
   </layout>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>DeviceChoice</class>
+   <extends>QComboBox</extends>
+   <header>machincast/interface/device_choice.h</header>
+  </customwidget>
+ </customwidgets>
  <resources/>
  <connections/>
 </ui>

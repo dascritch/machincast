@@ -123,6 +123,7 @@ tail -12 /tmp/dev-test.txt                           # le bilan, un résultat pa
 	`tests/plugin_screenshots.py` ([#940](https://github.com/dascritch/machincast/issues/940)) le suit, pour les captures des plugins.
 	`screenshots.feature` vérifie qu'il produit une image par capture, dans chaque langue, et que `doc/fr/captures`, `doc/en/captures` et le guide de l'antenne de leur langue les ont toutes, et seulement elles.
 - `tests/legibility.py` ([#978](https://github.com/dascritch/machincast/issues/978)) est l'outil de `legibility.feature`, pas un test : il ouvre chaque écran sur la même démonstration, avec tous les plugins, et mesure la place de chaque texte ; il dure moins d'une minute par langue.
+	Ses périphériques audio sont les siens, aux noms longs, jamais ceux du poste ([#1033](https://github.com/dascritch/machincast/issues/1033)).
 - La couverture : `Machin dev-test --coverage`, sous-processus compris ([#438](https://github.com/dascritch/machincast/issues/438), [poste de développement](../developpement/poste.md)).
 - Toutes les vérifications d'un coup : `Machin dev-test`, qui lance ruff sans cache (un cache peut masquer un import mal rangé quand un module est créé après coup) ; celles d'un ticket : `Machin dev-test --scenarios …` ([Quels tests lancer](#quels-tests-lancer)) ; les seuls tests échoués de la dernière vérification : `Machin dev-test --failed` ([#1024](https://github.com/dascritch/machincast/issues/1024)).
 
