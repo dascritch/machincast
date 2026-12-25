@@ -22,11 +22,14 @@ La frise remplace la barre de position de la pré-écoute d'un fichier. Elle s'�
   Sur l'onglet Antenne, ils sont seulement montrés : locked les rend insaisissables
   (https://github.com/dascritch/machincast/issues/934).
   Le début ne passe jamais après la fin, ni la fin avant le début (moved_slider).
+  Un quadrillage tient la place de la forme d'onde pas encore calculée : sans lui, elle se lirait comme un silence
+  (https://github.com/dascritch/machincast/issues/1010).
 """
 
 import collections
 import dataclasses
 import functools
+import itertools
 import logging
 import math
 import re
@@ -112,6 +115,15 @@ SPECTRUM_MAGNITUDE = re.compile(r"magnitude=\(float\)\{([^}]*)\}")
 HEIGHT = 72
 """Points de la frise en hauteur."""
 UNAVAILABLE = _("Waveform unavailable:")
+COMPUTING = _("Waveform being computed")
+GRID_STEP = 5
+"""Points entre deux lignes du quadrillage, celui d'un papier millimétré."""
+GRID_MAJOR = 40
+"""Points entre deux de ses lignes plus marquées, une croix à chaque croisement."""
+GRID_CROSS = 3
+"""Points de chaque branche d'une croix."""
+GRID_OPACITIES = (16, 40, 150)
+"""Opacité, sur 255, de ses lignes, des plus marquées et des croix, à la couleur du texte."""
 log = logging.getLogger(__name__)
 LEGEND_MARGIN = cartouche.MARGIN
 """Points autour du texte de la légende, sur son fond : celui d'un cartouche
@@ -443,7 +455,7 @@ def sound_plan(
 		manual_end=manual[1],
 		entry_point=optional(own[0]),
 		output_point=optional(own[1]),
-		gain=applied_gain(properties[0] or {}),
+		gain=applied_gain((properties[0]) or ({})),
 	)
 
 
@@ -471,7 +483,7 @@ def read_plan(
 		defects=defects,
 		audited=bool(audited),
 		properties=(properties, bank_properties),
-		manual=("detected_start" in (edited or []), "detected_end" in (edited or [])),
+		manual=("detected_start" in ((edited) or ([])), "detected_end" in ((edited) or ([]))),
 		bank=(
 			BankRule(_text(start_rule), _interval(start_bank)),
 			BankRule(_text(end_rule), _interval(end_bank)),
@@ -1104,6 +1116,9 @@ class Timeline(QWidget):
 			for area in self.plan.areas():
 				if area.start <= position <= area.end:
 					return area.tooltip
+		awaited = self.awaited()
+		if (awaited is not None) and (x >= awaited):
+			return f"{instant(position)}\n{COMPUTING}"
 		return instant(position)
 
 	# ─── Événements ────────────────────────────────────────
@@ -1195,6 +1210,12 @@ class Timeline(QWidget):
 		self.head = self.x_to_seconds(x)
 		self.update()
 
+	def awaited(self) -> int | None:
+		"""La première colonne dont la forme d'onde se calcule encore ; None, rien n'est à attendre."""
+		if (self.shape is None) or (self.shape.finished):
+			return None
+		return self._shape_drawn[1]
+
 	# ─── Dessin ────────────────────────────────────────────
 
 	def paintEvent(self, _event: QPaintEvent) -> None:
@@ -1207,6 +1228,9 @@ class Timeline(QWidget):
 			frame = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
 			painter.fillRect(frame, palette.color(group, QPalette.ColorRole.Base))
 			shape = self._shape_image(palette.color(group, QPalette.ColorRole.Text))
+			awaited = self.awaited()
+			if awaited is not None:
+				self._draw_grid(painter, awaited, palette.color(group, QPalette.ColorRole.Text))
 			if shape is not None:
 				painter.drawImage(0, 0, shape)
 			if self.plan is not None:
@@ -1228,6 +1252,27 @@ class Timeline(QWidget):
 			painter.setPen(QPen(palette.color(group, QPalette.ColorRole.Mid), 1))
 			painter.setBrush(Qt.BrushStyle.NoBrush)
 			painter.drawRect(frame)
+
+	def _draw_grid(self, painter: QPainter, start: int, colour: QColor) -> None:
+		"""Le quadrillage, de cette colonne au bord droit : il recule au fil du calcul, sans glisser."""
+		width, height = self.width(), self.height()
+		tints = [QColor(colour) for _opacity in GRID_OPACITIES]
+		for tint, opacity in zip(tints, GRID_OPACITIES, strict=True):
+			tint.setAlpha(opacity)
+		line, major, cross = tints
+		# Une rangée de croix au milieu de la hauteur, où la forme d'onde se centre.
+		middle = height // 2
+		columns, rows = range(GRID_MAJOR // 2, width, GRID_MAJOR), range(middle % GRID_MAJOR, height, GRID_MAJOR)
+		painter.save()
+		painter.setClipRect(start, 0, width - start, height)
+		for x in range(0, width, GRID_STEP):
+			painter.fillRect(x, 0, 1, height, {True: major, False: line}[x in columns])
+		for y in range(middle % GRID_STEP, height, GRID_STEP):
+			painter.fillRect(0, y, width, 1, {True: major, False: line}[y in rows])
+		for x, y in itertools.product(columns, rows):
+			painter.fillRect(x - GRID_CROSS, y, 2 * GRID_CROSS + 1, 1, cross)
+			painter.fillRect(x, y - GRID_CROSS, 1, 2 * GRID_CROSS + 1, cross)
+		painter.restore()
 
 	def columns(self) -> list[float]:
 		"""L'amplitude crête de chaque colonne de points : la plus forte des mesures qui y tombent."""

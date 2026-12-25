@@ -40,6 +40,8 @@ pytest_plugins = [
 	"tests.plugin_steps",
 	"tests.week_steps",
 	"tests.wave_tint_steps",
+	"tests.bank_writes_steps",
+	"tests.saving_progress_steps",
 ]
 
 # Les écrans de l'interface s'affichent hors de l'écran du poste : aucune fenêtre ne s'ouvre pendant les tests
@@ -64,6 +66,35 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 	"""
 	for item in items:
 		_point_to_feature(item, config.rootpath)
+
+
+def pytest_configure(config: pytest.Config) -> None:
+	"""« Machin dev-test » nomme le fichier où garder les tests échoués, dans MACHINCAST_FAILED_TESTS
+	(https://github.com/dascritch/machincast/issues/1024). La variable s'efface : un pytest lancé par un test n'y écrit
+	rien."""
+	file = os.environ.pop("MACHINCAST_FAILED_TESTS", "")
+	if file != "":
+		config.pluginmanager.register(FailedTests(Path(file)))
+
+
+class FailedTests:
+	"""Inscrit chaque test échoué dans le fichier, une fois, dès son échec : une suite interrompue garde les siens."""
+
+	def __init__(self, file: Path) -> None:
+		self.file = file
+		self.noted: set[str] = set()
+
+	def _note(self, report: pytest.TestReport | pytest.CollectReport) -> None:
+		if (report.failed) and (report.nodeid not in self.noted):
+			self.noted.add(report.nodeid)
+			with self.file.open("a", encoding="utf-8") as opened:
+				opened.write(f"{report.nodeid}\n")
+
+	def pytest_runtest_logreport(self, report: pytest.TestReport) -> None:
+		self._note(report)
+
+	def pytest_collectreport(self, report: pytest.CollectReport) -> None:
+		self._note(report)
 
 
 @pytest.fixture(autouse=True, scope="session")
@@ -237,7 +268,6 @@ SESSION_STATE = (
 	("machincast.interface.preferences", "_table_rows"),
 	("machincast.interface.preferences", "_waveform_cache"),
 	("machincast.interface.preferences", "_blank_cards"),
-	("machincast.interface.lists", "CLOCK"),
 )
 """Les variables qu'un module de l'interface garde pour la session, que la fenêtre règle à son ouverture : la
 pré-écoute désactivée, les préférences. Un scénario de base.feature vérifie qu'aucune ne manque."""

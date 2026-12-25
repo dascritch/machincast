@@ -28,6 +28,7 @@ from psycopg.rows import TupleRow
 from machincast.i18n import _, counted
 from machincast.interface.intents import ADD, REMOVE, label, without_intent
 from machincast.interface.queries import groups as queries
+from machincast.interface.queries.banks import place_sounds
 
 Connection = psycopg.Connection[TupleRow]
 RECHECK = _("The next indexing, even quick, will check them again in full.")
@@ -123,11 +124,7 @@ def _add(connection: Connection, sounds: list[int], banks: list[int]) -> str:
 				new_list.append(sound)
 		if new_list == []:
 			return
-		end = queries.last_position(connection, bank)
-		rank_list = []
-		for rank, sound in enumerate(new_list, start=1):
-			rank_list.append((bank, sound, end + rank))
-		queries.append_to_bank(connection, rank_list)
+		place_sounds(connection, bank, new_list, queries.last_position(connection, bank))
 		added_list |= set(new_list)
 		touched_list.add(bank)
 

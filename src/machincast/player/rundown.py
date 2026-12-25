@@ -1038,7 +1038,7 @@ class Scheduler:
 		cut = switch_off = False
 		while True:
 			active = self._cover(instant, self._replace(events, instant, self._on_grid(events, instant)))
-			if (ongoing is not None) and not (cut or switch_off):
+			if (ongoing is not None) and (not cut) and (not switch_off):
 				verdict = self._ongoing_verdict(instant, ongoing, active)
 				if verdict == KEEP:
 					return Decision()
@@ -1076,7 +1076,9 @@ class Scheduler:
 		# Lu seulement quand il faut choisir : pas à chaque pas d'un sonore qui continue.
 		last = self._last_play()
 		repetition = self._repetition(last)
-		forbidden = None if repetition is None else repetition.bank
+		forbidden = None
+		if repetition is not None:
+			forbidden = repetition.bank
 		skipped_list: list[Skip] = []
 		choice = self._choose(instant, active, last, forbidden, skipped_list)
 		if repetition is not None:

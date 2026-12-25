@@ -40,7 +40,6 @@ from PySide6.QtWidgets import (
 
 from machincast.clock import Clock
 from machincast.conformation import conform
-from machincast.i18n import date_and_hour
 from machincast.interface import dialogs, row_hover, sessions
 from machincast.interface.calendar import day_and_month
 from machincast.interface.card import CardSection, Refusal
@@ -436,7 +435,7 @@ class AlternationSection(CardSection):
 			box.currentIndexChanged.connect(self._changed)
 			self.coming_boxes.append(box)
 			self.days.append(start.date())
-			self.coming_form.addRow(f"{grid.DAY_NAMES[start.weekday()].lower()} {date_and_hour(start)}", box)
+			self.coming_form.addRow(sharing.shown(start), box)
 		self._fill_boxes()
 		for day, box in zip(self.days, self.coming_boxes, strict=True):
 			box.setCurrentIndex(max(box.findData(self.kept_choices.get(day)), 0))
@@ -579,7 +578,7 @@ class AlternationSection(CardSection):
 		for row, (week_start, session) in enumerate(coming):
 			when = t("week of {day}").format(day=day_and_month(week_start))
 			if session is not None:
-				when = f"{grid.DAY_NAMES[session.start.weekday()].lower()} {date_and_hour(session.start)}"
+				when = sharing.shown(session.start)
 			for column, text in enumerate((when, self._week_state(session))):
 				cell = QTableWidgetItem(text)
 				cell.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)

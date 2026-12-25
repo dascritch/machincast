@@ -20,6 +20,7 @@
 - **Un texte se lit en entier** ([#978](https://github.com/dascritch/machincast/issues/978)), en 1024 × 700 comme en 1280 × 800, en français et en anglais, avec la police du poste comme agrandie d'un tiers : `legibility.feature` ouvre chaque onglet, chaque fiche, les préférences, les fenêtres et chaque plugin, et échoue sur un texte ou un contrôle plus grand que sa place.
 	Un écran qui peut dépasser sa fenêtre défile par `machincast.interface.scrolling.Scrolling`, puis `scrolling.prepare` une fois construit : les pages des préférences, les fiches (`Card._scroll`), la fenêtre d'un plugin ; jamais une hauteur, une largeur ni une taille de police écrites en dur pour un texte.
 	Une nouvelle fenêtre s'ajoute au tour des écrans, `tests/legibility.py`, et s'ouvre par `scrolling.Fitted` si elle peut dépasser l'écran.
+	L'écran d'une fenêtre se demande par `scrolling.screen_of`, jamais par `window.screen()` : PySide peut sinon le détruire avec elle, et la fenêtre suivante plante l'interface ([#1029](https://github.com/dascritch/machincast/issues/1029)).
 	Un texte dessiné par un `paintEvent` finit par « … » ou passe à la ligne ; son contraste avec ce qu'il y a sous lui est d'au moins 4,5 (`machincast.shared.colours.contrast`), en thème clair comme sombre : la couleur du fond vient de la palette, jamais du blanc supposé.
 	Un `QDoubleSpinBox` prend `display.NUMBERS` pour locale : la virgule est celle de la langue de l'interface.
 - L'interface parle la langue de la session, y compris les textes propres à Qt (boutons des fenêtres de dialogue) ([#360](https://github.com/dascritch/machincast/issues/360), [messages et traductions](developpement.md#messages-et-traductions)) : l'application se crée par `machincast.interface.application.application`, qui traduit ses écrans par le catalogue de MachinCast et charge la traduction de Qt de cette langue, `qtbase_<langue>`, livrée avec PySide6 (`application.translate`) ; sans elle, les textes de Qt restent en anglais.
@@ -35,7 +36,7 @@
 	Une fiche fermée ne doit tenir à rien : tout signal vers elle part avec elle (`interface_stability.feature`).
 	La base se lit par l'implémentation compilée de psycopg (`psycopg[binary]`).
 	Un écran de détail se demande par le signal `requested_detail(kind, identifier)` ; la fenêtre ouvre la fiche de l'élément.
-- Un filtre de liste ignore les majuscules et les accents (`lists.without_accents`) : « cafe » trouve « Café ».
+- Un filtre de liste ignore les majuscules et les accents (`queries.folding.without_accents`) : « cafe » trouve « Café ».
 - Fiches ([#31](https://github.com/dascritch/machincast/issues/31), [#28](https://github.com/dascritch/machincast/issues/28), [#112](https://github.com/dascritch/machincast/issues/112), [#32](https://github.com/dascritch/machincast/issues/32)) : une fiche hérite de `machincast.interface.card.Card`, déclare son `genre` et s'inscrit dans `window.CARDS`.
 	Elle s'ouvre dans un onglet qui se ferme, une seule par élément.
 	Elle lit l'élément (`_read`) et l'écrit dans la transaction d'« Enregistrer » (`_write`, qui lève `Refusal` pour une fiche invalide) ; « Annuler les modifications » relit la base.
@@ -49,7 +50,7 @@
 	Leurs boutons ont un rôle Qt, pour qu'Entrée et Échap y répondent.
 - Un dépôt de fichiers depuis le navigateur de fichiers passe par `machincast.interface.drop.FileDrop` : il est toujours accepté comme une **copie**, jamais comme un déplacement, que le navigateur achèverait en supprimant l'original ([#96](https://github.com/dascritch/machincast/issues/96)).
 	Un changement de mode de glisser-déposer d'une liste coupe ses dépôts : rappeler `accept()`.
-	Les fichiers sonores d'un dépôt se trient par `card.sound_files`, et un fichier pas encore en base devient un sonore `preview` par `Card.save_file`, dans la transaction d'« Enregistrer » seulement.
+	Les fichiers sonores d'un dépôt se trient par `card.sound_files`, et un fichier pas encore en base devient un sonore `preview` par `Card.save_files`, dans la transaction d'« Enregistrer » seulement.
 - Une liste à l'ordre réglable (banque séquentielle, séquence) se réordonne par glisser-déposer **et** par des boutons « ↥ Monter » et « ↧ Descendre », pour le clavier.
 	Ces boutons bougent ensemble toutes les lignes choisies, d'un rang, en gardant leur ordre, par `machincast.interface.reorder` ([#527](https://github.com/dascritch/machincast/issues/527)) ; ils sont inactifs quand l'une d'elles est déjà au bord.
 	« Enregistrer » d'une fiche a son texte en gras, même grisé, pour garder sa taille ([#996](https://github.com/dascritch/machincast/issues/996), `Card.plug`) : par sa police, car une feuille de style sur le bouton le redessine sans recalculer sa largeur, et son texte est mangé.
@@ -65,14 +66,22 @@
 	Il ne calcule aucune règle de grille, pas même pour un événement supprimé, dont `grid.plan` borne les occurrences à sa suppression, ni pour une session sautée ([#273](https://github.com/dascritch/machincast/issues/273)), que `grid.plan` marque (`Planned.skipped`) et que `grid.sessions` énumère ; sauter ou rétablir une session demande toujours à Machin player de relire la grille (`modified_grid`) : les occurrences et ce qui en joue viennent de `machincast.shared.grid.plan`, qui partage avec `active_event` le choix de l'événement à l'antenne (`_winning`).
 	Il se dessine par `paintEvent` ; ses blocs et ses bandes ont leur rectangle (`Grid.rectangle`, `Header.rectangle`), où les scénarios cliquent, double-cliquent et survolent : jamais de position écrite en dur dans un test.
 	Le secours n'a ni bloc ni case, mais son airplay a sa couleur (`COLOURS[Priority.FALLBACK]`) et se montre toujours (`Calendar._shown`, [#413](https://github.com/dascritch/machincast/issues/413)).
-- **Un `QPainter` s'ouvre toujours par `with QPainter(…) as painter:`** ([#413](https://github.com/dascritch/machincast/issues/413), vérifié par `base.feature`) : une exception dans un `paintEvent` laissait son peintre ouvert (« QBackingStore::endPaint() called with active painter ») ; sous Wayland, le dessin suivant de la fenêtre plantait l'interface d'un SIGSEGV dans Qt (`QWaylandShmBackingStore`).
+- **Un `QPainter` s'ouvre toujours par `with QPainter(…) as painter:`** ([#413](https://github.com/dascritch/machincast/issues/413), vérifié par `code_rules.feature`) : une exception dans un `paintEvent` laissait son peintre ouvert (« QBackingStore::endPaint() called with active painter ») ; sous Wayland, le dessin suivant de la fenêtre plantait l'interface d'un SIGSEGV dans Qt (`QWaylandShmBackingStore`).
 	Le `with` le ferme même sur une exception.
 - Tout tableau de l'interface (QTableView, QTreeView et leurs variantes) a ses `Columns` ([#207](https://github.com/dascritch/machincast/issues/207)), sous un nom de vue propre, ajouté à `VIEWS` de `tests/interface/test_columns.py` : jamais le mode `ResizeToContents`, qui ignore le contenu sous un en-tête vertical masqué et interdit d'élargir une colonne.
 	`Columns` ne compte comme manuel qu'un redimensionnement fait bouton de la souris enfoncé sur les titres : Qt redimensionne aussi de lui-même.
 	Les tests et `Machin dev-screenshots` gardent les vues dans leur propre fichier (`columns.FILE`), jamais dans celui du compte.
-- La recherche globale (`machincast.interface.search`, [#27](https://github.com/dascritch/machincast/issues/27)) cherche en une seule requête (`queries.search.FOUND_LIST`), son motif lié une seule fois par un `WITH` : la notation `%(nom)s` est refusée par le socle.
-	Les accents sont retirés en base par `translate()` avant `lower()`, qui ne sait pas toujours abaisser une majuscule accentuée ; toute lettre ajoutée à `ACCENTED` l'est aussi, au même rang, à `WITHOUT_ACCENT`.
-	Son onglet est unique et se ferme, comme le calendrier ; il demande une fiche par son signal `opened(kind, identifier, name)`, comme l'onglet Antenne.
+- La recherche globale (`machincast.interface.search`, [#27](https://github.com/dascritch/machincast/issues/27)) et les listes (`lists.List`) sont une même recherche, par un même tableau, `found_table.FoundTable` ([#1005](https://github.com/dascritch/machincast/issues/1005), [#1009](https://github.com/dascritch/machincast/issues/1009)).
+	Une nouvelle liste est une `Source`, la description de ses éléments dans `queries.search.ELEMENTS`, et ses éléments dans la suite de contrat.
+	Un nouveau critère s'ajoute à `search_repository.Criteria`, puis à la requête (`queries.search`) et à la doublure, avec son cas dans la suite de contrat ; jamais par un filtre de Qt, qui ne verrait que les lignes déjà lues.
+	Ce que la base ne sait pas d'un élément est une note (`search_repository.Note`), que `lists_postgres.read_notes` lit dans le fil de la recherche ; un long calcul en Python y arrête l'interface autant que dans le sien.
+	Un texte se compare par `queries.folding.searched`, jamais par `translate()`, qui rendait la recherche trois fois plus longue.
+	Les valeurs de la requête se lient une seule fois, en tête, par un `WITH` : la notation `%(nom)s` est refusée par le socle.
+	Un onglet de recherche demande une fiche par son signal `opened(kind, identifier, name)`, comme l'onglet Antenne.
+- Une lecture de la base qui suit la frappe se fait hors du fil de l'interface, par `search_job.SearchJob` ([#1005](https://github.com/dascritch/machincast/issues/1005)) : une seule à la fois par onglet, et la suivante arrête la précédente jusque dans PostgreSQL.
+	Elle a sa propre connexion : celle de l'interface ne sert que dans son fil.
+	Sa fin se guette depuis le fil de l'interface ; un écran qui se ferme l'arrête (`shut_down`).
+	Un scénario fait attendre la base (« la base fait attendre les recherches ») plutôt que de compter sur la vitesse d'une recherche.
 - L'écran de simulation (`machincast.interface.simulation`, [#37](https://github.com/dascritch/machincast/issues/37)) ne simule rien lui-même : il lance `Machin_player --simulation` dans un processus enfant, avec `--directory` sur son répertoire temporaire, relit son CSV, et suit sa progression sur sa sortie standard (`--progress`, [#996](https://github.com/dascritch/machincast/issues/996)).
 	Les scénarios remplacent `simulation_command` par `tests/simulation_fixtures.py`, qui simule sur la base de test : la base de production de la configuration des tests n'existe pas, et ne doit jamais être atteinte.
 	Un répertoire temporaire qu'il efface porte la justification de `machincast.protection.MARK`.
@@ -98,7 +107,7 @@
 	Celle du direct, dans le moniteur de l'antenne ([#531](https://github.com/dascritch/machincast/issues/531)), se dessine à la volée à partir des niveaux que relève la lecture (`LiveWave.add`), sans autre pipeline ; ses colonnes (`LiveWave.columns`) se vérifient sans lire de pixels.
 	Ce qui est calculé (`Plan.areas`, `Timeline.columns`, `Timeline.tooltip_to`) se calcule à part du dessin, pour que les scénarios le vérifient sans lire de pixels.
 - Airplay ([#244](https://github.com/dascritch/machincast/issues/244)) : l'onglet Antenne et l'onglet Airplay lisent l'airplay par `read_airplay`, et en font les cellules par `play_cells` et `play_items` : une colonne ajoutée l'est aux deux, et aux exports (`export_airplay`).
-	L'onglet se relit sur le signal `reread_airplay` de l'onglet Antenne, jamais en boucle ; il s'en déconnecte à sa fermeture.
+	L'onglet se relit sur le signal `reread_airplay` de l'onglet Antenne, seulement s'il est au premier plan, et jamais en boucle ; il s'en déconnecte à sa fermeture.
 	Un export passe par `protection.check_writing`.
 - Tableau des sonores de l'onglet Antenne ([#228](https://github.com/dascritch/machincast/issues/228), [#617](https://github.com/dascritch/machincast/issues/617)) : un seul `sounds_table`, sur `AIRPLAY_COLUMNS`, réunit les sonores à venir et l'airplay ; le rôle `ITEM` de ses cellules et `LOCATION` de sa première colonne font passer double-clic et menu contextuel par les mêmes chemins pour toutes ses lignes (`_open_cell`, `sounds_menu`), et `KIND` dit la sorte de chaque ligne ; les cellules d'un sonore à l'antenne portent leurs couleurs de lecture dans leurs rôles `BackgroundRole` et `ForegroundRole` (`_on_air_colours`, [#793](https://github.com/dascritch/machincast/issues/793)), pas dans un délégué.
 - Un temps restant ou un décompte de l'interface s'écrit dans un cartouche (`machincast.interface.cartouche`, [#793](https://github.com/dascritch/machincast/issues/793)) : sur une frise, `cartouche.paint` ; seul, le widget `Cartouche`.
@@ -190,6 +199,12 @@
 - Une fonction reliée à `rowsInserted` ou `rowsRemoved` qui relit toutes les lignes ne passe pas à chaque ligne d'un retrait en masse (vider la liste, retirer une sélection) : `BankCard._in_bulk` la suspend et l'appelle une fois à la fin.
 	Vider une liste de 30 000 lignes la relançait 30 000 fois, et l'enregistrement d'une banque, qui relit sa fiche, prenait 472 s ([#383](https://github.com/dascritch/machincast/issues/383)).
 	Ne pas bloquer les signaux du modèle pour un retrait ou un vidage : la vue ne saurait plus quelles lignes existent.
+	De même pour `itemSelectionChanged` : chaque ligne choisie qui part change la sélection ; `_in_bulk` la vide donc d'abord.
+	Un `QTreeWidget` se vide par `invisibleRootItem().takeChildren()`, qui prévient la vue une fois, et non par `clear()`, qui retire les lignes une à une.
+	Enregistrer une banque après y avoir désactivé 12 000 sonores d'un coup prenait 34 s ([#780](https://github.com/dascritch/machincast/issues/780)).
+- Un enregistrement qui peut durer ([#780](https://github.com/dascritch/machincast/issues/780)) : une écriture de milliers de lignes se fait par tranches, `for some in self.progress.slices(<traitement>, lignes)`, et la barre de progression de la fiche se montre au-delà d'une seconde ; une étape qui n'a pas de lignes à compter s'annonce par `self.progress.follow(<traitement>)`.
+	Jamais au milieu d'une requête, et jamais par `QApplication.processEvents` sans les exclusions de `progress.DRAWING` : une minuterie ou un message de `Machin_player` lirait la base au milieu de la transaction.
+	`repaint()` ne suffit pas : sous Wayland, il ne se voit qu'au retour à la boucle d'événements.
 - L'icône de l'application ([#111](https://github.com/dascritch/machincast/issues/111)) passe toujours par `machincast.interface.application.identify`, qui retombe sur l'icône de MachinCast pour une image illisible ou introuvable.
 	Une icône changée réécrit les raccourcis déjà installés par `machincast.shortcut.rewrite`, qui n'en crée jamais ; l'image choisie n'est ni copiée ni modifiée.
 	Les tests isolent le menu des applications et le bureau (fixture `sample_shortcuts`).

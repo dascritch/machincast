@@ -26,11 +26,25 @@ plugins/horloge/
 	src/machincast_horloge/__init__.py
 	tests/
 	bin/
-	doc/
+	doc/                           son guide, <guide>.md et <guide>.en.md
+	illustrations/                 facultatif : l'icône et les captures
 ```
 
 Son paquet Python est `machincast_<nom>`, les `-` du nom en `_` : `src/machincast_horloge/`.
 MachinCast l'importe depuis `src/` quand il charge le plugin ; il n'est pas installé dans le venv.
+
+L'onglet « Plugins » des « Paramètres du service… » et `Machin prepare` montrent, une fois le plugin déplié, ses illustrations et un lien vers son guide ([#940](https://github.com/dascritch/machincast/issues/940)) :
+
+- `illustrations/` contient une icône et, pour un plugin qui change l'interface graphique, des captures d'écran, en SVG, PNG ou JPEG.
+	Elles se suivent sur une ligne, sous la description, dans l'ordre de leurs noms ; une galerie trop large défile d'un bord à l'autre.
+	`icon.svg` passe ainsi avant `screen-event.png`.
+	Une image de plus de 100 pixels de haut est réduite à cette hauteur, celle de l'icône ; une capture de 200 pixels de haut reste nette sur un écran à haute densité.
+	Une capture montre ce que le plugin ajoute, un champ, un bloc, une entrée de menu, et non toute la fenêtre : à 100 pixels de haut, un écran entier ne se lit pas.
+	`screen-event.en.png` remplace `screen-event.png` quand l'interface est en anglais.
+	Une icône se lit sur un thème clair comme sur un thème sombre : celles des plugins livrés ont leur propre fond, un carré arrondi.
+- Le lien ouvre le guide de `doc/` dans la langue de la session : sur GitHub pour un plugin livré avec MachinCast, le fichier lui-même pour un autre.
+
+Les captures des plugins livrés se refont avec celles du guide de l'antenne, par `Machin dev-screenshots` ([Captures des plugins](poste.md#captures-des-plugins)).
 
 ## Le manifest
 
@@ -115,6 +129,7 @@ def check(context):
 ```
 
 Un plugin écarté l'est au journal du binaire, avec ses raisons ; le binaire démarre quand même.
+Un plugin chargé, avec sa version, ne s'y dit qu'avec `MACHINCAST_LOG_LEVEL=DEBUG` ([#1000](https://github.com/dascritch/machincast/issues/1000)).
 
 ## L'activer
 
@@ -336,6 +351,7 @@ def register(plugin):
 - `replaying(event, day)`, facultatif : la session passée d'un autre événement que rejoue son occurrence qui commence ce jour, une rediffusion, `Replay(événement, jour où cette session a commencé)`, ou `None` ([#691](https://github.com/dascritch/machincast/issues/691)), avec `sounds=True` pour en rejouer les mêmes sonores, dans le même ordre, plutôt que la liste ([#692](https://github.com/dascritch/machincast/issues/692)) ; elle est jouée par ce qui l'a jouée, l'émission qu'un créneau en alternance y a fait jouer, sur le créneau de l'occurrence, et l'événement joué en garde la session, `Event.replaying`.
 
 Ils lisent l'événement, ses `properties` comprises : c'est là qu'un plugin range ses choix.
+Il y désigne un autre événement par son identifiant, un nombre : pour la prochaine diffusion, l'onglet Événements ne lit, parmi les événements finis depuis deux jours, que ceux qui sont désignés ainsi ([#1009](https://github.com/dascritch/machincast/issues/1009)).
 Appelés à chaque lecture de la grille, ils ne lisent pas la base.
 
 ## Colorer un événement
@@ -417,8 +433,10 @@ Les points notifiés sont appelés dans le fil des plugins : ils ne touchent pas
 
 - « interface.menu » est demandé à l'ouverture de la fenêtre, avec `window`, `connection` et `parent` : le plugin répond un `QMenu`, une `QAction`, ou une liste d'entre eux, placés dans la barre de menus avant « Aide ».
 - « interface.events_list » est demandé à chaque lecture de l'onglet Événements, avec `connection` : le plugin répond, par identifiant d'événement, une `machincast.interface.lists.EventNote`, la récurrence à montrer à la place des jours (`recurrence`), et s'il joue le créneau à la place de la liste de lecture, qui, vide, n'est alors pas une anomalie (`replaces_items`) ([#661](https://github.com/dascritch/machincast/issues/661)).
+	L'onglet Événements le demande hors du fil de l'interface, avec la connexion de sa recherche ([#1009](https://github.com/dascritch/machincast/issues/1009)) : le plugin ne touche pas à l'écran, et répond vite, un long calcul en Python arrêtant l'interface même d'un autre fil.
 	Pour la semaine type, `share` dit la part de la largeur de son créneau que prend le bloc d'un événement quand il y est seul, 0.5 pour la moitié, et `slots_share` la même part pour une émission, par créneau où elle joue ([#856](https://github.com/dascritch/machincast/issues/856)) ; le cœur ne décide pas quand en laisser, c'est au plugin.
-- « interface.list_columns » est demandé à la construction d'une liste, avec `category`, son genre : le plugin répond une `machincast.interface.lists.ListColumn`, ou une liste d'entre elles, les colonnes qu'il ajoute après celles de la liste, chacune avec son titre (`title`) et ses valeurs (`values`, appelé avec la connexion, dans une transaction, à chaque lecture de la liste, qui rend le texte de chaque élément par identifiant) ; pas dans la liste des sonores, lue par pages ([#711](https://github.com/dascritch/machincast/issues/711)).
+- « interface.list_columns » est demandé à la construction d'une liste, avec `category`, son genre : le plugin répond une `machincast.interface.lists.ListColumn`, ou une liste d'entre elles, les colonnes qu'il ajoute après celles de la liste, chacune avec son titre (`title`) et ses valeurs (`values`, appelé avec la connexion, dans une transaction, à chaque lecture de la liste, qui rend le texte de chaque élément par identifiant) ([#711](https://github.com/dascritch/machincast/issues/711)).
+	`values` est appelé hors du fil de l'interface, comme « interface.events_list » ; la liste se filtre et se trie par ses textes ([#1009](https://github.com/dascritch/machincast/issues/1009)).
 - « interface.grid_check » est demandé à chaque lecture de la fenêtre « Vérifier la grille », du menu « Maintenance », avec `connection` et `now` : le plugin répond une liste de `machincast.interface.grid_check.Remnant`, les restes périmés qu'il garde pour la grille à venir, chacun avec son texte (`label`) et ce qui le retire (`remove`, appelé avec la connexion, dans la transaction de la fenêtre), après confirmation ([#703](https://github.com/dascritch/machincast/issues/703)).
 - « interface.context_menu » est demandé au clic droit sur une ligne d'une liste, hors d'un choix d'éléments, avec `menu`, `category`, `identifiers` (la sélection, ou la ligne cliquée), `clicked` et `parent` : le plugin ajoute ses entrées au menu.
 - « interface.launched » est demandé une fois la fenêtre de Machin interface montrée, avec `parent`, cette fenêtre : le plugin peut y ouvrir sa propre fenêtre pour finir son réglage, comme le plugin `streaming`, qui ouvre la fiche d'une première destination s'il n'en existe aucune ([#372](https://github.com/dascritch/machincast/issues/372)).

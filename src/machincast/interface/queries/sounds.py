@@ -164,12 +164,9 @@ def bank_directories(connection: Connection, bank: int) -> list[TupleRow]:
 def plays(connection: Connection, sound: int, limit: int) -> list[TupleRow]:
 	"""Les derniers passages, avec les alertes et incidents du log pendant chacun."""
 	return connection.execute(
-		"SELECT d.started_at, d.ended_at, d.played_duration, e.internal_name, q.internal_name,"
-		" b.internal_name, i.horodatages, i.natures, i.messages"
-		" FROM airplay d"
-		" LEFT JOIN events e ON e.id = COALESCE(d.lender_event_id, d.event_id)"
-		" LEFT JOIN sequences q ON q.id = d.sequence_id"
-		" LEFT JOIN banks b ON b.id = d.bank_id"
+		"SELECT d.started_at, d.ended_at, d.played_duration, d.event, d.sequence, d.bank,"
+		" i.horodatages, i.natures, i.messages"
+		" FROM named_plays d"
 		" LEFT JOIN LATERAL ("
 		"  SELECT array_agg(l.logged_at ORDER BY l.logged_at, l.id) AS horodatages,"
 		"   array_agg(l.kind::text ORDER BY l.logged_at, l.id) AS natures,"
@@ -211,7 +208,7 @@ def banks_detect_silences(connection: Connection, sound: int) -> bool:
 		" WHERE bs.sound_id = %s AND b.silence_detection AND b.deleted_at IS NULL)",
 		(sound,),
 	).fetchone()
-	return bool(line and line[0])
+	return (line is not None) and (bool(line[0]))
 
 
 def preview_row(connection: Connection, sound: int) -> TupleRow | None:

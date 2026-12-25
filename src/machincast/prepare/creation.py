@@ -39,7 +39,7 @@ def _event(event: Event, addresses: dict[str, str], *, station_id: bool) -> Even
 		name=_(event.name),
 		created_for=event.name,
 		priority=event.priority,
-		station_id=station_id and event.station_id,
+		station_id=(station_id) and (event.station_id),
 		items=items,
 		fallback=event.fallback,
 	)

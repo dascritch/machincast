@@ -14,16 +14,17 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, QPointF, Qt
+from PySide6.QtGui import QDesktopServices, QPixmap, QWheelEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QAbstractItemView, QDialogButtonBox, QLabel, QMenu, QPushButton, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
-from machincast import plugins
+from machincast import i18n, plugins
 from machincast.configuration import Configuration, Crossfades, Plugins
 from machincast.database import url_yoyo
-from machincast.interface import preferences
+from machincast.interface import plugin_presentation, preferences, version
 from machincast.interface.plugins_page import (
 	Installer,
 	Offered,
@@ -218,6 +219,168 @@ def unfolded(opened: Opened, name: str, datatable: list[list[str]]) -> None:
 	# Une raison longue, comme l'erreur du JSON illisible, se reconnaît à son début.
 	for line, start in zip(lines, expected, strict=True):
 		assert line.startswith(start), lines
+
+
+SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><path d="M0 0H100V100H0Z"/></svg>'
+
+
+def _illustration(plugin_directory: Path, name: str, file: str) -> Path:
+	folder = plugin_directory / name / "illustrations"
+	folder.mkdir(exist_ok=True)
+	return folder / file
+
+
+@given(parsers.parse("le plugin « {name} » a l'illustration « {file} » de {width:d} × {height:d} pixels"))
+def has_capture(qtbot: QtBot, plugin_directory: Path, name: str, file: str, width: int, height: int) -> None:
+	capture = QPixmap(width, height)
+	capture.fill(Qt.GlobalColor.darkGreen)
+	assert capture.save(str(_illustration(plugin_directory, name, file)))
+
+
+@given(parsers.re(r"le plugin « (?P<name>\S+) » a l'illustration « (?P<file>\S+\.svg) »$"))
+def has_icon(plugin_directory: Path, name: str, file: str) -> None:
+	_illustration(plugin_directory, name, file).write_text(SVG)
+
+
+@given(parsers.parse("le plugin « {name} » a l'illustration « {file} », qui n'est pas une image"))
+def has_unreadable(plugin_directory: Path, name: str, file: str) -> None:
+	_illustration(plugin_directory, name, file).write_text("rien à voir")
+
+
+@given(parsers.parse("le plugin « {name} » a le guide « {guide} » et sa traduction « {translation} »"))
+def has_guide(plugin_directory: Path, name: str, guide: str, translation: str) -> None:
+	folder = plugin_directory / name / "doc"
+	folder.mkdir()
+	for file in (guide, translation):
+		(folder / file).write_text("# L'heure\n")
+
+
+def _shown_details(opened: Opened, name: str) -> plugin_presentation.PluginPresentation:
+	entry = _entry(opened, name)
+	entry.fold.click()
+	assert not entry.details.isHidden()
+	return entry.presentation
+
+
+def _show_plugins(opened: Opened) -> None:
+	assert opened.window is not None
+	assert opened.window.plugins_page is not None
+	opened.window.ui.pages.setCurrentWidget(opened.window.plugins_page)
+	opened.window.show()
+
+
+@then(parsers.parse("le plugin « {name} », déplié, montre des illustrations de :"))
+def shows_illustrations(opened: Opened, name: str, datatable: list[list[str]]) -> None:
+	sizes = []
+	for label in _shown_details(opened, name).illustrations:
+		size = label.pixmap().deviceIndependentSize()
+		sizes.append(f"{size.width():.0f} × {size.height():.0f}")
+	assert sizes == [line[0].strip() for line in datatable]
+
+
+@then(
+	parsers.parse("ces illustrations sont sur une ligne, sous le texte et le lien vers le guide du plugin « {name} »")
+)
+def under_the_text(opened: Opened, name: str) -> None:
+	entry = _entry(opened, name)
+	_show_plugins(opened)
+	presentation = entry.presentation
+	tops = set()
+	for image in presentation.illustrations:
+		tops.add(image.mapTo(entry, QPoint(0, 0)).y())
+	assert len(tops) == 1
+	for text in (*entry.lines, presentation.link):
+		assert text.mapTo(entry, text.rect().bottomLeft()).y() < min(tops)
+
+
+@then(parsers.parse("la galerie du plugin « {name} » défile, et montre ses illustrations sur toute leur hauteur"))
+def gallery_scrolls(qtbot: QtBot, opened: Opened, name: str) -> None:
+	_show_plugins(opened)
+	gallery = _entry(opened, name).presentation.gallery
+	qtbot.waitUntil(lambda: gallery.horizontalScrollBar().maximum() > 0)
+	assert gallery.width() < plugin_presentation.HEIGHT * 15
+	assert gallery.viewport().height() == plugin_presentation.HEIGHT
+	assert gallery.verticalScrollBar().maximum() == 0
+
+
+@then(parsers.parse("la molette, sur la galerie du plugin « {name} », fait défiler l'onglet"))
+def wheel_passes(opened: Opened, name: str) -> None:
+	gallery = _entry(opened, name).presentation.gallery
+	place = QPointF(10, 10)
+	for turn, passed in ((QPoint(0, -120), True), (QPoint(-120, 0), False)):
+		event = QWheelEvent(
+			place,
+			gallery.viewport().mapToGlobal(place),
+			QPoint(),
+			turn,
+			Qt.MouseButton.NoButton,
+			Qt.KeyboardModifier.NoModifier,
+			Qt.ScrollPhase.NoScrollPhase,
+			False,
+		)
+		gallery.wheelEvent(event)
+		assert event.isAccepted() is not passed
+	assert gallery.horizontalScrollBar().value() > 0
+
+
+@then(parsers.re(r"le plugin « (?P<name>\S+) » a, en (?P<language>\S+), les illustrations (?P<files>.+)"))
+def translated_captures(
+	monkeypatch: pytest.MonkeyPatch, plugin_directory: Path, name: str, language: str, files: str
+) -> None:
+	monkeypatch.setattr(i18n, "_language", {"français": "fr", "anglais": "en"}[language])
+	found = [path.name for path in plugin_presentation.in_language(plugin_directory / name / "illustrations", "*")]
+	assert found == re.findall(r"« (\S+) »", files)
+
+
+@then(parsers.parse("le plugin « {name} », déplié, ne montre ni illustration, ni lien"))
+def shows_nothing(opened: Opened, name: str) -> None:
+	presentation = _shown_details(opened, name)
+	assert presentation.illustrations == []
+	assert (presentation.gallery.isHidden(), presentation.link.isHidden()) == (True, True)
+
+
+@when(
+	parsers.parse("je suis le lien « {text} » du plugin « {name} »"),
+	target_fixture="addresses",
+)
+def follows_link(opened: Opened, monkeypatch: pytest.MonkeyPatch, text: str, name: str) -> list[str]:
+	addresses: list[str] = []
+	monkeypatch.setattr(QDesktopServices, "openUrl", lambda url: addresses.append(url.toEncoded().toStdString()))
+	link = _entry(opened, name).presentation.link
+	assert not link.isHidden()
+	assert f">{text}</a>" in link.text()
+	link.linkActivated.emit("")
+	return addresses
+
+
+@then(parsers.parse("le navigateur ouvre le guide « {file} » du plugin « {name} »"))
+def opens_guide(addresses: list[str], plugin_directory: Path, file: str, name: str) -> None:
+	assert addresses == [(plugin_directory / name / "doc" / file).as_uri()]
+
+
+@then("chaque plugin livré a une icône, la première de ses illustrations, toutes lisibles")
+def bundled_illustrations(qtbot: QtBot) -> None:
+	missing = []
+	for found in plugins.discover(version.DROP / "plugins"):
+		files = plugin_presentation.in_language(found.directory / "illustrations", "*")
+		presentation = plugin_presentation.PluginPresentation(found.directory, found.name)
+		qtbot.addWidget(presentation)
+		if (files == []) or (files[0].name != "icon.svg") or (len(presentation.illustrations) != len(files)):
+			missing.append(found.name)
+	assert missing == []
+
+
+@then("le guide de chaque plugin livré s'ouvre sur GitHub, en français et en anglais")
+def bundled_guides(monkeypatch: pytest.MonkeyPatch) -> None:
+	for language, english in (("fr", False), ("en", True)):
+		monkeypatch.setattr(i18n, "_language", language)
+		for found in plugins.discover(version.DROP / "plugins"):
+			(guide,) = plugin_presentation.in_language(found.directory / "doc", "*.md")
+			assert guide.name.endswith(".en.md") == english, guide
+			address = plugin_presentation.address(guide)
+			assert re.fullmatch(
+				rf"{version.DROP_IN_LINE}/blob/[^/]+/plugins/{found.name}/doc/{re.escape(guide.name)}", address
+			), address
 
 
 @then(parsers.parse("le plugin « {name} » se replie et se déplie"))

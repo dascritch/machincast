@@ -143,3 +143,11 @@ Fonctionnalité: Textes et contrôles lisibles (https://github.com/dascritch/mac
 			| voyant     | teinte  |
 			| Blanc      | #e0a020 |
 			| Saturation | #d03030 |
+
+	# ─── Fenêtres refermées (https://github.com/dascritch/machincast/issues/1029) ───
+
+	Scénario: Des fenêtres ouvertes puis refermées laissent l'écran du poste à Qt
+		PySide détruisait l'écran avec les fenêtres qui le lui avaient demandé, quand le ramasse-miettes de Python les
+		effaçait ensemble ; la fenêtre suivante plantait l'interface.
+		Quand des fenêtres s'ouvrent à la taille de leur contenu, puis se referment, dans une application à part
+		Alors l'écran du poste existe toujours, et une autre fenêtre s'ouvre

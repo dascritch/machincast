@@ -39,7 +39,7 @@ from psycopg.rows import TupleRow
 
 from machincast import plugins
 from machincast.conversion import integer_or_none
-from machincast.i18n import _
+from machincast.i18n import _, current
 from machincast.shared import queries
 
 log = logging.getLogger(__name__)
@@ -74,6 +74,14 @@ DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sun
 """Valeurs du type weekday, dans l'ordre de datetime.weekday()."""
 DAY_NAMES = (_("Monday"), _("Tuesday"), _("Wednesday"), _("Thursday"), _("Friday"), _("Saturday"), _("Sunday"))
 """Leurs noms à l'écran, dans le même ordre : ceux aussi des cases de la fiche d'un événement."""
+
+
+def day_in_text(day: int) -> str:
+	"""Le nom d'un jour dans une phrase : « mercredi » en français, « Wednesday » en anglais, qui garde sa majuscule
+	(https://github.com/dascritch/machincast/issues/1022)."""
+	if current() == "fr":
+		return DAY_NAMES[day].lower()
+	return DAY_NAMES[day]
 
 
 @dataclass(frozen=True)
@@ -795,12 +803,16 @@ def _winning(covering: list[Occurrence]) -> Occurrence | None:
 	return max(kept_list, key=lambda o: (o.event.modified_at, o.event.id))
 
 
-def read_grid(connection: psycopg.Connection[TupleRow], *, deleted_list: bool = False) -> list[Event]:
+def read_grid(
+	connection: psycopg.Connection[TupleRow], *, deleted_list: bool = False, since: datetime | None = None
+) -> list[Event]:
 	"""Événements de la grille, sans les événements de secours ; la connexion a endossé le rôle de la lecture
 	(machincast.database.open_connection). Un événement supprimé ne joue plus
 	(https://github.com/dascritch/machincast/issues/267) : seul le calendrier les demande (deleted_list), pour leurs
-	occurrences d'avant leur suppression."""
-	return substitute(_events(queries.grid_events(connection, deleted_list=deleted_list)), _substitutions())
+	occurrences d'avant leur suppression. since laisse ceux qui ne comptent plus dans le planning (plan) après cet instant :
+	une grille garde des années d'événements passés (https://github.com/dascritch/machincast/issues/1009)."""
+	lines = queries.grid_events(connection, deleted_list=deleted_list, since=since)
+	return substitute(_events(lines), _substitutions())
 
 
 def own_events(connection: psycopg.Connection[TupleRow]) -> list[Event]:

@@ -50,7 +50,7 @@ from machincast.clock import FixedClock
 from machincast.configuration import Crossfades
 from machincast.configuration import load as load_configuration
 from machincast.database import url_yoyo
-from machincast.interface import choice, expandable, sections
+from machincast.interface import choice, expandable, scrolling, sections
 from machincast.interface.api_tab import ApiUserDialog
 from machincast.interface.calendar import Title
 from machincast.interface.deleted_elements import DeletedElementsWindow
@@ -302,6 +302,7 @@ class Tour:
 			self.found.append(f"{screen}, police × {self.scale:.2f} : {line}")
 
 	def look_in_each_size(self, screen: str) -> None:
+		screenshots.searched()
 		for width, height in SIZES:
 			self.window.resize(width, height)
 			screenshots.pause(0.1)
@@ -313,8 +314,9 @@ class Tour:
 	def look_at_window(self, screen: str, window: QWidget) -> None:
 		"""La fenêtre à son ouverture, chacun de ses onglets."""
 		window.show()
+		screenshots.searched()
 		screenshots.pause(0.1)
-		if not window.screen().availableGeometry().contains(window.rect()):
+		if not scrolling.screen_of(window).availableGeometry().contains(window.rect()):
 			self.found.append(f"{screen}, police × {self.scale:.2f} : sort de l'écran, {window.size().toTuple()}")
 		pages = window.findChild(QTabWidget)
 		if pages is None:

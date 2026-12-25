@@ -9,7 +9,7 @@ from collections.abc import Iterator
 from datetime import timedelta
 
 import pytest
-from PySide6.QtCore import QItemSelectionModel, QPoint, QSize, Qt, QTime
+from PySide6.QtCore import QItemSelection, QItemSelectionModel, QPoint, QSize, Qt, QTime
 from PySide6.QtWidgets import (
 	QAbstractItemView,
 	QCheckBox,
@@ -39,7 +39,7 @@ from tests.interface_steps import (
 	type_,
 	window,
 )
-from tests.waiting import settle
+from tests.waiting import searched, settle
 
 scenarios("bank_card.feature")
 
@@ -54,12 +54,16 @@ MODES = {
 
 
 @pytest.fixture
-def choice() -> Iterator[list[Choice]]:
+def choice() -> list[Choice]:
 	"""Le choix des sonores ouvert par le scénario, hors de la fenêtre."""
-	opened_list: list[Choice] = []
-	yield opened_list
-	for opened in opened_list:
-		opened.list_.connection.close()
+	return []
+
+
+@pytest.fixture
+def as_interface(empty_database: Connection) -> Iterator[Connection]:
+	"""La connexion de la fenêtre, d'où s'ouvrirait le choix des sonores."""
+	with open_connection(*sample_database_parameters(), Role.INTERFACE) as connection:
+		yield connection
 
 
 def card(interface: Context) -> BankCard:
@@ -223,9 +227,20 @@ def index_file(interface: Context, empty_database: Connection, path: str) -> Non
 	)
 
 
+@when("j'abandonne le choix des sonores")
+def leave_choice(choice: list[Choice]) -> None:
+	choice[0].reject()
+
+
 @when("j'ouvre le choix des sonores")
-def open_choice(choice: list[Choice], empty_database: Connection, qtbot: QtBot) -> None:
-	opened = Choice(SOUNDS, open_connection(*sample_database_parameters(), Role.INTERFACE))
+def open_choice(choice: list[Choice], as_interface: Connection, qtbot: QtBot) -> None:
+	start_choice(choice, as_interface, qtbot)
+	searched(choice[0])
+
+
+@when("j'ouvre le choix des sonores, sans attendre sa liste")
+def start_choice(choice: list[Choice], as_interface: Connection, qtbot: QtBot) -> None:
+	opened = Choice(SOUNDS, as_interface)
 	choice.append(opened)
 	qtbot.addWidget(opened)
 	opened.show()
@@ -235,6 +250,7 @@ def open_choice(choice: list[Choice], empty_database: Connection, qtbot: QtBot) 
 @when(parsers.parse("je tape « {text} » dans le filtre du choix des sonores"))
 def apply_filter_choice(choice: list[Choice], qtbot: QtBot, text: str) -> None:
 	type_(qtbot, choice[0].list_.filter_, text)
+	searched(choice[0])
 
 
 @when("je sélectionne toutes les lignes du choix des sonores")
@@ -703,7 +719,7 @@ def large_bank(empty_database: Connection, count: int, name: str) -> None:
 		" SELECT 'file', '/srv/grande/' || n || '.flac', 'active', '3 min' FROM generate_series(1, %s) n"
 		" RETURNING id)"
 		" INSERT INTO bank_sounds (bank_id, sound_id, position)"
-		" SELECT b.id, nouveaux.id, 1000 + nouveaux.id FROM nouveaux, banks b WHERE b.internal_name = %s",
+		" SELECT b.id, nouveaux.id, 1000 + nouveaux.id FROM nouveaux CROSS JOIN banks b WHERE b.internal_name = %s",
 		(count, name),
 	)
 
@@ -736,6 +752,36 @@ def choose_last(interface: Context, count: int) -> None:
 	total = lines.topLevelItemCount()
 	for row in range(total - count, total):
 		lines.topLevelItem(row).setSelected(True)
+
+
+@when(parsers.parse("je choisis d'un coup les {count:d} derniers sonores de la fiche"))
+def choose_last_at_once(interface: Context, count: int) -> None:
+	"""Comme Maj + clic : la sélection change une seule fois (https://github.com/dascritch/machincast/issues/780)."""
+	lines = card(interface).ui.sounds
+	total = lines.topLevelItemCount()
+	first, last = lines.topLevelItem(total - count), lines.topLevelItem(total - 1)
+	lines.selectionModel().select(
+		QItemSelection(lines.indexFromItem(first), lines.indexFromItem(last)),
+		QItemSelectionModel.SelectionFlag.ClearAndSelect | QItemSelectionModel.SelectionFlag.Rows,
+	)
+
+
+@when("je compte les mises à jour des boutons de la fiche")
+def count_refreshes(interface: Context, monkeypatch: pytest.MonkeyPatch) -> None:
+	"""Chaque mise à jour des boutons suit une fois le mode de la banque (BankCard._follow_mode)."""
+	interface.readings = 0
+	original = BankCard._follow_mode
+
+	def counted(self: BankCard, *, sequential: bool) -> None:
+		interface.readings += 1
+		original(self, sequential=sequential)
+
+	monkeypatch.setattr(BankCard, "_follow_mode", counted)
+
+
+@then(parsers.parse("la fiche a mis à jour ses boutons au plus {count:d} fois"))
+def refreshes_at_most(interface: Context, count: int) -> None:
+	assert interface.readings <= count, interface.readings
 
 
 @when("je retire les sonores choisis")

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+	<title>Neuf boutons, dont un allumé</title>
+	<rect width="100" height="100" rx="18" fill="#1565c0"/>
+	<rect x="18" y="18" width="18" height="18" rx="4" fill="#ffffff"/>
+	<rect x="18" y="41" width="18" height="18" rx="4" fill="#ffffff"/>
+	<rect x="18" y="64" width="18" height="18" rx="4" fill="#ffffff"/>
+	<rect x="41" y="18" width="18" height="18" rx="4" fill="#ffffff"/>
+	<rect x="41" y="41" width="18" height="18" rx="4" fill="#ffd166"/>
+	<rect x="41" y="64" width="18" height="18" rx="4" fill="#ffffff"/>
+	<rect x="64" y="18" width="18" height="18" rx="4" fill="#ffffff"/>
+	<rect x="64" y="41" width="18" height="18" rx="4" fill="#ffffff"/>
+	<rect x="64" y="64" width="18" height="18" rx="4" fill="#ffffff"/>
+</svg>

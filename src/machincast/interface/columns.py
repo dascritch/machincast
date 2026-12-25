@@ -5,10 +5,11 @@ Chaque tableau, QTableView ou QTreeView, est une vue, nommée par sa clé : « l
 
 - ajuste les colonnes à leur contenu (resizeColumnToContents) à chaque lecture du tableau : modèle remis à zéro,
   lignes ajoutées ou réordonnées. C'est un ajustement ponctuel, et non le mode ResizeToContents de Qt, qui ignore le
-  contenu quand l'en-tête vertical est masqué, et interdit d'élargir une colonne à la main. Qt ne mesure que les
-  lignes visibles du tableau : un tableau caché, dans un onglet pas encore ouvert, est ajusté quand il se montre ou
-  change de taille. Une fois une colonne
-  élargie à la main, l'ajustement s'arrête pour la vue, jusqu'à « Rétablir les colonnes » ;
+  contenu quand l'en-tête vertical est masqué, et interdit d'élargir une colonne à la main. Qt mesure les lignes
+  visibles du tableau, puis leurs voisines, jusqu'à FITTED_ROWS : un tableau caché, dans un onglet pas encore ouvert, est
+  ajusté quand il se montre ou change de taille. Une recherche et une liste, longues, ne mesurent que le plus large de
+  leurs plus longs textes (longest). Une fois une colonne élargie à la main, l'ajustement s'arrête pour la vue, jusqu'à
+  « Rétablir les colonnes » ;
 - laisse déplacer une colonne en glissant son titre (setSectionsMovable) ;
 - propose au clic droit sur les titres le menu des colonnes (menu) : une entrée à cocher par colonne, dans l'ordre
   affiché, la dernière colonne montrée restant inactive, puis « Rétablir les colonnes », qui remet l'ordre et les
@@ -33,7 +34,7 @@ import logging
 import os
 import tempfile
 import weakref
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
 from PySide6.QtCore import QByteArray, QEvent, QModelIndex, QObject, QPoint, QSettings, Qt, QTimer
@@ -69,6 +70,11 @@ SEPARATOR = ";"
 _REGISTERED: "weakref.WeakSet[Columns]" = weakref.WeakSet()
 _FOCUSED: "dict[str, weakref.ref[Columns]]" = {}
 """Le dernier tableau qui a eu le focus, sous la clé « last »."""
+FITTED_ROWS = 1000
+"""Les lignes que mesure un ajustement des colonnes, celles de Qt : mille lignes prennent plus d'un dixième de seconde."""
+MARGIN = 4
+"""Les pixels ajoutés au plus large des longs textes : le trait qui sépare deux cellules, et de quoi ne pas couper un texte
+de même longueur, mais aux lettres un peu plus larges."""
 ANNOUNCEMENT_DURATION = 10000
 """Millisecondes pendant lesquelles la barre d'état dit ce que l'export a donné."""
 
@@ -135,6 +141,8 @@ class Columns(QObject):
 		self.header = header(view)
 		self.adjusted_list = False
 		"""Une colonne a été élargie à la main : l'ajustement au contenu s'arrête."""
+		self.longest: Callable[[int], Iterable[int]] | None = None
+		"""Les lignes où cette colonne a ses plus longs textes, dont le plus large l'ajuste ; None, Qt mesure les lignes."""
 		self._adjustment = False
 		self._absent: dict[int, bool] = {}
 		"""Les colonnes sans objet, cachées (https://github.com/dascritch/machincast/issues/898), et si le compte les
@@ -213,15 +221,27 @@ class Columns(QObject):
 		"""Les colonnes à la largeur de leur contenu, tant qu'aucune n'a été élargie à la main."""
 		if self.adjusted_list:
 			return
-		view = self.view
-		assert isinstance(view, (QTableView, QTreeView))
+		# Une disposition gardée ou rétablie rend à l'en-tête le nombre qu'il avait : il se règle à chaque ajustement.
+		self.header.setResizeContentsPrecision(FITTED_ROWS)
 		# Colonne par colonne : resizeColumnsToContents rétrécirait aussi la dernière, quand elle s'étire jusqu'au bord.
 		self._adjustment = True
 		try:
 			for column in range(self.header.count()):
-				view.resizeColumnToContents(column)
+				self._fit(column)
 		finally:
 			self._adjustment = False
+
+	def _fit(self, column: int) -> None:
+		view = self.view
+		assert isinstance(view, (QTableView, QTreeView))
+		if self.longest is None:
+			view.resizeColumnToContents(column)
+			return
+		cells = [view.model().index(row, column) for row in self.longest(column)]
+		advance = view.fontMetrics().horizontalAdvance
+		widest = max(cells, key=lambda cell: advance(str(cell.data())), default=QModelIndex())
+		width = view.sizeHintForIndex(widest).width() + MARGIN
+		self.header.resizeSection(column, max(width, self.header.sectionSizeHint(column)))
 
 	def absent(self, columns: set[int]) -> None:
 		"""Ces colonnes n'ont pas d'objet : elles se cachent, et reviennent comme le compte les voulait."""
@@ -236,10 +256,16 @@ class Columns(QObject):
 		self.save()
 
 	def reinstate(self) -> None:
-		"""L'ordre et les colonnes d'origine, les largeurs ajustées au contenu ; la disposition gardée est oubliée."""
+		"""L'ordre et les colonnes d'origine, les largeurs ajustées au contenu ; la disposition gardée est oubliée. Le tri du
+		tableau et sa flèche restent, que l'en-tête d'origine n'avait pas encore."""
+		header = self.header
+		sort = (header.sortIndicatorSection(), header.sortIndicatorOrder())
+		shown = header.isSortIndicatorShown()
 		self._loading = True
 		try:
-			self.header.restoreState(self._origin)
+			header.restoreState(self._origin)
+			header.setSortIndicatorShown(shown)
+			header.setSortIndicator(*sort)
 		finally:
 			self._loading = False
 		self.adjusted_list = False

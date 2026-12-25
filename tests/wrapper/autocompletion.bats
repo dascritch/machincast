@@ -35,9 +35,9 @@ completer() {
 	[ "${output}" = "$(printf '%s\n' backup-db banner dev dev-screenshots dev-test grant-read indexer interface logs maintenance-db player prepare purge restore-db status tasks webserver)" ]
 }
 
-@test "Machin dev-test <TAB> propose --coverage et --scenarios, puis --scenarios après --coverage" {
+@test "Machin dev-test <TAB> propose --coverage, --failed et --scenarios, puis --scenarios après --coverage" {
 	run completer Machin dev-test ""
-	[ "${output}" = "$(printf '%s\n' --coverage --scenarios)" ]
+	[ "${output}" = "$(printf '%s\n' --coverage --failed --scenarios)" ]
 	run completer Machin dev-test --coverage ""
 	[ "${output}" = "--scenarios" ]
 }
@@ -105,7 +105,7 @@ completer() {
 
 @test "après --config FICHIER, Machin p<TAB> propose encore les binaires" {
 	run completer Machin --config essai.toml p
-	[ "${output}" = "$(printf '%s\n' player purge)" ]
+	[ "${output}" = "$(printf '%s\n' player prepare purge)" ]
 }
 
 @test "Machin player -<TAB> propose les options lues dans l'aide du binaire" {

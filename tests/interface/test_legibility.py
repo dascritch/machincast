@@ -476,3 +476,53 @@ def light_size() -> None:
 def fusion(qapp: QApplication) -> None:
 	"""Les mesures du tour des écrans valent pour le style des captures."""
 	qapp.setStyle("Fusion")
+
+
+# ─── Fenêtres refermées ────────────────────────────────────
+
+CLOSED_WINDOWS = """
+import gc
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication, QDialog
+from machincast.interface import scrolling
+
+application = QApplication([])
+lost = []
+application.primaryScreen().destroyed.connect(lambda: lost.append(1), Qt.ConnectionType.DirectConnection)
+
+def open_and_close():
+	window = QDialog()
+	window.itself = window
+	window.resize(scrolling.wanted_size(window))
+	window.show()
+	window.close()
+
+for _round in range(5):
+	open_and_close()
+	open_and_close()
+	gc.collect()
+assert not lost, "écran détruit"
+QDialog().show()
+"""
+"""Dans son propre processus : un écran détruit ferait planter toute la suite. Comme les fenêtres de l'interface, que
+gardent leurs propres fonctions, celles-ci se citent elles-mêmes : seul le ramasse-miettes les efface."""
+
+
+@when(
+	"des fenêtres s'ouvrent à la taille de leur contenu, puis se referment, dans une application à part",
+	target_fixture="closed_windows",
+)
+def closed_windows() -> subprocess.CompletedProcess[str]:
+	return subprocess.run(
+		[sys.executable, "-c", CLOSED_WINDOWS],
+		cwd=screenshots.ROOT,
+		capture_output=True,
+		text=True,
+		timeout=60,
+		check=False,
+	)
+
+
+@then("l'écran du poste existe toujours, et une autre fenêtre s'ouvre")
+def screen_kept(closed_windows: subprocess.CompletedProcess[str]) -> None:
+	assert closed_windows.returncode == 0, closed_windows.stderr[-1500:]

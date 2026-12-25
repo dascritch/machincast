@@ -70,6 +70,10 @@ Le binaire tourne comme service systemd.
 	Une grille inchangée ne retire pas les sonores déjà tirés, mais la demande de relecture leur fait relire ce qu'il faut pour les jouer : artiste, titre, durée jouée, points de lecture, crossfades, texte public ([#858](https://github.com/dascritch/machincast/issues/858), `Broadcast._refresh_announced`) ; la demande de régénération les retire, et refait leur tirage.
 	`GRID_FINGERPRINT` ne prend que ce qui règle l'antenne ([#266](https://github.com/dascritch/machincast/issues/266)) : une colonne qui ne change ni les occurrences, ni les listes, n'y entre pas, sinon chaque enregistrement d'une fiche retirerait les sonores déjà tirés ; `Broadcast.reread_grid` ne recalcule que si elle a changé.
 
+- Requêtes de la diffusion ([#780](https://github.com/dascritch/machincast/issues/780)) : un pas revient vingt fois par seconde, et ne lit en base que la grille, une fois, pour sa décision.
+	Une décision prise à blanc pour plus tard lit toute une banque : son résultat se garde jusqu'à ce qu'il ait pu changer, comme l'événement suivant et ceux qui prêteront leur nom aux sonores annoncés (`Interruptions.the_following_event`, `Broadcast._lenders`).
+	Le choix d'un sonore ne compte les passages que des sonores qui ont un maximum de lectures.
+
 ## Moteur audio
 
 - `machincast.player.engine.AudioEngine` ([#15](https://github.com/dascritch/machincast/issues/15)) : une voie (pipeline `playbin3`, `machincast.audio.PLAYER`, [#284](https://github.com/dascritch/machincast/issues/284)) par sonore, sur l'élément de la sortie configurée (`machincast.audio.create_output`).

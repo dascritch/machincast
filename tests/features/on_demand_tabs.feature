@@ -74,6 +74,18 @@ Fonctionnalité: Onglets ouverts à la demande
 		Quand j'efface le filtre de la liste
 		Alors la liste montre les titres « Matin clair », « Café à minuit », « Nuit claire »
 
+	Scénario: Fermer un onglet ramène au précédent, sans lire la liste de l'onglet voisin
+		https://github.com/dascritch/machincast/issues/1009 : cet onglet passait au premier plan, et se lisait pour rien.
+
+		Étant donné la séquence « Habillage », sans nom public, avec rien
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Événements »
+		Et je choisis « Ouvrir l'onglet Sonores » dans le menu « Affichage »
+		Alors la fenêtre a les onglets « Antenne », « Calendrier », « Événements », « Sonores », « Séquences », « Banques », « Incidents »
+		Quand je ferme l'onglet « Sonores »
+		Alors l'onglet ouvert est « Événements »
+		Et la liste de l'onglet « Séquences » n'a pas été lue
+
 	Scénario: Les raccourcis suivent les onglets ouverts
 		https://github.com/dascritch/machincast/issues/192
 

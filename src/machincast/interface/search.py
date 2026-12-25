@@ -3,34 +3,28 @@ https://github.com/dascritch/machincast/issues/105, spec § 8.2).
 
 L'onglet « Recherche » (SearchScreen), qui se ferme, s'ouvre par « Affichage → Rechercher… » ou Ctrl+F
 (machincast.interface.window). Plusieurs recherches s'ouvrent à la fois, chacune titrée de son texte ; fermée, une
-recherche se rouvre avec son texte, comme au lancement suivant (https://github.com/dascritch/machincast/issues/502). Dès MINIMUM caractères, le texte tapé est cherché, sans tenir compte des majuscules ni
-des accents, dans le nom interne et le nom public des événements, des séquences et des banques, et dans l'artiste et
-le titre des sonores (chercher). Les résultats vont dans l'ordre : événements, séquences, banques, sonores, chacun par
-nom. La table les donne au fil de la frappe, PAGE à la fois, la suite en descendant, avec le compte ; le champ ne propose pas de suggestions.
+recherche se rouvre avec son texte, comme au lancement suivant (https://github.com/dascritch/machincast/issues/502). Dès
+MINIMUM caractères, le texte tapé est cherché, sans tenir compte des majuscules ni des accents, dans le nom interne et le
+nom public des événements, des séquences et des banques, et dans l'artiste et le titre des sonores. Les résultats vont dans
+l'ordre : événements, séquences, banques, sonores, chacun par nom, jusqu'à un clic sur un titre de colonne, qui les trie.
+La table les donne au fil de la frappe, par pages, avec le compte ; le champ ne propose pas de suggestions. Elle est celle
+de la liste des sonores (machincast.interface.found_table) : la base cherche hors du fil de l'interface, une recherche à la
+fois par onglet, et une frappe arrête celle en cours (https://github.com/dascritch/machincast/issues/1005).
 Ouvrir une ligne de la table (double-clic, Entrée) demande la fiche de l'élément (signal ouverte), sans toucher au texte
 cherché. Plusieurs lignes se choisissent à la fois (Ctrl, Maj) ; Ctrl+C, ou « Copier » au clic droit, les copie dans
 le presse-papiers des listes d'éléments (machincast.interface.clipboard,
 https://github.com/dascritch/machincast/issues/129) : une banque, un événement ou une séquence y colle ce qu'elle peut
-contenir. La recherche se relance à l'ouverture de l'onglet et au
-rafraîchissement des onglets : jamais en boucle.
+contenir. La recherche se relance à l'ouverture de l'onglet et au rafraîchissement des onglets : jamais en boucle.
 
 Le clic droit sur une séquence, une banque ou un sonore propose aussi « Insérer après le sonore en cours »
 (https://github.com/dascritch/machincast/issues/675) : comme le sous-menu « Insérer après ce sonore » du menu
 « Diffusion », la demande part à Machin player (signal insertion), et la barre d'état l'annonce ; l'entrée est inactive
 sans sonore à l'antenne (on_air), son infobulle le dit.
-
-Les accents sont retirés des deux côtés : en base par translate(), pour les lettres de ACCENTUEES ; dans le texte tapé
-par lists.without_accents. Les caractères % et _ de LIKE sont cherchés tels quels.
 """
 
-import logging
 from collections.abc import Callable
-from dataclasses import dataclass
 
-import psycopg
-from psycopg.rows import TupleRow
-from PySide6.QtCore import QModelIndex, QPoint, Signal
-from PySide6.QtGui import QStandardItem, QStandardItemModel
+from PySide6.QtCore import QModelIndex, QPoint, Qt, Signal
 from PySide6.QtWidgets import (
 	QAbstractItemView,
 	QLabel,
@@ -44,19 +38,13 @@ from PySide6.QtWidgets import (
 from machincast.i18n import _, counted
 from machincast.interface import clipboard, icons
 from machincast.interface.columns import Columns
+from machincast.interface.found_table import FoundTable, Layout, Row, show_in
 from machincast.interface.interruption import ON_AIR_NOTHING
-from machincast.interface.lists import SEARCH_ROWS, STATES, without_accents
-from machincast.interface.queries import search as queries
+from machincast.interface.lists import STATES
+from machincast.interface.search_repository import Column, Found, SearchRepository
 
-log = logging.getLogger(__name__)
-
-Connection = psycopg.Connection[TupleRow]
 MINIMUM = 2
 """Caractères à taper avant de chercher."""
-PAGE = SEARCH_ROWS
-"""Lignes que la table des résultats lit d'un coup : les suivantes se lisent en descendant
-(https://github.com/dascritch/machincast/issues/857)."""
-COLUMNS = (_("Type"), _("Internal name"), _("Public name"), _("Status"))
 TYPES = {"event": _("Event"), "sequence": _("Sequence"), "bank": _("Bank"), "sound": _("Sound")}
 TOO_SHORT = _("Type at least {minimum} characters.").format(minimum=MINIMUM)
 TITLE = _("Search")
@@ -68,52 +56,17 @@ TITLED = _("Search: {text}")
 (https://github.com/dascritch/machincast/issues/502)."""
 
 
-@dataclass(frozen=True)
-class Result:
-	category: str
-	"""« événement », « séquence », « banque » ou « sonore », comme les fiches."""
-	identifier: int
-	name: str
-	"""Le nom interne ; pour un sonore, son artiste et son titre."""
-	public_name: str
-	status: str
-	"""L'état d'un sonore ; rien pour les autres."""
+def _row(found: Found) -> Row:
+	"""L'élément trouvé, avec l'icône de son genre (https://github.com/dascritch/machincast/issues/215)."""
+	cells = [TYPES[found.category], found.name, found.public_name, STATES.get(found.state, found.state)]
+	return Row(found, cells, {Qt.ItemDataRole.DecorationRole: icons.icon_of(found.category)})
 
 
-def _pattern(text: str) -> str:
-	"""Le texte, sans accents ni majuscules, entre deux % de LIKE ; ses \\, % et _ sont cherchés tels quels."""
-	escapes = without_accents(text).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-	return f"%{escapes}%"
-
-
-def _status(state: object) -> str:
-	"""L'état d'un sonore, en clair ; rien pour un autre élément."""
-	if state is None:
-		return ""
-	return STATES.get(str(state), str(state))
-
-
-def find(connection: Connection, text: str, limit: int, offset: int = 0) -> tuple[list[Result], int]:
-	"""Les résultats après les offset premiers, jusqu'à la limite, et leur nombre total ; rien en dessous de MINIMUM
-	caractères."""
-	if len(text.strip()) < MINIMUM:
-		return [], 0
-	pattern = _pattern(text.strip())
-	with connection.transaction():
-		lines = queries.found(connection, pattern, limit, offset)
-		total = queries.count(connection, pattern)
-	results = []
-	for category, identifier, name, public_name, state in lines:
-		results.append(
-			Result(
-				str(category),
-				int(str(identifier)),
-				str(name),
-				str((public_name) or ("")),
-				_status(state),
-			)
-		)
-	return results, total
+LAYOUT = Layout(
+	titles=(_("Type"), _("Internal name"), _("Public name"), _("Status")),
+	sorts=(Column.CATEGORY, Column.NAME, Column.PUBLIC_NAME, Column.STATE),
+	row=_row,
+)
 
 
 class SearchScreen(QWidget):
@@ -122,12 +75,8 @@ class SearchScreen(QWidget):
 	insertion = Signal(str, int, str)
 	"""« Insérer après le sonore en cours » : genre, identifiant et nom de l'élément."""
 
-	def __init__(self, connection: Connection, parent: QWidget | None = None) -> None:
+	def __init__(self, repository: SearchRepository, parent: QWidget | None = None) -> None:
 		super().__init__(parent)
-		self.connection = connection
-		self.results: list[Result] = []
-		self.total = 0
-		"""Tous les résultats de la recherche, lus ou non."""
 		self.on_air: Callable[[], bool] = _nothing_on_air
 		"""Un sonore est-il à l'antenne ? La fenêtre le tient de l'état de Machin player."""
 		arrangement = QVBoxLayout(self)
@@ -140,8 +89,7 @@ class SearchScreen(QWidget):
 		arrangement.addWidget(self.field)
 		self.count = QLabel(TOO_SHORT, self)
 		arrangement.addWidget(self.count)
-		self.model = QStandardItemModel(0, len(COLUMNS), self)
-		self.model.setHorizontalHeaderLabels(list(COLUMNS))
+		self.model = FoundTable(repository, LAYOUT, self)
 		self.table = QTableView(self)
 		self.table.setModel(self.model)
 		self.table.setAlternatingRowColors(True)
@@ -152,11 +100,16 @@ class SearchScreen(QWidget):
 		self.table.horizontalHeader().setStretchLastSection(True)
 		self.columns = Columns(self.table, "recherche")
 		self.columns.line_menu = self.line_menu
+		show_in(self.columns, self.model)
 		clipboard.shortcuts(self.table, self.copy)
 		arrangement.addWidget(self.table)
+		# Un clic sur un titre de colonne trie les résultats ; avant, ils gardent leur ordre.
+		self.table.setSortingEnabled(True)
+		self.table.horizontalHeader().setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
+		self.field.textChanged.connect(self.table.scrollToTop)
 		self.field.textChanged.connect(self._find)
+		self.model.changed.connect(self._say)
 		self.table.activated.connect(self._opened_line)
-		self.table.verticalScrollBar().valueChanged.connect(self._scrolled)
 
 	def title(self) -> str:
 		"""« Recherche » sans texte, « Recherche : jingle » avec."""
@@ -179,62 +132,35 @@ class SearchScreen(QWidget):
 		"""Relance la recherche du texte tapé."""
 		self._find(self.field.text())
 
+	def shut_down(self) -> None:
+		"""L'onglet se ferme : la base n'a plus à chercher pour lui."""
+		self.model.halt()
+
 	def _find(self, text: str) -> None:
-		try:
-			self.results, self.total = find(self.connection, text, PAGE)
-		except psycopg.Error as error:
-			self._failed(error)
+		sought = text.strip()
+		if len(sought) < MINIMUM:
+			self.model.clear()
 			return
-		self.model.setRowCount(0)
-		self._add(self.results)
-		self._say(looks_for=len(text.strip()) >= MINIMUM)
+		self.model.search(sought)
 
-	def _scrolled(self, value: int) -> None:
-		"""Arrivé au bas de la table, lit la page suivante, sans toucher aux lignes déjà lues."""
-		if (value < self.table.verticalScrollBar().maximum()) or (len(self.results) >= self.total):
-			return
-		try:
-			page, self.total = find(self.connection, self.field.text(), PAGE, len(self.results))
-		except psycopg.Error as error:
-			self._failed(error)
-			return
-		self.results += page
-		self._add(page)
-		self._say(looks_for=True)
-
-	def _failed(self, error: psycopg.Error) -> None:
-		log.error(_("search impossible: {error}").format(error=error))
-		self.count.setText(_("Search impossible: {error}").format(error=error))
-
-	def _add(self, results: list[Result]) -> None:
-		for result in results:
-			cells = []
-			for cell_text in (TYPES[result.category], result.name, result.public_name):
-				cells.append(QStandardItem(cell_text))
-			# L'icône du genre (https://github.com/dascritch/machincast/issues/215).
-			cells[0].setIcon(icons.icon_of(result.category))
-			cells.append(QStandardItem(result.status))
-			self.model.appendRow(cells)
-
-	def _say(self, *, looks_for: bool) -> None:
-		"""Le compte : les résultats lus sur tous, tant que la suite n'est pas lue."""
-		text = TOO_SHORT
-		if (looks_for) and (self.total == 0):
+	def _say(self) -> None:
+		"""Le compte : les résultats lus sur tous, tant que la suite n'est pas lue ; ou ce qui l'empêche."""
+		read, total = len(self.model.rows), self.model.page.total
+		text = counted("{count} result", "{count} results", total)
+		if total == 0:
 			text = _("no result")
-		else:
-			if self.total > len(self.results):
-				text = _("first {count} results out of {total}").format(count=len(self.results), total=self.total)
-			else:
-				if looks_for:
-					text = counted("{count} result", "{count} results", self.total)
-		self.count.setText(text)
+		if total > read:
+			text = _("first {count} results out of {total}").format(count=read, total=total)
+		if self.model.criteria is None:
+			text = TOO_SHORT
+		self.count.setText((self.model.hindrance) or (text))
 
 	def _opened_line(self, index: QModelIndex) -> None:
 		self._open(index.row())
 
 	def _open(self, row: int) -> None:
-		if 0 <= row < len(self.results):
-			result = self.results[row]
+		if 0 <= row < len(self.model.rows):
+			result = self.model.rows[row].found
 			self.opened.emit(result.category, result.identifier, result.name)
 
 	def chosen(self) -> list[int]:
@@ -249,12 +175,9 @@ class SearchScreen(QWidget):
 		entries = []
 		text_list = []
 		for row in self.chosen():
-			result = self.results[row]
+			result = self.model.rows[row].found
 			entries.append(clipboard.entry(result.category, result.identifier, None, None, result.name))
-			cells = []
-			for column in range(self.model.columnCount()):
-				cells.append(self.model.item(row, column).text())
-			text_list.append("\t".join(cells))
+			text_list.append("\t".join(self.model.rows[row].cells))
 		if entries != []:
 			clipboard.put(entries, text_list)
 
@@ -265,8 +188,8 @@ class SearchScreen(QWidget):
 		menu.setToolTipsVisible(True)
 		clipboard.offer(menu, chosen=self.chosen() != [], copy=self.copy)
 		row = self.table.indexAt(position).row()
-		if (0 <= row < len(self.results)) and (self.results[row].category in INSERTABLE):
-			result = self.results[row]
+		if (0 <= row < len(self.model.rows)) and (self.model.rows[row].found.category in INSERTABLE):
+			result = self.model.rows[row].found
 			menu.addSeparator()
 			entry = menu.addAction(icons.icon("insert"), INSERT_AFTER)
 			on_air = self.on_air()

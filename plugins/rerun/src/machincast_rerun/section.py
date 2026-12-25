@@ -60,7 +60,7 @@ def offset_label(offset: int, weekday: int | None) -> str:
 		return t("The same day")
 	if weekday is None:
 		return t("D+{offset}").format(offset=offset)
-	day = grid.DAY_NAMES[(weekday + offset) % 7].lower()
+	day = grid.day_in_text((weekday + offset) % 7)
 	return t("D+{offset} ({day})").format(offset=offset, day=day)
 
 

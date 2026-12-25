@@ -315,6 +315,9 @@ class Broadcast:
 	_following: tuple[datetime, Occurrence | None] | None = field(default=None, init=False)
 	"""L'événement suivant publié, et l'heure où il a été cherché ; None pour le chercher de nouveau
 	(https://github.com/dascritch/machincast/issues/257)."""
+	_lenders: dict[datetime, Occurrence | None] = field(default_factory=dict, init=False)
+	"""Qui prêtera son nom à un sonore annoncé pour cet instant ; cherché de nouveau avec l'événement suivant
+	(https://github.com/dascritch/machincast/issues/780)."""
 	_told_sounds: dict[uuid.UUID, dict[str, Any]] = field(default_factory=dict, init=False)
 	"""Ce que les plugins savent du début de chaque passage en cours, pour leur en dire la fin."""
 	_told_event: dict[str, Any] | None = field(default=None, init=False)
@@ -477,7 +480,7 @@ class Broadcast:
 		(https://github.com/dascritch/machincast/issues/858)."""
 		lender = self.lender
 		if start is not None:
-			lender = self.scheduler.lender_at(start)
+			lender = self._announced_lender_at(start)
 		if (lender is not None) and (lender.event.id == choice.occurrence.event.id):
 			lender = None
 		if (
@@ -499,6 +502,13 @@ class Broadcast:
 			# Le même objet : le prochain sonore attendu se reconnaît à lui (_reserve).
 			return choice
 		return dataclasses.replace(choice, lender=lender)
+
+	def _announced_lender_at(self, start: datetime) -> Occurrence | None:
+		"""La décision de cet instant, prise à blanc, lit la grille et toute une banque : elle vaut pour les pas suivants,
+		jusqu'à ce que quelque chose ait pu la changer (Interruptions.the_following_event)."""
+		if start not in self._lenders:
+			self._lenders[start] = self.scheduler.lender_at(start)
+		return self._lenders[start]
 
 	def _follow_lender(self, instant: datetime) -> None:
 		"""Une occurrence commence ou cesse de prêter son nom pendant un sonore : le log, le journal, la page publique
@@ -1453,7 +1463,9 @@ class Broadcast:
 			(planned.choice, planned.parameters, planned.healthy, planned.details) for planned in self.upcoming
 		]
 		announcements = []
-		previous = None if current is None else current.choice
+		previous = None
+		if current is not None:
+			previous = current.choice
 		for (choice, announced_parameters, healthy, announced_details), start, cutoff in zip(
 			remainder, starts, cutoffs, strict=False
 		):
@@ -1507,6 +1519,9 @@ class Broadcast:
 			ongoing = self._playing(current)
 			if self.outgoing_list:
 				outgoing = self._playing(self.outgoing_list[-1])
+		following = None
+		if not stop:
+			following = _event_announcement(self.interruptions.the_following_event(instant))
 		next_, upcoming = self._announcements(current)
 		if stop:
 			running = "stopped"
@@ -1515,9 +1530,6 @@ class Broadcast:
 				running = "playing"
 			else:
 				running = "dead_air"
-		following = None
-		if not stop:
-			following = _event_announcement(self.interruptions.the_following_event(instant))
 		blank = None
 		if (self.blank_until is not None) and (not stop):
 			blank = {"end": iso(self.blank_until)}

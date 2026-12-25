@@ -9,7 +9,8 @@ Il les fait dans chaque langue du guide (https://github.com/dascritch/machincast
 français, doc/en/captures en anglais, ou les sous-répertoires fr et en du répertoire donné. La langue de machincast se
 fixe à son import (machincast.i18n) : chaque langue a son propre processus, ce module relancé avec
 MACHINCAST_SCREENSHOTS_LANGUAGE, que tests/__init__.py lit à la place du français des scénarios. La démonstration a sa
-version anglaise, « Example Radio » : ses noms passent par local().
+version anglaise, « Example Radio » : ses noms passent par local(). Dans chaque langue, tests.plugin_screenshots fait
+ensuite celles des plugins (https://github.com/dascritch/machincast/issues/940).
 
 La base de production n'est jamais ouverte : la connexion est celle des tests (tests.sample_database), sur la base de
 test de la configuration des tests. Ses fichiers sonores sont des copies d'un fichier de test, dans DEMONSTRATION, un
@@ -64,6 +65,7 @@ from machincast.interface import columns, desktop_style, expandable, sections, t
 from machincast.interface.application import translate  # noqa: E402
 from machincast.interface.calendar import Calendar  # noqa: E402
 from machincast.interface.event_card import EventCard  # noqa: E402
+from machincast.interface.found_table import FoundTable  # noqa: E402
 from machincast.interface.preferences import PreferencesWindow, Settings  # noqa: E402
 from machincast.interface.preview import PreviewWindow  # noqa: E402
 from machincast.interface.search import SearchScreen  # noqa: E402
@@ -879,7 +881,17 @@ def pause(delay: float) -> None:
 		QApplication.processEvents()
 
 
+def searched() -> None:
+	"""Attend les lignes que l'interface cherche encore, hors de son fil
+	(https://github.com/dascritch/machincast/issues/1005)."""
+	tables: list[FoundTable] = []
+	for window in QApplication.topLevelWidgets():
+		tables += window.findChildren(FoundTable)
+	wait(lambda: not any(table.searching() for table in tables))
+
+
 def save(widget: QWidget, path: Path) -> Path:
+	searched()
 	pause(0.2)
 	assert widget.grab().save(str(path), "PNG"), path
 	log.info(f"capture : {path}")
@@ -967,9 +979,11 @@ def _configuration(path: Path, enabled: Sequence[str]) -> None:
 
 
 @contextmanager
-def opened_demonstration(enabled: Sequence[str]) -> Iterator[Opened]:
+def opened_demonstration(
+	enabled: Sequence[str], complete: Callable[[Connection, Demonstration], None] | None = None
+) -> Iterator[Opened]:
 	"""La fenêtre principale sur la démonstration, dans la base de test déjà migrée, qu'elle remplace, avec ces plugins
-	activés ; tout se referme et s'efface ensuite."""
+	activés ; « complete » y ajoute les réglages des plugins, avant l'ouverture. Tout se referme et s'efface ensuite."""
 	with sample_connection() as owner:
 		purge_database(owner)
 		demonstration = fill(owner)
@@ -985,6 +999,8 @@ def opened_demonstration(enabled: Sequence[str]) -> Iterator[Opened]:
 	socket.open_()
 	publish(socket, demonstration)
 	connection = open_connection(*sample_database_parameters(), Role.INTERFACE)
+	if complete is not None:
+		complete(connection, demonstration)
 	audio = dataclasses.replace(configuration_test().audio, device="antenne", preview="casque")
 	devices, audio_outputs.devices = audio_outputs.devices, lambda _output: list(DEVICES)
 	window = MainWindow(connection, socket.path, FixedClock(NOW), configuration=configuration, audio=audio)
@@ -1189,6 +1205,7 @@ def _mark(widget: QWidget, window: QWidget) -> QRect:
 
 def annotate(window: MainWindow, kind: str, path: Path) -> Path:
 	"""La fenêtre, et, sur chaque élément visible que décrit la page d'aide du genre, son numéro dans la page."""
+	searched()
 	pause(0.3)
 	screen = window.ui.tabs.currentWidget()
 	assert screen is not None
@@ -1243,21 +1260,34 @@ def _simulate(window: MainWindow) -> None:
 
 def every_language(arguments: list[str]) -> int:
 	"""Les captures dans chaque langue du guide, chacune par son propre processus : doc/<langue>/captures, ou le
-	sous-répertoire <langue> du répertoire donné."""
+	sous-répertoire <langue> du répertoire donné ; puis celles des plugins (tests.plugin_screenshots), dans leur
+	répertoire illustrations/, ou sous le sous-répertoire plugins/ du répertoire donné."""
 	for language in GUIDE_LANGUAGES:
-		directory = guide_screenshots(language)
+		directory, plugins_directory = guide_screenshots(language), ROOT / "plugins"
 		if arguments:
-			directory = Path(arguments[0]) / language
-		log.info(f"captures en {language} : {directory}")
-		completed = subprocess.run(
-			[sys.executable, "-m", "tests.screenshots", str(directory)],
-			cwd=ROOT,
-			env={**os.environ, LANGUAGE_VARIABLE: language},
-			check=False,
-		)
-		if completed.returncode != 0:
-			return completed.returncode
+			directory, plugins_directory = Path(arguments[0]) / language, Path(arguments[0]) / "plugins"
+		for module, target in (("tests.screenshots", directory), ("tests.plugin_screenshots", plugins_directory)):
+			log.info(f"captures en {language} : {target}")
+			completed = subprocess.run(
+				[sys.executable, "-m", module, str(target)],
+				cwd=ROOT,
+				env={**os.environ, LANGUAGE_VARIABLE: language},
+				check=False,
+			)
+			if completed.returncode != 0:
+				return completed.returncode
 	return 0
+
+
+def prepare_database() -> bool:
+	"""La base de test, remise à neuf ; False, avec la raison dans le log, si elle est injoignable."""
+	try:
+		with sample_connection() as owner:
+			reset_database(owner)
+	except pytest.skip.Exception as reason:
+		log.error(f"captures impossibles : {reason}")
+		return False
+	return True
 
 
 def main(arguments: list[str]) -> int:
@@ -1267,11 +1297,7 @@ def main(arguments: list[str]) -> int:
 	directory = guide_screenshots(LANGUAGE)
 	if arguments:
 		directory = Path(arguments[0])
-	try:
-		with sample_connection() as owner:
-			reset_database(owner)
-	except pytest.skip.Exception as reason:
-		log.error(f"captures impossibles : {reason}")
+	if not prepare_database():
 		return 1
 	produce(directory)
 	return 0

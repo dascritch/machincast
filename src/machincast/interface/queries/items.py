@@ -10,10 +10,7 @@ Connection = psycopg.Connection[TupleRow]
 
 TABLES = {"sound": "sounds", "bank": "banks", "sequence": "sequences"}
 PLAYS = {
-	"sound": (
-		"SELECT s.id, s.artist, s.title, s.location, COALESCE(s.location, s.stream_url, m.url)"
-		" FROM sounds s LEFT JOIN feeds m ON m.id = s.feed_id WHERE s.id = ANY(%s)"
-	),
+	"sound": ("SELECT s.id, s.artist, s.title, s.location, s.address FROM located_sounds s WHERE s.id = ANY(%s)"),
 	"bank": "SELECT b.id, b.internal_name, b.mode::text, b.no_repeat FROM banks b WHERE b.id = ANY(%s)",
 	"sequence": (
 		"SELECT q.id, q.internal_name, (SELECT count(*) FROM sequence_items e WHERE e.sequence_id = q.id),"

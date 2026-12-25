@@ -268,14 +268,6 @@ def maintain(configuration: Configuration, caplog: pytest.LogCaptureFixture) -> 
 	maintenance.update_schema(configuration)
 
 
-@then(parsers.parse("le journal dit « {message} »"))
-def journal_says(caplog: pytest.LogCaptureFixture, message: str) -> None:
-	messages = []
-	for record in caplog.records:
-		messages.append(record.getMessage())
-	assert message in messages, messages
-
-
 @given(parsers.parse("le plugin « {name} » demande la table « {table} »"))
 def requires_table(plugin: Path, name: str, table: str) -> None:
 	manifest = json.loads((plugin / "manifest.json").read_text(encoding="utf-8"))

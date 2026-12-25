@@ -185,6 +185,25 @@ def rights(context: Context, role: str, datatable: list[list[str]]) -> None:
 	assert not gaps, f"droits de {role} :\n" + "\n".join(gaps)
 
 
+@then("les vues se lisent par ces rôles seulement, et aucun n'y écrit :")
+def view_rights(context: Context, datatable: list[list[str]]) -> None:
+	"""https://github.com/dascritch/machincast/issues/780"""
+	(_title, *roles), *lines = datatable
+	views = context.connection.execute("SELECT viewname FROM pg_views WHERE schemaname = 'public'").fetchall()
+	assert sorted(str(view) for (view,) in views) == sorted(line[0] for line in lines)
+	gaps = []
+	for view, *expected in lines:
+		for role, wanted in zip(roles, expected, strict=True):
+			if allowed(context, role, f"SELECT * FROM {view} LIMIT 1") != (wanted == "oui"):
+				gaps.append(f"{role} lit {view} : attendu {wanted}")
+			writes = context.connection.execute(
+				"SELECT has_table_privilege(%s, %s, 'INSERT, UPDATE, DELETE')", (role, view)
+			).fetchone()
+			if writes != (False,):
+				gaps.append(f"{role} écrit dans {view}")
+	assert gaps == []
+
+
 @then(parsers.parse('le rôle "{role}" {verdict} modifier la colonne "{column}" des sonores'))
 def column(context: Context, role: str, verdict: str, column: str) -> None:
 	query = f"UPDATE sounds SET {column} = {column} WHERE false"

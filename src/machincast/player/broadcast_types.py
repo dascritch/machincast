@@ -218,8 +218,8 @@ def read_parameters(
 			output=output,
 			first_peak=peaks.first,
 			last_peak=peaks.last,
-			manual_start="detected_start" in (edited_fields or []),
-			manual_end="detected_end" in (edited_fields or []),
+			manual_start="detected_start" in ((edited_fields) or ([])),
+			manual_end="detected_end" in ((edited_fields) or ([])),
 			own_points=points(sound_properties),
 		)
 		played_duration = placement.duration

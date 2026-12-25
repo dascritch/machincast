@@ -112,12 +112,9 @@ def previous_plays(connection: Connection, count: int = PLAYS) -> list[Row]:
 	"""Les derniers passages terminés, le plus récent en tête : début, fin, et ce qui les a joués."""
 	return _rows(
 		connection,
-		"SELECT d.sound_id, d.artist, d.title, d.location, d.started_at AS start, d.ended_at AS end,"
-		" d.played_duration AS duration, d.event_id, e.internal_name AS event, d.sequence_id,"
-		" q.internal_name AS sequence, d.bank_id, b.internal_name AS bank FROM airplay d"
-		" LEFT JOIN events e ON e.id = COALESCE(d.lender_event_id, d.event_id)"
-		" LEFT JOIN sequences q ON q.id = d.sequence_id LEFT JOIN banks b ON b.id = d.bank_id"
-		" WHERE d.ended_at IS NOT NULL ORDER BY d.started_at DESC, d.id DESC LIMIT %s",
+		"SELECT sound_id, artist, title, location, started_at AS start, ended_at AS end, played_duration AS duration,"
+		" event_id, event, sequence_id, sequence, bank_id, bank FROM named_plays"
+		" WHERE ended_at IS NOT NULL ORDER BY started_at DESC, id DESC LIMIT %s",
 		(count,),
 	)
 

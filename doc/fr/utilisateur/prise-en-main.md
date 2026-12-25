@@ -118,7 +118,7 @@ Entre les deux sonores, la colonne **Antenne** montre ce qui sort réellement à
 - **Saturation**, au-dessus : ce voyant s'allume, rouge, dès qu'une crête atteint -1 dB, et le reste 3 secondes. Il se cache dans les [préférences](#préférences-de-linterface), page **Audio**.
 - **VU-mètre** : une barre par canal, « G » et « D », de -60 dB en bas à 0 dB en haut, séparées par l'échelle. La partie pleine est le niveau moyen ; la partie plus claire au-dessus, la crête du moment ; un trait garde la plus haute crête pendant 2 secondes. Vert, orange au-delà de -12 dB, rouge au-delà de -3 dB.
 - **Blanc**, en dessous : ce voyant s'allume, orange, quand le son reste à -50 dB ou moins pendant 5 secondes : un blanc à l'antenne. Il s'éteint dès que le son revient.
-- **Écouter l'antenne** : un clic sur le VU-mètre, le bouton du casque, dans le cartouche **En diffusion**, absent quand la diffusion est à l'arrêt, **Diffusion → Moniteur de l'antenne**, ou <kbd>Alt</kbd>+<kbd>P</kbd>, ouvrent le **moniteur de l'antenne** et l'écoutent aussitôt ; pendant l'écoute, l'entrée et le bouton deviennent **Arrêter le moniteur de l'antenne**, et <kbd>Alt</kbd>+<kbd>P</kbd> l'arrête aussi. Le titre de la fenêtre, et sa ligne **Antenne**, donnent le texte public du sonore à l'antenne, et le suivent d'un sonore à l'autre. Le moniteur n'a ni lecture, ni pause, ni temps, ni **⇤ Début joué**, **Fin jouée ⇥** et **Écouter comme à l'antenne** : à la place de la frise d'un sonore, il dessine à la volée la forme d'onde du direct, sur les trente dernières secondes.
+- **Écouter l'antenne** : un double-clic sur le VU-mètre, le bouton du casque, dans le cartouche **En diffusion**, absent quand la diffusion est à l'arrêt, **Diffusion → Moniteur de l'antenne**, ou <kbd>Alt</kbd>+<kbd>P</kbd>, ouvrent le **moniteur de l'antenne** et l'écoutent aussitôt ; pendant l'écoute, l'entrée et le bouton deviennent **Arrêter le moniteur de l'antenne**, et <kbd>Alt</kbd>+<kbd>P</kbd> l'arrête aussi. Le titre de la fenêtre, et sa ligne **Antenne**, donnent le texte public du sonore à l'antenne, et le suivent d'un sonore à l'autre. Le moniteur n'a ni lecture, ni pause, ni temps, ni **⇤ Début joué**, **Fin jouée ⇥** et **Écouter comme à l'antenne** : à la place de la frise d'un sonore, il dessine à la volée la forme d'onde du direct, sur les trente dernières secondes.
 
 Le VU-mètre écoute le périphérique de l'antenne, quel que soit le programme qui y joue. Quand il ne peut pas, toute sa zone, voyants compris, se grise : sa raison s'affiche en infobulle, en passant la souris sur le VU-mètre. Quand elle demande d'agir (sortie ALSA, périphérique de l'antenne à renseigner, compte hors du groupe `machincast`), la barre d'état l'annonce aussi, une fois. La zone se dégrise d'elle-même dès que l'écoute revient.
 
@@ -248,6 +248,10 @@ La barre d'état l'annonce ; sans rien à l'antenne, l'entrée est inactive.
 
 Dès 2 caractères, sans tenir compte des majuscules ni des accents, le texte tapé est cherché dans le nom interne et le nom public des **événements**, des **séquences** et des **banques**, et dans l'artiste et le titre des **sonores**. La table suit la frappe : 500 résultats à la fois, la suite se charge en descendant, avec leur type, nom interne, nom public et statut (l'état d'un sonore), dans l'ordre événements, séquences, banques, puis sonores. Un double-clic ou <kbd>Entrée</kbd> sur une ligne ouvre sa fiche. Le compte dit combien il y a de résultats, ou « 500 premiers résultats sur … » tant que la suite n'est pas chargée.
 
+Un clic sur le titre d'une colonne trie tous les résultats, pas seulement ceux déjà chargés ; un second clic inverse l'ordre. Les éléments sans nom public, ou sans statut, restent à la fin.
+
+La recherche n'empêche pas de continuer à taper : chaque lettre abandonne la recherche en cours et en lance une autre. Dans une grande base, les résultats d'avant restent affichés en attendant, et le compte dit « Recherche en cours… ».
+
 **Copier des résultats** : plusieurs résultats se choisissent avec <kbd>Ctrl</kbd> ou <kbd>Maj</kbd> ; <kbd>Ctrl</kbd>+<kbd>C</kbd>, ou **Copier** au clic droit, les copie, puis <kbd>Ctrl</kbd>+<kbd>V</kbd> les colle dans une [banque](sonores.md#fiche-dune-banque), un [événement](grille.md#fiche-dun-événement) ou une [séquence](grille.md#fiche-dune-séquence). Chacune ne prend que ce qu'elle peut contenir parmi les résultats choisis : une banque, seulement les sonores ; un événement, les sonores, banques et séquences. Ce qui est laissé de côté, un événement par exemple, est dit en haut de la fiche.
 
 ## Préférences
@@ -360,7 +364,7 @@ L'intranet ne fonctionne pas sans les plugins **API**, pour ses comptes, et **Es
 
 ### Page Plugins
 
-Chaque plugin a sa ligne : une case, son nom, sa version, et `activable` ou `pas activable`. Un clic sur la ligne la déplie : ce que fait le plugin, ou ce qui l'empêche d'être activé.
+Chaque plugin a sa ligne : une case, son nom, sa version, et `activable` ou `pas activable`. Un clic sur la ligne la déplie : ce que fait le plugin, ce qui l'empêche d'être activé, le cas échéant, le lien **Documentation du plugin**, qui ouvre son guide dans le navigateur, puis son icône et des images de ce qu'il ajoute à l'interface.
 
 - Cocher un plugin coche aussi ceux dont il a besoin ; en décocher un décoche ceux qui en ont besoin. Ses réglages sont gardés.
 - Un plugin qui range ses données dans la base s'installe à la validation, après une sauvegarde de la base ; la barre d'état dit quand c'est fait, ou pourquoi non.

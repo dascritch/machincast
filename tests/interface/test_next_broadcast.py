@@ -15,7 +15,6 @@ from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast.interface import dialogs
 from machincast.interface.calendar import Calendar
-from machincast.interface.lists import NEXT_BROADCAST_POSITION
 from tests.interface_steps import Context, lines, list_
 
 scenarios("next_broadcast.feature")
@@ -49,8 +48,8 @@ def moments(monkeypatch: pytest.MonkeyPatch) -> Moments:
 	return found
 
 
-def _menu(interface: Context, name: str, column: int) -> QMenu | None:
-	"""Le menu du clic droit sur la cellule de la ligne de l'événement, colonne comptée sans celle des anomalies."""
+def _menu(interface: Context, name: str, title: str) -> QMenu | None:
+	"""Le menu du clic droit sur la cellule de cette colonne, dans la ligne de l'événement."""
 	opened = list_(interface)
 	model = opened.model
 	rows = []
@@ -58,11 +57,11 @@ def _menu(interface: Context, name: str, column: int) -> QMenu | None:
 		if model.index(row, 1).data() == name:
 			rows.append(row)
 	(row,) = rows
-	return opened.line_menu(opened.proxy.mapFromSource(model.index(row, column + 1)))
+	return opened.line_menu(model.index(row, model.layout.titles.index(title)))
 
 
-def _entry(interface: Context, name: str, column: int = NEXT_BROADCAST_POSITION) -> QAction | None:
-	menu = _menu(interface, name, column)
+def _entry(interface: Context, name: str, title: str = "Prochaine diffusion") -> QAction | None:
+	menu = _menu(interface, name, title)
 	found = None
 	if menu is not None:
 		for action in menu.actions():
@@ -128,4 +127,4 @@ def offered(interface: Context, datatable: list[list[str]]) -> None:
 
 @then(parsers.parse("le clic droit sur le nom de « {name} » ne propose pas de reprogrammer"))
 def not_on_name(interface: Context, name: str) -> None:
-	assert _entry(interface, name, 0) is None
+	assert _entry(interface, name, "Nom") is None

@@ -564,7 +564,7 @@ def event_has_bank_and_station_id(
 	)
 )
 def known_plugins(state: State, names: str, enabled: str, virtual: str | None) -> None:
-	faking = NAMES.findall(virtual or "")
+	faking = NAMES.findall((virtual) or (""))
 	state.setup = Setup(
 		plugins=tuple(PluginInfo(name, name.title(), name in faking) for name in NAMES.findall(names)),
 		enabled=(enabled,),
@@ -599,6 +599,21 @@ def plugin_description(state: State, description: str) -> None:
 	entry._fold(unfolded=True)
 	assert description in [line.text() for line in entry.lines]
 	assert entry.details.isVisibleTo(state.wizard.plugins_page)
+
+
+@given("les plugins livrés avec MachinCast")
+def bundled_plugins(state: State) -> None:
+	state.setup = prepare_main.setup(configuration_test())
+
+
+@then("chaque plugin proposé a son illustration et le lien vers sa documentation")
+def illustrated_plugins(state: State) -> None:
+	assert state.wizard is not None
+	entries = state.wizard.plugins_page.entries
+	assert "spectrum_wave" in entries
+	for name, entry in entries.items():
+		assert entry.presentation.illustrations != [], name
+		assert not entry.presentation.link.isHidden(), name
 
 
 @then(parsers.re(r"l'assistant propose les plugins (?P<names>.+)"))

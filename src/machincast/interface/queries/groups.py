@@ -99,27 +99,22 @@ def last_position(connection: Connection, bank: int) -> int:
 	return int(str(line[0]))
 
 
-def append_to_bank(connection: Connection, rows: list[tuple[int, int, int]]) -> None:
-	"""Ajoute des sonores à des banques : banque, sonore, position."""
-	with connection.cursor() as slider:
-		slider.executemany("INSERT INTO bank_sounds (bank_id, sound_id, position) VALUES (%s, %s, %s)", rows)
-
-
 def remove_from_banks(connection: Connection, sounds: list[int], banks: list[int]) -> list[TupleRow]:
 	"""Retire les sonores des banques ; rend chaque retrait, sonore et banque."""
 	return connection.execute(
-		"DELETE FROM bank_sounds WHERE sound_id = ANY(%s) AND bank_id = ANY(%s) RETURNING sound_id, bank_id",
+		"DELETE FROM bank_sounds WHERE sound_id = ANY(%s::bigint[]) AND bank_id = ANY(%s) RETURNING sound_id, bank_id",
 		(sounds, banks),
 	).fetchall()
 
 
 def tighten(connection: Connection, banks: list[int]) -> None:
-	"""Les positions restantes des banques se resserrent ; leur unicité n'est vérifiée qu'en fin de transaction."""
+	"""Les positions restantes des banques se resserrent, celles qui sont déjà bonnes laissées telles quelles ; leur
+	unicité n'est vérifiée qu'en fin de transaction."""
 	connection.execute(
 		"UPDATE bank_sounds bs SET position = r.rang FROM ("
 		" SELECT bank_id, sound_id, row_number() OVER (PARTITION BY bank_id ORDER BY position) AS rang"
 		" FROM bank_sounds WHERE bank_id = ANY(%s)) r"
-		" WHERE bs.bank_id = r.bank_id AND bs.sound_id = r.sound_id",
+		" WHERE bs.bank_id = r.bank_id AND bs.sound_id = r.sound_id AND bs.position <> r.rang",
 		(banks,),
 	)
 
@@ -150,7 +145,7 @@ def hide(connection: Connection, banks: list[int], *, value: bool | None) -> lis
 def sound_banks(connection: Connection, sounds: list[int]) -> list[TupleRow]:
 	"""Les banques où figure l'un des sonores, par nom."""
 	return connection.execute(
-		"SELECT b.id FROM banks b WHERE b.id IN (SELECT bank_id FROM bank_sounds WHERE sound_id = ANY(%s))"
+		"SELECT b.id FROM banks b WHERE b.id IN (SELECT bank_id FROM bank_sounds WHERE sound_id = ANY(%s::bigint[]))"
 		" ORDER BY b.internal_name, b.id",
 		(sounds,),
 	).fetchall()

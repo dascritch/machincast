@@ -12,7 +12,7 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 	grise, sans texte qui bouscule la fenêtre : la raison est dans son infobulle, et, quand elle demande une action, la
 	barre d'état l'annonce une fois (https://github.com/dascritch/machincast/issues/497). Au-dessus du VU-mètre, un voyant
 	« Saturation » s'allume dès qu'une crête atteint -1 dBFS, et reste allumé 3 secondes ; dessous, un voyant « Blanc »
-	s'allume après 5 secondes à -50 dBFS ou moins. Un clic sur le VU-mètre écoute l'antenne dans la fenêtre de pré-écoute (https://github.com/dascritch/machincast/issues/116).
+	s'allume après 5 secondes à -50 dBFS ou moins. Un double-clic sur le VU-mètre écoute l'antenne dans la fenêtre de pré-écoute (https://github.com/dascritch/machincast/issues/116).
 
 	Sur la sortie factice des tests, le port de monitoring est un signal de test en stéréo, que le scénario choisit ;
 	le blanc s'y constate après une demi-seconde.
@@ -21,13 +21,14 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 		Étant donné le poste à l'heure de Paris
 		Et l'horloge de l'interface au « 2026-10-20 20:45:00 »
 		Et le blanc de l'antenne constaté après une demi-seconde
+		Et une station qui a déjà un événement
 
 	# ─── Niveaux ───────────────────────────────────────────────
 
 	Scénario: Le VU-mètre de l'onglet Antenne montre le niveau de chaque canal de l'antenne
 		Étant donné le signal de test « sinusoïde à -10 dB » sur l'antenne factice
 		Quand la fenêtre de l'interface s'ouvre
-		Alors le VU-mètre de l'antenne est intitulé « ⛶ Antenne », avec l'infobulle « Port de monitoring : sortie factice, signal de test. Clic : écouter l'antenne en pré-écoute. »
+		Alors le VU-mètre de l'antenne est intitulé « ⛶ Antenne », avec l'infobulle « Port de monitoring : sortie factice, signal de test. Double-clic : écouter l'antenne en pré-écoute. »
 		Et le VU-mètre de l'antenne montre bientôt 2 canaux, entre -15 et -5 dB
 		Et la crête de chaque canal est au moins au niveau du VU
 		Et le VU-mètre de l'antenne est disponible
@@ -140,7 +141,7 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 	Scénario: Le VU-mètre de la pré-écoute a son échelle en dB sous ses canaux
 		Étant donné le signal de test « sinusoïde à -10 dB » sur l'antenne factice
 		Quand la fenêtre de l'interface s'ouvre
-		Et je clique sur le VU-mètre de l'antenne
+		Et je double-clique sur le VU-mètre de l'antenne
 		Alors l'échelle du VU-mètre de la pré-écoute va de -60 dB à gauche à 0 dB à droite, sous ses canaux, sans nombres qui se chevauchent
 
 	# ─── Disponibilité ─────────────────────────────────────────
@@ -152,6 +153,14 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 		Alors la zone du VU-mètre de l'antenne est grisée, avec l'infobulle « Indisponible avec la sortie ALSA, qui n'a pas de port de monitoring. »
 		Et l'onglet Antenne ne capture rien
 		Et le port de monitoring ne sera pas rouvert
+
+	Scénario: Le premier événement créé, un VU-mètre indisponible reste grisé
+		https://github.com/dascritch/machincast/issues/1023 : l'invitation d'une station sans événement
+		(https://github.com/dascritch/machincast/issues/882) désactive ce qu'elle cache, puis le réactivait en entier.
+		Étant donné la configuration audio sortie « alsa », avec le périphérique d'antenne « hw:0 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et l'invitation d'une station sans événement s'affiche, puis s'efface
+		Alors la zone du VU-mètre de l'antenne est grisée, avec l'infobulle « Indisponible avec la sortie ALSA, qui n'a pas de port de monitoring. »
 
 	Scénario: Sans périphérique d'antenne, le VU-mètre est indisponible
 		Étant donné la configuration audio sortie « pipewire », sans périphérique d'antenne
@@ -168,7 +177,7 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 
 		Étant donné la configuration audio sortie « alsa », avec le périphérique d'antenne « dummy »
 		Quand la fenêtre de l'interface s'ouvre
-		Alors le VU-mètre de l'antenne est intitulé « ⛶ Antenne », avec l'infobulle « Port de monitoring : sortie factice, signal de test. Clic : écouter l'antenne en pré-écoute. »
+		Alors le VU-mètre de l'antenne est intitulé « ⛶ Antenne », avec l'infobulle « Port de monitoring : sortie factice, signal de test. Double-clic : écouter l'antenne en pré-écoute. »
 		Et le VU-mètre de l'antenne montre bientôt 2 canaux, entre -25 et -15 dB
 
 	Scénario: Sur l'entrée « sortie factice » d'une sortie PipeWire, le VU-mètre de l'antenne écoute la carte virtuelle
@@ -176,7 +185,7 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 
 		Étant donné la configuration audio sortie « pipewire », avec le périphérique d'antenne « dummy »
 		Quand la fenêtre de l'interface s'ouvre
-		Alors le VU-mètre de l'antenne est intitulé « ⛶ Antenne », avec l'infobulle « Port de monitoring : PipeWire, MachinCast antenne factice. Clic : écouter l'antenne en pré-écoute. »
+		Alors le VU-mètre de l'antenne est intitulé « ⛶ Antenne », avec l'infobulle « Port de monitoring : PipeWire, MachinCast antenne factice. Double-clic : écouter l'antenne en pré-écoute. »
 
 	Scénario: Les préférences qui règlent l'antenne changent aussitôt le port du VU-mètre
 		Étant donné la configuration audio sortie « pipewire », sans périphérique d'antenne
@@ -184,7 +193,7 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 		Quand la fenêtre de l'interface s'ouvre
 		Alors la zone du VU-mètre de l'antenne est grisée, avec l'infobulle « Indisponible : périphérique de l'antenne à renseigner. »
 		Quand je choisis « Paramètres du service… » dans le menu « Fichier »
-		Alors le VU-mètre de l'antenne est intitulé « ⛶ Antenne », avec l'infobulle « Port de monitoring : PipeWire, carte-2. Clic : écouter l'antenne en pré-écoute. »
+		Alors le VU-mètre de l'antenne est intitulé « ⛶ Antenne », avec l'infobulle « Port de monitoring : PipeWire, carte-2. Double-clic : écouter l'antenne en pré-écoute. »
 		Et l'infobulle du VU-mètre de l'antenne ne dit plus « Indisponible : périphérique de l'antenne à renseigner. »
 
 	Scénario: Un port de monitoring qui ne s'ouvre pas est signalé, puis réessayé
@@ -241,7 +250,14 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 
 	# ─── Écouter l'antenne ─────────────────────────────────────
 
-	Scénario: Un clic sur le VU-mètre écoute aussitôt l'antenne dans le moniteur, avec « Arrêt », sans pause ni temps
+	Scénario: Un simple clic sur le VU-mètre n'écoute rien
+		https://github.com/dascritch/machincast/issues/1025 : un clic malencontreux lançait l'écoute.
+		Étant donné le signal de test « sinusoïde à -10 dB » sur l'antenne factice
+		Quand la fenêtre de l'interface s'ouvre
+		Et je clique sur le VU-mètre de l'antenne
+		Alors il n'y a pas de fenêtre de pré-écoute
+
+	Scénario: Un double-clic sur le VU-mètre écoute aussitôt l'antenne dans le moniteur, avec « Arrêt », sans pause ni temps
 		https://github.com/dascritch/machincast/issues/531 : le moniteur de l'antenne écoute dès qu'il s'ouvre ; son
 		temps, inutile pour le direct, est caché, comme « Début joué », « Fin joué » et « Écouter comme à l'antenne »
 		(https://github.com/dascritch/machincast/issues/604), et sa frise est la forme d'onde du direct. Comme toute source
@@ -250,7 +266,7 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 
 		Étant donné le signal de test « sinusoïde à -10 dB » sur l'antenne factice
 		Quand la fenêtre de l'interface s'ouvre
-		Et je clique sur le VU-mètre de l'antenne
+		Et je double-clique sur le VU-mètre de l'antenne
 		Alors la fenêtre de pré-écoute est ouverte, titrée « en cours : — »
 		Et la pré-écoute montre la source « — »
 		Et la pré-écoute est bientôt « En lecture »
@@ -266,7 +282,7 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 		Et la socket d'état de Machin player ouverte pour l'interface
 		Et Machin player diffuse un sonore au texte public « Les Gaufres – Café à minuit »
 		Quand la fenêtre de l'interface s'ouvre
-		Et je clique sur le VU-mètre de l'antenne
+		Et je double-clique sur le VU-mètre de l'antenne
 		Alors la fenêtre de pré-écoute est bientôt titrée « en cours : Les Gaufres – Café à minuit »
 		Et la pré-écoute montre la source « Les Gaufres – Café à minuit »
 		Quand Machin player diffuse un sonore au texte public « Radio Thune, la radio »
@@ -281,7 +297,7 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 			| artist | title  | type | state  | duration | location         |
 			|        | Jingle | file | active | 8        | /srv/jingle.flac |
 		Quand la fenêtre de l'interface s'ouvre
-		Et je clique sur le VU-mètre de l'antenne
+		Et je double-clique sur le VU-mètre de l'antenne
 		Et je demande la pré-écoute du sonore « Jingle »
 		Et Machin player diffuse un sonore au texte public « Radio Thune, la radio »
 		Alors la fenêtre de pré-écoute reste titrée « Pré-écoute : Jingle »
@@ -373,7 +389,7 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 		Étant donné le signal de test « sinusoïde à -10 dB » sur l'antenne factice
 		Quand la fenêtre de l'interface s'ouvre
 		Et le signal de test « introuvable » remplace celui de l'antenne factice
-		Et je clique sur le VU-mètre de l'antenne
+		Et je double-clique sur le VU-mètre de l'antenne
 		Alors la pré-écoute signale bientôt « Lecture impossible : Indisponible : »
 		Et la pré-écoute est « À l'arrêt »
 
@@ -381,7 +397,7 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 		Étant donné la configuration audio sortie « pipewire », avec le périphérique d'antenne « antenne-ua22 » et de pré-écoute « casque-usb »
 		Et PipeWire simulé, avec les ports de sortie « antenne-ua22:monitor_FL, antenne-ua22:monitor_FR, casque-usb:monitor_FL, casque-usb:monitor_FR » et d'entrée « casque-usb:playback_FR, casque-usb:playback_FL, antenne-ua22:playback_FL, antenne-ua22:playback_FR »
 		Quand la fenêtre de l'interface s'ouvre
-		Et je clique sur le VU-mètre de l'antenne
+		Et je double-clique sur le VU-mètre de l'antenne
 		Alors la pré-écoute est bientôt « En lecture »
 		Et PipeWire relie « antenne-ua22:monitor_FL » à « casque-usb:playback_FL », et « antenne-ua22:monitor_FR » à « casque-usb:playback_FR »
 		Et le VU-mètre de la pré-écoute montre bientôt du son
@@ -396,14 +412,14 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 		Étant donné la configuration audio sortie « pipewire », avec le périphérique d'antenne « antenne-ua22 » et de pré-écoute « casque-mono »
 		Et PipeWire simulé, avec les ports de sortie « antenne-ua22:monitor_FL, antenne-ua22:monitor_FR » et d'entrée « enceintes:playback_FL, casque-mono:playback_MONO, enceintes:playback_FR »
 		Quand la fenêtre de l'interface s'ouvre
-		Et je clique sur le VU-mètre de l'antenne
+		Et je double-clique sur le VU-mètre de l'antenne
 		Alors PipeWire relie « antenne-ua22:monitor_FL » à « casque-mono:playback_MONO », et « antenne-ua22:monitor_FR » à « casque-mono:playback_MONO »
 
 	Scénario: Fermer la pré-écoute, sous PipeWire, défait ses liens
 		Étant donné la configuration audio sortie « pipewire », avec le périphérique d'antenne « antenne-ua22 » et de pré-écoute « casque-usb »
 		Et PipeWire simulé, avec les ports de sortie « antenne-ua22:monitor_FL, antenne-ua22:monitor_FR » et d'entrée « casque-usb:playback_FL, casque-usb:playback_FR »
 		Quand la fenêtre de l'interface s'ouvre
-		Et je clique sur le VU-mètre de l'antenne
+		Et je double-clique sur le VU-mètre de l'antenne
 		Et la pré-écoute est bientôt « En lecture »
 		Et je ferme la fenêtre de pré-écoute
 		Alors PipeWire ne relie plus rien
@@ -412,7 +428,7 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 		Étant donné la configuration audio sortie « pipewire », avec le périphérique d'antenne « antenne-ua22 » et de pré-écoute « casque-usb »
 		Et PipeWire simulé, avec les ports de sortie « <sorties> » et d'entrée « <entrees> »
 		Quand la fenêtre de l'interface s'ouvre
-		Et je clique sur le VU-mètre de l'antenne
+		Et je double-clique sur le VU-mètre de l'antenne
 		Alors la pré-écoute signale « Lecture impossible : PipeWire n'a pas de port de monitoring pour antenne-ua22, ou pas d'entrée pour casque-usb. »
 		Et la pré-écoute est « À l'arrêt »
 		Et PipeWire ne relie plus rien
@@ -427,7 +443,7 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 		Et PipeWire simulé, avec les ports de sortie « antenne-ua22:monitor_FL » et d'entrée « casque-usb:playback_FL »
 		Et PipeWire simulé refuse de relier : « failed to link ports: Operation not permitted »
 		Quand la fenêtre de l'interface s'ouvre
-		Et je clique sur le VU-mètre de l'antenne
+		Et je double-clique sur le VU-mètre de l'antenne
 		Alors la pré-écoute signale « Lecture impossible : pw-link antenne-ua22:monitor_FL casque-usb:playback_FL : failed to link ports: Operation not permitted »
 		Et la pré-écoute est « À l'arrêt »
 
@@ -436,7 +452,7 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 		Et PipeWire simulé, avec les ports de sortie « antenne-ua22:monitor_FL » et d'entrée « casque-usb:playback_FL »
 		Et PipeWire simulé refuse de relier : « failed to link ports: File exists »
 		Quand la fenêtre de l'interface s'ouvre
-		Et je clique sur le VU-mètre de l'antenne
+		Et je double-clique sur le VU-mètre de l'antenne
 		Alors la pré-écoute est bientôt « En lecture »
 
 	Plan du scénario: L'écoute de l'antenne joue sur la pré-écoute avec PulseAudio, et ne fait que mesurer sous PipeWire
@@ -452,13 +468,13 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 		Étant donné la configuration audio sortie « pipewire », avec le périphérique d'antenne « antenne-ua22 » et de pré-écoute « casque-usb »
 		Et PipeWire simulé, sans pw-link
 		Quand la fenêtre de l'interface s'ouvre
-		Et je clique sur le VU-mètre de l'antenne
+		Et je double-clique sur le VU-mètre de l'antenne
 		Alors la pré-écoute signale « Lecture impossible : pw-link introuvable ; installer pipewire-bin. »
 
 	Scénario: Un VU-mètre indisponible n'écoute rien
 		Étant donné la configuration audio sortie « alsa », avec le périphérique d'antenne « hw:0 »
 		Quand la fenêtre de l'interface s'ouvre
-		Et je clique sur le VU-mètre de l'antenne
+		Et je double-clique sur le VU-mètre de l'antenne
 		Alors il n'y a pas de fenêtre de pré-écoute
 
 	Scénario: Fermer l'interface arrête la capture de l'antenne

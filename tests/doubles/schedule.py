@@ -96,7 +96,7 @@ class InMemoryRepository:
 
 	def name_taken(self, name: str, identifier: int | None) -> bool:
 		return any(
-			other_name == name and other_id != identifier and other_id not in self._deleted_sequences
+			(other_name == name) and (other_id != identifier) and (other_id not in self._deleted_sequences)
 			for other_id, other_name in self._sequence_names.items()
 		)
 

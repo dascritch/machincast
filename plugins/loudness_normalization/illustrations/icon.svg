@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+	<title>Des niveaux ramenés sur une même ligne</title>
+	<rect width="100" height="100" rx="18" fill="#2e7d32"/>
+	<rect x="16" y="52" width="10" height="28" rx="3" fill="#ffffff"/>
+	<rect x="30" y="24" width="10" height="56" rx="3" fill="#ffffff"/>
+	<rect x="44" y="60" width="10" height="20" rx="3" fill="#ffffff"/>
+	<rect x="60" y="40" width="10" height="40" rx="3" fill="#ffd166"/>
+	<rect x="74" y="40" width="10" height="40" rx="3" fill="#ffd166"/>
+	<path fill="none" stroke="#ffffff" stroke-width="4" stroke-dasharray="7 5" d="M12 40H90"/>
+</svg>

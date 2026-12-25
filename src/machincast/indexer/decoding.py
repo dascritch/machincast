@@ -386,8 +386,8 @@ def _seconds(silences: Silences | None) -> tuple[float, float]:
 	if silences is None:
 		return 0.0, 0.0
 	return (
-		(silences.start or timedelta(0)).total_seconds(),
-		(silences.end or timedelta(0)).total_seconds(),
+		((silences.start) or (timedelta(0))).total_seconds(),
+		((silences.end) or (timedelta(0))).total_seconds(),
 	)
 
 

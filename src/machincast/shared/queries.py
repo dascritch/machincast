@@ -4,6 +4,8 @@ binaire, que Machin player et Machin indexer vérifient (machincast.runs). Sans 
 transaction.
 """
 
+from datetime import datetime
+
 import psycopg
 from psycopg.rows import TupleRow
 
@@ -27,13 +29,29 @@ EVENT_COLUMNS = (
 """Ce que la grille lit d'un événement (machincast.shared.grid._events), ses sessions sautées comprises."""
 
 
-def grid_events(connection: Connection, *, deleted_list: bool) -> list[TupleRow]:
-	"""Les événements de la grille, sans les événements de secours ; les supprimés aussi, avec deleted_list."""
-	condition = "deleted_at IS NULL"
-	if deleted_list:
-		condition = "TRUE"
+COMING = (
+	"(starts_at IS NULL OR recurrence_days <> '{}' OR COALESCE(ends_at, starts_at) > %s - interval '2 days'"
+	" OR properties <> '{}' OR id::text IN (SELECT number #>> '{}' FROM events slots CROSS JOIN LATERAL"
+	" jsonb_path_query(slots.properties, '$.** ? (@.type() == \"number\")') AS number WHERE slots.properties <> '{}'))"
+)
+"""Un événement qui compte encore dans le planning après cet instant : fini depuis deux jours, il ne joue plus, et n'arrête
+plus un événement sans fin, qui dure un jour au plus (machincast.shared.grid.Planned.end). Ou qu'un plugin peut faire
+jouer par un autre, qui le désigne par un nombre dans ses propriétés, comme l'émission d'un créneau en alternance ou la
+source d'une rediffusion, et cet autre."""
+
+
+def grid_events(connection: Connection, *, deleted_list: bool, since: datetime | None = None) -> list[TupleRow]:
+	"""Les événements de la grille, sans les événements de secours ; les supprimés aussi, avec deleted_list. since laisse
+	ceux qui ne comptent plus dans le planning après cet instant (COMING)."""
+	conditions = ["priority <> 'fallback'"]
+	values: list[object] = []
+	if not deleted_list:
+		conditions.append("deleted_at IS NULL")
+	if since is not None:
+		conditions.append(COMING)
+		values.append(since)
 	return connection.execute(
-		f"SELECT {EVENT_COLUMNS} FROM events WHERE priority <> 'fallback' AND {condition} ORDER BY id"
+		f"SELECT {EVENT_COLUMNS} FROM events WHERE {' AND '.join(conditions)} ORDER BY id", values
 	).fetchall()
 
 

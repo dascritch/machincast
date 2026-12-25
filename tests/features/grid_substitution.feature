@@ -50,6 +50,38 @@ Fonctionnalité: Un plugin choisit l'événement qui joue une occurrence de la g
 		Et à « 2026-12-09 20:30 », l'événement actif est « Les ahuris », de « 2026-12-09 20:00 » à « 2026-12-09 21:00 », de priorité « show »
 		Et les sessions de « Mercredi soir » du « 2026-11-30 » au « 2026-12-28 » commencent les « 2026-12-09 20:00 », « 2026-12-23 20:00 »
 
+	# ─── La grille à partir d'un instant (https://github.com/dascritch/machincast/issues/1009) ───
+
+	Scénario: Lue à partir d'un instant, la grille laisse les événements finis depuis deux jours, qui n'y comptent plus
+		Une grille garde des années d'événements passés, que la prochaine diffusion n'a pas à lire. Un événement sans fin dure
+		un jour au plus, et s'arrête au début du suivant : même fini, celui-ci compte encore.
+
+		Étant donné les événements de la grille :
+			| nom               | priorité               | début            | fin              | jours |
+			| Fini              | show                   | 2026-11-30 08:00 | 2026-11-30 12:00 |       |
+			| Vieux, sans fin   | show                   | 2026-11-30 11:00 |                  |       |
+			| Fini récemment    | special                | 2026-11-30 11:00 | 2026-11-30 12:01 |       |
+			| Récent, sans fin  | breaking               | 2026-11-30 13:00 |                  |       |
+			| À venir           | special                | 2026-12-02 14:00 | 2026-12-02 15:00 |       |
+			| Fil musical       | background_programming |                  |                  |       |
+		Et le plugin « alternance » qui ne choisit rien
+		Quand la grille est lue à partir du « 2026-12-02 12:00 »
+		Alors la grille lue n'a que « Mercredi soir », « Sonia », « Les ahuris », « Fini récemment », « Récent, sans fin », « À venir », « Fil musical »
+
+	Scénario: Lue à partir d'un instant, la grille garde les événements passés qu'un plugin peut faire jouer par un autre
+		Un plugin désigne par son identifiant, dans les propriétés d'un événement, celui qu'il fait jouer à sa place.
+
+		Étant donné les événements de la grille :
+			| nom         | priorité | début            | fin              | jours   |
+			| Fini        | show     | 2026-12-01 08:00 | 2026-12-01 09:00 |         |
+			| Invité      | show     | 2026-12-01 09:00 | 2026-12-01 10:00 |         |
+			| Rediffusion | show     | 2026-12-01 22:00 | 2026-12-01 23:00 |         |
+		Et « Mercredi soir » a les propriétés « {"plugin": {"candidates": [{Les ahuris}, {Invité}]}} »
+		Et « Rediffusion » a les propriétés « {"plugin": {"source": "2026"}} »
+		Et le plugin « alternance » qui ne choisit rien
+		Quand la grille est lue à partir du « 2026-12-31 12:00 »
+		Alors la grille lue n'a que « Mercredi soir », « Sonia », « Les ahuris », « Invité », « Rediffusion »
+
 	# ─── Une session rejouée (https://github.com/dascritch/machincast/issues/691) ───
 
 	Scénario: Une occurrence rejoue la session d'un autre événement, sur son créneau, avec sa priorité

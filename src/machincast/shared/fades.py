@@ -46,7 +46,7 @@ sans nouvelle colonne."""
 
 def _position(properties: Mapping[str, Any] | None, key: str, default: Position) -> Position:
 	"""La position propre du sonore, si c'en est une ; sinon celle de la configuration."""
-	own = (properties or {}).get(key)
+	own = ((properties) or ({})).get(key)
 	if own in POSITIONS:
 		return cast(Position, own)
 	return default
@@ -70,7 +70,7 @@ def fade_point(position: float, seconds: float, where: Position, *, entry: bool,
 
 def points(properties: Mapping[str, Any] | None) -> tuple[timedelta | None, timedelta | None]:
 	"""Les points propres du fade-in et du fade-out d'un sonore ; None : le fondu se place autour du silence détecté."""
-	own = properties or {}
+	own = (properties) or ({})
 	return _point(own.get(POINT_ENTRY_KEY)), _point(own.get(POINT_OUTPUT_KEY))
 
 

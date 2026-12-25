@@ -685,7 +685,10 @@ class SoundCard(Card):
 		"""Les positions propres du sonore (https://github.com/dascritch/machincast/issues/823) ; une valeur inconnue
 		suit les paramètres du service."""
 		for selector, position in ((self.ui.fade_in_position, positions[0]), (self.ui.fade_out_position, positions[1])):
-			selector.setCurrentIndex(rank_of(POSITION_CHOICES, (position) if (position in POSITIONS) else (None)))
+			rank = 0
+			if position in POSITIONS:
+				rank = rank_of(POSITION_CHOICES, position)
+			selector.setCurrentIndex(rank)
 
 	def _show_points(self, properties: dict[str, Any]) -> None:
 		"""Les points propres des fondus (https://github.com/dascritch/machincast/issues/937) ; décoché sans point."""

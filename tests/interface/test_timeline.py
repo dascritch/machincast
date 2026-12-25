@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QPoint, QRectF, Qt
-from PySide6.QtGui import QPalette
+from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
@@ -21,6 +21,7 @@ from pytestqt.qtbot import QtBot
 from machincast.configuration import Crossfades
 from machincast.interface import timeline as timeline_module
 from machincast.interface.timeline import STEP_WITHOUT_DURATION, Gst, Plan, Timeline, WaveShape, sound_plan
+from machincast.interface.zebra import VISIBLE, contrast
 from tests.categories import HATCHINGS
 from tests.sounds import SOUND_FILES
 from tests.timeline_drawing import drawn_image, settle
@@ -778,3 +779,115 @@ def stretched_on_another(trial: Trial, monkeypatch: pytest.MonkeyPatch, first: i
 def drawn_again_on_another(trial: Trial, monkeypatch: pytest.MonkeyPatch, first: int, second: int) -> None:
 	other, renders = _shown_on_another(trial, monkeypatch, first, second)
 	assert other.is_drawing()
+
+
+# ─── En cours de calcul (https://github.com/dascritch/machincast/issues/1010) ───
+
+
+@given(parsers.parse("une forme d'onde de silence, de {duration:d} secondes, en cours de calcul"))
+def silent_shape(trial: Trial, duration: int) -> None:
+	trial.shape = WaveShape(Path("silence"), float(duration))
+
+
+def _computed(trial: Trial) -> Timeline:
+	"""La frise de la forme d'onde du scénario, à jour."""
+	assert trial.shape is not None
+	if trial.timeline is None:
+		trial.timeline = Timeline(trial.parent)
+		trial.timeline.resize(400, 72)
+		trial.timeline.display(None, trial.shape.duration)
+		trial.timeline.show_shape(trial.shape)
+	settle(trial.timeline)
+	return trial.timeline
+
+
+def _measure_up_to(trial: Trial, share: float) -> None:
+	assert (trial.shape is not None) and (trial.shape.duration is not None)
+	count = round(trial.shape.duration * share / trial.shape.step)
+	trial.shape.peaks[:] = [0.0] * count
+	trial.shape.means[:] = [0.0] * count
+
+
+@when("la moitié de la forme d'onde est mesurée")
+def half_measured(trial: Trial) -> None:
+	"""D'un coup : la frise ne se redessine, sinon, que toutes les minutes de sonore."""
+	_measure_up_to(trial, 0.5)
+
+
+@when("toute la forme d'onde est mesurée, et son calcul fini")
+def all_measured(trial: Trial) -> None:
+	_measure_up_to(trial, 1)
+	assert trial.shape is not None
+	trial.shape.finished = True
+
+
+@then(parsers.parse("le quadrillage de la frise la couvre de {start:d} à {end:d} points"))
+def covered_by_grid(trial: Trial, start: int, end: int) -> None:
+	timeline = _computed(trial)
+	assert (timeline.awaited(), timeline.width()) == (start, end)
+	_grid_only_from(timeline, start)
+
+
+def _grid_only_from(timeline: Timeline, start: int) -> None:
+	"""Sur une ligne sans rien d'autre que le fond ou le quadrillage : uni avant start, plusieurs couleurs après."""
+	image = timeline.grab().toImage()
+	row = timeline.height() // 4
+	before = {image.pixelColor(x, row).name() for x in range(2, min(start, timeline.width() - 2))}
+	after = {image.pixelColor(x, row).name() for x in range(start, timeline.width() - 2)}
+	assert (len(before) <= 1) and ((len(after) > 1) == (start < timeline.width())), (before, after)
+
+
+@then("la frise n'a pas de quadrillage")
+def without_grid(trial: Trial) -> None:
+	timeline = _computed(trial)
+	assert timeline.awaited() is None
+	if (trial.shape is not None) and (trial.shape.error is None):
+		_grid_only_from(timeline, timeline.width())
+
+
+@then(parsers.parse("l'infobulle de cette frise à {x:d} points est « {text} »"))
+def computed_tooltip(trial: Trial, x: int, text: str) -> None:
+	assert _computed(trial).tooltip_to(x) == text
+
+
+@then(parsers.parse("l'infobulle de cette frise à {x:d} points finit par « {text} »"))
+def end_of_tooltip(trial: Trial, x: int, text: str) -> None:
+	assert _computed(trial).tooltip_to(x).split("\n")[1:] == [text]
+
+
+@then(
+	parsers.parse(
+		"sur un fond {base} et un texte {text}, le quadrillage de la frise se distingue du fond, et ses croix de ses lignes"
+	)
+)
+def legible_grid(trial: Trial, base: str, text: str) -> None:
+	timeline = _computed(trial)
+	palette = timeline.palette()
+	palette.setColor(QPalette.ColorRole.Base, QColor(base))
+	palette.setColor(QPalette.ColorRole.Text, QColor(text))
+	timeline.setPalette(palette)
+	image = timeline.grab().toImage()
+	crossing = timeline_module.GRID_MAJOR // 2
+	ground, line, cross = (
+		image.pixelColor(x, y) for x, y in ((3, 3), (crossing, 13), (crossing, timeline.height() // 2))
+	)
+	assert ground.name() == base
+	assert contrast(line, ground) >= VISIBLE
+	assert contrast(cross, ground) >= 3 > contrast(line, ground)
+
+
+@then(
+	parsers.parse(
+		"sur une frise haute de {height:d} points, la rangée de croix du milieu est à {middle:d} points du haut"
+	)
+)
+def centred_grid(trial: Trial, height: int, middle: int) -> None:
+	timeline = _computed(trial)
+	timeline.resize(400, height)
+	image = timeline.grab().toImage()
+	# À deux points de la ligne marquée verticale, seules les branches des croix sont aussi foncées.
+	beside = timeline_module.GRID_MAJOR // 2 + 2
+	darkness = {y: 255 - image.pixelColor(beside, y).lightness() for y in range(2, height - 2)}
+	rows = [y for y, dark in darkness.items() if dark == max(darkness.values())]
+	assert middle in rows, rows
+	assert all((y - middle) % timeline_module.GRID_MAJOR == 0 for y in rows), rows

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+	<title>Deux émissions qui alternent d'une semaine à l'autre</title>
+	<rect width="100" height="100" rx="18" fill="#6d4aa8"/>
+	<rect x="16" y="24" width="14" height="22" rx="3" fill="#ffffff"/>
+	<rect x="35" y="54" width="14" height="22" rx="3" fill="#ffd166"/>
+	<rect x="54" y="24" width="14" height="22" rx="3" fill="#ffffff"/>
+	<rect x="73" y="54" width="14" height="22" rx="3" fill="#ffd166"/>
+	<path fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M16 65H26M54 65H64M35 35H45M73 35H83"/>
+</svg>

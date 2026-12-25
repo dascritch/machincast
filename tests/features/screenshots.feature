@@ -27,6 +27,7 @@ Fonctionnalité: Captures d'écran du guide utilisateur
 		Et la capture « accueil » fait 1280 × 800 pixels dans chaque langue
 		Et aucune capture n'est d'une couleur unie
 		Et la capture « accueil » en anglais n'est pas celle en français
+		Et le sous-répertoire « plugins » contient chaque capture de plugin, en français et en anglais, aucune d'une couleur unie
 
 	Scénario: Un écran qui ne finit pas de se remplir arrête les captures, plutôt que d'en donner une incomplète
 		https://github.com/dascritch/machincast/issues/975 : les formes d'onde se calculent l'une après l'autre ; sur un poste
@@ -49,3 +50,10 @@ Fonctionnalité: Captures d'écran du guide utilisateur
 	Scénario: La démonstration a sa version anglaise
 		Alors chaque texte de la démonstration a sa traduction anglaise
 		Et la démonstration en anglais n'a aucun nom de sonore, de banque ni d'événement de la démonstration en français, sauf « Garonne »
+
+	Scénario: Chaque plugin qui change l'interface graphique a ses captures dans son répertoire, dans chaque langue
+		https://github.com/dascritch/machincast/issues/940 : « Machin dev-screenshots » les refait après celles du guide ;
+		l'onglet « Plugins » les montre à la hauteur de l'icône.
+		Alors chaque plugin livré qui s'accroche à l'interface graphique a une capture
+		Et les captures des plugins sont celles de Machin dev-screenshots, en français et en anglais
+		Et chaque capture d'un plugin a deux fois la hauteur de l'icône, et la première tient à côté d'elle

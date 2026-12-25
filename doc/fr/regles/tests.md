@@ -25,7 +25,9 @@ Les scénarios Gherkin sont écrits en français (`# language: fr`).
 Les modules de `tests/` sont rangés par famille, et trois dossiers rassemblent ceux que la CI ne joue pas ([`tests/README.md`](../../../tests/README.md), qui liste aussi les échecs connus).
 
 - `integration_ci/` : joué par la CI à chaque push d'une PR (job `decodage` de [`tests-ci.yml`](../../../.github/workflows/tests-ci.yml)), sur l'exécuteur GitHub, sans carte son (décodage et tests d'intégration en mémoire, dont la diffusion sur moteur simulé, [#772](https://github.com/dascritch/machincast/issues/772)).
-- `contrat/` : joué par la CI à chaque push d'une PR (job `contrat` de [`tests-ci.yml`](../../../.github/workflows/tests-ci.yml)) : une même suite pour chaque adaptateur d'un port, dont PostgreSQL, lancé par Testcontainers (dépôts de l'ordonnanceur, des sonores et de l'airplay, [#772](https://github.com/dascritch/machincast/issues/772), [#773](https://github.com/dascritch/machincast/issues/773)).
+- `contrat/` : joué par la CI à chaque push d'une PR (job `contrat` de [`tests-ci.yml`](../../../.github/workflows/tests-ci.yml)) : une même suite pour chaque adaptateur d'un port, dont PostgreSQL, lancé par Testcontainers (dépôts de l'ordonnanceur, des sonores et de l'airplay, [#772](https://github.com/dascritch/machincast/issues/772), [#773](https://github.com/dascritch/machincast/issues/773), et recherche de l'interface, [#1005](https://github.com/dascritch/machincast/issues/1005)).
+- `socle/test_code_rules.py` : les règles d'écriture du code ([`code_rules.feature`](../../../tests/features/code_rules.feature), [#1017](https://github.com/dascritch/machincast/issues/1017)), jouées par la CI à chaque PR, quels que soient les fichiers modifiés (job `regles` de [`tests-ci.yml`](../../../.github/workflows/tests-ci.yml)).
+	Ces scénarios ne font que lire le code, avec pytest et pytest-bdd pour seules dépendances : une règle qui demande Qt, GStreamer ou la base va dans `base.feature`, que joue la suite complète.
 - `interface/`, `lecture/`, `indexation/`, `intranet/`, `plugins/` et `socle/` : joués par la suite complète, lancée à la demande par déclenchement manuel de la CI, et sur un poste.
 - `poste/` et `long/` : hors CI, sur un poste de développement.
 - `release/` : `pytest -m release`, à la release candidate.
@@ -34,7 +36,7 @@ Un module qui réclame une carte son, ou qui dure plus d'une minute, n'entre pas
 
 Chaque job de la CI publie un rapport des tests au format JUnit ([#846](https://github.com/dascritch/machincast/issues/846)).
 Sur la PR, un check « Rapport · <job> » donne le nombre de tests réussis, échoués et ignorés.
-Pour les jobs `decodage` et `contrat`, il annote chaque test, par son titre, à son fichier et à sa ligne ; un test en échec y porte son message.
+Pour les jobs `regles`, `decodage` et `contrat`, il annote chaque test, par son titre, à son fichier et à sa ligne ; un test en échec y porte son message.
 La suite complète, des milliers de tests, n'annote que ses échecs.
 Le résumé du run, page Summary de GitHub Actions, liste chaque test, groupé par fichier, avec son résultat et sa durée.
 Pytest écrit pour cela le format `xunit1` (`-o junit_family=xunit1`) : son défaut, `xunit2`, perd le fichier et la ligne de chaque test.
@@ -48,7 +50,7 @@ Ce qui tourne dépend du moment ([#408](https://github.com/dascritch/machincast/
 
 **Pour chaque ticket**, `bin/Machin dev-test --scenarios <fonctionnalités…>` :
 
-- toujours, `ruff check`, `ruff format --check`, `mypy --strict` et `shellcheck`, sur tout le dépôt, puis les scénarios du style (`base.feature`), des catalogues de traduction (`language.feature`) et de la documentation (`documentation.feature`, `guide.feature`), qu'un ticket peut casser sans y toucher ;
+- toujours, `ruff check`, `ruff format --check`, `mypy --strict` et `shellcheck`, sur tout le dépôt, puis les scénarios du style (`code_rules.feature`), des catalogues de traduction (`language.feature`) et de la documentation (`documentation.feature`, `guide.feature`), qu'un ticket peut casser sans y toucher ;
 - les fonctionnalités du ticket, et celles qui utilisent les modules qu'il modifie : chaque nom désigne un fichier de `tests/features` (`streams`, `streams.feature` ou `tests/features/streams.feature`), donc son module `tests/test_*.py`, celui dont `scenarios(…)` le charge, seul ou avec d'autres ([#715](https://github.com/dascritch/machincast/issues/715)) ;
 - `wrapper` en plus, pour lancer `bats tests/wrapper`, si le wrapper, `bin/i18n.bash`, l'autocomplétion, `install.sh` ou la configuration change ; sans lui, bats n'est pas lancé et le bilan le dit.
 
@@ -108,7 +110,7 @@ tail -12 /tmp/dev-test.txt                           # le bilan, un résultat pa
 - Tout tirage aléatoire passe par un `random.Random` reçu en paramètre, créé par `machincast.randomness.create_randomness(graine)` : même graine, mêmes tirages.
 - L'heure courante passe par une `machincast.clock.Clock` reçue en paramètre : `SystemClock` en production, `FixedClock` dans les tests, que le test fait avancer avec `advance()`.
 	Les heures ont toujours un fuseau.
-- Un scénario de [`tests/features/base.feature`](../../../tests/features/base.feature) refuse, dans `src/`, tout appel direct à `datetime.now()`, `time.time()` ou au module `random` en dehors de ces deux modules.
+- Un scénario de [`tests/features/code_rules.feature`](../../../tests/features/code_rules.feature) refuse, dans `src/`, tout appel direct à `datetime.now()`, `time.time()` ou au module `random` en dehors de ces deux modules.
 
 ## Wrapper
 
@@ -118,10 +120,11 @@ tail -12 /tmp/dev-test.txt                           # le bilan, un résultat pa
 - Les tests qui demandent les vrais binaires sont ignorés si le venv du dépôt (`.venv`) n'existe pas.
 - `tests/wrapper/dev.bats` vérifie `Machin dev` et `Machin dev-test` avec des bouchons des outils, qui notent leurs appels ; `Machin dev` y reçoit ses commandes sur l'entrée standard, avec un `HOME` temporaire ([#77](https://github.com/dascritch/machincast/issues/77)).
 - `tests/screenshots.py` ([#128](https://github.com/dascritch/machincast/issues/128)) est l'outil de `Machin dev-screenshots`, pas un test : il remplit la base de test d'une démonstration et capture l'interface hors de l'écran.
+	`tests/plugin_screenshots.py` ([#940](https://github.com/dascritch/machincast/issues/940)) le suit, pour les captures des plugins.
 	`screenshots.feature` vérifie qu'il produit une image par capture, dans chaque langue, et que `doc/fr/captures`, `doc/en/captures` et le guide de l'antenne de leur langue les ont toutes, et seulement elles.
 - `tests/legibility.py` ([#978](https://github.com/dascritch/machincast/issues/978)) est l'outil de `legibility.feature`, pas un test : il ouvre chaque écran sur la même démonstration, avec tous les plugins, et mesure la place de chaque texte ; il dure moins d'une minute par langue.
 - La couverture : `Machin dev-test --coverage`, sous-processus compris ([#438](https://github.com/dascritch/machincast/issues/438), [poste de développement](../developpement/poste.md)).
-- Toutes les vérifications d'un coup : `Machin dev-test`, qui lance ruff sans cache (un cache peut masquer un import mal rangé quand un module est créé après coup) ; celles d'un ticket : `Machin dev-test --scenarios …` ([Quels tests lancer](#quels-tests-lancer)).
+- Toutes les vérifications d'un coup : `Machin dev-test`, qui lance ruff sans cache (un cache peut masquer un import mal rangé quand un module est créé après coup) ; celles d'un ticket : `Machin dev-test --scenarios …` ([Quels tests lancer](#quels-tests-lancer)) ; les seuls tests échoués de la dernière vérification : `Machin dev-test --failed` ([#1024](https://github.com/dascritch/machincast/issues/1024)).
 
 ## Configuration
 
@@ -156,9 +159,9 @@ Les scénarios qui ont besoin de la base appellent les fonctions Python avec une
 	Une fonction d'étape ne commence jamais par `test` : pytest la prendrait pour un test.
 - Les étapes partagées par plusieurs écrans sont des greffons chargés par `tests/conftest.py`, découpés par domaine ([#444](https://github.com/dascritch/machincast/issues/444)) : `tests/interface_steps.py` (fixture `interface`, fenêtre, fiches, bases de départ), `menu_steps.py` (barre de menus, questions posées), `list_steps.py` (listes), `tab_steps.py` (onglets), `airplay_steps.py` (historique des passages), `player_socket_steps.py` (Machin player imaginaire sur la socket d'état) et `indexer_launch_steps.py` (Machin indexer imité).
 	Celles d'un écran sont dans son fichier de test.
-	Une étape qui sert à deux fichiers de test se déplace dans le greffon de son domaine, sans copie ; un fichier d'étapes ne dépasse pas 1 500 lignes (un scénario de `base.feature` le vérifie).
+	Une étape qui sert à deux fichiers de test se déplace dans le greffon de son domaine, sans copie ; un fichier d'étapes ne dépasse pas 1 500 lignes (un scénario de `code_rules.feature` le vérifie).
 - Un test n'attend jamais une durée fixe : `tests/waiting.py` donne `settle` (laisse l'application traiter ses événements en attente, puis attend une condition si on lui en donne une) et `quiet` (attend l'absence d'un événement, en disant lequel).
-	`qtbot.wait` et `time.sleep` ne s'appellent que dans une boucle de sondage ou dans `waiting.py` : un scénario de `base.feature` le vérifie ([#444](https://github.com/dascritch/machincast/issues/444)).
+	`qtbot.wait` et `time.sleep` ne s'appellent que dans une boucle de sondage ou dans `waiting.py` : un scénario de `code_rules.feature` le vérifie ([#444](https://github.com/dascritch/machincast/issues/444)).
 	Une fixture que plusieurs fichiers utilisent, comme `origin_palette`, est dans `tests/conftest.py`.
 	Une variable qu'un module de l'interface garde pour la session (`global`, comme la pré-écoute désactivée de `display` ou les préférences de `preferences`), que la fenêtre règle à son ouverture, se nomme dans `SESSION_STATE` de `tests/conftest.py`, dont la fixture `session_state` la remet après chaque scénario : sinon un scénario la laisse aux suivants, et leur résultat dépend de l'ordre des fichiers ([#346](https://github.com/dascritch/machincast/issues/346)).
 	Un scénario de `base.feature` vérifie qu'aucune ne manque.

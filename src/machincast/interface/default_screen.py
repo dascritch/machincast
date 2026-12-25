@@ -37,7 +37,7 @@ from typing import cast
 
 import psycopg
 from psycopg.rows import TupleRow
-from PySide6.QtCore import QModelIndex, QPersistentModelIndex, QPoint, QRect, Qt, QTimer, Signal
+from PySide6.QtCore import QAbstractItemModel, QModelIndex, QPersistentModelIndex, QPoint, QRect, Qt, QTimer, Signal
 from PySide6.QtGui import (
 	QBrush,
 	QCloseEvent,
@@ -165,7 +165,7 @@ class DefaultScreen(QWidget):
 	unavailable_action = Signal(str)
 	"""Le VU-mètre est indisponible pour une raison qui demande une action : la barre d'état l'annonce, une fois
 	(https://github.com/dascritch/machincast/issues/497)."""
-	"""Clic sur le VU-mètre de l'antenne, disponible : l'écouter en pré-écoute
+	"""Double clic sur le VU-mètre de l'antenne, disponible : l'écouter en pré-écoute
 	(https://github.com/dascritch/machincast/issues/24)."""
 	reread_airplay = Signal()
 	"""L'airplay de l'onglet Antenne a été relu : un nouveau sonore, ou un rafraîchissement."""
@@ -381,7 +381,7 @@ class DefaultScreen(QWidget):
 		arrangement = QVBoxLayout(ui.vu_meter_place)
 		arrangement.setContentsMargins(0, 0, 0, 0)
 		arrangement.addWidget(self.vu_meter)
-		self.vu_meter.clicked.connect(self._listen)
+		self.vu_meter.double_clicked.connect(self._listen)
 		self.monitor = Monitor(audio, self)
 		self.monitor.changed.connect(self._display_on_air)
 		self.change_on_air(audio)
@@ -393,9 +393,9 @@ class DefaultScreen(QWidget):
 			level.monitor.audio = audio
 		tooltip = _("Unknown monitoring port.")
 		if audio is not None:
-			tooltip = _("Monitoring port: {port_name}. Click: listen to the on-air output on the pre-listen.").format(
-				port_name=port_name(audio)
-			)
+			tooltip = _(
+				"Monitoring port: {port_name}. Double-click: listen to the on-air output on the pre-listen."
+			).format(port_name=port_name(audio))
 		self._port_tooltip = tooltip
 		self.vu_meter.setToolTip(tooltip)
 		self.monitor.start()
@@ -797,6 +797,8 @@ class DefaultScreen(QWidget):
 		self.empty.raise_()
 		for child in self.findChildren(QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly):
 			child.setEnabled(not empty)
+		# Un VU-mètre indisponible reste grisé (https://github.com/dascritch/machincast/issues/1023).
+		self.ui.on_air_column.setEnabled((not empty) and (self.monitor.unavailable is None))
 		self.empty.setEnabled(True)
 
 	def content_enabled(self) -> bool:
@@ -1082,7 +1084,7 @@ def play_location(play: DisplayedPlay) -> tuple[str | None, bool]:
 
 
 def line_menu(
-	parent: QWidget, model: QStandardItemModel, index: QModelIndex, ask_preview: Callable[[int], None]
+	parent: QWidget, model: QAbstractItemModel, index: QModelIndex, ask_preview: Callable[[int], None]
 ) -> QMenu | None:
 	"""Le menu du clic droit sur une ligne de l'airplay ou des sonores à venir : « Pré-écoute… » de son sonore, puis
 	son emplacement (https://github.com/dascritch/machincast/issues/344) ; aucun hors d'une ligne, ni pour une ligne

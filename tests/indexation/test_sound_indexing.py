@@ -31,7 +31,11 @@ class Launching:
 
 
 def launch(
-	database: Connection, caplog: pytest.LogCaptureFixture, sound: int, full_audit: bool = True, window: bool = False
+	database: Connection,
+	caplog: pytest.LogCaptureFixture,
+	sound: int | None,
+	full_audit: bool = True,
+	window: bool = False,
 ) -> Launching:
 	"""L'action de Machin indexer, avec une configuration dont la base de production est la base de test."""
 	configuration = configuration_test()
@@ -70,6 +74,11 @@ def for_stream(empty_database: Connection, caplog: pytest.LogCaptureFixture, str
 	return launch(empty_database, caplog, stream[0])
 
 
+@when("Machin indexer est lancé sur la base de test, en audit complet, pour toute la base", target_fixture="launching")
+def for_all(empty_database: Connection, caplog: pytest.LogCaptureFixture) -> Launching:
+	return launch(empty_database, caplog, None)
+
+
 @when("Machin indexer est lancé avec --window et --sound 1", target_fixture="launching")
 def with_window(empty_database: Connection, caplog: pytest.LogCaptureFixture) -> Launching:
 	return launch(empty_database, caplog, 1, full_audit=False, window=True)
@@ -83,6 +92,19 @@ def finished(launching: Launching, code: int) -> None:
 @then(parsers.parse("Machin indexer se termine avec le code {code:d}, en signalant « {text} »"))
 def finished_in_reporting(launching: Launching, code: int, text: str) -> None:
 	assert (launching.code, text in launching.messages) == (code, True), launching.messages
+
+
+@then(parsers.parse("Machin indexer ne dit que le verdict du sonore, « {verdict} »"))
+def only_verdict(empty_database: Connection, launching: Launching, sound: int, verdict: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/1000"""
+	location = empty_database.execute("SELECT location FROM sounds WHERE id = %s", (sound,)).fetchone()
+	assert location is not None
+	assert launching.messages == [f"{location[0]} : {verdict}"]
+
+
+@then(parsers.parse("Machin indexer dit « {text} »"))
+def says(launching: Launching, text: str) -> None:
+	assert text in launching.messages, launching.messages
 
 
 @then("Machin indexer refuse ce stream, qui n'est pas un fichier")

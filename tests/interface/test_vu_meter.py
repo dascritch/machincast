@@ -13,6 +13,7 @@ import time
 from collections.abc import Iterator
 from pathlib import Path
 
+import psycopg
 import pytest
 from PySide6.QtCore import QRectF, Qt, QTimer
 from PySide6.QtDBus import QDBusConnection, QDBusMessage
@@ -33,6 +34,8 @@ from tests.preview_steps import SIGNALS, home
 from tests.waiting import quiet
 
 scenarios("vu_meter.feature")
+
+Connection = psycopg.Connection[tuple[object, ...]]
 
 DELAY = 5000
 
@@ -71,6 +74,15 @@ def dead_air_notes(monkeypatch: pytest.MonkeyPatch, duration: str) -> None:
 	monkeypatch.setattr(monitor, "DEAD_AIR_DURATION", {"une demi-seconde": 0.5, "5 secondes": 5.0}[duration])
 
 
+@given("une station qui a déjà un événement")
+def station_with_event(empty_database: Connection) -> None:
+	"""Sans événement, l'invitation couvre et désactive l'onglet Antenne, VU-mètre compris
+	(https://github.com/dascritch/machincast/issues/882)."""
+	empty_database.execute(
+		"INSERT INTO events (internal_name, priority) VALUES ('Fil de jour', 'background_programming')"
+	)
+
+
 @given("un moniteur de l'antenne, à l'horloge fictive", target_fixture="pendulum")
 def fictitious_monitor(qtbot: QtBot) -> tuple[Pendulum, Monitor]:
 	pendulum = Pendulum()
@@ -96,6 +108,17 @@ def reinstate(monkeypatch: pytest.MonkeyPatch, signal: str) -> None:
 @when("je clique sur le VU-mètre de l'antenne")
 def click(interface: Context, qtbot: QtBot) -> None:
 	qtbot.mouseClick(home(interface).vu_meter, Qt.MouseButton.LeftButton)
+
+
+@when("je double-clique sur le VU-mètre de l'antenne")
+def double_click(interface: Context, qtbot: QtBot) -> None:
+	qtbot.mouseDClick(home(interface).vu_meter, Qt.MouseButton.LeftButton)
+
+
+@when("l'invitation d'une station sans événement s'affiche, puis s'efface")
+def invitation(interface: Context) -> None:
+	for empty in (True, False):
+		home(interface).show_empty(empty=empty)
 
 
 @when(

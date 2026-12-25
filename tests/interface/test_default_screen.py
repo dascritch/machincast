@@ -1751,7 +1751,7 @@ def shapes_in_turn(context: Context, qtbot: QtBot) -> None:
 	def in_turn() -> bool:
 		first, second = ongoing.shape, following.shape
 		assert (first is not None) and (second is not None)
-		assert not (second.started and (not first.finished)), "le prochain a commencé avant la fin du sonore en cours"
+		assert not ((second.started) and (not first.finished)), "le prochain a commencé avant la fin du sonore en cours"
 		return second.finished
 
 	wait(qtbot, lambda: (ongoing.shape is not None) and (following.shape is not None))

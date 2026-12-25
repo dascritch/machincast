@@ -96,10 +96,12 @@ from machincast.interface import (
 	key_hints,
 	kinds,
 	lists,
+	lists_postgres,
 	lost,
 	parameters_export,
 	plugins_page,
 	preferences,
+	search_postgres,
 	secondary_windows,
 	service_access,
 	tab_help,
@@ -130,7 +132,7 @@ from machincast.interface.feed_card import FeedCard
 from machincast.interface.incidents import IncidentScreen
 from machincast.interface.indexer import FINISHED, LAUNCHED, TITLES
 from machincast.interface.intranet_switch import IntranetSwitch
-from machincast.interface.lists import BANKS, EVENTS, FEEDS, NEXT_BROADCAST_POSITION, SEQUENCES, SOUNDS, List, Source
+from machincast.interface.lists import BANKS, EVENTS, FEEDS, SEQUENCES, SOUNDS, List, Source
 from machincast.interface.next_broadcast import Broadcast, movable, next_broadcasts
 from machincast.interface.plugin_banners import PluginBanners
 from machincast.interface.preview import PreviewWindow
@@ -143,6 +145,7 @@ from machincast.interface.queries import groups as group_queries
 from machincast.interface.remote_connections import RemoteConnections
 from machincast.interface.screen_saver import ScreenSaver
 from machincast.interface.search import SearchScreen
+from machincast.interface.search_repository import Column
 from machincast.interface.sequence_card import SequenceCard
 from machincast.interface.simulation import SimulationScreen
 from machincast.interface.sound_card import SoundCard
@@ -285,7 +288,6 @@ class MainWindow(QMainWindow):
 		crash.provide(SHOWN_TAB, self._shown_tab)
 		preferences.define((crossfades) or (Crossfades()))
 		preferences.define_retention(retention)
-		lists.define_clock(clock)
 		preferences.define_blank_cards((blank_cards) or (BlankCards()))
 		self.daily = daily
 		"""L'heure de la tâche quotidienne, que règlent les paramètres du service
@@ -304,6 +306,9 @@ class MainWindow(QMainWindow):
 		"""Au lancement, proposer ce qui manque pour démarrer (https://github.com/dascritch/machincast/issues/119)."""
 		"""Seuil de silence du fichier de configuration, que montrent les préférences."""
 		self.connection = connection
+		self.searches = search_postgres.in_database_of(connection, lists.WORDS)
+		"""La recherche des onglets Recherche, hors du fil de l'interface (https://github.com/dascritch/machincast/issues/1005) ;
+		chaque liste a la sienne."""
 		self.feeds_offered = self._feeds_offered()
 		self.api_offered = self._api_offered()
 		self.simulation_offered = plugins.active().enabled("simulation")
@@ -422,7 +427,7 @@ class MainWindow(QMainWindow):
 		"""La fiche qui vient de s'ouvrir, et de se lire : son passage au premier plan ne la relit pas."""
 
 		def create_list(source: Source, title: str) -> None:
-			list_ = List(source, connection)
+			list_ = lists_postgres.create(source, connection, clock=clock)
 			list_.opened.connect(self._open)
 			list_.requested_creation.connect(lambda category: self._open_card(category, None))
 			list_.requested_first.connect(self._create_first)
@@ -438,7 +443,7 @@ class MainWindow(QMainWindow):
 			}
 			list_.item_menu = item_menus.get(source.category)
 			if source.category == "event":
-				list_.item_menu_column = NEXT_BROADCAST_POSITION
+				list_.item_menu_column = Column.NEXT_BROADCAST
 			list_.requested_action.connect(lambda key, items, list_=list_: self._act(list_, key, items))
 			list_.requested_addition.connect(lambda list_=list_: self._add_files(list_, dialogs.choose_files(self)))
 			list_.dropped_files.connect(lambda paths, list_=list_: self._add_files(list_, paths))
@@ -763,8 +768,9 @@ class MainWindow(QMainWindow):
 
 	def refresh(self) -> None:
 		"""Relit l'onglet ouvert, l'airplay de l'onglet Antenne et les fiches ; une liste se relit déjà à son
-		ouverture."""
-		self._opened_tab(self.ui.tabs.currentIndex())
+		ouverture. L'onglet Airplay ouvert suit celui de l'onglet Antenne."""
+		if not isinstance(self.ui.tabs.currentWidget(), AirplayScreen):
+			self._opened_tab(self.ui.tabs.currentIndex())
 		self.home.refresh_airplay()
 		left_list: list[str] = []
 		erased_list: list[str] = []
@@ -844,9 +850,9 @@ class MainWindow(QMainWindow):
 			card.shut_down()
 		tabs = self.ui.tabs
 		for index in range(tabs.count()):
-			simulation = tabs.widget(index)
-			if isinstance(simulation, SimulationScreen):
-				simulation.shut_down()
+			screen = tabs.widget(index)
+			if isinstance(screen, (List, SearchScreen, SimulationScreen)):
+				screen.shut_down()
 		self.checker.halt()
 		self.full_check.halt()
 		self.home.close()
@@ -1048,7 +1054,7 @@ class MainWindow(QMainWindow):
 				screen.follow_preview()
 
 	def _listen_on_air(self, launch: bool = False) -> None:  # noqa: FBT001, FBT002  # signal de Qt : le booléen arrive par sa position
-		"""Clic sur le VU-mètre de l'onglet Antenne : l'antenne dans la fenêtre de pré-écoute
+		"""Double clic sur le VU-mètre de l'onglet Antenne : l'antenne dans la fenêtre de pré-écoute
 		(https://github.com/dascritch/machincast/issues/24) ; par le bouton « Pré-écoute » de la fenêtre, lancée
 		aussitôt (https://github.com/dascritch/machincast/issues/223)."""
 		self._preview(None)
@@ -1152,15 +1158,16 @@ class MainWindow(QMainWindow):
 		if (text is None) and (isinstance(current, SearchScreen)) and (current.field.text().strip() == ""):
 			current.focus()
 			return
-		search = SearchScreen(self.connection)
+		search = SearchScreen(self.searches)
 		search.opened.connect(self._open)
 		search.insertion.connect(self.broadcast.insert)
 		search.on_air = self.broadcast.on_air
 		search.field.textChanged.connect(lambda _text: self._title_search(search))
 		self.tab_manager.add_tab(search, search.title())
+		tabs.setCurrentWidget(search)
+		# L'onglet au premier plan se relit (_opened_tab) : encore vide, il ne cherche rien.
 		if text is not None:
 			search.field.setText(text)
-		tabs.setCurrentWidget(search)
 		search.focus()
 
 	def _title_search(self, search: SearchScreen) -> None:
@@ -1203,7 +1210,7 @@ class MainWindow(QMainWindow):
 			airplay.opened.connect(self._open)
 			airplay.requested_preview.connect(self._preview)
 			airplay.announces.connect(self.ui.state_bar.showMessage)
-			self.home.reread_airplay.connect(airplay.refresh)
+			self.home.reread_airplay.connect(airplay.follow)
 			self.tab_manager.add_tab(airplay, _("Airplay"))
 		tabs.setCurrentWidget(airplay)
 
@@ -1255,14 +1262,15 @@ class MainWindow(QMainWindow):
 			return
 		if isinstance(card, (SearchScreen, SimulationScreen, AirplayScreen, ApiScreen)):
 			if isinstance(card, AirplayScreen):
-				self.home.reread_airplay.disconnect(card.refresh)
-			if isinstance(card, SimulationScreen):
+				self.home.reread_airplay.disconnect(card.follow)
+			if isinstance(card, (SearchScreen, SimulationScreen)):
 				card.shut_down()
 			self.tab_manager.remove_tab(index)
 			card.deleteLater()
 			return
 		if isinstance(card, List):
 			# Une liste à la demande est gardée : rouverte, elle retrouve son filtre et son tri.
+			card.shut_down()
 			self.tab_manager.remove_tab(index)
 			return
 		assert isinstance(card, Card), card
@@ -1282,8 +1290,8 @@ class MainWindow(QMainWindow):
 		self._announce(list_, action.title, partial(make, action, items))
 
 	def _announce(self, list_: List, title: str, make: Callable[[], str | None]) -> None:
-		"""Fait l'action de ce titre : la liste se relit et la barre d'état annonce ce qui a changé. Une action
-		abandonnée, qui rend None, ne change rien."""
+		"""Fait l'action de ce titre : la liste se relit, sans plus rien de sélectionné, et la barre d'état annonce ce qui a
+		changé. Une action abandonnée, qui rend None, ne change rien."""
 		try:
 			announces = make()
 		except psycopg.Error as error:
@@ -1293,6 +1301,7 @@ class MainWindow(QMainWindow):
 		if announces is None:
 			return
 		self.ui.state_bar.showMessage(announces)
+		list_.table.clearSelection()
 		list_.refresh()
 
 	def _make(self, action: groups.Action, items: list[int]) -> str | None:

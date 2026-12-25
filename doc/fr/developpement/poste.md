@@ -25,6 +25,7 @@ Deux commandes du wrapper servent ensuite :
 - **`Machin dev-test`** lance toutes les vérifications, depuis le répertoire de MachinCast, avec les outils du venv, sans qu'il soit activé : `ruff check`, `ruff format --check` (tous deux sans cache), `mypy --strict`, `shellcheck`, `pytest` puis `bats`. Chacun est lancé, même après l'échec d'un précédent. À la fin, un bilan donne le résultat de chaque outil (`réussi`, `échec (code N)` ou `absent`). Le code de sortie est 0 si tous ont réussi, 1 sinon.
 - **`Machin dev-test --scenarios NOM…`** fait les mêmes vérifications pour un ticket, mais `pytest` n'y lance que les scénarios des fonctionnalités nommées, avec ceux du style, des catalogues de traduction et de la documentation, toujours lancés. Un nom désigne un fichier de `tests/features` : `streams`, `streams.feature` ou `tests/features/streams.feature`. `bats` ne tourne que si l'un des noms est `wrapper` ; sinon, le bilan le dit `non lancé`. Une fonctionnalité inconnue arrête tout avant le premier outil, avec le code 2. La touche Tab propose les noms.
 - **`Machin dev-test --coverage`**, seul ou suivi de `--scenarios NOM…` ([#438](https://github.com/dascritch/machincast/issues/438)), lance `pytest` sous `coverage`, **sous-processus compris** : les binaires que les scénarios lancent (`Machin_player`, `Machin_indexer`…) sont mesurés aussi (`patch = ["subprocess"]` et `parallel = true`, dans `[tool.coverage.run]` de `pyproject.toml`). Les mesures d'une exécution précédente sont d'abord effacées ; chaque processus écrit son fichier dans `.coverage/`, non versionné, que `coverage combine` réunit. Le bilan ajoute `coverage combine` et `coverage report` : le pourcentage de chaque module de `src/machincast`, avec les lignes jamais exécutées. La couverture n'est qu'une mesure : aucun seuil ne fait échouer `dev-test`. Les scénarios qui ne tournent pas (base injoignable, sortie audio absente) laissent leurs lignes hors de la mesure. Quels tests lancer, et quand lancer la suite complète : [règles des tests](../regles/tests.md#quels-tests-lancer).
+- **`Machin dev-test --failed`** ([#1024](https://github.com/dascritch/machincast/issues/1024)) ne relance que les tests échoués de la dernière vérification, sans ruff, mypy ni shellcheck. Après le bilan, chaque `dev-test` en donne la liste, prête à copier : ceux de MachinCast, des plugins et de `bats`. Elle est gardée dans `tests-echoues.txt`, à la racine du dépôt, non versionné, et se remplit au fil de la suite : interrompue, elle garde ce qui a déjà échoué. `--failed` y laisse les tests qui échouent encore.
 
 Sans `--dev`, ces deux commandes restent disponibles : il manque alors un outil ou le venv, et le message nomme ce qui manque et propose `./install.sh --dev` (code 1 pour `dev-test` quand un outil manque, 127 sans venv).
 
@@ -73,8 +74,8 @@ Les tests appliquent eux-mêmes le schéma. Pour l'appliquer à la main :
 Le [guide de l'antenne](../utilisateur/README.md) montre les écrans de l'interface ([#128](https://github.com/dascritch/machincast/issues/128)). Ses captures, dans `doc/fr/captures` pour le guide en français et `doc/en/captures` pour le guide en anglais ([#766](https://github.com/dascritch/machincast/issues/766)), se refont d'une commande, à la préparation d'une release seulement, sauf si le responsable du projet le demande expressément ([#208](https://github.com/dascritch/machincast/issues/208), [Publier une version](release.md)) :
 
 ```bash
-Machin dev-screenshots                   # dans doc/fr/captures et doc/en/captures
-Machin dev-screenshots /tmp/essai        # dans /tmp/essai/fr et /tmp/essai/en, pour comparer
+Machin dev-screenshots                   # dans doc/fr/captures, doc/en/captures et plugins/*/illustrations
+Machin dev-screenshots /tmp/essai        # dans /tmp/essai/fr, /tmp/essai/en et /tmp/essai/plugins, pour comparer
 ```
 
 - **Base de démonstration** : la commande vide la **base de test** de la configuration des tests, la remplit d'une radio de démonstration, « Radio Exemple », puis ouvre l'interface hors de l'écran, sans fenêtre visible, le mercredi 21 octobre 2026 à 09:41:30. Elle n'ouvre jamais la base de production, et ses fichiers sonores sont des copies d'un fichier de test, dans le répertoire temporaire `machincast-demonstration`.
@@ -86,6 +87,19 @@ Machin dev-screenshots /tmp/essai        # dans /tmp/essai/fr et /tmp/essai/en, 
 - **Polices** : la police des horloges, DSEG7 Classic, est livrée avec MachinCast (`src/machincast/fonts`, licence SIL OFL 1.1, [#732](https://github.com/dascritch/machincast/issues/732)) ; les symboles (↺, ⇤, ⇥) et les emoji (🟩, ❌, ➕) demandent les polices Noto d'un bureau Ubuntu, `fonts-noto-core` et `fonts-noto-color-emoji` ; sans elles, ils s'affichent en carrés vides sur les captures.
 - **Attente** : chaque écran a une minute pour se remplir, formes d'onde comprises ; au-delà, la commande s'arrête en erreur, plutôt que de livrer une capture incomplète.
 - **Relire** les images avant de les livrer : une capture est un écran tel que l'utilisateur le verra, défauts compris.
+
+### Captures des plugins
+
+La même commande refait ensuite, dans chaque langue, les captures des plugins, que l'onglet « Plugins » montre à côté de leur icône ([#940](https://github.com/dascritch/machincast/issues/940), [Écrire un plugin](plugins.md)). `tests/plugin_screenshots.py` ouvre la même démonstration avec tous les plugins livrés activés, y ajoute quelques réglages d'exemple, puis cadre ce que chaque plugin ajoute à l'interface. Elles se refont seules, sans celles du guide, langue par langue :
+
+```bash
+MACHINCAST_SCREENSHOTS_LANGUAGE=fr .venv/bin/python -m tests.plugin_screenshots plugins
+MACHINCAST_SCREENSHOTS_LANGUAGE=en .venv/bin/python -m tests.plugin_screenshots plugins
+```
+
+- **Liste** : `CAPTURES` nomme les captures de chaque plugin, et `Studio` a une méthode par plugin, de son nom. Un plugin livré qui s'accroche à `Machin_interface` doit en avoir une : un scénario de `screenshots.feature` le vérifie.
+- **Style** : celles des plugins livrés sont dans le style de KDE, comme celles du guide. Un cadre se calcule d'après les éléments qu'il montre, jamais en pixels comptés sur un écran : leur taille change avec le style et la langue.
+- **Taille** : une capture fait 200 pixels de haut, deux fois sa hauteur à l'écran ; la première de chaque plugin fait 1 080 pixels de large au plus, pour tenir à côté de l'icône.
 
 ## Mesurer les blocages de GStreamer
 

@@ -2,7 +2,7 @@
 
 Les modules de test sont rangés par famille.
 Trois dossiers à part, `poste/`, `long/` et `release/`, rassemblent ceux que la CI ne joue pas.
-La CI joue `integration_ci/` et `contrat/` à chaque push d'une PR, et la suite complète sur déclenchement manuel.
+La CI joue `integration_ci/`, `contrat/` et `socle/test_code_rules.py` à chaque push d'une PR, et la suite complète sur déclenchement manuel.
 Un dossier se lance seul par `pytest tests/<dossier>`.
 Chaque job de la CI publie un rapport JUnit sur la PR, un check « Rapport · <job> », et garde ses fichiers XML en artefact du run ([#846](https://github.com/dascritch/machincast/issues/846)).
 
@@ -11,13 +11,13 @@ Chaque job de la CI publie un rapport JUnit sur la PR, un check « Rapport · <j
 | Dossier | Contenu | Joué |
 | --- | --- | --- |
 | `integration_ci/` | décodage GStreamer, tests d'intégration en mémoire (dont la diffusion avec moteur simulé), règles métier en Python pur (la règle du nom d'une séquence, [#775](https://github.com/dascritch/machincast/issues/775)), et `lecture/` : les scénarios du lecteur qui n'ont besoin ni base, ni Qt | en CI, à chaque push d'une PR |
-| `contrat/` | suites de contrat des dépôts (ordonnanceur, sonores, airplay) : dépôts en mémoire et PostgreSQL, par Testcontainers (sans Docker, la partie PostgreSQL est ignorée) | en CI, à chaque push d'une PR (job `contrat`) |
+| `contrat/` | suites de contrat des dépôts (ordonnanceur, sonores, airplay, recherche) : dépôts en mémoire et PostgreSQL, par Testcontainers (sans Docker, la partie PostgreSQL est ignorée) | en CI, à chaque push d'une PR (job `contrat`) |
 | `interface/` | fiches, menus, onglets, fenêtres | par la suite complète, en CI et sur un poste |
 | `lecture/` | `Machin player` : diffusion, sorties, moteur audio, PipeWire | par la suite complète, en CI et sur un poste |
 | `indexation/` | `Machin indexer` : sonores, audit, décodage, tags | par la suite complète, en CI et sur un poste |
 | `intranet/` | serveur web, API, connexion | par la suite complète, en CI et sur un poste |
 | `plugins/` | points d'extension, schéma des plugins | par la suite complète, en CI et sur un poste |
-| `socle/` | configuration, base, installation, documentation, wrapper Python | par la suite complète, en CI et sur un poste |
+| `socle/` | configuration, base, installation, documentation, wrapper Python ; `test_code_rules.py`, les règles d'écriture du code | par la suite complète, en CI et sur un poste ; `test_code_rules.py` en CI, à chaque push d'une PR (job `regles`) |
 | `poste/` | calendrier et indexation depuis l'interface : des tests y échouent sur l'exécuteur GitHub | sur un poste de développement |
 | `long/` | `test_streams.py` : 85 s sur l'exécuteur GitHub, au-delà de la minute admise en CI | sur un poste |
 | `release/` | flux HTTP/2 qui gèle : `pytest -m release` | à la release candidate |

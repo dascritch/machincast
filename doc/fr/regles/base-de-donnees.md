@@ -9,6 +9,7 @@ Où le code touche la base : seulement dans les adaptateurs (`queries.py`, `quer
 Les dépôts existants, `ScheduleRepository`, `SoundRepository` et `AirplayRepository` (`player/*_repository.py`), couvrent les besoins des tickets qui les ont créés ([#772](https://github.com/dascritch/machincast/issues/772), [#773](https://github.com/dascritch/machincast/issues/773)).
 Ils sont incomplets, et peuvent manquer d'une opération pour un nouveau besoin.
 Le port `PrepareRepository` (`prepare/prepare_repository.py`, [#372](https://github.com/dascritch/machincast/issues/372)) donne à Machin prepare la base de production : le plan de ce que le scénario crée, la reprise d'activité et la remise à neuf.
+Le port `SearchRepository` (`interface/search_repository.py`, [#1005](https://github.com/dascritch/machincast/issues/1005), [#1009](https://github.com/dascritch/machincast/issues/1009)) donne à l'onglet Recherche et aux listes une page de ce qui répond à leurs critères ; un critère de plus est un champ de `Criteria`, pas une opération.
 
 - Un besoin qu'aucun port ne couvre autorise à étendre un port existant ou à en créer un.
 	Il ne justifie jamais un contournement par une `connection` ou une requête directe hors d'un adaptateur.
@@ -64,7 +65,7 @@ Toutes les requêtes d'un binaire sont dans son module de requêtes : ce que cha
 | Commun à plusieurs binaires : la grille, le démarrage précédent d'un binaire | `src/machincast/shared/queries.py` |
 
 - Ailleurs, ni `execute`, ni chaîne SQL ; seul `database.open_connection` endosse le rôle (`SET ROLE`).
-	Un scénario de `base.feature` le vérifie : il cherche chaque appel à `execute` ou `executemany`, et chaque chaîne qui commence par un mot-clé SQL en majuscules (`SELECT`, `UPDATE`…) ; une docstring ne commence donc pas par l'un d'eux.
+	Un scénario de `code_rules.feature` le vérifie : il cherche chaque appel à `execute` ou `executemany`, et chaque chaîne qui commence par un mot-clé SQL en majuscules (`SELECT`, `UPDATE`…) ; une docstring ne commence donc pas par l'un d'eux.
 	Les migrations sont des fichiers `.sql`, hors de cette règle.
 - Ces modules n'importent ni Qt ni GStreamer : une fonction prend la connexion et ses paramètres, exécute une requête, et rend ses lignes telles quelles, ou ce qu'elle a changé ; l'appelant en tire ses objets.
 	Elles s'essaient sans ouvrir de fenêtre ni de pipeline.
@@ -74,11 +75,29 @@ Toutes les requêtes d'un binaire sont dans son module de requêtes : ce que cha
 	Les modules de l'interface (`deletion`, `groups`, `adding`, `airplay`, `background_programming`, `sessions`…) gardent leur logique, et appellent `interface/queries/`.
 - **Diffusion** : `broadcast` n'exécute rien lui-même, comme les autres modules du binaire.
 - **Partagé** : ce que l'interface et la diffusion calculent de la même façon, sans Qt ni GStreamer (`grid`, `fades`, `no_repeat`), et ce que l'interface et l'intranet dessinent de la même façon (`side_by_side`, [#580](https://github.com/dascritch/machincast/issues/580)), est dans `src/machincast/shared/`.
-	L'interface n'importe ni `broadcast`, ni `engine`, ni `rundown` (`base.feature`).
+	L'interface n'importe ni `broadcast`, ni `engine`, ni `rundown` (`code_rules.feature`).
 - **Ordonnanceur** : il lit ses données par son port `ScheduleRepository` (`src/machincast/player/schedule_repository.py`), limité à l'opération qu'il appelle.
 	`PostgresRepository` (`schedule_postgres.py`), l'adaptateur par défaut, délègue aux fonctions existantes sans changer le SQL.
 	Une nouvelle lecture de l'ordonnanceur passe par le port, et la suite `tests/contrat/` la vérifie sur chaque adaptateur.
 - Un nom de table ou de colonne qui entre dans une requête est une constante du code, jamais une saisie ; une valeur passe toujours en paramètre.
+
+## Jointures, vues et index
+
+([#780](https://github.com/dascritch/machincast/issues/780))
+
+- Une jointure est explicite : sa condition s'écrit toujours, dans un `ON`, et une jointure sans condition est un `CROSS JOIN`, jamais une virgule dans `FROM`.
+	Ni `NATURAL JOIN`, ni `JOIN … USING` : la jointure dépend alors du nom des colonnes, et une colonne ajoutée ou renommée plus tard peut la changer sans que la requête ait été touchée.
+	Un scénario de `code_rules.feature` le vérifie dans tout le dépôt, tests et migrations compris.
+- Une jointure qui revient dans trois requêtes ou plus devient une vue, créée par une migration.
+	Les [vues de la spécification](../spec/3-base-de-donnees.md#vues) se consultent avant d'écrire une jointure.
+	Ce qui revient est une règle : où est l'adresse d'un sonore, ce que joue la liste d'un événement, qui prête son nom à un passage.
+	Suivre une clé étrangère pour quelques colonnes (`JOIN sounds s ON s.id = x.sound_id`) n'en est pas une, même souvent écrit : la vue serait aussi longue à appeler.
+- Une vue s'écrit `WITH (security_invoker = true)`, pour lire ses tables avec les droits de qui l'interroge, et sa migration l'ouvre aux rôles qui lisent toutes ses tables.
+	Une migration qui supprime ou change de type une colonne que lit une vue supprime d'abord la vue, puis la recrée, avec ses droits.
+- Un index répond à une mesure : la PR donne le plan de la requête (`EXPLAIN (ANALYZE, BUFFERS)`) avant et après lui, sur une base aux volumes d'une radio, 100 000 sonores et un an d'airplay.
+	La condition d'un index partiel ne nomme pas `sounds.state`, qui change souvent : chaque changement d'état réécrirait tous les index du sonore.
+- Des milliers de lignes se comparent à une longue liste d'identifiants par `= ANY(%s::bigint[])`.
+	Sans ce type, psycopg envoie des entiers plus courts, que PostgreSQL compare un par un à chaque ligne au lieu de les hacher : enregistrer une banque de 50 000 sonores prenait 5 secondes au lieu d'un quart de seconde.
 
 ## Migrations
 

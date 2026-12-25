@@ -252,9 +252,10 @@ Deux modes ([spec § 6.0](spec/6-binaire-indexation.md#60-modes-dindexation)) : 
 | Famille (`machincast.interface`) | Modules | Rôle |
 | --- | --- | --- |
 | Fenêtre | `window`, `application` | Les onglets, les menus, le pilotage du service, les préférences. |
-| Antenne | `default_screen`, `vu_meter`, `airplay_tab`, `incidents` | Ce qui joue, ce qui vient, les niveaux, l'historique, les incidents. |
+| Antenne | `default_screen`, `vu_meter`, `airplay_tab`, `plays_table`, `incidents` | Ce qui joue, ce qui vient, les niveaux, l'historique, les incidents. |
 | Grille | `calendar`, `event_card`, `sessions` | Le calendrier, la fiche d'un événement, ses sessions sautées. |
-| Catalogue | `lists`, `sound_card`, `bank_card`, `sequence_card`, `feed_card`, `items`, `search` | Les listes, les fiches, les éléments d'une liste de lecture, la recherche. |
+| Catalogue | `lists`, `lists_postgres`, `sound_card`, `bank_card`, `sequence_card`, `feed_card`, `items` | Les listes, les fiches, les éléments d'une liste de lecture. |
+| Recherche | `search`, `found_table`, `search_job`, `search_repository`, `search_postgres` | L'onglet Recherche ; le tableau qu'il partage avec les listes ; la recherche hors du fil de l'interface, son port et son adaptateur. |
 | Écoute | `preview`, `timeline` | La pré-écoute d'un sonore, sa forme d'onde, ses fondus. |
 | Prévision | `simulation` | Ce que la grille jouera. |
 | Poste | `preferences`, `sound_cards`, `service_access`, `indexing_status`, `control` | Paramètres, cartes son, lecture des sonores par le service, indexations, pilotage du service. |

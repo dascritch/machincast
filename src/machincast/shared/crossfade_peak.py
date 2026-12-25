@@ -40,14 +40,14 @@ def limit(sound: Mapping[str, Any], default: float) -> float:
 
 def gain(properties: Mapping[str, Any]) -> float:
 	"""Le gain appliqué au sonore, en dB ; 0 sans plugin qui le range."""
-	return float(properties.get(GAIN_KEY) or 0.0)
+	return float((properties.get(GAIN_KEY)) or (0.0))
 
 
 def _peak(peaks: list[float | None] | None, level: float, origin: float | None) -> timedelta | None:
 	"""L'instant, en secondes depuis l'origine, de la première seconde dont la crête dépasse le seuil ; None sans pic."""
-	for index, peak in enumerate(peaks or []):
+	for index, peak in enumerate((peaks) or ([])):
 		if (peak is not None) and (peak > level):
-			return timedelta(seconds=(origin or 0) + index)
+			return timedelta(seconds=((origin) or (0)) + index)
 	return None
 
 
@@ -79,7 +79,7 @@ def limited(
 	properties = (sound) or ({})
 	rules = (bank) or ({})
 	level = limit(properties, default) - gain(properties)
-	loudness = properties.get("loudness") or {}
+	loudness = (properties.get("loudness")) or ({})
 	entry_rule, output_rule = rules.get(ENTRY_RULE_KEY), rules.get(OUTPUT_RULE_KEY)
 	first = last = None
 	if entry_rule not in RULES:

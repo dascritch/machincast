@@ -190,8 +190,8 @@ def text() -> str:
 	)
 
 
-def documentation() -> str:
-	"""Le guide de l'antenne du code installé : celui du tag de la release, ou celui de main."""
+def page(path: str) -> str:
+	"""L'adresse de cette page du dépôt, dans la version installée : celle du tag de la release, ou celle de main."""
 	installed = installation(DROP)
 	reference = "main"
 	if installed is None:
@@ -200,4 +200,9 @@ def documentation() -> str:
 	else:
 		if installed.since_release == 0:
 			reference = f"v{__version__}"
-	return f"{DROP_IN_LINE}/blob/{reference}/{DOCUMENTATION}"
+	return f"{DROP_IN_LINE}/blob/{reference}/{path}"
+
+
+def documentation() -> str:
+	"""Le guide de l'antenne du code installé."""
+	return page(DOCUMENTATION)

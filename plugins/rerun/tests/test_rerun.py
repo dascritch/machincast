@@ -26,6 +26,8 @@ from PySide6.QtWidgets import QComboBox, QFormLayout, QLabel, QPushButton
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.database_fixtures import sample_database_parameters
+from tests.english import english
+from tests.event_lines import event_lines
 from tests.interface_steps import Context as InterfaceContext
 from tests.interface_steps import date_or_none, opened_card
 
@@ -34,10 +36,8 @@ from machincast import plugins
 from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
 from machincast.i18n import short_date
-from machincast.interface import lists
 from machincast.interface.card import Refusal
 from machincast.interface.event_card import EventCard
-from machincast.interface.lists import Line, read_events
 from machincast.shared import grid
 
 scenarios(str(PLUGIN / "tests" / "features" / "rerun.feature"))
@@ -53,7 +53,7 @@ class Context:
 	connection: Connection | None = None
 	settings: list[bool] = field(default_factory=list)
 	opened: list[tuple[str, int, str]] = field(default_factory=list)
-	lines: list[Line] = field(default_factory=list)
+	lines: dict[str, dict[str, str]] = field(default_factory=dict)
 
 
 @pytest.fixture
@@ -540,18 +540,14 @@ def source_card(interface: InterfaceContext) -> None:
 
 
 @when("l'onglet Événements est lu")
-def events_tab(empty_database: Connection, context: Context, monkeypatch: pytest.MonkeyPatch) -> None:
-	monkeypatch.setattr(lists, "CLOCK", FixedClock(datetime(2026, 12, 1, 10).astimezone()))
-	context.lines = read_events(empty_database)
+def events_tab(empty_database: Connection, context: Context) -> None:
+	context.lines = event_lines(empty_database, FixedClock(datetime(2026, 12, 1, 10).astimezone()))
 
 
 @then(parsers.parse("« {name} » a pour récurrence « {recurrence} », sans anomalie"))
 def note_shown(context: Context, name: str, recurrence: str) -> None:
-	for line in context.lines:
-		if line.name == name:
-			assert (line.cells[5], line.anomaly) == (recurrence, "")
-			return
-	raise AssertionError(name)
+	line = context.lines[name]
+	assert (line["Récurrence"], line["Anomalie"], line["⚠️"]) == (recurrence, "", "")
 
 
 # ─── Le plugin ─────────────────────────────────────────────
@@ -590,3 +586,15 @@ def register(registered: Registered, executable: str) -> None:
 @then(parsers.re(r"il s'abonne seulement à (?P<points>.+)"))
 def subscribed(registered: Registered, points: str) -> None:
 	assert registered.points == _names(points)
+
+
+ENGLISH = """
+import json
+from machincast_rerun.section import offset_label
+print(json.dumps([offset_label(offset, 5) for offset in range(3)]))
+"""
+
+
+@then(parsers.re(r"en anglais, la rediffusion d'un samedi se propose (?P<labels>«.+»)"))
+def in_english(labels: str) -> None:
+	assert english(ENGLISH, PLUGIN) == re.findall(r"« ([^»]+) »", labels)

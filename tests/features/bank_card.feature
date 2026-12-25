@@ -260,6 +260,23 @@ Fonctionnalité: Fiche d'une banque
 		Alors la fiche a lu toutes ses lignes au plus 10 fois
 		Et la fiche montre 502 sonores
 
+	Scénario: Des milliers de sonores choisis se retirent et s'enregistrent sans refaire les boutons à chaque ligne
+		https://github.com/dascritch/machincast/issues/780 : chaque ligne choisie retirée de la liste recomptait les lignes
+		choisies ; désactiver 12 000 sonores d'une banque s'enregistrait en 34 secondes, et les retirer en prenait 40.
+
+		Étant donné 3000 sonores de 3:00 de plus dans la banque « Jingles »
+		Et les fiches chargent leurs tableaux par 5000 lignes
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Jingles »
+		Et je compte les mises à jour des boutons de la fiche
+		Et je choisis d'un coup les 1500 derniers sonores de la fiche
+		Et je retire les sonores choisis
+		Et je choisis d'un coup les 1000 derniers sonores de la fiche
+		Et j'enregistre la fiche
+		Alors la fiche a mis à jour ses boutons au plus 12 fois
+		Quand j'ouvre la fiche de la banque « Jingles »
+		Alors la fiche montre 1502 sonores
+
 	# ─── Pages (https://github.com/dascritch/machincast/issues/383) ─────────────────
 
 	Scénario: Une grande banque ne montre d'abord que sa première page, dans l'ordre de la banque
@@ -672,6 +689,92 @@ Fonctionnalité: Fiche d'une banque
 		Et l'onglet ouvert est « Banque : Jingles »
 		Et la fiche signale « Le nom interne est obligatoire. »
 
+	# ─── Enregistrement long (https://github.com/dascritch/machincast/issues/780) ───
+	# L'enregistrement tient le fil de l'interface. Au-delà d'une seconde, un encadré au milieu de la fiche, grisée, dit le
+	# traitement en cours, avec une barre de progression ; les sonores s'écrivent par tranches pour qu'elle avance. Dans
+	# ces scénarios, l'horloge n'avance que de la durée donnée à chaque écriture.
+
+	Scénario: Un enregistrement de plus d'une seconde montre sa progression, sur la fiche
+		Étant donné la banque « Tubes », séquentielle, sans nom public, avec « Café à minuit », « Matin clair », « Jingle », « Spot »
+		Et la liste d'une banque s'écrit par 1 sonore à la fois, en 0,6 seconde
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Tubes »
+		Et je choisis le sonore « Spot »
+		Et je clique sur « ↥ Monter »
+		Et j'enregistre la fiche
+		Alors la barre de progression a montré, au milieu de la fiche :
+			| traitement                              | part  |
+			| Enregistrement de la liste des sonores… | 50 %  |
+			| Enregistrement de la liste des sonores… | 75 %  |
+			| Vérification de la fiche…               | 100 % |
+			| Relecture de la fiche…                  | 100 % |
+		Et la barre de progression n'est plus là
+		Et l'onglet « Banque : Tubes » est fermé
+		Et les sonores de la banque « Tubes » sont, dans l'ordre, « Café à minuit », « Matin clair », « Spot », « Jingle »
+
+	Scénario: Un enregistrement d'une seconde au plus ne montre pas de barre de progression
+		Étant donné la banque « Tubes », séquentielle, sans nom public, avec « Café à minuit », « Matin clair », « Jingle », « Spot »
+		Et la liste d'une banque s'écrit par 2 sonore à la fois, en 0,4 seconde
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Tubes »
+		Et je choisis le sonore « Spot »
+		Et je clique sur « ↥ Monter »
+		Et j'enregistre la fiche
+		Alors aucune barre de progression ne s'est montrée
+		Et l'onglet « Banque : Tubes » est fermé
+
+	Scénario: Un enregistrement long que la base refuse retire la barre de progression, et la fiche dit pourquoi
+		Étant donné la banque « Tubes », séquentielle, sans nom public, avec « Café à minuit », « Matin clair », « Jingle », « Spot »
+		Et la liste d'une banque s'écrit par 1 sonore à la fois, en 0,6 seconde
+		Et la base refuse le sonore à la position 4 d'une banque
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Tubes »
+		Et je choisis le sonore « Spot »
+		Et je clique sur « ↥ Monter »
+		Et j'enregistre la fiche
+		Alors la barre de progression a montré, au milieu de la fiche :
+			| traitement                              | part |
+			| Enregistrement de la liste des sonores… | 50 % |
+			| Enregistrement de la liste des sonores… | 75 % |
+		Et la barre de progression n'est plus là
+		Et la fiche n'est plus grisée
+		Et la fiche signale « Enregistrement impossible : disque plein »
+		Et les sonores de la banque « Tubes » sont, dans l'ordre, « Café à minuit », « Matin clair », « Jingle », « Spot »
+
+	Scénario: La fenêtre ne se ferme pas au milieu d'un enregistrement
+		Étant donné la fenêtre demande à se fermer pendant que la liste d'une banque s'écrit
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Jingles »
+		Et je choisis le sonore « Matin clair »
+		Et je clique sur « ↥ Monter »
+		Et j'enregistre la fiche
+		Alors la fenêtre de l'interface est ouverte
+		Et l'onglet « Banque : Jingles » est fermé
+		Et les sonores de la banque « Jingles » sont, dans l'ordre, « Matin clair », « Café à minuit »
+
+	Scénario: Des fichiers déposés entrent en base ensemble, et non un par un
+		12 000 fichiers demandaient 24 000 requêtes.
+		Étant donné les fichiers « …/a.ogg », « …/b.ogg », « …/c.ogg » du scénario
+		Et la banque « Tubes », séquentielle, sans nom public, avec « Spot »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Tubes »
+		Et je dépose sur les sonores de la fiche « …/a.ogg », « …/b.ogg », « …/c.ogg »
+		Et l'indexation enregistre le fichier « …/b.ogg »
+		Et je compte les requêtes qui cherchent ou créent des sonores par leur fichier
+		Et j'enregistre la fiche
+		Alors 2 requêtes ont cherché ou créé des sonores par leur fichier
+		Et les sonores de la banque « Tubes » sont, dans l'ordre, « Spot », le fichier « …/a.ogg », le fichier « …/b.ogg », le fichier « …/c.ogg »
+
+	Scénario: Des fichiers déposés qui entrent en base en plusieurs fois gardent leur ordre
+		Étant donné les fichiers « …/a.ogg », « …/b.ogg », « …/c.ogg » du scénario
+		Et la banque « Tubes », séquentielle, sans nom public, avec « Spot »
+		Et la liste d'une banque s'écrit par 1 sonore à la fois, en 0,1 seconde
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Tubes »
+		Et je dépose sur les sonores de la fiche « …/a.ogg », « …/b.ogg », « …/c.ogg »
+		Et j'enregistre la fiche
+		Alors les sonores de la banque « Tubes » sont, dans l'ordre, « Spot », le fichier « …/a.ogg », le fichier « …/b.ogg », le fichier « …/c.ogg »
+
 	# ─── Nouvelle banque ───────────────────────────────────────
 
 	Scénario: Une nouvelle banque se crée depuis la liste des banques
@@ -747,6 +850,27 @@ Fonctionnalité: Fiche d'une banque
 		Alors la fiche montre les sonores « Aube – Matin clair », « Jingle », « Les Gaufres – Café à minuit »
 		Quand j'enregistre la fiche
 		Alors les sonores de la banque « Tubes » sont, dans l'ordre, « Matin clair », « Jingle », « Café à minuit »
+
+	Plan du scénario: Enregistrer une banque n'écrit que les sonores ajoutés, retirés ou déplacés
+		https://github.com/dascritch/machincast/issues/780 : toute la liste était effacée, puis réécrite une ligne à la fois ;
+		déplacer un seul sonore parmi 50 000 s'enregistrait en 3 secondes.
+		Étant donné la banque « Tubes », séquentielle, sans nom public, avec « Café à minuit », « Matin clair », « Jingle », « Spot »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Tubes »
+		Et je note les lignes des sonores de la banque « Tubes » en base
+		Et je choisis le sonore « <sonore> »
+		Et je clique sur « <bouton> »
+		Et je compte les écritures dans les listes de sonores des banques
+		Et j'enregistre la fiche
+		Alors les sonores de la banque « Tubes » sont, dans l'ordre, <ordre>
+		Et les lignes réécrites de la banque « Tubes » sont celles de <réécrits>
+		Et 2 requêtes ont écrit dans les listes de sonores des banques
+
+		Exemples:
+			| sonore        | bouton              | ordre                                                   | réécrits                         |
+			| Jingle        | ↥ Monter            | « Café à minuit », « Jingle », « Matin clair », « Spot » | « Jingle », « Matin clair »      |
+			| Spot          | ➖ Retirer le sonore | « Café à minuit », « Matin clair », « Jingle »           | aucun sonore                     |
+			| Café à minuit | ➖ Retirer le sonore | « Matin clair », « Jingle », « Spot »                    | « Jingle », « Matin clair », « Spot » |
 
 	Scénario: Plusieurs sonores choisis montent et descendent ensemble, en gardant leur ordre
 		# https://github.com/dascritch/machincast/issues/527 : « ↥ Monter » et « ↧ Descendre » bougent toutes les lignes
@@ -1077,6 +1201,15 @@ Fonctionnalité: Fiche d'une banque
 		Et j'ouvre la ligne « Spot » du choix des sonores
 		Alors le choix des sonores est validé
 		Et le choix des sonores donne « Spot »
+
+	Scénario: Le choix des sonores abandonné arrête la lecture de sa liste
+		https://github.com/dascritch/machincast/issues/1005 : la liste se lit hors du fil de l'interface.
+
+		Quand la base fait attendre les recherches
+		Et j'ouvre le choix des sonores, sans attendre sa liste
+		Alors la base a 1 recherche en cours
+		Quand j'abandonne le choix des sonores
+		Alors la base a 0 recherche en cours
 
 	# ─── Filtre et tri des sonores (https://github.com/dascritch/machincast/issues/393) ───
 

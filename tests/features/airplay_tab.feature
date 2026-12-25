@@ -84,6 +84,44 @@ Fonctionnalité: Onglet Airplay, réglable et exportable
 		Et l'onglet Antenne relit son airplay, pour un nouveau sonore
 		Alors la table de l'onglet Airplay a 4 lignes
 
+	Scénario: Des mois d'archives s'ouvrent sans écrire les cellules des passages que la table ne montre pas
+		https://github.com/dascritch/machincast/issues/780 : 35 000 passages, deux mois d'archives, s'affichaient en
+		plusieurs secondes, une cellule à la fois.
+		Étant donné 3000 passages de plus dans l'airplay, un par seconde depuis 19:00:00
+		Et je compte les passages dont l'onglet Airplay écrit les cellules
+		Quand la fenêtre de l'interface s'ouvre
+		Et je compte les relectures de l'onglet Airplay
+		Et je choisis « Ouvrir l'onglet Airplay » dans le menu « Affichage »
+		Alors la table de l'onglet Airplay a 3003 lignes
+		Et l'onglet Airplay s'est relu 1 fois
+		Et l'onglet Airplay a écrit les cellules d'au plus 200 passages
+		Quand je tape « numero 2999 » dans le filtre de l'onglet Airplay
+		Alors l'onglet Airplay affiche, dans l'ordre, les titres « Numéro 2999 »
+		Quand je tape « numero 299 » dans le filtre de l'onglet Airplay
+		Et je clique sur le titre « Titre » de l'onglet Airplay
+		Alors l'onglet Airplay a écrit une fois les cellules de chacun de ses 3003 passages
+
+	Scénario: Sous un autre onglet, l'onglet Airplay attend d'être rouvert pour montrer un nouveau sonore
+		https://github.com/dascritch/machincast/issues/780 : deux mois d'archives, 35 000 passages, se relisaient à chaque
+		sonore, et figeaient l'interface plusieurs secondes.
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Airplay » dans le menu « Affichage »
+		Et j'ouvre l'onglet « Incidents »
+		Et je compte les relectures de l'onglet Airplay
+		Et le passage de « Jingle » commence dans l'airplay à 20:00:30
+		Et l'onglet Antenne relit son airplay, pour un nouveau sonore
+		Alors l'onglet Airplay s'est relu 0 fois
+		Quand j'ouvre l'onglet « Airplay »
+		Alors l'onglet Airplay s'est relu 1 fois
+		Et la table de l'onglet Airplay a 4 lignes
+
+	Scénario: Rafraîchir les onglets ne relit l'onglet Airplay qu'une fois
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Airplay » dans le menu « Affichage »
+		Et je compte les relectures de l'onglet Airplay
+		Et j'appuie sur « F5 »
+		Alors l'onglet Airplay s'est relu 1 fois
+
 	# ─── Export ────────────────────────────────────────────────
 
 	Scénario: L'export CSV donne l'artiste, le titre et l'emplacement, et le texte public, masquage appliqué
@@ -149,6 +187,25 @@ Fonctionnalité: Onglet Airplay, réglable et exportable
 		Alors l'onglet Airplay affiche, dans l'ordre, les titres « Hier », « Le journal », « Spot », « Café à minuit »
 		Quand je clique sur le titre « Début » de l'onglet Airplay
 		Alors l'onglet Airplay affiche, dans l'ordre, les titres « Café à minuit », « Spot », « Le journal », « Hier »
+
+	Scénario: Trier par une colonne, puis par une autre, garde l'ordre de la première à valeur égale
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Airplay » dans le menu « Affichage »
+		Et je règle l'onglet Airplay sur 25 heures
+		Et je clique sur le titre « Titre » de l'onglet Airplay
+		Et je clique sur le titre « Événement » de l'onglet Airplay
+		Alors l'onglet Airplay affiche, dans l'ordre, les titres « Café à minuit », « Hier », « Spot », « Le journal »
+		Quand je tape « fil » dans le filtre de l'onglet Airplay
+		Alors l'onglet Airplay affiche, dans l'ordre, les titres « Café à minuit », « Hier », « Spot »
+
+	Scénario: La fin se trie dans l'ordre du temps, le passage en cours après les autres, et une relecture garde le tri
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Airplay » dans le menu « Affichage »
+		Et je clique sur le titre « Fin » de l'onglet Airplay
+		Alors l'onglet Airplay affiche, dans l'ordre, les titres « Le journal », « Spot », « Café à minuit »
+		Quand le passage de « Jingle » commence dans l'airplay à 20:00:30
+		Et l'onglet Antenne relit son airplay, pour un nouveau sonore
+		Alors l'onglet Airplay affiche, dans l'ordre, les titres « Le journal », « Spot », « Jingle », « Café à minuit »
 
 	Scénario: La durée se trie dans l'ordre des durées, le passage en cours avant les autres
 		Quand la fenêtre de l'interface s'ouvre

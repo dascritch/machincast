@@ -1,0 +1,533 @@
+"""Captures d'écran des plugins, dans leur répertoire illustrations/ (https://github.com/dascritch/machincast/issues/940).
+
+« bin/Machin dev-screenshots » les refait après celles du guide (tests.screenshots) : la même démonstration, à la même
+heure, avec tous les plugins livrés activés. Chacune se concentre sur ce que le plugin ajoute à l'interface, un champ,
+un bloc, une entrée de menu, jamais sur toute la fenêtre. Seuls les plugins qui changent l'interface en ont : la liste
+est CAPTURES.
+
+L'onglet « Plugins » les montre à la hauteur de l'icône (machincast.interface.plugin_presentation.HEIGHT). Une capture
+est donc le cadre d'une zone de l'écran, de cette hauteur au moins, enregistrée au double, pour un écran à haute
+densité : <nom>.png en français, <nom>.en.png en anglais.
+"""
+
+import logging
+import sys
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
+from pathlib import Path
+
+from PySide6.QtCore import QPoint, QRect, QSize, Qt
+from PySide6.QtGui import QColor, QPainter, QPen, QPixmap, QRegion
+from PySide6.QtWidgets import (
+	QAbstractItemView,
+	QCheckBox,
+	QComboBox,
+	QFormLayout,
+	QGroupBox,
+	QLineEdit,
+	QListWidget,
+	QMenu,
+	QTableView,
+	QTableWidget,
+	QToolButton,
+	QTreeWidget,
+	QWidget,
+)
+
+from machincast.clock import FixedClock
+from machincast.configuration import load as load_configuration
+from machincast.database import url_yoyo
+from machincast.i18n import _
+from machincast.interface.calendar import Calendar
+from machincast.interface.card import Card, CardSection
+from machincast.interface.plugin_presentation import HEIGHT
+from machincast.interface.plugins_page import PluginWindow
+from machincast.interface.simulation import SimulationScreen
+from machincast.interface.timeline import Timeline
+from machincast.plugins import schema
+from tests import screenshots
+from tests.database_fixtures import sample_database_parameters
+from tests.screenshots import Demonstration, Opened
+
+log = logging.getLogger(__name__)
+
+RATIO = 2
+"""Une capture a deux pixels par pixel d'écran, pour un écran à haute densité."""
+MARGIN = 5
+"""Autour des éléments ajoutés, en pixels d'écran."""
+FRAME = "#9a9a9a"
+WIDTH = 480
+"""La largeur d'une zone, au plus, quand un champ est plus large que ce qu'il contient."""
+WIDEST = 540
+"""La largeur à l'écran, au plus, de la première capture d'un plugin, coupée à droite : elle tient à côté de l'icône,
+sans défiler."""
+SIZE = (1000, 1500)
+"""La fenêtre principale : plus étroite que celle du guide, pour des blocs plus resserrés, et assez haute pour montrer
+toute une fiche sans défiler."""
+
+CAPTURES = {
+	"alternation": ("screen-rotation", "screen-slot"),
+	"api": ("screen-accounts",),
+	"bank_as_an_emoji": ("screen-name",),
+	"breaking_feed": ("screen-menu", "screen-window"),
+	"calendar": ("screen-export",),
+	"cartwall": ("screen-buttons",),
+	"color_the_shows": ("screen-calendar", "screen-genres"),
+	"feed": ("screen-list",),
+	"loudness_normalization": ("screen-bank", "screen-settings"),
+	"metadata": ("screen-event", "screen-fields"),
+	"public_title": ("screen-event",),
+	"push": ("screen-destination",),
+	"rerun": ("screen-event",),
+	"rotation_audit": ("screen-intervals",),
+	"simulation": ("screen-plays",),
+	"spectrum_wave": ("screen-wave",),
+	"streaming": ("screen-destinations",),
+	"timely_station_id": ("screen-event", "screen-settings"),
+}
+"""Les captures de chaque plugin qui change l'interface graphique, dans l'ordre de la galerie, celui de leurs noms."""
+
+
+ENGLISH = {
+	"presentation": "about",
+	"Une matinale musicale et locale": "A musical and local morning show",
+	"https://radio-exemple.test": "https://example-radio.test",
+	"antenne@radio-exemple.test": "studio@example-radio.test",
+	"grand-public": "main",
+	"secours": "backup",
+	"http://relais.radio-exemple.test:8000/antenne.mp3": "http://relay.example-radio.test:8000/live.mp3",
+	"http://relais2.radio-exemple.test:8000/antenne.ogg": "http://relay2.example-radio.test:8000/live.ogg",
+	"Mercredi soir": "Wednesday evening",
+	"Pub": "Ads",
+	"Jingle": "Jingle",
+	"Secours": "Fallback",
+	"Site web": "Website",
+	"https://radio-exemple.test/antenne": "https://example-radio.test/live",
+}
+"""Les textes ajoutés à la démonstration, en français, et leur traduction."""
+
+
+def local(french: str) -> str:
+	if screenshots.LANGUAGE == "fr":
+		return french
+	return ENGLISH[french]
+
+
+def path_of(root: Path, plugin: str, name: str, language: str = screenshots.LANGUAGE) -> Path:
+	"""La place de cette capture dans cette langue."""
+	suffix = ".png"
+	if language != "fr":
+		suffix = f".{language}.png"
+	return root / plugin / "illustrations" / f"{name}{suffix}"
+
+
+def around(window: QWidget, *widgets: QWidget, width: int = 0) -> QRect:
+	"""La zone de la fenêtre qui contient ces éléments et leur marge ; coupée à « width » s'il est donné, pour un champ
+	plus large que ce qu'il contient."""
+	zone = QRect()
+	for widget in widgets:
+		zone = zone.united(QRect(widget.mapTo(window, QPoint(0, 0)), widget.size()))
+	return trimmed(window, zone, width)
+
+
+def rows(window: QWidget, table: QTableView, count: int, *widgets: QWidget, width: int = 0) -> QRect:
+	"""La zone des premières lignes d'un tableau, sous son en-tête, et de ces éléments."""
+	header = table.horizontalHeader()
+	size = QSize(min(header.length(), table.width()), header.height() + table.rowViewportPosition(count - 1))
+	size.setHeight(size.height() + table.rowHeight(count - 1))
+	zone = QRect(table.mapTo(window, QPoint(0, 0)), size)
+	for widget in widgets:
+		zone = zone.united(QRect(widget.mapTo(window, QPoint(0, 0)), widget.size()))
+	return trimmed(window, zone, width)
+
+
+def last_item(window: QWidget, view: QAbstractItemView) -> int:
+	"""Le bas de la dernière ligne de cette liste, avec la marge, dans la fenêtre."""
+	model = view.model()
+	bottom = view.visualRect(model.index(model.rowCount() - 1, 0)).bottomLeft()
+	return view.viewport().mapTo(window, bottom).y() + MARGIN
+
+
+def trimmed(window: QWidget, zone: QRect, width: int) -> QRect:
+	zone = zone.adjusted(-MARGIN, -MARGIN, MARGIN, MARGIN)
+	if (width > 0) and (zone.width() > width):
+		zone.setWidth(width)
+	return zone.intersected(window.rect())
+
+
+def framed(window: QWidget, zone: QRect) -> QPixmap:
+	"""Cette zone de la fenêtre, à la hauteur d'une capture, dans un cadre fin. La fenêtre se dessine à l'échelle qu'il
+	faut : une petite zone est agrandie sans devenir floue."""
+	scale = HEIGHT * RATIO / zone.height()
+	taken = QPixmap(round(zone.width() * scale), HEIGHT * RATIO)
+	taken.setDevicePixelRatio(scale)
+	window.render(taken, QPoint(0, 0), QRegion(zone))
+	taken.setDevicePixelRatio(1)
+	painter = QPainter(taken)
+	painter.setPen(QPen(QColor(FRAME), RATIO))
+	painter.drawRect(taken.rect().adjusted(1, 1, -1, -1))
+	painter.end()
+	return taken
+
+
+def fill(connection: screenshots.Connection, demonstration: Demonstration) -> None:
+	"""Des réglages d'exemple, dans la base de test : des genres, des champs, des boutons, des destinations."""
+	from machincast_cartwall import queries as cartwall
+	from machincast_color_the_shows import queries as colours
+	from machincast_metadata import fields
+	from machincast_metadata import queries as values
+	from machincast_streaming.destinations import OGG, Destination, write_destinations
+
+	events = demonstration.events
+	with connection.transaction():
+		# Le nom d'une banque qui a son emoji, comme après l'enregistrement de sa fiche.
+		connection.execute(
+			"UPDATE banks SET internal_name = '🌙 ' || internal_name WHERE id = %s", (demonstration.banks["nuit"],)
+		)
+		events["mercredi"] = screenshots._un(
+			connection,
+			"INSERT INTO events (internal_name, priority, starts_at, ends_at, recurrence_days)"
+			" VALUES (%s, 'show', '2026-10-07 20:00', '2026-10-07 21:00', '{wednesday}') RETURNING id",
+			(local("Mercredi soir"),),
+		)
+		genres = {name: identifier for identifier, name, _colour in colours.genres(connection)}
+		for event, genre in (("matinale", "talk"), ("journal", "jazz"), ("marche", "reggae")):
+			colours.write_genre(connection, events[event], genres[genre])
+		fields.write_fields(
+			connection,
+			[
+				fields.Field(local("presentation")),
+				fields.Field("site", fields.URL, True, local("https://radio-exemple.test")),
+				fields.Field("contact", fields.EMAIL, True, local("antenne@radio-exemple.test")),
+			],
+		)
+		described = {local("presentation"): local("Une matinale musicale et locale")}
+		values.write_values(connection, events["matinale"], described)
+		write_destinations(
+			connection,
+			[
+				Destination(
+					local("grand-public"), local("http://relais.radio-exemple.test:8000/antenne.mp3"), bitrate=192
+				),
+				Destination(local("secours"), local("http://relais2.radio-exemple.test:8000/antenne.ogg"), format=OGG),
+			],
+			None,
+		)
+	account = cartwall.accounts(connection)[0][0]
+	sequence = demonstration.sequence
+	for button in (
+		cartwall.Fields(local("Pub"), "#c62828", "insert_sequence", sequence),
+		cartwall.Fields(local("Jingle"), "#2e7d32", "insert_bank", demonstration.banks["identifiant"]),
+		cartwall.Fields(local("Secours"), "#3a6ea5", "cut_by_fallback", events["secours"]),
+	):
+		cartwall.add(connection, account, button)
+
+
+class Studio:
+	"""Les captures des plugins, une méthode par plugin, sur la démonstration ouverte avec tous les plugins. Le module
+	d'un plugin ne s'importe qu'une fois celui-ci chargé, dans la méthode qui s'en sert."""
+
+	def __init__(self, opened: Opened, root: Path) -> None:
+		self.window = opened.window
+		self.connection = opened.connection
+		self.audio = opened.audio
+		self.configuration = opened.configuration
+		self.demonstration = opened.demonstration
+		self.root = root
+
+	def take(self, plugin: str, name: str, window: QWidget, zone: QRect) -> None:
+		screenshots.searched()
+		screenshots.pause(0.2)
+		if name == CAPTURES[plugin][0]:
+			zone.setWidth(min(zone.width(), zone.height() * WIDEST // HEIGHT))
+		path = path_of(self.root, plugin, name)
+		path.parent.mkdir(parents=True, exist_ok=True)
+		assert framed(window, zone).save(str(path), "PNG"), path
+		log.info(f"capture : {path}")
+
+	def show(self) -> None:
+		self.window.resize(*SIZE)
+		self.window.show()
+		screenshots.wait(lambda: self.window.home.ui.playback_state.text() == _("Broadcasting"))
+
+	@contextmanager
+	def card(self, category: str, identifier: int) -> Iterator[Card]:
+		"""Une fiche de la démonstration, refermée ensuite sans l'enregistrer."""
+		self.window._open(category, identifier, "")
+		screenshots.pause(0.3)
+		card = self.window.ui.tabs.currentWidget()
+		assert isinstance(card, Card)
+		try:
+			yield card
+		finally:
+			# Relue, elle n'a plus de modification : sa fermeture ne demande rien.
+			card.load()
+			screenshots._close_tab(self.window)
+
+	@contextmanager
+	def settings(self, name: str) -> Iterator[PluginWindow]:
+		"""La fenêtre de ce plugin."""
+		(plugin,) = [offered for offered in self.window._offered_plugins() if offered.name == name]
+		window = PluginWindow(plugin, self.window, load_configuration(self.configuration))
+		window.show()
+		screenshots.pause(0.3)
+		try:
+			yield window
+		finally:
+			window.close()
+			window.deleteLater()
+
+	def child[T: QWidget](self, parent: QWidget, category: type[T], name: str) -> T:
+		found = parent.findChild(category, name)
+		assert found is not None, name
+		return found
+
+	def section(self, card: Card, name: str) -> CardSection:
+		"""La section d'un plugin dans la fiche."""
+		(found,) = [section for section in card.sections if section.objectName() == name]
+		return found
+
+	# ─── Les captures ──────────────────────────────────────
+
+	def alternation(self) -> None:
+		"""« Créneau en alternance », et la rotation des émissions qui se le partagent."""
+		with self.card("event", self.demonstration.events["mercredi"]) as card:
+			section = self.section(card, "alternation")
+			recurrence = self.child(card, QComboBox, "recurrence")
+			recurrence.setCurrentIndex(recurrence.findData("slot"))
+			candidates = self.child(section, QListWidget, "candidates")
+			for row in range(candidates.count()):
+				candidates.item(row).setCheckState(Qt.CheckState.Checked)
+			boxes = [self.child(section, QComboBox, f"rotation_{rank}") for rank in (1, 2, 3)]
+			for rank, box in enumerate(boxes):
+				box.setCurrentIndex(1 + rank % 2)
+			screenshots.pause(0.2)
+			line = recurrence.parentWidget()
+			assert line is not None
+			self.take("alternation", "screen-slot", self.window, around(self.window, card.ui.monday, line, width=400))
+			zone = around(self.window, *self.labelled(section, boxes), width=WIDTH)
+			self.take("alternation", "screen-rotation", self.window, zone)
+
+	def api(self) -> None:
+		screenshots.show_kind(self.window, self.connection, "api")
+		screenshots.pause(0.3)
+		users = self.child(self.window, QTreeWidget, "users")
+		zone = around(self.window, users, width=users.header().sectionPosition(3) + MARGIN)
+		zone.setBottom(last_item(self.window, users))
+		self.take("api", "screen-accounts", self.window, zone)
+		screenshots._close_tab(self.window)
+
+	def bank_as_an_emoji(self) -> None:
+		with self.card("bank", self.demonstration.banks["nuit"]) as card:
+			emoji = self.child(card, QToolButton, "emoji")
+			field = emoji.parentWidget()
+			assert field is not None
+			tabs = self.window.ui.tabs.tabBar()
+			zone = around(self.window, *self.labelled(card, [field]), width=WIDTH)
+			zone.setTop(tabs.mapTo(self.window, tabs.rect().topLeft()).y())
+			self.take("bank_as_an_emoji", "screen-name", self.window, zone)
+
+	def breaking_feed(self) -> None:
+		from machincast_breaking_feed.window import BreakingWindow
+
+		self.window.broadcast_menu.aboutToShow.emit()
+		menu = self.window.on_air_menu.fallback.parent()
+		assert isinstance(menu, QMenu)
+		menu.popup(self.window.mapToGlobal(QPoint(200, 60)))
+		menu.setActiveAction(menu.actions()[-1])
+		screenshots.pause(0.2)
+		self.take("breaking_feed", "screen-menu", menu, menu.rect())
+		menu.hide()
+		requests = (lambda: None, lambda _text: None, lambda *_: None)
+		window = BreakingWindow(self.connection, FixedClock(screenshots.NOW), self.audio, requests, self.window)
+		window.show()
+		# Le vumètre, puis le message du feed, l'élargissent peu après son ouverture.
+		screenshots.pause(1)
+		zone = around(window, *self.labelled(window, [window.public_name]), window.feed, window.preview_button)
+		self.take("breaking_feed", "screen-window", window, zone)
+		window.close()
+		window.deleteLater()
+
+	def calendar(self) -> None:
+		with self.settings("calendar") as window:
+			shown = [self.attribute(window, name) for name in ("layout_choice", "names")]
+			ticked = [self.attribute(window, name) for name in ("cancelled", "reruns")]
+			self.take("calendar", "screen-export", window, around(window, *self.labelled(window, shown), *ticked))
+
+	def cartwall(self) -> None:
+		with self.settings("cartwall") as window:
+			account = self.attribute(window, "account")
+			buttons = self.child(window, QListWidget, "buttons")
+			zone = around(window, *self.labelled(window, [account]), buttons)
+			zone.setBottom(last_item(window, buttons))
+			self.take("cartwall", "screen-buttons", window, zone)
+
+	def color_the_shows(self) -> None:
+		self.window._open_calendar()
+		screenshots.pause(0.5)
+		calendar = screenshots._screen(self.window, Calendar)
+		zone = around(self.window, calendar.header, calendar.scrolling, width=620)
+		zone.setHeight(150)
+		self.take("color_the_shows", "screen-calendar", self.window, zone)
+		screenshots._close_tab(self.window)
+		with self.settings("color_the_shows") as window:
+			table = self.child(window, QTableWidget, "genres")
+			self.take("color_the_shows", "screen-genres", window, rows(window, table, 4))
+
+	def feed(self) -> None:
+		screenshots.show_kind(self.window, self.connection, "list:feed")
+		screenshots.pause(0.3)
+		screen = self.window.ui.tabs.currentWidget()
+		assert screen is not None
+		tabs = self.window.ui.tabs.tabBar()
+		zone = rows(self.window, screen.findChildren(QTableView)[0], 1, tabs, width=WIDTH)
+		self.take("feed", "screen-list", self.window, zone)
+
+	def loudness_normalization(self) -> None:
+		with self.card("bank", self.demonstration.banks["lourde"]) as card:
+			group = self.section(card, "loudness_normalization").findChildren(QGroupBox)[0]
+			group.setMaximumWidth(WIDTH)
+			screenshots.pause(0.2)
+			self.take("loudness_normalization", "screen-bank", self.window, around(self.window, group))
+		with self.settings("loudness_normalization") as window:
+			shown = [self.attribute(window, name) for name in ("preset", "has_target", "ceiling")]
+			zone = around(window, *self.labelled(window, shown))
+			self.take("loudness_normalization", "screen-settings", window, zone)
+
+	def metadata(self) -> None:
+		with self.card("event", self.demonstration.events["matinale"]) as card:
+			group = self.child(card, QGroupBox, "metadata_group")
+			self.take("metadata", "screen-event", self.window, around(self.window, group, width=WIDTH))
+		with self.settings("metadata") as window:
+			window.resize(760, window.height())
+			screenshots.pause(0.2)
+			(table,) = window.findChildren(QTableWidget)
+			self.take("metadata", "screen-fields", window, rows(window, table, 3))
+
+	def public_title(self) -> None:
+		with self.card("event", self.demonstration.events["matinale"]) as card:
+			shown = [card.ui.public_name, card.ui.hiding]
+			zone = around(self.window, *self.labelled(card, shown), width=WIDTH)
+			self.take("public_title", "screen-event", self.window, zone)
+
+	def push(self) -> None:
+		with self.settings("push") as window:
+			tab = self.child(window, QWidget, "destinations")
+			tab.create_destination(local("Site web"))
+			url = self.child(tab, QLineEdit, "url")
+			url.setText(local("https://radio-exemple.test/antenne"))
+			screenshots.pause(0.2)
+			fields = [self.child(tab, QLineEdit, "label"), self.child(tab, QComboBox, "transport"), url]
+			zone = around(window, *self.labelled(tab, fields))
+			self.take("push", "screen-destination", window, zone)
+
+	def rerun(self) -> None:
+		with self.card("event", self.demonstration.events["marche"]) as card:
+			section = self.section(card, "rerun")
+			section.add_line()
+			section.box.setMaximumWidth(700)
+			# De quoi montrer son explication sur deux lignes, dans chaque langue et chaque style.
+			section.box.setMinimumHeight(165)
+			screenshots.pause(0.2)
+			self.take("rerun", "screen-event", self.window, around(self.window, section.box))
+
+	def rotation_audit(self) -> None:
+		with self.settings("rotation_audit") as window:
+			window.resize(760, window.height())
+			table = self.child(window, QTableWidget, "rotations")
+			screenshots.pause(0.2)
+			self.take("rotation_audit", "screen-intervals", window, rows(window, table, 3))
+
+	def simulation(self) -> None:
+		screenshots.show_kind(self.window, self.connection, "simulation")
+		screen = screenshots._screen(self.window, SimulationScreen)
+		self.take(
+			"simulation", "screen-plays", self.window, rows(self.window, screen.table, 2, screen.simulate, width=620)
+		)
+		screenshots._close_tab(self.window)
+
+	def spectrum_wave(self) -> None:
+		with self.card("sound", self.demonstration.sounds["respiration"]) as card:
+			timeline = card.findChild(Timeline)
+			assert timeline is not None
+			timeline.setMaximumWidth(380)
+			screenshots.wait(lambda: (timeline.shape is not None) and (timeline.shape.finished))
+			screenshots.wait(lambda: not timeline.is_drawing())
+			self.take("spectrum_wave", "screen-wave", self.window, around(self.window, timeline))
+
+	def streaming(self) -> None:
+		with self.settings("streaming") as window:
+			window.resize(820, window.height())
+			table = self.child(window, QTableWidget, "destinations")
+			screenshots.pause(0.2)
+			self.take("streaming", "screen-destinations", window, rows(window, table, 2))
+
+	def timely_station_id(self) -> None:
+		with self.card("event", self.demonstration.events["matinale"]) as card:
+			box = self.child(card, QCheckBox, "regular_station_id")
+			box.setChecked(True)
+			zone = around(self.window, *self.labelled(card, [card.ui.stream_fallback]), box, width=WIDTH)
+			self.take("timely_station_id", "screen-event", self.window, zone)
+		with self.settings("timely_station_id") as window:
+			shown = [self.attribute(window, name) for name in ("minimum", "maximum", "placement")]
+			self.take("timely_station_id", "screen-settings", window, around(window, *self.labelled(window, shown)))
+
+	def labelled(self, parent: QWidget, fields: Sequence[QWidget]) -> list[QWidget]:
+		"""Ces champs, et leurs intitulés dans leur formulaire."""
+		found = list(fields)
+		for form in parent.findChildren(QFormLayout):
+			for field in fields:
+				label = form.labelForField(field)
+				if label is not None:
+					found.append(label)
+		return found
+
+	def attribute(self, window: PluginWindow, name: str) -> QWidget:
+		"""Le champ de ce nom dans les réglages du plugin."""
+		(settings,) = window.settings
+		found = getattr(settings, name)
+		assert isinstance(found, QWidget)
+		return found
+
+	def everything(self) -> None:
+		self.show()
+		for plugin in CAPTURES:
+			getattr(self, plugin)()
+
+
+@contextmanager
+def migrated(directories: list[Path]) -> Iterator[None]:
+	"""Les tables des plugins, dans la base de test, le temps des captures."""
+	url = url_yoyo(*sample_database_parameters())
+	applied = []
+	try:
+		for directory in directories:
+			if schema.apply(url, directory) > 0:
+				applied.append(directory)
+		yield
+	finally:
+		for directory in applied:
+			schema.cancel(url, directory)
+
+
+def produce(root: Path) -> None:
+	"""Les captures de CAPTURES, sous « root », le répertoire des plugins, sur la base de test déjà migrée."""
+	directories = [path.parent for path in sorted((screenshots.ROOT / "plugins").glob("*/manifest.json"))]
+	screenshots.ready_application()
+	names = [directory.name for directory in directories]
+	with migrated(directories), screenshots.opened_demonstration(names, fill) as opened:
+		Studio(opened, root).everything()
+
+
+def main(arguments: list[str]) -> int:
+	"""Les captures dans la langue du processus, sous le répertoire donné : tests.screenshots le lance une fois par
+	langue."""
+	logging.basicConfig(level=logging.INFO, format="{message}", style="{")
+	if not screenshots.prepare_database():
+		return 1
+	produce(Path(arguments[0]))
+	return 0
+
+
+if __name__ == "__main__":
+	sys.exit(main(sys.argv[1:]))

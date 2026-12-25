@@ -2135,6 +2135,14 @@ msgid "Background programming"
 msgstr "Fil musical"
 
 #: machincast/interface/bank_card.py
+msgid "Saving the list of sounds…"
+msgstr "Enregistrement de la liste des sonores…"
+
+#: machincast/interface/bank_card.py
+msgid "Saving the state of the sounds…"
+msgstr "Enregistrement de l'état des sonores…"
+
+#: machincast/interface/bank_card.py
 #, python-brace-format
 msgid "Sounds: {shown} shown out of {total}"
 msgstr "Sonores : {shown} affichés sur {total}"
@@ -2936,6 +2944,18 @@ msgid "Restore"
 msgstr "Restaurer"
 
 #: machincast/interface/card.py
+msgid "Adding the files to the database…"
+msgstr "Ajout des fichiers à la base…"
+
+#: machincast/interface/card.py
+msgid "Checking the card…"
+msgstr "Vérification de la fiche…"
+
+#: machincast/interface/card.py
+msgid "Reading the card again…"
+msgstr "Relecture de la fiche…"
+
+#: machincast/interface/card.py
 msgid "Delete…"
 msgstr "Supprimer…"
 
@@ -3538,10 +3558,11 @@ msgstr "depuis {start:%H:%M}"
 #: machincast/interface/default_screen.py
 #, python-brace-format
 msgid ""
-"Monitoring port: {port_name}. Click: listen to the on-air output on the "
-"pre-listen."
+"Monitoring port: {port_name}. Double-click: listen to the on-air output on "
+"the pre-listen."
 msgstr ""
-"Port de monitoring : {port_name}. Clic : écouter l'antenne en pré-écoute."
+"Port de monitoring : {port_name}. Double-clic : écouter l'antenne en "
+"pré-écoute."
 
 #: machincast/interface/default_screen.py
 #, python-brace-format
@@ -4957,6 +4978,20 @@ msgstr "Valeurs auto"
 msgid "Default values"
 msgstr "Valeurs défaut"
 
+#: machincast/interface/found_table.py
+msgid "Search in progress…"
+msgstr "Recherche en cours…"
+
+#: machincast/interface/found_table.py
+#, python-brace-format
+msgid "Search impossible: {error}"
+msgstr "Recherche impossible : {error}"
+
+#: machincast/interface/found_table.py
+#, python-brace-format
+msgid "search impossible: {error}"
+msgstr "recherche impossible : {error}"
+
 #: machincast/interface/grid_check.py
 msgid "Check the grid"
 msgstr "Vérifier la grille"
@@ -5850,7 +5885,6 @@ msgid "{url}, new stream"
 msgstr "{url}, nouveau stream"
 
 #: machincast/interface/kinds.py
-#: machincast/interface/lists.py
 #: machincast/interface/window.py
 #, python-brace-format
 msgid "unreadable list of {plural}: {error}"
@@ -6024,37 +6058,16 @@ msgstr ""
 "ne le joue pas."
 
 #: machincast/interface/lists.py
-#: machincast/interface/search.py
-#: machincast/interface/ui/sound_card.ui
-msgid "Type"
-msgstr "Type"
+msgid "empty sequence"
+msgstr "séquence vide"
 
 #: machincast/interface/lists.py
-#: machincast/interface/ui/api_tab.ui
-#: machincast/interface/ui/bank_card.ui
-msgid "State"
-msgstr "État"
+msgid "empty event"
+msgstr "événement vide"
 
 #: machincast/interface/lists.py
-#: machincast/interface/search.py
-msgid "Public name"
-msgstr "Nom public"
-
-#: machincast/interface/lists.py
-msgid "Priority"
-msgstr "Priorité"
-
-#: machincast/interface/lists.py
-msgid "Recurrence"
-msgstr "Récurrence"
-
-#: machincast/interface/lists.py
-msgid "Next broadcast"
-msgstr "Prochaine diffusion"
-
-#: machincast/interface/lists.py
-msgid "Anomaly"
-msgstr "Anomalie"
+msgid "fallback not local"
+msgstr "secours non local"
 
 #: machincast/interface/lists.py
 msgid "sounds"
@@ -6113,14 +6126,6 @@ msgid "Add files…"
 msgstr "Ajouter des fichiers…"
 
 #: machincast/interface/lists.py
-msgid "Mode"
-msgstr "Mode"
-
-#: machincast/interface/lists.py
-msgid "Do not repeat"
-msgstr "Ne pas répéter"
-
-#: machincast/interface/lists.py
 #: machincast/purge.py
 #, python-brace-format
 msgid "{count} sequence"
@@ -6137,15 +6142,6 @@ msgstr[0] "{count} événement"
 msgstr[1] "{count} événements"
 
 #: machincast/interface/lists.py
-#: machincast/interface/ui/api_tab.ui
-msgid "Address"
-msgstr "Adresse"
-
-#: machincast/interface/lists.py
-msgid "Streams"
-msgstr "Streams"
-
-#: machincast/interface/lists.py
 #, python-brace-format
 msgid "{count} feed"
 msgid_plural "{count} feeds"
@@ -6153,16 +6149,54 @@ msgstr[0] "{count} feed"
 msgstr[1] "{count} feeds"
 
 #: machincast/interface/lists.py
-msgid "empty sequence"
-msgstr "séquence vide"
+#: machincast/interface/search.py
+#: machincast/interface/ui/sound_card.ui
+msgid "Type"
+msgstr "Type"
 
 #: machincast/interface/lists.py
-msgid "empty event"
-msgstr "événement vide"
+#: machincast/interface/ui/api_tab.ui
+#: machincast/interface/ui/bank_card.ui
+msgid "State"
+msgstr "État"
 
 #: machincast/interface/lists.py
-msgid "fallback not local"
-msgstr "secours non local"
+#: machincast/interface/search.py
+msgid "Public name"
+msgstr "Nom public"
+
+#: machincast/interface/lists.py
+msgid "Mode"
+msgstr "Mode"
+
+#: machincast/interface/lists.py
+msgid "Do not repeat"
+msgstr "Ne pas répéter"
+
+#: machincast/interface/lists.py
+msgid "Anomaly"
+msgstr "Anomalie"
+
+#: machincast/interface/lists.py
+msgid "Priority"
+msgstr "Priorité"
+
+#: machincast/interface/lists.py
+msgid "Recurrence"
+msgstr "Récurrence"
+
+#: machincast/interface/lists.py
+msgid "Next broadcast"
+msgstr "Prochaine diffusion"
+
+#: machincast/interface/lists.py
+#: machincast/interface/ui/api_tab.ui
+msgid "Address"
+msgstr "Adresse"
+
+#: machincast/interface/lists.py
+msgid "Streams"
+msgstr "Streams"
 
 #: machincast/interface/lists.py
 #, python-brace-format
@@ -6191,12 +6225,12 @@ msgstr "{text}, dont {anomalies} en anomalie"
 msgid "plugin “{plugin}”: columns of a list are expected"
 msgstr "plugin « {plugin} » : des colonnes de liste sont attendues"
 
-#: machincast/interface/lists.py
+#: machincast/interface/lists_postgres.py
 #, python-brace-format
 msgid "plugin column “{title}”: unreadable values"
 msgstr "colonne « {title} » d'un plugin : valeurs illisibles"
 
-#: machincast/interface/lists.py
+#: machincast/interface/lists_postgres.py
 #, python-brace-format
 msgid "plugin “{plugin}”: notes on the events are expected"
 msgstr "plugin « {plugin} » : des notes sur les événements sont attendues"
@@ -6290,6 +6324,15 @@ msgstr "Fichier de paramètres exporté dans {copy}."
 #, python-brace-format
 msgid "Parameters file export impossible: {error}"
 msgstr "Export du fichier de paramètres impossible : {error}"
+
+#: machincast/interface/plugin_presentation.py
+msgid "Documentation of the plugin"
+msgstr "Documentation du plugin"
+
+#: machincast/interface/plugin_presentation.py
+#, python-brace-format
+msgid "Illustration of the plugin “{name}”"
+msgstr "Illustration du plugin « {name} »"
 
 #: machincast/interface/plugins_page.py
 msgid "can be enabled"
@@ -6716,17 +6759,24 @@ msgid "Search: {text}"
 msgstr "Recherche : {text}"
 
 #: machincast/interface/search.py
+#, python-brace-format
+msgid "Type at least {minimum} characters."
+msgstr "Tapez au moins {minimum} caractères."
+
+#: machincast/interface/search.py
+#, python-brace-format
+msgid "{count} result"
+msgid_plural "{count} results"
+msgstr[0] "{count} résultat"
+msgstr[1] "{count} résultats"
+
+#: machincast/interface/search.py
 msgid "Internal name"
 msgstr "Nom interne"
 
 #: machincast/interface/search.py
 msgid "Status"
 msgstr "Statut"
-
-#: machincast/interface/search.py
-#, python-brace-format
-msgid "Type at least {minimum} characters."
-msgstr "Tapez au moins {minimum} caractères."
 
 #: machincast/interface/search.py
 msgid "Search an event, a sequence, a bank or a sound…"
@@ -6743,23 +6793,6 @@ msgstr ""
 #: machincast/interface/search.py
 msgid "no result"
 msgstr "aucun résultat"
-
-#: machincast/interface/search.py
-#, python-brace-format
-msgid "search impossible: {error}"
-msgstr "recherche impossible : {error}"
-
-#: machincast/interface/search.py
-#, python-brace-format
-msgid "Search impossible: {error}"
-msgstr "Recherche impossible : {error}"
-
-#: machincast/interface/search.py
-#, python-brace-format
-msgid "{count} result"
-msgid_plural "{count} results"
-msgstr[0] "{count} résultat"
-msgstr[1] "{count} résultats"
 
 #: machincast/interface/search.py
 #, python-brace-format
@@ -7464,6 +7497,10 @@ msgstr "Exporter des lignes…"
 #: machincast/interface/timeline.py
 msgid "Waveform unavailable:"
 msgstr "Forme d'onde indisponible :"
+
+#: machincast/interface/timeline.py
+msgid "Waveform being computed"
+msgstr "Forme d'onde en cours de calcul"
 
 #: machincast/interface/timeline.py
 msgid "played on air"
@@ -12275,8 +12312,8 @@ msgid ""
 "  Machin logs [journalctl OPTIONS…]\n"
 "  Machin [--config FILE] tasks\n"
 "  Machin banner\n"
-"  Machin dev | dev-test [--coverage] [--scenarios NAME…] | dev-screenshots "
-"[DIRECTORY]\n"
+"  Machin dev | dev-test [--failed | [--coverage] [--scenarios NAME…]] | "
+"dev-screenshots [DIRECTORY]\n"
 "  Machin -h | --help | --binaries\n"
 "\n"
 "Binaries (Machin BINARY calls Machin_BINARY with the options that follow,\n"
@@ -12357,7 +12394,7 @@ msgid ""
 "  dev          opens a subshell in the MachinCast directory, venv "
 "activated, with\n"
 "               the prompt “(MachinCast dev)”; exit leaves it\n"
-"  dev-test [--coverage] [--scenarios NAME…]\n"
+"  dev-test [--failed | [--coverage] [--scenarios NAME…]]\n"
 "               runs ruff check, ruff format --check, mypy --strict, "
 "shellcheck, pytest\n"
 "               then bats, all even after a failure, with the tools of the "
@@ -12384,6 +12421,10 @@ msgid ""
 "               started in subprocesses included, and the summary adds the "
 "coverage report:\n"
 "               the percentage of each module, with the lines never run.\n"
+"               The failed tests are listed after the summary, and kept in "
+"tests-echoues.txt;\n"
+"               --failed runs only them again, and keeps those that still "
+"fail.\n"
 "  dev-screenshots redoes the screenshots of the on-air guide, in each of "
 "its\n"
 "               languages: doc/fr/captures and doc/en/captures, or the fr "
@@ -12391,6 +12432,8 @@ msgid ""
 "               subdirectories of DIRECTORY; the interface off screen, on a\n"
 "               demonstration written in the test database, never in the "
 "production one.\n"
+"               It then redoes those of the plugins, in their illustrations "
+"directory.\n"
 "\n"
 "Wrapper options:\n"
 "  --config FILE, --config=FILE\n"
@@ -12430,8 +12473,8 @@ msgstr ""
 "  Machin logs [OPTIONS DE journalctl…]\n"
 "  Machin [--config FICHIER] tasks\n"
 "  Machin banner\n"
-"  Machin dev | dev-test [--coverage] [--scenarios NOM…] | dev-screenshots "
-"[REPERTOIRE]\n"
+"  Machin dev | dev-test [--failed | [--coverage] [--scenarios NOM…]] | "
+"dev-screenshots [REPERTOIRE]\n"
 "  Machin -h | --help | --binaries\n"
 "\n"
 "Binaires (Machin BINAIRE appelle Machin_BINAIRE avec les options qui "
@@ -12518,7 +12561,7 @@ msgstr ""
 "  dev          ouvre un sous-shell dans le répertoire de MachinCast, venv "
 "activé, avec\n"
 "               l'invite « (MachinCast dev) » ; exit en sort\n"
-"  dev-test [--coverage] [--scenarios NOM…]\n"
+"  dev-test [--failed | [--coverage] [--scenarios NOM…]]\n"
 "               lance ruff check, ruff format --check, mypy --strict, "
 "shellcheck, pytest\n"
 "               puis bats, tous même après un échec, avec les outils du venv "
@@ -12547,6 +12590,10 @@ msgstr ""
 "               compris, et le bilan ajoute le rapport de couverture : le "
 "pourcentage de chaque\n"
 "               module, avec les lignes jamais exécutées.\n"
+"               Les tests échoués sont listés après le bilan, et gardés dans "
+"tests-echoues.txt ;\n"
+"               --failed ne relance que ceux-là, et garde ceux qui échouent "
+"encore.\n"
 "  dev-screenshots refait les captures d'écran du guide de l'antenne, dans "
 "chacune\n"
 "               de ses langues : doc/fr/captures et doc/en/captures, ou les "
@@ -12555,6 +12602,8 @@ msgstr ""
 "une démonstration\n"
 "               écrite dans la base de test, jamais dans celle de "
 "production.\n"
+"               Refait ensuite celles des plugins, dans leur répertoire "
+"illustrations.\n"
 "\n"
 "Options du wrapper :\n"
 "  --config FICHIER, --config=FICHIER\n"
@@ -12648,16 +12697,8 @@ msgid "unknown feature: %s"
 msgstr "fonctionnalité inconnue : %s"
 
 #: bin/Machin
-msgid "unknown option of dev-test: %s"
-msgstr "option inconnue de dev-test : %s"
-
-#: bin/Machin
-msgid "--scenarios requires at least one feature"
-msgstr "--scenarios demande au moins une fonctionnalité"
-
-#: bin/Machin
-msgid "%-22s not run"
-msgstr "%-22s non lancé"
+msgid "No failed test to run again."
+msgstr "Aucun test échoué à relancer."
 
 #: bin/Machin
 msgid "\\n==> Summary\\n"
@@ -12674,6 +12715,30 @@ msgstr "    1 outil en échec : %s\\n"
 #: bin/Machin
 msgid "    %s tools failed: %s\\n"
 msgstr "    %s outils en échec : %s\\n"
+
+#: bin/Machin
+msgid ""
+"\\n==> Failed tests: %s, kept in %s; Machin dev-test --failed runs only "
+"them again\\n"
+msgstr ""
+"\\n==> Tests échoués : %s, gardés dans %s ; Machin dev-test --failed ne "
+"relance qu'eux\\n"
+
+#: bin/Machin
+msgid "%s takes no argument"
+msgstr "%s ne prend pas d'argument"
+
+#: bin/Machin
+msgid "unknown option of dev-test: %s"
+msgstr "option inconnue de dev-test : %s"
+
+#: bin/Machin
+msgid "--scenarios requires at least one feature"
+msgstr "--scenarios demande au moins une fonctionnalité"
+
+#: bin/Machin
+msgid "%-22s not run"
+msgstr "%-22s non lancé"
 
 #: bin/Machin
 msgid "Machin: Machin_%s not found in %s nor in the PATH.\\n"
@@ -12709,10 +12774,6 @@ msgstr "binaire manquant"
 #: bin/Machin
 msgid "--config does not apply to %s"
 msgstr "--config ne s'applique pas à %s"
-
-#: bin/Machin
-msgid "%s takes no argument"
-msgstr "%s ne prend pas d'argument"
 
 #: bin/Machin
 msgid "dev-screenshots takes at most one directory"

@@ -6,7 +6,7 @@
 #   Machin banner                                   bannière, version, état du service
 #   Machin dev                                      sous-shell de développement, venv activé
 #   Machin dev-test [--coverage] [--scenarios NOM…]  lance les outils de vérification, avec un bilan
-#   Machin dev-screenshots [REPERTOIRE]                refait les captures d'écran du guide de l'antenne
+#   Machin dev-screenshots [REPERTOIRE]                refait les captures d'écran du guide de l'antenne et des plugins
 #
 # Règles : doc/fr/regles/wrapper.md. Tests : bats tests/wrapper.
 
@@ -44,7 +44,7 @@ Usage:
   Machin logs [journalctl OPTIONS…]
   Machin [--config FILE] tasks
   Machin banner
-  Machin dev | dev-test [--coverage] [--scenarios NAME…] | dev-screenshots [DIRECTORY]
+  Machin dev | dev-test [--failed | [--coverage] [--scenarios NAME…]] | dev-screenshots [DIRECTORY]
   Machin -h | --help | --binaries
 
 Binaries (Machin BINARY calls Machin_BINARY with the options that follow,
@@ -99,7 +99,7 @@ Banner (https://github.com/dascritch/machincast/issues/517):
 Development (computer installed by ./install.sh --dev):
   dev          opens a subshell in the MachinCast directory, venv activated, with
                the prompt “(MachinCast dev)”; exit leaves it
-  dev-test [--coverage] [--scenarios NAME…]
+  dev-test [--failed | [--coverage] [--scenarios NAME…]]
                runs ruff check, ruff format --check, mypy --strict, shellcheck, pytest
                then bats, all even after a failure, with the tools of the venv without it
                being activated; shows a summary per tool and ends in failure if one
@@ -115,10 +115,13 @@ Development (computer installed by ./install.sh --dev):
                With --coverage (before --scenarios), pytest runs under coverage, the code
                started in subprocesses included, and the summary adds the coverage report:
                the percentage of each module, with the lines never run.
+               The failed tests are listed after the summary, and kept in tests-echoues.txt;
+               --failed runs only them again, and keeps those that still fail.
   dev-screenshots redoes the screenshots of the on-air guide, in each of its
                languages: doc/fr/captures and doc/en/captures, or the fr and en
                subdirectories of DIRECTORY; the interface off screen, on a
                demonstration written in the test database, never in the production one.
+               It then redoes those of the plugins, in their illustrations directory.
 
 Wrapper options:
   --config FILE, --config=FILE
@@ -338,7 +341,7 @@ verifier_avec() {
 # section « Commandes » d'AGENTS.md, toutes lancées même après un échec.
 # Scénarios toujours lancés avec --scenarios : le style, les catalogues de traduction et la documentation, que tout
 # ticket peut casser, en une dizaine de secondes (https://github.com/dascritch/machincast/issues/408).
-TOUJOURS=(tests/socle/test_base.py tests/socle/test_language.py tests/socle/test_documentation.py tests/socle/test_guide.py)
+TOUJOURS=(tests/socle/test_code_rules.py tests/socle/test_language.py tests/socle/test_documentation.py tests/socle/test_guide.py)
 
 # Module de test d'une fonctionnalité : streams, streams.feature ou tests/features/streams.feature donnent celui qui
 # appelle scenarios("streams.feature"). Échec pour une fonctionnalité inconnue.
@@ -403,14 +406,111 @@ verifier_plugins() {
 	shopt -u nullglob
 }
 
+# La liste des tests échoués de la dernière vérification, un par ligne, dans le répertoire de MachinCast
+# (https://github.com/dascritch/machincast/issues/1024) : celui que pytest nomme, ou « bats: », puis son titre.
+# tests/conftest.py inscrit chaque test échoué dans MACHINCAST_FAILED_TESTS, au fil de la suite.
+LISTE_ECHOUES=tests-echoues.txt
+
+# bats, sur les tests dont le titre correspond à $1, tous sans lui ; ses échecs rejoignent la liste.
+verifier_bats() {
+	local rapport ligne filtre=()
+	(($# == 0)) || filtre=(--filter "$1")
+	rapport="$(mktemp -d)"
+	verifier_avec "bats" PATH bats tests/wrapper --report-formatter tap --output "${rapport}" "${filtre[@]}"
+	if [[ -f "${rapport}/report.tap" ]]; then
+		while IFS= read -r ligne; do
+			[[ ! "${ligne}" =~ ^not\ ok\ [0-9]+\ (.*)$ ]] || printf 'bats: %s\n' "${BASH_REMATCH[1]}" >>"${MACHINCAST_FAILED_TESTS}"
+		done <"${rapport}/report.tap"
+	fi
+	rm -r "${rapport}"
+}
+
+# pytest sur ces tests de la liste, sous le libellé $1. Un échec sans test échoué vient de pytest lui-même, par exemple
+# d'un test renommé, qu'il ne trouve plus : tous restent alors dans la liste.
+relancer_pytest() {
+	local libelle="$1" avant="${#ECHOUES[@]}" taille
+	shift
+	taille="$(wc -c <"${MACHINCAST_FAILED_TESTS}")"
+	verifier_avec "${libelle}" venv pytest "$@"
+	if ((${#ECHOUES[@]} > avant)) && (("$(wc -c <"${MACHINCAST_FAILED_TESTS}")" == taille)); then
+		printf '%s\n' "$@" >>"${MACHINCAST_FAILED_TESTS}"
+	fi
+}
+
+# Machin dev-test --failed : les tests de la liste, et eux seuls ; elle ne change qu'une fois tous relancés.
+relancer_echoues() {
+	local ligne nom titres="" coeur=() plugins=()
+	local -A par_plugin=()
+	if [[ ! -s "${LISTE_ECHOUES}" ]]; then
+		t 'No failed test to run again.'
+		printf '\n'
+		exit 0
+	fi
+	while IFS= read -r ligne; do
+		case "${ligne}" in
+			"bats: "*)
+				# Le titre exact : les caractères d'une expression rationnelle y perdent leur sens.
+				titres+="|$(printf '%s' "${ligne#bats: }" | sed 's/[][\\.*^$+?(){}|]/\\&/g')"
+				;;
+			plugins/*)
+				nom="${ligne#plugins/}"
+				nom="${nom%%/*}"
+				[[ -n "${par_plugin[${nom}]-}" ]] || plugins+=("${nom}")
+				par_plugin[${nom}]+="${ligne}"$'\n'
+				;;
+			*) coeur+=("${ligne}") ;;
+		esac
+	done <"${LISTE_ECHOUES}"
+	export MACHINCAST_FAILED_TESTS="${PWD}/${LISTE_ECHOUES}.nouveau"
+	: >"${MACHINCAST_FAILED_TESTS}"
+	((${#coeur[@]} == 0)) || relancer_pytest "pytest" "${coeur[@]}"
+	for nom in "${plugins[@]}"; do
+		mapfile -t coeur <<<"${par_plugin[${nom}]%$'\n'}"
+		relancer_pytest "pytest ${nom}" "${coeur[@]}"
+	done
+	[[ -z "${titres}" ]] || verifier_bats "^(${titres#|})\$"
+	mv "${MACHINCAST_FAILED_TESTS}" "${LISTE_ECHOUES}"
+}
+
+# Le bilan de chaque outil, puis la liste des tests échoués ; le code de sortie de Machin dev-test.
+conclure_dev_test() {
+	local ligne liste echoues
+	tf '\n==> Summary\n'
+	for ligne in "${BILAN[@]}"; do
+		printf '    %s\n' "${ligne}"
+	done
+	if ((${#ECHOUES[@]} == 0)); then
+		tf '    all the tools passed\n'
+		exit 0
+	fi
+	liste="$(printf '%s, ' "${ECHOUES[@]}")"
+	if ((${#ECHOUES[@]} == 1)); then
+		tf '    1 tool failed: %s\n' "${liste%, }"
+	else
+		tf '    %s tools failed: %s\n' "${#ECHOUES[@]}" "${liste%, }"
+	fi
+	if [[ -s "${LISTE_ECHOUES}" ]]; then
+		mapfile -t echoues <"${LISTE_ECHOUES}"
+		tf '\n==> Failed tests: %s, kept in %s; Machin dev-test --failed runs only them again\n' "${#echoues[@]}" "${LISTE_ECHOUES}"
+		printf '%s\n' "${echoues[@]}"
+	fi
+	exit 1
+}
+
+# Machin dev-test : chaque vérification, même après l'échec d'une précédente, puis le bilan.
 lancer_dev_test() {
-	local venv scripts ligne liste
+	local venv scripts relancer=false
 	MODULES=()
 	BATS_DEMANDE=true
 	PLUGINS_DEMANDES=true
 	COUVERTURE=false
 	if (($# > 0)) && [[ "$1" == --coverage ]]; then
 		COUVERTURE=true
+		shift
+	fi
+	if (($# > 0)) && [[ "$1" == --failed ]]; then
+		(($# == 1)) || erreur_usage "$(tf '%s takes no argument' --failed)"
+		relancer=true
 		shift
 	fi
 	if (($# > 0)); then
@@ -427,11 +527,17 @@ lancer_dev_test() {
 	export VIRTUAL_ENV="${venv}"
 	PATH="${venv}/bin:${PATH}"
 	export PATH
+	BILAN=()
+	ECHOUES=()
+	if "${relancer}"; then
+		relancer_echoues
+		conclure_dev_test
+	fi
+	export MACHINCAST_FAILED_TESTS="${PWD}/${LISTE_ECHOUES}"
+	: >"${MACHINCAST_FAILED_TESTS}"
 	shopt -s nullglob
 	scripts=(install.sh bin/Machin bin/i18n.bash bash-completion/Machin tests/wrapper/*.bash tests/wrapper/*.bats)
 	shopt -u nullglob
-	BILAN=()
-	ECHOUES=()
 	# Sans cache : ruff garderait le verdict d'un fichier inchangé, même quand un autre fichier change l'ordre de ses
 	# imports (un module créé après coup passe de tiers à interne).
 	verifier_avec "ruff check" venv ruff check --no-cache .
@@ -445,25 +551,11 @@ lancer_dev_test() {
 	fi
 	! "${PLUGINS_DEMANDES}" || verifier_plugins
 	if "${BATS_DEMANDE}"; then
-		verifier_avec "bats" PATH bats tests/wrapper
+		verifier_bats
 	else
 		BILAN+=("$(tf '%-22s not run' bats)")
 	fi
-	tf '\n==> Summary\n'
-	for ligne in "${BILAN[@]}"; do
-		printf '    %s\n' "${ligne}"
-	done
-	if ((${#ECHOUES[@]} == 0)); then
-		tf '    all the tools passed\n'
-		exit 0
-	fi
-	liste="$(printf '%s, ' "${ECHOUES[@]}")"
-	if ((${#ECHOUES[@]} == 1)); then
-		tf '    1 tool failed: %s\n' "${liste%, }"
-	else
-		tf '    %s tools failed: %s\n' "${#ECHOUES[@]}" "${liste%, }"
-	fi
-	exit 1
+	conclure_dev_test
 }
 
 # Captures d'écran du guide de l'antenne (https://github.com/dascritch/machincast/issues/128) : tests/screenshots.py,

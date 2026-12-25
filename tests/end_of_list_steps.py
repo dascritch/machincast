@@ -5,7 +5,7 @@ Les événements nommés existent déjà en base, écrits par les étapes de cha
 """
 
 import psycopg
-from pytest_bdd import given, parsers
+from pytest_bdd import given, parsers, when
 
 Connection = psycopg.Connection[tuple[object, ...]]
 
@@ -42,6 +42,7 @@ def stream_fallback(empty_database: Connection, name: str, fallback: str) -> Non
 
 
 @given(parsers.parse("l'événement « {name} » prête, à la fin de sa liste, son nom au fil musical"))
+@when(parsers.parse("l'événement « {name} » prête, à la fin de sa liste, son nom au fil musical"))
 def lends_name(empty_database: Connection, name: str) -> None:
 	"""https://github.com/dascritch/machincast/issues/399 : le fil musical, ou l'événement en dessous, joue sous son
 	nom jusqu'à sa fin."""

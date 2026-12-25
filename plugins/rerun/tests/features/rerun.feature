@@ -80,6 +80,10 @@ Fonctionnalité: Les rediffusions : un événement rejoue la session précédent
 		Et ses jours sont « Le même jour », « J+1 (mardi) », « J+2 (mercredi) », « J+3 (jeudi) », « J+4 (vendredi) », « J+5 (samedi) », « J+6 (dimanche) », « J+7 (lundi) », « J+8 (mardi) », « J+9 (mercredi) », « J+10 (jeudi) », « J+11 (vendredi) », « J+12 (samedi) », « J+13 (dimanche) », « J+14 (lundi) », « J+15 (mardi) »
 		Et elle propose « Après chaque session », puis une seule fois après les sessions du « 07/12/2026 », du « 14/12/2026 »…
 
+	Scénario: En anglais, les jours de rediffusion gardent leur majuscule
+		https://github.com/dascritch/machincast/issues/1022
+		Alors en anglais, la rediffusion d'un samedi se propose « The same day », « D+1 (Sunday) », « D+2 (Monday) »
+
 	Scénario: Une rediffusion après chaque session est un événement qui revient, aux jours de sa source décalés
 		Quand j'ouvre la section des rediffusions de « Matinale », le « 2026-12-01 10:00 »
 		Et j'ajoute une rediffusion, « J+1 (mardi) » à 20:00, « Ses mêmes sonores », « Après chaque session »
