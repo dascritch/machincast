@@ -96,12 +96,17 @@ class GStreamerDecoding:
 		if (message.type == Gst.MessageType.ASYNC_DONE) and (self._loading) and (message.src == self._pipeline):
 			self._loading = False
 			return Loaded(self._duration())
-		if message.type != Gst.MessageType.ELEMENT:
+		return self._measure_in(message.get_structure())
+
+	def _measure_in(self, structure: Gst.Structure | None) -> Level | Spectrum | None:
+		"""La mesure d'un message de « level » ou de « spectrum » ; None pour un autre message."""
+		if structure is None:
 			return None
-		if message.src == self._level:
-			return _level_of(message.get_structure())
-		if message.src == self._spectrum:
-			return self._bands(message.get_structure())
+		match structure.get_name():
+			case "level":
+				return _level_of(structure)
+			case "spectrum":
+				return self._bands(structure)
 		return None
 
 	def _duration(self) -> float | None:
@@ -110,11 +115,9 @@ class GStreamerDecoding:
 			return float(nanoseconds / Gst.SECOND)
 		return None
 
-	def _bands(self, structure: Gst.Structure | None) -> Spectrum | None:
+	def _bands(self, structure: Gst.Structure) -> Spectrum | None:
 		"""Le niveau de chaque bande demandée : la racine de la puissance des bandes du spectre qui y tombent, sans celle du
 		seuil de mesure, qu'une bande vide donne aussi."""
-		if (structure is None) or (structure.get_name() != "spectrum"):
-			return None
 		found = SPECTRUM_MAGNITUDE.search(structure.to_string())
 		if found is None:
 			return None
@@ -129,9 +132,7 @@ class GStreamerDecoding:
 		return Spectrum(tuple(levels))
 
 
-def _level_of(structure: Gst.Structure | None) -> Level | None:
-	if (structure is None) or (structure.get_name() != "level"):
-		return None
+def _level_of(structure: Gst.Structure) -> Level | None:
 	peaks, means = structure.get_value("peak"), structure.get_value("rms")
 	if (not peaks) or (not means):
 		return None
