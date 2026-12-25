@@ -50,6 +50,8 @@ coverage.xml
 *.lcov
 .hypothesis/
 .pytest_cache/
+# Machin dev-test : la liste des tests échoués (https://github.com/dascritch/machincast/issues/1024)
+tests-echoues.txt*
 cover/
 
 # Translations

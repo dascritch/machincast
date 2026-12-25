@@ -218,6 +218,125 @@ ecrire_modules() {
 	[[ "${output}" == *"coverage introuvable"*"./install.sh --dev"* ]]
 }
 
+# ─── La liste des tests échoués, et --failed (https://github.com/dascritch/machincast/issues/1024) ───
+
+# Les tests qui échouent, un par ligne, dans ${CASSES} : le bouchon de pytest inscrit ceux des chemins qu'on lui donne,
+# tous sans chemin, comme tests/conftest.py ; celui de bats fait son rapport TAP, dans le répertoire de --output.
+ecrire_tests_casses() {
+	CASSES="${BATS_TEST_TMPDIR}/casses"
+	LISTE="${PROJET}/tests-echoues.txt"
+	export CASSES
+	printf '%s\n' "$@" >"${CASSES}"
+	ecrire_plugin horloge
+	cat >"${VENV}/pytest" <<-'FIN'
+		#!/bin/bash
+		printf 'pytest' >>"${APPELS}"
+		(($# > 0)) && printf ' [%s]' "$@" >>"${APPELS}"
+		printf '\n' >>"${APPELS}"
+		(($# > 0)) || set -- tests/
+		code=0
+		while IFS= read -r casse; do
+			for chemin in "$@"; do
+				if [[ "${casse}" == "${chemin}"* ]]; then
+					printf '%s\n' "${casse}" >>"${MACHINCAST_FAILED_TESTS}"
+					code=1
+				fi
+			done
+		done <"${CASSES}"
+		exit "${code}"
+	FIN
+	cat >"${BOUCHONS}/bats" <<-'FIN'
+		#!/bin/bash
+		printf 'bats' >>"${APPELS}"
+		printf ' [%s]' "$@" >>"${APPELS}"
+		printf '\n' >>"${APPELS}"
+		filtre='.*' sortie="" code=0 numero=0
+		while (($# > 0)); do
+			case "$1" in
+				--output) sortie="$2" ;;
+				--filter) filtre="$2" ;;
+			esac
+			shift
+		done
+		while IFS= read -r casse; do
+			nom="${casse#bats: }"
+			if [[ "${casse}" == "bats: "* && "${nom}" =~ ${filtre} ]]; then
+				numero=$((numero + 1))
+				code=1
+				printf 'not ok %s %s\n' "${numero}" "${nom}" >>"${sortie}/report.tap"
+			fi
+		done <"${CASSES}"
+		exit "${code}"
+	FIN
+	chmod +x "${VENV}/pytest" "${BOUCHONS}/bats"
+}
+
+@test "Machin dev-test finit par la liste des tests échoués, de MachinCast, des plugins et de bats, et la garde" {
+	ecrire_tests_casses "tests/a/test_a.py::test_un[non d\\xe9pli\\xe9]" "plugins/horloge/tests/test_h.py::test_heure" "bats: après p<TAB> (un)"
+	run "${MACHIN}" dev-test
+	[ "${status}" -eq 1 ]
+	[ "$(cat "${LISTE}")" = "$(cat "${CASSES}")" ]
+	[[ "${output}" == *"Bilan"*"Tests échoués : 3"*"Machin dev-test --failed"*"$(cat "${CASSES}")"* ]]
+}
+
+@test "sans test échoué, Machin dev-test ne donne pas de liste, et vide celle d'avant" {
+	ecrire_tests_casses ""
+	printf 'tests/a/test_a.py::test_vieux\n' >"${LISTE}"
+	run "${MACHIN}" dev-test
+	[ "${status}" -eq 0 ]
+	[[ "${output}" != *"Tests échoués"* ]]
+	[ ! -s "${LISTE}" ]
+}
+
+@test "Machin dev-test --failed ne relance que les tests échoués, et garde ceux qui échouent encore" {
+	ecrire_tests_casses "tests/a/test_a.py::test_un" "tests/a/test_a.py::test_deux" "plugins/horloge/tests/test_h.py::test_heure" "bats: après p<TAB> (un)" "bats: deux + un"
+	run "${MACHIN}" dev-test
+	: >"${APPELS}"
+	printf '%s\n' "tests/a/test_a.py::test_deux" "bats: après p<TAB> (un)" >"${CASSES}"
+	run "${MACHIN}" dev-test --failed
+	[ "${status}" -eq 1 ]
+	[ "$(cat "${LISTE}")" = "$(cat "${CASSES}")" ]
+	[ "$(cut -d ' ' -f 1,2,3 "${APPELS}")" = "$(printf '%s\n' "pytest [tests/a/test_a.py::test_un] [tests/a/test_a.py::test_deux]" "pytest [plugins/horloge/tests/test_h.py::test_heure]" "bats [tests/wrapper] [--report-formatter]")" ]
+	[[ "${output}" == *"Tests échoués : 2"* ]]
+	: >"${CASSES}"
+	run "${MACHIN}" dev-test --failed
+	[ "${status}" -eq 0 ]
+	[ ! -s "${LISTE}" ]
+}
+
+@test "Machin dev-test --failed sans test échoué le dit, sans rien lancer" {
+	ecrire_tests_casses ""
+	run "${MACHIN}" dev-test --failed
+	[ "${status}" -eq 0 ]
+	[[ "${output}" == *"Aucun test échoué à relancer"* ]]
+	[ ! -e "${APPELS}" ]
+}
+
+@test "Machin dev-test --failed interrompu garde la liste d'avant" {
+	ecrire_tests_casses "tests/a/test_a.py::test_un" "tests/a/test_a.py::test_deux"
+	cp "${CASSES}" "${LISTE}"
+	# shellcheck disable=SC2016
+	printf '#!/bin/bash\nkill -TERM "${PPID}"\n' >"${VENV}/pytest"
+	run "${MACHIN}" dev-test --failed
+	[ "${status}" -ne 0 ]
+	[ "$(cat "${LISTE}")" = "$(cat "${CASSES}")" ]
+}
+
+@test "Machin dev-test --failed garde les tests que pytest refuse de lancer, comme un test renommé" {
+	ecrire_tests_casses "tests/a/test_a.py::test_renomme" "plugins/horloge/tests/test_h.py::test_heure"
+	cp "${CASSES}" "${LISTE}"
+	printf '#!/bin/bash\nexit 4\n' >"${VENV}/pytest"
+	run "${MACHIN}" dev-test --failed
+	[ "${status}" -eq 1 ]
+	[ "$(cat "${LISTE}")" = "$(cat "${CASSES}")" ]
+}
+
+@test "Machin dev-test --failed ne prend pas d'autre argument" {
+	run --separate-stderr "${MACHIN}" dev-test --failed --scenarios streams
+	[ "${status}" -eq 2 ]
+	[[ "${stderr}" == *"--failed ne prend pas d'argument"* ]]
+}
+
 @test "Machin dev-test refuse une autre option" {
 	run --separate-stderr "${MACHIN}" dev-test --vite
 	[ "${status}" -eq 2 ]
@@ -319,7 +438,7 @@ ecrire_plugin() {
 	run "${MACHIN}" dev-test
 	[ "${status}" -eq 0 ]
 	run cut -d ' ' -f 1,2,3 "${APPELS}"
-	[ "${output}" = "$(printf '%s\n' "ruff [check] [--no-cache]" "ruff [format] [--no-cache]" "mypy [--strict] [src/]" "shellcheck [-x] [install.sh]" "pytest dans ${PROJET}," "mypy [--strict] [plugins/horloge/src]" "pytest [plugins/horloge/tests] dans" "bats [tests/wrapper] dans")" ]
+	[ "${output}" = "$(printf '%s\n' "ruff [check] [--no-cache]" "ruff [format] [--no-cache]" "mypy [--strict] [src/]" "shellcheck [-x] [install.sh]" "pytest dans ${PROJET}," "mypy [--strict] [plugins/horloge/src]" "pytest [plugins/horloge/tests] dans" "bats [tests/wrapper] [--report-formatter]")" ]
 	run "${MACHIN}" dev-test
 	[[ "${output}" == *"mypy horloge"*"réussi"* ]]
 	[[ "${output}" == *"pytest horloge"*"réussi"* ]]

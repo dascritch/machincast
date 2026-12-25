@@ -68,6 +68,35 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 		_point_to_feature(item, config.rootpath)
 
 
+def pytest_configure(config: pytest.Config) -> None:
+	"""« Machin dev-test » nomme le fichier où garder les tests échoués, dans MACHINCAST_FAILED_TESTS
+	(https://github.com/dascritch/machincast/issues/1024). La variable s'efface : un pytest lancé par un test n'y écrit
+	rien."""
+	file = os.environ.pop("MACHINCAST_FAILED_TESTS", "")
+	if file != "":
+		config.pluginmanager.register(FailedTests(Path(file)))
+
+
+class FailedTests:
+	"""Inscrit chaque test échoué dans le fichier, une fois, dès son échec : une suite interrompue garde les siens."""
+
+	def __init__(self, file: Path) -> None:
+		self.file = file
+		self.noted: set[str] = set()
+
+	def _note(self, report: pytest.TestReport | pytest.CollectReport) -> None:
+		if (report.failed) and (report.nodeid not in self.noted):
+			self.noted.add(report.nodeid)
+			with self.file.open("a", encoding="utf-8") as opened:
+				opened.write(f"{report.nodeid}\n")
+
+	def pytest_runtest_logreport(self, report: pytest.TestReport) -> None:
+		self._note(report)
+
+	def pytest_collectreport(self, report: pytest.CollectReport) -> None:
+		self._note(report)
+
+
 @pytest.fixture(autouse=True, scope="session")
 def translated_screens(qapp: Any) -> None:
 	"""Les écrans se traduisent en français, comme dans l'interface
