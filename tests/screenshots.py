@@ -66,11 +66,13 @@ from machincast.interface.application import translate  # noqa: E402
 from machincast.interface.calendar import Calendar  # noqa: E402
 from machincast.interface.event_card import EventCard  # noqa: E402
 from machincast.interface.found_table import FoundTable  # noqa: E402
+from machincast.interface.level_gstreamer import GStreamerLevels  # noqa: E402
 from machincast.interface.preferences import PreferencesWindow, Settings  # noqa: E402
 from machincast.interface.preview import PreviewWindow  # noqa: E402
 from machincast.interface.search import SearchScreen  # noqa: E402
 from machincast.interface.simulation import SimulationScreen, report  # noqa: E402
 from machincast.interface.sound_card import SoundCard  # noqa: E402
+from machincast.interface.sound_ports import SoundPorts  # noqa: E402
 from machincast.interface.window import MainWindow  # noqa: E402
 from machincast.player.simulation import simulate  # noqa: E402
 from machincast.player.state import StateSocket  # noqa: E402
@@ -1019,6 +1021,7 @@ def opened_demonstration(
 		configuration=configuration,
 		audio=audio,
 		repository=PostgresGrid(connection, plugins.active().points),
+		sound_ports=SoundPorts(levels=GStreamerLevels()),
 	)
 	try:
 		yield Opened(window, connection, audio, configuration, demonstration)
@@ -1127,7 +1130,9 @@ def _take_all(shown: Opened, directory: Path) -> dict[str, Path]:
 	# (https://github.com/dascritch/machincast/issues/234).
 	crossfades = Crossfades(start=timedelta(seconds=2), end=timedelta(seconds=4))
 	settings = Settings(crossfades, audio.device, audio.preview, backup_directory=Path("/srv/radio/backup"))
-	preferences = PreferencesWindow(settings, "pipewire", window, timers=True, configuration=configuration)
+	preferences = PreferencesWindow(
+		settings, "pipewire", window, timers=True, configuration=configuration, sound_ports=window.sound_ports
+	)
 	preferences.show()
 	take("preferences", preferences)
 	# La page « Audio », et son bloc des cartes son (https://github.com/dascritch/machincast/issues/339).

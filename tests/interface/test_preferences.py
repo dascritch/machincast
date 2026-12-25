@@ -42,6 +42,7 @@ from machincast.interface.window import MainWindow
 from machincast.shortcut import ICON
 from machincast.webserver import network
 from tests.database_fixtures import configuration_test
+from tests.doubles.sound_ports import in_memory_sound_ports
 from tests.interface_steps import NAME, Connection, Context, configuration_file, open_window, window
 from tests.modals import when_modal
 
@@ -202,7 +203,7 @@ def open_preferences(
 	opened: Opened, parent: QWidget, granularity: str, maximum: str, start: str | None, end: str | None
 ) -> None:
 	all_ = Settings(settings(granularity, maximum, start, end), None, TEST_PREVIEW)
-	opened.window = PreferencesWindow(all_, "dummy", parent)
+	opened.window = PreferencesWindow(all_, "dummy", parent, sound_ports=in_memory_sound_ports())
 
 
 @then(parsers.re(r"elle s'intitule « (?P<title>[^»]+) », avec les pages (?P<pages>«.+)"))
@@ -324,7 +325,7 @@ def answer(
 
 	when_modal(make)
 	all_ = Settings(settings(granularity, maximum, start, end), None, TEST_PREVIEW)
-	opened.provided_list = dialogs.set_preferences(parent, all_, "dummy")
+	opened.provided_list = dialogs.set_preferences(parent, all_, "dummy", sound_ports=in_memory_sound_ports())
 
 
 @then(parsers.re(rf"les réglages donnés sont (?:aucun|{SETTINGS})"))
@@ -372,7 +373,9 @@ def not_maximum(opened: Opened, step: str, minimum: str) -> None:
 	)
 )
 def open_on_audio(opened: Opened, parent: QWidget, on_air: str | None, preview: str) -> None:
-	opened.window = PreferencesWindow(Settings(Crossfades(), on_air, preview), "pipewire", parent)
+	opened.window = PreferencesWindow(
+		Settings(Crossfades(), on_air, preview), "pipewire", parent, sound_ports=in_memory_sound_ports()
+	)
 
 
 def audio_choice(opened: Opened, name: str) -> QComboBox:
@@ -537,6 +540,7 @@ def window_preferences(
 		offered: object = (),
 		read_only: bool = False,
 		api_offered: bool = True,
+		sound_ports: object = None,
 	) -> None:
 		launching.shown_list = (shown_list, shown_output)
 
@@ -568,7 +572,7 @@ def shown_threshold(interface: Context, threshold: str) -> None:
 @when(parsers.re(r"la fenêtre des préférences s'ouvre sur le seuil de silence (?P<threshold>-?[\d,]+) dB"))
 def open_on_threshold(opened: Opened, parent: QWidget, threshold: str) -> None:
 	all_ = Settings(Crossfades(), None, TEST_PREVIEW, _decibels(threshold))
-	opened.window = PreferencesWindow(all_, "dummy", parent)
+	opened.window = PreferencesWindow(all_, "dummy", parent, sound_ports=in_memory_sound_ports())
 
 
 @then(
@@ -643,7 +647,7 @@ def file_dead_air(interface: Context, duration: str, threshold: str, remainder: 
 @when(parsers.re(rf"la fenêtre des préférences s'ouvre sur {DEAD_AIR}"))
 def open_on_dead_air(opened: Opened, parent: QWidget, duration: str, threshold: str, remainder: str) -> None:
 	all_ = Settings(Crossfades(), None, TEST_PREVIEW, dead_air=dead_air(duration, threshold, remainder))
-	opened.window = PreferencesWindow(all_, "dummy", parent)
+	opened.window = PreferencesWindow(all_, "dummy", parent, sound_ports=in_memory_sound_ports())
 
 
 @then(
@@ -727,7 +731,9 @@ def home_countdown(interface: Context, seconds: str | None) -> None:
 @when(parsers.parse("la fenêtre des préférences s'ouvre sur le décompte du prochain sonore à {seconds:d} secondes"))
 def open_on_countdown(opened: Opened, parent: QWidget, seconds: int) -> None:
 	all_ = Settings(Crossfades(), None, TEST_PREVIEW, next_countdown=seconds)
-	opened.window = PreferencesWindow(all_, "dummy", parent, kind=preferences.INTERFACE)
+	opened.window = PreferencesWindow(
+		all_, "dummy", parent, kind=preferences.INTERFACE, sound_ports=in_memory_sound_ports()
+	)
 
 
 @then(
@@ -783,7 +789,7 @@ def on_air_light(interface: Context, name: str, state: str) -> None:
 @when(parsers.re(r"la fenêtre des préférences s'ouvre sur le voyant « Saturation » (?P<state>affiché|caché)"))
 def open_on_clipping(opened: Opened, parent: QWidget, state: str) -> None:
 	all_ = Settings(Crossfades(), None, TEST_PREVIEW, clipping=state == "affiché")
-	opened.window = PreferencesWindow(all_, "dummy", parent)
+	opened.window = PreferencesWindow(all_, "dummy", parent, sound_ports=in_memory_sound_ports())
 
 
 @then(parsers.re(r"elle montre la case « (?P<text>[^»]+) », (?P<state>cochée|décochée)"))
@@ -929,7 +935,7 @@ def state_bar_says(interface: Context, direction: str, text: str) -> None:
 @when(parsers.re(rf"la fenêtre des préférences s'ouvre sur l'icône {SCENARIO_ICON}"))
 def open_on_icon(interface: Context, opened: Opened, parent: QWidget, path: str | None) -> None:
 	all_ = Settings(Crossfades(), None, TEST_PREVIEW, icon=_icon(interface, path))
-	opened.window = PreferencesWindow(all_, "dummy", parent)
+	opened.window = PreferencesWindow(all_, "dummy", parent, sound_ports=in_memory_sound_ports())
 
 
 @then(parsers.re(rf"elle montre l'icône {SCENARIO_ICON}"))
@@ -1055,7 +1061,7 @@ def file_positions(interface: Context, entry: str, output: str) -> None:
 @when(parsers.re(r"la fenêtre des préférences s'ouvre sur le seuil de pic des crossfades (?P<limit>-?[\d,]+) dB"))
 def open_on_peak_limit(opened: Opened, parent: QWidget, limit: str) -> None:
 	all_ = Settings(Crossfades(peak_limit=_decibels(limit)), None, TEST_PREVIEW)
-	opened.window = PreferencesWindow(all_, "dummy", parent)
+	opened.window = PreferencesWindow(all_, "dummy", parent, sound_ports=in_memory_sound_ports())
 
 
 @then(
@@ -1123,7 +1129,7 @@ def session_table_rows(rows: int) -> None:
 @when(parsers.parse("la fenêtre des préférences s'ouvre sur {rows:d} lignes chargées à la fois"))
 def open_on_table_rows(opened: Opened, parent: QWidget, rows: int) -> None:
 	all_ = Settings(Crossfades(), None, TEST_PREVIEW, table_rows=rows)
-	opened.window = PreferencesWindow(all_, "dummy", parent)
+	opened.window = PreferencesWindow(all_, "dummy", parent, sound_ports=in_memory_sound_ports())
 
 
 @then(parsers.parse("elle montre « {text} » lignes chargées à la fois, réglables de {minimum:d} à {maximum:d}"))
@@ -1151,7 +1157,7 @@ def session_retention(days: int) -> None:
 @when(parsers.parse("la fenêtre des préférences s'ouvre sur la durée de péremption de {days:d} jours"))
 def open_on_retention(opened: Opened, parent: QWidget, days: int) -> None:
 	all_ = Settings(Crossfades(), None, TEST_PREVIEW, retention=days)
-	opened.window = PreferencesWindow(all_, "dummy", parent)
+	opened.window = PreferencesWindow(all_, "dummy", parent, sound_ports=in_memory_sound_ports())
 
 
 @then(parsers.parse("elle montre la durée de péremption « {text} », réglable de {minimum:d} à {maximum:d} jours"))
@@ -1182,7 +1188,9 @@ def data_retention(opened: Opened, days: int) -> None:
 )
 def open_on_daily(opened: Opened, parent: QWidget, hour: str, timers: str) -> None:
 	all_ = Settings(Crossfades(), None, TEST_PREVIEW, daily=time.fromisoformat(hour))
-	opened.window = PreferencesWindow(all_, "dummy", parent, timers=timers == "minuteurs installés")
+	opened.window = PreferencesWindow(
+		all_, "dummy", parent, timers=timers == "minuteurs installés", sound_ports=in_memory_sound_ports()
+	)
 
 
 @then(parsers.parse("elle montre la tâche quotidienne à « {hour} », réglable"))
@@ -1227,7 +1235,7 @@ def shown_daily(interface: Context, hour: str) -> None:
 @when(parsers.parse("la fenêtre des paramètres du service s'ouvre sur le premier jour de la semaine « {value} »"))
 def open_on_first_day(opened: Opened, parent: QWidget, value: str) -> None:
 	all_ = Settings(Crossfades(), None, TEST_PREVIEW, first_day=value)
-	opened.window = PreferencesWindow(all_, "dummy", parent)
+	opened.window = PreferencesWindow(all_, "dummy", parent, sound_ports=in_memory_sound_ports())
 
 
 def shows_choices(field: QComboBox, offered: str, shown: str) -> None:
@@ -1301,7 +1309,7 @@ def open_on_day_start(opened: Opened, parent: QWidget, kind: str, hour: str) -> 
 	window_kind = preferences.SERVICE
 	if kind == "préférences de l'interface":
 		window_kind = preferences.INTERFACE
-	opened.window = PreferencesWindow(all_, "dummy", parent, kind=window_kind)
+	opened.window = PreferencesWindow(all_, "dummy", parent, kind=window_kind, sound_ports=in_memory_sound_ports())
 
 
 @then(parsers.re(r"le début d'un jour se choisit parmi (?P<offered>.+), et montre « (?P<shown>[^»]+) »$"))
@@ -1342,7 +1350,7 @@ def chooser_gives(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, directory: st
 @when(parsers.parse("la fenêtre des paramètres du service s'ouvre sur le répertoire des sauvegardes « {directory} »"))
 def open_on_backups(opened: Opened, parent: QWidget, directory: str) -> None:
 	all_ = Settings(Crossfades(), None, TEST_PREVIEW, backup_directory=Path(directory))
-	opened.window = PreferencesWindow(all_, "dummy", parent, timers=True)
+	opened.window = PreferencesWindow(all_, "dummy", parent, timers=True, sound_ports=in_memory_sound_ports())
 
 
 @when("la fenêtre des paramètres du service s'ouvre sur un fichier de configuration")
@@ -1350,7 +1358,9 @@ def open_on_configuration(opened: Opened, parent: QWidget, tmp_path: Path) -> No
 	configuration = tmp_path / "machincast.toml"
 	configuration.write_text("# configuration du scénario\n", encoding="utf-8")
 	all_ = Settings(Crossfades(), None, TEST_PREVIEW)
-	opened.window = PreferencesWindow(all_, "dummy", parent, timers=True, configuration=configuration)
+	opened.window = PreferencesWindow(
+		all_, "dummy", parent, timers=True, configuration=configuration, sound_ports=in_memory_sound_ports()
+	)
 
 
 @then(parsers.parse("elle montre le répertoire des sauvegardes « {directory} »"))
@@ -1447,7 +1457,9 @@ def kinds() -> dict[str, object]:
 
 @when(parsers.re(r"j'ouvre la fenêtre des (?P<name>préférences de l'interface|paramètres du service)$"))
 def open_kind(qtbot: QtBot, kinds: dict[str, object], name: str) -> None:
-	window = PreferencesWindow(Settings(Crossfades(), None, TEST_PREVIEW), "dummy", None, kind=KINDS[name])
+	window = PreferencesWindow(
+		Settings(Crossfades(), None, TEST_PREVIEW), "dummy", None, kind=KINDS[name], sound_ports=in_memory_sound_ports()
+	)
 	qtbot.addWidget(window)
 	kinds["window"] = window
 
@@ -1521,7 +1533,7 @@ def open_kind_with(
 	preview: str,
 ) -> None:
 	shown = Settings(Crossfades(granularity=granularity), None, preview, threshold, retention=retention)
-	window = PreferencesWindow(shown, "dummy", None, kind=KINDS[name])
+	window = PreferencesWindow(shown, "dummy", None, kind=KINDS[name], sound_ports=in_memory_sound_ports())
 	qtbot.addWidget(window)
 	kinds["window"] = window
 
@@ -1559,7 +1571,9 @@ def computer_address(monkeypatch: pytest.MonkeyPatch, address: str) -> None:
 @when(parsers.re(r"la fenêtre des paramètres du service s'ouvre sur l'intranet (?P<setting>éteint|allumé)"))
 def open_on_intranet(opened: Opened, parent: QWidget, setting: str) -> None:
 	"""Allumé : la case cochée, l'état du serveur relu (https://github.com/dascritch/machincast/issues/558)."""
-	opened.window = PreferencesWindow(Settings(Crossfades(), None, TEST_PREVIEW), "dummy", parent, timers=True)
+	opened.window = PreferencesWindow(
+		Settings(Crossfades(), None, TEST_PREVIEW), "dummy", parent, timers=True, sound_ports=in_memory_sound_ports()
+	)
 	opened.window.ui.intranet_enabled.setChecked(setting == "allumé")
 
 
@@ -1780,7 +1794,7 @@ def open_with_plugins(opened: Opened, parent: QWidget, names: str) -> None:
 	offered = (Offered("api", "API", "0.1.0", "", ()), Offered("web_space", "Espace web", "0.1.0", "", ()))
 	enabled = tuple(plugin.name for plugin in offered if plugin.label in names.split(", "))
 	all_ = Settings(Crossfades(), None, TEST_PREVIEW, plugins=enabled)
-	opened.window = PreferencesWindow(all_, "dummy", parent, offered=offered)
+	opened.window = PreferencesWindow(all_, "dummy", parent, offered=offered, sound_ports=in_memory_sound_ports())
 
 
 @when(parsers.parse("je coche le plugin « {label} », puis j'ouvre la page « Intranet »"))
@@ -1833,7 +1847,7 @@ def intranet_state(opened: Opened, said: str) -> None:
 @when(parsers.parse("la fenêtre des paramètres du service s'ouvre sur la langue des services « {value} »"))
 def open_on_language(opened: Opened, parent: QWidget, value: str) -> None:
 	all_ = Settings(Crossfades(), None, TEST_PREVIEW, language=value)
-	opened.window = PreferencesWindow(all_, "dummy", parent)
+	opened.window = PreferencesWindow(all_, "dummy", parent, sound_ports=in_memory_sound_ports())
 
 
 @then(parsers.re(r"la langue des services se choisit parmi (?P<offered>.+), et montre « (?P<shown>[^»]+) »$"))
@@ -1852,7 +1866,9 @@ def choose_language(opened: Opened, text: str) -> None:
 @when(parsers.parse("la fenêtre des préférences de l'interface s'ouvre sur la langue des services « {value} »"))
 def open_interface_on_language(opened: Opened, parent: QWidget, value: str) -> None:
 	all_ = Settings(Crossfades(), None, TEST_PREVIEW, language=value)
-	opened.window = PreferencesWindow(all_, "dummy", parent, kind=preferences.INTERFACE)
+	opened.window = PreferencesWindow(
+		all_, "dummy", parent, kind=preferences.INTERFACE, sound_ports=in_memory_sound_ports()
+	)
 
 
 @then(parsers.parse("elle a donné la langue des services « {value} »"))

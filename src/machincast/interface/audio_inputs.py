@@ -40,13 +40,15 @@ from PySide6.QtWidgets import (  # noqa: E402
 from shiboken6 import isValid  # noqa: E402
 
 from machincast import audio  # noqa: E402
-from machincast.antenna_port import Unavailable, input_source  # noqa: E402
+from machincast.antenna_port import input_source  # noqa: E402
 from machincast.configuration import DUMMY, Audio, AudioInput, AudioOutput  # noqa: E402
 from machincast.i18n import _  # noqa: E402
 from machincast.interface import intents, row_hover, states  # noqa: E402
 from machincast.interface.device_choice import DeviceChoice  # noqa: E402
+from machincast.interface.level_port import LevelPort  # noqa: E402
 from machincast.interface.monitor import InputMonitor  # noqa: E402
 from machincast.interface.vu_meter import VuMeter  # noqa: E402
+from machincast.unavailable import Unavailable  # noqa: E402
 
 TITLE = _("Audio inputs")
 EXPLANATION = _(
@@ -95,12 +97,14 @@ class AudioInputs(QGroupBox):
 		parent: QWidget | None = None,
 		*,
 		preview: str | None = None,
+		level_port: LevelPort,
 	) -> None:
 		"""excluded : les périphériques de l'antenne et de la pré-écoute, qui ne sont pas des entrées ; preview : le
 		périphérique de pré-écoute, où s'écoute une entrée."""
 		super().__init__(TITLE, parent)
 		self.setObjectName("audio_inputs")
 		self.output = output
+		self.level_port = level_port
 		self.listening = Audio(output=output, device=None, preview=(preview) or (DUMMY))
 		"""Ce que le VU-mètre et la pré-écoute d'une entrée écoutent."""
 		self.preview_player = InputPreview(self.listening, self)
@@ -176,7 +180,7 @@ class AudioInputs(QGroupBox):
 		self.table.setItem(row, NAME, named)
 		self.table.setItem(row, DEVICE, shown)
 		self.table.blockSignals(False)
-		level = InputLevel(self.listening, device, self.table)
+		level = InputLevel(self.listening, device, self.table, level_port=self.level_port)
 		self.table.setCellWidget(row, LEVEL, level)
 		if self.isVisible():
 			level.monitor.start()
@@ -323,7 +327,9 @@ class AudioInputs(QGroupBox):
 class InputLevel(QWidget):
 	"""Le VU-mètre d'une entrée, ou, à sa place, pourquoi elle ne s'écoute pas : une entrée introuvable."""
 
-	def __init__(self, listening: Audio | None, device: str, parent: QWidget | None = None) -> None:
+	def __init__(
+		self, listening: Audio | None, device: str, parent: QWidget | None = None, *, level_port: LevelPort
+	) -> None:
 		"""listening : la sortie où s'écoute l'entrée ; None, le VU-mètre est indisponible, comme celui de l'antenne."""
 		super().__init__(parent)
 		self.setObjectName("input_level")
@@ -337,7 +343,7 @@ class InputLevel(QWidget):
 		arrangement.setContentsMargins(2, 2, 2, 2)
 		arrangement.addWidget(self.meter)
 		arrangement.addWidget(self.unavailable)
-		self.monitor = InputMonitor(listening, device, self)
+		self.monitor = InputMonitor(listening, device, self, level_port=level_port)
 		self.monitor.changed.connect(self._show)
 
 	def _show(self) -> None:

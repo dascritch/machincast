@@ -18,17 +18,25 @@ from pytestqt.qtbot import QtBot
 from shiboken6 import isValid
 
 from machincast import audio, service
+from machincast.antenna_port import input_source
 from machincast.audio import Device
 from machincast.configuration import DUMMY, Audio, AudioInput, AudioOutput, Crossfades
 from machincast.interface.audio_inputs import NAME, AudioInputs, InputLevel
-from machincast.interface.monitor import input_source
+from machincast.interface.level_gstreamer import GStreamerLevels
 from machincast.interface.preferences import SERVICE, PreferencesWindow, Settings
+from machincast.interface.sound_ports import SoundPorts
 
 scenarios("input_monitoring.feature")
 
 PREVIEW = "preecoute-factice"
 WAIT = 5000
 """Millisecondes laissées à un VU-mètre pour montrer sa modulation."""
+
+
+@pytest.fixture
+def sound_ports() -> SoundPorts:
+	"""Ces scénarios écoutent le signal de test, par GStreamer."""
+	return SoundPorts(levels=GStreamerLevels())
 
 
 @dataclass
@@ -114,7 +122,9 @@ def show_settings(qtbot: QtBot, shown: Shown, output: str, name: str, device: st
 	settings = Settings(Crossfades(), "alsa_output.usb-antenne", preview, inputs=(AudioInput(device, name),))
 	shown.parent = QWidget()
 	qtbot.addWidget(shown.parent)
-	shown.window = PreferencesWindow(settings, output, shown.parent, kind=SERVICE)  # type: ignore[arg-type]
+	shown.window = PreferencesWindow(
+		settings, output, shown.parent, kind=SERVICE, sound_ports=SoundPorts(levels=GStreamerLevels())
+	)  # type: ignore[arg-type]
 	shown.window.ui.pages.setCurrentWidget(shown.window.ui.page_audio)
 	shown.window.show()
 	qtbot.waitExposed(shown.window)

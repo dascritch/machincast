@@ -17,7 +17,9 @@ from machincast import crash, plugins
 from machincast.clock import FixedClock
 from machincast.indexer import audit
 from machincast.interface.application import translate_screens
+from machincast.interface.sound_ports import SoundPorts
 from tests.database_fixtures import check_authorisations, purge_database, reset_database, sample_connection
+from tests.doubles.sound_ports import in_memory_sound_ports
 from tests.junit_location import feature_location
 
 # Étapes partagées par plusieurs fonctionnalités : pytest-bdd les trouve comme celles de conftest.py.
@@ -310,3 +312,10 @@ def administrator_allows(request: pytest.FixtureRequest, monkeypatch: pytest.Mon
 	from machincast.interface.administrator import Administrator
 
 	monkeypatch.setattr(Administrator, "ask", lambda self: self.decided.emit(True))
+
+
+@pytest.fixture
+def sound_ports() -> SoundPorts:
+	"""Le son des écrans : en mémoire, sans GStreamer. Les scénarios qui le vérifient redéfinissent cette fixture dans leur
+	module (https://github.com/dascritch/machincast/issues/1015)."""
+	return in_memory_sound_ports()

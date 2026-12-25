@@ -15,7 +15,8 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 	s'allume après 5 secondes à -50 dBFS ou moins. Un double-clic sur le VU-mètre écoute l'antenne dans la fenêtre de pré-écoute (https://github.com/dascritch/machincast/issues/116).
 
 	Sur la sortie factice des tests, le port de monitoring est un signal de test en stéréo, que le scénario choisit ;
-	le blanc s'y constate après une demi-seconde.
+	le blanc s'y constate après une demi-seconde. Les règles du moniteur, port gelé, ralenti ou retenu, sont dans
+	antenna_monitor.feature.
 
 	Contexte:
 		Étant donné le poste à l'heure de Paris
@@ -225,18 +226,6 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 		Et le VU-mètre de l'antenne ne montre aucun canal
 		Et le VU-mètre de l'antenne montre bientôt 2 canaux, entre -15 et -5 dB
 		Et le VU-mètre de l'antenne est disponible
-
-	Scénario: Un port de monitoring ralenti est rouvert, sans être dit indisponible
-		https://github.com/dascritch/machincast/issues/627 : sous PipeWire, l'écoute de l'antenne qui s'ouvre et se ferme
-		sur sa carte fait des décrochages sur le port du moniteur, qui ne donne plus qu'une part du son. Moins de la
-		moitié des relevés attendus en 2 secondes : le port est rouvert, sans que le VU-mètre se dise indisponible.
-
-		Étant donné le signal de test « coupable » sur l'antenne factice
-		Quand la fenêtre de l'interface s'ouvre
-		Alors le VU-mètre de l'antenne montre bientôt 2 canaux, entre -15 et -5 dB
-		Quand le port de monitoring de l'antenne ne donne plus qu'un quart du son
-		Alors le port de monitoring de l'antenne est bientôt rouvert, sans être dit indisponible
-		Et le VU-mètre de l'antenne montre bientôt 2 canaux, entre -15 et -5 dB
 
 	Plan du scénario: Le port de monitoring de PipeWire et de PulseAudio est celui du périphérique de l'antenne, capté en stéréo
 		Quand je construis le port de monitoring de la sortie « <sortie> », périphérique « <peripherique> »

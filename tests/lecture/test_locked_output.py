@@ -22,9 +22,8 @@ from types import SimpleNamespace
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from machincast import audio
+from machincast import antenna_port, audio
 from machincast.configuration import Audio
-from machincast.interface import monitor
 from tests.waiting import quiet
 
 WAITING = 5.0
@@ -221,7 +220,7 @@ def create(context: SimpleNamespace, output: str, program: str, device: str) -> 
 
 @when(parsers.parse("je crée la source du VU-mètre de l'antenne « {device} », sur PipeWire"))
 def create_source(context: SimpleNamespace, device: str) -> None:
-	block = monitor.monitor_source(Audio(output="pipewire", device=device, preview="casque"))
+	block = antenna_port.monitor_source(Audio(output="pipewire", device=device, preview="casque"))
 	item_list = []
 	for item in block.children:
 		if item.get_factory().get_name() == "pipewiresrc":

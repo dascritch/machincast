@@ -39,6 +39,7 @@ from machincast.interface.intents import label
 from machincast.interface.lists import BANKS, FEEDS, SEQUENCES, SOUNDS
 from machincast.interface.plugins_page import Offered
 from machincast.interface.preferences import SERVICE, Kind, PreferencesWindow, Settings
+from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.version import News
 from machincast.protection import INDEXED_EXTENSIONS
 from machincast.service import ABSENT, ServiceState
@@ -495,6 +496,7 @@ def set_preferences(
 	offered: Sequence[Offered] = (),
 	read_only: bool = False,
 	api_offered: bool = True,
+	sound_ports: SoundPorts,
 ) -> Settings | None:
 	"""Les préférences réglées dans leur fenêtre ; None si elle est abandonnée
 	(https://github.com/dascritch/machincast/issues/145). Le service de diffusion en marche verrouille la carte de
@@ -514,6 +516,7 @@ def set_preferences(
 		offered=offered,
 		read_only=read_only,
 		api_offered=api_offered,
+		sound_ports=sound_ports,
 	)
 	if (window.exec() != QDialog.DialogCode.Accepted) or (read_only):
 		return None

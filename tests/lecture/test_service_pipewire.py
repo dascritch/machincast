@@ -21,11 +21,13 @@ import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
-from machincast import audio, service, service_mixer
+from machincast import antenna_port, audio, service, service_mixer
 from machincast.configuration import Audio, default_state_socket
-from machincast.interface import monitor, sound_cards
+from machincast.interface import sound_cards
+from machincast.interface.monitor import port_name
 from machincast.player.state import StateSocket
 from machincast.service import ServiceState
+from machincast.unavailable import Unavailable
 from tests.lecture.test_locked_output import PipeWireBench, _pipewire_present, _stop
 
 scenarios("service_pipewire.feature")
@@ -249,8 +251,8 @@ def refused(context: SimpleNamespace, service_runtime: Path) -> None:
 @when(parsers.parse("le port de monitoring de l'antenne « {card} » s'ouvre"))
 def opens(context: SimpleNamespace, card: str) -> None:
 	try:
-		monitor.monitor_source(Audio(output="pipewire", device=card, preview="casque"))
-	except monitor.Unavailable as error:
+		antenna_port.monitor_source(Audio(output="pipewire", device=card, preview="casque"))
+	except Unavailable as error:
 		context.error = str(error)
 
 
@@ -261,7 +263,7 @@ def unavailable(context: SimpleNamespace, text: str) -> None:
 
 @then(parsers.parse("le port de monitoring de l'antenne « {card} » se nomme « {name} »"))
 def named(card: str, name: str) -> None:
-	assert monitor.port_name(Audio(output="pipewire", device=card, preview="casque")) == name
+	assert port_name(Audio(output="pipewire", device=card, preview="casque")) == name
 
 
 # ─── Niveau de l'antenne ───────────────────────────────────
@@ -355,7 +357,7 @@ def page_hidden(context: SimpleNamespace) -> None:
 
 
 IMPORT_THEN_INIT = """
-import machincast.interface.monitor
+import machincast.interface.level_gstreamer
 import gi
 gi.require_version("Gst", "1.0")
 from gi.repository import Gst

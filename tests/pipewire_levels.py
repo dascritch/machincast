@@ -11,9 +11,8 @@ le VU-mètre de l'interface, pendant SECONDS secondes, puis écrit le plus haut 
 import sys
 import time
 
-from machincast import audio
+from machincast import antenna_port, audio
 from machincast.configuration import Audio
-from machincast.interface import monitor
 
 SECONDS = 3.0
 
@@ -21,7 +20,7 @@ SECONDS = 3.0
 def main(output: str, device: str) -> int:
 	audio.Gst.init(None)
 	pipeline = audio.Gst.Pipeline.new(None)
-	source = monitor.monitor_source(Audio(output=output, device=device, preview="casque"))  # type: ignore[arg-type]
+	source = antenna_port.monitor_source(Audio(output=output, device=device, preview="casque"))  # type: ignore[arg-type]
 	level = audio.Gst.ElementFactory.make("level", None)
 	sink = audio.Gst.ElementFactory.make("fakesink", None)
 	assert (level is not None) and (sink is not None)
