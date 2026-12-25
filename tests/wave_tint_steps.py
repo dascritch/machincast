@@ -14,6 +14,7 @@ from pytest_bdd import given, parsers, then
 from pytestqt.qtbot import QtBot
 
 from machincast.interface.timeline import Timeline, WaveShape
+from machincast.interface.wave_gstreamer import GStreamerWaves
 from tests.sounds import generate_tones
 from tests.timeline_drawing import drawn_image
 
@@ -68,14 +69,14 @@ def dominant(colour: QColor) -> str:
 def pure_shape(trial: Trial, pitch: int) -> None:
 	path = generate_tones(trial.directory / "pur.flac", ((1.0, float(pitch)),))
 	trial.shape = WaveShape(path, 1.0)
-	trial.shape.start()
+	trial.shape.start(GStreamerWaves())
 
 
 @given("la forme d'onde de sons purs de 1 seconde chacun, de 50 Hz, de 500 Hz puis de 8000 Hz, en cours de calcul")
 def three_tones_shape(trial: Trial) -> None:
 	path = generate_tones(trial.directory / "trois.flac", ((1.0, 50.0), (1.0, 500.0), (1.0, 8000.0)))
 	trial.shape = WaveShape(path, 3.0)
-	trial.shape.start()
+	trial.shape.start(GStreamerWaves())
 
 
 @given("la forme d'onde est bientôt complète")

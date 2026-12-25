@@ -341,6 +341,7 @@ class DefaultScreen(QWidget):
 		ui.preview_next.clicked.connect(self._preview_next)
 		# Au double-clic seulement : un clic de trop n'ouvre pas la pré-écoute (https://github.com/dascritch/machincast/issues/732).
 		self.next_timeline.double_clicked.connect(self._preview_next)
+		self.wave_port = sound_ports.waves
 		self.stream_trial = StreamTrial(self, stream_port=sound_ports.streams)
 		self.stream_trial.finished.connect(self._finished_stream_trial)
 		ui.test_next_stream.clicked.connect(self._test_next_stream)
@@ -719,7 +720,7 @@ class DefaultScreen(QWidget):
 			if not shape.started:
 				waiting.append(shape)
 		if waiting:
-			waiting[0].start()
+			waiting[0].start(self.wave_port)
 
 	def _forget_shapes(self) -> None:
 		"""Seules restent les formes et les plans des deux sonores montrés ; un calcul en cours d'un autre s'arrête."""

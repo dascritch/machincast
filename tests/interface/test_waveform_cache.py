@@ -17,6 +17,8 @@ from pytestqt.qtbot import QtBot
 
 from machincast.interface import preferences
 from machincast.interface.timeline import WaveShape
+from machincast.interface.wave_gstreamer import GStreamerWaves
+from machincast.interface.wave_port import WavePort
 from machincast.interface.waveform_cache import NO_CACHE, WaveformCache, trim_later
 from tests.sounds import SOUND_FILES
 
@@ -52,9 +54,9 @@ def trial(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Trial:
 	# Le démarrage d'un décodage GStreamer est noté : « sans décodage » se prouve par son absence.
 	true_decode = WaveShape._decode
 
-	def decode(shape: WaveShape) -> None:
+	def decode(shape: WaveShape, port: WavePort) -> None:
 		made.started.append(shape.path)
-		true_decode(shape)
+		true_decode(shape, port)
 
 	monkeypatch.setattr(WaveShape, "_decode", decode)
 	return made
@@ -147,7 +149,7 @@ def preferences_with_cache(trial: Trial, megabytes: int, monkeypatch: pytest.Mon
 
 def _shape(trial: Trial, duration: float) -> WaveShape:
 	shape = WaveShape(trial.sound, duration, cache=trial.cache)
-	shape.start()
+	shape.start(GStreamerWaves())
 	return shape
 
 
@@ -167,7 +169,7 @@ def asked_again(trial: Trial) -> None:
 @when("la forme d'onde du même fichier est redemandée avec ce cache, sans durée")
 def asked_again_without_duration(trial: Trial, qtbot: QtBot) -> None:
 	trial.shape = WaveShape(trial.sound, None, cache=trial.cache)
-	trial.shape.start()
+	trial.shape.start(GStreamerWaves())
 	_finish(qtbot, trial.shape)
 
 
@@ -315,4 +317,4 @@ def read_duration_and_restored(trial: Trial) -> None:
 	assert abs(trial.shape.duration - 2.0) < 0.1, trial.shape.duration
 	assert trial.shape.step == trial.first.step
 	assert len(trial.shape.peaks) == len(trial.first.peaks)
-	assert trial.shape._pipeline is None
+	assert trial.shape._decoding is None

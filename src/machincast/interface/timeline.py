@@ -9,11 +9,11 @@ La frise remplace la barre de position de la pré-écoute d'un fichier. Elle s'�
   crossfade non paramétré (machincast.shared.fades.crossfade), et le volume de l'écoute comme à l'antenne, le
   long de l'enveloppe de la diffusion (machincast.shared.fades.envelope). Ouverte depuis une fiche, la pré-écoute
   ne connaît pas la banque par laquelle passera le sonore : ses règles n'y figurent pas ; l'onglet Antenne les connaît.
-- FormeDOnde : la forme d'onde, calculée en tâche de fond par un pipeline GStreamer à part (uridecodebin, level,
-  fakesink sans synchronisation : aussi vite que le décodage). Le minuteur de la pré-écoute relève son bus : rien ne
-  bloque l'interface, et la forme apparaît au fil du décodage. Le fichier n'est que lu.
+- WaveShape : la forme d'onde, calculée en tâche de fond par un décodage à part, aussi vite que possible, reçu par un port
+  (machincast.interface.wave_port, https://github.com/dascritch/machincast/issues/1015). Le minuteur de l'écran le
+  relève : rien ne bloque l'interface, et la forme apparaît au fil du décodage. Le fichier n'est que lu.
   Quand un plugin teinte la forme d'onde (machincast.interface.wave_tint, https://github.com/dascritch/machincast/issues/807),
-  le pipeline passe aussi par l'élément « spectrum » : le niveau de chaque bande de fréquences qu'il demande, par FFT.
+  le décodage mesure aussi le niveau de chaque bande de fréquences qu'il demande.
 - Frise : le dessin. La forme d'onde, les silences hachurés (hachures pleines s'ils sont retirés à l'antenne, pâles
   s'ils y sont joués), les fondus en rampes, la tête de lecture. Un clic, ou un glissement relâché, demande une position
   (placee) ; au clavier, les flèches déplacent d'une seconde. L'infobulle nomme la zone sous la souris, ou l'instant.
@@ -32,7 +32,6 @@ import functools
 import itertools
 import logging
 import math
-import re
 import time
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -40,15 +39,11 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any, Literal
 
-import gi
-
-gi.require_version("Gst", "1.0")
-import numpy  # noqa: E402
-import psycopg  # noqa: E402
-from gi.repository import Gst  # noqa: E402
-from psycopg.rows import TupleRow  # noqa: E402
-from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, Qt, QThreadPool, Signal  # noqa: E402
-from PySide6.QtGui import (  # noqa: E402
+import numpy
+import psycopg
+from psycopg.rows import TupleRow
+from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, Qt, QThreadPool, Signal
+from PySide6.QtGui import (
 	QBrush,
 	QColor,
 	QFont,
@@ -62,16 +57,26 @@ from PySide6.QtGui import (  # noqa: E402
 	QPen,
 	QPolygonF,
 )
-from PySide6.QtWidgets import QSizePolicy, QToolTip, QWidget  # noqa: E402
+from PySide6.QtWidgets import QSizePolicy, QToolTip, QWidget
 
-from machincast.configuration import Crossfades  # noqa: E402
-from machincast.i18n import _, decimal  # noqa: E402
-from machincast.interface import cartouche, states, wave_tint  # noqa: E402
-from machincast.interface.queries import sounds as queries  # noqa: E402
-from machincast.interface.waveform_cache import NO_CACHE, Measures, WaveformCache  # noqa: E402
-from machincast.shared.crossfade_peak import gain as applied_gain  # noqa: E402
-from machincast.shared.crossfade_peak import limited  # noqa: E402
-from machincast.shared.fades import (  # noqa: E402
+from machincast.configuration import Crossfades
+from machincast.i18n import _, decimal
+from machincast.interface import cartouche, wave_tint
+from machincast.interface.queries import sounds as queries
+from machincast.interface.wave_port import (
+	Arrival,
+	Decoding,
+	DecodingFailure,
+	End,
+	Level,
+	Loaded,
+	Spectrum,
+	WavePort,
+)
+from machincast.interface.waveform_cache import NO_CACHE, Measures, WaveformCache
+from machincast.shared.crossfade_peak import gain as applied_gain
+from machincast.shared.crossfade_peak import limited
+from machincast.shared.fades import (
 	DEFAULT_ENTRY,
 	DEFAULT_OUTPUT,
 	LABELS,
@@ -104,14 +109,6 @@ HEAD_SIZES = {False: (2.0, 5.0), True: (5.0, 8.0)}
 REFRESH_EVERY = 60.0
 """Secondes de sonore que la forme d'onde mesure entre deux rafraîchissements de la frise pendant son calcul : environ
 60 pour un sonore d'une heure (https://github.com/dascritch/machincast/issues/953)."""
-SPECTRUM_RATE = 48000
-"""Hertz d'échantillonnage où se mesure le spectre : sa moitié, 24 kHz, couvre toutes les bandes demandées."""
-SPECTRUM_BANDS = 385
-"""Bandes de l'élément « spectrum » : 384 intervalles de 62,5 Hz sur 24 kHz, le premier centré sur le continu."""
-SPECTRUM_THRESHOLD = -90
-"""Décibels sous lesquels l'élément « spectrum » ne mesure plus rien : une bande vide en donne autant."""
-SPECTRUM_MAGNITUDE = re.compile(r"magnitude=\(float\)\{([^}]*)\}")
-"""La liste des magnitudes d'un message « spectrum », dans son texte : PyGObject ne sait pas lire un GstValueList."""
 HEIGHT = 72
 """Points de la frise en hauteur."""
 UNAVAILABLE = _("Waveform unavailable:")
@@ -523,7 +520,6 @@ class WaveShape:
 	chaque bande de fréquences (https://github.com/dascritch/machincast/issues/807)."""
 
 	def __init__(self, path: Path, duration: float | None, *, cache: WaveformCache = NO_CACHE) -> None:
-		Gst.init(None)
 		self.path = path
 		self.step = STEP_WITHOUT_DURATION
 		"""Secondes de chaque mesure."""
@@ -534,8 +530,6 @@ class WaveShape:
 		"""La durée du fichier, donnée, ou lue dans le fichier quand elle manque
 		(https://github.com/dascritch/machincast/issues/951)."""
 		self._cache_asked = cache
-		self._prerolling = False
-		"""La durée se lit dans le fichier, à la fin de son préchargement."""
 		if (duration is not None) and (duration > 0):
 			self._set_duration(duration)
 		self.peaks: list[float] = []
@@ -546,20 +540,14 @@ class WaveShape:
 		self.tint_bands: tuple[tuple[float, float], ...] = ()
 		self.bands: list[tuple[float, ...]] = []
 		"""Le niveau de chaque bande de fréquences de la teinte, de 0 vers le haut, de chaque mesure : vide sans teinte."""
-		self._ranges: list[list[int]] = []
-		"""Les bandes de l'élément « spectrum » de chaque bande de la teinte, d'après leur fréquence centrale."""
 		if self.tint is not None:
-			self._ranges = _spectrum_ranges(self.tint.bands)
 			self.tint_bands = self.tint.bands
 		self.started = False
 		"""Le calcul est lancé, par start() (https://github.com/dascritch/machincast/issues/943)."""
 		self.finished = False
 		"""Le calcul est fini : tout le fichier est mesuré, ou une erreur l'a arrêté."""
 		self.error: str | None = None
-		self._pipeline: Gst.Element | None = None
-		self._level: Gst.Element | None = None
-		self._spectrum: Gst.Element | None = None
-		self._piloted: states.Pilot | None = None
+		self._decoding: Decoding | None = None
 		self.read_budget = READ_BUDGET
 		"""Secondes qu'une relève lit au plus, ce qui reste attendant la suivante
 		(https://github.com/dascritch/machincast/issues/949)."""
@@ -571,11 +559,11 @@ class WaveShape:
 		self.step = max(MINIMAL_STEP, duration / PEAKS)
 		self.cache = self._cache_asked
 
-	def start(self) -> None:
+	def start(self, wave_port: WavePort) -> None:
 		"""Reprend les mesures du cache disque, ou lance le décodage, sans l'attendre."""
 		self.started = True
 		if not self._restore():
-			self._decode()
+			self._decode(wave_port)
 
 	def _restore(self) -> bool:
 		measures = self.cache.load(self.path, self.step, self.tint_bands)
@@ -586,106 +574,72 @@ class WaveShape:
 		self._unread = True
 		return True
 
-	def _decode(self) -> None:
+	def _decode(self, wave_port: WavePort) -> None:
 		"""Lance le décodage, sans l'attendre."""
 		if not self.path.is_file():
 			self._fail(_("file not found, {path}").format(path=self.path))
 			return
-		description = "uridecodebin name=source ! audioconvert ! level name=niveau ! fakesink sync=false"
-		if self.tint is not None:
-			# Le niveau reste mesuré avant le rééchantillonnage : ses crêtes et sa moyenne sont celles du fichier.
-			description = (
-				"uridecodebin name=source ! audioconvert ! level name=niveau ! audioresample"
-				f" ! audio/x-raw,rate={SPECTRUM_RATE} ! spectrum name=spectre bands={SPECTRUM_BANDS}"
-				f" threshold={SPECTRUM_THRESHOLD} ! fakesink sync=false"
-			)
-		pipeline = Gst.parse_launch(description)
-		assert isinstance(pipeline, Gst.Bin)
-		source, level = pipeline.get_by_name("source"), pipeline.get_by_name("niveau")
-		assert (source is not None) and (level is not None), _("install gstreamer1.0-plugins-base and -good")
-		source.set_property("uri", Gst.filename_to_uri(str(self.path)))
-		level.set_property("interval", round(self.step * Gst.SECOND))
-		level.set_property("post-messages", True)
-		self._pipeline, self._level = pipeline, level
-		if self.tint is not None:
-			spectrum = pipeline.get_by_name("spectre")
-			assert spectrum is not None, _("install gstreamer1.0-plugins-good")
-			spectrum.set_property("interval", round(self.step * Gst.SECOND))
-			spectrum.set_property("post-messages", True)
-			self._spectrum = spectrum
-		self._piloted = states.Pilot(pipeline)
-		if self.duration is not None:
-			self._piloted.to(Gst.State.PLAYING)
-			return
 		# Sans durée, le pas se choisit d'après celle que le fichier donne à son préchargement
 		# (https://github.com/dascritch/machincast/issues/951).
-		self._prerolling = True
-		self._piloted.to(Gst.State.PAUSED)
+		step = None
+		if self.duration is not None:
+			step = self.step
+		self._decoding = wave_port.open(self.path, step, self.tint_bands)
 
-	def _prerolled(self, pipeline: Gst.Element) -> bool:
-		"""Le fichier est préchargé : sa durée fixe le pas des mesures, qui reprennent celles du cache s'il les a ; vrai
-		dans ce cas, le calcul est fini."""
-		self._prerolling = False
-		found, nanoseconds = pipeline.query_duration(Gst.Format.TIME)
-		if (found) and (nanoseconds > 0):
-			self._set_duration(nanoseconds / Gst.SECOND)
-			for element in (self._level, self._spectrum):
-				if element is not None:
-					element.set_property("interval", round(self.step * Gst.SECOND))
+	def _loaded(self, decoding: Decoding, duration: float | None) -> None:
+		"""Le fichier est préchargé : sa durée fixe le pas des mesures, reprises du cache s'il les a : le calcul est alors
+		fini."""
+		if duration is not None:
+			self._set_duration(duration)
 			if self._restore():
 				self.halt()
-				return True
-		assert self._piloted is not None
-		self._piloted.to(Gst.State.PLAYING)
-		return False
+				return
+		decoding.measure(self.step)
 
 	def read_off(self) -> bool:
 		"""Les mesures arrivées depuis la dernière relève ; vrai s'il y en a de nouvelles, ou si le calcul vient de
 		finir."""
-		pipeline = self._pipeline
-		if pipeline is None:
+		if self._decoding is None:
 			unread, self._unread = self._unread, False
 			return unread
-		bus = pipeline.get_bus()
-		assert bus is not None
+		try:
+			return self._read_arrivals(self._decoding)
+		except DecodingFailure as error:
+			self._fail(str(error))
+			return True
+
+	def _read_arrivals(self, decoding: Decoding) -> bool:
 		new_list = False
 		deadline = time.perf_counter() + self.read_budget
-		# Le décodage poste des mesures aussi vite qu'on les lit : sans budget, la relève ne finirait qu'avec lui.
-		while (time.perf_counter() < deadline) and ((message := bus.pop()) is not None):
-			if self._ended(message, pipeline):
+		# Le décodage donne des mesures aussi vite qu'on les lit : sans budget, la relève ne finirait qu'avec lui.
+		while (time.perf_counter() < deadline) and ((arrival := decoding.read()) is not None):
+			new_list = (self._take(decoding, arrival)) or (new_list)
+			if self.finished:
 				return True
-			new_list = (self._measured(message)) or (new_list)
 		return new_list
 
-	def _ended(self, message: Gst.Message, pipeline: Gst.Element) -> bool:
-		"""Le message finit la relève : le préchargement qui reprend le cache, la fin du calcul, ou son erreur."""
-		if message.type == Gst.MessageType.ASYNC_DONE:
-			return (self._prerolling) and (message.src == pipeline) and (self._prerolled(pipeline))
-		if message.type == Gst.MessageType.EOS:
-			self.halt()
-			self.finished = True
-			self.cache.store(self.path, self.step, self.tint_bands, Measures(self.peaks, self.means, self.bands))
-			return True
-		if message.type == Gst.MessageType.ERROR:
-			error, _detail = message.parse_error()
-			self._fail(str(error.message))
-			return True
-		return False
-
-	def _measured(self, message: Gst.Message) -> bool:
-		"""Le message est une mesure, de niveau ou de bandes : vrai si elle s'ajoute."""
-		if message.type != Gst.MessageType.ELEMENT:
-			return False
-		if message.src == self._level:
-			return self._measure(message.get_structure())
-		if message.src == self._spectrum:
-			return self._measure_bands(message.get_structure())
+	def _take(self, decoding: Decoding, arrival: Arrival) -> bool:
+		"""Ce qui vient d'arriver du décodage : vrai si c'est une mesure."""
+		match arrival:
+			case Level(peak=peak, mean=mean):
+				self.peaks.append(peak)
+				self.means.append(mean)
+				return True
+			case Spectrum(levels=levels):
+				self.bands.append(levels)
+				return True
+			case Loaded(duration=duration):
+				self._loaded(decoding, duration)
+			case End():
+				self.halt()
+				self.finished = True
+				self.cache.store(self.path, self.step, self.tint_bands, Measures(self.peaks, self.means, self.bands))
 		return False
 
 	def halt(self) -> None:
-		if self._piloted is not None:
-			self._piloted.switch_off()
-		self._pipeline, self._piloted, self._level, self._spectrum = None, None, None, None
+		if self._decoding is not None:
+			self._decoding.close()
+		self._decoding = None
 
 	def covered(self) -> float:
 		"""Secondes du fichier déjà mesurées."""
@@ -711,61 +665,6 @@ class WaveShape:
 		self.halt()
 		self.error = error
 		self.finished = True
-
-	def _measure(self, structure: Gst.Structure | None) -> bool:
-		if (structure is None) or (structure.get_name() != "level"):
-			return False
-		peak, mean = structure.get_value("peak"), structure.get_value("rms")
-		if (not peak) or (not mean):
-			return False
-		self.peaks.append(_amplitude(peak))
-		self.means.append(min(self.peaks[-1], _amplitude(mean)))
-		return True
-
-	def _measure_bands(self, structure: Gst.Structure | None) -> bool:
-		"""Le niveau de chaque bande de la teinte : la racine de la puissance des bandes du spectre qui y tombent, sans
-		celle du seuil de mesure, qu'une bande vide donne aussi."""
-		if (structure is None) or (structure.get_name() != "spectrum"):
-			return False
-		found = SPECTRUM_MAGNITUDE.search(structure.to_string())
-		if found is None:
-			return False
-		magnitudes = found.group(1).split(",")
-		floor = 10 ** (SPECTRUM_THRESHOLD / 10)
-		levels = []
-		for inside in self._ranges:
-			power = 0.0
-			for index in inside:
-				power += max(0.0, 10 ** (float(magnitudes[index]) / 10) - floor)
-			levels.append(math.sqrt(power))
-		self.bands.append(tuple(levels))
-		return True
-
-
-def _spectrum_ranges(bands: tuple[tuple[float, float], ...]) -> list[list[int]]:
-	"""Les bandes de l'élément « spectrum » qui tombent dans chaque bande de fréquences : celles dont la fréquence
-	centrale est de la borne basse comprise à la borne haute exclue."""
-	width = SPECTRUM_RATE / 2 / (SPECTRUM_BANDS - 1)
-	ranges: list[list[int]] = []
-	for low, high in bands:
-		inside = []
-		for index in range(SPECTRUM_BANDS):
-			if low <= index * width < high:
-				inside.append(index)
-		ranges.append(inside)
-	return ranges
-
-
-def _amplitude(levels: object) -> float:
-	"""Le canal le plus fort, de 0 à 1 ; un silence numérique donne -inf, ou un niveau très bas."""
-	assert isinstance(levels, (list, tuple))
-	value_list = []
-	for value in levels:
-		value_list.append(float(value))
-	decibels = max(value_list)
-	if not math.isfinite(decibels):
-		return 0.0
-	return min(1.0, max(0.0, 10 ** (decibels / 20)))
 
 
 def demonstration_shape(duration: float, start_silence: float, end_silence: float) -> WaveShape:

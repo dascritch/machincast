@@ -306,6 +306,7 @@ class SoundCard(Card):
 		self._shape_reading.timeout.connect(self._read_off_shape)
 		for _value, text in HIDINGS:
 			self.ui.hiding.addItem(text)
+		self.wave_port = sound_ports.waves
 		self.trial = StreamTrial(self, stream_port=sound_ports.streams)
 		self.ui.preview.setIcon(icons.icon("preview"))
 		self.ui.preview.clicked.connect(self._preview)
@@ -529,7 +530,7 @@ class SoundCard(Card):
 			if self._duration is not None:
 				duration = self._duration.total_seconds()
 			self.shape = WaveShape(path, duration, cache=preferences.waveform_cache())
-			self.shape.start()
+			self.shape.start(self.wave_port)
 			self._shape_reading.start()
 		self.timeline.show_shape(self.shape)
 

@@ -10,6 +10,7 @@ import logging
 import re
 import shutil
 import tomllib
+from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
 
@@ -25,12 +26,22 @@ from pytestqt.qtbot import QtBot
 
 from machincast.interface import preview
 from machincast.interface.preview import PreviewWindow, Source
+from machincast.interface.sound_ports import SoundPorts
+from machincast.interface.wave_gstreamer import GStreamerWaves
+from tests.doubles.sound_ports import in_memory_sound_ports
 from tests.interface_steps import NAME, Context, configuration_file, window
 from tests.preview_steps import preview_window
 from tests.sounds import SOUND_FILES
 from tests.stream import StreamServer
 
 scenarios("preview.feature")
+
+
+@pytest.fixture
+def sound_ports() -> SoundPorts:
+	"""La frise d'un fichier montre sa vraie forme d'onde."""
+	return replace(in_memory_sound_ports(), waves=GStreamerWaves())
+
 
 Connection = psycopg.Connection[tuple[object, ...]]
 DELAY = 5000

@@ -19,6 +19,7 @@ from conftest import PLUGIN
 from machincast import plugins
 from machincast.interface import wave_tint
 from machincast.interface.timeline import WaveShape
+from machincast.interface.wave_gstreamer import GStreamerWaves
 
 scenarios(str(PLUGIN / "tests" / "features" / "spectrum_wave.feature"))
 
@@ -116,7 +117,7 @@ def as_text() -> None:
 def mixed_shape(trial: Trial) -> None:
 	path = generate_tones(trial.directory / "mele.flac", ((1.0, 50.0, 500.0),))
 	trial.shape = WaveShape(path, 1.0)
-	trial.shape.start()
+	trial.shape.start(GStreamerWaves())
 
 
 @then(parsers.parse("dessinée sur une frise de {width:d} points, la forme d'onde est jaune"))

@@ -6610,7 +6610,7 @@ msgid "ongoing: "
 msgstr "en cours : "
 
 #: machincast/interface/preview.py
-#: machincast/interface/timeline.py
+#: machincast/interface/wave_gstreamer.py
 msgid "install gstreamer1.0-plugins-base and -good"
 msgstr "installer gstreamer1.0-plugins-base et -good"
 
@@ -7521,10 +7521,6 @@ msgid "default"
 msgstr "défaut"
 
 #: machincast/interface/timeline.py
-msgid "install gstreamer1.0-plugins-good"
-msgstr "installer gstreamer1.0-plugins-good"
-
-#: machincast/interface/timeline.py
 msgid "File timeline"
 msgstr "Frise du fichier"
 
@@ -7681,6 +7677,10 @@ msgstr "D"
 #: machincast/interface/vu_meter.py
 msgid "Level of each channel, in decibels"
 msgstr "Niveau de chaque canal, en décibels"
+
+#: machincast/interface/wave_gstreamer.py
+msgid "install gstreamer1.0-plugins-good"
+msgstr "installer gstreamer1.0-plugins-good"
 
 #: machincast/interface/wave_tint.py
 #, python-brace-format

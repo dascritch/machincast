@@ -84,6 +84,7 @@ from machincast.interface.level_reading import reading  # noqa: E402
 from machincast.interface.live_wave import LiveWave  # noqa: E402
 from machincast.interface.monitor import port_name  # noqa: E402
 from machincast.interface.queries import sounds as queries  # noqa: E402
+from machincast.interface.sound_ports import SoundPorts  # noqa: E402
 from machincast.interface.timeline import Plan, Timeline, WaveShape, sound_plan  # noqa: E402
 from machincast.interface.ui.preview import Ui_PreviewWindow  # noqa: E402
 from machincast.interface.vu_meter import VuMeter  # noqa: E402
@@ -785,8 +786,11 @@ class PreviewWindow(QWidget):
 		configuration: Path | None = None,
 		parent: QWidget | None = None,
 		secrets_key: str | None = None,
+		*,
+		sound_ports: SoundPorts,
 	) -> None:
 		super().__init__(parent, Qt.WindowType.Window)
+		self.wave_port = sound_ports.waves
 		self.connection = connection
 		self.secrets_key = secrets_key
 		"""La clé parameters.key, qui déchiffre l'authentification d'un feed (https://github.com/dascritch/machincast/issues/804)."""
@@ -941,7 +945,7 @@ class PreviewWindow(QWidget):
 		if (source is not None) and (file):
 			plan, duration = source.plan, source.duration
 			self.shape = WaveShape(Path(source.address), duration, cache=preferences.waveform_cache())
-			self.shape.start()
+			self.shape.start(self.wave_port)
 		self.timeline.display(plan, duration)
 		self.timeline.show_sliders({})
 		self.fine.load(None, preferences.crossfades())

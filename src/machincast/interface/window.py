@@ -1011,7 +1011,13 @@ class MainWindow(QMainWindow):
 		if display.disabled_preview():
 			return
 		if self.preview is None:
-			self.preview = PreviewWindow(self.connection, self.audio, self.configuration, secrets_key=self.secrets_key)
+			self.preview = PreviewWindow(
+				self.connection,
+				self.audio,
+				self.configuration,
+				secrets_key=self.secrets_key,
+				sound_ports=self.sound_ports,
+			)
 			self.preview.changed_listening.connect(self._show_listening)
 			self.preview.requested_check.connect(self._check_sound)
 			self.preview.saved.connect(self._stale_cards.add)
