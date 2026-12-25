@@ -50,7 +50,7 @@ from machincast.clock import FixedClock
 from machincast.configuration import Crossfades
 from machincast.configuration import load as load_configuration
 from machincast.database import url_yoyo
-from machincast.interface import choice, expandable, sections
+from machincast.interface import choice, expandable, scrolling, sections
 from machincast.interface.api_tab import ApiUserDialog
 from machincast.interface.calendar import Title
 from machincast.interface.deleted_elements import DeletedElementsWindow
@@ -316,7 +316,7 @@ class Tour:
 		window.show()
 		screenshots.searched()
 		screenshots.pause(0.1)
-		if not window.screen().availableGeometry().contains(window.rect()):
+		if not scrolling.screen_of(window).availableGeometry().contains(window.rect()):
 			self.found.append(f"{screen}, police × {self.scale:.2f} : sort de l'écran, {window.size().toTuple()}")
 		pages = window.findChild(QTabWidget)
 		if pages is None:

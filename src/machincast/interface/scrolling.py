@@ -15,7 +15,7 @@ l'agrandit avec son contenu.
 from itertools import pairwise
 
 from PySide6.QtCore import QEvent, QObject, QRect, QSize, Qt, Signal
-from PySide6.QtGui import QPainter
+from PySide6.QtGui import QPainter, QScreen
 from PySide6.QtWidgets import (
 	QAbstractSpinBox,
 	QApplication,
@@ -40,6 +40,8 @@ SCREEN_SHARE = 0.95
 """La part de l'écran, au plus, que prend une fenêtre à son ouverture : le bureau garde ses barres."""
 TABLE_LINES = 6
 """Les lignes d'un tableau, au moins, titres compris."""
+SCREENS: dict[str, QScreen] = {}
+"""Les écrans déjà demandés, par nom : screen_of dit pourquoi les garder."""
 DIRECT = Qt.FindChildOption.FindDirectChildrenOnly
 """Les lignes du contenu, sans celles de ses encarts."""
 COLUMN_GAP = 2 * sections.LINE_GAP + 1
@@ -188,7 +190,18 @@ def _shrink(table: QWidget) -> None:
 
 def wanted_size(window: QWidget) -> QSize:
 	"""La taille que demande le contenu entier de la fenêtre, sans déborder de l'écran."""
-	return window.sizeHint().boundedTo(window.screen().availableSize() * SCREEN_SHARE)
+	return window.sizeHint().boundedTo(screen_of(window).availableSize() * SCREEN_SHARE)
+
+
+def screen_of(window: QWidget) -> QScreen:
+	"""L'écran où est la fenêtre : le seul endroit qui appelle QWidget.screen().
+
+	PySide fait de l'écran un enfant de la fenêtre qui le demande. Quand le ramasse-miettes efface ensemble deux de ces
+	fenêtres, il croit l'écran à lui et le détruit : la fenêtre suivante plante l'interface
+	(https://github.com/dascritch/machincast/issues/1029). Une référence gardée sur l'écran l'en empêche."""
+	screen = window.screen()
+	SCREENS[screen.name()] = screen
+	return screen
 
 
 class Fitted(QObject):
