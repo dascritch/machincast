@@ -85,6 +85,18 @@ Fonctionnalité: Couper l'antenne vers un feed, en imprévu
 		Alors l'événement « Breaking feed 2026-12-02T11:00:00 » est un imprévu, du « 2026-12-02 11:00 », sans fin, de liste « Relais »
 		Et à « 2026-12-02 15:00:00 », l'événement à l'antenne est « Breaking feed 2026-12-02T11:00:00 »
 
+	Scénario: L'imprévu commence à l'instant exact de la validation, après le sonore commencé dans la même seconde
+		https://github.com/dascritch/machincast/issues/1039 : un événement ne coupe que ce qui a commencé avant lui. Arrondi à
+		la seconde, l'imprévu semblait avoir commencé avant ce sonore, et en attendait la fin.
+
+		Étant donné l'horloge de l'imprévu au « 2026-12-02 11:00:05.700 »
+		Quand la fenêtre de l'imprévu vers un feed s'ouvre
+		Et je choisis le feed « Studio mobile »
+		Et je choisis de tenir l'antenne pendant 1,5 heure
+		Et je valide l'imprévu
+		Alors l'événement « Breaking feed 2026-12-02T11:00:05 » est un imprévu, du « 2026-12-02 11:00:05.700 » au « 2026-12-02 12:30:05.700 », de liste « Relais »
+		Et il coupe un sonore du fil musical commencé au « 2026-12-02 11:00:05.200 »
+
 	Scénario: Un feed qu'aucun stream ne suit en reçoit un, titré de son nom, en coupant
 		Quand la fenêtre de l'imprévu vers un feed s'ouvre
 		Et je choisis le feed « Satellite »

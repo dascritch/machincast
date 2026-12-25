@@ -265,7 +265,9 @@ class BreakingWindow(QDialog):
 			self._refuse(t("No feed in the database."))
 			return False
 		public_name = (self.public_name.text().strip()) or (None)
-		start = self.clock.now().replace(microsecond=0)
+		# L'instant exact : arrondi à la seconde, il précéderait un sonore commencé dans la même seconde, et ne le
+		# couperait pas (https://github.com/dascritch/machincast/issues/1039).
+		start = self.clock.now()
 		try:
 			with self.connection.transaction():
 				name = self._free_name(start)
@@ -285,7 +287,7 @@ class BreakingWindow(QDialog):
 
 	def _free_name(self, start: datetime) -> str:
 		"""« Breaking feed 2026-12-02T11:00:00 », en heure du poste ; numéroté, « … 2 », s'il est déjà pris."""
-		base = NAME.format(start=grid.wall_hour(start).isoformat())
+		base = NAME.format(start=grid.wall_hour(start).isoformat(timespec="seconds"))
 		name = base
 		number = 1
 		while queries.name_taken(self.connection, name):
