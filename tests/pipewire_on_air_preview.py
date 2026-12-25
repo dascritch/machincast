@@ -12,11 +12,12 @@ import select
 import sys
 
 from machincast.configuration import Audio
+from machincast.interface.playback_gstreamer import GStreamerPlaybacks
 from machincast.interface.preview import Player, Source
 
 
 def main(on_air: str, preview: str) -> int:
-	player = Player("pipewire", preview)
+	player = Player("pipewire", preview, port=GStreamerPlaybacks())
 	player.load(Source("antenne", "antenne", True, None, Audio(output="pipewire", device=on_air, preview=preview)))
 	player.read()
 	if player.error is not None:

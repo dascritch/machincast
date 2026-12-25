@@ -270,6 +270,17 @@ def interface_without_broadcast() -> None:
 	assert not faults, faults
 
 
+@then("dans l'interface, seuls les adaptateurs du son importent GStreamer")
+def interface_without_gstreamer() -> None:
+	"""states est leur pilote, qui change l'état d'un pipeline hors du fil de l'interface."""
+	faults = []
+	for name, modules in _imports(ROOT / "src" / "machincast" / "interface").items():
+		adapter = (name.endswith("_gstreamer.py")) or (name == "states.py")
+		if (not adapter) and (modules & {"gi", "gi.repository"}):
+			faults.append(name)
+	assert not faults, faults
+
+
 @then("le paquet partagé n'importe ni Qt, ni GStreamer, ni le player, ni l'interface")
 def shared_without_dependencies() -> None:
 	faults = []

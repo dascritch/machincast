@@ -16,7 +16,6 @@ from pathlib import Path
 
 import psycopg
 import pytest
-from gi.repository import Gst
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor, QFontInfo, QIcon, QStandardItemModel
 from PySide6.QtWidgets import QApplication, QSlider
@@ -25,7 +24,9 @@ from pytestqt.exceptions import TimeoutError as ExceededDelay
 from pytestqt.qtbot import QtBot
 
 from machincast.interface import preview
-from machincast.interface.preview import PreviewWindow, Source
+from machincast.interface.playback_gstreamer import Gst, GStreamerPlayback, GStreamerPlaybacks
+from machincast.interface.playback_port import Destination, Playback
+from machincast.interface.preview import PreviewWindow
 from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.wave_gstreamer import GStreamerWaves
 from tests.doubles.sound_ports import in_memory_sound_ports
@@ -40,7 +41,7 @@ scenarios("preview.feature")
 @pytest.fixture
 def sound_ports() -> SoundPorts:
 	"""La frise d'un fichier montre sa vraie forme d'onde."""
-	return replace(in_memory_sound_ports(), waves=GStreamerWaves())
+	return replace(in_memory_sound_ports(), waves=GStreamerWaves(), playback=GStreamerPlaybacks())
 
 
 Connection = psycopg.Connection[tuple[object, ...]]
@@ -480,16 +481,18 @@ def short_guard(monkeypatch: pytest.MonkeyPatch) -> None:
 	)
 )
 def blocked_players(monkeypatch: pytest.MonkeyPatch, which: str) -> None:
-	original = preview.Player._build
-	built: list[Source] = []
+	original = GStreamerPlaybacks.file
+	opened: list[Path] = []
 
-	def build(player: preview.Player, source: Source) -> Gst.Element:
-		built.append(source)
-		if (which == "tous les lecteurs") or (len(built) == 1):
-			return Gst.parse_launch(BLOCKED_PIPELINE)
-		return original(player, source)
+	def file(port: GStreamerPlaybacks, path: Path, destination: Destination) -> Playback:
+		opened.append(path)
+		if (which == "tous les lecteurs") or (len(opened) == 1):
+			level = Gst.ElementFactory.make("level", None)
+			assert level is not None
+			return GStreamerPlayback(Gst.parse_launch(BLOCKED_PIPELINE), level)
+		return original(port, path, destination)
 
-	monkeypatch.setattr(preview.Player, "_build", build)
+	monkeypatch.setattr(GStreamerPlaybacks, "file", file)
 
 
 @then("la pré-écoute ne signale rien")

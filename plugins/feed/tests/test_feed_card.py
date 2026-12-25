@@ -6,6 +6,7 @@ tests/interface_steps.py ; le serveur de flux local, dans tests/broadcast_steps.
 
 import json
 import re
+from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from PySide6.QtWidgets import QLineEdit, QPushButton
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.database_fixtures import SECRETS_KEY
+from tests.doubles.sound_ports import in_memory_sound_ports
 from tests.interface_steps import NAME, Connection, Context, open_in, type_, window
 from tests.preview_steps import preview_window
 from tests.stream import StreamServer
@@ -22,6 +24,8 @@ from tests.stream import StreamServer
 from machincast import service
 from machincast.interface import administrator
 from machincast.interface.feed_card import FeedCard
+from machincast.interface.playback_gstreamer import GStreamerPlaybacks
+from machincast.interface.sound_ports import SoundPorts
 
 PLUGIN = Path(__file__).resolve().parents[1]
 
@@ -31,6 +35,12 @@ TESTS_POLKIT = True
 """L'œil du secret d'un feed éprouve polkit (tests/conftest.py, https://github.com/dascritch/machincast/issues/804)."""
 QUOTED = re.compile(r"« ([^»]*) »")
 POLKIT = {"qui autorise l'action": 0, "qui refuse l'action": 1}
+
+
+@pytest.fixture
+def sound_ports() -> SoundPorts:
+	"""Ces scénarios pré-écoutent le serveur de flux local, par GStreamer."""
+	return replace(in_memory_sound_ports(), playback=GStreamerPlaybacks())
 
 
 def card(interface: Context) -> FeedCard:

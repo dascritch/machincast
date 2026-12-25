@@ -19,13 +19,9 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-import gi
-
-gi.require_version("Gst", "1.0")
-from gi.repository import Gst  # noqa: E402
-from PySide6.QtCore import QObject, QProcess, Qt, QTimer, Signal  # noqa: E402
-from PySide6.QtGui import QHideEvent, QShowEvent  # noqa: E402
-from PySide6.QtWidgets import (  # noqa: E402
+from PySide6.QtCore import QObject, QProcess, Qt, QTimer, Signal
+from PySide6.QtGui import QHideEvent, QShowEvent
+from PySide6.QtWidgets import (
 	QAbstractItemView,
 	QGroupBox,
 	QHBoxLayout,
@@ -37,19 +33,18 @@ from PySide6.QtWidgets import (  # noqa: E402
 	QVBoxLayout,
 	QWidget,
 )
-from shiboken6 import isValid  # noqa: E402
+from shiboken6 import isValid
 
-from machincast import audio  # noqa: E402
-from machincast.antenna_port import input_source  # noqa: E402
-from machincast.configuration import DUMMY, Audio, AudioInput, AudioOutput  # noqa: E402
-from machincast.i18n import _  # noqa: E402
-from machincast.interface import intents, row_hover, states  # noqa: E402
-from machincast.interface.device_choice import DeviceChoice  # noqa: E402
-from machincast.interface.level_port import LevelPort  # noqa: E402
-from machincast.interface.monitor import InputMonitor  # noqa: E402
-from machincast.interface.sound_ports import SoundPorts  # noqa: E402
-from machincast.interface.vu_meter import VuMeter  # noqa: E402
-from machincast.unavailable import Unavailable  # noqa: E402
+from machincast.configuration import DUMMY, Audio, AudioInput, AudioOutput
+from machincast.i18n import _
+from machincast.interface import intents, row_hover
+from machincast.interface.device_choice import DeviceChoice
+from machincast.interface.level_port import LevelPort
+from machincast.interface.monitor import InputMonitor
+from machincast.interface.playback_port import Destination, End, Playback, PlaybackFailure, PlaybackPort
+from machincast.interface.sound_ports import SoundPorts
+from machincast.interface.vu_meter import VuMeter
+from machincast.unavailable import Unavailable
 
 TITLE = _("Audio inputs")
 EXPLANATION = _(
@@ -72,7 +67,7 @@ STOP_PRE_LISTEN = _("⏹ Stop the pre-listen")
 PRE_LISTEN_TIP = _("Listens to the chosen input on the pre-listen output, never on air.")
 WITHOUT_PRE_LISTEN = _("The pre-listen output is the dummy output: nothing to hear.")
 PRE_LISTEN_READING = 100
-"""Millisecondes entre deux relèves du bus de la pré-écoute."""
+"""Millisecondes entre deux relèves de la pré-écoute."""
 
 RESERVED = _("Audio inputs reserved for the broadcast service.")
 REFUSED = _("Audio inputs not reserved: authentication refused.")
@@ -108,7 +103,7 @@ class AudioInputs(QGroupBox):
 		self.level_port = sound_ports.levels
 		self.listening = Audio(output=output, device=None, preview=(preview) or (DUMMY))
 		"""Ce que le VU-mètre et la pré-écoute d'une entrée écoutent."""
-		self.preview_player = InputPreview(self.listening, self)
+		self.preview_player = InputPreview(self.listening, self, port=sound_ports.playback)
 		self.preview_player.stopped.connect(self._preview_stopped)
 		self.excluded = set()
 		for taken in excluded:
@@ -361,64 +356,52 @@ class InputPreview(QObject):
 
 	stopped = Signal(str)
 
-	def __init__(self, listening: Audio, parent: QObject | None = None) -> None:
+	def __init__(self, listening: Audio, parent: QObject | None = None, *, port: PlaybackPort) -> None:
 		super().__init__(parent)
 		self.listening = listening
+		self.port = port
 		self.device: str | None = None
-		self._pipeline: Gst.Pipeline | None = None
-		self._piloted: states.Pilot | None = None
+		self.playback: Playback | None = None
 		self._reading = QTimer(self)
 		self._reading.setInterval(PRE_LISTEN_READING)
-		self._reading.timeout.connect(self._read_off)
+		self._reading.timeout.connect(self.read_off)
 
 	def active(self) -> bool:
-		return self._pipeline is not None
+		return self.playback is not None
 
 	def play(self, device: str) -> str | None:
 		"""L'entrée sur la sortie de pré-écoute ; ce qui l'empêche, None sinon."""
 		self.halt()
 		try:
-			source = input_source(self.listening, device)
+			playback = self.port.input(
+				self.listening, device, Destination(self.listening.output, self.listening.preview)
+			)
+			playback.play()
 		except Unavailable as error:
 			return str(error)
-		try:
-			output = audio.create_output(self.listening.output, self.listening.preview, presentation=audio.PREVIEW)
-		except audio.UnavailableAudioOutput as error:
-			return str(error)
-		pipeline = Gst.Pipeline.new("pre-ecoute-entree")
-		conversion = Gst.ElementFactory.make("audioconvert", None)
-		resampling = Gst.ElementFactory.make("audioresample", None)
-		assert (conversion is not None) and (resampling is not None)
-		for item in (source, conversion, resampling, output):
-			pipeline.add(item)
-		source.link(conversion)
-		conversion.link(resampling)
-		resampling.link(output)
-		self.device, self._pipeline = device, pipeline
-		self._piloted = states.Pilot(pipeline)
-		self._piloted.to(Gst.State.PLAYING)
+		self.device, self.playback = device, playback
 		self._reading.start()
 		return None
 
 	def halt(self) -> None:
 		self._reading.stop()
-		if self._piloted is not None:
-			self._piloted.switch_off()
-		self._pipeline, self._piloted, self.device = None, None, None
+		if self.playback is not None:
+			self.playback.close()
+		self.playback, self.device = None, None
 
-	def _read_off(self) -> None:
-		pipeline = self._pipeline
-		if pipeline is None:
+	def read_off(self) -> None:
+		"""L'entrée s'est-elle fermée d'elle-même ? Appelé par le minuteur."""
+		if self.playback is None:
 			return
-		bus = pipeline.get_bus()
-		assert bus is not None
-		message = bus.pop_filtered(Gst.MessageType.ERROR | Gst.MessageType.EOS)
-		if message is None:
-			return
-		problem = _("the input has closed.")
-		if message.type == Gst.MessageType.ERROR:
-			error, _detail = message.parse_error()
-			problem = str(error.message)
+		try:
+			while (news := self.playback.read()) is not None:
+				if isinstance(news, End):
+					self._stop(_("the input has closed."))
+					return
+		except PlaybackFailure as error:
+			self._stop(str(error))
+
+	def _stop(self, problem: str) -> None:
 		self.halt()
 		self.stopped.emit(_("Pre-listen stopped: {problem}").format(problem=problem))
 

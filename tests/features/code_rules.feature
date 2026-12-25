@@ -91,6 +91,10 @@ Fonctionnalité: Règles d'écriture du code
 		Alors l'interface n'importe ni la diffusion, ni son moteur, ni ses plans
 		Et le paquet partagé n'importe ni Qt, ni GStreamer, ni le player, ni l'interface
 
+	Scénario: Les écrans de l'interface reçoivent le son par un port
+		https://github.com/dascritch/machincast/issues/1015 : un écran testé n'ouvre aucun élément de GStreamer.
+		Alors dans l'interface, seuls les adaptateurs du son importent GStreamer
+
 	Scénario: Les classes Qt de l'interface n'écrivent aucune requête
 		Alors aucun module de l'interface qui importe Qt n'exécute de requête
 

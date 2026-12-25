@@ -26,10 +26,12 @@ from pytestqt.qtbot import QtBot
 from machincast import antenna_port
 from machincast.antenna_port import monitor_source
 from machincast.configuration import Audio
-from machincast.interface import binding, icons, level_gstreamer, monitor, preview, screen_saver, states
+from machincast.interface import binding, icons, level_gstreamer, monitor, playback_gstreamer, screen_saver, states
 from machincast.interface.level_gstreamer import GStreamerLevels, GStreamerListening
 from machincast.interface.level_reading import Reading, reading
 from machincast.interface.monitor import Monitor
+from machincast.interface.playback_gstreamer import GStreamerPlayback, GStreamerPlaybacks
+from machincast.interface.playback_port import Destination
 from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.vu_meter import VuMeter
 from tests.doubles.levels import InMemoryLevels
@@ -49,7 +51,7 @@ DELAY = 5000
 @pytest.fixture
 def sound_ports() -> SoundPorts:
 	"""Ces scénarios écoutent le signal de test, par GStreamer."""
-	return replace(in_memory_sound_ports(), levels=GStreamerLevels())
+	return replace(in_memory_sound_ports(), levels=GStreamerLevels(), playback=GStreamerPlaybacks())
 
 
 class Pendulum:
@@ -562,7 +564,7 @@ def simulate_monitoring_port(monkeypatch: pytest.MonkeyPatch) -> None:
 		return monitor_source(Audio("dummy", None, "casque"))  # type: ignore[arg-type]
 
 	monkeypatch.setattr(level_gstreamer, "monitor_source", sample_signal)
-	monkeypatch.setattr(preview, "monitor_source", sample_signal)
+	monkeypatch.setattr(playback_gstreamer, "monitor_source", sample_signal)
 
 
 @given(
@@ -628,8 +630,9 @@ def refused_pipewire(pipewire: Path, message: str) -> None:
 )
 def build_listening(output: str, device: str) -> object:
 	on_air = Audio(output, "antenne-ua22", device)  # type: ignore[arg-type]
-	player = preview.Player(output, device)  # type: ignore[arg-type]
-	return player._build(preview.Source("Antenne", "Antenne", True, None, on_air))
+	playback = GStreamerPlaybacks().on_air(on_air, Destination(output, device))  # type: ignore[arg-type]
+	assert isinstance(playback, GStreamerPlayback)
+	return playback.pipeline
 
 
 @then(parsers.parse("l'écoute de l'antenne finit par l'élément « {factory} »"))

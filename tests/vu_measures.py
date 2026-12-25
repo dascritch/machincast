@@ -61,6 +61,7 @@ from machincast.interface import binding, states  # noqa: E402
 from machincast.interface import monitor as monitor_module  # noqa: E402
 from machincast.interface.level_gstreamer import GStreamerLevels  # noqa: E402
 from machincast.interface.monitor import Monitor  # noqa: E402
+from machincast.interface.playback_gstreamer import GStreamerPlaybacks  # noqa: E402
 from machincast.interface.preview import Player, Source  # noqa: E402
 
 WAYS = ("actuelle", "lien", "mesure", "relais")
@@ -158,7 +159,7 @@ def measure(label: str, monitor: Counted, seconds: float) -> None:
 def start_way(audio: Audio, way: str) -> object:
 	"""Commence une écoute de l'antenne, ou l'une de ses parts ; ce qu'il faut à stop_way pour l'arrêter."""
 	if way == "actuelle":
-		player = Player(audio.output, audio.preview)
+		player = Player(audio.output, audio.preview, port=GStreamerPlaybacks())
 		player.load(Source("Antenne", "Antenne", True, None, audio))
 		player.read()
 		return player
