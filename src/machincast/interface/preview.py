@@ -77,9 +77,10 @@ from machincast.antenna_port import input_source, monitor_source  # noqa: E402
 from machincast.audio import PLAYER, PREVIEW, create_output  # noqa: E402
 from machincast.configuration import Audio, AudioOutput, Crossfades  # noqa: E402
 from machincast.i18n import _, decimal, whole  # noqa: E402
-from machincast.interface import binding, display, preferences, scrolling, states, vu_meter  # noqa: E402
+from machincast.interface import binding, display, preferences, scrolling, states  # noqa: E402
 from machincast.interface.connection_error import Diagnosis  # noqa: E402
 from machincast.interface.fine_settings import FineSettings  # noqa: E402
+from machincast.interface.level_reading import reading  # noqa: E402
 from machincast.interface.live_wave import LiveWave  # noqa: E402
 from machincast.interface.monitor import port_name  # noqa: E402
 from machincast.interface.queries import sounds as queries  # noqa: E402
@@ -733,7 +734,7 @@ class Player:
 				return
 
 	def _read_levels(self, structure: Gst.Structure | None) -> None:
-		found = vu_meter.reading(structure)
+		found = reading(structure)
 		if found is not None:
 			self.levels, self.peaks = found.levels, found.peaks
 

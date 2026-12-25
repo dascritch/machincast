@@ -12,8 +12,9 @@ from gi.repository import Gst  # noqa: E402
 from machincast.antenna_port import input_source, monitor_source  # noqa: E402
 from machincast.configuration import Audio  # noqa: E402
 from machincast.i18n import _  # noqa: E402
-from machincast.interface import states, vu_meter  # noqa: E402
+from machincast.interface import states  # noqa: E402
 from machincast.interface.level_port import INTERVAL, Listening  # noqa: E402
+from machincast.interface.level_reading import Reading, reading  # noqa: E402
 from machincast.unavailable import Unavailable  # noqa: E402
 
 
@@ -39,7 +40,7 @@ class GStreamerListening:
 		self._piloted = states.Pilot(self.pipeline)
 		self._piloted.to(Gst.State.PLAYING)
 
-	def read(self) -> list[vu_meter.Reading]:
+	def read(self) -> list[Reading]:
 		"""Vide le bus : ses relevés, ou l'erreur ou la fin qu'il annonce."""
 		if self._piloted.has_failed():
 			raise Unavailable(_("Unavailable: the monitoring port does not open."))
@@ -52,7 +53,7 @@ class GStreamerListening:
 			if message.type == Gst.MessageType.ERROR:
 				error, _detail = message.parse_error()
 				raise Unavailable(_("Unavailable: {text}").format(text=error.message))
-			found = vu_meter.reading(message.get_structure())
+			found = reading(message.get_structure())
 			if (message.src == self._level) and (found is not None):
 				readings.append(found)
 		return readings

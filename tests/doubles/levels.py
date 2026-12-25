@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from machincast.configuration import Audio
-from machincast.interface.vu_meter import Reading
+from machincast.interface.level_reading import Reading
 from machincast.unavailable import INPUT_NOT_FOUND, Unavailable, check
 
 SOUND = Reading([-20.0, -20.0], [-17.0, -17.0])

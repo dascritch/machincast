@@ -26,11 +26,11 @@ from machincast import antenna_port
 from machincast.antenna_port import monitor_source
 from machincast.configuration import Audio
 from machincast.interface import binding, icons, level_gstreamer, monitor, preview, screen_saver, states
-from machincast.interface import vu_meter as vu_meter_module
 from machincast.interface.level_gstreamer import GStreamerLevels, GStreamerListening
+from machincast.interface.level_reading import Reading, reading
 from machincast.interface.monitor import Monitor
 from machincast.interface.sound_ports import SoundPorts
-from machincast.interface.vu_meter import Reading, VuMeter
+from machincast.interface.vu_meter import VuMeter
 from tests.doubles.levels import InMemoryLevels
 from tests.interface_steps import Context, actions, window
 from tests.menu_steps import same_icon
@@ -870,7 +870,7 @@ def read_off() -> list[Reading | None]:
 
 @when(parsers.parse("je lis le message GStreamer « {name} », de VU « {levels} » et de crête « {peaks} »"))
 def read_message(read_off: list[Reading | None], name: str, levels: str, peaks: str) -> None:
-	read_off.append(vu_meter_module.reading(_Structure(name, {"rms": decibels(levels), "peak": decibels(peaks)})))
+	read_off.append(reading(_Structure(name, {"rms": decibels(levels), "peak": decibels(peaks)})))
 
 
 @then(parsers.re(r"le relevé est (?:le VU « (?P<levels>[^»]+) » et la crête « (?P<peaks>[^»]+) »|(?P<empty>vide))$"))

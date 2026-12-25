@@ -86,7 +86,7 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 
 	Plan du scénario: Le relevé d'un message de GStreamer, commun à tous les VU-mètres
 		https://github.com/dascritch/machincast/issues/796 : l'onglet Antenne, la pré-écoute, les entrées audio et
-		l'imprévu vers un flux lisent leurs niveaux par le même utilitaire, machincast.interface.vu_meter.reading.
+		l'imprévu vers un flux lisent leurs niveaux par le même utilitaire, machincast.interface.level_reading.reading.
 		Quand je lis le message GStreamer « <message> », de VU « -30, -20 » et de crête « -12, -6 »
 		Alors le relevé est <relevé>
 

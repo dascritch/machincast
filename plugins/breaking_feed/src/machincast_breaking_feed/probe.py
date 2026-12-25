@@ -20,7 +20,8 @@ from PySide6.QtCore import QObject, QTimer, Signal  # noqa: E402
 from machincast import antenna_port  # noqa: E402
 from machincast.audio import PLAYER, input_device  # noqa: E402
 from machincast.configuration import Audio  # noqa: E402
-from machincast.interface import states, vu_meter  # noqa: E402
+from machincast.interface import states  # noqa: E402
+from machincast.interface.level_reading import reading  # noqa: E402
 
 ONLY_AUDIO = 0x00000002
 BUFFERING = 0x00000100
@@ -157,6 +158,6 @@ class Probe(QObject):
 		if kind == Gst.MessageType.BUFFERING:
 			self.filling = message.parse_buffering()
 		if kind == Gst.MessageType.ELEMENT:
-			found = vu_meter.reading(message.get_structure())
+			found = reading(message.get_structure())
 			if found is not None:
 				self.levels, self.peaks = found.levels, found.peaks

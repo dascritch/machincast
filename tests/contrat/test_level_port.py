@@ -9,11 +9,9 @@ from collections.abc import Callable, Iterator
 
 import pytest
 
-from machincast import antenna_port
 from machincast.configuration import Audio
-from machincast.interface.level_gstreamer import GStreamerLevels
 from machincast.interface.level_port import LevelPort, Listening
-from machincast.interface.vu_meter import Reading
+from machincast.interface.level_reading import Reading
 from machincast.unavailable import WITHOUT_ALSA, WITHOUT_ON_AIR, Unavailable
 from tests.doubles.levels import InMemoryLevels
 
@@ -26,6 +24,15 @@ DELAY = 5.0
 def port(request: pytest.FixtureRequest) -> LevelPort:
 	if request.param == "memoire":
 		return InMemoryLevels()
+	return _gstreamer()
+
+
+def _gstreamer() -> LevelPort:
+	"""L'adaptateur ; sans GStreamer, comme dans le job « Contrat » de la CI, sa moitié est sautée : le job « Décodage
+	GStreamer » la joue."""
+	pytest.importorskip("gi")
+	from machincast.interface.level_gstreamer import GStreamerLevels
+
 	return GStreamerLevels()
 
 
@@ -113,8 +120,9 @@ def _failure(listening: Listening) -> str:
 	ids=["finie", "en erreur"],
 )
 def test_une_ecoute_qui_se_ferme_seule_le_dit(monkeypatch: pytest.MonkeyPatch, signal: str, start: str) -> None:
-	monkeypatch.setattr(antenna_port, "DUMMY_SIGNAL", signal)
-	listening = GStreamerLevels().on_air(DUMMY)
+	port = _gstreamer()
+	monkeypatch.setattr("machincast.antenna_port.DUMMY_SIGNAL", signal)
+	listening = port.on_air(DUMMY)
 
 	assert _failure(listening).startswith(start)
 
