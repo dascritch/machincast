@@ -11,6 +11,7 @@ import socket
 import subprocess
 import uuid
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -24,12 +25,22 @@ from pytestqt.qtbot import QtBot
 
 from machincast.interface import sound_card, stream_trial
 from machincast.interface.sound_card import SoundCard
+from machincast.interface.sound_ports import SoundPorts
+from machincast.interface.stream_gstreamer import GStreamerStreams
 from machincast.interface.timeline import Timeline
+from tests.doubles.sound_ports import in_memory_sound_ports
 from tests.interface_steps import NAME, Connection, Context, identifier, open_in, type_, window
 from tests.stream import StreamServer
 from tests.waiting import quiet
 
 scenarios("sound_card.feature")
+
+
+@pytest.fixture
+def sound_ports() -> SoundPorts:
+	"""Le test d'un flux écoute vraiment le serveur de flux local."""
+	return replace(in_memory_sound_ports(), streams=GStreamerStreams())
+
 
 SPACE = "⎵"
 """Une espace dans une cellule de tableau, que Gherkin rognerait."""

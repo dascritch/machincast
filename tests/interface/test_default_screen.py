@@ -10,7 +10,7 @@ import shutil
 import subprocess
 import sys
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -36,6 +36,8 @@ from machincast.interface.airplay import WITHOUT_METADATA
 from machincast.interface.application import translate
 from machincast.interface.default_screen import DefaultScreen
 from machincast.interface.error import UnreachableDatabaseWindow
+from machincast.interface.sound_ports import SoundPorts
+from machincast.interface.stream_gstreamer import GStreamerStreams
 from machincast.interface.timeline import HEIGHT, Timeline
 from machincast.interface.waveform_cache import default_directory
 from machincast.player.state import StateSocket
@@ -44,6 +46,7 @@ from tests.categories import AIRPLAY_KEYS as KEYS
 from tests.categories import HATCHINGS, SCENARIO
 from tests.database_fixtures import CONFIGURATION_TEST, sample_database_parameters
 from tests.doubles.levels import InMemoryLevels
+from tests.doubles.sound_ports import in_memory_sound_ports
 from tests.interface_steps import open_in
 from tests.menu_entries import find_entry, submenu_of
 from tests.sounds import SOUND_FILES
@@ -71,7 +74,10 @@ class Context:
 	"""Le sonore sortant d'un crossfade, encore audible (https://github.com/dascritch/machincast/issues/955)."""
 	upcoming: list[dict[str, Any]] = field(default_factory=list)
 	"""Les sonores à venir après le prochain (https://github.com/dascritch/machincast/issues/228)."""
-	level_port: InMemoryLevels = field(default_factory=InMemoryLevels)
+	sound_ports: SoundPorts = field(
+		default_factory=lambda: replace(in_memory_sound_ports(), streams=GStreamerStreams())
+	)
+	"""Le test d'un flux écoute vraiment le serveur de flux local."""
 	screen: DefaultScreen | None = None
 	connection: Connection | None = None
 	plays: list[datetime] = field(default_factory=list)
@@ -462,7 +468,7 @@ def open_(context: Context, empty_database: Connection, qtbot: QtBot, monkeypatc
 		context.clock,
 		audio=context.audio,
 		metadata=getattr(context, "metadata", WITHOUT_METADATA),
-		level_port=context.level_port,
+		sound_ports=context.sound_ports,
 	)
 	context.screen.opened.connect(
 		lambda category, number, name: context.cards.append((SCENARIO.get(category, category), number, name))
@@ -2050,7 +2056,7 @@ def buffer_shown(context: Context, qtbot: QtBot, text: str, percent: int) -> Non
 @given(parsers.parse("l'onglet Antenne écoute la sortie « {output} », le poste voyant les entrées « {devices} »"))
 def listened_output(context: Context, output: str, devices: str) -> None:
 	context.audio = Audio(output=output, device=None, preview="preecoute-factice")  # type: ignore[arg-type]
-	context.level_port = InMemoryLevels(re.findall(r"[^ ,]+", devices))
+	context.sound_ports = replace(context.sound_ports, levels=InMemoryLevels(re.findall(r"[^ ,]+", devices)))
 
 
 @given(

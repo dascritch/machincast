@@ -182,10 +182,11 @@
 	Les scénarios donnent un bus de session à part (`screen_saver.bus`), un `dbus-daemon` lancé pour eux.
 	Sous PipeWire, l'antenne s'écoute par un lien de `pw-link` (`machincast.interface.binding`), jamais en rejouant sa capture : tout lien fait par la pré-écoute est défait à sa pause, à son arrêt et à sa fermeture.
 	Les scénarios remplacent `pw-link` par un script qui note ses appels (`binding.COMMAND`).
-- Un travail long (test d'un flux) ne bloque jamais l'interface : GStreamer travaille dans ses fils, et un minuteur de Qt relève son bus (`machincast.interface.stream_trial`).
-- Un écran reçoit le son par un port, et n'importe pas GStreamer ([#1015](https://github.com/dascritch/machincast/issues/1015)) : le point d'entrée construit `machincast.interface.sound_ports.SoundPorts`, et chaque composant ne reçoit que le port dont il se sert.
+- Un travail long (test d'un flux) ne bloque jamais l'interface : GStreamer travaille dans ses fils, et un minuteur de Qt relève son port (`machincast.interface.stream_trial`).
+- Un écran reçoit le son par un port, et n'importe pas GStreamer ([#1015](https://github.com/dascritch/machincast/issues/1015)) : le point d'entrée construit `machincast.interface.sound_ports.SoundPorts`, et chaque composant ne reçoit que le port dont il se sert ; un écran qui en a plusieurs, comme l'onglet Antenne, les reçoit ensemble.
 	Un port ouvre un son, que l'écran relève par son minuteur de Qt et ferme ; les règles, comme un port gelé ou un blanc, restent dans l'écran, jamais dans l'adaptateur.
-	Le premier est `LevelPort` (`level_port.py`, adaptateur `level_gstreamer.py`), pour les VU-mètres de l'antenne et des entrées audio ; la pré-écoute, la forme d'onde, le test d'un flux et le son de test construisent encore leurs pipelines.
+	`LevelPort` (`level_port.py`, adaptateur `level_gstreamer.py`) sert aux VU-mètres de l'antenne et des entrées audio ; `StreamPort` (`stream_port.py`, `stream_gstreamer.py`), au test d'un flux.
+	La pré-écoute, la forme d'onde et le son de test construisent encore leurs pipelines.
 - L'état d'un pipeline de GStreamer ne se change jamais dans le fil de l'interface : ouvrir ou fermer un périphérique peut attendre le serveur audio, sans limite.
 	Seul `machincast.interface.states.Pilot` appelle `set_state`, dans le fil propre au pipeline ; un scénario de [`blocked_devices.feature`](../../../tests/features/blocked_devices.feature) le vérifie ([#259](https://github.com/dascritch/machincast/issues/259)).
 	Ce qui doit suivre un changement d'état l'attend par `Pilot.wait`, jamais sans délai.

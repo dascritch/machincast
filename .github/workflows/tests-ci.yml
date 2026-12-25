@@ -77,9 +77,9 @@ jobs:
         env:
           PYTHONPATH: src
         # L'étape « le poste à l'heure de Paris » vient du greffon tests.playback_steps, que tests/conftest.py charge
-        # d'ordinaire : --noconftest l'écarte, donc le greffon est chargé ici. La suite de contrat des niveaux joue ici son
-        # adaptateur GStreamer, que le job « Contrat » n'a pas (https://github.com/dascritch/machincast/issues/1015).
-        run: python3 -m pytest tests/integration_ci tests/contrat/test_level_port.py -v --durations=10 --noconftest -p tests.playback_steps --junitxml=rapports/decodage.xml -o junit_family=xunit1
+        # d'ordinaire : --noconftest l'écarte, donc le greffon est chargé ici. Les ports du son jouent ici leurs
+        # adaptateurs GStreamer, que le job « Contrat » n'a pas (https://github.com/dascritch/machincast/issues/1015).
+        run: python3 -m pytest tests/integration_ci tests/contrat/son -v --durations=10 --noconftest -p tests.playback_steps --junitxml=rapports/decodage.xml -o junit_family=xunit1
       - name: Publier le rapport des tests
         if: always()
         uses: mikepenz/action-junit-report@v6

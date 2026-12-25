@@ -83,6 +83,7 @@ from machincast.interface.intents import REMOVE, label
 from machincast.interface.lists import STATES, TYPES
 from machincast.interface.queries import sounds as queries
 from machincast.interface.slider import DurationSlider
+from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.stream_trial import StreamTrial, trial_result
 from machincast.interface.timeline import Timeline, WaveShape, sound_plan
 from machincast.interface.ui.sound_card import Ui_SoundCard
@@ -264,7 +265,13 @@ class SoundCard(Card):
 	CLOSES_AFTER_SAVE = True
 
 	def __init__(
-		self, connection: Connection, identifier: int | None, clock: Clock, parent: QWidget | None = None
+		self,
+		connection: Connection,
+		identifier: int | None,
+		clock: Clock,
+		parent: QWidget | None = None,
+		*,
+		sound_ports: SoundPorts,
 	) -> None:
 		super().__init__(connection, identifier, clock, parent)
 		self.ui = Ui_SoundCard()
@@ -299,7 +306,7 @@ class SoundCard(Card):
 		self._shape_reading.timeout.connect(self._read_off_shape)
 		for _value, text in HIDINGS:
 			self.ui.hiding.addItem(text)
-		self.trial = StreamTrial(self)
+		self.trial = StreamTrial(self, stream_port=sound_ports.streams)
 		self.ui.preview.setIcon(icons.icon("preview"))
 		self.ui.preview.clicked.connect(self._preview)
 		self.ui.check.clicked.connect(self._check)

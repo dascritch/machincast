@@ -66,13 +66,12 @@ from machincast.interface.application import translate  # noqa: E402
 from machincast.interface.calendar import Calendar  # noqa: E402
 from machincast.interface.event_card import EventCard  # noqa: E402
 from machincast.interface.found_table import FoundTable  # noqa: E402
-from machincast.interface.level_gstreamer import GStreamerLevels  # noqa: E402
 from machincast.interface.preferences import PreferencesWindow, Settings  # noqa: E402
 from machincast.interface.preview import PreviewWindow  # noqa: E402
 from machincast.interface.search import SearchScreen  # noqa: E402
 from machincast.interface.simulation import SimulationScreen, report  # noqa: E402
 from machincast.interface.sound_card import SoundCard  # noqa: E402
-from machincast.interface.sound_ports import SoundPorts  # noqa: E402
+from machincast.interface.sound_gstreamer import gstreamer_sound_ports  # noqa: E402
 from machincast.interface.window import MainWindow  # noqa: E402
 from machincast.player.simulation import simulate  # noqa: E402
 from machincast.player.state import StateSocket  # noqa: E402
@@ -1021,7 +1020,7 @@ def opened_demonstration(
 		configuration=configuration,
 		audio=audio,
 		repository=PostgresGrid(connection, plugins.active().points),
-		sound_ports=SoundPorts(levels=GStreamerLevels()),
+		sound_ports=gstreamer_sound_ports(),
 	)
 	try:
 		yield Opened(window, connection, audio, configuration, demonstration)

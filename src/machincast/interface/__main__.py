@@ -84,8 +84,7 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 		# affichage graphique.
 		from machincast.interface.application import application
 		from machincast.interface.indexer import indexing_command
-		from machincast.interface.level_gstreamer import GStreamerLevels
-		from machincast.interface.sound_ports import SoundPorts
+		from machincast.interface.sound_gstreamer import gstreamer_sound_ports
 		from machincast.interface.window import MainWindow
 
 		qt = application(EXECUTABLE)
@@ -106,7 +105,7 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 			blank_cards=configuration.blank_cards,
 			secrets_key=configuration.parameters.key,
 			repository=PostgresGrid(connection, plugins.active().points),
-			sound_ports=SoundPorts(levels=GStreamerLevels()),
+			sound_ports=gstreamer_sound_ports(),
 		)
 		window.show()
 		window.offer_to_launching()

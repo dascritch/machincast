@@ -7323,6 +7323,11 @@ msgstr "socket d'état {path} : message illisible ignoré : {error}"
 msgid "pipeline {get_name}: switch to state {value_nick} impossible"
 msgstr "pipeline {get_name} : passage à l'état {value_nick} impossible"
 
+#: machincast/interface/stream_gstreamer.py
+#, python-brace-format
+msgid "“{address}” is not an address."
+msgstr "« {address} » n'est pas une adresse."
+
 #: machincast/interface/stream_trial.py
 msgid "of unknown type"
 msgstr "de type inconnu"
@@ -7350,11 +7355,6 @@ msgstr "en {stream_type}"
 #, python-brace-format
 msgid "at {bitrate} kbit/s"
 msgstr "à {bitrate} kbit/s"
-
-#: machincast/interface/stream_trial.py
-#, python-brace-format
-msgid "“{address}” is not an address."
-msgstr "« {address} » n'est pas une adresse."
 
 #: machincast/interface/stream_trial.py
 #, python-brace-format
