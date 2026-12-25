@@ -165,7 +165,7 @@ class DefaultScreen(QWidget):
 	unavailable_action = Signal(str)
 	"""Le VU-mètre est indisponible pour une raison qui demande une action : la barre d'état l'annonce, une fois
 	(https://github.com/dascritch/machincast/issues/497)."""
-	"""Clic sur le VU-mètre de l'antenne, disponible : l'écouter en pré-écoute
+	"""Double clic sur le VU-mètre de l'antenne, disponible : l'écouter en pré-écoute
 	(https://github.com/dascritch/machincast/issues/24)."""
 	reread_airplay = Signal()
 	"""L'airplay de l'onglet Antenne a été relu : un nouveau sonore, ou un rafraîchissement."""
@@ -381,7 +381,7 @@ class DefaultScreen(QWidget):
 		arrangement = QVBoxLayout(ui.vu_meter_place)
 		arrangement.setContentsMargins(0, 0, 0, 0)
 		arrangement.addWidget(self.vu_meter)
-		self.vu_meter.clicked.connect(self._listen)
+		self.vu_meter.double_clicked.connect(self._listen)
 		self.monitor = Monitor(audio, self)
 		self.monitor.changed.connect(self._display_on_air)
 		self.change_on_air(audio)
@@ -393,9 +393,9 @@ class DefaultScreen(QWidget):
 			level.monitor.audio = audio
 		tooltip = _("Unknown monitoring port.")
 		if audio is not None:
-			tooltip = _("Monitoring port: {port_name}. Click: listen to the on-air output on the pre-listen.").format(
-				port_name=port_name(audio)
-			)
+			tooltip = _(
+				"Monitoring port: {port_name}. Double-click: listen to the on-air output on the pre-listen."
+			).format(port_name=port_name(audio))
 		self._port_tooltip = tooltip
 		self.vu_meter.setToolTip(tooltip)
 		self.monitor.start()

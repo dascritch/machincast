@@ -110,6 +110,11 @@ def click(interface: Context, qtbot: QtBot) -> None:
 	qtbot.mouseClick(home(interface).vu_meter, Qt.MouseButton.LeftButton)
 
 
+@when("je double-clique sur le VU-mètre de l'antenne")
+def double_click(interface: Context, qtbot: QtBot) -> None:
+	qtbot.mouseDClick(home(interface).vu_meter, Qt.MouseButton.LeftButton)
+
+
 @when("l'invitation d'une station sans événement s'affiche, puis s'efface")
 def invitation(interface: Context) -> None:
 	for empty in (True, False):
