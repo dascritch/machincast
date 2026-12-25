@@ -18,7 +18,7 @@ La simulation rejoue la diffusion entre deux instants, avec la même logique que
 """
 
 import logging
-from collections.abc import Callable, Collection, Iterator
+from collections.abc import Callable, Collection, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
@@ -50,7 +50,7 @@ from machincast.player.outputs import SIMULATION_COLUMNS, Line, csv_line, first_
 from machincast.player.saving import LEVELS, Play, PlayStart
 from machincast.player.schedule_postgres import PostgresRepository
 from machincast.randomness import create_randomness
-from machincast.shared.grid import Event, next_change
+from machincast.shared.grid import Event, Substitution, next_change
 
 log = logging.getLogger(__name__)
 
@@ -355,8 +355,8 @@ class FrozenSchedule(PostgresRepository):
 	relire à chaque pas coûtait plusieurs milliers de requêtes par journée
 	(https://github.com/dascritch/machincast/issues/879)."""
 
-	def __init__(self, connection: Connection) -> None:
-		super().__init__(connection)
+	def __init__(self, connection: Connection, substitutions: Sequence[Substitution]) -> None:
+		super().__init__(connection, substitutions)
 		self._grid: list[Event] | None = None
 		self._fingerprint: str | None = None
 
@@ -409,9 +409,12 @@ def simulate(
 	metadata: Metadata | None = None,
 	crossfades: Crossfades | None = None,
 	progress: Callable[[datetime], None] = unfollowed,
+	*,
+	substitutions: Sequence[Substitution],
 ) -> Result:
 	"""Simule la diffusion de debut à fin, puis écrit les sorties de la simulation dans le répertoire. À chaque pas, progress
-	reçoit l'instant où elle est arrivée.
+	reçoit l'instant où elle est arrivée. substitutions, celles des plugins dans la grille : sans elles, une alternance ou
+	une rediffusion ne serait pas simulée.
 
 	La connexion a endossé le rôle de la lecture (machincast.database.open_connection) ; rien n'est écrit en base.
 	"""
@@ -427,7 +430,7 @@ def simulate(
 			clock,
 			create_randomness(seed),
 			history=history,
-			schedule_repository=FrozenSchedule(connection),
+			schedule_repository=FrozenSchedule(connection, substitutions),
 			crossfades=(crossfades) or (Crossfades()),
 		)
 		broadcast.start()

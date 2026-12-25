@@ -40,6 +40,7 @@ from machincast.interface import intents
 from machincast.interface.card import CardSection, Refusal
 from machincast.interface.event_card import BREAKING, PRIORITIES, EventCard
 from machincast.shared import grid
+from machincast.shared.grid_postgres import current_grid
 from machincast_rerun import checking, queries, replay
 from machincast_rerun.queries import Connection
 from machincast_rerun.replay import MOST_OFFSET, Rerun
@@ -233,7 +234,7 @@ class RerunSection(CardSection):
 		event = None
 		if identifier is not None:
 			self.rerun = replay.read(queries.properties(self.connection, identifier))
-			event = grid.read_event(self.connection, identifier)
+			event = current_grid(self.connection).event(identifier)
 		self.eligible = self._eligible_in_database(identifier)
 		self.weekday = _weekday(event)
 		self.coming = self._coming(event)
@@ -298,7 +299,7 @@ class RerunSection(CardSection):
 		"""« Rediffusion de « Matinale », J+1 (mardi) : ses mêmes sonores. », le nom un lien vers sa fiche."""
 		with self.connection.transaction():
 			source = queries.source(self.connection, found.source)
-			event = grid.read_event(self.connection, found.source)
+			event = current_grid(self.connection).event(found.source)
 		name = t("an event that is no longer in the database")
 		if source is not None:
 			name = f'<a href="event:{found.source}">{html.escape(str(source[0]))}</a>'

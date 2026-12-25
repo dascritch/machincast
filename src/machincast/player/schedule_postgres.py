@@ -1,12 +1,12 @@
 """Adaptateur PostgreSQL du port de l'ordonnanceur (https://github.com/dascritch/machincast/issues/773).
 
-Façade : il délègue aux fonctions existantes (machincast.player.banks, shared.grid, queries, rundown),
+Façade : il délègue aux fonctions existantes (machincast.player.banks, shared.grid_postgres, queries, rundown),
 sans changer le SQL. Le défaut de l'ordonnanceur, qui reçoit la connexion de la lecture.
 """
 
 from __future__ import annotations
 
-from collections.abc import Generator
+from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
@@ -14,18 +14,19 @@ import psycopg
 from psycopg.rows import TupleRow
 
 from machincast.player import banks, queries
-from machincast.shared.grid import Event, read_event, read_grid
+from machincast.shared.grid import Event, Substitution
+from machincast.shared.grid_postgres import PostgresGrid
 from machincast.shared.queries import sequence_name_taken
 
 if TYPE_CHECKING:
 	from machincast.player.rundown import Item
 
 
-class PostgresRepository:
-	"""Adaptateur PostgreSQL pour ScheduleRepository."""
+class PostgresRepository(PostgresGrid):
+	"""Adaptateur PostgreSQL pour ScheduleRepository ; PostgresGrid lit la grille et les événements."""
 
-	def __init__(self, connection: psycopg.Connection[TupleRow]) -> None:
-		self.connection = connection
+	def __init__(self, connection: psycopg.Connection[TupleRow], substitutions: Sequence[Substitution]) -> None:
+		super().__init__(connection, substitutions)
 		self._known_grid: list[Event] = []
 		self._known_version: str | None = None
 
@@ -48,13 +49,9 @@ class PostgresRepository:
 		with self.connection.transaction():
 			version = queries.grid_version(self.connection)
 			if version != self._known_version:
-				self._known_grid = read_grid(self.connection)
+				self._known_grid = super().grid()
 				self._known_version = version
 		return list(self._known_grid)
-
-	def event(self, event_id: int) -> Event | None:
-		with self.connection.transaction():
-			return read_event(self.connection, event_id)
 
 	def items(self, event_id: int) -> list[Item]:
 		from machincast.player.rundown import read_items

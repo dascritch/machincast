@@ -39,6 +39,7 @@ from machincast.i18n import short_date
 from machincast.interface.card import Refusal
 from machincast.interface.event_card import EventCard
 from machincast.shared import grid
+from machincast.shared.grid_postgres import current_grid
 
 scenarios(str(PLUGIN / "tests" / "features" / "rerun.feature"))
 
@@ -188,7 +189,7 @@ def fortnightly(empty_database: Connection, name: str) -> None:
 
 @when("la grille est lue")
 def read(empty_database: Connection, context: Context) -> None:
-	context.read = grid.read_grid(empty_database)
+	context.read = current_grid(empty_database).grid()
 
 
 def _moment(text: str) -> datetime:
@@ -591,6 +592,7 @@ def subscribed(registered: Registered, points: str) -> None:
 ENGLISH = """
 import json
 from machincast_rerun.section import offset_label
+from machincast.shared.grid_postgres import current_grid
 print(json.dumps([offset_label(offset, 5) for offset in range(3)]))
 """
 

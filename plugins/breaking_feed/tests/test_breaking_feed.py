@@ -33,6 +33,7 @@ from conftest import PLUGIN
 from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
 from machincast.shared import grid
+from machincast.shared.grid_postgres import current_grid
 
 scenarios(str(PLUGIN / "tests" / "features" / "breaking_feed.feature"))
 
@@ -411,7 +412,7 @@ def created(empty_database: Connection, name: str, start: str, end: str | None, 
 
 @then(parsers.parse("à « {moment} », l'événement à l'antenne est « {name} »"))
 def on_air(empty_database: Connection, moment: str, name: str) -> None:
-	occurrence = grid.active_event(grid.read_grid(empty_database), _moment(moment))
+	occurrence = grid.active_event(current_grid(empty_database).grid(), _moment(moment))
 	assert occurrence is not None
 	assert occurrence.event.name == name
 

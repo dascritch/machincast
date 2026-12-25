@@ -38,6 +38,7 @@ from machincast.interface.columns import Columns
 from machincast.interface.intents import label
 from machincast.interface.queries import calendar as queries
 from machincast.shared import grid
+from machincast.shared.grid_postgres import current_grid
 
 log = logging.getLogger(__name__)
 
@@ -83,7 +84,7 @@ def stale_skips(connection: Connection, now: datetime) -> list[Remnant]:
 	"""Les sessions annulées, à venir, d'un jour qui n'est plus une session de leur événement non supprimé."""
 	today = grid.wall_hour(now).date()
 	by_id: dict[int, grid.Event] = {}
-	for event in grid.own_events(connection):
+	for event in current_grid(connection).own_events():
 		by_id[event.id] = event
 	found = []
 	for identifier, day in queries.skips_since(connection, today):
@@ -128,7 +129,7 @@ def remnants(connection: Connection, now: datetime) -> list[Remnant]:
 def overlaps(connection: Connection, now: datetime) -> list[Overlap]:
 	"""Les chevauchements à venir entre événements de même priorité de la grille, chacun une fois."""
 	with connection.transaction():
-		events = grid.read_grid(connection)
+		events = current_grid(connection).grid()
 	found = []
 	for index, event in enumerate(events):
 		overlapped = grid.overlap(event, events[index + 1 :], since=now)

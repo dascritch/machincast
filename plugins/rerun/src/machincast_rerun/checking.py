@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from machincast.shared import grid
+from machincast.shared.grid_postgres import current_grid
 from machincast_rerun.queries import Connection
 
 HORIZON = timedelta(weeks=12)
@@ -39,7 +40,7 @@ def _sessions(event: grid.Event, start: datetime, end: datetime) -> list[tuple[d
 
 def first_conflict(connection: Connection, reruns: Iterable[int], now: datetime) -> Conflict | None:
 	"""Le premier chevauchement de l'une de ces rediffusions, déjà écrites dans la transaction ; None, aucun."""
-	events = grid.read_grid(connection)
+	events = current_grid(connection).grid()
 	start = grid.wall_hour(now)
 	end = start + HORIZON
 	for identifier in reruns:

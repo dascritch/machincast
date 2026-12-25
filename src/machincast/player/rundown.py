@@ -101,7 +101,6 @@ from machincast.player.airplay_repository import AirplayRepository
 from machincast.player.banks import choose_sound, playable_sound
 from machincast.player.history import IN_DATABASE, AirplayHistory, History, HistoryInPlayback, LastPlay, PlannedHistory
 from machincast.player.saving import Play
-from machincast.player.schedule_postgres import PostgresRepository
 from machincast.player.schedule_repository import ScheduleRepository
 from machincast.player.sequences import SequenceItem, items_after, read_sequence, sequence_of_item
 from machincast.player.sound_repository import SoundRepository
@@ -113,7 +112,6 @@ from machincast.shared.grid import (
 	active_event,
 	following_event,
 	next_change,
-	read_event,
 	wall_hour,
 )
 
@@ -539,7 +537,8 @@ class Scheduler:
 		connection: psycopg.Connection[TupleRow] | None,
 		randomness: Randomness,
 		history: History = IN_DATABASE,
-		repository: ScheduleRepository | None = None,
+		*,
+		repository: ScheduleRepository,
 		sound_repository: SoundRepository | None = None,
 		airplay_repository: AirplayRepository | None = None,
 	) -> None:
@@ -550,10 +549,7 @@ class Scheduler:
 			# Le port de l'airplay est la source de l'historique : les passages en cours et prévus s'y superposent,
 			# comme sur la base (https://github.com/dascritch/machincast/issues/772).
 			self.history = AirplayHistory(airplay_repository)
-		if connection is not None:
-			self.repository: ScheduleRepository = PostgresRepository(connection)
-		if repository is not None:
-			self.repository = repository
+		self.repository = repository
 		self.sound_repository = sound_repository
 		self.airplay_repository = airplay_repository
 		"""Données de l'ordonnanceur par son port (https://github.com/dascritch/machincast/issues/773) : la base par défaut."""
@@ -1252,8 +1248,7 @@ class Scheduler:
 			return active
 		if last.event is None:
 			return None
-		assert self.connection is not None
-		event = read_event(self.connection, last.event)
+		event = self.repository.event(last.event)
 		if event is None:
 			return None
 		return Occurrence(event, None, None)

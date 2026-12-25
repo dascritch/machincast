@@ -10,6 +10,7 @@ from datetime import date, datetime, timedelta
 from machincast.i18n import short_date
 from machincast.interface.grid_check import Remnant
 from machincast.shared import grid
+from machincast.shared.grid_postgres import current_grid
 from machincast_alternation import queries, rotation
 from machincast_alternation.queries import Connection
 from machincast_alternation.texts import t
@@ -43,7 +44,7 @@ def remnants(connection: Connection, now: datetime) -> list[Remnant]:
 	"""Les choix à venir qui ne jouent plus, par créneau puis par date."""
 	today = grid.wall_hour(now).date()
 	found = []
-	for event in grid.own_events(connection):
+	for event in current_grid(connection).own_events():
 		alternation = rotation.read(event.properties)
 		if alternation is not None:
 			for day, chosen in sorted(alternation.choices.items()):

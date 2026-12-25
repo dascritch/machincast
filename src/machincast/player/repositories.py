@@ -4,6 +4,7 @@ Regroupe les dépôts de persistance utilisés par le binaire lecture (ScheduleR
 SoundRepository, AirplayRepository).
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 import psycopg
@@ -16,6 +17,7 @@ from machincast.player.schedule_postgres import PostgresRepository as SchedulePo
 from machincast.player.schedule_repository import ScheduleRepository
 from machincast.player.sound_postgres import PostgresRepository as SoundPostgres
 from machincast.player.sound_repository import SoundRepository
+from machincast.shared.grid import Substitution
 
 
 @dataclass(frozen=True)
@@ -27,11 +29,13 @@ class Repositories:
 	airplay: AirplayRepository
 
 
-def postgres_repositories(connection: psycopg.Connection[TupleRow], history: History = IN_DATABASE) -> Repositories:
-	"""Adaptateurs PostgreSQL par défaut pour la connexion donnée ; history reçoit les incidents des fichiers,
+def postgres_repositories(
+	connection: psycopg.Connection[TupleRow], substitutions: Sequence[Substitution], history: History = IN_DATABASE
+) -> Repositories:
+	"""Adaptateurs PostgreSQL par défaut pour la connexion donnée ; substitutions, celles des plugins dans la grille ; history reçoit les incidents des fichiers,
 	sam simulation en mémoire plutôt que la base."""
 	return Repositories(
-		schedule=SchedulePostgres(connection),
+		schedule=SchedulePostgres(connection, substitutions),
 		sound=SoundPostgres(connection),
 		airplay=AirplayPostgres(connection, history),
 	)

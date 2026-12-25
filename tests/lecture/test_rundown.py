@@ -19,8 +19,9 @@ from machincast import plugins
 from machincast.database import Role, open_connection
 from machincast.player.rundown import BEFORE_CHOICE, INSERTED, OUTSIDE_LIST, REPLAYED, Ongoing, Scheduler
 from machincast.player.saving import LEVELS
+from machincast.player.schedule_postgres import PostgresRepository
 from machincast.randomness import create_randomness
-from machincast.shared.grid import SUBSTITUTIONS, Event, Replay, Substitution
+from machincast.shared.grid import SUBSTITUTIONS, Event, Replay, Substitution, substitutions_of
 from machincast.shared.no_repeat import ignored_calls
 from tests.categories import inverted
 from tests.database_fixtures import sample_database_parameters
@@ -268,7 +269,11 @@ def _item(identifier: int) -> int | None:
 
 def unroll(context: Context, database: Connection, playback: Connection, start: datetime, end: datetime) -> None:
 	if context.scheduler is None:
-		context.scheduler = Scheduler(playback, create_randomness(0))
+		context.scheduler = Scheduler(
+			playback,
+			create_randomness(0),
+			repository=PostgresRepository(playback, substitutions_of(plugins.active().points)),
+		)
 	ongoing: Ongoing | None = None
 	in_dead_air = False
 	instant = start

@@ -38,6 +38,7 @@ from machincast.interface.calendar import Block, typical_blocks
 from machincast.interface.card import Refusal
 from machincast.interface.event_card import EventCard
 from machincast.shared import grid
+from machincast.shared.grid_postgres import current_grid
 
 scenarios(str(PLUGIN / "tests" / "features" / "alternation.feature"))
 
@@ -147,13 +148,13 @@ def other_property(empty_database: Connection, key: str, meta: str, value: str) 
 
 @when("la grille est lue")
 def read(empty_database: Connection, context: Context) -> None:
-	context.read = grid.read_grid(empty_database)
+	context.read = current_grid(empty_database).grid()
 
 
 @when("la grille du calendrier est lue, événements supprimés compris")
 def read_with_deleted(empty_database: Connection, context: Context) -> None:
 	"""https://github.com/dascritch/machincast/issues/705"""
-	context.read = grid.read_grid(empty_database, deleted_list=True)
+	context.read = current_grid(empty_database).grid_with_deleted()
 
 
 @given(parsers.parse("l'événement « {name} », le jeudi de {start} à {end}, depuis le {day}"))
@@ -1064,6 +1065,7 @@ import json
 from datetime import datetime
 from machincast.shared import grid
 from machincast_alternation import labels, sharing
+from machincast.shared.grid_postgres import current_grid
 start, end = (datetime.fromisoformat(f"2026-12-02T{hour}:00:00+01:00") for hour in (20, 21))
 event = grid.Event(1, "Slot", grid.Priority.SHOW, start, end, frozenset({2, 6}), start)
 print(json.dumps([

@@ -21,7 +21,8 @@ from machincast.interface.default_screen import EVENT_COLUMN, ITEM, _upcoming_it
 from machincast.interface.simulation import SimulationScreen
 from machincast.interface.state import DisplayedSound
 from machincast.shared import colours
-from machincast.shared.grid import Priority, read_grid
+from machincast.shared.grid import Priority
+from machincast.shared.grid_postgres import current_grid
 from machincast.webserver import calendar as intranet_calendar
 from machincast.webserver import hour_grid
 from tests.database_fixtures import sample_database_parameters
@@ -60,7 +61,7 @@ def palette(empty_database: Connection, datatable: list[list[str]]) -> None:
 
 
 def _grid_event(connection: Connection, name: str) -> Any:
-	for event in read_grid(connection):
+	for event in current_grid(connection).grid():
 		if event.name == name:
 			return event
 	raise AssertionError(name)

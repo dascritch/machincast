@@ -25,7 +25,7 @@ from machincast.player.broadcast_types import (
 from machincast.player.rundown import Choice, Insertion
 from machincast.player.state import INTRANET, Request
 from machincast.shared.fades import NO_CROSSFADE
-from machincast.shared.grid import Event, Occurrence, Priority, read_event, wall_hour
+from machincast.shared.grid import Event, Occurrence, Priority, wall_hour
 
 if TYPE_CHECKING:
 	from machincast.player.broadcast import Broadcast
@@ -353,9 +353,7 @@ class Interruptions:
 		la demande est ignorée : rien à l'antenne, ou pas un secours en base."""
 		fallback = None
 		if event is not None:
-			assert self.broadcast.connection is not None
-			with self.broadcast.connection.transaction():
-				fallback = read_event(self.broadcast.connection, event)
+			fallback = self.broadcast.schedule_port.event(event)
 		if (fallback is None) or (fallback.priority is not Priority.FALLBACK) or (fallback.deleted_at is not None):
 			return self._refuse(IGNORED, N_("event no. {event} is not a fallback").format(event=event))
 		return self._cut_by(fallback, None, fallback.name)

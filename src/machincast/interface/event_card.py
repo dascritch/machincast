@@ -69,7 +69,8 @@ from machincast.interface.queries import events as queries
 from machincast.interface.sessions import Session, next_skipped, overlapped, reinstate, started
 from machincast.interface.ui.event_card import Ui_EventCard
 from machincast.shared import week
-from machincast.shared.grid import DAYS, overlap, read_grid
+from machincast.shared.grid import DAYS, overlap
+from machincast.shared.grid_postgres import current_grid
 
 log = logging.getLogger(__name__)
 
@@ -461,7 +462,7 @@ class EventCard(Card):
 		if self.identifier is None:
 			return None
 		event = None
-		for lu in read_grid(self.connection):
+		for lu in current_grid(self.connection).grid():
 			if lu.id == self.identifier:
 				event = lu
 				break
@@ -799,7 +800,7 @@ class EventCard(Card):
 		(https://github.com/dascritch/machincast/issues/702)."""
 		place = None
 		others = []
-		for planned in read_grid(self.connection):
+		for planned in current_grid(self.connection).grid():
 			if planned.id == identifier:
 				place = planned
 			else:

@@ -1,0 +1,43 @@
+"""Doublure en mémoire du port de la grille (machincast.shared.grid_repository), pour les tests de contrat et d'intégration."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from datetime import datetime
+
+from machincast.shared.grid import Event, Priority, Substitution, spaced, substitute
+
+
+class InMemoryGrid:
+	"""Adaptateur en mémoire : des événements, par identifiant."""
+
+	def __init__(self, events: Sequence[Event] = (), substitutions: Sequence[Substitution] = ()) -> None:
+		self._events: dict[int, Event] = {}
+		self._substitutions = substitutions
+		for event in events:
+			self._events[event.id] = event
+
+	def _stored(self) -> list[Event]:
+		"""Les événements de la grille, supprimés compris, sans les secours, dans l'ordre des identifiants."""
+		found = []
+		for identifier in sorted(self._events):
+			if self._events[identifier].priority is not Priority.FALLBACK:
+				found.append(self._events[identifier])
+		return spaced(found, self._substitutions)
+
+	def grid(self) -> list[Event]:
+		return substitute(self.own_events(), self._substitutions)
+
+	def grid_with_deleted(self) -> list[Event]:
+		return substitute(self._stored(), self._substitutions)
+
+	def coming_grid(self, since: datetime) -> list[Event]:
+		return self.grid()
+
+	def own_events(self) -> list[Event]:
+		return [event for event in self._stored() if event.deleted_at is None]
+
+	def event(self, event_id: int) -> Event | None:
+		if event_id not in self._events:
+			return None
+		return spaced([self._events[event_id]], self._substitutions)[0]

@@ -1254,6 +1254,7 @@ def _simulate(window: MainWindow) -> None:
 			seed=1,
 			name="simulation",
 			metadata=Metadata(hide=False, public_text=STATION),
+			substitutions=(),
 		)
 	anomalies = []
 	for level, _kind, message in result.log:

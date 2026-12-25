@@ -107,7 +107,13 @@ def loaded(recorder: Recorder) -> None:
 @when(parsers.parse("la diffusion de {start} à {end} est simulée"))
 def simulated(empty_database: Connection, tmp_path: Path, start: str, end: str) -> None:
 	with open_connection(*sample_database_parameters(), Role.PLAYBACK) as connection:
-		simulate(connection, tmp_path / "simulation", hour(f"2026-10-14 {start}"), hour(f"2026-10-14 {end}"))
+		simulate(
+			connection,
+			tmp_path / "simulation",
+			hour(f"2026-10-14 {start}"),
+			hour(f"2026-10-14 {end}"),
+			substitutions=(),
+		)
 	plugins.active().points.close()
 
 

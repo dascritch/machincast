@@ -20,7 +20,8 @@ from urllib.parse import parse_qs
 from machincast.i18n import _
 from machincast.shared import week as weeks
 from machincast.shared.colours import event_colour
-from machincast.shared.grid import DAY_NAMES, Planned, Priority, plan, read_grid
+from machincast.shared.grid import DAY_NAMES, Planned, Priority, plan
+from machincast.shared.grid_postgres import current_grid
 from machincast.webserver import rendering
 from machincast.webserver.queries import Connection
 
@@ -100,7 +101,7 @@ def entries(connection: Connection, first: date, last: date, *, day_start: int =
 	"""Les occurrences qui touchent les jours [first, last[, dans l'ordre de leur début ; des jours qui commencent à
 	day_start, pour la page /calendar (https://github.com/dascritch/machincast/issues/787), à minuit pour l'API."""
 	with connection.transaction():
-		grid = read_grid(connection, deleted_list=True)
+		grid = current_grid(connection).grid_with_deleted()
 	found = []
 	for planned in plan(grid, opening(first, day_start), opening(last, day_start), day_start):
 		found.append(_entry(planned))

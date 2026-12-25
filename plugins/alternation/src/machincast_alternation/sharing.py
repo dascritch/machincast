@@ -14,6 +14,7 @@ from machincast.clock import Clock
 from machincast.i18n import date_and_hour, short_date
 from machincast.shared import grid
 from machincast.shared import week as first_day
+from machincast.shared.grid_postgres import current_grid
 from machincast_alternation import queries, rotation
 from machincast_alternation.labels import listed, rule
 from machincast_alternation.queries import Connection
@@ -108,7 +109,7 @@ def slots(connection: Connection, show: int, clock: Clock) -> list[Slot]:
 	found = []
 	now = clock.now()
 	for meta, name, shared in queries.sharing(connection, show):
-		event = grid.read_event(connection, meta)
+		event = current_grid(connection).event(meta)
 		alternation = rotation.read(queries.properties(connection, meta))
 		if (event is not None) and (alternation is not None):
 			found.append(_slot(connection, show, name, event, alternation, shared, now))

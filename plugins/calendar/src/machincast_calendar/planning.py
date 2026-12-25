@@ -33,7 +33,8 @@ from psycopg.rows import TupleRow
 from machincast.interface.calendar import typical_blocks
 from machincast.shared import week as first_day
 from machincast.shared.colours import event_colour, readable_text
-from machincast.shared.grid import Priority, plan, read_grid, wall_hour
+from machincast.shared.grid import Priority, plan, wall_hour
+from machincast.shared.grid_postgres import current_grid
 from machincast.shared.metadata import Values, event_metadata
 
 Connection = psycopg.Connection[TupleRow]
@@ -147,7 +148,7 @@ def sessions(connection: Connection, first: date, last: date, *, cancelled: bool
 	session de 2 h le lundi est du dimanche."""
 	with connection.transaction():
 		planned = plan(
-			read_grid(connection, deleted_list=True),
+			current_grid(connection).grid_with_deleted(),
 			first_day.opening(first),
 			first_day.opening(last + timedelta(days=1)),
 			first_day.day_start(),
