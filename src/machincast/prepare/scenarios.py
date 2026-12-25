@@ -85,7 +85,10 @@ class Scenario:
 
 	def feeds(self) -> tuple[Feed, ...]:
 		"""Les feeds dont l'installateur donne l'adresse, dans l'ordre des événements."""
-		return tuple(item for event in self.events for item in event.items if isinstance(item, Feed))
+		found: list[Feed] = []
+		for event in self.events:
+			found += [item for item in event.items if isinstance(item, Feed)]
+		return tuple(found)
 
 
 _MINUTE = timedelta(minutes=1)

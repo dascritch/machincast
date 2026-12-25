@@ -3,7 +3,8 @@ name: Tests CI
 # Les tests qui se jouent sans matériel audio (https://github.com/dascritch/machincast/issues/738).
 # Le job « Décodage GStreamer » reste court : ni Qt, ni PostgreSQL. Il tourne à chaque push d'une PR. Le job
 # « Contrat de l'ordonnanceur » joue la suite de contrat du dépôt contre un PostgreSQL jetable (Testcontainers,
-# https://github.com/dascritch/machincast/issues/773).
+# https://github.com/dascritch/machincast/issues/773). Le job « Règles du code » lit le code, sans l'exécuter, à chaque
+# PR (https://github.com/dascritch/machincast/issues/1017).
 # La suite coûte des minutes d'exécuteur : elle ne se lance qu'à la main (workflow_dispatch). Elle tourne dans un
 # conteneur Ubuntu 26.04, la cible de MachinCast, répartie en groupes pour mesurer la durée de chacun.
 # Chaque job écrit un rapport JUnit XML par lancement de pytest ou de bats, dans rapports/, le publie sur la PR (un
@@ -98,6 +99,45 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: rapports-decodage
+          path: rapports/
+          if-no-files-found: ignore
+
+  regles:
+    # Les règles d'écriture du code (tests/features/code_rules.feature, https://github.com/dascritch/machincast/issues/1017).
+    # Elles se lisent dans tout le dépôt, scripts bash et dépendances compris : le job tourne à chaque PR, sans garde.
+    name: Règles du code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: constraints.txt
+      - name: Installer pytest
+        run: pip install -c constraints.txt pytest pytest-bdd
+      - name: Lire le code
+        run: python3 -m pytest tests/socle/test_code_rules.py -v --noconftest --junitxml=rapports/regles.xml -o junit_family=xunit1
+      - name: Publier le rapport des tests
+        if: always()
+        uses: mikepenz/action-junit-report@v6
+        with:
+          report_paths: rapports/*.xml
+          check_name: Rapport · Règles du code
+          # Le check ne montre que des annotations : une par test, réussi compris, à son fichier et sa ligne.
+          annotate_notice: true
+          # Chaque test, réussi, ignoré ou en échec, une ligne par test, groupée par fichier.
+          detailed_summary: true
+          include_passed: true
+          include_skipped: true
+          group_suite: true
+          include_time_in_summary: true
+          check_title_template: "{{FILE_NAME}} | {{TEST_NAME}}"
+      - name: Garder les rapports des tests
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapports-regles
           path: rapports/
           if-no-files-found: ignore
 

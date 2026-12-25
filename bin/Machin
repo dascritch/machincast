@@ -341,7 +341,7 @@ verifier_avec() {
 # section « Qualité » et « Tests » de AGENTS.md, toutes lancées même après un échec.
 # Scénarios toujours lancés avec --scenarios : le style, les catalogues de traduction et la documentation, que tout
 # ticket peut casser, en une dizaine de secondes (https://github.com/dascritch/machincast/issues/408).
-TOUJOURS=(tests/socle/test_base.py tests/socle/test_language.py tests/socle/test_documentation.py tests/socle/test_guide.py)
+TOUJOURS=(tests/socle/test_code_rules.py tests/socle/test_language.py tests/socle/test_documentation.py tests/socle/test_guide.py)
 
 # Module de test d'une fonctionnalité : streams, streams.feature ou tests/features/streams.feature donnent celui qui
 # appelle scenarios("streams.feature"). Échec pour une fonctionnalité inconnue.

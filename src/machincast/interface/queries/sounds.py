@@ -208,7 +208,7 @@ def banks_detect_silences(connection: Connection, sound: int) -> bool:
 		" WHERE bs.sound_id = %s AND b.silence_detection AND b.deleted_at IS NULL)",
 		(sound,),
 	).fetchone()
-	return bool(line and line[0])
+	return (line is not None) and (bool(line[0]))
 
 
 def preview_row(connection: Connection, sound: int) -> TupleRow | None:

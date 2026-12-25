@@ -285,7 +285,7 @@ class FineSettings(QWidget):
 	def _fill(self, row: Row) -> None:
 		"""Les commandes montrent ce que la base règle ; un crossfade non réglé montre celui que la lecture retient."""
 		_kind, _duration, start, end, detection, cd, cf, _audited, *rules = row
-		properties = rules[4] or {}
+		properties = (rules[4]) or ({})
 		self._filling = True
 		self.silences.setChecked(bool(detection))
 		plan = self._plan(row)
@@ -305,7 +305,7 @@ class FineSettings(QWidget):
 	def _plan(self, row: Row, settings: Row | None = None) -> Plan:
 		"""Le plan du fichier : celui de la base, ou avec les réglages du tableau."""
 		_kind, duration, start, end, _detection, cd, cf, audited, *rules = row
-		properties = dict(rules[4] or {})
+		properties = dict((rules[4]) or ({}))
 		manual = self._manual(row, settings)
 		if settings is not None:
 			start, end, cd, cf, own = settings
@@ -314,7 +314,7 @@ class FineSettings(QWidget):
 			duration,
 			start,
 			end,
-			detection_silences=self.silences.isChecked() or self._banked,
+			detection_silences=(self.silences.isChecked()) or (self._banked),
 			start_crossfade=cd,
 			end_crossfade=cf,
 			defects=self._defects,
@@ -326,8 +326,8 @@ class FineSettings(QWidget):
 	@staticmethod
 	def _manual(row: Row, settings: Row | None) -> tuple[bool, bool]:
 		"""Les silences réglés à la main : saisis avant, ou changés dans le tableau."""
-		edited = row[-1] or []
-		start, end = (settings or row[2:4])[:2]
+		edited = (row[-1]) or ([])
+		start, end = ((settings) or (row[2:4]))[:2]
 		return (
 			("detected_start" in edited) or (_seconds(start) != _seconds(row[2])),
 			("detected_end" in edited) or (_seconds(end) != _seconds(row[3])),
@@ -369,7 +369,7 @@ class FineSettings(QWidget):
 		wanted = (self._defects.entry, self._defects.output)[index]
 		if not side.point.isEnabled():
 			return
-		where = side.position.currentData() or wanted
+		where = (side.position.currentData()) or (wanted)
 		duration = self._row[1].total_seconds()
 		side.point.setValue(fade_point(position, side.seconds(), where, entry=side.entry, duration=duration))
 
@@ -434,12 +434,12 @@ class FineSettings(QWidget):
 		if (self.sound is None) or (self._row is None):
 			return
 		changed = self._changed(self._row)
-		stored = self._row[12] or {}
+		stored = (self._row[12]) or ({})
 		own = {key: value for key, value in self.settings()[4].items() if stored.get(key) != value}
-		if not (changed or own):
+		if not ((changed) or (own)):
 			return
 		with self.connection.transaction():
-			edited = queries.edited_fields(self.connection, self.sound) or []
+			edited = (queries.edited_fields(self.connection, self.sound)) or ([])
 			kept = list(dict.fromkeys([*edited, *(field for field in changed if field != "silence_detection")]))
 			queries.update_fields(self.connection, self.sound, list(changed), list(changed.values()), {}, kept)
 			queries.write_properties(self.connection, self.sound, own)
