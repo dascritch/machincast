@@ -23,11 +23,14 @@ from pytestqt.qtbot import QtBot
 
 from machincast import antenna_port, audio, service, service_mixer
 from machincast.configuration import Audio, default_state_socket
+from machincast.devices import Device
 from machincast.interface import sound_cards
 from machincast.interface.monitor import port_name
+from machincast.interface.sound_cards_gstreamer import TEST_SOUND as TEST_SOUND_PRESENTATION
 from machincast.player.state import StateSocket
 from machincast.service import ServiceState
 from machincast.unavailable import Unavailable
+from tests.doubles.sound_cards import InMemorySoundCards
 from tests.lecture.test_locked_output import PipeWireBench, _pipewire_present, _stop
 
 scenarios("service_pipewire.feature")
@@ -216,7 +219,7 @@ def listed(context: SimpleNamespace, card: str) -> None:
 TEST_SOUND = """
 import sys
 from machincast import service
-from machincast.interface.sound_cards import Gst, sample_sound
+from machincast.interface.sound_cards_gstreamer import Gst, sample_sound
 connection = service.connect_pipewire()
 pipeline = sample_sound("pipewire", sys.argv[1], connection)
 pipeline.set_state(Gst.State.PLAYING)
@@ -234,7 +237,7 @@ def trial_sound(tmp_path: Path, context: SimpleNamespace, card: str) -> None:
 @then(parsers.parse("le son de test joue sur « {card} » dans le PipeWire du service"))
 def trial_sound_plays(context: SimpleNamespace, card: str) -> None:
 	bench = context.service
-	assert bench._wait(lambda: bench.linked_to(sound_cards.TEST_SOUND.program) == {card}), bench.summary()
+	assert bench._wait(lambda: bench.linked_to(TEST_SOUND_PRESENTATION.program) == {card}), bench.summary()
 
 
 # ─── Service injoignable ───────────────────────────────────
@@ -315,10 +318,8 @@ def _page(
 ) -> None:
 	"""La page Audio, ses listes de cartes réduites à la carte de l'antenne et au casque, sans moniteur de
 	périphériques : seul le niveau joint le PipeWire du service."""
-	cards = [audio.Device(card, card), audio.Device("casque", "casque")]
-	monkeypatch.setattr(audio, "devices", lambda _output: cards)
-	monkeypatch.setattr(audio, "on_air_devices", lambda _output: cards)
-	context.page = sound_cards.SoundCards("pipewire", card, "casque", state)
+	cards = [Device(card, card), Device("casque", "casque")]
+	context.page = sound_cards.SoundCards("pipewire", card, "casque", state, port=InMemorySoundCards(cards))
 	qtbot.addWidget(context.page)
 
 

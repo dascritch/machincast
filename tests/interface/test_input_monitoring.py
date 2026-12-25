@@ -19,13 +19,13 @@ from shiboken6 import isValid
 
 from machincast import audio, service
 from machincast.antenna_port import input_source
-from machincast.audio import Device
-from machincast.configuration import DUMMY, Audio, AudioInput, AudioOutput, Crossfades
+from machincast.configuration import DUMMY, Audio, AudioInput, Crossfades
+from machincast.devices import Device
 from machincast.interface.audio_inputs import NAME, AudioInputs, InputLevel
 from machincast.interface.level_gstreamer import GStreamerLevels
 from machincast.interface.preferences import SERVICE, PreferencesWindow, Settings
 from machincast.interface.sound_ports import SoundPorts
-from tests.doubles.sound_ports import in_memory_sound_ports
+from tests.doubles.sound_ports import cards_of, in_memory_sound_ports
 
 scenarios("input_monitoring.feature")
 
@@ -87,15 +87,12 @@ def _button(shown: Shown, text: str) -> QPushButton:
 
 
 @given("les entrées de carte son du poste :")
-def station_inputs(monkeypatch: pytest.MonkeyPatch, datatable: list[list[str]]) -> None:
-	found = []
+def station_inputs(sound_ports: SoundPorts, monkeypatch: pytest.MonkeyPatch, datatable: list[list[str]]) -> None:
+	found = cards_of(sound_ports).audio_inputs
 	for identifier, name in datatable[1:]:
 		found.append(Device(identifier.strip(), name.strip()))
-
-	def listed(_output: AudioOutput) -> list[Device]:
-		return found
-
-	monkeypatch.setattr(audio, "input_devices", listed)
+	# L'adaptateur des niveaux cherche lui-même l'entrée parmi celles du poste.
+	monkeypatch.setattr(audio, "input_devices", lambda _output: list(found))
 
 
 @given("le PipeWire du service qui répond")

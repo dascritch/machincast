@@ -92,11 +92,15 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 		return FAILURE_CODE
 	# PySide6 n'est importé qu'ici : l'aide et les erreurs de configuration restent disponibles sans affichage.
 	from machincast.interface.application import application
+	from machincast.interface.sound_cards_gstreamer import GStreamerSoundCards
 	from machincast.prepare.wizard import PrepareWizard
 
 	qt = application(EXECUTABLE)
 	wizard = PrepareWizard(
-		configuration.service.language, configuration.metadata.public_text, setup(configuration, test=options.test)
+		configuration.service.language,
+		configuration.metadata.public_text,
+		setup(configuration, test=options.test),
+		sound_cards=GStreamerSoundCards(),
 	)
 	code = 0
 	if (wizard.exec()) and (wizard.choices().scenario != SKIP):

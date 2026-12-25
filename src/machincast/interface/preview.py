@@ -71,11 +71,11 @@ from PySide6.QtGui import (  # noqa: E402
 )
 from PySide6.QtWidgets import QVBoxLayout, QWidget  # noqa: E402
 
-from machincast import audio as audio_outputs  # noqa: E402
 from machincast import created_files, service  # noqa: E402
 from machincast.antenna_port import input_source, monitor_source  # noqa: E402
 from machincast.audio import PLAYER, PREVIEW, create_output  # noqa: E402
 from machincast.configuration import Audio, AudioOutput, Crossfades  # noqa: E402
+from machincast.devices import Device, input_device  # noqa: E402
 from machincast.i18n import _, decimal, whole  # noqa: E402
 from machincast.interface import binding, display, preferences, scrolling, states  # noqa: E402
 from machincast.interface.connection_error import Diagnosis  # noqa: E402
@@ -201,7 +201,7 @@ def read_source(
 	name = display.sound_name(artist, title, location, url)
 	device = None
 	if stream:
-		device = audio_outputs.input_device(address)
+		device = input_device(address)
 	seconds = None
 	if duration is not None:
 		seconds = float(str(duration))
@@ -791,6 +791,7 @@ class PreviewWindow(QWidget):
 	) -> None:
 		super().__init__(parent, Qt.WindowType.Window)
 		self.wave_port = sound_ports.waves
+		self.sound_cards = sound_ports.sound_cards
 		self.connection = connection
 		self.secrets_key = secrets_key
 		"""La clé parameters.key, qui déchiffre l'authentification d'un feed (https://github.com/dascritch/machincast/issues/804)."""
@@ -984,7 +985,7 @@ class PreviewWindow(QWidget):
 		"""Le périphérique configuré d'abord, puis les autres du poste, dans leur ordre. Celui de la diffusion y est,
 		grisé : il ne peut pas être choisi."""
 		choice = self.ui.output
-		found_list = audio_outputs.devices(self.audio.output)
+		found_list = self.sound_cards.outputs(self.audio.output)
 		configured = None
 		for p in found_list:
 			if p.identifier == self.audio.preview:
@@ -997,7 +998,7 @@ class PreviewWindow(QWidget):
 		model = choice.model()
 		assert isinstance(model, QStandardItemModel)
 
-		def add_device(device: audio_outputs.Device) -> None:
+		def add_device(device: Device) -> None:
 			if device.identifier == self.audio.preview:
 				return
 			if device.identifier != self.audio.device:

@@ -21,14 +21,15 @@ from PySide6.QtWidgets import QDialogButtonBox, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
-from machincast import audio, service
-from machincast.audio import Device
-from machincast.configuration import PROJECT_DIRECTORY, AudioInput, AudioOutput, Crossfades, load
+from machincast import service
+from machincast.configuration import PROJECT_DIRECTORY, AudioInput, Crossfades, load
+from machincast.devices import Device
 from machincast.interface import dialogs
 from machincast.interface.audio_inputs import DEVICE, NAME, AudioInputs, InputReservation
 from machincast.interface.preferences import INTERFACE, SERVICE, PreferencesWindow, Settings, write
+from machincast.interface.sound_ports import SoundPorts
 from tests.database_fixtures import configuration_test
-from tests.doubles.sound_ports import in_memory_sound_ports
+from tests.doubles.sound_ports import cards_of
 from tests.interface_steps import Context, configuration_file, window
 
 scenarios("audio_inputs.feature")
@@ -104,15 +105,10 @@ def _configuration(system: System, inputs: tuple[AudioInput, ...], *, output: st
 
 
 @given("les entrées de carte son du poste :")
-def station_inputs(monkeypatch: pytest.MonkeyPatch, datatable: list[list[str]]) -> None:
-	found = []
+def station_inputs(sound_ports: SoundPorts, datatable: list[list[str]]) -> None:
+	found = cards_of(sound_ports).audio_inputs
 	for identifier, name in datatable[1:]:
 		found.append(Device(identifier.strip(), name.strip()))
-
-	def listed(_output: AudioOutput) -> list[Device]:
-		return found
-
-	monkeypatch.setattr(audio, "input_devices", listed)
 
 
 @given(
@@ -194,18 +190,20 @@ def parent(qtbot: QtBot) -> QWidget:
 		r"|sans entrée)"
 	)
 )
-def open_service(system: System, parent: QWidget, name: str | None, device: str | None) -> None:
+def open_service(
+	sound_ports: SoundPorts, system: System, parent: QWidget, name: str | None, device: str | None
+) -> None:
 	inputs: tuple[AudioInput, ...] = ()
 	if (name is not None) and (device is not None):
 		inputs = (AudioInput(device, name),)
 	settings = Settings(Crossfades(), "alsa_output.usb-antenne", PREVIEW, inputs=inputs)
-	system.window = PreferencesWindow(settings, "pipewire", parent, kind=SERVICE, sound_ports=in_memory_sound_ports())
+	system.window = PreferencesWindow(settings, "pipewire", parent, kind=SERVICE, sound_ports=sound_ports)
 
 
 @when("la fenêtre des préférences de l'interface s'ouvre")
-def open_interface(system: System, parent: QWidget) -> None:
+def open_interface(sound_ports: SoundPorts, system: System, parent: QWidget) -> None:
 	settings = Settings(Crossfades(), "alsa_output.usb-antenne", PREVIEW)
-	system.window = PreferencesWindow(settings, "pipewire", parent, kind=INTERFACE, sound_ports=in_memory_sound_ports())
+	system.window = PreferencesWindow(settings, "pipewire", parent, kind=INTERFACE, sound_ports=sound_ports)
 
 
 def _block(system: System) -> AudioInputs:

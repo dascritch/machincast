@@ -66,10 +66,10 @@ from machincast.audio import (  # noqa: E402
 	UnavailableAudioOutput,
 	create_capture,
 	create_output,
-	input_device,
 	input_devices,
 )
 from machincast.configuration import Audio, DeadAirSettings  # noqa: E402
+from machincast.devices import input_device  # noqa: E402
 from machincast.i18n import _  # noqa: E402
 from machincast.shared.fades import envelope  # noqa: E402
 from machincast.shared.feed_access import Authentication  # noqa: E402
@@ -218,7 +218,7 @@ class Track:
 		dead_air: DeadAirSettings | None = None,
 		input_present: Callable[[str], bool] | None = None,
 	) -> None:
-		"""chemin : un fichier, ou l'adresse d'un stream ; celle d'une entrée audio (machincast.audio.INPUT_ADDRESS) se
+		"""chemin : un fichier, ou l'adresse d'un stream ; celle d'une entrée audio (machincast.devices.INPUT_ADDRESS) se
 		joue en captant l'entrée, jusqu'à la coupure, comme un stream sans fin connue
 		(https://github.com/dascritch/machincast/issues/623). present_input dit si le poste voit l'entrée : une entrée
 		introuvable met la voie en erreur dès son démarrage, comme un stream qui ne répond pas. Muette, la voie joue à volume nul jusqu'à un fondu.

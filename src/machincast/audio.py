@@ -23,6 +23,7 @@ from gi.repository import GLib, GObject, Gst  # noqa: E402
 
 from machincast import service  # noqa: E402
 from machincast.configuration import AudioOutput  # noqa: E402
+from machincast.devices import Device  # noqa: E402
 from machincast.i18n import _  # noqa: E402
 
 log = logging.getLogger(__name__)
@@ -59,18 +60,6 @@ CAPTURES: dict[AudioOutput, Plugin] = {
 }
 """La source qui capte une entrée audio, selon la sortie (https://github.com/dascritch/machincast/issues/623) ; la
 sortie factice capte un son de test, sans carte son."""
-INPUT_ADDRESS = "input:"
-"""Le début de l'adresse d'un feed d'entrée audio, feeds.url, suivi de son périphérique
-(https://github.com/dascritch/machincast/issues/623) : ses streams se jouent en captant l'entrée. Seuls les Paramètres
-du service donnent une telle adresse ; la fiche d'un feed la refuse."""
-
-
-def input_device(address: object) -> str | None:
-	"""Le périphérique d'une adresse d'entrée audio ; None pour une autre adresse, ou un fichier."""
-	if (not isinstance(address, str)) or (not address.startswith(INPUT_ADDRESS)):
-		return None
-	return address.removeprefix(INPUT_ADDRESS)
-
 
 APPLIANCE_TYPES: dict[AudioOutput, tuple[str, ...]] = {
 	"pipewire": ("GstPipeWireDevice",),
@@ -86,18 +75,6 @@ MONITOR_SUFFIX = ".monitor"
 MONITOR_STARTUP = 5.0
 """Secondes laissées au moniteur de périphériques pour démarrer ses fournisseurs
 (https://github.com/dascritch/machincast/issues/289)."""
-
-
-@dataclass(frozen=True)
-class Device:
-	"""Un périphérique de sortie du poste (https://github.com/dascritch/machincast/issues/116)."""
-
-	identifier: str
-	"""Ce qu'écrivent audio.device et audio.preview : le nom du nœud PipeWire, le nom interne du périphérique
-	PulseAudio ou ALSA."""
-	name: str
-	"""Ce que le poste en montre."""
-
 
 _monitor: Gst.DeviceMonitor | None = None
 """Le moniteur de périphériques du processus, démarré à la première liste et jamais arrêté

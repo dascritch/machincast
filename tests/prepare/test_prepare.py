@@ -14,12 +14,13 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.database_fixtures import configuration_test
 from tests.doubles.prepare import InMemoryRepository
+from tests.doubles.sound_cards import InMemorySoundCards
+from tests.doubles.sound_ports import cards_of
 
-from machincast import access, audio, plugins, service
-from machincast.audio import Presentation
-from machincast.configuration import AudioOutput, Configuration, load
+from machincast import access, plugins, service
+from machincast.configuration import Configuration, load
 from machincast.i18n import _
-from machincast.interface import sound_cards
+from machincast.interface.sound_ports import SoundPorts
 from machincast.prepare import __main__ as prepare_main
 from machincast.prepare import choices as prepare_choices
 from machincast.prepare import creation, recovery
@@ -43,6 +44,7 @@ PLUGINS = Path(__file__).resolve().parents[2] / "plugins"
 
 @dataclasses.dataclass
 class State:
+	sound_cards: InMemorySoundCards
 	wizard: PrepareWizard | None = None
 	file: Path | None = None
 	before: str = ""
@@ -60,8 +62,8 @@ class State:
 
 
 @pytest.fixture
-def state(tmp_path: Path) -> State:
-	return State(file=tmp_path / "machincast.toml")
+def state(tmp_path: Path, sound_ports: SoundPorts) -> State:
+	return State(cards_of(sound_ports), file=tmp_path / "machincast.toml")
 
 
 def _scenario(name: str) -> object:
@@ -105,7 +107,7 @@ def file_with_plugins(state: State, names: str) -> None:
 	)
 )
 def chooses(state: State, qtbot: QtBot, language: str, name: str, scenario: str) -> None:
-	wizard = PrepareWizard("system", "", state.setup)
+	wizard = PrepareWizard("system", "", state.setup, sound_cards=state.sound_cards)
 	qtbot.addWidget(wizard)
 	wizard.language_page.language.setCurrentIndex(wizard.language_page.language.findData(language))
 	wizard.name_page.name.setText(name.strip())
@@ -151,9 +153,9 @@ def finishes(state: State, monkeypatch: pytest.MonkeyPatch) -> None:
 	assert (state.wizard is not None) and (state.file is not None)
 	wizard = state.wizard
 	monkeypatch.setattr(prepare_main, "available_display", lambda: True)
-	monkeypatch.setattr(prepare_main, "PrepareWizard", lambda *_args: wizard, raising=False)
+	monkeypatch.setattr(prepare_main, "PrepareWizard", lambda *_args, **_ports: wizard, raising=False)
 	monkeypatch.setattr(wizard, "exec", lambda: True)
-	monkeypatch.setattr("machincast.prepare.wizard.PrepareWizard", lambda *_args: wizard)
+	monkeypatch.setattr("machincast.prepare.wizard.PrepareWizard", lambda *_args, **_ports: wizard)
 	configuration: Configuration = dataclasses.replace(load(state.file), path=state.file)
 	state.exit_code = prepare_main.run(configuration, argparse.Namespace(reset=False, if_new=False, test=False))
 
@@ -296,7 +298,7 @@ def banks_are_random(state: State, empty_database: psycopg.Connection[tuple[obje
 
 @when(parsers.parse("l'assistant s'ouvre avec le nom de radio « {name} »"))
 def opens_with_name(state: State, qtbot: QtBot, name: str) -> None:
-	state.wizard = PrepareWizard("system", name)
+	state.wizard = PrepareWizard("system", name, sound_cards=state.sound_cards)
 	qtbot.addWidget(state.wizard)
 
 
@@ -686,16 +688,6 @@ def picks_cards(state: State, on_air: str, preview: str, monkeypatch: pytest.Mon
 	cards.ui.preview.setCurrentIndex(cards.ui.preview.findData(preview))
 
 
-@given("des sons de test joués sur la sortie factice")
-def dummy_test_sounds(monkeypatch: pytest.MonkeyPatch) -> None:
-	def create(_output: AudioOutput, _device: str | None, presentation: Presentation) -> audio.Gst.Element:
-		sink = audio.create_output("dummy", None, presentation=presentation)
-		sink.set_property("sync", True)
-		return sink
-
-	monkeypatch.setattr(sound_cards, "output_factory", create)
-
-
 @when("il clique sur « Tester » de la pré-écoute dans l'assistant affiché")
 def clicks_preview_shown(state: State) -> None:
 	assert state.wizard is not None
@@ -777,7 +769,7 @@ def _offer(state: State, fake: FakeResumption) -> None:
 
 def _wizard(state: State, qtbot: QtBot) -> PrepareWizard:
 	if state.wizard is None:
-		state.wizard = PrepareWizard("fr", "", state.setup)
+		state.wizard = PrepareWizard("fr", "", state.setup, sound_cards=state.sound_cards)
 		qtbot.addWidget(state.wizard)
 	return state.wizard
 
@@ -1030,7 +1022,7 @@ def finishes_in_test_mode(state: State, monkeypatch: pytest.MonkeyPatch) -> None
 	state.before = state.file.read_text(encoding="utf-8")
 	monkeypatch.setattr(prepare_main, "available_display", lambda: True)
 	monkeypatch.setattr(wizard, "exec", lambda: True)
-	monkeypatch.setattr("machincast.prepare.wizard.PrepareWizard", lambda *_args: wizard)
+	monkeypatch.setattr("machincast.prepare.wizard.PrepareWizard", lambda *_args, **_ports: wizard)
 	configuration = dataclasses.replace(load(state.file), path=state.file)
 	database = dataclasses.replace(configuration.database, production=configuration.database.test)
 	options = argparse.Namespace(reset=False, if_new=False, test=True)

@@ -212,7 +212,6 @@ Fonctionnalité: Machin prepare, la prise en main d'une installation neuve
 			| identifiant | nom            |
 			| hw:0,0      | Carte intégrée |
 			| hw:1,0      | Carte USB      |
-		Et des sons de test joués sur la sortie factice
 		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Sound system for a venue »
 		Et il choisit la carte « hw:1,0 » pour l'antenne et « hw:0,0 » pour la pré-écoute
 		Et il clique sur « Tester » de la pré-écoute dans l'assistant affiché

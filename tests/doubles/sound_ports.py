@@ -2,9 +2,18 @@
 
 from machincast.interface.sound_ports import SoundPorts
 from tests.doubles.levels import InMemoryLevels
+from tests.doubles.sound_cards import InMemorySoundCards
 from tests.doubles.streams import InMemoryStreams
 from tests.doubles.waves import InMemoryWaves
 
 
 def in_memory_sound_ports() -> SoundPorts:
-	return SoundPorts(levels=InMemoryLevels(), streams=InMemoryStreams(), waves=InMemoryWaves())
+	return SoundPorts(
+		levels=InMemoryLevels(), sound_cards=InMemorySoundCards(), streams=InMemoryStreams(), waves=InMemoryWaves()
+	)
+
+
+def cards_of(ports: SoundPorts) -> InMemorySoundCards:
+	"""Les cartes son d'un scénario, qu'il règle et qu'il relit."""
+	assert isinstance(ports.sound_cards, InMemorySoundCards)
+	return ports.sound_cards

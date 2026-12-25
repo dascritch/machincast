@@ -7,7 +7,6 @@ tests/interface_steps.py, par domaine).
 import re
 from pathlib import Path
 
-import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import (
 	QIcon,
@@ -20,9 +19,10 @@ from PySide6.QtWidgets import (
 from pytest_bdd import given, parsers, then, when
 from pytestqt.qtbot import QtBot
 
-from machincast import __version__, audio
-from machincast.audio import Device
-from machincast.configuration import AudioOutput
+from machincast import __version__
+from machincast.devices import Device
+from machincast.interface.sound_ports import SoundPorts
+from tests.doubles.sound_ports import cards_of
 from tests.interface_steps import (
 	NAME,
 	TABLES,
@@ -228,16 +228,11 @@ def in_database(empty_database: Connection, category: str, name: str, state: str
 
 
 @given("les périphériques audio du poste :")
-def station_devices(monkeypatch: pytest.MonkeyPatch, datatable: list[list[str]]) -> None:
-	"""Ceux que donnerait le fournisseur de périphériques de GStreamer, pour la pré-écoute et les préférences."""
-	found_list = []
+def station_devices(sound_ports: SoundPorts, datatable: list[list[str]]) -> None:
+	"""Ceux que donnerait GStreamer, pour la pré-écoute et les préférences."""
+	cards = cards_of(sound_ports).cards
 	for device_identifier, name in datatable[1:]:
-		found_list.append(Device(device_identifier.strip(), name.strip()))
-
-	def list_items(_output: AudioOutput) -> list[Device]:
-		return found_list
-
-	monkeypatch.setattr(audio, "devices", list_items)
+		cards.append(Device(device_identifier.strip(), name.strip()))
 
 
 CONFIGURATION_AUDIO = (

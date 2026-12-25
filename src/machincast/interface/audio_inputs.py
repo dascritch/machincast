@@ -1,7 +1,7 @@
 """Les entrées audio, dans les Paramètres du service, page « Audio » (https://github.com/dascritch/machincast/issues/622,
 ticket enfant de https://github.com/dascritch/machincast/issues/513).
 
-- AudioInputs : le bloc « Entrées audio » ; ajouter une entrée de carte son du poste (machincast.audio.input_devices),
+- AudioInputs : le bloc « Entrées audio » ; ajouter une entrée de carte son du poste (SoundCardsPort.inputs),
   hors de l'antenne et de la pré-écoute, la nommer, la retirer. Un nom vide, ou pris par une autre entrée, empêche
   d'enregistrer, et le bloc dit pourquoi. Une entrée de la configuration que le poste ne voit plus reste, « introuvable ».
 - InputLevel, InputPreview (https://github.com/dascritch/machincast/issues/624) : chaque entrée a son VU-mètre, qui
@@ -47,6 +47,7 @@ from machincast.interface import intents, row_hover, states  # noqa: E402
 from machincast.interface.device_choice import DeviceChoice  # noqa: E402
 from machincast.interface.level_port import LevelPort  # noqa: E402
 from machincast.interface.monitor import InputMonitor  # noqa: E402
+from machincast.interface.sound_ports import SoundPorts  # noqa: E402
 from machincast.interface.vu_meter import VuMeter  # noqa: E402
 from machincast.unavailable import Unavailable  # noqa: E402
 
@@ -97,14 +98,14 @@ class AudioInputs(QGroupBox):
 		parent: QWidget | None = None,
 		*,
 		preview: str | None = None,
-		level_port: LevelPort,
+		sound_ports: SoundPorts,
 	) -> None:
 		"""excluded : les périphériques de l'antenne et de la pré-écoute, qui ne sont pas des entrées ; preview : le
 		périphérique de pré-écoute, où s'écoute une entrée."""
 		super().__init__(TITLE, parent)
 		self.setObjectName("audio_inputs")
 		self.output = output
-		self.level_port = level_port
+		self.level_port = sound_ports.levels
 		self.listening = Audio(output=output, device=None, preview=(preview) or (DUMMY))
 		"""Ce que le VU-mètre et la pré-écoute d'une entrée écoutent."""
 		self.preview_player = InputPreview(self.listening, self)
@@ -156,7 +157,7 @@ class AudioInputs(QGroupBox):
 		arrangement.addWidget(self.error)
 		self.names: dict[str, str] = {}
 		"""Ce que le poste montre de chaque entrée qu'il voit, par périphérique."""
-		for seen in audio.input_devices(output):
+		for seen in sound_ports.sound_cards.inputs(output):
 			self.names[seen.identifier] = seen.name
 		for audio_input in inputs:
 			self._append(audio_input.device, audio_input.name)

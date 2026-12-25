@@ -35,6 +35,7 @@ from machincast.interface import forms
 from machincast.interface.language_group import choices as language_choices
 from machincast.interface.plugins_page import Offered, PluginEntry
 from machincast.interface.sound_cards import SoundCards
+from machincast.interface.sound_cards_port import SoundCardsPort
 from machincast.prepare.choices import Choices, selected
 from machincast.prepare.recovery import Outcome, RecoveryError, Resumption
 from machincast.prepare.scenarios import OPTIONS, RECOVERED, SCENARIOS, SKIP, STATION_ID, Scenario
@@ -263,10 +264,11 @@ class PluginsPage(QWizardPage):
 class SoundsPage(QWizardPage):
 	"""Les sorties son : le type de sortie, et les cartes de l'antenne et de la pré-écoute, avec leur essai."""
 
-	def __init__(self, setup: Setup, parent: QWidget | None = None) -> None:
+	def __init__(self, setup: Setup, port: SoundCardsPort, parent: QWidget | None = None) -> None:
 		super().__init__(parent)
 		self.setTitle(_("Sound outputs"))
 		self.setup = setup
+		self.port = port
 		self.cards: SoundCards | None = None
 		self.layout_ = QVBoxLayout(self)
 
@@ -279,7 +281,7 @@ class SoundsPage(QWizardPage):
 			self.cards.deleteLater()
 		plugins.active().virtual_outputs[:] = wizard.virtual_outputs()
 		setup = self.setup
-		self.cards = SoundCards(setup.output, setup.on_air, setup.preview, setup.service, self)
+		self.cards = SoundCards(setup.output, setup.on_air, setup.preview, setup.service, self, port=self.port)
 		self.cards.changed.connect(self.completeChanged)
 		self.layout_.addWidget(self.cards)
 
@@ -433,7 +435,15 @@ class GapsPage(QWizardPage):
 class PrepareWizard(QWizard):
 	"""L'assistant ; choices rend ce que l'installateur a choisi, une fois l'assistant achevé."""
 
-	def __init__(self, language: str, name: str, setup: Setup | None = None, parent: QWidget | None = None) -> None:
+	def __init__(
+		self,
+		language: str,
+		name: str,
+		setup: Setup | None = None,
+		parent: QWidget | None = None,
+		*,
+		sound_cards: SoundCardsPort,
+	) -> None:
 		super().__init__(parent)
 		self.setup = (setup) or (Setup())
 		self.outcome: Outcome | None = None
@@ -449,7 +459,7 @@ class PrepareWizard(QWizard):
 		self.directory_page = DirectoryPage()
 		self.plugins_page = PluginsPage()
 		self.plugins_page.offer(self.setup.plugins)
-		self.sounds_page = SoundsPage(self.setup)
+		self.sounds_page = SoundsPage(self.setup, sound_cards)
 		pages = (
 			self.language_page,
 			self.name_page,

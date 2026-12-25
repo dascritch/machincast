@@ -134,7 +134,7 @@ msgid "Pre-listen"
 msgstr "Pré-écoute"
 
 #: machincast/audio.py
-#: machincast/interface/sound_cards.py
+#: machincast/interface/sound_cards_gstreamer.py
 msgid "Test sound"
 msgstr "Son de test"
 
@@ -7230,14 +7230,6 @@ msgid "Dummy, no sound"
 msgstr "Factice, aucun son"
 
 #: machincast/interface/sound_cards.py
-msgid ""
-"audiotestsrc, audioconvert or audioresample not found, install "
-"gstreamer1.0-plugins-base"
-msgstr ""
-"audiotestsrc, audioconvert ou audioresample introuvable, installer "
-"gstreamer1.0-plugins-base"
-
-#: machincast/interface/sound_cards.py
 #: machincast/interface/ui/sound_cards.ui
 msgid ""
 "The audio server through which the on-air output and the pre-listen go"
@@ -7250,6 +7242,11 @@ msgstr "La carte son sur laquelle Machin player diffuse l'antenne"
 
 #: machincast/interface/sound_cards.py
 #, python-brace-format
+msgid "Test sound impossible on “{card}”: {reason}"
+msgstr "Son de test impossible sur « {card} » : {reason}"
+
+#: machincast/interface/sound_cards.py
+#, python-brace-format
 msgid "{level} %"
 msgstr "{level} %"
 
@@ -7259,19 +7256,8 @@ msgid "Test sound on “{card}”…"
 msgstr "Son de test sur « {card} »…"
 
 #: machincast/interface/sound_cards.py
-#, python-brace-format
-msgid "Test sound impossible on “{card}”: the card does not open."
-msgstr "Son de test impossible sur « {card} » : la carte ne s'ouvre pas."
-
-#: machincast/interface/sound_cards.py
-#, python-brace-format
-msgid "Test sound impossible on “{card}”: the card does not answer."
-msgstr "Son de test impossible sur « {card} » : la carte ne répond pas."
-
-#: machincast/interface/sound_cards.py
-#, python-brace-format
-msgid "Test sound impossible on “{card}”: {error}"
-msgstr "Son de test impossible sur « {card} » : {error}"
+msgid "the card does not answer."
+msgstr "la carte ne répond pas."
 
 #: machincast/interface/sound_cards.py
 #, python-brace-format
@@ -7280,14 +7266,21 @@ msgstr "Son de test joué sur « {card} »."
 
 #: machincast/interface/sound_cards.py
 #, python-brace-format
-msgid "Test sound impossible on “{card}”: {message}"
-msgstr "Son de test impossible sur « {card} » : {message}"
-
-#: machincast/interface/sound_cards.py
-#, python-brace-format
 msgid "plugin “{plugin}”: an output of the on-air sound card is expected"
 msgstr ""
 "plugin « {plugin} » : une sortie de la carte de l'antenne est attendue"
+
+#: machincast/interface/sound_cards_gstreamer.py
+msgid ""
+"audiotestsrc, audioconvert or audioresample not found, install "
+"gstreamer1.0-plugins-base"
+msgstr ""
+"audiotestsrc, audioconvert ou audioresample introuvable, installer "
+"gstreamer1.0-plugins-base"
+
+#: machincast/interface/sound_cards_gstreamer.py
+msgid "the card does not open."
+msgstr "la carte ne s'ouvre pas."
 
 #: machincast/interface/state.py
 msgid "a next event has a start"

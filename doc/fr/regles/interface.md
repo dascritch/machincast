@@ -98,11 +98,11 @@
 	Les scénarios remplacent systemctl et le terminal par des scripts en tête du PATH, et la diffusion d'essai par un processus à part.
 - Les cartes son de l'antenne et de la pré-écoute, et le type de sortie, se choisissent par un seul bloc, `machincast.interface.sound_cards.SoundCards`, dans les préférences comme au premier lancement ([#339](https://github.com/dascritch/machincast/issues/339)) : jamais une autre liste de cartes.
 	Il reçoit l'état du service de diffusion (`service.read_state`, lu par la fenêtre qui l'ouvre), jamais relu en boucle.
-	Son son de test change d'état par `states.Pilot` ; les scénarios remplacent sa sortie (`sound_cards.output_factory`) par une sortie factice.
+	Ses cartes et son son de test viennent de `sound_cards_port.SoundCardsPort`, que les scénarios remplacent par `tests/doubles/sound_cards.py`.
 	Tout bouton ou toute entrée de menu qui lance une pré-écoute se règle par `display.set_preview`, qui le grise quand la pré-écoute est sur la sortie factice ; la fenêtre principale refuse elle-même d'ouvrir une pré-écoute désactivée.
 - La pré-écoute utilise obligatoirement un autre périphérique de sortie que le binaire lecture : la configuration le refuse, et le choix de sortie de la fenêtre de pré-écoute grise celui de l'antenne, et le refuse s'il est choisi autrement qu'à la souris ([#116](https://github.com/dascritch/machincast/issues/116), [#29](https://github.com/dascritch/machincast/issues/29)).
 	Une seule fenêtre de pré-écoute (`MainWindow.preview`) ; son lecteur (`machincast.interface.preview.Player`) est relevé par un minuteur de Qt, jamais attendu, sauf la fin d'un changement d'état avant un déplacement (une demi-seconde au plus).
-	Sur la sortie factice, la pré-écoute joue au rythme du temps réel (`sync`), pour que les scénarios voient sa position avancer ; ils remplacent les périphériques du poste (`audio.devices`).
+	Sur la sortie factice, la pré-écoute joue au rythme du temps réel (`sync`), pour que les scénarios voient sa position avancer ; les périphériques du poste sont ceux de la doublure des cartes son.
 - Frise de la pré-écoute ([#224](https://github.com/dascritch/machincast/issues/224), `machincast.interface.timeline`) : ce que l'antenne fera d'un fichier se calcule par les fonctions de la diffusion (`fades.put`, [#234](https://github.com/dascritch/machincast/issues/234), `crossfade`, `envelope`), jamais par une copie de leurs règles.
 	La forme d'onde se calcule par son propre décodage (`wave_port.WavePort`), relevé par le minuteur de la fenêtre et jamais attendu, arrêté au changement de sonore et à la fermeture.
 	Celle du direct, dans le moniteur de l'antenne ([#531](https://github.com/dascritch/machincast/issues/531)), se dessine à la volée à partir des niveaux que relève la lecture (`LiveWave.add`), sans autre pipeline ; ses colonnes (`LiveWave.columns`) se vérifient sans lire de pixels.
@@ -185,8 +185,8 @@
 - Un travail long (test d'un flux) ne bloque jamais l'interface : GStreamer travaille dans ses fils, et un minuteur de Qt relève son port (`machincast.interface.stream_trial`).
 - Un écran reçoit le son par un port, et n'importe pas GStreamer ([#1015](https://github.com/dascritch/machincast/issues/1015)) : le point d'entrée construit `machincast.interface.sound_ports.SoundPorts`, et chaque composant ne reçoit que le port dont il se sert ; un écran qui en a plusieurs, comme l'onglet Antenne, les reçoit ensemble.
 	Un port ouvre un son, que l'écran relève par son minuteur de Qt et ferme ; les règles, comme un port gelé ou un blanc, restent dans l'écran, jamais dans l'adaptateur.
-	`LevelPort` (`level_port.py`, adaptateur `level_gstreamer.py`) sert aux VU-mètres de l'antenne et des entrées audio ; `StreamPort` (`stream_port.py`, `stream_gstreamer.py`), au test d'un flux ; `WavePort` (`wave_port.py`, `wave_gstreamer.py`), au calcul d'une forme d'onde.
-	La pré-écoute et le son de test construisent encore leurs pipelines.
+	`LevelPort` (`level_port.py`, adaptateur `level_gstreamer.py`) sert aux VU-mètres de l'antenne et des entrées audio ; `StreamPort` (`stream_port.py`, `stream_gstreamer.py`), au test d'un flux ; `WavePort` (`wave_port.py`, `wave_gstreamer.py`), au calcul d'une forme d'onde ; `SoundCardsPort` (`sound_cards_port.py`, `sound_cards_gstreamer.py`), aux listes de cartes et d'entrées et au son de test, dans l'interface comme dans Machin prepare.
+	La pré-écoute construit encore ses pipelines.
 - L'état d'un pipeline de GStreamer ne se change jamais dans le fil de l'interface : ouvrir ou fermer un périphérique peut attendre le serveur audio, sans limite.
 	Seul `machincast.interface.states.Pilot` appelle `set_state`, dans le fil propre au pipeline ; un scénario de [`blocked_devices.feature`](../../../tests/features/blocked_devices.feature) le vérifie ([#259](https://github.com/dascritch/machincast/issues/259)).
 	Ce qui doit suivre un changement d'état l'attend par `Pilot.wait`, jamais sans délai.

@@ -9,8 +9,8 @@ nom déjà pris par un autre feed laisse l'entrée sans feed, ou son feed sous s
 
 from collections.abc import Sequence
 
-from machincast.audio import input_device
 from machincast.configuration import AudioInput
+from machincast.devices import input_device
 from machincast.i18n import _
 from machincast.interface.card import Connection
 from machincast.interface.queries import feeds as queries
