@@ -162,6 +162,7 @@ Les scénarios qui ont besoin de la base appellent les fonctions Python avec une
 	Le délai du test se raccourcit en remplaçant `stream_trial.DELAY`.
 	Ses règles, une seconde de son, délai et verdict, se vérifient sur un flux en mémoire (`stream_trial.feature`).
 	Une fonction d'étape ne commence jamais par `test` : pytest la prendrait pour un test.
+- Les règles d'une forme d'onde, pas des mesures, budget d'une relève et échec, se vérifient sur un décodage en mémoire (`tests/doubles/waves.py`) ; son dessin et son cache, sur de vrais fichiers.
 - Les étapes partagées par plusieurs écrans sont des greffons chargés par `tests/conftest.py`, découpés par domaine ([#444](https://github.com/dascritch/machincast/issues/444)) : `tests/interface_steps.py` (fixture `interface`, fenêtre, fiches, bases de départ), `menu_steps.py` (barre de menus, questions posées), `list_steps.py` (listes), `tab_steps.py` (onglets), `airplay_steps.py` (historique des passages), `player_socket_steps.py` (Machin player imaginaire sur la socket d'état) et `indexer_launch_steps.py` (Machin indexer imité).
 	Celles d'un écran sont dans son fichier de test.
 	Une étape qui sert à deux fichiers de test se déplace dans le greffon de son domaine, sans copie ; un fichier d'étapes ne dépasse pas 1 500 lignes (un scénario de `code_rules.feature` le vérifie).

@@ -20,9 +20,11 @@ from pytestqt.qtbot import QtBot
 
 from machincast.configuration import Crossfades
 from machincast.interface import timeline as timeline_module
-from machincast.interface.timeline import STEP_WITHOUT_DURATION, Gst, Plan, Timeline, WaveShape, sound_plan
+from machincast.interface.timeline import STEP_WITHOUT_DURATION, Plan, Timeline, WaveShape, sound_plan
+from machincast.interface.wave_gstreamer import GStreamerWaves
 from machincast.interface.zebra import VISIBLE, contrast
 from tests.categories import HATCHINGS
+from tests.doubles.waves import InMemoryWaves
 from tests.sounds import SOUND_FILES
 from tests.timeline_drawing import drawn_image, settle
 
@@ -52,7 +54,6 @@ class Trial:
 	shape: WaveShape | None = None
 	ongoing_to_returned: bool = False
 	mouse: int = 0
-	bus: "EndlessBus | None" = None
 	measured: list[int] = field(default_factory=list)
 	began: float = 0.0
 	took: float = 0.0
@@ -140,7 +141,7 @@ def head(trial: Trial, position: str) -> None:
 @given(parsers.parse("la forme d'onde du fichier de test « {file} », de {duration:d} secondes, en cours de calcul"))
 def ongoing_shape(trial: Trial, file: str, duration: int) -> None:
 	trial.shape = WaveShape(SOUND_FILES / file, float(duration))
-	trial.shape.start()
+	trial.shape.start(GStreamerWaves())
 	trial.ongoing_to_returned = not trial.shape.finished
 
 
@@ -148,7 +149,7 @@ def ongoing_shape(trial: Trial, file: str, duration: int) -> None:
 def shape_without_duration(trial: Trial, file: str) -> None:
 	"""Une mesure toutes les STEP_WITHOUT_DURATION secondes (https://github.com/dascritch/machincast/issues/567)."""
 	trial.shape = WaveShape(SOUND_FILES / file, None)
-	trial.shape.start()
+	trial.shape.start(GStreamerWaves())
 
 
 @given("la forme d'onde d'un fichier qui n'est pas un sonore, en cours de calcul")
@@ -156,7 +157,7 @@ def unreadable_shape(trial: Trial, tmp_path: Path) -> None:
 	fake = tmp_path / "faux.flac"
 	fake.write_text("Ceci n'est pas un sonore.\n" * 200, encoding="utf-8")
 	trial.shape = WaveShape(fake, 2.0)
-	trial.shape.start()
+	trial.shape.start(GStreamerWaves())
 
 
 # ─── Quand ─────────────────────────────────────────────────
@@ -526,43 +527,10 @@ def drawn_in_chunks(trial: Trial, monkeypatch: pytest.MonkeyPatch) -> None:
 	assert image == expected
 
 
-class EndlessBus:
-	"""Un bus qui reçoit une mesure à chaque lecture, sans jamais se vider : le décodage va plus vite que la relève."""
-
-	def __init__(self, level: Gst.Element) -> None:
-		self.level = level
-		self.read = 0
-
-	def pop(self) -> Gst.Message:
-		self.read += 1
-		return Gst.Message.new_element(self.level, Gst.Structure.new_empty("level"))
-
-
-class EndlessPipeline:
-	def __init__(self, bus: EndlessBus) -> None:
-		self.bus = bus
-
-	def get_bus(self) -> EndlessBus:
-		return self.bus
-
-
 @given("une forme d'onde dont le décodage poste des mesures sans fin")
 def endless_shape(trial: Trial) -> None:
-	Gst.init(None)
-	shape = WaveShape(SOUND_FILES / "silences.flac", None)
-	level = Gst.ElementFactory.make("level", "niveau")
-	assert level is not None
-	trial.bus = EndlessBus(level)
-	shape._level = level
-
-	def measure(_structure: object) -> bool:
-		shape.peaks.append(0.5)
-		shape.means.append(0.25)
-		return True
-
-	shape._measure = measure  # type: ignore[method-assign]
-	shape._pipeline = EndlessPipeline(trial.bus)  # type: ignore[assignment]
-	trial.shape = shape
+	trial.shape = WaveShape(SOUND_FILES / "silences.flac", None)
+	trial.shape.start(InMemoryWaves(duration=None, endless=True))
 
 
 @when(parsers.parse("la forme d'onde est relevée, avec un budget de {milliseconds:d} ms"))

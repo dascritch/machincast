@@ -393,7 +393,9 @@ class Tour:
 				self.visit(f"Plugin {plugin.label}", PluginWindow(plugin, window, configuration))
 
 	def preview(self) -> None:
-		window = PreviewWindow(self.opened.connection, self.opened.audio, self.opened.configuration)
+		window = PreviewWindow(
+			self.opened.connection, self.opened.audio, self.opened.configuration, sound_ports=self.window.sound_ports
+		)
 		window.listen_on_air("Café Noir – Nuit blanche")
 		self.look_at_window("Moniteur de l'antenne", window)
 		window.preview(self.opened.demonstration.sounds["respiration"])

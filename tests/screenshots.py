@@ -1142,7 +1142,7 @@ def _take_all(shown: Opened, directory: Path) -> dict[str, Path]:
 	preferences.ui.pages.setCurrentWidget(preferences.ui.tasks_page)
 	take("preferences-taches", preferences)
 	preferences.close()
-	preview = PreviewWindow(connection, audio, configuration)
+	preview = PreviewWindow(connection, audio, configuration, sound_ports=gstreamer_sound_ports())
 	preview.listen_on_air(f"{SOUNDS['nuit'].artist} – {SOUNDS['nuit'].title}")
 	preview.show()
 	take("preecoute", preview)
