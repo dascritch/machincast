@@ -51,7 +51,8 @@ _Machin() {
 		return 0
 	fi
 
-	# dev ne prend aucun argument ; dev-test, --scenarios puis des fonctionnalités, celles de tests/features du
+	# dev ne prend aucun argument ; dev-test, --failed seul (https://github.com/dascritch/machincast/issues/1024), ou
+	# --scenarios puis des fonctionnalités, celles de tests/features du
 	# répertoire de MachinCast, et wrapper (https://github.com/dascritch/machincast/issues/408) ; dev-screenshots, un
 	# répertoire.
 	if [[ "${binaire}" == dev ]]; then
@@ -65,7 +66,7 @@ _Machin() {
 		fi
 		if ((COMP_CWORD == debut)); then
 			if ((debut == i + 1)); then
-				mapfile -t COMPREPLY < <(compgen -W "--coverage --scenarios" -- "${courant}")
+				mapfile -t COMPREPLY < <(compgen -W "--coverage --failed --scenarios" -- "${courant}")
 			else
 				mapfile -t COMPREPLY < <(compgen -W "--scenarios" -- "${courant}")
 			fi

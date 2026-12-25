@@ -12312,8 +12312,8 @@ msgid ""
 "  Machin logs [journalctl OPTIONS…]\n"
 "  Machin [--config FILE] tasks\n"
 "  Machin banner\n"
-"  Machin dev | dev-test [--coverage] [--scenarios NAME…] | dev-screenshots "
-"[DIRECTORY]\n"
+"  Machin dev | dev-test [--failed | [--coverage] [--scenarios NAME…]] | "
+"dev-screenshots [DIRECTORY]\n"
 "  Machin -h | --help | --binaries\n"
 "\n"
 "Binaries (Machin BINARY calls Machin_BINARY with the options that follow,\n"
@@ -12394,7 +12394,7 @@ msgid ""
 "  dev          opens a subshell in the MachinCast directory, venv "
 "activated, with\n"
 "               the prompt “(MachinCast dev)”; exit leaves it\n"
-"  dev-test [--coverage] [--scenarios NAME…]\n"
+"  dev-test [--failed | [--coverage] [--scenarios NAME…]]\n"
 "               runs ruff check, ruff format --check, mypy --strict, "
 "shellcheck, pytest\n"
 "               then bats, all even after a failure, with the tools of the "
@@ -12421,6 +12421,10 @@ msgid ""
 "               started in subprocesses included, and the summary adds the "
 "coverage report:\n"
 "               the percentage of each module, with the lines never run.\n"
+"               The failed tests are listed after the summary, and kept in "
+"tests-echoues.txt;\n"
+"               --failed runs only them again, and keeps those that still "
+"fail.\n"
 "  dev-screenshots redoes the screenshots of the on-air guide, in each of "
 "its\n"
 "               languages: doc/fr/captures and doc/en/captures, or the fr "
@@ -12469,8 +12473,8 @@ msgstr ""
 "  Machin logs [OPTIONS DE journalctl…]\n"
 "  Machin [--config FICHIER] tasks\n"
 "  Machin banner\n"
-"  Machin dev | dev-test [--coverage] [--scenarios NOM…] | dev-screenshots "
-"[REPERTOIRE]\n"
+"  Machin dev | dev-test [--failed | [--coverage] [--scenarios NOM…]] | "
+"dev-screenshots [REPERTOIRE]\n"
 "  Machin -h | --help | --binaries\n"
 "\n"
 "Binaires (Machin BINAIRE appelle Machin_BINAIRE avec les options qui "
@@ -12557,7 +12561,7 @@ msgstr ""
 "  dev          ouvre un sous-shell dans le répertoire de MachinCast, venv "
 "activé, avec\n"
 "               l'invite « (MachinCast dev) » ; exit en sort\n"
-"  dev-test [--coverage] [--scenarios NOM…]\n"
+"  dev-test [--failed | [--coverage] [--scenarios NOM…]]\n"
 "               lance ruff check, ruff format --check, mypy --strict, "
 "shellcheck, pytest\n"
 "               puis bats, tous même après un échec, avec les outils du venv "
@@ -12586,6 +12590,10 @@ msgstr ""
 "               compris, et le bilan ajoute le rapport de couverture : le "
 "pourcentage de chaque\n"
 "               module, avec les lignes jamais exécutées.\n"
+"               Les tests échoués sont listés après le bilan, et gardés dans "
+"tests-echoues.txt ;\n"
+"               --failed ne relance que ceux-là, et garde ceux qui échouent "
+"encore.\n"
 "  dev-screenshots refait les captures d'écran du guide de l'antenne, dans "
 "chacune\n"
 "               de ses langues : doc/fr/captures et doc/en/captures, ou les "
@@ -12689,16 +12697,8 @@ msgid "unknown feature: %s"
 msgstr "fonctionnalité inconnue : %s"
 
 #: bin/Machin
-msgid "unknown option of dev-test: %s"
-msgstr "option inconnue de dev-test : %s"
-
-#: bin/Machin
-msgid "--scenarios requires at least one feature"
-msgstr "--scenarios demande au moins une fonctionnalité"
-
-#: bin/Machin
-msgid "%-22s not run"
-msgstr "%-22s non lancé"
+msgid "No failed test to run again."
+msgstr "Aucun test échoué à relancer."
 
 #: bin/Machin
 msgid "\\n==> Summary\\n"
@@ -12715,6 +12715,30 @@ msgstr "    1 outil en échec : %s\\n"
 #: bin/Machin
 msgid "    %s tools failed: %s\\n"
 msgstr "    %s outils en échec : %s\\n"
+
+#: bin/Machin
+msgid ""
+"\\n==> Failed tests: %s, kept in %s; Machin dev-test --failed runs only "
+"them again\\n"
+msgstr ""
+"\\n==> Tests échoués : %s, gardés dans %s ; Machin dev-test --failed ne "
+"relance qu'eux\\n"
+
+#: bin/Machin
+msgid "%s takes no argument"
+msgstr "%s ne prend pas d'argument"
+
+#: bin/Machin
+msgid "unknown option of dev-test: %s"
+msgstr "option inconnue de dev-test : %s"
+
+#: bin/Machin
+msgid "--scenarios requires at least one feature"
+msgstr "--scenarios demande au moins une fonctionnalité"
+
+#: bin/Machin
+msgid "%-22s not run"
+msgstr "%-22s non lancé"
 
 #: bin/Machin
 msgid "Machin: Machin_%s not found in %s nor in the PATH.\\n"
@@ -12750,10 +12774,6 @@ msgstr "binaire manquant"
 #: bin/Machin
 msgid "--config does not apply to %s"
 msgstr "--config ne s'applique pas à %s"
-
-#: bin/Machin
-msgid "%s takes no argument"
-msgstr "%s ne prend pas d'argument"
 
 #: bin/Machin
 msgid "dev-screenshots takes at most one directory"

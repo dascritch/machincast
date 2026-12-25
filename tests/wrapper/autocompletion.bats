@@ -35,9 +35,9 @@ completer() {
 	[ "${output}" = "$(printf '%s\n' backup-db banner dev dev-screenshots dev-test grant-read indexer interface logs maintenance-db player prepare purge restore-db status tasks webserver)" ]
 }
 
-@test "Machin dev-test <TAB> propose --coverage et --scenarios, puis --scenarios après --coverage" {
+@test "Machin dev-test <TAB> propose --coverage, --failed et --scenarios, puis --scenarios après --coverage" {
 	run completer Machin dev-test ""
-	[ "${output}" = "$(printf '%s\n' --coverage --scenarios)" ]
+	[ "${output}" = "$(printf '%s\n' --coverage --failed --scenarios)" ]
 	run completer Machin dev-test --coverage ""
 	[ "${output}" = "--scenarios" ]
 }
