@@ -4,14 +4,14 @@ import tomllib
 from pathlib import Path
 
 import pytest
-from harness.site_links import REPOSITORY, navigation, prepare, rewrite_links
+from harness.site_links import REPOSITORY, navigation, on_site, prepare, rewrite_links
 
 
 def _directory(path: str) -> bool:
 	return path in {"plugins/feed", "src/machincast"}
 
 
-def _rewrite(markdown: str, page: str = "fr/regles/tests.md", ref: str = "main") -> str:
+def _rewrite(markdown: str, page: str = "fr/administration/tests.md", ref: str = "main") -> str:
 	return rewrite_links(markdown, page, ref, _directory)
 
 
@@ -58,8 +58,22 @@ def test_une_image_en_html_de_doc_est_inchangee() -> None:
 
 
 def test_un_lien_du_niveau_de_doc_est_resolu_depuis_la_page() -> None:
-	assert _rewrite("[spec](../spec.md)", page="fr/regles/tests.md") == "[spec](../spec.md)"
+	assert _rewrite("[accueil](../../index.md)") == "[accueil](../../index.md)"
 	assert _rewrite("[readme](../README.md)", page="index.md") == f"[readme]({REPOSITORY}/blob/main/README.md)"
+
+
+@pytest.mark.parametrize(
+	("link", "target"),
+	[
+		("../spec/9-configuration.md", "blob/main/doc/fr/spec/9-configuration.md"),
+		("../spec.md#sommaire", "blob/main/doc/fr/spec.md#sommaire"),
+		("../developpement/poste.md", "blob/main/doc/fr/developpement/poste.md"),
+		("../regles/code.md", "blob/main/doc/fr/regles/code.md"),
+		("../architecture.md", "blob/main/doc/fr/architecture.md"),
+	],
+)
+def test_une_page_pour_les_developpeurs_se_lit_dans_le_depot(link: str, target: str) -> None:
+	assert _rewrite(f"[page]({link})") == f"[page]({REPOSITORY}/{target})"
 
 
 def test_la_reference_est_celle_de_la_version_publiee() -> None:
@@ -117,11 +131,24 @@ def test_la_preparation_repart_de_zero(tmp_path: Path) -> None:
 	assert not (root / "_doc" / "fr" / "guide.md").exists()
 
 
+def test_le_site_n_a_aucune_page_pour_les_developpeurs(tmp_path: Path) -> None:
+	"""https://github.com/dascritch/machincast/issues/1036 : un développeur les lit dans son clone du dépôt."""
+	root = _documentation(_repository(tmp_path) / "doc").parent
+	for name in ("developpement/README.md", "regles/code.md", "spec.md", "spec/1-vocabulaire.md", "architecture.md"):
+		path = root / "doc" / "fr" / name
+		path.parent.mkdir(parents=True, exist_ok=True)
+		path.write_text("# Développeur", encoding="utf-8")
+	prepare(root, "main")
+	prepared = sorted(entry.name for entry in (root / "_doc" / "fr").iterdir())
+	assert prepared == ["administration", "guide.md", "utilisateur", "utilisation.md"]
+	assert (root / "doc" / "fr" / "spec.md").is_file()
+
+
 def _documentation(root: Path) -> Path:
 	"""Deux guides et une page, en français : l'ordre du sommaire du guide n'est pas celui de l'alphabet."""
 	for name, content in {
 		"index.md": "# MachinCast",
-		"fr/spec.md": "# Spécification",
+		"fr/utilisation.md": "# Utilisation",
 		"fr/administration/README.md": "# Guide d'administration",
 		"fr/utilisateur/README.md": "# Guide de l'antenne\n\n1. [Prise en main](prise-en-main.md)\n2. [Antenne](antenne.md)",
 		"fr/utilisateur/antenne.md": "# Antenne",
@@ -150,50 +177,6 @@ def test_le_menu_suit_les_publics_puis_le_sommaire_de_chaque_guide(tmp_path: Pat
 					]
 				},
 				{"Guide d'administration": ["fr/administration/README.md"]},
-				"fr/spec.md",
-			]
-		},
-	]
-
-
-def test_la_specification_se_range_sous_son_sommaire_chapitres_divises_compris(tmp_path: Path) -> None:
-	"""https://github.com/dascritch/machincast/issues/987 : son sommaire, spec.md, est à côté de son répertoire, et le 10
-	ne passe pas avant le 2."""
-	for name, content in {
-		"index.md": "# MachinCast",
-		"fr/architecture.md": "# Architecture",
-		"fr/spec.md": "# Spécification fonctionnelle\n\n[1](spec/1-vocabulaire.md), [2](spec/2-ecrans/README.md), [10](spec/10-suite.md)",
-		"fr/spec/1-vocabulaire.md": "# 1. Vocabulaire",
-		"fr/spec/2-ecrans/README.md": "# 2. Écrans\n\n- [2.1](2.1-antenne.md)\n- [2.2](2.2-banque.md)\n- [2.10](2.10-menu.md)",
-		"fr/spec/2-ecrans/2.1-antenne.md": "# 2.1 Antenne",
-		"fr/spec/2-ecrans/2.2-banque.md": "# 2.2 Banque",
-		"fr/spec/2-ecrans/2.10-menu.md": "# 2.10 Menu",
-		"fr/spec/10-suite.md": "# 10. Suite",
-		"fr/utilisation.md": "# Utilisation",
-	}.items():
-		path = tmp_path / name
-		path.parent.mkdir(parents=True, exist_ok=True)
-		path.write_text(content, encoding="utf-8")
-	assert navigation(tmp_path) == [
-		"index.md",
-		{
-			"Français": [
-				"fr/architecture.md",
-				{
-					"Spécification": [
-						"fr/spec.md",
-						"fr/spec/1-vocabulaire.md",
-						{
-							"2. Écrans": [
-								"fr/spec/2-ecrans/README.md",
-								"fr/spec/2-ecrans/2.1-antenne.md",
-								"fr/spec/2-ecrans/2.2-banque.md",
-								"fr/spec/2-ecrans/2.10-menu.md",
-							]
-						},
-						"fr/spec/10-suite.md",
-					]
-				},
 				"fr/utilisation.md",
 			]
 		},
@@ -209,8 +192,12 @@ def test_la_preparation_ecrit_la_configuration_avec_son_menu(tmp_path: Path) -> 
 	assert project["nav"] == navigation(root / "_doc")
 
 
-def test_le_menu_du_depot_a_toutes_les_pages_de_la_documentation() -> None:
-	documentation = Path(__file__).resolve().parents[2] / "doc"
+def test_le_menu_du_depot_a_toutes_les_pages_du_site(tmp_path: Path) -> None:
+	depot = Path(__file__).resolve().parents[2]
+	for name in ("doc", "pages", "zensical.toml"):
+		(tmp_path / name).symlink_to(depot / name)
+	prepare(tmp_path, "main")
+	documentation = tmp_path / "_doc"
 
 	def pages(entries: list[object]) -> list[str]:
 		found = []
@@ -222,7 +209,8 @@ def test_le_menu_du_depot_a_toutes_les_pages_de_la_documentation() -> None:
 					found.extend(pages(section))
 		return found
 
-	expected = sorted(page.relative_to(documentation).as_posix() for page in documentation.rglob("*.md"))
+	names = [page.relative_to(depot).as_posix() for page in (depot / "doc").rglob("*.md")]
+	expected = sorted(name.removeprefix("doc/") for name in names if on_site(name))
 	assert sorted(pages(list(navigation(documentation)))) == expected
 
 

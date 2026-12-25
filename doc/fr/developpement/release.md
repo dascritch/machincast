@@ -58,10 +58,11 @@ Puis créer la release GitHub du tag, intitulée `MachinCast <version>`, en pré
 
 ## Site public
 
-Le tag publie aussi le site public, sur GitHub Pages ([#969](https://github.com/dascritch/machincast/issues/969)) : le workflow `.github/workflows/pages.yml` construit `doc/` avec [Zensical](https://zensical.org/) (`zensical.toml`, [#977](https://github.com/dascritch/machincast/issues/977)), l'ajoute à la branche `gh-pages` sous le numéro de la version avec `mike`, et en fait la version par défaut (`latest`).
+Le tag publie aussi le site public, sur GitHub Pages ([#969](https://github.com/dascritch/machincast/issues/969)) : le workflow `.github/workflows/pages.yml` construit la documentation des utilisateurs avec [Zensical](https://zensical.org/) (`zensical.toml`, [#977](https://github.com/dascritch/machincast/issues/977)), l'ajoute à la branche `gh-pages` sous le numéro de la version avec `mike`, et en fait la version par défaut (`latest`).
 Les versions précédentes restent publiées, dans le sélecteur de version du site.
-Avant la construction, `python -m harness.site_links` prépare dans `_doc/` une copie de `doc/` et de l'habillage du site (`pages/assets/`), et dans `_zensical.toml` la configuration avec son menu.
-Les liens de la documentation qui sortent de `doc/` y renvoient au dépôt, au tag de la version, et le menu se déduit des pages : une page ajoutée y entre d'elle-même, à la place que lui donne le sommaire de son guide.
+Le site est pour l'équipe de l'antenne et l'administrateur du poste : il a leurs deux guides, et pas les pages pour les développeurs (ce guide, les règles, la spécification, l'architecture), qui se lisent dans un clone du dépôt ([#1036](https://github.com/dascritch/machincast/issues/1036), `FOR_DEVELOPERS` de `harness/site_links.py`).
+Avant la construction, `python -m harness.site_links` prépare dans `_doc/` une copie des pages publiées et de l'habillage du site (`pages/assets/`), et dans `_zensical.toml` la configuration avec son menu.
+Les liens qui sortent de ces pages y renvoient au dépôt, au tag de la version, et le menu se déduit des pages : une page ajoutée y entre d'elle-même, à la place que lui donne le sommaire de son guide.
 Une page ne porte que la partie du menu qui la concerne (`navigation.prune`, [#1036](https://github.com/dascritch/machincast/issues/1036)) : les autres sections y sont un lien vers leur première page. Le menu complet doublait le poids des pages.
 Le site s'affiche en thème clair, sombre, ou celui du système du lecteur ; ses couleurs sont dans `pages/assets/site.css`.
 
