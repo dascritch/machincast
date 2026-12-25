@@ -242,6 +242,11 @@ def section(qtbot: QtBot, title: str, state: str) -> QGroupBox:
 	group.setParent(None)
 	qtbot.addWidget(group)
 	group.resize(500, 120)
+	# Le lissage sous-pixel, réglage du poste, ne se dessine que sur un fond opaque : le bloc capturé et l'image
+	# attendue n'auraient pas les mêmes pixels (https://github.com/dascritch/machincast/issues/1023).
+	font = group.font()
+	font.setStyleStrategy(QFont.StyleStrategy.NoSubpixelAntialias)
+	group.setFont(font)
 	return group
 
 

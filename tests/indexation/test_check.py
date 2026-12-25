@@ -187,9 +187,10 @@ def always_healthy(results: list[Check]) -> None:
 	assert result_list == []
 
 
-@then("autant de descripteurs de fichier sont ouverts qu'avant les vérifications")
+@then("pas plus de descripteurs de fichier sont ouverts qu'avant les vérifications")
 def without_leak(limit: Limit) -> None:
-	assert opened_descriptors() == limit.opened_list
+	# Un de moins n'est pas une fuite : GStreamer ou Python a pu en fermer un, ouvert avant.
+	assert opened_descriptors() <= limit.opened_list
 
 
 @when(

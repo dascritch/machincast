@@ -31,7 +31,7 @@ Fonctionnalité: Vérification d'un fichier par décodage complet
 		Et un processus limité à 40 descripteurs de fichier de plus que ceux déjà ouverts
 		Quand je vérifie ce fichier 60 fois de suite
 		Alors le fichier est sain à chaque vérification
-		Et autant de descripteurs de fichier sont ouverts qu'avant les vérifications
+		Et pas plus de descripteurs de fichier sont ouverts qu'avant les vérifications
 
 		Exemples:
 			| format |
