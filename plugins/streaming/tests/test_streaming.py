@@ -630,7 +630,8 @@ def polkit(context: Context, tmp_path: Path, answer: str) -> None:
 	context.pkcheck_arguments = tmp_path / "pkcheck-arguments"
 	script = tmp_path / "pkcheck"
 	script.write_text(
-		f'#!/bin/sh\nfor given in "$@"; do echo "$given"; done > "{context.pkcheck_arguments}"\n'
+		f'#!/bin/sh\nfor given in "$@"; do echo "$given"; done > "{context.pkcheck_arguments}.en-cours"\n'
+		f'mv "{context.pkcheck_arguments}.en-cours" "{context.pkcheck_arguments}"\n'
 		f"exit {POLKIT[answer]}\n",
 		encoding="utf-8",
 	)
