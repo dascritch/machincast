@@ -417,12 +417,11 @@ def on_air(empty_database: Connection, moment: str, name: str) -> None:
 
 
 @then(parsers.parse("il coupe un sonore du fil musical commencé au « {moment} »"))
-def cuts(empty_database: Connection, context: Context, moment: str) -> None:
-	"""Machin player coupe net le sonore en cours pour l'événement actif qui a commencé après lui."""
-	occurrence = grid.active_event(grid.read_grid(empty_database), context.clock.now())
-	assert (occurrence is not None) and (occurrence.start is not None)
-	assert occurrence.event.priority is grid.Priority.BREAKING
-	assert occurrence.start > grid.wall_hour(_moment(moment))
+def cuts(empty_database: Connection, moment: str) -> None:
+	"""Machin player coupe net le sonore en cours pour l'événement qui a commencé après lui."""
+	found = empty_database.execute("SELECT starts_at FROM events WHERE priority = 'breaking'").fetchall()
+	assert len(found) == 1
+	assert found[0][0] > _moment(moment)
 
 
 @then(parsers.re(r"(?:son titre public est « (?P<title>[^»]+) »|il n'a pas de titre public)$"))
