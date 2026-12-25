@@ -46,7 +46,28 @@ MACHINCAST_CONFIG_TEST=configuration-test-locale.toml pytest
 
 Si PostgreSQL est injoignable, ou si le compte n'endosse pas les quatre rôles, les scénarios de base de données sont ignorés avec la commande à lancer.
 
-Sans `install.sh`, préparer la base de test à la main avec les étapes 2, 4 et 5 de [Installer à la main](../../../INSTALL.fr.md#installer-à-la-main), en ne créant que la base `machincast_test`. Les commandes de développement sont résumées dans [AGENTS.md](../../../AGENTS.md), et les règles du projet dans [doc/fr/regles](../regles/developpement.md).
+Les règles du projet sont dans [doc/fr/regles](../regles/developpement.md), et les commandes du quotidien dans [AGENTS.md](../../../AGENTS.md). Pour travailler avec un agent de code : [Agent de code](agent.md).
+
+## Préparer la base de test à la main
+
+`install.sh` la prépare déjà. Sans lui, faire d'abord les étapes 1 et 2 de [Installer à la main](../../../INSTALL.fr.md#installer-à-la-main), les paquets et l'environnement virtuel, puis ([#988](https://github.com/dascritch/machincast/issues/988)) :
+
+```bash
+.venv/bin/pip install --constraint constraints.txt --editable ".[dev]"
+sudo -u postgres createuser "$(id -un)"
+sudo -u postgres createdb --owner="$(id -un)" machincast_test
+sudo -u postgres psql -c "CREATE ROLE machincast_player NOLOGIN" -c "CREATE ROLE machincast_indexer NOLOGIN" \
+	-c "CREATE ROLE machincast_interface NOLOGIN" -c "CREATE ROLE machincast_webserver NOLOGIN"
+sudo -u postgres psql -c "GRANT machincast_player, machincast_indexer, machincast_interface, machincast_webserver TO \"$(id -un)\" WITH INHERIT FALSE, SET TRUE"
+```
+
+Il faut PostgreSQL 16 ou plus récent, avec l'authentification `peer`. Le compte ne reçoit ni `CREATEDB` ni `CREATEROLE` : propriétaire de la base, il endosse les quatre rôles sans en hériter les droits. Une erreur `role … already exists` signifie qu'ils existent déjà.
+
+Les tests appliquent eux-mêmes le schéma. Pour l'appliquer à la main :
+
+```bash
+.venv/bin/yoyo apply --batch --database "postgresql+psycopg:///machincast_test?host=/var/run/postgresql" src/machincast/migrations/
+```
 
 ## Captures d'écran du guide de l'antenne
 

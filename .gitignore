@@ -229,6 +229,12 @@ fichiers-machincast.txt
 /sorties/
 /sauvegardes/
 
+# Agents de code : ce qui reste sur chaque poste (https://github.com/dascritch/machincast/issues/991)
+/.claude/settings.local.json
+/.claude/worktrees/
+/.code-review-graph/
+/CLAUDE.local.md
+
 # Rapports de crash des binaires (https://github.com/dascritch/machincast/issues/342)
 /crash-dump/
 

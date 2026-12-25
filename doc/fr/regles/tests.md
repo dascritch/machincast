@@ -61,6 +61,22 @@ La PR d'un ticket, vers `preprod`, ne lance jamais la suite complète ; celle d'
 Les tickets se comptent depuis le précédent ticket de ce type ; ce ticket se crée à la fermeture du dixième, et avant de commencer la [préparation d'une version](../developpement/release.md).
 Les échecs qu'il trouve deviennent des tickets, ou des corrections dans le sien quand elles sont petites.
 
+## Sortie des tests
+
+Un agent de code garde en contexte chaque ligne qu'il lit ([#989](https://github.com/dascritch/machincast/issues/989)) : il ne lit que le bilan et les échecs.
+
+- En direct, `pytest -q --tb=short tests/<famille>/test_<sujet>.py` : un point par test réussi, et quelques lignes par échec.
+	Jamais `-v`, qui nomme chaque test réussi.
+- La sortie de `bin/Machin dev-test`, avec ou sans `--scenarios`, et celle d'une suite complète vont dans un fichier :
+
+```bash
+bin/Machin dev-test --scenarios streams >/tmp/dev-test.txt 2>&1
+grep -E '^(FAILED|ERROR|not ok)' /tmp/dev-test.txt   # les tests en échec
+tail -12 /tmp/dev-test.txt                           # le bilan, un résultat par outil
+```
+
+- Un échec se lit ensuite en relançant son seul module, par `pytest -q --tb=short`.
+
 ## Base de test
 
 - Les tests lisent `tests/configuration-test.toml`, ou le fichier désigné par la variable d'environnement `MACHINCAST_CONFIG_TEST` ([#5](https://github.com/dascritch/machincast/issues/5)).
@@ -71,7 +87,7 @@ Les échecs qu'il trouve deviennent des tickets, ou des corrections dans le sien
 - Le schéma de la base de test est appliqué par les mêmes migrations yoyo que la production (voir [base-de-donnees.md](base-de-donnees.md)).
 - Les tests ne créent jamais de compte PostgreSQL et n'attribuent jamais de rôle ([PR #72](https://github.com/dascritch/machincast/pull/72)).
 	Le compte qui les lance doit déjà endosser les quatre rôles de MachinCast (`WITH INHERIT FALSE, SET TRUE`), comme après `install.sh`, sans aucun droit particulier sur le serveur.
-	Sinon, `empty_database` ignore les scénarios de base en indiquant la commande `postgres` à lancer (`AGENTS.md`).
+	Sinon, `empty_database` ignore les scénarios de base en indiquant la commande `postgres` à lancer ([poste de développement](../developpement/poste.md#préparer-la-base-de-test-à-la-main)).
 	Un compte superutilisateur endosse les rôles sans autorisation : les scénarios de base passent, mais celui de `roles.feature` qui vérifie les autorisations du compte échoue, en expliquant pourquoi et en donnant les commandes à lancer.
 - Un ordre attendu ne dépend jamais de la collation de la base de test, qui suit la langue du poste : en `C.UTF-8`, « Élodie » vient après « Les Gaufres » ; en français, avant ([#134](https://github.com/dascritch/machincast/issues/134)).
 	Une liste rangée en base ne compare pas, dans un scénario, des noms qui commencent par une lettre accentuée, ou qui ne diffèrent que par les majuscules.

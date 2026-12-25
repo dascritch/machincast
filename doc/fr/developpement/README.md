@@ -3,6 +3,7 @@
 Ce guide s'adresse aux développeurs de MachinCast. L'usage de l'interface est décrit dans le [guide de l'antenne](../utilisateur/README.md), l'installation et l'exploitation du poste dans le [guide d'administration](../administration/README.md).
 
 - [Poste de développement](poste.md) : installer les outils, lancer les tests, refaire les captures d'écran du guide de l'antenne et des plugins.
+- [Agent de code](agent.md) : ce que le dépôt donne à Claude Code et aux autres agents, ce qui reste sur chaque poste, et comment l'entretenir ([#991](https://github.com/dascritch/machincast/issues/991)).
 - [Métriques de code](metriques.md) : le commentaire de chaque PR, ce que chaque chiffre mesure et comment lancer le harnais ([#738](https://github.com/dascritch/machincast/issues/738)).
 - [Publier une version](release.md) : préparer, vérifier et publier une release, ses nouveautés et son archive.
 - [Écrire un plugin](plugins.md) : son répertoire, son manifest, sa vérification, son activation et ses points d'extension ([#348](https://github.com/dascritch/machincast/issues/348)).
@@ -25,7 +26,7 @@ Ce guide s'adresse aux développeurs de MachinCast. L'usage de l'interface est d
   - [Machin indexer](../regles/indexation.md) ;
   - [Machin interface](../regles/interface.md) ;
   - [Wrapper Machin, configuration, install.sh](../regles/wrapper.md).
-- [AGENTS.md](../../../AGENTS.md) : les commandes du dépôt, en résumé.
+- [AGENTS.md](../../../AGENTS.md) : les commandes du quotidien, la règle à lire selon le code modifié, et les impératifs, en une page que les agents de code chargent à chaque session.
 - Les tickets : [GitHub Issues](https://github.com/dascritch/machincast/issues).
 
 ## Où va la documentation
