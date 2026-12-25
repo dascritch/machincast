@@ -40,6 +40,14 @@ Fonctionnalité: La grille gardée en mémoire par Machin player
 			| la session du 2026-10-14 de l'événement « Direct » est rétablie en base       | d1     |
 			| la session sautée de l'événement « Direct » passe du 2026-10-14 au 2026-10-15 | d1     |
 
+	Scénario: Un imprévu créé pendant un sonore coupe l'antenne dès le pas suivant, et la rend à sa fin sans rien relire
+		Quand l'imprévu « Alerte » est créé en base de 20:00:04 à 20:01:00, avec le sonore « a1 »
+		Et la diffusion avance de 1 seconde
+		Alors l'airplay montre les passages « f1 », « a1 »
+		Quand la diffusion avance de 61 secondes
+		Alors l'airplay montre les passages « f1 », « a1 », « f2 »
+		Et la grille a été relue 1 fois en base
+
 	Scénario: Un événement supprimé pendant qu'il joue rend l'antenne à la fin de son sonore
 		Quand l'événement « Flash » commence en base à 20:00:03
 		Et la diffusion avance de 5 secondes

@@ -5,6 +5,7 @@ ceux de l'interface, sans lui demander de relire la grille. Les étapes partagé
 """
 
 from datetime import date
+from pathlib import Path
 
 import psycopg
 import pytest
@@ -12,6 +13,7 @@ from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast.player import schedule_postgres
 from machincast.shared.grid import DAY_NAMES, DAYS, Event
+from tests.broadcast_steps import Bench, create_sound, sound_duration
 
 scenarios("grid_reading.feature")
 
@@ -46,6 +48,25 @@ def move(empty_database: Connection, name: str, hour: str) -> None:
 		"UPDATE events SET starts_at = %s::timestamptz WHERE internal_name = %s",
 		(f"2026-10-14 {hour} Europe/Paris", name),
 	)
+
+
+@when(parsers.parse("l'imprévu « {name} » est créé en base de {start} à {end}, avec le sonore « {title} »"))
+def create_breaking(
+	bench: Bench, empty_database: Connection, tmp_path: Path, name: str, start: str, end: str, title: str
+) -> None:
+	"""Comme la fenêtre « vers un feed… » de l'interface : l'événement et sa liste, dans une seule transaction."""
+	with empty_database.transaction():
+		found = empty_database.execute(
+			"INSERT INTO events (internal_name, priority, starts_at, ends_at)"
+			" VALUES (%s, 'breaking', %s::timestamptz, %s::timestamptz) RETURNING id",
+			(name, f"2026-10-14 {start} Europe/Paris", f"2026-10-14 {end} Europe/Paris"),
+		).fetchone()
+		assert found is not None
+		empty_database.execute(
+			"INSERT INTO event_items (event_id, position, sound_id) VALUES (%s, 1, %s)",
+			(found[0], create_sound(bench, empty_database, tmp_path, title)),
+		)
+		sound_duration(empty_database, 60)
 
 
 @when(parsers.parse("l'événement « {name} » est supprimé en base"))
