@@ -1,6 +1,7 @@
 """Étapes des captures d'écran du guide utilisateur (https://github.com/dascritch/machincast/issues/128), dans chaque
 langue du guide (https://github.com/dascritch/machincast/issues/766)."""
 
+import json
 import os
 import re
 import subprocess
@@ -16,7 +17,8 @@ from pytest_bdd import parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast.interface import sections
-from tests import screenshots
+from machincast.interface.plugin_presentation import HEIGHT
+from tests import plugin_screenshots, screenshots
 
 scenarios("screenshots.feature")
 
@@ -24,6 +26,9 @@ ROOT = Path(__file__).resolve().parents[2]
 IMAGE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)")
 MINIMAL_COLOURS = 20
 """Couleurs distinctes, au moins, d'une capture qui montre un écran, sur un échantillon de ses pixels."""
+
+MINIMAL_PLUGIN_COLOURS = 8
+"""De même pour la capture d'un plugin, bien plus petite."""
 
 Connection = psycopg.Connection[tuple[object, ...]]
 
@@ -149,11 +154,8 @@ def cited_in_screenshots(language: str, language2: str) -> None:
 
 @then("chaque sous-répertoire de langue contient une image PNG par capture, et rien d'autre")
 def a_by_screenshot(tmp_path: Path) -> None:
-	expected = set()
 	for language in screenshots.GUIDE_LANGUAGES:
-		for name in produced_list():
-			expected.add(f"{language}/{name}")
-	assert images(tmp_path / "captures") == expected
+		assert images(tmp_path / "captures" / language) == produced_list()
 
 
 @then(parsers.parse("la capture « {name} » fait {width:d} × {height:d} pixels dans chaque langue"))
@@ -237,3 +239,66 @@ def beside_box(fields: dict[str, tuple[QRect, QRect]]) -> None:
 	box, disc = fields["QCheckBox"]
 	assert disc.right() < box.left()
 	assert abs(disc.center().y() - box.center().y()) <= 1
+
+
+# ─── Les captures des plugins ──────────────────────────────
+
+
+def plugin_images(root: Path) -> set[str]:
+	"""Les captures des plugins sous ce répertoire : « rerun/illustrations/screen-event.png »."""
+	return {path.relative_to(root).as_posix() for path in root.glob("*/illustrations/*.png")}
+
+
+def plugin_captures() -> set[str]:
+	"""Celles que produit Machin dev-screenshots, dans chaque langue."""
+	expected = set()
+	for plugin, names in plugin_screenshots.CAPTURES.items():
+		for name in names:
+			for language in screenshots.GUIDE_LANGUAGES:
+				path = plugin_screenshots.path_of(ROOT, plugin, name, language)
+				expected.add(path.relative_to(ROOT).as_posix())
+	return expected
+
+
+@then("chaque plugin livré qui s'accroche à l'interface graphique a une capture")
+def every_plugin_captured() -> None:
+	hooked = set()
+	for manifest in (ROOT / "plugins").glob("*/manifest.json"):
+		if "Machin_interface" in json.loads(manifest.read_text(encoding="utf-8"))["binaries"]:
+			hooked.add(manifest.parent.name)
+	assert hooked == set(plugin_screenshots.CAPTURES)
+
+
+@then("les captures des plugins sont celles de Machin dev-screenshots, en français et en anglais")
+def plugin_captures_present() -> None:
+	assert plugin_images(ROOT / "plugins") == plugin_captures(), "lancer bin/Machin dev-screenshots"
+
+
+@then("chaque capture d'un plugin a deux fois la hauteur de l'icône, et la première tient à côté d'elle")
+def plugin_capture_sizes(qapp: QApplication) -> None:
+	double = plugin_screenshots.RATIO * HEIGHT
+	for plugin, names in plugin_screenshots.CAPTURES.items():
+		assert list(names) == sorted(names), plugin
+		for language in screenshots.GUIDE_LANGUAGES:
+			widths = []
+			for name in names:
+				image = QImage(str(plugin_screenshots.path_of(ROOT / "plugins", plugin, name, language)))
+				assert image.height() == double, (plugin, name)
+				widths.append(image.width())
+			assert widths[0] <= plugin_screenshots.RATIO * plugin_screenshots.WIDEST, plugin
+
+
+@then(
+	"le sous-répertoire « plugins » contient chaque capture de plugin, en français et en anglais, aucune d'une couleur "
+	"unie"
+)
+def plugin_captures_produced(tmp_path: Path) -> None:
+	produced = tmp_path / "captures" / "plugins"
+	assert plugin_images(produced) == plugin_captures()
+	for name in plugin_images(produced):
+		image = QImage(str(produced / name))
+		colours = set()
+		for x in range(0, image.width(), 5):
+			for y in range(0, image.height(), 5):
+				colours.add(image.pixel(x, y))
+		assert len(colours) >= MINIMAL_PLUGIN_COLOURS, name

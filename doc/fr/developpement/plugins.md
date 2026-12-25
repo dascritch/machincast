@@ -27,7 +27,7 @@ plugins/horloge/
 	tests/
 	bin/
 	doc/                           son guide, <guide>.md et <guide>.en.md
-	illustrations/                 facultatif : une icône ou des captures
+	illustrations/                 facultatif : l'icône et les captures
 ```
 
 Son paquet Python est `machincast_<nom>`, les `-` du nom en `_` : `src/machincast_horloge/`.
@@ -35,10 +35,16 @@ MachinCast l'importe depuis `src/` quand il charge le plugin ; il n'est pas inst
 
 L'onglet « Plugins » des « Paramètres du service… » et `Machin prepare` montrent, une fois le plugin déplié, ses illustrations et un lien vers son guide ([#940](https://github.com/dascritch/machincast/issues/940)) :
 
-- `illustrations/` contient une icône, ou une ou plusieurs captures d'écran, en SVG, PNG ou JPEG, montrées dans l'ordre de leurs noms.
-	Une image de plus de 100 pixels de côté est réduite à l'affichage ; une capture de 200 pixels reste nette sur un écran à haute densité.
+- `illustrations/` contient une icône et, pour un plugin qui change l'interface graphique, des captures d'écran, en SVG, PNG ou JPEG.
+	Elles se suivent sur une ligne, sous la description, dans l'ordre de leurs noms ; une galerie trop large défile d'un bord à l'autre.
+	`icon.svg` passe ainsi avant `screen-event.png`.
+	Une image de plus de 100 pixels de haut est réduite à cette hauteur, celle de l'icône ; une capture de 200 pixels de haut reste nette sur un écran à haute densité.
+	Une capture montre ce que le plugin ajoute, un champ, un bloc, une entrée de menu, et non toute la fenêtre : à 100 pixels de haut, un écran entier ne se lit pas.
+	`screen-event.en.png` remplace `screen-event.png` quand l'interface est en anglais.
 	Une icône se lit sur un thème clair comme sur un thème sombre : celles des plugins livrés ont leur propre fond, un carré arrondi.
 - Le lien ouvre le guide de `doc/` dans la langue de la session : sur GitHub pour un plugin livré avec MachinCast, le fichier lui-même pour un autre.
+
+Les captures des plugins livrés se refont avec celles du guide de l'antenne, par `Machin dev-screenshots` ([Captures des plugins](poste.md#captures-des-plugins)).
 
 ## Le manifest
 

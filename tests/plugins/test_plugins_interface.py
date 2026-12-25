@@ -14,8 +14,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QDesktopServices, QPixmap
+from PySide6.QtCore import QPoint, QPointF, Qt
+from PySide6.QtGui import QDesktopServices, QPixmap, QWheelEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QAbstractItemView, QDialogButtonBox, QLabel, QMenu, QPushButton, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
@@ -262,6 +262,13 @@ def _shown_details(opened: Opened, name: str) -> plugin_presentation.PluginPrese
 	return entry.presentation
 
 
+def _show_plugins(opened: Opened) -> None:
+	assert opened.window is not None
+	assert opened.window.plugins_page is not None
+	opened.window.ui.pages.setCurrentWidget(opened.window.plugins_page)
+	opened.window.show()
+
+
 @then(parsers.parse("le plugin « {name} », déplié, montre des illustrations de :"))
 def shows_illustrations(opened: Opened, name: str, datatable: list[list[str]]) -> None:
 	sizes = []
@@ -271,10 +278,67 @@ def shows_illustrations(opened: Opened, name: str, datatable: list[list[str]]) -
 	assert sizes == [line[0].strip() for line in datatable]
 
 
+@then(
+	parsers.parse("ces illustrations sont sur une ligne, sous le texte et le lien vers le guide du plugin « {name} »")
+)
+def under_the_text(opened: Opened, name: str) -> None:
+	entry = _entry(opened, name)
+	_show_plugins(opened)
+	presentation = entry.presentation
+	assert presentation.link is not None
+	tops = set()
+	for image in presentation.illustrations:
+		tops.add(image.mapTo(entry, QPoint(0, 0)).y())
+	assert len(tops) == 1
+	for text in (*entry.lines, presentation.link):
+		assert text.mapTo(entry, text.rect().bottomLeft()).y() < min(tops)
+
+
+@then(parsers.parse("la galerie du plugin « {name} » défile, et montre ses illustrations sur toute leur hauteur"))
+def gallery_scrolls(qtbot: QtBot, opened: Opened, name: str) -> None:
+	_show_plugins(opened)
+	gallery = _entry(opened, name).presentation.gallery
+	assert gallery is not None
+	qtbot.waitUntil(lambda: gallery.horizontalScrollBar().maximum() > 0)
+	assert gallery.width() < plugin_presentation.HEIGHT * 15
+	assert gallery.viewport().height() == plugin_presentation.HEIGHT
+	assert gallery.verticalScrollBar().maximum() == 0
+
+
+@then(parsers.parse("la molette, sur la galerie du plugin « {name} », fait défiler l'onglet"))
+def wheel_passes(opened: Opened, name: str) -> None:
+	gallery = _entry(opened, name).presentation.gallery
+	assert gallery is not None
+	place = QPointF(10, 10)
+	for turn, passed in ((QPoint(0, -120), True), (QPoint(-120, 0), False)):
+		event = QWheelEvent(
+			place,
+			gallery.viewport().mapToGlobal(place),
+			QPoint(),
+			turn,
+			Qt.MouseButton.NoButton,
+			Qt.KeyboardModifier.NoModifier,
+			Qt.ScrollPhase.NoScrollPhase,
+			False,
+		)
+		gallery.wheelEvent(event)
+		assert event.isAccepted() is not passed
+	assert gallery.horizontalScrollBar().value() > 0
+
+
+@then(parsers.re(r"le plugin « (?P<name>\S+) » a, en (?P<language>\S+), les illustrations (?P<files>.+)"))
+def translated_captures(
+	monkeypatch: pytest.MonkeyPatch, plugin_directory: Path, name: str, language: str, files: str
+) -> None:
+	monkeypatch.setattr(i18n, "_language", {"français": "fr", "anglais": "en"}[language])
+	found = [path.name for path in plugin_presentation.illustrations(plugin_directory / name)]
+	assert found == re.findall(r"« (\S+) »", files)
+
+
 @then(parsers.parse("le plugin « {name} », déplié, ne montre ni illustration, ni lien"))
 def shows_nothing(opened: Opened, name: str) -> None:
 	presentation = _shown_details(opened, name)
-	assert (presentation.illustrations, presentation.link) == ([], None)
+	assert (presentation.illustrations, presentation.gallery, presentation.link) == ([], None, None)
 
 
 @when(
@@ -296,12 +360,16 @@ def opens_guide(addresses: list[str], plugin_directory: Path, file: str, name: s
 	assert addresses == [(plugin_directory / name / "doc" / file).as_uri()]
 
 
-@then("chaque plugin livré a au moins une illustration lisible")
+@then("chaque plugin livré a une icône, la première de ses illustrations, toutes lisibles")
 def bundled_illustrations(qtbot: QtBot) -> None:
 	missing = []
 	for found in plugins.discover(version.DROP / "plugins"):
 		files = plugin_presentation.illustrations(found.directory)
-		if (files == []) or (len(plugin_presentation.pixmaps(files, 1.0)) != len(files)):
+		if (
+			(files == [])
+			or (files[0].name != "icon.svg")
+			or (len(plugin_presentation.pixmaps(files, 1.0)) != len(files))
+		):
 			missing.append(found.name)
 	assert missing == []
 

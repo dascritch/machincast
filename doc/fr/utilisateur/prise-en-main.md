@@ -364,7 +364,7 @@ L'intranet ne fonctionne pas sans les plugins **API**, pour ses comptes, et **Es
 
 ### Page Plugins
 
-Chaque plugin a sa ligne : une case, son nom, sa version, et `activable` ou `pas activable`. Un clic sur la ligne la déplie : une illustration, ce que fait le plugin, le lien **Documentation du plugin**, qui ouvre son guide dans le navigateur, et ce qui l'empêche d'être activé, le cas échéant.
+Chaque plugin a sa ligne : une case, son nom, sa version, et `activable` ou `pas activable`. Un clic sur la ligne la déplie : ce que fait le plugin, ce qui l'empêche d'être activé, le cas échéant, le lien **Documentation du plugin**, qui ouvre son guide dans le navigateur, puis son icône et des images de ce qu'il ajoute à l'interface.
 
 - Cocher un plugin coche aussi ceux dont il a besoin ; en décocher un décoche ceux qui en ont besoin. Ses réglages sont gardés.
 - Un plugin qui range ses données dans la base s'installe à la validation, après une sauvegarde de la base ; la barre d'état dit quand c'est fait, ou pourquoi non.

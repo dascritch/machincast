@@ -39,26 +39,47 @@ Fonctionnalité: Les plugins dans l'interface : l'onglet « Plugins » et le men
 
 	# ─── Illustrations et documentation (https://github.com/dascritch/machincast/issues/940) ───
 
-	Scénario: Un plugin déplié montre ses illustrations, sans dépasser 100 pixels, et un lien vers son guide
-		Étant donné le plugin « horloge » a l'illustration « 1-fenêtre.png » de 400 × 200 pixels
-		Et le plugin « horloge » a l'illustration « 2-bouton.png » de 60 × 30 pixels
-		Et le plugin « horloge » a l'illustration « 3-icône.svg »
-		Et le plugin « horloge » a l'illustration « 4-illisible.png », qui n'est pas une image
+	Scénario: Un plugin déplié montre, sous son texte et le lien vers son guide, la galerie de ses illustrations
+		Son icône, puis ses captures d'écran, côte à côte, chacune de 100 pixels de haut au plus, et de toute sa largeur.
+		Étant donné le plugin « horloge » a l'illustration « screen-fenêtre.png » de 400 × 200 pixels
+		Et le plugin « horloge » a l'illustration « screen-bouton.png » de 60 × 30 pixels
+		Et le plugin « horloge » a l'illustration « icon.svg »
+		Et le plugin « horloge » a l'illustration « screen-illisible.png », qui n'est pas une image
 		Et le plugin « horloge » a le guide « heure.md » et sa traduction « heure.en.md »
 		Quand j'ouvre les paramètres du service
 		Alors le plugin « horloge », déplié, montre des illustrations de :
-			| 100 × 50  |
-			| 60 × 30   |
 			| 100 × 100 |
+			| 60 × 30   |
+			| 200 × 100 |
+		Et ces illustrations sont sur une ligne, sous le texte et le lien vers le guide du plugin « horloge »
 		Quand je suis le lien « Documentation du plugin » du plugin « horloge »
 		Alors le navigateur ouvre le guide « heure.md » du plugin « horloge »
+
+	Scénario: Une galerie plus large que l'onglet défile d'un bord à l'autre, sans rétrécir ses captures
+		Étant donné le plugin « horloge » a l'illustration « screen-fenêtre.png » de 3000 × 200 pixels
+		Quand j'ouvre les paramètres du service
+		Alors le plugin « horloge », déplié, montre des illustrations de :
+			| 1500 × 100 |
+		Et la galerie du plugin « horloge » défile, et montre ses illustrations sur toute leur hauteur
+		Et la molette, sur la galerie du plugin « horloge », fait défiler l'onglet
+
+	Plan du scénario: Une capture traduite remplace la française pour un utilisateur en anglais
+		Étant donné le plugin « horloge » a l'illustration « icon.svg »
+		Et le plugin « horloge » a l'illustration « screen-fenêtre.png » de 400 × 200 pixels
+		Et le plugin « horloge » a l'illustration « screen-fenêtre.en.png » de 600 × 200 pixels
+		Alors le plugin « horloge » a, en <langue>, les illustrations <illustrations>
+
+		Exemples:
+			| langue   | illustrations                           |
+			| français | « icon.svg », « screen-fenêtre.png »    |
+			| anglais  | « icon.svg », « screen-fenêtre.en.png » |
 
 	Scénario: Un plugin sans illustration ni guide n'en montre pas
 		Quand j'ouvre les paramètres du service
 		Alors le plugin « horloge », déplié, ne montre ni illustration, ni lien
 
 	Scénario: Chaque plugin livré avec MachinCast a une illustration, et un guide dans la langue de la session
-		Alors chaque plugin livré a au moins une illustration lisible
+		Alors chaque plugin livré a une icône, la première de ses illustrations, toutes lisibles
 		Et le guide de chaque plugin livré s'ouvre sur GitHub, en français et en anglais
 
 	Scénario: Les préférences de l'interface n'ont pas d'onglet « Plugins »

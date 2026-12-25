@@ -6,7 +6,7 @@
 #   Machin banner                                   bannière, version, état du service
 #   Machin dev                                      sous-shell de développement, venv activé
 #   Machin dev-test [--coverage] [--scenarios NOM…]  lance les outils de vérification, avec un bilan
-#   Machin dev-screenshots [REPERTOIRE]                refait les captures d'écran du guide de l'antenne
+#   Machin dev-screenshots [REPERTOIRE]                refait les captures d'écran du guide de l'antenne et des plugins
 #
 # Règles : doc/fr/regles/wrapper.md. Tests : bats tests/wrapper.
 
@@ -119,6 +119,7 @@ Development (computer installed by ./install.sh --dev):
                languages: doc/fr/captures and doc/en/captures, or the fr and en
                subdirectories of DIRECTORY; the interface off screen, on a
                demonstration written in the test database, never in the production one.
+               It then redoes those of the plugins, in their illustrations directory.
 
 Wrapper options:
   --config FILE, --config=FILE

@@ -52,8 +52,8 @@ Sans `install.sh`, préparer la base de test à la main avec les étapes 2, 4 et
 Le [guide de l'antenne](../utilisateur/README.md) montre les écrans de l'interface ([#128](https://github.com/dascritch/machincast/issues/128)). Ses captures, dans `doc/fr/captures` pour le guide en français et `doc/en/captures` pour le guide en anglais ([#766](https://github.com/dascritch/machincast/issues/766)), se refont d'une commande, à la préparation d'une release seulement, sauf si le responsable du projet le demande expressément ([#208](https://github.com/dascritch/machincast/issues/208), [Publier une version](release.md)) :
 
 ```bash
-Machin dev-screenshots                   # dans doc/fr/captures et doc/en/captures
-Machin dev-screenshots /tmp/essai        # dans /tmp/essai/fr et /tmp/essai/en, pour comparer
+Machin dev-screenshots                   # dans doc/fr/captures, doc/en/captures et plugins/*/illustrations
+Machin dev-screenshots /tmp/essai        # dans /tmp/essai/fr, /tmp/essai/en et /tmp/essai/plugins, pour comparer
 ```
 
 - **Base de démonstration** : la commande vide la **base de test** de la configuration des tests, la remplit d'une radio de démonstration, « Radio Exemple », puis ouvre l'interface hors de l'écran, sans fenêtre visible, le mercredi 21 octobre 2026 à 09:41:30. Elle n'ouvre jamais la base de production, et ses fichiers sonores sont des copies d'un fichier de test, dans le répertoire temporaire `machincast-demonstration`.
@@ -65,6 +65,18 @@ Machin dev-screenshots /tmp/essai        # dans /tmp/essai/fr et /tmp/essai/en, 
 - **Polices** : la police des horloges, DSEG7 Classic, est livrée avec MachinCast (`src/machincast/fonts`, licence SIL OFL 1.1, [#732](https://github.com/dascritch/machincast/issues/732)) ; les symboles (↺, ⇤, ⇥) et les emoji (🟩, ❌, ➕) demandent les polices Noto d'un bureau Ubuntu, `fonts-noto-core` et `fonts-noto-color-emoji` ; sans elles, ils s'affichent en carrés vides sur les captures.
 - **Attente** : chaque écran a une minute pour se remplir, formes d'onde comprises ; au-delà, la commande s'arrête en erreur, plutôt que de livrer une capture incomplète.
 - **Relire** les images avant de les livrer : une capture est un écran tel que l'utilisateur le verra, défauts compris.
+
+### Captures des plugins
+
+La même commande refait ensuite, dans chaque langue, les captures des plugins, que l'onglet « Plugins » montre à côté de leur icône ([#940](https://github.com/dascritch/machincast/issues/940), [Écrire un plugin](plugins.md)). `tests/plugin_screenshots.py` ouvre la même démonstration avec tous les plugins livrés activés, y ajoute quelques réglages d'exemple, puis cadre ce que chaque plugin ajoute à l'interface. Elles se refont seules, sans celles du guide, langue par langue :
+
+```bash
+MACHINCAST_SCREENSHOTS_LANGUAGE=fr .venv/bin/python -m tests.plugin_screenshots plugins
+MACHINCAST_SCREENSHOTS_LANGUAGE=en .venv/bin/python -m tests.plugin_screenshots plugins
+```
+
+- **Liste** : `CAPTURES` nomme les captures de chaque plugin, et `Studio` a une méthode par plugin, de son nom. Un plugin livré qui s'accroche à `Machin_interface` doit en avoir une : un scénario de `screenshots.feature` le vérifie.
+- **Taille** : une capture fait 200 pixels de haut, deux fois sa hauteur à l'écran ; la première de chaque plugin fait 1 080 pixels de large au plus, pour tenir à côté de l'icône.
 
 ## Mesurer les blocages de GStreamer
 
