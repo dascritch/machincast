@@ -353,6 +353,7 @@ def register(plugin):
 Ils lisent l'événement, ses `properties` comprises : c'est là qu'un plugin range ses choix.
 Il y désigne un autre événement par son identifiant, un nombre : pour la prochaine diffusion, l'onglet Événements ne lit, parmi les événements finis depuis deux jours, que ceux qui sont désignés ainsi ([#1009](https://github.com/dascritch/machincast/issues/1009)).
 Appelés à chaque lecture de la grille, ils ne lisent pas la base.
+`Machin player` garde la grille en mémoire tant qu'aucun événement, ni aucune session sautée, n'a changé ([#1014](https://github.com/dascritch/machincast/issues/1014)) : un choix rangé ailleurs que dans les `properties` d'un événement n'y serait pas vu.
 
 ## Colorer un événement
 

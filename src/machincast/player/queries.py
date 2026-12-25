@@ -270,6 +270,23 @@ def grid_fingerprint(connection: Connection) -> TupleRow | None:
 	return connection.execute(GRID_FINGERPRINT).fetchone()
 
 
+GRID_VERSION = (
+	"SELECT concat_ws('|',"
+	" (SELECT concat_ws(';', count(*), sum(hashtextextended(concat_ws(';', id, modified_at), 0))) FROM events),"
+	" (SELECT concat_ws(';', count(*), sum(hashtextextended(concat_ws(';', event_id, day), 0))) FROM event_skips))"
+)
+"""Ce qui change dès que change une ligne que lit la grille (shared.queries.EVENT_COLUMNS) : la date de modification de
+chaque événement, qu'un déclencheur met à jour à chaque UPDATE, et chaque session sautée
+(https://github.com/dascritch/machincast/issues/1014). Une somme, et non la date la plus récente : une horloge du poste
+remise en arrière daterait un changement d'avant le précédent. Contrairement à GRID_FINGERPRINT, un nom y compte."""
+
+
+def grid_version(connection: Connection) -> str:
+	line = connection.execute(GRID_VERSION).fetchone()
+	assert line is not None
+	return str(line[0])
+
+
 # ─── Airplay et log ───
 
 

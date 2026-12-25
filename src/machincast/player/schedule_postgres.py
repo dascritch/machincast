@@ -26,6 +26,8 @@ class PostgresRepository:
 
 	def __init__(self, connection: psycopg.Connection[TupleRow]) -> None:
 		self.connection = connection
+		self._known_grid: list[Event] = []
+		self._known_version: str | None = None
 
 	@contextmanager
 	def transaction(self) -> Generator[None]:
@@ -40,8 +42,15 @@ class PostgresRepository:
 			return banks.has_no_repeat(self.connection, bank)
 
 	def grid(self) -> list[Event]:
+		"""La grille, relue seulement si elle a changé (https://github.com/dascritch/machincast/issues/1014) : un pas de la
+		diffusion la demande plusieurs fois, vingt fois par seconde. Sa version se lit avant elle : un changement survenu
+		entre les deux la fait relire à l'appel suivant."""
 		with self.connection.transaction():
-			return read_grid(self.connection)
+			version = queries.grid_version(self.connection)
+			if version != self._known_version:
+				self._known_grid = read_grid(self.connection)
+				self._known_version = version
+		return list(self._known_grid)
 
 	def event(self, event_id: int) -> Event | None:
 		with self.connection.transaction():
