@@ -19,11 +19,17 @@ MODE_LABELS = {
 }
 
 
+FEMININE = {"1er": "1re"}
+"""Le rang d'une semaine, féminin en français, quand il diffère de celui d'un jour ; l'anglais n'a qu'une forme
+(https://github.com/dascritch/machincast/issues/1022)."""
+
+
 def ordinal(rank: int, *, feminine: bool = False) -> str:
 	"""1er, 2e… ; 1re pour « semaine »."""
-	if (rank == 1) and (feminine):
-		return t("1st (feminine)")
-	return t(RANKS[rank - 1])
+	text = t(RANKS[rank - 1])
+	if feminine:
+		return FEMININE.get(text, text)
+	return text
 
 
 def listed(parts: list[str]) -> str:
@@ -48,8 +54,8 @@ def rank_label(rank: int, day: int | None) -> str:
 def ranks_label(ranks: list[int], day: int | None) -> str:
 	"""« 1er et 3e mercredi du mois », ou « 1re et 3e semaine du mois »."""
 	if day is None:
-		return t("week {rank} of the month").format(rank=_ordinals(ranks, feminine=True))
-	return t("{rank} {day} of the month").format(rank=_ordinals(ranks, feminine=False), day=grid.DAY_NAMES[day].lower())
+		return t("{rank} week of the month").format(rank=_ordinals(ranks, feminine=True))
+	return t("{rank} {day} of the month").format(rank=_ordinals(ranks, feminine=False), day=grid.day_in_text(day))
 
 
 def cycle_ranks(ranks: list[int], period: int) -> str:

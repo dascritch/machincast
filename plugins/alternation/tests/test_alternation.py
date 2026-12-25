@@ -23,6 +23,7 @@ from PySide6.QtWidgets import QComboBox, QLabel
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.database_fixtures import sample_database_parameters
+from tests.english import english
 from tests.event_lines import event_lines
 from tests.interface_steps import Context as InterfaceContext
 from tests.interface_steps import date_or_none, opened_card
@@ -1056,3 +1057,22 @@ def slot_days(context: Context, start: str, end: str) -> None:
 @then(parsers.parse("il se dit « {text} »"))
 def slot_text(context: Context, text: str) -> None:
 	assert context.slot == text
+
+
+ENGLISH = """
+import json
+from datetime import datetime
+from machincast.shared import grid
+from machincast_alternation import labels, sharing
+start, end = (datetime.fromisoformat(f"2026-12-02T{hour}:00:00+01:00") for hour in (20, 21))
+event = grid.Event(1, "Slot", grid.Priority.SHOW, start, end, frozenset({2, 6}), start)
+print(json.dumps([
+	labels.rank_label(1, None), labels.ranks_label([2, 4], None), labels.rank_label(1, 2),
+	labels.cycle_ranks([1], 2), labels.cycle_ranks([1], 4), sharing.when(event), sharing.shown(start),
+]))
+"""
+
+
+@then("en anglais, une alternance dit :")
+def in_english(datatable: list[list[str]]) -> None:
+	assert english(ENGLISH, PLUGIN) == [line[1] for line in datatable]

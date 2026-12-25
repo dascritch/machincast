@@ -67,7 +67,7 @@ def when(event: grid.Event) -> str:
 	# Dans l'ordre de la semaine, du premier jour réglé (https://github.com/dascritch/machincast/issues/762).
 	for day in first_day.ordered_days():
 		if day in event.days:
-			days.append(t("on {day}").format(day=grid.DAY_NAMES[day].lower()))
+			days.append(t("on {day}").format(day=grid.day_in_text(day)))
 	if (not days) and (event.start is not None):
 		days.append(t("on {day}").format(day=short_date(grid.wall_hour(event.start).date())))
 	hours = ""
@@ -100,7 +100,7 @@ def shown(start: datetime | None) -> str:
 	"""« mercredi 09/12/2026 à 20:00 » ; « — » sans passage."""
 	if start is None:
 		return NONE
-	return f"{grid.DAY_NAMES[start.weekday()].lower()} {date_and_hour(start)}"
+	return f"{grid.day_in_text(start.weekday())} {date_and_hour(start)}"
 
 
 def slots(connection: Connection, show: int, clock: Clock) -> list[Slot]:

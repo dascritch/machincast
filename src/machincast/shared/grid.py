@@ -39,7 +39,7 @@ from psycopg.rows import TupleRow
 
 from machincast import plugins
 from machincast.conversion import integer_or_none
-from machincast.i18n import _
+from machincast.i18n import _, current
 from machincast.shared import queries
 
 log = logging.getLogger(__name__)
@@ -74,6 +74,14 @@ DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sun
 """Valeurs du type weekday, dans l'ordre de datetime.weekday()."""
 DAY_NAMES = (_("Monday"), _("Tuesday"), _("Wednesday"), _("Thursday"), _("Friday"), _("Saturday"), _("Sunday"))
 """Leurs noms à l'écran, dans le même ordre : ceux aussi des cases de la fiche d'un événement."""
+
+
+def day_in_text(day: int) -> str:
+	"""Le nom d'un jour dans une phrase : « mercredi » en français, « Wednesday » en anglais, qui garde sa majuscule
+	(https://github.com/dascritch/machincast/issues/1022)."""
+	if current() == "fr":
+		return DAY_NAMES[day].lower()
+	return DAY_NAMES[day]
 
 
 @dataclass(frozen=True)
