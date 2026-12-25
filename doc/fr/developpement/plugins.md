@@ -26,11 +26,19 @@ plugins/horloge/
 	src/machincast_horloge/__init__.py
 	tests/
 	bin/
-	doc/
+	doc/                           son guide, <guide>.md et <guide>.en.md
+	illustrations/                 facultatif : une icône ou des captures
 ```
 
 Son paquet Python est `machincast_<nom>`, les `-` du nom en `_` : `src/machincast_horloge/`.
 MachinCast l'importe depuis `src/` quand il charge le plugin ; il n'est pas installé dans le venv.
+
+L'onglet « Plugins » des « Paramètres du service… » et `Machin prepare` montrent, une fois le plugin déplié, ses illustrations et un lien vers son guide ([#940](https://github.com/dascritch/machincast/issues/940)) :
+
+- `illustrations/` contient une icône, ou une ou plusieurs captures d'écran, en SVG, PNG ou JPEG, montrées dans l'ordre de leurs noms.
+	Une image de plus de 100 pixels de côté est réduite à l'affichage ; une capture de 200 pixels reste nette sur un écran à haute densité.
+	Une icône se lit sur un thème clair comme sur un thème sombre : celles des plugins livrés ont leur propre fond, un carré arrondi.
+- Le lien ouvre le guide de `doc/` dans la langue de la session : sur GitHub pour un plugin livré avec MachinCast, le fichier lui-même pour un autre.
 
 ## Le manifest
 

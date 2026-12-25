@@ -6324,6 +6324,15 @@ msgstr "Fichier de paramètres exporté dans {copy}."
 msgid "Parameters file export impossible: {error}"
 msgstr "Export du fichier de paramètres impossible : {error}"
 
+#: machincast/interface/plugin_presentation.py
+msgid "Documentation of the plugin"
+msgstr "Documentation du plugin"
+
+#: machincast/interface/plugin_presentation.py
+#, python-brace-format
+msgid "Illustration of the plugin “{name}”"
+msgstr "Illustration du plugin « {name} »"
+
 #: machincast/interface/plugins_page.py
 msgid "can be enabled"
 msgstr "activable"

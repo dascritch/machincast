@@ -37,6 +37,30 @@ Fonctionnalité: Les plugins dans l'interface : l'onglet « Plugins » et le men
 		Et le plugin « cartes » se replie et se déplie
 		Et l'onglet « Plugins » ne demande pas de relancer
 
+	# ─── Illustrations et documentation (https://github.com/dascritch/machincast/issues/940) ───
+
+	Scénario: Un plugin déplié montre ses illustrations, sans dépasser 100 pixels, et un lien vers son guide
+		Étant donné le plugin « horloge » a l'illustration « 1-fenêtre.png » de 400 × 200 pixels
+		Et le plugin « horloge » a l'illustration « 2-bouton.png » de 60 × 30 pixels
+		Et le plugin « horloge » a l'illustration « 3-icône.svg »
+		Et le plugin « horloge » a l'illustration « 4-illisible.png », qui n'est pas une image
+		Et le plugin « horloge » a le guide « heure.md » et sa traduction « heure.en.md »
+		Quand j'ouvre les paramètres du service
+		Alors le plugin « horloge », déplié, montre des illustrations de :
+			| 100 × 50  |
+			| 60 × 30   |
+			| 100 × 100 |
+		Quand je suis le lien « Documentation du plugin » du plugin « horloge »
+		Alors le navigateur ouvre le guide « heure.md » du plugin « horloge »
+
+	Scénario: Un plugin sans illustration ni guide n'en montre pas
+		Quand j'ouvre les paramètres du service
+		Alors le plugin « horloge », déplié, ne montre ni illustration, ni lien
+
+	Scénario: Chaque plugin livré avec MachinCast a une illustration, et un guide dans la langue de la session
+		Alors chaque plugin livré a au moins une illustration lisible
+		Et le guide de chaque plugin livré s'ouvre sur GitHub, en français et en anglais
+
 	Scénario: Les préférences de l'interface n'ont pas d'onglet « Plugins »
 		Quand j'ouvre les préférences de l'interface
 		Alors elles n'ont pas l'onglet « Plugins »

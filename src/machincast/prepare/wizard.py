@@ -64,6 +64,8 @@ class PluginInfo:
 	description: str = ""
 	requires: tuple[str, ...] = ()
 	"""Les plugins que celui-ci demande."""
+	directory: Path | None = None
+	"""Son répertoire, pour ses illustrations et son guide (https://github.com/dascritch/machincast/issues/940)."""
 
 
 @dataclass(frozen=True)
@@ -222,6 +224,7 @@ class PluginsPage(QWizardPage):
 					version=plugin.version,
 					description=plugin.description,
 					reasons=(),
+					directory=plugin.directory,
 				),
 				enabled=False,
 				parent=self,

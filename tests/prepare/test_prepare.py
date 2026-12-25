@@ -601,6 +601,21 @@ def plugin_description(state: State, description: str) -> None:
 	assert entry.details.isVisibleTo(state.wizard.plugins_page)
 
 
+@given("les plugins livrés avec MachinCast")
+def bundled_plugins(state: State) -> None:
+	state.setup = prepare_main.setup(configuration_test())
+
+
+@then("chaque plugin proposé a son illustration et le lien vers sa documentation")
+def illustrated_plugins(state: State) -> None:
+	assert state.wizard is not None
+	entries = state.wizard.plugins_page.entries
+	assert "spectrum_wave" in entries
+	for name, entry in entries.items():
+		assert entry.presentation.illustrations != [], name
+		assert entry.presentation.link is not None, name
+
+
 @then(parsers.re(r"l'assistant propose les plugins (?P<names>.+)"))
 def offers(state: State, names: str) -> None:
 	assert state.wizard is not None

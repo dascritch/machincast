@@ -200,6 +200,12 @@ Fonctionnalité: Machin prepare, la prise en main d'une installation neuve
 		Alors l'écran des autres plugins montre « Calendar 1.2 » avec sa case
 		Et la description « Agenda de la radio » s'y lit une fois le plugin déplié
 
+	Scénario: L'écran « Autres plugins » montre l'illustration et le lien vers la documentation de chaque plugin
+		https://github.com/dascritch/machincast/issues/940 : comme l'onglet « Plugins » des paramètres du service.
+		Étant donné les plugins livrés avec MachinCast
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Sound system for a venue »
+		Alors chaque plugin proposé a son illustration et le lien vers sa documentation
+
 	Scénario: Le bouton « Tester » de l'écran « Sorties son » joue le son de test sans que l'assistant l'interrompe
 		https://github.com/dascritch/machincast/issues/372 : l'assistant masque puis réaffiche sa page à chaque changement, ce qui coupait le son aussitôt lancé.
 		Étant donné les périphériques audio du poste :
