@@ -224,3 +224,9 @@ def test_le_menu_du_depot_a_toutes_les_pages_de_la_documentation() -> None:
 
 	expected = sorted(page.relative_to(documentation).as_posix() for page in documentation.rglob("*.md"))
 	assert sorted(pages(list(navigation(documentation)))) == expected
+
+
+def test_une_page_du_site_ne_porte_que_sa_partie_du_menu() -> None:
+	"""https://github.com/dascritch/machincast/issues/1036 : le menu complet, 258 liens, doublait le poids des pages."""
+	configuration = tomllib.loads((Path(__file__).resolve().parents[2] / "zensical.toml").read_text(encoding="utf-8"))
+	assert "navigation.prune" in configuration["project"]["theme"]["features"]

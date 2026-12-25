@@ -24,6 +24,9 @@ features = [
 	"content.code.copy",
 	"navigation.indexes",
 	"navigation.path",
+	# Une page ne porte que la partie du menu qui la concerne : sinon, le menu complet double son poids
+	# (https://github.com/dascritch/machincast/issues/1036).
+	"navigation.prune",
 	"navigation.sections",
 	"navigation.tabs",
 	"navigation.top",
