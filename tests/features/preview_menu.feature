@@ -124,7 +124,7 @@ Fonctionnalité: Pré-écoute d'un sonore depuis le menu contextuel de sa ligne
 		Et l'entrée « Moniteur de l'antenne » du menu « Diffusion » est inactive, avec l'infobulle « Pré-écoute désactivée : sa carte son est la sortie factice (Fichier → Préférences de l'interface…, page Audio). »
 		Et le bouton « Pré-écoute » du prochain sonore est inactif, avec l'infobulle « Pré-écoute désactivée : sa carte son est la sortie factice (Fichier → Préférences de l'interface…, page Audio). »
 		Quand j'appuie sur « Alt+P »
-		Et je clique sur le VU-mètre de l'antenne
+		Et je double-clique sur le VU-mètre de l'antenne
 		Et l'onglet Antenne demande la pré-écoute de « Café à minuit »
 		Alors il n'y a pas de fenêtre de pré-écoute
 		Quand j'ouvre la fiche du sonore « Café à minuit »

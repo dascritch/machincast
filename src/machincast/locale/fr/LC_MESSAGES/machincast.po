@@ -3558,10 +3558,11 @@ msgstr "depuis {start:%H:%M}"
 #: machincast/interface/default_screen.py
 #, python-brace-format
 msgid ""
-"Monitoring port: {port_name}. Click: listen to the on-air output on the "
-"pre-listen."
+"Monitoring port: {port_name}. Double-click: listen to the on-air output on "
+"the pre-listen."
 msgstr ""
-"Port de monitoring : {port_name}. Clic : écouter l'antenne en pré-écoute."
+"Port de monitoring : {port_name}. Double-clic : écouter l'antenne en "
+"pré-écoute."
 
 #: machincast/interface/default_screen.py
 #, python-brace-format

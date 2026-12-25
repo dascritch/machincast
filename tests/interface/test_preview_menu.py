@@ -247,9 +247,9 @@ def card_button(interface: Context, tooltip: str) -> None:
 	_inactive(card.ui.preview, tooltip)
 
 
-@when("je clique sur le VU-mètre de l'antenne")
+@when("je double-clique sur le VU-mètre de l'antenne")
 def click_on_vu_meter(interface: Context, qtbot: QtBot) -> None:
-	qtbot.mouseClick(window(interface).home.vu_meter, Qt.MouseButton.LeftButton)
+	qtbot.mouseDClick(window(interface).home.vu_meter, Qt.MouseButton.LeftButton)
 
 
 @when(parsers.parse("l'onglet Antenne demande la pré-écoute de « {title} »"))

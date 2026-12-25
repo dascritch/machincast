@@ -125,7 +125,8 @@ def _valid_list(levels: list[float]) -> list[float]:
 
 class VuMeter(QWidget):
 	FLOOR = FLOOR
-	clicked = Signal()
+	double_clicked = Signal()
+	"""Comme une frise ; un simple clic ne fait rien (https://github.com/dascritch/machincast/issues/1025)."""
 
 	def __init__(
 		self, parent: QWidget | None = None, *, vertical: bool = False, clock: Callable[[], float] = time.monotonic
@@ -166,9 +167,9 @@ class VuMeter(QWidget):
 			self.maintained = []
 		self.update()
 
-	def mousePressEvent(self, event: QMouseEvent) -> None:
+	def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
 		if event.button() == Qt.MouseButton.LeftButton:
-			self.clicked.emit()
+			self.double_clicked.emit()
 
 	def arrangement(self) -> Arrangement:
 		"""Sans son, la place de deux canaux : l'échelle ne bouge pas quand le son arrive."""
