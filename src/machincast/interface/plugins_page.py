@@ -2,9 +2,9 @@
 https://github.com/dascritch/machincast/issues/348).
 
 - L'onglet « Plugins » des « Paramètres du service… » (PluginsPage) : un élément dépliable par plugin du répertoire
-  des plugins, son nom, sa version et s'il peut être activé ; déplié, ses illustrations, sa description, le lien vers
-  sa documentation (machincast.interface.plugin_presentation) et, s'il ne peut pas l'être, chacune de ses raisons
-  (machincast.plugins.availability), déplié d'emblée ; une case l'active ou le désactive. La liste s'enregistre dans [plugins] enabled
+  des plugins, son nom, sa version et s'il peut être activé ; déplié, sa description, s'il ne peut pas l'être chacune de
+  ses raisons (machincast.plugins.availability), déplié d'emblée, puis le lien vers sa documentation et ses
+  illustrations (machincast.interface.plugin_presentation) ; une case l'active ou le désactive. La liste s'enregistre dans [plugins] enabled
   du fichier de configuration (machincast.interface.preferences.write), et l'onglet dit qu'il faut relancer la
   diffusion, l'indexation et l'interface : chaque binaire ne charge ses plugins qu'à son démarrage.
 - Le menu « Plugins » de la fenêtre principale (fill_menu) : une entrée par plugin activé, qui ouvre sa fenêtre
@@ -156,8 +156,8 @@ class Heading(QLabel):
 
 class PluginEntry(QFrame):
 	"""Un plugin, élément dépliable de l'onglet : sa case, s'il en a une, et sa ligne, « nom version · état », qui le
-	déplie ou le replie ; déplié, ses illustrations, sa description, ce qui l'empêche d'être activé, une raison par
-	ligne, et le lien vers sa documentation (https://github.com/dascritch/machincast/issues/940)."""
+	déplie ou le replie ; déplié, sa description, ce qui l'empêche d'être activé, une raison par ligne, le lien
+	vers sa documentation et ses illustrations (https://github.com/dascritch/machincast/issues/940)."""
 
 	changed = Signal()
 	"""Sa case, cochée ou décochée."""
@@ -200,8 +200,9 @@ class PluginEntry(QFrame):
 				font = label.font()
 				font.setBold(True)
 				label.setFont(font)
+			details.addWidget(label)
 			self.lines.append(label)
-		self.presentation = PluginPresentation(plugin.directory, plugin.label, self.lines, self.details)
+		self.presentation = PluginPresentation(plugin.directory, plugin.label, self.details)
 		details.addWidget(self.presentation)
 		layout.addWidget(self.details)
 		self._unfolded = False

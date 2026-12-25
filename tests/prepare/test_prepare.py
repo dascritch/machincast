@@ -613,7 +613,7 @@ def illustrated_plugins(state: State) -> None:
 	assert "spectrum_wave" in entries
 	for name, entry in entries.items():
 		assert entry.presentation.illustrations != [], name
-		assert entry.presentation.link is not None, name
+		assert not entry.presentation.link.isHidden(), name
 
 
 @then(parsers.re(r"l'assistant propose les plugins (?P<names>.+)"))

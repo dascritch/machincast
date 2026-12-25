@@ -285,7 +285,6 @@ def under_the_text(opened: Opened, name: str) -> None:
 	entry = _entry(opened, name)
 	_show_plugins(opened)
 	presentation = entry.presentation
-	assert presentation.link is not None
 	tops = set()
 	for image in presentation.illustrations:
 		tops.add(image.mapTo(entry, QPoint(0, 0)).y())
@@ -298,7 +297,6 @@ def under_the_text(opened: Opened, name: str) -> None:
 def gallery_scrolls(qtbot: QtBot, opened: Opened, name: str) -> None:
 	_show_plugins(opened)
 	gallery = _entry(opened, name).presentation.gallery
-	assert gallery is not None
 	qtbot.waitUntil(lambda: gallery.horizontalScrollBar().maximum() > 0)
 	assert gallery.width() < plugin_presentation.HEIGHT * 15
 	assert gallery.viewport().height() == plugin_presentation.HEIGHT
@@ -308,7 +306,6 @@ def gallery_scrolls(qtbot: QtBot, opened: Opened, name: str) -> None:
 @then(parsers.parse("la molette, sur la galerie du plugin « {name} », fait défiler l'onglet"))
 def wheel_passes(opened: Opened, name: str) -> None:
 	gallery = _entry(opened, name).presentation.gallery
-	assert gallery is not None
 	place = QPointF(10, 10)
 	for turn, passed in ((QPoint(0, -120), True), (QPoint(-120, 0), False)):
 		event = QWheelEvent(
@@ -331,14 +328,15 @@ def translated_captures(
 	monkeypatch: pytest.MonkeyPatch, plugin_directory: Path, name: str, language: str, files: str
 ) -> None:
 	monkeypatch.setattr(i18n, "_language", {"français": "fr", "anglais": "en"}[language])
-	found = [path.name for path in plugin_presentation.illustrations(plugin_directory / name)]
+	found = [path.name for path in plugin_presentation.in_language(plugin_directory / name / "illustrations", "*")]
 	assert found == re.findall(r"« (\S+) »", files)
 
 
 @then(parsers.parse("le plugin « {name} », déplié, ne montre ni illustration, ni lien"))
 def shows_nothing(opened: Opened, name: str) -> None:
 	presentation = _shown_details(opened, name)
-	assert (presentation.illustrations, presentation.gallery, presentation.link) == ([], None, None)
+	assert presentation.illustrations == []
+	assert (presentation.gallery.isHidden(), presentation.link.isHidden()) == (True, True)
 
 
 @when(
@@ -349,7 +347,7 @@ def follows_link(opened: Opened, monkeypatch: pytest.MonkeyPatch, text: str, nam
 	addresses: list[str] = []
 	monkeypatch.setattr(QDesktopServices, "openUrl", lambda url: addresses.append(url.toEncoded().toStdString()))
 	link = _entry(opened, name).presentation.link
-	assert link is not None
+	assert not link.isHidden()
 	assert f">{text}</a>" in link.text()
 	link.linkActivated.emit("")
 	return addresses
@@ -364,12 +362,10 @@ def opens_guide(addresses: list[str], plugin_directory: Path, file: str, name: s
 def bundled_illustrations(qtbot: QtBot) -> None:
 	missing = []
 	for found in plugins.discover(version.DROP / "plugins"):
-		files = plugin_presentation.illustrations(found.directory)
-		if (
-			(files == [])
-			or (files[0].name != "icon.svg")
-			or (len(plugin_presentation.pixmaps(files, 1.0)) != len(files))
-		):
+		files = plugin_presentation.in_language(found.directory / "illustrations", "*")
+		presentation = plugin_presentation.PluginPresentation(found.directory, found.name)
+		qtbot.addWidget(presentation)
+		if (files == []) or (files[0].name != "icon.svg") or (len(presentation.illustrations) != len(files)):
 			missing.append(found.name)
 	assert missing == []
 
@@ -379,8 +375,7 @@ def bundled_guides(monkeypatch: pytest.MonkeyPatch) -> None:
 	for language, english in (("fr", False), ("en", True)):
 		monkeypatch.setattr(i18n, "_language", language)
 		for found in plugins.discover(version.DROP / "plugins"):
-			guide = plugin_presentation.guide(found.directory)
-			assert guide is not None, found.name
+			(guide,) = plugin_presentation.in_language(found.directory / "doc", "*.md")
 			assert guide.name.endswith(".en.md") == english, guide
 			address = plugin_presentation.address(guide)
 			assert re.fullmatch(
