@@ -26,7 +26,8 @@ EVENT_COLUMNS = (
 	" ARRAY(SELECT s.day FROM event_skips s WHERE s.event_id = events.id), end_of_list::text,"
 	" (properties ->> 'end_fallback_event')::bigint, (properties ->> 'stream_fallback_event')::bigint, properties"
 )
-"""Ce que la grille lit d'un événement (machincast.shared.grid._events), ses sessions sautées comprises."""
+"""Ce que la grille lit d'un événement (machincast.shared.grid._events), ses sessions sautées comprises. Une autre table
+lue ici s'ajoute à machincast.player.queries.GRID_VERSION, qui dit à Machin player de relire la grille."""
 
 
 COMING = (

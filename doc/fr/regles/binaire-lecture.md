@@ -28,6 +28,7 @@ Le binaire tourne comme service systemd.
 ## Grille et événement actif
 
 - `machincast.shared.grid.active_event(events, instant, finished_list)` donne l'occurrence active ; c'est une fonction pure, testée avec une `FixedClock` ([#12](https://github.com/dascritch/machincast/issues/12)).
+	`Machin_player` la demande par `PostgresRepository.grid`, qui ne la relit que si sa version, `queries.GRID_VERSION`, a changé ([#1014](https://github.com/dascritch/machincast/issues/1014)) : une colonne d'`events` y compte déjà, mais une autre table que `read_grid` lirait, ou dont dépendrait une substitution de plugin, s'ajoute à cette version, sinon l'antenne suivrait une grille périmée.
 	La grille se lit en base par `read_grid`, avec le rôle de la lecture, sessions sautées comprises (`Event.skipped_list`, [#273](https://github.com/dascritch/machincast/issues/273)) : une session sautée est écartée par chaque fonction de la grille qui produit des occurrences (`occurrence`, `_occurrences`, `next_change`) ; seules `sessions` et `plan`, pour le calendrier, la donnent encore.
 - Le poste travaille en heure locale, celle de Paris (revue de [PR #82](https://github.com/dascritch/machincast/pull/82)) : pas de fuseau à manier.
 	La grille convertit chaque heure en heure murale du poste (`wall_hour`) et calcule la récurrence sur ces heures murales.

@@ -6,6 +6,7 @@ Sans périphérique d'antenne (`audio.device`), il refuse de diffuser, sauf sur 
 
 Boucle de diffusion ([#88](https://github.com/dascritch/machincast/issues/88), `machincast.player.broadcast`) : connecté à la base de production avec le rôle `machincast_player`, le binaire consigne son démarrage, puis avance par pas d'environ 50 ms, à l'heure de son horloge.
 À chaque pas : les voies finies terminent leur passage dans l'airplay ; pendant un sonore, l'ordonnanceur dit s'il faut couper net ; au début du crossfade de fin du sonore en cours, il donne le suivant, lancé aussitôt s'ils se superposent et que son fade-in n'est pas plus court que le fade-out du sortant, sinon à la fin du sortant moins ce fade-in ([#823](https://github.com/dascritch/machincast/issues/823), `engine.sequencing`) ; s'ils ne se superposent pas, à la fin du sonore en cours ; sans rien sur la sortie, le suivant démarre, ou c'est un blanc.
+Une décision part toujours de la grille telle qu'elle est en base, mais ne la relit que si elle a changé ([#1014](https://github.com/dascritch/machincast/issues/1014), `PostgresRepository.grid`) : une courte requête, `GRID_VERSION`, donne d'abord sa version, et un changement validé vaut dès le pas suivant, sans demande de l'interface.
 SIGTERM et SIGINT demandent l'arrêt, pris en compte à la fin du pas : les passages en cours se terminent sans incident, et l'arrêt est consigné.
 Base injoignable, perdue, ou sortie audio impossible à créer : code de sortie 1.
 
