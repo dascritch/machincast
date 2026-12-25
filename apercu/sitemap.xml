@@ -28,6 +28,9 @@
         <loc>https://dascritch.github.io/machincast/apercu/en/developpement/</loc>
       </url>
       <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/developpement/agent/</loc>
+      </url>
+      <url>
         <loc>https://dascritch.github.io/machincast/apercu/en/developpement/architecture-services/</loc>
       </url>
       <url>
@@ -70,13 +73,25 @@
         <loc>https://dascritch.github.io/machincast/apercu/en/regles/binaire-lecture/</loc>
       </url>
       <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/regles/code/</loc>
+      </url>
+      <url>
         <loc>https://dascritch.github.io/machincast/apercu/en/regles/developpement/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/regles/documentation/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/regles/fichiers/</loc>
       </url>
       <url>
         <loc>https://dascritch.github.io/machincast/apercu/en/regles/indexation/</loc>
       </url>
       <url>
         <loc>https://dascritch.github.io/machincast/apercu/en/regles/interface/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/regles/messages/</loc>
       </url>
       <url>
         <loc>https://dascritch.github.io/machincast/apercu/en/regles/tests/</loc>
@@ -86,6 +101,165 @@
       </url>
       <url>
         <loc>https://dascritch.github.io/machincast/apercu/en/spec/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/1-vocabulaire/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/10-installation/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/11-developpements-ulterieurs/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/12-points-a-confirmer/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/13-intranet-et-api/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/14-plugins/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/14-plugins/14.1-socle/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/14-plugins/14.10-couleurs-des-emissions/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/14-plugins/14.11-emoji-banque/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/14-plugins/14.12-station-id/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/14-plugins/14.13-normalisation-du-niveau/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/14-plugins/14.14-push/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/14-plugins/14.15-rediffusions/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/14-plugins/14.16-calendrier/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/14-plugins/14.17-metadonnees/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/14-plugins/14.18-spectre-colore/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/14-plugins/14.19-plugins-virtuels/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/14-plugins/14.2-schema-et-installation/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/14-plugins/14.20-feed/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/14-plugins/14.21-api/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/14-plugins/14.22-web-space/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/14-plugins/14.23-simulation/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/14-plugins/14.24-public-title/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/14-plugins/14.3-pages-et-routes-intranet/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/14-plugins/14.4-cartouchier/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/14-plugins/14.5-emissions-en-alternance/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/14-plugins/14.6-points-extension-player/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/14-plugins/14.7-points-extension-indexer/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/14-plugins/14.8-log-incident/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/14-plugins/14.9-points-extension-interface/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/2-composants/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/3-base-de-donnees/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/4-ordonnancement/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/5-binaire-lecture/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/6-binaire-indexation/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/7-wrapper/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/8-interface-graphique/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/8-interface-graphique/8.1-ecran-par-defaut/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/8-interface-graphique/8.10-fil-musical-garanti/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/8-interface-graphique/8.11-menu/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/8-interface-graphique/8.12-ecran-sequence/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/8-interface-graphique/8.13-feeds/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/8-interface-graphique/8.14-duplication/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/8-interface-graphique/8.15-onglet-api/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/8-interface-graphique/8.2-recherche-et-navigation/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/8-interface-graphique/8.3-ecran-sonore/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/8-interface-graphique/8.4-ecran-banque/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/8-interface-graphique/8.5-ecran-evenement/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/8-interface-graphique/8.6-ecran-incidents/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/8-interface-graphique/8.7-ecran-simulation/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/8-interface-graphique/8.8-ajout-sonore/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/8-interface-graphique/8.9-suppression/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/en/spec/9-configuration/</loc>
       </url>
       <url>
         <loc>https://dascritch.github.io/machincast/apercu/en/utilisateur/</loc>
@@ -187,6 +361,9 @@
         <loc>https://dascritch.github.io/machincast/apercu/fr/developpement/</loc>
       </url>
       <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/developpement/agent/</loc>
+      </url>
+      <url>
         <loc>https://dascritch.github.io/machincast/apercu/fr/developpement/architecture-services/</loc>
       </url>
       <url>
@@ -229,13 +406,25 @@
         <loc>https://dascritch.github.io/machincast/apercu/fr/regles/binaire-lecture/</loc>
       </url>
       <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/regles/code/</loc>
+      </url>
+      <url>
         <loc>https://dascritch.github.io/machincast/apercu/fr/regles/developpement/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/regles/documentation/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/regles/fichiers/</loc>
       </url>
       <url>
         <loc>https://dascritch.github.io/machincast/apercu/fr/regles/indexation/</loc>
       </url>
       <url>
         <loc>https://dascritch.github.io/machincast/apercu/fr/regles/interface/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/regles/messages/</loc>
       </url>
       <url>
         <loc>https://dascritch.github.io/machincast/apercu/fr/regles/tests/</loc>
@@ -245,6 +434,165 @@
       </url>
       <url>
         <loc>https://dascritch.github.io/machincast/apercu/fr/spec/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/1-vocabulaire/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/10-installation/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/11-developpements-ulterieurs/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/12-points-a-confirmer/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/13-intranet-et-api/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/14-plugins/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/14-plugins/14.1-socle/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/14-plugins/14.10-couleurs-des-emissions/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/14-plugins/14.11-emoji-banque/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/14-plugins/14.12-station-id/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/14-plugins/14.13-normalisation-du-niveau/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/14-plugins/14.14-push/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/14-plugins/14.15-rediffusions/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/14-plugins/14.16-calendrier/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/14-plugins/14.17-metadonnees/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/14-plugins/14.18-spectre-colore/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/14-plugins/14.19-plugins-virtuels/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/14-plugins/14.2-schema-et-installation/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/14-plugins/14.20-feed/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/14-plugins/14.21-api/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/14-plugins/14.22-web-space/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/14-plugins/14.23-simulation/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/14-plugins/14.24-public-title/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/14-plugins/14.3-pages-et-routes-intranet/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/14-plugins/14.4-cartouchier/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/14-plugins/14.5-emissions-en-alternance/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/14-plugins/14.6-points-extension-player/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/14-plugins/14.7-points-extension-indexer/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/14-plugins/14.8-log-incident/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/14-plugins/14.9-points-extension-interface/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/2-composants/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/3-base-de-donnees/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/4-ordonnancement/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/5-binaire-lecture/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/6-binaire-indexation/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/7-wrapper/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/8-interface-graphique/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/8-interface-graphique/8.1-ecran-par-defaut/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/8-interface-graphique/8.10-fil-musical-garanti/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/8-interface-graphique/8.11-menu/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/8-interface-graphique/8.12-ecran-sequence/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/8-interface-graphique/8.13-feeds/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/8-interface-graphique/8.14-duplication/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/8-interface-graphique/8.15-onglet-api/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/8-interface-graphique/8.2-recherche-et-navigation/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/8-interface-graphique/8.3-ecran-sonore/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/8-interface-graphique/8.4-ecran-banque/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/8-interface-graphique/8.5-ecran-evenement/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/8-interface-graphique/8.6-ecran-incidents/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/8-interface-graphique/8.7-ecran-simulation/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/8-interface-graphique/8.8-ajout-sonore/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/8-interface-graphique/8.9-suppression/</loc>
+      </url>
+      <url>
+        <loc>https://dascritch.github.io/machincast/apercu/fr/spec/9-configuration/</loc>
       </url>
       <url>
         <loc>https://dascritch.github.io/machincast/apercu/fr/utilisateur/</loc>
