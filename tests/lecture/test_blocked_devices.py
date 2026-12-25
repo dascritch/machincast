@@ -21,10 +21,11 @@ gi.require_version("Gst", "1.0")
 from gi.repository import GLib, Gst  # noqa: E402
 
 from machincast.interface.level_gstreamer import GStreamerLevels  # noqa: E402
+from machincast.interface.playback_gstreamer import GStreamerPlaybacks  # noqa: E402
 from machincast.interface.sound_ports import SoundPorts  # noqa: E402
 from tests.doubles.sound_ports import in_memory_sound_ports  # noqa: E402
 from tests.interface_steps import Context  # noqa: E402
-from tests.preview_steps import DELAY, home, preview_window  # noqa: E402
+from tests.preview_steps import DELAY, home, preview_pipeline  # noqa: E402
 
 scenarios("blocked_devices.feature")
 
@@ -37,7 +38,7 @@ SET_STATE = re.compile(r"\.set_state\(")
 @pytest.fixture
 def sound_ports() -> SoundPorts:
 	"""Ces scénarios écoutent le signal de test, par GStreamer."""
-	return replace(in_memory_sound_ports(), levels=GStreamerLevels())
+	return replace(in_memory_sound_ports(), levels=GStreamerLevels(), playback=GStreamerPlaybacks())
 
 
 @dataclass
@@ -79,7 +80,7 @@ def server(monkeypatch: pytest.MonkeyPatch) -> Iterator[AudioServer]:
 @when("le serveur audio ne répond plus")
 def answers_more(interface: Context, server: AudioServer) -> None:
 	if (interface.window is not None) and (interface.window.preview is not None):
-		server.pipeline = interface.window.preview.player._pipeline
+		server.pipeline = preview_pipeline(interface)
 	server.tracking = True
 	server.answers.clear()
 
@@ -91,8 +92,7 @@ def answers(server: AudioServer) -> None:
 
 @when(parsers.parse("la sortie de la pré-écoute signale l'erreur « {message} »"))
 def output_error(interface: Context, message: str) -> None:
-	pipeline = preview_window(interface).player._pipeline
-	assert pipeline is not None
+	pipeline = preview_pipeline(interface)
 	error = GLib.Error.new_literal(Gst.ResourceError.quark(), message, Gst.ResourceError.WRITE)
 	pipeline.post_message(Gst.Message.new_error(pipeline, error, "serveur audio simulé"))
 

@@ -2078,10 +2078,6 @@ msgstr ""
 "session n'a pas redémarré : {error}"
 
 #: machincast/interface/audio_inputs.py
-msgid "the input has closed."
-msgstr "l'entrée s'est fermée."
-
-#: machincast/interface/audio_inputs.py
 #: machincast/interface/control.py
 #: machincast/interface/power_save_switch.py
 #, python-brace-format
@@ -2118,6 +2114,10 @@ msgstr "Retirer l'entrée"
 #, python-brace-format
 msgid "Pre-listen stopped: {problem}"
 msgstr "Pré-écoute arrêtée : {problem}"
+
+#: machincast/interface/audio_inputs.py
+msgid "the input has closed."
+msgstr "l'entrée s'est fermée."
 
 #: machincast/interface/background_programming.py
 #: machincast/interface/calendar.py
@@ -6327,6 +6327,11 @@ msgstr "Fichier de paramètres exporté dans {copy}."
 msgid "Parameters file export impossible: {error}"
 msgstr "Export du fichier de paramètres impossible : {error}"
 
+#: machincast/interface/playback_gstreamer.py
+#: machincast/interface/wave_gstreamer.py
+msgid "install gstreamer1.0-plugins-base and -good"
+msgstr "installer gstreamer1.0-plugins-base et -good"
+
 #: machincast/interface/plugin_presentation.py
 msgid "Documentation of the plugin"
 msgstr "Documentation du plugin"
@@ -6608,11 +6613,6 @@ msgstr "(diffusion)"
 #: machincast/interface/preview.py
 msgid "ongoing: "
 msgstr "en cours : "
-
-#: machincast/interface/preview.py
-#: machincast/interface/wave_gstreamer.py
-msgid "install gstreamer1.0-plugins-base and -good"
-msgstr "installer gstreamer1.0-plugins-base et -good"
 
 #: machincast/interface/preview.py
 msgid "Pre-listen output changed for this session."

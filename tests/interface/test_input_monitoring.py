@@ -23,6 +23,7 @@ from machincast.configuration import DUMMY, Audio, AudioInput, Crossfades
 from machincast.devices import Device
 from machincast.interface.audio_inputs import NAME, AudioInputs, InputLevel
 from machincast.interface.level_gstreamer import GStreamerLevels
+from machincast.interface.playback_gstreamer import GStreamerPlayback, GStreamerPlaybacks
 from machincast.interface.preferences import SERVICE, PreferencesWindow, Settings
 from machincast.interface.sound_ports import SoundPorts
 from tests.doubles.sound_ports import cards_of, in_memory_sound_ports
@@ -37,7 +38,7 @@ WAIT = 5000
 @pytest.fixture
 def sound_ports() -> SoundPorts:
 	"""Ces scénarios écoutent le signal de test, par GStreamer."""
-	return replace(in_memory_sound_ports(), levels=GStreamerLevels())
+	return replace(in_memory_sound_ports(), levels=GStreamerLevels(), playback=GStreamerPlaybacks())
 
 
 @dataclass
@@ -184,10 +185,9 @@ def heard(shown: Shown, device: str, preview: str) -> None:
 	player = _block(shown).preview_player
 	assert player.active()
 	assert player.device == device
-	pipeline = player._pipeline
-	assert pipeline is not None
+	assert isinstance(player.playback, GStreamerPlayback)
 	sinks: list[Any] = []
-	pipeline.iterate_sinks().foreach(sinks.append)
+	player.playback.pipeline.iterate_sinks().foreach(sinks.append)
 	assert len(sinks) == 1
 	factory = sinks[0].get_factory()
 	assert factory is not None

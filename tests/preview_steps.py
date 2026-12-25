@@ -20,6 +20,7 @@ from pytestqt.qtbot import QtBot
 from machincast import antenna_port
 from machincast.interface import monitor
 from machincast.interface.default_screen import DefaultScreen
+from machincast.interface.playback_gstreamer import Gst, GStreamerPlayback
 from machincast.interface.preview import PreviewWindow
 from tests.interface_steps import Context, identifier, window
 from tests.sounds import SOUND_FILES
@@ -48,6 +49,13 @@ def preview_window(interface: Context) -> PreviewWindow:
 	opened = window(interface).preview
 	assert opened is not None, "aucune fenêtre de pré-écoute"
 	return opened
+
+
+def preview_pipeline(interface: Context) -> Gst.Element:
+	"""Le pipeline de la lecture en cours, là où le scénario pré-écoute par GStreamer."""
+	playback = preview_window(interface).player.playback
+	assert isinstance(playback, GStreamerPlayback)
+	return playback.pipeline
 
 
 def home(interface: Context) -> DefaultScreen:
@@ -137,9 +145,7 @@ def shut_down(interface: Context) -> None:
 @then(parsers.parse("la pré-écoute lit par l'élément GStreamer « {factory} »"))
 def preview_player(interface: Context, factory: str) -> None:
 	"""https://github.com/dascritch/machincast/issues/284 : playbin3, qui ne se bloque pas au démarrage d'un AIFF."""
-	pipeline = preview_window(interface).player._pipeline
-	assert pipeline is not None
-	builder = pipeline.get_factory()
+	builder = preview_pipeline(interface).get_factory()
 	assert (builder is not None) and (builder.get_name() == factory)
 
 

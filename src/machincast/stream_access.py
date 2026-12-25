@@ -2,7 +2,7 @@
 
 playbin3 crée la source HTTP d'un stream, souphttpsrc, et la signale par « source-setup » : le compte et le mot de
 passe vont dans ses propriétés user-id et user-pw (HTTP Basic ou Digest, selon ce que demande le serveur), un en-tête
-dans extra-headers. Machin player (machincast.player.engine) et la pré-écoute (machincast.interface.preview) s'en
+dans extra-headers. Machin player (machincast.player.engine) et la pré-écoute (machincast.interface.playback_gstreamer) s'en
 servent de même.
 
 Une réponse HTTP en erreur, souphttpsrc la dit dans le détail de son message d'erreur : « Not Found (404), URL: … ».

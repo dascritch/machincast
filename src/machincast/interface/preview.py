@@ -3,8 +3,8 @@ https://github.com/dascritch/machincast/issues/29, spec § 8.3).
 
 Une fenêtre indépendante, une seule pour toute l'interface (MainWindow.preecoute) : la fiche d'un sonore
 y envoie son sonore, qui remplace le précédent, à l'arrêt ; le menu « Affichage » l'ouvre sans sonore, pour choisir
-sa sortie. Son lecteur est un pipeline playbin3 de GStreamer (machincast.audio.PLAYER), dont le bus est relevé par
-un minuteur de Qt : rien ne bloque l'interface.
+sa sortie. Son lecteur (Player) ouvre une lecture par un port (machincast.interface.playback_port), et la relève par un
+minuteur de Qt : rien ne bloque l'interface.
 
 - Sortie : le périphérique de pré-écoute de la configuration (audio.preview), sur la sortie de l'antenne
   (audio.output), jamais le périphérique de l'antenne. Le choix liste les périphériques du poste (peripheriques), celui
@@ -19,10 +19,10 @@ un minuteur de Qt : rien ne bloque l'interface.
 - Lecteur bloqué (https://github.com/dascritch/machincast/issues/504) : avec GStreamer 1.28.2, playbin3 ne démarre
   parfois jamais, sans erreur ni fin. decodebin3 ne crée pas de décodeur, et la sortie attend un son qui ne vient pas
   (environ une lecture sur cent d'un FLAC d'une seconde, sous charge). Comme une voie de l'antenne
-  (https://github.com/dascritch/machincast/issues/281), un fichier dont le pipeline n'a pas reçu de son (état PAUSED
-  ou PLAYING) GUARD_DELAY après sa construction est relancé dans un nouveau pipeline, dans l'état demandé, lecture ou
-  pause, RELAUNCHES fois au plus, puis signalé. Le journal note chaque relance. Un déplacement demandé avant que le
-  pipeline ait reçu du son attend qu'il en ait, au lieu d'être perdu. Un stream, qui a son propre délai de connexion, et l'écoute de l'antenne n'y sont pas soumis.
+  (https://github.com/dascritch/machincast/issues/281), un fichier dont la lecture n'a pas reçu de son
+  GUARD_DELAY après son ouverture est relancé dans une nouvelle lecture, dans l'état demandé, lecture ou pause,
+  RELAUNCHES fois au plus, puis signalé. Le journal note chaque relance. Un déplacement demandé avant que la lecture ait
+  reçu du son attend qu'elle en ait, au lieu d'être perdu. Un stream, qui a son propre délai de connexion, et l'écoute de l'antenne n'y sont pas soumis.
 - Frise d'un fichier (machincast.interface.timeline, https://github.com/dascritch/machincast/issues/224) : elle tient
   lieu de barre de position, pendant la lecture ou sa pause, et montre sa forme d'onde, calculée en tâche de fond à
   l'ouverture, ses silences et ses crossfades enregistrés, et la partie jouée à l'antenne. « Début joué » et « Fin
@@ -40,7 +40,7 @@ bouton « Pré-écoute » de la fenêtre, a pour titre « en cours : » et le te
 (https://github.com/dascritch/machincast/issues/223).
 
 Le stream d'un feed d'entrée audio, d'adresse « input: » et son périphérique, se pré-écoute en captant l'entrée
-(machincast.antenna_port.input_source, https://github.com/dascritch/machincast/issues/732), comme un direct.
+(https://github.com/dascritch/machincast/issues/732), comme un direct.
 """
 
 import dataclasses
@@ -51,15 +51,11 @@ from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
 
-import gi
 import psycopg
 import tomlkit
 from psycopg.rows import TupleRow
-
-gi.require_version("Gst", "1.0")
-from gi.repository import Gst  # noqa: E402
-from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal  # noqa: E402
-from PySide6.QtGui import (  # noqa: E402
+from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
+from PySide6.QtGui import (
 	QCloseEvent,
 	QColor,
 	QIcon,
@@ -69,33 +65,39 @@ from PySide6.QtGui import (  # noqa: E402
 	QShowEvent,
 	QStandardItemModel,
 )
-from PySide6.QtWidgets import QVBoxLayout, QWidget  # noqa: E402
+from PySide6.QtWidgets import QVBoxLayout, QWidget
 
-from machincast import created_files, service  # noqa: E402
-from machincast.antenna_port import input_source, monitor_source  # noqa: E402
-from machincast.audio import PLAYER, PREVIEW, create_output  # noqa: E402
-from machincast.configuration import Audio, AudioOutput, Crossfades  # noqa: E402
-from machincast.devices import Device, input_device  # noqa: E402
-from machincast.i18n import _, decimal, whole  # noqa: E402
-from machincast.interface import binding, display, preferences, scrolling, states  # noqa: E402
-from machincast.interface.connection_error import Diagnosis  # noqa: E402
-from machincast.interface.fine_settings import FineSettings  # noqa: E402
-from machincast.interface.level_reading import reading  # noqa: E402
-from machincast.interface.live_wave import LiveWave  # noqa: E402
-from machincast.interface.monitor import port_name  # noqa: E402
-from machincast.interface.queries import sounds as queries  # noqa: E402
-from machincast.interface.sound_ports import SoundPorts  # noqa: E402
-from machincast.interface.timeline import Plan, Timeline, WaveShape, sound_plan  # noqa: E402
-from machincast.interface.ui.preview import Ui_PreviewWindow  # noqa: E402
-from machincast.interface.vu_meter import VuMeter  # noqa: E402
-from machincast.shared.feed_access import Authentication, fallback_urls, read_authentication, without_key  # noqa: E402
-from machincast.shared.result import Err, Ok  # noqa: E402
-from machincast.stream_access import authenticate, http_status  # noqa: E402
-from machincast.unavailable import Unavailable  # noqa: E402
+from machincast import created_files
+from machincast.configuration import Audio, AudioOutput, Crossfades
+from machincast.devices import Device, input_device
+from machincast.i18n import _, decimal, whole
+from machincast.interface import display, preferences, scrolling
+from machincast.interface.connection_error import Diagnosis
+from machincast.interface.fine_settings import FineSettings
+from machincast.interface.level_reading import Reading
+from machincast.interface.live_wave import LiveWave
+from machincast.interface.monitor import port_name
+from machincast.interface.playback_port import (
+	Destination,
+	End,
+	Format,
+	News,
+	Playback,
+	PlaybackFailure,
+	PlaybackPort,
+	Tags,
+)
+from machincast.interface.queries import sounds as queries
+from machincast.interface.sound_ports import SoundPorts
+from machincast.interface.timeline import Plan, Timeline, WaveShape, sound_plan
+from machincast.interface.ui.preview import Ui_PreviewWindow
+from machincast.interface.vu_meter import VuMeter
+from machincast.shared.feed_access import Authentication, fallback_urls, read_authentication, without_key
+from machincast.shared.result import Err, Ok
+from machincast.unavailable import Unavailable
 
 READING = 50
-"""Millisecondes entre deux relèves du bus et de l'affichage."""
-LEVEL_INTERVAL = 50 * Gst.MSECOND
+"""Millisecondes entre deux relèves de la lecture et de l'affichage."""
 STREAM_BUFFER = 5
 """Secondes de son qu'un stream sans feed reçoit d'avance ; celui d'un feed, la mémoire tampon du feed
 (https://github.com/dascritch/machincast/issues/803)."""
@@ -107,8 +109,6 @@ GUARD_DELAY = 2.0
 même sous charge ; au-delà, le lecteur est bloqué (https://github.com/dascritch/machincast/issues/504)."""
 RELAUNCHES = 2
 """Relances d'un lecteur bloqué, avant de signaler la lecture impossible."""
-PREROLLED = (Gst.State.PAUSED, Gst.State.PLAYING)
-"""Les états d'un pipeline qui a reçu du son."""
 BLOCKED = _("no sound {delay} s after its start, after {relaunches} relaunches")
 BROADCAST = _("(broadcast)")
 """Ce qui suit, grisé dans le choix de sortie, le nom du périphérique de la diffusion."""
@@ -240,10 +240,6 @@ def read_source(
 	)
 
 
-def _authenticate(_player: Gst.Element, element: Gst.Element, authentication: Authentication | None) -> None:
-	authenticate(element, authentication)
-
-
 def source_text(source: Source) -> str:
 	"""Ce que la fenêtre dit de la source : son fichier, l'adresse de son stream, ou l'entrée audio qu'elle capte
 	(https://github.com/dascritch/machincast/issues/732)."""
@@ -289,21 +285,18 @@ def _interval(value: object) -> timedelta | None:
 
 
 class Player:
-	"""Le pipeline de la pré-écoute : un seul sonore à la fois, sur le périphérique de pré-écoute."""
+	"""La lecture de la pré-écoute : un seul sonore à la fois, sur le périphérique de pré-écoute, par un port
+	(machincast.interface.playback_port), sans GStreamer."""
 
-	def __init__(self, output: AudioOutput, device: str, audio: Audio | None = None) -> None:
-		Gst.init(None)
+	def __init__(self, output: AudioOutput, device: str, audio: Audio | None = None, *, port: PlaybackPort) -> None:
 		self.output = output
 		self.device = device
+		self.port = port
 		self.audio = audio
 		"""Les réglages audio du poste, pour capter une entrée audio (https://github.com/dascritch/machincast/issues/732)."""
 		self.source: Source | None = None
-		self._pipeline: Gst.Element | None = None
-		self._piloted: states.Pilot | None = None
-		"""Les changements d'état du pipeline, hors du fil de l'interface (https://github.com/dascritch/machincast/issues/259)."""
-		self._level: Gst.Element | None = None
-		self._links: list[binding.Pair] = []
-		"""Les liens de PipeWire qui copient l'antenne sur la pré-écoute, tant qu'elle joue."""
+		self.playback: Playback | None = None
+		"""La lecture ouverte, en lecture ou en pause."""
 		self.state = "stopped"
 		self.levels: list[float] = []
 		"""Niveau RMS de chaque canal, en décibels ; vide à l'arrêt."""
@@ -333,9 +326,9 @@ class Player:
 		"""La dernière position relevée pendant la lecture, gardée après l'arrêt."""
 		self.clock = time.monotonic
 		self._started_at: float | None = None
-		"""La construction du pipeline, tant qu'il n'a pas reçu de son (état PAUSED ou PLAYING) ; None sinon."""
-		self._pending_seek: int | None = None
-		"""Un déplacement demandé avant que le pipeline ait reçu du son, en nanosecondes : appliqué dès qu'il en a."""
+		"""L'ouverture de la lecture, tant qu'elle n'a pas reçu de son ; None sinon."""
+		self._pending_seek: float | None = None
+		"""Un déplacement demandé avant que la lecture ait reçu du son, en secondes : appliqué dès qu'elle en a."""
 		self._relaunches = 0
 
 	def load(self, source: Source | None) -> None:
@@ -355,135 +348,110 @@ class Player:
 		self.device = device
 
 	def active(self) -> bool:
-		return self._pipeline is not None
+		return self.playback is not None
 
 	def read(self) -> None:
-		"""Démarre ou reprend la lecture du sonore, dans un pipeline construit au premier appel ; l'erreur est gardée dans self.error."""
+		"""Démarre ou reprend la lecture du sonore, ouverte au premier appel ; l'erreur est gardée dans self.error."""
 		if self.source is None:
 			return
 		if (not self.source.stream) and (not Path(self.source.address).is_file()):
 			self.error = _("file not found, {address}").format(address=self.source.address)
 			return
-		since_start = self._pipeline is None
-		if self._pipeline is None:
-			if self.error is not None:
-				# Relancer après un échec repart de la première adresse (https://github.com/dascritch/machincast/issues/805).
-				self.address_rank, self.notice = 0, None
-			self.error = None
-			try:
-				self._pipeline = self._build(self.source)
-			except Unavailable as error:
-				self.error = str(error)
-				return
-			self._piloted = states.Pilot(self._pipeline)
+		since_start = self.playback is None
+		if (since_start) and (self.error is not None):
+			# Relancer après un échec repart de la première adresse (https://github.com/dascritch/machincast/issues/805).
+			self.address_rank, self.notice = 0, None
+		self._start(self.source, since_start=since_start)
+
+	def _start(self, source: Source, *, since_start: bool) -> None:
 		plan = self._on_air_plan()
-		if plan is not None:
-			self._set_volume(plan.volume(plan.start_marker()))
-		assert self._piloted is not None
-		self._piloted.to(Gst.State.PLAYING)
+		try:
+			if self.playback is None:
+				self.error = None
+				self.playback = self._open(source)
+			if plan is not None:
+				self._set_volume(plan.volume(plan.start_marker()))
+			self.playback.play()
+		except Unavailable as error:
+			self.halt()
+			self.error = str(error)
+			return
 		self.state = "playing"
 		if since_start:
 			self._started_at = self.clock()
 		if (plan is not None) and (since_start):
 			self.put_to(plan.start_marker())
-		on_air = self._on_air_by_pipewire(self.source.on_air)
-		if (on_air is not None) and (not self._links):
-			try:
-				self._links = binding.pairs(on_air, self.device)
-				binding.link(self._links)
-			except binding.ImpossibleBinding as error:
-				self.halt()
-				self.error = str(error)
+
+	def _open(self, source: Source) -> Playback:
+		destination = Destination(self.output, self.device)
+		if source.on_air is not None:
+			return self.port.on_air(source.on_air, destination)
+		if source.input_device is not None:
+			listening = (self.audio) or (Audio(output=self.output, device=None, preview=self.device))
+			return self.port.input(listening, source.input_device, destination)
+		if source.buffer_target is not None:
+			return self.port.stream(
+				self.address(), destination, buffer=source.buffer_target, authentication=source.authentication
+			)
+		return self.port.file(Path(source.address), destination)
 
 	def pause(self) -> None:
-		if self._piloted is not None:
-			self._piloted.to(Gst.State.PAUSED)
+		if self.playback is not None:
+			self.playback.pause()
 			self.state = "paused"
-		self._unbind()
 
 	def halt(self) -> None:
-		self._unbind()
-		if self._piloted is not None:
-			self._piloted.switch_off()
-		self._pipeline, self._piloted, self._level = None, None, None
+		if self.playback is not None:
+			self.playback.close()
+		self.playback = None
 		self.state = "stopped"
 		self.levels = []
 		self.peaks = []
 		self._started_at = None
 		self._pending_seek = None
 
-	def _unbind(self) -> None:
-		binding.unbind(self._links)
-		self._links = []
-
-	def _on_air_by_pipewire(self, on_air: Audio | None) -> str | None:
-		"""Le périphérique de l'antenne, quand elle s'écoute par un lien de PipeWire : sur la sortie pipewire, qui est
-		aussi celle de la pré-écoute. Pas avec le service de diffusion, dont le PipeWire n'est pas celui de la session :
-		le pipeline relaie alors le son de l'un à l'autre (https://github.com/dascritch/machincast/issues/381)."""
-		if (on_air is None) or (on_air.monitored_on_air()[0] != "pipewire"):
-			return None
-		if service.pipewire_socket() is not None:
-			return None
-		return on_air.monitored_on_air()[1]
-
 	def put_to(self, position: float) -> None:
 		"""Va à cette position du fichier, en secondes ; écouté comme à l'antenne, dans sa partie jouée."""
 		duration = self.duration()
-		if (self._pipeline is None) or (duration is None):
+		if (self.playback is None) or (duration is None):
 			return
 		plan = self._on_air_plan()
 		if plan is not None:
 			de, a = plan.part()
 			position = max(de, min(a, position))
-		instant = round(max(0.0, min(duration, position)) * Gst.SECOND)
-		# Un déplacement demandé pendant un changement d'état (une pause qui s'installe) serait perdu : il attend sa
-		# fin, une demi-seconde au plus, après que son pilote l'a demandé, une demi-seconde au plus.
-		if self._piloted is not None:
-			self._piloted.wait(0.5)
-		_result, current, _pending = self._pipeline.get_state(Gst.SECOND // 2)
-		# Sans son reçu, il serait perdu : il attend que le pipeline en ait, relance comprise
-		# (https://github.com/dascritch/machincast/issues/504).
-		if current not in PREROLLED:
-			self._pending_seek = instant
-			return
-		self._seek(instant)
+		self._seek(self.playback, max(0.0, min(duration, position)))
 
-	def _seek(self, instant: int) -> None:
-		assert self._pipeline is not None
+	def _seek(self, playback: Playback, position: float) -> None:
+		"""Sans son reçu, le déplacement serait perdu : il attend que la lecture en ait, relance comprise
+		(https://github.com/dascritch/machincast/issues/504)."""
 		self._pending_seek = None
-		self._pipeline.seek_simple(Gst.Format.TIME, Gst.SeekFlags.FLUSH | Gst.SeekFlags.ACCURATE, instant)
+		if not playback.seek(position):
+			self._pending_seek = position
 
 	def position(self) -> float | None:
-		if self._pipeline is None:
+		if self.playback is None:
 			return None
-		found, position = self._pipeline.query_position(Gst.Format.TIME)
-		if not found:
-			return None
-		return position / Gst.SECOND
+		return self.playback.position()
 
 	def duration(self) -> float | None:
-		"""Durée du fichier selon GStreamer, sinon celle de la base ; aucune pour un stream."""
+		"""Durée du fichier selon sa lecture, sinon celle de la base ; aucune pour un stream."""
 		if (self.source is None) or (self.source.stream):
 			return None
-		if self._pipeline is not None:
-			found, duration = self._pipeline.query_duration(Gst.Format.TIME)
-			if (found) and (duration > 0):
-				return duration / Gst.SECOND
-		return self.source.duration
+		found = None
+		if self.playback is not None:
+			found = self.playback.duration()
+		return (found) or (self.source.duration)
 
 	def predecoded(self) -> float | None:
 		"""Secondes de son reçues d'avance par un stream, d'après le remplissage de son tampon ; None pour un fichier,
-		l'antenne ou une entrée audio, qui ne reçoivent rien d'avance, ou si GStreamer ne le dit pas."""
+		l'antenne ou une entrée audio, qui ne reçoivent rien d'avance, ou si la lecture ne le dit pas."""
 		source = self.source
-		if (self._pipeline is None) or (source is None) or (not source.stream):
+		if (self.playback is None) or (source is None) or (source.buffer_target is None):
 			return None
-		if (source.on_air is not None) or (source.input_device is not None):
+		filling = self.playback.filling()
+		if filling is None:
 			return None
-		query = Gst.Query.new_buffering(Gst.Format.TIME)
-		if not self._pipeline.query(query):
-			return None
-		_busy, percentage = query.parse_buffering_percent()
-		return percentage / 100 * ((source.buffer_target) or (STREAM_BUFFER))
+		return filling * source.buffer_target
 
 	def bitrate_in_kbits(self) -> str | None:
 		"""« 320 kbit/s » des tags, sinon « ≈ 705 kbit/s » d'après la taille du fichier sur sa durée."""
@@ -499,46 +467,47 @@ class Player:
 		return f"≈ {round(size * 8 / duration / 1000)} kbit/s"
 
 	def read_off(self) -> None:
-		"""Les messages de GStreamer : niveaux, tags, fin et erreurs."""
-		pipeline = self._pipeline
-		if pipeline is None:
+		"""Les nouvelles de la lecture : niveaux, tags, format, fin et erreurs."""
+		if self.playback is None:
 			return
-		if self._blocked(pipeline):
+		if self._blocked(self.playback):
 			self._relaunch()
 			return
 		if (self._pending_seek is not None) and (self._started_at is None):
-			self._seek(self._pending_seek)
-		bus = pipeline.get_bus()
-		assert bus is not None
-		while (message := bus.pop()) is not None:
-			if message.type == Gst.MessageType.EOS:
-				self.halt()
+			self._seek(self.playback, self._pending_seek)
+		try:
+			while (self.playback is not None) and ((news := self.playback.read()) is not None):
+				self._take(news)
+		except PlaybackFailure as error:
+			self.halt()
+			if self._next_address(error):
+				self.read()
 				return
-			if message.type == Gst.MessageType.ERROR:
-				error, detail = message.parse_error()
-				self.halt()
-				if self._next_address(str(error.message), detail):
-					self.read()
-					return
-				self.error = self._explain(str(error.message), detail)
-				return
-			if message.type == Gst.MessageType.TAG:
-				self._read_tags(message.parse_tag())
-			if (message.type == Gst.MessageType.ELEMENT) and (message.src == self._level):
-				self._read_levels(message.get_structure())
-		self._read_format()
+			self.error = self._explain(error)
+			return
 		self._follow_played_part()
 
-	def _explain(self, message: str, detail: str | None) -> str:
+	def _take(self, news: News) -> None:
+		match news:
+			case Reading(levels=levels, peaks=peaks):
+				self.levels, self.peaks = levels, peaks
+			case Tags(codec=codec, bitrate=bitrate):
+				self.codec = (codec) or (self.codec)
+				self.bitrate = (bitrate) or (self.bitrate)
+			case Format(frequency=frequency, channels=channels):
+				self.frequency, self.channels = frequency, channels
+			case End():
+				self.halt()
+
+	def _explain(self, failure: PlaybackFailure) -> str:
 		"""L'erreur d'un stream qui ne se connecte pas : son adresse, et le code HTTP et son message, ou ce que le réseau en
 		dit, que Diagnosis cherche à part (https://github.com/dascritch/machincast/issues/803)."""
 		source = self.source
 		if (source is None) or (not source.buffered):
-			return message
-		status = http_status(detail)
-		if status is not None:
-			return CONNECTION_FAILED.format(address=self.address(), error=status)
-		self._diagnosis = Diagnosis(self.address(), message.rstrip("."))
+			return str(failure)
+		if failure.status is not None:
+			return CONNECTION_FAILED.format(address=self.address(), error=failure.status)
+		self._diagnosis = Diagnosis(self.address(), str(failure).rstrip("."))
 		return CONNECTION_FAILED.format(address=self.address(), error=SEARCHING)
 
 	def address(self) -> str:
@@ -546,7 +515,7 @@ class Player:
 		assert self.source is not None
 		return self.source.addresses[min(self.address_rank, len(self.source.addresses) - 1)]
 
-	def _next_address(self, message: str, detail: str | None) -> bool:
+	def _next_address(self, failure: PlaybackFailure) -> bool:
 		"""Une adresse qui n'a donné aucun son laisse la place à la suivante du feed, comme dans Machin player
 		(https://github.com/dascritch/machincast/issues/805) ; faux s'il n'en reste pas, ou si du son est arrivé."""
 		source = self.source
@@ -556,7 +525,7 @@ class Player:
 		following = self.address_rank + 1
 		if following >= len(source.addresses):
 			return False
-		reason = (http_status(detail)) or (message.rstrip("."))
+		reason = (failure.status) or (str(failure).rstrip("."))
 		self.notice = FALLBACK_PLAYED.format(address=source.addresses[following], failed=self.address(), reason=reason)
 		self.address_rank = following
 		return True
@@ -569,23 +538,20 @@ class Player:
 		self.error = CONNECTION_FAILED.format(address=self.address(), error=diagnosis.result)
 		self._diagnosis = None
 
-	def _blocked(self, pipeline: Gst.Element) -> bool:
-		"""Le pipeline d'un fichier n'a pas reçu de son (état PAUSED ou PLAYING) GUARD_DELAY après sa construction, en
-		lecture comme en pause, sans erreur ni fin : il ne jouera rien. Jamais une fois qu'il en a reçu, ni pour un
-		stream ou l'écoute de l'antenne."""
+	def _blocked(self, playback: Playback) -> bool:
+		"""La lecture d'un fichier n'a pas reçu de son GUARD_DELAY après son ouverture, en lecture comme en pause, sans
+		erreur ni fin : elle ne jouera rien. Jamais une fois qu'elle en a reçu, ni pour un stream ou l'écoute de
+		l'antenne."""
 		source = self.source
-		if (self._started_at is None) or (source is None):
+		if (self._started_at is None) or (source is None) or (source.stream):
 			return False
-		if (source.stream) or (source.on_air is not None):
-			return False
-		_result, current, _pending = pipeline.get_state(0)
-		if current in PREROLLED:
+		if playback.started():
 			self._started_at = None
 			return False
 		return self.clock() - self._started_at >= GUARD_DELAY
 
 	def _relaunch(self) -> None:
-		"""Relance un lecteur bloqué dans un nouveau pipeline, dans l'état demandé, lecture ou pause, avec le
+		"""Relance un lecteur bloqué dans une nouvelle lecture, dans l'état demandé, lecture ou pause, avec le
 		déplacement qui attendait ; RELAUNCHES fois au plus, puis le signale."""
 		target, seek = self.state, self._pending_seek
 		self.halt()
@@ -613,8 +579,8 @@ class Player:
 
 	def _set_volume(self, volume: float) -> None:
 		self.volume = volume
-		if (self._pipeline is not None) and (self.source is not None) and (self.source.on_air is None):
-			self._pipeline.set_property("volume", volume)
+		if self.playback is not None:
+			self.playback.set_volume(volume)
 
 	def _follow_played_part(self) -> None:
 		"""Note la position ; écouté comme à l'antenne, règle le volume de l'enveloppe, et s'arrête à la fin de la
@@ -634,127 +600,6 @@ class Player:
 			self.halt()
 			return
 		self._set_volume(plan.volume(position))
-
-	def _build(self, source: Source) -> Gst.Element:
-		if source.on_air is not None:
-			return self._build_listening(source.on_air)
-		if source.input_device is not None:
-			return self._build_input(source.input_device)
-		player = Gst.ElementFactory.make(PLAYER, None)
-		level = Gst.ElementFactory.make("level", None)
-		assert (player is not None) and (level is not None), _("install gstreamer1.0-plugins-base and -good")
-		level.set_property("interval", LEVEL_INTERVAL)
-		level.set_property("post-messages", True)
-		output = create_output(self.output, self.device, presentation=PREVIEW)
-		if self.output == "dummy":
-			# La sortie factice joue au rythme du temps réel, comme un vrai périphérique.
-			output.set_property("sync", True)
-		player.set_property("audio-filter", level)
-		player.set_property("audio-sink", output)
-		address = source.address
-		if source.buffered:
-			address = self.address()
-		if source.stream:
-			player.set_property("buffer-duration", round(((source.buffer_target) or (STREAM_BUFFER)) * Gst.SECOND))
-			# L'authentification du feed, donnée à la source HTTP (https://github.com/dascritch/machincast/issues/804).
-			player.connect("source-setup", _authenticate, source.authentication)
-		else:
-			address = str(Gst.filename_to_uri(address))
-		player.set_property("uri", address)
-		self._level = level
-		return player
-
-	def _build_listening(self, on_air: Audio) -> Gst.Element:
-		"""Le port de monitoring de l'antenne, joué sur la sortie de pré-écoute. Sous PipeWire, le son passe par un
-		lien (machincast.interface.binding) : le pipeline ne fait que mesurer, pour le VU-mètre."""
-		pipeline = Gst.Pipeline.new("ecoute-antenne")
-		output = Gst.ElementFactory.make("fakesink", None)
-		assert output is not None
-		output.set_property("sync", False)
-		if self._on_air_by_pipewire(on_air) is None:
-			output = create_output(self.output, self.device, presentation=PREVIEW)
-		created_list = [
-			monitor_source(on_air),
-			Gst.ElementFactory.make("audioconvert", None),
-			Gst.ElementFactory.make("audioresample", None),
-			Gst.ElementFactory.make("level", None),
-			output,
-		]
-		# ElementFactory.make rend None pour un élément introuvable : pygobject-stubs le type ainsi depuis sa
-		# version 2.19, et mypy refuse alors de l'ajouter au pipeline sans l'avoir écarté.
-		items = []
-		for item in created_list:
-			if item is not None:
-				items.append(item)
-		assert len(items) == len(created_list), _("install gstreamer1.0-plugins-base and -good")
-		level = items[3]
-		level.set_property("interval", LEVEL_INTERVAL)
-		level.set_property("post-messages", True)
-		for item in items:
-			pipeline.add(item)
-		for before, after in zip(items, items[1:], strict=False):
-			before.link(after)
-		self._level = level
-		return pipeline
-
-	def _build_input(self, device: str) -> Gst.Element:
-		"""Une entrée audio, captée et jouée sur la sortie de pré-écoute, jamais à l'antenne
-		(https://github.com/dascritch/machincast/issues/732) ; lève Unavailable pour une entrée que le poste ne voit pas."""
-		listening = (self.audio) or (Audio(output=self.output, device=None, preview=self.device))
-		source = input_source(dataclasses.replace(listening, output=self.output), device)
-		pipeline = Gst.Pipeline.new("pre-ecoute-entree")
-		created_list = [
-			Gst.ElementFactory.make("audioconvert", None),
-			Gst.ElementFactory.make("audioresample", None),
-			Gst.ElementFactory.make("level", None),
-		]
-		items = [source]
-		for item in created_list:
-			if item is not None:
-				items.append(item)
-		assert len(items) == len(created_list) + 1, _("install gstreamer1.0-plugins-base and -good")
-		items.append(create_output(self.output, self.device, presentation=PREVIEW))
-		level = items[3]
-		level.set_property("interval", LEVEL_INTERVAL)
-		level.set_property("post-messages", True)
-		for item in items:
-			pipeline.add(item)
-		for before, after in zip(items, items[1:], strict=False):
-			before.link(after)
-		self._level = level
-		return pipeline
-
-	def _read_tags(self, tags: Gst.TagList) -> None:
-		found, codec = tags.get_string(Gst.TAG_AUDIO_CODEC)
-		if found:
-			self.codec = codec
-		for name in (Gst.TAG_BITRATE, Gst.TAG_NOMINAL_BITRATE):
-			found, bitrate = tags.get_uint(name)
-			if (found) and (bitrate > 0):
-				self.bitrate = int(bitrate)
-				return
-
-	def _read_levels(self, structure: Gst.Structure | None) -> None:
-		found = reading(structure)
-		if found is not None:
-			self.levels, self.peaks = found.levels, found.peaks
-
-	def _read_format(self) -> None:
-		if (self._level is None) or ((self.frequency is not None) and (self.channels is not None)):
-			return
-		entry = self._level.get_static_pad("sink")
-		caps = None
-		if entry is not None:
-			caps = entry.get_current_caps()
-		if (caps is None) or (caps.get_size() == 0):
-			return
-		structure = caps.get_structure(0)
-		found, frequency = structure.get_int("rate")
-		if found:
-			self.frequency = frequency
-		found_list, channels = structure.get_int("channels")
-		if found_list:
-			self.channels = channels
 
 
 ONGOING = _("ongoing: ")
@@ -823,7 +668,7 @@ class PreviewWindow(QWidget):
 		self.timeline.moved_slider.connect(self.fine.put_slider)
 		self.shape: WaveShape | None = None
 		"""La forme d'onde du fichier, calculée en tâche de fond (https://github.com/dascritch/machincast/issues/224)."""
-		self.player = Player(audio.output, audio.preview, audio)
+		self.player = Player(audio.output, audio.preview, audio, port=sound_ports.playback)
 		self._fill_outputs()
 		self.ui.output.currentIndexChanged.connect(self._change_output)
 		# Les commandes et le temps (https://github.com/dascritch/machincast/issues/732).
