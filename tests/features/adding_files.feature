@@ -181,13 +181,43 @@ Fonctionnalité: Ajout de fichiers sonores depuis la liste des sonores
 			| location               | type | state   | artist | title | duration |
 			| …/emissions/jingle.wav | file | preview | None   | None  | None     |
 
-	Scénario: Fermer la fenêtre attend la fin de la vérification en cours
+	Scénario: Fermer la fenêtre abandonne la vérification en cours et celles qui attendent
+		https://github.com/dascritch/machincast/issues/1013 : l'examen d'un seul fichier peut durer dix minutes, sur un
+		disque réseau bloqué par exemple. Les fichiers restent en aperçu, pour la prochaine indexation.
+
 		Étant donné une vérification des fichiers ajoutés qui attend
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre l'onglet « Sonores »
 		Et j'ajoute les fichiers « …/emissions/jingle.wav »
-		Et je ferme la fenêtre de l'interface, pendant que la vérification attendue reprend
-		Alors la vérification des fichiers ajoutés est terminée
+		Et j'ajoute les fichiers « …/emissions/cafe.flac »
+		Et la vérification en est à son premier décodage
+		Et je ferme la fenêtre de l'interface
+		Alors la fenêtre s'est fermée en moins de 3 secondes
+		Et la vérification des fichiers ajoutés est terminée
+		Et aucun autre fichier n'a été décodé
+		Et le journal dit « interface fermée : vérifications abandonnées ; la prochaine indexation reprendra les fichiers en aperçu. »
+		Et l'indexeur n'a laissé aucune transaction ouverte en base
 		Et les sonores ajoutés sont en base :
-			| location               | type | state  | artist | title | duration |
-			| …/emissions/jingle.wav | file | active | None   | None  | 0:00:01  |
+			| location               | type | state   | artist | title | duration |
+			| …/emissions/cafe.flac  | file | preview | None   | None  | None     |
+			| …/emissions/jingle.wav | file | preview | None   | None  | None     |
+
+	Scénario: Un disque qui ne répond plus ne retient pas la fermeture
+		https://github.com/dascritch/machincast/issues/1013 : la vérification attend le système, hors de l'examen d'un
+		fichier ; elle est laissée derrière, et s'arrête avec l'interface.
+
+		Étant donné un disque des banques qui ne répond plus
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et j'ajoute les fichiers « …/emissions/jingle.wav »
+		Et la vérification attend le disque
+		Et je ferme la fenêtre de l'interface
+		Alors la fenêtre s'est fermée en moins de 3 secondes
+
+	Scénario: Fermer la fenêtre sans vérification en cours n'abandonne rien
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et j'ajoute les fichiers « …/emissions/jingle.wav »
+		Et la vérification des fichiers ajoutés se termine
+		Et je ferme la fenêtre de l'interface
+		Alors le journal ne parle d'aucune vérification abandonnée

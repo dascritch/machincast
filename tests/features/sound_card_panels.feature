@@ -245,6 +245,20 @@ Fonctionnalité: Encarts dépliables et vérification complète dans la fiche d'
 		Alors aucune question n'a été posée
 		Et le sonore du fichier « …/jingles/neige.flac » a été vérifié en entier, ses silences mesurés
 
+	Scénario: Fermer l'interface abandonne la vérification complète, et laisse le sonore tel quel
+		https://github.com/dascritch/machincast/issues/1013
+
+		Étant donné la vérification complète retenue par le scénario
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Neige »
+		Et je clique sur « Vérification complète »
+		Et la vérification complète a commencé
+		Et je ferme la fenêtre de l'interface
+		Alors la fenêtre s'est fermée en moins de 3 secondes
+		Et le journal dit « interface fermée : vérification complète abandonnée, sonore laissé tel quel. »
+		Et l'indexeur n'a laissé aucune transaction ouverte en base
+		Et le sonore « Neige » n'a jamais été vérifié en entier
+
 	Scénario: Un stream ne se vérifie pas
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche du sonore « Direct »

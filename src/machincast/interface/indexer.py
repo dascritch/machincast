@@ -8,8 +8,8 @@ ne l'arrête pas, et ne l'attend pas. L'interface suit seulement si le processus
 Dans ce processus, Indexation fait tourner l'indexeur (machincast.indexer.indexer.index) avec son rôle en base,
 dans un fil à part, pour que la fenêtre reste utilisable. Chaque ligne que l'indexeur écrirait dans le terminal
 s'annonce aussitôt (ligne), sa fin avec son bilan (termine). Un décodeur absent, une base injoignable ou une autre
-indexation en cours l'interrompt, et les sonores déjà vérifiés le restent. arreter() l'arrête après le fichier en
-cours.
+indexation en cours l'interrompt, et les sonores déjà vérifiés le restent. halt() l'arrête aussitôt : le
+fichier en cours d'analyse est laissé tel quel (https://github.com/dascritch/machincast/issues/1013).
 """
 
 import logging
@@ -30,6 +30,7 @@ from machincast.indexer.check import report_detail, report_text
 from machincast.indexer.decoding import Check, UnavailableDecoder, check_file
 from machincast.indexer.indexer import OngoingIndexing, index
 from machincast.interface import preferences
+from machincast.interface.check import abandon
 
 INDEXER_LOG = "machincast.indexer"
 """Le journal où l'indexeur écrit ses lignes : une par sonore indexé, ses anomalies, son bilan."""
@@ -119,10 +120,9 @@ class Indexing(QObject):
 		return self._feed is not None
 
 	def halt(self) -> None:
-		"""Arrête l'indexation après le fichier en cours, et attend qu'elle le soit."""
-		self._stop.set()
+		"""Arrête l'indexation, sans attendre un disque qui ne répond plus ; le travail fait est gardé."""
 		if self._feed is not None:
-			self._feed.join()
+			abandon(self._stop, [self._feed])
 		self._feed = None
 
 	def _announce(self, report: str) -> None:

@@ -1308,6 +1308,10 @@ msgid "sound still {labels}"
 msgstr "sonore toujours {labels}"
 
 #: machincast/indexer/check.py
+msgid "  check interrupted; sound left unchanged"
+msgstr "  vérification interrompue ; sonore laissé tel quel"
+
+#: machincast/indexer/check.py
 #, python-brace-format
 msgid "  {problem}; {consequence}"
 msgstr "  {problem} ; {consequence}"
@@ -3038,6 +3042,11 @@ msgid "Check finished: {list}."
 msgstr "Vérification terminée : {list}."
 
 #: machincast/interface/check.py
+msgid "interface closed: full check abandoned, sound left unchanged."
+msgstr ""
+"interface fermée : vérification complète abandonnée, sonore laissé tel quel."
+
+#: machincast/interface/check.py
 #, python-brace-format
 msgid "Check finished: {states}."
 msgstr "Vérification terminée : {states}."
@@ -3054,6 +3063,11 @@ msgid ""
 "{states}."
 msgstr ""
 "Déjà audité au seuil de {threshold_text} dB, fichier inchangé : {states}."
+
+#: machincast/interface/check.py
+#, python-brace-format
+msgid "interface closed: checks abandoned; {after_failure}"
+msgstr "interface fermée : vérifications abandonnées ; {after_failure}"
 
 #: machincast/interface/check.py
 #, python-brace-format
@@ -4006,11 +4020,11 @@ msgstr "Répertoire indexé de la banque"
 
 #: machincast/interface/dialogs.py
 msgid ""
-"Stop it? It stops after the current file; the work done is kept, the next "
-"indexing will take up the rest."
+"Stop it? The file being analysed is left unchanged; the work done is kept, "
+"the next indexing will take up the rest."
 msgstr ""
-"L'arrêter ? Elle s'arrête après le fichier en cours ; le travail fait est "
-"gardé, la prochaine indexation reprendra le reste."
+"L'arrêter ? Le fichier en cours d'analyse est laissé tel quel ; le travail "
+"fait est gardé, la prochaine indexation reprendra le reste."
 
 #: machincast/interface/dialogs.py
 msgid "Stop"

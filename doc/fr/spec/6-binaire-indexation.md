@@ -118,6 +118,7 @@ L'indexeur n'écrit pas dans le log.
 	L'examen de chaque fichier (type, puis décodage) tourne dans un fil à part, que la vérification attend au plus 10 minutes (`check.AUDIT_LIMIT`) : au-delà, il est abandonné en incident, `vérification abandonnée au bout de 10 minutes`.
 	Le module `signal` ne convient pas : il n'interrompt pas un appel bloqué dans GStreamer, libmagic ou le système de fichiers.
 	Le fil abandonné n'écrit rien en base, et se termine seul s'il le peut.
+	Un arrêt demandé, par la fermeture du journal ou de l'interface, l'abandonne de même, aussitôt ([#1013](https://github.com/dascritch/machincast/issues/1013)) : `  vérification interrompue ; sonore laissé tel quel`, sans incident.
 	Le bilan se termine alors par `; N incident(s)`.
 - Document d'audit ([#11](https://github.com/dascritch/machincast/issues/11), `machincast.indexer.audit`) : à chaque passage qui va au bout, un `.csv` (séparé par des points-virgules, UTF-8 avec BOM) et un `.html`, dans `/tmp`, nommés avec l'horodatage ISO 8601 du lancement en heure locale, sans fuseau : `/tmp/machincast-audit-2026-10-15T08:15:00.csv`.
 	L'heure vient de `machincast.clock`.

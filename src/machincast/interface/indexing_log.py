@@ -4,8 +4,8 @@ La fenêtre de Machin indexer --window, dans un processus à part de l'interface
 elle montre ligne par ligne ce que Machin indexer écrirait dans le terminal, au fil de l'indexation, chaque sonore
 indexé avec son statut, les anomalies, puis le bilan. À la fin, elle conclut par le bilan et le nombre d'anomalies.
 
-La fermer pendant l'indexation demande s'il faut l'arrêter : elle s'arrête alors après le fichier en cours, et le
-travail fait est gardé ; sinon, la fenêtre reste ouverte. Une fois l'indexation finie, elle se ferme sans question,
+La fermer pendant l'indexation demande s'il faut l'arrêter : elle s'arrête alors aussitôt, le fichier en
+cours d'analyse laissé tel quel (https://github.com/dascritch/machincast/issues/1013), et le travail fait est gardé ; sinon, la fenêtre reste ouverte. Une fois l'indexation finie, elle se ferme sans question,
 et le processus s'arrête.
 """
 

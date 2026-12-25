@@ -9,6 +9,7 @@ retenir jusqu'à ce qu'il le laisse finir.
 
 import json
 import threading
+from collections.abc import Iterator
 from datetime import timedelta
 from pathlib import Path
 
@@ -47,16 +48,25 @@ def card(interface: Context) -> SoundCard:
 
 
 @pytest.fixture
-def retained() -> threading.Event:
-	"""Posé par le scénario pour laisser finir la vérification complète retenue."""
+def retained() -> Iterator[threading.Event]:
+	"""Posé par le scénario, ou à sa fin, pour laisser finir la vérification complète retenue."""
+	event = threading.Event()
+	yield event
+	event.set()
+
+
+@pytest.fixture
+def started() -> threading.Event:
+	"""La vérification complète retenue a commencé son décodage."""
 	return threading.Event()
 
 
 @given("la vérification complète retenue par le scénario")
-def retain(monkeypatch: pytest.MonkeyPatch, retained: threading.Event) -> None:
+def retain(monkeypatch: pytest.MonkeyPatch, retained: threading.Event, started: threading.Event) -> None:
 	true = check._check_full_file
 
 	def wait(path: Path, *, silence_threshold: float | None = None) -> Check:
+		started.set()
 		assert retained.wait(timeout=DELAY / 1000), "vérification jamais laissée finir"
 		return true(path, silence_threshold=silence_threshold)
 
@@ -93,6 +103,17 @@ def refuse(interface: Context) -> None:
 
 
 # ─── Quand ─────────────────────────────────────────────────
+
+
+@when("la vérification complète a commencé")
+def full_check_started(started: threading.Event) -> None:
+	assert started.wait(DELAY / 1000), "la vérification complète n'a jamais commencé"
+
+
+@then(parsers.parse("le sonore « {title} » n'a jamais été vérifié en entier"))
+def never_audited(empty_database: Connection, title: str) -> None:
+	line = empty_database.execute("SELECT state::text, audited_at FROM sounds WHERE title = %s", (title,)).fetchone()
+	assert line == ("active", None)
 
 
 @when("la vérification complète se termine")

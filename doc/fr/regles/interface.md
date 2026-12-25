@@ -133,7 +133,7 @@
 	L'interface ne suit que la vie du processus (`active_process`), un par mode (`MainWindow.launched_indexings`) : une indexation rapide et un audit complet peuvent tourner ensemble, l'entrée d'un mode reste grisée tant que le sien tourne, et la maintenance de la base tant que l'un des deux tourne ([#401](https://github.com/dascritch/machincast/issues/401)).
 	Dans le processus de l'indexation, la fenêtre du journal (`machincast.interface.indexing_log.LogWindow`) fait tourner le code de l'indexeur (`indexer`) dans un fil à part ; ses lignes (sonores indexés, anomalies, bilan) se recueillent par un `logging.Handler` sur le journal `machincast.indexer`.
 	Fermer cette fenêtre pendant l'indexation demande s'il faut l'arrêter.
-	La fenêtre de l'interface attend la fin d'une vérification de fichiers ajoutés avant de se fermer.
+	Une fermeture n'attend jamais la fin d'un fil sans limite ([#1013](https://github.com/dascritch/machincast/issues/1013)) : `machincast.interface.check.abandon` lui demande l'arrêt, puis ne lui laisse qu'une seconde pour finir ce qu'il écrit.
 - Tout champ d'un sonore saisi à la main est ajouté à `sounds.edited_fields` : son nom de colonne, ou `music_metadata.<clé>` pour une clé des métadonnées musicales.
 	L'état n'y est jamais ajouté : l'indexeur doit pouvoir passer un sonore à `corrupt` et l'en sortir ([#28](https://github.com/dascritch/machincast/issues/28)).
 - Refuser à la saisie le chevauchement de deux événements de même priorité : `machincast.shared.grid.overlap`, qui suit les règles de la grille ([#32](https://github.com/dascritch/machincast/issues/32)), avec l'heure de l'horloge en `depuis` : un chevauchement passé ne bloque rien ([#271](https://github.com/dascritch/machincast/issues/271)).

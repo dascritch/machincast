@@ -35,7 +35,7 @@ Fonctionnalité: Fenêtres de dialogue des fiches
 	Plan du scénario: Fermer le journal d'une indexation en cours demande s'il faut l'arrêter
 		Quand la question d'arrêt de « Audit complet » s'ouvre, et que j'y <geste>
 		Alors la question a dit « L'indexation est en cours : « Audit complet ». »
-		Et la question a précisé « L'arrêter ? Elle s'arrête après le fichier en cours ; le travail fait est gardé, la prochaine indexation reprendra le reste. »
+		Et la question a précisé « L'arrêter ? Le fichier en cours d'analyse est laissé tel quel ; le travail fait est gardé, la prochaine indexation reprendra le reste. »
 		Et la question a proposé « Arrêter », « Continuer »
 		Et la réponse est « <reponse> »
 

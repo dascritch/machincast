@@ -4,13 +4,15 @@ Chargé comme greffon pytest par tests/conftest.py (https://github.com/dascritch
 tests/interface_steps.py, par domaine).
 """
 
+import time
+
 from PySide6.QtCore import Qt
 from pytest_bdd import parsers, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast.interface.card import Card
 from machincast.interface.dialogs import Closing
-from tests.interface_steps import NAME, Context, closable_list, closing_button, tab, tab_title, window
+from tests.interface_steps import NAME, Connection, Context, closable_list, closing_button, tab, tab_title, window
 
 
 @then(parsers.parse("l'onglet « {title} » est fermé"))
@@ -34,7 +36,25 @@ def close_tab(interface: Context, qtbot: QtBot, title: str) -> None:
 
 @when("je ferme la fenêtre de l'interface")
 def close_window(interface: Context) -> None:
+	start = time.monotonic()
 	window(interface).close()
+	interface.closed_in = time.monotonic() - start
+
+
+@then(parsers.parse("la fenêtre s'est fermée en moins de {seconds:d} secondes"))
+def closed_quickly(interface: Context, seconds: int) -> None:
+	"""https://github.com/dascritch/machincast/issues/1013"""
+	assert not window(interface).isVisible()
+	assert interface.closed_in < seconds
+
+
+@then("l'indexeur n'a laissé aucune transaction ouverte en base")
+def no_open_transaction(empty_database: Connection) -> None:
+	left = empty_database.execute(
+		"SELECT state, query FROM pg_stat_activity"
+		" WHERE datname = current_database() AND pid <> pg_backend_pid() AND state LIKE 'idle in transaction%'"
+	).fetchall()
+	assert left == []
 
 
 @when(parsers.re(r"je réponds « (?P<response>[^»]+) » à la question de (?:fermeture|rafraîchissement)"))

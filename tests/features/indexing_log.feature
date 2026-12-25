@@ -138,11 +138,13 @@ Fonctionnalité: Journal de l'indexation, dans sa propre fenêtre
 			| …/pubs/cafe.flac  | active | Café à minuit |
 			| …/pubs/jingle.wav | active | None          |
 
-	Scénario: Fermer le journal pendant l'indexation, en l'arrêtant, l'arrête après le fichier en cours
-		Étant donné une indexation qui attend
+	Scénario: Fermer le journal pendant l'indexation, en l'arrêtant, abandonne le fichier en cours et garde le travail fait
+		https://github.com/dascritch/machincast/issues/1013 : l'examen de « jingle.wav » ne finit pas.
+
+		Étant donné une indexation bloquée sur « jingle.wav »
 		Quand le journal « Indexation rapide » de l'indexation s'ouvre
-		Et l'indexation en est à son premier décodage
-		Et je ferme le journal de l'indexation, en répondant « Arrêter », pendant que l'indexation attendue reprend
+		Et l'indexation est bloquée
+		Et je ferme le journal de l'indexation, en répondant « Arrêter »
 		Alors la question d'arrêt de l'indexation a nommé « Indexation rapide »
 		Et le journal de l'indexation est fermé
 		Et l'indexation est arrêtée
@@ -151,6 +153,8 @@ Fonctionnalité: Journal de l'indexation, dans sa propre fenêtre
 			| …/vieux.wav       | active  | Ancien        |
 			| …/pubs/cafe.flac  | active  | Café à minuit |
 			| …/pubs/jingle.wav | preview | None          |
+		Et le journal de l'indexation s'est fermé en moins de 3 secondes
+		Et l'indexeur n'a laissé aucune transaction ouverte en base
 		Et le journal de l'indexeur n'est plus écouté
 
 	Scénario: Machin indexer --window demande un affichage graphique

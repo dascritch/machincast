@@ -39,6 +39,8 @@ class Log:
 	halt: bool = False
 	"""La réponse à la question d'arrêt de l'indexation."""
 	questions: list[str] = field(default_factory=list)
+	closed_in: float = 0.0
+	"""Le temps de la fermeture, en secondes."""
 
 
 @pytest.fixture
@@ -62,9 +64,11 @@ def log(tracking: Log) -> LogWindow:
 
 
 @pytest.fixture
-def resumption() -> threading.Event:
-	"""Ce qu'attend une indexation qui attend."""
-	return threading.Event()
+def resumption() -> Iterator[threading.Event]:
+	"""Ce qu'attend une indexation qui attend ; la fin du scénario la libère."""
+	event = threading.Event()
+	yield event
+	event.set()
 
 
 @pytest.fixture
@@ -83,6 +87,19 @@ def indexing_who_waiting(
 	def decode(path: Path) -> Check:
 		in_waiting.set()
 		assert resumption.wait(WAITING / 1000), "l'indexation attendue n'a jamais repris"
+		return check_file(path)
+
+	monkeypatch.setattr(indexer, "check_file", decode)
+
+
+@given(parsers.parse("une indexation bloquée sur « {name} »"))
+def stuck_indexing(
+	monkeypatch: pytest.MonkeyPatch, resumption: threading.Event, in_waiting: threading.Event, name: str
+) -> None:
+	def decode(path: Path) -> Check:
+		if path.name == name:
+			in_waiting.set()
+			resumption.wait(WAITING / 1000)
 		return check_file(path)
 
 	monkeypatch.setattr(indexer, "check_file", decode)
@@ -131,7 +148,7 @@ def finish(tracking: Log, qtbot: QtBot) -> None:
 	qtbot.waitUntil(lambda: not log(tracking).indexer.ongoing(), timeout=WAITING)
 
 
-@when("l'indexation en est à son premier décodage")
+@when(parsers.re(r"l'indexation (?:en est à son premier décodage|est bloquée)"))
 def first_decoding(in_waiting: threading.Event) -> None:
 	assert in_waiting.wait(WAITING / 1000), "l'indexation n'a jamais commencé à décoder"
 
@@ -150,17 +167,9 @@ def shut_down(tracking: Log, qtbot: QtBot) -> None:
 @when(parsers.parse("je ferme le journal de l'indexation, en répondant « {response} »"))
 def close_in_answering(tracking: Log, qtbot: QtBot, response: str) -> None:
 	tracking.halt = response == "Arrêter"
+	start = time.monotonic()
 	shut_down(tracking, qtbot)
-
-
-@when(
-	parsers.parse(
-		"je ferme le journal de l'indexation, en répondant « {response} », pendant que l'indexation attendue reprend"
-	)
-)
-def close_during(tracking: Log, qtbot: QtBot, resumption: threading.Event, response: str) -> None:
-	threading.Timer(0.3, resumption.set).start()
-	close_in_answering(tracking, qtbot, response)
+	tracking.closed_in = time.monotonic() - start
 
 
 @when("je lance Machin indexer --window sans affichage graphique", target_fixture="command")
@@ -197,6 +206,11 @@ def opened_log(tracking: Log, title: str) -> None:
 @then("le journal de l'indexation est fermé")
 def closed_log(tracking: Log) -> None:
 	assert not log(tracking).isVisible()
+
+
+@then(parsers.parse("le journal de l'indexation s'est fermé en moins de {seconds:d} secondes"))
+def closed_quickly(tracking: Log, seconds: int) -> None:
+	assert tracking.closed_in < seconds
 
 
 @then("aucune question n'a été posée")
