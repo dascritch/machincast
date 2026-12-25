@@ -16,14 +16,14 @@ from pathlib import Path
 
 import psycopg
 import pytest
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QPoint, QSize, Qt
 from PySide6.QtGui import QColor, QFontInfo, QIcon, QStandardItemModel
 from PySide6.QtWidgets import QApplication, QSlider
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.exceptions import TimeoutError as ExceededDelay
 from pytestqt.qtbot import QtBot
 
-from machincast.interface import preview
+from machincast.interface import preview, scrolling
 from machincast.interface.playback_gstreamer import Gst, GStreamerPlayback, GStreamerPlaybacks
 from machincast.interface.playback_port import Destination, Playback
 from machincast.interface.preview import PreviewWindow
@@ -456,6 +456,32 @@ def has_share(interface: Context) -> None:
 	handle = preview.windowHandle()
 	assert handle is not None
 	assert handle.transientParent() is None
+
+
+class SmallScreen:
+	"""Un écran de cette largeur."""
+
+	def __init__(self, width: int) -> None:
+		self.width = width
+
+	def availableSize(self) -> QSize:
+		return QSize(self.width, 480)
+
+
+@given(parsers.parse("un écran de {width:d} pixels de large"))
+def small_screen(monkeypatch: pytest.MonkeyPatch, width: int) -> None:
+	monkeypatch.setattr(scrolling, "screen_of", lambda _window: SmallScreen(width))
+
+
+@when(parsers.parse("je rétrécis la fenêtre de pré-écoute à {width:d} pixels de large"))
+def narrow(interface: Context, width: int) -> None:
+	opened = preview_window(interface)
+	opened.resize(width, opened.height())
+
+
+@then(parsers.parse("la fenêtre de pré-écoute a {width:d} pixels de large"))
+def window_width(interface: Context, width: int) -> None:
+	assert preview_window(interface).width() == width
 
 
 @then("la fenêtre de pré-écoute est fermée avec elle")

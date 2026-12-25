@@ -71,6 +71,36 @@ Fonctionnalité: Pré-écoute d'un sonore
 		Quand je ferme la fenêtre de l'interface
 		Alors la fenêtre de pré-écoute est fermée avec elle
 
+	Plan du scénario: La fenêtre de pré-écoute s'ouvre assez large pour sa frise, quels que soient les noms des cartes son
+		https://github.com/dascritch/machincast/issues/1052
+		Étant donné les périphériques audio du poste :
+			| identifiant       | nom   |
+			| preecoute-factice | <nom> |
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Café à minuit »
+		Et je clique sur « Pré-écoute… »
+		Alors la fenêtre de pré-écoute a 700 pixels de large
+
+		Exemples:
+			| nom                                                                                    |
+			| Casque USB                                                                             |
+			| 500 Series Chipset Family On-Package High Definition Audio HDMI / DisplayPort 1 Output |
+
+	Scénario: Rétrécie à la main, la fenêtre de pré-écoute le reste pour un autre sonore
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Café à minuit »
+		Et je clique sur « Pré-écoute… »
+		Et je rétrécis la fenêtre de pré-écoute à 500 pixels de large
+		Et j'ouvre la fiche du sonore « Jingle »
+		Et je clique sur « Pré-écoute… »
+		Alors la fenêtre de pré-écoute a 500 pixels de large
+
+	Scénario: Sur un petit écran, la fenêtre de pré-écoute ne déborde pas
+		Étant donné un écran de 640 pixels de large
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Pré-écoute… » dans le menu « Affichage »
+		Alors la fenêtre de pré-écoute a 608 pixels de large
+
 	Scénario: Un nouveau stream, pas encore enregistré, ne se pré-écoute pas
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre l'onglet « Sonores »

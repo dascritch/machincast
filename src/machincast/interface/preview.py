@@ -104,6 +104,9 @@ STREAM_BUFFER = 5
 CONNECTION_FAILED = _("connection to {address} failed: {error}")
 FALLBACK_PLAYED = _("Fallback address played: {address} ({failed}: {reason})")
 SEARCHING = _("looking for the cause…")
+OPENING_WIDTH = 700
+"""Pixels de large à l'ouverture, pour lire la frise et y placer la lecture : les autres contrôles tiennent dans moins
+(https://github.com/dascritch/machincast/issues/1052)."""
 GUARD_DELAY = 2.0
 """Secondes laissées à un fichier pour que sa lecture démarre (état PLAYING) : il y faut d'ordinaire moins de 0,1 s,
 même sous charge ; au-delà, le lecteur est bloqué (https://github.com/dascritch/machincast/issues/504)."""
@@ -695,7 +698,7 @@ class PreviewWindow(QWidget):
 		self._announced_listening = False
 		self.preview(None)
 		# Ses paramètres fins dépliés, elle peut dépasser un petit écran : elle défile alors.
-		scrolling.Fitted(self)
+		scrolling.Fitted(self, OPENING_WIDTH)
 
 	def on_air_listening(self) -> bool:
 		"""L'antenne est chargée, et sa lecture lancée, ou en pause."""
