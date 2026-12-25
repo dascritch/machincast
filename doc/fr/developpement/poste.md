@@ -76,6 +76,7 @@ MACHINCAST_SCREENSHOTS_LANGUAGE=en .venv/bin/python -m tests.plugin_screenshots 
 ```
 
 - **Liste** : `CAPTURES` nomme les captures de chaque plugin, et `Studio` a une méthode par plugin, de son nom. Un plugin livré qui s'accroche à `Machin_interface` doit en avoir une : un scénario de `screenshots.feature` le vérifie.
+- **Style** : celles des plugins livrés sont dans le style de KDE, comme celles du guide. Un cadre se calcule d'après les éléments qu'il montre, jamais en pixels comptés sur un écran : leur taille change avec le style et la langue.
 - **Taille** : une capture fait 200 pixels de haut, deux fois sa hauteur à l'écran ; la première de chaque plugin fait 1 080 pixels de large au plus, pour tenir à côté de l'icône.
 
 ## Mesurer les blocages de GStreamer

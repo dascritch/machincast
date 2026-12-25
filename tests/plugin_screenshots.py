@@ -19,6 +19,7 @@ from pathlib import Path
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QPainter, QPen, QPixmap, QRegion
 from PySide6.QtWidgets import (
+	QAbstractItemView,
 	QCheckBox,
 	QComboBox,
 	QFormLayout,
@@ -138,6 +139,13 @@ def rows(window: QWidget, table: QTableView, count: int, *widgets: QWidget, widt
 	for widget in widgets:
 		zone = zone.united(QRect(widget.mapTo(window, QPoint(0, 0)), widget.size()))
 	return trimmed(window, zone, width)
+
+
+def last_item(window: QWidget, view: QAbstractItemView) -> int:
+	"""Le bas de la dernière ligne de cette liste, avec la marge, dans la fenêtre."""
+	model = view.model()
+	bottom = view.visualRect(model.index(model.rowCount() - 1, 0)).bottomLeft()
+	return view.viewport().mapTo(window, bottom).y() + MARGIN
 
 
 def trimmed(window: QWidget, zone: QRect, width: int) -> QRect:
@@ -296,7 +304,7 @@ class Studio:
 			screenshots.pause(0.2)
 			line = recurrence.parentWidget()
 			assert line is not None
-			self.take("alternation", "screen-slot", self.window, around(self.window, card.ui.monday, line, width=320))
+			self.take("alternation", "screen-slot", self.window, around(self.window, card.ui.monday, line, width=400))
 			zone = around(self.window, *self.labelled(section, boxes), width=WIDTH)
 			self.take("alternation", "screen-rotation", self.window, zone)
 
@@ -305,7 +313,7 @@ class Studio:
 		screenshots.pause(0.3)
 		users = self.child(self.window, QTreeWidget, "users")
 		zone = around(self.window, users, width=users.header().sectionPosition(3) + MARGIN)
-		zone.setHeight(80)
+		zone.setBottom(last_item(self.window, users))
 		self.take("api", "screen-accounts", self.window, zone)
 		screenshots._close_tab(self.window)
 
@@ -333,7 +341,8 @@ class Studio:
 		requests = (lambda: None, lambda _text: None, lambda *_: None)
 		window = BreakingWindow(self.connection, FixedClock(screenshots.NOW), self.audio, requests, self.window)
 		window.show()
-		screenshots.pause(0.3)
+		# Le vumètre, puis le message du feed, l'élargissent peu après son ouverture.
+		screenshots.pause(1)
 		zone = around(window, *self.labelled(window, [window.public_name]), window.feed, window.preview_button)
 		self.take("breaking_feed", "screen-window", window, zone)
 		window.close()
@@ -348,16 +357,16 @@ class Studio:
 	def cartwall(self) -> None:
 		with self.settings("cartwall") as window:
 			account = self.attribute(window, "account")
-			zone = around(window, *self.labelled(window, [account]))
-			zone.setHeight(zone.height() + 65)
+			buttons = self.child(window, QListWidget, "buttons")
+			zone = around(window, *self.labelled(window, [account]), buttons)
+			zone.setBottom(last_item(window, buttons))
 			self.take("cartwall", "screen-buttons", window, zone)
 
 	def color_the_shows(self) -> None:
 		self.window._open_calendar()
 		screenshots.pause(0.5)
 		calendar = screenshots._screen(self.window, Calendar)
-		zone = around(self.window, calendar, width=620)
-		zone.setTop(zone.top() + 70)
+		zone = around(self.window, calendar.header, calendar.scrolling, width=620)
 		zone.setHeight(150)
 		self.take("color_the_shows", "screen-calendar", self.window, zone)
 		screenshots._close_tab(self.window)
@@ -408,7 +417,7 @@ class Studio:
 			url = self.child(tab, QLineEdit, "url")
 			url.setText(local("https://radio-exemple.test/antenne"))
 			screenshots.pause(0.2)
-			fields = [self.child(tab, QLineEdit, "label"), url]
+			fields = [self.child(tab, QLineEdit, "label"), self.child(tab, QComboBox, "transport"), url]
 			zone = around(window, *self.labelled(tab, fields))
 			self.take("push", "screen-destination", window, zone)
 
@@ -416,8 +425,9 @@ class Studio:
 		with self.card("event", self.demonstration.events["marche"]) as card:
 			section = self.section(card, "rerun")
 			section.add_line()
-			section.box.setMaximumWidth(660)
-			section.box.setMinimumHeight(section.box.layout().heightForWidth(660))
+			section.box.setMaximumWidth(700)
+			# De quoi montrer son explication sur deux lignes, dans chaque langue et chaque style.
+			section.box.setMinimumHeight(165)
 			screenshots.pause(0.2)
 			self.take("rerun", "screen-event", self.window, around(self.window, section.box))
 
