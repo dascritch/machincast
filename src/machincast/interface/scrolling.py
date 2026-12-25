@@ -188,9 +188,9 @@ def _shrink(table: QWidget) -> None:
 	table.setMinimumHeight(max(table.minimumHeight(), TABLE_LINES * table.fontMetrics().lineSpacing()))
 
 
-def wanted_size(window: QWidget) -> QSize:
-	"""La taille que demande le contenu entier de la fenêtre, sans déborder de l'écran."""
-	return window.sizeHint().boundedTo(screen_of(window).availableSize() * SCREEN_SHARE)
+def wanted_size(window: QWidget, width: int = 0) -> QSize:
+	"""La taille que demande le contenu entier de la fenêtre, de cette largeur au moins, sans déborder de l'écran."""
+	return window.sizeHint().expandedTo(QSize(width, 0)).boundedTo(screen_of(window).availableSize() * SCREEN_SHARE)
 
 
 def screen_of(window: QWidget) -> QScreen:
@@ -209,13 +209,14 @@ class Fitted(QObject):
 	l'agrandit, tant que l'écran le permet ; elle ne reprend pas ce que l'utilisateur en a réduit sans que son contenu ait
 	grandi."""
 
-	def __init__(self, window: QWidget) -> None:
+	def __init__(self, window: QWidget, width: int = 0) -> None:
+		"""width : la largeur où l'ouvrir, si son contenu en demande moins."""
 		super().__init__(window)
 		self.window = window
 		Scrolling(window).rearranged.connect(self._grow)
 		prepare(window)
 		self._wanted = wanted_size(window)
-		window.resize(self._wanted)
+		window.resize(wanted_size(window, width))
 
 	def _grow(self) -> None:
 		wanted = wanted_size(self.window)
