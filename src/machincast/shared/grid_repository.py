@@ -36,6 +36,11 @@ class GridRepository(Protocol):
 		remplacé (https://github.com/dascritch/machincast/issues/703)."""
 		...
 
+	def slots(self) -> dict[int, tuple[int, ...]]:
+		"""Les événements que chacun fait jouer dans son créneau, par identifiant du créneau : les émissions d'un créneau
+		en alternance (https://github.com/dascritch/machincast/issues/757)."""
+		...
+
 	def event(self, event_id: int) -> Event | None:
 		"""Un événement tel qu'enregistré, même de secours ou supprimé ; None s'il n'est pas en base."""
 		...

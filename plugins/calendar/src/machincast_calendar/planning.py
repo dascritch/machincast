@@ -202,7 +202,7 @@ def typical_sessions(connection: Connection) -> list[Session]:
 	https://github.com/dascritch/machincast/issues/757) : chaque émission et chaque spécial récurrents à leurs jours,
 	avec leur récurrence, sur les jours de typical_days (https://github.com/dascritch/machincast/issues/817)."""
 	found = []
-	for block in typical_blocks(connection, typical_days()):
+	for block in typical_blocks(connection, current_grid(connection), typical_days()):
 		event = block.event
 		if event.priority in PRINTED:
 			colour = event_colour(event.id, str(event.priority))

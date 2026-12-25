@@ -11,6 +11,7 @@ import logging
 import re
 from collections.abc import Mapping
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,7 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from machincast.clock import FixedClock
 from machincast.configuration import Intranet as Settings
 from machincast.plugins.points import Points
+from machincast.shared.grid_postgres import PostgresGrid
 from machincast.webserver.api import ApiV1
 from machincast.webserver.app import Intranet, Request
 from machincast.webserver.extensions import POINT, Endpoint, Extension, Extensions, HomeSection, Page, Tools
@@ -135,11 +137,12 @@ def points(static: Path) -> Points:
 def _routes(socket_path: Path, points: Points) -> tuple[Extensions, dict[Any, Any]]:
 	clock = FixedClock(datetime.fromisoformat("2026-11-20 10:00:00").astimezone())
 	portal = Portal(Settings(enabled=True), connect)
-	pages = Pages(portal, connect, socket_path, "Radio Thune", clock)
-	extensions = Extensions(portal, connect, socket_path, "Radio Thune", points.collect(POINT))
+	grid_of = partial(PostgresGrid, points=points)
+	pages = Pages(portal, connect, socket_path, "Radio Thune", clock, grid_of=grid_of)
+	extensions = Extensions(portal, connect, socket_path, "Radio Thune", points.collect(POINT), grid_of=grid_of)
 	pages.navigation = extensions.navigation
 	pages.home_sections = extensions.home
-	api = ApiV1(portal, connect, socket_path, clock)
+	api = ApiV1(portal, connect, socket_path, clock, grid_of=grid_of)
 	api.plugin_operations = extensions.operations
 	routes = {
 		**portal.routes(),

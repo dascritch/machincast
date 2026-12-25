@@ -33,7 +33,7 @@ from machincast.i18n import _
 from machincast.webserver import agenda, live, openapi, rendering, template
 from machincast.webserver.api import answer, error
 from machincast.webserver.app import Request, Response, Route, redirect
-from machincast.webserver.portal import Connect, Portal
+from machincast.webserver.portal import Connect, GridOf, Portal
 from machincast.webserver.queries import Connection
 from machincast.webserver.sessions import Session
 
@@ -65,6 +65,7 @@ class Tools:
 	session: Session
 	connect: Connect
 	state_socket: Path
+	grid_of: GridOf
 
 	async def database[T](self, action: Callable[[Connection], T]) -> T:
 		"""Une action sur la base, au rôle machincast_webserver, dans un fil à part."""
@@ -83,7 +84,7 @@ class Tools:
 		"""L'agenda de la semaine de first, une seule couche d'événements à venir, à reprendre à un autre usage ;
 		machincast.webserver.agenda.render l'écrit en grille horaire (https://github.com/dascritch/machincast/issues/599)."""
 		now = SystemClock().now()
-		return await self.database(lambda connection: agenda.week(connection, first, now))
+		return await self.database(lambda connection: agenda.week(self.grid_of(connection), first, now))
 
 	def render(self, template_: str, /, **context: Any) -> str:
 		"""Un gabarit Jinja2, celui du plugin, dans son templates/, ou un de l'intranet
@@ -182,9 +183,12 @@ class Extensions:
 		state_socket: Path,
 		radio: str,
 		found: list[tuple[str, object]],
+		*,
+		grid_of: GridOf,
 	) -> None:
 		self.portal = portal
 		self.connect = connect
+		self.grid_of = grid_of
 		self.state_socket = state_socket
 		self.radio = radio
 		self.extensions: list[tuple[str, Extension]] = []
@@ -204,7 +208,7 @@ class Extensions:
 		scripts, pour l'en-tête de la page ; une section en échec est consignée, et laissée."""
 		sections = []
 		heads = []
-		tools = Tools(session, self.connect, self.state_socket)
+		tools = Tools(session, self.connect, self.state_socket, self.grid_of)
 		for name, extension in self.extensions:
 			for section in extension.home:
 				rendered = None
@@ -265,7 +269,7 @@ class Extensions:
 				return redirect("/validation")
 			if found.state != "valid":
 				return redirect("/login")
-			tools = Tools(found, self.connect, self.state_socket)
+			tools = Tools(found, self.connect, self.state_socket, self.grid_of)
 			state = await tools.state()
 			frame: dict[str, Any] = {
 				"radio": self.radio,
@@ -288,7 +292,7 @@ class Extensions:
 				return error(401, _("A valid session is required."))
 			if not allowed(found, endpoint.role):
 				return error(403, _("This account cannot act on the antenna."))
-			status, value = await endpoint.handle(Tools(found, self.connect, self.state_socket), request)
+			status, value = await endpoint.handle(Tools(found, self.connect, self.state_socket, self.grid_of), request)
 			return answer(status, value)
 
 		return route

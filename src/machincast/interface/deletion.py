@@ -22,7 +22,7 @@ from machincast.i18n import _, date_and_hour, pgettext, short_date
 from machincast.interface import display
 from machincast.interface.queries import deletion as queries
 from machincast.shared import grid
-from machincast.shared.grid_postgres import current_grid
+from machincast.shared.grid_repository import GridRepository
 
 Connection = psycopg.Connection[TupleRow]
 
@@ -343,10 +343,9 @@ def marks(category: str, instant: datetime, retention: int) -> str:
 	return describes.marks.format(deleted=date_and_hour(instant.astimezone()), erased=short_date(erased))
 
 
-def restore(connection: Connection, category: str, identifier: int, now: datetime | None = None) -> None:
+def restore(connection: Connection, category: str, identifier: int) -> None:
 	"""Dans la transaction en cours : l'élément n'est plus supprimé, sans revenir dans les listes d'où il avait été
-	retiré. Lève Empechee si un autre élément a repris son nom, ou son emplacement, ou, pour un événement, si un autre
-	de même priorité a pris son créneau à partir de maintenant (https://github.com/dascritch/machincast/issues/700)."""
+	retiré. Lève Prevented si un autre élément a repris son nom, ou son emplacement."""
 	describes = CATEGORIES[category]
 	column = "location"
 	if category != "sound":
@@ -358,16 +357,12 @@ def restore(connection: Connection, category: str, identifier: int, now: datetim
 			who = _("another sound already has this file, {taken}").format(taken=taken[0])
 		raise Prevented(_("Restoring impossible: {who}.").format(who=who))
 	queries.restore(connection, describes.table, identifier)
-	if (category == "event") and (now is not None):
-		_refuse_overlap(connection, identifier, now)
 
 
-def _refuse_overlap(connection: Connection, identifier: int, now: datetime) -> None:
-	"""Un événement rétabli, déjà remis en service dans la transaction, ne chevauche pas un événement de même
-	priorité qui a pris son créneau ; un événement qu'un autre fait jouer ne chevauche rien."""
-	repository = current_grid(connection)
-	if identifier in grid.played_elsewhere(repository.own_events(), repository.substitutions):
-		return
+def refuse_overlap(repository: GridRepository, identifier: int, now: datetime) -> None:
+	"""Un événement rétabli, déjà remis en service dans la transaction, ne chevauche pas un événement de même priorité
+	qui a pris son créneau à partir de maintenant : lève Prevented (https://github.com/dascritch/machincast/issues/700).
+	Un événement qu'un autre fait jouer n'est pas dans la grille, et ne chevauche rien."""
 	events = repository.grid()
 	others = []
 	restored = None

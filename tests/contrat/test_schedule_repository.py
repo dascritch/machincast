@@ -88,7 +88,7 @@ def postgres_harness() -> Iterator[Harness]:
 				return int(row[0])
 
 			yield Harness(
-				repository=PostgresRepository(player, ()),
+				repository=PostgresRepository(player, None),
 				add_bank=add_bank,
 				add_sequence=add_sequence,
 				connection=player,

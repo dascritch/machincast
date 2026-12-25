@@ -18,6 +18,7 @@ from machincast.clock import SystemClock
 from machincast.configuration import PROJECT_DIRECTORY, Configuration
 from machincast.database import Role, open_connection
 from machincast.i18n import _
+from machincast.shared.grid_postgres import PostgresGrid
 
 EXECUTABLE = "Machin_interface"
 DESCRIPTION = _("MachinCast graphical interface, for supervision and programming.")
@@ -102,6 +103,7 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 			station=configuration.metadata.public_text,
 			blank_cards=configuration.blank_cards,
 			secrets_key=configuration.parameters.key,
+			repository=PostgresGrid(connection, plugins.active().points),
 		)
 		window.show()
 		window.offer_to_launching()

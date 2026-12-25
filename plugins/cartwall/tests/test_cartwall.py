@@ -11,6 +11,7 @@ import threading
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -38,6 +39,7 @@ from conftest import PLUGIN, Connection, identifier
 from machincast.clock import FixedClock
 from machincast.configuration import Intranet as Settings
 from machincast.plugins.points import Points
+from machincast.shared.grid_postgres import PostgresGrid
 from machincast.webserver.app import Intranet
 from machincast.webserver.extensions import POINT, Extensions
 from machincast.webserver.pages import Pages
@@ -175,8 +177,9 @@ def application(socket_path: Path, player: FakePlayer, monkeypatch: pytest.Monke
 	points = Points()
 	points.subscribe("cartwall", POINT, lambda data: intranet.extension())
 	portal = Portal(Settings(enabled=True), connect)
-	pages = Pages(portal, connect, socket_path, "Radio Thune", clock)
-	extensions = Extensions(portal, connect, socket_path, "Radio Thune", points.collect(POINT))
+	grid_of = partial(PostgresGrid, points=points)
+	pages = Pages(portal, connect, socket_path, "Radio Thune", clock, grid_of=grid_of)
+	extensions = Extensions(portal, connect, socket_path, "Radio Thune", points.collect(POINT), grid_of=grid_of)
 	pages.navigation = extensions.navigation
 	pages.home_sections = extensions.home
 	return Api(Intranet({**portal.routes(), **pages.routes(), **extensions.routes()}), socket_path, NOW)

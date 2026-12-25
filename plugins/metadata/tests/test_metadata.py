@@ -33,6 +33,7 @@ from machincast.database import Role, open_connection
 from machincast.interface.card import Refusal
 from machincast.interface.event_card import EventCard
 from machincast.shared import metadata
+from machincast.shared.grid_postgres import PostgresGrid
 
 scenarios(str(PLUGIN / "tests" / "features" / "metadata.feature"))
 
@@ -248,7 +249,9 @@ def write_section(context: Context) -> None:
 def open_card(empty_database: Connection, context: Context, qtbot: QtBot, name: str) -> None:
 	context.connection = _connect()
 	clock = FixedClock(datetime(2026, 11, 24, 10, tzinfo=ZoneInfo("Europe/Paris")))
-	context.card = EventCard(context.connection, _event(empty_database, name), clock)
+	context.card = EventCard(
+		context.connection, _event(empty_database, name), clock, repository=PostgresGrid(context.connection, None)
+	)
 	qtbot.addWidget(context.card)
 	context.card.load()
 	context.card.show()

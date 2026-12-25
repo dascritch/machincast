@@ -66,6 +66,7 @@ from machincast.interface.lists import List
 from machincast.interface.preferences import Settings
 from machincast.interface.window import MainWindow
 from machincast.service import ABSENT, ServiceState
+from machincast.shared.grid_postgres import PostgresGrid
 from tests import adjusted_preferences
 from tests.categories import SCENARIO
 from tests.database_fixtures import (
@@ -1026,6 +1027,7 @@ def open_window(interface: Context, qtbot: QtBot, with_configuration: bool = Tru
 		station=station,
 		blank_cards=blank_cards_of(path),
 		secrets_key=interface.secrets_key,
+		repository=PostgresGrid(interface.connection, plugins.active().points),
 	)
 	interface.window.requested_detail.connect(
 		lambda category, number: interface.requests.append((SCENARIO.get(category, category), number))

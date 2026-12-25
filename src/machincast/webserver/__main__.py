@@ -19,6 +19,7 @@ import logging
 import signal
 import ssl
 from collections.abc import Callable, Sequence
+from functools import partial
 from typing import Any
 
 import psycopg
@@ -33,6 +34,7 @@ from machincast.database import Role, open_connection
 from machincast.i18n import _
 from machincast.maintenance import stay_open
 from machincast.service import INTRANET_UNIT_FILE
+from machincast.shared.grid_postgres import PostgresGrid
 from machincast.webserver import certificate, network, process, queries, rendering
 from machincast.webserver.api import ApiV1
 from machincast.webserver.app import Intranet as Application
@@ -116,14 +118,16 @@ def application(configuration: Configuration) -> Application:
 	def connect() -> psycopg.Connection[TupleRow]:
 		return open_connection(database.socket, database.production, Role.INTRANET)
 
+	grid_of = partial(PostgresGrid, points=plugins.active().points)
 	portal = Portal(guarded(configuration.intranet, production=INTRANET_UNIT_FILE.exists()), connect)
-	api = ApiV1(portal, connect, configuration.player.intranet_socket)
+	api = ApiV1(portal, connect, configuration.player.intranet_socket, grid_of=grid_of)
 	pages = Pages(
 		portal,
 		connect,
 		configuration.player.intranet_socket,
 		configuration.metadata.public_text,
 		icon=configuration.interface.icon,
+		grid_of=grid_of,
 	)
 	# Les pages et les routes des plugins (https://github.com/dascritch/machincast/issues/588).
 	extensions = Extensions(
@@ -132,6 +136,7 @@ def application(configuration: Configuration) -> Application:
 		configuration.player.intranet_socket,
 		configuration.metadata.public_text,
 		plugins.active().points.collect(POINT),
+		grid_of=grid_of,
 	)
 	pages.navigation = extensions.navigation
 	api.plugin_operations = extensions.operations

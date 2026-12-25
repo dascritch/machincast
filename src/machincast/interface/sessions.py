@@ -19,7 +19,7 @@ from psycopg.rows import TupleRow
 
 from machincast.interface.queries import calendar as queries
 from machincast.shared.grid import NEVER, Event, overlap, sessions, wall_hour
-from machincast.shared.grid_postgres import current_grid
+from machincast.shared.grid_repository import GridRepository
 
 Connection = psycopg.Connection[TupleRow]
 ONE_DAY = timedelta(days=1)
@@ -57,7 +57,7 @@ def next_skipped(event: Event, now: datetime) -> Session | None:
 	return None
 
 
-def overlapped(connection: Connection, session: Session, now: datetime) -> tuple[Event, datetime] | None:
+def overlapped(repository: GridRepository, session: Session, now: datetime) -> tuple[Event, datetime] | None:
 	"""L'événement de même priorité qui a pris la place de la session, et le premier instant commun ; None si elle
 	peut revenir. À appeler dans une transaction."""
 	only = Event(
@@ -70,7 +70,7 @@ def overlapped(connection: Connection, session: Session, now: datetime) -> tuple
 		modified_at=NEVER,
 	)
 	others = []
-	for other in current_grid(connection).grid():
+	for other in repository.grid():
 		if other.id != session.event.id:
 			others.append(other)
 	return overlap(only, others, since=wall_hour(now))
@@ -97,7 +97,7 @@ def reinstate(connection: Connection, session: Session) -> None:
 
 
 def moved_overlap(
-	connection: Connection, session: Session, start: datetime, now: datetime
+	repository: GridRepository, session: Session, start: datetime, now: datetime
 ) -> tuple[Event, datetime] | None:
 	"""L'événement de même priorité que la session décalée à start chevaucherait, et le premier instant commun ; None si
 	elle peut y jouer. La session d'origine, sautée, ne compte plus ; les autres sessions de son événement, si. À
@@ -115,7 +115,7 @@ def moved_overlap(
 		modified_at=NEVER,
 	)
 	others = []
-	for other in current_grid(connection).grid():
+	for other in repository.grid():
 		if other.id == session.event.id:
 			other = dataclasses.replace(other, skipped_list=other.skipped_list | {session.start.date()})
 		others.append(other)

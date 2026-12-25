@@ -75,6 +75,7 @@ from machincast.interface.window import MainWindow  # noqa: E402
 from machincast.player.simulation import simulate  # noqa: E402
 from machincast.player.state import StateSocket  # noqa: E402
 from machincast.shared import passwords  # noqa: E402
+from machincast.shared.grid_postgres import PostgresGrid  # noqa: E402
 from tests.database_fixtures import (  # noqa: E402
 	configuration_test,
 	purge_database,
@@ -1011,7 +1012,14 @@ def opened_demonstration(
 	audio = dataclasses.replace(configuration_test().audio, device="antenne", preview="casque")
 	devices, audio_outputs.devices = audio_outputs.devices, lambda _output: list(outputs)
 	input_devices, audio_outputs.input_devices = audio_outputs.input_devices, lambda _output: list(inputs)
-	window = MainWindow(connection, socket.path, FixedClock(NOW), configuration=configuration, audio=audio)
+	window = MainWindow(
+		connection,
+		socket.path,
+		FixedClock(NOW),
+		configuration=configuration,
+		audio=audio,
+		repository=PostgresGrid(connection, plugins.active().points),
+	)
 	try:
 		yield Opened(window, connection, audio, configuration, demonstration)
 	finally:
@@ -1254,7 +1262,7 @@ def _simulate(window: MainWindow) -> None:
 			seed=1,
 			name="simulation",
 			metadata=Metadata(hide=False, public_text=STATION),
-			substitutions=(),
+			points=None,
 		)
 	anomalies = []
 	for level, _kind, message in result.log:

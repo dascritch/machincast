@@ -40,6 +40,7 @@ from machincast.interface.lists import BANKS, EVENTS, FEEDS, IDENTIFIER, SEQUENC
 from machincast.interface.lists_postgres import create
 from machincast.shared.colours import event_colour, mixed
 from machincast.shared.grid import Priority
+from machincast.shared.grid_postgres import PostgresGrid
 from machincast.webserver import calendar as intranet_calendar
 from machincast.webserver import hour_grid
 
@@ -256,7 +257,9 @@ def open_section(base: Connection, context: Context, qtbot: QtBot, name: str, lo
 def open_card(base: Connection, context: Context, qtbot: QtBot, name: str) -> None:
 	context.connection = _connect()
 	clock = FixedClock(datetime(2026, 11, 24, 10, tzinfo=ZoneInfo("Europe/Paris")))
-	context.card = EventCard(context.connection, _event(base, name)[0], clock)
+	context.card = EventCard(
+		context.connection, _event(base, name)[0], clock, repository=PostgresGrid(context.connection, None)
+	)
 	qtbot.addWidget(context.card)
 	context.card.load()
 	context.card.show()
@@ -704,7 +707,7 @@ def intranet_grid(base: Connection, day: str, name: str, how: str, colour: str, 
 	"""À l'antenne, la couleur du genre ; couvert, son fond estompé (hour_grid.FOND_SHARE)."""
 	first = datetime.strptime(day, "%d/%m/%Y").date()
 	with _connect_as(Role.INTRANET) as connection:
-		found = intranet_calendar.entries(connection, first, first + timedelta(days=1))
+		found = intranet_calendar.entries(PostgresGrid(connection, None), first, first + timedelta(days=1))
 	page = hour_grid.week(found, first, hour_grid.OUTSIDE)
 	blocks = re.findall(r"<svg class=\"bloc [^\"]*\"[^>]*>.*?</svg>", page, re.DOTALL)
 	chosen = []

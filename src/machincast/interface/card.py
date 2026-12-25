@@ -524,7 +524,7 @@ class Card(QWidget):
 			return
 		try:
 			with self.connection.transaction():
-				deletion.restore(self.connection, self.category, self.identifier, self.clock.now())
+				self._put_back(self.identifier)
 		except deletion.Prevented as prevented:
 			self.flag_error(str(prevented))
 			return
@@ -534,6 +534,10 @@ class Card(QWidget):
 			return
 		self.load()
 		self.saved.emit(self.identifier)
+
+	def _put_back(self, identifier: int) -> None:
+		"""Remet l'élément en service, dans la transaction en cours ; lève deletion.Prevented s'il ne le peut pas."""
+		deletion.restore(self.connection, self.category, identifier)
 
 	def delete(self) -> None:
 		"""Supprime l'élément, après confirmation ; un élément déjà effacé de la base ferme simplement la fiche."""

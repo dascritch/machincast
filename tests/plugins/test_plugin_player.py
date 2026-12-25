@@ -112,7 +112,7 @@ def simulated(empty_database: Connection, tmp_path: Path, start: str, end: str) 
 			tmp_path / "simulation",
 			hour(f"2026-10-14 {start}"),
 			hour(f"2026-10-14 {end}"),
-			substitutions=(),
+			points=None,
 		)
 	plugins.active().points.close()
 

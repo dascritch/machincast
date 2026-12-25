@@ -153,6 +153,7 @@ from machincast.interface.state import STOP, PlaybackState
 from machincast.interface.tab_manager import ON_AIR, ON_DEMAND, TabManager
 from machincast.interface.ui.main_window import Ui_MainWindow
 from machincast.shared import week
+from machincast.shared.grid_repository import GridRepository
 from machincast.webserver import network
 
 log = logging.getLogger(__name__)
@@ -257,6 +258,7 @@ class MainWindow(QMainWindow):
 		daily: time = DAILY,
 		station: str = "",
 		blank_cards: BlankCards | None = None,
+		repository: GridRepository,
 		secrets_key: str | None = None,
 	) -> None:
 		"""indexing_command : Machin indexer, avec la configuration de l'interface
@@ -266,9 +268,13 @@ class MainWindow(QMainWindow):
 		(https://github.com/dascritch/machincast/issues/146). interface : ses réglages de l'interface, le voyant
 		« Saturation » de l'onglet Antenne (https://github.com/dascritch/machincast/issues/191). dead_air : le
 		blanc dans un sonore qu'il donne, pour Machin player (https://github.com/dascritch/machincast/issues/122).
-		blank_cards : les valeurs d'une nouvelle fiche (https://github.com/dascritch/machincast/issues/667)."""
+		blank_cards : les valeurs d'une nouvelle fiche (https://github.com/dascritch/machincast/issues/667).
+		repository : la grille, pour les écrans qui la montrent ou la vérifient
+		(https://github.com/dascritch/machincast/issues/1014)."""
 		super().__init__(parent)
 		self.configuration = configuration
+		self.repository = repository
+		self._cards: dict[str, Callable[..., Card]] = {**CARDS, "event": partial(EventCard, repository=repository)}
 		self.secrets_key = secrets_key
 		"""La clé parameters.key de machincast.toml : l'authentification des feeds
 		(https://github.com/dascritch/machincast/issues/804)."""
@@ -354,7 +360,7 @@ class MainWindow(QMainWindow):
 		self.home.requested_listening.connect(lambda: self._listen_on_air(launch=True))
 		self.tab_manager.add_fixed(self.home, ON_AIR, "on_air")
 		# La grille d'antenne, onglet fixe juste après l'onglet Antenne (https://github.com/dascritch/machincast/issues/307).
-		self.calendar = Calendar(connection, clock)
+		self.calendar = Calendar(connection, repository, clock)
 		self.calendar.opened.connect(self._open)
 		self.calendar.requested_creation.connect(self._create_event)
 		self.calendar.announces.connect(self.ui.state_bar.showMessage)
@@ -760,7 +766,7 @@ class MainWindow(QMainWindow):
 		"""La fenêtre « Vérifier la grille », une à la fois ; un double-clic sur un chevauchement ouvre une fiche."""
 		if self.grid_check_window is not None:
 			self.grid_check_window.close()
-		self.grid_check_window = grid_check.GridCheckWindow(self.connection, self.clock, self)
+		self.grid_check_window = grid_check.GridCheckWindow(self.connection, self.repository, self.clock, self)
 		self.grid_check_window.opened.connect(self._open_card)
 		self.grid_check_window.modified_grid.connect(self.broadcast.modified_grid)
 		secondary_windows.fit(self.grid_check_window, self)
@@ -900,7 +906,7 @@ class MainWindow(QMainWindow):
 			if (identifier is not None) and (opened.category == category) and (opened.identifier == identifier):
 				self.ui.tabs.setCurrentWidget(opened)
 				return
-		card = CARDS[category](self.connection, identifier, self.clock)
+		card = self._cards[category](self.connection, identifier, self.clock)
 		card.changed_title.connect(lambda title: self._rename(card, title))
 		card.requested_opening.connect(self._open)
 		card.deleted.connect(lambda: self._remove(card, remembered=False))
@@ -1075,7 +1081,7 @@ class MainWindow(QMainWindow):
 		sans session à décaler, ou pour un événement déjà à l'antenne (https://github.com/dascritch/machincast/issues/670)."""
 		now = self.clock.now()
 		with self.connection.transaction():
-			broadcast = next_broadcasts(self.connection, now).get(identifier)
+			broadcast = next_broadcasts(self.repository, now).get(identifier)
 		entry = menu.addAction(RESCHEDULE)
 		menu.setToolTipsVisible(True)
 		reason = ""
@@ -1093,11 +1099,13 @@ class MainWindow(QMainWindow):
 	def _reschedule(self, broadcast: Broadcast) -> None:
 		"""Décale la prochaine diffusion, choisie à côté d'un calendrier réduit à sa semaine, comme « Décaler cette
 		session… » du calendrier."""
-		reduced = Calendar(self.connection, self.clock)
+		reduced = Calendar(self.connection, self.repository, self.clock)
 		reduced.setObjectName("reduced_calendar")
 		reduced.setMinimumSize(REDUCED_CALENDAR)
 		reduced.show_week_of(broadcast.session.start.date())
-		moved = move_session(self, self.connection, broadcast.session, self.clock.now(), beside=reduced)
+		moved = move_session(
+			self, self.connection, self.repository, broadcast.session, self.clock.now(), beside=reduced
+		)
 		if moved is None:
 			return
 		text, changed = moved

@@ -42,6 +42,7 @@ from machincast.player.rundown import INSERTED, OUTSIDE_LIST, Scheduler
 from machincast.player.schedule_postgres import PostgresRepository
 from machincast.player.simulation import simulate
 from machincast.randomness import create_randomness
+from machincast.shared.grid_postgres import PostgresGrid
 
 scenarios(str(PLUGIN / "tests" / "features" / "timely_station_id.feature"))
 
@@ -222,7 +223,7 @@ def loaded(context: Context, configuration_file: Path, executable: str) -> None:
 def unroll(context: Context, empty_database: Connection, minutes: int) -> None:
 	"""Chaque sonore va jusqu'au bout ; le suivant est décidé à sa fin."""
 	with open_connection(*sample_database_parameters(), Role.PLAYBACK) as playback:
-		scheduler = Scheduler(playback, create_randomness(0), repository=PostgresRepository(playback, ()))
+		scheduler = Scheduler(playback, create_randomness(0), repository=PostgresRepository(playback, None))
 		instant = START
 		while instant < START + timedelta(minutes=minutes):
 			decision = scheduler.decide(instant, None)
@@ -259,7 +260,7 @@ def simulated(context: Context, empty_database: Connection, tmp_path: Path, minu
 		empty_database.execute("UPDATE sounds SET location = %s WHERE id = %s", (str(file), identifier))
 	with open_connection(*sample_database_parameters(), Role.PLAYBACK) as playback:
 		result = simulate(
-			playback, tmp_path / "simulation", START, START + timedelta(minutes=minutes), seed=0, substitutions=()
+			playback, tmp_path / "simulation", START, START + timedelta(minutes=minutes), seed=0, points=None
 		)
 	assert result.plays != [], result.log
 	for line in result.plays:
@@ -275,7 +276,9 @@ def register(context: Context, executable: str) -> None:
 def open_card(empty_database: Connection, context: Context, qtbot: QtBot, name: str) -> None:
 	context.connection = open_connection(*sample_database_parameters(), Role.INTERFACE)
 	clock = FixedClock(START)
-	context.card = EventCard(context.connection, _event(empty_database, name), clock)
+	context.card = EventCard(
+		context.connection, _event(empty_database, name), clock, repository=PostgresGrid(context.connection, None)
+	)
 	qtbot.addWidget(context.card)
 	context.card.load()
 	context.card.show()

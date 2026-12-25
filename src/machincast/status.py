@@ -26,14 +26,14 @@ from datetime import datetime, timedelta
 
 import psycopg
 
-from machincast import programs, service
+from machincast import plugins, programs, service
 from machincast.cli import launch
 from machincast.clock import Clock, SystemClock
 from machincast.configuration import Configuration
 from machincast.database import Role, open_connection
 from machincast.i18n import _
 from machincast.shared.grid import Event, Occurrence, active_event, following_event, plan, wall_hour
-from machincast.shared.grid_postgres import current_grid
+from machincast.shared.grid_postgres import PostgresGrid
 
 EXECUTABLE = "Machin_status"
 DESCRIPTION = _("Tells the state of the station: server, radio name, current and next event.")
@@ -110,7 +110,7 @@ def event(configuration: Configuration, *, following: bool) -> str | None:
 	"""L'événement actuel, ou le suivant, décrit ; None s'il n'y en a pas."""
 	database = configuration.database
 	with open_connection(database.socket, database.production, Role.INTERFACE) as connection:
-		events = current_grid(connection).grid()
+		events = PostgresGrid(connection, plugins.active().points).grid()
 	instant = CLOCK.now()
 	if following:
 		found = following_event(events, instant)

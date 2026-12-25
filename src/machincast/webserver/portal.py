@@ -36,12 +36,16 @@ from psycopg.rows import TupleRow
 from machincast.clock import Clock, SystemClock
 from machincast.configuration import Intranet as Settings
 from machincast.i18n import _
+from machincast.shared.grid_repository import GridRepository
 from machincast.webserver import rendering, sessions
 from machincast.webserver.app import HTML, TITLE, Request, Response, Route, redirect
 from machincast.webserver.sessions import COOKIE, Session
 
 Connection = psycopg.Connection[TupleRow]
 Connect = Callable[[], Connection]
+GridOf = Callable[[Connection], GridRepository]
+"""La grille lue par une connexion, que chaque demande ouvre
+(https://github.com/dascritch/machincast/issues/1014)."""
 
 log = logging.getLogger(__name__)
 

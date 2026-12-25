@@ -167,7 +167,7 @@ from machincast.plugins import Live
 from machincast.plugins.points import Points
 from machincast.randomness import Randomness, create_randomness
 from machincast.shared.fades import NO_CROSSFADE
-from machincast.shared.grid import Occurrence, substitutions_of, wall_hour
+from machincast.shared.grid import Occurrence, wall_hour
 
 log = logging.getLogger(__name__)
 
@@ -335,7 +335,7 @@ class Broadcast:
 	def __post_init__(self) -> None:
 		schedule, sound, airplay = self.schedule_repository, self.sound_repository, self.airplay_repository
 		if self.connection is not None:
-			repos = postgres_repositories(self.connection, substitutions_of(self.points), history=self.history)
+			repos = postgres_repositories(self.connection, self.points, history=self.history)
 			if schedule is None:
 				schedule = repos.schedule
 			if sound is None:

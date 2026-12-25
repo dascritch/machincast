@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from datetime import datetime
 
-from machincast.shared.grid import Event, Priority, Substitution, spaced, substitute
+from machincast.shared.grid import Event, Priority, Substitution, slots, spaced, substitute
 
 
 class InMemoryGrid:
@@ -36,6 +36,9 @@ class InMemoryGrid:
 
 	def own_events(self) -> list[Event]:
 		return [event for event in self._stored() if event.deleted_at is None]
+
+	def slots(self) -> dict[int, tuple[int, ...]]:
+		return slots(self.own_events(), self._substitutions)
 
 	def event(self, event_id: int) -> Event | None:
 		if event_id not in self._events:

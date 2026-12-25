@@ -20,8 +20,8 @@ morceaux, render son HTML (agenda.html.jinja, en grille horaire, machincast.webs
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from machincast.shared.grid_repository import GridRepository
 from machincast.webserver import calendar, hour_grid, rendering
-from machincast.webserver.queries import Connection
 
 
 def items(found: list[dict[str, Any]], now: datetime) -> list[dict[str, Any]]:
@@ -39,11 +39,11 @@ def items(found: list[dict[str, Any]], now: datetime) -> list[dict[str, Any]]:
 	return layer
 
 
-def week(connection: Connection, first: date, now: datetime, *, day_start: int = 0) -> list[dict[str, Any]]:
+def week(repository: GridRepository, first: date, now: datetime, *, day_start: int = 0) -> list[dict[str, Any]]:
 	"""Les morceaux de l'agenda de la semaine de first, tels qu'ils sont à now ; ses jours commencent à day_start
 	(https://github.com/dascritch/machincast/issues/787)."""
 	last = first + timedelta(days=calendar.WEEK)
-	return items(calendar.entries(connection, first, last, day_start=day_start), now)
+	return items(calendar.entries(repository, first, last, day_start=day_start), now)
 
 
 def render(

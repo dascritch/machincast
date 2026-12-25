@@ -12,6 +12,7 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -20,13 +21,14 @@ import pytest
 from psycopg.rows import TupleRow
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from machincast import __version__
+from machincast import __version__, plugins
 from machincast.clock import FixedClock
 from machincast.configuration import PROJECT_DIRECTORY
 from machincast.configuration import Intranet as Settings
 from machincast.database import Role, open_connection
 from machincast.player.state import StateSocket
 from machincast.shared import week
+from machincast.shared.grid_postgres import PostgresGrid
 from machincast.shortcut import ICON
 from machincast.webserver import agenda, home, hour_grid, sessions
 from machincast.webserver.api import ApiV1
@@ -69,10 +71,11 @@ def socket_path(tmp_path: Path) -> Path:
 def application(socket_path: Path, moment: str) -> Iterator[Api]:
 	clock = FixedClock(datetime.fromisoformat(moment).astimezone())
 	portal = Portal(Settings(enabled=True), connect)
-	pages = Pages(portal, connect, socket_path, "Radio Thune", clock)
+	grid_of = partial(PostgresGrid, points=plugins.active().points)
+	pages = Pages(portal, connect, socket_path, "Radio Thune", clock, grid_of=grid_of)
 	routes = {
 		**portal.routes(),
-		**ApiV1(portal, connect, socket_path, clock).routes(),
+		**ApiV1(portal, connect, socket_path, clock, grid_of=grid_of).routes(),
 		**pages.routes(),
 	}
 	built = Api(Intranet(routes), socket_path, clock.now(), extra={"pages": pages})
@@ -976,7 +979,7 @@ def fallback_event(empty_database: Connection, name: str) -> None:
 )
 def plugin_agenda(api: Api, first: str, name: str, start: str, end: str) -> list[dict[str, Any]]:
 	with connect() as connection:
-		layer = agenda.week(connection, date.fromisoformat(first), api.now)
+		layer = agenda.week(PostgresGrid(connection, plugins.active().points), date.fromisoformat(first), api.now)
 	found = []
 	for item in layer:
 		found.append((item["name"], item["start"].isoformat(sep=" ")[:16], item["end"].isoformat(sep=" ")[:16]))

@@ -7,6 +7,7 @@ machincast_webserver.
 import logging
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from pathlib import Path
 
 import psycopg
@@ -21,6 +22,7 @@ from machincast.configuration import Intranet as Settings
 from machincast.database import Role, open_connection
 from machincast.interface.queries import api_users
 from machincast.shared import totp
+from machincast.shared.grid_postgres import PostgresGrid
 from machincast.webserver import sessions
 from machincast.webserver.app import Intranet
 from machincast.webserver.pages import Pages
@@ -57,7 +59,8 @@ def connect() -> psycopg.Connection[TupleRow]:
 
 def _application(settings: Settings, directory: Path) -> Intranet:
 	portal = Portal(settings, connect, clock=CLOCK)
-	home = Pages(portal, connect, directory / "lecture.sock", "Radio Thune")
+	grid_of = partial(PostgresGrid, points=None)
+	home = Pages(portal, connect, directory / "lecture.sock", "Radio Thune", grid_of=grid_of)
 	return Intranet({**portal.routes(), **home.routes()})
 
 

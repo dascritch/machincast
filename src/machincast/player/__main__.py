@@ -32,7 +32,6 @@ from machincast.player.simulation import default_name, simulate, unfollowed
 from machincast.player.state import BusyStateSocket, StateSocket
 from machincast.randomness import create_randomness
 from machincast.runs import Recording
-from machincast.shared.grid import substitutions_of
 
 EXECUTABLE = "Machin_player"
 DESCRIPTION = _("Reads the programmed events and broadcasts them on the configured audio output.")
@@ -166,7 +165,7 @@ def run_simulation(configuration: Configuration, options: argparse.Namespace) ->
 				configuration.metadata,
 				configuration.crossfades,
 				progress,
-				substitutions=substitutions_of(plugins.active().points),
+				points=plugins.active().points,
 			)
 	except psycopg.OperationalError as error:
 		log.error(

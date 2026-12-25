@@ -36,6 +36,7 @@ from machincast.interface.search_postgres import in_database_of
 from machincast.interface.search_repository import Note
 from machincast.shared import week
 from machincast.shared.grid import DAY_NAMES, DAYS
+from machincast.shared.grid_postgres import PostgresGrid
 
 log = logging.getLogger(__name__)
 
@@ -80,7 +81,7 @@ def _notes_of_events(connection: Connection, moment: datetime) -> dict[int, Note
 	"""La récurrence et la prochaine diffusion des événements (https://github.com/dascritch/machincast/issues/670)."""
 	with connection.transaction():
 		days = {int(identifier): list(day_list) for identifier, day_list in queries.recurrences(connection)}
-		broadcasts = next_broadcasts(connection, moment)
+		broadcasts = next_broadcasts(PostgresGrid(connection, plugins.active().points), moment)
 		said = event_notes(connection)
 	notes = {}
 	for identifier in {*days, *broadcasts, *said}:

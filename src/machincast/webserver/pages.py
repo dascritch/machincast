@@ -28,7 +28,7 @@ from machincast.shared import week
 from machincast.shortcut import ICON
 from machincast.webserver import agenda, calendar, home, live, rendering, template
 from machincast.webserver.app import Request, Response, Route, redirect
-from machincast.webserver.portal import Connect, Portal
+from machincast.webserver.portal import Connect, GridOf, Portal
 from machincast.webserver.queries import Connection
 from machincast.webserver.sessions import Session
 
@@ -121,12 +121,15 @@ class Pages:
 		radio: str,
 		clock: Clock | None = None,
 		icon: Path | None = None,
+		*,
+		grid_of: GridOf,
 	) -> None:
 		self.portal = portal
 		self.icon = icon
 		"""interface.icon, l'icône de l'application choisie dans l'interface : celle de l'intranet
 		(https://github.com/dascritch/machincast/issues/598)."""
 		self.connect = connect
+		self.grid_of = grid_of
 		self.state_socket = state_socket
 		self.radio = radio
 		self.clock = (clock) or (SystemClock())
@@ -195,7 +198,9 @@ class Pages:
 		if isinstance(found, Response):
 			return found
 		now = self.clock.now()
-		direct = await self._database(lambda connection: live.live(connection, self.state_socket, now))
+		direct = await self._database(
+			lambda connection: live.live(connection, self.grid_of(connection), self.state_socket, now)
+		)
 		sections, head = "", ""
 		if self.home_sections is not None:
 			sections, head = await self.home_sections(found, request)
@@ -224,7 +229,7 @@ class Pages:
 		first = calendar.week(request.query, (now - timedelta(hours=day_start)).date())
 		last = first + timedelta(days=calendar.WEEK)
 		entries = await self._database(
-			lambda connection: calendar.entries(connection, first, last, day_start=day_start)
+			lambda connection: calendar.entries(self.grid_of(connection), first, last, day_start=day_start)
 		)
 		details = calendar.details(request.query)
 		return await self._framed(
