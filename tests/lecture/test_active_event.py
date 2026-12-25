@@ -18,9 +18,9 @@ from machincast.shared.grid import (
 	following_event,
 	next_change,
 	occurrence,
-	read_grid,
 	wall_hour,
 )
+from machincast.shared.grid_postgres import current_grid
 from tests.database_fixtures import sample_database_parameters
 
 scenarios("active_event.feature")
@@ -129,7 +129,7 @@ def in_database(context: Context, empty_database: Connection) -> None:
 @when("le binaire lecture lit la grille en base")
 def read(context: Context, empty_database: Connection) -> None:
 	with open_connection(*sample_database_parameters(), Role.PLAYBACK) as connection:
-		context.events = read_grid(connection)
+		context.events = current_grid(connection).grid()
 
 
 @when(parsers.parse("l'occurrence de « {name} » commencée le « {start} » se termine, sa liste épuisée"))

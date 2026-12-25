@@ -6,7 +6,7 @@ Fonctionnalité: Un plugin choisit l'événement qui joue une occurrence de la g
 	diffusée.
 
 	https://github.com/dascritch/machincast/issues/608, ticket enfant de
-	https://github.com/dascritch/machincast/issues/606. Chaque lecture de la grille (machincast.shared.grid.read_grid)
+	https://github.com/dascritch/machincast/issues/606. Chaque lecture de la grille (machincast.shared.grid_repository.GridRepository)
 	demande aux plugins abonnés au point « grid.substitutions » leur Substitution : les événements qu'un événement fait
 	jouer, hors grille, et celui qui joue chacune de ses occurrences. Ici, « Mercredi soir » fait jouer « Sonia » le
 	premier mercredi du mois, « Les ahuris » les autres ; « Sonia » et « Les ahuris » ont aussi leurs propres dates.

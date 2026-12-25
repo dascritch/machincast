@@ -47,7 +47,7 @@ def played_session(empty_database: Connection, name: str, sound_list: str, start
 
 
 @given(parsers.parse("un plugin qui fait rejouer à « {rerun} » la session du jour de « {source} », ses mêmes sonores"))
-def replaying(empty_database: Connection, rerun: str, source: str) -> None:
+def replaying(bench: Bench, empty_database: Connection, rerun: str, source: str) -> None:
 	rerun_id = _event(empty_database, rerun)
 	source_id = _event(empty_database, source)
 
@@ -58,6 +58,7 @@ def replaying(empty_database: Connection, rerun: str, source: str) -> None:
 
 	found = Substitution(lambda _event: frozenset(), lambda _event, _day: None, replaying=replays)
 	plugins.active().points.subscribe("rediffusion", SUBSTITUTIONS, lambda _data: found)
+	bench.points = plugins.active().points
 
 
 # ─── Quand ─────────────────────────────────────────────────

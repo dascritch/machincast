@@ -24,7 +24,8 @@ from machincast.i18n import current, short_date
 from machincast.player.outputs import first_public_name, hides, public_text, read_plays
 from machincast.shared import week as first_day
 from machincast.shared.colours import event_colour, readable_text
-from machincast.shared.grid import Priority, plan, read_grid
+from machincast.shared.grid import Priority, plan
+from machincast.shared.grid_postgres import current_grid
 from machincast.shared.metadata import Values, event_metadata
 from machincast.shared.metadata import fields as metadata_fields
 from machincast.webserver import hour_grid
@@ -464,7 +465,7 @@ def _shows(connection: Connection, start: datetime, end: datetime) -> tuple[Show
 	"""Les émissions et les spéciaux de la grille qui touchent la période [start, end[ : ceux qui commencent avant end,
 	et finissent après start ; plan remonte des jours avant start, pour une occurrence qui la toucherait encore."""
 	with connection.transaction():
-		planned = plan(read_grid(connection), start, end, first_day.day_start())
+		planned = plan(current_grid(connection).grid(), start, end, first_day.day_start())
 	names: dict[int, tuple[str | None, str | None]] = {}
 	found = []
 	for session in planned:

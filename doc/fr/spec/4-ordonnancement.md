@@ -10,7 +10,7 @@
 	À priorité égale, une occurrence sans fin, ou un fil musical permanent, laisse la place à toute occurrence qui a commencé après elle, et reprend ensuite : un fil permanent sert de fond.
 	Si deux occurrences bornées se chevauchent quand même, le binaire joue le **dernier modifié en base**.
 3. Plusieurs fils musicaux peuvent coexister selon l'heure (nuit, jour), régis par leur récurrence.
-	- Un plugin peut faire jouer l'occurrence d'un événement par un autre ([#608](https://github.com/dascritch/machincast/issues/608), `machincast.shared.grid.Substitution`) : chaque lecture de la grille (`read_grid`) demande le point « grid.substitutions ».
+	- Un plugin peut faire jouer l'occurrence d'un événement par un autre ([#608](https://github.com/dascritch/machincast/issues/608), `machincast.shared.grid.Substitution`) : chaque lecture de la grille (`GridRepository`) demande le point « grid.substitutions ».
 	La réponse dit les événements qu'un événement fait jouer, hors grille, dont les propres dates ne jouent plus, et, pour chaque jour, celui qui joue son occurrence : sur son créneau, avec sa priorité, ses sessions sautées et sa suppression, mais sous son propre nom, avec sa liste, sa fin de liste et ses secours, et sa propre clé.
 	Un événement supprimé ne fait plus jouer les siens après sa suppression ([#705](https://github.com/dascritch/machincast/issues/705), `Event.released`) : dans le calendrier, qui relit les événements supprimés, ils reprennent leurs propres dates à partir d'elle, sans doublon avant ; un événement en service qui les fait jouer l'emporte.
 	Sans choix, l'événement joue lui-même.

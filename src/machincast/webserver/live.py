@@ -23,7 +23,8 @@ from typing import Any
 
 from machincast.clock import SystemClock
 from machincast.i18n import _, logged
-from machincast.shared.grid import Planned, plan, read_grid, wall_hour
+from machincast.shared.grid import Planned, plan, wall_hour
+from machincast.shared.grid_postgres import current_grid
 from machincast.webserver import queries
 from machincast.webserver.queries import Connection
 
@@ -87,7 +88,7 @@ def _event(segment: tuple[datetime, datetime, Planned] | None, now: datetime) ->
 def events(connection: Connection, instant: datetime) -> dict[str, dict[str, Any] | None]:
 	"""L'événement précédent, celui en cours et le suivant, d'après la grille, en heure murale du poste."""
 	with connection.transaction():
-		grid = read_grid(connection)
+		grid = current_grid(connection).grid()
 	now = wall_hour(instant)
 	segments = _segments(plan(grid, now - HORIZON, now + HORIZON))
 	current = None

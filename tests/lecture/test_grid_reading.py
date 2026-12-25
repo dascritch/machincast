@@ -11,8 +11,8 @@ import psycopg
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from machincast.player import schedule_postgres
 from machincast.shared.grid import DAY_NAMES, DAYS, Event
+from machincast.shared.grid_postgres import PostgresGrid
 from tests.broadcast_steps import Bench, create_sound, sound_duration
 
 scenarios("grid_reading.feature")
@@ -31,13 +31,13 @@ def recurrence(empty_database: Connection, name: str, days: str) -> None:
 @when("je compte les relectures de la grille en base", target_fixture="reads")
 def count_reads(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 	reads: list[str] = []
-	original = schedule_postgres.read_grid
+	original = PostgresGrid.grid
 
-	def read_grid(connection: Connection) -> list[Event]:
+	def grid(repository: PostgresGrid) -> list[Event]:
 		reads.append("grille")
-		return original(connection)
+		return original(repository)
 
-	monkeypatch.setattr(schedule_postgres, "read_grid", read_grid)
+	monkeypatch.setattr(PostgresGrid, "grid", grid)
 	return reads
 
 

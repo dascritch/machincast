@@ -19,7 +19,8 @@ import psycopg
 from psycopg.rows import TupleRow
 
 from machincast.interface.sessions import Session
-from machincast.shared.grid import plan, read_grid, wall_hour
+from machincast.shared.grid import plan, wall_hour
+from machincast.shared.grid_postgres import current_grid
 
 Connection = psycopg.Connection[TupleRow]
 WEEK = timedelta(weeks=1)
@@ -45,7 +46,7 @@ def next_broadcasts(connection: Connection, now: datetime) -> dict[int, Broadcas
 	transaction. Le planning se fait semaine par semaine : son temps croît comme le carré des occurrences
 	(https://github.com/dascritch/machincast/issues/1009)."""
 	moment = wall_hour(now)
-	events = read_grid(connection, since=now)
+	events = current_grid(connection).coming_grid(now)
 	found: dict[int, Broadcast] = {}
 	for week in range(HORIZON):
 		since = moment + (week * WEEK)

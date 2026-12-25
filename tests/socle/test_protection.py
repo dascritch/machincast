@@ -164,7 +164,7 @@ def simulation(tmp_path: Path, minutes: int) -> None:
 	"""Quelques minutes suffisent : des centaines de passages de sonores d'une seconde
 	(https://github.com/dascritch/machincast/issues/280)."""
 	with open_connection(*sample_database_parameters(), Role.PLAYBACK) as connection:
-		simulate(connection, tmp_path / "simulation", INSTANT, INSTANT + timedelta(minutes=minutes))
+		simulate(connection, tmp_path / "simulation", INSTANT, INSTANT + timedelta(minutes=minutes), substitutions=())
 
 
 @when(parsers.parse("un passage de « {name} » est publié sur les sorties"))

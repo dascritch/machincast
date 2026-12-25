@@ -10,22 +10,23 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any
 
+from tests.doubles.grid import InMemoryGrid
+
 if TYPE_CHECKING:
 	from machincast.player.rundown import Item
-	from machincast.shared.grid import Event
 
 
-class InMemoryRepository:
+class InMemoryRepository(InMemoryGrid):
 	"""Adaptateur en mémoire : les données de la grille et des banques.
 
 	Il simule la transaction avec copie et restauration d'état en cas d'exception (rollback).
 	"""
 
 	def __init__(self, marked: dict[int, str] | None = None) -> None:
+		super().__init__()
 		self.marked: dict[int, str] = {}
 		if marked is not None:
 			self.marked.update(marked)
-		self._events: dict[int, Any] = {}
 		self._items: dict[int, list[Any]] = {}
 		self._item_by_id: dict[int, Any] = {}
 		self._sequence_names: dict[int, str] = {}
@@ -72,12 +73,6 @@ class InMemoryRepository:
 
 	def has_no_repeat(self, bank: int) -> str | None:
 		return self.marked.get(bank)
-
-	def grid(self) -> list[Event]:
-		return list(self._events.values())
-
-	def event(self, event_id: int) -> Event | None:
-		return self._events.get(event_id)
 
 	def items(self, event_id: int) -> list[Item]:
 		return self._items.get(event_id, [])

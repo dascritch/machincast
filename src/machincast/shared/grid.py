@@ -34,13 +34,8 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
 
-import psycopg
-from psycopg.rows import TupleRow
-
-from machincast import plugins
-from machincast.conversion import integer_or_none
 from machincast.i18n import _, current
-from machincast.shared import queries
+from machincast.plugins.points import Points
 
 log = logging.getLogger(__name__)
 
@@ -803,41 +798,21 @@ def _winning(covering: list[Occurrence]) -> Occurrence | None:
 	return max(kept_list, key=lambda o: (o.event.modified_at, o.event.id))
 
 
-def read_grid(
-	connection: psycopg.Connection[TupleRow], *, deleted_list: bool = False, since: datetime | None = None
-) -> list[Event]:
-	"""Événements de la grille, sans les événements de secours ; la connexion a endossé le rôle de la lecture
-	(machincast.database.open_connection). Un événement supprimé ne joue plus
-	(https://github.com/dascritch/machincast/issues/267) : seul le calendrier les demande (deleted_list), pour leurs
-	occurrences d'avant leur suppression. since laisse ceux qui ne comptent plus dans le planning (plan) après cet instant :
-	une grille garde des années d'événements passés (https://github.com/dascritch/machincast/issues/1009)."""
-	lines = queries.grid_events(connection, deleted_list=deleted_list, since=since)
-	return substitute(_events(lines), _substitutions())
-
-
-def own_events(connection: psycopg.Connection[TupleRow]) -> list[Event]:
-	"""Les événements non supprimés, sans les événements de secours, tels qu'enregistrés : sans les substitutions, ceux
-	qu'un autre fait jouer compris (https://github.com/dascritch/machincast/issues/703)."""
-	return _events(queries.grid_events(connection, deleted_list=False))
-
-
-def played_elsewhere(connection: psycopg.Connection[TupleRow]) -> frozenset[int]:
+def played_elsewhere(events: Iterable[Event], substitutions: Sequence[Substitution]) -> frozenset[int]:
 	"""Les événements qu'un autre fait jouer, absents de la grille : les émissions d'un créneau en alternance
 	(https://github.com/dascritch/machincast/issues/609). Ils ne jouent jamais leur propre créneau
-	(https://github.com/dascritch/machincast/issues/702)."""
-	events = own_events(connection)
+	(https://github.com/dascritch/machincast/issues/702). events les compte tous, tels qu'enregistrés."""
 	hidden: set[int] = set()
-	for substitution in _substitutions():
-		for event in events:
+	for event in events:
+		for substitution in substitutions:
 			hidden |= set(substitution.hidden(event))
 	return frozenset(hidden)
 
 
-def slots(events: Sequence[Event]) -> dict[int, tuple[int, ...]]:
+def slots(events: Sequence[Event], substitutions: Sequence[Substitution]) -> dict[int, tuple[int, ...]]:
 	"""Les événements que chacun fait jouer dans son créneau, par identifiant du créneau, dans l'ordre que les plugins
 	donnent : les émissions d'un créneau en alternance (https://github.com/dascritch/machincast/issues/757)."""
 	found: dict[int, tuple[int, ...]] = {}
-	substitutions = _substitutions()
 	for event in events:
 		chosen: list[int] = []
 		for substitution in substitutions:
@@ -849,10 +824,12 @@ def slots(events: Sequence[Event]) -> dict[int, tuple[int, ...]]:
 	return found
 
 
-def _substitutions() -> list[Substitution]:
-	"""Les substitutions des plugins du binaire ; une réponse d'un autre type est consignée, et laissée."""
-	found = []
-	for plugin, answer in plugins.active().points.collect(SUBSTITUTIONS):
+def substitutions_of(points: Points | None) -> list[Substitution]:
+	"""Les substitutions des plugins abonnés à ces points ; une réponse d'un autre type est consignée, et laissée."""
+	found: list[Substitution] = []
+	if points is None:
+		return found
+	for plugin, answer in points.collect(SUBSTITUTIONS):
 		if isinstance(answer, Substitution):
 			found.append(answer)
 		else:
@@ -996,89 +973,16 @@ def _session(event: Event, day: date) -> tuple[datetime | None, datetime | None]
 	return start, start + (wall_hour(event.end) - first)
 
 
-def read_event(connection: psycopg.Connection[TupleRow], identifier: int) -> Event | None:
-	"""Un événement, quelle que soit sa priorité : par exemple l'événement de secours d'un stream."""
-	return next(iter(_events(queries.event(connection, identifier))), None)
-
-
-def _events(lines: list[TupleRow]) -> list[Event]:
-	events = []
-	for (
-		identifier,
-		name,
-		priority,
-		start,
-		end,
-		days,
-		modified_at,
-		deleted_at,
-		skipped_list,
-		end_of_list,
-		end_fallback,
-		stream_fallback,
-		properties,
-	) in lines:
-		day_list = []
-		if isinstance(days, list):
-			day_names = days
-		else:
-			day_names = []
-		for day in day_names:
-			day_list.append(DAYS.index(str(day)))
-		skipped_days = []
-		if isinstance(skipped_list, list):
-			skipped_values = skipped_list
-		else:
-			skipped_values = []
-		for day in skipped_values:
-			if isinstance(day, date):
-				skipped_days.append(day)
-		if isinstance(start, datetime):
-			known_start = start
-		else:
-			known_start = None
-		if isinstance(end, datetime):
-			known_end = end
-		else:
-			known_end = None
-		if isinstance(modified_at, datetime):
-			known_modification = modified_at
-		else:
-			known_modification = NEVER
-		if isinstance(deleted_at, datetime):
-			known_deletion = deleted_at
-		else:
-			known_deletion = None
-		events.append(
-			Event(
-				id=int(str(identifier)),
-				name=str(name),
-				priority=Priority(str(priority)),
-				start=known_start,
-				end=known_end,
-				days=frozenset(day_list),
-				modified_at=known_modification,
-				skipped_list=frozenset(skipped_days),
-				deleted_at=known_deletion,
-				end_of_list=str(end_of_list),
-				end_fallback=integer_or_none(end_fallback),
-				stream_fallback=integer_or_none(stream_fallback),
-				properties=_mapping(properties),
-			)
-		)
-	return _spaced(events, _substitutions())
-
-
-def _spaced(events: list[Event], substitutions: Sequence[Substitution]) -> list[Event]:
+def spaced(events: Iterable[Event], substitutions: Sequence[Substitution]) -> list[Event]:
 	"""Chaque événement qui revient, avec les jours où le joue un plugin qui l'espace (Event.occurs)."""
-	spaced = []
+	found = []
 	for event in events:
 		deciding = []
 		for substitution in substitutions:
 			if substitution.occurs is not None:
 				deciding.append(substitution.occurs)
-		spaced.append(_with_occurs(event, deciding))
-	return spaced
+		found.append(_with_occurs(event, deciding))
+	return found
 
 
 def _with_occurs(event: Event, deciding: list[Callable[[Event, date], bool | None]]) -> Event:
@@ -1090,9 +994,3 @@ def _with_occurs(event: Event, deciding: list[Callable[[Event, date], bool | Non
 		return all(decide(event, day) is not False for decide in deciding)
 
 	return replace(event, occurs=occurs)
-
-
-def _mapping(value: object) -> Mapping[str, object]:
-	if isinstance(value, dict):
-		return value
-	return {}

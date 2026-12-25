@@ -22,6 +22,7 @@ from machincast.i18n import _, date_and_hour, pgettext, short_date
 from machincast.interface import display
 from machincast.interface.queries import deletion as queries
 from machincast.shared import grid
+from machincast.shared.grid_postgres import current_grid
 
 Connection = psycopg.Connection[TupleRow]
 
@@ -364,9 +365,10 @@ def restore(connection: Connection, category: str, identifier: int, now: datetim
 def _refuse_overlap(connection: Connection, identifier: int, now: datetime) -> None:
 	"""Un événement rétabli, déjà remis en service dans la transaction, ne chevauche pas un événement de même
 	priorité qui a pris son créneau ; un événement qu'un autre fait jouer ne chevauche rien."""
-	if identifier in grid.played_elsewhere(connection):
+	repository = current_grid(connection)
+	if identifier in grid.played_elsewhere(repository.own_events(), repository.substitutions):
 		return
-	events = grid.read_grid(connection)
+	events = repository.grid()
 	others = []
 	restored = None
 	for event in events:

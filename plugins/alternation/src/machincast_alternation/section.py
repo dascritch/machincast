@@ -45,6 +45,7 @@ from machincast.interface.calendar import day_and_month
 from machincast.interface.card import CardSection, Refusal
 from machincast.shared import grid
 from machincast.shared import week as first_day
+from machincast.shared.grid_postgres import current_grid
 from machincast_alternation import queries, rotation, sharing
 from machincast_alternation.labels import (
 	MODE_LABELS,
@@ -231,7 +232,7 @@ class AlternationSection(CardSection):
 		event = None
 		if identifier is not None:
 			properties = queries.properties(self.connection, identifier)
-			event = grid.read_event(self.connection, identifier)
+			event = current_grid(self.connection).event(identifier)
 		found = rotation.read(properties)
 		if found is None:
 			found = rotation.Alternation()
@@ -623,7 +624,7 @@ class AlternationSection(CardSection):
 		"""La grille a changé : l'événement relu, ses semaines remontrées, la barre d'état l'annonce."""
 		if self.identifier is not None:
 			with self.connection.transaction():
-				self.saved_event = grid.read_event(self.connection, self.identifier)
+				self.saved_event = current_grid(self.connection).event(self.identifier)
 		self._fill_weeks()
 		self.modified_grid.emit(text)
 

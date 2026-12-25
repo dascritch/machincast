@@ -39,6 +39,7 @@ from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
 from machincast.interface.event_card import EventCard
 from machincast.player.rundown import INSERTED, OUTSIDE_LIST, Scheduler
+from machincast.player.schedule_postgres import PostgresRepository
 from machincast.player.simulation import simulate
 from machincast.randomness import create_randomness
 
@@ -221,7 +222,7 @@ def loaded(context: Context, configuration_file: Path, executable: str) -> None:
 def unroll(context: Context, empty_database: Connection, minutes: int) -> None:
 	"""Chaque sonore va jusqu'au bout ; le suivant est décidé à sa fin."""
 	with open_connection(*sample_database_parameters(), Role.PLAYBACK) as playback:
-		scheduler = Scheduler(playback, create_randomness(0))
+		scheduler = Scheduler(playback, create_randomness(0), repository=PostgresRepository(playback, ()))
 		instant = START
 		while instant < START + timedelta(minutes=minutes):
 			decision = scheduler.decide(instant, None)
@@ -257,7 +258,9 @@ def simulated(context: Context, empty_database: Connection, tmp_path: Path, minu
 		file.touch()
 		empty_database.execute("UPDATE sounds SET location = %s WHERE id = %s", (str(file), identifier))
 	with open_connection(*sample_database_parameters(), Role.PLAYBACK) as playback:
-		result = simulate(playback, tmp_path / "simulation", START, START + timedelta(minutes=minutes), seed=0)
+		result = simulate(
+			playback, tmp_path / "simulation", START, START + timedelta(minutes=minutes), seed=0, substitutions=()
+		)
 	assert result.plays != [], result.log
 	for line in result.plays:
 		context.played.append(Path(str(line.location)).stem)

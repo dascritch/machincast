@@ -91,13 +91,12 @@ from machincast.shared.grid import (
 	Event,
 	Planned,
 	Priority,
-	own_events,
 	plan,
-	read_grid,
 	sessions,
 	slots,
 	wall_hour,
 )
+from machincast.shared.grid_postgres import current_grid
 from machincast.shared.side_by_side import columns
 
 Connection = psycopg.Connection[TupleRow]
@@ -433,13 +432,14 @@ def typical_blocks(connection: Connection, days: list[date]) -> list[Block]:
 	émissions qu'un créneau fait jouer, chacune avec sa règle (machincast.interface.typical_week,
 	https://github.com/dascritch/machincast/issues/757)."""
 	with connection.transaction():
-		events = own_events(connection)
+		repository = current_grid(connection)
+		events = repository.own_events()
 		public_names = {}
 		for identifier, public_name in queries.public_names(connection):
 			public_names[int(str(identifier))] = text_or_none(public_name)
 	notes = event_notes(connection)
 	blocks = []
-	for entry in typical_week.entries(events, slots(events), notes):
+	for entry in typical_week.entries(events, slots(events, repository.substitutions), notes):
 		for block in split(typical_week.planned(entry, days), days, public_names):
 			blocks.append(replace(block, rhythm=entry.rhythm, share=entry.share))
 	return sorted(blocks, key=lambda b: (b.day, b.start, RANKS[b.event.priority], b.event.id))
@@ -825,7 +825,7 @@ class Calendar(QWidget):
 	def _reread(self, days: list[date]) -> None:
 		de, a = opening(days[0]), opening(days[-1] + ONE_DAY)
 		with self.connection.transaction():
-			events = read_grid(self.connection, deleted_list=True)
+			events = current_grid(self.connection).grid_with_deleted()
 			public_names = {}
 			for identifier, public_name in queries.public_names(self.connection):
 				public_names[int(str(identifier))] = text_or_none(public_name)

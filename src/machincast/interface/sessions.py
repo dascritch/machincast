@@ -18,7 +18,8 @@ import psycopg
 from psycopg.rows import TupleRow
 
 from machincast.interface.queries import calendar as queries
-from machincast.shared.grid import NEVER, Event, overlap, read_grid, sessions, wall_hour
+from machincast.shared.grid import NEVER, Event, overlap, sessions, wall_hour
+from machincast.shared.grid_postgres import current_grid
 
 Connection = psycopg.Connection[TupleRow]
 ONE_DAY = timedelta(days=1)
@@ -69,7 +70,7 @@ def overlapped(connection: Connection, session: Session, now: datetime) -> tuple
 		modified_at=NEVER,
 	)
 	others = []
-	for other in read_grid(connection):
+	for other in current_grid(connection).grid():
 		if other.id != session.event.id:
 			others.append(other)
 	return overlap(only, others, since=wall_hour(now))
@@ -114,7 +115,7 @@ def moved_overlap(
 		modified_at=NEVER,
 	)
 	others = []
-	for other in read_grid(connection):
+	for other in current_grid(connection).grid():
 		if other.id == session.event.id:
 			other = dataclasses.replace(other, skipped_list=other.skipped_list | {session.start.date()})
 		others.append(other)

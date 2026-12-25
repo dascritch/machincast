@@ -17,6 +17,7 @@ from machincast import plugins
 from machincast.plugins.points import CORE
 from machincast.shared import grid
 from machincast.shared.grid import Event, Replay, Substitution
+from machincast.shared.grid_postgres import current_grid
 from tests.interface_steps import Connection, date_or_none
 
 scenarios("grid_substitution.feature")
@@ -151,13 +152,13 @@ def with_properties(empty_database: Connection, context: Context, name: str, pro
 
 @when(parsers.parse("la grille est lue à partir du « {instant} »"))
 def read_since(empty_database: Connection, context: Context, instant: str) -> None:
-	context.read = grid.read_grid(empty_database, since=_moment(instant).astimezone())
+	context.read = current_grid(empty_database).coming_grid(_moment(instant).astimezone())
 
 
 @when("la grille est lue")
 def read(empty_database: Connection, context: Context, caplog: pytest.LogCaptureFixture) -> None:
 	caplog.set_level(logging.WARNING, logger="machincast.shared.grid")
-	context.read = grid.read_grid(empty_database)
+	context.read = current_grid(empty_database).grid()
 
 
 def _moment(text: str) -> datetime:

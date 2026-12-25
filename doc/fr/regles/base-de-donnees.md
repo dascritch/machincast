@@ -8,6 +8,9 @@ Où le code touche la base : seulement dans les adaptateurs (`queries.py`, `quer
 
 Les dépôts existants, `ScheduleRepository`, `SoundRepository` et `AirplayRepository` (`player/*_repository.py`), couvrent les besoins des tickets qui les ont créés ([#772](https://github.com/dascritch/machincast/issues/772), [#773](https://github.com/dascritch/machincast/issues/773)).
 Ils sont incomplets, et peuvent manquer d'une opération pour un nouveau besoin.
+Le port `GridRepository` (`shared/grid_repository.py`, [#1014](https://github.com/dascritch/machincast/issues/1014)) donne la grille à tous les binaires ; `ScheduleRepository` en hérite.
+	Son adaptateur, `PostgresGrid`, reçoit les substitutions des plugins à sa construction, sans valeur par défaut : oubliées, une alternance jouerait la mauvaise émission.
+	L'interface, l'intranet et les plugins l'obtiennent encore de leur connexion, par `grid_postgres.current_grid`, à ne pas appeler dans un nouveau code.
 Le port `PrepareRepository` (`prepare/prepare_repository.py`, [#372](https://github.com/dascritch/machincast/issues/372)) donne à Machin prepare la base de production : le plan de ce que le scénario crée, la reprise d'activité et la remise à neuf.
 Le port `SearchRepository` (`interface/search_repository.py`, [#1005](https://github.com/dascritch/machincast/issues/1005), [#1009](https://github.com/dascritch/machincast/issues/1009)) donne à l'onglet Recherche et aux listes une page de ce qui répond à leurs critères ; un critère de plus est un champ de `Criteria`, pas une opération.
 

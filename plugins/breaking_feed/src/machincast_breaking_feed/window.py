@@ -41,6 +41,7 @@ from machincast.interface.display import NUMBERS
 from machincast.interface.vu_meter import VuMeter
 from machincast.shared import grid
 from machincast.shared.grid import Priority
+from machincast.shared.grid_postgres import current_grid
 from machincast_breaking_feed import queries
 from machincast_breaking_feed.probe import Probe
 from machincast_breaking_feed.texts import t
@@ -158,7 +159,7 @@ class BreakingWindow(QDialog):
 		try:
 			with self.connection.transaction():
 				found = queries.feeds(self.connection)
-				events = grid.read_grid(self.connection)
+				events = current_grid(self.connection).grid()
 		except psycopg.Error as error:
 			self._refuse(t("Without database: {error}").format(error=error))
 			return

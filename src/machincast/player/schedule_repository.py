@@ -13,18 +13,20 @@ from __future__ import annotations
 from contextlib import AbstractContextManager
 from typing import TYPE_CHECKING, Protocol
 
+from machincast.shared.grid_repository import GridRepository
 from machincast.shared.sequence_rules import SequenceNames
 
 if TYPE_CHECKING:
 	from machincast.player.rundown import Item
-	from machincast.shared.grid import Event
 
 
-class ScheduleRepository(SequenceNames, Protocol):
+class ScheduleRepository(GridRepository, SequenceNames, Protocol):
 	"""Ce dont l'ordonnanceur a besoin pour ses décisions. Un port s'étend opération par opération.
 
 	name_taken vient du Protocole SequenceNames de machincast.shared.sequence_rules, que la règle du nom de la fiche
-	d'une séquence utilise (https://github.com/dascritch/machincast/issues/775) : une seule déclaration, pour les deux.
+	d'une séquence utilise (https://github.com/dascritch/machincast/issues/775) : une seule déclaration, pour les deux. De
+	même, la grille et ses événements viennent de GridRepository, que tous les binaires partagent
+	(https://github.com/dascritch/machincast/issues/1014).
 	"""
 
 	def transaction(self) -> AbstractContextManager[None]:
@@ -33,14 +35,6 @@ class ScheduleRepository(SequenceNames, Protocol):
 
 	def has_no_repeat(self, bank: int) -> str | None:
 		"""Nom de la banque si elle est marquée « ne pas répéter » ; None si elle ne l'est pas, ou n'existe pas."""
-		...
-
-	def grid(self) -> list[Event]:
-		"""La grille active des événements."""
-		...
-
-	def event(self, event_id: int) -> Event | None:
-		"""Un événement par son identifiant."""
 		...
 
 	def items(self, event_id: int) -> list[Item]:

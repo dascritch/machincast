@@ -28,8 +28,8 @@ Le binaire tourne comme service systemd.
 ## Grille et événement actif
 
 - `machincast.shared.grid.active_event(events, instant, finished_list)` donne l'occurrence active ; c'est une fonction pure, testée avec une `FixedClock` ([#12](https://github.com/dascritch/machincast/issues/12)).
-	`Machin_player` la demande par `PostgresRepository.grid`, qui ne la relit que si sa version, `queries.GRID_VERSION`, a changé ([#1014](https://github.com/dascritch/machincast/issues/1014)) : une colonne d'`events` y compte déjà, mais une autre table que `read_grid` lirait, ou dont dépendrait une substitution de plugin, s'ajoute à cette version, sinon l'antenne suivrait une grille périmée.
-	La grille se lit en base par `read_grid`, avec le rôle de la lecture, sessions sautées comprises (`Event.skipped_list`, [#273](https://github.com/dascritch/machincast/issues/273)) : une session sautée est écartée par chaque fonction de la grille qui produit des occurrences (`occurrence`, `_occurrences`, `next_change`) ; seules `sessions` et `plan`, pour le calendrier, la donnent encore.
+	`Machin_player` la demande par `PostgresRepository.grid`, qui ne la relit que si sa version, `queries.GRID_VERSION`, a changé ([#1014](https://github.com/dascritch/machincast/issues/1014)) : une colonne d'`events` y compte déjà, mais une autre table que la grille lirait, ou dont dépendrait une substitution de plugin, s'ajoute à cette version, sinon l'antenne suivrait une grille périmée.
+	La grille se lit en base par `shared.grid_postgres.PostgresGrid`, l'adaptateur du port `GridRepository`, avec le rôle de la lecture, sessions sautées comprises (`Event.skipped_list`, [#273](https://github.com/dascritch/machincast/issues/273)) : une session sautée est écartée par chaque fonction de la grille qui produit des occurrences (`occurrence`, `_occurrences`, `next_change`) ; seules `sessions` et `plan`, pour le calendrier, la donnent encore.
 - Le poste travaille en heure locale, celle de Paris (revue de [PR #82](https://github.com/dascritch/machincast/pull/82)) : pas de fuseau à manier.
 	La grille convertit chaque heure en heure murale du poste (`wall_hour`) et calcule la récurrence sur ces heures murales.
 	Les tests règlent le processus sur l'heure de Paris (`TZ`), quel que soit le poste qui les lance.
@@ -124,7 +124,7 @@ Le binaire tourne comme service systemd.
 	`Decision.switch_off` demande d'éteindre un stream à la fin de son événement.
 - La reconnexion passe par une voie muette (`AudioEngine.play(..., silent=True)`), retentée tous les `Broadcast.reconnection_delay` ; la source HTTP ne retente rien d'elle-même (`retries` à 0).
 	Le flux est revenu dès que la position de la voie avance.
-- Les événements de secours ne sont jamais dans la grille : `read_grid` les écarte, `read_event` les lit.
+- Les événements de secours ne sont jamais dans la grille : `GridRepository.grid` les écarte, `GridRepository.event` les lit.
 - Les scénarios des streams utilisent un serveur HTTP local ([`tests/stream.py`](../../../tests/stream.py)), qui envoie le flux au rythme du temps réel ; aucun accès au réseau.
 
 ## Expiration
