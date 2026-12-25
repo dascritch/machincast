@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+	<title>Des accolades autour d'une clé</title>
+	<rect width="100" height="100" rx="18" fill="#37474f"/>
+	<path fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M32 22Q22 22 22 32V42Q22 50 14 50Q22 50 22 58V68Q22 78 32 78M68 22Q78 22 78 32V42Q78 50 86 50Q78 50 78 58V68Q78 78 68 78"/>
+	<circle cx="42" cy="50" r="8" fill="none" stroke="#ffffff" stroke-width="5"/>
+	<path fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M50 50H67M61 50V58"/>
+</svg>

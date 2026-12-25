@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+	<title>Une grille d'émissions de plusieurs couleurs</title>
+	<rect width="100" height="100" rx="18" fill="#455a64"/>
+	<rect x="14" y="16" width="72" height="68" rx="6" fill="#ffffff"/>
+	<rect x="20" y="22" width="18" height="24" rx="3" fill="#e53935"/>
+	<rect x="20" y="50" width="18" height="28" rx="3" fill="#1e88e5"/>
+	<rect x="41" y="22" width="18" height="14" rx="3" fill="#fdd835"/>
+	<rect x="41" y="40" width="18" height="38" rx="3" fill="#43a047"/>
+	<rect x="62" y="22" width="18" height="34" rx="3" fill="#8e24aa"/>
+	<rect x="62" y="60" width="18" height="18" rx="3" fill="#fb8c00"/>
+</svg>

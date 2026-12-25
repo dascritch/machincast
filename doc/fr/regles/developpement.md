@@ -208,7 +208,7 @@ Le code écrit ses messages en anglais, la langue source ; chaque autre langue a
 
 - **Python** : un message montré s'écrit `_("…")`, importé de `machincast.i18n`.
 	Ses valeurs sont des champs nommés, remplis après la traduction : `_("{count} files read in {directory}").format(count=count, directory=directory)`, jamais une f-string, que le catalogue ne connaîtrait pas, ni une phrase assemblée de morceaux : une traduction doit pouvoir déplacer les champs et accorder les mots.
-	Un nombre s'accorde par `counted("{count} file", "{count} files", count)` (ou `ngettext`) ; un même mot anglais aux traductions différentes se distingue par `pgettext("contexte", "…")` ; une date passe par `short_date` ou `date_and_hour`.
+	Un nombre s'accorde par `counted("{count} file", "{count} files", count)` (ou `ngettext`) ; un même mot anglais aux traductions différentes se distingue par `pgettext("contexte", "…")` ; le nom d'un jour dans une phrase, par `grid.day_in_text`, sans majuscule en français et avec en anglais ([#1022](https://github.com/dascritch/machincast/issues/1022)) ; une date passe par `short_date` ou `date_and_hour`.
 - **Log** : `kind` et `message` de la table `log` se gardent en anglais, marqués `N_("…")` (et `N_counted`) pour le catalogue ; l'interface, le journal et les exports les traduisent à l'affichage par `logged()`, qui reconnaît les gabarits du catalogue.
 	Une date y est écrite en ISO 8601 (`2026-10-20 20:00`), un nombre décimal avec un point ; `logged()` les montre à la façon de la langue, `20/10/2026 à 20:00` et `10,5` en français.
 	Un nom entre guillemets, `“{name}”`, est gardé tel quel.

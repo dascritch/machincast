@@ -131,7 +131,11 @@ def setup(configuration: Configuration, *, test: bool = False) -> "Setup":
 	du fichier de configuration et l'état du service de diffusion."""
 	from machincast.prepare.wizard import PluginInfo, Setup
 
-	manifests = [found.manifest for found in plugins.discover(plugins.directory(configuration)) if found.manifest]
+	valid = [
+		(found.directory, found.manifest)
+		for found in plugins.discover(plugins.directory(configuration))
+		if found.manifest is not None
+	]
 	audio = configuration.audio
 	return Setup(
 		plugins=tuple(
@@ -142,8 +146,9 @@ def setup(configuration: Configuration, *, test: bool = False) -> "Setup":
 				version=str(m.version),
 				description=m.localised("description"),
 				requires=tuple(m.requires.plugins),
+				directory=directory,
 			)
-			for m in manifests
+			for directory, m in valid
 		),
 		enabled=configuration.plugins.enabled,
 		output=audio.output,

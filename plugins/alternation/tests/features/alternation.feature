@@ -643,3 +643,15 @@ Fonctionnalité: Les émissions en alternance : un événement méta joue, selon
 			| premier  | créneau                                 |
 			| lundi    | le mercredi et le dimanche de 20h à 21h |
 			| dimanche | le dimanche et le mercredi de 20h à 21h |
+
+	# ─── En anglais (https://github.com/dascritch/machincast/issues/1022) ───
+
+	Scénario: En anglais, les rangs se lisent sans note de traduction, et les jours gardent leur majuscule
+		Alors en anglais, une alternance dit :
+			| rang des semaines, un seul                | 1st week of the month                    |
+			| rang des semaines, plusieurs              | 2nd and 4th week of the month            |
+			| rang d'un jour                            | 1st Wednesday of the month               |
+			| rang de la quinzaine                      | 1st week of the fortnight                |
+			| rang sur quatre semaines                  | 1st week of 4                            |
+			| créneau du mercredi et du dimanche        | on Wednesday and on Sunday from 20h to 21h |
+			| prochain passage                          | Wednesday 2026-12-02 at 20:00            |

@@ -26,6 +26,7 @@ from PySide6.QtWidgets import QComboBox, QFormLayout, QLabel, QPushButton
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.database_fixtures import sample_database_parameters
+from tests.english import english
 from tests.event_lines import event_lines
 from tests.interface_steps import Context as InterfaceContext
 from tests.interface_steps import date_or_none, opened_card
@@ -585,3 +586,15 @@ def register(registered: Registered, executable: str) -> None:
 @then(parsers.re(r"il s'abonne seulement à (?P<points>.+)"))
 def subscribed(registered: Registered, points: str) -> None:
 	assert registered.points == _names(points)
+
+
+ENGLISH = """
+import json
+from machincast_rerun.section import offset_label
+print(json.dumps([offset_label(offset, 5) for offset in range(3)]))
+"""
+
+
+@then(parsers.re(r"en anglais, la rediffusion d'un samedi se propose (?P<labels>«.+»)"))
+def in_english(labels: str) -> None:
+	assert english(ENGLISH, PLUGIN) == re.findall(r"« ([^»]+) »", labels)
