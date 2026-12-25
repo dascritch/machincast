@@ -33,7 +33,6 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.broadcast_steps import Bench, sound
 from tests.database_fixtures import configuration_test, sample_database_parameters
-from tests.doubles.sound_ports import in_memory_sound_ports
 
 from conftest import PLUGIN
 from machincast import plugins
@@ -41,6 +40,7 @@ from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
 from machincast.interface import expandable
 from machincast.interface.sound_card import SoundCard
+from machincast.interface.sound_ports import SoundPorts
 from machincast.plugins.points import Points
 
 scenarios(str(PLUGIN / "tests" / "features" / "loudness_normalization.feature"))
@@ -295,13 +295,13 @@ def _notify(connection: Connection, sound: int, location: str) -> None:
 
 
 @when("j'ouvre la fiche de ce sonore")
-def open_card(context: Context, qtbot: QtBot) -> None:
+def open_card(sound_ports: SoundPorts, context: Context, qtbot: QtBot) -> None:
 	context.connection = open_connection(*sample_database_parameters(), Role.INTERFACE)
 	context.card = SoundCard(
 		context.connection,
 		context.sound,
 		FixedClock(datetime(2026, 10, 14, 20, tzinfo=UTC)),
-		sound_ports=in_memory_sound_ports(),
+		sound_ports=sound_ports,
 	)
 	qtbot.addWidget(context.card)
 	context.card.load()

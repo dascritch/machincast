@@ -41,9 +41,9 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QLineEdit, QListWidgetItem, QWidget
 
 from machincast import service
-from machincast.audio import INPUT_ADDRESS, input_device
 from machincast.clock import Clock
 from machincast.conformation import conform
+from machincast.devices import INPUT_ADDRESS, input_device
 from machincast.i18n import _
 from machincast.interface import dialogs, display, icons
 from machincast.interface.administrator import Administrator

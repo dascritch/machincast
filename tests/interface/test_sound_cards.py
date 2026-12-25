@@ -6,7 +6,7 @@ tests/interface_steps.py). Le son de test joue sur une sortie factice, raccourci
 
 import re
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import pytest
 from PySide6.QtGui import QStandardItemModel
@@ -15,11 +15,13 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast import audio, plugins
-from machincast.audio import UnavailableAudioOutput
-from machincast.configuration import AudioOutput
 from machincast.interface import sound_cards
 from machincast.interface.sound_cards import SoundCards
+from machincast.interface.sound_cards_gstreamer import RATE, sample_sound
+from machincast.interface.sound_ports import SoundPorts
 from machincast.service import ABSENT, ServiceState
+from tests.doubles.sound_cards import InMemorySoundCards
+from tests.doubles.sound_ports import cards_of
 
 scenarios("sound_cards.feature")
 
@@ -28,19 +30,17 @@ SERVICES = {
 	"service de diffusion à l'arrêt": ServiceState(installed=True, active="inactive"),
 	"service de diffusion en marche": ServiceState(installed=True, active="active"),
 }
-WAITING = 5000
-"""Millisecondes laissées au son de test pour finir."""
 
 
 @dataclass
 class Block:
+	port: InMemorySoundCards
 	cards: SoundCards | None = None
-	requests: list[tuple[str, str | None]] = field(default_factory=list)
 
 
 @pytest.fixture
-def block() -> Block:
-	return Block()
+def block(sound_ports: SoundPorts) -> Block:
+	return Block(cards_of(sound_ports))
 
 
 @pytest.fixture
@@ -82,7 +82,7 @@ def open_(
 	"""https://github.com/dascritch/machincast/issues/822 : un plugin chargé qui déclare virtual_output."""
 	if plugin is not None:
 		plugins.active().virtual_outputs.append(plugin)
-	block.cards = SoundCards(output, on_air, preview, SERVICES[service], parent)  # type: ignore[arg-type]
+	block.cards = SoundCards(output, on_air, preview, SERVICES[service], parent, port=block.port)  # type: ignore[arg-type]
 	parent.show()
 	qtbot.waitExposed(parent)
 
@@ -198,7 +198,7 @@ def free_preview(block: Block) -> None:
 	target_fixture="pipeline",
 )
 def build(output: str, card: str) -> Iterator[audio.Gst.Pipeline]:
-	pipeline = sound_cards.sample_sound(output, card)  # type: ignore[arg-type]
+	pipeline = sample_sound(output, card)  # type: ignore[arg-type]
 	yield pipeline
 	pipeline.set_state(audio.Gst.State.NULL)
 
@@ -211,7 +211,7 @@ def sine(pipeline: audio.Gst.Pipeline) -> None:
 	assert source.get_property("freq") == 1000
 	assert source.get_property("volume") == pytest.approx(0.708, abs=0.001)
 	samples = source.get_property("num-buffers") * source.get_property("samplesperbuffer")
-	assert samples / sound_cards.RATE == pytest.approx(2.0)
+	assert samples / RATE == pytest.approx(2.0)
 
 
 @then(
@@ -229,26 +229,34 @@ def sink(pipeline: audio.Gst.Pipeline, factory: str, card: str, program: str, st
 	assert (properties.get_string("application.name"), properties.get_string("media.name")) == (program, stream)
 
 
-@given("des sons de test de 0,2 seconde, sur une sortie factice")
-def dummy_sounds(block: Block, monkeypatch: pytest.MonkeyPatch) -> None:
-	monkeypatch.setattr(sound_cards, "TEST_SOUND_DURATION", 0.2)
-
-	def create(output: AudioOutput, device: str | None, presentation: audio.Presentation) -> audio.Gst.Element:
-		block.requests.append((output, device))
-		sink = audio.create_output("dummy", None, presentation=presentation)
-		# Au rythme du temps réel, pour que le scénario voie le son en cours.
-		sink.set_property("sync", True)
-		return sink
-
-	monkeypatch.setattr(sound_cards, "output_factory", create)
+@given(parsers.parse("des sons de test refusés : « {reason} »"))
+def refused_sounds(block: Block, reason: str) -> None:
+	block.port.refused = reason
 
 
-@given("des sons de test sur une sortie qui ne peut pas être créée")
-def impossible_sounds(monkeypatch: pytest.MonkeyPatch) -> None:
-	def create(_output: AudioOutput, _device: str | None, presentation: audio.Presentation) -> audio.Gst.Element:
-		raise UnavailableAudioOutput("sortie introuvable")
+@when("le son de test a été joué jusqu'au bout")
+def sound_played(block: Block) -> None:
+	block.port.sounds[-1].played = True
+	opened(block).read_off()
 
-	monkeypatch.setattr(sound_cards, "output_factory", create)
+
+@when(parsers.parse("la carte interrompt le son de test : « {problem} »"))
+def sound_interrupted(block: Block, problem: str) -> None:
+	block.port.sounds[-1].problem = problem
+	opened(block).read_off()
+
+
+@when(parsers.parse("{seconds:d} secondes passent, sans fin du son de test"))
+def time_passes(block: Block, seconds: int) -> None:
+	cards = opened(block)
+	now = cards.clock()
+	cards.clock = lambda: now + seconds
+	cards.read_off()
+
+
+@then("le son de test est arrêté")
+def sound_closed(block: Block) -> None:
+	assert block.port.sounds[-1].closed
 
 
 @when(parsers.re(r"je clique sur « Tester » de (?P<name>l'antenne|la pré-écoute)"))
@@ -264,20 +272,20 @@ def says(block: Block, text: str) -> None:
 	assert opened(block).text() == text
 
 
-@then(parsers.parse("le bloc dit bientôt « {text} »"))
-def says_soon(block: Block, qtbot: QtBot, text: str) -> None:
-	qtbot.waitUntil(lambda: opened(block).text() == text, timeout=WAITING)
-
-
 @then(parsers.re(r"ses boutons « Tester » sont (?P<state>actifs|inactifs)"))
 def buttons(block: Block, state: str) -> None:
 	ui = opened(block).ui
 	assert (ui.test_on_air.isEnabled(), ui.test_preview.isEnabled()) == (state == "actifs",) * 2
 
 
-@then(parsers.parse("le son de test a été demandé sur la sortie « {output} », carte « {card} »"))
-def asks(block: Block, output: str, card: str) -> None:
-	assert block.requests[-1] == (output, card)
+@then(
+	parsers.re(
+		r"le son de test a été demandé sur la sortie « (?P<output>[^»]+) », carte « (?P<card>[^»]+) »"
+		r"(?P<on_air>, celle de l'antenne)?$"
+	)
+)
+def asks(block: Block, output: str, card: str, on_air: str | None) -> None:
+	assert block.port.requests[-1] == (output, card, on_air is not None)
 
 
 @then(parsers.parse("le bouton « Tester » de l'antenne est inactif, avec l'infobulle « {tooltip} »"))

@@ -18,8 +18,9 @@ from gi.repository import Gst  # noqa: E402
 from PySide6.QtCore import QObject, QTimer, Signal  # noqa: E402
 
 from machincast import antenna_port  # noqa: E402
-from machincast.audio import PLAYER, input_device  # noqa: E402
+from machincast.audio import PLAYER  # noqa: E402
 from machincast.configuration import Audio  # noqa: E402
+from machincast.devices import input_device  # noqa: E402
 from machincast.interface import states  # noqa: E402
 from machincast.interface.level_reading import reading  # noqa: E402
 

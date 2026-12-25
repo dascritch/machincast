@@ -24,8 +24,8 @@ from machincast.configuration import PROJECT_DIRECTORY, Crossfades
 from machincast.interface import installation_notes
 from machincast.interface.installation_notes import EDITORS
 from machincast.interface.preferences import INTERFACE, PreferencesWindow, Settings
+from machincast.interface.sound_ports import SoundPorts
 from tests.database_fixtures import configuration_test
-from tests.doubles.sound_ports import in_memory_sound_ports
 from tests.interface.test_preferences import TEST_PREVIEW
 from tests.interface_steps import Context, configuration_file
 
@@ -226,14 +226,12 @@ def opened_page(interface: Context, station: Station, address: str) -> None:
 		"la fenêtre des préférences de l'interface s'ouvre sur le document « {path} » et le lien « {address} »"
 	)
 )
-def open_preferences(station: Station, qtbot: object, path: str, address: str) -> None:
+def open_preferences(sound_ports: SoundPorts, station: Station, qtbot: object, path: str, address: str) -> None:
 	parent = QWidget()
 	qtbot.addWidget(parent)  # type: ignore[attr-defined]
 	station.parent = parent
 	all_ = Settings(Crossfades(), None, TEST_PREVIEW, notes=Path(path), team_link=address)
-	station.window = PreferencesWindow(
-		all_, "dummy", parent, kind=INTERFACE, timers=True, sound_ports=in_memory_sound_ports()
-	)
+	station.window = PreferencesWindow(all_, "dummy", parent, kind=INTERFACE, timers=True, sound_ports=sound_ports)
 
 
 @then(parsers.parse("elle montre le document « {path} » et le lien « {address} »"))

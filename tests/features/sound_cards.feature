@@ -127,23 +127,43 @@ Fonctionnalité: Choix des cartes son de l'antenne et de la pré-écoute
 		Et il joue sur l'élément « pipewiresink », carte « carte-1 », présenté comme « MachinCast interface », flux « Son de test »
 
 	Scénario: « Tester » joue le son de test sur la carte choisie, et le dit
-		Étant donné des sons de test de 0,2 seconde, sur une sortie factice
 		Quand le bloc des cartes son s'ouvre sur la sortie « pipewire », l'antenne « carte-1 » et la pré-écoute « casque-usb », sans service de diffusion
 		Et je clique sur « Tester » de l'antenne
 		Alors le bloc dit « Son de test sur « Carte 1 »… »
 		Et ses boutons « Tester » sont inactifs
-		Et le son de test a été demandé sur la sortie « pipewire », carte « carte-1 »
-		Et le bloc dit bientôt « Son de test joué sur « Carte 1 ». »
+		Et le son de test a été demandé sur la sortie « pipewire », carte « carte-1 », celle de l'antenne
+		Quand le son de test a été joué jusqu'au bout
+		Alors le bloc dit « Son de test joué sur « Carte 1 ». »
+		Et le son de test est arrêté
 		Et ses boutons « Tester » sont actifs
 		Quand je clique sur « Tester » de la pré-écoute
 		Alors le son de test a été demandé sur la sortie « pipewire », carte « casque-usb »
-		Et le bloc dit bientôt « Son de test joué sur « Casque USB ». »
+		Quand le son de test a été joué jusqu'au bout
+		Alors le bloc dit « Son de test joué sur « Casque USB ». »
 
 	Scénario: Un son de test impossible le dit
-		Étant donné des sons de test sur une sortie qui ne peut pas être créée
+		Étant donné des sons de test refusés : « sortie introuvable »
 		Quand le bloc des cartes son s'ouvre sur la sortie « pipewire », l'antenne « carte-1 » et la pré-écoute « casque-usb », sans service de diffusion
 		Et je clique sur « Tester » de l'antenne
-		Alors le bloc dit bientôt « Son de test impossible sur « Carte 1 » : sortie introuvable »
+		Alors le bloc dit « Son de test impossible sur « Carte 1 » : sortie introuvable »
+		Et ses boutons « Tester » sont actifs
+
+	Scénario: Un son de test que la carte interrompt le dit
+		Quand le bloc des cartes son s'ouvre sur la sortie « pipewire », l'antenne « carte-1 » et la pré-écoute « casque-usb », sans service de diffusion
+		Et je clique sur « Tester » de l'antenne
+		Et la carte interrompt le son de test : « périphérique débranché »
+		Alors le bloc dit « Son de test impossible sur « Carte 1 » : périphérique débranché »
+		Et le son de test est arrêté
+		Et ses boutons « Tester » sont actifs
+
+	Scénario: Un son de test qui ne finit pas est abandonné, 5 secondes après sa fin attendue
+		Quand le bloc des cartes son s'ouvre sur la sortie « pipewire », l'antenne « carte-1 » et la pré-écoute « casque-usb », sans service de diffusion
+		Et je clique sur « Tester » de l'antenne
+		Et 6 secondes passent, sans fin du son de test
+		Alors le bloc dit « Son de test sur « Carte 1 »… »
+		Quand 8 secondes passent, sans fin du son de test
+		Alors le bloc dit « Son de test impossible sur « Carte 1 » : la carte ne répond pas. »
+		Et le son de test est arrêté
 		Et ses boutons « Tester » sont actifs
 
 	Plan du scénario: « Tester » ne sert qu'à une vraie carte

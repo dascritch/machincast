@@ -5,7 +5,7 @@ from datetime import timedelta
 import psycopg
 from psycopg.rows import TupleRow
 
-from machincast.audio import INPUT_ADDRESS
+from machincast.devices import INPUT_ADDRESS
 
 Connection = psycopg.Connection[TupleRow]
 
@@ -77,7 +77,7 @@ def active_stream(connection: Connection, feed: int) -> TupleRow | None:
 
 
 # ─── Les feeds d'entrée audio (https://github.com/dascritch/machincast/issues/623) ───
-# Leur adresse est « input: » suivi du périphérique de l'entrée (machincast.audio.INPUT_ADDRESS).
+# Leur adresse est « input: » suivi du périphérique de l'entrée (machincast.devices.INPUT_ADDRESS).
 
 
 def input_feeds(connection: Connection) -> list[TupleRow]:

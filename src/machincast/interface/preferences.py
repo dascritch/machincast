@@ -708,7 +708,9 @@ class PreferencesWindow(QDialog):
 		settings = all_.crossfades
 		self.inputs: AudioInputs | None = None
 		self.given_inputs = all_.inputs
-		self.cards = SoundCards(output, all_.on_air, all_.preview, service, ui.device_group)
+		self.cards = SoundCards(
+			output, all_.on_air, all_.preview, service, ui.device_group, port=sound_ports.sound_cards
+		)
 		ui.device_layout.addWidget(self.cards)
 		self.cards.changed.connect(self._exclude)
 		self._exclude()
@@ -810,7 +812,7 @@ class PreferencesWindow(QDialog):
 				(all_.on_air, all_.preview),
 				ui.page_audio,
 				preview=all_.preview,
-				level_port=sound_ports.levels,
+				sound_ports=sound_ports,
 			)
 			ui.audio_layout.insertWidget(ui.audio_layout.indexOf(ui.device_group) + 1, self.inputs)
 			self.inputs.changed.connect(self._exclude)

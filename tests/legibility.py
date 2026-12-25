@@ -66,7 +66,6 @@ from machincast.interface.tab_widget import TabWidget
 from machincast.plugins import schema
 from tests import screenshots
 from tests.database_fixtures import sample_database_parameters
-from tests.doubles.sound_ports import in_memory_sound_ports
 from tests.screenshots import Opened
 
 SIZES = ((1280, 800), (1024, 700))
@@ -371,7 +370,7 @@ class Tour:
 			timers=False,
 			kind=kind,
 			offered=self.window._offered_plugins(),
-			sound_ports=in_memory_sound_ports(),
+			sound_ports=self.window.sound_ports,
 		)
 		self.visit(window.windowTitle(), window)
 

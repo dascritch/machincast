@@ -59,9 +59,9 @@ from PySide6.QtWidgets import (
 	QWidget,
 )
 
-from machincast.audio import input_device
 from machincast.clock import Clock
 from machincast.configuration import NEXT_COUNTDOWN, Audio, Metadata
+from machincast.devices import input_device
 from machincast.i18n import _, decimal, pgettext
 from machincast.interface import dialogs, display, expandable, forms, icons, interruption, kinds, preferences
 from machincast.interface.airplay import LAST_LIST, WITHOUT_METADATA, DisplayedPlay, last_launch, read_airplay
