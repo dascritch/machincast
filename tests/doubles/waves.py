@@ -37,7 +37,8 @@ class InMemoryDecoding:
 
 	def _measures(self, step: float) -> Iterator[Arrival]:
 		done = 0
-		while (self.waves.endless) or (done < round((self.waves.duration or 1.0) / step)):
+		length = (self.waves.duration) or (1.0)
+		while (self.waves.endless) or (done < round(length / step)):
 			yield LEVEL
 			if self.bands != ():
 				yield Spectrum((0.5,) * len(self.bands))
