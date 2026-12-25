@@ -58,14 +58,18 @@ Puis créer la release GitHub du tag, intitulée `MachinCast <version>`, en pré
 
 ## Site public
 
-Le tag publie aussi le site public, sur GitHub Pages ([#969](https://github.com/dascritch/machincast/issues/969)) : le workflow `.github/workflows/pages.yml` construit `doc/` avec [Zensical](https://zensical.org/) (`zensical.toml`, [#977](https://github.com/dascritch/machincast/issues/977)), l'ajoute à la branche `gh-pages` sous le numéro de la version avec `mike`, et en fait la version par défaut (`latest`).
+Le tag publie aussi le site public, sur GitHub Pages ([#969](https://github.com/dascritch/machincast/issues/969)) : le workflow `.github/workflows/pages.yml` construit la documentation des utilisateurs avec [Zensical](https://zensical.org/) (`zensical.toml`, [#977](https://github.com/dascritch/machincast/issues/977)), l'ajoute à la branche `gh-pages` sous le numéro de la version avec `mike`, et en fait la version par défaut (`latest`).
 Les versions précédentes restent publiées, dans le sélecteur de version du site.
-Avant la construction, `python -m harness.site_links` prépare dans `_doc/` une copie de `doc/` et de l'habillage du site (`pages/assets/`), et dans `_zensical.toml` la configuration avec son menu.
-Les liens de la documentation qui sortent de `doc/` y renvoient au dépôt, au tag de la version, et le menu se déduit des pages : une page ajoutée y entre d'elle-même, à la place que lui donne le sommaire de son guide.
+Le site est pour l'équipe de l'antenne et l'administrateur du poste : il a leurs deux guides, et pas les pages pour les développeurs (ce guide, les règles, la spécification, l'architecture), qui se lisent dans un clone du dépôt ([#1036](https://github.com/dascritch/machincast/issues/1036), `FOR_DEVELOPERS` de `harness/site_links.py`).
+Avant la construction, `python -m harness.site_links` prépare dans `_doc/` une copie des pages publiées et de l'habillage du site (`pages/assets/`), et dans `_zensical.toml` la configuration avec son menu.
+Les liens qui sortent de ces pages y renvoient au dépôt, au tag de la version, et le menu se déduit des pages : une page ajoutée y entre d'elle-même, à la place que lui donne le sommaire de son guide.
+Une page ne porte que la partie du menu qui la concerne (`navigation.prune`, [#1036](https://github.com/dascritch/machincast/issues/1036)) : les autres sections y sont un lien vers leur première page. Le menu complet doublait le poids des pages.
 Le site s'affiche en thème clair, sombre, ou celui du système du lecteur ; ses couleurs sont dans `pages/assets/site.css`.
 
 - Avant la première publication, un administrateur du dépôt choisit dans « Settings », « Pages », « Deploy from a branch », la branche `gh-pages` : la branche est créée par le premier tag, ou par le premier lancement à la main.
 - Pour ajouter une version publiée avant le site, par exemple `v0.9.3`, lancer à la main le workflow « Site public » avec ce tag : il publie sa documentation, sans changer la version courante.
+- Pour publier un aperçu de `preprod` depuis un clone, sans attendre un tag : `PAGES_REF=preprod python -m harness.site_links`, puis `mike deploy --config-file _zensical.toml --push apercu`. Tant qu'aucune version n'est publiée, ajouter `--update-aliases` et l'alias `latest` après `apercu`, pour que l'adresse du site l'ouvre.
+- Pour retirer l'aperçu, une fois une version publiée par son tag, qui prend l'alias `latest` : `mike delete --config-file _zensical.toml --push apercu`.
 - Pour retirer une version : `mike delete --config-file _zensical.toml --push <version>` depuis un clone, une fois la documentation préparée.
 - Les diagrammes s'écrivent en blocs ```` ```mermaid ```` : `zensical.toml` les déclare à `pymdownx.superfences`, et le site les dessine ([#973](https://github.com/dascritch/machincast/issues/973)).
 - Construction locale : `pip install -r pages/requirements.txt`, puis `python -m harness.site_links && zensical serve --config-file _zensical.toml`, à relancer après un changement dans `doc/`.
