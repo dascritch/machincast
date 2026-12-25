@@ -422,6 +422,7 @@ verifier_bats() {
 			[[ ! "${ligne}" =~ ^not\ ok\ [0-9]+\ (.*)$ ]] || printf 'bats: %s\n' "${BASH_REMATCH[1]}" >>"${MACHINCAST_FAILED_TESTS}"
 		done <"${rapport}/report.tap"
 	fi
+	# fichier de MachinCast : le répertoire temporaire du rapport de bats
 	rm -r "${rapport}"
 }
 
@@ -469,6 +470,7 @@ relancer_echoues() {
 		relancer_pytest "pytest ${nom}" "${coeur[@]}"
 	done
 	[[ -z "${titres}" ]] || verifier_bats "^(${titres#|})\$"
+	# fichier de MachinCast : la liste des tests échoués de dev-test
 	mv "${MACHINCAST_FAILED_TESTS}" "${LISTE_ECHOUES}"
 }
 
