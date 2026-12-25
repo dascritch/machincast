@@ -8,27 +8,10 @@ Python · PySide6 (Qt 6.10) · PostgreSQL via socket Unix (psycopg 3, auth peer)
 
 Installer un poste, ses outils ou sa base de test : [poste de développement](doc/fr/developpement/poste.md).
 
-# Base de test locale (PostgreSQL ≥ 16, authentification peer) : ./install.sh la prépare. Le compte n'a besoin
-# d'aucun droit particulier (ni CREATEDB, ni CREATEROLE) : propriétaire de la base, il endosse les quatre rôles
-# sans en hériter les droits. Les tests ne créent jamais de compte et n'attribuent jamais de rôle. À la main :
-sudo -u postgres createuser "$(id -un)"
-sudo -u postgres createdb --owner="$(id -un)" machincast_test
-sudo -u postgres psql -c "CREATE ROLE machincast_player NOLOGIN" -c "CREATE ROLE machincast_indexer NOLOGIN" \
-	-c "CREATE ROLE machincast_interface NOLOGIN" -c "CREATE ROLE machincast_webserver NOLOGIN"
-sudo -u postgres psql -c "GRANT machincast_player, machincast_indexer, machincast_interface, machincast_webserver TO \"$(id -un)\" WITH INHERIT FALSE, SET TRUE"
-
-# Toutes les vérifications ci-dessous d'un coup, avec un bilan par outil (venv non activé) : bin/Machin dev-test
-# Pour un ticket : bin/Machin dev-test --scenarios <fonctionnalités…> [wrapper] ; la suite complète, tous les 10
-# tickets et à chaque release candidate, de preprod vers qualif (doc/fr/regles/tests.md#quels-tests-lancer)
-# Seulement les tests échoués de la dernière vérification, gardés dans tests-echoues.txt : bin/Machin dev-test --failed
-# Avec la couverture, sous-processus compris : bin/Machin dev-test --coverage [--scenarios <fonctionnalités…>]
-# Sous-shell dans le dépôt, venv activé : bin/Machin dev
-# Captures d'écran du guide de l'antenne, sur la base de test : bin/Machin dev-screenshots (doc/fr/developpement/poste.md)
-
-# Qualité
 ```bash
 bin/Machin dev                                                # sous-shell dans le dépôt, venv activé
 bin/Machin dev-test --scenarios <fonctionnalités…> [wrapper]  # toutes les vérifications d'un ticket, bilan à la fin
+bin/Machin dev-test --failed                                  # seulement les tests échoués de la dernière vérification
 pytest -q --tb=short tests/<famille>/test_<sujet>.py          # un module ; un plugin, à part : plugins/<nom>/tests
 bats tests/wrapper                                            # wrapper, install.sh, autocomplétion
 ruff check . && ruff format --check . && mypy --strict src/
