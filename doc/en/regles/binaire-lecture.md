@@ -11,7 +11,7 @@ The binary runs as a systemd service.
 ## Rules never to break
 
 - The playing binary only reads the sound files ([#96](https://github.com/dascritch/machincast/issues/96)): its outputs and its state socket go through `check_writing`, the files of the simulation always have the extension `.csv`, `.pls` or `.html`, and an expired or missing sound only changes the database.
-	See [developpement.md](developpement.md#sound-files).
+	See [fichiers.md](fichiers.md#sound-files).
 - The start of an event cuts the current sound **short**.
 - A played bank plays **a single** sound.
 - The ascending order of the table follows the sequential mode going up the positions ([#535](https://github.com/dascritch/machincast/issues/535), `banks.TABLE_ASCENDING`).

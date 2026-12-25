@@ -23,7 +23,7 @@
 	L'écran d'une fenêtre se demande par `scrolling.screen_of`, jamais par `window.screen()` : PySide peut sinon le détruire avec elle, et la fenêtre suivante plante l'interface ([#1029](https://github.com/dascritch/machincast/issues/1029)).
 	Un texte dessiné par un `paintEvent` finit par « … » ou passe à la ligne ; son contraste avec ce qu'il y a sous lui est d'au moins 4,5 (`machincast.shared.colours.contrast`), en thème clair comme sombre : la couleur du fond vient de la palette, jamais du blanc supposé.
 	Un `QDoubleSpinBox` prend `display.NUMBERS` pour locale : la virgule est celle de la langue de l'interface.
-- L'interface parle la langue de la session, y compris les textes propres à Qt (boutons des fenêtres de dialogue) ([#360](https://github.com/dascritch/machincast/issues/360), [messages et traductions](developpement.md#messages-et-traductions)) : l'application se crée par `machincast.interface.application.application`, qui traduit ses écrans par le catalogue de MachinCast et charge la traduction de Qt de cette langue, `qtbase_<langue>`, livrée avec PySide6 (`application.translate`) ; sans elle, les textes de Qt restent en anglais.
+- L'interface parle la langue de la session, y compris les textes propres à Qt (boutons des fenêtres de dialogue) ([#360](https://github.com/dascritch/machincast/issues/360), [messages et traductions](messages.md)) : l'application se crée par `machincast.interface.application.application`, qui traduit ses écrans par le catalogue de MachinCast et charge la traduction de Qt de cette langue, `qtbase_<langue>`, livrée avec PySide6 (`application.translate`) ; sans elle, les textes de Qt restent en anglais.
 - Les champs de texte courts (noms, artiste, titre) sont limités à `SHORT_TEXT_LENGTH` (255 caractères), comme en base.
 - L'état du binaire lecture se lit par sa socket Unix, jamais en interrogeant `airplay` en boucle : `machincast.interface.state.StateClient` émet chaque état reçu (`received_state`), et `STOP` quand la socket manque ou se ferme ([#23](https://github.com/dascritch/machincast/issues/23)).
 	Un écran ne relit l'airplay qu'à un changement de sonore annoncé par la socket.
@@ -163,7 +163,7 @@
 	L'avertissement des appels ignorés d'une banque « ne pas répéter » vaut aussi pour la liste d'une séquence, sans boucle (`ignored_calls`).
 	À l'enregistrement, une ligne restée dans la liste garde son identifiant dans `sequence_items` : l'historique de diffusion la désigne pour reprendre la séquence ([#112](https://github.com/dascritch/machincast/issues/112)).
 - Supprimer un sonore, une banque, une séquence ou un événement supprime sa ligne en base, jamais un fichier ni un répertoire ([#96](https://github.com/dascritch/machincast/issues/96), [#33](https://github.com/dascritch/machincast/issues/33)) : l'interface ne supprime, ne renomme, ne déplace ni n'écrit aucun fichier sonore.
-	Voir [developpement.md](developpement.md#fichiers-sonores).
+	Voir [fichiers.md](fichiers.md#fichiers-sonores).
 	La suppression passe par `machincast.interface.deletion`, après une confirmation qui dit où l'élément figure ; les clés étrangères font le reste.
 - Les listes d'une banque séquentielle, d'une séquence et d'un événement se réordonnent par glisser-déposer.
 - Si aucun fil musical n'existe, en recréer un, permanent et vide : `machincast.interface.background_programming.guarantee`, après la suppression et après l'enregistrement d'un événement ([#39](https://github.com/dascritch/machincast/issues/39)).

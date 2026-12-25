@@ -151,7 +151,7 @@ def condition_style() -> None:
 	for path in files:
 		for fault in style_faults(path.read_text(encoding="utf-8")):
 			faults.append(f"{path.relative_to(ROOT)}:{fault.line} : {fault.kind}")
-	assert not faults, "doc/fr/regles/developpement.md, Style de code :\n" + "\n".join(faults[:40])
+	assert not faults, "doc/fr/regles/code.md, Style de code :\n" + "\n".join(faults[:40])
 
 
 @then("aucun script bash du dépôt n'écrit une variable sans accolades")

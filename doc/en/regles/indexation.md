@@ -29,7 +29,7 @@ Full behaviour: [spec § 6](../spec/6-binaire-indexation.md).
 - Each indexed sound has its line, designated by its path, as information (`logging`, `info` level, hence on STDOUT): new sound or attachment during the scan, status and state after the decoding of a sound file ([#120](https://github.com/dascritch/machincast/issues/120)).
 	The indexing log of the interface takes these lines as they are.
 - The indexer only reads the sound files ([#96](https://github.com/dascritch/machincast/issues/96)): a missing, damaged or moved file changes the state of its sound, never the file.
-	See [developpement.md](developpement.md#sound-files).
+	See [fichiers.md](fichiers.md#sound-files).
 - States ([#66](https://github.com/dascritch/machincast/issues/66), [#121](https://github.com/dascritch/machincast/issues/121)): unreadable or damaged file → `corrupt`; non-sound type → `unsupported`; missing file → `missing`; sound file of a `preview`, `corrupt` or `unsupported` sound → `active`.
 	Only a `preview`, `active`, `corrupt` or `unsupported` sound changes state: `disabled`, `expired` and `missing` are kept, the defective file is reported on STDERR anyway.
 - Requested audit ([#114](https://github.com/dascritch/machincast/issues/114)): a sound marked `audit_requested` is audited in full, silences included, even in quick indexing (`check_sounds`); the mark is dropped in the same write as `checked_at`, only if the file was found.

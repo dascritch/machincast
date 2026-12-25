@@ -34,7 +34,7 @@ Details: [spec § 7](../spec/7-wrapper.md) and [§ 10](../spec/10-installation.m
 - The name of the systemd unit, `machincast.service`, is fixed in the wrapper: changing it requires changing the installed unit too.
 - Bash completion [`bash-completion/Machin`](../../../bash-completion/Machin): the binaries come from `Machin --binaries` and their options from their help, with no list to copy.
 - Tested with bats ([`tests/wrapper`](../../../tests/wrapper)), checked by shellcheck.
-	Messages and help written in English and translated by the catalogue ([#360](https://github.com/dascritch/machincast/issues/360), [messages and translations](developpement.md#messages-and-translations)); the tests read them in French.
+	Messages and help written in English and translated by the catalogue ([#360](https://github.com/dascritch/machincast/issues/360), [messages and translations](messages.md)); the tests read them in French.
 
 ## Configuration
 

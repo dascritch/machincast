@@ -87,7 +87,7 @@ src = ["src", "tests"]
 extend-exclude = ["src/machincast/interface/ui/*.py"]
 
 [tool.ruff.format]
-# Indentation par tabulations, pour des raisons d'accessibilité (doc/fr/regles/developpement.md).
+# Indentation par tabulations, pour des raisons d'accessibilité (doc/fr/regles/code.md).
 indent-style = "tab"
 
 [tool.ruff.lint]
@@ -101,7 +101,7 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "RUF100", "C901", "FBT001"
 # (https://github.com/dascritch/machincast/issues/441).
 # W191 signale les tabulations : désactivée, puisque les tabulations sont la règle du projet.
 # SIM108 réclame une expression conditionnelle à la place d'un if : désactivée, le code n'a pas d'expression
-# conditionnelle (doc/fr/regles/developpement.md, https://github.com/dascritch/machincast/issues/340).
+# conditionnelle (doc/fr/regles/code.md, https://github.com/dascritch/machincast/issues/340).
 # SIM110 réclame un any() ou un all() à la place d'une boucle for : réactivée (https://github.com/dascritch/machincast/issues/845),
 # un any() sans clause if reste permis, un any() sur un générateur qui filtre est refusé par tests/style.py.
 # C4 contrôle les compréhensions : réactivée (https://github.com/dascritch/machincast/issues/845).
@@ -115,7 +115,7 @@ ignore = ["W191", "SIM108", "E501"]
 
 [tool.ruff.lint.mccabe]
 # Les fonctions imbriquées comptent dans celle qui les contient : une fonction qui en déclare beaucoup se découpe en
-# fonctions de module (doc/fr/regles/developpement.md).
+# fonctions de module (doc/fr/regles/code.md).
 max-complexity = 15
 
 [tool.mypy]

@@ -27,7 +27,7 @@ Comportement complet : [spec § 6](../spec/6-binaire-indexation.md).
 - Chaque sonore indexé a sa ligne, désignée par son chemin, en information (`logging`, niveau `info`, donc sur STDOUT) : nouveau sonore ou rattachement au parcours, statut et état après le décodage d'un fichier sain ([#120](https://github.com/dascritch/machincast/issues/120)).
 	Le journal de l'indexation de l'interface reprend ces lignes telles quelles.
 - L'indexeur ne fait que lire les fichiers sonores ([#96](https://github.com/dascritch/machincast/issues/96)) : un fichier introuvable, endommagé ou déplacé change l'état de son sonore, jamais le fichier.
-	Voir [developpement.md](developpement.md#fichiers-sonores).
+	Voir [fichiers.md](fichiers.md#fichiers-sonores).
 - États ([#66](https://github.com/dascritch/machincast/issues/66), [#121](https://github.com/dascritch/machincast/issues/121)) : fichier illisible ou endommagé → `corrupt` ; type non sonore → `unsupported` ; fichier introuvable → `missing` ; fichier sain → `active`, ou `scheduled` avant la date de début de diffusion ([#962](https://github.com/dascritch/machincast/issues/962)), à l'heure de l'horloge que reçoit `check_sounds`.
 	`disabled` et `expired` sont conservés, le fichier défectueux est quand même signalé sur STDERR.
 - Audit demandé ([#114](https://github.com/dascritch/machincast/issues/114)) : un sonore marqué `audit_requested` est audité en entier, silences compris, même en indexation rapide (`check_sounds`) ; la marque tombe dans la même écriture que `checked_at`, seulement si le fichier a été trouvé.

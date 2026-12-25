@@ -18,7 +18,11 @@ This guide is meant for the developers of MachinCast. The use of the interface i
 - [Work plan of the refactoring](plan-de-travail-refactorisation.md): the slices, their order and the points to settle ([#738](https://github.com/dascritch/machincast/issues/738)).
 - [Architecture of the player/monitor services](architecture-services.md): decision [issue #738](https://github.com/dascritch/machincast/issues/738) on the separation of the broadcast and interface services.
 - **Rules of the project**, to read before modifying the code concerned:
-  - [Development](../regles/developpement.md): tickets, commits, style, definition of done, and where the documentation goes;
+  - [Development](../regles/developpement.md), before any modification: tickets, branches, commits, definition of done;
+  - [Code](../regles/code.md): language and style of the code, dependencies;
+  - [Messages and translations](../regles/messages.md);
+  - [Files](../regles/fichiers.md): the sound files, which MachinCast never touches, and those it writes;
+  - [Documentation](../regles/documentation.md): which guide for which audience, languages;
   - [Tests](../regles/tests.md);
   - [Architecture](../regles/architecture.md): database behind ports, injected dependencies, layers;
   - [Database](../regles/base-de-donnees.md);

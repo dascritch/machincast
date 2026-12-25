@@ -21,7 +21,7 @@ Full screens: [spec § 8](../spec/8-interface-graphique/README.md).
 	A new window is added to the tour of the screens, `tests/legibility.py`, and opens through `scrolling.Fitted` if it may exceed the screen.
 	A text drawn by a `paintEvent` ends with « … » or wraps; its contrast with what lies under it is at least 4.5 (`machincast.shared.colours.contrast`), in a light or a dark theme: the background colour comes from the palette, never from an assumed white.
 	A `QDoubleSpinBox` takes `display.NUMBERS` as its locale: the decimal separator is that of the language of the interface.
-- The interface speaks the language of the session, including the texts specific to Qt (buttons of the dialog windows) ([#360](https://github.com/dascritch/machincast/issues/360), [messages and translations](developpement.md#messages-and-translations)): the application is created through `machincast.interface.application.application`, which translates its screens through the MachinCast catalogue and loads the Qt translation of this language, `qtbase_<language>`, shipped with PySide6 (`application.translate`); without it, the texts of Qt stay in English.
+- The interface speaks the language of the session, including the texts specific to Qt (buttons of the dialog windows) ([#360](https://github.com/dascritch/machincast/issues/360), [messages and translations](messages.md)): the application is created through `machincast.interface.application.application`, which translates its screens through the MachinCast catalogue and loads the Qt translation of this language, `qtbase_<language>`, shipped with PySide6 (`application.translate`); without it, the texts of Qt stay in English.
 - The short text fields (names, artist, title) are limited to `SHORT_TEXT_LENGTH` (255 characters), as in the database.
 - The state of the playing binary is read through its Unix socket, never by querying `airplay` in a loop: `machincast.interface.state.StateClient` emits each state received (`received_state`), and `STOP` when the socket is missing or closes ([#23](https://github.com/dascritch/machincast/issues/23)).
 	A screen only reads the airplay again at a change of sound announced by the socket.
@@ -150,7 +150,7 @@ Full screens: [spec § 8](../spec/8-interface-graphique/README.md).
 	The warning of the ignored calls of a « do not repeat » bank also holds for the list of a sequence, without loop (`ignored_calls`).
 	At saving, a row that stayed in the list keeps its identifier in `sequence_items`: the broadcast history designates it to resume the sequence ([#112](https://github.com/dascritch/machincast/issues/112)).
 - Deleting a sound, a bank, a sequence or an event deletes its row in the database, never a file nor a directory ([#96](https://github.com/dascritch/machincast/issues/96), [#33](https://github.com/dascritch/machincast/issues/33)): the interface neither deletes, renames, moves nor writes any sound file.
-	See [developpement.md](developpement.md#sound-files).
+	See [fichiers.md](fichiers.md#sound-files).
 	The deletion goes through `machincast.interface.deletion`, after a confirmation that says where the element appears; the foreign keys do the rest.
 - The lists of a sequential bank, of a sequence and of an event are reordered by drag and drop.
 - If no background programming exists, create one again, permanent and empty: `machincast.interface.background_programming.guarantee`, after the deletion and after the saving of an event ([#39](https://github.com/dascritch/machincast/issues/39)).
