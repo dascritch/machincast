@@ -1,0 +1,9 @@
+"""Les ports du son de l'interface, tenus par GStreamer (https://github.com/dascritch/machincast/issues/1015)."""
+
+from machincast.interface.level_gstreamer import GStreamerLevels
+from machincast.interface.sound_ports import SoundPorts
+from machincast.interface.stream_gstreamer import GStreamerStreams
+
+
+def gstreamer_sound_ports() -> SoundPorts:
+	return SoundPorts(levels=GStreamerLevels(), streams=GStreamerStreams())

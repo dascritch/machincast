@@ -20,10 +20,12 @@ import socket
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from typing import BinaryIO
 
-from tests.sounds import SOUND_FILES
-
+SOUND_FILES = Path(__file__).parent / "fichiers-sonores"
+"""Ceux de tests.sounds, sans l'importer : la suite de contrat des flux se charge sans GStreamer
+(https://github.com/dascritch/machincast/issues/1015)."""
 TAGGED = (SOUND_FILES / "tags.mp3").read_bytes()
 HEALTHY = (SOUND_FILES / "sain.mp3").read_bytes()
 """Une seconde de son : envoyé en boucle, à raison d'une copie par seconde."""

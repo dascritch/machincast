@@ -72,9 +72,9 @@ from machincast.interface.calendar import long_date
 from machincast.interface.cartouche import Cartouche
 from machincast.interface.columns import Columns
 from machincast.interface.empty_screen import ANTENNA, EmptyScreen
-from machincast.interface.level_port import LevelPort
 from machincast.interface.monitor import Monitor, port_name
 from machincast.interface.row_hover import RowHover
+from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.state import STOP, DisplayedSound, PlaybackState, StateClient
 from machincast.interface.stream_trial import StreamTrial, trial_result
 from machincast.interface.timeline import Plan, Timeline, WaveShape, read_plan
@@ -216,7 +216,7 @@ class DefaultScreen(QWidget):
 		audio: Audio | None = None,
 		metadata: Metadata = WITHOUT_METADATA,
 		*,
-		level_port: LevelPort,
+		sound_ports: SoundPorts,
 	) -> None:
 		"""metadata : la configuration du masquage, pour le nom public diffusé des passages
 		(https://github.com/dascritch/machincast/issues/858). audio : la sortie et le périphérique de l'antenne, dont le VU-mètre lit le port de monitoring
@@ -326,7 +326,7 @@ class DefaultScreen(QWidget):
 		):
 			heading = QLabel(INPUT_HEADING, self)
 			heading.setObjectName(f"{which}_input_heading")
-			level = InputLevel(audio, "", self, level_port=level_port)
+			level = InputLevel(audio, "", self, level_port=sound_ports.levels)
 			level.setObjectName(f"{which}_input_level")
 			# PySide6 type getWidgetPosition comme un objet : un couple (ligne, rôle).
 			position = cast(tuple[int, QFormLayout.ItemRole], form.getWidgetPosition(anchor))
@@ -341,7 +341,7 @@ class DefaultScreen(QWidget):
 		ui.preview_next.clicked.connect(self._preview_next)
 		# Au double-clic seulement : un clic de trop n'ouvre pas la pré-écoute (https://github.com/dascritch/machincast/issues/732).
 		self.next_timeline.double_clicked.connect(self._preview_next)
-		self.stream_trial = StreamTrial(self)
+		self.stream_trial = StreamTrial(self, stream_port=sound_ports.streams)
 		self.stream_trial.finished.connect(self._finished_stream_trial)
 		ui.test_next_stream.clicked.connect(self._test_next_stream)
 		self._shapes: dict[tuple[int, str], WaveShape] = {}
@@ -385,7 +385,7 @@ class DefaultScreen(QWidget):
 		arrangement.setContentsMargins(0, 0, 0, 0)
 		arrangement.addWidget(self.vu_meter)
 		self.vu_meter.double_clicked.connect(self._listen)
-		self.monitor = Monitor(audio, self, level_port=level_port)
+		self.monitor = Monitor(audio, self, level_port=sound_ports.levels)
 		self.monitor.changed.connect(self._display_on_air)
 		self.change_on_air(audio)
 

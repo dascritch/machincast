@@ -7,7 +7,7 @@ test du moniteur de l'antenne, et la pré-écoute joue sur la sortie factice.
 
 import socket
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import pytest
@@ -25,6 +25,7 @@ from machincast.interface.audio_inputs import NAME, AudioInputs, InputLevel
 from machincast.interface.level_gstreamer import GStreamerLevels
 from machincast.interface.preferences import SERVICE, PreferencesWindow, Settings
 from machincast.interface.sound_ports import SoundPorts
+from tests.doubles.sound_ports import in_memory_sound_ports
 
 scenarios("input_monitoring.feature")
 
@@ -36,19 +37,20 @@ WAIT = 5000
 @pytest.fixture
 def sound_ports() -> SoundPorts:
 	"""Ces scénarios écoutent le signal de test, par GStreamer."""
-	return SoundPorts(levels=GStreamerLevels())
+	return replace(in_memory_sound_ports(), levels=GStreamerLevels())
 
 
 @dataclass
 class Shown:
+	sound_ports: SoundPorts
 	window: PreferencesWindow | None = None
 	parent: QWidget | None = None
 	sockets: list[socket.socket] = field(default_factory=list)
 
 
 @pytest.fixture
-def shown(qtbot: QtBot) -> Iterator[Shown]:
-	found = Shown()
+def shown(qtbot: QtBot, sound_ports: SoundPorts) -> Iterator[Shown]:
+	found = Shown(sound_ports)
 	yield found
 	if (found.window is not None) and (isValid(found.window)):
 		block = found.window.inputs
@@ -122,9 +124,7 @@ def show_settings(qtbot: QtBot, shown: Shown, output: str, name: str, device: st
 	settings = Settings(Crossfades(), "alsa_output.usb-antenne", preview, inputs=(AudioInput(device, name),))
 	shown.parent = QWidget()
 	qtbot.addWidget(shown.parent)
-	shown.window = PreferencesWindow(
-		settings, output, shown.parent, kind=SERVICE, sound_ports=SoundPorts(levels=GStreamerLevels())
-	)  # type: ignore[arg-type]
+	shown.window = PreferencesWindow(settings, output, shown.parent, kind=SERVICE, sound_ports=shown.sound_ports)  # type: ignore[arg-type]
 	shown.window.ui.pages.setCurrentWidget(shown.window.ui.page_audio)
 	shown.window.show()
 	qtbot.waitExposed(shown.window)

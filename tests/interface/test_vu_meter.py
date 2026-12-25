@@ -11,6 +11,7 @@ import subprocess
 import threading
 import time
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 
 import psycopg
@@ -32,6 +33,7 @@ from machincast.interface.monitor import Monitor
 from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.vu_meter import VuMeter
 from tests.doubles.levels import InMemoryLevels
+from tests.doubles.sound_ports import in_memory_sound_ports
 from tests.interface_steps import Context, actions, window
 from tests.menu_steps import same_icon
 from tests.preview_steps import SIGNALS, home
@@ -47,7 +49,7 @@ DELAY = 5000
 @pytest.fixture
 def sound_ports() -> SoundPorts:
 	"""Ces scénarios écoutent le signal de test, par GStreamer."""
-	return SoundPorts(levels=GStreamerLevels())
+	return replace(in_memory_sound_ports(), levels=GStreamerLevels())
 
 
 class Pendulum:

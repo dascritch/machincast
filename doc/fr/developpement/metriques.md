@@ -81,8 +81,8 @@ Le harnais ne fait partie ni de `src/` ni des scénarios : il lit le code, il ne
   Un défaut fait échouer le job ; pour qu'il refuse la fusion, il faut le déclarer comme check requis dans le ruleset du dépôt.
   Le commentaire est publié même en échec, pour expliquer pourquoi.
 
-`.github/workflows/tests-ci.yml` a la même garde. Les jobs Décodage GStreamer et Contrat de l'ordonnanceur partent de leurs dossiers de tests (`tests/integration_ci/`, `tests/playback_steps.py` et `tests/contrat/test_level_port.py`, `tests/contrat/`) et suivent leurs imports, de proche en proche, dans `src/machincast` et `tests/`. Un fichier modifié dans cette portée relance le job. La portée suit les tests sans liste à tenir à jour. Les fichiers non Python de `src/` (migrations, gabarits, traductions) relancent les deux jobs, par prudence.
-La suite de contrat des niveaux se joue dans les deux ([#1015](https://github.com/dascritch/machincast/issues/1015)) : le job Contrat, sans GStreamer, n'en joue que la doublure ; le job Décodage GStreamer joue aussi l'adaptateur.
+`.github/workflows/tests-ci.yml` a la même garde. Les jobs Décodage GStreamer et Contrat de l'ordonnanceur partent de leurs dossiers de tests (`tests/integration_ci/`, `tests/playback_steps.py` et `tests/contrat/son/`, `tests/contrat/`) et suivent leurs imports, de proche en proche, dans `src/machincast` et `tests/`. Un fichier modifié dans cette portée relance le job. La portée suit les tests sans liste à tenir à jour. Les fichiers non Python de `src/` (migrations, gabarits, traductions) relancent les deux jobs, par prudence.
+Les suites de contrat des ports du son se jouent dans les deux ([#1015](https://github.com/dascritch/machincast/issues/1015)) : le job Contrat, sans GStreamer, n'en joue que les doublures ; le job Décodage GStreamer joue aussi les adaptateurs.
 La portée du décodage comprend l'interface Qt : `tests/integration_ci/lecture/test_priority.py` importe `indexer/__main__.py`, qui importe `interface/__main__.py`.
 
 La CI ne lance ni `pytest` ni `bats` : la suite des scénarios, qui demande PostgreSQL, Qt et GStreamer, reste dans `bin/Machin dev-test`.

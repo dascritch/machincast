@@ -278,7 +278,11 @@ class MainWindow(QMainWindow):
 		self.configuration = configuration
 		self.repository = repository
 		self.sound_ports = sound_ports
-		self._cards: dict[str, Callable[..., Card]] = {**CARDS, "event": partial(EventCard, repository=repository)}
+		self._cards: dict[str, Callable[..., Card]] = {
+			**CARDS,
+			"event": partial(EventCard, repository=repository),
+			"sound": partial(SoundCard, sound_ports=sound_ports),
+		}
 		self.secrets_key = secrets_key
 		"""La clé parameters.key de machincast.toml : l'authentification des feeds
 		(https://github.com/dascritch/machincast/issues/804)."""
@@ -358,7 +362,7 @@ class MainWindow(QMainWindow):
 		self.plugin_banners = PluginBanners(self)
 		self.ui.arrangement.insertWidget(1, self.plugin_banners)
 		self.home = DefaultScreen(
-			connection, state_socket, clock, audio=audio, metadata=self._metadata(), level_port=sound_ports.levels
+			connection, state_socket, clock, audio=audio, metadata=self._metadata(), sound_ports=sound_ports
 		)
 		self.home.show_clipping(poster=self.clipping)
 		self.home.next_countdown = ((interface) or (Interface())).next_countdown

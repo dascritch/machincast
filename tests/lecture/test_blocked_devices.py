@@ -9,7 +9,7 @@ l'attendent.
 import re
 import threading
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import gi
@@ -22,6 +22,7 @@ from gi.repository import GLib, Gst  # noqa: E402
 
 from machincast.interface.level_gstreamer import GStreamerLevels  # noqa: E402
 from machincast.interface.sound_ports import SoundPorts  # noqa: E402
+from tests.doubles.sound_ports import in_memory_sound_ports  # noqa: E402
 from tests.interface_steps import Context  # noqa: E402
 from tests.preview_steps import DELAY, home, preview_window  # noqa: E402
 
@@ -36,7 +37,7 @@ SET_STATE = re.compile(r"\.set_state\(")
 @pytest.fixture
 def sound_ports() -> SoundPorts:
 	"""Ces scénarios écoutent le signal de test, par GStreamer."""
-	return SoundPorts(levels=GStreamerLevels())
+	return replace(in_memory_sound_ports(), levels=GStreamerLevels())
 
 
 @dataclass

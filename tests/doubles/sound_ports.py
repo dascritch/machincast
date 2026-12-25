@@ -2,7 +2,8 @@
 
 from machincast.interface.sound_ports import SoundPorts
 from tests.doubles.levels import InMemoryLevels
+from tests.doubles.streams import InMemoryStreams
 
 
 def in_memory_sound_ports() -> SoundPorts:
-	return SoundPorts(levels=InMemoryLevels())
+	return SoundPorts(levels=InMemoryLevels(), streams=InMemoryStreams())
