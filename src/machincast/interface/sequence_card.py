@@ -130,7 +130,7 @@ class SequenceCard(Card):
 
 	def _checked_name(self) -> str:
 		"""Le nom interne, accepté par la règle du nom (machincast.shared.sequence_rules) ; sinon le refus, traduit."""
-		gate = NameGate(PostgresRepository(self.connection, ()), self)
+		gate = NameGate(PostgresRepository(self.connection, None), self)
 		match gate.check(self.ui.internal_name.text(), self.identifier):
 			case Ok(value=name):
 				return name

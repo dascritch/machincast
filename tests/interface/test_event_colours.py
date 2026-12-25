@@ -22,7 +22,7 @@ from machincast.interface.simulation import SimulationScreen
 from machincast.interface.state import DisplayedSound
 from machincast.shared import colours
 from machincast.shared.grid import Priority
-from machincast.shared.grid_postgres import current_grid
+from machincast.shared.grid_postgres import PostgresGrid, current_grid
 from machincast.webserver import calendar as intranet_calendar
 from machincast.webserver import hour_grid
 from tests.database_fixtures import sample_database_parameters
@@ -81,7 +81,7 @@ def plugin_colour(empty_database: Connection, name: str, colour: str) -> None:
 @then(parsers.parse("la case « Émissions » du calendrier montre « {colour} », sans nom de couleur dans son infobulle"))
 def legend(empty_database: Connection, colour: str) -> None:
 	assert calendar.priority_colour(Priority.SHOW).name() == colour
-	shown = calendar.Calendar(empty_database, _clock())
+	shown = calendar.Calendar(empty_database, PostgresGrid(empty_database, None), _clock())
 	box = shown.boxes[Priority.SHOW]
 	assert box.toolTip() == "Montrer ou cacher les émissions", box.toolTip()
 	shown.deleteLater()
@@ -129,7 +129,7 @@ def _intranet(day: str) -> tuple[list[dict[str, Any]], date]:
 	day_text, month, year = day.split("/")
 	first = date(int(year), int(month), int(day_text))
 	with open_connection(*sample_database_parameters(), Role.INTRANET) as connection:
-		found = intranet_calendar.entries(connection, first, first + timedelta(days=1))
+		found = intranet_calendar.entries(PostgresGrid(connection, None), first, first + timedelta(days=1))
 	return found, first
 
 

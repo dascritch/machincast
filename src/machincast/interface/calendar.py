@@ -93,10 +93,9 @@ from machincast.shared.grid import (
 	Priority,
 	plan,
 	sessions,
-	slots,
 	wall_hour,
 )
-from machincast.shared.grid_postgres import current_grid
+from machincast.shared.grid_repository import GridRepository
 from machincast.shared.side_by_side import columns
 
 Connection = psycopg.Connection[TupleRow]
@@ -427,19 +426,18 @@ def split(planned_list: Iterable[Planned], days: list[date], public_names: dict[
 	return sorted(blocks, key=lambda b: (b.day, b.start, RANKS[b.event.priority], b.event.id))
 
 
-def typical_blocks(connection: Connection, days: list[date]) -> list[Block]:
+def typical_blocks(connection: Connection, repository: GridRepository, days: list[date]) -> list[Block]:
 	"""Les blocs de la semaine type sur ces jours : chaque événement récurrent à ses jours, avec sa récurrence, ou les
 	émissions qu'un créneau fait jouer, chacune avec sa règle (machincast.interface.typical_week,
 	https://github.com/dascritch/machincast/issues/757)."""
 	with connection.transaction():
-		repository = current_grid(connection)
 		events = repository.own_events()
 		public_names = {}
 		for identifier, public_name in queries.public_names(connection):
 			public_names[int(str(identifier))] = text_or_none(public_name)
 	notes = event_notes(connection)
 	blocks = []
-	for entry in typical_week.entries(events, slots(events, repository.substitutions), notes):
+	for entry in typical_week.entries(events, repository.slots(), notes):
 		for block in split(typical_week.planned(entry, days), days, public_names):
 			blocks.append(replace(block, rhythm=entry.rhythm, share=entry.share))
 	return sorted(blocks, key=lambda b: (b.day, b.start, RANKS[b.event.priority], b.event.id))
@@ -565,9 +563,12 @@ class Calendar(QWidget):
 	modified_grid = Signal()
 	"""Une session sautée ou rétablie : Machin player doit relire la grille."""
 
-	def __init__(self, connection: Connection, clock: Clock, parent: QWidget | None = None) -> None:
+	def __init__(
+		self, connection: Connection, repository: GridRepository, clock: Clock, parent: QWidget | None = None
+	) -> None:
 		super().__init__(parent)
 		self.connection = connection
+		self.repository = repository
 		self.clock = clock
 		self._view = WEEK_VIEW
 		self._day_start = weeks.day_start()
@@ -820,12 +821,12 @@ class Calendar(QWidget):
 	def _reread_typical(self, days: list[date]) -> None:
 		"""Les blocs de la semaine type : chaque événement récurrent à ses jours, avec sa récurrence
 		(https://github.com/dascritch/machincast/issues/757)."""
-		self._blocks = typical_blocks(self.connection, days)
+		self._blocks = typical_blocks(self.connection, self.repository, days)
 
 	def _reread(self, days: list[date]) -> None:
 		de, a = opening(days[0]), opening(days[-1] + ONE_DAY)
 		with self.connection.transaction():
-			events = current_grid(self.connection).grid_with_deleted()
+			events = self.repository.grid_with_deleted()
 			public_names = {}
 			for identifier, public_name in queries.public_names(self.connection):
 				public_names[int(str(identifier))] = text_or_none(public_name)
@@ -931,7 +932,7 @@ class Calendar(QWidget):
 		session = Session(occurrence.event, occurrence.start, occurrence.end)
 		name, day = session.event.name, session.start.date()
 		with self.connection.transaction():
-			found = overlapped(self.connection, session, self.now())
+			found = overlapped(self.repository, session, self.now())
 			if found is None:
 				reinstate(self.connection, session)
 		if found is not None:
@@ -956,7 +957,7 @@ class Calendar(QWidget):
 		occurrence = block.planned.occurrence
 		assert occurrence.start is not None
 		session = Session(occurrence.event, occurrence.start, occurrence.end)
-		moved = move_session(self, self.connection, session, self.now())
+		moved = move_session(self, self.connection, self.repository, session, self.now())
 		if moved is None:
 			return
 		text, changed = moved
@@ -1012,7 +1013,13 @@ def _day_x(widget: QWidget, count: int) -> list[float]:
 
 
 def move_session(
-	parent: QWidget, connection: Connection, session: Session, now: datetime, *, beside: QWidget | None = None
+	parent: QWidget,
+	connection: Connection,
+	repository: GridRepository,
+	session: Session,
+	now: datetime,
+	*,
+	beside: QWidget | None = None,
 ) -> tuple[str, bool] | None:
 	"""Décale la session à un moment choisi : elle est sautée, et une copie ponctuelle de son événement y joue, de même
 	durée, sauf si elle chevaucherait un événement de même priorité (https://github.com/dascritch/machincast/issues/631).
@@ -1026,7 +1033,7 @@ def move_session(
 	if (start is None) or (start == session.start):
 		return None
 	with connection.transaction():
-		found = moved_overlap(connection, session, start, now)
+		found = moved_overlap(repository, session, start, now)
 		if found is None:
 			copy_name = moved_name(
 				connection,

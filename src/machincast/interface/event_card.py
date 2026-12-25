@@ -59,7 +59,7 @@ from machincast import blank_cards
 from machincast.clock import Clock
 from machincast.conformation import conform
 from machincast.i18n import _, date_and_hour
-from machincast.interface import background_programming, display, preferences, public_title, scrolling
+from machincast.interface import background_programming, deletion, display, preferences, public_title, scrolling
 from machincast.interface.calendar import day_and_month, long_date
 from machincast.interface.card import ORANGE, Card, CardSection, Connection, Refusal, card_point, rank_of
 from machincast.interface.items import CATEGORY, FEED, ITEM, Buttons, ItemList
@@ -70,7 +70,7 @@ from machincast.interface.sessions import Session, next_skipped, overlapped, rei
 from machincast.interface.ui.event_card import Ui_EventCard
 from machincast.shared import week
 from machincast.shared.grid import DAYS, overlap
-from machincast.shared.grid_postgres import current_grid
+from machincast.shared.grid_repository import GridRepository
 
 log = logging.getLogger(__name__)
 
@@ -147,9 +147,16 @@ class EventCard(Card):
 	relire la grille (https://github.com/dascritch/machincast/issues/295)."""
 
 	def __init__(
-		self, connection: Connection, identifier: int | None, clock: Clock, parent: QWidget | None = None
+		self,
+		connection: Connection,
+		identifier: int | None,
+		clock: Clock,
+		parent: QWidget | None = None,
+		*,
+		repository: GridRepository,
 	) -> None:
 		super().__init__(connection, identifier, clock, parent)
+		self.repository = repository
 		self.items_replaced = False
 		"""Une section remplace la liste (https://github.com/dascritch/machincast/issues/661)."""
 		self.list_replaced = False
@@ -456,13 +463,17 @@ class EventCard(Card):
 		arrangement.insertWidget(arrangement.indexOf(self.error) + 1, self.skipped_session)
 		self._session: Session | None = None
 
+	def _put_back(self, identifier: int) -> None:
+		super()._put_back(identifier)
+		deletion.refuse_overlap(self.repository, identifier, self.clock.now())
+
 	def _next_skipped(self) -> Session | None:
 		"""Celle de l'événement en base ; aucune pour une fiche nouvelle, une copie, qui n'est pas en base, ou un
 		événement supprimé."""
 		if self.identifier is None:
 			return None
 		event = None
-		for lu in current_grid(self.connection).grid():
+		for lu in self.repository.grid():
 			if lu.id == self.identifier:
 				event = lu
 				break
@@ -500,7 +511,7 @@ class EventCard(Card):
 		"""Pourquoi la session ne se rétablit pas, comme au calendrier ; None si elle le peut. Dans une transaction."""
 		if started(session, now):
 			return STARTED
-		found = overlapped(self.connection, session, now)
+		found = overlapped(self.repository, session, now)
 		if found is None:
 			return None
 		other, instant = found
@@ -800,7 +811,7 @@ class EventCard(Card):
 		(https://github.com/dascritch/machincast/issues/702)."""
 		place = None
 		others = []
-		for planned in current_grid(self.connection).grid():
+		for planned in self.repository.grid():
 			if planned.id == identifier:
 				place = planned
 			else:

@@ -648,7 +648,7 @@ class AlternationSection(CardSection):
 		now = self.clock.now()
 		name, day = session.event.name, _day(session.start)
 		with self.connection.transaction():
-			found = sessions.moved_overlap(self.connection, session, session.start, now)
+			found = sessions.moved_overlap(current_grid(self.connection), session, session.start, now)
 			if found is None:
 				copy = sessions.moved_name(
 					self.connection, t("{name} (session scheduled on {day})").format(name=name, day=day)

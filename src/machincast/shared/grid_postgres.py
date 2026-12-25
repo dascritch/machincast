@@ -1,10 +1,10 @@
 """Adaptateur PostgreSQL du port de la grille (https://github.com/dascritch/machincast/issues/1014).
 
-Il lit les lignes, en fait des événements, et leur applique les substitutions des plugins qu'il a reçues, par les
-fonctions pures de machincast.shared.grid.
+Il lit les lignes, en fait des événements, et leur applique les substitutions des plugins, par les fonctions pures de
+machincast.shared.grid.
 """
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping
 from datetime import date, datetime
 
 import psycopg
@@ -12,8 +12,9 @@ from psycopg.rows import TupleRow
 
 from machincast import plugins
 from machincast.conversion import integer_or_none
+from machincast.plugins.points import Points
 from machincast.shared import queries
-from machincast.shared.grid import DAYS, NEVER, Event, Priority, Substitution, spaced, substitute, substitutions_of
+from machincast.shared.grid import DAYS, NEVER, Event, Priority, slots, spaced, substitute, substitutions_of
 
 Connection = psycopg.Connection[TupleRow]
 
@@ -21,28 +22,33 @@ Connection = psycopg.Connection[TupleRow]
 class PostgresGrid:
 	"""Adaptateur PostgreSQL pour GridRepository. Chaque lecture ferme sa transaction."""
 
-	def __init__(self, connection: Connection, substitutions: Sequence[Substitution]) -> None:
-		"""Sans valeur par défaut : une alternance oubliée jouerait la mauvaise émission, sans erreur."""
+	def __init__(self, connection: Connection, points: Points | None) -> None:
+		"""points : ceux où les plugins répondent leurs substitutions, demandées à chaque lecture ; un plugin chargé en
+		cours de route compte donc aussitôt. Sans valeur par défaut : une alternance oubliée jouerait la mauvaise
+		émission, sans erreur."""
 		self.connection = connection
-		self.substitutions = substitutions
+		self.points = points
 
 	def grid(self) -> list[Event]:
-		return substitute(self.own_events(), self.substitutions)
+		return substitute(self.own_events(), substitutions_of(self.points))
 
 	def grid_with_deleted(self) -> list[Event]:
 		with self.connection.transaction():
 			lines = queries.grid_events(self.connection, deleted_list=True)
-		return substitute(self._events(lines), self.substitutions)
+		return substitute(self._events(lines), substitutions_of(self.points))
 
 	def coming_grid(self, since: datetime) -> list[Event]:
 		with self.connection.transaction():
 			lines = queries.grid_events(self.connection, deleted_list=False, since=since)
-		return substitute(self._events(lines), self.substitutions)
+		return substitute(self._events(lines), substitutions_of(self.points))
 
 	def own_events(self) -> list[Event]:
 		with self.connection.transaction():
 			lines = queries.grid_events(self.connection, deleted_list=False)
 		return self._events(lines)
+
+	def slots(self) -> dict[int, tuple[int, ...]]:
+		return slots(self.own_events(), substitutions_of(self.points))
 
 	def event(self, event_id: int) -> Event | None:
 		with self.connection.transaction():
@@ -50,14 +56,13 @@ class PostgresGrid:
 		return next(iter(self._events(lines)), None)
 
 	def _events(self, lines: Iterable[TupleRow]) -> list[Event]:
-		return spaced([_event(line) for line in lines], self.substitutions)
+		return spaced([_event(line) for line in lines], substitutions_of(self.points))
 
 
 def current_grid(connection: Connection) -> PostgresGrid:
-	"""La grille avec les substitutions des plugins du binaire, pour qui n'a encore qu'une connexion : l'interface et
-	l'intranet (https://github.com/dascritch/machincast/issues/1014), et les plugins
+	"""La grille avec les substitutions des plugins du binaire, pour un plugin, qui n'a encore qu'une connexion
 	(https://github.com/dascritch/machincast/issues/925). Provisoire : un nouveau code reçoit un GridRepository."""
-	return PostgresGrid(connection, substitutions_of(plugins.active().points))
+	return PostgresGrid(connection, plugins.active().points)
 
 
 def _event(line: TupleRow) -> Event:

@@ -175,7 +175,7 @@ def deleted(empty_database: Connection, name: str, moment: str) -> None:
 def next_read(empty_database: Connection, moment: str) -> dict[int, next_broadcast.Broadcast]:
 	"""https://github.com/dascritch/machincast/issues/670"""
 	with empty_database.transaction():
-		return next_broadcast.next_broadcasts(empty_database, datetime.fromisoformat(moment))
+		return next_broadcast.next_broadcasts(current_grid(empty_database), datetime.fromisoformat(moment))
 
 
 @then("la prochaine diffusion est :")
@@ -966,7 +966,7 @@ def typical_read(empty_database: Connection, context: Context, first: str, last:
 	while day <= date.fromisoformat(last):
 		days.append(day)
 		day = day + timedelta(days=1)
-	context.blocks = typical_blocks(empty_database, days)
+	context.blocks = typical_blocks(empty_database, current_grid(empty_database), days)
 
 
 @then("elle montre :")

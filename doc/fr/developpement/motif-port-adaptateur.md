@@ -34,6 +34,7 @@ Le code métier reçoit des valeurs, jamais une ligne de base : une lecture renv
 [#772](https://github.com/dascritch/machincast/issues/772) étend `ScheduleRepository` et ajoute `SoundRepository` et `AirplayRepository`, de même forme.
 
 [#1014](https://github.com/dascritch/machincast/issues/1014) ajoute `GridRepository` (`src/machincast/shared/grid_repository.py`), la grille, que tous les binaires partagent : `ScheduleRepository` en hérite, comme son adaptateur et sa doublure héritent des siens.
+Le point d'entrée de l'interface donne l'adaptateur à la fenêtre principale, qui le passe au calendrier, aux fiches et à la vérification de la grille.
 
 [#1005](https://github.com/dascritch/machincast/issues/1005) ajoute le premier port de l'interface, `SearchRepository` (`src/machincast/interface/search_repository.py`), pour l'onglet Recherche et la liste des sonores ; [#1009](https://github.com/dascritch/machincast/issues/1009) l'étend aux autres listes. Il diffère des autres sur deux points :
 

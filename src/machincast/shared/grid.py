@@ -798,17 +798,6 @@ def _winning(covering: list[Occurrence]) -> Occurrence | None:
 	return max(kept_list, key=lambda o: (o.event.modified_at, o.event.id))
 
 
-def played_elsewhere(events: Iterable[Event], substitutions: Sequence[Substitution]) -> frozenset[int]:
-	"""Les événements qu'un autre fait jouer, absents de la grille : les émissions d'un créneau en alternance
-	(https://github.com/dascritch/machincast/issues/609). Ils ne jouent jamais leur propre créneau
-	(https://github.com/dascritch/machincast/issues/702). events les compte tous, tels qu'enregistrés."""
-	hidden: set[int] = set()
-	for event in events:
-		for substitution in substitutions:
-			hidden |= set(substitution.hidden(event))
-	return frozenset(hidden)
-
-
 def slots(events: Sequence[Event], substitutions: Sequence[Substitution]) -> dict[int, tuple[int, ...]]:
 	"""Les événements que chacun fait jouer dans son créneau, par identifiant du créneau, dans l'ordre que les plugins
 	donnent : les émissions d'un créneau en alternance (https://github.com/dascritch/machincast/issues/757)."""

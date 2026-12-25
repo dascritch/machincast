@@ -33,7 +33,7 @@ from machincast.clock import Clock, SystemClock
 from machincast.i18n import _
 from machincast.webserver import calendar, live, openapi, queries
 from machincast.webserver.app import JSON, Request, Response, Route, page
-from machincast.webserver.portal import Connect, Portal
+from machincast.webserver.portal import Connect, GridOf, Portal
 from machincast.webserver.queries import Connection
 
 PREFIX = "/api/v1/"
@@ -85,9 +85,12 @@ def _number(given: dict[str, list[str]], name: str, default: int, maximum: int) 
 class ApiV1:
 	"""Les routes de /api/v1."""
 
-	def __init__(self, portal: Portal, connect: Connect, state_socket: Path, clock: Clock | None = None) -> None:
+	def __init__(
+		self, portal: Portal, connect: Connect, state_socket: Path, clock: Clock | None = None, *, grid_of: GridOf
+	) -> None:
 		self.portal = portal
 		self.connect = connect
+		self.grid_of = grid_of
 		self.state_socket = state_socket
 		self.clock = (clock) or (SystemClock())
 		self.plugin_operations: Callable[[], dict[str, Any]] = dict
@@ -111,7 +114,10 @@ class ApiV1:
 		if path == "live":
 			instant = self.clock.now()
 			return answer(
-				200, await self._database(lambda connection: live.live(connection, self.state_socket, instant))
+				200,
+				await self._database(
+					lambda connection: live.live(connection, self.grid_of(connection), self.state_socket, instant)
+				),
 			)
 		if path == "calendar":
 			return await self._calendar(request)
@@ -138,7 +144,7 @@ class ApiV1:
 				),
 			)
 		first, last = chosen
-		found = await self._database(lambda connection: calendar.entries(connection, first, last))
+		found = await self._database(lambda connection: calendar.entries(self.grid_of(connection), first, last))
 		if parse_qs(request.query).get("format") == ["html"]:
 			return page(_("Calendar"), calendar.hcalendar(found))
 		return answer(200, {"from": first, "to": last, "events": found})

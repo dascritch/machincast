@@ -372,7 +372,9 @@ class Tour:
 		"""Les fenêtres du menu « Maintenance », celles que les fiches ouvrent, et celle de chaque plugin."""
 		connection, window = self.opened.connection, self.window
 		self.visit("Espace disque", DiskSpaceWindow(connection, window))
-		self.visit("Vérifier la grille", GridCheckWindow(connection, FixedClock(screenshots.NOW), window))
+		self.visit(
+			"Vérifier la grille", GridCheckWindow(connection, window.repository, FixedClock(screenshots.NOW), window)
+		)
 		self.visit("Éléments supprimés", DeletedElementsWindow(connection, window))
 		self.visit("Statut des indexations", StatusWindow(connection, window))
 		self.visit("Compte de l'intranet", ApiUserDialog(window, connection, None))

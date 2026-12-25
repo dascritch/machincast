@@ -15,7 +15,8 @@ import psycopg
 import pytest
 
 from machincast.database import apply_migrations
-from machincast.shared.grid import NEVER, Event, Priority, Substitution, active_event, plan
+from machincast.plugins.points import Points
+from machincast.shared.grid import NEVER, SUBSTITUTIONS, Event, Priority, Substitution, active_event, plan
 from machincast.shared.grid_postgres import PostgresGrid
 from machincast.shared.grid_repository import GridRepository
 from tests.doubles.grid import InMemoryGrid
@@ -144,6 +145,14 @@ def _insert(owner: psycopg.Connection[Any], event: Event) -> None:
 		owner.execute("INSERT INTO event_skips (event_id, day) VALUES (%s, %s)", (event.id, day))
 
 
+def _points(substitutions: Sequence[Substitution]) -> Points:
+	"""Les points où chaque substitution est répondue par un plugin."""
+	points = Points()
+	for substitution in substitutions:
+		points.subscribe("essai", SUBSTITUTIONS, lambda data, answer=substitution: answer)
+	return points
+
+
 @pytest.fixture(params=["memoire", "postgresql"])
 def build(request: pytest.FixtureRequest) -> Build:
 	"""Construit l'adaptateur, avec ces événements et ces substitutions."""
@@ -154,7 +163,7 @@ def build(request: pytest.FixtureRequest) -> Build:
 	def postgres(events: Sequence[Event], substitutions: Sequence[Substitution]) -> GridRepository:
 		for event in events:
 			_insert(server.owner, event)
-		return PostgresGrid(server.reader, substitutions)
+		return PostgresGrid(server.reader, _points(substitutions))
 
 	return postgres
 
@@ -227,6 +236,10 @@ def test_les_evenements_tels_qu_enregistres_ne_cachent_rien(build: Build) -> Non
 	assert _names(repository.own_events()) == ["Fil", "Créneau", "Émission", "Spécial"]
 
 
+def test_un_creneau_donne_les_evenements_qu_il_fait_jouer(build: Build) -> None:
+	assert build(EVENTS, (ALTERNATION,)).slots() == {SLOT.id: (SHOW.id,)}
+
+
 @pytest.mark.parametrize("event", [SHOW, FALLBACK, DELETED], ids=lambda event: event.name)
 def test_un_evenement_se_lit_seul_meme_de_secours_ou_supprime(build: Build, event: Event) -> None:
 	found = build(EVENTS, (ALTERNATION,)).event(event.id)
@@ -238,14 +251,28 @@ def test_un_evenement_absent_rend_none(build: Build) -> None:
 	assert build(EVENTS, ()).event(ABSENT) is None
 
 
+def test_un_plugin_charge_en_cours_de_route_compte_des_la_lecture_suivante(server: Server) -> None:
+	"""La page des plugins en charge un sans relancer l'interface, qui garde le même adaptateur."""
+	for event in EVENTS:
+		_insert(server.owner, event)
+	points = Points()
+	repository = PostgresGrid(server.reader, points)
+	assert "Émission" in _names(repository.grid())
+
+	points.subscribe("essai", SUBSTITUTIONS, lambda data: ALTERNATION)
+
+	assert "Émission" not in _names(repository.grid())
+
+
 def test_les_lectures_ne_laissent_aucune_transaction_ouverte(server: Server) -> None:
 	"""La connexion de la diffusion reste inactive : ce qu'elle écrit ensuite est validé."""
-	repository = PostgresGrid(server.reader, ())
+	repository = PostgresGrid(server.reader, None)
 	reads: list[Callable[[], object]] = [
 		repository.grid,
 		repository.grid_with_deleted,
 		lambda: repository.coming_grid(MONDAY),
 		repository.own_events,
+		repository.slots,
 		lambda: repository.event(ABSENT),
 	]
 	for read in reads:

@@ -24,7 +24,7 @@ from typing import Any
 from machincast.clock import SystemClock
 from machincast.i18n import _, logged
 from machincast.shared.grid import Planned, plan, wall_hour
-from machincast.shared.grid_postgres import current_grid
+from machincast.shared.grid_repository import GridRepository
 from machincast.webserver import queries
 from machincast.webserver.queries import Connection
 
@@ -85,10 +85,9 @@ def _event(segment: tuple[datetime, datetime, Planned] | None, now: datetime) ->
 	return {"id": event.id, "name": event.name, "priority": str(event.priority), "start": start, "end": end}
 
 
-def events(connection: Connection, instant: datetime) -> dict[str, dict[str, Any] | None]:
+def events(repository: GridRepository, instant: datetime) -> dict[str, dict[str, Any] | None]:
 	"""L'événement précédent, celui en cours et le suivant, d'après la grille, en heure murale du poste."""
-	with connection.transaction():
-		grid = current_grid(connection).grid()
+	grid = repository.grid()
 	now = wall_hour(instant)
 	segments = _segments(plan(grid, now - HORIZON, now + HORIZON))
 	current = None
@@ -138,7 +137,7 @@ def _sound(published: Any) -> dict[str, Any] | None:
 	return kept
 
 
-def live(connection: Connection, state_socket: Path, instant: datetime) -> dict[str, Any]:
+def live(connection: Connection, repository: GridRepository, state_socket: Path, instant: datetime) -> dict[str, Any]:
 	"""L'antenne : l'heure, l'état, le texte public, le sonore en cours et sa position, les 5 suivants, les 5
 	derniers, et les événements précédent, en cours et suivant."""
 	state = read_state(state_socket)
@@ -163,7 +162,7 @@ def live(connection: Connection, state_socket: Path, instant: datetime) -> dict[
 		"current": current_sound,
 		"next": following[:FOLLOWING],
 		"previous": queries.previous_plays(connection),
-		"events": events(connection, instant),
+		"events": events(repository, instant),
 	}
 
 

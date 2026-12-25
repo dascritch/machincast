@@ -89,7 +89,7 @@ def launch_simulation(
 				name,
 				context.metadata,
 				(crossfades) or (Crossfades()),
-				substitutions=(),
+				points=None,
 			)
 		)
 

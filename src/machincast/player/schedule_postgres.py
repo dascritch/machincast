@@ -6,7 +6,7 @@ sans changer le SQL. Le défaut de l'ordonnanceur, qui reçoit la connexion de l
 
 from __future__ import annotations
 
-from collections.abc import Generator, Sequence
+from collections.abc import Generator
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
@@ -14,7 +14,8 @@ import psycopg
 from psycopg.rows import TupleRow
 
 from machincast.player import banks, queries
-from machincast.shared.grid import Event, Substitution
+from machincast.plugins.points import Points
+from machincast.shared.grid import Event
 from machincast.shared.grid_postgres import PostgresGrid
 from machincast.shared.queries import sequence_name_taken
 
@@ -25,8 +26,8 @@ if TYPE_CHECKING:
 class PostgresRepository(PostgresGrid):
 	"""Adaptateur PostgreSQL pour ScheduleRepository ; PostgresGrid lit la grille et les événements."""
 
-	def __init__(self, connection: psycopg.Connection[TupleRow], substitutions: Sequence[Substitution]) -> None:
-		super().__init__(connection, substitutions)
+	def __init__(self, connection: psycopg.Connection[TupleRow], points: Points | None) -> None:
+		super().__init__(connection, points)
 		self._known_grid: list[Event] = []
 		self._known_version: str | None = None
 

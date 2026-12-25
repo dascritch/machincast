@@ -38,7 +38,7 @@ from machincast.interface.columns import Columns
 from machincast.interface.intents import label
 from machincast.interface.queries import calendar as queries
 from machincast.shared import grid
-from machincast.shared.grid_postgres import current_grid
+from machincast.shared.grid_repository import GridRepository
 
 log = logging.getLogger(__name__)
 
@@ -80,11 +80,11 @@ def _held(event: grid.Event, day: date) -> bool:
 	return grid.sessions(event, day, day + timedelta(days=1)) != []
 
 
-def stale_skips(connection: Connection, now: datetime) -> list[Remnant]:
+def stale_skips(connection: Connection, repository: GridRepository, now: datetime) -> list[Remnant]:
 	"""Les sessions annulées, à venir, d'un jour qui n'est plus une session de leur événement non supprimé."""
 	today = grid.wall_hour(now).date()
 	by_id: dict[int, grid.Event] = {}
-	for event in current_grid(connection).own_events():
+	for event in repository.own_events():
 		by_id[event.id] = event
 	found = []
 	for identifier, day in queries.skips_since(connection, today):
@@ -121,15 +121,14 @@ def plugin_remnants(connection: Connection, now: datetime) -> list[Remnant]:
 	return found
 
 
-def remnants(connection: Connection, now: datetime) -> list[Remnant]:
+def remnants(connection: Connection, repository: GridRepository, now: datetime) -> list[Remnant]:
 	with connection.transaction():
-		return stale_skips(connection, now) + plugin_remnants(connection, now)
+		return stale_skips(connection, repository, now) + plugin_remnants(connection, now)
 
 
-def overlaps(connection: Connection, now: datetime) -> list[Overlap]:
+def overlaps(repository: GridRepository, now: datetime) -> list[Overlap]:
 	"""Les chevauchements à venir entre événements de même priorité de la grille, chacun une fois."""
-	with connection.transaction():
-		events = current_grid(connection).grid()
+	events = repository.grid()
 	found = []
 	for index, event in enumerate(events):
 		overlapped = grid.overlap(event, events[index + 1 :], since=now)
@@ -159,11 +158,14 @@ class GridCheckWindow(QDialog):
 	"""Les restes retirés ont changé la grille : Machin player la relit
 	(https://github.com/dascritch/machincast/issues/710)."""
 
-	def __init__(self, connection: Connection, clock: Clock, parent: QWidget | None = None) -> None:
+	def __init__(
+		self, connection: Connection, repository: GridRepository, clock: Clock, parent: QWidget | None = None
+	) -> None:
 		super().__init__(parent)
 		self.setWindowTitle(TITLE)
 		self.resize(720, 520)
 		self.connection = connection
+		self.repository = repository
 		self.clock = clock
 		self.found: list[Remnant] = []
 		arrangement = QVBoxLayout(self)
@@ -191,14 +193,14 @@ class GridCheckWindow(QDialog):
 	def reread(self) -> None:
 		"""Relit les restes périmés, dont ceux des plugins, et les chevauchements à venir, à l'heure de l'interface."""
 		now = self.clock.now()
-		self.found = remnants(self.connection, now)
+		self.found = remnants(self.connection, self.repository, now)
 		self.remnant_list.clear()
 		for remnant in self.found:
 			QTreeWidgetItem(self.remnant_list, [remnant.label])
 		self.no_remnant.setVisible(self.found == [])
 		self.remove_button.setEnabled(self.found != [])
 		self.overlap_list.clear()
-		found_overlaps = overlaps(self.connection, now)
+		found_overlaps = overlaps(self.repository, now)
 		for overlap in found_overlaps:
 			item = QTreeWidgetItem(
 				self.overlap_list,
