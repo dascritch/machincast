@@ -105,7 +105,7 @@ completer() {
 
 @test "après --config FICHIER, Machin p<TAB> propose encore les binaires" {
 	run completer Machin --config essai.toml p
-	[ "${output}" = "$(printf '%s\n' player purge)" ]
+	[ "${output}" = "$(printf '%s\n' player prepare purge)" ]
 }
 
 @test "Machin player -<TAB> propose les options lues dans l'aide du binaire" {

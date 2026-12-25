@@ -21,6 +21,7 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 		Étant donné le poste à l'heure de Paris
 		Et l'horloge de l'interface au « 2026-10-20 20:45:00 »
 		Et le blanc de l'antenne constaté après une demi-seconde
+		Et une station qui a déjà un événement
 
 	# ─── Niveaux ───────────────────────────────────────────────
 
@@ -152,6 +153,14 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 		Alors la zone du VU-mètre de l'antenne est grisée, avec l'infobulle « Indisponible avec la sortie ALSA, qui n'a pas de port de monitoring. »
 		Et l'onglet Antenne ne capture rien
 		Et le port de monitoring ne sera pas rouvert
+
+	Scénario: Le premier événement créé, un VU-mètre indisponible reste grisé
+		https://github.com/dascritch/machincast/issues/1023 : l'invitation d'une station sans événement
+		(https://github.com/dascritch/machincast/issues/882) désactive ce qu'elle cache, puis le réactivait en entier.
+		Étant donné la configuration audio sortie « alsa », avec le périphérique d'antenne « hw:0 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et l'invitation d'une station sans événement s'affiche, puis s'efface
+		Alors la zone du VU-mètre de l'antenne est grisée, avec l'infobulle « Indisponible avec la sortie ALSA, qui n'a pas de port de monitoring. »
 
 	Scénario: Sans périphérique d'antenne, le VU-mètre est indisponible
 		Étant donné la configuration audio sortie « pipewire », sans périphérique d'antenne

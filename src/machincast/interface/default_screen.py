@@ -797,6 +797,8 @@ class DefaultScreen(QWidget):
 		self.empty.raise_()
 		for child in self.findChildren(QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly):
 			child.setEnabled(not empty)
+		# Un VU-mètre indisponible reste grisé (https://github.com/dascritch/machincast/issues/1023).
+		self.ui.on_air_column.setEnabled((not empty) and (self.monitor.unavailable is None))
 		self.empty.setEnabled(True)
 
 	def content_enabled(self) -> bool:
