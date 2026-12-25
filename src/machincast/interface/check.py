@@ -6,7 +6,9 @@ reste utilisable pendant ce temps. Les vérifications demandées passent l'une a
 une annonce (termine), avec l'état de chaque sonore. Si l'indexeur ne sait pas décoder un format, ou si la base est
 injoignable, les sonores restent en aperçu : la prochaine indexation les reprendra.
 
-Fermer la fenêtre attend la fin de la vérification en cours (arreter).
+Fermer la fenêtre abandonne la vérification en cours et celles qui attendent (halt) : l'examen d'un seul fichier peut
+durer dix minutes, sur un disque réseau bloqué par exemple (https://github.com/dascritch/machincast/issues/1013). Les
+sonores restent tels quels.
 
 La vérification complète d'un sonore, demandée depuis sa fiche (FullCheck,
 https://github.com/dascritch/machincast/issues/190), est l'audit complet de son seul fichier, comme
@@ -15,6 +17,7 @@ Machin indexer --full-audit --sound N : décodé en entier, ses silences mesuré
 
 import logging
 import threading
+from datetime import timedelta
 from pathlib import Path
 
 import psycopg
@@ -34,6 +37,18 @@ log = logging.getLogger(__name__)
 
 AFTER_FAILURE = _("the next indexing will take up the files in preview again.")
 
+CLOSING = timedelta(seconds=1)
+"""Ce qu'une fermeture laisse à un fil arrêté pour finir ce qu'il écrit en base."""
+
+
+def abandon(stop: threading.Event, feeds: list[threading.Thread]) -> None:
+	"""Demande l'arrêt de ces fils, et laisse au plus CLOSING à chacun. Un fil que le système retient encore, sur un
+	disque qui ne répond plus, est laissé derrière : il s'arrête avec le programme, et n'a aucune transaction en cours
+	(https://github.com/dascritch/machincast/issues/1013)."""
+	stop.set()
+	for feed in feeds:
+		feed.join(CLOSING.total_seconds())
+
 
 class Checker(QObject):
 	finished = Signal(str)
@@ -48,6 +63,7 @@ class Checker(QObject):
 		self.database = connection.info.dbname
 		self._waiting: list[list[int]] = []
 		self._lock = threading.Lock()
+		self._stop = threading.Event()
 		self._feed: threading.Thread | None = None
 		self._announce_remaining = 0
 		"""Vérifications demandées dont la fin n'est pas encore annoncée ; tenu dans le fil de l'interface."""
@@ -76,10 +92,14 @@ class Checker(QObject):
 		self.finished.emit(text)
 
 	def halt(self) -> None:
-		"""Attend la fin des vérifications demandées ; la fenêtre se ferme, leur fin ne s'annonce plus."""
-		feed = self._feed
+		"""La fenêtre se ferme : les vérifications demandées sont abandonnées, leur fin ne s'annonce plus."""
+		if self.ongoing():
+			log.warning(_("interface closed: checks abandoned; {after_failure}").format(after_failure=AFTER_FAILURE))
+		with self._lock:
+			self._waiting.clear()
+			feed = self._feed
 		if feed is not None:
-			feed.join()
+			abandon(self._stop, [feed])
 		self._announce_remaining = 0
 
 	def _work(self) -> None:
@@ -91,12 +111,14 @@ class Checker(QObject):
 					self._feed = None
 					return
 				identifiers = self._waiting.pop(0)
-			self._finished.emit(self._check(identifiers))
+			text = self._check(identifiers)
+			if not self._stop.is_set():
+				self._finished.emit(text)
 
 	def _check(self, identifiers: list[int]) -> str:
 		try:
 			with open_connection(self.socket, self.database, Role.INDEXING) as connection:
-				check_sounds(connection, _check_file, identifiers=identifiers)
+				check_sounds(connection, _check_file, identifiers=identifiers, stop=self._stop)
 				with connection.transaction():
 					lines = queries.states(connection, identifiers)
 		except (UnavailableDecoder, psycopg.Error) as error:
@@ -134,6 +156,7 @@ class FullCheck(QObject):
 		self.socket = Path(str(connection.info.host))
 		self.database = connection.info.dbname
 		self.clock = clock
+		self._stop = threading.Event()
 		self._feeds: list[threading.Thread] = []
 		self._remaining_list = 0
 		"""Vérifications lancées dont la fin n'est pas encore annoncée ; tenu dans le fil de l'interface."""
@@ -145,9 +168,7 @@ class FullCheck(QObject):
 		elle tourne même pendant une indexation."""
 		self._remaining_list += 1
 		feed = threading.Thread(
-			target=lambda: self._finished.emit(sound, self._check(sound, silence_threshold, force=force)),
-			name="full check",
-			daemon=True,
+			target=lambda: self._work(sound, silence_threshold, force=force), name="full check", daemon=True
 		)
 		self._feeds.append(feed)
 		feed.start()
@@ -156,10 +177,16 @@ class FullCheck(QObject):
 		return self._remaining_list > 0
 
 	def halt(self) -> None:
-		"""Attend la fin des vérifications lancées ; la fenêtre se ferme, leur fin ne s'annonce plus."""
-		for feed in self._feeds:
-			feed.join()
+		"""La fenêtre se ferme : les vérifications lancées sont abandonnées, leur fin ne s'annonce plus."""
+		if self.ongoing():
+			log.warning(_("interface closed: full check abandoned, sound left unchanged."))
+		abandon(self._stop, self._feeds)
 		self._remaining_list = 0
+
+	def _work(self, sound: int, silence_threshold: float, *, force: bool) -> None:
+		text = self._check(sound, silence_threshold, force=force)
+		if not self._stop.is_set():
+			self._finished.emit(sound, text)
 
 	def _announce(self, sound: int, text: str) -> None:
 		self._remaining_list -= 1
@@ -180,6 +207,7 @@ class FullCheck(QObject):
 					silence_threshold=silence_threshold,
 					force=force,
 					clock=self.clock,
+					stop=self._stop,
 				)
 				states = sound_states(connection, [sound])
 		except (UnavailableDecoder, psycopg.Error) as error:

@@ -95,7 +95,9 @@ def confirm_indexing_stop(parent: QWidget, title: str) -> bool:
 	question.setWindowTitle(title)
 	question.setText(_("The indexing is running: “{title}”.").format(title=title))
 	question.setInformativeText(
-		_("Stop it? It stops after the current file; the work done is kept, the next indexing will take up the rest.")
+		_(
+			"Stop it? The file being analysed is left unchanged; the work done is kept, the next indexing will take up the rest."
+		)
 	)
 	halt = question.addButton(_("Stop"), QMessageBox.ButtonRole.DestructiveRole)
 	continue_ = question.addButton(_("Continue"), QMessageBox.ButtonRole.RejectRole)

@@ -65,7 +65,8 @@ def index(
 	forcer : l'audit complet décode aussi les sonores déjà audités et inchangés
 	(https://github.com/dascritch/machincast/issues/206).
 
-	arret : une fois posé, l'indexation s'arrête après le fichier en cours ; le travail fait est gardé.
+	stop : une fois posé, l'indexation s'arrête aussitôt ; le fichier en cours d'analyse est laissé tel quel, et le
+	travail fait est gardé (https://github.com/dascritch/machincast/issues/1013).
 	silence_threshold : seuil de silence de l'audit complet, en dB crête (https://github.com/dascritch/machincast/issues/146).
 	blank : les réglages d'un nouveau sonore, section [blank_cards] (https://github.com/dascritch/machincast/issues/667).
 	Lève OngoingIndexing si une autre indexation du même mode tourne sur la base, UnavailableDecoder si GStreamer ne

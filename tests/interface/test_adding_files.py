@@ -8,6 +8,7 @@ décodeurs, en remplaçant le décodage de l'indexeur.
 
 import re
 import threading
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import timedelta
 from pathlib import Path
@@ -16,6 +17,7 @@ import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
+from machincast.indexer import check as indexer_check
 from machincast.indexer.decoding import Check, UnavailableDecoder, check_file
 from machincast.interface import check
 from machincast.interface.lists import List
@@ -26,9 +28,11 @@ scenarios("adding_files.feature")
 
 
 @pytest.fixture
-def resumption() -> threading.Event:
-	"""Ce qu'attend une vérification qui attend."""
-	return threading.Event()
+def resumption() -> Iterator[threading.Event]:
+	"""Ce qu'attend une vérification qui attend ; la fin du scénario la libère."""
+	event = threading.Event()
+	yield event
+	event.set()
 
 
 @dataclass
@@ -37,6 +41,8 @@ class Decodings:
 
 	ongoing: int = 0
 	maximum: int = 0
+	done: int = 0
+	started: threading.Event = field(default_factory=threading.Event)
 	lock: threading.Lock = field(default_factory=threading.Lock)
 
 
@@ -53,7 +59,9 @@ def check_who_waiting(monkeypatch: pytest.MonkeyPatch, resumption: threading.Eve
 	def decode(path: Path) -> Check:
 		with decodings.lock:
 			decodings.ongoing += 1
+			decodings.done += 1
 			decodings.maximum = max(decodings.maximum, decodings.ongoing)
+		decodings.started.set()
 		try:
 			assert resumption.wait(WAITING / 1000), "la vérification attendue n'a jamais repris"
 			return check_file(path)
@@ -62,6 +70,16 @@ def check_who_waiting(monkeypatch: pytest.MonkeyPatch, resumption: threading.Eve
 				decodings.ongoing -= 1
 
 	monkeypatch.setattr(check, "check_file", decode)
+
+
+@given("un disque des banques qui ne répond plus")
+def stuck_disk(monkeypatch: pytest.MonkeyPatch, resumption: threading.Event, decodings: Decodings) -> None:
+	def absent(_connection: Connection) -> list[Path]:
+		decodings.started.set()
+		resumption.wait(WAITING / 1000)
+		return []
+
+	monkeypatch.setattr(indexer_check, "absent_directories", absent)
 
 
 @dataclass
@@ -136,11 +154,9 @@ def resume(interface: Context, qtbot: QtBot, resumption: threading.Event) -> Non
 	wait_check(interface, qtbot)
 
 
-@when("je ferme la fenêtre de l'interface, pendant que la vérification attendue reprend")
-def close_during(interface: Context, resumption: threading.Event) -> None:
-	assert window(interface).checker.ongoing()
-	threading.Timer(0.3, resumption.set).start()
-	window(interface).close()
+@when(parsers.re(r"la vérification (?:en est à son premier décodage|attend le disque)"))
+def first_decoding(decodings: Decodings) -> None:
+	assert decodings.started.wait(WAITING / 1000), "la vérification n'a jamais commencé"
 
 
 # ─── Alors ─────────────────────────────────────────────────
@@ -159,6 +175,16 @@ def ordinates_announcements(interface: Context, texts: str) -> None:
 @then("les vérifications ont décodé un fichier à la fois")
 def a_has_times(decodings: Decodings) -> None:
 	assert decodings.maximum == 1
+
+
+@then("aucun autre fichier n'a été décodé")
+def single_decoding(decodings: Decodings) -> None:
+	assert decodings.done == 1
+
+
+@then("le journal ne parle d'aucune vérification abandonnée")
+def nothing_abandoned(caplog: pytest.LogCaptureFixture) -> None:
+	assert "abandonnée" not in caplog.text
 
 
 @then("la vérification des fichiers ajoutés est terminée")

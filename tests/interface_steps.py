@@ -106,6 +106,8 @@ class Context:
 	backups: Path = field(default_factory=Path)
 	"""Le répertoire des sauvegardes que le scénario impose, hors du dossier personnel."""
 	window: MainWindow | None = None
+	closed_in: float = 0.0
+	"""Le temps de la dernière fermeture de la fenêtre, en secondes (https://github.com/dascritch/machincast/issues/1013)."""
 	connection: Connection | None = None
 	searches: list[int] = field(default_factory=list)
 	"""Les recherches en cours dans la base à la dernière vérification, par leur processus."""

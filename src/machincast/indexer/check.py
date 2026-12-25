@@ -37,6 +37,7 @@ libmagic ou le système de fichiers, seulement l'interpréteur Python ; le fil a
 """
 
 import logging
+import math
 import threading
 from collections.abc import Callable, Collection, Iterator
 from dataclasses import dataclass, field
@@ -67,6 +68,9 @@ ANALYSED = _("File being analysed")
 AUDIT_LIMIT = timedelta(minutes=10)
 """Durée maximale de l'examen d'un fichier : au-delà, quelque chose est bloqué, et l'examen est abandonné en incident
 (https://github.com/dascritch/machincast/issues/401)."""
+WATCH_STEP = timedelta(milliseconds=50)
+"""L'examen d'un fichier voit un arrêt demandé au plus tard après ce délai
+(https://github.com/dascritch/machincast/issues/1013)."""
 INCIDENT = _("incident")
 """Le verdict d'un incident, dans le document d'audit."""
 SYSTEM_CLOCK = SystemClock()
@@ -75,6 +79,10 @@ SYSTEM_CLOCK = SystemClock()
 
 class Expired(Exception):
 	"""L'examen d'un fichier a dépassé AUDIT_LIMIT."""
+
+
+class Interrupted(Exception):
+	"""L'arrêt a été demandé pendant l'examen d'un fichier (https://github.com/dascritch/machincast/issues/1013)."""
 
 
 class SoundState(StrEnum):
@@ -230,7 +238,8 @@ def check_sounds(
 	identifiants : seuls ces sonores, pour la vérification immédiate des fichiers que l'interface ajoute
 	(https://github.com/dascritch/machincast/issues/30) ; tous les sonores sans eux.
 
-	arret : une fois posé, la vérification s'arrête avant le sonore suivant.
+	stop : une fois posé, la vérification s'arrête aussitôt. L'examen en cours est abandonné, son sonore laissé tel quel
+	(https://github.com/dascritch/machincast/issues/1013).
 
 	silence_threshold : en audit complet, le décodage d'un fichier sain mesure ses silences à ce seuil, en dB crête,
 	et les
@@ -249,9 +258,10 @@ def check_sounds(
 	"""
 	if report is None:
 		report = Report(full_audit=full_audit)
+	halt = (stop) or (threading.Event())
 	absent = absent_directories(connection)
 	for line in _sounds(connection, identifiers, absent):
-		if (stop is not None) and (stop.is_set()):
+		if halt.is_set():
 			break
 		try:
 			_check_sound(
@@ -263,7 +273,11 @@ def check_sounds(
 				silence_threshold=silence_threshold,
 				force=force,
 				clock=clock,
+				stop=halt,
 			)
+		except Interrupted:
+			log.info(_("  check interrupted; sound left unchanged"))
+			break
 		except (UnavailableDecoder, psycopg.OperationalError):
 			# Un décodeur absent n'est la faute d'aucun fichier, et une base injoignable arrête tout.
 			raise
@@ -474,9 +488,10 @@ def _check_sound(
 	silence_threshold: float,
 	force: bool,
 	clock: Clock,
+	stop: threading.Event,
 ) -> None:
 	"""Vérifie un sonore, dans sa propre transaction, et complète le bilan. Lève Expired si l'examen de son fichier
-	dépasse AUDIT_LIMIT, UnavailableDecoder si GStreamer ne sait pas décoder son format."""
+	dépasse AUDIT_LIMIT, Interrupted si l'arrêt est demandé avant sa fin, UnavailableDecoder si GStreamer ne sait pas décoder son format."""
 	identifier, location, text_state, modified_before, size_before, asks, audited_at, threshold_audit = line
 	path = Path(str(location))
 	# Pour le rapport de crash d'une exception (https://github.com/dascritch/machincast/issues/342) ; après un signal
@@ -509,7 +524,7 @@ def _check_sound(
 	# Un fichier introuvable est déclaré tel sans décodage : l'indexation rapide repère donc les disparus.
 	# Un fichier dont le type n'est pas sonore n'est pas décodé non plus.
 	file_type, result = watched(
-		lambda: _examine(path, check, audited=audited, silence_threshold=silence_threshold), AUDIT_LIMIT
+		lambda: _examine(path, check, audited=audited, silence_threshold=silence_threshold), AUDIT_LIMIT, stop
 	)
 	written = _write_check(
 		connection,
@@ -563,9 +578,9 @@ def _examine(path: Path, check: Checker, *, audited: bool, silence_threshold: fl
 	return file_type, check(path)
 
 
-def watched[T](function: Callable[[], T], limit: timedelta) -> T:
+def watched[T](function: Callable[[], T], limit: timedelta, stop: threading.Event) -> T:
 	"""Le résultat de la fonction, lancée dans un fil à part, ou ce qu'elle lève ; Expired si elle dure plus que la
-	limite. Le fil n'est pas interrompu, Python ne le permet pas : il est abandonné, et se termine seul s'il le peut,
+	limite, Interrupted si l'arrêt est demandé avant sa fin. Le fil n'est pas interrompu, Python ne le permet pas : il est abandonné, et se termine seul s'il le peut,
 	sans rien écrire en base (https://github.com/dascritch/machincast/issues/401)."""
 	outcome: list[T] = []
 	failure: list[BaseException] = []
@@ -578,8 +593,13 @@ def watched[T](function: Callable[[], T], limit: timedelta) -> T:
 
 	feed = threading.Thread(target=run, name="examination", daemon=True)
 	feed.start()
-	feed.join(limit.total_seconds())
+	for _step in range(math.ceil(limit / WATCH_STEP)):
+		feed.join(WATCH_STEP.total_seconds())
+		if (stop.is_set()) or (not feed.is_alive()):
+			break
 	if feed.is_alive():
+		if stop.is_set():
+			raise Interrupted
 		raise Expired
 	if failure:
 		raise failure[0]
