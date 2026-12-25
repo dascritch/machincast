@@ -125,7 +125,7 @@ ecrire_modules() {
 	ecrire_modules
 	run "${MACHIN}" dev-test --scenarios streams tests/features/feed_card.feature
 	[ "${status}" -eq 0 ]
-	grep -qxF "pytest [tests/socle/test_base.py] [tests/socle/test_language.py] [tests/socle/test_documentation.py] [tests/socle/test_guide.py] [tests/long/test_streams.py] [tests/interface/test_feed_card.py] dans ${PROJET}, venv ${PROJET}/.venv" "${APPELS}"
+	grep -qxF "pytest [tests/socle/test_code_rules.py] [tests/socle/test_language.py] [tests/socle/test_documentation.py] [tests/socle/test_guide.py] [tests/long/test_streams.py] [tests/interface/test_feed_card.py] dans ${PROJET}, venv ${PROJET}/.venv" "${APPELS}"
 }
 
 @test "Machin dev-test --scenarios garde les vérifications rapides, mais pas bats" {
@@ -143,7 +143,7 @@ ecrire_modules() {
 	run "${MACHIN}" dev-test --scenarios wrapper
 	[ "${status}" -eq 0 ]
 	grep -qF "bats [tests/wrapper] " "${APPELS}"
-	grep -qF "pytest [tests/socle/test_base.py] [tests/socle/test_language.py] [tests/socle/test_documentation.py] [tests/socle/test_guide.py] dans" "${APPELS}"
+	grep -qF "pytest [tests/socle/test_code_rules.py] [tests/socle/test_language.py] [tests/socle/test_documentation.py] [tests/socle/test_guide.py] dans" "${APPELS}"
 }
 
 @test "Machin dev-test --scenarios ne lance qu'une fois un module donné deux fois" {
@@ -209,7 +209,7 @@ ecrire_modules() {
 	ecrire_outil "${VENV}" coverage
 	run "${MACHIN}" dev-test --coverage --scenarios streams
 	[ "${status}" -eq 0 ]
-	grep -qF "coverage [run] [-m] [pytest] [tests/socle/test_base.py] [tests/socle/test_language.py] [tests/socle/test_documentation.py] [tests/socle/test_guide.py] [tests/long/test_streams.py] dans" "${APPELS}"
+	grep -qF "coverage [run] [-m] [pytest] [tests/socle/test_code_rules.py] [tests/socle/test_language.py] [tests/socle/test_documentation.py] [tests/socle/test_guide.py] [tests/long/test_streams.py] dans" "${APPELS}"
 }
 
 @test "sans coverage, Machin dev-test --coverage le signale avec ./install.sh --dev" {
@@ -454,6 +454,6 @@ ecrire_plugin() {
 	run grep -c "plugins/horloge" "${APPELS}"
 	[ "${output}" -eq 0 ]
 	run "${MACHIN}" dev-test --scenarios plugins
-	grep -qF "pytest [tests/socle/test_base.py] [tests/socle/test_language.py] [tests/socle/test_documentation.py] [tests/socle/test_guide.py] [tests/plugins/test_plugins.py] " "${APPELS}"
+	grep -qF "pytest [tests/socle/test_code_rules.py] [tests/socle/test_language.py] [tests/socle/test_documentation.py] [tests/socle/test_guide.py] [tests/plugins/test_plugins.py] " "${APPELS}"
 	grep -qF "pytest [plugins/horloge/tests] " "${APPELS}"
 }

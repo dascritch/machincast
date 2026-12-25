@@ -210,14 +210,14 @@ def _parameters(trial: Trial) -> Parameters:
 
 @then(parsers.parse("la lecture commence à {seconds:d} secondes du fichier"))
 def starts_at(trial: Trial, seconds: int) -> None:
-	assert (_parameters(trial).offset or timedelta(0)) == timedelta(seconds=seconds)
+	assert ((_parameters(trial).offset) or (timedelta(0))) == timedelta(seconds=seconds)
 
 
 @then(parsers.parse("la lecture finit à {seconds:d} secondes du fichier"))
 def ends_at(trial: Trial, seconds: int) -> None:
 	parameters = _parameters(trial)
 	assert parameters.duration is not None
-	assert (parameters.offset or timedelta(0)) + parameters.duration == timedelta(seconds=seconds)
+	assert ((parameters.offset) or (timedelta(0))) + parameters.duration == timedelta(seconds=seconds)
 
 
 @then(

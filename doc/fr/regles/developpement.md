@@ -142,12 +142,12 @@ https://github.com/dascritch/machincast/issues/31
 - Jamais de `print` : les messages passent par `logging`, avec un journal par module (`logging.getLogger(__name__)`).
 	Une erreur imprévue rattrapée se journalise par `log.exception`, qui garde son traceback : les formateurs de `machincast.log` l'écrivent sous la ligne ([#574](https://github.com/dascritch/machincast/issues/574)).
 	`machincast.log.configured` envoie les informations sur la sortie standard, les anomalies (`warning`) et les erreurs (`error`) sur la sortie d'erreur ; chaque ligne commence par l'heure de son message, en ISO 8601 à la seconde, avec le décalage horaire du poste ([#253](https://github.com/dascritch/machincast/issues/253)), au lieu du nom de l'exécutable.
-	Un scénario de [`base.feature`](../../../tests/features/base.feature) refuse tout `print` dans `src/` (revue de [PR #65](https://github.com/dascritch/machincast/pull/65)).
+	Un scénario de [`code_rules.feature`](../../../tests/features/code_rules.feature) refuse tout `print` dans `src/` (revue de [PR #65](https://github.com/dascritch/machincast/pull/65)).
 - Chaînes Python : f-strings (ou t-strings), jamais la notation `str % valeur`, même indirectement : un message de journal est une f-string (`log.error(f"base {nom} injoignable : {erreur}")`), un format de `logging` s'écrit avec `style="{"` ([#73](https://github.com/dascritch/machincast/issues/73)).
 	Seule exception : les `%s` des requêtes SQL, qui sont des valeurs liées par psycopg et non du formatage de chaîne.
 - Scripts bash (wrapper, autocomplétion, `install.sh`, tests bats) : `set -euo pipefail` pour un exécutable, et shellcheck doit passer.
 	Une variable s'écrit toujours avec accolades, `"${RACINE}"` et jamais `"$RACINE"` ([#73](https://github.com/dascritch/machincast/issues/73)).
-- Deux scénarios de [`base.feature`](../../../tests/features/base.feature) refusent la notation `%` dans le Python du dépôt et les variables bash sans accolades.
+- Deux scénarios de [`code_rules.feature`](../../../tests/features/code_rules.feature) refusent la notation `%` dans le Python du dépôt et les variables bash sans accolades.
 - Conditions (revue de [PR #100](https://github.com/dascritch/machincast/pull/100)) : dans une condition qui enchaîne `and` ou `or`, chaque opérande est entre parenthèses, par exemple `if (actif is not None) and (last.start is not None) and (self._has_started(actif, last.start)):`.
 	Une longue condition se coupe avant chaque `and` ou `or`, une parenthèse par ligne.
 - Code développé ([#340](https://github.com/dascritch/machincast/issues/340)) : le code se lit de haut en bas, une instruction à la fois, sans forme compacte à déplier de tête.
@@ -173,12 +173,12 @@ https://github.com/dascritch/machincast/issues/31
 	Seule exception, le paramètre d'un signal de Qt, que Qt passe par sa position (un slot connecté) : `# noqa: FBT001  # signal de Qt…`.
 	Un `threading.Thread` passe ses arguments par `kwargs`, un signal ne se connecte jamais à une fonction à booléen nommé.
 	Une fonction qui reçoit plus d'une poignée de paramètres de lecture reçoit un objet : `PlayStart` pour `begin_play`, `TrackOptions` pour `Engine.play` et `Track`.
-- Docstrings et petits nettoyages ([#443](https://github.com/dascritch/machincast/issues/443)) : une fonction ou une méthode publique (sans `_` initial) de plus de 15 lignes a une docstring en français qui dit ce qu'elle fait, hors du code généré de `interface/ui/` ; un scénario de `base.feature` le vérifie.
+- Docstrings et petits nettoyages ([#443](https://github.com/dascritch/machincast/issues/443)) : une fonction ou une méthode publique (sans `_` initial) de plus de 15 lignes a une docstring en français qui dit ce qu'elle fait, hors du code généré de `interface/ui/` ; un scénario de `code_rules.feature` le vérifie.
 	Ruff refuse une affectation à soi-même (`PLW0127`) et un `subprocess.run` sans `check` explicite (`PLW1510`, `check=False` quand le code de retour est lu à la main).
 	`G004` reste inactive : les logs s'écrivent en f-string, jamais en notation `%`.
 	Le code mort, sans appelant, est retiré, pas gardé « au cas où ».
 - Ces règles valent pour tout le code Python de `src/` et de `tests/`, hors écrans compilés par `pyside6-uic`.
-	Deux scénarios de [`base.feature`](../../../tests/features/base.feature) les vérifient, avec des exemples de code accepté et refusé (`tests/style.py`, [#103](https://github.com/dascritch/machincast/issues/103), [#340](https://github.com/dascritch/machincast/issues/340)) ; la règle SIM108 de ruff, qui réclame une expression conditionnelle à la place d'un `if`, est désactivée ; les règles SIM110 et C4 de ruff sont actives.
+	Deux scénarios de [`code_rules.feature`](../../../tests/features/code_rules.feature) les vérifient, avec des exemples de code accepté et refusé (`tests/style.py`, [#103](https://github.com/dascritch/machincast/issues/103), [#340](https://github.com/dascritch/machincast/issues/340)) ; la règle SIM108 de ruff, qui réclame une expression conditionnelle à la place d'un `if`, est désactivée ; les règles SIM110 et C4 de ruff sont actives.
 - **Indentation par tabulations**, pour des raisons d'accessibilité.
 	Ne jamais convertir en espaces.
 	Dans la configuration ruff : `indent-style = "tab"` pour le formateur, règle `W191` désactivée.

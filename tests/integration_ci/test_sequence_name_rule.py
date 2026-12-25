@@ -12,12 +12,12 @@ class Names:
 	"""Un faux du port : les noms pris, avec l'identifiant de la séquence qui les porte."""
 
 	def __init__(self, owners: dict[str, int] | None = None) -> None:
-		self.owners = owners or {}
+		self.owners = (owners) or ({})
 		self.asked: list[str] = []
 
 	def name_taken(self, name: str, identifier: int | None) -> bool:
 		self.asked.append(name)
-		return name in self.owners and self.owners[name] != identifier
+		return (name in self.owners) and (self.owners[name] != identifier)
 
 
 def test_nom_libre_est_accepte() -> None:

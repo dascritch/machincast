@@ -455,7 +455,7 @@ def sound_plan(
 		manual_end=manual[1],
 		entry_point=optional(own[0]),
 		output_point=optional(own[1]),
-		gain=applied_gain(properties[0] or {}),
+		gain=applied_gain((properties[0]) or ({})),
 	)
 
 
@@ -483,7 +483,7 @@ def read_plan(
 		defects=defects,
 		audited=bool(audited),
 		properties=(properties, bank_properties),
-		manual=("detected_start" in (edited or []), "detected_end" in (edited or [])),
+		manual=("detected_start" in ((edited) or ([])), "detected_end" in ((edited) or ([]))),
 		bank=(
 			BankRule(_text(start_rule), _interval(start_bank)),
 			BankRule(_text(end_rule), _interval(end_bank)),

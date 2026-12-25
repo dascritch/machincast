@@ -396,7 +396,10 @@ class BankCard(Card):
 		self.ui.no_repeat.setChecked(bool(no_repeat))
 		self.ui.detection_silences.setChecked(detection is True)
 		for selector, chosen in ((self.ui.fade_in_rule, rules[0]), (self.ui.fade_out_rule, rules[1])):
-			selector.setCurrentIndex(rank_of(FADE_RULES, (chosen) if (chosen in RULES) else (None)))
+			rank = 0
+			if chosen in RULES:
+				rank = rank_of(FADE_RULES, chosen)
+			selector.setCurrentIndex(rank)
 		for (rule, duration), (value, seconds) in zip(
 			self._crossfades(), (crossfades[:2], crossfades[2:]), strict=True
 		):

@@ -74,7 +74,7 @@ def test_les_tests_du_wrapper_ecrivent_un_rapport_junit() -> None:
 
 def test_chaque_job_de_tests_publie_son_rapport_meme_en_echec() -> None:
 	blocs = _test_jobs()
-	assert set(blocs) == {"decodage", "contrat", "suite"}
+	assert set(blocs) == {"regles", "decodage", "contrat", "suite"}
 	for nom, bloc in blocs.items():
 		assert PUBLICATION in bloc, nom
 		publication = bloc.split(PUBLICATION, 1)[0].rsplit("- name:", 1)[1]
@@ -93,7 +93,7 @@ def test_le_rapport_publie_liste_chaque_test_par_son_fichier() -> None:
 def test_le_check_des_jobs_de_pr_annote_chaque_test_a_son_fichier() -> None:
 	"""Le check ne montre que des annotations ; la suite complète, des milliers de tests, garde son tableau au résumé du run."""
 	blocs = _test_jobs()
-	for nom in ("decodage", "contrat"):
+	for nom in ("regles", "decodage", "contrat"):
 		assert "annotate_notice: true" in blocs[nom], nom
 	assert "annotate_notice: true" not in blocs["suite"]
 
@@ -117,3 +117,12 @@ def test_chaque_job_de_pr_ne_tourne_que_si_la_pr_le_concerne() -> None:
 		assert f"{nom}: ${{{{ steps.filtre.outputs.{nom} }}}}" in blocs[GARDE], nom
 		assert f"needs: {GARDE}" in blocs[nom], nom
 		assert f"if: needs.{GARDE}.outputs.{nom} == 'true'" in blocs[nom], nom
+
+
+def test_les_regles_du_code_se_lisent_a_chaque_pr() -> None:
+	"""https://github.com/dascritch/machincast/issues/1017 : sans garde, le job tourne aussi pour un script bash ou une
+	dépendance."""
+	bloc = _test_jobs()["regles"]
+	assert "tests/socle/test_code_rules.py" in bloc
+	assert GARDE not in bloc
+	assert "\n    if:" not in bloc

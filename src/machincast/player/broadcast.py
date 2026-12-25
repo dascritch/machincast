@@ -1463,7 +1463,9 @@ class Broadcast:
 			(planned.choice, planned.parameters, planned.healthy, planned.details) for planned in self.upcoming
 		]
 		announcements = []
-		previous = None if current is None else current.choice
+		previous = None
+		if current is not None:
+			previous = current.choice
 		for (choice, announced_parameters, healthy, announced_details), start, cutoff in zip(
 			remainder, starts, cutoffs, strict=False
 		):

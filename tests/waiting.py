@@ -3,7 +3,7 @@
 Un test attend une condition, jamais une durée : `settle` laisse l'application traiter ses événements en attente
 (mise en page, signaux) et, si on la lui donne, attend la condition. Seule l'attente d'une absence (« aucune seconde
 demande n'est arrivée », « le titre ne change pas ») n'a pas de condition à guetter : `quiet` la nomme, et dit ce
-qu'elle laisse arriver. Un scénario de base.feature refuse toute autre attente à durée fixe dans tests/.
+qu'elle laisse arriver. Un scénario de code_rules.feature refuse toute autre attente à durée fixe dans tests/.
 """
 
 import time
