@@ -676,8 +676,7 @@ def write_inputs(document: tomlkit.TOMLDocument, inputs: Sequence[AudioInput]) -
 
 
 def inputs_changed(before: Settings, after: Settings) -> bool:
-	"""Les entrées audio ont changé : le service installé, elles se réservent aussitôt
-	(https://github.com/dascritch/machincast/issues/622)."""
+	"""Les entrées audio ont changé : leurs feeds suivent (https://github.com/dascritch/machincast/issues/623)."""
 	return before.inputs != after.inputs
 
 

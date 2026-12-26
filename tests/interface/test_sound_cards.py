@@ -153,6 +153,11 @@ def gives(block: Block, output: str, on_air: str | None, preview: str) -> None:
 	)
 
 
+@then("ses choix peuvent s'enregistrer")
+def can_be_saved(block: Block) -> None:
+	assert opened(block).valid()
+
+
 @then(parsers.parse("dans son choix de l'antenne, « {text} » a pour infobulle « {tooltip} »"))
 def line_tooltip(block: Block, text: str, tooltip: str) -> None:
 	choice = opened(block).ui.on_air

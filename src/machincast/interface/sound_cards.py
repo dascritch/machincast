@@ -11,7 +11,8 @@ bien démarrer » (machincast.interface.suggestions). Il choisit :
   (machincast.service_mixer, https://github.com/dascritch/machincast/issues/381) ;
 - la carte son de l'antenne (audio.device) et celle de la pré-écoute (audio.preview), chacune parmi les
   périphériques du poste (SoundCardsPort.outputs), la carte configurée en tête, et l'entrée « Sortie factice »
-  (configuration.DUMMY). La carte choisie pour l'une est grisée dans l'autre, sortie factice comprise. Avec le
+  (configuration.DUMMY). La carte choisie pour l'une est grisée dans l'autre, sortie factice comprise, sauf avec la
+  sortie virtuelle d'un plugin (https://github.com/dascritch/machincast/issues/1103). Avec le
   service de diffusion, la carte de l'antenne se choisit parmi celles du PipeWire du service
   (SoundCardsPort.on_air_outputs, https://github.com/dascritch/machincast/issues/381) : celle qu'il occupe est
   cachée aux sessions du poste.
@@ -179,7 +180,7 @@ class SoundCards(QWidget):
 	def valid(self) -> bool:
 		"""Une pré-écoute, sur une autre carte que l'antenne."""
 		preview = self.chosen_preview()
-		return (preview is not None) and (preview != self.chosen_on_air())
+		return (preview is not None) and (self._taken(preview) != self.chosen_on_air())
 
 	# ─── Listes ────────────────────────────────────────────────
 
@@ -201,6 +202,13 @@ class SoundCards(QWidget):
 	def _virtual(self) -> bool:
 		"""Des plugins permettent l'antenne sans carte son, sur une sortie qui sait la jouer."""
 		return all([plugins.active().virtual_outputs != [], self.chosen_output() in VIRTUAL_OUTPUTS])
+
+	def _taken(self, card: str | None) -> str | None:
+		"""La carte que l'autre choix ne peut pas prendre ; aucune, "", pour l'antenne en sortie virtuelle et la pré-écoute
+		désactivée, qui vont ensemble : un poste à une seule carte (https://github.com/dascritch/machincast/issues/1103)."""
+		if (card == DUMMY) and (self._virtual()):
+			return ""
+		return card
 
 	def _change_type(self) -> None:
 		"""Les cartes du nouveau type : l'antenne reste à renseigner, sauf sur la sortie factice ; la pré-écoute garde
@@ -225,8 +233,8 @@ class SoundCards(QWidget):
 		"""Grise ce qui ne peut pas être choisi, et les boutons qui ne peuvent pas servir."""
 		ui = self.ui
 		on_air, preview = self.chosen_on_air(), self.chosen_preview()
-		_grey_out(ui.on_air, preview, refuse_dummy=all([self.service.installed, not self._virtual()]))
-		_grey_out(ui.preview, on_air, refuse_dummy=False)
+		_grey_out(ui.on_air, self._taken(preview), refuse_dummy=all([self.service.installed, not self._virtual()]))
+		_grey_out(ui.preview, self._taken(on_air), refuse_dummy=False)
 		locked = (self.service.installed) and (self.service.running)
 		for item in (ui.output, ui.on_air):
 			item.setEnabled(not locked)

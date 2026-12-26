@@ -26,6 +26,7 @@ Fonctionnalité: Les entrées audio, choisies et nommées dans les Paramètres d
 		Alors la commande se termine avec le code 0
 		Et le fragment « /etc/wireplumber/wireplumber.conf.d/50-machincast.conf » désactive les nœuds « alsa_input.usb-studio » « alsa_input.pci.analog »
 		Et systemctl a été lancé avec « restart machincast-wireplumber.service »
+		Et la commande a dit « carte de l'antenne réservée au service de diffusion : alsa_output.usb-antenne »
 		Et la commande a dit « entrées audio réservées au service de diffusion : Studio A, Ligne »
 
 	Scénario: Sans entrée, la commande ne cache plus que la carte de l'antenne
@@ -35,12 +36,20 @@ Fonctionnalité: Les entrées audio, choisies et nommées dans les Paramètres d
 		Et le fragment « /etc/wireplumber/wireplumber.conf.d/50-machincast.conf » désactive seulement la carte de l'antenne
 		Et la commande a dit « aucune entrée audio réservée au service de diffusion »
 
+	Scénario: L'antenne en sortie virtuelle, la commande rend sa carte aux sessions du poste
+		Étant donné une configuration du service sur la sortie « pipewire », l'antenne en sortie virtuelle
+		Quand je lance « python -m machincast.input_reservation » avec cette configuration, dans la racine du scénario
+		Alors la commande se termine avec le code 0
+		Et le fragment « /etc/wireplumber/wireplumber.conf.d/50-machincast.conf » ne désactive aucun nœud
+		Et systemctl a été lancé avec « restart machincast-wireplumber.service »
+		Et la commande a dit « aucune carte de l'antenne réservée au service de diffusion »
+
 	Scénario: Un WirePlumber du service qui ne redémarre pas est signalé
 		Étant donné une configuration du service sur la sortie « pipewire », avec les entrées « Studio A » sur « alsa_input.usb-studio »
 		Et systemctl qui échoue
 		Quand je lance « python -m machincast.input_reservation » avec cette configuration, dans la racine du scénario
 		Alors la commande se termine avec le code 1
-		Et la commande a dit un message qui commence par « entrées audio non réservées : »
+		Et la commande a dit un message qui commence par « cartes son non réparties : »
 
 	Scénario: Une configuration invalide n'écrit rien
 		Étant donné une configuration du service dont deux entrées s'appellent « Studio »
@@ -108,14 +117,14 @@ Fonctionnalité: Les entrées audio, choisies et nommées dans les Paramètres d
 		Quand l'interface réserve les entrées de sa configuration
 		Alors pkexec a lancé « python -m machincast.input_reservation --config » avec la configuration, dans la racine du scénario
 		Et systemctl a été lancé avec « restart machincast-wireplumber.service », puis « --user restart wireplumber.service »
-		Et la réservation a dit « Entrées audio réservées au service de diffusion. »
+		Et la réservation a dit « Cartes son réparties entre le service de diffusion et cette session. »
 
 	Scénario: Une authentification refusée ne réserve rien
 		Étant donné pkexec et systemctl imités
 		Et pkexec qui refuse l'authentification
 		Quand l'interface réserve les entrées de sa configuration
 		Alors systemctl n'a pas été lancé
-		Et la réservation a dit « Entrées audio non réservées : authentification refusée. »
+		Et la réservation a dit « Cartes son non réparties : authentification refusée. »
 
 	Plan du scénario: Enregistrer des entrées changées les réserve avec le service installé, jamais sans
 		Étant donné l'horloge de l'interface au « 2026-11-24 10:00:00 »
@@ -129,3 +138,21 @@ Fonctionnalité: Les entrées audio, choisies et nommées dans les Paramètres d
 			| installé       | fois     |
 			| installé       | 1 fois   |
 			| non installé   | 0 fois   |
+
+	Plan du scénario: Changer la carte de l'antenne rend l'ancienne aux sessions du poste, sans relancer install.sh
+		https://github.com/dascritch/machincast/issues/1103 : l'antenne passée en sortie virtuelle, sa carte restait
+		cachée à la session, et la pré-écoute ne pouvait pas la prendre.
+
+		Étant donné l'horloge de l'interface au « 2026-11-24 10:00:00 »
+		Et le service de diffusion <installé>
+		Quand la fenêtre de l'interface s'ouvre
+		Et l'antenne était sur la carte « <avant> », et j'enregistre dans les Paramètres du service « <après> »
+		Alors la réservation des entrées a été demandée <fois>
+
+		Exemples:
+			| installé       | avant        | après        | fois     |
+			| installé       | carte-1      | dummy        | 1 fois   |
+			| installé       | dummy        | carte-1      | 1 fois   |
+			| installé       | carte-1      | carte-2      | 1 fois   |
+			| installé       | carte-1      | carte-1      | 0 fois   |
+			| non installé   | carte-1      | dummy        | 0 fois   |

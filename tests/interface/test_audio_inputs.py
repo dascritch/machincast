@@ -22,7 +22,7 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast import service
-from machincast.configuration import PROJECT_DIRECTORY, AudioInput, Crossfades, load
+from machincast.configuration import DUMMY, PROJECT_DIRECTORY, AudioInput, Crossfades, load
 from machincast.devices import Device
 from machincast.interface import dialogs
 from machincast.interface.audio_inputs import DEVICE, NAME, AudioInputs, InputReservation
@@ -83,12 +83,14 @@ def _inputs(text: str) -> tuple[AudioInput, ...]:
 	return tuple(found)
 
 
-def _configuration(system: System, inputs: tuple[AudioInput, ...], *, output: str = "pipewire") -> None:
+def _configuration(
+	system: System, inputs: tuple[AudioInput, ...], *, output: str = "pipewire", device: str = "alsa_output.usb-antenne"
+) -> None:
 	document = tomlkit.parse(configuration_test().path.read_text(encoding="utf-8"))
 	audio_section = document["audio"]
 	assert isinstance(audio_section, tomlkit.items.Table)
 	audio_section["output"] = output
-	audio_section["device"] = "alsa_output.usb-antenne"
+	audio_section["device"] = device
 	entries = tomlkit.array()
 	for audio_input in inputs:
 		entry = tomlkit.inline_table()
@@ -118,6 +120,11 @@ def station_inputs(sound_ports: SoundPorts, datatable: list[list[str]]) -> None:
 )
 def service_configuration(system: System, output: str, inputs: str | None) -> None:
 	_configuration(system, _inputs((inputs) or ("")), output=output)
+
+
+@given("une configuration du service sur la sortie « pipewire », l'antenne en sortie virtuelle")
+def virtual_configuration(system: System) -> None:
+	_configuration(system, (), device=DUMMY)
 
 
 @given(parsers.parse("une configuration du service dont deux entrées s'appellent « {name} »"))
@@ -268,8 +275,26 @@ def save_in_window(interface: Context, monkeypatch: pytest.MonkeyPatch, name: st
 	def answered(_parent: QWidget, shown: Settings, *_arguments: Any, **_keywords: Any) -> Settings:
 		return dataclasses.replace(shown, inputs=(AudioInput(device, name),))
 
+	opened = window(interface)
+	# Seul PipeWire a des cartes à réserver.
+	opened.audio = dataclasses.replace(opened.audio, output="pipewire")
 	monkeypatch.setattr(dialogs, "set_preferences", answered)
-	window(interface)._preferences(SERVICE)
+	opened._preferences(SERVICE)
+
+
+@when(
+	parsers.parse(
+		"l'antenne était sur la carte « {before} », et j'enregistre dans les Paramètres du service « {after} »"
+	)
+)
+def save_on_air(interface: Context, monkeypatch: pytest.MonkeyPatch, before: str, after: str) -> None:
+	def answered(_parent: QWidget, shown: Settings, *_arguments: Any, **_keywords: Any) -> Settings:
+		return dataclasses.replace(shown, on_air=after)
+
+	opened = window(interface)
+	opened.audio = dataclasses.replace(opened.audio, output="pipewire", device=before)
+	monkeypatch.setattr(dialogs, "set_preferences", answered)
+	opened._preferences(SERVICE)
 
 
 # ─── Alors ─────────────────────────────────────────────────
@@ -279,6 +304,11 @@ def save_in_window(interface: Context, monkeypatch: pytest.MonkeyPatch, name: st
 def exit_code(system: System, code: int) -> None:
 	assert system.result is not None
 	assert system.result.returncode == code, system.result.stderr
+
+
+@then(parsers.parse("le fragment « {path} » ne désactive aucun nœud"))
+def fragment_without_node(system: System, path: str) -> None:
+	assert "node.name" not in (system.root / path.lstrip("/")).read_text(encoding="utf-8")
 
 
 @then(parsers.re(r"le fragment « (?P<path>[^»]+) » désactive les nœuds (?P<nodes>«.+»)$"))

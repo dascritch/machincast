@@ -1126,7 +1126,10 @@ def load(path: Path | None = None) -> Configuration:
 		)
 	device = reader.optional_text("audio", "device")
 	preview = reader.text("audio", "preview")
-	if preview == device:
+	# L'antenne en sortie virtuelle et la pré-écoute désactivée ne se disputent aucune carte
+	# (https://github.com/dascritch/machincast/issues/1103).
+	virtual = (device == DUMMY) and (output in VIRTUAL_OUTPUTS)
+	if (preview == device) and (not virtual):
 		raise reader.error(_("key audio.pre-listen: the pre-listen must use another device than the on-air one"))
 
 	outputs = Outputs(
