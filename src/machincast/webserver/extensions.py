@@ -31,6 +31,7 @@ from typing import Any
 from machincast.clock import SystemClock
 from machincast.i18n import _
 from machincast.plugins.repository import Opener
+from machincast.shared.protocol import player_pb2 as contract
 from machincast.webserver import agenda, live, openapi, rendering, template
 from machincast.webserver.api import answer, error
 from machincast.webserver.app import Request, Response, Route, redirect
@@ -97,7 +98,7 @@ class Tools:
 		(machincast.webserver.rendering, https://github.com/dascritch/machincast/issues/597)."""
 		return rendering.render(template_, **context)
 
-	async def ask(self, request: dict[str, Any]) -> live.Answer:
+	async def ask(self, request: contract.Request) -> live.Answer:
 		"""Une demande à Machin player, au nom du compte de la session, et sa réponse."""
 		return await asyncio.to_thread(live.ask, self.state_socket, request, self.session.user)
 

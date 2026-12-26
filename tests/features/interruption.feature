@@ -313,9 +313,9 @@ Fonctionnalité: Interruption manuelle de l'antenne
 
 		Exemples:
 			| socket         | demande                                                         | signalé                                                                     |
-			| de l'intranet  | {"command": "interrupt", "item": "sound"}                       | une demande de l'intranet nomme le compte qui la fait                        |
-			| de l'intranet  | {"command": "interrupt", "item": "sound", "user": "pas un nom"} | une demande de l'intranet nomme le compte qui la fait                        |
-			| d'état         | {"command": "interrupt", "item": "sound", "user": "regie"}      | le compte d'une demande ne se donne que sur la socket de l'intranet          |
+			| de l'intranet  | {"interrupt": {"item": "INTERRUPTION_SOUND"}}                       | une demande de l'intranet nomme le compte qui la fait                        |
+			| de l'intranet  | {"interrupt": {"item": "INTERRUPTION_SOUND"}, "user": "pas un nom"} | une demande de l'intranet nomme le compte qui la fait                        |
+			| d'état         | {"interrupt": {"item": "INTERRUPTION_SOUND"}, "user": "regie"}      | le compte d'une demande ne se donne que sur la socket de l'intranet          |
 
 	# ─── La réponse à une demande de l'intranet (https://github.com/dascritch/machincast/issues/593) ───
 	# Une demande de l'intranet peut donner un identifiant ; Machin player lui répond, sur la même connexion, entre deux
@@ -341,21 +341,21 @@ Fonctionnalité: Interruption manuelle de l'antenne
 		Et la socket d'état et celle de l'intranet dans un répertoire temporaire
 		Quand la diffusion démarre sur un moteur simulé
 		Et la diffusion avance de 10 secondes
-		Et le serveur intranet envoie « {"command": "interrupt", "item": "sequence", "user": "regie", "id": "b2"} »
+		Et le serveur intranet envoie « {"interrupt": {"item": "INTERRUPTION_SEQUENCE"}, "user": "regie", "id": "b2"} »
 		Et la diffusion avance de 5 secondes
 		Alors le serveur intranet reçoit la réponse « b2 », refusée parce que « no sequence on air »
 		Et le log note, depuis « intranet », par « regie », l'alerte « interruption manuelle ignorée » : « aucune séquence à l'antenne »
 		Quand la diffusion s'arrête
 		Alors l'airplay montre les passages « f1 »
 
-	Scénario: Une demande illisible de l'intranet, qui donne son identifiant, reçoit son refus
+	Scénario: Une demande incomplète de l'intranet, qui donne son identifiant, reçoit son refus
 		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
 		Et chaque sonore dure 60 secondes
 		Et la socket d'état et celle de l'intranet dans un répertoire temporaire
 		Quand la diffusion démarre sur un moteur simulé
 		Et la diffusion avance de 10 secondes
-		Et le serveur intranet envoie « {"command": "voler", "user": "regie", "id": "c3"} »
-		Alors le serveur intranet reçoit la réponse « c3 », refusée parce que « commande inconnue : voler »
+		Et le serveur intranet envoie « {"user": "regie", "id": "c3"} »
+		Alors le serveur intranet reçoit la réponse « c3 », refusée parce que « aucune commande que cette version de Machin player connaisse »
 		Quand la diffusion s'arrête
 
 	Scénario: Une demande sans identifiant ne reçoit que les états, comme celles de l'interface
@@ -364,7 +364,7 @@ Fonctionnalité: Interruption manuelle de l'antenne
 		Et la socket d'état et celle de l'intranet dans un répertoire temporaire
 		Quand la diffusion démarre sur un moteur simulé
 		Et la diffusion avance de 10 secondes
-		Et le serveur intranet envoie « {"command": "interrupt", "item": "sound", "user": "regie"} »
+		Et le serveur intranet envoie « {"interrupt": {"item": "INTERRUPTION_SOUND"}, "user": "regie"} »
 		Et la diffusion avance de 5 secondes
 		Et la diffusion s'arrête
 		Alors le serveur intranet n'a reçu que des états
@@ -375,14 +375,14 @@ Fonctionnalité: Interruption manuelle de l'antenne
 		Et la socket d'état et celle de l'intranet dans un répertoire temporaire
 		Quand la diffusion démarre sur un moteur simulé
 		Et la diffusion avance de 10 secondes
-		Et le serveur intranet demande « {"command": "interrupt", "item": "sequence"} » pour le compte « regie », et attend
+		Et le serveur intranet demande « {"interrupt": {"item": "INTERRUPTION_SEQUENCE"}} » pour le compte « regie », et attend
 		Et la diffusion avance de 5 secondes
 		Alors le serveur intranet apprend que sa demande est refusée : « aucune séquence à l'antenne »
-		Quand le serveur intranet demande « {"command": "interrupt", "item": "sound"} » pour le compte « regie », et attend
+		Quand le serveur intranet demande « {"interrupt": {"item": "INTERRUPTION_SOUND"}} » pour le compte « regie », et attend
 		Et la diffusion avance de 5 secondes
 		Alors le serveur intranet apprend que sa demande est faite
 		Quand la diffusion s'arrête
-		Et le serveur intranet demande « {"command": "interrupt", "item": "sound"} » pour le compte « regie », et attend
+		Et le serveur intranet demande « {"interrupt": {"item": "INTERRUPTION_SOUND"}} » pour le compte « regie », et attend
 		Alors le serveur intranet apprend que sa demande est refusée : « Machin player ne diffuse pas »
 
 	Plan du scénario: L'identifiant d'une demande ne vient que de la socket de l'intranet, et se lit
@@ -399,8 +399,8 @@ Fonctionnalité: Interruption manuelle de l'antenne
 
 		Exemples:
 			| socket        | demande                                                                   | signalé                                                                         |
-			| d'état        | {"command": "interrupt", "item": "sound", "id": "a1"}                     | l'identifiant d'une demande ne se donne que sur la socket de l'intranet          |
-			| de l'intranet | {"command": "interrupt", "item": "sound", "user": "regie", "id": "a 1"}   | l'identifiant d'une demande : de 1 à 64 lettres, chiffres, « _ » ou « - »         |
+			| d'état        | {"interrupt": {"item": "INTERRUPTION_SOUND"}, "id": "a1"}                     | l'identifiant d'une demande ne se donne que sur la socket de l'intranet          |
+			| de l'intranet | {"interrupt": {"item": "INTERRUPTION_SOUND"}, "user": "regie", "id": "a 1"}   | l'identifiant d'une demande : de 1 à 64 lettres, chiffres, « _ » ou « - »         |
 
 	# ─── Avancer l'événement suivant (https://github.com/dascritch/machincast/issues/257) ───
 	# L'événement suivant, la première occurrence à venir qui prendra l'antenne, commence aussitôt, au-dessus de tout,
@@ -672,7 +672,7 @@ Fonctionnalité: Interruption manuelle de l'antenne
 		Et la socket d'état et celle de l'intranet dans un répertoire temporaire
 		Quand la diffusion démarre sur un moteur simulé
 		Et la diffusion avance de 10 secondes
-		Et le serveur intranet envoie, pour le sonore « j1 », « {"command": "insert", "sound": SOUND, "user": "regie", "id": "s1"} »
+		Et le serveur intranet envoie, pour le sonore « j1 », « {"insert": {"sound_id": SOUND}, "user": "regie", "id": "s1"} »
 		Et la diffusion avance de 2 secondes
 		Alors le serveur intranet reçoit la réponse « s1 », faite
 		Quand la diffusion avance de 128 secondes
@@ -753,7 +753,7 @@ Fonctionnalité: Interruption manuelle de l'antenne
 		Et la socket d'état et celle de l'intranet dans un répertoire temporaire
 		Quand la diffusion démarre sur un moteur simulé
 		Et la diffusion avance de 10 secondes
-		Et le serveur intranet envoie, pour la séquence « Annonce », « {"command": "insert", "sequence": SEQUENCE, "blank": "before", "user": "regie", "id": "d4"} »
+		Et le serveur intranet envoie, pour la séquence « Annonce », « {"insert": {"sequence_id": SEQUENCE, "blank": "INSERTION_BLANK_BEFORE"}, "user": "regie", "id": "d4"} »
 		Et la diffusion avance de 2 secondes
 		Alors le serveur intranet reçoit la réponse « d4 », faite
 		Et le log note l'insertion manuelle « de la séquence « Annonce » après le sonore « f1 », avec un blanc de 5 secondes avant »
@@ -766,8 +766,8 @@ Fonctionnalité: Interruption manuelle de l'antenne
 		Et la socket d'état et celle de l'intranet dans un répertoire temporaire
 		Quand la diffusion démarre sur un moteur simulé
 		Et la diffusion avance de 10 secondes
-		Et le serveur intranet envoie, pour la séquence « Annonce », « {"command": "insert", "sequence": SEQUENCE, "blank": "pendant", "user": "regie", "id": "e5"} »
-		Alors le serveur intranet reçoit la réponse « e5 », refusée parce que « le blanc d'une insertion est « before », « after » ou « both » »
+		Et le serveur intranet envoie, pour la séquence « Annonce », « {"insert": {"sequence_id": SEQUENCE, "blank": 9}, "user": "regie", "id": "e5"} »
+		Alors le serveur intranet reçoit la réponse « e5 », refusée parce que « le blanc d'une insertion est avant, après, ou les deux »
 		Quand la diffusion s'arrête
 		Alors le log ne note aucune insertion manuelle
 
@@ -788,7 +788,7 @@ Fonctionnalité: Interruption manuelle de l'antenne
 		Et la socket d'état dans un répertoire temporaire
 		Quand la diffusion démarre sur un moteur simulé
 		Et la diffusion avance de 10 secondes
-		Et un client de la socket d'état demande « {"command": "interrupt", "item": "restart_sound"} »
+		Et un client de la socket d'état demande « {"interrupt": {"item": "INTERRUPTION_RESTART_SOUND"}} »
 		Et la diffusion avance de 5 secondes
 		Et la diffusion s'arrête
 		Alors l'airplay montre les passages « f1 », « f1 »
@@ -826,7 +826,7 @@ Fonctionnalité: Interruption manuelle de l'antenne
 		Et la socket d'état dans un répertoire temporaire
 		Quand la diffusion démarre sur un moteur simulé
 		Et la diffusion avance de 10 secondes
-		Et un client de la socket d'état demande « {"command": "interrupt", "item": "sound"} »
+		Et un client de la socket d'état demande « {"interrupt": {"item": "INTERRUPTION_SOUND"}} »
 		Et la diffusion avance de 5 secondes
 		Et la diffusion s'arrête
 		Alors l'airplay montre les passages « f1 », « f2 »
@@ -845,13 +845,13 @@ Fonctionnalité: Interruption manuelle de l'antenne
 		Et le journal du binaire a signalé « demande ignorée sur la socket d'état »
 
 		Exemples:
-			| demande                                          |
-			| pas du JSON                                      |
-			| {"command": "stop"}                          |
-			| {"command": "stop", "item": "sound"}     |
-			| {"command": "interrupt", "item": "bank"} |
-			| [1, 2]                                           |
-			| {"command": "reread_grid", "item": "x"} |
-			| {"command": "advance"}                          |
-			| {"command": "advance", "event": "Journal"}  |
-			| {"command": "advance", "event": true}       |
+			| demande                         |
+			| des octets illisibles           |
+			| {}                              |
+			| {"interrupt": {}}               |
+			| {"interrupt": {"item": 99}}     |
+			| {"advance": {}}                 |
+			| {"advance": {"event_id": "-5"}} |
+			| {"insert": {}}                  |
+			| {"insert": {"bank_id": "0"}}    |
+			| {"cut_by_feed": {}}             |

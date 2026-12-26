@@ -62,16 +62,16 @@ Fonctionnalité: Les règles du cartouchier, sans base
 
 		Exemples:
 			| bouton    | demande                                              |
-			| Jingle    | {"command": "insert", "bank": 1, "blank": "after"}   |
-			| Jazz      | {"command": "insert", "bank": 2}                     |
-			| Chronique | {"command": "insert", "sequence": 1}                 |
-			| Couper    | {"command": "cut_by_fallback", "event": 1}           |
-			| Studio    | {"command": "cut_by_feed", "feed": 1}                |
-			| Suivant   | {"command": "interrupt", "item": "sound"}            |
-			| Après     | {"command": "interrupt", "item": "sequence"}         |
-			| Fil       | {"command": "interrupt", "item": "event"}            |
-			| Reprendre | {"command": "interrupt", "item": "restart_sound"}    |
-			| Avancer   | {"command": "advance", "event": 12}                  |
+			| Jingle    | {"insert": {"bank_id": 1, "blank": "INSERTION_BLANK_AFTER"}}   |
+			| Jazz      | {"insert": {"bank_id": 2}}                     |
+			| Chronique | {"insert": {"sequence_id": 1}}                 |
+			| Couper    | {"cut_by_fallback": {"event_id": 1}}           |
+			| Studio    | {"cut_by_feed": {"feed_id": 1}}                |
+			| Suivant   | {"interrupt": {"item": "INTERRUPTION_SOUND"}}            |
+			| Après     | {"interrupt": {"item": "INTERRUPTION_SEQUENCE"}}         |
+			| Fil       | {"interrupt": {"item": "INTERRUPTION_EVENT"}}            |
+			| Reprendre | {"interrupt": {"item": "INTERRUPTION_RESTART_SOUND"}}    |
+			| Avancer   | {"advance": {"event_id": 12}}                  |
 
 	Scénario: Une action refusée par Machin player le dit, avec sa raison
 		Étant donné Machin player, qui refuse les demandes parce que « no sequence on air »

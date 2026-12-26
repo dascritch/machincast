@@ -25,6 +25,8 @@ from machincast.clock import SystemClock
 from machincast.i18n import _, logged
 from machincast.shared.grid import Planned, plan, wall_hour
 from machincast.shared.grid_repository import GridRepository
+from machincast.shared.protocol import player_pb2 as contract
+from machincast.shared.protocol.framing import framed
 from machincast.webserver import queries
 from machincast.webserver.queries import Connection
 
@@ -180,12 +182,15 @@ class Answer:
 	reason: str | None = None
 
 
-def ask(path: Path, request: dict[str, Any], user: str, timeout: float = ANSWER) -> Answer:
+def ask(path: Path, request: contract.Request, user: str, timeout: float = ANSWER) -> Answer:
 	"""Envoie une demande à Machin player, par la socket de l'intranet, au nom du compte de la session, et attend sa
 	réponse : les états qu'il publie entre-temps sont passés. Sans Machin player, ou sans réponse à temps, la demande
 	est refusée, avec sa raison."""
 	identifier = secrets.token_hex(8)
-	line = json.dumps({**request, "user": user, "id": identifier}) + "\n"
+	sent = contract.Request()
+	sent.CopyFrom(request)
+	sent.user = user
+	sent.id = identifier
 	clock = SystemClock()
 	deadline = clock.now() + timedelta(seconds=timeout)
 	received = b""
@@ -193,7 +198,7 @@ def ask(path: Path, request: dict[str, Any], user: str, timeout: float = ANSWER)
 		with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
 			client.settimeout(timeout)
 			client.connect(str(path))
-			client.sendall(line.encode())
+			client.sendall(framed(sent))
 			while clock.now() < deadline:
 				client.settimeout(max(0.01, (deadline - clock.now()).total_seconds()))
 				chunk = client.recv(65536)

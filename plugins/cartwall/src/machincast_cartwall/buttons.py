@@ -9,6 +9,7 @@ demander un blanc de 5 secondes avant, après, ou les deux (https://github.com/d
 from dataclasses import dataclass
 from typing import Any
 
+from machincast.shared.protocol import player_pb2 as contract
 from machincast_cartwall.texts import t
 
 ACTIONS: dict[str, tuple[str, str | None]] = {
@@ -26,14 +27,20 @@ ACTIONS: dict[str, tuple[str, str | None]] = {
 }
 """Chaque action, son libellé, et ce qu'elle vise : un secours, un feed, une séquence, une banque, ou rien."""
 INTERRUPTIONS = {
-	"skip_sound": "sound",
-	"skip_sequence": "sequence",
-	"cut_to_background": "event",
-	"restart_sound": "restart_sound",
-	"restart_event": "restart_event",
-	"restart_sequence": "restart_sequence",
+	"skip_sound": contract.INTERRUPTION_SOUND,
+	"skip_sequence": contract.INTERRUPTION_SEQUENCE,
+	"cut_to_background": contract.INTERRUPTION_EVENT,
+	"restart_sound": contract.INTERRUPTION_RESTART_SOUND,
+	"restart_event": contract.INTERRUPTION_RESTART_EVENT,
+	"restart_sequence": contract.INTERRUPTION_RESTART_SEQUENCE,
 }
 """Les actions qui sont une interruption de Machin player, et ce qu'elles interrompent."""
+INSERTION_BLANKS = {
+	None: contract.INSERTION_BLANK_UNSPECIFIED,
+	"before": contract.INSERTION_BLANK_BEFORE,
+	"after": contract.INSERTION_BLANK_AFTER,
+	"both": contract.INSERTION_BLANK_BOTH,
+}
 BLANKS = {
 	None: "no blank",
 	"before": "a blank of 5 seconds before",
@@ -90,28 +97,26 @@ def target_kind(action: str) -> str | None:
 	return ACTIONS[action][1]
 
 
-def request(button: Button, state: dict[str, Any]) -> dict[str, Any] | None:
+def request(button: Button, state: dict[str, Any]) -> contract.Request | None:
 	"""La demande à Machin player, sans le compte, que le serveur intranet ajoute ; None si elle n'a pas de sens
 	maintenant : avancer sans événement suivant publié."""
 	interruption = INTERRUPTIONS.get(button.action)
 	if interruption is not None:
-		return {"command": "interrupt", "item": interruption}
-	if button.action == "advance":
-		following = state.get("next_event")
-		if not isinstance(following, dict):
-			return None
-		return {"command": "advance", "event": following.get("id")}
-	if button.action == "cut_by_fallback":
-		return {"command": "cut_by_fallback", "event": button.target}
-	if button.action == "cut_by_feed":
-		return {"command": "cut_by_feed", "feed": button.target}
-	key = "bank"
+		return contract.Request(interrupt=contract.Interrupt(item=interruption))
+	match button.action:
+		case "advance":
+			following = state.get("next_event")
+			if not isinstance(following, dict):
+				return None
+			return contract.Request(advance=contract.Advance(event_id=following.get("id")))
+		case "cut_by_fallback":
+			return contract.Request(cut_by_fallback=contract.CutByFallback(event_id=button.target))
+		case "cut_by_feed":
+			return contract.Request(cut_by_feed=contract.CutByFeed(feed_id=button.target))
+	blank = INSERTION_BLANKS[button.blank]
 	if button.action == "insert_sequence":
-		key = "sequence"
-	asked: dict[str, Any] = {"command": "insert", key: button.target}
-	if button.blank is not None:
-		asked["blank"] = button.blank
-	return asked
+		return contract.Request(insert=contract.Insert(sequence_id=button.target, blank=blank))
+	return contract.Request(insert=contract.Insert(bank_id=button.target, blank=blank))
 
 
 def as_json(button: Button) -> dict[str, Any]:

@@ -29,10 +29,12 @@ from machincast.player.engine import AudioEngine, PlaybackTrack, Track, TrackOpt
 from machincast.player.outputs import Outputs
 from machincast.player.saving import LEVELS
 from machincast.player.simulation import SimulatedEngine
-from machincast.player.state import StateSocket, request_regenerate, request_reread_grid
+from machincast.player.state import StateSocket
 from machincast.plugins import Live
 from machincast.plugins.points import Points
 from machincast.randomness import create_randomness
+from machincast.shared.protocol import player_pb2 as contract
+from machincast.shared.protocol.framing import framed
 from tests.categories import inverted
 from tests.database_fixtures import SECRETS_KEY, configuration_test, sample_database_parameters
 from tests.log_texts import shown, stored
@@ -349,13 +351,13 @@ def temporary_socket(bench: Bench, tmp_path: Path) -> None:
 	bench.state = StateSocket(tmp_path / "run" / "machincast" / "lecture.sock")
 
 
-def _send(bench: Bench, request: str) -> None:
+def _send(bench: Bench, request: contract.Request) -> None:
 	"""La demande est envoyée à la socket d'état, qui attend qu'elle arrive."""
 	state = bench.state
 	assert state is not None
 	with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
 		client.connect(str(state.path))
-		client.sendall(request.encode())
+		client.sendall(framed(request))
 		client.settimeout(5.0)
 		client.recv(1)
 		limit = time.monotonic() + 5.0
@@ -368,14 +370,14 @@ def _send(bench: Bench, request: str) -> None:
 def reread_grid(bench: Bench) -> None:
 	"""Comme après une session sautée (https://github.com/dascritch/machincast/issues/273) ou un événement enregistré
 	(https://github.com/dascritch/machincast/issues/266)."""
-	_send(bench, request_reread_grid())
+	_send(bench, contract.Request(reread_grid=contract.RereadGrid()))
 
 
 @when("l'interface demande à Machin player de régénérer les prochains titres")
 def regenerate(bench: Bench) -> None:
 	"""https://github.com/dascritch/machincast/issues/858 : l'entrée « Régénérer les prochains titres » du menu
 	« Diffusion »."""
-	_send(bench, request_regenerate())
+	_send(bench, contract.Request(regenerate=contract.Regenerate()))
 
 
 @given(parsers.parse("chaque sonore dure {duration:d} secondes"))

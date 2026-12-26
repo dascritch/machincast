@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from machincast.player.state import BLANKS, INTERRUPTIONS
+from machincast.player.state import INSERTION_BLANKS, INTERRUPTIONS
 from machincast.shared.grid import Priority
 from machincast.shared.protocol import player_pb2 as contract
 
@@ -46,12 +46,12 @@ def priorities() -> None:
 
 @then("le contrat a une valeur pour chaque élément à interrompre, et aucune autre")
 def interruptions() -> None:
-	assert set(contract.Interruption.keys()) == named("INTERRUPTION", INTERRUPTIONS)
+	assert set(contract.Interruption.keys()) == named("INTERRUPTION", INTERRUPTIONS.values())
 
 
 @then("le contrat a une valeur pour chaque place d'un blanc inséré, et aucune autre")
 def blanks() -> None:
-	assert set(contract.InsertionBlank.keys()) == named("INSERTION_BLANK", BLANKS)
+	assert set(contract.InsertionBlank.keys()) == named("INSERTION_BLANK", filter(None, INSERTION_BLANKS.values()))
 
 
 @given("un état publié, avec un sonore à l'antenne, le suivant, et un artiste inconnu")
