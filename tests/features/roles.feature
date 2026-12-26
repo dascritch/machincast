@@ -79,9 +79,9 @@ Fonctionnalité: Rôles PostgreSQL et droits par binaire
 			| api_sessions     | oui  | oui     | oui      | non       |
 			| api_browsers     | oui  | oui     | oui      | non       |
 			| parameters       | non  | non     | non      | non       |
-			| tag_types        | non  | non     | non      | non       |
-			| tags             | non  | non     | non      | non       |
-			| sound_tags       | non  | non     | non      | non       |
+			| tag_types        | oui  | non     | non      | non       |
+			| tags             | oui  | non     | non      | non       |
+			| sound_tags       | oui  | non     | non      | non       |
 
 	Plan du scénario: Seule l'interface accepte une connexion à distance, au pupitre
 		https://github.com/dascritch/machincast/issues/547 : le serveur intranet, exposé au réseau, ne modifie que les

@@ -743,9 +743,9 @@ Fonctionnalité: Schéma de la base de données
 
 	# ─── Étiquettes (https://github.com/dascritch/machincast/issues/1095) ───
 
-	Scénario: Un sonore porte plusieurs étiquettes, d'un type ou sans type
+	Scénario: Un sonore porte plusieurs étiquettes
 		Étant donné les éléments de référence en base
-		Et les étiquettes « calme », de type « Ambiance », et « Été », sans type
+		Et les étiquettes « calme », de type « Ambiance », et « Été », de type « Saison »
 		Quand j'enregistre dans "sound_tags" : sound_id = {sonore}, tag_id = {calme}
 		Et j'enregistre dans "sound_tags" : sound_id = {sonore}, tag_id = {ete}
 		Alors la base accepte l'enregistrement
@@ -753,14 +753,14 @@ Fonctionnalité: Schéma de la base de données
 
 	Scénario: Un sonore ne porte qu'une fois une étiquette
 		Étant donné les éléments de référence en base
-		Et les étiquettes « calme », de type « Ambiance », et « Été », sans type
+		Et les étiquettes « calme », de type « Ambiance », et « Été », de type « Saison »
 		Quand j'enregistre dans "sound_tags" : sound_id = {sonore}, tag_id = {calme}
 		Et j'enregistre dans "sound_tags" : sound_id = {sonore}, tag_id = {calme}
 		Alors la base refuse l'enregistrement
 
 	Plan du scénario: Un nom est unique parmi les étiquettes d'un type, et parmi les types, majuscules ignorées
 		Étant donné les éléments de référence en base
-		Et les étiquettes « calme », de type « Ambiance », et « Été », sans type
+		Et les étiquettes « calme », de type « Ambiance », et « Été », de type « Saison »
 		Quand j'enregistre dans "<table>" : <valeurs>
 		Alors la base <verdict> l'enregistrement
 
@@ -768,15 +768,20 @@ Fonctionnalité: Schéma de la base de données
 			| table     | valeurs                                  | verdict |
 			| tags      | name = 'calme', tag_type_id = {ambiance} | refuse  |
 			| tags      | name = 'Calme', tag_type_id = {ambiance} | refuse  |
-			| tags      | name = 'calme'                           | accepte |
-			| tags      | name = 'été'                             | refuse  |
+			| tags      | name = 'calme', tag_type_id = {saison}   | accepte |
+			| tags      | name = 'été', tag_type_id = {saison}     | refuse  |
 			| tags      | name = 'Été', tag_type_id = {ambiance}   | accepte |
 			| tag_types | name = 'ambiance'                        | refuse  |
 			| tag_types | name = 'Tempo'                           | accepte |
 
+	Scénario: Une étiquette a toujours un type
+		Étant donné les éléments de référence en base
+		Quand j'enregistre dans "tags" : name = 'calme'
+		Alors la base refuse l'enregistrement
+
 	Plan du scénario: Supprimer une étiquette ou un sonore retire leur liaison, sans toucher à l'autre
 		Étant donné les éléments de référence en base
-		Et les étiquettes « calme », de type « Ambiance », et « Été », sans type
+		Et les étiquettes « calme », de type « Ambiance », et « Été », de type « Saison »
 		Quand j'enregistre dans "sound_tags" : sound_id = {sonore}, tag_id = {calme}
 		Et je supprime de "<table>" la ligne {<ligne>}
 		Alors la table « sound_tags » a 0 lignes
@@ -790,7 +795,7 @@ Fonctionnalité: Schéma de la base de données
 
 	Scénario: Un type qui a encore des étiquettes ne se supprime pas
 		Étant donné les éléments de référence en base
-		Et les étiquettes « calme », de type « Ambiance », et « Été », sans type
+		Et les étiquettes « calme », de type « Ambiance », et « Été », de type « Saison »
 		Quand je supprime de "tag_types" la ligne {ambiance}
 		Alors la base refuse l'enregistrement
 		Et la table « tags » a 2 lignes
@@ -813,6 +818,7 @@ Fonctionnalité: Schéma de la base de données
 
 	Plan du scénario: Les textes saisis à la main sont limités à 255 caractères
 		Étant donné les éléments de référence en base
+		Et les étiquettes « calme », de type « Ambiance », et « Été », de type « Saison »
 		Quand j'enregistre dans "<table>" : <autres>, <colonne> = repeat('é', <longueur>)
 		Alors la base <verdict> l'enregistrement
 
@@ -839,8 +845,8 @@ Fonctionnalité: Schéma de la base de données
 			| log        | level = 'info'                                           | kind      | 256      | refuse  |
 			| tag_types  | properties = '{}'                                        | name      | 255      | accepte |
 			| tag_types  | properties = '{}'                                        | name      | 256      | refuse  |
-			| tags       | properties = '{}'                                        | name      | 255      | accepte |
-			| tags       | properties = '{}'                                        | name      | 256      | refuse  |
+			| tags       | tag_type_id = {ambiance}                                 | name      | 255      | accepte |
+			| tags       | tag_type_id = {ambiance}                                 | name      | 256      | refuse  |
 
 	Plan du scénario: Les chemins, URL et messages ne sont pas limités à 255 caractères
 		Étant donné les éléments de référence en base

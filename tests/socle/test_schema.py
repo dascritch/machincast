@@ -213,12 +213,13 @@ def bank_second(context: Context) -> None:
 	)
 
 
-@given("les étiquettes « calme », de type « Ambiance », et « Été », sans type")
+@given("les étiquettes « calme », de type « Ambiance », et « Été », de type « Saison »")
 def tags(context: Context) -> None:
 	r = context.references
 	r["ambiance"] = insert(context, "tag_types", {"name": "'Ambiance'"})
+	r["saison"] = insert(context, "tag_types", {"name": "'Saison'"})
 	r["calme"] = insert(context, "tags", {"name": "'calme'", "tag_type_id": str(r["ambiance"])})
-	r["ete"] = insert(context, "tags", {"name": "'Été'"})
+	r["ete"] = insert(context, "tags", {"name": "'Été'", "tag_type_id": str(r["saison"])})
 
 
 @given("un passage du sonore de référence dans l'airplay")

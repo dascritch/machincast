@@ -272,11 +272,11 @@ Aucun écran ne les montre encore : les tables sont là ([#1095](https://github.
 | --- | --- | --- |
 | `tag_types` | `id`, `name` | Un type d'étiquettes : « Genre », « Ambiance », « Tempo »… |
 | `tags` | `id`, `name` | Une étiquette. |
-| `tags` | `tag_type_id` | Son type ; vide pour une étiquette sans type. |
+| `tags` | `tag_type_id` | Son type, obligatoire. |
 | `sound_tags` | `sound_id`, `tag_id` | Liaison. Un sonore porte plusieurs étiquettes, chacune une seule fois. |
 
 `tag_types` et `tags` ont une colonne `properties`, comme les autres éléments.
-Un nom est unique parmi les étiquettes d'un même type, ou sans type, et parmi les types, sans tenir compte des majuscules : « Calme » et « calme » sont la même étiquette.
+Un nom est unique parmi les étiquettes d'un même type, et parmi les types, sans tenir compte des majuscules : « Calme » et « calme » sont la même étiquette.
 Supprimer une étiquette ou un sonore de la base retire leur liaison.
 Un type qui a encore des étiquettes ne se supprime pas.
 
@@ -374,9 +374,9 @@ Ils sont créés par la migration `0001.initial-schema` ([#4](https://github.com
 | `api_sessions` | — | — | lire, insérer, modifier | lire, insérer, modifier |
 | `api_browsers` | — | — | lire, supprimer | lire, insérer, modifier `used_at` |
 | `parameters` | lire ; insérer, modifier, à son démarrage ([#123](https://github.com/dascritch/machincast/issues/123), migration `0015.parameters-player-import`) | — | lire, insérer, modifier, supprimer | — |
-| `tag_types` | lire | lire | lire, insérer, modifier, supprimer | — |
-| `tags` | lire | lire, insérer | lire, insérer, modifier, supprimer | — |
-| `sound_tags` | lire | lire, insérer, supprimer | lire, insérer, supprimer | — |
+| `tag_types` | lire | lire | lire, insérer, modifier, supprimer | lire |
+| `tags` | lire | lire, insérer | lire, insérer, modifier, supprimer | lire |
+| `sound_tags` | lire | lire, insérer, supprimer | lire, insérer, supprimer | lire |
 | `_yoyo_migration`, les migrations appliquées | lire, pour vérifier qu'un plugin est installé ([#759](https://github.com/dascritch/machincast/issues/759), migration `0016.migrations-read`) | lire | lire | lire |
 
 Une vue lit ses tables avec les droits de qui l'interroge (`security_invoker`), et n'est ouverte, en lecture seule, qu'aux rôles qui lisent toutes ses tables ([#780](https://github.com/dascritch/machincast/issues/780)) : la lecture, l'interface et l'intranet pour `targets`, `located_sounds`, `unfolded_items` et `named_plays` ; l'indexation, l'interface et l'intranet pour `indexed_directories`.
