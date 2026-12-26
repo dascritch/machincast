@@ -202,6 +202,34 @@ Fonctionnalité: Fichier de configuration
 		Quand je charge la configuration
 		Alors les crossfades durent par défaut 0 seconde au début et 5 secondes à la fin
 
+	Plan du scénario: Un fondu ne dure jamais plus de 10 secondes : une valeur plus longue y est ramenée, et le journal le dit
+		https://github.com/dascritch/machincast/issues/1019 : une vieille configuration n'empêche pas Machin
+		player de démarrer.
+
+		Étant donné une configuration valide où la clé "crossfades.maximum" vaut 30
+		Et la clé "crossfades.start" vaut <début>
+		Et la clé "crossfades.end" vaut 3
+		Et la clé "blank_cards.sound_end_crossfade" vaut <fiche>
+		Quand je charge la configuration
+		Alors les crossfades se règlent au dixième de seconde, jusqu'à 10 secondes
+		Et les crossfades durent par défaut <retenu> au début et 3 secondes à la fin
+		Et une nouvelle fiche de sonore a un crossfade de fin de <fiche retenue> secondes
+		Et le journal a averti, dans l'ordre, <avertissements>
+
+		Exemples:
+			| début | retenu       | fiche | fiche retenue | avertissements |
+			| 1     | 1 seconde    | 4     | 4             | « clé crossfades.maximum : 30 s ramenés à 10 s, le plus long fondu » |
+			| 10    | 10 secondes  | 10    | 10            | « clé crossfades.maximum : 30 s ramenés à 10 s, le plus long fondu » |
+			| 15.5  | 10 secondes  | 12    | 10            | « clé crossfades.start : 15.5 s ramenés à 10 s, le plus long fondu », « clé crossfades.maximum : 30 s ramenés à 10 s, le plus long fondu », « clé blank_cards.sound_end_crossfade : 12 s ramenés à 10 s, le plus long fondu » |
+
+	Scénario: Un maximum de 10 secondes ou moins n'avertit de rien
+		https://github.com/dascritch/machincast/issues/1019
+
+		Étant donné une configuration valide où la clé "crossfades.maximum" vaut 10
+		Quand je charge la configuration
+		Alors les crossfades se règlent au dixième de seconde, jusqu'à 10 secondes
+		Et le journal n'a averti de rien
+
 	Scénario: La section [crossfades] donne la position des fondus par rapport aux silences détectés
 		https://github.com/dascritch/machincast/issues/234
 

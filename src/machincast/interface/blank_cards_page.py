@@ -60,7 +60,6 @@ BANK_MODES = (
 )
 LONGEST = 3600.0
 """La plus longue durée réglable d'une banque, en secondes."""
-LONGEST_CROSSFADE = 60.0
 NO_LIMIT = _("no limit")
 """Une durée de banque à 0 : sans durée minimale, ou sans durée maximale."""
 SECONDS = " s"
@@ -88,8 +87,11 @@ def _seconds(value: float, longest: float, name: str) -> QDoubleSpinBox:
 
 
 class BlankCardsPage(QWidget):
-	def __init__(self, blank: BlankCards, parent: QWidget | None = None) -> None:
+	def __init__(self, blank: BlankCards, longest_crossfade: float, parent: QWidget | None = None) -> None:
+		"""longest_crossfade : le maximum des paramètres du service, en secondes ; une durée déjà réglée plus longue reste
+		(https://github.com/dascritch/machincast/issues/1019)."""
 		super().__init__(parent)
+		self.longest_crossfade = longest_crossfade
 		self.setObjectName("blank_cards")
 		self.given = blank
 		explanation = QLabel(
@@ -157,7 +159,8 @@ class BlankCardsPage(QWidget):
 			text = _("End crossfade")
 		box = QCheckBox(text)
 		box.setObjectName(f"has_{name}")
-		field = _seconds((seconds) or (0.0), LONGEST_CROSSFADE, name)
+		shown = (seconds) or (0.0)
+		field = _seconds(shown, max(self.longest_crossfade, shown), name)
 		box.setChecked(seconds is not None)
 		field.setEnabled(seconds is not None)
 		box.toggled.connect(field.setEnabled)

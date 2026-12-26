@@ -6,6 +6,7 @@ préférences, écrivent machincast.toml et lisent les champs d'une nouvelle fic
 
 import dataclasses
 from collections.abc import Iterator
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -116,6 +117,23 @@ def _settings(blank: BlankCards | None = None) -> Settings:
 @when("les préférences de l'interface s'ouvrent sur les fiches vierges par défaut")
 def open_interface(sound_ports: SoundPorts, opened: Opened, parent: QWidget) -> None:
 	opened.window = PreferencesWindow(_settings(), "dummy", parent, kind=INTERFACE, sound_ports=sound_ports)
+
+
+@when(
+	parsers.parse(
+		"les préférences de l'interface s'ouvrent sur les fiches vierges par défaut, au maximum des fondus de {seconds:d}"
+		" secondes"
+	)
+)
+def open_interface_with_maximum(sound_ports: SoundPorts, opened: Opened, parent: QWidget, seconds: int) -> None:
+	"""https://github.com/dascritch/machincast/issues/1019"""
+	settings = dataclasses.replace(_settings(), crossfades=Crossfades(maximum=timedelta(seconds=seconds)))
+	opened.window = PreferencesWindow(settings, "dummy", parent, kind=INTERFACE, sound_ports=sound_ports)
+
+
+@then(parsers.parse("les crossfades de l'onglet « Réglages par défaut » vont jusqu'à {seconds:d} secondes"))
+def longest_crossfades(opened: Opened, seconds: int) -> None:
+	assert (page(opened).start_crossfade.maximum(), page(opened).end_crossfade.maximum()) == (seconds, seconds)
 
 
 @when("les paramètres du service s'ouvrent")

@@ -179,6 +179,8 @@ def default_state_socket() -> Path:
 Granularity = Literal["second", "tenth"]
 GRANULARITIES: tuple[Granularity, ...] = ("second", "tenth")
 CROSSFADES_MAXIMUM = timedelta(seconds=10)
+"""Le plus long fondu, et le maximum par défaut de crossfades.maximum : aucun ne dure plus en radio, et l'audit complet ne
+mesure les pics que sur les dix secondes du début et de la fin (https://github.com/dascritch/machincast/issues/1019)."""
 PEAK_LIMIT = -10.0
 """Crête, en dBFS, au-delà de laquelle un sonore n'a pas de crossfade dans la zone où il fond
 (https://github.com/dascritch/machincast/issues/823)."""
@@ -196,7 +198,7 @@ class Crossfades:
 	end: timedelta | None = None
 	"""Crossfade de fin, de même."""
 	maximum: timedelta = CROSSFADES_MAXIMUM
-	"""Durée la plus longue que l'interface propose pour un crossfade."""
+	"""Durée la plus longue que l'interface propose pour un crossfade, CROSSFADES_MAXIMUM au plus."""
 	granularity: Granularity = "tenth"
 	"""Pas des crossfades dans l'interface : à la seconde ou au dixième de seconde."""
 	entry: Position = DEFAULT_ENTRY
@@ -721,7 +723,21 @@ class _Player:
 				)
 			if seconds is not None:
 				values[key] = seconds
+		for key in sorted(values.keys() & set(blank_cards.CROSSFADES)):
+			values[key] = self._fade(f"blank_cards.{key}", values[key])
 		return BlankCards(**values)
+
+	def _fade(self, name: str, seconds: float) -> float:
+		"""Une durée de fondu, ramenée à CROSSFADES_MAXIMUM si elle est plus longue : le journal le dit, et le programme
+		démarre quand même (https://github.com/dascritch/machincast/issues/1019)."""
+		longest = CROSSFADES_MAXIMUM.total_seconds()
+		if seconds > longest:
+			log.warning(
+				_("key {name}: {seconds:g} s brought down to {longest:g} s, the longest fade").format(
+					name=name, seconds=seconds, longest=longest
+				)
+			)
+		return min(seconds, longest)
 
 	def crossfades(self) -> Crossfades:
 		"""La section [crossfades], facultative, comme toutes ses clés."""
@@ -733,12 +749,12 @@ class _Player:
 					fetched=fetched, list=", ".join(GRANULARITIES)
 				)
 			)
-		maximum = CROSSFADES_MAXIMUM
+		maximum = CROSSFADES_MAXIMUM.total_seconds()
 		seconds = self.optional_count("crossfades", "maximum")
 		if seconds is not None:
 			if seconds <= 0:
 				raise self.error(_("key crossfades.maximum: a strictly positive number of seconds is expected"))
-			maximum = timedelta(seconds=seconds)
+			maximum = seconds
 		durations: list[timedelta | None] = []
 
 		def read_crossfade(key: str | str) -> None:
@@ -750,13 +766,13 @@ class _Player:
 				raise self.error(
 					_("key crossfades.{key}: a positive or zero number of seconds is expected").format(key=key)
 				)
-			if timedelta(seconds=duration) > maximum:
+			if duration > maximum:
 				raise self.error(
 					_("key crossfades.{key}: at most crossfades.maximum, {maximum:g} s").format(
-						key=key, maximum=maximum.total_seconds()
+						key=key, maximum=maximum
 					)
 				)
-			durations.append(timedelta(seconds=duration))
+			durations.append(timedelta(seconds=self._fade(f"crossfades.{key}", duration)))
 
 		for key in ("start", "end"):
 			read_crossfade(key)
@@ -774,7 +790,7 @@ class _Player:
 		return Crossfades(
 			start=durations[0],
 			end=durations[1],
-			maximum=maximum,
+			maximum=timedelta(seconds=self._fade("crossfades.maximum", maximum)),
 			granularity=granularity,
 			entry=positions[0],
 			output=positions[1],

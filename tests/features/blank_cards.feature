@@ -34,6 +34,12 @@ Fonctionnalité: Fiches vierges
 		Quand les paramètres du service s'ouvrent
 		Alors ils n'ont pas d'onglet « Réglages par défaut »
 
+	Scénario: Les crossfades d'une nouvelle fiche ne dépassent pas le maximum des paramètres du service
+		https://github.com/dascritch/machincast/issues/1019
+
+		Quand les préférences de l'interface s'ouvrent sur les fiches vierges par défaut, au maximum des fondus de 4 secondes
+		Alors les crossfades de l'onglet « Réglages par défaut » vont jusqu'à 4 secondes
+
 	Scénario: Un trait vertical sépare les deux colonnes de l'onglet « Réglages par défaut »
 		https://github.com/dascritch/machincast/issues/996
 
