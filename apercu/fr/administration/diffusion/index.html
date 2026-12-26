@@ -1718,7 +1718,7 @@ Machin<span class="w"> </span>player<span class="w"> </span>--simulation<span cl
 </ul>
 <h2 id="fichiers-aiff--non-pris-en-charge">Fichiers AIFF : non pris en charge<a class="headerlink" href="#fichiers-aiff--non-pris-en-charge" title="Permanent link">&para;</a></h2>
 <p>MachinCast ne prend pas en charge l'AIFF (<code>.aiff</code>, <code>.aif</code>) (<a href="https://github.com/dascritch/machincast/issues/284">#284</a>) : l'indexation ignore ces fichiers, comme une extension inconnue, et le sélecteur de fichiers de l'interface ne les propose plus.</p>
-<p><strong>Pourquoi</strong> : GStreamer, qui décode les sonores, bloque de temps en temps le démarrage d'un fichier AIFF, sans erreur ni son. Ce défaut est déjà référencé et suivi par MachinCast : <a href="https://github.com/dascritch/machincast/issues/236">#236</a>, <a href="https://github.com/dascritch/machincast/issues/280">#280</a>, <a href="https://github.com/dascritch/machincast/issues/281">#281</a> et <a href="https://github.com/dascritch/machincast/issues/284">#284</a>. Il ne vient ni du fichier, ni de MachinCast : il se reproduit sans MachinCast, sur des AIFF sains, avec GStreamer 1.24 comme avec 1.28, celui d'Ubuntu 26.04. Il touche la vérification de l'indexation (<code>decodebin</code>, 44 démarrages bloqués sur 1 000) et l'ancien lecteur de l'antenne (<code>playbin</code>, 36 sur 300 en temps réel). Le décodeur de l'AIFF, <code>aiffparse</code>, fait partie des greffons « bad » de GStreamer, ceux qu'il juge encore peu éprouvés.</p>
+<p><strong>Pourquoi</strong> : GStreamer, qui décode les sonores, bloque de temps en temps le démarrage d'un fichier AIFF, sans erreur ni son. Ce défaut est déjà référencé et suivi par MachinCast : <a href="https://github.com/dascritch/machincast/issues/236">#236</a>, <a href="https://github.com/dascritch/machincast/issues/280">#280</a>, <a href="https://github.com/dascritch/machincast/issues/281">#281</a> et <a href="https://github.com/dascritch/machincast/issues/284">#284</a>. Il ne vient ni du fichier, ni de MachinCast : il se reproduit sans MachinCast, sur des AIFF sains, avec GStreamer 1.24 comme avec 1.28, celui d'Ubuntu 26.04. Il touche la vérification de l'indexation (<code>decodebin</code>, 44 démarrages bloqués sur 1 000). Le décodeur de l'AIFF, <code>aiffparse</code>, fait partie des greffons « bad » de GStreamer, ceux qu'il juge encore peu éprouvés.</p>
 <p><strong>Les AIFF déjà en base</strong> y restent, dans leurs banques : ils se jouent, et l'audit complet les vérifie encore, mais sans garantie. Le lecteur de l'antenne, <code>playbin3</code>, ne s'est jamais bloqué sur eux dans les mesures ; un lecteur qui ne démarre pas quand même est remplacé après 10 secondes par le sonore suivant, avec l'incident <code>lecture bloquée</code> (<a href="https://github.com/dascritch/machincast/issues/281">#281</a>). La vérification reprend un décodage bloqué jusqu'à six fois (<a href="https://github.com/dascritch/machincast/issues/280">#280</a>). Pour les garder à l'antenne durablement, les convertir dans un format pris en charge, FLAC ou WAV, sans perte : MachinCast ne modifie jamais un fichier sonore, l'AIFF compris (<a href="https://github.com/dascritch/machincast/issues/96">#96</a>).</p>
 <p>Les mesures, et l'état des signalements chez GStreamer et ailleurs, sont dans <a href="https://github.com/dascritch/machincast/blob/preprod/doc/fr/developpement/poste.md#mesurer-les-blocages-de-gstreamer">le guide du poste de développement</a>.</p>
 <h2 id="historique-de-diffusion-et-log">Historique de diffusion et log<a class="headerlink" href="#historique-de-diffusion-et-log" title="Permanent link">&para;</a></h2>
@@ -1788,7 +1788,7 @@ Machin<span class="w"> </span>player<span class="w"> </span>--simulation<span cl
 <tr>
 <td><code>blanc</code></td>
 <td>alerte</td>
-<td>Rien à diffuser : un blanc à l'antenne. S'appelait <code>silence</code> : la mise à jour du schéma renomme les alertes déjà consignées (<a href="https://github.com/dascritch/machincast/issues/291">#291</a>).</td>
+<td>Rien à diffuser : un blanc à l'antenne.</td>
 </tr>
 <tr>
 <td><code>analyse du prochain sonore</code></td>
@@ -1823,7 +1823,7 @@ Machin<span class="w"> </span>player<span class="w"> </span>--simulation<span cl
 <tr>
 <td><code>lecture bloquée</code></td>
 <td>incident</td>
-<td>Le lecteur d'un fichier n'a rien joué 10 secondes après son démarrage ; le sonore suivant est joué (<a href="https://github.com/dascritch/machincast/issues/281">#281</a>). Constaté sur des AIFF, qui ne sont plus pris en charge, avec l'ancien lecteur, <code>playbin</code> ; le lecteur actuel, <code>playbin3</code>, ne s'est jamais bloqué dans les mesures (voir <a href="#fichiers-aiff--non-pris-en-charge">Fichiers AIFF : non pris en charge</a>). Fortuit : le sonore rejoue normalement ensuite.</td>
+<td>Le lecteur d'un fichier n'a rien joué 10 secondes après son démarrage ; le sonore suivant est joué (<a href="https://github.com/dascritch/machincast/issues/281">#281</a>). Pour un AIFF, voir <a href="#fichiers-aiff--non-pris-en-charge">Fichiers AIFF : non pris en charge</a>. Fortuit : le sonore rejoue normalement ensuite.</td>
 </tr>
 <tr>
 <td><code>blanc dans un sonore</code></td>

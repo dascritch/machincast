@@ -1714,7 +1714,7 @@ Machin<span class="w"> </span>player<span class="w"> </span>--simulation<span cl
 </ul>
 <h2 id="aiff-files-not-supported">AIFF files: not supported<a class="headerlink" href="#aiff-files-not-supported" title="Permanent link">&para;</a></h2>
 <p>MachinCast does not support AIFF (<code>.aiff</code>, <code>.aif</code>) (<a href="https://github.com/dascritch/machincast/issues/284">#284</a>): the indexing ignores these files, like an unknown extension, and the file selector of the interface no longer offers them.</p>
-<p><strong>Why</strong>: GStreamer, which decodes the sounds, now and then blocks the start of an AIFF file, without an error or sound. This defect is already referenced and followed by MachinCast: <a href="https://github.com/dascritch/machincast/issues/236">#236</a>, <a href="https://github.com/dascritch/machincast/issues/280">#280</a>, <a href="https://github.com/dascritch/machincast/issues/281">#281</a> and <a href="https://github.com/dascritch/machincast/issues/284">#284</a>. It comes neither from the file nor from MachinCast: it happens without MachinCast, on healthy AIFF files, with GStreamer 1.24 as with 1.28, that of Ubuntu 26.04. It affects the check of the indexing (<code>decodebin</code>, 44 blocked starts out of 1,000) and the former on-air player (<code>playbin</code>, 36 out of 300 in real time). The AIFF decoder, <code>aiffparse</code>, belongs to the « bad » plugins of GStreamer, those it considers still little tested.</p>
+<p><strong>Why</strong>: GStreamer, which decodes the sounds, now and then blocks the start of an AIFF file, without an error or sound. This defect is already referenced and followed by MachinCast: <a href="https://github.com/dascritch/machincast/issues/236">#236</a>, <a href="https://github.com/dascritch/machincast/issues/280">#280</a>, <a href="https://github.com/dascritch/machincast/issues/281">#281</a> and <a href="https://github.com/dascritch/machincast/issues/284">#284</a>. It comes neither from the file nor from MachinCast: it happens without MachinCast, on healthy AIFF files, with GStreamer 1.24 as with 1.28, that of Ubuntu 26.04. It affects the check of the indexing (<code>decodebin</code>, 44 blocked starts out of 1,000). The AIFF decoder, <code>aiffparse</code>, belongs to the « bad » plugins of GStreamer, those it considers still little tested.</p>
 <p><strong>AIFF files already in the database</strong> stay there, in their banks: they play, and the full audit still checks them, but without a guarantee. The on-air player, <code>playbin3</code>, never blocked on them in the measurements; a player that does not start all the same is replaced after 10 seconds by the next sound, with the <code>blocked playback</code> incident (<a href="https://github.com/dascritch/machincast/issues/281">#281</a>). The check takes up a blocked decoding again up to six times (<a href="https://github.com/dascritch/machincast/issues/280">#280</a>). To keep them on air for good, convert them to a supported format, FLAC or WAV, without loss: MachinCast never modifies a sound file, AIFF included (<a href="https://github.com/dascritch/machincast/issues/96">#96</a>).</p>
 <p>The measurements, and the state of the reports to GStreamer and elsewhere, are in <a href="https://github.com/dascritch/machincast/blob/preprod/doc/en/developpement/poste.md#measuring-the-hangs-of-gstreamer">the guide of the development computer</a>.</p>
 <h2 id="broadcast-history-and-log">Broadcast history and log<a class="headerlink" href="#broadcast-history-and-log" title="Permanent link">&para;</a></h2>
@@ -1784,7 +1784,7 @@ Machin<span class="w"> </span>player<span class="w"> </span>--simulation<span cl
 <tr>
 <td><code>dead air</code></td>
 <td>warning</td>
-<td>Nothing to broadcast: dead air. Was called <code>silence</code>: the update of the schema renames the warnings already recorded (<a href="https://github.com/dascritch/machincast/issues/291">#291</a>).</td>
+<td>Nothing to broadcast: dead air.</td>
 </tr>
 <tr>
 <td><code>analysis of the next sound</code></td>
@@ -1819,7 +1819,7 @@ Machin<span class="w"> </span>player<span class="w"> </span>--simulation<span cl
 <tr>
 <td><code>blocked playback</code></td>
 <td>incident</td>
-<td>The player of a file has played nothing 10 seconds after its start; the next sound is played (<a href="https://github.com/dascritch/machincast/issues/281">#281</a>). Seen on AIFF files, which are no longer supported, with the former player, <code>playbin</code>; the current player, <code>playbin3</code>, never blocked in the measurements (see <a href="#aiff-files-not-supported">AIFF files: not supported</a>). Random: the sound plays normally afterwards.</td>
+<td>The player of a file has played nothing 10 seconds after its start; the next sound is played (<a href="https://github.com/dascritch/machincast/issues/281">#281</a>). For an AIFF file, see <a href="#aiff-files-not-supported">AIFF files: not supported</a>. Random: the sound plays normally afterwards.</td>
 </tr>
 <tr>
 <td><code>dead air in a sound</code></td>
