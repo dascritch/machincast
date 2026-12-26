@@ -25,8 +25,6 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-import psycopg
-from psycopg.rows import TupleRow
 from PySide6.QtCore import QModelIndex, Qt, Signal
 from PySide6.QtWidgets import QAbstractItemView, QLabel, QLineEdit, QMenu, QTableView, QWidget
 
@@ -57,7 +55,6 @@ log = logging.getLogger(__name__)
 CONTEXT_MENU_POINT = "interface.context_menu"
 """Le point des entrées des plugins au clic droit d'une ligne (machincast.plugins.points.CORE)."""
 
-Connection = psycopg.Connection[TupleRow]
 IDENTIFIER = Qt.ItemDataRole.UserRole
 """Rôle qui porte, sur la première cellule d'une ligne, l'identifiant de l'élément en base ; le suivant, son nom, pour
 l'annoncer."""
@@ -270,20 +267,22 @@ EVENTS_LIST_POINT = "interface.events_list"
 class ListColumn:
 	"""Une colonne qu'un plugin ajoute à une liste, au point LIST_COLUMNS_POINT
 	(https://github.com/dascritch/machincast/issues/711) : son titre, et ses valeurs par identifiant d'élément, lues à
-	chaque lecture de la liste, dans une transaction et hors du fil de l'interface ; vide pour un élément absent."""
+	chaque lecture de la liste, dans une transaction et hors du fil de l'interface ; vide pour un élément absent. Elles se
+	lisent dans le dépôt du plugin, construit sur la connexion de cette lecture
+	(https://github.com/dascritch/machincast/issues/925)."""
 
 	title: str
-	values: Callable[[Connection], Mapping[int, str]]
+	values: Callable[[Any], Mapping[int, str]]
 
 
 LIST_COLUMNS_POINT = "interface.list_columns"
 """Le point des colonnes des plugins, demandé à la construction d'une liste (machincast.plugins.points.CORE)."""
 
 
-def plugin_columns(category: str) -> list[ListColumn]:
-	"""Les colonnes que les plugins ajoutent à la liste de ce genre ; une réponse d'un autre type est consignée, et
+def plugin_columns(category: str) -> list[tuple[str, ListColumn]]:
+	"""Les colonnes que les plugins ajoutent à la liste de ce genre, chacune avec son plugin ; une réponse d'un autre type est consignée, et
 	laissée."""
-	found: list[ListColumn] = []
+	found: list[tuple[str, ListColumn]] = []
 	for plugin, answer in plugins.active().points.collect(LIST_COLUMNS_POINT, {"category": category}):
 		answer_list = answer
 		if isinstance(answer, ListColumn):
@@ -293,7 +292,7 @@ def plugin_columns(category: str) -> list[ListColumn]:
 			answer_list = []
 		for column in answer_list:
 			if isinstance(column, ListColumn):
-				found.append(column)
+				found.append((plugin, column))
 	return found
 
 

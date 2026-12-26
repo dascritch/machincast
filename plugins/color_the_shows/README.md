@@ -31,7 +31,8 @@ puis `plugins/color_the_shows/install.sh`.
 | `src/machincast_color_the_shows/column.py` | La colonne « Genre » de l'onglet Événements, par le point « interface.list_columns » ([#711](https://github.com/dascritch/machincast/issues/711)). |
 | `src/machincast_color_the_shows/section.py` | La section « Genre » de la fiche d'un événement, par le point « interface.event_card ». |
 | `src/machincast_color_the_shows/settings.py` | La fenêtre du plugin, menu « Plugins » : les genres et les couleurs des priorités. |
-| `src/machincast_color_the_shows/queries.py` | Ses requêtes, et l'écriture de `properties`, sous la seule clé du plugin. |
+| `src/machincast_color_the_shows/genres_repository.py` | Le port par lequel le plugin lit et règle les genres et les couleurs. |
+| `src/machincast_color_the_shows/genres_postgres.py` | Ses requêtes, et l'écriture de `properties`, sous la seule clé du plugin. |
 | `src/machincast_color_the_shows/texts.py` | Ses textes, et leur traduction. |
 | `tests/` | Ses scénarios, lancés par `bin/Machin dev-test`, après ceux du cœur. |
 

@@ -690,8 +690,8 @@ class MainWindow(QMainWindow):
 	def _plugin_menus(self, help_: QMenu) -> None:
 		"""Les menus et les entrées que les plugins ajoutent à la barre de menus, avant « Aide »
 		(https://github.com/dascritch/machincast/issues/591) ; une réponse d'un autre type est consignée, et laissée."""
-		data = {"window": self, "connection": self.connection, "parent": self}
-		for plugin, answer in plugins.active().points.collect(MENU_POINT, data):
+		data = {"window": self, "parent": self}
+		for plugin, answer in plugins.active().points.collect(MENU_POINT, data, self.connection):
 			answers = [answer]
 			if isinstance(answer, list):
 				answers = answer

@@ -13,7 +13,6 @@ import re
 from collections.abc import Callable
 from typing import Any
 
-import psycopg
 from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QColor, QKeyEvent
 from PySide6.QtWidgets import (
@@ -32,12 +31,10 @@ from PySide6.QtWidgets import (
 	QWidget,
 )
 
-from machincast.configuration import Configuration
-from machincast.database import Role, open_connection
 from machincast.interface import intents, row_hover
 from machincast.interface.calendar import PRIORITIES
 from machincast.shared.colours import readable_text
-from machincast_color_the_shows import queries
+from machincast_color_the_shows.genres_repository import Opener, Unreachable
 from machincast_color_the_shows.texts import t
 
 COLOUR = re.compile(r"^#[0-9a-f]{6}$")
@@ -49,18 +46,6 @@ IDENTIFIER = Qt.ItemDataRole.UserRole
 NEW_COLOUR = "#999999"
 CHOOSING_KEYS = (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space)
 """Les touches qui ouvrent le sélecteur de couleur, sur la cellule d'une couleur."""
-
-Connect = Callable[[], queries.Connection]
-
-
-def connector(configuration: Configuration) -> Connect:
-	"""La connexion à la base de production, au rôle de l'interface."""
-
-	def connect() -> queries.Connection:
-		settings = configuration.database
-		return open_connection(settings.socket, settings.production, Role.INTERFACE)
-
-	return connect
 
 
 def choose_colour(parent: QWidget, current: str) -> str | None:
@@ -80,17 +65,13 @@ class ColoursSettings(QWidget):
 
 	def __init__(
 		self,
-		configuration: Configuration | None,
+		open_genres: Opener,
 		parent: QWidget | None = None,
-		connect: Connect | None = None,
 		saved: Callable[[], Any] | None = None,
 	) -> None:
 		super().__init__(parent)
 		self.setObjectName("color_the_shows")
-		if connect is None:
-			assert configuration is not None
-			connect = connector(configuration)
-		self.open_base = connect
+		self.open_genres = open_genres
 		self.saved = saved
 		self.message = QLabel(
 			t(
@@ -169,10 +150,10 @@ class ColoursSettings(QWidget):
 
 	def _read(self) -> None:
 		try:
-			with self.open_base() as connection:
-				found = queries.genres(connection)
-				colours = queries.priorities(connection)
-		except psycopg.Error as error:
+			with self.open_genres() as repository:
+				found = repository.genres()
+				colours = repository.priorities()
+		except Unreachable as error:
 			self._failed(error)
 			self._enable()
 			self.commands["save"].setEnabled(False)
@@ -318,9 +299,9 @@ class ColoursSettings(QWidget):
 			return False
 		kept, colours = found
 		try:
-			with self.open_base() as connection, connection.transaction():
-				queries.save(connection, kept, colours)
-		except psycopg.Error as error:
+			with self.open_genres() as repository:
+				repository.save(kept, colours)
+		except Unreachable as error:
 			self._failed(error)
 			return False
 		self._read()

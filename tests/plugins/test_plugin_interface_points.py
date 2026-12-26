@@ -8,7 +8,7 @@ lues.
 
 import json
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from PySide6.QtCore import Qt
@@ -150,6 +150,22 @@ def column_plugin(empty_database: Connection, title: str, elements: str, given: 
 
 	plugins.active().points.subscribe("couleur", "interface.list_columns", columns)
 	return values
+
+
+@given(parsers.parse("un plugin qui refuse, à « {point} », le nom que son dépôt lit en base : « {reason} »"))
+def refusing_by_repository(point: str, reason: str) -> None:
+	"""Son dépôt est une simple fonction, qui lit le nom d'une banque sur la connexion que le cœur lui donne."""
+
+	def names(connection: Connection) -> Callable[[int], str]:
+		def name(bank: int) -> str:
+			((found,),) = connection.execute("SELECT internal_name FROM banks WHERE id = %s", (bank,)).fetchall()
+			return str(found)
+
+		return name
+
+	points = plugins.active().points
+	points.repository("lecteur", names)
+	points.subscribe("lecteur", point, lambda data: reason.format(nom=data["repository"](data["identifier"])))
 
 
 @given(parsers.parse("un plugin dont la colonne « {title} » de la liste des banques échoue dans la base"))

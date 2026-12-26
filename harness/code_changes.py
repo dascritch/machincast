@@ -8,7 +8,8 @@ sorties du job (`$GITHUB_OUTPUT`). Les portées :
 - `decodage` et `contrat` : leurs dossiers de tests, et tout fichier que ces tests importent, de proche en proche, dans
   `src/machincast` et `tests/` (lecture des `import` par ast, sans rien exécuter). Un test qui importe un nouveau
   module étend la portée sans autre changement. Les fichiers non Python de `src/` (migrations, gabarits, traductions)
-  en font partie, par prudence ;
+  en font partie, par prudence. Un plugin qui a une suite de contrat (`plugins/<nom>/tests/contrat/`) la rejoue quand
+  son code, ses migrations ou ses tests changent (https://github.com/dascritch/machincast/issues/913) ;
 - `harnais` : `harness/` ;
 - `metriques` : le Python de `src/machincast`, que les métriques mesurent, et `harness/` ;
 - `qualite` : tout fichier Python du dépôt, que ruff et mypy lisent.
@@ -38,6 +39,27 @@ TEST_ENTRIES: dict[str, tuple[str, ...]] = {
 	"contrat": ("tests/contrat",),
 }
 """Les tests de chaque job de tests, d'où partent les imports. `tests/playback_steps.py` est chargé par `-p`."""
+PLUGIN_CONTRACTS = "plugins/*/tests/contrat"
+"""Les suites de contrat des plugins, que joue le job « contrat »."""
+PLUGIN_PARTS = ("src", "migrations", "tests")
+"""Ce qui, dans un plugin, change ce que vérifie sa suite de contrat."""
+
+
+def _entries(job: str, root: Path) -> tuple[str, ...]:
+	"""Les tests d'un job, d'où partent les imports."""
+	if job != "contrat":
+		return TEST_ENTRIES[job]
+	contracts = [path.relative_to(root).as_posix() for path in sorted(root.glob(PLUGIN_CONTRACTS))]
+	return (*TEST_ENTRIES[job], *contracts)
+
+
+def _directories(job: str, root: Path) -> list[str]:
+	"""Les dossiers dont tout fichier concerne le job : ses tests, et les plugins dont il joue le contrat."""
+	directories = list(TEST_ENTRIES[job])
+	for entry in _entries(job, root)[len(directories) :]:
+		plugin = PurePosixPath(entry).parents[1]
+		directories.extend(str(plugin / part) for part in PLUGIN_PARTS)
+	return directories
 
 
 def _module_files(name: str, root: Path) -> list[Path]:
@@ -112,11 +134,11 @@ def _under(path: str, directory: str) -> bool:
 @functools.cache
 def _test_files(job: str, root: Path) -> frozenset[str]:
 	"""La portée d'un job de tests, lue une fois par processus."""
-	return frozenset(imported_files(TEST_ENTRIES[job], root))
+	return frozenset(imported_files(_entries(job, root), root))
 
 
 def _test_scope(job: str, root: Path) -> Callable[[str], bool]:
-	entries = TEST_ENTRIES[job]
+	entries = _directories(job, root)
 	files = _test_files(job, root)
 
 	def concerned(path: str) -> bool:

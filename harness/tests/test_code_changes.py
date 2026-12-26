@@ -63,6 +63,20 @@ def test_un_plugin_ne_rejoue_que_la_qualite() -> None:
 	assert _running("plugins/push/src/machincast_push/model.py") == {"qualite"}
 
 
+@pytest.mark.parametrize(
+	("path", "jobs"),
+	[
+		("plugins/color_the_shows/src/machincast_color_the_shows/genres_postgres.py", {"contrat", "qualite"}),
+		("plugins/color_the_shows/tests/genre_doubles.py", {"contrat", "qualite"}),
+		("plugins/color_the_shows/migrations/color_the_shows.0001.colours.sql", {"contrat"}),
+		("plugins/color_the_shows/doc/couleurs.md", set()),
+	],
+)
+def test_un_plugin_qui_a_un_contrat_le_rejoue(path: str, jobs: set[str]) -> None:
+	"""https://github.com/dascritch/machincast/issues/913"""
+	assert _running(path) == jobs
+
+
 def test_un_fichier_non_python_des_sources_rejoue_les_tests() -> None:
 	assert _running("src/machincast/migrations/0001.sql") == {"decodage", "contrat"}
 

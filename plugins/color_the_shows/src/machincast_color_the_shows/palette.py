@@ -19,9 +19,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-import psycopg
-
-from machincast_color_the_shows import queries
+from machincast_color_the_shows.genres_repository import Opener, Unreachable
 from machincast_color_the_shows.texts import t
 
 log = logging.getLogger(__name__)
@@ -40,8 +38,8 @@ class Colours:
 
 
 class Palette:
-	def __init__(self, connect: Callable[[], queries.Connection], clock: Callable[[], float] = time.monotonic) -> None:
-		self.connect = connect
+	def __init__(self, open_genres: Opener, clock: Callable[[], float] = time.monotonic) -> None:
+		self.open_genres = open_genres
 		self.clock = clock
 		self.colours = Colours()
 		self._read_at: float | None = None
@@ -52,13 +50,13 @@ class Palette:
 		with self._lock:
 			self._read_at = self.clock()
 			try:
-				with self.connect() as connection:
+				with self.open_genres() as repository:
 					found = Colours(
-						genres=_by_identifier(queries.genres(connection)),
-						priorities=queries.priorities(connection),
-						events=queries.event_genres(connection),
+						genres=_by_identifier(repository.genres()),
+						priorities=repository.priorities(),
+						events=repository.event_genres(),
 					)
-			except psycopg.Error as error:
+			except Unreachable as error:
 				log.error(t("color_the_shows: colours unreadable: {error}").format(error=error))
 				self._read_at = None
 				return

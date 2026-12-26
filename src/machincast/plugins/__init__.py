@@ -38,7 +38,7 @@ from machincast.configuration import PROJECT_DIRECTORY, Configuration
 from machincast.i18n import _
 from machincast.plugins import incidents, queries
 from machincast.plugins.manifest import InvalidManifest, Manifest, read
-from machincast.plugins.points import Points, Subscriber
+from machincast.plugins.points import Points, RepositoryFactory, Subscriber
 
 log = logging.getLogger(__name__)
 
@@ -112,6 +112,11 @@ class Plugin:
 	def on(self, point: str, function: Subscriber) -> None:
 		"""S'abonne à un point d'extension, du cœur ou d'un plugin demandé."""
 		self.points.subscribe(self.name, point, function)
+
+	def repository(self, factory: RepositoryFactory) -> None:
+		"""Dit comment construire le dépôt du plugin : les points qui touchent à la base le lui donnent, sous la clé
+		« repository », construit sur leur connexion (https://github.com/dascritch/machincast/issues/925)."""
+		self.points.repository(self.name, factory)
 
 	def declare(self, point: str, description: str) -> None:
 		"""Déclare un point d'extension du plugin, « <nom>.… », pour les plugins qui le demandent."""

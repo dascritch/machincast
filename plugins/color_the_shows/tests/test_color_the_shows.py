@@ -1,12 +1,13 @@
-"""Scénarios des couleurs des émissions (https://github.com/dascritch/machincast/issues/628).
+"""Scénarios des couleurs des émissions (https://github.com/dascritch/machincast/issues/628), et de leurs règles
+(https://github.com/dascritch/machincast/issues/913).
 
-Les événements sont en base de test. Le plugin chargé répond au point « grid.event_colour » des plugins du binaire
+Ceux des règles (colour_rules.feature) se jouent sur des genres en mémoire, sans PostgreSQL. Pour les autres, les
+événements sont en base de test. Le plugin chargé répond au point « grid.event_colour » des plugins du binaire
 (machincast.plugins.active), que tests/conftest.py remet à vide après chaque scénario ; ses connexions vont à la base
 de test, jamais à celle de production. La section de la fiche et la fenêtre du plugin s'ouvrent seules, au rôle
 machincast_interface.
 """
 
-import json
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
@@ -16,9 +17,11 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import machincast_color_the_shows
-import psycopg
 import pytest
-from machincast_color_the_shows import queries, settings
+from genre_doubles import InMemoryGenres, unreachable
+from machincast_color_the_shows import genres_postgres, settings
+from machincast_color_the_shows.genres_postgres import PostgresGenres
+from machincast_color_the_shows.genres_repository import GenresRepository, Opener
 from machincast_color_the_shows.palette import LIFETIME, Palette
 from machincast_color_the_shows.section import SWATCH, GenreSection, field_row
 from machincast_color_the_shows.settings import COLOUR_COLUMN, NAME_COLUMN, ColoursSettings
@@ -44,7 +47,10 @@ from machincast.shared.grid_postgres import PostgresGrid
 from machincast.webserver import calendar as intranet_calendar
 from machincast.webserver import hour_grid
 
-scenarios(str(PLUGIN / "tests" / "features" / "color_the_shows.feature"))
+scenarios(
+	str(PLUGIN / "tests" / "features" / "color_the_shows.feature"),
+	str(PLUGIN / "tests" / "features" / "colour_rules.feature"),
+)
 
 FIELDS = {"Spécial": "special", "Émission": "show", "Fil musical": "background_programming"}
 """Les couleurs des priorités, par leur intitulé dans la fenêtre."""
@@ -59,10 +65,6 @@ def _connect_as(role: Role) -> Connection:
 	return open_connection(socket, database, role)
 
 
-def _unreachable() -> Connection:
-	raise psycopg.OperationalError("connexion refusée")
-
-
 @dataclass
 class Clock:
 	now: float = 1000.0
@@ -73,6 +75,12 @@ class Clock:
 
 @dataclass
 class Context:
+	stored: GenresRepository = field(default_factory=InMemoryGenres)
+	"""Les genres du scénario : en mémoire, ou dans la base de test."""
+	open_genres: Opener = unreachable
+	"""De quoi les ouvrir, comme le font la palette et la fenêtre."""
+	events: dict[str, tuple[int, str]] = field(default_factory=dict)
+	"""L'identifiant et la priorité de chaque événement, par nom."""
 	palette: Palette | None = None
 	clock: Clock = field(default_factory=Clock)
 	section: GenreSection | None = None
@@ -102,21 +110,16 @@ def _names(text: str) -> list[str]:
 	return re.findall(r"« ([^»]*) »", text)
 
 
-def _event(connection: Connection, name: str) -> tuple[int, str]:
-	found = connection.execute("SELECT id, priority::text FROM events WHERE internal_name = %s", (name,)).fetchone()
-	assert found is not None, name
-	return int(str(found[0])), str(found[1])
+def _genre(context: Context, name: str) -> int:
+	by_name = {}
+	for identifier, genre, _colour in context.stored.genres():
+		by_name[genre] = identifier
+	return by_name[name]
 
 
-def _genre(connection: Connection, name: str) -> int:
-	found = connection.execute("SELECT id FROM color_the_shows__genres WHERE name = %s", (name,)).fetchone()
-	assert found is not None, name
-	return int(str(found[0]))
-
-
-def _genres(connection: Connection) -> list[list[str]]:
+def _genres(context: Context) -> list[list[str]]:
 	found = []
-	for _identifier, name, colour in queries.genres(connection):
+	for _identifier, name, colour in context.stored.genres():
 		found.append([name, colour])
 	return found
 
@@ -144,6 +147,9 @@ class _Plugin:
 			return
 		plugins.active().points.subscribe("color_the_shows", point, function)
 
+	def repository(self, factory: Any) -> None:
+		plugins.active().points.repository("color_the_shows", factory)
+
 
 @pytest.fixture
 def test_database(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -152,20 +158,31 @@ def test_database(monkeypatch: pytest.MonkeyPatch) -> None:
 	def opened(_socket: object, _database: object, role: Role) -> Connection:
 		return _connect_as(role)
 
-	monkeypatch.setattr(machincast_color_the_shows, "open_connection", opened)
-	monkeypatch.setattr(settings, "open_connection", opened)
+	monkeypatch.setattr(genres_postgres, "open_connection", opened)
 
 
 # ─── Étant donné ───────────────────────────────────────────
 
 
 @given("les tables du plugin des couleurs des émissions")
-def tables(base: Connection) -> None:
-	pass
+def tables(base: Connection, context: Context) -> None:
+	context.stored = PostgresGenres(base)
+
+
+@given("des genres et des couleurs en mémoire")
+def in_memory(context: Context) -> None:
+	stored = InMemoryGenres()
+	context.stored, context.open_genres = stored, stored.opened
+
+
+@given("les événements en mémoire :")
+def events_in_memory(context: Context, datatable: list[list[str]]) -> None:
+	for number, (name, priority) in enumerate(datatable[1:], start=1):
+		context.events[name.strip()] = (number, priority.strip())
 
 
 @given("les événements :")
-def events(base: Connection, datatable: list[list[str]]) -> None:
+def events(base: Connection, context: Context, datatable: list[list[str]]) -> None:
 	for name, priority in datatable[1:]:
 		# Un secours est hors de la grille : sans dates.
 		start = None
@@ -177,16 +194,13 @@ def events(base: Connection, datatable: list[list[str]]) -> None:
 			"INSERT INTO events (internal_name, priority, starts_at, ends_at) VALUES (%s, %s, %s, %s)",
 			(name.strip(), priority.strip(), start, end),
 		)
+	for identifier, name, priority in base.execute("SELECT id, internal_name, priority::text FROM events").fetchall():
+		context.events[str(name)] = (int(str(identifier)), str(priority))
 
 
 @given(parsers.parse("le genre « {genre} » de « {name} »"))
-def genre_of(base: Connection, genre: str, name: str) -> None:
-	queries.write_genre(base, _event(base, name)[0], _genre(base, genre))
-
-
-@given(parsers.parse("les propriétés de « {name} » : {properties}"))
-def properties(base: Connection, name: str, properties: str) -> None:
-	base.execute("UPDATE events SET properties = %s::jsonb WHERE internal_name = %s", (properties, name))
+def genre_of(context: Context, genre: str, name: str) -> None:
+	context.stored.write_genre(context.events[name][0], _genre(context, genre))
 
 
 @given(parsers.parse("le plugin des couleurs des émissions, chargé dans « {executable} »"))
@@ -195,9 +209,9 @@ def loaded(test_database: None, executable: str) -> None:
 
 
 @given("une palette lue")
-def palette_read(base: Connection, context: Context) -> None:
-	context.palette = Palette(_connect, context.clock)
-	identifier, priority = _event(base, "Le débat")
+def palette_read(context: Context) -> None:
+	context.palette = Palette(context.open_genres, context.clock)
+	identifier, priority = context.events["Le débat"]
 	assert context.palette.answer({"event": identifier, "priority": priority}) == "#8fd19e"
 
 
@@ -205,8 +219,9 @@ def palette_read(base: Connection, context: Context) -> None:
 
 
 @when(parsers.parse("le genre « {genre} » est donné à « {name} », directement en base"))
-def genre_in_base(base: Connection, genre: str, name: str) -> None:
-	genre_of(base, genre, name)
+@when(parsers.parse("le genre « {genre} » est donné à « {name} », sans passer par la palette"))
+def genre_elsewhere(context: Context, genre: str, name: str) -> None:
+	genre_of(context, genre, name)
 
 
 @when(parsers.parse("{seconds:d} secondes passent"))
@@ -221,9 +236,9 @@ def forget(context: Context) -> None:
 
 
 @when("la base devient injoignable et que 30 secondes passent")
-def unreachable(context: Context) -> None:
+def base_lost(context: Context) -> None:
 	assert context.palette is not None
-	context.palette.connect = _unreachable
+	context.palette.open_genres = unreachable
 	context.clock.now += LIFETIME
 
 
@@ -232,33 +247,36 @@ def register(context: Context, executable: str) -> None:
 	machincast_color_the_shows.register(_Plugin(executable, context.points))  # type: ignore[arg-type]
 
 
-@when(parsers.re(r"la section « Genre » de « (?P<name>[^»]+) »(?P<loaded> du plugin chargé)? s'ouvre$"))
-def open_section(base: Connection, context: Context, qtbot: QtBot, name: str, loaded: str | None) -> None:
+@when(parsers.re(r"la section « Genre » de « (?P<name>[^»]+) » s'ouvre$"))
+def open_section(context: Context, qtbot: QtBot, name: str) -> None:
+	_show_section(context, qtbot, GenreSection(context.stored), name)
+
+
+@when(parsers.parse("la section « Genre » de « {name} » du plugin chargé s'ouvre"))
+def open_loaded_section(context: Context, qtbot: QtBot, name: str) -> None:
 	context.connection = _connect()
-	if loaded is None:
-		context.section = GenreSection(context.connection)
-	else:
-		answers = plugins.active().points.collect(
-			"interface.event_card", {"connection": context.connection, "parent": None}
-		)
-		assert len(answers) == 1, answers
-		section = answers[0][1]
-		assert isinstance(section, GenreSection), section
-		context.section = section
-	qtbot.addWidget(context.section)
-	context.section.changed.connect(lambda: context.changes.append(None))
-	identifier = _event(base, name)[0]
-	with context.connection.transaction():
-		context.section.read(identifier)
-	context.section.setProperty("event", identifier)
+	answers = plugins.active().points.collect("interface.event_card", {"parent": None}, context.connection)
+	assert len(answers) == 1, answers
+	section = answers[0][1]
+	assert isinstance(section, GenreSection), section
+	_show_section(context, qtbot, section, name)
+
+
+def _show_section(context: Context, qtbot: QtBot, section: GenreSection, name: str) -> None:
+	context.section = section
+	qtbot.addWidget(section)
+	section.changed.connect(lambda: context.changes.append(None))
+	identifier = context.events[name][0]
+	section.read(identifier)
+	section.setProperty("event", identifier)
 
 
 @when(parsers.parse("j'ouvre la fiche de l'événement « {name} »"))
-def open_card(base: Connection, context: Context, qtbot: QtBot, name: str) -> None:
+def open_card(context: Context, qtbot: QtBot, name: str) -> None:
 	context.connection = _connect()
 	clock = FixedClock(datetime(2026, 11, 24, 10, tzinfo=ZoneInfo("Europe/Paris")))
 	context.card = EventCard(
-		context.connection, _event(base, name)[0], clock, repository=PostgresGrid(context.connection, None)
+		context.connection, context.events[name][0], clock, repository=PostgresGrid(context.connection, None)
 	)
 	qtbot.addWidget(context.card)
 	context.card.load()
@@ -298,13 +316,13 @@ def choose_genre(context: Context, genre: str) -> None:
 @when("la section s'enregistre")
 def write_section(context: Context) -> None:
 	section = _section(context)
-	assert context.connection is not None
-	with context.connection.transaction():
-		section.write(int(section.property("event")))
+	section.write(int(section.property("event")))
+	if context.connection is not None:
+		context.connection.commit()
 
 
 @when(parsers.re(r"j'ouvre les réglages des couleurs(?P<how>, sans base| du plugin chargé)?$"))
-def open_settings(base: Connection, context: Context, qtbot: QtBot, how: str | None) -> None:
+def open_settings(context: Context, qtbot: QtBot, how: str | None) -> None:
 	if how == " du plugin chargé":
 		answers = plugins.active().points.collect("interface.plugin_window", {"parent": None})
 		assert len(answers) == 1, answers
@@ -312,10 +330,10 @@ def open_settings(base: Connection, context: Context, qtbot: QtBot, how: str | N
 		assert isinstance(window, ColoursSettings), window
 		context.window = window
 	else:
-		connect = _connect
+		open_genres = context.open_genres
 		if how is not None:
-			connect = _unreachable
-		context.window = ColoursSettings(None, None, connect)
+			open_genres = unreachable
+		context.window = ColoursSettings(open_genres)
 	qtbot.addWidget(context.window)
 
 
@@ -443,53 +461,45 @@ def press(context: Context, label: str) -> None:
 
 
 @then("les genres sont :")
-def stored_genres(base: Connection, datatable: list[list[str]]) -> None:
+def stored_genres(context: Context, datatable: list[list[str]]) -> None:
 	expected = []
 	for name, colour in datatable[1:]:
 		expected.append([name.strip(), colour.strip()])
-	assert _genres(base) == expected
+	assert _genres(context) == expected
 
 
 @then("les genres sont toujours les quatre de l'installation")
-def default_genres(base: Connection) -> None:
-	assert _genres(base) == [["jazz", "#5b8def"], ["metal", "#3d3d3d"], ["reggae", "#e07b39"], ["talk", "#f2c14e"]]
-
-
-@then("les couleurs des priorités sont :")
-def stored_priorities(base: Connection, datatable: list[list[str]]) -> None:
-	expected = {}
-	for priority, colour in datatable[1:]:
-		expected[priority.strip()] = colour.strip()
-	assert queries.priorities(base) == expected
+def default_genres(context: Context) -> None:
+	assert _genres(context) == [["jazz", "#5b8def"], ["metal", "#3d3d3d"], ["reggae", "#e07b39"], ["talk", "#f2c14e"]]
 
 
 @then(parsers.parse("la couleur de la priorité « {priority} » est « {colour} »"))
-def priority_colour(base: Connection, priority: str, colour: str) -> None:
-	assert queries.priorities(base)[priority] == colour
+def priority_colour(context: Context, priority: str, colour: str) -> None:
+	assert context.stored.priorities()[priority] == colour
 
 
 @then(parsers.parse("le genre « {name} » est « {colour} »"))
-def genre_colour(base: Connection, name: str, colour: str) -> None:
-	assert [name, colour] in _genres(base), _genres(base)
+def genre_colour(context: Context, name: str, colour: str) -> None:
+	assert [name, colour] in _genres(context), _genres(context)
 
 
 @given(parsers.parse("la couleur de « {name} » est « {colour} »"))
 @then(parsers.parse("la couleur de « {name} » est « {colour} »"))
-def colour_of(base: Connection, name: str, colour: str) -> None:
-	identifier, priority = _event(base, name)
+def colour_of(context: Context, name: str, colour: str) -> None:
+	identifier, priority = context.events[name]
 	assert event_colour(identifier, priority) == colour
 
 
 @then(parsers.parse("« {first} » et « {second} » gardent la couleur du cœur"))
-def core_colour(base: Connection, first: str, second: str) -> None:
+def core_colour(context: Context, first: str, second: str) -> None:
 	for name in (first, second):
-		identifier, priority = _event(base, name)
+		identifier, priority = context.events[name]
 		assert event_colour(identifier, priority) is None, name
 
 
 @then(parsers.parse("le bloc de « {name} » du calendrier est « {colour} », son nom en noir à l'antenne"))
-def block(base: Connection, name: str, colour: str) -> None:
-	identifier, priority = _event(base, name)
+def block(context: Context, name: str, colour: str) -> None:
+	identifier, priority = context.events[name]
 	event = SimpleNamespace(id=identifier, priority=Priority(priority))
 	found = calendar.block_colour(event)  # type: ignore[arg-type]
 	assert found.name() == colour
@@ -497,19 +507,19 @@ def block(base: Connection, name: str, colour: str) -> None:
 
 
 @then(parsers.parse("sans sa priorité, la couleur de « {name} » est « {colour} »"))
-def airplay_colour(base: Connection, name: str, colour: str) -> None:
-	assert event_colour(_event(base, name)[0], None) == colour
+def airplay_colour(context: Context, name: str, colour: str) -> None:
+	assert event_colour(context.events[name][0], None) == colour
 
 
 @then(parsers.parse("sans sa priorité, « {name} » n'a pas de couleur"))
-def airplay_none(base: Connection, name: str) -> None:
-	assert event_colour(_event(base, name)[0], None) is None
+def airplay_none(context: Context, name: str) -> None:
+	assert event_colour(context.events[name][0], None) is None
 
 
 @then(parsers.re(r"la palette donne (?:encore )?« (?P<colour>[^»]+) » à « (?P<name>[^»]+) »"))
-def palette_gives(base: Connection, context: Context, colour: str, name: str) -> None:
+def palette_gives(context: Context, colour: str, name: str) -> None:
 	assert context.palette is not None
-	identifier, priority = _event(base, name)
+	identifier, priority = context.events[name]
 	assert context.palette.answer({"event": identifier, "priority": priority}) == colour
 
 
@@ -574,26 +584,14 @@ def modified(context: Context) -> None:
 	assert context.changes != []
 
 
-@then(parsers.parse("les propriétés de « {name} » ont « {key} », et le genre « {genre} »"))
-def kept_properties(base: Connection, name: str, key: str, genre: str) -> None:
-	found = base.execute("SELECT properties FROM events WHERE internal_name = %s", (name,)).fetchone()
-	assert found is not None
-	stored = found[0]
-	assert isinstance(stored, dict), stored
-	assert key in stored, stored
-	assert stored["color_the_shows"] == {"genre": _genre(base, genre)}, stored
+@then(parsers.parse("« {name} » a le genre « {genre} »"))
+def has_genre(context: Context, name: str, genre: str) -> None:
+	assert context.stored.event_genre(context.events[name][0]) == _genre(context, genre)
 
 
-@then(parsers.parse("les propriétés de « {name} » sont {expected}"))
-def all_properties(base: Connection, name: str, expected: str) -> None:
-	found = base.execute("SELECT properties FROM events WHERE internal_name = %s", (name,)).fetchone()
-	assert found is not None
-	assert found[0] == json.loads(expected)
-
-
-@then(parsers.parse("« {name} » a toujours le genre « {genre} »"))
-def still_genre(base: Connection, name: str, genre: str) -> None:
-	assert queries.event_genre(base, _event(base, name)[0]) == _genre(base, genre)
+@then(parsers.parse("« {name} » n'a pas de genre"))
+def has_no_genre(context: Context, name: str) -> None:
+	assert context.stored.event_genre(context.events[name][0]) is None
 
 
 @then(parsers.parse("le tableau des genres est {rows}"))
@@ -656,7 +654,7 @@ def _list(context: Context, qtbot: QtBot, source: Source) -> List:
 
 
 @when("la liste des événements s'ouvre")
-def open_event_list(base: Connection, context: Context, qtbot: QtBot) -> None:
+def open_event_list(context: Context, qtbot: QtBot) -> None:
 	context.event_list = _list(context, qtbot, EVENTS)
 
 
@@ -675,7 +673,7 @@ def _titles(shown: List) -> list[str]:
 
 
 @then(parsers.parse("la liste des événements montre, dans sa dernière colonne « {title} » :"))
-def genre_column(base: Connection, context: Context, title: str, datatable: list[list[str]]) -> None:
+def genre_column(context: Context, title: str, datatable: list[list[str]]) -> None:
 	shown = context.event_list
 	assert shown is not None
 	assert _titles(shown)[-1] == title, _titles(shown)
@@ -685,7 +683,7 @@ def genre_column(base: Connection, context: Context, title: str, datatable: list
 		identifier = shown.model.index(row, 0).data(IDENTIFIER)
 		by_identifier[identifier] = str(shown.model.index(row, last).data())
 	for name, genre in datatable[1:]:
-		assert by_identifier[_event(base, name.strip())[0]] == genre.strip(), name
+		assert by_identifier[context.events[name.strip()][0]] == genre.strip(), name
 
 
 @then(parsers.parse("les autres listes n'ont pas de colonne « {title} »"))
@@ -703,7 +701,7 @@ def other_lists(context: Context, qtbot: QtBot, title: str) -> None:
 		r" « (?P<colour>[^»]+) », son nom en (?P<shade>clair|sombre)$"
 	)
 )
-def intranet_grid(base: Connection, day: str, name: str, how: str, colour: str, shade: str) -> None:
+def intranet_grid(day: str, name: str, how: str, colour: str, shade: str) -> None:
 	"""À l'antenne, la couleur du genre ; couvert, son fond estompé (hour_grid.FOND_SHARE)."""
 	first = datetime.strptime(day, "%d/%m/%Y").date()
 	with _connect_as(Role.INTRANET) as connection:

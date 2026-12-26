@@ -204,7 +204,7 @@ Taille en lignes Python de `src/`. « Connexion reçue » : les points dont le p
 | B03 | `loudness_normalization` | 1 029 | `player.sound_gain`, `indexer.sound_detailed`, `interface.sound_card`, `interface.bank_card`, `interface.plugin_window` | gain, deux fiches | oui | A4, A5, A6 | 1 |
 | B04 | `timely_station_id` | 609 | `player.before_choice`, `interface.event_card`, `interface.plugin_window` | choix, fiche | oui | A4, A5, A6 | 1 |
 | B05 | `rotation_audit` | 730 | `interface.bank_card`, `interface.plugin_window` | fiche | oui | A5, A6 | 1 |
-| B06 | `color_the_shows` | 743 | `grid.event_colour`, `interface.event_card`, `interface.list_columns`, `interface.plugin_window` | fiche | oui, et migrations | A5, A6 | 1 |
+| B06 (fait, [#913](https://github.com/dascritch/machincast/issues/913)) | `color_the_shows` | 743 | `grid.event_colour`, `interface.event_card`, `interface.list_columns`, `interface.plugin_window` | fiche | oui, et migrations | A5, A6 | 1 |
 | B07 | `metadata` | 910 | `grid.event_metadata`, `interface.event_card`, `interface.plugin_window` | fiche | oui | A5, A6 | 1 |
 | B08 | `cartwall` | 769 | `intranet.extensions`, `interface.plugin_window` | aucune, connexion propre | oui, et migrations | A5, A6 | 1 |
 | B09 | `breaking_feed` | 703 | `interface.cut_menu`, `player.event_start`, `player.event_stop`, `player.service_stop` | menu Couper | oui, et migrations | A5, A6 | 1 |
@@ -219,6 +219,8 @@ Les plugins virtuels `api`, `feed`, `simulation` et `web_space` n'ont pas de `sr
 Ordre conseillé dans la vague 1 : B01 et B02 d'abord, comme pilotes de la recette sans base ; B03 ensuite, qui a déjà sa règle ; puis les autres, dans l'ordre que les agents disponibles permettent. B10 et B11 sont les plus gros : un agent peut les découper en deux PR, la règle puis le port.
 
 ### Phase C : la fermeture
+
+C1 et C2 sont décidés par [#925](https://github.com/dascritch/machincast/issues/925) : chaque plugin déclare son dépôt, que le cœur construit sur la connexion de la fiche, et l'enregistrement reste dans sa transaction ([son dépôt en base](plugins.md#son-dépôt-en-base)).
 
 | Lot | Objet | Attend |
 | --- | --- | --- |

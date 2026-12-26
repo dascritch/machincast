@@ -439,13 +439,12 @@ class OnAirMenu:
 			action.destroyed.connect(self._lost)
 		data = {
 			"menu": cut,
-			"connection": self.connection,
 			"parent": parent,
 			"modified_grid": self.requests.modified_grid,
 			"announce": self.requests.announce,
 			"preview": self.requests.preview,
 		}
-		plugins.active().points.collect(CUT_MENU_POINT, data)
+		plugins.active().points.collect(CUT_MENU_POINT, data, self.connection)
 
 	def _lost(self) -> None:
 		"""Une entrée détruite sans que l'interface le demande : la pile des appels dit qui l'a détruite."""
