@@ -214,6 +214,9 @@ class Settings:
 	language: str = SYSTEM_LANGUAGE
 	"""service.language : la langue de Machin player et de Machin webserver
 	(https://github.com/dascritch/machincast/issues/855)."""
+	autostart: bool = False
+	"""L'interface démarre à la connexion de ce compte : hors du fichier de configuration, dans son raccourci
+	(machincast.autostart, https://github.com/dascritch/machincast/issues/1104)."""
 	"""backup.directory : où l'export et la maintenance écrivent leur sauvegarde
 	(https://github.com/dascritch/machincast/issues/347)."""
 
@@ -743,6 +746,7 @@ class PreferencesWindow(QDialog):
 		ui.copy_result.setVisible(False)
 		self._show_notes(all_)
 		ui.clipping.setChecked(all_.clipping)
+		ui.autostart.setChecked(all_.autostart)
 		self._show_countdown(all_.next_countdown)
 		ui.table_rows.setMinimum(MINIMUM_TABLE_ROWS)
 		ui.table_rows.setValue(all_.table_rows)
@@ -1145,6 +1149,7 @@ class PreferencesWindow(QDialog):
 			self.week_group.chosen_day_start(),
 			self._next_countdown(),
 			self.language_group.chosen(),
+			ui.autostart.isChecked(),
 		)
 
 	def _show_countdown(self, countdown: int | None) -> None:

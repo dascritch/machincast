@@ -748,6 +748,13 @@
       </attribute>
       <layout class="QVBoxLayout" name="interface_layout">
        <item>
+        <widget class="QCheckBox" name="autostart">
+         <property name="text">
+          <string>Start the graphical interface when this user logs in on this computer</string>
+         </property>
+        </widget>
+       </item>
+       <item>
         <widget class="QGroupBox" name="durations_group">
          <property name="title">
           <string>Duration settings</string>

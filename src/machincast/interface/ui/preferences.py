@@ -499,6 +499,11 @@ class Ui_PreferencesWindow(object):
         self.page_interface.setObjectName(u"page_interface")
         self.interface_layout = QVBoxLayout(self.page_interface)
         self.interface_layout.setObjectName(u"interface_layout")
+        self.autostart = QCheckBox(self.page_interface)
+        self.autostart.setObjectName(u"autostart")
+
+        self.interface_layout.addWidget(self.autostart)
+
         self.durations_group = QGroupBox(self.page_interface)
         self.durations_group.setObjectName(u"durations_group")
         self.durations_form = QFormLayout(self.durations_group)
@@ -788,6 +793,7 @@ class Ui_PreferencesWindow(object):
         self.intranet_explanation.setText(QCoreApplication.translate("PreferencesWindow", u"Off by default. Switched on, Machin webserver serves the intranet and its API to the other computers of the network, in HTTPS only, even on a simple IP address; without a certificate given in machincast.toml, it generates a self-signed one. Only the accounts of the API tab connect. The first connection of a browser goes through the validation chosen here: by default, it is accepted at the studio desk, which then gives a 6-digit code, within the time set here.", None))
         self.pages.setTabText(self.pages.indexOf(self.intranet_page), QCoreApplication.translate("PreferencesWindow", u"Intranet", None))
         self.pages.setTabText(self.pages.indexOf(self.local_page), QCoreApplication.translate("PreferencesWindow", u"Local preferences", None))
+        self.autostart.setText(QCoreApplication.translate("PreferencesWindow", u"Start the graphical interface when this user logs in on this computer", None))
         self.durations_group.setTitle(QCoreApplication.translate("PreferencesWindow", u"Duration settings", None))
         self.granularity_caption.setText(QCoreApplication.translate("PreferencesWindow", u"&Precision of the settings", None))
 #if QT_CONFIG(tooltip)

@@ -277,6 +277,8 @@ Page **Interface** :
 
 | Réglage | Rôle |
 | --- | --- |
+| Démarrer l'interface graphique à la connexion… | L'interface s'ouvre d'elle-même quand vous ouvrez votre session sur ce poste. Cochée d'office sur le poste d'antenne, pour le compte qui a installé MachinCast ; décochée, elle le reste, même après une mise à jour. Chaque utilisateur a la sienne. |
+| Démarrer l'interface graphique à la connexion… | L'interface s'ouvre d'elle-même à l'ouverture de la session de cet utilisateur sur ce poste. Cochée d'office sur le poste d'antenne, pour le compte qui a installé MachinCast ; décochée, elle le reste, même après une mise à jour. Chaque utilisateur a la sienne. |
 | Précision des réglages | `Au dixième de seconde` (par défaut) ou `À la seconde` : le pas des crossfades dans les fiches. |
 | Décompte du prochain sonore | Les secondes avant le début du prochain sonore où l'onglet Antenne en montre le décompte : un curseur de 0 à 60 secondes, 10 par défaut, ou **toujours**. |
 | Lignes chargées à la fois | 1 000 par défaut, 100 au moins : les sonores qu'une fiche de banque, les éléments qu'une fiche de séquence ou d'événement, ou les lignes que la liste des Sonores, montre d'abord, et ceux qu'elle charge de plus chaque fois qu'on arrive au bas de sa liste. Un nombre plus grand peut fortement ralentir l'interface pour une banque qui a un très grand nombre de sonores. Vaut pour les fiches ouvertes ensuite. |

@@ -8090,6 +8090,11 @@ msgstr " Raccourcis non mis à jour : {error}."
 
 #: machincast/interface/window.py
 #, python-brace-format
+msgid " Start at login unchanged: {error}."
+msgstr " Démarrage à la connexion inchangé : {error}."
+
+#: machincast/interface/window.py
+#, python-brace-format
 msgid "Open the {title} tab"
 msgstr "Ouvrir l'onglet {title}"
 
@@ -11775,6 +11780,13 @@ msgid "Interface"
 msgstr "Interface"
 
 #: machincast/interface/ui/preferences.ui
+msgid ""
+"Start the graphical interface when this user logs in on this computer"
+msgstr ""
+"Démarrer l'interface graphique à la connexion de cet utilisateur sur ce "
+"poste"
+
+#: machincast/interface/ui/preferences.ui
 msgid "Duration settings"
 msgstr "Réglages de durées"
 
@@ -13887,6 +13899,14 @@ msgid ""
 msgstr ""
 "pour un ordinateur dédié à l'antenne : Machin player démarre avec le poste, "
 "sous %s"
+
+#: install.sh
+msgid ""
+"interface not started at login: File → Interface preferences…, Interface "
+"page, sets it"
+msgstr ""
+"interface non démarrée à la connexion : Fichier → Préférences de "
+"l'interface…, page Interface, le règle"
 
 #: install.sh
 msgid ""
