@@ -1,8 +1,10 @@
-"""Scénarios du plugin « push » (https://github.com/dascritch/machincast/issues/123).
+"""Scénarios du plugin « push » (https://github.com/dascritch/machincast/issues/123), et de ses règles
+(https://github.com/dascritch/machincast/issues/916).
 
-Les destinations et les publications sont des paramètres de la base de test, écrits au rôle de l'interface ; les envois partent vers un serveur
-HTTP local (tests/receiver.py). Le Pusher de Machin player est appelé directement, sans attendre son délai, avec une
-horloge fixe ; ses incidents s'écrivent au log, au rôle de la lecture. La fenêtre du plugin s'ouvre seule.
+Ceux des règles (push_rules.feature) se jouent sur une grille, un airplay et des réglages en mémoire, sans PostgreSQL ; pour
+les autres, ils sont dans la base de test, que le plugin ouvre au rôle du binaire. Les envois partent vers un serveur HTTP
+local (tests/receiver.py). Le Pusher de Machin player est appelé directement, sans attendre son délai, avec une horloge
+fixe. La fenêtre du plugin s'ouvre seule.
 """
 
 import base64
@@ -28,9 +30,12 @@ import pytest
 from machincast_push import antenna, charsets, implant, model, rendering, sending
 from machincast_push.antenna import Antenna, Item, Show
 from machincast_push.model import Destination, Document, Publication
+from machincast_push.push_postgres import PostgresPush
+from machincast_push.push_repository import PushRepository, References
 from machincast_push.pushing import FAILED, Incidents, Pusher, incident_message
 from machincast_push.rendering import Rendered
 from machincast_push.window import PushWindow
+from push_doubles import Base, InMemoryPush, Play, Scene
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
@@ -48,22 +53,26 @@ from PySide6.QtWidgets import (
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from receiver import Receiver
-from tests.database_fixtures import configuration_test, sample_database_parameters
+from tests.database_fixtures import configuration_test
 from tests.modals import click_modal
 
 from conftest import PLUGIN
 from machincast import plugins
 from machincast.clock import FixedClock
 from machincast.configuration import Configuration, Metadata, Parameters, Player
-from machincast.database import Role, open_connection
 from machincast.interface import dialogs
-from machincast.player.saving import record
+from machincast.plugins.manifest import read
+from machincast.plugins.points import Points
+from machincast.plugins.repository import Opener, Unreachable
 from machincast.shared import parameters
 from machincast.shared.colours import EVENT_COLOUR
-from machincast.shared.grid import SUBSTITUTIONS, Event, Replay, Substitution
+from machincast.shared.grid import DAYS, NEVER, SUBSTITUTIONS, Event, Priority, Replay, Substitution
 from machincast.shared.metadata import EVENT_METADATA
 
-scenarios(str(PLUGIN / "tests" / "features" / "push.feature"))
+scenarios(
+	str(PLUGIN / "tests" / "features" / "push.feature"),
+	str(PLUGIN / "tests" / "features" / "push_rules.feature"),
+)
 
 Owner = psycopg.Connection[tuple[object, ...]]
 PARIS = ZoneInfo("Europe/Paris")
@@ -77,6 +86,11 @@ PATIENCE = 10.0
 
 @dataclass
 class Context:
+	memory: InMemoryPush = field(default_factory=InMemoryPush)
+	base: Base | None = None
+	"""La base de test, pour les scénarios dans MachinCast ; sans elle, le scénario se joue en mémoire."""
+	points: Points = field(default_factory=Points)
+	"""Les points où s'abonne le plugin, tel que le charge un binaire."""
 	key: str | None = None
 	antenna: Antenna = field(default_factory=lambda: Antenna(now=NOW))
 	document: str | None = None
@@ -92,6 +106,8 @@ class Context:
 	window: PushWindow | None = None
 	events: dict[str, int] = field(default_factory=dict)
 	sounds: dict[str, int] = field(default_factory=dict)
+	played: int = 0
+	"""Les passages déjà préparés, un par minute."""
 	state: dict[str, Any] | None = None
 	read: Antenna | None = None
 	outcome: sending.Outcome | None = None
@@ -102,6 +118,14 @@ class Context:
 	finished: threading.Event = field(default_factory=threading.Event)
 	question: str = ""
 
+	@property
+	def scene(self) -> Scene:
+		return (self.base) or (self.memory)
+
+	def name_of(self, event: object) -> str | None:
+		"""Le nom interne d'un événement du scénario."""
+		return {identifier: name for name, identifier in self.events.items()}.get(int(str(event)))
+
 
 @pytest.fixture
 def context() -> Iterator[Context]:
@@ -109,6 +133,8 @@ def context() -> Iterator[Context]:
 	yield found
 	if found.pusher is not None:
 		found.pusher.close()
+	found.points.notify("player.service_stop")
+	found.points.close()
 
 
 @pytest.fixture
@@ -121,29 +147,38 @@ def receiver(monkeypatch: pytest.MonkeyPatch) -> Iterator[Receiver]:
 	found.shut_down()
 
 
-def _player() -> psycopg.Connection[Any]:
-	return open_connection(*sample_database_parameters(), Role.PLAYBACK)
+def _plugin(context: Context, executable: str) -> plugins.Plugin:
+	"""Le plugin, tel que ce binaire le charge, sur la base de test à la place de celle de production."""
+	configuration = configuration_test()
+	database = dataclasses.replace(configuration.database, production=configuration.database.test)
+	configuration = dataclasses.replace(configuration, database=database, parameters=Parameters(key=context.key))
+	binary = plugins.Context("0.9", executable, configuration, {}, {}, plugins.Live())
+	return plugins.Plugin(read(PLUGIN), PLUGIN, binary, context.points)
 
 
-def _interface() -> psycopg.Connection[Any]:
-	return open_connection(*sample_database_parameters(), Role.INTERFACE)
-
-
-def _write_incident(subject: str, reason: str, instant: datetime) -> None:
-	with _player() as connection:
-		record(connection, "incident", FAILED, incident_message(subject, reason), instant)
+def _opener(context: Context, executable: str) -> Opener[PushRepository]:
+	"""De quoi ouvrir le dépôt, au rôle de ce binaire en base."""
+	if context.base is None:
+		return context.memory.opened
+	return _plugin(context, executable).repository(PostgresPush)
 
 
 def pusher(context: Context) -> Pusher:
 	if context.pusher is None:
+		open_push = _opener(context, "Machin_player")
+
+		def write_incident(subject: str, reason: str, instant: datetime) -> None:
+			with open_push() as repository:
+				repository.note_incident(FAILED, incident_message(subject, reason), instant)
+
 		context.pusher = Pusher(
-			connect=_player,
-			antenna=lambda _connection: context.antenna,
+			open_push=open_push,
+			antenna=lambda _repository: context.antenna,
 			key=context.key,
 			clock=context.clock,
-			incidents=Incidents(_write_incident),
-			grid=lambda connection, days: antenna.grid_shows(connection, context.clock.now(), days),
-			weeks=lambda connection, days: antenna.week_shows(connection, context.clock.now(), days),
+			incidents=Incidents(write_incident),
+			grid=lambda repository, days: antenna.grid_shows(repository, context.clock.now(), days),
+			weeks=lambda repository, days: antenna.week_shows(repository, context.clock.now(), days),
 			settle=0.0,
 		)
 	return context.pusher
@@ -171,9 +206,20 @@ def _hour(text: str) -> datetime:
 # ─── Contexte ──────────────────────────────────────────────
 
 
-@given("une base de test vide")
-def database(empty_database: Owner) -> None:
-	return
+@given("la base de test")
+def database(empty_database: Owner, context: Context) -> None:
+	context.base = Base(empty_database)
+
+
+@given("une base injoignable")
+@when("la base devient injoignable")
+def unreachable(context: Context) -> None:
+	context.memory.reachable = False
+
+
+@when("la base répond de nouveau")
+def reachable(context: Context) -> None:
+	context.memory.reachable = True
 
 
 @given(parsers.parse("la clé des secrets « {key} »"))
@@ -314,33 +360,53 @@ def received_count(receiver: Receiver, count: int) -> None:
 	assert len(receiver.all()) == count, receiver.all()
 
 
-def _incidents(empty_database: Owner) -> list[tuple[object, ...]]:
-	return empty_database.execute("SELECT kind, message FROM log WHERE level = 'incident' ORDER BY id").fetchall()
-
-
 @then(parsers.re(r"le log a (?P<count>\d+) incidents? « (?P<kind>[^»]+) » : « (?P<message>.+) »$"))
-def logged(empty_database: Owner, count: str, kind: str, message: str) -> None:
-	expected = []
-	for _index in range(int(count)):
-		expected.append((kind, message))
-	eventually(lambda: len(_incidents(empty_database)) >= int(count), f"incidents : {_incidents(empty_database)}")
-	assert _incidents(empty_database) == expected
+def logged(context: Context, count: str, kind: str, message: str) -> None:
+	incidents = context.scene.incidents
+	eventually(lambda: len(incidents()) >= int(count), f"incidents : {incidents()}")
+	assert incidents() == [(kind, message)] * int(count)
+
+
+@then(parsers.parse("le log a un incident « {kind} » de « {destination} »"))
+def logged_of(context: Context, kind: str, destination: str) -> None:
+	incidents = context.scene.incidents
+	eventually(lambda: incidents() != [], "aucun incident")
+	((found_kind, message),) = incidents()
+	assert (found_kind, message.startswith(f"“{destination}”: ")) == (kind, True), message
 
 
 @then("le log n'a aucun incident")
-def nothing_logged(empty_database: Owner) -> None:
-	assert _incidents(empty_database) == []
+def nothing_logged(context: Context) -> None:
+	assert context.scene.incidents() == []
 
 
 # ─── Machin player ─────────────────────────────────────────
 
 
 def _save(context: Context, scope: str, name: str, public: dict[str, Any], secret: dict[str, Any]) -> None:
-	with _interface() as connection, connection.transaction():
-		parameters.write(connection, (scope, name), public, secret, context.key)
+	context.scene.store(parameters.Parameter(scope, name, public, secret), context.key)
 
 
-@given(parsers.parse("la destination « {name} », en HTTP, à l'adresse « {path} »"))
+@given(parsers.parse("la destination « {name} », en HTTP, à l'adresse « {path} », de jeton « {token} »"))
+def token_destination(context: Context, receiver: Receiver, name: str, path: str, token: str) -> None:
+	url = receiver.address(path.removeprefix("/"))
+	destination = Destination(name, url=url, authentication=model.BEARER, delay=0.0)
+	_save(context, model.DESTINATIONS, name, model.destination_public(destination), {model.TOKEN: token})
+
+
+@given(parsers.parse("la destination « {name} », en HTTP, injoignable"))
+def unreachable_destination(context: Context, name: str) -> None:
+	destination = Destination(name, url=f"http://127.0.0.1:{_free_port()}/", attempts=1, delay=0.0)
+	_save(context, model.DESTINATIONS, name, model.destination_public(destination), {})
+
+
+@then(parsers.parse("le serveur a reçu l'en-tête « {header} » valant « {value} »"))
+def received_header(receiver: Receiver, header: str, value: str) -> None:
+	(found,) = receiver.all()
+	assert found.headers[header] == value
+
+
+@given(parsers.re(r"la destination « (?P<name>[^»]+) », en HTTP, à l'adresse « (?P<path>[^»]+) »$"))
 def http_destination(context: Context, receiver: Receiver, name: str, path: str) -> None:
 	url = receiver.address(path.removeprefix("/"))
 	_save(context, model.DESTINATIONS, name, model.destination_public(Destination(name, url=url, delay=0.0)), {})
@@ -444,6 +510,29 @@ def announced(context: Context) -> None:
 	pusher(context).push()
 
 
+@when("Machin player annonce un nouveau titre, en vain")
+def announced_in_vain(context: Context) -> None:
+	with pytest.raises(Unreachable):
+		pusher(context).push()
+
+
+@when(parsers.parse("le plugin « push » s'enregistre dans « {executable} »"))
+def registers(context: Context, executable: str) -> None:
+	machincast_push.register(_plugin(context, executable))
+
+
+@then(parsers.re(r"il s'abonne seulement à (?P<points>.+)$"))
+def subscribed(context: Context, points: str) -> None:
+	found = {point for point in context.points.declared() if context.points.subscribers(point) != []}
+	assert found == set(re.findall(r"« ([^»]+) »", points))
+
+
+@when("le plugin « push », chargé dans Machin player, apprend un nouveau titre")
+def told_by_player(context: Context) -> None:
+	registers(context, "Machin_player")
+	context.points.notify("player.sound_start", {})
+
+
 # ─── Destination modifiée sans redémarrage (https://github.com/dascritch/machincast/issues/788) ───
 
 
@@ -499,10 +588,15 @@ def moved_while_waiting(context: Context, receiver: Receiver, name: str, path: s
 @given(parsers.parse("pendant l'attente d'une deuxième tentative, la destination « {name} » sera supprimée"))
 def deleted_while_waiting(context: Context, name: str) -> None:
 	def delete() -> None:
-		with _interface() as connection, connection.transaction():
-			parameters.delete(connection, model.DESTINATIONS, name)
+		with _opener(context, "Machin_interface")() as repository:
+			repository.delete_destination(name)
 
 	_while_waiting(context, delete)
+
+
+@given("pendant l'attente d'une deuxième tentative, la base deviendra injoignable")
+def unreachable_while_waiting(context: Context) -> None:
+	_while_waiting(context, lambda: unreachable(context))
 
 
 @given(
@@ -551,46 +645,25 @@ def received_image(receiver: Receiver, path: str, content_type: str, name: str) 
 		r" de (?P<start>\d\d:\d\d) à (?P<end>\d\d:\d\d)$"
 	)
 )
-def show(
-	context: Context, empty_database: Owner, name: str, public: str, hides: str | None, start: str, end: str
-) -> None:
-	row = empty_database.execute(
-		"INSERT INTO events (internal_name, public_name, priority, starts_at, ends_at, hide_metadata)"
-		" VALUES (%s, %s, 'show', %s, %s, %s) RETURNING id",
-		(name, public, _hour(start), _hour(end), hides is not None),
-	).fetchone()
-	assert row is not None
-	context.events[name] = int(str(row[0]))
+def show(context: Context, name: str, public: str, hides: str | None, start: str, end: str) -> None:
+	event = Event(0, name, Priority.SHOW, _hour(start), _hour(end), frozenset(), NEVER)
+	context.events[name] = context.scene.add_event(event, public, hides=hides is not None)
 
 
-def _sound(context: Context, empty_database: Owner, name: str) -> tuple[int, str, str]:
+def _sound(context: Context, name: str) -> tuple[int, str, str]:
 	artist, title = name.split(" – ")
 	if name not in context.sounds:
-		row = empty_database.execute(
-			"INSERT INTO sounds (type, location, artist, title) VALUES ('file', %s, %s, %s) RETURNING id",
-			(f"/srv/{title}.flac", artist, title),
-		).fetchone()
-		assert row is not None
-		context.sounds[name] = int(str(row[0]))
+		context.sounds[name] = context.scene.add_sound(artist, title)
 	return context.sounds[name], artist, title
 
 
 @given(parsers.re(r"le passage (?P<how>terminé|en cours) de « (?P<name>[^»]+) » dans « (?P<event>[^»]+) »$"))
-def play(context: Context, empty_database: Owner, how: str, name: str, event: str) -> None:
-	sound, artist, title = _sound(context, empty_database, name)
-	count = empty_database.execute("SELECT count(*) FROM airplay").fetchone()
-	assert count is not None
-	start = NOW.replace(minute=int(str(count[0])))
-	empty_database.execute(
-		"INSERT INTO airplay (play_id, started_at, sound_id, event_id, artist, title, location)"
-		" VALUES (gen_random_uuid(), %s, %s, %s, %s, %s, %s)",
-		(start, sound, context.events[event], artist, title, f"/srv/{title}.flac"),
-	)
-	if how == "terminé":
-		empty_database.execute(
-			"UPDATE airplay SET ended_at = started_at + interval '1 minute', played_duration = interval '1 minute',"
-			" without_incident = true WHERE ended_at IS NULL"
-		)
+def play(context: Context, how: str, name: str, event: str) -> None:
+	sound, artist, title = _sound(context, name)
+	start = NOW.replace(minute=context.played)
+	context.played += 1
+	references = References(event=context.events[event], sound=sound)
+	context.scene.add_play(Play(start, title, artist, references, ended=how == "terminé"))
 
 
 @given(
@@ -601,15 +674,14 @@ def play(context: Context, empty_database: Owner, how: str, name: str, event: st
 )
 def published(
 	context: Context,
-	empty_database: Owner,
 	current: str,
 	event: str,
 	following: str,
 	following_event: str,
 	next_event: str,
 ) -> None:
-	sound, artist, title = _sound(context, empty_database, current)
-	coming, coming_artist, coming_title = _sound(context, empty_database, following)
+	sound, artist, title = _sound(context, current)
+	coming, coming_artist, coming_title = _sound(context, following)
 	context.state = {
 		"current": {
 			"sound_id": sound,
@@ -631,10 +703,23 @@ def published(
 	}
 
 
+@given(parsers.parse("« {lender} » prête son nom au prochain titre, joué par « {event} »"))
+def lent_title(context: Context, lender: str, event: str) -> None:
+	assert context.state is not None
+	context.state["next"] |= {"event_id": context.events[event], "lender_id": context.events[lender]}
+
+
+@then(parsers.parse("le titre de rang {rank:d} est « {name} », sans artiste ni titre"))
+def masked_title(context: Context, rank: int, name: str) -> None:
+	assert context.read is not None
+	found = context.read.titles[rank]
+	assert (found.name, found.artist, found.title) == (name, None, None)
+
+
 @when("l'antenne est lue par Machin player")
 def read_by_player(context: Context) -> None:
-	with _player() as connection:
-		context.read = antenna.build(connection, context.state, METADATA, NOW)
+	with _opener(context, "Machin_player")() as repository:
+		context.read = antenna.build(repository, context.state, METADATA, NOW)
 
 
 @then("l'antenne est :")
@@ -679,7 +764,13 @@ def window(context: Context) -> PushWindow:
 
 @when("la fenêtre du plugin s'ouvre")
 def opens(context: Context, parent: QWidget, tmp_path: Path) -> None:
-	context.window = PushWindow(_configuration(context, tmp_path), _interface, parent, FixedClock(NOW), popups=False)
+	context.window = PushWindow(
+		_configuration(context, tmp_path),
+		_opener(context, "Machin_interface"),
+		parent,
+		FixedClock(NOW),
+		popups=False,
+	)
 
 
 @when(parsers.re(r"je crée la destination « (?P<name>[^»]+) »$"))
@@ -789,7 +880,7 @@ def document_fields(context: Context, fields: str) -> None:
 
 @then(
 	parsers.parse(
-		"le document « {filename} » de la publication « {name} » est en base, en « {encoding} », échappé « {escaping} »"
+		"le document « {filename} » de la publication « {name} » est enregistrée, en « {encoding} », échappé « {escaping} »"
 	)
 )
 def document_saved(context: Context, filename: str, name: str, encoding: str, escaping: str) -> None:
@@ -808,7 +899,7 @@ def document_escaping(context: Context, escaping: str, encoding: str) -> None:
 
 @then(
 	parsers.parse(
-		"la destination « {name} » est en base, à l'adresse « {url} », avec le secret « {secret} » = « {value} »"
+		"la destination « {name} » est enregistrée, à l'adresse « {url} », avec le secret « {secret} » = « {value} »"
 	)
 )
 def destination_saved(context: Context, name: str, url: str, secret: str, value: str) -> None:
@@ -824,10 +915,7 @@ def empty_field(context: Context, label: str, text: str) -> None:
 
 
 def _stored(context: Context, scope: str, name: str) -> parameters.Parameter:
-	with _player() as connection, connection.transaction():
-		found = parameters.read(connection, scope, name, context.key)
-	assert found is not None
-	return found
+	return context.scene.parameters(scope, context.key)[name]
 
 
 @when(parsers.parse("je crée la publication « {name} »"))
@@ -854,7 +942,7 @@ def saves_publication(context: Context) -> None:
 
 @then(
 	parsers.re(
-		r"la publication « (?P<name>[^»]+) » est en base, vers « (?P<destination>[^»]+) », avec les documents"
+		r"la publication « (?P<name>[^»]+) » est enregistrée, vers « (?P<destination>[^»]+) », avec les documents"
 		r" (?P<files>.+)$"
 	)
 )
@@ -912,9 +1000,8 @@ def result_says(context: Context, text: str) -> None:
 
 
 @then(parsers.parse("la portée « {scope} » n'a aucun paramètre"))
-def no_parameter(scope: str) -> None:
-	with _player() as connection, connection.transaction():
-		assert parameters.read_scope(connection, scope, None) == []
+def no_parameter(context: Context, scope: str) -> None:
+	assert context.scene.parameters(scope, None) == {}
 
 
 # ─── Implant PHP (https://github.com/dascritch/machincast/issues/665) ───
@@ -979,7 +1066,7 @@ def script_named(context: Context) -> None:
 
 @then(
 	parsers.parse(
-		"la destination « {name} » est en base, envoyée par l'implant PHP, avec sa clé publique et le nom du script"
+		"la destination « {name} » est enregistrée, envoyée par l'implant PHP, avec sa clé publique et le nom du script"
 	)
 )
 def implant_saved(context: Context, name: str) -> None:
@@ -1080,12 +1167,12 @@ def legacy_implant(context: Context, name: str) -> None:
 
 @then(parsers.parse("le plugin signale « {text} » dans le menu « Plugins »"))
 def plugin_notice(context: Context, text: str) -> None:
-	assert machincast_push.notice(_interface) == text
+	assert machincast_push.notice(_opener(context, "Machin_interface")) == text
 
 
 @then("le plugin ne signale rien dans le menu « Plugins »")
 def no_plugin_notice(context: Context) -> None:
-	assert machincast_push.notice(_interface) == ""
+	assert machincast_push.notice(_opener(context, "Machin_interface")) == ""
 
 
 @then(parsers.parse("la fenêtre dit « {text} »"))
@@ -1099,7 +1186,7 @@ def button_offered(context: Context, text: str) -> None:
 	assert (button.text(), button.isEnabled()) == (text, True)
 
 
-@then(parsers.parse("la destination « {name} » est en base, avec un implant de la version {version:d}"))
+@then(parsers.parse("la destination « {name} » est enregistrée, avec un implant de la version {version:d}"))
 def implant_version_saved(context: Context, name: str, version: int) -> None:
 	assert _stored(context, model.DESTINATIONS, name).public["implant_version"] == version
 
@@ -1211,7 +1298,7 @@ def tab_names(context: Context, names: str) -> None:
 	assert found == re.findall(r"« ([^»]+) »", names)
 
 
-@then(parsers.parse("la destination « {name} » est en base, sous le nom « {label} »"))
+@then(parsers.parse("la destination « {name} » est enregistrée, sous le nom « {label} »"))
 def destination_label(context: Context, name: str, label: str) -> None:
 	assert _stored(context, model.DESTINATIONS, name).public["label"] == label
 
@@ -1332,21 +1419,20 @@ def question_asked(context: Context, docstring: str) -> None:
 
 
 def _stored_names(context: Context, scope: str) -> list[str]:
-	with _player() as connection, connection.transaction():
-		return sorted(parameter.name for parameter in parameters.read_scope(connection, scope, context.key))
+	return sorted(context.scene.parameters(scope, context.key))
 
 
-@then(parsers.re(r"les destinations en base sont (?P<names>«.+»)$"))
+@then(parsers.re(r"les destinations enregistrées sont (?P<names>«.+»)$"))
 def stored_destinations(context: Context, names: str) -> None:
 	assert _stored_names(context, model.DESTINATIONS) == re.findall(r"« ([^»]+) »", names)
 
 
-@then(parsers.re(r"les publications en base sont (?P<names>«.+»)$"))
+@then(parsers.re(r"les publications enregistrées sont (?P<names>«.+»)$"))
 def stored_publications(context: Context, names: str) -> None:
 	assert _stored_names(context, model.PUBLICATIONS) == re.findall(r"« ([^»]+) »", names)
 
 
-@then("aucune publication n'est en base")
+@then("aucune publication n'est enregistrée")
 def no_publication(context: Context) -> None:
 	assert _stored_names(context, model.PUBLICATIONS) == []
 
@@ -1450,8 +1536,6 @@ def result_names_script(context: Context) -> None:
 
 # ─── Grille antenne (https://github.com/dascritch/machincast/issues/303) ───
 
-WEEK = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
-
 
 def _at(day: str, hour: str) -> datetime:
 	return datetime.fromisoformat(f"{day}T{hour}").replace(tzinfo=PARIS)
@@ -1528,43 +1612,39 @@ def unfolded_contains(context: Context, text: str) -> None:
 	assert text in unfolded, unfolded
 
 
-def _event(
-	empty_database: Owner, name: str, public: str | None, priority: str, start: datetime, end: datetime, days: list[str]
-) -> int:
-	row = empty_database.execute(
-		"INSERT INTO events (internal_name, public_name, priority, starts_at, ends_at, recurrence_days)"
-		" VALUES (%s, %s, %s, %s, %s, %s::weekday[]) RETURNING id",
-		(name, public, priority, start, end, days),
-	).fetchone()
-	assert row is not None
-	return int(str(row[0]))
+EVERY_DAY = frozenset(range(len(DAYS)))
+
+
+def _add_event(
+	context: Context, event: tuple[str, str | None, Priority], start: datetime, end: datetime, days: frozenset[int]
+) -> None:
+	name, public, priority = event
+	context.events[name] = context.scene.add_event(Event(0, name, priority, start, end, days, NEVER), public)
 
 
 @given(
 	parsers.parse(
-		"dans la base, l'émission « {name} », au nom public « {public} », chaque jour de {start} à {end}, depuis le {day}"
+		"dans la grille, l'émission « {name} », au nom public « {public} », chaque jour de {start} à {end}, depuis le {day}"
 	)
 )
-def daily_show(context: Context, empty_database: Owner, name: str, public: str, start: str, end: str, day: str) -> None:
-	context.events[name] = _event(empty_database, name, public, "show", _at(day, start), _at(day, end), WEEK)
+def daily_show(context: Context, name: str, public: str, start: str, end: str, day: str) -> None:
+	_add_event(context, (name, public, Priority.SHOW), _at(day, start), _at(day, end), EVERY_DAY)
 
 
-@given(parsers.parse("dans la base, l'émission « {name} » a sa session du {day} annulée"))
-def skipped(context: Context, empty_database: Owner, name: str, day: str) -> None:
-	empty_database.execute("INSERT INTO event_skips (event_id, day) VALUES (%s, %s)", (context.events[name], day))
+@given(parsers.parse("dans la grille, l'émission « {name} » a sa session du {day} annulée"))
+def skipped(context: Context, name: str, day: str) -> None:
+	context.scene.skip(context.events[name], date.fromisoformat(day))
 
 
-@given(parsers.parse("dans la base, le spécial « {name} », le {day} de {start} à {end}"))
-def special(context: Context, empty_database: Owner, name: str, day: str, start: str, end: str) -> None:
-	context.events[name] = _event(empty_database, name, None, "special", _at(day, start), _at(day, end), [])
+@given(parsers.parse("dans la grille, le spécial « {name} », le {day} de {start} à {end}"))
+def special(context: Context, name: str, day: str, start: str, end: str) -> None:
+	_add_event(context, (name, None, Priority.SPECIAL), _at(day, start), _at(day, end), frozenset())
 
 
-@given(parsers.parse("dans la base, le fil musical « {name} », chaque jour de {start} à {end}"))
-def feed(context: Context, empty_database: Owner, name: str, start: str, end: str) -> None:
+@given(parsers.parse("dans la grille, le fil musical « {name} », chaque jour de {start} à {end}"))
+def feed(context: Context, name: str, start: str, end: str) -> None:
 	day = NOW.date().isoformat()
-	context.events[name] = _event(
-		empty_database, name, None, "background_programming", _at(day, start), _at(day, end), WEEK
-	)
+	_add_event(context, (name, None, Priority.BACKGROUND_PROGRAMMING), _at(day, start), _at(day, end), EVERY_DAY)
 
 
 @when(parsers.parse("Machin player relit la grille, le {day} à {hour}"))
@@ -1631,7 +1711,7 @@ def sets_trigger(context: Context, label: str) -> None:
 	combo.setCurrentIndex(index)
 
 
-@then(parsers.parse("la publication « {name} » est en base, déclenchée par « {trigger} », sur {days:d} jours"))
+@then(parsers.parse("la publication « {name} » est enregistrée, déclenchée par « {trigger} », sur {days:d} jours"))
 def trigger_saved(context: Context, name: str, trigger: str, days: int) -> None:
 	public = _stored(context, model.PUBLICATIONS, name).public
 	assert (public["trigger"], public["days"]) == (trigger, days)
@@ -1657,45 +1737,42 @@ def field_shows(context: Context, label: str, text: str) -> None:
 	assert found.text() == text
 
 
-def _colouring(colours: dict[str, str], by_priority: dict[str, str]) -> Callable[[Any], str | None]:
+def _colouring(context: Context, colours: dict[str, str], by_priority: dict[str, str]) -> Callable[[Any], str | None]:
 	"""La réponse d'un plugin au point « grid.event_colour » : la couleur d'un événement, par son nom interne, sinon
 	celle de sa priorité."""
 
 	def answer(data: Any) -> str | None:
 		event = data.get("event")
-		if event is not None:
-			with _player() as connection:
-				row = connection.execute("SELECT internal_name FROM events WHERE id = %s", (event,)).fetchone()
-			if (row is not None) and (str(row[0]) in colours):
-				return colours[str(row[0])]
+		if (event is not None) and (context.name_of(event) in colours):
+			return colours[str(context.name_of(event))]
 		return by_priority.get(str(data.get("priority")))
 
 	return answer
 
 
 @given(parsers.re(r"un plugin qui colore (?P<pairs>(?:« [^»]+ » en « [^»]+ »(?:, )?)+), et rien d'autre$"))
-def colouring_events(pairs: str) -> None:
+def colouring_events(context: Context, pairs: str) -> None:
 	colours = dict(re.findall(r"« ([^»]+) » en « ([^»]+) »", pairs))
-	plugins.active().points.subscribe("couleurs", EVENT_COLOUR, _colouring(colours, {}))
+	plugins.active().points.subscribe("couleurs", EVENT_COLOUR, _colouring(context, colours, {}))
 
 
 @given(parsers.parse("un plugin qui colore les émissions en « {show} » et les spéciaux en « {special} »"))
-def colouring_priorities(show: str, special: str) -> None:
-	plugins.active().points.subscribe("couleurs", EVENT_COLOUR, _colouring({}, {"show": show, "special": special}))
+def colouring_priorities(context: Context, show: str, special: str) -> None:
+	plugins.active().points.subscribe(
+		"couleurs", EVENT_COLOUR, _colouring(context, {}, {"show": show, "special": special})
+	)
 
 
 # ─── Métadonnées (https://github.com/dascritch/machincast/issues/649) ───
 
 
 @given(parsers.parse("un plugin qui donne à « {name} » le podcast « {value} », et rien d'autre"))
-def giving_metadata(name: str, value: str) -> None:
+def giving_metadata(context: Context, name: str, value: str) -> None:
 	def answer(data: Any) -> dict[str, str]:
 		event = data.get("event")
 		if event is None:
 			return {"podcast": "", "sponsor": ""}
-		with _player() as connection:
-			row = connection.execute("SELECT internal_name FROM events WHERE id = %s", (event,)).fetchone()
-		if (row is not None) and (str(row[0]) == name):
+		if context.name_of(event) == name:
 			return {"podcast": value}
 		return {}
 
@@ -1703,7 +1780,7 @@ def giving_metadata(name: str, value: str) -> None:
 
 
 @given(parsers.parse("un plugin qui donne le champ de métadonnées « {field} » :"))
-def giving_field(field: str, datatable: list[list[str]]) -> None:
+def giving_field(context: Context, field: str, datatable: list[list[str]]) -> None:
 	"""Le plugin des métadonnées, imité : la valeur du champ de chaque événement, par son nom interne
 	(https://github.com/dascritch/machincast/issues/761)."""
 	values = {}
@@ -1714,11 +1791,7 @@ def giving_field(field: str, datatable: list[list[str]]) -> None:
 		event = data.get("event")
 		if event is None:
 			return {field: ""}
-		with _player() as connection:
-			row = connection.execute("SELECT internal_name FROM events WHERE id = %s", (event,)).fetchone()
-		if (row is not None) and (str(row[0]) in values):
-			return {field: values[str(row[0])]}
-		return {}
+		return {field: values.get(str(context.name_of(event)), "")}
 
 	plugins.active().points.subscribe("metadata", EVENT_METADATA, answer)
 
@@ -1787,7 +1860,7 @@ def tick_box(context: Context, gesture: str, label: str) -> None:
 	box.setChecked(gesture == "coche")
 
 
-@then(parsers.parse("la publication « {name} » est en base, et signale les rediffusions"))
+@then(parsers.parse("la publication « {name} » est enregistrée, et signale les rediffusions"))
 def reruns_saved(context: Context, name: str) -> None:
 	assert _stored(context, model.PUBLICATIONS, name).public["reruns"] is True
 

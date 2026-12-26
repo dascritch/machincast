@@ -1,0 +1,93 @@
+"""Ports du plugin « push » (https://github.com/dascritch/machincast/issues/916).
+
+Machin player et la fenêtre du plugin ouvrent un PushRepository le temps d'une transaction
+(machincast.plugins.repository.Opener), sans connexion. L'antenne et la grille (machincast_push.antenna) n'en voient que
+l'AirRepository. PostgresPush (machincast_push.push_postgres) réalise les deux ; la suite de contrat (tests/contrat) vérifie
+aussi la doublure en mémoire, InMemoryPush.
+"""
+
+from collections.abc import Collection, Mapping
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any, Protocol
+
+from machincast.player.outputs import Line
+from machincast.shared.grid import Event
+from machincast_push.model import Destination, Publication
+
+
+@dataclass(frozen=True)
+class References:
+	"""Ce qui fait jouer un sonore annoncé, par identifiant ; None sans l'un d'eux."""
+
+	event: int | None = None
+	sequence: int | None = None
+	bank: int | None = None
+	sound: int | None = None
+
+
+@dataclass(frozen=True)
+class Masks:
+	"""Ce qu'il faut pour masquer un sonore annoncé, comme la page publique masque un passage."""
+
+	hidings: tuple[bool | None, bool | None, bool | None, bool | None] = (None, None, None, None)
+	"""Le masquage de l'événement, de la séquence, de la banque et du sonore ; None, non renseigné."""
+	names: tuple[str | None, str | None, str | None] = (None, None, None)
+	"""Les noms publics de l'événement, de la séquence et de la banque."""
+
+
+class AirRepository(Protocol):
+	"""Ce que les documents disent de l'antenne et de la grille, qu'il ne fait que lire."""
+
+	def grid(self) -> list[Event]:
+		"""La grille en vigueur, telle que Machin player la lit."""
+		...
+
+	def event_names(self, identifiers: Collection[int]) -> Mapping[int, tuple[str, str | None]]:
+		"""Le nom interne et le nom public de ces événements ; rien pour un inconnu."""
+		...
+
+	def masks(self, references: References) -> Masks: ...
+
+	def plays(self, count: int) -> list[Line]:
+		"""Les derniers passages de l'airplay, du plus récent au plus ancien."""
+		...
+
+	def recent_events(self) -> list[tuple[int | None, datetime]]:
+		"""L'événement de chacun des derniers passages, celui qui prête son nom sinon le sien, et son début, du plus
+		récent au plus ancien."""
+		...
+
+	def ongoing_event(self) -> int | None:
+		"""L'événement du passage en cours, sans fin ; None sans passage en cours."""
+		...
+
+
+class PushRepository(AirRepository, Protocol):
+	"""Les destinations et les publications, et les incidents de leurs envois.
+
+	key est la clé des secrets : sans elle, les destinations se lisent sans leurs secrets ; une autre que celle qui les a
+	chiffrés lève machincast.shared.parameters.WrongSecretKey."""
+
+	def destinations(self, key: str | None) -> dict[str, Destination]:
+		"""Les destinations, par leur clé."""
+		...
+
+	def publications(self) -> dict[str, Publication]:
+		"""Les publications, par nom."""
+		...
+
+	def save_destination(self, destination: Destination, secret_changes: Mapping[str, Any], key: str | None) -> None:
+		"""Enregistre la destination, ses secrets chiffrés : un secret à None est retiré, les autres gardés. Sans clé, un
+		secret à écrire lève machincast.shared.parameters.MissingSecretKey."""
+		...
+
+	def delete_destination(self, name: str) -> None: ...
+
+	def save_publication(self, publication: Publication) -> None: ...
+
+	def delete_publication(self, name: str) -> None: ...
+
+	def note_incident(self, kind: str, message: str, instant: datetime) -> None:
+		"""Un incident au log."""
+		...

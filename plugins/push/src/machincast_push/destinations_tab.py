@@ -17,7 +17,6 @@ import threading
 from pathlib import Path
 from typing import Any
 
-import psycopg
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
@@ -40,6 +39,7 @@ from PySide6.QtWidgets import (
 from machincast import created_files
 from machincast.interface import dialogs, intents, sections
 from machincast.interface.display import NUMBERS
+from machincast.plugins.repository import Unreachable
 from machincast.shared import parameters
 from machincast_push import implant, model, sending
 from machincast_push.model import Destination
@@ -269,9 +269,9 @@ class DestinationsTab(QWidget):
 		"""Relit les destinations de la base, et choisit celle-ci (par sa clé), ou la première, par leur nom."""
 		self.stored = {}
 		try:
-			with self.shared.open_base() as connection, connection.transaction():
-				self.stored = model.read_destinations(connection, self.shared.current_key())
-		except (psycopg.Error, parameters.WrongSecretKey) as error:
+			with self.shared.open_push() as repository:
+				self.stored = repository.destinations(self.shared.current_key())
+		except (Unreachable, parameters.WrongSecretKey) as error:
 			self.shared.tell(t("The destinations cannot be read: {error}").format(error=error))
 		self.destination_list.blockSignals(True)
 		self.destination_list.clear()
@@ -465,15 +465,9 @@ class DestinationsTab(QWidget):
 		if destination.name == "":
 			return False
 		try:
-			with self.shared.open_base() as connection, connection.transaction():
-				parameters.write(
-					connection,
-					(model.DESTINATIONS, destination.name),
-					model.destination_public(destination),
-					self._secret_changes(),
-					self.shared.current_key(),
-				)
-		except (psycopg.Error, parameters.MissingSecretKey, parameters.WrongSecretKey) as error:
+			with self.shared.open_push() as repository:
+				repository.save_destination(destination, self._secret_changes(), self.shared.current_key())
+		except (Unreachable, parameters.MissingSecretKey, parameters.WrongSecretKey) as error:
 			self.shared.notify(t("The destination cannot be saved: {error}").format(error=error), failure=True)
 			return False
 		self.reload(destination.name)
@@ -489,8 +483,8 @@ class DestinationsTab(QWidget):
 
 	def _deletion_question(self, name: str) -> str:
 		"""La question de la suppression, qui dit les publications qui envoient à cette destination."""
-		with self.shared.open_base() as connection, connection.transaction():
-			senders = model.senders(model.read_publications(connection).values(), name)
+		with self.shared.open_push() as repository:
+			senders = model.senders(repository.publications().values(), name)
 		question = t(
 			"Delete the destination “{name}”?\nIt will receive nothing more, not even a sending that is waiting."
 		).format(name=self.stored[name].display())
@@ -506,9 +500,9 @@ class DestinationsTab(QWidget):
 		try:
 			if not dialogs.confirm_deletion(self, t("Delete the destination"), self._deletion_question(name)):
 				return
-			with self.shared.open_base() as connection, connection.transaction():
-				parameters.delete(connection, model.DESTINATIONS, name)
-		except psycopg.Error as error:
+			with self.shared.open_push() as repository:
+				repository.delete_destination(name)
+		except Unreachable as error:
 			self.shared.tell(t("The destination cannot be deleted: {error}").format(error=error))
 			return
 		self.reload()

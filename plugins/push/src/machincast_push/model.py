@@ -21,14 +21,9 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-import psycopg
-from psycopg.rows import TupleRow
-
 from machincast.shared import parameters
 from machincast_push import charsets
 from machincast_push import implant as implants
-
-Connection = psycopg.Connection[TupleRow]
 
 DESTINATIONS = "push_destination"
 PUBLICATIONS = "push_publication"
@@ -310,14 +305,6 @@ def header_values(destination: Destination) -> dict[str, str]:
 	return found
 
 
-def read_destinations(connection: Connection, key: str | None) -> dict[str, Destination]:
-	"""Les destinations, par nom ; sans clé, sans leurs secrets."""
-	found = {}
-	for parameter in parameters.read_scope(connection, DESTINATIONS, key):
-		found[parameter.name] = destination_from(parameter)
-	return found
-
-
 def senders(publications: Iterable[Publication], destination: str) -> list[str]:
 	"""Les noms des publications qui envoient à cette destination."""
 	found = []
@@ -335,12 +322,4 @@ def outdated_destinations(destinations: Iterable[Destination]) -> list[Destinati
 		if destination.outdated():
 			found.append(destination)
 	found.sort(key=Destination.display)
-	return found
-
-
-def read_publications(connection: Connection) -> dict[str, Publication]:
-	"""Les publications, par nom."""
-	found = {}
-	for parameter in parameters.read_scope(connection, PUBLICATIONS, None):
-		found[parameter.name] = publication_from(parameter)
 	return found

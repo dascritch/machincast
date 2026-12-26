@@ -47,7 +47,7 @@ Le ticket [#848](https://github.com/dascritch/machincast/issues/848) laisse la c
 ### 3. Des plugins arrimés au cœur et à la base
 
 - Les plugins importent beaucoup `machincast.database`, `machincast.configuration`, `machincast.clock` et `machincast.interface` (dont `interface.card`, `interface.event_card`, `interface.lists`). Ces importations couvrent sources et tests.
-- Un plugin range son SQL dans un `queries.py` qui prend une `connection` (`push`). Aucun port n'y sépare la règle de l'accès.
+- Un plugin appelle la base depuis ses modules, avec une `connection` (`streaming`). Aucun port n'y sépare la règle de l'accès.
 - Leurs tests partent de `tests.conftest`, de la fixture `empty_database` et de `open_connection`, donc d'une vraie base. Certains ajoutent le `src/` d'un autre plugin au `sys.path` (`rerun` charge `alternation` et `push`).
 - Il y a 66 fichiers de test sous `plugins/*/tests`. Le script `tests/integration_ci/lancer.sh` les joue dossier par dossier dans le groupe `plugins`.
 
@@ -210,7 +210,7 @@ Taille en lignes Python de `src/`. « Connexion reçue » : les points dont le p
 | B08 (fait, [#912](https://github.com/dascritch/machincast/issues/912)) | `cartwall` | 769 | `intranet.extensions`, `interface.plugin_window` | aucune, connexion propre | oui, et migrations | A5, A6 | 1 |
 | B09 (fait, [#910](https://github.com/dascritch/machincast/issues/910)) | `breaking_feed` | 703 | `interface.cut_menu`, `player.event_start`, `player.event_stop`, `player.service_stop` | menu Couper | oui, et migrations | A5, A6 | 1 |
 | B10 | `streaming` | 2 473 | `interface.plugin_window`, `player.service_start`, `player.service_stop`, `player.sound_start` | aucune, connexion propre | non, SQL réparti | A5, A6 | 1 |
-| B11 | `push` | 3 697 | `interface.plugin_notice`, `interface.plugin_window`, `player.event_start`, `player.grid_reread`, `player.service_start`, `player.service_stop`, `player.sound_start` | aucune, connexion propre | oui | A5, A6 | 1 |
+| B11 (fait, [#916](https://github.com/dascritch/machincast/issues/916)) | `push` | 3 697 | `interface.plugin_notice`, `interface.plugin_window`, `player.event_start`, `player.grid_reread`, `player.service_start`, `player.service_stop`, `player.sound_start` | aucune, connexion propre | oui | A5, A6 | 1 |
 | B12 (fait, [#908](https://github.com/dascritch/machincast/issues/908)) | `alternation` | 1 672 | `grid.substitutions`, `interface.event_card`, `interface.events_list`, `interface.grid_check` | fiche, liste, vérification de la grille | oui | A5, A6 | 1 |
 | B13 (fait, [#917](https://github.com/dascritch/machincast/issues/917)) | `rerun` | 756 | `grid.substitutions`, `interface.event_card`, `interface.events_list` | fiche, liste | oui | B11, B12 | 2 |
 | B14 (fait, [#911](https://github.com/dascritch/machincast/issues/911)) | `calendar` | 1 051 | `interface.plugin_window` | aucune, connexion propre | non | B12, B13 | 2 |

@@ -16,50 +16,39 @@ Destinations et publications sont des paramètres de la table parameters du cœu
 destinations chiffrés par la clé parameters.key de machincast.toml (machincast.shared.parameters).
 """
 
-from collections.abc import Callable
+from datetime import datetime
 from typing import Any
 
-import psycopg
-
 from machincast.clock import SystemClock
-from machincast.configuration import Configuration
-from machincast.database import Role, open_connection
-from machincast.player.saving import record
 from machincast.plugins import Plugin
+from machincast.plugins.repository import Opener, Unreachable
 from machincast_push import antenna, model
-from machincast_push.pushing import FAILED, Connection, Incidents, Pusher, incident_message
+from machincast_push.push_postgres import PostgresPush
+from machincast_push.push_repository import AirRepository, PushRepository
+from machincast_push.pushing import FAILED, Incidents, Pusher, incident_message
 from machincast_push.texts import t
 
 
-def _connector(configuration: Configuration, role: Role) -> Any:
-	def connect() -> Connection:
-		database = configuration.database
-		return open_connection(database.socket, database.production, role)
-
-	return connect
-
-
-def player_pusher(plugin: Plugin) -> Pusher:
+def player_pusher(plugin: Plugin, open_push: Opener[PushRepository]) -> Pusher:
 	"""Le Pusher de Machin player, sur la base de production, au rôle de la lecture."""
 	configuration = plugin.context.configuration
-	connect = _connector(configuration, Role.PLAYBACK)
 	clock = SystemClock()
 
-	def write_incident(channel: str, reason: str, instant: Any) -> None:
-		with connect() as connection:
-			record(connection, "incident", FAILED, incident_message(channel, reason), instant)
+	def write_incident(channel: str, reason: str, instant: datetime) -> None:
+		with open_push() as repository:
+			repository.note_incident(FAILED, incident_message(channel, reason), instant)
 
-	def read_antenna(connection: Connection) -> antenna.Antenna:
-		return antenna.build(connection, plugin.context.playing, configuration.metadata, clock.now())
+	def read_antenna(repository: AirRepository) -> antenna.Antenna:
+		return antenna.build(repository, plugin.context.playing, configuration.metadata, clock.now())
 
-	def read_grid(connection: Connection, days: int) -> tuple[antenna.Show, ...]:
-		return antenna.grid_shows(connection, clock.now(), days)
+	def read_grid(repository: AirRepository, days: int) -> tuple[antenna.Show, ...]:
+		return antenna.grid_shows(repository, clock.now(), days)
 
-	def read_weeks(connection: Connection, days: int) -> tuple[antenna.Show, ...]:
-		return antenna.week_shows(connection, clock.now(), days)
+	def read_weeks(repository: AirRepository, days: int) -> tuple[antenna.Show, ...]:
+		return antenna.week_shows(repository, clock.now(), days)
 
 	return Pusher(
-		connect=connect,
+		open_push=open_push,
 		antenna=read_antenna,
 		key=configuration.parameters.key,
 		clock=clock,
@@ -69,14 +58,14 @@ def player_pusher(plugin: Plugin) -> Pusher:
 	)
 
 
-def notice(connect: Callable[[], Connection]) -> str:
+def notice(open_push: Opener[PushRepository]) -> str:
 	"""Ce que le plugin signale dans le menu « Plugins » : les destinations dont l'implant PHP est à regénérer, par leur
 	nom ; rien sans elles, ni sans base. Leurs secrets ne sont pas lus
 	(https://github.com/dascritch/machincast/issues/781)."""
 	try:
-		with connect() as connection, connection.transaction():
-			destinations = model.read_destinations(connection, None)
-	except psycopg.Error:
+		with open_push() as repository:
+			destinations = repository.destinations(None)
+	except Unreachable:
 		return ""
 	names = []
 	for destination in model.outdated_destinations(destinations.values()):
@@ -88,8 +77,9 @@ def notice(connect: Callable[[], Connection]) -> str:
 
 def register(plugin: Plugin) -> None:
 	"""S'abonne aux points du binaire qui le charge ; seul Machin interface importe Qt."""
+	open_push = plugin.repository(PostgresPush)
 	if plugin.context.executable == "Machin_player":
-		pusher = player_pusher(plugin)
+		pusher = player_pusher(plugin, open_push)
 		plugin.on("player.event_start", pusher.announce)
 		plugin.on("player.sound_start", pusher.announce)
 		plugin.on("player.service_stop", pusher.close)
@@ -102,7 +92,7 @@ def register(plugin: Plugin) -> None:
 		configuration = plugin.context.configuration
 
 		def open_window(data: Any) -> object:
-			return window.PushWindow(configuration, _connector(configuration, Role.INTERFACE), data.get("parent"))
+			return window.PushWindow(configuration, open_push, data.get("parent"))
 
 		plugin.on("interface.plugin_window", open_window)
-		plugin.on("interface.plugin_notice", lambda data: notice(_connector(configuration, Role.INTERFACE)))
+		plugin.on("interface.plugin_notice", lambda data: notice(open_push))

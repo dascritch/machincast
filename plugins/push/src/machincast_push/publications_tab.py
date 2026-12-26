@@ -25,7 +25,6 @@ import threading
 from dataclasses import replace
 from pathlib import Path
 
-import psycopg
 from PySide6.QtCore import QFileSystemWatcher, Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QFontDatabase
 from PySide6.QtWidgets import (
@@ -46,6 +45,7 @@ from PySide6.QtWidgets import (
 
 from machincast.configuration import PLUGIN_NAME
 from machincast.interface import dialogs, intents, sections
+from machincast.plugins.repository import Unreachable
 from machincast.shared import parameters
 from machincast.shared import week as first_day
 from machincast.shared.grid import DAY_NAMES
@@ -262,10 +262,10 @@ class PublicationsTab(QWidget):
 		"""Relit les publications et les destinations de la base, et choisit celle-ci, ou la première."""
 		self.stored = {}
 		try:
-			with self.shared.open_base() as connection, connection.transaction():
-				self.stored = model.read_publications(connection)
-				self.destinations = model.read_destinations(connection, self.shared.current_key())
-		except (psycopg.Error, parameters.WrongSecretKey) as error:
+			with self.shared.open_push() as repository:
+				self.stored = repository.publications()
+				self.destinations = repository.destinations(self.shared.current_key())
+		except (Unreachable, parameters.WrongSecretKey) as error:
 			self.shared.tell(t("The publications cannot be read: {error}").format(error=error))
 		self.publication_list.blockSignals(True)
 		self.publication_list.clear()
@@ -283,9 +283,9 @@ class PublicationsTab(QWidget):
 		"""Les destinations ont changé : la liste à cocher les reprend, la publication montrée gardant ses choix."""
 		shown = self.shown_publication()
 		try:
-			with self.shared.open_base() as connection, connection.transaction():
-				self.destinations = model.read_destinations(connection, self.shared.current_key())
-		except (psycopg.Error, parameters.WrongSecretKey) as error:
+			with self.shared.open_push() as repository:
+				self.destinations = repository.destinations(self.shared.current_key())
+		except (Unreachable, parameters.WrongSecretKey) as error:
 			self.shared.tell(t("The publications cannot be read: {error}").format(error=error))
 		self._fill_destinations(shown.destinations)
 
@@ -532,15 +532,9 @@ class PublicationsTab(QWidget):
 			self.shared.tell(refusal)
 			return False
 		try:
-			with self.shared.open_base() as connection, connection.transaction():
-				parameters.write(
-					connection,
-					(model.PUBLICATIONS, publication.name),
-					model.publication_public(publication),
-					{},
-					self.shared.key,
-				)
-		except psycopg.Error as error:
+			with self.shared.open_push() as repository:
+				repository.save_publication(publication)
+		except Unreachable as error:
 			self.shared.tell(t("The publication cannot be saved: {error}").format(error=error))
 			return False
 		chosen_row = self.document_row
@@ -560,9 +554,9 @@ class PublicationsTab(QWidget):
 		if not dialogs.confirm_deletion(self, t("Delete the publication"), question):
 			return
 		try:
-			with self.shared.open_base() as connection, connection.transaction():
-				parameters.delete(connection, model.PUBLICATIONS, name)
-		except psycopg.Error as error:
+			with self.shared.open_push() as repository:
+				repository.delete_publication(name)
+		except Unreachable as error:
 			self.shared.tell(t("The publication cannot be deleted: {error}").format(error=error))
 			return
 		self.reload()
@@ -619,16 +613,16 @@ class PublicationsTab(QWidget):
 		state = read_state(configuration.player.state_socket)
 		now = self.shared.clock.now()
 		try:
-			with self.shared.open_base() as connection:
-				found = antenna.build(connection, state, configuration.metadata, now)
+			with self.shared.open_push() as repository:
+				found = antenna.build(repository, state, configuration.metadata, now)
 				if self.trigger.currentData() == model.GRID:
 					found = replace(
 						found,
-						shows=antenna.grid_shows(connection, now, self.days.value()),
-						week_shows=antenna.week_shows(connection, now, self.days.value()),
+						shows=antenna.grid_shows(repository, now, self.days.value()),
+						week_shows=antenna.week_shows(repository, now, self.days.value()),
 						days=self.days.value(),
 					)
-		except psycopg.Error as error:
+		except Unreachable as error:
 			self.shared.tell(t("The antenna cannot be read: {error}").format(error=error))
 			return
 		rendered = self._render(found)
