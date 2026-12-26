@@ -8,6 +8,7 @@ from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[2]
 WORKFLOW = RACINE / ".github" / "workflows" / "tests-ci.yml"
+METRIQUES = RACINE / ".github" / "workflows" / "metriques.yml"
 LANCEUR = RACINE / "tests" / "integration_ci" / "lancer.sh"
 PUBLICATION = "mikepenz/action-junit-report@"
 GARDE = "changements"
@@ -124,5 +125,13 @@ def test_les_regles_du_code_se_lisent_a_chaque_pr() -> None:
 	dépendance."""
 	bloc = _test_jobs()["regles"]
 	assert "tests/socle/test_code_rules.py" in bloc
+	assert GARDE not in bloc
+	assert "\n    if:" not in bloc
+
+
+def test_les_scenarios_de_la_documentation_se_jouent_a_chaque_pr() -> None:
+	"""https://github.com/dascritch/machincast/issues/1078 : sans garde, le job tourne aussi pour une PR de documentation."""
+	bloc = _blocks_of_jobs(METRIQUES.read_text(encoding="utf-8"))["documentation"]
+	assert "tests/socle/test_documentation.py" in bloc
 	assert GARDE not in bloc
 	assert "\n    if:" not in bloc

@@ -2,7 +2,7 @@
 
 Les modules de test sont rangés par famille.
 Trois dossiers à part, `poste/`, `long/` et `release/`, rassemblent ceux que la CI ne joue pas.
-La CI joue `integration_ci/`, `contrat/` et `socle/test_code_rules.py` à chaque push d'une PR, et la suite complète sur déclenchement manuel.
+La CI joue `integration_ci/`, `contrat/`, `socle/test_code_rules.py` et `socle/test_documentation.py` à chaque push d'une PR, et la suite complète sur déclenchement manuel.
 Un dossier se lance seul par `pytest tests/<dossier>`.
 Chaque job de la CI publie un rapport JUnit sur la PR, un check « Rapport · <job> », et garde ses fichiers XML en artefact du run ([#846](https://github.com/dascritch/machincast/issues/846)).
 
@@ -17,7 +17,7 @@ Chaque job de la CI publie un rapport JUnit sur la PR, un check « Rapport · <j
 | `indexation/` | `Machin indexer` : sonores, audit, décodage, tags | par la suite complète, en CI et sur un poste |
 | `intranet/` | serveur web, API, connexion | par la suite complète, en CI et sur un poste |
 | `plugins/` | points d'extension, schéma des plugins | par la suite complète, en CI et sur un poste |
-| `socle/` | configuration, base, installation, documentation, wrapper Python ; `test_code_rules.py`, les règles d'écriture du code | par la suite complète, en CI et sur un poste ; `test_code_rules.py` en CI, à chaque push d'une PR (job `regles`) |
+| `socle/` | configuration, base, installation, documentation, wrapper Python ; `test_code_rules.py`, les règles d'écriture du code ; `test_documentation.py`, celles de la documentation | par la suite complète, en CI et sur un poste ; `test_code_rules.py` (job `regles`) et `test_documentation.py` (job `documentation` de `metriques.yml`) en CI, à chaque push d'une PR |
 | `poste/` | calendrier et indexation depuis l'interface : des tests y échouent sur l'exécuteur GitHub | sur un poste de développement |
 | `long/` | `test_streams.py` : 85 s sur l'exécuteur GitHub, au-delà de la minute admise en CI | sur un poste |
 | `release/` | flux HTTP/2 qui gèle : `pytest -m release` | à la release candidate |

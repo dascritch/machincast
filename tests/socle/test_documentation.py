@@ -12,7 +12,6 @@ from pathlib import Path
 from pytest_bdd import parsers, scenarios, then, when
 
 from machincast import catalog
-from machincast.installation import ACTIONS
 from machincast.interface import version
 from tests.markdown import broken_anchors, broken_links, prose_lines, sentence_ends
 
@@ -182,6 +181,10 @@ def machin_commands(document: str) -> None:
 
 @then(parsers.parse("chaque étape de machincast.installation citée dans {document} existe"))
 def installation_steps(document: str) -> None:
+	# Importé ici : le module demande Qt et GStreamer, que le job de la documentation n'installe pas
+	# (https://github.com/dascritch/machincast/issues/1078).
+	from machincast.installation import ACTIONS
+
 	cited_list = []
 	for words in commands(INSTALLS[document]):
 		if "machincast.installation" in words[:-1]:

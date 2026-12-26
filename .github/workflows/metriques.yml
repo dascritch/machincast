@@ -44,7 +44,8 @@ jobs:
           fi
 
   documentation:
-    # Les sommaires et les liens de la documentation se vérifient à chaque PR, documentation seule comprise.
+    # Les sommaires, les liens et les règles d'écriture de la documentation se vérifient à chaque PR, documentation seule
+    # comprise (https://github.com/dascritch/machincast/issues/1078).
     name: Documentation (sommaires, liens)
     runs-on: ubuntu-latest
     steps:
@@ -52,8 +53,12 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - run: pip install -c constraints.txt pytest
+      - run: pip install -c constraints.txt pytest pytest-bdd
       - run: python -m pytest --noconftest harness/tests/test_documentation_integrity.py
+      - name: Jouer les scénarios de la documentation, sauf celui qui lance les binaires, à qui il faut Qt et GStreamer
+        env:
+          PYTHONPATH: src
+        run: python -m pytest --noconftest tests/socle/test_documentation.py -k "not fidèle"
       - run: pip install -r pages/requirements.txt
       - name: Construire le site, en échec sur un lien ou une ancre qui ne mène nulle part
         run: python -m harness.site_links && zensical build --config-file _zensical.toml --strict
