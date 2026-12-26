@@ -21,6 +21,8 @@ Sa migration donne à `machincast_player` le seul droit d'écrire `deleted_at` d
 | `src/machincast_breaking_feed/window.py` | Sa fenêtre : le titre public, le feed, la durée, et la création de l'imprévu, nommé de son début. |
 | `src/machincast_breaking_feed/cleanup.py` | Dans Machin player, l'imprévu du plugin terminé marqué supprimé. |
 | `src/machincast_breaking_feed/probe.py` | L'écoute du feed, sans le jouer : son niveau et sa mémoire tampon, ou l'entrée audio d'un feed d'entrée. |
-| `src/machincast_breaking_feed/queries.py` | Ses requêtes : les feeds, le stream qui suit l'un d'eux, créé au besoin, et l'imprévu créé. |
+| `src/machincast_breaking_feed/breaking.py` | Ses règles, sans base ni Qt : le nom interne d'un imprévu, et la prochaine émission. |
+| `src/machincast_breaking_feed/breakings_repository.py` | Son port ([#910](https://github.com/dascritch/machincast/issues/910)) : les feeds, le stream qui suit l'un d'eux, créé au besoin, l'imprévu créé, puis marqué supprimé. |
+| `src/machincast_breaking_feed/breakings_postgres.py` | Son adaptateur PostgreSQL, seul à écrire du SQL. |
 | `src/machincast_breaking_feed/texts.py` | Ses textes, et leur traduction. |
-| `tests/` | Ses scénarios, lancés par `bin/Machin dev-test`, après ceux du cœur. |
+| `tests/` | Ses scénarios, lancés par `bin/Machin dev-test`, après ceux du cœur : ses règles et sa fenêtre en mémoire (`breaking_rules.feature`), le plugin dans MachinCast (`breaking_feed.feature`), et la suite de contrat de son port (`contrat/`). |

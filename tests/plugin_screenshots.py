@@ -13,7 +13,7 @@ densité : <nom>.png en français, <nom>.en.png en anglais.
 import logging
 import sys
 from collections.abc import Iterator, Sequence
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
@@ -330,6 +330,7 @@ class Studio:
 			self.take("bank_as_an_emoji", "screen-name", self.window, zone)
 
 	def breaking_feed(self) -> None:
+		from machincast_breaking_feed.breakings_postgres import PostgresBreakings
 		from machincast_breaking_feed.window import BreakingWindow
 
 		self.window.broadcast_menu.aboutToShow.emit()
@@ -341,7 +342,13 @@ class Studio:
 		self.take("breaking_feed", "screen-menu", menu, menu.rect())
 		menu.hide()
 		requests = (lambda: None, lambda _text: None, lambda *_: None)
-		window = BreakingWindow(self.connection, FixedClock(screenshots.NOW), self.audio, requests, self.window)
+		window = BreakingWindow(
+			lambda: nullcontext(PostgresBreakings(self.connection)),
+			FixedClock(screenshots.NOW),
+			self.audio,
+			requests,
+			self.window,
+		)
 		window.show()
 		# Le vumètre, puis le message du feed, l'élargissent peu après son ouverture.
 		screenshots.pause(1)

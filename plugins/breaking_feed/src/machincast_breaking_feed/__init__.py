@@ -12,15 +12,18 @@ https://github.com/dascritch/machincast/issues/729).
 
 from typing import Any
 
-from PySide6.QtWidgets import QMenu
-
 from machincast.clock import Clock, SystemClock
 from machincast.configuration import Audio
 from machincast.plugins import Plugin
+from machincast.plugins.repository import Opener
+from machincast_breaking_feed.breakings_postgres import PostgresBreakings
+from machincast_breaking_feed.breakings_repository import BreakingsRepository
 
 
-def cut_entry(data: Any, clock: Clock, audio: Audio) -> None:
+def cut_entry(data: Any, open_breakings: Opener[BreakingsRepository], clock: Clock, audio: Audio) -> None:
 	"""« vers un feed… », dans le sous-menu « Couper » ; choisie, elle ouvre la fenêtre de l'imprévu."""
+	from PySide6.QtWidgets import QMenu
+
 	from machincast_breaking_feed.texts import t
 	from machincast_breaking_feed.window import BreakingWindow
 
@@ -33,7 +36,7 @@ def cut_entry(data: Any, clock: Clock, audio: Audio) -> None:
 		while isinstance(parent, QMenu):
 			parent = parent.parentWidget()
 		requests = (data["modified_grid"], data["announce"], data["preview"])
-		window = BreakingWindow(data["connection"], clock, audio, requests, parent)
+		window = BreakingWindow(open_breakings, clock, audio, requests, parent)
 		window.exec()
 		window.deleteLater()
 
@@ -42,17 +45,12 @@ def cut_entry(data: Any, clock: Clock, audio: Audio) -> None:
 
 def register(plugin: Plugin) -> None:
 	"""S'abonne aux points du binaire qui le charge : la fin des imprévus dans Machin player, le sous-menu « Couper »
-	dans Machin interface."""
+	dans Machin interface, seul à importer Qt."""
+	open_breakings = plugin.repository(PostgresBreakings)
 	if plugin.context.executable == "Machin_player":
-		from machincast.database import Role, open_connection
 		from machincast_breaking_feed.cleanup import Cleanup
 
-		database = plugin.context.configuration.database
-
-		def connect() -> Any:
-			return open_connection(database.socket, database.production, Role.PLAYBACK)
-
-		cleanup = Cleanup(connect)
+		cleanup = Cleanup(open_breakings)
 		plugin.on("player.event_stop", cleanup.event_stop)
 		plugin.on("player.event_start", cleanup.event_start)
 		plugin.on("player.service_stop", cleanup.service_stop)
@@ -61,4 +59,4 @@ def register(plugin: Plugin) -> None:
 		return
 	clock = SystemClock()
 	audio = plugin.context.configuration.audio
-	plugin.on("interface.cut_menu", lambda data: cut_entry(data, clock, audio))
+	plugin.on("interface.cut_menu", lambda data: cut_entry(data, open_breakings, clock, audio))
