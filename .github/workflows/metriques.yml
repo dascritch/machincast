@@ -25,7 +25,6 @@ jobs:
     name: Jobs concernés
     runs-on: ubuntu-latest
     outputs:
-      harnais: ${{ steps.filtre.outputs.harnais }}
       metriques: ${{ steps.filtre.outputs.metriques }}
       qualite: ${{ steps.filtre.outputs.qualite }}
     steps:
@@ -64,9 +63,9 @@ jobs:
         run: python -m harness.site_links && zensical build --config-file _zensical.toml --strict
 
   harnais:
+    # Ses tests lisent le dépôt : une PR peut en casser un sans toucher au harnais. Le job tourne donc à chaque PR, sans
+    # garde (https://github.com/dascritch/machincast/issues/1080).
     name: Harnais (lint, types, tests)
-    needs: changements
-    if: needs.changements.outputs.harnais == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -84,7 +83,7 @@ jobs:
     name: Métriques de code
     runs-on: ubuntu-latest
     needs: [changements, harnais]
-    # Un harnais sauté (PR sans changement du harnais) laisse passer les métriques ; un harnais en échec, non.
+    # Un harnais en échec rendrait les chiffres faux : les métriques ne tournent pas.
     if: ${{ !failure() && !cancelled() && needs.changements.outputs.metriques == 'true' }}
     # Informatif : les chiffres guident les refactorings, ils ne refusent jamais une PR.
     continue-on-error: true

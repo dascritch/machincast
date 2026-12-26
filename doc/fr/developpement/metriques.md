@@ -66,14 +66,13 @@ Le harnais ne fait partie ni de `src/` ni des scénarios : il lit le code, il ne
 `.github/workflows/metriques.yml` a cinq jobs :
 
 - **Jobs concernés** : dit, pour chaque job, si la PR touche ce qu'il vérifie (`python -m harness.code_changes`). Un job que la PR ne concerne pas est sauté, ce qu'un check requis accepte. Les portées :
-  - Harnais : `harness/` ;
   - Métriques de code : le Python de `src/machincast` et `harness/` ;
   - Qualité du code : tout fichier Python du dépôt ;
   - pour chacun, son workflow, `pyproject.toml`, `constraints.txt` et `harness/code_changes.py`.
 
-  Une PR de documentation seule, ou qui ne touche qu'à `install.sh` ou au wrapper, ne lance aucun de ces jobs. Un lancement à la main les lance tous.
-- **Documentation** : les tests d'intégrité de la documentation (`harness/tests/test_documentation_integrity.py`), à chaque PR, documentation seule comprise.
-- **Harnais** : `ruff`, `mypy --strict` et les tests du harnais. Il échoue en cas de problème, pour qu'un harnais cassé ne publie pas de faux chiffres.
+  Une PR de documentation seule, ou qui ne touche qu'à `install.sh` ou au wrapper, ne lance aucun de ces deux jobs. Les jobs Documentation et Harnais, eux, tournent à chaque PR. Un lancement à la main les lance tous.
+- **Documentation** : les tests d'intégrité de la documentation (`harness/tests/test_documentation_integrity.py`), les scénarios de ses règles d'écriture (`tests/socle/test_documentation.py`, sauf celui qui lance les binaires, [#1078](https://github.com/dascritch/machincast/issues/1078)) et la construction du site, à chaque PR, documentation seule comprise.
+- **Harnais** : `ruff`, `mypy --strict` et les tests du harnais, à chaque PR : ils lisent le dépôt, et une PR peut en casser un sans toucher à `harness/` ([#1080](https://github.com/dascritch/machincast/issues/1080)). Il échoue en cas de problème, pour qu'un harnais cassé ne publie pas de faux chiffres.
 - **Métriques de code** : calcule le commentaire, l'ajoute au résumé du job et le publie en commentaire de PR, en mettant à jour le commentaire existant.
   Il est informatif (`continue-on-error`) : les chiffres ne refusent jamais une PR.
   Une PR ouverte depuis un fork ne peut pas écrire de commentaire, le jeton y est en lecture seule : ses mesures restent dans le résumé du job.
@@ -85,7 +84,7 @@ Le harnais ne fait partie ni de `src/` ni des scénarios : il lit le code, il ne
 Les suites de contrat des ports du son se jouent dans les deux ([#1015](https://github.com/dascritch/machincast/issues/1015)) : le job Contrat, sans GStreamer, n'en joue que les doublures ; le job Décodage GStreamer joue aussi les adaptateurs.
 La portée du décodage comprend l'interface Qt : `tests/integration_ci/lecture/test_priority.py` importe `indexer/__main__.py`, qui importe `interface/__main__.py`.
 
-La CI ne lance ni `pytest` ni `bats` : la suite des scénarios, qui demande PostgreSQL, Qt et GStreamer, reste dans `bin/Machin dev-test`.
+Ces jobs ne lancent pas la suite complète des scénarios, qui demande PostgreSQL, Qt et GStreamer : elle reste dans `bin/Machin dev-test`, et dans `tests-ci.yml` à la demande.
 
 Le commentaire de qualité se lance à la main par `python -m harness.quality --output qualite.md` ; la commande sort en erreur dès qu'un contrôle trouve un problème.
 

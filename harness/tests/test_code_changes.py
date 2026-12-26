@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from harness.code_changes import changed_paths, concerned_jobs, imported_files
 
-JOBS = {"decodage", "contrat", "harnais", "metriques", "qualite"}
+JOBS = {"decodage", "contrat", "metriques", "qualite"}
 
 
 def _running(*paths: str) -> set[str]:
@@ -38,11 +38,11 @@ def test_aucun_fichier_modifie_fait_tout_tourner() -> None:
 
 
 def test_le_harnais_ne_rejoue_pas_les_tests_de_lecture() -> None:
-	assert _running("harness/metrics/sources.py") == {"harnais", "metriques", "qualite"}
+	assert _running("harness/metrics/sources.py") == {"metriques", "qualite"}
 
 
 def test_le_workflow_des_metriques_ne_rejoue_pas_les_tests_de_lecture() -> None:
-	assert _running(".github/workflows/metriques.yml") == {"harnais", "metriques", "qualite"}
+	assert _running(".github/workflows/metriques.yml") == {"metriques", "qualite"}
 
 
 def test_le_workflow_des_tests_ne_rejoue_que_les_tests() -> None:
@@ -50,7 +50,7 @@ def test_le_workflow_des_tests_ne_rejoue_que_les_tests() -> None:
 
 
 def test_un_module_de_l_ordonnanceur_rejoue_les_deux_suites() -> None:
-	assert _running("src/machincast/player/rundown.py") == JOBS - {"harnais"}
+	assert _running("src/machincast/player/rundown.py") == JOBS
 
 
 def test_un_module_hors_des_imports_du_contrat_ne_le_rejoue_pas() -> None:
