@@ -48,9 +48,10 @@ Des réglages refusés sont consignés dans le journal du programme, et aucun ga
 | `src/machincast_loudness_normalization/slider.py` | Le curseur d'une sonie ou d'une crête, au demi-décibel. |
 | `src/machincast_loudness_normalization/settings.py` | La fenêtre du plugin : la cible et le plafond, écrits dans `machincast.toml`, puis l'avancée de la mise à jour des gains rangés, qui ferme la fenêtre à sa fin. |
 | `src/machincast_loudness_normalization/regain.py` | La mise à jour des gains rangés, dans un fil de travail, par lots. |
-| `src/machincast_loudness_normalization/queries.py` | La lecture et l'écriture de `properties`, sous la seule clé du plugin, et l'incident du log. |
+| `src/machincast_loudness_normalization/levels_repository.py` | Le port par lequel le plugin lit et écrit le niveau des sonores, et les réglages propres aux banques. |
+| `src/machincast_loudness_normalization/levels_postgres.py` | Ses requêtes, l'écriture de `properties`, sous la seule clé du plugin, et l'incident du log. |
 | `src/machincast_loudness_normalization/texts.py` | Ses textes, et leur traduction. |
-| `tests/` | Ses scénarios, lancés par `bin/Machin dev-test`, après ceux du cœur. |
+| `tests/` | Ses scénarios, lancés par `bin/Machin dev-test`, après ceux du cœur : ses règles en mémoire (`level_rules.feature`), le plugin à l'antenne et dans MachinCast (`loudness_normalization.feature`), et la suite de contrat de son port (`contrat/`). |
 
 ## Ses données
 

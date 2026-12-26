@@ -12,7 +12,6 @@ fiche d'un sonore les prend aussitôt, Machin player et Machin indexer à leur p
 """
 
 import functools
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -32,8 +31,9 @@ from PySide6.QtWidgets import (
 )
 
 from machincast import created_files
-from machincast.configuration import Configuration
-from machincast_loudness_normalization import queries, regain
+from machincast.plugins.repository import Opener
+from machincast_loudness_normalization import regain
+from machincast_loudness_normalization.levels_repository import LevelsRepository
 from machincast_loudness_normalization.rule import (
 	EBU_TARGET,
 	HIGHEST_CEILING,
@@ -76,15 +76,16 @@ def write_section(path: Path, section: dict[str, Any]) -> None:
 class LevelSettings(QWidget):
 	def __init__(
 		self,
-		configuration: Configuration,
+		path: Path,
 		current: Current,
-		connect: Callable[[], queries.Connection],
+		open_levels: Opener[LevelsRepository],
 		parent: QWidget | None = None,
 	) -> None:
+		"""path est le fichier de configuration, où s'écrivent les réglages."""
 		super().__init__(parent)
-		self.open_database = connect
+		self.open_levels = open_levels
 		self.setObjectName(KEY)
-		self.path = configuration.path
+		self.path = path
 		self.current = current
 		self.message = QLabel(
 			t(
@@ -192,7 +193,7 @@ class LevelSettings(QWidget):
 		signals = regain.Signals(self)
 		signals.advanced.connect(self._advanced)
 		signals.finished.connect(self._finished)
-		QThreadPool.globalInstance().start(functools.partial(regain.run, self.open_database, settings, signals))
+		QThreadPool.globalInstance().start(functools.partial(regain.run, self.open_levels, settings, signals))
 
 	def _modified(self) -> None:
 		"""« Enregistrer » n'est disponible qu'une fois un réglage changé, et pas pendant la mise à jour."""

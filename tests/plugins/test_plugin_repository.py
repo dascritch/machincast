@@ -1,9 +1,10 @@
 """Scénarios du dépôt d'un plugin, construit par le cœur (https://github.com/dascritch/machincast/issues/925).
 
-Sans base ni PostgreSQL : la connexion est un simple nom, que le dépôt reprend dans le sien.
+La connexion est un simple nom, que le dépôt reprend dans le sien ; seul le scénario de la validation va à la base de
+test.
 """
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
@@ -17,6 +18,7 @@ from machincast.configuration import Database
 from machincast.plugins import Context, Live, Plugin
 from machincast.plugins.points import Points
 from machincast.plugins.repository import Opener, Unreachable
+from tests.database_fixtures import sample_database_parameters
 
 scenarios("plugin_repository.feature")
 
@@ -34,6 +36,8 @@ class Bench:
 		self.received: dict[str, Mapping[str, Any]] = {}
 		self.openers: dict[str, Opener[str]] = {}
 		self.opened = ""
+		self.lines: Opener[Callable[..., Any]]
+		self.error = ""
 
 	def subscribe(self, plugin: str) -> None:
 		self.points.subscribe(plugin, POINT, lambda data: self.received.update({plugin: data}))
@@ -81,6 +85,42 @@ def loaded(bench: Bench, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, plugin
 	manifest: Any = SimpleNamespace(name=plugin)
 	subscribed = Plugin(manifest, tmp_path, context, bench.points)
 	bench.openers[plugin] = subscribed.repository(lambda connection: f"{plugin} sur {connection}")
+
+
+@given("un plugin qui ouvre son dépôt sur la base de test")
+def on_test_database(bench: Bench, empty_database: Any, tmp_path: Path) -> None:
+	socket, name = sample_database_parameters()
+	configuration: Any = SimpleNamespace(database=Database(socket, name, "absente"))
+	manifest: Any = SimpleNamespace(name="genres")
+	context = Context("1", "Machin_interface", configuration, {}, {}, Live())
+	bench.lines = Plugin(manifest, tmp_path, context, bench.points).repository(lambda connection: connection.execute)
+
+
+WRITE = "INSERT INTO parameters (scope, name, public) VALUES ('essai', %s, '{}')"
+
+
+@when("il écrit une ligne, puis ferme son dépôt")
+def writes(bench: Bench) -> None:
+	with bench.lines() as execute:
+		execute(WRITE, ("premiere",))
+
+
+@when("il écrit une autre ligne, puis une requête échoue")
+def fails_after_writing(bench: Bench) -> None:
+	with pytest.raises(Unreachable) as error, bench.lines() as execute:
+		execute(WRITE, ("seconde",))
+		execute("SELECT 1 / 0")
+	bench.error = str(error.value)
+
+
+@then("le plugin apprend l'erreur")
+def learns_error(bench: Bench) -> None:
+	assert bench.error != ""
+
+
+@then("seule la première ligne est en base")
+def only_first(empty_database: Any) -> None:
+	assert empty_database.execute("SELECT name FROM parameters WHERE scope = 'essai'").fetchall() == [("premiere",)]
 
 
 @given("une base injoignable")

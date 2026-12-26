@@ -1,8 +1,10 @@
-"""Scénarios de la normalisation du niveau (https://github.com/dascritch/machincast/issues/43).
+"""Scénarios de la normalisation du niveau (https://github.com/dascritch/machincast/issues/43), et de ses règles
+(https://github.com/dascritch/machincast/issues/914).
 
-Les sonores sont en base de test. La diffusion joue au plus vite sur la sortie factice, avec les étapes de
-tests/broadcast_steps.py ; le plugin s'abonne à ses points (Bench.points). Machin indexer et la fiche se connectent à la
-base de test, jamais à celle de production ; la fenêtre écrit dans un fichier de configuration du scénario.
+Ceux des règles (level_rules.feature) se jouent sur des sonores en mémoire, sans PostgreSQL. Pour les autres, les sonores
+sont en base de test. La diffusion joue au plus vite sur la sortie factice, avec les étapes de tests/broadcast_steps.py ;
+le plugin s'abonne à ses points (Bench.points). Machin indexer et les fiches se connectent à la base de test, jamais à
+celle de production ; la fenêtre écrit dans un fichier de configuration du scénario.
 """
 
 import dataclasses
@@ -20,10 +22,21 @@ from typing import Any
 import machincast_loudness_normalization
 import psycopg
 import pytest
+from level_doubles import InMemoryLevels, unreachable
 from machincast_loudness_normalization import gain
 from machincast_loudness_normalization.bank_section import BankLevelSection
 from machincast_loudness_normalization.gain import sound_gain
-from machincast_loudness_normalization.rule import Current, Measure, Settings, applied, overridden, read_settings
+from machincast_loudness_normalization.levels_repository import LevelsRepository
+from machincast_loudness_normalization.rule import (
+	Current,
+	Level,
+	Measure,
+	Own,
+	Settings,
+	applied,
+	overridden,
+	read_settings,
+)
 from machincast_loudness_normalization.section import GROUP, LevelSection
 from machincast_loudness_normalization.settings import LevelSettings
 from machincast_loudness_normalization.slider import LevelSlider
@@ -35,15 +48,20 @@ from tests.broadcast_steps import Bench, sound
 from tests.database_fixtures import configuration_test, sample_database_parameters
 
 from conftest import PLUGIN
-from machincast import plugins
+from machincast import database, plugins
 from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
 from machincast.interface import expandable
+from machincast.interface.bank_card import BankCard
 from machincast.interface.sound_card import SoundCard
 from machincast.interface.sound_ports import SoundPorts
 from machincast.plugins.points import Points
+from machincast.plugins.repository import Opener
 
-scenarios(str(PLUGIN / "tests" / "features" / "loudness_normalization.feature"))
+scenarios(
+	str(PLUGIN / "tests" / "features" / "loudness_normalization.feature"),
+	str(PLUGIN / "tests" / "features" / "level_rules.feature"),
+)
 
 Connection = psycopg.Connection[tuple[object, ...]]
 NAME = re.compile(r"« ([^»]*) »")
@@ -58,6 +76,11 @@ duration = 10
 
 @dataclass
 class Context:
+	stored: InMemoryLevels = field(default_factory=InMemoryLevels)
+	open_levels: Opener[LevelsRepository] | None = None
+	"""De quoi ouvrir le dépôt en mémoire ; None, celui de stored."""
+	sounds: dict[str, int] = field(default_factory=dict)
+	"""L'identifiant des sonores en mémoire, par emplacement."""
 	settings: dict[str, Any] = field(default_factory=dict)
 	points: list[str] = field(default_factory=list)
 	sound: int | None = None
@@ -67,12 +90,11 @@ class Context:
 	changes: list[None] = field(default_factory=list)
 	window: LevelSettings | None = None
 	path: Path | None = None
-	card: SoundCard | None = None
+	card: SoundCard | BankCard | None = None
 	bank: int | None = None
 	bank_section: BankLevelSection | None = None
 	progress: list[int] = field(default_factory=list)
 	locker: Connection | None = None
-	modified: dict[str, object] = field(default_factory=dict)
 	main: QMainWindow | None = None
 
 
@@ -117,6 +139,10 @@ class _Plugin:
 			return
 		self.points.subscribe("loudness_normalization", point, function)
 
+	def repository(self, build: Any) -> Any:
+		self.points.repository("loudness_normalization", build)
+		return plugins.opener(self.context, build)  # type: ignore[arg-type]
+
 
 def _register(plugin: _Plugin) -> None:
 	machincast_loudness_normalization.register(plugin)  # type: ignore[arg-type]
@@ -128,6 +154,12 @@ def _decibels(text: str) -> float | None:
 	return float(text.strip().replace(",", "."))
 
 
+def _current(context: Context) -> Current:
+	found = read_settings(context.settings)
+	assert isinstance(found, Settings), found
+	return Current(found)
+
+
 @pytest.fixture
 def test_database(monkeypatch: pytest.MonkeyPatch) -> None:
 	"""Les connexions du plugin vont à la base de test, au rôle demandé : jamais à la base de production."""
@@ -135,7 +167,7 @@ def test_database(monkeypatch: pytest.MonkeyPatch) -> None:
 	def opened(_socket: object, _database: object, role: Role) -> Connection:
 		return open_connection(*sample_database_parameters(), role)
 
-	monkeypatch.setattr(machincast_loudness_normalization, "open_connection", opened)
+	monkeypatch.setattr(database, "open_connection", opened)
 
 
 # ─── Étant donné ───────────────────────────────────────────
@@ -172,6 +204,60 @@ def stored_sound(empty_database: Connection, context: Context, location: str, pr
 
 @given(
 	parsers.re(
+		r"le sonore en mémoire « (?P<location>[^»]+) »(?:, pas mesuré|, de sonie (?P<loudness>\S+) et de crête"
+		r" (?P<peak>[^\s,]+(?:,\d+)?))(?:, ajusté de (?P<manual>\S+) dB)?$"
+	)
+)
+def sound_in_memory(
+	context: Context, location: str, loudness: str | None, peak: str | None, manual: str | None
+) -> None:
+	measured = Measure()
+	if (loudness is not None) and (peak is not None):
+		measured = Measure(_decibels(loudness), _decibels(peak))
+	adjustment = _decibels((manual) or ("0"))
+	assert adjustment is not None
+	context.sound = context.stored.add_sound(Level(measured, adjustment))
+	context.sounds[location] = context.sound
+	context.location = location
+
+
+@given("un stream en mémoire")
+def stream_in_memory(context: Context) -> None:
+	context.sound = context.stored.add_stream()
+
+
+@given(
+	parsers.re(
+		r"la banque en mémoire « (?P<name>[^»]+) »(?:, de sonie visée (?P<target>-\d+))?(?:, de plafond (?P<ceiling>-\d+))?"
+		r"(?P<holds>, qui contient ce sonore)?$"
+	)
+)
+def bank_in_memory(context: Context, name: str, target: str | None, ceiling: str | None, holds: str | None) -> None:
+	sounds = []
+	if holds is not None:
+		sounds.append(context.sounds[context.location])
+	own = Own(_decibels((target) or ("inconnue")), _decibels((ceiling) or ("inconnue")))
+	context.bank = context.stored.add_bank(name, own, sounds)
+
+
+@given(
+	parsers.re(
+		r"en mémoire, (?P<count>\d+) sonores mesurés de sonie (?P<loudness>-?\d+) et de crête (?P<peak>-?\d+),"
+		r" « m1\.flac » à « m\d+\.flac »$"
+	)
+)
+def measured_in_memory(context: Context, count: str, loudness: str, peak: str) -> None:
+	for number in range(1, int(count) + 1):
+		sound_in_memory(context, f"m{number}.flac", loudness, peak, None)
+
+
+@given("la base est injoignable")
+def lost_base(context: Context) -> None:
+	context.open_levels = unreachable
+
+
+@given(
+	parsers.re(
 		r"(?P<count>\d+) sonores mesurés de sonie (?P<loudness>-?\d+) et de crête (?P<peak>-?\d+), « m1\.flac » à « m\d+\.flac »$"
 	)
 )
@@ -198,17 +284,6 @@ def lock_delay(monkeypatch: pytest.MonkeyPatch, seconds: str) -> None:
 def held_sound(context: Context, location: str) -> None:
 	context.locker = open_connection(*sample_database_parameters(), Role.INTERFACE)
 	context.locker.execute("SELECT id FROM sounds WHERE location = %s FOR UPDATE", (location,))
-
-
-@given(parsers.parse("je note la date de modification du sonore « {location} »"))
-def note_modification(empty_database: Connection, context: Context, location: str) -> None:
-	context.modified[location] = _modified_at(empty_database, location)
-
-
-def _modified_at(connection: Connection, location: str) -> object:
-	line = connection.execute("SELECT modified_at FROM sounds WHERE location = %s", (location,)).fetchone()
-	assert line is not None
-	return line[0]
 
 
 @given(parsers.parse("les propriétés de la banque « {name} » {properties}"))
@@ -273,24 +348,23 @@ def register(context: Context, executable: str) -> None:
 
 
 @when("l'audit complet de Machin indexer le mesure")
-def detailed(empty_database: Connection, context: Context) -> None:
-	"""Ce que Machin indexer notifie aux plugins une fois le sonore audité, sa mesure comprise."""
+def detailed(context: Context) -> None:
 	assert context.sound is not None
-	_notify(empty_database, context.sound, str(context.location))
+	_notify(context, context.sound, context.location)
 
 
 @when(parsers.parse("l'audit complet de Machin indexer mesure « {location} »"))
-def detailed_named(empty_database: Connection, location: str) -> None:
-	line = empty_database.execute("SELECT id FROM sounds WHERE location = %s", (location,)).fetchone()
-	assert line is not None
-	_notify(empty_database, int(str(line[0])), location)
+def detailed_named(context: Context, location: str) -> None:
+	_notify(context, context.sounds[location], location)
 
 
-def _notify(connection: Connection, sound: int, location: str) -> None:
-	line = connection.execute("SELECT properties FROM sounds WHERE id = %s", (sound,)).fetchone()
-	assert line is not None
-	assert isinstance(line[0], dict)
-	data = {"sound": sound, "location": location, "audited": True, "loudness": line[0]["loudness"]}
+def _notify(context: Context, sound: int, location: str) -> None:
+	"""Ce que Machin indexer notifie aux plugins une fois le sonore audité, sa mesure comprise : au plugin chargé, sinon à
+	sa seule réponse, sur les sonores en mémoire."""
+	data = {"sound": sound, "location": location, "audited": True, "loudness": {}}
+	if location in context.sounds:
+		gain.detailed(_current(context), (context.open_levels) or (context.stored.opened))(data)
+		return
 	plugins.active().points.collect("indexer.sound_detailed", data)
 
 
@@ -307,18 +381,30 @@ def open_card(sound_ports: SoundPorts, context: Context, qtbot: QtBot) -> None:
 	context.card.load()
 	context.card.show()
 	qtbot.waitExposed(context.card)
+	context.section = context.card.findChild(LevelSection, "loudness_normalization")
+
+
+@when("j'ouvre la fiche de cette banque")
+def open_bank_card(context: Context, qtbot: QtBot) -> None:
+	context.connection = open_connection(*sample_database_parameters(), Role.INTERFACE)
+	context.card = BankCard(context.connection, context.bank, FixedClock(datetime(2026, 10, 14, 20, tzinfo=UTC)))
+	qtbot.addWidget(context.card)
+	context.card.load()
+	context.bank_section = context.card.findChild(BankLevelSection, "loudness_normalization")
+
+
+@when("j'enregistre la fiche")
+def save_card(context: Context) -> None:
+	assert context.card is not None
+	assert context.card.save(), context.card.warning.text()
 
 
 @when("la section « Niveau » de cette banque s'ouvre")
 def open_bank_section(context: Context, qtbot: QtBot) -> None:
-	found = read_settings(context.settings)
-	assert isinstance(found, Settings)
-	context.connection = open_connection(*sample_database_parameters(), Role.INTERFACE)
-	context.bank_section = BankLevelSection(context.connection, Current(found))
+	context.bank_section = BankLevelSection(context.stored, _current(context))
 	qtbot.addWidget(context.bank_section)
 	context.bank_section.changed.connect(lambda: context.changes.append(None))
-	with context.connection.transaction():
-		context.bank_section.read(context.bank)
+	context.bank_section.read(context.bank)
 
 
 def _bank_section(context: Context) -> BankLevelSection:
@@ -340,21 +426,16 @@ def untick_target(context: Context) -> None:
 
 @when("la section de la banque s'enregistre")
 def write_bank_section(context: Context) -> None:
-	assert (context.connection is not None) and (context.bank is not None)
-	with context.connection.transaction():
-		_bank_section(context).write(context.bank)
+	assert context.bank is not None
+	_bank_section(context).write(context.bank)
 
 
 @when("la section « Niveau » de ce sonore s'ouvre")
-def open_section(empty_database: Connection, context: Context, qtbot: QtBot) -> None:
-	found = read_settings(context.settings)
-	assert isinstance(found, Settings)
-	context.connection = open_connection(*sample_database_parameters(), Role.INTERFACE)
-	context.section = LevelSection(context.connection, Current(found))
+def open_section(context: Context, qtbot: QtBot) -> None:
+	context.section = LevelSection(context.stored, _current(context))
 	qtbot.addWidget(context.section)
 	context.section.changed.connect(lambda: context.changes.append(None))
-	with context.connection.transaction():
-		context.section.read(context.sound)
+	context.section.read(context.sound)
 
 
 def _section(context: Context) -> LevelSection:
@@ -378,9 +459,8 @@ def no_adjustment(context: Context) -> None:
 
 @when("la section s'enregistre")
 def write_section(context: Context) -> None:
-	assert (context.connection is not None) and (context.sound is not None)
-	with context.connection.transaction():
-		_section(context).write(context.sound)
+	assert context.sound is not None
+	_section(context).write(context.sound)
 
 
 def _window(context: Context) -> LevelSettings:
@@ -388,8 +468,24 @@ def _window(context: Context) -> LevelSettings:
 	return context.window
 
 
+def _in_memory(context: Context, tmp_path: Path, parent: QWidget | None) -> LevelSettings:
+	"""La fenêtre, sur les sonores en mémoire et un fichier de configuration du scénario."""
+	context.path = tmp_path / "machincast.toml"
+	context.path.write_text(CONFIGURATION, encoding="utf-8")
+	context.window = LevelSettings(context.path, _current(context), context.stored.opened, parent)
+	context.window.progress.valueChanged.connect(context.progress.append)
+	return context.window
+
+
 @when("j'ouvre la fenêtre du plugin")
-def open_window(context: Context, qtbot: QtBot) -> None:
+def open_window(context: Context, tmp_path: Path, qtbot: QtBot) -> None:
+	window = _in_memory(context, tmp_path, None)
+	qtbot.addWidget(window)
+	window.show()
+
+
+@when("j'ouvre la fenêtre du plugin chargé")
+def open_loaded_window(context: Context, qtbot: QtBot) -> None:
 	answers = plugins.active().points.collect_from(
 		"loudness_normalization", "interface.plugin_window", {"parent": None}
 	)
@@ -399,24 +495,16 @@ def open_window(context: Context, qtbot: QtBot) -> None:
 	context.window = window
 	qtbot.addWidget(window)
 	window.show()
-	window.progress.valueChanged.connect(context.progress.append)
 
 
 @when("j'ouvre la fenêtre du plugin depuis la fenêtre principale")
-def open_window_from_main(context: Context, qtbot: QtBot) -> None:
+def open_window_from_main(context: Context, tmp_path: Path, qtbot: QtBot) -> None:
 	"""Comme l'interface : la fenêtre du plugin est une boîte de dialogue de la fenêtre principale."""
 	context.main = QMainWindow()
 	qtbot.addWidget(context.main)
 	dialog = QDialog(context.main)
-	answers = plugins.active().points.collect_from(
-		"loudness_normalization", "interface.plugin_window", {"parent": dialog}
-	)
-	window = answers[0]
-	assert isinstance(window, LevelSettings), window
-	QVBoxLayout(dialog).addWidget(window)
+	QVBoxLayout(dialog).addWidget(_in_memory(context, tmp_path, dialog))
 	dialog.show()
-	context.window = window
-	window.progress.valueChanged.connect(context.progress.append)
 
 
 @when(parsers.re(r"je règle la sonie visée à (?P<target>-?\d+) LUFS et le plafond à (?P<ceiling>-?\d+) dBFS"))
@@ -436,12 +524,9 @@ def choose_preset(context: Context, text: str) -> None:
 	field.activated.emit(index)
 
 
-@when("la base de données est injoignable pour la fenêtre")
-def unreachable(context: Context, monkeypatch: pytest.MonkeyPatch) -> None:
-	def refuse() -> Connection:
-		raise psycopg.OperationalError("connexion refusée")
-
-	monkeypatch.setattr(_window(context), "open_database", refuse)
+@when("la fenêtre perd la base")
+def window_loses_base(context: Context) -> None:
+	_window(context).open_levels = unreachable
 
 
 @when("j'enregistre les réglages du plugin")
@@ -523,16 +608,51 @@ def stored(empty_database: Connection, context: Context, expected: str) -> None:
 
 
 @then(parsers.re(r"le log a l'incident « (?P<kind>[^»]+) » : « (?P<message>.+) »$"))
-def incident(empty_database: Connection, context: Context, kind: str, message: str) -> None:
-	found = empty_database.execute(
-		"SELECT level::text, kind, message, sound_id FROM log WHERE level <> 'info'"
-	).fetchall()
-	assert found == [("incident", kind, message, context.sound)], found
+def incident(request: pytest.FixtureRequest, context: Context, kind: str, message: str) -> None:
+	found: list[Any] = context.stored.incidents
+	if context.sounds == {}:
+		query = "SELECT kind, message, sound_id FROM log WHERE level = 'incident'"
+		found = request.getfixturevalue("empty_database").execute(query).fetchall()
+	assert found == [(kind, message, context.sound)], found
 
 
 @then("le log n'a aucun incident")
-def no_incident(empty_database: Connection) -> None:
-	assert empty_database.execute("SELECT kind FROM log WHERE level <> 'info'").fetchall() == []
+def no_incident(context: Context) -> None:
+	assert context.stored.incidents == []
+
+
+@then(parsers.re(r"il est ajusté de (?P<manual>\S+) dB, de gain rangé (?P<given>\S+) dB$"))
+def level_stored(context: Context, manual: str, given: str) -> None:
+	named_level_stored(context, context.location, manual, given)
+
+
+@then(parsers.re(r"« (?P<location>[^»]+) » est ajusté de (?P<manual>\S+) dB, de gain rangé (?P<given>\S+) dB$"))
+def named_level_stored(context: Context, location: str, manual: str, given: str) -> None:
+	sound = context.sounds[location]
+	found = (context.stored.level(sound).manual, context.stored.applied.get(sound, 0.0))
+	assert found == (_decibels(manual), _decibels(given))
+
+
+@then(parsers.parse("elle ne parle pas de la banque « {name} », qui suit les réglages du plugin"))
+def bank_not_shown(context: Context, name: str) -> None:
+	assert name not in _section(context).applied.text()
+
+
+@then("elle ne montre pas son encart")
+def section_without_group(context: Context) -> None:
+	assert _section(context).group.isHidden()
+
+
+@then(parsers.parse("la banque a une sonie visée de {target:d} LUFS"))
+def bank_target(context: Context, target: int) -> None:
+	assert context.bank is not None
+	assert context.stored.own(context.bank) == Own(float(target))
+
+
+@then("la banque n'a pas de réglages propres")
+def bank_without_own(context: Context) -> None:
+	assert context.bank is not None
+	assert context.stored.own(context.bank) == Own()
 
 
 @then(parsers.parse("elle montre « {text} »"))
@@ -583,7 +703,7 @@ def window_values(context: Context, target: str, ceiling: str) -> None:
 def bank_rule(context: Context, target: str, integrated: str, peak: str, gain: str) -> None:
 	found = read_settings(context.settings)
 	assert isinstance(found, Settings), found
-	own = overridden(found, {"loudness_normalization": {"target": float(target)}})
+	own = overridden(found, Own(float(target)))
 	assert applied(own, Measure(float(integrated), float(peak)), 0.0) == float(gain)
 
 
@@ -628,7 +748,7 @@ def _group(context: Context) -> QGroupBox:
 
 @then("l'encart « Niveau » est juste sous l'encart « Fichier », replié, et se déplie d'un clic sur son titre")
 def below_file(context: Context, qtbot: QtBot) -> None:
-	assert context.card is not None
+	assert isinstance(context.card, SoundCard)
 	group = _group(context)
 	ui = context.card.ui
 	assert ui.left_column.indexOf(group) == ui.left_column.indexOf(ui.file_group) + 1
@@ -654,13 +774,21 @@ def group_hidden(context: Context) -> None:
 
 @then(parsers.re(r"« (?P<label>[^»]+) » est décochée, son curseur grisé sur « (?P<shown>[^»]+) »"))
 def unticked(context: Context, label: str, shown: str) -> None:
+	_bank_setting(context, label, shown, ticked=False)
+
+
+@then(parsers.re(r"« (?P<label>[^»]+) » est cochée, son curseur sur « (?P<shown>[^»]+) »"))
+def ticked(context: Context, label: str, shown: str) -> None:
+	_bank_setting(context, label, shown, ticked=True)
+
+
+def _bank_setting(context: Context, label: str, shown: str, *, ticked: bool) -> None:
 	section = _bank_section(context)
 	box, slider = section.has_target, section.target
 	if label == "Plafond de crête propre à la banque":
 		box, slider = section.has_ceiling, section.ceiling
 	assert box.text() == label
-	assert not box.isChecked()
-	assert not slider.isEnabled()
+	assert (box.isChecked(), slider.isEnabled()) == (ticked, ticked)
 	assert slider.value_label.text() == shown
 
 
@@ -732,11 +860,6 @@ def window_message_starts(context: Context, text: str) -> None:
 	assert _window(context).message.text().startswith(text), _window(context).message.text()
 
 
-@then(parsers.parse("la date de modification du sonore « {location} » n'a pas changé"))
-def unchanged_modification(empty_database: Connection, context: Context, location: str) -> None:
-	assert _modified_at(empty_database, location) == context.modified[location]
-
-
 @then(parsers.parse("le message de la fenêtre dit « {text} »"))
 def window_message(context: Context, text: str) -> None:
 	assert _window(context).message.text() == text
@@ -771,9 +894,7 @@ def peak_section_written(context: Context, ceiling: str) -> None:
 def card_now(empty_database: Connection, context: Context, qtbot: QtBot, gain: str) -> None:
 	stored_sound(empty_database, context, "mesuré.flac", '{"loudness": {"integrated": -20.0, "peak": -30.0}}')
 	context.connection = open_connection(*sample_database_parameters(), Role.INTERFACE)
-	answers = plugins.active().points.collect(
-		"interface.sound_card", {"connection": context.connection, "parent": None}
-	)
+	answers = plugins.active().points.collect("interface.sound_card", {"parent": None}, context.connection)
 	assert len(answers) == 1, answers
 	section = answers[0][1]
 	assert isinstance(section, LevelSection)

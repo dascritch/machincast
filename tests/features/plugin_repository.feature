@@ -54,3 +54,10 @@ Fonctionnalité: Le dépôt d'un plugin, construit par le cœur
 		Étant donné le plugin « genres », chargé dans « Machin_player », qui déclare son dépôt
 		Et une base injoignable
 		Alors « genres » apprend que la base est injoignable en ouvrant son dépôt
+
+	Scénario: Ce qu'un dépôt ouvert hors d'une fiche a écrit est validé à sa fermeture, ou annulé en entier sur une erreur
+		Étant donné un plugin qui ouvre son dépôt sur la base de test
+		Quand il écrit une ligne, puis ferme son dépôt
+		Et il écrit une autre ligne, puis une requête échoue
+		Alors le plugin apprend l'erreur
+		Et seule la première ligne est en base
