@@ -14,8 +14,8 @@ Au démarrage, le serveur demande à chaque plugin chargé abonné au point POIN
   (https://github.com/dascritch/machincast/issues/512).
 
 Pages et routes passent par la même application (machincast.webserver.app) : mêmes en-têtes de sécurité, même
-politique de contenu, même refus d'un formulaire d'un autre site. Leurs fonctions reçoivent un Tools : la session, la
-base au rôle machincast_webserver, l'état de l'antenne, et les demandes à Machin player, au nom du compte de la session
+politique de contenu, même refus d'un formulaire d'un autre site. Leurs fonctions reçoivent un Tools : la session, de
+quoi se servir du dépôt du plugin dans un fil à part, l'état de l'antenne, et les demandes à Machin player, au nom du compte de la session
 (machincast.webserver.live.ask, https://github.com/dascritch/machincast/issues/593).
 """
 
@@ -30,11 +30,11 @@ from typing import Any
 
 from machincast.clock import SystemClock
 from machincast.i18n import _
+from machincast.plugins.repository import Opener
 from machincast.webserver import agenda, live, openapi, rendering, template
 from machincast.webserver.api import answer, error
 from machincast.webserver.app import Request, Response, Route, redirect
 from machincast.webserver.portal import Connect, GridOf, Portal
-from machincast.webserver.queries import Connection
 from machincast.webserver.sessions import Session
 
 log = logging.getLogger(__name__)
@@ -67,12 +67,13 @@ class Tools:
 	state_socket: Path
 	grid_of: GridOf
 
-	async def database[T](self, action: Callable[[Connection], T]) -> T:
-		"""Une action sur la base, au rôle machincast_webserver, dans un fil à part."""
+	async def repository[R, T](self, opened: Opener[R], action: Callable[[R], T]) -> T:
+		"""Une action sur le dépôt du plugin, celui que rend plugin.repository, au rôle machincast_webserver, dans un fil à
+		part (https://github.com/dascritch/machincast/issues/925)."""
 
 		def run() -> T:
-			with self.connect() as connection:
-				return action(connection)
+			with opened() as found:
+				return action(found)
 
 		return await asyncio.to_thread(run)
 
@@ -84,7 +85,12 @@ class Tools:
 		"""L'agenda de la semaine de first, une seule couche d'événements à venir, à reprendre à un autre usage ;
 		machincast.webserver.agenda.render l'écrit en grille horaire (https://github.com/dascritch/machincast/issues/599)."""
 		now = SystemClock().now()
-		return await self.database(lambda connection: agenda.week(self.grid_of(connection), first, now))
+
+		def read() -> list[dict[str, Any]]:
+			with self.connect() as connection:
+				return agenda.week(self.grid_of(connection), first, now)
+
+		return await asyncio.to_thread(read)
 
 	def render(self, template_: str, /, **context: Any) -> str:
 		"""Un gabarit Jinja2, celui du plugin, dans son templates/, ou un de l'intranet

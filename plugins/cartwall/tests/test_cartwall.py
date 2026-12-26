@@ -1,9 +1,12 @@
 """Scénarios du cartouchier dans Machin webserver (https://github.com/dascritch/machincast/issues/512).
 
 Les requêtes passent directement à l'application ASGI de l'intranet (tests.asgi_client), avec le cartouchier ajouté
-par son Extension, sur la base de test, au rôle machincast_webserver. Machin player est imité par FakePlayer.
+par son Extension, sur la base de test, au rôle machincast_webserver. Les règles (cartwall_rules.feature,
+https://github.com/dascritch/machincast/issues/912) appellent ses routes sur des boutons en mémoire. Machin player est
+imité par FakePlayer.
 """
 
+import asyncio
 import json
 import re
 import socket
@@ -35,17 +38,23 @@ from tests.intranet.test_intranet_api import (
 )
 from tests.plugins.test_plugin_intranet import assets
 
-from conftest import PLUGIN, Connection, identifier
+from conftest import PLUGIN, Stage, plugin
 from machincast.clock import FixedClock
 from machincast.configuration import Intranet as Settings
+from machincast.plugins import schema
+from machincast.plugins.manifest import read
 from machincast.plugins.points import Points
 from machincast.shared.grid_postgres import PostgresGrid
-from machincast.webserver.app import Intranet
-from machincast.webserver.extensions import POINT, Extensions
+from machincast.webserver.app import Intranet, Request
+from machincast.webserver.extensions import POINT, Extensions, Tools
 from machincast.webserver.pages import Pages
 from machincast.webserver.portal import Portal
+from machincast.webserver.sessions import Session
 
-scenarios(str(PLUGIN / "tests" / "features" / "cartwall.feature"))
+scenarios(
+	str(PLUGIN / "tests" / "features" / "cartwall.feature"),
+	str(PLUGIN / "tests" / "features" / "cartwall_rules.feature"),
+)
 
 NOW = datetime.fromisoformat("2026-11-20 10:00:00").astimezone()
 
@@ -172,10 +181,10 @@ def without_following(player: FakePlayer) -> None:
 
 
 @given("l'intranet avec le cartouchier", target_fixture="api")
-def application(socket_path: Path, player: FakePlayer, monkeypatch: pytest.MonkeyPatch) -> Api:
+def application(socket_path: Path, player: FakePlayer) -> Api:
 	clock = FixedClock(NOW)
 	points = Points()
-	points.subscribe("cartwall", POINT, lambda data: intranet.extension())
+	machincast_cartwall.register(plugin("Machin_webserver", points))
 	portal = Portal(Settings(enabled=True), connect)
 	grid_of = partial(PostgresGrid, points=points)
 	pages = Pages(portal, connect, socket_path, "Radio Thune", clock, grid_of=grid_of)
@@ -189,29 +198,10 @@ def application(socket_path: Path, player: FakePlayer, monkeypatch: pytest.Monke
 
 
 @given(parsers.parse("les boutons de « {user} » retirés"))
-def removed(base: Connection, user: str) -> None:
-	base.execute("DELETE FROM cartwall__buttons WHERE api_user_id = %s", (identifier(base, "api_users", "name", user),))
-
-
-@given(parsers.parse("le sonore à l'antenne vient de la banque « {name} »"))
-def on_air_from(base: Connection, name: str) -> None:
-	base.execute(
-		"INSERT INTO airplay (play_id, bank_id, title) VALUES (gen_random_uuid(), %s, 'Jingle')",
-		(identifier(base, "banks", "internal_name", name),),
-	)
-
-
-@given(parsers.parse("le bouton « {label} » de « {user} » insère la banque « {name} »"))
-def inserts(base: Connection, label: str, user: str, name: str) -> None:
-	base.execute(
-		"UPDATE cartwall__buttons SET bank_id = %s WHERE label = %s AND api_user_id = %s",
-		(identifier(base, "banks", "internal_name", name), label, identifier(base, "api_users", "name", user)),
-	)
-
-
-@given(parsers.parse("la séquence « {name} » supprimée"))
-def deleted(base: Connection, name: str) -> None:
-	base.execute("UPDATE sequences SET deleted_at = clock_timestamp() WHERE internal_name = %s", (name,))
+def removed(stage: Stage, user: str) -> None:
+	with stage.opener("Machin_interface")() as repository:
+		for button in repository.buttons_of(user):
+			repository.remove(button.id)
 
 
 # ─── La page ───────────────────────────────────────────────
@@ -297,23 +287,10 @@ def listed(api: Api, datatable: list[list[str]]) -> None:
 	assert found == expected
 
 
-def _listed(api: Api, label: str) -> dict[str, Any]:
-	for button in _json(api)["buttons"]:
-		if button["label"] == label:
-			return dict(button)
-	raise AssertionError(label)
-
-
-@then(parsers.parse("le bouton « {label} » n'est pas utilisable, parce que « {reason} »"))
-def unusable(api: Api, label: str, reason: str) -> None:
-	button = _listed(api, label)
-	assert (button["usable"], button["reason"]) == (False, reason)
-
-
-@then(parsers.parse("le bouton « {label} » est utilisable"))
-def usable(api: Api, label: str) -> None:
-	button = _listed(api, label)
-	assert (button["usable"], button["reason"]) == (True, None)
+def _identifier(stage: Stage, user: str, label: str) -> int:
+	with stage.opener("Machin_webserver")() as repository:
+		(found,) = [button.id for button in repository.buttons_of(user) if button.label == label]
+	return found
 
 
 def _press(api: Api, body: str, token: str) -> None:
@@ -331,30 +308,13 @@ def _press(api: Api, body: str, token: str) -> None:
 		r"j'appuie sur le bouton « (?P<label>[^»]+) »(?: de « (?P<user>[^»]+) »)?, avec le jeton « (?P<token>[^»]+) »"
 	)
 )
-def press(api: Api, base: Connection, label: str, user: str | None, token: str) -> None:
-	owner = (user) or ("regie")
-	line = base.execute(
-		"SELECT b.id FROM cartwall__buttons b JOIN api_users u ON u.id = b.api_user_id WHERE b.label = %s AND u.name = %s",
-		(label, owner),
-	).fetchone()
-	assert line is not None
-	_press(api, json.dumps({"button": line[0]}), token)
-
-
-@when(parsers.parse("j'envoie « {body} » à « {path} », avec le jeton « {token} »"))
-def send(api: Api, body: str, path: str, token: str) -> None:
-	assert path == "/api/v1/plugins/cartwall/press"
-	_press(api, body, token)
+def press(api: Api, stage: Stage, label: str, user: str | None, token: str) -> None:
+	_press(api, json.dumps({"button": _identifier(stage, (user) or ("regie"), label)}), token)
 
 
 @then("l'API répond 200, faite")
 def done(api: Api) -> None:
 	assert (_answer(api).status, _json(api)) == (200, {"done": True}), _answer(api).text()
-
-
-@then(parsers.parse("l'API répond 409, refusée parce que « {reason} »"))
-def refused(api: Api, reason: str) -> None:
-	assert (_answer(api).status, _json(api)) == (409, {"done": False, "reason": reason}), _answer(api).text()
 
 
 @then(parsers.parse("Machin player a reçu, de « {user} », la demande « {request} »"))
@@ -371,48 +331,96 @@ def nothing_received(player: FakePlayer) -> None:
 	assert player.received == []
 
 
-# ─── Le plugin ─────────────────────────────────────────────
+# ─── Les règles, sur des boutons en mémoire ────────────────
 
 
 @dataclass
-class Registered:
-	points: list[str] = field(default_factory=list)
+class Asked:
+	"""La dernière réponse d'une route du plugin."""
 
-
-@dataclass
-class _Context:
-	executable: str
-	configuration: Any = None
-
-
-@dataclass
-class _Plugin:
-	context: _Context
-	registered: Registered
-
-	def on(self, point: str, function: Any) -> None:
-		self.registered.points.append(point)
+	status: int = 0
+	value: dict[str, Any] = field(default_factory=dict)
 
 
 @pytest.fixture
-def registered() -> Registered:
-	return Registered()
+def asked() -> Asked:
+	return Asked()
+
+
+def _never(*_values: object) -> Any:
+	raise AssertionError("le plugin ne prend pas la connexion de l'intranet")
+
+
+def _call(asked: Asked, stage: Stage, player: FakePlayer, user: str, route: tuple[str, bytes]) -> None:
+	"""Appelle la route du plugin à ce chemin, avec ce corps, dans une session du compte."""
+	path, body = route
+	(endpoint,) = [each for each in intranet.extension(stage.memory.opened).endpoints if each.path == path]
+	tools = Tools(Session(1, user, "actions", "valid", None), _never, player.path, _never)
+	request = Request(endpoint.method, f"/api/v1/plugins/cartwall/{path}", body=body)
+	asked.status, asked.value = asyncio.run(endpoint.handle(tools, request))
+
+
+@when(parsers.parse("« {user} » lit ses boutons"))
+def reads(asked: Asked, stage: Stage, player: FakePlayer, user: str) -> None:
+	_call(asked, stage, player, user, ("buttons", b""))
+
+
+@when(parsers.re(r"« (?P<user>[^»]+) » appuie sur « (?P<label>[^»]+) »(?: de « (?P<owner>[^»]+) »)?$"))
+def presses(asked: Asked, stage: Stage, player: FakePlayer, user: str, label: str, owner: str | None) -> None:
+	button = _identifier(stage, (owner) or (user), label)
+	_call(asked, stage, player, user, ("press", json.dumps({"button": button}).encode()))
+
+
+@when(parsers.parse("« {user} » envoie « {body} »"))
+def sends(asked: Asked, stage: Stage, player: FakePlayer, user: str, body: str) -> None:
+	_call(asked, stage, player, user, ("press", body.encode()))
+
+
+@then(
+	parsers.re(
+		r"son bouton « (?P<label>[^»]+) » (?:est utilisable|n'est pas utilisable, parce que « (?P<reason>.+) »)$"
+	)
+)
+def usable(asked: Asked, label: str, reason: str | None) -> None:
+	(button,) = [each for each in asked.value["buttons"] if each["label"] == label]
+	assert (button["usable"], button["reason"]) == (reason is None, reason)
+
+
+@then("c'est fait")
+def is_done(asked: Asked) -> None:
+	assert (asked.status, asked.value) == (200, {"done": True})
+
+
+@then(parsers.parse("c'est refusé, 409, parce que « {reason} »"))
+def is_refused(asked: Asked, reason: str) -> None:
+	assert (asked.status, asked.value) == (409, {"done": False, "reason": reason})
+
+
+@then(parsers.parse("c'est une erreur, {status:d} : « {message} »"))
+def is_error(asked: Asked, status: int, message: str) -> None:
+	assert (asked.status, asked.value) == (status, {"error": message})
+
+
+# ─── Le plugin ─────────────────────────────────────────────
+
+
+@pytest.fixture
+def registered() -> list[Points]:
+	return []
 
 
 @when(parsers.parse("le cartouchier s'enregistre dans « {executable} »"))
-def register(registered: Registered, executable: str) -> None:
-	registered.points.clear()
-	machincast_cartwall.register(_Plugin(_Context(executable), registered))  # type: ignore[arg-type]
+def register(registered: list[Points], executable: str) -> None:
+	registered.append(Points())
+	machincast_cartwall.register(plugin(executable, registered[-1]))
 
 
 @then(parsers.parse("il s'abonne seulement à « {point} »"))
-def subscribed(registered: Registered, point: str) -> None:
-	assert registered.points == [point]
+def subscribed(registered: list[Points], point: str) -> None:
+	points = registered[-1]
+	assert [each for each in points.declared() if points.subscribers(each) != []] == [point]
 
 
 @then("les migrations du cartouchier n'ont aucun problème")
 def no_problem() -> None:
-	from machincast.plugins import schema
-	from machincast.plugins.manifest import read
-
 	assert schema.problems(PLUGIN, read(PLUGIN)) == []

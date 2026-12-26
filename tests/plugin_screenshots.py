@@ -172,7 +172,8 @@ def framed(window: QWidget, zone: QRect) -> QPixmap:
 
 def fill(connection: screenshots.Connection, demonstration: Demonstration) -> None:
 	"""Des réglages d'exemple, dans la base de test : des genres, des champs, des boutons, des destinations."""
-	from machincast_cartwall import queries as cartwall
+	from machincast_cartwall.buttons import Fields
+	from machincast_cartwall.buttons_postgres import PostgresButtons
 	from machincast_color_the_shows.genres_postgres import PostgresGenres
 	from machincast_metadata import fields
 	from machincast_metadata.metadata_postgres import PostgresMetadata
@@ -215,14 +216,15 @@ def fill(connection: screenshots.Connection, demonstration: Demonstration) -> No
 			],
 			None,
 		)
-	account = cartwall.accounts(connection)[0][0]
-	sequence = demonstration.sequence
-	for button in (
-		cartwall.Fields(local("Pub"), "#c62828", "insert_sequence", sequence),
-		cartwall.Fields(local("Jingle"), "#2e7d32", "insert_bank", demonstration.banks["identifiant"]),
-		cartwall.Fields(local("Secours"), "#3a6ea5", "cut_by_fallback", events["secours"]),
-	):
-		cartwall.add(connection, account, button)
+	with connection.transaction():
+		buttons = PostgresButtons(connection)
+		account = buttons.accounts()[0][0]
+		for button in (
+			Fields(local("Pub"), "#c62828", "insert_sequence", demonstration.sequence),
+			Fields(local("Jingle"), "#2e7d32", "insert_bank", demonstration.banks["identifiant"]),
+			Fields(local("Secours"), "#3a6ea5", "cut_by_fallback", events["secours"]),
+		):
+			buttons.add(account, button)
 
 
 class Studio:

@@ -56,8 +56,30 @@ class Button:
 	"""La séquence, la banque, le secours ou le feed visé ; None pour une action qui ne vise rien."""
 	blank: str | None = None
 	target_name: str | None = None
-	unusable: str | None = None
-	"""Pourquoi il ne peut pas servir maintenant ; None s'il le peut."""
+	deleted: bool = False
+	"""Sa cible est supprimée."""
+	repeated: bool = False
+	"""Sa banque ne se répète pas, et a donné le sonore à l'antenne."""
+
+	@property
+	def unusable(self) -> str | None:
+		"""Pourquoi il ne peut pas servir maintenant ; None s'il le peut."""
+		if self.repeated:
+			return t("the bank “{name}” does not repeat: it gave the sound on air").format(name=self.target_name)
+		if self.deleted:
+			return t("“{name}” is deleted").format(name=self.target_name)
+		return None
+
+
+@dataclass(frozen=True)
+class Fields:
+	"""Ce qu'on règle d'un bouton dans l'interface."""
+
+	label: str
+	colour: str
+	action: str
+	target: int | None = None
+	blank: str | None = None
 
 
 def action_label(action: str) -> str:

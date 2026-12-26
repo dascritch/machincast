@@ -32,9 +32,11 @@ enabled = ["cartwall"]
 | `migrations/` | La table `cartwall__buttons` : les boutons de chaque compte, lus par l'intranet, réglés par l'interface. |
 | `src/machincast_cartwall/intranet.py` | Sa section sous l'accueil, les boutons du compte, et les routes `GET /api/v1/plugins/cartwall/buttons`, `POST /api/v1/plugins/cartwall/press`. |
 | `src/machincast_cartwall/settings.py` | Les boutons de chaque compte, dans la fenêtre du plugin, menu « Plugins » de l'interface. |
-| `src/machincast_cartwall/buttons.py` | Les actions, et la demande que chacune envoie à Machin player. |
+| `src/machincast_cartwall/buttons.py` | Les règles, sans base ni Qt : les actions, la demande que chacune envoie à Machin player, et pourquoi un bouton ne peut pas servir. |
+| `src/machincast_cartwall/buttons_repository.py` | Son port ([#912](https://github.com/dascritch/machincast/issues/912)) : les comptes, les cibles, les boutons lus et réglés. |
+| `src/machincast_cartwall/buttons_postgres.py` | Son adaptateur PostgreSQL, seul à écrire du SQL. |
 | `static/` | La feuille de style et le script de la page. |
-| `tests/` | Ses scénarios, lancés par `bin/Machin dev-test`, après ceux du cœur. |
+| `tests/` | Ses scénarios, lancés par `bin/Machin dev-test`, après ceux du cœur : ses règles et la fenêtre des réglages en mémoire (`cartwall_rules.feature`, `settings.feature`), le plugin dans l'intranet (`cartwall.feature`), et la suite de contrat de son port (`contrat/`). |
 
 ## L'API
 

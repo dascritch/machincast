@@ -8,9 +8,12 @@ Fonctionnalité: Le cartouchier : des boutons tactiles dans Machin webserver qui
 	L'accueil de l'intranet montre, sous l'antenne en direct, les boutons du compte de la session, sans onglet à part ; chaque bouton demande une action d'antenne à Machin player, au nom du compte, qui la consigne avec lui.
 	Les boutons se règlent par compte dans Machin interface. Machin player est imité par une socket qui publie un état,
 	retient les demandes et y répond.
+	Les règles des boutons et de leurs demandes se jouent sans base dans cartwall_rules.feature
+	(https://github.com/dascritch/machincast/issues/912).
 
 	Contexte:
-		Étant donné les comptes de l'intranet :
+		Étant donné la base de test
+		Et les comptes de l'intranet :
 			| nom    | mot de passe    | rôle        | état  |
 			| regie  | tisane-au-micro | actions API | actif |
 			| invite | cafe-sans-sucre | consulter   | actif |
@@ -68,51 +71,12 @@ Fonctionnalité: Le cartouchier : des boutons tactiles dans Machin webserver qui
 			| Suivant   | skip_sound      |                |       | oui        |
 			| Avancer   | advance         |                |       | oui        |
 
-	Scénario: Une banque « ne pas répéter » qui a donné le sonore à l'antenne grise son bouton
-		Étant donné le sonore à l'antenne vient de la banque « Jingles »
-		Quand je demande à l'API « GET /api/v1/plugins/cartwall/buttons », avec le jeton « jeton-de-regie »
-		Alors le bouton « Jingle » n'est pas utilisable, parce que « la banque « Jingles » ne se répète pas : elle a donné le sonore à l'antenne »
-		Et le bouton « Chronique » est utilisable
-		Quand j'appuie sur le bouton « Jingle », avec le jeton « jeton-de-regie »
-		Alors l'API répond 409, refusée parce que « la banque « Jingles » ne se répète pas : elle a donné le sonore à l'antenne »
-		Et Machin player n'a reçu aucune demande
-
-	Scénario: Une banque qui se répète garde son bouton utilisable
-		Étant donné le bouton « Jingle » de « regie » insère la banque « Musiques jazz »
-		Et le sonore à l'antenne vient de la banque « Musiques jazz »
-		Quand je demande à l'API « GET /api/v1/plugins/cartwall/buttons », avec le jeton « jeton-de-regie »
-		Alors le bouton « Jingle » est utilisable
-
-	Scénario: Une cible supprimée grise son bouton
-		Étant donné la séquence « Chronique info » supprimée
-		Quand je demande à l'API « GET /api/v1/plugins/cartwall/buttons », avec le jeton « jeton-de-regie »
-		Alors le bouton « Chronique » n'est pas utilisable, parce que « « Chronique info » est supprimé »
-
 	# ─── Appuyer ───────────────────────────────────────────
 
-	Plan du Scénario: Chaque bouton demande son action à Machin player, au nom du compte
-		Quand j'appuie sur le bouton « <bouton> », avec le jeton « jeton-de-regie »
+	Scénario: Un bouton demande son action à Machin player, au nom du compte
+		Quand j'appuie sur le bouton « Jingle », avec le jeton « jeton-de-regie »
 		Alors l'API répond 200, faite
-		Et Machin player a reçu, de « regie », la demande « <demande> »
-
-		Exemples:
-			| bouton    | demande                                              |
-			| Jingle    | {"command": "insert", "bank": 1, "blank": "after"}   |
-			| Chronique | {"command": "insert", "sequence": 1}                 |
-			| Couper    | {"command": "cut_by_fallback", "event": 1}           |
-			| Suivant   | {"command": "interrupt", "item": "sound"}            |
-			| Avancer   | {"command": "advance", "event": 12}                  |
-
-	Scénario: Une action refusée par Machin player le dit, avec sa raison
-		Étant donné Machin player, qui refuse les demandes parce que « no sequence on air »
-		Quand j'appuie sur le bouton « Chronique », avec le jeton « jeton-de-regie »
-		Alors l'API répond 409, refusée parce que « aucune séquence à l'antenne »
-
-	Scénario: Sans événement suivant, avancer ne demande rien
-		Étant donné Machin player, qui ne publie pas d'événement suivant
-		Quand j'appuie sur le bouton « Avancer », avec le jeton « jeton-de-regie »
-		Alors l'API répond 409, refusée parce que « aucun événement suivant »
-		Et Machin player n'a reçu aucune demande
+		Et Machin player a reçu, de « regie », la demande « {"command": "insert", "bank": 1, "blank": "after"} »
 
 	Scénario: Un compte n'appuie que sur ses propres boutons
 		Quand j'appuie sur le bouton « Suivant » de « invite », avec le jeton « jeton-de-regie »
@@ -123,17 +87,6 @@ Fonctionnalité: Le cartouchier : des boutons tactiles dans Machin webserver qui
 		Quand j'appuie sur le bouton « Suivant » de « invite », avec le jeton « jeton-d-invite »
 		Alors l'API répond 403, avec l'erreur « Ce compte ne peut pas agir sur l'antenne. »
 		Et Machin player n'a reçu aucune demande
-
-	Plan du Scénario: Une demande sans bouton lisible est refusée
-		Quand j'envoie « <corps> » à « /api/v1/plugins/cartwall/press », avec le jeton « jeton-de-regie »
-		Alors l'API répond 400, avec l'erreur « Un bouton est demandé : {"button": <identifiant>}. »
-
-		Exemples:
-			| corps            |
-			| pas du JSON      |
-			| []               |
-			| {"button": "1"}  |
-			| {"button": true} |
 
 	# ─── Le plugin ─────────────────────────────────────────
 

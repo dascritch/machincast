@@ -1,27 +1,40 @@
 """Les fixtures et les étapes communes des scénarios du cartouchier (https://github.com/dascritch/machincast/issues/512).
 
-Ils reprennent celles de MachinCast (tests/conftest.py), sur la même base de test, où les migrations du cartouchier
-s'appliquent au premier scénario qui la demande, et s'annulent à la fin de la session : les scénarios du cœur ne
-voient jamais sa table.
+Ils se jouent sur des boutons en mémoire (cartwall_doubles.InMemoryButtons), ou, à l'étape « la base de test », sur celle
+de MachinCast (tests/conftest.py) : les migrations du cartouchier s'y appliquent au premier scénario qui la demande, et
+s'annulent à la fin de la session, pour que les scénarios du cœur ne voient jamais sa table.
 """
 
+import re
 import sys
 from collections.abc import Iterator
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import psycopg
 import pytest
-from pytest_bdd import given, parsers
+from pytest_bdd import given, parsers, when
 
 ROOT = Path(__file__).resolve().parents[3]
 PLUGIN = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+
+import tests  # noqa: E402, F401  # fixe la langue des textes, avant tout import de MachinCast
+
 sys.path.insert(0, str(PLUGIN / "src"))
 
-from tests.database_fixtures import sample_database_parameters  # noqa: E402
+from cartwall_doubles import Base, InMemoryButtons, Scene  # noqa: E402
+from machincast_cartwall.buttons import Fields, target_kind  # noqa: E402
+from machincast_cartwall.buttons_postgres import PostgresButtons  # noqa: E402
+from machincast_cartwall.buttons_repository import ButtonsRepository  # noqa: E402
+from tests.database_fixtures import configuration_test, sample_database_parameters  # noqa: E402
 
+from machincast import plugins  # noqa: E402
 from machincast.database import url_yoyo  # noqa: E402
 from machincast.plugins import schema  # noqa: E402
+from machincast.plugins.manifest import read  # noqa: E402
+from machincast.plugins.points import Points  # noqa: E402
+from machincast.plugins.repository import Opener  # noqa: E402
 
 pytest_plugins = ["tests.conftest"]
 
@@ -51,82 +64,98 @@ def cartwall_cancelled() -> Iterator[None]:
 		schema.cancel(_url(), PLUGIN)
 
 
-def identifier(connection: Connection, table: str, column: str, name: str) -> int:
-	line = connection.execute(f"SELECT id FROM {table} WHERE {column} = %s", (name,)).fetchone()
-	assert line is not None, name
-	return int(str(line[0]))
+def plugin(executable: str, points: Points) -> plugins.Plugin:
+	"""Le cartouchier, tel que ce binaire le charge, sur la base de test à la place de celle de production."""
+	configuration = configuration_test()
+	database = replace(configuration.database, production=configuration.database.test)
+	binary = plugins.Context("0.9", executable, replace(configuration, database=database), {}, {}, plugins.Live())
+	return plugins.Plugin(read(PLUGIN), PLUGIN, binary, points)
+
+
+@dataclass
+class Stage:
+	"""Où se joue le scénario : en mémoire, ou dans la base de test."""
+
+	memory: InMemoryButtons = field(default_factory=InMemoryButtons)
+	base: Base | None = None
+
+	@property
+	def scene(self) -> Scene:
+		return (self.base) or (self.memory)
+
+	def opener(self, executable: str) -> Opener[ButtonsRepository]:
+		"""De quoi ouvrir le dépôt, au rôle de ce binaire en base."""
+		if self.base is None:
+			return self.memory.opened
+		return plugin(executable, Points()).repository(PostgresButtons)
+
+
+@pytest.fixture
+def stage() -> Stage:
+	return Stage()
+
+
+@given("la base de test")
+def on_base(base: Connection, stage: Stage) -> None:
+	stage.base = Base(base)
+
+
+@given("une base injoignable")
+@when("la base devient injoignable")
+def unreachable(stage: Stage) -> None:
+	stage.memory.reachable = False
+
+
+@given(parsers.re(r"les comptes (?P<names>«.+») du cartouchier$"))
+def accounts(stage: Stage, names: str) -> None:
+	for name in re.findall(r"« ([^»]+) »", names):
+		stage.scene.add_account(name)
+
+
+@given("aucun compte du cartouchier")
+def no_account(stage: Stage) -> None:
+	stage.memory = InMemoryButtons()
 
 
 @given(parsers.re(r"la banque « (?P<name>[^»]+) »(?P<marked>, marquée « ne pas répéter »)?$"))
-def bank(base: Connection, name: str, marked: str | None) -> None:
-	base.execute(
-		"INSERT INTO banks (internal_name, mode, no_repeat) VALUES (%s, 'sequential', %s)", (name, marked is not None)
-	)
+def bank(stage: Stage, name: str, marked: str | None) -> None:
+	stage.scene.add_target("bank", name, no_repeat=marked is not None)
 
 
 @given(parsers.parse("la séquence « {name} »"))
-def sequence(base: Connection, name: str) -> None:
-	base.execute("INSERT INTO sequences (internal_name) VALUES (%s)", (name,))
+def sequence(stage: Stage, name: str) -> None:
+	stage.scene.add_target("sequence", name)
 
 
 @given(parsers.parse("l'événement de secours « {name} »"))
-def fallback(base: Connection, name: str) -> None:
-	base.execute("INSERT INTO events (internal_name, priority) VALUES (%s, 'fallback')", (name,))
+def fallback(stage: Stage, name: str) -> None:
+	stage.scene.add_target("fallback", name)
 
 
 @given(parsers.parse("le feed « {name} »"))
-def feed(base: Connection, name: str) -> None:
-	base.execute("INSERT INTO feeds (name, url) VALUES (%s, 'https://flux.radio.lan/studio')", (name,))
+def feed(stage: Stage, name: str) -> None:
+	stage.scene.add_target("feed", name)
 
 
-TARGETS = {
-	"insert_bank": ("bank_id", "banks", "internal_name"),
-	"insert_sequence": ("sequence_id", "sequences", "internal_name"),
-	"cut_by_fallback": ("event_id", "events", "internal_name"),
-	"cut_by_feed": ("feed_id", "feeds", "name"),
-}
+@given(parsers.parse("la séquence « {name} » supprimée"))
+def deleted(stage: Stage, name: str) -> None:
+	stage.scene.delete_target("sequence", name)
+
+
+@given(parsers.parse("le sonore à l'antenne vient de la banque « {name} »"))
+def on_air_from(stage: Stage, name: str) -> None:
+	stage.scene.play_from(name)
 
 
 @given(parsers.parse("les boutons de « {user} » :"))
-def buttons(base: Connection, user: str, datatable: list[list[str]]) -> None:
-	account = identifier(base, "api_users", "name", user)
-	for position, row in enumerate(datatable[1:], start=1):
-		label, colour, action, target, blank = (row[0].strip(), row[1].strip(), row[2].strip(), row[3], row[4])
-		columns = {"sequence_id": None, "bank_id": None, "event_id": None, "feed_id": None}
-		found = TARGETS.get(action)
-		if found is not None:
-			column, table, name = found
-			columns[column] = identifier(base, table, name, target.strip())
-		base.execute(
-			"INSERT INTO cartwall__buttons (api_user_id, position, label, colour, action, sequence_id, bank_id, event_id,"
-			" feed_id, blank) VALUES (%(account)s, %(position)s, %(label)s, %(colour)s, %(action)s, %(sequence_id)s,"
-			" %(bank_id)s, %(event_id)s, %(feed_id)s, NULLIF(%(blank)s, ''))",
-			{
-				**columns,
-				"account": account,
-				"position": position,
-				"label": label,
-				"colour": colour,
-				"action": action,
-				"blank": blank.strip(),
-			},
-		)
-
-
-def stored(connection: Connection, user: str) -> list[list[str]]:
-	"""Les boutons du compte en base, dans l'ordre, comme les tableaux des scénarios."""
-	lines = connection.execute(
-		"SELECT b.label, b.colour, b.action, COALESCE(s.internal_name, k.internal_name, e.internal_name, f.name, ''),"
-		" COALESCE(b.blank, '') FROM cartwall__buttons b JOIN api_users u ON u.id = b.api_user_id"
-		" LEFT JOIN sequences s ON s.id = b.sequence_id LEFT JOIN banks k ON k.id = b.bank_id"
-		" LEFT JOIN events e ON e.id = b.event_id LEFT JOIN feeds f ON f.id = b.feed_id"
-		" WHERE u.name = %s ORDER BY b.position",
-		(user,),
-	).fetchall()
-	found = []
-	for line in lines:
-		row = []
-		for value in line:
-			row.append(str(value))
-		found.append(row)
-	return found
+def buttons(stage: Stage, user: str, datatable: list[list[str]]) -> None:
+	"""Réglés par le dépôt, au rôle de l'interface : la suite de contrat le vérifie."""
+	account = stage.scene.account(user)
+	with stage.opener("Machin_interface")() as repository:
+		for row in datatable[1:]:
+			label, colour, action, target, blank = [cell.strip() for cell in row]
+			kind = target_kind(action)
+			aimed = None
+			if kind is not None:
+				aimed = stage.scene.target(kind, target)
+			repository.add(account, Fields(label, colour, action, aimed, (blank) or (None)))

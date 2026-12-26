@@ -6,13 +6,11 @@ Fonctionnalité: Les boutons du cartouchier, réglés par compte dans Machin int
 
 	https://github.com/dascritch/machincast/issues/512. La fenêtre du plugin, menu « Plugins » de Machin interface,
 	montre les boutons du compte choisi, dans l'ordre du cartouchier ; chaque changement s'enregistre aussitôt, au rôle
-	machincast_interface.
+	machincast_interface. Les scénarios se jouent sur des boutons en mémoire
+	(https://github.com/dascritch/machincast/issues/912) ; le dernier, sur la base de test.
 
 	Contexte:
-		Étant donné les comptes de l'intranet :
-			| nom     | mot de passe    | rôle        | état  |
-			| gaufres | tisane-au-micro | actions API | actif |
-			| infos   | cafe-sans-sucre | actions API | actif |
+		Étant donné les comptes « gaufres », « infos » du cartouchier
 		Et la banque « Identifiant station court »
 		Et la banque « Musiques jazz »
 		Et la séquence « Partenariats »
@@ -102,3 +100,54 @@ Fonctionnalité: Les boutons du cartouchier, réglés par compte dans Machin int
 	Scénario: Une base injoignable le dit dans la fenêtre
 		Quand j'ouvre les réglages du cartouchier, sans base
 		Alors la fenêtre dit que les boutons ne se lisent ni ne s'enregistrent
+
+	Scénario: Monter le premier bouton, ou descendre le dernier, ne change rien
+		Quand j'ouvre les réglages du cartouchier
+		Et je choisis le compte « infos »
+		Et je choisis le bouton « Couper »
+		Et j'appuie sur « ↥ Monter »
+		Et je choisis le bouton « Suivant »
+		Et j'appuie sur « ↧ Descendre »
+		Alors la liste des boutons est :
+			| Couper — Couper l'antenne par un secours, « Attente » |
+			| Suivant — Sauter au sonore suivant                     |
+
+	Scénario: Sans compte de l'API, la fenêtre dit où en créer un
+		Étant donné aucun compte du cartouchier
+		Quand j'ouvre les réglages du cartouchier
+		Alors la fenêtre dit « Aucun compte de l'API : créez-en un dans l'onglet « API ». »
+
+	Scénario: Une base perdue en route le dit, et ne change rien
+		Quand j'ouvre les réglages du cartouchier
+		Et je choisis le compte « infos »
+		Et je choisis le bouton « Suivant »
+		Et la base devient injoignable
+		Et j'appuie sur « ➖ Retirer »
+		Alors la fenêtre dit que les boutons ne se lisent ni ne s'enregistrent
+		Et la liste des boutons est :
+			| Couper — Couper l'antenne par un secours, « Attente » |
+			| Suivant — Sauter au sonore suivant                     |
+
+	Scénario: Dans la base de test, au rôle de l'interface : ajouter, monter, remplacer et retirer
+		Étant donné la base de test
+		Et les comptes « gaufres », « infos » du cartouchier
+		Et la banque « Musiques jazz »
+		Et l'événement de secours « Attente »
+		Et les boutons de « infos » :
+			| intitulé | couleur | action          | cible   | blanc |
+			| Couper   | #990000 | cut_by_fallback | Attente |       |
+			| Suivant  | #3a6ea5 | skip_sound      |         |       |
+		Quand j'ouvre les réglages du cartouchier
+		Et je choisis le compte « infos »
+		Et je remplis le bouton « Jazz », « #335500 », « Insérer un sonore d'une banque après ce sonore », « Musiques jazz », « un blanc de 5 secondes après »
+		Et j'appuie sur « ➕ Ajouter »
+		Et j'appuie sur « ↥ Monter »
+		Et je choisis le bouton « Couper »
+		Et j'appuie sur « ➖ Retirer »
+		Et je choisis le bouton « Suivant »
+		Et je remplis le bouton « Après », « #123456 », « Sauter après la séquence », « », « »
+		Et j'appuie sur « Remplacer »
+		Alors les boutons de « infos » sont :
+			| intitulé | couleur | action        | cible         | blanc |
+			| Jazz     | #335500 | insert_bank   | Musiques jazz | after |
+			| Après    | #123456 | skip_sequence |               |       |
