@@ -16,7 +16,7 @@ from machincast.runs import Recording
 
 EXECUTABLE = "Machin_cast"
 DESCRIPTION = _("Follows the antenna, and tells it to the plugins that send it elsewhere.")
-RECORDING = Recording(role=Role.PLAYBACK)
+RECORDING = Recording(role=Role.CAST)
 
 
 def run(configuration: Configuration, _options: argparse.Namespace) -> int:

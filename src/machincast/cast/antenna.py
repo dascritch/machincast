@@ -12,6 +12,7 @@ from typing import Any
 from machincast.shared.protocol import player_pb2 as contract
 
 AIR_START = "cast.air_start"
+AIR_BACK = "cast.air_back"
 AIR_STOP = "cast.air_stop"
 EVENT_START = "cast.event_start"
 SOUND_START = "cast.sound_start"
@@ -35,6 +36,8 @@ class Antenna:
 		if state.status == contract.STATUS_STOPPED:
 			self.leave(instant)
 			return
+		if (self.on_air) and (self.left is not None):
+			self.tell(AIR_BACK, {"instant": instant})
 		self.left = None
 		if not self.on_air:
 			self.on_air = True

@@ -267,6 +267,12 @@ def received(air: Air, point: str, times: int) -> None:
 	assert len(air.recorder.of(point)) == times
 
 
+@then("le plugin a reçu « cast.air_back » 1 fois, avant le deuxième « cast.sound_start »")
+def back(air: Air) -> None:
+	told = [point for point, _data in air.recorder.received if point in ("cast.air_back", "cast.sound_start")]
+	assert told == ["cast.sound_start", "cast.air_back", "cast.sound_start"]
+
+
 @given(parsers.re(r"le plugin reçoit « (?P<point>[^»]+) »$"))
 @then(parsers.re(r"le plugin reçoit « (?P<point>[^»]+) »$"))
 def receives(air: Air, point: str) -> None:

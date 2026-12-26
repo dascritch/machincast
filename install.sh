@@ -127,7 +127,7 @@ CONFIGURATION="${RACINE}/machincast.toml"
 # (https://github.com/dascritch/machincast/issues/652) : le même nom dans machincast.created_files.
 LISTE_FICHIERS="${RACINE}/fichiers-machincast.txt"
 VENV="${RACINE}/.venv"
-ROLES=(player indexer interface webserver)
+ROLES=(player cast indexer interface webserver)
 # Machin intranet, devenu Machin webserver (https://github.com/dascritch/machincast/issues/654) : ses anciens noms, que
 # renommer_machin_intranet reprend sur un poste installé avant.
 ANCIEN_COMPTE_INTRANET="machincast-intranet"
@@ -669,7 +669,7 @@ preparer_postgresql() {
 			DECLARE
 				role text;
 			BEGIN
-				FOREACH role IN ARRAY ARRAY['machincast_player', 'machincast_indexer', 'machincast_interface', 'machincast_webserver'] LOOP
+				FOREACH role IN ARRAY ARRAY['machincast_player', 'machincast_cast', 'machincast_indexer', 'machincast_interface', 'machincast_webserver'] LOOP
 					IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = role) THEN
 						EXECUTE format('CREATE ROLE %I NOLOGIN', role);
 					END IF;
@@ -677,7 +677,7 @@ preparer_postgresql() {
 			END;
 			$$;
 		SQL
-		info 'roles machincast_player, machincast_indexer, machincast_interface and machincast_webserver present'
+		info 'roles machincast_player, machincast_cast, machincast_indexer, machincast_interface and machincast_webserver present'
 	fi
 	# Une base de production neuve peut reprendre celle d'une installation précédente, avant le schéma, qui lui applique
 	# ensuite les migrations qui lui manquent (https://github.com/dascritch/machincast/issues/347).
@@ -690,10 +690,10 @@ preparer_postgresql() {
 	# l'utilisateur postgres, qui peut attribuer les rôles quel que soit le compte qui les a créés. Sans héritage
 	# des droits : chaque binaire endosse son rôle par SET ROLE (doc/fr/spec/3-base-de-donnees.md § 3.2).
 	if "${SIMULATION}"; then
-		info '[simulation] sudo -u postgres psql: GRANT machincast_player, machincast_indexer, machincast_interface, machincast_webserver TO %s WITH INHERIT FALSE, SET TRUE' "${UTILISATEUR}"
+		info '[simulation] sudo -u postgres psql: GRANT machincast_player, machincast_cast, machincast_indexer, machincast_interface, machincast_webserver TO %s WITH INHERIT FALSE, SET TRUE' "${UTILISATEUR}"
 	else
 		sudo -u postgres psql --no-psqlrc --quiet --set=ON_ERROR_STOP=1 --variable=nom="${UTILISATEUR}" <<-'SQL'
-			GRANT machincast_player, machincast_indexer, machincast_interface, machincast_webserver TO :"nom" WITH INHERIT FALSE, SET TRUE;
+			GRANT machincast_player, machincast_cast, machincast_indexer, machincast_interface, machincast_webserver TO :"nom" WITH INHERIT FALSE, SET TRUE;
 		SQL
 		info '%s can assume the roles %s' "${UTILISATEUR}" "${ROLES[*]}"
 	fi

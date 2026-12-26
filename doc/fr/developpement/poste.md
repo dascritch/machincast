@@ -58,9 +58,10 @@ Les règles du projet sont dans [doc/fr/regles](../regles/developpement.md), et 
 .venv/bin/pip install --constraint constraints.txt --editable ".[dev]"
 sudo -u postgres createuser "$(id -un)"
 sudo -u postgres createdb --owner="$(id -un)" machincast_test
-sudo -u postgres psql -c "CREATE ROLE machincast_player NOLOGIN" -c "CREATE ROLE machincast_indexer NOLOGIN" \
+sudo -u postgres psql -c "CREATE ROLE machincast_player NOLOGIN" -c "CREATE ROLE machincast_cast NOLOGIN" \
+	-c "CREATE ROLE machincast_indexer NOLOGIN" \
 	-c "CREATE ROLE machincast_interface NOLOGIN" -c "CREATE ROLE machincast_webserver NOLOGIN"
-sudo -u postgres psql -c "GRANT machincast_player, machincast_indexer, machincast_interface, machincast_webserver TO \"$(id -un)\" WITH INHERIT FALSE, SET TRUE"
+sudo -u postgres psql -c "GRANT machincast_player, machincast_cast, machincast_indexer, machincast_interface, machincast_webserver TO \"$(id -un)\" WITH INHERIT FALSE, SET TRUE"
 ```
 
 Il faut PostgreSQL 16 ou plus récent, avec l'authentification `peer`. Le compte ne reçoit ni `CREATEDB` ni `CREATEROLE` : propriétaire de la base, il endosse les quatre rôles sans en hériter les droits. Une erreur `role … already exists` signifie qu'ils existent déjà.

@@ -162,6 +162,11 @@ CORE: dict[str, str] = {
 		"notified by Machin cast when it finds Machin player on air, with “instant” "
 		"(https://github.com/dascritch/machincast/issues/1120)"
 	),
+	"cast.air_back": (
+		"notified by Machin cast when Machin player comes back in less than 30 seconds, before the antenna is over, with "
+		"“instant”: a sending cut by its absence can start again at once "
+		"(https://github.com/dascritch/machincast/issues/1120)"
+	),
 	"cast.air_stop": (
 		"notified by Machin cast when Machin player has been stopped or out of reach for 30 seconds, or when Machin cast "
 		"itself stops, with “instant” (https://github.com/dascritch/machincast/issues/1120)"

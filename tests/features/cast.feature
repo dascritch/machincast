@@ -58,7 +58,7 @@ Fonctionnalité: Machin cast suit l'antenne et la raconte aux plugins (https://g
 		Et Machin player joue « Matin clair » de l'événement « Matinale », avec le texte public « Aube »
 		Alors le plugin a reçu « cast.air_stop » 0 fois
 		Et le plugin a reçu « cast.air_start » 1 fois
-		Et le plugin a reçu « cast.sound_start » 2 fois
+		Et le plugin a reçu « cast.air_back » 1 fois, avant le deuxième « cast.sound_start »
 
 		Exemples:
 			| fin        |
@@ -74,6 +74,7 @@ Fonctionnalité: Machin cast suit l'antenne et la raconte aux plugins (https://g
 		Alors le plugin a reçu « cast.air_stop » 1 fois
 		Quand Machin player joue « Café à minuit » de l'événement « Matinale », avec le texte public « Radio Thune »
 		Alors le plugin a reçu « cast.air_start » 2 fois
+		Et le plugin a reçu « cast.air_back » 0 fois
 		Et le plugin a reçu « cast.event_start » 2 fois
 
 	# ─── Le programme ──────────────────────────────────────────

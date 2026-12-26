@@ -141,7 +141,7 @@ Depuis le répertoire de MachinCast, avec son propre compte :
 
 À la fin, il affiche `Installation terminée`. Le service de diffusion n'est installé que sur demande : voir [Service de diffusion](#service-de-diffusion).
 
-**Rôles PostgreSQL.** Chaque programme de MachinCast agit avec ses propres droits : `machincast_player` pour la diffusion, `machincast_indexer` pour l'indexation, `machincast_interface` pour l'interface graphique, `machincast_webserver` pour le serveur intranet ([#537](https://github.com/dascritch/machincast/issues/537)). Un compte de la radio se connecte avec son propre rôle PostgreSQL, qui ne donne accès à rien en lui-même : chaque programme endosse son rôle dès la connexion. Le détail est dans la [spécification, § 3.2](doc/fr/spec/3-base-de-donnees.md#32-rôles-et-droits).
+**Rôles PostgreSQL.** Chaque programme de MachinCast agit avec ses propres droits : `machincast_player` pour la diffusion, `machincast_cast` pour le suivi de l'antenne, `machincast_indexer` pour l'indexation, `machincast_interface` pour l'interface graphique, `machincast_webserver` pour le serveur intranet ([#537](https://github.com/dascritch/machincast/issues/537)). Un compte de la radio se connecte avec son propre rôle PostgreSQL, qui ne donne accès à rien en lui-même : chaque programme endosse son rôle dès la connexion. Le détail est dans la [spécification, § 3.2](doc/fr/spec/3-base-de-donnees.md#32-rôles-et-droits).
 
 ## Adapter la configuration
 
@@ -319,7 +319,7 @@ COMPTE=programmation
 # Rôle PostgreSQL du compte, sans aucun droit particulier sur le serveur
 sudo -u postgres createuser "${COMPTE}"
 # Autorisation à endosser les quatre rôles de MachinCast, sans en hériter les droits
-sudo -u postgres psql -c "GRANT machincast_player, machincast_indexer, machincast_interface, machincast_webserver TO \"${COMPTE}\" WITH INHERIT FALSE, SET TRUE"
+sudo -u postgres psql -c "GRANT machincast_player, machincast_cast, machincast_indexer, machincast_interface, machincast_webserver TO \"${COMPTE}\" WITH INHERIT FALSE, SET TRUE"
 # Lecture du journal du service, effective après le redémarrage du poste
 sudo usermod --append --groups systemd-journal "${COMPTE}"
 ```
@@ -332,7 +332,7 @@ Pour retirer l'accès d'un compte :
 
 ```bash
 COMPTE=programmation
-sudo -u postgres psql -c "REVOKE machincast_player, machincast_indexer, machincast_interface, machincast_webserver FROM \"${COMPTE}\""
+sudo -u postgres psql -c "REVOKE machincast_player, machincast_cast, machincast_indexer, machincast_interface, machincast_webserver FROM \"${COMPTE}\""
 ```
 
 ## Mettre à jour
@@ -414,7 +414,8 @@ Puis l'adapter (voir [Adapter la configuration](#adapter-la-configuration)).
 sudo -u postgres createuser "$(id -un)"
 sudo -u postgres createdb --owner="$(id -un)" machincast
 sudo -u postgres createdb --owner="$(id -un)" machincast_test
-sudo -u postgres psql -c "CREATE ROLE machincast_player NOLOGIN" -c "CREATE ROLE machincast_indexer NOLOGIN" \
+sudo -u postgres psql -c "CREATE ROLE machincast_player NOLOGIN" -c "CREATE ROLE machincast_cast NOLOGIN" \
+	-c "CREATE ROLE machincast_indexer NOLOGIN" \
 	-c "CREATE ROLE machincast_interface NOLOGIN" -c "CREATE ROLE machincast_webserver NOLOGIN"
 .venv/bin/python -m machincast.installation migrate --config machincast.toml
 ```
@@ -424,7 +425,7 @@ Les quatre rôles de groupe appartiennent au serveur, pas à une base : ils serv
 **5. Rôles du compte.**
 
 ```bash
-sudo -u postgres psql -c "GRANT machincast_player, machincast_indexer, machincast_interface, machincast_webserver TO \"$(id -un)\" WITH INHERIT FALSE, SET TRUE"
+sudo -u postgres psql -c "GRANT machincast_player, machincast_cast, machincast_indexer, machincast_interface, machincast_webserver TO \"$(id -un)\" WITH INHERIT FALSE, SET TRUE"
 ```
 
 **Paramètres.** Importer les paramètres de `machincast.toml` en base, chiffrer leurs secrets, et les retirer du fichier ([#123](https://github.com/dascritch/machincast/issues/123)) :

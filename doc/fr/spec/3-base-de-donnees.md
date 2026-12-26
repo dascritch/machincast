@@ -344,16 +344,16 @@ Les migrations `0002` à `0007` l'ont rejointe, MachinCast étant encore en alph
 
 ## 3.2 Rôles et droits
 
-Un rôle PostgreSQL par binaire : `machincast_player`, `machincast_indexer`, `machincast_interface`, et `machincast_webserver` pour le serveur intranet ([#537](https://github.com/dascritch/machincast/issues/537)), qui lit la programmation, l'airplay et le log pour son API ([#540](https://github.com/dascritch/machincast/issues/540), migration `0007.intranet-reading`).
+Un rôle PostgreSQL par binaire : `machincast_player`, `machincast_cast` ([#1120](https://github.com/dascritch/machincast/issues/1120)), `machincast_indexer`, `machincast_interface`, et `machincast_webserver` pour le serveur intranet ([#537](https://github.com/dascritch/machincast/issues/537)), qui lit la programmation, l'airplay et le log pour son API ([#540](https://github.com/dascritch/machincast/issues/540), migration `0007.intranet-reading`).
 Des sessions, il ne modifie que les colonnes de la validation, jamais `accepted_at` : seule l'interface accepte une connexion, au pupitre ([#547](https://github.com/dascritch/machincast/issues/547), migration `0008.api-sessions-acceptance`).
-Ils sont créés par la migration `0001.initial-schema` ([#4](https://github.com/dascritch/machincast/issues/4)), `machincast_webserver` par `0005.api-users`, et partagés par la base de production et la base de test.
+Ils sont créés par la migration `0001.initial-schema` ([#4](https://github.com/dascritch/machincast/issues/4)), `machincast_webserver` par `0005.api-users`, `machincast_cast` par `0022.cast-role`, et partagés par la base de production et la base de test.
 
 - Ce sont des **rôles de groupe**, sans connexion.
 	Un utilisateur système se connecte avec son propre rôle, par authentification **peer** sur la socket Unix.
 - L'utilisateur est membre des rôles qu'il peut endosser, **sans en hériter les droits** : connecté, il n'a accès à rien.
 	Chaque binaire endosse son rôle par `SET ROLE` dès la connexion (`machincast.database.open_connection`).
 	L'indexation lancée depuis l'interface, sous l'utilisateur de bureau, agit donc avec les seuls droits de l'indexation.
-- Un administrateur autorise un compte en tant qu'utilisateur `postgres` : `GRANT machincast_player, machincast_indexer, machincast_interface, machincast_webserver TO <compte> WITH INHERIT FALSE, SET TRUE` ; `install.sh` le fait pour le compte qui installe ([#40](https://github.com/dascritch/machincast/issues/40)).
+- Un administrateur autorise un compte en tant qu'utilisateur `postgres` : `GRANT machincast_player, machincast_cast, machincast_indexer, machincast_interface, machincast_webserver TO <compte> WITH INHERIT FALSE, SET TRUE` ; `install.sh` le fait pour le compte qui installe ([#40](https://github.com/dascritch/machincast/issues/40)).
 - Le respect des droits est en plus vérifié dans le code source.
 - PostgreSQL 16 ou plus récent est requis (options `INHERIT` et `SET` des appartenances).
 

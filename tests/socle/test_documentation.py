@@ -25,7 +25,7 @@ AGENTS = ROOT / "AGENTS.md"
 """Les consignes des agents de code, que CLAUDE.md importe."""
 
 GRANT = re.compile(
-	r"GRANT machincast_player, machincast_indexer, machincast_interface, machincast_webserver TO .+? WITH INHERIT FALSE, SET TRUE"
+	r"GRANT machincast_player, machincast_cast, machincast_indexer, machincast_interface, machincast_webserver TO .+? WITH INHERIT FALSE, SET TRUE"
 )
 # Options de createuser qui donneraient au compte des droits sur le serveur.
 PARTICULAR_RIGHTS = {"-d", "--createdb", "-r", "--createrole", "-s", "--superuser"}

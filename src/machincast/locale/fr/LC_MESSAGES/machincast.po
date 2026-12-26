@@ -13472,11 +13472,11 @@ msgstr ""
 
 #: install.sh
 msgid ""
-"roles machincast_player, machincast_indexer, machincast_interface and "
-"machincast_webserver present"
+"roles machincast_player, machincast_cast, machincast_indexer, "
+"machincast_interface and machincast_webserver present"
 msgstr ""
-"rôles machincast_player, machincast_indexer, machincast_interface et "
-"machincast_webserver présents"
+"rôles machincast_player, machincast_cast, machincast_indexer, "
+"machincast_interface et machincast_webserver présents"
 
 #: install.sh
 msgid "Roles"
@@ -13485,12 +13485,12 @@ msgstr "Rôles"
 #: install.sh
 msgid ""
 "[simulation] sudo -u postgres psql: GRANT machincast_player, "
-"machincast_indexer, machincast_interface, machincast_webserver TO %s WITH "
-"INHERIT FALSE, SET TRUE"
+"machincast_cast, machincast_indexer, machincast_interface, "
+"machincast_webserver TO %s WITH INHERIT FALSE, SET TRUE"
 msgstr ""
 "[simulation] sudo -u postgres psql : GRANT machincast_player, "
-"machincast_indexer, machincast_interface, machincast_webserver TO %s WITH "
-"INHERIT FALSE, SET TRUE"
+"machincast_cast, machincast_indexer, machincast_interface, "
+"machincast_webserver TO %s WITH INHERIT FALSE, SET TRUE"
 
 #: install.sh
 msgid "%s can assume the roles %s"
