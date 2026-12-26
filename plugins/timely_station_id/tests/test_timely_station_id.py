@@ -1,6 +1,7 @@
-"""Scénarios du station ID régulier (https://github.com/dascritch/machincast/issues/460).
+"""Scénarios du station ID régulier (https://github.com/dascritch/machincast/issues/460), et de ses règles
+(https://github.com/dascritch/machincast/issues/921).
 
-La diffusion est déroulée sonore après sonore par l'ordonnanceur de Machin player, au rôle de la lecture, sur la base de
+Ceux des règles (station_rules.feature) se jouent sur des banques en mémoire, sans PostgreSQL. Pour les autres, la diffusion est déroulée sonore après sonore par l'ordonnanceur de Machin player, au rôle de la lecture, sur la base de
 test ; chaque passage est noté dans l'airplay, comme le fait le binaire. Le plugin s'abonne aux points des plugins du
 binaire (machincast.plugins.active), que tests/conftest.py remet à vide après chaque scénario. La fiche de l'événement
 s'ouvre seule, au rôle machincast_interface.
@@ -23,18 +24,18 @@ from zoneinfo import ZoneInfo
 import machincast_timely_station_id
 import psycopg
 import pytest
-from machincast_timely_station_id import settings as settings_window
-from machincast_timely_station_id.rule import Settings, due, read_settings
+from machincast_timely_station_id.rule import Current, Settings, due, read_settings
 from machincast_timely_station_id.section import RegularSection, field_row
 from machincast_timely_station_id.settings import StationSettings
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFormLayout, QLabel
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
+from station_doubles import InMemoryStation, unreachable
 from tests.database_fixtures import configuration_test, sample_database_parameters
 
 from conftest import PLUGIN
-from machincast import plugins
+from machincast import database, plugins
 from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
 from machincast.interface.event_card import EventCard
@@ -44,16 +45,24 @@ from machincast.player.simulation import simulate
 from machincast.randomness import create_randomness
 from machincast.shared.grid_postgres import PostgresGrid
 
-scenarios(str(PLUGIN / "tests" / "features" / "timely_station_id.feature"))
+scenarios(
+	str(PLUGIN / "tests" / "features" / "timely_station_id.feature"),
+	str(PLUGIN / "tests" / "features" / "station_rules.feature"),
+)
 
 Connection = psycopg.Connection[tuple[object, ...]]
 START = datetime(2026, 10, 14, 20, tzinfo=ZoneInfo("Europe/Paris"))
 NAME = re.compile(r"« ([^»]*) »")
-ONE_MINUTE = timedelta(minutes=1)
+EVENT = 7
+"""L'événement dont la case s'ouvre sans fiche."""
 
 
 @dataclass
 class Context:
+	stored: InMemoryStation = field(default_factory=InMemoryStation)
+	section: RegularSection | None = None
+	"""La case, ouverte sans fiche."""
+	changes: list[None] = field(default_factory=list)
 	settings: dict[str, Any] = field(default_factory=dict)
 	played: list[str] = field(default_factory=list)
 	points: list[str] = field(default_factory=list)
@@ -87,14 +96,14 @@ duration = 10
 
 @pytest.fixture
 def configuration_file(context: Context, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-	"""Un fichier de configuration à part, jamais celui du dépôt ; la fenêtre lit les banques de la base de test."""
+	"""Un fichier de configuration à part, jamais celui du dépôt ; le plugin chargé lit la base de test."""
 	context.path = tmp_path / "machincast.toml"
 	context.path.write_text(CONFIGURATION, encoding="utf-8")
 
 	def opened(_socket: object, _database: object, role: Role) -> Connection:
 		return open_connection(*sample_database_parameters(), role)
 
-	monkeypatch.setattr(settings_window, "open_connection", opened)
+	monkeypatch.setattr(database, "open_connection", opened)
 	return context.path
 
 
@@ -115,6 +124,10 @@ class _Plugin:
 			self.noted.append(point)
 			return
 		plugins.active().points.subscribe("timely_station_id", point, function)
+
+	def repository(self, build: Any) -> Any:
+		plugins.active().points.repository("timely_station_id", build)
+		return plugins.opener(self.context, build)  # type: ignore[arg-type]
 
 
 def _sound(database: Connection, name: str, minutes: int = 1) -> int:
@@ -160,6 +173,12 @@ def bank(empty_database: Connection, name: str, sounds: str) -> None:
 			"INSERT INTO bank_sounds (bank_id, sound_id, position) VALUES (%s, %s, %s)",
 			(line[0], _sound(empty_database, sound_name), position),
 		)
+
+
+@given(parsers.parse("les banques en mémoire {names}"))
+def banks_in_memory(context: Context, names: str) -> None:
+	for name in NAME.findall(names):
+		context.stored.add_bank(name)
 
 
 @given(parsers.parse("les morceaux, en minutes : {songs}"))
@@ -294,8 +313,45 @@ def _window(context: Context) -> StationSettings:
 	return context.window
 
 
-@when("j'ouvre la fenêtre du plugin")
-def open_window(context: Context, qtbot: QtBot) -> None:
+def _current(context: Context) -> Current:
+	found = read_settings(context.settings)
+	if isinstance(found, str):
+		return Current()
+	return Current(found)
+
+
+@when(parsers.re(r"j'ouvre la fenêtre du plugin(?P<how>, sans base)?$"))
+def open_window(context: Context, configuration_file: Path, qtbot: QtBot, how: str | None) -> None:
+	opening = context.stored.opened
+	if how is not None:
+		opening = unreachable
+	context.window = StationSettings(configuration_file, _current(context), opening)
+	qtbot.addWidget(context.window)
+
+
+@when("la case d'un événement s'ouvre")
+def open_section(context: Context, qtbot: QtBot) -> None:
+	context.section = RegularSection(context.stored, _current(context))
+	qtbot.addWidget(context.section)
+	context.changes.clear()
+	context.section.changed.connect(lambda: context.changes.append(None))
+	context.section.read(EVENT)
+
+
+def _opened(context: Context) -> RegularSection:
+	assert context.section is not None
+	return context.section
+
+
+@when(parsers.re(r"je (?P<action>coche|décoche) la case(?P<saved>, et l'enregistre)?$"))
+def tick_alone(context: Context, action: str, saved: str | None) -> None:
+	_opened(context).regular.setChecked(action == "coche")
+	if saved is not None:
+		_opened(context).write(EVENT)
+
+
+@when("j'ouvre la fenêtre du plugin chargé")
+def open_loaded_window(context: Context, qtbot: QtBot) -> None:
 	answers = plugins.active().points.collect_from("timely_station_id", "interface.plugin_window", {"parent": None})
 	assert len(answers) == 1, answers
 	window = answers[0]
@@ -485,14 +541,33 @@ def section_written(context: Context, bank: str, watched: str, minimum: str, max
 @then(parsers.parse("l'infobulle de la case de la fiche dit aussitôt « {text} »"))
 def tooltip_now(context: Context, empty_database: Connection, qtbot: QtBot, text: str) -> None:
 	context.connection = open_connection(*sample_database_parameters(), Role.INTERFACE)
-	answers = plugins.active().points.collect(
-		"interface.event_card", {"connection": context.connection, "parent": None}
-	)
+	answers = plugins.active().points.collect("interface.event_card", {"parent": None}, context.connection)
 	assert len(answers) == 1, answers
 	section = answers[0][1]
 	assert isinstance(section, RegularSection)
 	qtbot.addWidget(section)
 	assert section.regular.toolTip() == text
+
+
+@then("elle n'est pas cochée")
+def not_ticked(context: Context) -> None:
+	assert not _opened(context).regular.isChecked()
+
+
+@then("elle est cochée, sans modifier la fiche")
+def ticked(context: Context) -> None:
+	assert _opened(context).regular.isChecked()
+	assert context.changes == []
+
+
+@then("la case dit que la fiche est modifiée")
+def section_modified(context: Context) -> None:
+	assert context.changes == [None]
+
+
+@then(parsers.parse("l'infobulle de la case est « {text} »"))
+def tooltip_alone(context: Context, text: str) -> None:
+	assert _opened(context).regular.toolTip() == text
 
 
 @then(parsers.parse("il s'abonne seulement à {points}"))

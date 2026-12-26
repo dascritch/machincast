@@ -43,6 +43,7 @@ Des réglages refusés sont consignés dans le journal de la diffusion (`Machin 
 | `src/machincast_timely_station_id/station.py` | Sa réponse au point « player.before_choice ». |
 | `src/machincast_timely_station_id/settings.py` | La fenêtre du plugin, menu « Plugins » : ses réglages, écrits dans `machincast.toml`. |
 | `src/machincast_timely_station_id/section.py` | La case « Station ID régulier » de la fiche d'un événement, par le point « interface.event_card ». |
-| `src/machincast_timely_station_id/queries.py` | La lecture et l'écriture de `properties`, sous la seule clé du plugin, et les banques par leur nom. |
+| `src/machincast_timely_station_id/station_repository.py` | Le port par lequel la case et la fenêtre lisent et écrivent le choix d'un événement, et lisent les banques. |
+| `src/machincast_timely_station_id/station_postgres.py` | Ses requêtes, et l'écriture de `properties`, sous la seule clé du plugin. |
 | `src/machincast_timely_station_id/texts.py` | Ses textes, et leur traduction. |
-| `tests/` | Ses scénarios, lancés par `bin/Machin dev-test`, après ceux du cœur. |
+| `tests/` | Ses scénarios, lancés par `bin/Machin dev-test`, après ceux du cœur : ses règles en mémoire (`station_rules.feature`), le plugin à l'antenne et dans MachinCast (`timely_station_id.feature`), et la suite de contrat de son port (`contrat/`). |

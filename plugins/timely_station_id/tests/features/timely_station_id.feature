@@ -7,40 +7,13 @@ Fonctionnalité: Le station ID régulier : un station ID environ tous les quarts
 	https://github.com/dascritch/machincast/issues/460, par le point « player.before_choice »
 	(https://github.com/dascritch/machincast/issues/640). Ses réglages sont la section [plugins.timely_station_id] de
 	machincast.toml ; un événement l'a quand sa case « Station ID régulier » est cochée, dans sa colonne properties.
+	La règle, la case et la fenêtre se vérifient dans station_rules.feature, et la base dans tests/contrat.
 	Les heures sont des minutes depuis le début de la diffusion ; chaque station ID dure une minute.
 
 	Contexte:
 		Étant donné une banque « Station ID » contenant « id1 », « id2 »
 		Et une banque « Saison » contenant « noël »
 		Et les morceaux, en minutes : « a » 5, « b » 7, « c » 4, « d » 13, « e » 3
-
-	# ─── La règle ──────────────────────────────────────────
-
-	Plan du scénario: Avant le morceau qui ferait dépasser le maximum, au plus tôt après le minimum, ou après le maximum
-		Étant donné les réglages : minimum 12, maximum 18, placement « <placement> »
-		Alors depuis le dernier station ID <écart>, un morceau de <durée> <décision>
-
-		Exemples:
-			| placement | écart                   | durée      | décision                |
-			| before    | inconnu                 | 5 minutes  | passe après un station ID |
-			| before    | 10 minutes              | 13 minutes | passe tel quel          |
-			| before    | 13 minutes              | 4 minutes  | passe tel quel          |
-			| before    | 17 minutes              | 13 minutes | passe après un station ID |
-			| before    | 18 minutes              | 1 minutes  | passe après un station ID |
-			| before    | 13 minutes              | stream     | passe tel quel          |
-			| after     | 17 minutes              | 13 minutes | passe tel quel          |
-			| after     | 18 minutes              | 1 minutes  | passe après un station ID |
-
-	Plan du scénario: Des réglages invalides sont refusés
-		Alors les réglages <réglages> sont refusés : « <raison> »
-
-		Exemples:
-			| réglages                                   | raison                                                                   |
-			| sans banque                                | la banque des station ID manque : bank = "…"                             |
-			| minimum 20, maximum 15                     | minimum et maximum sont des minutes, le minimum pas au-dessus du maximum |
-			| minimum 0, maximum 15                      | minimum et maximum sont des minutes, le minimum pas au-dessus du maximum |
-			| placement « pendant »                      | placement vaut « before » ou « after »                                   |
-			| watched « Saison » sans liste              | watched est une liste de noms de banques                                 |
 
 	# ─── À l'antenne ───────────────────────────────────────
 
@@ -131,54 +104,13 @@ Fonctionnalité: Le station ID régulier : un station ID environ tous les quarts
 
 	# ─── La fenêtre du plugin ──────────────────────────────
 
-	Scénario: La fenêtre montre les banques, et les réglages en vigueur
-		Étant donné les réglages : minimum 12, maximum 18, placement « after », autres identifiants de la station « Saison »
-		Et le plugin du station ID régulier, chargé dans « Machin_interface »
-		Quand j'ouvre la fenêtre du plugin
-		Alors la banque des station ID est « Station ID », parmi « — choisir une banque — », « Saison », « Station ID »
-		Et les autres identifiants de la station cochés sont « Saison »
-		Et ils s'intitulent « Autres identifiants de la station »
-		Et l'écart va de 12 à 18 minutes, placement « Après le maximum, sans avancer aucun morceau »
-
-	Scénario: Sans réglages, la fenêtre propose ceux par défaut, et demande la banque
-		Étant donné aucun réglage
-		Et le plugin du station ID régulier, chargé dans « Machin_interface »
-		Quand j'ouvre la fenêtre du plugin
-		Alors la banque des station ID est « — choisir une banque — », parmi « — choisir une banque — », « Saison », « Station ID »
-		Et l'écart va de 12 à 18 minutes, placement « Avant le morceau qui ferait dépasser le maximum, une fois le minimum passé »
-		Quand je règle l'écart de 12 à 20 minutes
-		Et j'enregistre les réglages du plugin
-		Alors le message de la fenêtre dit « la banque des station ID manque : bank = "…" »
-		Et le fichier de configuration est inchangé
-
-	Scénario: « Enregistrer » est grisé tant qu'un réglage n'a pas changé, et le redevient une fois enregistré
-		https://github.com/dascritch/machincast/issues/959
-		Étant donné les réglages : minimum 12, maximum 18, placement « after », autres identifiants de la station « Saison »
-		Et le plugin du station ID régulier, chargé dans « Machin_interface »
-		Quand j'ouvre la fenêtre du plugin
-		Alors le bouton « Enregistrer » de la fenêtre est grisé
-		Quand je règle l'écart de 10 à 20 minutes
-		Alors le bouton « Enregistrer » de la fenêtre est disponible
-		Quand j'enregistre les réglages du plugin
-		Alors le bouton « Enregistrer » de la fenêtre est grisé
-
 	Scénario: Enregistrer écrit la section du plugin dans machincast.toml, sans toucher au reste du fichier
 		Étant donné aucun réglage
 		Et le plugin du station ID régulier, chargé dans « Machin_interface »
-		Quand j'ouvre la fenêtre du plugin
+		Quand j'ouvre la fenêtre du plugin chargé
 		Et je choisis la banque « Station ID », coche « Saison » parmi les autres identifiants de la station, de 10 à 20 minutes, placement « Après le maximum, sans avancer aucun morceau »
 		Et j'enregistre les réglages du plugin
 		Alors le message de la fenêtre dit « Enregistré. Relancez la diffusion pour que Machin player les prenne. »
 		Et le fichier de configuration a gardé son commentaire et ses autres sections
 		Et sa section [plugins.timely_station_id] est bank « Station ID », watched « Saison », minimum 10, maximum 20, placement « after »
 		Et l'infobulle de la case de la fiche dit aussitôt « Un station ID de la banque « Station ID », toutes les 10 à 20 minutes, quelle que soit la durée des morceaux »
-
-	Scénario: Un minimum au-dessus du maximum est refusé, et rien n'est écrit
-		Étant donné les réglages : minimum 12, maximum 18, placement « before »
-		Et le plugin du station ID régulier, chargé dans « Machin_interface »
-		Quand j'ouvre la fenêtre du plugin
-		Et je règle l'écart de 25 à 20 minutes
-		Et j'enregistre les réglages du plugin
-		Alors le message de la fenêtre dit « minimum et maximum sont des minutes, le minimum pas au-dessus du maximum »
-		Et le fichier de configuration est inchangé
-
