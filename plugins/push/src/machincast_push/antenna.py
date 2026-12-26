@@ -6,7 +6,7 @@ que le template rend vide.
 
 build la tire du dépôt (machincast_push.push_repository.AirRepository) comme Machin player l'annonce : le sonore en cours et les sonores passés de l'airplay, avec le texte de la
 page publique, masquage appliqué ; le prochain sonore, ceux qui le suivent et l'événement suivant, de l'état que publie
-la socket d'état (Context.playing dans Machin player, son premier message dans Machin interface) ; les événements passés,
+la socket d'état (Context.playing dans Machin cast, son premier message dans Machin interface) ; les événements passés,
 de l'airplay. sample est l'antenne d'exemple de « Tester le fichier » et de « Tester l'envoi ».
 """
 

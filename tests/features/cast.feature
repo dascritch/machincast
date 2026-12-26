@@ -49,6 +49,20 @@ Fonctionnalité: Machin cast suit l'antenne et la raconte aux plugins (https://g
 		Et Machin player n'a rien à diffuser
 		Alors le plugin a reçu « cast.air_stop » 0 fois
 
+	Scénario: La grille relue par Machin player se dit une fois
+		https://github.com/dascritch/machincast/issues/1124 : les publications de la grille en dépendent.
+		Quand Machin player joue « Café à minuit » de l'événement « Matinale », avec le texte public « Radio Thune »
+		Et Machin player relit la grille
+		Et 10 secondes passent, le sonore continue
+		Alors le plugin a reçu « cast.grid_reread » 1 fois
+		Quand Machin player relit la grille
+		Alors le plugin a reçu « cast.grid_reread » 2 fois
+
+	Scénario: Une relecture d'avant l'arrivée de Machin cast ne se dit pas
+		Quand Machin player, qui a déjà relu la grille, joue « Café à minuit »
+		Alors le plugin a reçu « cast.air_start » 1 fois
+		Et le plugin a reçu « cast.grid_reread » 0 fois
+
 	# ─── Machin player s'arrête, ou se relance ─────────────────
 
 	Plan du scénario: Machin player relancé avant 30 secondes n'est pas une fin d'antenne

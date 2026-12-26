@@ -16,7 +16,7 @@ fichier).
 « Ajouter un document… » part d'un document vide ou d'un modèle (machincast_push.examples) : l'antenne en XML, la grille
 en iCalendar ou en HTML (https://github.com/dascritch/machincast/issues/303).
 
-« Enregistrer » écrit la publication dans la table parameters, au rôle de l'interface ; Machin player la prend à son
+« Enregistrer » écrit la publication dans la table parameters, au rôle de l'interface ; MachinCast la prend à son
 prochain envoi. Un nom de fichier que l'implant PHP d'une destination cochée refuserait est refusé.
 """
 
@@ -174,7 +174,7 @@ class PublicationsTab(QWidget):
 			self.save_button.setEnabled(True)
 
 	def _build_fields(self) -> None:
-		self.enabled = QCheckBox(t("Enabled: Machin player sends at each trigger"), self)
+		self.enabled = QCheckBox(t("Enabled: MachinCast sends at each trigger"), self)
 		self.enabled.setObjectName("enabled")
 		self.trigger = QComboBox(self)
 		self.trigger.setObjectName("trigger")
@@ -543,7 +543,7 @@ class PublicationsTab(QWidget):
 		chosen_row = self.document_row
 		self.reload(publication.name)
 		self.document_list.setCurrentRow(max(chosen_row, 0))
-		self.shared.tell(t("Saved. Machin player takes it at its next sending."))
+		self.shared.tell(t("Saved. MachinCast takes it at its next sending."))
 		return True
 
 	def delete_current(self) -> None:

@@ -43,7 +43,7 @@ Tous les documents d'une publication partent dans un seul envoi à l'implant.
 Le script ne reconnaît que sa destination : MachinCast signe chaque envoi d'une clé que lui seul garde, chiffrée en base, et y joint un jeton de 8 caractères ; le script refuse tout le reste, une autre méthode que POST, un autre jeton, une signature fausse ou de plus de 5 minutes, un nom de fichier non permis.
 Générer de nouveau l'implant change la clé et le jeton : l'ancien script n'accepte plus rien, et le nouveau le remplace sur le serveur.
 
-Une destination enregistrée vaut aussitôt, sans redémarrer Machin player :
+Une destination enregistrée vaut aussitôt, sans rien redémarrer :
 
 - un envoi qui attendait sa tentative suivante part à la nouvelle adresse, avec la nouvelle clé : l'ancien script peut être retiré du serveur dès l'enregistrement, sans que le lecteur continue de l'appeler ;
 - au prochain changement de titre ou d'événement, tous les documents de ses publications repartent vers elle, même ceux qui n'ont pas changé : le nouvel implant les reçoit tout de suite ;
@@ -79,7 +79,7 @@ Onglet **Publications**.
 		L'UCS-2 ne connaît que les caractères du plan de base : un emoji y devient `�`, alors que l'UTF-16 l'écrit en paire de substitution ;
 	- **Échappement**, ce que fait le filtre `xml` du template : **Minimal**, par défaut, n'échappe que `&`, `<`, `>` et `"` ; **Aucun** laisse le texte tel quel ; **Étendu** échappe aussi `'` et écrit chaque caractère hors de l'ASCII en entité numérique (le tiret cadratin devient `&#8211;`), pour un document dont le jeu de caractères ne les contient pas ;
 	- **Template** (ci-dessous).
-5. **Enregistrer**. Machin player prend la publication à son prochain envoi.
+5. **Enregistrer**. MachinCast prend la publication à son prochain envoi.
 
 Pour une même publication, on peut ainsi pousser, à chaque émission, un XML, un JSON, un HTML et l'image de l'émission.
 Un nom de fichier que l'implant d'une destination cochée refuserait est refusé à l'enregistrement.
@@ -105,7 +105,7 @@ Le template est un document Jinja2, dans la fenêtre, ou dans l'éditeur de text
 | `event(-1).name`, `event(1).name` | Celui de l'événement suivant, du précédent ; `event(2)`, celui d'avant. |
 | `event(0).start`, `event(0).end` | Le début et la fin de l'événement, à écrire avec un filtre : `hour`, `iso` ou `date`. |
 | `title(0).name` | Le titre en cours, comme la page publique l'affiche : « Artiste – Titre », ou le nom public qui le masque. |
-| `title(-1).name`, `title(-2).name`… | Le prochain sonore, et ceux qui le suivent, que Machin player a prévus. |
+| `title(-1).name`, `title(-2).name`… | Le prochain sonore, et ceux qui le suivent, que MachinCast a prévus. |
 | `title(1).name`, `title(2).name`… | Les titres passés. |
 | `title(0).artist`, `title(0).title` | L'artiste et le titre seuls, vides quand ils sont masqués. |
 | `title(0).start`, `title(0).end`, `title(0).duration` | Le début, la fin prévue, la durée en secondes. |
@@ -144,7 +144,7 @@ Le calendrier est alors à l'adresse du fichier, par exemple `https://radio.exam
 L'agenda relit l'adresse à son rythme, de quelques minutes à quelques heures selon l'application.
 Chaque session garde son identifiant d'une publication à l'autre : une session décalée se déplace dans l'agenda, une session annulée en disparaît.
 
-Machin player publie la grille à son démarrage, à chaque changement fait dans l'interface (un événement créé ou modifié, une session annulée ou décalée), et chaque heure, pour suivre les jours qui passent ; elle ne repart que si elle a changé.
+MachinCast publie la grille au démarrage de la diffusion, à chaque changement fait dans l'interface (un événement créé ou modifié, une session annulée ou décalée), et chaque heure, pour suivre les jours qui passent ; elle ne repart que si elle a changé.
 Elle couvre les jours réglés à partir du jour même, les émissions et les spéciaux seuls, sans le fil musical.
 
 | Balise | Ce qu'elle donne |
@@ -177,7 +177,7 @@ Ces essais ne font qu'une tentative, et marchent aussi avec une publication dés
 
 ## À l'antenne
 
-À chaque changement d'événement ou de titre, Machin player rend les documents de chaque publication active, et envoie à chacune de ses destinations ceux qui ont changé depuis leur dernier envoi réussi : le document d'une émission qui ne change pas d'un titre à l'autre ne repart pas.
+À chaque changement d'événement ou de titre, MachinCast rend les documents de chaque publication active, et envoie à chacune de ses destinations ceux qui ont changé depuis leur dernier envoi réussi : le document d'une émission qui ne change pas d'un titre à l'autre ne repart pas.
 Chaque destination envoie de son côté : un partenaire lent ou injoignable ne retarde ni l'antenne, ni les autres.
 Un envoi qui échoue après toutes ses tentatives est un incident, `push failed`, dans l'onglet des incidents, une fois par heure au plus pour une même destination, tant qu'elle échoue ; ses documents repartent au changement suivant.
 Un document qui ne se rend pas, un template fautif ou un fichier du poste introuvable, est un incident de sa publication ; les autres documents partent quand même.

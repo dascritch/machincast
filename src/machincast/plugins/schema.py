@@ -29,6 +29,7 @@ ROLLBACK = ".rollback.sql"
 INSTALL = "install.sh"
 GRANT = re.compile(r"\bGRANT\b[^;]*?\bTO\b\s+([^;]+);", re.IGNORECASE | re.DOTALL)
 """Un GRANT, et ses bénéficiaires, jusqu'au point-virgule."""
+REVOKE = re.compile(r"\bREVOKE\b[^;]*?\bFROM\b\s+([^;]+);", re.IGNORECASE | re.DOTALL)
 CREATED = re.compile(
 	r"\bCREATE\s+(?:OR\s+REPLACE\s+)?(?:UNLOGGED\s+|TEMP(?:ORARY)?\s+|MATERIALIZED\s+)?(?:TABLE|VIEW|SEQUENCE|TYPE)\s+"
 	r"(?:IF\s+NOT\s+EXISTS\s+)?(?:\"?public\"?\.)?\"?([A-Za-z_][A-Za-z0-9_]*)",
@@ -67,15 +68,29 @@ def _roles(manifest: Manifest) -> set[str]:
 	return roles
 
 
-def _granted(text: str) -> list[str]:
-	"""Les rôles à qui un script donne des droits."""
+def _named(order: re.Pattern[str], text: str) -> list[str]:
+	"""Les rôles de MachinCast que nomme chaque GRANT, ou chaque REVOKE, d'un script."""
 	roles = []
-	for found in GRANT.finditer(text):
+	for found in order.finditer(text):
 		for role in found.group(1).split(","):
 			name = role.strip().split()[0].strip('"').lower()
 			if name.startswith("machincast_"):
 				roles.append(name)
 	return roles
+
+
+def _granted(plugin: Path) -> dict[str, str]:
+	"""Les rôles qui ont des droits une fois les migrations du plugin appliquées, et la dernière qui leur en donne : une
+	migration peut retirer ceux d'une précédente, quand le plugin quitte un binaire
+	(https://github.com/dascritch/machincast/issues/1124)."""
+	granted: dict[str, str] = {}
+	for path in files(plugin):
+		text = path.read_text(encoding="utf-8")
+		for role in _named(REVOKE, text):
+			granted.pop(role, None)
+		for role in _named(GRANT, text):
+			granted[role] = path.name
+	return granted
 
 
 def prefix(name: str) -> str:
@@ -109,13 +124,13 @@ def problems(plugin: Path, manifest: Manifest) -> list[str]:
 					file=path.name, rollback=rollback.name
 				)
 			)
-		for role in _granted(path.read_text(encoding="utf-8")):
-			if role not in allowed:
-				found.append(
-					_(
-						"migration {file}: it grants rights to {role}, the role of a binary it does not hook into"
-					).format(file=path.name, role=role)
+	for role, name in _granted(plugin).items():
+		if role not in allowed:
+			found.append(
+				_("migration {file}: it grants rights to {role}, the role of a binary it does not hook into").format(
+					file=name, role=role
 				)
+			)
 	return found
 
 

@@ -97,7 +97,7 @@ class PushWindow(QWidget):
 		explanation = QLabel(
 			t(
 				"A destination is where and how to send; a publication, the documents to push, when, and to which"
-				" destinations. At each change of event or title, Machin player renders the documents of each enabled"
+				" destinations. At each change of event or title, MachinCast renders the documents of each enabled"
 				" publication, and sends to each of its destinations those that changed. The secrets are encrypted in"
 				" the database."
 			),

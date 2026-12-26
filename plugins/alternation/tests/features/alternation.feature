@@ -300,5 +300,6 @@ Fonctionnalité: Les émissions en alternance : un événement méta joue, selon
 		Exemples:
 			| binaire          | points                                                  |
 			| Machin_player    | « grid.substitutions »                                  |
+			| Machin_cast      | « grid.substitutions »                                  |
 			| Machin_webserver  | « grid.substitutions »                                  |
 			| Machin_interface | « grid.substitutions », « interface.event_card », « interface.events_list », « interface.grid_check » |

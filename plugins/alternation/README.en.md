@@ -24,7 +24,7 @@ enabled = ["alternation"]
 
 | Path | Role |
 | --- | --- |
-| `manifest.json` | Hooks into `Machin_player`, `Machin_interface` and `Machin_webserver`, the binaries that read the grid. |
+| `manifest.json` | Hooks into `Machin_player`, `Machin_cast`, `Machin_interface` and `Machin_webserver`, the binaries that read the grid. |
 | `src/machincast_alternation/rotation.py` | The alternation of an event, read in `properties`, and the show that plays each occurrence: its answer to the « grid.substitutions » point ([#608](https://github.com/dascritch/machincast/issues/608)). |
 | `src/machincast_alternation/section.py` | The « Alternating shows » section of the card of an event, through the « interface.event_card » point ([#611](https://github.com/dascritch/machincast/issues/611)). |
 | `src/machincast_alternation/queries.py` | The reading and writing of `properties`, under the key of the plugin only, and the creation of a show on the shared slot. |

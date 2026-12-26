@@ -4,7 +4,7 @@
 	"description": "Pushes the on-air information, event and title, to the partners of the station at each change, from a Jinja2 template, over HTTP or to a PHP implant",
 	"machincast": ">=0.9",
 	"binaries": [
-		"Machin_player",
+		"Machin_cast",
 		"Machin_interface"
 	],
 	"requires": {

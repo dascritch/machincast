@@ -181,7 +181,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et l'antenne :
 			| quoi  | rang | nom         | début | fin |
 			| event | 0    | La matinale |       |     |
-		Quand Machin player annonce un nouvel événement
+		Quand Machin cast annonce un nouvel événement
 		Alors le répertoire local de « essai » contient bientôt « emission.xml » : « <e>La matinale</e> »
 		Et le répertoire local de « essai » contient bientôt « emission.json » : « {"e": "La matinale"} »
 		Et le serveur a reçu 0 demandes
@@ -220,7 +220,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et je clique sur « Tester la destination »
 		Alors le résultat dit bientôt « “site”: Non envoyé : machincast_test.json: HTTP 503 »
 
-	# ─── Machin player ──────────────────────────────────────
+	# ─── Machin cast ──────────────────────────────────────
 
 	Scénario: Un changement de titre envoie les documents de chaque publication active à ses destinations, sauf ceux qui n'ont pas changé
 		Étant donné la destination « rds_fm », en HTTP, à l'adresse « /rds/{filename} »
@@ -235,7 +235,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 			| quoi  | rang | nom         | début | fin |
 			| event | 0    | La matinale |       |     |
 			| title | 0    | Café        |       |     |
-		Quand Machin player annonce un nouveau titre
+		Quand Machin cast annonce un nouveau titre
 		Alors le serveur a reçu « /rds/titre.txt » : « Café »
 		Et le serveur a reçu « /dab/titre.txt » : « Café »
 		Et le serveur a reçu « /dab/emission.xml » : « <e>La matinale</e> »
@@ -245,10 +245,39 @@ Fonctionnalité: Les règles du plugin « push », sans base
 			| quoi  | rang | nom         | début | fin |
 			| event | 0    | Le journal  |       |     |
 			| title | 0    | Café        |       |     |
-		Quand Machin player annonce un nouvel événement
+		Quand Machin cast annonce un nouvel événement
 		Alors le serveur a reçu « /dab/emission.xml » : « <e>Le journal</e> »
 		Et le serveur a reçu « /dab/emission.json » : « {"e": "Le journal"} »
 		Et le serveur a reçu 6 demandes
+
+	Scénario: L'antenne finie, puis reprise, n'envoie que ce qui a changé
+		https://github.com/dascritch/machincast/issues/1124 : Machin cast reste, et sait ce qu'il a déjà envoyé.
+		Étant donné la destination « site », en HTTP, à l'adresse « /site/{filename} »
+		Et la publication « titre », vers « site », avec le document « titre.txt » : « {{ title(0).name }} »
+		Et l'antenne :
+			| quoi  | rang | nom  | début | fin |
+			| title | 0    | Café |       |     |
+		Quand un sonore commence
+		Alors le serveur a reçu « /site/titre.txt » : « Café »
+		Quand l'antenne finit, puis reprend
+		Et un sonore commence
+		Alors aucun autre envoi ne part
+		Étant donné l'antenne :
+			| quoi  | rang | nom | début | fin |
+			| title | 0    | Thé |       |     |
+		Quand un sonore commence
+		Alors le serveur a reçu « /site/titre.txt » : « Thé »
+		Et le serveur a reçu 2 demandes
+
+	Scénario: Après la fin de l'antenne, plus rien ne part
+		Étant donné la destination « site », en HTTP, à l'adresse « /site/{filename} »
+		Et la publication « titre », vers « site », avec le document « titre.txt » : « {{ title(0).name }} »
+		Et l'antenne :
+			| quoi  | rang | nom  | début | fin |
+			| title | 0    | Café |       |     |
+		Quand l'antenne finit
+		Et un sonore commence
+		Alors aucun autre envoi ne part
 
 	# ─── Destination modifiée sans redémarrage (https://github.com/dascritch/machincast/issues/788) ───
 
@@ -259,10 +288,10 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et l'antenne :
 			| quoi  | rang | nom  | début | fin |
 			| title | 0    | Café |       |     |
-		Quand Machin player annonce un nouveau titre
+		Quand Machin cast annonce un nouveau titre
 		Alors le serveur a reçu « /ancien/titre.txt » : « Café »
 		Quand la destination « site » passe à l'adresse « /nouveau/{filename} »
-		Et Machin player annonce un nouvel événement
+		Et Machin cast annonce un nouvel événement
 		Alors le serveur a reçu « /nouveau/titre.txt » : « Café »
 		Et le serveur a reçu 2 demandes
 
@@ -276,7 +305,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et l'antenne :
 			| quoi  | rang | nom  | début | fin |
 			| title | 0    | Café |       |     |
-		Quand Machin player annonce un nouveau titre
+		Quand Machin cast annonce un nouveau titre
 		Alors le serveur a reçu « /nouveau/titre.txt » : « Café »
 		Et le serveur a reçu 2 demandes
 		Et le log n'a aucun incident
@@ -289,7 +318,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et l'antenne :
 			| quoi  | rang | nom  | début | fin |
 			| title | 0    | Café |       |     |
-		Quand Machin player annonce un nouveau titre
+		Quand Machin cast annonce un nouveau titre
 		Alors la file de la destination a fini son envoi
 		Et le serveur a reçu 1 demandes
 		Et le log n'a aucun incident
@@ -299,11 +328,11 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Étant donné la destination « site », en HTTP, à l'adresse « /site/{filename} », 2 tentatives
 		Et la publication « titre », vers « site », avec le document « titre.txt » : « {{ title(0).name }} »
 		Et le serveur répond 503 à la première demande
-		Et que pendant l'attente d'une deuxième tentative, Machin player annoncera les titres « Thé » et « Chocolat »
+		Et que pendant l'attente d'une deuxième tentative, Machin cast annoncera les titres « Thé » et « Chocolat »
 		Et l'antenne :
 			| quoi  | rang | nom  | début | fin |
 			| title | 0    | Café |       |     |
-		Quand Machin player annonce un nouveau titre
+		Quand Machin cast annonce un nouveau titre
 		Alors le serveur a reçu « /site/titre.txt » : « Chocolat »
 		Et le serveur a reçu 3 demandes
 
@@ -314,7 +343,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et l'antenne :
 			| quoi  | rang | nom         | début | fin |
 			| event | 0    | La matinale |       |     |
-		Quand Machin player annonce un nouvel événement
+		Quand Machin cast annonce un nouvel événement
 		Alors le serveur a reçu « /site/emission.jpg », de type « image/jpeg », l'image « La matinale.jpg »
 
 	Scénario: Un document qui ne se rend pas est un incident de sa publication ; les autres partent
@@ -326,17 +355,17 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et l'antenne :
 			| quoi  | rang | nom         | début | fin |
 			| event | 0    | La matinale |       |     |
-		Quand Machin player annonce un nouvel événement
+		Quand Machin cast annonce un nouvel événement
 		Alors le serveur a reçu « /site/bon.txt » : « La matinale »
 		Et le log a 1 incident « push failed » : « “emission”: mauvais.txt: ligne 1 : 'inconnu' is undefined »
 
-	Scénario: Machin player prend l'antenne de l'airplay et de l'état qu'il publie, masquage appliqué
+	Scénario: Machin cast prend l'antenne de l'airplay et de l'état que publie Machin player, masquage appliqué
 		Étant donné l'émission « Matinale », au nom public « La matinale », qui masque ses sonores, de 07:00 à 09:00
 		Et l'émission « Journal », au nom public « Le journal », de 09:00 à 09:15
 		Et le passage terminé de « Radio – Jingle » dans « Matinale »
 		Et le passage en cours de « Les Gaufres – Café à minuit » dans « Matinale »
 		Et l'état publié : en cours « Les Gaufres – Café à minuit » dans « Matinale », puis « Rita – Tango » dans « Journal », événement suivant « Journal »
-		Quand l'antenne est lue par Machin player
+		Quand l'antenne est lue par Machin cast
 		Alors l'antenne est :
 			| quoi  | rang | nom         |
 			| event | 0    | La matinale |
@@ -350,10 +379,10 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et l'émission « Journal », au nom public « Le journal », de 09:00 à 09:15
 		Et le passage en cours de « Les Gaufres – Café à minuit » dans « Journal »
 		Et l'état publié : en cours « Les Gaufres – Café à minuit » dans « Journal », puis « Rita – Tango » dans « Matinale », événement suivant « Journal »
-		Quand l'antenne est lue par Machin player
+		Quand l'antenne est lue par Machin cast
 		Alors le titre de rang -1 est « La matinale », sans artiste ni titre
 		Étant donné « Matinale » prête son nom au prochain titre, joué par « Journal »
-		Quand l'antenne est lue par Machin player
+		Quand l'antenne est lue par Machin cast
 		Alors le titre de rang -1 est « La matinale », sans artiste ni titre
 
 	Scénario: Les passages successifs d'un même événement n'en font qu'un seul passé
@@ -365,7 +394,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et le passage terminé de « Radio – Jingle » dans « Aube »
 		Et le passage terminé de « Radio – Réveil » dans « Aube »
 		Et le passage en cours de « Les Gaufres – Café à minuit » dans « Matinale »
-		Quand l'antenne est lue par Machin player
+		Quand l'antenne est lue par Machin cast
 		Alors l'antenne est :
 			| quoi  | rang | nom                         |
 			| event | 2    | La nuit                     |
@@ -414,7 +443,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et le document rendu, déplié, contient « SUMMARY:Musiques du monde\, de Paris à Dakar \; une émission longue à nommer »
 		Et le document rendu, déplié, contient « UID: »
 
-	Scénario: La grille de Machin player ne publie que les émissions et les spéciaux, sans les sessions annulées
+	Scénario: La grille ne publie que les émissions et les spéciaux, sans les sessions annulées
 		Étant donné le répertoire des tests locaux dans le répertoire du scénario
 		Et la destination « agenda », en test local
 		Et la publication « grille », déclenchée par la grille, vers « agenda », avec le document « grille.txt » : « {% for show in grid() %}{{ show.name }} {{ show.start | date }}{{ "\n" }}{% endfor %} »
@@ -422,7 +451,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et dans la grille, l'émission « Matinale » a sa session du 2026-12-02 annulée
 		Et dans la grille, le spécial « Concert », le 2026-12-03 de 20:00 à 22:00
 		Et dans la grille, le fil musical « Nuit », chaque jour de 00:00 à 06:00
-		Quand Machin player relit la grille, le 2026-12-01 à 08:00
+		Quand Machin cast lit la grille, le 2026-12-01 à 08:00
 		Alors le répertoire local de « agenda » contient bientôt « grille.txt » :
 			"""
 			La matinale 2026-12-01
@@ -447,7 +476,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et la publication « semaine », déclenchée par la grille sur 3 jours, vers « agenda », avec le document « semaine.txt » : « {% for show in grid() %}{{ show.name }} {{ show.start | date }}{{ "\n" }}{% endfor %} »
 		Et la publication « mois », déclenchée par la grille sur 28 jours, vers « agenda », avec le document « mois.txt » : « {{ grid() | length }} »
 		Et dans la grille, l'émission « Matinale », au nom public « La matinale », chaque jour de 07:00 à 09:00, depuis le 2026-12-01
-		Quand Machin player relit la grille, le 2026-12-01 à 08:00
+		Quand Machin cast lit la grille, le 2026-12-01 à 08:00
 		Alors le répertoire local de « agenda » contient bientôt « semaine.txt » :
 			"""
 			La matinale 2026-12-01
@@ -464,7 +493,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et dans la grille, le spécial « Bal », le 2026-12-04 de 20:00 à 22:00
 		Et dans la grille, le spécial « Fanfare », le 2026-12-05 de 20:00 à 22:00
 		Et un plugin qui colore « Concert » en « #3d3d3d », « Bal » en « #f2c14e », et rien d'autre
-		Quand Machin player relit la grille, le 2026-12-01 à 08:00
+		Quand Machin cast lit la grille, le 2026-12-01 à 08:00
 		Alors le répertoire local de « agenda » contient bientôt « grille.txt » :
 			"""
 			Concert:#3d3d3d:#ffffff
@@ -481,7 +510,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et dans la grille, le spécial « Concert », le 2026-12-03 de 20:00 à 22:00
 		Et dans la grille, le spécial « Bal », le 2026-12-04 de 20:00 à 22:00
 		Et un plugin qui donne à « Concert » le podcast « https://radio.example/concert », et rien d'autre
-		Quand Machin player relit la grille, le 2026-12-01 à 08:00
+		Quand Machin cast lit la grille, le 2026-12-01 à 08:00
 		Alors le répertoire local de « agenda » contient bientôt « grille.txt » :
 			"""
 			Concert:https://radio.example/concert:
@@ -498,7 +527,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et dans la grille, le spécial « Concert », le 2026-12-03 de 20:00 à 22:00
 		Et un plugin qui colore « Concert » en « #3d3d3d », et rien d'autre
 		Et un plugin qui donne à « Concert » le podcast « https://radio.example/concert », et rien d'autre
-		Quand Machin player relit la grille, le 2026-12-01 à 08:00
+		Quand Machin cast lit la grille, le 2026-12-01 à 08:00
 		Alors le répertoire local de « agenda » a bientôt « grille.html », qui contient :
 			| extrait                                                                                          |
 			| <section class="semaine"><h2>Semaine du 30/11/2026</h2>                                          |
@@ -525,7 +554,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et dans la grille, le spécial « Bal », le 2026-12-03 de 20:00 à 22:00
 		Et dans la grille, le spécial « Fête du dimanche », le 2026-12-13 de 20:00 à 22:00
 		Et dans la grille, le spécial « Trop loin », le 2026-12-14 de 20:00 à 22:00
-		Quand Machin player relit la grille, le 2026-12-03 à 08:00
+		Quand Machin cast lit la grille, le 2026-12-03 à 08:00
 		Alors le répertoire local de « agenda » a bientôt « grille.html », qui contient :
 			| extrait                                                |
 			| <section class="semaine"><h2>Semaine du 30/11/2026</h2> |
@@ -555,7 +584,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et dans la grille, le spécial « Bal », le 2026-12-03 de 20:00 à 22:00
 		Et dans la grille, le spécial « Samedi suivant », le 2026-12-12 de 20:00 à 22:00
 		Et dans la grille, le spécial « Dimanche suivant », le 2026-12-13 de 20:00 à 22:00
-		Quand Machin player relit la grille, le 2026-12-03 à 08:00
+		Quand Machin cast lit la grille, le 2026-12-03 à 08:00
 		Alors le répertoire local de « agenda » a bientôt « grille.html », qui contient :
 			| extrait                                                 |
 			| <section class="semaine"><h2>Semaine du 29/11/2026</h2> |
@@ -578,7 +607,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et la destination « agenda », en test local
 		Et la publication « grille », déclenchée par la grille sur 7 jours, vers « agenda », avec le document « grille.html » : « {{ hour_grid() }} »
 		Et dans la grille, le spécial « Aurore », le 2026-12-07 de 02:00 à 03:00
-		Quand Machin player relit la grille, le 2026-12-03 à 08:00
+		Quand Machin cast lit la grille, le 2026-12-03 à 08:00
 		Alors le répertoire local de « agenda » a bientôt « grille.html », qui contient :
 			| extrait                                                                   |
 			| y="0.0000%" dominant-baseline="hanging" text-anchor="end">04:00</text>    |
@@ -593,7 +622,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et la destination « agenda », en test local
 		Et la publication « grille », déclenchée par la grille sur 7 jours, vers « agenda », avec le document « grille.html » : « {{ hour_grid() }} »
 		Et dans la grille, le spécial « Veille », le 2026-12-06 de 20:00 à 22:00
-		Quand Machin player relit la grille, le 2026-12-07 à 02:30
+		Quand Machin cast lit la grille, le 2026-12-07 à 02:30
 		Alors le répertoire local de « agenda » a bientôt « grille.html », qui contient :
 			| extrait                                                 |
 			| <section class="semaine"><h2>Semaine du 30/11/2026</h2> |
@@ -614,7 +643,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 			| événement | valeur                        |
 			| Concert   | https://radio.example/concert |
 			| Bal       | radio.example/bal             |
-		Quand Machin player relit la grille, le 2026-12-01 à 08:00
+		Quand Machin cast lit la grille, le 2026-12-01 à 08:00
 		Alors le répertoire local de « agenda » a bientôt « grille.html », qui contient :
 			| extrait                                                                     |
 			| <a class="lien" href="https://radio.example/concert" aria-label="Concert"> |
@@ -661,7 +690,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et dans la grille, l'émission « Matinale », au nom public « La matinale », chaque jour de 07:00 à 09:00, depuis le 2026-12-01
 		Et dans la grille, le spécial « Rediffusion », le 2026-12-02 de 20:00 à 22:00
 		Et un plugin qui fait rejouer à « Rediffusion » la session de « Matinale » de la veille
-		Quand Machin player relit la grille, le 2026-12-01 à 08:00
+		Quand Machin cast lit la grille, le 2026-12-01 à 08:00
 		Alors le répertoire local de « agenda » contient bientôt « muette.txt » :
 			"""
 			La matinale 2026-12-01
@@ -678,9 +707,9 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et l'antenne :
 			| quoi  | rang | nom  | début | fin |
 			| title | 0    | Café |       |     |
-		Quand Machin player annonce un nouveau titre
+		Quand Machin cast annonce un nouveau titre
 		Alors le serveur a reçu « /site/titre.txt » : « Café »
-		Quand Machin player relit la grille, le 2026-12-01 à 08:00
+		Quand Machin cast lit la grille, le 2026-12-01 à 08:00
 		Alors le serveur a reçu « /site/grille.txt » : « 0 »
 		Et le serveur a reçu 2 demandes
 
@@ -1014,7 +1043,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et l'antenne :
 			| quoi  | rang | nom         | début | fin |
 			| event | 0    | La matinale |       |     |
-		Quand Machin player annonce un nouvel événement
+		Quand Machin cast annonce un nouvel événement
 		Alors le répertoire de l'implant contient bientôt « emission.xml » : « <e>La matinale</e> »
 		Et le répertoire de l'implant contient bientôt « emission.html » : « <p>La matinale</p> »
 		Et le répertoire de l'implant contient bientôt « grille.ics » : « BEGIN:VCALENDAR »
@@ -1136,10 +1165,10 @@ Fonctionnalité: Les règles du plugin « push », sans base
 			| quoi  | rang | nom  | début | fin |
 			| title | 0    | Café |       |     |
 		Et une base injoignable
-		Quand Machin player annonce un nouveau titre
+		Quand Machin cast annonce un nouveau titre
 		Alors le journal dit, en une ligne, « push : l'antenne n'a pu être lue : connexion refusée »
 		Quand la base répond de nouveau
-		Et Machin player annonce un nouveau titre
+		Et Machin cast annonce un nouveau titre
 		Alors le serveur a reçu « /site/titre.txt » : « Café »
 		Et le serveur a reçu 1 demandes
 
@@ -1169,7 +1198,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Étant donné la destination « site », en HTTP, à l'adresse « /site », de jeton « secret »
 		Et la publication « antenne », vers « site », avec le document « titre.txt » : « {{ title(0).name }} »
 		Et la clé des secrets « une-autre-cle-de-chiffrement-de-32-car »
-		Quand Machin player annonce un nouveau titre
+		Quand Machin cast annonce un nouveau titre
 		Alors le serveur a reçu 0 demandes
 		Et le journal dit, en une ligne, « push : l'antenne n'a pu être lue : la clé parameters.key de machincast.toml »
 
@@ -1183,6 +1212,6 @@ Fonctionnalité: Les règles du plugin « push », sans base
 			| title | 0    | Café |       |     |
 		Et le serveur répond 503 à la première demande
 		Et pendant l'attente d'une deuxième tentative, la base deviendra injoignable
-		Quand Machin player annonce un nouveau titre
+		Quand Machin cast annonce un nouveau titre
 		Alors la file de la destination a fini son envoi
 		Et le serveur a reçu 2 demandes

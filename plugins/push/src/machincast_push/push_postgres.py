@@ -1,5 +1,5 @@
-"""Adaptateur PostgreSQL des ports du plugin « push » (https://github.com/dascritch/machincast/issues/916), au rôle de la
-lecture dans Machin player, de l'interface dans Machin interface. Les destinations et les publications sont des
+"""Adaptateur PostgreSQL des ports du plugin « push » (https://github.com/dascritch/machincast/issues/916), au rôle de
+Machin cast ou de l'interface. Les destinations et les publications sont des
 paramètres du cœur (machincast.shared.parameters), les secrets chiffrés par PostgreSQL."""
 
 from collections.abc import Collection, Mapping

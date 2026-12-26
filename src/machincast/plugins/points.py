@@ -180,6 +180,10 @@ CORE: dict[str, str] = {
 		"notified by Machin cast when a sound starts, with “instant” and “playing”, a PlayingSound of the contract of "
 		"Machin player, its public text included (https://github.com/dascritch/machincast/issues/1120)"
 	),
+	"cast.grid_reread": (
+		"notified by Machin cast when Machin player has read the grid again, after a change made in the interface, with "
+		"“instant” (https://github.com/dascritch/machincast/issues/1124)"
+	),
 	"indexer.sound_spotted": (
 		"notified by Machin indexer when it registers a new file, in preview, with “sound”, “location”, “bank” and "
 		"“bank_name”, the bank whose directory it was found in (https://github.com/dascritch/machincast/issues/590)"

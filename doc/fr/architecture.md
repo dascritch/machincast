@@ -185,7 +185,7 @@ Chaque binaire lit `machincast.toml` à son lancement et joint la base par socke
 | Brique | Responsabilité | Interfaces |
 | --- | --- | --- |
 | `Machin_player` | Lire la grille et la jouer ; écrire l'airplay et le log ; produire les sorties. Il ne décide rien d'éditorial et ne modifie que l'information en base concernant un sonore. | Base (rôle `machincast_player`), socket d'état, carte son, fichiers de sortie. |
-| `Machin_cast` | Suivre l'antenne et la raconter aux plugins qui l'envoient ailleurs ([#1120](https://github.com/dascritch/machincast/issues/1120)). | Socket d'état ; base (rôle `machincast_cast`). |
+| `Machin_cast` | Suivre l'antenne et la raconter aux plugins qui l'envoient ailleurs, en stream ou vers les partenaires ([#1120](https://github.com/dascritch/machincast/issues/1120)). | Socket d'état ; base (rôle `machincast_cast`) ; carte son, en écoute ; relais et partenaires, par le réseau. |
 | `Machin_indexer` | Vérifier les sonores connus, parcourir les répertoires des banques, mesurer durées et silences. | Base (rôle `machincast_indexer`), fichiers sonores en lecture. |
 | `Machin_interface` | Superviser l'antenne, éditer banques, séquences et événements, simuler, pré-écouter, piloter le service. | Base (rôle `machincast_interface`), socket d'état, systemd par polkit, PipeWire. |
 | `Machin` | Point d'entrée unique en ligne de commande ; suivi des logs ; outils de développement. | Shell, journal de systemd. |
@@ -363,7 +363,7 @@ Deux façons d'utiliser le poste :
 | Sonores | `/home/machincast` par défaut, ou tout répertoire que le service lit déjà | Lecture pour le groupe `machincast` ; `Machin grant-read` pour l'ouvrir |
 | Tâches | `machincast-indexing.timer`, l'indexation rapide toutes les heures ; `machincast-tasks.timer`, `Machin tasks` tous les quarts d'heure : la purge puis l'audit complet, chaque jour à l'heure de `schedule.daily` ; sauf avec `--no-timers` | Compte qui installe, propriétaire de la base |
 | Pilotage | règle polkit : démarrer, arrêter, redémarrer `machincast.service` | Le seul compte de MachinCast, avec l'authentification d'un administrateur ; jamais de `sudo` |
-| Base de données | PostgreSQL local, socket Unix, authentification peer | Rôle `machincast` du service, qui n'endosse que `machincast_player` |
+| Base de données | PostgreSQL local, socket Unix, authentification peer | Rôle `machincast` du service, qui n'endosse que `machincast_player` et `machincast_cast` |
 
 `./install.sh --remove-service` retire tout cela, sauf les logs et tout répertoire qui contient des sonores ([#430](https://github.com/dascritch/machincast/issues/430)). Le détail est dans la [spec § 10](spec/10-installation.md) et le [guide de la diffusion](administration/diffusion.md).
 

@@ -33,7 +33,7 @@ path = "/srv/machincast/documents"   # where the images are copied
 
 | Path | Role |
 | --- | --- |
-| `manifest.json` | Hooks into `Machin_interface` and `Machin_player`. |
+| `manifest.json` | Hooks into `Machin_interface` and `Machin_cast`. |
 | `src/machincast_metadata/fields.py` | The fields, their types, the value of the station, and the directory of the documents. |
 | `src/machincast_metadata/catalogue.py` | Its answer to the « grid.event_metadata » point, from memory, read again at most every 30 seconds. |
 | `src/machincast_metadata/section.py` | The « Metadata » box of the card of an event, through the « interface.event_card » point. |

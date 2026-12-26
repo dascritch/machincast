@@ -3,7 +3,7 @@
 
 Ceux des règles (push_rules.feature) se jouent sur une grille, un airplay et des réglages en mémoire, sans PostgreSQL ; pour
 les autres, ils sont dans la base de test, que le plugin ouvre au rôle du binaire. Les envois partent vers un serveur HTTP
-local (tests/receiver.py). Le Pusher de Machin player est appelé directement, sans attendre son délai, avec une horloge
+local (tests/receiver.py). Le Pusher de Machin cast est appelé directement, sans attendre son délai, avec une horloge
 fixe. La fenêtre du plugin s'ouvre seule.
 """
 
@@ -56,6 +56,7 @@ from receiver import Receiver
 from tests.database_fixtures import configuration_test
 from tests.modals import click_modal
 from tests.published import published as published_state
+from tests.waiting import quiet
 
 from conftest import PLUGIN
 from machincast import plugins
@@ -135,7 +136,7 @@ def context() -> Iterator[Context]:
 	yield found
 	if found.pusher is not None:
 		found.pusher.close()
-	found.points.notify("player.service_stop")
+	found.points.notify("cast.air_stop")
 	found.points.close()
 
 
@@ -167,7 +168,7 @@ def _opener(context: Context, executable: str) -> Opener[PushRepository]:
 
 def pusher(context: Context) -> Pusher:
 	if context.pusher is None:
-		open_push = _opener(context, "Machin_player")
+		open_push = _opener(context, "Machin_cast")
 
 		def write_incident(subject: str, reason: str, instant: datetime) -> None:
 			with open_push() as repository:
@@ -382,7 +383,7 @@ def nothing_logged(context: Context) -> None:
 	assert context.scene.incidents() == []
 
 
-# ─── Machin player ─────────────────────────────────────────
+# ─── Machin cast ─────────────────────────────────────────
 
 
 def _save(context: Context, scope: str, name: str, public: dict[str, Any], secret: dict[str, Any]) -> None:
@@ -506,10 +507,34 @@ def file_document(
 	_publication(context, name, destinations, (document,), enabled=True)
 
 
-@when("Machin player annonce un nouveau titre")
-@when("Machin player annonce un nouvel événement")
+@when("Machin cast annonce un nouveau titre")
+@when("Machin cast annonce un nouvel événement")
 def announced(context: Context) -> None:
 	pusher(context).push()
+
+
+@when("un sonore commence")
+def sound_starts(context: Context) -> None:
+	"""Par le délai du Pusher, comme au point « cast.sound_start »."""
+	pusher(context).announce()
+
+
+@when("l'antenne finit")
+def air_ends(context: Context) -> None:
+	pusher(context).close()
+
+
+@when("l'antenne finit, puis reprend")
+def air_ends_then_starts(context: Context) -> None:
+	pusher(context).close()
+	pusher(context).start()
+
+
+@then("aucun autre envoi ne part")
+def nothing_more(receiver: Receiver) -> None:
+	count = len(receiver.all())
+	quiet(None, 300, reason="un envoi part")
+	assert len(receiver.all()) == count
 
 
 @then(parsers.parse("le journal dit, en une ligne, « {text} »"))
@@ -525,16 +550,16 @@ def registers(context: Context, executable: str) -> None:
 	machincast_push.register(_plugin(context, executable))
 
 
-@then(parsers.re(r"il s'abonne seulement à (?P<points>.+)$"))
+@then(parsers.re(r"il s'abonne seulement à ?(?P<points>.*)$"))
 def subscribed(context: Context, points: str) -> None:
 	found = {point for point in context.points.declared() if context.points.subscribers(point) != []}
 	assert found == set(re.findall(r"« ([^»]+) »", points))
 
 
-@when("le plugin « push », chargé dans Machin player, apprend un nouveau titre")
-def told_by_player(context: Context) -> None:
-	registers(context, "Machin_player")
-	context.points.notify("player.sound_start", {})
+@when("le plugin « push », chargé dans Machin cast, apprend un nouveau titre")
+def told_by_cast(context: Context) -> None:
+	registers(context, "Machin_cast")
+	context.points.notify("cast.sound_start", {})
 
 
 # ─── Destination modifiée sans redémarrage (https://github.com/dascritch/machincast/issues/788) ───
@@ -605,7 +630,7 @@ def unreachable_while_waiting(context: Context) -> None:
 
 @given(
 	parsers.parse(
-		"pendant l'attente d'une deuxième tentative, Machin player annoncera les titres « {first} » et « {second} »"
+		"pendant l'attente d'une deuxième tentative, Machin cast annoncera les titres « {first} » et « {second} »"
 	)
 )
 def announced_while_waiting(context: Context, first: str, second: str) -> None:
@@ -730,9 +755,9 @@ def masked_title(context: Context, rank: int, name: str) -> None:
 	assert (found.name, found.artist, found.title) == (name, None, None)
 
 
-@when("l'antenne est lue par Machin player")
-def read_by_player(context: Context) -> None:
-	with _opener(context, "Machin_player")() as repository:
+@when("l'antenne est lue par Machin cast")
+def read_by_cast(context: Context) -> None:
+	with _opener(context, "Machin_cast")() as repository:
 		context.read = antenna.build(repository, context.state, METADATA, NOW)
 
 
@@ -1661,7 +1686,7 @@ def feed(context: Context, name: str, start: str, end: str) -> None:
 	_add_event(context, (name, None, Priority.BACKGROUND_PROGRAMMING), _at(day, start), _at(day, end), EVERY_DAY)
 
 
-@when(parsers.parse("Machin player relit la grille, le {day} à {hour}"))
+@when(parsers.parse("Machin cast lit la grille, le {day} à {hour}"))
 def grid_reread(context: Context, day: str, hour: str) -> None:
 	context.clock = FixedClock(_at(day, hour))
 	if context.pusher is not None:

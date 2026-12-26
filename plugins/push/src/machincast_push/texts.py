@@ -34,11 +34,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Create or choose a destination first.": "Créez d'abord une destination, ou choisissez-en une.",
 		"The PHP implant cannot be generated: {error}": "L'implant PHP ne peut être généré : {error}",
 		"A destination is where and how to send; a publication, the documents to push, when, and to which"
-		" destinations. At each change of event or title, Machin player renders the documents of each enabled"
+		" destinations. At each change of event or title, MachinCast renders the documents of each enabled"
 		" publication, and sends to each of its destinations those that changed. The secrets are encrypted in"
 		" the database.": (
 			"Une destination, c'est où et comment envoyer ; une publication, les documents à pousser, quand, et à"
-			" quelles destinations. À chaque changement d'événement ou de titre, Machin player rend les documents de"
+			" quelles destinations. À chaque changement d'événement ou de titre, MachinCast rend les documents de"
 			" chaque publication active, et envoie à chacune de ses destinations ceux qui ont changé. Les secrets sont"
 			" chiffrés en base."
 		),
@@ -66,12 +66,10 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Save": "Enregistrer",
 		"Preview": "Aperçu",
 		"“{name}” is not a free name": "« {name} » n'est pas un nom libre",
-		"Saved. Machin player takes it at its next sending.": (
-			"Enregistré. Machin player le prend à son prochain envoi."
-		),
-		"Saved. Machin player takes it without restarting: what waits leaves to the destination as it is now,"
+		"Saved. MachinCast takes it at its next sending.": ("Enregistré. MachinCast le prend à son prochain envoi."),
+		"Saved. MachinCast takes it without restarting: what waits leaves to the destination as it is now,"
 		" and all its documents leave again at the next change.": (
-			"Enregistré. Machin player la prend sans redémarrer : ce qui attend part vers la destination telle"
+			"Enregistré. MachinCast la prend sans redémarrer : ce qui attend part vers la destination telle"
 			" qu'elle est maintenant, et tous ses documents repartent au prochain changement."
 		),
 		"push: the destination “{name}” is not read again: {error}": (
@@ -88,7 +86,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"New publication…": "Nouvelle publication…",
 		"New publication": "Nouvelle publication",
 		"Name of the publication (letters, digits, _ and -):": "Nom de la publication (lettres, chiffres, _ et -) :",
-		"Enabled: Machin player sends at each trigger": "Active : Machin player envoie à chaque déclenchement",
+		"Enabled: MachinCast sends at each trigger": "Active : MachinCast envoie à chaque déclenchement",
 		"Trigger": "Déclencheur",
 		"At each change of event or title": "À chaque changement d'événement ou de titre",
 		"At each change of the grid, and every hour": "À chaque changement de la grille, et chaque heure",

@@ -15,6 +15,7 @@ AIR_START = "cast.air_start"
 AIR_BACK = "cast.air_back"
 AIR_STOP = "cast.air_stop"
 EVENT_START = "cast.event_start"
+GRID_REREAD = "cast.grid_reread"
 SOUND_START = "cast.sound_start"
 GRACE = timedelta(seconds=30)
 """L'absence de Machin player qui fait une fin d'antenne : plus courte, c'est une relance, et rien ne se coupe."""
@@ -30,18 +31,25 @@ class Antenna:
 		"""Depuis quand Machin player est absent ; None s'il est là."""
 		self._told: dict[str, object] = {}
 		"""Ce qui a été dit en dernier, par point."""
+		self._reread = 0
+		"""Quand Machin player a relu la grille, au dernier état reçu ; 0 s'il ne l'a pas relue depuis son démarrage."""
 
 	def follow(self, state: contract.State, instant: datetime) -> None:
 		"""Un état reçu à cet instant : ce qui a changé depuis le précédent se dit aux plugins."""
 		if state.status == contract.STATUS_STOPPED:
 			self.leave(instant)
 			return
+		reread = state.grid_reread_at.ToNanoseconds()
 		if (self.on_air) and (self.left is not None):
 			self.tell(AIR_BACK, {"instant": instant})
 		self.left = None
 		if not self.on_air:
 			self.on_air = True
+			self._reread = reread
 			self.tell(AIR_START, {"instant": instant})
+		if reread not in {0, self._reread}:
+			self.tell(GRID_REREAD, {"instant": instant})
+		self._reread = reread
 		if not state.HasField("current"):
 			return
 		playing = state.current

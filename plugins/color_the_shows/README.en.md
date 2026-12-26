@@ -24,9 +24,9 @@ then `plugins/color_the_shows/install.sh`.
 
 | Path | Role |
 | --- | --- |
-| `manifest.json` | Hooks into `Machin_interface`, `Machin_webserver` and `Machin_player`. |
+| `manifest.json` | Hooks into `Machin_interface`, `Machin_webserver` and `Machin_cast`. |
 | `migrations/color_the_shows.0001.colours.sql` | The `color_the_shows__genres` and `color_the_shows__priorities` tables, and their default values. |
-| `migrations/color_the_shows.0002.player.sql` | The reading of these tables by Machin player, for the grid of the « push » plugin. |
+| `migrations/color_the_shows.0003.cast.sql` | The reading of these tables by Machin cast, for the grid of the « push » plugin, instead of Machin player (`color_the_shows.0002.player.sql`). |
 | `src/machincast_color_the_shows/palette.py` | Its answer to the « grid.event_colour » point, from memory, read again at most every 30 seconds. |
 | `src/machincast_color_the_shows/column.py` | The « Genre » column of the Events tab, through the « interface.list_columns » point ([#711](https://github.com/dascritch/machincast/issues/711)). |
 | `src/machincast_color_the_shows/section.py` | The « Genre » section of the card of an event, through the « interface.event_card » point. |

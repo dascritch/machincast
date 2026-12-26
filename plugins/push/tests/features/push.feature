@@ -8,7 +8,7 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 	parameters) dit où et comment envoyer : son mode d'envoi, HTTP ou l'implant PHP, son adresse, son authentification,
 	ses tentatives ; ses secrets, chiffrés. Une publication (portée « push_publication ») dit quoi et quand : son
 	déclencheur, ses destinations, et ses documents, chacun un fichier rendu d'un template Jinja2, ou lu du poste. À
-	chaque changement d'événement ou de titre, Machin player rend les documents de chaque publication active, et envoie
+	chaque changement d'événement ou de titre, Machin cast rend les documents de chaque publication active, et envoie
 	à chacune de ses destinations ceux qui ont changé. Les envois ne bloquent jamais l'antenne : chaque destination
 	envoie dans son propre fil, avec ses tentatives ; une destination qui échoue le note au log, une fois par heure au
 	plus.
@@ -27,27 +27,28 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 
 		Exemples:
 			| binaire          | points                                                                                          |
-			| Machin_player    | « player.event_start », « player.sound_start », « player.service_start », « player.service_stop », « player.grid_reread » |
+			| Machin_cast      | « cast.air_start », « cast.air_back », « cast.air_stop », « cast.event_start », « cast.sound_start », « cast.grid_reread » |
+			| Machin_player    |                                                                                                 |
 			| Machin_interface | « interface.plugin_window », « interface.plugin_notice »                                          |
 
-	Scénario: Chargé dans Machin player, le plugin envoie l'antenne de la base, et note au log une destination injoignable
+	Scénario: Chargé dans Machin cast, le plugin envoie l'antenne de la base, et note au log une destination injoignable
 		Étant donné l'émission « Matinale », au nom public « La matinale », de 07:00 à 09:00
 		Et le passage en cours de « Les Gaufres – Café à minuit » dans « Matinale »
 		Et la destination « site », en HTTP, à l'adresse « /site/{filename} », de jeton « secret »
 		Et la destination « panne », en HTTP, injoignable
 		Et la publication « antenne », vers « site », « panne », avec le document « titre.txt » : « {{ event(0).name }} : {{ title(0).name }} »
-		Quand le plugin « push », chargé dans Machin player, apprend un nouveau titre
+		Quand le plugin « push », chargé dans Machin cast, apprend un nouveau titre
 		Alors le serveur a reçu « /site/titre.txt » : « La matinale : Les Gaufres – Café à minuit »
 		Et le serveur a reçu l'en-tête « Authorization » valant « Bearer secret »
 		Et le log a un incident « push failed » de « panne »
 
-	Scénario: Machin player prend l'antenne de la base et de l'état qu'il publie, masquage appliqué
+	Scénario: Machin cast prend l'antenne de la base et de l'état que publie Machin player, masquage appliqué
 		Étant donné l'émission « Matinale », au nom public « La matinale », qui masque ses sonores, de 07:00 à 09:00
 		Et l'émission « Journal », au nom public « Le journal », de 09:00 à 09:15
 		Et le passage terminé de « Radio – Jingle » dans « Matinale »
 		Et le passage en cours de « Les Gaufres – Café à minuit » dans « Matinale »
 		Et l'état publié : en cours « Les Gaufres – Café à minuit » dans « Matinale », puis « Rita – Tango » dans « Journal », événement suivant « Journal »
-		Quand l'antenne est lue par Machin player
+		Quand l'antenne est lue par Machin cast
 		Alors l'antenne est :
 			| quoi  | rang | nom         |
 			| event | 0    | La matinale |
@@ -56,7 +57,7 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			| title | 0    | La matinale |
 			| title | -1   | Rita – Tango |
 
-	Scénario: La grille de Machin player ne publie que les émissions et les spéciaux, sans les sessions annulées
+	Scénario: La grille ne publie que les émissions et les spéciaux, sans les sessions annulées
 		Étant donné le répertoire des tests locaux dans le répertoire du scénario
 		Et la destination « agenda », en test local
 		Et la publication « grille », déclenchée par la grille, vers « agenda », avec le document « grille.txt » : « {% for show in grid() %}{{ show.name }} {{ show.start | date }}{{ "\n" }}{% endfor %} »
@@ -64,7 +65,7 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 		Et dans la grille, l'émission « Matinale » a sa session du 2026-12-02 annulée
 		Et dans la grille, le spécial « Concert », le 2026-12-03 de 20:00 à 22:00
 		Et dans la grille, le fil musical « Nuit », chaque jour de 00:00 à 06:00
-		Quand Machin player relit la grille, le 2026-12-01 à 08:00
+		Quand Machin cast lit la grille, le 2026-12-01 à 08:00
 		Alors le répertoire local de « agenda » contient bientôt « grille.txt » :
 			"""
 			La matinale 2026-12-01

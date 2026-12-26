@@ -1,8 +1,8 @@
 """Les métadonnées des émissions et de la radio : liens, textes, adresses e-mail et images, publiées par le push et
 dans les calendriers exportés (https://github.com/dascritch/machincast/issues/649).
 
-- Dans Machin interface et Machin player, la réponse au point « grid.event_metadata »
-  (machincast_metadata.catalogue) ; dans Machin player, pour les publications du plugin « push ».
+- Dans Machin interface et Machin cast, la réponse au point « grid.event_metadata »
+  (machincast_metadata.catalogue) ; dans Machin cast, pour les publications du plugin « push ».
 - Dans Machin interface, l'encadré « Métadonnées » de la fiche d'un événement (machincast_metadata.section), et la
   fenêtre du plugin, menu « Plugins », qui règle les champs et le répertoire des documents
   (machincast_metadata.settings).

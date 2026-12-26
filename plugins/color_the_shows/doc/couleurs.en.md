@@ -26,4 +26,4 @@ An empty name or one already taken, even with other capitals, is refused: the me
 A removed genre leaves the events that had it: they take the colour of their priority again.
 
 Machin webserver reads the colours again at most every 30 seconds.
-So does Machin player, for the grid that the « Push » plugin publishes, as a calendar or as an HTML table: each row of the table takes the colour of its show.
+So does the grid that the « Push » plugin publishes, as a calendar or as an HTML table: each row of the table takes the colour of its show.

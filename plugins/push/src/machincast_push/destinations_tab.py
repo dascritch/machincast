@@ -472,10 +472,10 @@ class DestinationsTab(QWidget):
 			return False
 		self.reload(destination.name)
 		self.saved.emit()
-		# Sans redémarrer Machin player (https://github.com/dascritch/machincast/issues/788).
+		# Sans redémarrer MachinCast (https://github.com/dascritch/machincast/issues/788).
 		self.shared.tell(
 			t(
-				"Saved. Machin player takes it without restarting: what waits leaves to the destination as it is now,"
+				"Saved. MachinCast takes it without restarting: what waits leaves to the destination as it is now,"
 				" and all its documents leave again at the next change."
 			)
 		)

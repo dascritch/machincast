@@ -25,7 +25,7 @@ Fonctionnalité: Les métadonnées des émissions et de la radio
 		Exemples:
 			| binaire          | points                                                                            |
 			| Machin_interface | « grid.event_metadata », « interface.event_card », « interface.plugin_window » |
-			| Machin_player    | « grid.event_metadata »                                                           |
+			| Machin_cast      | « grid.event_metadata »                                                           |
 
 	# ─── Ce que le plugin répond ───────────────────────────
 
@@ -44,7 +44,7 @@ Fonctionnalité: Les métadonnées des émissions et de la radio
 		Exemples:
 			| binaire          |
 			| Machin_interface |
-			| Machin_player    |
+			| Machin_cast      |
 
 	# ─── L'encadré de la fiche ─────────────────────────────
 
