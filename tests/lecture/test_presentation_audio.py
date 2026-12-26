@@ -5,16 +5,19 @@ Les sorties sont de vrais éléments GStreamer, créés sans être lancés : auc
 """
 
 import ast
+import re
 import subprocess
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from pytest_bdd import parsers, scenarios, then, when
+from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast import antenna_port, audio
 from machincast.configuration import PROJECT_DIRECTORY, Audio, AudioOutput
+from tests.lecture.test_locked_output import PipeWireBench, _pipewire_present, _stop
 
 scenarios("presentation_audio.feature")
 
@@ -223,3 +226,90 @@ def installed_icon(path: str) -> None:
 	assert f'ICONE_DU_THEME="${{XDG_DATA_HOME:-${{HOME}}/.local/share}}/{path}"' in install
 	assert Path(PROJECT_DIRECTORY / "src/machincast/interface/machincast.png").is_file()
 	assert 'installer_icone "${ICONE_DU_THEME}"' in install
+
+
+# ─── Un vrai PipeWire (https://github.com/dascritch/machincast/issues/1113) ─
+
+
+@pytest.fixture
+def bench(tmp_path: Path) -> Iterator[PipeWireBench]:
+	if not _pipewire_present():
+		pytest.skip("pipewire ou wireplumber absent")
+	bench = PipeWireBench(tmp_path)
+	bench.start()
+	yield bench
+	bench.halt()
+
+
+@given("un vrai PipeWire, avec la sortie « antenne »")
+def real_pipewire(bench: PipeWireBench) -> None:
+	bench.create_output("antenne")
+
+
+@given("un programme déjà connecté, qui note le nom de chaque client à son arrivée", target_fixture="watcher")
+def watcher(bench: PipeWireBench) -> Iterator[subprocess.Popen[str]]:
+	"""pw-cli, resté ouvert : comme Plasma, il garde ce que PipeWire a dit d'un client à son arrivée ; pw-dump et pw-mon
+	relisent le client, déjà renommé."""
+	with subprocess.Popen(
+		["pw-cli"], env=bench.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True
+	) as process:
+		assert bench._wait(lambda: any(_clients_named(bench, "pw-cli")))
+		yield process
+		process.terminate()
+
+
+def _clients_named(bench: PipeWireBench, name: str) -> Iterator[bool]:
+	for object_ in bench.objects():
+		info = object_.get("info")
+		if (object_.get("type") == "PipeWire:Interface:Client") and (isinstance(info, dict)):
+			yield info.get("props", {}).get("application.name") == name
+
+
+@when(parsers.parse("{binary} y joue un son"), target_fixture="noted")
+def real_sound(bench: PipeWireBench, watcher: subprocess.Popen[str], binary: str) -> list[str]:
+	"""Les noms notés, demandés pendant que le son joue."""
+	player = subprocess.Popen(
+		[sys.executable, "-m", "tests.pipewire_player", binary],
+		env=bench.env,
+		stdin=subprocess.PIPE,
+		stdout=subprocess.PIPE,
+		text=True,
+	)
+	program = {"Machin_player": audio.ON_AIR, "Machin_interface": audio.PREVIEW}[binary].program
+	linked = bench._wait(lambda: bench.linked_to(program) == {"antenne"})
+	summary = bench.summary()
+	noted, _errors = watcher.communicate("ls Client\nquit\n", timeout=10)
+	_stop(player)
+	assert linked, summary
+	return re.findall(r'application\.name = "([^"]*)"', noted)
+
+
+@then(parsers.parse("il a noté « {name} », et jamais le nom de l'interpréteur"))
+def noted_name(noted: list[str], name: str) -> None:
+	assert name in noted
+	assert [other for other in noted if other.startswith("python")] == []
+
+
+# ─── La configuration des clients de PipeWire ──────────────
+
+
+@given("la configuration des clients de PipeWire du système", target_fixture="of_system")
+def system_client_configuration() -> str:
+	path = Path("/usr/share/pipewire/client.conf")
+	if not path.is_file():
+		pytest.skip("pipewire absent")
+	return path.read_text(encoding="utf-8")
+
+
+def _loaded(text: str) -> tuple[set[str], set[tuple[str, str]]]:
+	"""Les modules et les greffons SPA que charge une configuration, sans ses commentaires."""
+	kept = re.sub(r"^\s*#.*$", "", text, flags=re.MULTILINE)
+	return set(re.findall(r"libpipewire-module-[\w-]+", kept)), set(re.findall(r"(\S+)\s*=\s*(\S+/libspa-\S+)", kept))
+
+
+@then(parsers.parse("celle de {binary} charge les mêmes modules et les mêmes greffons, sous le nom « {name} »"))
+def same_configuration(of_system: str, binary: str, name: str) -> None:
+	own = audio.client_configuration(binary).read_text(encoding="utf-8")
+	for ours, system in zip(_loaded(own), _loaded(of_system), strict=True):
+		assert system <= ours
+	assert f'application.name = "{name}"' in own

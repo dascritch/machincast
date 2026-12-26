@@ -8,6 +8,8 @@ pipeline lancé, puis « erreur : … » à toute erreur, et s'arrête à la fer
 	python -m tests.pipewire_player antenne      # la sortie de l'antenne, verrouillée sur le périphérique « antenne »
 	python -m tests.pipewire_player sans-verrou  # une sortie sans verrou, sur le même périphérique
 	python -m tests.pipewire_player factice      # l'antenne factice, sur sa carte virtuelle
+	python -m tests.pipewire_player Machin_player     # la sortie de l'antenne, d'un processus qui se nomme
+	python -m tests.pipewire_player Machin_interface  # la pré-écoute, de même
 
 La carte virtuelle de l'antenne factice : https://github.com/dascritch/machincast/issues/400.
 """
@@ -20,10 +22,15 @@ from machincast import audio
 from machincast.configuration import DUMMY, Audio
 from machincast.player import virtual_card
 
+NAMED = {"Machin_player": audio.ON_AIR, "Machin_interface": audio.PREVIEW}
+"""Les binaires qui se nomment dès leur lancement (https://github.com/dascritch/machincast/issues/1113)."""
 DUMMY_ON_AIR = Audio(output="pipewire", device=DUMMY, preview="casque")
 
 
 def output(kind: str) -> audio.Gst.Element:
+	if kind in NAMED:
+		audio.identify(NAMED[kind], kind)
+		return audio.create_output("pipewire", "antenne", presentation=NAMED[kind])
 	if kind == "antenne":
 		return audio.create_output("pipewire", "antenne", presentation=audio.ON_AIR)
 	element = audio.Gst.ElementFactory.make("pipewiresink", None)

@@ -51,7 +51,13 @@ class PipeWireBench:
 			path.mkdir(mode=0o700)
 			self.env[name] = str(path)
 		self.env["PIPEWIRE_RUNTIME_DIR"] = self.env["XDG_RUNTIME_DIR"]
-		for name in ("DBUS_SESSION_BUS_ADDRESS", "PULSE_SERVER", "PIPEWIRE_REMOTE", "PIPEWIRE_CORE"):
+		for name in (
+			"DBUS_SESSION_BUS_ADDRESS",
+			"PULSE_SERVER",
+			"PIPEWIRE_REMOTE",
+			"PIPEWIRE_CORE",
+			"PIPEWIRE_CONFIG_NAME",
+		):
 			self.env.pop(name, None)
 		self.log = root / "pipewire.log"
 		self.process: list[subprocess.Popen[bytes]] = []
